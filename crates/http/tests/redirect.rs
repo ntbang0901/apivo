@@ -249,8 +249,8 @@ async fn failure_midway_keeps_earlier_hops() {
     drop(listener);
     for (location, code, hops) in [
         (dead.as_str(), "ECONNREFUSED", 2),
-        ("ftp://h/", "HPE_INVALID_CONSTANT", 1),
-        ("http://me:s3cret@h:bad/", "HPE_INVALID_CONSTANT", 1),
+        ("ftp://h/", "ERR_INVALID_PROTOCOL", 1),
+        ("http://me:s3cret@h:bad/", "ERR_SOCKET_BAD_PORT", 1),
     ] {
         let server = redirecting(to(302, location)).await;
         let error = send_with(&client(), get(&server.url("/r")), &options())

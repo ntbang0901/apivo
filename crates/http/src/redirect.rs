@@ -63,7 +63,7 @@ pub(crate) fn next(
     let Some(target) = target(response.status, &response.headers) else {
         return Ok(None);
     };
-    let url = location::resolve(&request.url, target).map_err(HttpError::Protocol)?;
+    let url = location::resolve(&request.url, target)?;
 
     let mut next = request.clone();
     let keep = options.keep_method_on_redirect || matches!(response.status, 307 | 308);

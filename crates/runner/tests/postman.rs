@@ -165,6 +165,7 @@ groups! {
     network_cookie_redirect
     network_cookies
     network_errors
+    network_location
     network_location_ignored
     network_protocol
     network_redirect

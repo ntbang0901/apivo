@@ -1,0 +1,1207 @@
+[
+ {
+  "name": "tương đối, bắt đầu bằng gạch chéo, tuyệt đối",
+  "replies": {
+   "/b": {"body":"đến nơi"},
+   "/x/y/b": {"body":"đến nơi"},
+   "/x/y/c/d": {"body":"đến nơi"},
+   "/": {"body":"đến nơi"},
+   "/x/y/0": {"status":302,"headers":[["Location","b"]],"body":"đã chuyển"},
+   "/x/y/1": {"status":302,"headers":[["Location","/b"]],"body":"đã chuyển"},
+   "/x/y/2": {"status":302,"headers":[["Location","c/d?e=1"]],"body":"đã chuyển"},
+   "/x/y/3": {"status":302,"headers":[["Location","__BASE__/b?x=1"]],"body":"đã chuyển"},
+   "/x/y/4": {"status":302,"headers":[["Location","__BASE__"]],"body":"đã chuyển"},
+   "/x/y/5": {"status":302,"headers":[["Location","__BASE__?a=1"]],"body":"đã chuyển"}
+  },
+  "collection": {
+   "event": [{"listen":"test","script":{"exec":["console.log(pm.info.requestName, pm.response.text());"]}}],
+   "item": [
+    {"name":"\"b\"","request":{"method":"GET","url":"__BASE__/x/y/0?z=1"}},
+    {"name":"\"/b\"","request":{"method":"GET","url":"__BASE__/x/y/1?z=1"}},
+    {"name":"\"c/d?e=1\"","request":{"method":"GET","url":"__BASE__/x/y/2?z=1"}},
+    {"name":"\"__BASE__/b?x=1\"","request":{"method":"GET","url":"__BASE__/x/y/3?z=1"}},
+    {"name":"\"__BASE__\"","request":{"method":"GET","url":"__BASE__/x/y/4?z=1"}},
+    {"name":"\"__BASE__?a=1\"","request":{"method":"GET","url":"__BASE__/x/y/5?z=1"}}
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /x/y/0?z=1 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /x/y/b HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Referer","http://127.0.0.1:4242/x/y/0?z=1"],
+      ["Host","127.0.0.1:4242"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /x/y/1?z=1 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /b HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Referer","http://127.0.0.1:4242/x/y/1?z=1"],
+      ["Host","127.0.0.1:4242"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /x/y/2?z=1 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /x/y/c/d?e=1 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Referer","http://127.0.0.1:4242/x/y/2?z=1"],
+      ["Host","127.0.0.1:4242"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /x/y/3?z=1 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /b?x=1 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Referer","http://127.0.0.1:4242/x/y/3?z=1"],
+      ["Host","127.0.0.1:4242"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /x/y/4?z=1 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET / HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Referer","http://127.0.0.1:4242/x/y/4?z=1"],
+      ["Host","127.0.0.1:4242"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /x/y/5?z=1 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /?a=1 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Referer","http://127.0.0.1:4242/x/y/5?z=1"],
+      ["Host","127.0.0.1:4242"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": [
+    "0 \"b\"",
+    "0 \"/b\"",
+    "0 \"c/d?e=1\"",
+    "0 \"http://127.0.0.1:4242/b?x=1\"",
+    "0 \"http://127.0.0.1:4242\"",
+    "0 \"http://127.0.0.1:4242?a=1\""
+   ],
+   "tests": [],
+   "console": [
+    ["log","\"b\"","đến nơi"],
+    ["log","\"/b\"","đến nơi"],
+    ["log","\"c/d?e=1\"","đến nơi"],
+    ["log","\"http://127.0.0.1:4242/b?x=1\"","đến nơi"],
+    ["log","\"http://127.0.0.1:4242\"","đến nơi"],
+    ["log","\"http://127.0.0.1:4242?a=1\"","đến nơi"]
+   ],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "chỉ có query thì quay lại đúng đường dẫn cũ",
+  "replies": {"/a/b":[{"status":302,"headers":[["Location","?q=1"]],"body":"đã chuyển"},{"body":"đến nơi"}]},
+  "collection": {
+   "event": [{"listen":"test","script":{"exec":["console.log(pm.info.requestName, pm.response.text());"]}}],
+   "item": [{"name":"A","request":"__BASE__/a/b?z=1"}]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a/b?z=1 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /a/b?q=1 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Referer","http://127.0.0.1:4242/a/b?z=1"],
+      ["Host","127.0.0.1:4242"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A"],
+   "tests": [],
+   "console": [["log","A","đến nơi"]],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "phần sau dấu # không gửi đi",
+  "replies": {
+   "/b": {"body":"đến nơi"},
+   "/x/y/0": {"status":302,"headers":[["Location","/b#goc"]],"body":"đã chuyển"},
+   "/x/y/1": {"status":302,"headers":[["Location","/b?x=1#y=2"]],"body":"đã chuyển"},
+   "/x/y/2": {"status":302,"headers":[["Location","/b#/a?b"]],"body":"đã chuyển"}
+  },
+  "collection": {
+   "event": [{"listen":"test","script":{"exec":["console.log(pm.info.requestName, pm.response.text());"]}}],
+   "item": [
+    {"name":"\"/b#goc\"","request":{"method":"GET","url":"__BASE__/x/y/0?z=1"}},
+    {"name":"\"/b?x=1#y=2\"","request":{"method":"GET","url":"__BASE__/x/y/1?z=1"}},
+    {"name":"\"/b#/a?b\"","request":{"method":"GET","url":"__BASE__/x/y/2?z=1"}}
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /x/y/0?z=1 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /b HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Referer","http://127.0.0.1:4242/x/y/0?z=1"],
+      ["Host","127.0.0.1:4242"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /x/y/1?z=1 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /b?x=1 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Referer","http://127.0.0.1:4242/x/y/1?z=1"],
+      ["Host","127.0.0.1:4242"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /x/y/2?z=1 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /b HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Referer","http://127.0.0.1:4242/x/y/2?z=1"],
+      ["Host","127.0.0.1:4242"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 \"/b#goc\"","0 \"/b?x=1#y=2\"","0 \"/b#/a?b\""],
+   "tests": [],
+   "console": [["log","\"/b#goc\"","đến nơi"],["log","\"/b?x=1#y=2\"","đến nơi"],["log","\"/b#/a?b\"","đến nơi"]],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "dấu cách, ký tự đã mã hóa, dấu cộng, phần trăm lẻ",
+  "replies": {
+   "/b": {"body":"đến nơi"},
+   "/a%20b": {"body":"đến nơi"},
+   "/%C4%91": {"body":"đến nơi"},
+   "/a+b;c=1": {"body":"đến nơi"},
+   "/100%/%zz": {"body":"đến nơi"},
+   "/a:b": {"body":"đến nơi"},
+   "/A": {"body":"đến nơi"},
+   "/x/y/0": {"status":302,"headers":[["Location","/a b?c d=e f"]],"body":"đã chuyển"},
+   "/x/y/1": {"status":302,"headers":[["Location","/%C4%91?x=%E1%BB%95"]],"body":"đã chuyển"},
+   "/x/y/2": {"status":302,"headers":[["Location","/a+b;c=1?d=a+b&e=;"]],"body":"đã chuyển"},
+   "/x/y/3": {"status":302,"headers":[["Location","/100%/%zz?x=%"]],"body":"đã chuyển"},
+   "/x/y/4": {"status":302,"headers":[["Location","/a:b"]],"body":"đã chuyển"},
+   "/x/y/5": {"status":302,"headers":[["Location","  /b  "]],"body":"đã chuyển"},
+   "/x/y/6": {"status":302,"headers":[["Location","/A?B=C"]],"body":"đã chuyển"}
+  },
+  "collection": {
+   "event": [{"listen":"test","script":{"exec":["console.log(pm.info.requestName, pm.response.text());"]}}],
+   "item": [
+    {"name":"\"/a b?c d=e f\"","request":{"method":"GET","url":"__BASE__/x/y/0?z=1"}},
+    {"name":"\"/%C4%91?x=%E1%BB%95\"","request":{"method":"GET","url":"__BASE__/x/y/1?z=1"}},
+    {"name":"\"/a+b;c=1?d=a+b&e=;\"","request":{"method":"GET","url":"__BASE__/x/y/2?z=1"}},
+    {"name":"\"/100%/%zz?x=%\"","request":{"method":"GET","url":"__BASE__/x/y/3?z=1"}},
+    {"name":"\"/a:b\"","request":{"method":"GET","url":"__BASE__/x/y/4?z=1"}},
+    {"name":"\"  /b  \"","request":{"method":"GET","url":"__BASE__/x/y/5?z=1"}},
+    {"name":"\"/A?B=C\"","request":{"method":"GET","url":"__BASE__/x/y/6?z=1"}}
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /x/y/0?z=1 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /a%20b?c%20d=e%20f HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Referer","http://127.0.0.1:4242/x/y/0?z=1"],
+      ["Host","127.0.0.1:4242"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /x/y/1?z=1 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /%C4%91?x=%E1%BB%95 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Referer","http://127.0.0.1:4242/x/y/1?z=1"],
+      ["Host","127.0.0.1:4242"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /x/y/2?z=1 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /a+b;c=1?d=a+b&e=; HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Referer","http://127.0.0.1:4242/x/y/2?z=1"],
+      ["Host","127.0.0.1:4242"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /x/y/3?z=1 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /100%/%zz?x=% HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Referer","http://127.0.0.1:4242/x/y/3?z=1"],
+      ["Host","127.0.0.1:4242"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /x/y/4?z=1 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /a:b HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Referer","http://127.0.0.1:4242/x/y/4?z=1"],
+      ["Host","127.0.0.1:4242"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /x/y/5?z=1 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /b HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Referer","http://127.0.0.1:4242/x/y/5?z=1"],
+      ["Host","127.0.0.1:4242"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /x/y/6?z=1 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /A?B=C HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Referer","http://127.0.0.1:4242/x/y/6?z=1"],
+      ["Host","127.0.0.1:4242"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": [
+    "0 \"/a b?c d=e f\"",
+    "0 \"/%C4%91?x=%E1%BB%95\"",
+    "0 \"/a+b;c=1?d=a+b&e=;\"",
+    "0 \"/100%/%zz?x=%\"",
+    "0 \"/a:b\"",
+    "0 \"  /b  \"",
+    "0 \"/A?B=C\""
+   ],
+   "tests": [],
+   "console": [
+    ["log","\"/a b?c d=e f\"","đến nơi"],
+    ["log","\"/%C4%91?x=%E1%BB%95\"","đến nơi"],
+    ["log","\"/a+b;c=1?d=a+b&e=;\"","đến nơi"],
+    ["log","\"/100%/%zz?x=%\"","đến nơi"],
+    ["log","\"/a:b\"","đến nơi"],
+    ["log","\"  /b  \"","đến nơi"],
+    ["log","\"/A?B=C\"","đến nơi"]
+   ],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "hai Location thì theo cái đầu, tên header viết thường vẫn nhận",
+  "replies": {
+   "/a": {"status":302,"headers":[["Location","/b"],["Location","/c"]]},
+   "/d": {"status":302,"headers":[["LOCATION","/b"]]},
+   "/b": {"body":"đến nơi"},
+   "/c": {"body":"đến nơi"}
+  },
+  "collection": {
+   "event": [{"listen":"test","script":{"exec":["console.log(pm.info.requestName, pm.response.text());"]}}],
+   "item": [{"name":"a","request":"__BASE__/a"},{"name":"d","request":"__BASE__/d"}]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /b HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Referer","http://127.0.0.1:4242/a"],
+      ["Host","127.0.0.1:4242"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /d HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /b HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Referer","http://127.0.0.1:4242/d"],
+      ["Host","127.0.0.1:4242"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 a","0 d"],
+   "tests": [],
+   "console": [["log","a","đến nơi"],["log","d","đến nơi"]],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "Location viết thẳng tiếng Việt",
+  "replies": {
+   "/x/y/%C4%91%C6%B0%E1%BB%9Dng/%E1%BB%95i": {"body":"đến nơi"},
+   "/x/y/%C3%84%C2%91%C3%86%C2%B0%C3%A1%C2%BB%C2%9Dng/%C3%A1%C2%BB%C2%95i": {"body":"đến nơi"},
+   "/x/y/0": {"status":302,"headers":[["Location","đường/ổi?tên=bưởi"]],"body":"đã chuyển"}
+  },
+  "collection": {
+   "event": [{"listen":"test","script":{"exec":["console.log(pm.info.requestName, pm.response.text());"]}}],
+   "item": [{"name":"\"đường/ổi?tên=bưởi\"","request":{"method":"GET","url":"__BASE__/x/y/0?z=1"}}]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /x/y/0?z=1 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /x/y/%C4%91%C6%B0%E1%BB%9Dng/%E1%BB%95i?t%C3%AAn=b%C6%B0%E1%BB%9Fi HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Referer","http://127.0.0.1:4242/x/y/0?z=1"],
+      ["Host","127.0.0.1:4242"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 \"đường/ổi?tên=bưởi\""],
+   "tests": [],
+   "console": [["log","\"đường/ổi?tên=bưởi\"","đến nơi"]],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  },
+  "why": "Postman đọc header theo Latin-1 rồi mã hóa lần nữa nên tới sai chỗ. Ta đọc theo UTF-8 nên tới đúng đường dẫn server viết",
+  "postman": {
+   "requests": [
+    {
+     "line": "GET /x/y/0?z=1 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /x/y/%C3%84%C2%91%C3%86%C2%B0%C3%A1%C2%BB%C2%9Dng/%C3%A1%C2%BB%C2%95i?t%C3%83%C2%AAn=b%C3%86%C2%B0%C3%A1%C2%BB%C2%9Fi HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Referer","http://127.0.0.1:4242/x/y/0?z=1"],
+      ["Host","127.0.0.1:4242"]
+     ],
+     "body": ""
+    }
+   ]
+  }
+ },
+ {
+  "name": "dấu chấm ở đầu Location tương đối",
+  "replies": {
+   "/b": {"body":"đến nơi"},
+   "/x/b": {"body":"đến nơi"},
+   "/x/y/b": {"body":"đến nơi"},
+   "/x/y/./b": {"body":"đến nơi"},
+   "/x/y/../b": {"body":"đến nơi"},
+   "/x/y/../../../../b": {"body":"đến nơi"},
+   "/x/y/0": {"status":302,"headers":[["Location","./b"]],"body":"đã chuyển"},
+   "/x/y/1": {"status":302,"headers":[["Location","../b"]],"body":"đã chuyển"},
+   "/x/y/2": {"status":302,"headers":[["Location","../../../../b"]],"body":"đã chuyển"}
+  },
+  "collection": {
+   "event": [{"listen":"test","script":{"exec":["console.log(pm.info.requestName, pm.response.text());"]}}],
+   "item": [
+    {"name":"\"./b\"","request":{"method":"GET","url":"__BASE__/x/y/0?z=1"}},
+    {"name":"\"../b\"","request":{"method":"GET","url":"__BASE__/x/y/1?z=1"}},
+    {"name":"\"../../../../b\"","request":{"method":"GET","url":"__BASE__/x/y/2?z=1"}}
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /x/y/0?z=1 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /x/y/b HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Referer","http://127.0.0.1:4242/x/y/0?z=1"],
+      ["Host","127.0.0.1:4242"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /x/y/1?z=1 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /x/b HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Referer","http://127.0.0.1:4242/x/y/1?z=1"],
+      ["Host","127.0.0.1:4242"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /x/y/2?z=1 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /b HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Referer","http://127.0.0.1:4242/x/y/2?z=1"],
+      ["Host","127.0.0.1:4242"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 \"./b\"","0 \"../b\"","0 \"../../../../b\""],
+   "tests": [],
+   "console": [["log","\"./b\"","đến nơi"],["log","\"../b\"","đến nơi"],["log","\"../../../../b\"","đến nơi"]],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  },
+  "why": "RFC 3986 mục 5.2.4 bắt gộp ./ và ../ khi ghép Location tương đối, trình duyệt và curl cũng vậy. Postman gửi nguyên",
+  "postman": {
+   "requests": [
+    {
+     "line": "GET /x/y/0?z=1 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /x/y/./b HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Referer","http://127.0.0.1:4242/x/y/0?z=1"],
+      ["Host","127.0.0.1:4242"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /x/y/1?z=1 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /x/y/../b HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Referer","http://127.0.0.1:4242/x/y/1?z=1"],
+      ["Host","127.0.0.1:4242"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /x/y/2?z=1 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /x/y/../../../../b HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Referer","http://127.0.0.1:4242/x/y/2?z=1"],
+      ["Host","127.0.0.1:4242"]
+     ],
+     "body": ""
+    }
+   ]
+  }
+ },
+ {
+  "name": "dấu chấm ở giữa đường dẫn",
+  "replies": {
+   "/x/z": {"body":"đến nơi"},
+   "/x/./y/../z": {"body":"đến nơi"},
+   "/a/../b/./c": {"body":"đến nơi"},
+   "/x/y/0": {"status":302,"headers":[["Location","/x/./y/../z"]],"body":"đã chuyển"},
+   "/x/y/1": {"status":302,"headers":[["Location","__BASE__/a/../b/./c"]],"body":"đã chuyển"}
+  },
+  "collection": {
+   "event": [{"listen":"test","script":{"exec":["console.log(pm.info.requestName, pm.response.text());"]}}],
+   "item": [
+    {"name":"\"/x/./y/../z\"","request":{"method":"GET","url":"__BASE__/x/y/0?z=1"}},
+    {"name":"\"__BASE__/a/../b/./c\"","request":{"method":"GET","url":"__BASE__/x/y/1?z=1"}}
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /x/y/0?z=1 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /x/z HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Referer","http://127.0.0.1:4242/x/y/0?z=1"],
+      ["Host","127.0.0.1:4242"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /x/y/1?z=1 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /a/../b/./c HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Referer","http://127.0.0.1:4242/x/y/1?z=1"],
+      ["Host","127.0.0.1:4242"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 \"/x/./y/../z\"","0 \"http://127.0.0.1:4242/a/../b/./c\""],
+   "tests": [],
+   "console": [["log","\"/x/./y/../z\"","đến nơi"],["log","\"http://127.0.0.1:4242/a/../b/./c\"","đến nơi"]],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  },
+  "why": "RFC 3986 mục 5.2.4 bắt gộp ./ và ../ khi ghép Location tương đối, trình duyệt và curl cũng vậy. Postman gửi nguyên",
+  "postman": {
+   "requests": [
+    {
+     "line": "GET /x/y/0?z=1 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /x/./y/../z HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Referer","http://127.0.0.1:4242/x/y/0?z=1"],
+      ["Host","127.0.0.1:4242"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /x/y/1?z=1 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /a/../b/./c HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Referer","http://127.0.0.1:4242/x/y/1?z=1"],
+      ["Host","127.0.0.1:4242"]
+     ],
+     "body": ""
+    }
+   ]
+  }
+ },
+ {
+  "name": "ký tự lạ trong Location",
+  "replies": {
+   "/a%22b%3Cc%3E%7Bd%7D%60[e]": {"body":"đến nơi"},
+   "/a|b^c": {"body":"đến nơi"},
+   "/it's": {"body":"đến nơi"},
+   "/a%7Cb%5Ec": {"body":"đến nơi"},
+   "/it%27s": {"body":"đến nơi"},
+   "/a": {"body":"đến nơi"},
+   "/x/y/0": {"status":302,"headers":[["Location","/a\"b<c>{d}`[e]"]],"body":"đã chuyển"},
+   "/x/y/1": {"status":302,"headers":[["Location","/a|b^c"]],"body":"đã chuyển"},
+   "/x/y/2": {"status":302,"headers":[["Location","/it's?x='"]],"body":"đã chuyển"},
+   "/x/y/3": {"status":302,"headers":[["Location","/a?x=|{d}^`"]],"body":"đã chuyển"}
+  },
+  "collection": {
+   "event": [{"listen":"test","script":{"exec":["console.log(pm.info.requestName, pm.response.text());"]}}],
+   "item": [
+    {"name":"\"/a\"b<c>{d}`[e]\"","request":{"method":"GET","url":"__BASE__/x/y/0?z=1"}},
+    {"name":"\"/a|b^c\"","request":{"method":"GET","url":"__BASE__/x/y/1?z=1"}},
+    {"name":"\"/it's?x='\"","request":{"method":"GET","url":"__BASE__/x/y/2?z=1"}},
+    {"name":"\"/a?x=|{d}^`\"","request":{"method":"GET","url":"__BASE__/x/y/3?z=1"}}
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /x/y/0?z=1 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /a%22b%3Cc%3E%7Bd%7D%60[e] HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Referer","http://127.0.0.1:4242/x/y/0?z=1"],
+      ["Host","127.0.0.1:4242"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /x/y/1?z=1 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /a|b^c HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Referer","http://127.0.0.1:4242/x/y/1?z=1"],
+      ["Host","127.0.0.1:4242"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /x/y/2?z=1 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /it's?x=%27 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Referer","http://127.0.0.1:4242/x/y/2?z=1"],
+      ["Host","127.0.0.1:4242"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /x/y/3?z=1 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /a?x=|{d}^` HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Referer","http://127.0.0.1:4242/x/y/3?z=1"],
+      ["Host","127.0.0.1:4242"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 \"/a\"b<c>{d}`[e]\"","0 \"/a|b^c\"","0 \"/it's?x='\"","0 \"/a?x=|{d}^`\""],
+   "tests": [],
+   "console": [
+    ["log","\"/a\"b<c>{d}`[e]\"","đến nơi"],
+    ["log","\"/a|b^c\"","đến nơi"],
+    ["log","\"/it's?x='\"","đến nơi"],
+    ["log","\"/a?x=|{d}^`\"","đến nơi"]
+   ],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "Location có cổng không tồn tại",
+  "replies": {"/a":{"status":302,"headers":[["Location","http://127.0.0.1:99999/x"]],"body":"đã chuyển"},"/b":{"body":"đến nơi"}},
+  "collection": {
+   "event": [{"listen":"test","script":{"exec":["console.log(pm.info.requestName, pm.response.text());"]}}],
+   "item": [{"name":"a","request":"__BASE__/a"},{"name":"b","request":"__BASE__/b"}]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /b HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 a","0 b"],
+   "tests": [],
+   "console": [["log","a","undefined"],["log","b","đến nơi"]],
+   "scriptErrors": [],
+   "networkErrors": [{"item":"0 a","code":"ERR_SOCKET_BAD_PORT"}],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ }
+]
