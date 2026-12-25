@@ -82,7 +82,7 @@ function Send({ id }: { id: string }) {
   const keys = useShortcut('request.send');
   return (
     <div className={styles.send}>
-      <Button variant="primary" icon={SendHorizontal} onClick={() => void send(id)}>
+      <Button variant="primary" icon={SendHorizontal} shortcut={keys} onClick={() => void send(id)}>
         {t('Gửi')}
       </Button>
       <Menu
@@ -112,7 +112,12 @@ function Cancel({ id, startedAt }: { id: string; startedAt: number }) {
   }, []);
   const seconds = Math.max(0, now - startedAt) / 1000;
   return (
-    <Button icon={Square} onClick={() => void cancel(id)} className={styles.cancel}>
+    <Button
+      icon={Square}
+      shortcut={useShortcut('request.cancel')}
+      onClick={() => void cancel(id)}
+      className={styles.cancel}
+    >
       {t('Hủy')}
       <span className={styles.elapsed}>{formatNumber(seconds, 1)} s</span>
     </Button>

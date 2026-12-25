@@ -28,6 +28,11 @@
   font-size: var(--text-sm);
 }
 
+/* Ngang hàng với chữ trong ô chọn kiểu ở cột bên. */
+.params > .about {
+  padding-top: 5px;
+}
+
 .param {
   display: grid;
   grid-template-columns: 150px minmax(0, 1fr);
