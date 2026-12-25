@@ -1,9 +1,18 @@
-import { describe, expect, it } from 'vitest';
-import { sentence, t } from '.';
+import { afterEach, describe, expect, it } from 'vitest';
+import { addEnglish, sentence, setLanguage, t } from '.';
+
+afterEach(() => setLanguage('vi'));
 
 describe('chữ trên màn hình', () => {
   it('điền giá trị vào chỗ trống, chỗ nào thiếu thì để nguyên', () => {
     expect(t('Xóa {name} và {other}', { name: '$&' })).toBe('Xóa $& và {other}');
+  });
+
+  it('tiếng Anh chọn số ít hay số nhiều theo con số', () => {
+    addEnglish({ '{count} con mèo': '{count} {count:cat|cats}' });
+    setLanguage('en');
+    const say = (count: number) => t('{count} con mèo', { count });
+    expect([0, 1, 2].map(say)).toEqual(['0 cats', '1 cat', '2 cats']);
   });
 
   it('viết hoa chữ đầu của câu báo, trừ tên riêng của máy', () => {

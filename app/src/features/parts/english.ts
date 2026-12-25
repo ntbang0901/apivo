@@ -151,7 +151,7 @@ export const english: Dictionary = {
   'Chưa nhân bản được': "Couldn't duplicate it",
   'Chưa xóa được': "Couldn't delete it",
   'Đã chuyển “{name}” vào thùng rác': 'Moved “{name}” to the trash',
-  'Đã chuyển {count} mục vào thùng rác': 'Moved {count} items to the trash',
+  'Đã chuyển {count} mục vào thùng rác': 'Moved {count} {count:item|items} to the trash',
   'Chưa khôi phục được': "Couldn't restore it",
   'Chưa chuyển được': "Couldn't move it",
   'Để trống thì app tự tạo': 'Leave empty to let the app generate it',

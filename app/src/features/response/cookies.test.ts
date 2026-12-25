@@ -7,6 +7,7 @@ const hop = (url: string, cookies: string[], refused: HopView['refusedCookies'] 
     url,
     response: { headers: cookies.map((value) => ({ name: 'Set-Cookie', value })) },
     refusedCookies: refused,
+    timings: { startedAt: 1_000_000, total: 500 },
   }) as unknown as HopView;
 
 describe('cookie mà response đặt', () => {
@@ -19,7 +20,7 @@ describe('cookie mà response đặt', () => {
       value: 'a=b',
       domain: 'a.test',
       path: '/',
-      expires: '',
+      expiresAt: null,
       httpOnly: true,
       secure: true,
       sameSite: 'Lax',
@@ -33,11 +34,27 @@ describe('cookie mà response đặt', () => {
     expect(cookiesFrom([hop('https://a.test/x', ['id=1'])])[0]?.path).toBe('/');
   });
 
-  it('Max-Age được ưu tiên hơn Expires', () => {
-    const [cookie] = cookiesFrom([
-      hop('https://a.test/', ['id=1; Expires=Wed, 01 Jan 2020 00:00:00 GMT; Max-Age=60']),
+  it('đổi Expires và Max-Age ra ngày giờ hết hạn, Max-Age được ưu tiên hơn', () => {
+    const expires = 'Expires=Wed, 01 Jan 2020 00:00:00 GMT';
+    const list = cookiesFrom([
+      hop('https://a.test/', [`a=1; ${expires}`, `b=1; ${expires}; Max-Age=60`]),
     ]);
-    expect(cookie?.expires).toBe('Max-Age=60');
+    expect(list.map(({ expiresAt }) => expiresAt)).toEqual([
+      Date.UTC(2020, 0, 1),
+      1_000_000 + 500 + 60_000,
+    ]);
+  });
+
+  it('thời hạn quá xa vẫn là một ngày hiện ra được', () => {
+    const [cookie] = cookiesFrom([hop('https://a.test/', ['a=1; Max-Age=99999999999999999999'])]);
+    expect(new Date(cookie?.expiresAt ?? Number.NaN).getTime()).toBe(8.64e15);
+  });
+
+  it('thời hạn viết sai thì cookie hết khi đóng phiên, như trình duyệt', () => {
+    const list = cookiesFrom([
+      hop('https://a.test/', ['a=1; Expires=mai sau', 'b=1; Max-Age=một giờ', 'c=1; Max-Age=']),
+    ]);
+    expect(list.map(({ expiresAt }) => expiresAt)).toEqual([null, null, null]);
   });
 
   it('lần đặt sau thay lần trước, kể cả qua chuyển hướng', () => {

@@ -3,7 +3,7 @@ import type { Dictionary } from '@/i18n';
 export const english: Dictionary = {
   'Đóng console': 'Close console',
   'Mở console': 'Open console',
-  '{count} lỗi': '{count} errors',
+  '{count} lỗi': '{count} {count:error|errors}',
   'Xóa console': 'Clear console',
   'Lọc theo loại': 'Filter by type',
   Lỗi: 'Errors',
@@ -19,7 +19,7 @@ export const english: Dictionary = {
   'Chi tiết': 'Details',
   'Script trước khi gửi của {owner}': '{owner} pre-request script',
   'Script sau khi nhận của {owner}': '{owner} post-response script',
-  '{count} lượt': '{count} round trips',
+  '{count} lượt': '{count} {count:round trip|round trips}',
   'để đăng nhập': 'to sign in',
   'do script gửi': 'sent by a script',
   'do script chạy một request khác': 'another request run by a script',

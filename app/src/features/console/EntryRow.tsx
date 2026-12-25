@@ -7,7 +7,7 @@ import {
   type LucideIcon,
   TriangleAlert,
 } from 'lucide-react';
-import type { ReactNode } from 'react';
+import type { MouseEvent, ReactNode } from 'react';
 import type { ConsoleBody, ConsoleEntry, TrafficSource } from '@/engine/api';
 import { HopDetails, HopRow } from '@/features/parts/HopDetails';
 import { formatDate, t } from '@/i18n';
@@ -31,9 +31,16 @@ export function EntryRow({ entry, open, onToggle }: Props) {
   const canOpen = useTree(({ nodes }) => Boolean(item && nodes[item]));
   const hasMore = body.type === 'traffic' || (body.type === 'scriptError' && body.problem.stack);
   const { icon: Icon, tone, label } = lookOf(body);
+  const toggleByText = ({ target }: MouseEvent) => {
+    // Bôi đen chữ để chép cũng kết thúc bằng một lần bấm.
+    const isSelecting = window.getSelection()?.isCollapsed === false;
+    if (hasMore && !isSelecting && !(target as Element).closest('button')) onToggle();
+  };
   return (
     <div className={clsx(styles.entry, tone && styles[tone])}>
-      <div className={styles.line}>
+      {/* biome-ignore lint/a11y/noStaticElementInteractions: bàn phím dùng nút Chi tiết ở đầu dòng */}
+      {/* biome-ignore lint/a11y/useKeyWithClickEvents: như trên */}
+      <div className={styles.line} onClick={toggleByText}>
         <time className={styles.time} dateTime={new Date(at).toISOString()}>
           {formatDate(at, TIME)}
         </time>

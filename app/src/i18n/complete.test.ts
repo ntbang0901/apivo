@@ -2,7 +2,7 @@ import { tsxLanguage, typescriptLanguage } from '@codemirror/lang-javascript';
 import { describe, expect, it } from 'vitest';
 import { FEATURES } from '@/features';
 import { register } from '@/shell/registry';
-import { englishOf } from '.';
+import { englishOf, PLACE } from '.';
 
 const sources = import.meta.glob<string>(
   ['/src/**/*.{ts,tsx}', '!/src/**/*.test.*', '!/src/**/english.ts', '!/src/i18n/en.ts'],
@@ -43,8 +43,9 @@ function readTexts(path: string, source: string) {
 
 const read = Object.entries(sources).map(([path, source]) => readTexts(path, source));
 const keys = [...new Set(read.flatMap(({ translated }) => translated))];
-/** `{{tên}}` là biến của request, không phải chỗ điền. */
-const placeholders = (text: string) => (text.match(/(?<!\{)\{\w+\}/g) ?? []).toSorted();
+const placeholders = (text: string) => [
+  ...new Set([...text.matchAll(PLACE)].map(([, name]) => name)),
+];
 
 register(...FEATURES);
 
@@ -56,7 +57,9 @@ describe('bản tiếng Anh', () => {
 
   it('giữ nguyên các chỗ điền giá trị', () => {
     const wrong = keys.filter(
-      (key) => String(placeholders(englishOf(key) ?? key)) !== String(placeholders(key)),
+      (key) =>
+        String(placeholders(englishOf(key) ?? key).toSorted()) !==
+        String(placeholders(key).toSorted()),
     );
     expect(wrong).toEqual([]);
   });

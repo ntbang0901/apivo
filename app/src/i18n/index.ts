@@ -4,6 +4,9 @@ import { en } from './en';
 /** Câu tiếng Việt là khóa, nên đọc code là thấy ngay chữ trên màn hình. */
 export type Dictionary = Record<string, string>;
 
+/** Chỗ điền giá trị, có thể kèm dạng số ít và số nhiều. */
+export const PLACE = /(?<!\{)\{(\w+)(?::([^|}]+)\|([^}]+))?\}/g;
+
 const english: Dictionary = { ...en };
 let language: Language = 'vi';
 
@@ -19,11 +22,20 @@ export function addEnglish(entries: Dictionary): void {
 
 export const englishOf = (text: string): string | undefined => english[text];
 
-/** Chỉ gọi lúc đang vẽ hoặc trong hàm, vì ngôn ngữ có thể đổi khi app đang chạy. */
+/**
+ * Chỉ gọi lúc đang vẽ hoặc trong hàm, vì ngôn ngữ có thể đổi khi app đang chạy.
+ *
+ * Chỗ điền viết là `{count}`. Bản tiếng Anh viết thêm được `{count:tab|tabs}` để chọn số ít hay số nhiều.
+ */
 export function t(text: string, values?: Record<string, string | number>): string {
   const found = language === 'en' ? (english[text] ?? text) : text;
   if (!values) return found;
-  return found.replace(/\{(\w+)\}/g, (whole, name: string) => String(values[name] ?? whole));
+  return found.replace(PLACE, (whole, name: string, one?: string, many?: string) => {
+    const value = values[name];
+    if (value === undefined) return whole;
+    if (one === undefined) return String(value);
+    return Number(value) === 1 ? one : String(many);
+  });
 }
 
 /**

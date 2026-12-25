@@ -18,7 +18,8 @@ export const english: Dictionary = {
   'Ví dụ: Đang làm': 'For example: In progress',
   Nhãn: 'Tags',
   'Bên trong': 'Inside',
-  '{requests} request, {folders} folder': '{requests} requests, {folders} folders',
+  '{requests} request, {folders} folder':
+    '{requests} {requests:request|requests}, {folders} {folders:folder|folders}',
   'Tổng quan': 'Overview',
   'Không có gì khớp': 'Nothing matches',
   'Trống. Bấm để thêm request': 'Empty. Click to add a request',

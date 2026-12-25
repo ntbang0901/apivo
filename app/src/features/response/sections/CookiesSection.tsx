@@ -1,5 +1,5 @@
 import { Cookie } from 'lucide-react';
-import { t } from '@/i18n';
+import { formatDate, t } from '@/i18n';
 import { useSends } from '@/state/send';
 import { EmptyState } from '@/ui/Notice';
 import { cookiesFrom } from '../cookies';
@@ -19,6 +19,11 @@ export function CookiesSection({ id }: { id: string }) {
     return <EmptyState icon={Cookie} title={t('Response này không đặt cookie nào')} />;
   }
   const yes = (on: boolean) => (on ? t('Có') : '');
+  const expiry = (at: number | null) => {
+    if (at === null) return t('Khi đóng phiên');
+    if (at <= Date.now()) return t('Đã hết hạn');
+    return formatDate(at, { dateStyle: 'medium', timeStyle: 'short' });
+  };
   return (
     <div className={styles.page}>
       <table className={styles.table}>
@@ -48,7 +53,7 @@ export function CookiesSection({ id }: { id: string }) {
               <td className="mono">{cookie.value}</td>
               <td>{cookie.domain}</td>
               <td>{cookie.path}</td>
-              <td>{cookie.expires || t('Khi đóng phiên')}</td>
+              <td>{expiry(cookie.expiresAt)}</td>
               <td>{yes(cookie.httpOnly)}</td>
               <td>{yes(cookie.secure)}</td>
               <td>{cookie.sameSite}</td>
