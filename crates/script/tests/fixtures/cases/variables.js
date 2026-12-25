@@ -146,7 +146,9 @@ console.log(pm.variables.replaceIn('{{ a }}'));
 //: environment: {"a1":"found","i":"1"}
 console.log(pm.variables.replaceIn('{{a{{i}}}}'));
 
-//// replace_in_object_value_becomes_object_text
+//// replace_in_object_value_becomes_json
+//: why: "[object Object] không dùng được vào việc gì; request của s1post cũng ghép object thành JSON"
+//: ours: {"console":[["log","{\"x\":1}"]]}
 //: environment: [{"key":"a","value":"1"},{"key":"b","value":2},{"key":"off","value":"q","disabled":true},{"key":"dup","value":"1"},{"key":"dup","value":"2"},{"key":"n","value":"{{a}}-{{b}}"}]
 //: globals: {"g":"x","a":"ga"}
 //: data: {"d":1,"a":"da","nested":{"x":1}}
@@ -173,6 +175,16 @@ console.log(pm.variables.replaceIn(''));
 //// replace_in_null_and_empty_values
 //: environment: {"e":"","n":null,"z":0,"f":false}
 console.log(pm.variables.replaceIn('[{{e}}][{{n}}][{{z}}][{{f}}]'));
+
+//// replace_in_array_values
+//: environment: {"list":[1,2.5,"a b"],"nested":[1,[2,[3,null]],true],"empty":[]}
+console.log(pm.variables.replaceIn('[{{list}}][{{nested}}][{{empty}}]'));
+
+//// replace_in_array_of_objects_becomes_json
+//: why: "[object Object] không dùng được vào việc gì; request của s1post cũng ghép object thành JSON"
+//: ours: {"console":[["log","[{\"a\":1},2]"]]}
+//: environment: {"list":[{"a":1},2]}
+console.log(pm.variables.replaceIn('{{list}}'));
 
 //// replace_in_circular_variables_stops
 //: environment: {"a":"{{b}}","b":"{{a}}"}

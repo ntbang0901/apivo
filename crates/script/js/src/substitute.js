@@ -5,9 +5,11 @@ const MAX_PASSES = 20;
 
 let dynamic = () => undefined;
 
+// Object ra JSON, vì "[object Object]" không dùng được vào việc gì.
 function text(value) {
   if (typeof value === 'function') return text(value());
-  return String(value);
+  const shown = String(value);
+  return typeof value === 'object' && shown.includes('[object Object]') ? JSON.stringify(value) : shown;
 }
 
 function replaceText(input, find) {
