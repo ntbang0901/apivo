@@ -17,5 +17,5 @@ variables:
   value: https://jsonplaceholder.typicode.com
 - name: nguoiDung
   value: "1"
-- name: token
-  secret: true
+- name: maSanPham
+  value: "1"

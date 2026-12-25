@@ -4,18 +4,18 @@ name: Đăng nhập
 order: 2000
 description: |-
   Sửa `username` trong môi trường và đặt giá trị bí mật `password` trước khi gửi.
-  Trường chứa token trong response tùy server của bạn; sửa ở phần script.
+  Tên trường và chỗ chứa token tùy server của bạn; sửa ở phần body và script.
 method: POST
 url: "{{baseUrl}}/login"
 auth:
   type: none
 body:
-  type: json
-  text: |-
-    {
-      "username": "{{username}}",
-      "password": "{{password}}"
-    }
+  type: form
+  form:
+  - name: username
+    value: "{{username}}"
+  - name: password
+    value: "{{password}}"
 scripts:
   afterResponse: |-
     pm.test('Đăng nhập được', () => pm.response.to.have.status(200));

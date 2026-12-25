@@ -50,8 +50,8 @@ const PLAYGROUND: &[(&str, &str)] = files!(
     "collections/hoc-thu/2-them-tham-so.yaml",
     "collections/hoc-thu/3-gui-du-lieu.yaml",
     "collections/hoc-thu/4-dung-bien.yaml",
-    "collections/hoc-thu/5-dang-nhap.yaml",
-    "collections/hoc-thu/6-dung-token.yaml",
+    "collections/hoc-thu/5-giu-lai-gia-tri.yaml",
+    "collections/hoc-thu/6-dung-gia-tri.yaml",
     "collections/hoc-thu/7-kiem-tra-tu-dong.yaml",
     "collections/hoc-thu/collection.yaml",
 );
