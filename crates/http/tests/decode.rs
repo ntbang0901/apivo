@@ -64,6 +64,11 @@ async fn lying_about_compression_shows_the_raw_bytes() {
         ("gzip", b"{\"plain\":1}".to_vec()),
         ("gzip", cut),
         ("br", b"plain".to_vec()),
+        // Đọc như deflate thô thì bung ra rác cho tới hết mà không gặp lỗi nào.
+        (
+            "deflate",
+            "{\"lời\":\"xin chào\",\"list\":[\"lặp lại\"]}".into(),
+        ),
         ("rar", rar),
     ] {
         let server = always(encoded(encoding, &body)).await;

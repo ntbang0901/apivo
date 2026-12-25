@@ -31,6 +31,15 @@ pub(crate) struct Outcome {
     pub warning: Option<String>,
 }
 
+/// Dữ liệu nén gần như không bao giờ là chữ đọc được. Body thế này là server khai nén mà quên nén,
+/// và vài kiểu nén vẫn bung được nó ra rác.
+fn is_text(raw: &[u8]) -> bool {
+    std::str::from_utf8(raw).is_ok_and(|text| {
+        let mut characters = text.chars();
+        characters.all(|c| !c.is_control() || matches!(c, '\t' | '\r' | '\n'))
+    })
+}
+
 impl BodySink {
     pub fn new(headers: &Headers, limit: Option<u64>, observer: Option<Arc<dyn Observer>>) -> Self {
         let (decoder, decode_error) = match Decoder::for_headers(headers) {
@@ -76,7 +85,9 @@ impl BodySink {
     /// giữ lại, như trình duyệt và Postman.
     pub fn end(&mut self) -> Result<(), HttpError> {
         match self.decoder.take().map(|decoder| decoder.finish()) {
-            Some(Err(reason)) if self.body.is_empty() => self.fall_back_to_raw(reason),
+            Some(Err(reason)) if self.body.is_empty() || is_text(&self.raw) => {
+                self.fall_back_to_raw(reason)
+            }
             Some(Err(reason)) => {
                 self.warning = Some(format!("{reason}, chỉ giữ phần giải nén được"));
                 Ok(())
