@@ -228,7 +228,7 @@ impl Drop for Answer {
 
 enum Call {
     Send(Value),
-    Run(RunCall),
+    Run(Box<RunCall>),
     Cookies(CookiePayload),
     Vault(VaultPayload),
 }
@@ -241,11 +241,11 @@ impl Call {
                 let payload: RunPayload = wire::parse(payload)?;
                 let mut scopes = scopes.clone();
                 payload.scopes.apply(&mut scopes);
-                Self::Run(RunCall {
+                Self::Run(Box::new(RunCall {
                     name_or_id: payload.request,
                     variables: payload.variables,
                     scopes,
-                })
+                }))
             }
             "cookies" => Self::Cookies(wire::parse(payload)?),
             _ => Self::Vault(wire::parse(payload)?),
@@ -257,7 +257,7 @@ impl Call {
             Self::Send(request) => Reply::Response(Box::new(host.send_request(request).await?)),
             Self::Run(call) => {
                 let before = call.scopes.clone();
-                let after = host.run_request(call).await;
+                let after = host.run_request(*call).await;
                 Reply::Run {
                     changes: wire::scope_changes(&before, &after.scopes),
                     reply: after.reply.map(|reply| reply.map(Box::new)),
