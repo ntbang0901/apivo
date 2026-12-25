@@ -61,7 +61,8 @@ async fn attempts(
     let mut fresh = false;
     let mut attempt = 1;
     loop {
-        let route = Route::plan(inner, &request.url, options, http1_only).await?;
+        let route =
+            Route::plan(inner, &request.url, &outgoing.headers, options, http1_only).await?;
         let lease = match &mut pinned {
             Some(pinned) => match pinned.take(&route.key).filter(|_| !fresh) {
                 Some(lease) => lease,
@@ -150,10 +151,13 @@ async fn exchange(
     let Lease { wire, info } = lease;
     let body = BodyReader::new(&request.body);
     let host = request.url.host.as_str();
+    let mut outgoing = outgoing.clone();
+    if route.keeps_proxy_login() {
+        outgoing.headers.remove("Proxy-Authorization");
+    }
     match wire {
         Wire::H1(conn) => {
             let mut target = request.url.target();
-            let mut outgoing = outgoing.clone();
             if let Some(proxy) = route.forwarder() {
                 target = format!("http://{}{target}", request.url.host_header());
                 if let Some(value) = proxy.authorization()
@@ -187,7 +191,7 @@ async fn exchange(
         }
         Wire::H2(h2) => {
             let (built, headers) =
-                h2::request(request, outgoing).map_err(|error| (Failure::give_up(error), None))?;
+                h2::request(request, &outgoing).map_err(|error| (Failure::give_up(error), None))?;
             trace.with(|c| {
                 c.request.version = HttpVersion::Http2;
                 c.request.header_bytes = h2::size(&headers) as u64;
@@ -195,7 +199,7 @@ async fn exchange(
             });
             let kept = h2.clone();
             let result = h2
-                .exchange(built, body, outgoing, options, host, trace)
+                .exchange(built, body, &outgoing, options, host, trace)
                 .await;
             match result {
                 Ok(()) => Ok(Some(Lease {

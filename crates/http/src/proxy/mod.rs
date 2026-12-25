@@ -1,5 +1,6 @@
 //! Chọn proxy cho từng URL và mở đường qua proxy.
 
+mod address;
 mod bypass;
 mod choose;
 mod connect;
@@ -10,7 +11,7 @@ mod system;
 pub(crate) use choose::Chooser;
 pub(crate) use connect::open_tunnel;
 
-use crate::ProxyKind;
+use crate::{ProxyKind, ProxyRule};
 
 #[derive(Clone, PartialEq, Eq, Hash)]
 pub(crate) struct Proxy {
@@ -20,9 +21,23 @@ pub(crate) struct Proxy {
     pub username: Option<String>,
     pub password: Option<String>,
     pub tunnel: bool,
+    /// `Proxy-Authorization` người dùng gõ trong request, thắng tên và mật khẩu trong cấu hình.
+    pub typed: Option<String>,
 }
 
 impl Proxy {
+    pub fn new(rule: &ProxyRule) -> Self {
+        Self {
+            kind: rule.kind,
+            host: rule.host.trim_matches(['[', ']']).to_owned(),
+            port: rule.port,
+            username: rule.username.clone(),
+            password: rule.password.clone(),
+            tunnel: rule.tunnel,
+            typed: None,
+        }
+    }
+
     /// Địa chỉ để hiện cho người dùng, không bao giờ kèm mật khẩu.
     pub fn label(&self) -> String {
         let scheme = match self.kind {
@@ -42,6 +57,9 @@ impl Proxy {
 
     /// Giá trị của `Proxy-Authorization`.
     pub fn authorization(&self) -> Option<String> {
+        if self.typed.is_some() {
+            return self.typed.clone();
+        }
         let user = self.username.as_deref()?;
         let pair = format!("{user}:{}", self.password.as_deref().unwrap_or_default());
         Some(format!(

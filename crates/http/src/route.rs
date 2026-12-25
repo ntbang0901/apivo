@@ -2,10 +2,10 @@
 
 use std::time::Instant;
 
-use s1post_core::{Connection, WireUrl};
+use s1post_core::{Connection, Headers, WireUrl};
 
 use crate::{
-    ConnectionUse, HttpError, SendOptions, VersionChoice,
+    ConnectionUse, HttpError, ProxyKind, SendOptions, VersionChoice,
     client::Inner,
     h1::H1,
     h2::H2,
@@ -26,10 +26,11 @@ impl Route {
     pub async fn plan(
         inner: &Inner,
         url: &WireUrl,
+        headers: &Headers,
         options: &SendOptions,
         http1_only: bool,
     ) -> Result<Self, HttpError> {
-        let proxy = inner.proxies.choose(url).await?;
+        let mut proxy = inner.proxies.choose(url).await?;
         let alpn = match (options.version, options.connection) {
             (VersionChoice::Http2 | VersionChoice::Http2Direct, _) => Alpn::Http2,
             // Xác thực theo kết nối (NTLM) không dùng được trên HTTP/2.
@@ -42,6 +43,11 @@ impl Route {
             .transpose()?;
         let cleartext_h2 = tls.is_none() && options.version == VersionChoice::Http2Direct;
         let forwarded = !cleartext_h2 && proxy.as_ref().is_some_and(|p| p.forwards(url.is_tls()));
+        if let Some(proxy) = proxy.as_mut().filter(|proxy| proxy.kind == ProxyKind::Http)
+            && !forwarded
+        {
+            proxy.typed = headers.get("Proxy-Authorization").map(str::to_owned);
+        }
         let origin = (!forwarded).then(|| (normalize(&url.host), url.effective_port()));
         Ok(Self {
             may_share: cleartext_h2 || tls.as_ref().is_some_and(|t| t.alpn != Alpn::Http1),
@@ -60,6 +66,12 @@ impl Route {
             .proxy
             .as_ref()
             .filter(|_| self.key.origin.is_none())
+    }
+
+    /// `Proxy-Authorization` gõ tay đã nằm trong lệnh CONNECT, không được đi tiếp tới server.
+    pub fn keeps_proxy_login(&self) -> bool {
+        let tunnels = |proxy: &Proxy| proxy.kind == ProxyKind::Http;
+        self.key.origin.is_some() && self.key.proxy.as_ref().is_some_and(tunnels)
     }
 
     /// Mở kết nối mới, ghi thời gian từng bước vào `trace`.
@@ -123,6 +135,10 @@ fn via_proxy(error: HttpError, proxy: &Proxy) -> HttpError {
         HttpError::Connect { source, .. } => HttpError::Connect {
             address: format!("proxy {}", proxy.label()),
             source,
+        },
+        HttpError::Dns { host, reason } => HttpError::Dns {
+            host: format!("proxy {host}"),
+            reason,
         },
         other => other,
     }

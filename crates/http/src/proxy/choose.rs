@@ -68,14 +68,7 @@ impl Chooser {
         let (_, rule) = self.rules.iter().find(|(patterns, rule)| {
             any_matches(patterns, url) && !bypasses(&rule.bypass, url, Style::Exact)
         })?;
-        Some(Proxy {
-            kind: rule.kind,
-            host: rule.host.trim_matches(['[', ']']).to_owned(),
-            port: rule.port,
-            username: rule.username.clone(),
-            password: rule.password.clone(),
-            tunnel: rule.tunnel,
-        })
+        Some(Proxy::new(rule))
     }
 
     async fn settings(&self) -> Settings {

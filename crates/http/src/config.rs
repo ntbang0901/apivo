@@ -52,7 +52,7 @@ pub enum CertSource {
 pub struct ProxyConfig {
     /// Quy tắc khớp đầu tiên được dùng, xét trước biến môi trường và hệ điều hành.
     pub rules: Vec<ProxyRule>,
-    /// Đọc `HTTP_PROXY`, `HTTPS_PROXY`, `ALL_PROXY`, `NO_PROXY`.
+    /// Đọc `HTTPS_PROXY`, `HTTP_PROXY`, `ALL_PROXY` theo thứ tự đó, và `NO_PROXY`.
     pub from_environment: bool,
     /// Đọc proxy đặt trong System Settings của macOS.
     pub from_system: bool,

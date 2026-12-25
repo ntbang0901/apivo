@@ -123,6 +123,74 @@ async fn tunnel_hides_the_request_from_the_proxy() {
     }
 }
 
+/// Người dùng gõ header này cho proxy. Server đích không được thấy mật khẩu của proxy.
+#[tokio::test]
+async fn a_typed_proxy_login_goes_to_the_proxy_only() {
+    let server = always(OK).await;
+    let proxy = tunnel_proxy(server.addr, Some(LOGIN)).await;
+    for rule in [
+        rule(ProxyKind::Http, &proxy),
+        with_login(rule(ProxyKind::Http, &proxy), "wr0ng"),
+    ] {
+        let client = through(ProxyRule {
+            tunnel: true,
+            ..rule
+        });
+        let mut request = get("http://a.test/");
+        request.headers.push("proxy-authorization", LOGIN);
+        let exchange = send(&client, request).await;
+        assert_eq!(exchange.response().status, 200);
+        let shown = &exchange.last().request.headers;
+        assert!(!shown.contains("Proxy-Authorization"));
+        let inside = server.requests().pop().unwrap().text();
+        assert!(!inside.to_lowercase().contains("proxy"), "{inside}");
+        // Request không gõ header thì không được dùng chung đường hầm đã đăng nhập.
+        assert!(
+            send_with(&client, get("http://a.test/"), &options())
+                .await
+                .is_err()
+        );
+    }
+}
+
+#[tokio::test]
+async fn login_kinds_we_cannot_do_are_named() {
+    for (asked, reason) in [
+        (
+            "NTLM\r\nProxy-Authenticate: Negotiate",
+            "kiểu NTLM, Negotiate",
+        ),
+        ("Digest realm=\"a\", nonce=\"b\"", "kiểu Digest"),
+        (
+            "NTLM\r\nProxy-Authenticate: Basic realm=\"a\"",
+            "không chấp nhận",
+        ),
+    ] {
+        let proxy = always(format!(
+            "HTTP/1.1 407 No\r\nProxy-Authenticate: {asked}\r\nContent-Length: 0\r\n\r\n"
+        ))
+        .await;
+        let client = through(with_login(rule(ProxyKind::Http, &proxy), "s3cret"));
+        let error = fail(&client, get("https://a.test/"), &options()).await;
+        assert!(error.to_string().contains(reason), "{error}");
+    }
+}
+
+#[tokio::test]
+async fn an_unknown_proxy_name_is_not_blamed_on_the_server() {
+    let nowhere = always(OK).await;
+    let lost = ProxyRule {
+        host: "khong-co.invalid".into(),
+        ..rule(ProxyKind::Http, &nowhere)
+    };
+    let error = fail(&through(lost), get("http://a.test/"), &options()).await;
+    assert_eq!(error.code(), "ENOTFOUND");
+    assert!(
+        error.to_string().contains("proxy khong-co.invalid"),
+        "{error}"
+    );
+}
+
 #[tokio::test]
 async fn tunnels_are_not_shared_between_servers() {
     let server = always(OK).await;

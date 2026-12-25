@@ -2,15 +2,11 @@
 
 use std::{path::Path, time::Duration};
 
-use anyhow::{Context, Result, anyhow, bail};
-use percent_encoding::percent_decode_str;
-use s1post_http::{
-    CertSource, ClientCert, ClientConfig, ProxyConfig, ProxyKind, ProxyRule, ResolveOverride,
-};
+use anyhow::{Context, Result, anyhow};
+use s1post_http::{CertSource, ClientCert, ClientConfig, ProxyConfig, ProxyRule, ResolveOverride};
 use s1post_model::Settings;
 use s1post_runner::{Limits, Retry};
 use serde_json::{Map, Value};
-use url::Url;
 
 use crate::{args::NetworkArgs, load};
 
@@ -67,38 +63,8 @@ fn is_pfx(path: &Path) -> bool {
         .is_some_and(|e| e.eq_ignore_ascii_case("pfx") || e.eq_ignore_ascii_case("p12"))
 }
 
-/// Địa chỉ proxy viết gọn thành một URL. Thiếu giao thức thì coi là proxy HTTP.
 fn proxy(text: &str) -> Result<ProxyRule> {
-    let invalid = || anyhow!("địa chỉ proxy không hợp lệ: \"{text}\"");
-    let url = if text.contains("://") {
-        Url::parse(text)
-    } else {
-        Url::parse(&format!("http://{text}"))
-    };
-    let url = url.map_err(|_| invalid())?;
-    let (kind, default_port) = match url.scheme() {
-        "http" => (ProxyKind::Http, 80),
-        "socks4" => (ProxyKind::Socks4, 1080),
-        "socks4a" => (ProxyKind::Socks4a, 1080),
-        "socks5" => (ProxyKind::Socks5, 1080),
-        "socks5h" => (ProxyKind::Socks5h, 1080),
-        other => bail!("không hỗ trợ proxy kiểu {other}://"),
-    };
-    let host = url.host_str().filter(|host| !host.is_empty());
-    let decode = |text: &str| percent_decode_str(text).decode_utf8_lossy().into_owned();
-    Ok(ProxyRule {
-        matches: vec![],
-        bypass: vec![],
-        kind,
-        host: host
-            .ok_or_else(invalid)?
-            .trim_matches(['[', ']'])
-            .to_owned(),
-        port: url.port().unwrap_or(default_port),
-        username: (!url.username().is_empty()).then(|| decode(url.username())),
-        password: url.password().map(decode),
-        tunnel: false,
-    })
+    ProxyRule::parse(text).map_err(|reason| anyhow!("địa chỉ proxy {reason}"))
 }
 
 fn resolve(text: &str) -> Result<ResolveOverride> {
@@ -221,29 +187,16 @@ mod tests {
     }
 
     #[test]
-    fn proxies_are_read_from_one_address() {
-        let rule = proxy("http://a%40b:m%3At@proxy.test:3128").unwrap();
-        assert_eq!((rule.kind, rule.port), (ProxyKind::Http, 3128));
-        assert_eq!(rule.host, "proxy.test");
-        assert_eq!(rule.username.as_deref(), Some("a@b"));
-        assert_eq!(rule.password.as_deref(), Some("m:t"));
-
-        for (text, kind, host, port) in [
-            ("127.0.0.1:8080", ProxyKind::Http, "127.0.0.1", 8080),
-            ("http://p.test", ProxyKind::Http, "p.test", 80),
-            ("socks5://p.test", ProxyKind::Socks5, "p.test", 1080),
-            ("socks5h://[::1]:9", ProxyKind::Socks5h, "::1", 9),
-            ("socks4a://p.test:1", ProxyKind::Socks4a, "p.test", 1),
+    fn a_bad_proxy_is_refused_without_showing_the_password() {
+        assert_eq!(proxy("p.test:3128").unwrap().port, 3128);
+        for text in [
+            "",
+            "ftp://p.test",
+            "http://",
+            "socks5://me:s3cret@p.test:99999",
         ] {
-            let rule = proxy(text).unwrap();
-            assert_eq!(
-                (rule.kind, rule.host.as_str(), rule.port),
-                (kind, host, port)
-            );
-            assert_eq!(rule.username, None);
-        }
-        for text in ["", "ftp://p.test", "http://", "socks5://p.test:99999"] {
-            assert!(proxy(text).is_err(), "{text}");
+            let error = format!("{:?}", proxy(text).unwrap_err());
+            assert!(!error.contains("s3cret"), "{error}");
         }
     }
 

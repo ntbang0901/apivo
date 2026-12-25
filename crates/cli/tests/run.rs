@@ -99,7 +99,7 @@ fn a_mistake_ends_with_two_before_anything_is_sent() {
         ),
         (
             &["run", "c.json", "--proxy", "ftp://a"],
-            "không hỗ trợ proxy kiểu ftp://",
+            "địa chỉ proxy dùng ftp://",
         ),
     ];
     for (args, reason) in cases {

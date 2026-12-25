@@ -4,29 +4,40 @@ use super::{
     Proxy,
     bypass::{Style, bypasses},
 };
-use crate::{HttpError, ProxyKind, location::percent_decode, pattern::split_port};
+use crate::{HttpError, ProxyRule, error::tagged};
 
 /// Biến môi trường về proxy, đọc một lần lúc tạo client.
 #[derive(Default)]
 pub(super) struct Environment {
-    http: Option<String>,
-    https: Option<String>,
+    http: Option<Setting>,
+    https: Option<Setting>,
     no_proxy: Vec<String>,
+}
+
+/// Biến đang được dùng, giữ cả tên để câu lỗi chỉ đúng chỗ phải sửa.
+#[derive(Clone)]
+struct Setting {
+    name: String,
+    value: String,
 }
 
 impl Environment {
     pub fn read(get: impl Fn(&str) -> Option<String>) -> Self {
-        // Bản viết thường được ưu tiên, giống curl.
-        let any = |name: &str| {
-            get(&name.to_lowercase())
-                .or_else(|| get(name))
-                .filter(|value| !value.trim().is_empty())
+        // Bản viết hoa trước, và https lùi về HTTP_PROXY, đều giống Postman. ALL_PROXY thì Postman
+        // không đọc, nên chỉ dùng khi không có biến nào ở trên.
+        let any = |names: &[&str]| {
+            let mut all = names
+                .iter()
+                .flat_map(|name| [(*name).into(), name.to_lowercase()]);
+            all.find_map(|name: String| {
+                let value = get(&name).filter(|value| !value.trim().is_empty())?;
+                Some(Setting { name, value })
+            })
         };
-        let all = any("ALL_PROXY");
-        let list = any("NO_PROXY").unwrap_or_default();
+        let list = any(&["NO_PROXY"]).map_or_else(String::new, |setting| setting.value);
         Self {
-            http: any("HTTP_PROXY").or_else(|| all.clone()),
-            https: any("HTTPS_PROXY").or(all),
+            http: any(&["HTTP_PROXY", "ALL_PROXY"]),
+            https: any(&["HTTPS_PROXY", "HTTP_PROXY", "ALL_PROXY"]),
             no_proxy: list
                 .split([',', ' '])
                 .map(|entry| entry.trim().to_owned())
@@ -36,63 +47,26 @@ impl Environment {
     }
 
     pub fn choose(&self, url: &WireUrl) -> Result<Option<Proxy>, HttpError> {
-        let value = if url.is_tls() {
+        let setting = if url.is_tls() {
             &self.https
         } else {
             &self.http
         };
-        match value {
-            Some(value) if !bypasses(&self.no_proxy, url, Style::Suffix) => parse(value).map(Some),
-            _ => Ok(None),
+        let Some(Setting { name, value }) = setting else {
+            return Ok(None);
+        };
+        if bypasses(&self.no_proxy, url, Style::Suffix) {
+            return Ok(None);
+        }
+        match ProxyRule::parse(value) {
+            Ok(rule) => Ok(Some(Proxy::new(&rule))),
+            Err(reason) => {
+                let reason = format!("địa chỉ proxy trong biến môi trường {name} {reason}");
+                let reason = tagged(&reason, "ERR_INVALID_URL");
+                Err(HttpError::InvalidRequest(reason))
+            }
         }
     }
-}
-
-/// `http://user:pass@host:port`, thiếu phần nào thì theo mặc định.
-fn parse(value: &str) -> Result<Proxy, HttpError> {
-    let value = value.trim();
-    let (scheme, rest) = value.split_once("://").unwrap_or(("http", value));
-    let authority = rest.split('/').next().unwrap_or_default();
-    let (user, address) = match authority.rsplit_once('@') {
-        Some((user, address)) => (Some(user), address),
-        None => (None, authority),
-    };
-    let (host, port) = split_port(address);
-    let host = host.trim_matches(['[', ']']);
-    // Chỉ in địa chỉ: phần trước @ là mật khẩu.
-    let fail = |reason: &str| HttpError::Proxy {
-        proxy: address.escape_debug().to_string(),
-        reason: format!("biến môi trường về proxy {reason}"),
-    };
-    let (kind, default_port) = match scheme.to_ascii_lowercase().as_str() {
-        "http" => (ProxyKind::Http, 80),
-        "socks4" => (ProxyKind::Socks4, 1080),
-        "socks4a" => (ProxyKind::Socks4a, 1080),
-        "socks5" | "socks" => (ProxyKind::Socks5, 1080),
-        "socks5h" => (ProxyKind::Socks5h, 1080),
-        "https" => return Err(fail("dùng https://, chưa hỗ trợ nối TLS tới proxy")),
-        _ => return Err(fail("có giao thức lạ")),
-    };
-    if host.is_empty() {
-        return Err(fail("thiếu địa chỉ"));
-    }
-    let port = match port {
-        None | Some("") => default_port,
-        Some(port) => port.parse().map_err(|_| fail("có cổng không hợp lệ"))?,
-    };
-    let decode = |text: &str| String::from_utf8_lossy(&percent_decode(text)).into_owned();
-    let (username, password) = match user.map(|u| u.split_once(':').unwrap_or((u, ""))) {
-        Some((name, password)) => (Some(decode(name)), Some(decode(password))),
-        None => (None, None),
-    };
-    Ok(Proxy {
-        kind,
-        host: host.to_owned(),
-        port,
-        username,
-        password,
-        tunnel: false,
-    })
 }
 
 #[cfg(test)]
@@ -127,38 +101,38 @@ mod tests {
     }
 
     #[test]
-    fn picks_by_scheme_then_falls_back_to_all() {
+    fn picks_by_scheme_then_falls_back() {
         let env = environment(&[
             ("HTTP_PROXY", "upper:1"),
             ("http_proxy", "lower:2"),
             ("ALL_PROXY", "socks5h://all"),
             ("NO_PROXY", "skip.com, .inner.vn 10.0.0.0/8"),
         ]);
-        assert_eq!(label(&env, "http", "a.com").unwrap(), "http://lower:2");
-        assert_eq!(label(&env, "https", "a.com").unwrap(), "socks5h://all:1080");
+        for scheme in ["http", "https"] {
+            assert_eq!(label(&env, scheme, "a.com").unwrap(), "http://upper:1");
+        }
         for host in ["skip.com", "x.skip.com", "x.inner.vn", "10.1.2.3"] {
             assert_eq!(label(&env, "http", host), None, "{host}");
         }
-        assert_eq!(
-            label(&environment(&[("HTTPS_PROXY", " ")]), "https", "a.com"),
-            None
-        );
+        let env = environment(&[
+            ("HTTPS_PROXY", "secure:3"),
+            ("HTTP_PROXY", " "),
+            ("all_proxy", "socks5h://all"),
+        ]);
+        assert_eq!(label(&env, "https", "a.com").unwrap(), "http://secure:3");
+        assert_eq!(label(&env, "http", "a.com").unwrap(), "socks5h://all:1080");
+        let none = environment(&[("HTTPS_PROXY", " ")]);
+        assert_eq!(label(&none, "https", "a.com"), None);
     }
 
     #[test]
-    fn credentials_are_decoded_and_never_shown() {
-        let proxy = parse("socks5://me:p%40ss@[::1]:9050/").unwrap();
-        assert_eq!((proxy.host.as_str(), proxy.port), ("::1", 9050));
-        assert_eq!(proxy.password.as_deref(), Some("p@ss"));
-        assert_eq!(proxy.label(), "socks5://[::1]:9050");
-        for value in [
-            "https://me:s3cret@h",
-            "gopher://me:s3cret@h",
-            "http://me:s3cret@h:x",
-            "http://me:s3cret@",
-        ] {
-            let error = parse(value).err().unwrap();
-            assert!(!format!("{error} {error:?}").contains("s3cret"), "{error}");
-        }
+    fn a_bad_address_names_the_variable_but_not_the_password() {
+        let env = environment(&[("http_proxy", "http://me:s3cret@h:x")]);
+        let error = env.choose(&url("https", "a.com")).err().unwrap();
+        let text = format!("{error} {error:?}");
+        assert!(
+            text.contains("http_proxy") && !text.contains("s3cret"),
+            "{text}"
+        );
     }
 }
