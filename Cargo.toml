@@ -55,6 +55,11 @@ todo = "warn"
 [profile.dev]
 debug = "line-tables-only"
 
+# macOS 27 không nạp thư viện mà Rust đã strip ("mis-aligned LINKEDIT string pool"), kể cả proc macro
+# trong lúc build.
+[profile.release]
+strip = "none"
+
 # QuickJS build không tối ưu chạy chậm hơn nhiều lần, làm test script mất thời gian vô ích.
 [profile.dev.package.rquickjs-sys]
 opt-level = 3
