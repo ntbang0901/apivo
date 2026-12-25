@@ -78,7 +78,7 @@ impl Server {
                 }
                 let Ok(stream) = stream else { continue };
                 let shared = shared.clone();
-                thread::spawn(move || connection::serve(&stream, index, address, &shared));
+                thread::spawn(move || connection::serve(&stream, index, &shared));
             }
         });
         Self {
@@ -88,9 +88,13 @@ impl Server {
         }
     }
 
-    /// Bảng trả lời dạng JSON: đường dẫn sang một câu trả lời hoặc mảng câu trả lời.
+    /// Bảng trả lời dạng JSON: đường dẫn sang một câu trả lời hoặc mảng câu trả lời. Chữ `__BASE__` ở bất kỳ đâu
+    /// trong bảng là địa chỉ của chính server này.
     pub fn with_replies(table: &Value) -> Self {
         let server = Self::start();
+        let table: Value =
+            serde_json::from_str(&table.to_string().replace("__BASE__", &server.url("")))
+                .expect("địa chỉ server không làm hỏng JSON");
         for (path, spec) in table.as_object().into_iter().flatten() {
             match spec {
                 Value::Array(list) => list

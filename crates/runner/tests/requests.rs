@@ -465,7 +465,7 @@ async fn redirects_follow_the_settings_of_the_request() {
     for (settings, trail, status) in cases {
         let server = Server::start();
         server.reply("/a", Reply::new(302).header("Location", "/b"));
-        server.reply("/b", Reply::new(302).header("Location", "__BASE__/c"));
+        server.reply("/b", Reply::new(302).header("Location", server.url("/c")));
         let source = "console.log(pm.response.code, pm.request.url.getPath(), pm.request.headers.has('Referer'));";
         let mut request = behaving(post("/a", form.clone()), settings);
         request["event"] = json!([after(source)]);
