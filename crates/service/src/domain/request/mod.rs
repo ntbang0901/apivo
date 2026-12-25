@@ -20,7 +20,7 @@ use crate::{
 };
 use plan::Plan;
 use recorder::Recorder;
-use report::{Pair, PreviewView, SendReport, SendState};
+use report::{Pair, PreviewHeader, PreviewView, SendReport, SendState};
 
 pub(crate) fn routes() -> Vec<Route> {
     vec![
@@ -55,7 +55,8 @@ async fn send(ctx: Ctx, params: SendParams) -> Result<SendReport, ApiError> {
     let compose = params.request;
     let plan = Plan::new(&ctx, &compose).await?;
     let runner = space.runner(&ctx.app)?;
-    let recorder = Arc::new(Recorder::new(ctx.clone(), params.send.clone()));
+    let send = Some(params.send.clone());
+    let recorder = Arc::new(Recorder::new(ctx.clone(), send, plan.redactor()));
     let at = now();
     let stop = space.begin(&params.send);
     let outcome = tokio::select! {
@@ -148,7 +149,8 @@ async fn preview(ctx: Ctx, params: Compose) -> Result<PreviewView, ApiError> {
     let mut plan = Plan::new(&ctx, &params).await?;
     without_scripts(&mut plan.collection);
     let runner = ctx.space()?.runner(&ctx.app)?;
-    let recorder = Arc::new(Recorder::silent(ctx.clone()));
+    let redactor = plan.redactor();
+    let recorder = Arc::new(Recorder::new(ctx.clone(), None, redactor.clone()));
     let options = RunOptions {
         preview: true,
         ..plan.options(&settings)
@@ -167,9 +169,12 @@ async fn preview(ctx: Ctx, params: Compose) -> Result<PreviewView, ApiError> {
         ItemOutcome::Preview(request) => PreviewView {
             method: request.method.clone(),
             url: request.url.to_string(),
-            headers: Pair::list(&request.headers)
+            headers: Pair::sent(&request.headers, &redactor)
                 .into_iter()
-                .map(|pair| (!typed(&pair.name), pair).into())
+                .map(|pair| {
+                    let auto = !typed(&pair.name);
+                    PreviewHeader::new(pair, auto)
+                })
                 .collect(),
             body: report::BodyPreview::of(&request.body, report::PREVIEW),
             warnings: item.warnings.clone(),

@@ -42,7 +42,8 @@ pub(crate) async fn remember(
     if !settings.enabled || skipped {
         return Ok(());
     }
-    let mut redactor = Redactor::new();
+    let mut redactor = plan.redactor();
+    // Script có thể đã nhận thêm bí mật, ví dụ token vừa đăng nhập được.
     if let Some(scopes) = recorder.scopes() {
         redactor.learn(&scopes);
     }
@@ -93,6 +94,7 @@ fn masked(report: &SendReport, redactor: &Redactor) -> SendReport {
         let pair = |pair: &Pair| Pair {
             name: pair.name.clone(),
             value: redactor.header(&pair.name, &pair.value),
+            secret: false,
         };
         pairs.iter().map(pair).collect()
     };

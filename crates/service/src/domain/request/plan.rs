@@ -1,7 +1,8 @@
 use std::{sync::Arc, time::Duration};
 
-use s1post_core::Scope;
+use s1post_core::{Scope, Scopes};
 use s1post_model::Collection;
+use s1post_runner::Redactor;
 use s1post_store::{Doc, StoreError, Tree, Workspace, collection_to_model, new_id};
 
 use super::{Compose, Layers};
@@ -52,6 +53,18 @@ impl Plan {
                 .timeout
                 .map(|millis| (millis > 0).then(|| Duration::from_millis(millis.into()))),
         })
+    }
+
+    /// Biết mọi bí mật mà request này dùng, tính tới lúc chưa chạy script.
+    pub fn redactor(&self) -> Redactor {
+        let mut redactor = Redactor::new();
+        redactor.learn(&Scopes {
+            environment: self.environment.clone(),
+            globals: self.globals.clone(),
+            collection: self.variables.clone(),
+            ..Scopes::default()
+        });
+        redactor
     }
 }
 

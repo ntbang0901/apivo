@@ -391,7 +391,11 @@ doc: RequestDoc, report: SendReport, };
 
 export type Origin = "environment" | "collection" | "globals";
 
-export type Pair = { name: string, value: string, };
+export type Pair = { name: string, value: string, 
+/**
+ * Giao diện che giá trị này tới khi người dùng bấm xem.
+ */
+secret: boolean, };
 
 /**
  * Một cấp chứa request, và những gì request được hưởng từ cấp đó.
@@ -405,7 +409,7 @@ export type PartDoc = { name: string, type: PartKind, value: string, files: Arra
 
 export type PartKind = "text" | "file";
 
-export type PreviewHeader = { name: string, value: string, 
+export type PreviewHeader = { name: string, value: string, secret: boolean, 
 /**
  * App tự thêm, người dùng không gõ.
  */

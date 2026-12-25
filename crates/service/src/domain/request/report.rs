@@ -3,9 +3,9 @@
 
 use std::time::{Duration, UNIX_EPOCH};
 
-use s1post_core::{Body, Connection, Exchange, Headers, Hop, Response, Timings, TlsInfo};
+use s1post_core::{Body, Connection, Exchange, Header, Headers, Hop, Response, Timings, TlsInfo};
 use s1post_http::{HttpError, SendError};
-use s1post_runner::{ItemOutcome, ItemReport, ScriptFailure, reason_phrase};
+use s1post_runner::{ItemOutcome, ItemReport, Redactor, ScriptFailure, reason_phrase};
 use s1post_script::{Phase, ScriptError, TestResult, TestStatus};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -60,16 +60,35 @@ pub struct Failure {
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(default)]
 pub struct Pair {
     pub name: String,
     pub value: String,
+    /// Giao diện che giá trị này tới khi người dùng bấm xem.
+    pub secret: bool,
 }
 
 impl Pair {
-    pub fn list(headers: &Headers) -> Vec<Self> {
-        let pair = |header: &s1post_core::Header| Self {
+    /// Các header app gửi đi.
+    pub fn sent(headers: &Headers, redactor: &Redactor) -> Vec<Self> {
+        Self::list(headers, |header| {
+            redactor.header(&header.name, &header.value) != header.value
+        })
+    }
+
+    /// Các header server trả về. `Set-Cookie` không tính là bí mật, vì người dùng mở response ra
+    /// chính là để xem nó.
+    fn received(headers: &Headers, redactor: &Redactor) -> Vec<Self> {
+        Self::list(headers, |header| {
+            redactor.text(&header.value) != header.value
+        })
+    }
+
+    fn list(headers: &Headers, is_secret: impl Fn(&Header) -> bool) -> Vec<Self> {
+        let pair = |header: &Header| Self {
             name: header.name.clone(),
             value: header.value.clone(),
+            secret: is_secret(header),
         };
         headers.iter().map(pair).collect()
     }
@@ -266,18 +285,35 @@ pub struct PreviewView {
 pub struct PreviewHeader {
     pub name: String,
     pub value: String,
+    pub secret: bool,
     /// App tự thêm, người dùng không gõ.
     pub auto: bool,
 }
 
-impl From<(bool, Pair)> for PreviewHeader {
-    fn from((auto, Pair { name, value }): (bool, Pair)) -> Self {
-        Self { name, value, auto }
+impl PreviewHeader {
+    pub fn new(pair: Pair, auto: bool) -> Self {
+        let Pair {
+            name,
+            value,
+            secret,
+        } = pair;
+        Self {
+            name,
+            value,
+            secret,
+            auto,
+        }
     }
 }
 
 impl SendReport {
-    pub fn of(id: String, at: i64, item: &ItemReport, hops: Vec<HopView>) -> Self {
+    pub fn of(
+        id: String,
+        at: i64,
+        item: &ItemReport,
+        hops: Vec<HopView>,
+        redactor: &Redactor,
+    ) -> Self {
         let mut report = Self {
             id,
             at,
@@ -299,7 +335,7 @@ impl SendReport {
         match &item.outcome {
             ItemOutcome::Answered(exchange) => {
                 report.elapsed = millis(exchange.total_time());
-                report.response = Some(ResponseView::of(exchange));
+                report.response = Some(ResponseView::of(exchange, redactor));
             }
             ItemOutcome::Failed(error) => {
                 report.state = SendState::Failed;
@@ -321,15 +357,15 @@ impl SendReport {
 }
 
 impl ResponseView {
-    fn of(exchange: &Exchange) -> Self {
+    fn of(exchange: &Exchange, redactor: &Redactor) -> Self {
         let response = exchange.response();
         let mime = mime(&response.headers);
         Self {
             status: response.status,
             reason: reason(response),
             version: response.version.to_string(),
-            headers: Pair::list(&response.headers),
-            trailers: Pair::list(&response.trailers),
+            headers: Pair::received(&response.headers, redactor),
+            trailers: Pair::received(&response.trailers, redactor),
             language: ContentKind::guess(&mime, &response.body),
             mime,
             size: response.body.len() as u64,
@@ -418,20 +454,20 @@ impl CutText for Result<&str, std::str::Utf8Error> {
 }
 
 impl HopView {
-    pub fn of(hop: &Hop) -> Self {
+    pub fn of(hop: &Hop, redactor: &Redactor) -> Self {
         let request = &hop.request;
         Self {
             method: request.method.clone(),
             url: request.url.to_string(),
             version: request.version.to_string(),
-            headers: Pair::list(&request.headers),
+            headers: Pair::sent(&request.headers, redactor),
             header_bytes: request.header_bytes,
             body: BodyPreview::of(&request.body, PREVIEW),
             response: hop.response.as_ref().map(|response| HopResponse {
                 status: response.status,
                 reason: reason(response),
                 version: response.version.to_string(),
-                headers: Pair::list(&response.headers),
+                headers: Pair::received(&response.headers, redactor),
                 header_bytes: response.header_bytes,
                 body_bytes: response.body_bytes,
                 body: BodyPreview::cut(&response.body, response.body.len() as u64, PREVIEW),

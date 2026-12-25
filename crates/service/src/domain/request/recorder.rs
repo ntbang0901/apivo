@@ -1,7 +1,7 @@
 use std::sync::{Arc, Mutex};
 
 use s1post_core::Scopes;
-use s1post_runner::{Event, ItemOutcome, ItemReport, Listener};
+use s1post_runner::{Event, ItemOutcome, ItemReport, Listener, Redactor};
 use s1post_store::new_id;
 
 use super::report::{Failure, HopView, SendReport, SendState, script_problem, test_view};
@@ -16,24 +16,17 @@ pub(crate) struct Recorder {
     ctx: Ctx,
     /// Trống khi chỉ xem trước, lúc đó không có gì để ghi ra console.
     send: Option<String>,
+    redactor: Redactor,
     last: Mutex<Option<Arc<ItemReport>>>,
     hops: Mutex<Vec<HopView>>,
 }
 
 impl Recorder {
-    pub fn new(ctx: Ctx, send: String) -> Self {
+    pub fn new(ctx: Ctx, send: Option<String>, redactor: Redactor) -> Self {
         Self {
             ctx,
-            send: Some(send),
-            last: Mutex::default(),
-            hops: Mutex::default(),
-        }
-    }
-
-    pub fn silent(ctx: Ctx) -> Self {
-        Self {
-            ctx,
-            send: None,
+            send,
+            redactor,
             last: Mutex::default(),
             hops: Mutex::default(),
         }
@@ -52,7 +45,7 @@ impl Recorder {
         let id = new_id();
         let hops = std::mem::take(&mut *lock(&self.hops));
         match self.answer() {
-            Some(item) => SendReport::of(id, at, &item, hops),
+            Some(item) => SendReport::of(id, at, &item, hops, &self.redactor),
             None => SendReport {
                 id,
                 at,
@@ -94,7 +87,7 @@ impl Listener for Recorder {
             } => {
                 let hops: Vec<HopView> = s1post_runner::hops(result)
                     .into_iter()
-                    .map(HopView::of)
+                    .map(|hop| HopView::of(hop, &self.redactor))
                     .collect();
                 if TrafficSource::from(*source).is_own() {
                     lock(&self.hops).extend(hops.iter().cloned());

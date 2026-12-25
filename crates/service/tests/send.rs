@@ -274,14 +274,62 @@ async fn the_preview_shows_automatic_headers_and_sends_nothing() {
     };
     assert_eq!(
         header("accept"),
-        json!({ "name": "Accept", "value": "text/plain", "auto": false })
+        json!({ "name": "Accept", "value": "text/plain", "secret": false, "auto": false })
     );
     assert_eq!(header("authorization")["value"], "Bearer t");
     assert_eq!(header("authorization")["auto"], true);
+    assert_eq!(header("authorization")["secret"], true);
     assert_eq!(header("content-type")["value"], "application/json");
     assert_eq!(header("user-agent")["auto"], true);
     assert!(server.requests().is_empty());
     assert_eq!(bench.call("console.list", json!({})).await, json!([]));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn headers_that_hold_a_secret_are_marked() {
+    let headers = json!([
+        ["Set-Cookie", "phien=abc"],
+        ["X-Lap-Lai", "khóa là chuoi-rat-kin"]
+    ]);
+    let server = Server::with_replies(&json!({ "/don": { "headers": headers } }));
+    let bench = Bench::new().await;
+    let shop = shop(
+        &bench,
+        json!({ "variables": [{ "name": "khoa", "secret": true }] }),
+    )
+    .await;
+    let set = json!({ "scope": shop, "name": "khoa", "value": "chuoi-rat-kin", "secret": true });
+    bench.call("variables.set", set).await;
+    let doc = draft(
+        server.url("/don"),
+        json!({ "headers": [
+            { "name": "Cookie", "value": "a=1" },
+            { "name": "X-Ky", "value": "v1 {{khoa}}" },
+            { "name": "X-Trang", "value": "2" },
+        ] }),
+    );
+    let report = bench.send(json!({ "doc": doc, "parent": shop })).await;
+    let marked = |headers: &Value| -> Vec<String> {
+        let rows = headers.as_array().unwrap().iter();
+        let secret = rows.filter(|row| row["secret"] == true);
+        secret
+            .map(|row| row["name"].as_str().unwrap().to_owned())
+            .collect()
+    };
+    assert_eq!(marked(&report["hops"][0]["headers"]), ["Cookie", "X-Ky"]);
+    // Cookie server vừa trả về là thứ người dùng đang muốn xem.
+    assert_eq!(marked(&report["response"]["headers"]), ["X-Lap-Lai"]);
+    let console = bench.call("console.list", json!({})).await;
+    assert_eq!(
+        marked(&console[0]["body"]["hops"][0]["headers"]),
+        ["Cookie", "X-Ky"]
+    );
+    let opened = bench
+        .call("history.open", json!({ "id": report["history"] }))
+        .await;
+    let kept = &opened["report"]["hops"][0]["headers"];
+    assert!(kept.to_string().contains("v1 ****"));
+    assert!(marked(kept).is_empty());
 }
 
 #[tokio::test(flavor = "multi_thread")]
