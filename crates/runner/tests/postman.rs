@@ -165,6 +165,7 @@ groups! {
     network_cookie_redirect
     network_cookies
     network_errors
+    network_errors_unsent
     network_location
     network_location_ignored
     network_protocol
@@ -185,6 +186,7 @@ groups! {
     request_methods
     request_path_query
     request_raw
+    request_unsent
     request_url
     request_variables
     script_async_errors

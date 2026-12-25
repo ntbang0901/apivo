@@ -374,6 +374,23 @@ async fn an_undeclared_variable_is_reported_or_stops_the_request() {
 }
 
 #[tokio::test]
+async fn a_request_stopped_for_a_missing_variable_still_runs_its_tests() {
+    let server = Server::start();
+    let script = "pm.test('có response', () => pm.expect(pm.response).to.exist);
+        pm.execution.setNextRequest('C');";
+    let items = [
+        scripted("A", "/{{x}}", &[after(script)]),
+        get("B", "/b"),
+        get("C", "/c"),
+    ];
+    let mut strict = options(&server);
+    strict.require_variables = true;
+    let ran = run_with(config(), collection(&items), strict).await;
+    assert_eq!(ran.tests().len(), 1);
+    assert_eq!(server.trail(), "/c");
+}
+
+#[tokio::test]
 async fn a_preview_builds_everything_but_sends_nothing() {
     let server = Server::start();
     let before = before(

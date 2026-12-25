@@ -1,0 +1,105 @@
+[
+ {
+  "name": "URL trống hoặc sai cổng thì script sau vẫn chạy",
+  "replies": {"/b":{"body":"xong"},"/c":{"body":"xong"}},
+  "collection": {
+   "event": [
+    {
+     "listen": "test",
+     "script": {"exec":["pm.test('script sau có chạy', () => {});","console.log(pm.info.requestName, pm.response.code);"]}
+    }
+   ],
+   "item": [
+    {"name":"A","request":{"method":"GET","url":""}},
+    {"name":"B","request":{"method":"GET","url":"http://127.0.0.1:99999/x"}},
+    {"name":"cuối","request":{"method":"GET","url":"__BASE__/c"}}
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /c HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A","0 B","0 cuối"],
+   "tests": [
+    {"item":"0 A","name":"script sau có chạy","status":"passed","error":null},
+    {"item":"0 B","name":"script sau có chạy","status":"passed","error":null},
+    {"item":"0 cuối","name":"script sau có chạy","status":"passed","error":null}
+   ],
+   "console": [["log","A","undefined"],["log","B","undefined"],["log","cuối",200]],
+   "scriptErrors": [],
+   "networkErrors": [
+    {"item":"0 A","code":"URL trống"},
+    {
+     "item": "0 B",
+     "code": "URL không hợp lệ: cổng phải là số từ 0 đến 65535. Nếu mật khẩu trong URL có ký tự / ? # @ thì viết thành %2F %3F %23 %40"
+    }
+   ],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  },
+  "why": "Chỉ khác cách gọi tên lỗi: Postman thử gửi rồi mới có mã của Node, hoặc không có mã nào",
+  "postman": {"networkErrors":[{"item":"0 A","code":null},{"item":"0 B","code":"ERR_SOCKET_BAD_PORT"}]}
+ },
+ {
+  "name": "URL sai cổng thì setNextRequest trong script sau vẫn có hiệu lực",
+  "replies": {"/b":{"body":"xong"},"/c":{"body":"xong"}},
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "request": {"method":"GET","url":"http://127.0.0.1:99999/x"},
+     "event": [{"listen":"test","script":{"exec":["pm.execution.setNextRequest('cuối');"]}}]
+    },
+    {"name":"B","request":{"method":"GET","url":"__BASE__/b"}},
+    {"name":"cuối","request":{"method":"GET","url":"__BASE__/c"}}
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /c HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A","0 cuối"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [
+    {
+     "item": "0 A",
+     "code": "URL không hợp lệ: cổng phải là số từ 0 đến 65535. Nếu mật khẩu trong URL có ký tự / ? # @ thì viết thành %2F %3F %23 %40"
+    }
+   ],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  },
+  "why": "Chỉ khác cách gọi tên lỗi: Postman thử gửi rồi mới có mã của Node, hoặc không có mã nào",
+  "postman": {"networkErrors":[{"item":"0 A","code":"ERR_SOCKET_BAD_PORT"}]}
+ }
+]

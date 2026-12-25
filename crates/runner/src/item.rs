@@ -4,6 +4,7 @@ use std::{
     time::{Instant, SystemTime},
 };
 
+use s1post_auth::Signer;
 use s1post_core::{Request, Scopes, WireUrl};
 use s1post_model::RequestDef;
 use s1post_script::{
@@ -18,6 +19,7 @@ use crate::{
     host::ScriptHost,
     plan::{Step, StepScript},
     session::Session,
+    settings::RequestSettings,
     variables::{Variables, missing_in_use},
     view,
 };
@@ -102,34 +104,60 @@ struct Work<'a> {
     visualizer: Option<Visualizer>,
 }
 
+/// Làm gì sau một pha script.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Flow {
+    Continue,
+    /// Script gọi `pm.execution.skipRequest()`.
+    Skip,
+}
+
+/// Request đã sẵn sàng để ký và gửi.
+struct Built {
+    def: RequestDef,
+    draft: Draft,
+    signer: Option<Signer>,
+}
+
 impl Work<'_> {
     async fn go(&mut self) -> ItemOutcome {
         let original = self.request.clone();
-        if self.run_scripts(Phase::PreRequest, None, vec![]).await {
-            return ItemOutcome::Skipped;
+        match self.run_scripts(Phase::PreRequest, None, vec![]).await {
+            Flow::Continue => {}
+            Flow::Skip => return ItemOutcome::Skipped,
         }
-        let def = match self.edited_request(&original) {
-            Ok(def) => def,
-            Err(reason) => return ItemOutcome::NotSent(reason),
-        };
-        let def = match self.resolve(&def) {
-            Ok(def) => def,
-            Err(reason) => return ItemOutcome::NotSent(reason),
-        };
-        self.request = def.to_value();
         let settings = self.session.request_settings(&self.step.settings);
-        let files = &self.session.tools.config.files;
-        let draft = match Draft::new(&def, &settings, files) {
-            Ok(draft) => draft,
-            Err(error) => return ItemOutcome::NotSent(error.to_string()),
-        };
-        let mut signer = match self.session.signer(def.auth.as_ref()) {
-            Ok(signer) => signer,
-            Err(problem) => {
-                self.warn(problem);
-                None
+        match self.build(&original, &settings) {
+            Ok(built) => self.send(built, settings).await,
+            Err(reason) => {
+                self.test_without_response(vec![]).await;
+                ItemOutcome::NotSent(reason)
             }
-        };
+        }
+    }
+
+    fn build(&mut self, original: &Value, settings: &RequestSettings) -> Result<Built, String> {
+        let mut def = self.edited_request(original)?;
+        if def.auth.is_none() {
+            def.auth.clone_from(&self.step.inherited_auth);
+        }
+        let def = self.resolve(&def)?;
+        let files = &self.session.tools.config.files;
+        let draft = Draft::new(&def, settings, files).map_err(|error| error.to_string())?;
+        let signer = self.session.signer(def.auth.as_ref());
+        let signer = signer.unwrap_or_else(|problem| {
+            self.warn(problem);
+            None
+        });
+        Ok(Built { def, draft, signer })
+    }
+
+    async fn send(&mut self, built: Built, settings: RequestSettings) -> ItemOutcome {
+        let Built {
+            def,
+            draft,
+            mut signer,
+        } = built;
         if self.session.preview {
             let (request, problem) = self.session.seal(&draft, signer.as_mut());
             problem.into_iter().for_each(|text| self.warn(text));
@@ -154,21 +182,27 @@ impl Work<'_> {
                 let first = error.hops.first().map(|hop| &hop.request.headers);
                 self.request = view::request(&def, first);
                 let Request { url, .. } = draft.unsigned();
-                let cookies = self.cookies(&url);
-                // Postman vẫn chạy script test khi gửi hỏng, và có script dựa vào điều đó để thử lại.
-                self.run_scripts(Phase::Test, None, cookies).await;
+                self.test_without_response(self.cookies(&url)).await;
                 ItemOutcome::Failed(error)
             }
         }
     }
 
-    /// Chạy lần lượt các script của một pha. Trả về `true` khi script bảo bỏ qua request.
+    /// Postman vẫn chạy script test khi request không gửi được, và có script dựa vào điều đó để thử
+    /// lại hay rẽ sang request khác.
+    async fn test_without_response(&mut self, cookies: Vec<CookieView>) {
+        if !self.session.preview {
+            self.run_scripts(Phase::Test, None, cookies).await;
+        }
+    }
+
+    /// Chạy lần lượt các script của một pha.
     async fn run_scripts(
         &mut self,
         phase: Phase,
         response: Option<ResponseView>,
         cookies: Vec<CookieView>,
-    ) -> bool {
+    ) -> Flow {
         let step = self.step;
         for script in step.scripts.iter().filter(|script| script.phase == phase) {
             let context = self.context(script, response.clone(), cookies.clone());
@@ -193,10 +227,10 @@ impl Work<'_> {
             self.script_errors.extend(nested.script_errors);
             // Script lỗi không chặn các script sau nó, giống Postman.
             if self.absorb(script, outcome) && phase == Phase::PreRequest {
-                return true;
+                return Flow::Skip;
             }
         }
-        false
+        Flow::Continue
     }
 
     fn context(
@@ -248,16 +282,11 @@ impl Work<'_> {
 
     /// Request sau khi script sửa. Không sửa gì thì dùng bản gốc, khỏi đọc lại từ JSON.
     fn edited_request(&self, original: &Value) -> Result<RequestDef, String> {
-        let mut def = if self.request == *original {
-            self.step.request.clone()
-        } else {
-            RequestDef::from_value(&self.request)
-                .map_err(|error| format!("script sửa request thành dạng không đọc được: {error}"))?
-        };
-        if def.auth.is_none() {
-            def.auth.clone_from(&self.step.inherited_auth);
+        if self.request == *original {
+            return Ok(self.step.request.clone());
         }
-        Ok(def)
+        RequestDef::from_value(&self.request)
+            .map_err(|error| format!("script sửa request thành dạng không đọc được: {error}"))
     }
 
     fn resolve(&mut self, def: &RequestDef) -> Result<RequestDef, String> {
@@ -267,6 +296,13 @@ impl Work<'_> {
         };
         let mut missing = vec![];
         let mut resolved = def.resolve(&variables, &mut missing);
+        if let Some(body) = &mut resolved.body
+            && body.language.as_deref() == Some("json")
+            && let Some(raw) = &mut body.raw
+        {
+            *raw = strip_comments(raw).into_owned();
+        }
+        self.request = resolved.to_value();
         let missing = missing_in_use(&resolved, missing);
         if !missing.is_empty() {
             let text = format!("biến chưa khai báo: {}", missing.join(", "));
@@ -274,12 +310,6 @@ impl Work<'_> {
                 return Err(text);
             }
             self.warn(text);
-        }
-        if let Some(body) = &mut resolved.body
-            && body.language.as_deref() == Some("json")
-            && let Some(raw) = &mut body.raw
-        {
-            *raw = strip_comments(raw).into_owned();
         }
         Ok(resolved)
     }
