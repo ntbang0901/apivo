@@ -1,0 +1,74 @@
+use bytes::BytesMut;
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
+
+use super::{Proxy, bracketed, socks};
+use crate::{HttpError, ProxyKind, ResolveOverride, h1::HeadReader, net::BoxIo};
+
+/// Nhờ proxy nối tới `host:port`. Sau hàm này `io` dùng được như nối thẳng.
+pub(crate) async fn open_tunnel(
+    io: &mut BoxIo,
+    proxy: &Proxy,
+    host: &str,
+    port: u16,
+    overrides: &[ResolveOverride],
+) -> Result<(), HttpError> {
+    let result = match proxy.kind {
+        ProxyKind::Http => http_connect(io, proxy, host, port).await,
+        _ => socks::connect(io, proxy, host, port, overrides).await,
+    };
+    result.map_err(|fail| match fail {
+        Fail::Proxy(reason) => HttpError::Proxy {
+            proxy: proxy.label(),
+            reason,
+        },
+        Fail::Other(error) => error,
+    })
+}
+
+pub(super) enum Fail {
+    Proxy(String),
+    Other(HttpError),
+}
+
+impl From<std::io::Error> for Fail {
+    fn from(_: std::io::Error) -> Self {
+        Self::Proxy("đóng kết nối giữa chừng".into())
+    }
+}
+
+async fn http_connect(io: &mut BoxIo, proxy: &Proxy, host: &str, port: u16) -> Result<(), Fail> {
+    let target = bracketed(host, port);
+    let mut request = format!("CONNECT {target} HTTP/1.1\r\nHost: {target}\r\n");
+    if let Some(value) = proxy.authorization() {
+        request.push_str(&format!("Proxy-Authorization: {value}\r\n"));
+    }
+    request.push_str("\r\n");
+    io.write_all(request.as_bytes()).await?;
+    io.flush().await?;
+
+    let mut reader = HeadReader::new(true, None);
+    let mut buf = BytesMut::new();
+    let head = loop {
+        match reader.next(&mut buf) {
+            Ok(Some(head)) if head.status / 100 == 1 => continue,
+            Ok(Some(head)) => break head,
+            Ok(None) => {}
+            Err(error) => return Err(Fail::Proxy(error.to_string())),
+        }
+        if io.read_buf(&mut buf).await? == 0 {
+            return Err(Fail::Proxy("đóng kết nối trước khi trả lời CONNECT".into()));
+        }
+    };
+    match head.status {
+        200..300 if buf.is_empty() => Ok(()),
+        200..300 => Err(Fail::Proxy("gửi dữ liệu thừa sau khi mở đường hầm".into())),
+        407 if proxy.username.is_none() => Err(Fail::Proxy("đòi tên và mật khẩu (407)".into())),
+        407 => Err(Fail::Proxy(
+            "không chấp nhận tên và mật khẩu đã nhập (407)".into(),
+        )),
+        status => {
+            let reason = format!("không mở đường tới {target}: {status} {}", head.reason);
+            Err(Fail::Proxy(reason.trim_end().to_owned()))
+        }
+    }
+}

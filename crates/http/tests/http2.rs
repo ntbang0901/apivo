@@ -1,0 +1,645 @@
+//! HTTP/2 qua TLS và h2c, nói chuyện với server của crate h2.
+
+mod common;
+
+use std::{
+    sync::{
+        Arc,
+        atomic::{AtomicUsize, Ordering},
+    },
+    time::Duration,
+};
+
+use bytes::Bytes;
+use common::{pki::*, *};
+use h2::{
+    Reason, RecvStream,
+    server::{Connection, SendResponse},
+};
+use openssl::ssl::{AlpnError, SslAcceptorBuilder, select_next_proto};
+use s1post_core::HttpVersion;
+use s1post_http::{Client, ClientConfig, ConnectionUse, HttpError, SendOptions, VersionChoice};
+use tokio::sync::{Barrier, Notify};
+
+type H2Server = Connection<Box<dyn Io>, Bytes>;
+type Incoming = http::Request<RecvStream>;
+
+async fn accept(conn: Conn) -> Option<H2Server> {
+    h2::server::Builder::new()
+        .initial_window_size(1 << 20)
+        .initial_connection_window_size(1 << 20)
+        .handshake(conn.io)
+        .await
+        .ok()
+}
+
+/// Chạy mỗi stream trong một tác vụ riêng cho tới khi kết nối đóng.
+async fn serve<F, Fut>(mut connection: H2Server, handler: F)
+where
+    F: Fn(Incoming, SendResponse<Bytes>) -> Fut,
+    Fut: Future<Output = ()> + Send + 'static,
+{
+    while let Some(Ok((request, respond))) = connection.accept().await {
+        tokio::spawn(handler(request, respond));
+    }
+}
+
+async fn h2c<F, Fut>(handler: F) -> Server
+where
+    F: Fn(Incoming, SendResponse<Bytes>) -> Fut + Clone + Send + Sync + 'static,
+    Fut: Future<Output = ()> + Send + 'static,
+{
+    server(move |conn| {
+        let handler = handler.clone();
+        async move {
+            if let Some(connection) = accept(conn).await {
+                serve(connection, handler).await;
+            }
+        }
+    })
+    .await
+}
+
+fn offering(mut acceptor: SslAcceptorBuilder, protocols: &'static [u8]) -> SslAcceptorBuilder {
+    acceptor.set_alpn_select_callback(move |_, client| {
+        select_next_proto(protocols, client).ok_or(AlpnError::NOACK)
+    });
+    acceptor
+}
+
+fn reply(status: u16) -> http::Response<()> {
+    http::Response::builder().status(status).body(()).unwrap()
+}
+
+fn answer(mut respond: SendResponse<Bytes>, body: impl Into<Bytes>) {
+    if let Ok(mut stream) = respond.send_response(reply(200), false) {
+        let _ = stream.send_data(body.into(), true);
+    }
+}
+
+async fn read_all(mut body: RecvStream) -> Vec<u8> {
+    let mut all = vec![];
+    while let Some(Ok(data)) = body.data().await {
+        let _ = body.flow_control().release_capacity(data.len());
+        all.extend_from_slice(&data);
+    }
+    all
+}
+
+/// Gửi lại đúng body đã nhận, tôn trọng cửa sổ của client.
+async fn echo(request: Incoming, mut respond: SendResponse<Bytes>) {
+    let mut body = Bytes::from(read_all(request.into_body()).await);
+    let mut stream = respond.send_response(reply(200), body.is_empty()).unwrap();
+    while !body.is_empty() {
+        stream.reserve_capacity(body.len());
+        let Some(Ok(room)) = std::future::poll_fn(|cx| stream.poll_capacity(cx)).await else {
+            return;
+        };
+        let part = body.split_to(room.min(body.len()));
+        if stream.send_data(part, body.is_empty()).is_err() {
+            return;
+        }
+    }
+}
+
+fn http2() -> SendOptions {
+    SendOptions {
+        version: VersionChoice::Http2,
+        ..options()
+    }
+}
+
+struct Secure {
+    identity: Cert,
+    client: Client,
+    _ca: Temp,
+}
+
+fn secure() -> Secure {
+    let identity = issue(Spec::default(), None);
+    let ca = file("self.pem", pem(&[&identity.cert]));
+    let client = Client::new(ClientConfig {
+        extra_ca: vec![ca.0.clone()],
+        ..ClientConfig::default()
+    });
+    Secure {
+        identity,
+        client: client.unwrap(),
+        _ca: ca,
+    }
+}
+
+#[tokio::test]
+async fn negotiated_requests_follow_the_header_rules() {
+    let s = secure();
+    let (tell, mut told) = tokio::sync::mpsc::unbounded_channel();
+    let acceptor = offering(acceptor(&s.identity, &[]), b"\x02h2\x08http/1.1");
+    let server = tls_server(acceptor, move |conn| {
+        let tell = tell.clone();
+        async move {
+            serve(accept(conn).await.unwrap(), move |request, respond| {
+                let tell = tell.clone();
+                async move {
+                    let (head, body) = request.into_parts();
+                    tell.send((head, read_all(body).await)).unwrap();
+                    let mut respond = respond;
+                    let response = http::Response::builder()
+                        .status(201)
+                        .header("X-Two", "1")
+                        .header("X-Two", "2")
+                        .header(
+                            "X-Ten",
+                            http::HeaderValue::from_bytes("tiếng Việt".as_bytes()).unwrap(),
+                        )
+                        .body(())
+                        .unwrap();
+                    respond
+                        .send_response(response, false)
+                        .unwrap()
+                        .send_data("ok".into(), true)
+                        .unwrap();
+                }
+            })
+            .await;
+        }
+    })
+    .await;
+    let mut request = post(&server.https("localhost", "/a%20b?q=1#f"), "body");
+    for (name, value) in [
+        ("X-Mixed-Case", "ề"),
+        ("Dup", "1"),
+        ("dup", "2"),
+        ("Connection", "keep-alive, X-Hop"),
+        ("X-Hop", "drop me"),
+        ("Keep-Alive", "5"),
+        ("TE", "trailers"),
+        ("Authorization", "Bearer x"),
+    ] {
+        request.headers.push(name, value);
+    }
+    let exchange = send(&s.client, request).await;
+    let (head, body) = told.recv().await.unwrap();
+    assert_eq!(head.version, http::Version::HTTP_2);
+    assert_eq!(
+        head.uri.to_string(),
+        server.https("localhost", "/a%20b?q=1")
+    );
+    let seen: Vec<_> = head
+        .headers
+        .iter()
+        .map(|(n, v)| (n.as_str(), std::str::from_utf8(v.as_bytes()).unwrap()))
+        .collect();
+    let expected = [
+        ("x-mixed-case", "ề"),
+        ("dup", "1"),
+        ("dup", "2"),
+        ("te", "trailers"),
+        ("authorization", "Bearer x"),
+        ("content-length", "4"),
+    ];
+    assert_eq!(seen, expected);
+    assert_eq!(body, b"body");
+
+    let hop = exchange.last();
+    assert_eq!(hop.request.version, HttpVersion::Http2);
+    let shown: Vec<_> = hop
+        .request
+        .headers
+        .iter()
+        .map(|h| (h.name.as_str(), h.value.as_str()))
+        .collect();
+    assert_eq!(shown, expected);
+    assert_eq!(hop.request.body_bytes, 4);
+    assert_eq!(
+        hop.connection
+            .as_ref()
+            .unwrap()
+            .tls
+            .as_ref()
+            .unwrap()
+            .alpn
+            .as_deref(),
+        Some("h2")
+    );
+    let response = exchange.response();
+    assert_eq!(
+        (response.status, response.version),
+        (201, HttpVersion::Http2)
+    );
+    assert_eq!(
+        response.headers.get_all("x-two").collect::<Vec<_>>(),
+        ["1", "2"]
+    );
+    assert_eq!(response.headers.get("x-ten"), Some("tiếng Việt"));
+    assert_eq!(
+        (response.body.as_ref(), response.body_bytes),
+        (&b"ok"[..], 2)
+    );
+}
+
+#[tokio::test]
+async fn version_choice_decides_what_is_offered() {
+    let s = secure();
+    let old = tls_server(
+        offering(acceptor(&s.identity, &[]), b"\x08http/1.1"),
+        replies,
+    )
+    .await;
+    let exchange = send(&s.client, get(&old.https("localhost", "/"))).await;
+    assert_eq!(exchange.response().version, HttpVersion::Http11);
+    let error = fail(&s.client, get(&old.https("localhost", "/")), &http2()).await;
+    assert!(
+        error.to_string().contains("không hỗ trợ HTTP/2") || matches!(error, HttpError::Tls { .. }),
+        "{error}"
+    );
+
+    // Server hỗ trợ cả hai mà người dùng chọn HTTP/1.1.
+    let both = tls_server(
+        offering(acceptor(&s.identity, &[]), b"\x02h2\x08http/1.1"),
+        replies,
+    )
+    .await;
+    let http1 = SendOptions {
+        version: VersionChoice::Http1,
+        ..options()
+    };
+    // Kết nối ghim để xác thực NTLM, thứ không chạy được trên HTTP/2.
+    let pinned = SendOptions {
+        connection: ConnectionUse::Pinned(1),
+        ..options()
+    };
+    for options in [http1, pinned] {
+        let request = get(&both.https("localhost", "/"));
+        let exchange = send_with(&s.client, request, &options).await.unwrap();
+        assert_eq!(exchange.response().version, HttpVersion::Http11);
+    }
+}
+
+#[tokio::test]
+async fn cleartext_http2_needs_no_upgrade() {
+    let server = h2c(echo).await;
+    let client = client();
+    for body in ["", "một ít chữ"] {
+        let exchange = send_with(&client, post(&server.url("/"), body), &http2())
+            .await
+            .unwrap();
+        assert_eq!(exchange.response().version, HttpVersion::Http2);
+        assert_eq!(exchange.response().body, body);
+    }
+    assert_eq!(server.accepted(), 1);
+
+    let old = server_that_speaks_http1().await;
+    let error = fail(&client, get(&old.url("/")), &http2()).await;
+    assert!(error.to_string().contains("HTTP/1.1"), "{error}");
+}
+
+async fn server_that_speaks_http1() -> Server {
+    server(|mut conn| async move {
+        conn.more().await;
+        conn.send("HTTP/1.1 400 Bad Request\r\nContent-Length: 0\r\n\r\n")
+            .await;
+        conn.closed().await;
+    })
+    .await
+}
+
+#[tokio::test]
+async fn bodies_larger_than_any_window_arrive_whole() {
+    let server = h2c(echo).await;
+    let body: Vec<u8> = (0..20_000_000u32).map(|i| (i / 7) as u8).collect();
+    let exchange = send_with(&client(), post(&server.url("/"), body.clone()), &http2())
+        .await
+        .unwrap();
+    assert!(exchange.response().body == body);
+    assert_eq!(exchange.last().request.body_bytes, body.len() as u64);
+}
+
+#[tokio::test]
+async fn simultaneous_requests_share_one_connection() {
+    let s = secure();
+    let barrier = Arc::new(Barrier::new(20));
+    let server = tls_server(
+        offering(acceptor(&s.identity, &[]), b"\x02h2"),
+        move |conn| {
+            let barrier = barrier.clone();
+            async move {
+                serve(accept(conn).await.unwrap(), move |request, respond| {
+                    let barrier = barrier.clone();
+                    async move {
+                        barrier.wait().await;
+                        answer(respond, request.uri().path().to_owned());
+                    }
+                })
+                .await;
+            }
+        },
+    )
+    .await;
+    let mut reused = 0;
+    let sends: Vec<_> = (0..20)
+        .map(|n| {
+            let (client, request) = (
+                s.client.clone(),
+                get(&server.https("localhost", &format!("/{n}"))),
+            );
+            tokio::spawn(async move { send(&client, request).await })
+        })
+        .collect();
+    for (n, handle) in sends.into_iter().enumerate() {
+        let exchange = handle.await.unwrap();
+        assert_eq!(exchange.response().body, format!("/{n}"));
+        reused += usize::from(exchange.last().connection.as_ref().unwrap().reused);
+    }
+    assert_eq!((server.accepted(), reused), (1, 19));
+}
+
+/// Server chỉ cho vài stream cùng lúc, và nói điều đó sau khi client đã sẵn sàng gửi ồ ạt.
+#[tokio::test]
+async fn burst_stays_within_the_stream_limit() {
+    for (limit, says_goodbye) in [(1, false), (5, false), (5, true), (100, true)] {
+        let server = server(move |conn| async move {
+            let is_first = conn.index == 0;
+            let mut connection: H2Server = h2::server::Builder::new()
+                .max_concurrent_streams(limit)
+                .handshake(conn.io)
+                .await
+                .unwrap();
+            let mut count = 0;
+            while let Some(Ok((request, respond))) = connection.accept().await {
+                count += 1;
+                if says_goodbye && is_first && count == 20 {
+                    connection.graceful_shutdown();
+                }
+                tokio::spawn(echo(request, respond));
+            }
+        })
+        .await;
+        let client = client();
+        let sends: Vec<_> = (0..50)
+            .map(|n| {
+                let (client, body) = (client.clone(), format!("{n}").repeat(2000));
+                let mut request = post(&server.url("/"), body.clone());
+                if says_goodbye {
+                    // Server đóng kết nối quá sớm thì lời tạm biệt có thể mất trên đường, khi đó
+                    // chỉ request làm lại được mới tự gửi lại.
+                    request.method = "PUT".into();
+                }
+                tokio::spawn(async move {
+                    let exchange = send_with(&client, request, &http2()).await.unwrap();
+                    assert_eq!(exchange.response().body, body);
+                })
+            })
+            .collect();
+        for handle in sends {
+            handle.await.unwrap();
+        }
+        let connections = 1 + usize::from(says_goodbye);
+        assert_eq!(server.accepted(), connections, "{limit} {says_goodbye}");
+    }
+}
+
+#[tokio::test]
+async fn goodbye_from_the_server_moves_to_a_new_connection() {
+    // Server chào tạm biệt sau mỗi request: request sau phải đi kết nối mới, không được hỏng.
+    let server = server(|conn| async move {
+        let mut connection = accept(conn).await.unwrap();
+        if let Some(Ok((_, respond))) = connection.accept().await {
+            answer(respond, "ok");
+            connection.graceful_shutdown();
+            while connection.accept().await.is_some() {}
+        }
+    })
+    .await;
+    let client = client();
+    for _ in 0..5 {
+        let exchange = send_with(&client, post(&server.url("/"), "x"), &http2())
+            .await
+            .unwrap();
+        assert_eq!(exchange.response().body, "ok");
+    }
+    assert_eq!(server.accepted(), 5);
+}
+
+#[tokio::test]
+async fn refused_streams_are_sent_again_but_not_forever() {
+    let count = Arc::new(AtomicUsize::new(0));
+    let refuse = |times: usize| {
+        let count = count.clone();
+        move |_: Incoming, mut respond: SendResponse<Bytes>| {
+            let count = count.clone();
+            async move {
+                if count.fetch_add(1, Ordering::SeqCst) < times {
+                    respond.send_reset(Reason::REFUSED_STREAM);
+                } else {
+                    answer(respond, "ok");
+                }
+            }
+        }
+    };
+    let server = h2c(refuse(1)).await;
+    let exchange = send_with(&client(), post(&server.url("/"), "x"), &http2())
+        .await
+        .unwrap();
+    assert_eq!(exchange.response().body, "ok");
+
+    count.store(0, Ordering::SeqCst);
+    let server = h2c(refuse(usize::MAX)).await;
+    let error = fail(&client(), post(&server.url("/"), "x"), &http2()).await;
+    assert!(matches!(error, HttpError::Protocol(_)), "{error:?}");
+    assert_eq!(count.load(Ordering::SeqCst), 3);
+}
+
+#[tokio::test]
+async fn reset_stream_fails_alone() {
+    let server = h2c(|request, mut respond| async move {
+        match request.uri().path() {
+            "/reset" => respond.send_reset(Reason::INTERNAL_ERROR),
+            "/midway" => {
+                let mut stream = respond.send_response(reply(200), false).unwrap();
+                stream.send_data("half".into(), false).unwrap();
+                tokio::time::sleep(Duration::from_millis(50)).await;
+                stream.send_reset(Reason::INTERNAL_ERROR);
+            }
+            _ => answer(respond, "ok"),
+        }
+    })
+    .await;
+    let client = client();
+    let error = fail(&client, post(&server.url("/reset"), "x"), &http2()).await;
+    assert!(
+        matches!(&error, HttpError::Protocol(r) if r.contains("hủy stream")),
+        "{error:?}"
+    );
+    let error = send_with(&client, get(&server.url("/midway")), &http2())
+        .await
+        .unwrap_err();
+    assert_eq!(error.hops[0].response.as_ref().unwrap().body, "half");
+    send_with(&client, get(&server.url("/")), &http2())
+        .await
+        .unwrap();
+    assert_eq!(server.accepted(), 1, "kết nối vẫn dùng tiếp");
+}
+
+#[tokio::test]
+async fn server_can_insist_on_http1() {
+    let s = secure();
+    let acceptor = offering(acceptor(&s.identity, &[]), b"\x02h2\x08http/1.1");
+    let server = tls_server(acceptor, |mut conn| async move {
+        while conn.buf.len() < 3 {
+            if !conn.more().await {
+                return;
+            }
+        }
+        if !conn.buf.starts_with(b"PRI") {
+            return replies(conn).await;
+        }
+        let read = std::io::Cursor::new(std::mem::take(&mut conn.buf));
+        let (reader, writer) = tokio::io::split(conn.io);
+        let io = tokio::io::join(tokio::io::AsyncReadExt::chain(read, reader), writer);
+        let mut connection = h2::server::handshake(io).await.unwrap();
+        while let Some(Ok((_, mut respond))) = connection.accept().await {
+            let _: &mut SendResponse<Bytes> = &mut respond;
+            respond.send_reset(Reason::HTTP_1_1_REQUIRED);
+        }
+    })
+    .await;
+    let exchange = send(&s.client, get(&server.https("localhost", "/"))).await;
+    assert_eq!(exchange.response().version, HttpVersion::Http11);
+    assert_eq!(exchange.last().request.version, HttpVersion::Http11);
+    assert_eq!(server.requests()[0].line(), "GET / HTTP/1.1");
+    let error = fail(&s.client, get(&server.https("localhost", "/")), &http2()).await;
+    assert!(
+        error.to_string().contains("HTTP_1_1_REQUIRED") || error.to_string().contains("HTTP/1.1"),
+        "{error}"
+    );
+}
+
+#[tokio::test]
+async fn early_answer_stops_the_upload() {
+    let server = h2c(|request, mut respond| async move {
+        let mut stream = respond.send_response(reply(413), false).unwrap();
+        stream.send_data("too big".into(), true).unwrap();
+        // Bỏ body chưa đọc: h2 gửi RST_STREAM(NO_ERROR) theo đúng chuẩn.
+        drop(request);
+    })
+    .await;
+    let body = vec![7; 30_000_000];
+    let exchange = send_with(&client(), post(&server.url("/"), body), &http2())
+        .await
+        .unwrap();
+    assert_eq!(
+        (
+            exchange.response().status,
+            exchange.response().body.as_ref()
+        ),
+        (413, &b"too big"[..])
+    );
+    assert!(exchange.last().request.body_bytes < 30_000_000);
+}
+
+#[tokio::test]
+async fn trailers_and_expect_work() {
+    let server = h2c(|request, mut respond| async move {
+        assert_eq!(request.headers()["expect"], "100-continue");
+        respond
+            .send_informational(http::Response::builder().status(100).body(()).unwrap())
+            .unwrap();
+        let body = read_all(request.into_body()).await;
+        let mut stream = respond.send_response(reply(200), false).unwrap();
+        stream.send_data(body.into(), false).unwrap();
+        let mut trailers = http::HeaderMap::new();
+        trailers.insert("grpc-status", "0".parse().unwrap());
+        stream.send_trailers(trailers).unwrap();
+    })
+    .await;
+    let mut request = post(&server.url("/"), "waited");
+    request.headers.push("Expect", "100-continue");
+    let started = std::time::Instant::now();
+    let exchange = send_with(&client(), request, &http2()).await.unwrap();
+    assert!(
+        started.elapsed() < Duration::from_millis(900),
+        "phải đi ngay khi có 100"
+    );
+    assert_eq!(exchange.response().body, "waited");
+    assert_eq!(exchange.response().trailers.get("grpc-status"), Some("0"));
+}
+
+#[tokio::test]
+async fn dropping_one_request_leaves_the_others_and_the_client_leaves_nothing() {
+    let before = tokio::runtime::Handle::current()
+        .metrics()
+        .num_alive_tasks();
+    let (got, reset, gone) = (
+        Arc::new(Notify::new()),
+        Arc::new(Notify::new()),
+        Arc::new(Notify::new()),
+    );
+    let (tell_got, tell_reset, tell_gone) = (got.clone(), reset.clone(), gone.clone());
+    let server = server(move |conn| {
+        let (got, reset, gone) = (tell_got.clone(), tell_reset.clone(), tell_gone.clone());
+        async move {
+            serve(accept(conn).await.unwrap(), move |request, mut respond| {
+                let (got, reset) = (got.clone(), reset.clone());
+                async move {
+                    if request.uri().path() == "/hang" {
+                        got.notify_one();
+                        let _ = std::future::poll_fn(|cx| respond.poll_reset(cx)).await;
+                        reset.notify_one();
+                    } else {
+                        answer(respond, "ok");
+                    }
+                }
+            })
+            .await;
+            gone.notify_one();
+        }
+    })
+    .await;
+    let client = client();
+    let options = http2();
+    tokio::select! {
+        _ = client.send(get(&server.url("/hang")), &options) => panic!("server có trả lời đâu"),
+        _ = got.notified() => {}
+    }
+    let soon = Duration::from_secs(5);
+    tokio::time::timeout(soon, reset.notified())
+        .await
+        .expect("stream không bị hủy");
+    send_with(&client, get(&server.url("/")), &http2())
+        .await
+        .unwrap();
+    assert_eq!(server.accepted(), 1);
+    drop(client);
+    tokio::time::timeout(soon, gone.notified())
+        .await
+        .expect("kết nối không đóng");
+    drop(server);
+    let deadline = std::time::Instant::now() + soon;
+    while tokio::runtime::Handle::current()
+        .metrics()
+        .num_alive_tasks()
+        > before
+    {
+        assert!(std::time::Instant::now() < deadline, "còn tác vụ sót lại");
+        tokio::task::yield_now().await;
+    }
+}
+
+#[tokio::test]
+async fn connection_cut_midway_is_reported_as_closed() {
+    let server = server(|conn| async move {
+        let mut connection = accept(conn).await.unwrap();
+        if let Some(Ok((_, mut respond))) = connection.accept().await {
+            let mut stream = respond.send_response(reply(200), false).unwrap();
+            stream.send_data("half".into(), false).unwrap();
+            let flush = std::future::poll_fn(|cx| connection.poll_closed(cx));
+            let _ = tokio::time::timeout(Duration::from_millis(50), flush).await;
+        }
+    })
+    .await;
+    let error = send_with(&client(), get(&server.url("/")), &http2())
+        .await
+        .unwrap_err();
+    assert!(matches!(error.error, HttpError::Closed), "{error:?}");
+    assert_eq!(error.hops[0].response.as_ref().unwrap().body, "half");
+}

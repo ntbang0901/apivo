@@ -1,0 +1,109 @@
+use std::sync::Arc;
+
+use bytes::{Bytes, BytesMut};
+use s1post_core::Headers;
+
+use crate::{
+    HttpError, Observer, Progress,
+    decode::{DecodeFail, Decoder},
+};
+
+/// Phần thừa cho dữ liệu nén lớn hơn dữ liệu gốc, chuyện thường gặp với body nhỏ.
+const RAW_SLACK: u64 = 64 * 1024;
+
+/// Nơi nhận body: giải nén, kiểm tra giới hạn, báo cho observer, rồi giữ lại.
+pub(crate) struct BodySink {
+    decoder: Option<Decoder>,
+    /// Byte trên dây, giữ lại phòng khi giải nén hỏng. Rỗng khi body không nén.
+    raw: BytesMut,
+    body: BytesMut,
+    received: u64,
+    limit: Option<u64>,
+    observer: Option<Arc<dyn Observer>>,
+    decode_error: Option<String>,
+}
+
+pub(crate) struct Outcome {
+    pub body: Bytes,
+    pub received: u64,
+    pub decode_error: Option<String>,
+}
+
+impl BodySink {
+    pub fn new(headers: &Headers, limit: Option<u64>, observer: Option<Arc<dyn Observer>>) -> Self {
+        let (decoder, decode_error) = match Decoder::for_headers(headers) {
+            Ok(decoder) => (decoder, None),
+            Err(reason) => (None, Some(reason)),
+        };
+        Self {
+            decoder,
+            raw: BytesMut::new(),
+            body: BytesMut::new(),
+            received: 0,
+            limit,
+            observer,
+            decode_error,
+        }
+    }
+
+    pub fn push(&mut self, data: &[u8]) -> Result<(), HttpError> {
+        self.received += data.len() as u64;
+        let Some(mut decoder) = self.decoder.take() else {
+            return self.accept(data);
+        };
+        self.raw.extend_from_slice(data);
+        if let Some(limit) = self.limit
+            && self.raw.len() as u64 > limit.saturating_add(RAW_SLACK)
+        {
+            return Err(HttpError::BodyTooLarge { limit });
+        }
+        match decoder.push(data, &mut |piece| self.accept(piece)) {
+            Ok(()) => {
+                self.decoder = Some(decoder);
+                Ok(())
+            }
+            Err(DecodeFail::Stopped(error)) => Err(error),
+            Err(DecodeFail::Corrupt(reason)) => self.fall_back_to_raw(reason),
+        }
+    }
+
+    /// Hết body: kiểm tra dữ liệu nén có trọn vẹn không.
+    pub fn end(&mut self) -> Result<(), HttpError> {
+        match self.decoder.take().map(|decoder| decoder.finish()) {
+            Some(Err(reason)) => self.fall_back_to_raw(reason),
+            _ => Ok(()),
+        }
+    }
+
+    pub fn finish(self) -> Outcome {
+        Outcome {
+            body: self.body.freeze(),
+            received: self.received,
+            decode_error: self.decode_error,
+        }
+    }
+
+    fn accept(&mut self, data: &[u8]) -> Result<(), HttpError> {
+        if let Some(limit) = self.limit
+            && self.body.len() as u64 + data.len() as u64 > limit
+        {
+            return Err(HttpError::BodyTooLarge { limit });
+        }
+        self.body.extend_from_slice(data);
+        if let Some(observer) = &self.observer {
+            observer.on_progress(Progress::Chunk(Bytes::copy_from_slice(data)));
+        }
+        Ok(())
+    }
+
+    fn fall_back_to_raw(&mut self, reason: String) -> Result<(), HttpError> {
+        self.decode_error = Some(reason);
+        let seen = !std::mem::take(&mut self.body).is_empty();
+        let raw = std::mem::take(&mut self.raw);
+        if seen {
+            // Observer đã hiện một phần bản giải nén; trộn thêm byte thô vào chỉ làm rối.
+            self.observer = None;
+        }
+        self.accept(&raw)
+    }
+}

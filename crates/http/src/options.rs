@@ -1,0 +1,98 @@
+use std::{sync::Arc, time::Duration};
+
+use bytes::Bytes;
+use s1post_core::Headers;
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum VersionChoice {
+    /// HTTP/2 khi server đồng ý qua ALPN, không thì HTTP/1.1.
+    #[default]
+    Auto,
+    Http1,
+    /// Chỉ HTTP/2. Với `http://` thì gửi thẳng HTTP/2 không hỏi trước.
+    Http2,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum TlsVersion {
+    Tls10,
+    Tls11,
+    Tls12,
+    Tls13,
+}
+
+/// Kết nối nào được dùng cho lần gửi này.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum ConnectionUse {
+    /// Dùng lại kết nối rảnh nếu có.
+    #[default]
+    Shared,
+    /// Các lần gửi cùng số đi trên cùng một kết nối và không chia cho ai khác.
+    /// NTLM cần điều này vì nó xác thực kết nối, không xác thực từng request.
+    Pinned(u64),
+}
+
+#[derive(Clone)]
+pub struct SendOptions {
+    pub version: VersionChoice,
+    /// Giới hạn cho cả lần gửi, tính cả redirect. `None` là không giới hạn.
+    pub timeout: Option<Duration>,
+    pub follow_redirects: bool,
+    pub max_redirects: u32,
+    /// Giữ method và body với mọi mã 3xx. Tắt thì chỉ 307 và 308 giữ.
+    pub keep_method_on_redirect: bool,
+    /// Vẫn gửi `Authorization` khi redirect sang origin khác.
+    pub keep_authorization_on_redirect: bool,
+    pub send_referer_on_redirect: bool,
+    pub verify_tls: bool,
+    pub disabled_tls: Vec<TlsVersion>,
+    /// Tên cipher của OpenSSL, gồm cả bộ của TLS 1.3. Rỗng là dùng mặc định.
+    pub ciphers: Vec<String>,
+    /// Chấp nhận response sai chuẩn HTTP/1.1.
+    pub lenient: bool,
+    /// Tính trên body đã giải nén. `None` là không giới hạn.
+    pub max_body: Option<u64>,
+    pub max_headers: Option<usize>,
+    /// Gửi body bằng `Transfer-Encoding: chunked` thay cho `Content-Length`.
+    pub chunked: bool,
+    pub use_cookies: bool,
+    pub connection: ConnectionUse,
+    pub observer: Option<Arc<dyn Observer>>,
+}
+
+impl Default for SendOptions {
+    fn default() -> Self {
+        Self {
+            version: VersionChoice::Auto,
+            timeout: None,
+            follow_redirects: true,
+            max_redirects: 10,
+            keep_method_on_redirect: false,
+            keep_authorization_on_redirect: false,
+            send_referer_on_redirect: true,
+            verify_tls: true,
+            disabled_tls: vec![],
+            ciphers: vec![],
+            lenient: false,
+            max_body: None,
+            max_headers: None,
+            chunked: false,
+            use_cookies: true,
+            connection: ConnectionUse::Shared,
+            observer: None,
+        }
+    }
+}
+
+/// Nhận tin trong lúc gửi, để hiện dần response dài hoặc luồng SSE.
+pub trait Observer: Send + Sync {
+    fn on_progress(&self, progress: Progress);
+}
+
+#[derive(Clone, Debug)]
+pub enum Progress {
+    /// Header của response đã về. Mỗi lần redirect báo một lần.
+    Started { status: u16, headers: Headers },
+    /// Một đoạn body đã giải nén.
+    Chunk(Bytes),
+}
