@@ -2,7 +2,14 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { useSettings } from '@/state/settings';
 import { fakeEngine } from '../../tests/engine';
 import { register } from './registry';
-import { commandFor, ownerOf, pressedKeys, setShortcut, shortcutOf } from './shortcuts';
+import {
+  commandFor,
+  listenForShortcuts,
+  ownerOf,
+  pressedKeys,
+  setShortcut,
+  shortcutOf,
+} from './shortcuts';
 
 const command = (id: string, shortcut?: string) => ({
   id,
@@ -62,6 +69,19 @@ describe('phím tắt', () => {
     setShortcut('save', 'Mod+Alt+S');
     setShortcut('save', null);
     expect(own()).toEqual({});
+  });
+
+  it('Backspace ngoài ô nhập không đưa app về trang trước', () => {
+    const stop = listenForShortcuts();
+    const input = document.body.appendChild(document.createElement('input'));
+    const isBlocked = (target: Element) =>
+      !target.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Backspace', bubbles: true, cancelable: true }),
+      );
+    expect(isBlocked(document.body)).toBe(true);
+    expect(isBlocked(input)).toBe(false);
+    input.remove();
+    stop();
   });
 
   it('tắt phím tắt, và đặt phím cho lệnh vốn không có', () => {

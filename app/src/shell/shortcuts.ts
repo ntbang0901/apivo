@@ -83,6 +83,9 @@ export function listenForShortcuts(): () => void {
   const handle = (event: KeyboardEvent) => {
     // Bộ gõ tiếng Việt đang ghép chữ thì phím này là của nó.
     if (event.isComposing) return;
+    // Ngoài ô nhập, WebKit hiểu Backspace là quay lại trang trước, và app biến mất.
+    const isTyping = (event.target as Element).closest?.('input, textarea, [contenteditable]');
+    if (event.key === 'Backspace' && !isTyping) event.preventDefault();
     const keys = pressedKeys(event);
     // Phím đơn là để gõ chữ, trừ các phím chức năng.
     if (!keys || !(/^(Mod|Ctrl|Alt)\+/.test(keys) || /^(Shift\+)?F\d+$/.test(keys))) return;

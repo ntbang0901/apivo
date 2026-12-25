@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { type KeyboardEvent, useRef, useState } from 'react';
 import { t } from '@/i18n';
 import styles from './RenameInput.module.css';
 
@@ -19,6 +19,11 @@ export function RenameInput({ name, onDone }: Props) {
     const next = text.trim();
     onDone(keep && next && next !== name ? next : null);
   };
+  const finishByKey = ({ currentTarget }: KeyboardEvent<HTMLElement>, keep: boolean) => {
+    finish(keep);
+    // Ô này sắp biến mất và mang theo focus, nên phải trả lại cho danh sách để dùng phím tiếp được.
+    currentTarget.closest<HTMLElement>('[tabindex]')?.focus();
+  };
   return (
     <input
       // biome-ignore lint/a11y/noAutofocus: người dùng vừa bấm đổi tên
@@ -36,8 +41,8 @@ export function RenameInput({ name, onDone }: Props) {
       onKeyDown={(event) => {
         event.stopPropagation();
         if (event.nativeEvent.isComposing) return;
-        if (event.key === 'Enter') finish(true);
-        if (event.key === 'Escape') finish(false);
+        if (event.key === 'Enter') finishByKey(event, true);
+        if (event.key === 'Escape') finishByKey(event, false);
       }}
     />
   );
