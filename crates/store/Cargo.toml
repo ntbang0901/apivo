@@ -1,0 +1,23 @@
+[package]
+name = "s1post-store"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+s1post-core.workspace = true
+s1post-model.workspace = true
+deunicode = "1.6"
+serde.workspace = true
+serde-saphyr = "3.1"
+serde_json.workspace = true
+thiserror.workspace = true
+ts-rs.workspace = true
+uuid = { version = "1", features = ["v4", "v5"] }
+
+[dev-dependencies]
+tempfile = "3"
+
+[lints]
+workspace = true

@@ -1,0 +1,254 @@
+//! Đổi qua lại giữa dạng lưu của app và dạng Postman mà engine chạy.
+
+mod body;
+mod example;
+mod fields;
+mod request;
+mod settings;
+
+use std::sync::Arc;
+
+use s1post_core::{Scope, Variable};
+use s1post_model::{Collection, Event, Extra, Folder, Item, Listen, Node};
+use serde_json::{Map, Value};
+
+use crate::{
+    CollectionDoc, Doc, EnvironmentDoc, Field, FolderDoc, RequestDoc, Scripts, Tree, VariableDoc,
+    tree::new_id,
+};
+use fields::{auth_from_model, auth_to_model, describe, description, own_headers_over};
+
+/// Nơi cất những gì của Postman mà app chưa có chỗ riêng, để xuất ra lại không mất.
+const POSTMAN: &str = "postman";
+const REQUEST: &str = "request";
+
+/// Dựng collection cho engine chạy hoặc để xuất ra. Header đặt ở collection và folder được ghi thẳng
+/// vào từng request, vì Postman không có khái niệm này.
+pub fn collection_to_model(tree: &Tree) -> Collection {
+    let Doc::Collection(doc) = tree.doc.as_ref() else {
+        // Chạy riêng một folder hay request cũng cần một collection bọc ngoài.
+        return Collection {
+            name: tree.doc.name().to_owned(),
+            nodes: node(tree, &[]).into_iter().collect(),
+            ..Collection::default()
+        };
+    };
+    Collection {
+        id: Some(tree.id.clone()),
+        name: doc.name.clone(),
+        description: describe(&doc.description),
+        nodes: nodes(&tree.children, &doc.headers),
+        events: events(&doc.scripts),
+        variables: doc.variables.iter().map(variable_to_model).collect(),
+        auth: doc.auth.as_ref().map(auth_to_model),
+        settings: settings::to_model(&doc.settings),
+        extra: extra(&doc.extra),
+    }
+}
+
+fn nodes(children: &[Tree], headers: &[Field]) -> Vec<Node> {
+    children
+        .iter()
+        .filter_map(|child| node(child, headers))
+        .collect()
+}
+
+fn node(tree: &Tree, inherited: &[Field]) -> Option<Node> {
+    match tree.doc.as_ref() {
+        Doc::Folder(doc) => {
+            let headers = own_headers_over(inherited, &doc.headers);
+            Some(Node::Folder(Folder {
+                id: Some(tree.id.clone()),
+                name: doc.name.clone(),
+                description: describe(&doc.description),
+                nodes: nodes(&tree.children, &headers),
+                events: events(&doc.scripts),
+                auth: doc.auth.as_ref().map(auth_to_model),
+                settings: settings::to_model(&doc.settings),
+                extra: extra(&doc.extra),
+            }))
+        }
+        Doc::Request(doc) => Some(Node::Item(Box::new(item(&tree.id, doc, inherited)))),
+        Doc::Collection(_) | Doc::Environment(_) => None,
+    }
+}
+
+fn item(id: &str, doc: &RequestDoc, inherited: &[Field]) -> Item {
+    let mut extra = extra(&doc.extra);
+    let mut request = request::to_model(doc, inherited);
+    // Postman đọc mô tả của request ở đây, không phải ở cấp ngoài.
+    request.description = describe(&doc.description);
+    if let Some(Value::Object(rest)) = extra.shift_remove(REQUEST) {
+        request::put_back(&mut request, rest);
+    }
+    Item {
+        id: Some(id.to_owned()),
+        name: doc.name.clone(),
+        description: None,
+        request,
+        events: events(&doc.scripts),
+        settings: settings::to_model(&doc.settings),
+        responses: doc.examples.iter().map(example::to_model).collect(),
+        extra,
+    }
+}
+
+/// Phần của Postman mà `RequestDoc` không có chỗ, gồm cả những khóa nằm trong `request`.
+fn item_extra(item: &Item) -> Extra {
+    let mut extra = item.extra.clone();
+    let rest = request::leftovers(&item.request);
+    if !rest.is_empty() {
+        extra.insert(REQUEST.into(), rest.into());
+    }
+    extra
+}
+
+/// Đọc một collection Postman. Phần tử thiếu ID được cấp ID mới.
+pub fn collection_from_model(collection: &Collection) -> Tree {
+    let doc = CollectionDoc {
+        name: collection.name.clone(),
+        description: description(collection.description.as_ref()),
+        auth: collection.auth.as_ref().map(auth_from_model),
+        scripts: scripts(&collection.events),
+        variables: collection
+            .variables
+            .iter()
+            .map(variable_from_model)
+            .collect(),
+        settings: settings::from_model(&collection.settings),
+        extra: keep(&collection.extra),
+        ..CollectionDoc::default()
+    };
+    Tree {
+        id: collection.id.clone().unwrap_or_else(new_id),
+        doc: Arc::new(Doc::Collection(doc)),
+        children: collection.nodes.iter().map(tree_from_node).collect(),
+    }
+}
+
+fn tree_from_node(node: &Node) -> Tree {
+    match node {
+        Node::Folder(folder) => Tree {
+            id: folder.id.clone().unwrap_or_else(new_id),
+            doc: Arc::new(Doc::Folder(FolderDoc {
+                name: folder.name.clone(),
+                description: description(folder.description.as_ref()),
+                auth: folder.auth.as_ref().map(auth_from_model),
+                scripts: scripts(&folder.events),
+                settings: settings::from_model(&folder.settings),
+                extra: keep(&folder.extra),
+                ..FolderDoc::default()
+            })),
+            children: folder.nodes.iter().map(tree_from_node).collect(),
+        },
+        Node::Item(item) => Tree {
+            id: item.id.clone().unwrap_or_else(new_id),
+            doc: Arc::new(Doc::Request(Box::new(RequestDoc {
+                name: item.name.clone(),
+                description: description(
+                    item.request
+                        .description
+                        .as_ref()
+                        .or(item.description.as_ref()),
+                ),
+                scripts: scripts(&item.events),
+                settings: settings::from_model(&item.settings),
+                examples: item.responses.iter().map(example::from_model).collect(),
+                extra: keep(&item_extra(item)),
+                ..request::from_model(&item.request)
+            }))),
+            children: vec![],
+        },
+    }
+}
+
+/// Environment ở dạng engine dùng.
+pub fn scope_from_environment(id: Option<&str>, doc: &EnvironmentDoc) -> Scope {
+    Scope {
+        id: id.map(str::to_owned),
+        name: Some(doc.name.clone()),
+        values: doc.variables.iter().map(variable_to_model).collect(),
+        extra: extra(&doc.extra),
+    }
+}
+
+pub fn environment_from_scope(scope: &Scope) -> EnvironmentDoc {
+    EnvironmentDoc {
+        name: scope.name.clone().unwrap_or_default(),
+        variables: scope.values.iter().map(variable_from_model).collect(),
+        extra: keep(&scope.extra),
+        ..EnvironmentDoc::default()
+    }
+}
+
+fn variable_to_model(doc: &VariableDoc) -> Variable {
+    let mut extra = Map::new();
+    if !doc.description.is_empty() {
+        extra.insert("description".into(), doc.description.clone().into());
+    }
+    Variable {
+        key: doc.name.clone(),
+        value: doc.value.clone().unwrap_or_else(|| "".into()),
+        kind: doc.secret.then(|| "secret".to_owned()),
+        disabled: !doc.enabled,
+        extra,
+    }
+}
+
+fn variable_from_model(variable: &Variable) -> VariableDoc {
+    VariableDoc {
+        name: variable.key.clone(),
+        value: Some(variable.value.clone()),
+        description: description(variable.extra.get("description")),
+        secret: variable.kind.as_deref() == Some("secret"),
+        enabled: !variable.disabled,
+    }
+}
+
+fn events(scripts: &Scripts) -> Vec<Event> {
+    [
+        (Listen::PreRequest, &scripts.before_request),
+        (Listen::Test, &scripts.after_response),
+    ]
+    .into_iter()
+    .filter(|(_, source)| !source.trim().is_empty())
+    .map(|(listen, source)| Event {
+        listen,
+        source: source.clone(),
+        disabled: false,
+        extra: Extra::new(),
+    })
+    .collect()
+}
+
+/// File cũ có thể có nhiều script cho cùng một lúc; Postman chạy lần lượt nên ghép lại là như nhau.
+fn scripts(events: &[Event]) -> Scripts {
+    let joined = |wanted: Listen| {
+        let sources: Vec<&str> = events
+            .iter()
+            .filter(|event| !event.disabled && event.listen == wanted)
+            .map(|event| event.source.as_str())
+            .filter(|source| !source.trim().is_empty())
+            .collect();
+        sources.join("\n")
+    };
+    Scripts {
+        before_request: joined(Listen::PreRequest),
+        after_response: joined(Listen::Test),
+    }
+}
+
+fn keep(extra: &Extra) -> Map<String, Value> {
+    let mut kept = Map::new();
+    if !extra.is_empty() {
+        kept.insert(POSTMAN.into(), extra.clone().into());
+    }
+    kept
+}
+
+fn extra(kept: &Map<String, Value>) -> Extra {
+    kept.get(POSTMAN)
+        .and_then(Value::as_object)
+        .cloned()
+        .unwrap_or_default()
+}

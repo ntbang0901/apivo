@@ -1,0 +1,64 @@
+use serde::{Deserialize, Serialize};
+use serde_json::{Map, Value};
+use ts_rs::TS;
+
+use crate::compact;
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase", default)]
+pub struct EnvironmentDoc {
+    #[serde(deserialize_with = "super::text")]
+    pub name: String,
+    #[serde(skip_serializing_if = "compact::blank")]
+    pub description: String,
+    /// Màu để nhận ra môi trường đang dùng, ví dụ đỏ cho production.
+    #[serde(skip_serializing_if = "compact::blank")]
+    pub color: String,
+    /// ID environment mà environment này lấy biến từ đó trước khi thêm biến của mình.
+    #[serde(skip_serializing_if = "compact::none")]
+    pub extends: Option<String>,
+    #[serde(skip_serializing_if = "compact::no_items")]
+    pub variables: Vec<VariableDoc>,
+    #[serde(flatten)]
+    #[ts(skip)]
+    pub extra: Map<String, Value>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase", default)]
+pub struct VariableDoc {
+    #[serde(deserialize_with = "super::text")]
+    pub name: String,
+    /// Giá trị chung, nằm trong file. Giá trị riêng của máy này để ở nơi khác.
+    #[serde(skip_serializing_if = "compact::none")]
+    pub value: Option<Value>,
+    #[serde(skip_serializing_if = "compact::blank")]
+    pub description: String,
+    /// Giá trị của biến bí mật không bao giờ được ghi vào file.
+    #[serde(skip_serializing_if = "compact::off")]
+    pub secret: bool,
+    #[serde(skip_serializing_if = "compact::on")]
+    pub enabled: bool,
+}
+
+impl Default for VariableDoc {
+    fn default() -> Self {
+        Self {
+            name: String::new(),
+            value: None,
+            description: String::new(),
+            secret: false,
+            enabled: true,
+        }
+    }
+}
+
+impl VariableDoc {
+    pub fn new(name: impl Into<String>, value: impl Into<Value>) -> Self {
+        Self {
+            name: name.into(),
+            value: Some(value.into()),
+            ..Self::default()
+        }
+    }
+}

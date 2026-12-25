@@ -1,0 +1,222 @@
+//! Một thư mục trên đĩa chứa collection và environment.
+//!
+//! Cây trong bộ nhớ luôn theo đúng những gì đang nằm trên đĩa. Khi lưu, file chỉ bị ghi đè nếu nó
+//! vẫn giống lúc app đọc; khác đi nghĩa là có người sửa từ bên ngoài và phải hỏi người dùng.
+
+mod disk;
+mod edit;
+mod load;
+mod naming;
+
+use std::{
+    collections::HashMap,
+    io,
+    path::{Path, PathBuf},
+    sync::Arc,
+};
+
+use serde::{Deserialize, Serialize};
+use serde_json::{Map, Value};
+
+use crate::{Doc, Kind, Tree, tree::new_id};
+
+pub use edit::Removed;
+
+pub(crate) const MANIFEST: &str = "s1post.yaml";
+pub(crate) const COLLECTIONS: &str = "collections";
+pub(crate) const ENVIRONMENTS: &str = "environments";
+/// ID cố định của biến toàn cục, vì mỗi workspace chỉ có một.
+pub const GLOBALS: &str = "globals";
+/// Đổi khi cách lưu thay đổi tới mức bản app cũ không đọc được.
+pub(crate) const FORMAT: u32 = 1;
+
+#[derive(Debug, thiserror::Error)]
+pub enum StoreError {
+    #[error("{}: {source}", path.display())]
+    Io { path: PathBuf, source: io::Error },
+    #[error("không có phần tử này trong workspace, có thể nó vừa bị xóa")]
+    NotFound(String),
+    #[error("file đã bị sửa từ bên ngoài sau khi app mở nó")]
+    Conflict { id: String },
+    #[error("file không đọc được nên chưa sửa được trong app: {0}")]
+    Broken(String),
+    #[error("{0}")]
+    Refused(String),
+    #[error(
+        "thư mục này được lưu bằng bản app mới hơn (định dạng {0}). Hãy cập nhật app rồi mở lại"
+    )]
+    Newer(u32),
+}
+
+/// File `s1post.yaml` ở gốc workspace.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Manifest {
+    /// Phiên bản của cách lưu.
+    pub s1post: u32,
+    pub id: String,
+    pub name: String,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub description: String,
+    #[serde(flatten)]
+    pub extra: Map<String, Value>,
+}
+
+/// Một phần tử đang nằm trên đĩa.
+#[derive(Clone, Debug)]
+pub struct Entry {
+    pub id: String,
+    pub parent: Option<String>,
+    pub kind: Kind,
+    /// File chứa phần tử. Với collection và folder, đây là file mô tả nằm trong thư mục của nó.
+    pub path: PathBuf,
+    pub order: i64,
+    pub doc: Arc<Doc>,
+    /// Đổi mỗi khi nội dung file đổi.
+    pub revision: String,
+    pub children: Vec<String>,
+    pub problem: Option<Problem>,
+    stamp: load::Stamp,
+}
+
+/// Lý do một file không dùng được, kèm chỗ sai để người dùng tự sửa.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Problem {
+    pub message: String,
+    pub line: Option<u64>,
+    pub column: Option<u64>,
+}
+
+/// Chỗ đặt một phần tử trong cây.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Place {
+    /// `None` là cấp ngoài cùng, nơi chỉ có collection và environment.
+    pub parent: Option<String>,
+    /// Vị trí trong danh sách con. `None` là cuối danh sách.
+    pub index: Option<usize>,
+}
+
+/// Khác biệt sau khi đọc lại từ đĩa.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Change {
+    pub added: Vec<String>,
+    pub changed: Vec<String>,
+    pub removed: Vec<String>,
+    /// Thứ tự hoặc chỗ đứng trong cây đã đổi.
+    pub moved: bool,
+}
+
+impl Change {
+    pub fn is_empty(&self) -> bool {
+        *self == Self::default()
+    }
+}
+
+#[derive(Debug)]
+pub struct Workspace {
+    root: PathBuf,
+    manifest: Manifest,
+    entries: HashMap<String, Entry>,
+    collections: Vec<String>,
+    environments: Vec<String>,
+}
+
+impl Workspace {
+    /// Tạo workspace trong một thư mục. Thư mục đã có file khác vẫn dùng được, ví dụ một repo code.
+    pub fn create(root: impl Into<PathBuf>, name: &str) -> Result<Self, StoreError> {
+        let root = root.into();
+        let path = root.join(MANIFEST);
+        if path.exists() {
+            return Err(StoreError::Refused(format!(
+                "{} đã là một workspace. Hãy mở nó thay vì tạo mới",
+                root.display()
+            )));
+        }
+        let manifest = Manifest {
+            s1post: FORMAT,
+            id: new_id(),
+            name: name.trim().to_owned(),
+            ..Manifest::default()
+        };
+        disk::make_dir(&root)?;
+        disk::write(&path, &disk::to_yaml(&manifest)?)?;
+        Self::open(root)
+    }
+
+    pub fn is_workspace(root: &Path) -> bool {
+        root.join(MANIFEST).is_file()
+    }
+
+    pub fn root(&self) -> &Path {
+        &self.root
+    }
+
+    pub fn manifest(&self) -> &Manifest {
+        &self.manifest
+    }
+
+    pub fn set_manifest(&mut self, manifest: Manifest) -> Result<(), StoreError> {
+        let manifest = Manifest {
+            s1post: FORMAT,
+            id: self.manifest.id.clone(),
+            ..manifest
+        };
+        disk::write(&self.root.join(MANIFEST), &disk::to_yaml(&manifest)?)?;
+        self.manifest = manifest;
+        Ok(())
+    }
+
+    /// ID các collection, theo thứ tự hiện trong cây.
+    pub fn collections(&self) -> &[String] {
+        &self.collections
+    }
+
+    pub fn environments(&self) -> &[String] {
+        &self.environments
+    }
+
+    pub fn get(&self, id: &str) -> Result<&Entry, StoreError> {
+        self.entries
+            .get(id)
+            .ok_or_else(|| StoreError::NotFound(id.to_owned()))
+    }
+
+    /// Từ phần tử lên tới collection chứa nó, phần tử đứng đầu.
+    pub fn lineage(&self, id: &str) -> Vec<&Entry> {
+        let mut line = vec![];
+        let mut next = self.entries.get(id);
+        while let Some(entry) = next {
+            line.push(entry);
+            next = entry.parent.as_ref().and_then(|id| self.entries.get(id));
+        }
+        line
+    }
+
+    /// Phần tử cùng mọi thứ bên trong. File hỏng bị bỏ qua.
+    pub fn tree(&self, id: &str) -> Result<Tree, StoreError> {
+        let entry = self.get(id)?;
+        Ok(Tree {
+            id: entry.id.clone(),
+            doc: entry.doc.clone(),
+            children: entry
+                .children
+                .iter()
+                .filter_map(|id| self.entries.get(id))
+                .filter(|child| child.problem.is_none())
+                .filter_map(|child| self.tree(&child.id).ok())
+                .collect(),
+        })
+    }
+
+    fn siblings(&self, parent: Option<&str>, kind: Kind) -> &[String] {
+        match parent {
+            Some(id) => self
+                .entries
+                .get(id)
+                .map(|entry| entry.children.as_slice())
+                .unwrap_or_default(),
+            None if kind == Kind::Environment => &self.environments,
+            None => &self.collections,
+        }
+    }
+}
