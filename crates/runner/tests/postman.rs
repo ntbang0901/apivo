@@ -164,6 +164,30 @@ groups! {
     request_raw
     request_url
     request_variables
+    script_async_errors
+    script_callbacks
+    script_console
+    script_cookies
+    script_declarations
+    script_events
+    script_everyday
+    script_everyday_data
+    script_everyday_signing
+    script_host
+    script_js
+    script_legacy
+    script_request
+    script_request_auth
+    script_request_body
+    script_request_sent
+    script_response
+    script_run_request
+    script_sandbox
+    script_send_request
+    script_tests
+    script_values
+    script_variables
+    script_visualizer
     variables
     variables_typed
 }

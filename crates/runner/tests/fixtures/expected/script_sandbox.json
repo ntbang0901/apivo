@@ -1,0 +1,268 @@
+[
+ {
+  "name": "thư viện cất trong biến, nạp bằng eval hoặc new Function",
+  "collection": {
+   "item": [
+    {
+     "name": "a",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.globals.set('lib', '(function (root, factory) { if (typeof module === \"object\" && module.exports) module.exports = factory(); else root.Lib = factory(); })(this, function () { return { add: function (a, b) { return a + b; } }; });');",
+         "pm.globals.set('helper', '(function () { return { double: function (n) { return n * 2; } }; })()');",
+         "pm.globals.set('body', 'function plusOne(n) { return n + 1; }');",
+         "const helper = eval(pm.globals.get('helper')); console.log(helper.double(4));",
+         "eval(pm.globals.get('body')); console.log(plusOne(1));",
+         "console.log(new Function('n', 'return n * 3')(3));",
+         "eval(pm.globals.get('lib')); console.log(this.Lib.add(1, 2));"
+        ]
+       }
+      }
+     ],
+     "request": "__BASE__/a"
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 a"],
+   "tests": [],
+   "console": [["log",8],["log",2],["log",9],["log",3]],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": [
+    {
+     "key": "lib",
+     "value": "(function (root, factory) { if (typeof module === \"object\" && module.exports) module.exports = factory(); else root.Lib = factory(); })(this, function () { return { add: function (a, b) { return a + b; } }; });"
+    },
+    {"key":"helper","value":"(function () { return { double: function (n) { return n * 2; } }; })()"},
+    {"key":"body","value":"function plusOne(n) { return n + 1; }"}
+   ]
+  }
+ },
+ {
+  "name": "btoa và atob",
+  "collection": {
+   "item": [
+    {
+     "name": "a",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "try { console.log(\"btoa('abc')\", btoa('abc')); } catch (error) { console.log(\"btoa('abc')\", 'lỗi', error.name); }",
+         "try { console.log(\"btoa('é')\", btoa('é')); } catch (error) { console.log(\"btoa('é')\", 'lỗi', error.name); }",
+         "try { console.log(\"btoa('ấ')\", btoa('ấ')); } catch (error) { console.log(\"btoa('ấ')\", 'lỗi', error.name); }",
+         "try { console.log(\"atob('YWJj')\", atob('YWJj')); } catch (error) { console.log(\"atob('YWJj')\", 'lỗi', error.name); }",
+         "try { console.log(\"atob('YWI')\", atob('YWI')); } catch (error) { console.log(\"atob('YWI')\", 'lỗi', error.name); }",
+         "try { console.log(\"atob('YW Jj')\", atob('YW Jj')); } catch (error) { console.log(\"atob('YW Jj')\", 'lỗi', error.name); }",
+         "try { console.log(\"atob('a')\", atob('a')); } catch (error) { console.log(\"atob('a')\", 'lỗi', error.name); }",
+         "try { console.log(\"atob('ab$c')\", atob('ab$c')); } catch (error) { console.log(\"atob('ab$c')\", 'lỗi', error.name); }"
+        ]
+       }
+      }
+     ],
+     "request": "__BASE__/a"
+    }
+   ]
+  },
+  "newman": "btoa của Newman 6.2.3 làm mất dữ liệu mà không báo",
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 a"],
+   "tests": [],
+   "console": [
+    ["log","btoa('abc')","YWJj"],
+    ["log","btoa('é')","6Q=="],
+    ["log","btoa('ấ')","lỗi","InvalidCharacterError"],
+    ["log","atob('YWJj')","abc"],
+    ["log","atob('YWI')","ab"],
+    ["log","atob('YW Jj')","abc"],
+    ["log","atob('a')","lỗi","InvalidCharacterError"],
+    ["log","atob('ab$c')","lỗi","InvalidCharacterError"]
+   ],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "module có tiền tố node:, FormData, performance và từng phần của crypto-js",
+  "collection": {
+   "item": [
+    {
+     "name": "a",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "try { console.log(\"typeof require('node:util').inspect\", typeof require('node:util').inspect); } catch (error) { console.log(\"typeof require('node:util').inspect\", 'lỗi', error.name); }",
+         "try { console.log(\"require('node:path').join('a', 'b')\", require('node:path').join('a', 'b')); } catch (error) { console.log(\"require('node:path').join('a', 'b')\", 'lỗi', error.name); }",
+         "try { console.log(\"typeof new FormData().append\", typeof new FormData().append); } catch (error) { console.log(\"typeof new FormData().append\", 'lỗi', error.name); }",
+         "try { console.log(\"typeof performance.now()\", typeof performance.now()); } catch (error) { console.log(\"typeof performance.now()\", 'lỗi', error.name); }",
+         "try { console.log(\"require('crypto-js/sha256')('a').toString().length\", require('crypto-js/sha256')('a').toString().length); } catch (error) { console.log(\"require('crypto-js/sha256')('a').toString().length\", 'lỗi', error.name); }"
+        ]
+       }
+      }
+     ],
+     "request": "__BASE__/a"
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 a"],
+   "tests": [],
+   "console": [
+    ["log","typeof require('node:util').inspect","function"],
+    ["log","require('node:path').join('a', 'b')","a/b"],
+    ["log","typeof new FormData().append","function"],
+    ["log","typeof performance.now()","number"],
+    ["log","require('crypto-js/sha256')('a').toString().length",64]
+   ],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  },
+  "why": "Postman không có những thứ này; s1post có để script viết cho Node chạy được luôn",
+  "postman": {
+   "console": [
+    ["log","typeof require('node:util').inspect","lỗi","Error"],
+    ["log","require('node:path').join('a', 'b')","lỗi","Error"],
+    ["log","typeof new FormData().append","lỗi","ReferenceError"],
+    ["log","typeof performance.now()","lỗi","ReferenceError"],
+    ["log","require('crypto-js/sha256')('a').toString().length","lỗi","Error"]
+   ]
+  }
+ },
+ {
+  "name": "pm.sendRequest với url chỉ có raw",
+  "collection": {
+   "item": [
+    {
+     "name": "a",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.sendRequest({ url: { raw: '__BASE__/raw?x=1' }, method: 'GET' }, (error, response) => console.log(error ? 'lỗi' : response.code));"
+        ]
+       }
+      }
+     ],
+     "request": "__BASE__/a"
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /raw?x=1 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 a"],
+   "tests": [],
+   "console": [["log",200]],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  },
+  "why": "Postman báo url rỗng và không gửi; s1post đọc luôn raw như khi mở collection",
+  "postman": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "console": [["log","lỗi"]]
+  }
+ }
+]

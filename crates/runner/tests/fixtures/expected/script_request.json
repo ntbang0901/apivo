@@ -1,0 +1,798 @@
+[
+ {
+  "name": "gán cả url: chuỗi, chuỗi có biến, object, url của chính nó cộng thêm chữ",
+  "environment": [{"key":"base","value":"__BASE__"},{"key":"x","value":"gia tri"}],
+  "collection": {
+   "item": [
+    {
+     "name": "chuỗi",
+     "event": [{"listen":"prerequest","script":{"exec":["pm.request.url = '__BASE__/moi?a=1#cuoi';"]}}],
+     "request": "__BASE__/cu?b=2"
+    },
+    {
+     "name": "biến",
+     "event": [{"listen":"prerequest","script":{"exec":["pm.request.url = '{{base}}/moi/{{x}}?q={{x}}';"]}}],
+     "request": "__BASE__/cu?b=2"
+    },
+    {
+     "name": "object",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "exec": [
+         "pm.request.url = { host: ['{{base}}'], path: ['a', ':id'], query: [{ key: 'q', value: '1' }, { key: 'tat', value: '2', disabled: true }], variable: [{ key: 'id', value: '7' }] };"
+        ]
+       }
+      }
+     ],
+     "request": "__BASE__/cu"
+    },
+    {
+     "name": "cộng",
+     "event": [{"listen":"prerequest","script":{"exec":["pm.request.url = pm.request.url.toString() + '&them=1';"]}}],
+     "request": "{{base}}/cu?b={{x}}"
+    },
+    {
+     "name": "update",
+     "event": [{"listen":"prerequest","script":{"exec":["pm.request.url.update('{{base}}/moi?z=1');"]}}],
+     "request": "__BASE__/cu?b=2"
+    },
+    {
+     "name": "replaceIn",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {"exec":["pm.request.url = pm.variables.replaceIn(pm.request.url.toString()).replace('cu', 'moi');"]}
+      }
+     ],
+     "request": "{{base}}/cu/{{x}}"
+    }
+   ]
+  },
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /moi?a=1 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /moi/gia%20tri?q=gia%20tri HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /a/7?q=1 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /cu?b=gia%20tri&them=1 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /moi?z=1 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /moi/gia%20tri HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 chuỗi","0 biến","0 object","0 cộng","0 update","0 replaceIn"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [{"key":"base","value":"http://127.0.0.1:4242"},{"key":"x","value":"gia tri"}],
+   "globals": []
+  }
+ },
+ {
+  "name": "sửa từng phần của url: path, query, hash, biến đường dẫn",
+  "environment": [{"key":"base","value":"__BASE__"},{"key":"x","value":"gia tri"}],
+  "collection": {
+   "item": [
+    {
+     "name": "path",
+     "event": [{"listen":"prerequest","script":{"exec":["pm.request.url.path = ['p1', 'p2']; pm.request.url.path.push('p3');"]}}],
+     "request": "__BASE__/cu/di?a=1"
+    },
+    {
+     "name": "query",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "exec": [
+         "const { query } = pm.request.url;",
+         "query.add({ key: 'n', value: 'a b' }); query.add('chu=1'); query.remove('a'); query.upsert({ key: 'c', value: '9' }); query.one('b').value = '{{x}}';"
+        ]
+       }
+      }
+     ],
+     "request": "__BASE__/a?a=1&b=2&c=3"
+    },
+    {
+     "name": "addQueryParams",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {"exec":["pm.request.addQueryParams('m=1&n={{x}}'); pm.request.url.addQueryParams([{ key: 'k', value: 'v' }]);"]}
+      }
+     ],
+     "request": "__BASE__/a?a=1"
+    },
+    {
+     "name": "removeQueryParams",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {"exec":["pm.request.removeQueryParams('a'); pm.request.url.removeQueryParams(['b']);"]}
+      }
+     ],
+     "request": "__BASE__/a?a=1&b=2&c=3&a=4"
+    },
+    {
+     "name": "query.clear",
+     "event": [{"listen":"prerequest","script":{"exec":["pm.request.url.query.clear();"]}}],
+     "request": "__BASE__/a?a=1&b=2"
+    },
+    {
+     "name": "biến đường dẫn",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "exec": [
+         "pm.request.url.variables.upsert({ key: 'id', value: '{{x}}' }); pm.request.url.variables.add({ key: 'khac', value: '5' });"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "url": {
+       "raw": "{{base}}/u/:id/:khac",
+       "host": ["{{base}}"],
+       "path": ["u",":id",":khac"],
+       "query": [],
+       "variable": [{"key":"id","value":"1"}]
+      }
+     }
+    },
+    {
+     "name": "bật ô đang tắt",
+     "event": [{"listen":"prerequest","script":{"exec":["pm.request.url.query.each((q) => { q.disabled = !q.disabled; });"]}}],
+     "request": {
+      "method": "GET",
+      "url": {
+       "raw": "{{base}}/a",
+       "host": ["{{base}}"],
+       "path": ["a"],
+       "query": [{"key":"bat","value":"1"},{"key":"tat","value":"2","disabled":true}],
+       "variable": []
+      }
+     }
+    }
+   ]
+  },
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /p1/p2/p3?a=1 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /a?b=gia%20tri&c=9&n=a%20b&chu=1 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /a?a=1&m=1&n=gia%20tri&k=v HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /a?c=3 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /u/gia%20tri/5 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /a?tat=2 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 path","0 query","0 addQueryParams","0 removeQueryParams","0 query.clear","0 biến đường dẫn","0 bật ô đang tắt"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [{"key":"base","value":"http://127.0.0.1:4242"},{"key":"x","value":"gia tri"}],
+   "globals": []
+  }
+ },
+ {
+  "name": "thêm, đổi, xóa header",
+  "environment": [{"key":"base","value":"__BASE__"},{"key":"x","value":"gia tri"}],
+  "collection": {
+   "item": [
+    {
+     "name": "headers",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "exec": [
+         "const { headers } = pm.request;",
+         "headers.add({ key: 'X-Add', value: '{{x}}' }); headers.add('X-Line: tu chuoi'); headers.add({ key: 'X-Off', value: '1', disabled: true });",
+         "headers.upsert({ key: 'x-one', value: 'doi' }); headers.upsert({ key: 'X-New', value: 'n' }); headers.remove('X-Two');"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "url": "__BASE__/a",
+      "header": [{"key":"X-One","value":"1"},{"key":"X-Two","value":"2"},{"key":"X-Three","value":"3"}]
+     }
+    },
+    {
+     "name": "hàm của request",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "exec": [
+         "pm.request.addHeader({ key: 'X-Add', value: 'a' }); pm.request.addHeader('X-Text: t'); pm.request.upsertHeader({ key: 'X-One', value: 'u' });",
+         "pm.request.removeHeader('X-Two'); pm.request.removeHeader('x-three', { ignoreCase: true });"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "url": "__BASE__/a",
+      "header": [{"key":"X-One","value":"1"},{"key":"X-Two","value":"2"},{"key":"X-Three","value":"3"}]
+     }
+    },
+    {
+     "name": "gán value",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {"exec":["pm.request.headers.one('X-Two').value = 'gan'; pm.request.headers.one('X-Three').disabled = true;"]}
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "url": "__BASE__/a",
+      "header": [{"key":"X-One","value":"1"},{"key":"X-Two","value":"2"},{"key":"X-Three","value":"3"}]
+     }
+    },
+    {
+     "name": "clear",
+     "event": [{"listen":"prerequest","script":{"exec":["pm.request.headers.clear();"]}}],
+     "request": {
+      "method": "GET",
+      "url": "__BASE__/a",
+      "header": [{"key":"X-One","value":"1"},{"key":"X-Two","value":"2"},{"key":"X-Three","value":"3"}]
+     }
+    },
+    {
+     "name": "ghi đè header tự thêm",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "exec": [
+         "for (const [key, value] of [['User-Agent', 'rieng'], ['Accept', 'text/plain'], ['Content-Type', 'application/x-thu'], ['Host', 'gia.test']]) pm.request.headers.upsert({ key, value });"
+        ]
+       }
+      }
+     ],
+     "request": {"method":"POST","url":"__BASE__/a","body":{"mode":"raw","raw":"x"}}
+    }
+   ]
+  },
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["x-one","doi"],
+      ["X-Three","3"],
+      ["X-Add","gia tri"],
+      ["X-Line","tu chuoi"],
+      ["X-New","n"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["X-One","u"],
+      ["X-Add","a"],
+      ["X-Text","t"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["X-One","1"],
+      ["X-Two","gan"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["User-Agent","rieng"],
+      ["Accept","text/plain"],
+      ["Content-Type","application/x-thu"],
+      ["Host","gia.test"],
+      ["Cache-Control","no-cache"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","1"]
+     ],
+     "body": "x"
+    }
+   ],
+   "items": ["0 headers","0 hàm của request","0 gán value","0 clear","0 ghi đè header tự thêm"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [{"key":"base","value":"http://127.0.0.1:4242"},{"key":"x","value":"gia tri"}],
+   "globals": []
+  }
+ },
+ {
+  "name": "script thêm header trùng tên với header đã gõ nhưng khác chữ hoa chữ thường",
+  "collection": {
+   "item": [
+    {
+     "name": "add",
+     "event": [{"listen":"prerequest","script":{"exec":["pm.request.headers.add({ key: 'x-one', value: 'moi' });"]}}],
+     "request": {
+      "method": "GET",
+      "url": "__BASE__/a",
+      "header": [{"key":"X-One","value":"1"},{"key":"X-Two","value":"2"},{"key":"X-Three","value":"3"}]
+     }
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["X-One","1"],
+      ["X-Two","2"],
+      ["X-Three","3"],
+      ["x-one","moi"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 add"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  },
+  "why": "Postman bỏ header đã gõ, chỉ gửi header của script; s1post gửi cả hai như khi gõ tay hai header như vậy",
+  "postman": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["x-one","moi"],
+      ["X-Two","2"],
+      ["X-Three","3"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ]
+  }
+ },
+ {
+  "name": "đổi method, và đổi nhiều phần cùng lúc bằng update",
+  "environment": [{"key":"base","value":"__BASE__"},{"key":"x","value":"gia tri"}],
+  "collection": {
+   "item": [
+    {
+     "name": "POST thành GET",
+     "event": [{"listen":"prerequest","script":{"exec":["pm.request.method = 'GET';"]}}],
+     "request": {"method":"POST","url":"__BASE__/a","body":{"mode":"raw","raw":"x"}}
+    },
+    {
+     "name": "GET thành PUT",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {"exec":["pm.request.method = 'PUT'; pm.request.body = { mode: 'raw', raw: 'x' };"]}
+      }
+     ],
+     "request": "__BASE__/a"
+    },
+    {
+     "name": "chữ thường",
+     "event": [{"listen":"prerequest","script":{"exec":["pm.request.method = 'delete';"]}}],
+     "request": "__BASE__/a"
+    },
+    {
+     "name": "update",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "exec": [
+         "pm.request.update({ url: '__BASE__/b?z=1', method: 'PATCH', header: [{ key: 'X-Moi', value: '1' }], body: { mode: 'raw', raw: 'moi' } });"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "header": [{"key":"X-One","value":"1"},{"key":"X-Two","value":"2"},{"key":"X-Three","value":"3"}],
+      "body": {"mode":"raw","raw":"cu"}
+     }
+    }
+   ]
+  },
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "PUT /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","text/plain"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","1"]
+     ],
+     "body": "x"
+    },
+    {
+     "line": "DELETE /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "PATCH /b?z=1 HTTP/1.1",
+     "headers": [
+      ["X-Moi","1"],
+      ["Content-Type","text/plain"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","3"]
+     ],
+     "body": "moi"
+    }
+   ],
+   "items": ["0 POST thành GET","0 GET thành PUT","0 chữ thường","0 update"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [{"key":"base","value":"http://127.0.0.1:4242"},{"key":"x","value":"gia tri"}],
+   "globals": []
+  }
+ },
+ {
+  "name": "ký HMAC từ method, đường dẫn và body đã thay biến rồi gắn vào header",
+  "environment": [{"key":"base","value":"__BASE__"},{"key":"id","value":42},{"key":"secret","value":"bi-mat"}],
+  "collection": {
+   "item": [
+    {
+     "name": "ký",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "exec": [
+         "const body = pm.variables.replaceIn(pm.request.body.raw);",
+         "const path = pm.variables.replaceIn(pm.request.url.getPathWithQuery());",
+         "const text = [pm.request.method, path, CryptoJS.SHA256(body)].join('\\n');",
+         "const signature = CryptoJS.HmacSHA256(text, pm.environment.get('secret')).toString(CryptoJS.enc.Base64);",
+         "pm.request.headers.upsert({ key: 'X-Signature', value: signature });",
+         "pm.variables.set('body_md5', CryptoJS.MD5(body).toString());"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "url": "{{base}}/orders/{{id}}?sort=-date&page=2",
+      "header": [{"key":"X-Signature","value":"chua ky"},{"key":"X-Md5","value":"{{body_md5}}"}],
+      "body": {"mode":"raw","raw":"{\"id\": {{id}}, \"ten\": \"Hoa Lê\"}","options":{"raw":{"language":"json"}}}
+     }
+    }
+   ]
+  },
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "POST /orders/42?sort=-date&page=2 HTTP/1.1",
+     "headers": [
+      ["X-Signature","S8mTLU+LAOxpH/A56QFbHTk6KM8CY2/AoDQy3Wdu1LA="],
+      ["X-Md5","1c0eba1b0b1d6f365653c2b296c46ae5"],
+      ["Content-Type","application/json"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","28"]
+     ],
+     "body": "{\"id\": 42, \"ten\": \"Hoa Lê\"}"
+    }
+   ],
+   "items": ["0 ký"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [{"key":"base","value":"http://127.0.0.1:4242"},{"key":"id","value":42},{"key":"secret","value":"bi-mat"}],
+   "globals": []
+  }
+ },
+ {
+  "name": "request chạy lại bằng setNextRequest bắt đầu từ bản gốc, không từ bản đã sửa",
+  "environment": [{"key":"lan","value":0}],
+  "collection": {
+   "item": [
+    {
+     "name": "a",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "exec": [
+         "console.log(pm.request.url.getPath(), pm.request.headers.count());",
+         "pm.request.url.path.push('them'); pm.request.headers.add({ key: 'X-Lan', value: String(pm.environment.get('lan')) });"
+        ]
+       }
+      },
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "const lan = pm.environment.get('lan') + 1; pm.environment.set('lan', lan); if (lan < 3) pm.execution.setNextRequest('a');"
+        ]
+       }
+      }
+     ],
+     "request": "__BASE__/a"
+    }
+   ]
+  },
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a/them HTTP/1.1",
+     "headers": [
+      ["X-Lan","0"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /a/them HTTP/1.1",
+     "headers": [
+      ["X-Lan","1"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /a/them HTTP/1.1",
+     "headers": [
+      ["X-Lan","2"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 a","0 a","0 a"],
+   "tests": [],
+   "console": [["log","/a",0],["log","/a",0],["log","/a",0]],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [{"key":"lan","value":3}],
+   "globals": []
+  }
+ }
+]

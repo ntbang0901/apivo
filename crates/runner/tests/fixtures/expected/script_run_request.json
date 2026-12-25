@@ -1,0 +1,518 @@
+[
+ {
+  "name": "gọi hai lần trong script test",
+  "newman": "Newman 6.2.3 chưa có runRequest",
+  "collection": {
+   "item": [
+    {
+     "name": "cha",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "for (const user of ['mot', 'hai']) { const r = await pm.execution.runRequest('login', { variables: { user } }); console.log(r.code, pm.environment.get('token')); }",
+         "pm.test('của cha', () => {}); pm.execution.setNextRequest(null);"
+        ]
+       }
+      }
+     ],
+     "request": "__BASE__/cha"
+    },
+    {
+     "name": "login",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "exec": [
+         "console.log(pm.info.requestName, pm.info.eventName, pm.variables.get('user'), pm.variables.get('temporary'));",
+         "pm.variables.set('own', 'con');",
+         "pm.globals.set('g', 'moi');"
+        ]
+       }
+      },
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('của con', () => pm.expect(pm.response.code).to.equal(200));",
+         "pm.environment.set('token', 't-' + pm.variables.get('user'));"
+        ]
+       }
+      }
+     ],
+     "request": "__BASE__/login?u={{user}}"
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /cha HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /login?u=mot HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /login?u=hai HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 cha"],
+   "tests": [
+    {"item":"0 cha","name":"của con","status":"passed","error":null},
+    {"item":"0 cha","name":"của con","status":"passed","error":null},
+    {"item":"0 cha","name":"của cha","status":"passed","error":null}
+   ],
+   "console": [
+    ["log","login","prerequest","mot","undefined"],
+    ["log",200,"t-mot"],
+    ["log","login","prerequest","hai","undefined"],
+    ["log",200,"t-hai"]
+   ],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [{"key":"token","value":"t-hai"}],
+   "globals": [{"key":"g","value":"moi"}]
+  }
+ },
+ {
+  "name": "không await",
+  "newman": "Newman 6.2.3 chưa có runRequest",
+  "collection": {
+   "item": [
+    {
+     "name": "cha",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {"exec":["pm.execution.runRequest('con').then((r) => console.log('xong', r.code)); console.log('trước');"]}
+      },
+      {"listen":"test","script":{"exec":["pm.test('của cha', () => {}); pm.execution.setNextRequest(null);"]}}
+     ],
+     "request": "__BASE__/cha"
+    },
+    {
+     "name": "con",
+     "event": [{"listen":"test","script":{"exec":["pm.environment.set('x', 1);"]}}],
+     "request": "__BASE__/con"
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /con HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /cha HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 cha"],
+   "tests": [{"item":"0 cha","name":"của cha","status":"passed","error":null}],
+   "console": [["log","trước"],["log","xong",200]],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [{"key":"x","value":1}],
+   "globals": []
+  }
+ },
+ {
+  "name": "script của collection và folder chứa request con cũng chạy, setNextRequest trong đó không có tác dụng",
+  "newman": "Newman 6.2.3 chưa có runRequest",
+  "collection": {
+   "item": [
+    {
+     "name": "cha",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "exec": [
+         "try { const r = await pm.execution.runRequest('con'); console.log(r === null ? 'null' : r.code); } catch (error) { console.log('lỗi', error.name, error.code); }"
+        ]
+       }
+      },
+      {"listen":"test","script":{"exec":["pm.test('của cha', () => {}); pm.execution.setNextRequest(null);"]}}
+     ],
+     "request": "__BASE__/cha"
+    },
+    {
+     "name": "F",
+     "event": [{"listen":"prerequest","script":{"exec":["console.log('folder', pm.info.requestName);"]}}],
+     "item": [
+      {
+       "name": "con",
+       "event": [
+        {"listen":"prerequest","script":{"exec":["console.log('con');"]}},
+        {"listen":"test","script":{"exec":["pm.execution.setNextRequest('khac');"]}}
+       ],
+       "request": "__BASE__/con"
+      }
+     ]
+    },
+    {"name":"khac","event":[],"request":"__BASE__/khac"}
+   ],
+   "event": [
+    {"listen":"prerequest","script":{"exec":["console.log('collection', pm.info.requestName);"]}},
+    {"listen":"test","script":{"exec":["console.log('collection sau', pm.info.requestName);"]}}
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /con HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /cha HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 cha"],
+   "tests": [{"item":"0 cha","name":"của cha","status":"passed","error":null}],
+   "console": [
+    ["log","collection","cha"],
+    ["log","collection","con"],
+    ["log","folder","con"],
+    ["log","con"],
+    ["log","collection sau","con"],
+    ["log",200],
+    ["log","collection sau","cha"]
+   ],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "gọi lồng hai tầng",
+  "newman": "Newman 6.2.3 chưa có runRequest",
+  "collection": {
+   "item": [
+    {
+     "name": "cha",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {"exec":["await pm.execution.runRequest('giua'); console.log(pm.environment.get('x'));"]}
+      },
+      {"listen":"test","script":{"exec":["pm.execution.setNextRequest(null);"]}}
+     ],
+     "request": "__BASE__/cha"
+    },
+    {
+     "name": "giua",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {"exec":["await pm.execution.runRequest('trong'); pm.environment.set('x', pm.environment.get('x') + ' giữa');"]}
+      }
+     ],
+     "request": "__BASE__/giua"
+    },
+    {
+     "name": "trong",
+     "event": [{"listen":"test","script":{"exec":["pm.environment.set('x', 'trong');"]}}],
+     "request": "__BASE__/trong"
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /trong HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /giua HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /cha HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 cha"],
+   "tests": [],
+   "console": [["log","trong giữa"]],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [{"key":"x","value":"trong giữa"}],
+   "globals": []
+  }
+ },
+ {
+  "name": "request con gọi skipRequest",
+  "newman": "Newman 6.2.3 chưa có runRequest",
+  "collection": {
+   "item": [
+    {
+     "name": "cha",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "exec": [
+         "try { const r = await pm.execution.runRequest('con'); console.log(r === null ? 'null' : r.code); } catch (error) { console.log('lỗi', error.name, error.code); }"
+        ]
+       }
+      },
+      {"listen":"test","script":{"exec":["pm.test('của cha', () => {}); pm.execution.setNextRequest(null);"]}}
+     ],
+     "request": "__BASE__/cha"
+    },
+    {
+     "name": "con",
+     "event": [{"listen":"prerequest","script":{"exec":["pm.execution.skipRequest();"]}}],
+     "request": "__BASE__/con"
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /cha HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 cha"],
+   "tests": [{"item":"0 cha","name":"của cha","status":"passed","error":null}],
+   "console": [["log","null"]],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "test của request con hỏng và script của nó lỗi",
+  "newman": "Newman 6.2.3 chưa có runRequest",
+  "collection": {
+   "item": [
+    {
+     "name": "cha",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "exec": [
+         "try { const r = await pm.execution.runRequest('con'); console.log(r === null ? 'null' : r.code); } catch (error) { console.log('lỗi', error.name, error.code); }"
+        ]
+       }
+      },
+      {"listen":"test","script":{"exec":["pm.test('của cha', () => {}); pm.execution.setNextRequest(null);"]}}
+     ],
+     "request": "__BASE__/cha"
+    },
+    {
+     "name": "con",
+     "event": [
+      {
+       "listen": "test",
+       "script": {"exec":["pm.test('của con', () => pm.expect(1).to.equal(2)); throw new Error('hỏng sau');"]}
+      }
+     ],
+     "request": "__BASE__/con"
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /con HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /cha HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 cha"],
+   "tests": [
+    {
+     "item": "0 cha",
+     "name": "của con",
+     "status": "failed",
+     "error": {"name":"AssertionError","message":"expected 1 to equal 2"}
+    },
+    {"item":"0 cha","name":"của cha","status":"passed","error":null}
+   ],
+   "console": [["log",200]],
+   "scriptErrors": [{"item":"0 cha","name":"Error","message":"hỏng sau"}],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "không có request cần gọi",
+  "newman": "Newman 6.2.3 chưa có runRequest",
+  "collection": {
+   "item": [
+    {
+     "name": "cha",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "exec": [
+         "try { const r = await pm.execution.runRequest('khong-co'); console.log(r); } catch (error) { console.log('lỗi', error.name); }"
+        ]
+       }
+      },
+      {"listen":"test","script":{"exec":["pm.test('của cha', () => {}); pm.execution.setNextRequest(null);"]}}
+     ],
+     "request": "__BASE__/cha"
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /cha HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 cha"],
+   "tests": [{"item":"0 cha","name":"của cha","status":"passed","error":null}],
+   "console": [["log","lỗi","Error"]],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ }
+]

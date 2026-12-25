@@ -1,0 +1,731 @@
+[
+ {
+  "name": "JSON tiếng Việt, body rỗng, 204, JSON sai, HTML thay cho JSON, số lớn, BOM",
+  "collection": {
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "exec": [
+       "console.log(pm.info.requestName);",
+       "const { response } = pm;",
+       "console.log(response.code, response.status, response.reason(), typeof response.responseTime, response.responseSize, response.size());",
+       "console.log(response.headers.count(), response.headers.get('content-type'), JSON.stringify(response.text()));",
+       "try { console.log(response.json()); } catch (error) { console.log(error.name, error.message); }",
+       "console.log(responseCode.code, responseCode.name, responseBody === response.text(), typeof responseTime);"
+      ]
+     }
+    }
+   ],
+   "item": [
+    {"name":"204","request":"__BASE__/0"},
+    {"name":"tiếng Việt","request":"__BASE__/1"},
+    {"name":"rỗng","request":"__BASE__/2"},
+    {"name":"JSON sai","request":"__BASE__/3"},
+    {"name":"HTML","request":"__BASE__/4"},
+    {"name":"số lớn, khóa trùng, chữ thoát","request":"__BASE__/5"},
+    {"name":"BOM","request":"__BASE__/6"},
+    {"name":"chỉ một giá trị","request":"__BASE__/7"},
+    {"name":"không có Content-Type","request":"__BASE__/8"}
+   ]
+  },
+  "replies": {
+   "/0": {"status":204,"reason":"No Content"},
+   "/1": {
+    "headers": [["Content-Type","application/json; charset=utf-8"]],
+    "body": "{\"tên\":\"Đỗ Thị Ổ\",\"n\":1.50,\"list\":[1,null,true]}"
+   },
+   "/2": {"headers":[["Content-Type","application/json"]],"body":""},
+   "/3": {"headers":[["Content-Type","application/json"]],"body":"{\"a\":1,}"},
+   "/4": {"status":502,"reason":"Bad Gateway","headers":[["Content-Type","text/html"]],"body":"<html><body>Lỗi</body></html>"},
+   "/5": {
+    "headers": [["Content-Type","application/json"]],
+    "body": "{\"id\":12345678901234567890,\"a\":1,\"a\":2,\"u\":\"\\u1ED5\",\"e\":1e3,\"am\":-0}"
+   },
+   "/6": {"headers":[["Content-Type","application/json"]],"body":"﻿{\"a\":1}"},
+   "/7": {"headers":[["Content-Type","application/json"]],"body":"\"chữ\""},
+   "/8": {"headers":[],"body":"trần"}
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /0 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /1 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /2 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /3 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /4 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /5 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /6 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /7 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /8 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": [
+    "0 204",
+    "0 tiếng Việt",
+    "0 rỗng",
+    "0 JSON sai",
+    "0 HTML",
+    "0 số lớn, khóa trùng, chữ thoát",
+    "0 BOM",
+    "0 chỉ một giá trị",
+    "0 không có Content-Type"
+   ],
+   "tests": [],
+   "console": [
+    ["log","204"],
+    ["log",204,"No Content","No Content","number",0,{"body":0,"header":46,"total":46}],
+    ["log",1,"undefined","\"\""],
+    ["log","JSONError","No data, empty input at 1:1\n\n^"],
+    ["log",204,"No Content",true,"number"],
+    ["log","tiếng Việt"],
+    ["log",200,"OK","OK","number",56,{"body":56,"header":86,"total":142}],
+    [
+     "log",
+     2,
+     "application/json; charset=utf-8",
+     "\"{\\\"tên\\\":\\\"Đỗ Thị Ổ\\\",\\\"n\\\":1.50,\\\"list\\\":[1,null,true]}\""
+    ],
+    ["log",{"tên":"Đỗ Thị Ổ","n":1.5,"list":[1,null,true]}],
+    ["log",200,"OK",true,"number"],
+    ["log","rỗng"],
+    ["log",200,"OK","OK","number",0,{"body":0,"header":70,"total":70}],
+    ["log",2,"application/json","\"\""],
+    ["log","JSONError","No data, empty input at 1:1\n\n^"],
+    ["log",200,"OK",true,"number"],
+    ["log","JSON sai"],
+    ["log",200,"OK","OK","number",8,{"body":8,"header":70,"total":78}],
+    ["log",2,"application/json","\"{\\\"a\\\":1,}\""],
+    ["log","JSONError","Trailing comma in object at 1:8\n{\"a\":1,}\n       ^"],
+    ["log",200,"OK",true,"number"],
+    ["log","HTML"],
+    ["log",502,"Bad Gateway","Bad Gateway","number",31,{"body":31,"header":73,"total":104}],
+    ["log",2,"text/html","\"<html><body>Lỗi</body></html>\""],
+    ["log","JSONError","Unexpected token '<' at 1:1\n<html><body>Lỗi</body></html>\n^"],
+    ["log",502,"Bad Gateway",true,"number"],
+    ["log","số lớn, khóa trùng, chữ thoát"],
+    ["log",200,"OK","OK","number",68,{"body":68,"header":71,"total":139}],
+    [
+     "log",
+     2,
+     "application/json",
+     "\"{\\\"id\\\":12345678901234567890,\\\"a\\\":1,\\\"a\\\":2,\\\"u\\\":\\\"\\\\u1ED5\\\",\\\"e\\\":1e3,\\\"am\\\":-0}\""
+    ],
+    ["log",{"id":12345678901234567000,"a":2,"u":"ổ","e":1000,"am":0}],
+    ["log",200,"OK",true,"number"],
+    ["log","BOM"],
+    ["log",200,"OK","OK","number",10,{"body":10,"header":71,"total":81}],
+    ["log",2,"application/json","\"{\\\"a\\\":1}\""],
+    ["log",{"a":1}],
+    ["log",200,"OK",true,"number"],
+    ["log","chỉ một giá trị"],
+    ["log",200,"OK","OK","number",7,{"body":7,"header":70,"total":77}],
+    ["log",2,"application/json","\"\\\"chữ\\\"\""],
+    ["log","chữ"],
+    ["log",200,"OK",true,"number"],
+    ["log","không có Content-Type"],
+    ["log",200,"OK","OK","number",6,{"body":6,"header":38,"total":44}],
+    ["log",1,"undefined","\"trần\""],
+    ["log","JSONError","Unexpected token 't' at 1:1\ntrần\n^"],
+    ["log",200,"OK",true,"number"]
+   ],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "body không phải UTF-8 đọc theo charset, không khai thì đọc như UTF-8",
+  "collection": {
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "exec": [
+       "console.log(pm.info.requestName);",
+       "console.log(pm.response.text(), pm.response.size().body, pm.response.dataURI());"
+      ]
+     }
+    }
+   ],
+   "item": [
+    {"name":"windows-1258","request":"__BASE__/0"},
+    {"name":"ISO-8859-1","request":"__BASE__/1"},
+    {"name":"shift_jis","request":"__BASE__/2"},
+    {"name":"không khai","request":"__BASE__/3"},
+    {"name":"PNG","request":"__BASE__/4"}
+   ]
+  },
+  "replies": {
+   "/0": {"headers":[["Content-Type","text/plain; charset=windows-1258"]],"bodyBase64":"VGnqbmfw9Q=="},
+   "/1": {"headers":[["Content-Type","text/plain; charset=ISO-8859-1"]],"bodyBase64":"Y2Fm6Q=="},
+   "/2": {"headers":[["Content-Type","text/html; charset=\"shift_jis\""]],"bodyBase64":"k/qWew=="},
+   "/3": {"headers":[["Content-Type","text/plain"]],"bodyBase64":"Y2Fm6Q=="},
+   "/4": {"headers":[["Content-Type","image/png"]],"bodyBase64":"iVBORwABAv/+"}
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /0 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /1 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /2 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /3 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /4 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 windows-1258","0 ISO-8859-1","0 shift_jis","0 không khai","0 PNG"],
+   "tests": [],
+   "console": [
+    ["log","windows-1258"],
+    ["log","Tiêngđơ",7,"data:text/plain;base64, VGnqbmfw9Q=="],
+    ["log","ISO-8859-1"],
+    ["log","café",4,"data:text/plain;base64, Y2Fm6Q=="],
+    ["log","shift_jis"],
+    ["log","日本",4,"data:text/html;base64, k/qWew=="],
+    ["log","không khai"],
+    ["log","caf�",4,"data:text/plain;base64, Y2Fm6Q=="],
+    ["log","PNG"],
+    ["log","�PNG\u0000\u0001\u0002��",9,"data:image/png;base64, iVBORwABAv/+"]
+   ],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "body UTF-16 có BOM đọc ra chữ đúng",
+  "collection": {
+   "event": [{"listen":"test","script":{"exec":["console.log(pm.info.requestName);","console.log(pm.response.text());"]}}],
+   "item": [{"name":"utf-16le","request":"__BASE__/0"}]
+  },
+  "replies": {"/0":{"headers":[["Content-Type","text/plain"]],"bodyBase64":"//5hANUe"}},
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /0 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 utf-16le"],
+   "tests": [],
+   "console": [["log","utf-16le"],["log","aổ"]],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  },
+  "why": "Postman đọc như UTF-8 nên ra ký tự hỏng",
+  "postman": {"console":[["log","utf-16le"],["log","��a\u0000�\u001e"]]}
+ },
+ {
+  "name": "header lặp lại, tìm không phân biệt hoa thường",
+  "collection": {
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "exec": [
+       "console.log(pm.info.requestName);",
+       "const { headers } = pm.response;",
+       "console.log(headers.get('X-A'), headers.has('x-a'), headers.one('x-a').value, headers.all().map(({ key, value }) => key + '=' + value).join());",
+       "console.log(postman.getResponseHeader('X-B'), responseHeaders['X-B'], headers.toObject());"
+      ]
+     }
+    }
+   ],
+   "item": [{"name":"a","request":"__BASE__/0"}]
+  },
+  "replies": {"/0":{"headers":[["X-A","1"],["x-a","2"],["X-B","b"],["Set-Cookie","m=1"],["Set-Cookie","n=2"]],"body":"x"}},
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /0 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 a"],
+   "tests": [],
+   "console": [
+    ["log","a"],
+    ["log","2",true,"2","X-A=1,x-a=2,X-B=b,Set-Cookie=m=1,Set-Cookie=n=2,Content-Length=1"],
+    ["log","b","b",{"x-a":["1","2"],"x-b":"b","set-cookie":["m=1","n=2"],"content-length":"1"}]
+   ],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "server không gửi lý do thì script vẫn thấy tên của mã",
+  "collection": {
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "exec": [
+       "console.log(pm.info.requestName);",
+       "console.log(pm.response.status, pm.response.reason(), responseCode.name); pm.test('200', () => pm.response.to.be.ok);"
+      ]
+     }
+    }
+   ],
+   "item": [{"name":"200","request":"__BASE__/0"},{"name":"201","request":"__BASE__/1"},{"name":"404","request":"__BASE__/2"}]
+  },
+  "replies": {"/0":{"status":200,"reason":""},"/1":{"status":201,"reason":""},"/2":{"status":404,"reason":""}},
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /0 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /1 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /2 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 200","0 201","0 404"],
+   "tests": [
+    {"item":"0 200","name":"200","status":"passed","error":null},
+    {
+     "item": "0 201",
+     "name": "200",
+     "status": "failed",
+     "error": {"name":"AssertionError","message":"expected response to have status reason 'OK' but got 'CREATED'"}
+    },
+    {
+     "item": "0 404",
+     "name": "200",
+     "status": "failed",
+     "error": {"name":"AssertionError","message":"expected response to have status reason 'OK' but got 'NOT FOUND'"}
+    }
+   ],
+   "console": [
+    ["log","200"],
+    ["log","OK","OK","OK"],
+    ["log","201"],
+    ["log","Created","Created","Created"],
+    ["log","404"],
+    ["log","Not Found","Not Found","Not Found"]
+   ],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "contentInfo của chữ và JSON",
+  "collection": {
+   "event": [{"listen":"test","script":{"exec":["console.log(pm.info.requestName);","console.log(pm.response.contentInfo());"]}}],
+   "item": [
+    {"name":"json","request":"__BASE__/0"},
+    {"name":"html","request":"__BASE__/1"},
+    {"name":"xml","request":"__BASE__/2"},
+    {"name":"csv","request":"__BASE__/3"},
+    {"name":"không có","request":"__BASE__/4"}
+   ]
+  },
+  "replies": {
+   "/0": {"headers":[["Content-Type","application/json; charset=utf-8"]],"body":"{}"},
+   "/1": {"headers":[["Content-Type","TEXT/HTML; Charset=\"UTF-8\""]],"body":""},
+   "/2": {"headers":[["Content-Type","text/xml"]],"body":""},
+   "/3": {"headers":[["Content-Type","text/csv"],["Content-Disposition","attachment; filename=\"bao cao.csv\""]],"body":"a,b"},
+   "/4": {"headers":[],"body":"x"}
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /0 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /1 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /2 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /3 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /4 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 json","0 html","0 xml","0 csv","0 không có"],
+   "tests": [],
+   "console": [
+    ["log","json"],
+    [
+     "log",
+     {
+      "contentType": "application/json",
+      "mimeType": "text",
+      "mimeFormat": "json",
+      "charset": "utf8",
+      "fileExtension": "json",
+      "fileName": "response.json"
+     }
+    ],
+    ["log","html"],
+    [
+     "log",
+     {
+      "contentType": "text/html",
+      "mimeType": "text",
+      "mimeFormat": "html",
+      "charset": "utf8",
+      "fileExtension": "html",
+      "fileName": "response.html"
+     }
+    ],
+    ["log","xml"],
+    [
+     "log",
+     {
+      "contentType": "text/xml",
+      "mimeType": "text",
+      "mimeFormat": "xml",
+      "charset": "utf8",
+      "fileExtension": "xml",
+      "fileName": "response.xml"
+     }
+    ],
+    ["log","csv"],
+    [
+     "log",
+     {
+      "contentType": "text/csv",
+      "mimeType": "text",
+      "mimeFormat": "plain",
+      "charset": "utf8",
+      "fileExtension": "csv",
+      "fileName": "bao cao.csv"
+     }
+    ],
+    ["log","không có"],
+    [
+     "log",
+     {
+      "contentType": "text/plain",
+      "mimeType": "text",
+      "mimeFormat": "plain",
+      "charset": "utf8",
+      "fileExtension": "txt",
+      "fileName": "response.txt"
+     }
+    ]
+   ],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "hỏng mạng: pm.response có nhưng rỗng, đọc body thì script lỗi, test trước đó vẫn tính",
+  "newman": "Newman 6.2.3 không cho khai báo lại data",
+  "collection": {
+   "item": [
+    {
+     "name": "a",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "console.log(typeof pm.response, typeof pm.response.code, typeof responseCode, typeof responseBody, pm.cookies.toObject());",
+         "pm.test('vẫn chạy', () => {});",
+         "pm.test('mã', () => pm.response.to.have.status(200));",
+         "const data = pm.response.json();",
+         "pm.test('không tới đây', () => {});"
+        ]
+       }
+      }
+     ],
+     "request": "http://127.0.0.1:1/a"
+    },
+    {
+     "name": "b",
+     "event": [{"listen":"test","script":{"exec":["pm.test('b', () => pm.response.to.have.status(200));"]}}],
+     "request": "__BASE__/b"
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /b HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 a","0 b"],
+   "tests": [
+    {"item":"0 a","name":"vẫn chạy","status":"passed","error":null},
+    {
+     "item": "0 a",
+     "name": "mã",
+     "status": "failed",
+     "error": {"name":"AssertionError","message":"expected PostmanResponse{ …(5) } to have property 'code'"}
+    },
+    {"item":"0 b","name":"b","status":"passed","error":null}
+   ],
+   "console": [["log","object","undefined","object","undefined",{}]],
+   "scriptErrors": [{"item":"0 a","name":"JSONError","message":"\"undefined\" is not valid JSON"}],
+   "networkErrors": [{"item":"0 a","code":"ECONNREFUSED"}],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ }
+]

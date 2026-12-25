@@ -1,0 +1,598 @@
+[
+ {
+  "name": "ký HMAC SHA256 trên body và thời gian",
+  "environment": [{"key":"secret","value":"bí mật"},{"key":"ts","value":"1700000000000"},{"key":"id","value":7}],
+  "replies": {},
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "exec": [
+         "\n      const payload = pm.variables.replaceIn(pm.request.body.raw);\n      const text = [pm.request.method, pm.request.url.getPath(), pm.environment.get('ts'), payload].join('\\n');\n      pm.environment.set('sign', CryptoJS.HmacSHA256(text, pm.environment.get('secret')).toString(CryptoJS.enc.Hex));\n    "
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "header": [{"key":"X-Sign","value":"{{sign}}"}],
+      "body": {"mode":"raw","raw":"{\"id\": {{id}}, \"ten\": \"Đặng\"}"}
+     }
+    }
+   ]
+  },
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["X-Sign","95ff17cf1151bdc328b0ff6c267fb1779a6884b09b3e5d73384b3106e4018c05"],
+      ["Content-Type","text/plain"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","27"]
+     ],
+     "body": "{\"id\": 7, \"ten\": \"Đặng\"}"
+    }
+   ],
+   "items": ["0 A"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [
+    {"key":"secret","value":"bí mật"},
+    {"key":"ts","value":"1700000000000"},
+    {"key":"id","value":7},
+    {"key":"sign","value":"95ff17cf1151bdc328b0ff6c267fb1779a6884b09b3e5d73384b3106e4018c05"}
+   ],
+   "globals": []
+  }
+ },
+ {
+  "name": "ký kiểu cổng thanh toán: xếp tham số, mã hóa URL, SHA512",
+  "replies": {},
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "exec": [
+         "\n      const params = {};\n      pm.request.url.query.each((p) => { if (p.key !== 'vnp_SecureHash') params[p.key] = p.value; });\n      const sorted = Object.keys(params).sort().map((k) => k + '=' + encodeURIComponent(params[k]).replace(/%20/g, '+')).join('&');\n      pm.variables.set('hash', CryptoJS.HmacSHA512(sorted, 'SECRETKEY').toString());\n      console.log(sorted);\n    "
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "url": "__BASE__/a?vnp_Amount=1000000&vnp_OrderInfo=Thanh toan don hang&vnp_TxnRef=5&vnp_SecureHash={{hash}}"
+     }
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a?vnp_Amount=1000000&vnp_OrderInfo=Thanh%20toan%20don%20hang&vnp_TxnRef=5&vnp_SecureHash=4c7e43cedbed122af00a09f7fc466cc95fbe4f5d2cdcf100196e1fd1cee424571a4c989d0e13e5b3dd78bba6afdaf4309fa8286e6375ab27a0e34f2e3075ad89 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A"],
+   "tests": [],
+   "console": [["log","vnp_Amount=1000000&vnp_OrderInfo=Thanh+toan+don+hang&vnp_TxnRef=5"]],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "ký kiểu ví điện tử rồi viết lại body",
+  "replies": {},
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "exec": [
+         "\n      const order = { partnerCode: 'P', accessKey: 'ak', requestId: 'r1', amount: '50000', orderId: 'o1', orderInfo: 'mua hàng', extraData: '' };\n      const text = Object.entries(order).map(([k, v]) => k + '=' + v).join('&');\n      order.signature = CryptoJS.HmacSHA256(text, 'sk').toString(CryptoJS.enc.Hex);\n      pm.request.body.raw = JSON.stringify(order);\n      pm.request.headers.upsert({ key: 'Content-Type', value: 'application/json' });\n    "
+        ]
+       }
+      }
+     ],
+     "request": {"method":"POST","url":"__BASE__/a","header":[],"body":{"mode":"raw","raw":""}}
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","application/json"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","203"]
+     ],
+     "body": "{\"partnerCode\":\"P\",\"accessKey\":\"ak\",\"requestId\":\"r1\",\"amount\":\"50000\",\"orderId\":\"o1\",\"orderInfo\":\"mua hàng\",\"extraData\":\"\",\"signature\":\"f1f3ac96b115b999e279b1e2b9558c0cc7376f6281e8daad4a61e5d54af68d06\"}"
+    }
+   ],
+   "items": ["0 A"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "ký bằng khóa base64, chữ ký base64",
+  "replies": {},
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "exec": [
+         "\n      const key = CryptoJS.enc.Base64.parse('c2VjcmV0LWtleS0xMjM=');\n      const sign = CryptoJS.enc.Base64.stringify(CryptoJS.HmacSHA256('GET\\n\\n\\nx-ms-date:Fri, 26 Jun 2015 23:39:12 GMT\\n/acc/', key));\n      pm.request.headers.add({ key: 'Authorization', value: 'SharedKey acc:' + sign });\n    "
+        ]
+       }
+      }
+     ],
+     "request": "__BASE__/a"
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Authorization","SharedKey acc:Bo0dpJbVt2cDzVh7/ioEJrLIBO/26tjsnaMzjdgWJ14="],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "tự ghép token ba phần ký HS256",
+  "replies": {},
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "exec": [
+         "\n      const url64 = (words) => CryptoJS.enc.Base64.stringify(words).replace(/=+$/, '').replace(/\\+/g, '-').replace(/\\//g, '_');\n      const part = (o) => url64(CryptoJS.enc.Utf8.parse(JSON.stringify(o)));\n      const head = part({ alg: 'HS256', typ: 'JWT' }) + '.' + part({ sub: 'Nguyễn', iat: 1700000000, exp: 1700003600 });\n      const token = head + '.' + url64(CryptoJS.HmacSHA256(head, 'k'));\n      console.log(token.length, CryptoJS.MD5(token).toString());\n    "
+        ]
+       }
+      }
+     ],
+     "request": "__BASE__/a"
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A"],
+   "tests": [],
+   "console": [["log",151,"efab82661f04cf56837a900db2c74551"]],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "WSSE: PasswordDigest",
+  "replies": {},
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "exec": [
+         "\n      const nonce = 'abc123', created = '2024-01-01T00:00:00Z';\n      const digest = CryptoJS.enc.Base64.stringify(CryptoJS.SHA1(nonce + created + 'pw'));\n      pm.request.headers.add({ key: 'X-WSSE', value: 'UsernameToken Username=\"u\", PasswordDigest=\"' + digest + '\", Nonce=\"' + btoa(nonce) + '\", Created=\"' + created + '\"' });\n    "
+        ]
+       }
+      }
+     ],
+     "request": "__BASE__/a"
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      [
+       "X-WSSE",
+       "UsernameToken Username=\"u\", PasswordDigest=\"xt/JhyOsPGNY9XCQh5EcvUaZXk0=\", Nonce=\"YWJjMTIz\", Created=\"2024-01-01T00:00:00Z\""
+      ],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "AES: mã hóa body, giải mã response",
+  "replies": {"/a":{"headers":[["Content-Type","application/json"]],"body":{"data":"Rz8HEbLCi0VbNJaPmCVzTg=="}}},
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "exec": [
+         "\n      const key = CryptoJS.enc.Utf8.parse('0123456789abcdef'), iv = CryptoJS.enc.Utf8.parse('fedcba9876543210');\n      const sealed = CryptoJS.AES.encrypt(pm.request.body.raw, key, { iv, mode: CryptoJS.mode.CBC, padding: CryptoJS.pad.Pkcs7 });\n      pm.request.body.raw = JSON.stringify({ data: sealed.toString(), hex: sealed.ciphertext.toString() });\n    "
+        ]
+       }
+      },
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "\n      const key = CryptoJS.enc.Utf8.parse('0123456789abcdef');\n      const made = CryptoJS.AES.encrypt('chào bạn', key, { mode: CryptoJS.mode.ECB }).toString();\n      console.log(made, CryptoJS.AES.decrypt(made, key, { mode: CryptoJS.mode.ECB }).toString(CryptoJS.enc.Utf8));\n      const wrong = CryptoJS.AES.decrypt(pm.response.json().data, key, { mode: CryptoJS.mode.ECB });\n      try { console.log(JSON.stringify(wrong.toString(CryptoJS.enc.Utf8))); } catch (e) { console.log(e.message); }\n    "
+        ]
+       }
+      }
+     ],
+     "request": {"method":"POST","url":"__BASE__/a","header":[],"body":{"mode":"raw","raw":"{\"so\": 1}"}}
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","text/plain"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","76"]
+     ],
+     "body": "{\"data\":\"IeE0IrVeNRYRoy01njPPEQ==\",\"hex\":\"21e13422b55e351611a32d359e33cf11\"}"
+    }
+   ],
+   "items": ["0 A"],
+   "tests": [],
+   "console": [["log","tfAo8l6lH06CuHDzV/uWqQ==","chào bạn"],["log","\"\""]],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "CryptoJS: các hàm băm khác",
+  "replies": {},
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "\n      console.log(['MD5', 'SHA1', 'SHA224', 'SHA256', 'SHA384', 'SHA512', 'SHA3', 'RIPEMD160'].map((n) => CryptoJS[n]('Tiếng Việt').toString()));\n      console.log(CryptoJS.PBKDF2('pw', 'salt', { keySize: 256 / 32, iterations: 50 }).toString());\n      console.log(CryptoJS.PBKDF2('pw', 'salt', { keySize: 4, iterations: 10, hasher: CryptoJS.algo.SHA256 }).toString());\n      console.log(CryptoJS.TripleDES.encrypt('x', CryptoJS.enc.Hex.parse('0123456789abcdef0123456789abcdef0123456789abcdef'), { iv: CryptoJS.enc.Hex.parse('0011223344556677') }).toString());\n      console.log(CryptoJS.DES.encrypt('x', CryptoJS.enc.Hex.parse('0123456789abcdef'), { mode: CryptoJS.mode.ECB }).ciphertext.toString(), CryptoJS.RC4.encrypt('x', CryptoJS.enc.Hex.parse('0123')).ciphertext.toString());\n      console.log(CryptoJS.enc.Latin1.stringify(CryptoJS.enc.Hex.parse('414243')), CryptoJS.enc.Utf16.parse('ab').toString(), CryptoJS.lib.WordArray.create([1, 2], 6).toString());\n      const h = CryptoJS.algo.HMAC.create(CryptoJS.algo.SHA256, 'k'); h.update('a'); h.update('b'); console.log(h.finalize().toString());\n    "
+        ]
+       }
+      }
+     ],
+     "request": "__BASE__/a"
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A"],
+   "tests": [],
+   "console": [
+    [
+     "log",
+     [
+      "ad35b2da797ec3aa7781782676b0fc8a",
+      "4993440c239380eb89af2f59b49453fd5e11afc0",
+      "ad453415058b4798b24b0d5ec184739189b82e8bfe34c69c99126a91",
+      "690829f87a103acd5eb5734b27b86ca2fc994ea6cabf6c18285130906fed8419",
+      "6d1f007f1b7587e0683e0adbc18d1e41bd4622e7a91e7e6cb6bfb6dd8676169e5656d2608d484d44df3a532ba5e33f81",
+      "0218e75fdb17fb18596eee800e3cd81f7526c720a481545fd9943032e5df8c80e72de9d0037e24d71865a936d4d06e3385add32719aa243bccd317a9409673c6",
+      "5e4fb6155aa05f64b5ea09b9791e4a9236bc84e7dffdf73b71da1bb320a2a0cf4d7a9df79e54cc136f55ce98a28da9d0b6cf0b55da6eee962785e2d0e9447ddb",
+      "9eaa55ab949a433262a858f500eca60ccc7b83ae"
+     ]
+    ],
+    ["log","732f181ea8b7d3d9e200796f298467c3a9476ddce82c6050055c4270e65aee49"],
+    ["log","72aecd14244887c316e24019c7e020b5"],
+    ["log","dE7UpHwJ6vs="],
+    ["log","007677947d6d1b86","97"],
+    ["log","ABC","00610062","000000010000"],
+    ["log","7475bb119fe9b74cc0af5014a49d80ab23bd1ac82987e7696cdc242288654436"]
+   ],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "CryptoJS: giải mã chuỗi mã hóa bằng mật khẩu",
+  "replies": {},
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "\n      const sealed = CryptoJS.AES.encrypt(JSON.stringify({ a: 'đ' }), 'pass').toString();\n      console.log(sealed.startsWith('U2FsdGVkX1'), JSON.parse(CryptoJS.AES.decrypt(sealed, 'pass').toString(CryptoJS.enc.Utf8)));\n    "
+        ]
+       }
+      }
+     ],
+     "request": "__BASE__/a"
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A"],
+   "tests": [],
+   "console": [["log",true,{"a":"đ"}]],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "Basic auth tự ghép, có chữ ngoài ASCII",
+  "environment": [{"key":"user","value":"an"},{"key":"pass","value":"mật:khẩu"}],
+  "replies": {},
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "exec": [
+         "\n      const pair = pm.environment.get('user') + ':' + pm.environment.get('pass');\n      pm.request.headers.add({ key: 'Authorization', value: 'Basic ' + btoa(unescape(encodeURIComponent(pair))) });\n      console.log(CryptoJS.enc.Base64.stringify(CryptoJS.enc.Utf8.parse(pair)), Buffer.from(pair).toString('base64'));\n    "
+        ]
+       }
+      }
+     ],
+     "request": "__BASE__/a"
+    }
+   ]
+  },
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Authorization","Basic YW46beG6rXQ6a2jhuql1"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A"],
+   "tests": [],
+   "console": [["log","YW46beG6rXQ6a2jhuql1","YW46beG6rXQ6a2jhuql1"]],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [{"key":"user","value":"an"},{"key":"pass","value":"mật:khẩu"}],
+   "globals": []
+  }
+ },
+ {
+  "name": "mã băm của body dạng urlencoded",
+  "environment": [{"key":"v","value":"1 2"}],
+  "replies": {},
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "exec": [
+         "\n      const names = [], fields = {};\n      pm.request.body.urlencoded.each((f) => { names.push(f.key); if (!f.disabled && f.key !== 'sign') fields[f.key] = pm.variables.replaceIn(f.value); });\n      const text = _.map(_.sortBy(_.pairs(fields), 0), (p) => p.join('=')).join('&');\n      pm.variables.set('sign', CryptoJS.MD5(text + '&key=K').toString().toUpperCase());\n      console.log(names, text, pm.request.body.urlencoded.all().length);\n    "
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "body": {
+       "mode": "urlencoded",
+       "urlencoded": [
+        {"key":"b","value":"{{v}}"},
+        {"key":"a","value":"đ"},
+        {"key":"sign","value":"{{sign}}"},
+        {"key":"off","value":"x","disabled":true}
+       ]
+      }
+     }
+    }
+   ]
+  },
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","application/x-www-form-urlencoded"],
+      ["Content-Length","54"]
+     ],
+     "body": "b=1%202&a=%C4%91&sign=AF9B8ECD4C4984815A02228EAFF50E47"
+    }
+   ],
+   "items": ["0 A"],
+   "tests": [],
+   "console": [["log",["b","a","sign","off"],"a=đ&b=1 2",4]],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [{"key":"v","value":"1 2"}],
+   "globals": []
+  }
+ }
+]

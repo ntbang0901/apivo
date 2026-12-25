@@ -1,0 +1,83 @@
+[
+ {
+  "name": "khai báo bằng var, let, const, function, class thì chỉ sống trong script đó; ghi đè pm, console, _ cũng vậy",
+  "collection": {
+   "event": [
+    {
+     "listen": "prerequest",
+     "script": {"exec":["var v = 1; let l = 1; const c = 1; function f() {} class K {}","pm = 1; console = 2; _ = 3; tests = 4;"]}
+    }
+   ],
+   "item": [
+    {
+     "name": "a",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('script sau vẫn sạch', () => pm.expect([typeof v, typeof l, typeof c, typeof f, typeof K, typeof pm, typeof console, typeof _, typeof tests].join()).to.equal('undefined,undefined,undefined,undefined,undefined,object,object,function,object'));"
+        ]
+       }
+      }
+     ],
+     "request": "__BASE__/a"
+    },
+    {
+     "name": "b",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('script sau vẫn sạch', () => pm.expect([typeof v, typeof l, typeof c, typeof f, typeof K, typeof pm, typeof console, typeof _, typeof tests].join()).to.equal('undefined,undefined,undefined,undefined,undefined,object,object,function,object'));"
+        ]
+       }
+      }
+     ],
+     "request": "__BASE__/b"
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /b HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 a","0 b"],
+   "tests": [
+    {"item":"0 a","name":"script sau vẫn sạch","status":"passed","error":null},
+    {"item":"0 b","name":"script sau vẫn sạch","status":"passed","error":null}
+   ],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ }
+]

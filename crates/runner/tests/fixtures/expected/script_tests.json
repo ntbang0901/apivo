@@ -1,0 +1,1200 @@
+[
+ {
+  "name": "tên trùng, tên rỗng, không có hàm, skip, index",
+  "collection": {
+   "item": [
+    {
+     "name": "a",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('trùng', () => {});",
+         "pm.test('trùng', () => pm.expect(1).to.equal(2));",
+         "pm.test.skip('bỏ', () => { throw new Error('không chạy'); });",
+         "console.log(pm.test.index());",
+         "pm.test('', () => {});",
+         "pm.test('không có hàm');",
+         "pm.test('nối', () => {}).test('tiếp', () => { throw new TypeError('hỏng'); });",
+         "console.log(pm.test.index());"
+        ]
+       }
+      }
+     ],
+     "request": "__BASE__/a"
+    },
+    {
+     "name": "b",
+     "event": [{"listen":"test","script":{"exec":["pm.test('request sau', () => {});"]}}],
+     "request": "__BASE__/b"
+    }
+   ]
+  },
+  "replies": {
+   "/a": {
+    "headers": [["Content-Type","application/json"],["X-Id","7"]],
+    "body": "{\"id\":7,\"name\":\"Hoa\",\"tags\":[\"a\",\"b\"],\"nested\":{\"x\":null}}"
+   }
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /b HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 a","0 b"],
+   "tests": [
+    {"item":"0 a","name":"trùng","status":"passed","error":null},
+    {"item":"0 a","name":"trùng","status":"failed","error":{"name":"AssertionError","message":"expected 1 to equal 2"}},
+    {"item":"0 a","name":"bỏ","status":"skipped","error":null},
+    {"item":"0 a","name":"","status":"passed","error":null},
+    {"item":"0 a","name":"không có hàm","status":"passed","error":null},
+    {"item":"0 a","name":"nối","status":"passed","error":null},
+    {"item":"0 a","name":"tiếp","status":"failed","error":{"name":"TypeError","message":"hỏng"}},
+    {"item":"0 b","name":"request sau","status":"passed","error":null}
+   ],
+   "console": [["log",3],["log",7]],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "lỗi trong pm.test không dừng script, lỗi ở ngoài thì dừng",
+  "collection": {
+   "item": [
+    {
+     "name": "a",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('chuỗi', () => { throw 'abc'; });",
+         "pm.test('object', () => { throw { message: 'm', name: 'N' }; });",
+         "pm.test('lỗi riêng', () => { class Riêng extends Error { name = 'Riêng'; } throw new Riêng('của tôi'); });",
+         "pm.test('JSON sai', () => JSON.parse('không phải json'));",
+         "for (const [at, name] of ['x', 'y', 'z'].entries()) pm.test('phần tử ' + name, () => pm.expect(at).to.be.below(2));",
+         "pm.expect(pm.response.code).to.equal(404);",
+         "pm.test('không tới đây', () => {});"
+        ]
+       }
+      }
+     ],
+     "request": "__BASE__/a"
+    },
+    {
+     "name": "b",
+     "event": [{"listen":"test","script":{"exec":["pm.test('request sau', () => {});"]}}],
+     "request": "__BASE__/b"
+    }
+   ]
+  },
+  "replies": {
+   "/a": {
+    "headers": [["Content-Type","application/json"],["X-Id","7"]],
+    "body": "{\"id\":7,\"name\":\"Hoa\",\"tags\":[\"a\",\"b\"],\"nested\":{\"x\":null}}"
+   }
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /b HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 a","0 b"],
+   "tests": [
+    {"item":"0 a","name":"chuỗi","status":"failed","error":{"name":"Error","message":"abc"}},
+    {"item":"0 a","name":"object","status":"failed","error":{"name":"N","message":"m"}},
+    {"item":"0 a","name":"lỗi riêng","status":"failed","error":{"name":"Riêng","message":"của tôi"}},
+    {
+     "item": "0 a",
+     "name": "JSON sai",
+     "status": "failed",
+     "error": {"name":"JSONError","message":"Unexpected token 'k' at 1:1\nkhông phải json\n^"}
+    },
+    {"item":"0 a","name":"phần tử x","status":"passed","error":null},
+    {"item":"0 a","name":"phần tử y","status":"passed","error":null},
+    {
+     "item": "0 a",
+     "name": "phần tử z",
+     "status": "failed",
+     "error": {"name":"AssertionError","message":"expected 2 to be below 2"}
+    },
+    {"item":"0 b","name":"request sau","status":"passed","error":null}
+   ],
+   "console": [],
+   "scriptErrors": [{"item":"0 a","name":"AssertionError","message":"expected 200 to equal 404"}],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "câu báo lỗi của pm.expect",
+  "collection": {
+   "item": [
+    {
+     "name": "a",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test(\"pm.expect(pm.response.json().absent).to.eql(\\\"x\\\")\", () => { pm.expect(pm.response.json().absent).to.eql(\"x\"); });",
+         "pm.test(\"pm.expect(pm.response.json()).to.have.nested.property(\\\"nested.x\\\", 1)\", () => { pm.expect(pm.response.json()).to.have.nested.property(\"nested.x\", 1); });",
+         "pm.test(\"pm.expect(pm.response.json().tags).to.include(\\\"c\\\")\", () => { pm.expect(pm.response.json().tags).to.include(\"c\"); });",
+         "pm.test(\"pm.expect(pm.response.json().tags).to.have.lengthOf(3)\", () => { pm.expect(pm.response.json().tags).to.have.lengthOf(3); });",
+         "pm.test(\"pm.expect(pm.response.json().tags).to.be.an(\\\"array\\\").that.is.empty\", () => { pm.expect(pm.response.json().tags).to.be.an(\"array\").that.is.empty; });",
+         "pm.test(\"pm.expect(pm.response.json().id).to.be.a(\\\"string\\\")\", () => { pm.expect(pm.response.json().id).to.be.a(\"string\"); });",
+         "pm.test(\"pm.expect(pm.response.json()).to.have.all.keys(\\\"id\\\", \\\"name\\\")\", () => { pm.expect(pm.response.json()).to.have.all.keys(\"id\", \"name\"); });",
+         "pm.test(\"pm.expect(pm.response.json()).to.deep.equal({ id: 7 })\", () => { pm.expect(pm.response.json()).to.deep.equal({ id: 7 }); });",
+         "pm.test(\"pm.expect(pm.response.json()).to.not.have.property(\\\"id\\\")\", () => { pm.expect(pm.response.json()).to.not.have.property(\"id\"); });",
+         "pm.test(\"pm.expect(pm.response.code).to.be.oneOf([201, 202])\", () => { pm.expect(pm.response.code).to.be.oneOf([201, 202]); });",
+         "pm.test(\"pm.expect(pm.response.code, \\\"mã trả về\\\").to.equal(201)\", () => { pm.expect(pm.response.code, \"mã trả về\").to.equal(201); });",
+         "pm.test(\"pm.expect(pm.response.text()).to.match(/không có/)\", () => { pm.expect(pm.response.text()).to.match(/không có/); });",
+         "pm.test(\"pm.expect(pm.response.json().id).to.be.a(\\\"number\\\").and.to.be.above(5).and.below(6)\", () => { pm.expect(pm.response.json().id).to.be.a(\"number\").and.to.be.above(5).and.below(6); });",
+         "pm.test(\"pm.expect.fail(\\\"tự báo hỏng\\\")\", () => { pm.expect.fail(\"tự báo hỏng\"); });"
+        ]
+       }
+      }
+     ],
+     "request": "__BASE__/a"
+    },
+    {
+     "name": "b",
+     "event": [{"listen":"test","script":{"exec":["pm.test('request sau', () => {});"]}}],
+     "request": "__BASE__/b"
+    }
+   ]
+  },
+  "replies": {
+   "/a": {
+    "headers": [["Content-Type","application/json"],["X-Id","7"]],
+    "body": "{\"id\":7,\"name\":\"Hoa\",\"tags\":[\"a\",\"b\"],\"nested\":{\"x\":null}}"
+   }
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /b HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 a","0 b"],
+   "tests": [
+    {
+     "item": "0 a",
+     "name": "pm.expect(pm.response.json().absent).to.eql(\"x\")",
+     "status": "failed",
+     "error": {"name":"AssertionError","message":"expected undefined to deeply equal 'x'"}
+    },
+    {
+     "item": "0 a",
+     "name": "pm.expect(pm.response.json()).to.have.nested.property(\"nested.x\", 1)",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected { id: 7, name: 'Hoa', …(2) } to have nested property 'nested.x' of 1, but got null"
+     }
+    },
+    {
+     "item": "0 a",
+     "name": "pm.expect(pm.response.json().tags).to.include(\"c\")",
+     "status": "failed",
+     "error": {"name":"AssertionError","message":"expected [ 'a', 'b' ] to include 'c'"}
+    },
+    {
+     "item": "0 a",
+     "name": "pm.expect(pm.response.json().tags).to.have.lengthOf(3)",
+     "status": "failed",
+     "error": {"name":"AssertionError","message":"expected [ 'a', 'b' ] to have a length of 3 but got 2"}
+    },
+    {
+     "item": "0 a",
+     "name": "pm.expect(pm.response.json().tags).to.be.an(\"array\").that.is.empty",
+     "status": "failed",
+     "error": {"name":"AssertionError","message":"expected [ 'a', 'b' ] to be empty"}
+    },
+    {
+     "item": "0 a",
+     "name": "pm.expect(pm.response.json().id).to.be.a(\"string\")",
+     "status": "failed",
+     "error": {"name":"AssertionError","message":"expected 7 to be a string"}
+    },
+    {
+     "item": "0 a",
+     "name": "pm.expect(pm.response.json()).to.have.all.keys(\"id\", \"name\")",
+     "status": "failed",
+     "error": {"name":"AssertionError","message":"expected { id: 7, name: 'Hoa', …(2) } to have keys 'id', and 'name'"}
+    },
+    {
+     "item": "0 a",
+     "name": "pm.expect(pm.response.json()).to.deep.equal({ id: 7 })",
+     "status": "failed",
+     "error": {"name":"AssertionError","message":"expected { id: 7, name: 'Hoa', …(2) } to deeply equal { id: 7 }"}
+    },
+    {
+     "item": "0 a",
+     "name": "pm.expect(pm.response.json()).to.not.have.property(\"id\")",
+     "status": "failed",
+     "error": {"name":"AssertionError","message":"expected { id: 7, name: 'Hoa', …(2) } to not have property 'id'"}
+    },
+    {
+     "item": "0 a",
+     "name": "pm.expect(pm.response.code).to.be.oneOf([201, 202])",
+     "status": "failed",
+     "error": {"name":"AssertionError","message":"expected 200 to be one of [ 201, 202 ]"}
+    },
+    {
+     "item": "0 a",
+     "name": "pm.expect(pm.response.code, \"mã trả về\").to.equal(201)",
+     "status": "failed",
+     "error": {"name":"AssertionError","message":"mã trả về: expected 200 to equal 201"}
+    },
+    {
+     "item": "0 a",
+     "name": "pm.expect(pm.response.text()).to.match(/không có/)",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected '{\"id\":7,\"name\":\"Hoa\",\"tags\":[\"a\",\"b\"]…' to match /không có/"
+     }
+    },
+    {
+     "item": "0 a",
+     "name": "pm.expect(pm.response.json().id).to.be.a(\"number\").and.to.be.above(5).and.below(6)",
+     "status": "failed",
+     "error": {"name":"AssertionError","message":"expected 7 to be below 6"}
+    },
+    {
+     "item": "0 a",
+     "name": "pm.expect.fail(\"tự báo hỏng\")",
+     "status": "failed",
+     "error": {"name":"AssertionError","message":"tự báo hỏng"}
+    },
+    {"item":"0 b","name":"request sau","status":"passed","error":null}
+   ],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "câu báo lỗi của pm.response.to",
+  "collection": {
+   "item": [
+    {
+     "name": "a",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test(\"pm.response.to.have.status(201)\", () => { pm.response.to.have.status(201); });",
+         "pm.test(\"pm.response.to.have.status(\\\"Created\\\")\", () => { pm.response.to.have.status(\"Created\"); });",
+         "pm.test(\"pm.response.to.have.header(\\\"x-none\\\")\", () => { pm.response.to.have.header(\"x-none\"); });",
+         "pm.test(\"pm.response.to.have.header(\\\"X-Id\\\", \\\"8\\\")\", () => { pm.response.to.have.header(\"X-Id\", \"8\"); });",
+         "pm.test(\"pm.response.to.not.have.header(\\\"X-Id\\\")\", () => { pm.response.to.not.have.header(\"X-Id\"); });",
+         "pm.test(\"pm.response.to.have.body(\\\"khác\\\")\", () => { pm.response.to.have.body(\"khác\"); });",
+         "pm.test(\"pm.response.to.have.body(/zzz/)\", () => { pm.response.to.have.body(/zzz/); });",
+         "pm.test(\"pm.response.to.have.jsonBody(\\\"nested.y\\\")\", () => { pm.response.to.have.jsonBody(\"nested.y\"); });",
+         "pm.test(\"pm.response.to.have.jsonBody(\\\"id\\\", 8)\", () => { pm.response.to.have.jsonBody(\"id\", 8); });",
+         "pm.test(\"pm.response.to.have.jsonSchema({ type: \\\"object\\\", required: [\\\"email\\\"], properties: { id: { type: \\\"string\\\" } } })\", () => { pm.response.to.have.jsonSchema({ type: \"object\", required: [\"email\"], properties: { id: { type: \"string\" } } }); });",
+         "pm.test(\"pm.response.to.be.error\", () => { pm.response.to.be.error; });",
+         "pm.test(\"pm.response.to.be.notFound\", () => { pm.response.to.be.notFound; });",
+         "pm.test(\"pm.response.to.not.be.withBody\", () => { pm.response.to.not.be.withBody; });",
+         "pm.test(\"pm.response.to.be.html\", () => { pm.response.to.be.html; });"
+        ]
+       }
+      }
+     ],
+     "request": "__BASE__/a"
+    },
+    {
+     "name": "b",
+     "event": [{"listen":"test","script":{"exec":["pm.test('request sau', () => {});"]}}],
+     "request": "__BASE__/b"
+    }
+   ]
+  },
+  "replies": {
+   "/a": {
+    "headers": [["Content-Type","application/json"],["X-Id","7"]],
+    "body": "{\"id\":7,\"name\":\"Hoa\",\"tags\":[\"a\",\"b\"],\"nested\":{\"x\":null}}"
+   }
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /b HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 a","0 b"],
+   "tests": [
+    {
+     "item": "0 a",
+     "name": "pm.response.to.have.status(201)",
+     "status": "failed",
+     "error": {"name":"AssertionError","message":"expected response to have status code 201 but got 200"}
+    },
+    {
+     "item": "0 a",
+     "name": "pm.response.to.have.status(\"Created\")",
+     "status": "failed",
+     "error": {"name":"AssertionError","message":"expected response to have status reason 'Created' but got 'OK'"}
+    },
+    {
+     "item": "0 a",
+     "name": "pm.response.to.have.header(\"x-none\")",
+     "status": "failed",
+     "error": {"name":"AssertionError","message":"expected response to have header with key 'x-none'"}
+    },
+    {
+     "item": "0 a",
+     "name": "pm.response.to.have.header(\"X-Id\", \"8\")",
+     "status": "failed",
+     "error": {"name":"AssertionError","message":"expected 'X-Id' response header to be '8' but got '7'"}
+    },
+    {
+     "item": "0 a",
+     "name": "pm.response.to.not.have.header(\"X-Id\")",
+     "status": "failed",
+     "error": {"name":"AssertionError","message":"expected response to not have header with key 'X-Id'"}
+    },
+    {
+     "item": "0 a",
+     "name": "pm.response.to.have.body(\"khác\")",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected response body to equal 'khác' but got '{\"id\":7,\"name\":\"Hoa\",\"tags\":[\"a\",\"b\"]…'"
+     }
+    },
+    {
+     "item": "0 a",
+     "name": "pm.response.to.have.body(/zzz/)",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected response body text to match /zzz/ but got '{\"id\":7,\"name\":\"Hoa\",\"tags\":[\"a\",\"b\"]…'"
+     }
+    },
+    {
+     "item": "0 a",
+     "name": "pm.response.to.have.jsonBody(\"nested.y\")",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected { id: 7, name: 'Hoa', …(2) } in response to contain property 'nested.y'"
+     }
+    },
+    {
+     "item": "0 a",
+     "name": "pm.response.to.have.jsonBody(\"id\", 8)",
+     "status": "failed",
+     "error": {"name":"AssertionError","message":"expected response body json at \"id\" to contain 8 but got 7"}
+    },
+    {
+     "item": "0 a",
+     "name": "pm.response.to.have.jsonSchema({ type: \"object\", required: [\"email\"], properties: { id: { type: \"string\" } } })",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected data to satisfy schema but found following errors: \ndata should have required property 'email', data.id should be string"
+     }
+    },
+    {
+     "item": "0 a",
+     "name": "pm.response.to.be.error",
+     "status": "failed",
+     "error": {"name":"AssertionError","message":"expected response code to be 4XX or 5XX but found 200"}
+    },
+    {
+     "item": "0 a",
+     "name": "pm.response.to.be.notFound",
+     "status": "failed",
+     "error": {"name":"AssertionError","message":"expected response to have status reason 'NOT FOUND' but got 'OK'"}
+    },
+    {
+     "item": "0 a",
+     "name": "pm.response.to.not.be.withBody",
+     "status": "failed",
+     "error": {"name":"AssertionError","message":"expected response to not have content in body"}
+    },
+    {
+     "item": "0 a",
+     "name": "pm.response.to.be.html",
+     "status": "failed",
+     "error": {"name":"Error","message":"Invalid Chai property: html. Did you mean \"to\"?"}
+    },
+    {"item":"0 b","name":"request sau","status":"passed","error":null}
+   ],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "test trong setTimeout và trong callback của pm.sendRequest vẫn thuộc request này",
+  "collection": {
+   "item": [
+    {
+     "name": "a",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('ngoài', () => {});",
+         "setTimeout(() => { pm.test('trong timer', () => pm.expect(1).to.equal(2)); pm.sendRequest('__BASE__/x', (error, response) => pm.test('trong callback', () => pm.expect(response.code).to.equal(200))); }, 5);"
+        ]
+       }
+      }
+     ],
+     "request": "__BASE__/a"
+    },
+    {
+     "name": "b",
+     "event": [{"listen":"test","script":{"exec":["pm.test('request sau', () => {});"]}}],
+     "request": "__BASE__/b"
+    }
+   ]
+  },
+  "replies": {
+   "/a": {
+    "headers": [["Content-Type","application/json"],["X-Id","7"]],
+    "body": "{\"id\":7,\"name\":\"Hoa\",\"tags\":[\"a\",\"b\"],\"nested\":{\"x\":null}}"
+   }
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /x HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /b HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 a","0 b"],
+   "tests": [
+    {"item":"0 a","name":"ngoài","status":"passed","error":null},
+    {
+     "item": "0 a",
+     "name": "trong timer",
+     "status": "failed",
+     "error": {"name":"AssertionError","message":"expected 1 to equal 2"}
+    },
+    {"item":"0 a","name":"trong callback","status":"passed","error":null},
+    {"item":"0 b","name":"request sau","status":"passed","error":null}
+   ],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "done: gọi sau timer, gọi với lỗi, ném lỗi trước khi gọi",
+  "collection": {
+   "item": [
+    {
+     "name": "a",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('ném trước', (done) => { throw new Error('ném'); });",
+         "pm.test('sau timer', (done) => { setTimeout(() => { pm.expect(1).to.equal(1); done(); }, 5); });",
+         "pm.test('có lỗi', (done) => { setTimeout(() => done(new Error('báo hỏng')), 15); });"
+        ]
+       }
+      }
+     ],
+     "request": "__BASE__/a"
+    },
+    {
+     "name": "b",
+     "event": [{"listen":"test","script":{"exec":["pm.test('request sau', () => {});"]}}],
+     "request": "__BASE__/b"
+    }
+   ]
+  },
+  "replies": {
+   "/a": {
+    "headers": [["Content-Type","application/json"],["X-Id","7"]],
+    "body": "{\"id\":7,\"name\":\"Hoa\",\"tags\":[\"a\",\"b\"],\"nested\":{\"x\":null}}"
+   }
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /b HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 a","0 b"],
+   "tests": [
+    {"item":"0 a","name":"ném trước","status":"failed","error":{"name":"Error","message":"ném"}},
+    {"item":"0 a","name":"sau timer","status":"passed","error":null},
+    {"item":"0 a","name":"có lỗi","status":"failed","error":{"name":"Error","message":"báo hỏng"}},
+    {"item":"0 b","name":"request sau","status":"passed","error":null}
+   ],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "sau await ở ngoài cùng vẫn test được",
+  "collection": {
+   "item": [
+    {
+     "name": "a",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "const wait = (value) => new Promise((resolve) => setTimeout(() => resolve(value), 5));",
+         "const value = await wait('chờ');",
+         "pm.test('sau await', () => pm.expect(value).to.equal('chờ'));"
+        ]
+       }
+      }
+     ],
+     "request": "__BASE__/a"
+    },
+    {
+     "name": "b",
+     "event": [{"listen":"test","script":{"exec":["pm.test('request sau', () => {});"]}}],
+     "request": "__BASE__/b"
+    }
+   ]
+  },
+  "replies": {
+   "/a": {
+    "headers": [["Content-Type","application/json"],["X-Id","7"]],
+    "body": "{\"id\":7,\"name\":\"Hoa\",\"tags\":[\"a\",\"b\"],\"nested\":{\"x\":null}}"
+   }
+  },
+  "newman": "Newman 6.2.3 không cho await ở ngoài cùng của script",
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /b HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 a","0 b"],
+   "tests": [
+    {"item":"0 a","name":"sau await","status":"passed","error":null},
+    {"item":"0 b","name":"request sau","status":"passed","error":null}
+   ],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "test trả về Promise: chờ xong mới tính",
+  "collection": {
+   "item": [
+    {
+     "name": "a",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "const wait = (value) => new Promise((resolve) => setTimeout(() => resolve(value), 5));",
+         "pm.test('async đạt', async () => { pm.expect(await wait(1)).to.equal(1); });",
+         "pm.test('async hỏng', async () => { pm.expect(await wait(1)).to.equal(2); });",
+         "pm.test('then hỏng', () => wait(1).then((value) => pm.expect(value).to.equal(2)));"
+        ]
+       }
+      }
+     ],
+     "request": "__BASE__/a"
+    },
+    {
+     "name": "b",
+     "event": [{"listen":"test","script":{"exec":["pm.test('request sau', () => {});"]}}],
+     "request": "__BASE__/b"
+    }
+   ]
+  },
+  "replies": {
+   "/a": {
+    "headers": [["Content-Type","application/json"],["X-Id","7"]],
+    "body": "{\"id\":7,\"name\":\"Hoa\",\"tags\":[\"a\",\"b\"],\"nested\":{\"x\":null}}"
+   }
+  },
+  "newman": "Newman 6.2.3 thoát ngay khi có Promise bị từ chối",
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /b HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 a","0 b"],
+   "tests": [
+    {"item":"0 a","name":"async đạt","status":"passed","error":null},
+    {
+     "item": "0 a",
+     "name": "async hỏng",
+     "status": "failed",
+     "error": {"name":"AssertionError","message":"expected 1 to equal 2"}
+    },
+    {
+     "item": "0 a",
+     "name": "then hỏng",
+     "status": "failed",
+     "error": {"name":"AssertionError","message":"expected 1 to equal 2"}
+    },
+    {"item":"0 b","name":"request sau","status":"passed","error":null}
+   ],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  },
+  "why": "Postman tính là đạt ngay khi hàm trả về, lỗi xảy ra sau đó không làm test hỏng",
+  "postman": {
+   "tests": [
+    {"item":"0 a","name":"async đạt","status":"passed","error":null},
+    {"item":"0 a","name":"async hỏng","status":"passed","error":null},
+    {"item":"0 a","name":"then hỏng","status":"passed","error":null},
+    {"item":"0 b","name":"request sau","status":"passed","error":null}
+   ],
+   "scriptErrors": [
+    {"item":"0 a","name":"AssertionError","message":"expected 1 to equal 2"},
+    {"item":"0 a","name":"AssertionError","message":"expected 1 to equal 2"}
+   ]
+  }
+ },
+ {
+  "name": "test không bao giờ xong",
+  "collection": {
+   "item": [
+    {
+     "name": "a",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('quên done', (done) => {});",
+         "pm.test('Promise treo', () => new Promise(() => {}));",
+         "pm.test('sau', () => {});"
+        ]
+       }
+      }
+     ],
+     "request": "__BASE__/a"
+    },
+    {
+     "name": "b",
+     "event": [{"listen":"test","script":{"exec":["pm.test('request sau', () => {});"]}}],
+     "request": "__BASE__/b"
+    }
+   ]
+  },
+  "replies": {
+   "/a": {
+    "headers": [["Content-Type","application/json"],["X-Id","7"]],
+    "body": "{\"id\":7,\"name\":\"Hoa\",\"tags\":[\"a\",\"b\"],\"nested\":{\"x\":null}}"
+   }
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /b HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 a","0 b"],
+   "tests": [
+    {
+     "item": "0 a",
+     "name": "quên done",
+     "status": "failed",
+     "error": {"name":"TimeoutError","message":"test không bao giờ xong: hàm done() không được gọi, hoặc Promise không kết thúc"}
+    },
+    {
+     "item": "0 a",
+     "name": "Promise treo",
+     "status": "failed",
+     "error": {"name":"TimeoutError","message":"test không bao giờ xong: hàm done() không được gọi, hoặc Promise không kết thúc"}
+    },
+    {"item":"0 a","name":"sau","status":"passed","error":null},
+    {"item":"0 b","name":"request sau","status":"passed","error":null}
+   ],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  },
+  "why": "Postman bỏ mất test quên gọi done() và tính Promise treo là đạt, nên không ai biết test chưa chạy xong",
+  "postman": {
+   "tests": [
+    {"item":"0 a","name":"Promise treo","status":"passed","error":null},
+    {"item":"0 a","name":"sau","status":"passed","error":null},
+    {"item":"0 b","name":"request sau","status":"passed","error":null}
+   ]
+  }
+ },
+ {
+  "name": "done gọi hai lần chỉ tính một",
+  "collection": {
+   "item": [
+    {
+     "name": "a",
+     "event": [{"listen":"test","script":{"exec":["pm.test('hai lần', (done) => { done(); done(new Error('lần hai')); });"]}}],
+     "request": "__BASE__/a"
+    },
+    {
+     "name": "b",
+     "event": [{"listen":"test","script":{"exec":["pm.test('request sau', () => {});"]}}],
+     "request": "__BASE__/b"
+    }
+   ]
+  },
+  "replies": {
+   "/a": {
+    "headers": [["Content-Type","application/json"],["X-Id","7"]],
+    "body": "{\"id\":7,\"name\":\"Hoa\",\"tags\":[\"a\",\"b\"],\"nested\":{\"x\":null}}"
+   }
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /b HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 a","0 b"],
+   "tests": [
+    {"item":"0 a","name":"hai lần","status":"passed","error":null},
+    {"item":"0 b","name":"request sau","status":"passed","error":null}
+   ],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  },
+  "why": "Postman báo cùng một test hai lần",
+  "postman": {
+   "tests": [
+    {"item":"0 a","name":"hai lần","status":"passed","error":null},
+    {"item":"0 a","name":"hai lần","status":"failed","error":{"name":"Error","message":"lần hai"}},
+    {"item":"0 b","name":"request sau","status":"passed","error":null}
+   ]
+  }
+ },
+ {
+  "name": "kết quả xếp theo thứ tự viết trong script",
+  "collection": {
+   "item": [
+    {
+     "name": "a",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.test('chậm', (done) => { setTimeout(done, 5); });",
+         "pm.test('ngoài', () => { pm.test('trong', () => {}); });",
+         "pm.test('cuối', () => {});"
+        ]
+       }
+      }
+     ],
+     "request": "__BASE__/a"
+    },
+    {
+     "name": "b",
+     "event": [{"listen":"test","script":{"exec":["pm.test('request sau', () => {});"]}}],
+     "request": "__BASE__/b"
+    }
+   ]
+  },
+  "replies": {
+   "/a": {
+    "headers": [["Content-Type","application/json"],["X-Id","7"]],
+    "body": "{\"id\":7,\"name\":\"Hoa\",\"tags\":[\"a\",\"b\"],\"nested\":{\"x\":null}}"
+   }
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /b HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 a","0 b"],
+   "tests": [
+    {"item":"0 a","name":"chậm","status":"passed","error":null},
+    {"item":"0 a","name":"ngoài","status":"passed","error":null},
+    {"item":"0 a","name":"trong","status":"passed","error":null},
+    {"item":"0 a","name":"cuối","status":"passed","error":null},
+    {"item":"0 b","name":"request sau","status":"passed","error":null}
+   ],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  },
+  "why": "Postman xếp theo lúc xong nên thứ tự đổi giữa các lần chạy",
+  "postman": {
+   "tests": [
+    {"item":"0 a","name":"trong","status":"passed","error":null},
+    {"item":"0 a","name":"ngoài","status":"passed","error":null},
+    {"item":"0 a","name":"cuối","status":"passed","error":null},
+    {"item":"0 a","name":"chậm","status":"passed","error":null},
+    {"item":"0 b","name":"request sau","status":"passed","error":null}
+   ]
+  }
+ },
+ {
+  "name": "jsonBody nhận object thì luôn đạt, có cảnh báo",
+  "collection": {
+   "item": [
+    {
+     "name": "a",
+     "event": [{"listen":"test","script":{"exec":["pm.test('sai mà vẫn đạt', () => pm.response.to.have.jsonBody({ id: 8 }));"]}}],
+     "request": "__BASE__/a"
+    },
+    {
+     "name": "b",
+     "event": [{"listen":"test","script":{"exec":["pm.test('request sau', () => {});"]}}],
+     "request": "__BASE__/b"
+    }
+   ]
+  },
+  "replies": {
+   "/a": {
+    "headers": [["Content-Type","application/json"],["X-Id","7"]],
+    "body": "{\"id\":7,\"name\":\"Hoa\",\"tags\":[\"a\",\"b\"],\"nested\":{\"x\":null}}"
+   }
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /b HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 a","0 b"],
+   "tests": [
+    {"item":"0 a","name":"sai mà vẫn đạt","status":"passed","error":null},
+    {"item":"0 b","name":"request sau","status":"passed","error":null}
+   ],
+   "console": [
+    [
+     "warn",
+     "jsonBody(object) luôn đạt, giống Postman. Muốn so nội dung thì dùng pm.expect(pm.response.json()).to.eql(...)."
+    ]
+   ],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  },
+  "why": "Giữ kết quả giống Postman nhưng nói ra để người dùng biết phép kiểm tra không có tác dụng",
+  "postman": {"console":[]}
+ }
+]

@@ -1,0 +1,259 @@
+[
+ {
+  "name": "exec là chuỗi, mảng, rỗng hay thiếu; script là chuỗi hay mảng",
+  "collection": {
+   "item": [
+    {
+     "name": "a",
+     "event": [
+      {"listen":"prerequest","script":{"exec":"console.log('chuỗi');"}},
+      {"listen":"prerequest","script":{"exec":"console.log('dòng 1');\nconsole.log('dòng 2');"}},
+      {
+       "listen": "prerequest",
+       "script": {"exec":["console.log('phần tử');\nconsole.log('có nhiều dòng');","console.log('phần tử sau');"]}
+      },
+      {"listen":"prerequest","script":{"exec":["const cắt = `dòng 1","dòng 2`;","console.log(cắt);"]}},
+      {"listen":"prerequest","script":{"exec":[]}},
+      {"listen":"prerequest","script":{"exec":""}},
+      {"listen":"prerequest","script":{"type":"text/javascript"}},
+      {"listen":"prerequest"},
+      {"listen":"prerequest","script":"console.log('script là chuỗi');"},
+      {"listen":"prerequest","script":["console.log('script là mảng');"]},
+      {"listen":"test","script":{"exec":["// chỉ có chú thích"]}},
+      {"listen":"test","script":{"exec":["console.log('hết');"]}}
+     ],
+     "request": "__BASE__/a"
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 a"],
+   "tests": [],
+   "console": [
+    ["log","chuỗi"],
+    ["log","dòng 1"],
+    ["log","dòng 2"],
+    ["log","phần tử"],
+    ["log","có nhiều dòng"],
+    ["log","phần tử sau"],
+    ["log","dòng 1\ndòng 2"],
+    ["log","script là chuỗi"],
+    ["log","script là mảng"],
+    ["log","hết"]
+   ],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "event tắt, loại lạ, type lạ, và các khóa mà Postman ghi thêm khi xuất file",
+  "collection": {
+   "item": [
+    {
+     "name": "a",
+     "event": [
+      {"listen":"prerequest","script":{"exec":["console.log('đã tắt');"]},"disabled":true},
+      {"listen":"prerequest","script":{"exec":["console.log('disabled false');"]},"disabled":false},
+      {"listen":"other","script":{"exec":["console.log('loại lạ');"]}},
+      {"listen":"test","script":{"type":"text/plain","exec":["console.log('type lạ');"]}},
+      {
+       "id": "e1",
+       "listen": "test",
+       "script": {"id":"s1","type":"text/javascript","packages":{},"requests":{},"exec":["console.log('đủ khóa');"]}
+      }
+     ],
+     "request": "__BASE__/a"
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 a"],
+   "tests": [],
+   "console": [["log","disabled false"],["log","type lạ"],["log","đủ khóa"]],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "mỗi cấp một lỗi khác nhau, test đứng trước chỗ lỗi vẫn được tính",
+  "collection": {
+   "event": [
+    {"listen":"prerequest","script":{"exec":["console.log('C');","throw new RangeError('C hỏng');"]}},
+    {"listen":"test","script":{"exec":["pm.test('C', () => {});","throw { name: 'Riêng', message: 'object' };"]}}
+   ],
+   "item": [
+    {
+     "name": "F",
+     "event": [
+      {"listen":"prerequest","script":{"exec":["console.log('F');","khong_co();"]}},
+      {"listen":"test","script":{"exec":["pm.test('F', () => {});","pm.expect(pm.response.code).to.equal(404);"]}}
+     ],
+     "item": [
+      {
+       "name": "a",
+       "event": [
+        {"listen":"prerequest","script":{"exec":["pm.variables.set('x', 'trước lỗi');","JSON.parse(\"{\");"]}},
+        {
+         "listen": "test",
+         "script": {
+          "exec": [
+           "pm.test('A', () => pm.expect(pm.variables.get('x')).to.equal('trước lỗi'));",
+           "pm.response.json().khong_co.sau;"
+          ]
+         }
+        }
+       ],
+       "request": "__BASE__/a"
+      }
+     ]
+    },
+    {"name":"b","event":[{"listen":"test","script":{"exec":["pm.test('B', () => {});"]}}],"request":"__BASE__/b"}
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /b HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 a","0 b"],
+   "tests": [
+    {"item":"0 a","name":"C","status":"passed","error":null},
+    {"item":"0 a","name":"F","status":"passed","error":null},
+    {"item":"0 a","name":"A","status":"passed","error":null},
+    {"item":"0 b","name":"C","status":"passed","error":null},
+    {"item":"0 b","name":"B","status":"passed","error":null}
+   ],
+   "console": [["log","C"],["log","F"],["log","C"]],
+   "scriptErrors": [
+    {"item":"0 a","name":"RangeError","message":"C hỏng"},
+    {"item":"0 a","name":"ReferenceError","message":"khong_co is not defined"},
+    {"item":"0 a","name":"JSONError","message":"Unexpected end of input at 1:2\n{\n ^"},
+    {"item":"0 a","name":"Riêng","message":"object"},
+    {"item":"0 a","name":"AssertionError","message":"expected 200 to equal 404"},
+    {"item":"0 a","name":"TypeError","message":"Cannot read properties of undefined (reading 'sau')"},
+    {"item":"0 b","name":"RangeError","message":"C hỏng"},
+    {"item":"0 b","name":"Riêng","message":"object"}
+   ],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "script sai cú pháp ở một cấp không chạy dòng nào, các cấp khác vẫn chạy",
+  "collection": {
+   "event": [
+    {"listen":"prerequest","script":{"exec":["console.log('C');"]}},
+    {"listen":"test","script":{"exec":["console.log('C sau');","pm.test('thiếu ngoặc', () => {"]}}
+   ],
+   "item": [
+    {
+     "name": "a",
+     "event": [
+      {"listen":"prerequest","script":{"exec":["const = 1;"]}},
+      {"listen":"test","script":{"exec":["console.log('A sau');"]}}
+     ],
+     "request": "__BASE__/a"
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 a"],
+   "tests": [],
+   "console": [["log","C"],["log","A sau"]],
+   "scriptErrors": [
+    {"item":"0 a","name":"SyntaxError","message":"variable name expected"},
+    {"item":"0 a","name":"SyntaxError","message":"Unexpected end of input"}
+   ],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  },
+  "why": "Câu lỗi cú pháp là của QuickJS, không phải V8",
+  "postman": {
+   "scriptErrors": [
+    {"item":"0 a","name":"SyntaxError","message":"Unexpected token '='"},
+    {"item":"0 a","name":"SyntaxError","message":"Unexpected end of input"}
+   ]
+  }
+ }
+]
