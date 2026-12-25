@@ -1,0 +1,63 @@
+[
+ {
+  "name": "exec là mảng lồng trong mảng vẫn chạy",
+  "collection": {
+   "item": [
+    {
+     "name": "a",
+     "event": [{"listen":"test","script":{"exec":[["console.log('lồng một lớp');"],"console.log('phần tử thường');"]}}],
+     "request": "__BASE__/a"
+    },
+    {
+     "name": "b",
+     "event": [{"listen":"test","script":{"exec":[[["pm.test('lồng hai lớp', () => pm.expect(1).to.equal(2));"]]]}}],
+     "request": "__BASE__/b"
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /b HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 a","0 b"],
+   "tests": [
+    {
+     "item": "0 b",
+     "name": "lồng hai lớp",
+     "status": "failed",
+     "error": {"name":"AssertionError","message":"expected 1 to equal 2"}
+    }
+   ],
+   "console": [["log","lồng một lớp"],["log","phần tử thường"]],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ }
+]

@@ -193,6 +193,7 @@ groups! {
     script_cookies
     script_declarations
     script_events
+    script_events_nested
     script_everyday
     script_everyday_data
     script_everyday_signing

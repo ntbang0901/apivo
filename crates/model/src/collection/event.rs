@@ -116,15 +116,10 @@ impl Event {
     }
 }
 
+/// Có công cụ xuất ra mảng lồng trong mảng. Bỏ qua phần lồng là mất test mà không ai biết.
 fn join_lines(exec: &Value) -> String {
     match exec {
-        Value::Array(lines) => {
-            let lines: Vec<_> = lines
-                .iter()
-                .map(|line| scalar(line).unwrap_or_default())
-                .collect();
-            lines.join("\n")
-        }
+        Value::Array(lines) => lines.iter().map(join_lines).collect::<Vec<_>>().join("\n"),
         other => scalar(other).unwrap_or_default(),
     }
 }
