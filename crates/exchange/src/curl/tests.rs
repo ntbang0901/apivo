@@ -1,0 +1,493 @@
+use serde_json::{Value, json};
+
+use super::{Curl, read_curl};
+use crate::{Alone, Chosen, Format, Source, Unreadable};
+
+/// Những mục có nội dung của request, trừ tên.
+fn one(text: &str) -> Value {
+    let found = read_curl(text).unwrap_or_else(|error| panic!("{text}\n{error:?}"));
+    assert_eq!(found.requests.len(), 1, "{text}");
+    brief(&found.requests[0])
+}
+
+fn brief(doc: &s1post_store::RequestDoc) -> Value {
+    let mut doc = serde_json::to_value(doc).unwrap();
+    let doc = doc.as_object_mut().unwrap();
+    let blank = |value: &Value| {
+        value.is_null()
+            || *value == json!([])
+            || *value == json!("")
+            || value.as_object().is_some_and(|map| map.is_empty())
+    };
+    doc.remove("name");
+    for key in ["body", "settings", "scripts"] {
+        if let Some(inner) = doc.get_mut(key).and_then(Value::as_object_mut) {
+            inner.retain(|_, value| !blank(value));
+        }
+    }
+    if doc["body"] == json!({ "type": "none" }) {
+        doc.remove("body");
+    }
+    doc.retain(|_, value| !blank(value));
+    for key in ["params", "headers", "pathParams"] {
+        if let Some(rows) = doc.get_mut(key) {
+            *rows = rows
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|row| json!([row["name"], row["value"]]))
+                .collect();
+        }
+    }
+    if let Some(parts) = doc.get_mut("body").and_then(|body| body.get_mut("parts")) {
+        for part in parts.as_array_mut().unwrap() {
+            let part = part.as_object_mut().unwrap();
+            part.remove("enabled");
+            part.retain(|_, value| !blank(value) && value != "text");
+        }
+    }
+    if let Some(form) = doc.get_mut("body").and_then(|body| body.get_mut("form")) {
+        let rows = form.as_array().unwrap().iter();
+        *form = rows.map(|row| json!([row["name"], row["value"]])).collect();
+    }
+    Value::Object(doc.clone())
+}
+
+fn notes(text: &str) -> Vec<String> {
+    let found = read_curl(text).unwrap();
+    found.notes.into_iter().map(|note| note.text).collect()
+}
+
+fn fails(text: &str) -> Unreadable {
+    read_curl(text).expect_err(text)
+}
+
+#[test]
+fn every_way_of_quoting_gives_the_same_request() {
+    let expected = json!({
+        "method": "POST", "url": "https://a.vn/sach",
+        "headers": [["X-A", "một \"hai\""]],
+        "body": { "type": "json", "text": "{\"tên\": \"Dế Mèn\"}" },
+    });
+    for text in [
+        r#"curl https://a.vn/sach -H 'X-A: một "hai"' -H 'Content-Type: application/json' -d '{"tên": "Dế Mèn"}'"#,
+        r#"$ curl "https://a.vn/sach" -H "X-A: một \"hai\"" -H Content-Type:\ application/json -d "{\"tên\": \"Dế Mèn\"}""#,
+        "  curl 'https://a.vn/sach' \\\n  -H 'X-A: một \"hai\"' \\  \n  -H 'Content-Type: application/json' \\\r\n  --data-raw $'{\"t\\u00ean\": \"D\\xe1\\xba\\xbf Mèn\"}'\n",
+        "curl ^\"https://a.vn/sach^\" ^\n  -H ^\"X-A: một ^\\^\"hai^\\^\"^\" ^\n  -H ^\"Content-Type: application/json^\" ^\n  --data-raw ^\"^{^\\^\"tên^\\^\": ^\\^\"Dế Mèn^\\^\"^}^\"",
+        "curl.exe -H \"X-A: một \\\"hai\\\"\" -H \"Content-Type: application/json\" -d \"{\\\"tên\\\": \\\"Dế Mèn\\\"}\" https://a.vn/sach",
+        "PS C:\\Users\\an> curl.exe 'https://a.vn/sach' `\n -H 'X-A: một \"hai\"' `\n -H 'Content-Type: application/json' -d '{\\\"tên\\\": \\\"Dế Mèn\\\"}'",
+        "curl “https://a.vn/sach” -H ‘X-A: một \"hai\"’ -H ‘Content-Type: application/json’ -d '{\"tên\": \"Dế Mèn\"}'",
+        "curl https://a.vn/sach -H 'X-A: một \"hai\"' --json '{\"tên\": ' --json '\"Dế Mèn\"}' -H 'Accept:'",
+    ] {
+        let mut found = one(text);
+        found.as_object_mut().unwrap().remove("settings");
+        if found["headers"].as_array().unwrap().len() > 1 {
+            found["headers"].as_array_mut().unwrap().truncate(1);
+        }
+        assert_eq!(found, expected, "{text}");
+    }
+}
+
+#[test]
+fn what_devtools_copies_can_be_read() {
+    let chrome = r#"curl 'https://a.vn/tim?q=s%C3%A1ch&loc\[\]=1' \
+  -H 'accept: application/json' \
+  -H 'content-type: application/x-www-form-urlencoded; charset=UTF-8' \
+  -b 'sid=1; ten=an' \
+  -H $'x-la: it\'s\u0021' \
+  --data-raw 'a=1&b=x+y%26z' \
+  --insecure"#;
+    assert_eq!(
+        one(chrome),
+        json!({
+            "method": "POST", "url": "https://a.vn/tim",
+            "params": [["q", "s%C3%A1ch"], ["loc[]", "1"]],
+            "headers": [
+                ["accept", "application/json"],
+                ["content-type", "application/x-www-form-urlencoded; charset=UTF-8"],
+                ["x-la", "it's!"],
+                ["Cookie", "sid=1; ten=an"],
+            ],
+            "body": { "type": "form", "form": [["a", "1"], ["b", "x y&z"]] },
+            "settings": { "verifyTls": false },
+        })
+    );
+    let windows = "curl ^\"https://a.vn/x?a=1^&b=50^%^25^\" ^\n  --data-raw ^\"d^òng 1^\n\nd^òng 2^\" ^\n  -H ^\"Content-Type: text/plain^\"";
+    assert_eq!(
+        one(windows),
+        json!({
+            "method": "POST", "url": "https://a.vn/x",
+            "params": [["a", "1"], ["b", "50%25"]],
+            "body": { "type": "text", "text": "dòng 1\ndòng 2" },
+        })
+    );
+    let safari = "curl 'https://a.vn/x' \\\n-X 'PUT' \\\n-H 'Content-Length: 7' \\\n-H 'Content-Type: application/json' \\\n--data-binary '{\"n\": 9007199254740993}'";
+    assert_eq!(
+        one(safari),
+        json!({
+            "method": "PUT", "url": "https://a.vn/x",
+            "body": { "type": "json", "text": "{\"n\": 9007199254740993}" },
+        })
+    );
+}
+
+#[test]
+fn a_form_copied_as_raw_text_becomes_editable_parts() {
+    let text = r#"curl 'https://a.vn/anh' -H 'content-type: multipart/form-data; boundary=----Web1' --data-raw $'------Web1\r\nContent-Disposition: form-data; name="ten"\r\n\r\nAn\r\n------Web1\r\nContent-Disposition: form-data; name="anh"; filename="a.png"\r\nContent-Type: image/png\r\n\r\n\r\n------Web1--\r\n'"#;
+    assert_eq!(
+        one(text)["body"],
+        json!({ "type": "multipart", "parts": [
+            { "name": "ten", "value": "An" },
+            { "name": "anh", "type": "file", "contentType": "image/png", "fileName": "a.png" },
+        ] })
+    );
+    assert_eq!(
+        notes(text),
+        ["hãy chọn lại file a.png cho phần \"anh\", vì lệnh không mang theo file"]
+    );
+}
+
+#[test]
+fn many_commands_can_be_pasted_at_once() {
+    let text = "# Lấy sách\n$ curl -s https://a.vn/1 | jq .items\n\ncurl https://a.vn/2 && echo xong\n\
+                cd /tmp\nTOKEN=a curl https://a.vn/3 > ra.json 2>/dev/null; curl https://a.vn/4 \\\n# hết\n";
+    let found = read_curl(text).unwrap();
+    let urls: Vec<_> = found.requests.iter().map(|one| &one.url).collect();
+    assert_eq!(
+        urls,
+        [
+            "https://a.vn/1",
+            "https://a.vn/2",
+            "https://a.vn/3",
+            "https://a.vn/4"
+        ]
+    );
+    let told: Vec<_> = found
+        .notes
+        .iter()
+        .map(|note| format!("{}: {}", note.place, note.text))
+        .collect();
+    assert_eq!(
+        told,
+        [
+            "lệnh 1: không chạy phần sau: | jq",
+            "lệnh 2: không chạy phần sau: && echo",
+            "lệnh 2: bỏ qua dòng 5: cd không phải là lệnh curl",
+            "lệnh 3: không ghi kết quả ra file ra.json; gửi xong thì lưu response từ khung kết quả",
+        ]
+    );
+    // Một lệnh cũng có thể là nhiều request.
+    let found = read_curl("curl a.vn/1 a.vn/2 -d x=1 --next -u an:1 a.vn/3").unwrap();
+    let all: Vec<_> = found.requests.iter().map(brief).collect();
+    assert_eq!(all[1]["url"], "a.vn/2");
+    assert_eq!(all[1]["method"], "POST");
+    assert_eq!(all[2]["method"], "GET");
+    assert_eq!(all[2]["auth"]["type"], "basic");
+}
+
+#[test]
+fn flags_can_be_joined_shortened_or_written_with_an_equals_sign() {
+    assert_eq!(
+        one("curl -sSLkXPATCH -HAccept:x -da=1 --user-ag thử --max-time=1.5 a.vn"),
+        json!({
+            "method": "PATCH", "url": "a.vn",
+            "headers": [["Accept", "x"], ["User-Agent", "thử"]],
+            "body": { "type": "form", "form": [["a", "1"]] },
+            "settings": { "verifyTls": false, "followRedirects": true, "timeoutMs": 1500 },
+        })
+    );
+    let error = fails("curl --data-u x a.vn --re b");
+    assert!(error.message.contains("--re viết tắt chưa đủ"), "{error}");
+    assert_eq!(fails("curl a.vn -H").message, "sau -H phải có giá trị");
+    assert_eq!(
+        notes("curl --la-lam 1 a.vn"),
+        ["không biết cờ --la-lam, đã bỏ qua"]
+    );
+    assert_eq!(
+        one("curl --no-location --no-silent a.vn"),
+        json!({ "method": "GET", "url": "a.vn" })
+    );
+}
+
+#[test]
+fn data_flags_follow_curl() {
+    let body = |text: &str| one(&format!("curl a.vn {text}"))["body"].clone();
+    assert_eq!(
+        body("-d a=1 -d 'b=c d' --data-urlencode 'ghi chú=50% & hơn' --data-raw c=@x"),
+        json!({ "type": "form", "form": [["a", "1"], ["b", "c d"], ["ghi chú", "50% & hơn"], ["c", "@x"]] })
+    );
+    let raw = one("curl a.vn -d 'xin chào' --data-urlencode '=a b'");
+    assert_eq!(
+        raw["body"],
+        json!({ "type": "text", "text": "xin chào&a+b" })
+    );
+    assert_eq!(
+        raw["headers"],
+        json!([["Content-Type", "application/x-www-form-urlencoded"]])
+    );
+    // Lệnh quên ghi kiểu: gửi đúng như curl, nhưng nói cho người dùng biết.
+    let json = r#"curl a.vn -d '{"a":"b=c"}'"#;
+    assert_eq!(
+        one(json)["body"],
+        json!({ "type": "json", "text": "{\"a\":\"b=c\"}" })
+    );
+    assert_eq!(one(json)["headers"][0][0], "Content-Type");
+    assert!(notes(json)[0].contains("không ghi Content-Type"));
+    assert_eq!(body("-d ''"), Value::Null);
+    assert_eq!(one("curl a.vn -d ''")["method"], "POST");
+    let file = one("curl a.vn -H 'content-type: application/json' -d @/tmp/a.json");
+    assert_eq!(
+        file["body"],
+        json!({ "type": "file", "file": "/tmp/a.json" })
+    );
+    assert_eq!(
+        one("curl a.vn -H 'Content-Type: application/vnd.api+json' -d '{}'")["body"]["type"],
+        "json"
+    );
+    assert_eq!(body("-H 'content-type: text/xml' -d '<a/>'")["type"], "xml");
+}
+
+#[test]
+fn data_can_go_into_the_url() {
+    let found =
+        one("curl -G 'a.vn/tim?x=1#cuoi' -d y=2 --data-urlencode 'q=Dế Mèn & 1+1' --url-query z=3");
+    assert_eq!(found["method"], "GET");
+    assert_eq!(found["url"], "a.vn/tim#cuoi");
+    assert_eq!(
+        found["params"],
+        json!([
+            ["x", "1"],
+            ["z", "3"],
+            ["y", "2"],
+            ["q", "Dế Mèn %26 1%2B1"]
+        ])
+    );
+    assert_eq!(found["body"], Value::Null);
+    let kept = one("curl -X GET a.vn -d a=1");
+    assert_eq!(kept["settings"]["alwaysSendBody"], true);
+}
+
+#[test]
+fn form_parts_keep_their_file_type_and_name() {
+    let text = r#"curl a.vn -H 'Content-Type: multipart/form-data' -F 'a=1;type=text/plain;charset=utf-8' -F 'anh=@"/t/a;b.png",/t/c.png;type=image/png;filename=y.png' --form-string 'c=@x;type=y'"#;
+    assert_eq!(
+        one(text),
+        json!({
+            "method": "POST", "url": "a.vn",
+            "body": { "type": "multipart", "parts": [
+                { "name": "a", "value": "1", "contentType": "text/plain;charset=utf-8" },
+                { "name": "anh", "type": "file", "files": ["/t/a;b.png", "/t/c.png"], "contentType": "image/png", "fileName": "y.png" },
+                { "name": "c", "value": "@x;type=y" },
+            ] },
+        })
+    );
+    assert_eq!(
+        fails("curl a.vn -F abc").message,
+        "phần form \"abc\" thiếu dấu ="
+    );
+}
+
+#[test]
+fn uploading_a_file() {
+    assert_eq!(
+        one("curl -T /tmp/a.zip https://a.vn/kho/"),
+        json!({
+            "method": "PUT", "url": "https://a.vn/kho/a.zip",
+            "body": { "type": "file", "file": "/tmp/a.zip" },
+            "settings": { "hiddenHeaders": ["content-type"] },
+        })
+    );
+    assert_eq!(one("curl -T a.zip https://a.vn/x")["url"], "https://a.vn/x");
+    assert_eq!(
+        notes("curl -T a.zip https://a.vn/x"),
+        ["file a.zip được tìm trong thư mục workspace; nếu nằm chỗ khác thì chọn lại"]
+    );
+}
+
+#[test]
+fn logins_go_to_the_auth_section() {
+    let auth = |text: &str| one(&format!("curl https://a.vn/x {text}"))["auth"].clone();
+    let basic = json!({ "type": "basic", "username": "an", "password": "m:k" });
+    assert_eq!(auth("-u an:m:k"), basic);
+    assert_eq!(auth("-H 'authorization: Basic YW46bTpr'"), basic);
+    assert_eq!(one("curl https://an:m%3Ak@a.vn/x")["auth"], basic);
+    assert_eq!(one("curl https://an:m%3Ak@a.vn/x")["url"], "https://a.vn/x");
+    assert_eq!(
+        auth("-H 'Authorization: Bearer abc' -u an:1"),
+        json!({ "type": "bearer", "token": "abc" })
+    );
+    assert_eq!(auth("--oauth2-bearer abc")["token"], "abc");
+    assert_eq!(auth("--digest -u an:1")["type"], "digest");
+    assert_eq!(
+        auth("--ntlm -u 'CTY\\an:1'"),
+        json!({ "type": "ntlm", "username": "an", "password": "1", "domain": "CTY" })
+    );
+    assert_eq!(
+        one("curl https://s3.ap-1.amazonaws.com/x --aws-sigv4 aws:amz -u khoa:kin")["auth"],
+        json!({ "type": "awsv4", "accessKey": "khoa", "secretKey": "kin", "region": "ap-1", "service": "s3" })
+    );
+    assert_eq!(
+        auth("--aws-sigv4 aws:amz:us-1:sqs -u a:b")["service"],
+        "sqs"
+    );
+    // Kiểu app không có ô riêng thì giữ nguyên header.
+    assert_eq!(
+        one("curl a.vn -H 'Authorization: Token abc'"),
+        json!({ "method": "GET", "url": "a.vn", "headers": [["Authorization", "Token abc"]] })
+    );
+    assert_eq!(
+        notes("curl -u an a.vn"),
+        ["lệnh không ghi mật khẩu của an; hãy điền ở mục Xác thực"]
+    );
+}
+
+#[test]
+fn headers_can_be_empty_or_left_out() {
+    assert_eq!(
+        one(
+            "curl a.vn -H 'X-Trống;' -H 'User-Agent:' -H 'X-A: b:c' -e http://b.vn -r 0-9 -b a=1 -b b=2 -b kho.txt"
+        ),
+        json!({
+            "method": "GET", "url": "a.vn",
+            "headers": [["X-Trống", ""], ["X-A", "b:c"], ["Referer", "http://b.vn"], ["Range", "bytes=0-9"], ["Cookie", "a=1; b=2"]],
+            "settings": { "hiddenHeaders": ["user-agent"] },
+        })
+    );
+}
+
+#[test]
+fn shell_values_become_variables_or_stay_as_text() {
+    let text =
+        r#"curl "$HOST/x/$(date +'%Y)')" -H "Authorization: Bearer ${TOKEN}" -H 'X-A: $GIU'"#;
+    let found = one(text);
+    assert_eq!(found["url"], "{{HOST}}/x/$(date +'%Y)')");
+    assert_eq!(found["auth"]["token"], "{{TOKEN}}");
+    assert_eq!(found["headers"], json!([["X-A", "$GIU"]]));
+    assert_eq!(
+        notes(text),
+        [
+            "$HOST được đổi thành biến {{HOST}}; hãy đặt giá trị cho biến này trước khi gửi",
+            "app không chạy $(date +'%Y)'); hãy thay bằng giá trị thật",
+            "$TOKEN được đổi thành biến {{TOKEN}}; hãy đặt giá trị cho biến này trước khi gửi",
+        ]
+    );
+    assert_eq!(
+        one("curl.exe \"$env:HOST/x\" -H 'A: b'")["url"],
+        "{{HOST}}/x"
+    );
+}
+
+#[test]
+fn a_body_can_come_from_the_lines_below() {
+    let text = "curl a.vn --json @- <<'EOF'\n{\n  \"a\": \"$b\"\n}\nEOF\ncurl a.vn/2";
+    let found = read_curl(text).unwrap();
+    assert_eq!(found.requests[0].body.text, "{\n  \"a\": \"$b\"\n}\n");
+    assert_eq!(found.requests[1].url, "a.vn/2");
+    let filled = one("curl a.vn --json @- <<-EOF\n\t{\"a\": \"$b \\\"x\\\"\"}\n\tEOF");
+    assert_eq!(filled["body"]["text"], "{\"a\": \"{{b}} \\\"x\\\"\"}\n");
+    assert_eq!(
+        one("curl a.vn -d @- <<< a=1")["body"]["form"],
+        json!([["a", "1"]])
+    );
+    assert_eq!(
+        one("curl a.vn --data-binary @- < /t/x.bin")["body"]["file"],
+        "/t/x.bin"
+    );
+    assert_eq!(
+        notes("cat x | curl a.vn -d @-"),
+        [
+            "bỏ qua dòng 1: cat không phải là lệnh curl",
+            "body lấy từ kết quả của lệnh khác; hãy tự điền vào"
+        ]
+    );
+}
+
+#[test]
+fn addresses_written_loosely_are_understood() {
+    let found = one("curl https://a.vn/x?a=1&b=2 -H 'A: b'");
+    assert_eq!(found["params"], json!([["a", "1"], ["b", "2"]]));
+    assert_eq!(found["headers"], json!([["A", "b"]]));
+    assert_eq!(
+        one("curl a.vn/don/:id/x")["pathParams"],
+        json!([["id", ""]])
+    );
+    assert_eq!(one("curl 'http://[::1]:80/x'")["url"], "http://[::1]:80/x");
+    assert!(notes("curl 'a.vn/[1-3]'")[0].contains("mẫu"));
+    assert_eq!(notes("curl -g 'a.vn/[1-3]'"), Vec::<String>::new());
+    assert_eq!(notes("curl '{{host}}/x'"), Vec::<String>::new());
+    assert_eq!(
+        read_curl("curl https://a.vn/v1/s%C3%A1ch/?a=1")
+            .unwrap()
+            .requests[0]
+            .name,
+        "/v1/sách"
+    );
+    assert_eq!(
+        read_curl("curl https://a.vn/").unwrap().requests[0].name,
+        "a.vn"
+    );
+}
+
+#[test]
+fn what_cannot_be_read_says_where() {
+    let error = fails("curl a.vn \\\n  -H 'X: 1");
+    assert_eq!(error.at, Some((2, 6)));
+    assert!(error.message.contains("dấu nháy"), "{error}");
+    assert_eq!(fails("curl \"a.vn/$(x\"").at, Some((1, 12)));
+    assert_eq!(fails("wget a.vn").message, "không thấy lệnh curl nào");
+    assert_eq!(fails("curl -s").message, "lệnh curl không có địa chỉ nào");
+    assert!(
+        fails("curl là một chương trình")
+            .message
+            .contains("không thấy địa chỉ")
+    );
+    assert!(fails("curl ftp://a.vn/x").message.contains("ftp://"));
+    // Một lệnh hỏng không làm mất những lệnh khác.
+    let found = read_curl("curl -s\ncurl a.vn").unwrap();
+    assert_eq!(found.requests.len(), 1);
+    assert_eq!(found.notes[0].place, "lệnh 1");
+}
+
+#[test]
+fn missing_features_are_told() {
+    let told = notes(
+        "curl a.vn -x http://an:bimat1@p:8080 --cacert ca.pem --resolve a:1:2 --limit-rate 1k -o x -v --compressed",
+    );
+    assert_eq!(told.len(), 4, "{told:?}");
+    assert!(told[0].starts_with("bỏ qua --proxy"));
+    assert!(!told.concat().contains("bimat1"));
+}
+
+#[test]
+fn the_import_dialog_recognizes_a_command() {
+    let source = |text: &'static str| Source {
+        name: "",
+        bytes: text.as_bytes(),
+    };
+    for text in [
+        "curl https://a.vn",
+        "\n # ghi chú\n  $ curl -s a.vn",
+        "curl \\\n a.vn",
+        "/usr/bin/curl a.vn",
+        "PS C:\\> curl.exe a.vn",
+    ] {
+        assert!(Curl.recognizes(&source(text)), "{text}");
+    }
+    for text in [
+        "",
+        "curl",
+        "{\"curl\": 1}",
+        "openapi: 3.0.0\ninfo:\n  title: curl x",
+    ] {
+        assert!(!Curl.recognizes(&source(text)), "{text}");
+    }
+    let values = serde_json::Map::new();
+    let bundle = Curl
+        .read(
+            &source("\u{feff}curl a.vn"),
+            &Chosen::new(&[], &values),
+            &Alone,
+        )
+        .unwrap();
+    assert_eq!(bundle.requests[0].name, "a.vn");
+}
