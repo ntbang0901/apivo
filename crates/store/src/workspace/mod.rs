@@ -20,6 +20,7 @@ use serde_json::{Map, Value};
 
 use crate::{Doc, Kind, Tree, tree::new_id};
 
+pub use disk::as_yaml;
 pub use edit::Removed;
 
 pub(crate) const MANIFEST: &str = "s1post.yaml";

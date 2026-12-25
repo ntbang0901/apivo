@@ -1,0 +1,169 @@
+use s1post_store::{Doc, merge};
+use serde_json::{Value, json};
+
+fn doc(change: Value) -> Doc {
+    let mut whole = json!({
+        "kind": "request",
+        "name": "Danh sách sách",
+        "method": "GET",
+        "url": "{{host}}/books",
+        "headers": [
+            { "name": "Accept", "value": "application/json" },
+            { "name": "X-Client", "value": "s1post" },
+            { "name": "X-Trace", "value": "1" }
+        ],
+        "body": { "type": "json", "text": "{}" },
+        "x-team": { "owner": "An" }
+    });
+    for (key, value) in change.as_object().unwrap() {
+        whole[key] = value.clone();
+    }
+    serde_json::from_value(whole).unwrap()
+}
+
+/// Kết quả ghép ở một khóa, và những chỗ đụng nhau.
+fn merged(mine: Value, theirs: Value, key: &str) -> (Value, Vec<String>) {
+    let result = merge(&doc(json!({})), &doc(mine), &doc(theirs)).unwrap();
+    let whole = serde_json::to_value(result.doc).unwrap();
+    (whole[key].clone(), result.conflicts)
+}
+
+fn row(name: &str, value: &str) -> Value {
+    json!({ "name": name, "value": value })
+}
+
+fn names(list: &Value) -> Vec<&str> {
+    let rows = list.as_array().unwrap().iter();
+    rows.map(|row| row["name"].as_str().unwrap()).collect()
+}
+
+#[test]
+fn edits_to_different_parts_are_joined() {
+    let mine = doc(json!({ "body": { "type": "json", "text": "{\"giá\": 9007199254740993}" } }));
+    let theirs = doc(json!({ "url": "{{host}}/v2/books", "x-team": { "owner": "Bình 📚" } }));
+    let result = merge(&doc(json!({})), &mine, &theirs).unwrap();
+    assert!(result.conflicts.is_empty());
+    let wanted = doc(json!({
+        "body": { "type": "json", "text": "{\"giá\": 9007199254740993}" },
+        "url": "{{host}}/v2/books",
+        "x-team": { "owner": "Bình 📚" }
+    }));
+    assert_eq!(result.doc, wanted);
+}
+
+#[test]
+fn the_same_part_changed_two_ways_is_reported_and_keeps_mine() {
+    let mine = json!({ "url": "{{host}}/a", "method": "POST" });
+    let theirs = json!({ "url": "{{host}}/b", "name": "Tên mới" });
+    let (url, conflicts) = merged(mine.clone(), theirs.clone(), "url");
+    assert_eq!(url, "{{host}}/a");
+    assert_eq!(conflicts, ["url"]);
+    assert_eq!(merged(mine.clone(), theirs.clone(), "name").0, "Tên mới");
+    assert_eq!(merged(mine, theirs, "method").0, "POST");
+}
+
+#[test]
+fn the_same_change_on_both_sides_is_no_conflict() {
+    let change = json!({ "url": "{{host}}/moi", "headers": [] });
+    let (url, conflicts) = merged(change.clone(), change, "url");
+    assert_eq!(url, "{{host}}/moi");
+    assert!(conflicts.is_empty());
+}
+
+#[test]
+fn rows_are_matched_by_name() {
+    let mine = json!({ "headers": [
+        row("Accept", "text/plain"), row("Mới của tôi", ""), row("X-Client", "s1post"), row("X-Trace", "1")
+    ] });
+    let theirs = json!({ "headers": [
+        row("Accept", "application/json"), row("X-Client", "khác"), row("Cuối", "2")
+    ] });
+    let (headers, conflicts) = merged(mine, theirs, "headers");
+    assert!(conflicts.is_empty(), "{conflicts:?}");
+    assert_eq!(
+        names(&headers),
+        ["Accept", "Mới của tôi", "X-Client", "Cuối"]
+    );
+    assert_eq!(headers[0]["value"], "text/plain");
+    assert_eq!(headers[2]["value"], "khác");
+}
+
+#[test]
+fn a_new_order_on_one_side_is_kept_and_two_new_orders_collide() {
+    let order = |names: [&str; 3]| {
+        let value = |name| {
+            if name == "Accept" {
+                "application/json"
+            } else if name == "X-Client" {
+                "s1post"
+            } else {
+                "1"
+            }
+        };
+        json!({ "headers": names.map(|name| row(name, value(name))) })
+    };
+    let turned = order(["X-Trace", "Accept", "X-Client"]);
+    let edited = json!({ "headers": [
+        row("Accept", "text/plain"), row("X-Client", "s1post"), row("X-Trace", "1")
+    ] });
+    for (mine, theirs) in [(&turned, &edited), (&edited, &turned)] {
+        let (headers, conflicts) = merged(mine.clone(), theirs.clone(), "headers");
+        assert!(conflicts.is_empty());
+        assert_eq!(names(&headers), ["X-Trace", "Accept", "X-Client"]);
+        assert_eq!(headers[1]["value"], "text/plain");
+    }
+    let other = order(["X-Client", "X-Trace", "Accept"]);
+    assert_eq!(merged(turned, other, "headers").1, ["headers"]);
+}
+
+#[test]
+fn a_row_edited_here_and_removed_or_renamed_there_is_a_conflict() {
+    let edited = json!({ "headers": [
+        row("Accept", "text/plain"), row("X-Client", "s1post"), row("X-Trace", "1")
+    ] });
+    let renamed = |name: &str| {
+        json!({ "headers": [
+            row(name, "application/json"), row("X-Client", "s1post"), row("X-Trace", "1")
+        ] })
+    };
+    assert_eq!(merged(edited, renamed("Một"), "headers").1, ["headers"]);
+    assert_eq!(
+        merged(renamed("Hai"), renamed("Một"), "headers").1,
+        ["headers"]
+    );
+}
+
+#[test]
+fn rows_with_repeated_names_are_never_guessed() {
+    let twice = json!({ "headers": [row("Accept", "a"), row("Accept", "b")] });
+    let (headers, conflicts) = merged(twice.clone(), json!({ "url": "x" }), "headers");
+    assert_eq!(names(&headers), ["Accept", "Accept"]);
+    assert!(conflicts.is_empty());
+    let other = json!({ "headers": [row("Accept", "application/json")] });
+    assert_eq!(merged(twice, other, "headers").1, ["headers"]);
+}
+
+#[test]
+fn bodies_and_auth_of_different_kinds_are_not_mixed() {
+    let mine = json!({ "body": { "type": "json", "text": "{\"a\":1}" } });
+    let theirs = json!({ "body": { "type": "xml", "text": "{}" } });
+    assert_eq!(merged(mine, theirs, "body").1, ["body"]);
+
+    let first = json!({ "auth": { "type": "basic", "username": "an" } });
+    let second = json!({ "auth": { "type": "bearer", "token": "{{token}}" } });
+    let (auth, conflicts) = merged(first, second, "auth");
+    assert_eq!(auth["type"], "basic");
+    assert_eq!(conflicts, ["auth"]);
+}
+
+#[test]
+fn different_parts_of_one_body_are_joined() {
+    let mine = json!({ "body": { "type": "json", "text": "moi" } });
+    let theirs = json!({ "body": { "type": "json", "text": "{}", "query": "{ me }" } });
+    let (body, conflicts) = merged(mine, theirs, "body");
+    assert!(conflicts.is_empty());
+    assert_eq!(
+        (&body["text"], &body["query"]),
+        (&json!("moi"), &json!("{ me }"))
+    );
+}

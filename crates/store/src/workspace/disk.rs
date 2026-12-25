@@ -114,6 +114,16 @@ pub(super) fn encode(id: &str, order: i64, doc: &Doc) -> Result<String, StoreErr
     to_yaml(&map)
 }
 
+/// Nội dung như trong file, bỏ những khóa mà người dùng không tự sửa.
+pub fn as_yaml(doc: &Doc) -> Result<String, StoreError> {
+    let Value::Object(mut map) = compact::to_value(&without_secrets(doc)).map_err(unwritable)?
+    else {
+        return Ok(String::new());
+    };
+    map.shift_remove("kind");
+    to_yaml(&map)
+}
+
 /// Chốt chặn cuối cùng: giá trị bí mật không được nằm trong file, dù nơi gọi có quên.
 fn without_secrets(doc: &Doc) -> Doc {
     let mut doc = doc.clone();
