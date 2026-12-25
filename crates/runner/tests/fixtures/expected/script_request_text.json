@@ -1,0 +1,330 @@
+[
+ {
+  "name": "dấu &, # và = trong tên, giá trị của query",
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "exec": [
+         "console.log(pm.request.url.toString(), pm.request.url.getQueryString(), pm.request.url.getPathWithQuery());",
+         "console.log(pm.request.url.query.toString(), pm.request.url.query.idx(0).toString(), pm.request.url.query.get(\"ten\"));",
+         "const { QueryParam } = require('postman-collection');",
+         "console.log(QueryParam.unparse([{ key: '{{a&=#}}', value: '{{b&=#}}&' }, { key: 'x', value: null }]));"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "url": {
+       "raw": "__BASE__/a",
+       "host": ["__BASE__"],
+       "path": ["a"],
+       "query": [{"key":"ten","value":"a&b=c#d"},{"key":"k=1&2#","value":"x=y %26"}]
+      }
+     }
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a?ten=a%26b=c%23d&k%3D1%262%23=x=y%20%26 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A"],
+   "tests": [],
+   "console": [
+    [
+     "log",
+     "http://127.0.0.1:4242/a?ten=a%26b=c%23d&k%3D1%262%23=x=y %26",
+     "ten=a%26b=c%23d&k%3D1%262%23=x=y %26",
+     "/a?ten=a%26b=c%23d&k%3D1%262%23=x=y %26"
+    ],
+    ["log","ten=a%26b=c%23d&k%3D1%262%23=x=y %26","ten=a%26b=c%23d","a&b=c#d"],
+    ["log","{{a&=#}}={{b&=#}}%26&x"]
+   ],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "dấu &, # và = trong body urlencoded",
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {"exec":["console.log(pm.request.body.toString(), pm.request.body.urlencoded.toString());"]}
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "body": {"mode":"urlencoded","urlencoded":[{"key":"ten","value":"a&b=c#d"},{"key":"k=1&2#","value":"x=y"}]}
+     }
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","application/x-www-form-urlencoded"],
+      ["Content-Length","36"]
+     ],
+     "body": "ten=a%26b%3Dc%23d&k%3D1%262%23=x%3Dy"
+    }
+   ],
+   "items": ["0 A"],
+   "tests": [],
+   "console": [["log","ten=a%26b=c%23d&k%3D1%262%23=x=y","ten=a%26b=c%23d&k%3D1%262%23=x=y"]],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "biến đường dẫn có đuôi",
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [{"listen":"prerequest","script":{"exec":["console.log(pm.request.url.getPath(), pm.request.url.toString());"]}}],
+     "request": {
+      "method": "GET",
+      "url": {"raw":"__BASE__/:id.json/b","host":["__BASE__"],"path":[":id.json","b"],"variable":[{"key":"id","value":"7"}]}
+     }
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /7.json/b HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A"],
+   "tests": [],
+   "console": [["log","/7.json/b","http://127.0.0.1:4242/7.json/b"]],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "biến đường dẫn đang tắt",
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [{"listen":"prerequest","script":{"exec":["console.log(pm.request.url.getPath(), pm.request.url.toString());"]}}],
+     "request": {
+      "method": "GET",
+      "url": {
+       "raw": "__BASE__/:id/b",
+       "host": ["__BASE__"],
+       "path": [":id","b"],
+       "variable": [{"key":"id","value":"1","disabled":true}]
+      }
+     }
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /1/b HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A"],
+   "tests": [],
+   "console": [["log","/1/b","http://127.0.0.1:4242/1/b"]],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "biến đường dẫn rỗng",
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [{"listen":"prerequest","script":{"exec":["console.log(pm.request.url.getPath(), pm.request.url.toString());"]}}],
+     "request": {
+      "method": "GET",
+      "url": {"raw":"__BASE__/:id/b","host":["__BASE__"],"path":[":id","b"],"variable":[{"key":"id","value":""}]}
+     }
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /:id/b HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A"],
+   "tests": [],
+   "console": [["log","/:id/b","http://127.0.0.1:4242/:id/b"]],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "biến đường dẫn trùng tên",
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [{"listen":"prerequest","script":{"exec":["console.log(pm.request.url.getPath(), pm.request.url.toString());"]}}],
+     "request": {
+      "method": "GET",
+      "url": {
+       "raw": "__BASE__/:id/b",
+       "host": ["__BASE__"],
+       "path": [":id","b"],
+       "variable": [{"key":"id","value":"1"},{"key":"id","value":"2"}]
+      }
+     }
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /2/b HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A"],
+   "tests": [],
+   "console": [["log","/2/b","http://127.0.0.1:4242/2/b"]],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "biến đường dẫn chưa khai báo",
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [{"listen":"prerequest","script":{"exec":["console.log(pm.request.url.getPath(), pm.request.url.toString());"]}}],
+     "request": {"method":"GET","url":{"raw":"__BASE__/:id/b","host":["__BASE__"],"path":[":id","b"],"variable":[]}}
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /:id/b HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A"],
+   "tests": [],
+   "console": [["log","/:id/b","http://127.0.0.1:4242/:id/b"]],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ }
+]

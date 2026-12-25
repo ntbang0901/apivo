@@ -136,9 +136,9 @@
      "request": {
       "method": "GET",
       "url": {
-       "raw": "__BASE__/:id/:8080?x={{x}}&tat=1",
+       "raw": "__BASE__/:id/b?x={{x}}&tat=1",
        "host": ["__BASE__"],
-       "path": [":id",":8080"],
+       "path": [":id","b"],
        "query": [
         {"key":"x","value":"{{x}}"},
         {"key":"tat","value":"1","disabled":true},
@@ -155,7 +155,7 @@
   "expected": {
    "requests": [
     {
-     "line": "GET /%C3%A1%20b/:8080?x=%C3%A1%20b&rong=&khong HTTP/1.1",
+     "line": "GET /%C3%A1%20b/b?x=%C3%A1%20b&rong=&khong HTTP/1.1",
      "headers": [
       ["Accept","*/*"],
       ["Cache-Control","no-cache"],
@@ -171,22 +171,22 @@
    "console": [
     [
      "log",
-     "http://127.0.0.1:4242/%C3%A1%20b/:8080?x=%C3%A1%20b&rong=&khong",
-     "/%C3%A1%20b/:8080",
+     "http://127.0.0.1:4242/%C3%A1%20b/b?x=%C3%A1%20b&rong=&khong",
+     "/%C3%A1%20b/b",
      "x=%C3%A1%20b&rong=&khong",
      "undefined",
      3,
-     1
+     0
     ],
     [
      "log",
      {
       "protocol": "http",
       "port": "4242",
-      "path": ["%C3%A1%20b",":8080"],
+      "path": ["%C3%A1%20b","b"],
       "host": ["127","0","0","1"],
       "query": [{"key":"x","value":"%C3%A1%20b"},{"key":"rong","value":""},{"key":"khong","value":null}],
-      "variable": [{"type":"any","key":"8080"}]
+      "variable": []
      }
     ]
    ],

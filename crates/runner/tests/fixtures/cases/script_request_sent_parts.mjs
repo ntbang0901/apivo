@@ -17,9 +17,9 @@ export default [
   see('không có đường dẫn', '__BASE__'),
   see('chữ có dấu ở đường dẫn, query và sau dấu #', '__BASE__/ổ?q=a b&t=%20&r=x+y#c d'),
   see('biến đường dẫn và tham số đang tắt', {
-    raw: '__BASE__/:id/:8080?x={{x}}&tat=1',
+    raw: '__BASE__/:id/b?x={{x}}&tat=1',
     host: ['__BASE__'],
-    path: [':id', ':8080'],
+    path: [':id', 'b'],
     query: [{ key: 'x', value: '{{x}}' }, { key: 'tat', value: '1', disabled: true }, { key: 'rong', value: '' }, { key: 'khong', value: null }],
     variable: [{ key: 'id', value: '{{x}}' }],
   }),

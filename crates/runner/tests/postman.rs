@@ -223,8 +223,10 @@ groups! {
     script_request_edits
     script_request_emptied
     script_request_sent
+    script_request_sent_parts
     script_request_sent_url
     script_request_substitute
+    script_request_text
     script_response
     script_run_request
     script_sandbox
