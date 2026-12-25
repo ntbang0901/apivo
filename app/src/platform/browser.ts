@@ -26,8 +26,8 @@ export const browserPlatform: Platform = {
   async notify(title, body) {
     toast(title, { description: body });
   },
-  onClosing: (save) => window.addEventListener('pagehide', () => void save()),
-  // Trình duyệt tự lo cửa sổ và menu của nó.
+  // Trình duyệt tự lo cửa sổ và menu của nó, và không đợi app làm gì trước khi đóng.
+  onClosing: () => {},
   quit: () => {},
   ready: () => {},
   setTheme: () => {},

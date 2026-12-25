@@ -44,6 +44,16 @@ test('một lần ghi bị treo không giữ app mở mãi', async () => {
   finish();
 });
 
+test('trang bị tải lại thì gửi lại lần ghi mà trình duyệt vừa hủy', async () => {
+  saveBeforeLeaving();
+  const write = vi.fn(() => Promise.reject(new TypeError('Load failed')));
+  writeLater('a', 100, write);
+  await vi.advanceTimersByTimeAsync(200);
+  expect(write).toHaveBeenCalledOnce();
+  window.dispatchEvent(new Event('pagehide'));
+  expect(write).toHaveBeenCalledTimes(2);
+});
+
 test('rời cửa sổ là ghi luôn, vì tắt từ Dock không báo trước cho app', () => {
   saveBeforeLeaving();
   const write = vi.fn(async () => {});
