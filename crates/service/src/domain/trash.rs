@@ -84,6 +84,7 @@ async fn restore(ctx: Ctx, params: RestoreItem) -> Result<Created, ApiError> {
         name: entry.name,
         place: place.clone(),
         path: origin.path,
+        detached: 0,
     };
     let id = ctx
         .files(move |files| match files.restore(&removed, &place) {

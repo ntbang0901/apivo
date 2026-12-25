@@ -3,6 +3,7 @@
 mod environment;
 mod example;
 mod group;
+mod link;
 mod request;
 mod settings;
 
@@ -15,6 +16,7 @@ use crate::compact;
 pub use environment::{EnvironmentDoc, VariableDoc};
 pub use example::{ExampleDoc, ExampleRequest, ExampleResponse};
 pub use group::{CollectionDoc, FolderDoc};
+pub use link::{LinkDoc, LinkPart};
 pub use request::{BodyDoc, BodyKind, PartDoc, PartKind, RequestDoc, SavedBody};
 pub use settings::{HttpChoice, SendSettings};
 

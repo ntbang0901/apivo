@@ -15,10 +15,10 @@ pub use convert::{
 };
 pub use doc::{
     AuthDoc, BodyDoc, BodyKind, CollectionDoc, Doc, EnvironmentDoc, ExampleDoc, ExampleRequest,
-    ExampleResponse, Field, FolderDoc, HttpChoice, Kind, PartDoc, PartKind, RequestDoc, SavedBody,
-    Scripts, SendSettings, VariableDoc,
+    ExampleResponse, Field, FolderDoc, HttpChoice, Kind, LinkDoc, LinkPart, PartDoc, PartKind,
+    RequestDoc, SavedBody, Scripts, SendSettings, VariableDoc,
 };
 pub use tree::{Tree, new_id};
 pub use workspace::{
-    Change, Entry, GLOBALS, Manifest, Place, Problem, Removed, StoreError, Workspace,
+    Change, Entry, GLOBALS, Manifest, Place, Placed, Problem, Removed, StoreError, Workspace,
 };

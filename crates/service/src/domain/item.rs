@@ -1,8 +1,8 @@
 //! Đọc và sửa từng phần tử của cây.
 
 use s1post_store::{
-    AuthDoc, Doc, Entry, Field, Kind, Place, Removed, Scripts, SendSettings, StoreError, Tree,
-    Workspace,
+    AuthDoc, Doc, Entry, Field, Kind, Place, Placed, Removed, Scripts, SendSettings, StoreError,
+    Tree, Workspace,
 };
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -17,6 +17,9 @@ pub(crate) fn routes() -> Vec<Route> {
         Route::new("item.create", create),
         Route::new("item.rename", rename),
         Route::new("item.move", relocate),
+        Route::new("item.putBack", put_back),
+        Route::new("item.link", link),
+        Route::new("item.relink", relink),
         Route::new("item.duplicate", duplicate),
         Route::new("item.remove", remove),
         Route::new("item.tree", tree),
@@ -190,8 +193,58 @@ struct MoveItems {
     place: Spot,
 }
 
-async fn relocate(ctx: Ctx, params: MoveItems) -> Result<(), ApiError> {
-    ctx.files(move |files| files.relocate(&params.ids, &params.place.into()))
+#[derive(Serialize, TS)]
+struct Moved {
+    /// Chỗ cũ của mọi phần tử đã đổi chỗ, để hoàn tác bằng `item.putBack`.
+    undo: Vec<Placed>,
+}
+
+async fn relocate(ctx: Ctx, params: MoveItems) -> Result<Moved, ApiError> {
+    ctx.files(move |files| {
+        let undo = files.relocate(&params.ids, &params.place.into())?;
+        Ok(Moved { undo })
+    })
+    .await
+}
+
+#[derive(Deserialize, TS)]
+struct PutBack {
+    places: Vec<Placed>,
+}
+
+async fn put_back(ctx: Ctx, params: PutBack) -> Result<(), ApiError> {
+    ctx.files(move |files| files.put_back(&params.places)).await
+}
+
+#[derive(Serialize, TS)]
+struct CreatedItems {
+    ids: Vec<String>,
+}
+
+/// Thêm bản liên kết của các phần tử này: mỗi request mới đi theo request gốc của nó.
+async fn link(ctx: Ctx, params: MoveItems) -> Result<CreatedItems, ApiError> {
+    ctx.files(move |files| {
+        let mut place: Place = params.place.into();
+        let mut ids = vec![];
+        for id in &params.ids {
+            let copy = files.tree(id)?.as_links();
+            ids.push(files.insert(&copy, &place)?);
+            place.index = place.index.map(|index| index + 1);
+        }
+        Ok(CreatedItems { ids })
+    })
+    .await
+}
+
+#[derive(Deserialize, TS)]
+struct Relink {
+    id: String,
+    /// Request sẽ làm bản gốc.
+    to: String,
+}
+
+async fn relink(ctx: Ctx, params: Relink) -> Result<(), ApiError> {
+    ctx.files(move |files| files.relink(&params.id, &params.to))
         .await
 }
 
@@ -246,6 +299,8 @@ struct RemoveItems {
 struct RemovedItems {
     /// ID trong thùng rác, để hoàn tác.
     trash: Vec<String>,
+    /// Số bản liên kết ở nơi khác đã được tách ra thành request riêng.
+    detached: usize,
 }
 
 async fn remove(ctx: Ctx, params: RemoveItems) -> Result<RemovedItems, ApiError> {
@@ -272,7 +327,10 @@ async fn remove(ctx: Ctx, params: RemoveItems) -> Result<RemovedItems, ApiError>
     ctx.emit(AppEvent::TrashChanged);
     match failure {
         Some(error) => Err(error.into()),
-        None => Ok(RemovedItems { trash }),
+        None => Ok(RemovedItems {
+            trash,
+            detached: removed.iter().map(|item| item.detached).sum(),
+        }),
     }
 }
 

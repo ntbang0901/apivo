@@ -9,9 +9,10 @@ use std::{
 };
 
 use super::{
-    COLLECTIONS, Change, ENVIRONMENTS, Entry, FORMAT, GLOBALS, MANIFEST, Manifest, StoreError,
-    Workspace,
+    COLLECTIONS, Change, ENVIRONMENTS, Entry, FORMAT, GLOBALS, MANIFEST, Manifest, Removed,
+    StoreError, Workspace,
     disk::{self, Loaded},
+    link,
     naming::{COLLECTION_FILE, EXTENSION, FOLDER_FILE},
 };
 use crate::{CollectionDoc, Doc, EnvironmentDoc, FolderDoc, Kind, RequestDoc};
@@ -47,6 +48,32 @@ impl Workspace {
         Ok(workspace)
     }
 
+    /// Xem một phần tử trong thùng rác như một workspace chỉ có nó, mà không đưa nó về.
+    pub fn peek(removed: &Removed) -> Result<Self, StoreError> {
+        let root = removed.path.parent().unwrap_or(&removed.path).to_owned();
+        let mut scan = Scan {
+            root: root.clone(),
+            old: HashMap::new(),
+            entries: HashMap::new(),
+        };
+        let id = match removed.kind {
+            Kind::Collection | Kind::Folder => scan.group(removed.kind, &removed.path, None)?,
+            Kind::Request | Kind::Environment => scan.file(removed.kind, &removed.path, None)?,
+        };
+        let mut entries = scan.entries;
+        link::join(&mut entries);
+        let mut workspace = Self {
+            root,
+            manifest: Manifest::default(),
+            entries,
+            collections: vec![id],
+            environments: vec![],
+            unseen: Change::default(),
+        };
+        workspace.show_kept(link::Bonds::read(&removed.path));
+        Ok(workspace)
+    }
+
     /// Đọc lại những file đã đổi trên đĩa và cho biết cái gì khác trước.
     pub fn reload(&mut self) -> Result<Change, StoreError> {
         let mut scan = Scan {
@@ -61,7 +88,8 @@ impl Workspace {
         let collections = scan.collections()?;
         let environments = scan.environments()?;
         scan.globals()?;
-        let entries = scan.entries;
+        let mut entries = scan.entries;
+        link::join(&mut entries);
 
         let mut change = Change::default();
         for (id, entry) in &entries {
@@ -188,6 +216,9 @@ impl Scan<'_> {
         }
         entry.parent = parent.map(str::to_owned);
         entry.children = vec![];
+        entry.doc = entry.raw.clone();
+        entry.revision.clone_from(&entry.file);
+        entry.lost_origin = false;
         let id = entry.id.clone();
         self.entries.insert(id.clone(), entry);
         Ok(id)
@@ -219,16 +250,21 @@ fn read(kind: Kind, path: &Path, stamp: Stamp) -> Result<Entry, StoreError> {
             Err(problem) => (empty(kind, shown), Some(problem)),
         }
     };
+    let doc = Arc::new(loaded.doc);
+    let file = disk::revision(&bytes);
     Ok(Entry {
         id: loaded.id.unwrap_or_default(),
         parent: None,
         kind,
         path: path.to_owned(),
         order: loaded.order.unwrap_or(LAST),
-        doc: Arc::new(loaded.doc),
-        revision: disk::revision(&bytes),
+        raw: doc.clone(),
+        doc,
+        revision: file.clone(),
+        file,
         children: vec![],
         problem,
+        lost_origin: false,
         stamp,
     })
 }

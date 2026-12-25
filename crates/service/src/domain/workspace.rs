@@ -184,8 +184,18 @@ pub(crate) struct TreeNode {
     pub status: Option<String>,
     pub color: Option<String>,
     pub examples: Vec<ExampleNode>,
+    /// Bản gốc mà request này theo.
+    #[ts(optional = nullable)]
+    pub link: Option<LinkNode>,
     /// Vì sao không đọc được file. Phần tử hỏng vẫn hiện để người dùng sửa.
     pub problem: Option<FileProblem>,
+}
+
+#[derive(Clone, Serialize, TS)]
+pub(crate) struct LinkNode {
+    to: String,
+    /// Không còn thấy bản gốc trong workspace.
+    lost: bool,
 }
 
 #[derive(Clone, Serialize, TS)]
@@ -220,6 +230,7 @@ impl TreeNode {
             status: None,
             color: None,
             examples: vec![],
+            link: None,
             problem: entry.problem.as_ref().map(|problem| FileProblem {
                 message: problem.message.clone(),
                 line: problem.line,
@@ -238,6 +249,10 @@ impl TreeNode {
                 node.method = Some(doc.method.clone());
                 node.url = Some(doc.url.clone());
                 node.tags = doc.tags.clone();
+                node.link = doc.link.as_ref().map(|link| LinkNode {
+                    to: link.to.clone(),
+                    lost: entry.lost_origin,
+                });
                 node.examples = doc
                     .examples
                     .iter()

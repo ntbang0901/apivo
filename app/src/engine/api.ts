@@ -180,6 +180,8 @@ export type CreateWorkspace = { path: string, name: string, };
 
 export type Created = { id: string, };
 
+export type CreatedItems = { ids: Array<string>, };
+
 /**
  * Một phần tử của workspace.
  */
@@ -369,6 +371,31 @@ export type Language = "vi" | "en";
 export type Level = "log" | "info" | "warn" | "error" | "debug";
 
 /**
+ * Cho biết request này lấy nội dung từ một request khác.
+ */
+export type LinkDoc = { 
+/**
+ * ID của bản gốc.
+ */
+to: string, 
+/**
+ * Những phần viết riêng. Phần không có ở đây thì đọc từ bản gốc, và không nằm trong file này.
+ */
+own: Array<LinkPart>, };
+
+export type LinkNode = { to: string, 
+/**
+ * Không còn thấy bản gốc trong workspace.
+ */
+lost: boolean, };
+
+/**
+ * Một phần của request theo bản gốc hoặc viết riêng được. Mỗi phần ứng với một mục người dùng
+ * thấy trong khung soạn.
+ */
+export type LinkPart = "name" | "address" | "params" | "auth" | "headers" | "body" | "scripts" | "settings" | "docs" | "examples";
+
+/**
  * Giá trị riêng của máy này cho một biến.
  */
 export type LocalValue = { name: string, 
@@ -378,6 +405,12 @@ export type LocalValue = { name: string,
 value: JsonValue | null, secret: boolean, removed: boolean, };
 
 export type MoveItems = { ids: Array<string>, place: Spot, };
+
+export type Moved = { 
+/**
+ * Chỗ cũ của mọi phần tử đã đổi chỗ, để hoàn tác bằng `item.putBack`.
+ */
+undo: Array<Placed>, };
 
 export type NodesParams = { ids: Array<string>, };
 
@@ -420,6 +453,15 @@ export type PartDoc = { name: string, type: PartKind, value: string, files: Arra
 
 export type PartKind = "text" | "file";
 
+/**
+ * Chỗ đứng cũ của một phần tử, để hoàn tác một lần chuyển hay sắp xếp.
+ */
+export type Placed = { id: string, parent: string | null, 
+/**
+ * `null` khi file không ghi thứ tự, nên phần tử đứng cuối.
+ */
+order: number | null, };
+
 export type PreviewHeader = { name: string, value: string, secret: boolean, 
 /**
  * App tự thêm, người dùng không gõ.
@@ -457,6 +499,8 @@ tunnel: boolean, };
 
 export type PurgeItems = { ids: Array<string>, };
 
+export type PutBack = { places: Array<Placed>, };
+
 export type ReadResponse = { id: string, 
 /**
  * Phần thụt vào của mỗi cấp. Có thì trả về bản đã làm đẹp, nếu đọc được nội dung.
@@ -470,6 +514,12 @@ export type RecentWorkspace = { id: string, path: string, name: string, openedAt
 
 export type RefusedCookieView = { name: string, reason: string, };
 
+export type Relink = { id: string, 
+/**
+ * Request sẽ làm bản gốc.
+ */
+to: string, };
+
 export type RemoveDraft = { id: string, };
 
 export type RemoveHistory = { ids: Array<number>, };
@@ -480,7 +530,11 @@ export type RemovedItems = {
 /**
  * ID trong thùng rác, để hoàn tác.
  */
-trash: Array<string>, };
+trash: Array<string>, 
+/**
+ * Số bản liên kết ở nơi khác đã được tách ra thành request riêng.
+ */
+detached: number, };
 
 export type RenameItem = { id: string, name: string, };
 
@@ -488,6 +542,10 @@ export type RenameItem = { id: string, name: string, };
  * Một HTTP request như người dùng soạn, còn nguyên `{{biến}}`.
  */
 export type RequestDoc = { name: string, 
+/**
+ * Có thì nội dung ở đây đã được ghép từ bản gốc.
+ */
+link?: LinkDoc | null, 
 /**
  * Markdown.
  */
@@ -696,6 +754,10 @@ export type TreeNode = { id: string, kind: Kind, name: string, parent: string | 
  */
 method: string | null, url: string | null, tags: Array<string>, status: string | null, color: string | null, examples: Array<ExampleNode>, 
 /**
+ * Bản gốc mà request này theo.
+ */
+link?: LinkNode | null, 
+/**
  * Vì sao không đọc được file. Phần tử hỏng vẫn hiện để người dùng sửa.
  */
 problem: FileProblem | null, };
@@ -765,8 +827,11 @@ export interface Api {
   'item.duplicate': { params: DuplicateItem; result: Created };
   'item.insert': { params: InsertTree; result: Created };
   'item.lineage': { params: ItemId; result: Array<ParentLevel> };
-  'item.move': { params: MoveItems; result: null };
+  'item.link': { params: MoveItems; result: CreatedItems };
+  'item.move': { params: MoveItems; result: Moved };
+  'item.putBack': { params: PutBack; result: null };
   'item.read': { params: ItemId; result: ItemView };
+  'item.relink': { params: Relink; result: null };
   'item.remove': { params: RemoveItems; result: RemovedItems };
   'item.rename': { params: RenameItem; result: Saved };
   'item.save': { params: SaveItem; result: Saved };

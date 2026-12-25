@@ -5,6 +5,7 @@
 
 mod disk;
 mod edit;
+mod link;
 mod load;
 mod naming;
 
@@ -20,7 +21,7 @@ use serde_json::{Map, Value};
 
 use crate::{Doc, Kind, Tree, tree::new_id};
 
-pub use edit::Removed;
+pub use edit::{Placed, Removed};
 
 pub(crate) const MANIFEST: &str = "s1post.yaml";
 pub(crate) const COLLECTIONS: &str = "collections";
@@ -71,11 +72,18 @@ pub struct Entry {
     /// File chứa phần tử. Với collection và folder, đây là file mô tả nằm trong thư mục của nó.
     pub path: PathBuf,
     pub order: i64,
+    /// Đủ mọi phần, kể cả phần lấy từ bản gốc.
     pub doc: Arc<Doc>,
-    /// Đổi mỗi khi nội dung file đổi.
+    /// Đổi mỗi khi nội dung đổi. Bản liên kết đổi theo cả bản gốc.
     pub revision: String,
     pub children: Vec<String>,
     pub problem: Option<Problem>,
+    /// Là bản liên kết mà bản gốc không còn, hoặc các bản theo nhau thành vòng.
+    pub lost_origin: bool,
+    /// Đúng những gì nằm trong file.
+    raw: Arc<Doc>,
+    /// Dấu nhận ra nội dung file, đứng đầu trong `revision`.
+    file: String,
     stamp: load::Stamp,
 }
 
