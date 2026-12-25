@@ -17,6 +17,7 @@ import { createRequire } from 'node:module';
 import { createServer } from 'node:net';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { printed } from '../../../runner/tests/fixtures/shown.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const oracle = process.env.ORACLE;
@@ -24,9 +25,6 @@ if (!oracle) throw new Error('thiếu biến ORACLE');
 const load = createRequire(join(oracle, 'x.js'));
 const runtime = load('postman-runtime');
 const sdk = load('postman-collection');
-const inspect = { exports: {} };
-new Function('module', 'exports', readFileSync(join(here, '../../js/src/inspect.js'), 'utf8'))(inspect, inspect.exports);
-const { encode } = inspect.exports;
 
 // Cổng do hệ điều hành cấp nên mỗi lần một khác; ghi ra file thì đổi thành số cố định.
 const PORT = '4242';
@@ -117,7 +115,7 @@ async function run(test) {
         assertion: (_cursor, all) => all.forEach((a) => seen.tests.push({ index: a.index, name: a.name, status: a.skipped ? 'skipped' : a.passed ? 'passed' : 'failed', error: failure(a.error) })),
         console: (_cursor, level, ...values) => {
           // Cảnh báo "sắp bỏ" của Postman không có nghĩa gì với s1post.
-          if (!(level === 'warn' && String(values[0]).startsWith('Using "'))) seen.console.push([level, ...values.map((value) => encode(value))]);
+          if (!(level === 'warn' && String(values[0]).startsWith('Using "'))) seen.console.push([level, ...values.map((value) => printed(value))]);
         },
         exception: (_cursor, error) => {
           seen.error ??= failure(error);

@@ -209,7 +209,7 @@ console.log(pm.response.json(), responseBody.length, responseBody.charCodeAt(0))
 
 //// big_numbers_json
 //: reply: {"status":200,"headers":[["Content-Type","application/json"]],"body":"{\"id\":12345678901234567890,\"f\":1.10,\"e\":1e3,\"neg\":-0,\"dup\":1,\"dup\":2,\"__proto__\":{\"x\":1},\"\":0}"}
-const j = pm.response.json(); console.log(j, j.id, j.x, Object.keys(j)); pm.environment.set('id', j.id); pm.environment.set('all', j);
+const j = pm.response.json(); console.log(j.id, j.f, j.e, j.neg, j.dup, j[''], j.x, Object.keys(j)); pm.environment.set('id', j.id); pm.environment.set('all', j);
 
 //// jsonp
 //: reply: {"status":200,"headers":[["Content-Type","application/javascript"]],"body":"cb({\"a\":1});"}
