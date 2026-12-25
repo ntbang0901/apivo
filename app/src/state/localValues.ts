@@ -1,0 +1,34 @@
+import { useEffect } from 'react';
+import { create } from 'zustand';
+import type { JsonValue, LocalValue } from '@/engine/api';
+import { call } from '@/engine/client';
+import { onEngine } from './events';
+
+const NONE: LocalValue[] = [];
+
+const useCache = create<{ lists: Record<string, LocalValue[]>; version: number }>(() => ({
+  lists: {},
+  version: 0,
+}));
+
+const refresh = () => useCache.setState(({ version }) => ({ version: version + 1 }));
+onEngine('valuesChanged', refresh);
+onEngine('resync', refresh);
+
+/** Giá trị riêng của máy này trong một collection, một môi trường hoặc `globals`. */
+export function useLocalValues(scope: string): LocalValue[] {
+  const version = useCache((state) => state.version);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `version` đổi nghĩa là phải đọc lại
+  useEffect(() => {
+    call('variables.local', { scope })
+      .then((list) => useCache.setState(({ lists }) => ({ lists: { ...lists, [scope]: list } })))
+      .catch(() => {});
+  }, [scope, version]);
+  return useCache((state) => state.lists[scope]) ?? NONE;
+}
+
+/** Giá trị bất kỳ dưới dạng chữ, như khi nó được thay vào request. */
+export function valueText(value: JsonValue | null): string {
+  if (value === null) return '';
+  return typeof value === 'string' ? value : JSON.stringify(value);
+}

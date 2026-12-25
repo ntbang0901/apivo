@@ -1,0 +1,114 @@
+import type { AppSettings, Doc, TreeNode } from '@/engine/api';
+import { blankSettings } from '@/state/blank';
+import { useDocs } from '@/state/docs';
+import { useSettings } from '@/state/settings';
+import { fillTree } from '@/state/tree';
+
+/** Cài đặt như lúc app vừa cài xong. */
+export const appSettings = (change: Partial<AppSettings> = {}): AppSettings => ({
+  theme: 'system',
+  language: 'vi',
+  zoom: 100,
+  requestLayout: 'rows',
+  previewTabs: true,
+  confirmClose: true,
+  autoSave: false,
+  editor: {
+    fontFamily: '',
+    fontSize: 12,
+    indent: 2,
+    useTabs: false,
+    wordWrap: true,
+    lineNumbers: true,
+    closeBrackets: true,
+    vim: false,
+  },
+  send: {
+    ...blankSettings(),
+    httpVersion: '1.1',
+    verifyTls: true,
+    followRedirects: true,
+    maxRedirects: 10,
+    keepMethod: false,
+    keepAuthorization: false,
+    sendReferer: true,
+    encodeUrl: true,
+    useCookies: true,
+    alwaysSendBody: false,
+    lenientParsing: false,
+    serverCipherOrder: false,
+    timeoutMs: 0,
+  },
+  scriptTimeoutMs: 0,
+  maxResponseMb: 200,
+  sendNoCache: true,
+  requestIdHeader: '',
+  files: { allowOutside: false },
+  proxy: {
+    mode: 'system',
+    kind: 'http',
+    host: '',
+    port: 8080,
+    username: '',
+    bypass: [],
+    tunnel: false,
+  },
+  certificates: [],
+  caFiles: [],
+  tlsKeyLog: '',
+  history: { enabled: true, saveResponses: true, keep: 1000 },
+  shortcuts: {},
+  ...change,
+});
+
+export interface Item {
+  id: string;
+  doc: Doc;
+  parent?: string;
+  /** Đang mở trong một tab. */
+  open?: boolean;
+}
+
+/**
+ * Đặt sẵn cây, phần tử đang mở và cài đặt, như khi app vừa khởi động xong. Phần tử cha phải đứng
+ * trước phần tử con.
+ */
+export function fillWorld(items: Item[] = [], settings: Partial<AppSettings> = {}): void {
+  const nodes = Object.fromEntries(items.map((item) => [item.id, nodeFor(item)]));
+  for (const { id, parent } of items) {
+    if (parent) nodes[parent]?.children.push(id);
+  }
+  const roots = (kind: Doc['kind']) =>
+    items.filter(({ doc, parent }) => doc.kind === kind && !parent).map(({ id }) => id);
+  fillTree({ collections: roots('collection'), environments: roots('environment'), nodes });
+  const open = items.filter((item) => item.open);
+  useDocs.setState({
+    docs: Object.fromEntries(
+      open.map(({ id, doc }) => [
+        id,
+        { id, doc, saved: { doc, revision: '1' }, parent: null, dirty: false, outside: null },
+      ]),
+    ),
+    problems: {},
+  });
+  useSettings.setState(appSettings(settings), true);
+}
+
+function nodeFor({ id, doc, parent }: Item): TreeNode {
+  const request = doc.kind === 'request' ? doc : null;
+  return {
+    id,
+    kind: doc.kind,
+    name: doc.name,
+    parent: parent ?? null,
+    children: [],
+    revision: '1',
+    method: request?.method ?? null,
+    url: request?.url ?? null,
+    tags: 'tags' in doc ? doc.tags : [],
+    status: doc.kind === 'collection' ? doc.status : null,
+    color: doc.kind === 'environment' ? doc.color : null,
+    examples: [],
+    problem: null,
+  };
+}
