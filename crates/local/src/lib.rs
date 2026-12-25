@@ -4,6 +4,7 @@
 //! workspace. Nhờ vậy commit workspace lên Git không kéo theo token hay kết quả của ai.
 
 mod cookies;
+mod drafts;
 mod history;
 mod seal;
 mod secrets;
