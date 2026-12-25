@@ -40,9 +40,9 @@ class PostmanResponse extends PostmanProperty {
   }
 
   details() {
-    if (this.code === undefined) return undefined;
     const standardName = NAMES[this.code];
-    const out = { code: this.code };
+    const out = {};
+    if (this.code !== undefined) out.code = this.code;
     if (this.reason()) out.name = this.reason();
     if (standardName) Object.assign(out, { detail: '', standardName });
     return out;

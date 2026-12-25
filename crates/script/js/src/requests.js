@@ -47,7 +47,7 @@ function headerJson(headers, typed) {
     else out.splice(at, out.length, header, ...out.slice(at + 1).filter((other) => !isOld(other)));
   }
   // Script gán null thì trên dây là chữ "null".
-  return out.map((header) => (header.value === null && !typed.has(header) ? { ...plain(header), value: 'null' } : plain(header)));
+  return out.map((header) => (header.value === null ? { ...plain(header), value: 'null' } : plain(header)));
 }
 
 // Postman gửi `raw` là object dưới dạng JSON, dù `body.toString()` chỉ cho ra "[object Object]".

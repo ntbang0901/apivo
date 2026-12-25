@@ -43,19 +43,20 @@ class PostmanRequestBody extends PropertyBase {
 
   constructor(options) {
     super();
-    this.update(options);
+    if (options) this.update(options);
   }
 
   update(options) {
     const source = typeof options === 'string' ? { mode: MODES.raw, raw: options } : options;
     // Không có `mode` thì Postman coi như không có body, dù có `raw`.
-    if (!source?.mode) return;
+    if (!source.mode) return;
     const { urlencoded, formdata, file } = source;
     // Mẫu mã phổ biến ghi mode là 'application/json' hay 'text'; Postman gửi các body đó như `raw`.
     this.mode = MODES[String(source.mode).toLowerCase()] ?? MODES.raw;
     this.raw = source.raw ?? (this.mode === MODES.raw ? '' : undefined);
-    this.urlencoded = urlencoded ? new PostmanPropertyList(PostmanQueryParam, this, urlencoded) : undefined;
-    this.formdata = formdata ? new PostmanPropertyList(PostmanFormParam, this, formdata) : undefined;
+    const list = (Type, mode, items) => (items || this.mode === mode ? new PostmanPropertyList(Type, this, items) : undefined);
+    this.urlencoded = list(PostmanQueryParam, MODES.urlencoded, urlencoded);
+    this.formdata = list(PostmanFormParam, MODES.formdata, formdata);
     this.file = typeof file === 'string' ? { src: file } : file;
     this.graphql = source.graphql ?? (this.mode === MODES.graphql ? {} : undefined);
     this.options = source.options;
@@ -73,7 +74,7 @@ class PostmanRequestBody extends PropertyBase {
     if (!this.mode || content === undefined || content === null) return true;
     if (this.mode === MODES.raw) return text(content) === '';
     if (this.mode === MODES.file) return !(content.src || content.content);
-    return typeof content.count === 'function' ? content.count() === 0 : false;
+    return typeof content.count === 'function' ? content.count() === 0 : Object.keys(content).length === 0;
   }
 
   toJSON() {

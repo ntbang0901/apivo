@@ -66,7 +66,8 @@ impl RequestDef {
             },
             "body" => {
                 self.body = BodyDef::from_value(value);
-                return self.body.is_some() || value.is_null();
+                // `null` được giữ ở `extra`: script phân biệt nó với thiếu hẳn `body`.
+                return self.body.is_some();
             }
             "auth" => self.auth = auth::read(value, &mut self.extra),
             "proxy" => self.proxy = present(),

@@ -217,8 +217,10 @@ groups! {
     script_legacy
     script_request
     script_request_auth
+    script_request_auth_flat
     script_request_body
     script_request_body_empty
+    script_request_body_lists
     script_request_cleared
     script_request_edits
     script_request_emptied

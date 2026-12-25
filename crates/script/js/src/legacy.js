@@ -12,7 +12,7 @@ function legacyRequest(input) {
   const request = new PostmanRequest(input.request);
   const { body } = request;
   let data = {};
-  if (body?.mode === 'raw') data = body.toString();
+  if (body?.mode === 'raw') data = body.toString() || {};
   else if (body?.urlencoded || body?.formdata) data = body[body.mode].toObject(true);
   return {
     id: input.info.requestId,

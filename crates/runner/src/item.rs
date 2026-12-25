@@ -59,7 +59,7 @@ impl Session {
             step,
             turn,
             scopes,
-            request: step.request.to_value(),
+            request: view::request(&step.request, None),
             next: None,
             tests: vec![],
             scripts: ScriptCount::default(),
@@ -330,7 +330,7 @@ impl Work<'_> {
         let mut missing = vec![];
         let mut resolved = def.resolve(&variables, &mut missing);
         strip_json_comments(&mut resolved);
-        self.request = resolved.to_value();
+        self.request = view::request(&resolved, None);
         let sends_body = sends_body(&resolved.method, settings);
         let missing = missing_in_use(&resolved, sends_body, missing);
         if !missing.is_empty() {

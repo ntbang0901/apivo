@@ -14,7 +14,7 @@ function createPm({ input, native, host, current, scopes, state }) {
   const { info } = input;
   const chai = () => require('#expect').chai();
   const withAssertions = (target) => {
-    Object.defineProperty(target, 'to', { get: () => chai().expect(target).to, configurable: true, enumerable: true });
+    Object.defineProperty(target, 'to', { get: () => chai().expect(target).to, configurable: true });
     return target;
   };
 

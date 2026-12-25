@@ -53,6 +53,11 @@ pub(crate) fn reply(exchange: &Exchange, cookies: Vec<Cookie>) -> SendReply {
 /// Request đã gửi như script `test` nhìn thấy: URL đúng như trên dây, header người dùng gõ đứng
 /// trước, header tự thêm đứng sau và có dấu `system`.
 pub(crate) fn request(def: &RequestDef, sent: Option<(&WireUrl, &Headers)>) -> Value {
+    let mut def = def.clone();
+    for header in &mut def.headers {
+        // Header không có giá trị đi ra dây là chuỗi rỗng, nên script cũng thấy chuỗi rỗng.
+        header.value.get_or_insert_default();
+    }
     let Some((url, sent)) = sent else {
         return def.to_value();
     };
@@ -77,12 +82,9 @@ pub(crate) fn request(def: &RequestDef, sent: Option<(&WireUrl, &Headers)>) -> V
         disabled: false,
         extra: Extra::from_iter([("system".to_owned(), Value::Bool(true))]),
     }));
-    RequestDef {
-        url: sent_url(url),
-        headers,
-        ..def.clone()
-    }
-    .to_value()
+    def.url = sent_url(url);
+    def.headers = headers;
+    def.to_value()
 }
 
 fn sent_url(wire: &WireUrl) -> UrlDef {
@@ -97,8 +99,6 @@ fn sent_url(wire: &WireUrl) -> UrlDef {
         auth,
         host: Some(wire.bracketed_host()),
         port: wire.port.map(|port| port.to_string()),
-        // Đoạn như `:80` trong đường dẫn đã gửi là chữ thật, không phải chỗ điền biến nữa.
-        variables: vec![],
         ..UrlDef::parse(&format!("http://h{after_host}"))
     }
 }
