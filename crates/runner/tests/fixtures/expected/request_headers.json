@@ -1255,5 +1255,72 @@
    "environment": [],
    "globals": []
   }
+ },
+ {
+  "name": "content-type gõ chữ thường giữ nguyên cách viết khi app thay giá trị",
+  "collection": {
+   "item": [
+    {
+     "name": "urlencoded",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "header": [{"key":"content-type","value":"text/x"},{"key":"X-A","value":"1"}],
+      "body": {"mode":"urlencoded","urlencoded":[{"key":"a","value":"1"}]}
+     }
+    },
+    {
+     "name": "formdata",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "header": [{"key":"content-type","value":"text/x"},{"key":"X-A","value":"1"}],
+      "body": {"mode":"formdata","formdata":[{"key":"a","value":"1","type":"text"}]}
+     }
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["content-type","application/x-www-form-urlencoded"],
+      ["X-A","1"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","3"]
+     ],
+     "body": "a=1"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["content-type","multipart/form-data; boundary=__BOUNDARY__"],
+      ["X-A","1"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"a\"\r\n\r\n1\r\n--__BOUNDARY__--\r\n"
+    }
+   ],
+   "items": ["0 urlencoded","0 formdata"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
  }
 ]

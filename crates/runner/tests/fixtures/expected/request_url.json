@@ -1542,5 +1542,130 @@
    "environment": [{"key":"base","value":"http://127.0.0.1:4242"},{"key":"v","value":"a&b#c"}],
    "globals": []
   }
+ },
+ {
+  "name": "Authorization lấy từ URL đứng sau Content-Type của form",
+  "environment": [{"key":"base","value":"__BASE__"}],
+  "collection": {
+   "event": [{"listen":"prerequest","script":{"exec":["pm.environment.set('port', pm.environment.get('base').split(':')[2]);"]}}],
+   "item": [
+    {
+     "name": "raw 0",
+     "request": {"method":"POST","url":"http://user:pass@127.0.0.1:{{port}}/a","body":{"mode":"raw","raw":"x"}}
+    },
+    {
+     "name": "raw 1",
+     "request": {
+      "method": "POST",
+      "url": "http://user:pass@127.0.0.1:{{port}}/a",
+      "body": {"mode":"raw","raw":"{}","options":{"raw":{"language":"json"}}}
+     }
+    },
+    {
+     "name": "urlencoded 2",
+     "request": {
+      "method": "POST",
+      "url": "http://user:pass@127.0.0.1:{{port}}/a",
+      "body": {"mode":"urlencoded","urlencoded":[{"key":"a","value":"1"}]}
+     }
+    },
+    {
+     "name": "formdata 3",
+     "request": {
+      "method": "POST",
+      "url": "http://user:pass@127.0.0.1:{{port}}/a",
+      "body": {"mode":"formdata","formdata":[{"key":"a","value":"1","type":"text"}]}
+     }
+    },
+    {
+     "name": "file 4",
+     "request": {"method":"POST","url":"http://user:pass@127.0.0.1:{{port}}/a","body":{"mode":"file","file":{"src":"f.txt"}}}
+    }
+   ]
+  },
+  "files": {"f.txt":"nội dung"},
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","text/plain"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Authorization","Basic dXNlcjpwYXNz"],
+      ["Content-Length","1"]
+     ],
+     "body": "x"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","application/json"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Authorization","Basic dXNlcjpwYXNz"],
+      ["Content-Length","2"]
+     ],
+     "body": "{}"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","application/x-www-form-urlencoded"],
+      ["Authorization","Basic dXNlcjpwYXNz"],
+      ["Content-Length","3"]
+     ],
+     "body": "a=1"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"],
+      ["Authorization","Basic dXNlcjpwYXNz"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"a\"\r\n\r\n1\r\n--__BOUNDARY__--\r\n"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Authorization","Basic dXNlcjpwYXNz"],
+      ["Content-Length","10"],
+      ["Content-Type","text/plain"]
+     ],
+     "body": "nội dung"
+    }
+   ],
+   "items": ["0 raw 0","0 raw 1","0 urlencoded 2","0 formdata 3","0 file 4"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [{"key":"base","value":"http://127.0.0.1:4242"},{"key":"port","value":"4242"}],
+   "globals": []
+  }
  }
 ]

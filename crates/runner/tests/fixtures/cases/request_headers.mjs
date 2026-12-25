@@ -120,4 +120,13 @@ export default [
       ],
     },
   },
+  {
+    name: 'content-type gõ chữ thường giữ nguyên cách viết khi app thay giá trị',
+    collection: {
+      item: [
+        { mode: 'urlencoded', urlencoded: [{ key: 'a', value: '1' }] },
+        { mode: 'formdata', formdata: [{ key: 'a', value: '1', type: 'text' }] },
+      ].map((body) => ({ name: body.mode, request: { method: 'POST', url: '__BASE__/a', header: [{ key: 'content-type', value: 'text/x' }, { key: 'X-A', value: '1' }], body } })),
+    },
+  },
 ];

@@ -61,8 +61,12 @@ impl Draft {
         // Người dùng tắt header tự thêm chính là để gửi đúng giá trị mình gõ.
         let wanted = !hidden.iter().any(|name| name == "content-type");
         if let Some(kind) = payload.content_type.filter(|_| wanted) {
-            if headers.contains(CONTENT_TYPE) {
-                headers.set(CONTENT_TYPE, kind.value);
+            let typed = headers
+                .iter()
+                .find(|h| h.name.eq_ignore_ascii_case(CONTENT_TYPE));
+            if let Some(name) = typed.map(|header| header.name.clone()) {
+                // Chỉ thay giá trị: tên header vẫn viết như người dùng đã gõ.
+                headers.set(name, kind.value);
             } else {
                 // Luôn thêm trước khi ký, vì vài kiểu ký cần biết loại body.
                 headers.push(CONTENT_TYPE, kind.value);
@@ -90,10 +94,7 @@ impl Draft {
     /// Thêm các header tự sinh sau khi ký, theo đúng thứ tự Postman gửi.
     pub fn finish(&self, request: &mut Request, identity: &Identity) {
         let late_type = self.take_late_type(&mut request.headers);
-        let (after_signature, last) = match self.place {
-            Some(Place::Last | Place::AfterLength) => (None, late_type),
-            _ => (late_type, None),
-        };
+        let type_at = |place| late_type.clone().filter(|_| self.place == Some(place));
         let length = (self.place == Some(Place::AfterLength)).then(|| request.body.len());
         let host = request.url.host_header();
         let from_url = basic_from_url(&request.url);
@@ -103,7 +104,7 @@ impl Draft {
                 request.headers.push(name, value);
             }
         };
-        add(CONTENT_TYPE, after_signature);
+        add(CONTENT_TYPE, type_at(Place::AfterSignature));
         add("User-Agent", Some(identity.user_agent.clone()));
         add("Accept", Some("*/*".to_owned()));
         add("Cache-Control", Some("no-cache".to_owned()));
@@ -113,9 +114,10 @@ impl Draft {
         add("Host", Some(host));
         add("Accept-Encoding", Some("gzip, deflate, br".to_owned()));
         add("Connection", Some("keep-alive".to_owned()));
+        add(CONTENT_TYPE, type_at(Place::Last));
         add("Authorization", from_url);
         add("Content-Length", length.map(|length| length.to_string()));
-        add(CONTENT_TYPE, last);
+        add(CONTENT_TYPE, type_at(Place::AfterLength));
     }
 
     /// Thứ tự header cho lần gửi lại sau khi ký, tính từ những gì đã gửi. Postman giữ thứ tự cũ,

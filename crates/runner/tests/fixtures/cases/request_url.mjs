@@ -154,4 +154,19 @@ export default [
       ],
     },
   },
+  {
+    name: 'Authorization lấy từ URL đứng sau Content-Type của form',
+    environment: { base: B },
+    collection: {
+      event: getWithPort().event,
+      item: [
+        { mode: 'raw', raw: 'x' },
+        { mode: 'raw', raw: '{}', options: { raw: { language: 'json' } } },
+        { mode: 'urlencoded', urlencoded: [{ key: 'a', value: '1' }] },
+        { mode: 'formdata', formdata: [{ key: 'a', value: '1', type: 'text' }] },
+        { mode: 'file', file: { src: 'f.txt' } },
+      ].map((body, at) => ({ name: `${body.mode} ${at}`, request: { method: 'POST', url: 'http://user:pass@127.0.0.1:{{port}}/a', body } })),
+    },
+    files: { 'f.txt': 'nội dung' },
+  },
 ];
