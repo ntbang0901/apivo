@@ -923,7 +923,11 @@ charset?: string,
 /**
  * Phần thụt vào của mỗi cấp. Có thì chữ được làm đẹp nếu app làm được với loại này.
  */
-indent?: string, filter?: Filter, };
+indent?: string, filter?: Filter, 
+/**
+ * Thử đọc như JSON trước, bất kể server khai loại gì.
+ */
+jsonFirst: boolean, };
 
 /**
  * Chỗ đầu tiên không làm đẹp được.

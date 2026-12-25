@@ -120,8 +120,24 @@ async fn letters_follow_the_charset() {
 async fn json_can_be_tried_first() {
     let bench = Bench::new().await;
     let view = receive(&bench, "text/csv", "123").await;
-    let kind = async || bench.call("response.view", json!({ "view": view })).await["kind"].clone();
-    assert_eq!(kind().await, "csv");
+    let kind = async |view: Value| {
+        bench.call("response.view", json!({ "view": view })).await["kind"].clone()
+    };
+    assert_eq!(kind(view.clone()).await, "csv");
+    assert_eq!(
+        kind(with(&view, json!({ "jsonFirst": true }))).await,
+        "json"
+    );
+    let words = receive(&bench, "text/csv", "tên;giá").await;
+    assert_eq!(
+        kind(with(&words, json!({ "jsonFirst": true }))).await,
+        "csv"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn ways_of_showing_a_response_are_kept() {
+    let bench = Bench::new().await;
     let mut settings = bench.call("settings.get", json!({})).await;
     assert_eq!(
         settings["response"],
@@ -131,7 +147,10 @@ async fn json_can_be_tried_first() {
     bench
         .call("settings.set", json!({ "settings": settings }))
         .await;
-    assert_eq!(kind().await, "json");
+    assert_eq!(
+        bench.call("settings.get", json!({})).await["response"]["jsonFirst"],
+        true
+    );
 }
 
 #[tokio::test(flavor = "multi_thread")]

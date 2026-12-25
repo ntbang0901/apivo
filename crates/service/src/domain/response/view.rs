@@ -40,6 +40,9 @@ pub(crate) struct ViewOf {
     /// Phần thụt vào của mỗi cấp. Có thì chữ được làm đẹp nếu app làm được với loại này.
     pub indent: Option<String>,
     pub filter: Option<Filter>,
+    /// Thử đọc như JSON trước, bất kể server khai loại gì.
+    #[serde(default)]
+    pub json_first: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize, TS)]
@@ -108,16 +111,17 @@ impl Ctx {
 
     pub(super) fn view(&self, of: ViewOf) -> Result<Arc<View>, ApiError> {
         let response = self.response(&of.id)?;
-        let json_first = self.app.settings().response.json_first;
-        let build = || View::new(&of, &response.mime, &response.body, json_first);
-        let key = (of.clone(), json_first);
-        self.app.responses().views.get(key, View::weight, build)
+        let build = || View::new(&of, &response.mime, &response.body);
+        self.app
+            .responses()
+            .views
+            .get(of.clone(), View::weight, build)
     }
 }
 
 impl View {
-    fn new(of: &ViewOf, mime: &str, body: &[u8], json_first: bool) -> Result<Self, ApiError> {
-        let detected = if json_first && is_json(body) {
+    fn new(of: &ViewOf, mime: &str, body: &[u8]) -> Result<Self, ApiError> {
+        let detected = if of.json_first && is_json(body) {
             ContentKind::Json
         } else {
             ContentKind::guess(mime, body)

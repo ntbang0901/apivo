@@ -78,8 +78,7 @@ impl StoredResponse {
 #[derive(Default)]
 pub(crate) struct Responses {
     recent: Mutex<Recent>,
-    /// Kèm cài đặt nhận dạng lúc đó, vì đổi cài đặt là đổi cách nhìn.
-    views: Cache<(ViewOf, bool), View>,
+    views: Cache<ViewOf, View>,
 }
 
 #[derive(Default)]
