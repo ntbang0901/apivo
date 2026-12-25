@@ -159,6 +159,7 @@ groups! {
     flow_settings_redirect
     flow_skip
     flow_stop
+    flow_stop_at_once
     network_auth
     network_auth_digest
     network_auth_signed

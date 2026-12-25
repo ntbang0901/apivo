@@ -174,6 +174,27 @@ async fn stopping_on_failure_ends_the_whole_run() {
     }
 }
 
+#[tokio::test]
+async fn a_broken_first_script_stops_before_anything_is_sent() {
+    let broken = "pm.test('t', () => { throw new Error('x'); }); console.log('chạy hết');";
+    let events = [
+        before(broken),
+        before("console.log('script sau');"),
+        after("console.log('test');"),
+    ];
+    let items = [scripted("A", "/a", &events), get("B", "/b")];
+    let server = Server::start();
+    let ran = go(&server, &items, |options| options.stop_on_failure = true).await;
+    assert_eq!(server.trail(), "");
+    assert_eq!(ran.console(), ["chạy hết"]);
+    assert_eq!(ran.outcome.end, RunEnd::StoppedOnFailure);
+    let reports = ran.reports();
+    assert!(matches!(reports[0].outcome, ItemOutcome::Skipped));
+    let note = "script chạy trước đã hỏng nên request không được gửi";
+    assert_eq!(reports[0].warnings, [note]);
+    assert_eq!(ran.warnings(), [note]);
+}
+
 /// Báo cáo của CLI và của mọi giao diện khác chỉ đọc `ItemReport`.
 #[tokio::test]
 async fn every_warning_of_a_request_is_in_its_report() {

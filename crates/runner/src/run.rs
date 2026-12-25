@@ -81,6 +81,7 @@ impl Runner {
             limits: options.limits,
             settings: options.settings,
             require_variables: options.require_variables,
+            stop_on_failure: options.stop_on_failure,
             preview: options.preview,
             listener,
             reminders: Reminders::default(),
@@ -101,7 +102,6 @@ impl Runner {
             data: options.data,
             delay: options.delay,
             retry: options.retry,
-            stop_on_failure: options.stop_on_failure,
             started: false,
             scopes: Scopes {
                 environment: options.environment,
@@ -136,7 +136,6 @@ struct Run<'a> {
     data: Vec<Scope>,
     delay: Duration,
     retry: Option<Retry>,
-    stop_on_failure: bool,
     started: bool,
     scopes: Scopes,
 }
@@ -179,7 +178,7 @@ impl Run<'_> {
             pause(self.delay).await;
         }
         let Finished { mut report, next } = self.attempt_until_good(at, iteration).await;
-        let step = if report.failed() && self.stop_on_failure {
+        let step = if report.failed() && self.session.stop_on_failure {
             Step::EndRun
         } else {
             self.follow(next, at, &report.item)

@@ -8,7 +8,7 @@ use s1post_auth::Signer;
 use s1post_core::{Request, Scopes, WireUrl};
 use s1post_model::RequestDef;
 use s1post_script::{
-    Context, CookieView, NextRequest, Outcome, Phase, ResponseView, Script, Visualizer,
+    Context, CookieView, NextRequest, Outcome, Phase, ResponseView, Script, TestStatus, Visualizer,
 };
 use serde_json::Value;
 
@@ -110,6 +110,8 @@ enum Flow {
     Continue,
     /// Script gọi `pm.execution.skipRequest()`.
     Skip,
+    /// Có chỗ hỏng trong lần chạy được yêu cầu dừng ngay khi hỏng.
+    Stop,
 }
 
 /// Request đã sẵn sàng để ký và gửi.
@@ -125,6 +127,10 @@ impl Work<'_> {
         match self.run_scripts(Phase::PreRequest, None, vec![]).await {
             Flow::Continue => {}
             Flow::Skip => return ItemOutcome::Skipped,
+            Flow::Stop => {
+                self.warn("script chạy trước đã hỏng nên request không được gửi".to_owned());
+                return ItemOutcome::Skipped;
+            }
         }
         let settings = self.session.request_settings(&self.step.settings);
         match self.build(&original, &settings) {
@@ -194,7 +200,7 @@ impl Work<'_> {
     /// Postman vẫn chạy script test khi request không gửi được, và có script dựa vào điều đó để thử
     /// lại hay rẽ sang request khác.
     async fn test_without_response(&mut self, cookies: Vec<CookieView>) {
-        if !self.session.preview {
+        if !self.session.stop_on_failure && !self.session.preview {
             self.run_scripts(Phase::Test, None, cookies).await;
         }
     }
@@ -228,12 +234,20 @@ impl Work<'_> {
             let nested = host.take_nested();
             self.tests.extend(nested.tests);
             self.script_errors.extend(nested.script_errors);
-            // Script lỗi không chặn các script sau nó, giống Postman.
             if self.absorb(script, outcome) && phase == Phase::PreRequest {
                 return Flow::Skip;
             }
+            // Bình thường thì script lỗi không chặn các script sau nó, giống Postman.
+            if self.session.stop_on_failure && self.has_failed() {
+                return Flow::Stop;
+            }
         }
         Flow::Continue
+    }
+
+    fn has_failed(&self) -> bool {
+        let failed = |test: &TestReport| matches!(test.result.status, TestStatus::Failed(_));
+        !self.script_errors.is_empty() || self.tests.iter().any(failed)
     }
 
     fn context(

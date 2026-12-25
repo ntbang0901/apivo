@@ -58,6 +58,7 @@ pub(crate) struct Session {
     /// Cài đặt gửi của lần chạy, thua cài đặt trong collection.
     pub settings: Settings,
     pub require_variables: bool,
+    pub stop_on_failure: bool,
     pub preview: bool,
     pub listener: Arc<dyn Listener>,
     pub reminders: Reminders,
