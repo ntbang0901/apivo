@@ -39,3 +39,8 @@ impl Tree {
 pub fn new_id() -> String {
     uuid::Uuid::new_v4().to_string()
 }
+
+/// ID suy ra từ một chuỗi: cùng chuỗi thì lần nào cũng ra cùng ID.
+pub fn id_from(text: &str) -> String {
+    uuid::Uuid::new_v5(&uuid::Uuid::NAMESPACE_URL, text.as_bytes()).to_string()
+}

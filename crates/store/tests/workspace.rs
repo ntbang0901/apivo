@@ -287,3 +287,26 @@ fn an_existing_folder_with_other_files_can_become_a_workspace() {
     assert!(Workspace::is_workspace(dir.path()));
     assert!(Workspace::create(dir.path(), "Lần hai").is_err());
 }
+
+#[test]
+fn the_manifest_follows_edits_made_outside() {
+    let mut shop = Shop::new();
+    let path = shop.workspace.root().join("s1post.yaml");
+    assert!(!shop.workspace.reload_manifest().unwrap());
+    let text = text_of(&path).replace("Dự án", "Dự án mới 🚀") + "ghi-chú: của tôi\n";
+    std::fs::write(&path, text).unwrap();
+    assert!(shop.workspace.reload_manifest().unwrap());
+    let manifest = shop.workspace.manifest().clone();
+    assert_eq!(manifest.name, "Dự án mới 🚀");
+    shop.workspace.set_manifest(manifest).unwrap();
+    assert!(text_of(&path).contains("của tôi"));
+}
+
+#[test]
+fn only_files_made_by_the_app_count_as_its_own() {
+    let shop = Shop::new();
+    let root = shop.workspace.root();
+    std::fs::write(root.join("main.rs"), "").unwrap();
+    let own = Workspace::own_paths(root);
+    assert_eq!(own, [root.join("s1post.yaml"), root.join("collections")]);
+}

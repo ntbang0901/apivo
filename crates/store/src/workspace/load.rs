@@ -25,15 +25,7 @@ pub(super) type Stamp = Option<(SystemTime, u64)>;
 impl Workspace {
     pub fn open(root: impl Into<PathBuf>) -> Result<Self, StoreError> {
         let root = root.into();
-        let path = root.join(MANIFEST);
-        let bytes = disk::read(&path)?;
-        let text = String::from_utf8_lossy(&bytes);
-        let manifest: Manifest = disk::parse(&text).map_err(|problem| {
-            StoreError::Broken(format!("{}: {}", path.display(), problem.message))
-        })?;
-        if manifest.s1post > FORMAT {
-            return Err(StoreError::Newer(manifest.s1post));
-        }
+        let manifest = Self::read_manifest(&root)?;
         let mut workspace = Self {
             root,
             manifest,
@@ -45,6 +37,28 @@ impl Workspace {
         workspace.reload()?;
         workspace.take_change();
         Ok(workspace)
+    }
+
+    /// Chỉ đọc `s1post.yaml`, để biết tên và màu mà không phải đọc cả workspace.
+    pub fn read_manifest(root: &Path) -> Result<Manifest, StoreError> {
+        let path = root.join(MANIFEST);
+        let bytes = disk::read(&path)?;
+        let text = String::from_utf8_lossy(&bytes);
+        let manifest: Manifest = disk::parse(&text).map_err(|problem| {
+            StoreError::Broken(format!("{}: {}", path.display(), problem.message))
+        })?;
+        if manifest.s1post > FORMAT {
+            return Err(StoreError::Newer(manifest.s1post));
+        }
+        Ok(manifest)
+    }
+
+    /// Đọc lại `s1post.yaml`, ví dụ sau khi Git kéo bản mới về. `true` khi nó khác bản đang giữ.
+    pub fn reload_manifest(&mut self) -> Result<bool, StoreError> {
+        let manifest = Self::read_manifest(&self.root)?;
+        let changed = manifest != self.manifest;
+        self.manifest = manifest;
+        Ok(changed)
     }
 
     /// Đọc lại những file đã đổi trên đĩa và cho biết cái gì khác trước.
@@ -195,8 +209,7 @@ impl Scan<'_> {
 
     fn id_from(&self, path: &Path) -> String {
         let relative = path.strip_prefix(&self.root).unwrap_or(path);
-        let name = relative.to_string_lossy();
-        uuid::Uuid::new_v5(&uuid::Uuid::NAMESPACE_URL, name.as_bytes()).to_string()
+        crate::id_from(&relative.to_string_lossy())
     }
 }
 
