@@ -1,0 +1,256 @@
+//! Lệnh `s1post run`.
+
+use std::{
+    io::{self, IsTerminal, Write},
+    path::PathBuf,
+    pin::pin,
+    sync::Arc,
+    time::{Duration, Instant, SystemTime},
+};
+
+use anyhow::{Context, Result, bail};
+use s1post_core::{Scope, Scopes};
+use s1post_model::{Collection, ScopeFile, scope_to_value};
+use s1post_runner::{Listener, RunEnd, RunOptions, Selection, count_requests};
+use serde_json::Value;
+use time::UtcOffset;
+use tokio::signal::ctrl_c;
+
+use crate::{
+    args::{ReporterKind, RunArgs},
+    clock,
+    ledger::Ledger,
+    network,
+    report::{
+        RunRecord,
+        files::{self, Files},
+        terminal::Terminal,
+    },
+    setup::{Everyone, Setup},
+    text::Style,
+};
+
+const FAILED: u8 = 1;
+const INTERRUPTED: u8 = 130;
+
+struct Job {
+    collection: Collection,
+    requests: usize,
+}
+
+/// Trả về mã thoát. Lỗi trả về là lỗi của chính lệnh, ví dụ file không đọc được.
+pub async fn run(args: RunArgs, offset: UtcOffset) -> Result<u8> {
+    if args.export_collection.is_some() && args.collections.len() > 1 {
+        bail!("--export-collection chỉ dùng được khi chạy một collection");
+    }
+    let mut setup = Setup::new(
+        &args.variables,
+        &args.network,
+        args.display.show_secrets,
+        false,
+    )
+    .await?;
+    let selection = selection(&args);
+    let mut jobs = vec![];
+    for path in &args.collections {
+        let collection = setup.loader.collection(path).await?;
+        let requests =
+            count_requests(&collection, &selection).with_context(|| path.display().to_string())?;
+        jobs.push(Job {
+            collection,
+            requests,
+        });
+    }
+    let rows = match &args.iteration_data {
+        Some(path) => setup.loader.rows(path).await?,
+        None => vec![],
+    };
+
+    let now = clock::for_file_name(SystemTime::now(), offset);
+    let stem = format!("{}-{now}", files::clean_name(&jobs[0].collection.name));
+    let reports = Files::choose(&args, &stem)?;
+    reports.check()?;
+    exports(&args).try_for_each(|path| files::check(path))?;
+
+    let screen = (!args.silent).then(|| Arc::new(screen(&args, &reports, &setup)));
+    let mut listeners: Vec<Arc<dyn Listener>> = vec![Arc::new(setup.masks.clone())];
+    if let Some(screen) = screen
+        .clone()
+        .filter(|_| args.reporters.contains(&ReporterKind::Cli))
+    {
+        listeners.push(screen);
+    }
+    let lines = reports.lines(&setup.masks)?;
+    listeners.extend(lines.iter().map(|lines| lines.clone() as Arc<dyn Listener>));
+
+    let total = args.timeout.filter(|limit| !limit.is_zero());
+    let deadline = total.map(|limit| Instant::now() + limit);
+    let mut interrupt = pin!(ctrl_c());
+    let mut runs: Vec<RunRecord> = vec![];
+    let mut waiting = jobs.into_iter();
+    for job in waiting.by_ref() {
+        let ledger = Arc::new(Ledger::new(reports.needs_records()));
+        let mut listeners = listeners.clone();
+        listeners.push(ledger.clone());
+        let before = Scopes {
+            environment: setup.environment.clone(),
+            globals: setup.globals.clone(),
+            collection: Scope {
+                values: job.collection.variables.clone(),
+                ..Scope::default()
+            },
+            ..Scopes::default()
+        };
+        setup.masks.learn_logins(&job.collection);
+        setup.masks.learn(&before);
+        // Hết giờ rồi thì vẫn đưa vào một chút, vì số 0 nghĩa là không giới hạn.
+        let left = deadline.map(|deadline| {
+            let left = deadline.saturating_duration_since(Instant::now());
+            left.max(Duration::from_nanos(1))
+        });
+        let options = RunOptions {
+            environment: before.environment.clone(),
+            globals: before.globals.clone(),
+            selection: selection.clone(),
+            data: rows.clone(),
+            iterations: args.iteration_count,
+            delay: args.delay_request,
+            limits: network::limits(&args.network, left),
+            settings: network::settings(&args.network),
+            stop_on_failure: args.bail.is_some(),
+            require_variables: args.variables.require_variables,
+            retry: network::retry(&args.network, false),
+            preview: args.network.dry_run,
+        };
+        let started_at = SystemTime::now();
+        let timer = Instant::now();
+        let outcome = tokio::select! {
+            outcome = setup.runner.run(&job.collection, options, Arc::new(Everyone(listeners))) => Some(outcome?),
+            _ = &mut interrupt => None,
+        };
+        let results = ledger.take();
+        let (end, scopes) = match outcome {
+            Some(outcome) => (Some(outcome.end), outcome.scopes),
+            None => (None, results.scopes.as_deref().cloned().unwrap_or(before)),
+        };
+        setup.environment = scopes.environment.clone();
+        setup.globals = scopes.globals.clone();
+        let run = RunRecord {
+            collection: job.collection,
+            scopes,
+            started_at,
+            elapsed: timer.elapsed(),
+            iterations: args.iteration_count.unwrap_or(rows.len().max(1) as u32),
+            requests: job.requests,
+            end,
+            results,
+        };
+        if let Some(screen) = screen
+            .as_ref()
+            .filter(|_| args.reporters.contains(&ReporterKind::Cli))
+        {
+            screen.summary(&run.results, run.end, run.elapsed);
+        }
+        lines.iter().for_each(|lines| lines.end(&run));
+        runs.push(run);
+        if end != Some(RunEnd::Completed) {
+            break;
+        }
+    }
+    // Từ đây chỉ còn ghi file. Bấm Ctrl-C lần nữa là muốn thoát ngay.
+    tokio::spawn(async {
+        if ctrl_c().await.is_ok() {
+            std::process::exit(INTERRUPTED.into());
+        }
+    });
+
+    let unrun: Vec<_> = waiting.map(|job| job.collection.name).collect();
+    if let Some(screen) = screen
+        .as_ref()
+        .filter(|_| args.reporters.contains(&ReporterKind::Cli))
+    {
+        screen.totals(&runs, &unrun);
+    }
+    let mut written = reports.write(&runs, &setup.masks)?;
+    written.extend(export(&args, &setup, &mut runs)?);
+    if let Some(screen) = &screen {
+        screen.written(&written);
+    }
+    for lines in &lines {
+        match lines.problem() {
+            Some(error) if error.kind() != io::ErrorKind::BrokenPipe => {
+                return Err(error).context("không ghi được báo cáo ndjson");
+            }
+            _ => {}
+        }
+    }
+
+    let interrupted = runs.iter().any(|run| run.end.is_none());
+    let passed = runs.iter().all(RunRecord::passed);
+    Ok(match (interrupted, passed || args.suppress_exit_code) {
+        (true, _) => INTERRUPTED,
+        (false, true) => 0,
+        (false, false) => FAILED,
+    })
+}
+
+fn selection(args: &RunArgs) -> Selection {
+    if !args.item.is_empty() {
+        Selection::InOrder(args.item.clone())
+    } else if !args.folder.is_empty() {
+        Selection::Only(args.folder.clone())
+    } else {
+        Selection::All
+    }
+}
+
+/// Báo cáo in ra stdout thì diễn biến phải sang stderr, để chương trình đọc báo cáo không bị lẫn.
+/// Không có báo cáo cli thì cũng vậy, vì lúc đó chỉ còn in tên các file đã ghi.
+fn screen(args: &RunArgs, reports: &Files, setup: &Setup) -> Terminal {
+    let shows_run = args.reporters.contains(&ReporterKind::Cli);
+    let (out, is_terminal): (Box<dyn Write + Send>, bool) = if reports.uses_stdout() || !shows_run {
+        (Box::new(io::stderr()), io::stderr().is_terminal())
+    } else {
+        (Box::new(io::stdout()), io::stdout().is_terminal())
+    };
+    let style = Style::choose(&args.display, is_terminal);
+    Terminal::new(out, style, args.verbose, setup.masks.clone())
+}
+
+fn exports(args: &RunArgs) -> impl Iterator<Item = &PathBuf> {
+    [
+        &args.export_environment,
+        &args.export_globals,
+        &args.export_collection,
+        &args.network.export_cookie_jar,
+    ]
+    .into_iter()
+    .flatten()
+}
+
+/// Ghi biến và cookie sau khi chạy, để lần sau dùng tiếp.
+fn export(args: &RunArgs, setup: &Setup, runs: &mut [RunRecord]) -> Result<Vec<PathBuf>> {
+    let now = SystemTime::now();
+    let mut contents: Vec<(&PathBuf, Value)> = vec![];
+    if let Some(path) = &args.export_environment {
+        let value = scope_to_value(&setup.environment, ScopeFile::Environment, now);
+        contents.push((path, value));
+    }
+    if let Some(path) = &args.export_globals {
+        let value = scope_to_value(&setup.globals, ScopeFile::Globals, now);
+        contents.push((path, value));
+    }
+    if let (Some(path), [run]) = (&args.export_collection, &mut *runs) {
+        run.collection.variables = run.scopes.collection.values.clone();
+        contents.push((path, run.collection.to_value()));
+    }
+    if let Some(path) = &args.network.export_cookie_jar {
+        contents.push((path, setup.jar.to_json()));
+    }
+    let mut written = vec![];
+    for (path, value) in contents {
+        files::save(path, format!("{value:#}\n"))?;
+        written.push(path.clone());
+    }
+    Ok(written)
+}

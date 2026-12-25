@@ -1,0 +1,151 @@
+//! Phần chung của `run` và `send`: đọc biến và cookie rồi dựng engine.
+
+use std::{collections::HashMap, env, sync::Arc};
+
+use anyhow::{Context, Result, bail};
+use s1post_cookies::Jar;
+use s1post_core::{Scope, Variable};
+use s1post_runner::{AwsSource, Event, FileAccess, Listener, Redactor, Runner, RunnerConfig};
+
+use crate::{
+    args::{NetworkArgs, VariableArgs},
+    load::{self, Loader},
+    masks::Masks,
+    network,
+};
+
+pub struct Setup {
+    pub runner: Runner,
+    pub loader: Loader,
+    pub jar: Arc<Jar>,
+    pub masks: Masks,
+    pub environment: Scope,
+    pub globals: Scope,
+}
+
+impl Setup {
+    /// `any_file` cho request đọc mọi file, dành cho lúc chính người dùng gõ ra tên file.
+    pub async fn new(
+        variables: &VariableArgs,
+        network: &NetworkArgs,
+        show_secrets: bool,
+        any_file: bool,
+    ) -> Result<Self> {
+        let client = network::client(network)?;
+        let loader = Loader::new(client.clone(), !network.insecure);
+        let mut redactor = if show_secrets {
+            Redactor::off()
+        } else {
+            Redactor::new()
+        };
+
+        let mut loaded = vec![];
+        for path in &variables.environment {
+            loaded.push(loader.scope(path).await?);
+        }
+        let mut environment = load::merge(loaded);
+        let mut globals = match &variables.globals {
+            Some(path) => loader.scope(path).await?,
+            None => Scope::default(),
+        };
+        let typed = [
+            (&mut environment, &variables.env_var),
+            (&mut globals, &variables.global_var),
+        ];
+        for (scope, pairs) in typed {
+            for (name, value) in pairs {
+                redactor.hide_named(name, value);
+                load::put(scope, Variable::new(name, value.as_str()));
+            }
+        }
+
+        let jar = Arc::new(jar(network)?);
+        let mut config = RunnerConfig::new(files(network, any_file)?);
+        config.client = client;
+        config.jar = jar.clone();
+        config.request_id_header = network.request_id_header.clone();
+        config.environment = named_values(variables, &mut redactor)?;
+        config.aws = aws(network)?;
+        config.max_body = network.max_response_size.filter(|max| *max > 0);
+        config.max_headers = network
+            .max_header_size
+            .filter(|max| *max > 0)
+            .map(|max| usize::try_from(max).unwrap_or(usize::MAX));
+        Ok(Self {
+            runner: Runner::new(config)?,
+            loader,
+            jar,
+            masks: Masks::new(redactor),
+            environment,
+            globals,
+        })
+    }
+}
+
+/// Gửi mỗi sự kiện tới mọi nơi nhận, theo đúng thứ tự trong danh sách.
+pub struct Everyone(pub Vec<Arc<dyn Listener>>);
+
+impl Listener for Everyone {
+    fn on(&self, event: &Event) {
+        self.0.iter().for_each(|listener| listener.on(event));
+    }
+}
+
+/// Các giá trị dùng được qua `{{env:TÊN}}`. File `.env` thắng biến môi trường của máy.
+fn named_values(
+    variables: &VariableArgs,
+    redactor: &mut Redactor,
+) -> Result<HashMap<String, String>> {
+    let mut values = HashMap::new();
+    if variables.system_env {
+        let known = env::vars_os();
+        values.extend(
+            known.filter_map(|(k, v)| Some((k.into_string().ok()?, v.into_string().ok()?))),
+        );
+    }
+    for path in &variables.env_file {
+        values.extend(load::dotenv(path)?);
+    }
+    for (name, value) in &values {
+        // Hai biến này là thư mục hiện tại, dù trong tên có "pwd".
+        if !matches!(name.as_str(), "PWD" | "OLDPWD") {
+            redactor.hide_named(name, value);
+        }
+    }
+    Ok(values)
+}
+
+fn jar(network: &NetworkArgs) -> Result<Jar> {
+    let Some(path) = &network.cookie_jar else {
+        return Ok(Jar::default());
+    };
+    // Dùng một file cho cả đọc và ghi thì lần chạy đầu tiên chưa có file đó.
+    let first_time = !path.exists() && network.export_cookie_jar.as_ref() == Some(path);
+    if first_time {
+        Ok(Jar::default())
+    } else {
+        load::jar(path)
+    }
+}
+
+fn files(network: &NetworkArgs, any_file: bool) -> Result<FileAccess> {
+    let root = match &network.working_dir {
+        Some(dir) if dir.is_dir() => dir.clone(),
+        Some(dir) => bail!("không có thư mục {}", dir.display()),
+        None => env::current_dir().context("không mở được thư mục hiện tại")?,
+    };
+    let mut files = FileAccess::new(root);
+    files.allow_outside = any_file || network.allow_outside_files;
+    Ok(files)
+}
+
+fn aws(network: &NetworkArgs) -> Result<Option<AwsSource>> {
+    let Some(profile) = network.aws_profile.clone() else {
+        return Ok(None);
+    };
+    let home = env::home_dir().context("không tìm thấy thư mục nhà để đọc ~/.aws")?;
+    Ok(Some(AwsSource {
+        directory: home.join(".aws"),
+        profile,
+    }))
+}

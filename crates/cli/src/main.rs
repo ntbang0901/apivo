@@ -1,0 +1,73 @@
+mod args;
+mod clock;
+mod ledger;
+mod load;
+mod masks;
+mod network;
+mod pretty;
+mod report;
+mod run;
+#[cfg(test)]
+mod sample;
+mod send;
+mod setup;
+mod text;
+mod usage;
+
+use std::process::ExitCode;
+
+use anyhow::{Context, Result};
+use clap::{Parser, error::ErrorKind};
+use time::UtcOffset;
+use tokio::runtime::Runtime;
+
+use crate::args::{Cli, Command};
+
+/// Lệnh sai, hoặc có file không đọc hay ghi được.
+const UNUSABLE: u8 = 2;
+
+fn main() -> ExitCode {
+    // Phải hỏi trước khi có luồng thứ hai, nếu không thì đọc múi giờ không an toàn.
+    let offset = UtcOffset::current_local_offset().unwrap_or(UtcOffset::UTC);
+    let cli = match Cli::try_parse() {
+        Ok(cli) => cli,
+        Err(error) => return usage_error(&error),
+    };
+    match execute(cli, offset) {
+        Ok(code) => code.into(),
+        Err(error) => {
+            eprintln!("Lỗi: {error:#}");
+            UNUSABLE.into()
+        }
+    }
+}
+
+fn usage_error(error: &clap::Error) -> ExitCode {
+    let is_help = matches!(
+        error.kind(),
+        ErrorKind::DisplayHelp
+            | ErrorKind::DisplayVersion
+            | ErrorKind::DisplayHelpOnMissingArgumentOrSubcommand
+    );
+    if is_help {
+        // Người dùng có thể đã đóng ống, ví dụ khi nối với head.
+        let _ = error.print();
+        return ExitCode::from(error.exit_code() as u8);
+    }
+    eprintln!("Lỗi: {}", usage::explain(error));
+    eprintln!("Thêm --help để xem cách dùng.");
+    UNUSABLE.into()
+}
+
+fn execute(cli: Cli, offset: UtcOffset) -> Result<u8> {
+    let runtime = Runtime::new().context("không khởi động được")?;
+    let result = runtime.block_on(async {
+        match cli.command {
+            Command::Run(args) => run::run(*args, offset).await,
+            Command::Send(args) => send::send(*args).await,
+        }
+    });
+    // Script đang chạy dở không được giữ chương trình lại.
+    runtime.shutdown_background();
+    result
+}

@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Báo cáo s1post</title>
+<style>
+/*STYLE*/
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title"></h1>
+  <p id="about"></p>
+</header>
+<section id="figures" aria-label="Số liệu chung"></section>
+<form id="filters" aria-label="Bộ lọc">
+  <div role="group" aria-label="Loại kết quả" id="kinds"></div>
+  <label id="round-label">Vòng <select id="round"></select></label>
+  <label id="run-label">Collection <select id="run"></select></label>
+  <input id="search" type="search" placeholder="Tìm theo tên, URL, tên test" aria-label="Tìm">
+</form>
+<p id="count" role="status"></p>
+<main id="list"></main>
+<button id="more" type="button" hidden>Hiện thêm</button>
+<noscript>Trang này cần JavaScript để hiện dữ liệu. Dữ liệu nằm sẵn trong file, không tải gì từ mạng.</noscript>
+<script type="application/json" id="data">/*DATA*/</script>
+<script>
+/*SCRIPT*/
+</script>
+</body>
+</html>

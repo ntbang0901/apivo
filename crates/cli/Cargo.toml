@@ -1,0 +1,36 @@
+[package]
+name = "s1post-cli"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "s1post"
+path = "src/main.rs"
+
+[dependencies]
+s1post-cookies.workspace = true
+s1post-core.workspace = true
+s1post-http.workspace = true
+s1post-model.workspace = true
+s1post-runner.workspace = true
+s1post-script.workspace = true
+anyhow = "1"
+base64.workspace = true
+clap = { version = "4", features = ["derive", "wrap_help"] }
+encoding_rs = "0.8"
+percent-encoding = "2"
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+time = { version = "0.3", features = ["formatting", "local-offset", "macros"] }
+tokio = { workspace = true, features = ["signal"] }
+url.workspace = true
+
+[dev-dependencies]
+s1post-testkit.workspace = true
+tempfile = "3"
+
+[lints]
+workspace = true

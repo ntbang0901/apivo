@@ -1,0 +1,214 @@
+//! Lệnh `s1post send`.
+//!
+//! Body ra stdout, mọi thứ khác ra stderr, để khi nối với chương trình khác thì chỉ có body đi qua.
+
+mod request;
+
+use std::{
+    io::{self, IsTerminal, Write},
+    mem,
+    path::Path,
+    slice,
+    sync::{Arc, Mutex, PoisonError},
+    time::{Instant, SystemTime},
+};
+
+use anyhow::{Context, Result};
+use s1post_core::{Response, Scopes};
+use s1post_runner::{Event, ItemOutcome, ItemReport, Listener, RunOptions, Source};
+
+use crate::{
+    args::SendArgs,
+    ledger::Ledger,
+    network, pretty,
+    report::{RunRecord, files, har, record, terminal::Terminal},
+    setup::{Everyone, Setup},
+    text::{Style, clean, decode, size},
+};
+
+/// Trả về mã thoát. Mã HTTP 4xx, 5xx vẫn là gửi được.
+pub async fn send(args: SendArgs) -> Result<u8> {
+    let setup = Setup::new(
+        &args.variables,
+        &args.network,
+        args.display.show_secrets,
+        true,
+    )
+    .await?;
+    let collection = request::build(&args, io::stdin().lock())?;
+    [&args.output, &args.har, &args.network.export_cookie_jar]
+        .into_iter()
+        .flatten()
+        .try_for_each(|path| files::check(path))?;
+
+    let before = Scopes {
+        environment: setup.environment,
+        globals: setup.globals,
+        ..Scopes::default()
+    };
+    let masks = setup.masks;
+    masks.learn_logins(&collection);
+    masks.learn(&before);
+    let style = Style::choose(&args.display, io::stderr().is_terminal());
+    let attempts = Arc::new(Attempts {
+        screen: Terminal::new(Box::new(io::stderr()), style, args.verbose, masks.clone()),
+        events: Mutex::default(),
+    });
+    let ledger = Arc::new(Ledger::new(true));
+    let mut listeners: Vec<Arc<dyn Listener>> = vec![Arc::new(masks.clone()), ledger.clone()];
+    if !args.json {
+        listeners.push(attempts.clone());
+    }
+    let options = RunOptions {
+        environment: before.environment,
+        globals: before.globals,
+        limits: network::limits(&args.network, None),
+        settings: network::settings(&args.network),
+        require_variables: args.variables.require_variables,
+        retry: network::retry(&args.network, true),
+        preview: args.network.dry_run,
+        ..RunOptions::default()
+    };
+    let started_at = SystemTime::now();
+    let timer = Instant::now();
+    let listener = Arc::new(Everyone(listeners));
+    let outcome = setup.runner.run(&collection, options, listener).await?;
+    let run = RunRecord {
+        collection,
+        scopes: outcome.scopes,
+        started_at,
+        elapsed: timer.elapsed(),
+        iterations: 1,
+        requests: 1,
+        end: Some(outcome.end),
+        results: ledger.take(),
+    };
+    let record = run.results.items.last().context("request chưa chạy xong")?;
+
+    let screen = &attempts.screen;
+    if args.json {
+        print(format!("{}\n", record::item(record, &masks, None)).as_bytes())?;
+    } else if let ItemOutcome::Preview(_) = record.report.outcome {
+        attempts.take().iter().for_each(|event| screen.on(event));
+        let style = Style::choose(&args.display, io::stdout().is_terminal());
+        let page = Terminal::new(Box::new(io::stdout()), style, false, masks.clone());
+        page.finished(&record.report);
+    } else {
+        show(&args, screen, &attempts.take(), &record.report)?;
+    }
+    let save = |path: &Path, content: &[u8]| -> Result<()> {
+        files::save(path, content)?;
+        let bytes = size(content.len() as u64);
+        screen.print(&format!("Đã ghi {} ({bytes})", path.display()));
+        Ok(())
+    };
+    if let (Some(path), Some(exchange)) = (&args.output, record.report.exchange()) {
+        save(path, &exchange.response().body)?;
+    }
+    if let Some(path) = &args.har {
+        save(
+            path,
+            har::write(slice::from_ref(&run), &masks)
+                .to_string()
+                .as_bytes(),
+        )?;
+    }
+    if let Some(path) = &args.network.export_cookie_jar {
+        save(path, format!("{:#}\n", setup.jar.to_json()).as_bytes())?;
+    }
+    Ok(u8::from(!run.passed()))
+}
+
+/// Giữ lại sự kiện của lần thử hiện tại. Lần thử hỏng được in ngay khi biết là sẽ gửi lại, còn lần
+/// cuối để [`show`] in, vì body của nó đi ra chỗ khác.
+struct Attempts {
+    screen: Terminal,
+    events: Mutex<Vec<Event>>,
+}
+
+impl Attempts {
+    fn take(&self) -> Vec<Event> {
+        mem::take(&mut self.events.lock().unwrap_or_else(PoisonError::into_inner))
+    }
+}
+
+impl Listener for Attempts {
+    fn on(&self, event: &Event) {
+        match event {
+            Event::ItemStarted { attempt: 2.., .. } => self.screen.on(event),
+            Event::ItemRetried(_) => {
+                self.take().iter().for_each(|event| self.screen.on(event));
+                self.screen.on(event);
+            }
+            Event::Warning { .. }
+            | Event::Traffic { .. }
+            | Event::Console { .. }
+            | Event::Test { .. } => {
+                let mut events = self.events.lock().unwrap_or_else(PoisonError::into_inner);
+                events.push(event.clone());
+            }
+            _ => {}
+        }
+    }
+}
+
+fn show(args: &SendArgs, screen: &Terminal, events: &[Event], report: &ItemReport) -> Result<()> {
+    let on_terminal = io::stdout().is_terminal();
+    for event in events {
+        match event {
+            Event::Warning { .. } => screen.on(event),
+            Event::Traffic { source, result, .. } if args.verbose => {
+                screen.traffic(*source, result, *source == Source::Request);
+            }
+            _ => {}
+        }
+    }
+    if let Some(exchange) = report.exchange() {
+        let response = exchange.response();
+        let with_head = on_terminal && !args.body_only;
+        if with_head && !args.verbose {
+            screen.head(exchange);
+        }
+        if args.output.is_none() && !response.body.is_empty() {
+            if with_head {
+                screen.print("");
+            }
+            if on_terminal {
+                body(args, screen, response)?;
+            } else {
+                print(&response.body)?;
+            }
+        }
+    }
+    for event in events {
+        if let Event::Console { .. } | Event::Test { .. } = event {
+            screen.on(event);
+        }
+    }
+    screen.finished(report);
+    Ok(())
+}
+
+/// In body cho người đọc.
+fn body(args: &SendArgs, screen: &Terminal, response: &Response) -> Result<()> {
+    let Some(text) = decode(&response.body, response.headers.get("Content-Type")) else {
+        let bytes = size(response.body.len() as u64);
+        screen.print(&format!(
+            "(dữ liệu nhị phân, {bytes}). Thêm -o FILE để lưu lại"
+        ));
+        return Ok(());
+    };
+    let text = clean(&text);
+    let laid_out = pretty::json(&text, Style::choose(&args.display, true));
+    let text = laid_out.as_deref().unwrap_or(&text);
+    print(format!("{}\n", text.strip_suffix('\n').unwrap_or(text)).as_bytes())
+}
+
+fn print(bytes: &[u8]) -> Result<()> {
+    let mut out = io::stdout().lock();
+    match out.write_all(bytes).and_then(|()| out.flush()) {
+        // Chương trình đọc đã đóng ống, ví dụ khi nối với head.
+        Err(error) if error.kind() == io::ErrorKind::BrokenPipe => Ok(()),
+        result => result.context("không ghi được ra stdout"),
+    }
+}

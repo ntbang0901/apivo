@@ -1,0 +1,247 @@
+//! File JUnit XML cho Jenkins, GitLab và các công cụ CI khác.
+
+use std::{fmt::Write, slice, time::Duration};
+
+use s1post_runner::{ItemOutcome, ItemReport};
+use s1post_script::{ScriptError, TestStatus};
+
+use super::RunRecord;
+use crate::{
+    clock::iso,
+    ledger::{ItemRecord, phase_name, place},
+    masks::Masks,
+};
+
+pub fn write(runs: &[RunRecord], masks: &Masks) -> String {
+    let suites: Vec<_> = runs
+        .iter()
+        .flat_map(|run| &run.results.items)
+        .map(|record| Suite::new(record, masks))
+        .collect();
+    let sum = |count: fn(&Suite) -> usize| suites.iter().map(count).sum::<usize>();
+    let elapsed: Duration = runs.iter().map(|run| run.elapsed).sum();
+    let mut xml = String::from("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
+    let _ = writeln!(
+        xml,
+        "<testsuites name=\"s1post\" tests=\"{}\" failures=\"{}\" errors=\"{}\" time=\"{:.3}\">",
+        sum(|suite| suite.cases.len()),
+        sum(|suite| suite.count("failure")),
+        sum(|suite| suite.count("error")),
+        elapsed.as_secs_f64(),
+    );
+    suites.iter().for_each(|suite| suite.write(&mut xml));
+    xml.push_str("</testsuites>\n");
+    xml
+}
+
+/// Một request trong một vòng lặp.
+struct Suite {
+    name: String,
+    /// Công cụ CI nhận ra cùng một test qua các lần chạy nhờ tên này cộng với tên test.
+    class: String,
+    timestamp: String,
+    time: f64,
+    cases: Vec<Case>,
+}
+
+struct Case {
+    name: String,
+    problem: Option<Problem>,
+}
+
+struct Problem {
+    /// `failure` là điều kiện không đạt, `error` là không kiểm tra được, `skipped` là bỏ qua.
+    tag: &'static str,
+    kind: String,
+    message: String,
+    detail: String,
+}
+
+impl Suite {
+    fn new(record: &ItemRecord, masks: &Masks) -> Self {
+        let report = &record.report;
+        let round = match report.iteration {
+            0 => String::new(),
+            iteration => format!(" (vòng {})", iteration + 1),
+        };
+        let class = [&report.item.parents[..], slice::from_ref(&report.item.name)].concat();
+        Self {
+            name: masks.text(&(place(&report.item) + &round)),
+            class: masks.text(&(class.join(".") + &round)),
+            timestamp: iso(report.started_at),
+            time: report.elapsed.as_secs_f64(),
+            cases: cases(report, masks),
+        }
+    }
+
+    fn count(&self, tag: &str) -> usize {
+        let problems = self.cases.iter().filter_map(|case| case.problem.as_ref());
+        problems.filter(|problem| problem.tag == tag).count()
+    }
+
+    fn write(&self, xml: &mut String) {
+        let _ = writeln!(
+            xml,
+            "  <testsuite name=\"{}\" timestamp=\"{}\" tests=\"{}\" failures=\"{}\" errors=\"{}\" skipped=\"{}\" time=\"{:.3}\">",
+            escape(&self.name),
+            self.timestamp,
+            self.cases.len(),
+            self.count("failure"),
+            self.count("error"),
+            self.count("skipped"),
+            self.time,
+        );
+        for (index, case) in self.cases.iter().enumerate() {
+            // Thời gian là của cả request nên chỉ ghi một lần, nếu không CI cộng lại sẽ ra gấp nhiều lần.
+            let time = if index == 0 { self.time } else { 0.0 };
+            let _ = write!(
+                xml,
+                "    <testcase name=\"{}\" classname=\"{}\" time=\"{time:.3}\"",
+                escape(&case.name),
+                escape(&self.class),
+            );
+            match &case.problem {
+                None => xml.push_str("/>\n"),
+                Some(problem) if problem.tag == "skipped" => {
+                    xml.push_str("><skipped/></testcase>\n");
+                }
+                Some(problem) => {
+                    let _ = writeln!(
+                        xml,
+                        ">\n      <{tag} type=\"{}\" message=\"{}\">{}</{tag}>\n    </testcase>",
+                        escape(&problem.kind),
+                        escape(&problem.message),
+                        escape(&problem.detail),
+                        tag = problem.tag,
+                    );
+                }
+            }
+        }
+        xml.push_str("  </testsuite>\n");
+    }
+}
+
+fn cases(report: &ItemReport, masks: &Masks) -> Vec<Case> {
+    let problem = |tag, error: &ScriptError| Problem {
+        tag,
+        kind: error.name.clone(),
+        message: masks.text(&error.message),
+        detail: masks.text(error.stack.as_deref().unwrap_or_default()),
+    };
+    let mut cases = vec![];
+    if let Some(reason) = report.error() {
+        let kind = match &report.outcome {
+            ItemOutcome::Failed(error) => error.error.code(),
+            _ => "NotSent",
+        };
+        cases.push(Case {
+            name: "Gửi request".to_owned(),
+            problem: Some(Problem {
+                tag: "error",
+                kind: kind.to_owned(),
+                message: masks.text(&reason),
+                detail: String::new(),
+            }),
+        });
+    }
+    cases.extend(report.tests.iter().map(|test| Case {
+        name: masks.text(&test.result.name),
+        problem: match &test.result.status {
+            TestStatus::Passed => None,
+            TestStatus::Failed(error) => Some(problem("failure", error)),
+            TestStatus::Skipped => Some(skipped()),
+        },
+    }));
+    cases.extend(report.script_errors.iter().map(|failure| Case {
+        name: masks.text(&format!(
+            "Script {} của \"{}\"",
+            phase_name(failure.phase),
+            failure.owner
+        )),
+        problem: Some(problem("error", &failure.error)),
+    }));
+    if cases.is_empty() {
+        // Request không có test vẫn cần một dòng: Jenkins coi file không có test nào là lỗi.
+        cases.push(Case {
+            name: "Gửi request".to_owned(),
+            problem: matches!(report.outcome, ItemOutcome::Skipped).then(skipped),
+        });
+    }
+    cases
+}
+
+fn skipped() -> Problem {
+    Problem {
+        tag: "skipped",
+        kind: String::new(),
+        message: String::new(),
+        detail: String::new(),
+    }
+}
+
+/// XML 1.0 cấm hầu hết ký tự điều khiển, kể cả khi đã mã hóa.
+fn escape(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for c in text.chars() {
+        match c {
+            '&' => out.push_str("&amp;"),
+            '<' => out.push_str("&lt;"),
+            '>' => out.push_str("&gt;"),
+            '"' => out.push_str("&quot;"),
+            '\n' => out.push_str("&#10;"),
+            '\t' => out.push_str("&#9;"),
+            c if c.is_control() || matches!(c, '\u{fffe}' | '\u{ffff}') => out.push('\u{fffd}'),
+            c => out.push(c),
+        }
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use s1post_runner::Redactor;
+
+    use super::*;
+    use crate::sample;
+
+    #[test]
+    fn every_result_has_a_line_that_ci_understands() {
+        let masks = Masks::new(Redactor::new());
+        let xml = write(&[sample::run_record()], &masks);
+        assert_eq!(
+            xml,
+            r#"<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="s1post" tests="6" failures="1" errors="2" time="0.150">
+  <testsuite name="Đăng nhập" timestamp="2025-01-02T03:04:05.000Z" tests="1" failures="0" errors="0" skipped="0" time="0.030">
+    <testcase name="có token" classname="Cửa hàng.Đăng nhập" time="0.030"/>
+  </testsuite>
+  <testsuite name="Đơn hàng / Xem đơn" timestamp="2025-01-02T03:04:06.000Z" tests="3" failures="1" errors="1" skipped="1" time="0.030">
+    <testcase name="trả về &lt;200&gt;" classname="Cửa hàng.Đơn hàng.Xem đơn" time="0.030">
+      <failure type="AssertionError" message="expected 404 to equal 200">AssertionError: expected 404 to equal 200&#10;    at Đơn hàng/test:3:5</failure>
+    </testcase>
+    <testcase name="có đơn" classname="Cửa hàng.Đơn hàng.Xem đơn" time="0.000"><skipped/></testcase>
+    <testcase name="Script test của &quot;Đơn hàng&quot;" classname="Cửa hàng.Đơn hàng.Xem đơn" time="0.000">
+      <error type="TypeError" message="x is not a function">TypeError: x is not a function&#10;    at Đơn hàng/test:3:5</error>
+    </testcase>
+  </testsuite>
+  <testsuite name="Đơn hàng / Xóa đơn" timestamp="2025-01-02T03:04:07.000Z" tests="1" failures="0" errors="1" skipped="0" time="0.030">
+    <testcase name="Gửi request" classname="Cửa hàng.Đơn hàng.Xóa đơn" time="0.030">
+      <error type="ECONNRESET" message="server đóng kết nối trước khi trả lời xong"></error>
+    </testcase>
+  </testsuite>
+  <testsuite name="Dọn" timestamp="2025-01-02T03:04:08.000Z" tests="1" failures="0" errors="0" skipped="1" time="0.030">
+    <testcase name="Gửi request" classname="Cửa hàng.Dọn" time="0.030"><skipped/></testcase>
+  </testsuite>
+</testsuites>
+"#
+        );
+    }
+
+    #[test]
+    fn characters_that_break_xml_are_replaced() {
+        assert_eq!(
+            escape("a\u{0}\u{b}\u{ffff}<&>\"'\n"),
+            "a\u{fffd}\u{fffd}\u{fffd}&lt;&amp;&gt;&quot;'&#10;"
+        );
+    }
+}
