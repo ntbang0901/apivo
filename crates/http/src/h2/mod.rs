@@ -11,7 +11,7 @@ use std::{
 };
 
 use bytes::Bytes;
-use h2::{Reason, SendStream, client};
+use h2::{Reason, RecvStream, SendStream, client};
 use http::HeaderMap;
 use s1post_core::{Headers, HttpVersion, Response};
 use tokio::task::JoinHandle;
@@ -26,6 +26,7 @@ use crate::{
     h1::{end, push, text},
     net::{BoxIo, read_error},
     prepare::{Framing, Outgoing},
+    redirect,
     sink::BodySink,
     trace::Trace,
 };
@@ -148,6 +149,7 @@ async fn transmit(
                 let part = piece.split_to(room);
                 trace.with(|c| c.request.body_bytes += part.len() as u64);
                 stream.send_data(part, false).map_err(|_| None)?;
+                trace.touch();
             }
         }
     }
@@ -171,6 +173,7 @@ async fn receive(
     }
     let (head, mut body) = response.await.map_err(fail)?.into_parts();
     gate.refuse();
+    trace.touch();
     trace.with(|c| {
         c.heard = true;
         c.first_byte = Some(Instant::now());
@@ -188,24 +191,38 @@ async fn receive(
         let headers = headers.clone();
         observer.on_progress(Progress::Started { status, headers });
     }
-    let sink = BodySink::new(&headers, options.max_body, options.observer.clone());
-    trace.with(|c| {
-        c.sink = Some(sink);
-        c.response = Some(Response {
-            status,
-            reason: String::new(),
-            version: HttpVersion::Http2,
-            headers,
-            trailers: Headers::new(),
-            body: Bytes::new(),
-            header_bytes: header_bytes as u64,
-            body_bytes: 0,
-            decode_error: None,
-        });
-    });
+    let skim = redirect::skim(status, &headers, options);
+    let limit = redirect::body_limit(skim.as_ref(), options);
+    let sink = BodySink::new(&headers, limit, options.observer.clone());
+    let response = Response {
+        status,
+        reason: String::new(),
+        version: HttpVersion::Http2,
+        headers,
+        trailers: Headers::new(),
+        body: Bytes::new(),
+        header_bytes: header_bytes as u64,
+        body_bytes: 0,
+        decode_error: None,
+    };
+    trace.answer(response, sink);
 
+    let reading = read_body(&mut body, host, trace);
+    match skim {
+        None => reading.await,
+        // Bỏ dở thì chỉ stream này bị hủy, kết nối vẫn dùng tiếp được.
+        Some(skim) => {
+            skim.whole(reading).await;
+            Ok(())
+        }
+    }
+}
+
+async fn read_body(body: &mut RecvStream, host: &str, trace: &Trace) -> Result<(), Failure> {
+    let fail = |error| failure(error, host);
     while let Some(data) = body.data().await {
         let data = data.map_err(fail)?;
+        trace.touch();
         push(trace, &data).map_err(Failure::give_up)?;
         let _ = body.flow_control().release_capacity(data.len());
     }

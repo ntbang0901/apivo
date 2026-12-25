@@ -84,6 +84,7 @@ impl Route {
             let started = Instant::now();
             open_tunnel(&mut io, proxy, host, *port, resolve).await?;
             trace.with(|c| c.tcp = Some(c.tcp.unwrap_or_default() + started.elapsed()));
+            trace.touch();
         }
         let host = self
             .key
@@ -95,6 +96,7 @@ impl Route {
             let started = Instant::now();
             let result = inner.tls.handshake(io, host, key).await;
             trace.with(|c| c.tls = Some(started.elapsed()));
+            trace.touch();
             let (stream, tls) = result?;
             multiplexed = tls.alpn.as_deref() == Some("h2");
             info.tls = Some(tls);

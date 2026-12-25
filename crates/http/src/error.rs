@@ -12,8 +12,9 @@ pub enum HttpError {
     Tls { host: String, reason: String },
     #[error("proxy {proxy} báo lỗi: {reason}")]
     Proxy { proxy: String, reason: String },
-    #[error("quá {} mili giây mà chưa xong", limit.as_millis())]
-    Timeout { limit: Duration },
+    /// `connecting` là hết giờ từ lúc còn đang nối, server chưa nhận được gì.
+    #[error("{}", silence(*limit, *connecting))]
+    Timeout { limit: Duration, connecting: bool },
     #[error("quá {max} lần chuyển hướng")]
     TooManyRedirects { max: u32 },
     #[error("server trả lời sai chuẩn HTTP: {0}")]
@@ -42,7 +43,9 @@ impl HttpError {
             }
             Self::Tls { reason, .. } => tagged_code(reason).unwrap_or("EPROTO"),
             Self::Proxy { reason, .. } => tagged_code(reason).unwrap_or("ECONNRESET"),
-            // Postman dùng mã này cho request quá giờ; ETIMEDOUT chỉ dành cho lúc nối.
+            Self::Timeout {
+                connecting: true, ..
+            } => "ETIMEDOUT",
             Self::Timeout { .. } => "ESOCKETTIMEDOUT",
             Self::TooManyRedirects { .. } => "ERR_TOO_MANY_REDIRECTS",
             Self::Protocol(reason) => tagged_code(reason).unwrap_or("HPE_INVALID_CONSTANT"),
@@ -55,6 +58,15 @@ impl HttpError {
 
     pub(crate) fn protocol(reason: &str, code: &str) -> Self {
         Self::Protocol(tagged(reason, code))
+    }
+}
+
+fn silence(limit: Duration, connecting: bool) -> String {
+    let limit = limit.as_millis();
+    if connecting {
+        format!("quá {limit} mili giây mà chưa kết nối được")
+    } else {
+        format!("server im lặng quá {limit} mili giây")
     }
 }
 

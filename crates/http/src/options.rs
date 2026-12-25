@@ -38,7 +38,8 @@ pub enum ConnectionUse {
 #[derive(Clone)]
 pub struct SendOptions {
     pub version: VersionChoice,
-    /// Giới hạn cho cả lần gửi, tính cả redirect. `None` là không giới hạn.
+    /// Server được im lặng nhiều nhất bao lâu, giống Postman. Có thêm dữ liệu hay sang lượt
+    /// redirect mới thì tính lại từ đầu. `None` là không giới hạn.
     pub timeout: Option<Duration>,
     pub follow_redirects: bool,
     pub max_redirects: u32,

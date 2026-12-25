@@ -1,4 +1,4 @@
-use std::sync::Arc;
+use std::{pin::pin, sync::Arc, time::Duration};
 
 use s1post_core::{CookieStore, Exchange, Request};
 
@@ -46,13 +46,12 @@ impl Client {
         request: Request,
         options: &SendOptions,
     ) -> Result<Exchange, Box<SendError>> {
-        let trace = Trace::default();
+        let cookies = self.inner.cookies.clone().filter(|_| options.use_cookies);
+        let trace = Trace::new(cookies);
         let sending = self.follow(request, options, &trace);
         let result = match options.timeout {
             None => sending.await,
-            Some(limit) => tokio::time::timeout(limit, sending)
-                .await
-                .unwrap_or(Err(HttpError::Timeout { limit })),
+            Some(limit) => unless_silent(limit, &trace, sending).await,
         };
         let hops = trace.into_hops();
         let error = match result {
@@ -94,6 +93,27 @@ impl Client {
                 trace.warn(warning);
             }
             (request, order) = (next.request, next.order);
+        }
+    }
+}
+
+/// Bỏ cuộc khi không có gì tiến triển suốt `limit`. Tải lâu mà dữ liệu vẫn về đều thì không sao.
+async fn unless_silent(
+    limit: Duration,
+    trace: &Trace,
+    sending: impl Future<Output = Result<(), HttpError>>,
+) -> Result<(), HttpError> {
+    let mut sending = pin!(sending);
+    loop {
+        let Some(deadline) = trace.last_active().checked_add(limit) else {
+            return sending.await;
+        };
+        if let Ok(result) = tokio::time::timeout_at(deadline.into(), sending.as_mut()).await {
+            return result;
+        }
+        if trace.last_active().elapsed() >= limit {
+            let connecting = trace.is_connecting();
+            return Err(HttpError::Timeout { limit, connecting });
         }
     }
 }

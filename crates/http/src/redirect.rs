@@ -1,4 +1,6 @@
-use s1post_core::{Hop, Request};
+use std::time::Duration;
+
+use s1post_core::{Headers, Hop, Request};
 
 use crate::{HttpError, SendOptions, location, prepare::is_form};
 
@@ -10,6 +12,45 @@ pub(crate) struct Next {
     pub warning: Option<String>,
 }
 
+/// Thời gian đợi phần còn lại của body khi sẽ đi tiếp. Đọc hết thì kết nối dùng lại được, nhưng có
+/// server quên ghi độ dài hoặc hứa một body không bao giờ tới.
+const PATIENCE: Duration = Duration::from_millis(200);
+
+/// Dài hơn mức này thì mở kết nối mới còn nhanh hơn đọc nốt.
+const MOST: u64 = 1 << 20;
+
+/// Cách đọc body của response mà ta sẽ đi theo `Location`: đọc qua loa, hỏng cũng không sao.
+pub(crate) struct Skim(Duration);
+
+/// `None` khi body này là kết quả cuối, phải đọc cho đủ.
+pub(crate) fn skim(status: u16, headers: &Headers, options: &SendOptions) -> Option<Skim> {
+    let followed = options.follow_redirects && target(status, headers).is_some();
+    // Không được để người gửi hết kiên nhẫn trước.
+    let limit = options.timeout.map_or(PATIENCE, |limit| limit / 2);
+    followed.then(|| Skim(limit.min(PATIENCE)))
+}
+
+/// Giới hạn body, tính cả trường hợp chỉ đọc qua loa.
+pub(crate) fn body_limit(skim: Option<&Skim>, options: &SendOptions) -> Option<u64> {
+    match skim {
+        Some(_) => Some(options.max_body.unwrap_or(MOST).min(MOST)),
+        None => options.max_body,
+    }
+}
+
+impl Skim {
+    /// Trả về đã đọc hết body chưa.
+    pub async fn whole<E>(self, reading: impl Future<Output = Result<(), E>>) -> bool {
+        matches!(tokio::time::timeout(self.0, reading).await, Ok(Ok(())))
+    }
+}
+
+/// Nơi response này bảo đi tới.
+fn target(status: u16, headers: &Headers) -> Option<&str> {
+    let target = headers.get("Location").map(str::trim);
+    target.filter(|target| (300..400).contains(&status) && !target.is_empty())
+}
+
 /// Request cho lượt kế tiếp, hoặc `None` khi response này là kết quả cuối.
 pub(crate) fn next(
     request: &Request,
@@ -19,8 +60,7 @@ pub(crate) fn next(
     let Some(response) = &hop.response else {
         return Ok(None);
     };
-    let target = response.headers.get("Location").map(str::trim);
-    let (300..400, Some(target)) = (response.status, target.filter(|t| !t.is_empty())) else {
+    let Some(target) = target(response.status, &response.headers) else {
         return Ok(None);
     };
     let url = location::resolve(&request.url, target).map_err(HttpError::Protocol)?;

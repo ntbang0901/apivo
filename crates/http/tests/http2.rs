@@ -488,6 +488,28 @@ async fn reset_stream_fails_alone() {
 }
 
 #[tokio::test]
+async fn unfinished_body_does_not_hold_up_a_redirect() {
+    let server = h2c(|request, mut respond| async move {
+        if request.uri().path() == "/t" {
+            return answer(respond, "ok");
+        }
+        let mut found = reply(302);
+        let to = http::HeaderValue::from_static("/t");
+        found.headers_mut().insert("location", to);
+        let _stream = respond.send_response(found, false).unwrap();
+        std::future::pending().await
+    })
+    .await;
+    let started = std::time::Instant::now();
+    let exchange = send_with(&client(), get(&server.url("/")), &http2())
+        .await
+        .unwrap();
+    assert_eq!(exchange.response().body, "ok");
+    assert!(started.elapsed() < Duration::from_secs(1));
+    assert_eq!(server.accepted(), 1, "kết nối vẫn dùng tiếp");
+}
+
+#[tokio::test]
 async fn server_can_insist_on_http1() {
     let s = secure();
     let acceptor = offering(acceptor(&s.identity, &[]), b"\x02h2\x08http/1.1");

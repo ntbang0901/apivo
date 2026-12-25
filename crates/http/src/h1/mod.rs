@@ -132,7 +132,16 @@ impl H1 {
         let io = reader.unsplit(writer);
         match received {
             Ok(received) => {
-                let reusable = received && keep_alive && sent_all && buf.is_empty();
+                if received.whole
+                    && let Some(warning) = left_over(&buf, trace)
+                {
+                    trace.warn(warning);
+                }
+                let reusable = received.whole
+                    && received.keep_alive
+                    && keep_alive
+                    && sent_all
+                    && buf.is_empty();
                 Ok(reusable.then_some(Self { io, buf }))
             }
             Err(error) => {
@@ -141,6 +150,19 @@ impl H1 {
             }
         }
     }
+}
+
+/// Server ghi Content-Length ngắn hơn body, hoặc gửi body cho một response không được có.
+fn left_over(buf: &[u8], trace: &Trace) -> Option<String> {
+    // Vài server cũ gửi thừa một dòng trống, không đáng nhắc.
+    let extra = !buf.iter().all(|b| matches!(b, b'\r' | b'\n'));
+    let status = trace.with(|c| c.response.as_ref().map(|response| response.status));
+    (extra && status != Some(101)).then(|| {
+        format!(
+            "server gửi thừa ít nhất {} byte sau khi hết body, có thể Content-Length bị sai",
+            buf.len()
+        )
+    })
 }
 
 async fn advice(error: &HttpError, io: &BoxIo, careful: bool, trace: &Trace) -> Advice {
@@ -170,7 +192,7 @@ async fn transmit(
         SendFail::Wire
     };
     if gate.is_closed() {
-        writer.write_all(&out).await.map_err(wire)?;
+        write_all(writer, &out, trace).await.map_err(wire)?;
         writer.flush().await.map_err(wire)?;
         out.clear();
         if !gate.wait().await {
@@ -187,19 +209,36 @@ async fn transmit(
             trace.with(|c| c.request.body_bytes += piece.len() as u64);
             continue;
         } else {
-            writer.write_all(&out).await.map_err(wire)?;
+            write_all(writer, &out, trace).await.map_err(wire)?;
             out.clear();
             out.extend_from_slice(&piece);
         }
-        writer.write_all(&out).await.map_err(wire)?;
+        write_all(writer, &out, trace).await.map_err(wire)?;
         out.clear();
         trace.with(|c| c.request.body_bytes += piece.len() as u64);
     }
     if framing == Framing::Chunked {
         out.extend_from_slice(b"0\r\n\r\n");
     }
-    writer.write_all(&out).await.map_err(wire)?;
+    write_all(writer, &out, trace).await.map_err(wire)?;
     writer.flush().await.map_err(wire)?;
     trace.with(|c| c.sent = Some(Instant::now()));
     Ok(true)
+}
+
+/// Ghi hết, và ghi nhận mỗi khi phía kia lấy thêm được một phần.
+async fn write_all(
+    writer: &mut (impl AsyncWrite + Unpin),
+    mut data: &[u8],
+    trace: &Trace,
+) -> io::Result<()> {
+    while !data.is_empty() {
+        let written = writer.write(data).await?;
+        if written == 0 {
+            return Err(io::ErrorKind::WriteZero.into());
+        }
+        trace.touch();
+        data = &data[written..];
+    }
+    Ok(())
 }

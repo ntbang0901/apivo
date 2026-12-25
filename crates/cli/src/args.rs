@@ -261,7 +261,7 @@ pub struct VariableArgs {
 #[derive(Args, Debug)]
 #[command(next_help_heading = "Mạng")]
 pub struct NetworkArgs {
-    /// Giới hạn cho mỗi request
+    /// Server được im lặng nhiều nhất bao lâu
     #[arg(long, value_name = "THỜI GIAN", value_parser = duration)]
     pub timeout_request: Option<Duration>,
     /// Giới hạn cho mỗi script

@@ -15,6 +15,7 @@ use crate::{
     HttpError, Progress, SendOptions,
     gate::Gate,
     net::{read_error, was_reset},
+    redirect,
     sink::BodySink,
     trace::Trace,
 };
@@ -23,7 +24,13 @@ const READ: usize = 64 * 1024;
 /// Chặn server gửi 1xx không dứt.
 const MAX_INTERIM: usize = 1000;
 
-/// Trả về kết nối còn dùng tiếp được không, xét theo phía response.
+pub(super) struct Received {
+    /// Đã đọc hết body.
+    pub whole: bool,
+    /// Kết nối còn dùng tiếp được không, xét theo phía response.
+    pub keep_alive: bool,
+}
+
 pub(super) async fn receive(
     reader: &mut (impl AsyncRead + Unpin),
     buf: &mut BytesMut,
@@ -32,7 +39,7 @@ pub(super) async fn receive(
     options: &SendOptions,
     gate: &Gate,
     trace: &Trace,
-) -> Result<bool, HttpError> {
+) -> Result<Received, HttpError> {
     let mut heads = HeadReader::new(options.lenient, options.max_headers);
     let mut interim = 0;
     let head = loop {
@@ -64,30 +71,49 @@ pub(super) async fn receive(
             headers: head.headers.clone(),
         });
     }
-    let sink = BodySink::new(&head.headers, options.max_body, options.observer.clone());
-    trace.with(|c| {
-        c.sink = Some(sink);
-        c.response = Some(Response {
-            status: head.status,
-            reason: head.reason,
-            version: head.version,
-            headers: head.headers,
-            trailers: Headers::new(),
-            body: Bytes::new(),
-            header_bytes: head.len as u64,
-            body_bytes: 0,
-            decode_error: None,
-        });
-    });
+    let skim = redirect::skim(head.status, &head.headers, options);
+    let limit = redirect::body_limit(skim.as_ref(), options);
+    let sink = BodySink::new(&head.headers, limit, options.observer.clone());
+    let response = Response {
+        status: head.status,
+        reason: head.reason,
+        version: head.version,
+        headers: head.headers,
+        trailers: Headers::new(),
+        body: Bytes::new(),
+        header_bytes: head.len as u64,
+        body_bytes: 0,
+        decode_error: None,
+    };
+    trace.answer(response, sink);
 
-    let mut chunked = Chunked::new(options.lenient);
-    let mut left = match framed.length {
+    let reading = read_body(reader, buf, framed.length, options.lenient, host, trace);
+    let whole = match skim {
+        None => reading.await.map(|()| true)?,
+        Some(skim) => skim.whole(reading).await,
+    };
+    Ok(Received {
+        whole,
+        keep_alive: framed.keep_alive,
+    })
+}
+
+async fn read_body(
+    reader: &mut (impl AsyncRead + Unpin),
+    buf: &mut BytesMut,
+    length: Length,
+    lenient: bool,
+    host: &str,
+    trace: &Trace,
+) -> Result<(), HttpError> {
+    let mut chunked = Chunked::new(lenient);
+    let mut left = match length {
         Length::None => 0,
         Length::Known(length) => length,
         Length::Chunked | Length::UntilClose => u64::MAX,
     };
     while left > 0 {
-        let data = if framed.length == Length::Chunked {
+        let data = if length == Length::Chunked {
             match chunked.next(buf)? {
                 Step::Data(data) => data,
                 Step::NeedMore => Bytes::new(),
@@ -102,7 +128,7 @@ pub(super) async fn receive(
             }
         } else {
             let take = left.min(buf.len() as u64) as usize;
-            if framed.length != Length::UntilClose {
+            if length != Length::UntilClose {
                 left -= take as u64;
             }
             buf.split_to(take).freeze()
@@ -110,14 +136,13 @@ pub(super) async fn receive(
         if !data.is_empty() {
             push(trace, &data)?;
         } else if fill(reader, buf, host, trace).await? == 0 {
-            if framed.length == Length::UntilClose {
+            if length == Length::UntilClose {
                 break;
             }
             return Err(HttpError::Closed);
         }
     }
-    end(trace)?;
-    Ok(framed.keep_alive)
+    end(trace)
 }
 
 async fn fill(
@@ -132,6 +157,7 @@ async fn fill(
         read_error(error, host)
     })?;
     if got > 0 {
+        trace.touch();
         trace.with(|c| {
             c.heard = true;
             c.first_byte.get_or_insert_with(Instant::now);

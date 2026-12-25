@@ -42,19 +42,8 @@ pub(crate) async fn run(
         body_bytes: 0,
     });
     check_files(&request.body).await?;
-    let result = attempts(inner, request, outgoing, options, trace).await;
-    if let Some(store) = cookies {
-        // Header đã về thì cookie có hiệu lực, dù body sau đó bị đứt.
-        let set: Vec<String> = trace.with(|c| {
-            let headers = c.response.as_ref().map(|r| r.headers.get_all("Set-Cookie"));
-            headers.into_iter().flatten().map(str::to_owned).collect()
-        });
-        if !set.is_empty() {
-            let refused = store.store(&request.url, &set);
-            trace.with(|c| c.refused_cookies = refused);
-        }
-    }
-    result.map(|()| trace.finish())
+    attempts(inner, request, outgoing, options, trace).await?;
+    Ok(trace.finish())
 }
 
 async fn attempts(

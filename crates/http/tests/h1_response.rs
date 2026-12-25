@@ -493,3 +493,29 @@ async fn random_garbage_never_panics_or_hangs() {
         let _ = send_with(&client, request, &options).await;
     }
 }
+
+#[tokio::test]
+async fn bytes_after_the_body_are_mentioned() {
+    for (reply, body, warned) in [
+        ("200 OK\r\nContent-Length: 1\r\n\r\nok", "o", true),
+        ("200 OK\r\nContent-Length: 0\r\n\r\nok", "", true),
+        ("204 No Content\r\n\r\nok", "", true),
+        (
+            "200 OK\r\nConnection: close\r\nContent-Length: 1\r\n\r\nok",
+            "o",
+            true,
+        ),
+        ("200 OK\r\nContent-Length: 2\r\n\r\nok\r\n", "ok", false),
+        ("101 Switching Protocols\r\n\r\nok", "", false),
+        ("200 OK\r\nContent-Length: 2\r\n\r\nok", "ok", false),
+    ] {
+        let server = always(format!("HTTP/1.1 {reply}")).await;
+        let client = client();
+        for _ in 0..2 {
+            let exchange = send(&client, get(&server.url("/"))).await;
+            assert_eq!(exchange.response().body, body, "{reply}");
+            let warnings = &exchange.last().warnings;
+            assert_eq!(!warnings.is_empty(), warned, "{reply}: {warnings:?}");
+        }
+    }
+}
