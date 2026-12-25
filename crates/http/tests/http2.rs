@@ -477,6 +477,7 @@ async fn reset_stream_fails_alone() {
         matches!(&error, HttpError::Protocol(r) if r.contains("hủy stream")),
         "{error:?}"
     );
+    assert_eq!(error.code(), "ERR_HTTP2_STREAM_ERROR");
     let error = send_with(&client, get(&server.url("/midway")), &http2())
         .await
         .unwrap_err();
@@ -507,6 +508,20 @@ async fn unfinished_body_does_not_hold_up_a_redirect() {
     assert_eq!(exchange.response().body, "ok");
     assert!(started.elapsed() < Duration::from_secs(1));
     assert_eq!(server.accepted(), 1, "kết nối vẫn dùng tiếp");
+}
+
+#[tokio::test]
+async fn a_body_of_the_wrong_length_is_explained() {
+    let server = h2c(|_, mut respond| async move {
+        let mut head = reply(200);
+        head.headers_mut().insert("content-length", 9.into());
+        let mut stream = respond.send_response(head, false).unwrap();
+        stream.send_data("half".into(), true).unwrap();
+    })
+    .await;
+    let error = fail(&client(), get(&server.url("/")), &http2()).await;
+    assert!(error.to_string().contains("đúng 9 byte"), "{error}");
+    assert_eq!(error.code(), "ERR_HTTP2_STREAM_ERROR");
 }
 
 #[tokio::test]

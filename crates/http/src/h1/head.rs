@@ -10,7 +10,7 @@ use crate::HttpError;
 
 /// Khi người dùng không đặt giới hạn: đủ lớn cho mọi server thật, mà vẫn chặn được luồng
 /// header không bao giờ dứt.
-const DEFAULT_LIMIT: usize = 8 * 1024 * 1024;
+const DEFAULT_LIMIT: usize = 8_000_000;
 
 #[derive(Debug)]
 pub(crate) struct Head {

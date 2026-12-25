@@ -100,6 +100,12 @@ async fn bad_certificates_are_refused_with_the_reason() {
     let stranger = authority("Stranger Root");
     let ca = file("root.pem", pem(&[&root.cert]));
     let spec = Spec::default;
+    let middle = Spec {
+        name: "Middle",
+        is_ca: true,
+        ..spec()
+    };
+    let middle = issue(middle, Some(&stranger));
     let cases = [
         (
             "tự ký",
@@ -155,11 +161,31 @@ async fn bad_certificates_are_refused_with_the_reason() {
             vec![],
         ),
         (
+            "hết hạn",
+            "CERT_HAS_EXPIRED",
+            "server.test",
+            issue(
+                Spec {
+                    days: (-30, -2),
+                    ..spec()
+                },
+                None,
+            ),
+            vec![],
+        ),
+        (
             "không tin CA",
-            "UNABLE_TO_GET_ISSUER_CERT_LOCALLY",
+            "UNABLE_TO_VERIFY_LEAF_SIGNATURE",
             "server.test",
             issue(spec(), Some(&stranger)),
             vec![],
+        ),
+        (
+            "không tin CA",
+            "UNABLE_TO_GET_ISSUER_CERT_LOCALLY",
+            "server.test",
+            issue(spec(), Some(&middle)),
+            vec![middle.cert.clone()],
         ),
         (
             "không tin CA",

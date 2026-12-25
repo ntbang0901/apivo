@@ -6,7 +6,7 @@ use s1post_core::Hop;
 pub enum HttpError {
     #[error("không tìm thấy địa chỉ của {host}: {reason}")]
     Dns { host: String, reason: String },
-    #[error("không kết nối được tới {address}: {source}")]
+    #[error("không kết nối được tới {address}: {}", explain(source))]
     Connect { address: String, source: io::Error },
     #[error("bắt tay TLS với {host} thất bại: {reason}")]
     Tls { host: String, reason: String },
@@ -21,15 +21,15 @@ pub enum HttpError {
     Protocol(String),
     #[error("server đóng kết nối trước khi trả lời xong")]
     Closed,
-    #[error("response lớn hơn giới hạn {limit} byte")]
+    #[error("response lớn hơn giới hạn {}", size(*limit))]
     BodyTooLarge { limit: u64 },
-    #[error("header của response lớn hơn giới hạn {limit} byte")]
+    #[error("header của response lớn hơn giới hạn {}", size(*limit as u64))]
     HeadersTooLarge { limit: usize },
     #[error("request không gửi được: {0}")]
     InvalidRequest(String),
-    #[error("không đọc được {path}: {source}")]
+    #[error("không đọc được {path}: {}", explain(source))]
     File { path: PathBuf, source: io::Error },
-    #[error("lỗi mạng: {0}")]
+    #[error("lỗi mạng: {}", explain(.0))]
     Io(#[from] io::Error),
 }
 
@@ -68,6 +68,39 @@ fn silence(limit: Duration, connecting: bool) -> String {
     } else {
         format!("server im lặng quá {limit} mili giây")
     }
+}
+
+/// Lỗi hệ điều hành hay gặp, viết cho người không quen với chúng.
+pub(crate) fn explain(error: &io::Error) -> String {
+    use io::ErrorKind as K;
+    let text = match error.kind() {
+        K::ConnectionRefused => "máy đó từ chối, có thể chưa có chương trình nào nghe ở cổng này",
+        K::ConnectionReset | K::ConnectionAborted | K::BrokenPipe | K::UnexpectedEof => {
+            "phía kia cắt ngang kết nối"
+        }
+        K::TimedOut => "không thấy trả lời",
+        K::HostUnreachable => "không tới được máy này, có thể nó đang tắt hoặc ở mạng khác",
+        K::NetworkUnreachable => "không ra được mạng, hãy kiểm tra kết nối mạng hoặc VPN",
+        K::AddrNotAvailable => "máy hết cổng trống, hoặc địa chỉ này không dùng được",
+        K::NotFound => "không có file này",
+        K::PermissionDenied => "không có quyền",
+        K::IsADirectory => "đây là thư mục, không phải file",
+        _ => return error.to_string(),
+    };
+    text.to_owned()
+}
+
+/// Cùng cách tính với lúc gõ giới hạn: 1 KB là 1000 byte.
+fn size(bytes: u64) -> String {
+    match bytes {
+        n if n >= 1_000_000 => format!("{} MB", tenths(n, 1_000_000)),
+        n if n >= 1_000 => format!("{} KB", tenths(n, 1_000)),
+        n => format!("{n} byte"),
+    }
+}
+
+fn tenths(bytes: u64, unit: u64) -> f64 {
+    (bytes as f64 / unit as f64 * 10.0).round() / 10.0
 }
 
 fn io_code(error: &io::Error) -> &'static str {
@@ -109,6 +142,7 @@ const CODES: &[&str] = &[
     "ECONNRESET",
     "ENOTFOUND",
     "EPROTO",
+    "ERR_HTTP2_ERROR",
     "ERR_HTTP2_SESSION_ERROR",
     "ERR_HTTP2_STREAM_ERROR",
     "ERR_INVALID_CHAR",
@@ -116,7 +150,6 @@ const CODES: &[&str] = &[
     "ERR_INVALID_PROTOCOL",
     "ERR_INVALID_URL",
     "ERR_SOCKET_BAD_PORT",
-    "ERR_SSL_WRONG_VERSION_NUMBER",
     "ERR_TLS_CERT_ALTNAME_INVALID",
     "ERR_UNESCAPED_CHARACTERS",
     "HPE_CR_EXPECTED",
@@ -184,5 +217,29 @@ mod tests {
             HttpError::Io(io::ErrorKind::TimedOut.into()).code(),
             "ETIMEDOUT"
         );
+    }
+
+    #[test]
+    fn limits_and_system_errors_are_easy_to_read() {
+        for (error, text) in [
+            (
+                HttpError::BodyTooLarge { limit: 8_388_608 },
+                "giới hạn 8.4 MB",
+            ),
+            (
+                HttpError::HeadersTooLarge { limit: 64_000 },
+                "giới hạn 64 KB",
+            ),
+            (HttpError::BodyTooLarge { limit: 20 }, "giới hạn 20 byte"),
+        ] {
+            assert!(error.to_string().ends_with(text), "{error}");
+        }
+        // Số 61 là ECONNREFUSED trên macOS, 111 trên Linux.
+        let number = if cfg!(target_os = "macos") { 61 } else { 111 };
+        let refused = HttpError::Connect {
+            address: "a".into(),
+            source: io::Error::from_raw_os_error(number),
+        };
+        assert!(refused.to_string().contains("từ chối"), "{refused}");
     }
 }

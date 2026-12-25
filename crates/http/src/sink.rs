@@ -96,6 +96,11 @@ impl BodySink {
         }
     }
 
+    /// Số byte trên dây đã nhận.
+    pub fn received(&self) -> u64 {
+        self.received
+    }
+
     pub fn finish(self) -> Outcome {
         Outcome {
             body: self.body.freeze(),
