@@ -239,6 +239,7 @@ groups! {
     script_shared_pm
     script_tests
     script_tests_message
+    script_tests_without_content
     script_values
     script_values_undefined
     script_variables
