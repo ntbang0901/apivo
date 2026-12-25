@@ -1,6 +1,7 @@
 import { CircleAlert } from 'lucide-react';
 import { Fragment, useEffect } from 'react';
 import { t } from '@/i18n';
+import { platform } from '@/platform';
 import { start, useSession } from '@/state/session';
 import { useSettings } from '@/state/settings';
 import { Button } from '@/ui/Button';
@@ -9,13 +10,19 @@ import { EmptyState } from '@/ui/Notice';
 import { TooltipProvider } from '@/ui/Tooltip';
 import { ToastHost } from '@/ui/toast';
 import styles from './App.module.css';
+import { keepMenuBar } from './menuBar';
 import { listenForShortcuts } from './shortcuts';
 import { Welcome } from './Welcome';
 import { Window } from './Window';
 
 export function App() {
   const language = useSettings((settings) => settings.language);
+  const isStarting = useSession((state) => state.phase === 'starting');
   useEffect(listenForShortcuts, []);
+  useEffect(keepMenuBar, []);
+  useEffect(() => {
+    if (!isStarting) platform.ready();
+  }, [isStarting]);
   return (
     <TooltipProvider delay={450} closeDelay={0}>
       {/* Đổi ngôn ngữ thì vẽ lại tất cả, vì chữ được lấy ngay lúc vẽ. */}

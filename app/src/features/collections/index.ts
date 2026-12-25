@@ -28,6 +28,7 @@ export const collections: Feature = {
       id: 'collection.new',
       title: () => t('Collection mới'),
       icon: Library,
+      menu: ['file', 110],
       run: () => addCollection(),
     },
     {
@@ -35,6 +36,7 @@ export const collections: Feature = {
       title: () => t('Hiện phần tử đang mở trong cây'),
       icon: LocateFixed,
       enabled: () => nodeOf(activeItem()) !== undefined,
+      menu: ['view', 300],
       run: () => {
         const id = activeItem();
         if (!id) return;

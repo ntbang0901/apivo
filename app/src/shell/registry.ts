@@ -2,11 +2,14 @@ import type { LucideIcon } from 'lucide-react';
 import type { ComponentType } from 'react';
 import type { Kind, TreeNode } from '@/engine/api';
 import { addEnglish, type Dictionary } from '@/i18n';
+import { useSession } from '@/state/session';
 import type { TabData } from '@/state/tabs';
 import type { MenuEntry } from '@/ui/Menu';
 
 /** Tên là hàm, vì ngôn ngữ đổi được khi app đang chạy. */
 type Text = () => string;
+
+export type MenuName = 'app' | 'file' | 'request' | 'view' | 'window' | 'help';
 
 /** Một việc người dùng làm được bằng phím tắt, bảng lệnh hoặc menu. */
 export interface Command {
@@ -17,6 +20,13 @@ export interface Command {
   icon?: LucideIcon;
   /** Không hiện trong bảng lệnh, ví dụ chuyển sang tab thứ ba. */
   hidden?: boolean;
+  /** Dùng được cả khi chưa mở workspace nào. */
+  anywhere?: boolean;
+  /**
+   * Chỗ trên thanh menu của macOS: tên menu rồi tới thứ tự. Hai lệnh khác nhau ở hàng trăm thì có
+   * đường kẻ ở giữa.
+   */
+  menu?: [menu: MenuName, order: number];
   enabled?: () => boolean;
   run: () => unknown;
 }
@@ -170,7 +180,11 @@ export function findCommand(id: string): Command | undefined {
   return contributions('commands').find((command) => command.id === id);
 }
 
+/** Lệnh làm được việc của nó ngay lúc này. */
+export const isUsable = ({ anywhere = false, enabled }: Command): boolean =>
+  (anywhere || useSession.getState().phase === 'open') && (enabled?.() ?? true);
+
 export function runCommand(id: string): void {
   const command = findCommand(id);
-  if (command && (command.enabled?.() ?? true)) command.run();
+  if (command && isUsable(command)) command.run();
 }

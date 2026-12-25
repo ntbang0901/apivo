@@ -40,6 +40,7 @@ export const environments: Feature = {
       title: () => t('Chọn môi trường'),
       shortcut: 'Mod+E',
       icon: Layers,
+      menu: ['request', 300],
       run: () => useEnvironmentsView.setState({ picking: true }),
     },
     {
@@ -47,6 +48,7 @@ export const environments: Feature = {
       title: () => t('Sửa môi trường đang dùng'),
       icon: Pencil,
       enabled: () => activeEnvironment() !== null,
+      menu: ['request', 310],
       run: () => {
         const id = activeEnvironment();
         if (id) openItem(id);
@@ -56,12 +58,14 @@ export const environments: Feature = {
       id: 'environment.new',
       title: () => t('Môi trường mới'),
       icon: Layers,
+      menu: ['file', 120],
       run: addEnvironment,
     },
     {
       id: 'environment.globals',
       title: () => t('Mở biến toàn cục'),
       icon: Globe,
+      menu: ['request', 320],
       run: () => openItem(GLOBALS),
     },
   ],

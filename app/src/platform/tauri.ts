@@ -1,3 +1,4 @@
+import { invoke } from '@tauri-apps/api/core';
 import { getCurrentWebview } from '@tauri-apps/api/webview';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { writeText } from '@tauri-apps/plugin-clipboard-manager';
@@ -9,11 +10,13 @@ import {
 } from '@tauri-apps/plugin-notification';
 import { openUrl, revealItemInDir } from '@tauri-apps/plugin-opener';
 import type { Platform } from '.';
+import { showMenuBar } from './tauriMenu';
 
 const from = (start: string | undefined) => (start ? { defaultPath: start } : {});
+const onMac = /Mac/.test(navigator.platform);
 
 export const tauriPlatform: Platform = {
-  hasTrafficLights: /Mac/.test(navigator.platform),
+  hasTrafficLights: onMac,
   pickFolder: ({ title, start }) =>
     open({ title, directory: true, canCreateDirectories: true, ...from(start) }),
   async pickFiles({ title, start, many = false, types = [] }) {
@@ -32,4 +35,10 @@ export const tauriPlatform: Platform = {
   },
   // Tauri giữ cửa sổ lại cho tới khi hàm này chạy xong rồi mới đóng.
   onClosing: (save) => void getCurrentWindow().onCloseRequested(save),
+  quit: () => void getCurrentWindow().close(),
+  ready: () => void invoke('ready'),
+  setTheme: (theme) => void getCurrentWindow().setTheme(theme === 'system' ? null : theme),
+  setMenuBar: (menus) => {
+    if (onMac) showMenuBar(menus);
+  },
 };

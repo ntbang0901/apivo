@@ -19,7 +19,8 @@ export function tauriTransport(): Transport {
       return () => void stopping.then((stop) => stop());
     },
 
-    blobUrl: (name) => convertFileSrc(name, 'blob'),
+    // Không gọi được là `blob`, vì WebKit giữ tên đó cho riêng nó.
+    blobUrl: (name) => convertFileSrc(name, 's1blob'),
   };
 }
 

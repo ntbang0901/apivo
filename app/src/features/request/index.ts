@@ -54,6 +54,7 @@ export const request: Feature = {
       title: () => t('Request mới'),
       shortcut: 'Mod+T',
       icon: Plus,
+      menu: ['file', 100],
       run: startRequest,
     },
     {
@@ -62,6 +63,7 @@ export const request: Feature = {
       shortcut: 'Mod+Enter',
       icon: ArrowUpFromLine,
       enabled: () => activeRequest() !== null,
+      menu: ['request', 100],
       run: () => {
         const id = activeRequest();
         if (id) void send(id);
@@ -76,6 +78,7 @@ export const request: Feature = {
         const doc = docOf(activeRequest() ?? '')?.doc;
         return doc?.kind === 'request' && canFormat(doc.body);
       },
+      menu: ['request', 200],
       run: () => {
         const id = activeRequest();
         if (id) return formatBody(id);
@@ -87,6 +90,7 @@ export const request: Feature = {
       shortcut: 'Mod+.',
       icon: Square,
       enabled: () => (activeRequest() ?? '') in useSends.getState().sending,
+      menu: ['request', 110],
       run: () => {
         const id = activeRequest();
         if (id) void cancel(id);

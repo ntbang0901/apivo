@@ -1,6 +1,7 @@
 import type { AppSettings, Doc, TreeNode } from '@/engine/api';
 import { blankSettings } from '@/state/blank';
 import { useDocs } from '@/state/docs';
+import { useSession } from '@/state/session';
 import { useSettings } from '@/state/settings';
 import { fillTree } from '@/state/tree';
 
@@ -92,6 +93,7 @@ export function fillWorld(items: Item[] = [], settings: Partial<AppSettings> = {
     problems: {},
   });
   useSettings.setState(appSettings(settings), true);
+  useSession.setState({ phase: 'open' });
 }
 
 function nodeFor({ id, doc, parent }: Item): TreeNode {

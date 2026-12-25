@@ -8,8 +8,15 @@
   padding: 0 8px 0 12px;
 }
 
+/* Nút đóng của macOS không phóng to theo giao diện, nên chỗ dành cho nó phải tính ngược lại. */
 .bar[data-traffic-lights] {
-  padding-left: 84px;
+  height: max(36px, calc(44px / var(--zoom, 1)));
+  padding-left: calc(84px / var(--zoom, 1));
+}
+
+/* Toàn màn hình thì macOS giấu các nút đó đi. */
+:global(:root[data-fullscreen]) .bar[data-traffic-lights] {
+  padding-left: 12px;
 }
 
 .workspace {

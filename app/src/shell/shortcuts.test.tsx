@@ -1,5 +1,6 @@
 import { act, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { useSession } from '@/state/session';
 import { useSettings } from '@/state/settings';
 import { ask, DialogHost } from '@/ui/dialogs';
 import { ToastHost, toast } from '@/ui/toast';
@@ -24,7 +25,8 @@ const save = command('save', 'Mod+S');
 const find = command('find', 'Mod+F');
 const plain = command('plain');
 const send = { ...command('send', 'Mod+Enter'), run: vi.fn() };
-register({ id: 'test', commands: [save, find, plain, send] });
+const open = { ...command('open', 'Mod+O'), anywhere: true, run: vi.fn() };
+register({ id: 'test', commands: [save, find, plain, send, open] });
 
 /** jsdom không phải máy Mac, nên phím chính là Ctrl. */
 const press = (key: string) =>
@@ -34,7 +36,9 @@ describe('phím tắt', () => {
   beforeEach(() => {
     fakeEngine();
     useSettings.setState({ shortcuts: {} });
+    useSession.setState({ phase: 'open' });
     send.run.mockClear();
+    open.run.mockClear();
   });
   const own = () => useSettings.getState().shortcuts;
 
@@ -111,6 +115,16 @@ describe('phím tắt', () => {
     press('Enter');
     expect(send.run).toHaveBeenCalledOnce();
     act(() => screen.getByRole('button', { name: 'Hủy' }).click());
+    stop();
+  });
+
+  it('chưa mở workspace nào thì chỉ những lệnh không cần workspace mới chạy', () => {
+    const stop = listenForShortcuts();
+    useSession.setState({ phase: 'welcome' });
+    press('Enter');
+    press('o');
+    expect(send.run).not.toHaveBeenCalled();
+    expect(open.run).toHaveBeenCalledOnce();
     stop();
   });
 

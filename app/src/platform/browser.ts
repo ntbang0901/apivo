@@ -27,4 +27,9 @@ export const browserPlatform: Platform = {
     toast(title, { description: body });
   },
   onClosing: (save) => window.addEventListener('pagehide', () => void save()),
+  // Trình duyệt tự lo cửa sổ và menu của nó.
+  quit: () => {},
+  ready: () => {},
+  setTheme: () => {},
+  setMenuBar: () => {},
 };

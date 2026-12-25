@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { t } from '@/i18n';
 import type { Feature } from '@/shell/registry';
+import { openSettings } from '@/state/settingsPage';
 import { english } from './english';
 import { AboutPage } from './pages/AboutPage';
 import { CertificatesPage } from './pages/CertificatesPage';
@@ -25,6 +26,15 @@ export const settings: Feature = {
   id: 'settings',
   english,
   tabs: [{ type: 'settings', component: SettingsTab, label: SettingsLabel }],
+  commands: [
+    {
+      id: 'app.shortcuts',
+      title: () => t('Xem các phím tắt'),
+      icon: Keyboard,
+      menu: ['help', 100],
+      run: () => openSettings('shortcuts'),
+    },
+  ],
   settings: [
     {
       id: 'general',

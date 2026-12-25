@@ -33,7 +33,11 @@ const dark = window.matchMedia?.('(prefers-color-scheme: dark)');
 function apply(settings: AppSettings): void {
   setLanguage(settings.language);
   useSettings.setState(settings, true);
-  platform.setZoom(settings.zoom / 100);
+  const zoom = settings.zoom / 100;
+  platform.setZoom(zoom);
+  // Cho những chỗ phải khớp với thứ không phóng to theo, như nút đóng cửa sổ của macOS.
+  document.documentElement.style.setProperty('--zoom', String(zoom));
+  platform.setTheme(settings.theme);
   paint();
 }
 

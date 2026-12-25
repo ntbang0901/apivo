@@ -134,4 +134,5 @@ export const english: Dictionary = {
   'Các trang cài đặt': 'Settings pages',
   'SOCKS5, proxy tìm địa chỉ': 'SOCKS5, the proxy looks up addresses',
   'SOCKS4a, proxy tìm địa chỉ': 'SOCKS4a, the proxy looks up addresses',
+  'Xem các phím tắt': 'Keyboard shortcuts',
 };

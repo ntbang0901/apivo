@@ -12,7 +12,7 @@ import { openDialog } from '@/ui/dialogs';
 import { Kbd } from '@/ui/Kbd';
 import styles from './CommandPalette.module.css';
 import { ItemIcon } from './ItemIcon';
-import { type Command, contributions } from './registry';
+import { contributions, isUsable } from './registry';
 import { shortcutOf } from './shortcuts';
 
 interface Entry {
@@ -162,9 +162,8 @@ function itemEntries(nodes: Record<string, TreeNode>): Entry[] {
 }
 
 function commandEntries(): Entry[] {
-  const usable = ({ hidden, enabled }: Command) => !hidden && (enabled?.() ?? true);
   const commands = contributions('commands')
-    .filter(usable)
+    .filter((command) => !command.hidden && isUsable(command))
     .map((command) => {
       const Icon = command.icon ?? ChevronRight;
       return {

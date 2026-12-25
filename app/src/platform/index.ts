@@ -1,3 +1,4 @@
+import type { ThemeChoice } from '@/engine/api';
 import { browserPlatform } from './browser';
 
 export interface PickOptions {
@@ -10,6 +11,39 @@ export interface FileTypes {
   name: string;
   /** Đuôi file, không có dấu chấm. */
   extensions: string[];
+}
+
+/** Mục có sẵn của hệ điều hành, tự biết phải làm gì. */
+export type SystemItem =
+  | 'About'
+  | 'Services'
+  | 'Hide'
+  | 'HideOthers'
+  | 'ShowAll'
+  | 'Undo'
+  | 'Redo'
+  | 'Cut'
+  | 'Copy'
+  | 'Paste'
+  | 'SelectAll'
+  | 'Fullscreen'
+  | 'Minimize'
+  | 'Zoom'
+  | 'BringAllToFront';
+
+export interface MenuBarItem {
+  id: string;
+  label: string;
+  /** Dạng `Mod+Shift+P`. */
+  shortcut?: string | undefined;
+  enabled: boolean;
+  run: () => void;
+}
+
+export interface MenuBarMenu {
+  id: string;
+  title: string;
+  entries: ('-' | { system: SystemItem; label: string } | MenuBarItem)[];
 }
 
 /** Những việc phải nhờ hệ điều hành: hộp chọn file, trình duyệt, bộ nhớ tạm, thông báo. */
@@ -28,6 +62,13 @@ export interface Platform {
   notify(title: string, body: string): Promise<void>;
   /** Người dùng đóng app: app chỉ tắt sau khi `save` xong. */
   onClosing(save: () => Promise<void>): void;
+  quit(): void;
+  /** Màn hình đầu tiên đã vẽ xong, giờ mới hiện cửa sổ để người dùng không thấy nó trắng. */
+  ready(): void;
+  /** Màu của khung cửa sổ, hộp chọn file và menu chuột phải của hệ điều hành. */
+  setTheme(theme: ThemeChoice): void;
+  /** Thanh menu ở cạnh trên màn hình của macOS. */
+  setMenuBar(menus: MenuBarMenu[]): void;
 }
 
 export const platform: Platform = { ...browserPlatform };

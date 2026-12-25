@@ -1,6 +1,6 @@
 import { changeSettings, useSettings } from '@/state/settings';
 import { isDialogOpen } from '@/ui/dialogs';
-import { type Command, contributions } from './registry';
+import { type Command, contributions, isUsable } from './registry';
 
 const NAMES: Record<string, string> = {
   ' ': 'Space',
@@ -53,7 +53,7 @@ export function useShortcut(id: string): string | undefined {
 
 export function commandFor(keys: string): Command | undefined {
   return contributions('commands').find(
-    (command) => shortcutOf(command) === keys && (command.enabled?.() ?? true),
+    (command) => shortcutOf(command) === keys && isUsable(command),
   );
 }
 
