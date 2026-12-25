@@ -23,11 +23,17 @@ impl<'a> Source<'a> {
 
 const HEAD: usize = 4096;
 
-/// Nơi đọc những file mà nguồn trỏ tới, ví dụ `$ref: ./common.yaml`.
+/// Nơi đọc những file đi kèm nguồn, ví dụ `$ref: ./common.yaml`, hoặc cả thư mục collection của Bruno.
+/// File đã đọc qua đây là một phần của nguồn, nên không hiện thành dòng riêng khi nhập.
 pub trait Beside {
     /// `reference` là đường dẫn tương đối ghi trong nguồn. Chỉ đọc được những gì nằm trong phạm vi
     /// người dùng đã chọn.
     fn read(&self, reference: &str) -> io::Result<Vec<u8>>;
+
+    /// Đường dẫn tương đối của mọi file nằm cùng thư mục với nguồn hoặc sâu hơn, theo thứ tự tên.
+    fn list(&self) -> Vec<String> {
+        vec![]
+    }
 }
 
 /// Nguồn đứng một mình, như chữ dán vào.
