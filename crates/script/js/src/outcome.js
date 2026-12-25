@@ -6,21 +6,21 @@ const { urlJson, bodyJson } = require('#requests');
 
 const PARTS = ['url', 'method', 'header', 'body', 'auth'];
 
+// Gán rỗng là bỏ phần đó đi, giống Postman. Riêng `auth` rỗng và `body` bị xóa hẳn thì Postman gửi giá trị cũ.
 function requestParts(request) {
-  const { headers } = request;
+  const { headers, body } = request;
   const isList = Array.isArray(headers) || PostmanHeaderList.isPropertyList(headers);
   const out = {
-    url: request.url ? urlJson(request.url) : undefined,
-    method: request.method ? String(request.method).toUpperCase() : undefined,
-    header: headers ? plain(isList ? headers : new PostmanHeaderList(undefined, headers)) : undefined,
-    body: bodyJson(request.body),
-    auth: plain(request.auth),
+    url: request.url ? urlJson(request.url) : '',
+    method: request.method ? String(request.method).toUpperCase() : 'GET',
+    header: headers ? plain(isList ? headers : new PostmanHeaderList(undefined, headers)) : [],
+    body: body || body === undefined ? bodyJson(body) : null,
+    auth: request.auth ? plain(request.auth) : undefined,
   };
-  for (const part of PARTS) out[part] = out[part] ? JSON.stringify(out[part]) : undefined;
+  for (const part of PARTS) out[part] = JSON.stringify(out[part]);
   return out;
 }
 
-// Gán rỗng cho một phần không xóa được phần đó, giống Postman: request vẫn đi với giá trị cũ.
 function changedRequest(state, original) {
   if (!state.request) return undefined;
   const after = requestParts(state.request);

@@ -212,6 +212,7 @@ groups! {
     script_request
     script_request_auth
     script_request_body
+    script_request_emptied
     script_request_sent
     script_response
     script_run_request
