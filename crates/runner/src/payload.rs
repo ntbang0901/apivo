@@ -1,0 +1,212 @@
+use std::path::Path;
+
+use base64::{Engine, engine::general_purpose::STANDARD};
+use percent_encoding::{AsciiSet, NON_ALPHANUMERIC, utf8_percent_encode};
+use s1post_core::Body;
+use s1post_model::{BodyDef, BodyMode, FileSource, GraphQl, Param};
+use serde_json::Value;
+
+use crate::{
+    files::{FileAccess, FileError, content_type},
+    multipart,
+};
+
+/// Body đã dựng xong cùng `Content-Type` cần thêm.
+#[derive(Debug, Default)]
+pub(crate) struct Payload {
+    pub body: Body,
+    pub content_type: Option<ContentType>,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) struct ContentType {
+    pub value: String,
+    pub place: Place,
+}
+
+/// Postman đặt `Content-Type` ở chỗ khác nhau tùy kiểu body.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Place {
+    /// Ngay sau header người dùng gõ, trước chữ ký.
+    BeforeSignature,
+    /// Sau chữ ký, trước các header tự thêm.
+    AfterSignature,
+    /// Sau mọi header tự thêm.
+    Last,
+}
+
+impl Payload {
+    /// `typed` là `Content-Type` người dùng đã tự gõ.
+    pub fn build(
+        def: &BodyDef,
+        typed: Option<&str>,
+        files: &FileAccess,
+    ) -> Result<Self, FileError> {
+        if def.disabled {
+            return Ok(Self::default());
+        }
+        Ok(match &def.mode {
+            Some(BodyMode::Raw) => raw(def, typed),
+            Some(BodyMode::GraphQl) => def.graphql.as_ref().map(|g| graphql(g, typed)),
+            Some(BodyMode::UrlEncoded) => urlencoded(&def.urlencoded, typed),
+            Some(BodyMode::FormData) => form(def, typed, files)?,
+            Some(BodyMode::File) => file(def.file.as_ref(), typed, files)?,
+            Some(BodyMode::Other(_)) | None => None,
+        }
+        .unwrap_or_default())
+    }
+
+    fn new(body: impl Into<Body>, value: Option<String>, place: Place) -> Self {
+        Self {
+            body: body.into(),
+            content_type: value.map(|value| ContentType { value, place }),
+        }
+    }
+}
+
+fn raw(def: &BodyDef, typed: Option<&str>) -> Option<Payload> {
+    let text = def.raw.clone().filter(|text| !text.is_empty())?;
+    let (value, place) = match def.language.as_deref() {
+        None => ("text/plain", Place::AfterSignature),
+        Some(language) => (language_type(language), Place::BeforeSignature),
+    };
+    let value = typed.is_none().then(|| value.to_owned());
+    Some(Payload::new(text, value, place))
+}
+
+fn language_type(language: &str) -> &'static str {
+    match language {
+        "json" => "application/json",
+        "xml" => "application/xml",
+        "html" => "text/html",
+        "javascript" => "application/javascript",
+        _ => "text/plain",
+    }
+}
+
+fn graphql(graphql: &GraphQl, typed: Option<&str>) -> Payload {
+    let mut fields = vec![format!("\"query\":{}", quote(&graphql.query))];
+    if let Some(name) = graphql
+        .operation_name
+        .as_ref()
+        .filter(|name| !name.is_empty())
+    {
+        fields.push(format!("\"operationName\":{}", quote(name)));
+    }
+    // Chèn nguyên văn: phần này có thể chứa số lớn hay định dạng mà đọc rồi ghi lại sẽ làm đổi.
+    let variables = match &graphql.variables {
+        None | Some(Value::Null) => String::new(),
+        Some(Value::String(text)) => text.trim().to_owned(),
+        Some(other) => other.to_string(),
+    };
+    if !variables.is_empty() {
+        fields.push(format!("\"variables\":{variables}"));
+    }
+    let value = typed.is_none().then(|| "application/json".to_owned());
+    Payload::new(
+        format!("{{{}}}", fields.join(",")),
+        value,
+        Place::BeforeSignature,
+    )
+}
+
+fn quote(text: &str) -> String {
+    Value::from(text).to_string()
+}
+
+const FORM_URLENCODED: &str = "application/x-www-form-urlencoded";
+
+fn urlencoded(params: &[Param], typed: Option<&str>) -> Option<Payload> {
+    let pairs: Vec<_> = params
+        .iter()
+        .filter(|param| !param.disabled)
+        .map(|param| {
+            let value = param.value.as_deref().unwrap_or_default();
+            format!("{}={}", encode(&param.key), encode(value))
+        })
+        .collect();
+    if pairs.is_empty() {
+        return None;
+    }
+    // Người dùng hay đổi kiểu body mà quên đổi header, nên kiểu không khớp thì thay.
+    let keep = typed.is_some_and(|typed| starts_with(typed, FORM_URLENCODED));
+    let value = (!keep).then(|| FORM_URLENCODED.to_owned());
+    Some(Payload::new(pairs.join("&"), value, Place::Last))
+}
+
+const UNRESERVED: &AsciiSet = &NON_ALPHANUMERIC
+    .remove(b'-')
+    .remove(b'.')
+    .remove(b'_')
+    .remove(b'~');
+
+fn encode(text: &str) -> String {
+    utf8_percent_encode(text, UNRESERVED).to_string()
+}
+
+fn form(
+    def: &BodyDef,
+    typed: Option<&str>,
+    files: &FileAccess,
+) -> Result<Option<Payload>, FileError> {
+    if def.formdata.iter().all(|part| part.disabled) {
+        return Ok(None);
+    }
+    let typed = typed.filter(|typed| starts_with(typed, "multipart/"));
+    let own_boundary = typed.and_then(boundary_of);
+    let boundary = own_boundary.clone().unwrap_or_else(new_boundary);
+    let value = own_boundary.is_none().then(|| {
+        let kind = typed.unwrap_or("multipart/form-data");
+        format!("{}; boundary={boundary}", kind.trim_end_matches([';', ' ']))
+    });
+    let body = multipart::build(&def.formdata, &boundary, files)?;
+    Ok(Some(Payload::new(body, value, Place::Last)))
+}
+
+fn boundary_of(content_type: &str) -> Option<String> {
+    content_type
+        .split(';')
+        .skip(1)
+        .filter_map(|param| param.split_once('='))
+        .find(|(name, _)| name.trim().eq_ignore_ascii_case("boundary"))
+        .map(|(_, value)| value.trim().trim_matches('"').to_owned())
+        .filter(|value| !value.is_empty())
+}
+
+fn new_boundary() -> String {
+    format!("----s1post-{}", crate::random::text(24))
+}
+
+fn file(
+    source: Option<&FileSource>,
+    typed: Option<&str>,
+    files: &FileAccess,
+) -> Result<Option<Payload>, FileError> {
+    let path = match source {
+        None => return Ok(None),
+        Some(FileSource::Path(path)) if path.is_empty() => return Ok(None),
+        Some(FileSource::Path(path)) => path,
+        Some(FileSource::Content(text)) => {
+            let bytes = STANDARD
+                .decode(text)
+                .unwrap_or_else(|_| text.clone().into_bytes());
+            return Ok(Some(Payload::new(bytes, None, Place::Last)));
+        }
+    };
+    let mut body = Body::empty();
+    body.push_file(files.resolve(path)?)
+        .map_err(|source| FileError::Unreadable {
+            path: path.clone(),
+            source,
+        })?;
+    let value = typed.is_none().then(|| content_type(Path::new(path)));
+    Ok(Some(Payload::new(body, value, Place::Last)))
+}
+
+fn starts_with(text: &str, prefix: &str) -> bool {
+    text.get(..prefix.len())
+        .is_some_and(|start| start.eq_ignore_ascii_case(prefix))
+}
+
+#[cfg(test)]
+mod tests;

@@ -1,0 +1,307 @@
+use std::{
+    mem,
+    sync::Arc,
+    time::{Instant, SystemTime},
+};
+
+use s1post_core::{Request, Scopes, WireUrl};
+use s1post_model::RequestDef;
+use s1post_script::{
+    Context, CookieView, NextRequest, Outcome, Phase, ResponseView, Script, Visualizer,
+};
+use serde_json::Value;
+
+use crate::{
+    comments::strip_comments,
+    draft::Draft,
+    event::{Event, ItemOutcome, ItemReport, ScriptCount, ScriptFailure, Source, TestReport},
+    host::ScriptHost,
+    plan::{Step, StepScript},
+    session::Session,
+    variables::{Variables, missing_in_use},
+    view,
+};
+
+/// Request này đang chạy ở vòng nào, lần thử thứ mấy.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Turn {
+    pub position: usize,
+    pub iteration: u32,
+    pub iteration_count: u32,
+    pub attempt: u32,
+    /// Lớn hơn 0 khi request này do script của request khác gọi chạy.
+    pub depth: u32,
+}
+
+impl Turn {
+    fn source(self) -> Source {
+        match self.depth {
+            0 => Source::Request,
+            _ => Source::Nested,
+        }
+    }
+}
+
+pub(crate) struct Finished {
+    pub report: ItemReport,
+    pub next: Option<NextRequest>,
+}
+
+impl Session {
+    /// Chạy trọn một request: script trước, thay biến, ký, gửi, script sau.
+    pub async fn perform(self: &Arc<Self>, step: &Step, turn: Turn, scopes: Scopes) -> Finished {
+        let started_at = SystemTime::now();
+        let clock = Instant::now();
+        let mut work = Work {
+            session: self,
+            step,
+            turn,
+            scopes,
+            request: step.request.to_value(),
+            next: None,
+            tests: vec![],
+            scripts: ScriptCount::default(),
+            script_errors: vec![],
+            visualizer: None,
+            warnings: vec![],
+        };
+        let outcome = work.go().await;
+        Finished {
+            next: work.next,
+            report: ItemReport {
+                item: step.info.clone(),
+                position: turn.position,
+                iteration: turn.iteration,
+                attempt: turn.attempt,
+                started_at,
+                elapsed: clock.elapsed(),
+                request: work.request,
+                outcome,
+                tests: work.tests,
+                scripts: work.scripts,
+                script_errors: work.script_errors,
+                visualizer: work.visualizer,
+                warnings: work.warnings,
+                scopes: Arc::new(work.scopes),
+            },
+        }
+    }
+}
+
+struct Work<'a> {
+    session: &'a Arc<Session>,
+    step: &'a Step,
+    turn: Turn,
+    scopes: Scopes,
+    /// Request dạng JSON v2.1, là thứ script đọc và sửa.
+    request: Value,
+    next: Option<NextRequest>,
+    tests: Vec<TestReport>,
+    scripts: ScriptCount,
+    script_errors: Vec<ScriptFailure>,
+    visualizer: Option<Visualizer>,
+    warnings: Vec<String>,
+}
+
+impl Work<'_> {
+    async fn go(&mut self) -> ItemOutcome {
+        let original = self.request.clone();
+        if self.run_scripts(Phase::PreRequest, None, vec![]).await {
+            return ItemOutcome::Skipped;
+        }
+        let def = match self.edited_request(&original) {
+            Ok(def) => def,
+            Err(reason) => return ItemOutcome::NotSent(reason),
+        };
+        let def = match self.resolve(&def) {
+            Ok(def) => def,
+            Err(reason) => return ItemOutcome::NotSent(reason),
+        };
+        self.request = def.to_value();
+        let settings = self.session.request_settings(&self.step.settings);
+        let files = &self.session.tools.config.files;
+        let draft = match Draft::new(&def, &settings, files) {
+            Ok(draft) => draft,
+            Err(error) => return ItemOutcome::NotSent(error.to_string()),
+        };
+        let mut signer = match self.session.signer(def.auth.as_ref()) {
+            Ok(signer) => signer,
+            Err(problem) => {
+                self.warn(problem);
+                None
+            }
+        };
+        if self.session.preview {
+            let (request, problem) = self.session.seal(&draft, signer.as_mut());
+            problem.into_iter().for_each(|text| self.warn(text));
+            self.request = view::request(&def, Some(&request.headers));
+            return ItemOutcome::Preview(Box::new(request));
+        }
+        let info = &self.step.info;
+        let sent = self
+            .session
+            .deliver(&draft, signer, settings.send, info, self.turn.source())
+            .await;
+        match sent {
+            Ok(exchange) => {
+                let first = exchange.hops().next().map(|hop| &hop.request.headers);
+                self.request = view::request(&def, first);
+                let cookies = self.cookies(&exchange.last().request.url);
+                self.run_scripts(Phase::Test, Some(view::response(&exchange)), cookies)
+                    .await;
+                ItemOutcome::Answered(exchange)
+            }
+            Err(error) => {
+                let first = error.hops.first().map(|hop| &hop.request.headers);
+                self.request = view::request(&def, first);
+                let Request { url, .. } = draft.unsigned();
+                let cookies = self.cookies(&url);
+                // Postman vẫn chạy script test khi gửi hỏng, và có script dựa vào điều đó để thử lại.
+                self.run_scripts(Phase::Test, None, cookies).await;
+                ItemOutcome::Failed(error)
+            }
+        }
+    }
+
+    /// Chạy lần lượt các script của một pha. Trả về `true` khi script bảo bỏ qua request.
+    async fn run_scripts(
+        &mut self,
+        phase: Phase,
+        response: Option<ResponseView>,
+        cookies: Vec<CookieView>,
+    ) -> bool {
+        let step = self.step;
+        for script in step.scripts.iter().filter(|script| script.phase == phase) {
+            let context = self.context(script, response.clone(), cookies.clone());
+            let host = Arc::new(ScriptHost::new(self.session, &step.info, phase, self.turn));
+            let outcome = self
+                .session
+                .tools
+                .engine
+                .run(
+                    Script {
+                        phase,
+                        source: script.source.to_string(),
+                        name: format!("{}/{}", script.owner, phase_name(phase)),
+                        context,
+                        timeout: self.session.limits.script,
+                    },
+                    host.clone(),
+                )
+                .await;
+            let nested = host.take_nested();
+            self.tests.extend(nested.tests);
+            self.script_errors.extend(nested.script_errors);
+            // Script lỗi không chặn các script sau nó, giống Postman.
+            if self.absorb(script, outcome) && phase == Phase::PreRequest {
+                return true;
+            }
+        }
+        false
+    }
+
+    fn context(
+        &mut self,
+        script: &StepScript,
+        response: Option<ResponseView>,
+        cookies: Vec<CookieView>,
+    ) -> Context {
+        let info = &self.step.info;
+        Context {
+            request_id: info.id.clone(),
+            request_name: info.name.clone(),
+            iteration: self.turn.iteration,
+            iteration_count: self.turn.iteration_count,
+            location: [&info.parents[..], std::slice::from_ref(&info.name)].concat(),
+            owner: script.owner.clone(),
+            scopes: mem::take(&mut self.scopes),
+            request: self.request.clone(),
+            response,
+            cookies,
+        }
+    }
+
+    fn absorb(&mut self, script: &StepScript, outcome: Outcome) -> bool {
+        self.scopes = outcome.scopes;
+        match script.phase {
+            Phase::PreRequest => {
+                self.request = outcome.request;
+                self.scripts.before_request += 1;
+            }
+            Phase::Test => self.scripts.test += 1,
+        }
+        self.next = outcome.next_request.or(self.next.take());
+        self.visualizer = outcome.visualizer.or(self.visualizer.take());
+        self.tests
+            .extend(outcome.tests.into_iter().map(|result| TestReport {
+                phase: script.phase,
+                owner: script.owner.clone(),
+                result,
+            }));
+        self.script_errors
+            .extend(outcome.error.map(|error| ScriptFailure {
+                phase: script.phase,
+                owner: script.owner.clone(),
+                error,
+            }));
+        outcome.skip_request
+    }
+
+    /// Request sau khi script sửa. Không sửa gì thì dùng bản gốc, khỏi đọc lại từ JSON.
+    fn edited_request(&self, original: &Value) -> Result<RequestDef, String> {
+        let mut def = if self.request == *original {
+            self.step.request.clone()
+        } else {
+            RequestDef::from_value(&self.request)
+                .map_err(|error| format!("script sửa request thành dạng không đọc được: {error}"))?
+        };
+        if def.auth.is_none() {
+            def.auth.clone_from(&self.step.inherited_auth);
+        }
+        Ok(def)
+    }
+
+    fn resolve(&mut self, def: &RequestDef) -> Result<RequestDef, String> {
+        let variables = Variables {
+            scopes: &self.scopes,
+            environment: &self.session.tools.config.environment,
+        };
+        let mut missing = vec![];
+        let mut resolved = def.resolve(&variables, &mut missing);
+        let missing = missing_in_use(&resolved, missing);
+        if !missing.is_empty() {
+            let text = format!("biến chưa khai báo: {}", missing.join(", "));
+            if self.session.require_variables {
+                return Err(text);
+            }
+            self.warn(text);
+        }
+        if let Some(body) = &mut resolved.body
+            && body.language.as_deref() == Some("json")
+            && let Some(raw) = &mut body.raw
+        {
+            *raw = strip_comments(raw).into_owned();
+        }
+        Ok(resolved)
+    }
+
+    fn cookies(&self, url: &WireUrl) -> Vec<CookieView> {
+        let found = self.session.tools.jar().matching(url);
+        found.into_iter().map(view::cookie).collect()
+    }
+
+    fn warn(&mut self, text: String) {
+        self.session.emit(Event::Warning {
+            item: Some(self.step.info.clone()),
+            text: text.clone(),
+        });
+        self.warnings.push(text);
+    }
+}
+
+fn phase_name(phase: Phase) -> &'static str {
+    match phase {
+        Phase::PreRequest => "prerequest",
+        Phase::Test => "test",
+    }
+}

@@ -1,0 +1,85 @@
+use s1post_cookies::Cookie;
+use s1post_core::{Exchange, Headers};
+use s1post_model::{Extra, Param, RequestDef};
+use s1post_script::{CookieView, ResponseView, SendReply};
+use serde_json::Value;
+
+/// Response như script nhìn thấy.
+pub(crate) fn response(exchange: &Exchange) -> ResponseView {
+    let response = exchange.response();
+    let reason = match response.reason.as_str() {
+        // HTTP/2 không gửi phần chữ, nhưng script vẫn so `pm.response.status` với "OK".
+        "" => reason_phrase(response.status),
+        reason => reason,
+    };
+    ResponseView {
+        status: response.status,
+        reason: reason.to_owned(),
+        headers: response.headers.clone(),
+        body: response.body.clone(),
+        time_ms: exchange.total_time().as_millis() as u64,
+        size: response.body_bytes,
+    }
+}
+
+pub fn reason_phrase(status: u16) -> &'static str {
+    http::StatusCode::from_u16(status)
+        .ok()
+        .and_then(|status| status.canonical_reason())
+        .unwrap_or_default()
+}
+
+pub(crate) fn cookie(cookie: Cookie) -> CookieView {
+    CookieView {
+        name: cookie.name,
+        value: cookie.value,
+        domain: cookie.domain,
+        host_only: cookie.host_only,
+        path: cookie.path,
+        expires: cookie.expires,
+        secure: cookie.secure,
+        http_only: cookie.http_only,
+        same_site: cookie.same_site,
+    }
+}
+
+pub(crate) fn reply(exchange: &Exchange, cookies: Vec<Cookie>) -> SendReply {
+    SendReply {
+        response: response(exchange),
+        cookies: cookies.into_iter().map(cookie).collect(),
+    }
+}
+
+/// Request đã gửi như script `test` nhìn thấy: header người dùng gõ đứng trước, header tự thêm
+/// đứng sau và có dấu `system`.
+pub(crate) fn request(def: &RequestDef, sent: Option<&Headers>) -> Value {
+    let Some(sent) = sent else {
+        return def.to_value();
+    };
+    let mut rest: Vec<_> = sent.iter().collect();
+    let mut headers = vec![];
+    for typed in &def.headers {
+        if typed.disabled {
+            headers.push(typed.clone());
+            continue;
+        }
+        let value = typed.value.as_deref().unwrap_or_default();
+        let same =
+            |name: &str, other: &str| name.eq_ignore_ascii_case(typed.key.trim()) && other == value;
+        if let Some(at) = rest.iter().position(|h| same(&h.name, &h.value)) {
+            rest.remove(at);
+            headers.push(typed.clone());
+        }
+    }
+    headers.extend(rest.into_iter().map(|header| Param {
+        key: header.name.clone(),
+        value: Some(header.value.clone()),
+        disabled: false,
+        extra: Extra::from_iter([("system".to_owned(), Value::Bool(true))]),
+    }));
+    RequestDef {
+        headers,
+        ..def.clone()
+    }
+    .to_value()
+}

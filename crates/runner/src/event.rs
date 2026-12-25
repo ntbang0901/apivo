@@ -1,0 +1,164 @@
+use std::{
+    sync::Arc,
+    time::{Duration, SystemTime},
+};
+
+use s1post_core::{Exchange, Request, Scopes};
+use s1post_http::SendError;
+use s1post_script::{LogLevel, Phase, ScriptError, TestResult, TestStatus, Visualizer};
+use serde_json::Value;
+
+use crate::plan::ItemInfo;
+
+/// Nơi nhận sự kiện: dòng lệnh, báo cáo, giao diện. Hàm này chạy ngay giữa lần chạy nên phải nhanh.
+pub trait Listener: Send + Sync {
+    fn on(&self, event: &Event);
+}
+
+#[derive(Clone, Debug)]
+pub enum Event {
+    RunStarted {
+        collection: String,
+        iterations: u32,
+        /// Số request mỗi vòng, chưa tính `setNextRequest`.
+        requests: usize,
+    },
+    IterationStarted {
+        iteration: u32,
+    },
+    ItemStarted {
+        item: Arc<ItemInfo>,
+        iteration: u32,
+        attempt: u32,
+    },
+    /// Script in ra console.
+    Console {
+        item: Arc<ItemInfo>,
+        level: LogLevel,
+        values: Vec<Value>,
+    },
+    /// Lời nhắc của engine, ví dụ biến chưa khai báo.
+    Warning {
+        item: Option<Arc<ItemInfo>>,
+        text: String,
+    },
+    /// Mọi lượt đi ra mạng, kể cả request do script gửi.
+    Traffic {
+        item: Arc<ItemInfo>,
+        source: Source,
+        result: Delivery,
+    },
+    Test {
+        item: Arc<ItemInfo>,
+        phase: Phase,
+        result: TestResult,
+    },
+    /// Lần thử này hỏng và sẽ được làm lại. Kết quả của nó không tính vào báo cáo.
+    ItemRetried(Arc<ItemReport>),
+    ItemFinished(Arc<ItemReport>),
+    IterationFinished {
+        iteration: u32,
+    },
+}
+
+pub type Delivery = Result<Arc<Exchange>, Arc<SendError>>;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Source {
+    /// Chính request trong collection.
+    Request,
+    /// Lượt hỏi đường mà Digest và NTLM cần trước khi đăng nhập được.
+    Login,
+    /// `pm.sendRequest`.
+    Script,
+    /// Request đã lưu, do script gọi bằng `pm.execution.runRequest`.
+    Nested,
+}
+
+/// Mọi thứ đã xảy ra với một request trong một vòng lặp.
+#[derive(Clone, Debug)]
+pub struct ItemReport {
+    pub item: Arc<ItemInfo>,
+    /// Vị trí trong danh sách request của lần chạy, bắt đầu từ 0.
+    pub position: usize,
+    pub iteration: u32,
+    /// Bắt đầu từ 1.
+    pub attempt: u32,
+    pub started_at: SystemTime,
+    pub elapsed: Duration,
+    /// Request đã thay biến ở dạng JSON v2.1, kèm các header đã gửi.
+    pub request: Value,
+    pub outcome: ItemOutcome,
+    pub tests: Vec<TestReport>,
+    pub scripts: ScriptCount,
+    pub script_errors: Vec<ScriptFailure>,
+    pub visualizer: Option<Visualizer>,
+    pub warnings: Vec<String>,
+    /// Biến sau khi mọi script của request này chạy xong.
+    pub scopes: Arc<Scopes>,
+}
+
+/// Số script đã chạy.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct ScriptCount {
+    pub before_request: u32,
+    pub test: u32,
+}
+
+#[derive(Clone, Debug)]
+pub enum ItemOutcome {
+    /// Script gọi `pm.execution.skipRequest()`.
+    Skipped,
+    /// Request còn sai nên không gửi, kèm lý do.
+    NotSent(String),
+    Failed(Arc<SendError>),
+    Answered(Arc<Exchange>),
+    /// Request sẽ được gửi, khi chạy ở chế độ xem trước.
+    Preview(Box<Request>),
+}
+
+#[derive(Clone, Debug)]
+pub struct TestReport {
+    pub phase: Phase,
+    /// Tên collection, folder hoặc request chứa script.
+    pub owner: String,
+    pub result: TestResult,
+}
+
+#[derive(Clone, Debug)]
+pub struct ScriptFailure {
+    pub phase: Phase,
+    pub owner: String,
+    pub error: ScriptError,
+}
+
+impl ItemReport {
+    /// Có test hỏng, script lỗi hoặc không gửi được. Mã HTTP 4xx, 5xx không tính là hỏng.
+    pub fn failed(&self) -> bool {
+        self.error().is_some()
+            || !self.script_errors.is_empty()
+            || self.failed_tests().next().is_some()
+    }
+
+    /// Lý do request không có câu trả lời.
+    pub fn error(&self) -> Option<String> {
+        match &self.outcome {
+            ItemOutcome::NotSent(reason) => Some(reason.clone()),
+            ItemOutcome::Failed(error) => Some(error.to_string()),
+            ItemOutcome::Skipped | ItemOutcome::Answered(_) | ItemOutcome::Preview(_) => None,
+        }
+    }
+
+    pub fn exchange(&self) -> Option<&Arc<Exchange>> {
+        match &self.outcome {
+            ItemOutcome::Answered(exchange) => Some(exchange),
+            _ => None,
+        }
+    }
+
+    pub fn failed_tests(&self) -> impl Iterator<Item = &TestReport> {
+        self.tests
+            .iter()
+            .filter(|test| matches!(test.result.status, TestStatus::Failed(_)))
+    }
+}

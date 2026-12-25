@@ -1,0 +1,34 @@
+//! Chạy collection: script, biến, xác thực, gửi, test, vòng lặp.
+//!
+//! Crate này ghép các crate khác lại và chỉ báo ra ngoài bằng [`Event`]. Dòng lệnh, báo cáo và giao
+//! diện cùng nghe các sự kiện đó nên luôn cho cùng một kết quả.
+
+mod comments;
+mod draft;
+mod event;
+mod expiry;
+mod files;
+mod host;
+mod item;
+mod multipart;
+mod options;
+mod payload;
+mod plan;
+mod random;
+mod redact;
+mod run;
+mod session;
+mod settings;
+mod variables;
+mod view;
+
+pub use event::{
+    Delivery, Event, ItemOutcome, ItemReport, Listener, ScriptCount, ScriptFailure, Source,
+    TestReport,
+};
+pub use files::{FileAccess, FileError};
+pub use options::{AwsSource, Limits, Retry, RunOptions, RunnerConfig};
+pub use plan::{ItemInfo, PlanError, Selection, count_requests, find_item};
+pub use redact::{MASK, Redactor};
+pub use run::{RunEnd, RunOutcome, Runner, RunnerError};
+pub use view::reason_phrase;
