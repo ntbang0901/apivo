@@ -177,6 +177,13 @@ fn dotenv_errors_name_the_line_but_not_the_value() {
 }
 
 #[test]
+fn a_variable_without_a_value_is_blank() {
+    let scope = read(json!({"values": [{"key": "thiếu"}, {"key": "null", "value": null}]}));
+    assert_eq!(scope.get("thiếu"), Some(&json!("")));
+    assert_eq!(scope.get("null"), Some(&Value::Null));
+}
+
+#[test]
 fn whole_numbers_have_no_decimal_point() {
     let scope = parse_scope(br#"{"values": [{"key": "id", "value": 10.0}]}"#).unwrap();
     assert_eq!(scope.get("id"), Some(&json!(10)));

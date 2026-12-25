@@ -159,7 +159,8 @@ pub(crate) fn variables(value: &Value) -> Option<Vec<Variable>> {
 fn variable(item: &Map<String, Value>) -> Variable {
     // File cũ ghi tên biến ở `id`.
     let key = ["key", "id"].iter().find_map(|k| scalar(item.get(*k)?));
-    let mut variable = Variable::new(key.unwrap_or_default(), Value::Null);
+    // Thiếu `value` thì ghép vào request ra chuỗi rỗng, còn `null` ra chữ "null".
+    let mut variable = Variable::new(key.unwrap_or_default(), "");
     for (key, value) in item {
         match key.as_str() {
             "key" => {}

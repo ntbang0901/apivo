@@ -108,7 +108,7 @@ impl Scopes {
     }
 }
 
-/// Đổi giá trị biến thành chữ để ghép vào request. Object và mảng thành JSON.
+/// Đổi một giá trị JSON thành chữ: `null` thành chuỗi rỗng, object và mảng thành JSON.
 pub fn value_to_text(value: &Value) -> String {
     match value {
         Value::String(text) => text.clone(),

@@ -2,6 +2,7 @@ use std::collections::HashMap;
 
 use s1post_core::{Scopes, value_to_text};
 use s1post_model::{Lookup, Param, RequestDef};
+use serde_json::Value;
 
 /// Biến môi trường của hệ điều hành dùng dạng `{{env:TÊN}}`.
 const ENV_PREFIX: &str = "env:";
@@ -15,7 +16,7 @@ pub(crate) struct Variables<'a> {
 impl Lookup for Variables<'_> {
     fn get(&self, name: &str) -> Option<String> {
         if let Some(value) = self.scopes.get(name) {
-            return Some(value_to_text(value));
+            return Some(text(value));
         }
         if let Some(name) = name.strip_prefix(ENV_PREFIX) {
             return self.environment.get(name).cloned();
@@ -25,6 +26,35 @@ impl Lookup for Variables<'_> {
         }
         None
     }
+}
+
+/// Giá trị của biến khi ghép vào request, giống JavaScript: mảng được nối bằng dấu phẩy, `null` ra chữ
+/// "null". Riêng object ra JSON, vì "[object Object]" không dùng được vào việc gì.
+pub(crate) fn text(value: &Value) -> String {
+    match value {
+        Value::Null => "null".to_owned(),
+        Value::Array(items) if !items.iter().any(has_object) => joined(items),
+        other => value_to_text(other),
+    }
+}
+
+fn has_object(value: &Value) -> bool {
+    match value {
+        Value::Object(_) => true,
+        Value::Array(items) => items.iter().any(has_object),
+        _ => false,
+    }
+}
+
+fn joined(items: &[Value]) -> String {
+    let texts: Vec<String> = items
+        .iter()
+        .map(|item| match item {
+            Value::Array(items) => joined(items),
+            other => value_to_text(other),
+        })
+        .collect();
+    texts.join(",")
 }
 
 /// Giữ lại những tên còn nằm trong phần thật sự được gửi, bỏ những tên chỉ có ở dòng đã tắt.
@@ -54,4 +84,34 @@ fn without_disabled(def: &RequestDef) -> RequestDef {
         def.body = None;
     }
     def
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::*;
+
+    #[test]
+    fn values_become_text_like_in_javascript() {
+        for (value, shown) in [
+            (json!("x"), "x"),
+            (json!(1.0), "1"),
+            (json!(false), "false"),
+            (json!(null), "null"),
+            (json!([]), ""),
+            (json!([1, 2.5, -3]), "1,2.5,-3"),
+            (json!(["a b", "c,d", ""]), "a b,c,d,"),
+            (json!([1, [2, [3, null]], true]), "1,2,3,,true"),
+        ] {
+            assert_eq!(text(&value), shown);
+        }
+    }
+
+    #[test]
+    fn objects_become_json_even_inside_an_array() {
+        for value in [json!({"b": 1, "a": [2]}), json!([[{"a": 1}], 2])] {
+            assert_eq!(text(&value), value.to_string());
+        }
+    }
 }

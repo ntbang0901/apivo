@@ -10,6 +10,7 @@ use s1post_core::{Auth, Scopes, value_to_text};
 use s1post_model::{Collection, Node};
 use serde_json::Value;
 
+use crate::variables;
 use fields::{names_secret, opens_a_url, worth_hiding};
 
 pub const MASK: &str = "****";
@@ -67,8 +68,9 @@ impl Redactor {
             &scopes.collection,
             &scopes.globals,
         ];
-        for variable in all.into_iter().flat_map(|scope| &scope.values) {
-            let value = value_to_text(&variable.value);
+        let known = all.into_iter().flat_map(|scope| &scope.values);
+        for variable in known.filter(|variable| !variable.value.is_null()) {
+            let value = variables::text(&variable.value);
             let declared = variable.kind.as_deref() == Some("secret");
             let sounds_so = names_secret(&variable.key) || self.logins.contains(&variable.key);
             if declared || sounds_so && is_hard_to_guess(&value) {
@@ -266,6 +268,23 @@ mod tests {
         let mut redactor = Redactor::new();
         redactor.learn(&scopes);
         assert_eq!(redactor.text("nguyen s3cr3t s3cr3t"), "nguyen **** ****");
+    }
+
+    #[test]
+    fn secret_variables_are_hidden_the_way_they_are_sent() {
+        let secret = |name: &str, value: Value| {
+            let mut variable = Variable::new(name, value);
+            variable.kind = Some("secret".to_owned());
+            variable
+        };
+        let mut scopes = Scopes::default();
+        scopes.environment.values = vec![
+            secret("keys", json!(["khóa-1", "khóa-2"])),
+            secret("later", Value::Null),
+        ];
+        let mut redactor = Redactor::new();
+        redactor.learn(&scopes);
+        assert_eq!(redactor.text("k=khóa-1,khóa-2 v=null"), "k=**** v=null");
     }
 
     #[test]
