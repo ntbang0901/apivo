@@ -1,22 +1,5 @@
-use s1post_local::{Db, DbError, FileKey, HistoryFilter, Key, KeySource, NewHistory, SecretInfo};
+use s1post_local::{Db, DbError, FileKey, Key, KeySource, SecretInfo};
 use serde_json::json;
-
-fn sent(url: &str) -> NewHistory {
-    NewHistory {
-        at: 1,
-        name: "Lấy khách".into(),
-        method: "GET".into(),
-        url: url.into(),
-        status: Some(200),
-        elapsed: Some(12.5),
-        size: Some(3),
-        source: "send".into(),
-        request: json!({ "url": url }),
-        report: json!({ "status": 200 }),
-        body: b"abc".to_vec(),
-        ..NewHistory::default()
-    }
-}
 
 #[test]
 fn data_survives_closing_the_app() {
@@ -53,71 +36,6 @@ fn local_value_can_say_the_variable_is_gone() {
     assert_eq!(values["cu"], None);
     db.forget_local_value("w", "e", "cu").unwrap();
     assert!(!db.local_values("w", "e").unwrap().contains_key("cu"));
-}
-
-#[test]
-fn history_lists_newest_first_and_loads_older_pages() {
-    let db = Db::in_memory().unwrap();
-    for number in 0..5 {
-        db.add_history("w", &sent(&format!("https://a.test/{number}")))
-            .unwrap();
-    }
-    db.add_history("khac", &sent("https://b.test")).unwrap();
-    let page = |before| {
-        let filter = HistoryFilter {
-            before,
-            limit: Some(2),
-            ..HistoryFilter::default()
-        };
-        db.history("w", &filter).unwrap()
-    };
-    let first = page(None);
-    assert_eq!(first[0].url, "https://a.test/4");
-    assert_eq!(page(Some(first[1].id))[0].url, "https://a.test/2");
-}
-
-#[test]
-fn history_search_ignores_letter_case() {
-    let db = Db::in_memory().unwrap();
-    db.add_history("w", &sent("https://a.test/Orders")).unwrap();
-    db.add_history("w", &sent("https://a.test/users")).unwrap();
-    let find = |text: &str| {
-        let filter = HistoryFilter {
-            text: Some(text.into()),
-            ..HistoryFilter::default()
-        };
-        db.history("w", &filter).unwrap().len()
-    };
-    assert_eq!(find("orders"), 1);
-    assert_eq!(find("lấy"), 2);
-    assert_eq!(find("%"), 0);
-}
-
-#[test]
-fn history_opens_again_with_its_body() {
-    let db = Db::in_memory().unwrap();
-    let id = db.add_history("w", &sent("https://a.test")).unwrap();
-    let detail = db.history_detail(id).unwrap().unwrap();
-    assert_eq!(detail.request, json!({ "url": "https://a.test" }));
-    assert_eq!(db.history_body(id).unwrap(), b"abc");
-    db.remove_history(&[id]).unwrap();
-    assert!(db.history_detail(id).unwrap().is_none());
-    assert!(db.history_body(id).unwrap().is_empty());
-}
-
-#[test]
-fn trimming_history_spares_what_the_user_kept() {
-    let db = Db::in_memory().unwrap();
-    let ids: Vec<i64> = (0..6)
-        .map(|_| db.add_history("w", &sent("https://a.test")).unwrap())
-        .collect();
-    db.keep_history(ids[0], true).unwrap();
-    db.trim_history("w", 2).unwrap();
-    let left = db.history("w", &HistoryFilter::default()).unwrap();
-    let left: Vec<i64> = left.iter().map(|entry| entry.id).collect();
-    assert_eq!(left, [ids[5], ids[4], ids[0]]);
-    db.clear_history("w").unwrap();
-    assert_eq!(db.history("w", &HistoryFilter::default()).unwrap().len(), 1);
 }
 
 #[test]

@@ -21,14 +21,16 @@ use std::{
 
 use rusqlite::Connection;
 
-pub use history::{HistoryDetail, HistoryEntry, HistoryFilter, NewHistory};
+pub use history::{
+    HistoryDetail, HistoryEntry, HistoryFilter, HistoryOutcome, HistoryUsage, NewHistory,
+};
 pub use seal::{FileKey, Key, KeyError, KeySource};
 pub use secrets::{SecretInfo, SecretRow};
 pub use trash::TrashEntry;
 pub use workspaces::RecentWorkspace;
 
 /// Mỗi phần tử đưa dữ liệu lên thêm một phiên bản. Chỉ thêm vào cuối, không sửa cái đã phát hành.
-const MIGRATIONS: [&str; 1] = [include_str!("schema/1.sql")];
+const MIGRATIONS: [&str; 2] = [include_str!("schema/1.sql"), include_str!("schema/2.sql")];
 
 #[derive(Debug, thiserror::Error)]
 pub enum DbError {
@@ -63,6 +65,8 @@ impl Db {
         connection.pragma_update(None, "journal_mode", "wal")?;
         connection.pragma_update(None, "synchronous", "normal")?;
         connection.pragma_update(None, "foreign_keys", true)?;
+        // Lịch sử và cookie đã xóa có thể chứa token, nên không được nằm lại trong file.
+        connection.pragma_update(None, "secure_delete", true)?;
         connection.busy_timeout(Duration::from_secs(5))?;
         let version: u32 = connection.pragma_query_value(None, "user_version", |row| row.get(0))?;
         let missing = MIGRATIONS.get(version as usize..).ok_or(DbError::Newer)?;
@@ -70,11 +74,17 @@ impl Db {
         for step in missing {
             change.execute_batch(step)?;
         }
+        if !missing.is_empty() {
+            history::fold_old_rows(&change)?;
+        }
         change.pragma_update(None, "user_version", MIGRATIONS.len() as u32)?;
         change.commit()?;
-        Ok(Self {
+        let db = Self {
             connection: Mutex::new(connection),
-        })
+        };
+        // Lần trước app đã tắt trong lúc còn hoàn tác được.
+        db.purge_history(i64::MAX)?;
+        Ok(db)
     }
 
     fn lock(&self) -> MutexGuard<'_, Connection> {

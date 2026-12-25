@@ -33,6 +33,8 @@ async-trait = "0.1"
 base64 = "0.22"
 bytes = "1"
 encoding_rs = "0.8"
+icu_normalizer = { version = "2", default-features = false, features = ["compiled_data"] }
+icu_properties = { version = "2", default-features = false, features = ["compiled_data"] }
 jaq-core = "3.1"
 jaq-json = "2.0"
 jaq-std = "3.0"
