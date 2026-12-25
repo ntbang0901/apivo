@@ -1,0 +1,83 @@
+[
+ {
+  "name": "lỗi nào cũng liệt kê được name, message và các trường của Node",
+  "newman": "Lỗi mạng của Newman 6.2.3 không có name và message",
+  "replies": {},
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "exec": [
+         "\n      const urls = ['http://127.0.0.1:1/x', 'http://[::1]:1/', 'http://a..b/', 'http://127.0.0.1:99999/', '{{may-chu}}/x'];\n      const next = () => {\n        const url = urls.shift();\n        if (!url) return;\n        pm.sendRequest(url, (error) => {\n          console.log(url, error.name, error.message, error.errno < 0);\n          console.log(JSON.stringify(Object.entries(error).filter(([key]) => key !== 'errno').sort()));\n          next();\n        });\n      };\n      next();\n    "
+        ]
+       }
+      }
+     ],
+     "request": "__BASE__/a"
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A"],
+   "tests": [],
+   "console": [
+    ["log","http://127.0.0.1:1/x","Error","connect ECONNREFUSED 127.0.0.1:1",true],
+    [
+     "log",
+     "[[\"address\",\"127.0.0.1\"],[\"code\",\"ECONNREFUSED\"],[\"message\",\"connect ECONNREFUSED 127.0.0.1:1\"],[\"name\",\"Error\"],[\"port\",1],[\"syscall\",\"connect\"]]"
+    ],
+    ["log","http://[::1]:1/","Error","connect ECONNREFUSED ::1:1",true],
+    [
+     "log",
+     "[[\"address\",\"::1\"],[\"code\",\"ECONNREFUSED\"],[\"message\",\"connect ECONNREFUSED ::1:1\"],[\"name\",\"Error\"],[\"port\",1],[\"syscall\",\"connect\"]]"
+    ],
+    ["log","http://a..b/","Error","getaddrinfo ENOTFOUND a..b",true],
+    [
+     "log",
+     "[[\"code\",\"ENOTFOUND\"],[\"hostname\",\"a..b\"],[\"message\",\"getaddrinfo ENOTFOUND a..b\"],[\"name\",\"Error\"],[\"syscall\",\"getaddrinfo\"]]"
+    ],
+    [
+     "log",
+     "http://127.0.0.1:99999/",
+     "RangeError",
+     "Port should be >= 0 and < 65536. Received type string ('99999').",
+     false
+    ],
+    [
+     "log",
+     "[[\"code\",\"ERR_SOCKET_BAD_PORT\"],[\"message\",\"Port should be >= 0 and < 65536. Received type string ('99999').\"],[\"name\",\"RangeError\"]]"
+    ],
+    ["log","{{may-chu}}/x","Error","getaddrinfo ENOTFOUND {{may-chu}}",true],
+    [
+     "log",
+     "[[\"code\",\"ENOTFOUND\"],[\"hostname\",\"{{may-chu}}\"],[\"message\",\"getaddrinfo ENOTFOUND {{may-chu}}\"],[\"name\",\"Error\"],[\"syscall\",\"getaddrinfo\"]]"
+    ]
+   ],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ }
+]

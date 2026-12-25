@@ -213,6 +213,7 @@ groups! {
     script_everyday_engine
     script_everyday_signing
     script_host
+    script_host_network
     script_intl
     script_js
     script_js_engine
@@ -239,6 +240,7 @@ groups! {
     script_sandbox_intl
     script_send_request
     script_send_request_comments
+    script_send_request_errors
     script_send_request_headers
     script_shared_globals
     script_shared_pm

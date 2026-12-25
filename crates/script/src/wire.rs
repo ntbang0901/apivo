@@ -113,7 +113,7 @@ pub(crate) fn reply(view: &ResponseView, cookies: &[CookieView], body: u32) -> V
 }
 
 pub(crate) fn host_error(error: &HostError) -> Value {
-    json!({ "message": error.message, "code": error.code })
+    json!({ "message": error.message, "code": error.code, "fields": error.fields })
 }
 
 #[derive(Deserialize)]

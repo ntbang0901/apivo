@@ -22,9 +22,15 @@ function createHost(native, state) {
   return { call, settle };
 }
 
-function toError({ message, code }) {
-  const error = new Error(message);
-  if (code) error.code = code;
+// Lỗi mạng của Postman liệt kê được cả name lẫn message, nên `JSON.stringify(error)` không ra `{}`.
+function toError({ message, code, fields }) {
+  if (!code) return new Error(message);
+  const Kind = fields?.name === 'RangeError' ? RangeError : Error;
+  const error = new Kind(message);
+  const shown = { ...fields, code, name: Kind.name, message };
+  for (const [key, value] of Object.entries(shown)) {
+    Object.defineProperty(error, key, { value, enumerable: true, writable: true, configurable: true });
+  }
   return error;
 }
 

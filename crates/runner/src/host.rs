@@ -3,7 +3,6 @@ use std::sync::{Arc, Mutex, PoisonError};
 use async_trait::async_trait;
 use s1post_cookies::Cookie;
 use s1post_core::{Exchange, Scopes, WireUrl};
-use s1post_http::SendError;
 use s1post_model::{FormContent, RequestDef, Settings, UrlDef};
 use s1post_script::{
     CookieCall, CookieView, Host, HostError, LogLevel, Phase, RunCall, RunReply, SendReply,
@@ -16,6 +15,7 @@ use crate::{
     draft::Draft,
     event::{Event, ItemOutcome, ScriptFailure, Source, TestReport},
     item::{Finished, Turn},
+    node_error,
     plan::{ItemInfo, find_next},
     session::Session,
     view,
@@ -130,7 +130,8 @@ impl Host for ScriptHost {
         let keep_body = json!({"disableBodyPruning": true});
         let own = Settings(keep_body.as_object().cloned().unwrap_or_default());
         let settings = self.session.request_settings(&own);
-        let draft = Draft::new(&def, &settings, &self.session.tools.config.files).map_err(plain)?;
+        let draft = Draft::new(&def, &settings, &self.session.tools.config.files)
+            .map_err(|error| node_error::from_url(&def).unwrap_or_else(|| plain(error)))?;
         let signer = self
             .session
             .signer(def.auth.as_ref())
@@ -144,7 +145,7 @@ impl Host for ScriptHost {
             .await;
         match sent {
             Ok(exchange) => Ok(self.reply(&exchange)),
-            Err(error) => Err(network(&error)),
+            Err(error) => Err(node_error::from_send(&error)),
         }
     }
 
@@ -166,7 +167,7 @@ impl Host for ScriptHost {
             reply: match report.outcome {
                 ItemOutcome::Skipped => Ok(None),
                 ItemOutcome::Answered(exchange) => Ok(Some(self.reply(&exchange))),
-                ItemOutcome::Failed(error) => Err(network(&error)),
+                ItemOutcome::Failed(error) => Err(node_error::from_send(&error)),
                 ItemOutcome::NotSent(reason) => Err(plain(reason)),
                 ItemOutcome::Preview(_) => Err(plain(PREVIEWING)),
             },
@@ -229,14 +230,7 @@ fn cookie(view: CookieView) -> Cookie {
 
 fn plain(reason: impl ToString) -> HostError {
     HostError {
-        code: None,
         message: reason.to_string(),
-    }
-}
-
-fn network(error: &SendError) -> HostError {
-    HostError {
-        code: Some(error.error.code().to_owned()),
-        message: error.to_string(),
+        ..HostError::default()
     }
 }

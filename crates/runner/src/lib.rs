@@ -12,6 +12,7 @@ mod host;
 mod item;
 mod logins;
 mod multipart;
+mod node_error;
 mod options;
 mod payload;
 mod plan;

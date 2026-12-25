@@ -164,6 +164,7 @@ impl Drop for Answer {
             Err(HostError {
                 code: None,
                 message: "việc bên ngoài script bị dừng giữa chừng".into(),
+                ..HostError::default()
             })
         });
         // Vòng lặp đã kết thúc thì không còn ai cần kết quả.

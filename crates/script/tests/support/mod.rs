@@ -103,6 +103,7 @@ impl Host for FakeHost {
         let path = url.strip_prefix(BASE).ok_or_else(|| HostError {
             code: Some("ECONNREFUSED".into()),
             message: "connect ECONNREFUSED 127.0.0.1:1".into(),
+            ..HostError::default()
         })?;
         let path = path.split('?').next().unwrap_or_default();
         let mut response = self
@@ -139,6 +140,7 @@ impl Host for FakeHost {
             Err(HostError {
                 code: Some("ECONNREFUSED".into()),
                 message: "không kết nối được".into(),
+                ..HostError::default()
             })
         } else {
             Ok(reply.map(|response| SendReply {
@@ -188,6 +190,7 @@ impl Host for FakeHost {
             VaultCall::Get { key } if key == "denied" => Err(HostError {
                 code: None,
                 message: "Vault access denied".into(),
+                ..HostError::default()
             }),
             VaultCall::Get { key } => Ok(vault.get(&key).cloned()),
             VaultCall::Set { key, value } => {

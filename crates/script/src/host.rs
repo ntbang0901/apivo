@@ -96,10 +96,12 @@ impl fmt::Debug for VaultCall {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, thiserror::Error)]
 #[error("{message}")]
 pub struct HostError {
     /// Mã kiểu Node như `ECONNREFUSED`, gắn vào `error.code` trong script.
     pub code: Option<String>,
     pub message: String,
+    /// Các trường khác của lỗi kiểu Node, như `syscall` và `hostname`.
+    pub fields: Map<String, Value>,
 }
