@@ -4,6 +4,7 @@
 //! diện cùng nghe các sự kiện đó nên luôn cho cùng một kết quả.
 
 mod comments;
+mod content_type;
 mod draft;
 mod event;
 mod files;

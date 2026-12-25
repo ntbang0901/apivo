@@ -603,3 +603,29 @@ fn a_form_part_without_a_type_is_a_file_only_when_it_has_just_a_path() {
         FormContent::Text("v".into())
     );
 }
+
+#[test]
+fn a_file_part_can_carry_its_content() {
+    let read = |part: &Value| {
+        let body = json!({"mode": "formdata", "formdata": [part]});
+        RequestDef::from_value(&json!({"url": "h", "body": body})).unwrap()
+    };
+    let inline = json!({"key": "f", "type": "file", "value": "eGlu", "fileName": "x.txt"});
+    let request = read(&inline);
+    let part = &request.body.as_ref().unwrap().formdata[0];
+    assert_eq!(part.content, FormContent::Inline("eGlu".into()));
+    assert_eq!(request.to_value()["body"]["formdata"][0], inline);
+
+    // Có `src` thì file được chọn thắng.
+    let both = read(&json!({"key": "f", "type": "file", "value": "eGlu", "src": "/a"}));
+    let part = &both.body.unwrap().formdata[0];
+    assert_eq!(part.content, FormContent::Files(vec!["/a".into()]));
+    assert_eq!(part.extra["value"], "eGlu");
+}
+
+#[test]
+fn an_empty_text_body_has_no_rows() {
+    let request = json!({"url": "h?", "body": {"mode": "urlencoded", "urlencoded": ""}});
+    let request = RequestDef::from_value(&request).unwrap();
+    assert!(request.body.unwrap().urlencoded.is_empty());
+}

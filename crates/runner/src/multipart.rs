@@ -4,29 +4,55 @@ use percent_encoding::{AsciiSet, NON_ALPHANUMERIC, utf8_percent_encode};
 use s1post_core::Body;
 use s1post_model::{FormContent, FormPart};
 
-use crate::files::{FileAccess, FileError, content_type};
+use crate::{
+    content_type::content_type,
+    files::{FileAccess, FileError, decode_base64},
+};
 
 /// Ghép body `multipart/form-data`. File chỉ được trỏ tới, không nạp vào bộ nhớ.
 pub(crate) fn build(
     parts: &[FormPart],
     boundary: &str,
     files: &FileAccess,
+    notes: &mut Vec<String>,
 ) -> Result<Body, FileError> {
     let mut form = Form {
         body: Body::empty(),
         boundary,
     };
     for part in parts.iter().filter(|part| !part.disabled) {
+        let name = part.file_name.as_deref().map(base_name);
         match &part.content {
             FormContent::Text(text) => {
-                form.open(&part.key, None, part.content_type.as_deref());
+                let name = name.filter(|name| !name.is_empty());
+                form.open(part, name, name);
                 form.body.push_bytes(text.clone());
             }
-            FormContent::Files(paths) if paths.is_empty() => {
-                form.open(&part.key, Some(""), None);
+            FormContent::Inline(text) => {
+                form.open(part, name, name.or(Some("")));
+                form.body.push_bytes(decode_base64(text).unwrap_or_else(|| {
+                    notes.push(format!(
+                        "nội dung của ô file \"{}\" không phải base64 nên được gửi nguyên chữ",
+                        part.key
+                    ));
+                    text.clone().into_bytes()
+                }));
             }
             FormContent::Files(paths) => {
-                for (index, path) in paths.iter().enumerate() {
+                // Biến chứa đường dẫn có thể rỗng khi người dùng không muốn đính kèm gì.
+                let chosen: Vec<_> = paths.iter().filter(|path| !path.is_empty()).collect();
+                if chosen.is_empty() {
+                    notes.push(format!(
+                        "ô \"{}\" chưa chọn file nên gửi file trống",
+                        part.key
+                    ));
+                    form.open(
+                        part,
+                        name.or(Some("")),
+                        name.filter(|name| !name.is_empty()),
+                    );
+                }
+                for (index, path) in chosen.into_iter().enumerate() {
                     if index > 0 {
                         form.close_part();
                     }
@@ -46,11 +72,12 @@ struct Form<'a> {
 }
 
 impl Form<'_> {
-    fn open(&mut self, name: &str, file_name: Option<&str>, content_type: Option<&str>) {
+    /// Người dùng không ghi `contentType` thì đoán theo tên `guess_from`.
+    fn open(&mut self, part: &FormPart, file_name: Option<&str>, guess_from: Option<&str>) {
         let mut head = format!(
             "--{}\r\nContent-Disposition: form-data; name=\"{}\"",
             self.boundary,
-            quoted(name)
+            quoted(&part.key)
         );
         if let Some(file_name) = file_name {
             let _ = write!(head, "; filename=\"{}\"", quoted(file_name));
@@ -60,8 +87,10 @@ impl Form<'_> {
                 let _ = write!(head, "; filename*=UTF-8''{encoded}");
             }
         }
-        if let Some(content_type) = content_type {
-            let _ = write!(head, "\r\nContent-Type: {}", single_line(content_type));
+        let own = part.content_type.clone().filter(|kind| !kind.is_empty());
+        let kind = own.or_else(|| guess_from.map(|name| content_type(Path::new(name))));
+        if let Some(kind) = kind {
+            let _ = write!(head, "\r\nContent-Type: {}", single_line(&kind));
         }
         head.push_str("\r\n\r\n");
         self.body.push_bytes(head);
@@ -69,16 +98,8 @@ impl Form<'_> {
 
     fn file(&mut self, part: &FormPart, path: &str, files: &FileAccess) -> Result<(), FileError> {
         let real = files.resolve(path)?;
-        let base = Path::new(path).file_name().unwrap_or_default();
-        let name = match &part.file_name {
-            Some(name) => name.clone(),
-            None => base.to_string_lossy().into_owned(),
-        };
-        let kind = match &part.content_type {
-            Some(kind) => kind.clone(),
-            None => content_type(Path::new(path)),
-        };
-        self.open(&part.key, Some(&name), Some(&kind));
+        let name = base_name(part.file_name.as_deref().unwrap_or(path));
+        self.open(part, Some(name), Some(path));
         self.body
             .push_file(real)
             .map_err(|source| FileError::Unreadable {
@@ -90,6 +111,12 @@ impl Form<'_> {
     fn close_part(&mut self) {
         self.body.push_bytes("\r\n");
     }
+}
+
+/// Phần sau dấu `/` cuối cùng.
+fn base_name(path: &str) -> &str {
+    let path = path.trim_end_matches('/');
+    path.rsplit('/').next().unwrap_or(path)
 }
 
 /// Dấu nháy và xuống dòng trong tên làm gãy header, nên đổi giống trình duyệt.
@@ -140,7 +167,7 @@ mod tests {
     }
 
     fn render(parts: &[FormPart], files: &FileAccess) -> String {
-        let body = build(parts, "B", files).unwrap();
+        let body = build(parts, "B", files, &mut vec![]).unwrap();
         String::from_utf8(body.read_all().unwrap().to_vec()).unwrap()
     }
 
@@ -215,6 +242,6 @@ mod tests {
     fn reports_a_missing_file() {
         let (_dir, files) = folder();
         let missing = part("f", FormContent::Files(vec!["không.có".to_owned()]));
-        assert!(build(&[missing], "B", &files).is_err());
+        assert!(build(&[missing], "B", &files, &mut vec![]).is_err());
     }
 }

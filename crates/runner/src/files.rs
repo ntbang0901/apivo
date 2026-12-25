@@ -1,6 +1,8 @@
-use std::{
-    io,
-    path::{Path, PathBuf},
+use std::{io, path::PathBuf};
+
+use base64::{
+    Engine, alphabet,
+    engine::{DecodePaddingMode, GeneralPurpose, GeneralPurposeConfig},
 };
 
 /// Request được đọc những file nào.
@@ -17,7 +19,10 @@ pub struct FileAccess {
 pub enum FileError {
     #[error("không mở được file {path}: {}", reason(source))]
     Unreadable { path: String, source: io::Error },
-    #[error("file {path} nằm ngoài thư mục làm việc {}", root.display())]
+    #[error(
+        "file {path} nằm ngoài thư mục làm việc {}. Dùng --working-dir để đổi thư mục, hoặc --allow-outside-files để cho đọc mọi nơi",
+        root.display()
+    )]
     Outside { path: String, root: PathBuf },
     #[error("{0} là thư mục, không phải file")]
     Directory(String),
@@ -63,12 +68,24 @@ impl FileAccess {
     }
 }
 
-/// Kiểu nội dung đoán theo đuôi file.
-pub(crate) fn content_type(path: &Path) -> String {
-    mime_guess::from_path(path)
-        .first_or_octet_stream()
-        .essence_str()
-        .to_owned()
+/// Đọc dễ dãi như Node: bỏ khoảng trắng, nhận cả bảng chữ dùng cho URL và không đòi dấu `=`.
+/// `None` khi có ký tự không thuộc base64.
+pub(crate) fn decode_base64(text: &str) -> Option<Vec<u8>> {
+    const LENIENT: GeneralPurposeConfig = GeneralPurposeConfig::new()
+        .with_decode_allow_trailing_bits(true)
+        .with_decode_padding_mode(DecodePaddingMode::Indifferent);
+    let text: String = text
+        .chars()
+        .filter(|letter| !letter.is_whitespace())
+        .map(|letter| match letter {
+            '-' => '+',
+            '_' => '/',
+            letter => letter,
+        })
+        .collect();
+    GeneralPurpose::new(&alphabet::STANDARD, LENIENT)
+        .decode(text.trim_end_matches('='))
+        .ok()
 }
 
 #[cfg(test)]
@@ -129,14 +146,16 @@ mod tests {
     }
 
     #[test]
-    fn guesses_content_type_by_extension() {
-        for (name, expected) in [
-            ("a.json", "application/json"),
-            ("a.txt", "text/plain"),
-            ("ảnh đẹp.PNG", "image/png"),
-            ("noext", "application/octet-stream"),
+    fn reads_loose_base64() {
+        for text in [
+            "Q09OVEVOVA==",
+            "Q09OVEVOVA",
+            "Q09O\nVEVO\r\n VA=",
+            "Q09OVEVOVB",
         ] {
-            assert_eq!(content_type(Path::new(name)), expected, "{name}");
+            assert_eq!(decode_base64(text).unwrap(), b"CONTENT", "{text}");
         }
+        assert_eq!(decode_base64("-_-_"), decode_base64("+/+/"));
+        assert_eq!(decode_base64("xin chào"), None);
     }
 }

@@ -143,7 +143,10 @@ impl Work<'_> {
         }
         let def = self.resolve(&def)?;
         let files = &self.session.tools.config.files;
-        let draft = Draft::new(&def, settings, files).map_err(|error| error.to_string())?;
+        let mut draft = Draft::new(&def, settings, files).map_err(|error| error.to_string())?;
+        mem::take(&mut draft.notes)
+            .into_iter()
+            .for_each(|note| self.warn(note));
         let signer = self.session.signer(def.auth.as_ref());
         let signer = signer.unwrap_or_else(|problem| {
             self.warn(problem);

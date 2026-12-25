@@ -8,6 +8,14 @@ use crate::{
     param::parse_query,
 };
 
+/// Với URL thì dấu `?` cuối cùng vẫn là một dòng trống, còn body trống thì không có dòng nào.
+fn parse_pairs(text: &str) -> Vec<Param> {
+    if text.is_empty() {
+        return vec![];
+    }
+    parse_query(text)
+}
+
 impl BodyDef {
     /// `None` khi `value` không phải là một body.
     pub(crate) fn from_value(value: &Value) -> Option<Self> {
@@ -35,7 +43,7 @@ impl BodyDef {
             "mode" => self.mode = scalar(value).map(|name| BodyMode::from_name(&name)),
             "raw" => self.raw = optional_text(value),
             "disabled" => self.disabled = truthy(value),
-            "urlencoded" => match Param::list(value, parse_query) {
+            "urlencoded" => match Param::list(value, parse_pairs) {
                 Some(list) => self.urlencoded = list,
                 None => return false,
             },

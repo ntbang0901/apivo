@@ -27,6 +27,8 @@ pub(crate) struct Draft {
     request: Request,
     place: Option<Place>,
     hidden: Vec<String>,
+    /// Lời nhắc phát sinh lúc dựng body.
+    pub notes: Vec<String>,
 }
 
 /// Phần header tự sinh lấy từ cấu hình của app.
@@ -55,10 +57,12 @@ impl Draft {
         };
         let hidden = settings.send.hidden_headers.clone();
         let mut place = None;
-        if let Some(kind) = payload.content_type {
+        // Người dùng tắt header tự thêm chính là để gửi đúng giá trị mình gõ.
+        let wanted = !hidden.iter().any(|name| name == "content-type");
+        if let Some(kind) = payload.content_type.filter(|_| wanted) {
             if headers.contains(CONTENT_TYPE) {
                 headers.set(CONTENT_TYPE, kind.value);
-            } else if !hidden.iter().any(|name| name == "content-type") {
+            } else {
                 // Luôn thêm trước khi ký, vì vài kiểu ký cần biết loại body.
                 headers.push(CONTENT_TYPE, kind.value);
                 place = Some(kind.place);
@@ -73,6 +77,7 @@ impl Draft {
             },
             place,
             hidden,
+            notes: payload.notes,
         })
     }
 

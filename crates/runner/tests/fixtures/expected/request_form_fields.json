@@ -1,0 +1,614 @@
+[
+ {
+  "name": "ô file có src là chuỗi trống thì gửi file trống",
+  "warnings": ["ô \"f\" chưa chọn file nên gửi file trống"],
+  "files": {"a.txt":"nội dung","b.json":"{}"},
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "header": [],
+      "body": {"mode":"formdata","formdata":[{"key":"a","value":"1","type":"text"},{"key":"f","type":"file","src":""}]}
+     }
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"a\"\r\n\r\n1\r\n--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"\"\r\n\r\n\r\n--__BOUNDARY__--\r\n"
+    }
+   ],
+   "items": ["0 A"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  },
+  "why": "s1post phát cảnh báo thay cho dòng console, vì cảnh báo có trong mọi loại báo cáo",
+  "postman": {"console":[["warn","Form param `f`, file load error: missing file source"]]}
+ },
+ {
+  "name": "ô file có src là biến rỗng thì gửi file trống",
+  "warnings": ["ô \"f\" chưa chọn file nên gửi file trống"],
+  "environment": [{"key":"path","value":""}],
+  "files": {"a.txt":"nội dung","b.json":"{}"},
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "header": [],
+      "body": {"mode":"formdata","formdata":[{"key":"a","value":"1","type":"text"},{"key":"f","type":"file","src":"{{path}}"}]}
+     }
+    }
+   ]
+  },
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"a\"\r\n\r\n1\r\n--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"\"\r\n\r\n\r\n--__BOUNDARY__--\r\n"
+    }
+   ],
+   "items": ["0 A"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [{"key":"path","value":""}],
+   "globals": []
+  },
+  "why": "s1post phát cảnh báo thay cho dòng console, vì cảnh báo có trong mọi loại báo cáo",
+  "postman": {"console":[["warn","Form param `f`, file load error: missing file source"]]}
+ },
+ {
+  "name": "chưa chọn file thì có cảnh báo",
+  "warnings": ["ô \"f\" chưa chọn file nên gửi file trống"],
+  "files": {"a.txt":"nội dung","b.json":"{}"},
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "header": [],
+      "body": {"mode":"formdata","formdata":[{"key":"a","value":"1","type":"text"},{"key":"f","type":"file","src":[]}]}
+     }
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"a\"\r\n\r\n1\r\n--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"\"\r\n\r\n\r\n--__BOUNDARY__--\r\n"
+    }
+   ],
+   "items": ["0 A"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  },
+  "why": "s1post phát cảnh báo thay cho dòng console, vì cảnh báo có trong mọi loại báo cáo",
+  "postman": {"console":[["warn","Form param `f`, file load error: missing file source"]]}
+ },
+ {
+  "name": "chưa chọn file nhưng đã đặt tên và kiểu",
+  "warnings": ["ô \"f\" chưa chọn file nên gửi file trống"],
+  "files": {"a.txt":"nội dung","b.json":"{}"},
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "header": [],
+      "body": {
+       "mode": "formdata",
+       "formdata": [{"key":"f","type":"file","src":"","fileName":"x/y.csv","contentType":"text/plain"}]
+      }
+     }
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"y.csv\"\r\nContent-Type: text/plain\r\n\r\n\r\n--__BOUNDARY__--\r\n"
+    }
+   ],
+   "items": ["0 A"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  },
+  "why": "s1post phát cảnh báo thay cho dòng console, vì cảnh báo có trong mọi loại báo cáo",
+  "postman": {"console":[["warn","Form param `f`, file load error: missing file source"]]}
+ },
+ {
+  "name": "contentType trống coi như không đặt",
+  "files": {"a.txt":"nội dung","b.json":"{}"},
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "header": [],
+      "body": {
+       "mode": "formdata",
+       "formdata": [{"key":"a","value":"1","type":"text","contentType":""},{"key":"f","type":"file","src":"a.txt","contentType":""}]
+      }
+     }
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"a\"\r\n\r\n1\r\n--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"a.txt\"\r\nContent-Type: text/plain\r\n\r\nnội dung\r\n--__BOUNDARY__--\r\n"
+    }
+   ],
+   "items": ["0 A"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "ô file có nội dung base64 trong value",
+  "files": {"a.txt":"nội dung","b.json":"{}"},
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "header": [],
+      "body": {
+       "mode": "formdata",
+       "formdata": [
+        {"key":"f","type":"file","value":"eGlu","fileName":"x.txt"},
+        {"key":"f","type":"file","value":"eGlu"},
+        {"key":"f","type":"file","value":"eGlu","src":null,"fileName":"q.json"}
+       ]
+      }
+     }
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"x.txt\"\r\nContent-Type: text/plain\r\n\r\nxin\r\n--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"\r\nContent-Type: application/octet-stream\r\n\r\nxin\r\n--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"q.json\"\r\nContent-Type: application/json\r\n\r\nxin\r\n--__BOUNDARY__--\r\n"
+    }
+   ],
+   "items": ["0 A"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "có cả file lẫn value thì lấy file",
+  "files": {"a.txt":"nội dung","b.json":"{}"},
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "header": [],
+      "body": {"mode":"formdata","formdata":[{"key":"f","type":"file","value":"eGlu","src":"a.txt"}]}
+     }
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"a.txt\"\r\nContent-Type: text/plain\r\n\r\nnội dung\r\n--__BOUNDARY__--\r\n"
+    }
+   ],
+   "items": ["0 A"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "fileName có đường dẫn thì chỉ gửi phần tên",
+  "files": {"a.txt":"nội dung","b.json":"{}"},
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "header": [],
+      "body": {
+       "mode": "formdata",
+       "formdata": [
+        {"key":"f","type":"file","src":"a.txt","fileName":"x/y/z.pdf"},
+        {"key":"f","type":"file","src":"a.txt","fileName":"x/y/"},
+        {"key":"f","type":"file","src":"a.txt","fileName":"C:\\x\\y.pdf"},
+        {"key":"f","type":"file","src":"a.txt","fileName":""}
+       ]
+      }
+     }
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"z.pdf\"\r\nContent-Type: text/plain\r\n\r\nnội dung\r\n--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"y\"\r\nContent-Type: text/plain\r\n\r\nnội dung\r\n--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"C:\\x\\y.pdf\"\r\nContent-Type: text/plain\r\n\r\nnội dung\r\n--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"\"\r\nContent-Type: text/plain\r\n\r\nnội dung\r\n--__BOUNDARY__--\r\n"
+    }
+   ],
+   "items": ["0 A"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "nhiều file dùng chung một fileName",
+  "files": {"a.txt":"nội dung","b.json":"{}"},
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "header": [],
+      "body": {"mode":"formdata","formdata":[{"key":"f","type":"file","src":["a.txt","b.json"],"fileName":"n.txt"}]}
+     }
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"n.txt\"\r\nContent-Type: text/plain\r\n\r\nnội dung\r\n--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"n.txt\"\r\nContent-Type: application/json\r\n\r\n{}\r\n--__BOUNDARY__--\r\n"
+    }
+   ],
+   "items": ["0 A"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "ô chữ có fileName",
+  "files": {"a.txt":"nội dung","b.json":"{}"},
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "header": [],
+      "body": {"mode":"formdata","formdata":[{"key":"a","value":"1","type":"text","fileName":"x.txt"}]}
+     }
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"a\"; filename=\"x.txt\"\r\nContent-Type: text/plain\r\n\r\n1\r\n--__BOUNDARY__--\r\n"
+    }
+   ],
+   "items": ["0 A"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "urlencoded là chuỗi trống thì body trống",
+  "collection": {"item":[{"name":"A","request":{"method":"POST","url":"__BASE__/a","body":{"mode":"urlencoded","urlencoded":""}}}]},
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","0"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "Content-Type gõ tay có boundary trống",
+  "files": {"a.txt":"nội dung","b.json":"{}"},
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "header": [{"key":"Content-Type","value":"multipart/form-data; boundary="}],
+      "body": {"mode":"formdata","formdata":[{"key":"a","value":"1","type":"text"}]}
+     }
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"a\"\r\n\r\n1\r\n--__BOUNDARY__--\r\n"
+    }
+   ],
+   "items": ["0 A"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "nội dung base64 của body file thiếu dấu = hoặc có xuống dòng",
+  "collection": {
+   "item": [
+    {"name":"A","request":{"method":"POST","url":"__BASE__/a","body":{"mode":"file","file":{"content":"Q09OVEVOVA"}}}},
+    {
+     "name": "A",
+     "request": {"method":"POST","url":"__BASE__/a","body":{"mode":"file","file":{"content":"Q09O\nVEVO\r\n VA=="}}}
+    },
+    {"name":"A","request":{"method":"POST","url":"__BASE__/a","body":{"mode":"file","file":{"content":"-_-_"}}}}
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","7"]
+     ],
+     "body": "CONTENT"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","7"]
+     ],
+     "body": "CONTENT"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","3"]
+     ],
+     "body": {"base64":"+/+/"}
+    }
+   ],
+   "items": ["0 A","0 A","0 A"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ }
+]
