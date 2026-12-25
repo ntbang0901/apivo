@@ -32,10 +32,14 @@ function createTests(native) {
       finish(test, 'passed');
       return;
     }
+    let open = true;
     const settle = (failed, error) => {
-      if (!waiting.delete(test)) return;
+      if (!open) return;
+      open = false;
       const described = failed ? describe(error) : undefined;
       finish(test, failed ? 'failed' : 'passed', described);
+      // Bỏ sau cùng: hết bộ nhớ thì dòng trên hỏng, và `failWaiting` phải còn thấy test này để báo.
+      waiting.delete(test);
     };
     waiting.add(test);
     const usesCallback = check.length > 0;
