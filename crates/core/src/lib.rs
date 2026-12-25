@@ -8,6 +8,7 @@ mod body;
 mod cookie;
 mod exchange;
 mod headers;
+mod number;
 mod url;
 mod variables;
 
@@ -19,5 +20,6 @@ pub use exchange::{
     TlsInfo,
 };
 pub use headers::{Header, Headers};
+pub use number::number_to_js;
 pub use url::WireUrl;
 pub use variables::{Scope, Scopes, Variable, value_to_text};

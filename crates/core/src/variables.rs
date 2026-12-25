@@ -1,6 +1,8 @@
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use crate::number::number_to_text;
+
 /// Một biến. `disabled` là biến bị bỏ dấu chọn: vẫn nằm trong file nhưng không dùng tới.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Variable {
@@ -104,6 +106,7 @@ pub fn value_to_text(value: &Value) -> String {
     match value {
         Value::String(text) => text.clone(),
         Value::Null => String::new(),
+        Value::Number(number) => number_to_text(number),
         other => other.to_string(),
     }
 }
@@ -190,5 +193,15 @@ mod tests {
         assert_eq!(value_to_text(&json!(true)), "true");
         assert_eq!(value_to_text(&json!(null)), "");
         assert_eq!(value_to_text(&json!({"a": [1]})), r#"{"a":[1]}"#);
+    }
+
+    #[test]
+    fn numbers_read_like_javascript_but_long_ids_keep_every_digit() {
+        assert_eq!(value_to_text(&json!(1.0)), "1");
+        assert_eq!(value_to_text(&json!(0.0000015)), "0.0000015");
+        assert_eq!(value_to_text(&json!(1e21)), "1e+21");
+        let id = 9_007_199_254_740_993_u64;
+        assert_eq!(value_to_text(&json!(id)), id.to_string());
+        assert_eq!(value_to_text(&json!(u64::MAX)), u64::MAX.to_string());
     }
 }

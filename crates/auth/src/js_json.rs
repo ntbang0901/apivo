@@ -1,4 +1,5 @@
-use serde_json::{Map, Number, Value};
+use s1post_core::number_to_js;
+use serde_json::{Map, Value};
 
 /// Ghi JSON giống hệt `JSON.stringify`.
 ///
@@ -12,7 +13,7 @@ pub fn stringify(object: &Map<String, Value>) -> String {
 
 fn write_value(value: &Value, out: &mut String) {
     match value {
-        Value::Number(number) => out.push_str(&write_number(number)),
+        Value::Number(number) => out.push_str(&number_to_js(number)),
         Value::Object(object) => write_object(object, out),
         Value::Array(items) => {
             out.push('[');
@@ -47,49 +48,6 @@ fn write_object(object: &Map<String, Value>, out: &mut String) {
 fn array_index(key: &str) -> Option<u32> {
     let index: u32 = key.parse().ok()?;
     (index != u32::MAX && index.to_string() == key).then_some(index)
-}
-
-fn write_number(number: &Number) -> String {
-    const EXACT: u64 = 1 << 53;
-    match number.as_i64() {
-        Some(integer) if integer.unsigned_abs() <= EXACT => integer.to_string(),
-        _ => number.as_f64().map_or("null".into(), float),
-    }
-}
-
-fn float(number: f64) -> String {
-    if number == 0.0 {
-        return "0".into();
-    }
-    // `{:e}` cho ra dãy chữ số ngắn nhất đọc lại đúng số cũ, giống quy tắc của JavaScript.
-    let text = format!("{:e}", number.abs());
-    let (digits, exponent) = text.split_once('e').unwrap_or((&text, "0"));
-    let digits = digits.replace('.', "");
-    let (count, point) = (
-        digits.len() as i32,
-        exponent.parse::<i32>().unwrap_or(0) + 1,
-    );
-    let zeros = |count: i32| "0".repeat(count as usize);
-    let shown = if count <= point && point <= 21 {
-        format!("{digits}{}", zeros(point - count))
-    } else if 0 < point && point <= 21 {
-        format!(
-            "{}.{}",
-            &digits[..point as usize],
-            &digits[point as usize..]
-        )
-    } else if -6 < point && point <= 0 {
-        format!("0.{}{digits}", zeros(-point))
-    } else {
-        let (first, rest) = digits.split_at(1);
-        let dot = if rest.is_empty() { "" } else { "." };
-        format!("{first}{dot}{rest}e{:+}", point - 1)
-    };
-    if number < 0.0 {
-        format!("-{shown}")
-    } else {
-        shown
-    }
 }
 
 #[cfg(test)]
