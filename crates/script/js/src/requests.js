@@ -59,14 +59,30 @@ function bodyJson(body) {
   return out;
 }
 
+// Token chưa có thì không gửi header, thay vì gửi header rỗng.
+function withKnownHeaders(source) {
+  const { header } = source;
+  if (!header || typeof header !== 'object' || Array.isArray(header) || PostmanHeaderList.isPropertyList(header)) return source;
+  const known = Object.entries(header).filter(([, value]) => value !== undefined && value !== null);
+  return { ...source, header: Object.fromEntries(known) };
+}
+
+// Header chép từ request đã gửi: hai header này nói về request cũ, để lại thì server chờ một body không bao giờ tới.
+const isOwn = ({ key, system }) => !(system && /^(content-length|host)$/i.test(key));
+
 // `pm.sendRequest`: có callback thì trả `chain`, không có thì trả Promise.
 function createSender(host, chain) {
   return (source, callback) => {
     const run = async () => {
       if (!source) throw new Error('sendrequest: nothing to request');
-      const request = PostmanRequest.isRequest(source) ? source : new PostmanRequest(source);
+      const request = PostmanRequest.isRequest(source) ? source : new PostmanRequest(withKnownHeaders(source));
       if (!request.url?.getHost?.() && typeof request.url !== 'string') throw new Error('runtime: request url is empty');
-      const reply = await host.call('send', { ...request.toJSON(), url: urlJson(request.url), body: bodyJson(request.body) });
+      const reply = await host.call('send', {
+        ...request.toJSON(),
+        url: urlJson(request.url),
+        header: headerJson(request === source ? request.headers.members : request.headers.members.filter(isOwn), new Set()),
+        body: bodyJson(request.body),
+      });
       const cookies = new PostmanCookieList(undefined, reply.cookies.map(PostmanCookie.fromView));
       return { response: toResponse(reply.response), cookies };
     };

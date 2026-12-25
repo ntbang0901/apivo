@@ -239,6 +239,7 @@ groups! {
     script_sandbox_intl
     script_send_request
     script_send_request_comments
+    script_send_request_headers
     script_shared_globals
     script_shared_pm
     script_tests
