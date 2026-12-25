@@ -25,7 +25,7 @@ export default [
     "eval(pm.globals.get('lib')); console.log(this.Lib.add(1, 2));",
   ]),
   {
-    ...one('btoa và atob', probe("btoa('abc')", "btoa('é')", "btoa('ấ')", "atob('YWJj')", "atob('YWI')", "atob('YW Jj')", "atob('a')", "atob('ab$c')")),
+    ...one('btoa và atob', probe("btoa('abc')", "btoa('é')", "btoa('ấ')", "atob('YWJj')", "atob('YWI')", "atob('YW Jj')", "atob('a')", "atob('ab$c')", "atob('YQ=')", "atob('YQ==')", "atob('YWJj=')", "atob('=')", "atob('Y=Q=')")),
     newman: 'btoa của Newman 6.2.3 làm mất dữ liệu mà không báo',
   },
   one('module có tiền tố node:, FormData, performance và từng phần của crypto-js', probe(...extras), {

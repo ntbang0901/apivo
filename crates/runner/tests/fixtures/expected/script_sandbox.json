@@ -77,7 +77,12 @@
          "try { console.log(\"atob('YWI')\", atob('YWI')); } catch (error) { console.log(\"atob('YWI')\", 'lỗi', error.name); }",
          "try { console.log(\"atob('YW Jj')\", atob('YW Jj')); } catch (error) { console.log(\"atob('YW Jj')\", 'lỗi', error.name); }",
          "try { console.log(\"atob('a')\", atob('a')); } catch (error) { console.log(\"atob('a')\", 'lỗi', error.name); }",
-         "try { console.log(\"atob('ab$c')\", atob('ab$c')); } catch (error) { console.log(\"atob('ab$c')\", 'lỗi', error.name); }"
+         "try { console.log(\"atob('ab$c')\", atob('ab$c')); } catch (error) { console.log(\"atob('ab$c')\", 'lỗi', error.name); }",
+         "try { console.log(\"atob('YQ=')\", atob('YQ=')); } catch (error) { console.log(\"atob('YQ=')\", 'lỗi', error.name); }",
+         "try { console.log(\"atob('YQ==')\", atob('YQ==')); } catch (error) { console.log(\"atob('YQ==')\", 'lỗi', error.name); }",
+         "try { console.log(\"atob('YWJj=')\", atob('YWJj=')); } catch (error) { console.log(\"atob('YWJj=')\", 'lỗi', error.name); }",
+         "try { console.log(\"atob('=')\", atob('=')); } catch (error) { console.log(\"atob('=')\", 'lỗi', error.name); }",
+         "try { console.log(\"atob('Y=Q=')\", atob('Y=Q=')); } catch (error) { console.log(\"atob('Y=Q=')\", 'lỗi', error.name); }"
         ]
        }
       }
@@ -113,7 +118,12 @@
     ["log","atob('YWI')","ab"],
     ["log","atob('YW Jj')","abc"],
     ["log","atob('a')","lỗi","InvalidCharacterError"],
-    ["log","atob('ab$c')","lỗi","InvalidCharacterError"]
+    ["log","atob('ab$c')","lỗi","InvalidCharacterError"],
+    ["log","atob('YQ=')","lỗi","InvalidCharacterError"],
+    ["log","atob('YQ==')","a"],
+    ["log","atob('YWJj=')","lỗi","InvalidCharacterError"],
+    ["log","atob('=')","lỗi","InvalidCharacterError"],
+    ["log","atob('Y=Q=')","lỗi","InvalidCharacterError"]
    ],
    "scriptErrors": [],
    "networkErrors": [],

@@ -199,6 +199,7 @@ groups! {
     script_async_errors
     script_callbacks
     script_console
+    script_console_plain
     script_cookies
     script_declarations
     script_events

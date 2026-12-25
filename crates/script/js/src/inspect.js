@@ -84,7 +84,7 @@ function reason(error) {
 
 function object(value, path) {
   const tag = tagOf(value);
-  if (tag === 'Error' || (value.stack !== undefined && typeof value.message === 'string')) return failure(value, path);
+  if (tag === 'Error' || value instanceof Error) return failure(value, path);
   if (typeof value.toJSON === 'function' && tag !== 'Date') return walk(value.toJSON(), path);
   if (Array.isArray(value)) return take(value, (item) => walk(item, path));
   if (ArrayBuffer.isView(value) && tag !== 'DataView') {
@@ -123,7 +123,10 @@ function fields(value, path) {
       out['…'] = CUT;
       break;
     }
-    out[key] = walk(value[key], path);
+    const shown = walk(value[key], path);
+    // Gán thẳng `out.__proto__` thì đổi prototype chứ không tạo khóa.
+    if (key === '__proto__') Object.defineProperty(out, key, { value: shown, enumerable: true, configurable: true, writable: true });
+    else out[key] = shown;
   }
   return out;
 }
