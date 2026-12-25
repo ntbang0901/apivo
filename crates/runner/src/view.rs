@@ -7,14 +7,10 @@ use serde_json::Value;
 /// Response như script nhìn thấy.
 pub(crate) fn response(exchange: &Exchange) -> ResponseView {
     let response = exchange.response();
-    let reason = match response.reason.as_str() {
-        // HTTP/2 không gửi phần chữ, nhưng script vẫn so `pm.response.status` với "OK".
-        "" => reason_phrase(response.status),
-        reason => reason,
-    };
     ResponseView {
         status: response.status,
-        reason: reason.to_owned(),
+        // Để rỗng khi server không gửi: phía JavaScript có bảng tên riêng của Postman.
+        reason: response.reason.clone(),
         headers: response.headers.clone(),
         body: response.body.clone(),
         time_ms: exchange.total_time().as_millis() as u64,

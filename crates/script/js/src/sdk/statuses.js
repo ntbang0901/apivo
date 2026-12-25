@@ -69,5 +69,5 @@ module.exports = {
   510: 'Not Extended (RFC 2774)',
   511: 'Network Authentication Required',
   598: 'Network read timeout error',
-  599: 'Network connect timeout error',
+  599: 'Network connect timeout error[23]',
 };

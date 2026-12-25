@@ -230,6 +230,8 @@ groups! {
     script_request_substitute
     script_request_text
     script_response
+    script_response_info
+    script_response_reason
     script_run_request
     script_sandbox
     script_sandbox_intl

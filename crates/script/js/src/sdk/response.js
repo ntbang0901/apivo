@@ -7,6 +7,7 @@ const { byteLength } = require('#text');
 const { uuid } = require('#random');
 const bytes = require('#bytes');
 const NAMES = require('#sdk/statuses');
+const contentTypes = require('#sdk/content-types');
 
 class PostmanResponse extends PostmanProperty {
   static propertyName = 'response';
@@ -68,17 +69,16 @@ class PostmanResponse extends PostmanProperty {
   }
 
   contentInfo() {
-    const type = String(this.headers.get('content-type') ?? 'text/plain').split(';')[0].trim().toLowerCase();
-    const extension = extensionOf(type);
-    const name = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(this.headers.get('content-disposition') ?? '')?.[1];
-    const isText = /^text\/|json|xml|javascript|urlencoded/.test(type);
+    const contentType = String(this.headers.get('content-type') || 'text/plain').split(';')[0].trim().toLowerCase();
+    const { mimeType, mimeFormat, ...extension } = contentTypes.describe(contentType);
+    const name = contentTypes.fileName(this.headers.get('content-disposition') ?? '');
     return {
-      contentType: type,
-      mimeType: isText ? 'text' : type.split('/')[0],
-      mimeFormat: isText ? textFormat(type) : type.split('/')[1],
+      contentType,
+      mimeType,
+      mimeFormat,
       charset: (this.charset() ?? 'utf8').toLowerCase().replace(/^utf-8$/, 'utf8'),
-      fileExtension: extension,
-      fileName: name ?? `response${extension ? `.${extension}` : ''}`,
+      ...extension,
+      fileName: name ?? ['response', ...Object.values(extension)].join('.'),
     };
   }
 
@@ -111,19 +111,6 @@ class PostmanResponse extends PostmanProperty {
   static isResponse(value) {
     return value instanceof PostmanResponse;
   }
-}
-
-function extensionOf(type) {
-  const known = { 'text/plain': 'txt', 'text/html': 'html', 'text/css': 'css', 'text/csv': 'csv', 'application/pdf': 'pdf', 'image/jpeg': 'jpeg', 'image/svg+xml': 'svg' };
-  if (known[type]) return known[type];
-  if (/json/.test(type)) return 'json';
-  if (/xml/.test(type)) return 'xml';
-  if (/javascript/.test(type)) return 'js';
-  return type.split('/')[1] ?? '';
-}
-
-function textFormat(type) {
-  return /(json|xml|html|javascript|css)/.exec(type)?.[1] ?? 'plain';
 }
 
 module.exports = { PostmanResponse };

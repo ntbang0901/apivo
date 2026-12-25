@@ -1,0 +1,305 @@
+[
+ {
+  "name": "server không gửi lý do, mã mà Postman gọi tên khác",
+  "collection": {
+   "event": [
+    {
+     "listen": "test",
+     "script": {"exec":["console.log(pm.info.requestName);","console.log(pm.response.status, pm.response.size().header);"]}
+    }
+   ],
+   "item": [{"name":"307","request":"__BASE__/0"},{"name":"422","request":"__BASE__/1"},{"name":"451","request":"__BASE__/2"}]
+  },
+  "replies": {"/0":{"status":307,"reason":""},"/1":{"status":422,"reason":""},"/2":{"status":451,"reason":""}},
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /0 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /1 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /2 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 307","0 422","0 451"],
+   "tests": [],
+   "console": [
+    ["log","307"],
+    ["log","Temporary Redirect (since HTTP/1.1)",71],
+    ["log","422"],
+    ["log","Unprocessable Entity (WebDAV) (RFC 4918)",76],
+    ["log","451"],
+    ["log","undefined",45]
+   ],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "contentInfo của ảnh, PDF, file nén, Excel, CSS và JavaScript",
+  "newman": "Newman 6.2.3 coi CSS là chữ thường",
+  "collection": {
+   "event": [{"listen":"test","script":{"exec":["console.log(pm.info.requestName);","console.log(pm.response.contentInfo());"]}}],
+   "item": [
+    {"name":"image/png","request":"__BASE__/0"},
+    {"name":"application/pdf","request":"__BASE__/1"},
+    {"name":"application/zip","request":"__BASE__/2"},
+    {"name":"application/octet-stream","request":"__BASE__/3"},
+    {"name":"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet","request":"__BASE__/4"},
+    {"name":"text/css","request":"__BASE__/5"},
+    {"name":"application/javascript","request":"__BASE__/6"},
+    {"name":"application/problem+json","request":"__BASE__/7"}
+   ]
+  },
+  "replies": {
+   "/0": {"headers":[["Content-Type","image/png"]]},
+   "/1": {"headers":[["Content-Type","application/pdf"]]},
+   "/2": {"headers":[["Content-Type","application/zip"]]},
+   "/3": {"headers":[["Content-Type","application/octet-stream"]]},
+   "/4": {"headers":[["Content-Type","application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"]]},
+   "/5": {"headers":[["Content-Type","text/css"]]},
+   "/6": {"headers":[["Content-Type","application/javascript"]]},
+   "/7": {"headers":[["Content-Type","application/problem+json"]]}
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /0 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /1 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /2 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /3 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /4 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /5 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /6 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /7 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": [
+    "0 image/png",
+    "0 application/pdf",
+    "0 application/zip",
+    "0 application/octet-stream",
+    "0 application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    "0 text/css",
+    "0 application/javascript",
+    "0 application/problem+json"
+   ],
+   "tests": [],
+   "console": [
+    ["log","image/png"],
+    [
+     "log",
+     {
+      "contentType": "image/png",
+      "mimeType": "image",
+      "mimeFormat": "image",
+      "charset": "utf8",
+      "fileExtension": "png",
+      "fileName": "response.png"
+     }
+    ],
+    ["log","application/pdf"],
+    [
+     "log",
+     {
+      "contentType": "application/pdf",
+      "mimeType": "embed",
+      "mimeFormat": "pdf",
+      "charset": "utf8",
+      "fileExtension": "pdf",
+      "fileName": "response.pdf"
+     }
+    ],
+    ["log","application/zip"],
+    [
+     "log",
+     {
+      "contentType": "application/zip",
+      "mimeType": "application",
+      "mimeFormat": "raw",
+      "charset": "utf8",
+      "fileExtension": "zip",
+      "fileName": "response.zip"
+     }
+    ],
+    ["log","application/octet-stream"],
+    [
+     "log",
+     {
+      "contentType": "application/octet-stream",
+      "mimeType": "application",
+      "mimeFormat": "raw",
+      "charset": "utf8",
+      "fileExtension": "bin",
+      "fileName": "response.bin"
+     }
+    ],
+    ["log","application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"],
+    [
+     "log",
+     {
+      "contentType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "mimeType": "text",
+      "mimeFormat": "xml",
+      "charset": "utf8",
+      "fileExtension": "xlsx",
+      "fileName": "response.xlsx"
+     }
+    ],
+    ["log","text/css"],
+    [
+     "log",
+     {
+      "contentType": "text/css",
+      "mimeType": "text",
+      "mimeFormat": "stylesheet",
+      "charset": "utf8",
+      "fileExtension": "css",
+      "fileName": "response.css"
+     }
+    ],
+    ["log","application/javascript"],
+    [
+     "log",
+     {
+      "contentType": "application/javascript",
+      "mimeType": "text",
+      "mimeFormat": "script",
+      "charset": "utf8",
+      "fileExtension": "js",
+      "fileName": "response.js"
+     }
+    ],
+    ["log","application/problem+json"],
+    [
+     "log",
+     {
+      "contentType": "application/problem+json",
+      "mimeType": "text",
+      "mimeFormat": "json",
+      "charset": "utf8",
+      "fileName": "response"
+     }
+    ]
+   ],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ }
+]

@@ -1,0 +1,857 @@
+[
+ {
+  "name": "phép kiểm tra có tên so cả lý do lẫn mã",
+  "replies": {
+   "/0": {"status":200,"reason":"OK","body":""},
+   "/1": {"status":201,"reason":"OK","body":""},
+   "/2": {"status":200,"reason":"Not Found","body":""},
+   "/3": {"status":200,"reason":"Lý do riêng","body":""},
+   "/4": {"status":204,"reason":"No Content","body":""},
+   "/5": {"status":406,"reason":"Not Acceptable","body":""}
+  },
+  "collection": {
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "exec": [
+       "for (const name of [\"ok\",\"accepted\",\"withoutContent\",\"badRequest\",\"unauthorized\",\"forbidden\",\"notFound\",\"notAcceptable\",\"rateLimited\"]) {",
+       "pm.test(name, () => pm.response.to.be[name]);",
+       "pm.test('not ' + name, () => pm.response.to.not.be[name]);",
+       "}"
+      ]
+     }
+    }
+   ],
+   "item": [
+    {"name":"0","request":"__BASE__/0"},
+    {"name":"1","request":"__BASE__/1"},
+    {"name":"2","request":"__BASE__/2"},
+    {"name":"3","request":"__BASE__/3"},
+    {"name":"4","request":"__BASE__/4"},
+    {"name":"5","request":"__BASE__/5"}
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /0 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /1 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /2 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /3 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /4 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /5 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 0","0 1","0 2","0 3","0 4","0 5"],
+   "tests": [
+    {"item":"0 0","name":"ok","status":"passed","error":null},
+    {
+     "item": "0 0",
+     "name": "not ok",
+     "status": "failed",
+     "error": {"name":"AssertionError","message":"expected response to not have status reason 'OK'"}
+    },
+    {
+     "item": "0 0",
+     "name": "accepted",
+     "status": "failed",
+     "error": {"name":"AssertionError","message":"expected response to have status reason 'ACCEPTED' but got 'OK'"}
+    },
+    {"item":"0 0","name":"not accepted","status":"passed","error":null},
+    {
+     "item": "0 0",
+     "name": "withoutContent",
+     "status": "failed",
+     "error": {"name":"AssertionError","message":"expected response to have status reason 'NO CONTENT' but got 'OK'"}
+    },
+    {"item":"0 0","name":"not withoutContent","status":"passed","error":null},
+    {
+     "item": "0 0",
+     "name": "badRequest",
+     "status": "failed",
+     "error": {"name":"AssertionError","message":"expected response to have status reason 'BAD REQUEST' but got 'OK'"}
+    },
+    {"item":"0 0","name":"not badRequest","status":"passed","error":null},
+    {
+     "item": "0 0",
+     "name": "unauthorized",
+     "status": "failed",
+     "error": {"name":"AssertionError","message":"expected response to have status reason 'UNAUTHORIZED' but got 'OK'"}
+    },
+    {"item":"0 0","name":"not unauthorized","status":"passed","error":null},
+    {
+     "item": "0 0",
+     "name": "forbidden",
+     "status": "failed",
+     "error": {"name":"AssertionError","message":"expected response to have status reason 'FORBIDDEN' but got 'OK'"}
+    },
+    {"item":"0 0","name":"not forbidden","status":"passed","error":null},
+    {
+     "item": "0 0",
+     "name": "notFound",
+     "status": "failed",
+     "error": {"name":"AssertionError","message":"expected response to have status reason 'NOT FOUND' but got 'OK'"}
+    },
+    {"item":"0 0","name":"not notFound","status":"passed","error":null},
+    {
+     "item": "0 0",
+     "name": "notAcceptable",
+     "status": "failed",
+     "error": {"name":"AssertionError","message":"expected response to have status reason 'ACCEPTABLE' but got 'OK'"}
+    },
+    {"item":"0 0","name":"not notAcceptable","status":"passed","error":null},
+    {
+     "item": "0 0",
+     "name": "rateLimited",
+     "status": "failed",
+     "error": {"name":"AssertionError","message":"expected response to have status reason 'TOO MANY REQUESTS' but got 'OK'"}
+    },
+    {"item":"0 0","name":"not rateLimited","status":"passed","error":null},
+    {
+     "item": "0 1",
+     "name": "ok",
+     "status": "failed",
+     "error": {"name":"AssertionError","message":"expected response to have status code 200 but got 201"}
+    },
+    {
+     "item": "0 1",
+     "name": "not ok",
+     "status": "failed",
+     "error": {"name":"AssertionError","message":"expected response to not have status reason 'OK'"}
+    },
+    {
+     "item": "0 1",
+     "name": "accepted",
+     "status": "failed",
+     "error": {"name":"AssertionError","message":"expected response to have status reason 'ACCEPTED' but got 'OK'"}
+    },
+    {"item":"0 1","name":"not accepted","status":"passed","error":null},
+    {
+     "item": "0 1",
+     "name": "withoutContent",
+     "status": "failed",
+     "error": {"name":"AssertionError","message":"expected response to have status reason 'NO CONTENT' but got 'OK'"}
+    },
+    {"item":"0 1","name":"not withoutContent","status":"passed","error":null},
+    {
+     "item": "0 1",
+     "name": "badRequest",
+     "status": "failed",
+     "error": {"name":"AssertionError","message":"expected response to have status reason 'BAD REQUEST' but got 'OK'"}
+    },
+    {"item":"0 1","name":"not badRequest","status":"passed","error":null},
+    {
+     "item": "0 1",
+     "name": "unauthorized",
+     "status": "failed",
+     "error": {"name":"AssertionError","message":"expected response to have status reason 'UNAUTHORIZED' but got 'OK'"}
+    },
+    {"item":"0 1","name":"not unauthorized","status":"passed","error":null},
+    {
+     "item": "0 1",
+     "name": "forbidden",
+     "status": "failed",
+     "error": {"name":"AssertionError","message":"expected response to have status reason 'FORBIDDEN' but got 'OK'"}
+    },
+    {"item":"0 1","name":"not forbidden","status":"passed","error":null},
+    {
+     "item": "0 1",
+     "name": "notFound",
+     "status": "failed",
+     "error": {"name":"AssertionError","message":"expected response to have status reason 'NOT FOUND' but got 'OK'"}
+    },
+    {"item":"0 1","name":"not notFound","status":"passed","error":null},
+    {
+     "item": "0 1",
+     "name": "notAcceptable",
+     "status": "failed",
+     "error": {"name":"AssertionError","message":"expected response to have status reason 'ACCEPTABLE' but got 'OK'"}
+    },
+    {"item":"0 1","name":"not notAcceptable","status":"passed","error":null},
+    {
+     "item": "0 1",
+     "name": "rateLimited",
+     "status": "failed",
+     "error": {"name":"AssertionError","message":"expected response to have status reason 'TOO MANY REQUESTS' but got 'OK'"}
+    },
+    {"item":"0 1","name":"not rateLimited","status":"passed","error":null},
+    {
+     "item": "0 2",
+     "name": "ok",
+     "status": "failed",
+     "error": {"name":"AssertionError","message":"expected response to have status reason 'OK' but got 'NOT FOUND'"}
+    },
+    {
+     "item": "0 2",
+     "name": "not ok",
+     "status": "failed",
+     "error": {"name":"AssertionError","message":"expected response to not have status code 200"}
+    },
+    {
+     "item": "0 2",
+     "name": "accepted",
+     "status": "failed",
+     "error": {"name":"AssertionError","message":"expected response to have status reason 'ACCEPTED' but got 'NOT FOUND'"}
+    },
+    {"item":"0 2","name":"not accepted","status":"passed","error":null},
+    {
+     "item": "0 2",
+     "name": "withoutContent",
+     "status": "failed",
+     "error": {"name":"AssertionError","message":"expected response to have status reason 'NO CONTENT' but got 'NOT FOUND'"}
+    },
+    {"item":"0 2","name":"not withoutContent","status":"passed","error":null},
+    {
+     "item": "0 2",
+     "name": "badRequest",
+     "status": "failed",
+     "error": {"name":"AssertionError","message":"expected response to have status reason 'BAD REQUEST' but got 'NOT FOUND'"}
+    },
+    {"item":"0 2","name":"not badRequest","status":"passed","error":null},
+    {
+     "item": "0 2",
+     "name": "unauthorized",
+     "status": "failed",
+     "error": {"name":"AssertionError","message":"expected response to have status reason 'UNAUTHORIZED' but got 'NOT FOUND'"}
+    },
+    {"item":"0 2","name":"not unauthorized","status":"passed","error":null},
+    {
+     "item": "0 2",
+     "name": "forbidden",
+     "status": "failed",
+     "error": {"name":"AssertionError","message":"expected response to have status reason 'FORBIDDEN' but got 'NOT FOUND'"}
+    },
+    {"item":"0 2","name":"not forbidden","status":"passed","error":null},
+    {
+     "item": "0 2",
+     "name": "notFound",
+     "status": "failed",
+     "error": {"name":"AssertionError","message":"expected response to have status code 404 but got 200"}
+    },
+    {
+     "item": "0 2",
+     "name": "not notFound",
+     "status": "failed",
+     "error": {"name":"AssertionError","message":"expected response to not have status reason 'NOT FOUND'"}
+    },
+    {
+     "item": "0 2",
+     "name": "notAcceptable",
+     "status": "failed",
+     "error": {"name":"AssertionError","message":"expected response to have status reason 'ACCEPTABLE' but got 'NOT FOUND'"}
+    },
+    {"item":"0 2","name":"not notAcceptable","status":"passed","error":null},
+    {
+     "item": "0 2",
+     "name": "rateLimited",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected response to have status reason 'TOO MANY REQUESTS' but got 'NOT FOUND'"
+     }
+    },
+    {"item":"0 2","name":"not rateLimited","status":"passed","error":null},
+    {
+     "item": "0 3",
+     "name": "ok",
+     "status": "failed",
+     "error": {"name":"AssertionError","message":"expected response to have status reason 'OK' but got 'LÝ DO RIÊNG'"}
+    },
+    {
+     "item": "0 3",
+     "name": "not ok",
+     "status": "failed",
+     "error": {"name":"AssertionError","message":"expected response to not have status code 200"}
+    },
+    {
+     "item": "0 3",
+     "name": "accepted",
+     "status": "failed",
+     "error": {"name":"AssertionError","message":"expected response to have status reason 'ACCEPTED' but got 'LÝ DO RIÊNG'"}
+    },
+    {"item":"0 3","name":"not accepted","status":"passed","error":null},
+    {
+     "item": "0 3",
+     "name": "withoutContent",
+     "status": "failed",
+     "error": {"name":"AssertionError","message":"expected response to have status reason 'NO CONTENT' but got 'LÝ DO RIÊNG'"}
+    },
+    {"item":"0 3","name":"not withoutContent","status":"passed","error":null},
+    {
+     "item": "0 3",
+     "name": "badRequest",
+     "status": "failed",
+     "error": {"name":"AssertionError","message":"expected response to have status reason 'BAD REQUEST' but got 'LÝ DO RIÊNG'"}
+    },
+    {"item":"0 3","name":"not badRequest","status":"passed","error":null},
+    {
+     "item": "0 3",
+     "name": "unauthorized",
+     "status": "failed",
+     "error": {"name":"AssertionError","message":"expected response to have status reason 'UNAUTHORIZED' but got 'LÝ DO RIÊNG'"}
+    },
+    {"item":"0 3","name":"not unauthorized","status":"passed","error":null},
+    {
+     "item": "0 3",
+     "name": "forbidden",
+     "status": "failed",
+     "error": {"name":"AssertionError","message":"expected response to have status reason 'FORBIDDEN' but got 'LÝ DO RIÊNG'"}
+    },
+    {"item":"0 3","name":"not forbidden","status":"passed","error":null},
+    {
+     "item": "0 3",
+     "name": "notFound",
+     "status": "failed",
+     "error": {"name":"AssertionError","message":"expected response to have status reason 'NOT FOUND' but got 'LÝ DO RIÊNG'"}
+    },
+    {"item":"0 3","name":"not notFound","status":"passed","error":null},
+    {
+     "item": "0 3",
+     "name": "notAcceptable",
+     "status": "failed",
+     "error": {"name":"AssertionError","message":"expected response to have status reason 'ACCEPTABLE' but got 'LÝ DO RIÊNG'"}
+    },
+    {"item":"0 3","name":"not notAcceptable","status":"passed","error":null},
+    {
+     "item": "0 3",
+     "name": "rateLimited",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected response to have status reason 'TOO MANY REQUESTS' but got 'LÝ DO RIÊNG'"
+     }
+    },
+    {"item":"0 3","name":"not rateLimited","status":"passed","error":null},
+    {
+     "item": "0 4",
+     "name": "ok",
+     "status": "failed",
+     "error": {"name":"AssertionError","message":"expected response to have status reason 'OK' but got 'NO CONTENT'"}
+    },
+    {"item":"0 4","name":"not ok","status":"passed","error":null},
+    {
+     "item": "0 4",
+     "name": "accepted",
+     "status": "failed",
+     "error": {"name":"AssertionError","message":"expected response to have status reason 'ACCEPTED' but got 'NO CONTENT'"}
+    },
+    {"item":"0 4","name":"not accepted","status":"passed","error":null},
+    {"item":"0 4","name":"withoutContent","status":"passed","error":null},
+    {
+     "item": "0 4",
+     "name": "not withoutContent",
+     "status": "failed",
+     "error": {"name":"AssertionError","message":"expected response to not have status reason 'NO CONTENT'"}
+    },
+    {
+     "item": "0 4",
+     "name": "badRequest",
+     "status": "failed",
+     "error": {"name":"AssertionError","message":"expected response to have status reason 'BAD REQUEST' but got 'NO CONTENT'"}
+    },
+    {"item":"0 4","name":"not badRequest","status":"passed","error":null},
+    {
+     "item": "0 4",
+     "name": "unauthorized",
+     "status": "failed",
+     "error": {"name":"AssertionError","message":"expected response to have status reason 'UNAUTHORIZED' but got 'NO CONTENT'"}
+    },
+    {"item":"0 4","name":"not unauthorized","status":"passed","error":null},
+    {
+     "item": "0 4",
+     "name": "forbidden",
+     "status": "failed",
+     "error": {"name":"AssertionError","message":"expected response to have status reason 'FORBIDDEN' but got 'NO CONTENT'"}
+    },
+    {"item":"0 4","name":"not forbidden","status":"passed","error":null},
+    {
+     "item": "0 4",
+     "name": "notFound",
+     "status": "failed",
+     "error": {"name":"AssertionError","message":"expected response to have status reason 'NOT FOUND' but got 'NO CONTENT'"}
+    },
+    {"item":"0 4","name":"not notFound","status":"passed","error":null},
+    {
+     "item": "0 4",
+     "name": "notAcceptable",
+     "status": "failed",
+     "error": {"name":"AssertionError","message":"expected response to have status reason 'ACCEPTABLE' but got 'NO CONTENT'"}
+    },
+    {"item":"0 4","name":"not notAcceptable","status":"passed","error":null},
+    {
+     "item": "0 4",
+     "name": "rateLimited",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected response to have status reason 'TOO MANY REQUESTS' but got 'NO CONTENT'"
+     }
+    },
+    {"item":"0 4","name":"not rateLimited","status":"passed","error":null},
+    {
+     "item": "0 5",
+     "name": "ok",
+     "status": "failed",
+     "error": {"name":"AssertionError","message":"expected response to have status reason 'OK' but got 'NOT ACCEPTABLE'"}
+    },
+    {"item":"0 5","name":"not ok","status":"passed","error":null},
+    {
+     "item": "0 5",
+     "name": "accepted",
+     "status": "failed",
+     "error": {"name":"AssertionError","message":"expected response to have status reason 'ACCEPTED' but got 'NOT ACCEPTABLE'"}
+    },
+    {"item":"0 5","name":"not accepted","status":"passed","error":null},
+    {
+     "item": "0 5",
+     "name": "withoutContent",
+     "status": "failed",
+     "error": {"name":"AssertionError","message":"expected response to have status reason 'NO CONTENT' but got 'NOT ACCEPTABLE'"}
+    },
+    {"item":"0 5","name":"not withoutContent","status":"passed","error":null},
+    {
+     "item": "0 5",
+     "name": "badRequest",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected response to have status reason 'BAD REQUEST' but got 'NOT ACCEPTABLE'"
+     }
+    },
+    {"item":"0 5","name":"not badRequest","status":"passed","error":null},
+    {
+     "item": "0 5",
+     "name": "unauthorized",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected response to have status reason 'UNAUTHORIZED' but got 'NOT ACCEPTABLE'"
+     }
+    },
+    {"item":"0 5","name":"not unauthorized","status":"passed","error":null},
+    {
+     "item": "0 5",
+     "name": "forbidden",
+     "status": "failed",
+     "error": {"name":"AssertionError","message":"expected response to have status reason 'FORBIDDEN' but got 'NOT ACCEPTABLE'"}
+    },
+    {"item":"0 5","name":"not forbidden","status":"passed","error":null},
+    {
+     "item": "0 5",
+     "name": "notFound",
+     "status": "failed",
+     "error": {"name":"AssertionError","message":"expected response to have status reason 'NOT FOUND' but got 'NOT ACCEPTABLE'"}
+    },
+    {"item":"0 5","name":"not notFound","status":"passed","error":null},
+    {
+     "item": "0 5",
+     "name": "notAcceptable",
+     "status": "failed",
+     "error": {"name":"AssertionError","message":"expected response to have status reason 'ACCEPTABLE' but got 'NOT ACCEPTABLE'"}
+    },
+    {
+     "item": "0 5",
+     "name": "not notAcceptable",
+     "status": "failed",
+     "error": {"name":"AssertionError","message":"expected response to not have status code 406"}
+    },
+    {
+     "item": "0 5",
+     "name": "rateLimited",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected response to have status reason 'TOO MANY REQUESTS' but got 'NOT ACCEPTABLE'"
+     }
+    },
+    {"item":"0 5","name":"not rateLimited","status":"passed","error":null}
+   ],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "phép kiểm tra có tên khi không có response",
+  "collection": {
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "exec": [
+       "for (const name of [\"ok\",\"accepted\",\"withoutContent\",\"badRequest\",\"unauthorized\",\"forbidden\",\"notFound\",\"notAcceptable\",\"rateLimited\"]) {",
+       "pm.test(name, () => pm.response.to.be[name]);",
+       "pm.test('not ' + name, () => pm.response.to.not.be[name]);",
+       "}"
+      ]
+     }
+    }
+   ],
+   "item": [{"name":"A","request":"http://127.0.0.1:1/"}]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [],
+   "items": ["0 A"],
+   "tests": [
+    {
+     "item": "0 A",
+     "name": "ok",
+     "status": "failed",
+     "error": {"name":"AssertionError","message":"expected response to have status reason 'OK' but got 'UNDEFINED'"}
+    },
+    {"item":"0 A","name":"not ok","status":"passed","error":null},
+    {
+     "item": "0 A",
+     "name": "accepted",
+     "status": "failed",
+     "error": {"name":"AssertionError","message":"expected response to have status reason 'ACCEPTED' but got 'UNDEFINED'"}
+    },
+    {"item":"0 A","name":"not accepted","status":"passed","error":null},
+    {
+     "item": "0 A",
+     "name": "withoutContent",
+     "status": "failed",
+     "error": {"name":"AssertionError","message":"expected response to have status reason 'NO CONTENT' but got 'UNDEFINED'"}
+    },
+    {"item":"0 A","name":"not withoutContent","status":"passed","error":null},
+    {
+     "item": "0 A",
+     "name": "badRequest",
+     "status": "failed",
+     "error": {"name":"AssertionError","message":"expected response to have status reason 'BAD REQUEST' but got 'UNDEFINED'"}
+    },
+    {"item":"0 A","name":"not badRequest","status":"passed","error":null},
+    {
+     "item": "0 A",
+     "name": "unauthorized",
+     "status": "failed",
+     "error": {"name":"AssertionError","message":"expected response to have status reason 'UNAUTHORIZED' but got 'UNDEFINED'"}
+    },
+    {"item":"0 A","name":"not unauthorized","status":"passed","error":null},
+    {
+     "item": "0 A",
+     "name": "forbidden",
+     "status": "failed",
+     "error": {"name":"AssertionError","message":"expected response to have status reason 'FORBIDDEN' but got 'UNDEFINED'"}
+    },
+    {"item":"0 A","name":"not forbidden","status":"passed","error":null},
+    {
+     "item": "0 A",
+     "name": "notFound",
+     "status": "failed",
+     "error": {"name":"AssertionError","message":"expected response to have status reason 'NOT FOUND' but got 'UNDEFINED'"}
+    },
+    {"item":"0 A","name":"not notFound","status":"passed","error":null},
+    {
+     "item": "0 A",
+     "name": "notAcceptable",
+     "status": "failed",
+     "error": {"name":"AssertionError","message":"expected response to have status reason 'ACCEPTABLE' but got 'UNDEFINED'"}
+    },
+    {"item":"0 A","name":"not notAcceptable","status":"passed","error":null},
+    {
+     "item": "0 A",
+     "name": "rateLimited",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected response to have status reason 'TOO MANY REQUESTS' but got 'UNDEFINED'"
+     }
+    },
+    {"item":"0 A","name":"not rateLimited","status":"passed","error":null}
+   ],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [{"item":"0 A","code":"ECONNREFUSED"}],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "contentInfo với nhiều loại nội dung",
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "exec": [
+         "const { Response } = require('postman-collection');",
+         "for (const type of ['', 'text/xml; charset=UTF-8', 'application/xhtml+xml', 'image/svg+xml', 'audio/mpeg', 'video/mp4', 'text/csv', 'application/x-yaml', 'application/gzip', 'multipart/form-data', 'font/woff2', 'la/lung']) {",
+         "const response = new Response({ code: 200, header: [{ key: 'Content-Type', value: type }], body: 'x' });",
+         "console.log(response.contentInfo(), response.dataURI());",
+         "}",
+         "pm.execution.skipRequest();"
+        ]
+       }
+      }
+     ],
+     "request": "__BASE__/a"
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [],
+   "items": ["0 A"],
+   "tests": [],
+   "console": [
+    [
+     "log",
+     {
+      "contentType": "text/plain",
+      "mimeType": "text",
+      "mimeFormat": "plain",
+      "charset": "utf8",
+      "fileExtension": "txt",
+      "fileName": "response.txt"
+     },
+     "data:text/plain;base64, eA=="
+    ],
+    [
+     "log",
+     {
+      "contentType": "text/xml",
+      "mimeType": "text",
+      "mimeFormat": "xml",
+      "charset": "utf8",
+      "fileExtension": "xml",
+      "fileName": "response.xml"
+     },
+     "data:text/xml;base64, eA=="
+    ],
+    [
+     "log",
+     {
+      "contentType": "application/xhtml+xml",
+      "mimeType": "text",
+      "mimeFormat": "xml",
+      "charset": "utf8",
+      "fileExtension": "xhtml",
+      "fileName": "response.xhtml"
+     },
+     "data:application/xhtml+xml;base64, eA=="
+    ],
+    [
+     "log",
+     {
+      "contentType": "image/svg+xml",
+      "mimeType": "image",
+      "mimeFormat": "image",
+      "charset": "utf8",
+      "fileExtension": "svg",
+      "fileName": "response.svg"
+     },
+     "data:image/svg+xml;base64, eA=="
+    ],
+    [
+     "log",
+     {
+      "contentType": "audio/mpeg",
+      "mimeType": "audio",
+      "mimeFormat": "audio",
+      "charset": "utf8",
+      "fileExtension": "mpga",
+      "fileName": "response.mpga"
+     },
+     "data:audio/mpeg;base64, eA=="
+    ],
+    [
+     "log",
+     {
+      "contentType": "video/mp4",
+      "mimeType": "video",
+      "mimeFormat": "video",
+      "charset": "utf8",
+      "fileExtension": "mp4",
+      "fileName": "response.mp4"
+     },
+     "data:video/mp4;base64, eA=="
+    ],
+    [
+     "log",
+     {
+      "contentType": "text/csv",
+      "mimeType": "text",
+      "mimeFormat": "plain",
+      "charset": "utf8",
+      "fileExtension": "csv",
+      "fileName": "response.csv"
+     },
+     "data:text/csv;base64, eA=="
+    ],
+    [
+     "log",
+     {"contentType":"application/x-yaml","mimeType":"text","mimeFormat":"yaml","charset":"utf8","fileName":"response"},
+     "data:application/x-yaml;base64, eA=="
+    ],
+    [
+     "log",
+     {
+      "contentType": "application/gzip",
+      "mimeType": "application",
+      "mimeFormat": "raw",
+      "charset": "utf8",
+      "fileExtension": "gz",
+      "fileName": "response.gz"
+     },
+     "data:application/gzip;base64, eA=="
+    ],
+    [
+     "log",
+     {
+      "contentType": "multipart/form-data",
+      "mimeType": "multipart",
+      "mimeFormat": "raw",
+      "charset": "utf8",
+      "fileName": "response"
+     },
+     "data:multipart/form-data;base64, eA=="
+    ],
+    [
+     "log",
+     {
+      "contentType": "font/woff2",
+      "mimeType": "unknown",
+      "mimeFormat": "raw",
+      "charset": "utf8",
+      "fileExtension": "woff2",
+      "fileName": "response.woff2"
+     },
+     "data:font/woff2;base64, eA=="
+    ],
+    [
+     "log",
+     {"contentType":"la/lung","mimeType":"unknown","mimeFormat":"raw","charset":"utf8","fileName":"response"},
+     "data:la/lung;base64, eA=="
+    ]
+   ],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "tên file lấy từ Content-Disposition",
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "exec": [
+         "const { Response } = require('postman-collection');",
+         "for (const value of ['attachment; filename=\"a;b.pdf\"', 'attachment; filename=a.pdf', \"attachment; filename*=UTF-8''t.pdf\", 'attachment; filename = \"a\\\\\"b.pdf\"', 'inline', 'filename=a.pdf', 'attachment; filename=\"\"']) {",
+         "const response = new Response({ code: 200, header: [{ key: 'Content-Type', value: 'application/pdf' }, { key: 'Content-Disposition', value }], body: 'x' });",
+         "console.log(response.contentInfo().fileName);",
+         "}",
+         "pm.execution.skipRequest();"
+        ]
+       }
+      }
+     ],
+     "request": "__BASE__/a"
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [],
+   "items": ["0 A"],
+   "tests": [],
+   "console": [
+    ["log","a;b.pdf"],
+    ["log","a.pdf"],
+    ["log","response.pdf"],
+    ["log","a\"b.pdf"],
+    ["log","response.pdf"],
+    ["log","response.pdf"],
+    ["log","response.pdf"]
+   ],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ }
+]
