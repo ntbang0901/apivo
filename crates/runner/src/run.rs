@@ -7,7 +7,7 @@ use s1post_core::{Scope, Scopes};
 use s1post_http::{Client, ClientConfig, HttpError};
 use s1post_model::Collection;
 use s1post_script::{Engine, EngineConfig, NextRequest, ScriptError};
-use tokio::time::sleep;
+use tokio::{task::yield_now, time::sleep};
 
 use crate::{
     event::{Event, ItemReport, Listener},
@@ -175,7 +175,7 @@ impl Run<'_> {
 
     async fn step(&mut self, at: usize, iteration: u32) -> Step {
         if std::mem::replace(&mut self.started, true) {
-            sleep(self.delay).await;
+            pause(self.delay).await;
         }
         let Finished { report, next } = self.attempt_until_good(at, iteration).await;
         let failed = report.failed();
@@ -226,12 +226,22 @@ impl Run<'_> {
                 Some(retry) if attempt <= retry.times && needs_retry(&finished.report, retry) => {
                     let report = Arc::new(finished.report);
                     self.session.emit(Event::ItemRetried(report));
-                    sleep(retry.wait).await;
+                    pause(retry.wait).await;
                     attempt += 1;
                 }
                 _ => return finished,
             }
         }
+    }
+}
+
+/// `sleep(0)` vẫn chờ tới nhịp đồng hồ kế tiếp, khoảng 1 ms cho mỗi request. Vẫn nhường một lần để
+/// lần chạy không gửi gì cũng dừng được giữa chừng.
+async fn pause(time: Duration) {
+    if time.is_zero() {
+        yield_now().await;
+    } else {
+        sleep(time).await;
     }
 }
 
