@@ -1,0 +1,85 @@
+{
+  "version": "tough-cookie@4.1.3-postman.1",
+  "storeType": "MemoryCookieStore",
+  "rejectPublicSuffixes": false,
+  "enableLooseMode": true,
+  "allowSpecialUseDomain": true,
+  "prefixSecurity": "silent",
+  "cookies": [
+    {
+      "key": "sid",
+      "value": "\"a b\"",
+      "domain": "example.com",
+      "path": "/",
+      "secure": true,
+      "httpOnly": true,
+      "hostOnly": false,
+      "creation": "2026-12-25T10:20:30.123Z",
+      "lastAccessed": "2026-12-25T10:20:30.123Z",
+      "sameSite": "lax"
+    },
+    {
+      "key": "second",
+      "value": "1",
+      "domain": "a.example.com",
+      "path": "/x",
+      "hostOnly": true,
+      "creation": "2026-12-25T10:20:30.128Z",
+      "lastAccessed": "2026-12-25T10:20:30.128Z"
+    },
+    {
+      "key": "first",
+      "value": "1",
+      "domain": "example.com",
+      "path": "/x",
+      "hostOnly": false,
+      "creation": "2026-12-25T10:20:30.125Z",
+      "lastAccessed": "2026-12-25T10:20:30.125Z"
+    },
+    {
+      "key": "long",
+      "value": "1",
+      "maxAge": 2000000000,
+      "domain": "a.example.com",
+      "path": "/x",
+      "hostOnly": true,
+      "pathIsDefault": true,
+      "creation": "2026-12-25T10:20:30.133Z",
+      "lastAccessed": "2026-12-25T10:20:30.133Z"
+    },
+    {
+      "key": "exp",
+      "value": "1",
+      "expires": "2098-01-01T00:00:00.000Z",
+      "domain": "a.example.com",
+      "path": "/x",
+      "extensions": [
+        "Priority=High"
+      ],
+      "hostOnly": true,
+      "pathIsDefault": true,
+      "creation": "2026-12-25T10:20:30.134Z",
+      "lastAccessed": "2026-12-25T10:20:30.134Z"
+    },
+    {
+      "key": "gone",
+      "value": "1",
+      "maxAge": 1,
+      "domain": "a.example.com",
+      "path": "/x",
+      "hostOnly": true,
+      "pathIsDefault": true,
+      "creation": "2026-12-25T10:20:30.135Z",
+      "lastAccessed": "2026-12-25T10:20:30.135Z"
+    },
+    {
+      "value": "nameless",
+      "domain": "localhost",
+      "path": "/",
+      "hostOnly": true,
+      "pathIsDefault": true,
+      "creation": "2026-12-25T10:20:30.136Z",
+      "lastAccessed": "2026-12-25T10:20:30.136Z"
+    }
+  ]
+}
