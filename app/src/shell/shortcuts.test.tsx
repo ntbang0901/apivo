@@ -1,5 +1,8 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { act, render, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useSettings } from '@/state/settings';
+import { ask, DialogHost } from '@/ui/dialogs';
+import { ToastHost, toast } from '@/ui/toast';
 import { fakeEngine } from '../../tests/engine';
 import { register } from './registry';
 import {
@@ -20,12 +23,18 @@ const command = (id: string, shortcut?: string) => ({
 const save = command('save', 'Mod+S');
 const find = command('find', 'Mod+F');
 const plain = command('plain');
-register({ id: 'test', commands: [save, find, plain] });
+const send = { ...command('send', 'Mod+Enter'), run: vi.fn() };
+register({ id: 'test', commands: [save, find, plain, send] });
+
+/** jsdom không phải máy Mac, nên phím chính là Ctrl. */
+const press = (key: string) =>
+  document.body.dispatchEvent(new KeyboardEvent('keydown', { key, ctrlKey: true, bubbles: true }));
 
 describe('phím tắt', () => {
   beforeEach(() => {
     fakeEngine();
     useSettings.setState({ shortcuts: {} });
+    send.run.mockClear();
   });
   const own = () => useSettings.getState().shortcuts;
 
@@ -81,6 +90,27 @@ describe('phím tắt', () => {
     expect(isBlocked(document.body)).toBe(true);
     expect(isBlocked(input)).toBe(false);
     input.remove();
+    stop();
+  });
+
+  it('thông báo ở góc màn hình không chặn phím tắt, còn hộp thoại thì chặn', async () => {
+    const stop = listenForShortcuts();
+    render(
+      <>
+        <DialogHost />
+        <ToastHost />
+      </>,
+    );
+    act(() => toast('Đã xóa', { kind: 'error' }));
+    await screen.findAllByText('Đã xóa');
+    press('Enter');
+    expect(send.run).toHaveBeenCalledOnce();
+
+    act(() => void ask({ title: 'Đổi tên', label: 'Tên' }));
+    await screen.findByRole('dialog', { name: 'Đổi tên' });
+    press('Enter');
+    expect(send.run).toHaveBeenCalledOnce();
+    act(() => screen.getByRole('button', { name: 'Hủy' }).click());
     stop();
   });
 

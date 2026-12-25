@@ -29,6 +29,9 @@ export function openDialog<T>(
   });
 }
 
+/** Người dùng đang phải trả lời một hộp thoại, nên lệnh khác phải đợi. */
+export const isDialogOpen = (): boolean => useDialogs.getState().list.length > 0;
+
 /** Đặt một lần ở gốc của app. */
 export function DialogHost() {
   const list = useDialogs((state) => state.list);

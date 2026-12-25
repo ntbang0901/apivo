@@ -1,4 +1,5 @@
 import { changeSettings, useSettings } from '@/state/settings';
+import { isDialogOpen } from '@/ui/dialogs';
 import { type Command, contributions } from './registry';
 
 const NAMES: Record<string, string> = {
@@ -89,7 +90,7 @@ export function listenForShortcuts(): () => void {
     const keys = pressedKeys(event);
     // Phím đơn là để gõ chữ, trừ các phím chức năng.
     if (!keys || !(/^(Mod|Ctrl|Alt)\+/.test(keys) || /^(Shift\+)?F\d+$/.test(keys))) return;
-    if (document.querySelector('[role="dialog"], [role="alertdialog"]')) return;
+    if (isDialogOpen()) return;
     const command = commandFor(keys);
     if (!command) return;
     event.preventDefault();
