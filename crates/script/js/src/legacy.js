@@ -72,8 +72,8 @@ function xml2Json(modules, text) {
 }
 
 function createPostman({ pm, environment, globals }) {
-  // Hàm kiểu cũ luôn lưu chuỗi.
-  const text = (value) => (value === undefined || value === null ? value : String(value));
+  // Hàm kiểu cũ lưu chuỗi, trừ false và 0: chuỗi "false" là đúng trong câu điều kiện.
+  const text = (value) => value && String(value);
   const scopeFunctions = (scope, copy) => ({
     set(key, value) {
       copy[key] = text(value);

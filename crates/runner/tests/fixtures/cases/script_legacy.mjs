@@ -94,4 +94,18 @@ export default [
     },
     replies,
   },
+  {
+    name: 'setGlobalVariable và setEnvironmentVariable giữ false, 0 và chuỗi rỗng, còn lại thành chuỗi',
+    collection: {
+      item: [
+        get('a', {
+          test: [
+            "const values = { a: false, b: 0, c: '', d: 1, e: true, f: null, g: undefined, h: [1, 2] };",
+            'for (const [key, value] of Object.entries(values)) { postman.setGlobalVariable(key, value); postman.setEnvironmentVariable(key, value); }',
+            "for (const key of Object.keys(values)) console.log(key, pm.globals.get(key), environment[key], pm.environment.get(key) ? 'bật' : 'tắt');",
+          ],
+        }),
+      ],
+    },
+  },
 ];
