@@ -7,9 +7,11 @@ publish.workspace = true
 description = "Mọi việc giao diện nhờ làm: workspace, soạn, gửi, lịch sử, biến"
 
 [dependencies]
+base64.workspace = true
 bytes.workspace = true
 notify.workspace = true
 notify-debouncer-full.workspace = true
+percent-encoding.workspace = true
 s1post-cookies.workspace = true
 s1post-core.workspace = true
 s1post-dynamic.workspace = true
@@ -24,13 +26,15 @@ s1post-spec.workspace = true
 s1post-store.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+tempfile.workspace = true
 thiserror.workspace = true
 tokio.workspace = true
 ts-rs.workspace = true
+url.workspace = true
+zip.workspace = true
 
 [dev-dependencies]
 s1post-testkit.workspace = true
-tempfile.workspace = true
 
 [lints]
 workspace = true

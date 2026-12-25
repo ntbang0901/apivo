@@ -1,0 +1,377 @@
+//! Mọi thay đổi của một lần nhập đi qua đây, để hỏng giữa chừng hay hoàn tác đều về lại như cũ.
+
+use std::{
+    collections::BTreeSet,
+    path::{Path, PathBuf},
+    sync::Arc,
+};
+
+use s1post_local::{EnvFile, SecretInfo};
+use s1post_store::{Doc, Place, Removed, StoreError, Tree, VariableDoc, Workspace};
+use serde_json::Value;
+
+use super::env_file::{self, Snapshot};
+use crate::{ApiError, AppEvent, ctx::Ctx, domain::trash};
+
+/// Một lần nhập đã xong, đủ để đưa mọi thứ về như trước.
+pub(super) struct Done {
+    pub space: String,
+    steps: Vec<Step>,
+}
+
+enum Step {
+    Added(String),
+    Removed {
+        item: Removed,
+        trash: String,
+    },
+    Edited {
+        id: String,
+        before: Vec<VariableDoc>,
+        after: Vec<VariableDoc>,
+    },
+    Valued {
+        scope: String,
+        name: String,
+        before: Held,
+    },
+    Watched {
+        environment: String,
+        before: Option<(EnvFile, Snapshot)>,
+    },
+}
+
+/// Giá trị riêng của máy này cho một biến.
+struct Held {
+    plain: Option<Option<Value>>,
+    secret: Option<String>,
+}
+
+/// Bàn làm việc của một lần nhập: sửa gì cũng ghi lại cách đưa về.
+pub(super) struct Desk<'a> {
+    pub files: &'a mut Workspace,
+    ctx: &'a Ctx,
+    trash: &'a Path,
+    steps: Vec<Step>,
+    touched: Touched,
+}
+
+#[derive(Default)]
+struct Touched {
+    scopes: BTreeSet<String>,
+    trash: bool,
+    env_files: bool,
+}
+
+/// Làm trọn một việc: hỏng ở đâu thì những gì làm trước đó được đưa về như cũ.
+pub(super) async fn run<T: Send + 'static>(
+    ctx: &Ctx,
+    work: impl FnOnce(&mut Desk) -> Result<T, ApiError> + Send + 'static,
+) -> Result<(T, Done), ApiError> {
+    let space = ctx.space()?.id.clone();
+    let result = at_desk(ctx, vec![], |desk| {
+        work(desk).map_err(|error| match desk.revert(true) {
+            Ok(()) => error,
+            Err(again) => ApiError {
+                message: format!(
+                    "{}. Không đưa về như cũ được: {}",
+                    error.message, again.message
+                ),
+                ..error
+            },
+        })
+    });
+    let (result, steps) = result.await?;
+    Ok((result?, Done { space, steps }))
+}
+
+/// Đưa mọi thứ về như trước lần nhập. Không làm được thì trả lại phần còn dở để thử lần nữa.
+pub(super) async fn undo(ctx: &Ctx, done: Done) -> Result<(), (ApiError, Option<Done>)> {
+    let Done { space, steps } = done;
+    let result = at_desk(ctx, steps, |desk| {
+        let is_lost =
+            |step: &Step| matches!(step, Step::Removed { item, .. } if !item.path.exists());
+        if desk.steps.iter().any(is_lost) {
+            return Err(ApiError::refused(
+                "không hoàn tác được vì bản cũ không còn trong thùng rác",
+            ));
+        }
+        desk.revert(false)
+    });
+    match result.await {
+        Err(error) => Err((error, None)),
+        Ok((Err(error), steps)) => Err((error, Some(Done { space, steps }))),
+        Ok((Ok(()), _)) => Ok(()),
+    }
+}
+
+async fn at_desk<T: Send + 'static>(
+    ctx: &Ctx,
+    steps: Vec<Step>,
+    work: impl FnOnce(&mut Desk) -> Result<T, ApiError> + Send + 'static,
+) -> Result<(Result<T, ApiError>, Vec<Step>), ApiError> {
+    let trash: PathBuf = trash::folder(ctx)?;
+    let caller = ctx.clone();
+    let (result, steps, touched) = ctx
+        .files(move |files| {
+            let mut desk = Desk {
+                files,
+                ctx: &caller,
+                trash: &trash,
+                steps,
+                touched: Touched::default(),
+            };
+            let result = work(&mut desk);
+            Ok((result, desk.steps, desk.touched))
+        })
+        .await?;
+    if !touched.scopes.is_empty() {
+        let scopes = touched.scopes.into_iter().collect();
+        ctx.emit(AppEvent::ValuesChanged { scopes });
+    }
+    if touched.trash {
+        ctx.emit(AppEvent::TrashChanged);
+    }
+    if touched.env_files {
+        env_file::watch(&ctx.app, ctx.space()?);
+        ctx.emit(AppEvent::EnvFilesChanged);
+    }
+    Ok((result, steps))
+}
+
+impl Desk<'_> {
+    pub fn insert(&mut self, tree: &Tree, place: &Place) -> Result<String, ApiError> {
+        let id = self.files.insert(tree, place)?;
+        self.steps.push(Step::Added(id.clone()));
+        Ok(id)
+    }
+
+    /// Thay một phần tử bằng bản mới. Bản mới giữ ID và chỗ đứng của bản cũ, nên tab đang mở, lịch sử
+    /// và giá trị riêng vẫn khớp.
+    pub fn replace(&mut self, id: &str, tree: &Tree) -> Result<String, ApiError> {
+        let item = self.files.remove(id, self.trash)?;
+        let place = item.place.clone();
+        let trash = trash::remember(self.ctx, &item)?;
+        self.steps.push(Step::Removed { item, trash });
+        self.touched.trash = true;
+        let tree = Tree {
+            id: id.to_owned(),
+            ..tree.clone()
+        };
+        self.insert(&tree, &place)
+    }
+
+    /// Biến khai báo trong một environment hoặc collection.
+    pub fn variables(&self, id: &str) -> Result<Vec<VariableDoc>, ApiError> {
+        Ok(match self.files.get(id)?.doc.as_ref() {
+            Doc::Environment(doc) => doc.variables.clone(),
+            Doc::Collection(doc) => doc.variables.clone(),
+            Doc::Folder(_) | Doc::Request(_) => vec![],
+        })
+    }
+
+    pub fn set_variables(&mut self, id: &str, after: Vec<VariableDoc>) -> Result<(), ApiError> {
+        let before = self.variables(id)?;
+        if before == after {
+            return Ok(());
+        }
+        self.write_variables(id, after.clone())?;
+        self.steps.push(Step::Edited {
+            id: id.to_owned(),
+            before,
+            after,
+        });
+        Ok(())
+    }
+
+    fn write_variables(&mut self, id: &str, variables: Vec<VariableDoc>) -> Result<(), ApiError> {
+        let mut doc = self.files.get(id)?.doc.as_ref().clone();
+        match &mut doc {
+            Doc::Environment(doc) => doc.variables = variables,
+            Doc::Collection(doc) => doc.variables = variables,
+            Doc::Folder(_) | Doc::Request(_) => {}
+        }
+        self.files.save(id, doc, None)?;
+        Ok(())
+    }
+
+    /// Giá trị riêng của máy này. Biến bí mật thì vào kho mã hóa.
+    pub fn set_value(
+        &mut self,
+        scope: &str,
+        name: &str,
+        value: &Value,
+        secret: bool,
+    ) -> Result<(), ApiError> {
+        self.hold(scope, name)?;
+        if secret {
+            let space = &self.ctx.space()?.id;
+            self.ctx.db().forget_local_value(space, scope, name)?;
+        }
+        self.ctx.set_value(scope, name, value, secret)
+    }
+
+    pub fn forget_value(&mut self, scope: &str, name: &str) -> Result<(), ApiError> {
+        self.hold(scope, name)?;
+        let nothing = Held {
+            plain: None,
+            secret: None,
+        };
+        self.put_back(scope, name, nothing)
+    }
+
+    fn hold(&mut self, scope: &str, name: &str) -> Result<(), ApiError> {
+        let space = &self.ctx.space()?.id;
+        let mut plain = self.ctx.db().local_values(space, scope)?;
+        self.steps.push(Step::Valued {
+            scope: scope.to_owned(),
+            name: name.to_owned(),
+            before: Held {
+                plain: plain.remove(name),
+                secret: self.ctx.secret(scope, name)?,
+            },
+        });
+        self.touched.scopes.insert(scope.to_owned());
+        Ok(())
+    }
+
+    fn put_back(&self, scope: &str, name: &str, held: Held) -> Result<(), ApiError> {
+        let db = self.ctx.db();
+        let space = &self.ctx.space()?.id;
+        match held.plain {
+            Some(value) => db.set_local_value(space, scope, name, value.as_ref())?,
+            None => db.forget_local_value(space, scope, name)?,
+        }
+        let owner = self.ctx.secret_owner(scope)?;
+        match held.secret {
+            Some(text) => {
+                db.put_secret(
+                    self.ctx.app.key()?,
+                    &owner,
+                    name,
+                    &text,
+                    &SecretInfo::default(),
+                )?;
+            }
+            None => db.remove_secret(&owner, name)?,
+        }
+        Ok(())
+    }
+
+    /// Nhớ file `.env` mà environment này lấy giá trị từ đó.
+    pub fn watch(&mut self, file: EnvFile, snapshot: &Snapshot) -> Result<(), ApiError> {
+        self.steps.push(Step::Watched {
+            environment: file.environment.clone(),
+            before: env_file::saved(self.ctx, &file.environment)?,
+        });
+        self.touched.env_files = true;
+        env_file::save(self.ctx, &file, snapshot)
+    }
+
+    /// Làm ngược từng bước, bước sau trước. `discard` là bỏ hẳn những gì vừa thêm; không thì chúng vào
+    /// thùng rác, vì người dùng có thể đã sửa tiếp trên đó.
+    fn revert(&mut self, discard: bool) -> Result<(), ApiError> {
+        while let Some(step) = self.steps.pop() {
+            if let Err(error) = self.revert_step(&step, discard) {
+                self.steps.push(step);
+                return Err(error);
+            }
+        }
+        Ok(())
+    }
+
+    fn revert_step(&mut self, step: &Step, discard: bool) -> Result<(), ApiError> {
+        match step {
+            Step::Added(id) => match self.files.remove(id, self.trash) {
+                // Người dùng đã tự xóa nó rồi.
+                Err(StoreError::NotFound(_)) => {}
+                Err(error) => return Err(error.into()),
+                Ok(item) if discard => {
+                    let _ = std::fs::remove_dir_all(item.path.parent().unwrap_or(&item.path));
+                }
+                Ok(item) => {
+                    trash::remember(self.ctx, &item)?;
+                    self.touched.trash = true;
+                }
+            },
+            Step::Removed { item, trash } => {
+                self.files.restore(item, &item.place)?;
+                self.ctx.db().remove_trash(trash)?;
+                self.touched.trash = true;
+            }
+            Step::Edited { id, before, after } => match self.variables(id) {
+                Ok(now) => self.write_variables(id, undone(now, before, after))?,
+                Err(_) if !discard => {}
+                Err(error) => return Err(error),
+            },
+            Step::Valued {
+                scope,
+                name,
+                before,
+            } => {
+                let held = Held {
+                    plain: before.plain.clone(),
+                    secret: before.secret.clone(),
+                };
+                self.put_back(scope, name, held)?;
+                self.touched.scopes.insert(scope.clone());
+            }
+            Step::Watched {
+                environment,
+                before,
+            } => {
+                match before {
+                    Some((file, snapshot)) => env_file::save(self.ctx, file, snapshot)?,
+                    None => env_file::drop_saved(self.ctx, environment)?,
+                }
+                self.touched.env_files = true;
+            }
+        }
+        Ok(())
+    }
+}
+
+/// Đưa về những biến mà lần nhập đã đổi, giữ nguyên những gì người dùng sửa sau đó.
+fn undone(
+    now: Vec<VariableDoc>,
+    before: &[VariableDoc],
+    after: &[VariableDoc],
+) -> Vec<VariableDoc> {
+    let old = |name: &str| before.iter().find(|one| one.name == name).cloned();
+    let gone: Vec<VariableDoc> = before
+        .iter()
+        .filter(|one| !after.iter().chain(&now).any(|other| other.name == one.name))
+        .cloned()
+        .collect();
+    let kept = now.into_iter().filter_map(|one| {
+        let is_ours = after.contains(&one) && !before.contains(&one);
+        if is_ours { old(&one.name) } else { Some(one) }
+    });
+    kept.chain(gone).collect()
+}
+
+/// Bản có thể sửa của một phần tử trong cây.
+pub(super) fn doc_mut(tree: &mut Tree) -> &mut Doc {
+    Arc::make_mut(&mut tree.doc)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn undoing_leaves_later_edits_alone() {
+        let list = |rows: &[(&str, &str)]| -> Vec<VariableDoc> {
+            rows.iter()
+                .map(|(name, value)| VariableDoc::new(*name, *value))
+                .collect()
+        };
+        let before = list(&[("a", "1"), ("b", "1"), ("c", "1")]);
+        let after = list(&[("a", "2"), ("b", "2"), ("mới", "2")]);
+        let now = list(&[("a", "2"), ("b", "sửa tay"), ("mới", "2"), ("d", "thêm")]);
+        assert_eq!(
+            undone(now, &before, &after),
+            list(&[("a", "1"), ("b", "sửa tay"), ("d", "thêm"), ("c", "1")])
+        );
+    }
+}

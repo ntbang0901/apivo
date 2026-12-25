@@ -4069,9 +4069,11 @@ dependencies = [
 name = "s1post-service"
 version = "0.1.0"
 dependencies = [
+ "base64 0.22.1",
  "bytes",
  "notify",
  "notify-debouncer-full",
+ "percent-encoding",
  "s1post-cookies",
  "s1post-core",
  "s1post-dynamic",
@@ -4091,6 +4093,8 @@ dependencies = [
  "thiserror 2.0.24",
  "tokio",
  "ts-rs",
+ "url",
+ "zip",
 ]
 
 [[package]]

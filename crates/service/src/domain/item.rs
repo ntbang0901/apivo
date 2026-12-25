@@ -215,7 +215,7 @@ async fn duplicate(ctx: Ctx, params: DuplicateItem) -> Result<Created, ApiError>
 }
 
 /// "Tạo đơn (bản sao)", rồi "Tạo đơn (bản sao 2)".
-fn copy_name(files: &Workspace, id: &str) -> Result<String, StoreError> {
+pub(crate) fn copy_name(files: &Workspace, id: &str) -> Result<String, StoreError> {
     let entry = files.get(id)?;
     let name = entry.doc.name();
     let siblings = match &entry.parent {

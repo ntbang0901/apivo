@@ -12,7 +12,7 @@ use tokio::sync::broadcast;
 use crate::{
     ApiError, AppEvent, AppSettings, Blob, Envelope, Events,
     ctx::Ctx,
-    domain::{self, console::Console, response::Responses},
+    domain::{self, console::Console, import::Imports, response::Responses},
     route::Route,
     space::Space,
 };
@@ -53,6 +53,7 @@ struct Inner {
     events: broadcast::Sender<Envelope>,
     responses: Responses,
     console: Console,
+    imports: Imports,
 }
 
 impl App {
@@ -78,6 +79,7 @@ impl App {
             events: broadcast::channel(EVENTS).0,
             responses: Responses::default(),
             console: Console::default(),
+            imports: Imports::default(),
         })))
     }
 
@@ -146,6 +148,10 @@ impl App {
 
     pub(crate) fn console(&self) -> &Console {
         &self.0.console
+    }
+
+    pub(crate) fn imports(&self) -> &Imports {
+        &self.0.imports
     }
 
     pub(crate) fn settings(&self) -> Arc<AppSettings> {

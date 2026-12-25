@@ -12,7 +12,7 @@ export type AppEvent = { "type": "itemsChanged", added: Array<string>, changed: 
 /**
  * Thứ tự hoặc chỗ đứng trong cây đã đổi.
  */
-moved: boolean, } | { "type": "trashChanged" } | { "type": "valuesChanged", scopes: Array<string>, } | { "type": "cookiesChanged" } | { "type": "settingsChanged" } | { "type": "historyAdded", entry: HistoryEntry, } | { "type": "historyChanged" } | { "type": "console", entries: Array<ConsoleEntry>, } | { "type": "resync" };
+moved: boolean, } | { "type": "trashChanged" } | { "type": "valuesChanged", scopes: Array<string>, } | { "type": "cookiesChanged" } | { "type": "envFilesChanged" } | { "type": "settingsChanged" } | { "type": "historyAdded", entry: HistoryEntry, } | { "type": "historyChanged" } | { "type": "console", entries: Array<ConsoleEntry>, } | { "type": "resync" };
 
 export type AppInfo = { version: string, 
 /**
@@ -69,6 +69,8 @@ tlsKeyLog: string, history: HistorySettings,
  */
 shortcuts: { [key in string]: string }, };
 
+export type ApplyImport = { id: string, choices: Array<FileChoice>, };
+
 /**
  * Kiểu xác thực và các tham số của kiểu đó, đặt tên như Postman.
  */
@@ -111,6 +113,13 @@ export type CertificateView = { subject: string, issuer: string, serial: string,
  * Mili giây từ 1970.
  */
 validFrom: number, validTo: number, altNames: Array<string>, sha256: string, };
+
+export type ChooseOptions = { id: string, file: string, options: Record<string, JsonValue>, };
+
+/**
+ * Phần tử đang có trong workspace mà bản nhập có thể thay.
+ */
+export type Clash = { id: string, name: string, };
 
 /**
  * Chứng chỉ client cho những địa chỉ khớp mẫu.
@@ -185,6 +194,21 @@ export type Created = { id: string, };
  */
 export type Doc = { "kind": "collection" } & CollectionDoc | { "kind": "folder" } & FolderDoc | { "kind": "request" } & RequestDoc | { "kind": "environment" } & EnvironmentDoc;
 
+export type DoneNote = { file: string, place: string, text: string, 
+/**
+ * Phần tử được nhắc tới, khi biết chắc là cái nào.
+ */
+item: string | null, };
+
+/**
+ * File `.env` sau khi người dùng đã xem và sửa.
+ */
+export type DotenvChoice = { 
+/**
+ * Tên environment mới, dùng khi không có `into`.
+ */
+name: string, into?: string, variables: Array<EnvValue>, watch: boolean, };
+
 export type DuplicateItem = { id: string, name?: string, };
 
 /**
@@ -197,6 +221,30 @@ export type EditorSettings = {
  * Trống là font chữ đều nét của hệ điều hành.
  */
 fontFamily: string, fontSize: number, indent: number, useTabs: boolean, wordWrap: boolean, lineNumbers: boolean, closeBrackets: boolean, vim: boolean, };
+
+/**
+ * Một dòng khác giữa lần đọc trước và file bây giờ.
+ */
+export type EnvChange = { name: string, kind: EnvChangeKind, secret: boolean, 
+/**
+ * `null` khi là bí mật, hoặc khi không có giá trị ở phía đó.
+ */
+before: string | null, after: string | null, };
+
+export type EnvChangeKind = "added" | "changed" | "removed";
+
+export type EnvFileState = "same" | "changed" | "missing";
+
+export type EnvFileUpdated = { 
+/**
+ * Dùng với `import.undo`.
+ */
+id: string, changes: number, };
+
+/**
+ * Một biến lấy từ file `.env`, giá trị ở lại trên máy này.
+ */
+export type EnvValue = { name: string, value: string, secret: boolean, };
 
 export type Envelope = { 
 /**
@@ -213,6 +261,8 @@ color: string,
  * ID environment mà environment này lấy biến từ đó trước khi thêm biến của mình.
  */
 extends: string | null, variables: Array<VariableDoc>, };
+
+export type EnvironmentId = { environment: string, };
 
 export type ErrorCode = "notFound" | "conflict" | "invalid" | "refused" | "noWorkspace" | "locked" | "internal";
 
@@ -254,6 +304,23 @@ export type Field = { name: string,
  */
 value: string | null, description: string, enabled: boolean, };
 
+/**
+ * Nhập gì từ một file, và đặt vào đâu. File không có mặt trong danh sách thì không được nhập.
+ */
+export type FileChoice = { file: string, 
+/**
+ * Theo thứ tự collection trong bản kế hoạch.
+ */
+collections: Array<Take>, environments: Array<Take>, requests: boolean, globals: TakeGlobals, 
+/**
+ * Collection hay folder chứa những gì được nhập. Collection đặt vào đây thành một folder.
+ */
+place?: string, 
+/**
+ * Tên collection mới để chứa request lẻ, khi không chọn chỗ có sẵn.
+ */
+group?: string, dotenv?: DotenvChoice, };
+
 export type FileProblem = { message: string, line: number | null, column: number | null, path: string, };
 
 export type FileSettings = { 
@@ -283,6 +350,26 @@ export type FormatText = { text: string, kind: ContentKind,
  * Phần thụt vào của mỗi cấp, ví dụ hai dấu cách.
  */
 indent: string, };
+
+export type FoundCollection = { name: string, clash: Clash | null, outline: Array<OutlineNode>, 
+/**
+ * Số phần tử không gửi kèm vì collection quá lớn.
+ */
+more: number, };
+
+export type FoundEnvironment = { name: string, clash: Clash | null, variables: Array<FoundVariable>, };
+
+export type FoundGlobal = { name: string, 
+/**
+ * Workspace đã có biến toàn cục cùng tên.
+ */
+exists: boolean, };
+
+export type FoundVariable = { name: string, 
+/**
+ * Chỉ có ở file `.env`, vì chỉ ở đó người dùng sửa được giá trị trước khi nhập.
+ */
+value: string | null, secret: boolean, };
 
 /**
  * Một lần gửi, đủ để hiện một dòng trong lịch sử.
@@ -336,6 +423,48 @@ export type HopView = { method: string, url: string, version: string, headers: A
 response: HopResponse | null, timings: TimingsView, connection: ConnectionView | null, refusedCookies: Array<RefusedCookieView>, };
 
 export type HttpChoice = "1.1" | "2" | "auto";
+
+export type ImportCounts = { collections: number, folders: number, requests: number, examples: number, environments: number, variables: number, };
+
+export type ImportDone = { 
+/**
+ * Những gì vừa thêm hay thay, theo thứ tự trong bản kế hoạch.
+ */
+items: Array<ImportedItem>, 
+/**
+ * Số biến toàn cục đã thêm hoặc sửa.
+ */
+globals: number, notes: Array<DoneNote>, };
+
+export type ImportError = { message: string, line: number | null, column: number | null, };
+
+export type ImportFile = { id: string, 
+/**
+ * Trống khi là chữ dán vào.
+ */
+name: string, 
+/**
+ * Đường dẫn trên máy này. Có thì mới theo dõi được file.
+ */
+path: string | null, format: string | null, formatName: string | null, error: ImportError | null, options: Array<OptionSpec>, chosen: Record<string, JsonValue>, counts: ImportCounts, collections: Array<FoundCollection>, requests: Array<OutlineNode>, environments: Array<FoundEnvironment>, globals: Array<FoundGlobal>, notes: Array<ImportNote>, };
+
+export type ImportId = { id: string, };
+
+export type ImportNote = { 
+/**
+ * Tên phần tử mà lời này nói tới, trống khi nói về cả file.
+ */
+place: string, text: string, };
+
+export type ImportPlan = { files: Array<ImportFile>, 
+/**
+ * File không nhận ra trong thư mục hay file nén. Chỉ gồm những tên đầu tiên.
+ */
+ignored: Array<string>, ignoredCount: number, };
+
+export type ImportSource = { "type": "path", path: string, } | { "type": "text", text: string, } | { "type": "file", name: string, content: string, };
+
+export type ImportedItem = { id: string, kind: Kind, name: string, };
 
 export type InsertTree = { tree: ItemTree, place: Spot, };
 
@@ -402,6 +531,12 @@ export type OptionSpec = { id: string, } & ({ "type": "toggle", default: boolean
 
 export type Origin = "environment" | "collection" | "globals";
 
+export type OutlineNode = { name: string, 
+/**
+ * Chỉ có ở request.
+ */
+method: string | null, children: Array<OutlineNode>, };
+
 export type Pair = { name: string, value: string, 
 /**
  * Giao diện che giá trị này tới khi người dùng bấm xem.
@@ -462,6 +597,12 @@ export type ReadResponse = { id: string,
  * Phần thụt vào của mỗi cấp. Có thì trả về bản đã làm đẹp, nếu đọc được nội dung.
  */
 indent?: string, };
+
+export type ReadSources = { 
+/**
+ * Do giao diện đặt, để hủy được trong lúc còn đang đọc.
+ */
+id: string, sources: Array<ImportSource>, };
 
 /**
  * Một workspace đã từng mở trên máy này.
@@ -656,6 +797,10 @@ export type States = { app: { [key in string]: JsonValue },
  */
 workspace: { [key in string]: JsonValue }, };
 
+export type Take = "skip" | "add" | "replace";
+
+export type TakeGlobals = "skip" | "missing" | "overwrite";
+
 export type TestState = "passed" | "failed" | "skipped";
 
 export type TestView = { name: string, state: TestState, message: string | null, 
@@ -745,6 +890,8 @@ shadowed: boolean, };
 
 export type VisualizerView = { template: string, data: JsonValue, options: JsonValue, };
 
+export type WatchedEnvFile = { environment: string, path: string, state: EnvFileState, };
+
 export type WorkspaceInfo = { id: string, name: string, path: string, description: string, };
 
 /** Tham số và kết quả của từng phương thức. */
@@ -755,12 +902,21 @@ export interface Api {
   'draft.list': { params: Nothing; result: { [key in string]: JsonValue } };
   'draft.remove': { params: RemoveDraft; result: null };
   'draft.save': { params: SaveDraft; result: null };
+  'envFile.diff': { params: EnvironmentId; result: Array<EnvChange> };
+  'envFile.forget': { params: EnvironmentId; result: null };
+  'envFile.list': { params: Nothing; result: Array<WatchedEnvFile> };
+  'envFile.update': { params: EnvironmentId; result: EnvFileUpdated };
   'history.clear': { params: Nothing; result: null };
   'history.keep': { params: KeepHistory; result: null };
   'history.list': { params: HistoryFilter; result: Array<HistoryEntry> };
   'history.open': { params: HistoryId; result: OpenedHistory };
   'history.remove': { params: RemoveHistory; result: null };
+  'import.apply': { params: ApplyImport; result: ImportDone };
+  'import.close': { params: ImportId; result: null };
   'import.formats': { params: Nothing; result: Array<FormatInfo> };
+  'import.options': { params: ChooseOptions; result: ImportFile };
+  'import.read': { params: ReadSources; result: ImportPlan };
+  'import.undo': { params: ImportId; result: null };
   'item.create': { params: CreateItem; result: Created };
   'item.duplicate': { params: DuplicateItem; result: Created };
   'item.insert': { params: InsertTree; result: Created };
