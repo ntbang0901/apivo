@@ -68,7 +68,9 @@ fn check_greeting(buf: &[u8]) -> Result<(), HttpError> {
     let reason = match start {
         [0x15 | 0x16, 3, ..] => "cổng này dùng TLS, hãy thử lại với https://",
         [0x15 | 0x16] => return Ok(()),
-        [0, 0, _, 4, ..] => "cổng này nói HTTP/2, hãy chọn phiên bản HTTP/2",
+        [0, 0, _, 4, ..] => {
+            "cổng này chỉ nói HTTP/2 không mã hóa, muốn gửi thì phải ép dùng HTTP/2 (--http 2)"
+        }
         [0, ..] if start.len() < 4 => return Ok(()),
         _ => "phía kia không nói HTTP",
     };

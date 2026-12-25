@@ -9,8 +9,11 @@ pub enum VersionChoice {
     #[default]
     Auto,
     Http1,
-    /// Chỉ HTTP/2. Với `http://` thì gửi thẳng HTTP/2 không hỏi trước.
+    /// Chỉ HTTP/2 với `https://`. Với `http://` thì vẫn là HTTP/1.1, giống Postman: người chọn
+    /// HTTP/2 cho server thật hay đổi URL sang server đang viết trên máy.
     Http2,
+    /// Chỉ HTTP/2. Với `http://` thì gửi thẳng HTTP/2 không hỏi trước.
+    Http2Direct,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]

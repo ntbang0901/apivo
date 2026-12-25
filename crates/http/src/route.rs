@@ -31,7 +31,7 @@ impl Route {
     ) -> Result<Self, HttpError> {
         let proxy = inner.proxies.choose(url).await?;
         let alpn = match (options.version, options.connection) {
-            (VersionChoice::Http2, _) => Alpn::Http2,
+            (VersionChoice::Http2 | VersionChoice::Http2Direct, _) => Alpn::Http2,
             // Xác thực theo kết nối (NTLM) không dùng được trên HTTP/2.
             (VersionChoice::Auto, ConnectionUse::Shared) if !http1_only => Alpn::Both,
             _ => Alpn::Http1,
@@ -40,7 +40,7 @@ impl Route {
             .is_tls()
             .then(|| inner.tls.key(url, options, alpn))
             .transpose()?;
-        let cleartext_h2 = tls.is_none() && options.version == VersionChoice::Http2;
+        let cleartext_h2 = tls.is_none() && options.version == VersionChoice::Http2Direct;
         let forwarded = !cleartext_h2 && proxy.as_ref().is_some_and(|p| p.forwards(url.is_tls()));
         let origin = (!forwarded).then(|| (normalize(&url.host), url.effective_port()));
         Ok(Self {

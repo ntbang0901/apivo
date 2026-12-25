@@ -104,7 +104,7 @@ async fn echo(request: Incoming, mut respond: SendResponse<Bytes>) {
 
 fn http2() -> SendOptions {
     SendOptions {
-        version: VersionChoice::Http2,
+        version: VersionChoice::Http2Direct,
         ..options()
     }
 }
@@ -289,6 +289,13 @@ async fn cleartext_http2_needs_no_upgrade() {
     assert_eq!(server.accepted(), 1);
 
     let old = server_that_speaks_http1().await;
+    let secure_only = SendOptions {
+        version: VersionChoice::Http2,
+        ..options()
+    };
+    let exchange = send_with(&client, get(&old.url("/")), &secure_only).await;
+    let version = exchange.unwrap().last().request.version;
+    assert_eq!(version, s1post_core::HttpVersion::Http11);
     let error = fail(&client, get(&old.url("/")), &http2()).await;
     assert!(error.to_string().contains("HTTP/1.1"), "{error}");
 }

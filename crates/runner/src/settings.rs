@@ -19,6 +19,8 @@ impl RequestSettings {
                 version: match text(settings, "protocolVersion") {
                     Some("auto") => VersionChoice::Auto,
                     Some("http2") => VersionChoice::Http2,
+                    // Giá trị riêng của ta, cho cờ --http 2.
+                    Some("http2-direct") => VersionChoice::Http2Direct,
                     // Postman mặc định dùng HTTP/1.1 kể cả khi server nhận HTTP/2.
                     _ => VersionChoice::Http1,
                 },
@@ -191,6 +193,12 @@ mod tests {
         assert_eq!(
             read(json!({"protocolVersion": "http1"})).send.version,
             VersionChoice::Http1
+        );
+        assert_eq!(
+            read(json!({"protocolVersion": "http2-direct"}))
+                .send
+                .version,
+            VersionChoice::Http2Direct
         );
     }
 }

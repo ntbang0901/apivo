@@ -142,7 +142,9 @@ pub fn settings(args: &NetworkArgs) -> Settings {
     if let Some(version) = &args.http {
         let version = match version.as_str() {
             "1" => "http1",
-            "2" => "http2",
+            // Người gõ cờ này muốn đúng HTTP/2, kể cả với http://. Trong collection thì "http2"
+            // chỉ có nghĩa với https://.
+            "2" => "http2-direct",
             other => other,
         };
         set("protocolVersion", version.into());
@@ -204,7 +206,7 @@ mod tests {
                 "followRedirects": false,
                 "maxRedirects": 3,
                 "disableCookies": true,
-                "protocolVersion": "http2",
+                "protocolVersion": "http2-direct",
             })
         );
     }

@@ -98,7 +98,7 @@ async fn large_file_is_not_loaded_into_memory() {
     let file = std::fs::File::create(&path).unwrap();
     file.set_len(LEN as u64).unwrap();
 
-    for version in [VersionChoice::Http1, VersionChoice::Http2] {
+    for version in [VersionChoice::Http1, VersionChoice::Http2Direct] {
         let (tell, mut told) = mpsc::unbounded_channel();
         let server = server(move |mut conn| {
             let mut meter = Meter {
