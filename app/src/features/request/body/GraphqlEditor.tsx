@@ -8,6 +8,7 @@ import { t } from '@/i18n';
 import { Select } from '@/ui/Select';
 import styles from './BodySection.module.css';
 import { operationNames } from './graphql';
+import { jsonLint } from './jsonFlaws';
 
 interface Props {
   id: string;
@@ -64,6 +65,7 @@ export function GraphqlEditor({ id, body, change, variables }: Props) {
           onChange={(text) => change({ variables: text })}
           language="json"
           variables={variables}
+          extensions={jsonLint}
           stateKey={`${id} graphql variables`}
           placeholder={'{ "id": 1 }'}
           className={styles.code}

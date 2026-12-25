@@ -320,4 +320,6 @@ export const english: Dictionary = {
   'Phần này đã gọn sẵn': 'Already formatted',
   'Làm đẹp ở đây sẽ đổi cả nội dung, nên chữ được giữ nguyên':
     'Formatting this would change its content, so the text was kept as it is',
+  'Sửa hộ': 'Fix it',
+  'Dòng {row}': 'Row {row}',
 };

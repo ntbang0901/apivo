@@ -68,4 +68,11 @@ export const english: Dictionary = {
   'Vẫn gửi body': 'Send the body anyway',
   '{method} thường không có body, nên body này sẽ không được gửi.':
     "{method} usually has no body, so this body won't be sent.",
+  'Sửa cả {count} chỗ': 'Fix all {count}',
+  'Đổi thành ngoặc thẳng': 'Change to straight quotes',
+  'Bỏ dấu phẩy này': 'Remove this comma',
+  'JSON chỉ nhận ngoặc kép thẳng, đây là ngoặc cong.':
+    'JSON only accepts straight double quotes, these are curly.',
+  'Dấu phẩy thừa, ngay sau nó là dấu đóng ngoặc.':
+    'Extra comma, a closing bracket comes right after it.',
 };

@@ -77,3 +77,19 @@
 .dim .layer {
   color: var(--text-3);
 }
+
+/* Trùng khít với lớp chữ, chỉ để khoanh đúng chỗ. */
+.flaw {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: inherit;
+  color: transparent;
+}
+
+/* Ký tự vô hình rộng 0 điểm ảnh, nên phải khoanh bằng bóng chứ không gạch chân được. */
+.flaw span {
+  border-radius: 1px;
+  background: var(--error-soft);
+  box-shadow: 0 0 0 1.5px var(--error);
+}

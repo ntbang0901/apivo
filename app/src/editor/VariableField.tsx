@@ -11,6 +11,7 @@ import {
 } from 'react';
 import type { VisibleVariable } from '@/engine/api';
 import { useDynamicVariables } from './dynamic';
+import { type Flaw, hiddenFlaw } from './flaws';
 import { Suggestions } from './Suggestions';
 import { type Suggestion, suggestionsAt } from './suggest';
 import { splitTemplate, variableState } from './template';
@@ -32,6 +33,8 @@ interface Props {
   size?: 'md' | 'lg';
   /** Không viền, dùng trong bảng và trong thanh địa chỉ. */
   plain?: boolean;
+  /** Chỗ hỏng cần khoanh lại. Thiếu thì chỉ tìm những ký tự mắt không thấy được. */
+  flaw?: Flaw | null | undefined;
   readOnly?: boolean;
   dim?: boolean;
   /** Nhận con trỏ ngay khi hiện ra. Chỉ dùng khi người dùng vừa bấm một thứ để tới đây gõ. */
@@ -68,6 +71,7 @@ export function VariableField({
   multiline = false,
   size = 'md',
   plain = false,
+  flaw: given,
   readOnly = false,
   dim = false,
   autoFocus = false,
@@ -93,6 +97,7 @@ export function VariableField({
     [caret, value, variables, dynamic, suggestions],
   );
   const open = found.length > 0;
+  const flaw = given === undefined && !multiline ? hiddenFlaw(value) : given;
   const close = () => setCaret(null);
 
   const pick = ({ from, to, text }: Suggestion) => {
@@ -158,12 +163,20 @@ export function VariableField({
     >
       <div ref={layer} className={styles.layer} aria-hidden>
         <Marked text={value} variables={variables} caret={caret} mark={mark} />
+        {flaw && (
+          <div className={styles.flaw}>
+            {value.slice(0, flaw.from)}
+            <span>{value.slice(flaw.from, flaw.to)}</span>
+          </div>
+        )}
       </div>
       <textarea
         ref={input}
         className={styles.input}
         rows={rows}
         aria-label={label}
+        aria-invalid={flaw ? true : undefined}
+        title={flaw?.text}
         value={value}
         placeholder={placeholder}
         readOnly={readOnly}

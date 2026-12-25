@@ -16,6 +16,7 @@ import sections from '../sections/sections.module.css';
 import styles from './BodySection.module.css';
 import { FileBody } from './FileBody';
 import { GraphqlEditor } from './GraphqlEditor';
+import { jsonLint } from './jsonFlaws';
 import { bodyKinds, isDropped, isText } from './kinds';
 import { OutsideNotice } from './OutsideNotice';
 import { PartsTable } from './PartsTable';
@@ -114,6 +115,7 @@ function TextBody({ id, body, change, variables }: ContentProps) {
       onChange={(text) => change({ text })}
       language={isText(body.type) ? body.type : 'text'}
       variables={variables}
+      extensions={body.type === 'json' ? jsonLint : undefined}
       stateKey={`${id} body`}
       placeholder={body.type === 'json' ? '{ "name": "{{name}}" }' : ''}
       className={styles.code}
