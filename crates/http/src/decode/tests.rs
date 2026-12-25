@@ -34,6 +34,9 @@ const BROTLI_BOMB: &[u8] = &[
     0x27, 0x00, 0xe2, 0xb0, 0x00, 0x40, 0xf7, 0xfe, 0x0f,
 ];
 
+/// JSON 101 895 byte có 1500 dòng. Không có bộ nén br bằng Rust ở đây nên dùng file nén sẵn bằng Node.
+const BROTLI_JSON: &[u8] = include_bytes!("../../tests/fixtures/large.json.br");
+
 fn text() -> Vec<u8> {
     format!("{}hết", "xin chào ".repeat(40)).into_bytes()
 }
@@ -116,6 +119,82 @@ fn output_larger_than_the_buffer_comes_out_whole() {
             );
         }
         big = (0..OUT as u32 * 5).map(|i| (i % 251) as u8).collect();
+    }
+}
+
+/// JSON không quá dễ nén, để dữ liệu nén dài nhiều đoạn 16 KB như khi đọc từ mạng.
+fn orders(len: usize, seed: u64) -> Vec<u8> {
+    let mut random = seed;
+    let mut out = b"[".to_vec();
+    while out.len() < len {
+        random = next(random);
+        let row = format!(
+            r#"{{"id":{random},"ten":"Đơn hàng số {}"}},"#,
+            random % 5000
+        );
+        out.extend(row.as_bytes());
+    }
+    out.extend(b"{}]");
+    out
+}
+
+fn next(random: u64) -> u64 {
+    let random = random ^ (random << 13);
+    let random = random ^ (random >> 7);
+    random ^ (random << 17)
+}
+
+#[test]
+fn large_json_comes_out_whole() {
+    for len in [66_000, 100_000, 250_000, 400_000] {
+        let text = orders(len, 1);
+        for (coding, data) in [
+            ("gzip", gzip(&text)),
+            ("deflate", zlib(&text)),
+            ("deflate", raw_deflate(&text)),
+            ("zstd", zstd(&text)),
+            ("deflate, gzip", gzip(&zlib(&text))),
+        ] {
+            let result = decode(coding, &data, 16 * 1024);
+            assert!(result == Ok(text.clone()), "{coding} {len}");
+        }
+    }
+    let text = decode("br", BROTLI_JSON, 16 * 1024).unwrap();
+    assert_eq!(text.len(), 101_895);
+    let rows: serde_json::Value = serde_json::from_slice(&text).unwrap();
+    assert_eq!(rows.as_array().unwrap().len(), 1500);
+}
+
+#[test]
+fn random_bodies_survive_random_chunks() {
+    let mut random = 20;
+    for round in 0..200 {
+        let mut below = |limit: u64| {
+            random = next(random);
+            (random % limit) as usize
+        };
+        let len = [below(200), below(70_000), below(400_000)][below(3)];
+        let mut text = match below(3) {
+            0 => orders(len, round + 1),
+            1 => vec![7; len],
+            _ => (0..len).map(|_| below(256) as u8).collect(),
+        };
+        text.truncate(len);
+        let step =
+            [4096, 16 * 1024, 1 + below(100_000)][below(3)].min(1 + below(len as u64 + 1) * 8);
+        let step = step.max(1 + len / 300);
+        for (coding, data) in [
+            ("gzip", gzip(&text)),
+            ("deflate", zlib(&text)),
+            ("deflate", raw_deflate(&text)),
+            ("zstd", zstd(&text)),
+        ] {
+            let result = decode(coding, &data, step);
+            assert!(
+                result.as_ref() == Ok(&text),
+                "vòng {round}: {coding}, {len} byte, từng {step} byte"
+            );
+        }
     }
 }
 
