@@ -31,6 +31,7 @@ fn set_returns_every_field() {
         host_only: false,
         path: "/x".into(),
         expires: Some(NOW + 60),
+        max_age: Some(60),
         secure: true,
         http_only: true,
         same_site: Some("strict".into()),
@@ -38,6 +39,52 @@ fn set_returns_every_field() {
     };
     assert_eq!(cookie, want);
     assert_eq!(jar.all_at(NOW), [want]);
+}
+
+#[test]
+fn a_cookie_given_in_parts_is_not_read_as_text() {
+    let jar = Jar::new();
+    let u = url("http://h.com/a/b");
+    let cookie = |name: &str, value: &str| Cookie {
+        name: name.into(),
+        value: value.into(),
+        domain: String::new(),
+        host_only: false,
+        path: String::new(),
+        expires: None,
+        max_age: None,
+        secure: false,
+        http_only: false,
+        same_site: None,
+        created: 0,
+    };
+    let saved = jar.put(&u, cookie("a", "x;y; Path=/z")).unwrap();
+    assert_eq!((saved.path.as_str(), saved.host_only), ("/a", true));
+    let copied = Cookie {
+        domain: "h.com".into(),
+        host_only: true,
+        max_age: Some(100),
+        ..cookie("b", " 1=2 ")
+    };
+    let saved = jar.put(&u, copied).unwrap();
+    assert!(saved.host_only);
+    assert!(saved.expires.is_some());
+    let sent = jar.header_for(&u).unwrap();
+    assert_eq!(sent, "a=x;y; Path=/z; b= 1=2 ");
+
+    let gone = Cookie {
+        max_age: Some(0),
+        ..cookie("b", "")
+    };
+    jar.put(&u, gone).unwrap();
+    assert_eq!(names(&jar.matching(&u)), ["a"]);
+    for bad in [
+        cookie("a\r\nX", "1"),
+        cookie("a", "1\nX: 1"),
+        cookie("", ""),
+    ] {
+        assert!(jar.put(&u, bad).is_err());
+    }
 }
 
 #[test]

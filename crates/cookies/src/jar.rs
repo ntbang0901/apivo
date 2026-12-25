@@ -8,8 +8,9 @@ use serde_json::Value;
 
 use crate::accept::accept;
 use crate::cookie::{Cookie, CookieError, Entry};
+use crate::parse::SetCookie;
 use crate::writer::Writer;
-use crate::{domain, file, parse};
+use crate::{date, domain, file, parse};
 
 /// Kho cookie dùng chung giữa nhiều luồng.
 ///
@@ -69,15 +70,41 @@ impl Jar {
     ///
     /// Cookie đã hết hạn là lệnh xóa: cookie cũ bị bỏ, và cookie trả về không nằm trong kho.
     pub fn set(&self, url: &WireUrl, set_cookie: &str) -> Result<Cookie, CookieError> {
-        self.put_one(url, set_cookie, clock())
+        let now = clock();
+        self.put_one(url, parse::parse(set_cookie, now)?, now)
     }
 
     pub fn set_at(&self, url: &WireUrl, set_cookie: &str, now: i64) -> Result<Cookie, CookieError> {
-        self.put_one(url, set_cookie, millis(now))
+        let now = millis(now);
+        self.put_one(url, parse::parse(set_cookie, now)?, now)
     }
 
-    fn put_one(&self, url: &WireUrl, text: &str, now: i64) -> Result<Cookie, CookieError> {
-        let entry = accept(url, parse::parse(text, now)?, now)?;
+    /// Ghi một cookie đã tách sẵn từng phần: dấu `;` hay `=` trong giá trị không thành thuộc tính.
+    ///
+    /// `domain` và `path` rỗng thì lấy theo URL. `max_age` thắng `expires`; `created` bị bỏ qua.
+    pub fn put(&self, url: &WireUrl, cookie: Cookie) -> Result<Cookie, CookieError> {
+        let now = clock();
+        let domain = cookie.domain.strip_prefix('.').unwrap_or(&cookie.domain);
+        let parsed = SetCookie {
+            domain: (!domain.is_empty()).then(|| domain.to_owned()),
+            path: Some(cookie.path).filter(|path| path.starts_with('/')),
+            expires_ms: match cookie.max_age {
+                Some(age) => Some(date::after(now, age)),
+                None => cookie.expires.map(millis),
+            },
+            max_age: cookie.max_age,
+            secure: cookie.secure,
+            http_only: cookie.http_only,
+            same_site: cookie.same_site.as_deref().and_then(parse::same_site),
+            host_only: cookie.host_only,
+            name: cookie.name,
+            value: cookie.value,
+        };
+        self.put_one(url, parsed.check()?, now)
+    }
+
+    fn put_one(&self, url: &WireUrl, parsed: SetCookie, now: i64) -> Result<Cookie, CookieError> {
+        let entry = accept(url, parsed, now)?;
         let mut entries = self.lock();
         let mut writer = Writer::new(&mut entries, now);
         Ok(writer.put(entry))

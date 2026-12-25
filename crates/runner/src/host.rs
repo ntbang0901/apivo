@@ -1,6 +1,7 @@
 use std::sync::{Arc, Mutex, PoisonError};
 
 use async_trait::async_trait;
+use s1post_cookies::Cookie;
 use s1post_core::{Exchange, Scopes, WireUrl};
 use s1post_http::SendError;
 use s1post_model::{FormContent, RequestDef, Settings, UrlDef};
@@ -186,8 +187,8 @@ impl Host for ScriptHost {
                 found
             }
             CookieCall::All { url } => jar.matching(&wire(&url)?),
-            CookieCall::Set { url, cookie } => {
-                vec![jar.set(&wire(&url)?, &set_cookie(&cookie)).map_err(plain)?]
+            CookieCall::Set { url, cookie: view } => {
+                vec![jar.put(&wire(&url)?, cookie(view)).map_err(plain)?]
             }
             CookieCall::Unset { url, name } => {
                 jar.remove(&wire(&url)?, &name);
@@ -210,39 +211,20 @@ fn wire(url: &str) -> Result<WireUrl, HostError> {
     UrlDef::parse(url).to_wire(true).map_err(plain)
 }
 
-/// Viết cookie thành cú pháp của header `Set-Cookie`.
-fn set_cookie(cookie: &CookieView) -> String {
-    let mut text = format!("{}={}", cookie.name, cookie.value);
-    let mut add = |name: &str, value: &str| {
-        text.push_str("; ");
-        text.push_str(name);
-        if !value.is_empty() {
-            text.push('=');
-            text.push_str(value);
-        }
-    };
-    if !cookie.host_only && !cookie.domain.is_empty() {
-        add("Domain", &cookie.domain);
+fn cookie(view: CookieView) -> Cookie {
+    Cookie {
+        name: view.name,
+        value: view.value,
+        domain: view.domain,
+        host_only: view.host_only,
+        path: view.path,
+        expires: view.expires,
+        max_age: view.max_age,
+        secure: view.secure,
+        http_only: view.http_only,
+        same_site: view.same_site,
+        created: 0,
     }
-    if !cookie.path.is_empty() {
-        add("Path", &cookie.path);
-    }
-    if let Some(expires) = cookie.expires {
-        let now = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map_or(0, |since| since.as_secs() as i64);
-        add("Max-Age", &(expires - now).to_string());
-    }
-    if cookie.secure {
-        add("Secure", "");
-    }
-    if cookie.http_only {
-        add("HttpOnly", "");
-    }
-    if let Some(same_site) = &cookie.same_site {
-        add("SameSite", same_site);
-    }
-    text
 }
 
 fn plain(reason: impl ToString) -> HostError {

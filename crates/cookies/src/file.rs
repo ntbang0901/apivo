@@ -96,6 +96,7 @@ fn entry(item: Value, now_ms: i64) -> Result<Entry, &'static str> {
                 _ => "/".into(),
             },
             expires: None,
+            max_age: None,
             secure: saved.secure.unwrap_or(false),
             http_only: saved.http_only.unwrap_or(false),
             same_site: saved.same_site.as_deref().and_then(parse::same_site),

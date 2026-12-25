@@ -203,6 +203,8 @@ groups! {
     script_console
     script_console_plain
     script_cookies
+    script_cookies_copied
+    script_cookies_encoded
     script_declarations
     script_events
     script_events_nested

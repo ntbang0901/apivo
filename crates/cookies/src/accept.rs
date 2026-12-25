@@ -7,7 +7,7 @@ use crate::parse::SetCookie;
 /// RFC 6265 mục 5.3: cookie này có được phép đặt từ URL này không.
 pub(crate) fn accept(url: &WireUrl, parsed: SetCookie, now_ms: i64) -> Result<Entry, CookieError> {
     let host = url.host.to_ascii_lowercase();
-    let has_domain = parsed.domain.is_some();
+    let has_domain = parsed.domain.is_some() && !parsed.host_only;
     let (domain, host_only) = match parsed.domain {
         None => (host, true),
         Some(text) => {
@@ -26,7 +26,8 @@ pub(crate) fn accept(url: &WireUrl, parsed: SetCookie, now_ms: i64) -> Result<En
                     "\"{domain}\" là tên miền dùng chung của nhiều chủ"
                 )));
             }
-            let host_only = shared || domain::is_ip(&domain);
+            let host_only =
+                shared || domain::is_ip(&domain) || (parsed.host_only && host == domain);
             (domain, host_only)
         }
     };
@@ -40,6 +41,7 @@ pub(crate) fn accept(url: &WireUrl, parsed: SetCookie, now_ms: i64) -> Result<En
         name: parsed.name,
         value: parsed.value,
         expires: None,
+        max_age: parsed.max_age,
         secure: parsed.secure,
         http_only: parsed.http_only,
         same_site: parsed.same_site,

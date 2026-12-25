@@ -13,6 +13,8 @@ pub struct Cookie {
     pub path: String,
     /// `None` là cookie của phiên.
     pub expires: Option<i64>,
+    /// `Max-Age` như lúc đặt. Hạn thật nằm ở `expires`.
+    pub max_age: Option<i64>,
     pub secure: bool,
     pub http_only: bool,
     /// `strict`, `lax` hoặc `none`. Giá trị lạ thành `None`.

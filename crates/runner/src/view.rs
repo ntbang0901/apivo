@@ -33,6 +33,7 @@ pub(crate) fn cookie(cookie: Cookie) -> CookieView {
         host_only: cookie.host_only,
         path: cookie.path,
         expires: cookie.expires,
+        max_age: cookie.max_age,
         secure: cookie.secure,
         http_only: cookie.http_only,
         same_site: cookie.same_site,

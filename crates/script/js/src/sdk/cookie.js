@@ -4,6 +4,8 @@ const { PostmanPropertyList } = require('#sdk/list');
 const FIELDS = { domain: 'domain', path: 'path', expires: 'expires', 'max-age': 'maxAge', secure: 'secure', httponly: 'httpOnly', hostonly: 'hostOnly', samesite: 'sameSite' };
 const FLAGS = new Set(['secure', 'httpOnly', 'hostOnly']);
 
+const endless = new WeakSet();
+
 class PostmanCookie extends PostmanProperty {
   static propertyName = 'cookie';
   static indexKey = 'name';
@@ -22,11 +24,11 @@ class PostmanCookie extends PostmanProperty {
     this.maxAge = source.maxAge === undefined ? undefined : Number(source.maxAge);
     this.domain = source.domain;
     this.path = source.path;
-    this.secure = Boolean(source.secure);
-    this.httpOnly = Boolean(source.httpOnly);
+    this.secure = flag(source.secure);
+    this.httpOnly = flag(source.httpOnly);
     this.hostOnly = source.hostOnly;
     this.session = source.session;
-    this.value = source.value === undefined || source.value === null ? source.value : String(source.value);
+    this.value = source.value === undefined || source.value === null ? source.value : encoded(String(source.value));
     if (source.sameSite) this.sameSite = source.sameSite;
     if (source.extensions?.length) this.extensions = source.extensions;
   }
@@ -83,8 +85,8 @@ class PostmanCookie extends PostmanProperty {
     let out = PostmanCookie.unparseSingle(cookie);
     const expires = cookie.expires instanceof Date ? cookie.expires.toUTCString() : cookie.expires;
     if (expires) out += `; Expires=${expires}`;
-    if (cookie.maxAge !== undefined && cookie.maxAge !== null) out += `; Max-Age=${cookie.maxAge}`;
-    if (cookie.domain) out += `; Domain=${cookie.domain}`;
+    if (cookie.maxAge) out += `; Max-Age=${cookie.maxAge}`;
+    if (cookie.domain && !cookie.hostOnly) out += `; Domain=${cookie.domain}`;
     if (cookie.path) out += `; Path=${cookie.path}`;
     if (cookie.secure) out += '; Secure';
     if (cookie.httpOnly) out += '; HttpOnly';
@@ -92,12 +94,37 @@ class PostmanCookie extends PostmanProperty {
     return out;
   }
 
-  // Cookie do kho cookie trả về luôn có đủ hai trường này, kể cả khi không có hạn.
+  // Cookie do kho cookie trả về luôn có expires và maxAge, kể cả khi không có hạn.
   static fromView(view) {
-    const cookie = new PostmanCookie(view);
+    const cookie = new PostmanCookie({ ...view, name: view.name || undefined, sameSite: undefined });
     cookie.expires = view.expires === null || view.expires === undefined ? null : new Date(view.expires * 1000);
-    cookie.maxAge = 0;
+    cookie.maxAge = view.maxAge ?? 0;
+    if (!cookie.maxAge) endless.add(cookie);
     return cookie;
+  }
+
+  // Số 0 do kho trả về nghĩa là không có Max-Age. Coi nó là tuổi thật thì đặt lại cookie vừa đọc
+  // thành xóa cookie.
+  static age(cookie) {
+    if (cookie.maxAge === 0 && endless.has(cookie)) return null;
+    const age = cookie.maxAge === null || cookie.maxAge === undefined ? NaN : Number(cookie.maxAge);
+    return Number.isFinite(age) ? Math.trunc(Math.min(Math.max(age, -1), Number.MAX_SAFE_INTEGER)) : null;
+  }
+}
+
+const flag = (value) => (value === undefined ? undefined : Boolean(value));
+
+// Giá trị đã mã hóa sẵn thì giữ nguyên, để không bị mã hóa hai lần.
+function encoded(value) {
+  try {
+    if (decodeURIComponent(value) !== value) return value;
+  } catch {
+    // Có dấu % nhưng không phải bản đã mã hóa.
+  }
+  try {
+    return encodeURIComponent(value);
+  } catch {
+    return value;
   }
 }
 
