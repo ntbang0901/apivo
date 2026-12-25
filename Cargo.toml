@@ -10,6 +10,7 @@ publish = false
 
 [workspace.dependencies]
 s1post-auth = { path = "crates/auth" }
+s1post-bridge = { path = "crates/bridge" }
 s1post-cookies = { path = "crates/cookies" }
 s1post-core = { path = "crates/core" }
 s1post-dynamic = { path = "crates/dynamic" }
