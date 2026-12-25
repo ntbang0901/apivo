@@ -1,0 +1,79 @@
+.field {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  line-height: 18px;
+}
+
+.field:focus-within {
+  border-color: var(--focus);
+  outline: 1px solid var(--focus);
+}
+
+.plain {
+  border-color: transparent;
+  border-radius: 0;
+  background: transparent;
+}
+
+.plain:focus-within {
+  border-color: transparent;
+  outline: none;
+}
+
+/* Hai lớp phải giống nhau từng điểm ảnh, nếu không con trỏ sẽ lệch khỏi chữ. */
+.layer,
+.input {
+  width: 100%;
+  margin: 0;
+  padding: 4px 8px;
+  border: 0;
+  font: inherit;
+  letter-spacing: normal;
+  white-space: pre;
+  overflow: hidden;
+  tab-size: 4;
+}
+
+.layer {
+  position: absolute;
+  inset: 0;
+  color: var(--text);
+}
+
+.input {
+  position: relative;
+  display: block;
+  resize: none;
+  outline: none;
+  background: transparent;
+  color: transparent;
+  caret-color: var(--text);
+}
+
+.input::selection {
+  background: color-mix(in srgb, var(--accent) 32%, transparent);
+}
+
+.input::placeholder {
+  color: var(--text-3);
+}
+
+.lg {
+  font-size: var(--text-md);
+  line-height: 20px;
+}
+
+.lg .layer,
+.lg .input {
+  padding: 6px 10px;
+}
+
+.dim .layer {
+  color: var(--text-3);
+}

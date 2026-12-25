@@ -1,0 +1,63 @@
+import { useRef } from 'react';
+
+export interface RowSlot<T> {
+  key: string;
+  row: T;
+  /** Dòng trống ở cuối bảng, chưa nằm trong dữ liệu. */
+  extra: boolean;
+}
+
+interface Options<T> {
+  rows: T[];
+  onChange: (rows: T[]) => void;
+  blank: () => T;
+  /** Bảng có số dòng cố định thì không có dòng trống ở cuối. */
+  fixed?: boolean;
+}
+
+let nextKey = 0;
+const newKey = () => `row-${nextKey++}`;
+
+/**
+ * Sửa một danh sách theo từng dòng. Dữ liệu không có ID, nên hook này giữ khóa cho từng dòng để
+ * con trỏ không nhảy khi thêm, xóa hay đổi chỗ.
+ */
+export function useRows<T extends object>({ rows, onChange, blank, fixed = false }: Options<T>) {
+  const keys = useRef<string[]>([]);
+  const wanted = rows.length + (fixed ? 0 : 1);
+  while (keys.current.length < wanted) keys.current.push(newKey());
+  keys.current.length = wanted;
+
+  const list: RowSlot<T>[] = rows.map((row, index) => ({
+    key: keys.current[index] ?? '',
+    row,
+    extra: false,
+  }));
+  if (!fixed) list.push({ key: keys.current.at(-1) ?? '', row: blank(), extra: true });
+
+  return {
+    list,
+    /** Sửa dòng trống ở cuối là thêm một dòng mới. */
+    update(index: number, change: Partial<T>): void {
+      if (index >= rows.length) onChange([...rows, { ...blank(), ...change }]);
+      else onChange(rows.map((row, at) => (at === index ? { ...row, ...change } : row)));
+    },
+    remove(index: number): void {
+      if (index >= rows.length) return;
+      keys.current.splice(index, 1);
+      onChange(rows.filter((_, at) => at !== index));
+    },
+    insert(index: number, added: T[]): void {
+      keys.current.splice(index, 0, ...added.map(newKey));
+      onChange(rows.toSpliced(index, 0, ...added));
+    },
+    move(from: number, to: number): void {
+      if (from === to || from >= rows.length) return;
+      const last = Math.min(to, rows.length - 1);
+      keys.current.splice(last, 0, ...keys.current.splice(from, 1));
+      const next = [...rows];
+      next.splice(last, 0, ...next.splice(from, 1));
+      onChange(next);
+    },
+  };
+}

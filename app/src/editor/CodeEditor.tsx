@@ -1,0 +1,268 @@
+import {
+  autocompletion,
+  type CompletionSource,
+  closeBrackets,
+  closeBracketsKeymap,
+  completionKeymap,
+} from '@codemirror/autocomplete';
+import {
+  defaultKeymap,
+  history,
+  historyField,
+  historyKeymap,
+  indentWithTab,
+} from '@codemirror/commands';
+import {
+  bracketMatching,
+  codeFolding,
+  foldGutter,
+  foldKeymap,
+  foldState,
+  indentOnInput,
+  indentUnit,
+} from '@codemirror/language';
+import { lintKeymap } from '@codemirror/lint';
+import { highlightSelectionMatches, search, searchKeymap } from '@codemirror/search';
+import { Annotation, Compartment, EditorState, type Extension } from '@codemirror/state';
+import {
+  drawSelection,
+  dropCursor,
+  EditorView,
+  highlightActiveLine,
+  highlightActiveLineGutter,
+  highlightSpecialChars,
+  keymap,
+  lineNumbers,
+  placeholder as placeholderText,
+} from '@codemirror/view';
+import { vim } from '@replit/codemirror-vim';
+import clsx from 'clsx';
+import { type CSSProperties, type Ref, useImperativeHandle, useLayoutEffect, useRef } from 'react';
+import type { EditorSettings, VisibleVariable } from '@/engine/api';
+import { useSettings } from '@/state/settings';
+import styles from './CodeEditor.module.css';
+import { useDynamicVariables } from './dynamic';
+import { indentOf } from './indent';
+import { type CodeLanguage, loadLanguage, readyLanguage } from './languages';
+import { phrases } from './phrases';
+import { editorTheme } from './theme';
+import { variableCompletion, variableMarks } from './variables';
+
+interface Props {
+  /** Tên của khung, cho trình đọc màn hình. */
+  label: string;
+  value: string;
+  /** Thiếu thì chỉ đọc. */
+  onChange?: ((value: string) => void) | undefined;
+  language?: CodeLanguage;
+  placeholder?: string;
+  /**
+   * Tên để nhớ chỗ đang đọc, vùng chọn và lịch sử hoàn tác, khi khung bị gỡ ra rồi gắn lại lúc
+   * chuyển tab.
+   */
+  stateKey?: string;
+  /** Biến dùng được ở đây. Có thì tô màu và gợi ý `{{…}}`. */
+  variables?: VisibleVariable[];
+  /** Nguồn gợi ý riêng, ví dụ `pm.*` trong script. Phải giữ nguyên giữa các lần vẽ. */
+  completions?: CompletionSource | undefined;
+  /** Phần thêm riêng. Phải giữ nguyên giữa các lần vẽ. */
+  extensions?: Extension;
+  /** Cao theo nội dung thay vì lấp đầy khung chứa. */
+  fit?: boolean;
+  className?: string;
+  ref?: Ref<EditorView | null>;
+}
+
+/** Phím của Vim phải đứng trước mọi bộ phím khác thì mới được hỏi trước. */
+const modal = new Compartment();
+const language = new Compartment();
+const preferences = new Compartment();
+const variableSupport = new Compartment();
+const extra = new Compartment();
+
+/** Thay đổi đến từ `value` chứ không phải do người dùng gõ. */
+const fromOutside = Annotation.define<boolean>();
+
+interface Saved {
+  state: unknown;
+  scroll: ReturnType<EditorView['scrollSnapshot']>;
+}
+
+const REMEMBERED = 60;
+const saved = new Map<string, Saved>();
+const KEPT_FIELDS = { history: historyField, folds: foldState };
+
+export function CodeEditor(props: Props) {
+  const { label, value, language: name = 'text', fit, className, ref } = props;
+  const box = useRef<HTMLDivElement>(null);
+  const view = useRef<EditorView | null>(null);
+  const latest = useRef(props);
+  latest.current = props;
+  const settings = useSettings((state) => state.editor);
+  const dynamic = useDynamicVariables();
+  const { variables, completions, extensions } = props;
+
+  // Dựng một lần. Những gì đổi sau đó được đưa vào qua các hiệu ứng phía dưới.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: giá trị mới nhất đọc qua `latest`
+  useLayoutEffect(() => {
+    if (!box.current) return;
+    const { stateKey } = latest.current;
+    const old = stateKey ? saved.get(stateKey) : undefined;
+    const next = new EditorView({
+      parent: box.current,
+      state: restore(old, value, [
+        modal.of([]),
+        base(latest),
+        language.of(readyLanguage(name) ?? []),
+        preferences.of([]),
+        variableSupport.of([]),
+        extra.of([]),
+      ]),
+      ...(old ? { scrollTo: old.scroll } : {}),
+    });
+    view.current = next;
+    return () => {
+      if (stateKey) keep(stateKey, next);
+      next.destroy();
+      view.current = null;
+    };
+  }, []);
+
+  useImperativeHandle(ref, () => view.current as EditorView, []);
+
+  useLayoutEffect(() => {
+    const now = view.current;
+    if (!now) return;
+    const change = smallestChange(now.state.doc.toString(), value);
+    if (change) now.dispatch({ changes: change, annotations: fromOutside.of(true) });
+  }, [value]);
+
+  useLayoutEffect(() => {
+    view.current?.dispatch({
+      effects: [
+        modal.reconfigure(settings.vim ? vim({ status: true }) : []),
+        preferences.reconfigure(fromSettings(settings)),
+      ],
+    });
+  }, [settings]);
+
+  useLayoutEffect(() => {
+    let stale = false;
+    const apply = (found: Extension) =>
+      !stale && view.current?.dispatch({ effects: language.reconfigure(found) });
+    const ready = readyLanguage(name);
+    if (ready) apply(ready);
+    else void loadLanguage(name).then(apply);
+    return () => {
+      stale = true;
+    };
+  }, [name]);
+
+  useLayoutEffect(() => {
+    const sources = [completions, variables && variableCompletion(variables, dynamic)];
+    const override = sources.filter((source) => source !== undefined);
+    view.current?.dispatch({
+      effects: variableSupport.reconfigure([
+        variables ? variableMarks(variables) : [],
+        autocompletion(override.length ? { override, icons: false } : { icons: false }),
+      ]),
+    });
+  }, [variables, completions, dynamic]);
+
+  useLayoutEffect(() => {
+    view.current?.dispatch({ effects: extra.reconfigure(extensions ?? []) });
+  }, [extensions]);
+
+  const look = {
+    '--code-size': `${settings.fontSize}px`,
+    '--code-font': settings.fontFamily
+      ? `${JSON.stringify(settings.fontFamily)}, var(--font-mono)`
+      : 'var(--font-mono)',
+  } as CSSProperties;
+  return (
+    <section
+      ref={box}
+      aria-label={label}
+      className={clsx(styles.editor, fit && styles.fit, className)}
+      style={look}
+    />
+  );
+}
+
+function base(latest: { current: Props }): Extension {
+  const { label, placeholder, onChange } = latest.current;
+  return [
+    highlightSpecialChars(),
+    history(),
+    drawSelection(),
+    dropCursor(),
+    codeFolding(),
+    indentOnInput(),
+    bracketMatching(),
+    highlightActiveLine(),
+    highlightActiveLineGutter(),
+    highlightSelectionMatches(),
+    search({ top: true }),
+    editorTheme,
+    phrases(),
+    EditorView.contentAttributes.of({ 'aria-label': label, spellcheck: 'false' }),
+    placeholder ? placeholderText(placeholder) : [],
+    onChange ? [] : [EditorState.readOnly.of(true)],
+    EditorView.updateListener.of((update) => {
+      if (!update.docChanged) return;
+      if (update.transactions.every((one) => one.annotation(fromOutside))) return;
+      latest.current.onChange?.(update.state.doc.toString());
+    }),
+    keymap.of([
+      ...closeBracketsKeymap,
+      ...defaultKeymap,
+      ...searchKeymap,
+      ...historyKeymap,
+      ...foldKeymap,
+      ...completionKeymap,
+      ...lintKeymap,
+      indentWithTab,
+    ]),
+  ];
+}
+
+function fromSettings(settings: EditorSettings): Extension {
+  const { indent, wordWrap, closeBrackets: close, lineNumbers: numbers } = settings;
+  return [
+    indentUnit.of(indentOf(settings)),
+    EditorState.tabSize.of(indent),
+    wordWrap ? EditorView.lineWrapping : [],
+    numbers ? lineNumbers() : [],
+    foldGutter({ openText: '⌄', closedText: '›' }),
+    close ? closeBrackets() : [],
+  ];
+}
+
+/** Dựng lại trạng thái cũ nếu chữ vẫn y nguyên, không thì bắt đầu mới. */
+function restore(old: Saved | undefined, doc: string, extensions: Extension): EditorState {
+  if (old && (old.state as { doc: string }).doc === doc) {
+    return EditorState.fromJSON(old.state, { extensions }, KEPT_FIELDS);
+  }
+  return EditorState.create({ doc, extensions });
+}
+
+function keep(key: string, view: EditorView): void {
+  saved.delete(key);
+  saved.set(key, { state: view.state.toJSON(KEPT_FIELDS), scroll: view.scrollSnapshot() });
+  const [oldest] = saved.keys();
+  if (saved.size > REMEMBERED && oldest !== undefined) saved.delete(oldest);
+}
+
+/** Chỉ thay đoạn khác nhau, để con trỏ và chỗ đang đọc không nhảy. */
+export function smallestChange(
+  old: string,
+  next: string,
+): { from: number; to: number; insert: string } | null {
+  if (old === next) return null;
+  const most = Math.min(old.length, next.length);
+  let start = 0;
+  while (start < most && old[start] === next[start]) start++;
+  let end = 0;
+  while (end < most - start && old.at(-1 - end) === next.at(-1 - end)) end++;
+  return { from: start, to: old.length - end, insert: next.slice(start, next.length - end) };
+}

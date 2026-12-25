@@ -1,0 +1,51 @@
+.card {
+  padding: 0;
+}
+
+.content {
+  display: grid;
+  gap: 8px;
+  width: 320px;
+  padding: 10px 12px;
+  font-family: var(--font);
+}
+
+.head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.head strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.origin {
+  margin-left: auto;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+
+.about {
+  color: var(--text-2);
+}
+
+.form {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.value {
+  flex: 1;
+  min-width: 0;
+  height: var(--control-sm);
+  padding: 0 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+}

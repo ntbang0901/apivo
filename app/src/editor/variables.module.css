@@ -1,0 +1,30 @@
+.variable {
+  border-radius: 3px;
+}
+
+.known {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.secret {
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+
+.dynamic {
+  background: var(--info-soft);
+  color: var(--info);
+}
+
+.unknown {
+  background: var(--error-soft);
+  color: var(--error);
+}
+
+.card {
+  max-width: 420px;
+  padding: 6px 10px;
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
