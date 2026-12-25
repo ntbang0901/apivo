@@ -9,7 +9,7 @@ pub(crate) struct SetCookie {
     pub domain: Option<String>,
     /// `None` khi không ghi hoặc không bắt đầu bằng `/`.
     pub path: Option<String>,
-    pub expires: Option<i64>,
+    pub expires_ms: Option<i64>,
     pub secure: bool,
     pub http_only: bool,
     pub same_site: Option<String>,
@@ -17,7 +17,7 @@ pub(crate) struct SetCookie {
 
 /// RFC 6265 mục 5.2. Thuộc tính sai thì bỏ qua thuộc tính đó, không bỏ cả cookie; thuộc tính
 /// lặp lại thì cái sau thắng.
-pub(crate) fn parse(text: &str, now: i64) -> Result<SetCookie, CookieError> {
+pub(crate) fn parse(text: &str, now_ms: i64) -> Result<SetCookie, CookieError> {
     let (name, value) = name_and_value(text);
     if name.is_empty() && value.is_empty() {
         return Err(CookieError::Syntax("không có tên và giá trị".into()));
@@ -30,7 +30,7 @@ pub(crate) fn parse(text: &str, now: i64) -> Result<SetCookie, CookieError> {
         value: value.into(),
         domain: None,
         path: None,
-        expires: None,
+        expires_ms: None,
         secure: false,
         http_only: false,
         same_site: None,
@@ -40,7 +40,11 @@ pub(crate) fn parse(text: &str, now: i64) -> Result<SetCookie, CookieError> {
         let (key, value) = field.split_once('=').unwrap_or((field, ""));
         let value = trim(value);
         match trim(key).to_ascii_lowercase().as_str() {
-            "expires" => cookie.expires = date::parse(value).or(cookie.expires),
+            "expires" => {
+                if let Some(at) = date::parse(value) {
+                    cookie.expires_ms = Some(at.saturating_mul(1000));
+                }
+            }
             "max-age" => max_age = seconds(value).or(max_age),
             "domain" => {
                 let domain = value.strip_prefix('.').unwrap_or(value);
@@ -56,7 +60,7 @@ pub(crate) fn parse(text: &str, now: i64) -> Result<SetCookie, CookieError> {
         }
     }
     if let Some(seconds) = max_age {
-        cookie.expires = Some(date::after(now, seconds));
+        cookie.expires_ms = Some(date::after(now_ms, seconds));
     }
     Ok(cookie)
 }

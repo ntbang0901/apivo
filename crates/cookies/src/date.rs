@@ -1,18 +1,20 @@
 use chrono::NaiveDate;
 
-/// Cuối năm 9999. Xa hơn thì không ghi được thành ngày bốn chữ số trong file.
-const LAST: i64 = 253_402_300_799;
+/// Cuối năm 9999, tính bằng mili giây. Xa hơn thì không ghi được thành ngày bốn chữ số trong file.
+const LAST: i64 = 253_402_300_799_000;
 
 const MONTHS: [&str; 12] = [
     "jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec",
 ];
 
-/// `now` cộng thêm `seconds`, không tràn số. Tuổi bằng 0 hoặc âm nghĩa là đã hết hạn.
-pub(crate) fn after(now: i64, seconds: i64) -> i64 {
+/// `now_ms` cộng thêm `seconds`, không tràn số. Tuổi bằng 0 hoặc âm nghĩa là đã hết hạn.
+pub(crate) fn after(now_ms: i64, seconds: i64) -> i64 {
     if seconds <= 0 {
         0
     } else {
-        now.saturating_add(seconds).min(LAST)
+        now_ms
+            .saturating_add(seconds.saturating_mul(1000))
+            .min(LAST)
     }
 }
 
@@ -153,7 +155,7 @@ mod tests {
 
     #[test]
     fn age_never_overflows() {
-        assert_eq!(after(100, 5), 105);
+        assert_eq!(after(100, 5), 5100);
         assert_eq!(after(100, 0), 0);
         assert_eq!(after(100, i64::MAX), LAST);
     }
