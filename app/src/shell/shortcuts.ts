@@ -1,0 +1,98 @@
+import { changeSettings, useSettings } from '@/state/settings';
+import { type Command, contributions } from './registry';
+
+const NAMES: Record<string, string> = {
+  ' ': 'Space',
+  ArrowUp: 'Up',
+  ArrowDown: 'Down',
+  ArrowLeft: 'Left',
+  ArrowRight: 'Right',
+};
+
+const mac = /Mac|iPhone|iPad/.test(navigator.platform);
+
+type Pressed = Pick<KeyboardEvent, 'key' | 'code' | 'metaKey' | 'ctrlKey' | 'altKey' | 'shiftKey'>;
+
+/** Tổ hợp phím vừa bấm ở dạng `Mod+Shift+P`, hoặc `null` khi mới bấm phím phụ. */
+export function pressedKeys(event: Pressed, onMac = mac): string | null {
+  const name = keyName(event);
+  if (!name) return null;
+  const mod = onMac ? event.metaKey : event.ctrlKey;
+  const ctrl = onMac && event.ctrlKey;
+  return [mod && 'Mod', ctrl && 'Ctrl', event.altKey && 'Alt', event.shiftKey && 'Shift', name]
+    .filter(Boolean)
+    .join('+');
+}
+
+function keyName({ key, code }: Pressed): string | null {
+  if (['Shift', 'Control', 'Alt', 'Meta', 'Dead', 'Process'].includes(key)) return null;
+  if (/^[a-z]$/i.test(key)) return key.toUpperCase();
+  // Giữ Option hay Shift làm `key` thành ký tự khác, còn `code` vẫn là phím vật lý.
+  if (/^(Key|Digit)./.test(code)) return code.replace(/^(Key|Digit)/, '');
+  if (code === 'Comma') return ',';
+  if (code === 'Slash') return '/';
+  if (code === 'Equal') return '=';
+  if (code === 'Minus') return '-';
+  if (code === 'Backslash') return '\\';
+  if (code === 'Backquote') return '`';
+  if (code === 'BracketLeft') return '[';
+  if (code === 'BracketRight') return ']';
+  return NAMES[key] ?? key;
+}
+
+export function shortcutOf(command: Command): string | undefined {
+  return useSettings.getState().shortcuts?.[command.id] ?? command.shortcut;
+}
+
+export function useShortcut(id: string): string | undefined {
+  const own = useSettings((settings) => settings.shortcuts?.[id]);
+  const command = contributions('commands').find((command) => command.id === id);
+  return (own ?? command?.shortcut) || undefined;
+}
+
+export function commandFor(keys: string): Command | undefined {
+  return contributions('commands').find(
+    (command) => shortcutOf(command) === keys && (command.enabled?.() ?? true),
+  );
+}
+
+/** Lệnh khác đang giữ tổ hợp phím này. */
+export function ownerOf(keys: string, except: string): Command | undefined {
+  return contributions('commands').find(
+    (command) => command.id !== except && shortcutOf(command) === keys,
+  );
+}
+
+/** `null` là quay về phím gốc, chuỗi trống là tắt. Lệnh đang giữ phím này sẽ mất nó. */
+export function setShortcut(id: string, keys: string | null): void {
+  const shortcuts = { ...useSettings.getState().shortcuts };
+  const put = (command: Command | undefined, next: string | null) => {
+    if (!command) return;
+    if (next === null || next === (command.shortcut ?? '')) delete shortcuts[command.id];
+    else shortcuts[command.id] = next;
+  };
+  const all = contributions('commands');
+  const command = all.find((one) => one.id === id);
+  const next = keys ?? command?.shortcut;
+  if (next) put(ownerOf(next, id), '');
+  put(command, keys);
+  changeSettings({ shortcuts });
+}
+
+export function listenForShortcuts(): () => void {
+  const handle = (event: KeyboardEvent) => {
+    // Bộ gõ tiếng Việt đang ghép chữ thì phím này là của nó.
+    if (event.isComposing) return;
+    const keys = pressedKeys(event);
+    // Phím đơn là để gõ chữ, trừ các phím chức năng.
+    if (!keys || !(/^(Mod|Ctrl|Alt)\+/.test(keys) || /^(Shift\+)?F\d+$/.test(keys))) return;
+    if (document.querySelector('[role="dialog"], [role="alertdialog"]')) return;
+    const command = commandFor(keys);
+    if (!command) return;
+    event.preventDefault();
+    event.stopPropagation();
+    command.run();
+  };
+  window.addEventListener('keydown', handle, { capture: true });
+  return () => window.removeEventListener('keydown', handle, { capture: true });
+}

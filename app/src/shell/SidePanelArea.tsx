@@ -1,0 +1,50 @@
+import { X } from 'lucide-react';
+import { t } from '@/i18n';
+import { useTabs } from '@/state/tabs';
+import { IconButton } from '@/ui/Button';
+import styles from './Areas.module.css';
+import { useSidePanel } from './areas';
+import { contributions } from './registry';
+
+export function SidePanelArea() {
+  const [current, choose] = useSidePanel();
+  const active = useTabs((state) => state.active);
+  const panel = contributions('sidePanels').find(({ id }) => id === current);
+  if (!panel || !active || !panel.accepts(active)) return null;
+  const View = panel.component;
+  return (
+    <aside className={styles.area} aria-label={panel.title()}>
+      <header className={styles.header}>
+        <h2 className={styles.title}>{panel.title()}</h2>
+        <IconButton label={t('Đóng khung phải')} icon={X} size="sm" onClick={() => choose(null)} />
+      </header>
+      <div className={styles.content}>
+        <View key={`${active.type}:${active.id}`} tab={active} />
+      </div>
+    </aside>
+  );
+}
+
+/**
+ * Hàng biểu tượng bên phải, chỉ hiện những khung dùng được với tab đang mở. Không có khung nào thì
+ * hàng vẫn giữ chỗ, để bề ngang của phần soạn thảo không nhảy khi đổi tab.
+ */
+export function SidePanelRail() {
+  const [current, choose] = useSidePanel();
+  const active = useTabs((state) => state.active);
+  const panels = contributions('sidePanels').filter((panel) => panel.accepts(active));
+  if (!panels.length) return <div className={styles.rail} />;
+  return (
+    <nav className={styles.rail} aria-label={t('Thông tin thêm')}>
+      {panels.map(({ id, title, icon }) => (
+        <IconButton
+          key={id}
+          label={title()}
+          icon={icon}
+          active={current === id}
+          onClick={() => choose(current === id ? null : id)}
+        />
+      ))}
+    </nav>
+  );
+}

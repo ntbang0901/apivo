@@ -1,0 +1,57 @@
+.temporary {
+  font-style: italic;
+}
+
+.close {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-3);
+}
+
+.close svg {
+  opacity: 0;
+}
+
+[data-tab]:hover .close svg,
+[data-tab-selected] .close svg {
+  opacity: 1;
+}
+
+.close:hover {
+  background: var(--surface-3);
+  color: var(--text);
+}
+
+/* Còn thay đổi chưa lưu: dấu chấm thay cho dấu đóng, tới khi rê chuột vào. */
+.dirty::after {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  content: '';
+}
+
+.dirty svg,
+[data-tab-selected] .dirty svg {
+  opacity: 0;
+}
+
+.dirty:hover::after {
+  display: none;
+}
+
+.dirty:hover svg,
+[data-tab-selected] .dirty:hover svg {
+  opacity: 1;
+}

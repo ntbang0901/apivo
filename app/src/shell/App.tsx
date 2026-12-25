@@ -1,0 +1,47 @@
+import { CircleAlert } from 'lucide-react';
+import { Fragment, useEffect } from 'react';
+import { t } from '@/i18n';
+import { start, useSession } from '@/state/session';
+import { useSettings } from '@/state/settings';
+import { Button } from '@/ui/Button';
+import { DialogHost } from '@/ui/dialogs';
+import { EmptyState } from '@/ui/Notice';
+import { TooltipProvider } from '@/ui/Tooltip';
+import { ToastHost } from '@/ui/toast';
+import styles from './App.module.css';
+import { listenForShortcuts } from './shortcuts';
+import { Welcome } from './Welcome';
+import { Window } from './Window';
+
+export function App() {
+  const language = useSettings((settings) => settings.language);
+  useEffect(listenForShortcuts, []);
+  return (
+    <TooltipProvider delay={450} closeDelay={0}>
+      {/* Đổi ngôn ngữ thì vẽ lại tất cả, vì chữ được lấy ngay lúc vẽ. */}
+      <Fragment key={language}>
+        <Screen />
+        <DialogHost />
+      </Fragment>
+      <ToastHost />
+    </TooltipProvider>
+  );
+}
+
+function Screen() {
+  const { phase, problem } = useSession();
+  if (phase === 'open') return <Window />;
+  if (phase === 'welcome') return <Welcome />;
+  if (phase === 'starting') return <div className={styles.blank} />;
+  return (
+    <div className={styles.blank}>
+      <EmptyState
+        icon={CircleAlert}
+        title={t('Không mở được app')}
+        actions={<Button onClick={() => void start()}>{t('Thử lại')}</Button>}
+      >
+        {problem}
+      </EmptyState>
+    </div>
+  );
+}

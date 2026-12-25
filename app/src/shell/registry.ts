@@ -1,0 +1,176 @@
+import type { LucideIcon } from 'lucide-react';
+import type { ComponentType } from 'react';
+import type { Kind, TreeNode } from '@/engine/api';
+import { addEnglish, type Dictionary } from '@/i18n';
+import type { TabData } from '@/state/tabs';
+import type { MenuEntry } from '@/ui/Menu';
+
+/** Tên là hàm, vì ngôn ngữ đổi được khi app đang chạy. */
+type Text = () => string;
+
+/** Một việc người dùng làm được bằng phím tắt, bảng lệnh hoặc menu. */
+export interface Command {
+  id: string;
+  title: Text;
+  /** Dạng `Mod+Shift+P`. Người dùng đổi được trong Cài đặt. */
+  shortcut?: string;
+  icon?: LucideIcon;
+  /** Không hiện trong bảng lệnh, ví dụ chuyển sang tab thứ ba. */
+  hidden?: boolean;
+  enabled?: () => boolean;
+  run: () => unknown;
+}
+
+export interface SidebarView {
+  id: string;
+  title: Text;
+  icon: LucideIcon;
+  order: number;
+  component: ComponentType;
+}
+
+/** Một loại tab trong khung chính. */
+export interface TabKind {
+  type: string;
+  component: ComponentType<{ tab: TabData }>;
+  /** Biểu tượng và tên hiện trên tab. */
+  label: ComponentType<{ tab: TabData }>;
+  menu?: (tab: TabData) => MenuEntry[];
+}
+
+/** Khung bên phải nói thêm về thứ đang mở: code, tài liệu, thông tin. */
+export interface SidePanel {
+  id: string;
+  title: Text;
+  icon: LucideIcon;
+  order: number;
+  accepts: (tab: TabData | null) => boolean;
+  component: ComponentType<{ tab: TabData }>;
+}
+
+/** Khung kéo lên từ dưới cửa sổ. */
+export interface Drawer {
+  id: string;
+  title: Text;
+  icon: LucideIcon;
+  order: number;
+  component: ComponentType;
+}
+
+/** Một mục của khung soạn request, khung response, hoặc khung sửa collection và folder. */
+export interface EditorSection {
+  id: string;
+  title: Text;
+  order: number;
+  component: ComponentType<{ id: string }>;
+  /** Mục chỉ dành cho collection, hoặc chỉ dành cho folder. */
+  accepts?: (kind: Kind) => boolean;
+  /** Số, chữ ngắn hoặc chấm nhỏ cạnh tên mục. */
+  useMark?: (id: string) => number | string | boolean;
+}
+
+export interface SettingsPage {
+  id: string;
+  title: Text;
+  icon: LucideIcon;
+  order: number;
+  component: ComponentType;
+}
+
+export interface StatusItem {
+  id: string;
+  side: 'left' | 'right';
+  order: number;
+  component: ComponentType;
+}
+
+/** Một thứ tạo mới được từ nút dấu cộng và từ khung trống. */
+export interface Creator {
+  id: string;
+  title: Text;
+  icon: LucideIcon;
+  order: number;
+  /** Lệnh làm cùng việc này, để hiện phím tắt. */
+  command?: string;
+  run: () => unknown;
+}
+
+/** Mục thêm vào menu của phần tử trong cây, dùng chung cho cây, tab và khung soạn. */
+export interface ItemMenu {
+  id: string;
+  order: number;
+  /** Trả về danh sách trống khi không áp dụng cho những phần tử này. */
+  entries: (nodes: TreeNode[]) => MenuEntry[];
+}
+
+/** Phần thêm vào bên phải thanh tiêu đề. */
+export interface TitleItem {
+  id: string;
+  order: number;
+  component: ComponentType;
+}
+
+/** Mọi thứ một tính năng góp vào cửa sổ. Khung cửa sổ không biết tên tính năng nào. */
+export interface Feature {
+  id: string;
+  english?: Dictionary;
+  commands?: Command[];
+  sidebar?: SidebarView[];
+  tabs?: TabKind[];
+  sidePanels?: SidePanel[];
+  drawers?: Drawer[];
+  requestSections?: EditorSection[];
+  responseSections?: EditorSection[];
+  /** Mục của khung sửa collection và folder. */
+  groupSections?: EditorSection[];
+  settings?: SettingsPage[];
+  status?: StatusItem[];
+  title?: TitleItem[];
+  creators?: Creator[];
+  itemMenus?: ItemMenu[];
+  /** Khung sửa cho từng loại phần tử của cây. */
+  editors?: Partial<Record<Kind, ComponentType<{ id: string }>>>;
+}
+
+type ListKey = {
+  [K in keyof Feature]-?: NonNullable<Feature[K]> extends unknown[] ? K : never;
+}[keyof Feature];
+type ItemOf<K extends ListKey> = NonNullable<Feature[K]>[number];
+
+const features: Feature[] = [];
+
+export function register(...list: Feature[]): void {
+  for (const feature of list) {
+    if (features.some(({ id }) => id === feature.id)) continue;
+    features.push(feature);
+    if (feature.english) addEnglish(feature.english);
+  }
+}
+
+/** Gom một loại đóng góp của mọi tính năng, theo `order` nếu có. */
+export function contributions<K extends ListKey>(kind: K): ItemOf<K>[] {
+  const all = features.flatMap((feature) => (feature[kind] ?? []) as ItemOf<K>[]);
+  const order = (item: ItemOf<K>) => ('order' in item ? item.order : 0);
+  return all.toSorted((a, b) => order(a) - order(b));
+}
+
+/** Mỗi tính năng góp một nhóm, các nhóm cách nhau bằng một đường kẻ. */
+export function itemMenu(nodes: TreeNode[]): MenuEntry[] {
+  return contributions('itemMenus').flatMap(({ entries }) => {
+    const group = entries(nodes);
+    return group.length ? ['-' as const, ...group] : [];
+  });
+}
+
+export function editorFor(kind: Kind): ComponentType<{ id: string }> | undefined {
+  return features.map((feature) => feature.editors?.[kind]).find(Boolean);
+}
+
+export function findCommand(id: string): Command | undefined {
+  return contributions('commands').find((command) => command.id === id);
+}
+
+export function runCommand(id: string): void {
+  const command = findCommand(id);
+  if (command && (command.enabled?.() ?? true)) command.run();
+}

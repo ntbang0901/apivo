@@ -1,0 +1,39 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 26px;
+  height: 100%;
+  overflow: auto;
+  padding: 24px;
+}
+
+.creators {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  max-width: 520px;
+}
+
+.keys {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  color: var(--text-2);
+}
+
+.key {
+  display: grid;
+  grid-template-columns: 190px auto;
+  gap: 16px;
+}
+
+.key dt {
+  text-align: right;
+}
+
+.key dd {
+  margin: 0;
+}

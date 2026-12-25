@@ -1,0 +1,126 @@
+.area {
+  height: 100%;
+  background: var(--surface);
+}
+
+.tabset {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  height: 36px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-2);
+}
+
+.list {
+  display: flex;
+  min-width: 0;
+  height: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.list::-webkit-scrollbar {
+  display: none;
+}
+
+.tab {
+  position: relative;
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: 6px;
+  min-width: 92px;
+  max-width: 230px;
+  height: 36px;
+  padding: 0 4px 0 10px;
+  border-right: 1px solid var(--border);
+  color: var(--text-2);
+}
+
+.tab:hover {
+  color: var(--text);
+}
+
+.tab[data-tab-selected] {
+  height: 36px;
+  background: var(--surface);
+  color: var(--text);
+  /* Che nét kẻ dưới, để tab đang mở liền với nội dung của nó. */
+  box-shadow: 0 1px 0 var(--surface);
+}
+
+.tab[data-tab-selected]::before {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 2px;
+  background: var(--border-strong);
+  content: '';
+}
+
+[data-tabset-active] .tab[data-tab-selected]::before {
+  background: var(--accent);
+}
+
+.tab[data-tab-dragging] {
+  opacity: 0.45;
+}
+
+.tab[data-drop-before]::after,
+.tab[data-drop-after]::after {
+  position: absolute;
+  inset: 4px auto 4px -1px;
+  z-index: 1;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--accent);
+  content: '';
+}
+
+.tab[data-drop-after]::after {
+  inset: 4px -1px 4px auto;
+}
+
+.toolbar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  padding: 0 6px;
+}
+
+.panels {
+  flex: 1;
+  min-height: 0;
+  background: var(--surface);
+}
+
+.content {
+  height: 100%;
+}
+
+.indicator {
+  z-index: 5;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  transition: inset var(--quick);
+}
+
+.preview {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 220px;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-2);
+}

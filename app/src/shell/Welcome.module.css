@@ -1,0 +1,128 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  padding: 24px;
+  overflow: auto;
+}
+
+.drag {
+  position: fixed;
+  inset: 0 0 auto;
+  height: 44px;
+}
+
+.card {
+  display: grid;
+  gap: 22px;
+  width: min(560px, 100%);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+/* Con tem dán trên phong bì gửi máy bay. */
+.stamp {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 60px;
+  height: 60px;
+  border: 6px solid transparent;
+  border-radius: 12px;
+  background:
+    linear-gradient(var(--surface), var(--surface)) padding-box,
+    repeating-linear-gradient(
+      -45deg,
+      var(--stamp-red) 0 7px,
+      var(--surface) 7px 12px,
+      var(--stamp-blue) 12px 19px,
+      var(--surface) 19px 24px
+    )
+    border-box;
+  color: var(--accent);
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+.name {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.about {
+  color: var(--text-2);
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+}
+
+.heading {
+  margin-bottom: 6px;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.list {
+  margin: 0;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  border-radius: var(--radius);
+}
+
+.item:hover {
+  background: var(--surface-2);
+}
+
+.open {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 1fr auto;
+  min-width: 0;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  text-align: left;
+}
+
+.title {
+  grid-area: 1 / 1;
+  font-weight: 600;
+}
+
+.path,
+.when {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.path {
+  grid-area: 2 / 1 / auto / span 2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.when {
+  grid-area: 1 / 2;
+}

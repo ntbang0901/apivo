@@ -1,0 +1,36 @@
+.bar {
+  display: flex;
+  flex: none;
+  justify-content: space-between;
+  height: 26px;
+  padding: 0 8px;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.side {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 20px;
+  padding: 0 7px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: inherit;
+}
+
+button.item:hover {
+  background: var(--surface-3);
+  color: var(--text);
+}
+
+.item[aria-pressed='true'] {
+  color: var(--accent);
+}

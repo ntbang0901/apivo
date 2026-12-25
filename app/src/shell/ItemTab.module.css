@@ -1,0 +1,11 @@
+.item {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

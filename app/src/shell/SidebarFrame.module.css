@@ -1,0 +1,42 @@
+.frame {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--surface-2);
+}
+
+.header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  height: 36px;
+  padding: 0 6px 0 12px;
+}
+
+.title {
+  flex: 1;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.filter {
+  display: flex;
+  flex: none;
+  gap: 6px;
+  padding: 0 8px 6px;
+}
+
+.filter > :first-child {
+  flex: 1;
+}
+
+.body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow: auto;
+}
