@@ -118,6 +118,14 @@ fn whole_numbers_have_no_decimal_point() {
     );
 }
 
+#[test]
+fn blanks_after_the_last_row_are_not_a_row() {
+    for (text, count) in [("v\n1\n ", 1), ("v\n1\n \t", 1), (" ", 0), ("v\n1\n \n", 2)] {
+        let rows = parse_rows(text.as_bytes(), RowFormat::Csv).unwrap();
+        assert_eq!(rows.len(), count, "{text:?}");
+    }
+}
+
 /// Số sê-ri SIM dài 20 chữ số: đổi thành số thì mất các chữ số cuối.
 #[test]
 fn integers_too_long_for_a_number_stay_text() {
