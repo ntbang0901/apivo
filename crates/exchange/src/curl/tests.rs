@@ -187,6 +187,12 @@ fn a_form_copied_as_raw_text_becomes_editable_parts() {
 }
 
 #[test]
+fn line_breaks_inside_a_copied_part_are_kept() {
+    let text = r#"curl a.vn -H 'content-type: multipart/form-data; boundary=B' --data-raw $'--B\r\nContent-Disposition: form-data; name="a"\r\n\r\nmột\r\nhai\n\r\n--B--\r\n'"#;
+    assert_eq!(one(text)["body"]["parts"][0]["value"], "một\r\nhai\n");
+}
+
+#[test]
 fn many_commands_can_be_pasted_at_once() {
     let text = "# Lấy sách\n$ curl -s https://a.vn/1 | jq .items\n\ncurl https://a.vn/2 && echo xong\n\
                 cd /tmp\nTOKEN=a curl https://a.vn/3 > ra.json 2>/dev/null; curl https://a.vn/4 \\\n# hết\n";
@@ -264,6 +270,17 @@ fn data_flags_follow_curl() {
         raw["headers"],
         json!([["Content-Type", "application/x-www-form-urlencoded"]])
     );
+    // Có dấu bằng nhưng không phải form: mã hóa lại thì server không đọc được nữa.
+    for text in [
+        "cpu,host=a value=0.64 1434055562",
+        "<a x=\"1\">b</a>",
+        "một=1\nhai=2",
+    ] {
+        assert_eq!(
+            body(&format!("--data-binary '{text}'")),
+            json!({ "type": "text", "text": text })
+        );
+    }
     // Lệnh quên ghi kiểu: gửi đúng như curl, nhưng nói cho người dùng biết.
     let json = r#"curl a.vn -d '{"a":"b=c"}'"#;
     assert_eq!(
@@ -302,6 +319,10 @@ fn data_can_go_into_the_url() {
         ])
     );
     assert_eq!(found["body"], Value::Null);
+    assert_eq!(
+        notes("curl -G a.vn -d @loc.txt"),
+        ["không ghép được nội dung file loc.txt vào địa chỉ; hãy tự thêm vào params"]
+    );
     let kept = one("curl -X GET a.vn -d a=1");
     assert_eq!(kept["settings"]["alwaysSendBody"], true);
 }
@@ -406,6 +427,14 @@ fn headers_can_be_empty_or_left_out() {
 }
 
 #[test]
+fn a_cookie_header_wins_over_the_cookie_flag() {
+    assert_eq!(
+        one("curl a.vn -b b=2 -H 'Cookie: a=1'")["headers"],
+        json!([["Cookie", "a=1"]])
+    );
+}
+
+#[test]
 fn shell_values_become_variables_or_stay_as_text() {
     let text =
         r#"curl "$HOST/x/$(date +'%Y)')" -H "Authorization: Bearer ${TOKEN}" -H 'X-A: $GIU'"#;
@@ -492,6 +521,7 @@ fn what_cannot_be_read_says_where() {
             .contains("không thấy địa chỉ")
     );
     assert!(fails("curl ftp://a.vn/x").message.contains("ftp://"));
+    assert_eq!(fails("curl ''").message, "lệnh curl không có địa chỉ nào");
     // Một lệnh hỏng không làm mất những lệnh khác.
     let found = read_curl("curl -s\ncurl a.vn").unwrap();
     assert_eq!(found.requests.len(), 1);

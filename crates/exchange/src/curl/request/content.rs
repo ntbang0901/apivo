@@ -14,19 +14,14 @@ impl Draft {
         match (value.strip_prefix('@'), input) {
             (None, _) => Some(Piece::Raw(value.to_owned())),
             (Some("-"), Some(Input::Text(text))) => Some(Piece::Raw(tidy(text.clone()))),
-            (Some("-"), Some(Input::File(path))) => Some(self.file(path)),
+            (Some("-"), Some(Input::File(path))) => Some(Piece::File(path.clone())),
             (Some("-"), None) => {
                 self.notes
                     .push("body lấy từ kết quả của lệnh khác; hãy tự điền vào".into());
                 None
             }
-            (Some(path), _) => Some(self.file(path)),
+            (Some(path), _) => Some(Piece::File(path.to_owned())),
         }
-    }
-
-    fn file(&mut self, path: &str) -> Piece {
-        self.explain_path(path);
-        Piece::File(path.to_owned())
     }
 
     pub(super) fn explain_path(&mut self, path: &str) {

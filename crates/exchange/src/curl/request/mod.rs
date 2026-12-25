@@ -73,6 +73,7 @@ impl Draft {
         let settings = &mut self.settings;
         match name {
             "url" => self.urls.push(value.to_owned()),
+            "request" if value.is_empty() => {}
             "request" => self.method = Some(value.to_owned()),
             "header" => self.header(value),
             "data" | "data-ascii" => {

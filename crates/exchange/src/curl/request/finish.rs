@@ -17,7 +17,8 @@ const USUALLY_WITHOUT_BODY: [&str; 5] = ["GET", "HEAD", "COPY", "PURGE", "UNLOCK
 
 impl Draft {
     pub(super) fn finish(&mut self) -> Result<Vec<RequestDoc>, Unreadable> {
-        let urls = std::mem::take(&mut self.urls);
+        let mut urls = std::mem::take(&mut self.urls);
+        urls.retain(|url| !url.trim().is_empty());
         if urls.is_empty() {
             return Err(Unreadable::new("lệnh curl không có địa chỉ nào"));
         }
@@ -30,8 +31,8 @@ impl Draft {
                 self.headers.push(field);
             }
         }
-        if !self.cookies.is_empty() {
-            let cookies = std::mem::take(&mut self.cookies);
+        let cookies = std::mem::take(&mut self.cookies);
+        if !cookies.is_empty() && !self.has_header("cookie") {
             self.headers.push(Field::new("Cookie", cookies.join("; ")));
         }
         // Độ dài do app tự tính, giữ số cũ thì sửa body xong là gửi sai.
@@ -42,6 +43,13 @@ impl Draft {
         let mut body = BodyDoc::default();
         let has_data = !data.is_empty() && !self.get;
         if self.get {
+            for piece in &data {
+                if let Piece::File(path) = piece {
+                    self.notes.push(format!(
+                        "không ghép được nội dung file {path} vào địa chỉ; hãy tự thêm vào params"
+                    ));
+                }
+            }
             query.extend(data);
         } else if !self.parts.is_empty() {
             self.multipart(&mut body);
@@ -79,6 +87,9 @@ impl Draft {
             TypeHeader::Keep => {}
             TypeHeader::Drop => self.drop_header("content-type"),
             TypeHeader::Add(value) => self.headers.push(Field::new("Content-Type", value)),
+        }
+        if body.kind == BodyKind::File {
+            self.explain_path(&body.file);
         }
         body
     }

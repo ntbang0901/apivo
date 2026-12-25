@@ -189,8 +189,16 @@ fn fields(pieces: &[Piece]) -> Option<Vec<Field>> {
     for piece in pieces {
         match piece {
             Piece::Raw(raw) => {
+                // XML hay `cpu,host=a value=1` cũng có dấu bằng, nhưng mã hóa lại thì server không đọc được.
+                let is_odd = |c: char| c.is_whitespace() || "<>\"',;".contains(c);
+                if raw.contains(char::is_control) {
+                    return None;
+                }
                 for pair in raw.split('&') {
                     let (name, value) = pair.split_once('=')?;
+                    if name.contains(is_odd) {
+                        return None;
+                    }
                     let name = decoded(name).filter(|name| !name.is_empty())?;
                     fields.push(Field::new(name, decoded(value)?));
                 }

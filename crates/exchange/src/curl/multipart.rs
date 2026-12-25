@@ -5,8 +5,13 @@ use s1post_store::{BodyDoc, BodyKind, PartDoc, PartKind};
 pub(super) fn read(text: &str, content_type: &str, notes: &mut Vec<String>) -> Option<BodyDoc> {
     let boundary = content_type.split_once("boundary=")?.1;
     let boundary = boundary.split(';').next()?.trim().trim_matches('"');
-    let text = text.replace("\r\n", "\n");
     let mark = format!("--{boundary}");
+    // Chép qua cmd thì dấu xuống dòng chỉ còn một ký tự. Xuống dòng bên trong giá trị thì giữ nguyên.
+    let line_end = if text.contains(&format!("{mark}\r\n")) {
+        "\r\n"
+    } else {
+        "\n"
+    };
     let mut pieces = text.split(mark.as_str());
     if !pieces.next()?.trim().is_empty() {
         return None;
@@ -16,7 +21,7 @@ pub(super) fn read(text: &str, content_type: &str, notes: &mut Vec<String>) -> O
         if piece.starts_with("--") {
             break;
         }
-        parts.push(part(piece.strip_prefix('\n')?, notes)?);
+        parts.push(part(piece.strip_prefix(line_end)?, line_end, notes)?);
     }
     (!parts.is_empty()).then(|| BodyDoc {
         kind: BodyKind::Multipart,
@@ -25,8 +30,8 @@ pub(super) fn read(text: &str, content_type: &str, notes: &mut Vec<String>) -> O
     })
 }
 
-fn part(text: &str, notes: &mut Vec<String>) -> Option<PartDoc> {
-    let (head, content) = text.split_once("\n\n")?;
+fn part(text: &str, line_end: &str, notes: &mut Vec<String>) -> Option<PartDoc> {
+    let (head, content) = text.split_once(&line_end.repeat(2))?;
     let header = |wanted: &str| {
         let mut lines = head.lines().filter_map(|line| line.split_once(':'));
         let (_, value) = lines.find(|(name, _)| name.trim().eq_ignore_ascii_case(wanted))?;
@@ -43,7 +48,7 @@ fn part(text: &str, notes: &mut Vec<String>) -> Option<PartDoc> {
         ..PartDoc::default()
     };
     match quoted("filename") {
-        None => part.value = content.strip_suffix('\n').unwrap_or(content).to_owned(),
+        None => part.value = content.strip_suffix(line_end).unwrap_or(content).to_owned(),
         Some(file) => {
             part.kind = PartKind::File;
             if !file.is_empty() {
