@@ -13,7 +13,7 @@ test('đổi workspace thì chữ vừa gõ được ghi vào workspace cũ trư
     'state.all': () => ({ app: {}, workspace: {} }),
     'draft.list': () => ({}),
     'workspace.tree': () => ({ collections: [], environments: [], nodes: {} }),
-    'workspace.recent': () => [],
+    'workspace.list': () => [],
   });
   await openWorkspace('/cu');
   await writeNow();

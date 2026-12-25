@@ -1,87 +1,110 @@
+//! Workspace: tạo, mở, cài đặt, và cây đang hiện trong sidebar.
+
+mod clone;
+mod entry;
+mod git;
+mod known;
+mod look;
+mod place;
+mod removal;
+mod take;
+mod template;
+
 use std::{collections::BTreeMap, path::PathBuf};
 
-use s1post_local::RecentWorkspace;
-use s1post_store::{Doc, Entry, GLOBALS, Kind, Manifest, Workspace};
+use s1post_store::{Doc, Entry, GLOBALS, Kind, Manifest, StoreError, Workspace};
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 use ts_rs::TS;
 
 use crate::{
-    ApiError,
+    ApiError, AppEvent,
     ctx::Ctx,
     route::{Nothing, Route},
-    space::Space,
 };
+
+pub use clone::CloneStage;
+pub(crate) use clone::Clones;
+use entry::enter;
+use look::Look;
 
 pub(crate) fn routes() -> Vec<Route> {
     vec![
-        Route::new("workspace.recent", recent),
-        Route::new("workspace.inspect", inspect),
+        Route::new("workspace.list", known::list),
+        Route::new("workspace.details", known::details),
+        Route::new("workspace.star", known::star),
+        Route::new("workspace.archive", known::archive),
+        Route::new("workspace.forget", known::forget),
+        Route::new("workspace.inspect", place::inspect),
+        Route::new("workspace.suggest", place::suggest),
+        Route::new("workspace.locate", place::locate),
+        Route::new("workspace.move", place::relocate),
+        Route::new("workspace.removal", removal::removal),
+        Route::new("workspace.remove", removal::remove),
+        Route::new("workspace.clone", clone::clone),
+        Route::new("workspace.stopClone", clone::stop),
+        Route::new("workspace.peek", take::peek),
+        Route::new("workspace.take", take::take),
         Route::new("workspace.create", create),
         Route::new("workspace.open", open),
         Route::new("workspace.close", close),
-        Route::new("workspace.forget", forget),
         Route::new("workspace.info", info),
         Route::new("workspace.update", update),
+        Route::new("workspace.setLook", look::set),
         Route::new("workspace.tree", tree),
         Route::new("workspace.nodes", nodes),
         Route::new("workspace.reload", reload),
     ]
 }
 
-#[derive(Clone, Serialize, TS)]
+/// Khóa trong `s1post.yaml` giữ ID môi trường được chọn sẵn cho người mới mở.
+const ENVIRONMENT: &str = "environment";
+
+#[derive(Clone, Debug, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct WorkspaceInfo {
+    /// Khóa trên máy này. Hai bản chép của một thư mục có khóa khác nhau.
     id: String,
     name: String,
     path: String,
     description: String,
+    /// Môi trường được chọn sẵn, nằm trong `s1post.yaml`.
+    environment: Option<String>,
+    /// Màu nằm trong `s1post.yaml`, ai mở workspace cũng thấy.
+    shared_look: Option<Look>,
+    /// Màu chỉ dùng trên máy này, thắng màu chung.
+    own_look: Option<Look>,
 }
 
 impl WorkspaceInfo {
-    fn of(files: &Workspace) -> Self {
+    fn of(id: &str, files: &Workspace) -> Self {
         let manifest = files.manifest();
+        let environment = manifest.extra.get(ENVIRONMENT).and_then(Value::as_str);
         Self {
-            id: manifest.id.clone(),
+            id: id.to_owned(),
             name: manifest.name.clone(),
             path: files.root().display().to_string(),
             description: manifest.description.clone(),
+            environment: environment.map(str::to_owned),
+            shared_look: Look::shared(manifest),
+            own_look: None,
         }
+    }
+
+    fn with_own_look(mut self, ctx: &Ctx) -> Result<Self, ApiError> {
+        let row = ctx.db().workspace(&self.id)?;
+        self.own_look = row.and_then(|row| Look::read(row.look.as_ref()?));
+        Ok(self)
     }
 }
 
-async fn recent(ctx: Ctx, _: Nothing) -> Result<Vec<RecentWorkspace>, ApiError> {
-    Ok(ctx.db().recent_workspaces()?)
-}
-
 #[derive(Deserialize, TS)]
-struct InspectFolder {
-    path: String,
-}
-
-#[derive(Serialize, TS)]
-#[serde(rename_all = "camelCase")]
-struct FolderInfo {
-    exists: bool,
-    is_workspace: bool,
-    /// Có file khác bên trong. Vẫn tạo workspace được, ví dụ trong một repo code.
-    has_files: bool,
-}
-
-async fn inspect(_: Ctx, params: InspectFolder) -> Result<FolderInfo, ApiError> {
-    let path = PathBuf::from(params.path);
-    Ok(FolderInfo {
-        exists: path.is_dir(),
-        is_workspace: Workspace::is_workspace(&path),
-        has_files: path
-            .read_dir()
-            .is_ok_and(|mut entries| entries.next().is_some()),
-    })
-}
-
-#[derive(Deserialize, TS)]
+#[ts(optional_fields)]
 struct CreateWorkspace {
     path: String,
     name: String,
+    /// Bỏ trống là workspace trống.
+    template: Option<template::Template>,
 }
 
 async fn create(ctx: Ctx, params: CreateWorkspace) -> Result<WorkspaceInfo, ApiError> {
@@ -89,8 +112,12 @@ async fn create(ctx: Ctx, params: CreateWorkspace) -> Result<WorkspaceInfo, ApiE
     if name.is_empty() {
         return Err(ApiError::invalid("workspace phải có tên"));
     }
-    let files =
-        tokio::task::spawn_blocking(move || Workspace::create(params.path, &name)).await??;
+    let root = place::expand(&params.path)?;
+    let files = tokio::task::spawn_blocking(move || match params.template {
+        Some(template) => template.create(&root, &name),
+        None => Workspace::create(root, &name),
+    })
+    .await??;
     enter(&ctx, files)
 }
 
@@ -100,71 +127,107 @@ struct OpenWorkspace {
 }
 
 async fn open(ctx: Ctx, params: OpenWorkspace) -> Result<WorkspaceInfo, ApiError> {
-    let path = PathBuf::from(&params.path);
-    if !Workspace::is_workspace(&path) {
-        return Err(ApiError::not_found(format!(
-            "{} không phải là một workspace của s1post",
-            params.path
-        )));
-    }
-    let files = tokio::task::spawn_blocking(move || Workspace::open(path)).await??;
+    let files = read(place::expand(&params.path)?).await?;
     enter(&ctx, files)
 }
 
-fn enter(ctx: &Ctx, files: Workspace) -> Result<WorkspaceInfo, ApiError> {
-    let info = WorkspaceInfo::of(&files);
-    // Cửa sổ khác đang mở chính thư mục này thì dùng chung, để hai cửa sổ luôn thấy cùng dữ liệu.
-    let shared = ctx
-        .app
-        .space(&info.id)
-        .is_some_and(|space| space.root == files.root());
-    if !shared {
-        ctx.app.add_space(Space::open(&ctx.app, files)?);
-    }
-    ctx.db()
-        .remember_workspace(&info.id, &info.path, &info.name)?;
-    Ok(info)
+/// Đọc cả một workspace, đang mở hay không.
+async fn read(root: PathBuf) -> Result<Workspace, ApiError> {
+    tokio::task::spawn_blocking(move || {
+        if Workspace::is_workspace(&root) {
+            return Ok(Workspace::open(root)?);
+        }
+        let shown = root.display();
+        Err(ApiError::not_found(if root.is_dir() {
+            format!("{shown} không phải là một workspace của s1post")
+        } else {
+            format!("không thấy thư mục {shown}")
+        }))
+    })
+    .await?
 }
 
+/// Cửa sổ này thôi dùng workspace.
 async fn close(ctx: Ctx, _: Nothing) -> Result<(), ApiError> {
-    ctx.app.close_space(&ctx.space()?.id);
+    ctx.app.leave_space(&ctx.space()?.id);
     Ok(())
 }
 
-#[derive(Deserialize, TS)]
-struct ForgetWorkspace {
-    id: String,
-}
-
-async fn forget(ctx: Ctx, params: ForgetWorkspace) -> Result<(), ApiError> {
-    Ok(ctx.db().forget_workspace(&params.id)?)
-}
-
 async fn info(ctx: Ctx, _: Nothing) -> Result<WorkspaceInfo, ApiError> {
-    ctx.files(|files| Ok(WorkspaceInfo::of(files))).await
+    let id = ctx.space()?.id.clone();
+    let info = ctx.files(move |files| Ok(WorkspaceInfo::of(&id, files)));
+    info.await?.with_own_look(&ctx)
 }
 
 #[derive(Deserialize, TS)]
+#[ts(optional_fields)]
 struct UpdateWorkspace {
-    name: String,
-    description: String,
+    /// Bỏ trống là workspace đang mở.
+    id: Option<String>,
+    name: Option<String>,
+    description: Option<String>,
+    /// Chuỗi trống là không chọn sẵn môi trường nào.
+    environment: Option<String>,
 }
 
 async fn update(ctx: Ctx, params: UpdateWorkspace) -> Result<WorkspaceInfo, ApiError> {
-    let info = ctx
-        .files(|files| {
-            let manifest = Manifest {
-                name: params.name,
-                description: params.description,
-                ..files.manifest().clone()
+    let name = params.name.map(|name| name.trim().to_owned());
+    if name.as_ref().is_some_and(String::is_empty) {
+        return Err(ApiError::invalid("workspace phải có tên"));
+    }
+    let id = match params.id {
+        Some(id) => id,
+        None => ctx.space()?.id.clone(),
+    };
+    change_manifest(&ctx, &id, move |manifest| {
+        if let Some(name) = name {
+            manifest.name = name;
+        }
+        if let Some(description) = params.description {
+            manifest.description = description;
+        }
+        match params.environment {
+            Some(id) if id.is_empty() => drop(manifest.extra.remove(ENVIRONMENT)),
+            Some(id) => drop(manifest.extra.insert(ENVIRONMENT.into(), id.into())),
+            None => {}
+        }
+    })
+    .await
+}
+
+/// Sửa `s1post.yaml` của một workspace đã biết rồi báo cho mọi cửa sổ.
+async fn change_manifest(
+    ctx: &Ctx,
+    id: &str,
+    change: impl FnOnce(&mut Manifest) + Send + 'static,
+) -> Result<WorkspaceInfo, ApiError> {
+    let row = known::row(ctx, id)?;
+    let key = row.id.clone();
+    let work = move |files: &mut Workspace| {
+        // Giữ những gì vừa được sửa bằng tay hoặc do Git kéo về.
+        files.reload_manifest()?;
+        let mut manifest = files.manifest().clone();
+        change(&mut manifest);
+        files.set_manifest(manifest)?;
+        Ok::<_, StoreError>(WorkspaceInfo::of(&key, files))
+    };
+    let info = match ctx.app.space(&row.id) {
+        Some(space) => {
+            let ctx = Ctx {
+                space: Some(space),
+                ..ctx.clone()
             };
-            files.set_manifest(manifest)?;
-            Ok(WorkspaceInfo::of(files))
-        })
-        .await?;
-    ctx.db()
-        .remember_workspace(&info.id, &info.path, &info.name)?;
-    Ok(info)
+            ctx.files(work).await?
+        }
+        None => {
+            let mut files = read(PathBuf::from(&row.path)).await?;
+            tokio::task::spawn_blocking(move || work(&mut files)).await??
+        }
+    };
+    ctx.db().rename_workspace(&row.id, &info.name)?;
+    ctx.app.emit(Some(row.id), AppEvent::WorkspaceChanged);
+    ctx.app.emit(None, AppEvent::WorkspacesChanged);
+    info.with_own_look(ctx)
 }
 
 /// Một phần tử trong cây, chỉ gồm những gì sidebar cần hiện.
@@ -262,8 +325,8 @@ pub(crate) struct TreeView {
     nodes: BTreeMap<String, TreeNode>,
 }
 
-async fn tree(ctx: Ctx, _: Nothing) -> Result<TreeView, ApiError> {
-    ctx.files(|files| {
+impl TreeView {
+    fn of(files: &Workspace) -> Result<Self, StoreError> {
         let mut nodes = BTreeMap::new();
         let mut waiting: Vec<String> = files
             .collections()
@@ -277,13 +340,16 @@ async fn tree(ctx: Ctx, _: Nothing) -> Result<TreeView, ApiError> {
             waiting.extend(node.children.iter().cloned());
             nodes.insert(id, node);
         }
-        Ok(TreeView {
+        Ok(Self {
             collections: files.collections().to_vec(),
             environments: files.environments().to_vec(),
             nodes,
         })
-    })
-    .await
+    }
+}
+
+async fn tree(ctx: Ctx, _: Nothing) -> Result<TreeView, ApiError> {
+    ctx.files(|files| TreeView::of(files)).await
 }
 
 #[derive(Deserialize, TS)]

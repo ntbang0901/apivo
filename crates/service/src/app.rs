@@ -12,12 +12,14 @@ use tokio::sync::broadcast;
 use crate::{
     ApiError, AppEvent, AppSettings, Blob, Envelope, Events,
     ctx::Ctx,
-    domain::{self, console::Console, response::Responses},
+    domain::{self, console::Console, response::Responses, workspace::Clones},
     route::Route,
     space::Space,
 };
 
 const DATABASE: &str = "s1post.db";
+/// Khi thử app thì thứ bị xóa vào thư mục này, không vào thùng rác thật của máy.
+const TRASH: &str = "S1POST_TRASH";
 /// Số sự kiện chờ được giữ cho một nơi nghe chậm trước khi nó phải đọc lại từ đầu.
 const EVENTS: usize = 4096;
 
@@ -53,6 +55,9 @@ struct Inner {
     events: broadcast::Sender<Envelope>,
     responses: Responses,
     console: Console,
+    clones: Clones,
+    /// Thư mục dùng thay thùng rác của hệ điều hành.
+    trash: OnceLock<PathBuf>,
 }
 
 impl App {
@@ -78,7 +83,15 @@ impl App {
             events: broadcast::channel(EVENTS).0,
             responses: Responses::default(),
             console: Console::default(),
+            clones: Clones::default(),
+            trash: std::env::var_os(TRASH)
+                .map_or_else(OnceLock::new, |dir| OnceLock::from(PathBuf::from(dir))),
         })))
+    }
+
+    /// Để test không đụng tới thùng rác thật của máy. Chỉ có tác dụng ở lần gọi đầu.
+    pub fn use_trash(&self, dir: PathBuf) {
+        let _ = self.0.trash.set(dir);
     }
 
     /// Gọi một phương thức. `workspace` là ID workspace mà cửa sổ gọi đang mở.
@@ -148,6 +161,14 @@ impl App {
         &self.0.console
     }
 
+    pub(crate) fn clones(&self) -> &Clones {
+        &self.0.clones
+    }
+
+    pub(crate) fn trash(&self) -> Option<&PathBuf> {
+        self.0.trash.get()
+    }
+
     pub(crate) fn settings(&self) -> Arc<AppSettings> {
         self.0
             .settings
@@ -179,6 +200,15 @@ impl App {
         self.spaces().insert(space.id.clone(), space);
     }
 
+    /// Một cửa sổ thôi dùng workspace. Cửa sổ khác còn đang mở nó thì nó vẫn mở.
+    pub(crate) fn leave_space(&self, id: &str) {
+        let mut spaces = self.spaces();
+        if spaces.get(id).is_some_and(|space| space.leave()) {
+            spaces.remove(id);
+        }
+    }
+
+    /// Đóng ở mọi cửa sổ.
     pub(crate) fn close_space(&self, id: &str) {
         self.spaces().remove(id);
     }

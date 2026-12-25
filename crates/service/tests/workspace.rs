@@ -11,15 +11,18 @@ async fn a_created_workspace_is_remembered_and_can_be_opened_again() {
     let bench = Bench::new().await.restart().await;
     let info = bench.call("workspace.info", json!({})).await;
     assert_eq!(info["name"], "Kho");
-    let recent = bench.call("workspace.recent", json!({})).await;
-    assert_eq!(recent.as_array().unwrap().len(), 1);
-    assert_eq!(recent[0]["id"], info["id"]);
+    let known = bench.call("workspace.list", json!({})).await;
+    assert_eq!(known.as_array().unwrap().len(), 1);
+    assert_eq!(known[0]["id"], info["id"]);
     let folder = bench
         .call("workspace.inspect", json!({ "path": bench.root() }))
         .await;
     assert_eq!(
         folder,
-        json!({ "exists": true, "isWorkspace": true, "hasFiles": true })
+        json!({
+            "path": bench.root(), "exists": true, "isWorkspace": true, "hasFiles": true,
+            "inside": null,
+        })
     );
 }
 

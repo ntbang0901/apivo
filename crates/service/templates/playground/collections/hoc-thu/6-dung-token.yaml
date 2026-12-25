@@ -1,0 +1,10 @@
+kind: request
+id: dung-token
+name: 6. Dùng token vừa nhận
+order: 6000
+description: Gửi request số 5 trước. Token nằm ở tab **Xác thực**.
+method: GET
+url: https://dummyjson.com/auth/me
+auth:
+  type: bearer
+  token: "{{token}}"

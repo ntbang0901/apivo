@@ -1,0 +1,15 @@
+kind: environment
+id: staging
+name: Staging
+order: 2000
+description: Bản chạy thử trước khi phát hành.
+color: "#a97d00"
+variables:
+- name: baseUrl
+  value: https://staging.example.com
+- name: username
+  value: ""
+- name: password
+  secret: true
+- name: token
+  secret: true

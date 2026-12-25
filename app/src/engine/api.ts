@@ -12,7 +12,15 @@ export type AppEvent = { "type": "itemsChanged", added: Array<string>, changed: 
 /**
  * Thứ tự hoặc chỗ đứng trong cây đã đổi.
  */
-moved: boolean, } | { "type": "trashChanged" } | { "type": "valuesChanged", scopes: Array<string>, } | { "type": "cookiesChanged" } | { "type": "settingsChanged" } | { "type": "historyAdded", entry: HistoryEntry, } | { "type": "historyChanged" } | { "type": "console", entries: Array<ConsoleEntry>, } | { "type": "resync" };
+moved: boolean, } | { "type": "trashChanged" } | { "type": "draftChanged", id: string, 
+/**
+ * Cửa sổ vừa ghi, để nó khỏi nghe lại chính mình.
+ */
+window: string | null, } | { "type": "workspaceChanged" } | { "type": "workspacesChanged" } | { "type": "workspaceMoved", path: string, } | { "type": "workspaceLost" } | { "type": "workspaceRemoved" } | { "type": "cloneProgress", job: string, stage: CloneStage, 
+/**
+ * Phần trăm của chặng này.
+ */
+percent: number, } | { "type": "valuesChanged", scopes: Array<string>, } | { "type": "cookiesChanged" } | { "type": "settingsChanged" } | { "type": "historyAdded", entry: HistoryEntry, } | { "type": "historyChanged" } | { "type": "console", entries: Array<ConsoleEntry>, } | { "type": "resync" };
 
 export type AppInfo = { version: string, 
 /**
@@ -68,6 +76,8 @@ tlsKeyLog: string, history: HistorySettings,
  * Phím tắt người dùng đổi: tên lệnh sang tổ hợp phím. Chuỗi trống là tắt phím tắt đó.
  */
 shortcuts: { [key in string]: string }, };
+
+export type ArchiveWorkspace = { id: string, archived: boolean, };
 
 /**
  * Kiểu xác thực và các tham số của kiểu đó, đặt tên như Postman.
@@ -125,6 +135,22 @@ host: string, cert: string,
  */
 key: string, enabled: boolean, };
 
+export type CloneJob = { job: string, };
+
+export type CloneStage = "receiving" | "unpacking";
+
+export type CloneWorkspace = { url: string, path: string, 
+/**
+ * Tên do nơi gọi đặt, để nhận tiến độ và để dừng.
+ */
+job: string, };
+
+export type Cloned = { path: string, 
+/**
+ * Đường dẫn các workspace tìm thấy bên trong. Trống là repo chưa có workspace nào.
+ */
+workspaces: Array<string>, };
+
 /**
  * Phần của collection không nằm trong các file con.
  */
@@ -176,7 +202,11 @@ export type ContentKind = "json" | "xml" | "html" | "javascript" | "css" | "text
 
 export type CreateItem = { doc: Doc, place: Spot, };
 
-export type CreateWorkspace = { path: string, name: string, };
+export type CreateWorkspace = { path: string, name: string, 
+/**
+ * Bỏ trống là workspace trống.
+ */
+template?: Template, };
 
 export type Created = { id: string, };
 
@@ -184,6 +214,8 @@ export type Created = { id: string, };
  * Một phần tử của workspace.
  */
 export type Doc = { "kind": "collection" } & CollectionDoc | { "kind": "folder" } & FolderDoc | { "kind": "request" } & RequestDoc | { "kind": "environment" } & EnvironmentDoc;
+
+export type DraftId = { id: string, };
 
 export type DuplicateItem = { id: string, name?: string, };
 
@@ -265,13 +297,21 @@ allowOutside: boolean, };
 
 export type FolderDoc = { name: string, description: string, tags: Array<string>, headers: Array<Field>, auth: AuthDoc | null, scripts: Scripts, settings: SendSettings, };
 
-export type FolderInfo = { exists: boolean, isWorkspace: boolean, 
+export type FolderInfo = { 
+/**
+ * Đường dẫn đầy đủ của thứ vừa hỏi.
+ */
+path: string, exists: boolean, isWorkspace: boolean, 
 /**
  * Có file khác bên trong. Vẫn tạo workspace được, ví dụ trong một repo code.
  */
-hasFiles: boolean, };
+hasFiles: boolean, 
+/**
+ * Workspace gần nhất chứa thư mục này.
+ */
+inside: string | null, };
 
-export type ForgetWorkspace = { id: string, };
+export type FolderPath = { path: string, };
 
 /**
  * Một định dạng nhập được, và những gì người dùng chọn được khi nhập nó.
@@ -339,8 +379,6 @@ export type HttpChoice = "1.1" | "2" | "auto";
 
 export type InsertTree = { tree: ItemTree, place: Spot, };
 
-export type InspectFolder = { path: string, };
-
 export type ItemId = { id: string, };
 
 /**
@@ -364,9 +402,20 @@ export type KeepHistory = { id: number, kept: boolean, };
 
 export type Kind = "collection" | "folder" | "request" | "environment";
 
+export type KnownWorkspace = { id: string, path: string, name: string, openedAt: number, starred: boolean, archivedAt: number | null, presence: Presence, 
+/**
+ * Nhánh Git đang đứng, hoặc mã commit rút gọn khi không đứng ở nhánh nào.
+ */
+branch: string | null, look: Look | null, };
+
 export type Language = "vi" | "en";
 
 export type Level = "log" | "info" | "warn" | "error" | "debug";
+
+/**
+ * Những gì máy này giữ cho một workspace mà thư mục của nó không có.
+ */
+export type LocalData = { secrets: number, drafts: number, history: number, trash: number, };
 
 /**
  * Giá trị riêng của máy này cho một biến.
@@ -377,7 +426,15 @@ export type LocalValue = { name: string,
  */
 value: JsonValue | null, secret: boolean, removed: boolean, };
 
+export type Look = { 
+/**
+ * Dạng `#rrggbb`. Trống là dùng màu của app.
+ */
+accent: string, tint: Tint, };
+
 export type MoveItems = { ids: Array<string>, place: Spot, };
+
+export type NameForFolder = { name: string, };
 
 export type NodesParams = { ids: Array<string>, };
 
@@ -419,6 +476,10 @@ export type ParentLevel = { id: string, kind: Kind, name: string, headers: Array
 export type PartDoc = { name: string, type: PartKind, value: string, files: Array<string>, contentType: string, fileName: string, description: string, enabled: boolean, };
 
 export type PartKind = "text" | "file";
+
+export type PlaceWorkspace = { id: string, path: string, };
+
+export type Presence = "ready" | "missing" | "slow";
 
 export type PreviewHeader = { name: string, value: string, secret: boolean, 
 /**
@@ -463,18 +524,45 @@ export type ReadResponse = { id: string,
  */
 indent?: string, };
 
-/**
- * Một workspace đã từng mở trên máy này.
- */
-export type RecentWorkspace = { id: string, path: string, name: string, openedAt: number, };
-
 export type RefusedCookieView = { name: string, reason: string, };
 
-export type RemoveDraft = { id: string, };
+export type RemovalPlan = { path: string, 
+/**
+ * Những thứ ở gốc do app tạo ra.
+ */
+entries: Array<string>, 
+/**
+ * Những thứ khác ở gốc. Có thì mặc định phải giữ lại.
+ */
+others: Array<string>, 
+/**
+ * Vì sao không được xóa cả thư mục, chỉ được xóa `entries`.
+ */
+onlyEntries: string | null, 
+/**
+ * Chính thư mục này là một repo Git, nên lịch sử commit cũng đi theo nó.
+ */
+hasHistory: boolean, 
+/**
+ * Số file chưa commit.
+ */
+changes: number | null, data: LocalData, 
+/**
+ * Máy này có thùng rác mà app dùng được.
+ */
+canTrash: boolean, };
+
+export type RemoveDraft = { id: string, window?: string, };
 
 export type RemoveHistory = { ids: Array<number>, };
 
 export type RemoveItems = { ids: Array<string>, };
+
+export type RemoveWorkspace = { id: string, 
+/**
+ * Xóa cả thư mục, hay chỉ những thứ do app tạo ra.
+ */
+whole: boolean, };
 
 export type RemovedItems = { 
 /**
@@ -548,7 +636,7 @@ export type RestoreItem = { id: string,
  */
 place?: Spot, };
 
-export type SaveDraft = { id: string, draft: JsonValue, };
+export type SaveDraft = { id: string, draft: JsonValue, window?: string, };
 
 export type SaveItem = { id: string, doc: Doc, 
 /**
@@ -625,6 +713,17 @@ hiddenHeaders: Array<string>, };
 
 export type SendState = "answered" | "failed" | "notSent" | "skipped" | "cancelled";
 
+export type SetLook = { 
+/**
+ * `null` là thôi đặt màu ở nơi đó.
+ */
+look: Look | null, 
+/**
+ * Ghi vào `s1post.yaml` cho mọi người cùng dùng. Màu riêng của máy này được bỏ đi để thấy ngay
+ * màu chung.
+ */
+shared: boolean, };
+
 export type SetSecret = { name: string, 
 /**
  * `null` là xóa.
@@ -650,11 +749,31 @@ export type SetValue = { scope: string, name: string, value: JsonValue, secret: 
  */
 export type Spot = { parent?: string, index?: number, };
 
+export type StarWorkspace = { id: string, starred: boolean, };
+
 export type States = { app: { [key in string]: JsonValue }, 
 /**
  * Trống khi chưa mở workspace nào.
  */
 workspace: { [key in string]: JsonValue }, };
+
+export type TakeItems = { 
+/**
+ * Thư mục của workspace kia.
+ */
+path: string, 
+/**
+ * Collection và môi trường muốn lấy.
+ */
+ids: Array<string>, };
+
+export type TakenItems = { 
+/**
+ * ID các bản chép, để hoàn tác.
+ */
+ids: Array<string>, };
+
+export type Template = "project" | "testing" | "playground";
 
 export type TestState = "passed" | "failed" | "skipped";
 
@@ -670,6 +789,11 @@ export type ThemeChoice = "system" | "light" | "dark";
  * Mili giây của từng chặng. `null` khi chặng đó không xảy ra, ví dụ dùng lại kết nối.
  */
 export type TimingsView = { startedAt: number, dns: number | null, tcp: number | null, tls: number | null, send: number, wait: number, download: number, total: number, };
+
+/**
+ * Nền ngả theo màu nhấn tới mức nào.
+ */
+export type Tint = "none" | "soft" | "strong";
 
 export type TlsView = { version: string, cipher: string, alpn: string | null, verifyError: string | null, 
 /**
@@ -706,7 +830,15 @@ export type TreeView = {
  */
 collections: Array<string>, environments: Array<string>, nodes: { [key in string]: TreeNode }, };
 
-export type UpdateWorkspace = { name: string, description: string, };
+export type UpdateWorkspace = { 
+/**
+ * Bỏ trống là workspace đang mở.
+ */
+id?: string, name?: string, description?: string, 
+/**
+ * Chuỗi trống là không chọn sẵn môi trường nào.
+ */
+environment?: string, };
 
 export type VariableDoc = { name: string, 
 /**
@@ -745,7 +877,35 @@ shadowed: boolean, };
 
 export type VisualizerView = { template: string, data: JsonValue, options: JsonValue, };
 
-export type WorkspaceInfo = { id: string, name: string, path: string, description: string, };
+export type WorkspaceDetails = { collections: number, environments: number, requests: number, 
+/**
+ * Số file chưa commit. `null` khi không nằm trong Git hoặc không hỏi được Git.
+ */
+changes: number | null, 
+/**
+ * Số byte của những file do app tạo ra.
+ */
+size: number, };
+
+export type WorkspaceId = { id: string, };
+
+export type WorkspaceInfo = { 
+/**
+ * Khóa trên máy này. Hai bản chép của một thư mục có khóa khác nhau.
+ */
+id: string, name: string, path: string, description: string, 
+/**
+ * Môi trường được chọn sẵn, nằm trong `s1post.yaml`.
+ */
+environment: string | null, 
+/**
+ * Màu nằm trong `s1post.yaml`, ai mở workspace cũng thấy.
+ */
+sharedLook: Look | null, 
+/**
+ * Màu chỉ dùng trên máy này, thắng màu chung.
+ */
+ownLook: Look | null, };
 
 /** Tham số và kết quả của từng phương thức. */
 export interface Api {
@@ -753,6 +913,7 @@ export interface Api {
   'console.clear': { params: Nothing; result: null };
   'console.list': { params: Nothing; result: Array<ConsoleEntry> };
   'draft.list': { params: Nothing; result: { [key in string]: JsonValue } };
+  'draft.read': { params: DraftId; result: JsonValue | null };
   'draft.remove': { params: RemoveDraft; result: null };
   'draft.save': { params: SaveDraft; result: null };
   'history.clear': { params: Nothing; result: null };
@@ -793,15 +954,28 @@ export interface Api {
   'variables.reveal': { params: VariableName; result: string | null };
   'variables.set': { params: SetValue; result: null };
   'variables.visible': { params: VisibleParams; result: Array<VisibleVariable> };
+  'workspace.archive': { params: ArchiveWorkspace; result: null };
+  'workspace.clone': { params: CloneWorkspace; result: Cloned };
   'workspace.close': { params: Nothing; result: null };
   'workspace.create': { params: CreateWorkspace; result: WorkspaceInfo };
-  'workspace.forget': { params: ForgetWorkspace; result: null };
+  'workspace.details': { params: WorkspaceId; result: WorkspaceDetails };
+  'workspace.forget': { params: WorkspaceId; result: null };
   'workspace.info': { params: Nothing; result: WorkspaceInfo };
-  'workspace.inspect': { params: InspectFolder; result: FolderInfo };
+  'workspace.inspect': { params: FolderPath; result: FolderInfo };
+  'workspace.list': { params: Nothing; result: Array<KnownWorkspace> };
+  'workspace.locate': { params: PlaceWorkspace; result: string };
+  'workspace.move': { params: PlaceWorkspace; result: string };
   'workspace.nodes': { params: NodesParams; result: Array<TreeNode> };
   'workspace.open': { params: OpenWorkspace; result: WorkspaceInfo };
-  'workspace.recent': { params: Nothing; result: Array<RecentWorkspace> };
+  'workspace.peek': { params: FolderPath; result: TreeView };
   'workspace.reload': { params: Nothing; result: null };
+  'workspace.removal': { params: WorkspaceId; result: RemovalPlan };
+  'workspace.remove': { params: RemoveWorkspace; result: null };
+  'workspace.setLook': { params: SetLook; result: WorkspaceInfo };
+  'workspace.star': { params: StarWorkspace; result: null };
+  'workspace.stopClone': { params: CloneJob; result: null };
+  'workspace.suggest': { params: NameForFolder; result: string };
+  'workspace.take': { params: TakeItems; result: TakenItems };
   'workspace.tree': { params: Nothing; result: TreeView };
   'workspace.update': { params: UpdateWorkspace; result: WorkspaceInfo };
 }

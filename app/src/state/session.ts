@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { AppInfo, RecentWorkspace, WorkspaceInfo } from '@/engine/api';
+import type { AppInfo, KnownWorkspace, WorkspaceInfo } from '@/engine/api';
 import { call, enterWorkspace, errorMessage, listen } from '@/engine/client';
 import { checkDrafts, fillDrafts } from './docs';
 import { dispatch, onEngine } from './events';
@@ -14,7 +14,7 @@ export const useSession = create<{
   phase: 'starting' | 'welcome' | 'open' | 'failed';
   app: AppInfo | null;
   workspace: WorkspaceInfo | null;
-  recent: RecentWorkspace[];
+  recent: KnownWorkspace[];
   /** Vì sao không mở được app hoặc workspace. */
   problem: string | null;
 }>(() => ({ phase: 'starting', app: null, workspace: null, recent: [], problem: null }));
@@ -38,7 +38,7 @@ export async function isWorkspace(path: string): Promise<boolean> {
 }
 
 async function welcome(problem: string | null = null): Promise<void> {
-  const recent = await call('workspace.recent');
+  const recent = await call('workspace.list');
   useSession.setState({ phase: 'welcome', workspace: null, recent, problem });
 }
 
@@ -63,7 +63,7 @@ async function enter(workspace: WorkspaceInfo): Promise<void> {
     call('workspace.tree'),
     call('state.all'),
     call('draft.list'),
-    call('workspace.recent'),
+    call('workspace.list'),
   ]);
   fillMemory(states);
   fillTree(tree);

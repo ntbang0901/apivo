@@ -3,7 +3,7 @@ use serde::Serialize;
 use tokio::sync::broadcast::{Receiver, error::RecvError};
 use ts_rs::TS;
 
-use crate::domain::console::ConsoleEntry;
+use crate::domain::{console::ConsoleEntry, workspace::CloneStage};
 
 /// Tin báo cho mọi cửa sổ khi có gì đổi mà không phải do chính cửa sổ đó vừa làm.
 #[derive(Clone, Debug, Serialize, TS)]
@@ -22,6 +22,30 @@ pub enum AppEvent {
         moved: bool,
     },
     TrashChanged,
+    /// Nháp được ghi hoặc bỏ. Mọi cửa sổ cùng mở một workspace dùng chung nháp.
+    DraftChanged {
+        id: String,
+        /// Cửa sổ vừa ghi, để nó khỏi nghe lại chính mình.
+        window: Option<String>,
+    },
+    /// Tên, mô tả, màu hoặc môi trường mặc định của workspace đang mở đã đổi.
+    WorkspaceChanged,
+    /// Danh sách workspace trên máy này đã đổi.
+    WorkspacesChanged,
+    /// Thư mục đã sang chỗ khác. Cửa sổ phải mở lại ở chỗ mới.
+    WorkspaceMoved {
+        path: String,
+    },
+    /// Không còn thấy thư mục của workspace đang mở.
+    WorkspaceLost,
+    /// Workspace đang mở vừa bị xóa.
+    WorkspaceRemoved,
+    CloneProgress {
+        job: String,
+        stage: CloneStage,
+        /// Phần trăm của chặng này.
+        percent: u8,
+    },
     /// Giá trị riêng của biến trong các scope này đã đổi, thường là do script.
     ValuesChanged {
         scopes: Vec<String>,
