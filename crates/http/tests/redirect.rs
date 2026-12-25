@@ -5,7 +5,7 @@ mod common;
 use std::sync::{Arc, Mutex};
 
 use common::{pki::*, *};
-use s1post_core::{CookieStore, WireUrl};
+use s1post_core::{CookieStore, RefusedCookie, WireUrl};
 use s1post_http::{Client, ClientConfig, HttpError, Observer, Progress, SendOptions};
 use serde::Deserialize;
 
@@ -257,11 +257,12 @@ impl CookieStore for Jar {
         (!mine.is_empty()).then(|| mine.join("; "))
     }
 
-    fn store(&self, url: &WireUrl, set_cookie: &[String]) {
+    fn store(&self, url: &WireUrl, set_cookie: &[String]) -> Vec<RefusedCookie> {
         let pairs = set_cookie
             .iter()
             .map(|c| (url.host.clone(), c.split(';').next().unwrap().to_owned()));
         self.0.lock().unwrap().extend(pairs);
+        vec![]
     }
 }
 

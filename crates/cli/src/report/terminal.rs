@@ -9,13 +9,13 @@ use std::{
 
 use s1post_core::{Body, Exchange, Headers, Hop, Part, Timings};
 use s1post_runner::{
-    Delivery, Event, ItemOutcome, ItemReport, Listener, RunEnd, Source, reason_phrase,
+    Delivery, Event, ItemOutcome, ItemReport, Listener, RunEnd, Source, hops, reason_phrase,
 };
 use s1post_script::{LogLevel, ScriptError, TestResult, TestStatus};
 
 use super::RunRecord;
 use crate::{
-    ledger::{Results, console_text, hops, phase_name, place},
+    ledger::{Results, console_text, phase_name, place},
     masks::Masks,
     text::{Mark, Style, Tone, clean, decode, size, time},
 };

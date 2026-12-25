@@ -15,11 +15,11 @@ use s1post_script::Engine;
 
 use crate::{
     draft::{Draft, Identity},
-    event::{Delivery, Event, Listener, Source},
-    expiry::ExpiryWatch,
+    event::{Delivery, Event, Listener, Source, hops},
     options::{Limits, RunnerConfig},
     plan::{ItemInfo, Step},
     random,
+    reminders::Reminders,
     settings::RequestSettings,
 };
 
@@ -60,7 +60,7 @@ pub(crate) struct Session {
     pub require_variables: bool,
     pub preview: bool,
     pub listener: Arc<dyn Listener>,
-    pub expiry: ExpiryWatch,
+    pub reminders: Reminders,
 }
 
 impl Session {
@@ -164,14 +164,14 @@ impl Session {
                 source: if resend { Source::Login } else { source },
                 result: result.clone(),
             });
-            if let Ok(exchange) = &result {
-                for text in self.expiry.check(exchange.hops(), SystemTime::now()) {
-                    self.warn(item, text);
-                }
-                if let Some(reason) = &exchange.response().decode_error {
-                    let text = "không giải nén được body, giữ nguyên dữ liệu nhận được";
-                    self.warn(item, format!("{text}: {reason}"));
-                }
+            for text in self.reminders.about(&hops(&result), SystemTime::now()) {
+                self.warn(item, text);
+            }
+            if let Ok(exchange) = &result
+                && let Some(reason) = &exchange.response().decode_error
+            {
+                let text = "không giải nén được body, giữ nguyên dữ liệu nhận được";
+                self.warn(item, format!("{text}: {reason}"));
             }
             if !resend {
                 return result;

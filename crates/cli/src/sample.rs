@@ -100,6 +100,7 @@ pub fn hop(line: &str, sent: &str, status: u16, body: &str, seconds: u64, millis
             proxy: None,
             tls: None,
         }),
+        refused_cookies: vec![],
     }
 }
 

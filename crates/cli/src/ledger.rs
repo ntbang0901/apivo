@@ -6,8 +6,8 @@ use std::{
     time::Duration,
 };
 
-use s1post_core::{Hop, Scopes, value_to_text};
-use s1post_runner::{Delivery, Event, ItemInfo, ItemOutcome, ItemReport, Listener, Source};
+use s1post_core::{Scopes, value_to_text};
+use s1post_runner::{Delivery, Event, ItemInfo, ItemOutcome, ItemReport, Listener, Source, hops};
 use s1post_script::{LogLevel, Phase, TestStatus};
 use serde_json::Value;
 
@@ -269,14 +269,6 @@ fn received(result: &Delivery) -> u64 {
         .filter_map(|hop| hop.response.as_ref())
         .map(|response| response.header_bytes + response.body_bytes)
         .sum()
-}
-
-/// Mọi lượt gửi và nhận, kể cả khi kết quả cuối là lỗi.
-pub fn hops(result: &Delivery) -> Vec<&Hop> {
-    match result {
-        Ok(exchange) => exchange.hops().collect(),
-        Err(error) => error.hops.iter().collect(),
-    }
 }
 
 #[cfg(test)]

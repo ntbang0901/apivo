@@ -335,16 +335,27 @@ fn store_keeps_good_cookies_next_to_bad_ones() {
     let jar = Jar::new();
     let u = url("http://h.com/");
     assert_eq!(CookieStore::header_for(&jar, &u), None);
-    jar.store(
+    let refused = jar.store(
         &u,
         &[
             "a=1".into(),
-            "b=2; Domain=com".into(),
+            " b = 2; Domain=com".into(),
             String::new(),
+            "__Host-x".into(),
             "c=3".into(),
         ],
     );
     assert_eq!(CookieStore::header_for(&jar, &u).unwrap(), "a=1; c=3");
+    let expected = [
+        ("b", "\"com\" là tên miền dùng chung của nhiều chủ"),
+        ("", "không có tên và giá trị"),
+        (
+            "",
+            "cookie không tên có giá trị bắt đầu bằng __Secure- hoặc __Host-",
+        ),
+    ];
+    let refused: Vec<_> = refused.iter().map(|c| (&*c.name, &*c.reason)).collect();
+    assert_eq!(refused, expected);
 }
 
 #[test]

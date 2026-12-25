@@ -8,7 +8,7 @@ use std::{
 };
 
 use common::*;
-use s1post_core::{Body, CookieStore, WireUrl};
+use s1post_core::{Body, CookieStore, RefusedCookie, WireUrl};
 use s1post_http::{Client, ClientConfig, HttpError, SendOptions};
 
 #[tokio::test]
@@ -165,9 +165,16 @@ impl CookieStore for Jar {
         (url.path != "/none").then(|| format!("at={}", url.path))
     }
 
-    fn store(&self, url: &WireUrl, set_cookie: &[String]) {
+    /// Từ chối mọi cookie tên `b`.
+    fn store(&self, url: &WireUrl, set_cookie: &[String]) -> Vec<RefusedCookie> {
         let entry = (url.path.clone(), set_cookie.to_vec());
         self.stored.lock().unwrap().push(entry);
+        let refused = set_cookie.iter().filter(|text| text.starts_with("b="));
+        let refuse = |_| RefusedCookie {
+            name: "b".into(),
+            reason: "vì sao".into(),
+        };
+        refused.map(refuse).collect()
     }
 }
 
@@ -187,7 +194,9 @@ async fn cookies_from_the_store_follow_the_ones_the_user_wrote() {
         use_cookies: false,
         ..options()
     };
-    send(&client, get(&server.url("/one"))).await;
+    let first = send(&client, get(&server.url("/one"))).await;
+    let refused = first.last().refused_cookies.iter();
+    assert_eq!(refused.map(|c| c.name.as_str()).collect::<Vec<_>>(), ["b"]);
     send(&client, get(&server.url("/none"))).await;
     let mut own = get(&server.url("/own"));
     own.headers.push("cookie", "mine=1");

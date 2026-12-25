@@ -6,7 +6,6 @@
 mod comments;
 mod draft;
 mod event;
-mod expiry;
 mod files;
 mod host;
 mod item;
@@ -16,6 +15,7 @@ mod payload;
 mod plan;
 mod random;
 mod redact;
+mod reminders;
 mod run;
 mod session;
 mod settings;
@@ -24,7 +24,7 @@ mod view;
 
 pub use event::{
     Delivery, Event, ItemOutcome, ItemReport, Listener, ScriptCount, ScriptFailure, Source,
-    TestReport,
+    TestReport, hops,
 };
 pub use files::{FileAccess, FileError};
 pub use options::{AwsSource, Limits, Retry, RunOptions, RunnerConfig};

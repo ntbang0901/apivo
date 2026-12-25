@@ -18,10 +18,7 @@ pub(crate) struct SetCookie {
 /// RFC 6265 mục 5.2. Thuộc tính sai thì bỏ qua thuộc tính đó, không bỏ cả cookie; thuộc tính
 /// lặp lại thì cái sau thắng.
 pub(crate) fn parse(text: &str, now: i64) -> Result<SetCookie, CookieError> {
-    let mut fields = text.split(';');
-    let pair = fields.next().unwrap_or_default();
-    let (name, value) = pair.split_once('=').unwrap_or(("", pair));
-    let (name, value) = (trim(name), trim(value));
+    let (name, value) = name_and_value(text);
     if name.is_empty() && value.is_empty() {
         return Err(CookieError::Syntax("không có tên và giá trị".into()));
     }
@@ -39,7 +36,7 @@ pub(crate) fn parse(text: &str, now: i64) -> Result<SetCookie, CookieError> {
         same_site: None,
     };
     let mut max_age = None;
-    for field in fields {
+    for field in text.split(';').skip(1) {
         let (key, value) = field.split_once('=').unwrap_or((field, ""));
         let value = trim(value);
         match trim(key).to_ascii_lowercase().as_str() {
@@ -62,6 +59,12 @@ pub(crate) fn parse(text: &str, now: i64) -> Result<SetCookie, CookieError> {
         cookie.expires = Some(date::after(now, seconds));
     }
     Ok(cookie)
+}
+
+pub(crate) fn name_and_value(text: &str) -> (&str, &str) {
+    let pair = text.split(';').next().unwrap_or_default();
+    let (name, value) = pair.split_once('=').unwrap_or(("", pair));
+    (trim(name), trim(value))
 }
 
 /// Chỉ bỏ dấu cách và tab: `str::trim` sẽ nuốt luôn ký tự xuống dòng mà ta cần báo lỗi.

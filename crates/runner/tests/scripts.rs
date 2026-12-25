@@ -217,6 +217,25 @@ async fn cookies_reach_scripts_and_later_requests() {
 }
 
 #[tokio::test]
+async fn a_refused_cookie_is_explained_once_without_its_value() {
+    let server = Server::start();
+    for path in ["/a", "/b"] {
+        let reply = Reply::text("").header("Set-Cookie", "sid=s3cret; Domain=other.test");
+        server.reply(path, reply);
+    }
+    let ran = run(&server, collection(&[get("A", "/a"), get("B", "/b")])).await;
+    let address = server.url("");
+    let host = address.trim_start_matches("http://");
+    let name = host.split(':').next().unwrap();
+    assert_eq!(
+        ran.warnings(),
+        [format!(
+            "cookie \"sid\" của {host} không được lưu: \"{name}\" không được đặt cookie cho \"other.test\""
+        )]
+    );
+}
+
+#[tokio::test]
 async fn send_request_goes_out_as_written_and_shares_the_cookies() {
     let server = Server::start();
     server.reply("/s", Reply::text("ok").header("Set-Cookie", "s=1; Path=/"));

@@ -4,14 +4,14 @@ use std::mem;
 
 use base64::{Engine, engine::general_purpose::STANDARD};
 use s1post_core::{Body, Connection, Headers, Hop, Part, Response, Timings};
-use s1post_runner::{Delivery, ItemOutcome, RunEnd, Source, reason_phrase};
+use s1post_runner::{Delivery, ItemOutcome, RunEnd, Source, hops, reason_phrase};
 use s1post_script::{LogLevel, Phase, ScriptError, TestStatus};
 use serde_json::{Map, Value, json};
 
 use super::RunRecord;
 use crate::{
     clock::{iso, millis},
-    ledger::{ItemRecord, hops},
+    ledger::ItemRecord,
     masks::Masks,
     text::decode,
 };

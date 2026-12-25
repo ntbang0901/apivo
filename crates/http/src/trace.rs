@@ -3,7 +3,7 @@ use std::{
     time::{Duration, Instant, SystemTime},
 };
 
-use s1post_core::{Connection, Hop, Response, SentRequest, Timings};
+use s1post_core::{Connection, Hop, RefusedCookie, Response, SentRequest, Timings};
 
 use crate::sink::BodySink;
 
@@ -35,6 +35,7 @@ pub(crate) struct Current {
     pub reset: bool,
     pub response: Option<Response>,
     pub sink: Option<BodySink>,
+    pub refused_cookies: Vec<RefusedCookie>,
     started_at: SystemTime,
     started: Instant,
 }
@@ -54,6 +55,7 @@ impl Trace {
             reset: false,
             response: None,
             sink: None,
+            refused_cookies: vec![],
             started_at: SystemTime::now(),
             started: Instant::now(),
         });
@@ -109,6 +111,7 @@ impl Current {
             response,
             timings,
             connection: self.connection,
+            refused_cookies: self.refused_cookies,
         }
     }
 

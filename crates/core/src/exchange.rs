@@ -7,7 +7,7 @@ use std::{
 use bytes::Bytes;
 use serde::{Deserialize, Serialize};
 
-use crate::{Body, Headers, WireUrl};
+use crate::{Body, Headers, RefusedCookie, WireUrl};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum HttpVersion {
@@ -120,6 +120,7 @@ pub struct Hop {
     pub response: Option<Response>,
     pub timings: Timings,
     pub connection: Option<Connection>,
+    pub refused_cookies: Vec<RefusedCookie>,
 }
 
 /// Kết quả gửi thành công. Luôn có ít nhất một lượt, và lượt cuối luôn có response.
@@ -207,6 +208,7 @@ mod tests {
                 total: Duration::from_millis(millis),
             },
             connection: None,
+            refused_cookies: vec![],
         }
     }
 

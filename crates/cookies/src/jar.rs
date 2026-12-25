@@ -3,7 +3,7 @@ use std::fmt;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use s1post_core::{CookieStore, WireUrl};
+use s1post_core::{CookieStore, RefusedCookie, WireUrl};
 use serde_json::Value;
 
 use crate::accept::accept;
@@ -153,11 +153,16 @@ impl CookieStore for Jar {
         self.header_for_at(url, clock())
     }
 
-    fn store(&self, url: &WireUrl, set_cookie: &[String]) {
-        for text in set_cookie {
-            // Một cookie hỏng không được làm mất các cookie còn lại.
-            let _ = self.set(url, text);
-        }
+    fn store(&self, url: &WireUrl, set_cookie: &[String]) -> Vec<RefusedCookie> {
+        // Một cookie hỏng không được làm mất các cookie còn lại.
+        let refusal = |text: &String| {
+            let error = self.set(url, text).err()?;
+            Some(RefusedCookie {
+                name: parse::name_and_value(text).0.to_owned(),
+                reason: error.into_reason(),
+            })
+        };
+        set_cookie.iter().filter_map(refusal).collect()
     }
 }
 

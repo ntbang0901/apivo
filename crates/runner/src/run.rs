@@ -11,10 +11,10 @@ use tokio::time::sleep;
 
 use crate::{
     event::{Event, ItemReport, Listener},
-    expiry::ExpiryWatch,
     item::{Finished, Turn},
     options::{Retry, RunOptions, RunnerConfig},
     plan::{self, PlanError},
+    reminders::Reminders,
     session::{Session, Tools},
 };
 
@@ -83,7 +83,7 @@ impl Runner {
             require_variables: options.require_variables,
             preview: options.preview,
             listener,
-            expiry: ExpiryWatch::default(),
+            reminders: Reminders::default(),
         });
         session.emit(Event::RunStarted {
             collection: collection.name.clone(),

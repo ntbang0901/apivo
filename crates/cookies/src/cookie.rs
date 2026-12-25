@@ -41,3 +41,12 @@ pub enum CookieError {
     #[error("file cookie không đúng dạng: {0}")]
     File(String),
 }
+
+impl CookieError {
+    /// Chỉ phần lý do, để ghép vào một câu khác.
+    pub(crate) fn into_reason(self) -> String {
+        match self {
+            Self::Syntax(reason) | Self::Rejected(reason) | Self::File(reason) => reason,
+        }
+    }
+}

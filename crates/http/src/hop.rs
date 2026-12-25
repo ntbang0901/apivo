@@ -48,7 +48,8 @@ pub(crate) async fn run(
             headers.into_iter().flatten().map(str::to_owned).collect()
         });
         if !set.is_empty() {
-            store.store(&request.url, &set);
+            let refused = store.store(&request.url, &set);
+            trace.with(|c| c.refused_cookies = refused);
         }
     }
     result.map(|()| trace.finish())

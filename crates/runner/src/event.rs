@@ -3,7 +3,7 @@ use std::{
     time::{Duration, SystemTime},
 };
 
-use s1post_core::{Exchange, Request, Scopes};
+use s1post_core::{Exchange, Hop, Request, Scopes};
 use s1post_http::SendError;
 use s1post_script::{LogLevel, Phase, ScriptError, TestResult, TestStatus, Visualizer};
 use serde_json::Value;
@@ -62,6 +62,14 @@ pub enum Event {
 }
 
 pub type Delivery = Result<Arc<Exchange>, Arc<SendError>>;
+
+/// Mọi lượt gửi và nhận, kể cả khi kết quả cuối là lỗi.
+pub fn hops(result: &Delivery) -> Vec<&Hop> {
+    match result {
+        Ok(exchange) => exchange.hops().collect(),
+        Err(error) => error.hops.iter().collect(),
+    }
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Source {

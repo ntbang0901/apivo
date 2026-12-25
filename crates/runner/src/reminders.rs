@@ -1,4 +1,4 @@
-//! Nhắc khi chứng chỉ TLS của server sắp hết hạn.
+//! Nhắc những điều không làm request hỏng nhưng sớm muộn cũng gây rắc rối.
 
 use std::{
     collections::HashSet,
@@ -13,27 +13,43 @@ const DAY: i64 = 24 * HOUR;
 /// Chứng chỉ 90 ngày thường được gia hạn khi còn 30 ngày. Còn dưới 14 ngày là việc đó đã hỏng.
 const SOON: i64 = 14 * DAY;
 
-/// Nhớ những host đã nhắc, để mỗi lần chạy chỉ nhắc một lần.
+/// Nhớ những điều đã nhắc, để mỗi lần chạy chỉ nhắc một lần.
 #[derive(Default)]
-pub(crate) struct ExpiryWatch {
+pub(crate) struct Reminders {
     told: Mutex<HashSet<String>>,
 }
 
-impl ExpiryWatch {
-    pub fn check<'a>(&self, hops: impl Iterator<Item = &'a Hop>, now: SystemTime) -> Vec<String> {
+impl Reminders {
+    pub fn about(&self, hops: &[&Hop], now: SystemTime) -> Vec<String> {
         let now = now
             .duration_since(UNIX_EPOCH)
             .map_or(0, |since| since.as_secs() as i64);
         let mut told = self.told.lock().unwrap_or_else(PoisonError::into_inner);
-        hops.filter_map(|hop| {
-            let tls = hop.connection.as_ref()?.tls.as_ref()?;
-            let left = time_left(tls.certificates.first()?, now)?;
+        let mut texts = vec![];
+        for hop in hops {
             let host = hop.request.url.host_header();
-            let text = format!("chứng chỉ của {host} {left}");
-            told.insert(host).then_some(text)
-        })
-        .collect()
+            if let Some(left) = certificate(hop).and_then(|cert| time_left(cert, now)) {
+                let text = format!("chứng chỉ của {host} {left}");
+                // Thời gian còn lại giảm dần trong lúc chạy, nên chỉ nhớ host.
+                texts.extend(told.insert(host.clone()).then_some(text));
+            }
+            for cookie in &hop.refused_cookies {
+                let name = match cookie.name.as_str() {
+                    "" => "không tên".to_owned(),
+                    name => format!("\"{name}\""),
+                };
+                let reason = &cookie.reason;
+                let text = format!("cookie {name} của {host} không được lưu: {reason}");
+                texts.extend(told.insert(text.clone()).then_some(text));
+            }
+        }
+        texts
     }
+}
+
+/// Chứng chỉ của chính server.
+fn certificate(hop: &Hop) -> Option<&CertInfo> {
+    hop.connection.as_ref()?.tls.as_ref()?.certificates.first()
 }
 
 /// `None` khi chứng chỉ còn hạn dài.
@@ -124,12 +140,13 @@ mod tests {
                     certificates: vec![cert],
                 }),
             }),
+            refused_cookies: vec![],
         }
     }
 
     #[test]
     fn each_host_is_mentioned_once() {
-        let watch = ExpiryWatch::default();
+        let reminders = Reminders::default();
         let now = UNIX_EPOCH + Duration::from_secs(NOW as u64);
         let hops = [
             hop("https://a.test/x", cert(80, 2 * DAY)),
@@ -137,13 +154,14 @@ mod tests {
             hop("https://a.test/y", cert(80, 2 * DAY)),
             hop("https://a.test:8443", cert(80, 3 * DAY)),
         ];
+        let hops: Vec<_> = hops.iter().collect();
         assert_eq!(
-            watch.check(hops.iter(), now),
+            reminders.about(&hops, now),
             [
                 "chứng chỉ của a.test sẽ hết hạn sau 2 ngày",
                 "chứng chỉ của a.test:8443 sẽ hết hạn sau 3 ngày"
             ]
         );
-        assert!(watch.check(hops.iter(), now).is_empty());
+        assert!(reminders.about(&hops, now).is_empty());
     }
 }
