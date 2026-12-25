@@ -14,7 +14,9 @@ export const console: Feature = {
   drawers: [
     { id: 'console', title: () => 'Console', icon: Terminal, order: 10, component: ConsoleView },
   ],
-  status: [{ id: 'console', side: 'left', order: 10, component: ConsoleStatus }],
+  status: [
+    { id: 'console', title: () => 'Console', side: 'left', order: 10, component: ConsoleStatus },
+  ],
   commands: [
     {
       id: 'view.console',

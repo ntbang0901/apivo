@@ -95,6 +95,8 @@ export interface StatusItem {
   id: string;
   side: 'left' | 'right';
   order: number;
+  /** Tên trong danh sách chọn mục nào hiện trên thanh. */
+  title?: Text;
   component: ComponentType;
 }
 

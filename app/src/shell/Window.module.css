@@ -10,7 +10,20 @@
   min-height: 0;
 }
 
+.body[data-bare] {
+  padding: 0 8px 8px;
+}
+
+.region {
+  display: contents;
+}
+
+.group {
+  height: 100%;
+}
+
 .columns {
+  position: relative;
   flex: 1;
   min-width: 0;
   overflow: hidden;

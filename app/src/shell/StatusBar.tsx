@@ -1,14 +1,24 @@
+import { ContextMenu } from '@/ui/Menu';
+import { barMenu, useBar } from './bars';
 import { contributions } from './registry';
 import styles from './StatusBar.module.css';
 
 export function StatusBar() {
-  const items = contributions('status');
+  const items = useBar('status', contributions('status'));
   const side = (wanted: 'left' | 'right') =>
-    items.filter(({ side }) => side === wanted).map(({ id, component: Item }) => <Item key={id} />);
+    items
+      .filter(({ side }) => side === wanted)
+      .map(({ id, component: Item }) => (
+        <div key={id} data-bar-item={id} className={styles.slot}>
+          <Item />
+        </div>
+      ));
   return (
-    <footer className={styles.bar}>
-      <div className={styles.side}>{side('left')}</div>
-      <div className={styles.side}>{side('right')}</div>
-    </footer>
+    <ContextMenu items={(target) => barMenu('status', target)}>
+      <footer className={styles.bar} data-region="status">
+        <div className={styles.side}>{side('left')}</div>
+        <div className={styles.side}>{side('right')}</div>
+      </footer>
+    </ContextMenu>
   );
 }

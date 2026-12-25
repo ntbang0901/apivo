@@ -1,0 +1,26 @@
+.bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  height: 32px;
+  padding: 0 8px 0 12px;
+  color: var(--text-2);
+}
+
+/* Nút đóng của macOS không phóng to theo giao diện, nên chỗ dành cho nó phải tính ngược lại. */
+.bar[data-traffic-lights] {
+  height: max(32px, calc(36px / var(--zoom, 1)));
+  padding-left: calc(84px / var(--zoom, 1));
+}
+
+:global(:root[data-fullscreen]) .bar[data-traffic-lights] {
+  padding-left: 12px;
+}
+
+.name {
+  overflow: hidden;
+  font-size: var(--text-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

@@ -9,7 +9,7 @@ import {
 } from 'react-resizable-panels';
 import { t } from '@/i18n';
 import { useSettings } from '@/state/settings';
-import { attachTabs, followFocus, followModel, savedLayout, type TabData } from '@/state/tabs';
+import { attachTabs, followModel, savedLayout, type TabData } from '@/state/tabs';
 import { IconButton } from '@/ui/Button';
 import { Divider } from '@/ui/Divider';
 import { EmptyState } from '@/ui/Notice';
@@ -82,9 +82,6 @@ function Toolbar() {
   );
 }
 
-/** Thư viện ghi lại khung vừa chạm sau khi sự kiện đi hết đường của nó. */
-const touchPane = () => void setTimeout(followFocus);
-
 const CLASSES: Props['classNames'] = {
   tabset: styles.tabset,
   header: styles.header,
@@ -106,8 +103,6 @@ export function EditorArea() {
       <Workspace<TabData>
         className={clsx(styles.area, wraps && styles.wrap)}
         elementRef={area}
-        onFocusCapture={touchPane}
-        onPointerDownCapture={touchPane}
         getKeyboardMoveAnnouncement={describeMove}
         classNames={CLASSES}
         defaultModel={initial}

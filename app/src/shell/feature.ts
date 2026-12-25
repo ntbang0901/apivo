@@ -6,9 +6,11 @@ import { closeWorkspace } from '@/state/session';
 import { changeSettings, useSettings } from '@/state/settings';
 import { openSettings } from '@/state/settingsPage';
 import { activeItem, allTabs } from '@/state/tabs';
-import { toggleArea } from './areas';
 import { openPalette } from './CommandPalette';
+import { GlobalsStatus } from './GlobalsStatus';
 import { ItemLabel, ItemTab } from './ItemTab';
+import { LayoutStatus } from './LayoutStatus';
+import { layoutCommands } from './layoutCommands';
 import type { Command, Feature } from './registry';
 import { save, saveAs } from './saving';
 import { tabCommands } from './tabCommands';
@@ -82,34 +84,7 @@ const commands: Command[] = [
     menu: ['file', 320],
     run: saveAll,
   },
-  {
-    id: 'view.sidebar',
-    title: () => t('Bật tắt thanh bên'),
-    shortcut: 'Mod+\\',
-    menu: ['view', 200],
-    run: () => toggleArea('sidebar'),
-  },
-  {
-    id: 'view.drawer',
-    title: () => t('Bật tắt khung dưới'),
-    shortcut: 'Mod+J',
-    menu: ['view', 210],
-    run: () => toggleArea('drawer'),
-  },
-  {
-    id: 'view.sidePanel',
-    title: () => t('Bật tắt khung phải'),
-    shortcut: 'Mod+Shift+\\',
-    menu: ['view', 220],
-    run: () => toggleArea('sidePanel'),
-  },
-  {
-    id: 'view.layout',
-    title: () => t('Đổi chỗ response: bên dưới hoặc bên phải'),
-    shortcut: 'Mod+Alt+V',
-    menu: ['view', 240],
-    run: swapLayout,
-  },
+  ...layoutCommands,
   {
     id: 'view.zoomIn',
     title: () => t('Phóng to'),
@@ -166,15 +141,26 @@ const commands: Command[] = [
   ...tabCommands,
 ];
 
-function swapLayout(): void {
-  const { requestLayout } = useSettings.getState();
-  changeSettings({ requestLayout: requestLayout === 'rows' ? 'columns' : 'rows' });
-}
-
 /** Những lệnh và tab có sẵn của chính khung cửa sổ. */
 export const shell: Feature = {
   id: 'shell',
   commands,
+  status: [
+    {
+      id: 'globals',
+      title: () => t('Biến toàn cục'),
+      side: 'left',
+      order: 60,
+      component: GlobalsStatus,
+    },
+    {
+      id: 'layout',
+      title: () => t('Bố cục'),
+      side: 'right',
+      order: 90,
+      component: LayoutStatus,
+    },
+  ],
   tabs: [
     {
       type: 'item',

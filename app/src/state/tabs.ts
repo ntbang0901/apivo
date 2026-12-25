@@ -140,6 +140,7 @@ export function openTab(
     { select: true, ...target },
   );
   if (old) removeTab(old.data);
+  if (beside) goToTab(key);
 }
 
 function currentSet(): Tabset | undefined {
@@ -227,7 +228,9 @@ export function replaceTab(tab: TabData, next: TabData): void {
 /** Chuyển tab sang một khung mới ở cạnh khung hiện tại. */
 export function splitTab(tab: TabData, region: 'right' | 'bottom'): void {
   const set = tabsetOf(tab);
-  if (set) handle?.moveTab(tabKey(tab), { tabsetId: set.id, region });
+  if (!set) return;
+  handle?.moveTab(tabKey(tab), { tabsetId: set.id, region });
+  goToTab(tabKey(tab));
 }
 
 /** Tới một tab ở bất cứ khung nào, và làm việc tiếp ở khung đó. */
@@ -237,6 +240,30 @@ export function goToTab(key: string): void {
     document.querySelector<HTMLElement>(`[data-tab-id="${CSS.escape(key)}"]`)?.focus();
     followFocus();
   });
+}
+
+/** Dồn mọi tab về một khung, không đóng tab nào. */
+export function joinPanes(): void {
+  if (!handle) return;
+  const sets = tabsets(handle.getModel().root);
+  const selectedId = currentSet()?.selectedId;
+  const tabs = sets.flatMap((set) => set.tabs);
+  restoreModel({
+    version: 1,
+    root: { type: 'tabset', id: 'main', tabs, ...(selectedId ? { selectedId } : {}) },
+  });
+}
+
+export function restoreModel(model: TabsModel): void {
+  if (handle) followModel(handle.setModel(model));
+}
+
+/** Phóng to khung tab đang làm việc, che các khung khác. Gọi lần nữa thì trả lại. */
+export function togglePaneSize(): void {
+  const set = currentSet();
+  if (!handle || !set) return;
+  if (handle.getModel().maximizedTabsetId) handle.restoreTabset();
+  else handle.maximizeTabset(set.id);
 }
 
 export function selectNeighbour(step: 1 | -1): void {

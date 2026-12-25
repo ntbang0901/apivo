@@ -1,8 +1,20 @@
 import { type RefObject, useEffect } from 'react';
 import type { KeyboardMoveAnnouncementArgs } from 'react-resizable-panels';
 import { t } from '@/i18n';
-import { type TabData, useTabs } from '@/state/tabs';
+import { followFocus, type TabData, useTabs } from '@/state/tabs';
 import { tabName } from './tabNames';
+
+/**
+ * Thư viện chỉ biết người dùng chạm vào hàng tab. Nội dung tab được vẽ qua portal nên phải báo hộ, không
+ * thì phím Gửi, phím Lưu làm việc trên request ở khung bên kia.
+ */
+function touchPane({ target }: Event): void {
+  const pane = (target as Element).closest('[data-tab-panels]')?.closest('[data-tabset]');
+  if (pane && !pane.hasAttribute('data-tabset-active')) {
+    pane.querySelector('[data-tabset-header]')?.dispatchEvent(new FocusEvent('focusin'));
+  }
+  setTimeout(followFocus);
+}
 
 /** Những gì hàng tab cần thêm mà thư viện không tự làm. */
 export function TabStripCare({ area }: { area: RefObject<HTMLDivElement | null> }) {
@@ -29,7 +41,13 @@ export function TabStripCare({ area }: { area: RefObject<HTMLDivElement | null> 
       event.preventDefault();
     };
     box.addEventListener('wheel', scroll, { passive: false });
-    return () => box.removeEventListener('wheel', scroll);
+    box.addEventListener('focusin', touchPane);
+    box.addEventListener('pointerdown', touchPane);
+    return () => {
+      box.removeEventListener('wheel', scroll);
+      box.removeEventListener('focusin', touchPane);
+      box.removeEventListener('pointerdown', touchPane);
+    };
   }, [area]);
   return null;
 }

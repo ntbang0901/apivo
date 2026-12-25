@@ -2,7 +2,7 @@
   position: fixed;
   top: 14vh;
   left: 50%;
-  z-index: var(--z-popup);
+  z-index: var(--z-toast);
   width: min(520px, 92vw);
   max-height: 60vh;
   overflow-y: auto;

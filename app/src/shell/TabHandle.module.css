@@ -20,7 +20,7 @@
 }
 
 .line {
-  color: var(--text-2);
+  opacity: 0.8;
   font-size: var(--text-sm);
 }
 
