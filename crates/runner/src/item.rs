@@ -332,7 +332,9 @@ impl Work<'_> {
     }
 
     fn cookies(&self, url: &WireUrl) -> Vec<CookieView> {
-        let found = self.session.tools.jar().matching(url);
+        let mut found = self.session.tools.jar().matching(url);
+        // Cookie không tên vẫn được gửi, nhưng script của Postman không thấy nó.
+        found.retain(|cookie| !cookie.name.is_empty());
         found.into_iter().map(view::cookie).collect()
     }
 

@@ -165,6 +165,7 @@ groups! {
     network_auth_signed
     network_cookie_flow
     network_cookie_redirect
+    network_cookie_unnamed
     network_cookies
     network_errors
     network_errors_unsent
