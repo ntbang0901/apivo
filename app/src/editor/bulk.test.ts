@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { Field } from '@/engine/api';
-import { fromBulk, rowsFromPaste, toBulk } from './bulk';
+import { fieldsAsText, rowsFromPaste } from './bulk';
+
+const { write, read } = fieldsAsText;
 
 const row = (name: string, value: string | null, extra: Partial<Field> = {}): Field => ({
   name,
@@ -18,13 +20,14 @@ describe('sửa bảng dưới dạng chữ', () => {
       row(':authority', 'x'),
       row('debug', null),
       row('note', 'hai\ndòng', { description: 'giữ lại' }),
+      row('path', `${String.raw`C:\temp\new\\n`}\\\n`),
     ];
-    expect(fromBulk(toBulk(rows), rows)).toEqual(rows);
+    expect(read(write(rows), rows)).toEqual(rows);
   });
 
   it('giữ mô tả của dòng cùng tên khi đổi giá trị và thứ tự', () => {
     const old = [row('a', '1', { description: 'A' }), row('b', '2', { description: 'B' })];
-    expect(fromBulk('b: 3\na: 1\nc: 4', old).map(({ description }) => description)).toEqual([
+    expect(read('b: 3\na: 1\nc: 4', old).map(({ description }) => description)).toEqual([
       'B',
       'A',
       '',
@@ -32,8 +35,8 @@ describe('sửa bảng dưới dạng chữ', () => {
   });
 
   it('bỏ dòng trống', () => {
-    expect(toBulk([row('', ''), row('a', '')])).toBe('a: ');
-    expect(fromBulk('\n a :  1 \n\n')).toEqual([row('a', '1')]);
+    expect(write([row('', ''), row('a', '')])).toBe('a: ');
+    expect(read('\n a :  1 \n\n', [])).toEqual([row('a', '1')]);
   });
 });
 

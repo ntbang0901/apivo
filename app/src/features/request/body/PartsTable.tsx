@@ -1,6 +1,7 @@
 import { File as FileIcon, FolderOpen, X } from 'lucide-react';
 import { useRows } from '@/editor/rows';
 import { Cell, Table, TableRow } from '@/editor/Table';
+import { TableSection } from '@/editor/TableSection';
 import { VariableField } from '@/editor/VariableField';
 import type { PartDoc, VisibleVariable } from '@/engine/api';
 import { headerValues } from '@/features/parts/headerNames';
@@ -8,6 +9,7 @@ import { t } from '@/i18n';
 import { blankPart } from '@/state/blank';
 import { IconButton } from '@/ui/Button';
 import { Select } from '@/ui/Select';
+import { partsAsText } from './bulkParts';
 import { fileName } from './files';
 import styles from './PartsTable.module.css';
 import { usePickFiles } from './pick';
@@ -19,7 +21,22 @@ interface Props {
 }
 
 /** Các phần của `multipart/form-data`. Mỗi phần là chữ hoặc một hay nhiều file. */
-export function PartsTable({ parts, onChange, variables }: Props) {
+export function PartsTable(props: Props) {
+  const { parts, onChange, variables } = props;
+  return (
+    <TableSection
+      label="form-data"
+      rows={parts}
+      onChange={onChange}
+      variables={variables}
+      format={partsAsText}
+    >
+      <Rows {...props} />
+    </TableSection>
+  );
+}
+
+function Rows({ parts, onChange, variables }: Props) {
   const { list, update, remove, move } = useRows({ rows: parts, onChange, blank: blankPart });
   const columns = [t('Tên'), t('Giá trị'), 'Content-Type', t('Mô tả')];
   return (

@@ -1,43 +1,64 @@
 import type { Field } from '@/engine/api';
 
-/** Viết bảng thành chữ: mỗi dòng một cặp `tên: giá trị`, dòng đang tắt có `//` ở đầu. */
-export function toBulk(rows: Field[]): string {
-  return rows
-    .filter(({ name, value }) => name || value)
-    .map(({ name, value, enabled }) => {
-      const line = value === null ? name : `${name}: ${value.replace(/\n/g, '\\n')}`;
-      return enabled ? line : `// ${line}`;
-    })
-    .join('\n');
+/** Cách viết một bảng thành chữ rồi đọc lại. Đi và về không mất gì, trừ khoảng trắng ở hai đầu. */
+export interface TextFormat<R> {
+  write(rows: R[]): string;
+  /** `old` là bảng trước khi sửa, để giữ những thứ không hiện trong chữ như mô tả. */
+  read(text: string, old: R[]): R[];
 }
 
-/** Đọc lại chữ người dùng sửa. Mô tả của dòng cùng tên được giữ. */
-export function fromBulk(text: string, old: Field[] = []): Field[] {
-  const left = [...old];
-  return text
-    .split('\n')
-    .filter((line) => line.trim())
-    .map((line) => {
-      const off = /^\s*\/\/\s?/.exec(line);
-      const { name, value } = splitLine(off ? line.slice(off[0].length) : line);
-      const at = left.findIndex((row) => row.name === name);
-      const [known] = at < 0 ? [] : left.splice(at, 1);
-      return { name, value, description: known?.description ?? '', enabled: !off };
-    });
+interface Named {
+  name: string;
+  enabled: boolean;
 }
+
+/** Mỗi dòng một cặp `tên: giá trị`, dòng đang tắt có `//` ở đầu. */
+export function asLines<R extends Named>(
+  valueIn: (row: R) => string | null,
+  build: (value: string | null, known: R | undefined) => Omit<R, keyof Named>,
+): TextFormat<R> {
+  return {
+    write: (rows) =>
+      rows
+        .filter((row) => row.name || valueIn(row))
+        .map((row) => {
+          const value = valueIn(row);
+          const line = value === null ? row.name : `${row.name}: ${escapeLine(value)}`;
+          return row.enabled ? line : `// ${line}`;
+        })
+        .join('\n'),
+    read(text, old) {
+      const left = [...old];
+      return text
+        .split('\n')
+        .filter((line) => line.trim())
+        .map((line) => {
+          const off = /^\s*\/\/\s?/.exec(line);
+          const { name, value } = splitLine(off ? line.slice(off[0].length) : line);
+          const at = left.findIndex((row) => row.name === name);
+          const [known] = at < 0 ? [] : left.splice(at, 1);
+          return { ...build(value, known), name, enabled: !off } as R;
+        });
+    },
+  };
+}
+
+export const fieldsAsText = asLines<Field>(
+  ({ value }) => value,
+  (value, known) => ({ value, description: known?.description ?? '' }),
+);
 
 function splitLine(line: string): { name: string; value: string | null } {
   // Tên kiểu `:authority` có dấu hai chấm ở ngay đầu.
   const at = line.indexOf(':', 1);
   if (at < 0) return { name: line.trim(), value: null };
-  return {
-    name: line.slice(0, at).trim(),
-    value: line
-      .slice(at + 1)
-      .trim()
-      .replace(/\\n/g, '\n'),
-  };
+  return { name: line.slice(0, at).trim(), value: unescapeLine(line.slice(at + 1).trim()) };
 }
+
+/** Dấu `\` chỉ phải viết đôi ở chỗ sẽ bị đọc nhầm, để đường dẫn và biểu thức chính quy còn dễ đọc. */
+const escapeLine = (text: string) => text.replace(/\\(?=[\\n\n])/g, '\\\\').replace(/\n/g, '\\n');
+const unescapeLine = (text: string) =>
+  text.replace(/\\([\\n])/g, (_, char: string) => (char === 'n' ? '\n' : char));
 
 /**
  * Chữ dán vào ô tên có phải là cả một bảng không: nhiều dòng `tên: giá trị`, hoặc hai cột chép từ
@@ -53,5 +74,5 @@ export function rowsFromPaste(text: string): Field[] | null {
       return { name, value, description, enabled: true };
     });
   }
-  return lines.every((line) => line.includes(':')) ? fromBulk(lines.join('\n')) : null;
+  return lines.every((line) => line.includes(':')) ? fieldsAsText.read(lines.join('\n'), []) : null;
 }

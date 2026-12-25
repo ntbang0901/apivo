@@ -1,31 +1,3 @@
-.section {
-  display: flex;
-  flex-direction: column;
-}
-
-.header {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 30px;
-}
-
-.title {
-  color: var(--text-2);
-  font-size: var(--text-sm);
-  font-weight: 600;
-}
-
-.bulk {
-  margin-left: auto;
-}
-
-.text {
-  min-height: 160px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-}
-
 .description {
   width: 100%;
   height: 26px;
