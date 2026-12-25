@@ -6,6 +6,7 @@ mod cursor;
 mod input;
 mod unix;
 
+use super::{is_curl, is_curl_exe};
 use crate::Unreadable;
 
 /// Một lệnh đã bỏ hết dấu nháy.
@@ -28,36 +29,65 @@ pub(super) enum Input {
 }
 
 pub(super) fn commands(text: &str) -> Result<Vec<Command>, Unreadable> {
-    let text = without_windows_prompts(text);
-    let ends_with = |mark: char| text.lines().any(|line| line.trim_end().ends_with(mark));
-    let named_exe = text.contains("curl.exe");
-    // DevTools bản Windows bọc mọi giá trị trong `^"`.
-    if ends_with('^') || text.contains(" ^\"") {
-        return Ok(cmd::split(&text));
+    let text = without_prompts(text);
+    match shell_of(&text) {
+        Shell::Cmd => Ok(cmd::split(&text)),
+        Shell::Pwsh => unix::split(&text, unix::Dialect::PowerShell),
+        Shell::Bash => unix::split(&text, unix::Dialect::Unix),
     }
-    if ends_with('`') || named_exe && text.contains('\'') {
-        return unix::split(&text, unix::Dialect::PowerShell);
-    }
-    if named_exe {
-        return Ok(cmd::split(&text));
-    }
-    unix::split(&text, unix::Dialect::Unix)
 }
 
-/// Dấu nhắc của Windows kết thúc bằng `>`, vốn là dấu ghi ra file. Thay bằng dấu cách để số dòng và
-/// số cột không đổi.
-fn without_windows_prompts(text: &str) -> String {
+enum Shell {
+    Bash,
+    Cmd,
+    Pwsh,
+}
+
+/// Chỉ xem những dòng mở đầu một lệnh, vì các dòng sau có thể là nội dung của body.
+fn shell_of(text: &str) -> Shell {
+    let starts = |line: &&str| line.split_whitespace().take(3).any(is_curl);
+    for line in text.lines().map(str::trim_end).filter(starts) {
+        // DevTools bản Windows bọc mọi giá trị trong `^"`.
+        if line.ends_with('^') || line.contains(" ^\"") && !line.contains('\'') {
+            return Shell::Cmd;
+        }
+        if line.ends_with(" `") {
+            return Shell::Pwsh;
+        }
+        if line.ends_with('\\') {
+            return Shell::Bash;
+        }
+        if line.split_whitespace().any(is_curl_exe) {
+            let quoted_once = text.contains('\'');
+            return if quoted_once { Shell::Pwsh } else { Shell::Cmd };
+        }
+    }
+    Shell::Bash
+}
+
+/// Chép từ cửa sổ dòng lệnh thì trước tên lệnh còn dấu nhắc, ví dụ `$`, `an@may ~ %`, `PS C:\>`. Thay
+/// bằng dấu cách để số dòng và số cột không đổi.
+fn without_prompts(text: &str) -> String {
     let clean = |line: &str| {
-        let is_prompt = line.starts_with("PS ") || line.get(1..3) == Some(":\\");
-        let end = line
-            .find('>')
-            .filter(|at| is_prompt && line[at + 1..].trim_start().starts_with("curl"));
-        match end {
-            Some(at) => " ".repeat(line[..=at].chars().count()) + &line[at + 1..],
+        let mut names = line.match_indices("curl").take(3).map(|(at, _)| at);
+        match names.find(|at| is_prompt(&line[..*at])) {
+            Some(at) => " ".repeat(line[..at].chars().count()) + &line[at..],
             None => line.to_owned(),
         }
     };
     text.split('\n').map(clean).collect::<Vec<_>>().join("\n")
+}
+
+fn is_prompt(text: &str) -> bool {
+    let text = text.trim();
+    if text.starts_with('#') || text.contains(['\'', '"']) {
+        return false;
+    }
+    let is_windows = text.starts_with("PS ") || text.get(1..3) == Some(":\\");
+    let is_unix = text.contains('@') || !text.contains(char::is_whitespace);
+    is_windows && text.ends_with('>')
+        || is_unix && text.ends_with(['$', '%', '#', '❯'])
+        || text.starts_with('➜')
 }
 
 /// Gom các lệnh trong lúc đọc.

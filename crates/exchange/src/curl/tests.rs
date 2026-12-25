@@ -89,6 +89,45 @@ fn every_way_of_quoting_gives_the_same_request() {
 }
 
 #[test]
+fn lines_inside_a_value_do_not_change_how_the_command_is_read() {
+    for text in [
+        "curl https://a.vn/x \\\n  -H 'Content-Type: application/json' \\\n  --data '{\"t\":\"một `\nhai ^\n\"}'",
+        "curl https://a.vn/x -H 'Content-Type: application/json' -d '{\"t\":\"một `\nhai ^\n\"}'",
+    ] {
+        let found = one(text);
+        assert_eq!(
+            found["body"]["text"], "{\"t\":\"một `\nhai ^\n\"}",
+            "{text}"
+        );
+        assert_eq!(found["url"], "https://a.vn/x");
+    }
+    let pattern = one(r#"curl https://a.vn/x --data-raw 'x: ^"a"'"#);
+    assert_eq!(pattern["body"]["text"], "x: ^\"a\"");
+    let download = one("curl -L \\\n  'https://a.vn/curl.exe?a=1'");
+    assert_eq!(download["url"], "https://a.vn/curl.exe");
+}
+
+#[test]
+fn what_surrounds_a_command_in_a_terminal_is_skipped() {
+    for text in [
+        "\u{feff}curl a.vn/1",
+        "an@may ~ % curl a.vn/1",
+        "an@may:~/kho$ curl a.vn/1",
+        "root@may:/# curl a.vn/1",
+        "an@may ~/curl % curl a.vn/1",
+        "➜  kho git:(main) ✗ curl a.vn/1",
+        "for i in 1 2; do curl a.vn/1; done",
+    ] {
+        let found = read_curl(text).unwrap_or_else(|error| panic!("{text}: {error}"));
+        assert_eq!(found.requests[0].url, "a.vn/1", "{text}");
+    }
+    // Chỗ phải điền trong tài liệu, không phải tên file để đọc.
+    let found = one("curl https://a.vn/don/<id>/x -u <ten>:<khoa> -o ra.json");
+    assert_eq!(found["url"], "https://a.vn/don/<id>/x");
+    assert_eq!(found["auth"]["password"], "<khoa>");
+}
+
+#[test]
 fn what_devtools_copies_can_be_read() {
     let chrome = r#"curl 'https://a.vn/tim?q=s%C3%A1ch&loc\[\]=1' \
   -H 'accept: application/json' \

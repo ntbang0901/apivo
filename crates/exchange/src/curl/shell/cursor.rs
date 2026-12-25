@@ -1,9 +1,12 @@
+use std::rc::Rc;
+
 use crate::Unreadable;
 
 /// Vị trí đang đọc trong một đoạn chữ.
 #[derive(Clone)]
 pub(super) struct Cursor {
-    chars: Vec<char>,
+    /// Dùng chung, vì mỗi dấu nháy đều nhớ lại chỗ mở của nó.
+    chars: Rc<[char]>,
     at: usize,
     line: usize,
     column: usize,

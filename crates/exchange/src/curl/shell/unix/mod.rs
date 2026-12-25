@@ -59,7 +59,7 @@ impl Lexer {
                 }
                 c if c.is_whitespace() => drop(self.source.next()),
                 '#' => drop(self.source.take_while(|c| c != '\n')),
-                '>' | '<' => self.redirect()?,
+                '>' | '<' if self.placeholder().is_none() => self.redirect()?,
                 '&' if self.source.ahead(1) == Some('>') => {
                     self.source.next();
                     self.redirect()?;
@@ -118,6 +118,10 @@ impl Lexer {
                          ở đây lấy cả địa chỉ",
                     );
                 }
+                '<' if let Some(name) = self.placeholder() => {
+                    self.source.take(&name);
+                    word += &name;
+                }
                 c if SEPARATORS.contains(&c) => break,
                 '\'' | '"' => {
                     bare = false;
@@ -161,6 +165,14 @@ impl Lexer {
             word = word.replace("\\\"", "\"");
         }
         Ok((word, bare))
+    }
+
+    /// Chỗ phải điền viết trong tài liệu, ví dụ `<id>`.
+    fn placeholder(&self) -> Option<String> {
+        let mut ahead = self.source.clone();
+        let is_open = ahead.take("<");
+        let name = ahead.take_while(|c| c.is_alphanumeric() || c == '_' || c == '-');
+        (is_open && !name.is_empty() && ahead.take(">")).then(|| format!("<{name}>"))
     }
 
     fn is_inside_url(&self, word: &str) -> bool {
