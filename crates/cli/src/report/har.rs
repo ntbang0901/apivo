@@ -4,7 +4,7 @@ use std::time::Duration;
 
 use base64::{Engine, engine::general_purpose::STANDARD};
 use s1post_core::{Headers, Hop, Response};
-use s1post_runner::{hops, reason_phrase};
+use s1post_runner::{hops, status_text};
 use serde_json::{Value, json};
 use url::form_urlencoded;
 
@@ -133,13 +133,9 @@ fn response(response: Option<&Response>, error: Option<&str>, masks: &Masks) -> 
             content["encoding"] = "base64".into();
         }
     }
-    let reason = match response.reason.as_str() {
-        "" => reason_phrase(response.status),
-        reason => reason,
-    };
     json!({
         "status": response.status,
-        "statusText": masks.text(reason),
+        "statusText": masks.text(status_text(response)),
         "httpVersion": response.version.to_string(),
         "cookies": [],
         "headers": headers(&response.headers, masks),

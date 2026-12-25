@@ -1,5 +1,5 @@
 use s1post_cookies::Cookie;
-use s1post_core::{Exchange, Headers, WireUrl};
+use s1post_core::{Exchange, Headers, Response, WireUrl};
 use s1post_model::{Extra, Param, RequestDef, UrlDef};
 use s1post_script::{CookieView, ResponseView, SendReply};
 use serde_json::Value;
@@ -15,6 +15,14 @@ pub(crate) fn response(exchange: &Exchange) -> ResponseView {
         body: response.body.clone(),
         time_ms: exchange.total_time().as_millis() as u64,
         size: response.body_bytes,
+    }
+}
+
+/// Phần chữ của dòng trạng thái. HTTP/2 không gửi phần này nên lấy tên chuẩn của mã.
+pub fn status_text(response: &Response) -> &str {
+    match response.reason.as_str() {
+        "" => reason_phrase(response.status),
+        reason => reason,
     }
 }
 

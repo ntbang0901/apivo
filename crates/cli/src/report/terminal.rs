@@ -9,13 +9,13 @@ use std::{
 
 use s1post_core::{Body, Exchange, Headers, Hop, Part, Response, Timings};
 use s1post_runner::{
-    Delivery, Event, ItemOutcome, ItemReport, Listener, RunEnd, Source, hops, reason_phrase,
+    Delivery, Event, ItemOutcome, ItemReport, Listener, RunEnd, Source, hops, status_text,
 };
 use s1post_script::{LogLevel, ScriptError, TestResult, TestStatus};
 
 use time::UtcOffset;
 
-use super::RunRecord;
+use super::{RunRecord, record::level_name};
 use crate::{
     broken::{how_it_failed, how_sending_failed},
     clock,
@@ -138,7 +138,7 @@ impl Terminal {
             self.url(&request.url.to_string())
         )];
         if let Some(response) = &hop.response {
-            parts.push(self.status(response.status, &response.reason));
+            parts.push(self.status(response));
         }
         parts.push(time(hop.timings.total));
         if let Some(response) = &hop.response {
@@ -159,7 +159,7 @@ impl Terminal {
             self.print(&self.style.paint(Tone::Dim, &text));
         }
         let response = exchange.response();
-        let status = self.status(response.status, &response.reason);
+        let status = self.status(response);
         let parts = [
             format!("{} {status}", response.version),
             time(exchange.total_time()),
@@ -176,12 +176,9 @@ impl Terminal {
         }
     }
 
-    fn status(&self, status: u16, reason: &str) -> String {
-        let reason = match reason {
-            // HTTP/2 không gửi phần chữ.
-            "" => reason_phrase(status).to_owned(),
-            reason => self.safe(reason),
-        };
+    fn status(&self, response: &Response) -> String {
+        let status = response.status;
+        let reason = self.safe(status_text(response));
         let tone = match status {
             200..=299 => Tone::Good,
             400.. => Tone::Bad,
@@ -284,12 +281,12 @@ impl Terminal {
         if self.trim.no_console {
             return;
         }
-        let (name, tone) = match level {
-            LogLevel::Log => ("log", Tone::Dim),
-            LogLevel::Info => ("info", Tone::Key),
-            LogLevel::Warn => ("warn", Tone::Warn),
-            LogLevel::Error => ("error", Tone::Bad),
-            LogLevel::Debug => ("debug", Tone::Dim),
+        let name = level_name(level);
+        let tone = match level {
+            LogLevel::Log | LogLevel::Debug => Tone::Dim,
+            LogLevel::Info => Tone::Key,
+            LogLevel::Warn => Tone::Warn,
+            LogLevel::Error => Tone::Bad,
         };
         let text = clean(&self.masks.body(text)).into_owned();
         self.print(&indented(
@@ -507,10 +504,7 @@ fn shorten(text: &str) -> String {
     if text.len() <= LONGEST_BODY {
         return text.to_owned();
     }
-    let mut end = LONGEST_BODY;
-    while !text.is_char_boundary(end) {
-        end -= 1;
-    }
+    let end = text.floor_char_boundary(LONGEST_BODY);
     let rest = (text.len() - end) as u64;
     format!("{}\n… còn {} nữa", &text[..end], size(rest))
 }

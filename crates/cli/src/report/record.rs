@@ -4,7 +4,7 @@ use std::mem;
 
 use base64::{Engine, engine::general_purpose::STANDARD};
 use s1post_core::{Body, Connection, Headers, Hop, Part, Response, Timings};
-use s1post_runner::{Delivery, ItemOutcome, RunEnd, Source, hops, reason_phrase};
+use s1post_runner::{Delivery, ItemOutcome, RunEnd, Source, hops, status_text};
 use s1post_script::{LogLevel, Phase, ScriptError, TestStatus};
 use serde_json::{Map, Value, json};
 
@@ -150,13 +150,9 @@ fn hop(hop: &Hop, masks: &Masks, longest: Option<usize>) -> Value {
 }
 
 fn response(response: &Response, masks: &Masks, longest: Option<usize>) -> Value {
-    let reason = match response.reason.as_str() {
-        "" => reason_phrase(response.status),
-        reason => reason,
-    };
     let mut view = json!({
         "status": response.status,
-        "reason": masks.text(reason),
+        "reason": masks.text(status_text(response)),
         "version": response.version.to_string(),
         "headers": headers(&response.headers, masks),
         "body": content(&response.body, response.headers.get("Content-Type"), masks, longest),
@@ -185,10 +181,7 @@ fn content(body: &[u8], kind: Option<&str>, masks: &Masks, longest: Option<usize
         Some(text) => {
             // Che trước khi cắt, nếu không thì nửa đầu của một bí mật nằm ngay chỗ cắt sẽ lộ ra.
             let text = masks.body(&text);
-            let mut end = longest.map_or(text.len(), |longest| longest.min(text.len()));
-            while !text.is_char_boundary(end) {
-                end -= 1;
-            }
+            let end = longest.map_or(text.len(), |longest| text.floor_char_boundary(longest));
             (json!({"text": text[..end]}), text.len() - end)
         }
         None if !masks.allows(body) => return json!({"omitted": "có bí mật nên không ghi ra"}),
@@ -271,7 +264,7 @@ fn phase(phase: Phase) -> &'static str {
     }
 }
 
-fn level_name(level: LogLevel) -> &'static str {
+pub fn level_name(level: LogLevel) -> &'static str {
     match level {
         LogLevel::Log => "log",
         LogLevel::Info => "info",

@@ -7,7 +7,7 @@ use std::{
 
 use s1post_core::{Exchange, Scope, Variable};
 use s1post_model::{Collection, Item, Node};
-use s1post_runner::{ItemOutcome, ItemReport, SendFailure, TestReport, items, reason_phrase};
+use s1post_runner::{ItemOutcome, ItemReport, SendFailure, TestReport, items, status_text};
 use s1post_script::{Phase, ScriptError, TestStatus};
 use serde::{Serialize, Serializer, ser::SerializeMap};
 use serde_json::{Map, Value, json};
@@ -266,10 +266,7 @@ impl View<'_> {
         };
         let headers = response.headers.iter();
         let head = json!({
-            "status": match response.reason.as_str() {
-                "" => reason_phrase(response.status),
-                reason => reason,
-            },
+            "status": status_text(response),
             "code": response.status,
             "header": headers
                 .map(|header| json!({"key": header.name, "value": header.value}))

@@ -147,7 +147,7 @@ struct Run<'a> {
 }
 
 /// Đi đâu sau một request.
-enum Step {
+enum Next {
     To(usize),
     EndIteration,
     EndRun,
@@ -164,9 +164,9 @@ impl Run<'_> {
             let mut stopped = false;
             while at < self.order.len() {
                 match self.step(at, iteration).await {
-                    Step::To(next) => at = next,
-                    Step::EndIteration => break,
-                    Step::EndRun => {
+                    Next::To(next) => at = next,
+                    Next::EndIteration => break,
+                    Next::EndRun => {
                         stopped = true;
                         break;
                     }
@@ -180,7 +180,7 @@ impl Run<'_> {
         RunEnd::Completed
     }
 
-    async fn step(&mut self, at: usize, iteration: u32) -> Step {
+    async fn step(&mut self, at: usize, iteration: u32) -> Next {
         if std::mem::replace(&mut self.started, true) {
             pause(self.delay).await;
         }
@@ -189,7 +189,7 @@ impl Run<'_> {
         } = self.attempt_until_good(at, iteration).await;
         let failed_test = report.failed_tests().next().is_some();
         let step = if self.session.stops_at(report.has_error(), failed_test) {
-            Step::EndRun
+            Next::EndRun
         } else {
             self.follow(next, at, &report.item)
         };
@@ -198,11 +198,11 @@ impl Run<'_> {
         step
     }
 
-    fn follow(&self, next: Option<NextRequest>, at: usize, item: &Arc<ItemInfo>) -> Step {
+    fn follow(&self, next: Option<NextRequest>, at: usize, item: &Arc<ItemInfo>) -> Next {
         let name = match next {
-            None => return Step::To(at + 1),
-            Some(NextRequest::Stop) => return Step::EndIteration,
-            Some(NextRequest::Go(name)) if name.is_empty() => return Step::EndIteration,
+            None => return Next::To(at + 1),
+            Some(NextRequest::Stop) => return Next::EndIteration,
+            Some(NextRequest::Go(name)) if name.is_empty() => return Next::EndIteration,
             Some(NextRequest::Go(name)) => name,
         };
         let steps = &self.session.steps;
@@ -210,7 +210,7 @@ impl Run<'_> {
             self.session.warn(item, format!(
                 "setNextRequest chỉ tới \"{name}\" nhưng lần chạy này không có request đó, nên vòng lặp dừng ở đây"
             ));
-            return Step::EndIteration;
+            return Next::EndIteration;
         };
         let count = plan::count_named(steps, &self.order, &name);
         if count > 1 {
@@ -221,7 +221,7 @@ impl Run<'_> {
                 self.session.warn(item, text);
             }
         }
-        Step::To(next)
+        Next::To(next)
     }
 
     async fn attempt_until_good(&mut self, position: usize, iteration: u32) -> Finished {
