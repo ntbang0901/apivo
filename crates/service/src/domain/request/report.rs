@@ -11,6 +11,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ts_rs::TS;
 
+use crate::domain::response::kind::ContentKind;
+
 /// Phần đầu của body được chép kèm theo mỗi lượt gửi, đủ để xem trong console.
 pub(crate) const PREVIEW: usize = 32 * 1024;
 
@@ -112,24 +114,6 @@ pub struct ResponseView {
     pub body_bytes: u64,
     /// Vì sao không giải nén được. Lúc đó body là byte thô.
     pub decode_error: Option<String>,
-}
-
-/// Cách hiện một nội dung.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[serde(rename_all = "lowercase")]
-pub enum ContentKind {
-    Json,
-    Xml,
-    Html,
-    JavaScript,
-    Css,
-    #[default]
-    Text,
-    Image,
-    Audio,
-    Video,
-    Pdf,
-    Binary,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, TS)]
@@ -388,69 +372,6 @@ pub(crate) fn mime(headers: &Headers) -> String {
     let value = headers.get("content-type").unwrap_or_default();
     let essence = value.split(';').next().unwrap_or_default();
     essence.trim().to_ascii_lowercase()
-}
-
-impl ContentKind {
-    /// Theo loại nội dung server khai. Không khai hoặc khai chung chung thì nhìn vào nội dung.
-    pub fn guess(mime: &str, body: &[u8]) -> Self {
-        let (kind, detail) = mime.split_once('/').unwrap_or_default();
-        let ends = |suffix: &str| detail == suffix || detail.ends_with(&format!("+{suffix}"));
-        match kind {
-            "image" if detail != "svg+xml" => return Self::Image,
-            "audio" => return Self::Audio,
-            "video" => return Self::Video,
-            _ => {}
-        }
-        if ends("json") || detail.ends_with("json") {
-            Self::Json
-        } else if detail == "html" || detail == "xhtml+xml" {
-            Self::Html
-        } else if ends("xml") {
-            Self::Xml
-        } else if detail.contains("javascript") || detail == "ecmascript" {
-            Self::JavaScript
-        } else if detail == "css" {
-            Self::Css
-        } else if detail == "pdf" {
-            Self::Pdf
-        } else {
-            Self::sniff(body)
-        }
-    }
-
-    fn sniff(body: &[u8]) -> Self {
-        let head = &body[..body.len().min(1024)];
-        let start = head.trim_ascii_start();
-        match start.first() {
-            _ if head.starts_with(b"%PDF-") => Self::Pdf,
-            _ if head.contains(&0) => Self::Binary,
-            Some(b'{' | b'[') if serde_json::from_slice::<serde::de::IgnoredAny>(body).is_ok() => {
-                Self::Json
-            }
-            Some(b'<') => {
-                let text = String::from_utf8_lossy(start).to_ascii_lowercase();
-                if text.starts_with("<!doctype html") || text.starts_with("<html") {
-                    Self::Html
-                } else {
-                    Self::Xml
-                }
-            }
-            _ if std::str::from_utf8(head).is_ok_or_cut() => Self::Text,
-            _ => Self::Binary,
-        }
-    }
-}
-
-trait CutText {
-    /// Đúng UTF-8, hoặc chỉ sai vì đoạn cắt rơi vào giữa một chữ.
-    fn is_ok_or_cut(&self) -> bool;
-}
-
-impl CutText for Result<&str, std::str::Utf8Error> {
-    fn is_ok_or_cut(&self) -> bool {
-        self.as_ref()
-            .map_or_else(|error| error.error_len().is_none(), |_| true)
-    }
 }
 
 impl HopView {

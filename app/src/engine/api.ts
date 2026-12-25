@@ -51,7 +51,7 @@ maxResponseMb: number,
 /**
  * Tự thêm header `Cache-Control: no-cache`.
  */
-sendNoCache: boolean, 
+sendNoCache: boolean, response: ResponseSettings, 
 /**
  * Tên header mang mã riêng của mỗi lần gửi. Trống là không gửi.
  */
@@ -113,6 +113,11 @@ export type CertificateView = { subject: string, issuer: string, serial: string,
 validFrom: number, validTo: number, altNames: Array<string>, sha256: string, };
 
 /**
+ * Vì sao chọn bộ mã này.
+ */
+export type CharsetSource = "chosen" | "header" | "mark" | "content" | "default";
+
+/**
  * Chứng chỉ client cho những địa chỉ khớp mẫu.
  */
 export type ClientCertificate = { id: string, 
@@ -172,7 +177,7 @@ send: string, item: string | null, name: string | null, body: ConsoleBody, };
 /**
  * Cách hiện một nội dung.
  */
-export type ContentKind = "json" | "xml" | "html" | "javascript" | "css" | "text" | "image" | "audio" | "video" | "pdf" | "binary";
+export type ContentKind = "json" | "xml" | "html" | "javascript" | "css" | "yaml" | "graphql" | "csv" | "msgpack" | "events" | "text" | "image" | "audio" | "video" | "pdf" | "binary";
 
 export type CreateItem = { doc: Doc, place: Spot, };
 
@@ -215,6 +220,18 @@ color: string,
 extends: string | null, variables: Array<VariableDoc>, };
 
 export type ErrorCode = "notFound" | "conflict" | "invalid" | "refused" | "noWorkspace" | "locked" | "internal";
+
+export type EventKind = { name: string, count: number, };
+
+export type EventPage = { 
+/**
+ * Các loại có trong response, theo thứ tự xuất hiện.
+ */
+kinds: Array<EventKind>, total: number, 
+/**
+ * Số sự kiện còn lại sau khi lọc.
+ */
+found: number, page: Array<StreamEvent>, };
 
 /**
  * Một cặp request và response đã lưu làm mẫu.
@@ -262,6 +279,10 @@ export type FileSettings = {
  * người khác có thể gửi file riêng của bạn đi.
  */
 allowOutside: boolean, };
+
+export type Filter = { language: FilterLanguage, text: string, };
+
+export type FilterLanguage = "jsonpath" | "jq";
 
 export type FolderDoc = { name: string, description: string, tags: Array<string>, headers: Array<Field>, auth: AuthDoc | null, scripts: Scripts, settings: SendSettings, };
 
@@ -420,6 +441,8 @@ export type PartDoc = { name: string, type: PartKind, value: string, files: Arra
 
 export type PartKind = "text" | "file";
 
+export type PathPart = string | number;
+
 export type PreviewHeader = { name: string, value: string, secret: boolean, 
 /**
  * App tự thêm, người dùng không gõ.
@@ -457,11 +480,52 @@ tunnel: boolean, };
 
 export type PurgeItems = { ids: Array<string>, };
 
+export type ReadBytes = { id: string, from: number, count: number, };
+
+export type ReadEvents = { view: ViewOf, 
+/**
+ * Chỉ lấy loại này.
+ */
+kind?: string, 
+/**
+ * Chỉ lấy sự kiện có chứa chữ này trong loại, id hoặc dữ liệu.
+ */
+filter: string, from: number, count: number, };
+
+export type ReadPart = { view: ViewOf, index: number, };
+
 export type ReadResponse = { id: string, 
 /**
  * Phần thụt vào của mỗi cấp. Có thì trả về bản đã làm đẹp, nếu đọc được nội dung.
  */
 indent?: string, };
+
+export type ReadRow = { view: ViewOf, index: number, };
+
+export type ReadTable = { view: ViewOf, 
+/**
+ * Số thứ tự của cột dùng để xếp.
+ */
+sort?: number, descending: boolean, 
+/**
+ * Chỉ giữ những dòng có chứa chữ này.
+ */
+filter: string, from: number, count: number, };
+
+/**
+ * Một chỗ trong chữ của cách nhìn, như trong khung soạn thảo.
+ */
+export type ReadValue = { view: ViewOf, 
+/**
+ * Tính từ 1.
+ */
+line: number, 
+/**
+ * Số đơn vị UTF-16 đứng trước trong dòng.
+ */
+column: number, };
+
+export type ReadView = { view: ViewOf, };
 
 /**
  * Một workspace đã từng mở trên máy này.
@@ -514,6 +578,16 @@ savedBodies: Array<SavedBody>, scripts: Scripts, settings: SendSettings, example
  */
 export type RequestLayout = "rows" | "columns";
 
+export type ResponseSettings = { 
+/**
+ * Thử đọc body như JSON trước, bất kể server khai loại gì.
+ */
+jsonFirst: boolean, 
+/**
+ * Link mở từ response mang theo header của request, chỉ khi cùng máy chủ.
+ */
+keepLinkHeaders: boolean, };
+
 export type ResponseText = { 
 /**
  * `null` khi nội dung không phải là chữ.
@@ -556,7 +630,22 @@ export type SaveItem = { id: string, doc: Doc,
  */
 revision?: string, };
 
-export type SaveResponse = { id: string, path: string, };
+/**
+ * Không có `view` và `text` thì ghi đúng từng byte của body.
+ */
+export type SaveResponse = { id: string, path: string, 
+/**
+ * Ghi chữ của cách nhìn này, bằng UTF-8.
+ */
+view?: ViewOf, 
+/**
+ * Ghi chữ này thay cho body.
+ */
+text?: string, 
+/**
+ * Phần đứng trước body: dòng trạng thái và các header.
+ */
+head?: string, };
 
 export type Saved = { revision: string, };
 
@@ -645,6 +734,16 @@ app?: boolean, };
 
 export type SetValue = { scope: string, name: string, value: JsonValue, secret: boolean, };
 
+export type SomeBytes = { total: number, 
+/**
+ * Mỗi byte là hai chữ số hệ 16.
+ */
+hex: string, 
+/**
+ * Loại nhận ra được từ các byte đầu, ví dụ `image/png`.
+ */
+mime: string | null, };
+
 /**
  * Chỗ đặt phần tử. Thiếu `index` là cuối danh sách, thiếu `parent` là cấp ngoài cùng.
  */
@@ -655,6 +754,48 @@ export type States = { app: { [key in string]: JsonValue },
  * Trống khi chưa mở workspace nào.
  */
 workspace: { [key in string]: JsonValue }, };
+
+export type StreamEvent = { 
+/**
+ * Thứ mấy trong response, tính từ 0.
+ */
+index: number, kind: string, id: string, data: string, 
+/**
+ * `data` chỉ là phần đầu.
+ */
+cut: boolean, 
+/**
+ * Mili giây server xin chờ trước khi nối lại.
+ */
+retry: number | null, 
+/**
+ * Kết nối đóng khi sự kiện này chưa gửi xong.
+ */
+unfinished: boolean, };
+
+export type TableCell = { kind: TableCellKind, text: string, 
+/**
+ * `text` chỉ là phần đầu.
+ */
+cut: boolean, };
+
+export type TableCellKind = "missing" | "word" | "text" | "nested";
+
+export type TablePage = { columns: Array<string>, 
+/**
+ * Số dòng khi chưa lọc.
+ */
+rows: number, 
+/**
+ * Số dòng còn lại sau khi lọc.
+ */
+found: number, page: Array<TableRow>, };
+
+export type TableRow = { 
+/**
+ * Dòng thứ mấy trong bản gốc, tính từ 0.
+ */
+index: number, cells: Array<TableCell>, };
 
 export type TestState = "passed" | "failed" | "skipped";
 
@@ -708,6 +849,14 @@ collections: Array<string>, environments: Array<string>, nodes: { [key in string
 
 export type UpdateWorkspace = { name: string, description: string, };
 
+export type ValueKind = "object" | "array" | "string" | "number" | "boolean" | "null";
+
+export type ValuePlace = { 
+/**
+ * `null` khi giá trị do biểu thức lọc tạo ra, không nằm trong response.
+ */
+path: Array<PathPart> | null, kind: ValueKind, };
+
 export type VariableDoc = { name: string, 
 /**
  * Giá trị chung, nằm trong file. Giá trị riêng của máy này để ở nơi khác.
@@ -719,6 +868,67 @@ value: JsonValue | null, description: string,
 secret: boolean, enabled: boolean, };
 
 export type VariableName = { scope: string, name: string, };
+
+export type ViewInfo = { kind: ContentKind, 
+/**
+ * Loại app tự nhận, dù người dùng có chọn loại khác.
+ */
+detected: ContentKind, 
+/**
+ * Tên chuẩn, ví dụ `windows-1258`.
+ */
+charset: string, charsetSource: CharsetSource, 
+/**
+ * Chữ là bản đã làm đẹp.
+ */
+pretty: boolean, problem: ViewProblem | null, 
+/**
+ * Có byte không hợp với bộ mã, đã thay bằng `�`.
+ */
+broken: boolean, 
+/**
+ * Số phần của chữ, xin bằng `response.part`. 0 khi trống hoặc khi nội dung không phải là chữ.
+ */
+parts: number, 
+/**
+ * Số đơn vị UTF-16, tức `length` trong JavaScript.
+ */
+length: number, lines: number, 
+/**
+ * Số kết quả lọc. `null` khi không lọc.
+ */
+results: number | null, 
+/**
+ * Hiện được như một ảnh SVG.
+ */
+svg: boolean, };
+
+export type ViewOf = { 
+/**
+ * Tên của response trong bộ nhớ.
+ */
+id: string, 
+/**
+ * Nguyên giá trị của header `Content-Type`.
+ */
+contentType: string, 
+/**
+ * Loại người dùng chọn. Thiếu thì app tự nhận.
+ */
+kind?: ContentKind, 
+/**
+ * Bộ mã người dùng chọn. Thiếu thì app tự nhận.
+ */
+charset?: string, 
+/**
+ * Phần thụt vào của mỗi cấp. Có thì chữ được làm đẹp nếu app làm được với loại này.
+ */
+indent?: string, filter?: Filter, };
+
+/**
+ * Chỗ đầu tiên không làm đẹp được.
+ */
+export type ViewProblem = { message: string, line: number, column: number, };
 
 export type VisibleParams = { 
 /**
@@ -774,8 +984,18 @@ export interface Api {
   'request.cancel': { params: CancelSend; result: boolean };
   'request.preview': { params: Compose; result: PreviewView };
   'request.send': { params: SendParams; result: SendReport };
+  'response.at': { params: ReadValue; result: ValuePlace | null };
+  'response.bytes': { params: ReadBytes; result: SomeBytes };
+  'response.event': { params: ReadRow; result: string };
+  'response.events': { params: ReadEvents; result: EventPage };
+  'response.part': { params: ReadPart; result: string };
+  'response.row': { params: ReadRow; result: Array<string> };
   'response.save': { params: SaveResponse; result: null };
+  'response.shape': { params: ReadView; result: { [key in string]: Array<string> } };
+  'response.table': { params: ReadTable; result: TablePage | null };
   'response.text': { params: ReadResponse; result: ResponseText };
+  'response.value': { params: ReadValue; result: string | null };
+  'response.view': { params: ReadView; result: ViewInfo };
   'settings.get': { params: Nothing; result: AppSettings };
   'settings.secrets': { params: Nothing; result: Array<string> };
   'settings.set': { params: SetSettings; result: null };

@@ -1,30 +1,40 @@
 //! Các response còn giữ trong bộ nhớ, để giao diện đọc body mà không phải chép cả body qua JSON.
 
+pub(crate) mod cache;
+pub(crate) mod kind;
+mod listing;
+mod read;
+mod save;
+mod view;
+
 use std::{
     collections::{HashMap, VecDeque},
-    path::PathBuf,
     sync::{Arc, Mutex},
 };
 
 use bytes::Bytes;
+use s1post_inspect::charset::decode;
 use s1post_runner::ItemReport;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use super::{
-    request::report::{ContentKind, mime},
-    text::pretty,
+use self::{
+    cache::Cache,
+    kind::{ContentKind, media},
+    view::{View, ViewOf},
 };
+use super::{request::report::mime, text::pretty};
 use crate::{ApiError, Blob, ctx::Ctx, route::Route, space::lock};
 
 /// Tổng dung lượng body được giữ. Vượt quá thì bỏ response cũ nhất.
 const BUDGET: usize = 512 * 1024 * 1024;
 
 pub(crate) fn routes() -> Vec<Route> {
-    vec![
-        Route::new("response.text", text),
-        Route::new("response.save", save),
-    ]
+    let mut routes = vec![Route::new("response.text", text)];
+    routes.extend(read::routes());
+    routes.extend(listing::routes());
+    routes.extend(save::routes());
+    routes
 }
 
 /// Một response đã nhận xong.
@@ -36,16 +46,41 @@ pub(crate) struct StoredResponse {
 }
 
 impl StoredResponse {
-    pub fn blob(&self) -> Blob {
+    fn blob(&self) -> Blob {
+        // Ảnh mà server khai là file chung chung thì trình duyệt không chịu vẽ.
+        let real = media(&self.body).filter(|(kind, _)| *kind == self.kind);
+        let mime = match real {
+            Some((_, mime)) if !self.mime.starts_with("image/") => mime.to_owned(),
+            _ => self.mime.clone(),
+        };
         Blob {
-            mime: self.mime.clone(),
+            mime,
+            bytes: self.body.clone(),
+        }
+    }
+
+    /// Trang HTML đã đổi sang UTF-8. Bộ mã người dùng chọn phải thắng lời khai trong trang.
+    fn page(&self, charset: &str) -> Option<Blob> {
+        Some(Blob {
+            mime: "text/html; charset=utf-8".into(),
+            bytes: decode(&self.body, charset)?.text.into(),
+        })
+    }
+
+    fn picture(&self) -> Blob {
+        Blob {
+            mime: "image/svg+xml".into(),
             bytes: self.body.clone(),
         }
     }
 }
 
 #[derive(Default)]
-pub(crate) struct Responses(Mutex<Recent>);
+pub(crate) struct Responses {
+    recent: Mutex<Recent>,
+    /// Kèm cài đặt nhận dạng lúc đó, vì đổi cài đặt là đổi cách nhìn.
+    views: Cache<(ViewOf, bool), View>,
+}
 
 #[derive(Default)]
 struct Recent {
@@ -72,7 +107,7 @@ impl Responses {
     }
 
     pub fn put(&self, id: &str, response: StoredResponse) {
-        let mut recent = lock(&self.0);
+        let mut recent = lock(&self.recent);
         recent.bytes += response.body.len();
         recent.items.insert(id.to_owned(), Arc::new(response));
         recent.order.push_back(id.to_owned());
@@ -85,8 +120,21 @@ impl Responses {
         }
     }
 
+    /// Nội dung có tên như `response/<id>`, `response/<id>/page/<bộ mã>` hoặc `response/<id>/svg`.
+    pub fn blob(&self, name: &str) -> Option<Blob> {
+        let (id, form) = name
+            .strip_prefix("response/")
+            .map(|name| name.split_once('/').unwrap_or((name, "")))?;
+        let response = self.get(id)?;
+        match form {
+            "" => Some(response.blob()),
+            "svg" => Some(response.picture()),
+            form => response.page(form.strip_prefix("page/")?),
+        }
+    }
+
     pub fn get(&self, id: &str) -> Option<Arc<StoredResponse>> {
-        lock(&self.0).items.get(id).cloned()
+        lock(&self.recent).items.get(id).cloned()
     }
 }
 
@@ -130,19 +178,4 @@ async fn text(ctx: Ctx, params: ReadResponse) -> Result<ResponseText, ApiError> 
         }
     };
     Ok(tokio::task::spawn_blocking(read).await?)
-}
-
-#[derive(Deserialize, TS)]
-struct SaveResponse {
-    id: String,
-    path: PathBuf,
-}
-
-async fn save(ctx: Ctx, params: SaveResponse) -> Result<(), ApiError> {
-    let response = ctx.response(&params.id)?;
-    tokio::fs::write(&params.path, &response.body)
-        .await
-        .map_err(|error| {
-            ApiError::refused(format!("không ghi được {}: {error}", params.path.display()))
-        })
 }

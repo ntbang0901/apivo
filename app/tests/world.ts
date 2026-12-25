@@ -57,6 +57,7 @@ export const appSettings = (change: Partial<AppSettings> = {}): AppSettings => (
   certificates: [],
   caFiles: [],
   tlsKeyLog: '',
+  response: { jsonFirst: false, keepLinkHeaders: false },
   history: { enabled: true, saveResponses: true, keep: 1000 },
   shortcuts: {},
   ...change,

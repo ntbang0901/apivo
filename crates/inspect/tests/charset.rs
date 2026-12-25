@@ -70,3 +70,9 @@ fn bytes_that_do_not_fit_are_reported() {
     assert!(decoded.text.contains('\u{fffd}'));
     assert!(!decode("đủ dấu".as_bytes(), "utf-8").unwrap().broken);
 }
+
+#[test]
+fn a_page_inside_json_does_not_speak_for_it() {
+    let body = br#"{"html": "<meta charset=windows-1258>"}"#;
+    assert_eq!(detect("application/json", body), ("UTF-8", Source::Default));
+}

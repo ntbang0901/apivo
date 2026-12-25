@@ -31,6 +31,7 @@ pub struct AppSettings {
     pub max_response_mb: u32,
     /// Tự thêm header `Cache-Control: no-cache`.
     pub send_no_cache: bool,
+    pub response: ResponseSettings,
     /// Tên header mang mã riêng của mỗi lần gửi. Trống là không gửi.
     pub request_id_header: String,
     pub files: FileSettings,
@@ -60,6 +61,7 @@ impl Default for AppSettings {
             script_timeout_ms: 0,
             max_response_mb: 200,
             send_no_cache: true,
+            response: ResponseSettings::default(),
             request_id_header: String::new(),
             files: FileSettings::default(),
             proxy: ProxySettings::default(),
@@ -243,6 +245,15 @@ impl Default for HistorySettings {
             keep: 1000,
         }
     }
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase", default)]
+pub struct ResponseSettings {
+    /// Thử đọc body như JSON trước, bất kể server khai loại gì.
+    pub json_first: bool,
+    /// Link mở từ response mang theo header của request, chỉ khi cùng máy chủ.
+    pub keep_link_headers: bool,
 }
 
 impl AppSettings {

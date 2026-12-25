@@ -1,11 +1,11 @@
 //! Trình bày lại nội dung chữ cho dễ đọc.
 
-use s1post_inspect::{Problem, json};
+use s1post_inspect::{Problem, json, xml};
 use serde::Deserialize;
 use serde_json::json;
 use ts_rs::TS;
 
-use super::request::report::ContentKind;
+use super::response::kind::ContentKind;
 use crate::{ApiError, ctx::Ctx, route::Route};
 
 pub(crate) fn routes() -> Vec<Route> {
@@ -20,6 +20,7 @@ pub(crate) fn pretty(
 ) -> Option<Result<String, Problem>> {
     match kind {
         ContentKind::Json => Some(json::pretty(text, indent)),
+        ContentKind::Xml => Some(xml::pretty(text, indent)),
         _ => None,
     }
 }

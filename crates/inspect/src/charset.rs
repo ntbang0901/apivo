@@ -29,10 +29,12 @@ pub fn detect(content_type: &str, body: &[u8]) -> (&'static str, Source) {
         return (encoding.name(), Source::Header);
     }
     let head = String::from_utf8_lossy(&body[..body.len().min(2048)]).to_ascii_lowercase();
-    let declared = if head.trim_start().starts_with("<?xml") {
+    // JSON có thể chứa một trang HTML bên trong chuỗi; lời khai trong đó không phải của cả nội dung.
+    let start = head.trim_start();
+    let declared = if start.starts_with("<?xml") {
         let end = head.find("?>").unwrap_or(head.len());
         after(&head[..end], "encoding")
-    } else if head.contains("<meta") {
+    } else if start.starts_with('<') && head.contains("<meta") {
         after(&head, "charset")
     } else {
         None
@@ -66,6 +68,11 @@ fn after<'a>(text: &'a str, name: &str) -> Option<&'a str> {
 
 fn known(label: &str) -> Option<&'static Encoding> {
     Encoding::for_label_no_replacement(label.as_bytes())
+}
+
+/// Tên chuẩn, hoặc `None` khi không biết bộ mã này.
+pub fn name(label: &str) -> Option<&'static str> {
+    known(label).map(Encoding::name)
 }
 
 /// `None` khi không biết bộ mã này.
