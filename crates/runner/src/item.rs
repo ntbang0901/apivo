@@ -17,7 +17,7 @@ use crate::{
     draft::{Draft, sends_body},
     event::{
         ItemOutcome, ItemReport, Reveal, ScriptCount, ScriptFailure, SendFailure, Source,
-        TestReport,
+        TestReport, hops,
     },
     host::ScriptHost,
     plan::{Step, StepScript},
@@ -200,24 +200,18 @@ impl Work<'_> {
             .session
             .deliver(&draft, signer, settings.send, info, self.turn.source())
             .await;
+        let first = hops(&sent)
+            .first()
+            .map(|hop| (&hop.request.url, &hop.request.headers));
+        self.request = view::request(&def, first);
         match sent {
             Ok(exchange) => {
-                let first = exchange
-                    .hops()
-                    .next()
-                    .map(|hop| (&hop.request.url, &hop.request.headers));
-                self.request = view::request(&def, first);
                 let cookies = self.cookies(&exchange.last().request.url);
                 self.run_scripts(Phase::Test, Some(view::response(&exchange)), cookies)
                     .await;
                 ItemOutcome::Answered(exchange)
             }
             Err(error) => {
-                let first = error
-                    .hops
-                    .first()
-                    .map(|hop| (&hop.request.url, &hop.request.headers));
-                self.request = view::request(&def, first);
                 let Request { url, .. } = draft.unsigned();
                 self.test_without_response(self.cookies(&url)).await;
                 ItemOutcome::Failed(error)
