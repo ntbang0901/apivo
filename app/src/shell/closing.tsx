@@ -1,10 +1,11 @@
 import { t } from '@/i18n';
 import { docOf } from '@/state/docs';
 import { useSettings } from '@/state/settings';
-import { removeTab, type TabData } from '@/state/tabs';
+import { removeTab, reopenClosedTab, type TabData } from '@/state/tabs';
 import { Button } from '@/ui/Button';
 import { Dialog } from '@/ui/Dialog';
 import { openDialog } from '@/ui/dialogs';
+import { toast } from '@/ui/toast';
 import { save, shownName } from './saving';
 
 const unsavedName = ({ type, id }: TabData) => {
@@ -29,7 +30,17 @@ export async function closeTabs(tabs: TabData[]): Promise<boolean> {
       }
     }
   }
-  for (const tab of closing) removeTab(tab);
+  const keeps = !useSettings.getState().confirmClose;
+  for (const tab of closing) removeTab(tab, keeps);
+  if (keeps && unsaved.length) {
+    toast(t('Đã giữ lại thay đổi chưa lưu của {count} tab', { count: unsaved.length }), {
+      description: t('Mở lại tab là thấy tiếp.'),
+      action: {
+        label: t('Mở lại'),
+        run: () => unsaved.forEach((tab) => void reopenClosedTab(tab)),
+      },
+    });
+  }
   return true;
 }
 

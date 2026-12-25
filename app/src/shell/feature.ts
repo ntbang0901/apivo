@@ -5,21 +5,13 @@ import { useDocs } from '@/state/docs';
 import { closeWorkspace } from '@/state/session';
 import { changeSettings, useSettings } from '@/state/settings';
 import { openSettings } from '@/state/settingsPage';
-import {
-  activeItem,
-  allTabs,
-  reopenClosedTab,
-  selectAt,
-  selectNeighbour,
-  splitTab,
-  useTabs,
-} from '@/state/tabs';
+import { activeItem, allTabs } from '@/state/tabs';
 import { toggleArea } from './areas';
 import { openPalette } from './CommandPalette';
-import { closeTabs } from './closing';
 import { ItemLabel, ItemTab } from './ItemTab';
 import type { Command, Feature } from './registry';
 import { save, saveAs } from './saving';
+import { tabCommands } from './tabCommands';
 import { pickAndOpen, startCreating } from './workspaces';
 
 const ZOOM = { min: 60, max: 200, step: 10 };
@@ -34,24 +26,12 @@ const withItem = (work: (id: string) => unknown) => () => {
   if (id) return work(id);
 };
 const hasItem = () => activeItem() !== null;
-const hasTab = () => useTabs.getState().active !== null;
 
 async function saveAll(): Promise<void> {
   for (const { type, id } of allTabs()) {
     if (type === 'item' && useDocs.getState().docs[id]?.dirty && !(await save(id))) return;
   }
 }
-
-const numbered = Array.from({ length: 9 }, (_, index): Command => {
-  const last = index === 8;
-  return {
-    id: `tab.${index + 1}`,
-    title: () => (last ? t('Tới tab cuối') : t('Tới tab thứ {number}', { number: index + 1 })),
-    shortcut: `Mod+${index + 1}`,
-    hidden: true,
-    run: () => selectAt(last ? -1 : index),
-  };
-});
 
 const commands: Command[] = [
   {
@@ -101,56 +81,6 @@ const commands: Command[] = [
     shortcut: 'Mod+Alt+S',
     menu: ['file', 320],
     run: saveAll,
-  },
-  {
-    id: 'tab.close',
-    title: () => t('Đóng tab'),
-    shortcut: 'Mod+W',
-    enabled: hasTab,
-    menu: ['file', 400],
-    run: closeActive,
-  },
-  {
-    id: 'tab.closeAll',
-    title: () => t('Đóng tất cả tab'),
-    enabled: hasTab,
-    menu: ['file', 410],
-    run: () => closeTabs(allTabs()),
-  },
-  {
-    id: 'tab.reopen',
-    title: () => t('Mở lại tab vừa đóng'),
-    shortcut: 'Mod+Shift+T',
-    menu: ['file', 420],
-    run: reopenClosedTab,
-  },
-  {
-    id: 'tab.next',
-    title: () => t('Tab kế tiếp'),
-    shortcut: 'Mod+Shift+]',
-    menu: ['window', 100],
-    run: () => selectNeighbour(1),
-  },
-  {
-    id: 'tab.previous',
-    title: () => t('Tab phía trước'),
-    shortcut: 'Mod+Shift+[',
-    menu: ['window', 110],
-    run: () => selectNeighbour(-1),
-  },
-  {
-    id: 'tab.splitRight',
-    title: () => t('Tách tab sang phải'),
-    enabled: hasTab,
-    menu: ['window', 200],
-    run: () => splitActive('right'),
-  },
-  {
-    id: 'tab.splitDown',
-    title: () => t('Tách tab xuống dưới'),
-    enabled: hasTab,
-    menu: ['window', 210],
-    run: () => splitActive('bottom'),
   },
   {
     id: 'view.sidebar',
@@ -233,18 +163,8 @@ const commands: Command[] = [
     menu: ['file', 510],
     run: closeWorkspace,
   },
-  ...numbered,
+  ...tabCommands,
 ];
-
-function closeActive(): Promise<boolean> | undefined {
-  const { active } = useTabs.getState();
-  return active ? closeTabs([active]) : undefined;
-}
-
-function splitActive(region: 'right' | 'bottom'): void {
-  const { active } = useTabs.getState();
-  if (active) splitTab(active, region);
-}
 
 function swapLayout(): void {
   const { requestLayout } = useSettings.getState();

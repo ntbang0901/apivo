@@ -1,15 +1,25 @@
 import clsx from 'clsx';
-import { X } from 'lucide-react';
-import type { MouseEvent, ReactElement } from 'react';
+import { Pin, X } from 'lucide-react';
+import type { ComponentProps, MouseEvent, ReactElement } from 'react';
 import type { TabRenderProps } from 'react-resizable-panels';
 import { t } from '@/i18n';
 import { useDocs } from '@/state/docs';
-import { allTabs, pinTab, splitTab, type TabData, tabKey, tabsets, useTabs } from '@/state/tabs';
+import { keepTab, type TabData, tabsetOf, togglePin } from '@/state/tabs';
 import { ContextMenu, Menu, type MenuEntry } from '@/ui/Menu';
-import { closeTabs } from './closing';
+import { Tooltip } from '@/ui/Tooltip';
 import { contributions, findCommand, runCommand } from './registry';
 import { shortcutOf } from './shortcuts';
 import styles from './TabHandle.module.css';
+import {
+  closableTabs,
+  dropChanges,
+  isRequest,
+  othersOf,
+  rightOf,
+  savedTabs,
+  tabWork,
+} from './tabActions';
+import { labelOf, tabAddress, tabName, tabPlace } from './tabNames';
 
 interface Props {
   tab: TabData;
@@ -17,76 +27,123 @@ interface Props {
 }
 
 export function TabHandle({ tab, handle }: Props) {
-  const dirty = useDocs(({ docs }) => tab.type === 'item' && Boolean(docs[tab.id]?.dirty));
   const kind = contributions('tabs').find(({ type }) => type === tab.type);
   if (!kind) return <div {...handle} />;
-  const Label = kind.label;
-  const close = (event: MouseEvent) => {
-    event.stopPropagation();
-    void closeTabs([tab]);
-  };
   return (
     <ContextMenu items={() => tabMenu(tab, kind.menu?.(tab) ?? [])}>
-      {/* biome-ignore lint/a11y/noStaticElementInteractions: `handle` mang theo role="tab" và bàn phím */}
-      <div
-        {...handle}
-        className={clsx(handle.className, tab.preview && styles.temporary)}
-        onAuxClick={(event) => event.button === 1 && close(event)}
-        onDoubleClick={() => pinTab(tab)}
-      >
-        <Label tab={tab} />
-        <button
-          type="button"
-          tabIndex={-1}
-          aria-label={dirty ? t('Đóng tab, có thay đổi chưa lưu') : t('Đóng tab')}
-          className={clsx(styles.close, dirty && styles.dirty)}
-          onClick={close}
-        >
-          <X size={13} aria-hidden />
-        </button>
-      </div>
+      <Body tab={tab} handle={handle} />
     </ContextMenu>
   );
 }
 
-function tabMenu(tab: TabData, own: MenuEntry[]): MenuEntry[] {
-  const all = allTabs();
-  const key = tabKey(tab);
-  const set = tabsets(useTabs.getState().model.root).find(({ tabs }) =>
-    tabs.some(({ id }) => id === key),
+/** Nhận thêm những gì menu chuột phải gắn vào. */
+function Body({ tab, handle, className, ...menu }: Props & ComponentProps<'div'>) {
+  const Label = labelOf(tab);
+  return (
+    <Tooltip content={<About tab={tab} />}>
+      {/* biome-ignore lint/a11y/noStaticElementInteractions: `handle` mang theo role="tab" và bàn phím */}
+      <div
+        {...menu}
+        {...handle}
+        className={clsx(
+          handle.className,
+          className,
+          tab.preview && styles.temporary,
+          tab.pinned && styles.pinned,
+        )}
+        onAuxClick={(event) => event.button === 1 && void tabWork.close(tab)}
+        onDoubleClick={() => keepTab(tab)}
+      >
+        {Label && <Label tab={tab} />}
+        <CornerButton tab={tab} />
+      </div>
+    </Tooltip>
   );
-  const inSet = set?.tabs.map(({ data }) => data) ?? [];
-  const after = inSet.slice(inSet.findIndex((other) => tabKey(other) === key) + 1);
-  const close = findCommand('tab.close');
+}
+
+/** Nút đóng, dấu chưa lưu, hoặc cái ghim. */
+function CornerButton({ tab }: { tab: TabData }) {
+  const dirty = useDocs(({ docs }) => tab.type === 'item' && Boolean(docs[tab.id]?.dirty));
+  const label = tab.pinned
+    ? t('Bỏ ghim tab')
+    : dirty
+      ? t('Đóng tab, có thay đổi chưa lưu')
+      : t('Đóng tab');
+  const Icon = tab.pinned ? Pin : X;
+  const act = (event: MouseEvent) => {
+    event.stopPropagation();
+    if (tab.pinned) togglePin(tab);
+    else void tabWork.close(tab);
+  };
+  return (
+    <button
+      type="button"
+      tabIndex={-1}
+      aria-label={label}
+      className={clsx(styles.close, dirty && styles.dirty)}
+      onClick={act}
+    >
+      <Icon size={13} aria-hidden />
+    </button>
+  );
+}
+
+function About({ tab }: { tab: TabData }) {
+  const lines = [tabPlace(tab), tabAddress(tab)].filter(Boolean);
+  return (
+    <span className={styles.about}>
+      <span className={styles.full}>{tabName(tab)}</span>
+      {lines.map((line) => (
+        <span key={line} className={styles.line}>
+          {line}
+        </span>
+      ))}
+    </span>
+  );
+}
+
+function tabMenu(tab: TabData, own: MenuEntry[]): MenuEntry[] {
+  const alone = (tabsetOf(tab)?.tabs.length ?? 0) < 2;
+  const draft = tab.type === 'item' ? useDocs.getState().docs[tab.id] : undefined;
+  const keys = (id: string) => {
+    const command = findCommand(id);
+    return command && shortcutOf(command);
+  };
+  const run = (work: (tab: TabData) => unknown) => () => void work(tab);
   return [
-    {
-      label: t('Đóng'),
-      shortcut: close && shortcutOf(close),
-      onSelect: () => void closeTabs([tab]),
-    },
+    { label: t('Đóng'), shortcut: keys('tab.close'), onSelect: run(tabWork.close) },
     {
       label: t('Đóng các tab khác'),
-      disabled: all.length < 2,
-      onSelect: () => void closeTabs(all.filter((other) => tabKey(other) !== key)),
+      disabled: othersOf(tab).length === 0,
+      onSelect: run(tabWork.closeOthers),
     },
     {
       label: t('Đóng các tab bên phải'),
-      disabled: after.length === 0,
-      onSelect: () => void closeTabs(after),
+      disabled: rightOf(tab).length === 0,
+      onSelect: run(tabWork.closeRight),
     },
-    { label: t('Đóng tất cả'), onSelect: () => void closeTabs(all) },
+    {
+      label: t('Đóng các tab đã lưu'),
+      disabled: savedTabs().length === 0,
+      onSelect: run(tabWork.closeSaved),
+    },
+    {
+      label: t('Đóng tất cả'),
+      disabled: closableTabs().length === 0,
+      onSelect: run(tabWork.closeAll),
+    },
     '-',
-    {
-      label: t('Tách sang phải'),
-      disabled: inSet.length < 2,
-      onSelect: () => splitTab(tab, 'right'),
-    },
-    {
-      label: t('Tách xuống dưới'),
-      disabled: inSet.length < 2,
-      onSelect: () => splitTab(tab, 'bottom'),
-    },
-    tab.preview && { label: t('Giữ tab này'), onSelect: () => pinTab(tab) },
+    { label: tab.pinned ? t('Bỏ ghim tab') : t('Ghim tab'), onSelect: run(togglePin) },
+    tab.preview && { label: t('Giữ tab này'), onSelect: run(keepTab) },
+    isRequest(tab) && { label: t('Nhân đôi tab'), onSelect: run(tabWork.duplicate) },
+    draft?.dirty &&
+      draft.saved !== null && {
+        label: t('Bỏ thay đổi chưa lưu'),
+        onSelect: () => void dropChanges(tab.id),
+      },
+    '-',
+    { label: t('Tách sang phải'), disabled: alone, onSelect: run(tabWork.splitRight) },
+    { label: t('Tách xuống dưới'), disabled: alone, onSelect: run(tabWork.splitDown) },
     own.some(Boolean) && '-',
     ...own,
   ];

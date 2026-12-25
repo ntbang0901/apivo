@@ -30,6 +30,22 @@
   display: none;
 }
 
+.wrap .header {
+  height: auto;
+  min-height: 36px;
+}
+
+.wrap .list {
+  flex-wrap: wrap;
+  height: auto;
+  overflow: visible;
+}
+
+.wrap .toolbar {
+  align-self: flex-start;
+  height: 36px;
+}
+
 .tab {
   position: relative;
   display: flex;
@@ -89,9 +105,13 @@
 
 .toolbar {
   display: flex;
-  flex: none;
+  flex: 1 0 auto;
   align-items: center;
   padding: 0 6px;
+}
+
+.all {
+  margin-left: auto;
 }
 
 .panels {

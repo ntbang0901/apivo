@@ -1,0 +1,27 @@
+.popup {
+  position: fixed;
+  top: 14vh;
+  left: 50%;
+  z-index: var(--z-popup);
+  width: min(520px, 92vw);
+  max-height: 60vh;
+  overflow-y: auto;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-3);
+  transform: translateX(-50%);
+  /* Bấm nhanh rồi thả ngay thì không nháy danh sách lên. */
+  animation: appear 0s 140ms both;
+}
+
+@keyframes appear {
+  from {
+    visibility: hidden;
+  }
+
+  to {
+    visibility: visible;
+  }
+}
