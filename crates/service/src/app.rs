@@ -157,6 +157,7 @@ impl App {
     }
 
     pub(crate) fn set_settings(&self, settings: AppSettings) -> Result<(), ApiError> {
+        let settings = settings.complete();
         settings.save(self.db())?;
         *self
             .0

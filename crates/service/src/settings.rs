@@ -1,7 +1,7 @@
 use std::collections::BTreeMap;
 
 use s1post_local::Db;
-use s1post_store::SendSettings;
+use s1post_store::{HttpChoice, SendSettings};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -56,7 +56,7 @@ impl Default for AppSettings {
             confirm_close: true,
             auto_save: false,
             editor: EditorSettings::default(),
-            send: SendSettings::default(),
+            send: standard_send(),
             script_timeout_ms: 0,
             max_response_mb: 200,
             send_no_cache: true,
@@ -69,6 +69,48 @@ impl Default for AppSettings {
             history: HistorySettings::default(),
             shortcuts: BTreeMap::new(),
         }
+    }
+}
+
+/// Ghi rõ từng mục thay vì để trống, để giao diện nói được mặc định đang là gì. Các giá trị này
+/// trùng với cách gửi của engine khi không đặt gì.
+fn standard_send() -> SendSettings {
+    SendSettings {
+        http_version: Some(HttpChoice::Http1),
+        verify_tls: Some(true),
+        follow_redirects: Some(true),
+        max_redirects: Some(10),
+        keep_method: Some(false),
+        keep_authorization: Some(false),
+        send_referer: Some(true),
+        encode_url: Some(true),
+        use_cookies: Some(true),
+        always_send_body: Some(false),
+        lenient_parsing: Some(false),
+        server_cipher_order: Some(false),
+        timeout_ms: Some(0),
+        ..SendSettings::default()
+    }
+}
+
+/// Mục để trống nhận lại giá trị mặc định.
+fn complete(send: SendSettings) -> SendSettings {
+    let standard = standard_send();
+    SendSettings {
+        http_version: send.http_version.or(standard.http_version),
+        verify_tls: send.verify_tls.or(standard.verify_tls),
+        follow_redirects: send.follow_redirects.or(standard.follow_redirects),
+        max_redirects: send.max_redirects.or(standard.max_redirects),
+        keep_method: send.keep_method.or(standard.keep_method),
+        keep_authorization: send.keep_authorization.or(standard.keep_authorization),
+        send_referer: send.send_referer.or(standard.send_referer),
+        encode_url: send.encode_url.or(standard.encode_url),
+        use_cookies: send.use_cookies.or(standard.use_cookies),
+        always_send_body: send.always_send_body.or(standard.always_send_body),
+        lenient_parsing: send.lenient_parsing.or(standard.lenient_parsing),
+        server_cipher_order: send.server_cipher_order.or(standard.server_cipher_order),
+        timeout_ms: send.timeout_ms.or(standard.timeout_ms),
+        ..send
     }
 }
 
@@ -207,9 +249,15 @@ impl AppSettings {
     pub(crate) fn load(db: &Db) -> Result<Self, ApiError> {
         let saved = db.state("", KEY)?;
         // Bản cũ có mục không còn đọc được thì quay về mặc định, còn hơn không mở được app.
-        Ok(saved
+        let settings: Self = saved
             .and_then(|value| serde_json::from_value(value).ok())
-            .unwrap_or_default())
+            .unwrap_or_default();
+        Ok(settings.complete())
+    }
+
+    pub(crate) fn complete(mut self) -> Self {
+        self.send = complete(self.send);
+        self
     }
 
     pub(crate) fn save(&self, db: &Db) -> Result<(), ApiError> {

@@ -371,7 +371,10 @@ async fn history_can_be_opened_again_without_keeping_secrets() {
     let text = bench
         .call("response.text", json!({ "id": opened["report"]["id"] }))
         .await;
-    assert_eq!(text, json!({ "text": "{\"ma\": 7}", "kind": "json", "pretty": false }));
+    assert_eq!(
+        text,
+        json!({ "text": "{\"ma\": 7}", "kind": "json", "pretty": false })
+    );
     assert!(!list.to_string().contains("rat-kin"));
     assert!(!opened.to_string().contains("rat-kin"));
 }
