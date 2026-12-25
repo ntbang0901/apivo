@@ -255,6 +255,7 @@ groups! {
     script_variables_kept
     script_variables_types
     script_visualizer
+    script_visualizer_edited
     variables
     variables_typed
 }
