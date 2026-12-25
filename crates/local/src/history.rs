@@ -66,6 +66,18 @@ pub struct HistoryFilter {
     pub limit: Option<u32>,
 }
 
+/// Một địa chỉ đã gửi, gộp mọi lần gửi giống nhau.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SentAddress {
+    pub method: String,
+    pub url: String,
+    pub item: Option<String>,
+    /// ID của lần gửi mới nhất.
+    pub last: i64,
+    pub at: i64,
+    pub times: u32,
+}
+
 const COLUMNS: &str = "id, at, item, name, method, url, status, elapsed, size, error, source, kept";
 const PAGE: u32 = 200;
 
@@ -156,6 +168,47 @@ impl Db {
             request: serde_json::from_str(&request)?,
             report: serde_json::from_str(&report)?,
         }))
+    }
+
+    /// Các địa chỉ đã gửi có chứa `text`, không phân biệt hoa thường. Mới gửi đứng trước, lấy nhiều nhất
+    /// `limit` địa chỉ.
+    pub fn sent_addresses(
+        &self,
+        workspace: &str,
+        text: &str,
+        limit: u32,
+    ) -> Result<Vec<SentAddress>, DbError> {
+        let connection = self.lock();
+        let mut query = connection.prepare_cached(
+            "SELECT method, url, item, max(id), max(at), count(*)
+             FROM history INDEXED BY history_by_address
+             WHERE workspace = ?1 AND instr(lower(url), lower(?2))
+             GROUP BY method, url, item
+             ORDER BY max(at) DESC LIMIT ?3",
+        )?;
+        let rows = query.query_map(params![workspace, text, limit], |row| {
+            Ok(SentAddress {
+                method: row.get(0)?,
+                url: row.get(1)?,
+                item: row.get(2)?,
+                last: row.get(3)?,
+                at: row.get(4)?,
+                times: row.get(5)?,
+            })
+        })?;
+        Ok(rows.collect::<Result<_, _>>()?)
+    }
+
+    /// Request như lúc bấm gửi, không đọc kết quả đi kèm.
+    pub fn history_request(&self, id: i64) -> Result<Option<(Value, Option<String>)>, DbError> {
+        let found = self
+            .lock()
+            .prepare_cached("SELECT request, item FROM history WHERE id = ?1")?
+            .query_row([id], |row| Ok((row.get::<_, String>(0)?, row.get(1)?)))
+            .optional()?;
+        found
+            .map(|(request, item)| Ok((serde_json::from_str(&request)?, item)))
+            .transpose()
     }
 
     /// Trống khi response không có body.

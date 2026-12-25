@@ -181,6 +181,15 @@ export type CreateWorkspace = { path: string, name: string, };
 export type Created = { id: string, };
 
 /**
+ * Chỗ không chuyển được, hoặc người dùng phải tự làm nốt.
+ */
+export type CurlNote = { 
+/**
+ * Ví dụ `lệnh 2`. Trống khi chỉ có một lệnh.
+ */
+place: string, text: string, };
+
+/**
  * Một phần tử của workspace.
  */
 export type Doc = { "kind": "collection" } & CollectionDoc | { "kind": "folder" } & FolderDoc | { "kind": "request" } & RequestDoc | { "kind": "environment" } & EnvironmentDoc;
@@ -412,6 +421,10 @@ secret: boolean, };
  * Một cấp chứa request, và những gì request được hưởng từ cấp đó.
  */
 export type ParentLevel = { id: string, kind: Kind, name: string, headers: Array<Field>, auth: AuthDoc | null, scripts: Scripts, settings: SendSettings, };
+
+export type ParseCurl = { text: string, };
+
+export type ParsedCurl = { requests: Array<RequestDoc>, notes: Array<CurlNote>, };
 
 /**
  * Một phần của body `multipart/form-data`.
@@ -656,6 +669,24 @@ export type States = { app: { [key in string]: JsonValue },
  */
 workspace: { [key in string]: JsonValue }, };
 
+export type SuggestUrls = { text: string, limit: number, 
+/**
+ * ID của request đang mở, để không gợi ý chính nó.
+ */
+except?: string, };
+
+export type SuggestedRequest = { 
+/**
+ * Còn nguyên `{{biến}}`, kể cả khi gợi ý đến từ lịch sử.
+ */
+doc: RequestDoc, 
+/**
+ * Nơi request đó lấy biến và xác thực. `null` khi nó đứng riêng hoặc nơi đó không còn.
+ */
+parent: string | null, };
+
+export type TakeSuggestion = { source: UrlSource, };
+
 export type TestState = "passed" | "failed" | "skipped";
 
 export type TestView = { name: string, state: TestState, message: string | null, 
@@ -708,6 +739,21 @@ collections: Array<string>, environments: Array<string>, nodes: { [key in string
 
 export type UpdateWorkspace = { name: string, description: string, };
 
+/**
+ * Nơi lấy ra cả request khi người dùng chọn.
+ */
+export type UrlSource = { "type": "history", id: number, at: number, } | { "type": "item", id: string, 
+/**
+ * Tên từ collection xuống tới request.
+ */
+path: Array<string>, };
+
+export type UrlSuggestion = { method: string, 
+/**
+ * Địa chỉ để hiện, đã che những giá trị giống bí mật.
+ */
+url: string, source: UrlSource, };
+
 export type VariableDoc = { name: string, 
 /**
  * Giá trị chung, nằm trong file. Giá trị riêng của máy này để ở nơi khác.
@@ -752,6 +798,7 @@ export interface Api {
   'app.info': { params: Nothing; result: AppInfo };
   'console.clear': { params: Nothing; result: null };
   'console.list': { params: Nothing; result: Array<ConsoleEntry> };
+  'curl.parse': { params: ParseCurl; result: ParsedCurl };
   'draft.list': { params: Nothing; result: { [key in string]: JsonValue } };
   'draft.remove': { params: RemoveDraft; result: null };
   'draft.save': { params: SaveDraft; result: null };
@@ -782,6 +829,8 @@ export interface Api {
   'settings.setSecret': { params: SetSecret; result: null };
   'state.all': { params: Nothing; result: States };
   'state.set': { params: SetState; result: null };
+  'suggest.request': { params: TakeSuggestion; result: SuggestedRequest };
+  'suggest.urls': { params: SuggestUrls; result: Array<UrlSuggestion> };
   'text.format': { params: FormatText; result: string };
   'trash.empty': { params: Nothing; result: null };
   'trash.list': { params: Nothing; result: Array<TrashEntry> };

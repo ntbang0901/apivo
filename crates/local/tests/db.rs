@@ -1,4 +1,6 @@
-use s1post_local::{Db, DbError, FileKey, HistoryFilter, Key, KeySource, NewHistory, SecretInfo};
+use s1post_local::{
+    Db, DbError, FileKey, HistoryFilter, Key, KeySource, NewHistory, SecretInfo, SentAddress,
+};
 use serde_json::json;
 
 fn sent(url: &str) -> NewHistory {
@@ -103,6 +105,38 @@ fn history_opens_again_with_its_body() {
     db.remove_history(&[id]).unwrap();
     assert!(db.history_detail(id).unwrap().is_none());
     assert!(db.history_body(id).unwrap().is_empty());
+}
+
+#[test]
+fn sent_addresses_are_counted_once_each() {
+    let db = Db::in_memory().unwrap();
+    let mut last = 0;
+    for (at, url, item) in [
+        (1, "https://a.test/Orders?q=Sách", Some("x")),
+        (3, "https://a.test/Orders?q=Sách", Some("x")),
+        (2, "https://a.test/Orders?q=Sách", None),
+        (4, "https://a.test/users", None),
+    ] {
+        let new = NewHistory {
+            at,
+            item: item.map(str::to_owned),
+            ..sent(url)
+        };
+        last = db.add_history("w", &new).unwrap();
+    }
+    db.add_history("khac", &sent("https://a.test/orders"))
+        .unwrap();
+    let found = db.sent_addresses("w", "ORDERS?q=Sách", 9).unwrap();
+    let brief = |address: &SentAddress| (address.item.clone(), address.at, address.times);
+    assert_eq!(brief(&found[0]), (Some("x".into()), 3, 2));
+    assert_eq!(brief(&found[1]), (None, 2, 1));
+    assert_eq!(found.len(), 2);
+    assert_eq!(db.sent_addresses("w", "a.test", 1).unwrap()[0].at, 4);
+
+    let (request, item) = db.history_request(last).unwrap().unwrap();
+    assert_eq!(request["url"], "https://a.test/users");
+    assert_eq!(item, None);
+    assert!(db.history_request(99).unwrap().is_none());
 }
 
 #[test]

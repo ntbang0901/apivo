@@ -21,14 +21,14 @@ use std::{
 
 use rusqlite::Connection;
 
-pub use history::{HistoryDetail, HistoryEntry, HistoryFilter, NewHistory};
+pub use history::{HistoryDetail, HistoryEntry, HistoryFilter, NewHistory, SentAddress};
 pub use seal::{FileKey, Key, KeyError, KeySource};
 pub use secrets::{SecretInfo, SecretRow};
 pub use trash::TrashEntry;
 pub use workspaces::RecentWorkspace;
 
 /// Mỗi phần tử đưa dữ liệu lên thêm một phiên bản. Chỉ thêm vào cuối, không sửa cái đã phát hành.
-const MIGRATIONS: [&str; 1] = [include_str!("schema/1.sql")];
+const MIGRATIONS: [&str; 2] = [include_str!("schema/1.sql"), include_str!("schema/2.sql")];
 
 #[derive(Debug, thiserror::Error)]
 pub enum DbError {
