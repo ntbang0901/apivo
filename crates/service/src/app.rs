@@ -1,7 +1,7 @@
 use std::{
     collections::HashMap,
     fs, io,
-    path::PathBuf,
+    path::{Path, PathBuf},
     sync::{Arc, Mutex, OnceLock, PoisonError, RwLock, Weak},
 };
 
@@ -173,6 +173,12 @@ impl App {
 
     pub(crate) fn space(&self, id: &str) -> Option<Arc<Space>> {
         self.spaces().get(id).cloned()
+    }
+
+    /// Workspace đang mở ở thư mục này, dù cửa sổ nào mở.
+    pub(crate) fn space_at(&self, root: &Path) -> Option<Arc<Space>> {
+        let spaces = self.spaces();
+        spaces.values().find(|space| space.root == root).cloned()
     }
 
     pub(crate) fn add_space(&self, space: Arc<Space>) {

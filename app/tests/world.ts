@@ -58,6 +58,7 @@ export const appSettings = (change: Partial<AppSettings> = {}): AppSettings => (
   caFiles: [],
   tlsKeyLog: '',
   history: { enabled: true, saveResponses: true, keep: 1000 },
+  trashDays: 30,
   shortcuts: {},
   ...change,
 });

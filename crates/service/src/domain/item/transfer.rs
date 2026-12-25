@@ -1,0 +1,350 @@
+//! Chuyển và chép phần tử giữa hai workspace.
+
+use std::{collections::HashSet, path::Path};
+
+use s1post_store::{Doc, Kind, Place, StoreError, Tree, Workspace};
+use serde::{Deserialize, Serialize};
+use ts_rs::TS;
+
+use super::Spot;
+use crate::{ApiError, ctx::Ctx, domain::trash, route::Route};
+
+pub(super) fn routes() -> Vec<Route> {
+    vec![
+        Route::new("item.copyTo", copy_to),
+        Route::new("item.moveTo", move_to),
+        Route::new("item.undoTransfer", undo),
+    ]
+}
+
+#[derive(Clone, Deserialize, TS)]
+#[ts(optional_fields)]
+struct Transfer {
+    ids: Vec<String>,
+    /// Thư mục của workspace đang chứa chúng. Bỏ trống là workspace đang mở.
+    from: Option<String>,
+    /// Thư mục của workspace nhận. Bỏ trống là workspace đang mở.
+    to: Option<String>,
+    place: Spot,
+    /// Environment chép theo. Cái nào nơi nhận đã có thì để nguyên cái của nơi nhận.
+    environments: Vec<String>,
+}
+
+/// Các biến bí mật mà giá trị không đi theo.
+#[derive(Clone, Serialize, TS)]
+pub(super) struct LeftSecrets {
+    /// Tên collection hoặc environment chứa chúng.
+    pub name: String,
+    pub variables: Vec<String>,
+}
+
+#[derive(Serialize, TS)]
+struct Transferred {
+    /// ID ở nơi nhận, cùng thứ tự với `ids` đã gửi.
+    ids: Vec<String>,
+    /// Mọi thứ đã thêm vào nơi nhận, gồm cả environment.
+    created: Vec<String>,
+    /// ID trong thùng rác của những gì đã rời workspace cũ.
+    trash: Vec<String>,
+    /// Số bản liên kết ở lại, đã được tách ra thành request riêng.
+    detached: usize,
+    secrets: Vec<LeftSecrets>,
+}
+
+async fn copy_to(ctx: Ctx, params: Transfer) -> Result<Transferred, ApiError> {
+    let (source, target) = ends(&ctx, &params).await?;
+    let mut load = pack(&source, &params).await?;
+    load.items = load.items.iter().map(Tree::with_new_ids).collect();
+    deliver(&source, &target, load, params.place).await
+}
+
+async fn move_to(ctx: Ctx, params: Transfer) -> Result<Transferred, ApiError> {
+    let (source, target) = ends(&ctx, &params).await?;
+    if source.space()?.root == target.space()?.root {
+        return Err(ApiError::invalid(
+            "các phần tử này đang ở chính workspace đó",
+        ));
+    }
+    let load = pack(&source, &params).await?;
+    let ids: Vec<String> = load.old.clone();
+    let mut done = deliver(&source, &target, load, params.place).await?;
+    let folder = trash::folder(&source)?;
+    let (thrown, failure) = source
+        .files(move |files| Ok(trash::throw(files, &ids, &folder)))
+        .await?;
+    done.trash = trash::remember(&source, &thrown)?;
+    done.detached = thrown.iter().map(|one| one.removed.detached).sum();
+    if let Some(error) = failure {
+        // Nơi cũ không bỏ ra được thì coi như chưa chuyển, để không thứ gì nằm ở hai nơi.
+        take_back(&source, &target, &done.created, &done.trash).await?;
+        return Err(error.into());
+    }
+    Ok(done)
+}
+
+async fn ends(ctx: &Ctx, params: &Transfer) -> Result<(Ctx, Ctx), ApiError> {
+    Ok((
+        ctx.at(params.from.clone()).await?,
+        ctx.at(params.to.clone()).await?,
+    ))
+}
+
+/// Những gì sắp rời khỏi một workspace.
+struct Load {
+    old: Vec<String>,
+    items: Vec<Tree>,
+    environments: Vec<Tree>,
+}
+
+async fn pack(source: &Ctx, params: &Transfer) -> Result<Load, ApiError> {
+    let params = params.clone();
+    source
+        .files(move |files| {
+            let wanted: HashSet<&String> = params.ids.iter().collect();
+            // Chọn cả folder lẫn thứ bên trong thì thứ bên trong đi cùng folder.
+            let is_outer = |id: &&String| {
+                let line = files.lineage(id);
+                !line.iter().skip(1).any(|entry| wanted.contains(&entry.id))
+            };
+            let old: Vec<String> = params.ids.iter().filter(is_outer).cloned().collect();
+            old.iter().try_for_each(|id| all_readable(files, id))?;
+            let items = trees(files, &old)?;
+            let mut environments: Vec<String> = vec![];
+            for id in &params.environments {
+                for id in environment_line(files, id) {
+                    if !environments.contains(&id) && !old.contains(&id) {
+                        environments.push(id);
+                    }
+                }
+            }
+            Ok(Load {
+                items,
+                environments: trees(files, &environments)?,
+                old,
+            })
+        })
+        .await
+}
+
+/// File hỏng không chép được, và bỏ sót nó trong im lặng thì người dùng tưởng đã chuyển đủ.
+fn all_readable(files: &Workspace, id: &str) -> Result<(), StoreError> {
+    let entry = files.get(id)?;
+    if entry.problem.is_some() {
+        return Err(StoreError::Refused(format!(
+            "file của “{}” đang có lỗi nên chưa chuyển được; hãy sửa file {} trước",
+            entry.doc.name(),
+            entry.path.display()
+        )));
+    }
+    let mut children = entry.children.iter();
+    children.try_for_each(|id| all_readable(files, id))
+}
+
+fn trees(files: &Workspace, ids: &[String]) -> Result<Vec<Tree>, StoreError> {
+    ids.iter().map(|id| files.tree(id)).collect()
+}
+
+/// Environment và những environment nó lấy biến từ đó, cái gốc đứng đầu.
+fn environment_line(files: &Workspace, id: &str) -> Vec<String> {
+    let mut line = vec![];
+    let mut next = Some(id.to_owned());
+    while let Some(id) = next.take_if(|id| !line.contains(id)) {
+        if let Ok(entry) = files.get(&id)
+            && let Doc::Environment(doc) = entry.doc.as_ref()
+        {
+            line.push(id);
+            next = doc.extends.clone();
+        }
+    }
+    line.reverse();
+    line
+}
+
+async fn deliver(
+    source: &Ctx,
+    target: &Ctx,
+    load: Load,
+    place: Spot,
+) -> Result<Transferred, ApiError> {
+    let Load {
+        old,
+        items,
+        environments,
+    } = load;
+    let bin = trash::folder(target)?.join("dang-chuyen");
+    let spare = bin.clone();
+    let added = target
+        .files(move |files| {
+            let mut added = Added::default();
+            let done = added.fill(files, &old, &items, &environments, place.into());
+            if let Err(error) = done {
+                added.drop_all(files, &spare);
+                return Err(error);
+            }
+            Ok(added)
+        })
+        .await?;
+    let secrets = match carry_values(source, target, &added.scopes).await {
+        Ok(secrets) => secrets,
+        Err(error) => {
+            let undo = move |files: &mut Workspace| {
+                added.drop_all(files, &bin);
+                Ok(())
+            };
+            target.files(undo).await?;
+            return Err(error);
+        }
+    };
+    Ok(Transferred {
+        ids: added.ids,
+        created: added.created,
+        trash: vec![],
+        detached: 0,
+        secrets,
+    })
+}
+
+#[derive(Default)]
+struct Added {
+    ids: Vec<String>,
+    created: Vec<String>,
+    /// ID cũ và mới của những nơi có biến.
+    scopes: Vec<(String, String)>,
+}
+
+impl Added {
+    fn fill(
+        &mut self,
+        files: &mut Workspace,
+        old: &[String],
+        items: &[Tree],
+        environments: &[Tree],
+        mut place: Place,
+    ) -> Result<(), StoreError> {
+        for tree in environments {
+            if files.get(&tree.id).is_err() {
+                let id = files.insert(tree, &Place::default())?;
+                self.scopes.push((tree.id.clone(), id.clone()));
+                self.created.push(id);
+            }
+        }
+        for (old, tree) in old.iter().zip(items) {
+            let tree = with_known_environments(files, tree);
+            let id = files.insert(&tree, &place)?;
+            place.index = place.index.map(|index| index + 1);
+            if matches!(tree.doc.kind(), Kind::Collection | Kind::Environment) {
+                self.scopes.push((old.clone(), id.clone()));
+            }
+            self.ids.push(id.clone());
+            self.created.push(id);
+        }
+        Ok(())
+    }
+
+    /// Hỏng giữa chừng thì nơi nhận phải y như chưa có gì xảy ra.
+    fn drop_all(&self, files: &mut Workspace, bin: &Path) {
+        for id in self.created.iter().rev() {
+            let _ = files.remove(id, bin);
+        }
+        let _ = std::fs::remove_dir_all(bin);
+    }
+}
+
+/// Collection chỉ được nhắc tới những environment mà nơi nhận có.
+fn with_known_environments(files: &Workspace, tree: &Tree) -> Tree {
+    let mut tree = tree.clone();
+    if let Doc::Collection(doc) = tree.doc.as_ref()
+        && !doc.environments.is_empty()
+    {
+        let mut doc = doc.clone();
+        doc.environments.retain(|id| files.get(id).is_ok());
+        tree.doc = Doc::Collection(doc).into();
+    }
+    tree
+}
+
+/// Giá trị riêng của máy này đi theo, trừ giá trị bí mật. Trả về những bí mật bị để lại.
+async fn carry_values(
+    source: &Ctx,
+    target: &Ctx,
+    scopes: &[(String, String)],
+) -> Result<Vec<LeftSecrets>, ApiError> {
+    let from = &source.space()?.id;
+    let to = &target.space()?.id;
+    for (old, new) in scopes {
+        for (name, value) in source.db().local_values(from, old)? {
+            target
+                .db()
+                .set_local_value(to, new, &name, value.as_ref())?;
+        }
+    }
+    let ids: Vec<String> = scopes.iter().map(|(old, _)| old.clone()).collect();
+    left_secrets(source, ids).await
+}
+
+pub(super) async fn left_secrets(
+    source: &Ctx,
+    scopes: Vec<String>,
+) -> Result<Vec<LeftSecrets>, ApiError> {
+    let named = source
+        .files(move |files| {
+            let mut named = vec![];
+            for id in scopes {
+                named.push((files.get(&id)?.doc.name().to_owned(), id));
+            }
+            Ok(named)
+        })
+        .await?;
+    let mut left = vec![];
+    for (name, id) in named {
+        let saved = source.db().secrets(&source.secret_owner(&id)?)?;
+        if !saved.is_empty() {
+            left.push(LeftSecrets {
+                name,
+                variables: saved.into_iter().map(|row| row.name).collect(),
+            });
+        }
+    }
+    Ok(left)
+}
+
+#[derive(Deserialize, TS)]
+#[ts(optional_fields)]
+struct UndoTransfer {
+    from: Option<String>,
+    to: Option<String>,
+    created: Vec<String>,
+    trash: Vec<String>,
+}
+
+/// Đưa về như trước lần chuyển. Bản ở nơi nhận vào thùng rác, vì có thể nó đã được sửa thêm.
+async fn undo(ctx: Ctx, params: UndoTransfer) -> Result<(), ApiError> {
+    let source = ctx.at(params.from).await?;
+    let target = ctx.at(params.to).await?;
+    take_back(&source, &target, &params.created, &params.trash).await
+}
+
+async fn take_back(
+    source: &Ctx,
+    target: &Ctx,
+    created: &[String],
+    trashed: &[String],
+) -> Result<(), ApiError> {
+    // Đưa về trước rồi mới bỏ ở nơi nhận, để lỡ hỏng thì vẫn còn ít nhất một bản trong cây.
+    for id in trashed.iter().rev() {
+        trash::bring_back(source, id).await?;
+    }
+    let folder = trash::folder(target)?;
+    let created = created.to_vec();
+    let (thrown, failure) = target
+        .files(move |files| {
+            let here: Vec<String> = created
+                .into_iter()
+                .filter(|id| files.get(id).is_ok())
+                .collect();
+            Ok(trash::throw(files, &here, &folder))
+        })
+        .await?;
+    trash::remember(target, &thrown)?;
+    failure.map_or(Ok(()), |error| Err(error.into()))
+}

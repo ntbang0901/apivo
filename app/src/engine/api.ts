@@ -65,6 +65,10 @@ caFiles: Array<string>,
  */
 tlsKeyLog: string, history: HistorySettings, 
 /**
+ * Số ngày giữ thứ đã xóa trong thùng rác, 0 là giữ mãi.
+ */
+trashDays: number, 
+/**
  * Phím tắt người dùng đổi: tên lệnh sang tổ hợp phím. Chuỗi trống là tắt phím tắt đó.
  */
 shortcuts: { [key in string]: string }, };
@@ -368,6 +372,15 @@ export type Kind = "collection" | "folder" | "request" | "environment";
 
 export type Language = "vi" | "en";
 
+/**
+ * Các biến bí mật mà giá trị không đi theo.
+ */
+export type LeftSecrets = { 
+/**
+ * Tên collection hoặc environment chứa chúng.
+ */
+name: string, variables: Array<string>, };
+
 export type Level = "log" | "info" | "warn" | "error" | "debug";
 
 /**
@@ -411,6 +424,27 @@ export type Moved = {
  * Chỗ cũ của mọi phần tử đã đổi chỗ, để hoàn tác bằng `item.putBack`.
  */
 undo: Array<Placed>, };
+
+/**
+ * Một environment có biến mà các phần tử sắp chuyển đang dùng.
+ */
+export type NeededEnvironment = { id: string, name: string, color: string, 
+/**
+ * Tên các biến được dùng tới.
+ */
+uses: Array<string>, 
+/**
+ * Tên các biến bí mật có giá trị trên máy này. Giá trị của chúng sẽ không đi theo.
+ */
+secrets: Array<string>, 
+/**
+ * Nơi nhận đã có environment này.
+ */
+exists: boolean, };
+
+export type Needs = { environments: Array<NeededEnvironment>, secrets: Array<LeftSecrets>, };
+
+export type NeedsOf = { ids: Array<string>, from?: string, to?: string, };
 
 export type NodesParams = { ids: Array<string>, };
 
@@ -462,6 +496,11 @@ export type Placed = { id: string, parent: string | null,
  */
 order: number | null, };
 
+/**
+ * Những chỗ đặt được phần tử trong một workspace: collection và folder.
+ */
+export type Places = { collections: Array<string>, nodes: { [key in string]: TreeNode }, };
+
 export type PreviewHeader = { name: string, value: string, secret: boolean, 
 /**
  * App tự thêm, người dùng không gõ.
@@ -506,6 +545,12 @@ export type ReadResponse = { id: string,
  * Phần thụt vào của mỗi cấp. Có thì trả về bản đã làm đẹp, nếu đọc được nội dung.
  */
 indent?: string, };
+
+export type ReadTrash = { id: string, 
+/**
+ * Phần tử nằm trong đó.
+ */
+item: string, };
 
 /**
  * Một workspace đã từng mở trên máy này.
@@ -604,7 +649,17 @@ export type RestoreItem = { id: string,
 /**
  * Bỏ trống là về chỗ cũ.
  */
-place?: Spot, };
+place?: Spot, 
+/**
+ * Thư mục của workspace nhận. Bỏ trống là workspace cũ.
+ */
+workspace?: string, };
+
+export type Restored = { id: string, 
+/**
+ * ID của workspace đang chứa nó.
+ */
+workspace: string, };
 
 export type SaveDraft = { id: string, draft: JsonValue, };
 
@@ -740,10 +795,73 @@ certificates: Array<CertificateView>, };
  */
 export type TrafficSource = "request" | "login" | "script" | "nested";
 
+export type Transfer = { ids: Array<string>, 
 /**
- * Một phần tử đang nằm trong thùng rác.
+ * Thư mục của workspace đang chứa chúng. Bỏ trống là workspace đang mở.
  */
-export type TrashEntry = { id: string, removedAt: number, kind: string, name: string, };
+from?: string, 
+/**
+ * Thư mục của workspace nhận. Bỏ trống là workspace đang mở.
+ */
+to?: string, place: Spot, 
+/**
+ * Environment chép theo. Cái nào nơi nhận đã có thì để nguyên cái của nơi nhận.
+ */
+environments: Array<string>, };
+
+export type Transferred = { 
+/**
+ * ID ở nơi nhận, cùng thứ tự với `ids` đã gửi.
+ */
+ids: Array<string>, 
+/**
+ * Mọi thứ đã thêm vào nơi nhận, gồm cả environment.
+ */
+created: Array<string>, 
+/**
+ * ID trong thùng rác của những gì đã rời workspace cũ.
+ */
+trash: Array<string>, 
+/**
+ * Số bản liên kết ở lại, đã được tách ra thành request riêng.
+ */
+detached: number, secrets: Array<LeftSecrets>, };
+
+/**
+ * Những gì nằm trong một thứ đã xóa, để xem trước khi đưa về.
+ */
+export type TrashContent = { 
+/**
+ * ID của phần tử ngoài cùng.
+ */
+root: string, nodes: Array<TreeNode>, };
+
+export type TrashId = { id: string, };
+
+/**
+ * Một thứ đã xóa.
+ */
+export type TrashItem = { id: string, kind: Kind, name: string, removedAt: number, 
+/**
+ * Lúc tự xóa hẳn. `null` khi được giữ mãi.
+ */
+expiresAt: number | null, 
+/**
+ * Số phần tử nằm bên trong.
+ */
+inside: number, 
+/**
+ * Tên các cấp từng chứa nó, collection đứng đầu.
+ */
+trail: Array<string>, 
+/**
+ * ID của cấp trực tiếp chứa nó.
+ */
+parent: string | null, workspace: string, workspaceName: string, 
+/**
+ * `null` khi không còn thấy thư mục của workspace đó.
+ */
+workspacePath: string | null, };
 
 /**
  * Một phần tử trong cây, chỉ gồm những gì sidebar cần hiện.
@@ -767,6 +885,8 @@ export type TreeView = {
  * ID theo thứ tự hiện trong sidebar.
  */
 collections: Array<string>, environments: Array<string>, nodes: { [key in string]: TreeNode }, };
+
+export type UndoTransfer = { from?: string, to?: string, created: Array<string>, trash: Array<string>, };
 
 export type UpdateWorkspace = { name: string, description: string, };
 
@@ -807,6 +927,12 @@ shadowed: boolean, };
 
 export type VisualizerView = { template: string, data: JsonValue, options: JsonValue, };
 
+export type WorkspaceAt = { 
+/**
+ * Thư mục của workspace.
+ */
+path: string, };
+
 export type WorkspaceInfo = { id: string, name: string, path: string, description: string, };
 
 /** Tham số và kết quả của từng phương thức. */
@@ -823,12 +949,16 @@ export interface Api {
   'history.open': { params: HistoryId; result: OpenedHistory };
   'history.remove': { params: RemoveHistory; result: null };
   'import.formats': { params: Nothing; result: Array<FormatInfo> };
+  'item.copyTo': { params: Transfer; result: Transferred };
   'item.create': { params: CreateItem; result: Created };
   'item.duplicate': { params: DuplicateItem; result: Created };
   'item.insert': { params: InsertTree; result: Created };
   'item.lineage': { params: ItemId; result: Array<ParentLevel> };
   'item.link': { params: MoveItems; result: CreatedItems };
   'item.move': { params: MoveItems; result: Moved };
+  'item.moveTo': { params: Transfer; result: Transferred };
+  'item.needs': { params: NeedsOf; result: Needs };
+  'item.places': { params: WorkspaceAt; result: Places };
   'item.putBack': { params: PutBack; result: null };
   'item.read': { params: ItemId; result: ItemView };
   'item.relink': { params: Relink; result: null };
@@ -836,6 +966,7 @@ export interface Api {
   'item.rename': { params: RenameItem; result: Saved };
   'item.save': { params: SaveItem; result: Saved };
   'item.tree': { params: ItemId; result: ItemTree };
+  'item.undoTransfer': { params: UndoTransfer; result: null };
   'request.cancel': { params: CancelSend; result: boolean };
   'request.preview': { params: Compose; result: PreviewView };
   'request.send': { params: SendParams; result: SendReport };
@@ -848,10 +979,11 @@ export interface Api {
   'state.all': { params: Nothing; result: States };
   'state.set': { params: SetState; result: null };
   'text.format': { params: FormatText; result: string };
-  'trash.empty': { params: Nothing; result: null };
-  'trash.list': { params: Nothing; result: Array<TrashEntry> };
+  'trash.list': { params: Nothing; result: Array<TrashItem> };
+  'trash.peek': { params: TrashId; result: TrashContent };
   'trash.purge': { params: PurgeItems; result: null };
-  'trash.restore': { params: RestoreItem; result: Created };
+  'trash.read': { params: ReadTrash; result: Doc };
+  'trash.restore': { params: RestoreItem; result: Restored };
   'variables.dynamic': { params: Nothing; result: Array<DynamicVariable> };
   'variables.forget': { params: VariableName; result: null };
   'variables.local': { params: ScopeId; result: Array<LocalValue> };

@@ -8,6 +8,7 @@ use ts_rs::TS;
 use crate::{
     ApiError,
     ctx::Ctx,
+    domain::trash,
     route::{Nothing, Route},
     space::Space,
 };
@@ -123,6 +124,7 @@ fn enter(ctx: &Ctx, files: Workspace) -> Result<WorkspaceInfo, ApiError> {
     }
     ctx.db()
         .remember_workspace(&info.id, &info.path, &info.name)?;
+    trash::sweep(&ctx.app);
     Ok(info)
 }
 

@@ -1,16 +1,19 @@
 //! Đọc và sửa từng phần tử của cây.
 
+mod survey;
+mod transfer;
+
 use s1post_store::{
-    AuthDoc, Doc, Entry, Field, Kind, Place, Placed, Removed, Scripts, SendSettings, StoreError,
-    Tree, Workspace,
+    AuthDoc, Doc, Entry, Field, Kind, Place, Placed, Scripts, SendSettings, StoreError, Tree,
+    Workspace,
 };
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::{ApiError, AppEvent, ctx::Ctx, domain::trash, route::Route};
+use crate::{ApiError, ctx::Ctx, domain::trash, route::Route};
 
 pub(crate) fn routes() -> Vec<Route> {
-    vec![
+    let mut routes = vec![
         Route::new("item.read", read),
         Route::new("item.lineage", lineage),
         Route::new("item.save", save),
@@ -24,7 +27,10 @@ pub(crate) fn routes() -> Vec<Route> {
         Route::new("item.remove", remove),
         Route::new("item.tree", tree),
         Route::new("item.insert", insert),
-    ]
+    ];
+    routes.extend(survey::routes());
+    routes.extend(transfer::routes());
+    routes
 }
 
 #[derive(Deserialize, TS)]
@@ -305,31 +311,16 @@ struct RemovedItems {
 
 async fn remove(ctx: Ctx, params: RemoveItems) -> Result<RemovedItems, ApiError> {
     let folder = trash::folder(&ctx)?;
-    let (removed, failure): (Vec<Removed>, _) = ctx
-        .files(move |files| {
-            let mut removed = vec![];
-            for id in &params.ids {
-                match files.remove(id, &folder) {
-                    Ok(item) => removed.push(item),
-                    // Phần tử nằm trong một folder vừa bị xóa thì đã đi cùng folder đó.
-                    Err(StoreError::NotFound(_)) if !removed.is_empty() => {}
-                    Err(error) => return Ok((removed, Some(error))),
-                }
-            }
-            Ok((removed, None))
-        })
+    let (thrown, failure) = ctx
+        .files(move |files| Ok(trash::throw(files, &params.ids, &folder)))
         .await?;
     // Hỏng giữa chừng thì những gì đã xóa vẫn phải nằm trong thùng rác để lấy lại được.
-    let trash = removed
-        .iter()
-        .map(|item| trash::remember(&ctx, item))
-        .collect::<Result<_, _>>()?;
-    ctx.emit(AppEvent::TrashChanged);
+    let trash = trash::remember(&ctx, &thrown)?;
     match failure {
         Some(error) => Err(error.into()),
         None => Ok(RemovedItems {
             trash,
-            detached: removed.iter().map(|item| item.detached).sum(),
+            detached: thrown.iter().map(|one| one.removed.detached).sum(),
         }),
     }
 }

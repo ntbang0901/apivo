@@ -1,4 +1,4 @@
-use std::sync::Arc;
+use std::{path::PathBuf, sync::Arc};
 
 use s1post_local::Db;
 use s1post_store::{StoreError, Workspace};
@@ -34,6 +34,31 @@ impl Ctx {
         let app = self.app.clone();
         let done = tokio::task::spawn_blocking(move || space.edit(&app, work)).await?;
         Ok(done?)
+    }
+
+    /// Làm việc với một workspace khác, theo thư mục của nó. Nó đang mở thì dùng chung, chưa mở thì
+    /// chỉ mở cho việc này.
+    pub async fn at(&self, root: Option<String>) -> Result<Self, ApiError> {
+        let Some(root) = root.map(PathBuf::from) else {
+            return Ok(self.clone());
+        };
+        if let Some(space) = self.app.space_at(&root) {
+            return Ok(Self {
+                app: self.app.clone(),
+                space: Some(space),
+            });
+        }
+        if !Workspace::is_workspace(&root) {
+            return Err(ApiError::not_found(format!(
+                "không thấy workspace ở {}",
+                root.display()
+            )));
+        }
+        let files = tokio::task::spawn_blocking(move || Workspace::open(root)).await??;
+        Ok(Self {
+            app: self.app.clone(),
+            space: Some(Space::open(&self.app, files)?),
+        })
     }
 
     /// Báo cho mọi cửa sổ đang mở workspace này.
