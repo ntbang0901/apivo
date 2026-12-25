@@ -73,6 +73,7 @@ async fn infinite_loops_outside_the_main_body_stop_too() {
     for source in [
         "setTimeout(() => { for (;;); }, 1);",
         "Promise.resolve().then(() => { for (;;); });",
+        // Không trả về Promise, vì chuỗi Promise chờ nhau sẽ làm hết bộ nhớ trước khi hết giờ.
         "const again = () => { Promise.resolve().then(again); }; again();",
         "await null; for (;;);",
         "pm.test('a', () => { for (;;); });",
@@ -161,6 +162,11 @@ async fn using_too_much_memory_is_an_error() {
         "pm.test('a', () => {}); 'x'.repeat(500 * 1024 * 1024);",
         // Từng miếng nhỏ, nên lúc hết thì không còn chỗ cho cả câu báo lỗi.
         "pm.test('a', () => {}); globalThis.list = null; for (;;) globalThis.list = { list: globalThis.list };",
+        // Bộ nhớ đã được trả lại hết khi lỗi về tới nơi báo.
+        "pm.test('a', () => {}); let list = null; for (;;) list = { list };",
+        "pm.test('a', () => {}); setTimeout(() => { let list = null; for (;;) list = { list }; });",
+        "pm.test('a', () => {}); await null; const all = []; for (;;) all.push({});",
+        "pm.test('a', () => {}); const again = () => Promise.resolve().then(again); again();",
     ] {
         let outcome = engine
             .run(script(source), Arc::new(FakeHost::default()))
@@ -294,12 +300,29 @@ async fn bodies_of_forgotten_responses_are_released() {
 
 #[tokio::test]
 async fn test_that_uses_too_much_memory_says_so() {
-    let source = "pm.test('a', () => { globalThis.l = []; for (;;) l.push('a' + l.length); });";
-    let (outcome, _) = run(source).await;
-    let TestStatus::Failed(error) = &outcome.tests[0].status else {
-        panic!("{:?}", outcome.tests);
-    };
-    assert!(error.message.contains("bộ nhớ"), "{error}");
+    for source in [
+        "pm.test('a', () => { globalThis.l = []; for (;;) l.push('a' + l.length); });",
+        "pm.test('a', () => { let list = null; for (;;) list = { list }; });",
+        "pm.test('a', async () => { await null; const all = []; for (;;) all.push({}); });",
+    ] {
+        let (outcome, _) = run(source).await;
+        let TestStatus::Failed(error) = &outcome.tests[0].status else {
+            panic!("{:?}", outcome.tests);
+        };
+        assert!(error.message.contains("bộ nhớ"), "{source}: {error}");
+    }
+}
+
+#[tokio::test]
+async fn throwing_null_is_not_a_memory_problem() {
+    for source in [
+        "throw null;",
+        "Promise.reject(null);",
+        "const a = new Array(1e5).fill({}); throw null;",
+    ] {
+        let (outcome, _) = run(source).await;
+        assert_eq!(error_of(&outcome), "Error: null", "{source}");
+    }
 }
 
 #[tokio::test]
