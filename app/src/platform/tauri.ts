@@ -15,6 +15,13 @@ import { showMenuBar } from './tauriMenu';
 const from = (start: string | undefined) => (start ? { defaultPath: start } : {});
 const onMac = /Mac/.test(navigator.platform);
 
+/** Toàn màn hình thì macOS giấu nút đóng cửa sổ, nên thanh tiêu đề không phải chừa chỗ nữa. */
+async function markFullscreen(): Promise<void> {
+  const isFull = await getCurrentWindow().isFullscreen();
+  document.documentElement.toggleAttribute('data-fullscreen', isFull);
+}
+if (onMac) void getCurrentWindow().onResized(() => void markFullscreen());
+
 export const tauriPlatform: Platform = {
   hasTrafficLights: onMac,
   pickFolder: ({ title, start }) =>

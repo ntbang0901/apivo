@@ -12,6 +12,7 @@
     "format": "biome check --write .",
     "test": "vitest run",
     "e2e": "cargo build -p s1post-bridge && vite build && playwright test",
+    "native": "vite build && cargo build -p s1post-bridge -p s1post-app --features s1post-app/selftest && playwright test -c playwright.native.config.ts",
     "bindings": "S1POST_WRITE_BINDINGS=1 cargo test -p s1post-service --test bindings",
     "tauri": "tauri"
   },

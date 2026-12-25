@@ -1,0 +1,61 @@
+use std::{
+    env,
+    path::PathBuf,
+    sync::{Arc, Mutex, PoisonError},
+};
+
+use s1post_local::FileKey;
+use s1post_service::{ApiError, App, Events, Options};
+use tauri::{AppHandle, Emitter, Manager};
+
+/// Chạy app trên một thư mục dữ liệu khác, ví dụ khi thử.
+const DATA: &str = "S1POST_DATA";
+
+/// Phần ruột, được mở ở lời gọi đầu tiên. Mở hỏng thì lời gọi đó báo lý do ra giao diện, và lần gọi
+/// sau thử mở lại.
+#[derive(Default)]
+pub struct Engine(Mutex<Option<App>>);
+
+impl Engine {
+    pub fn open(&self, handle: &AppHandle) -> Result<App, ApiError> {
+        let mut opened = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        if let Some(app) = &*opened {
+            return Ok(app.clone());
+        }
+        let data_dir = data_dir(handle)?;
+        let app = App::start(Options {
+            key: Arc::new(FileKey(data_dir.join("key"))),
+            data_dir,
+        })?;
+        tauri::async_runtime::spawn(forward(app.events(), handle.clone()));
+        *opened = Some(app.clone());
+        Ok(app)
+    }
+
+    pub fn opened(&self) -> Option<App> {
+        self.0
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
+    }
+}
+
+fn data_dir(handle: &AppHandle) -> Result<PathBuf, ApiError> {
+    if let Some(dir) = env::var_os(DATA) {
+        return Ok(dir.into());
+    }
+    let dir = handle.path().app_data_dir().map_err(ApiError::internal)?;
+    // Bản đang phát triển không được đụng vào dữ liệu thật.
+    Ok(if cfg!(debug_assertions) {
+        dir.join("dev")
+    } else {
+        dir
+    })
+}
+
+async fn forward(mut events: Events, handle: AppHandle) {
+    while let Some(envelope) = events.next().await {
+        // Chỉ hỏng khi cửa sổ đang đóng.
+        let _ = handle.emit("engine", envelope);
+    }
+}

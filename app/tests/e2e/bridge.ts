@@ -21,8 +21,9 @@ export interface Bridge {
   stop(): Promise<void>;
 }
 
-export async function startBridge(): Promise<Bridge> {
-  const folder = await mkdtemp(join(tmpdir(), 's1post-e2e-'));
+/** Có `kept` thì dùng thư mục đó và để nó lại sau khi tắt. */
+export async function startBridge(kept?: string): Promise<Bridge> {
+  const folder = kept ?? (await mkdtemp(join(tmpdir(), 's1post-e2e-')));
   const child = spawn(
     program,
     [
@@ -60,7 +61,7 @@ export async function startBridge(): Promise<Bridge> {
       const ended = new Promise((done) => child.once('exit', done));
       child.stdin.end();
       await ended;
-      await rm(folder, { recursive: true, force: true });
+      if (!kept) await rm(folder, { recursive: true, force: true });
     },
   };
 }

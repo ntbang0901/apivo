@@ -1,6 +1,8 @@
 [workspace]
 resolver = "3"
-members = ["crates/*"]
+members = ["crates/*", "app/src-tauri"]
+# Cửa sổ cần giao diện đã build sẵn và nhiều thư viện nặng, nên chỉ build khi gọi đích danh.
+default-members = ["crates/*"]
 
 [workspace.package]
 version = "0.1.0"
