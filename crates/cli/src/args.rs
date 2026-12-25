@@ -77,9 +77,9 @@ pub struct RunArgs {
     /// Giới hạn cho cả lần chạy
     #[arg(long, value_name = "THỜI GIAN", value_parser = duration, help_heading = "Nhịp chạy")]
     pub timeout: Option<Duration>,
-    /// Dừng ở chỗ hỏng đầu tiên
-    #[arg(long, value_name = "KIỂU", num_args = 0..=1, default_missing_value = "failure", value_parser = ["failure", "folder"], hide_possible_values = true, help_heading = "Nhịp chạy")]
-    pub bail: Option<String>,
+    /// Dừng ở chỗ hỏng đầu tiên. "folder" thì test hỏng vẫn chạy tiếp, chỉ dừng khi không gửi được hoặc script lỗi
+    #[arg(long, value_name = "KIỂU", num_args = 0..=1, default_missing_value = "failure", value_delimiter = ',', hide_possible_values = true, help_heading = "Nhịp chạy")]
+    pub bail: Vec<Bail>,
 
     #[command(flatten)]
     pub network: NetworkArgs,
@@ -383,6 +383,12 @@ pub enum Color {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, ValueEnum)]
+pub enum Bail {
+    Failure,
+    Folder,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, ValueEnum)]
 pub enum ReporterKind {
     Cli,
     Json,
@@ -605,8 +611,10 @@ mod tests {
 
     #[test]
     fn bail_takes_an_optional_value() {
-        assert_eq!(run(&["c.json", "--bail"]).bail.as_deref(), Some("failure"));
-        assert_eq!(run(&["c.json"]).bail, None);
+        assert_eq!(run(&["c.json", "--bail"]).bail, [Bail::Failure]);
+        assert_eq!(run(&["c.json"]).bail, []);
+        let both = run(&["c.json", "--bail", "folder,failure"]).bail;
+        assert_eq!(both, [Bail::Folder, Bail::Failure]);
     }
 
     #[test]

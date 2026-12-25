@@ -167,14 +167,13 @@ pub struct SendFailure {
 impl ItemReport {
     /// Có test hỏng, script lỗi, hoặc không gửi được kể cả từ script. Mã HTTP 4xx, 5xx không tính là hỏng.
     pub fn failed(&self) -> bool {
-        self.stops_the_run() || !self.send_failures.is_empty()
+        self.has_error() || self.failed_tests().next().is_some() || !self.send_failures.is_empty()
     }
 
-    /// Như Postman và Newman, `pm.sendRequest` hỏng không làm lần chạy dừng sớm.
-    pub(crate) fn stops_the_run(&self) -> bool {
-        self.error().is_some()
-            || !self.script_errors.is_empty()
-            || self.failed_tests().next().is_some()
+    /// Không gửi được hoặc script lỗi. `pm.sendRequest` hỏng không tính ở đây, vì như Postman và Newman nó không làm
+    /// lần chạy dừng sớm.
+    pub(crate) fn has_error(&self) -> bool {
+        self.error().is_some() || !self.script_errors.is_empty()
     }
 
     /// Lý do request không có câu trả lời.

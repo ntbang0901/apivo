@@ -62,6 +62,7 @@ pub(crate) struct Session {
     pub settings: Settings,
     pub require_variables: bool,
     pub stop_on_failure: bool,
+    pub stop_on_error: bool,
     pub preview: bool,
     pub listener: Arc<dyn Listener>,
     pub reminders: Reminders,
@@ -71,6 +72,11 @@ pub(crate) struct Session {
 }
 
 impl Session {
+    /// Lần chạy có dừng ở request đang gặp những chỗ hỏng này không.
+    pub fn stops_at(&self, has_error: bool, has_failed_test: bool) -> bool {
+        self.stop_on_failure && (has_error || has_failed_test) || self.stop_on_error && has_error
+    }
+
     pub fn emit(&self, event: Event) {
         self.listener.on(&event);
     }

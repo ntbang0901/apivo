@@ -69,6 +69,8 @@ pub struct RunOptions {
     /// Cài đặt gửi cho cả lần chạy. Cài đặt trong collection thắng.
     pub settings: Settings,
     pub stop_on_failure: bool,
+    /// Chỉ dừng khi không gửi được hoặc script lỗi, test hỏng vẫn chạy tiếp.
+    pub stop_on_error: bool,
     /// Không gửi request còn biến chưa khai báo.
     pub require_variables: bool,
     pub retry: Option<Retry>,

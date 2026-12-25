@@ -228,7 +228,8 @@ impl Work<'_> {
     /// Postman vẫn chạy script test khi request không gửi được, và có script dựa vào điều đó để thử
     /// lại hay rẽ sang request khác. Request do script gọi thì không: lỗi về thẳng script đã gọi nó.
     async fn test_without_response(&mut self, cookies: Vec<CookieView>) {
-        if self.turn.depth == 0 && !self.session.stop_on_failure && !self.session.preview {
+        let stops = self.session.stops_at(true, false);
+        if self.turn.depth == 0 && !stops && !self.session.preview {
             self.run_scripts(Phase::Test, None, cookies).await;
         }
     }
@@ -267,16 +268,18 @@ impl Work<'_> {
                 return Flow::Skip;
             }
             // Bình thường thì script lỗi không chặn các script sau nó, giống Postman.
-            if self.session.stop_on_failure && self.has_failed() {
+            if self.is_stopped() {
                 return Flow::Stop;
             }
         }
         Flow::Continue
     }
 
-    fn has_failed(&self) -> bool {
+    fn is_stopped(&self) -> bool {
         let failed = |test: &TestReport| matches!(test.result.status, TestStatus::Failed(_));
-        !self.script_errors.is_empty() || self.tests.iter().any(failed)
+        let has_error = !self.script_errors.is_empty();
+        self.session
+            .stops_at(has_error, self.tests.iter().any(failed))
     }
 
     fn context(

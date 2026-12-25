@@ -86,6 +86,7 @@ impl Runner {
             settings: options.settings,
             require_variables: options.require_variables,
             stop_on_failure: options.stop_on_failure,
+            stop_on_error: options.stop_on_error,
             preview: options.preview,
             listener,
             reminders: Reminders::default(),
@@ -186,7 +187,8 @@ impl Run<'_> {
         let Finished {
             mut report, next, ..
         } = self.attempt_until_good(at, iteration).await;
-        let step = if report.stops_the_run() && self.session.stop_on_failure {
+        let failed_test = report.failed_tests().next().is_some();
+        let step = if self.session.stops_at(report.has_error(), failed_test) {
             Step::EndRun
         } else {
             self.follow(next, at, &report.item)

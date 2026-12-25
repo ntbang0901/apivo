@@ -226,6 +226,29 @@ async fn every_warning_of_a_request_is_in_its_report() {
 }
 
 #[tokio::test]
+async fn stopping_on_errors_only_goes_past_a_failed_test() {
+    let server = Server::start();
+    let test = after("pm.test('t', () => { throw new Error('x'); });");
+    let items = [
+        scripted("A", "/a", &[test]),
+        scripted("B", "/b", &[after("không_có();")]),
+        get("C", "/c"),
+    ];
+    let ran = go(&server, &items, |options| options.stop_on_error = true).await;
+    assert_eq!(ran.names(), ["A", "B"]);
+    assert_eq!(ran.outcome.end, RunEnd::StoppedOnFailure);
+}
+
+#[tokio::test]
+async fn stopping_on_errors_only_sends_nothing_after_a_broken_first_script() {
+    let server = Server::start();
+    let items = [scripted("A", "/a", &[before("không_có();"), after("")])];
+    let ran = go(&server, &items, |options| options.stop_on_error = true).await;
+    assert_eq!(server.trail(), "");
+    assert_eq!(ran.outcome.end, RunEnd::StoppedOnFailure);
+}
+
+#[tokio::test]
 async fn an_error_status_is_not_a_failure_by_itself() {
     let server = Server::with_replies(&json!({"/a": {"status": 500}}));
     let ran = go(&server, &[get("A", "/a"), get("B", "/b")], |options| {

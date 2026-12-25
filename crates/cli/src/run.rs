@@ -17,7 +17,7 @@ use time::UtcOffset;
 use tokio::signal::ctrl_c;
 
 use crate::{
-    args::{ReporterKind, RunArgs},
+    args::{Bail, ReporterKind, RunArgs},
     clock,
     ledger::Ledger,
     masks::Masks,
@@ -119,7 +119,8 @@ pub async fn run(args: RunArgs, offset: UtcOffset) -> Result<u8> {
             delay: args.delay_request,
             limits: network::limits(&args.network, left),
             settings: network::settings(&args.network),
-            stop_on_failure: args.bail.is_some(),
+            stop_on_failure: args.bail.contains(&Bail::Failure),
+            stop_on_error: args.bail.contains(&Bail::Folder),
             require_variables: args.variables.require_variables,
             retry: network::retry(&args.network, false),
             preview: args.network.dry_run,
