@@ -10,6 +10,7 @@ import { App } from './shell/App';
 import { shell } from './shell/feature';
 import { register } from './shell/registry';
 import { startAutosave } from './state/autosave';
+import { saveBeforeLeaving } from './state/leaving';
 import { start } from './state/session';
 
 const TOKEN = 'token';
@@ -36,6 +37,7 @@ async function joinEngine(): Promise<void> {
 
 register(shell, ...FEATURES);
 await joinEngine();
+saveBeforeLeaving();
 startAutosave();
 void start();
 const root = document.getElementById('root');

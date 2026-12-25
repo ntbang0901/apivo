@@ -5,6 +5,7 @@ import { t } from '@/i18n';
 import { blankRequest, type DocOf } from './blank';
 import { equal } from './equal';
 import { onEngine } from './events';
+import { writeLater } from './later';
 import { nodeOf } from './tree';
 
 /** Một phần tử đang mở để sửa. */
@@ -29,7 +30,6 @@ interface DocsState {
 export const useDocs = create<DocsState>(() => ({ docs: {}, problems: {} }));
 
 const SAVE_DELAY = 400;
-const waiting = new Map<string, ReturnType<typeof setTimeout>>();
 const loading = new Map<string, Promise<void>>();
 const saving = new Set<string>();
 
@@ -44,19 +44,12 @@ function put(doc: OpenDoc): void {
 
 /** Bản nháp được giữ qua những lần tắt app, kể cả khi máy tắt đột ngột. */
 function keep(id: string): void {
-  clearTimeout(waiting.get(id));
-  waiting.set(
-    id,
-    setTimeout(() => {
-      waiting.delete(id);
-      const open = docOf(id);
-      const work =
-        open && (open.dirty || !open.saved)
-          ? call('draft.save', { id, draft: open as unknown as JsonValue })
-          : call('draft.remove', { id });
-      work.catch(() => {});
-    }, SAVE_DELAY),
-  );
+  writeLater(`draft ${id}`, SAVE_DELAY, () => {
+    const open = docOf(id);
+    return open && (open.dirty || !open.saved)
+      ? call('draft.save', { id, draft: open as unknown as JsonValue })
+      : call('draft.remove', { id });
+  });
 }
 
 export function fillDrafts(drafts: Record<string, JsonValue>): void {

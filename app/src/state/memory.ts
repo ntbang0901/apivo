@@ -2,6 +2,7 @@ import { useCallback } from 'react';
 import { create } from 'zustand';
 import type { JsonValue, States } from '@/engine/api';
 import { call } from '@/engine/client';
+import { writeLater } from './later';
 
 type Scope = keyof States;
 
@@ -9,7 +10,6 @@ type Scope = keyof States;
 const useStates = create<States>(() => ({ app: {}, workspace: {} }));
 
 const SAVE_DELAY = 300;
-const waiting = new Map<string, ReturnType<typeof setTimeout>>();
 
 export function fillMemory(states: States): void {
   useStates.setState(states, true);
@@ -23,15 +23,11 @@ export function remember(key: string, value: unknown, scope: Scope = 'workspace'
   useStates.setState((states) => ({
     [scope]: { ...states[scope], [key]: value as JsonValue },
   }));
-  const place = `${scope} ${key}`;
-  clearTimeout(waiting.get(place));
-  const save = () => {
-    waiting.delete(place);
+  // Mất trạng thái giao diện không đáng để làm phiền người dùng, nên lỗi khi ghi được bỏ qua.
+  writeLater(`${scope} ${key}`, SAVE_DELAY, () => {
     const saved = useStates.getState()[scope][key];
-    // Mất trạng thái giao diện không đáng để làm phiền người dùng bằng một thông báo lỗi.
-    call('state.set', { key, value: saved ?? null, app: scope === 'app' }).catch(() => {});
-  };
-  waiting.set(place, setTimeout(save, SAVE_DELAY));
+    return call('state.set', { key, value: saved ?? null, app: scope === 'app' });
+  });
 }
 
 /** Như `useState`, nhưng giá trị còn nguyên khi mở lại app. */

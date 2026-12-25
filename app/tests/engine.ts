@@ -8,7 +8,7 @@ type Answers = {
 
 export interface FakeEngine {
   /** Các lời gọi đã nhận, theo thứ tự. */
-  calls: { method: string; params: unknown }[];
+  calls: { method: string; params: unknown; workspace: string | null }[];
   paramsOf<M extends keyof Api>(method: M): Api[M]['params'][];
   /** Báo tin như phần ruột thật. */
   emit(event: AppEvent): void;
@@ -18,8 +18,8 @@ export interface FakeEngine {
 export function fakeEngine(answers: Answers = {}): FakeEngine {
   const calls: FakeEngine['calls'] = [];
   connect({
-    async call(_, method, params) {
-      calls.push({ method, params });
+    async call(workspace, method, params) {
+      calls.push({ method, params, workspace });
       const answer = answers[method as keyof Api] as ((params: unknown) => unknown) | undefined;
       return (await answer?.(params)) ?? null;
     },

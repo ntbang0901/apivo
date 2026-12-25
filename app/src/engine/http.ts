@@ -7,6 +7,13 @@ const RETRY = 1000;
 /** Nối tới `s1post-bridge` khi giao diện chạy trong trình duyệt. */
 export function httpTransport(token: string): Transport {
   const headers = { authorization: `Bearer ${token}` };
+  let leaving = false;
+  window.addEventListener('pagehide', () => {
+    leaving = true;
+  });
+  window.addEventListener('pageshow', () => {
+    leaving = false;
+  });
 
   return {
     async call(workspace, method, params) {
@@ -14,6 +21,9 @@ export function httpTransport(token: string): Transport {
         method: 'POST',
         headers: { ...headers, 'content-type': 'application/json' },
         body: JSON.stringify({ workspace, method, params }),
+        // Trang đóng thì trình duyệt hủy mọi lời gọi thường. Không bật luôn vì loại này chỉ được
+        // gửi tổng cộng 64 KB một lúc.
+        keepalive: leaving,
       }).catch(() => {
         throw lost();
       });

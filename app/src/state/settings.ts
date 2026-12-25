@@ -4,9 +4,10 @@ import { call } from '@/engine/client';
 import { setLanguage } from '@/i18n';
 import { platform } from '@/platform';
 import { onEngine } from './events';
+import { isWaiting, writeLater } from './later';
 
 const SAVE_DELAY = 250;
-let waiting: ReturnType<typeof setTimeout> | null = null;
+const KEY = 'settings';
 
 /** Có giá trị trước khi giao diện được vẽ lần đầu. */
 export const useSettings = create<AppSettings>(() => ({}) as AppSettings);
@@ -17,20 +18,15 @@ export async function loadSettings(): Promise<void> {
 
 export function changeSettings(change: Partial<AppSettings>): void {
   apply({ ...useSettings.getState(), ...change });
-  if (waiting) clearTimeout(waiting);
-  waiting = setTimeout(() => {
-    waiting = null;
-    void call('settings.set', { settings: useSettings.getState() });
-  }, SAVE_DELAY);
+  writeLater(KEY, SAVE_DELAY, () => call('settings.set', { settings: useSettings.getState() }));
 }
 
 /** Người dùng vừa đổi mà chưa kịp lưu thì bản của họ mới hơn bản phần ruột vừa báo. */
-onEngine('settingsChanged', () => {
-  if (!waiting) void loadSettings();
-});
-onEngine('resync', () => {
-  if (!waiting) void loadSettings();
-});
+function follow(): void {
+  if (!isWaiting(KEY)) void loadSettings();
+}
+onEngine('settingsChanged', follow);
+onEngine('resync', follow);
 
 const dark = window.matchMedia?.('(prefers-color-scheme: dark)');
 

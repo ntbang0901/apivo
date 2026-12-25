@@ -1,0 +1,28 @@
+import { expect, test } from 'vitest';
+import { fakeEngine } from '../../tests/engine';
+import { appSettings } from '../../tests/world';
+import { writeNow } from './later';
+import { changeSettings, loadSettings, useSettings } from './settings';
+
+test('đổi cài đặt rồi tắt app ngay thì cài đặt vẫn được ghi, một lần', async () => {
+  const engine = fakeEngine({ 'settings.get': () => appSettings() });
+  await loadSettings();
+  changeSettings({ zoom: 120 });
+  changeSettings({ theme: 'dark' });
+  await writeNow();
+  expect(engine.paramsOf('settings.set')).toMatchObject([
+    { settings: { zoom: 120, theme: 'dark' } },
+  ]);
+});
+
+test('tin từ phần ruột không đè lên cài đặt vừa đổi mà chưa kịp ghi', async () => {
+  const engine = fakeEngine({ 'settings.get': () => appSettings() });
+  await loadSettings();
+  changeSettings({ zoom: 120 });
+  engine.emit({ type: 'settingsChanged' });
+  expect(engine.paramsOf('settings.get')).toHaveLength(1);
+  expect(useSettings.getState().zoom).toBe(120);
+  await writeNow();
+  engine.emit({ type: 'settingsChanged' });
+  expect(engine.paramsOf('settings.get')).toHaveLength(2);
+});

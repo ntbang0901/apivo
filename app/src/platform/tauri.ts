@@ -1,4 +1,5 @@
 import { getCurrentWebview } from '@tauri-apps/api/webview';
+import { getCurrentWindow } from '@tauri-apps/api/window';
 import { writeText } from '@tauri-apps/plugin-clipboard-manager';
 import { open, save } from '@tauri-apps/plugin-dialog';
 import {
@@ -29,4 +30,6 @@ export const tauriPlatform: Platform = {
     const allowed = (await isPermissionGranted()) || (await requestPermission()) === 'granted';
     if (allowed) sendNotification({ title, body });
   },
+  // Tauri giữ cửa sổ lại cho tới khi hàm này chạy xong rồi mới đóng.
+  onClosing: (save) => void getCurrentWindow().onCloseRequested(save),
 };

@@ -26,6 +26,8 @@ export interface Platform {
   /** Phóng to thu nhỏ cả giao diện, `1` là cỡ gốc. */
   setZoom(scale: number): void;
   notify(title: string, body: string): Promise<void>;
+  /** Người dùng đóng app: app chỉ tắt sau khi `save` xong. */
+  onClosing(save: () => Promise<void>): void;
 }
 
 export const platform: Platform = { ...browserPlatform };

@@ -3,6 +3,7 @@ import type { AppInfo, RecentWorkspace, WorkspaceInfo } from '@/engine/api';
 import { call, enterWorkspace, errorMessage, listen } from '@/engine/client';
 import { fillDrafts } from './docs';
 import { dispatch, onEngine } from './events';
+import { writeNow } from './later';
 import { fillMemory, recall, remember } from './memory';
 import { loadSettings } from './settings';
 import { fillTree } from './tree';
@@ -54,6 +55,7 @@ export async function createWorkspace(path: string, name: string): Promise<void>
 }
 
 async function enter(workspace: WorkspaceInfo): Promise<void> {
+  await writeNow();
   // Bỏ cây cũ xuống trước, để không khung nào vẽ dữ liệu của workspace này bằng tab của workspace kia.
   useSession.setState({ phase: 'starting', workspace: null });
   enterWorkspace(workspace.id);
@@ -72,6 +74,7 @@ async function enter(workspace: WorkspaceInfo): Promise<void> {
 
 export async function closeWorkspace(): Promise<void> {
   remember(LAST, null, 'app');
+  await writeNow();
   await call('workspace.close');
   enterWorkspace(null);
   await welcome();

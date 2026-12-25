@@ -26,4 +26,5 @@ export const browserPlatform: Platform = {
   async notify(title, body) {
     toast(title, { description: body });
   },
+  onClosing: (save) => window.addEventListener('pagehide', () => void save()),
 };
