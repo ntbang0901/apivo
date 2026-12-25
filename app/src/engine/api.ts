@@ -83,6 +83,11 @@ export type AuthDoc = {
 type: string, } & ({ [key in string]: number | string | boolean | Array<JsonValue> | { [key in string]: JsonValue } | null });
 
 /**
+ * Một chỗ người dùng điền trước khi tạo collection.
+ */
+export type Blank = { name: string, label: string, value: string, secret: boolean, };
+
+/**
  * Body của request. Chỉ phần ứng với `type` được gửi đi; các phần khác được giữ để người dùng
  * đổi kiểu qua lại mà không mất chữ đã gõ.
  */
@@ -671,9 +676,21 @@ revision?: string, };
 
 export type SaveResponse = { id: string, path: string, };
 
+export type SaveTemplate = { 
+/**
+ * Collection sẽ thành mẫu.
+ */
+item: string, name: string, about: string, };
+
 export type Saved = { revision: string, };
 
 export type SavedBody = { name: string, body: BodyDoc, };
+
+export type SavedTemplate = { id: string, 
+/**
+ * Tên những chỗ đã được bỏ trống vì trông như bí mật.
+ */
+blanked: Array<string>, };
 
 export type ScopeId = { scope: string, };
 
@@ -768,6 +785,24 @@ export type States = { app: { [key in string]: JsonValue },
  * Trống khi chưa mở workspace nào.
  */
 workspace: { [key in string]: JsonValue }, };
+
+export type TemplateId = { id: string, };
+
+export type TemplateInfo = { id: string, name: string, about: string, 
+/**
+ * Do người dùng lưu, nên xóa được.
+ */
+mine: boolean, 
+/**
+ * Số request bên trong.
+ */
+requests: number, 
+/**
+ * Vì sao không dùng được mẫu này.
+ */
+problem: string | null, };
+
+export type TemplateView = { name: string, about: string, ask: Array<Blank>, tree: ItemTree, };
 
 export type TestState = "passed" | "failed" | "skipped";
 
@@ -890,6 +925,16 @@ export type UndoTransfer = { from?: string, to?: string, created: Array<string>,
 
 export type UpdateWorkspace = { name: string, description: string, };
 
+export type UseTemplate = { id: string, 
+/**
+ * Tên của collection mới.
+ */
+name: string, 
+/**
+ * Giá trị cho các biến mà mẫu hỏi.
+ */
+values: { [key in string]: string }, };
+
 export type VariableDoc = { name: string, 
 /**
  * Giá trị chung, nằm trong file. Giá trị riêng của máy này để ở nơi khác.
@@ -978,6 +1023,11 @@ export interface Api {
   'settings.setSecret': { params: SetSecret; result: null };
   'state.all': { params: Nothing; result: States };
   'state.set': { params: SetState; result: null };
+  'template.list': { params: Nothing; result: Array<TemplateInfo> };
+  'template.read': { params: TemplateId; result: TemplateView };
+  'template.remove': { params: TemplateId; result: null };
+  'template.save': { params: SaveTemplate; result: SavedTemplate };
+  'template.use': { params: UseTemplate; result: Created };
   'text.format': { params: FormatText; result: string };
   'trash.list': { params: Nothing; result: Array<TrashItem> };
   'trash.peek': { params: TrashId; result: TrashContent };

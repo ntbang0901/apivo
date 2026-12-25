@@ -1,0 +1,117 @@
+{
+  "name": "GraphQL",
+  "about": "[[Truy vấn, truy vấn có biến, mutation, và lấy danh sách kiểu của server. Câu truy vấn mẫu chạy được trên mọi server GraphQL.||A query, a query with variables, a mutation, and the list of types. The sample queries run on any GraphQL server.]]",
+  "ask": [
+    "endpoint"
+  ],
+  "tree": {
+    "doc": {
+      "kind": "collection",
+      "name": "GraphQL",
+      "description": "[[Thay các truy vấn mẫu bằng truy vấn của bạn; phần kiểm tra lỗi giữ nguyên được.||Replace the sample queries with your own; the error checks still apply.]]",
+      "variables": [
+        {
+          "name": "endpoint",
+          "value": "http://localhost:4000/graphql",
+          "description": "[[Địa chỉ GraphQL||GraphQL address]]"
+        }
+      ],
+      "scripts": {
+        "afterResponse": [
+          "pm.test('[[Trả về mã 2xx||Returns a 2xx status]]', () => {",
+          "  pm.expect(pm.response.code).to.be.within(200, 299);",
+          "});",
+          "pm.test('[[Không có lỗi GraphQL||No GraphQL errors]]', () => pm.expect(pm.response.json().errors).to.be.undefined);"
+        ]
+      }
+    },
+    "children": [
+      {
+        "doc": {
+          "kind": "request",
+          "name": "[[Truy vấn||Query]]",
+          "method": "POST",
+          "url": "{{endpoint}}",
+          "body": {
+            "type": "graphql",
+            "query": [
+              "query {",
+              "  __typename",
+              "}"
+            ],
+            "variables": ""
+          }
+        }
+      },
+      {
+        "doc": {
+          "kind": "request",
+          "name": "[[Truy vấn có biến||Query with variables]]",
+          "method": "POST",
+          "url": "{{endpoint}}",
+          "body": {
+            "type": "graphql",
+            "query": [
+              "query TypeInfo($name: String!) {",
+              "  __type(name: $name) {",
+              "    name",
+              "    kind",
+              "    fields {",
+              "      name",
+              "    }",
+              "  }",
+              "}"
+            ],
+            "variables": "{\n  \"name\": \"Query\"\n}"
+          }
+        }
+      },
+      {
+        "doc": {
+          "kind": "request",
+          "name": "Mutation",
+          "method": "POST",
+          "url": "{{endpoint}}",
+          "body": {
+            "type": "graphql",
+            "query": [
+              "mutation {",
+              "  __typename",
+              "}"
+            ],
+            "variables": ""
+          }
+        }
+      },
+      {
+        "doc": {
+          "kind": "request",
+          "name": "[[Danh sách kiểu||List of types]]",
+          "method": "POST",
+          "url": "{{endpoint}}",
+          "description": "[[Nhiều server tắt tính năng này ở môi trường thật.||Many servers turn this off in production.]]",
+          "body": {
+            "type": "graphql",
+            "query": [
+              "query {",
+              "  __schema {",
+              "    queryType {",
+              "      name",
+              "    }",
+              "    mutationType {",
+              "      name",
+              "    }",
+              "    types {",
+              "      name",
+              "      kind",
+              "    }",
+              "  }",
+              "}"
+            ],
+            "variables": ""
+          }
+        }
+      }
+    ]
+  }
+}

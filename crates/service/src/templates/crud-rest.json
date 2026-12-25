@@ -1,0 +1,200 @@
+{
+  "name": "[[CRUD REST||REST CRUD]]",
+  "about": "[[Tạo, xem, sửa, xóa một loại dữ liệu. Mã của bản ghi vừa tạo tự đi vào các request sau.||Create, read, update and delete one resource. The id of the new record flows into the requests that follow.]]",
+  "ask": [
+    "base",
+    "resource"
+  ],
+  "tree": {
+    "doc": {
+      "kind": "collection",
+      "name": "[[CRUD REST||REST CRUD]]",
+      "description": "[[Gửi lần lượt từ trên xuống. “Tạo mới” nhớ mã của bản ghi vào biến `itemId`, các request sau dùng lại mã đó.||Send from top to bottom. “Create” keeps the record id in the `itemId` variable and the next requests reuse it.]]",
+      "variables": [
+        {
+          "name": "base",
+          "value": "http://localhost:3000",
+          "description": "[[Địa chỉ API, không có dấu / ở cuối||API address, without a trailing slash]]"
+        },
+        {
+          "name": "resource",
+          "value": "items",
+          "description": "[[Tên loại dữ liệu trong đường dẫn||Resource name in the path]]"
+        },
+        {
+          "name": "itemId",
+          "value": "",
+          "description": "[[Mã bản ghi, tự có sau khi tạo||Record id, filled in after creating]]"
+        }
+      ]
+    },
+    "children": [
+      {
+        "doc": {
+          "kind": "request",
+          "name": "[[Danh sách||List]]",
+          "method": "GET",
+          "url": "{{base}}/{{resource}}",
+          "scripts": {
+            "afterResponse": [
+              "pm.test('[[Trả về mã 2xx||Returns a 2xx status]]', () => {",
+              "  pm.expect(pm.response.code).to.be.within(200, 299);",
+              "});",
+              "pm.test('[[Trả về JSON||Returns JSON]]', () => pm.response.to.be.json);"
+            ]
+          }
+        }
+      },
+      {
+        "doc": {
+          "kind": "request",
+          "name": "[[Tạo mới||Create]]",
+          "method": "POST",
+          "url": "{{base}}/{{resource}}",
+          "body": {
+            "type": "json",
+            "text": [
+              "{",
+              "  \"name\": \"{{$randomProductName}}\",",
+              "  \"price\": 120000",
+              "}"
+            ]
+          },
+          "scripts": {
+            "afterResponse": [
+              "pm.test('[[Trả về mã 2xx||Returns a 2xx status]]', () => {",
+              "  pm.expect(pm.response.code).to.be.within(200, 299);",
+              "});",
+              "const body = pm.response.json();",
+              "const id = body.id ?? body._id ?? body.data?.id;",
+              "pm.test('[[Có mã của bản ghi mới||Has the id of the new record]]', () => pm.expect(id).to.exist);",
+              "if (id !== undefined) pm.collectionVariables.set('itemId', String(id));"
+            ]
+          }
+        }
+      },
+      {
+        "doc": {
+          "kind": "request",
+          "name": "[[Xem một bản ghi||Read one]]",
+          "method": "GET",
+          "url": "{{base}}/{{resource}}/:id",
+          "pathParams": [
+            {
+              "name": "id",
+              "value": "{{itemId}}"
+            }
+          ],
+          "scripts": {
+            "afterResponse": [
+              "pm.test('[[Trả về mã 2xx||Returns a 2xx status]]', () => {",
+              "  pm.expect(pm.response.code).to.be.within(200, 299);",
+              "});"
+            ]
+          }
+        }
+      },
+      {
+        "doc": {
+          "kind": "request",
+          "name": "[[Thay cả bản ghi||Replace]]",
+          "method": "PUT",
+          "url": "{{base}}/{{resource}}/:id",
+          "pathParams": [
+            {
+              "name": "id",
+              "value": "{{itemId}}"
+            }
+          ],
+          "body": {
+            "type": "json",
+            "text": [
+              "{",
+              "  \"name\": \"{{$randomProductName}}\",",
+              "  \"price\": 150000",
+              "}"
+            ]
+          },
+          "scripts": {
+            "afterResponse": [
+              "pm.test('[[Trả về mã 2xx||Returns a 2xx status]]', () => {",
+              "  pm.expect(pm.response.code).to.be.within(200, 299);",
+              "});"
+            ]
+          }
+        }
+      },
+      {
+        "doc": {
+          "kind": "request",
+          "name": "[[Sửa một phần||Change one field]]",
+          "method": "PATCH",
+          "url": "{{base}}/{{resource}}/:id",
+          "pathParams": [
+            {
+              "name": "id",
+              "value": "{{itemId}}"
+            }
+          ],
+          "body": {
+            "type": "json",
+            "text": [
+              "{",
+              "  \"price\": 99000",
+              "}"
+            ]
+          },
+          "scripts": {
+            "afterResponse": [
+              "pm.test('[[Trả về mã 2xx||Returns a 2xx status]]', () => {",
+              "  pm.expect(pm.response.code).to.be.within(200, 299);",
+              "});"
+            ]
+          }
+        }
+      },
+      {
+        "doc": {
+          "kind": "request",
+          "name": "[[Xóa||Delete]]",
+          "method": "DELETE",
+          "url": "{{base}}/{{resource}}/:id",
+          "pathParams": [
+            {
+              "name": "id",
+              "value": "{{itemId}}"
+            }
+          ],
+          "scripts": {
+            "afterResponse": [
+              "pm.test('[[Trả về mã 2xx||Returns a 2xx status]]', () => {",
+              "  pm.expect(pm.response.code).to.be.within(200, 299);",
+              "});"
+            ]
+          }
+        }
+      },
+      {
+        "doc": {
+          "kind": "request",
+          "name": "[[Xem lại sau khi xóa||Read after deleting]]",
+          "method": "GET",
+          "url": "{{base}}/{{resource}}/:id",
+          "pathParams": [
+            {
+              "name": "id",
+              "value": "{{itemId}}"
+            }
+          ],
+          "scripts": {
+            "afterResponse": [
+              "pm.test('[[Không còn bản ghi||The record is gone]]', () => {",
+              "  pm.expect(pm.response.code).to.be.oneOf([404, 410]);",
+              "});"
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

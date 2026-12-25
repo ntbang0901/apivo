@@ -1,0 +1,156 @@
+{
+  "name": "Webhook",
+  "about": "[[Giả làm bên gửi webhook: ký nội dung bằng HMAC-SHA256, gửi lại cùng sự kiện, và thử chữ ký sai.||Act as the sender: sign the body with HMAC-SHA256, resend the same event, and try a bad signature.]]",
+  "ask": [
+    "target",
+    "signingSecret"
+  ],
+  "tree": {
+    "doc": {
+      "kind": "collection",
+      "name": "Webhook",
+      "description": "[[Chữ ký là HMAC-SHA256 của `thời gian.nội dung`, viết dạng hex. Bên nhận của bạn ký kiểu khác thì sửa script của collection.||The signature is the hex HMAC-SHA256 of `timestamp.body`. If your receiver expects another scheme, change the collection script.]]",
+      "variables": [
+        {
+          "name": "target",
+          "value": "http://localhost:3000/webhook",
+          "description": "[[Địa chỉ nhận webhook||Address that receives the webhook]]"
+        },
+        {
+          "name": "signingSecret",
+          "description": "[[Khóa ký, giống khóa đặt ở bên nhận||Signing secret, the same one the receiver has]]",
+          "secret": true
+        },
+        {
+          "name": "eventId",
+          "value": "",
+          "description": "[[Mã sự kiện vừa gửi||Id of the last event]]"
+        }
+      ],
+      "headers": [
+        {
+          "name": "X-Event-Id",
+          "value": "{{eventId}}"
+        },
+        {
+          "name": "X-Timestamp",
+          "value": "{{sentAt}}"
+        },
+        {
+          "name": "X-Signature",
+          "value": "sha256={{signature}}"
+        }
+      ],
+      "scripts": {
+        "beforeRequest": [
+          "// [[Gửi lại thì giữ mã cũ, còn lại mỗi lần gửi là một sự kiện mới.||A resend keeps the old id; every other send is a new event.]]",
+          "const isResend = pm.request.headers.has('X-Resend');",
+          "if (!isResend || !pm.collectionVariables.get('eventId')) {",
+          "  pm.collectionVariables.set('eventId', pm.variables.replaceIn('{{$guid}}'));",
+          "}",
+          "const sentAt = String(Math.floor(Date.now() / 1000));",
+          "pm.variables.set('sentAt', sentAt);",
+          "const body = pm.variables.replaceIn(pm.request.body.raw);",
+          "const secret = pm.variables.get('signingSecret') ?? '';",
+          "pm.variables.set('signature', CryptoJS.HmacSHA256(`${sentAt}.${body}`, secret).toString());"
+        ]
+      }
+    },
+    "children": [
+      {
+        "doc": {
+          "kind": "request",
+          "name": "[[Gửi sự kiện||Send an event]]",
+          "method": "POST",
+          "url": "{{target}}",
+          "body": {
+            "type": "json",
+            "text": [
+              "{",
+              "  \"id\": \"{{eventId}}\",",
+              "  \"type\": \"order.created\",",
+              "  \"data\": {",
+              "    \"order\": \"DH-1001\",",
+              "    \"total\": 250000",
+              "  }",
+              "}"
+            ]
+          },
+          "scripts": {
+            "afterResponse": [
+              "pm.test('[[Trả về mã 2xx||Returns a 2xx status]]', () => {",
+              "  pm.expect(pm.response.code).to.be.within(200, 299);",
+              "});"
+            ]
+          }
+        }
+      },
+      {
+        "doc": {
+          "kind": "request",
+          "name": "[[Gửi lại sự kiện vừa rồi||Resend the last event]]",
+          "method": "POST",
+          "url": "{{target}}",
+          "description": "[[Bên nhận phải nhận ra mã sự kiện cũ và không xử lý hai lần.||The receiver should recognise the old id and not process it twice.]]",
+          "headers": [
+            {
+              "name": "X-Resend",
+              "value": "1"
+            }
+          ],
+          "body": {
+            "type": "json",
+            "text": [
+              "{",
+              "  \"id\": \"{{eventId}}\",",
+              "  \"type\": \"order.created\",",
+              "  \"data\": {",
+              "    \"order\": \"DH-1001\",",
+              "    \"total\": 250000",
+              "  }",
+              "}"
+            ]
+          },
+          "scripts": {
+            "afterResponse": [
+              "pm.test('[[Trả về mã 2xx||Returns a 2xx status]]', () => {",
+              "  pm.expect(pm.response.code).to.be.within(200, 299);",
+              "});"
+            ]
+          }
+        }
+      },
+      {
+        "doc": {
+          "kind": "request",
+          "name": "[[Chữ ký sai phải bị từ chối||A bad signature is refused]]",
+          "method": "POST",
+          "url": "{{target}}",
+          "body": {
+            "type": "json",
+            "text": [
+              "{",
+              "  \"id\": \"{{eventId}}\",",
+              "  \"type\": \"order.created\",",
+              "  \"data\": {",
+              "    \"order\": \"DH-1002\",",
+              "    \"total\": 1",
+              "  }",
+              "}"
+            ]
+          },
+          "scripts": {
+            "beforeRequest": [
+              "pm.variables.set('signature', '0'.repeat(64));"
+            ],
+            "afterResponse": [
+              "pm.test('[[Bên nhận từ chối||The receiver refuses]]', () => {",
+              "  pm.expect(pm.response.code).to.be.oneOf([400, 401, 403]);",
+              "});"
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

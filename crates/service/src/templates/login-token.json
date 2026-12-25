@@ -1,0 +1,165 @@
+{
+  "name": "[[Đăng nhập rồi dùng token||Log in, then use the token]]",
+  "about": "[[Đăng nhập một lần, token được cất vào biến bí mật và tự gắn vào mọi request cần đăng nhập.||Log in once; the token goes into a secret variable and is attached to every request that needs it.]]",
+  "ask": [
+    "base",
+    "email",
+    "password"
+  ],
+  "tree": {
+    "doc": {
+      "kind": "collection",
+      "name": "[[Đăng nhập rồi dùng token||Log in, then use the token]]",
+      "description": "[[Gửi “Đăng nhập” trước. Token hết hạn thì gửi “Lấy token mới” hoặc đăng nhập lại.||Send “Log in” first. When the token expires, send “Refresh the token” or log in again.]]",
+      "variables": [
+        {
+          "name": "base",
+          "value": "http://localhost:3000",
+          "description": "[[Địa chỉ API||API address]]"
+        },
+        {
+          "name": "email",
+          "value": "[[ban@example.test||you@example.test]]",
+          "description": "[[Email đăng nhập||Login email]]"
+        },
+        {
+          "name": "password",
+          "description": "[[Mật khẩu đăng nhập||Login password]]",
+          "secret": true
+        },
+        {
+          "name": "token",
+          "description": "[[Token, tự có sau khi đăng nhập||Token, filled in after logging in]]",
+          "secret": true
+        },
+        {
+          "name": "refreshToken",
+          "description": "[[Token để lấy token mới||Token used to get a new one]]",
+          "secret": true
+        }
+      ]
+    },
+    "children": [
+      {
+        "doc": {
+          "kind": "request",
+          "name": "[[Đăng nhập||Log in]]",
+          "method": "POST",
+          "url": "{{base}}/auth/login",
+          "body": {
+            "type": "json",
+            "text": [
+              "{",
+              "  \"email\": \"{{email}}\",",
+              "  \"password\": \"{{password}}\"",
+              "}"
+            ]
+          },
+          "scripts": {
+            "afterResponse": [
+              "pm.test('[[Trả về mã 2xx||Returns a 2xx status]]', () => {",
+              "  pm.expect(pm.response.code).to.be.within(200, 299);",
+              "});",
+              "const body = pm.response.json();",
+              "const data = body.data ?? body;",
+              "const token = data.accessToken ?? data.access_token ?? data.token;",
+              "pm.test('[[Có token||Has a token]]', () => pm.expect(token).to.be.a('string').and.not.empty);",
+              "if (token) pm.collectionVariables.set('token', token);",
+              "const refresh = data.refreshToken ?? data.refresh_token;",
+              "if (refresh) pm.collectionVariables.set('refreshToken', refresh);"
+            ]
+          }
+        }
+      },
+      {
+        "doc": {
+          "kind": "request",
+          "name": "[[Lấy token mới||Refresh the token]]",
+          "method": "POST",
+          "url": "{{base}}/auth/refresh",
+          "body": {
+            "type": "json",
+            "text": [
+              "{",
+              "  \"refreshToken\": \"{{refreshToken}}\"",
+              "}"
+            ]
+          },
+          "scripts": {
+            "afterResponse": [
+              "pm.test('[[Trả về mã 2xx||Returns a 2xx status]]', () => {",
+              "  pm.expect(pm.response.code).to.be.within(200, 299);",
+              "});",
+              "const body = pm.response.json();",
+              "const data = body.data ?? body;",
+              "const token = data.accessToken ?? data.access_token ?? data.token;",
+              "pm.test('[[Có token||Has a token]]', () => pm.expect(token).to.be.a('string').and.not.empty);",
+              "if (token) pm.collectionVariables.set('token', token);"
+            ]
+          }
+        }
+      },
+      {
+        "doc": {
+          "kind": "folder",
+          "name": "[[Cần đăng nhập||Needs a login]]",
+          "description": "[[Mọi request trong folder này tự gửi kèm token.||Every request in this folder sends the token.]]",
+          "auth": {
+            "type": "bearer",
+            "token": "{{token}}"
+          }
+        },
+        "children": [
+          {
+            "doc": {
+              "kind": "request",
+              "name": "[[Thông tin của tôi||My profile]]",
+              "method": "GET",
+              "url": "{{base}}/me",
+              "scripts": {
+                "afterResponse": [
+                  "pm.test('[[Trả về mã 2xx||Returns a 2xx status]]', () => {",
+                  "  pm.expect(pm.response.code).to.be.within(200, 299);",
+                  "});"
+                ]
+              }
+            }
+          },
+          {
+            "doc": {
+              "kind": "request",
+              "name": "[[Đăng xuất||Log out]]",
+              "method": "POST",
+              "url": "{{base}}/auth/logout",
+              "scripts": {
+                "afterResponse": [
+                  "pm.test('[[Trả về mã 2xx||Returns a 2xx status]]', () => {",
+                  "  pm.expect(pm.response.code).to.be.within(200, 299);",
+                  "});"
+                ]
+              }
+            }
+          }
+        ]
+      },
+      {
+        "doc": {
+          "kind": "request",
+          "name": "[[Không có token thì bị từ chối||Refused without a token]]",
+          "method": "GET",
+          "url": "{{base}}/me",
+          "auth": {
+            "type": "none"
+          },
+          "scripts": {
+            "afterResponse": [
+              "pm.test('[[Server từ chối||The server refuses]]', () => {",
+              "  pm.expect(pm.response.code).to.be.oneOf([401, 403]);",
+              "});"
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

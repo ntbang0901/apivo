@@ -1,0 +1,143 @@
+{
+  "name": "[[Tải file lên và xuống||File upload and download]]",
+  "about": "[[Gửi file dạng form, gửi nguyên nội dung, tải về, và tải một đoạn. Có sẵn nội dung thử nên gửi được ngay.||Upload as a form, upload raw content, download, and download a range. Sample content is included, so it sends right away.]]",
+  "ask": [
+    "base",
+    "path"
+  ],
+  "tree": {
+    "doc": {
+      "kind": "collection",
+      "name": "[[Tải file lên và xuống||File upload and download]]",
+      "description": "[[Muốn gửi file thật, mở tab Body của “Tải lên dạng form” và đổi dòng `file` sang kiểu File.||To send a real file, open the Body tab of “Upload as a form” and switch the `file` row to File.]]",
+      "variables": [
+        {
+          "name": "base",
+          "value": "http://localhost:3000",
+          "description": "[[Địa chỉ API||API address]]"
+        },
+        {
+          "name": "path",
+          "value": "files",
+          "description": "[[Đường dẫn nhận file||Path that receives files]]"
+        },
+        {
+          "name": "fileId",
+          "value": "",
+          "description": "[[Mã file, tự có sau khi tải lên||File id, filled in after uploading]]"
+        }
+      ]
+    },
+    "children": [
+      {
+        "doc": {
+          "kind": "request",
+          "name": "[[Tải lên dạng form||Upload as a form]]",
+          "method": "POST",
+          "url": "{{base}}/{{path}}",
+          "body": {
+            "type": "multipart",
+            "parts": [
+              {
+                "name": "file",
+                "value": "id,name\n1,[[Áo||Shirt]]\n2,[[Quần||Trousers]]\n",
+                "fileName": "[[san-pham.csv||products.csv]]",
+                "contentType": "text/csv"
+              },
+              {
+                "name": "note",
+                "value": "[[Gửi từ s1post||Sent from s1post]]"
+              }
+            ]
+          },
+          "scripts": {
+            "afterResponse": [
+              "pm.test('[[Trả về mã 2xx||Returns a 2xx status]]', () => {",
+              "  pm.expect(pm.response.code).to.be.within(200, 299);",
+              "});",
+              "const body = pm.response.json();",
+              "const id = body.id ?? body.fileId ?? body.data?.id;",
+              "pm.test('[[Có mã file||Has a file id]]', () => pm.expect(id).to.exist);",
+              "if (id !== undefined) pm.collectionVariables.set('fileId', String(id));"
+            ]
+          }
+        }
+      },
+      {
+        "doc": {
+          "kind": "request",
+          "name": "[[Tải lên nguyên nội dung||Upload raw content]]",
+          "method": "PUT",
+          "url": "{{base}}/{{path}}/[[ghi-chu.txt||note.txt]]",
+          "headers": [
+            {
+              "name": "Content-Type",
+              "value": "text/plain; charset=utf-8"
+            }
+          ],
+          "body": {
+            "type": "text",
+            "text": "[[Nội dung của file.||The content of the file.]]"
+          },
+          "scripts": {
+            "afterResponse": [
+              "pm.test('[[Trả về mã 2xx||Returns a 2xx status]]', () => {",
+              "  pm.expect(pm.response.code).to.be.within(200, 299);",
+              "});"
+            ]
+          }
+        }
+      },
+      {
+        "doc": {
+          "kind": "request",
+          "name": "[[Tải về||Download]]",
+          "method": "GET",
+          "url": "{{base}}/{{path}}/:id",
+          "pathParams": [
+            {
+              "name": "id",
+              "value": "{{fileId}}"
+            }
+          ],
+          "scripts": {
+            "afterResponse": [
+              "pm.test('[[Trả về mã 2xx||Returns a 2xx status]]', () => {",
+              "  pm.expect(pm.response.code).to.be.within(200, 299);",
+              "});",
+              "pm.test('[[File có nội dung||The file is not empty]]', () => pm.expect(pm.response.responseSize).to.be.above(0));"
+            ]
+          }
+        }
+      },
+      {
+        "doc": {
+          "kind": "request",
+          "name": "[[Tải một đoạn||Download a range]]",
+          "method": "GET",
+          "url": "{{base}}/{{path}}/:id",
+          "pathParams": [
+            {
+              "name": "id",
+              "value": "{{fileId}}"
+            }
+          ],
+          "headers": [
+            {
+              "name": "Range",
+              "value": "bytes=0-9"
+            }
+          ],
+          "scripts": {
+            "afterResponse": [
+              "pm.test('[[Server gửi đúng một đoạn||The server sends just the range]]', () => {",
+              "  pm.response.to.have.status(206);",
+              "  pm.expect(pm.response.responseSize).to.be.at.most(10);",
+              "});"
+            ]
+          }
+        }
+      }
+    ]
+  }
+}
