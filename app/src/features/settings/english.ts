@@ -57,21 +57,21 @@ export const english: Dictionary = {
   'Để trống nếu khóa nằm chung file với chứng chỉ.':
     'Leave empty if the key is in the same file as the certificate.',
   'Mật khẩu của file, nếu có': 'File password, if any',
-  'Xóa lịch sử gửi?': 'Delete send history?',
-  'Mọi lần gửi của workspace này bị xóa khỏi máy, trừ những lần đã ghim.':
-    'Every send in this workspace is deleted from this machine, except the pinned ones.',
-  'Xóa lịch sử': 'Delete history',
-  'Chưa xóa được lịch sử': "Couldn't delete the history",
-  'Đã xóa lịch sử gửi': 'Send history deleted',
-  'Lịch sử gửi': 'Send history',
   'Ghi lại mỗi lần gửi': 'Record every send',
-  'Chỉ nằm trên máy này. Giá trị bí mật được che trước khi ghi.':
-    'Stays on this machine. Secret values are masked before they are written.',
-  'Giữ cả response': 'Keep responses too',
+  'Chỉ nằm trên máy này. Biến bí mật và mật khẩu trong request được che trước khi ghi.':
+    'Stays on this machine. Secret variables and passwords in the request are masked before they are written.',
+  'Giữ cả body của response': 'Keep response bodies too',
+  'Body được ghi nguyên văn. Nếu server trả về token hay dữ liệu riêng thì chúng cũng nằm trong lịch sử. Tắt đi thì chỉ giữ mã trạng thái và header.':
+    'Bodies are stored as they are. If the server returns tokens or private data, those are in the history too. Turn this off to keep only the status and headers.',
+  'Body lớn nhất được giữ': 'Largest body to keep',
+  'Lớn hơn thì chỉ giữ mã trạng thái và header. Để 0 là không giới hạn.':
+    'For anything larger, only the status and headers are kept. 0 means no limit.',
   'Số lần gửi được giữ': 'Number of sends to keep',
   'Cũ hơn thì tự xóa, trừ những lần đã ghim.': 'Older ones are deleted, except the pinned ones.',
-  'Xóa lịch sử của workspace này': "Delete this workspace's history",
-  'Xóa…': 'Delete…',
+  'Đang giữ': 'Stored now',
+  'Lịch sử của workspace này': "This workspace's history",
+  '{count} lần gửi, {kept} lần đã ghim, chiếm {size}':
+    '{count} {count:send|sends}, {kept} pinned, {size}',
   'Dữ liệu nằm ở đâu': 'Where your data is',
   'Workspace này': 'This workspace',
   Hiện: 'Show',

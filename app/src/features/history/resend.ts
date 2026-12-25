@@ -1,0 +1,110 @@
+import { create } from 'zustand';
+import type { Compose, SendReport, SentRequest } from '@/engine/api';
+import { call, errorMessage } from '@/engine/client';
+import { t } from '@/i18n';
+import { openDoc } from '@/state/docs';
+import { showReport } from '@/state/send';
+import { openItem } from '@/state/tabs';
+import { nodeOf } from '@/state/tree';
+import { activeEnvironment } from '@/state/variables';
+import { toast, toastError } from '@/ui/toast';
+import { isSaved, tabFor } from './open';
+import { holdsNow, view } from './viewing';
+
+interface Resending {
+  done: number;
+  total: number;
+  /** Tên của lần gửi đang chạy, để hủy đúng lần này. */
+  send: string;
+}
+
+/** Các lần gửi đang được gửi lại lần lượt. */
+export const useResending = create<{ now: Resending | null }>(() => ({ now: null }));
+
+let isStopped = false;
+
+export async function stopResending(): Promise<void> {
+  isStopped = true;
+  const { now } = useResending.getState();
+  if (now) await call('request.cancel', { send: now.send }).catch(() => {});
+}
+
+function composeFor({ entry: { item }, doc, parent }: SentRequest): Compose {
+  const environment = activeEnvironment();
+  return {
+    doc,
+    ...(isSaved(item) ? { item } : {}),
+    ...(nodeOf(parent) && parent ? { parent } : {}),
+    ...(environment ? { environment } : {}),
+  };
+}
+
+async function sendAgain(sent: SentRequest, done: number, total: number): Promise<SendReport> {
+  if (!sent.exact) {
+    throw new Error(
+      t('Mật khẩu gõ thẳng trong request không đọc lại được. Mở request ra, điền lại rồi gửi.'),
+    );
+  }
+  const send = crypto.randomUUID();
+  useResending.setState({ now: { done, total, send } });
+  return call('request.send', { send, request: composeFor(sent) });
+}
+
+/** Gửi lại đúng nội dung cũ, lần gửi trước đi trước, với môi trường đang chọn. */
+export async function resend(ids: number[]): Promise<void> {
+  if (useResending.getState().now || !ids.length) return;
+  isStopped = false;
+  const total = ids.length;
+  let answered = 0;
+  let sent = 0;
+  let problem: string | null = null;
+  try {
+    for (const [index, id] of ids.toSorted((a, b) => a - b).entries()) {
+      if (isStopped) break;
+      try {
+        const request = await call('history.request', { id });
+        const report = await sendAgain(request, index, total);
+        sent++;
+        if (report.response) answered++;
+        if (total === 1) await showResult(request, report);
+      } catch (error) {
+        if (total === 1) toastError(t('Chưa gửi lại được'), error);
+        problem ??= errorMessage(error);
+      }
+    }
+  } finally {
+    useResending.setState({ now: null });
+  }
+  if (total > 1) announce({ total, sent, answered, problem });
+}
+
+/** Gửi lại một cái thì người dùng muốn thấy ngay response của nó. */
+async function showResult(sent: SentRequest, report: SendReport): Promise<void> {
+  const { item } = sent.entry;
+  if (isSaved(item)) await openDoc(item);
+  const id = isSaved(item) ? item : tabFor(sent);
+  if (holdsNow(id, sent.doc)) showReport(id, report);
+  else view(id, { request: sent, bodySaved: true, report }, true);
+  openItem(id, { preview: true });
+}
+
+interface Outcome {
+  total: number;
+  sent: number;
+  answered: number;
+  problem: string | null;
+}
+
+function announce({ total, sent, answered, problem }: Outcome): void {
+  const title =
+    sent === total
+      ? t('Đã gửi lại {count} request', { count: total })
+      : t('Đã gửi lại {sent} trên {total} request', { sent, total });
+  const silent = sent - answered;
+  toast(title, {
+    kind: problem ? 'error' : silent ? 'warn' : 'ok',
+    description:
+      problem ??
+      (silent ? t('{count} lần không nhận được response', { count: silent }) : undefined),
+  });
+}

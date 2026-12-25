@@ -1,0 +1,132 @@
+import { create } from 'zustand';
+import type { OpenedHistory, RequestDoc, SendReport } from '@/engine/api';
+import { call } from '@/engine/client';
+import { t } from '@/i18n';
+import { docOf, editDoc, useDocs } from '@/state/docs';
+import { equal } from '@/state/equal';
+import { onEngine } from '@/state/events';
+import { showReport, useSends } from '@/state/send';
+import { toast } from '@/ui/toast';
+import { attempt } from '../parts/items';
+import { closeFeed, feedOf, openFeed, readMore } from './feeds';
+
+/** Khung response đang hiện một lần gửi cũ. */
+export interface Viewing {
+  opened: OpenedHistory;
+  /** Kết quả đang hiện trước khi xem lại lịch sử. */
+  latest: SendReport | null;
+  isNewest: boolean;
+}
+
+export const useViewings = create<Record<string, Viewing>>(() => ({}));
+
+/** Gửi lại thì kết quả mới thay chỗ, lúc đó không còn là đang xem lần cũ nữa. */
+const isShown = (viewing: Viewing | undefined, report: SendReport | undefined) =>
+  viewing !== undefined && viewing.opened.report.id === report?.id;
+
+export function viewingOf(id: string): Viewing | null {
+  const viewing = useViewings.getState()[id];
+  return viewing && isShown(viewing, useSends.getState().reports[id]) ? viewing : null;
+}
+
+export function useViewing(id: string): Viewing | null {
+  const viewing = useViewings((state) => state[id]);
+  const report = useSends((state) => state.reports[id]);
+  return viewing && isShown(viewing, report) ? viewing : null;
+}
+
+/** Dòng lịch sử ứng với kết quả đang hiện. */
+export const shownEntry = (id: string): number | null =>
+  useSends.getState().reports[id]?.history ?? null;
+
+export function view(id: string, opened: OpenedHistory, isNewest: boolean): void {
+  const before = viewingOf(id);
+  const latest = before ? before.latest : (useSends.getState().reports[id] ?? null);
+  useViewings.setState({ [id]: { opened, latest, isNewest } });
+  showReport(id, opened.report);
+}
+
+const newestOf = async (item: string) =>
+  (await call('history.list', { item, limit: 1 }))[0]?.id ?? null;
+
+/** Hiện một lần gửi cũ trong khung response của request `id`. */
+export async function showSend(id: string, entry: number): Promise<void> {
+  if (shownEntry(id) === entry) return;
+  const latest = viewingOf(id)?.latest;
+  if (latest?.history === entry) return showReport(id, latest);
+  const [opened, newest] = await Promise.all([call('history.open', { id: entry }), newestOf(id)]);
+  view(id, opened, newest === entry);
+}
+
+export const showSendOrSay = (id: string, entry: number): Promise<unknown> =>
+  attempt(t('Chưa mở được lần gửi này'), () => showSend(id, entry));
+
+export async function showNewest(id: string): Promise<void> {
+  await attempt(t('Chưa mở được lần gửi này'), async () => {
+    const latest = viewingOf(id)?.latest;
+    const newest = await newestOf(id);
+    // Lịch sử đang tắt thì kết quả trong bộ nhớ không có dòng nào, nhưng vẫn là bản mới nhất.
+    if (latest && (latest.history ?? newest ?? 0) >= (newest ?? 0)) showReport(id, latest);
+    else if (newest !== null) await showSend(id, newest);
+  });
+}
+
+/** Sang lần gửi cũ hơn (`1`) hoặc mới hơn (`-1`) của cùng request. */
+export async function stepSend(id: string, by: 1 | -1): Promise<void> {
+  await attempt(t('Chưa mở được lần gửi này'), async () => {
+    await openFeed(id, { item: id });
+    const place = () => feedOf(id)?.entries.findIndex((entry) => entry.id === shownEntry(id)) ?? -1;
+    if (place() === (feedOf(id)?.entries.length ?? 0) - 1) await readMore(id);
+    const next = feedOf(id)?.entries[place() + by];
+    if (next) await showSend(id, next.id);
+    else toast(by > 0 ? t('Không còn lần gửi nào cũ hơn') : t('Đây là lần gửi mới nhất'));
+  });
+}
+
+type Content = Omit<RequestDoc, 'name' | 'description' | 'tags' | 'examples'>;
+
+/** Những gì quyết định request được gửi ra sao. Tên, mô tả và mẫu là chuyện của file. */
+function contentOf(doc: RequestDoc): Content {
+  const { method, url, params, pathParams, headers, auth, body, savedBodies, scripts, settings } =
+    doc;
+  return { method, url, params, pathParams, headers, auth, body, savedBodies, scripts, settings };
+}
+
+const isSame = (doc: RequestDoc, sent: RequestDoc) => equal(contentOf(doc), contentOf(sent));
+
+/** Request đang soạn đã khác lúc gửi lần đang xem. */
+export function useDiffers(id: string): boolean {
+  const viewing = useViewing(id);
+  const doc = useDocs(({ docs }) => docs[id]?.doc);
+  return Boolean(viewing && doc?.kind === 'request' && !isSame(doc, viewing.opened.request.doc));
+}
+
+/** Tab của `id` đang mở và nội dung trong khung soạn đúng như lúc gửi. */
+export function holdsNow(id: string, sent: RequestDoc): boolean {
+  const doc = docOf(id)?.doc;
+  return doc?.kind === 'request' && isSame(doc, sent);
+}
+
+/** Đưa nội dung lúc gửi vào khung soạn. Chỉ lưu vào file khi người dùng bấm lưu. */
+export function restoreRequest(id: string): void {
+  const viewing = viewingOf(id);
+  const doc = docOf(id)?.doc;
+  if (!viewing || doc?.kind !== 'request') return;
+  const before = contentOf(doc);
+  editDoc<'request'>(id, contentOf(viewing.opened.request.doc));
+  toast(t('Đã khôi phục request như lúc gửi'), {
+    kind: 'ok',
+    action: { label: t('Hoàn tác'), run: () => editDoc<'request'>(id, before) },
+  });
+}
+
+onEngine('historyAdded', ({ entry: { item } }) => {
+  const viewing = item ? useViewings.getState()[item] : undefined;
+  if (item && viewing?.isNewest) useViewings.setState({ [item]: { ...viewing, isNewest: false } });
+});
+useDocs.subscribe(({ docs }, before) => {
+  if (docs === before.docs) return;
+  const left = Object.entries(useViewings.getState()).filter(([id]) => docs[id]);
+  useViewings.setState(Object.fromEntries(left), true);
+  for (const id of Object.keys(before.docs)) if (!docs[id]) closeFeed(id);
+});

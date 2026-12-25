@@ -1,0 +1,14 @@
+.waiting {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  min-height: 60px;
+  color: var(--text-3);
+  animation: appear 0s 200ms backwards;
+}
+
+@keyframes appear {
+  from {
+    visibility: hidden;
+  }
+}

@@ -1,0 +1,101 @@
+.list {
+  flex: 1;
+  min-height: 0;
+  padding: 0 4px 8px;
+  overflow: auto;
+}
+
+.list:focus-visible {
+  outline: none;
+}
+
+.day {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  display: flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 8px;
+  background: var(--surface);
+  color: var(--text-3);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.day::first-letter {
+  text-transform: uppercase;
+}
+
+.row {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) minmax(52px, auto) minmax(56px, auto) 14px;
+  gap: 8px;
+  align-items: center;
+  height: 28px;
+  padding: 0 6px 0 8px;
+  border-radius: var(--radius);
+}
+
+.row:hover {
+  background: var(--surface-2);
+}
+
+.shown,
+.shown:hover {
+  background: var(--surface-3);
+}
+
+.list:focus-visible .shown {
+  background: var(--accent-soft);
+}
+
+.shown::before {
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  left: 0;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--accent);
+  content: '';
+}
+
+.time,
+.number {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.number {
+  color: var(--text-2);
+  text-align: right;
+}
+
+.status {
+  overflow: hidden;
+}
+
+.pin {
+  color: var(--text-3);
+}
+
+.more {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  display: none;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+
+.row:hover .more,
+.more:has([data-popup-open]) {
+  display: block;
+}
+
+.older {
+  width: 100%;
+  margin-top: 4px;
+}

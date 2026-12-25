@@ -1,6 +1,7 @@
 import {
   BadgeCheck,
   Database,
+  History,
   Info,
   Keyboard,
   Send,
@@ -17,6 +18,7 @@ import { CertificatesPage } from './pages/CertificatesPage';
 import { DataPage } from './pages/DataPage';
 import { EditorPage } from './pages/EditorPage';
 import { GeneralPage } from './pages/GeneralPage';
+import { HistoryPage } from './pages/HistoryPage';
 import { ProxyPage } from './pages/ProxyPage';
 import { SendPage } from './pages/SendPage';
 import { ShortcutsPage } from './pages/ShortcutsPage';
@@ -66,6 +68,7 @@ export const settings: Feature = {
       order: 60,
       component: ShortcutsPage,
     },
+    { id: 'history', title: () => t('Lịch sử'), icon: History, order: 65, component: HistoryPage },
     { id: 'data', title: () => t('Dữ liệu'), icon: Database, order: 70, component: DataPage },
     { id: 'about', title: () => t('Giới thiệu'), icon: Info, order: 90, component: AboutPage },
   ],

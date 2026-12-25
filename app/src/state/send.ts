@@ -24,7 +24,7 @@ export function composeOf(id: string): Compose | null {
   const environment = activeEnvironment();
   return {
     doc,
-    ...(open.saved ? { item: id } : {}),
+    ...(open.saved ? { item: id } : { draft: id }),
     ...(open.parent ? { parent: open.parent } : {}),
     ...(environment ? { environment } : {}),
   };

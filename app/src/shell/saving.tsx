@@ -3,6 +3,7 @@ import type { RequestDoc } from '@/engine/api';
 import { t } from '@/i18n';
 import { detachDoc, docOf, type OpenDoc, placeDoc, revertDoc, saveDoc } from '@/state/docs';
 import { recall, remember } from '@/state/memory';
+import { showReport, useSends } from '@/state/send';
 import { replaceTab } from '@/state/tabs';
 import { nodeOf } from '@/state/tree';
 import { Button } from '@/ui/Button';
@@ -12,7 +13,8 @@ import { TextField } from '@/ui/TextField';
 import { toast, toastError } from '@/ui/toast';
 import { PlacePicker } from './PlacePicker';
 
-const LAST_PLACE = 'last place';
+/** Nơi lưu lần trước, để lần sau khỏi phải chọn lại. */
+export const LAST_PLACE = 'last place';
 
 /** Lưu phần tử đang mở. Trả về ID của nó sau khi lưu, hoặc `null` khi chưa lưu được. */
 export async function save(id: string): Promise<string | null> {
@@ -40,6 +42,8 @@ export async function saveAs(id: string): Promise<string | null> {
   try {
     const placed = await placeDoc(id, answer.parent, answer.name);
     remember(LAST_PLACE, answer.parent);
+    const report = useSends.getState().reports[id];
+    if (report) showReport(placed, report);
     replaceTab({ type: 'item', id }, { type: 'item', id: placed });
     return placed;
   } catch (error) {
@@ -53,7 +57,7 @@ export const shownName = ({ doc, saved }: OpenDoc): string =>
   doc.kind === 'request' && !saved ? suggestName(doc) : doc.name;
 
 /** Request chưa đặt tên thì lấy phần đường dẫn của URL làm tên. */
-function suggestName({ name, url }: RequestDoc): string {
+export function suggestName({ name, url }: RequestDoc): string {
   if (name !== t('Request mới')) return name;
   const address = url.trim().replace(/^[a-z][\w+.-]*:\/\//i, '');
   const slash = address.indexOf('/');

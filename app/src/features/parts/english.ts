@@ -284,4 +284,27 @@ export const english: Dictionary = {
   'Viết tài liệu': 'Write docs',
   'Ghi lại API này dùng để làm gì và cần lưu ý điều gì.':
     'Note what this API is for and what to watch out for.',
+  'Hôm nay': 'Today',
+  'Hôm qua': 'Yesterday',
+  '{time} hôm nay': '{time} today',
+  '{time} hôm qua': '{time} yesterday',
+  '{time} ngày {day}': '{time} on {day}',
+  'Đang tải': 'Loading',
+  'Lịch sử': 'History',
+  'Xóa hết…': 'Clear all…',
+  'Chưa đọc được lịch sử': "Couldn't read the history",
+  'Chưa hoàn tác được': "Couldn't undo",
+  'Đã lưu {count} request vào “{where}”': 'Saved {count} {count:request|requests} to “{where}”',
+  'Mật khẩu gõ thẳng trong request không đọc lại được, nên chỉ còn là ****.':
+    "Passwords typed directly in the request can't be read back, so only **** is left.",
+  'Chỉ còn những lần gửi đã ghim': 'Only pinned sends are left',
+  'Lịch sử đang trống': 'The history is empty',
+  'Xóa lịch sử của workspace này?': "Clear this workspace's history?",
+  '{count} lần gửi bị xóa hẳn khỏi máy. {kept} lần đã ghim được giữ lại.':
+    '{count} {count:send is|sends are} deleted from this machine for good. {kept} pinned {kept:one is|ones are} kept.',
+  '{count} lần gửi bị xóa hẳn khỏi máy, không lấy lại được.':
+    "{count} {count:send is|sends are} deleted from this machine for good. This can't be undone.",
+  'Xóa lịch sử': 'Delete history',
+  'Chưa xóa được lịch sử': "Couldn't delete the history",
+  'Đã xóa lịch sử gửi': 'Send history deleted',
 };

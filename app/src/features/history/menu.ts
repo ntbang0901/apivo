@@ -1,0 +1,67 @@
+import {
+  FolderDown,
+  FolderOpen,
+  type LucideIcon,
+  PanelRight,
+  Pin,
+  PinOff,
+  RotateCw,
+  Trash2,
+} from 'lucide-react';
+import type { HistoryEntry } from '@/engine/api';
+import { t } from '@/i18n';
+import type { MenuEntry } from '@/ui/Menu';
+import { keepSends, removeSends } from './actions';
+import { openEntry } from './open';
+import { resend } from './resend';
+import { askAndSave } from './SaveSends';
+
+export interface Work {
+  label: string;
+  icon: LucideIcon;
+  onSelect: () => void;
+}
+
+/** Những việc làm được với một hay nhiều lần gửi. */
+export function worksFor(entries: HistoryEntry[]) {
+  const ids = entries.map(({ id }) => id);
+  const kept = entries.every((entry) => entry.kept);
+  return {
+    resend: { label: t('Gửi lại'), icon: RotateCw, onSelect: () => void resend(ids) },
+    save: {
+      label: t('Lưu vào collection…'),
+      icon: FolderDown,
+      onSelect: () => void askAndSave(ids),
+    },
+    keep: {
+      label: kept ? t('Bỏ ghim') : t('Ghim'),
+      icon: kept ? PinOff : Pin,
+      onSelect: () => void keepSends(ids, !kept),
+    },
+    remove: { label: t('Xóa'), icon: Trash2, onSelect: () => void removeSends(ids) },
+  } satisfies Record<string, Work>;
+}
+
+export function menuFor(entries: HistoryEntry[]): MenuEntry[] {
+  const [first] = entries;
+  if (!first) return [];
+  const { resend, save, keep, remove } = worksFor(entries);
+  return [
+    ...(entries.length === 1
+      ? [
+          { label: t('Mở'), icon: FolderOpen, onSelect: () => void openEntry(first) },
+          {
+            label: t('Mở ở khung bên cạnh'),
+            icon: PanelRight,
+            onSelect: () => void openEntry(first, { beside: true }),
+          },
+        ]
+      : []),
+    resend,
+    '-',
+    save,
+    keep,
+    '-',
+    { ...remove, shortcut: 'Mod+Backspace', danger: true },
+  ];
+}

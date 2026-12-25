@@ -138,6 +138,9 @@ export async function placeDoc(id: string, parent: string, name: string): Promis
   if (!open) throw new Error(t('Request này không còn mở'));
   const doc = { ...open.doc, name } as Doc;
   const created = await call('item.create', { doc, place: { parent } });
+  // Các lần gửi trước lúc lưu vẫn là của request này. Hỏng thì chỉ mất đường tìm lại từ request,
+  // còn trong lịch sử chung thì vẫn đủ.
+  if (!open.saved) await call('history.adopt', { from: id, to: created.id }).catch(() => {});
   await openDoc(created.id);
   forgetDoc(id);
   return created.id;
