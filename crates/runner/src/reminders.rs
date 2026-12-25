@@ -33,6 +33,10 @@ impl Reminders {
                 // Thời gian còn lại giảm dần trong lúc chạy, nên chỉ nhớ host.
                 texts.extend(told.insert(host.clone()).then_some(text));
             }
+            for warning in &hop.warnings {
+                let text = format!("{host}{}: {warning}", hop.request.url.path);
+                texts.extend(told.insert(text.clone()).then_some(text));
+            }
             for cookie in &hop.refused_cookies {
                 let name = match cookie.name.as_str() {
                     "" => "không tên".to_owned(),
@@ -141,7 +145,21 @@ mod tests {
                 }),
             }),
             refused_cookies: vec![],
+            warnings: vec![],
         }
+    }
+
+    #[test]
+    fn a_repeated_warning_is_shown_once_and_without_the_query() {
+        let reminders = Reminders::default();
+        let hop = Hop {
+            warnings: vec!["body thiếu đuôi".into()],
+            ..hop("https://a.test/x?token=s3cret", cert(1, 89 * DAY))
+        };
+        assert_eq!(
+            reminders.about(&[&hop, &hop], UNIX_EPOCH),
+            ["a.test/x: body thiếu đuôi"]
+        );
     }
 
     #[test]

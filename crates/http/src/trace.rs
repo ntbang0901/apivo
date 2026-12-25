@@ -36,6 +36,7 @@ pub(crate) struct Current {
     pub response: Option<Response>,
     pub sink: Option<BodySink>,
     pub refused_cookies: Vec<RefusedCookie>,
+    pub warnings: Vec<String>,
     started_at: SystemTime,
     started: Instant,
 }
@@ -56,6 +57,7 @@ impl Trace {
             response: None,
             sink: None,
             refused_cookies: vec![],
+            warnings: vec![],
             started_at: SystemTime::now(),
             started: Instant::now(),
         });
@@ -97,7 +99,7 @@ impl Trace {
 }
 
 impl Current {
-    fn into_hop(self) -> Hop {
+    fn into_hop(mut self) -> Hop {
         let timings = self.timings(Instant::now());
         let mut response = self.response;
         if let (Some(response), Some(sink)) = (&mut response, self.sink) {
@@ -105,6 +107,7 @@ impl Current {
             response.body = outcome.body;
             response.body_bytes = outcome.received;
             response.decode_error = outcome.decode_error;
+            self.warnings.extend(outcome.warning);
         }
         Hop {
             request: self.request,
@@ -112,6 +115,7 @@ impl Current {
             timings,
             connection: self.connection,
             refused_cookies: self.refused_cookies,
+            warnings: self.warnings,
         }
     }
 

@@ -21,12 +21,14 @@ pub(crate) struct BodySink {
     limit: Option<u64>,
     observer: Option<Arc<dyn Observer>>,
     decode_error: Option<String>,
+    warning: Option<String>,
 }
 
 pub(crate) struct Outcome {
     pub body: Bytes,
     pub received: u64,
     pub decode_error: Option<String>,
+    pub warning: Option<String>,
 }
 
 impl BodySink {
@@ -43,6 +45,7 @@ impl BodySink {
             limit,
             observer,
             decode_error,
+            warning: None,
         }
     }
 
@@ -68,9 +71,16 @@ impl BodySink {
     }
 
     /// Hết body: kiểm tra dữ liệu nén có trọn vẹn không.
+    ///
+    /// Có server chỉ đẩy dữ liệu ra mà không ghi phần đuôi. Chữ đã giải nén được vẫn đúng nên
+    /// giữ lại, như trình duyệt và Postman.
     pub fn end(&mut self) -> Result<(), HttpError> {
         match self.decoder.take().map(|decoder| decoder.finish()) {
-            Some(Err(reason)) => self.fall_back_to_raw(reason),
+            Some(Err(reason)) if self.body.is_empty() => self.fall_back_to_raw(reason),
+            Some(Err(reason)) => {
+                self.warning = Some(format!("{reason}, chỉ giữ phần giải nén được"));
+                Ok(())
+            }
             _ => Ok(()),
         }
     }
@@ -80,6 +90,7 @@ impl BodySink {
             body: self.body.freeze(),
             received: self.received,
             decode_error: self.decode_error,
+            warning: self.warning,
         }
     }
 
