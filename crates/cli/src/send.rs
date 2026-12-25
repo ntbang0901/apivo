@@ -2,6 +2,7 @@
 //!
 //! Body ra stdout, mọi thứ khác ra stderr, để khi nối với chương trình khác thì chỉ có body đi qua.
 
+mod auth;
 mod request;
 
 use std::{
@@ -19,6 +20,7 @@ use s1post_runner::{Event, ItemOutcome, ItemReport, Listener, RunOptions, Source
 
 use crate::{
     args::SendArgs,
+    body::decode,
     broken::answer,
     ledger::Ledger,
     network,
@@ -26,7 +28,7 @@ use crate::{
     pretty,
     report::{RunRecord, files, har, record, terminal::Terminal},
     setup::{Everyone, Setup},
-    text::{Style, clean, decode, size},
+    text::{Style, clean, size},
 };
 
 /// Trả về mã thoát. Mã HTTP ngoài 2xx, 3xx là hỏng, như lệnh `postman request`.

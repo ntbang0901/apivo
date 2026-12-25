@@ -1,7 +1,5 @@
 use std::{borrow::Cow, env, time::Duration};
 
-use encoding_rs::{Encoding, UTF_8};
-
 use crate::args::{Color, DisplayArgs};
 
 /// Cách in ra terminal.
@@ -99,20 +97,6 @@ pub fn clean(text: &str) -> Cow<'_, str> {
     )
 }
 
-/// Body ở dạng chữ, theo bảng mã ghi trong `Content-Type`. `None` khi là dữ liệu nhị phân.
-pub fn decode<'a>(body: &'a [u8], content_type: Option<&str>) -> Option<Cow<'a, str>> {
-    let kind = content_type.unwrap_or_default();
-    let charset = kind.split(';').skip(1).find_map(|param| {
-        let (name, value) = param.split_once('=')?;
-        let value = value.trim().trim_matches('"');
-        name.trim().eq_ignore_ascii_case("charset").then_some(value)
-    });
-    let named = charset.and_then(|name| Encoding::for_label(name.as_bytes()));
-    let (text, _, broken) = named.unwrap_or(UTF_8).decode(body);
-    let is_text = !broken || kind.trim_start().to_ascii_lowercase().starts_with("text/");
-    (is_text && !text.contains('\0')).then_some(text)
-}
-
 pub fn size(bytes: u64) -> String {
     if bytes < 1000 {
         return format!("{bytes} B");
@@ -204,26 +188,5 @@ mod tests {
         assert_eq!(colour.paint(Tone::Bad, "x"), "\x1b[31mx\x1b[0m");
         assert_eq!(colour.paint(Tone::Bad, ""), "");
         assert!(colour.mark(Mark::Pass).is_ascii());
-    }
-
-    #[test]
-    fn text_is_told_from_binary_data() {
-        let read = |body: &[u8], kind: &str| decode(body, Some(kind)).map(Cow::into_owned);
-        assert_eq!(decode("cà".as_bytes(), None).unwrap(), "cà");
-        assert_eq!(decode(b"\x89PNG\r\n", None), None);
-        assert_eq!(decode(b"a\0b", None), None);
-        for (body, kind, text) in [
-            (&b"c\xe0"[..], "text/plain; charset=ISO-8859-1", "cà"),
-            (b"c\xe0", "text/plain;Charset=\"windows-1258\"", "cà"),
-            (b"\xff\xfec\0\xe0\0", "text/plain", "cà"),
-            (b"\xef\xbb\xbfc", "application/json", "c"),
-            // Tên bảng mã lạ thì đọc như UTF-8.
-            ("cà".as_bytes(), "text/plain; charset=la", "cà"),
-            // Server nói là chữ nhưng quên ghi bảng mã: đọc được phần nào hay phần đó.
-            (b"c\xe0", "text/html", "c\u{fffd}"),
-        ] {
-            assert_eq!(read(body, kind).as_deref(), Some(text), "{kind}");
-        }
-        assert_eq!(read(b"c\xe0", "image/png"), None);
     }
 }

@@ -8,12 +8,12 @@ use s1post_runner::{hops, status_text};
 use serde_json::{Value, json};
 use url::form_urlencoded;
 
-use super::{RunRecord, terminal::sent_text};
+use super::RunRecord;
 use crate::{
+    body::{decode, sent_text},
     clock::{iso, millis},
     ledger::place,
     masks::Masks,
-    text::decode,
 };
 
 pub fn write(runs: &[RunRecord], masks: &Masks) -> Value {

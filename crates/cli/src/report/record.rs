@@ -10,10 +10,10 @@ use serde_json::{Map, Value, json};
 
 use super::RunRecord;
 use crate::{
+    body::decode,
     clock::{iso, millis},
     ledger::ItemRecord,
     masks::Masks,
-    text::decode,
 };
 
 /// Tổng kết của cả lần chạy.
