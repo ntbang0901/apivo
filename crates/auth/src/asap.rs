@@ -1,0 +1,88 @@
+use s1post_core::{Auth, Request};
+use serde_json::{Map, Value};
+
+use crate::{
+    AuthError, SignContext,
+    crypto::uuid,
+    jwt::{Algorithm, Family, encode_with_key},
+    keys,
+    params::{filled, object, required},
+    simple::set_authorization,
+    time::seconds,
+};
+
+const DEFAULT_LIFETIME: i64 = 3600;
+
+/// ASAP của Atlassian: một JWT ký bằng khóa riêng, claim lấy từ các ô nhập và từ `claims`.
+pub fn sign(
+    auth: &Auth,
+    request: &mut Request,
+    context: &SignContext<'_>,
+) -> Result<(), AuthError> {
+    let algorithm = Algorithm::find(&filled(auth, "alg").unwrap_or("RS256".into()))?;
+    if algorithm.family == Family::Hmac {
+        return Err(AuthError::Invalid(
+            "ASAP chỉ nhận thuật toán RS, PS hoặc ES".into(),
+        ));
+    }
+    let kid = required(auth, "kid", "key ID (kid)")?;
+    let private_key = required(auth, "privateKey", "khóa riêng của ASAP")?;
+    let mut claims = object(auth, "claims", "claims của ASAP")?;
+
+    let now = seconds(context.now) as i64;
+    add(&mut claims, "iat", || Ok(now.into()))?;
+    add(&mut claims, "iss", || field(auth, "iss", "issuer (iss)"))?;
+    let issuer = claims["iss"].clone();
+    add(&mut claims, "sub", || {
+        Ok(field(auth, "sub", "subject").unwrap_or(issuer))
+    })?;
+    add(&mut claims, "jti", || Ok(uuid(context)?.into()))?;
+    add(&mut claims, "aud", || field(auth, "aud", "audience (aud)"))?;
+    add(&mut claims, "exp", || {
+        let lifetime = filled(auth, "exp").and_then(|text| leading_integer(&text));
+        Ok((now + lifetime.unwrap_or(DEFAULT_LIFETIME)).into())
+    })?;
+
+    keys::check_kid(&private_key, &kid)?;
+    let header = Map::from_iter([
+        ("alg".to_string(), Value::Null),
+        ("kid".to_string(), auth.params["kid"].clone()),
+    ]);
+    let token = encode_with_key(algorithm, header, &claims, &keys::load(&private_key)?)?;
+    set_authorization(request, format!("Bearer {token}"));
+    Ok(())
+}
+
+/// Claim đã có trong `claims` thì thắng ô nhập.
+fn add(
+    claims: &mut Map<String, Value>,
+    name: &str,
+    value: impl FnOnce() -> Result<Value, AuthError>,
+) -> Result<(), AuthError> {
+    if !claims.contains_key(name) {
+        claims.insert(name.into(), value()?);
+    }
+    Ok(())
+}
+
+/// Giữ nguyên kiểu người dùng đặt: `aud` có thể là một danh sách.
+fn field(auth: &Auth, key: &str, name: &'static str) -> Result<Value, AuthError> {
+    required(auth, key, name)?;
+    Ok(auth.params[key].clone())
+}
+
+/// Đọc số ở đầu chuỗi như `parseInt`. `0` tính là chưa đặt.
+fn leading_integer(text: &str) -> Option<i64> {
+    let text = text.trim_start();
+    let digits = text.strip_prefix(['-', '+']).unwrap_or(text);
+    let end = digits
+        .find(|letter: char| !letter.is_ascii_digit())
+        .unwrap_or(digits.len());
+    let number: i64 = digits[..end].parse().ok()?;
+    let number = if text.starts_with('-') {
+        -number
+    } else {
+        number
+    };
+    (number != 0 && number.abs() < i64::from(u32::MAX) * 1000).then_some(number)
+}
