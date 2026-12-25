@@ -1,6 +1,6 @@
 //! Từ `Request` của người dùng tới danh sách header sẽ đi ra dây.
 
-use s1post_core::{Headers, Request};
+use s1post_core::{Header, Headers, Request};
 
 use crate::{HttpError, error::tagged};
 
@@ -72,13 +72,20 @@ pub(crate) fn outgoing(request: &Request, chunked: bool, cookie: Option<String>)
     if !request.headers.contains("Host") {
         headers.push("Host", request.url.host_header());
     }
-    for header in &request.headers {
-        headers.push(&header.name, &header.value);
+    let stored = cookie.map_or_else(String::new, |stored| untyped(&request.headers, &stored));
+    let is_cookie = |header: &Header| header.name.eq_ignore_ascii_case("Cookie");
+    let last_typed = request.headers.iter().rposition(is_cookie);
+    for (at, header) in request.headers.iter().enumerate() {
+        if Some(at) == last_typed && !stored.is_empty() {
+            let typed = header.value.trim_end_matches([';', ' ']);
+            let separator = if typed.is_empty() { "" } else { "; " };
+            headers.push(&header.name, format!("{typed}{separator}{stored}"));
+        } else {
+            headers.push(&header.name, &header.value);
+        }
     }
-    if let Some(cookie) = cookie
-        && !headers.contains("Cookie")
-    {
-        headers.push("Cookie", cookie);
+    if last_typed.is_none() && !stored.is_empty() {
+        headers.push("Cookie", stored);
     }
     let body_len = request.body.len();
     let has_length = headers.contains("Content-Length");
@@ -112,6 +119,22 @@ pub(crate) fn outgoing(request: &Request, chunked: bool, cookie: Option<String>)
     }
 }
 
+/// Cookie trong kho, bỏ những cái trùng tên với cookie người dùng đã gõ. Postman gửi cả hai, nhưng gõ lại
+/// một cookie thường là để thay nó.
+fn untyped(headers: &Headers, stored: &str) -> String {
+    let name = |cookie: &str| Some(cookie.split_once('=')?.0.trim().to_owned());
+    let typed: Vec<String> = headers
+        .get_all("Cookie")
+        .flat_map(|value| value.split(';'))
+        .filter_map(name)
+        .collect();
+    let kept: Vec<&str> = stored
+        .split("; ")
+        .filter(|cookie| name(cookie).is_none_or(|name| !typed.contains(&name)))
+        .collect();
+    kept.join("; ")
+}
+
 /// Header dạng danh sách (`a, b`) có chứa từ này không.
 pub(crate) fn has_token(headers: &Headers, name: &str, token: &str) -> bool {
     headers
@@ -141,4 +164,56 @@ fn is_token(text: &str) -> bool {
         && text
             .bytes()
             .all(|b| b.is_ascii_alphanumeric() || b"!#$%&'*+-.^_`|~".contains(&b))
+}
+
+#[cfg(test)]
+mod tests {
+    use s1post_core::{Body, WireUrl};
+
+    use super::*;
+
+    fn cookies_sent(typed: &[(&str, &str)], stored: &str) -> Vec<(String, String)> {
+        let request = Request {
+            method: "GET".into(),
+            url: WireUrl {
+                scheme: "http".into(),
+                username: None,
+                password: None,
+                host: "a".into(),
+                port: None,
+                path: "/".into(),
+                query: None,
+                fragment: None,
+            },
+            headers: typed.iter().copied().collect(),
+            body: Body::empty(),
+        };
+        let sent = outgoing(&request, false, Some(stored.into())).headers;
+        let pairs = sent.iter().filter(|h| h.name != "Host");
+        pairs.map(|h| (h.name.clone(), h.value.clone())).collect()
+    }
+
+    #[test]
+    fn stored_cookies_join_the_typed_header_in_place() {
+        for (typed, sent) in [
+            ("z=9; a=mine", "z=9; a=mine; b=2"),
+            (" a = mine;b=", " a = mine;b="),
+            ("q=1;", "q=1; a=1; b=2"),
+            ("", "a=1; b=2"),
+            ("a", "a; a=1; b=2"),
+        ] {
+            let headers = [("X-1", "1"), ("cookie", typed), ("X-2", "2")];
+            let expected = [("X-1", "1"), ("cookie", sent), ("X-2", "2")]
+                .map(|(name, value)| (name.to_owned(), value.to_owned()));
+            assert_eq!(cookies_sent(&headers, "a=1; b=2"), expected, "{typed:?}");
+        }
+    }
+
+    #[test]
+    fn stored_cookies_look_at_every_typed_header() {
+        let sent = cookies_sent(&[("Cookie", "a=x"), ("cookie", "c=3")], "a=1; b=2");
+        assert_eq!(sent[0].1, "a=x");
+        assert_eq!(sent[1].1, "c=3; b=2");
+        assert_eq!(sent.len(), 2);
+    }
 }

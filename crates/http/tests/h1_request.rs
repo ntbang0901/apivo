@@ -172,7 +172,7 @@ impl CookieStore for Jar {
 }
 
 #[tokio::test]
-async fn cookies_come_from_the_store_unless_the_user_wrote_one() {
+async fn cookies_from_the_store_follow_the_ones_the_user_wrote() {
     let server = always(
         "HTTP/1.1 200 OK\r\nSet-Cookie: a=1; Path=/\r\nset-cookie: b=2\r\nContent-Length: 0\r\n\r\n",
     )
@@ -201,7 +201,7 @@ async fn cookies_come_from_the_store_unless_the_user_wrote_one() {
         .iter()
         .map(|r| r.header("cookie"))
         .collect();
-    let expected = [Some("at=/one"), None, Some("mine=1"), None];
+    let expected = [Some("at=/one"), None, Some("mine=1; at=/own"), None];
     assert_eq!(
         sent.iter().map(|c| c.as_deref()).collect::<Vec<_>>(),
         expected

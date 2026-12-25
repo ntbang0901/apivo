@@ -39,7 +39,8 @@ impl Client {
     /// Gửi một request và theo redirect. Hủy bằng cách bỏ future này.
     ///
     /// Header đi ra đúng thứ tự và chữ hoa thường như trong `request`. Client chỉ tự thêm
-    /// `Host`, `Content-Length` hoặc `Transfer-Encoding`, và `Cookie`, khi chúng chưa có.
+    /// `Host`, `Content-Length` hoặc `Transfer-Encoding` khi chúng chưa có, và nối cookie trong
+    /// kho vào sau header `Cookie` đã gõ.
     pub async fn send(
         &self,
         request: Request,
