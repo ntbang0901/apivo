@@ -1,0 +1,278 @@
+[
+ {
+  "name": "chưa chọn language nhưng gõ Content-Type JSON thì vẫn bỏ chú thích",
+  "collection": {
+   "item": [
+    {
+     "name": "application/json",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "header": [{"key":"content-type","value":"application/json"}],
+      "body": {"mode":"raw","raw":"{\n  // ghi chú\n  \"a\": 1 /* c */\n}"}
+     }
+    },
+    {
+     "name": "application/json; charset=utf-8",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "header": [{"key":"content-type","value":"application/json; charset=utf-8"}],
+      "body": {"mode":"raw","raw":"{\n  // ghi chú\n  \"a\": 1 /* c */\n}"}
+     }
+    },
+    {
+     "name": "application/vnd.api+json",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "header": [{"key":"content-type","value":"application/vnd.api+json"}],
+      "body": {"mode":"raw","raw":"{\n  // ghi chú\n  \"a\": 1 /* c */\n}"}
+     }
+    },
+    {
+     "name": "application/problem+json; x=1",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "header": [{"key":"content-type","value":"application/problem+json; x=1"}],
+      "body": {"mode":"raw","raw":"{\n  // ghi chú\n  \"a\": 1 /* c */\n}"}
+     }
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["content-type","application/json"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","16"]
+     ],
+     "body": "{\n  \n  \"a\": 1 \n}"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["content-type","application/json; charset=utf-8"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","16"]
+     ],
+     "body": "{\n  \n  \"a\": 1 \n}"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["content-type","application/vnd.api+json"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","16"]
+     ],
+     "body": "{\n  \n  \"a\": 1 \n}"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["content-type","application/problem+json; x=1"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","16"]
+     ],
+     "body": "{\n  \n  \"a\": 1 \n}"
+    }
+   ],
+   "items": [
+    "0 application/json",
+    "0 application/json; charset=utf-8",
+    "0 application/vnd.api+json",
+    "0 application/problem+json; x=1"
+   ],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "Content-Type viết khác thường, bị tắt, hoặc đã chọn language khác",
+  "collection": {
+   "item": [
+    {
+     "name": "APPLICATION/JSON",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "header": [{"key":"content-type","value":"APPLICATION/JSON"}],
+      "body": {"mode":"raw","raw":"{\n  // ghi chú\n  \"a\": 1 /* c */\n}"}
+     }
+    },
+    {
+     "name": " application/json",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "header": [{"key":"content-type","value":" application/json"}],
+      "body": {"mode":"raw","raw":"{\n  // ghi chú\n  \"a\": 1 /* c */\n}"}
+     }
+    },
+    {
+     "name": "application/json5",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "header": [{"key":"content-type","value":"application/json5"}],
+      "body": {"mode":"raw","raw":"{\n  // ghi chú\n  \"a\": 1 /* c */\n}"}
+     }
+    },
+    {
+     "name": "application/a; b=+json",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "header": [{"key":"content-type","value":"application/a; b=+json"}],
+      "body": {"mode":"raw","raw":"{\n  // ghi chú\n  \"a\": 1 /* c */\n}"}
+     }
+    },
+    {
+     "name": "application/json",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "header": [{"key":"content-type","value":"application/json","disabled":true}],
+      "body": {"mode":"raw","raw":"{\n  // ghi chú\n  \"a\": 1 /* c */\n}"}
+     }
+    },
+    {
+     "name": "application/json",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "header": [{"key":"content-type","value":"application/json"}],
+      "body": {"mode":"raw","raw":"{\n  // ghi chú\n  \"a\": 1 /* c */\n}","options":{"raw":{"language":"text"}}}
+     }
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["content-type","APPLICATION/JSON"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","34"]
+     ],
+     "body": "{\n  // ghi chú\n  \"a\": 1 /* c */\n}"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["content-type","application/json"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","34"]
+     ],
+     "body": "{\n  // ghi chú\n  \"a\": 1 /* c */\n}"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["content-type","application/json5"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","16"]
+     ],
+     "body": "{\n  \n  \"a\": 1 \n}"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["content-type","application/a; b=+json"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","34"]
+     ],
+     "body": "{\n  // ghi chú\n  \"a\": 1 /* c */\n}"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","text/plain"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","16"]
+     ],
+     "body": "{\n  \n  \"a\": 1 \n}"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["content-type","application/json"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","34"]
+     ],
+     "body": "{\n  // ghi chú\n  \"a\": 1 /* c */\n}"
+    }
+   ],
+   "items": [
+    "0 APPLICATION/JSON",
+    "0  application/json",
+    "0 application/json5",
+    "0 application/a; b=+json",
+    "0 application/json",
+    "0 application/json"
+   ],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ }
+]

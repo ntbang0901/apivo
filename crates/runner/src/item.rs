@@ -13,7 +13,7 @@ use s1post_script::{
 use serde_json::Value;
 
 use crate::{
-    comments::strip_comments,
+    comments::strip_json_comments,
     draft::Draft,
     event::{ItemOutcome, ItemReport, ScriptCount, ScriptFailure, Source, TestReport},
     host::ScriptHost,
@@ -299,12 +299,7 @@ impl Work<'_> {
         };
         let mut missing = vec![];
         let mut resolved = def.resolve(&variables, &mut missing);
-        if let Some(body) = &mut resolved.body
-            && body.language.as_deref() == Some("json")
-            && let Some(raw) = &mut body.raw
-        {
-            *raw = strip_comments(raw).into_owned();
-        }
+        strip_json_comments(&mut resolved);
         self.request = resolved.to_value();
         let missing = missing_in_use(&resolved, missing);
         if !missing.is_empty() {

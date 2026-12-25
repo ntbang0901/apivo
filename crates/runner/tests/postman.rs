@@ -176,6 +176,7 @@ groups! {
     network_response
     request_body_file
     request_comments
+    request_comments_by_type
     request_differs
     request_differs_body
     request_errors
@@ -213,6 +214,7 @@ groups! {
     script_run_request
     script_sandbox
     script_send_request
+    script_send_request_comments
     script_tests
     script_values
     script_variables

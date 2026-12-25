@@ -11,6 +11,7 @@ use s1post_script::{
 use serde_json::{Value, json};
 
 use crate::{
+    comments::strip_json_comments,
     draft::Draft,
     event::{Event, ItemOutcome, ScriptFailure, Source, TestReport},
     item::{Finished, Turn},
@@ -123,6 +124,7 @@ impl Host for ScriptHost {
         }
         let mut def = RequestDef::from_value(&request).map_err(plain)?;
         self.without_files(&mut def);
+        strip_json_comments(&mut def);
         // GET từ script vẫn giữ body, khác với request thường.
         let keep_body = json!({"disableBodyPruning": true});
         let own = Settings(keep_body.as_object().cloned().unwrap_or_default());

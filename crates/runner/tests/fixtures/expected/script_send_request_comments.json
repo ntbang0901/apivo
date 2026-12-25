@@ -1,0 +1,63 @@
+[
+ {
+  "name": "body JSON có chú thích: chú thích bị bỏ trước khi gửi, như request thường",
+  "environment": [{"key":"base","value":"__BASE__"},{"key":"x","value":"gia-tri"}],
+  "collection": {
+   "item": [
+    {
+     "name": "chinh",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "exec": [
+         "const base = pm.environment.get('base');",
+         "const list = [{ url: base + '/b', method: 'POST', body: { mode: 'raw', raw: '{\"a\": 1 /* ghi chú */ }', options: { raw: { language: 'json' } } } }]; const next = () => { if (list.length) pm.sendRequest(list.shift(), next); }; next();"
+        ]
+       }
+      }
+     ],
+     "request": "{{base}}/chinh?t={{token}}"
+    }
+   ]
+  },
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "POST /b HTTP/1.1",
+     "headers": [
+      ["Content-Type","application/json"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","10"]
+     ],
+     "body": "{\"a\": 1  }"
+    },
+    {
+     "line": "GET /chinh?t={{token}} HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 chinh"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [{"key":"base","value":"http://127.0.0.1:4242"},{"key":"x","value":"gia-tri"}],
+   "globals": []
+  }
+ }
+]
