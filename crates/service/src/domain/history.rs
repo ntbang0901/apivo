@@ -1,6 +1,10 @@
-use s1post_local::{HistoryEntry, HistoryFilter, NewHistory};
-use s1post_runner::Redactor;
-use s1post_store::{RequestDoc, new_id};
+mod hide;
+
+use std::time::Duration;
+
+use s1post_local::{Db, HistoryEntry, HistoryFilter, HistoryUsage, NewHistory, now};
+use s1post_runner::MASK;
+use s1post_store::{RequestDoc, Tree, new_id};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -9,7 +13,7 @@ use super::{
         Compose,
         plan::Plan,
         recorder::Recorder,
-        report::{HopView, Pair, SendReport, SendState},
+        report::{SendReport, SendState},
     },
     response::StoredResponse,
 };
@@ -18,14 +22,20 @@ use crate::{
     ctx::Ctx,
     route::{Nothing, Route},
 };
+use hide::Hider;
+
+/// Lâu hơn hẳn thời gian nút "Hoàn tác" còn trên màn hình.
+const UNDO: Duration = Duration::from_secs(120);
 
 pub(crate) fn routes() -> Vec<Route> {
     vec![
         Route::new("history.list", list),
         Route::new("history.open", open),
         Route::new("history.remove", remove),
+        Route::new("history.restore", restore),
         Route::new("history.clear", clear),
         Route::new("history.keep", keep),
+        Route::new("history.usage", usage),
     ]
 }
 
@@ -42,45 +52,53 @@ pub(crate) async fn remember(
     if !settings.enabled || skipped {
         return Ok(());
     }
-    let mut redactor = plan.redactor();
-    // Script có thể đã nhận thêm bí mật, ví dụ token vừa đăng nhập được.
-    if let Some(scopes) = recorder.scopes() {
-        redactor.learn(&scopes);
+    let hider = Hider::new(plan, recorder.scopes().as_deref());
+    let mut doc = compose.doc.clone();
+    if compose.item.is_some() {
+        // Example nằm trong file của request, không phải thứ vừa gửi đi.
+        doc.examples.clear();
     }
+    let exact = serde_json::to_value(&doc)?;
+    let shown = hider.request(&doc)?;
+    let response = report.response.as_ref();
     let new = NewHistory {
         at: report.at,
         item: compose.item.clone(),
-        name: plan.name.clone(),
-        method: compose.doc.method.to_ascii_uppercase(),
+        parent: compose.parent.clone(),
+        name: hider.name(&plan.name),
+        method: hider.name(&doc.method.to_ascii_uppercase()),
         // Địa chỉ đã thay biến mới giúp người dùng nhận ra lần gửi nào.
-        url: match report.hops.first() {
-            Some(hop) => redactor.url(&hop.url),
-            None => compose.doc.url.clone(),
-        },
-        status: report.response.as_ref().map(|response| response.status),
+        url: hider.url(match report.hops.first() {
+            Some(hop) => &hop.url,
+            None => &doc.url,
+        }),
+        status: response.map(|response| response.status),
         elapsed: Some(report.elapsed),
-        size: report
-            .response
+        size: response.map(|response| response.size as i64),
+        error: report
+            .error
             .as_ref()
-            .map(|response| response.size as i64),
-        error: report.error.as_ref().map(|error| error.message.clone()),
+            .map(|error| hider.text(&error.message)),
         source: "send".into(),
-        request: serde_json::to_value(&compose.doc)?,
-        report: serde_json::to_value(masked(report, &redactor))?,
+        report: serde_json::to_value(hider.report(report))?,
         body: match ctx.app.responses().get(&report.id) {
-            Some(response) if settings.save_responses => response.body.to_vec(),
+            Some(response) if settings.saves(response.body.len()) => response.body.to_vec(),
             _ => vec![],
         },
+        request: shown,
     };
-    let space = ctx.space()?.id.clone();
-    let worker = ctx.clone();
-    let entry = tokio::task::spawn_blocking(move || -> Result<_, ApiError> {
-        let db = worker.db();
-        let id = db.add_history(&space, &new)?;
-        db.trim_history(&space, settings.keep)?;
-        Ok(db.history_detail(id)?.map(|detail| detail.entry))
-    })
-    .await??;
+    let entry = ctx
+        .history(move |ctx, db, space| {
+            let id = db.add_history(space, &new)?;
+            if new.request != exact
+                && let Ok(key) = ctx.app.key()
+            {
+                db.seal_history_request(key, id, &exact)?;
+            }
+            db.trim_history(space, settings.keep)?;
+            Ok(db.history_detail(space, id)?.map(|detail| detail.entry))
+        })
+        .await?;
     if let Some(entry) = entry {
         report.history = Some(entry.id);
         ctx.emit(AppEvent::HistoryAdded { entry });
@@ -88,35 +106,39 @@ pub(crate) async fn remember(
     Ok(())
 }
 
-/// Lịch sử nằm lâu trên đĩa nên không giữ token và mật khẩu đã gửi đi.
-fn masked(report: &SendReport, redactor: &Redactor) -> SendReport {
-    let hide = |pairs: &[Pair]| -> Vec<Pair> {
-        let pair = |pair: &Pair| Pair {
-            name: pair.name.clone(),
-            value: redactor.header(&pair.name, &pair.value),
-            secret: false,
-        };
-        pairs.iter().map(pair).collect()
-    };
-    let hop = |hop: &HopView| {
-        let mut hop = hop.clone();
-        hop.url = redactor.url(&hop.url);
-        hop.headers = hide(&hop.headers);
-        hop.body.text = hop.body.text.map(|text| redactor.body(&text));
-        if let Some(response) = &mut hop.response {
-            response.headers = hide(&response.headers);
-            // Body của response đã được lưu riêng.
-            response.body.text = None;
-        }
-        hop
-    };
-    let mut report = report.clone();
-    report.hops = report.hops.iter().map(hop).collect();
-    report
+impl Ctx {
+    /// Lịch sử có thể rất dài nên đọc và ghi ở luồng riêng.
+    async fn history<T, F>(&self, work: F) -> Result<T, ApiError>
+    where
+        T: Send + 'static,
+        F: FnOnce(&Ctx, &Db, &str) -> Result<T, ApiError> + Send + 'static,
+    {
+        let space = self.space()?.id.clone();
+        let ctx = self.clone();
+        tokio::task::spawn_blocking(move || work(&ctx, ctx.db(), &space)).await?
+    }
 }
 
-async fn list(ctx: Ctx, filter: HistoryFilter) -> Result<Vec<HistoryEntry>, ApiError> {
-    Ok(ctx.db().history(&ctx.space()?.id, &filter)?)
+async fn list(ctx: Ctx, mut filter: HistoryFilter) -> Result<Vec<HistoryEntry>, ApiError> {
+    if let Some(id) = filter.within.clone() {
+        filter.items = Some(
+            ctx.files(move |files| Ok(files.tree(&id).map(ids)))
+                .await?
+                .unwrap_or_default(),
+        );
+    }
+    ctx.history(move |_, db, space| Ok(db.history(space, &filter)?))
+        .await
+}
+
+fn ids(tree: Tree) -> Vec<String> {
+    let mut found = vec![];
+    let mut waiting = vec![tree];
+    while let Some(tree) = waiting.pop() {
+        found.push(tree.id);
+        waiting.extend(tree.children);
+    }
+    found
 }
 
 #[derive(Deserialize, TS)]
@@ -125,64 +147,116 @@ struct HistoryId {
 }
 
 #[derive(Serialize, TS)]
+#[serde(rename_all = "camelCase")]
 struct OpenedHistory {
     entry: HistoryEntry,
     /// Request như lúc bấm gửi, còn nguyên `{{biến}}`.
     doc: RequestDoc,
+    /// Folder hoặc collection mà request chưa lưu nằm trong đó lúc gửi.
+    parent: Option<String>,
+    /// `false` khi không mở được phần mã hóa, nên mật khẩu gõ thẳng trong `doc` chỉ còn là `****`.
+    exact: bool,
+    /// `false` khi body của response không được lưu, do cài đặt hoặc do quá lớn.
+    body_saved: bool,
     report: SendReport,
 }
 
 /// Mở lại một lần gửi cũ. Body của nó được nạp lại vào bộ nhớ dưới `report.id`.
 async fn open(ctx: Ctx, params: HistoryId) -> Result<OpenedHistory, ApiError> {
+    let id = params.id;
     let gone = || ApiError::not_found("lần gửi này không còn trong lịch sử");
-    let detail = ctx.db().history_detail(params.id)?.ok_or_else(gone)?;
-    let mut report: SendReport = serde_json::from_value(detail.report)?;
-    report.id = new_id();
-    report.history = Some(params.id);
-    if let Some(response) = &report.response {
-        let body = ctx.db().history_body(params.id)?;
-        ctx.app.responses().put(
-            &report.id,
-            StoredResponse {
-                mime: response.mime.clone(),
-                kind: response.language,
-                body: body.into(),
-            },
-        );
-    }
-    Ok(OpenedHistory {
-        entry: detail.entry,
-        doc: serde_json::from_value(detail.request)?,
-        report,
+    ctx.history(move |ctx, db, space| {
+        let detail = db.history_detail(space, id)?.ok_or_else(gone)?;
+        let exact = match detail.sealed {
+            true => ctx
+                .app
+                .key()
+                .ok()
+                .and_then(|key| db.exact_history_request(key, id).ok().flatten()),
+            false => None,
+        };
+        let mut report: SendReport = serde_json::from_value(detail.report)?;
+        report.id = new_id();
+        report.history = Some(id);
+        let mut body_saved = true;
+        if let Some(response) = &report.response {
+            let body = db.history_body(id)?;
+            body_saved = body.is_some() || response.size == 0;
+            if body_saved {
+                ctx.app.responses().put(
+                    &report.id,
+                    StoredResponse {
+                        mime: response.mime.clone(),
+                        kind: response.language,
+                        body: body.unwrap_or_default().into(),
+                    },
+                );
+            }
+        }
+        Ok(OpenedHistory {
+            entry: detail.entry,
+            parent: detail.parent,
+            // Lúc gửi cũng có thể đã không mở được phần mã hóa, nên không có gì để giải mã.
+            exact: exact.is_some() || !detail.request.to_string().contains(MASK),
+            doc: serde_json::from_value(exact.unwrap_or(detail.request))?,
+            body_saved,
+            report,
+        })
     })
+    .await
 }
 
 #[derive(Deserialize, TS)]
-struct RemoveHistory {
+struct HistoryIds {
     ids: Vec<i64>,
 }
 
-async fn remove(ctx: Ctx, params: RemoveHistory) -> Result<(), ApiError> {
-    ctx.db().remove_history(&params.ids)?;
+/// Đưa lại được bằng `history.restore` trong một lúc.
+async fn remove(ctx: Ctx, params: HistoryIds) -> Result<(), ApiError> {
+    ctx.history(move |_, db, space| Ok(db.remove_history(space, &params.ids)?))
+        .await?;
+    ctx.emit(AppEvent::HistoryChanged);
+    let app = ctx.app.downgrade();
+    let removed_at = now();
+    tokio::spawn(async move {
+        tokio::time::sleep(UNDO).await;
+        if let Some(app) = app.upgrade() {
+            // Không xóa được thì lần mở app sau xóa.
+            let _ = app.db().purge_history(removed_at);
+        }
+    });
+    Ok(())
+}
+
+async fn restore(ctx: Ctx, params: HistoryIds) -> Result<(), ApiError> {
+    ctx.history(move |_, db, space| Ok(db.restore_history(space, &params.ids)?))
+        .await?;
     ctx.emit(AppEvent::HistoryChanged);
     Ok(())
 }
 
 /// Xóa hết, trừ những lần đã ghim.
 async fn clear(ctx: Ctx, _: Nothing) -> Result<(), ApiError> {
-    ctx.db().clear_history(&ctx.space()?.id)?;
+    ctx.history(|_, db, space| Ok(db.clear_history(space)?))
+        .await?;
     ctx.emit(AppEvent::HistoryChanged);
     Ok(())
 }
 
 #[derive(Deserialize, TS)]
 struct KeepHistory {
-    id: i64,
+    ids: Vec<i64>,
     kept: bool,
 }
 
 async fn keep(ctx: Ctx, params: KeepHistory) -> Result<(), ApiError> {
-    ctx.db().keep_history(params.id, params.kept)?;
+    ctx.history(move |_, db, space| Ok(db.keep_history(space, &params.ids, params.kept)?))
+        .await?;
     ctx.emit(AppEvent::HistoryChanged);
     Ok(())
+}
+
+async fn usage(ctx: Ctx, _: Nothing) -> Result<HistoryUsage, ApiError> {
+    ctx.history(|_, db, space| Ok(db.history_usage(space)?))
+        .await
 }

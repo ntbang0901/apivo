@@ -311,9 +311,13 @@ kept: boolean, };
 
 export type HistoryFilter = { 
 /**
- * Tìm trong tên và URL, không phân biệt hoa thường.
+ * Các từ phải có trong tên hoặc URL, không phân biệt hoa thường và dấu tiếng Việt.
  */
-text?: string, method?: string, item?: string, 
+text?: string, method?: string, outcome?: HistoryOutcome, kept?: boolean, item?: string, 
+/**
+ * ID của collection hoặc folder: chỉ lấy request nằm trong đó.
+ */
+within?: string, 
 /**
  * Chỉ lấy những dòng cũ hơn dòng này, để tải dần khi cuộn.
  */
@@ -321,11 +325,24 @@ before?: number, limit?: number, };
 
 export type HistoryId = { id: number, };
 
+export type HistoryIds = { ids: Array<number>, };
+
+export type HistoryOutcome = "success" | "clientError" | "serverError" | "noResponse";
+
 export type HistorySettings = { enabled: boolean, saveResponses: boolean, 
+/**
+ * Response lớn hơn mức này (MB) thì chỉ lưu mã trạng thái và header. 0 là không giới hạn.
+ */
+maxResponseMb: number, 
 /**
  * Số lần gửi được giữ, chưa tính những lần đã ghim.
  */
 keep: number, };
+
+/**
+ * Lịch sử đang chiếm bao nhiêu chỗ trên đĩa.
+ */
+export type HistoryUsage = { count: number, kept: number, bytes: number, };
 
 export type HopResponse = { status: number, reason: string, version: string, headers: Array<Pair>, headerBytes: number, bodyBytes: number, body: BodyPreview, };
 
@@ -360,7 +377,7 @@ ancestors: Array<string>, };
 
 export type JsonValue = number | string | boolean | Array<JsonValue> | { [key in string]: JsonValue } | null;
 
-export type KeepHistory = { id: number, kept: boolean, };
+export type KeepHistory = { ids: Array<number>, kept: boolean, };
 
 export type Kind = "collection" | "folder" | "request" | "environment";
 
@@ -392,7 +409,19 @@ export type OpenedHistory = { entry: HistoryEntry,
 /**
  * Request như lúc bấm gửi, còn nguyên `{{biến}}`.
  */
-doc: RequestDoc, report: SendReport, };
+doc: RequestDoc, 
+/**
+ * Folder hoặc collection mà request chưa lưu nằm trong đó lúc gửi.
+ */
+parent: string | null, 
+/**
+ * `false` khi không mở được phần mã hóa, nên mật khẩu gõ thẳng trong `doc` chỉ còn là `****`.
+ */
+exact: boolean, 
+/**
+ * `false` khi body của response không được lưu, do cài đặt hoặc do quá lớn.
+ */
+bodySaved: boolean, report: SendReport, };
 
 /**
  * Một lựa chọn để giao diện vẽ ra mà không cần biết nó dùng làm gì. Tên hiện cho người dùng do giao
@@ -471,8 +500,6 @@ export type RecentWorkspace = { id: string, path: string, name: string, openedAt
 export type RefusedCookieView = { name: string, reason: string, };
 
 export type RemoveDraft = { id: string, };
-
-export type RemoveHistory = { ids: Array<number>, };
 
 export type RemoveItems = { ids: Array<string>, };
 
@@ -759,7 +786,9 @@ export interface Api {
   'history.keep': { params: KeepHistory; result: null };
   'history.list': { params: HistoryFilter; result: Array<HistoryEntry> };
   'history.open': { params: HistoryId; result: OpenedHistory };
-  'history.remove': { params: RemoveHistory; result: null };
+  'history.remove': { params: HistoryIds; result: null };
+  'history.restore': { params: HistoryIds; result: null };
+  'history.usage': { params: Nothing; result: HistoryUsage };
   'import.formats': { params: Nothing; result: Array<FormatInfo> };
   'item.create': { params: CreateItem; result: Created };
   'item.duplicate': { params: DuplicateItem; result: Created };

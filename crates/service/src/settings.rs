@@ -231,6 +231,8 @@ pub struct ClientCertificate {
 pub struct HistorySettings {
     pub enabled: bool,
     pub save_responses: bool,
+    /// Response lớn hơn mức này (MB) thì chỉ lưu mã trạng thái và header. 0 là không giới hạn.
+    pub max_response_mb: u32,
     /// Số lần gửi được giữ, chưa tính những lần đã ghim.
     pub keep: u32,
 }
@@ -240,8 +242,17 @@ impl Default for HistorySettings {
         Self {
             enabled: true,
             save_responses: true,
+            max_response_mb: 5,
             keep: 1000,
         }
+    }
+}
+
+impl HistorySettings {
+    /// Có lưu body dài chừng này không.
+    pub(crate) fn saves(&self, bytes: usize) -> bool {
+        let limit = self.max_response_mb as usize * 1024 * 1024;
+        self.save_responses && (limit == 0 || bytes <= limit)
     }
 }
 
