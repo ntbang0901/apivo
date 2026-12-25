@@ -7,6 +7,7 @@ use s1post_cookies::Jar;
 use s1post_core::{Body, Headers, Request, Scope, Variable};
 use s1post_http::{CertSource, Client, ClientCert, ClientConfig, SendOptions};
 use s1post_model::{Collection, RowFormat, UrlDef, parse_dotenv, parse_rows, parse_scope};
+use serde::de::IgnoredAny;
 use serde_json::Value;
 
 /// Đọc file trên máy, hoặc tải về khi đường dẫn là URL.
@@ -85,8 +86,13 @@ pub fn merge(scopes: impl IntoIterator<Item = Scope>) -> Scope {
     for mut next in scopes {
         let added = std::mem::replace(&mut next.values, merged.values);
         merged = next;
-        for variable in added.into_iter().filter(|v| !v.disabled) {
-            put(&mut merged, variable);
+        for variable in added {
+            if !variable.disabled {
+                put(&mut merged, variable);
+            } else if !merged.values.iter().any(|v| v.key == variable.key) {
+                // Không có thì --export-environment ghi đè file sau sẽ làm mất nó.
+                merged.values.push(variable);
+            }
         }
     }
     merged
@@ -95,8 +101,14 @@ pub fn merge(scopes: impl IntoIterator<Item = Scope>) -> Scope {
 /// Đặt biến, thay cho biến cùng tên nhưng giữ mô tả của nó. Biến đã là bí mật thì giá trị mới cũng là
 /// bí mật.
 pub fn put(scope: &mut Scope, variable: Variable) {
-    match scope.values.iter_mut().find(|v| v.key == variable.key) {
-        Some(known) => {
+    let place = |disabled_too: bool| {
+        let same = |v: &Variable| v.key == variable.key && (disabled_too || !v.disabled);
+        scope.values.iter().rposition(same)
+    };
+    // Trùng tên thì request đọc biến đang bật nằm cuối, nên phải sửa đúng biến đó.
+    match place(false).or_else(|| place(true)) {
+        Some(at) => {
+            let known = &mut scope.values[at];
             if known.kind.as_deref() != Some("secret") {
                 known.kind = variable.kind;
             }
@@ -108,20 +120,17 @@ pub fn put(scope: &mut Scope, variable: Variable) {
     }
 }
 
+/// Nhìn nội dung như Newman, vì file cũ có thể mang nhầm đuôi.
 fn row_format(path: &Path, text: &[u8]) -> RowFormat {
-    let extension = path.extension().map(|e| e.to_ascii_lowercase());
-    match extension.as_deref().and_then(|e| e.to_str()) {
-        Some("csv") => RowFormat::Csv,
-        Some("json") => RowFormat::Json,
-        _ => {
-            let text = String::from_utf8_lossy(text);
-            let start = text.trim_start_matches('\u{feff}').trim_start();
-            if start.starts_with(['[', '{']) {
-                RowFormat::Json
-            } else {
-                RowFormat::Csv
-            }
-        }
+    let text = text.strip_prefix("\u{feff}".as_bytes()).unwrap_or(text);
+    let is_csv = path
+        .extension()
+        .is_some_and(|e| e.eq_ignore_ascii_case("csv"));
+    let is_json = || serde_json::from_slice::<IgnoredAny>(text).is_ok();
+    match text.trim_ascii_start().first() {
+        // Ô đầu của file CSV cũng có thể bắt đầu như vậy.
+        Some(b'[' | b'{') if !is_csv || is_json() => RowFormat::Json,
+        _ => RowFormat::Csv,
     }
 }
 
@@ -213,10 +222,12 @@ mod tests {
     }
 
     #[test]
-    fn row_format_follows_the_extension_then_the_content() {
+    fn row_format_follows_the_content_then_the_extension() {
         for (name, text, format) in [
-            ("a.csv", "[1]", RowFormat::Csv),
-            ("a.JSON", "a,b", RowFormat::Json),
+            ("a.csv", " [{\"a\": 1}]", RowFormat::Json),
+            ("a.csv", "[a],b\n1,2", RowFormat::Csv),
+            ("a.json", "a,b", RowFormat::Csv),
+            ("a.json", "[{", RowFormat::Json),
             ("a", "\u{feff} [{}]", RowFormat::Json),
             ("a.txt", "a,b\n1,2", RowFormat::Csv),
         ] {
@@ -253,6 +264,31 @@ mod tests {
             ]
         );
         assert_eq!(merge([]), Scope::default());
+    }
+
+    #[test]
+    fn a_disabled_variable_of_a_later_file_is_kept_disabled() {
+        let mut later = scope("dev", &[]);
+        let off = Variable {
+            disabled: true,
+            ..Variable::new("tắt", "giữ")
+        };
+        later.values.push(off.clone());
+        let merged = merge([scope("base", &[("a", "1")]), later]);
+        assert_eq!(merged.values, [Variable::new("a", "1"), off]);
+    }
+
+    #[test]
+    fn the_variable_a_request_reads_is_the_one_that_changes() {
+        let mut twice = scope("dev", &[("v", "một"), ("v", "hai")]);
+        twice.values.push(Variable {
+            disabled: true,
+            ..Variable::new("v", "tắt")
+        });
+        put(&mut twice, Variable::new("v", "ba"));
+        assert_eq!(twice.get("v").unwrap(), "ba");
+        assert_eq!(twice.values[0].value, "một");
+        assert_eq!(twice.values.len(), 3);
     }
 
     #[test]
