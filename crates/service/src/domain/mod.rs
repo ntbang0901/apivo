@@ -6,6 +6,7 @@ pub(crate) mod history;
 pub(crate) mod item;
 pub(crate) mod request;
 pub(crate) mod response;
+pub(crate) mod text;
 pub(crate) mod trash;
 pub(crate) mod variables;
 pub(crate) mod workspace;
@@ -20,6 +21,7 @@ pub(crate) fn routes() -> Vec<Route> {
         item::routes(),
         request::routes(),
         response::routes(),
+        text::routes(),
         trash::routes(),
         variables::routes(),
         workspace::routes(),

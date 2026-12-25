@@ -187,6 +187,11 @@ export type Doc = { "kind": "collection" } & CollectionDoc | { "kind": "folder" 
 
 export type DuplicateItem = { id: string, name?: string, };
 
+/**
+ * Biến có sẵn, mỗi lần dùng là một giá trị mới, ví dụ `$guid`.
+ */
+export type DynamicVariable = { name: string, about: string, };
+
 export type EditorSettings = { 
 /**
  * Trống là font chữ đều nét của hệ điều hành.
@@ -267,6 +272,12 @@ export type FolderInfo = { exists: boolean, isWorkspace: boolean,
 hasFiles: boolean, };
 
 export type ForgetWorkspace = { id: string, };
+
+export type FormatText = { text: string, kind: ContentKind, 
+/**
+ * Phần thụt vào của mỗi cấp, ví dụ hai dấu cách.
+ */
+indent: string, };
 
 /**
  * Một lần gửi, đủ để hiện một dòng trong lịch sử.
@@ -383,6 +394,11 @@ export type Origin = "environment" | "collection" | "globals";
 export type Pair = { name: string, value: string, };
 
 /**
+ * Một cấp chứa request, và những gì request được hưởng từ cấp đó.
+ */
+export type ParentLevel = { id: string, kind: Kind, name: string, headers: Array<Field>, auth: AuthDoc | null, scripts: Scripts, settings: SendSettings, };
+
+/**
  * Một phần của body `multipart/form-data`.
  */
 export type PartDoc = { name: string, type: PartKind, value: string, files: Array<string>, contentType: string, fileName: string, description: string, enabled: boolean, };
@@ -425,6 +441,12 @@ bypass: Array<string>,
 tunnel: boolean, };
 
 export type PurgeItems = { ids: Array<string>, };
+
+export type ReadResponse = { id: string, 
+/**
+ * Phần thụt vào của mỗi cấp. Có thì trả về bản đã làm đẹp, nếu đọc được nội dung.
+ */
+indent?: string, };
 
 /**
  * Một workspace đã từng mở trên máy này.
@@ -477,13 +499,15 @@ savedBodies: Array<SavedBody>, scripts: Scripts, settings: SendSettings, example
  */
 export type RequestLayout = "rows" | "columns";
 
-export type ResponseId = { id: string, };
-
 export type ResponseText = { 
 /**
  * `null` khi nội dung không phải là chữ.
  */
-text: string | null, kind: ContentKind, };
+text: string | null, kind: ContentKind, 
+/**
+ * `text` là bản đã làm đẹp.
+ */
+pretty: boolean, };
 
 export type ResponseView = { status: number, reason: string, version: string, headers: Array<Pair>, trailers: Array<Pair>, 
 /**
@@ -724,6 +748,7 @@ export interface Api {
   'item.create': { params: CreateItem; result: Created };
   'item.duplicate': { params: DuplicateItem; result: Created };
   'item.insert': { params: InsertTree; result: Created };
+  'item.lineage': { params: ItemId; result: Array<ParentLevel> };
   'item.move': { params: MoveItems; result: null };
   'item.read': { params: ItemId; result: ItemView };
   'item.remove': { params: RemoveItems; result: RemovedItems };
@@ -734,17 +759,19 @@ export interface Api {
   'request.preview': { params: Compose; result: PreviewView };
   'request.send': { params: SendParams; result: SendReport };
   'response.save': { params: SaveResponse; result: null };
-  'response.text': { params: ResponseId; result: ResponseText };
+  'response.text': { params: ReadResponse; result: ResponseText };
   'settings.get': { params: Nothing; result: AppSettings };
   'settings.secrets': { params: Nothing; result: Array<string> };
   'settings.set': { params: SetSettings; result: null };
   'settings.setSecret': { params: SetSecret; result: null };
   'state.all': { params: Nothing; result: States };
   'state.set': { params: SetState; result: null };
+  'text.format': { params: FormatText; result: string };
   'trash.empty': { params: Nothing; result: null };
   'trash.list': { params: Nothing; result: Array<TrashEntry> };
   'trash.purge': { params: PurgeItems; result: null };
   'trash.restore': { params: RestoreItem; result: Created };
+  'variables.dynamic': { params: Nothing; result: Array<DynamicVariable> };
   'variables.forget': { params: VariableName; result: null };
   'variables.local': { params: ScopeId; result: Array<LocalValue> };
   'variables.reveal': { params: VariableName; result: string | null };

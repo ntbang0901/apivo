@@ -1,6 +1,9 @@
 //! Đọc và sửa từng phần tử của cây.
 
-use s1post_store::{Doc, Kind, Place, Removed, StoreError, Tree, Workspace};
+use s1post_store::{
+    AuthDoc, Doc, Entry, Field, Kind, Place, Removed, Scripts, SendSettings, StoreError, Tree,
+    Workspace,
+};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -9,6 +12,7 @@ use crate::{ApiError, AppEvent, ctx::Ctx, domain::trash, route::Route};
 pub(crate) fn routes() -> Vec<Route> {
     vec![
         Route::new("item.read", read),
+        Route::new("item.lineage", lineage),
         Route::new("item.save", save),
         Route::new("item.create", create),
         Route::new("item.rename", rename),
@@ -61,6 +65,45 @@ async fn read(ctx: Ctx, params: ItemId) -> Result<ItemView, ApiError> {
         })
     })
     .await
+}
+
+/// Một cấp chứa request, và những gì request được hưởng từ cấp đó.
+#[derive(Serialize, TS)]
+struct ParentLevel {
+    id: String,
+    kind: Kind,
+    name: String,
+    headers: Vec<Field>,
+    auth: Option<AuthDoc>,
+    scripts: Scripts,
+    settings: SendSettings,
+}
+
+/// Từ chính folder hoặc collection này lên tới collection ngoài cùng.
+async fn lineage(ctx: Ctx, params: ItemId) -> Result<Vec<ParentLevel>, ApiError> {
+    ctx.files(move |files| {
+        files.get(&params.id)?;
+        let line = files.lineage(&params.id);
+        Ok(line.iter().filter_map(|entry| level(entry)).collect())
+    })
+    .await
+}
+
+fn level(entry: &Entry) -> Option<ParentLevel> {
+    let (headers, auth, scripts, settings) = match entry.doc.as_ref() {
+        Doc::Collection(doc) => (&doc.headers, &doc.auth, &doc.scripts, &doc.settings),
+        Doc::Folder(doc) => (&doc.headers, &doc.auth, &doc.scripts, &doc.settings),
+        Doc::Request(_) | Doc::Environment(_) => return None,
+    };
+    Some(ParentLevel {
+        id: entry.id.clone(),
+        kind: entry.kind,
+        name: entry.doc.name().to_owned(),
+        headers: headers.clone(),
+        auth: auth.clone(),
+        scripts: scripts.clone(),
+        settings: settings.clone(),
+    })
 }
 
 #[derive(Deserialize, TS)]

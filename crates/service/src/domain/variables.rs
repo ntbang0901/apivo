@@ -6,7 +6,12 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ts_rs::TS;
 
-use crate::{ApiError, AppEvent, ctx::Ctx, route::Route, values::Layer};
+use crate::{
+    ApiError, AppEvent,
+    ctx::Ctx,
+    route::{Nothing, Route},
+    values::Layer,
+};
 
 pub(crate) fn routes() -> Vec<Route> {
     vec![
@@ -15,7 +20,25 @@ pub(crate) fn routes() -> Vec<Route> {
         Route::new("variables.set", set),
         Route::new("variables.forget", forget),
         Route::new("variables.reveal", reveal),
+        Route::new("variables.dynamic", dynamic),
     ]
+}
+
+/// Biến có sẵn, mỗi lần dùng là một giá trị mới, ví dụ `$guid`.
+#[derive(Clone, Copy, Debug, Serialize, TS)]
+struct DynamicVariable {
+    name: &'static str,
+    about: &'static str,
+}
+
+async fn dynamic(_: Ctx, _: Nothing) -> Result<Vec<DynamicVariable>, ApiError> {
+    let known = s1post_dynamic::all().iter();
+    Ok(known
+        .map(|one| DynamicVariable {
+            name: one.name,
+            about: one.about,
+        })
+        .collect())
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, TS)]

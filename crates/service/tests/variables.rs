@@ -147,3 +147,13 @@ async fn only_places_that_hold_variables_accept_values() {
     bench.call("variables.set", set(&shop)).await;
     bench.call("variables.set", set("globals")).await;
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn dynamic_variables_are_listed_with_their_meaning() {
+    let bench = Bench::new().await;
+    let list = bench.call("variables.dynamic", json!({})).await;
+    let list = list.as_array().unwrap();
+    let guid = list.iter().find(|one| one["name"] == "$guid").unwrap();
+    assert_eq!(guid["about"], "UUID v4");
+    assert!(list.len() > 100, "{}", list.len());
+}

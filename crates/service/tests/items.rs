@@ -225,3 +225,43 @@ async fn window_state_is_kept_per_workspace_and_per_app() {
     let states = bench.call("state.all", json!({})).await;
     assert_eq!(states["workspace"], json!({}));
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn what_a_request_receives_from_above_is_told_level_by_level() {
+    let bench = Bench::new().await;
+    let doc = json!({
+        "kind": "collection",
+        "name": "Cửa hàng",
+        "auth": { "type": "bearer", "token": "{{t}}" },
+        "headers": [{ "name": "X-Kho", "value": "1" }],
+        "settings": { "verifyTls": false },
+    });
+    let shop = bench.add(None, doc).await;
+    let doc = json!({
+        "kind": "folder",
+        "name": "Đơn",
+        "scripts": { "beforeRequest": "pm.variables.set('a', 1)" },
+    });
+    let orders = bench.add(Some(&shop), doc).await;
+
+    let levels = bench.call("item.lineage", json!({ "id": orders })).await;
+    let [folder, collection] = levels.as_array().unwrap().as_slice() else {
+        panic!("phải có hai cấp: {levels}");
+    };
+    assert_eq!(folder["id"], json!(orders));
+    assert_eq!(folder["kind"], "folder");
+    assert_eq!(folder["auth"], Value::Null);
+    assert_eq!(
+        folder["scripts"]["beforeRequest"],
+        "pm.variables.set('a', 1)"
+    );
+    assert_eq!(collection["name"], "Cửa hàng");
+    assert_eq!(collection["auth"]["type"], "bearer");
+    assert_eq!(collection["headers"][0]["name"], "X-Kho");
+    assert_eq!(collection["settings"]["verifyTls"], false);
+
+    let error = bench
+        .fails("item.lineage", json!({ "id": "khong-co" }))
+        .await;
+    assert_eq!(error.code, ErrorCode::NotFound);
+}

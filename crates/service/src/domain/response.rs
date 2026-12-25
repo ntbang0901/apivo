@@ -11,7 +11,10 @@ use s1post_runner::ItemReport;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use super::request::report::{ContentKind, mime};
+use super::{
+    request::report::{ContentKind, mime},
+    text::pretty,
+};
 use crate::{ApiError, Blob, ctx::Ctx, route::Route, space::lock};
 
 /// Tổng dung lượng body được giữ. Vượt quá thì bỏ response cũ nhất.
@@ -96,8 +99,11 @@ impl Ctx {
 }
 
 #[derive(Deserialize, TS)]
-struct ResponseId {
+#[ts(optional_fields)]
+struct ReadResponse {
     id: String,
+    /// Phần thụt vào của mỗi cấp. Có thì trả về bản đã làm đẹp, nếu đọc được nội dung.
+    indent: Option<String>,
 }
 
 #[derive(Serialize, TS)]
@@ -105,14 +111,25 @@ struct ResponseText {
     /// `null` khi nội dung không phải là chữ.
     text: Option<String>,
     kind: ContentKind,
+    /// `text` là bản đã làm đẹp.
+    pretty: bool,
 }
 
-async fn text(ctx: Ctx, params: ResponseId) -> Result<ResponseText, ApiError> {
+async fn text(ctx: Ctx, params: ReadResponse) -> Result<ResponseText, ApiError> {
     let response = ctx.response(&params.id)?;
-    Ok(ResponseText {
-        text: std::str::from_utf8(&response.body).ok().map(str::to_owned),
-        kind: response.kind,
-    })
+    let read = move || {
+        let kind = response.kind;
+        let raw = std::str::from_utf8(&response.body).ok();
+        let laid_out = raw
+            .zip(params.indent)
+            .and_then(|(raw, indent)| pretty(raw, kind, &indent)?.ok());
+        ResponseText {
+            pretty: laid_out.is_some(),
+            text: laid_out.or_else(|| raw.map(str::to_owned)),
+            kind,
+        }
+    };
+    Ok(tokio::task::spawn_blocking(read).await?)
 }
 
 #[derive(Deserialize, TS)]
