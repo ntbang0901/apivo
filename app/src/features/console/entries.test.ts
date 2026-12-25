@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ConsoleBody, ConsoleEntry } from '@/engine/api';
 import { hop, hopResponse } from '../../../tests/report';
-import { isShown, textOf } from './entries';
+import { isShown, linesOf, textOf } from './entries';
 
 const entry = (body: ConsoleBody, name: string | null = 'Đăng nhập'): ConsoleEntry => ({
   id: 1,
@@ -12,7 +12,7 @@ const entry = (body: ConsoleBody, name: string | null = 'Đăng nhập'): Consol
   body,
 });
 const log = (level: 'log' | 'info' | 'warn' | 'error' | 'debug', ...values: unknown[]) =>
-  entry({ type: 'log', level, values } as ConsoleBody);
+  entry({ type: 'log', level, values, masked: null } as ConsoleBody);
 const failure = (message: string) => ({
   kind: 'connect' as const,
   code: 'ECONNREFUSED',
@@ -30,6 +30,16 @@ describe('chữ của một dòng console', () => {
   it('một lần gửi ghi method, địa chỉ và mã của lượt cuối', () => {
     const moved = hop({ url: 'https://a.test/y', response: hopResponse({ status: 404 }) });
     expect(textOf(traffic({ hops: [hop(), moved] }))).toBe('GET https://a.test/y 404');
+  });
+
+  it('chép và lưu ra ngoài thì bí mật vẫn được che', () => {
+    const url = 'https://a.test/?k=rat-kin';
+    expect(textOf(traffic({ hops: [hop({ url, maskedUrl: 'https://a.test/?k=****' })] }))).toBe(
+      'GET https://a.test/?k=**** 200',
+    );
+    const printed = entry({ type: 'log', level: 'log', values: ['rat-kin'], masked: ['****'] });
+    expect(textOf(printed)).toBe('****');
+    expect(isShown(printed, 'all', 'rat-kin')).toBe(false);
   });
 
   it('không nối được thì có lý do', () => {
@@ -67,5 +77,26 @@ describe('lọc console', () => {
     expect(isShown(log('log', 'Đơn hàng'), 'all', 'don HANG')).toBe(true);
     expect(isShown(log('log', 'x'), 'all', 'dang nhap')).toBe(true);
     expect(isShown(log('log', 'x'), 'all', 'y')).toBe(false);
+  });
+});
+
+describe('gộp dòng', () => {
+  it('những dòng y hệt đứng liền nhau thành một, kèm số lần', () => {
+    const again = { ...log('log', { a: 1 }), id: 2, at: 9 };
+    const lines = linesOf([
+      log('log', { a: 1 }),
+      again,
+      log('warn', { a: 1 }),
+      log('log', { a: 1 }),
+    ]);
+    expect(lines.map(({ count, lastAt }) => [count, lastAt])).toEqual([
+      [2, 9],
+      [1, 0],
+      [1, 0],
+    ]);
+  });
+
+  it('hai lượt đi qua mạng không bao giờ gộp', () => {
+    expect(linesOf([traffic(), traffic()])).toHaveLength(2);
   });
 });

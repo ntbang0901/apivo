@@ -1,27 +1,22 @@
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { Copy, Terminal, Trash2 } from 'lucide-react';
+import { Copy, Terminal } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { ConsoleEntry } from '@/engine/api';
-import { formatDate, t } from '@/i18n';
+import { t } from '@/i18n';
+import { useMemory } from '@/state/memory';
 import { openItem } from '@/state/tabs';
-import { nodeOf } from '@/state/tree';
-import { IconButton } from '@/ui/Button';
+import { useTree } from '@/state/tree';
 import { copyText } from '@/ui/copy';
 import { ContextMenu } from '@/ui/Menu';
 import { EmptyState } from '@/ui/Notice';
-import { SearchField } from '@/ui/TextField';
-import { Segmented } from '@/ui/Toggle';
+import { ConsoleBar } from './ConsoleBar';
 import styles from './ConsoleView.module.css';
 import { EntryRow } from './EntryRow';
-import { type Filter, isShown, textOf } from './entries';
-import { clearConsole, useConsole } from './state';
+import { type Filter, isShown, linesOf, textOf } from './entries';
+import { sourceOf } from './source';
+import { useConsole } from './state';
 
-const TIME = { hour: '2-digit', minute: '2-digit', second: '2-digit' } as const;
 /** Còn cách đáy chừng này điểm ảnh thì coi như đang đọc dòng mới nhất. */
 const NEAR_END = 24;
-
-const lineOf = (entry: ConsoleEntry) =>
-  [formatDate(entry.at, TIME), entry.name, textOf(entry)].filter(Boolean).join('  ');
 
 /** Mọi thứ đã gửi, đã nhận và đã in ra từ script. */
 export function ConsoleView() {
@@ -29,22 +24,26 @@ export function ConsoleView() {
   const [filter, setFilter] = useState<Filter>('all');
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState<ReadonlySet<number>>(new Set());
+  // Đổi tên hay xóa request thì tên và nút mở ở từng dòng phải đổi theo.
+  useTree((state) => state.nodes);
+  const [timed, setTimed] = useMemory('console time', true, 'app');
   const box = useRef<HTMLDivElement>(null);
   const atEnd = useRef(true);
   const shown = useMemo(
     () => entries.filter((entry) => isShown(entry, filter, query)),
     [entries, filter, query],
   );
+  const lines = useMemo(() => linesOf(shown), [shown]);
   const list = useVirtualizer({
-    count: shown.length,
+    count: lines.length,
     getScrollElement: () => box.current,
     estimateSize: () => 26,
     overscan: 10,
-    getItemKey: (index) => shown[index]?.id ?? index,
+    getItemKey: (index) => lines[index]?.entry.id ?? index,
   });
   useEffect(() => {
-    if (atEnd.current && shown.length) list.scrollToIndex(shown.length - 1, { align: 'end' });
-  }, [shown, list]);
+    if (atEnd.current && lines.length) list.scrollToIndex(lines.length - 1, { align: 'end' });
+  }, [lines, list]);
 
   const toggle = (id: number) => {
     const next = new Set(open);
@@ -54,40 +53,16 @@ export function ConsoleView() {
 
   return (
     <div className={styles.console}>
-      <div className={styles.bar}>
-        <Segmented<Filter>
-          label={t('Lọc theo loại')}
-          value={filter}
-          options={[
-            { value: 'all', label: t('Tất cả') },
-            { value: 'error', label: t('Lỗi') },
-            { value: 'warn', label: t('Cảnh báo') },
-            { value: 'log', label: t('Script in ra') },
-            { value: 'network', label: t('Mạng') },
-          ]}
-          onChange={setFilter}
-        />
-        <SearchField
-          label={t('Tìm trong console')}
-          value={query}
-          onChange={setQuery}
-          className={styles.search}
-        />
-        <IconButton
-          label={t('Chép các dòng đang hiện')}
-          icon={Copy}
-          size="sm"
-          disabled={!shown.length}
-          onClick={() => void copyText(shown.map(lineOf).join('\n'))}
-        />
-        <IconButton
-          label={t('Xóa console')}
-          icon={Trash2}
-          size="sm"
-          disabled={!entries.length}
-          onClick={() => void clearConsole()}
-        />
-      </div>
+      <ConsoleBar
+        filter={filter}
+        onFilter={setFilter}
+        query={query}
+        onQuery={setQuery}
+        timed={timed}
+        onTimed={setTimed}
+        shown={shown}
+        isEmpty={!entries.length}
+      />
       {shown.length === 0 && (
         <EmptyState
           icon={Terminal}
@@ -100,8 +75,8 @@ export function ConsoleView() {
       <ContextMenu
         items={(target) => {
           const id = Number(target.closest<HTMLElement>('[data-entry]')?.dataset.entry);
-          const entry = shown.find((one) => one.id === id);
-          const item = nodeOf(entry?.item);
+          const entry = lines.find((line) => line.entry.id === id)?.entry;
+          const source = entry && sourceOf(entry);
           return entry
             ? [
                 {
@@ -109,9 +84,9 @@ export function ConsoleView() {
                   icon: Copy,
                   onSelect: () => void copyText(textOf(entry)),
                 },
-                item && {
-                  label: t('Mở {name}', { name: item.name }),
-                  onSelect: () => openItem(item.id),
+                source && {
+                  label: t('Mở {name}', { name: source.name }),
+                  onSelect: () => openItem(source.id),
                 },
               ]
             : [];
@@ -129,21 +104,24 @@ export function ConsoleView() {
         >
           <div className={styles.space} style={{ height: list.getTotalSize() }}>
             {list.getVirtualItems().map(({ index, key, start }) => {
-              const entry = shown[index];
+              const line = lines[index];
+              const source = line && sourceOf(line.entry);
               return (
-                entry && (
+                line && (
                   <div
                     key={key}
                     ref={list.measureElement}
                     data-index={index}
-                    data-entry={entry.id}
+                    data-entry={line.entry.id}
                     className={styles.place}
                     style={{ transform: `translateY(${start}px)` }}
                   >
                     <EntryRow
-                      entry={entry}
-                      open={open.has(entry.id)}
-                      onToggle={() => toggle(entry.id)}
+                      line={line}
+                      timed={timed}
+                      open={open.has(line.entry.id)}
+                      onToggle={() => toggle(line.entry.id)}
+                      onOpenSource={source ? () => openItem(source.id) : undefined}
                     />
                   </div>
                 )

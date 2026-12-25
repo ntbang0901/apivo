@@ -24,4 +24,11 @@ export const english: Dictionary = {
   'do script gửi': 'sent by a script',
   'do script chạy một request khác': 'another request run by a script',
   'Phép kiểm tra hỏng': 'Failed test',
+  'Hiện giờ ở đầu dòng': 'Show times',
+  'Lưu các dòng đang hiện thành file…': 'Save the visible lines to a file…',
+  'Chưa lưu được console': "Couldn't save the console",
+  'Lưu console': 'Save console',
+  'Đã lưu console': 'Console saved',
+  '{count} lần': '{count}×',
+  'Lặp lại {count} lần, lần cuối lúc {time}': 'Repeated {count} times, last at {time}',
 };

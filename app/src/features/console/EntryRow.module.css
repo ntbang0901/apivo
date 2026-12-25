@@ -67,6 +67,16 @@
   color: var(--text-3);
 }
 
+.count {
+  flex: none;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--surface-3);
+  color: var(--text-2);
+  font-family: var(--font);
+  font-variant-numeric: tabular-nums;
+}
+
 .source {
   flex: none;
   max-width: 220px;

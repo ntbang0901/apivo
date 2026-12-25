@@ -1,9 +1,9 @@
 import { Cookie, Copy } from 'lucide-react';
-import { LongText } from '@/features/parts/LongText';
 import { formatDate, t } from '@/i18n';
 import { useSends } from '@/state/send';
 import { IconButton } from '@/ui/Button';
 import { copyText } from '@/ui/copy';
+import { LongText } from '@/ui/LongText';
 import { EmptyState } from '@/ui/Notice';
 import { cookiesFrom } from '../cookies';
 import styles from './sections.module.css';

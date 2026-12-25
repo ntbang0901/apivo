@@ -7,28 +7,29 @@ import {
   type LucideIcon,
   TriangleAlert,
 } from 'lucide-react';
-import type { MouseEvent, ReactNode } from 'react';
-import type { ConsoleBody, ConsoleEntry, TrafficSource } from '@/engine/api';
+import type { MouseEvent } from 'react';
+import type { ConsoleBody } from '@/engine/api';
 import { HopDetails, HopRow } from '@/features/parts/HopDetails';
-import { formatDate, t } from '@/i18n';
-import { formatMs } from '@/i18n/units';
-import { openItem } from '@/state/tabs';
-import { useTree } from '@/state/tree';
-import { MethodLabel, StatusBadge } from '@/ui/Labels';
-import { ValueTree } from '@/ui/ValueTree';
+import { formatDate, formatNumber, sentence, t } from '@/i18n';
 import styles from './EntryRow.module.css';
+import type { Line } from './entries';
+import { Message } from './Message';
 
 interface Props {
-  entry: ConsoleEntry;
+  line: Line;
+  /** Hiện giờ ở đầu dòng. */
+  timed: boolean;
   open: boolean;
   onToggle: () => void;
+  /** Mở request đã sinh ra dòng này. Thiếu khi nó không còn. */
+  onOpenSource?: (() => void) | undefined;
 }
 
-const TIME = { hour: '2-digit', minute: '2-digit', second: '2-digit' } as const;
+export const TIME = { hour: '2-digit', minute: '2-digit', second: '2-digit' } as const;
 
-export function EntryRow({ entry, open, onToggle }: Props) {
-  const { body, at, item, name } = entry;
-  const canOpen = useTree(({ nodes }) => Boolean(item && nodes[item]));
+export function EntryRow({ line, timed, open, onToggle, onOpenSource }: Props) {
+  const { entry, count, lastAt } = line;
+  const { body, at, name } = entry;
   const hasMore = body.type === 'traffic' || (body.type === 'scriptError' && body.problem.stack);
   const { icon: Icon, tone, label } = lookOf(body);
   const toggleByText = ({ target }: MouseEvent) => {
@@ -41,9 +42,11 @@ export function EntryRow({ entry, open, onToggle }: Props) {
       {/* biome-ignore lint/a11y/noStaticElementInteractions: bàn phím dùng nút Chi tiết ở đầu dòng */}
       {/* biome-ignore lint/a11y/useKeyWithClickEvents: như trên */}
       <div className={styles.line} onClick={toggleByText}>
-        <time className={styles.time} dateTime={new Date(at).toISOString()}>
-          {formatDate(at, TIME)}
-        </time>
+        {timed && (
+          <time className={styles.time} dateTime={new Date(at).toISOString()}>
+            {formatDate(at, TIME)}
+          </time>
+        )}
         {hasMore ? (
           <button
             type="button"
@@ -62,12 +65,23 @@ export function EntryRow({ entry, open, onToggle }: Props) {
         <div className={clsx(styles.message, 'selectable')}>
           <Message body={body} />
         </div>
+        {count > 1 && (
+          <span
+            className={styles.count}
+            title={t('Lặp lại {count} lần, lần cuối lúc {time}', {
+              count: formatNumber(count),
+              time: formatDate(lastAt, TIME),
+            })}
+          >
+            {t('{count} lần', { count: formatNumber(count) })}
+          </span>
+        )}
         {name && (
           <button
             type="button"
             className={styles.source}
-            disabled={!canOpen}
-            onClick={() => item && openItem(item)}
+            disabled={!onOpenSource}
+            onClick={onOpenSource}
           >
             {name}
           </button>
@@ -82,73 +96,27 @@ export function EntryRow({ entry, open, onToggle }: Props) {
   );
 }
 
-function Message({ body }: { body: ConsoleBody }): ReactNode {
-  switch (body.type) {
-    case 'log':
-      return body.values.map((value, index) => (
-        <span key={index} className={styles.value}>
-          <ValueTree value={value} bare />
-        </span>
-      ));
-    case 'warning':
-      return body.text;
-    case 'scriptError':
-      return (
-        <>
-          <span className={styles.about}>
-            {body.problem.phase === 'beforeRequest'
-              ? t('Script trước khi gửi của {owner}', { owner: body.problem.owner })
-              : t('Script sau khi nhận của {owner}', { owner: body.problem.owner })}
-          </span>{' '}
-          {body.problem.name}: {body.problem.message}
-        </>
-      );
-    case 'testFailed':
-      return (
-        <>
-          {body.test.name}
-          {body.test.message && <span className={styles.about}>: {body.test.message}</span>}
-        </>
-      );
-    case 'traffic':
-      return <Traffic {...body} />;
-  }
-}
-
-function Traffic({ hops, error, source }: Extract<ConsoleBody, { type: 'traffic' }>) {
-  const last = hops.at(-1);
-  const total = hops.reduce((sum, { timings }) => sum + timings.total, 0);
-  return (
-    <span className={styles.traffic}>
-      {last && <MethodLabel method={last.method} />}
-      <span className={styles.url}>{last?.url}</span>
-      {last?.response && <StatusBadge status={last.response.status} />}
-      {error && <span className={styles.failure}>{error.message}</span>}
-      {hops.length > 0 && <span className={styles.about}>{formatMs(total)}</span>}
-      {source !== 'request' && <span className={styles.about}>{sourceName(source)}</span>}
-      {hops.length > 1 && (
-        <span className={styles.about}>{t('{count} lượt', { count: hops.length })}</span>
-      )}
-    </span>
-  );
-}
-
-const sourceName = (source: TrafficSource) =>
-  ({
-    request: '',
-    login: t('để đăng nhập'),
-    script: t('do script gửi'),
-    nested: t('do script chạy một request khác'),
-  })[source];
-
 function Details({ body }: { body: ConsoleBody }) {
   if (body.type === 'scriptError') {
     return <pre className={clsx(styles.stack, 'selectable')}>{body.problem.stack}</pre>;
   }
   if (body.type !== 'traffic') return null;
-  const [only] = body.hops;
-  if (only && body.hops.length === 1) return <HopDetails hop={only} withReceivedBody />;
-  return body.hops.map((hop, index) => <HopRow key={index} hop={hop} open={false} />);
+  const { hops, error } = body;
+  const [only] = hops;
+  return (
+    <>
+      {error && (
+        <p className="selectable">
+          {sentence([error.message, error.hint].filter(Boolean).join('. '))}
+        </p>
+      )}
+      {only && hops.length === 1 ? (
+        <HopDetails hop={only} withReceivedBody />
+      ) : (
+        hops.map((hop, index) => <HopRow key={index} hop={hop} open={false} />)
+      )}
+    </>
+  );
 }
 
 interface Look {

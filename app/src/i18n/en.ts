@@ -142,6 +142,8 @@ export const en: Dictionary = {
   Hủy: 'Cancel',
   Xong: 'Done',
   'Hiện thêm {count} mục': 'Show {count} more',
+  'Thu gọn': 'Show less',
+  'Hiện hết {count} ký tự': 'Show all {count} characters',
   '{count} phần tử': '{count} {count:item|items}',
   '{count} trường': '{count} {count:field|fields}',
   'Lưu “{name}” trước khi đóng?': 'Save “{name}” before closing?',

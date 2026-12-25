@@ -3,6 +3,7 @@ import { ChevronRight } from 'lucide-react';
 import { useState } from 'react';
 import type { JsonValue } from '@/engine/api';
 import { t } from '@/i18n';
+import { LongText } from './LongText';
 import styles from './ValueTree.module.css';
 
 interface Props {
@@ -13,6 +14,8 @@ interface Props {
 
 /** Số mục hiện mỗi lần, để một mảng triệu phần tử không làm treo giao diện. */
 const STEP = 100;
+/** Chữ dài hơn chừng này ký tự thì gấp lại. */
+const LONG = 600;
 
 /** Một giá trị JSON: hiện gọn trên một dòng, bấm để mở từng cấp. */
 export function ValueTree({ value, bare = false }: Props) {
@@ -22,7 +25,8 @@ export function ValueTree({ value, bare = false }: Props) {
 
 function Simple({ value, bare }: { value: string | number | boolean | null; bare: boolean }) {
   if (typeof value === 'string') {
-    return bare ? <span>{value}</span> : <span className={styles.string}>"{value}"</span>;
+    const text = <LongText text={value} limit={LONG} />;
+    return bare ? <span>{text}</span> : <span className={styles.string}>"{text}"</span>;
   }
   return (
     <span className={styles[typeof value === 'number' ? 'number' : 'word']}>{`${value}`}</span>
