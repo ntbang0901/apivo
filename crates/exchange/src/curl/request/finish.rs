@@ -1,0 +1,206 @@
+//! Ghép các phần đã gom thành request.
+
+use percent_encoding::percent_decode_str;
+use s1post_store::{BodyDoc, BodyKind, Field, RequestDoc, SendSettings};
+
+use super::Draft;
+use crate::{
+    Unreadable,
+    curl::{
+        address::{self, Address},
+        body::{self, Piece, TypeHeader},
+    },
+};
+
+/// App bỏ body của các method này, trừ khi được bảo giữ lại.
+const USUALLY_WITHOUT_BODY: [&str; 5] = ["GET", "HEAD", "COPY", "PURGE", "UNLOCK"];
+
+impl Draft {
+    pub(super) fn finish(&mut self) -> Result<Vec<RequestDoc>, Unreadable> {
+        let urls = std::mem::take(&mut self.urls);
+        if urls.is_empty() {
+            return Err(Unreadable::new("lệnh curl không có địa chỉ nào"));
+        }
+        // Câu văn mở đầu bằng chữ "curl" thì không phải là lệnh.
+        if urls.len() > 1 && !urls.iter().any(|url| address::looks_like_address(url)) {
+            return Err(Unreadable::new("không thấy địa chỉ nào trong lệnh curl"));
+        }
+        for field in std::mem::take(&mut self.defaults) {
+            if !self.has_header(&field.name) {
+                self.headers.push(field);
+            }
+        }
+        if !self.cookies.is_empty() {
+            let cookies = std::mem::take(&mut self.cookies);
+            self.headers.push(Field::new("Cookie", cookies.join("; ")));
+        }
+        // Độ dài do app tự tính, giữ số cũ thì sửa body xong là gửi sai.
+        self.headers
+            .retain(|field| !field.name.eq_ignore_ascii_case("content-length"));
+        let data = std::mem::take(&mut self.data);
+        let mut query = std::mem::take(&mut self.query);
+        let mut body = BodyDoc::default();
+        let has_data = !data.is_empty() && !self.get;
+        if self.get {
+            query.extend(data);
+        } else if !self.parts.is_empty() {
+            self.multipart(&mut body);
+        } else if has_data {
+            body = self.body(&data);
+        }
+        let query = body::as_query(&query);
+        let mut requests = vec![];
+        for url in urls {
+            requests.push(self.request(&url, &query, body.clone(), has_data)?);
+        }
+        Ok(requests)
+    }
+
+    fn has_header(&self, name: &str) -> bool {
+        self.headers
+            .iter()
+            .any(|field| field.name.eq_ignore_ascii_case(name))
+    }
+
+    fn drop_header(&mut self, name: &str) {
+        self.headers
+            .retain(|field| !field.name.eq_ignore_ascii_case(name));
+    }
+
+    fn body(&mut self, data: &[Piece]) -> BodyDoc {
+        let mut types = self
+            .headers
+            .iter()
+            .filter(|field| field.name.eq_ignore_ascii_case("content-type"));
+        let typed = types.next().and_then(|field| field.value.clone());
+        let hidden = self.hides("content-type");
+        let (body, header) = body::from_data(data, typed.as_deref(), hidden, &mut self.notes);
+        match header {
+            TypeHeader::Keep => {}
+            TypeHeader::Drop => self.drop_header("content-type"),
+            TypeHeader::Add(value) => self.headers.push(Field::new("Content-Type", value)),
+        }
+        body
+    }
+
+    fn hides(&self, name: &str) -> bool {
+        self.settings.hidden_headers.iter().any(|one| one == name)
+    }
+
+    fn multipart(&mut self, body: &mut BodyDoc) {
+        for path in self
+            .parts
+            .iter()
+            .flat_map(|part| part.files.clone())
+            .collect::<Vec<_>>()
+        {
+            self.explain_path(&path);
+        }
+        // App tự đặt header này cùng chỗ ngăn cách các phần.
+        self.drop_header("content-type");
+        body.kind = BodyKind::Multipart;
+        body.parts = std::mem::take(&mut self.parts);
+    }
+
+    fn request(
+        &mut self,
+        url: &str,
+        query: &str,
+        mut body: BodyDoc,
+        has_data: bool,
+    ) -> Result<RequestDoc, Unreadable> {
+        let mut url = url.to_owned();
+        if !self.globoff {
+            let (plain, is_pattern) = address::unglobbed(&url);
+            url = plain;
+            if is_pattern {
+                self.notes.push(
+                    "địa chỉ có mẫu như [1-3] hay {a,b}; curl gửi nhiều lần, ở đây giữ nguyên chữ"
+                        .into(),
+                );
+            }
+        }
+        let mut settings = self.settings.clone();
+        if let Some(file) = &self.upload.clone() {
+            url = self.upload(file, url, &mut body, &mut settings);
+        }
+        let Address {
+            url,
+            params,
+            path_params,
+            host,
+            login,
+        } = address::read(&url, query)?;
+        let mut headers = self.headers.clone();
+        let auth = self.login.auth(&mut headers, login, &host, &mut self.notes);
+        let usual = match () {
+            () if self.head => "HEAD",
+            () if self.upload.is_some() => "PUT",
+            () if has_data || body.kind != BodyKind::None => "POST",
+            () => "GET",
+        };
+        let method = self.method.clone().unwrap_or_else(|| usual.into());
+        if body.kind != BodyKind::None && USUALLY_WITHOUT_BODY.contains(&method.as_str()) {
+            settings.always_send_body = Some(true);
+        }
+        Ok(RequestDoc {
+            name: name_for(&url, &host),
+            method,
+            url,
+            params,
+            path_params,
+            headers,
+            auth,
+            body,
+            settings,
+            ..RequestDoc::default()
+        })
+    }
+
+    /// `-T file`. Trả về địa chỉ, có thêm tên file khi địa chỉ là một thư mục.
+    fn upload(
+        &mut self,
+        file: &str,
+        url: String,
+        body: &mut BodyDoc,
+        settings: &mut SendSettings,
+    ) -> String {
+        if file == "-" || file == "." {
+            let note = "nội dung gửi lên lấy từ kết quả của lệnh khác; hãy chọn một file";
+            self.notes.push(note.into());
+            return url;
+        }
+        self.explain_path(file);
+        body.kind = BodyKind::File;
+        body.file = file.to_owned();
+        // curl không tự đoán kiểu của file. Địa chỉ tải lên đã ký sẵn từ chối header lạ.
+        if !self.has_header("content-type") && !self.hides("content-type") {
+            settings.hidden_headers.push("content-type".into());
+        }
+        let name = file.rsplit(['/', '\\']).next().unwrap_or(file);
+        let has_path = url
+            .split_once("://")
+            .map_or(url.as_str(), |(_, rest)| rest)
+            .contains('/');
+        if url.ends_with('/') {
+            url + name
+        } else if has_path || url.contains('?') {
+            url
+        } else {
+            format!("{url}/{name}")
+        }
+    }
+}
+
+/// Đường dẫn là phần giúp nhận ra request; địa chỉ không có đường dẫn thì dùng tên máy chủ.
+fn name_for(url: &str, host: &str) -> String {
+    let rest = url.split_once("://").map_or(url, |(_, rest)| rest);
+    let path = rest
+        .find('/')
+        .map_or("", |at| &rest[at..])
+        .trim_end_matches('/');
+    match path {
+        "" => host.to_owned(),
+        path => percent_decode_str(path).decode_utf8_lossy().into_owned(),
+    }
+}
