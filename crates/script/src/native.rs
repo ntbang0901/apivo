@@ -5,6 +5,7 @@ use std::rc::Rc;
 use chrono::{DateTime, Offset};
 use chrono_tz::{OffsetName, Tz};
 use rquickjs::{ArrayBuffer, Coerced, Ctx, Exception, Function, Object, function::IntoJsFunc};
+use s1post_core::Variable;
 use serde_json::Value;
 
 use crate::{
@@ -103,6 +104,15 @@ fn install_output<'js>(native: &Object<'js>, session: &Rc<Session>) -> rquickjs:
     set(native, "clearConsole", move || {
         if !own.is_closed() {
             own.host.console_clear();
+        }
+    })?;
+    let own = Rc::clone(session);
+    set(native, "variableSet", move |json: String| {
+        if let Ok([key, value, kind]) = wire::parse::<[String; 3]>(&json) {
+            own.host.variable_set(Variable {
+                kind: Some(kind),
+                ..Variable::new(key, value)
+            });
         }
     })?;
     let own = Rc::clone(session);

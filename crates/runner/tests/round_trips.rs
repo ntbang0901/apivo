@@ -190,7 +190,8 @@ fn a_known_secret_is_hidden_wherever_it_stands() {
             redactor.text(&text).into_owned(),
             redactor.url(&text),
             redactor.body(&text),
-            redactor.header("X", &text),
+            redactor.field("X", &text),
+            redactor.field("Authorization", &text),
             redactor.field("token", &text),
         ];
         for shown in shown {

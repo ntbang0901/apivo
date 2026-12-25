@@ -15,7 +15,7 @@ use serde_json::Value;
 use crate::{
     comments::strip_json_comments,
     draft::{Draft, sends_body},
-    event::{ItemOutcome, ItemReport, ScriptCount, ScriptFailure, Source, TestReport},
+    event::{ItemOutcome, ItemReport, Reveal, ScriptCount, ScriptFailure, Source, TestReport},
     host::ScriptHost,
     plan::{Step, StepScript},
     session::Session,
@@ -288,6 +288,7 @@ impl Work<'_> {
 
     fn absorb(&mut self, script: &StepScript, outcome: Outcome) -> bool {
         self.scopes = outcome.scopes;
+        self.session.listener.reveal(Reveal::Scopes(&self.scopes));
         match script.phase {
             Phase::PreRequest => {
                 self.request = outcome.request;

@@ -51,6 +51,11 @@ impl Terminal {
         clean(&self.masks.text(text)).into_owned()
     }
 
+    /// Tên chỉ được nằm trên một dòng, nếu không thì phần sau trông như một dòng kết quả khác.
+    fn name(&self, text: &str) -> String {
+        self.safe(text).replace(['\n', '\t'], " ")
+    }
+
     fn line(&self, tone: Tone, text: &str) {
         self.print(&indented(2, &self.style.paint(tone, text)));
     }
@@ -61,7 +66,7 @@ impl Terminal {
 
     fn started(&self, collection: &str, iterations: u32, requests: usize) {
         let mut parts = vec![
-            self.style.paint(Tone::Strong, &self.safe(collection)),
+            self.style.paint(Tone::Strong, &self.name(collection)),
             format!("{requests} request"),
         ];
         if iterations > 1 {
@@ -99,10 +104,10 @@ impl Terminal {
 
     fn hop(&self, hop: &Hop) -> String {
         let request = &hop.request;
-        let url = self.masks.url(&request.url.to_string());
         let mut parts = vec![format!(
-            "{} {url}",
-            self.style.paint(Tone::Strong, &self.safe(&request.method))
+            "{} {}",
+            self.style.paint(Tone::Strong, &self.safe(&request.method)),
+            self.url(&request.url.to_string())
         )];
         if let Some(response) = &hop.response {
             parts.push(self.status(response.status, &response.reason));
@@ -114,10 +119,14 @@ impl Terminal {
         parts.join(&self.dot())
     }
 
+    fn url(&self, url: &str) -> String {
+        clean(&self.masks.url(url)).into_owned()
+    }
+
     /// Dòng trạng thái và header của câu trả lời, kèm địa chỉ cuối cùng nếu đã bị chuyển hướng.
     pub fn head(&self, exchange: &Exchange) {
         if exchange.hops().count() > 1 {
-            let url = self.masks.url(&exchange.last().request.url.to_string());
+            let url = self.url(&exchange.last().request.url.to_string());
             let text = format!("{} đã chuyển hướng tới {url}", self.style.mark(Mark::Sub));
             self.print(&self.style.paint(Tone::Dim, &text));
         }
@@ -130,8 +139,8 @@ impl Terminal {
         ];
         self.print(&parts.join(&self.dot()));
         for header in &response.headers {
-            let name = self.style.paint(Tone::Key, &clean(&header.name));
-            let value = self.masks.header(&header.name, &header.value);
+            let [name, value] = self.masks.header(header);
+            let name = self.style.paint(Tone::Key, &clean(&name));
             self.print(&format!("{name}: {}", clean(&value)));
         }
     }
@@ -174,8 +183,8 @@ impl Terminal {
     fn message(&self, side: char, start: &str, headers: &Headers, body: &str) {
         let mut lines = vec![self.safe(start)];
         for header in headers {
-            let value = self.masks.header(&header.name, &header.value);
-            lines.push(clean(&format!("{}: {value}", header.name)).into_owned());
+            let line = self.masks.header(header).join(": ");
+            lines.push(clean(&line).into_owned());
         }
         if !body.is_empty() {
             lines.push(String::new());
@@ -208,7 +217,7 @@ impl Terminal {
     }
 
     fn test(&self, result: &TestResult) {
-        let name = self.safe(&result.name);
+        let name = self.name(&result.name);
         match &result.status {
             TestStatus::Passed => {
                 let mark = self.style.paint(Tone::Good, self.style.mark(Mark::Pass));
@@ -251,7 +260,7 @@ impl Terminal {
         ));
     }
 
-    fn warning(&self, text: &str) {
+    pub fn warning(&self, text: &str) {
         self.line(Tone::Warn, &format!("! {}", self.safe(text)));
     }
 
@@ -283,7 +292,7 @@ impl Terminal {
         }
         for problem in &report.script_errors {
             let phase = phase_name(problem.phase);
-            let owner = self.safe(&problem.owner);
+            let owner = self.name(&problem.owner);
             self.line(Tone::Bad, &format!("! Script {phase} của \"{owner}\" lỗi"));
             self.script_error(&problem.error);
         }
@@ -370,7 +379,7 @@ impl Terminal {
             runs.len() - passed
         ));
         if !unrun.is_empty() {
-            let names: Vec<_> = unrun.iter().map(|name| self.safe(name)).collect();
+            let names: Vec<_> = unrun.iter().map(|name| self.name(name)).collect();
             self.print(&format!("Chưa chạy: {}", names.join(", ")));
         }
     }
@@ -393,12 +402,12 @@ impl Terminal {
         self.print("");
         self.print(&self.style.paint(Tone::Bad, "Chỗ hỏng"));
         for (index, failure) in results.failures.iter().enumerate() {
-            let mut title = format!("{}. {}", index + 1, self.safe(&failure.place));
+            let mut title = format!("{}. {}", index + 1, self.name(&failure.place));
             if results.stats.iterations.total > 1 {
                 title += &format!("{}vòng {}", self.dot(), failure.iteration + 1);
             }
             self.print(&indented(2, &title));
-            self.print(&indented(5, &self.safe(&failure.what)));
+            self.print(&indented(5, &self.name(&failure.what)));
             let detail = self.style.paint(Tone::Dim, &self.safe(&failure.detail));
             self.print(&indented(5, &detail));
         }
@@ -424,7 +433,7 @@ impl Listener for Terminal {
                     return self.line(Tone::Warn, &text);
                 }
                 let mark = self.style.mark(Mark::Item);
-                let mut title = format!("{mark} {}", self.safe(&place(item)));
+                let mut title = format!("{mark} {}", self.name(&place(item)));
                 if *iteration > 0 {
                     title += &format!("{}vòng {}", self.dot(), iteration + 1);
                 }

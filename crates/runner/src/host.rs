@@ -2,7 +2,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 use async_trait::async_trait;
 use s1post_cookies::Cookie;
-use s1post_core::{Exchange, Scopes, WireUrl};
+use s1post_core::{Exchange, Scopes, Variable, WireUrl};
 use s1post_model::{FormContent, RequestDef, Settings, UrlDef};
 use s1post_script::{
     CookieCall, CookieView, Host, HostError, LogLevel, Phase, RunCall, RunReply, SendReply,
@@ -13,7 +13,7 @@ use serde_json::{Value, json};
 use crate::{
     comments::strip_json_comments,
     draft::Draft,
-    event::{Event, ItemOutcome, ScriptFailure, Source, TestReport},
+    event::{Event, ItemOutcome, Reveal, ScriptFailure, Source, TestReport},
     item::{Finished, Turn},
     node_error,
     plan::{ItemInfo, find_next},
@@ -75,6 +75,7 @@ impl ScriptHost {
         for (key, value) in &call.variables {
             scopes.local.set(key, value.clone());
         }
+        self.session.listener.reveal(Reveal::Scopes(&scopes));
         let turn = Turn {
             depth: self.turn.depth + 1,
             attempt: 1,
@@ -108,6 +109,10 @@ impl Host for ScriptHost {
             level,
             values,
         });
+    }
+
+    fn variable_set(&self, variable: Variable) {
+        self.session.listener.reveal(Reveal::Variable(&variable));
     }
 
     fn test(&self, result: &TestResult) {

@@ -1,0 +1,181 @@
+//! Đoán ô nào chứa bí mật dựa vào tên của nó. Header, URL, body, biến và file `.env` dùng chung
+//! danh sách này.
+
+/// So với phần cuối của tên đã bỏ dấu câu, nên `userPassword` và `x-api-key` đều khớp.
+const ENDINGS: [&str; 32] = [
+    "password",
+    "passwd",
+    "passphrase",
+    "passcode",
+    "secret",
+    "token",
+    "jwt",
+    "credential",
+    "authorization",
+    "cookie",
+    "signature",
+    "assertion",
+    "sessionid",
+    "sessionkey",
+    "accesskey",
+    "secretaccesskey",
+    "apikey",
+    "authkey",
+    "secretkey",
+    "privatekey",
+    "signingkey",
+    "signkey",
+    "encryptionkey",
+    "masterkey",
+    "subscriptionkey",
+    "functionkey",
+    "functionskey",
+    "applicationkey",
+    "appkey",
+    "sharedkey",
+    "matkhau",
+    "mậtkhẩu",
+];
+
+/// Quá ngắn để so phần cuối (`bypass`, `spin`), nên phải đứng riêng thành một từ.
+const WORDS: [&str; 11] = [
+    "bearer", "pass", "pwd", "pw", "pin", "otp", "sid", "sig", "cvv", "cvc", "session",
+];
+
+/// Cũng kết thúc bằng "token" nhưng chỉ dùng để lấy trang tiếp theo.
+const HARMLESS: [&str; 5] = [
+    "pagetoken",
+    "nexttoken",
+    "continuationtoken",
+    "synctoken",
+    "canceltoken",
+];
+
+/// Đứng sau tên thật mà không đổi nghĩa: `password_confirmation`, `tokenValue`.
+const TAILS: [&str; 10] = [
+    "confirm",
+    "confirmation",
+    "confirmed",
+    "repeat",
+    "again",
+    "retype",
+    "verify",
+    "value",
+    "header",
+    "base64",
+];
+
+/// Tên có nghe như ô chứa bí mật không, ví dụ `access_token`, `user[password]`.
+pub(super) fn is_secret(name: &str) -> bool {
+    let words = words(name);
+    let mut words = words.as_slice();
+    while let [rest @ .., last] = words
+        && !rest.is_empty()
+        && (TAILS.contains(&last.as_str()) || last.chars().all(|c| c.is_ascii_digit()))
+    {
+        words = rest;
+    }
+    let Some(last) = words.last() else {
+        return false;
+    };
+    let joined = words.concat();
+    let joined = joined.strip_suffix('s').unwrap_or(&joined);
+    let ends_with = |endings: &[&str]| endings.iter().any(|end| joined.ends_with(end));
+    let last = last.strip_suffix('s').filter(|word| word.len() > 2);
+    WORDS.contains(&words[words.len() - 1].as_str())
+        || last.is_some_and(|word| WORDS.contains(&word))
+        || ends_with(&ENDINGS) && !ends_with(&HARMLESS)
+}
+
+/// Như trên, thêm mọi thứ gọi là "key": tên biến môi trường và tham số đăng nhập hay viết gọn.
+pub(super) fn is_key(name: &str) -> bool {
+    is_secret(name) || words(name).last().is_some_and(|word| word == "key")
+}
+
+/// Tách theo dấu câu và chữ hoa: `X-Api-Key`, `apiKey`, `APIKey2`.
+fn words(name: &str) -> Vec<String> {
+    let mut words = vec![String::new()];
+    let mut before = ' ';
+    let mut chars = name.chars().peekable();
+    while let Some(c) = chars.next() {
+        let starts = c.is_uppercase()
+            && (before.is_lowercase()
+                || before.is_uppercase() && chars.peek().is_some_and(|next| next.is_lowercase()))
+            || c.is_ascii_digit() != before.is_ascii_digit();
+        if (starts || !c.is_alphanumeric()) && words.last().is_some_and(|word| !word.is_empty()) {
+            words.push(String::new());
+        }
+        if c.is_alphanumeric()
+            && let Some(word) = words.last_mut()
+        {
+            word.extend(c.to_lowercase());
+        }
+        before = c;
+    }
+    words.retain(|word| !word.is_empty());
+    words
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_name_tells_whether_the_field_is_secret() {
+        for name in [
+            "password",
+            "user[password]",
+            "client_secret",
+            "accessToken",
+            "accesstoken",
+            "X-Api-Key",
+            "pwd",
+            "mật khẩu",
+            "mat_khau",
+            "Authorization",
+            "Set-Cookie",
+            "Ocp-Apim-Subscription-Key",
+            "x-functions-key",
+            "DD-APPLICATION-KEY",
+            "X-Session-Id",
+            "sessionid",
+            "X-JWT",
+            "PIN",
+            "otp",
+            "password_confirmation",
+            "passwordConfirm",
+            "password2",
+            "secretAccessKey",
+            "client_assertion",
+            "credentials",
+            "tokens",
+            "pass",
+            "sig",
+            "Signature",
+            "X-Amz-Signature",
+            "APIKey",
+        ] {
+            assert!(is_secret(name), "{name}");
+        }
+        for name in [
+            "token_type",
+            "tokenUrl",
+            "secretName",
+            "nextPageToken",
+            "continuation_token",
+            "key",
+            "accessKeyId",
+            "passenger",
+            "passed",
+            "bypass",
+            "spin",
+            "session_state",
+            "user",
+            "2",
+            "",
+        ] {
+            assert!(!is_secret(name), "{name}");
+        }
+        assert!(is_key("STRIPE_KEY") && is_key("DB_PASS") && !is_key("KEYCLOAK_URL"));
+    }
+}

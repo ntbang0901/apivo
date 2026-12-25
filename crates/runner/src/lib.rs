@@ -26,7 +26,7 @@ mod variables;
 mod view;
 
 pub use event::{
-    Delivery, Event, ItemOutcome, ItemReport, Listener, ScriptCount, ScriptFailure, Source,
+    Delivery, Event, ItemOutcome, ItemReport, Listener, Reveal, ScriptCount, ScriptFailure, Source,
     TestReport, hops,
 };
 pub use files::{FileAccess, FileError};

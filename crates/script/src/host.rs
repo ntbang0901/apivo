@@ -3,7 +3,7 @@
 use std::fmt;
 
 use async_trait::async_trait;
-use s1post_core::Scopes;
+use s1post_core::{Scopes, Variable};
 use serde_json::{Map, Value};
 
 use crate::{CookieView, ResponseView, TestResult};
@@ -25,6 +25,9 @@ pub trait Host: Send + Sync {
 
     /// `console.clear()`. Bên gọi không xóa được thì bỏ qua.
     fn console_clear(&self) {}
+
+    /// Gọi ngay khi script đặt một biến, trước mọi thứ script in ra sau đó.
+    fn variable_set(&self, _variable: Variable) {}
 
     /// Gọi ngay khi một test có kết quả.
     fn test(&self, _result: &TestResult) {}

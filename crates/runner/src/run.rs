@@ -10,7 +10,7 @@ use s1post_script::{Engine, EngineConfig, NextRequest, ScriptError};
 use tokio::{task::yield_now, time::sleep};
 
 use crate::{
-    event::{Event, ItemReport, Listener},
+    event::{Event, ItemReport, Listener, Reveal},
     item::{Finished, Turn},
     logins::Logins,
     options::{Retry, RunOptions, RunnerConfig},
@@ -158,6 +158,7 @@ impl Run<'_> {
             self.session.emit(Event::IterationStarted { iteration });
             let row = self.data.get(iteration as usize).or(self.data.last());
             self.scopes.data = row.cloned().unwrap_or_default();
+            self.session.listener.reveal(Reveal::Scopes(&self.scopes));
             let mut at = 0;
             let mut stopped = false;
             while at < self.order.len() {

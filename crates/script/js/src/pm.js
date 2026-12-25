@@ -87,12 +87,22 @@ function applyChanges(scopes, changes) {
 
 const SCOPE_NAMES = ['data', 'environment', 'collection', 'globals'];
 
-function createScopes(input) {
+// Báo ngay giá trị vừa đặt cho bên ngoài, để script in nó ra thì đã kịp che nếu là bí mật. Object
+// phải đợi script xong, vì đổi nó ra chữ là chạy code của người dùng.
+function announce(native, { key, value, type }) {
+  if (value !== '' && ['string', 'number'].includes(typeof value)) {
+    native.variableSet(JSON.stringify([key, String(value), String(type)]));
+  }
+}
+
+function createScopes(input, native) {
   const made = new Map();
   const get = (name) => {
     if (!made.has(name)) {
       const layers = name === 'local' ? SCOPE_NAMES.map(get) : [];
-      made.set(name, new PostmanVariableScope({ ...input.scopes[name], values: input.scopes[name].values.map(readVariable) }, layers));
+      const scope = new PostmanVariableScope({ ...input.scopes[name], values: input.scopes[name].values.map(readVariable) }, layers);
+      Object.defineProperty(scope, 'onSet', { value: (variable) => announce(native, variable) });
+      made.set(name, scope);
     }
     return made.get(name);
   };

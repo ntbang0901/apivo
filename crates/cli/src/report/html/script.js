@@ -219,6 +219,7 @@ function side(title, headers, body) {
 
 function content(part) {
   if (part.file) return '(file ' + part.file + ', ' + size(part.size) + ')';
+  if (part.omitted) return '(nhị phân, ' + part.omitted + ')';
   const cut = part.cut ? '\n… còn ' + size(part.cut) + ' không đưa vào báo cáo' : '';
   return (part.text != null ? pretty(part.text) : '(nhị phân, base64)\n' + part.base64) + cut;
 }

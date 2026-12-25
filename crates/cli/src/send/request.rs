@@ -144,7 +144,7 @@ pub fn build(args: &SendArgs, stdin: impl Read) -> Result<Collection> {
             .insert("disableBodyPruning".to_owned(), true.into());
     }
     let item = Item {
-        name: url.clone(),
+        name: name(&method, &url),
         request: RequestDef {
             method,
             url: UrlDef::parse(&url),
@@ -184,6 +184,16 @@ fn target(args: &SendArgs, has_body: bool) -> Result<(String, String)> {
         (None, None) => "GET",
     };
     Ok((method.to_ascii_uppercase(), full_url(url.trim())))
+}
+
+/// Tên này hiện trong báo cáo và dòng lỗi của script, nên bỏ tham số và phần đăng nhập của URL.
+fn name(method: &str, url: &str) -> String {
+    let address = url.split(['?', '#']).next().unwrap_or_default();
+    let path = match address.split_once("://") {
+        Some((_, rest)) => rest.find('/').map_or("/", |at| &rest[at..]),
+        None => address,
+    };
+    format!("{method} {path}")
 }
 
 /// Viết gọn như HTTPie: ":3000/users" là cổng 3000 trên máy này, ":/users" là cổng mặc định.
@@ -422,6 +432,14 @@ mod tests {
             let request = request(typed);
             let shown = (request["method"].as_str(), request["url"]["raw"].as_str());
             assert_eq!(shown, (Some(method), Some(url)), "{typed:?}");
+        }
+        for (url, name) in [
+            ("http://an:pw@a.vn/b?token=c", "GET /b"),
+            ("a.vn?token=c#d", "GET a.vn"),
+            ("{{base}}/x", "GET {{base}}/x"),
+            ("http://a.vn", "GET /"),
+        ] {
+            assert_eq!(item(&[url], "").unwrap().name, name);
         }
         assert_eq!(
             refusal(&["POST", "http://a.vn", "-X", "PUT"]),

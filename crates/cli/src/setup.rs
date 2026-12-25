@@ -5,7 +5,9 @@ use std::{collections::HashMap, env, sync::Arc};
 use anyhow::{Context, Result, bail};
 use s1post_cookies::Jar;
 use s1post_core::{Scope, Variable};
-use s1post_runner::{AwsSource, Event, FileAccess, Listener, Redactor, Runner, RunnerConfig};
+use s1post_runner::{
+    AwsSource, Event, FileAccess, Listener, Redactor, Reveal, Runner, RunnerConfig,
+};
 
 use crate::{
     args::{NetworkArgs, VariableArgs},
@@ -88,6 +90,10 @@ pub struct Everyone(pub Vec<Arc<dyn Listener>>);
 impl Listener for Everyone {
     fn on(&self, event: &Event) {
         self.0.iter().for_each(|listener| listener.on(event));
+    }
+
+    fn reveal(&self, found: Reveal<'_>) {
+        self.0.iter().for_each(|listener| listener.reveal(found));
     }
 }
 

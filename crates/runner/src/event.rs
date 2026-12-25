@@ -3,7 +3,7 @@ use std::{
     time::{Duration, SystemTime},
 };
 
-use s1post_core::{Exchange, Hop, Request, Scopes};
+use s1post_core::{Auth, Exchange, Hop, Request, Scopes, Variable};
 use s1post_http::SendError;
 use s1post_script::{LogLevel, Phase, ScriptError, TestResult, TestStatus, Visualizer};
 use serde_json::Value;
@@ -13,6 +13,18 @@ use crate::plan::ItemInfo;
 /// Nơi nhận sự kiện: dòng lệnh, báo cáo, giao diện. Hàm này chạy ngay giữa lần chạy nên phải nhanh.
 pub trait Listener: Send + Sync {
     fn on(&self, event: &Event);
+
+    /// Những giá trị có thể là bí mật, báo trước khi chúng kịp xuất hiện trong một sự kiện.
+    fn reveal(&self, _found: Reveal<'_>) {}
+}
+
+#[derive(Clone, Copy, Debug)]
+pub enum Reveal<'a> {
+    Scopes(&'a Scopes),
+    /// Biến mà script vừa đặt.
+    Variable(&'a Variable),
+    /// Thông tin đăng nhập đã thay biến.
+    Login(&'a Auth),
 }
 
 #[derive(Clone, Debug)]

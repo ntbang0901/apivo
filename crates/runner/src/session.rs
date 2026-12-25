@@ -15,7 +15,7 @@ use s1post_script::{Engine, Environment};
 
 use crate::{
     draft::{Draft, Identity},
-    event::{Delivery, Event, Listener, Source, hops},
+    event::{Delivery, Event, Listener, Reveal, Source, hops},
     logins::Logins,
     options::{Limits, RunnerConfig},
     plan::{ItemInfo, Step},
@@ -111,6 +111,7 @@ impl Session {
     pub fn signer(&self, auth: Option<&Auth>) -> Result<Option<Signer>, String> {
         let Some(auth) = auth else { return Ok(None) };
         let auth = self.with_aws_profile(auth.clone())?;
+        self.listener.reveal(Reveal::Login(&auth));
         Signer::new(&auth)
             .map(Some)
             .map_err(|error| format!("xác thực kiểu {} không dùng được: {error}", auth.kind))

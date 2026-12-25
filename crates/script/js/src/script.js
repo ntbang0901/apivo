@@ -35,7 +35,7 @@ function createScript({ native, input, modules, current, isMemoryFull }) {
   errors.addSource(input.script);
   const timers = createTimers(native, report);
   const host = createHost(native, state);
-  const scopes = createScopes(input);
+  const scopes = createScopes(input, native);
   const tests = createTests(native);
   const pm = createPm({ input, native, host, current, scopes, state });
 

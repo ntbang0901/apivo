@@ -20,6 +20,7 @@ use crate::{
     args::{ReporterKind, RunArgs},
     clock,
     ledger::Ledger,
+    masks::Masks,
     network,
     report::{
         RunRecord,
@@ -101,8 +102,9 @@ pub async fn run(args: RunArgs, offset: UtcOffset) -> Result<u8> {
             },
             ..Scopes::default()
         };
-        setup.masks.learn_logins(&job.collection);
+        setup.masks.learn_collection(&job.collection);
         setup.masks.learn(&before);
+        warn(&setup.masks, screen.as_deref());
         // Hết giờ rồi thì vẫn đưa vào một chút, vì số 0 nghĩa là không giới hạn.
         let left = deadline.map(|deadline| {
             let left = deadline.saturating_duration_since(Instant::now());
@@ -176,6 +178,7 @@ pub async fn run(args: RunArgs, offset: UtcOffset) -> Result<u8> {
     if let Some(screen) = &screen {
         screen.written(&written);
     }
+    warn(&setup.masks, screen.as_deref());
     for lines in &lines {
         match lines.problem() {
             Some(error) if error.kind() != io::ErrorKind::BrokenPipe => {
@@ -192,6 +195,14 @@ pub async fn run(args: RunArgs, offset: UtcOffset) -> Result<u8> {
         (false, true) => 0,
         (false, false) => FAILED,
     })
+}
+
+/// Báo những chỗ không che được bí mật.
+fn warn(masks: &Masks, screen: Option<&Terminal>) {
+    let texts = masks.take_warnings();
+    if let Some(screen) = screen {
+        texts.iter().for_each(|text| screen.warning(text));
+    }
 }
 
 fn selection(args: &RunArgs) -> Selection {

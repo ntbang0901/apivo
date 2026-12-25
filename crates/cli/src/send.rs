@@ -47,13 +47,19 @@ pub async fn send(args: SendArgs) -> Result<u8> {
         ..Scopes::default()
     };
     let masks = setup.masks;
-    masks.learn_logins(&collection);
+    masks.learn_collection(&collection);
     masks.learn(&before);
     let style = Style::choose(&args.display, io::stderr().is_terminal());
     let attempts = Arc::new(Attempts {
         screen: Terminal::new(Box::new(io::stderr()), style, args.verbose, masks.clone()),
         events: Mutex::default(),
     });
+    let warn = || {
+        for text in masks.take_warnings() {
+            attempts.screen.warning(&text);
+        }
+    };
+    warn();
     let ledger = Arc::new(Ledger::new(true));
     let mut listeners: Vec<Arc<dyn Listener>> = vec![Arc::new(masks.clone()), ledger.clone()];
     if !args.json {
@@ -116,6 +122,7 @@ pub async fn send(args: SendArgs) -> Result<u8> {
     if let Some(path) = &args.network.export_cookie_jar {
         save(path, format!("{:#}\n", setup.jar.to_json()).as_bytes())?;
     }
+    warn();
     Ok(u8::from(!run.passed()))
 }
 

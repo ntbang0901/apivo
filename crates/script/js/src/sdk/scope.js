@@ -44,6 +44,7 @@ class PostmanVariableScope extends PostmanProperty {
     if (type) target.type = type === 'json' ? 'any' : type;
     target.set(value);
     this.changed.add(name);
+    this.onSet?.(target);
   }
 
   unset(key) {
