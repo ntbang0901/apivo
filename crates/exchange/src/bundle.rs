@@ -1,0 +1,32 @@
+use s1post_store::{EnvironmentDoc, RequestDoc, Tree, VariableDoc};
+
+/// Những gì đọc được từ một nguồn, chưa đặt vào workspace nào.
+///
+/// Biến có `secret` mang giá trị thật trong `value`. Nơi đặt vào workspace phải cất giá trị đó vào
+/// kho mã hóa, vì file của workspace không được chứa nó.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Bundle {
+    pub collections: Vec<Tree>,
+    /// Request đứng một mình, ví dụ từ một lệnh cURL.
+    pub requests: Vec<RequestDoc>,
+    pub environments: Vec<EnvironmentDoc>,
+    pub globals: Vec<VariableDoc>,
+    pub notes: Vec<Note>,
+}
+
+/// Điều người dùng nên biết: chỗ không chuyển được, hoặc được hiểu khác với app cũ.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Note {
+    /// Chỗ trong nguồn, ví dụ tên request. Trống là nói về cả nguồn.
+    pub place: String,
+    pub text: String,
+}
+
+impl Bundle {
+    pub fn note(&mut self, place: impl Into<String>, text: impl Into<String>) {
+        self.notes.push(Note {
+            place: place.into(),
+            text: text.into(),
+        });
+    }
+}

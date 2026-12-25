@@ -3,6 +3,7 @@
 pub(crate) mod app;
 pub(crate) mod console;
 pub(crate) mod history;
+pub(crate) mod import;
 pub(crate) mod item;
 pub(crate) mod request;
 pub(crate) mod response;
@@ -18,6 +19,7 @@ pub(crate) fn routes() -> Vec<Route> {
         app::routes(),
         console::routes(),
         history::routes(),
+        import::routes(),
         item::routes(),
         request::routes(),
         response::routes(),

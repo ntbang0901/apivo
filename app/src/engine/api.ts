@@ -273,6 +273,11 @@ hasFiles: boolean, };
 
 export type ForgetWorkspace = { id: string, };
 
+/**
+ * Một định dạng nhập được, và những gì người dùng chọn được khi nhập nó.
+ */
+export type FormatInfo = { id: string, name: string, options: Array<OptionSpec>, };
+
 export type FormatText = { text: string, kind: ContentKind, 
 /**
  * Phần thụt vào của mỗi cấp, ví dụ hai dấu cách.
@@ -388,6 +393,12 @@ export type OpenedHistory = { entry: HistoryEntry,
  * Request như lúc bấm gửi, còn nguyên `{{biến}}`.
  */
 doc: RequestDoc, report: SendReport, };
+
+/**
+ * Một lựa chọn để giao diện vẽ ra mà không cần biết nó dùng làm gì. Tên hiện cho người dùng do giao
+ * diện đặt theo `id`, vì giao diện có nhiều ngôn ngữ.
+ */
+export type OptionSpec = { id: string, } & ({ "type": "toggle", default: boolean, } | { "type": "number", default: number, max: number, } | { "type": "choice", default: string, values: Array<string>, } | { "type": "text", default: string, });
 
 export type Origin = "environment" | "collection" | "globals";
 
@@ -749,6 +760,7 @@ export interface Api {
   'history.list': { params: HistoryFilter; result: Array<HistoryEntry> };
   'history.open': { params: HistoryId; result: OpenedHistory };
   'history.remove': { params: RemoveHistory; result: null };
+  'import.formats': { params: Nothing; result: Array<FormatInfo> };
   'item.create': { params: CreateItem; result: Created };
   'item.duplicate': { params: DuplicateItem; result: Created };
   'item.insert': { params: InsertTree; result: Created };

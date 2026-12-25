@@ -16,6 +16,7 @@ s1post-bridge = { path = "crates/bridge" }
 s1post-cookies = { path = "crates/cookies" }
 s1post-core = { path = "crates/core" }
 s1post-dynamic = { path = "crates/dynamic" }
+s1post-exchange = { path = "crates/exchange" }
 s1post-http = { path = "crates/http" }
 s1post-inspect = { path = "crates/inspect" }
 s1post-local = { path = "crates/local" }
@@ -23,6 +24,7 @@ s1post-model = { path = "crates/model" }
 s1post-runner = { path = "crates/runner" }
 s1post-script = { path = "crates/script" }
 s1post-service = { path = "crates/service" }
+s1post-spec = { path = "crates/spec" }
 s1post-store = { path = "crates/store" }
 s1post-testkit = { path = "crates/testkit" }
 s1post-webapi = { path = "crates/webapi" }
@@ -30,18 +32,28 @@ s1post-webapi = { path = "crates/webapi" }
 async-trait = "0.1"
 base64 = "0.22"
 bytes = "1"
+encoding_rs = "0.8"
+jaq-core = "3.1"
+jaq-json = "2.0"
+jaq-std = "3.0"
+jsonpath-rust = "1.0"
 notify = "9.0.0"
 notify-debouncer-full = "0.8"
 openssl = { version = "0.10.83", features = ["vendored"] }
+percent-encoding = "2"
+quick-xml = "0.42"
 rquickjs = "0.15"
 rusqlite = { version = "0.44", features = ["bundled"] }
 serde = { version = "1", features = ["derive"] }
+serde-saphyr = "3.1"
 serde_json = { version = "1", features = ["preserve_order"] }
+similar = "3.3"
 tempfile = "3"
 thiserror = "2"
 ts-rs = { version = "12", features = ["serde-json-impl", "no-serde-warnings"] }
 tokio = { version = "1", features = ["fs", "io-util", "macros", "net", "rt-multi-thread", "sync", "time"] }
 url = "2"
+zip = { version = "9.10", default-features = false, features = ["deflate"] }
 
 [workspace.lints.rust]
 unsafe_code = "deny"
