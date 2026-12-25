@@ -33,6 +33,8 @@ pub(crate) enum Place {
     AfterSignature,
     /// Sau mọi header tự thêm.
     Last,
+    /// Sau cả `Content-Length`, chỉ có ở body là file.
+    AfterLength,
 }
 
 impl Payload {
@@ -67,8 +69,9 @@ impl Payload {
 fn raw(def: &BodyDef, typed: Option<&str>) -> Option<Payload> {
     let text = def.raw.clone().filter(|text| !text.is_empty())?;
     let (value, place) = match def.language.as_deref() {
+        Some("json") => ("application/json", Place::BeforeSignature),
+        Some(language) => (language_type(language), Place::AfterSignature),
         None => ("text/plain", Place::AfterSignature),
-        Some(language) => (language_type(language), Place::BeforeSignature),
     };
     let value = typed.is_none().then(|| value.to_owned());
     Some(Payload::new(text, value, place))
@@ -76,7 +79,6 @@ fn raw(def: &BodyDef, typed: Option<&str>) -> Option<Payload> {
 
 fn language_type(language: &str) -> &'static str {
     match language {
-        "json" => "application/json",
         "xml" => "application/xml",
         "html" => "text/html",
         "javascript" => "application/javascript",
@@ -106,7 +108,7 @@ fn graphql(graphql: &GraphQl, typed: Option<&str>) -> Payload {
     Payload::new(
         format!("{{{}}}", fields.join(",")),
         value,
-        Place::BeforeSignature,
+        Place::AfterSignature,
     )
 }
 
@@ -200,7 +202,7 @@ fn file(
             source,
         })?;
     let value = typed.is_none().then(|| content_type(Path::new(path)));
-    Ok(Some(Payload::new(body, value, Place::Last)))
+    Ok(Some(Payload::new(body, value, Place::AfterLength)))
 }
 
 fn starts_with(text: &str, prefix: &str) -> bool {

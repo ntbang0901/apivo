@@ -53,7 +53,7 @@ impl Draft {
             Some(body) if has_body => Payload::build(body, headers.get(CONTENT_TYPE), files)?,
             _ => Payload::default(),
         };
-        let hidden = settings.hidden_headers.clone();
+        let hidden = settings.send.hidden_headers.clone();
         let mut place = None;
         if let Some(kind) = payload.content_type {
             if headers.contains(CONTENT_TYPE) {
@@ -85,9 +85,10 @@ impl Draft {
     pub fn finish(&self, request: &mut Request, identity: &Identity) {
         let late_type = self.take_late_type(&mut request.headers);
         let (after_signature, last) = match self.place {
-            Some(Place::Last) => (None, late_type),
+            Some(Place::Last | Place::AfterLength) => (None, late_type),
             _ => (late_type, None),
         };
+        let length = (self.place == Some(Place::AfterLength)).then(|| request.body.len());
         let host = request.url.host_header();
         let from_url = basic_from_url(&request.url);
         let mut add = |name: &str, value: Option<String>| {
@@ -107,11 +108,23 @@ impl Draft {
         add("Accept-Encoding", Some("gzip, deflate, br".to_owned()));
         add("Connection", Some("keep-alive".to_owned()));
         add("Authorization", from_url);
+        add("Content-Length", length.map(|length| length.to_string()));
         add(CONTENT_TYPE, last);
     }
 
+    /// Thứ tự header cho lần gửi lại sau khi ký, tính từ những gì đã gửi. Postman giữ thứ tự cũ,
+    /// chỉ đặt chữ ký mới và `Content-Type` của form xuống cuối.
+    pub fn order_after(&self, sent: &Headers) -> Vec<String> {
+        let moves = |name: &str| {
+            name.eq_ignore_ascii_case("Authorization")
+                || self.place == Some(Place::Last) && name.eq_ignore_ascii_case(CONTENT_TYPE)
+        };
+        let names = sent.iter().map(|header| header.name.clone());
+        names.filter(|name| !moves(name)).collect()
+    }
+
     fn take_late_type(&self, headers: &mut Headers) -> Option<String> {
-        if !matches!(self.place, Some(Place::AfterSignature | Place::Last)) {
+        if matches!(self.place, None | Some(Place::BeforeSignature)) {
             return None;
         }
         let value = headers.get(CONTENT_TYPE)?.to_owned();

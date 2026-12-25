@@ -2,7 +2,7 @@
 
 use s1post_core::{Header, Headers, Request};
 
-use crate::{HttpError, error::tagged};
+use crate::SendOptions;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Framing {
@@ -21,118 +21,145 @@ pub(crate) struct Outgoing {
     pub keep_alive: bool,
 }
 
-pub(crate) fn validate(request: &Request) -> Result<(), HttpError> {
-    let invalid = |reason: &str, code: &str| Err(HttpError::InvalidRequest(tagged(reason, code)));
-    if !is_token(&request.method) {
-        return invalid(
-            "method chỉ được gồm chữ, số và dấu nối, không có dấu cách hay xuống dòng",
-            "ERR_INVALID_HTTP_TOKEN",
-        );
-    }
-    let url = &request.url;
-    if !matches!(url.scheme.as_str(), "http" | "https" | "ws" | "wss") {
-        let reason = format!("không hỗ trợ giao thức \"{}\"", url.scheme.escape_debug());
-        return invalid(&reason, "ERR_INVALID_PROTOCOL");
-    }
-    if url.host.is_empty() {
-        return invalid("URL thiếu tên miền", "ERR_INVALID_URL");
-    }
-    if url
-        .host
-        .bytes()
-        .any(|b| b <= b' ' || b == 0x7f || b"/\\?#@".contains(&b))
-    {
-        return invalid(
-            "tên miền trong URL có ký tự không hợp lệ",
-            "ERR_INVALID_URL",
-        );
-    }
-    if url.target().bytes().any(|b| b <= b' ' || b == 0x7f) {
-        return invalid(
-            "URL còn dấu cách, xuống dòng hoặc ký tự điều khiển chưa mã hóa",
-            "ERR_UNESCAPED_CHARACTERS",
-        );
-    }
-    for header in &request.headers {
-        if !is_token(&header.name) {
-            let reason = format!("tên header \"{}\" không hợp lệ", header.name.escape_debug());
-            return invalid(&reason, "ERR_INVALID_HTTP_TOKEN");
-        }
-        // Không in giá trị ra: đây thường là token hoặc mật khẩu.
-        if header.value.contains(['\r', '\n', '\0']) {
-            let reason = format!("giá trị của header \"{}\" có ký tự xuống dòng", header.name);
-            return invalid(&reason, "ERR_INVALID_CHAR");
-        }
-    }
-    Ok(())
-}
-
-pub(crate) fn outgoing(request: &Request, chunked: bool, cookie: Option<String>) -> Outgoing {
+pub(crate) fn outgoing(
+    request: &Request,
+    options: &SendOptions,
+    order: &[String],
+    cookie: Option<String>,
+) -> Outgoing {
     let mut headers = Headers::new();
-    if !request.headers.contains("Host") {
+    let typed_host = is_filled(request.headers.get("Host"));
+    if !request.headers.contains("Host") && !options.hides("Host") {
         headers.push("Host", request.url.host_header());
     }
-    let stored = cookie.map_or_else(String::new, |stored| untyped(&request.headers, &stored));
-    let is_cookie = |header: &Header| header.name.eq_ignore_ascii_case("Cookie");
-    let last_typed = request.headers.iter().rposition(is_cookie);
-    for (at, header) in request.headers.iter().enumerate() {
-        if Some(at) == last_typed && !stored.is_empty() {
-            let typed = header.value.trim_end_matches([';', ' ']);
-            let separator = if typed.is_empty() { "" } else { "; " };
-            headers.push(&header.name, format!("{typed}{separator}{stored}"));
+    let mut cookie = cookies(&request.headers, cookie);
+    for header in &request.headers {
+        if header.name.eq_ignore_ascii_case("Host") && !typed_host {
+            // Dòng Host bỏ trống, thường vì biến rỗng: server nào cũng từ chối.
+            if !options.hides("Host") {
+                headers.push(&header.name, request.url.host_header());
+            }
+        } else if header.name.eq_ignore_ascii_case("Cookie") {
+            // RFC 6265 mục 5.4: một request chỉ có một header Cookie.
+            if let Some(all) = cookie.take() {
+                headers.push(&header.name, all);
+            }
         } else {
             headers.push(&header.name, &header.value);
         }
     }
-    if last_typed.is_none() && !stored.is_empty() {
+    let body_len = request.body.len();
+    // Đúng chỗ Postman đặt cookie lấy trong kho.
+    if (is_form(&headers) || body_len == 0)
+        && let Some(stored) = cookie.take()
+    {
         headers.push("Cookie", stored);
     }
-    let body_len = request.body.len();
-    let has_length = headers.contains("Content-Length");
-    let framing = if has_token(&headers, "Transfer-Encoding", "chunked") {
-        Framing::Chunked
-    } else if has_length || headers.contains("Transfer-Encoding") {
-        Framing::Length
-    } else if body_len == 0 {
-        if !is_bodyless(&request.method) {
-            headers.push("Content-Length", "0");
-        }
-        Framing::None
-    } else if chunked {
-        headers.push("Transfer-Encoding", "chunked");
-        Framing::Chunked
-    } else {
-        headers.push("Content-Length", body_len.to_string());
-        Framing::Length
-    };
+    let framing = frame(&mut headers, request, options);
+    if let Some(stored) = cookie {
+        headers.push("Cookie", stored);
+    }
     // Người dùng được phép ghi độ dài sai, hoặc không ghi, để thử server. Nhưng server sẽ hiểu
     // lệch request sau nếu dùng lại kết nối.
+    let length = headers.get("Content-Length");
     let honest = match framing {
-        Framing::Length => headers.get("Content-Length") == Some(&*body_len.to_string()),
-        Framing::Chunked | Framing::None => !has_length,
+        Framing::Length => {
+            length == Some(&*body_len.to_string()) && !headers.contains("Transfer-Encoding")
+        }
+        Framing::Chunked => length.is_none(),
+        Framing::None => length.is_none_or(|length| length == "0"),
     };
     Outgoing {
         expect_continue: body_len > 0 && has_token(&headers, "Expect", "100-continue"),
         keep_alive: honest && !has_token(&headers, "Connection", "close"),
-        headers,
+        headers: arrange(&headers, order),
         framing,
     }
 }
 
-/// Cookie trong kho, bỏ những cái trùng tên với cookie người dùng đã gõ. Postman gửi cả hai, nhưng gõ lại
-/// một cookie thường là để thay nó.
-fn untyped(headers: &Headers, stored: &str) -> String {
+/// Chọn cách gửi body và thêm header cho biết body dài bao nhiêu.
+fn frame(headers: &mut Headers, request: &Request, options: &SendOptions) -> Framing {
+    let len = request.body.len();
+    if has_token(headers, "Transfer-Encoding", "chunked") {
+        return Framing::Chunked;
+    }
+    if headers.contains("Content-Length") {
+        return Framing::Length;
+    }
+    if len > 0 && options.chunked {
+        headers.push("Transfer-Encoding", "chunked");
+        return Framing::Chunked;
+    }
+    if (len > 0 || !is_bodyless(&request.method)) && !options.hides("Content-Length") {
+        headers.push("Content-Length", len.to_string());
+    }
+    if len == 0 {
+        Framing::None
+    } else {
+        Framing::Length
+    }
+}
+
+pub(crate) fn is_form(headers: &Headers) -> bool {
+    headers.get("Content-Type").is_some_and(|kind| {
+        let kind = kind.trim_start().as_bytes();
+        kind.len() >= 10 && kind[..10].eq_ignore_ascii_case(b"multipart/")
+    })
+}
+
+fn is_filled(value: Option<&str>) -> bool {
+    value.is_some_and(|value| !value.trim().is_empty())
+}
+
+/// Xếp lại theo thứ tự của lần gửi trước. Header lần trước chưa có thì đứng cuối.
+fn arrange(headers: &Headers, order: &[String]) -> Headers {
+    let mut taken = vec![false; order.len()];
+    let mut placed: Vec<(usize, &Header)> = vec![];
+    for header in headers {
+        let same = |at: &usize| order[*at].eq_ignore_ascii_case(&header.name);
+        let mut places = (0..order.len()).filter(same);
+        let at = places.clone().find(|at| !taken[*at]).or(places.next_back());
+        if let Some(at) = at {
+            taken[at] = true;
+        }
+        placed.push((at.unwrap_or(order.len()), header));
+    }
+    placed.sort_by_key(|(at, _)| *at);
+    placed
+        .iter()
+        .map(|(_, header)| (&*header.name, &*header.value))
+        .collect()
+}
+
+/// Mọi cookie của request, viết trong một header: cái người dùng gõ rồi tới cái trong kho.
+///
+/// Cookie trong kho trùng tên với cái đã gõ thì bỏ. Postman gửi cả hai, nhưng gõ lại một cookie
+/// thường là để thay nó.
+fn cookies(headers: &Headers, stored: Option<String>) -> Option<String> {
     let name = |cookie: &str| Some(cookie.split_once('=')?.0.trim().to_owned());
-    let typed: Vec<String> = headers
-        .get_all("Cookie")
+    let typed: Vec<&str> = headers.get_all("Cookie").collect();
+    let names: Vec<String> = typed
+        .iter()
         .flat_map(|value| value.split(';'))
         .filter_map(name)
         .collect();
-    let kept: Vec<&str> = stored
-        .split("; ")
-        .filter(|cookie| name(cookie).is_none_or(|name| !typed.contains(&name)))
+    let stored = stored.unwrap_or_default();
+    let kept = stored.split("; ").filter(|cookie| {
+        !cookie.is_empty() && name(cookie).is_none_or(|name| !names.contains(&name))
+    });
+    let kept = kept.collect::<Vec<_>>().join("; ");
+    // Chỉ một dòng gõ tay và không có gì để nối thì giữ đúng từng ký tự.
+    if kept.is_empty()
+        && let [only] = typed[..]
+    {
+        return Some(only.to_owned());
+    }
+    let trimmed = typed.iter().map(|value| value.trim_end_matches([';', ' ']));
+    let parts: Vec<&str> = trimmed
+        .chain([&*kept])
+        .filter(|part| !part.is_empty())
         .collect();
-    kept.join("; ")
+    (!typed.is_empty() || !parts.is_empty()).then(|| parts.join("; "))
 }
 
 /// Header dạng danh sách (`a, b`) có chứa từ này không.
@@ -159,13 +186,6 @@ fn is_bodyless(method: &str) -> bool {
     )
 }
 
-fn is_token(text: &str) -> bool {
-    !text.is_empty()
-        && text
-            .bytes()
-            .all(|b| b.is_ascii_alphanumeric() || b"!#$%&'*+-.^_`|~".contains(&b))
-}
-
 #[cfg(test)]
 mod tests {
     use s1post_core::{Body, WireUrl};
@@ -188,7 +208,7 @@ mod tests {
             headers: typed.iter().copied().collect(),
             body: Body::empty(),
         };
-        let sent = outgoing(&request, false, Some(stored.into())).headers;
+        let sent = outgoing(&request, &SendOptions::default(), &[], Some(stored.into())).headers;
         let pairs = sent.iter().filter(|h| h.name != "Host");
         pairs.map(|h| (h.name.clone(), h.value.clone())).collect()
     }
@@ -210,10 +230,45 @@ mod tests {
     }
 
     #[test]
-    fn stored_cookies_look_at_every_typed_header() {
-        let sent = cookies_sent(&[("Cookie", "a=x"), ("cookie", "c=3")], "a=1; b=2");
-        assert_eq!(sent[0].1, "a=x");
-        assert_eq!(sent[1].1, "c=3; b=2");
-        assert_eq!(sent.len(), 2);
+    fn typed_cookie_headers_become_one() {
+        for (typed, stored, expected) in [
+            (&["a=x", "c=3"][..], "a=1; b=2", "a=x; c=3; b=2"),
+            (&["a=x;", "", "c=3"], "", "a=x; c=3"),
+            (&["", ""], "", ""),
+            (&["a=x; "], "", "a=x; "),
+        ] {
+            let headers: Vec<_> = typed
+                .iter()
+                .enumerate()
+                .map(|(at, value)| (if at == 0 { "cookie" } else { "Cookie" }, *value))
+                .collect();
+            let sent = cookies_sent(&headers, stored);
+            assert_eq!(
+                sent,
+                [("cookie".to_owned(), expected.to_owned())],
+                "{typed:?}"
+            );
+        }
+        assert_eq!(cookies_sent(&[], ""), []);
+    }
+
+    #[test]
+    fn a_second_sending_follows_the_order_of_the_first() {
+        let names = |headers: &Headers| {
+            let names: Vec<_> = headers.iter().map(|h| h.name.clone()).collect();
+            names.join(" ")
+        };
+        let headers: Headers = ["Host", "X", "New", "A", "x", "B", "Other"]
+            .map(|name| (name, ""))
+            .into_iter()
+            .collect();
+        for (order, expected) in [
+            ("", "Host X New A x B Other"),
+            ("B A X", "B A X x Host New Other"),
+            ("x a b X gone", "X A B x Host New Other"),
+        ] {
+            let order: Vec<_> = order.split_whitespace().map(str::to_owned).collect();
+            assert_eq!(names(&arrange(&headers, &order)), expected, "{order:?}");
+        }
     }
 }

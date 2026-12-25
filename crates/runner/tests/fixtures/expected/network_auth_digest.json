@@ -1,0 +1,1249 @@
+[
+ {
+  "name": "digest: bị hỏi thì ký rồi gửi lại cả query lẫn body",
+  "replies": {
+   "/a": [
+    {
+     "status": 401,
+     "headers": [["WWW-Authenticate","Digest realm=\"r\", nonce=\"n1\", qop=\"auth\", opaque=\"o\", algorithm=MD5"]],
+     "body": "chưa đăng nhập"
+    },
+    {"body":"xong"}
+   ],
+   "/b": [
+    {"status":401,"headers":[["WWW-Authenticate","Digest realm=\"r\", nonce=\"n1\""]],"body":"chưa đăng nhập"},
+    {"body":"xong"}
+   ],
+   "/c": [
+    {
+     "status": 401,
+     "headers": [["WWW-Authenticate","Digest realm=\"r\", nonce=\"n1\", qop=\"auth-int\""]],
+     "body": "chưa đăng nhập"
+    },
+    {"body":"xong"}
+   ]
+  },
+  "collection": {
+   "event": [{"listen":"test","script":{"exec":["console.log(pm.info.requestName, pm.response.code, pm.response.text());"]}}],
+   "item": [
+    {
+     "name": "A",
+     "request": {
+      "method": "GET",
+      "url": "__BASE__/a?x=1&y=ổi",
+      "auth": {
+       "type": "digest",
+       "digest": [{"key":"username","value":"u"},{"key":"password","value":"mật khẩu"},{"key":"clientNonce","value":"cn"}]
+      }
+     }
+    },
+    {
+     "name": "B",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/b",
+      "auth": {
+       "type": "digest",
+       "digest": [{"key":"username","value":"u"},{"key":"password","value":"mật khẩu"},{"key":"clientNonce","value":"cn"}]
+      },
+      "body": {"mode":"raw","raw":"{\"a\":\"ộ\"}","options":{"raw":{"language":"json"}}}
+     }
+    },
+    {
+     "name": "C",
+     "request": {
+      "method": "PUT",
+      "url": "__BASE__/c",
+      "auth": {
+       "type": "digest",
+       "digest": [{"key":"username","value":"u"},{"key":"password","value":"mật khẩu"},{"key":"clientNonce","value":"cn"}]
+      },
+      "body": {"mode":"urlencoded","urlencoded":[{"key":"x","value":"y z"}]}
+     }
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a?x=1&y=%E1%BB%95i HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /a?x=1&y=%E1%BB%95i HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      [
+       "Authorization",
+       "Digest username=\"u\", realm=\"r\", nonce=\"n1\", uri=\"/a?x=1&y=%E1%BB%95i\", algorithm=\"MD5\", qop=auth, nc=00000001, cnonce=\"cn\", response=\"56de9302c4a651f2d2532ca99d814a8c\", opaque=\"o\""
+      ]
+     ],
+     "body": ""
+    },
+    {
+     "line": "POST /b HTTP/1.1",
+     "headers": [
+      ["Content-Type","application/json"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","11"]
+     ],
+     "body": "{\"a\":\"ộ\"}"
+    },
+    {
+     "line": "POST /b HTTP/1.1",
+     "headers": [
+      ["Content-Type","application/json"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","11"],
+      [
+       "Authorization",
+       "Digest username=\"u\", realm=\"r\", nonce=\"n1\", uri=\"/b\", algorithm=\"MD5\", response=\"31ca0f7f636a0393faa9e905a707221b\""
+      ]
+     ],
+     "body": "{\"a\":\"ộ\"}"
+    },
+    {
+     "line": "PUT /c HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","application/x-www-form-urlencoded"],
+      ["Content-Length","7"]
+     ],
+     "body": "x=y%20z"
+    },
+    {
+     "line": "PUT /c HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","7"],
+      [
+       "Authorization",
+       "Digest username=\"u\", realm=\"r\", nonce=\"n1\", uri=\"/c\", algorithm=\"MD5\", qop=auth-int, nc=00000001, cnonce=\"cn\", response=\"39718fc1b82f8260d48d0d0e8b155c40\""
+      ],
+      ["Content-Type","application/x-www-form-urlencoded"]
+     ],
+     "body": "x=y%20z"
+    }
+   ],
+   "items": ["0 A","0 B","0 C"],
+   "tests": [],
+   "console": [["log","A",200,"xong"],["log","B",200,"xong"],["log","C",200,"xong"]],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "digest: chọn sẵn SHA-256, mật khẩu trống, có header Authorization gõ tay",
+  "replies": {
+   "/a": [
+    {
+     "status": 401,
+     "headers": [["WWW-Authenticate","Digest realm=\"r\", nonce=\"n1\", qop=\"auth\", algorithm=SHA-256"]],
+     "body": "chưa đăng nhập"
+    },
+    {"body":"xong"}
+   ],
+   "/b": [
+    {"status":401,"headers":[["WWW-Authenticate","Digest realm=\"r\", nonce=\"n1\""]],"body":"chưa đăng nhập"},
+    {"body":"xong"}
+   ],
+   "/c": [
+    {"status":401,"headers":[["WWW-Authenticate","Digest realm=\"r\", nonce=\"n1\""]],"body":"chưa đăng nhập"},
+    {"body":"xong"}
+   ]
+  },
+  "collection": {
+   "event": [{"listen":"test","script":{"exec":["console.log(pm.info.requestName, pm.response.code, pm.response.text());"]}}],
+   "item": [
+    {
+     "name": "A",
+     "request": {
+      "method": "GET",
+      "url": "__BASE__/a",
+      "auth": {
+       "type": "digest",
+       "digest": [
+        {"key":"username","value":"u"},
+        {"key":"password","value":"mật khẩu"},
+        {"key":"clientNonce","value":"cn"},
+        {"key":"algorithm","value":"SHA-256"}
+       ]
+      }
+     }
+    },
+    {
+     "name": "B",
+     "request": {
+      "method": "GET",
+      "url": "__BASE__/b",
+      "auth": {
+       "type": "digest",
+       "digest": [{"key":"username","value":"u"},{"key":"password","value":""},{"key":"clientNonce","value":"cn"}]
+      }
+     }
+    },
+    {
+     "name": "C",
+     "request": {
+      "method": "GET",
+      "url": "__BASE__/c",
+      "auth": {
+       "type": "digest",
+       "digest": [{"key":"username","value":"u"},{"key":"password","value":"mật khẩu"},{"key":"clientNonce","value":"cn"}]
+      },
+      "header": [{"key":"Authorization","value":"tay"}]
+     }
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      [
+       "Authorization",
+       "Digest username=\"u\", realm=\"r\", nonce=\"n1\", uri=\"/a\", algorithm=\"SHA-256\", qop=auth, nc=00000001, cnonce=\"cn\", response=\"b8cc8959b46d2bae255754fc9fe6338be6d7b5d3eab9f56a47b228650bbf53e4\""
+      ]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /b HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /b HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      [
+       "Authorization",
+       "Digest username=\"u\", realm=\"r\", nonce=\"n1\", uri=\"/b\", algorithm=\"MD5\", response=\"a3f92bfcde41a203d66c50d2ae9e588e\""
+      ]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /c HTTP/1.1",
+     "headers": [
+      ["Authorization","tay"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /c HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      [
+       "Authorization",
+       "Digest username=\"u\", realm=\"r\", nonce=\"n1\", uri=\"/c\", algorithm=\"MD5\", response=\"1c3b47338e418e3b12c50dca21e17f61\""
+      ]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A","0 B","0 C"],
+   "tests": [],
+   "console": [["log","A",200,"xong"],["log","B",200,"xong"],["log","C",200,"xong"]],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "digest: không hỏi, không hỏi Digest, hỏi bằng 403, hoặc đã tắt gửi lại",
+  "replies": {
+   "/a": {"body":"xong"},
+   "/b": {"status":401,"headers":[["WWW-Authenticate","Basic realm=\"r\""]]},
+   "/c": {"status":401},
+   "/d": {"status":403,"headers":[["WWW-Authenticate","Digest realm=\"r\", nonce=\"n1\""]],"body":"chưa đăng nhập"},
+   "/e": {"status":401,"headers":[["WWW-Authenticate","Digest realm=\"r\", nonce=\"n1\""]],"body":"chưa đăng nhập"}
+  },
+  "collection": {
+   "event": [{"listen":"test","script":{"exec":["console.log(pm.info.requestName, pm.response.code, pm.response.text());"]}}],
+   "item": [
+    {
+     "name": "A",
+     "request": {
+      "method": "GET",
+      "url": "__BASE__/a",
+      "auth": {
+       "type": "digest",
+       "digest": [{"key":"username","value":"u"},{"key":"password","value":"mật khẩu"},{"key":"clientNonce","value":"cn"}]
+      }
+     }
+    },
+    {
+     "name": "B",
+     "request": {
+      "method": "GET",
+      "url": "__BASE__/b",
+      "auth": {
+       "type": "digest",
+       "digest": [{"key":"username","value":"u"},{"key":"password","value":"mật khẩu"},{"key":"clientNonce","value":"cn"}]
+      }
+     }
+    },
+    {
+     "name": "C",
+     "request": {
+      "method": "GET",
+      "url": "__BASE__/c",
+      "auth": {
+       "type": "digest",
+       "digest": [{"key":"username","value":"u"},{"key":"password","value":"mật khẩu"},{"key":"clientNonce","value":"cn"}]
+      }
+     }
+    },
+    {
+     "name": "D",
+     "request": {
+      "method": "GET",
+      "url": "__BASE__/d",
+      "auth": {
+       "type": "digest",
+       "digest": [{"key":"username","value":"u"},{"key":"password","value":"mật khẩu"},{"key":"clientNonce","value":"cn"}]
+      }
+     }
+    },
+    {
+     "name": "E",
+     "request": {
+      "method": "GET",
+      "url": "__BASE__/e",
+      "auth": {
+       "type": "digest",
+       "digest": [
+        {"key":"username","value":"u"},
+        {"key":"password","value":"mật khẩu"},
+        {"key":"clientNonce","value":"cn"},
+        {"key":"disableRetryRequest","value":true}
+       ]
+      }
+     }
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /b HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /c HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /d HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /d HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      [
+       "Authorization",
+       "Digest username=\"u\", realm=\"r\", nonce=\"n1\", uri=\"/d\", algorithm=\"MD5\", response=\"b86e7222b082a8438f4f041f3748fc22\""
+      ]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /e HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A","0 B","0 C","0 D","0 E"],
+   "tests": [],
+   "console": [
+    ["log","A",200,"xong"],
+    ["log","B",401,""],
+    ["log","C",401,""],
+    ["log","D",403,"chưa đăng nhập"],
+    ["log","E",401,"chưa đăng nhập"]
+   ],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "digest: sai mật khẩu thì dừng sau một lần trả lời",
+  "replies": {
+   "/a": {
+    "status": 401,
+    "headers": [["WWW-Authenticate","Digest realm=\"r\", nonce=\"n1\", qop=\"auth\""]],
+    "body": "chưa đăng nhập"
+   },
+   "/b": {"body":"xong"}
+  },
+  "collection": {
+   "event": [{"listen":"test","script":{"exec":["console.log(pm.info.requestName, pm.response.code, pm.response.text());"]}}],
+   "item": [
+    {
+     "name": "A",
+     "request": {
+      "method": "GET",
+      "url": "__BASE__/a",
+      "auth": {
+       "type": "digest",
+       "digest": [{"key":"username","value":"u"},{"key":"password","value":"mật khẩu"},{"key":"clientNonce","value":"cn"}]
+      }
+     }
+    },
+    {"name":"B","request":{"method":"GET","url":"__BASE__/b"}}
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      [
+       "Authorization",
+       "Digest username=\"u\", realm=\"r\", nonce=\"n1\", uri=\"/a\", algorithm=\"MD5\", qop=auth, nc=00000001, cnonce=\"cn\", response=\"5aff778892da39e6e51c8ae827e5e41c\""
+      ]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /b HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A","0 B"],
+   "tests": [],
+   "console": [["log","A",401,"chưa đăng nhập"],["log","B",200,"xong"]],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "digest: redirect trước và sau khi bị hỏi, cookie đặt ngay trên 401",
+  "replies": {
+   "/a": {"status":302,"headers":[["Location","/a2"]]},
+   "/a2": [
+    {"status":401,"headers":[["WWW-Authenticate","Digest realm=\"r\", nonce=\"n1\""]],"body":"chưa đăng nhập"},
+    {"body":"xong"}
+   ],
+   "/b": [
+    {
+     "status": 401,
+     "headers": [["WWW-Authenticate","Digest realm=\"r\", nonce=\"n1\""],["Set-Cookie","phien=1; Path=/"]],
+     "body": "chưa đăng nhập"
+    },
+    {"status":302,"headers":[["Location","/b2"]]}
+   ],
+   "/b2": {"body":"xong"}
+  },
+  "collection": {
+   "event": [{"listen":"test","script":{"exec":["console.log(pm.info.requestName, pm.response.code, pm.response.text());"]}}],
+   "item": [
+    {
+     "name": "A",
+     "request": {
+      "method": "GET",
+      "url": "__BASE__/a",
+      "auth": {
+       "type": "digest",
+       "digest": [{"key":"username","value":"u"},{"key":"password","value":"mật khẩu"},{"key":"clientNonce","value":"cn"}]
+      }
+     }
+    },
+    {
+     "name": "B",
+     "request": {
+      "method": "GET",
+      "url": "__BASE__/b",
+      "auth": {
+       "type": "digest",
+       "digest": [{"key":"username","value":"u"},{"key":"password","value":"mật khẩu"},{"key":"clientNonce","value":"cn"}]
+      }
+     }
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /a2 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Referer","http://127.0.0.1:4242/a"],
+      ["Host","127.0.0.1:4242"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      [
+       "Authorization",
+       "Digest username=\"u\", realm=\"r\", nonce=\"n1\", uri=\"/a\", algorithm=\"MD5\", response=\"7d70341e76fd8f133d16ff1121233fff\""
+      ]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /a2 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      [
+       "Authorization",
+       "Digest username=\"u\", realm=\"r\", nonce=\"n1\", uri=\"/a\", algorithm=\"MD5\", response=\"7d70341e76fd8f133d16ff1121233fff\""
+      ],
+      ["Referer","http://127.0.0.1:4242/a"],
+      ["Host","127.0.0.1:4242"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /b HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /b HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      [
+       "Authorization",
+       "Digest username=\"u\", realm=\"r\", nonce=\"n1\", uri=\"/b\", algorithm=\"MD5\", response=\"8b07357fe5d265d1821a092b3d02dae5\""
+      ],
+      ["Cookie","phien=1"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /b2 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      [
+       "Authorization",
+       "Digest username=\"u\", realm=\"r\", nonce=\"n1\", uri=\"/b\", algorithm=\"MD5\", response=\"8b07357fe5d265d1821a092b3d02dae5\""
+      ],
+      ["Cookie","phien=1"],
+      ["Referer","http://127.0.0.1:4242/b"],
+      ["Host","127.0.0.1:4242"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A","0 B"],
+   "tests": [],
+   "console": [["log","A",200,"xong"],["log","B",200,"xong"]],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "digest đặt ở request: vòng sau hỏi lại từ đầu",
+  "replies": {
+   "/a": [
+    {
+     "status": 401,
+     "headers": [["WWW-Authenticate","Digest realm=\"r\", nonce=\"n1\", qop=\"auth\""]],
+     "body": "chưa đăng nhập"
+    },
+    {"body":"xong"},
+    {
+     "status": 401,
+     "headers": [["WWW-Authenticate","Digest realm=\"r\", nonce=\"n2\", qop=\"auth\""]],
+     "body": "chưa đăng nhập"
+    },
+    {"body":"xong"}
+   ]
+  },
+  "iterations": 2,
+  "collection": {
+   "event": [{"listen":"test","script":{"exec":["console.log(pm.info.requestName, pm.response.code, pm.response.text());"]}}],
+   "item": [
+    {
+     "name": "A",
+     "request": {
+      "method": "GET",
+      "url": "__BASE__/a",
+      "auth": {
+       "type": "digest",
+       "digest": [{"key":"username","value":"u"},{"key":"password","value":"mật khẩu"},{"key":"clientNonce","value":"cn"}]
+      }
+     }
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      [
+       "Authorization",
+       "Digest username=\"u\", realm=\"r\", nonce=\"n1\", uri=\"/a\", algorithm=\"MD5\", qop=auth, nc=00000001, cnonce=\"cn\", response=\"5aff778892da39e6e51c8ae827e5e41c\""
+      ]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      [
+       "Authorization",
+       "Digest username=\"u\", realm=\"r\", nonce=\"n2\", uri=\"/a\", algorithm=\"MD5\", qop=auth, nc=00000001, cnonce=\"cn\", response=\"d376a5ead2bfd2b8e337616fe81b843a\""
+      ]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A","1 A"],
+   "tests": [],
+   "console": [["log","A",200,"xong"],["log","A",200,"xong"]],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "digest: nonce hết hạn thì ký lại",
+  "replies": {
+   "/a": [
+    {
+     "status": 401,
+     "headers": [["WWW-Authenticate","Digest realm=\"r\", nonce=\"n1\", qop=\"auth\""]],
+     "body": "chưa đăng nhập"
+    },
+    {
+     "status": 401,
+     "headers": [["WWW-Authenticate","Digest realm=\"r\", nonce=\"n2\", qop=\"auth\", stale=true"]],
+     "body": "chưa đăng nhập"
+    },
+    {"body":"xong"}
+   ]
+  },
+  "collection": {
+   "event": [{"listen":"test","script":{"exec":["console.log(pm.info.requestName, pm.response.code, pm.response.text());"]}}],
+   "item": [
+    {
+     "name": "A",
+     "request": {
+      "method": "GET",
+      "url": "__BASE__/a",
+      "auth": {
+       "type": "digest",
+       "digest": [{"key":"username","value":"u"},{"key":"password","value":"mật khẩu"},{"key":"clientNonce","value":"cn"}]
+      }
+     }
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      [
+       "Authorization",
+       "Digest username=\"u\", realm=\"r\", nonce=\"n1\", uri=\"/a\", algorithm=\"MD5\", qop=auth, nc=00000001, cnonce=\"cn\", response=\"5aff778892da39e6e51c8ae827e5e41c\""
+      ]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      [
+       "Authorization",
+       "Digest username=\"u\", realm=\"r\", nonce=\"n2\", uri=\"/a\", algorithm=\"MD5\", qop=auth, nc=00000001, cnonce=\"cn\", response=\"d376a5ead2bfd2b8e337616fe81b843a\""
+      ]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A"],
+   "tests": [],
+   "console": [["log","A",200,"xong"]],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  },
+  "why": "stale=true nghĩa là mật khẩu đúng, chỉ có nonce cũ (RFC 7616 mục 3.3). Postman dừng ở 401",
+  "postman": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      [
+       "Authorization",
+       "Digest username=\"u\", realm=\"r\", nonce=\"n1\", uri=\"/a\", algorithm=\"MD5\", qop=auth, nc=00000001, cnonce=\"cn\", response=\"5aff778892da39e6e51c8ae827e5e41c\""
+      ]
+     ],
+     "body": ""
+    }
+   ],
+   "console": [["log","A",401,"chưa đăng nhập"]]
+  }
+ },
+ {
+  "name": "digest: theo thuật toán, qop và danh sách lựa chọn của server",
+  "replies": {
+   "/a": [
+    {
+     "status": 401,
+     "headers": [["WWW-Authenticate","Digest realm=\"r\", nonce=\"n1\", qop=\"auth\", algorithm=SHA-256"]],
+     "body": "chưa đăng nhập"
+    },
+    {"body":"xong"}
+   ],
+   "/b": [
+    {"status":401,"headers":[["WWW-Authenticate","Digest realm=\"r\", nonce=\"n1\", qop=auth"]],"body":"chưa đăng nhập"},
+    {"body":"xong"}
+   ],
+   "/c": [
+    {
+     "status": 401,
+     "headers": [["WWW-Authenticate","Digest realm=\"r\", nonce=\"n1\", qop=\"auth,auth-int\""]],
+     "body": "chưa đăng nhập"
+    },
+    {"body":"xong"}
+   ],
+   "/d": [
+    {"status":401,"headers":[["WWW-Authenticate","Basic realm=\"x\", Digest realm=\"r\", nonce=\"n1\", qop=\"auth\""]]},
+    {"body":"xong"}
+   ]
+  },
+  "collection": {
+   "event": [{"listen":"test","script":{"exec":["console.log(pm.info.requestName, pm.response.code, pm.response.text());"]}}],
+   "item": [
+    {
+     "name": "/a",
+     "request": {
+      "method": "GET",
+      "url": "__BASE__/a",
+      "auth": {
+       "type": "digest",
+       "digest": [{"key":"username","value":"u"},{"key":"password","value":"mật khẩu"},{"key":"clientNonce","value":"cn"}]
+      }
+     }
+    },
+    {
+     "name": "/b",
+     "request": {
+      "method": "GET",
+      "url": "__BASE__/b",
+      "auth": {
+       "type": "digest",
+       "digest": [{"key":"username","value":"u"},{"key":"password","value":"mật khẩu"},{"key":"clientNonce","value":"cn"}]
+      }
+     }
+    },
+    {
+     "name": "/c",
+     "request": {
+      "method": "GET",
+      "url": "__BASE__/c",
+      "auth": {
+       "type": "digest",
+       "digest": [{"key":"username","value":"u"},{"key":"password","value":"mật khẩu"},{"key":"clientNonce","value":"cn"}]
+      }
+     }
+    },
+    {
+     "name": "/d",
+     "request": {
+      "method": "GET",
+      "url": "__BASE__/d",
+      "auth": {
+       "type": "digest",
+       "digest": [{"key":"username","value":"u"},{"key":"password","value":"mật khẩu"},{"key":"clientNonce","value":"cn"}]
+      }
+     }
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      [
+       "Authorization",
+       "Digest username=\"u\", realm=\"r\", nonce=\"n1\", uri=\"/a\", algorithm=\"SHA-256\", qop=auth, nc=00000001, cnonce=\"cn\", response=\"b8cc8959b46d2bae255754fc9fe6338be6d7b5d3eab9f56a47b228650bbf53e4\""
+      ]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /b HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /b HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      [
+       "Authorization",
+       "Digest username=\"u\", realm=\"r\", nonce=\"n1\", uri=\"/b\", algorithm=\"MD5\", qop=auth, nc=00000001, cnonce=\"cn\", response=\"bc8a0483f9e65db1683ce08b1fd4754a\""
+      ]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /c HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /c HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      [
+       "Authorization",
+       "Digest username=\"u\", realm=\"r\", nonce=\"n1\", uri=\"/c\", algorithm=\"MD5\", qop=auth, nc=00000001, cnonce=\"cn\", response=\"eade13f4d751366c2013e5e6521346e4\""
+      ]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /d HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /d HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      [
+       "Authorization",
+       "Digest username=\"u\", realm=\"r\", nonce=\"n1\", uri=\"/d\", algorithm=\"MD5\", qop=auth, nc=00000001, cnonce=\"cn\", response=\"4b3dda0656c2dd9dac133d4d49916bc4\""
+      ]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 /a","0 /b","0 /c","0 /d"],
+   "tests": [],
+   "console": [["log","/a",200,"xong"],["log","/b",200,"xong"],["log","/c",200,"xong"],["log","/d",200,"xong"]],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  },
+  "why": "Postman bỏ qua thuật toán server đòi, bỏ qua qop không có nháy hoặc có hai giá trị, và không đọc được Digest đứng sau Basic trên cùng một dòng",
+  "postman": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      [
+       "Authorization",
+       "Digest username=\"u\", realm=\"r\", nonce=\"n1\", uri=\"/a\", algorithm=\"MD5\", qop=auth, nc=00000001, cnonce=\"cn\", response=\"5aff778892da39e6e51c8ae827e5e41c\""
+      ]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /b HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /b HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      [
+       "Authorization",
+       "Digest username=\"u\", realm=\"r\", nonce=\"n1\", uri=\"/b\", algorithm=\"MD5\", response=\"8b07357fe5d265d1821a092b3d02dae5\""
+      ]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /c HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /c HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      [
+       "Authorization",
+       "Digest username=\"u\", realm=\"r\", nonce=\"n1\", uri=\"/c\", algorithm=\"MD5\", response=\"1c3b47338e418e3b12c50dca21e17f61\""
+      ]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /d HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "console": [["log","/a",200,"xong"],["log","/b",200,"xong"],["log","/c",200,"xong"],["log","/d",401,""]]
+  }
+ }
+]

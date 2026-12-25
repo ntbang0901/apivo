@@ -79,6 +79,16 @@ impl Trace {
         self.lock().current.as_mut().map(change).unwrap_or_default()
     }
 
+    /// Gắn lời báo vào lượt đang gửi, hoặc lượt vừa xong.
+    pub fn warn(&self, text: String) {
+        let mut state = self.lock();
+        let State { done, current } = &mut *state;
+        let current = current.as_mut().map(|current| &mut current.warnings);
+        if let Some(warnings) = current.or(done.last_mut().map(|hop| &mut hop.warnings)) {
+            warnings.push(text);
+        }
+    }
+
     /// Chốt lượt hiện tại và trả về bản sao để xét redirect.
     pub fn finish(&self) -> Option<Hop> {
         let mut state = self.lock();

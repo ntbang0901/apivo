@@ -19,7 +19,9 @@ pub(crate) fn request(
 ) -> Result<(http::Request<()>, Headers), HttpError> {
     let invalid =
         |what: &str| HttpError::InvalidRequest(format!("{what} không gửi được qua HTTP/2"));
-    let authority = outgoing.headers.get("Host").unwrap_or_default();
+    // Dạng HTTP/2 của Host, bắt buộc phải có dù người dùng đã tắt header Host.
+    let host = request.url.host_header();
+    let authority = outgoing.headers.get("Host").unwrap_or(&host);
     let scheme = if request.url.is_tls() {
         "https"
     } else {

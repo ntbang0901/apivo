@@ -100,14 +100,9 @@ async fn matrix_matches_postman() {
                 .replace("__OTHER__", &format!("http://{other}"))
                 .replace("__BASE__", &format!("http://{host}"))
         };
-        // Postman đặt Host ở cuối, client này đặt ở đầu, nên chỉ so tập hợp.
-        let sorted = |headers: Vec<(String, String)>| {
-            let mut all: Vec<_> = headers
-                .into_iter()
-                .map(|(n, v)| (n.to_lowercase(), v))
-                .collect();
-            all.sort();
-            all
+        let lower = |headers: Vec<(String, String)>| -> Vec<_> {
+            let lower = headers.into_iter().map(|(n, v)| (n.to_lowercase(), v));
+            lower.collect()
         };
         let expected = case
             .second
@@ -115,7 +110,7 @@ async fn matrix_matches_postman() {
             .iter()
             .map(|(n, v)| (n.clone(), fill(v)))
             .collect();
-        assert_eq!(sorted(seen[1].headers()), sorted(expected), "{label}");
+        assert_eq!(lower(seen[1].headers()), lower(expected), "{label}");
     }
 }
 
@@ -359,7 +354,14 @@ async fn secrets_stay_home_when_the_scheme_changes() {
         request.headers.push("Authorization", "Bearer tok");
         request.headers.push("Cookie", "mine=1");
         request.headers.push("X-Foo", "a");
-        send(&client, request).await;
+        let exchange = send(&client, request).await;
+        let warnings: Vec<_> = exchange.hops().flat_map(|hop| &hop.warnings).collect();
+        assert_eq!(warnings.len(), 1, "{warnings:?}");
+        assert!(
+            warnings[0].contains("Authorization và Cookie"),
+            "{warnings:?}"
+        );
+        assert!(!warnings[0].contains("tok"), "{warnings:?}");
         let headers = ["authorization", "cookie", "x-foo"];
         let seen = |server: &Server| headers.map(|name| server.requests()[0].header(name));
         assert!(seen(first).iter().all(Option::is_some));

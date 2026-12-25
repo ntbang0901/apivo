@@ -155,22 +155,29 @@ groups! {
     flow_next
     flow_order
     flow_settings
+    flow_settings_redirect
     flow_skip
     flow_stop
     network_auth
+    network_auth_digest
     network_auth_signed
     network_cookie_flow
+    network_cookie_redirect
     network_cookies
     network_errors
     network_location_ignored
+    network_redirect
+    network_redirect_host
     network_redirect_stop
     network_response
+    request_body_file
     request_comments
     request_differs
     request_differs_body
     request_errors
     request_files
     request_forms
+    request_framing
     request_graphql
     request_headers
     request_methods

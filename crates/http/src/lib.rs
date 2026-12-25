@@ -26,6 +26,7 @@ mod route;
 mod sink;
 mod tls;
 mod trace;
+mod validate;
 
 pub use client::Client;
 pub use config::{

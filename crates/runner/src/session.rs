@@ -176,6 +176,9 @@ impl Session {
             if !resend {
                 return result;
             }
+            if let Some(sent) = hops(&result).first() {
+                options.header_order = draft.order_after(&sent.request.headers);
+            }
             replays += 1;
         }
     }

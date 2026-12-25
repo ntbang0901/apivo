@@ -1,0 +1,35 @@
+[
+ {
+  "name": "body là file: Content-Type tự thêm nằm sau Content-Length",
+  "files": {"a.txt":"x"},
+  "collection": {"item":[{"name":"A","request":{"method":"POST","url":"__BASE__/a","body":{"mode":"file","file":{"src":"a.txt"}}}}]},
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","1"],
+      ["Content-Type","text/plain"]
+     ],
+     "body": "x"
+    }
+   ],
+   "items": ["0 A"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ }
+]

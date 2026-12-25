@@ -75,8 +75,9 @@ impl Client {
         trace: &Trace,
     ) -> Result<(), HttpError> {
         let mut followed = 0;
+        let mut order = options.header_order.clone();
         loop {
-            let hop = hop::run(&self.inner, &request, options, trace).await?;
+            let hop = hop::run(&self.inner, &request, options, &order, trace).await?;
             let Some(hop) = hop.filter(|_| options.follow_redirects) else {
                 return Ok(());
             };
@@ -89,7 +90,10 @@ impl Client {
                 });
             }
             followed += 1;
-            request = next;
+            if let Some(warning) = next.warning {
+                trace.warn(warning);
+            }
+            (request, order) = (next.request, next.order);
         }
     }
 }

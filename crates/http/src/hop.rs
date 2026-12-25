@@ -12,9 +12,10 @@ use crate::{
     h1::{Job, head_bytes},
     h2,
     pool::{Lease, Wire},
-    prepare::{Outgoing, has_token, is_idempotent, outgoing, validate},
+    prepare::{Outgoing, has_token, is_idempotent, outgoing},
     route::Route,
     trace::Trace,
+    validate::validate,
 };
 
 /// Lần đầu, một lần vì kết nối cũ đã chết, một lần vì server đòi HTTP/1.1.
@@ -24,12 +25,13 @@ pub(crate) async fn run(
     inner: &Inner,
     request: &Request,
     options: &SendOptions,
+    order: &[String],
     trace: &Trace,
 ) -> Result<Option<Hop>, HttpError> {
     validate(request)?;
     let cookies = inner.cookies.as_ref().filter(|_| options.use_cookies);
     let cookie = cookies.and_then(|store| store.header_for(&request.url));
-    let outgoing = outgoing(request, options.chunked, cookie);
+    let outgoing = outgoing(request, options, order, cookie);
     trace.begin(SentRequest {
         method: request.method.clone(),
         url: request.url.clone(),
