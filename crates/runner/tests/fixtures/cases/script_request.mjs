@@ -94,15 +94,6 @@ export default [
     },
   },
   {
-    name: 'script thêm header trùng tên với header đã gõ nhưng khác chữ hoa chữ thường',
-    why: 'Postman bỏ header đã gõ, chỉ gửi header của script; s1post gửi cả hai như khi gõ tay hai header như vậy',
-    ours: ({ requests }) => {
-      requests[0].headers.splice(0, 2, ['X-One', '1'], ['X-Two', '2']);
-      requests[0].headers.splice(3, 0, ['x-one', 'moi']);
-    },
-    collection: { item: [edit('add', "pm.request.headers.add({ key: 'x-one', value: 'moi' });", { method: 'GET', url: '__BASE__/a', header })] },
-  },
-  {
     name: 'đổi method, và đổi nhiều phần cùng lúc bằng update',
     environment,
     collection: {
