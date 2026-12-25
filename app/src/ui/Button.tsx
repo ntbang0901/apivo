@@ -1,0 +1,91 @@
+import clsx from 'clsx';
+import type { LucideIcon } from 'lucide-react';
+import type { ComponentProps, ReactNode } from 'react';
+import styles from './Button.module.css';
+import { Spinner } from './Spinner';
+import { Tooltip } from './Tooltip';
+
+type Size = 'sm' | 'md';
+
+interface ButtonProps extends ComponentProps<'button'> {
+  variant?: 'default' | 'primary' | 'ghost' | 'danger';
+  size?: Size;
+  icon?: LucideIcon;
+  /** Đang làm: khóa nút và thay biểu tượng bằng vòng quay. */
+  busy?: boolean;
+  /** Phím tắt dạng `Mod+S`, hiện khi rê chuột. */
+  shortcut?: string | undefined;
+}
+
+export function Button({
+  variant = 'default',
+  size = 'md',
+  icon: Icon,
+  busy = false,
+  shortcut,
+  disabled,
+  className,
+  children,
+  ...rest
+}: ButtonProps) {
+  const pixels = size === 'sm' ? 13 : 15;
+  const button = (
+    <button
+      type="button"
+      className={clsx(styles.button, styles[variant], size === 'sm' && styles.sm, className)}
+      disabled={disabled || busy}
+      {...rest}
+    >
+      {busy ? <Spinner size={pixels} /> : Icon && <Icon size={pixels} aria-hidden />}
+      {children}
+    </button>
+  );
+  if (!shortcut) return button;
+  return (
+    <Tooltip content={children} shortcut={shortcut}>
+      {button}
+    </Tooltip>
+  );
+}
+
+interface IconButtonProps extends Omit<ComponentProps<'button'>, 'children'> {
+  /** Đọc cho người dùng trình đọc màn hình, và hiện khi rê chuột. */
+  label: string;
+  icon: LucideIcon;
+  size?: Size;
+  active?: boolean;
+  /** Phím tắt dạng `Mod+S`, hiện cạnh tên. */
+  shortcut?: string | undefined;
+  tooltip?: ReactNode;
+}
+
+export function IconButton({
+  label,
+  icon: Icon,
+  size = 'md',
+  active,
+  shortcut,
+  tooltip,
+  className,
+  ...rest
+}: IconButtonProps) {
+  return (
+    <Tooltip content={tooltip ?? label} shortcut={shortcut}>
+      <button
+        type="button"
+        aria-label={label}
+        aria-pressed={active}
+        className={clsx(
+          styles.button,
+          styles.icon,
+          size === 'sm' && styles.sm,
+          active && styles.active,
+          className,
+        )}
+        {...rest}
+      >
+        <Icon size={size === 'sm' ? 14 : 16} aria-hidden />
+      </button>
+    </Tooltip>
+  );
+}

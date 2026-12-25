@@ -1,0 +1,74 @@
+.string {
+  color: var(--syntax-string);
+}
+
+.number {
+  color: var(--syntax-number);
+}
+
+.word {
+  color: var(--syntax-keyword);
+}
+
+.key {
+  color: var(--syntax-key);
+}
+
+.branch {
+  display: inline;
+}
+
+.toggle {
+  display: inline;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  text-align: left;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.toggle:hover {
+  background: var(--surface-3);
+}
+
+.toggle svg {
+  margin-right: 2px;
+  color: var(--text-3);
+  vertical-align: -2px;
+  transition: transform var(--quick);
+}
+
+.open {
+  transform: rotate(90deg);
+}
+
+.preview {
+  color: var(--text-2);
+}
+
+.children {
+  display: grid;
+  gap: 1px;
+  margin-left: 5px;
+  padding-left: 10px;
+  border-left: 1px solid var(--border);
+}
+
+.child {
+  overflow-wrap: anywhere;
+}
+
+.more {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+}
+
+.more:hover {
+  text-decoration: underline;
+}

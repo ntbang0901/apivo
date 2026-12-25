@@ -1,0 +1,79 @@
+import { Toast } from '@base-ui/react/toast';
+import clsx from 'clsx';
+import { X } from 'lucide-react';
+import { errorMessage } from '@/engine/client';
+import { t } from '@/i18n';
+import { Button, IconButton } from './Button';
+import { NOTICE_ICONS, type NoticeKind } from './Notice';
+import styles from './toast.module.css';
+
+interface Extra {
+  kind: NoticeKind;
+  action?: { label: string; run: () => void } | undefined;
+}
+
+const manager = Toast.createToastManager<Extra>();
+
+interface Options {
+  description?: string | undefined;
+  kind?: NoticeKind;
+  /** Ví dụ "Hoàn tác". */
+  action?: Extra['action'];
+}
+
+/** Báo ngắn ở góc màn hình. Việc gì cần người dùng quyết định thì dùng hộp thoại. */
+export function toast(title: string, { description, kind = 'info', action }: Options = {}): void {
+  manager.add({
+    title,
+    description,
+    // Có nút bấm hoặc có lỗi thì để lâu hơn cho kịp đọc.
+    timeout: kind === 'error' ? 12_000 : action ? 8_000 : 4_000,
+    priority: kind === 'error' ? 'high' : 'low',
+    data: { kind, action },
+  });
+}
+
+export function toastError(title: string, error: unknown): void {
+  toast(title, { kind: 'error', description: errorMessage(error) });
+}
+
+export function ToastHost() {
+  return (
+    <Toast.Provider toastManager={manager} limit={4}>
+      <Toast.Portal>
+        <Toast.Viewport className={styles.viewport}>
+          <List />
+        </Toast.Viewport>
+      </Toast.Portal>
+    </Toast.Provider>
+  );
+}
+
+function List() {
+  const { toasts, close } = Toast.useToastManager<Extra>();
+  return toasts.map((toast) => {
+    const { kind = 'info', action } = toast.data ?? {};
+    const Icon = NOTICE_ICONS[kind];
+    return (
+      <Toast.Root key={toast.id} toast={toast} className={clsx(styles.toast, styles[kind])}>
+        <Icon size={16} aria-hidden className={styles.icon} />
+        <div className={styles.words}>
+          <Toast.Title className={styles.title} />
+          <Toast.Description className={styles.description} />
+        </div>
+        {action && (
+          <Button
+            size="sm"
+            onClick={() => {
+              close(toast.id);
+              action.run();
+            }}
+          >
+            {action.label}
+          </Button>
+        )}
+        <IconButton label={t('Đóng')} icon={X} size="sm" onClick={() => close(toast.id)} />
+      </Toast.Root>
+    );
+  });
+}

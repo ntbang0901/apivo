@@ -1,0 +1,93 @@
+.banner {
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 7px 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.icon {
+  flex: none;
+  margin-top: 2px;
+}
+
+.info {
+  background: var(--info-soft);
+}
+
+.info .icon {
+  color: var(--info);
+}
+
+.ok {
+  background: var(--ok-soft);
+}
+
+.ok .icon {
+  color: var(--ok);
+}
+
+.warn {
+  background: var(--warn-soft);
+}
+
+.warn .icon {
+  color: var(--warn);
+}
+
+.error {
+  background: var(--error-soft);
+}
+
+.error .icon {
+  color: var(--error);
+}
+
+.words {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.actions {
+  display: flex;
+  flex: none;
+  gap: 6px;
+}
+
+.empty {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 0;
+  padding: 24px;
+  overflow: auto;
+  text-align: center;
+}
+
+.picture {
+  margin-bottom: 4px;
+  color: var(--text-3);
+}
+
+.title {
+  color: var(--text-2);
+  font-weight: 600;
+}
+
+.text {
+  max-width: 380px;
+  color: var(--text-3);
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 10px;
+}

@@ -1,0 +1,120 @@
+import { Dialog as Base } from '@base-ui/react/dialog';
+import clsx from 'clsx';
+import { X } from 'lucide-react';
+import { type FormEvent, type ReactNode, useRef } from 'react';
+import { t } from '@/i18n';
+import { Button, IconButton } from './Button';
+import styles from './Dialog.module.css';
+
+interface Props {
+  title: string;
+  description?: ReactNode;
+  onClose: () => void;
+  /** Có `onSubmit` thì cả hộp là một form, Enter là bấm nút chính. */
+  onSubmit?: (() => void) | undefined;
+  submitLabel?: string;
+  submitDisabled?: boolean;
+  danger?: boolean;
+  busy?: boolean;
+  /** Nút phụ nằm bên trái hàng nút. */
+  extra?: ReactNode;
+  size?: 'sm' | 'md' | 'lg' | 'full';
+  /** Nội dung tự lo lề, ví dụ một bảng tràn hết chiều ngang. */
+  flush?: boolean;
+  children?: ReactNode;
+}
+
+const FIELD = 'input:not([type="checkbox"]), textarea';
+
+/**
+ * Nơi nhận phím đầu tiên khi hộp vừa mở: chỗ mang `data-first-focus`, ô nhập đầu tiên, rồi tới nút
+ * chính. Không để Base UI tự chọn, vì nó chọn nút đóng ở góc.
+ */
+function firstFocus(popup: HTMLElement | null, danger: boolean): HTMLElement | null {
+  const find = (selector: string) => popup?.querySelector<HTMLElement>(selector) ?? null;
+  return (
+    find('[data-first-focus]') ??
+    find(`[data-body] :is(${FIELD})`) ??
+    find(danger ? '[data-cancel]' : '[type="submit"]:not(:disabled)') ??
+    popup
+  );
+}
+
+export function Dialog({
+  title,
+  description,
+  onClose,
+  onSubmit,
+  submitLabel,
+  submitDisabled,
+  danger = false,
+  busy,
+  extra,
+  size = 'sm',
+  flush,
+  children,
+}: Props) {
+  const popup = useRef<HTMLDivElement>(null);
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    // Hộp thoại nằm trong cây React của nơi mở nó, đừng để form ngoài cũng nhận sự kiện này.
+    event.stopPropagation();
+    if (!submitDisabled && !busy) onSubmit?.();
+  };
+  const body = (
+    <>
+      <header className={styles.header}>
+        <Base.Title className={styles.title}>{title}</Base.Title>
+        <IconButton label={t('Đóng')} icon={X} size="sm" onClick={onClose} />
+      </header>
+      {description && (
+        <Base.Description className={styles.description}>{description}</Base.Description>
+      )}
+      {children && (
+        <div data-body className={clsx(styles.body, flush && styles.flush)}>
+          {children}
+        </div>
+      )}
+      {(onSubmit || extra) && (
+        <footer className={styles.footer}>
+          <div className={styles.extra}>{extra}</div>
+          {onSubmit && (
+            <>
+              <Button data-cancel onClick={onClose}>
+                {t('Hủy')}
+              </Button>
+              <Button
+                type="submit"
+                variant={danger ? 'danger' : 'primary'}
+                disabled={submitDisabled}
+                busy={busy ?? false}
+              >
+                {submitLabel ?? t('Xong')}
+              </Button>
+            </>
+          )}
+        </footer>
+      )}
+    </>
+  );
+  return (
+    <Base.Root open onOpenChange={(open) => !open && onClose()}>
+      <Base.Portal>
+        <Base.Backdrop className={styles.backdrop} />
+        <Base.Popup
+          ref={popup}
+          initialFocus={() => firstFocus(popup.current, danger)}
+          className={clsx(styles.popup, styles[size])}
+        >
+          {onSubmit ? (
+            <form className={styles.frame} onSubmit={submit}>
+              {body}
+            </form>
+          ) : (
+            <div className={styles.frame}>{body}</div>
+          )}
+        </Base.Popup>
+      </Base.Portal>
+    </Base.Root>
+  );
+}

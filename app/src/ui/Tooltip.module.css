@@ -1,0 +1,28 @@
+.positioner {
+  z-index: var(--z-popup);
+}
+
+.popup {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 340px;
+  padding: 4px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--text);
+  color: var(--surface);
+  font-size: var(--text-sm);
+  box-shadow: var(--shadow-2);
+  overflow-wrap: anywhere;
+  transition: opacity var(--quick);
+}
+
+.popup[data-starting-style],
+.popup[data-ending-style] {
+  opacity: 0;
+}
+
+.popup kbd {
+  color: inherit;
+  opacity: 0.7;
+}

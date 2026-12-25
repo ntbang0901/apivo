@@ -1,0 +1,7 @@
+.kbd {
+  color: var(--text-3);
+  font-family: inherit;
+  font-size: var(--text-sm);
+  letter-spacing: 0.5px;
+  white-space: nowrap;
+}

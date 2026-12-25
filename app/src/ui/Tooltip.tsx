@@ -1,0 +1,31 @@
+import { Tooltip as Base } from '@base-ui/react/tooltip';
+import type { ReactElement, ReactNode } from 'react';
+import { Kbd } from './Kbd';
+import styles from './Tooltip.module.css';
+
+interface Props {
+  content: ReactNode;
+  shortcut?: string | undefined;
+  side?: 'top' | 'bottom' | 'left' | 'right';
+  children: ReactElement;
+}
+
+export const TooltipProvider = Base.Provider;
+
+/** Gắn vào chính phần tử con, không thêm thẻ bọc. */
+export function Tooltip({ content, shortcut, side = 'bottom', children }: Props) {
+  if (!content) return children;
+  return (
+    <Base.Root>
+      <Base.Trigger render={children as ReactElement<Record<string, unknown>>} />
+      <Base.Portal>
+        <Base.Positioner side={side} sideOffset={6} className={styles.positioner}>
+          <Base.Popup className={styles.popup}>
+            {content}
+            {shortcut && <Kbd keys={shortcut} />}
+          </Base.Popup>
+        </Base.Positioner>
+      </Base.Portal>
+    </Base.Root>
+  );
+}

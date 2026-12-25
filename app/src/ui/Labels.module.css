@@ -1,0 +1,83 @@
+.method {
+  font-size: var(--text-sm);
+  font-weight: 700;
+  letter-spacing: 0.2px;
+}
+
+.short {
+  flex: none;
+  font-size: 10px;
+}
+
+.column {
+  display: inline-block;
+  width: 37px;
+  overflow: hidden;
+  text-align: right;
+}
+
+.get {
+  color: var(--method-get);
+}
+
+.post {
+  color: var(--method-post);
+}
+
+.put {
+  color: var(--method-put);
+}
+
+.patch {
+  color: var(--method-patch);
+}
+
+.delete {
+  color: var(--method-delete);
+}
+
+.head {
+  color: var(--method-head);
+}
+
+.options {
+  color: var(--method-options);
+}
+
+.other {
+  color: var(--text-2);
+}
+
+.badge {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-3);
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.tone-ok {
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+
+.tone-info {
+  background: var(--info-soft);
+  color: var(--info);
+}
+
+.tone-warn {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+
+.tone-error {
+  background: var(--error-soft);
+  color: var(--error);
+}

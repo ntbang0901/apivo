@@ -1,0 +1,33 @@
+.divider {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  background: var(--border);
+}
+
+.divider[aria-orientation='vertical'] {
+  width: 1px;
+}
+
+.divider[aria-orientation='horizontal'] {
+  height: 1px;
+}
+
+/* Vùng bấm rộng hơn nét kẻ. */
+.divider::after {
+  position: absolute;
+  inset: -3px;
+  content: '';
+}
+
+.divider[data-separator='hover'],
+.divider[data-separator='active'],
+.divider:focus-visible {
+  outline: none;
+  background: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.hidden {
+  display: none;
+}
