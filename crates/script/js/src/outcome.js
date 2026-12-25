@@ -57,7 +57,7 @@ function changedScopes(scopes, input) {
     const typed = (input.scopes[name]?.values ?? []).some((variable) => variable.type === 'any');
     out[name] = scope.values.members.map((variable) => {
       const item = { key: String(variable.key ?? ''), value: jsonValue(variable.value) };
-      if (variable.type !== 'any' || typed) item.type = variable.type;
+      if (variable.type !== 'any' || typed) item.type = String(variable.type);
       if (variable.disabled) item.disabled = true;
       return item;
     });

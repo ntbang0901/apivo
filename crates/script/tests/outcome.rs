@@ -150,6 +150,17 @@ async fn deeply_nested_value_does_not_lose_the_other_variables() {
 }
 
 #[tokio::test]
+async fn an_odd_variable_type_does_not_lose_the_other_changes() {
+    let (outcome, _) = run(
+        "pm.environment.set('a', 1); pm.environment.values.add({ key: 'b', value: 2, type: 5 });",
+    )
+    .await;
+    assert_eq!(error_of(&outcome), "");
+    assert_eq!(outcome.scopes.environment.get("a"), Some(&json!(1)));
+    assert_eq!(outcome.scopes.environment.get("b"), Some(&json!(2)));
+}
+
+#[tokio::test]
 async fn empty_variables_stay_empty_in_to_object() {
     let source = "pm.environment.set('u', undefined); pm.environment.set('n', null);
         const all = pm.environment.toObject();
