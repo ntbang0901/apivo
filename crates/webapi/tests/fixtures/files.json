@@ -1,0 +1,23 @@
+{
+ "Blob joins every kind of part": "[10, \"c3a901020304050b7a35\"]",
+ "Blob type is lowercased and checked": "[\"text/html\", \"\", \"\", \"\"]",
+ "Blob text decodes UTF-8 with replacement and keeps the BOM rule": "[\"fffd 61\", \"61\"]",
+ "Blob slice": "[[\"234\", \"\", 3], [\"789\", \"\", 3], [\"\", \"\", 0], [\"01\", \"\", 2], [\"3456789\", \"\", 7], [\"0\", \"\", 1]]",
+ "Blob slice content type": "\"x/y\"",
+ "Blob bytes": "[\"616263\", \"Uint8Array\"]",
+ "Blob copies its input": "\"ab\"",
+ "Blob rejects bad parts": "[\"TypeError\", \"TypeError\", \"TypeError\", \"TypeError\"]",
+ "Blob accepts any iterable": "\"ab\"",
+ "Blob stream yields bytes": "[\"68656c6c6f\", false, true]",
+ "Blob stream of a large blob keeps every byte": "200000",
+ "File name and lastModified": "[\"x/y.txt\", 2, \"text/plain\", 12, \"ab\", true]",
+ "File lastModified defaults to now": "true",
+ "File needs two arguments": "[\"TypeError\", \"TypeError\"]",
+ "File slice is a Blob": "[\"Blob\", \"bc\", false]",
+ "FormData append set get": "[\"x\", [\"x\", \"y\"], \"null\", null, [], true, false]",
+ "FormData turns a Blob into a File": "[[\"File\", \"blob\", \"t/x\", 1], [\"File\", \"n.txt\", \"\", 1], [\"File\", \"w.txt\", \"\", 1], [\"File\", \"g.txt\", \"\", 1]]",
+ "FormData keeps order": "[[[\"a\", \"9\"], [\"c\", \"4\"]], [\"a\", \"c\"], [\"9\", \"4\"]]",
+ "FormData argument errors": "[\"TypeError\", \"TypeError\", \"TypeError\", \"TypeError\"]",
+ "FormData forEach and iterator tag": "[[\"1\", \"a\", true], \"[object FormData Iterator]\"]",
+ "Blob slice rounds and clamps its bounds": "[4, 6, 4, 2, 0, 0, 3, 2]"
+}

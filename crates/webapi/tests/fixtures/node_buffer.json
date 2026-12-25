@@ -1,0 +1,21 @@
+{
+ "Buffer.from every encoding": "[\"363136c3a43d\", \"61\", \"eb5e\", \"eb5e\", \"363136e43d\", \"363136e43d\", \"363136e43d\", \"360031003600e4003d00\", \"360031003600e4003d00\"]",
+ "Buffer base64url": "[\"-_9h\", \"YWI\", \"fbff61\", true, 3, {a: 1}, \"-_9h\"]",
+ "Buffer hex stops at the first bad pair": "[\"61\", \"\", \"61\", \"\", \"6162\"]",
+ "Buffer toString every encoding": "[\"66 66 66 65 36 31 63 33 61 39\", \"2f 2f 35 68 77 36 6b 3d\", \"ff fe 61 c3 a9\", \"7f 7e 61 43 29\", \"feff c361\", \"fffd fffd 61 e9\"]",
+ "Buffer base64 input is lenient": "[\"61\", \"61\", \"61\", \"6befff\", \"\", \"61\"]",
+ "Buffer from arrays, buffers and views": "[\"0902ff\", \"0102ff\", \"0100ff\", \"02\", \"07\"]",
+ "Buffer.from rejects numbers and null": "[\"TypeError\", \"TypeError\", \"TypeError\"]",
+ "Buffer alloc fill concat compare equals": "[\"000000\", \"6162616261\", \"6162\", \"6162\", -1, true]",
+ "Buffer is a Uint8Array": "[true, true, false, \"[object Uint8Array]\", 2, true, true]",
+ "Buffer numbers": "[\"deadbeeffeff3ff8000000000000fffbffffffffffffff00\", 4022250974, -2, 1.5, -1, -5n, 14593470, \"RangeError\"]",
+ "Buffer search and slices": "[4, 7, true, 9, \"hello\", \"world\", -1]",
+ "Buffer toJSON and JSON": "\"{\\\"type\\\":\\\"Buffer\\\",\\\"data\\\":[97,98]}\"",
+ "Buffer byteLength isEncoding and swap": "[6, 3, true, false, \"0201\"]",
+ "Buffer write returns the byte count": "[2, \"c3a90000\", 1, \"c3a9007a\", 1, \"ffa9007a\"]",
+ "Buffer view of a slice shares memory": "\"axc\"",
+ "buffer module exports": "[true, true, true, \"function\", \"function\", \"number\", \"number\"]",
+ "atob and Buffer agree": "\"ffef\"",
+ "Buffer works with TextDecoder, Blob and digest": "[\"abc\", \"abc\", \"a9993e364706816aba3e25717850c26c9cd0d89d\"]",
+ "Buffer equals accepts any Uint8Array": "[true, false, true, \"TypeError\"]"
+}

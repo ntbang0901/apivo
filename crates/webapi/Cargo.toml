@@ -1,0 +1,23 @@
+[package]
+name = "s1post-webapi"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+encoding_rs = "0.8"
+flate2 = "1.1"
+openssl.workspace = true
+rquickjs.workspace = true
+url.workspace = true
+
+[build-dependencies]
+rquickjs.workspace = true
+
+[dev-dependencies]
+flate2 = "1.1"
+serde_json.workspace = true
+
+[lints]
+workspace = true

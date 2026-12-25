@@ -1,0 +1,14 @@
+{
+ "PBKDF2 matches RFC 6070": "[[\"0c60c80f961f0e71f3a9b524af6012062fe037a6\", true], [\"ea6c014dc72d6f8ccd1ed92ace1d41f0d8de8957\", true], [\"4b007901b765489abead49d926f721d065a429c1\", true]]",
+ "PBKDF2 matches RFC 7914 for SHA-256": "[\"55ac046e56e3089fec1691c22544b605f94185216dde0465e68b9d57c20dacbc49ca9cccf179b645991664b39d77ef317c71b845b1e30bd509112041d3a19783\", true]",
+ "PBKDF2 with an empty password and errors": "[\"b372796454d37ac042a195b62eeb7cfe\", \"DOMException OperationError 0\", \"DOMException OperationError 0\", \"TypeError\", \"DOMException SyntaxError 12\", \"DOMException OperationError 0\", \"\"]",
+ "PBKDF2 deriveKey makes an AES key": "[\"9b4d59a97bfdfd0724a7ddb8974598b5af1c1a1024b17aca562eb601abce1c6e\", {name: \"AES-GCM\", length: 256}, [\"encrypt\"], {name: \"HMAC\", length: 512, hash: {name: \"SHA-1\"}}, \"9b4d59a97bfdfd0724a7ddb8974598b5af1c1a1024b17aca562eb601abce1c6e8f3055a8d404e1883171f5a67fae5fbe83bdaf7c41c7ac7371510b6cb13a7c8b\"]",
+ "HKDF matches RFC 5869 test case 1": "[\"3cb25f25faacd57a90434f64d0362f2a2d2d0a90cf1a5a4c5db02d56ecc4c5bf34007208d5b887185865\", true]",
+ "HKDF matches RFC 5869 test case 3 without salt and info": "[\"8da4e775a563c18f715f802a063c5a31b8a11f5c5ee1879ec3454e5f3c738d2d9d201395faa4b61a96c8\", true]",
+ "HKDF accepts an empty secret": "\"f3e0db5a97acd7ac6ddd952823de498d74f07387fb7b7ede2c9d68fbb1157f3c8220bc4e8a771a9bc3e2203ddeab2c5cf5b67818634bb94211af0687d504d5419e345cbfb0f5c8b0edb15cee2a1182e485c67c314f39d71c56e16fc150e525736cdd582657e1451d2f05266de5ef91bee1df483a42b63382113694987373d978\"",
+ "HKDF length limit and missing members": "[\"DOMException OperationError 0\", \"TypeError\", \"ed\"]",
+ "key derivation usage is enforced": "[\"DOMException InvalidAccessError 15\", \"DOMException SyntaxError 12\", \"DOMException SyntaxError 12\", \"DOMException NotSupportedError 9\"]",
+ "ECDH matches RFC 5903 for P-256": "[[\"d6840f6b42f6edafd13116e0e12565202fef8e9ece7dce03812464d04b9442de\", true], \"d6840f6b42f6edafd13116e0e12565202fef8e9ece7dce03812464d04b9442de\", \"d6840f6b42f6edafd13116e0e1256520\", \"\", \"d680\"]",
+ "ECDH derives the same AES key on both sides": "[true, 32, true, 48, true, 66]",
+ "ECDH errors": "[\"DOMException InvalidAccessError 15\", \"DOMException OperationError 0\", \"DOMException InvalidAccessError 15\", \"DOMException InvalidAccessError 15\", \"TypeError\", [], [\"deriveBits\"], true]"
+}

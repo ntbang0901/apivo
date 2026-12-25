@@ -1,0 +1,77 @@
+// Chạy một lần cho mỗi script, nên chỉ được đặt getter. Phần nặng nằm sau internal().
+module.exports = (global, load, native, registryName) => {
+  const cache = Object.create(null);
+  const groups = Object.create(null);
+  const rust = group => (groups[group] ??= native(group));
+
+  // Module Node nào cần bổ sung thì có file trong node/, còn lại dùng thẳng thư viện trong vendor/.
+  const adapted = new Set(['buffer', 'querystring', 'timers', 'url', 'util']);
+
+  const internal = name => {
+    const id = name.includes('/') ? name : (adapted.has(name) ? 'node/' : 'vendor/') + name;
+    let mod = cache[id];
+    if (!mod) {
+      mod = cache[id] = { exports: {} };
+      try {
+        load(id)(mod, mod.exports, internal, rust);
+      } catch (e) {
+        // Có thể do hết bộ nhớ hoặc hết giờ. Bỏ bản nạp dở để lần sau nạp lại từ đầu.
+        delete cache[id];
+        throw e;
+      }
+    }
+    return mod.exports;
+  };
+
+  const lazy = (name, id, enumerable = false) => {
+    const settle = value => Object.defineProperty(global, name, { value, writable: true, enumerable, configurable: true });
+    Object.defineProperty(global, name, {
+      configurable: true,
+      enumerable,
+      get() {
+        const value = internal(id)[name];
+        settle(value);
+        return value;
+      },
+      set: settle,
+    });
+  };
+
+  const globals = {
+    'web/event': ['AbortController', 'AbortSignal', 'CustomEvent', 'Event', 'EventTarget'],
+    'web/encoding': ['TextDecoder', 'TextEncoder'],
+    'web/url': ['URL', 'URLSearchParams'],
+    'web/blob': ['Blob', 'File'],
+    'web/form_data': ['FormData'],
+    'web/streams': [
+      'ByteLengthQueuingStrategy', 'CountQueuingStrategy', 'ReadableByteStreamController', 'ReadableStream',
+      'ReadableStreamBYOBReader', 'ReadableStreamBYOBRequest', 'ReadableStreamDefaultController',
+      'ReadableStreamDefaultReader', 'TransformStream', 'TransformStreamDefaultController', 'WritableStream',
+      'WritableStreamDefaultController', 'WritableStreamDefaultWriter',
+    ],
+    'web/transform_streams': ['CompressionStream', 'DecompressionStream', 'TextDecoderStream', 'TextEncoderStream'],
+    'web/crypto': ['Crypto', 'CryptoKey', 'SubtleCrypto'],
+    'node/buffer': ['Buffer'],
+  };
+  for (const id in globals) for (const name of globals[id]) lazy(name, id);
+  lazy('crypto', 'web/crypto', true);
+  lazy('structuredClone', 'web/structured_clone', true);
+  lazy('process', 'web/process');
+
+  // Engine có sẵn performance nhưng để nó trông như object thường.
+  Object.defineProperty(performance, Symbol.toStringTag, { value: 'Performance', configurable: true });
+
+  let registry = global[registryName];
+  if (registry === undefined) {
+    registry = {};
+    Object.defineProperty(global, registryName, { value: registry, writable: true, configurable: true });
+  }
+  const names = [
+    'assert', 'buffer', 'events', 'path', 'punycode', 'querystring', 'stream', 'string_decoder', 'timers', 'url', 'util',
+  ];
+  for (const name of names) {
+    registry[name] = registry['node:' + name] = module => {
+      module.exports = internal(name);
+    };
+  }
+};

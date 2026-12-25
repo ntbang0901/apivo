@@ -1,0 +1,22 @@
+{
+ "AES-CBC matches NIST SP 800-38A F.2.1 on its first block": "[[\"7649abac8119b246cee98e9b12e9197d5086cb9b507219ee95db113a917678b2\", true], 96]",
+ "AES-CBC round trip pads any length": "[16, \"\", 16, \"07\", 16, \"070707070707070707070707070707\", 32, \"07070707070707070707070707070707\", 32, \"0707070707070707070707070707070707\"]",
+ "AES-CBC wrong key fails with OperationError": "[\"DOMException OperationError 0\", \"DOMException OperationError 0\"]",
+ "AES-CBC needs a 16-byte iv": "[\"DOMException OperationError 0\", \"TypeError\"]",
+ "AES-CTR matches NIST SP 800-38A F.5.1": "[\"874d6191b620e3261bef6864990db6ce9806f66b7970fdff8617187bb9fffdff\", true]",
+ "AES-CTR matches NIST SP 800-38A F.5.5 with a 256-bit key": "[\"601ec313775789a5b7a7f504bbf3d228\", true]",
+ "AES-CTR wraps only the counter bits": "[\"8af2860142f786f409307c1a3f7eaaaca13fa43a873cff1662e76cf23cea11896fb7baf66c526d259c085cee31e42918aef7a5b2fb1d7566146ee03d75057257\", \"8af2860142f786f409307c1a3f7eaaac6ba1c90323e0963e0e5888a35134007f19eced3b441c762740ffac7129c5ec8910132decc10629fdde8353d899add6d0\", \"8af2860142f786f409307c1a3f7eaaac3b931d4350892c67c5c8661533e88f443a04e49d1509b05de1f5c3c08dfe0dd93105a02fab623172b0727d82420f1006\", \"8af2860142f786f409307c1a3f7eaaac7df76b0c1ab899b33e42f047b91b546f57127d4034b1bebfaef466b9c7726fc6973f2ef34879e2027f1734303ff21f89\", \"8af2860142f786f409307c1a3f7eaaac3baa134a129af2fc49a4c0fbb7f8c83817942bb270\"]",
+ "AES-CTR errors": "[\"DOMException OperationError 0\", \"DOMException OperationError 0\", \"DOMException OperationError 0\", \"DOMException OperationError 0\", \"no error\", \"TypeError\"]",
+ "AES-GCM matches the GCM specification test case 4": "[[\"42831ec2217774244b7221b784d0d49ce3aa212f2c02a4e035c17e2329aca12e21d514b25466931c7d8f6a5aac84aa051ba30b396a0aac973d58e0915bc94fbc3221a5db94fae95ae7121a47\", true], \"d9313225\"]",
+ "AES-GCM empty message matches test case 1": "[\"58e2fccefa7e3061367f1d57a4e7455a\", true]",
+ "AES-GCM accepts other iv and tag lengths": "[\"7915756cf0f680c5ceb068778654\", \"6869\", \"7915756cf0f680c5ceb068778654b9\", \"6869\", \"7915756cf0f680c5ceb068778654b945\", \"6869\", \"7915756cf0f680c5ceb068778654b94560\", \"6869\", \"7915756cf0f680c5ceb068778654b94560ca\", \"6869\"]",
+ "AES-GCM detects any change": "[\"DOMException OperationError 0\", \"DOMException OperationError 0\", \"DOMException OperationError 0\"]",
+ "AES-GCM parameter errors": "[\"TypeError\", \"DOMException OperationError 0\", \"TypeError\", \"TypeError\"]",
+ "AES generateKey": "[[{name: \"AES-CBC\", length: 128}, [\"encrypt\", \"decrypt\"], 16], [{name: \"AES-CBC\", length: 192}, [\"encrypt\", \"decrypt\"], 24], [{name: \"AES-CBC\", length: 256}, [\"encrypt\", \"decrypt\"], 32], [{name: \"AES-CTR\", length: 128}, [\"encrypt\", \"decrypt\"], 16], [{name: \"AES-CTR\", length: 192}, [\"encrypt\", \"decrypt\"], 24], [{name: \"AES-CTR\", length: 256}, [\"encrypt\", \"decrypt\"], 32], [{name: \"AES-GCM\", length: 128}, [\"encrypt\", \"decrypt\"], 16], [{name: \"AES-GCM\", length: 192}, [\"encrypt\", \"decrypt\"], 24], [{name: \"AES-GCM\", length: 256}, [\"encrypt\", \"decrypt\"], 32], [{name: \"AES-KW\", length: 128}, [\"wrapKey\"], 16], [{name: \"AES-KW\", length: 192}, [\"wrapKey\"], 24], [{name: \"AES-KW\", length: 256}, [\"wrapKey\"], 32]]",
+ "AES generateKey errors": "[\"DOMException OperationError 0\", \"TypeError\", \"DOMException SyntaxError 12\", \"DOMException SyntaxError 12\", \"DOMException SyntaxError 12\", \"DOMException NotSupportedError 9\"]",
+ "AES import errors and JWK": "[{name: \"AES-GCM\", length: 128}, {key_ops: [\"encrypt\", \"decrypt\"], ext: true, alg: \"A128GCM\", kty: \"oct\", k: \"AAECAwQFBgcICQoLDA0ODw\"}, \"DOMException DataError 0\", \"DOMException DataError 0\", \"DOMException DataError 0\", \"DOMException DataError 0\"]",
+ "AES-KW matches RFC 3394": "[[\"1fa68b0a8112b447aef34bd8fb5a7b829d3e862371d2cfe5\", true], \"00112233445566778899aabbccddeeff\", {name: \"AES-GCM\", length: 128}, \"DOMException OperationError 0\"]",
+ "wrapKey as JWK with AES-GCM": "[{key_ops: [\"sign\"], ext: true, alg: \"HS256\", kty: \"oct\", k: \"c2VjcmV0\"}, \"736563726574\"]",
+ "wrapKey refuses keys that cannot be exported": "[\"DOMException InvalidAccessError 15\", \"DOMException InvalidAccessError 15\"]",
+ "AES key usage is enforced": "[\"DOMException InvalidAccessError 15\", \"DOMException InvalidAccessError 15\"]"
+}
