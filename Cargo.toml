@@ -14,6 +14,7 @@ s1post-cookies = { path = "crates/cookies" }
 s1post-core = { path = "crates/core" }
 s1post-dynamic = { path = "crates/dynamic" }
 s1post-http = { path = "crates/http" }
+s1post-local = { path = "crates/local" }
 s1post-model = { path = "crates/model" }
 s1post-runner = { path = "crates/runner" }
 s1post-script = { path = "crates/script" }
@@ -26,8 +27,10 @@ base64 = "0.22"
 bytes = "1"
 openssl = { version = "0.10.83", features = ["vendored"] }
 rquickjs = "0.15"
+rusqlite = { version = "0.44", features = ["bundled"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
+tempfile = "3"
 thiserror = "2"
 ts-rs = { version = "12", features = ["serde-json-impl", "no-serde-warnings"] }
 tokio = { version = "1", features = ["fs", "io-util", "macros", "net", "rt-multi-thread", "sync", "time"] }

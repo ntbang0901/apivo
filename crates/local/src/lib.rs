@@ -1,0 +1,91 @@
+//! Dữ liệu chỉ thuộc về máy này: lịch sử, cookie, giá trị riêng của biến, giá trị bí mật.
+//!
+//! Tất cả nằm trong một file SQLite ở thư mục dữ liệu của app, không bao giờ nằm trong thư mục
+//! workspace. Nhờ vậy commit workspace lên Git không kéo theo token hay kết quả của ai.
+
+mod cookies;
+mod history;
+mod seal;
+mod secrets;
+mod state;
+mod trash;
+mod values;
+mod workspaces;
+
+use std::{
+    path::Path,
+    sync::{Mutex, MutexGuard, PoisonError},
+    time::{Duration, SystemTime, UNIX_EPOCH},
+};
+
+use rusqlite::Connection;
+
+pub use history::{HistoryDetail, HistoryEntry, HistoryFilter, NewHistory};
+pub use seal::{FileKey, Key, KeyError, KeySource};
+pub use secrets::{SecretInfo, SecretRow};
+pub use trash::TrashEntry;
+pub use workspaces::RecentWorkspace;
+
+/// Mỗi phần tử đưa dữ liệu lên thêm một phiên bản. Chỉ thêm vào cuối, không sửa cái đã phát hành.
+const MIGRATIONS: [&str; 1] = [include_str!("schema/1.sql")];
+
+#[derive(Debug, thiserror::Error)]
+pub enum DbError {
+    #[error("cơ sở dữ liệu của app báo lỗi: {0}")]
+    Sqlite(#[from] rusqlite::Error),
+    #[error("dữ liệu đã lưu bị hỏng: {0}")]
+    Json(#[from] serde_json::Error),
+    #[error("dữ liệu do bản app mới hơn tạo ra; hãy cập nhật app")]
+    Newer,
+    #[error("không giải mã được giá trị bí mật đã lưu")]
+    Unsealable,
+    #[error(transparent)]
+    Key(#[from] KeyError),
+}
+
+pub struct Db {
+    connection: Mutex<Connection>,
+}
+
+impl Db {
+    pub fn open(path: &Path) -> Result<Self, DbError> {
+        Self::prepare(Connection::open(path)?)
+    }
+
+    /// Mất khi đóng app, dùng cho test.
+    pub fn in_memory() -> Result<Self, DbError> {
+        Self::prepare(Connection::open_in_memory()?)
+    }
+
+    fn prepare(mut connection: Connection) -> Result<Self, DbError> {
+        // WAL để cửa sổ đang đọc lịch sử không chặn lần gửi đang ghi.
+        connection.pragma_update(None, "journal_mode", "wal")?;
+        connection.pragma_update(None, "synchronous", "normal")?;
+        connection.pragma_update(None, "foreign_keys", true)?;
+        connection.busy_timeout(Duration::from_secs(5))?;
+        let version: u32 = connection.pragma_query_value(None, "user_version", |row| row.get(0))?;
+        let missing = MIGRATIONS.get(version as usize..).ok_or(DbError::Newer)?;
+        let change = connection.transaction()?;
+        for step in missing {
+            change.execute_batch(step)?;
+        }
+        change.pragma_update(None, "user_version", MIGRATIONS.len() as u32)?;
+        change.commit()?;
+        Ok(Self {
+            connection: Mutex::new(connection),
+        })
+    }
+
+    fn lock(&self) -> MutexGuard<'_, Connection> {
+        self.connection
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+    }
+}
+
+/// Mili giây từ 1970, đơn vị thời gian của mọi bảng.
+pub fn now() -> i64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |since| since.as_millis().try_into().unwrap_or(i64::MAX))
+}

@@ -1,0 +1,21 @@
+[package]
+name = "s1post-local"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+description = "Dữ liệu chỉ thuộc về máy này: lịch sử, cookie, giá trị riêng của biến, giá trị bí mật"
+
+[dependencies]
+openssl.workspace = true
+rusqlite.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+ts-rs.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true
