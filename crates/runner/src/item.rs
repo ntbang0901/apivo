@@ -124,13 +124,16 @@ struct Built {
 impl Work<'_> {
     async fn go(&mut self) -> ItemOutcome {
         let original = self.request.clone();
-        match self.run_scripts(Phase::PreRequest, None, vec![]).await {
-            Flow::Continue => {}
-            Flow::Skip => return ItemOutcome::Skipped,
-            Flow::Stop => {
-                self.warn("script chạy trước đã hỏng nên request không được gửi".to_owned());
-                return ItemOutcome::Skipped;
-            }
+        let flow = self.run_scripts(Phase::PreRequest, None, vec![]).await;
+        if flow == Flow::Skip {
+            return ItemOutcome::Skipped;
+        }
+        // Request thường vẫn được gửi khi script trước hỏng, còn request do script gọi thì không,
+        // giống Postman.
+        let nested_failed = self.turn.depth > 0 && !self.script_errors.is_empty();
+        if flow == Flow::Stop || nested_failed {
+            self.warn("script chạy trước đã hỏng nên request không được gửi".to_owned());
+            return ItemOutcome::Skipped;
         }
         let settings = self.session.request_settings(&self.step.settings);
         match self.build(&original, &settings) {
@@ -211,9 +214,9 @@ impl Work<'_> {
     }
 
     /// Postman vẫn chạy script test khi request không gửi được, và có script dựa vào điều đó để thử
-    /// lại hay rẽ sang request khác.
+    /// lại hay rẽ sang request khác. Request do script gọi thì không: lỗi về thẳng script đã gọi nó.
     async fn test_without_response(&mut self, cookies: Vec<CookieView>) {
-        if !self.session.stop_on_failure && !self.session.preview {
+        if self.turn.depth == 0 && !self.session.stop_on_failure && !self.session.preview {
             self.run_scripts(Phase::Test, None, cookies).await;
         }
     }

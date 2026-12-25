@@ -236,6 +236,7 @@ groups! {
     script_response_info
     script_response_reason
     script_run_request
+    script_run_request_failures
     script_sandbox
     script_sandbox_intl
     script_send_request
