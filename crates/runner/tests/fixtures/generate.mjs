@@ -15,7 +15,8 @@
 //   replies            {đường dẫn: câu trả lời, hoặc mảng để trả lần lượt}. Câu trả lời là
 //                      {status, reason, headers: [[tên, giá trị]], body | bodyBase64, delay, close}.
 //                      Đường dẫn không có trong bảng thì server kể lại request bằng JSON.
-//   ours, why          phần kết quả mà s1post cố ý làm khác, và lý do. Kết quả của Postman vẫn được ghi ở "postman".
+//   ours, why          hàm sửa kết quả của Postman thành kết quả mà s1post cố ý làm khác, và lý do. Phần bị sửa vẫn
+//                      được giữ nguyên bản ở "postman".
 import { mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -30,7 +31,7 @@ for (const file of readdirSync(join(here, 'cases')).sort()) {
   const { default: cases } = await import(join(here, 'cases', file));
   const results = [];
   for (const test of cases) results.push(await record(test));
-  writeFileSync(join(here, 'expected', `${group}.json`), `${JSON.stringify(results, null, 1)}\n`);
+  writeFileSync(join(here, 'expected', `${group}.json`), `${pretty(results)}\n`);
   console.log(`${group}: ${results.length}`);
 }
 process.exit(0);
@@ -39,6 +40,20 @@ async function record({ ours, why, ...test }) {
   const out = await run(test);
   if (!ours) return out;
   if (!why) throw new Error(`${test.name}: có "ours" thì phải có "why"`);
-  const postman = Object.fromEntries(Object.keys(ours).map((part) => [part, out.expected[part]]));
-  return { ...out, expected: { ...out.expected, ...ours }, why, postman };
+  const expected = structuredClone(out.expected);
+  ours(expected);
+  const changed = Object.entries(out.expected).filter(([part, value]) => JSON.stringify(value) !== JSON.stringify(expected[part]));
+  if (!changed.length) throw new Error(`${test.name}: "ours" không khác gì Postman`);
+  return { ...out, expected, why, postman: Object.fromEntries(changed) };
+}
+
+/** JSON xuống dòng khi quá dài, để file vừa ngắn vừa xem được thay đổi bằng git diff. */
+function pretty(value, indent = '') {
+  const flat = JSON.stringify(value);
+  if (flat.length + indent.length <= 120 || typeof value !== 'object') return flat;
+  const inner = `${indent} `;
+  const isList = Array.isArray(value);
+  const rows = isList ? value.map((item) => pretty(item, inner)) : Object.entries(value).map(([key, item]) => `${JSON.stringify(key)}: ${pretty(item, inner)}`);
+  const [open, close] = isList ? '[]' : '{}';
+  return `${open}\n${inner}${rows.join(`,\n${inner}`)}\n${indent}${close}`;
 }

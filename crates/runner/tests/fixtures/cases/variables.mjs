@@ -1,12 +1,4 @@
-const script = (listen, ...exec) => ({ listen, script: { exec } });
-const post = (body) => ({
-  line: 'POST /a HTTP/1.1',
-  headers: [
-    ['Content-Type', 'text/plain'], ['Accept', '*/*'], ['Cache-Control', 'no-cache'], ['Host', '127.0.0.1:4242'],
-    ['Accept-Encoding', 'gzip, deflate, br'], ['Connection', 'keep-alive'], ['Content-Length', String(body.length)],
-  ],
-  body,
-});
+import { script, setBody } from '../helpers.mjs';
 
 export default [
   {
@@ -65,7 +57,10 @@ export default [
   {
     name: 'object ra JSON',
     why: '"[object Object]" không dùng được vào việc gì',
-    ours: { requests: [post('{"a":{"b":[1,null]}} [{"c":1},2]')], console: [['log', '{"b":[1,null]}']] },
+    ours: ({ requests, console }) => {
+      setBody(requests[0], '{"a":{"b":[1,null]}} [{"c":1},2]');
+      console[0][1] = '{"b":[1,null]}';
+    },
     environment: { a: { b: [1, null] }, list: [{ c: 1 }, 2] },
     collection: {
       item: [{
@@ -78,11 +73,9 @@ export default [
   {
     name: 'biến không có value được ghép thành chuỗi rỗng',
     why: 's1post coi biến chưa có giá trị là biến rỗng, nên script đọc ra "" thay vì undefined',
-    ours: {
-      console: [['log', '', true, '[][][]']],
-      environment: [{ key: 'x', value: '' }],
-      globals: [{ key: 'z', value: '' }],
-      collection: [{ key: 'y', value: '' }],
+    ours: ({ console, environment, globals, collection }) => {
+      console[0][1] = '';
+      for (const [variable] of [environment, globals, collection]) variable.value = '';
     },
     environment: [{ key: 'x' }],
     globals: [{ key: 'z' }],
@@ -98,7 +91,7 @@ export default [
   {
     name: 'null trong một dòng dữ liệu cũng là null',
     why: 'Postman để nguyên {{x}} trong request, trong khi replaceIn và các phạm vi khác đều cho null',
-    ours: { requests: [post('{"x": null}')] },
+    ours: ({ requests }) => setBody(requests[0], '{"x": null}'),
     data: [{ x: null }],
     collection: {
       item: [{
