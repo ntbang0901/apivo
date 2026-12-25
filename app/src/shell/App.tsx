@@ -10,6 +10,7 @@ import { EmptyState } from '@/ui/Notice';
 import { TooltipProvider } from '@/ui/Tooltip';
 import { ToastHost } from '@/ui/toast';
 import styles from './App.module.css';
+import { keepDropsInside } from './drops';
 import { keepMenuBar } from './menuBar';
 import { listenForShortcuts } from './shortcuts';
 import { Welcome } from './Welcome';
@@ -20,6 +21,7 @@ export function App() {
   const isStarting = useSession((state) => state.phase === 'starting');
   useEffect(listenForShortcuts, []);
   useEffect(keepMenuBar, []);
+  useEffect(keepDropsInside, []);
   useEffect(() => {
     if (!isStarting) platform.ready();
   }, [isStarting]);
