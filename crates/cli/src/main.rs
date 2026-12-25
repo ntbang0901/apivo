@@ -7,6 +7,7 @@ mod ledger;
 mod load;
 mod masks;
 mod network;
+mod newman;
 mod output;
 mod pretty;
 mod problem;
@@ -19,7 +20,7 @@ mod setup;
 mod text;
 mod usage;
 
-use std::process::ExitCode;
+use std::{env, process::ExitCode};
 
 use anyhow::{Context, Result};
 use clap::{Parser, error::ErrorKind};
@@ -34,10 +35,14 @@ const UNUSABLE: u8 = 2;
 fn main() -> ExitCode {
     // Phải hỏi trước khi có luồng thứ hai, nếu không thì đọc múi giờ không an toàn.
     let offset = UtcOffset::current_local_offset().unwrap_or(UtcOffset::UTC);
-    let cli = match Cli::try_parse() {
+    let (typed, notes) = newman::accept(env::args_os());
+    let mut cli = match Cli::try_parse_from(typed) {
         Ok(cli) => cli,
         Err(error) => return usage_error(&error),
     };
+    if let Command::Run(args) = &mut cli.command {
+        args.notes = notes;
+    }
     match execute(cli, offset) {
         Ok(code) => code.into(),
         Err(error) => {

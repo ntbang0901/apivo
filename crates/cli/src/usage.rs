@@ -37,6 +37,9 @@ fn describe(error: &Error) -> String {
         }
         ErrorKind::ArgumentConflict => {
             let other = text(error, ContextKind::PriorArg);
+            if arg == other {
+                return format!("{arg} được ghi hai lần");
+            }
             format!("không dùng {arg} cùng với {other}")
         }
         ErrorKind::MissingRequiredArgument => format!("thiếu {arg}"),
@@ -111,6 +114,10 @@ mod tests {
                 "không dùng --folder <TÊN> cùng với --item <TÊN>",
             ),
             (&["send", "a", "b", "c"], "thừa giá trị \"c\""),
+            (
+                &["send", "a", "-d", "x", "-d", "y"],
+                "--body <BODY> được ghi hai lần",
+            ),
             (
                 &["run", "c", "--env-var", "password:mật-1"],
                 "--env-var <TÊN=GIÁ TRỊ> cần dạng TÊN=GIÁ TRỊ",

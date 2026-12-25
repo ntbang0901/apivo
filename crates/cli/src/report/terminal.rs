@@ -4,7 +4,7 @@ use std::{
     io::Write,
     path::PathBuf,
     sync::{Mutex, PoisonError},
-    time::Duration,
+    time::{Duration, SystemTime},
 };
 
 use s1post_core::{Body, Exchange, Headers, Hop, Part, Response, Timings};
@@ -13,9 +13,12 @@ use s1post_runner::{
 };
 use s1post_script::{LogLevel, ScriptError, TestResult, TestStatus};
 
+use time::UtcOffset;
+
 use super::RunRecord;
 use crate::{
     broken::{how_it_failed, how_sending_failed},
+    clock,
     ledger::{Results, console_text, phase_name, place},
     masks::Masks,
     text::{Mark, Style, Tone, clean, decode, size, time},
@@ -24,11 +27,25 @@ use crate::{
 /// Body dài hơn thế này bị cắt khi in kèm --verbose.
 const LONGEST_BODY: usize = 20_000;
 
+/// Những phần người dùng muốn bỏ hay thêm bằng cờ `--reporter-cli-*`.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Trim {
+    pub no_banner: bool,
+    pub no_console: bool,
+    pub no_tests: bool,
+    pub no_passed_tests: bool,
+    pub no_summary: bool,
+    pub no_failures: bool,
+    /// Ghi giờ của máy ở trước mỗi lượt gửi.
+    pub clock: Option<UtcOffset>,
+}
+
 pub struct Terminal {
     out: Mutex<Box<dyn Write + Send>>,
     style: Style,
     verbose: bool,
     masks: Masks,
+    pub trim: Trim,
 }
 
 impl Terminal {
@@ -38,6 +55,7 @@ impl Terminal {
             style,
             verbose,
             masks,
+            trim: Trim::default(),
         }
     }
 
@@ -66,6 +84,9 @@ impl Terminal {
     }
 
     fn started(&self, collection: &str, iterations: u32, requests: usize) {
+        if self.trim.no_banner {
+            return;
+        }
         let mut parts = vec![
             self.style.paint(Tone::Strong, &self.name(collection)),
             format!("{requests} request"),
@@ -88,7 +109,12 @@ impl Terminal {
                 Source::Script => self.sub("script gửi "),
                 Source::Nested => self.sub("runRequest "),
             };
-            self.print(&format!("  {label}{}", self.hop(hop)));
+            let now = self.trim.clock.map(|offset| {
+                let now = clock::time_of_day(SystemTime::now(), offset);
+                self.style.paint(Tone::Dim, &format!("[{now}] "))
+            });
+            let now = now.unwrap_or_default();
+            self.print(&format!("  {now}{label}{}", self.hop(hop)));
             if self.verbose {
                 self.messages(hop, answer_elsewhere && index == last);
             }
@@ -222,6 +248,10 @@ impl Terminal {
     }
 
     fn test(&self, result: &TestResult) {
+        let is_passed = result.status == TestStatus::Passed;
+        if self.trim.no_tests || (is_passed && self.trim.no_passed_tests) {
+            return;
+        }
         let name = self.name(&result.name);
         match &result.status {
             TestStatus::Passed => {
@@ -251,6 +281,9 @@ impl Terminal {
     }
 
     fn console(&self, level: LogLevel, text: &str) {
+        if self.trim.no_console {
+            return;
+        }
         let (name, tone) = match level {
             LogLevel::Log => ("log", Tone::Dim),
             LogLevel::Info => ("info", Tone::Key),
@@ -306,6 +339,15 @@ impl Terminal {
 
     /// `end` là `None` khi người dùng dừng giữa chừng.
     pub fn summary(&self, results: &Results, end: Option<RunEnd>, elapsed: Duration) {
+        if !self.trim.no_summary {
+            self.numbers(results, end, elapsed);
+        }
+        if !self.trim.no_failures {
+            self.failures(results);
+        }
+    }
+
+    fn numbers(&self, results: &Results, end: Option<RunEnd>, elapsed: Duration) {
         let stats = &results.stats;
         let passed = results.failures.is_empty() && end == Some(RunEnd::Completed);
         let verdict = match (passed, stats.previews) {
@@ -369,7 +411,6 @@ impl Terminal {
                 ),
             );
         }
-        self.failures(results);
     }
 
     /// Tổng kết khi chạy nhiều collection. `unrun` là tên những collection chưa tới lượt.

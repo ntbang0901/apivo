@@ -7,7 +7,6 @@ use std::{
 };
 
 use anyhow::{Result, bail};
-use clap::ValueEnum;
 
 use super::{RunRecord, har, html, json, junit, ndjson::Lines};
 use crate::{
@@ -100,7 +99,7 @@ impl Files {
                 1
             };
             (1..=count).map(|number| Place {
-                name: format!("báo cáo {}", name(target.kind)),
+                name: format!("báo cáo {}", target.kind.name()),
                 path: numbered(&target.path, number),
                 may_replace: vec![],
             })
@@ -160,11 +159,6 @@ impl Files {
         }
         written
     }
-}
-
-fn name(kind: ReporterKind) -> String {
-    let value = kind.to_possible_value();
-    value.map_or_else(String::new, |value| value.get_name().to_owned())
 }
 
 fn extension(kind: ReporterKind) -> &'static str {

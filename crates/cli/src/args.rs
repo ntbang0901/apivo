@@ -10,7 +10,21 @@ const HELP: &str = "\
 
 Cách dùng: {usage}
 
-{all-args}";
+{all-args}{after-help}";
+
+const EXIT_CODES: &str = "\
+Mã thoát:
+  0    Mọi thứ đều đạt
+  1    Có test hỏng, script lỗi, không gửi được, hoặc hết giờ
+  2    Lệnh sai, hoặc có file không đọc hay ghi được
+  130  Bấm Ctrl-C
+  143  Bị dừng bằng SIGTERM";
+
+const SEND_EXIT_CODES: &str = "\
+Mã thoát:
+  0  Server trả lời 2xx hoặc 3xx và mọi test đều đạt
+  1  Server trả lời mã khác, không gửi được, có test hỏng hoặc script lỗi
+  2  Lệnh sai, hoặc có file không đọc hay ghi được";
 
 #[derive(Parser, Debug)]
 #[command(
@@ -40,10 +54,10 @@ pub struct Cli {
 #[derive(Subcommand, Debug)]
 pub enum Command {
     /// Chạy một hoặc nhiều collection Postman
-    #[command(help_template = HELP, override_usage = "s1post run <COLLECTION>... [TÙY CHỌN]")]
+    #[command(help_template = HELP, override_usage = "s1post run <COLLECTION>... [TÙY CHỌN]", args_override_self = true, after_help = EXIT_CODES)]
     Run(Box<RunArgs>),
     /// Gửi một request
-    #[command(help_template = HELP, override_usage = "s1post send [METHOD] <URL> [TÙY CHỌN]")]
+    #[command(help_template = HELP, override_usage = "s1post send [METHOD] <URL> [TÙY CHỌN]", after_help = SEND_EXIT_CODES)]
     Send(Box<SendArgs>),
 }
 
@@ -114,6 +128,9 @@ pub struct RunArgs {
     pub report: Vec<(ReporterKind, PathBuf)>,
     #[command(flatten)]
     pub newman_reports: NewmanReportArgs,
+    /// Những gì của Newman đã bị bỏ qua.
+    #[arg(skip)]
+    pub notes: Vec<String>,
     /// Không in gì ra màn hình
     #[arg(long, help_heading = "Báo cáo")]
     pub silent: bool,
@@ -141,6 +158,22 @@ pub struct NewmanReportArgs {
     pub reporter_har_export: Option<PathBuf>,
     #[arg(long, value_name = "FILE", hide = true)]
     pub reporter_ndjson_export: Option<PathBuf>,
+    #[arg(long, alias = "reporter-silent", hide = true)]
+    pub reporter_cli_silent: bool,
+    #[arg(long, alias = "reporter-show-timestamps", hide = true)]
+    pub reporter_cli_show_timestamps: bool,
+    #[arg(long, alias = "reporter-no-summary", hide = true)]
+    pub reporter_cli_no_summary: bool,
+    #[arg(long, alias = "reporter-no-failures", hide = true)]
+    pub reporter_cli_no_failures: bool,
+    #[arg(long, alias = "reporter-no-assertions", hide = true)]
+    pub reporter_cli_no_assertions: bool,
+    #[arg(long, alias = "reporter-no-success-assertions", hide = true)]
+    pub reporter_cli_no_success_assertions: bool,
+    #[arg(long, alias = "reporter-no-console", hide = true)]
+    pub reporter_cli_no_console: bool,
+    #[arg(long, alias = "reporter-no-banner", hide = true)]
+    pub reporter_cli_no_banner: bool,
 }
 
 #[derive(Args, Debug)]
@@ -190,7 +223,7 @@ pub struct SendArgs {
         conflicts_with = "auth"
     )]
     pub bearer: Option<String>,
-    /// Kiểu xác thực khác: digest, awsv4, oauth1, jwt, hawk, ntlm, apikey, edgegrid, asap
+    /// Kiểu xác thực khác: oauth2, digest, awsv4, oauth1, jwt, hawk, ntlm, apikey, edgegrid, asap
     #[arg(long, value_name = "KIỂU", help_heading = "Xác thực")]
     pub auth: Option<String>,
     /// Tham số cho --auth, ví dụ accessKey=AK. Dùng được nhiều lần
@@ -442,6 +475,13 @@ pub enum ReporterKind {
     Ndjson,
 }
 
+impl ReporterKind {
+    pub fn name(&self) -> String {
+        let value = self.to_possible_value();
+        value.map_or_else(String::new, |value| value.get_name().to_owned())
+    }
+}
+
 fn split_unit(text: &str) -> (&str, &str) {
     let at = text
         .find(|c: char| !c.is_ascii_digit() && c != '.')
@@ -651,6 +691,16 @@ mod tests {
             [ReporterKind::Cli, ReporterKind::Json, ReporterKind::Junit]
         );
         assert_eq!(args.delay_request, Duration::from_millis(100));
+    }
+
+    #[test]
+    fn the_last_value_of_a_repeated_flag_wins() {
+        let args = run(&[
+            "c.json", "-n", "2", "-k", "-n", "3", "-k", "--folder", "A", "--folder", "B",
+        ]);
+        assert_eq!((args.iteration_count, args.folder.len()), (Some(3), 2));
+        // Body là dữ liệu, bỏ lặng lẽ thì mất.
+        assert!(Cli::try_parse_from(["s1post", "send", "u", "-d", "a", "-d", "b"]).is_err());
     }
 
     #[test]

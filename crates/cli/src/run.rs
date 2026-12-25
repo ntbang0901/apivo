@@ -23,7 +23,7 @@ use crate::{
     report::{
         RunRecord,
         files::{self, Files},
-        terminal::Terminal,
+        terminal::{Terminal, Trim},
     },
     setup::{Everyone, Setup},
     text::Style,
@@ -72,12 +72,12 @@ pub async fn run(args: RunArgs, offset: UtcOffset) -> Result<u8> {
     places.extend(exports.places());
     output::check(&places, &args.inputs())?;
 
-    let screen = (!args.silent).then(|| Arc::new(screen(&args, &reports, &setup)));
+    let screen = (!args.silent).then(|| Arc::new(screen(&args, &reports, &setup, offset)));
+    if let Some(screen) = &screen {
+        args.notes.iter().for_each(|note| screen.warning(note));
+    }
     let mut listeners: Vec<Arc<dyn Listener>> = vec![Arc::new(setup.masks.clone())];
-    if let Some(screen) = screen
-        .clone()
-        .filter(|_| args.reporters.contains(&ReporterKind::Cli))
-    {
+    if let Some(screen) = screen.clone().filter(|_| shows_run(&args)) {
         listeners.push(screen);
     }
     let lines = reports.lines(&setup.masks)?;
@@ -151,10 +151,7 @@ pub async fn run(args: RunArgs, offset: UtcOffset) -> Result<u8> {
             end,
             results,
         };
-        if let Some(screen) = screen
-            .as_ref()
-            .filter(|_| args.reporters.contains(&ReporterKind::Cli))
-        {
+        if let Some(screen) = screen.as_ref().filter(|_| shows_run(&args)) {
             screen.summary(&run.results, run.end, run.elapsed);
         }
         lines.iter().for_each(|lines| lines.end(&run));
@@ -169,10 +166,7 @@ pub async fn run(args: RunArgs, offset: UtcOffset) -> Result<u8> {
     });
 
     let unrun: Vec<_> = waiting.map(|job| job.collection.name).collect();
-    if let Some(screen) = screen
-        .as_ref()
-        .filter(|_| args.reporters.contains(&ReporterKind::Cli))
-    {
+    if let Some(screen) = screen.as_ref().filter(|_| shows_run(&args)) {
         screen.totals(&runs, &unrun);
     }
     // Biến đi trước báo cáo, vì mất token mới thì lần chạy sau hỏng theo.
@@ -225,13 +219,28 @@ fn selection(args: &RunArgs) -> Selection {
 
 /// Báo cáo in ra stdout thì diễn biến phải sang stderr, để chương trình đọc báo cáo không bị lẫn.
 /// Không có báo cáo cli thì cũng vậy, vì lúc đó chỉ còn in tên các file đã ghi.
-fn screen(args: &RunArgs, reports: &Files, setup: &Setup) -> Terminal {
-    let shows_run = args.reporters.contains(&ReporterKind::Cli);
+fn screen(args: &RunArgs, reports: &Files, setup: &Setup, offset: UtcOffset) -> Terminal {
+    let shows_run = shows_run(args);
     let (out, is_terminal): (Box<dyn Write + Send>, bool) = if reports.uses_stdout() || !shows_run {
         (Box::new(io::stderr()), io::stderr().is_terminal())
     } else {
         (Box::new(io::stdout()), io::stdout().is_terminal())
     };
     let style = Style::choose(&args.display, is_terminal);
-    Terminal::new(out, style, args.verbose, setup.masks.clone())
+    let mut screen = Terminal::new(out, style, args.verbose, setup.masks.clone());
+    let flags = &args.newman_reports;
+    screen.trim = Trim {
+        no_banner: flags.reporter_cli_no_banner,
+        no_console: flags.reporter_cli_no_console,
+        no_tests: flags.reporter_cli_no_assertions,
+        no_passed_tests: flags.reporter_cli_no_success_assertions,
+        no_summary: flags.reporter_cli_no_summary,
+        no_failures: flags.reporter_cli_no_failures,
+        clock: flags.reporter_cli_show_timestamps.then_some(offset),
+    };
+    screen
+}
+
+fn shows_run(args: &RunArgs) -> bool {
+    args.reporters.contains(&ReporterKind::Cli) && !args.newman_reports.reporter_cli_silent
 }

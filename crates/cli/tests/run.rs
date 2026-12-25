@@ -839,6 +839,62 @@ fn stop_with(signal: &str, code: i32) {
 }
 
 #[test]
+fn flags_of_newman_trim_what_is_shown() {
+    let place = Place::new();
+    let source = format!("console.log('chữ log'); {PASS} {FAIL}");
+    place.collection(json!([get("A", "/a", &source)]));
+    let shown = |flag: &str| {
+        let ran = place.s1post(&["run", "c.json", flag]).exits(1);
+        assert_eq!(ran.err, "", "{flag}");
+        let marks = [
+            "C · 1",
+            "log chữ log",
+            "✓ được",
+            "✗ sai",
+            "HỎNG",
+            "Chỗ hỏng",
+        ];
+        marks.map(|mark| u8::from(ran.out.contains(mark)))
+    };
+    for (flag, parts) in [
+        ("--verbose", [1, 1, 1, 1, 1, 1]),
+        ("--reporter-cli-silent", [0, 0, 0, 0, 0, 0]),
+        ("--reporter-cli-no-banner", [0, 1, 1, 1, 1, 1]),
+        ("--reporter-cli-no-console", [1, 0, 1, 1, 1, 1]),
+        ("--reporter-cli-no-assertions", [1, 1, 0, 0, 1, 1]),
+        ("--reporter-cli-no-success-assertions", [1, 1, 0, 1, 1, 1]),
+        ("--reporter-cli-no-summary", [1, 1, 1, 1, 0, 1]),
+        ("--reporter-no-failures", [1, 1, 1, 1, 1, 0]),
+    ] {
+        assert_eq!(shown(flag), parts, "{flag}");
+    }
+    let ran = place
+        .s1post(&["run", "c.json", "--reporter-cli-show-timestamps"])
+        .exits(1);
+    let line = ran.out.lines().find(|line| line.contains("GET")).unwrap();
+    assert!(
+        line.starts_with("  [") && line[11..].starts_with("] GET "),
+        "{line}"
+    );
+
+    let args = [
+        "run",
+        "c.json",
+        "-r",
+        "cli,htmlextra",
+        "--reporter-htmlextra-export",
+        "x.html",
+        "--postman-api-key",
+        "khóa-1",
+    ];
+    let ran = place.s1post(&args).exits(1);
+    let ignored =
+        "! bỏ qua báo cáo \"htmlextra\", s1post chỉ có: cli, json, junit, html, har, ndjson";
+    assert!(ran.out.contains(ignored), "{}", ran.out);
+    assert!(!ran.out.contains("khóa-1"));
+}
+
+#[test]
 fn a_closed_pipe_is_not_an_error() {
     let place = Place::new();
     let items: Vec<_> = (0..200)
