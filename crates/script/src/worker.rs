@@ -44,7 +44,7 @@ pub(crate) struct Job {
 /// Tin gửi tới luồng chạy script.
 pub(crate) enum Message {
     Start(Box<Job>),
-    Reply(Answered),
+    Reply(Box<Answered>),
     /// Chỉ để đánh thức vòng lặp. Lý do dừng nằm trong [`Control`].
     Wake,
 }
@@ -166,7 +166,7 @@ pub(crate) struct Shared {
     scripts: Cell<u32>,
     messages: Receiver<Message>,
     /// Trả lời cho các script đang nằm dưới.
-    set_aside: RefCell<VecDeque<Answered>>,
+    set_aside: RefCell<VecDeque<Box<Answered>>>,
 }
 
 impl Shared {

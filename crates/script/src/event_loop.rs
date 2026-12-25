@@ -143,7 +143,8 @@ impl<'a, 'js> EventLoop<'a, 'js> {
 
     fn accept(&self, message: Message) {
         match message {
-            Message::Reply(Answered { id, reply, .. }) => {
+            Message::Reply(answered) => {
+                let Answered { id, reply, .. } = *answered;
                 let (ok, json) = self.session.accept(reply);
                 self.call("settle", (id, ok, json));
                 self.stage

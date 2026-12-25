@@ -168,11 +168,11 @@ impl Drop for Answer {
             })
         });
         // Vòng lặp đã kết thúc thì không còn ai cần kết quả.
-        let _ = self.sender.send(Message::Reply(Answered {
+        let _ = self.sender.send(Message::Reply(Box::new(Answered {
             script: self.script,
             id: self.id,
             reply,
-        }));
+        })));
     }
 }
 
