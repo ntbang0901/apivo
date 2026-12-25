@@ -223,7 +223,6 @@ groups! {
     script_request_edits
     script_request_emptied
     script_request_sent
-    script_request_sent_parts
     script_request_sent_url
     script_request_substitute
     script_response

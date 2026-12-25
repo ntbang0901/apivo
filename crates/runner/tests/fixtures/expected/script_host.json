@@ -377,7 +377,7 @@
        "listen": "prerequest",
        "script": {
         "exec": [
-         "pm.sendRequest('__BASE__/1', () => {}); pm.sendRequest({ url: '__BASE__/2', auth: { type: 'bearer', bearer: [{ key: 'token', value: 't2', type: 'string' }] } }, () => {}); pm.sendRequest({ url: '__BASE__/3', auth: { type: 'apikey', apikey: [{ key: 'key', value: 'X-K' }, { key: 'value', value: 'v' }, { key: 'in', value: 'header' }] } }, () => {});"
+         "const list = ['__BASE__/1', { url: '__BASE__/2', auth: { type: 'bearer', bearer: [{ key: 'token', value: 't2', type: 'string' }] } }, { url: '__BASE__/3', auth: { type: 'apikey', apikey: [{ key: 'key', value: 'X-K' }, { key: 'value', value: 'v' }, { key: 'in', value: 'header' }] } }]; const next = () => { if (list.length) pm.sendRequest(list.shift(), next); }; next();"
         ]
        }
       }
