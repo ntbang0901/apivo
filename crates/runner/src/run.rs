@@ -13,7 +13,7 @@ use crate::{
     event::{Event, ItemReport, Listener},
     item::{Finished, Turn},
     options::{Retry, RunOptions, RunnerConfig},
-    plan::{self, ItemInfo, PlanError},
+    plan::{self, ItemInfo, Plan, PlanError},
     reminders::Reminders,
     session::{Session, Tools},
 };
@@ -71,13 +71,13 @@ impl Runner {
         options: RunOptions,
         listener: Arc<dyn Listener>,
     ) -> Result<RunOutcome, PlanError> {
-        let steps = plan::steps(collection);
-        let (order, notes) = plan::select(&steps, &options.selection)?;
+        let plan = Plan::new(collection);
+        let (order, notes) = plan::select(&plan, &options.selection)?;
         let rows = u32::try_from(options.data.len()).unwrap_or(u32::MAX);
         let iterations = options.iterations.unwrap_or(rows.max(1));
         let session = Arc::new(Session {
             tools: self.tools.clone(),
-            steps,
+            steps: plan.steps,
             limits: options.limits,
             settings: options.settings,
             require_variables: options.require_variables,
@@ -193,6 +193,7 @@ impl Run<'_> {
         let name = match next {
             None => return Step::To(at + 1),
             Some(NextRequest::Stop) => return Step::EndIteration,
+            Some(NextRequest::Go(name)) if name.is_empty() => return Step::EndIteration,
             Some(NextRequest::Go(name)) => name,
         };
         let steps = &self.session.steps;
@@ -202,6 +203,15 @@ impl Run<'_> {
             ));
             return Step::EndIteration;
         };
+        let count = plan::count_named(steps, &self.order, &name);
+        if count > 1 {
+            let text = format!(
+                "có {count} request tên \"{name}\", setNextRequest chọn cái cuối cùng. Dùng ID để chọn request khác"
+            );
+            if self.session.reminders.is_new(&text) {
+                self.session.warn(item, text);
+            }
+        }
         Step::To(next)
     }
 

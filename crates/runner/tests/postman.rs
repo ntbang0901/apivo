@@ -153,6 +153,7 @@ macro_rules! groups {
 groups! {
     flow_iterations
     flow_next
+    flow_next_empty
     flow_order
     flow_settings
     flow_settings_redirect

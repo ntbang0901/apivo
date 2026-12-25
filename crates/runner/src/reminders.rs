@@ -2,7 +2,7 @@
 
 use std::{
     collections::HashSet,
-    sync::{Mutex, PoisonError},
+    sync::{Mutex, MutexGuard, PoisonError},
     time::{SystemTime, UNIX_EPOCH},
 };
 
@@ -20,11 +20,20 @@ pub(crate) struct Reminders {
 }
 
 impl Reminders {
+    /// `true` khi chưa nhắc câu này lần nào.
+    pub fn is_new(&self, text: &str) -> bool {
+        self.lock().insert(text.to_owned())
+    }
+
+    fn lock(&self) -> MutexGuard<'_, HashSet<String>> {
+        self.told.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
     pub fn about(&self, hops: &[&Hop], now: SystemTime) -> Vec<String> {
         let now = now
             .duration_since(UNIX_EPOCH)
             .map_or(0, |since| since.as_secs() as i64);
-        let mut told = self.told.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut told = self.lock();
         let mut texts = vec![];
         for hop in hops {
             let host = hop.request.url.host_header();

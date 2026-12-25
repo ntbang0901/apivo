@@ -84,13 +84,15 @@ fn only(keys: &[&str]) -> Selection {
 }
 
 fn chosen(selection: &Selection) -> Vec<String> {
-    let steps = steps(&sample());
-    names(&steps, &select(&steps, selection).unwrap().0)
+    let plan = Plan::new(&sample());
+    let steps = &plan.steps;
+    names(steps, &select(&plan, selection).unwrap().0)
 }
 
 #[test]
 fn scripts_run_from_collection_down_to_request() {
-    let steps = steps(&sample());
+    let plan = Plan::new(&sample());
+    let steps = &plan.steps;
     let deep = &steps[0];
     let listed: Vec<_> = deep
         .scripts
@@ -111,7 +113,8 @@ fn scripts_run_from_collection_down_to_request() {
 
 #[test]
 fn nearest_level_wins_for_auth_and_settings() {
-    let steps = steps(&sample());
+    let plan = Plan::new(&sample());
+    let steps = &plan.steps;
     assert_eq!(steps[0].inherited_auth.as_ref().unwrap().kind, "basic");
     assert_eq!(steps[2].inherited_auth.as_ref().unwrap().kind, "bearer");
     assert_eq!(steps[2].request.auth.as_ref().unwrap().kind, "noauth");
@@ -123,7 +126,8 @@ fn nearest_level_wins_for_auth_and_settings() {
 
 #[test]
 fn every_request_has_a_unique_id() {
-    let steps = steps(&sample());
+    let plan = Plan::new(&sample());
+    let steps = &plan.steps;
     let mut ids: Vec<_> = steps.iter().map(|step| step.info.id.clone()).collect();
     ids.sort();
     ids.dedup();
@@ -133,7 +137,7 @@ fn every_request_has_a_unique_id() {
 #[test]
 fn a_result_leads_back_to_its_request() {
     let collection = sample();
-    for step in steps(&collection) {
+    for step in Plan::new(&collection).steps {
         let item = find_item(&collection, &step.info).unwrap();
         assert_eq!(item.name, step.info.name);
         assert_eq!(item.request, step.request);
@@ -154,12 +158,26 @@ fn selects_by_id_name_or_path_in_collection_order() {
 
 #[test]
 fn takes_the_first_of_equal_names_and_says_so() {
-    let steps = steps(&sample());
-    let (found, notes) = select(&steps, &only(&["F"])).unwrap();
-    assert_eq!(names(&steps, &found), ["F/G/sâu", "F/a"]);
+    let plan = Plan::new(&sample());
+    let steps = &plan.steps;
+    let (found, notes) = select(&plan, &only(&["F"])).unwrap();
+    assert_eq!(names(steps, &found), ["F/G/sâu", "F/a"]);
     assert_eq!(notes.len(), 1);
     assert!(notes[0].contains("2 chỗ tên \"F\""), "{}", notes[0]);
-    assert!(select(&steps, &only(&["G"])).unwrap().1.is_empty());
+    assert!(select(&plan, &only(&["G"])).unwrap().1.is_empty());
+}
+
+#[test]
+fn an_empty_folder_is_a_valid_choice() {
+    let mut collection = sample();
+    collection
+        .nodes
+        .insert(1, Node::Folder(folder("trống", vec![])));
+    let plan = Plan::new(&collection);
+    let (found, notes) = select(&plan, &only(&["trống", "X"])).unwrap();
+    assert_eq!(names(&plan.steps, &found), ["F/X"]);
+    assert_eq!(notes, ["folder \"trống\" không có request nào"]);
+    assert!(select(&plan, &only(&["trống"])).unwrap().0.is_empty());
 }
 
 #[test]
@@ -170,20 +188,36 @@ fn keeps_the_written_order_when_asked() {
 
 #[test]
 fn rejects_unknown_names_and_empty_collections() {
-    let steps = steps(&sample());
-    let error = select(&steps, &only(&["a", "không có"])).unwrap_err();
+    let plan = Plan::new(&sample());
+    let error = select(&plan, &only(&["a", "không có"])).unwrap_err();
     assert_eq!(error, PlanError::NotFound("không có".to_owned()));
-    assert_eq!(select(&[], &Selection::All).unwrap_err(), PlanError::Empty);
+    assert_eq!(
+        select(&Plan::default(), &Selection::All).unwrap_err(),
+        PlanError::Empty
+    );
 }
 
 #[test]
 fn next_request_prefers_id_then_the_last_equal_name() {
-    let steps = steps(&sample());
+    let plan = Plan::new(&sample());
+    let steps = &plan.steps;
     let all = [0, 1, 2, 3];
-    assert_eq!(find_next(&steps, &all, "id-a"), Some(2));
-    assert_eq!(find_next(&steps, &all, "a"), Some(2));
-    assert_eq!(find_next(&steps, &[0, 1], "a"), Some(1));
-    assert_eq!(find_next(&steps, &[0, 1], "X"), None);
+    assert_eq!(find_next(steps, &all, "id-a"), Some(2));
+    assert_eq!(find_next(steps, &all, "a"), Some(2));
+    assert_eq!(find_next(steps, &[0, 1], "a"), Some(1));
+    assert_eq!(find_next(steps, &[0, 1], "X"), None);
+    assert_eq!(count_named(steps, &all, "a"), 2);
+    // Chạy một request hai lần không phải là trùng tên.
+    assert_eq!(count_named(steps, &[3, 3], "X"), 1);
+}
+
+#[test]
+fn an_empty_name_never_means_a_nameless_request() {
+    let collection = Collection {
+        nodes: vec![node(item(""))],
+        ..Collection::default()
+    };
+    assert_eq!(find_next(&Plan::new(&collection).steps, &[0], ""), None);
 }
 
 #[test]

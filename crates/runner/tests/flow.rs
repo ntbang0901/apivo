@@ -116,8 +116,13 @@ async fn next_request_means_the_last_request_with_that_name() {
         get("B", "/b"),
         get("X", "/x2"),
     ];
-    run(&server, collection(&items)).await;
-    assert_eq!(server.trail(), "/a /x2");
+    let ran = go(&server, &items, |options| options.iterations = Some(2)).await;
+    assert_eq!(server.trail(), "/a /x2 /a /x2");
+    // Nói một lần là đủ, dù vòng nào cũng nhảy.
+    assert_eq!(
+        ran.warnings(),
+        ["có 2 request tên \"X\", setNextRequest chọn cái cuối cùng. Dùng ID để chọn request khác"]
+    );
 }
 
 #[tokio::test]
