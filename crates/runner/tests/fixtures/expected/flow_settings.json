@@ -1,0 +1,455 @@
+[
+ {
+  "name": "request thắng folder, folder trong thắng folder ngoài, folder thắng collection",
+  "collection": {
+   "protocolProfileBehavior": {"disableBodyPruning":true},
+   "item": [
+    {"name":"A","request":{"method":"GET","url":"__BASE__/A","body":{"mode":"raw","raw":"có body"}}},
+    {
+     "name": "B",
+     "request": {"method":"GET","url":"__BASE__/B","body":{"mode":"raw","raw":"có body"}},
+     "protocolProfileBehavior": {"disableBodyPruning":false}
+    },
+    {
+     "name": "F",
+     "item": [
+      {"name":"C","request":{"method":"GET","url":"__BASE__/C","body":{"mode":"raw","raw":"có body"}}},
+      {
+       "name": "D",
+       "request": {"method":"GET","url":"__BASE__/D","body":{"mode":"raw","raw":"có body"}},
+       "protocolProfileBehavior": {"disableBodyPruning":true}
+      },
+      {
+       "name": "G",
+       "item": [
+        {"name":"E","request":{"method":"GET","url":"__BASE__/E","body":{"mode":"raw","raw":"có body"}}},
+        {
+         "name": "H",
+         "request": {"method":"GET","url":"__BASE__/H","body":{"mode":"raw","raw":"có body"}},
+         "protocolProfileBehavior": {"disableBodyPruning":false}
+        }
+       ],
+       "protocolProfileBehavior": {"disableBodyPruning":true}
+      },
+      {
+       "name": "I",
+       "item": [{"name":"K","request":{"method":"GET","url":"__BASE__/K","body":{"mode":"raw","raw":"có body"}}}]
+      }
+     ],
+     "protocolProfileBehavior": {"disableBodyPruning":false}
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /A HTTP/1.1",
+     "headers": [
+      ["Content-Type","text/plain"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","8"]
+     ],
+     "body": "có body"
+    },
+    {
+     "line": "GET /B HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /C HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /D HTTP/1.1",
+     "headers": [
+      ["Content-Type","text/plain"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","8"]
+     ],
+     "body": "có body"
+    },
+    {
+     "line": "GET /E HTTP/1.1",
+     "headers": [
+      ["Content-Type","text/plain"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","8"]
+     ],
+     "body": "có body"
+    },
+    {
+     "line": "GET /H HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /K HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A","0 B","0 C","0 D","0 E","0 H","0 K"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "mỗi khóa kế thừa riêng",
+  "collection": {
+   "protocolProfileBehavior": {"disableBodyPruning":true,"disableUrlEncoding":true},
+   "item": [
+    {
+     "name": "F",
+     "item": [{"name":"A","request":{"method":"GET","url":"__BASE__/a?x=[1]\"","body":{"mode":"raw","raw":"có body"}}}],
+     "protocolProfileBehavior": {"disabledSystemHeaders":{"cache-control":true}}
+    },
+    {
+     "name": "B",
+     "request": {"method":"GET","url":"__BASE__/b?x=[1]\"","body":{"mode":"raw","raw":"có body"}},
+     "protocolProfileBehavior": {"disableUrlEncoding":false}
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a?x=[1]\" HTTP/1.1",
+     "headers": [
+      ["Content-Type","text/plain"],
+      ["Accept","*/*"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","8"]
+     ],
+     "body": "có body"
+    },
+    {
+     "line": "GET /b?x=[1]%22 HTTP/1.1",
+     "headers": [
+      ["Content-Type","text/plain"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","8"]
+     ],
+     "body": "có body"
+    }
+   ],
+   "items": ["0 A","0 B"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "disabledSystemHeaders của request thay hẳn của collection, không gộp",
+  "collection": {
+   "protocolProfileBehavior": {"disabledSystemHeaders":{"accept":true,"cache-control":true}},
+   "item": [
+    {"name":"A","request":{"method":"GET","url":"__BASE__/A","body":{"mode":"raw","raw":"có body"}}},
+    {
+     "name": "B",
+     "request": {"method":"GET","url":"__BASE__/B","body":{"mode":"raw","raw":"có body"}},
+     "protocolProfileBehavior": {"disabledSystemHeaders":{"accept-encoding":true}}
+    },
+    {
+     "name": "C",
+     "request": {"method":"GET","url":"__BASE__/C","body":{"mode":"raw","raw":"có body"}},
+     "protocolProfileBehavior": {"disabledSystemHeaders":{}}
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /A HTTP/1.1",
+     "headers": [["Host","127.0.0.1:4242"],["Accept-Encoding","gzip, deflate, br"],["Connection","keep-alive"]],
+     "body": ""
+    },
+    {
+     "line": "GET /B HTTP/1.1",
+     "headers": [["Accept","*/*"],["Cache-Control","no-cache"],["Host","127.0.0.1:4242"],["Connection","keep-alive"]],
+     "body": ""
+    },
+    {
+     "line": "GET /C HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A","0 B","0 C"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "tắt cookie ở folder thì trong folder không gửi và không lưu",
+  "replies": {"/dat":{"headers":[["Set-Cookie","a=1; Path=/"]]},"/dat2":{"headers":[["Set-Cookie","b=2; Path=/"]]}},
+  "collection": {
+   "item": [
+    {"name":"A","request":{"method":"GET","url":"__BASE__/dat"}},
+    {
+     "name": "F",
+     "item": [
+      {"name":"B","request":{"method":"GET","url":"__BASE__/dat2"}},
+      {"name":"C","request":{"method":"GET","url":"__BASE__/c"}}
+     ],
+     "protocolProfileBehavior": {"disableCookies":true}
+    },
+    {"name":"D","request":{"method":"GET","url":"__BASE__/d"}}
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /dat HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /dat2 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /c HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /d HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Cookie","a=1"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A","0 B","0 C","0 D"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "khóa lạ và object rỗng không đổi gì",
+  "collection": {
+   "protocolProfileBehavior": {"disableBodyPruning":true,"khóaLạ":{"a":1}},
+   "item": [
+    {
+     "name": "A",
+     "request": {"method":"GET","url":"__BASE__/A","body":{"mode":"raw","raw":"có body"}},
+     "protocolProfileBehavior": {}
+    },
+    {
+     "name": "F",
+     "item": [
+      {
+       "name": "B",
+       "request": {"method":"GET","url":"__BASE__/B","body":{"mode":"raw","raw":"có body"}},
+       "protocolProfileBehavior": {"khóaKhác":[]}
+      }
+     ],
+     "protocolProfileBehavior": {}
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /A HTTP/1.1",
+     "headers": [
+      ["Content-Type","text/plain"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","8"]
+     ],
+     "body": "có body"
+    },
+    {
+     "line": "GET /B HTTP/1.1",
+     "headers": [
+      ["Content-Type","text/plain"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","8"]
+     ],
+     "body": "có body"
+    }
+   ],
+   "items": ["0 A","0 B"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "null ở một khóa là tắt, protocolProfileBehavior null thì theo collection",
+  "collection": {
+   "protocolProfileBehavior": {"disableBodyPruning":true},
+   "item": [
+    {
+     "name": "A",
+     "request": {"method":"GET","url":"__BASE__/A","body":{"mode":"raw","raw":"có body"}},
+     "protocolProfileBehavior": {"disableBodyPruning":null}
+    },
+    {
+     "name": "B",
+     "request": {"method":"GET","url":"__BASE__/B","body":{"mode":"raw","raw":"có body"}},
+     "protocolProfileBehavior": null
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /A HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /B HTTP/1.1",
+     "headers": [
+      ["Content-Type","text/plain"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","8"]
+     ],
+     "body": "có body"
+    }
+   ],
+   "items": ["0 A","0 B"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ }
+]

@@ -1,0 +1,1615 @@
+[
+ {
+  "name": "nhảy tới theo tên, qua cả folder khác, rồi đi tiếp từ chỗ mới",
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [{"listen":"test","script":{"exec":["pm.execution.setNextRequest(\"F\");"]}}],
+     "request": {"method":"GET","url":"__BASE__/A"}
+    },
+    {"name":"B","event":[],"request":{"method":"GET","url":"__BASE__/B"}},
+    {
+     "name": "G",
+     "item": [
+      {"name":"C","event":[],"request":{"method":"GET","url":"__BASE__/C"}},
+      {"name":"H","item":[{"name":"D","event":[],"request":{"method":"GET","url":"__BASE__/D"}}],"event":[]}
+     ],
+     "event": []
+    },
+    {
+     "name": "I",
+     "item": [
+      {"name":"E","event":[],"request":{"method":"GET","url":"__BASE__/E"}},
+      {"name":"F","event":[],"request":{"method":"GET","url":"__BASE__/F"}},
+      {"name":"K","event":[],"request":{"method":"GET","url":"__BASE__/K"}}
+     ],
+     "event": []
+    },
+    {"name":"L","event":[],"request":{"method":"GET","url":"__BASE__/L"}}
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /A HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /F HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /K HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /L HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A","0 F","0 K","0 L"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "nhảy theo id, id thắng tên",
+  "collection": {
+   "item": [
+    {
+     "id": "id-a",
+     "name": "A",
+     "event": [{"listen":"test","script":{"exec":["pm.execution.setNextRequest(\"id-c\");"]}}],
+     "request": {"method":"GET","url":"__BASE__/A"}
+    },
+    {"id":"id-b","name":"B","event":[],"request":{"method":"GET","url":"__BASE__/B"}},
+    {
+     "id": "id-c",
+     "name": "C",
+     "event": [{"listen":"test","script":{"exec":["pm.execution.setNextRequest(\"D\");","console.log(pm.info.requestId);"]}}],
+     "request": {"method":"GET","url":"__BASE__/C"}
+    },
+    {
+     "id": "id-d",
+     "name": "D",
+     "event": [{"listen":"test","script":{"exec":["pm.execution.setNextRequest(null);"]}}],
+     "request": {"method":"GET","url":"__BASE__/D"}
+    },
+    {
+     "id": "D",
+     "name": "E",
+     "event": [{"listen":"test","script":{"exec":["pm.execution.setNextRequest(\"id-d\");"]}}],
+     "request": {"method":"GET","url":"__BASE__/E"}
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /A HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /C HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /E HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /D HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A","0 C","0 E","0 D"],
+   "tests": [],
+   "console": [["log","id-c"]],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "nhảy bằng chính pm.info.requestId để chạy lại request đang chạy",
+  "collection": {
+   "variable": [{"key":"lần","value":0}],
+   "item": [
+    {
+     "name": "A",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "const n = Number(pm.collectionVariables.get('lần')) + 1;",
+         "pm.collectionVariables.set('lần', n);",
+         "if (n < 3) pm.execution.setNextRequest(pm.info.requestId);"
+        ]
+       }
+      }
+     ],
+     "request": {"method":"GET","url":"__BASE__/A"}
+    },
+    {"name":"B","event":[],"request":{"method":"GET","url":"__BASE__/B"}}
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /A HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /A HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /A HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /B HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A","0 A","0 A","0 B"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [{"key":"lần","value":3}],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "null dừng vòng này, vòng sau vẫn chạy",
+  "iterations": 2,
+  "collection": {
+   "item": [
+    {"name":"A","event":[],"request":{"method":"GET","url":"__BASE__/A"}},
+    {
+     "name": "F",
+     "item": [
+      {
+       "name": "B",
+       "event": [{"listen":"test","script":{"exec":["pm.execution.setNextRequest(null);"]}}],
+       "request": {"method":"GET","url":"__BASE__/B"}
+      },
+      {"name":"C","event":[],"request":{"method":"GET","url":"__BASE__/C"}}
+     ],
+     "event": []
+    },
+    {"name":"D","event":[],"request":{"method":"GET","url":"__BASE__/D"}}
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /A HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /B HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /A HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /B HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A","0 B","1 A","1 B"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "tên không có thì dừng vòng này, vòng sau vẫn chạy",
+  "iterations": 2,
+  "warnings": [
+   "setNextRequest chỉ tới \"không có\" nhưng lần chạy này không có request đó, nên vòng lặp dừng ở đây",
+   "setNextRequest chỉ tới \"không có\" nhưng lần chạy này không có request đó, nên vòng lặp dừng ở đây"
+  ],
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [{"listen":"test","script":{"exec":["pm.execution.setNextRequest(\"không có\");"]}}],
+     "request": {"method":"GET","url":"__BASE__/A"}
+    },
+    {"name":"B","event":[],"request":{"method":"GET","url":"__BASE__/B"}}
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /A HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /A HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A","1 A"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "tên folder, đường dẫn, sai chữ hoa hay thừa dấu cách đều là tên không có",
+  "data": [{"target":"F"},{"target":"F/B"},{"target":"b"},{"target":" B "},{"target":"C"}],
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [{"listen":"test","script":{"exec":["pm.execution.setNextRequest(pm.iterationData.get('target'));"]}}],
+     "request": {"method":"GET","url":"__BASE__/A"}
+    },
+    {"name":"F","item":[{"name":"B","event":[],"request":{"method":"GET","url":"__BASE__/B"}}],"event":[]},
+    {"name":"C","event":[],"request":{"method":"GET","url":"__BASE__/C"}}
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /A HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /A HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /A HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /A HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /A HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /C HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A","1 A","2 A","3 A","4 A","4 C"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "tên trùng thì tới request cuối cùng có tên đó",
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [{"listen":"test","script":{"exec":["pm.execution.setNextRequest(\"X\");"]}}],
+     "request": {"method":"GET","url":"__BASE__/A"}
+    },
+    {"name":"X","event":[],"request":{"method":"GET","url":"__BASE__/X"}},
+    {
+     "name": "F",
+     "item": [
+      {"name":"X","event":[],"request":{"method":"GET","url":"__BASE__/X"}},
+      {"name":"B","event":[],"request":{"method":"GET","url":"__BASE__/B"}}
+     ],
+     "event": []
+    },
+    {"name":"G","item":[{"name":"X","event":[],"request":"__BASE__/cuoi"}],"event":[]},
+    {"name":"C","event":[],"request":{"method":"GET","url":"__BASE__/C"}}
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /A HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /cuoi HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /C HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A","0 X","0 C"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "nhảy lùi tạo vòng lặp, thoát bằng biến đếm",
+  "collection": {
+   "item": [
+    {"name":"A","event":[],"request":{"method":"GET","url":"__BASE__/A"}},
+    {
+     "name": "F",
+     "item": [
+      {
+       "name": "B",
+       "event": [{"listen":"prerequest","script":{"exec":["pm.variables.set('n', (pm.variables.get('n') || 0) + 1);"]}}],
+       "request": {"method":"GET","url":"__BASE__/B"}
+      },
+      {
+       "name": "C",
+       "event": [{"listen":"test","script":{"exec":["if (pm.variables.get('n') < 3) pm.execution.setNextRequest('B');"]}}],
+       "request": {"method":"GET","url":"__BASE__/C"}
+      }
+     ],
+     "event": []
+    },
+    {"name":"D","event":[],"request":{"method":"GET","url":"__BASE__/D"}}
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /A HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /B HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /C HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /B HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /C HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /B HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /C HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /D HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A","0 B","0 C","0 B","0 C","0 B","0 C","0 D"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "đặt trong script trước khi gửi thì request này vẫn gửi rồi mới nhảy",
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [
+      {"listen":"prerequest","script":{"exec":["pm.execution.setNextRequest(\"C\");"]}},
+      {"listen":"test","script":{"exec":["console.log('đã gửi', pm.response.code);"]}}
+     ],
+     "request": {"method":"GET","url":"__BASE__/A"}
+    },
+    {"name":"B","event":[],"request":{"method":"GET","url":"__BASE__/B"}},
+    {"name":"C","event":[],"request":{"method":"GET","url":"__BASE__/C"}}
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /A HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /C HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A","0 C"],
+   "tests": [],
+   "console": [["log","đã gửi",200]],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "script chạy sau thắng script chạy trước",
+  "collection": {
+   "event": [
+    {
+     "listen": "test",
+     "script": {"exec":["if (['A', 'C'].includes(pm.info.requestName)) pm.execution.setNextRequest('C');"]}
+    },
+    {"listen":"prerequest","script":{"exec":["if (pm.info.requestName === 'E') pm.execution.setNextRequest('A');"]}}
+   ],
+   "item": [
+    {
+     "name": "F",
+     "item": [
+      {
+       "name": "A",
+       "event": [
+        {"listen":"prerequest","script":{"exec":["pm.execution.setNextRequest(\"B\");"]}},
+        {"listen":"test","script":{"exec":["1;"]}}
+       ],
+       "request": {"method":"GET","url":"__BASE__/A"}
+      },
+      {"name":"B","event":[],"request":{"method":"GET","url":"__BASE__/B"}}
+     ],
+     "event": [{"listen":"test","script":{"exec":["if (pm.info.requestName === 'A') console.log('folder');"]}}]
+    },
+    {
+     "name": "G",
+     "item": [
+      {
+       "name": "C",
+       "event": [{"listen":"test","script":{"exec":["pm.execution.setNextRequest(\"E\");"]}}],
+       "request": {"method":"GET","url":"__BASE__/C"}
+      },
+      {"name":"D","event":[],"request":{"method":"GET","url":"__BASE__/D"}}
+     ],
+     "event": [{"listen":"test","script":{"exec":["pm.execution.setNextRequest(\"D\");"]}}]
+    },
+    {
+     "name": "E",
+     "event": [{"listen":"test","script":{"exec":["pm.execution.setNextRequest(null);"]}}],
+     "request": {"method":"GET","url":"__BASE__/E"}
+    },
+    {"name":"H","event":[],"request":{"method":"GET","url":"__BASE__/H"}}
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /A HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /C HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /E HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A","0 C","0 E"],
+   "tests": [],
+   "console": [["log","folder"]],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "gọi nhiều lần trong một script thì lần cuối thắng, null cũng tính",
+  "data": [{"first":"C","last":"D"},{"first":"D","last":null},{"first":null,"last":"C"}],
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "pm.execution.setNextRequest(pm.iterationData.get('first'));",
+         "pm.execution.setNextRequest(pm.iterationData.get('last'));"
+        ]
+       }
+      }
+     ],
+     "request": {"method":"GET","url":"__BASE__/A"}
+    },
+    {"name":"B","event":[],"request":{"method":"GET","url":"__BASE__/B"}},
+    {"name":"C","event":[],"request":{"method":"GET","url":"__BASE__/C"}},
+    {"name":"D","event":[],"request":{"method":"GET","url":"__BASE__/D"}}
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /A HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /D HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /A HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /A HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /C HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /D HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A","0 D","1 A","2 A","2 C","2 D"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "giá trị không phải chữ: undefined là không đặt, giá trị rỗng hay sai là dừng, còn lại đổi ra chữ",
+  "data": [{},{"v":""},{"v":0},{"v":false},{"v":{}},{"v":1},{"v":true},{"v":["C"]}],
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [{"listen":"test","script":{"exec":["pm.execution.setNextRequest(pm.iterationData.get('v'));"]}}],
+     "request": {"method":"GET","url":"__BASE__/A"}
+    },
+    {"name":"B","event":[],"request":{"method":"GET","url":"__BASE__/B"}},
+    {"name":"C","event":[],"request":{"method":"GET","url":"__BASE__/C"}},
+    {"name":"1","event":[],"request":{"method":"GET","url":"__BASE__/1"}},
+    {"name":"true","event":[],"request":{"method":"GET","url":"__BASE__/true"}}
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /A HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /B HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /C HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /1 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /true HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /A HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /A HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /A HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /A HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /A HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /1 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /true HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /A HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /true HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /A HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /C HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /1 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /true HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": [
+    "0 A",
+    "0 B",
+    "0 C",
+    "0 1",
+    "0 true",
+    "1 A",
+    "2 A",
+    "3 A",
+    "4 A",
+    "5 A",
+    "5 1",
+    "5 true",
+    "6 A",
+    "6 true",
+    "7 A",
+    "7 C",
+    "7 1",
+    "7 true"
+   ],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "null đặt trước, script sau không nói gì thì vẫn dừng",
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [
+      {"listen":"prerequest","script":{"exec":["pm.execution.setNextRequest(null);"]}},
+      {"listen":"test","script":{"exec":["pm.test('đã gửi', () => pm.response.to.have.status(200));"]}}
+     ],
+     "request": {"method":"GET","url":"__BASE__/A"}
+    },
+    {"name":"B","event":[],"request":{"method":"GET","url":"__BASE__/B"}}
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /A HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A"],
+   "tests": [{"item":"0 A","name":"đã gửi","status":"passed","error":null}],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "cách gọi cũ postman.setNextRequest",
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [{"listen":"test","script":{"exec":["postman.setNextRequest('C');"]}}],
+     "request": {"method":"GET","url":"__BASE__/A"}
+    },
+    {"name":"B","event":[],"request":{"method":"GET","url":"__BASE__/B"}},
+    {
+     "name": "C",
+     "event": [{"listen":"test","script":{"exec":["postman.setNextRequest(null);"]}}],
+     "request": {"method":"GET","url":"__BASE__/C"}
+    },
+    {"name":"D","event":[],"request":{"method":"GET","url":"__BASE__/D"}}
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /A HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /C HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A","0 C"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "script lỗi sau khi đặt thì vẫn nhảy",
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [{"listen":"test","script":{"exec":["pm.execution.setNextRequest(\"C\");","không_có();"]}}],
+     "request": {"method":"GET","url":"__BASE__/A"}
+    },
+    {"name":"B","event":[],"request":{"method":"GET","url":"__BASE__/B"}},
+    {
+     "name": "C",
+     "event": [{"listen":"prerequest","script":{"exec":["pm.execution.setNextRequest(\"E\");","throw new Error('hỏng');"]}}],
+     "request": {"method":"GET","url":"__BASE__/C"}
+    },
+    {"name":"D","event":[],"request":{"method":"GET","url":"__BASE__/D"}},
+    {"name":"E","event":[],"request":{"method":"GET","url":"__BASE__/E"}}
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /A HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /C HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /E HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A","0 C","0 E"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [
+    {"item":"0 A","name":"ReferenceError","message":"không_có is not defined"},
+    {"item":"0 C","name":"Error","message":"hỏng"}
+   ],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "đặt trong pm.test hỏng và trong setTimeout",
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [
+      {
+       "listen": "test",
+       "script": {"exec":["pm.test('hỏng', () => { pm.execution.setNextRequest('C'); pm.expect(1).to.equal(2); });"]}
+      }
+     ],
+     "request": {"method":"GET","url":"__BASE__/A"}
+    },
+    {"name":"B","event":[],"request":{"method":"GET","url":"__BASE__/B"}},
+    {
+     "name": "C",
+     "event": [{"listen":"test","script":{"exec":["setTimeout(() => pm.execution.setNextRequest('E'), 5);"]}}],
+     "request": {"method":"GET","url":"__BASE__/C"}
+    },
+    {"name":"D","event":[],"request":{"method":"GET","url":"__BASE__/D"}},
+    {"name":"E","event":[],"request":{"method":"GET","url":"__BASE__/E"}}
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /A HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /C HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /E HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A","0 C","0 E"],
+   "tests": [{"item":"0 A","name":"hỏng","status":"failed","error":{"name":"AssertionError","message":"expected 1 to equal 2"}}],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "đặt sau await ở ngoài cùng",
+  "newman": "Newman 6.2.3 không cho await ở ngoài cùng của script",
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [
+      {
+       "listen": "test",
+       "script": {"exec":["await new Promise((done) => setTimeout(done, 5));","pm.execution.setNextRequest(\"C\");"]}
+      }
+     ],
+     "request": {"method":"GET","url":"__BASE__/A"}
+    },
+    {"name":"B","event":[],"request":{"method":"GET","url":"__BASE__/B"}},
+    {"name":"C","event":[],"request":{"method":"GET","url":"__BASE__/C"}}
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /A HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /C HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A","0 C"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "đặt trong callback của pm.sendRequest",
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {"exec":["pm.sendRequest('__BASE__/con', () => pm.execution.setNextRequest('C'));"]}
+      }
+     ],
+     "request": {"method":"GET","url":"__BASE__/A"}
+    },
+    {"name":"B","event":[],"request":{"method":"GET","url":"__BASE__/B"}},
+    {"name":"C","event":[],"request":{"method":"GET","url":"__BASE__/C"}}
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /con HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /A HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /C HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A","0 C"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "request không gửi được vẫn nhảy theo script",
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [{"listen":"prerequest","script":{"exec":["pm.execution.setNextRequest(\"C\");"]}}],
+     "request": "http://127.0.0.1:1/"
+    },
+    {"name":"B","event":[],"request":{"method":"GET","url":"__BASE__/B"}},
+    {
+     "name": "C",
+     "event": [{"listen":"test","script":{"exec":["pm.execution.setNextRequest(\"A2\");"]}}],
+     "request": "http://127.0.0.1:1/"
+    },
+    {"name":"D","event":[],"request":{"method":"GET","url":"__BASE__/D"}},
+    {"name":"A2","event":[],"request":{"method":"GET","url":"__BASE__/A2"}}
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /A2 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A","0 C","0 A2"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [{"item":"0 A","code":"ECONNREFUSED"},{"item":"0 C","code":"ECONNREFUSED"}],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ }
+]

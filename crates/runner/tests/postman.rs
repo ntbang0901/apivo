@@ -151,6 +151,12 @@ macro_rules! groups {
 }
 
 groups! {
+    flow_iterations
+    flow_next
+    flow_order
+    flow_settings
+    flow_skip
+    flow_stop
     request_comments
     request_differs
     request_differs_body
