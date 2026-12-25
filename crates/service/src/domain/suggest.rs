@@ -186,6 +186,7 @@ impl<'a> Candidates<'a> {
                 Reverse(candidate.times),
                 Reverse(candidate.at),
                 url,
+                candidate.suggestion.method.clone(),
             )
         });
         let best = all.into_iter().take(limit);
