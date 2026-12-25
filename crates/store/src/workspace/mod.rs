@@ -110,6 +110,18 @@ impl Change {
     pub fn is_empty(&self) -> bool {
         *self == Self::default()
     }
+
+    fn add(&mut self, next: &Self) {
+        for (all, new) in [
+            (&mut self.added, &next.added),
+            (&mut self.changed, &next.changed),
+            (&mut self.removed, &next.removed),
+        ] {
+            let fresh: Vec<_> = new.iter().filter(|id| !all.contains(id)).cloned().collect();
+            all.extend(fresh);
+        }
+        self.moved |= next.moved;
+    }
 }
 
 #[derive(Debug)]
@@ -119,6 +131,8 @@ pub struct Workspace {
     entries: HashMap<String, Entry>,
     collections: Vec<String>,
     environments: Vec<String>,
+    /// Khác biệt chưa ai lấy đi.
+    unseen: Change,
 }
 
 impl Workspace {
@@ -164,6 +178,11 @@ impl Workspace {
         disk::write(&self.root.join(MANIFEST), &disk::to_yaml(&manifest)?)?;
         self.manifest = manifest;
         Ok(())
+    }
+
+    /// Mọi khác biệt từ lần gọi trước, kể cả do chính app ghi, để báo cho giao diện.
+    pub fn take_change(&mut self) -> Change {
+        std::mem::take(&mut self.unseen)
     }
 
     /// ID các collection, theo thứ tự hiện trong cây.

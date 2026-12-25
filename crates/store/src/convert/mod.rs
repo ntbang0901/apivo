@@ -6,6 +6,8 @@ mod fields;
 mod request;
 mod settings;
 
+pub use settings::to_model as settings_to_model;
+
 use std::sync::Arc;
 
 use s1post_core::{Scope, Variable};

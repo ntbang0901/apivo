@@ -11,6 +11,7 @@ mod workspace;
 
 pub use convert::{
     collection_from_model, collection_to_model, environment_from_scope, scope_from_environment,
+    settings_to_model,
 };
 pub use doc::{
     AuthDoc, BodyDoc, BodyKind, CollectionDoc, Doc, EnvironmentDoc, ExampleDoc, ExampleRequest,

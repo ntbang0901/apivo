@@ -3,7 +3,8 @@ use serde_json::{Map, Value};
 
 use crate::{HttpChoice, SendSettings};
 
-pub(super) fn to_model(doc: &SendSettings) -> Settings {
+/// Cách gửi ở dạng `protocolProfileBehavior` của Postman, thứ mà engine đọc.
+pub fn to_model(doc: &SendSettings) -> Settings {
     let mut map = doc.other.clone();
     let mut put = |key: &str, value: Option<Value>| {
         if let Some(value) = value {

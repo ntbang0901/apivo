@@ -40,8 +40,10 @@ impl Workspace {
             entries: HashMap::new(),
             collections: vec![],
             environments: vec![],
+            unseen: Change::default(),
         };
         workspace.reload()?;
+        workspace.take_change();
         Ok(workspace)
     }
 
@@ -87,6 +89,7 @@ impl Workspace {
         self.entries = entries;
         self.collections = collections;
         self.environments = environments;
+        self.unseen.add(&change);
         Ok(change)
     }
 }

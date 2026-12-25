@@ -156,6 +156,22 @@ fn outside_edits_are_never_overwritten() {
 }
 
 #[test]
+fn changes_made_by_the_app_and_by_others_are_both_reported_once() {
+    let mut shop = Shop::new();
+    shop.workspace.take_change();
+    let id = shop.add(request("Mới"));
+    let path = shop.workspace.get(&id).unwrap().path.clone();
+    std::fs::write(&path, text_of(&path) + "tags: [a]\n").unwrap();
+    shop.workspace.reload().unwrap();
+    let change = shop.workspace.take_change();
+    assert_eq!(change.added, std::slice::from_ref(&id));
+    assert_eq!(change.changed, std::slice::from_ref(&id));
+    assert!(change.moved);
+    shop.workspace.reload().unwrap();
+    assert!(shop.workspace.take_change().is_empty());
+}
+
+#[test]
 fn saving_the_same_content_does_not_touch_the_file() {
     let mut shop = Shop::new();
     let id = shop.add(request("Yên"));
