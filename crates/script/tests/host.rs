@@ -107,6 +107,16 @@ async fn variables_changed_before_a_nested_failure_are_kept() {
 }
 
 #[tokio::test]
+async fn location_names_the_whole_path_and_the_owner() {
+    let mut script =
+        script("console.log(pm.execution.location.join(' > '), pm.execution.location.current);");
+    script.context.location = vec!["C".into(), "F".into(), "R".into()];
+    script.context.owner = "F".into();
+    let (_, host) = run_with(script, FakeHost::default()).await;
+    assert_eq!(host.printed(), "C > F > R F");
+}
+
+#[tokio::test]
 async fn request_to_send_keeps_its_original_text() {
     let source = format!(
         "await pm.sendRequest({{ url: {{ raw: '{BASE}/:id/b?q={{{{v}}}}&z#h' }}, method: 'POST',

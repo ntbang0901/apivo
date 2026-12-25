@@ -251,6 +251,7 @@ pub fn script(source: &str) -> Script {
             iteration: 0,
             iteration_count: 1,
             location: vec!["c".into(), "req".into()],
+            owner: "req".into(),
             scopes: Scopes::default(),
             request: json!({ "method": "GET", "url": format!("{BASE}/x") }),
             response: Some(response(r#"{"ok":true}"#)),

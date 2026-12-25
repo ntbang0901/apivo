@@ -92,6 +92,7 @@ impl Case {
                 iteration: 0,
                 iteration_count: 1,
                 location: vec!["c".into(), "req".into()],
+                owner: "req".into(),
                 scopes: Scopes {
                     environment: scope(&scopes.environment, Some("env-name")),
                     globals: scope(&scopes.globals, Some("globals-name")),

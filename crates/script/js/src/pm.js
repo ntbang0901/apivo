@@ -70,7 +70,7 @@ function createExecution({ input, native, host, scopes, state }) {
   }
   lazy(execution, 'location', () => {
     const path = [...input.location];
-    constant(path, 'current', path.at(-1));
+    constant(path, 'current', input.owner);
     return path;
   });
   return execution;

@@ -70,6 +70,7 @@ pub(crate) fn input(script: &Script, body: u32) -> String {
             "requestId": context.request_id,
         },
         "location": context.location,
+        "owner": context.owner,
         "scopes": context.scopes,
         "request": context.request,
         "response": context.response.as_ref().map(|view| response(view, body)),

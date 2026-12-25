@@ -31,8 +31,10 @@ pub struct Context {
     /// Bắt đầu từ 0.
     pub iteration: u32,
     pub iteration_count: u32,
-    /// Tên các cấp từ collection xuống tới nơi đặt script, cho `pm.execution.location`.
+    /// Tên các cấp từ collection xuống tới request, cho `pm.execution.location`.
     pub location: Vec<String>,
+    /// Tên collection, folder hoặc request chứa script này, cho `pm.execution.location.current`.
+    pub owner: String,
     pub scopes: Scopes,
     /// Request ở dạng JSON v2.1, còn nguyên `{{biến}}` khi chạy trước lúc gửi.
     pub request: Value,
