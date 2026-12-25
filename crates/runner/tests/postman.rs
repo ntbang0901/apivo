@@ -219,6 +219,7 @@ groups! {
     script_request_body
     script_request_emptied
     script_request_sent
+    script_request_substitute
     script_response
     script_run_request
     script_sandbox

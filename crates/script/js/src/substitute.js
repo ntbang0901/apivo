@@ -1,7 +1,7 @@
 // Thay {{biến}} trong chuỗi, object và mảng.
 const PATTERN = /\{\{([^{}]*?)\}\}/g;
-// Biến trỏ vòng tròn vào nhau thì dừng ở đây thay vì chạy mãi.
-const MAX_PASSES = 20;
+// Biến trỏ vòng tròn vào nhau thì dừng ở đây thay vì chạy mãi. Phải bằng số lượt phía Rust dùng cho request.
+const MAX_PASSES = 19;
 
 let dynamic = () => undefined;
 
@@ -29,20 +29,33 @@ function replaceText(input, find) {
   return current;
 }
 
-function replaceDeep(value, find, seen = new Map()) {
+// Như Postman: object ngoài cùng được chép ra, mọi thứ nằm bên trong bị sửa tại chỗ.
+function replaceDeep(value, find) {
   if (typeof value === 'string') return replaceText(value, find);
   if (value === null || typeof value !== 'object') return value;
-  if (seen.has(value)) return seen.get(value);
-  if (Array.isArray(value)) {
-    const out = [];
-    seen.set(value, out);
-    for (const item of value) out.push(replaceDeep(item, find, seen));
-    return out;
-  }
-  const out = {};
-  seen.set(value, out);
-  for (const key of Object.keys(value)) out[key] = replaceDeep(value[key], find, seen);
+  const out = Array.isArray(value) ? value : shallowCopy(value);
+  replaceInside(out, find, new Set([value]));
   return out;
+}
+
+// Object của SDK phải giữ lớp của nó, để script gọi tiếp được `getPath()` hay `toString()` trên kết quả.
+function shallowCopy(value) {
+  if (!(value instanceof require('#sdk/property').PropertyBase)) return { ...value };
+  const out = Object.create(Object.getPrototypeOf(value), Object.getOwnPropertyDescriptors(value));
+  out.setParent(value.parent());
+  return out;
+}
+
+function replaceInside(target, find, seen) {
+  if (ArrayBuffer.isView(target)) return;
+  for (const key of Object.keys(target)) {
+    const item = target[key];
+    if (typeof item === 'string') Reflect.set(target, key, replaceText(item, find));
+    else if (item !== null && typeof item === 'object' && !seen.has(item)) {
+      seen.add(item);
+      replaceInside(item, find, seen);
+    }
+  }
 }
 
 module.exports = {
