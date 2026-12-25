@@ -50,9 +50,10 @@ impl Draft {
             method => method.to_ascii_uppercase(),
         };
         let mut headers = typed_headers(def);
-        let has_body = settings.keep_body || !WITHOUT_BODY.contains(&method.as_str());
         let payload = match &def.body {
-            Some(body) if has_body => Payload::build(body, headers.get(CONTENT_TYPE), files)?,
+            Some(body) if sends_body(&method, settings) => {
+                Payload::build(body, headers.get(CONTENT_TYPE), files)?
+            }
             _ => Payload::default(),
         };
         let hidden = settings.send.hidden_headers.clone();
@@ -136,6 +137,10 @@ impl Draft {
         headers.remove(CONTENT_TYPE);
         Some(value)
     }
+}
+
+pub(crate) fn sends_body(method: &str, settings: &RequestSettings) -> bool {
+    settings.keep_body || !WITHOUT_BODY.contains(&method)
 }
 
 fn typed_headers(def: &RequestDef) -> Headers {

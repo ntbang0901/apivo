@@ -14,7 +14,7 @@ use serde_json::Value;
 
 use crate::{
     comments::strip_json_comments,
-    draft::Draft,
+    draft::{Draft, sends_body},
     event::{ItemOutcome, ItemReport, ScriptCount, ScriptFailure, Source, TestReport},
     host::ScriptHost,
     plan::{Step, StepScript},
@@ -141,7 +141,7 @@ impl Work<'_> {
         if def.auth.is_none() {
             def.auth.clone_from(&self.step.inherited_auth);
         }
-        let def = self.resolve(&def)?;
+        let def = self.resolve(&def, settings)?;
         let files = &self.session.tools.config.files;
         let mut draft = Draft::new(&def, settings, files).map_err(|error| error.to_string())?;
         mem::take(&mut draft.notes)
@@ -292,7 +292,11 @@ impl Work<'_> {
             .map_err(|error| format!("script sửa request thành dạng không đọc được: {error}"))
     }
 
-    fn resolve(&mut self, def: &RequestDef) -> Result<RequestDef, String> {
+    fn resolve(
+        &mut self,
+        def: &RequestDef,
+        settings: &RequestSettings,
+    ) -> Result<RequestDef, String> {
         let variables = Variables {
             scopes: &self.scopes,
             environment: &self.session.tools.config.environment,
@@ -301,7 +305,8 @@ impl Work<'_> {
         let mut resolved = def.resolve(&variables, &mut missing);
         strip_json_comments(&mut resolved);
         self.request = resolved.to_value();
-        let missing = missing_in_use(&resolved, missing);
+        let sends_body = sends_body(&resolved.method, settings);
+        let missing = missing_in_use(&resolved, sends_body, missing);
         if !missing.is_empty() {
             let text = format!("biến chưa khai báo: {}", missing.join(", "));
             if self.session.require_variables {

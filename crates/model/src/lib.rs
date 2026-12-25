@@ -25,7 +25,7 @@ pub use param::Param;
 pub use request::RequestDef;
 pub use rows::{RowFormat, parse_rows};
 pub use scope::{ScopeFile, parse_scope, scope_to_value};
-pub use substitute::{Lookup, substitute};
+pub use substitute::{Lookup, substitute, variable_names};
 pub use url::{UrlDef, UrlError};
 
 #[derive(Debug, thiserror::Error)]

@@ -391,6 +391,47 @@ async fn a_request_stopped_for_a_missing_variable_still_runs_its_tests() {
 }
 
 #[tokio::test]
+async fn only_what_is_sent_needs_its_variables() {
+    let server = Server::start();
+    let raw = |text: &str, language: &str| json!({"mode": "raw", "raw": text, "options": {"raw": {"language": language}}});
+    let request = |method: &str, path: &str, more: Value| {
+        let mut request = json!({"method": method, "url": server.url(path)});
+        request
+            .as_object_mut()
+            .unwrap()
+            .extend(more.as_object().unwrap().clone());
+        support::item("A", request, json!([]))
+    };
+    let mut strict = options(&server);
+    strict.require_variables = true;
+    let sent = [
+        request("POST", "/a", json!({"body": raw("{} // {{x}}", "json")})),
+        request("GET", "/a", json!({"body": raw("{{x}}", "text")})),
+        request("GET", "/a#{{x}}", json!({})),
+        request(
+            "GET",
+            "/a",
+            json!({"header": [{"key": "", "value": "{{x}}"}]}),
+        ),
+    ];
+    let ran = run_with(config(), collection(&sent), strict.clone()).await;
+    assert_eq!(server.trail(), "/a /a /a /a", "{:?}", ran.warnings());
+    assert!(ran.warnings().is_empty(), "{:?}", ran.warnings());
+
+    let stopped = [
+        request(
+            "POST",
+            "/a",
+            json!({"body": raw("{\"a\": \"{{x}}\"}", "json")}),
+        ),
+        request("GET", "/a?q={{x}}", json!({})),
+    ];
+    let ran = run_with(config(), collection(&stopped), strict).await;
+    assert_eq!(server.requests().len(), 4);
+    assert!(ran.reports().iter().all(|report| report.failed()));
+}
+
+#[tokio::test]
 async fn a_preview_builds_everything_but_sends_nothing() {
     let server = Server::start();
     let before = before(

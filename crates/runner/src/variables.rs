@@ -1,7 +1,7 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use s1post_core::{Scopes, value_to_text};
-use s1post_model::{Lookup, Param, RequestDef};
+use s1post_model::{Lookup, RequestDef, variable_names};
 use serde_json::Value;
 
 /// Biến môi trường của hệ điều hành dùng dạng `{{env:TÊN}}`.
@@ -57,33 +57,48 @@ fn joined(items: &[Value]) -> String {
     texts.join(",")
 }
 
-/// Giữ lại những tên còn nằm trong phần thật sự được gửi, bỏ những tên chỉ có ở dòng đã tắt.
-pub(crate) fn missing_in_use(resolved: &RequestDef, missing: Vec<String>) -> Vec<String> {
+/// Giữ lại những tên còn nằm trong phần thật sự được gửi.
+pub(crate) fn missing_in_use(
+    resolved: &RequestDef,
+    sends_body: bool,
+    mut missing: Vec<String>,
+) -> Vec<String> {
     if missing.is_empty() {
         return missing;
     }
-    let text = without_disabled(resolved).to_value().to_string();
+    let sent = only_sent(resolved, sends_body).to_value();
+    let mut used = HashSet::new();
+    collect_names(&sent, &mut used);
+    missing.retain(|name| used.contains(name.as_str()));
     missing
-        .into_iter()
-        .filter(|name| text.contains(&format!("{{{{{name}}}}}")))
-        .collect()
 }
 
-fn without_disabled(def: &RequestDef) -> RequestDef {
-    let enabled = |params: &mut Vec<Param>| params.retain(|param| !param.disabled);
+fn only_sent(def: &RequestDef, sends_body: bool) -> RequestDef {
     let mut def = def.clone();
     def.description = None;
     def.extra.clear();
-    enabled(&mut def.headers);
-    enabled(&mut def.url.query);
+    def.headers
+        .retain(|header| !header.disabled && !header.key.trim().is_empty());
+    def.url.query.retain(|param| !param.disabled);
+    def.url.hash = None;
+    def.body = def.body.filter(|body| sends_body && !body.disabled);
     if let Some(body) = &mut def.body {
-        enabled(&mut body.urlencoded);
+        body.urlencoded.retain(|param| !param.disabled);
         body.formdata.retain(|part| !part.disabled);
     }
-    if def.body.as_ref().is_some_and(|body| body.disabled) {
-        def.body = None;
-    }
     def
+}
+
+fn collect_names<'a>(value: &'a Value, found: &mut HashSet<&'a str>) {
+    match value {
+        Value::String(text) => found.extend(variable_names(text)),
+        Value::Array(items) => items.iter().for_each(|item| collect_names(item, found)),
+        Value::Object(map) => map.iter().for_each(|(key, value)| {
+            found.extend(variable_names(key));
+            collect_names(value, found);
+        }),
+        _ => {}
+    }
 }
 
 #[cfg(test)]
