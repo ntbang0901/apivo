@@ -1,7 +1,7 @@
 import type { Dictionary } from '@/i18n';
 
 export const english: Dictionary = {
-  'Làm đẹp body': 'Format body',
+  'Làm đẹp phần đang soạn': 'Format what you are editing',
   'Hủy lần gửi đang chạy': 'Cancel the running send',
   Params: 'Params',
   Cookies: 'Cookies',
@@ -37,7 +37,6 @@ export const english: Dictionary = {
   'Form chỉ có chữ': 'Text-only form',
   'Chữ trơn': 'Plain text',
   'Cả file là body': 'The whole file is the body',
-  'Chưa làm đẹp được': "Couldn't format",
   'Đường dẫn file': 'File path',
   'Chọn file…': 'Choose a file…',
   'Nội dung file được gửi nguyên vẹn. Đường dẫn tương đối tính từ thư mục workspace.':
@@ -63,7 +62,6 @@ export const english: Dictionary = {
   'Lưu body đang soạn…': 'Save the current body…',
   'Ghi đè bằng body đang soạn': 'Overwrite with the current body',
   'Kiểu body': 'Body type',
-  'Làm đẹp': 'Format',
   'Request này không có body': 'This request has no body',
   'Chọn một kiểu ở góc trên để bắt đầu soạn.': 'Choose a type in the corner above to start.',
   'Nội dung body': 'Body content',

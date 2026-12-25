@@ -314,4 +314,10 @@ export const english: Dictionary = {
     'Reused an open connection, so there was no address lookup or handshake.',
   '<{size} không phải là chữ>': '<{size} that is not text>',
   '<còn nữa, cả body nặng {size}>': '<more, the full body is {size}>',
+  'Làm đẹp': 'Format',
+  'Chưa làm đẹp được': "Couldn't format it",
+  'Chưa làm đẹp được phần đang chọn': "Couldn't format the selection",
+  'Phần này đã gọn sẵn': 'Already formatted',
+  'Làm đẹp ở đây sẽ đổi cả nội dung, nên chữ được giữ nguyên':
+    'Formatting this would change its content, so the text was kept as it is',
 };

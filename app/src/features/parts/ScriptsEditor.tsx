@@ -7,6 +7,8 @@ import { t } from '@/i18n';
 import { useMemory } from '@/state/memory';
 import { Button } from '@/ui/Button';
 import { Menu } from '@/ui/Menu';
+import { useFormatting } from './formatting';
+import { FormatButton } from './formatting/FormatButton';
 import styles from './ScriptsEditor.module.css';
 import { scriptCompletion } from './scriptApi';
 import { PHASE_KEY, useScriptPlace } from './scriptPlace';
@@ -37,6 +39,7 @@ function goToLine(view: EditorView, line: number): void {
 export function ScriptsEditor({ id, scripts, onChange, forGroup = false }: Props) {
   const [phase, setPhase] = useMemory<ScriptPhase>(PHASE_KEY, 'beforeRequest', 'app');
   const view = useRef<EditorView | null>(null);
+  useFormatting(id, view, 'javascript');
   const place = useScriptPlace((state) => state.place);
   useEffect(() => {
     if (place?.id !== id || place.phase !== phase || !view.current) return;
@@ -100,6 +103,7 @@ export function ScriptsEditor({ id, scripts, onChange, forGroup = false }: Props
             {t('Chèn mẫu')}
           </Button>
         </Menu>
+        {scripts[phase].trim() && <FormatButton id={id} className={styles.format} />}
       </div>
       <CodeEditor
         key={phase}

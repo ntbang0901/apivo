@@ -1,0 +1,83 @@
+import { undo } from '@codemirror/commands';
+import { EditorView } from '@codemirror/view';
+import { render, screen } from '@testing-library/react';
+import { useRef, useState } from 'react';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { CodeEditor } from '@/editor/CodeEditor';
+import { EngineError } from '@/engine/client';
+import { fakeEngine } from '../../../../tests/engine';
+import { fillWorld } from '../../../../tests/world';
+import { type FormatKind, format, useFormatting } from '.';
+
+function Composer({ kind, initial }: { kind: FormatKind; initial: string }) {
+  const [text, setText] = useState(initial);
+  const view = useRef<EditorView | null>(null);
+  useFormatting('a', view, kind);
+  return <CodeEditor ref={view} label="Đang soạn" value={text} onChange={setText} />;
+}
+
+beforeEach(() => {
+  fillWorld();
+  fakeEngine({
+    'text.format': ({ text, indent }) => {
+      try {
+        return JSON.stringify(JSON.parse(text), null, indent);
+      } catch {
+        throw new EngineError({ code: 'refused', message: 'sai', detail: { line: 2, column: 4 } });
+      }
+    },
+  });
+});
+
+/** Dấu `«` và `»` là hai đầu của vùng chọn. */
+function open(kind: FormatKind, marked: string): EditorView {
+  render(<Composer kind={kind} initial={marked.replace(/[«»]/g, '')} />);
+  const editor = EditorView.findFromDOM(
+    screen.getByLabelText('Đang soạn', { selector: 'section' }),
+  );
+  if (!editor) throw new Error('chưa có khung soạn');
+  const anchor = Math.max(marked.indexOf('«'), 0);
+  const head = marked.includes('»') ? marked.indexOf('»') - 1 : anchor;
+  editor.dispatch({ selection: { anchor, head } });
+  return editor;
+}
+const textOf = (view: EditorView) => view.state.doc.toString();
+
+describe('làm đẹp khung đang soạn', () => {
+  it('không chọn gì thì làm cả khung, con trỏ ở yên cạnh chữ cũ', async () => {
+    const view = open('json', '{"a":1,"b«":[2]}');
+    await format('a');
+    expect(textOf(view)).toBe('{\n  "a": 1,\n  "b": [\n    2\n  ]\n}');
+    expect(view.state.sliceDoc(view.state.selection.main.head)).toMatch(/^": \[/);
+  });
+
+  it('có chọn thì chỉ đụng tới phần đó, một lần hoàn tác là về như cũ', async () => {
+    const start = '{\n  "a":[1,2],\n  "b":«{"c":3}»\n}';
+    const view = open('json', start);
+    await format('a');
+    expect(textOf(view)).toBe('{\n  "a":[1,2],\n  "b":{\n    "c": 3\n  }\n}');
+    undo(view);
+    expect(textOf(view)).toBe(start.replace(/[«»]/g, ''));
+  });
+
+  it('chọn vài dòng của một object cũng làm được', async () => {
+    const view = open('json', '{\n«  "a":1,"b":{"c":2},»\n  "d":3\n}');
+    await format('a');
+    expect(textOf(view)).toBe('{\n  "a": 1,\n  "b": {\n    "c": 2\n  },\n  "d":3\n}');
+  });
+
+  it('sai cú pháp thì giữ nguyên và đưa con trỏ tới chỗ sai', async () => {
+    const view = open('json', '{\n"🙂" 1\n}');
+    await format('a');
+    expect(textOf(view)).toBe('{\n"🙂" 1\n}');
+    expect(view.state.sliceDoc(view.state.selection.main.head)).toBe(' 1\n}');
+  });
+
+  it('script giữ nguyên mọi chữ, chỉ đổi cách trình bày', async () => {
+    const code = "pm.test('x',()=>{const a=b?.c??1;\nlet s=`a  b`;return a})";
+    const view = open('javascript', code);
+    await format('a');
+    expect(textOf(view)).toContain('\n  const a = b?.c ?? 1;\n');
+    expect(textOf(view)).toContain('`a  b`');
+  });
+});

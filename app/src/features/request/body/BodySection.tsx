@@ -1,9 +1,11 @@
-import { WandSparkles } from 'lucide-react';
+import type { EditorView } from '@codemirror/view';
+import { useRef } from 'react';
 import { CodeEditor } from '@/editor/CodeEditor';
 import { FieldTable } from '@/editor/FieldTable';
 import type { BodyDoc, VisibleVariable } from '@/engine/api';
+import { type FormatKind, useFormatting } from '@/features/parts/formatting';
+import { FormatButton } from '@/features/parts/formatting/FormatButton';
 import { t } from '@/i18n';
-import { useShortcut } from '@/shell/shortcuts';
 import { editDoc, useDoc } from '@/state/docs';
 import { inheritedSetting, useAppSend, useLevels, useParent } from '@/state/inherited';
 import { useVariables } from '@/state/variables';
@@ -13,7 +15,6 @@ import { Select } from '@/ui/Select';
 import sections from '../sections/sections.module.css';
 import styles from './BodySection.module.css';
 import { FileBody } from './FileBody';
-import { canFormat, formatBody } from './format';
 import { GraphqlEditor } from './GraphqlEditor';
 import { bodyKinds, isDropped, isText } from './kinds';
 import { OutsideNotice } from './OutsideNotice';
@@ -23,7 +24,6 @@ import { SavedBodies } from './SavedBodies';
 export function BodySection({ id }: { id: string }) {
   const doc = useDoc<'request'>(id);
   const variables = useVariables(useParent(id));
-  const formatKeys = useShortcut('request.format');
   if (!doc) return null;
   const { body } = doc;
   const change = (some: Partial<BodyDoc>) =>
@@ -39,17 +39,7 @@ export function BodySection({ id }: { id: string }) {
           onChange={(type) => change({ type })}
         />
         <span className={styles.tools}>
-          {canFormat(body) && (
-            <Button
-              size="sm"
-              variant="ghost"
-              icon={WandSparkles}
-              shortcut={formatKeys}
-              onClick={() => void formatBody(id)}
-            >
-              {t('Làm đẹp')}
-            </Button>
-          )}
+          {formatKindOf(body) && body.text.trim() && <FormatButton id={id} />}
           <SavedBodies id={id} />
         </span>
       </div>
@@ -107,8 +97,18 @@ function Content({ id, body, change, variables }: ContentProps) {
   if (body.type === 'graphql') {
     return <GraphqlEditor id={id} body={body} change={change} variables={variables} />;
   }
+  return <TextBody id={id} body={body} change={change} variables={variables} />;
+}
+
+const formatKindOf = ({ type }: BodyDoc): FormatKind | null =>
+  type === 'json' || type === 'xml' || type === 'javascript' ? type : null;
+
+function TextBody({ id, body, change, variables }: ContentProps) {
+  const view = useRef<EditorView | null>(null);
+  useFormatting(id, view, formatKindOf(body));
   return (
     <CodeEditor
+      ref={view}
       label={t('Nội dung body')}
       value={body.text}
       onChange={(text) => change({ text })}
