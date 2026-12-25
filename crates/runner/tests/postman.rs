@@ -168,17 +168,60 @@ async fn differences(file: &Path) -> Vec<String> {
     let mut found = vec![];
     for case in &cases {
         let actual = run(case).await;
-        for (part, expected) in case["expected"].as_object().unwrap() {
-            if actual[part] != *expected {
-                let name = &case["name"];
-                let ours = &actual[part];
-                found.push(format!(
-                    "{name}, {part}\n  Postman: {expected}\n  ta:      {ours}"
-                ));
-            }
-        }
+        let mut places = vec![];
+        compare("", &case["expected"], &actual, &mut places);
+        found.extend(
+            places
+                .iter()
+                .map(|place| format!("{}: {place}", case["name"])),
+        );
     }
     found
+}
+
+/// Đi tới tận chỗ khác nhau nhỏ nhất, để không phải tự dò trong hai khối JSON dài.
+fn compare(path: &str, postman: &Value, ours: &Value, found: &mut Vec<String>) {
+    match (postman, ours) {
+        (Value::Array(theirs), Value::Array(mine)) if theirs.len() == mine.len() => {
+            for (at, (theirs, mine)) in theirs.iter().zip(mine).enumerate() {
+                compare(&format!("{path}[{at}]"), theirs, mine, found);
+            }
+        }
+        (Value::Object(theirs), Value::Object(mine))
+            if theirs.len() == mine.len() && theirs.keys().all(|key| mine.contains_key(key)) =>
+        {
+            for (key, value) in theirs {
+                compare(&format!("{path}.{key}"), value, &mine[key], found);
+            }
+        }
+        _ if postman != ours => {
+            found.push(format!("{path}\n  Postman: {postman}\n  ta:      {ours}"));
+        }
+        _ => {}
+    }
+}
+
+/// S1POST_CASES là một file cùng dạng với các file trong expected/, hoặc thư mục chứa nhiều file như vậy. Dùng khi
+/// đang viết một nhóm mới và cho các ca do random.mjs sinh ra.
+#[tokio::test]
+#[ignore = "cần S1POST_CASES"]
+async fn cases_from_the_environment() {
+    let path = std::env::var_os("S1POST_CASES").expect("chưa đặt S1POST_CASES");
+    let path = PathBuf::from(path);
+    let files = match fs::read_dir(&path) {
+        Ok(entries) => entries.map(|entry| entry.unwrap().path()).collect(),
+        Err(_) => vec![path],
+    };
+    let mut found = vec![];
+    for file in &files {
+        found.extend(differences(file).await);
+    }
+    assert!(
+        found.is_empty(),
+        "{} chỗ khác Postman\n{}",
+        found.len(),
+        found.join("\n")
+    );
 }
 
 fn folder() -> PathBuf {

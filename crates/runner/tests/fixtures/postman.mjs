@@ -79,8 +79,9 @@ function drive(input, { environment, globals, folder }) {
         },
         prerequest: finished,
         test: finished,
-        request: (error) => {
-          if (error) seen.networkErrors.push({ item: current, code: error.code ?? null });
+        // Có scriptId là request do pm.sendRequest gửi; lỗi của nó đã đưa cho script.
+        request: (error, cursor) => {
+          if (error && !cursor.scriptId) seen.networkErrors.push({ item: current, code: error.code ?? null });
         },
         done: (error) => (error ? fail(error) : done(seen)),
       });
@@ -105,7 +106,7 @@ function variables(list) {
 }
 
 // Bỏ những phần ngẫu nhiên hoặc mang tên của từng chương trình.
-function shown({ line, headers, body }) {
+export function shown({ line, headers, body }) {
   const type = headers.find(([name]) => name.toLowerCase() === 'content-type')?.[1] ?? '';
   const boundary = /boundary="?([^";]+)/.exec(type)?.[1];
   const skipped = ['user-agent', 'postman-token', ...(boundary ? ['content-length'] : [])];
