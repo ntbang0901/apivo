@@ -1,0 +1,49 @@
+import { shownValue } from '@/editor/template';
+import type { VariableDoc, VisibleVariable } from '@/engine/api';
+import { ReadRow, ReadTable } from '@/features/parts/ReadTable';
+import { t } from '@/i18n';
+import { originOf, useVariables } from '@/state/variables';
+
+interface Props {
+  /** Môi trường được lấy biến từ đó. */
+  from: string;
+  rows: VariableDoc[];
+  onChange: (rows: VariableDoc[]) => void;
+}
+
+/** Biến nhận từ môi trường khác. Đặt riêng ở đây thì giá trị ở đây được dùng. */
+export function InheritedVariables({ from, rows, onChange }: Props) {
+  const inherited = useVariables(null, from).filter(({ origin }) => origin === 'environment');
+  if (!inherited.length) return null;
+  const own = new Set(rows.filter(({ enabled }) => enabled).map(({ name }) => name));
+  const add = ({ name, value, secret }: VisibleVariable) =>
+    onChange([...rows, { name, value, description: '', secret, enabled: true }]);
+  return (
+    <ReadTable
+      title={t('Biến lấy từ môi trường khác')}
+      hint={t('Đặt riêng một biến thì môi trường này dùng giá trị ở bảng trên.')}
+    >
+      {inherited.map((variable) => {
+        const replaced = own.has(variable.name) || variable.shadowed;
+        return (
+          <ReadRow
+            key={`${variable.scope} ${variable.name}`}
+            name={variable.name}
+            value={shownValue(variable)}
+            dim={replaced}
+            note={
+              <>
+                {originOf(variable)}{' '}
+                {!replaced && (
+                  <button type="button" onClick={() => add(variable)}>
+                    {t('Đặt riêng')}
+                  </button>
+                )}
+              </>
+            }
+          />
+        );
+      })}
+    </ReadTable>
+  );
+}

@@ -1,0 +1,79 @@
+import { Braces, Globe, Layers, Pencil } from 'lucide-react';
+import { t } from '@/i18n';
+import type { Feature } from '@/shell/registry';
+import { openItem } from '@/state/tabs';
+import { GLOBALS } from '@/state/tree';
+import { activeEnvironment } from '@/state/variables';
+import { addEnvironment, useEnvironmentsView } from './actions';
+import { EnvironmentEditor } from './EnvironmentEditor';
+import { EnvironmentPicker } from './EnvironmentPicker';
+import { EnvironmentsView } from './EnvironmentsView';
+import { english } from './english';
+import { VariablesPanel } from './VariablesPanel';
+
+export const environments: Feature = {
+  id: 'environments',
+  english,
+  sidebar: [
+    {
+      id: 'environments',
+      title: () => t('Môi trường'),
+      icon: Layers,
+      order: 20,
+      component: EnvironmentsView,
+    },
+  ],
+  title: [{ id: 'environment', order: 10, component: EnvironmentPicker }],
+  sidePanels: [
+    {
+      id: 'variables',
+      title: () => t('Biến'),
+      icon: Braces,
+      order: 20,
+      accepts: (tab) => tab?.type === 'item',
+      component: VariablesPanel,
+    },
+  ],
+  commands: [
+    {
+      id: 'environment.choose',
+      title: () => t('Chọn môi trường'),
+      shortcut: 'Mod+E',
+      icon: Layers,
+      run: () => useEnvironmentsView.setState({ picking: true }),
+    },
+    {
+      id: 'environment.edit',
+      title: () => t('Sửa môi trường đang dùng'),
+      icon: Pencil,
+      enabled: () => activeEnvironment() !== null,
+      run: () => {
+        const id = activeEnvironment();
+        if (id) openItem(id);
+      },
+    },
+    {
+      id: 'environment.new',
+      title: () => t('Môi trường mới'),
+      icon: Layers,
+      run: addEnvironment,
+    },
+    {
+      id: 'environment.globals',
+      title: () => t('Mở biến toàn cục'),
+      icon: Globe,
+      run: () => openItem(GLOBALS),
+    },
+  ],
+  creators: [
+    {
+      id: 'environment',
+      title: () => t('Môi trường'),
+      icon: Layers,
+      order: 30,
+      command: 'environment.new',
+      run: addEnvironment,
+    },
+  ],
+  editors: { environment: EnvironmentEditor },
+};

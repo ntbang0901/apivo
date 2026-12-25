@@ -1,0 +1,121 @@
+.content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  padding: 0 4px 4px;
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: var(--row);
+  padding-right: 4px;
+  border-radius: var(--radius);
+}
+
+.row:hover {
+  background: var(--surface-3);
+}
+
+.current {
+  background: var(--surface-3);
+  font-weight: 600;
+}
+
+.current::before {
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  left: 0;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--accent);
+  content: '';
+}
+
+.use {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 30px;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--border-strong);
+}
+
+.use:hover {
+  color: var(--text-2);
+}
+
+.used,
+.used:hover {
+  color: var(--accent);
+}
+
+.open {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  font-weight: inherit;
+  text-align: left;
+}
+
+.open svg {
+  flex: none;
+}
+
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.broken {
+  color: var(--warn);
+}
+
+.more {
+  opacity: 0;
+}
+
+.row:hover .more,
+.more:focus-within,
+.more:has([data-popup-open]) {
+  opacity: 1;
+}
+
+.globals {
+  margin-top: 6px;
+}
+
+.globals .open {
+  padding-left: 8px;
+}
+
+.globals::after {
+  position: absolute;
+  top: -4px;
+  right: 6px;
+  left: 6px;
+  height: 1px;
+  background: var(--border);
+  content: '';
+}

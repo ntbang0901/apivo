@@ -1,0 +1,52 @@
+import type { Dictionary } from '@/i18n';
+
+export const english: Dictionary = {
+  'Biến lấy từ môi trường khác': 'Variables from another environment',
+  'Đặt riêng một biến thì môi trường này dùng giá trị ở bảng trên.':
+    'Define a variable yourself and this environment uses the value in the table above.',
+  'Đặt riêng': 'Override',
+  'Môi trường mới': 'New environment',
+  'Không màu': 'No color',
+  Màu: 'Color',
+  'Môi trường': 'Environments',
+  'Chọn môi trường': 'Choose environment',
+  'Sửa môi trường đang dùng': 'Edit the active environment',
+  'Mở biến toàn cục': 'Open globals',
+  'Không có môi trường': 'No environment',
+  'Môi trường: {name}': 'Environment: {name}',
+  'Lọc theo tên': 'Filter by name',
+  'Chưa có môi trường': 'No environments yet',
+  'Tạo môi trường': 'Create environment',
+  'Mỗi môi trường giữ một bộ giá trị, ví dụ địa chỉ server khi thử và khi chạy thật.':
+    'Each environment holds one set of values, such as the server address for testing or for production.',
+  'Thôi dùng': 'Stop using',
+  'Dùng môi trường này': 'Use this environment',
+  'Dùng {name}': 'Use {name}',
+  'Tìm biến': 'Find a variable',
+  'Request này dùng': 'Used by this request',
+  'Có biến cùng tên ở nơi được ưu tiên hơn': 'A variable with the same name takes priority',
+  'Bí mật': 'Secret',
+  trống: 'empty',
+  'Chưa có biến nào': 'No variables yet',
+  'Viết {place} trong URL, header hoặc body, rồi đặt giá trị cho nó ở đây.':
+    'Write {place} in the URL, a header or the body, then set its value here.',
+  'Chuyển lên': 'Move up',
+  'Chuyển xuống': 'Move down',
+  'Không dùng môi trường': 'No environment',
+  'Sửa “{name}”': 'Edit “{name}”',
+  Đỏ: 'Red',
+  Cam: 'Orange',
+  Vàng: 'Yellow',
+  Lục: 'Green',
+  Ngọc: 'Teal',
+  Lam: 'Blue',
+  Tím: 'Purple',
+  Hồng: 'Pink',
+  'Tên môi trường': 'Environment name',
+  'Mọi request trong workspace đều dùng được các biến này. Khi collection hoặc môi trường có biến cùng tên thì biến đó được dùng.':
+    'Every request in the workspace can use these variables. A variable with the same name in a collection or environment wins.',
+  'Lấy thêm biến từ': 'Take more variables from',
+  'Không lấy': 'None',
+  'Ví dụ: server thử nghiệm, dữ liệu xóa mỗi đêm':
+    'For example: staging server, data is wiped every night',
+};

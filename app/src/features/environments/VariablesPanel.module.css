@@ -1,0 +1,90 @@
+.filter {
+  padding: 8px 10px 4px;
+}
+
+.group {
+  padding: 4px 6px;
+}
+
+.group + .group {
+  border-top: 1px solid var(--border);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 4px 0 6px;
+}
+
+.title {
+  flex: 1;
+  overflow: hidden;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(80px, 2fr) minmax(0, 3fr);
+  gap: 0 10px;
+  width: 100%;
+  min-height: 26px;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  text-align: left;
+}
+
+.row:hover {
+  background: var(--surface-2);
+}
+
+.name,
+.value {
+  min-width: 0;
+  overflow: hidden;
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.value {
+  color: var(--text-2);
+}
+
+.value em {
+  color: var(--text-3);
+  font-family: var(--font);
+  font-style: normal;
+}
+
+.value svg {
+  margin-right: 4px;
+  vertical-align: -1px;
+}
+
+.origin {
+  grid-column: 2;
+  overflow: hidden;
+  color: var(--text-3);
+  font-size: var(--text-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.missing {
+  color: var(--error);
+  font-size: var(--text-sm);
+}
+
+.hidden .name,
+.hidden .value {
+  color: var(--text-3);
+  text-decoration: line-through;
+}

@@ -1,0 +1,54 @@
+import { describe, expect, it } from 'vitest';
+import { blankBody, blankField, blankPart, blankRequest } from '@/state/blank';
+import { usedNames } from './used';
+
+describe('tên biến mà một request dùng', () => {
+  it('lấy theo thứ tự gặp, mỗi tên một lần', () => {
+    const request = blankRequest({
+      url: '{{host}}/users/:id',
+      params: [blankField({ name: 'page', value: '{{page}}' })],
+      pathParams: [blankField({ name: 'id', value: '{{user}}' })],
+      headers: [blankField({ name: 'X-{{header}}', value: '{{host}}' })],
+      auth: { type: 'bearer', token: '{{token}}' },
+    });
+    expect(usedNames(request)).toEqual(['host', 'page', 'user', 'header', 'token']);
+  });
+
+  it('bỏ qua dòng đã tắt và biến có sẵn', () => {
+    const request = blankRequest({
+      url: 'https://a.test/{{$guid}}',
+      headers: [blankField({ name: 'A', value: '{{off}}', enabled: false })],
+    });
+    expect(usedNames(request)).toEqual([]);
+  });
+
+  it('chỉ xem phần body đang được gửi', () => {
+    const body = {
+      ...blankBody(),
+      text: '{"a": {{raw}}}',
+      form: [blankField({ name: 'a', value: '{{form}}' })],
+      parts: [
+        blankPart({ name: 'a', value: '{{part}}' }),
+        blankPart({ name: 'b', type: 'file', files: ['{{folder}}/b.txt'] }),
+      ],
+      file: '{{file}}',
+      query: '{ user(id: "{{gql}}") }',
+      variables: '{"id": "{{id}}"}',
+    };
+    const names = (type: typeof body.type) => usedNames(blankRequest({ body: { ...body, type } }));
+    expect(names('none')).toEqual([]);
+    expect(names('json')).toEqual(['raw']);
+    expect(names('form')).toEqual(['form']);
+    expect(names('multipart')).toEqual(['part', 'folder']);
+    expect(names('file')).toEqual(['file']);
+    expect(names('graphql')).toEqual(['gql', 'id']);
+  });
+
+  it('tính cả header và xác thực nhận từ cấp trên', () => {
+    const extra = [
+      [blankField({ name: 'A', value: '{{shared}}' })],
+      { type: 'basic', user: '{{me}}' },
+    ];
+    expect(usedNames(blankRequest({ url: '{{host}}' }), extra)).toEqual(['host', 'shared', 'me']);
+  });
+});

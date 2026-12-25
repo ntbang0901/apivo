@@ -1,0 +1,32 @@
+.picker {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 200px;
+  height: var(--control);
+  margin-right: 6px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.picker:hover,
+.picker[data-popup-open] {
+  border-color: var(--border-strong);
+}
+
+.picker[data-none] {
+  color: var(--text-3);
+}
+
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.arrow {
+  flex: none;
+  color: var(--text-3);
+}
