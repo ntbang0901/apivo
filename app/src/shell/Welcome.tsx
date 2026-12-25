@@ -1,15 +1,21 @@
-import { FolderOpen, Plus, X } from 'lucide-react';
-import { call } from '@/engine/client';
-import { formatDate, t } from '@/i18n';
+import { FolderOpen, GraduationCap, Plus, Star, X } from 'lucide-react';
+import type { KnownWorkspace } from '@/engine/api';
+import { t } from '@/i18n';
+import { formatAgo } from '@/i18n/ago';
 import { platform } from '@/platform';
 import { openWorkspace, useSession } from '@/state/session';
+import { inUse, useKnown } from '@/state/workspaces';
 import { Button, IconButton } from '@/ui/Button';
+import { ContextMenu } from '@/ui/Menu';
 import { Banner } from '@/ui/Notice';
 import styles from './Welcome.module.css';
+import { WorkspaceMark } from './WorkspaceMark';
+import { forget, locate, workspaceMenu } from './workspaceActions';
 import { pickAndOpen, startCreating } from './workspaces';
 
 export function Welcome() {
-  const { recent, problem } = useSession();
+  const problem = useSession((state) => state.problem);
+  const list = inUse(useKnown((state) => state.list));
   return (
     <main className={styles.page}>
       <div
@@ -36,41 +42,63 @@ export function Welcome() {
           <Button icon={FolderOpen} onClick={() => void pickAndOpen()}>
             {t('Mở thư mục')}
           </Button>
+          <Button icon={GraduationCap} onClick={() => void startCreating('playground')}>
+            {t('Học thử')}
+          </Button>
         </div>
-        {recent.length > 0 && <Recent />}
+        {list.length > 0 && <Recent list={list} />}
       </div>
     </main>
   );
 }
 
-function Recent() {
-  const recent = useSession((state) => state.recent);
-  const forget = async (id: string) => {
-    await call('workspace.forget', { id });
-    useSession.setState({ recent: recent.filter((workspace) => workspace.id !== id) });
-  };
+function Recent({ list }: { list: KnownWorkspace[] }) {
   return (
     <section aria-labelledby="recent">
       <h2 id="recent" className={styles.heading}>
         {t('Mở gần đây')}
       </h2>
       <ul className={styles.list}>
-        {recent.map(({ id, name, path, openedAt }) => (
-          <li key={id} className={styles.item}>
-            <button type="button" className={styles.open} onClick={() => void openWorkspace(path)}>
-              <span className={styles.title}>{name}</span>
-              <span className={styles.path}>{path}</span>
-              <span className={styles.when}>{formatDate(openedAt, { dateStyle: 'medium' })}</span>
-            </button>
-            <IconButton
-              label={t('Bỏ khỏi danh sách, không xóa file')}
-              icon={X}
-              size="sm"
-              onClick={() => void forget(id)}
-            />
-          </li>
+        {list.map((known) => (
+          <Item key={known.id} known={known} />
         ))}
       </ul>
     </section>
+  );
+}
+
+function Item({ known }: { known: KnownWorkspace }) {
+  const { name, path, openedAt, starred, look, presence } = known;
+  const isMissing = presence === 'missing';
+  return (
+    <ContextMenu items={() => workspaceMenu(known)}>
+      <li className={styles.item}>
+        <button
+          type="button"
+          className={styles.open}
+          onClick={() => void (isMissing ? locate(known) : openWorkspace(path))}
+        >
+          <WorkspaceMark name={name} look={look} />
+          <span className={styles.title}>
+            <span>{name}</span>
+            {starred && <Star size={12} aria-label={t('Có sao')} />}
+          </span>
+          <span className={styles.path}>{path}</span>
+          <span className={styles.when}>
+            {isMissing ? (
+              <span className={styles.missing}>{t('Không thấy, bấm để tìm lại')}</span>
+            ) : (
+              formatAgo(openedAt)
+            )}
+          </span>
+        </button>
+        <IconButton
+          label={t('Bỏ khỏi danh sách, không xóa file')}
+          icon={X}
+          size="sm"
+          onClick={() => void forget(known)}
+        />
+      </li>
+    </ContextMenu>
   );
 }

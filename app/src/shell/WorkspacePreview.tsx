@@ -1,0 +1,110 @@
+import { ExternalLink, FolderOpen, FolderSearch, ListX, Star, StarOff } from 'lucide-react';
+import { type ReactNode, useEffect } from 'react';
+import type { KnownWorkspace } from '@/engine/api';
+import { formatNumber, t } from '@/i18n';
+import { formatAgo } from '@/i18n/ago';
+import { platform } from '@/platform';
+import { loadDetails, useDetails } from '@/state/workspaces';
+import { Button } from '@/ui/Button';
+import { WorkspaceMark } from './WorkspaceMark';
+import styles from './WorkspacePreview.module.css';
+import { forget, isCurrent, locate, setStar } from './workspaceActions';
+
+/** Lướt nhanh qua cả danh sách thì không đọc từng thư mục. */
+const PAUSE = 120;
+
+interface Props {
+  known: KnownWorkspace;
+  onOpen: (apart: boolean) => void;
+  /** Phím mũi tên trái đưa người dùng về ô tìm. */
+  onBack: () => void;
+  /** Việc vừa chọn cần thấy cửa sổ, nên khung này phải đóng. */
+  onLeave: () => void;
+}
+
+export function WorkspacePreview({ known, onOpen, onBack, onLeave }: Props) {
+  const { id, name, path, look, openedAt, starred, presence, branch } = known;
+  const details = useDetails((state) => state[id]);
+  const isMissing = presence === 'missing';
+  useEffect(() => {
+    if (isMissing) return;
+    const timer = setTimeout(() => void loadDetails(id), PAUSE);
+    return () => clearTimeout(timer);
+  }, [id, isMissing]);
+  const number = (value: number | undefined) => (value === undefined ? '…' : formatNumber(value));
+  return (
+    <section
+      className={styles.preview}
+      aria-label={t('Xem trước {name}', { name })}
+      onKeyDown={(event) => event.key === 'ArrowLeft' && onBack()}
+    >
+      <header className={styles.header}>
+        <WorkspaceMark name={name} look={look} size="md" />
+        <h3 className={styles.name}>{name}</h3>
+      </header>
+      <p className={`mono selectable ${styles.path}`}>{path}</p>
+      {isMissing ? (
+        <p className={styles.missing}>
+          {t('Không thấy thư mục này nữa. Có thể nó đã bị dời đi, đổi tên hoặc xóa.')}
+        </p>
+      ) : (
+        <dl className={styles.facts}>
+          <Fact name={t('Dùng lần cuối')}>{formatAgo(openedAt)}</Fact>
+          <Fact name={t('Collection')}>{number(details?.collections)}</Fact>
+          <Fact name={t('Request')}>{number(details?.requests)}</Fact>
+          <Fact name={t('Môi trường')}>{number(details?.environments)}</Fact>
+          {branch && <Fact name={t('Nhánh Git')}>{branch}</Fact>}
+          {branch && (
+            <Fact name={t('File chưa commit')}>{number(details?.changes ?? undefined)}</Fact>
+          )}
+        </dl>
+      )}
+      <div className={styles.actions}>
+        {isMissing ? (
+          <>
+            <Button
+              icon={FolderSearch}
+              onClick={() => {
+                onLeave();
+                void locate(known);
+              }}
+            >
+              {t('Tìm lại thư mục…')}
+            </Button>
+            <Button icon={ListX} onClick={() => void forget(known)}>
+              {t('Bỏ khỏi danh sách')}
+            </Button>
+          </>
+        ) : (
+          <>
+            {!isCurrent(known) && (
+              <Button variant="primary" onClick={() => onOpen(false)}>
+                {t('Mở')}
+              </Button>
+            )}
+            {platform.openWindow && (
+              <Button icon={ExternalLink} onClick={() => onOpen(true)}>
+                {t('Mở ở cửa sổ mới')}
+              </Button>
+            )}
+            <Button icon={FolderOpen} onClick={() => void platform.reveal(path)}>
+              {t('Xem trong thư mục')}
+            </Button>
+          </>
+        )}
+        <Button icon={starred ? StarOff : Star} onClick={() => void setStar(known, !starred)}>
+          {starred ? t('Bỏ sao') : t('Gắn sao')}
+        </Button>
+      </div>
+    </section>
+  );
+}
+
+function Fact({ name, children }: { name: string; children: ReactNode }) {
+  return (
+    <div>
+      <dt>{name}</dt>
+      <dd>{children}</dd>
+    </div>
+  );
+}

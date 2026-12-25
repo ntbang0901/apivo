@@ -96,7 +96,9 @@
 .open {
   display: grid;
   flex: 1;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+  gap: 0 10px;
+  align-items: center;
   min-width: 0;
   padding: 7px 10px;
   border: 0;
@@ -105,9 +107,28 @@
   text-align: left;
 }
 
+.open > :first-child {
+  grid-row: 1 / span 2;
+}
+
 .title {
-  grid-area: 1 / 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
   font-weight: 600;
+}
+
+.title span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.title svg {
+  flex: none;
+  color: var(--warn);
+  fill: currentcolor;
 }
 
 .path,
@@ -117,12 +138,12 @@
 }
 
 .path {
-  grid-area: 2 / 1 / auto / span 2;
+  grid-area: 2 / 2 / auto / span 2;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.when {
-  grid-area: 1 / 2;
+.missing {
+  color: var(--warn);
 }

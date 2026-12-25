@@ -6,6 +6,7 @@ import { showArea, useDrawer, useSidebar, useSidePanel } from './areas';
 import { DrawerArea } from './DrawerArea';
 import { EditorArea } from './EditorArea';
 import { FoldingPanel } from './FoldingPanel';
+import { LostFolder } from './LostFolder';
 import { Rail } from './Rail';
 import { contributions } from './registry';
 import { Sidebar } from './Sidebar';
@@ -24,6 +25,7 @@ export function Window() {
   return (
     <div className={styles.window}>
       <TitleBar />
+      <LostFolder />
       <div className={styles.body}>
         <Rail />
         <Group className={styles.columns}>

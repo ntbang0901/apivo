@@ -54,6 +54,8 @@ export interface Platform {
   pickFiles(options: PickOptions & { many?: boolean; types?: FileTypes[] }): Promise<string[]>;
   pickSavePath(options: PickOptions & { name: string }): Promise<string | null>;
   openExternal(url: string): Promise<void>;
+  /** Mở một cửa sổ nữa với workspace ở thư mục này. Thiếu nghĩa là nơi app chạy chưa mở thêm được. */
+  openWindow?: (path: string) => void;
   /** Mở thư mục chứa file trong Finder hoặc trình quản lý file. */
   reveal(path: string): Promise<void>;
   copy(text: string): Promise<void>;

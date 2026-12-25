@@ -1,0 +1,31 @@
+.plan {
+  display: grid;
+  gap: 16px;
+}
+
+.part {
+  display: grid;
+  gap: 4px;
+}
+
+.part h3 {
+  font-weight: 600;
+}
+
+.part ul {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--text-2);
+}
+
+.part ul:empty {
+  display: none;
+}
+
+.part p {
+  color: var(--text-2);
+}
+
+.path {
+  overflow-wrap: anywhere;
+}

@@ -1,4 +1,4 @@
-import { FolderOpen, Search, Settings, SquarePlus } from 'lucide-react';
+import { FolderOpen, FolderSync, House, Search, Settings, SquarePlus } from 'lucide-react';
 import { call } from '@/engine/client';
 import { t } from '@/i18n';
 import { useDocs } from '@/state/docs';
@@ -8,6 +8,7 @@ import { openSettings } from '@/state/settingsPage';
 import {
   activeItem,
   allTabs,
+  openTab,
   reopenClosedTab,
   selectAt,
   selectNeighbour,
@@ -19,7 +20,9 @@ import { openPalette } from './CommandPalette';
 import { closeTabs } from './closing';
 import { ItemLabel, ItemTab } from './ItemTab';
 import type { Command, Feature } from './registry';
+import { HOME, HomeLabel, StartPage } from './StartPage';
 import { save, saveAs } from './saving';
+import { useSwitcher } from './WorkspaceSwitcher';
 import { pickAndOpen, startCreating } from './workspaces';
 
 const ZOOM = { min: 60, max: 200, step: 10 };
@@ -70,6 +73,13 @@ const commands: Command[] = [
     hidden: true,
     menu: ['view', 110],
     run: () => openPalette('>'),
+  },
+  {
+    id: 'app.home',
+    title: () => t('Trang chủ'),
+    icon: House,
+    menu: ['view', 120],
+    run: () => openTab(HOME),
   },
   {
     id: 'app.settings',
@@ -205,6 +215,14 @@ const commands: Command[] = [
     run: () => changeSettings({ zoom: 100 }),
   },
   {
+    id: 'workspace.switch',
+    title: () => t('Đổi workspace'),
+    shortcut: 'Mod+Shift+O',
+    icon: FolderSync,
+    menu: ['file', 190],
+    run: () => useSwitcher.setState({ open: true }),
+  },
+  {
     id: 'workspace.create',
     title: () => t('Tạo workspace'),
     icon: SquarePlus,
@@ -215,7 +233,7 @@ const commands: Command[] = [
   {
     id: 'workspace.open',
     title: () => t('Mở thư mục'),
-    shortcut: 'Mod+O',
+    shortcut: 'Mod+Alt+O',
     icon: FolderOpen,
     anywhere: true,
     menu: ['file', 210],
@@ -261,5 +279,6 @@ export const shell: Feature = {
       component: ItemTab,
       label: ItemLabel,
     },
+    { type: 'home', component: StartPage, label: HomeLabel },
   ],
 };

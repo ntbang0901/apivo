@@ -19,9 +19,12 @@ export function useActiveEnvironment(): string | null {
   return useTree((state) => (id && state.nodes[id] ? id : null));
 }
 
+/** Chọn "không dùng môi trường nào" cũng là đã chọn, nên được ghi khác với chưa chọn bao giờ. */
 export function chooseEnvironment(id: string | null): void {
-  remember(KEY, id);
+  remember(KEY, id ?? '');
 }
+
+export const hasChosenEnvironment = (): boolean => recall<string | null>(KEY, null) !== null;
 
 const useCache = create<{ lists: Record<string, VisibleVariable[]>; version: number }>(() => ({
   lists: {},

@@ -35,7 +35,15 @@ export async function startBridge(kept?: string): Promise<Bridge> {
       join(root, 'dist'),
       '--stop-with-stdin',
     ],
-    { stdio: ['pipe', 'pipe', 'inherit'] },
+    {
+      stdio: ['pipe', 'pipe', 'inherit'],
+      // Test không bao giờ được đụng tới thư mục nhà hay thùng rác thật của máy.
+      env: {
+        ...process.env,
+        HOME: join(folder, 'nha'),
+        S1POST_TRASH: join(folder, 'thung-rac'),
+      },
+    },
   );
   const url = await new Promise<string>((done, fail) => {
     child.once('error', fail);

@@ -1,22 +1,57 @@
+import { House } from 'lucide-react';
+import { t } from '@/i18n';
+import { useDocs } from '@/state/docs';
+import type { TabData } from '@/state/tabs';
+import { useTree } from '@/state/tree';
 import { Button } from '@/ui/Button';
 import { Kbd } from '@/ui/Kbd';
+import { FirstSteps } from './FirstSteps';
 import { contributions, findCommand } from './registry';
+import { Continue, OtherWorkspaces } from './StartLists';
 import styles from './StartPage.module.css';
 import { shortcutOf } from './shortcuts';
 
-const USEFUL = [
-  'app.search',
-  'request.send',
-  'file.save',
-  'tab.reopen',
-  'view.sidebar',
-  'view.drawer',
-];
+const USEFUL = ['app.search', 'request.send', 'file.save', 'workspace.switch', 'tab.reopen'];
 
-/** Hiện khi không có tab nào mở. */
+export const HOME: TabData = { type: 'home', id: 'home' };
+
+/** Trang chủ, cũng là thứ hiện ra khi không có tab nào mở. */
 export function StartPage() {
+  const isEmpty = useTree(
+    ({ collections, environments }) => collections.length + environments.length === 0,
+  );
+  const hasDrafts = useDocs(({ docs }) => Object.keys(docs).length > 0);
   return (
     <div className={styles.page}>
+      {isEmpty && !hasDrafts ? (
+        <FirstSteps />
+      ) : (
+        <div className={styles.columns}>
+          <Continue />
+          <div className={styles.side}>
+            <Creators />
+            <OtherWorkspaces />
+            <Shortcuts />
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function HomeLabel() {
+  return (
+    <>
+      <House size={14} aria-hidden />
+      <span>{t('Trang chủ')}</span>
+    </>
+  );
+}
+
+function Creators() {
+  return (
+    <section>
+      <h2 className={styles.heading}>{t('Tạo mới')}</h2>
       <div className={styles.creators}>
         {contributions('creators').map(({ id, title, icon, run }) => (
           <Button key={id} icon={icon} onClick={() => void run()}>
@@ -24,6 +59,14 @@ export function StartPage() {
           </Button>
         ))}
       </div>
+    </section>
+  );
+}
+
+function Shortcuts() {
+  return (
+    <section>
+      <h2 className={styles.heading}>{t('Phím tắt hay dùng')}</h2>
       <dl className={styles.keys}>
         {USEFUL.map((id) => {
           const command = findCommand(id);
@@ -40,6 +83,6 @@ export function StartPage() {
           );
         })}
       </dl>
-    </div>
+    </section>
   );
 }

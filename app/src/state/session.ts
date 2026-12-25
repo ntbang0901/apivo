@@ -1,12 +1,17 @@
 import { create } from 'zustand';
-import type { AppInfo, KnownWorkspace, WorkspaceInfo } from '@/engine/api';
+import type { AppInfo, Template, WorkspaceInfo } from '@/engine/api';
 import { call, enterWorkspace, errorMessage, listen } from '@/engine/client';
+import { t } from '@/i18n';
+import { toast, toastError } from '@/ui/toast';
 import { checkDrafts, fillDrafts } from './docs';
 import { dispatch, onEngine } from './events';
 import { writeNow } from './later';
 import { fillMemory, recall, remember } from './memory';
+import { readOwn, writeOwn } from './own';
 import { loadSettings } from './settings';
 import { fillTree } from './tree';
+import { chooseEnvironment, hasChosenEnvironment } from './variables';
+import { loadKnown } from './workspaces';
 
 const LAST = 'lastWorkspace';
 
@@ -14,77 +19,136 @@ export const useSession = create<{
   phase: 'starting' | 'welcome' | 'open' | 'failed';
   app: AppInfo | null;
   workspace: WorkspaceInfo | null;
-  recent: KnownWorkspace[];
+  /** Thư mục của workspace đang mở không còn ở chỗ cũ. */
+  lost: boolean;
   /** Vì sao không mở được app hoặc workspace. */
   problem: string | null;
-}>(() => ({ phase: 'starting', app: null, workspace: null, recent: [], problem: null }));
+}>(() => ({ phase: 'starting', app: null, workspace: null, lost: false, problem: null }));
 
-export async function start(): Promise<void> {
+let listening = false;
+
+/** `asked` là thư mục mà cửa sổ này được mở ra để làm việc cùng. */
+export async function start(asked: string | null = null): Promise<void> {
   try {
-    listen((envelope) => dispatch(envelope, useSession.getState().workspace?.id ?? null));
+    if (!listening) {
+      listen((envelope) => dispatch(envelope, useSession.getState().workspace?.id ?? null));
+      window.addEventListener('focus', lookAround);
+      listening = true;
+    }
     const [app, states] = await Promise.all([call('app.info'), call('state.all'), loadSettings()]);
     fillMemory(states);
     useSession.setState({ app });
-    const last = recall<string | null>(LAST, null, 'app');
-    if (last && (await isWorkspace(last))) await openWorkspace(last);
+    // Tải lại một cửa sổ thì vẫn ở workspace của nó, dù cửa sổ khác vừa mở cái khác.
+    const last = asked ?? readOwn(LAST) ?? recall<string | null>(LAST, null, 'app');
+    if (last) await openWorkspace(last);
     else await welcome();
   } catch (error) {
     useSession.setState({ phase: 'failed', problem: errorMessage(error) });
   }
 }
 
-export async function isWorkspace(path: string): Promise<boolean> {
-  return (await call('workspace.inspect', { path })).isWorkspace;
-}
-
 async function welcome(problem: string | null = null): Promise<void> {
-  const recent = await call('workspace.list');
-  useSession.setState({ phase: 'welcome', workspace: null, recent, problem });
+  await loadKnown();
+  useSession.setState({ phase: 'welcome', workspace: null, lost: false, problem });
 }
 
-export async function openWorkspace(path: string): Promise<void> {
+/** Mở một thư mục. Hỏng thì ở lại chỗ đang làm và cho biết vì sao. */
+export async function openWorkspace(path: string): Promise<boolean> {
+  const before = useSession.getState().workspace;
+  if (before?.path === path && !useSession.getState().lost) return true;
   try {
     await enter(await call('workspace.open', { path }));
+    return true;
   } catch (error) {
-    await welcome(errorMessage(error));
+    if (useSession.getState().phase === 'open') toastError(t('Chưa mở được workspace'), error);
+    else await welcome(errorMessage(error));
+    return false;
   }
 }
 
-export async function createWorkspace(path: string, name: string): Promise<void> {
-  await enter(await call('workspace.create', { path, name }));
+export async function createWorkspace(
+  path: string,
+  name: string,
+  template?: Template,
+): Promise<void> {
+  const params = template ? { path, name, template } : { path, name };
+  await enter(await call('workspace.create', params));
 }
 
 async function enter(workspace: WorkspaceInfo): Promise<void> {
   await writeNow();
   // Bỏ cây cũ xuống trước, để không khung nào vẽ dữ liệu của workspace này bằng tab của workspace kia.
-  useSession.setState({ phase: 'starting', workspace: null });
+  const left = useSession.getState().workspace;
+  useSession.setState({ phase: 'starting', workspace: null, lost: false });
+  if (left) await call('workspace.close').catch(() => {});
   enterWorkspace(workspace.id);
-  const [tree, states, drafts, recent] = await Promise.all([
+  const [tree, states, drafts] = await Promise.all([
     call('workspace.tree'),
     call('state.all'),
     call('draft.list'),
-    call('workspace.list'),
+    loadKnown(),
   ]);
-  fillMemory(states);
+  fillMemory(states, workspace.id);
   fillTree(tree);
   fillDrafts(drafts as Parameters<typeof fillDrafts>[0]);
+  if (workspace.environment && !hasChosenEnvironment()) chooseEnvironment(workspace.environment);
   remember(LAST, workspace.path, 'app');
-  useSession.setState({ phase: 'open', workspace, recent, problem: null });
+  writeOwn(LAST, workspace.path);
+  useSession.setState({ phase: 'open', workspace, problem: null });
   void checkDrafts();
 }
 
 export async function closeWorkspace(): Promise<void> {
-  remember(LAST, null, 'app');
   await writeNow();
   await call('workspace.close');
-  enterWorkspace(null);
-  await welcome();
+  await leave();
 }
 
+async function leave(problem: string | null = null): Promise<void> {
+  remember(LAST, null, 'app');
+  writeOwn(LAST, null);
+  enterWorkspace(null);
+  await welcome(problem);
+}
+
+/** Hỏi lại phần ruột về workspace đang mở. Thư mục bị dời đi thì phần ruột báo bằng một tin riêng. */
+async function refresh(): Promise<void> {
+  const before = useSession.getState().workspace;
+  if (!before) return;
+  const workspace = await call('workspace.info');
+  if (useSession.getState().workspace?.id === workspace.id) {
+    useSession.setState({ workspace, lost: false });
+  }
+}
+
+/** Người dùng hay dời thư mục ở Finder rồi quay lại app. */
+function lookAround(): void {
+  if (useSession.getState().phase === 'open') refresh().catch(() => {});
+}
+
+onEngine('workspaceChanged', () => void refresh().catch(() => {}));
+onEngine('workspaceLost', () => useSession.setState({ lost: true }));
+onEngine('workspaceMoved', async ({ path }) => {
+  try {
+    await enter(await call('workspace.open', { path }));
+  } catch (error) {
+    toastError(t('Chưa mở được workspace'), error);
+  }
+});
+onEngine('workspaceRemoved', async () => {
+  const name = useSession.getState().workspace?.name ?? '';
+  // Workspace đã mất nên những gì còn chờ ghi không còn chỗ để ghi nữa.
+  await writeNow();
+  await leave();
+  toast(t('Đã xóa workspace {name}', { name }));
+});
 onEngine('resync', async () => {
   const { workspace } = useSession.getState();
   if (!workspace) return;
   // Phần ruột có thể vừa khởi động lại, lúc đó nó không còn giữ workspace nào.
   const open = await call('workspace.info').catch(() => null);
-  if (!open) await openWorkspace(workspace.path);
+  if (!open) {
+    useSession.setState({ workspace: null });
+    await openWorkspace(workspace.path);
+  }
 });

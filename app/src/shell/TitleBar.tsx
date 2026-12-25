@@ -1,35 +1,36 @@
-import {
-  FolderOpen,
-  PanelBottom,
-  PanelLeft,
-  PanelRight,
-  Search,
-  Settings,
-  SquarePlus,
-} from 'lucide-react';
+import { House, PanelBottom, PanelLeft, PanelRight, Search, Settings } from 'lucide-react';
 import { t } from '@/i18n';
 import { platform } from '@/platform';
-import { closeWorkspace, openWorkspace, useSession } from '@/state/session';
+import { useTabs } from '@/state/tabs';
 import { IconButton } from '@/ui/Button';
 import { Kbd } from '@/ui/Kbd';
-import { Menu } from '@/ui/Menu';
 import { useDrawer, useSidebar, useSidePanel } from './areas';
 import { contributions, runCommand } from './registry';
 import { useShortcut } from './shortcuts';
 import styles from './TitleBar.module.css';
-import { pickAndOpen, startCreating } from './workspaces';
+import { WorkspaceSwitcher } from './WorkspaceSwitcher';
 
 export function TitleBar() {
   const [sidebar] = useSidebar();
   const [drawer] = useDrawer();
   const [sidePanel] = useSidePanel();
+  const atHome = useTabs(({ active }) => active?.type === 'home');
   return (
     <header
       className={styles.bar}
       data-tauri-drag-region
       data-traffic-lights={platform.hasTrafficLights || undefined}
     >
-      <WorkspaceMenu />
+      <div className={styles.place}>
+        <IconButton
+          label={t('Trang chủ')}
+          icon={House}
+          active={atHome}
+          shortcut={useShortcut('app.home')}
+          onClick={() => runCommand('app.home')}
+        />
+        <WorkspaceSwitcher />
+      </div>
       <SearchButton />
       <div className={styles.tools}>
         {contributions('title').map(({ id, component: Item }) => (
@@ -64,34 +65,6 @@ export function TitleBar() {
         />
       </div>
     </header>
-  );
-}
-
-function WorkspaceMenu() {
-  const { workspace, recent } = useSession();
-  const others = recent.filter(({ id }) => id !== workspace?.id);
-  return (
-    <Menu
-      items={() => [
-        { heading: workspace?.name ?? '', detail: workspace?.path },
-        others.length > 0 && '-',
-        ...others.slice(0, 8).map(({ name, path }) => ({
-          label: name,
-          hint: path.split('/').at(-1),
-          onSelect: () => void openWorkspace(path),
-        })),
-        others.length > 0 && '-',
-        { label: t('Tạo workspace…'), icon: SquarePlus, onSelect: () => void startCreating() },
-        { label: t('Mở thư mục…'), icon: FolderOpen, onSelect: () => void pickAndOpen() },
-        '-',
-        { label: t('Đóng workspace'), onSelect: () => void closeWorkspace() },
-      ]}
-    >
-      <button type="button" className={styles.workspace}>
-        <span className={styles.stamp} aria-hidden />
-        <span className={styles.name}>{workspace?.name}</span>
-      </button>
-    </Menu>
   );
 }
 

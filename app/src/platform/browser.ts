@@ -18,6 +18,12 @@ export const browserPlatform: Platform = {
   async openExternal(url) {
     window.open(url, '_blank', 'noopener,noreferrer');
   },
+  openWindow(path) {
+    const token = sessionStorage.getItem('token') ?? '';
+    const hash = new URLSearchParams({ token, workspace: path });
+    // Trang mới không được nối với trang này, nếu không nó chép luôn cả tab đang mở.
+    window.open(`${location.pathname}#${hash}`, '_blank', 'noopener');
+  },
   async reveal(path) {
     toast(t('Đường dẫn của file'), { description: path });
   },

@@ -1,0 +1,141 @@
+import type { ReactNode } from 'react';
+import type { TreeNode } from '@/engine/api';
+import { t } from '@/i18n';
+import { formatAgo } from '@/i18n/ago';
+import { type OpenDoc, useDocs } from '@/state/docs';
+import { useRecentItems } from '@/state/recent';
+import { openWorkspace, useSession } from '@/state/session';
+import { openItem } from '@/state/tabs';
+import { nameOf, pathTo, useTree } from '@/state/tree';
+import { inUse, lastPart, useKnown } from '@/state/workspaces';
+import { Button } from '@/ui/Button';
+import { MethodLabel } from '@/ui/Labels';
+import { ContextMenu } from '@/ui/Menu';
+import { ItemIcon } from './ItemIcon';
+import { runCommand } from './registry';
+import styles from './StartPage.module.css';
+import { shownName } from './saving';
+import { WorkspaceMark } from './WorkspaceMark';
+import { workspaceMenu } from './workspaceActions';
+
+const RECENT = 10;
+const OTHERS = 5;
+
+interface RowProps {
+  picture: ReactNode;
+  name: string;
+  detail: string;
+  when?: string;
+  onOpen: () => void;
+}
+
+function Row({ picture, name, detail, when, onOpen }: RowProps) {
+  return (
+    <li>
+      <button type="button" className={styles.row} onClick={onOpen}>
+        <span className={styles.picture}>{picture}</span>
+        <span className={styles.name}>{name}</span>
+        <span className={styles.detail}>{detail}</span>
+        {when && <span className={styles.when}>{when}</span>}
+      </button>
+    </li>
+  );
+}
+
+/** Những gì đang làm dở, để quay lại chỉ bằng một lần bấm. */
+export function Continue() {
+  const docs = useDocs((state) => state.docs);
+  const nodes = useTree((state) => state.nodes);
+  const items = useRecentItems();
+  const drafts = Object.values(docs).filter(({ dirty, saved }) => dirty || !saved);
+  const recent = items
+    .filter(({ id }) => nodes[id] && !drafts.some((draft) => draft.id === id))
+    .slice(0, RECENT);
+  const where = (id: string | null) =>
+    id
+      ? pathTo(id, nodes)
+          .map((node) => node.name)
+          .join(' › ')
+      : '';
+  return (
+    <div className={styles.main}>
+      {drafts.length > 0 && (
+        <section>
+          <h2 className={styles.heading}>{t('Chưa lưu')}</h2>
+          <ul className={styles.list} aria-label={t('Chưa lưu')}>
+            {drafts.map((open) => (
+              <Row
+                key={open.id}
+                picture={<DraftIcon open={open} node={nodes[open.id]} />}
+                name={nameOf({ id: open.id, name: shownName(open) })}
+                detail={where(nodes[open.id]?.parent ?? open.parent)}
+                onOpen={() => openItem(open.id)}
+              />
+            ))}
+          </ul>
+        </section>
+      )}
+      <section>
+        <h2 className={styles.heading}>{t('Làm tiếp')}</h2>
+        {recent.length > 0 ? (
+          <ul className={styles.list} aria-label={t('Làm tiếp')}>
+            {recent.map(({ id, at }) => {
+              const node = nodes[id] as TreeNode;
+              return (
+                <Row
+                  key={id}
+                  picture={<ItemIcon node={node} column />}
+                  name={nameOf(node)}
+                  detail={where(node.parent)}
+                  when={formatAgo(at)}
+                  onOpen={() => openItem(id)}
+                />
+              );
+            })}
+          </ul>
+        ) : (
+          <p className={styles.none}>
+            {t('Request, collection và môi trường bạn mở sẽ nằm ở đây để quay lại nhanh.')}
+          </p>
+        )}
+      </section>
+    </div>
+  );
+}
+
+function DraftIcon({ open, node }: { open: OpenDoc; node: TreeNode | undefined }) {
+  if (open.doc.kind === 'request') return <MethodLabel method={open.doc.method} short column />;
+  return node && <ItemIcon node={node} column />;
+}
+
+export function OtherWorkspaces() {
+  const current = useSession((state) => state.workspace?.id);
+  const others = inUse(useKnown((state) => state.list)).filter(({ id }) => id !== current);
+  if (others.length === 0) return null;
+  return (
+    <section>
+      <h2 className={styles.heading}>{t('Workspace khác')}</h2>
+      <ul className={styles.list} aria-label={t('Workspace khác')}>
+        {others.slice(0, OTHERS).map((known) => (
+          <li key={known.id}>
+            <ContextMenu items={() => workspaceMenu(known)}>
+              <button
+                type="button"
+                className={styles.row}
+                title={known.path}
+                onClick={() => void openWorkspace(known.path)}
+              >
+                <WorkspaceMark name={known.name} look={known.look} />
+                <span className={styles.name}>{known.name}</span>
+                <span className={styles.detail}>{lastPart(known.path)}</span>
+              </button>
+            </ContextMenu>
+          </li>
+        ))}
+      </ul>
+      <Button size="sm" variant="ghost" onClick={() => runCommand('workspace.manage')}>
+        {t('Tất cả workspace')}
+      </Button>
+    </section>
+  );
+}

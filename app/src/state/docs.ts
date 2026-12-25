@@ -5,7 +5,8 @@ import { t } from '@/i18n';
 import { blankRequest, type DocOf } from './blank';
 import { equal } from './equal';
 import { onEngine } from './events';
-import { writeLater } from './later';
+import { isWaiting, writeLater } from './later';
+import { WINDOW } from './own';
 import { nodeOf } from './tree';
 
 /** Một phần tử đang mở để sửa. */
@@ -32,6 +33,8 @@ export const useDocs = create<DocsState>(() => ({ docs: {}, problems: {} }));
 const SAVE_DELAY = 400;
 const loading = new Map<string, Promise<void>>();
 const saving = new Set<string>();
+/** Những phần tử mà chữ đang hiện là do gõ ở chính cửa sổ này. */
+const typedHere = new Set<string>();
 
 export const docOf = (id: string): OpenDoc | undefined => useDocs.getState().docs[id];
 
@@ -42,18 +45,46 @@ function put(doc: OpenDoc): void {
   }));
 }
 
+const draftKey = (id: string) => `draft ${id}`;
+
 /** Bản nháp được giữ qua những lần tắt app, kể cả khi máy tắt đột ngột. */
 function keep(id: string): void {
-  writeLater(`draft ${id}`, SAVE_DELAY, () => {
+  writeLater(draftKey(id), SAVE_DELAY, () => {
     const open = docOf(id);
     return open && (open.dirty || !open.saved)
-      ? call('draft.save', { id, draft: open as unknown as JsonValue })
-      : call('draft.remove', { id });
+      ? call('draft.save', { id, draft: open as unknown as JsonValue, window: WINDOW })
+      : call('draft.remove', { id, window: WINDOW });
   });
+}
+
+/** Chữ này được gõ ở cửa sổ khác, nên việc tự lưu cũng là của cửa sổ đó. */
+export const isTypedElsewhere = (id: string): boolean => !typedHere.has(id);
+
+/**
+ * Cửa sổ khác vừa ghi hoặc bỏ nháp. Trả về `gone` khi request chưa lưu đã bị bỏ ở đó, để nơi gọi đóng
+ * tab của nó.
+ */
+export async function followDraft(id: string): Promise<'gone' | undefined> {
+  if (isWaiting(draftKey(id))) return;
+  const draft = (await call('draft.read', { id })) as unknown as OpenDoc | null;
+  // Người dùng có thể vừa gõ tiếp ở đây trong lúc đợi.
+  if (isWaiting(draftKey(id))) return;
+  if (draft) {
+    typedHere.delete(id);
+    put(draft);
+    return;
+  }
+  const mine = docOf(id);
+  if (!mine || (mine.saved && !mine.dirty)) return;
+  // Chữ gõ ở đây thì cửa sổ khác không bỏ thay được.
+  if (typedHere.has(id)) keep(id);
+  else if (mine.saved) await readDoc(id);
+  else return 'gone';
 }
 
 export function fillDrafts(drafts: Record<string, JsonValue>): void {
   const docs = Object.values(drafts) as unknown as OpenDoc[];
+  typedHere.clear();
   useDocs.setState({ docs: Object.fromEntries(docs.map((doc) => [doc.id, doc])), problems: {} });
 }
 
@@ -82,6 +113,7 @@ export function newRequest(
 ): string {
   const id = crypto.randomUUID();
   const doc: Doc = { kind: 'request', ...blankRequest(request) };
+  typedHere.add(id);
   put({ id, doc, saved: null, parent, dirty: false, outside: null });
   keep(id);
   return id;
@@ -96,6 +128,7 @@ export function editDoc<K extends Kind>(
   const patch = typeof change === 'function' ? change(open.doc as DocOf<K>) : change;
   const doc = { ...open.doc, ...patch } as Doc;
   if (equal(doc, open.doc)) return;
+  typedHere.add(id);
   put({ ...open, doc, dirty: !equal(doc, open.saved?.doc) });
   keep(id);
 }
@@ -212,6 +245,7 @@ export function detachDoc(id: string): void {
   const open = docOf(id);
   if (!open) return;
   const parent = nodeOf(open.parent) ? open.parent : null;
+  typedHere.add(id);
   put({ ...open, saved: null, parent, dirty: true, outside: null });
   keep(id);
 }
