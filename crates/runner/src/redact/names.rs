@@ -2,7 +2,7 @@
 //! danh sách này.
 
 /// So với phần cuối của tên đã bỏ dấu câu, nên `userPassword` và `x-api-key` đều khớp.
-const ENDINGS: [&str; 32] = [
+const ENDINGS: [&str; 33] = [
     "password",
     "passwd",
     "passphrase",
@@ -14,6 +14,7 @@ const ENDINGS: [&str; 32] = [
     "authorization",
     "cookie",
     "signature",
+    "hmac",
     "assertion",
     "sessionid",
     "sessionkey",
@@ -152,6 +153,7 @@ mod tests {
             "pass",
             "sig",
             "Signature",
+            "hmac",
             "X-Amz-Signature",
             "APIKey",
         ] {
