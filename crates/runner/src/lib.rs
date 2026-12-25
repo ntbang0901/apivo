@@ -26,8 +26,8 @@ mod variables;
 mod view;
 
 pub use event::{
-    Delivery, Event, ItemOutcome, ItemReport, Listener, Reveal, ScriptCount, ScriptFailure, Source,
-    TestReport, hops,
+    Delivery, Event, ItemOutcome, ItemReport, Listener, Reveal, ScriptCount, ScriptFailure,
+    SendFailure, Source, TestReport, hops,
 };
 pub use files::{FileAccess, FileError};
 pub use options::{AwsSource, Limits, Retry, RunOptions, RunnerConfig};

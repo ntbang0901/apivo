@@ -15,7 +15,10 @@ use serde_json::Value;
 use crate::{
     comments::strip_json_comments,
     draft::{Draft, sends_body},
-    event::{ItemOutcome, ItemReport, Reveal, ScriptCount, ScriptFailure, Source, TestReport},
+    event::{
+        ItemOutcome, ItemReport, Reveal, ScriptCount, ScriptFailure, SendFailure, Source,
+        TestReport,
+    },
     host::ScriptHost,
     plan::{Step, StepScript},
     session::Session,
@@ -46,6 +49,9 @@ impl Turn {
 
 pub(crate) struct Finished {
     pub report: ItemReport,
+    /// Biến sau khi mọi script của request này chạy xong. Không để trong `report`, vì báo cáo giữ
+    /// mọi `report` tới cuối lần chạy.
+    pub scopes: Scopes,
     pub next: Option<NextRequest>,
 }
 
@@ -64,6 +70,8 @@ impl Session {
             tests: vec![],
             scripts: ScriptCount::default(),
             script_errors: vec![],
+            script_requests: 0,
+            send_failures: vec![],
             visualizer: None,
         };
         let outcome = work.go().await;
@@ -81,11 +89,13 @@ impl Session {
                 tests: work.tests,
                 scripts: work.scripts,
                 script_errors: work.script_errors,
+                script_requests: work.script_requests,
+                send_failures: work.send_failures,
                 visualizer: work.visualizer,
                 // Request ở ngoài cùng nhận mọi lời nhắc khi nó xong, xem `Session::warnings`.
                 warnings: vec![],
-                scopes: Arc::new(work.scopes),
             },
+            scopes: work.scopes,
         }
     }
 }
@@ -101,6 +111,8 @@ struct Work<'a> {
     tests: Vec<TestReport>,
     scripts: ScriptCount,
     script_errors: Vec<ScriptFailure>,
+    script_requests: u32,
+    send_failures: Vec<SendFailure>,
     visualizer: Option<Visualizer>,
 }
 
@@ -246,9 +258,11 @@ impl Work<'_> {
                     host.clone(),
                 )
                 .await;
-            let nested = host.take_nested();
-            self.tests.extend(nested.tests);
-            self.script_errors.extend(nested.script_errors);
+            let done = host.take_done();
+            self.tests.extend(done.tests);
+            self.script_errors.extend(done.script_errors);
+            self.script_requests += done.requests;
+            self.send_failures.extend(done.send_failures);
             if self.absorb(script, outcome) && phase == Phase::PreRequest {
                 return Flow::Skip;
             }

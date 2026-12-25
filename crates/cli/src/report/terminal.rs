@@ -15,6 +15,7 @@ use s1post_script::{LogLevel, ScriptError, TestResult, TestStatus};
 
 use super::RunRecord;
 use crate::{
+    broken::{how_it_failed, how_sending_failed},
     ledger::{Results, console_text, phase_name, place},
     masks::Masks,
     text::{Mark, Style, Tone, clean, decode, size, time},
@@ -93,7 +94,8 @@ impl Terminal {
             }
         }
         if let (Err(error), true) = (result, source != Source::Request) {
-            let text = format!("Không gửi được: {}", self.safe(&error.to_string()));
+            let how = how_sending_failed(error);
+            let text = format!("{how}: {}", self.safe(&error.to_string()));
             self.line(Tone::Warn, &text);
         }
     }
@@ -287,7 +289,8 @@ impl Terminal {
         }
         if let Some(reason) = report.error() {
             let mark = self.style.mark(Mark::Fail);
-            let text = format!("{mark} Không gửi được: {}", self.safe(&reason));
+            let how = how_it_failed(report);
+            let text = format!("{mark} {how}: {}", self.safe(&reason));
             self.line(Tone::Bad, &text);
         }
         for problem in &report.script_errors {
@@ -547,13 +550,13 @@ mod tests {
 
 ▸ Đơn hàng / Xóa đơn
   DELETE http://shop.test/a · 5 ms
-  ✗ Không gửi được: server đóng kết nối trước khi trả lời xong
+  ✗ Không nhận được câu trả lời: server đóng kết nối trước khi trả lời xong
 
 ▸ Dọn
   ○ script bỏ qua request này
 
 HỎNG · 1 vòng · 150 ms
-  Request  3, hỏng 1, bỏ qua 1
+  Request  4, hỏng 1, bỏ qua 1
   Test     2, hỏng 1, bỏ qua 1
   Script   lỗi 1
   Trả lời  trung bình 22 ms, nhanh nhất 22 ms, chậm nhất 22 ms, nhận 290 B
@@ -566,7 +569,7 @@ Chỗ hỏng
      Script test của "Đơn hàng" lỗi
      TypeError: x is not a function
   3. Đơn hàng / Xóa đơn
-     Không gửi được
+     Không nhận được câu trả lời
      server đóng kết nối trước khi trả lời xong
 "#
         );

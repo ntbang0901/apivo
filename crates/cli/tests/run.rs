@@ -773,7 +773,7 @@ fn an_answer_over_the_limit_is_a_failure() {
     let ran = place
         .s1post(&["run", "c.json", "--max-response-size", "2KB"])
         .exits(1);
-    assert!(ran.out.contains("Không gửi được"), "{}", ran.out);
+    assert!(ran.out.contains("Nhận chưa hết câu trả lời"), "{}", ran.out);
     place
         .s1post(&["run", "c.json", "--max-response-size", "3KB"])
         .exits(0);

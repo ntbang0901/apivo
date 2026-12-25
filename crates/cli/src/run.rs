@@ -133,7 +133,7 @@ pub async fn run(args: RunArgs, offset: UtcOffset) -> Result<u8> {
         let results = ledger.take();
         let (end, scopes) = match outcome {
             Some(outcome) => (Some(outcome.end), outcome.scopes),
-            None => (None, results.scopes.as_deref().cloned().unwrap_or(before)),
+            None => (None, results.scopes.clone().unwrap_or(before)),
         };
         setup.environment = scopes.environment.clone();
         setup.globals = scopes.globals.clone();

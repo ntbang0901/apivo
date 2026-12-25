@@ -4,12 +4,15 @@ use std::time::{Duration, SystemTime};
 
 use s1post_core::{Exchange, Scope, Variable};
 use s1post_model::{Collection, Item, Node};
-use s1post_runner::{ItemInfo, ItemOutcome, ItemReport, TestReport, find_item, reason_phrase};
+use s1post_runner::{
+    ItemInfo, ItemOutcome, ItemReport, SendFailure, TestReport, find_item, reason_phrase,
+};
 use s1post_script::{Phase, ScriptError, TestStatus};
 use serde_json::{Map, Value, json};
 
 use super::RunRecord;
 use crate::{
+    broken::{Broken, broken},
     clock::millis,
     ledger::{Count, Results, Times},
     masks::Masks,
@@ -34,7 +37,7 @@ pub fn write(run: &RunRecord, masks: &Masks) -> Value {
             "executions": executions.collect::<Vec<_>>(),
             "transfers": {"responseTotal": run.results.stats.received},
             "failures": failures.collect::<Vec<_>>(),
-            "error": null,
+            "error": run.cut_off().map(|message| json!({"name": "Error", "message": message})),
         }
     });
     hide_credentials(&mut report, masks);
@@ -230,31 +233,33 @@ fn request_error(report: &ItemReport) -> Option<Value> {
     Some(error)
 }
 
+fn send_error(failure: &SendFailure) -> Value {
+    let message = format!("{}: {}", failure.request, failure.reason);
+    json!({"name": "Error", "code": failure.code, "message": message})
+}
+
 fn failures(run: &RunRecord, report: &ItemReport) -> Vec<Value> {
     let script = |phase| match phase {
         Phase::PreRequest => "prerequest-script",
         Phase::Test => "test-script",
     };
-    let mut found = vec![];
-    if let Some(error) = request_error(report) {
-        found.push((error, "request".to_owned()));
-    }
-    for test in &report.tests {
-        if let TestStatus::Failed(error) = &test.result.status {
+    let describe = |problem| match problem {
+        Broken::Test(test, error) => {
             let at = format!("assertion:{} in {}", test.result.index, script(test.phase));
-            found.push((assertion_error(test, error), at));
+            (assertion_error(test, error), at)
         }
-    }
-    for failure in &report.script_errors {
-        found.push((
+        Broken::Script(failure) => (
             script_error(&failure.error),
             script(failure.phase).to_owned(),
-        ));
-    }
+        ),
+        Broken::Send(failure) => (send_error(failure), "request".to_owned()),
+        Broken::Request(_) => (request_error(report).into(), "request".to_owned()),
+    };
     // Newman chép cả collection vào từng chỗ hỏng. Ở đây chỉ ghi tên cấp cha cho file khỏi phình to.
     let parent = json!({"name": report.item.parents.last()});
-    found
+    broken(report)
         .into_iter()
+        .map(describe)
         .map(|(error, at)| {
             json!({
                 "error": error,
@@ -375,7 +380,7 @@ mod tests {
         };
         assert_eq!(total("iterations"), (1, 0));
         assert_eq!(total("items"), (4, 0));
-        assert_eq!(total("requests"), (3, 1));
+        assert_eq!(total("requests"), (4, 1));
         assert_eq!(total("assertions"), (3, 1));
         assert_eq!(total("scripts"), (8, 1));
         assert_eq!(total("testScripts"), (4, 1));

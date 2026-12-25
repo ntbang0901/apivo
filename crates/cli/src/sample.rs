@@ -161,9 +161,10 @@ pub fn report(
             test: 1,
         },
         script_errors: vec![],
+        script_requests: 0,
+        send_failures: vec![],
         visualizer: None,
         warnings: vec![],
-        scopes: scopes(),
     }
 }
 
@@ -244,6 +245,7 @@ pub fn events() -> Vec<Event> {
             owner: "Đơn hàng".to_owned(),
             error: error("TypeError", "x is not a function"),
         }],
+        script_requests: 1,
         ..report(
             &show,
             1,

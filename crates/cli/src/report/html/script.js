@@ -18,11 +18,6 @@ const STEPS = [
   ['download', 'tải'],
 ];
 const SOURCES = { request: '', login: 'Đăng nhập', script: 'Script gửi', nested: 'runRequest' };
-const EARLY_ENDS = {
-  stoppedOnFailure: 'dừng ở chỗ hỏng đầu tiên',
-  timedOut: 'hết giờ nên dừng giữa chừng',
-  interrupted: 'bị dừng giữa chừng',
-};
 
 // Mọi chữ lấy từ collection và server đều vào trang dưới dạng text, không bao giờ thành HTML.
 function el(tag, props, ...children) {
@@ -100,10 +95,16 @@ const total = (item) => {
 };
 const slowest = items.reduce((most, item) => Math.max(most, total(item)), 0) || 1;
 
+function sendOf(failure) {
+  return (failure.phase === 'test' ? 'Script test' : 'Script trước khi gửi') + ' gửi ' + failure.request;
+}
+
 function reason(item) {
   const test = item.tests.find((one) => one.status === 'failed');
   if (item.error) return item.error;
   if (test) return test.name + ': ' + test.error.message;
+  const send = item.sendFailures[0];
+  if (send) return sendOf(send) + ': ' + send.reason;
   const script = item.scriptErrors[0];
   return script ? script.name + ': ' + script.message : null;
 }
@@ -169,6 +170,7 @@ function details(item) {
     { className: 'more' },
     section('Test', item.tests.map((test) => [mark(test.status), ' ' + test.name, test.error ? problem(test.error) : null])),
     section('Script lỗi', item.scriptErrors.map((error) => [(error.phase === 'test' ? 'Script test của ' : 'Script trước khi gửi của ') + error.owner, problem(error)])),
+    section('Script gửi hỏng', item.sendFailures.map((failure) => [sendOf(failure), el('pre', null, failure.reason)])),
     section('Lời nhắc', item.warnings.map((text) => [text])),
     section('Console', item.console.map((line) => [el('span', { className: 'level' }, line.level), line.text])),
     item.traffic.flatMap(trip),
@@ -276,14 +278,16 @@ function figure(name, value, note, failed) {
 function start() {
   const sum = (key) => runs.reduce((all, run) => all + run[key], 0);
   const broken = sum('failures');
+  const cutOff = runs.map((run) => run.cutOff).filter(Boolean);
   const names = runs.map((run) => run.name).join(', ');
   document.title = names + ' · s1post';
-  byId('title').append(mark(broken ? 'failed' : 'passed'), ' ' + names);
+  byId('title').append(mark(broken || cutOff.length ? 'failed' : 'passed'), ' ' + names);
   const environments = [...new Set(runs.map((run) => run.environment).filter(Boolean))];
   byId('about').textContent = [
     new Date(runs[0].startedAt).toLocaleString('vi-VN'),
     environments.length ? 'environment ' + environments.join(', ') : '',
-    ...new Set(runs.map((run) => EARLY_ENDS[run.end]).filter(Boolean)),
+    runs.some((run) => run.end === 'stoppedOnFailure') ? 'dừng ở chỗ hỏng đầu tiên' : '',
+    ...cutOff,
   ].filter(Boolean).join(' · ');
 
   const notes = (failed, skipped) =>

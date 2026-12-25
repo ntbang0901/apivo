@@ -1,4 +1,4 @@
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use async_trait::async_trait;
 use s1post_cookies::Cookie;
@@ -13,7 +13,7 @@ use serde_json::{Value, json};
 use crate::{
     comments::strip_json_comments,
     draft::Draft,
-    event::{Event, ItemOutcome, Reveal, ScriptFailure, Source, TestReport},
+    event::{Event, ItemOutcome, Reveal, ScriptFailure, SendFailure, Source, TestReport},
     item::{Finished, Turn},
     node_error,
     plan::{ItemInfo, find_next},
@@ -32,15 +32,17 @@ pub(crate) struct ScriptHost {
     item: Arc<ItemInfo>,
     phase: Phase,
     turn: Turn,
-    nested: Mutex<Nested>,
+    done: Mutex<Done>,
 }
 
-/// Kết quả của các request mà script gọi bằng `pm.execution.runRequest`. Chúng được tính cho
-/// request đang chạy script.
+/// Những gì script đã nhờ gửi. Chúng được tính cho request đang chạy script.
 #[derive(Default)]
-pub(crate) struct Nested {
+pub(crate) struct Done {
+    /// Hai phần này là của các request gọi bằng `pm.execution.runRequest`.
     pub tests: Vec<TestReport>,
     pub script_errors: Vec<ScriptFailure>,
+    pub requests: u32,
+    pub send_failures: Vec<SendFailure>,
 }
 
 impl ScriptHost {
@@ -50,12 +52,26 @@ impl ScriptHost {
             item: item.clone(),
             phase,
             turn,
-            nested: Mutex::default(),
+            done: Mutex::default(),
         }
     }
 
-    pub fn take_nested(&self) -> Nested {
-        std::mem::take(&mut *self.nested.lock().unwrap_or_else(PoisonError::into_inner))
+    pub fn take_done(&self) -> Done {
+        std::mem::take(&mut *self.done())
+    }
+
+    fn done(&self) -> MutexGuard<'_, Done> {
+        self.done.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// `code` là `None` khi request sai nên không gửi.
+    fn send_failed(&self, def: &RequestDef, code: Option<&'static str>, reason: String) {
+        self.done().send_failures.push(SendFailure {
+            phase: self.phase,
+            request: format!("{} {}", def.method, def.url.text()),
+            code,
+            reason,
+        });
     }
 
     fn reply(&self, exchange: &Exchange) -> SendReply {
@@ -135,8 +151,13 @@ impl Host for ScriptHost {
         let keep_body = json!({"disableBodyPruning": true});
         let own = Settings(keep_body.as_object().cloned().unwrap_or_default());
         let settings = self.session.request_settings(&own);
-        let draft = Draft::new(&def, &settings, &self.session.tools.config.files)
-            .map_err(|error| node_error::from_url(&def).unwrap_or_else(|| plain(error)))?;
+        self.done().requests += 1;
+        let draft = Draft::new(&def, &settings, &self.session.tools.config.files);
+        let draft = draft.map_err(|error| {
+            self.warn(&format!("script không gửi được request: {error}"));
+            self.send_failed(&def, None, error.to_string());
+            node_error::from_url(&def).unwrap_or_else(|| plain(error))
+        })?;
         let signer = self
             .session
             .signer(def.auth.as_ref())
@@ -150,13 +171,16 @@ impl Host for ScriptHost {
             .await;
         match sent {
             Ok(exchange) => Ok(self.reply(&exchange)),
-            Err(error) => Err(node_error::from_send(&error)),
+            Err(error) => {
+                self.send_failed(&def, Some(error.error.code()), error.to_string());
+                Err(node_error::from_send(&error))
+            }
         }
     }
 
     async fn run_request(&self, call: RunCall) -> RunReply {
-        let report = match self.run_nested(&call).await {
-            Ok(finished) => finished.report,
+        let Finished { report, scopes, .. } = match self.run_nested(&call).await {
+            Ok(finished) => finished,
             Err(error) => {
                 return RunReply {
                     reply: Err(error),
@@ -164,10 +188,12 @@ impl Host for ScriptHost {
                 };
             }
         };
-        let mut nested = self.nested.lock().unwrap_or_else(PoisonError::into_inner);
-        nested.tests.extend(report.tests);
-        nested.script_errors.extend(report.script_errors);
-        drop(nested);
+        let mut done = self.done();
+        done.tests.extend(report.tests);
+        done.script_errors.extend(report.script_errors);
+        done.requests += report.script_requests;
+        done.send_failures.extend(report.send_failures);
+        drop(done);
         RunReply {
             reply: match report.outcome {
                 ItemOutcome::Skipped => Ok(None),
@@ -179,7 +205,7 @@ impl Host for ScriptHost {
             scopes: Scopes {
                 // Biến local của request kia, gồm cả biến truyền riêng cho nó, không lọt ra ngoài.
                 local: call.scopes.local,
-                ..Arc::unwrap_or_clone(report.scopes)
+                ..scopes
             },
         }
     }

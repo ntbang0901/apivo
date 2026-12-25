@@ -30,6 +30,7 @@ pub fn run(run: &RunRecord, masks: &Masks) -> Value {
             Some(RunEnd::TimedOut) => "timedOut",
             None => "interrupted",
         },
+        "cutOff": run.cut_off().map(|reason| masks.text(&reason)),
         "failures": run.results.failures.len(),
         "requests": stats.requests.total,
         "requestsFailed": stats.requests.failed,
@@ -63,6 +64,14 @@ pub fn item(record: &ItemRecord, masks: &Masks, longest: Option<usize>) -> Value
         view["phase"] = phase(failure.phase).into();
         view
     });
+    let send_failures = report.send_failures.iter().map(|failure| {
+        json!({
+            "request": failure.request,
+            "code": failure.code,
+            "message": failure.reason,
+            "phase": phase(failure.phase),
+        })
+    });
     let console = record
         .console
         .iter()
@@ -84,6 +93,7 @@ pub fn item(record: &ItemRecord, masks: &Masks, longest: Option<usize>) -> Value
         "error": report.error(),
         "tests": tests.collect::<Vec<_>>(),
         "scriptErrors": script_errors.collect::<Vec<_>>(),
+        "sendFailures": send_failures.collect::<Vec<_>>(),
         "warnings": report.warnings,
         "console": console.collect::<Vec<_>>(),
     });
@@ -363,8 +373,9 @@ mod tests {
                 "startedAt": "2025-01-02T03:04:05.000Z",
                 "elapsed": 150.0,
                 "end": "completed",
+                "cutOff": null,
                 "failures": 3,
-                "requests": 3,
+                "requests": 4,
                 "requestsFailed": 1,
                 "requestsSkipped": 1,
                 "tests": 2,

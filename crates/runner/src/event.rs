@@ -112,10 +112,11 @@ pub struct ItemReport {
     pub tests: Vec<TestReport>,
     pub scripts: ScriptCount,
     pub script_errors: Vec<ScriptFailure>,
+    /// Số lượt `pm.sendRequest` đã xong, kể cả lượt hỏng.
+    pub script_requests: u32,
+    pub send_failures: Vec<SendFailure>,
     pub visualizer: Option<Visualizer>,
     pub warnings: Vec<String>,
-    /// Biến sau khi mọi script của request này chạy xong.
-    pub scopes: Arc<Scopes>,
 }
 
 /// Số script đã chạy.
@@ -152,9 +153,25 @@ pub struct ScriptFailure {
     pub error: ScriptError,
 }
 
+/// `pm.sendRequest` không có câu trả lời.
+#[derive(Clone, Debug)]
+pub struct SendFailure {
+    pub phase: Phase,
+    /// Method và URL.
+    pub request: String,
+    /// Mã kiểu Node như `ECONNREFUSED`.
+    pub code: Option<&'static str>,
+    pub reason: String,
+}
+
 impl ItemReport {
-    /// Có test hỏng, script lỗi hoặc không gửi được. Mã HTTP 4xx, 5xx không tính là hỏng.
+    /// Có test hỏng, script lỗi, hoặc không gửi được kể cả từ script. Mã HTTP 4xx, 5xx không tính là hỏng.
     pub fn failed(&self) -> bool {
+        self.stops_the_run() || !self.send_failures.is_empty()
+    }
+
+    /// Như Postman và Newman, `pm.sendRequest` hỏng không làm lần chạy dừng sớm.
+    pub(crate) fn stops_the_run(&self) -> bool {
         self.error().is_some()
             || !self.script_errors.is_empty()
             || self.failed_tests().next().is_some()

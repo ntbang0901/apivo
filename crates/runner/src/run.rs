@@ -183,8 +183,10 @@ impl Run<'_> {
         if std::mem::replace(&mut self.started, true) {
             pause(self.delay).await;
         }
-        let Finished { mut report, next } = self.attempt_until_good(at, iteration).await;
-        let step = if report.failed() && self.session.stop_on_failure {
+        let Finished {
+            mut report, next, ..
+        } = self.attempt_until_good(at, iteration).await;
+        let step = if report.stops_the_run() && self.session.stop_on_failure {
             Step::EndRun
         } else {
             self.follow(next, at, &report.item)
@@ -237,7 +239,7 @@ impl Run<'_> {
                 attempt,
             });
             let finished = self.session.perform(step, turn, self.scopes.clone()).await;
-            self.scopes = Scopes::clone(&finished.report.scopes);
+            self.scopes.clone_from(&finished.scopes);
             match self.retry {
                 Some(retry) if attempt <= retry.times && needs_retry(&finished.report, retry) => {
                     let report = Arc::new(finished.report);
