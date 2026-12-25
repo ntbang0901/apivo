@@ -52,4 +52,14 @@ function createTimers(native, report) {
   return { api, fire };
 }
 
-module.exports = { createTimers };
+// Bản nằm trên globalThis, cho thư viện và cho mã lấy hàm qua `globalThis`: việc hẹn giờ thuộc về script đang chạy.
+function sharedTimers(current) {
+  const api = {};
+  for (const name of ['setTimeout', 'setInterval', 'setImmediate', 'clearTimeout', 'clearInterval', 'clearImmediate']) {
+    api[name] = (...args) => current()?.timers[name](...args);
+  }
+  Object.defineProperty(api.setTimeout, 'unref', { value: (id) => current()?.timers.setTimeout.unref(id) });
+  return api;
+}
+
+module.exports = { createTimers, sharedTimers };

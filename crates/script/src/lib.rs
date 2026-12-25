@@ -3,6 +3,8 @@
 //! Script không tự mở mạng, đọc file hay lấy secret được. Mọi việc đó đi qua [`Host`], nơi bên gọi quyết định.
 
 mod assets;
+mod bodies;
+mod changes;
 mod control;
 mod decode;
 mod engine;
@@ -16,17 +18,18 @@ mod script;
 mod session;
 mod timers;
 mod wire;
+mod worker;
 
 use std::sync::Arc;
 
 use rquickjs::Ctx;
 
-pub use engine::Engine;
+pub use engine::{Engine, Environment};
 pub use host::{CookieCall, Host, HostError, LogLevel, RunCall, RunReply, SendReply, VaultCall};
 pub use outcome::{NextRequest, Outcome, ScriptError, TestResult, TestStatus, Visualizer};
 pub use script::{Context, CookieView, Phase, ResponseView, Script};
 
-/// Hàm cài thêm API vào context của mỗi script, sau khi phần khung của crate này đã sẵn sàng.
+/// Hàm cài thêm API vào một môi trường mới, sau khi phần khung của crate này đã sẵn sàng.
 pub type Extension = for<'js> fn(&Ctx<'js>) -> rquickjs::Result<()>;
 
 /// Sinh giá trị cho biến động như `$guid`. `None` khi không có tên đó.
@@ -37,6 +40,7 @@ pub const MODULE_REGISTRY: &str = "__s1postModules";
 
 #[derive(Clone)]
 pub struct EngineConfig {
+    /// Giới hạn cho cả môi trường, tính bằng byte. Có response lớn thì được thêm theo cỡ của nó.
     pub memory_limit: usize,
     pub stack_limit: usize,
     pub dynamic: DynamicVariables,

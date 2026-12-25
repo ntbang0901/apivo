@@ -103,14 +103,14 @@ export default [
     why: 'Postman báo cùng một test hai lần',
     ours: ({ tests }) => tests.splice(1, 1),
   }),
-  one('kết quả xếp theo thứ tự viết trong script', [
+  one('test dùng done() giữ chỗ theo lúc gọi, test lồng nhau xếp theo lúc xong', [
     "pm.test('chậm', (done) => { setTimeout(done, 5); });",
     "pm.test('ngoài', () => { pm.test('trong', () => {}); });",
     "pm.test('cuối', () => {});",
   ], {
-    why: 'Postman xếp theo lúc xong nên thứ tự đổi giữa các lần chạy',
+    why: 'Postman xếp test dùng done() theo lúc xong nên thứ tự đổi giữa các lần chạy',
     ours: ({ tests }) => {
-      const order = ['chậm', 'ngoài', 'trong', 'cuối'];
+      const order = ['chậm', 'trong', 'ngoài', 'cuối'];
       tests.sort((a, b) => (a.item + b.item === '0 a0 a' ? order.indexOf(a.name) - order.indexOf(b.name) : 0));
     },
   }),

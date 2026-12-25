@@ -225,8 +225,7 @@ impl Work<'_> {
             let host = Arc::new(ScriptHost::new(self.session, &step.info, phase, self.turn));
             let outcome = self
                 .session
-                .tools
-                .engine
+                .scripts
                 .run(
                     Script {
                         phase,

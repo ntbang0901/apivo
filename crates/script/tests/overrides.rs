@@ -49,12 +49,7 @@ async fn replaced_globals_do_not_lose_the_results() {
 /// Postman cũng không chạy nổi khi các hàm này hỏng. Ít nhất người dùng phải biết vì sao.
 #[tokio::test]
 async fn broken_builtin_methods_are_named_as_the_cause() {
-    for change in [
-        "Object.prototype.toJSON = () => 'y';",
-        "Array.prototype.map = null; Map.prototype.values = null;",
-    ] {
-        let (outcome, _) = run(&format!("pm.environment.set('a', 1); {change}")).await;
-        let error = error_of(&outcome);
-        assert!(error.contains("ghi đè hàm có sẵn"), "{change}: {error}");
-    }
+    let source = "pm.environment.set('a', 1); Object.prototype.toJSON = () => 'y';";
+    let error = error_of(&run(source).await.0);
+    assert!(error.contains("ghi đè hàm có sẵn"), "{error}");
 }

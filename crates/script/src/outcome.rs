@@ -11,6 +11,7 @@ pub struct Outcome {
     pub scopes: Scopes,
     /// Request sau khi script sửa. Giống đầu vào nếu script không sửa gì.
     pub request: Value,
+    /// Theo thứ tự xong, giống Postman.
     pub tests: Vec<TestResult>,
     /// `None` khi script không gọi `setNextRequest`.
     pub next_request: Option<NextRequest>,
@@ -38,7 +39,7 @@ pub struct Visualizer {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct TestResult {
     pub name: String,
-    /// Thứ tự trong script, bắt đầu từ 0.
+    /// Thứ tự gọi trong script, bắt đầu từ 0.
     pub index: u32,
     pub status: TestStatus,
 }

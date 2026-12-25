@@ -1,0 +1,244 @@
+//! Nhiều script chạy lần lượt trong một môi trường: cái gì sang được script sau, và khi nào phải mở môi trường mới.
+
+mod support;
+
+use std::{sync::Arc, time::Duration};
+
+use s1post_core::Scope;
+use s1post_script::{Engine, EngineConfig, Environment, Host, Outcome, Script, TestStatus};
+use serde_json::json;
+use support::{FakeHost, before_request, engine, error_of, response, script};
+
+struct Runs {
+    environment: Environment,
+    host: Arc<FakeHost>,
+}
+
+impl Runs {
+    fn new(engine: &Engine) -> Self {
+        Self {
+            environment: engine.environment(),
+            host: Arc::default(),
+        }
+    }
+
+    async fn run(&self, script: Script) -> Outcome {
+        let host = Arc::clone(&self.host) as Arc<dyn Host>;
+        self.environment.run(script, host).await
+    }
+
+    /// Chạy và in ra một giá trị. Trả về thứ đã in.
+    async fn read(&self, value: &str) -> String {
+        self.host.console.lock().unwrap().clear();
+        let outcome = self.run(script(&format!("console.log({value})"))).await;
+        assert_eq!(error_of(&outcome), "");
+        self.host.printed()
+    }
+}
+
+fn small_engine() -> Engine {
+    Engine::new(EngineConfig {
+        memory_limit: 32 * 1024 * 1024,
+        ..EngineConfig::default()
+    })
+    .unwrap()
+}
+
+#[tokio::test]
+async fn each_engine_run_has_its_own_environment() {
+    let engine = engine();
+    let runs = Runs::new(&engine);
+    runs.run(script("shared = 1;")).await;
+    assert_eq!(runs.read("typeof shared").await, "number");
+    assert_eq!(Runs::new(&engine).read("typeof shared").await, "undefined");
+}
+
+#[tokio::test]
+async fn stopped_scripts_leave_a_clean_environment() {
+    let short = Some(Duration::from_millis(200));
+    for source in [
+        "for (;;);",
+        "setInterval(() => {}, 5);",
+        "const again = () => Promise.resolve().then(again); again();",
+        "let list = null; for (;;) list = { list };",
+        "let list = null; try { for (;;) list = { list }; } catch {}",
+        "let list = null; setTimeout(() => { for (;;) list = { list }; }, 1);",
+    ] {
+        let runs = Runs::new(&small_engine());
+        runs.run(script("shared = 1;")).await;
+        let mut stopped = script(&format!("pm.environment.set('kept', shared); {source}"));
+        stopped.timeout = if source.contains("list") {
+            Some(Duration::from_secs(30))
+        } else {
+            short
+        };
+        let outcome = runs.run(stopped).await;
+        assert_ne!(error_of(&outcome), "", "{source}");
+        assert_eq!(
+            outcome.scopes.environment.get("kept"),
+            Some(&json!(1)),
+            "{source}"
+        );
+        assert_eq!(runs.read("typeof shared").await, "undefined", "{source}");
+    }
+}
+
+/// Một vùng quá lớn bị từ chối thì chỉ script đó hỏng, môi trường còn nguyên.
+#[tokio::test]
+async fn a_refused_large_block_does_not_cost_the_environment() {
+    let runs = Runs::new(&small_engine());
+    let outcome = runs.run(script("shared = 1; new Uint8Array(1e9);")).await;
+    assert_eq!(
+        error_of(&outcome),
+        "InternalError: script dùng quá giới hạn bộ nhớ (32 MB)"
+    );
+    assert_eq!(runs.read("typeof shared").await, "number");
+}
+
+#[tokio::test]
+async fn the_idle_limit_also_opens_a_new_environment() {
+    let engine = engine().with_idle_limit(Duration::from_millis(100));
+    let runs = Runs::new(&engine);
+    let mut endless = script("shared = 1; setInterval(() => {}, 5);");
+    endless.timeout = None;
+    assert!(error_of(&runs.run(endless).await).contains("setInterval"));
+    assert_eq!(runs.read("typeof shared").await, "undefined");
+}
+
+/// Mỗi hàm có sẵn bị script trước làm hỏng lần lượt. Script sau vẫn phải báo đúng test và biến.
+#[tokio::test]
+async fn builtins_broken_by_an_earlier_script_do_not_reach_the_next_report() {
+    let targets = "[Object, Array, String, Number, Promise, Math, JSON, Reflect, Object.prototype, Array.prototype,
+        String.prototype, Function.prototype, Map.prototype, Set.prototype, Promise.prototype, RegExp.prototype]";
+    let count = format!("{targets}.reduce((all, it) => all + Reflect.ownKeys(it).length, 0)");
+    let count: usize = Runs::new(&engine()).read(&count).await.parse().unwrap();
+    assert!(count > 250, "{count}");
+    for at in 0..count {
+        let runs = Runs::new(&engine());
+        let source = format!(
+            "const all = {targets}.flatMap((it) => Reflect.ownKeys(it).map((key) => [it, key]));
+             const [target, key] = all[{at}];
+             pm.environment.set('name', String(key));
+             if (typeof target[key] === 'function') target[key] = () => {{ throw new Error('hỏng'); }};"
+        );
+        let scopes = runs.run(script(&source)).await.scopes;
+        let name = scopes.environment.get("name").unwrap();
+        let outcome = runs.run(script("1;")).await;
+        assert_eq!(error_of(&outcome), "", "{name}");
+        let source = "pm.test('đạt', () => {}); pm.environment.set('a', 1);";
+        let outcome = runs.run(script(source)).await;
+        // Script được phép không chạy nổi với hàm hỏng, nhưng không được báo đạt mà mất biến.
+        if error_of(&outcome).is_empty() {
+            assert_eq!(outcome.tests.len(), 1, "{name}");
+            assert_eq!(outcome.tests[0].status, TestStatus::Passed, "{name}");
+            assert_eq!(
+                outcome.scopes.environment.get("a"),
+                Some(&json!(1)),
+                "{name}"
+            );
+        }
+    }
+}
+
+#[tokio::test]
+async fn an_environment_broken_beyond_use_is_replaced() {
+    let runs = Runs::new(&engine());
+    runs.run(script("shared = 1; Object.prototype.get = 1;"))
+        .await;
+    let outcome = runs
+        .run(script("pm.environment.set('a', typeof shared);"))
+        .await;
+    assert_eq!(error_of(&outcome), "");
+    assert_eq!(
+        outcome.scopes.environment.get("a"),
+        Some(&json!("undefined"))
+    );
+}
+
+#[tokio::test]
+async fn work_left_by_a_skipped_script_never_runs() {
+    let runs = Runs::new(&engine());
+    let source = "left = []; setTimeout(() => left.push('timer'), 1);
+        const step = () => { left.push('bước'); return Promise.resolve().then(() => console.log('lạc')); };
+        Promise.resolve().then(step).then(step);
+        pm.execution.skipRequest();";
+    let outcome = runs.run(before_request(source)).await;
+    assert!(outcome.skip_request);
+    assert_eq!(runs.host.printed(), "");
+    let source = "setTimeout(() => console.log('xong'), 30);";
+    runs.run(script(source)).await;
+    assert_eq!(runs.host.printed(), "xong");
+}
+
+/// 2^53 trở lên thì JavaScript làm tròn, nên chỉ biến mà script tự đặt mới được đi qua nó.
+#[tokio::test]
+async fn long_integers_keep_every_digit_unless_the_script_sets_them() {
+    let long = || {
+        Scope {
+        values: serde_json::from_str(
+            r#"[{ "key": "id", "value": 12345678901234567890 }, { "key": "off", "value": 9007199254740993, "disabled": true }]"#,
+        )
+        .unwrap(),
+        ..Scope::default()
+    }
+    };
+    for change in [
+        "scope.set('other', 1);",
+        "scope.unset('none');",
+        "scope.values.each(() => {});",
+    ] {
+        let source = format!(
+            "for (const scope of [pm.environment, pm.globals, pm.collectionVariables, pm.variables]) {{ scope.get('id'); {change} }}"
+        );
+        let mut script = script(&source);
+        let scopes = &mut script.context.scopes;
+        for scope in [
+            &mut scopes.environment,
+            &mut scopes.globals,
+            &mut scopes.collection,
+            &mut scopes.local,
+        ] {
+            *scope = long();
+        }
+        let outcome = Runs::new(&engine()).run(script).await;
+        assert_eq!(error_of(&outcome), "");
+        let scopes = outcome.scopes;
+        for scope in [
+            scopes.environment,
+            scopes.globals,
+            scopes.collection,
+            scopes.local,
+        ] {
+            assert_eq!(scope.values[..2], long().values, "{change}");
+        }
+    }
+}
+
+/// Đọc JSON tốn gấp nhiều lần số byte của nó, nên giới hạn phải lớn theo response.
+#[tokio::test]
+async fn a_large_response_gets_the_memory_it_needs() {
+    let row = r#"{"id":1,"name":"x","tags":[1,2],"at":{"a":1}},"#;
+    let mut body = String::from("[");
+    body.push_str(&row.repeat(6 * 1024 * 1024 / row.len()));
+    body.push_str("0]");
+    let runs = Runs::new(&small_engine());
+    for _ in 0..3 {
+        let mut script = script("rows = pm.response.json(); pm.environment.set('n', rows.length);");
+        script.context.response = Some(response(&body));
+        let outcome = runs.run(script).await;
+        assert_eq!(error_of(&outcome), "");
+        assert!(outcome.scopes.environment.get("n").is_some());
+    }
+}
+
+#[tokio::test]
+async fn garbage_of_finished_scripts_does_not_fill_the_memory() {
+    let runs = Runs::new(&small_engine());
+    for at in 0..40 {
+        let source = "kept = 'còn'; const rows = []; rows.self = rows; pm.rows = rows;
+            for (let i = 0; i < 60000; i += 1) rows.push({ i });";
+        let outcome = runs.run(script(source)).await;
+        assert_eq!(error_of(&outcome), "", "lần {at}");
+    }
+    assert_eq!(runs.read("kept").await, "còn", "môi trường phải còn là một");
+}

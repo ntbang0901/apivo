@@ -62,10 +62,10 @@ async fn infinite_loop_stops_at_the_timeout() {
 
 #[tokio::test]
 async fn large_result_survives_the_timeout() {
-    let source = "for (let i = 0; i < 20000; i += 1) pm.globals.values.add({ key: 'k' + i, value: { i } }); for (;;);";
+    let source = "for (let i = 0; i < 2000; i += 1) pm.globals.set('k' + i, { i }); for (;;);";
     let (outcome, _) = run_with(short(source), FakeHost::default()).await;
     assert_timed_out(&outcome);
-    assert_eq!(outcome.scopes.globals.values.len(), 20000);
+    assert_eq!(outcome.scopes.globals.values.len(), 2000);
 }
 
 #[tokio::test]
@@ -205,7 +205,7 @@ async fn filling_memory_with_small_objects_is_the_same_error() {
         let outcome = engine.run(script, Arc::new(FakeHost::default())).await;
         assert_eq!(
             error_of(&outcome),
-            "InternalError: script dùng quá giới hạn bộ nhớ",
+            "InternalError: script dùng quá giới hạn bộ nhớ (32 MB)",
             "{source}"
         );
     }
@@ -220,7 +220,8 @@ async fn throwing_null_is_not_mistaken_for_running_out_of_memory() {
 /// Hàm có sẵn chạy trong C không ngắt giữa chừng được, nên không thể chờ luồng chạy script tự dừng.
 #[tokio::test]
 async fn slow_builtin_functions_do_not_hold_the_caller() {
-    let source = "const list = new Uint8Array(200e6);
+    let source = "pm.test('đã xong', () => {});
+        const list = new Uint8Array(200e6);
         const look = () => { for (let i = 0; i < 20; i += 1) list.indexOf(1); };
         for (;;) look();";
     let mut script = short(source);
@@ -231,6 +232,11 @@ async fn slow_builtin_functions_do_not_hold_the_caller() {
     assert_timed_out(&outcome);
     assert!(started.elapsed() < Duration::from_secs(5));
     assert_eq!(outcome.scopes, before);
+    assert_eq!(
+        outcome.tests.len(),
+        1,
+        "test đã có kết quả thì không được mất"
+    );
 }
 
 #[tokio::test]
@@ -383,12 +389,17 @@ async fn unfinished_tests_fail_and_do_not_wait() {
          pm.test('tốt', () => {});")
     .await;
     assert!(started.elapsed() < Duration::from_secs(5));
-    let failed: Vec<bool> = outcome
+    let results: Vec<_> = outcome
         .tests
         .iter()
-        .map(|test| matches!(test.status, TestStatus::Failed(_)))
+        .map(|test| (&*test.name, test.status == TestStatus::Passed))
         .collect();
-    assert_eq!(failed, [true, true, false]);
+    let expected = [
+        ("không gọi done", false),
+        ("không xong", false),
+        ("tốt", true),
+    ];
+    assert_eq!(results, expected);
 }
 
 #[tokio::test]

@@ -51,18 +51,34 @@ function jsonValue(value) {
   return encode(value, { values: Infinity, text: Infinity });
 }
 
-function changedScopes(scopes, input) {
+// Chỉ những tên mà script đã set, unset hay clear. Phần sửa trực tiếp trên object lấy ra thì Postman cũng bỏ.
+function changedScopes(scopes) {
   const out = {};
   for (const [name, scope] of scopes.made) {
-    const typed = (input.scopes[name]?.values ?? []).some((variable) => variable.type === 'any');
-    out[name] = scope.values.members.map((variable) => {
-      const item = { key: String(variable.key ?? ''), value: jsonValue(variable.value) };
-      if (variable.type !== 'any' || typed) item.type = String(variable.type);
-      if (variable.disabled) item.disabled = true;
-      return item;
-    });
+    if (name === 'data' || !scope.changed.size) continue;
+    const left = new Map([...scope.changed].map((key) => [key, []]));
+    for (const variable of scope.values.members) {
+      if (!variable.disabled) left.get(String(variable.key))?.push(savedVariable(name, variable));
+    }
+    out[name] = [...left];
   }
   return out;
+}
+
+function savedVariable(scope, variable) {
+  const key = String(variable.key);
+  // Biến cục bộ không ra khỏi request này, nên undefined vẫn là undefined ở script sau.
+  if (scope === 'local' && variable.value === undefined) return { key, value: '', type: 'undefined' };
+  return { key, value: jsonValue(scope === 'collection' ? typedValue(variable) : variable.value) };
+}
+
+// Kiểu của biến collection còn nguyên ở script sau, nên Postman lưu giá trị theo kiểu đó.
+function typedValue({ type, value }) {
+  if (type === 'string') return String(value ?? null);
+  if (type === 'number') return Number(value) || 0;
+  if (type === 'boolean') return Boolean(value);
+  if (type === 'array' || type === 'object') return typeof value === 'string' ? value : JSON.stringify(value ?? null);
+  return value;
 }
 
 module.exports = { requestParts, changedRequest, changedScopes, isDeeperThan, MAX_DEPTH };

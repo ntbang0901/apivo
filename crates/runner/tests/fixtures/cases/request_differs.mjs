@@ -36,22 +36,6 @@ export default [
     },
   },
   {
-    name: 'set có kiểu lưu đúng giá trị đọc ra',
-    why: 'Postman đọc ra 5 và true nhưng lưu "5" và "false", nên request sau ghép ra giá trị khác script vừa thấy',
-    ours: ({ requests, environment }) => {
-      setBody(requests[0], '5 true');
-      environment[0].value = 5;
-      environment[1].value = true;
-    },
-    collection: {
-      item: [{
-        name: 'A',
-        event: [script('prerequest', "pm.environment.set('n', '5', 'number'); pm.environment.set('b', 'false', 'boolean'); console.log(pm.environment.get('n'), pm.environment.get('b'));")],
-        request: raw('{{n}} {{b}}'),
-      }],
-    },
-  },
-  {
     name: 'biến collection chỉ có id thì id là tên',
     why: 'Postman bỏ qua biến này và gửi nguyên {{x}}',
     ours: ({ requests, collection }) => {

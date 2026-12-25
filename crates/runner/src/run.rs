@@ -55,10 +55,12 @@ impl Runner {
             cookies: Some(config.jar.clone()),
             ..std::mem::take(&mut config.client)
         })?;
+        let usual = EngineConfig::default();
         let engine = Engine::new(EngineConfig {
+            memory_limit: config.script_memory.unwrap_or(usual.memory_limit),
             dynamic: Arc::new(s1post_dynamic::generate),
             extensions: vec![|ctx| s1post_webapi::install(ctx)],
-            ..EngineConfig::default()
+            ..usual
         })?;
         Ok(Self {
             tools: Arc::new(Tools::new(config, client, engine)),
@@ -78,6 +80,7 @@ impl Runner {
         let iterations = options.iterations.unwrap_or(rows.max(1));
         let session = Arc::new(Session {
             tools: self.tools.clone(),
+            scripts: self.tools.engine.environment(),
             steps: plan.steps,
             limits: options.limits,
             settings: options.settings,

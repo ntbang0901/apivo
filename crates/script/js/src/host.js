@@ -1,8 +1,10 @@
 // Lời gọi ra ngoài (mạng, cookie, vault). Rust trả lời sau, theo số thứ tự.
-function createHost(native) {
+function createHost(native, state) {
   const waiting = new Map();
 
   function call(kind, payload) {
+    // Script đã xong mà hàm của nó còn được script sau gọi: như Postman, lời gọi không đi đâu và không có trả lời.
+    if (state.isOver) return new Promise(() => {});
     return new Promise((resolve, reject) => {
       waiting.set(native.call(kind, JSON.stringify(payload)), { resolve, reject });
     });

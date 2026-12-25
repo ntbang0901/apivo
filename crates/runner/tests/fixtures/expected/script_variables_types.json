@@ -1,0 +1,935 @@
+[
+ {
+  "name": "biến collection có kiểu, gán null",
+  "collection": {
+   "variable": [
+    {"key":"string","value":"1","type":"string"},
+    {"key":"number","value":"1","type":"number"},
+    {"key":"boolean","value":"1","type":"boolean"},
+    {"key":"array","value":"1","type":"array"},
+    {"key":"object","value":"{\"b\":2}","type":"object"},
+    {"key":"any","value":"1","type":"any"},
+    {"key":"json","value":"1","type":"json"}
+   ],
+   "item": [
+    {
+     "name": "a",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "exec": [
+         "for (const type of [\"string\",\"number\",\"boolean\",\"array\",\"object\",\"any\",\"json\"]) { pm.collectionVariables.set(type, null); pm.environment.set(type, null, type); console.log(type, (() => { const value = pm.collectionVariables.get(type); return [typeof value, String(value), JSON.stringify(value)].join(' '); })(), (() => { const value = pm.environment.get(type); return [typeof value, String(value), JSON.stringify(value)].join(' '); })()); }"
+        ]
+       }
+      },
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "for (const type of [\"string\",\"number\",\"boolean\",\"array\",\"object\",\"any\",\"json\"]) console.log(type, (() => { const value = pm.collectionVariables.get(type); return [typeof value, String(value), JSON.stringify(value)].join(' '); })(), (() => { const value = pm.environment.get(type); return [typeof value, String(value), JSON.stringify(value)].join(' '); })());"
+        ]
+       }
+      }
+     ],
+     "request": "__BASE__/a"
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 a"],
+   "tests": [],
+   "console": [
+    ["log","string","string null \"null\"","string null \"null\""],
+    ["log","number","number 0 0","number 0 0"],
+    ["log","boolean","boolean false false","boolean false false"],
+    ["log","array","undefined undefined ","undefined undefined "],
+    ["log","object","undefined undefined ","undefined undefined "],
+    ["log","any","object null null","object null null"],
+    ["log","json","object null null","object null null"],
+    ["log","string","string null \"null\"","object null null"],
+    ["log","number","number 0 0","object null null"],
+    ["log","boolean","boolean false false","object null null"],
+    ["log","array","undefined undefined ","object null null"],
+    ["log","object","undefined undefined ","object null null"],
+    ["log","any","object null null","object null null"],
+    ["log","json","object null null","object null null"]
+   ],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [
+    {"key":"string","value":"null"},
+    {"key":"number","value":0},
+    {"key":"boolean","value":false},
+    {"key":"array","value":"null"},
+    {"key":"object","value":"null"},
+    {"key":"any","value":null},
+    {"key":"json","value":null}
+   ],
+   "environment": [
+    {"key":"string","value":null},
+    {"key":"number","value":null},
+    {"key":"boolean","value":null},
+    {"key":"array","value":null},
+    {"key":"object","value":null},
+    {"key":"any","value":null},
+    {"key":"json","value":null}
+   ],
+   "globals": []
+  }
+ },
+ {
+  "name": "biến collection có kiểu, gán undefined",
+  "collection": {
+   "variable": [
+    {"key":"string","value":"1","type":"string"},
+    {"key":"number","value":"1","type":"number"},
+    {"key":"boolean","value":"1","type":"boolean"},
+    {"key":"array","value":"1","type":"array"},
+    {"key":"object","value":"{\"b\":2}","type":"object"},
+    {"key":"any","value":"1","type":"any"},
+    {"key":"json","value":"1","type":"json"}
+   ],
+   "item": [
+    {
+     "name": "a",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "exec": [
+         "for (const type of [\"string\",\"number\",\"boolean\",\"array\",\"object\",\"any\",\"json\"]) { pm.collectionVariables.set(type, undefined); pm.environment.set(type, undefined, type); console.log(type, (() => { const value = pm.collectionVariables.get(type); return [typeof value, String(value), JSON.stringify(value)].join(' '); })(), (() => { const value = pm.environment.get(type); return [typeof value, String(value), JSON.stringify(value)].join(' '); })()); }"
+        ]
+       }
+      },
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "for (const type of [\"string\",\"number\",\"boolean\",\"array\",\"object\",\"any\",\"json\"]) console.log(type, (() => { const value = pm.collectionVariables.get(type); return [typeof value, String(value), JSON.stringify(value)].join(' '); })(), (() => { const value = pm.environment.get(type); return [typeof value, String(value), JSON.stringify(value)].join(' '); })());"
+        ]
+       }
+      }
+     ],
+     "request": "__BASE__/a"
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 a"],
+   "tests": [],
+   "console": [
+    ["log","string","string undefined \"undefined\"","string undefined \"undefined\""],
+    ["log","number","number NaN null","number NaN null"],
+    ["log","boolean","boolean false false","boolean false false"],
+    ["log","array","undefined undefined ","undefined undefined "],
+    ["log","object","undefined undefined ","undefined undefined "],
+    ["log","any","undefined undefined ","undefined undefined "],
+    ["log","json","undefined undefined ","undefined undefined "],
+    ["log","string","string null \"null\"","object null null"],
+    ["log","number","number 0 0","object null null"],
+    ["log","boolean","boolean false false","object null null"],
+    ["log","array","undefined undefined ","object null null"],
+    ["log","object","undefined undefined ","object null null"],
+    ["log","any","object null null","object null null"],
+    ["log","json","object null null","object null null"]
+   ],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [
+    {"key":"string","value":"null"},
+    {"key":"number","value":0},
+    {"key":"boolean","value":false},
+    {"key":"array","value":"null"},
+    {"key":"object","value":"null"},
+    {"key":"any","value":null},
+    {"key":"json","value":null}
+   ],
+   "environment": [
+    {"key":"string","value":null},
+    {"key":"number","value":null},
+    {"key":"boolean","value":null},
+    {"key":"array","value":null},
+    {"key":"object","value":null},
+    {"key":"any","value":null},
+    {"key":"json","value":null}
+   ],
+   "globals": []
+  }
+ },
+ {
+  "name": "biến collection có kiểu, gán number",
+  "collection": {
+   "variable": [
+    {"key":"string","value":"1","type":"string"},
+    {"key":"number","value":"1","type":"number"},
+    {"key":"boolean","value":"1","type":"boolean"},
+    {"key":"array","value":"1","type":"array"},
+    {"key":"object","value":"{\"b\":2}","type":"object"},
+    {"key":"any","value":"1","type":"any"},
+    {"key":"json","value":"1","type":"json"}
+   ],
+   "item": [
+    {
+     "name": "a",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "exec": [
+         "for (const type of [\"string\",\"number\",\"boolean\",\"array\",\"object\",\"any\",\"json\"]) { pm.collectionVariables.set(type, 7); pm.environment.set(type, 7, type); console.log(type, (() => { const value = pm.collectionVariables.get(type); return [typeof value, String(value), JSON.stringify(value)].join(' '); })(), (() => { const value = pm.environment.get(type); return [typeof value, String(value), JSON.stringify(value)].join(' '); })()); }"
+        ]
+       }
+      },
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "for (const type of [\"string\",\"number\",\"boolean\",\"array\",\"object\",\"any\",\"json\"]) console.log(type, (() => { const value = pm.collectionVariables.get(type); return [typeof value, String(value), JSON.stringify(value)].join(' '); })(), (() => { const value = pm.environment.get(type); return [typeof value, String(value), JSON.stringify(value)].join(' '); })());"
+        ]
+       }
+      }
+     ],
+     "request": "__BASE__/a"
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 a"],
+   "tests": [],
+   "console": [
+    ["log","string","string 7 \"7\"","string 7 \"7\""],
+    ["log","number","number 7 7","number 7 7"],
+    ["log","boolean","boolean true true","boolean true true"],
+    ["log","array","undefined undefined ","undefined undefined "],
+    ["log","object","undefined undefined ","undefined undefined "],
+    ["log","any","number 7 7","number 7 7"],
+    ["log","json","number 7 7","number 7 7"],
+    ["log","string","string 7 \"7\"","number 7 7"],
+    ["log","number","number 7 7","number 7 7"],
+    ["log","boolean","boolean true true","number 7 7"],
+    ["log","array","undefined undefined ","number 7 7"],
+    ["log","object","undefined undefined ","number 7 7"],
+    ["log","any","number 7 7","number 7 7"],
+    ["log","json","number 7 7","number 7 7"]
+   ],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [
+    {"key":"string","value":"7"},
+    {"key":"number","value":7},
+    {"key":"boolean","value":true},
+    {"key":"array","value":"7"},
+    {"key":"object","value":"7"},
+    {"key":"any","value":7},
+    {"key":"json","value":7}
+   ],
+   "environment": [
+    {"key":"string","value":7},
+    {"key":"number","value":7},
+    {"key":"boolean","value":7},
+    {"key":"array","value":7},
+    {"key":"object","value":7},
+    {"key":"any","value":7},
+    {"key":"json","value":7}
+   ],
+   "globals": []
+  }
+ },
+ {
+  "name": "biến collection có kiểu, gán chữ false",
+  "collection": {
+   "variable": [
+    {"key":"string","value":"1","type":"string"},
+    {"key":"number","value":"1","type":"number"},
+    {"key":"boolean","value":"1","type":"boolean"},
+    {"key":"array","value":"1","type":"array"},
+    {"key":"object","value":"{\"b\":2}","type":"object"},
+    {"key":"any","value":"1","type":"any"},
+    {"key":"json","value":"1","type":"json"}
+   ],
+   "item": [
+    {
+     "name": "a",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "exec": [
+         "for (const type of [\"string\",\"number\",\"boolean\",\"array\",\"object\",\"any\",\"json\"]) { pm.collectionVariables.set(type, 'false'); pm.environment.set(type, 'false', type); console.log(type, (() => { const value = pm.collectionVariables.get(type); return [typeof value, String(value), JSON.stringify(value)].join(' '); })(), (() => { const value = pm.environment.get(type); return [typeof value, String(value), JSON.stringify(value)].join(' '); })()); }"
+        ]
+       }
+      },
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "for (const type of [\"string\",\"number\",\"boolean\",\"array\",\"object\",\"any\",\"json\"]) console.log(type, (() => { const value = pm.collectionVariables.get(type); return [typeof value, String(value), JSON.stringify(value)].join(' '); })(), (() => { const value = pm.environment.get(type); return [typeof value, String(value), JSON.stringify(value)].join(' '); })());"
+        ]
+       }
+      }
+     ],
+     "request": "__BASE__/a"
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 a"],
+   "tests": [],
+   "console": [
+    ["log","string","string false \"false\"","string false \"false\""],
+    ["log","number","number NaN null","number NaN null"],
+    ["log","boolean","boolean true true","boolean true true"],
+    ["log","array","undefined undefined ","undefined undefined "],
+    ["log","object","undefined undefined ","undefined undefined "],
+    ["log","any","string false \"false\"","string false \"false\""],
+    ["log","json","string false \"false\"","string false \"false\""],
+    ["log","string","string false \"false\"","string false \"false\""],
+    ["log","number","number 0 0","string false \"false\""],
+    ["log","boolean","boolean true true","string false \"false\""],
+    ["log","array","undefined undefined ","string false \"false\""],
+    ["log","object","undefined undefined ","string false \"false\""],
+    ["log","any","string false \"false\"","string false \"false\""],
+    ["log","json","string false \"false\"","string false \"false\""]
+   ],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [
+    {"key":"string","value":"false"},
+    {"key":"number","value":0},
+    {"key":"boolean","value":true},
+    {"key":"array","value":"false"},
+    {"key":"object","value":"false"},
+    {"key":"any","value":"false"},
+    {"key":"json","value":"false"}
+   ],
+   "environment": [
+    {"key":"string","value":"false"},
+    {"key":"number","value":"false"},
+    {"key":"boolean","value":"false"},
+    {"key":"array","value":"false"},
+    {"key":"object","value":"false"},
+    {"key":"any","value":"false"},
+    {"key":"json","value":"false"}
+   ],
+   "globals": []
+  }
+ },
+ {
+  "name": "biến collection có kiểu, gán chữ abc",
+  "collection": {
+   "variable": [
+    {"key":"string","value":"1","type":"string"},
+    {"key":"number","value":"1","type":"number"},
+    {"key":"boolean","value":"1","type":"boolean"},
+    {"key":"array","value":"1","type":"array"},
+    {"key":"object","value":"{\"b\":2}","type":"object"},
+    {"key":"any","value":"1","type":"any"},
+    {"key":"json","value":"1","type":"json"}
+   ],
+   "item": [
+    {
+     "name": "a",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "exec": [
+         "for (const type of [\"string\",\"number\",\"boolean\",\"array\",\"object\",\"any\",\"json\"]) { pm.collectionVariables.set(type, 'abc'); pm.environment.set(type, 'abc', type); console.log(type, (() => { const value = pm.collectionVariables.get(type); return [typeof value, String(value), JSON.stringify(value)].join(' '); })(), (() => { const value = pm.environment.get(type); return [typeof value, String(value), JSON.stringify(value)].join(' '); })()); }"
+        ]
+       }
+      },
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "for (const type of [\"string\",\"number\",\"boolean\",\"array\",\"object\",\"any\",\"json\"]) console.log(type, (() => { const value = pm.collectionVariables.get(type); return [typeof value, String(value), JSON.stringify(value)].join(' '); })(), (() => { const value = pm.environment.get(type); return [typeof value, String(value), JSON.stringify(value)].join(' '); })());"
+        ]
+       }
+      }
+     ],
+     "request": "__BASE__/a"
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 a"],
+   "tests": [],
+   "console": [
+    ["log","string","string abc \"abc\"","string abc \"abc\""],
+    ["log","number","number NaN null","number NaN null"],
+    ["log","boolean","boolean true true","boolean true true"],
+    ["log","array","undefined undefined ","undefined undefined "],
+    ["log","object","undefined undefined ","undefined undefined "],
+    ["log","any","string abc \"abc\"","string abc \"abc\""],
+    ["log","json","string abc \"abc\"","string abc \"abc\""],
+    ["log","string","string abc \"abc\"","string abc \"abc\""],
+    ["log","number","number 0 0","string abc \"abc\""],
+    ["log","boolean","boolean true true","string abc \"abc\""],
+    ["log","array","undefined undefined ","string abc \"abc\""],
+    ["log","object","undefined undefined ","string abc \"abc\""],
+    ["log","any","string abc \"abc\"","string abc \"abc\""],
+    ["log","json","string abc \"abc\"","string abc \"abc\""]
+   ],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [
+    {"key":"string","value":"abc"},
+    {"key":"number","value":0},
+    {"key":"boolean","value":true},
+    {"key":"array","value":"abc"},
+    {"key":"object","value":"abc"},
+    {"key":"any","value":"abc"},
+    {"key":"json","value":"abc"}
+   ],
+   "environment": [
+    {"key":"string","value":"abc"},
+    {"key":"number","value":"abc"},
+    {"key":"boolean","value":"abc"},
+    {"key":"array","value":"abc"},
+    {"key":"object","value":"abc"},
+    {"key":"any","value":"abc"},
+    {"key":"json","value":"abc"}
+   ],
+   "globals": []
+  }
+ },
+ {
+  "name": "biến collection có kiểu, gán chữ 0",
+  "collection": {
+   "variable": [
+    {"key":"string","value":"1","type":"string"},
+    {"key":"number","value":"1","type":"number"},
+    {"key":"boolean","value":"1","type":"boolean"},
+    {"key":"array","value":"1","type":"array"},
+    {"key":"object","value":"{\"b\":2}","type":"object"},
+    {"key":"any","value":"1","type":"any"},
+    {"key":"json","value":"1","type":"json"}
+   ],
+   "item": [
+    {
+     "name": "a",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "exec": [
+         "for (const type of [\"string\",\"number\",\"boolean\",\"array\",\"object\",\"any\",\"json\"]) { pm.collectionVariables.set(type, '0'); pm.environment.set(type, '0', type); console.log(type, (() => { const value = pm.collectionVariables.get(type); return [typeof value, String(value), JSON.stringify(value)].join(' '); })(), (() => { const value = pm.environment.get(type); return [typeof value, String(value), JSON.stringify(value)].join(' '); })()); }"
+        ]
+       }
+      },
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "for (const type of [\"string\",\"number\",\"boolean\",\"array\",\"object\",\"any\",\"json\"]) console.log(type, (() => { const value = pm.collectionVariables.get(type); return [typeof value, String(value), JSON.stringify(value)].join(' '); })(), (() => { const value = pm.environment.get(type); return [typeof value, String(value), JSON.stringify(value)].join(' '); })());"
+        ]
+       }
+      }
+     ],
+     "request": "__BASE__/a"
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 a"],
+   "tests": [],
+   "console": [
+    ["log","string","string 0 \"0\"","string 0 \"0\""],
+    ["log","number","number 0 0","number 0 0"],
+    ["log","boolean","boolean true true","boolean true true"],
+    ["log","array","undefined undefined ","undefined undefined "],
+    ["log","object","undefined undefined ","undefined undefined "],
+    ["log","any","string 0 \"0\"","string 0 \"0\""],
+    ["log","json","string 0 \"0\"","string 0 \"0\""],
+    ["log","string","string 0 \"0\"","string 0 \"0\""],
+    ["log","number","number 0 0","string 0 \"0\""],
+    ["log","boolean","boolean true true","string 0 \"0\""],
+    ["log","array","undefined undefined ","string 0 \"0\""],
+    ["log","object","undefined undefined ","string 0 \"0\""],
+    ["log","any","string 0 \"0\"","string 0 \"0\""],
+    ["log","json","string 0 \"0\"","string 0 \"0\""]
+   ],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [
+    {"key":"string","value":"0"},
+    {"key":"number","value":0},
+    {"key":"boolean","value":true},
+    {"key":"array","value":"0"},
+    {"key":"object","value":"0"},
+    {"key":"any","value":"0"},
+    {"key":"json","value":"0"}
+   ],
+   "environment": [
+    {"key":"string","value":"0"},
+    {"key":"number","value":"0"},
+    {"key":"boolean","value":"0"},
+    {"key":"array","value":"0"},
+    {"key":"object","value":"0"},
+    {"key":"any","value":"0"},
+    {"key":"json","value":"0"}
+   ],
+   "globals": []
+  }
+ },
+ {
+  "name": "biến collection có kiểu, gán object",
+  "collection": {
+   "variable": [
+    {"key":"string","value":"1","type":"string"},
+    {"key":"number","value":"1","type":"number"},
+    {"key":"boolean","value":"1","type":"boolean"},
+    {"key":"array","value":"1","type":"array"},
+    {"key":"object","value":"{\"b\":2}","type":"object"},
+    {"key":"any","value":"1","type":"any"},
+    {"key":"json","value":"1","type":"json"}
+   ],
+   "item": [
+    {
+     "name": "a",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "exec": [
+         "for (const type of [\"string\",\"number\",\"boolean\",\"array\",\"object\",\"any\",\"json\"]) { pm.collectionVariables.set(type, { a: 1 }); pm.environment.set(type, { a: 1 }, type); console.log(type, (() => { const value = pm.collectionVariables.get(type); return [typeof value, String(value), JSON.stringify(value)].join(' '); })(), (() => { const value = pm.environment.get(type); return [typeof value, String(value), JSON.stringify(value)].join(' '); })()); }"
+        ]
+       }
+      },
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "for (const type of [\"string\",\"number\",\"boolean\",\"array\",\"object\",\"any\",\"json\"]) console.log(type, (() => { const value = pm.collectionVariables.get(type); return [typeof value, String(value), JSON.stringify(value)].join(' '); })(), (() => { const value = pm.environment.get(type); return [typeof value, String(value), JSON.stringify(value)].join(' '); })());"
+        ]
+       }
+      }
+     ],
+     "request": "__BASE__/a"
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 a"],
+   "tests": [],
+   "console": [
+    ["log","string","string [object Object] \"[object Object]\"","string [object Object] \"[object Object]\""],
+    ["log","number","number NaN null","number NaN null"],
+    ["log","boolean","boolean true true","boolean true true"],
+    ["log","array","undefined undefined ","undefined undefined "],
+    ["log","object","object [object Object] {\"a\":1}","object [object Object] {\"a\":1}"],
+    ["log","any","object [object Object] {\"a\":1}","object [object Object] {\"a\":1}"],
+    ["log","json","object [object Object] {\"a\":1}","object [object Object] {\"a\":1}"],
+    ["log","string","string [object Object] \"[object Object]\"","object [object Object] {\"a\":1}"],
+    ["log","number","number 0 0","object [object Object] {\"a\":1}"],
+    ["log","boolean","boolean true true","object [object Object] {\"a\":1}"],
+    ["log","array","undefined undefined ","object [object Object] {\"a\":1}"],
+    ["log","object","object [object Object] {\"a\":1}","object [object Object] {\"a\":1}"],
+    ["log","any","object [object Object] {\"a\":1}","object [object Object] {\"a\":1}"],
+    ["log","json","object [object Object] {\"a\":1}","object [object Object] {\"a\":1}"]
+   ],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [
+    {"key":"string","value":"[object Object]"},
+    {"key":"number","value":0},
+    {"key":"boolean","value":true},
+    {"key":"array","value":"{\"a\":1}"},
+    {"key":"object","value":"{\"a\":1}"},
+    {"key":"any","value":{"a":1}},
+    {"key":"json","value":{"a":1}}
+   ],
+   "environment": [
+    {"key":"string","value":{"a":1}},
+    {"key":"number","value":{"a":1}},
+    {"key":"boolean","value":{"a":1}},
+    {"key":"array","value":{"a":1}},
+    {"key":"object","value":{"a":1}},
+    {"key":"any","value":{"a":1}},
+    {"key":"json","value":{"a":1}}
+   ],
+   "globals": []
+  }
+ },
+ {
+  "name": "biến collection có kiểu, gán chữ JSON",
+  "collection": {
+   "variable": [
+    {"key":"string","value":"1","type":"string"},
+    {"key":"number","value":"1","type":"number"},
+    {"key":"boolean","value":"1","type":"boolean"},
+    {"key":"array","value":"1","type":"array"},
+    {"key":"object","value":"{\"b\":2}","type":"object"},
+    {"key":"any","value":"1","type":"any"},
+    {"key":"json","value":"1","type":"json"}
+   ],
+   "item": [
+    {
+     "name": "a",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "exec": [
+         "for (const type of [\"string\",\"number\",\"boolean\",\"array\",\"object\",\"any\",\"json\"]) { pm.collectionVariables.set(type, '[1]'); pm.environment.set(type, '[1]', type); console.log(type, (() => { const value = pm.collectionVariables.get(type); return [typeof value, String(value), JSON.stringify(value)].join(' '); })(), (() => { const value = pm.environment.get(type); return [typeof value, String(value), JSON.stringify(value)].join(' '); })()); }"
+        ]
+       }
+      },
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "for (const type of [\"string\",\"number\",\"boolean\",\"array\",\"object\",\"any\",\"json\"]) console.log(type, (() => { const value = pm.collectionVariables.get(type); return [typeof value, String(value), JSON.stringify(value)].join(' '); })(), (() => { const value = pm.environment.get(type); return [typeof value, String(value), JSON.stringify(value)].join(' '); })());"
+        ]
+       }
+      }
+     ],
+     "request": "__BASE__/a"
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 a"],
+   "tests": [],
+   "console": [
+    ["log","string","string [1] \"[1]\"","string [1] \"[1]\""],
+    ["log","number","number NaN null","number NaN null"],
+    ["log","boolean","boolean true true","boolean true true"],
+    ["log","array","object 1 [1]","object 1 [1]"],
+    ["log","object","undefined undefined ","undefined undefined "],
+    ["log","any","string [1] \"[1]\"","string [1] \"[1]\""],
+    ["log","json","string [1] \"[1]\"","string [1] \"[1]\""],
+    ["log","string","string [1] \"[1]\"","string [1] \"[1]\""],
+    ["log","number","number 0 0","string [1] \"[1]\""],
+    ["log","boolean","boolean true true","string [1] \"[1]\""],
+    ["log","array","object 1 [1]","string [1] \"[1]\""],
+    ["log","object","undefined undefined ","string [1] \"[1]\""],
+    ["log","any","string [1] \"[1]\"","string [1] \"[1]\""],
+    ["log","json","string [1] \"[1]\"","string [1] \"[1]\""]
+   ],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [
+    {"key":"string","value":"[1]"},
+    {"key":"number","value":0},
+    {"key":"boolean","value":true},
+    {"key":"array","value":"[1]"},
+    {"key":"object","value":"[1]"},
+    {"key":"any","value":"[1]"},
+    {"key":"json","value":"[1]"}
+   ],
+   "environment": [
+    {"key":"string","value":"[1]"},
+    {"key":"number","value":"[1]"},
+    {"key":"boolean","value":"[1]"},
+    {"key":"array","value":"[1]"},
+    {"key":"object","value":"[1]"},
+    {"key":"any","value":"[1]"},
+    {"key":"json","value":"[1]"}
+   ],
+   "globals": []
+  }
+ },
+ {
+  "name": "biến khai báo sẵn kiểu",
+  "collection": {
+   "variable": [
+    {"key":"json","type":"json","value":"{\"a\":1}"},
+    {"key":"json hỏng","type":"json","value":"không phải"},
+    {"key":"array","type":"array","value":"abc"}
+   ],
+   "item": [
+    {
+     "name": "a",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "exec": [
+         "for (const variable of pm.collectionVariables.values.members) console.log(variable.key, variable.type, typeof variable.get(), JSON.stringify(variable.get()));"
+        ]
+       }
+      }
+     ],
+     "request": "__BASE__/a"
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 a"],
+   "tests": [],
+   "console": [
+    ["log","json","any","string","\"{\\\"a\\\":1}\""],
+    ["log","json hỏng","any","string","\"không phải\""],
+    ["log","array","array","undefined","undefined"]
+   ],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [{"key":"json","value":"{\"a\":1}"},{"key":"json hỏng","value":"không phải"},{"key":"array","value":"abc"}],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "set có kiểu chỉ đổi kiểu khi đọc ra trong script, còn lưu thì lưu giá trị gốc",
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "exec": [
+         "pm.environment.set('n', '5', 'number'); pm.environment.set('b', 'false', 'boolean'); console.log(pm.environment.get('n'), pm.environment.get('b'));"
+        ]
+       }
+      }
+     ],
+     "request": {"method":"POST","url":"__BASE__/a","body":{"mode":"raw","raw":"{{n}} {{b}}"}}
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","text/plain"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","7"]
+     ],
+     "body": "5 false"
+    }
+   ],
+   "items": ["0 A"],
+   "tests": [],
+   "console": [["log",5,true]],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [{"key":"n","value":"5"},{"key":"b","value":"false"}],
+   "globals": []
+  }
+ },
+ {
+  "name": "object đã set rồi sửa tiếp thì lưu bản cuối, lấy ra sửa mà không set thì không lưu",
+  "environment": [{"key":"kept","value":{"y":1},"type":"any"}],
+  "collection": {
+   "item": [
+    {
+     "name": "a",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "exec": [
+         "const mine = { n: 1 }; pm.environment.set('mine', mine); mine.n = 2; pm.environment.get('kept').x = 1; pm.environment.set('other', 1);"
+        ]
+       }
+      }
+     ],
+     "request": "__BASE__/a"
+    },
+    {
+     "name": "b",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {"exec":["console.log(JSON.stringify(pm.environment.get('mine')), JSON.stringify(pm.environment.get('kept')));"]}
+      }
+     ],
+     "request": "__BASE__/b"
+    }
+   ]
+  },
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /b HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 a","0 b"],
+   "tests": [],
+   "console": [["log","{\"n\":2}","{\"y\":1}"]],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [{"key":"kept","value":{"y":1}},{"key":"mine","value":{"n":2}},{"key":"other","value":1}],
+   "globals": []
+  }
+ }
+]

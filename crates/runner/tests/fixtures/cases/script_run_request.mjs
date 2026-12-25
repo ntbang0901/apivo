@@ -33,6 +33,10 @@ export default [
     get('giua', { prerequest: "await pm.execution.runRequest('trong'); pm.environment.set('x', pm.environment.get('x') + ' giữa');" }),
     get('trong', { test: "pm.environment.set('x', 'trong');" }),
   ]),
+  all('request con dùng chung biến gán không khai báo với script đang chờ nó', [
+    get('cha', { prerequest: "shared = ['cha']; note = (text) => { shared.push(text); pm.test('do hàm của cha: ' + text, () => {}); }; await pm.execution.runRequest('con'); console.log(shared.join(), fromChild); note('sau');", test: 'console.log(shared.join()); pm.execution.setNextRequest(null);' }),
+    get('con', { prerequest: "note('con'); fromChild = pm.info.requestName;", test: "setTimeout(() => note('timer con'), 5);" }),
+  ]),
   all('request con gọi skipRequest', [parent(), get('con', { prerequest: 'pm.execution.skipRequest();' })]),
   all('test của request con hỏng và script của nó lỗi', [parent(), get('con', { test: "pm.test('của con', () => pm.expect(1).to.equal(2)); throw new Error('hỏng sau');" })]),
   all('không có request cần gọi', [parent("try { const r = await pm.execution.runRequest('khong-co'); console.log(r); } catch (error) { console.log('lỗi', error.name); }")]),

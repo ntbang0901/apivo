@@ -14,7 +14,7 @@ export default [
     why: 'Một script chỉ có một lỗi, các lỗi sau in ra console kèm chỗ xảy ra',
     ours: ({ scriptErrors, console }) => {
       scriptErrors.splice(1);
-      console.unshift(['error', 'Error: một\n    at A/test:1:30'], ['error', 'TypeError: hai\n    at A/test:1:83']);
+      console.unshift(['error', 'Error: một\n    at A/test:1:30'], ['error', 'TypeError: hai\n    at A/test:1:81']);
     },
   },
   {
@@ -61,13 +61,6 @@ export default [
   one('Promise.then ném lỗi rồi catch, finally', 'test', "Promise.resolve(1).then(() => { throw new Error('a'); }).catch((e) => { console.log('bắt', e.message); throw new Error('b'); }).catch((e) => console.log('bắt', e.message)).finally(() => { console.log('cuối'); pm.environment.set('x', 'xong'); });", { items: [show('x')] }),
   one('Promise.all có một lỗi, allSettled và race', 'test', "const wait = (ms, v, bad) => new Promise((ok, no) => setTimeout(() => (bad ? no(new Error(v)) : ok(v)), ms)); Promise.all([wait(10, 'a'), wait(20, 'b', true), wait(30, 'c')]).catch((e) => console.log('all', e.message)).then(() => Promise.allSettled([wait(5, 'd'), wait(6, 'e', true)])).then((r) => { console.log(r.map((x) => x.status + ':' + (x.value || x.reason.message))); return Promise.race([wait(5, 'nhanh'), wait(40, 'chậm')]); }).then((v) => { console.log('race', v); pm.test('xong hết', () => {}); });"),
   one('thứ tự: callback, promise, timer lồng nhau', 'test', "const log = (x) => console.log(x); setTimeout(() => { log('t1'); Promise.resolve().then(() => log('p trong t1')); setTimeout(() => log('t trong t1'), 0); }, 5); setTimeout(() => log('t2'), 25); (async () => { log('async đầu'); await null; log('sau await'); await new Promise((r) => setTimeout(r, 45)); log('sau 45'); })(); Promise.resolve().then(() => log('p1')).then(() => log('p2')); log('cuối script');"),
-  {
-    ...one('test lồng trong test', 'test', "pm.test('ngoài', () => { pm.test('trong đạt', () => {}); pm.test('trong hỏng', () => { pm.expect(1).to.eql(2); }); }); pm.test('ngoài có lỗi sau test trong', () => { pm.test('trong 2', () => {}); throw new Error('ngoài'); });"),
-    why: 'Kết quả xếp theo thứ tự viết trong script, Postman xếp theo lúc xong',
-    ours: ({ tests }) => {
-      const order = ['ngoài', 'trong đạt', 'trong hỏng', 'ngoài có lỗi sau test trong', 'trong 2'];
-      tests.sort((a, b) => order.indexOf(a.name) - order.indexOf(b.name));
-    },
-  },
+  one('test lồng trong test', 'test', "pm.test('ngoài', () => { pm.test('trong đạt', () => {}); pm.test('trong hỏng', () => { pm.expect(1).to.eql(2); }); }); pm.test('ngoài có lỗi sau test trong', () => { pm.test('trong 2', () => {}); throw new Error('ngoài'); });"),
   one('return ở ngoài cùng', 'test', "pm.test('trước', () => {}); if (pm.response.code === 200) { return; } pm.test('không chạy', () => {});"),
 ];

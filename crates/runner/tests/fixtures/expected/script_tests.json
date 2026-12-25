@@ -1041,7 +1041,7 @@
   }
  },
  {
-  "name": "kết quả xếp theo thứ tự viết trong script",
+  "name": "test dùng done() giữ chỗ theo lúc gọi, test lồng nhau xếp theo lúc xong",
   "collection": {
    "item": [
     {
@@ -1103,8 +1103,8 @@
    "items": ["0 a","0 b"],
    "tests": [
     {"item":"0 a","name":"chậm","status":"passed","error":null},
-    {"item":"0 a","name":"ngoài","status":"passed","error":null},
     {"item":"0 a","name":"trong","status":"passed","error":null},
+    {"item":"0 a","name":"ngoài","status":"passed","error":null},
     {"item":"0 a","name":"cuối","status":"passed","error":null},
     {"item":"0 b","name":"request sau","status":"passed","error":null}
    ],
@@ -1116,7 +1116,7 @@
    "environment": [],
    "globals": []
   },
-  "why": "Postman xếp theo lúc xong nên thứ tự đổi giữa các lần chạy",
+  "why": "Postman xếp test dùng done() theo lúc xong nên thứ tự đổi giữa các lần chạy",
   "postman": {
    "tests": [
     {"item":"0 a","name":"trong","status":"passed","error":null},

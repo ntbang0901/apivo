@@ -1,5 +1,3 @@
-const { whileLoading } = require('#define');
-
 // require() của script. Mọi module nằm trong một object toàn cục để các crate khác thêm vào được.
 const cryptoParts = {
   core: (C) => C,
@@ -74,7 +72,7 @@ function createModules(native, registryName, timers) {
     if (!cache.has(key)) {
       const module = { exports: {} };
       // Vài thư viện cũ coi `this` là nơi gắn kết quả.
-      whileLoading(() => native.load(key).call(module.exports, module, module.exports, vendorRequire, silent));
+      native.load(key).call(module.exports, module, module.exports, vendorRequire, silent);
       cache.set(key, module.exports);
     }
     return cache.get(key);

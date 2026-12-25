@@ -1,5 +1,4 @@
 // Biến toàn cục từ thời trước `pm`. Collection cũ còn dùng nhiều.
-const { lazyGlobal } = require('#define');
 const { PostmanRequest } = require('#sdk/request');
 
 function toObject(scope) {
@@ -26,7 +25,7 @@ function legacyRequest(input) {
   };
 }
 
-function install({ input, pm, modules, state }) {
+function install({ input, pm, modules, state, lazyGlobal }) {
   const environment = toObject(input.scopes.environment);
   const globals = toObject(input.scopes.globals);
   state.legacyTests = {};

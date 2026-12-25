@@ -1,11 +1,10 @@
 //! JSON đi qua lại giữa Rust và JavaScript.
 
-use std::collections::{BTreeMap, HashMap, VecDeque};
-
-use s1post_core::{Headers, Scope, Scopes, Variable};
+use s1post_core::Headers;
 use serde::{Deserialize, de::DeserializeOwned};
 use serde_json::{Map, Value, json};
 
+pub(crate) use crate::changes::ChangedScopes;
 use crate::{
     CookieCall, CookieView, HostError, NextRequest, Phase, ResponseView, Script, ScriptError,
     VaultCall, Visualizer,
@@ -51,10 +50,15 @@ pub(crate) fn file_name(script: &Script) -> String {
 }
 
 /// Nằm cùng dòng với dòng đầu của script để số dòng trong `error.stack` đúng như người dùng viết.
-/// Dấu `;` để dòng `'use strict'` ở đầu script chỉ là một chuỗi, giống Postman: script cũ hay có dòng đó mà vẫn
-/// gán biến chưa khai báo.
-pub(crate) const WRAP_START: &str = "(async function () {;";
-pub(crate) const WRAP_END: &str = "\n})";
+///
+/// `with` đưa `pm`, `console` và timer của riêng script này vào tầm nhìn của nó. Hàm mà script để lại cho script sau
+/// vì thế vẫn dùng `pm` cũ, giống Postman. Dấu `;` để dòng `'use strict'` ở đầu script chỉ là một chuỗi, cũng giống
+/// Postman: script cũ hay có dòng đó mà vẫn gán biến chưa khai báo.
+pub(crate) const WRAP_START: &str =
+    "(function () { with (arguments[0]) return async function () {;";
+pub(crate) const WRAP_END: &str = "\n}; })";
+/// [`WRAP_END`] bớt một dấu đóng.
+pub(crate) const WRAP_END_SHORT: &str = "\n; })";
 
 pub(crate) fn input(script: &Script, body: u32) -> String {
     let context = &script.context;
@@ -110,34 +114,6 @@ pub(crate) fn reply(view: &ResponseView, cookies: &[CookieView], body: u32) -> V
 
 pub(crate) fn host_error(error: &HostError) -> Value {
     json!({ "message": error.message, "code": error.code })
-}
-
-/// Những biến mà request con đã đổi. Chỉ đưa phần khác nhau, để không đè lên thứ script đặt trong lúc chờ.
-pub(crate) fn scope_changes(before: &Scopes, after: &Scopes) -> Value {
-    fn active(scope: &Scope) -> BTreeMap<&str, &Variable> {
-        let used = scope.values.iter().filter(|variable| !variable.disabled);
-        used.map(|variable| (&*variable.key, variable)).collect()
-    }
-    let mut changes = Map::new();
-    for (name, before, after) in [
-        ("environment", &before.environment, &after.environment),
-        ("collection", &before.collection, &after.collection),
-        ("globals", &before.globals, &after.globals),
-    ] {
-        let (before, after) = (active(before), active(after));
-        let is_new = |(key, variable): &(&&str, &&Variable)| before.get(*key) != Some(*variable);
-        let set: Vec<_> = after
-            .iter()
-            .filter(is_new)
-            .map(|(_, value)| value)
-            .collect();
-        let is_gone = |key: &&&str| !after.contains_key(**key);
-        let unset: Vec<_> = before.keys().filter(is_gone).collect();
-        if !set.is_empty() || !unset.is_empty() {
-            changes.insert(name.into(), json!({ "set": set, "unset": unset }));
-        }
-    }
-    Value::Object(changes)
 }
 
 #[derive(Deserialize)]
@@ -217,16 +193,6 @@ pub(crate) struct Finished {
     error: Option<ErrorPayload>,
 }
 
-#[derive(Default, Deserialize)]
-#[serde(default)]
-pub(crate) struct ChangedScopes {
-    local: Option<Vec<Variable>>,
-    data: Option<Vec<Variable>>,
-    environment: Option<Vec<Variable>>,
-    collection: Option<Vec<Variable>>,
-    globals: Option<Vec<Variable>>,
-}
-
 #[derive(Deserialize)]
 struct NextPayload {
     to: Option<String>,
@@ -239,37 +205,6 @@ struct VisualizerPayload {
     data: Value,
     #[serde(default)]
     options: Value,
-}
-
-impl ChangedScopes {
-    pub(crate) fn apply(self, scopes: &mut Scopes) {
-        for (scope, values) in [
-            (&mut scopes.local, self.local),
-            (&mut scopes.data, self.data),
-            (&mut scopes.environment, self.environment),
-            (&mut scopes.collection, self.collection),
-            (&mut scopes.globals, self.globals),
-        ] {
-            if let Some(mut values) = values {
-                keep_extra(&mut scope.values, &mut values);
-                scope.values = values;
-            }
-        }
-    }
-}
-
-/// Script không trả lại khóa lạ của biến, nên lấy lại từ biến cùng tên. Biến trùng tên thì ghép theo thứ tự.
-fn keep_extra(before: &mut Vec<Variable>, after: &mut [Variable]) {
-    let mut kept: HashMap<String, VecDeque<Map<String, Value>>> = HashMap::new();
-    for variable in before.drain(..) {
-        kept.entry(variable.key)
-            .or_default()
-            .push_back(variable.extra);
-    }
-    for variable in after {
-        let extra = kept.get_mut(&variable.key).and_then(VecDeque::pop_front);
-        variable.extra = extra.unwrap_or_default();
-    }
 }
 
 impl Finished {

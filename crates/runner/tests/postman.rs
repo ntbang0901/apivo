@@ -154,6 +154,7 @@ groups! {
     flow_iterations
     flow_next
     flow_next_empty
+    flow_next_reset
     flow_order
     flow_settings
     flow_settings_redirect
@@ -217,9 +218,16 @@ groups! {
     script_sandbox
     script_send_request
     script_send_request_comments
+    script_shared_globals
+    script_shared_pm
     script_tests
+    script_tests_message
     script_values
+    script_values_undefined
     script_variables
+    script_variables_disabled
+    script_variables_kept
+    script_variables_types
     script_visualizer
     variables
     variables_typed

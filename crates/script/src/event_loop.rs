@@ -1,61 +1,52 @@
 //! Vòng lặp sự kiện: chạy hết job của Promise, rồi chờ timer gần nhất hoặc trả lời từ bên ngoài.
 
-use std::{
-    cell::RefCell,
-    sync::mpsc::Receiver,
-    time::{Duration, Instant},
-};
+use std::{cell::RefCell, time::Instant};
 
-use rquickjs::{Ctx, Exception, Function, Object, Value, context::EvalOptions, function::IntoArgs};
+use rquickjs::{Exception, Function, Object, Value, context::EvalOptions, function::IntoArgs};
 
 use crate::{
     Script,
     control::Stop,
-    session::{Message, Session},
+    run::Stage,
+    session::Session,
     wire,
+    worker::{Answered, Message, Wait},
 };
 
 pub(crate) struct EventLoop<'a, 'js> {
-    ctx: &'a Ctx<'js>,
+    stage: Stage<'a, 'js>,
     hooks: &'a Object<'js>,
     session: &'a Session,
-    messages: &'a Receiver<Message>,
-    idle_limit: Duration,
     /// Stack trace ở chỗ script đang chạy khi bị ngắt.
     pub stopped_at: RefCell<String>,
 }
 
 impl<'a, 'js> EventLoop<'a, 'js> {
-    pub(crate) fn new(
-        ctx: &'a Ctx<'js>,
-        hooks: &'a Object<'js>,
-        session: &'a Session,
-        messages: &'a Receiver<Message>,
-        idle_limit: Duration,
-    ) -> Self {
+    pub(crate) fn new(stage: Stage<'a, 'js>, hooks: &'a Object<'js>, session: &'a Session) -> Self {
         Self {
-            ctx,
+            stage,
             hooks,
             session,
-            messages,
-            idle_limit,
             stopped_at: RefCell::default(),
         }
     }
 
-    /// Chạy tới khi không còn gì để chờ. Trả về lý do khi script bị dừng giữa chừng.
+    /// Chạy tới khi không còn gì để chờ. Trả về lý do khi script bị dừng giữa chừng. Hết bộ nhớ thì cũng dừng, và
+    /// `Budget` đã ghi lại chuyện đó.
     pub(crate) fn run(&self, script: &Script) -> Option<Stop> {
         self.start(script);
+        let shared = self.stage.shared;
+        let idle_limit = shared.idle_limit;
         // Lúc bắt đầu chỉ còn timer tự lặp. Có thời hạn do người dùng đặt thì không cần tới nó.
         let mut idle_since = None;
         loop {
             self.drain_jobs();
-            if let Some(stop) = self.session.control.stop() {
-                return Some(stop);
+            if self.is_stopped() {
+                return shared.stop();
             }
             self.call("reportRejections", ());
 
-            if let Ok(message) = self.messages.try_recv() {
+            if let Some(message) = shared.receive(self.session.id, Wait::No) {
                 self.accept(message);
                 continue;
             }
@@ -63,7 +54,7 @@ impl<'a, 'js> EventLoop<'a, 'js> {
             if script.timeout.is_none() && !has_call && self.session.timers.borrow().only_endless()
             {
                 let since = *idle_since.get_or_insert_with(Instant::now);
-                if since.elapsed() >= self.idle_limit {
+                if since.elapsed() >= idle_limit {
                     return Some(Stop::Idle);
                 }
             } else {
@@ -85,11 +76,19 @@ impl<'a, 'js> EventLoop<'a, 'js> {
             }
             let wake = [
                 next_timer,
-                self.session.control.deadline(),
-                idle_since.map(|since| since + self.idle_limit),
+                shared.deadline(),
+                idle_since.map(|since| since + idle_limit),
             ];
-            self.wait(wake.into_iter().flatten().min());
+            let wait = wake.into_iter().flatten().min();
+            let wait = wait.map_or(Wait::Forever, Wait::Until);
+            if let Some(message) = shared.receive(self.session.id, wait) {
+                self.accept(message);
+            }
         }
+    }
+
+    fn is_stopped(&self) -> bool {
+        self.stage.shared.memory.must_stop() || self.stage.shared.stop().is_some()
     }
 
     fn is_unfinished(&self) -> bool {
@@ -104,14 +103,14 @@ impl<'a, 'js> EventLoop<'a, 'js> {
         options.strict = false;
         options.filename = Some(wire::file_name(script));
         let wrapped = format!("{}{}{end}", wire::WRAP_START, script.source);
-        self.ctx.eval_with_options(wrapped, options)
+        self.stage.ctx.eval_with_options(wrapped, options)
     }
 
     fn start(&self, script: &Script) {
         match self.compile(script, wire::WRAP_END) {
             Ok(run) => self.call("run", (run,)),
             Err(_) => {
-                let error = self.ctx.catch();
+                let error = self.stage.ctx.catch();
                 self.call("fail", (error, self.has_extra_brace(script)));
             }
         }
@@ -120,17 +119,21 @@ impl<'a, 'js> EventLoop<'a, 'js> {
     /// Dấu `}` thừa đóng luôn hàm bọc, nên QuickJS lại báo sai ở mã bọc phía sau. Bỏ dấu `}` của mã bọc mà
     /// biên dịch được thì đúng là script thừa một dấu.
     fn has_extra_brace(&self, script: &Script) -> bool {
-        let is_function = self.compile(script, "\n)").is_ok();
-        self.ctx.catch();
+        let is_function = self.compile(script, wire::WRAP_END_SHORT).is_ok();
+        self.stage.ctx.catch();
         is_function
     }
 
     fn drain_jobs(&self) {
-        while let Err(error) = self.ctx.drain_jobs() {
-            let Ok(error) = error.into_value(self.ctx) else {
+        // Hàm ngắt chỉ được hỏi tới sau nhiều bước, nên job ngắn vẫn chạy trọn dù script đã bị dừng.
+        if self.is_stopped() {
+            return;
+        }
+        while let Err(error) = self.stage.ctx.drain_jobs() {
+            let Ok(error) = error.into_value(self.stage.ctx) else {
                 continue;
             };
-            if self.session.control.stop().is_some() {
+            if self.is_stopped() {
                 self.note_place(&error);
                 return;
             }
@@ -139,29 +142,18 @@ impl<'a, 'js> EventLoop<'a, 'js> {
     }
 
     fn accept(&self, message: Message) {
-        // Tin `Cancel` chỉ để đánh thức; đầu vòng lặp sẽ thấy lý do dừng.
-        if let Message::Reply { id, reply } = message {
-            let (ok, json) = self.session.accept(reply);
-            self.call("settle", (id, ok, json));
-            if self.session.holds_too_much() {
-                self.ctx.run_gc();
-                // Body được trả trong một job, nên phải chạy hết job rồi mới biết còn giữ bao nhiêu.
-                self.drain_jobs();
-                self.session.allow_more_bodies();
+        match message {
+            Message::Reply(Answered { id, reply, .. }) => {
+                let (ok, json) = self.session.accept(reply);
+                self.call("settle", (id, ok, json));
+                self.stage
+                    .shared
+                    .clean(self.stage.ctx, || self.drain_jobs());
             }
-        }
-    }
-
-    fn wait(&self, until: Option<Instant>) {
-        let message = match until {
-            None => self.messages.recv().ok(),
-            Some(until) => {
-                let left = until.saturating_duration_since(Instant::now());
-                self.messages.recv_timeout(left).ok()
-            }
-        };
-        if let Some(message) = message {
-            self.accept(message);
+            // Script này đang chờ `runRequest`, và đây là script của request đó.
+            Message::Start(job) => self.stage.run(*job),
+            // Chỉ để đánh thức; đầu vòng lặp sẽ thấy lý do dừng.
+            Message::Wake => {}
         }
     }
 
@@ -175,8 +167,8 @@ impl<'a, 'js> EventLoop<'a, 'js> {
         }
         // Lỗi của script đã được JavaScript bắt lại. Tới đây chỉ còn trường hợp bị ngắt, hoặc hết bộ nhớ ngay
         // trong lúc báo lỗi; `finish` có thêm bộ nhớ nên báo lại được.
-        let error = self.ctx.catch();
-        if self.session.control.stop().is_some() {
+        let error = self.stage.ctx.catch();
+        if self.is_stopped() {
             self.note_place(&error);
         } else {
             let kept = self
@@ -185,7 +177,7 @@ impl<'a, 'js> EventLoop<'a, 'js> {
                 .and_then(|remember: Function| remember.call::<_, ()>((error,)));
             // Chỉ hỏng khi hết sạch bộ nhớ, mà chuyện đó thì `Budget` đã ghi lại.
             if kept.is_err() {
-                self.ctx.catch();
+                self.stage.ctx.catch();
             }
         }
     }

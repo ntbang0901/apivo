@@ -1,0 +1,549 @@
+[
+ {
+  "name": "unset chỉ bỏ biến đang bật",
+  "environment": [
+   {"key":"on","value":"1"},
+   {"key":"off","value":"2","disabled":true},
+   {"key":"both","value":"d1","disabled":true},
+   {"key":"both","value":"d2"},
+   {"key":"last","value":"3"}
+  ],
+  "globals": [
+   {"key":"on","value":"1"},
+   {"key":"off","value":"2","disabled":true},
+   {"key":"both","value":"d1","disabled":true},
+   {"key":"both","value":"d2"},
+   {"key":"last","value":"3"}
+  ],
+  "collection": {
+   "variable": [
+    {"key":"on","value":"1"},
+    {"key":"off","value":"2","disabled":true},
+    {"key":"both","value":"d1","disabled":true},
+    {"key":"both","value":"d2"},
+    {"key":"last","value":"3"}
+   ],
+   "item": [
+    {
+     "name": "a",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "exec": [
+         "for (const [name, scope] of [['env', pm.environment], ['globals', pm.globals], ['collection', pm.collectionVariables]]) { scope.unset('off'); scope.unset('both'); scope.unset('on'); console.log(name, JSON.stringify(scope.toObject())); }"
+        ]
+       }
+      }
+     ],
+     "request": "__BASE__/a?{{on}}|{{off}}|{{both}}|{{last}}|{{new}}"
+    },
+    {
+     "name": "b",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "exec": [
+         "for (const [name, scope] of [['env', pm.environment], ['globals', pm.globals], ['collection', pm.collectionVariables]]) { console.log(name, JSON.stringify(scope.toObject())); }"
+        ]
+       }
+      }
+     ],
+     "request": "__BASE__/b?{{on}}|{{off}}|{{both}}|{{last}}|{{new}}"
+    }
+   ]
+  },
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a?{{on}}|{{off}}|{{both}}|3|{{new}} HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /b?{{on}}|{{off}}|{{both}}|3|{{new}} HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 a","0 b"],
+   "tests": [],
+   "console": [
+    ["log","env","{\"off\":\"2\",\"both\":\"d1\",\"last\":\"3\"}"],
+    ["log","globals","{\"off\":\"2\",\"both\":\"d1\",\"last\":\"3\"}"],
+    ["log","collection","{\"off\":\"2\",\"both\":\"d1\",\"last\":\"3\"}"],
+    ["log","env","{\"off\":\"2\",\"both\":\"d1\",\"last\":\"3\"}"],
+    ["log","globals","{\"off\":\"2\",\"both\":\"d1\",\"last\":\"3\"}"],
+    ["log","collection","{\"off\":\"2\",\"both\":\"d1\",\"last\":\"3\"}"]
+   ],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [{"key":"off","value":"2","disabled":true},{"key":"both","value":"d1","disabled":true},{"key":"last","value":"3"}],
+   "environment": [{"key":"off","value":"2","disabled":true},{"key":"both","value":"d1","disabled":true},{"key":"last","value":"3"}],
+   "globals": [{"key":"off","value":"2","disabled":true},{"key":"both","value":"d1","disabled":true},{"key":"last","value":"3"}]
+  }
+ },
+ {
+  "name": "clear giữ lại biến đang tắt",
+  "environment": [
+   {"key":"on","value":"1"},
+   {"key":"off","value":"2","disabled":true},
+   {"key":"both","value":"d1","disabled":true},
+   {"key":"both","value":"d2"},
+   {"key":"last","value":"3"}
+  ],
+  "globals": [
+   {"key":"on","value":"1"},
+   {"key":"off","value":"2","disabled":true},
+   {"key":"both","value":"d1","disabled":true},
+   {"key":"both","value":"d2"},
+   {"key":"last","value":"3"}
+  ],
+  "collection": {
+   "variable": [
+    {"key":"on","value":"1"},
+    {"key":"off","value":"2","disabled":true},
+    {"key":"both","value":"d1","disabled":true},
+    {"key":"both","value":"d2"},
+    {"key":"last","value":"3"}
+   ],
+   "item": [
+    {
+     "name": "a",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "exec": [
+         "for (const [name, scope] of [['env', pm.environment], ['globals', pm.globals], ['collection', pm.collectionVariables]]) { scope.clear(); console.log(name, JSON.stringify(scope.toObject())); }"
+        ]
+       }
+      }
+     ],
+     "request": "__BASE__/a?{{on}}|{{off}}|{{both}}|{{last}}|{{new}}"
+    },
+    {
+     "name": "b",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "exec": [
+         "for (const [name, scope] of [['env', pm.environment], ['globals', pm.globals], ['collection', pm.collectionVariables]]) { console.log(name, JSON.stringify(scope.toObject())); }"
+        ]
+       }
+      }
+     ],
+     "request": "__BASE__/b?{{on}}|{{off}}|{{both}}|{{last}}|{{new}}"
+    }
+   ]
+  },
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a?{{on}}|{{off}}|{{both}}|{{last}}|{{new}} HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /b?{{on}}|{{off}}|{{both}}|{{last}}|{{new}} HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 a","0 b"],
+   "tests": [],
+   "console": [
+    ["log","env","{}"],
+    ["log","globals","{}"],
+    ["log","collection","{}"],
+    ["log","env","{\"off\":\"2\",\"both\":\"d1\"}"],
+    ["log","globals","{\"off\":\"2\",\"both\":\"d1\"}"],
+    ["log","collection","{\"off\":\"2\",\"both\":\"d1\"}"]
+   ],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [{"key":"off","value":"2","disabled":true},{"key":"both","value":"d1","disabled":true}],
+   "environment": [{"key":"off","value":"2","disabled":true},{"key":"both","value":"d1","disabled":true}],
+   "globals": [{"key":"off","value":"2","disabled":true},{"key":"both","value":"d1","disabled":true}]
+  }
+ },
+ {
+  "name": "clear rồi đặt lại",
+  "environment": [
+   {"key":"on","value":"1"},
+   {"key":"off","value":"2","disabled":true},
+   {"key":"both","value":"d1","disabled":true},
+   {"key":"both","value":"d2"},
+   {"key":"last","value":"3"}
+  ],
+  "globals": [
+   {"key":"on","value":"1"},
+   {"key":"off","value":"2","disabled":true},
+   {"key":"both","value":"d1","disabled":true},
+   {"key":"both","value":"d2"},
+   {"key":"last","value":"3"}
+  ],
+  "collection": {
+   "variable": [
+    {"key":"on","value":"1"},
+    {"key":"off","value":"2","disabled":true},
+    {"key":"both","value":"d1","disabled":true},
+    {"key":"both","value":"d2"},
+    {"key":"last","value":"3"}
+   ],
+   "item": [
+    {
+     "name": "a",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "exec": [
+         "for (const [name, scope] of [['env', pm.environment], ['globals', pm.globals], ['collection', pm.collectionVariables]]) { scope.clear(); scope.set('new', 'n'); scope.set('on', 'again'); console.log(name, JSON.stringify(scope.toObject())); }"
+        ]
+       }
+      }
+     ],
+     "request": "__BASE__/a?{{on}}|{{off}}|{{both}}|{{last}}|{{new}}"
+    },
+    {
+     "name": "b",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "exec": [
+         "for (const [name, scope] of [['env', pm.environment], ['globals', pm.globals], ['collection', pm.collectionVariables]]) { console.log(name, JSON.stringify(scope.toObject())); }"
+        ]
+       }
+      }
+     ],
+     "request": "__BASE__/b?{{on}}|{{off}}|{{both}}|{{last}}|{{new}}"
+    }
+   ]
+  },
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a?again|{{off}}|{{both}}|{{last}}|n HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /b?again|{{off}}|{{both}}|{{last}}|n HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 a","0 b"],
+   "tests": [],
+   "console": [
+    ["log","env","{\"new\":\"n\",\"on\":\"again\"}"],
+    ["log","globals","{\"new\":\"n\",\"on\":\"again\"}"],
+    ["log","collection","{\"new\":\"n\",\"on\":\"again\"}"],
+    ["log","env","{\"on\":\"again\",\"off\":\"2\",\"both\":\"d1\",\"new\":\"n\"}"],
+    ["log","globals","{\"on\":\"again\",\"off\":\"2\",\"both\":\"d1\",\"new\":\"n\"}"],
+    ["log","collection","{\"on\":\"again\",\"off\":\"2\",\"both\":\"d1\",\"new\":\"n\"}"]
+   ],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [
+    {"key":"on","value":"again"},
+    {"key":"off","value":"2","disabled":true},
+    {"key":"both","value":"d1","disabled":true},
+    {"key":"new","value":"n"}
+   ],
+   "environment": [
+    {"key":"on","value":"again"},
+    {"key":"off","value":"2","disabled":true},
+    {"key":"both","value":"d1","disabled":true},
+    {"key":"new","value":"n"}
+   ],
+   "globals": [
+    {"key":"on","value":"again"},
+    {"key":"off","value":"2","disabled":true},
+    {"key":"both","value":"d1","disabled":true},
+    {"key":"new","value":"n"}
+   ]
+  }
+ },
+ {
+  "name": "đặt một biến đang tắt thì thêm biến mới",
+  "environment": [
+   {"key":"on","value":"1"},
+   {"key":"off","value":"2","disabled":true},
+   {"key":"both","value":"d1","disabled":true},
+   {"key":"both","value":"d2"},
+   {"key":"last","value":"3"}
+  ],
+  "globals": [
+   {"key":"on","value":"1"},
+   {"key":"off","value":"2","disabled":true},
+   {"key":"both","value":"d1","disabled":true},
+   {"key":"both","value":"d2"},
+   {"key":"last","value":"3"}
+  ],
+  "collection": {
+   "variable": [
+    {"key":"on","value":"1"},
+    {"key":"off","value":"2","disabled":true},
+    {"key":"both","value":"d1","disabled":true},
+    {"key":"both","value":"d2"},
+    {"key":"last","value":"3"}
+   ],
+   "item": [
+    {
+     "name": "a",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "exec": [
+         "for (const [name, scope] of [['env', pm.environment], ['globals', pm.globals], ['collection', pm.collectionVariables]]) { scope.set('off', 'new'); scope.set('both', 'new'); console.log(name, JSON.stringify(scope.toObject())); }"
+        ]
+       }
+      }
+     ],
+     "request": "__BASE__/a?{{on}}|{{off}}|{{both}}|{{last}}|{{new}}"
+    },
+    {
+     "name": "b",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "exec": [
+         "for (const [name, scope] of [['env', pm.environment], ['globals', pm.globals], ['collection', pm.collectionVariables]]) { console.log(name, JSON.stringify(scope.toObject())); }"
+        ]
+       }
+      }
+     ],
+     "request": "__BASE__/b?{{on}}|{{off}}|{{both}}|{{last}}|{{new}}"
+    }
+   ]
+  },
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a?1|new|new|3|{{new}} HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /b?1|new|new|3|{{new}} HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 a","0 b"],
+   "tests": [],
+   "console": [
+    ["log","env","{\"on\":\"1\",\"off\":\"new\",\"both\":\"new\",\"last\":\"3\"}"],
+    ["log","globals","{\"on\":\"1\",\"off\":\"new\",\"both\":\"new\",\"last\":\"3\"}"],
+    ["log","collection","{\"on\":\"1\",\"off\":\"new\",\"both\":\"new\",\"last\":\"3\"}"],
+    ["log","env","{\"on\":\"1\",\"off\":\"new\",\"both\":\"new\",\"last\":\"3\"}"],
+    ["log","globals","{\"on\":\"1\",\"off\":\"new\",\"both\":\"new\",\"last\":\"3\"}"],
+    ["log","collection","{\"on\":\"1\",\"off\":\"new\",\"both\":\"new\",\"last\":\"3\"}"]
+   ],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [
+    {"key":"on","value":"1"},
+    {"key":"off","value":"2","disabled":true},
+    {"key":"both","value":"d1","disabled":true},
+    {"key":"both","value":"new"},
+    {"key":"last","value":"3"},
+    {"key":"off","value":"new"}
+   ],
+   "environment": [
+    {"key":"on","value":"1"},
+    {"key":"off","value":"2","disabled":true},
+    {"key":"both","value":"d1","disabled":true},
+    {"key":"both","value":"new"},
+    {"key":"last","value":"3"},
+    {"key":"off","value":"new"}
+   ],
+   "globals": [
+    {"key":"on","value":"1"},
+    {"key":"off","value":"2","disabled":true},
+    {"key":"both","value":"d1","disabled":true},
+    {"key":"both","value":"new"},
+    {"key":"last","value":"3"},
+    {"key":"off","value":"new"}
+   ]
+  }
+ },
+ {
+  "name": "xóa rồi đặt lại, có biến mới xen giữa",
+  "environment": [
+   {"key":"on","value":"1"},
+   {"key":"off","value":"2","disabled":true},
+   {"key":"both","value":"d1","disabled":true},
+   {"key":"both","value":"d2"},
+   {"key":"last","value":"3"}
+  ],
+  "globals": [
+   {"key":"on","value":"1"},
+   {"key":"off","value":"2","disabled":true},
+   {"key":"both","value":"d1","disabled":true},
+   {"key":"both","value":"d2"},
+   {"key":"last","value":"3"}
+  ],
+  "collection": {
+   "variable": [
+    {"key":"on","value":"1"},
+    {"key":"off","value":"2","disabled":true},
+    {"key":"both","value":"d1","disabled":true},
+    {"key":"both","value":"d2"},
+    {"key":"last","value":"3"}
+   ],
+   "item": [
+    {
+     "name": "a",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "exec": [
+         "for (const [name, scope] of [['env', pm.environment], ['globals', pm.globals], ['collection', pm.collectionVariables]]) { scope.unset('on'); scope.set('new', 1); scope.set('on', 9); console.log(name, JSON.stringify(scope.toObject())); }"
+        ]
+       }
+      }
+     ],
+     "request": "__BASE__/a?{{on}}|{{off}}|{{both}}|{{last}}|{{new}}"
+    },
+    {
+     "name": "b",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "exec": [
+         "for (const [name, scope] of [['env', pm.environment], ['globals', pm.globals], ['collection', pm.collectionVariables]]) { console.log(name, JSON.stringify(scope.toObject())); }"
+        ]
+       }
+      }
+     ],
+     "request": "__BASE__/b?{{on}}|{{off}}|{{both}}|{{last}}|{{new}}"
+    }
+   ]
+  },
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a?9|{{off}}|d2|3|1 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /b?9|{{off}}|d2|3|1 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 a","0 b"],
+   "tests": [],
+   "console": [
+    ["log","env","{\"off\":\"2\",\"both\":\"d2\",\"last\":\"3\",\"new\":1,\"on\":9}"],
+    ["log","globals","{\"off\":\"2\",\"both\":\"d2\",\"last\":\"3\",\"new\":1,\"on\":9}"],
+    ["log","collection","{\"off\":\"2\",\"both\":\"d2\",\"last\":\"3\",\"new\":1,\"on\":9}"],
+    ["log","env","{\"on\":9,\"off\":\"2\",\"both\":\"d2\",\"last\":\"3\",\"new\":1}"],
+    ["log","globals","{\"on\":9,\"off\":\"2\",\"both\":\"d2\",\"last\":\"3\",\"new\":1}"],
+    ["log","collection","{\"on\":9,\"off\":\"2\",\"both\":\"d2\",\"last\":\"3\",\"new\":1}"]
+   ],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [
+    {"key":"on","value":9},
+    {"key":"off","value":"2","disabled":true},
+    {"key":"both","value":"d1","disabled":true},
+    {"key":"both","value":"d2"},
+    {"key":"last","value":"3"},
+    {"key":"new","value":1}
+   ],
+   "environment": [
+    {"key":"on","value":9},
+    {"key":"off","value":"2","disabled":true},
+    {"key":"both","value":"d1","disabled":true},
+    {"key":"both","value":"d2"},
+    {"key":"last","value":"3"},
+    {"key":"new","value":1}
+   ],
+   "globals": [
+    {"key":"on","value":9},
+    {"key":"off","value":"2","disabled":true},
+    {"key":"both","value":"d1","disabled":true},
+    {"key":"both","value":"d2"},
+    {"key":"last","value":"3"},
+    {"key":"new","value":1}
+   ]
+  }
+ }
+]

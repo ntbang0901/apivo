@@ -1,190 +1,221 @@
-//! Chạy một script từ đầu tới cuối trên luồng hiện tại.
+//! Chạy một script từ đầu tới cuối trong môi trường đang mở.
 
 use std::{
-    cell::RefCell,
     mem,
     rc::Rc,
-    sync::{Arc, mpsc::Receiver},
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    },
     time::{Duration, Instant},
 };
 
-use rquickjs::{CatchResultExt, CaughtError, Context, Ctx, Function, Object, Persistent, Runtime};
+use rquickjs::{CatchResultExt, CaughtError, Ctx, Function, Object};
 
 use crate::{
-    EngineConfig, MODULE_REGISTRY, Outcome, Script, ScriptError, assets,
-    control::Stop,
+    Outcome, Script, ScriptError,
+    control::{Control, Stop},
     event_loop::EventLoop,
-    memory::LimitedAllocator,
     native,
-    session::{Message, Session},
+    session::Session,
     wire::{self, Finished},
+    worker::{Job, Shared, Unusable},
 };
 
-/// Bộ nhớ cho thêm khi gom kết quả, để script đã dùng hết phần của nó vẫn báo được lỗi.
-const FINISH_MEMORY: usize = 64 * 1024 * 1024;
-
-pub(crate) struct Job {
-    pub config: EngineConfig,
-    pub script: Script,
-    pub session: Session,
-    pub messages: Receiver<Message>,
-    pub idle_limit: Duration,
+/// Nơi các script của một môi trường chạy.
+#[derive(Clone, Copy)]
+pub(crate) struct Stage<'a, 'js> {
+    pub ctx: &'a Ctx<'js>,
+    /// Hàm JavaScript bắt đầu một script.
+    pub start: &'a Function<'js>,
+    pub shared: &'a Rc<Shared>,
+    pub is_retired: &'a AtomicBool,
 }
 
-type Tracker = Rc<RefCell<Option<Persistent<Function<'static>>>>>;
+/// Kết quả gom được từ JavaScript.
+struct Ending {
+    finished: Finished,
+    stop: Option<Stop>,
+    error: Option<ScriptError>,
+    /// Môi trường không còn đáng tin cho script sau.
+    is_broken: bool,
+}
 
-pub(crate) fn run(job: Job) -> Outcome {
-    let started = Instant::now();
-    let Job {
-        config,
-        mut script,
-        session,
-        messages,
-        idle_limit,
-    } = job;
-    let session = Rc::new(session);
-    let control = Arc::clone(&session.control);
-    // Thời hạn dài tới mức đồng hồ không chứa nổi thì coi như không có.
-    control.set_deadline(
-        script
+impl<'js> Stage<'_, 'js> {
+    pub(crate) fn run(self, job: Job) {
+        let started = Instant::now();
+        let Self { shared, .. } = self;
+        let control = Arc::clone(&job.control);
+        // Thời hạn dài tới mức đồng hồ không chứa nổi thì coi như không có.
+        let deadline = job
+            .script
             .timeout
-            .and_then(|timeout| started.checked_add(timeout)),
-    );
+            .and_then(|limit| started.checked_add(limit));
+        control.set_deadline(deadline);
+        let id = shared.enter(&control);
+        let below = shared.memory.enter();
+        let session = Rc::new(Session::new(id, shared, &job));
 
-    let mut finished = Finished::default();
-    let mut stop = None;
-    let mut stopped_at = String::new();
-    session.memory.set_limit(config.memory_limit);
-    let error = match start(&config, &session) {
-        Err(error) => Some(engine_error(&error.to_string())),
-        Ok((context, tracker)) => {
-            let hooks = context.with(|ctx| {
-                let hooks = prepare(&ctx, &config, &script, &session, &tracker)?;
-                let event_loop = EventLoop::new(&ctx, &hooks, &session, &messages, idle_limit);
-                stop = event_loop.run(&script);
-                stopped_at = event_loop.stopped_at.take();
-                Ok(Persistent::save(&ctx, hooks))
-            });
-            control.allow_finish();
-            session
-                .memory
-                .set_limit(config.memory_limit.saturating_add(FINISH_MEMORY));
-            let error = match hooks {
-                Err(error) => Some(error),
-                Ok(_) if stop == Some(Stop::Cancelled) => None,
-                Ok(hooks) => context.with(|ctx| {
-                    let reason = stop.map_or(String::new(), |stop| {
-                        explain(stop, &script, &session, idle_limit)
-                    });
-                    match finish(
-                        &ctx,
-                        hooks,
-                        (reason, stop == Some(Stop::Skipped), stopped_at),
-                        session.memory.is_exhausted(),
-                    ) {
-                        Ok(changes) => {
-                            finished = changes;
-                            None
-                        }
-                        Err(error) => Some(error),
-                    }
-                }),
-            };
-            // Giá trị JavaScript phải được trả lại trước khi runtime mất.
-            tracker.borrow_mut().take();
-            error
+        let hooks = self.prepare(&job.script, &session);
+        let was_used = id > 1 && control.stop().is_none();
+        let result = match &hooks {
+            // Script trước đã làm hỏng môi trường tới mức không bắt đầu nổi.
+            Err(_) if was_used => Err(Unusable),
+            Err(error) => Ok(Ending {
+                finished: Finished::default(),
+                stop: control.stop(),
+                error: Some(error.clone()),
+                is_broken: true,
+            }),
+            Ok(hooks) => Ok(self.perform(hooks, &job.script, &session)),
+        };
+        session.close();
+        let is_clean = self.flush(&control);
+        let has_left = hooks.is_ok_and(|hooks| {
+            let leave = hooks
+                .get("leave")
+                .and_then(|leave: Function| leave.call::<_, ()>(()));
+            leave.catch(self.ctx).is_ok()
+        });
+        shared.clean(self.ctx, || {
+            self.flush(&control);
+        });
+        shared.leave();
+        shared.memory.leave(below);
+        if !is_clean || !has_left || !matches!(&result, Ok(ending) if !ending.is_broken) {
+            self.is_retired.store(true, Ordering::Relaxed);
         }
-    };
+        let outcome = result.map(|ending| Outcome {
+            tests: control.take_tests(),
+            elapsed: started.elapsed(),
+            ..outcome(&job.script, &session, ending)
+        });
+        // Không còn ai chờ kết quả thì thôi.
+        let _ = job.finished.send(outcome);
+    }
 
-    let mut tests = session.tests.take();
-    tests.sort_by_key(|test| test.index);
-    mem::take(&mut finished.scopes).apply(&mut script.context.scopes);
-    Outcome {
-        request: finished.request.take().unwrap_or(script.context.request),
-        scopes: script.context.scopes,
-        tests,
-        next_request: finished.next_request(),
-        skip_request: stop == Some(Stop::Skipped),
-        visualizer: finished.visualizer(),
-        error: finished.error().or(error),
-        elapsed: started.elapsed(),
+    fn prepare(self, script: &Script, session: &Rc<Session>) -> Result<Object<'js>, ScriptError> {
+        let response = script.context.response.as_ref();
+        let body = response.map_or(0, |response| self.shared.keep_body(response.body.clone()));
+        let make = || -> rquickjs::Result<Object<'js>> {
+            let native = native::script(self.ctx, session)?;
+            self.start.call((native, wire::input(script, body)))
+        };
+        make().catch(self.ctx).map_err(|error| caught(&error))
+    }
+
+    fn perform(self, hooks: &Object<'js>, script: &Script, session: &Rc<Session>) -> Ending {
+        let event_loop = EventLoop::new(self, hooks, session);
+        let stop = event_loop.run(script);
+        let stopped_at = event_loop.stopped_at.take();
+        session.control.allow_finish();
+        self.shared.memory.finish();
+
+        let mut finished = Finished::default();
+        let mut error = None;
+        if stop != Some(Stop::Cancelled) {
+            let reason = stop.map_or(String::new(), |stop| {
+                explain(stop, script, session, self.shared.idle_limit)
+            });
+            match self.finish(hooks, (reason, stop == Some(Stop::Skipped), stopped_at)) {
+                Ok(changes) => finished = changes,
+                Err(problem) => error = Some(problem),
+            }
+        }
+        // Đứng trước mọi lỗi khác: hết bộ nhớ thì các lỗi đó chỉ là hậu quả.
+        let is_exhausted = self.shared.memory.is_exhausted();
+        if stop == Some(Stop::Cancelled) {
+            error = Some(engine_error("script bị dừng theo script đang chờ nó"));
+        } else if is_exhausted {
+            error = Some(engine_error(&format!(
+                "script dùng quá giới hạn bộ nhớ ({} MB)",
+                self.shared.memory.limit_in_mb()
+            )));
+        }
+        Ending {
+            is_broken: is_exhausted
+                || error.is_some()
+                || !matches!(stop, None | Some(Stop::Skipped)),
+            error: error.or_else(|| finished.error()),
+            finished,
+            stop,
+        }
+    }
+
+    fn finish(
+        self,
+        hooks: &Object<'js>,
+        args: (String, bool, String),
+    ) -> Result<Finished, ScriptError> {
+        let gather = || -> rquickjs::Result<String> {
+            let finish: Function = hooks.get("finish")?;
+            finish.call(args)
+        };
+        let broken = |problem: &str| {
+            engine_error(&format!(
+                "không lấy được kết quả của script, thường vì script đã ghi đè hàm có sẵn của JavaScript: {problem}"
+            ))
+        };
+        let json = gather()
+            .catch(self.ctx)
+            .map_err(|error| broken(&caught(&error).message))?;
+        wire::parse(&json).map_err(|error| broken(&error.to_string()))
+    }
+
+    /// Chạy nốt các bước Promise còn sót, để chúng không lẫn sang script sau. `false` khi chúng không chịu hết.
+    fn flush(self, control: &Control) -> bool {
+        control.allow_finish();
+        while let Err(error) = self.ctx.drain_jobs() {
+            // Phải lấy lỗi ra thì runtime mới bỏ nó.
+            let _ = error.into_value(self.ctx);
+            if control.stop().is_some() {
+                return false;
+            }
+        }
+        true
     }
 }
 
-fn start(config: &EngineConfig, session: &Session) -> rquickjs::Result<(Context, Tracker)> {
-    let runtime = Runtime::new_with_alloc(LimitedAllocator(Rc::clone(&session.memory)))?;
-    runtime.set_max_stack_size(config.stack_limit);
-    let control = Arc::clone(&session.control);
-    runtime.set_interrupt_handler(Some(Box::new(move || control.stop().is_some())));
-
-    let tracker = Tracker::default();
-    let target = Rc::clone(&tracker);
-    runtime.set_host_promise_rejection_tracker(Some(Box::new(
-        move |ctx, promise, reason, is_handled| {
-            let hook = target.borrow().clone();
-            if let Some(hook) = hook.and_then(|hook| hook.restore(&ctx).ok()) {
-                // Hàm này chỉ ghi vào một Map; nó hỏng thì chỉ có thể vì script đang bị dừng.
-                let _ = hook
-                    .call::<_, ()>((promise, reason, is_handled))
-                    .catch(&ctx);
-            }
-        },
-    )));
-    Ok((Context::full(&runtime)?, tracker))
+fn outcome(script: &Script, session: &Session, ending: Ending) -> Outcome {
+    let Ending {
+        mut finished,
+        stop,
+        error,
+        ..
+    } = ending;
+    let scopes = session.take_scopes(mem::take(&mut finished.scopes));
+    let request = finished.request.take();
+    Outcome {
+        scopes,
+        request: request.unwrap_or_else(|| script.context.request.clone()),
+        tests: vec![],
+        next_request: finished.next_request(),
+        skip_request: stop == Some(Stop::Skipped),
+        visualizer: finished.visualizer(),
+        error,
+        elapsed: Duration::ZERO,
+    }
 }
 
-/// Dựng `pm` và mọi biến toàn cục, trả về các hàm để lái vòng lặp.
-fn prepare<'js>(
-    ctx: &Ctx<'js>,
-    config: &EngineConfig,
-    script: &Script,
-    session: &Rc<Session>,
-    tracker: &Tracker,
-) -> Result<Object<'js>, ScriptError> {
-    let body = script
-        .context
-        .response
-        .as_ref()
-        .map_or(0, |response| session.keep_body(response.body.clone()));
-    let make = || -> rquickjs::Result<Object<'js>> {
-        let native = native::object(ctx, session)?;
-        let boot = assets::load(ctx, "#boot")?.ok_or(rquickjs::Error::Unknown)?;
-        let module = Object::new(ctx.clone())?;
-        boot.call::<_, ()>((module.clone(),))?;
-        let boot: Function = module.get("exports")?;
-        let hooks: Object = boot.call((native, wire::input(script, body), MODULE_REGISTRY))?;
-        let on_rejection: Function = hooks.get("onRejection")?;
-        *tracker.borrow_mut() = Some(Persistent::save(ctx, on_rejection));
-        for extension in &config.extensions {
-            extension(ctx)?;
-        }
-        Ok(hooks)
-    };
-    make().catch(ctx).map_err(|error| caught(&error))
+/// Trả lời cho một script không có môi trường để chạy.
+pub(crate) fn refuse(job: Job, error: ScriptError) {
+    let _ = job
+        .finished
+        .send(Ok(broken(&job.script, Instant::now(), error)));
 }
 
-fn finish<'js>(
-    ctx: &Ctx<'js>,
-    hooks: Persistent<Object<'static>>,
-    args: (String, bool, String),
-    is_memory_full: bool,
-) -> Result<Finished, ScriptError> {
-    let gather = || -> rquickjs::Result<String> {
-        let finish: Function = hooks.restore(ctx)?.get("finish")?;
-        finish.call(args)
-    };
-    let broken = |problem: &str| {
-        if is_memory_full {
-            return engine_error("script dùng quá giới hạn bộ nhớ");
-        }
-        engine_error(&format!(
-            "không lấy được kết quả của script, thường vì script đã ghi đè hàm có sẵn của JavaScript: {problem}"
-        ))
-    };
-    let json = gather()
-        .catch(ctx)
-        .map_err(|error| broken(&caught(&error).message))?;
-    wire::parse(&json).map_err(|error| broken(&error.to_string()))
+/// Kết quả của một script chưa chạy được: mọi thứ còn nguyên, chỉ có lỗi.
+pub(crate) fn broken(script: &Script, started: Instant, error: ScriptError) -> Outcome {
+    Outcome {
+        scopes: script.context.scopes.clone(),
+        request: script.context.request.clone(),
+        tests: vec![],
+        next_request: None,
+        skip_request: false,
+        visualizer: None,
+        error: Some(error),
+        elapsed: started.elapsed(),
+    }
 }
 
 /// Câu giải thích cho người dùng khi script bị dừng.

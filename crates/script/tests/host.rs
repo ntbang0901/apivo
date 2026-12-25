@@ -90,7 +90,7 @@ async fn nested_request_shares_its_variables_with_the_script() {
 
     let environment = &outcome.scopes.environment;
     let names: Vec<_> = environment.values.iter().map(|v| v.key.as_str()).collect();
-    assert_eq!(names, ["giữ", "trước", "trong lúc chờ", "token"]);
+    assert_eq!(names, ["giữ", "trước", "token", "trong lúc chờ"]);
     assert!(outcome.scopes.local.get("riêng").is_none());
 }
 

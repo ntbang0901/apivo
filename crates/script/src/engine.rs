@@ -1,9 +1,5 @@
 use std::{
-    sync::{
-        Arc,
-        mpsc::{self, Sender},
-    },
-    thread,
+    sync::{Arc, Mutex, PoisonError, atomic::AtomicBool, mpsc},
     time::{Duration, Instant},
 };
 
@@ -12,14 +8,14 @@ use tokio::{runtime::Handle, sync::oneshot};
 use crate::{
     EngineConfig, Host, Outcome, Script, ScriptError,
     control::Control,
-    run::{self, Job},
-    session::{Message, Session},
+    run,
+    worker::{Job, Message, Unusable, Worker},
 };
 
 /// Từ khoảng này trở lên một số hệ điều hành không cấp nổi ngăn xếp cho luồng.
 const MAX_STACK: usize = 15 * 1024 * 1024;
 /// Phần ngăn xếp cho mã Rust và C mà QuickJS không tính vào giới hạn của nó.
-const STACK_MARGIN: usize = 1024 * 1024;
+pub(crate) const STACK_MARGIN: usize = 1024 * 1024;
 /// Riêng phần khung `pm` đã cần vài MiB.
 const MIN_MEMORY: usize = 8 * 1024 * 1024;
 const MIN_STACK: usize = 128 * 1024;
@@ -31,9 +27,9 @@ const IDLE_LIMIT: Duration = Duration::from_secs(60);
 /// mà QuickJS không ngắt được, như tìm trong một mảng rất lớn.
 const GRACE: Duration = Duration::from_secs(3);
 
-/// Chạy script. Mỗi script có một context mới, nên biến toàn cục của script này không lọt sang script khác.
+/// Cấu hình để chạy script. Mỗi lần chạy collection mở một [`Environment`] từ đây.
 pub struct Engine {
-    config: EngineConfig,
+    config: Arc<EngineConfig>,
     idle_limit: Duration,
 }
 
@@ -50,7 +46,7 @@ impl Engine {
         }
         config.stack_limit = config.stack_limit.min(MAX_STACK - STACK_MARGIN);
         Ok(Self {
-            config,
+            config: Arc::new(config),
             idle_limit: IDLE_LIMIT,
         })
     }
@@ -63,72 +59,106 @@ impl Engine {
         self
     }
 
+    /// Môi trường cho một lần chạy: script sau thấy những gì script trước để lại.
+    pub fn environment(&self) -> Environment {
+        Environment {
+            config: Arc::clone(&self.config),
+            idle_limit: self.idle_limit,
+            worker: Mutex::default(),
+        }
+    }
+
+    /// Chạy một script trong môi trường của riêng nó. Xem [`Environment::run`].
+    pub async fn run(&self, script: Script, host: Arc<dyn Host>) -> Outcome {
+        self.environment().run(script, host).await
+    }
+}
+
+/// Môi trường JavaScript chung cho các script của một lần chạy, giống Postman: biến gán không khai báo, hàm thêm vào
+/// prototype và trạng thái của thư viện còn nguyên ở script sau.
+///
+/// Script bị dừng vì quá giờ, kẹt hay hết bộ nhớ thì script kế tiếp nhận một môi trường mới.
+pub struct Environment {
+    config: Arc<EngineConfig>,
+    idle_limit: Duration,
+    worker: Mutex<Option<Worker>>,
+}
+
+impl Environment {
     /// Chạy một script tới khi mã, timer và mọi việc đang chờ đều xong.
     ///
-    /// Lỗi của script nằm trong [`Outcome::error`], không làm hỏng engine. Bỏ future này thì script dừng.
+    /// Lỗi của script nằm trong [`Outcome::error`], không làm hỏng engine. Bỏ future này thì script dừng. Script gọi
+    /// `pm.execution.runRequest` thì script của request kia chạy được ở đây trong lúc nó chờ.
     pub async fn run(&self, script: Script, host: Arc<dyn Host>) -> Outcome {
+        let script = Arc::new(script);
+        // Script trước có thể để lại một môi trường không dùng được nữa. Lần thứ hai luôn là môi trường mới.
+        for _ in 0..2 {
+            if let Ok(outcome) = self.attempt(&script, &host).await {
+                return outcome;
+            }
+        }
+        let error = run::engine_error("không dựng được môi trường chạy script");
+        run::broken(&script, Instant::now(), error)
+    }
+
+    /// `Err` khi môi trường đang có đã hỏng từ trước nên script chưa chạy.
+    async fn attempt(
+        &self,
+        script: &Arc<Script>,
+        host: &Arc<dyn Host>,
+    ) -> Result<Outcome, Unusable> {
+        let started = Instant::now();
+        let worker = match self.worker() {
+            Ok(worker) => worker,
+            Err(error) => {
+                let text = format!("không tạo được luồng chạy script: {error}");
+                return Ok(run::broken(script, started, run::engine_error(&text)));
+            }
+        };
         let control = Arc::new(Control::default());
-        let (sender, messages) = mpsc::channel();
         let _guard = StopOnDrop {
             control: Arc::clone(&control),
-            sender: sender.clone(),
-        };
-        // Giữ lại bản gốc để trả về nếu luồng chạy script hỏng.
-        let context = &script.context;
-        let (scopes, request) = (context.scopes.clone(), context.request.clone());
-        let started = Instant::now();
-        let broken = |error: ScriptError| Outcome {
-            scopes,
-            request,
-            tests: vec![],
-            next_request: None,
-            skip_request: false,
-            visualizer: None,
-            error: Some(error),
-            elapsed: started.elapsed(),
+            sender: worker.sender.clone(),
         };
         let longest = script.timeout.map(|limit| limit.saturating_add(GRACE));
-        let too_slow = run::timeout_error(
-            &script,
-            ". Nó đang kẹt trong một hàm có sẵn không ngắt được",
-        );
-
-        let config = self.config.clone();
-        let idle_limit = self.idle_limit;
-        let runtime = Handle::current();
         let (finished, outcome) = oneshot::channel();
-        let spawned = thread::Builder::new()
-            .name("s1post-script".into())
-            .stack_size(config.stack_limit + STACK_MARGIN)
-            .spawn(move || {
-                let session = Session::new(
-                    host,
-                    control,
-                    config.dynamic.clone(),
-                    script.context.scopes.clone(),
-                    runtime,
-                    sender,
-                );
-                let outcome = run::run(Job {
-                    config,
-                    script,
-                    session,
-                    messages,
-                    idle_limit,
-                });
-                // Không còn ai nhận nghĩa là future đã bị bỏ.
-                let _ = finished.send(outcome);
-            });
-        match spawned {
-            Err(error) => broken(run::engine_error(&format!(
-                "không tạo được luồng chạy script: {error}"
-            ))),
-            Ok(_) => match within(longest, outcome).await {
-                Some(Ok(outcome)) => outcome,
-                Some(Err(_)) => broken(run::engine_error("luồng chạy script bị hỏng")),
-                None => broken(too_slow),
-            },
+        let job = Job {
+            script: Arc::clone(script),
+            host: Arc::clone(host),
+            control: Arc::clone(&control),
+            runtime: Handle::current(),
+            sender: worker.sender.clone(),
+            finished,
+        };
+        // Luồng đã mất thì `finished` cũng mất theo, và lỗi hiện ra ở dưới.
+        let _ = worker.sender.send(Message::Start(Box::new(job)));
+        let problem = match within(longest, outcome).await {
+            Some(Ok(result)) => return result,
+            Some(Err(_)) => run::engine_error("luồng chạy script bị hỏng"),
+            None => {
+                run::timeout_error(script, ". Nó đang kẹt trong một hàm có sẵn không ngắt được")
+            }
+        };
+        worker.retire();
+        Ok(Outcome {
+            tests: control.take_tests(),
+            ..run::broken(script, started, problem)
+        })
+    }
+
+    fn worker(&self) -> std::io::Result<Worker> {
+        let mut current = self.worker.lock().unwrap_or_else(PoisonError::into_inner);
+        if let Some(worker) = current.as_ref().filter(|worker| !worker.is_retired()) {
+            return Ok(worker.clone());
         }
+        let (sender, messages) = mpsc::channel();
+        let worker = Worker {
+            sender,
+            is_retired: Arc::new(AtomicBool::new(false)),
+        };
+        worker.start(messages, Arc::clone(&self.config), self.idle_limit)?;
+        *current = Some(worker.clone());
+        Ok(worker)
     }
 }
 
@@ -142,13 +172,13 @@ async fn within<T>(limit: Option<Duration>, work: impl Future<Output = T>) -> Op
 
 struct StopOnDrop {
     control: Arc<Control>,
-    sender: Sender<Message>,
+    sender: mpsc::Sender<Message>,
 }
 
 impl Drop for StopOnDrop {
     fn drop(&mut self) {
         self.control.cancel();
         // Đánh thức vòng lặp nếu nó đang chờ. Luồng đã xong thì không còn ai nhận.
-        let _ = self.sender.send(Message::Cancel);
+        let _ = self.sender.send(Message::Wake);
     }
 }

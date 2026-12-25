@@ -48,8 +48,6 @@ console.log(pm.environment.get('f'));
 console.log(pm.environment.get('d'));
 
 //// set_with_a_type_casts_on_read
-//: why: "Postman đọc ra số 5 trong script nhưng lưu lại chuỗi \"5\"; s1post lưu cùng giá trị mà script đã đọc được"
-//: ours: {"scopes":{"local":[],"environment":[{"key":"n","value":5}],"globals":[],"collection":[]}}
 pm.environment.set('n', '5', 'number');
 console.log(pm.environment.get('n'));
 

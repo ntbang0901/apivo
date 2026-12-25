@@ -257,7 +257,7 @@
    ],
    "items": ["0 A"],
    "tests": [{"item":"0 A","name":"đủ phần tử","status":"passed","error":null}],
-   "console": [["log",3,"n3",8,"object","undefined"]],
+   "console": [["log",3,"n3",8,"undefined","undefined"]],
    "scriptErrors": [],
    "networkErrors": [],
    "visualizers": [],
@@ -271,9 +271,7 @@
     {"key":"named","value":"function named(x) { return 'n' + x; }"},
     {"key":"body","value":"return a * 2;"}
    ]
-  },
-  "why": "pm là biến toàn cục thật nên eval gián tiếp cũng thấy",
-  "postman": {"console":[["log",3,"n3",8,"undefined","undefined"]]}
+  }
  },
  {
   "name": "dữ liệu giả lấy từ biến động",

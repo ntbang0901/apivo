@@ -40,10 +40,6 @@ export default [
 
   // Dữ liệu và biến
   run('hàm dùng chung cất trong biến rồi eval', {
-    why: 'pm là biến toàn cục thật nên eval gián tiếp cũng thấy',
-    ours: ({ console }) => {
-      console[0][4] = 'object';
-    },
     environment: {},
     pre: () => {
       const utils = () => ({ add: (a, b) => a + b, check(list) { pm.test('đủ phần tử', () => pm.expect(list).to.have.lengthOf(2)); } });

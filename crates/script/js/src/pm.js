@@ -3,12 +3,13 @@ const { PostmanRequest } = require('#sdk/request');
 const { PostmanVariableScope } = require('#sdk/scope');
 const { createCookies } = require('#cookies');
 const { createSender, createRunner, toResponse } = require('#requests');
+const { createTestFunction } = require('#tests');
 const { createVisualizer } = require('#visualizer');
 
 class Postman {}
 
 // Đối tượng `pm`. Mỗi phần chỉ được dựng khi script đọc tới lần đầu, nên script ngắn không trả giá cho phần không dùng.
-function createPm({ input, native, host, tests, scopes, state }) {
+function createPm({ input, native, host, current, scopes, state }) {
   const pm = new Postman();
   const { info } = input;
   const chai = () => require('#expect').chai();
@@ -47,23 +48,24 @@ function createPm({ input, native, host, tests, scopes, state }) {
   constant(pm, 'require', (name) => {
     throw new Error(`pm.require chưa hỗ trợ gói ngoài: "${name}". Các thư viện có sẵn thì gọi bằng require().`);
   });
-  Object.defineProperty(pm, 'test', { value: tests.test, enumerable: true });
+  Object.defineProperty(pm, 'test', { value: createTestFunction(current, () => pm), enumerable: true });
   return pm;
 }
 
 function createExecution({ input, native, host, scopes, state }) {
   const execution = {
     setNextRequest(request) {
-      if (request === undefined) return;
-      state.next = { to: request === null ? null : String(request) };
+      // undefined chỉ bỏ lời gọi trước đó trong chính script này, giống Postman.
+      state.next = request === undefined ? undefined : { to: request === null ? null : String(request) };
     },
     runRequest: createRunner(host, {
-      read: () => require('#outcome').changedScopes(scopes, input),
+      read: () => require('#outcome').changedScopes(scopes),
       apply: (changes) => applyChanges(scopes, changes),
     }),
   };
   if (input.info.eventName === 'prerequest') {
     execution.skipRequest = () => {
+      if (state.isOver) return;
       native.skipRequest();
       // Rust ngắt vòng lặp này ngay. Script dừng hẳn ở đây, kể cả khối catch và finally cũng không chạy.
       for (;;);
@@ -78,10 +80,8 @@ function createExecution({ input, native, host, scopes, state }) {
 }
 
 function applyChanges(scopes, changes) {
-  for (const [name, { set, unset }] of Object.entries(changes)) {
-    const scope = scopes.get(name);
-    for (const { key, value, type } of set) scope.set(key, value, type);
-    for (const key of unset) scope.unset(key);
+  for (const [name, changed] of Object.entries(changes)) {
+    for (const [key, variables] of changed) scopes.get(name).adopt(key, variables);
   }
 }
 
@@ -92,11 +92,17 @@ function createScopes(input) {
   const get = (name) => {
     if (!made.has(name)) {
       const layers = name === 'local' ? SCOPE_NAMES.map(get) : [];
-      made.set(name, new PostmanVariableScope(input.scopes[name], layers));
+      made.set(name, new PostmanVariableScope({ ...input.scopes[name], values: input.scopes[name].values.map(readVariable) }, layers));
     }
     return made.get(name);
   };
   return { get, made };
+}
+
+// JSON không chứa được undefined, còn kiểu "json" thì Postman coi như không có kiểu.
+function readVariable(variable) {
+  if (variable.type === 'undefined') return { key: variable.key, value: undefined };
+  return variable.type === 'json' ? { ...variable, type: 'any' } : variable;
 }
 
 module.exports = { createPm, createScopes };

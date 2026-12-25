@@ -335,6 +335,78 @@
   }
  },
  {
+  "name": "request con dùng chung biến gán không khai báo với script đang chờ nó",
+  "newman": "Newman 6.2.3 chưa có runRequest",
+  "collection": {
+   "item": [
+    {
+     "name": "cha",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "exec": [
+         "shared = ['cha']; note = (text) => { shared.push(text); pm.test('do hàm của cha: ' + text, () => {}); }; await pm.execution.runRequest('con'); console.log(shared.join(), fromChild); note('sau');"
+        ]
+       }
+      },
+      {"listen":"test","script":{"exec":["console.log(shared.join()); pm.execution.setNextRequest(null);"]}}
+     ],
+     "request": "__BASE__/cha"
+    },
+    {
+     "name": "con",
+     "event": [
+      {"listen":"prerequest","script":{"exec":["note('con'); fromChild = pm.info.requestName;"]}},
+      {"listen":"test","script":{"exec":["setTimeout(() => note('timer con'), 5);"]}}
+     ],
+     "request": "__BASE__/con"
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /con HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /cha HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 cha"],
+   "tests": [
+    {"item":"0 cha","name":"do hàm của cha: con","status":"passed","error":null},
+    {"item":"0 cha","name":"do hàm của cha: timer con","status":"passed","error":null},
+    {"item":"0 cha","name":"do hàm của cha: sau","status":"passed","error":null}
+   ],
+   "console": [["log","cha,con,timer con","con"],["log","cha,con,timer con,sau"]],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
   "name": "request con gọi skipRequest",
   "newman": "Newman 6.2.3 chưa có runRequest",
   "collection": {

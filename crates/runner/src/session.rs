@@ -11,7 +11,7 @@ use s1post_cookies::Jar;
 use s1post_core::{Auth, Request};
 use s1post_http::{Client, ConnectionUse, SendOptions};
 use s1post_model::Settings;
-use s1post_script::Engine;
+use s1post_script::{Engine, Environment};
 
 use crate::{
     draft::{Draft, Identity},
@@ -53,6 +53,8 @@ impl Tools {
 /// Một lần chạy đang diễn ra.
 pub(crate) struct Session {
     pub tools: Arc<Tools>,
+    /// Môi trường JavaScript chung cho mọi script của lần chạy này.
+    pub scripts: Environment,
     /// Mọi request của collection, kể cả request không được chọn, vì script gọi được chúng.
     pub steps: Vec<Step>,
     pub limits: Limits,
