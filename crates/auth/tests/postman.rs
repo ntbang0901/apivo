@@ -34,16 +34,6 @@ const DIFFERENT: &[(&str, &str, &str)] = &[
         "Postman băm chữ \"undefined\" thay cho mật khẩu trống",
     ),
     (
-        "awsv4",
-        "url_path_quote_header",
-        "Postman ký dấu ' nhưng gửi %27, chữ ký sai",
-    ),
-    (
-        "awsv4",
-        "url_path_quote_query",
-        "Postman ký dấu ' nhưng gửi %27, chữ ký sai",
-    ),
-    (
         "oauth1",
         "minimal",
         "Postman ký oauth_signature_method mặc định nhưng không gửi nó",

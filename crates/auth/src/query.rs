@@ -21,19 +21,16 @@ pub fn strict(bytes: impl AsRef<[u8]>) -> String {
     out
 }
 
-/// Mã hóa một khóa hoặc giá trị query người dùng gõ. `%41` được giữ vì là đã mã hóa sẵn.
+/// Mã hóa một khóa hoặc giá trị query người dùng gõ, cùng quy tắc với query gõ trong URL. Dấu `%` để
+/// nguyên vì không phân biệt được người dùng đã mã hóa sẵn hay chưa.
 fn typed(text: &str, is_key: bool) -> String {
-    let bytes = text.as_bytes();
     let mut out = String::new();
-    for (at, &byte) in bytes.iter().enumerate() {
-        let encoded_already = byte == b'%'
-            && bytes.get(at + 1).is_some_and(u8::is_ascii_hexdigit)
-            && bytes.get(at + 2).is_some_and(u8::is_ascii_hexdigit);
-        let safe = byte.is_ascii_alphanumeric() || b"$+,-./:;?@[]_~".contains(&byte);
-        if safe || encoded_already || (byte == b'=' && !is_key) {
-            out.push(byte.into());
-        } else {
+    for byte in text.bytes() {
+        let special = b"\"#&'<>".contains(&byte) || (is_key && byte == b'=');
+        if special || !byte.is_ascii_graphic() {
             escape(byte, &mut out);
+        } else {
+            out.push(byte.into());
         }
     }
     out

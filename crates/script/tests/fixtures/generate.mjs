@@ -99,7 +99,8 @@ async function run(test) {
   const seen = { tests: [], console: [], error: null, sent: [], request: null, result: null, response: null, seenRequest: null, cookies: [] };
 
   await new Promise((resolve, reject) => {
-    const options = { environment, globals, data: input.data && [input.data], timeout: { global: 20000, request: 10000, script: 4000 } };
+    // App và Newman đều bật useWhatWGUrlParser. Thiếu nó thì ký tự đặc biệt trong URL được mã hóa theo cách khác.
+    const options = { environment, globals, data: input.data && [input.data], requester: { useWhatWGUrlParser: true }, timeout: { global: 20000, request: 10000, script: 4000 } };
     new runtime.Runner().run(collection, options, (fatal, running) => {
       if (fatal) return reject(fatal);
       const done = (error, _cursor, results) => {

@@ -82,17 +82,6 @@ fn aws_replaces_a_signature_already_in_the_url() {
     assert!(query.contains("X-Amz-Date=20231114T221320Z"), "{query}");
 }
 
-/// Đường dẫn được ký đúng như gửi đi: `%27` là `%2527` trong chuỗi ký.
-#[test]
-fn aws_signs_the_quote_as_it_is_sent() {
-    let sign_path = |path: &str| {
-        let mut request = request("GET", &format!("https://a.amazonaws.com/{path}"));
-        sign(&aws(json!({})), &mut request, 0, "").unwrap();
-        authorization(&request).to_string()
-    };
-    assert_ne!(sign_path("it%27s"), sign_path("it's"));
-}
-
 fn oauth1(url: &str, extra: Value) -> Request {
     let mut params =
         json!({"consumerKey": "k", "consumerSecret": "s", "nonce": "n", "timestamp": "1"});

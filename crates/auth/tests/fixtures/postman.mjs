@@ -1,7 +1,8 @@
 // Gửi từng request qua postman-runtime như một hộp đen, với mọi host đều trỏ về server ghi lại
 // ở 127.0.0.1. Nhờ vậy ký được cho tên miền và cổng tùy ý mà không gọi Internet.
 //
-// Đồng hồ bị đóng băng và crypto.randomBytes trả về byte cố định để chữ ký lặp lại được.
+// Đồng hồ bị đóng băng, crypto.randomBytes trả về byte cố định và Math.random chạy từ một số cố định, để
+// chạy lại thì ra đúng các file cũ.
 // Biến môi trường ORACLE là thư mục có node_modules chứa postman-runtime 7.57.0.
 import net from 'node:net';
 import tls from 'node:tls';
@@ -19,6 +20,8 @@ crypto.randomBytes = (n, done) => {
   const bytes = Buffer.from(RANDOM.repeat(Math.ceil(n / RANDOM.length)).slice(0, n));
   return done ? done(null, bytes) : bytes;
 };
+let seed;
+Math.random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
 const require = createRequire(process.env.ORACLE + '/package.json');
 const runtime = require('postman-runtime');
 const sdk = require('postman-collection');
@@ -70,11 +73,13 @@ net.Socket.prototype.connect = function (...a) {
 const kv = o => Object.entries(o ?? {}).map(([key, value]) => ({ key, value }));
 export async function send(request, auth, replies, behavior) {
   current = { requests: [], replies };
+  seed = 20231114;
   const rec = current;
   const console_ = [];
   const collection = new sdk.Collection({ item: [{ name: 'x', request: { ...request, auth: auth ? { type: auth.type, [auth.type]: auth.raw ?? kv(auth.params) } : { type: 'noauth' } }, protocolProfileBehavior: { strictSSL: false, ...behavior } }] });
   let error = null;
-  await new Promise((res, rej) => new runtime.Runner().run(collection, { timeout: { global: 20000, request: 8000 }, fileResolver: require('fs') , requester: {} }, (e, run) => {
+  // App và Newman đều bật useWhatWGUrlParser. Thiếu nó thì ký tự đặc biệt trong URL được mã hóa theo cách khác.
+  await new Promise((res, rej) => new runtime.Runner().run(collection, { timeout: { global: 20000, request: 8000 }, fileResolver: require('fs'), requester: { useWhatWGUrlParser: true } }, (e, run) => {
     if (e) return rej(e);
     run.start({ request: (e) => { if (e) error = String(e.message ?? e); }, console: (c, level, ...m) => console_.push([level, ...m.map(x => x?.message ?? x)]), exception: (c, e) => console_.push(['exception', e?.message]), done: () => res() });
   }));
