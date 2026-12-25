@@ -3,16 +3,19 @@ import { useEffect } from 'react';
 import { call } from '@/engine/client';
 import { t } from '@/i18n';
 import { platform } from '@/platform';
-import { forgetDoc, openDoc, revertDoc, saveDoc, useDocs } from '@/state/docs';
+import { forgetDoc, openDoc, useDocs } from '@/state/docs';
+import { useSettings } from '@/state/settings';
 import { removeTab, type TabData } from '@/state/tabs';
 import { nameOf, useTree } from '@/state/tree';
 import { Button } from '@/ui/Button';
 import { MethodLabel } from '@/ui/Labels';
 import { Banner, EmptyState } from '@/ui/Notice';
+import { openConflict } from './conflict';
 import { ItemIcon } from './ItemIcon';
 import styles from './ItemTab.module.css';
 import { editorFor } from './registry';
 import { keepAsNew, shownName } from './saving';
+import { useTwinPlace } from './tabNames';
 
 /** Tab của một phần tử trong cây, hoặc của request chưa lưu. */
 export function ItemTab({ tab: { id } }: { tab: TabData }) {
@@ -32,16 +35,24 @@ export function ItemTab({ tab: { id } }: { tab: TabData }) {
   );
 }
 
-export function ItemLabel({ tab: { id } }: { tab: TabData }) {
+export function ItemLabel({ tab }: { tab: TabData }) {
+  const { id } = tab;
   const node = useTree(({ nodes }) => nodes[id]);
   const open = useDocs(({ docs }) => docs[id]);
+  const place = useTwinPlace(tab);
+  const hasIcon = useSettings(({ tabIcons }) => tabIcons);
   const request = open?.doc.kind === 'request' ? open.doc : null;
-  const name = nameOf({ id, name: open ? shownName(open) : (node?.name ?? '') });
+  const icon = request ? (
+    <MethodLabel method={request.method} short />
+  ) : (
+    node && <ItemIcon node={node} />
+  );
   return (
     <>
-      {request ? <MethodLabel method={request.method} short /> : node && <ItemIcon node={node} />}
-      <span className={styles.name} title={name}>
-        {name}
+      {hasIcon && icon}
+      <span className={styles.name}>
+        {nameOf({ id, name: open ? shownName(open) : (node?.name ?? '') })}
+        {place && <span className={styles.place}>{place}</span>}
       </span>
     </>
   );
@@ -52,17 +63,12 @@ function Changed({ id }: { id: string }) {
     <Banner
       kind="warn"
       actions={
-        <>
-          <Button size="sm" onClick={() => void revertDoc(id)}>
-            {t('Lấy bản trong file')}
-          </Button>
-          <Button size="sm" onClick={() => void saveDoc(id, true)}>
-            {t('Ghi đè bằng bản của tôi')}
-          </Button>
-        </>
+        <Button size="sm" onClick={() => openConflict(id)}>
+          {t('Xem hai bản và chọn')}
+        </Button>
       }
     >
-      {t('File này vừa bị sửa ở ngoài app, trong khi ở đây còn thay đổi chưa lưu.')}
+      {t('File này vừa bị sửa ở ngoài app, đúng vào chỗ bạn đang sửa.')}
     </Banner>
   );
 }

@@ -45,6 +45,8 @@ export interface TabKind {
   component: ComponentType<{ tab: TabData }>;
   /** Biểu tượng và tên hiện trên tab. */
   label: ComponentType<{ tab: TabData }>;
+  /** Tên bằng chữ, để tìm trong danh sách tab. */
+  name?: (tab: TabData) => string;
   menu?: (tab: TabData) => MenuEntry[];
 }
 

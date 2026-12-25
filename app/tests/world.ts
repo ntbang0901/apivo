@@ -11,6 +11,8 @@ export const appSettings = (change: Partial<AppSettings> = {}): AppSettings => (
   language: 'vi',
   zoom: 100,
   requestLayout: 'rows',
+  tabIcons: true,
+  wrapTabs: false,
   previewTabs: true,
   confirmClose: true,
   autoSave: false,
@@ -22,6 +24,7 @@ export const appSettings = (change: Partial<AppSettings> = {}): AppSettings => (
     wordWrap: true,
     lineNumbers: true,
     closeBrackets: true,
+    closeQuotes: true,
     vim: false,
   },
   send: {
@@ -59,6 +62,7 @@ export const appSettings = (change: Partial<AppSettings> = {}): AppSettings => (
   tlsKeyLog: '',
   history: { enabled: true, saveResponses: true, keep: 1000 },
   shortcuts: {},
+  shortcutsOn: true,
   ...change,
 });
 

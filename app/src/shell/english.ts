@@ -1,0 +1,55 @@
+import type { Dictionary } from '@/i18n';
+
+/** Chữ của tab, bố cục cửa sổ và những hộp thoại khi lưu, khi đóng. */
+export const english: Dictionary = {
+  'Đã ghép bản mới trong file vào “{name}”': "Merged the file's new version into “{name}”",
+  'File vừa bị sửa ở ngoài app, nhưng ở chỗ khác với chỗ bạn đang sửa.':
+    'The file was just changed outside the app, but not in the parts you are editing.',
+  'So hai bản': 'Compare versions',
+  '{name} (bản của tôi)': '{name} (mine)',
+  'Bản của tôi': 'Mine',
+  'Bản trong file': 'In the file',
+  'Đã lấy bản trong file': "Switched to the file's version",
+  'Chưa so được hai bản': "Couldn't compare the versions",
+  'Hai bên cùng sửa: {parts}. Những chỗ khác đã được ghép sẵn vào bản của bạn. Bản bạn chọn sẽ nằm trong file.':
+    'Changed on both sides: {parts}. Everything else is already merged into your version. The version you choose ends up in the file.',
+  'Giữ bản của tôi': 'Keep mine',
+  'Lưu bản của tôi thành request mới': 'Save mine as a new request',
+  'Hiện cả giá trị bí mật': 'Show secret values too',
+  'Biến trong đường dẫn': 'Path variables',
+  'Các body đã đặt tên': 'Saved bodies',
+  'Xem hai bản và chọn': 'Compare and choose',
+  'File này vừa bị sửa ở ngoài app, đúng vào chỗ bạn đang sửa.':
+    'This file was just changed outside the app, right where you are editing.',
+  'Ví dụ': 'Examples',
+  '{name} (bản sao)': '{name} (copy)',
+  'Đã bỏ thay đổi chưa lưu': 'Unsaved changes discarded',
+  'Bỏ thay đổi chưa lưu': 'Discard unsaved changes',
+  'Đóng các tab đã lưu': 'Close saved tabs',
+  'Nhân đôi tab': 'Duplicate tab',
+  'Ghim tab': 'Pin tab',
+  'Bỏ ghim tab': 'Unpin tab',
+  'Tìm trong các tab': 'Search tabs',
+  'Về tab vừa xem': 'Go to the last tab',
+  'Lùi trong danh sách tab vừa xem': 'Step back through recent tabs',
+  'Chưa lưu vào collection nào': 'Not saved to a collection yet',
+  'Đã ghim': 'Pinned',
+  'Chưa lưu': 'Unsaved',
+  'Đóng tab {name}': 'Close tab {name}',
+  'Tìm theo tên, chỗ nằm hoặc URL': 'Search by name, location or URL',
+  'Các tab': 'Tabs',
+  'Các tab, khung {number}': 'Tabs, pane {number}',
+  'Đang mở': 'Open',
+  'Vừa đóng': 'Recently closed',
+  'Chưa mở tab nào': 'No open tabs',
+  'Tab vừa xem': 'Recent tabs',
+  'Đã chuyển tab {name}': 'Moved tab {name}',
+  'Tab {name} vẫn ở chỗ cũ': 'Tab {name} stays where it was',
+  'Đang chuyển tab {name}. Mũi tên để chọn chỗ, Enter để thả, Escape để thôi.':
+    'Moving tab {name}. Arrow keys choose a place, Enter drops it, Escape cancels.',
+  'Chỗ {number} trên {count}': 'Place {number} of {count}',
+  'Đã giữ lại thay đổi chưa lưu của {count} tab':
+    'Kept the unsaved changes of {count} {count:tab|tabs}',
+  'Mở lại tab là thấy tiếp.': 'Reopen the tab to continue.',
+  'Mở lại': 'Reopen',
+};

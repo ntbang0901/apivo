@@ -9,3 +9,9 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+.place {
+  margin-left: 6px;
+  color: var(--text-3);
+  font-size: var(--text-xs);
+}

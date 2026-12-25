@@ -1,0 +1,50 @@
+.compare {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.titles {
+  display: grid;
+  flex: none;
+  grid-template-columns: 1fr 1fr;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-2);
+  font-weight: 600;
+}
+
+.titles span {
+  padding: 6px 12px;
+}
+
+.sides {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.sides :global(.cm-mergeViewEditor + .cm-mergeViewEditor) {
+  border-left: 1px solid var(--border);
+}
+
+.sides :global(.cm-merge-a .cm-changedLine) {
+  background: var(--error-soft);
+}
+
+.sides :global(.cm-merge-b .cm-changedLine) {
+  background: var(--ok-soft);
+}
+
+.sides :global(.cm-changedText) {
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--warn) 28%, transparent);
+}
+
+.sides :global(.cm-collapsedLines) {
+  background: var(--surface-2);
+  color: var(--text-2);
+}
