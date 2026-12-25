@@ -218,6 +218,7 @@ groups! {
     script_js
     script_js_engine
     script_legacy
+    script_legacy_sugar
     script_request
     script_request_auth
     script_request_auth_flat

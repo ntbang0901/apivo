@@ -1,4 +1,5 @@
 // Biến toàn cục từ thời trước `pm`. Collection cũ còn dùng nhiều.
+const sugar = require('#sugar');
 const { PostmanRequest } = require('#sdk/request');
 
 function toObject(scope) {
@@ -53,6 +54,8 @@ function install({ input, pm, modules, state, lazyGlobal }) {
     writable: true,
     configurable: true,
   });
+
+  sugar.install(modules);
 
   if (input.info.eventName !== 'test') return;
   lazyGlobal('responseBody', () => pm.response.text());
