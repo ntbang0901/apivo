@@ -1,7 +1,7 @@
 .bar {
   display: grid;
   flex: none;
-  grid-template-columns: 1fr minmax(200px, 420px) 1fr;
+  grid-template-columns: minmax(110px, 1fr) minmax(90px, 420px) minmax(max-content, 1fr);
   align-items: center;
   gap: 12px;
   height: 44px;
@@ -79,6 +79,10 @@
 
 .search:hover {
   border-color: var(--border-strong);
+}
+
+.search svg {
+  flex: none;
 }
 
 .search kbd {
