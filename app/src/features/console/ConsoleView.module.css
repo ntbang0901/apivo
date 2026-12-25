@@ -1,0 +1,42 @@
+.console {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+.search {
+  flex: 1;
+  max-width: 320px;
+  margin-right: auto;
+}
+
+.list {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.list[hidden] {
+  display: none;
+}
+
+.space {
+  position: relative;
+}
+
+.place {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+}

@@ -1,0 +1,44 @@
+.group {
+  display: grid;
+}
+
+.title {
+  padding-bottom: 6px;
+  color: var(--text-2);
+  font-weight: 600;
+}
+
+.line,
+.switch {
+  padding: 9px 0;
+  border-top: 1px solid var(--border);
+}
+
+.line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 20px;
+}
+
+.words {
+  display: grid;
+}
+
+.hint {
+  color: var(--text-3);
+  font-size: var(--text-sm);
+}
+
+.control {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+@container (max-width: 460px) {
+  .line {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

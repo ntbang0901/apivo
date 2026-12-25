@@ -1,0 +1,153 @@
+.entry {
+  border-bottom: 1px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+}
+
+.line {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  min-height: 25px;
+  padding: 3px 10px;
+  line-height: 19px;
+}
+
+.line:hover {
+  background: var(--surface-2);
+}
+
+.time {
+  flex: none;
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.toggle,
+.icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 16px;
+  height: 19px;
+}
+
+.toggle {
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text-3);
+}
+
+.toggle:hover {
+  background: var(--surface-3);
+}
+
+.toggle svg {
+  transition: transform var(--quick);
+}
+
+.open {
+  transform: rotate(90deg);
+}
+
+.message {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.value + .value {
+  margin-left: 1ch;
+}
+
+.about {
+  color: var(--text-3);
+}
+
+.source {
+  flex: none;
+  max-width: 220px;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: none;
+  color: var(--text-3);
+  font-family: var(--font);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.source:enabled:hover {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+.traffic {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+}
+
+.url {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.failure {
+  color: var(--error);
+}
+
+.error {
+  background: var(--error-soft);
+  color: var(--error);
+}
+
+.error .line:hover {
+  background: none;
+}
+
+.warn {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+
+.warn .line:hover {
+  background: none;
+}
+
+.error .time,
+.error .source,
+.error .about,
+.warn .time,
+.warn .source {
+  color: inherit;
+}
+
+.info .icon {
+  color: var(--info);
+}
+
+.debug {
+  color: var(--text-2);
+}
+
+.details {
+  display: grid;
+  gap: 14px;
+  padding: 8px 12px 14px 32px;
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: var(--text-md);
+}
+
+.stack {
+  margin: 0;
+  font: var(--text-sm) / 1.5 var(--font-mono);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}

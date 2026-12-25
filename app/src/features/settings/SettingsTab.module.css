@@ -1,0 +1,65 @@
+.tab {
+  display: flex;
+  height: 100%;
+}
+
+.pages {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 2px;
+  width: 180px;
+  padding: 12px 8px;
+  overflow: auto;
+  border-right: 1px solid var(--border);
+}
+
+.link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: var(--row);
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  text-align: left;
+}
+
+.link svg {
+  flex: none;
+  color: var(--text-3);
+}
+
+.link:hover {
+  background: var(--surface-2);
+}
+
+.link[aria-current] {
+  background: var(--accent-soft);
+  font-weight: 600;
+}
+
+.link[aria-current] svg {
+  color: var(--accent);
+}
+
+.page {
+  display: grid;
+  flex: 1;
+  align-content: start;
+  gap: 22px;
+  min-width: 0;
+  padding: 18px 24px 40px;
+  overflow: auto;
+  container-type: inline-size;
+}
+
+.page > * {
+  max-width: 760px;
+}
+
+.title {
+  font-size: var(--text-xl);
+  font-weight: 600;
+}
