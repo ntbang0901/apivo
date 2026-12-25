@@ -1,0 +1,595 @@
+[
+ {
+  "name": "query và variables gõ tay, giữ nguyên định dạng của variables",
+  "collection": {
+   "item": [
+    {
+     "name": "1",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "header": [],
+      "body": {
+       "mode": "graphql",
+       "graphql": {"query":"query Q($a: Int) {\n  x(a: $a) { id }\n}","variables":"{\n\t\"a\": 1.0,\n\t\"b\": [1,  2]\n}"}
+      }
+     }
+    },
+    {
+     "name": "2",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "header": [],
+      "body": {"mode":"graphql","graphql":{"query":"{ tìm(t: \"Đỗ 😀   \u0007 \\/\") }","variables":"{\"t\": \"Đỗ 😀\"}"}}
+     }
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","application/json"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","93"]
+     ],
+     "body": "{\"query\":\"query Q($a: Int) {\\n  x(a: $a) { id }\\n}\",\"variables\":{\n\t\"a\": 1.0,\n\t\"b\": [1,  2]\n}}"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","application/json"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","86"]
+     ],
+     "body": "{\"query\":\"{ tìm(t: \\\"Đỗ 😀   \\u0007 \\\\/\\\") }\",\"variables\":{\"t\": \"Đỗ 😀\"}}"
+    }
+   ],
+   "items": ["0 1","0 2"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "variables trống, {}, thiếu, là object",
+  "collection": {
+   "item": [
+    {
+     "name": "1",
+     "request": {"method":"POST","url":"__BASE__/a","header":[],"body":{"mode":"graphql","graphql":{"query":"{a}","variables":""}}}
+    },
+    {
+     "name": "2",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "header": [],
+      "body": {"mode":"graphql","graphql":{"query":"{a}","variables":"{}"}}
+     }
+    },
+    {
+     "name": "3",
+     "request": {"method":"POST","url":"__BASE__/a","header":[],"body":{"mode":"graphql","graphql":{"query":"{a}"}}}
+    },
+    {
+     "name": "4",
+     "request": {"method":"POST","url":"__BASE__/a","header":[],"body":{"mode":"graphql","graphql":{"query":"{a}","variables":{}}}}
+    },
+    {
+     "name": "5",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "header": [],
+      "body": {"mode":"graphql","graphql":{"query":"{a}","variables":{"x":1,"y":[1.5,"a"]}}}
+     }
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","application/json"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","15"]
+     ],
+     "body": "{\"query\":\"{a}\"}"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","application/json"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","30"]
+     ],
+     "body": "{\"query\":\"{a}\",\"variables\":{}}"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","application/json"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","15"]
+     ],
+     "body": "{\"query\":\"{a}\"}"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","application/json"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","30"]
+     ],
+     "body": "{\"query\":\"{a}\",\"variables\":{}}"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","application/json"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","49"]
+     ],
+     "body": "{\"query\":\"{a}\",\"variables\":{\"x\":1,\"y\":[1.5,\"a\"]}}"
+    }
+   ],
+   "items": ["0 1","0 2","0 3","0 4","0 5"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "variables sai JSON vẫn gửi nguyên",
+  "collection": {
+   "item": [
+    {
+     "name": "1",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "header": [],
+      "body": {"mode":"graphql","graphql":{"query":"{a}","variables":"{x: 1"}}
+     }
+    },
+    {
+     "name": "2",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "header": [],
+      "body": {"mode":"graphql","graphql":{"query":"{a}","variables":"abc"}}
+     }
+    },
+    {
+     "name": "3",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "header": [],
+      "body": {"mode":"graphql","graphql":{"query":"{a}","variables":"{\"x\": 1 // c\n}"}}
+     }
+    },
+    {
+     "name": "4",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "header": [],
+      "body": {"mode":"graphql","graphql":{"query":"{a}","variables":"null"}}
+     }
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","application/json"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","33"]
+     ],
+     "body": "{\"query\":\"{a}\",\"variables\":{x: 1}"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","application/json"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","31"]
+     ],
+     "body": "{\"query\":\"{a}\",\"variables\":abc}"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","application/json"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","42"]
+     ],
+     "body": "{\"query\":\"{a}\",\"variables\":{\"x\": 1 // c\n}}"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","application/json"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","32"]
+     ],
+     "body": "{\"query\":\"{a}\",\"variables\":null}"
+    }
+   ],
+   "items": ["0 1","0 2","0 3","0 4"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "biến trong query và variables",
+  "environment": [{"key":"text","value":"a\"b\nc"},{"key":"n","value":7},{"key":"json","value":"{\"x\":1}"},{"key":"empty","value":""}],
+  "collection": {
+   "item": [
+    {
+     "name": "1",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "header": [],
+      "body": {
+       "mode": "graphql",
+       "graphql": {
+        "query": "{ x(id: \"{{text}}\", n: {{n}}, y: {{none}}) }",
+        "variables": "{\"x\": \"{{text}}\", \"n\": {{n}}, \"y\": {{none}}}"
+       }
+      }
+     }
+    },
+    {
+     "name": "2",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "header": [],
+      "body": {"mode":"graphql","graphql":{"query":"{a}","variables":"{{json}}"}}
+     }
+    },
+    {
+     "name": "3",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "header": [],
+      "body": {"mode":"graphql","graphql":{"query":"{a}","variables":"{{empty}}"}}
+     }
+    }
+   ]
+  },
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","application/json"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","103"]
+     ],
+     "body": "{\"query\":\"{ x(id: \\\"a\\\"b\\nc\\\", n: 7, y: {{none}}) }\",\"variables\":{\"x\": \"a\"b\nc\", \"n\": 7, \"y\": {{none}}}}"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","application/json"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","35"]
+     ],
+     "body": "{\"query\":\"{a}\",\"variables\":{\"x\":1}}"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","application/json"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","15"]
+     ],
+     "body": "{\"query\":\"{a}\"}"
+    }
+   ],
+   "items": ["0 1","0 2","0 3"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [
+    {"key":"text","value":"a\"b\nc"},
+    {"key":"n","value":7},
+    {"key":"json","value":"{\"x\":1}"},
+    {"key":"empty","value":""}
+   ],
+   "globals": []
+  }
+ },
+ {
+  "name": "query trống",
+  "collection": {
+   "item": [
+    {
+     "name": "1",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "header": [],
+      "body": {"mode":"graphql","graphql":{"query":"","variables":"{\"x\":1}"}}
+     }
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","application/json"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","32"]
+     ],
+     "body": "{\"query\":\"\",\"variables\":{\"x\":1}}"
+    }
+   ],
+   "items": ["0 1"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "operationName",
+  "environment": [{"key":"name","value":"Tên \"x\""}],
+  "collection": {
+   "item": [
+    {
+     "name": "1",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "header": [],
+      "body": {"mode":"graphql","graphql":{"query":"{a}","operationName":"Q","variables":"{\"x\":1}"}}
+     }
+    },
+    {
+     "name": "2",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "header": [],
+      "body": {"mode":"graphql","graphql":{"query":"{a}","operationName":"{{name}}"}}
+     }
+    }
+   ]
+  },
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","application/json"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","55"]
+     ],
+     "body": "{\"query\":\"{a}\",\"operationName\":\"Q\",\"variables\":{\"x\":1}}"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","application/json"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","44"]
+     ],
+     "body": "{\"query\":\"{a}\",\"operationName\":\"Tên \\\"x\\\"\"}"
+    }
+   ],
+   "items": ["0 1","0 2"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [{"key":"name","value":"Tên \"x\""}],
+   "globals": []
+  }
+ },
+ {
+  "name": "Content-Type gõ tay, khóa lạ",
+  "collection": {
+   "item": [
+    {
+     "name": "1",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "header": [{"key":"Content-Type","value":"application/graphql"}],
+      "body": {"mode":"graphql","graphql":{"query":"{a}"}}
+     }
+    },
+    {
+     "name": "2",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "header": [{"key":"Content-Type","value":""}],
+      "body": {"mode":"graphql","graphql":{"query":"{a}"}}
+     }
+    },
+    {
+     "name": "3",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "header": [],
+      "body": {"mode":"graphql","graphql":{"query":"{a}","extensions":{"a":1}}}
+     }
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","application/graphql"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","15"]
+     ],
+     "body": "{\"query\":\"{a}\"}"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Content-Type",""],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","15"]
+     ],
+     "body": "{\"query\":\"{a}\"}"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","application/json"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","15"]
+     ],
+     "body": "{\"query\":\"{a}\"}"
+    }
+   ],
+   "items": ["0 1","0 2","0 3"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ }
+]

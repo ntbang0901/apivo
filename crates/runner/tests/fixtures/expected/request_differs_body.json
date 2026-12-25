@@ -1,0 +1,764 @@
+[
+ {
+  "name": "dấu nháy và xuống dòng trong tên ô, tên file được mã hóa như trình duyệt",
+  "files": {"e\"f.txt":"x"},
+  "collection": {
+   "item": [
+    {
+     "name": "1",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "header": [],
+      "body": {
+       "mode": "formdata",
+       "formdata": [
+        {"key":"a\"b","value":"1","type":"text"},
+        {"key":"c\r\nd","value":"2","type":"text"},
+        {"key":"f","type":"file","src":"e\"f.txt"}
+       ]
+      }
+     }
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"a%22b\"\r\n\r\n1\r\n--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"c%0D%0Ad\"\r\n\r\n2\r\n--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"e%22f.txt\"\r\nContent-Type: text/plain\r\n\r\nx\r\n--__BOUNDARY__--\r\n"
+    }
+   ],
+   "items": ["0 1"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  },
+  "why": "Postman gửi nguyên nên header của phần đó bị gãy",
+  "postman": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"a\"b\"\r\n\r\n1\r\n--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"c\r\nd\"\r\n\r\n2\r\n--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"e\"f.txt\"\r\nContent-Type: text/plain\r\n\r\nx\r\n--__BOUNDARY__--\r\n"
+    }
+   ]
+  }
+ },
+ {
+  "name": "không đọc được file thì không gửi",
+  "files": {"a.txt":"x"},
+  "collection": {
+   "item": [
+    {
+     "name": "1",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "header": [],
+      "body": {
+       "mode": "formdata",
+       "formdata": [{"key":"a","value":"1","type":"text"},{"key":"f","type":"file","src":["a.txt","mat.txt"]}]
+      }
+     }
+    },
+    {
+     "name": "2",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "header": [{"key":"Content-Type","value":"x/y"}],
+      "body": {"mode":"file","file":{"src":"mat.txt"}}
+     }
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [],
+   "items": ["0 1","0 2"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [
+    {"item":"0 1","code":"không mở được file mat.txt: không có file này"},
+    {"item":"0 2","code":"không mở được file mat.txt: không có file này"}
+   ],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  },
+  "why": "Postman bỏ phần đó rồi vẫn gửi, server nhận thiếu dữ liệu mà không ai biết",
+  "postman": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"a\"\r\n\r\n1\r\n--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"a.txt\"\r\nContent-Type: text/plain\r\n\r\nx\r\n--__BOUNDARY__--\r\n"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","x/y"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","0"]
+     ],
+     "body": ""
+    }
+   ],
+   "console": [
+    ["warn","Form param `f`, file load error: \"mat.txt\", no such file"],
+    ["warn","Binary file load error: \"mat.txt\", no such file"]
+   ],
+   "networkErrors": []
+  }
+ },
+ {
+  "name": "ô có src mà thiếu type là ô file",
+  "files": {"a.txt":"nội dung"},
+  "collection": {
+   "item": [
+    {
+     "name": "1",
+     "request": {"method":"POST","url":"__BASE__/a","header":[],"body":{"mode":"formdata","formdata":[{"key":"f","src":"a.txt"}]}}
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"a.txt\"\r\nContent-Type: text/plain\r\n\r\nnội dung\r\n--__BOUNDARY__--\r\n"
+    }
+   ],
+   "items": ["0 1"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  },
+  "why": "Postman gửi một ô chữ trống, mất file",
+  "postman": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"\r\n\r\n\r\n--__BOUNDARY__--\r\n"
+    }
+   ]
+  }
+ },
+ {
+  "name": "tên file có chữ Latin-1 cũng kèm filename*",
+  "files": {"é.txt":"x"},
+  "collection": {
+   "item": [
+    {
+     "name": "1",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "header": [],
+      "body": {"mode":"formdata","formdata":[{"key":"f","type":"file","src":"é.txt"}]}
+     }
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"é.txt\"; filename*=UTF-8''%C3%A9.txt\r\nContent-Type: text/plain\r\n\r\nx\r\n--__BOUNDARY__--\r\n"
+    }
+   ],
+   "items": ["0 1"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  },
+  "why": "Postman chỉ thêm filename* khi tên có chữ ngoài Latin-1",
+  "postman": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"é.txt\"\r\nContent-Type: text/plain\r\n\r\nx\r\n--__BOUNDARY__--\r\n"
+    }
+   ]
+  }
+ },
+ {
+  "name": "urlencoded trùng khóa nằm cách nhau giữ đúng thứ tự",
+  "collection": {
+   "item": [
+    {
+     "name": "1",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "header": [],
+      "body": {
+       "mode": "urlencoded",
+       "urlencoded": [
+        {"key":"a","value":"1","type":"text"},
+        {"key":"b","value":"2","type":"text"},
+        {"key":"a","value":"3","type":"text"}
+       ]
+      }
+     }
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","application/x-www-form-urlencoded"],
+      ["Content-Length","11"]
+     ],
+     "body": "a=1&b=2&a=3"
+    }
+   ],
+   "items": ["0 1"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  },
+  "why": "Postman gom các khóa trùng lại một chỗ",
+  "postman": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","application/x-www-form-urlencoded"],
+      ["Content-Length","11"]
+     ],
+     "body": "a=1&a=3&b=2"
+    }
+   ]
+  }
+ },
+ {
+  "name": "header trùng tên nằm cách nhau giữ đúng thứ tự",
+  "collection": {
+   "item": [
+    {
+     "name": "1",
+     "request": {
+      "method": "GET",
+      "url": "__BASE__/a",
+      "header": [
+       {"key":"X-A","value":"1","type":"text"},
+       {"key":"X-B","value":"2","type":"text"},
+       {"key":"X-A","value":"3","type":"text"}
+      ]
+     }
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["X-A","1"],
+      ["X-B","2"],
+      ["X-A","3"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 1"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  },
+  "why": "Postman gom các header trùng tên lại một chỗ",
+  "postman": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["X-A","1"],
+      ["X-A","3"],
+      ["X-B","2"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ]
+  }
+ },
+ {
+  "name": "header có value null gửi giá trị trống",
+  "collection": {
+   "item": [{"name":"1","request":{"method":"GET","url":"__BASE__/a","header":[{"key":"X-A","value":null,"type":"text"}]}}]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["X-A",""],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 1"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  },
+  "why": "Postman gửi chữ \"null\"",
+  "postman": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["X-A","null"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ]
+  }
+ },
+ {
+  "name": "khoảng trắng quanh tên header và method được bỏ",
+  "collection": {
+   "item": [
+    {"name":"1","request":{"method":"POST","url":"__BASE__/a","header":[{"key":"X-A","value":"1","type":"text"}]}},
+    {"name":"2","request":{"method":"POST","url":"__BASE__/a","header":[{"key":" X-A ","value":"1","type":"text"}]}},
+    {"name":"3","request":{"method":" POST ","url":"__BASE__/a","header":[{"key":"X-A","value":"1","type":"text"}]}}
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["X-A","1"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","0"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["X-A","1"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","0"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["X-A","1"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","0"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 1","0 2","0 3"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  },
+  "why": "Postman báo ERR_INVALID_HTTP_TOKEN mà không nói sai ở đâu",
+  "postman": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["X-A","1"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","0"]
+     ],
+     "body": ""
+    }
+   ],
+   "networkErrors": [{"item":"0 2","code":"ERR_INVALID_HTTP_TOKEN"},{"item":"0 3","code":"ERR_INVALID_HTTP_TOKEN"}]
+  }
+ },
+ {
+  "name": "form-data giữ kiểu multipart đã gõ",
+  "collection": {
+   "item": [
+    {
+     "name": "1",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "header": [{"key":"Content-Type","value":"multipart/mixed"}],
+      "body": {"mode":"formdata","formdata":[{"key":"a","value":"1","type":"text"}]}
+     }
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","multipart/mixed; boundary=__BOUNDARY__"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"a\"\r\n\r\n1\r\n--__BOUNDARY__--\r\n"
+    }
+   ],
+   "items": ["0 1"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  },
+  "why": "Postman đổi multipart/mixed thành multipart/form-data",
+  "postman": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"a\"\r\n\r\n1\r\n--__BOUNDARY__--\r\n"
+    }
+   ]
+  }
+ },
+ {
+  "name": "graphql bỏ operationName trống và variables chỉ có khoảng trắng",
+  "collection": {
+   "item": [
+    {
+     "name": "1",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "header": [],
+      "body": {"mode":"graphql","graphql":{"query":"{a}","operationName":""}}
+     }
+    },
+    {
+     "name": "2",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "header": [],
+      "body": {"mode":"graphql","graphql":{"query":"{a}","operationName":null}}
+     }
+    },
+    {
+     "name": "3",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "header": [],
+      "body": {"mode":"graphql","graphql":{"query":"{a}","variables":" \n"}}
+     }
+    },
+    {
+     "name": "4",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "header": [],
+      "body": {"mode":"graphql","graphql":{"query":"{a}","variables":null}}
+     }
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","application/json"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","15"]
+     ],
+     "body": "{\"query\":\"{a}\"}"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","application/json"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","15"]
+     ],
+     "body": "{\"query\":\"{a}\"}"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","application/json"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","15"]
+     ],
+     "body": "{\"query\":\"{a}\"}"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","application/json"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","15"]
+     ],
+     "body": "{\"query\":\"{a}\"}"
+    }
+   ],
+   "items": ["0 1","0 2","0 3","0 4"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  },
+  "why": "Postman gửi operationName rỗng làm server báo không tìm thấy thao tác, còn variables thành JSON hỏng",
+  "postman": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","application/json"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","34"]
+     ],
+     "body": "{\"query\":\"{a}\",\"operationName\":\"\"}"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","application/json"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","36"]
+     ],
+     "body": "{\"query\":\"{a}\",\"operationName\":null}"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","application/json"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","30"]
+     ],
+     "body": "{\"query\":\"{a}\",\"variables\": \n}"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","application/json"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","32"]
+     ],
+     "body": "{\"query\":\"{a}\",\"variables\":null}"
+    }
+   ]
+  }
+ }
+]

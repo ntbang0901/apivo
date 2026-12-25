@@ -1,0 +1,258 @@
+[
+ {
+  "name": "trong environment",
+  "environment": [
+   {"key":"n","value":"007","type":"number"},
+   {"key":"b","value":"false","type":"boolean"},
+   {"key":"s","value":"1.50","type":"string"},
+   {"key":"t","value":"1.50","type":"text"},
+   {"key":"k","value":"x y","type":"secret"},
+   {"key":"d","value":5,"type":"default"}
+  ],
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {"exec":["console.log(['n', 'b', 's', 't', 'k', 'd'].map((key) => pm.variables.get(key)));"]}
+      }
+     ],
+     "request": {"method":"POST","url":"__BASE__/a","body":{"mode":"raw","raw":"{{n}}|{{b}}|{{s}}|{{t}}|{{k}}|{{d}}"}}
+    }
+   ]
+  },
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","text/plain"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","25"]
+     ],
+     "body": "007|false|1.50|1.50|x y|5"
+    }
+   ],
+   "items": ["0 A"],
+   "tests": [],
+   "console": [["log",[7,true,"1.50","1.50","x y",5]]],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [
+    {"key":"n","value":"007"},
+    {"key":"b","value":"false"},
+    {"key":"s","value":"1.50"},
+    {"key":"t","value":"1.50"},
+    {"key":"k","value":"x y"},
+    {"key":"d","value":5}
+   ],
+   "globals": []
+  },
+  "why": "Postman đổi 007 thành 7 và chữ false thành true ngay trong request",
+  "postman": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","text/plain"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","22"]
+     ],
+     "body": "7|true|1.50|1.50|x y|5"
+    }
+   ],
+   "environment": [
+    {"key":"n","value":7},
+    {"key":"b","value":true},
+    {"key":"s","value":"1.50"},
+    {"key":"t","value":"1.50"},
+    {"key":"k","value":"x y"},
+    {"key":"d","value":5}
+   ]
+  }
+ },
+ {
+  "name": "trong globals",
+  "globals": [
+   {"key":"n","value":"007","type":"number"},
+   {"key":"b","value":"false","type":"boolean"},
+   {"key":"s","value":"1.50","type":"string"},
+   {"key":"t","value":"1.50","type":"text"},
+   {"key":"k","value":"x y","type":"secret"},
+   {"key":"d","value":5,"type":"default"}
+  ],
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {"exec":["console.log(['n', 'b', 's', 't', 'k', 'd'].map((key) => pm.variables.get(key)));"]}
+      }
+     ],
+     "request": {"method":"POST","url":"__BASE__/a","body":{"mode":"raw","raw":"{{n}}|{{b}}|{{s}}|{{t}}|{{k}}|{{d}}"}}
+    }
+   ]
+  },
+  "environment": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","text/plain"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","25"]
+     ],
+     "body": "007|false|1.50|1.50|x y|5"
+    }
+   ],
+   "items": ["0 A"],
+   "tests": [],
+   "console": [["log",[7,true,"1.50","1.50","x y",5]]],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": [
+    {"key":"n","value":"007"},
+    {"key":"b","value":"false"},
+    {"key":"s","value":"1.50"},
+    {"key":"t","value":"1.50"},
+    {"key":"k","value":"x y"},
+    {"key":"d","value":5}
+   ]
+  },
+  "why": "Postman đổi 007 thành 7 và chữ false thành true ngay trong request",
+  "postman": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","text/plain"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","22"]
+     ],
+     "body": "7|true|1.50|1.50|x y|5"
+    }
+   ],
+   "globals": [
+    {"key":"n","value":7},
+    {"key":"b","value":true},
+    {"key":"s","value":"1.50"},
+    {"key":"t","value":"1.50"},
+    {"key":"k","value":"x y"},
+    {"key":"d","value":5}
+   ]
+  }
+ },
+ {
+  "name": "trong collection",
+  "collection": {
+   "variable": [
+    {"key":"n","value":"007","type":"number"},
+    {"key":"b","value":"false","type":"boolean"},
+    {"key":"s","value":"1.50","type":"string"},
+    {"key":"t","value":"1.50","type":"text"},
+    {"key":"k","value":"x y","type":"secret"},
+    {"key":"d","value":5,"type":"default"}
+   ],
+   "item": [
+    {
+     "name": "A",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {"exec":["console.log(['n', 'b', 's', 't', 'k', 'd'].map((key) => pm.variables.get(key)));"]}
+      }
+     ],
+     "request": {"method":"POST","url":"__BASE__/a","body":{"mode":"raw","raw":"{{n}}|{{b}}|{{s}}|{{t}}|{{k}}|{{d}}"}}
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","text/plain"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","25"]
+     ],
+     "body": "007|false|1.50|1.50|x y|5"
+    }
+   ],
+   "items": ["0 A"],
+   "tests": [],
+   "console": [["log",[7,true,"1.50","1.50","x y",5]]],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [
+    {"key":"n","value":"007"},
+    {"key":"b","value":"false"},
+    {"key":"s","value":"1.50"},
+    {"key":"t","value":"1.50"},
+    {"key":"k","value":"x y"},
+    {"key":"d","value":5}
+   ],
+   "environment": [],
+   "globals": []
+  },
+  "why": "Postman đổi 007 thành 7 và chữ false thành true ngay trong request",
+  "postman": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","text/plain"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","22"]
+     ],
+     "body": "7|true|1.50|1.50|x y|5"
+    }
+   ],
+   "collection": [
+    {"key":"n","value":7},
+    {"key":"b","value":true},
+    {"key":"s","value":"1.50"},
+    {"key":"t","value":"1.50"},
+    {"key":"k","value":"x y"},
+    {"key":"d","value":5}
+   ]
+  }
+ }
+]

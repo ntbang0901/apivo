@@ -151,5 +151,19 @@ macro_rules! groups {
 }
 
 groups! {
+    request_comments
+    request_differs
+    request_differs_body
+    request_errors
+    request_files
+    request_forms
+    request_graphql
+    request_headers
+    request_methods
+    request_path_query
+    request_raw
+    request_url
+    request_variables
     variables
+    variables_typed
 }

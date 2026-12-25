@@ -1,0 +1,1103 @@
+[
+ {
+  "name": "urlencoded: dòng tắt, trống, null, số",
+  "collection": {
+   "item": [
+    {
+     "name": "1",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "header": [],
+      "body": {
+       "mode": "urlencoded",
+       "urlencoded": [
+        {"key":"a","value":"1","type":"text"},
+        {"key":"tat","value":"2","type":"text","disabled":true},
+        {"key":"b","value":"3","type":"text","description":"mô tả","uuid":"1"}
+       ]
+      }
+     }
+    },
+    {
+     "name": "2",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "header": [],
+      "body": {"mode":"urlencoded","urlencoded":[{"key":"tat","value":"1","type":"text","disabled":true}]}
+     }
+    },
+    {"name":"3","request":{"method":"POST","url":"__BASE__/a","header":[],"body":{"mode":"urlencoded","urlencoded":[]}}},
+    {
+     "name": "4",
+     "request": {"method":"POST","url":"__BASE__/a","header":[],"body":{"mode":"urlencoded","urlencoded":null}}
+    },
+    {
+     "name": "5",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "header": [],
+      "body": {
+       "mode": "urlencoded",
+       "urlencoded": [
+        {"key":"","value":"1","type":"text"},
+        {"key":"b","value":"","type":"text"},
+        {"key":"c","value":null,"type":"text"},
+        {"key":"d","type":"text"}
+       ]
+      }
+     }
+    },
+    {
+     "name": "6",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "header": [],
+      "body": {
+       "mode": "urlencoded",
+       "urlencoded": [
+        {"key":"a","value":5,"type":"text"},
+        {"key":"b","value":true,"type":"text"},
+        {"key":"c","value":1.5,"type":"text"}
+       ]
+      }
+     }
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","application/x-www-form-urlencoded"],
+      ["Content-Length","7"]
+     ],
+     "body": "a=1&b=3"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","0"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","0"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","0"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","application/x-www-form-urlencoded"],
+      ["Content-Length","11"]
+     ],
+     "body": "=1&b=&c=&d="
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","application/x-www-form-urlencoded"],
+      ["Content-Length","16"]
+     ],
+     "body": "a=5&b=true&c=1.5"
+    }
+   ],
+   "items": ["0 1","0 2","0 3","0 4","0 5","0 6"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "urlencoded: tiếng Việt, ngoặc vuông",
+  "collection": {
+   "item": [
+    {
+     "name": "1",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "header": [],
+      "body": {
+       "mode": "urlencoded",
+       "urlencoded": [
+        {"key":"tên","value":"Đỗ Ước 😀","type":"text"},
+        {"key":"a[]","value":"1","type":"text"},
+        {"key":"b[x][y]","value":"d;e=f","type":"text"}
+       ]
+      }
+     }
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","application/x-www-form-urlencoded"],
+      ["Content-Length","94"]
+     ],
+     "body": "t%C3%AAn=%C4%90%E1%BB%97%20%C6%AF%E1%BB%9Bc%20%F0%9F%98%80&a%5B%5D=1&b%5Bx%5D%5By%5D=d%3Be%3Df"
+    }
+   ],
+   "items": ["0 1"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "urlencoded: biến trong khóa và giá trị",
+  "environment": [{"key":"k","value":"x&y"},{"key":"v","value":"a=b&c d"},{"key":"empty","value":""}],
+  "collection": {
+   "item": [
+    {
+     "name": "1",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "header": [],
+      "body": {
+       "mode": "urlencoded",
+       "urlencoded": [
+        {"key":"{{k}}","value":"{{v}}","type":"text"},
+        {"key":"{{empty}}","value":"{{empty}}","type":"text"},
+        {"key":"c","value":"{{none}}","type":"text"}
+       ]
+      }
+     }
+    }
+   ]
+  },
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","application/x-www-form-urlencoded"],
+      ["Content-Length","40"]
+     ],
+     "body": "x%26y=a%3Db%26c%20d&=&c=%7B%7Bnone%7D%7D"
+    }
+   ],
+   "items": ["0 1"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [{"key":"k","value":"x&y"},{"key":"v","value":"a=b&c d"},{"key":"empty","value":""}],
+   "globals": []
+  }
+ },
+ {
+  "name": "urlencoded: ký tự đặc biệt, phần đã mã hóa, xuống dòng đều được mã hóa",
+  "collection": {
+   "item": [
+    {
+     "name": "1",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "header": [],
+      "body": {
+       "mode": "urlencoded",
+       "urlencoded": [{"key":"k &=+%?/#é","value":"v &=+%?/#é~!*'()-._[]{}|\\^`\"<>@:;,$","type":"text"}]
+      }
+     }
+    },
+    {
+     "name": "2",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "header": [],
+      "body": {"mode":"urlencoded","urlencoded":[{"key":"a%20b","value":"c%26d%zz","type":"text"}]}
+     }
+    },
+    {
+     "name": "3",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "header": [],
+      "body": {"mode":"urlencoded","urlencoded":[{"key":"a","value":"1\n2\r\n3\t4","type":"text"}]}
+     }
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","application/x-www-form-urlencoded"],
+      ["Content-Length","130"]
+     ],
+     "body": "k%20%26%3D%2B%25%3F%2F%23%C3%A9=v%20%26%3D%2B%25%3F%2F%23%C3%A9~%21%2A%27%28%29-._%5B%5D%7B%7D%7C%5C%5E%60%22%3C%3E%40%3A%3B%2C%24"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","application/x-www-form-urlencoded"],
+      ["Content-Length","20"]
+     ],
+     "body": "a%2520b=c%2526d%25zz"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","application/x-www-form-urlencoded"],
+      ["Content-Length","18"]
+     ],
+     "body": "a=1%0A2%0D%0A3%094"
+    }
+   ],
+   "items": ["0 1","0 2","0 3"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "urlencoded: trùng khóa nằm liền nhau gửi đủ",
+  "collection": {
+   "item": [
+    {
+     "name": "1",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "header": [],
+      "body": {
+       "mode": "urlencoded",
+       "urlencoded": [
+        {"key":"a","value":"1","type":"text"},
+        {"key":"a","value":"2","type":"text"},
+        {"key":"a","value":"3","type":"text","disabled":true},
+        {"key":"b","value":"4","type":"text"}
+       ]
+      }
+     }
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","application/x-www-form-urlencoded"],
+      ["Content-Length","11"]
+     ],
+     "body": "a=1&a=2&b=4"
+    }
+   ],
+   "items": ["0 1"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "urlencoded viết dạng chữ",
+  "collection": {
+   "item": [
+    {
+     "name": "1",
+     "request": {"method":"POST","url":"__BASE__/a","header":[],"body":{"mode":"urlencoded","urlencoded":"a=1&b=2&c"}}
+    },
+    {
+     "name": "2",
+     "request": {"method":"POST","url":"__BASE__/a","header":[],"body":{"mode":"urlencoded","urlencoded":"a%20b=1%262&c+d=e f"}}
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","application/x-www-form-urlencoded"],
+      ["Content-Length","10"]
+     ],
+     "body": "a=1&b=2&c="
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","application/x-www-form-urlencoded"],
+      ["Content-Length","27"]
+     ],
+     "body": "a%2520b=1%25262&c%2Bd=e%20f"
+    }
+   ],
+   "items": ["0 1","0 2"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "urlencoded: Content-Type gõ tay không khớp thì bị thay",
+  "collection": {
+   "item": [
+    {
+     "name": "1",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "header": [{"key":"Content-Type","value":"application/x-www-form-urlencoded; charset=UTF-8"}],
+      "body": {"mode":"urlencoded","urlencoded":[{"key":"a","value":"1","type":"text"}]}
+     }
+    },
+    {
+     "name": "2",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "header": [{"key":"X-A","value":"1"},{"key":"Content-Type","value":"application/json"},{"key":"X-B","value":"2"}],
+      "body": {"mode":"urlencoded","urlencoded":[{"key":"a","value":"1","type":"text"}]}
+     }
+    },
+    {
+     "name": "3",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "header": [{"key":"Content-Type","value":""}],
+      "body": {"mode":"urlencoded","urlencoded":[{"key":"a","value":"1","type":"text"}]}
+     }
+    },
+    {
+     "name": "4",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "header": [{"key":"Content-Type","value":"application/json","disabled":true}],
+      "body": {"mode":"urlencoded","urlencoded":[{"key":"a","value":"1","type":"text"}]}
+     }
+    },
+    {
+     "name": "5",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "header": [{"key":"Content-Type","value":"application/x-www-form-urlencoded"}],
+      "body": {"mode":"urlencoded","urlencoded":[]}
+     }
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","application/x-www-form-urlencoded; charset=UTF-8"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","3"]
+     ],
+     "body": "a=1"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["X-A","1"],
+      ["Content-Type","application/x-www-form-urlencoded"],
+      ["X-B","2"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","3"]
+     ],
+     "body": "a=1"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","application/x-www-form-urlencoded"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","3"]
+     ],
+     "body": "a=1"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","application/x-www-form-urlencoded"],
+      ["Content-Length","3"]
+     ],
+     "body": "a=1"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","application/x-www-form-urlencoded"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","0"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 1","0 2","0 3","0 4","0 5"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "form-data: dòng tắt, trống, null, số",
+  "collection": {
+   "item": [
+    {
+     "name": "1",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "header": [],
+      "body": {
+       "mode": "formdata",
+       "formdata": [
+        {"key":"a","value":"1","type":"text"},
+        {"key":"tat","value":"2","type":"text","disabled":true},
+        {"key":"b","value":"3","type":"text","description":"mô tả","uuid":"1"}
+       ]
+      }
+     }
+    },
+    {
+     "name": "2",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "header": [],
+      "body": {"mode":"formdata","formdata":[{"key":"tat","value":"1","type":"text","disabled":true}]}
+     }
+    },
+    {"name":"3","request":{"method":"POST","url":"__BASE__/a","header":[],"body":{"mode":"formdata","formdata":[]}}},
+    {"name":"4","request":{"method":"POST","url":"__BASE__/a","header":[],"body":{"mode":"formdata","formdata":null}}},
+    {
+     "name": "5",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "header": [],
+      "body": {
+       "mode": "formdata",
+       "formdata": [
+        {"key":"","value":"1","type":"text"},
+        {"key":"b","value":"","type":"text"},
+        {"key":"c","value":null,"type":"text"},
+        {"key":"d","type":"text"}
+       ]
+      }
+     }
+    },
+    {
+     "name": "6",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "header": [],
+      "body": {
+       "mode": "formdata",
+       "formdata": [
+        {"key":"a","value":5,"type":"text"},
+        {"key":"b","value":true,"type":"text"},
+        {"key":"c","value":1.5,"type":"text"}
+       ]
+      }
+     }
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"a\"\r\n\r\n1\r\n--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"b\"\r\n\r\n3\r\n--__BOUNDARY__--\r\n"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","0"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","0"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","0"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"\"\r\n\r\n1\r\n--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"b\"\r\n\r\n\r\n--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"c\"\r\n\r\n\r\n--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"d\"\r\n\r\n\r\n--__BOUNDARY__--\r\n"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"a\"\r\n\r\n5\r\n--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"b\"\r\n\r\ntrue\r\n--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"c\"\r\n\r\n1.5\r\n--__BOUNDARY__--\r\n"
+    }
+   ],
+   "items": ["0 1","0 2","0 3","0 4","0 5","0 6"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "form-data: tiếng Việt, ngoặc vuông",
+  "collection": {
+   "item": [
+    {
+     "name": "1",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "header": [],
+      "body": {
+       "mode": "formdata",
+       "formdata": [
+        {"key":"tên","value":"Đỗ Ước 😀","type":"text"},
+        {"key":"a[]","value":"1","type":"text"},
+        {"key":"b[x][y]","value":"d;e=f","type":"text"}
+       ]
+      }
+     }
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"tên\"\r\n\r\nĐỗ Ước 😀\r\n--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"a[]\"\r\n\r\n1\r\n--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"b[x][y]\"\r\n\r\nd;e=f\r\n--__BOUNDARY__--\r\n"
+    }
+   ],
+   "items": ["0 1"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "form-data: biến trong khóa và giá trị",
+  "environment": [{"key":"k","value":"x&y"},{"key":"v","value":"a=b&c d"},{"key":"empty","value":""}],
+  "collection": {
+   "item": [
+    {
+     "name": "1",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "header": [],
+      "body": {
+       "mode": "formdata",
+       "formdata": [
+        {"key":"{{k}}","value":"{{v}}","type":"text"},
+        {"key":"{{empty}}","value":"{{empty}}","type":"text"},
+        {"key":"c","value":"{{none}}","type":"text"}
+       ]
+      }
+     }
+    }
+   ]
+  },
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"x&y\"\r\n\r\na=b&c d\r\n--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"\"\r\n\r\n\r\n--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"c\"\r\n\r\n{{none}}\r\n--__BOUNDARY__--\r\n"
+    }
+   ],
+   "items": ["0 1"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [{"key":"k","value":"x&y"},{"key":"v","value":"a=b&c d"},{"key":"empty","value":""}],
+   "globals": []
+  }
+ },
+ {
+  "name": "form-data: giá trị giữ nguyên xuống dòng, nháy, trùng khóa giữ thứ tự",
+  "collection": {
+   "item": [
+    {
+     "name": "1",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "header": [],
+      "body": {
+       "mode": "formdata",
+       "formdata": [
+        {"key":"a","value":"1\n2\r\n3","type":"text"},
+        {"key":"b","value":"\"x\" & y=%20+","type":"text"},
+        {"key":"a","value":"2","type":"text"}
+       ]
+      }
+     }
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"a\"\r\n\r\n1\n2\r\n3\r\n--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"b\"\r\n\r\n\"x\" & y=%20+\r\n--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"a\"\r\n\r\n2\r\n--__BOUNDARY__--\r\n"
+    }
+   ],
+   "items": ["0 1"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "form-data: Content-Type riêng của từng ô",
+  "environment": [{"key":"c","value":"text/x"}],
+  "collection": {
+   "item": [
+    {
+     "name": "1",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "header": [],
+      "body": {
+       "mode": "formdata",
+       "formdata": [
+        {"key":"a","value":"{\"x\":1}","type":"text","contentType":"application/json"},
+        {"key":"b","value":"1","type":"text","contentType":"{{c}}; charset=utf-8"},
+        {"key":"c","value":"1","type":"text","contentType":null}
+       ]
+      }
+     }
+    }
+   ]
+  },
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"a\"\r\nContent-Type: application/json\r\n\r\n{\"x\":1}\r\n--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"b\"\r\nContent-Type: text/x; charset=utf-8\r\n\r\n1\r\n--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"c\"\r\n\r\n1\r\n--__BOUNDARY__--\r\n"
+    }
+   ],
+   "items": ["0 1"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [{"key":"c","value":"text/x"}],
+   "globals": []
+  }
+ },
+ {
+  "name": "form-data: type lạ thì gửi như ô chữ",
+  "collection": {
+   "item": [
+    {
+     "name": "1",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "header": [],
+      "body": {
+       "mode": "formdata",
+       "formdata": [{"key":"a","value":"1","type":"default"},{"key":"b","value":"2","type":"xyz"},{"key":"c","value":"3"}]
+      }
+     }
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"a\"\r\n\r\n1\r\n--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"b\"\r\n\r\n2\r\n--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"c\"\r\n\r\n3\r\n--__BOUNDARY__--\r\n"
+    }
+   ],
+   "items": ["0 1"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "form-data: Content-Type gõ tay",
+  "collection": {
+   "item": [
+    {
+     "name": "1",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "header": [{"key":"Content-Type","value":"multipart/form-data"}],
+      "body": {"mode":"formdata","formdata":[{"key":"a","value":"1","type":"text"}]}
+     }
+    },
+    {
+     "name": "2",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "header": [{"key":"Content-Type","value":"multipart/form-data; boundary=abc"}],
+      "body": {"mode":"formdata","formdata":[{"key":"a","value":"1","type":"text"}]}
+     }
+    },
+    {
+     "name": "3",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "header": [{"key":"Content-Type","value":"application/json"}],
+      "body": {"mode":"formdata","formdata":[{"key":"a","value":"1","type":"text"}]}
+     }
+    },
+    {
+     "name": "4",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "header": [{"key":"Content-Type","value":""}],
+      "body": {"mode":"formdata","formdata":[{"key":"a","value":"1","type":"text"}]}
+     }
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"a\"\r\n\r\n1\r\n--__BOUNDARY__--\r\n"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"a\"\r\n\r\n1\r\n--__BOUNDARY__--\r\n"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"a\"\r\n\r\n1\r\n--__BOUNDARY__--\r\n"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"a\"\r\n\r\n1\r\n--__BOUNDARY__--\r\n"
+    }
+   ],
+   "items": ["0 1","0 2","0 3","0 4"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ }
+]

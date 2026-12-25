@@ -1,0 +1,112 @@
+[
+ {
+  "name": "chưa chọn language, Content-Type không phải JSON thì giữ chú thích",
+  "collection": {
+   "item": [
+    {
+     "name": "text/json",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "header": [{"key":"Content-Type","value":"text/json"}],
+      "body": {"mode":"raw","raw":"{\n  // ghi chú\n  \"a\": 1 /* c */\n}"}
+     }
+    },
+    {
+     "name": "text/plain",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "header": [{"key":"Content-Type","value":"text/plain"}],
+      "body": {"mode":"raw","raw":"{\n  // ghi chú\n  \"a\": 1 /* c */\n}"}
+     }
+    },
+    {
+     "name": "application/x-json",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "header": [{"key":"Content-Type","value":"application/x-json"}],
+      "body": {"mode":"raw","raw":"{\n  // ghi chú\n  \"a\": 1 /* c */\n}"}
+     }
+    },
+    {
+     "name": "application/xml",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "header": [{"key":"Content-Type","value":"application/xml"}],
+      "body": {"mode":"raw","raw":"{\n  // ghi chú\n  \"a\": 1 /* c */\n}"}
+     }
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","text/json"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","34"]
+     ],
+     "body": "{\n  // ghi chú\n  \"a\": 1 /* c */\n}"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","text/plain"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","34"]
+     ],
+     "body": "{\n  // ghi chú\n  \"a\": 1 /* c */\n}"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","application/x-json"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","34"]
+     ],
+     "body": "{\n  // ghi chú\n  \"a\": 1 /* c */\n}"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","application/xml"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","34"]
+     ],
+     "body": "{\n  // ghi chú\n  \"a\": 1 /* c */\n}"
+    }
+   ],
+   "items": ["0 text/json","0 text/plain","0 application/x-json","0 application/xml"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ }
+]
