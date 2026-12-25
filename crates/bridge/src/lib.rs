@@ -16,10 +16,9 @@ use axum::{
     routing::{get, post},
 };
 use futures_util::stream;
-use s1post_service::{ApiError, App, AppEvent, Envelope};
+use s1post_service::{ApiError, App, Events};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use tokio::sync::broadcast::{Receiver, error::RecvError};
 use tower_http::{services::ServeDir, set_header::SetResponseHeaderLayer};
 
 /// Đủ cho một collection rất lớn dán vào để nhập.
@@ -165,16 +164,8 @@ async fn events(State(shared): State<Arc<Shared>>) -> Response {
     (kind, Body::from_stream(lines)).into_response()
 }
 
-async fn next_line(events: &mut Receiver<Envelope>) -> Option<Bytes> {
-    let envelope = match events.recv().await {
-        Ok(envelope) => envelope,
-        Err(RecvError::Lagged(_)) => Envelope {
-            workspace: None,
-            event: AppEvent::Resync,
-        },
-        Err(RecvError::Closed) => return None,
-    };
-    let mut line = serde_json::to_vec(&envelope).ok()?;
+async fn next_line(events: &mut Events) -> Option<Bytes> {
+    let mut line = serde_json::to_vec(&events.next().await?).ok()?;
     line.push(b'\n');
     Some(line.into())
 }

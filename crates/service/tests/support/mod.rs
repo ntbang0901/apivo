@@ -3,10 +3,9 @@
 use std::{fs, path::PathBuf, sync::Arc, time::Duration};
 
 use s1post_local::FileKey;
-use s1post_service::{ApiError, App, AppEvent, Envelope, Options};
+use s1post_service::{ApiError, App, AppEvent, Events, Options};
 use serde_json::{Value, json};
 use tempfile::TempDir;
-use tokio::sync::broadcast;
 
 /// App thật chạy trên thư mục tạm, với một workspace trống đang mở.
 pub struct Bench {
@@ -109,13 +108,10 @@ fn start(dir: &TempDir) -> App {
 }
 
 /// Đợi sự kiện đầu tiên khớp `wanted`.
-pub async fn heard(
-    events: &mut broadcast::Receiver<Envelope>,
-    wanted: impl Fn(&AppEvent) -> bool,
-) -> AppEvent {
+pub async fn heard(events: &mut Events, wanted: impl Fn(&AppEvent) -> bool) -> AppEvent {
     let search = async {
         loop {
-            let envelope = events.recv().await.unwrap();
+            let envelope = events.next().await.unwrap();
             if wanted(&envelope.event) {
                 return envelope.event;
             }

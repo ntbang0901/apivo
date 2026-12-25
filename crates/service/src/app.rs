@@ -10,7 +10,7 @@ use serde_json::Value;
 use tokio::sync::broadcast;
 
 use crate::{
-    ApiError, AppEvent, AppSettings, Blob, Envelope,
+    ApiError, AppEvent, AppSettings, Blob, Envelope, Events,
     ctx::Ctx,
     domain::{self, console::Console, response::Responses},
     route::Route,
@@ -100,8 +100,8 @@ impl App {
         route.call(ctx, params).await
     }
 
-    pub fn events(&self) -> broadcast::Receiver<Envelope> {
-        self.0.events.subscribe()
+    pub fn events(&self) -> Events {
+        Events(self.0.events.subscribe())
     }
 
     /// Nội dung có tên như `response/<id>`.

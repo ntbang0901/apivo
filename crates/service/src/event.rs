@@ -1,5 +1,6 @@
 use s1post_local::HistoryEntry;
 use serde::Serialize;
+use tokio::sync::broadcast::{Receiver, error::RecvError};
 use ts_rs::TS;
 
 use crate::domain::console::ConsoleEntry;
@@ -44,4 +45,56 @@ pub struct Envelope {
     /// `null` là chuyện của cả app.
     pub workspace: Option<String>,
     pub event: AppEvent,
+}
+
+/// Dòng tin tới một cửa sổ.
+pub struct Events(pub(crate) Receiver<Envelope>);
+
+impl Events {
+    /// Tin kế tiếp, hoặc `None` khi app đã đóng. Nghe quá chậm thì nhận [`AppEvent::Resync`] thay
+    /// cho những tin đã rơi.
+    pub async fn next(&mut self) -> Option<Envelope> {
+        match self.0.recv().await {
+            Ok(envelope) => Some(envelope),
+            Err(RecvError::Lagged(_)) => Some(Envelope {
+                workspace: None,
+                event: AppEvent::Resync,
+            }),
+            Err(RecvError::Closed) => None,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use tokio::sync::broadcast;
+
+    use super::*;
+
+    #[tokio::test]
+    async fn a_listener_that_fell_behind_is_told_to_start_over() {
+        let (sender, receiver) = broadcast::channel(2);
+        let mut events = Events(receiver);
+        for event in [
+            AppEvent::TrashChanged,
+            AppEvent::CookiesChanged,
+            AppEvent::HistoryChanged,
+        ] {
+            let workspace = Some("w".into());
+            sender.send(Envelope { workspace, event }).unwrap();
+        }
+        drop(sender);
+        let mut heard = vec![];
+        while let Some(Envelope { workspace, event }) = events.next().await {
+            heard.push((workspace, format!("{event:?}")));
+        }
+        assert_eq!(
+            heard,
+            [
+                (None, "Resync".to_owned()),
+                (Some("w".into()), "CookiesChanged".into()),
+                (Some("w".into()), "HistoryChanged".into()),
+            ]
+        );
+    }
 }
