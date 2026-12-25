@@ -2,7 +2,7 @@ mod hide;
 
 use std::time::Duration;
 
-use s1post_local::{Db, HistoryEntry, HistoryFilter, HistoryUsage, NewHistory, now};
+use s1post_local::{Db, HistoryDetail, HistoryEntry, HistoryFilter, HistoryUsage, NewHistory, now};
 use s1post_runner::MASK;
 use s1post_store::{RequestDoc, Tree, new_id};
 use serde::{Deserialize, Serialize};
@@ -31,10 +31,12 @@ pub(crate) fn routes() -> Vec<Route> {
     vec![
         Route::new("history.list", list),
         Route::new("history.open", open),
+        Route::new("history.request", sent_request),
         Route::new("history.remove", remove),
         Route::new("history.restore", restore),
         Route::new("history.clear", clear),
         Route::new("history.keep", keep),
+        Route::new("history.adopt", adopt),
         Route::new("history.usage", usage),
     ]
 }
@@ -63,7 +65,7 @@ pub(crate) async fn remember(
     let response = report.response.as_ref();
     let new = NewHistory {
         at: report.at,
-        item: compose.item.clone(),
+        item: compose.item.clone().or_else(|| compose.draft.clone()),
         parent: compose.parent.clone(),
         name: hider.name(&plan.name),
         method: hider.name(&doc.method.to_ascii_uppercase()),
@@ -146,16 +148,51 @@ struct HistoryId {
     id: i64,
 }
 
+/// Request của một lần gửi, đủ để gửi lại hay lưu vào collection.
 #[derive(Serialize, TS)]
-#[serde(rename_all = "camelCase")]
-struct OpenedHistory {
+struct SentRequest {
     entry: HistoryEntry,
-    /// Request như lúc bấm gửi, còn nguyên `{{biến}}`.
+    /// Như lúc bấm gửi, còn nguyên `{{biến}}`.
     doc: RequestDoc,
     /// Folder hoặc collection mà request chưa lưu nằm trong đó lúc gửi.
     parent: Option<String>,
     /// `false` khi không mở được phần mã hóa, nên mật khẩu gõ thẳng trong `doc` chỉ còn là `****`.
     exact: bool,
+}
+
+impl SentRequest {
+    fn read(ctx: &Ctx, detail: HistoryDetail) -> Result<Self, ApiError> {
+        let exact = match detail.sealed {
+            true => ctx.app.key().ok().and_then(|key| {
+                let found = ctx.db().exact_history_request(key, detail.entry.id);
+                found.ok().flatten()
+            }),
+            false => None,
+        };
+        Ok(Self {
+            entry: detail.entry,
+            parent: detail.parent,
+            // Lúc gửi cũng có thể đã không mở được phần mã hóa, nên không có gì để giải mã.
+            exact: exact.is_some() || !detail.request.to_string().contains(MASK),
+            doc: serde_json::from_value(exact.unwrap_or(detail.request))?,
+        })
+    }
+}
+
+fn detail(db: &Db, space: &str, id: i64) -> Result<HistoryDetail, ApiError> {
+    db.history_detail(space, id)?
+        .ok_or_else(|| ApiError::not_found("lần gửi này không còn trong lịch sử"))
+}
+
+async fn sent_request(ctx: Ctx, params: HistoryId) -> Result<SentRequest, ApiError> {
+    ctx.history(move |ctx, db, space| SentRequest::read(ctx, detail(db, space, params.id)?))
+        .await
+}
+
+#[derive(Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+struct OpenedHistory {
+    request: SentRequest,
     /// `false` khi body của response không được lưu, do cài đặt hoặc do quá lớn.
     body_saved: bool,
     report: SendReport,
@@ -164,18 +201,9 @@ struct OpenedHistory {
 /// Mở lại một lần gửi cũ. Body của nó được nạp lại vào bộ nhớ dưới `report.id`.
 async fn open(ctx: Ctx, params: HistoryId) -> Result<OpenedHistory, ApiError> {
     let id = params.id;
-    let gone = || ApiError::not_found("lần gửi này không còn trong lịch sử");
     ctx.history(move |ctx, db, space| {
-        let detail = db.history_detail(space, id)?.ok_or_else(gone)?;
-        let exact = match detail.sealed {
-            true => ctx
-                .app
-                .key()
-                .ok()
-                .and_then(|key| db.exact_history_request(key, id).ok().flatten()),
-            false => None,
-        };
-        let mut report: SendReport = serde_json::from_value(detail.report)?;
+        let mut detail = detail(db, space, id)?;
+        let mut report: SendReport = serde_json::from_value(detail.report.take())?;
         report.id = new_id();
         report.history = Some(id);
         let mut body_saved = true;
@@ -194,11 +222,7 @@ async fn open(ctx: Ctx, params: HistoryId) -> Result<OpenedHistory, ApiError> {
             }
         }
         Ok(OpenedHistory {
-            entry: detail.entry,
-            parent: detail.parent,
-            // Lúc gửi cũng có thể đã không mở được phần mã hóa, nên không có gì để giải mã.
-            exact: exact.is_some() || !detail.request.to_string().contains(MASK),
-            doc: serde_json::from_value(exact.unwrap_or(detail.request))?,
+            request: SentRequest::read(ctx, detail)?,
             body_saved,
             report,
         })
@@ -259,4 +283,19 @@ async fn keep(ctx: Ctx, params: KeepHistory) -> Result<(), ApiError> {
 async fn usage(ctx: Ctx, _: Nothing) -> Result<HistoryUsage, ApiError> {
     ctx.history(|_, db, space| Ok(db.history_usage(space)?))
         .await
+}
+
+#[derive(Deserialize, TS)]
+struct AdoptHistory {
+    /// ID của bản nháp.
+    from: String,
+    /// ID của request vừa lưu.
+    to: String,
+}
+
+async fn adopt(ctx: Ctx, params: AdoptHistory) -> Result<(), ApiError> {
+    ctx.history(move |_, db, space| Ok(db.adopt_history(space, &params.from, &params.to)?))
+        .await?;
+    ctx.emit(AppEvent::HistoryChanged);
+    Ok(())
 }

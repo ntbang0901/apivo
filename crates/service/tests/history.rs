@@ -82,7 +82,10 @@ async fn history_can_be_opened_again_without_keeping_secrets() {
     let opened = bench
         .call("history.open", json!({ "id": report["history"] }))
         .await;
-    assert_eq!(opened["doc"]["url"], server.url("/don?khoa={{token}}"));
+    assert_eq!(
+        opened["request"]["doc"]["url"],
+        server.url("/don?khoa={{token}}")
+    );
     assert_eq!(opened["report"]["response"]["status"], 200);
     let text = bench
         .call("response.text", json!({ "id": opened["report"]["id"] }))
@@ -167,10 +170,13 @@ async fn a_typed_password_is_never_readable_on_disk() {
     // Người dùng mở lại thì vẫn có đủ những gì đã gõ, kể cả sau khi tắt app.
     let bench = bench.restart().await;
     let opened = opened(&bench, &report).await;
-    assert_eq!(opened["exact"], true);
-    assert_eq!(opened["doc"]["auth"]["password"], "Zx9!kin");
-    assert_eq!(opened["doc"]["params"][0]["value"], "param-kin-3");
-    assert_eq!(opened["doc"]["scripts"]["afterResponse"], script);
+    assert_eq!(opened["request"]["exact"], true);
+    assert_eq!(opened["request"]["doc"]["auth"]["password"], "Zx9!kin");
+    assert_eq!(
+        opened["request"]["doc"]["params"][0]["value"],
+        "param-kin-3"
+    );
+    assert_eq!(opened["request"]["doc"]["scripts"]["afterResponse"], script);
     assert!(!opened["report"].to_string().contains("kin"));
 }
 
@@ -186,8 +192,8 @@ async fn without_the_key_the_hidden_parts_are_said_to_be_missing() {
     fs::write(bench.data_dir().join("key"), [7; 32]).unwrap();
     let bench = bench.restart().await;
     let opened = opened(&bench, &report).await;
-    assert_eq!(opened["exact"], false);
-    assert_eq!(opened["doc"]["auth"]["token"], "****");
+    assert_eq!(opened["request"]["exact"], false);
+    assert_eq!(opened["request"]["doc"]["auth"]["token"], "****");
     assert_eq!(opened["report"]["response"]["status"], 200);
 }
 
@@ -230,12 +236,12 @@ async fn the_history_of_a_collection_and_of_a_request() {
     assert_eq!(count(json!({ "item": id })).await, 1);
     assert_eq!(count(json!({ "text": "XEM DON" })).await, 1);
     assert_eq!(count(json!({ "outcome": "clientError" })).await, 0);
-    assert_eq!(opened(&bench, &loose).await["parent"], folder);
+    assert_eq!(opened(&bench, &loose).await["request"]["parent"], folder);
     let list = bench.call("history.list", json!({ "item": id })).await;
     let saved = bench
         .call("history.open", json!({ "id": list[0]["id"] }))
         .await;
-    assert_eq!(saved["doc"]["examples"], json!([]));
+    assert_eq!(saved["request"]["doc"]["examples"], json!([]));
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -286,4 +292,29 @@ async fn responses_over_the_limit_are_not_kept_and_that_is_said() {
     let usage = bench.call("history.usage", json!({})).await;
     assert_eq!(usage["count"], 3);
     assert!(usage["bytes"].as_i64().unwrap() < 100_000);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn sends_of_an_unsaved_request_follow_it_once_it_is_saved() {
+    let server = Server::start();
+    let bench = Bench::new().await;
+    let compose = json!({ "doc": draft(server.url("/"), json!({})), "draft": "ban-nhap" });
+    let report = bench.send(compose).await;
+    let of = async |item: &str| {
+        let list = bench.call("history.list", json!({ "item": item })).await;
+        list[0]["id"].clone()
+    };
+    assert_eq!(of("ban-nhap").await, report["history"]);
+    bench
+        .call(
+            "history.adopt",
+            json!({ "from": "ban-nhap", "to": "da-luu" }),
+        )
+        .await;
+    assert_eq!(of("ban-nhap").await, Value::Null);
+    assert_eq!(of("da-luu").await, report["history"]);
+    let request = bench
+        .call("history.request", json!({ "id": report["history"] }))
+        .await;
+    assert_eq!(request["doc"]["url"], server.url("/"));
 }

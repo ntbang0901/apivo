@@ -40,6 +40,8 @@ pub(crate) struct Compose {
     /// Folder hoặc collection mà request chưa lưu nằm trong đó.
     pub parent: Option<String>,
     pub environment: Option<String>,
+    /// ID của bản nháp khi request chưa lưu, để lịch sử biết các lần gửi nào là của cùng một tab.
+    pub draft: Option<String>,
 }
 
 #[derive(Deserialize, TS)]

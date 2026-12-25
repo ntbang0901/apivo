@@ -9,6 +9,16 @@ export type AddedCookies = { added: Array<CookieSlot>,
  */
 replaced: Array<CookieView>, skipped: Array<SkippedLine>, };
 
+export type AdoptHistory = { 
+/**
+ * ID của bản nháp.
+ */
+from: string, 
+/**
+ * ID của request vừa lưu.
+ */
+to: string, };
+
 /**
  * Lỗi hiện thẳng cho người dùng.
  */
@@ -166,7 +176,11 @@ item?: string,
 /**
  * Folder hoặc collection mà request chưa lưu nằm trong đó.
  */
-parent?: string, environment?: string, };
+parent?: string, environment?: string, 
+/**
+ * ID của bản nháp khi request chưa lưu, để lịch sử biết các lần gửi nào là của cùng một tab.
+ */
+draft?: string, };
 
 export type ConnectionView = { local: string | null, remote: string | null, reused: boolean, proxy: string | null, tls: TlsView | null, };
 
@@ -354,7 +368,7 @@ indent: string, };
  */
 export type HistoryEntry = { id: number, at: number, 
 /**
- * ID của request đã lưu. `null` khi gửi từ tab chưa lưu.
+ * ID của request đã lưu, hoặc của bản nháp khi gửi từ tab chưa lưu.
  */
 item: string | null, name: string, method: string, url: string, status: number | null, 
 /**
@@ -470,19 +484,7 @@ export type Nothing = Record<symbol, never>;
 
 export type OpenWorkspace = { path: string, };
 
-export type OpenedHistory = { entry: HistoryEntry, 
-/**
- * Request như lúc bấm gửi, còn nguyên `{{biến}}`.
- */
-doc: RequestDoc, 
-/**
- * Folder hoặc collection mà request chưa lưu nằm trong đó lúc gửi.
- */
-parent: string | null, 
-/**
- * `false` khi không mở được phần mã hóa, nên mật khẩu gõ thẳng trong `doc` chỉ còn là `****`.
- */
-exact: boolean, 
+export type OpenedHistory = { request: SentRequest, 
 /**
  * `false` khi body của response không được lưu, do cài đặt hoặc do quá lớn.
  */
@@ -747,6 +749,23 @@ hiddenHeaders: Array<string>, };
 
 export type SendState = "answered" | "failed" | "notSent" | "skipped" | "cancelled";
 
+/**
+ * Request của một lần gửi, đủ để gửi lại hay lưu vào collection.
+ */
+export type SentRequest = { entry: HistoryEntry, 
+/**
+ * Như lúc bấm gửi, còn nguyên `{{biến}}`.
+ */
+doc: RequestDoc, 
+/**
+ * Folder hoặc collection mà request chưa lưu nằm trong đó lúc gửi.
+ */
+parent: string | null, 
+/**
+ * `false` khi không mở được phần mã hóa, nên mật khẩu gõ thẳng trong `doc` chỉ còn là `****`.
+ */
+exact: boolean, };
+
 export type SetSecret = { name: string, 
 /**
  * `null` là xóa.
@@ -889,11 +908,13 @@ export interface Api {
   'draft.list': { params: Nothing; result: { [key in string]: JsonValue } };
   'draft.remove': { params: RemoveDraft; result: null };
   'draft.save': { params: SaveDraft; result: null };
+  'history.adopt': { params: AdoptHistory; result: null };
   'history.clear': { params: Nothing; result: null };
   'history.keep': { params: KeepHistory; result: null };
   'history.list': { params: HistoryFilter; result: Array<HistoryEntry> };
   'history.open': { params: HistoryId; result: OpenedHistory };
   'history.remove': { params: HistoryIds; result: null };
+  'history.request': { params: HistoryId; result: SentRequest };
   'history.restore': { params: HistoryIds; result: null };
   'history.usage': { params: Nothing; result: HistoryUsage };
   'import.formats': { params: Nothing; result: Array<FormatInfo> };

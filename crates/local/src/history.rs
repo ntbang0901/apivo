@@ -16,7 +16,7 @@ pub use search::{HistoryFilter, HistoryOutcome};
 pub struct HistoryEntry {
     pub id: i64,
     pub at: i64,
-    /// ID của request đã lưu. `null` khi gửi từ tab chưa lưu.
+    /// ID của request đã lưu, hoặc của bản nháp khi gửi từ tab chưa lưu.
     pub item: Option<String>,
     pub name: String,
     pub method: String,
@@ -204,6 +204,15 @@ impl Db {
 
     pub fn keep_history(&self, workspace: &str, ids: &[i64], kept: bool) -> Result<(), DbError> {
         self.mark_history(workspace, ids, "kept = ?3", Some(kept.into()))
+    }
+
+    /// Bản nháp vừa được lưu vào cây dưới một ID mới; các lần gửi của nó đi theo.
+    pub fn adopt_history(&self, workspace: &str, from: &str, to: &str) -> Result<(), DbError> {
+        self.lock().execute(
+            "UPDATE history SET item = ?3 WHERE workspace = ?1 AND item = ?2",
+            params![workspace, from, to],
+        )?;
+        Ok(())
     }
 
     fn mark_history(
