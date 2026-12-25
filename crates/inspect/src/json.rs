@@ -2,10 +2,15 @@
 //! trùng tên không mất, và body còn `{{biến}}` hay ghi chú vẫn làm đẹp được.
 
 mod lexer;
+mod locate;
+mod node;
 
 use lexer::{Kind, Lexer, Token};
+pub use locate::{Located, Segment, locate};
+pub(crate) use node::unquote;
+pub use node::{Node, Value, parse};
 
-use crate::Problem;
+use crate::{Problem, position};
 
 pub fn pretty(text: &str, indent: &str) -> Result<String, Problem> {
     let mut writer = Writer::new(text.len(), indent);
@@ -64,7 +69,7 @@ impl<'a> Grammar<'a> {
     }
 
     fn fail<T>(&self, token: &Token<'_>, message: impl Into<String>) -> Result<T, Problem> {
-        Err(lexer::problem(self.text, token.at, message))
+        Err(Problem::at(self.text, token.at, message))
     }
 
     fn accept(&mut self, token: &Token<'a>) -> Result<(), Problem> {
@@ -114,7 +119,7 @@ impl<'a> Grammar<'a> {
         };
         let needed = if open.text == "{" { "}" } else { "]" };
         if token.text != needed {
-            let (line, _) = lexer::position(self.text, open.at);
+            let (line, _) = position(self.text, open.at);
             let message = format!("cần {needed} để đóng dấu {} ở dòng {line}", open.text);
             return self.fail(token, message);
         }
