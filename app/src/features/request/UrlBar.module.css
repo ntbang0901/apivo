@@ -1,0 +1,87 @@
+.bar {
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 2px 12px 10px;
+}
+
+.address {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.address:focus-within {
+  border-color: var(--focus);
+  box-shadow: 0 0 0 1px var(--focus);
+}
+
+.url {
+  flex: 1;
+}
+
+/* Viền phong bì máy bay chạy trong lúc chờ thư hồi âm. */
+.progress {
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  background:
+    repeating-linear-gradient(
+      -45deg,
+      var(--stamp-red) 0 8px,
+      var(--surface) 8px 14px,
+      var(--stamp-blue) 14px 22px,
+      var(--surface) 22px 28px
+    )
+    0 0 / 39.6px 100%;
+  animation: fly 700ms linear infinite;
+}
+
+@keyframes fly {
+  to {
+    background-position-x: 39.6px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .progress {
+    animation-duration: 6s;
+  }
+}
+
+.send {
+  display: flex;
+}
+
+.send > button {
+  height: 34px;
+}
+
+.send > button:first-child {
+  padding: 0 14px;
+  border-radius: var(--radius) 0 0 var(--radius);
+}
+
+.send > .more {
+  width: 26px;
+  padding: 0;
+  border-left: 1px solid color-mix(in srgb, var(--on-accent) 30%, transparent);
+  border-radius: 0 var(--radius) var(--radius) 0;
+}
+
+.cancel {
+  height: 34px;
+}
+
+.elapsed {
+  min-width: 38px;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}

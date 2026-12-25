@@ -1,0 +1,32 @@
+.summary {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.number {
+  height: 22px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.number:hover {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.sizes {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 2px 14px;
+}
+
+.sizes span:nth-child(even) {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}

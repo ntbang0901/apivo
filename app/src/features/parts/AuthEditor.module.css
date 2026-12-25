@@ -1,0 +1,95 @@
+.editor {
+  display: grid;
+  grid-template-columns: minmax(170px, 230px) minmax(0, 1fr);
+  gap: 24px;
+  max-width: 940px;
+}
+
+.kind {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+}
+
+.params {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+}
+
+.about,
+.hint {
+  color: var(--text-2);
+}
+
+.hint {
+  margin-top: 3px;
+  color: var(--text-3);
+  font-size: var(--text-sm);
+}
+
+.param {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  gap: 12px;
+}
+
+.label {
+  padding-top: 5px;
+  color: var(--text-2);
+}
+
+.value {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.flag {
+  padding-left: 162px;
+}
+
+.code {
+  max-height: 260px;
+  min-height: 74px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+}
+
+.more {
+  justify-self: start;
+  margin-left: 154px;
+}
+
+.more[aria-expanded='true'] svg {
+  transform: rotate(90deg);
+}
+
+.link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+}
+
+.link:hover {
+  text-decoration: underline;
+}
+
+@container (max-width: 620px) {
+  .editor {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  .param {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 3px;
+  }
+
+  .flag,
+  .more {
+    margin-left: 0;
+    padding-left: 0;
+  }
+}

@@ -1,0 +1,15 @@
+.why {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  max-width: 520px;
+}
+
+.why p {
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.why .hint {
+  color: var(--text-2);
+}

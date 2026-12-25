@@ -1,0 +1,83 @@
+import clsx from 'clsx';
+import { Copy, Eye, EyeOff } from 'lucide-react';
+import { createContext, type ReactNode, use, useState } from 'react';
+import { useColumns } from '@/editor/columns';
+import { t } from '@/i18n';
+import { IconButton } from '@/ui/Button';
+import { copyText } from '@/ui/copy';
+import { Checkbox } from '@/ui/Toggle';
+import styles from './ReadTable.module.css';
+
+interface TableProps {
+  title?: string | undefined;
+  hint?: ReactNode;
+  /** Chỉ có tên và giá trị, cho bảng không nằm dưới một bảng sửa được. */
+  bare?: boolean;
+  children: ReactNode;
+}
+
+const BareContext = createContext(false);
+
+/** Bảng chỉ đọc: tên, giá trị và ghi chú. Các cột thẳng hàng với bảng sửa được nằm phía trên. */
+export function ReadTable({ title, hint, bare = false, children }: TableProps) {
+  const { style } = useColumns(bare ? 2 : 3);
+  return (
+    <section aria-label={title} className={styles.section}>
+      {title && <h3 className={styles.title}>{title}</h3>}
+      {hint && <p className={styles.hint}>{hint}</p>}
+      <BareContext value={bare}>
+        <div className={clsx(styles.table, bare && styles.bare)} style={style}>
+          {children}
+        </div>
+      </BareContext>
+    </section>
+  );
+}
+
+interface RowProps {
+  name: ReactNode;
+  value: string;
+  /** Che giá trị tới khi người dùng bấm xem, phòng khi đang chia sẻ màn hình. */
+  secret?: boolean;
+  note?: ReactNode;
+  dim?: boolean;
+  /** Có thì dòng bật tắt được. */
+  toggle?: { checked: boolean; label: string; onChange: (checked: boolean) => void };
+}
+
+export function ReadRow({ name, value, secret = false, note, dim = false, toggle }: RowProps) {
+  const bare = use(BareContext);
+  const [shown, setShown] = useState(false);
+  return (
+    <div className={clsx(styles.row, dim && styles.dim)}>
+      {!bare && <span className={styles.lead}>{toggle && <Checkbox hideLabel {...toggle} />}</span>}
+      <div className={styles.cells}>
+        <span className={clsx(styles.name, 'selectable')}>{name}</span>
+        <span className={styles.value}>
+          <span className={clsx(styles.text, 'selectable')}>
+            {secret && !shown ? <span className={styles.masked}>••••••••</span> : value}
+          </span>
+          {secret && (
+            <IconButton
+              label={shown ? t('Che giá trị') : t('Hiện giá trị')}
+              icon={shown ? EyeOff : Eye}
+              size="sm"
+              onClick={() => setShown(!shown)}
+            />
+          )}
+        </span>
+        {!bare && <span className={styles.note}>{note}</span>}
+      </div>
+      <span className={styles.copy}>
+        {value && (
+          <IconButton
+            label={t('Chép giá trị')}
+            icon={Copy}
+            size="sm"
+            onClick={() => void copyText(value)}
+          />
+        )}
+      </span>
+    </div>
+  );
+}

@@ -1,0 +1,81 @@
+.editor {
+  display: grid;
+  gap: 22px;
+  max-width: 760px;
+}
+
+.group {
+  display: grid;
+}
+
+.title {
+  padding-bottom: 6px;
+  color: var(--text-2);
+  font-weight: 600;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 200px 24px;
+  align-items: start;
+  gap: 12px;
+  padding: 7px 0;
+  border-top: 1px solid var(--border);
+}
+
+/* Cài đặt chung không có nút trả về giá trị của cấp trên, nên chỗ chỉnh nằm sát mép phải. */
+.app .row {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  padding: 9px 0;
+}
+
+.app .words {
+  padding-top: 0;
+}
+
+.app .reset {
+  display: none;
+}
+
+.flag {
+  padding: 9px 0;
+  border-top: 1px solid var(--border);
+}
+
+.words {
+  display: grid;
+  gap: 1px;
+  padding-top: 4px;
+}
+
+.hint {
+  color: var(--text-3);
+  font-size: var(--text-sm);
+}
+
+.control {
+  min-width: 0;
+}
+
+.reset {
+  padding-top: 2px;
+}
+
+.versions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 16px;
+  padding-top: 4px;
+}
+
+@container (max-width: 480px) {
+  .row {
+    grid-template-columns: minmax(0, 1fr) 24px;
+    gap: 4px 12px;
+  }
+
+  .control {
+    grid-row: 2;
+  }
+}

@@ -1,0 +1,127 @@
+.section {
+  display: grid;
+}
+
+.title {
+  color: var(--text-2);
+  font-weight: 600;
+}
+
+.hint {
+  margin: 1px 0 4px;
+  color: var(--text-3);
+  font-size: var(--text-sm);
+}
+
+.table {
+  margin-top: 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr) 30px;
+  align-items: start;
+  min-height: 28px;
+  padding: 4px 0;
+}
+
+.bare .row {
+  grid-template-columns: minmax(0, 1fr) 30px;
+}
+
+.row + .row {
+  border-top: 1px solid var(--border);
+}
+
+.row:hover {
+  background: var(--surface-2);
+}
+
+.lead {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  height: 20px;
+  padding-right: 7px;
+}
+
+.cells {
+  display: grid;
+  grid-template-columns: var(--columns);
+}
+
+/* 1px là chỗ của đường kẻ giữa các cột trong bảng sửa được. */
+.cells > * {
+  min-width: 0;
+  padding: 0 8px 0 9px;
+}
+
+.name,
+.text {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+
+.name {
+  color: var(--text-2);
+}
+
+.value {
+  display: flex;
+  align-items: start;
+  gap: 4px;
+}
+
+.text {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Nút cao hơn dòng chữ, không để nó làm dòng cao thêm. */
+.value button {
+  margin: -2px 0;
+}
+
+.masked {
+  color: var(--text-3);
+  letter-spacing: 1px;
+}
+
+.note {
+  color: var(--text-3);
+  font-size: var(--text-sm);
+  line-height: 20px;
+}
+
+.note button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+}
+
+.note button:hover {
+  text-decoration: underline;
+}
+
+.dim .name,
+.dim .text {
+  color: var(--text-3);
+  text-decoration: line-through;
+}
+
+.copy {
+  height: 20px;
+  margin-top: -2px;
+  padding: 0 3px;
+  opacity: 0;
+}
+
+.row:hover .copy,
+.copy:focus-within {
+  opacity: 1;
+}

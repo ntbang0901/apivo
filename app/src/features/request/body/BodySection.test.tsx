@@ -1,0 +1,65 @@
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
+import type { BodyDoc } from '@/engine/api';
+import { EngineError } from '@/engine/client';
+import { blankBody, blankRequest } from '@/state/blank';
+import { docOf } from '@/state/docs';
+import { ToastHost } from '@/ui/toast';
+import { fakeEngine } from '../../../../tests/engine';
+import { fillWorld } from '../../../../tests/world';
+import { BodySection } from './BodySection';
+
+function open(body: Partial<BodyDoc>, format: (text: string) => string = (text) => text) {
+  const engine = fakeEngine({
+    'item.lineage': () => [],
+    'variables.visible': () => [],
+    'variables.dynamic': () => [],
+    'text.format': ({ text }) => format(text),
+  });
+  const doc = blankRequest({ method: 'POST', body: { ...blankBody(), ...body } });
+  fillWorld([{ id: 'add', open: true, doc: { kind: 'request', ...doc } }]);
+  render(
+    <>
+      <BodySection id="add" />
+      <ToastHost />
+    </>,
+  );
+  return engine;
+}
+
+const text = () => {
+  const doc = docOf('add')?.doc;
+  return doc?.kind === 'request' ? doc.body.text : null;
+};
+
+describe('BodySection', () => {
+  it('làm đẹp JSON theo cách thụt dòng đã chọn trong cài đặt', async () => {
+    const engine = open({ type: 'json', text: '{"a":1}' }, () => '{\n  "a": 1\n}');
+    await userEvent.click(screen.getByRole('button', { name: 'Làm đẹp' }));
+    await vi.waitFor(() => expect(text()).toBe('{\n  "a": 1\n}'));
+    expect(engine.paramsOf('text.format')).toEqual([
+      { text: '{"a":1}', kind: 'json', indent: '  ' },
+    ]);
+  });
+
+  it('nội dung sai cú pháp thì giữ nguyên chữ và nói sai ở đâu', async () => {
+    open({ type: 'json', text: '{"a":}' }, () => {
+      throw new EngineError({
+        code: 'refused',
+        message: 'dòng 1, cột 6: thiếu giá trị',
+        detail: null,
+      });
+    });
+    await userEvent.click(screen.getByRole('button', { name: 'Làm đẹp' }));
+    expect(await screen.findByRole('alertdialog', { hidden: true })).toHaveTextContent(
+      'Dòng 1, cột 6: thiếu giá trị',
+    );
+    expect(text()).toBe('{"a":}');
+  });
+
+  it('không mời làm đẹp thứ chưa làm đẹp được', () => {
+    open({ type: 'text', text: 'chào' });
+    expect(screen.queryByRole('button', { name: 'Làm đẹp' })).not.toBeInTheDocument();
+  });
+});

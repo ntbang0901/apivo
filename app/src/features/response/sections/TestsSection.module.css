@@ -1,0 +1,65 @@
+.page {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow: auto;
+}
+
+.filter {
+  padding: 8px 12px 4px;
+}
+
+.list {
+  margin: 0;
+  padding: 4px 0;
+  list-style: none;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) auto;
+  gap: 8px;
+  padding: 5px 12px;
+}
+
+.row:hover {
+  background: var(--surface-2);
+}
+
+.icon {
+  margin-top: 2px;
+}
+
+.passed {
+  color: var(--ok);
+}
+
+.failed {
+  color: var(--error);
+}
+
+.skipped {
+  color: var(--text-3);
+}
+
+.message {
+  color: var(--text-2);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+.failed + div .message {
+  color: var(--error);
+}
+
+.stack {
+  margin: 4px 0 0;
+  white-space: pre-wrap;
+}
+
+.owner {
+  color: var(--text-3);
+  font-size: var(--text-sm);
+}

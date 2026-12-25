@@ -1,0 +1,195 @@
+import { ArrowUpFromLine, Plus, Square, WandSparkles } from 'lucide-react';
+import { t } from '@/i18n';
+import type { Feature } from '@/shell/registry';
+import { blankSettings } from '@/state/blank';
+import { docOf, useDoc } from '@/state/docs';
+import { equal } from '@/state/equal';
+import { useSends } from '@/state/send';
+import { activeItem, openNewRequest } from '@/state/tabs';
+import { nodeOf } from '@/state/tree';
+import { NO_AUTH } from '../parts/authKinds';
+import { BodySection as ResponseBody } from '../response/body/BodySection';
+import { english as responseEnglish } from '../response/english';
+import { CookiesSection, useCookieCount } from '../response/sections/CookiesSection';
+import { HeadersSection as ResponseHeaders } from '../response/sections/HeadersSection';
+import { NetworkSection } from '../response/sections/NetworkSection';
+import { TestsSection, useTestMark } from '../response/sections/TestsSection';
+import { BodySection } from './body/BodySection';
+import { canFormat, formatBody } from './body/format';
+import { hasBody } from './body/kinds';
+import { english } from './english';
+import { RequestEditor } from './RequestEditor';
+import { HeadersSection } from './sections/HeadersSection';
+import {
+  AuthSection,
+  DocsSection,
+  ParamsSection,
+  ScriptsSection,
+  SettingsSection,
+} from './sections/simple';
+import { cancel, send } from './UrlBar';
+
+const activeRequest = () => {
+  const id = activeItem();
+  return id && docOf(id)?.doc.kind === 'request' ? id : null;
+};
+
+/** Request mới nằm cạnh request đang mở, để dùng luôn biến và xác thực của collection đó. */
+function startRequest(): void {
+  const id = activeItem();
+  const node = nodeOf(id);
+  const place = node?.kind === 'request' ? node.parent : (node?.id ?? docOf(id ?? '')?.parent);
+  openNewRequest({}, node?.kind === 'environment' ? null : (place ?? null));
+}
+
+const useRequest = (id: string) => useDoc<'request'>(id);
+const enabled = (rows: { enabled: boolean }[] = []) => rows.filter((row) => row.enabled).length;
+
+export const request: Feature = {
+  id: 'request',
+  english: { ...english, ...responseEnglish },
+  commands: [
+    {
+      id: 'request.new',
+      title: () => t('Request mới'),
+      shortcut: 'Mod+T',
+      icon: Plus,
+      run: startRequest,
+    },
+    {
+      id: 'request.send',
+      title: () => t('Gửi request'),
+      shortcut: 'Mod+Enter',
+      icon: ArrowUpFromLine,
+      enabled: () => activeRequest() !== null,
+      run: () => {
+        const id = activeRequest();
+        if (id) void send(id);
+      },
+    },
+    {
+      id: 'request.format',
+      title: () => t('Làm đẹp body'),
+      shortcut: 'Mod+B',
+      icon: WandSparkles,
+      enabled: () => {
+        const doc = docOf(activeRequest() ?? '')?.doc;
+        return doc?.kind === 'request' && canFormat(doc.body);
+      },
+      run: () => {
+        const id = activeRequest();
+        if (id) return formatBody(id);
+      },
+    },
+    {
+      id: 'request.cancel',
+      title: () => t('Hủy lần gửi đang chạy'),
+      shortcut: 'Mod+.',
+      icon: Square,
+      enabled: () => (activeRequest() ?? '') in useSends.getState().sending,
+      run: () => {
+        const id = activeRequest();
+        if (id) void cancel(id);
+      },
+    },
+  ],
+  creators: [
+    {
+      id: 'request',
+      title: () => 'Request',
+      icon: ArrowUpFromLine,
+      order: 10,
+      command: 'request.new',
+      run: startRequest,
+    },
+  ],
+  editors: { request: RequestEditor },
+  requestSections: [
+    {
+      id: 'params',
+      title: () => t('Params'),
+      order: 10,
+      component: ParamsSection,
+      useMark: (id) => {
+        const doc = useRequest(id);
+        return enabled(doc?.params) + (doc?.pathParams.length ?? 0);
+      },
+    },
+    {
+      id: 'auth',
+      title: () => t('Xác thực'),
+      order: 20,
+      component: AuthSection,
+      useMark: (id) => {
+        const auth = useRequest(id)?.auth;
+        return Boolean(auth && auth.type !== NO_AUTH);
+      },
+    },
+    {
+      id: 'headers',
+      title: () => t('Headers'),
+      order: 30,
+      component: HeadersSection,
+      useMark: (id) => enabled(useRequest(id)?.headers),
+    },
+    {
+      id: 'body',
+      title: () => t('Body'),
+      order: 40,
+      component: BodySection,
+      useMark: (id) => {
+        const doc = useRequest(id);
+        return doc ? hasBody(doc.body) : false;
+      },
+    },
+    {
+      id: 'scripts',
+      title: () => t('Scripts'),
+      order: 50,
+      component: ScriptsSection,
+      useMark: (id) => {
+        const scripts = useRequest(id)?.scripts;
+        return Boolean(scripts?.beforeRequest.trim() || scripts?.afterResponse.trim());
+      },
+    },
+    {
+      id: 'settings',
+      title: () => t('Cài đặt'),
+      order: 60,
+      component: SettingsSection,
+      useMark: (id) => !equal(useRequest(id)?.settings ?? blankSettings(), blankSettings()),
+    },
+    {
+      id: 'docs',
+      title: () => t('Tài liệu'),
+      order: 70,
+      component: DocsSection,
+      useMark: (id) => Boolean(useRequest(id)?.description),
+    },
+  ],
+  responseSections: [
+    { id: 'body', title: () => t('Body'), order: 10, component: ResponseBody },
+    {
+      id: 'headers',
+      title: () => t('Headers'),
+      order: 20,
+      component: ResponseHeaders,
+      useMark: (id) => useSends((state) => state.reports[id]?.response?.headers.length ?? 0),
+    },
+    {
+      id: 'cookies',
+      title: () => t('Cookies'),
+      order: 30,
+      component: CookiesSection,
+      useMark: useCookieCount,
+    },
+    {
+      id: 'tests',
+      title: () => t('Kiểm tra'),
+      order: 40,
+      component: TestsSection,
+      useMark: useTestMark,
+    },
+    { id: 'network', title: () => t('Mạng'), order: 50, component: NetworkSection },
+  ],
+};

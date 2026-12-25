@@ -1,0 +1,99 @@
+.editor {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.side {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 8px;
+  width: 176px;
+  padding: 10px;
+  overflow: auto;
+  border-right: 1px solid var(--border);
+}
+
+.phases {
+  display: grid;
+  gap: 2px;
+}
+
+.phase {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text-2);
+  text-align: left;
+}
+
+.phase:hover {
+  background: var(--surface-2);
+}
+
+.phase[aria-selected='true'] {
+  background: var(--accent-soft);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.dot {
+  width: 5px;
+  height: 5px;
+  margin-left: auto;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.hint {
+  padding: 0 8px;
+  color: var(--text-3);
+  font-size: var(--text-sm);
+}
+
+.insert {
+  align-self: start;
+  margin: 2px 8px 0;
+}
+
+.code {
+  flex: 1;
+  min-width: 0;
+}
+
+@container (max-width: 560px) {
+  .editor {
+    flex-direction: column;
+  }
+
+  .side {
+    flex-direction: row;
+    align-items: center;
+    width: auto;
+    padding: 4px 8px;
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .phases {
+    display: flex;
+  }
+
+  .phase {
+    white-space: nowrap;
+  }
+
+  .hint {
+    display: none;
+  }
+
+  .insert {
+    margin: 0 0 0 auto;
+  }
+}

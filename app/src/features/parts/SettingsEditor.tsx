@@ -1,0 +1,209 @@
+import clsx from 'clsx';
+import { RotateCcw } from 'lucide-react';
+import type { ReactNode } from 'react';
+import type { HttpChoice, ParentLevel, SendSettings } from '@/engine/api';
+import { t } from '@/i18n';
+import { equal } from '@/state/equal';
+import { inheritedSetting, useAppSend } from '@/state/inherited';
+import { IconButton } from '@/ui/Button';
+import { Select } from '@/ui/Select';
+import { NumberField, TextField } from '@/ui/TextField';
+import { Checkbox, Switch } from '@/ui/Toggle';
+import styles from './SettingsEditor.module.css';
+import { HTTP_VERSIONS, SETTING_GROUPS, type SettingRow, TLS_VERSIONS } from './sendSettings';
+
+interface Props {
+  settings: SendSettings;
+  onChange: (settings: SendSettings) => void;
+  /** Các cấp phía trên. Thiếu nghĩa là đang sửa cài đặt chung của app. */
+  levels?: ParentLevel[];
+}
+
+type Change = (change: Partial<SendSettings>) => void;
+
+/** Cách gửi: của request, folder, collection, hoặc mặc định của cả app. */
+export function SettingsEditor({ settings, onChange, levels }: Props) {
+  const change: Change = (some) => onChange({ ...settings, ...some });
+  return (
+    <div className={clsx(styles.editor, !levels && styles.app)}>
+      {SETTING_GROUPS.map(({ title, rows }) => (
+        <section key={title()} className={styles.group}>
+          <h3 className={styles.title}>{title()}</h3>
+          {rows.map((row) => (
+            <Row key={row.title()} row={row} settings={settings} change={change} levels={levels} />
+          ))}
+        </section>
+      ))}
+    </div>
+  );
+}
+
+interface RowProps {
+  row: SettingRow;
+  settings: SendSettings;
+  change: Change;
+  levels: ParentLevel[] | undefined;
+}
+
+function Row({ row, settings, change, levels }: RowProps) {
+  const app = useAppSend();
+  const label = row.title();
+  const field = fieldOf(row);
+  const from = levels && inheritedSetting(levels, app, field);
+  const own = settings[field];
+  const isOwn = levels !== undefined && own !== null && !equal(own, []);
+  const props = { label, own, inherited: from?.value ?? null, canInherit: levels !== undefined };
+  if (!levels && row.kind === 'flag') {
+    return (
+      <div className={styles.flag}>
+        <Switch
+          label={label}
+          hint={row.hint?.()}
+          checked={own === true}
+          onChange={(value) => change({ [field]: value })}
+        />
+      </div>
+    );
+  }
+  return (
+    <Line
+      label={label}
+      hint={row.hint?.()}
+      from={isOwn ? null : (from?.from?.name ?? null)}
+      reset={isOwn ? () => change({ [field]: Array.isArray(own) ? [] : null }) : null}
+    >
+      {row.kind === 'flag' && (
+        <Choice
+          {...props}
+          options={[
+            { value: true, label: t('Bật') },
+            { value: false, label: t('Tắt') },
+          ]}
+          onChange={(value) => change({ [field]: value })}
+        />
+      )}
+      {row.kind === 'http' && (
+        <Choice
+          {...props}
+          options={[{ value: 'auto', label: t('Tự chọn') }, ...HTTP_VERSIONS]}
+          onChange={(value) => change({ httpVersion: value as HttpChoice | null })}
+        />
+      )}
+      {row.kind === 'number' && (
+        <NumberField
+          label={label}
+          showLabel={false}
+          value={own as number | null}
+          {...(row.unit ? { unit: row.unit } : {})}
+          placeholder={from ? String(from.value ?? 0) : '0'}
+          onChange={(value) => change({ [field]: levels ? value : (value ?? 0) })}
+        />
+      )}
+      {row.kind === 'tls' && (
+        <TlsVersions
+          disabled={isOwn || !from ? settings.disabledTls : (from.value as string[])}
+          onChange={(disabledTls) => change({ disabledTls })}
+        />
+      )}
+      {row.kind === 'ciphers' && (
+        <TextField
+          label={label}
+          showLabel={false}
+          mono
+          value={settings.ciphers.join(', ')}
+          placeholder={from ? (from.value as string[]).join(', ') : undefined}
+          onChange={(text) => change({ ciphers: splitList(text) })}
+        />
+      )}
+    </Line>
+  );
+}
+
+function fieldOf(row: SettingRow): keyof SendSettings {
+  if (row.kind === 'http') return 'httpVersion';
+  if (row.kind === 'tls') return 'disabledTls';
+  if (row.kind === 'ciphers') return 'ciphers';
+  return row.key;
+}
+
+/** Dấu phẩy vừa gõ phải còn đó để gõ tiếp tên sau. */
+const splitList = (text: string) => (text.trim() ? text.split(',').map((name) => name.trim()) : []);
+
+interface LineProps {
+  label: string;
+  hint: string | undefined;
+  from: string | null;
+  reset: (() => void) | null;
+  children: ReactNode;
+}
+
+function Line({ label, hint, from, reset, children }: LineProps) {
+  return (
+    <div className={styles.row}>
+      <div className={styles.words}>
+        <span>{label}</span>
+        {hint && <span className={styles.hint}>{hint}</span>}
+        {from && <span className={styles.hint}>{t('Theo {name}', { name: from })}</span>}
+      </div>
+      <div className={styles.control}>{children}</div>
+      <span className={styles.reset}>
+        {reset && (
+          <IconButton
+            label={t('Bỏ giá trị riêng: {name}', { name: label })}
+            icon={RotateCcw}
+            size="sm"
+            onClick={reset}
+          />
+        )}
+      </span>
+    </div>
+  );
+}
+
+interface ChoiceProps {
+  label: string;
+  own: unknown;
+  inherited: unknown;
+  canInherit: boolean;
+  options: { value: string | boolean; label: string }[];
+  onChange: (value: string | boolean | null) => void;
+}
+
+function Choice({ label, own, inherited, canInherit, options, onChange }: ChoiceProps) {
+  const now = options.find(({ value }) => value === inherited)?.label ?? '';
+  return (
+    <Select<string | boolean | null>
+      label={label}
+      value={own as string | boolean | null}
+      options={[
+        ...(canInherit ? [{ value: null, label: t('Mặc định: {value}', { value: now }) }] : []),
+        ...options,
+      ]}
+      onChange={onChange}
+    />
+  );
+}
+
+function TlsVersions({
+  disabled,
+  onChange,
+}: {
+  disabled: string[];
+  onChange: (disabled: string[]) => void;
+}) {
+  return (
+    <div className={styles.versions}>
+      {TLS_VERSIONS.map(({ value, label }) => (
+        <Checkbox
+          key={value}
+          label={label}
+          checked={!disabled.includes(value)}
+          disabled={!disabled.includes(value) && disabled.length === TLS_VERSIONS.length - 1}
+          onChange={(on) =>
+            onChange(on ? disabled.filter((one) => one !== value) : [...disabled, value])
+          }
+        />
+      ))}
+    </div>
+  );
+}

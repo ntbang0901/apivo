@@ -1,0 +1,53 @@
+.field {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.icon {
+  flex: none;
+  margin-right: 2px;
+  color: var(--text-3);
+}
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  max-width: 180px;
+  height: 20px;
+  padding: 0 3px 0 8px;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--accent-soft);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+
+.tag button {
+  display: grid;
+  place-items: center;
+  width: 15px;
+  height: 15px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-3);
+}
+
+.tag button:hover {
+  background: var(--surface);
+  color: var(--text);
+}
+
+.input {
+  width: 110px;
+  height: 24px;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+}
