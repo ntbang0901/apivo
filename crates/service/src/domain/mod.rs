@@ -2,6 +2,7 @@
 
 pub(crate) mod app;
 pub(crate) mod console;
+pub(crate) mod cookies;
 pub(crate) mod history;
 pub(crate) mod import;
 pub(crate) mod item;
@@ -18,6 +19,7 @@ pub(crate) fn routes() -> Vec<Route> {
     [
         app::routes(),
         console::routes(),
+        cookies::routes(),
         history::routes(),
         import::routes(),
         item::routes(),

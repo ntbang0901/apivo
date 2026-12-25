@@ -1,6 +1,15 @@
 // Sinh tự động từ crates/service. Đừng sửa tay: chạy `pnpm bindings`.
 
 /**
+ * Kết quả của một lần thêm nhiều cookie, đủ để hoàn tác.
+ */
+export type AddedCookies = { added: Array<CookieSlot>, 
+/**
+ * Bản cũ của những cookie bị ghi đè.
+ */
+replaced: Array<CookieView>, skipped: Array<SkippedLine>, };
+
+/**
  * Lỗi hiện thẳng cho người dùng.
  */
 export type ApiError = { code: ErrorCode, message: string, detail: JsonValue | null, };
@@ -174,6 +183,56 @@ send: string, item: string | null, name: string | null, body: ConsoleBody, };
  */
 export type ContentKind = "json" | "xml" | "html" | "javascript" | "css" | "text" | "image" | "audio" | "video" | "pdf" | "binary";
 
+export type CookieDraft = { name: string, value: string, 
+/**
+ * Không có dấu chấm ở đầu.
+ */
+domain: string, 
+/**
+ * Chỉ gửi cho đúng tên miền này, không gửi cho tên miền con.
+ */
+hostOnly: boolean, path: string, 
+/**
+ * Mili giây từ 1970. `null` là cookie của phiên.
+ */
+expires: number | null, secure: boolean, httpOnly: boolean, 
+/**
+ * `strict`, `lax` hoặc `none`.
+ */
+sameSite: string | null, };
+
+/**
+ * Ô mà lỗi nằm trong đó.
+ */
+export type CookieField = "name" | "value" | "domain" | "path" | "expires" | "text";
+
+export type CookieFile = { path: string, };
+
+export type CookieProblem = { field: CookieField, message: string, };
+
+/**
+ * Kho cookie phân biệt các cookie bằng đúng ba thứ này.
+ */
+export type CookieSlot = { name: string, domain: string, path: string, };
+
+export type CookieView = { created: number, name: string, value: string, 
+/**
+ * Không có dấu chấm ở đầu.
+ */
+domain: string, 
+/**
+ * Chỉ gửi cho đúng tên miền này, không gửi cho tên miền con.
+ */
+hostOnly: boolean, path: string, 
+/**
+ * Mili giây từ 1970. `null` là cookie của phiên.
+ */
+expires: number | null, secure: boolean, httpOnly: boolean, 
+/**
+ * `strict`, `lax` hoặc `none`.
+ */
+sameSite: string | null, };
+
 export type CreateItem = { doc: Doc, place: Spot, };
 
 export type CreateWorkspace = { path: string, name: string, };
@@ -234,6 +293,12 @@ status: number, reason: string, headers: Array<Field>, body: string,
  * `json`, `xml`, `html`, `text`. Trống là tự đoán theo header.
  */
 language: string, };
+
+export type ExportCookies = { path: string, 
+/**
+ * Trống là mọi tên miền.
+ */
+domain?: string, };
 
 export type Failure = { 
 /**
@@ -449,6 +514,22 @@ export type PartDoc = { name: string, type: PartKind, value: string, files: Arra
 
 export type PartKind = "text" | "file";
 
+export type PasteCookies = { 
+/**
+ * Nội dung header `Cookie`, hoặc một hay nhiều dòng `Set-Cookie`.
+ */
+text: string, 
+/**
+ * Dùng cho những cookie không tự ghi tên miền.
+ */
+domain: string, };
+
+export type PastedCookies = { 
+/**
+ * Có chỗ sai thì chưa thêm gì cả.
+ */
+problem: CookieProblem | null, done: AddedCookies | null, };
+
 export type PreviewHeader = { name: string, value: string, secret: boolean, 
 /**
  * App tự thêm, người dùng không gõ.
@@ -486,6 +567,12 @@ tunnel: boolean, };
 
 export type PurgeItems = { ids: Array<string>, };
 
+export type PutCookie = { cookie: CookieDraft, 
+/**
+ * Cookie đang được sửa. Trống là thêm mới.
+ */
+replaces?: CookieSlot, };
+
 export type ReadResponse = { id: string, 
 /**
  * Phần thụt vào của mỗi cấp. Có thì trả về bản đã làm đẹp, nếu đọc được nội dung.
@@ -498,6 +585,8 @@ indent?: string, };
 export type RecentWorkspace = { id: string, path: string, name: string, openedAt: number, };
 
 export type RefusedCookieView = { name: string, reason: string, };
+
+export type RemoveCookies = { slots: Array<CookieSlot>, };
 
 export type RemoveDraft = { id: string, };
 
@@ -568,6 +657,12 @@ headerBytes: number, bodyBytes: number,
  * Vì sao không giải nén được. Lúc đó body là byte thô.
  */
 decodeError: string | null, };
+
+export type RestoreCookies = { 
+/**
+ * Bỏ những cookie này trước, dùng khi hoàn tác một lần thêm.
+ */
+remove: Array<CookieSlot>, cookies: Array<CookieView>, };
 
 export type RestoreItem = { id: string, 
 /**
@@ -671,6 +766,11 @@ value?: JsonValue,
 app?: boolean, };
 
 export type SetValue = { scope: string, name: string, value: JsonValue, secret: boolean, };
+
+/**
+ * Một dòng không dùng được.
+ */
+export type SkippedLine = { line: number, reason: string, };
 
 /**
  * Chỗ đặt phần tử. Thiếu `index` là cuối danh sách, thiếu `parent` là cấp ngoài cùng.
@@ -779,6 +879,13 @@ export interface Api {
   'app.info': { params: Nothing; result: AppInfo };
   'console.clear': { params: Nothing; result: null };
   'console.list': { params: Nothing; result: Array<ConsoleEntry> };
+  'cookies.export': { params: ExportCookies; result: number };
+  'cookies.import': { params: CookieFile; result: AddedCookies };
+  'cookies.list': { params: Nothing; result: Array<CookieView> };
+  'cookies.paste': { params: PasteCookies; result: PastedCookies };
+  'cookies.put': { params: PutCookie; result: CookieProblem | null };
+  'cookies.remove': { params: RemoveCookies; result: Array<CookieView> };
+  'cookies.restore': { params: RestoreCookies; result: null };
   'draft.list': { params: Nothing; result: { [key in string]: JsonValue } };
   'draft.remove': { params: RemoveDraft; result: null };
   'draft.save': { params: SaveDraft; result: null };
