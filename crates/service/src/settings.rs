@@ -18,8 +18,13 @@ pub struct AppSettings {
     /// Cỡ của cả giao diện, tính bằng phần trăm.
     pub zoom: u16,
     pub request_layout: RequestLayout,
+    /// Hiện tên method hoặc biểu tượng cạnh tên tab.
+    pub tab_icons: bool,
+    /// Hết chỗ thì xếp tab thành nhiều hàng thay vì cuộn ngang.
+    pub wrap_tabs: bool,
     /// Bấm một lần vào request chỉ mở tạm; tab đó bị thay khi mở request khác mà chưa sửa gì.
     pub preview_tabs: bool,
+    /// Hỏi khi đóng tab còn thay đổi chưa lưu. Tắt thì giữ thay đổi đó làm bản nháp.
     pub confirm_close: bool,
     pub auto_save: bool,
     pub editor: EditorSettings,
@@ -43,6 +48,8 @@ pub struct AppSettings {
     pub history: HistorySettings,
     /// Phím tắt người dùng đổi: tên lệnh sang tổ hợp phím. Chuỗi trống là tắt phím tắt đó.
     pub shortcuts: BTreeMap<String, String>,
+    /// Tắt hết phím tắt của app. Menu và bảng lệnh vẫn dùng được.
+    pub shortcuts_on: bool,
 }
 
 impl Default for AppSettings {
@@ -52,6 +59,8 @@ impl Default for AppSettings {
             language: Language::Vi,
             zoom: 100,
             request_layout: RequestLayout::Rows,
+            tab_icons: true,
+            wrap_tabs: false,
             preview_tabs: true,
             confirm_close: true,
             auto_save: false,
@@ -68,6 +77,7 @@ impl Default for AppSettings {
             tls_key_log: String::new(),
             history: HistorySettings::default(),
             shortcuts: BTreeMap::new(),
+            shortcuts_on: true,
         }
     }
 }
@@ -129,12 +139,13 @@ pub enum Language {
     En,
 }
 
-/// Response nằm dưới request, hay nằm bên phải.
+/// Response nằm dưới request, nằm bên phải, hay tùy bề ngang còn lại.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub enum RequestLayout {
     Rows,
     Columns,
+    Auto,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
@@ -148,6 +159,7 @@ pub struct EditorSettings {
     pub word_wrap: bool,
     pub line_numbers: bool,
     pub close_brackets: bool,
+    pub close_quotes: bool,
     pub vim: bool,
 }
 
@@ -161,6 +173,7 @@ impl Default for EditorSettings {
             word_wrap: true,
             line_numbers: true,
             close_brackets: true,
+            close_quotes: true,
             vim: false,
         }
     }
