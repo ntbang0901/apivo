@@ -5,6 +5,7 @@ mod load;
 mod masks;
 mod network;
 mod pretty;
+mod problem;
 mod report;
 mod run;
 #[cfg(test)]
@@ -36,7 +37,7 @@ fn main() -> ExitCode {
     match execute(cli, offset) {
         Ok(code) => code.into(),
         Err(error) => {
-            eprintln!("Lỗi: {error:#}");
+            eprintln!("Lỗi: {}", problem::explain(&error));
             UNUSABLE.into()
         }
     }

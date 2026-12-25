@@ -208,7 +208,19 @@ fn full_url(url: &str) -> String {
 fn header(text: &str) -> Result<Param> {
     match text.split_once(':') {
         Some((name, value)) if !name.trim().is_empty() => Ok(param(name.trim(), value.trim())),
-        _ => bail!("header cần dạng \"Tên: giá trị\", không phải \"{text}\""),
+        // Phần sau có thể là token nên không chép lại.
+        _ => bail!(
+            "header cần dạng \"Tên: giá trị\", không phải \"{}\"",
+            first_word(text)
+        ),
+    }
+}
+
+/// Chữ đầu tiên, thêm "…" khi còn nữa.
+fn first_word(text: &str) -> String {
+    match text.split_once(|c: char| c.is_whitespace() || ":;,".contains(c)) {
+        Some((word, _)) => format!("{word}…"),
+        None => text.to_owned(),
     }
 }
 
@@ -303,7 +315,10 @@ fn form(args: &SendArgs) -> Result<BodyDef> {
     };
     for cell in &args.form {
         let Some((name, value)) = cell.split_once('=').filter(|(name, _)| !name.is_empty()) else {
-            bail!("ô của form cần dạng \"tên=giá trị\" hoặc \"tên=@file\", không phải \"{cell}\"");
+            bail!(
+                "ô của form cần dạng \"tên=giá trị\" hoặc \"tên=@file\", không phải \"{}\"",
+                first_word(cell)
+            );
         };
         let content = match typed(value) {
             Typed::Text(text) if args.urlencoded => {
@@ -411,7 +426,7 @@ mod tests {
     }
 
     fn refusal(typed: &[&str]) -> String {
-        format!("{:#}", item(typed, "").unwrap_err())
+        crate::problem::explain(&item(typed, "").unwrap_err())
     }
 
     #[test]

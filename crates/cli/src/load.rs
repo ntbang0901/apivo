@@ -1,11 +1,8 @@
 //! Đọc các file mà người dùng ghi trên dòng lệnh.
 
-use std::{
-    io,
-    path::{Path, PathBuf},
-};
+use std::path::{Path, PathBuf};
 
-use anyhow::{Context, Result, anyhow, bail};
+use anyhow::{Context, Result, bail};
 use s1post_cookies::Jar;
 use s1post_core::{Body, Headers, Request, Scope, Variable};
 use s1post_http::{CertSource, Client, ClientCert, ClientConfig, SendOptions};
@@ -32,7 +29,7 @@ impl Loader {
         let url = source.to_str().filter(|text| is_url(text));
         let content = match url {
             Some(url) => self.download(url).await,
-            None => std::fs::read(source).map_err(|error| anyhow!(reason(&error))),
+            None => std::fs::read(source).map_err(Into::into),
         };
         content.with_context(|| format!("không đọc được {}", source.display()))
     }
@@ -55,6 +52,9 @@ impl Loader {
 
     pub async fn collection(&self, source: &Path) -> Result<Collection> {
         let text = self.read(source).await?;
+        if text.trim_ascii().is_empty() {
+            bail!("{}: file trống", source.display());
+        }
         Collection::parse(&text).with_context(|| source.display().to_string())
     }
 
@@ -76,15 +76,6 @@ impl Loader {
 
 fn is_url(text: &str) -> bool {
     text.starts_with("http://") || text.starts_with("https://")
-}
-
-fn reason(error: &io::Error) -> String {
-    match error.kind() {
-        io::ErrorKind::NotFound => "không có file này".to_owned(),
-        io::ErrorKind::PermissionDenied => "không có quyền đọc".to_owned(),
-        io::ErrorKind::IsADirectory => "đây là thư mục".to_owned(),
-        _ => error.to_string(),
-    }
 }
 
 /// Gộp nhiều environment. Biến ở file sau thắng, trừ khi nó đang bị tắt.
@@ -148,8 +139,7 @@ pub fn jar(path: &Path) -> Result<Jar> {
 }
 
 pub fn text(path: &Path) -> Result<String> {
-    std::fs::read_to_string(path)
-        .map_err(|error| anyhow!("không đọc được {}: {}", path.display(), reason(&error)))
+    std::fs::read_to_string(path).with_context(|| format!("không đọc được {}", path.display()))
 }
 
 /// Danh sách chứng chỉ client, cùng dạng với file của Newman.
@@ -188,6 +178,7 @@ mod tests {
     use s1post_testkit::{Reply, Server};
 
     use super::*;
+    use crate::problem;
 
     fn file(name: &str, text: &str) -> (tempfile::TempDir, PathBuf) {
         let dir = tempfile::tempdir().unwrap();
@@ -197,7 +188,7 @@ mod tests {
     }
 
     fn message<T>(result: Result<T>) -> String {
-        format!("{:#}", result.err().unwrap())
+        problem::explain(&result.err().unwrap())
     }
 
     #[tokio::test]
