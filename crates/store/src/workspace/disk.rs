@@ -149,6 +149,15 @@ pub(super) fn draft(dir: &Path) -> PathBuf {
 
 /// Ghi ra file tạm rồi đổi tên, để mất điện giữa chừng không để lại file cụt.
 pub(super) fn write(path: &Path, text: &str) -> Result<(), StoreError> {
+    let draft = prepare(path, text)?;
+    fs::rename(&draft, path).map_err(|source| {
+        let _ = fs::remove_file(&draft);
+        at(path)(source)
+    })
+}
+
+/// Ghi nội dung mới ra một file tạm nằm cạnh `path`, chưa đụng tới `path`.
+pub(super) fn prepare(path: &Path, text: &str) -> Result<PathBuf, StoreError> {
     let dir = path.parent().unwrap_or(Path::new("."));
     make_dir(dir)?;
     let draft = draft(dir);
@@ -162,12 +171,15 @@ pub(super) fn write(path: &Path, text: &str) -> Result<(), StoreError> {
             // collection lớn mất hàng chục giây.
             file.sync_all()?;
         }
-        fs::rename(&draft, path)
+        Ok(())
     };
-    save().map_err(|source| {
-        let _ = fs::remove_file(&draft);
-        at(path)(source)
-    })
+    match save() {
+        Ok(()) => Ok(draft),
+        Err(source) => {
+            let _ = fs::remove_file(&draft);
+            Err(at(path)(source))
+        }
+    }
 }
 
 /// Xóa hẳn file hoặc thư mục.

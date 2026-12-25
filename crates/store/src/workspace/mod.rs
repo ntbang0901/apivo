@@ -3,6 +3,7 @@
 //! Cây trong bộ nhớ luôn theo đúng những gì đang nằm trên đĩa. Khi lưu, file chỉ bị ghi đè nếu nó
 //! vẫn giống lúc app đọc; khác đi nghĩa là có người sửa từ bên ngoài và phải hỏi người dùng.
 
+mod batch;
 mod disk;
 mod edit;
 mod load;
@@ -20,6 +21,7 @@ use serde_json::{Map, Value};
 
 use crate::{Doc, Kind, Tree, tree::new_id};
 
+pub use batch::Save;
 pub use edit::Removed;
 
 pub(crate) const MANIFEST: &str = "s1post.yaml";

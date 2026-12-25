@@ -20,5 +20,5 @@ pub use doc::{
 };
 pub use tree::{Tree, new_id};
 pub use workspace::{
-    Change, Entry, GLOBALS, Manifest, Place, Problem, Removed, StoreError, Workspace,
+    Change, Entry, GLOBALS, Manifest, Place, Problem, Removed, Save, StoreError, Workspace,
 };
