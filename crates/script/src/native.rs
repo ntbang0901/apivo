@@ -3,7 +3,7 @@
 use std::rc::Rc;
 
 use chrono::{DateTime, Offset};
-use chrono_tz::Tz;
+use chrono_tz::{OffsetName, Tz};
 use rquickjs::{ArrayBuffer, Coerced, Ctx, Exception, Function, Object, function::IntoJsFunc};
 use serde_json::Value;
 
@@ -30,6 +30,10 @@ pub(crate) fn shared<'js>(
     set(&native, "zoneOffset", |zone: String, time_ms: f64| {
         zone_offset(&zone, time_ms)
     })?;
+    set(&native, "zoneNames", |zone: String, time_ms: f64| {
+        zone_names(&zone, time_ms)
+    })?;
+    set(&native, "localZone", s1post_dynamic::local_zone)?;
     let dynamic = dynamic.clone();
     set(&native, "dynamic", move |name: Coerced<String>| {
         dynamic(&name.0)
@@ -51,10 +55,24 @@ pub(crate) fn script<'js>(ctx: &Ctx<'js>, session: &Rc<Session>) -> rquickjs::Re
 
 /// Số giây múi giờ đi trước UTC ở thời điểm đó. `None` khi không có múi giờ này.
 fn zone_offset(zone: &str, time_ms: f64) -> Option<i32> {
+    Some(at(zone, time_ms)?.offset().fix().local_minus_utc())
+}
+
+/// Tên viết tắt như `EST`, hay `+07` khi múi giờ không có tên, rồi tên đầy đủ bằng tiếng Anh.
+fn zone_names(zone: &str, time_ms: f64) -> Option<Vec<String>> {
+    let time = at(zone, time_ms)?;
+    let minutes = time.offset().fix().local_minus_utc() / 60;
+    Some(vec![
+        time.offset().abbreviation().unwrap_or_default().to_owned(),
+        s1post_dynamic::zone_name(zone, minutes),
+    ])
+}
+
+fn at(zone: &str, time_ms: f64) -> Option<DateTime<Tz>> {
     let zone: Tz = zone.parse().ok()?;
     #[allow(clippy::cast_possible_truncation)]
     let time = DateTime::from_timestamp_millis(time_ms as i64)?;
-    Some(time.with_timezone(&zone).offset().fix().local_minus_utc())
+    Some(time.with_timezone(&zone))
 }
 
 fn set<'js, P>(

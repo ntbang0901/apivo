@@ -206,9 +206,12 @@ groups! {
     script_events_nested
     script_everyday
     script_everyday_data
+    script_everyday_engine
     script_everyday_signing
     script_host
+    script_intl
     script_js
+    script_js_engine
     script_legacy
     script_request
     script_request_auth
@@ -218,6 +221,7 @@ groups! {
     script_response
     script_run_request
     script_sandbox
+    script_sandbox_intl
     script_send_request
     script_send_request_comments
     script_shared_globals

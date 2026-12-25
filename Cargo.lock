@@ -1207,6 +1207,7 @@ dependencies = [
  "libc",
  "rquickjs",
  "s1post-core",
+ "s1post-dynamic",
  "s1post-webapi",
  "serde",
  "serde_json",

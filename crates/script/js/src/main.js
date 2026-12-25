@@ -19,7 +19,7 @@ module.exports = function open(native, registryName) {
   require('#random').setSource(native.uuid);
   require('#bytes').setNative(native);
   require('#substitute').setDynamic(native.dynamic);
-  require('#intl').install({ zoneOffset: native.zoneOffset, warn: console.warn });
+  require('#intl').install({ native, warn: console.warn });
   const modules = createModules(native, registryName, timers);
   expect.setup({ loadVendor: modules.loadVendor, warn: console.warn });
 

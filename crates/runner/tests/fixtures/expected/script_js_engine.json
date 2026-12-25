@@ -1,0 +1,474 @@
+[
+ {
+  "name": "Date.parse: chữ có múi giờ hoặc chỉ có ngày",
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "for (const s of ['2024-01-15', '2024-01-15T10:30:00Z', '2024-01-15T10:30:00.123456Z', '2024-01-15T10:30:00.1234567Z', '2024-01-15T10:30:00.1Z', '2024-01-15T10:30:00+07:00', '2024-01-15T10:30:00+0700', '2024-01-15 10:30:00Z', '2024-01-15 10:30:00 +0700', 'Mon, 15 Jan 2024 10:30:00 GMT', 'Mon Jan 15 2024 10:30:00 GMT+0700 (Indochina Time)', '15 January 2024 10:30 UTC', '2024-01', '2024', '20240115T103000Z', '2024-01-15T24:00:00Z', '2024-02-30', '2024-13-01', '2024-01-15T10:30Z', 'Sat, 01 Jan 2000 00:00:00 +0000', '2000-01-01T00:00:00-0330', 'Thu, 01 Jan 1970 00:00:00 GMT+0200', '+002024-01-15T00:00:00Z', '2024-01-15T10:30:00 Z']) console.log(s, new Date(s).getTime());"
+        ]
+       }
+      }
+     ],
+     "request": "__BASE__/a"
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A"],
+   "tests": [],
+   "console": [
+    ["log","2024-01-15",1705276800000],
+    ["log","2024-01-15T10:30:00Z",1705314600000],
+    ["log","2024-01-15T10:30:00.123456Z",1705314600123],
+    ["log","2024-01-15T10:30:00.1234567Z",1705314600123],
+    ["log","2024-01-15T10:30:00.1Z",1705314600100],
+    ["log","2024-01-15T10:30:00+07:00",1705289400000],
+    ["log","2024-01-15T10:30:00+0700",1705289400000],
+    ["log","2024-01-15 10:30:00Z",1705314600000],
+    ["log","2024-01-15 10:30:00 +0700",1705289400000],
+    ["log","Mon, 15 Jan 2024 10:30:00 GMT",1705314600000],
+    ["log","Mon Jan 15 2024 10:30:00 GMT+0700 (Indochina Time)",1705289400000],
+    ["log","15 January 2024 10:30 UTC",1705314600000],
+    ["log","2024-01",1704067200000],
+    ["log","2024",1704067200000],
+    ["log","20240115T103000Z","NaN"],
+    ["log","2024-01-15T24:00:00Z",1705363200000],
+    ["log","2024-02-30",1709251200000],
+    ["log","2024-13-01","NaN"],
+    ["log","2024-01-15T10:30Z",1705314600000],
+    ["log","Sat, 01 Jan 2000 00:00:00 +0000",946684800000],
+    ["log","2000-01-01T00:00:00-0330",946697400000],
+    ["log","Thu, 01 Jan 1970 00:00:00 GMT+0200",-7200000],
+    ["log","+002024-01-15T00:00:00Z",1705276800000],
+    ["log","2024-01-15T10:30:00 Z","NaN"]
+   ],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "Date.parse: múi giờ thiếu phút, chữ t và z viết thường",
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": ["for (const s of ['2024-01-15T10:30:00+07', '2024-01-15t10:30:00z']) console.log(s, new Date(s).getTime());"]
+       }
+      }
+     ],
+     "request": "__BASE__/a"
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A"],
+   "tests": [],
+   "console": [["log","2024-01-15T10:30:00+07",1705289400000],["log","2024-01-15t10:30:00z","NaN"]],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  },
+  "why": "Bộ đọc ngày của QuickJS nhận múi giờ thiếu phút mà không nhận chữ thường, ngược với V8",
+  "postman": {"console":[["log","2024-01-15T10:30:00+07","NaN"],["log","2024-01-15t10:30:00z",1705314600000]]}
+ },
+ {
+  "name": "Date thành chữ theo giờ của máy",
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "const d = new Date(2024, 0, 15, 10, 30, 0, 123); const hide = (text) => text.replace(/GMT[+-]\\d{4} \\(.+\\)/, 'GMT (tên múi giờ)'); console.log(hide(d.toString()), hide(String(d)), hide(d + 1), hide(d.toTimeString())); console.log(d.toDateString(), d.getYear()); console.log(d.toLocaleString(), d.toLocaleDateString(), d.toLocaleTimeString());"
+        ]
+       }
+      }
+     ],
+     "request": "__BASE__/a"
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A"],
+   "tests": [],
+   "console": [
+    [
+     "log",
+     "Mon Jan 15 2024 10:30:00 GMT (tên múi giờ)",
+     "Mon Jan 15 2024 10:30:00 GMT (tên múi giờ)",
+     "Mon Jan 15 2024 10:30:00 GMT (tên múi giờ)1",
+     "10:30:00 GMT (tên múi giờ)"
+    ],
+    ["log","Mon Jan 15 2024",124],
+    ["log","1/15/2024, 10:30:00 AM","1/15/2024","10:30:00 AM"]
+   ],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "RegExp",
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "console.log('a-b_c'.replace(/(\\w)-(\\w)/, '$2$1$$$&$`'), 'aaa'.replace(/a/g, (m, i) => i), 'x'.match(/y/), 'abc'.search(/c/), 'a,b;c'.split(/[,;]/), 'a1b2'.split(/(\\d)/)); console.log(/(?<y>\\d{4})-(?<m>\\d\\d)/.exec('2024-05').groups.y, '2024-05'.replace(/(?<y>\\d{4})-(?<m>\\d\\d)/, '$<m>/$<y>'), /^\\p{L}+$/u.test('Nguyễn'), /\\bđi\\b/.test('ta đi đâu'), /a.c/s.test('a\\nc'), /^b/m.test('a\\nb')); const re = /a/g; re.test('aa'); console.log(re.lastIndex, re.flags, String(re), RegExp('/').source);"
+        ]
+       }
+      }
+     ],
+     "request": "__BASE__/a"
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A"],
+   "tests": [],
+   "console": [
+    ["log","ba$a-b_c","012",null,2,["a","b","c"],["a","1","b","2",""]],
+    ["log","2024","05/2024",true,false,true,true],
+    ["log",1,"g","/a/g","\\/"]
+   ],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "RegExp.$1 và các kết quả của lần khớp gần nhất",
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [
+      {
+       "listen": "test",
+       "script": {"exec":["/(\\d+)-(\\w+)/.test('12-ab'); console.log(RegExp.$1, RegExp.$2, RegExp['$&'], RegExp.lastMatch);"]}
+      }
+     ],
+     "request": "__BASE__/a"
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A"],
+   "tests": [],
+   "console": [["log","undefined","undefined","undefined","undefined"]],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  },
+  "why": "QuickJS không có phần này; dùng kết quả của match hay exec thì chạy được ở cả hai",
+  "postman": {"console":[["log","12","ab","12-ab","12-ab"]]}
+ },
+ {
+  "name": "Error",
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "const e = new Error('m', { cause: 1 }); console.log(e.message, e.name, String(e), e.cause, typeof e.stack, e.stack.split('\\n')[0], Object.keys(e), JSON.stringify(e)); console.log(typeof Error.captureStackTrace, typeof Error.stackTraceLimit); function My(m) { this.message = m; Error.captureStackTrace && Error.captureStackTrace(this, My); } My.prototype = Object.create(Error.prototype); My.prototype.name = 'My'; const x = new My('q'); console.log(x instanceof Error, String(x), typeof x.stack); try { null.f(); } catch (err) { console.log(err.name, err instanceof TypeError); }"
+        ]
+       }
+      }
+     ],
+     "request": "__BASE__/a"
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A"],
+   "tests": [],
+   "console": [
+    ["log","m","Error","Error: m",1,"string","Error: m",[],"{\"type\":\"Error\",\"name\":\"Error\",\"message\":\"m\"}"],
+    ["log","function","number"],
+    ["log",true,"My: q","string"],
+    ["log","TypeError",true]
+   ],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "Intl",
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "const at = new Date(Date.UTC(2024, 6, 5, 20, 4, 9)); console.log(new Intl.NumberFormat('en-US').format(1234567.891), new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(12.5)); console.log(new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit' }).format(at)); console.log(new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(at).map((p) => p.value).join(''));"
+        ]
+       }
+      }
+     ],
+     "request": "__BASE__/a"
+    }
+   ]
+  },
+  "newman": "Newman 6.2.3 không có Intl",
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A"],
+   "tests": [],
+   "console": [["log","1,234,567.891","$12.50"],["log","2024-07-06"],["log","20:04"]],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "Intl múi giờ của máy",
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [{"listen":"test","script":{"exec":["console.log(typeof Intl.DateTimeFormat().resolvedOptions().timeZone);"]}}],
+     "request": "__BASE__/a"
+    }
+   ]
+  },
+  "newman": "Newman 6.2.3 không có Intl",
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A"],
+   "tests": [],
+   "console": [["log","string"]],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "toLocaleString với nhiều ngôn ngữ và tùy chọn",
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "const at = new Date(2024, 6, 6, 3, 4, 9); console.log(new Date(Date.UTC(2024, 6, 5, 20, 4, 9)).toLocaleString('sv', { timeZoneName: 'short', timeZone: 'UTC' })); console.log(at.toLocaleDateString('en-CA'), at.toLocaleTimeString('en-GB'), at.toLocaleTimeString('it-IT'), at.toLocaleDateString('fr-FR'), at.toLocaleDateString('ja-JP'), at.toLocaleDateString('vi-VN', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }), at.toLocaleString('en-US', { month: 'short' }), at.toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' }), at.toLocaleDateString(undefined, { dateStyle: 'full' }));"
+        ]
+       }
+      }
+     ],
+     "request": "__BASE__/a"
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A"],
+   "tests": [],
+   "console": [
+    ["log","2024-07-05 20:04:09 UTC"],
+    [
+     "log",
+     "2024-07-06",
+     "03:04:09",
+     "03:04:09",
+     "06/07/2024",
+     "2024/7/6",
+     "Thứ Bảy, 6 tháng 7, 2024",
+     "Jul",
+     "Jul 6, 2024, 3:04 AM",
+     "Saturday, July 6, 2024"
+    ]
+   ],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ }
+]
