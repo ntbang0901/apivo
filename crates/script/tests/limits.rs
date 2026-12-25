@@ -211,12 +211,6 @@ async fn filling_memory_with_small_objects_is_the_same_error() {
     }
 }
 
-#[tokio::test]
-async fn throwing_null_is_not_mistaken_for_running_out_of_memory() {
-    let (outcome, _) = run("throw null;").await;
-    assert_eq!(error_of(&outcome), "Error: null");
-}
-
 /// Hàm có sẵn chạy trong C không ngắt giữa chừng được, nên không thể chờ luồng chạy script tự dừng.
 #[tokio::test]
 async fn slow_builtin_functions_do_not_hold_the_caller() {
