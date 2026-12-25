@@ -85,9 +85,10 @@ impl Space {
     /// vẫn dùng bình thường; người dùng tự bấm tải lại.
     fn watch(self: &Arc<Self>, app: &App) {
         let space: Weak<Self> = Arc::downgrade(self);
-        let app = app.clone();
+        let app = app.downgrade();
         let heard = move |result: DebounceEventResult| {
-            let (Some(space), Ok(events)) = (space.upgrade(), result) else {
+            let (Some(space), Some(app), Ok(events)) = (space.upgrade(), app.upgrade(), result)
+            else {
                 return;
             };
             let ours = |path: &PathBuf| !is_hidden(path, &space.root);

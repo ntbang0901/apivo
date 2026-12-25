@@ -2,16 +2,15 @@ use std::{
     collections::HashMap,
     fs, io,
     path::PathBuf,
-    sync::{Arc, Mutex, OnceLock, PoisonError, RwLock},
+    sync::{Arc, Mutex, OnceLock, PoisonError, RwLock, Weak},
 };
 
-use bytes::Bytes;
 use s1post_local::{Db, Key, KeySource};
 use serde_json::Value;
 use tokio::sync::broadcast;
 
 use crate::{
-    ApiError, AppEvent, AppSettings, Envelope,
+    ApiError, AppEvent, AppSettings, Blob, Envelope,
     ctx::Ctx,
     domain::{self, console::Console, response::Responses},
     route::Route,
@@ -29,16 +28,19 @@ pub struct Options {
     pub key: Arc<dyn KeySource>,
 }
 
-/// Một nội dung gửi thẳng cho giao diện, không qua JSON: ảnh, PDF, file tải về.
-#[derive(Clone, Debug)]
-pub struct Blob {
-    pub mime: String,
-    pub bytes: Bytes,
-}
-
 /// Phần ruột của app. Bản sao dùng chung một dữ liệu.
 #[derive(Clone)]
 pub struct App(Arc<Inner>);
+
+/// Dành cho thứ mà app giữ, để hai bên không giữ lẫn nhau mãi.
+#[derive(Clone)]
+pub(crate) struct WeakApp(Weak<Inner>);
+
+impl WeakApp {
+    pub fn upgrade(&self) -> Option<App> {
+        self.0.upgrade().map(App)
+    }
+}
 
 struct Inner {
     data_dir: PathBuf,
@@ -106,6 +108,10 @@ impl App {
     pub fn blob(&self, name: &str) -> Option<Blob> {
         let id = name.strip_prefix("response/")?;
         self.responses().get(id).map(|response| response.blob())
+    }
+
+    pub(crate) fn downgrade(&self) -> WeakApp {
+        WeakApp(Arc::downgrade(&self.0))
     }
 
     pub(crate) fn emit(&self, workspace: Option<String>, event: AppEvent) {

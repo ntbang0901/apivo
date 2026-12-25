@@ -5,6 +5,7 @@
 
 mod app;
 mod bindings;
+mod blob;
 mod ctx;
 mod domain;
 mod error;
@@ -15,8 +16,9 @@ mod settings;
 mod space;
 mod values;
 
-pub use app::{App, Blob, Options};
+pub use app::{App, Options};
 pub use bindings::bindings;
+pub use blob::{Blob, BlobReply};
 pub use error::{ApiError, ErrorCode};
 pub use event::{AppEvent, Envelope};
 pub use settings::AppSettings;
