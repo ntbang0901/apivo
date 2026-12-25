@@ -1,0 +1,4933 @@
+[
+ {
+  "name": "status_code",
+  "phase": "test",
+  "script": "pm.test(\"pm.response.to.have.status(200)\", () => { pm.response.to.have.status(200); });\npm.test(\"pm.response.to.have.status(201)\", () => { pm.response.to.have.status(201); });\npm.test(\"pm.response.to.have.status('OK')\", () => { pm.response.to.have.status('OK'); });\npm.test(\"pm.response.to.have.status('Created')\", () => { pm.response.to.have.status('Created'); });\npm.test(\"pm.response.to.not.have.status(200)\", () => { pm.response.to.not.have.status(200); });\npm.test(\"pm.response.to.not.have.status('OK')\", () => { pm.response.to.not.have.status('OK'); });\npm.test(\"pm.response.to.have.status()\", () => { pm.response.to.have.status(); });\npm.test(\"pm.response.to.have.statusCode(200)\", () => { pm.response.to.have.statusCode(200); });\npm.test(\"pm.response.to.have.statusCode(404)\", () => { pm.response.to.have.statusCode(404); });",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x"
+     ],
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [],
+     "variable": []
+    },
+    "header": [
+     {
+      "key": "User-Agent",
+      "value": "PostmanRuntime/7.57.0",
+      "system": true
+     },
+     {
+      "key": "Accept",
+      "value": "*/*",
+      "system": true
+     },
+     {
+      "key": "Cache-Control",
+      "value": "no-cache",
+      "system": true
+     },
+     {
+      "key": "Postman-Token",
+      "value": "token",
+      "system": true
+     },
+     {
+      "key": "Host",
+      "value": "127.0.0.1:4242",
+      "system": true
+     },
+     {
+      "key": "Accept-Encoding",
+      "value": "gzip, deflate, br",
+      "system": true
+     },
+     {
+      "key": "Connection",
+      "value": "keep-alive",
+      "system": true
+     }
+    ],
+    "method": "GET"
+   },
+   "cookies": [],
+   "response": {
+    "status": 200,
+    "reason": "OK",
+    "headers": [
+     [
+      "Content-Type",
+      "application/json; charset=utf-8"
+     ],
+     [
+      "X-A",
+      "1"
+     ],
+     [
+      "X-a",
+      "2"
+     ],
+     [
+      "Content-Length",
+      "42"
+     ]
+    ],
+    "bodyBase64": "eyJhIjoxLCJiIjp7ImMiOlsxLDIseyJkIjpudWxsfV19LCJzIjoieCJ9",
+    "timeMs": 12
+   }
+  },
+  "replies": {},
+  "expected": {
+   "tests": [
+    {
+     "index": 0,
+     "name": "pm.response.to.have.status(200)",
+     "status": "passed",
+     "error": null
+    },
+    {
+     "index": 1,
+     "name": "pm.response.to.have.status(201)",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected response to have status code 201 but got 200"
+     }
+    },
+    {
+     "index": 2,
+     "name": "pm.response.to.have.status('OK')",
+     "status": "passed",
+     "error": null
+    },
+    {
+     "index": 3,
+     "name": "pm.response.to.have.status('Created')",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected response to have status reason 'Created' but got 'OK'"
+     }
+    },
+    {
+     "index": 4,
+     "name": "pm.response.to.not.have.status(200)",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected response to not have status code 200"
+     }
+    },
+    {
+     "index": 5,
+     "name": "pm.response.to.not.have.status('OK')",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected response to not have status reason 'OK'"
+     }
+    },
+    {
+     "index": 6,
+     "name": "pm.response.to.have.status()",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected response to have status reason undefined but got 'OK'"
+     }
+    },
+    {
+     "index": 7,
+     "name": "pm.response.to.have.statusCode(200)",
+     "status": "passed",
+     "error": null
+    },
+    {
+     "index": 8,
+     "name": "pm.response.to.have.statusCode(404)",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected response to have status code 404 but got 200"
+     }
+    }
+   ],
+   "console": [],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": null,
+   "sent": [],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "status_reason_and_class",
+  "phase": "test",
+  "script": "pm.test(\"pm.response.to.have.statusReason('OK')\", () => { pm.response.to.have.statusReason('OK'); });\npm.test(\"pm.response.to.have.statusReason('NO')\", () => { pm.response.to.have.statusReason('NO'); });\npm.test(\"pm.response.to.have.statusCodeClass(2)\", () => { pm.response.to.have.statusCodeClass(2); });\npm.test(\"pm.response.to.have.statusCodeClass(4)\", () => { pm.response.to.have.statusCodeClass(4); });\npm.test(\"pm.response.to.not.have.statusCodeClass(2)\", () => { pm.response.to.not.have.statusCodeClass(2); });",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x"
+     ],
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [],
+     "variable": []
+    },
+    "header": [
+     {
+      "key": "User-Agent",
+      "value": "PostmanRuntime/7.57.0",
+      "system": true
+     },
+     {
+      "key": "Accept",
+      "value": "*/*",
+      "system": true
+     },
+     {
+      "key": "Cache-Control",
+      "value": "no-cache",
+      "system": true
+     },
+     {
+      "key": "Postman-Token",
+      "value": "token",
+      "system": true
+     },
+     {
+      "key": "Host",
+      "value": "127.0.0.1:4242",
+      "system": true
+     },
+     {
+      "key": "Accept-Encoding",
+      "value": "gzip, deflate, br",
+      "system": true
+     },
+     {
+      "key": "Connection",
+      "value": "keep-alive",
+      "system": true
+     }
+    ],
+    "method": "GET"
+   },
+   "cookies": [],
+   "response": {
+    "status": 200,
+    "reason": "OK",
+    "headers": [
+     [
+      "Content-Type",
+      "application/json; charset=utf-8"
+     ],
+     [
+      "X-A",
+      "1"
+     ],
+     [
+      "X-a",
+      "2"
+     ],
+     [
+      "Content-Length",
+      "42"
+     ]
+    ],
+    "bodyBase64": "eyJhIjoxLCJiIjp7ImMiOlsxLDIseyJkIjpudWxsfV19LCJzIjoieCJ9",
+    "timeMs": 12
+   }
+  },
+  "replies": {},
+  "expected": {
+   "tests": [
+    {
+     "index": 0,
+     "name": "pm.response.to.have.statusReason('OK')",
+     "status": "passed",
+     "error": null
+    },
+    {
+     "index": 1,
+     "name": "pm.response.to.have.statusReason('NO')",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected response to have status reason 'NO' but got 'OK'"
+     }
+    },
+    {
+     "index": 2,
+     "name": "pm.response.to.have.statusCodeClass(2)",
+     "status": "passed",
+     "error": null
+    },
+    {
+     "index": 3,
+     "name": "pm.response.to.have.statusCodeClass(4)",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected response code to be 4XX but found 200"
+     }
+    },
+    {
+     "index": 4,
+     "name": "pm.response.to.not.have.statusCodeClass(2)",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected response code to not be 2XX"
+     }
+    }
+   ],
+   "console": [],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": null,
+   "sent": [],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "named_statuses",
+  "phase": "test",
+  "script": "pm.test(\"pm.response.to.be.ok\", () => { pm.response.to.be.ok; });\npm.test(\"pm.response.to.not.be.ok\", () => { pm.response.to.not.be.ok; });\npm.test(\"pm.response.to.be.success\", () => { pm.response.to.be.success; });\npm.test(\"pm.response.to.not.be.success\", () => { pm.response.to.not.be.success; });\npm.test(\"pm.response.to.be.info\", () => { pm.response.to.be.info; });\npm.test(\"pm.response.to.be.redirection\", () => { pm.response.to.be.redirection; });\npm.test(\"pm.response.to.be.clientError\", () => { pm.response.to.be.clientError; });\npm.test(\"pm.response.to.be.serverError\", () => { pm.response.to.be.serverError; });\npm.test(\"pm.response.to.be.error\", () => { pm.response.to.be.error; });\npm.test(\"pm.response.to.not.be.error\", () => { pm.response.to.not.be.error; });\npm.test(\"pm.response.to.be.accepted\", () => { pm.response.to.be.accepted; });\npm.test(\"pm.response.to.be.badRequest\", () => { pm.response.to.be.badRequest; });\npm.test(\"pm.response.to.be.unauthorized\", () => { pm.response.to.be.unauthorized; });\npm.test(\"pm.response.to.be.unauthorised\", () => { pm.response.to.be.unauthorised; });\npm.test(\"pm.response.to.be.forbidden\", () => { pm.response.to.be.forbidden; });\npm.test(\"pm.response.to.be.notFound\", () => { pm.response.to.be.notFound; });\npm.test(\"pm.response.to.be.rateLimited\", () => { pm.response.to.be.rateLimited; });\npm.test(\"pm.response.to.not.be.notFound\", () => { pm.response.to.not.be.notFound; });",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x"
+     ],
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [],
+     "variable": []
+    },
+    "header": [
+     {
+      "key": "User-Agent",
+      "value": "PostmanRuntime/7.57.0",
+      "system": true
+     },
+     {
+      "key": "Accept",
+      "value": "*/*",
+      "system": true
+     },
+     {
+      "key": "Cache-Control",
+      "value": "no-cache",
+      "system": true
+     },
+     {
+      "key": "Postman-Token",
+      "value": "token",
+      "system": true
+     },
+     {
+      "key": "Host",
+      "value": "127.0.0.1:4242",
+      "system": true
+     },
+     {
+      "key": "Accept-Encoding",
+      "value": "gzip, deflate, br",
+      "system": true
+     },
+     {
+      "key": "Connection",
+      "value": "keep-alive",
+      "system": true
+     }
+    ],
+    "method": "GET"
+   },
+   "cookies": [],
+   "response": {
+    "status": 200,
+    "reason": "OK",
+    "headers": [
+     [
+      "Content-Type",
+      "application/json; charset=utf-8"
+     ],
+     [
+      "X-A",
+      "1"
+     ],
+     [
+      "X-a",
+      "2"
+     ],
+     [
+      "Content-Length",
+      "42"
+     ]
+    ],
+    "bodyBase64": "eyJhIjoxLCJiIjp7ImMiOlsxLDIseyJkIjpudWxsfV19LCJzIjoieCJ9",
+    "timeMs": 12
+   }
+  },
+  "replies": {},
+  "expected": {
+   "tests": [
+    {
+     "index": 0,
+     "name": "pm.response.to.be.ok",
+     "status": "passed",
+     "error": null
+    },
+    {
+     "index": 1,
+     "name": "pm.response.to.not.be.ok",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected response to not have status reason 'OK'"
+     }
+    },
+    {
+     "index": 2,
+     "name": "pm.response.to.be.success",
+     "status": "passed",
+     "error": null
+    },
+    {
+     "index": 3,
+     "name": "pm.response.to.not.be.success",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected response code to not be 2XX"
+     }
+    },
+    {
+     "index": 4,
+     "name": "pm.response.to.be.info",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected response code to be 1XX but found 200"
+     }
+    },
+    {
+     "index": 5,
+     "name": "pm.response.to.be.redirection",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected response code to be 3XX but found 200"
+     }
+    },
+    {
+     "index": 6,
+     "name": "pm.response.to.be.clientError",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected response code to be 4XX but found 200"
+     }
+    },
+    {
+     "index": 7,
+     "name": "pm.response.to.be.serverError",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected response code to be 5XX but found 200"
+     }
+    },
+    {
+     "index": 8,
+     "name": "pm.response.to.be.error",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected response code to be 4XX or 5XX but found 200"
+     }
+    },
+    {
+     "index": 9,
+     "name": "pm.response.to.not.be.error",
+     "status": "passed",
+     "error": null
+    },
+    {
+     "index": 10,
+     "name": "pm.response.to.be.accepted",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected response to have status reason 'ACCEPTED' but got 'OK'"
+     }
+    },
+    {
+     "index": 11,
+     "name": "pm.response.to.be.badRequest",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected response to have status reason 'BAD REQUEST' but got 'OK'"
+     }
+    },
+    {
+     "index": 12,
+     "name": "pm.response.to.be.unauthorized",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected response to have status reason 'UNAUTHORIZED' but got 'OK'"
+     }
+    },
+    {
+     "index": 13,
+     "name": "pm.response.to.be.unauthorised",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected response to have status reason 'UNAUTHORISED' but got 'OK'"
+     }
+    },
+    {
+     "index": 14,
+     "name": "pm.response.to.be.forbidden",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected response to have status reason 'FORBIDDEN' but got 'OK'"
+     }
+    },
+    {
+     "index": 15,
+     "name": "pm.response.to.be.notFound",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected response to have status reason 'NOT FOUND' but got 'OK'"
+     }
+    },
+    {
+     "index": 16,
+     "name": "pm.response.to.be.rateLimited",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected response to have status reason 'TOO MANY REQUESTS' but got 'OK'"
+     }
+    },
+    {
+     "index": 17,
+     "name": "pm.response.to.not.be.notFound",
+     "status": "passed",
+     "error": null
+    }
+   ],
+   "console": [],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": null,
+   "sent": [],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "named_statuses_on_401",
+  "phase": "test",
+  "script": "pm.test(\"pm.response.to.be.unauthorized\", () => { pm.response.to.be.unauthorized; });\npm.test(\"pm.response.to.not.be.unauthorized\", () => { pm.response.to.not.be.unauthorized; });\npm.test(\"pm.response.to.be.clientError\", () => { pm.response.to.be.clientError; });\npm.test(\"pm.response.to.not.be.clientError\", () => { pm.response.to.not.be.clientError; });\npm.test(\"pm.response.to.be.error\", () => { pm.response.to.be.error; });\npm.test(\"pm.response.to.not.be.error\", () => { pm.response.to.not.be.error; });\npm.test(\"pm.response.to.be.forbidden\", () => { pm.response.to.be.forbidden; });\npm.test(\"pm.response.to.be.ok\", () => { pm.response.to.be.ok; });",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x"
+     ],
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [],
+     "variable": []
+    },
+    "header": [
+     {
+      "key": "User-Agent",
+      "value": "PostmanRuntime/7.57.0",
+      "system": true
+     },
+     {
+      "key": "Accept",
+      "value": "*/*",
+      "system": true
+     },
+     {
+      "key": "Cache-Control",
+      "value": "no-cache",
+      "system": true
+     },
+     {
+      "key": "Postman-Token",
+      "value": "token",
+      "system": true
+     },
+     {
+      "key": "Host",
+      "value": "127.0.0.1:4242",
+      "system": true
+     },
+     {
+      "key": "Accept-Encoding",
+      "value": "gzip, deflate, br",
+      "system": true
+     },
+     {
+      "key": "Connection",
+      "value": "keep-alive",
+      "system": true
+     }
+    ],
+    "method": "GET"
+   },
+   "cookies": [],
+   "response": {
+    "status": 401,
+    "reason": "Unauthorized",
+    "headers": [
+     [
+      "Content-Length",
+      "1"
+     ]
+    ],
+    "bodyBase64": "eA==",
+    "timeMs": 12
+   }
+  },
+  "replies": {},
+  "expected": {
+   "tests": [
+    {
+     "index": 0,
+     "name": "pm.response.to.be.unauthorized",
+     "status": "passed",
+     "error": null
+    },
+    {
+     "index": 1,
+     "name": "pm.response.to.not.be.unauthorized",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected response to not have status reason 'UNAUTHORIZED'"
+     }
+    },
+    {
+     "index": 2,
+     "name": "pm.response.to.be.clientError",
+     "status": "passed",
+     "error": null
+    },
+    {
+     "index": 3,
+     "name": "pm.response.to.not.be.clientError",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected response code to not be 4XX"
+     }
+    },
+    {
+     "index": 4,
+     "name": "pm.response.to.be.error",
+     "status": "passed",
+     "error": null
+    },
+    {
+     "index": 5,
+     "name": "pm.response.to.not.be.error",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected response code to not be 4XX or 5XX"
+     }
+    },
+    {
+     "index": 6,
+     "name": "pm.response.to.be.forbidden",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected response to have status reason 'FORBIDDEN' but got 'UNAUTHORIZED'"
+     }
+    },
+    {
+     "index": 7,
+     "name": "pm.response.to.be.ok",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected response to have status reason 'OK' but got 'UNAUTHORIZED'"
+     }
+    }
+   ],
+   "console": [],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": null,
+   "sent": [],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "named_statuses_on_503",
+  "phase": "test",
+  "script": "pm.test(\"pm.response.to.be.serverError\", () => { pm.response.to.be.serverError; });\npm.test(\"pm.response.to.be.error\", () => { pm.response.to.be.error; });\npm.test(\"pm.response.to.be.success\", () => { pm.response.to.be.success; });\npm.test(\"pm.response.to.have.status('Service Unavailable')\", () => { pm.response.to.have.status('Service Unavailable'); });\npm.test(\"pm.response.to.be.ok\", () => { pm.response.to.be.ok; });",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x"
+     ],
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [],
+     "variable": []
+    },
+    "header": [
+     {
+      "key": "User-Agent",
+      "value": "PostmanRuntime/7.57.0",
+      "system": true
+     },
+     {
+      "key": "Accept",
+      "value": "*/*",
+      "system": true
+     },
+     {
+      "key": "Cache-Control",
+      "value": "no-cache",
+      "system": true
+     },
+     {
+      "key": "Postman-Token",
+      "value": "token",
+      "system": true
+     },
+     {
+      "key": "Host",
+      "value": "127.0.0.1:4242",
+      "system": true
+     },
+     {
+      "key": "Accept-Encoding",
+      "value": "gzip, deflate, br",
+      "system": true
+     },
+     {
+      "key": "Connection",
+      "value": "keep-alive",
+      "system": true
+     }
+    ],
+    "method": "GET"
+   },
+   "cookies": [],
+   "response": {
+    "status": 503,
+    "reason": "Service Unavailable",
+    "headers": [
+     [
+      "Content-Length",
+      "1"
+     ]
+    ],
+    "bodyBase64": "eA==",
+    "timeMs": 12
+   }
+  },
+  "replies": {},
+  "expected": {
+   "tests": [
+    {
+     "index": 0,
+     "name": "pm.response.to.be.serverError",
+     "status": "passed",
+     "error": null
+    },
+    {
+     "index": 1,
+     "name": "pm.response.to.be.error",
+     "status": "passed",
+     "error": null
+    },
+    {
+     "index": 2,
+     "name": "pm.response.to.be.success",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected response code to be 2XX but found 503"
+     }
+    },
+    {
+     "index": 3,
+     "name": "pm.response.to.have.status('Service Unavailable')",
+     "status": "passed",
+     "error": null
+    },
+    {
+     "index": 4,
+     "name": "pm.response.to.be.ok",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected response to have status reason 'OK' but got 'SERVICE UNAVAILABLE'"
+     }
+    }
+   ],
+   "console": [],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": null,
+   "sent": [],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "ok_needs_the_reason_ok",
+  "phase": "test",
+  "script": "pm.test(\"pm.response.to.be.ok\", () => { pm.response.to.be.ok; });\npm.test(\"pm.response.to.be.success\", () => { pm.response.to.be.success; });",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x"
+     ],
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [],
+     "variable": []
+    },
+    "header": [
+     {
+      "key": "User-Agent",
+      "value": "PostmanRuntime/7.57.0",
+      "system": true
+     },
+     {
+      "key": "Accept",
+      "value": "*/*",
+      "system": true
+     },
+     {
+      "key": "Cache-Control",
+      "value": "no-cache",
+      "system": true
+     },
+     {
+      "key": "Postman-Token",
+      "value": "token",
+      "system": true
+     },
+     {
+      "key": "Host",
+      "value": "127.0.0.1:4242",
+      "system": true
+     },
+     {
+      "key": "Accept-Encoding",
+      "value": "gzip, deflate, br",
+      "system": true
+     },
+     {
+      "key": "Connection",
+      "value": "keep-alive",
+      "system": true
+     }
+    ],
+    "method": "GET"
+   },
+   "cookies": [],
+   "response": {
+    "status": 201,
+    "reason": "Created",
+    "headers": [
+     [
+      "Content-Length",
+      "1"
+     ]
+    ],
+    "bodyBase64": "eA==",
+    "timeMs": 12
+   }
+  },
+  "replies": {},
+  "expected": {
+   "tests": [
+    {
+     "index": 0,
+     "name": "pm.response.to.be.ok",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected response to have status reason 'OK' but got 'CREATED'"
+     }
+    },
+    {
+     "index": 1,
+     "name": "pm.response.to.be.success",
+     "status": "passed",
+     "error": null
+    }
+   ],
+   "console": [],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": null,
+   "sent": [],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "custom_reason",
+  "phase": "test",
+  "script": "pm.test(\"pm.response.to.be.ok\", () => { pm.response.to.be.ok; });\npm.test(\"pm.response.to.have.status('Super')\", () => { pm.response.to.have.status('Super'); });\npm.test(\"pm.response.to.have.status('OK')\", () => { pm.response.to.have.status('OK'); });",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x"
+     ],
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [],
+     "variable": []
+    },
+    "header": [
+     {
+      "key": "User-Agent",
+      "value": "PostmanRuntime/7.57.0",
+      "system": true
+     },
+     {
+      "key": "Accept",
+      "value": "*/*",
+      "system": true
+     },
+     {
+      "key": "Cache-Control",
+      "value": "no-cache",
+      "system": true
+     },
+     {
+      "key": "Postman-Token",
+      "value": "token",
+      "system": true
+     },
+     {
+      "key": "Host",
+      "value": "127.0.0.1:4242",
+      "system": true
+     },
+     {
+      "key": "Accept-Encoding",
+      "value": "gzip, deflate, br",
+      "system": true
+     },
+     {
+      "key": "Connection",
+      "value": "keep-alive",
+      "system": true
+     }
+    ],
+    "method": "GET"
+   },
+   "cookies": [],
+   "response": {
+    "status": 200,
+    "reason": "Super",
+    "headers": [
+     [
+      "Content-Length",
+      "1"
+     ]
+    ],
+    "bodyBase64": "eA==",
+    "timeMs": 12
+   }
+  },
+  "replies": {},
+  "expected": {
+   "tests": [
+    {
+     "index": 0,
+     "name": "pm.response.to.be.ok",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected response to have status reason 'OK' but got 'SUPER'"
+     }
+    },
+    {
+     "index": 1,
+     "name": "pm.response.to.have.status('Super')",
+     "status": "passed",
+     "error": null
+    },
+    {
+     "index": 2,
+     "name": "pm.response.to.have.status('OK')",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected response to have status reason 'OK' but got 'Super'"
+     }
+    }
+   ],
+   "console": [],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": null,
+   "sent": [],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "unknown_assertion_names",
+  "phase": "test",
+  "script": "pm.test(\"pm.response.to.be.created\", () => { pm.response.to.be.created; });\npm.test(\"pm.response.to.be.foo\", () => { pm.response.to.be.foo; });\npm.test(\"pm.response.to.have.foo\", () => { pm.response.to.have.foo; });\npm.test(\"pm.response.to.have.headers('x')\", () => { pm.response.to.have.headers('x'); });\npm.test(\"pm.response.to.be.withoutBody\", () => { pm.response.to.be.withoutBody; });",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x"
+     ],
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [],
+     "variable": []
+    },
+    "header": [
+     {
+      "key": "User-Agent",
+      "value": "PostmanRuntime/7.57.0",
+      "system": true
+     },
+     {
+      "key": "Accept",
+      "value": "*/*",
+      "system": true
+     },
+     {
+      "key": "Cache-Control",
+      "value": "no-cache",
+      "system": true
+     },
+     {
+      "key": "Postman-Token",
+      "value": "token",
+      "system": true
+     },
+     {
+      "key": "Host",
+      "value": "127.0.0.1:4242",
+      "system": true
+     },
+     {
+      "key": "Accept-Encoding",
+      "value": "gzip, deflate, br",
+      "system": true
+     },
+     {
+      "key": "Connection",
+      "value": "keep-alive",
+      "system": true
+     }
+    ],
+    "method": "GET"
+   },
+   "cookies": [],
+   "response": {
+    "status": 200,
+    "reason": "OK",
+    "headers": [
+     [
+      "Content-Type",
+      "application/json; charset=utf-8"
+     ],
+     [
+      "X-A",
+      "1"
+     ],
+     [
+      "X-a",
+      "2"
+     ],
+     [
+      "Content-Length",
+      "42"
+     ]
+    ],
+    "bodyBase64": "eyJhIjoxLCJiIjp7ImMiOlsxLDIseyJkIjpudWxsfV19LCJzIjoieCJ9",
+    "timeMs": 12
+   }
+  },
+  "replies": {},
+  "expected": {
+   "tests": [
+    {
+     "index": 0,
+     "name": "pm.response.to.be.created",
+     "status": "failed",
+     "error": {
+      "name": "Error",
+      "message": "Invalid Chai property: created. Did you mean \"nested\"?"
+     }
+    },
+    {
+     "index": 1,
+     "name": "pm.response.to.be.foo",
+     "status": "failed",
+     "error": {
+      "name": "Error",
+      "message": "Invalid Chai property: foo. Did you mean \"to\"?"
+     }
+    },
+    {
+     "index": 2,
+     "name": "pm.response.to.have.foo",
+     "status": "failed",
+     "error": {
+      "name": "Error",
+      "message": "Invalid Chai property: foo. Did you mean \"to\"?"
+     }
+    },
+    {
+     "index": 3,
+     "name": "pm.response.to.have.headers('x')",
+     "status": "failed",
+     "error": {
+      "name": "Error",
+      "message": "Invalid Chai property: headers. Did you mean \"header\"?"
+     }
+    },
+    {
+     "index": 4,
+     "name": "pm.response.to.be.withoutBody",
+     "status": "failed",
+     "error": {
+      "name": "Error",
+      "message": "Invalid Chai property: withoutBody. Did you mean \"withBody\"?"
+     }
+    }
+   ],
+   "console": [],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": null,
+   "sent": [],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "header",
+  "phase": "test",
+  "script": "pm.test(\"pm.response.to.have.header('x-a')\", () => { pm.response.to.have.header('x-a'); });\npm.test(\"pm.response.to.have.header('nope')\", () => { pm.response.to.have.header('nope'); });\npm.test(\"pm.response.to.have.header('Content-Type')\", () => { pm.response.to.have.header('Content-Type'); });\npm.test(\"pm.response.to.have.header('X-A', '2')\", () => { pm.response.to.have.header('X-A', '2'); });\npm.test(\"pm.response.to.have.header('X-A', '1')\", () => { pm.response.to.have.header('X-A', '1'); });\npm.test(\"pm.response.to.have.header('nope', '2')\", () => { pm.response.to.have.header('nope', '2'); });\npm.test(\"pm.response.to.not.have.header('X-A')\", () => { pm.response.to.not.have.header('X-A'); });\npm.test(\"pm.response.to.not.have.header('nope')\", () => { pm.response.to.not.have.header('nope'); });",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x"
+     ],
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [],
+     "variable": []
+    },
+    "header": [
+     {
+      "key": "User-Agent",
+      "value": "PostmanRuntime/7.57.0",
+      "system": true
+     },
+     {
+      "key": "Accept",
+      "value": "*/*",
+      "system": true
+     },
+     {
+      "key": "Cache-Control",
+      "value": "no-cache",
+      "system": true
+     },
+     {
+      "key": "Postman-Token",
+      "value": "token",
+      "system": true
+     },
+     {
+      "key": "Host",
+      "value": "127.0.0.1:4242",
+      "system": true
+     },
+     {
+      "key": "Accept-Encoding",
+      "value": "gzip, deflate, br",
+      "system": true
+     },
+     {
+      "key": "Connection",
+      "value": "keep-alive",
+      "system": true
+     }
+    ],
+    "method": "GET"
+   },
+   "cookies": [],
+   "response": {
+    "status": 200,
+    "reason": "OK",
+    "headers": [
+     [
+      "Content-Type",
+      "application/json; charset=utf-8"
+     ],
+     [
+      "X-A",
+      "1"
+     ],
+     [
+      "X-a",
+      "2"
+     ],
+     [
+      "Content-Length",
+      "42"
+     ]
+    ],
+    "bodyBase64": "eyJhIjoxLCJiIjp7ImMiOlsxLDIseyJkIjpudWxsfV19LCJzIjoieCJ9",
+    "timeMs": 12
+   }
+  },
+  "replies": {},
+  "expected": {
+   "tests": [
+    {
+     "index": 0,
+     "name": "pm.response.to.have.header('x-a')",
+     "status": "passed",
+     "error": null
+    },
+    {
+     "index": 1,
+     "name": "pm.response.to.have.header('nope')",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected response to have header with key 'nope'"
+     }
+    },
+    {
+     "index": 2,
+     "name": "pm.response.to.have.header('Content-Type')",
+     "status": "passed",
+     "error": null
+    },
+    {
+     "index": 3,
+     "name": "pm.response.to.have.header('X-A', '2')",
+     "status": "passed",
+     "error": null
+    },
+    {
+     "index": 4,
+     "name": "pm.response.to.have.header('X-A', '1')",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected 'X-A' response header to be '1' but got '2'"
+     }
+    },
+    {
+     "index": 5,
+     "name": "pm.response.to.have.header('nope', '2')",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected response to have header with key 'nope'"
+     }
+    },
+    {
+     "index": 6,
+     "name": "pm.response.to.not.have.header('X-A')",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected response to not have header with key 'X-A'"
+     }
+    },
+    {
+     "index": 7,
+     "name": "pm.response.to.not.have.header('nope')",
+     "status": "passed",
+     "error": null
+    }
+   ],
+   "console": [],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": null,
+   "sent": [],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "body_text",
+  "phase": "test",
+  "script": "pm.test(\"pm.response.to.have.body()\", () => { pm.response.to.have.body(); });\npm.test(\"pm.response.to.have.body('x')\", () => { pm.response.to.have.body('x'); });\npm.test(\"pm.response.to.have.body(/\\\"a\\\"/)\", () => { pm.response.to.have.body(/\"a\"/); });\npm.test(\"pm.response.to.have.body(/zz/)\", () => { pm.response.to.have.body(/zz/); });\npm.test(\"pm.response.to.not.have.body()\", () => { pm.response.to.not.have.body(); });\npm.test(\"pm.response.to.be.withBody\", () => { pm.response.to.be.withBody; });\npm.test(\"pm.response.to.not.be.withBody\", () => { pm.response.to.not.be.withBody; });",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x"
+     ],
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [],
+     "variable": []
+    },
+    "header": [
+     {
+      "key": "User-Agent",
+      "value": "PostmanRuntime/7.57.0",
+      "system": true
+     },
+     {
+      "key": "Accept",
+      "value": "*/*",
+      "system": true
+     },
+     {
+      "key": "Cache-Control",
+      "value": "no-cache",
+      "system": true
+     },
+     {
+      "key": "Postman-Token",
+      "value": "token",
+      "system": true
+     },
+     {
+      "key": "Host",
+      "value": "127.0.0.1:4242",
+      "system": true
+     },
+     {
+      "key": "Accept-Encoding",
+      "value": "gzip, deflate, br",
+      "system": true
+     },
+     {
+      "key": "Connection",
+      "value": "keep-alive",
+      "system": true
+     }
+    ],
+    "method": "GET"
+   },
+   "cookies": [],
+   "response": {
+    "status": 200,
+    "reason": "OK",
+    "headers": [
+     [
+      "Content-Type",
+      "application/json; charset=utf-8"
+     ],
+     [
+      "X-A",
+      "1"
+     ],
+     [
+      "X-a",
+      "2"
+     ],
+     [
+      "Content-Length",
+      "42"
+     ]
+    ],
+    "bodyBase64": "eyJhIjoxLCJiIjp7ImMiOlsxLDIseyJkIjpudWxsfV19LCJzIjoieCJ9",
+    "timeMs": 12
+   }
+  },
+  "replies": {},
+  "expected": {
+   "tests": [
+    {
+     "index": 0,
+     "name": "pm.response.to.have.body()",
+     "status": "passed",
+     "error": null
+    },
+    {
+     "index": 1,
+     "name": "pm.response.to.have.body('x')",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected response body to equal 'x' but got '{\"a\":1,\"b\":{\"c\":[1,2,{\"d\":null}]},\"s\"…'"
+     }
+    },
+    {
+     "index": 2,
+     "name": "pm.response.to.have.body(/\"a\"/)",
+     "status": "passed",
+     "error": null
+    },
+    {
+     "index": 3,
+     "name": "pm.response.to.have.body(/zz/)",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected response body text to match /zz/ but got '{\"a\":1,\"b\":{\"c\":[1,2,{\"d\":null}]},\"s\"…'"
+     }
+    },
+    {
+     "index": 4,
+     "name": "pm.response.to.not.have.body()",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected response to not have content in body"
+     }
+    },
+    {
+     "index": 5,
+     "name": "pm.response.to.be.withBody",
+     "status": "passed",
+     "error": null
+    },
+    {
+     "index": 6,
+     "name": "pm.response.to.not.be.withBody",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected response to not have content in body"
+     }
+    }
+   ],
+   "console": [],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": null,
+   "sent": [],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "body_object",
+  "phase": "test",
+  "script": "pm.test(\"pm.response.to.have.body({ a: 1 })\", () => { pm.response.to.have.body({ a: 1 }); });\npm.test(\"pm.response.to.have.body({ a: 1, b: { c: [1, 2, { d: null }] }, s: 'x' })\", () => { pm.response.to.have.body({ a: 1, b: { c: [1, 2, { d: null }] }, s: 'x' }); });",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x"
+     ],
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [],
+     "variable": []
+    },
+    "header": [
+     {
+      "key": "User-Agent",
+      "value": "PostmanRuntime/7.57.0",
+      "system": true
+     },
+     {
+      "key": "Accept",
+      "value": "*/*",
+      "system": true
+     },
+     {
+      "key": "Cache-Control",
+      "value": "no-cache",
+      "system": true
+     },
+     {
+      "key": "Postman-Token",
+      "value": "token",
+      "system": true
+     },
+     {
+      "key": "Host",
+      "value": "127.0.0.1:4242",
+      "system": true
+     },
+     {
+      "key": "Accept-Encoding",
+      "value": "gzip, deflate, br",
+      "system": true
+     },
+     {
+      "key": "Connection",
+      "value": "keep-alive",
+      "system": true
+     }
+    ],
+    "method": "GET"
+   },
+   "cookies": [],
+   "response": {
+    "status": 200,
+    "reason": "OK",
+    "headers": [
+     [
+      "Content-Type",
+      "application/json; charset=utf-8"
+     ],
+     [
+      "X-A",
+      "1"
+     ],
+     [
+      "X-a",
+      "2"
+     ],
+     [
+      "Content-Length",
+      "42"
+     ]
+    ],
+    "bodyBase64": "eyJhIjoxLCJiIjp7ImMiOlsxLDIseyJkIjpudWxsfV19LCJzIjoieCJ9",
+    "timeMs": 12
+   }
+  },
+  "replies": {},
+  "expected": {
+   "tests": [
+    {
+     "index": 0,
+     "name": "pm.response.to.have.body({ a: 1 })",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected response body json to equal { a: 1 } but got { a: 1, …(2) }"
+     }
+    },
+    {
+     "index": 1,
+     "name": "pm.response.to.have.body({ a: 1, b: { c: [1, 2, { d: null }] }, s: 'x' })",
+     "status": "passed",
+     "error": null
+    }
+   ],
+   "console": [],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": null,
+   "sent": [],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "json",
+  "phase": "test",
+  "script": "pm.test(\"pm.response.to.be.json\", () => { pm.response.to.be.json; });\npm.test(\"pm.response.to.not.be.json\", () => { pm.response.to.not.be.json; });",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x"
+     ],
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [],
+     "variable": []
+    },
+    "header": [
+     {
+      "key": "User-Agent",
+      "value": "PostmanRuntime/7.57.0",
+      "system": true
+     },
+     {
+      "key": "Accept",
+      "value": "*/*",
+      "system": true
+     },
+     {
+      "key": "Cache-Control",
+      "value": "no-cache",
+      "system": true
+     },
+     {
+      "key": "Postman-Token",
+      "value": "token",
+      "system": true
+     },
+     {
+      "key": "Host",
+      "value": "127.0.0.1:4242",
+      "system": true
+     },
+     {
+      "key": "Accept-Encoding",
+      "value": "gzip, deflate, br",
+      "system": true
+     },
+     {
+      "key": "Connection",
+      "value": "keep-alive",
+      "system": true
+     }
+    ],
+    "method": "GET"
+   },
+   "cookies": [],
+   "response": {
+    "status": 200,
+    "reason": "OK",
+    "headers": [
+     [
+      "Content-Type",
+      "application/json; charset=utf-8"
+     ],
+     [
+      "X-A",
+      "1"
+     ],
+     [
+      "X-a",
+      "2"
+     ],
+     [
+      "Content-Length",
+      "42"
+     ]
+    ],
+    "bodyBase64": "eyJhIjoxLCJiIjp7ImMiOlsxLDIseyJkIjpudWxsfV19LCJzIjoieCJ9",
+    "timeMs": 12
+   }
+  },
+  "replies": {},
+  "expected": {
+   "tests": [
+    {
+     "index": 0,
+     "name": "pm.response.to.be.json",
+     "status": "passed",
+     "error": null
+    },
+    {
+     "index": 1,
+     "name": "pm.response.to.not.be.json",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected response body not to be a valid json"
+     }
+    }
+   ],
+   "console": [],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": null,
+   "sent": [],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "json_body",
+  "phase": "test",
+  "script": "pm.test(\"pm.response.to.have.jsonBody()\", () => { pm.response.to.have.jsonBody(); });\npm.test(\"pm.response.to.have.jsonBody('a')\", () => { pm.response.to.have.jsonBody('a'); });\npm.test(\"pm.response.to.have.jsonBody('b.c[2].d')\", () => { pm.response.to.have.jsonBody('b.c[2].d'); });\npm.test(\"pm.response.to.have.jsonBody('zz')\", () => { pm.response.to.have.jsonBody('zz'); });\npm.test(\"pm.response.to.have.jsonBody('a', 1)\", () => { pm.response.to.have.jsonBody('a', 1); });\npm.test(\"pm.response.to.have.jsonBody('a', 2)\", () => { pm.response.to.have.jsonBody('a', 2); });\npm.test(\"pm.response.to.have.jsonBody('b', { c: 1 })\", () => { pm.response.to.have.jsonBody('b', { c: 1 }); });\npm.test(\"pm.response.to.not.have.jsonBody()\", () => { pm.response.to.not.have.jsonBody(); });\npm.test(\"pm.response.to.not.have.jsonBody('a')\", () => { pm.response.to.not.have.jsonBody('a'); });\npm.test(\"pm.response.to.not.have.jsonBody('a', 1)\", () => { pm.response.to.not.have.jsonBody('a', 1); });\npm.test(\"pm.response.to.not.have.jsonBody('zz')\", () => { pm.response.to.not.have.jsonBody('zz'); });",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x"
+     ],
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [],
+     "variable": []
+    },
+    "header": [
+     {
+      "key": "User-Agent",
+      "value": "PostmanRuntime/7.57.0",
+      "system": true
+     },
+     {
+      "key": "Accept",
+      "value": "*/*",
+      "system": true
+     },
+     {
+      "key": "Cache-Control",
+      "value": "no-cache",
+      "system": true
+     },
+     {
+      "key": "Postman-Token",
+      "value": "token",
+      "system": true
+     },
+     {
+      "key": "Host",
+      "value": "127.0.0.1:4242",
+      "system": true
+     },
+     {
+      "key": "Accept-Encoding",
+      "value": "gzip, deflate, br",
+      "system": true
+     },
+     {
+      "key": "Connection",
+      "value": "keep-alive",
+      "system": true
+     }
+    ],
+    "method": "GET"
+   },
+   "cookies": [],
+   "response": {
+    "status": 200,
+    "reason": "OK",
+    "headers": [
+     [
+      "Content-Type",
+      "application/json; charset=utf-8"
+     ],
+     [
+      "X-A",
+      "1"
+     ],
+     [
+      "X-a",
+      "2"
+     ],
+     [
+      "Content-Length",
+      "42"
+     ]
+    ],
+    "bodyBase64": "eyJhIjoxLCJiIjp7ImMiOlsxLDIseyJkIjpudWxsfV19LCJzIjoieCJ9",
+    "timeMs": 12
+   }
+  },
+  "replies": {},
+  "expected": {
+   "tests": [
+    {
+     "index": 0,
+     "name": "pm.response.to.have.jsonBody()",
+     "status": "passed",
+     "error": null
+    },
+    {
+     "index": 1,
+     "name": "pm.response.to.have.jsonBody('a')",
+     "status": "passed",
+     "error": null
+    },
+    {
+     "index": 2,
+     "name": "pm.response.to.have.jsonBody('b.c[2].d')",
+     "status": "passed",
+     "error": null
+    },
+    {
+     "index": 3,
+     "name": "pm.response.to.have.jsonBody('zz')",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected { a: 1, …(2) } in response to contain property 'zz'"
+     }
+    },
+    {
+     "index": 4,
+     "name": "pm.response.to.have.jsonBody('a', 1)",
+     "status": "passed",
+     "error": null
+    },
+    {
+     "index": 5,
+     "name": "pm.response.to.have.jsonBody('a', 2)",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected response body json at \"a\" to contain 2 but got 1"
+     }
+    },
+    {
+     "index": 6,
+     "name": "pm.response.to.have.jsonBody('b', { c: 1 })",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected response body json at \"b\" to contain { c: 1 } but got { c: [ 1, 2, { d: null } ] }"
+     }
+    },
+    {
+     "index": 7,
+     "name": "pm.response.to.not.have.jsonBody()",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected response body not to be a valid json"
+     }
+    },
+    {
+     "index": 8,
+     "name": "pm.response.to.not.have.jsonBody('a')",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected { a: 1, …(2) } in response to not contain property 'a'"
+     }
+    },
+    {
+     "index": 9,
+     "name": "pm.response.to.not.have.jsonBody('a', 1)",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected { a: 1, …(2) } in response to not contain property 'a'"
+     }
+    },
+    {
+     "index": 10,
+     "name": "pm.response.to.not.have.jsonBody('zz')",
+     "status": "passed",
+     "error": null
+    }
+   ],
+   "console": [],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": null,
+   "sent": [],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "json_body_with_an_object_never_fails",
+  "phase": "test",
+  "script": "pm.test(\"pm.response.to.have.jsonBody({ a: 9 })\", () => { pm.response.to.have.jsonBody({ a: 9 }); });",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x"
+     ],
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [],
+     "variable": []
+    },
+    "header": [
+     {
+      "key": "User-Agent",
+      "value": "PostmanRuntime/7.57.0",
+      "system": true
+     },
+     {
+      "key": "Accept",
+      "value": "*/*",
+      "system": true
+     },
+     {
+      "key": "Cache-Control",
+      "value": "no-cache",
+      "system": true
+     },
+     {
+      "key": "Postman-Token",
+      "value": "token",
+      "system": true
+     },
+     {
+      "key": "Host",
+      "value": "127.0.0.1:4242",
+      "system": true
+     },
+     {
+      "key": "Accept-Encoding",
+      "value": "gzip, deflate, br",
+      "system": true
+     },
+     {
+      "key": "Connection",
+      "value": "keep-alive",
+      "system": true
+     }
+    ],
+    "method": "GET"
+   },
+   "cookies": [],
+   "response": {
+    "status": 200,
+    "reason": "OK",
+    "headers": [
+     [
+      "Content-Type",
+      "application/json; charset=utf-8"
+     ],
+     [
+      "X-A",
+      "1"
+     ],
+     [
+      "X-a",
+      "2"
+     ],
+     [
+      "Content-Length",
+      "42"
+     ]
+    ],
+    "bodyBase64": "eyJhIjoxLCJiIjp7ImMiOlsxLDIseyJkIjpudWxsfV19LCJzIjoieCJ9",
+    "timeMs": 12
+   }
+  },
+  "replies": {},
+  "expected": {
+   "tests": [
+    {
+     "index": 0,
+     "name": "pm.response.to.have.jsonBody({ a: 9 })",
+     "status": "passed",
+     "error": null
+    }
+   ],
+   "console": [
+    [
+     "warn",
+     "jsonBody(object) luôn đạt, giống Postman. Muốn so nội dung thì dùng pm.expect(pm.response.json()).to.eql(...)."
+    ]
+   ],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": null,
+   "sent": [],
+   "next": null,
+   "visualizer": null
+  },
+  "why": "Postman bỏ qua đối số object nên test luôn đạt mà không ai biết; s1post cũng cho đạt nhưng báo ra console",
+  "postman": {
+   "console": []
+  }
+ },
+ {
+  "name": "json_schema",
+  "phase": "test",
+  "script": "pm.test(\"pm.response.to.have.jsonSchema({ type: 'object', required: ['a'] })\", () => { pm.response.to.have.jsonSchema({ type: 'object', required: ['a'] }); });\npm.test(\"pm.response.to.have.jsonSchema({ type: 'object', required: ['zz'], properties: { a: { type: 'string' } } })\", () => { pm.response.to.have.jsonSchema({ type: 'object', required: ['zz'], properties: { a: { type: 'string' } } }); });\npm.test(\"pm.response.to.not.have.jsonSchema({ type: 'object' })\", () => { pm.response.to.not.have.jsonSchema({ type: 'object' }); });\npm.test(\"pm.response.to.have.jsonSchema()\", () => { pm.response.to.have.jsonSchema(); });\npm.test(\"pm.expect({ a: 1 }).to.have.jsonSchema({ type: 'array' })\", () => { pm.expect({ a: 1 }).to.have.jsonSchema({ type: 'array' }); });\npm.test(\"pm.expect({ a: 1 }).to.be.jsonSchema({ type: 'object' })\", () => { pm.expect({ a: 1 }).to.be.jsonSchema({ type: 'object' }); });",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x"
+     ],
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [],
+     "variable": []
+    },
+    "header": [
+     {
+      "key": "User-Agent",
+      "value": "PostmanRuntime/7.57.0",
+      "system": true
+     },
+     {
+      "key": "Accept",
+      "value": "*/*",
+      "system": true
+     },
+     {
+      "key": "Cache-Control",
+      "value": "no-cache",
+      "system": true
+     },
+     {
+      "key": "Postman-Token",
+      "value": "token",
+      "system": true
+     },
+     {
+      "key": "Host",
+      "value": "127.0.0.1:4242",
+      "system": true
+     },
+     {
+      "key": "Accept-Encoding",
+      "value": "gzip, deflate, br",
+      "system": true
+     },
+     {
+      "key": "Connection",
+      "value": "keep-alive",
+      "system": true
+     }
+    ],
+    "method": "GET"
+   },
+   "cookies": [],
+   "response": {
+    "status": 200,
+    "reason": "OK",
+    "headers": [
+     [
+      "Content-Type",
+      "application/json; charset=utf-8"
+     ],
+     [
+      "X-A",
+      "1"
+     ],
+     [
+      "X-a",
+      "2"
+     ],
+     [
+      "Content-Length",
+      "42"
+     ]
+    ],
+    "bodyBase64": "eyJhIjoxLCJiIjp7ImMiOlsxLDIseyJkIjpudWxsfV19LCJzIjoieCJ9",
+    "timeMs": 12
+   }
+  },
+  "replies": {},
+  "expected": {
+   "tests": [
+    {
+     "index": 0,
+     "name": "pm.response.to.have.jsonSchema({ type: 'object', required: ['a'] })",
+     "status": "passed",
+     "error": null
+    },
+    {
+     "index": 1,
+     "name": "pm.response.to.have.jsonSchema({ type: 'object', required: ['zz'], properties: { a: { type: 'string' } } })",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected data to satisfy schema but found following errors: \ndata should have required property 'zz', data.a should be string"
+     }
+    },
+    {
+     "index": 2,
+     "name": "pm.response.to.not.have.jsonSchema({ type: 'object' })",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected data to not satisfy schema"
+     }
+    },
+    {
+     "index": 3,
+     "name": "pm.response.to.have.jsonSchema()",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected undefined to be an object"
+     }
+    },
+    {
+     "index": 4,
+     "name": "pm.expect({ a: 1 }).to.have.jsonSchema({ type: 'array' })",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected data to satisfy schema but found following errors: \ndata should be array"
+     }
+    },
+    {
+     "index": 5,
+     "name": "pm.expect({ a: 1 }).to.be.jsonSchema({ type: 'object' })",
+     "status": "passed",
+     "error": null
+    }
+   ],
+   "console": [],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": null,
+   "sent": [],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "json_schema_options",
+  "phase": "test",
+  "script": "pm.test(\"pm.expect({ a: '1' }).to.have.jsonSchema({ properties: { a: { type: 'number' } } }, { coerceTypes: true })\", () => { pm.expect({ a: '1' }).to.have.jsonSchema({ properties: { a: { type: 'number' } } }, { coerceTypes: true }); });\npm.test(\"pm.expect({}).to.have.jsonSchema({ required: ['a', 'b'] }, { allErrors: false })\", () => { pm.expect({}).to.have.jsonSchema({ required: ['a', 'b'] }, { allErrors: false }); });",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x"
+     ],
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [],
+     "variable": []
+    },
+    "header": [
+     {
+      "key": "User-Agent",
+      "value": "PostmanRuntime/7.57.0",
+      "system": true
+     },
+     {
+      "key": "Accept",
+      "value": "*/*",
+      "system": true
+     },
+     {
+      "key": "Cache-Control",
+      "value": "no-cache",
+      "system": true
+     },
+     {
+      "key": "Postman-Token",
+      "value": "token",
+      "system": true
+     },
+     {
+      "key": "Host",
+      "value": "127.0.0.1:4242",
+      "system": true
+     },
+     {
+      "key": "Accept-Encoding",
+      "value": "gzip, deflate, br",
+      "system": true
+     },
+     {
+      "key": "Connection",
+      "value": "keep-alive",
+      "system": true
+     }
+    ],
+    "method": "GET"
+   },
+   "cookies": [],
+   "response": {
+    "status": 200,
+    "reason": "OK",
+    "headers": [
+     [
+      "Content-Type",
+      "application/json; charset=utf-8"
+     ],
+     [
+      "X-A",
+      "1"
+     ],
+     [
+      "X-a",
+      "2"
+     ],
+     [
+      "Content-Length",
+      "42"
+     ]
+    ],
+    "bodyBase64": "eyJhIjoxLCJiIjp7ImMiOlsxLDIseyJkIjpudWxsfV19LCJzIjoieCJ9",
+    "timeMs": 12
+   }
+  },
+  "replies": {},
+  "expected": {
+   "tests": [
+    {
+     "index": 0,
+     "name": "pm.expect({ a: '1' }).to.have.jsonSchema({ properties: { a: { type: 'number' } } }, { coerceTypes: true })",
+     "status": "passed",
+     "error": null
+    },
+    {
+     "index": 1,
+     "name": "pm.expect({}).to.have.jsonSchema({ required: ['a', 'b'] }, { allErrors: false })",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected data to satisfy schema but found following errors: \ndata should have required property '.a'"
+     }
+    }
+   ],
+   "console": [],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": null,
+   "sent": [],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "json_schema_that_is_invalid",
+  "phase": "test",
+  "script": "pm.test(\"pm.expect(1).to.have.jsonSchema({ type: 'nope' })\", () => { pm.expect(1).to.have.jsonSchema({ type: 'nope' }); });",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x"
+     ],
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [],
+     "variable": []
+    },
+    "header": [
+     {
+      "key": "User-Agent",
+      "value": "PostmanRuntime/7.57.0",
+      "system": true
+     },
+     {
+      "key": "Accept",
+      "value": "*/*",
+      "system": true
+     },
+     {
+      "key": "Cache-Control",
+      "value": "no-cache",
+      "system": true
+     },
+     {
+      "key": "Postman-Token",
+      "value": "token",
+      "system": true
+     },
+     {
+      "key": "Host",
+      "value": "127.0.0.1:4242",
+      "system": true
+     },
+     {
+      "key": "Accept-Encoding",
+      "value": "gzip, deflate, br",
+      "system": true
+     },
+     {
+      "key": "Connection",
+      "value": "keep-alive",
+      "system": true
+     }
+    ],
+    "method": "GET"
+   },
+   "cookies": [],
+   "response": {
+    "status": 200,
+    "reason": "OK",
+    "headers": [
+     [
+      "Content-Type",
+      "application/json; charset=utf-8"
+     ],
+     [
+      "X-A",
+      "1"
+     ],
+     [
+      "X-a",
+      "2"
+     ],
+     [
+      "Content-Length",
+      "42"
+     ]
+    ],
+    "bodyBase64": "eyJhIjoxLCJiIjp7ImMiOlsxLDIseyJkIjpudWxsfV19LCJzIjoieCJ9",
+    "timeMs": 12
+   }
+  },
+  "replies": {},
+  "expected": {
+   "tests": [
+    {
+     "index": 0,
+     "name": "pm.expect(1).to.have.jsonSchema({ type: 'nope' })",
+     "status": "failed",
+     "error": {
+      "name": "Error",
+      "message": "schema is invalid: data.type should be equal to one of the allowed values, data.type should be array, data.type should match some schema in anyOf"
+     }
+    }
+   ],
+   "console": [],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": null,
+   "sent": [],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "not_json",
+  "phase": "test",
+  "script": "pm.test(\"pm.response.to.be.json\", () => { pm.response.to.be.json; });\npm.test(\"pm.response.to.have.jsonBody()\", () => { pm.response.to.have.jsonBody(); });\npm.test(\"pm.response.to.have.jsonBody('a')\", () => { pm.response.to.have.jsonBody('a'); });\npm.test(\"pm.response.to.have.jsonSchema({})\", () => { pm.response.to.have.jsonSchema({}); });",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x"
+     ],
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [],
+     "variable": []
+    },
+    "header": [
+     {
+      "key": "User-Agent",
+      "value": "PostmanRuntime/7.57.0",
+      "system": true
+     },
+     {
+      "key": "Accept",
+      "value": "*/*",
+      "system": true
+     },
+     {
+      "key": "Cache-Control",
+      "value": "no-cache",
+      "system": true
+     },
+     {
+      "key": "Postman-Token",
+      "value": "token",
+      "system": true
+     },
+     {
+      "key": "Host",
+      "value": "127.0.0.1:4242",
+      "system": true
+     },
+     {
+      "key": "Accept-Encoding",
+      "value": "gzip, deflate, br",
+      "system": true
+     },
+     {
+      "key": "Connection",
+      "value": "keep-alive",
+      "system": true
+     }
+    ],
+    "method": "GET"
+   },
+   "cookies": [],
+   "response": {
+    "status": 200,
+    "reason": "OK",
+    "headers": [
+     [
+      "Content-Type",
+      "text/html"
+     ],
+     [
+      "Content-Length",
+      "8"
+     ]
+    ],
+    "bodyBase64": "PGh0bWw+bm8=",
+    "timeMs": 12
+   }
+  },
+  "replies": {},
+  "expected": {
+   "tests": [
+    {
+     "index": 0,
+     "name": "pm.response.to.be.json",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected response body to be a valid json but got error Unexpected token '<' at 1:1"
+     }
+    },
+    {
+     "index": 1,
+     "name": "pm.response.to.have.jsonBody()",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected response body to be a valid json but got error Unexpected token '<' at 1:1"
+     }
+    },
+    {
+     "index": 2,
+     "name": "pm.response.to.have.jsonBody('a')",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected undefined in response to contain property 'a'"
+     }
+    },
+    {
+     "index": 3,
+     "name": "pm.response.to.have.jsonSchema({})",
+     "status": "failed",
+     "error": {
+      "name": "JSONError",
+      "message": "Unexpected token '<' at 1:1\n<html>no\n^"
+     }
+    }
+   ],
+   "console": [],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": null,
+   "sent": [],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "empty_body",
+  "phase": "test",
+  "script": "pm.test(\"pm.response.to.be.withBody\", () => { pm.response.to.be.withBody; });\npm.test(\"pm.response.to.not.be.withBody\", () => { pm.response.to.not.be.withBody; });\npm.test(\"pm.response.to.have.body()\", () => { pm.response.to.have.body(); });\npm.test(\"pm.response.to.have.body('')\", () => { pm.response.to.have.body(''); });\npm.test(\"pm.response.to.be.json\", () => { pm.response.to.be.json; });\npm.test(\"pm.response.to.be.success\", () => { pm.response.to.be.success; });\npm.test(\"pm.response.json()\", () => { pm.response.json(); });\npm.test(\"pm.expect(pm.response.text()).to.eql('')\", () => { pm.expect(pm.response.text()).to.eql(''); });",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x"
+     ],
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [],
+     "variable": []
+    },
+    "header": [
+     {
+      "key": "User-Agent",
+      "value": "PostmanRuntime/7.57.0",
+      "system": true
+     },
+     {
+      "key": "Accept",
+      "value": "*/*",
+      "system": true
+     },
+     {
+      "key": "Cache-Control",
+      "value": "no-cache",
+      "system": true
+     },
+     {
+      "key": "Postman-Token",
+      "value": "token",
+      "system": true
+     },
+     {
+      "key": "Host",
+      "value": "127.0.0.1:4242",
+      "system": true
+     },
+     {
+      "key": "Accept-Encoding",
+      "value": "gzip, deflate, br",
+      "system": true
+     },
+     {
+      "key": "Connection",
+      "value": "keep-alive",
+      "system": true
+     }
+    ],
+    "method": "GET"
+   },
+   "cookies": [],
+   "response": {
+    "status": 204,
+    "reason": "No Content",
+    "headers": [
+     [
+      "Content-Length",
+      "0"
+     ]
+    ],
+    "bodyBase64": "",
+    "timeMs": 12
+   }
+  },
+  "replies": {},
+  "expected": {
+   "tests": [
+    {
+     "index": 0,
+     "name": "pm.response.to.be.withBody",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected response to have content in body"
+     }
+    },
+    {
+     "index": 1,
+     "name": "pm.response.to.not.be.withBody",
+     "status": "passed",
+     "error": null
+    },
+    {
+     "index": 2,
+     "name": "pm.response.to.have.body()",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected response to have content in body"
+     }
+    },
+    {
+     "index": 3,
+     "name": "pm.response.to.have.body('')",
+     "status": "passed",
+     "error": null
+    },
+    {
+     "index": 4,
+     "name": "pm.response.to.be.json",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected response body to be a valid json but got error No data, empty input at 1:1"
+     }
+    },
+    {
+     "index": 5,
+     "name": "pm.response.to.be.success",
+     "status": "passed",
+     "error": null
+    },
+    {
+     "index": 6,
+     "name": "pm.response.json()",
+     "status": "failed",
+     "error": {
+      "name": "JSONError",
+      "message": "No data, empty input at 1:1\n\n^"
+     }
+    },
+    {
+     "index": 7,
+     "name": "pm.expect(pm.response.text()).to.eql('')",
+     "status": "passed",
+     "error": null
+    }
+   ],
+   "console": [],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": null,
+   "sent": [],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "response_size",
+  "phase": "test",
+  "script": "pm.test(\"pm.response.to.have.responseSize(5)\", () => { pm.response.to.have.responseSize(5); });\npm.test(\"pm.response.to.have.responseSize.above(5)\", () => { pm.response.to.have.responseSize.above(5); });\npm.test(\"pm.response.to.have.responseSize.below(5)\", () => { pm.response.to.have.responseSize.below(5); });",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x"
+     ],
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [],
+     "variable": []
+    },
+    "header": [
+     {
+      "key": "User-Agent",
+      "value": "PostmanRuntime/7.57.0",
+      "system": true
+     },
+     {
+      "key": "Accept",
+      "value": "*/*",
+      "system": true
+     },
+     {
+      "key": "Cache-Control",
+      "value": "no-cache",
+      "system": true
+     },
+     {
+      "key": "Postman-Token",
+      "value": "token",
+      "system": true
+     },
+     {
+      "key": "Host",
+      "value": "127.0.0.1:4242",
+      "system": true
+     },
+     {
+      "key": "Accept-Encoding",
+      "value": "gzip, deflate, br",
+      "system": true
+     },
+     {
+      "key": "Connection",
+      "value": "keep-alive",
+      "system": true
+     }
+    ],
+    "method": "GET"
+   },
+   "cookies": [],
+   "response": {
+    "status": 200,
+    "reason": "OK",
+    "headers": [
+     [
+      "Content-Type",
+      "application/json; charset=utf-8"
+     ],
+     [
+      "X-A",
+      "1"
+     ],
+     [
+      "X-a",
+      "2"
+     ],
+     [
+      "Content-Length",
+      "42"
+     ]
+    ],
+    "bodyBase64": "eyJhIjoxLCJiIjp7ImMiOlsxLDIseyJkIjpudWxsfV19LCJzIjoieCJ9",
+    "timeMs": 12
+   }
+  },
+  "replies": {},
+  "expected": {
+   "tests": [
+    {
+     "index": 0,
+     "name": "pm.response.to.have.responseSize(5)",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected response size to equal 144 but got 5"
+     }
+    },
+    {
+     "index": 1,
+     "name": "pm.response.to.have.responseSize.above(5)",
+     "status": "passed",
+     "error": null
+    },
+    {
+     "index": 2,
+     "name": "pm.response.to.have.responseSize.below(5)",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected 144 to be below 5"
+     }
+    }
+   ],
+   "console": [],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": null,
+   "sent": [],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "response_time",
+  "phase": "test",
+  "script": "const { Response } = require('postman-collection');\nconst r = new Response({ code: 201, body: 'x', responseTime: 3 });\npm.test(\"pm.expect(r).to.have.responseTime(3)\", () => { pm.expect(r).to.have.responseTime(3); });\npm.test(\"pm.expect(r).to.have.responseTime(4)\", () => { pm.expect(r).to.have.responseTime(4); });\npm.test(\"pm.expect(r).to.have.responseTime.below(5)\", () => { pm.expect(r).to.have.responseTime.below(5); });\npm.test(\"pm.expect(r).to.have.responseTime.above(5)\", () => { pm.expect(r).to.have.responseTime.above(5); });\npm.test(\"pm.expect(r).to.not.have.responseTime(3)\", () => { pm.expect(r).to.not.have.responseTime(3); });",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x"
+     ],
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [],
+     "variable": []
+    },
+    "header": [
+     {
+      "key": "User-Agent",
+      "value": "PostmanRuntime/7.57.0",
+      "system": true
+     },
+     {
+      "key": "Accept",
+      "value": "*/*",
+      "system": true
+     },
+     {
+      "key": "Cache-Control",
+      "value": "no-cache",
+      "system": true
+     },
+     {
+      "key": "Postman-Token",
+      "value": "token",
+      "system": true
+     },
+     {
+      "key": "Host",
+      "value": "127.0.0.1:4242",
+      "system": true
+     },
+     {
+      "key": "Accept-Encoding",
+      "value": "gzip, deflate, br",
+      "system": true
+     },
+     {
+      "key": "Connection",
+      "value": "keep-alive",
+      "system": true
+     }
+    ],
+    "method": "GET"
+   },
+   "cookies": [],
+   "response": {
+    "status": 200,
+    "reason": "OK",
+    "headers": [
+     [
+      "Content-Type",
+      "application/json"
+     ],
+     [
+      "Content-Length",
+      "11"
+     ]
+    ],
+    "bodyBase64": "eyJvayI6dHJ1ZX0=",
+    "timeMs": 12
+   }
+  },
+  "replies": {},
+  "expected": {
+   "tests": [
+    {
+     "index": 0,
+     "name": "pm.expect(r).to.have.responseTime(3)",
+     "status": "passed",
+     "error": null
+    },
+    {
+     "index": 1,
+     "name": "pm.expect(r).to.have.responseTime(4)",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected response to have a valid response time but got 3"
+     }
+    },
+    {
+     "index": 2,
+     "name": "pm.expect(r).to.have.responseTime.below(5)",
+     "status": "passed",
+     "error": null
+    },
+    {
+     "index": 3,
+     "name": "pm.expect(r).to.have.responseTime.above(5)",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected 3 to be above 5"
+     }
+    },
+    {
+     "index": 4,
+     "name": "pm.expect(r).to.not.have.responseTime(3)",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected response to not have a valid response time but got 3"
+     }
+    }
+   ],
+   "console": [],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": null,
+   "sent": [],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "wrong_target",
+  "phase": "test",
+  "script": "pm.test(\"pm.expect(1).to.have.status(200)\", () => { pm.expect(1).to.have.status(200); });\npm.test(\"pm.expect({}).to.have.header('a')\", () => { pm.expect({}).to.have.header('a'); });\npm.test(\"pm.expect('x').to.be.json\", () => { pm.expect('x').to.be.json; });\npm.test(\"pm.expect({}).to.be.success\", () => { pm.expect({}).to.be.success; });\npm.test(\"pm.expect({}).to.be.ok\", () => { pm.expect({}).to.be.ok; });\npm.test(\"pm.expect(null).to.be.ok\", () => { pm.expect(null).to.be.ok; });\npm.test(\"pm.expect(pm.request).to.be.json\", () => { pm.expect(pm.request).to.be.json; });",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x"
+     ],
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [],
+     "variable": []
+    },
+    "header": [
+     {
+      "key": "User-Agent",
+      "value": "PostmanRuntime/7.57.0",
+      "system": true
+     },
+     {
+      "key": "Accept",
+      "value": "*/*",
+      "system": true
+     },
+     {
+      "key": "Cache-Control",
+      "value": "no-cache",
+      "system": true
+     },
+     {
+      "key": "Postman-Token",
+      "value": "token",
+      "system": true
+     },
+     {
+      "key": "Host",
+      "value": "127.0.0.1:4242",
+      "system": true
+     },
+     {
+      "key": "Accept-Encoding",
+      "value": "gzip, deflate, br",
+      "system": true
+     },
+     {
+      "key": "Connection",
+      "value": "keep-alive",
+      "system": true
+     }
+    ],
+    "method": "GET"
+   },
+   "cookies": [],
+   "response": {
+    "status": 200,
+    "reason": "OK",
+    "headers": [
+     [
+      "Content-Type",
+      "application/json; charset=utf-8"
+     ],
+     [
+      "X-A",
+      "1"
+     ],
+     [
+      "X-a",
+      "2"
+     ],
+     [
+      "Content-Length",
+      "42"
+     ]
+    ],
+    "bodyBase64": "eyJhIjoxLCJiIjp7ImMiOlsxLDIseyJkIjpudWxsfV19LCJzIjoieCJ9",
+    "timeMs": 12
+   }
+  },
+  "replies": {},
+  "expected": {
+   "tests": [
+    {
+     "index": 0,
+     "name": "pm.expect(1).to.have.status(200)",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expecting a postman response object but got 1"
+     }
+    },
+    {
+     "index": 1,
+     "name": "pm.expect({}).to.have.header('a')",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expecting a postman request or response object but got {}"
+     }
+    },
+    {
+     "index": 2,
+     "name": "pm.expect('x').to.be.json",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expecting a postman response object but got 'x'"
+     }
+    },
+    {
+     "index": 3,
+     "name": "pm.expect({}).to.be.success",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expecting a postman response object but got {}"
+     }
+    },
+    {
+     "index": 4,
+     "name": "pm.expect({}).to.be.ok",
+     "status": "passed",
+     "error": null
+    },
+    {
+     "index": 5,
+     "name": "pm.expect(null).to.be.ok",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected null to be truthy"
+     }
+    },
+    {
+     "index": 6,
+     "name": "pm.expect(pm.request).to.be.json",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expecting a postman response object but got PostmanRequest{ …(4) }"
+     }
+    }
+   ],
+   "console": [],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": null,
+   "sent": [],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "expect_response_object",
+  "phase": "test",
+  "script": "pm.test(\"pm.expect(pm.response).to.have.status(500)\", () => { pm.expect(pm.response).to.have.status(500); });\npm.test(\"pm.expect(pm.response).to.have.property('code', 200)\", () => { pm.expect(pm.response).to.have.property('code', 200); });\npm.test(\"pm.expect(pm.response).to.be.an('object')\", () => { pm.expect(pm.response).to.be.an('object'); });\npm.test(\"pm.expect(pm.response).to.eql(1)\", () => { pm.expect(pm.response).to.eql(1); });",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x"
+     ],
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [],
+     "variable": []
+    },
+    "header": [
+     {
+      "key": "User-Agent",
+      "value": "PostmanRuntime/7.57.0",
+      "system": true
+     },
+     {
+      "key": "Accept",
+      "value": "*/*",
+      "system": true
+     },
+     {
+      "key": "Cache-Control",
+      "value": "no-cache",
+      "system": true
+     },
+     {
+      "key": "Postman-Token",
+      "value": "token",
+      "system": true
+     },
+     {
+      "key": "Host",
+      "value": "127.0.0.1:4242",
+      "system": true
+     },
+     {
+      "key": "Accept-Encoding",
+      "value": "gzip, deflate, br",
+      "system": true
+     },
+     {
+      "key": "Connection",
+      "value": "keep-alive",
+      "system": true
+     }
+    ],
+    "method": "GET"
+   },
+   "cookies": [],
+   "response": {
+    "status": 200,
+    "reason": "OK",
+    "headers": [
+     [
+      "Content-Type",
+      "application/json; charset=utf-8"
+     ],
+     [
+      "X-A",
+      "1"
+     ],
+     [
+      "X-a",
+      "2"
+     ],
+     [
+      "Content-Length",
+      "42"
+     ]
+    ],
+    "bodyBase64": "eyJhIjoxLCJiIjp7ImMiOlsxLDIseyJkIjpudWxsfV19LCJzIjoieCJ9",
+    "timeMs": 12
+   }
+  },
+  "replies": {},
+  "expected": {
+   "tests": [
+    {
+     "index": 0,
+     "name": "pm.expect(pm.response).to.have.status(500)",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected response to have status code 500 but got 200"
+     }
+    },
+    {
+     "index": 1,
+     "name": "pm.expect(pm.response).to.have.property('code', 200)",
+     "status": "passed",
+     "error": null
+    },
+    {
+     "index": 2,
+     "name": "pm.expect(pm.response).to.be.an('object')",
+     "status": "passed",
+     "error": null
+    },
+    {
+     "index": 3,
+     "name": "pm.expect(pm.response).to.eql(1)",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected PostmanResponse{ …(11) } to deeply equal 1"
+     }
+    }
+   ],
+   "console": [],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": null,
+   "sent": [],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "request_headers",
+  "phase": "test",
+  "script": "pm.test(\"pm.expect(pm.request).to.have.header('zz')\", () => { pm.expect(pm.request).to.have.header('zz'); });\npm.test(\"pm.expect(pm.request).to.have.header('accept')\", () => { pm.expect(pm.request).to.have.header('accept'); });\nconsole.log(typeof pm.request.to);",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x"
+     ],
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [],
+     "variable": []
+    },
+    "header": [
+     {
+      "key": "User-Agent",
+      "value": "PostmanRuntime/7.57.0",
+      "system": true
+     },
+     {
+      "key": "Accept",
+      "value": "*/*",
+      "system": true
+     },
+     {
+      "key": "Cache-Control",
+      "value": "no-cache",
+      "system": true
+     },
+     {
+      "key": "Postman-Token",
+      "value": "token",
+      "system": true
+     },
+     {
+      "key": "Host",
+      "value": "127.0.0.1:4242",
+      "system": true
+     },
+     {
+      "key": "Accept-Encoding",
+      "value": "gzip, deflate, br",
+      "system": true
+     },
+     {
+      "key": "Connection",
+      "value": "keep-alive",
+      "system": true
+     }
+    ],
+    "method": "GET"
+   },
+   "cookies": [],
+   "response": {
+    "status": 200,
+    "reason": "OK",
+    "headers": [
+     [
+      "Content-Type",
+      "application/json"
+     ],
+     [
+      "Content-Length",
+      "11"
+     ]
+    ],
+    "bodyBase64": "eyJvayI6dHJ1ZX0=",
+    "timeMs": 12
+   }
+  },
+  "replies": {},
+  "expected": {
+   "tests": [
+    {
+     "index": 0,
+     "name": "pm.expect(pm.request).to.have.header('zz')",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected request to have header with key 'zz'"
+     }
+    },
+    {
+     "index": 1,
+     "name": "pm.expect(pm.request).to.have.header('accept')",
+     "status": "passed",
+     "error": null
+    }
+   ],
+   "console": [
+    [
+     "log",
+     "object"
+    ]
+   ],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": null,
+   "sent": [],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "chai_equality",
+  "phase": "test",
+  "script": "pm.test(\"pm.expect(1).to.equal('1')\", () => { pm.expect(1).to.equal('1'); });\npm.test(\"pm.expect([1, 2]).to.equal([1, 2])\", () => { pm.expect([1, 2]).to.equal([1, 2]); });\npm.test(\"pm.expect('a').to.eql('b')\", () => { pm.expect('a').to.eql('b'); });\npm.test(\"pm.expect(NaN).to.eql(NaN)\", () => { pm.expect(NaN).to.eql(NaN); });\npm.test(\"pm.expect({ a: undefined }).to.eql({})\", () => { pm.expect({ a: undefined }).to.eql({}); });\npm.test(\"pm.expect(new Date(0)).to.eql(new Date(1))\", () => { pm.expect(new Date(0)).to.eql(new Date(1)); });\npm.test(\"pm.expect(-0).to.eql(0)\", () => { pm.expect(-0).to.eql(0); });",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x"
+     ],
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [],
+     "variable": []
+    },
+    "header": [
+     {
+      "key": "User-Agent",
+      "value": "PostmanRuntime/7.57.0",
+      "system": true
+     },
+     {
+      "key": "Accept",
+      "value": "*/*",
+      "system": true
+     },
+     {
+      "key": "Cache-Control",
+      "value": "no-cache",
+      "system": true
+     },
+     {
+      "key": "Postman-Token",
+      "value": "token",
+      "system": true
+     },
+     {
+      "key": "Host",
+      "value": "127.0.0.1:4242",
+      "system": true
+     },
+     {
+      "key": "Accept-Encoding",
+      "value": "gzip, deflate, br",
+      "system": true
+     },
+     {
+      "key": "Connection",
+      "value": "keep-alive",
+      "system": true
+     }
+    ],
+    "method": "GET"
+   },
+   "cookies": [],
+   "response": {
+    "status": 200,
+    "reason": "OK",
+    "headers": [
+     [
+      "Content-Type",
+      "application/json"
+     ],
+     [
+      "Content-Length",
+      "11"
+     ]
+    ],
+    "bodyBase64": "eyJvayI6dHJ1ZX0=",
+    "timeMs": 12
+   }
+  },
+  "replies": {},
+  "expected": {
+   "tests": [
+    {
+     "index": 0,
+     "name": "pm.expect(1).to.equal('1')",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected 1 to equal '1'"
+     }
+    },
+    {
+     "index": 1,
+     "name": "pm.expect([1, 2]).to.equal([1, 2])",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected [ 1, 2 ] to equal [ 1, 2 ]"
+     }
+    },
+    {
+     "index": 2,
+     "name": "pm.expect('a').to.eql('b')",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected 'a' to deeply equal 'b'"
+     }
+    },
+    {
+     "index": 3,
+     "name": "pm.expect(NaN).to.eql(NaN)",
+     "status": "passed",
+     "error": null
+    },
+    {
+     "index": 4,
+     "name": "pm.expect({ a: undefined }).to.eql({})",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected { a: undefined } to deeply equal {}"
+     }
+    },
+    {
+     "index": 5,
+     "name": "pm.expect(new Date(0)).to.eql(new Date(1))",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected 1970-01-01T00:00:00.000Z to deeply equal 1970-01-01T00:00:00.001Z"
+     }
+    },
+    {
+     "index": 6,
+     "name": "pm.expect(-0).to.eql(0)",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected -0 to deeply equal +0"
+     }
+    }
+   ],
+   "console": [],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": null,
+   "sent": [],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "chai_strings_and_members",
+  "phase": "test",
+  "script": "pm.test(\"pm.expect('hello').to.include('x')\", () => { pm.expect('hello').to.include('x'); });\npm.test(\"pm.expect('hello').to.match(/z/)\", () => { pm.expect('hello').to.match(/z/); });\npm.test(\"pm.expect([1, 2, 3]).to.include(4)\", () => { pm.expect([1, 2, 3]).to.include(4); });\npm.test(\"pm.expect([1, 2]).to.have.members([2, 1])\", () => { pm.expect([1, 2]).to.have.members([2, 1]); });\npm.test(\"pm.expect([1, 2]).to.have.members([2, 3])\", () => { pm.expect([1, 2]).to.have.members([2, 3]); });\npm.test(\"pm.expect('a').to.be.oneOf(['b', 'c'])\", () => { pm.expect('a').to.be.oneOf(['b', 'c']); });\npm.test(\"pm.expect([1, 2]).to.have.lengthOf(3)\", () => { pm.expect([1, 2]).to.have.lengthOf(3); });\npm.test(\"pm.expect('abc').to.have.string('zz')\", () => { pm.expect('abc').to.have.string('zz'); });",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x"
+     ],
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [],
+     "variable": []
+    },
+    "header": [
+     {
+      "key": "User-Agent",
+      "value": "PostmanRuntime/7.57.0",
+      "system": true
+     },
+     {
+      "key": "Accept",
+      "value": "*/*",
+      "system": true
+     },
+     {
+      "key": "Cache-Control",
+      "value": "no-cache",
+      "system": true
+     },
+     {
+      "key": "Postman-Token",
+      "value": "token",
+      "system": true
+     },
+     {
+      "key": "Host",
+      "value": "127.0.0.1:4242",
+      "system": true
+     },
+     {
+      "key": "Accept-Encoding",
+      "value": "gzip, deflate, br",
+      "system": true
+     },
+     {
+      "key": "Connection",
+      "value": "keep-alive",
+      "system": true
+     }
+    ],
+    "method": "GET"
+   },
+   "cookies": [],
+   "response": {
+    "status": 200,
+    "reason": "OK",
+    "headers": [
+     [
+      "Content-Type",
+      "application/json"
+     ],
+     [
+      "Content-Length",
+      "11"
+     ]
+    ],
+    "bodyBase64": "eyJvayI6dHJ1ZX0=",
+    "timeMs": 12
+   }
+  },
+  "replies": {},
+  "expected": {
+   "tests": [
+    {
+     "index": 0,
+     "name": "pm.expect('hello').to.include('x')",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected 'hello' to include 'x'"
+     }
+    },
+    {
+     "index": 1,
+     "name": "pm.expect('hello').to.match(/z/)",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected 'hello' to match /z/"
+     }
+    },
+    {
+     "index": 2,
+     "name": "pm.expect([1, 2, 3]).to.include(4)",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected [ 1, 2, 3 ] to include 4"
+     }
+    },
+    {
+     "index": 3,
+     "name": "pm.expect([1, 2]).to.have.members([2, 1])",
+     "status": "passed",
+     "error": null
+    },
+    {
+     "index": 4,
+     "name": "pm.expect([1, 2]).to.have.members([2, 3])",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected [ 1, 2 ] to have the same members as [ 2, 3 ]"
+     }
+    },
+    {
+     "index": 5,
+     "name": "pm.expect('a').to.be.oneOf(['b', 'c'])",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected 'a' to be one of [ 'b', 'c' ]"
+     }
+    },
+    {
+     "index": 6,
+     "name": "pm.expect([1, 2]).to.have.lengthOf(3)",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected [ 1, 2 ] to have a length of 3 but got 2"
+     }
+    },
+    {
+     "index": 7,
+     "name": "pm.expect('abc').to.have.string('zz')",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected 'abc' to contain 'zz'"
+     }
+    }
+   ],
+   "console": [],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": null,
+   "sent": [],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "chai_types",
+  "phase": "test",
+  "script": "pm.test(\"pm.expect(1).to.be.a('string')\", () => { pm.expect(1).to.be.a('string'); });\npm.test(\"pm.expect([]).to.be.an('array')\", () => { pm.expect([]).to.be.an('array'); });\npm.test(\"pm.expect(null).to.be.null\", () => { pm.expect(null).to.be.null; });\npm.test(\"pm.expect(1).to.be.undefined\", () => { pm.expect(1).to.be.undefined; });\npm.test(\"pm.expect(undefined).to.exist\", () => { pm.expect(undefined).to.exist; });\npm.test(\"pm.expect('').to.be.empty\", () => { pm.expect('').to.be.empty; });\npm.test(\"pm.expect('x').to.be.empty\", () => { pm.expect('x').to.be.empty; });\npm.test(\"pm.expect(true).to.be.false\", () => { pm.expect(true).to.be.false; });\npm.test(\"pm.expect(1).to.be.true\", () => { pm.expect(1).to.be.true; });\npm.test(\"pm.expect(new Date()).to.be.a('date')\", () => { pm.expect(new Date()).to.be.a('date'); });",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x"
+     ],
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [],
+     "variable": []
+    },
+    "header": [
+     {
+      "key": "User-Agent",
+      "value": "PostmanRuntime/7.57.0",
+      "system": true
+     },
+     {
+      "key": "Accept",
+      "value": "*/*",
+      "system": true
+     },
+     {
+      "key": "Cache-Control",
+      "value": "no-cache",
+      "system": true
+     },
+     {
+      "key": "Postman-Token",
+      "value": "token",
+      "system": true
+     },
+     {
+      "key": "Host",
+      "value": "127.0.0.1:4242",
+      "system": true
+     },
+     {
+      "key": "Accept-Encoding",
+      "value": "gzip, deflate, br",
+      "system": true
+     },
+     {
+      "key": "Connection",
+      "value": "keep-alive",
+      "system": true
+     }
+    ],
+    "method": "GET"
+   },
+   "cookies": [],
+   "response": {
+    "status": 200,
+    "reason": "OK",
+    "headers": [
+     [
+      "Content-Type",
+      "application/json"
+     ],
+     [
+      "Content-Length",
+      "11"
+     ]
+    ],
+    "bodyBase64": "eyJvayI6dHJ1ZX0=",
+    "timeMs": 12
+   }
+  },
+  "replies": {},
+  "expected": {
+   "tests": [
+    {
+     "index": 0,
+     "name": "pm.expect(1).to.be.a('string')",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected 1 to be a string"
+     }
+    },
+    {
+     "index": 1,
+     "name": "pm.expect([]).to.be.an('array')",
+     "status": "passed",
+     "error": null
+    },
+    {
+     "index": 2,
+     "name": "pm.expect(null).to.be.null",
+     "status": "passed",
+     "error": null
+    },
+    {
+     "index": 3,
+     "name": "pm.expect(1).to.be.undefined",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected 1 to be undefined"
+     }
+    },
+    {
+     "index": 4,
+     "name": "pm.expect(undefined).to.exist",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected undefined to exist"
+     }
+    },
+    {
+     "index": 5,
+     "name": "pm.expect('').to.be.empty",
+     "status": "passed",
+     "error": null
+    },
+    {
+     "index": 6,
+     "name": "pm.expect('x').to.be.empty",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected 'x' to be empty"
+     }
+    },
+    {
+     "index": 7,
+     "name": "pm.expect(true).to.be.false",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected true to be false"
+     }
+    },
+    {
+     "index": 8,
+     "name": "pm.expect(1).to.be.true",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected 1 to be true"
+     }
+    },
+    {
+     "index": 9,
+     "name": "pm.expect(new Date()).to.be.a('date')",
+     "status": "passed",
+     "error": null
+    }
+   ],
+   "console": [],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": null,
+   "sent": [],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "chai_numbers",
+  "phase": "test",
+  "script": "pm.test(\"pm.expect(5).to.be.above(10)\", () => { pm.expect(5).to.be.above(10); });\npm.test(\"pm.expect(5).to.be.below(1)\", () => { pm.expect(5).to.be.below(1); });\npm.test(\"pm.expect(5).to.be.within(1, 3)\", () => { pm.expect(5).to.be.within(1, 3); });\npm.test(\"pm.expect(5).to.be.at.least(6)\", () => { pm.expect(5).to.be.at.least(6); });\npm.test(\"pm.expect(5).to.be.at.most(4)\", () => { pm.expect(5).to.be.at.most(4); });\npm.test(\"pm.expect(1.5).to.be.closeTo(1, 0.1)\", () => { pm.expect(1.5).to.be.closeTo(1, 0.1); });",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x"
+     ],
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [],
+     "variable": []
+    },
+    "header": [
+     {
+      "key": "User-Agent",
+      "value": "PostmanRuntime/7.57.0",
+      "system": true
+     },
+     {
+      "key": "Accept",
+      "value": "*/*",
+      "system": true
+     },
+     {
+      "key": "Cache-Control",
+      "value": "no-cache",
+      "system": true
+     },
+     {
+      "key": "Postman-Token",
+      "value": "token",
+      "system": true
+     },
+     {
+      "key": "Host",
+      "value": "127.0.0.1:4242",
+      "system": true
+     },
+     {
+      "key": "Accept-Encoding",
+      "value": "gzip, deflate, br",
+      "system": true
+     },
+     {
+      "key": "Connection",
+      "value": "keep-alive",
+      "system": true
+     }
+    ],
+    "method": "GET"
+   },
+   "cookies": [],
+   "response": {
+    "status": 200,
+    "reason": "OK",
+    "headers": [
+     [
+      "Content-Type",
+      "application/json"
+     ],
+     [
+      "Content-Length",
+      "11"
+     ]
+    ],
+    "bodyBase64": "eyJvayI6dHJ1ZX0=",
+    "timeMs": 12
+   }
+  },
+  "replies": {},
+  "expected": {
+   "tests": [
+    {
+     "index": 0,
+     "name": "pm.expect(5).to.be.above(10)",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected 5 to be above 10"
+     }
+    },
+    {
+     "index": 1,
+     "name": "pm.expect(5).to.be.below(1)",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected 5 to be below 1"
+     }
+    },
+    {
+     "index": 2,
+     "name": "pm.expect(5).to.be.within(1, 3)",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected 5 to be within 1..3"
+     }
+    },
+    {
+     "index": 3,
+     "name": "pm.expect(5).to.be.at.least(6)",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected 5 to be at least 6"
+     }
+    },
+    {
+     "index": 4,
+     "name": "pm.expect(5).to.be.at.most(4)",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected 5 to be at most 4"
+     }
+    },
+    {
+     "index": 5,
+     "name": "pm.expect(1.5).to.be.closeTo(1, 0.1)",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected 1.5 to be close to 1 +/- 0.1"
+     }
+    }
+   ],
+   "console": [],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": null,
+   "sent": [],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "chai_objects",
+  "phase": "test",
+  "script": "pm.test(\"pm.expect({ a: 1 }).to.have.property('b')\", () => { pm.expect({ a: 1 }).to.have.property('b'); });\npm.test(\"pm.expect({ a: 1 }).to.have.property('a', 2)\", () => { pm.expect({ a: 1 }).to.have.property('a', 2); });\npm.test(\"pm.expect({ a: { b: 1 } }).to.have.nested.property('a.b', 2)\", () => { pm.expect({ a: { b: 1 } }).to.have.nested.property('a.b', 2); });\npm.test(\"pm.expect({ a: 1 }).to.have.all.keys('a', 'b')\", () => { pm.expect({ a: 1 }).to.have.all.keys('a', 'b'); });\npm.test(\"pm.expect({ a: 1 }).to.have.any.keys('b', 'c')\", () => { pm.expect({ a: 1 }).to.have.any.keys('b', 'c'); });\npm.test(\"pm.expect({ a: 1, b: 2 }).to.include({ a: 3 })\", () => { pm.expect({ a: 1, b: 2 }).to.include({ a: 3 }); });\npm.test(\"pm.expect({ a: 1 }).to.not.have.property('a')\", () => { pm.expect({ a: 1 }).to.not.have.property('a'); });\npm.test(\"pm.expect({ a: { b: 1 } }).to.deep.include({ a: { b: 2 } })\", () => { pm.expect({ a: { b: 1 } }).to.deep.include({ a: { b: 2 } }); });",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x"
+     ],
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [],
+     "variable": []
+    },
+    "header": [
+     {
+      "key": "User-Agent",
+      "value": "PostmanRuntime/7.57.0",
+      "system": true
+     },
+     {
+      "key": "Accept",
+      "value": "*/*",
+      "system": true
+     },
+     {
+      "key": "Cache-Control",
+      "value": "no-cache",
+      "system": true
+     },
+     {
+      "key": "Postman-Token",
+      "value": "token",
+      "system": true
+     },
+     {
+      "key": "Host",
+      "value": "127.0.0.1:4242",
+      "system": true
+     },
+     {
+      "key": "Accept-Encoding",
+      "value": "gzip, deflate, br",
+      "system": true
+     },
+     {
+      "key": "Connection",
+      "value": "keep-alive",
+      "system": true
+     }
+    ],
+    "method": "GET"
+   },
+   "cookies": [],
+   "response": {
+    "status": 200,
+    "reason": "OK",
+    "headers": [
+     [
+      "Content-Type",
+      "application/json"
+     ],
+     [
+      "Content-Length",
+      "11"
+     ]
+    ],
+    "bodyBase64": "eyJvayI6dHJ1ZX0=",
+    "timeMs": 12
+   }
+  },
+  "replies": {},
+  "expected": {
+   "tests": [
+    {
+     "index": 0,
+     "name": "pm.expect({ a: 1 }).to.have.property('b')",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected { a: 1 } to have property 'b'"
+     }
+    },
+    {
+     "index": 1,
+     "name": "pm.expect({ a: 1 }).to.have.property('a', 2)",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected { a: 1 } to have property 'a' of 2, but got 1"
+     }
+    },
+    {
+     "index": 2,
+     "name": "pm.expect({ a: { b: 1 } }).to.have.nested.property('a.b', 2)",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected { a: { b: 1 } } to have nested property 'a.b' of 2, but got 1"
+     }
+    },
+    {
+     "index": 3,
+     "name": "pm.expect({ a: 1 }).to.have.all.keys('a', 'b')",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected { a: 1 } to have keys 'a', and 'b'"
+     }
+    },
+    {
+     "index": 4,
+     "name": "pm.expect({ a: 1 }).to.have.any.keys('b', 'c')",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected { a: 1 } to have keys 'b', or 'c'"
+     }
+    },
+    {
+     "index": 5,
+     "name": "pm.expect({ a: 1, b: 2 }).to.include({ a: 3 })",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected { a: 1, b: 2 } to have property 'a' of 3, but got 1"
+     }
+    },
+    {
+     "index": 6,
+     "name": "pm.expect({ a: 1 }).to.not.have.property('a')",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected { a: 1 } to not have property 'a'"
+     }
+    },
+    {
+     "index": 7,
+     "name": "pm.expect({ a: { b: 1 } }).to.deep.include({ a: { b: 2 } })",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected { a: { b: 1 } } to have deep property 'a' of { b: 2 }, but got { b: 1 }"
+     }
+    }
+   ],
+   "console": [],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": null,
+   "sent": [],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "chai_throws",
+  "phase": "test",
+  "script": "pm.test(\"pm.expect(() => {}).to.throw()\", () => { pm.expect(() => {}).to.throw(); });\npm.test(\"pm.expect(() => { throw new Error('boom'); }).to.throw('bang')\", () => { pm.expect(() => { throw new Error('boom'); }).to.throw('bang'); });\npm.test(\"pm.expect(() => { throw new TypeError('x'); }).to.throw(TypeError)\", () => { pm.expect(() => { throw new TypeError('x'); }).to.throw(TypeError); });\npm.test(\"pm.expect(() => { throw new Error('x'); }).to.throw(TypeError)\", () => { pm.expect(() => { throw new Error('x'); }).to.throw(TypeError); });",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x"
+     ],
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [],
+     "variable": []
+    },
+    "header": [
+     {
+      "key": "User-Agent",
+      "value": "PostmanRuntime/7.57.0",
+      "system": true
+     },
+     {
+      "key": "Accept",
+      "value": "*/*",
+      "system": true
+     },
+     {
+      "key": "Cache-Control",
+      "value": "no-cache",
+      "system": true
+     },
+     {
+      "key": "Postman-Token",
+      "value": "token",
+      "system": true
+     },
+     {
+      "key": "Host",
+      "value": "127.0.0.1:4242",
+      "system": true
+     },
+     {
+      "key": "Accept-Encoding",
+      "value": "gzip, deflate, br",
+      "system": true
+     },
+     {
+      "key": "Connection",
+      "value": "keep-alive",
+      "system": true
+     }
+    ],
+    "method": "GET"
+   },
+   "cookies": [],
+   "response": {
+    "status": 200,
+    "reason": "OK",
+    "headers": [
+     [
+      "Content-Type",
+      "application/json"
+     ],
+     [
+      "Content-Length",
+      "11"
+     ]
+    ],
+    "bodyBase64": "eyJvayI6dHJ1ZX0=",
+    "timeMs": 12
+   }
+  },
+  "replies": {},
+  "expected": {
+   "tests": [
+    {
+     "index": 0,
+     "name": "pm.expect(() => {}).to.throw()",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected [Function] to throw an error"
+     }
+    },
+    {
+     "index": 1,
+     "name": "pm.expect(() => { throw new Error('boom'); }).to.throw('bang')",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected [Function] to throw error including 'bang' but got 'boom'"
+     }
+    },
+    {
+     "index": 2,
+     "name": "pm.expect(() => { throw new TypeError('x'); }).to.throw(TypeError)",
+     "status": "passed",
+     "error": null
+    },
+    {
+     "index": 3,
+     "name": "pm.expect(() => { throw new Error('x'); }).to.throw(TypeError)",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected [Function] to throw 'TypeError' but 'Error: x' was thrown"
+     }
+    }
+   ],
+   "console": [],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": null,
+   "sent": [],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "chai_custom_message",
+  "phase": "test",
+  "script": "pm.test(\"pm.expect(1, 'my text').to.equal(2)\", () => { pm.expect(1, 'my text').to.equal(2); });\npm.test(\"pm.expect.fail('failed on purpose')\", () => { pm.expect.fail('failed on purpose'); });\npm.test(\"pm.expect(1).to.equal(2, 'inline')\", () => { pm.expect(1).to.equal(2, 'inline'); });",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x"
+     ],
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [],
+     "variable": []
+    },
+    "header": [
+     {
+      "key": "User-Agent",
+      "value": "PostmanRuntime/7.57.0",
+      "system": true
+     },
+     {
+      "key": "Accept",
+      "value": "*/*",
+      "system": true
+     },
+     {
+      "key": "Cache-Control",
+      "value": "no-cache",
+      "system": true
+     },
+     {
+      "key": "Postman-Token",
+      "value": "token",
+      "system": true
+     },
+     {
+      "key": "Host",
+      "value": "127.0.0.1:4242",
+      "system": true
+     },
+     {
+      "key": "Accept-Encoding",
+      "value": "gzip, deflate, br",
+      "system": true
+     },
+     {
+      "key": "Connection",
+      "value": "keep-alive",
+      "system": true
+     }
+    ],
+    "method": "GET"
+   },
+   "cookies": [],
+   "response": {
+    "status": 200,
+    "reason": "OK",
+    "headers": [
+     [
+      "Content-Type",
+      "application/json"
+     ],
+     [
+      "Content-Length",
+      "11"
+     ]
+    ],
+    "bodyBase64": "eyJvayI6dHJ1ZX0=",
+    "timeMs": 12
+   }
+  },
+  "replies": {},
+  "expected": {
+   "tests": [
+    {
+     "index": 0,
+     "name": "pm.expect(1, 'my text').to.equal(2)",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "my text: expected 1 to equal 2"
+     }
+    },
+    {
+     "index": 1,
+     "name": "pm.expect.fail('failed on purpose')",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "failed on purpose"
+     }
+    },
+    {
+     "index": 2,
+     "name": "pm.expect(1).to.equal(2, 'inline')",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "inline: expected 1 to equal 2"
+     }
+    }
+   ],
+   "console": [],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": null,
+   "sent": [],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "chai_typo_is_reported",
+  "phase": "test",
+  "script": "pm.test(\"pm.expect(1).to.be.tru\", () => { pm.expect(1).to.be.tru; });\npm.test(\"pm.expect(1).to.eqaul(1)\", () => { pm.expect(1).to.eqaul(1); });",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x"
+     ],
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [],
+     "variable": []
+    },
+    "header": [
+     {
+      "key": "User-Agent",
+      "value": "PostmanRuntime/7.57.0",
+      "system": true
+     },
+     {
+      "key": "Accept",
+      "value": "*/*",
+      "system": true
+     },
+     {
+      "key": "Cache-Control",
+      "value": "no-cache",
+      "system": true
+     },
+     {
+      "key": "Postman-Token",
+      "value": "token",
+      "system": true
+     },
+     {
+      "key": "Host",
+      "value": "127.0.0.1:4242",
+      "system": true
+     },
+     {
+      "key": "Accept-Encoding",
+      "value": "gzip, deflate, br",
+      "system": true
+     },
+     {
+      "key": "Connection",
+      "value": "keep-alive",
+      "system": true
+     }
+    ],
+    "method": "GET"
+   },
+   "cookies": [],
+   "response": {
+    "status": 200,
+    "reason": "OK",
+    "headers": [
+     [
+      "Content-Type",
+      "application/json"
+     ],
+     [
+      "Content-Length",
+      "11"
+     ]
+    ],
+    "bodyBase64": "eyJvayI6dHJ1ZX0=",
+    "timeMs": 12
+   }
+  },
+  "replies": {},
+  "expected": {
+   "tests": [
+    {
+     "index": 0,
+     "name": "pm.expect(1).to.be.tru",
+     "status": "failed",
+     "error": {
+      "name": "Error",
+      "message": "Invalid Chai property: tru. Did you mean \"true\"?"
+     }
+    },
+    {
+     "index": 1,
+     "name": "pm.expect(1).to.eqaul(1)",
+     "status": "failed",
+     "error": {
+      "name": "Error",
+      "message": "Invalid Chai property: eqaul. Did you mean \"equal\"?"
+     }
+    }
+   ],
+   "console": [],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": null,
+   "sent": [],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "chai_long_values_are_cut",
+  "phase": "test",
+  "script": "pm.test(\"pm.expect({ aaaaaaaaaaaa: 1, bbbbbbbbbbbbbb: 2, cccccccccccc: 3, dddddddddd: 4 }).to.eql({})\", () => { pm.expect({ aaaaaaaaaaaa: 1, bbbbbbbbbbbbbb: 2, cccccccccccc: 3, dddddddddd: 4 }).to.eql({}); });\npm.test(\"pm.expect('x'.repeat(200)).to.equal('y')\", () => { pm.expect('x'.repeat(200)).to.equal('y'); });",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x"
+     ],
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [],
+     "variable": []
+    },
+    "header": [
+     {
+      "key": "User-Agent",
+      "value": "PostmanRuntime/7.57.0",
+      "system": true
+     },
+     {
+      "key": "Accept",
+      "value": "*/*",
+      "system": true
+     },
+     {
+      "key": "Cache-Control",
+      "value": "no-cache",
+      "system": true
+     },
+     {
+      "key": "Postman-Token",
+      "value": "token",
+      "system": true
+     },
+     {
+      "key": "Host",
+      "value": "127.0.0.1:4242",
+      "system": true
+     },
+     {
+      "key": "Accept-Encoding",
+      "value": "gzip, deflate, br",
+      "system": true
+     },
+     {
+      "key": "Connection",
+      "value": "keep-alive",
+      "system": true
+     }
+    ],
+    "method": "GET"
+   },
+   "cookies": [],
+   "response": {
+    "status": 200,
+    "reason": "OK",
+    "headers": [
+     [
+      "Content-Type",
+      "application/json"
+     ],
+     [
+      "Content-Length",
+      "11"
+     ]
+    ],
+    "bodyBase64": "eyJvayI6dHJ1ZX0=",
+    "timeMs": 12
+   }
+  },
+  "replies": {},
+  "expected": {
+   "tests": [
+    {
+     "index": 0,
+     "name": "pm.expect({ aaaaaaaaaaaa: 1, bbbbbbbbbbbbbb: 2, cccccccccccc: 3, dddddddddd: 4 }).to.eql({})",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected { aaaaaaaaaaaa: 1, …(3) } to deeply equal {}"
+     }
+    },
+    {
+     "index": 1,
+     "name": "pm.expect('x'.repeat(200)).to.equal('y')",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…' to equal 'y'"
+     }
+    }
+   ],
+   "console": [],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": null,
+   "sent": [],
+   "next": null,
+   "visualizer": null
+  }
+ }
+]

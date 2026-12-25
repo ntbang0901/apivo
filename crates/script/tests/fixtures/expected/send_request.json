@@ -1,0 +1,3008 @@
+[
+ {
+  "name": "callback_gets_response_and_cookies",
+  "phase": "test",
+  "script": "pm.sendRequest('http://127.0.0.1:4242/j', (error, response, info) => {\n  console.log(error, response.code, response.json(), response.headers.get('x-a'));\n  console.log(info.cookies.count(), info.cookies.get('sid'), info.cookies.get('two'));\n});\nconsole.log('sync');",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x"
+     ],
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [],
+     "variable": []
+    },
+    "header": [
+     {
+      "key": "User-Agent",
+      "value": "PostmanRuntime/7.57.0",
+      "system": true
+     },
+     {
+      "key": "Accept",
+      "value": "*/*",
+      "system": true
+     },
+     {
+      "key": "Cache-Control",
+      "value": "no-cache",
+      "system": true
+     },
+     {
+      "key": "Postman-Token",
+      "value": "token",
+      "system": true
+     },
+     {
+      "key": "Host",
+      "value": "127.0.0.1:4242",
+      "system": true
+     },
+     {
+      "key": "Accept-Encoding",
+      "value": "gzip, deflate, br",
+      "system": true
+     },
+     {
+      "key": "Connection",
+      "value": "keep-alive",
+      "system": true
+     }
+    ],
+    "method": "GET"
+   },
+   "cookies": [],
+   "response": {
+    "status": 200,
+    "reason": "OK",
+    "headers": [
+     [
+      "Content-Type",
+      "application/json"
+     ],
+     [
+      "Content-Length",
+      "11"
+     ]
+    ],
+    "bodyBase64": "eyJvayI6dHJ1ZX0=",
+    "timeMs": 12
+   }
+  },
+  "replies": {
+   "/j": {
+    "status": 201,
+    "reason": "Created",
+    "headers": [
+     [
+      "Content-Type",
+      "application/json"
+     ],
+     [
+      "X-A",
+      "1"
+     ],
+     [
+      "Set-Cookie",
+      "sid=abc; Path=/; HttpOnly"
+     ],
+     [
+      "Set-Cookie",
+      "two=2"
+     ],
+     [
+      "Content-Length",
+      "7"
+     ]
+    ],
+    "bodyBase64": "eyJhIjoxfQ=="
+   },
+   "/404": {
+    "status": 404,
+    "reason": "Not Found",
+    "headers": [
+     [
+      "Content-Length",
+      "4"
+     ]
+    ],
+    "bodyBase64": "bm9wZQ=="
+   }
+  },
+  "expected": {
+   "tests": [],
+   "console": [
+    [
+     "log",
+     "sync"
+    ],
+    [
+     "log",
+     null,
+     201,
+     {
+      "a": 1
+     },
+     "1"
+    ],
+    [
+     "log",
+     2,
+     "abc",
+     "2"
+    ]
+   ],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": null,
+   "sent": [
+    {
+     "url": {
+      "protocol": "http",
+      "port": "4242",
+      "path": [
+       "j"
+      ],
+      "host": [
+       "127",
+       "0",
+       "0",
+       "1"
+      ],
+      "query": [],
+      "variable": []
+     },
+     "method": "GET"
+    }
+   ],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "promise",
+  "phase": "test",
+  "script": "const r = await pm.sendRequest('http://127.0.0.1:4242/404');\nconsole.log(r.code, r.text(), r.status, r.responseSize, typeof r.responseTime);",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x"
+     ],
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [],
+     "variable": []
+    },
+    "header": [
+     {
+      "key": "User-Agent",
+      "value": "PostmanRuntime/7.57.0",
+      "system": true
+     },
+     {
+      "key": "Accept",
+      "value": "*/*",
+      "system": true
+     },
+     {
+      "key": "Cache-Control",
+      "value": "no-cache",
+      "system": true
+     },
+     {
+      "key": "Postman-Token",
+      "value": "token",
+      "system": true
+     },
+     {
+      "key": "Host",
+      "value": "127.0.0.1:4242",
+      "system": true
+     },
+     {
+      "key": "Accept-Encoding",
+      "value": "gzip, deflate, br",
+      "system": true
+     },
+     {
+      "key": "Connection",
+      "value": "keep-alive",
+      "system": true
+     }
+    ],
+    "method": "GET"
+   },
+   "cookies": [],
+   "response": {
+    "status": 200,
+    "reason": "OK",
+    "headers": [
+     [
+      "Content-Type",
+      "application/json"
+     ],
+     [
+      "Content-Length",
+      "11"
+     ]
+    ],
+    "bodyBase64": "eyJvayI6dHJ1ZX0=",
+    "timeMs": 12
+   }
+  },
+  "replies": {
+   "/j": {
+    "status": 201,
+    "reason": "Created",
+    "headers": [
+     [
+      "Content-Type",
+      "application/json"
+     ],
+     [
+      "X-A",
+      "1"
+     ],
+     [
+      "Set-Cookie",
+      "sid=abc; Path=/; HttpOnly"
+     ],
+     [
+      "Set-Cookie",
+      "two=2"
+     ],
+     [
+      "Content-Length",
+      "7"
+     ]
+    ],
+    "bodyBase64": "eyJhIjoxfQ=="
+   },
+   "/404": {
+    "status": 404,
+    "reason": "Not Found",
+    "headers": [
+     [
+      "Content-Length",
+      "4"
+     ]
+    ],
+    "bodyBase64": "bm9wZQ=="
+   }
+  },
+  "expected": {
+   "tests": [],
+   "console": [
+    [
+     "log",
+     404,
+     "nope",
+     "Not Found",
+     4,
+     "number"
+    ]
+   ],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": null,
+   "sent": [
+    {
+     "url": {
+      "protocol": "http",
+      "port": "4242",
+      "path": [
+       "404"
+      ],
+      "host": [
+       "127",
+       "0",
+       "0",
+       "1"
+      ],
+      "query": [],
+      "variable": []
+     },
+     "method": "GET"
+    }
+   ],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "returns_pm_with_a_callback",
+  "phase": "test",
+  "script": "console.log(pm.sendRequest('http://127.0.0.1:4242/j', () => {}) === pm);",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x"
+     ],
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [],
+     "variable": []
+    },
+    "header": [
+     {
+      "key": "User-Agent",
+      "value": "PostmanRuntime/7.57.0",
+      "system": true
+     },
+     {
+      "key": "Accept",
+      "value": "*/*",
+      "system": true
+     },
+     {
+      "key": "Cache-Control",
+      "value": "no-cache",
+      "system": true
+     },
+     {
+      "key": "Postman-Token",
+      "value": "token",
+      "system": true
+     },
+     {
+      "key": "Host",
+      "value": "127.0.0.1:4242",
+      "system": true
+     },
+     {
+      "key": "Accept-Encoding",
+      "value": "gzip, deflate, br",
+      "system": true
+     },
+     {
+      "key": "Connection",
+      "value": "keep-alive",
+      "system": true
+     }
+    ],
+    "method": "GET"
+   },
+   "cookies": [],
+   "response": {
+    "status": 200,
+    "reason": "OK",
+    "headers": [
+     [
+      "Content-Type",
+      "application/json"
+     ],
+     [
+      "Content-Length",
+      "11"
+     ]
+    ],
+    "bodyBase64": "eyJvayI6dHJ1ZX0=",
+    "timeMs": 12
+   }
+  },
+  "replies": {
+   "/j": {
+    "status": 201,
+    "reason": "Created",
+    "headers": [
+     [
+      "Content-Type",
+      "application/json"
+     ],
+     [
+      "X-A",
+      "1"
+     ],
+     [
+      "Set-Cookie",
+      "sid=abc; Path=/; HttpOnly"
+     ],
+     [
+      "Set-Cookie",
+      "two=2"
+     ],
+     [
+      "Content-Length",
+      "7"
+     ]
+    ],
+    "bodyBase64": "eyJhIjoxfQ=="
+   },
+   "/404": {
+    "status": 404,
+    "reason": "Not Found",
+    "headers": [
+     [
+      "Content-Length",
+      "4"
+     ]
+    ],
+    "bodyBase64": "bm9wZQ=="
+   }
+  },
+  "expected": {
+   "tests": [],
+   "console": [
+    [
+     "log",
+     true
+    ]
+   ],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": null,
+   "sent": [
+    {
+     "url": {
+      "protocol": "http",
+      "port": "4242",
+      "path": [
+       "j"
+      ],
+      "host": [
+       "127",
+       "0",
+       "0",
+       "1"
+      ],
+      "query": [],
+      "variable": []
+     },
+     "method": "GET"
+    }
+   ],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "connection_error",
+  "phase": "test",
+  "script": "try { await pm.sendRequest('http://127.0.0.1:1/'); } catch (e) { console.log(e.name, e.message, e.code); }\npm.sendRequest('http://127.0.0.1:1/', (e, r) => console.log(e.message, r));",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x"
+     ],
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [],
+     "variable": []
+    },
+    "header": [
+     {
+      "key": "User-Agent",
+      "value": "PostmanRuntime/7.57.0",
+      "system": true
+     },
+     {
+      "key": "Accept",
+      "value": "*/*",
+      "system": true
+     },
+     {
+      "key": "Cache-Control",
+      "value": "no-cache",
+      "system": true
+     },
+     {
+      "key": "Postman-Token",
+      "value": "token",
+      "system": true
+     },
+     {
+      "key": "Host",
+      "value": "127.0.0.1:4242",
+      "system": true
+     },
+     {
+      "key": "Accept-Encoding",
+      "value": "gzip, deflate, br",
+      "system": true
+     },
+     {
+      "key": "Connection",
+      "value": "keep-alive",
+      "system": true
+     }
+    ],
+    "method": "GET"
+   },
+   "cookies": [],
+   "response": {
+    "status": 200,
+    "reason": "OK",
+    "headers": [
+     [
+      "Content-Type",
+      "application/json"
+     ],
+     [
+      "Content-Length",
+      "11"
+     ]
+    ],
+    "bodyBase64": "eyJvayI6dHJ1ZX0=",
+    "timeMs": 12
+   }
+  },
+  "replies": {},
+  "expected": {
+   "tests": [],
+   "console": [
+    [
+     "log",
+     "Error",
+     "connect ECONNREFUSED 127.0.0.1:1",
+     "ECONNREFUSED"
+    ],
+    [
+     "log",
+     "connect ECONNREFUSED 127.0.0.1:1",
+     "undefined"
+    ]
+   ],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": null,
+   "sent": [
+    {
+     "url": {
+      "protocol": "http",
+      "port": "1",
+      "path": [
+       ""
+      ],
+      "host": [
+       "127",
+       "0",
+       "0",
+       "1"
+      ],
+      "query": [],
+      "variable": []
+     },
+     "method": "GET"
+    },
+    {
+     "url": {
+      "protocol": "http",
+      "port": "1",
+      "path": [
+       ""
+      ],
+      "host": [
+       "127",
+       "0",
+       "0",
+       "1"
+      ],
+      "query": [],
+      "variable": []
+     },
+     "method": "GET"
+    }
+   ],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "object_with_raw_json",
+  "phase": "test",
+  "script": "pm.sendRequest({ url: 'http://127.0.0.1:4242/j', method: 'POST', header: { 'Content-Type': 'application/json', 'X-B': '2' }, body: { mode: 'raw', raw: JSON.stringify({ q: 1 }) } }, (e, r) => console.log(e, r.code));",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x"
+     ],
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [],
+     "variable": []
+    },
+    "header": [
+     {
+      "key": "User-Agent",
+      "value": "PostmanRuntime/7.57.0",
+      "system": true
+     },
+     {
+      "key": "Accept",
+      "value": "*/*",
+      "system": true
+     },
+     {
+      "key": "Cache-Control",
+      "value": "no-cache",
+      "system": true
+     },
+     {
+      "key": "Postman-Token",
+      "value": "token",
+      "system": true
+     },
+     {
+      "key": "Host",
+      "value": "127.0.0.1:4242",
+      "system": true
+     },
+     {
+      "key": "Accept-Encoding",
+      "value": "gzip, deflate, br",
+      "system": true
+     },
+     {
+      "key": "Connection",
+      "value": "keep-alive",
+      "system": true
+     }
+    ],
+    "method": "GET"
+   },
+   "cookies": [],
+   "response": {
+    "status": 200,
+    "reason": "OK",
+    "headers": [
+     [
+      "Content-Type",
+      "application/json"
+     ],
+     [
+      "Content-Length",
+      "11"
+     ]
+    ],
+    "bodyBase64": "eyJvayI6dHJ1ZX0=",
+    "timeMs": 12
+   }
+  },
+  "replies": {
+   "/j": {
+    "status": 201,
+    "reason": "Created",
+    "headers": [
+     [
+      "Content-Type",
+      "application/json"
+     ],
+     [
+      "X-A",
+      "1"
+     ],
+     [
+      "Set-Cookie",
+      "sid=abc; Path=/; HttpOnly"
+     ],
+     [
+      "Set-Cookie",
+      "two=2"
+     ],
+     [
+      "Content-Length",
+      "7"
+     ]
+    ],
+    "bodyBase64": "eyJhIjoxfQ=="
+   },
+   "/404": {
+    "status": 404,
+    "reason": "Not Found",
+    "headers": [
+     [
+      "Content-Length",
+      "4"
+     ]
+    ],
+    "bodyBase64": "bm9wZQ=="
+   }
+  },
+  "expected": {
+   "tests": [],
+   "console": [
+    [
+     "log",
+     null,
+     201
+    ]
+   ],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": null,
+   "sent": [
+    {
+     "url": {
+      "protocol": "http",
+      "port": "4242",
+      "path": [
+       "j"
+      ],
+      "host": [
+       "127",
+       "0",
+       "0",
+       "1"
+      ],
+      "query": [],
+      "variable": []
+     },
+     "header": [
+      {
+       "key": "Content-Type",
+       "value": "application/json"
+      },
+      {
+       "key": "X-B",
+       "value": "2"
+      }
+     ],
+     "method": "POST",
+     "body": {
+      "mode": "raw",
+      "raw": "{\"q\":1}"
+     }
+    }
+   ],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "object_with_header_list",
+  "phase": "test",
+  "script": "await pm.sendRequest({ url: 'http://127.0.0.1:4242/j', method: 'PUT', header: [{ key: 'A', value: 'b' }], body: { mode: 'urlencoded', urlencoded: [{ key: 'x', value: '1 2' }] } });",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x"
+     ],
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [],
+     "variable": []
+    },
+    "header": [
+     {
+      "key": "User-Agent",
+      "value": "PostmanRuntime/7.57.0",
+      "system": true
+     },
+     {
+      "key": "Accept",
+      "value": "*/*",
+      "system": true
+     },
+     {
+      "key": "Cache-Control",
+      "value": "no-cache",
+      "system": true
+     },
+     {
+      "key": "Postman-Token",
+      "value": "token",
+      "system": true
+     },
+     {
+      "key": "Host",
+      "value": "127.0.0.1:4242",
+      "system": true
+     },
+     {
+      "key": "Accept-Encoding",
+      "value": "gzip, deflate, br",
+      "system": true
+     },
+     {
+      "key": "Connection",
+      "value": "keep-alive",
+      "system": true
+     }
+    ],
+    "method": "GET"
+   },
+   "cookies": [],
+   "response": {
+    "status": 200,
+    "reason": "OK",
+    "headers": [
+     [
+      "Content-Type",
+      "application/json"
+     ],
+     [
+      "Content-Length",
+      "11"
+     ]
+    ],
+    "bodyBase64": "eyJvayI6dHJ1ZX0=",
+    "timeMs": 12
+   }
+  },
+  "replies": {
+   "/j": {
+    "status": 201,
+    "reason": "Created",
+    "headers": [
+     [
+      "Content-Type",
+      "application/json"
+     ],
+     [
+      "X-A",
+      "1"
+     ],
+     [
+      "Set-Cookie",
+      "sid=abc; Path=/; HttpOnly"
+     ],
+     [
+      "Set-Cookie",
+      "two=2"
+     ],
+     [
+      "Content-Length",
+      "7"
+     ]
+    ],
+    "bodyBase64": "eyJhIjoxfQ=="
+   },
+   "/404": {
+    "status": 404,
+    "reason": "Not Found",
+    "headers": [
+     [
+      "Content-Length",
+      "4"
+     ]
+    ],
+    "bodyBase64": "bm9wZQ=="
+   }
+  },
+  "expected": {
+   "tests": [],
+   "console": [],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": null,
+   "sent": [
+    {
+     "url": {
+      "protocol": "http",
+      "port": "4242",
+      "path": [
+       "j"
+      ],
+      "host": [
+       "127",
+       "0",
+       "0",
+       "1"
+      ],
+      "query": [],
+      "variable": []
+     },
+     "header": [
+      {
+       "key": "A",
+       "value": "b"
+      }
+     ],
+     "method": "PUT",
+     "body": {
+      "mode": "urlencoded",
+      "urlencoded": [
+       {
+        "key": "x",
+        "value": "1 2"
+       }
+      ]
+     }
+    }
+   ],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "object_with_header_text",
+  "phase": "test",
+  "script": "await pm.sendRequest({ url: 'http://127.0.0.1:4242/j', method: 'post', header: 'H1: v1\\nH2: v2', body: 'plain' });",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x"
+     ],
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [],
+     "variable": []
+    },
+    "header": [
+     {
+      "key": "User-Agent",
+      "value": "PostmanRuntime/7.57.0",
+      "system": true
+     },
+     {
+      "key": "Accept",
+      "value": "*/*",
+      "system": true
+     },
+     {
+      "key": "Cache-Control",
+      "value": "no-cache",
+      "system": true
+     },
+     {
+      "key": "Postman-Token",
+      "value": "token",
+      "system": true
+     },
+     {
+      "key": "Host",
+      "value": "127.0.0.1:4242",
+      "system": true
+     },
+     {
+      "key": "Accept-Encoding",
+      "value": "gzip, deflate, br",
+      "system": true
+     },
+     {
+      "key": "Connection",
+      "value": "keep-alive",
+      "system": true
+     }
+    ],
+    "method": "GET"
+   },
+   "cookies": [],
+   "response": {
+    "status": 200,
+    "reason": "OK",
+    "headers": [
+     [
+      "Content-Type",
+      "application/json"
+     ],
+     [
+      "Content-Length",
+      "11"
+     ]
+    ],
+    "bodyBase64": "eyJvayI6dHJ1ZX0=",
+    "timeMs": 12
+   }
+  },
+  "replies": {
+   "/j": {
+    "status": 201,
+    "reason": "Created",
+    "headers": [
+     [
+      "Content-Type",
+      "application/json"
+     ],
+     [
+      "X-A",
+      "1"
+     ],
+     [
+      "Set-Cookie",
+      "sid=abc; Path=/; HttpOnly"
+     ],
+     [
+      "Set-Cookie",
+      "two=2"
+     ],
+     [
+      "Content-Length",
+      "7"
+     ]
+    ],
+    "bodyBase64": "eyJhIjoxfQ=="
+   },
+   "/404": {
+    "status": 404,
+    "reason": "Not Found",
+    "headers": [
+     [
+      "Content-Length",
+      "4"
+     ]
+    ],
+    "bodyBase64": "bm9wZQ=="
+   }
+  },
+  "expected": {
+   "tests": [],
+   "console": [],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": null,
+   "sent": [
+    {
+     "url": {
+      "protocol": "http",
+      "port": "4242",
+      "path": [
+       "j"
+      ],
+      "host": [
+       "127",
+       "0",
+       "0",
+       "1"
+      ],
+      "query": [],
+      "variable": []
+     },
+     "header": [
+      {
+       "key": "H1",
+       "value": "v1"
+      },
+      {
+       "key": "H2",
+       "value": "v2"
+      }
+     ],
+     "method": "POST",
+     "body": {
+      "mode": "raw",
+      "raw": "plain"
+     }
+    }
+   ],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "headers_key_is_not_a_request_field",
+  "phase": "test",
+  "script": "await pm.sendRequest({ url: 'http://127.0.0.1:4242/j', headers: { Z: '1' } });",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x"
+     ],
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [],
+     "variable": []
+    },
+    "header": [
+     {
+      "key": "User-Agent",
+      "value": "PostmanRuntime/7.57.0",
+      "system": true
+     },
+     {
+      "key": "Accept",
+      "value": "*/*",
+      "system": true
+     },
+     {
+      "key": "Cache-Control",
+      "value": "no-cache",
+      "system": true
+     },
+     {
+      "key": "Postman-Token",
+      "value": "token",
+      "system": true
+     },
+     {
+      "key": "Host",
+      "value": "127.0.0.1:4242",
+      "system": true
+     },
+     {
+      "key": "Accept-Encoding",
+      "value": "gzip, deflate, br",
+      "system": true
+     },
+     {
+      "key": "Connection",
+      "value": "keep-alive",
+      "system": true
+     }
+    ],
+    "method": "GET"
+   },
+   "cookies": [],
+   "response": {
+    "status": 200,
+    "reason": "OK",
+    "headers": [
+     [
+      "Content-Type",
+      "application/json"
+     ],
+     [
+      "Content-Length",
+      "11"
+     ]
+    ],
+    "bodyBase64": "eyJvayI6dHJ1ZX0=",
+    "timeMs": 12
+   }
+  },
+  "replies": {
+   "/j": {
+    "status": 201,
+    "reason": "Created",
+    "headers": [
+     [
+      "Content-Type",
+      "application/json"
+     ],
+     [
+      "X-A",
+      "1"
+     ],
+     [
+      "Set-Cookie",
+      "sid=abc; Path=/; HttpOnly"
+     ],
+     [
+      "Set-Cookie",
+      "two=2"
+     ],
+     [
+      "Content-Length",
+      "7"
+     ]
+    ],
+    "bodyBase64": "eyJhIjoxfQ=="
+   },
+   "/404": {
+    "status": 404,
+    "reason": "Not Found",
+    "headers": [
+     [
+      "Content-Length",
+      "4"
+     ]
+    ],
+    "bodyBase64": "bm9wZQ=="
+   }
+  },
+  "expected": {
+   "tests": [],
+   "console": [],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": null,
+   "sent": [
+    {
+     "url": {
+      "protocol": "http",
+      "port": "4242",
+      "path": [
+       "j"
+      ],
+      "host": [
+       "127",
+       "0",
+       "0",
+       "1"
+      ],
+      "query": [],
+      "variable": []
+     },
+     "method": "GET"
+    }
+   ],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "object_with_formdata",
+  "phase": "test",
+  "script": "await pm.sendRequest({ url: 'http://127.0.0.1:4242/j', method: 'POST', body: { mode: 'formdata', formdata: [{ key: 'f', value: 'v' }] } });",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x"
+     ],
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [],
+     "variable": []
+    },
+    "header": [
+     {
+      "key": "User-Agent",
+      "value": "PostmanRuntime/7.57.0",
+      "system": true
+     },
+     {
+      "key": "Accept",
+      "value": "*/*",
+      "system": true
+     },
+     {
+      "key": "Cache-Control",
+      "value": "no-cache",
+      "system": true
+     },
+     {
+      "key": "Postman-Token",
+      "value": "token",
+      "system": true
+     },
+     {
+      "key": "Host",
+      "value": "127.0.0.1:4242",
+      "system": true
+     },
+     {
+      "key": "Accept-Encoding",
+      "value": "gzip, deflate, br",
+      "system": true
+     },
+     {
+      "key": "Connection",
+      "value": "keep-alive",
+      "system": true
+     }
+    ],
+    "method": "GET"
+   },
+   "cookies": [],
+   "response": {
+    "status": 200,
+    "reason": "OK",
+    "headers": [
+     [
+      "Content-Type",
+      "application/json"
+     ],
+     [
+      "Content-Length",
+      "11"
+     ]
+    ],
+    "bodyBase64": "eyJvayI6dHJ1ZX0=",
+    "timeMs": 12
+   }
+  },
+  "replies": {
+   "/j": {
+    "status": 201,
+    "reason": "Created",
+    "headers": [
+     [
+      "Content-Type",
+      "application/json"
+     ],
+     [
+      "X-A",
+      "1"
+     ],
+     [
+      "Set-Cookie",
+      "sid=abc; Path=/; HttpOnly"
+     ],
+     [
+      "Set-Cookie",
+      "two=2"
+     ],
+     [
+      "Content-Length",
+      "7"
+     ]
+    ],
+    "bodyBase64": "eyJhIjoxfQ=="
+   },
+   "/404": {
+    "status": 404,
+    "reason": "Not Found",
+    "headers": [
+     [
+      "Content-Length",
+      "4"
+     ]
+    ],
+    "bodyBase64": "bm9wZQ=="
+   }
+  },
+  "expected": {
+   "tests": [],
+   "console": [],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": null,
+   "sent": [
+    {
+     "url": {
+      "protocol": "http",
+      "port": "4242",
+      "path": [
+       "j"
+      ],
+      "host": [
+       "127",
+       "0",
+       "0",
+       "1"
+      ],
+      "query": [],
+      "variable": []
+     },
+     "method": "POST",
+     "body": {
+      "mode": "formdata",
+      "formdata": [
+       {
+        "key": "f",
+        "value": "v"
+       }
+      ]
+     }
+    }
+   ],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "object_with_auth",
+  "phase": "test",
+  "script": "await pm.sendRequest({ url: 'http://127.0.0.1:4242/j', auth: { type: 'basic', basic: [{ key: 'username', value: 'u' }, { key: 'password', value: 'p' }] } });",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x"
+     ],
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [],
+     "variable": []
+    },
+    "header": [
+     {
+      "key": "User-Agent",
+      "value": "PostmanRuntime/7.57.0",
+      "system": true
+     },
+     {
+      "key": "Accept",
+      "value": "*/*",
+      "system": true
+     },
+     {
+      "key": "Cache-Control",
+      "value": "no-cache",
+      "system": true
+     },
+     {
+      "key": "Postman-Token",
+      "value": "token",
+      "system": true
+     },
+     {
+      "key": "Host",
+      "value": "127.0.0.1:4242",
+      "system": true
+     },
+     {
+      "key": "Accept-Encoding",
+      "value": "gzip, deflate, br",
+      "system": true
+     },
+     {
+      "key": "Connection",
+      "value": "keep-alive",
+      "system": true
+     }
+    ],
+    "method": "GET"
+   },
+   "cookies": [],
+   "response": {
+    "status": 200,
+    "reason": "OK",
+    "headers": [
+     [
+      "Content-Type",
+      "application/json"
+     ],
+     [
+      "Content-Length",
+      "11"
+     ]
+    ],
+    "bodyBase64": "eyJvayI6dHJ1ZX0=",
+    "timeMs": 12
+   }
+  },
+  "replies": {
+   "/j": {
+    "status": 201,
+    "reason": "Created",
+    "headers": [
+     [
+      "Content-Type",
+      "application/json"
+     ],
+     [
+      "X-A",
+      "1"
+     ],
+     [
+      "Set-Cookie",
+      "sid=abc; Path=/; HttpOnly"
+     ],
+     [
+      "Set-Cookie",
+      "two=2"
+     ],
+     [
+      "Content-Length",
+      "7"
+     ]
+    ],
+    "bodyBase64": "eyJhIjoxfQ=="
+   },
+   "/404": {
+    "status": 404,
+    "reason": "Not Found",
+    "headers": [
+     [
+      "Content-Length",
+      "4"
+     ]
+    ],
+    "bodyBase64": "bm9wZQ=="
+   }
+  },
+  "expected": {
+   "tests": [],
+   "console": [],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": null,
+   "sent": [
+    {
+     "url": {
+      "protocol": "http",
+      "port": "4242",
+      "path": [
+       "j"
+      ],
+      "host": [
+       "127",
+       "0",
+       "0",
+       "1"
+      ],
+      "query": [],
+      "variable": []
+     },
+     "header": [
+      {
+       "key": "Authorization",
+       "value": "Basic dTpw",
+       "system": true
+      }
+     ],
+     "method": "GET",
+     "auth": {
+      "type": "basic",
+      "basic": [
+       {
+        "type": "any",
+        "value": "u",
+        "key": "username"
+       },
+       {
+        "type": "any",
+        "value": "p",
+        "key": "password"
+       }
+      ]
+     }
+    }
+   ],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "object_with_graphql",
+  "phase": "test",
+  "script": "await pm.sendRequest({ url: 'http://127.0.0.1:4242/j', method: 'POST', body: { mode: 'graphql', graphql: { query: '{a}', variables: '{\"b\":1}' } } });",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x"
+     ],
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [],
+     "variable": []
+    },
+    "header": [
+     {
+      "key": "User-Agent",
+      "value": "PostmanRuntime/7.57.0",
+      "system": true
+     },
+     {
+      "key": "Accept",
+      "value": "*/*",
+      "system": true
+     },
+     {
+      "key": "Cache-Control",
+      "value": "no-cache",
+      "system": true
+     },
+     {
+      "key": "Postman-Token",
+      "value": "token",
+      "system": true
+     },
+     {
+      "key": "Host",
+      "value": "127.0.0.1:4242",
+      "system": true
+     },
+     {
+      "key": "Accept-Encoding",
+      "value": "gzip, deflate, br",
+      "system": true
+     },
+     {
+      "key": "Connection",
+      "value": "keep-alive",
+      "system": true
+     }
+    ],
+    "method": "GET"
+   },
+   "cookies": [],
+   "response": {
+    "status": 200,
+    "reason": "OK",
+    "headers": [
+     [
+      "Content-Type",
+      "application/json"
+     ],
+     [
+      "Content-Length",
+      "11"
+     ]
+    ],
+    "bodyBase64": "eyJvayI6dHJ1ZX0=",
+    "timeMs": 12
+   }
+  },
+  "replies": {
+   "/j": {
+    "status": 201,
+    "reason": "Created",
+    "headers": [
+     [
+      "Content-Type",
+      "application/json"
+     ],
+     [
+      "X-A",
+      "1"
+     ],
+     [
+      "Set-Cookie",
+      "sid=abc; Path=/; HttpOnly"
+     ],
+     [
+      "Set-Cookie",
+      "two=2"
+     ],
+     [
+      "Content-Length",
+      "7"
+     ]
+    ],
+    "bodyBase64": "eyJhIjoxfQ=="
+   },
+   "/404": {
+    "status": 404,
+    "reason": "Not Found",
+    "headers": [
+     [
+      "Content-Length",
+      "4"
+     ]
+    ],
+    "bodyBase64": "bm9wZQ=="
+   }
+  },
+  "expected": {
+   "tests": [],
+   "console": [],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": null,
+   "sent": [
+    {
+     "url": {
+      "protocol": "http",
+      "port": "4242",
+      "path": [
+       "j"
+      ],
+      "host": [
+       "127",
+       "0",
+       "0",
+       "1"
+      ],
+      "query": [],
+      "variable": []
+     },
+     "method": "POST",
+     "body": {
+      "mode": "graphql",
+      "graphql": {
+       "query": "{a}",
+       "variables": "{\"b\":1}"
+      }
+     }
+    }
+   ],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "sdk_request",
+  "phase": "test",
+  "script": "const { Request } = require('postman-collection');\nawait pm.sendRequest(new Request('http://127.0.0.1:4242/j?z=1'));",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x"
+     ],
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [],
+     "variable": []
+    },
+    "header": [
+     {
+      "key": "User-Agent",
+      "value": "PostmanRuntime/7.57.0",
+      "system": true
+     },
+     {
+      "key": "Accept",
+      "value": "*/*",
+      "system": true
+     },
+     {
+      "key": "Cache-Control",
+      "value": "no-cache",
+      "system": true
+     },
+     {
+      "key": "Postman-Token",
+      "value": "token",
+      "system": true
+     },
+     {
+      "key": "Host",
+      "value": "127.0.0.1:4242",
+      "system": true
+     },
+     {
+      "key": "Accept-Encoding",
+      "value": "gzip, deflate, br",
+      "system": true
+     },
+     {
+      "key": "Connection",
+      "value": "keep-alive",
+      "system": true
+     }
+    ],
+    "method": "GET"
+   },
+   "cookies": [],
+   "response": {
+    "status": 200,
+    "reason": "OK",
+    "headers": [
+     [
+      "Content-Type",
+      "application/json"
+     ],
+     [
+      "Content-Length",
+      "11"
+     ]
+    ],
+    "bodyBase64": "eyJvayI6dHJ1ZX0=",
+    "timeMs": 12
+   }
+  },
+  "replies": {
+   "/j": {
+    "status": 201,
+    "reason": "Created",
+    "headers": [
+     [
+      "Content-Type",
+      "application/json"
+     ],
+     [
+      "X-A",
+      "1"
+     ],
+     [
+      "Set-Cookie",
+      "sid=abc; Path=/; HttpOnly"
+     ],
+     [
+      "Set-Cookie",
+      "two=2"
+     ],
+     [
+      "Content-Length",
+      "7"
+     ]
+    ],
+    "bodyBase64": "eyJhIjoxfQ=="
+   },
+   "/404": {
+    "status": 404,
+    "reason": "Not Found",
+    "headers": [
+     [
+      "Content-Length",
+      "4"
+     ]
+    ],
+    "bodyBase64": "bm9wZQ=="
+   }
+  },
+  "expected": {
+   "tests": [],
+   "console": [],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": null,
+   "sent": [
+    {
+     "url": {
+      "protocol": "http",
+      "port": "4242",
+      "path": [
+       "j"
+      ],
+      "host": [
+       "127",
+       "0",
+       "0",
+       "1"
+      ],
+      "query": [
+       {
+        "key": "z",
+        "value": "1"
+       }
+      ],
+      "variable": []
+     },
+     "method": "GET"
+    }
+   ],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "variables_are_not_replaced",
+  "phase": "test",
+  "script": "await pm.sendRequest('http://127.0.0.1:4242/j?q={{v}}');\nawait pm.sendRequest(pm.environment.replaceIn('http://127.0.0.1:4242/{{v}}'));",
+  "context": {
+   "scopes": {
+    "environment": [
+     {
+      "key": "v",
+      "value": "j"
+     }
+    ],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x"
+     ],
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [],
+     "variable": []
+    },
+    "header": [
+     {
+      "key": "User-Agent",
+      "value": "PostmanRuntime/7.57.0",
+      "system": true
+     },
+     {
+      "key": "Accept",
+      "value": "*/*",
+      "system": true
+     },
+     {
+      "key": "Cache-Control",
+      "value": "no-cache",
+      "system": true
+     },
+     {
+      "key": "Postman-Token",
+      "value": "token",
+      "system": true
+     },
+     {
+      "key": "Host",
+      "value": "127.0.0.1:4242",
+      "system": true
+     },
+     {
+      "key": "Accept-Encoding",
+      "value": "gzip, deflate, br",
+      "system": true
+     },
+     {
+      "key": "Connection",
+      "value": "keep-alive",
+      "system": true
+     }
+    ],
+    "method": "GET"
+   },
+   "cookies": [],
+   "response": {
+    "status": 200,
+    "reason": "OK",
+    "headers": [
+     [
+      "Content-Type",
+      "application/json"
+     ],
+     [
+      "Content-Length",
+      "11"
+     ]
+    ],
+    "bodyBase64": "eyJvayI6dHJ1ZX0=",
+    "timeMs": 12
+   }
+  },
+  "replies": {
+   "/j": {
+    "status": 201,
+    "reason": "Created",
+    "headers": [
+     [
+      "Content-Type",
+      "application/json"
+     ],
+     [
+      "X-A",
+      "1"
+     ],
+     [
+      "Set-Cookie",
+      "sid=abc; Path=/; HttpOnly"
+     ],
+     [
+      "Set-Cookie",
+      "two=2"
+     ],
+     [
+      "Content-Length",
+      "7"
+     ]
+    ],
+    "bodyBase64": "eyJhIjoxfQ=="
+   },
+   "/404": {
+    "status": 404,
+    "reason": "Not Found",
+    "headers": [
+     [
+      "Content-Length",
+      "4"
+     ]
+    ],
+    "bodyBase64": "bm9wZQ=="
+   }
+  },
+  "expected": {
+   "tests": [],
+   "console": [],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [
+     {
+      "key": "v",
+      "value": "j"
+     }
+    ],
+    "globals": [],
+    "collection": []
+   },
+   "request": null,
+   "sent": [
+    {
+     "url": {
+      "protocol": "http",
+      "port": "4242",
+      "path": [
+       "j"
+      ],
+      "host": [
+       "127",
+       "0",
+       "0",
+       "1"
+      ],
+      "query": [
+       {
+        "key": "q",
+        "value": "{{v}}"
+       }
+      ],
+      "variable": []
+     },
+     "method": "GET"
+    },
+    {
+     "url": {
+      "protocol": "http",
+      "port": "4242",
+      "path": [
+       "j"
+      ],
+      "host": [
+       "127",
+       "0",
+       "0",
+       "1"
+      ],
+      "query": [],
+      "variable": []
+     },
+     "method": "GET"
+    }
+   ],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "nothing_to_request",
+  "phase": "test",
+  "script": "try { await pm.sendRequest(); } catch (e) { console.log(e.message); }\ntry { await pm.sendRequest(''); } catch (e) { console.log(e.message); }\npm.sendRequest(null, (e, r) => console.log(e.message, r));\npm.sendRequest({}, (e, r) => console.log(e.message, r));",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x"
+     ],
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [],
+     "variable": []
+    },
+    "header": [
+     {
+      "key": "User-Agent",
+      "value": "PostmanRuntime/7.57.0",
+      "system": true
+     },
+     {
+      "key": "Accept",
+      "value": "*/*",
+      "system": true
+     },
+     {
+      "key": "Cache-Control",
+      "value": "no-cache",
+      "system": true
+     },
+     {
+      "key": "Postman-Token",
+      "value": "token",
+      "system": true
+     },
+     {
+      "key": "Host",
+      "value": "127.0.0.1:4242",
+      "system": true
+     },
+     {
+      "key": "Accept-Encoding",
+      "value": "gzip, deflate, br",
+      "system": true
+     },
+     {
+      "key": "Connection",
+      "value": "keep-alive",
+      "system": true
+     }
+    ],
+    "method": "GET"
+   },
+   "cookies": [],
+   "response": {
+    "status": 200,
+    "reason": "OK",
+    "headers": [
+     [
+      "Content-Type",
+      "application/json"
+     ],
+     [
+      "Content-Length",
+      "11"
+     ]
+    ],
+    "bodyBase64": "eyJvayI6dHJ1ZX0=",
+    "timeMs": 12
+   }
+  },
+  "replies": {},
+  "expected": {
+   "tests": [],
+   "console": [
+    [
+     "log",
+     "sendrequest: nothing to request"
+    ],
+    [
+     "log",
+     "sendrequest: nothing to request"
+    ],
+    [
+     "log",
+     "sendrequest: nothing to request",
+     "undefined"
+    ],
+    [
+     "log",
+     "runtime: request url is empty",
+     "undefined"
+    ]
+   ],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": null,
+   "sent": [],
+   "next": null,
+   "visualizer": null
+  },
+  "why": "Postman nhờ tầng gửi báo lỗi URL rỗng; ở đây báo luôn, không gọi ra ngoài",
+  "postman": {
+   "sent": [
+    {
+     "url": {
+      "query": [],
+      "variable": []
+     },
+     "method": "GET"
+    }
+   ]
+  }
+ },
+ {
+  "name": "test_inside_callback",
+  "phase": "test",
+  "script": "pm.sendRequest('http://127.0.0.1:4242/j', (e, r) => { pm.test('in cb', () => { pm.expect(e).to.be.null; pm.expect(r).to.have.status(201); pm.expect(r).to.have.header('X-A'); pm.expect(r.json()).to.eql({ a: 2 }); }); });",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x"
+     ],
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [],
+     "variable": []
+    },
+    "header": [
+     {
+      "key": "User-Agent",
+      "value": "PostmanRuntime/7.57.0",
+      "system": true
+     },
+     {
+      "key": "Accept",
+      "value": "*/*",
+      "system": true
+     },
+     {
+      "key": "Cache-Control",
+      "value": "no-cache",
+      "system": true
+     },
+     {
+      "key": "Postman-Token",
+      "value": "token",
+      "system": true
+     },
+     {
+      "key": "Host",
+      "value": "127.0.0.1:4242",
+      "system": true
+     },
+     {
+      "key": "Accept-Encoding",
+      "value": "gzip, deflate, br",
+      "system": true
+     },
+     {
+      "key": "Connection",
+      "value": "keep-alive",
+      "system": true
+     }
+    ],
+    "method": "GET"
+   },
+   "cookies": [],
+   "response": {
+    "status": 200,
+    "reason": "OK",
+    "headers": [
+     [
+      "Content-Type",
+      "application/json"
+     ],
+     [
+      "Content-Length",
+      "11"
+     ]
+    ],
+    "bodyBase64": "eyJvayI6dHJ1ZX0=",
+    "timeMs": 12
+   }
+  },
+  "replies": {
+   "/j": {
+    "status": 201,
+    "reason": "Created",
+    "headers": [
+     [
+      "Content-Type",
+      "application/json"
+     ],
+     [
+      "X-A",
+      "1"
+     ],
+     [
+      "Set-Cookie",
+      "sid=abc; Path=/; HttpOnly"
+     ],
+     [
+      "Set-Cookie",
+      "two=2"
+     ],
+     [
+      "Content-Length",
+      "7"
+     ]
+    ],
+    "bodyBase64": "eyJhIjoxfQ=="
+   },
+   "/404": {
+    "status": 404,
+    "reason": "Not Found",
+    "headers": [
+     [
+      "Content-Length",
+      "4"
+     ]
+    ],
+    "bodyBase64": "bm9wZQ=="
+   }
+  },
+  "expected": {
+   "tests": [
+    {
+     "index": 0,
+     "name": "in cb",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "expected { a: 1 } to deeply equal { a: 2 }"
+     }
+    }
+   ],
+   "console": [],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": null,
+   "sent": [
+    {
+     "url": {
+      "protocol": "http",
+      "port": "4242",
+      "path": [
+       "j"
+      ],
+      "host": [
+       "127",
+       "0",
+       "0",
+       "1"
+      ],
+      "query": [],
+      "variable": []
+     },
+     "method": "GET"
+    }
+   ],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "several_at_once",
+  "phase": "test",
+  "script": "const all = await Promise.all([pm.sendRequest('http://127.0.0.1:4242/j'), pm.sendRequest('http://127.0.0.1:4242/404')]);\nconsole.log(all.map((r) => r.code));",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x"
+     ],
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [],
+     "variable": []
+    },
+    "header": [
+     {
+      "key": "User-Agent",
+      "value": "PostmanRuntime/7.57.0",
+      "system": true
+     },
+     {
+      "key": "Accept",
+      "value": "*/*",
+      "system": true
+     },
+     {
+      "key": "Cache-Control",
+      "value": "no-cache",
+      "system": true
+     },
+     {
+      "key": "Postman-Token",
+      "value": "token",
+      "system": true
+     },
+     {
+      "key": "Host",
+      "value": "127.0.0.1:4242",
+      "system": true
+     },
+     {
+      "key": "Accept-Encoding",
+      "value": "gzip, deflate, br",
+      "system": true
+     },
+     {
+      "key": "Connection",
+      "value": "keep-alive",
+      "system": true
+     }
+    ],
+    "method": "GET"
+   },
+   "cookies": [],
+   "response": {
+    "status": 200,
+    "reason": "OK",
+    "headers": [
+     [
+      "Content-Type",
+      "application/json"
+     ],
+     [
+      "Content-Length",
+      "11"
+     ]
+    ],
+    "bodyBase64": "eyJvayI6dHJ1ZX0=",
+    "timeMs": 12
+   }
+  },
+  "replies": {
+   "/j": {
+    "status": 201,
+    "reason": "Created",
+    "headers": [
+     [
+      "Content-Type",
+      "application/json"
+     ],
+     [
+      "X-A",
+      "1"
+     ],
+     [
+      "Set-Cookie",
+      "sid=abc; Path=/; HttpOnly"
+     ],
+     [
+      "Set-Cookie",
+      "two=2"
+     ],
+     [
+      "Content-Length",
+      "7"
+     ]
+    ],
+    "bodyBase64": "eyJhIjoxfQ=="
+   },
+   "/404": {
+    "status": 404,
+    "reason": "Not Found",
+    "headers": [
+     [
+      "Content-Length",
+      "4"
+     ]
+    ],
+    "bodyBase64": "bm9wZQ=="
+   }
+  },
+  "expected": {
+   "tests": [],
+   "console": [
+    [
+     "log",
+     [
+      201,
+      404
+     ]
+    ]
+   ],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": null,
+   "sent": [
+    {
+     "url": {
+      "protocol": "http",
+      "port": "4242",
+      "path": [
+       "j"
+      ],
+      "host": [
+       "127",
+       "0",
+       "0",
+       "1"
+      ],
+      "query": [],
+      "variable": []
+     },
+     "method": "GET"
+    },
+    {
+     "url": {
+      "protocol": "http",
+      "port": "4242",
+      "path": [
+       "404"
+      ],
+      "host": [
+       "127",
+       "0",
+       "0",
+       "1"
+      ],
+      "query": [],
+      "variable": []
+     },
+     "method": "GET"
+    }
+   ],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "nested_calls",
+  "phase": "test",
+  "script": "pm.sendRequest('http://127.0.0.1:4242/j', (e, r) => { pm.sendRequest('http://127.0.0.1:4242/404', (e2, r2) => { pm.environment.set('last', r2.code); }); });",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x"
+     ],
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [],
+     "variable": []
+    },
+    "header": [
+     {
+      "key": "User-Agent",
+      "value": "PostmanRuntime/7.57.0",
+      "system": true
+     },
+     {
+      "key": "Accept",
+      "value": "*/*",
+      "system": true
+     },
+     {
+      "key": "Cache-Control",
+      "value": "no-cache",
+      "system": true
+     },
+     {
+      "key": "Postman-Token",
+      "value": "token",
+      "system": true
+     },
+     {
+      "key": "Host",
+      "value": "127.0.0.1:4242",
+      "system": true
+     },
+     {
+      "key": "Accept-Encoding",
+      "value": "gzip, deflate, br",
+      "system": true
+     },
+     {
+      "key": "Connection",
+      "value": "keep-alive",
+      "system": true
+     }
+    ],
+    "method": "GET"
+   },
+   "cookies": [],
+   "response": {
+    "status": 200,
+    "reason": "OK",
+    "headers": [
+     [
+      "Content-Type",
+      "application/json"
+     ],
+     [
+      "Content-Length",
+      "11"
+     ]
+    ],
+    "bodyBase64": "eyJvayI6dHJ1ZX0=",
+    "timeMs": 12
+   }
+  },
+  "replies": {
+   "/j": {
+    "status": 201,
+    "reason": "Created",
+    "headers": [
+     [
+      "Content-Type",
+      "application/json"
+     ],
+     [
+      "X-A",
+      "1"
+     ],
+     [
+      "Set-Cookie",
+      "sid=abc; Path=/; HttpOnly"
+     ],
+     [
+      "Set-Cookie",
+      "two=2"
+     ],
+     [
+      "Content-Length",
+      "7"
+     ]
+    ],
+    "bodyBase64": "eyJhIjoxfQ=="
+   },
+   "/404": {
+    "status": 404,
+    "reason": "Not Found",
+    "headers": [
+     [
+      "Content-Length",
+      "4"
+     ]
+    ],
+    "bodyBase64": "bm9wZQ=="
+   }
+  },
+  "expected": {
+   "tests": [],
+   "console": [],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [
+     {
+      "key": "last",
+      "value": 404
+     }
+    ],
+    "globals": [],
+    "collection": []
+   },
+   "request": null,
+   "sent": [
+    {
+     "url": {
+      "protocol": "http",
+      "port": "4242",
+      "path": [
+       "j"
+      ],
+      "host": [
+       "127",
+       "0",
+       "0",
+       "1"
+      ],
+      "query": [],
+      "variable": []
+     },
+     "method": "GET"
+    },
+    {
+     "url": {
+      "protocol": "http",
+      "port": "4242",
+      "path": [
+       "404"
+      ],
+      "host": [
+       "127",
+       "0",
+       "0",
+       "1"
+      ],
+      "query": [],
+      "variable": []
+     },
+     "method": "GET"
+    }
+   ],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "token_for_the_main_request",
+  "phase": "prerequest",
+  "script": "pm.sendRequest('http://127.0.0.1:4242/j', (e, r) => { pm.environment.set('tok', r.json().a); pm.request.headers.upsert({ key: 'X-Token', value: String(r.json().a) }); });",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "method": "GET",
+    "url": "http://127.0.0.1:4242/x"
+   },
+   "cookies": [],
+   "response": null
+  },
+  "replies": {
+   "/j": {
+    "status": 201,
+    "reason": "Created",
+    "headers": [
+     [
+      "Content-Type",
+      "application/json"
+     ],
+     [
+      "X-A",
+      "1"
+     ],
+     [
+      "Set-Cookie",
+      "sid=abc; Path=/; HttpOnly"
+     ],
+     [
+      "Set-Cookie",
+      "two=2"
+     ],
+     [
+      "Content-Length",
+      "7"
+     ]
+    ],
+    "bodyBase64": "eyJhIjoxfQ=="
+   },
+   "/404": {
+    "status": 404,
+    "reason": "Not Found",
+    "headers": [
+     [
+      "Content-Length",
+      "4"
+     ]
+    ],
+    "bodyBase64": "bm9wZQ=="
+   }
+  },
+  "expected": {
+   "tests": [],
+   "console": [],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [
+     {
+      "key": "tok",
+      "value": 1
+     }
+    ],
+    "globals": [],
+    "collection": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x"
+     ],
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [],
+     "variable": []
+    },
+    "header": [
+     {
+      "key": "X-Token",
+      "value": "1"
+     }
+    ],
+    "method": "GET"
+   },
+   "sent": [
+    {
+     "url": {
+      "protocol": "http",
+      "port": "4242",
+      "path": [
+       "j"
+      ],
+      "host": [
+       "127",
+       "0",
+       "0",
+       "1"
+      ],
+      "query": [],
+      "variable": []
+     },
+     "method": "GET"
+    }
+   ],
+   "next": null,
+   "visualizer": null
+  }
+ }
+]

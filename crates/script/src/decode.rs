@@ -1,0 +1,59 @@
+//! Đổi qua lại giữa byte và chữ, việc mà QuickJS không có sẵn.
+
+use base64::{
+    Engine as _,
+    alphabet::STANDARD,
+    engine::{DecodePaddingMode, GeneralPurpose, GeneralPurposeConfig},
+};
+use encoding_rs::{Encoding, UTF_8};
+
+/// Nhận cả chuỗi thiếu dấu `=` ở cuối và chuỗi có bit thừa, như `atob` của trình duyệt.
+const FORGIVING: GeneralPurpose = GeneralPurpose::new(
+    &STANDARD,
+    GeneralPurposeConfig::new()
+        .with_decode_allow_trailing_bits(true)
+        .with_decode_padding_mode(DecodePaddingMode::Indifferent),
+);
+
+/// Dấu BOM ở đầu, nếu có, thắng `charset`. Tên `charset` lạ thì coi là UTF-8.
+pub(crate) fn text(bytes: &[u8], charset: &str) -> String {
+    let encoding = Encoding::for_label(charset.as_bytes()).unwrap_or(UTF_8);
+    encoding.decode(bytes).0.into_owned()
+}
+
+pub(crate) fn base64(bytes: &[u8]) -> String {
+    FORGIVING.encode(bytes)
+}
+
+/// `None` khi có ký tự ngoài khoảng 0 tới 255.
+pub(crate) fn btoa(text: &str) -> Option<String> {
+    let bytes: Option<Vec<u8>> = text
+        .chars()
+        .map(|c| u8::try_from(u32::from(c)).ok())
+        .collect();
+    bytes.map(|bytes| base64(&bytes))
+}
+
+/// Mỗi byte thành một ký tự. `None` khi chuỗi không phải base64.
+pub(crate) fn atob(text: &str) -> Option<String> {
+    let compact: String = text.chars().filter(|c| !c.is_ascii_whitespace()).collect();
+    let bytes = FORGIVING.decode(compact).ok()?;
+    Some(bytes.into_iter().map(char::from).collect())
+}
+
+/// UUID phiên bản 4.
+pub(crate) fn uuid() -> Result<String, getrandom::Error> {
+    let mut bytes = [0; 16];
+    getrandom::fill(&mut bytes)?;
+    bytes[6] = bytes[6] & 0x0f | 0x40;
+    bytes[8] = bytes[8] & 0x3f | 0x80;
+    let hex: String = bytes.iter().map(|byte| format!("{byte:02x}")).collect();
+    Ok(format!(
+        "{}-{}-{}-{}-{}",
+        &hex[..8],
+        &hex[8..12],
+        &hex[12..16],
+        &hex[16..20],
+        &hex[20..]
+    ))
+}

@@ -1,0 +1,1205 @@
+[
+ {
+  "name": "read",
+  "phase": "test",
+  "script": "console.log(pm.cookies.get('sid'));\nconsole.log(pm.cookies.get('two'));\nconsole.log(pm.cookies.has('sid'));\nconsole.log(pm.cookies.has('zz'));\nconsole.log(pm.cookies.get('zz'));\nconsole.log(pm.cookies.toObject());\nconsole.log(pm.cookies.count());\nconsole.log(pm.cookies.toString());",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x"
+     ],
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [],
+     "variable": []
+    },
+    "header": [
+     {
+      "key": "User-Agent",
+      "value": "PostmanRuntime/7.57.0",
+      "system": true
+     },
+     {
+      "key": "Accept",
+      "value": "*/*",
+      "system": true
+     },
+     {
+      "key": "Cache-Control",
+      "value": "no-cache",
+      "system": true
+     },
+     {
+      "key": "Postman-Token",
+      "value": "token",
+      "system": true
+     },
+     {
+      "key": "Host",
+      "value": "127.0.0.1:4242",
+      "system": true
+     },
+     {
+      "key": "Accept-Encoding",
+      "value": "gzip, deflate, br",
+      "system": true
+     },
+     {
+      "key": "Connection",
+      "value": "keep-alive",
+      "system": true
+     }
+    ],
+    "method": "GET"
+   },
+   "cookies": [
+    {
+     "name": "sid",
+     "value": "abc",
+     "domain": "127.0.0.1",
+     "hostOnly": true,
+     "path": "/",
+     "expires": null,
+     "secure": false,
+     "httpOnly": true
+    },
+    {
+     "name": "two",
+     "value": "2%20x",
+     "domain": "127.0.0.1",
+     "hostOnly": true,
+     "path": "/",
+     "expires": 1924992000,
+     "secure": false,
+     "httpOnly": false
+    }
+   ],
+   "response": {
+    "status": 200,
+    "reason": "OK",
+    "headers": [
+     [
+      "Set-Cookie",
+      "sid=abc; Path=/; HttpOnly"
+     ],
+     [
+      "Set-Cookie",
+      "two=2%20x; Expires=Wed, 01 Jan 2031 00:00:00 GMT"
+     ],
+     [
+      "Content-Length",
+      "2"
+     ]
+    ],
+    "bodyBase64": "e30=",
+    "timeMs": 12
+   }
+  },
+  "replies": {},
+  "expected": {
+   "tests": [],
+   "console": [
+    [
+     "log",
+     "abc"
+    ],
+    [
+     "log",
+     "2 x"
+    ],
+    [
+     "log",
+     true
+    ],
+    [
+     "log",
+     false
+    ],
+    [
+     "log",
+     "undefined"
+    ],
+    [
+     "log",
+     {
+      "sid": "abc",
+      "two": "2 x"
+     }
+    ],
+    [
+     "log",
+     2
+    ],
+    [
+     "log",
+     "sid=abc; two=2%20x"
+    ]
+   ],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": null,
+   "sent": [],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "list",
+  "phase": "test",
+  "script": "console.log(pm.cookies.one('sid'));\nconsole.log(pm.cookies.all());\nconsole.log(pm.cookies.map((c) => c.name));\nconsole.log(pm.cookies.idx(1).value);\nconsole.log(pm.cookies.toJSON());",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x"
+     ],
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [],
+     "variable": []
+    },
+    "header": [
+     {
+      "key": "User-Agent",
+      "value": "PostmanRuntime/7.57.0",
+      "system": true
+     },
+     {
+      "key": "Accept",
+      "value": "*/*",
+      "system": true
+     },
+     {
+      "key": "Cache-Control",
+      "value": "no-cache",
+      "system": true
+     },
+     {
+      "key": "Postman-Token",
+      "value": "token",
+      "system": true
+     },
+     {
+      "key": "Host",
+      "value": "127.0.0.1:4242",
+      "system": true
+     },
+     {
+      "key": "Accept-Encoding",
+      "value": "gzip, deflate, br",
+      "system": true
+     },
+     {
+      "key": "Connection",
+      "value": "keep-alive",
+      "system": true
+     }
+    ],
+    "method": "GET"
+   },
+   "cookies": [
+    {
+     "name": "sid",
+     "value": "abc",
+     "domain": "127.0.0.1",
+     "hostOnly": true,
+     "path": "/",
+     "expires": null,
+     "secure": false,
+     "httpOnly": true
+    },
+    {
+     "name": "two",
+     "value": "2%20x",
+     "domain": "127.0.0.1",
+     "hostOnly": true,
+     "path": "/",
+     "expires": 1924992000,
+     "secure": false,
+     "httpOnly": false
+    }
+   ],
+   "response": {
+    "status": 200,
+    "reason": "OK",
+    "headers": [
+     [
+      "Set-Cookie",
+      "sid=abc; Path=/; HttpOnly"
+     ],
+     [
+      "Set-Cookie",
+      "two=2%20x; Expires=Wed, 01 Jan 2031 00:00:00 GMT"
+     ],
+     [
+      "Content-Length",
+      "2"
+     ]
+    ],
+    "bodyBase64": "e30=",
+    "timeMs": 12
+   }
+  },
+  "replies": {},
+  "expected": {
+   "tests": [],
+   "console": [
+    [
+     "log",
+     {
+      "name": "sid",
+      "expires": null,
+      "maxAge": 0,
+      "domain": "127.0.0.1",
+      "path": "/",
+      "secure": false,
+      "httpOnly": true,
+      "hostOnly": true,
+      "value": "abc"
+     }
+    ],
+    [
+     "log",
+     [
+      {
+       "name": "sid",
+       "expires": null,
+       "maxAge": 0,
+       "domain": "127.0.0.1",
+       "path": "/",
+       "secure": false,
+       "httpOnly": true,
+       "hostOnly": true,
+       "value": "abc"
+      },
+      {
+       "name": "two",
+       "expires": "2031-01-01T00:00:00.000Z",
+       "maxAge": 0,
+       "domain": "127.0.0.1",
+       "path": "/",
+       "secure": false,
+       "httpOnly": false,
+       "hostOnly": true,
+       "value": "2%20x"
+      }
+     ]
+    ],
+    [
+     "log",
+     [
+      "sid",
+      "two"
+     ]
+    ],
+    [
+     "log",
+     "2%20x"
+    ],
+    [
+     "log",
+     [
+      {
+       "name": "sid",
+       "expires": null,
+       "maxAge": 0,
+       "domain": "127.0.0.1",
+       "path": "/",
+       "secure": false,
+       "httpOnly": true,
+       "hostOnly": true,
+       "value": "abc"
+      },
+      {
+       "name": "two",
+       "expires": "2031-01-01T00:00:00.000Z",
+       "maxAge": 0,
+       "domain": "127.0.0.1",
+       "path": "/",
+       "secure": false,
+       "httpOnly": false,
+       "hostOnly": true,
+       "value": "2%20x"
+      }
+     ]
+    ]
+   ],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": null,
+   "sent": [],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "empty",
+  "phase": "prerequest",
+  "script": "console.log(pm.cookies.count());\nconsole.log(pm.cookies.get('a'));\nconsole.log(pm.cookies.toObject());",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "method": "GET",
+    "url": "http://127.0.0.1:4242/x"
+   },
+   "cookies": [],
+   "response": null
+  },
+  "replies": {},
+  "expected": {
+   "tests": [],
+   "console": [
+    [
+     "log",
+     0
+    ],
+    [
+     "log",
+     "undefined"
+    ],
+    [
+     "log",
+     {}
+    ]
+   ],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x"
+     ],
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [],
+     "variable": []
+    },
+    "method": "GET"
+   },
+   "sent": [],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "jar_with_promises",
+  "phase": "test",
+  "script": "const jar = pm.cookies.jar();\nconst url = 'http://127.0.0.1:4242/x';\nconsole.log(await jar.get(url, 'sid'), await jar.get(url, 'none'));\nconsole.log(await jar.set(url, 'a', 'b'));\nconsole.log((await jar.getAll(url)).map((c) => c.name));\nconsole.log(await jar.unset(url, 'a'), await jar.get(url, 'a'));\nconsole.log(await jar.clear(url), await jar.getAll(url));",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x"
+     ],
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [],
+     "variable": []
+    },
+    "header": [
+     {
+      "key": "User-Agent",
+      "value": "PostmanRuntime/7.57.0",
+      "system": true
+     },
+     {
+      "key": "Accept",
+      "value": "*/*",
+      "system": true
+     },
+     {
+      "key": "Cache-Control",
+      "value": "no-cache",
+      "system": true
+     },
+     {
+      "key": "Postman-Token",
+      "value": "token",
+      "system": true
+     },
+     {
+      "key": "Host",
+      "value": "127.0.0.1:4242",
+      "system": true
+     },
+     {
+      "key": "Accept-Encoding",
+      "value": "gzip, deflate, br",
+      "system": true
+     },
+     {
+      "key": "Connection",
+      "value": "keep-alive",
+      "system": true
+     }
+    ],
+    "method": "GET"
+   },
+   "cookies": [
+    {
+     "name": "sid",
+     "value": "abc",
+     "domain": "127.0.0.1",
+     "hostOnly": true,
+     "path": "/",
+     "expires": null,
+     "secure": false,
+     "httpOnly": true
+    },
+    {
+     "name": "two",
+     "value": "2%20x",
+     "domain": "127.0.0.1",
+     "hostOnly": true,
+     "path": "/",
+     "expires": 1924992000,
+     "secure": false,
+     "httpOnly": false
+    }
+   ],
+   "response": {
+    "status": 200,
+    "reason": "OK",
+    "headers": [
+     [
+      "Set-Cookie",
+      "sid=abc; Path=/; HttpOnly"
+     ],
+     [
+      "Set-Cookie",
+      "two=2%20x; Expires=Wed, 01 Jan 2031 00:00:00 GMT"
+     ],
+     [
+      "Content-Length",
+      "2"
+     ]
+    ],
+    "bodyBase64": "e30=",
+    "timeMs": 12
+   }
+  },
+  "replies": {},
+  "expected": {
+   "tests": [],
+   "console": [
+    [
+     "log",
+     "abc",
+     null
+    ],
+    [
+     "log",
+     {
+      "name": "a",
+      "expires": null,
+      "maxAge": 0,
+      "domain": "127.0.0.1",
+      "path": "/",
+      "secure": false,
+      "httpOnly": false,
+      "hostOnly": true,
+      "value": "b"
+     }
+    ],
+    [
+     "log",
+     [
+      "sid",
+      "two",
+      "a"
+     ]
+    ],
+    [
+     "log",
+     "undefined",
+     null
+    ],
+    [
+     "log",
+     "undefined",
+     []
+    ]
+   ],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": null,
+   "sent": [],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "jar_with_callbacks",
+  "phase": "test",
+  "script": "const jar = pm.cookies.jar();\nconst url = 'http://127.0.0.1:4242/x';\njar.get(url, 'sid', (e, v) => { console.log(e, v);\n  jar.set(url, { name: 'n', value: 'v', httpOnly: true, path: '/x' }, (e2, c) => { console.log(e2, c);\n    jar.getAll(url, (e3, all) => { console.log(e3, all.length);\n      jar.unset(url, 'n', (e4, r) => { console.log(e4, r);\n        jar.clear(url, (e5) => console.log(e5)); }); }); }); });",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x"
+     ],
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [],
+     "variable": []
+    },
+    "header": [
+     {
+      "key": "User-Agent",
+      "value": "PostmanRuntime/7.57.0",
+      "system": true
+     },
+     {
+      "key": "Accept",
+      "value": "*/*",
+      "system": true
+     },
+     {
+      "key": "Cache-Control",
+      "value": "no-cache",
+      "system": true
+     },
+     {
+      "key": "Postman-Token",
+      "value": "token",
+      "system": true
+     },
+     {
+      "key": "Host",
+      "value": "127.0.0.1:4242",
+      "system": true
+     },
+     {
+      "key": "Accept-Encoding",
+      "value": "gzip, deflate, br",
+      "system": true
+     },
+     {
+      "key": "Connection",
+      "value": "keep-alive",
+      "system": true
+     }
+    ],
+    "method": "GET"
+   },
+   "cookies": [
+    {
+     "name": "sid",
+     "value": "abc",
+     "domain": "127.0.0.1",
+     "hostOnly": true,
+     "path": "/",
+     "expires": null,
+     "secure": false,
+     "httpOnly": true
+    },
+    {
+     "name": "two",
+     "value": "2%20x",
+     "domain": "127.0.0.1",
+     "hostOnly": true,
+     "path": "/",
+     "expires": 1924992000,
+     "secure": false,
+     "httpOnly": false
+    }
+   ],
+   "response": {
+    "status": 200,
+    "reason": "OK",
+    "headers": [
+     [
+      "Set-Cookie",
+      "sid=abc; Path=/; HttpOnly"
+     ],
+     [
+      "Set-Cookie",
+      "two=2%20x; Expires=Wed, 01 Jan 2031 00:00:00 GMT"
+     ],
+     [
+      "Content-Length",
+      "2"
+     ]
+    ],
+    "bodyBase64": "e30=",
+    "timeMs": 12
+   }
+  },
+  "replies": {},
+  "expected": {
+   "tests": [],
+   "console": [
+    [
+     "log",
+     null,
+     "abc"
+    ],
+    [
+     "log",
+     null,
+     {
+      "name": "n",
+      "expires": null,
+      "maxAge": 0,
+      "domain": "127.0.0.1",
+      "path": "/x",
+      "secure": false,
+      "httpOnly": true,
+      "hostOnly": true,
+      "value": "v"
+     }
+    ],
+    [
+     "log",
+     null,
+     "undefined"
+    ],
+    [
+     "log",
+     null,
+     "undefined"
+    ],
+    [
+     "log",
+     null
+    ]
+   ],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": null,
+   "sent": [],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "jar_set_text",
+  "phase": "test",
+  "script": "const jar = pm.cookies.jar();\nconsole.log(await jar.set('http://127.0.0.1:4242/x', 'raw=1; Path=/'));\nconsole.log(await jar.set('http://127.0.0.1:4242/x', 'k', 5));",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x"
+     ],
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [],
+     "variable": []
+    },
+    "header": [
+     {
+      "key": "User-Agent",
+      "value": "PostmanRuntime/7.57.0",
+      "system": true
+     },
+     {
+      "key": "Accept",
+      "value": "*/*",
+      "system": true
+     },
+     {
+      "key": "Cache-Control",
+      "value": "no-cache",
+      "system": true
+     },
+     {
+      "key": "Postman-Token",
+      "value": "token",
+      "system": true
+     },
+     {
+      "key": "Host",
+      "value": "127.0.0.1:4242",
+      "system": true
+     },
+     {
+      "key": "Accept-Encoding",
+      "value": "gzip, deflate, br",
+      "system": true
+     },
+     {
+      "key": "Connection",
+      "value": "keep-alive",
+      "system": true
+     }
+    ],
+    "method": "GET"
+   },
+   "cookies": [
+    {
+     "name": "sid",
+     "value": "abc",
+     "domain": "127.0.0.1",
+     "hostOnly": true,
+     "path": "/",
+     "expires": null,
+     "secure": false,
+     "httpOnly": true
+    },
+    {
+     "name": "two",
+     "value": "2%20x",
+     "domain": "127.0.0.1",
+     "hostOnly": true,
+     "path": "/",
+     "expires": 1924992000,
+     "secure": false,
+     "httpOnly": false
+    }
+   ],
+   "response": {
+    "status": 200,
+    "reason": "OK",
+    "headers": [
+     [
+      "Set-Cookie",
+      "sid=abc; Path=/; HttpOnly"
+     ],
+     [
+      "Set-Cookie",
+      "two=2%20x; Expires=Wed, 01 Jan 2031 00:00:00 GMT"
+     ],
+     [
+      "Content-Length",
+      "2"
+     ]
+    ],
+    "bodyBase64": "e30=",
+    "timeMs": 12
+   }
+  },
+  "replies": {},
+  "expected": {
+   "tests": [],
+   "console": [
+    [
+     "log",
+     {
+      "name": "raw",
+      "expires": null,
+      "maxAge": 0,
+      "domain": "127.0.0.1",
+      "path": "/",
+      "secure": false,
+      "httpOnly": false,
+      "hostOnly": true,
+      "value": "1"
+     }
+    ],
+    [
+     "log",
+     {
+      "name": "k",
+      "expires": null,
+      "maxAge": 0,
+      "domain": "127.0.0.1",
+      "path": "/",
+      "secure": false,
+      "httpOnly": false,
+      "hostOnly": true,
+      "value": "5"
+     }
+    ]
+   ],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": null,
+   "sent": [],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "jar_getall_without_http_only",
+  "phase": "test",
+  "script": "console.log((await pm.cookies.jar().getAll('http://127.0.0.1:4242/x', { http: false })).map((c) => c.name));",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x"
+     ],
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [],
+     "variable": []
+    },
+    "header": [
+     {
+      "key": "User-Agent",
+      "value": "PostmanRuntime/7.57.0",
+      "system": true
+     },
+     {
+      "key": "Accept",
+      "value": "*/*",
+      "system": true
+     },
+     {
+      "key": "Cache-Control",
+      "value": "no-cache",
+      "system": true
+     },
+     {
+      "key": "Postman-Token",
+      "value": "token",
+      "system": true
+     },
+     {
+      "key": "Host",
+      "value": "127.0.0.1:4242",
+      "system": true
+     },
+     {
+      "key": "Accept-Encoding",
+      "value": "gzip, deflate, br",
+      "system": true
+     },
+     {
+      "key": "Connection",
+      "value": "keep-alive",
+      "system": true
+     }
+    ],
+    "method": "GET"
+   },
+   "cookies": [
+    {
+     "name": "sid",
+     "value": "abc",
+     "domain": "127.0.0.1",
+     "hostOnly": true,
+     "path": "/",
+     "expires": null,
+     "secure": false,
+     "httpOnly": true
+    },
+    {
+     "name": "two",
+     "value": "2%20x",
+     "domain": "127.0.0.1",
+     "hostOnly": true,
+     "path": "/",
+     "expires": 1924992000,
+     "secure": false,
+     "httpOnly": false
+    }
+   ],
+   "response": {
+    "status": 200,
+    "reason": "OK",
+    "headers": [
+     [
+      "Set-Cookie",
+      "sid=abc; Path=/; HttpOnly"
+     ],
+     [
+      "Set-Cookie",
+      "two=2%20x; Expires=Wed, 01 Jan 2031 00:00:00 GMT"
+     ],
+     [
+      "Content-Length",
+      "2"
+     ]
+    ],
+    "bodyBase64": "e30=",
+    "timeMs": 12
+   }
+  },
+  "replies": {},
+  "expected": {
+   "tests": [],
+   "console": [
+    [
+     "log",
+     [
+      "two"
+     ]
+    ]
+   ],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": null,
+   "sent": [],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "jar_wrong_arguments",
+  "phase": "test",
+  "script": "const jar = pm.cookies.jar();\nfor (const call of [() => jar.get(), () => jar.get('http://127.0.0.1:4242/x'), () => jar.set('http://127.0.0.1:4242/x'), () => jar.getAll(), () => jar.unset('http://127.0.0.1:4242/x'), () => jar.clear()]) {\n  try { await call(); } catch (e) { console.log(e.name, e.message); }\n}",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x"
+     ],
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [],
+     "variable": []
+    },
+    "header": [
+     {
+      "key": "User-Agent",
+      "value": "PostmanRuntime/7.57.0",
+      "system": true
+     },
+     {
+      "key": "Accept",
+      "value": "*/*",
+      "system": true
+     },
+     {
+      "key": "Cache-Control",
+      "value": "no-cache",
+      "system": true
+     },
+     {
+      "key": "Postman-Token",
+      "value": "token",
+      "system": true
+     },
+     {
+      "key": "Host",
+      "value": "127.0.0.1:4242",
+      "system": true
+     },
+     {
+      "key": "Accept-Encoding",
+      "value": "gzip, deflate, br",
+      "system": true
+     },
+     {
+      "key": "Connection",
+      "value": "keep-alive",
+      "system": true
+     }
+    ],
+    "method": "GET"
+   },
+   "cookies": [
+    {
+     "name": "sid",
+     "value": "abc",
+     "domain": "127.0.0.1",
+     "hostOnly": true,
+     "path": "/",
+     "expires": null,
+     "secure": false,
+     "httpOnly": true
+    },
+    {
+     "name": "two",
+     "value": "2%20x",
+     "domain": "127.0.0.1",
+     "hostOnly": true,
+     "path": "/",
+     "expires": 1924992000,
+     "secure": false,
+     "httpOnly": false
+    }
+   ],
+   "response": {
+    "status": 200,
+    "reason": "OK",
+    "headers": [
+     [
+      "Set-Cookie",
+      "sid=abc; Path=/; HttpOnly"
+     ],
+     [
+      "Set-Cookie",
+      "two=2%20x; Expires=Wed, 01 Jan 2031 00:00:00 GMT"
+     ],
+     [
+      "Content-Length",
+      "2"
+     ]
+    ],
+    "bodyBase64": "e30=",
+    "timeMs": 12
+   }
+  },
+  "replies": {},
+  "expected": {
+   "tests": [],
+   "console": [
+    [
+     "log",
+     "TypeError",
+     "CookieJar.get() requires a valid url"
+    ],
+    [
+     "log",
+     "TypeError",
+     "CookieJar.get() requires cookie name to be a string"
+    ],
+    [
+     "log",
+     "TypeError",
+     "CookieJar.set() requires a valid set cookie arguments"
+    ],
+    [
+     "log",
+     "TypeError",
+     "CookieJar.getAll() requires a valid url"
+    ],
+    [
+     "log",
+     "TypeError",
+     "CookieJar.unset() requires cookie name to be a string"
+    ],
+    [
+     "log",
+     "TypeError",
+     "CookieJar.clear() requires a valid url"
+    ]
+   ],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": null,
+   "sent": [],
+   "next": null,
+   "visualizer": null
+  }
+ }
+]

@@ -1,0 +1,1918 @@
+[
+ {
+  "name": "url",
+  "phase": "test",
+  "script": "const sdk = require('postman-collection');\nconsole.log(new sdk.Url('https://u:p@h.vn:8080/a/:id/b?x=1&y#f').toString());\nconsole.log(new sdk.Url('http://h.vn/a?x=1').toJSON());\nconsole.log(new sdk.Url({ protocol: 'https', host: ['a', 'vn'], path: ['x'], query: [{ key: 'q', value: '1' }] }).toString());\nconsole.log(new sdk.Url('h.vn/a/:id').variables.count());\nconsole.log(sdk.Url.parse('http://h/p?a=b').query);\nconsole.log(new sdk.Url('h.vn/a b?c=d e').getQueryString());",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x"
+     ],
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [],
+     "variable": []
+    },
+    "header": [
+     {
+      "key": "User-Agent",
+      "value": "PostmanRuntime/7.57.0",
+      "system": true
+     },
+     {
+      "key": "Accept",
+      "value": "*/*",
+      "system": true
+     },
+     {
+      "key": "Cache-Control",
+      "value": "no-cache",
+      "system": true
+     },
+     {
+      "key": "Postman-Token",
+      "value": "token",
+      "system": true
+     },
+     {
+      "key": "Host",
+      "value": "127.0.0.1:4242",
+      "system": true
+     },
+     {
+      "key": "Accept-Encoding",
+      "value": "gzip, deflate, br",
+      "system": true
+     },
+     {
+      "key": "Connection",
+      "value": "keep-alive",
+      "system": true
+     }
+    ],
+    "method": "GET"
+   },
+   "cookies": [],
+   "response": {
+    "status": 200,
+    "reason": "OK",
+    "headers": [
+     [
+      "Content-Type",
+      "application/json"
+     ],
+     [
+      "Content-Length",
+      "11"
+     ]
+    ],
+    "bodyBase64": "eyJvayI6dHJ1ZX0=",
+    "timeMs": 12
+   }
+  },
+  "replies": {},
+  "expected": {
+   "tests": [],
+   "console": [
+    [
+     "log",
+     "https://u:p@h.vn:8080/a/:id/b?x=1&y#f"
+    ],
+    [
+     "log",
+     {
+      "protocol": "http",
+      "path": [
+       "a"
+      ],
+      "host": [
+       "h",
+       "vn"
+      ],
+      "query": [
+       {
+        "key": "x",
+        "value": "1"
+       }
+      ],
+      "variable": []
+     }
+    ],
+    [
+     "log",
+     "https://a.vn/x?q=1"
+    ],
+    [
+     "log",
+     1
+    ],
+    [
+     "log",
+     [
+      {
+       "key": "a",
+       "value": "b"
+      }
+     ]
+    ],
+    [
+     "log",
+     "c=d e"
+    ]
+   ],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": null,
+   "sent": [],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "header_list",
+  "phase": "test",
+  "script": "const sdk = require('postman-collection');\nconst list = new sdk.HeaderList(null, [{ key: 'A', value: '1' }, { key: 'b', value: '2' }, { key: 'a', value: '3' }]);\nconsole.log(list.get('A'));\nconsole.log(list.has('B'));\nconsole.log(list.count());\nconsole.log(list.toObject());\nconsole.log(list.toString());\nconsole.log(sdk.Header.parse('K: v\\nL: w'));\nconsole.log(new sdk.Header('X: y').toJSON());\nconsole.log(list.one('a').value);\nconsole.log(list.contentSize());",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x"
+     ],
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [],
+     "variable": []
+    },
+    "header": [
+     {
+      "key": "User-Agent",
+      "value": "PostmanRuntime/7.57.0",
+      "system": true
+     },
+     {
+      "key": "Accept",
+      "value": "*/*",
+      "system": true
+     },
+     {
+      "key": "Cache-Control",
+      "value": "no-cache",
+      "system": true
+     },
+     {
+      "key": "Postman-Token",
+      "value": "token",
+      "system": true
+     },
+     {
+      "key": "Host",
+      "value": "127.0.0.1:4242",
+      "system": true
+     },
+     {
+      "key": "Accept-Encoding",
+      "value": "gzip, deflate, br",
+      "system": true
+     },
+     {
+      "key": "Connection",
+      "value": "keep-alive",
+      "system": true
+     }
+    ],
+    "method": "GET"
+   },
+   "cookies": [],
+   "response": {
+    "status": 200,
+    "reason": "OK",
+    "headers": [
+     [
+      "Content-Type",
+      "application/json"
+     ],
+     [
+      "Content-Length",
+      "11"
+     ]
+    ],
+    "bodyBase64": "eyJvayI6dHJ1ZX0=",
+    "timeMs": 12
+   }
+  },
+  "replies": {},
+  "expected": {
+   "tests": [],
+   "console": [
+    [
+     "log",
+     "3"
+    ],
+    [
+     "log",
+     true
+    ],
+    [
+     "log",
+     3
+    ],
+    [
+     "log",
+     {
+      "a": [
+       "1",
+       "3"
+      ],
+      "b": "2"
+     }
+    ],
+    [
+     "log",
+     "A: 1\r\nb: 2\r\na: 3\r\n"
+    ],
+    [
+     "log",
+     [
+      {
+       "key": "K",
+       "value": "v"
+      },
+      {
+       "key": "L",
+       "value": "w"
+      }
+     ]
+    ],
+    [
+     "log",
+     {
+      "key": "X",
+      "value": "y"
+     }
+    ],
+    [
+     "log",
+     "3"
+    ],
+    [
+     "log",
+     18
+    ]
+   ],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": null,
+   "sent": [],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "property_list",
+  "phase": "test",
+  "script": "const sdk = require('postman-collection');\nconst list = new sdk.PropertyList(sdk.Variable, null, [{ key: 'a', value: 1 }, { key: 'b', value: 2 }]);\nconsole.log(list.map((v) => v.value));\nconsole.log(list.upsert({ key: 'a', value: 5 }));\nconsole.log(list.get('a'));\nconsole.log(list.filter((v) => v.value > 3).length);\nconsole.log(list.idx(0).key);\nconsole.log(list.reduce((s, v) => s + v.value, 0));\nconsole.log(list.find((v) => v.key === 'b').value);\nlist.remove('a'); list.insert({ key: 'z', value: 0 }, 'b'); list.prepend({ key: 'p' }); console.log(list.map((v) => v.key), list.toObject());",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x"
+     ],
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [],
+     "variable": []
+    },
+    "header": [
+     {
+      "key": "User-Agent",
+      "value": "PostmanRuntime/7.57.0",
+      "system": true
+     },
+     {
+      "key": "Accept",
+      "value": "*/*",
+      "system": true
+     },
+     {
+      "key": "Cache-Control",
+      "value": "no-cache",
+      "system": true
+     },
+     {
+      "key": "Postman-Token",
+      "value": "token",
+      "system": true
+     },
+     {
+      "key": "Host",
+      "value": "127.0.0.1:4242",
+      "system": true
+     },
+     {
+      "key": "Accept-Encoding",
+      "value": "gzip, deflate, br",
+      "system": true
+     },
+     {
+      "key": "Connection",
+      "value": "keep-alive",
+      "system": true
+     }
+    ],
+    "method": "GET"
+   },
+   "cookies": [],
+   "response": {
+    "status": 200,
+    "reason": "OK",
+    "headers": [
+     [
+      "Content-Type",
+      "application/json"
+     ],
+     [
+      "Content-Length",
+      "11"
+     ]
+    ],
+    "bodyBase64": "eyJvayI6dHJ1ZX0=",
+    "timeMs": 12
+   }
+  },
+  "replies": {},
+  "expected": {
+   "tests": [],
+   "console": [
+    [
+     "log",
+     [
+      1,
+      2
+     ]
+    ],
+    [
+     "log",
+     false
+    ],
+    [
+     "log",
+     5
+    ],
+    [
+     "log",
+     1
+    ],
+    [
+     "log",
+     "a"
+    ],
+    [
+     "log",
+     7
+    ],
+    [
+     "log",
+     2
+    ],
+    [
+     "log",
+     [
+      "p",
+      "z",
+      "b"
+     ],
+     {
+      "p": "",
+      "z": 0,
+      "b": 2
+     }
+    ]
+   ],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": null,
+   "sent": [],
+   "next": null,
+   "visualizer": null
+  },
+  "why": "Giá trị rỗng như 0 thì Postman trả về cả object biến thay cho giá trị",
+  "postman": {
+   "console": [
+    [
+     "log",
+     [
+      1,
+      2
+     ]
+    ],
+    [
+     "log",
+     false
+    ],
+    [
+     "log",
+     5
+    ],
+    [
+     "log",
+     1
+    ],
+    [
+     "log",
+     "a"
+    ],
+    [
+     "log",
+     7
+    ],
+    [
+     "log",
+     2
+    ],
+    [
+     "log",
+     [
+      "p",
+      "z",
+      "b"
+     ],
+     {
+      "p": {
+       "key": "p"
+      },
+      "z": {
+       "key": "z",
+       "value": 0
+      },
+      "b": 2
+     }
+    ]
+   ]
+  }
+ },
+ {
+  "name": "variable_scope",
+  "phase": "test",
+  "script": "const sdk = require('postman-collection');\nconst s = new sdk.VariableScope({ values: [{ key: 'a', value: '1' }, { key: 'n', value: '5', type: 'number' }] });\ns.set('b', 'x{{a}}');\nconsole.log(s.get('a'));\nconsole.log(s.get('n'));\nconsole.log(s.has('zz'));\nconsole.log(s.toObject());\nconsole.log(s.replaceIn('{{b}}-{{none}}'));\nconsole.log(s.replaceIn({ q: ['{{a}}'] }));",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x"
+     ],
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [],
+     "variable": []
+    },
+    "header": [
+     {
+      "key": "User-Agent",
+      "value": "PostmanRuntime/7.57.0",
+      "system": true
+     },
+     {
+      "key": "Accept",
+      "value": "*/*",
+      "system": true
+     },
+     {
+      "key": "Cache-Control",
+      "value": "no-cache",
+      "system": true
+     },
+     {
+      "key": "Postman-Token",
+      "value": "token",
+      "system": true
+     },
+     {
+      "key": "Host",
+      "value": "127.0.0.1:4242",
+      "system": true
+     },
+     {
+      "key": "Accept-Encoding",
+      "value": "gzip, deflate, br",
+      "system": true
+     },
+     {
+      "key": "Connection",
+      "value": "keep-alive",
+      "system": true
+     }
+    ],
+    "method": "GET"
+   },
+   "cookies": [],
+   "response": {
+    "status": 200,
+    "reason": "OK",
+    "headers": [
+     [
+      "Content-Type",
+      "application/json"
+     ],
+     [
+      "Content-Length",
+      "11"
+     ]
+    ],
+    "bodyBase64": "eyJvayI6dHJ1ZX0=",
+    "timeMs": 12
+   }
+  },
+  "replies": {},
+  "expected": {
+   "tests": [],
+   "console": [
+    [
+     "log",
+     "1"
+    ],
+    [
+     "log",
+     5
+    ],
+    [
+     "log",
+     false
+    ],
+    [
+     "log",
+     {
+      "a": "1",
+      "n": 5,
+      "b": "x{{a}}"
+     }
+    ],
+    [
+     "log",
+     "x1-{{none}}"
+    ],
+    [
+     "log",
+     {
+      "q": [
+       "1"
+      ]
+     }
+    ]
+   ],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": null,
+   "sent": [],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "variable_types",
+  "phase": "test",
+  "script": "const sdk = require('postman-collection');\nconsole.log(new sdk.Variable({ key: 'k', value: '12', type: 'number' }).get());\nconsole.log(new sdk.Variable({ key: 'k', value: 'false', type: 'boolean' }).get());\nconsole.log(new sdk.Variable({ key: 'k', value: 12, type: 'string' }).get());\nconsole.log(new sdk.Variable({ key: 'k', value: 'v' }).toJSON());",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x"
+     ],
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [],
+     "variable": []
+    },
+    "header": [
+     {
+      "key": "User-Agent",
+      "value": "PostmanRuntime/7.57.0",
+      "system": true
+     },
+     {
+      "key": "Accept",
+      "value": "*/*",
+      "system": true
+     },
+     {
+      "key": "Cache-Control",
+      "value": "no-cache",
+      "system": true
+     },
+     {
+      "key": "Postman-Token",
+      "value": "token",
+      "system": true
+     },
+     {
+      "key": "Host",
+      "value": "127.0.0.1:4242",
+      "system": true
+     },
+     {
+      "key": "Accept-Encoding",
+      "value": "gzip, deflate, br",
+      "system": true
+     },
+     {
+      "key": "Connection",
+      "value": "keep-alive",
+      "system": true
+     }
+    ],
+    "method": "GET"
+   },
+   "cookies": [],
+   "response": {
+    "status": 200,
+    "reason": "OK",
+    "headers": [
+     [
+      "Content-Type",
+      "application/json"
+     ],
+     [
+      "Content-Length",
+      "11"
+     ]
+    ],
+    "bodyBase64": "eyJvayI6dHJ1ZX0=",
+    "timeMs": 12
+   }
+  },
+  "replies": {},
+  "expected": {
+   "tests": [],
+   "console": [
+    [
+     "log",
+     12
+    ],
+    [
+     "log",
+     true
+    ],
+    [
+     "log",
+     "12"
+    ],
+    [
+     "log",
+     {
+      "type": "any",
+      "value": "v",
+      "key": "k"
+     }
+    ]
+   ],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": null,
+   "sent": [],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "request",
+  "phase": "test",
+  "script": "const sdk = require('postman-collection');\nconst r = new sdk.Request({ url: 'http://h.vn/a?x=1', method: 'post', header: [{ key: 'A', value: '1' }], body: { mode: 'raw', raw: 'hi' } });\nconsole.log(r.method);\nconsole.log(r.url.toString());\nconsole.log(r.headers.get('a'));\nconsole.log(r.body.toString());\nconsole.log(r.toJSON());\nconsole.log(r.getHeaders());\nr.upsertHeader({ key: 'a', value: '2' }); r.addHeader({ key: 'C', value: '3' }); r.removeHeader('a'); r.addQueryParams('y=2'); r.removeQueryParams('x'); console.log(r.getHeaders(), r.url.toString());",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x"
+     ],
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [],
+     "variable": []
+    },
+    "header": [
+     {
+      "key": "User-Agent",
+      "value": "PostmanRuntime/7.57.0",
+      "system": true
+     },
+     {
+      "key": "Accept",
+      "value": "*/*",
+      "system": true
+     },
+     {
+      "key": "Cache-Control",
+      "value": "no-cache",
+      "system": true
+     },
+     {
+      "key": "Postman-Token",
+      "value": "token",
+      "system": true
+     },
+     {
+      "key": "Host",
+      "value": "127.0.0.1:4242",
+      "system": true
+     },
+     {
+      "key": "Accept-Encoding",
+      "value": "gzip, deflate, br",
+      "system": true
+     },
+     {
+      "key": "Connection",
+      "value": "keep-alive",
+      "system": true
+     }
+    ],
+    "method": "GET"
+   },
+   "cookies": [],
+   "response": {
+    "status": 200,
+    "reason": "OK",
+    "headers": [
+     [
+      "Content-Type",
+      "application/json"
+     ],
+     [
+      "Content-Length",
+      "11"
+     ]
+    ],
+    "bodyBase64": "eyJvayI6dHJ1ZX0=",
+    "timeMs": 12
+   }
+  },
+  "replies": {},
+  "expected": {
+   "tests": [],
+   "console": [
+    [
+     "log",
+     "POST"
+    ],
+    [
+     "log",
+     "http://h.vn/a?x=1"
+    ],
+    [
+     "log",
+     "1"
+    ],
+    [
+     "log",
+     "hi"
+    ],
+    [
+     "log",
+     {
+      "url": {
+       "protocol": "http",
+       "path": [
+        "a"
+       ],
+       "host": [
+        "h",
+        "vn"
+       ],
+       "query": [
+        {
+         "key": "x",
+         "value": "1"
+        }
+       ],
+       "variable": []
+      },
+      "header": [
+       {
+        "key": "A",
+        "value": "1"
+       }
+      ],
+      "method": "POST",
+      "body": {
+       "mode": "raw",
+       "raw": "hi"
+      }
+     }
+    ],
+    [
+     "log",
+     {
+      "A": "1"
+     }
+    ],
+    [
+     "log",
+     {
+      "A": "1",
+      "C": "3"
+     },
+     "http://h.vn/a?y=2"
+    ]
+   ],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": null,
+   "sent": [],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "response",
+  "phase": "test",
+  "script": "const sdk = require('postman-collection');\nconst r = new sdk.Response({ code: 201, body: '{\"a\":1}', header: [{ key: 'Content-Type', value: 'application/json' }], responseTime: 5 });\nconsole.log(r.code);\nconsole.log(r.reason());\nconsole.log(r.json());\nconsole.log(r.text());\nconsole.log(r.headers.get('content-type'));\nconsole.log(r.size());\nconsole.log(r.responseTime);",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x"
+     ],
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [],
+     "variable": []
+    },
+    "header": [
+     {
+      "key": "User-Agent",
+      "value": "PostmanRuntime/7.57.0",
+      "system": true
+     },
+     {
+      "key": "Accept",
+      "value": "*/*",
+      "system": true
+     },
+     {
+      "key": "Cache-Control",
+      "value": "no-cache",
+      "system": true
+     },
+     {
+      "key": "Postman-Token",
+      "value": "token",
+      "system": true
+     },
+     {
+      "key": "Host",
+      "value": "127.0.0.1:4242",
+      "system": true
+     },
+     {
+      "key": "Accept-Encoding",
+      "value": "gzip, deflate, br",
+      "system": true
+     },
+     {
+      "key": "Connection",
+      "value": "keep-alive",
+      "system": true
+     }
+    ],
+    "method": "GET"
+   },
+   "cookies": [],
+   "response": {
+    "status": 200,
+    "reason": "OK",
+    "headers": [
+     [
+      "Content-Type",
+      "application/json"
+     ],
+     [
+      "Content-Length",
+      "11"
+     ]
+    ],
+    "bodyBase64": "eyJvayI6dHJ1ZX0=",
+    "timeMs": 12
+   }
+  },
+  "replies": {},
+  "expected": {
+   "tests": [],
+   "console": [
+    [
+     "log",
+     201
+    ],
+    [
+     "log",
+     "Created"
+    ],
+    [
+     "log",
+     {
+      "a": 1
+     }
+    ],
+    [
+     "log",
+     "{\"a\":1}"
+    ],
+    [
+     "log",
+     "application/json"
+    ],
+    [
+     "log",
+     {
+      "body": 7,
+      "header": 56,
+      "total": 63
+     }
+    ],
+    [
+     "log",
+     5
+    ]
+   ],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": null,
+   "sent": [],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "request_body",
+  "phase": "test",
+  "script": "const sdk = require('postman-collection');\nconsole.log(new sdk.RequestBody({ mode: 'urlencoded', urlencoded: 'a=1&b=2' }).toString());\nconsole.log(new sdk.RequestBody({ mode: 'raw', raw: 'x' }).isEmpty());\nconsole.log(new sdk.RequestBody({ mode: 'raw', raw: '' }).isEmpty());\nconsole.log(new sdk.RequestBody({ mode: 'formdata', formdata: [{ key: 'a', value: 'b' }] }).toJSON());",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x"
+     ],
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [],
+     "variable": []
+    },
+    "header": [
+     {
+      "key": "User-Agent",
+      "value": "PostmanRuntime/7.57.0",
+      "system": true
+     },
+     {
+      "key": "Accept",
+      "value": "*/*",
+      "system": true
+     },
+     {
+      "key": "Cache-Control",
+      "value": "no-cache",
+      "system": true
+     },
+     {
+      "key": "Postman-Token",
+      "value": "token",
+      "system": true
+     },
+     {
+      "key": "Host",
+      "value": "127.0.0.1:4242",
+      "system": true
+     },
+     {
+      "key": "Accept-Encoding",
+      "value": "gzip, deflate, br",
+      "system": true
+     },
+     {
+      "key": "Connection",
+      "value": "keep-alive",
+      "system": true
+     }
+    ],
+    "method": "GET"
+   },
+   "cookies": [],
+   "response": {
+    "status": 200,
+    "reason": "OK",
+    "headers": [
+     [
+      "Content-Type",
+      "application/json"
+     ],
+     [
+      "Content-Length",
+      "11"
+     ]
+    ],
+    "bodyBase64": "eyJvayI6dHJ1ZX0=",
+    "timeMs": 12
+   }
+  },
+  "replies": {},
+  "expected": {
+   "tests": [],
+   "console": [
+    [
+     "log",
+     "a=1&b=2"
+    ],
+    [
+     "log",
+     false
+    ],
+    [
+     "log",
+     true
+    ],
+    [
+     "log",
+     {
+      "mode": "formdata",
+      "formdata": [
+       {
+        "key": "a",
+        "value": "b"
+       }
+      ]
+     }
+    ]
+   ],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": null,
+   "sent": [],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "query_param",
+  "phase": "test",
+  "script": "const sdk = require('postman-collection');\nconsole.log(sdk.QueryParam.parse('a=1&b&c='));\nconsole.log(sdk.QueryParam.unparse([{ key: 'a', value: '1 2' }, { key: 'b', value: null }]));\nconsole.log(new sdk.QueryParam('k=v').toString());",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x"
+     ],
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [],
+     "variable": []
+    },
+    "header": [
+     {
+      "key": "User-Agent",
+      "value": "PostmanRuntime/7.57.0",
+      "system": true
+     },
+     {
+      "key": "Accept",
+      "value": "*/*",
+      "system": true
+     },
+     {
+      "key": "Cache-Control",
+      "value": "no-cache",
+      "system": true
+     },
+     {
+      "key": "Postman-Token",
+      "value": "token",
+      "system": true
+     },
+     {
+      "key": "Host",
+      "value": "127.0.0.1:4242",
+      "system": true
+     },
+     {
+      "key": "Accept-Encoding",
+      "value": "gzip, deflate, br",
+      "system": true
+     },
+     {
+      "key": "Connection",
+      "value": "keep-alive",
+      "system": true
+     }
+    ],
+    "method": "GET"
+   },
+   "cookies": [],
+   "response": {
+    "status": 200,
+    "reason": "OK",
+    "headers": [
+     [
+      "Content-Type",
+      "application/json"
+     ],
+     [
+      "Content-Length",
+      "11"
+     ]
+    ],
+    "bodyBase64": "eyJvayI6dHJ1ZX0=",
+    "timeMs": 12
+   }
+  },
+  "replies": {},
+  "expected": {
+   "tests": [],
+   "console": [
+    [
+     "log",
+     [
+      {
+       "key": "a",
+       "value": "1"
+      },
+      {
+       "key": "b",
+       "value": null
+      },
+      {
+       "key": "c",
+       "value": ""
+      }
+     ]
+    ],
+    [
+     "log",
+     "a=1 2&b"
+    ],
+    [
+     "log",
+     "k=v"
+    ]
+   ],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": null,
+   "sent": [],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "collection",
+  "phase": "test",
+  "script": "const sdk = require('postman-collection');\nconst c = new sdk.Collection({ info: { name: 'N' }, variable: [{ key: 'v', value: '1' }], item: [{ id: 'f', name: 'folder', item: [{ id: 'x', name: 'one', request: 'http://a/1', event: [{ listen: 'test', script: { exec: ['a', 'b'] } }] }] }, { id: 'y', name: 'two', request: 'http://a/2' }] });\nc.forEachItem((i) => console.log(i.name, i.request.url.toString(), i.events.count()));\nc.forEachItemGroup((g) => console.log(g.name));\nconsole.log(c.name);\nconsole.log(c.items.count());\nconsole.log(c.items.idx(0).items.idx(0).events.idx(0).script.toSource());\nconsole.log(c.variables.get('v'));\nconsole.log(c.oneDeep('x').name);",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x"
+     ],
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [],
+     "variable": []
+    },
+    "header": [
+     {
+      "key": "User-Agent",
+      "value": "PostmanRuntime/7.57.0",
+      "system": true
+     },
+     {
+      "key": "Accept",
+      "value": "*/*",
+      "system": true
+     },
+     {
+      "key": "Cache-Control",
+      "value": "no-cache",
+      "system": true
+     },
+     {
+      "key": "Postman-Token",
+      "value": "token",
+      "system": true
+     },
+     {
+      "key": "Host",
+      "value": "127.0.0.1:4242",
+      "system": true
+     },
+     {
+      "key": "Accept-Encoding",
+      "value": "gzip, deflate, br",
+      "system": true
+     },
+     {
+      "key": "Connection",
+      "value": "keep-alive",
+      "system": true
+     }
+    ],
+    "method": "GET"
+   },
+   "cookies": [],
+   "response": {
+    "status": 200,
+    "reason": "OK",
+    "headers": [
+     [
+      "Content-Type",
+      "application/json"
+     ],
+     [
+      "Content-Length",
+      "11"
+     ]
+    ],
+    "bodyBase64": "eyJvayI6dHJ1ZX0=",
+    "timeMs": 12
+   }
+  },
+  "replies": {},
+  "expected": {
+   "tests": [],
+   "console": [
+    [
+     "log",
+     "one",
+     "http://a/1",
+     1
+    ],
+    [
+     "log",
+     "two",
+     "http://a/2",
+     0
+    ],
+    [
+     "log",
+     "folder"
+    ],
+    [
+     "log",
+     "N"
+    ],
+    [
+     "log",
+     2
+    ],
+    [
+     "log",
+     "a\nb"
+    ],
+    [
+     "log",
+     "1"
+    ],
+    [
+     "log",
+     "one"
+    ]
+   ],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": null,
+   "sent": [],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "cookie",
+  "phase": "test",
+  "script": "const sdk = require('postman-collection');\nconsole.log(new sdk.Cookie('a=b; Path=/x; Secure; HttpOnly').toString());\nconsole.log(sdk.Cookie.parse('a=b; Domain=h.vn; Max-Age=5'));\nconsole.log(new sdk.CookieList(null, [{ key: 'a', value: 'b' }]).count());",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x"
+     ],
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [],
+     "variable": []
+    },
+    "header": [
+     {
+      "key": "User-Agent",
+      "value": "PostmanRuntime/7.57.0",
+      "system": true
+     },
+     {
+      "key": "Accept",
+      "value": "*/*",
+      "system": true
+     },
+     {
+      "key": "Cache-Control",
+      "value": "no-cache",
+      "system": true
+     },
+     {
+      "key": "Postman-Token",
+      "value": "token",
+      "system": true
+     },
+     {
+      "key": "Host",
+      "value": "127.0.0.1:4242",
+      "system": true
+     },
+     {
+      "key": "Accept-Encoding",
+      "value": "gzip, deflate, br",
+      "system": true
+     },
+     {
+      "key": "Connection",
+      "value": "keep-alive",
+      "system": true
+     }
+    ],
+    "method": "GET"
+   },
+   "cookies": [],
+   "response": {
+    "status": 200,
+    "reason": "OK",
+    "headers": [
+     [
+      "Content-Type",
+      "application/json"
+     ],
+     [
+      "Content-Length",
+      "11"
+     ]
+    ],
+    "bodyBase64": "eyJvayI6dHJ1ZX0=",
+    "timeMs": 12
+   }
+  },
+  "replies": {},
+  "expected": {
+   "tests": [],
+   "console": [
+    [
+     "log",
+     "a=b; Path=/x; Secure; HttpOnly"
+    ],
+    [
+     "log",
+     {
+      "key": "a",
+      "value": "b",
+      "domain": "h.vn",
+      "maxAge": "5"
+     }
+    ],
+    [
+     "log",
+     1
+    ]
+   ],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": null,
+   "sent": [],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "type_checks",
+  "phase": "test",
+  "script": "const sdk = require('postman-collection');\nconsole.log(sdk.Request.isRequest(pm.request));\nconsole.log(sdk.Response.isResponse(pm.response));\nconsole.log(sdk.Url.isUrl(pm.request.url));\nconsole.log(sdk.PropertyList.isPropertyList(pm.request.headers));\nconsole.log(pm.request instanceof sdk.Request);\nconsole.log(sdk.Header.isHeader({}));",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x"
+     ],
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [],
+     "variable": []
+    },
+    "header": [
+     {
+      "key": "User-Agent",
+      "value": "PostmanRuntime/7.57.0",
+      "system": true
+     },
+     {
+      "key": "Accept",
+      "value": "*/*",
+      "system": true
+     },
+     {
+      "key": "Cache-Control",
+      "value": "no-cache",
+      "system": true
+     },
+     {
+      "key": "Postman-Token",
+      "value": "token",
+      "system": true
+     },
+     {
+      "key": "Host",
+      "value": "127.0.0.1:4242",
+      "system": true
+     },
+     {
+      "key": "Accept-Encoding",
+      "value": "gzip, deflate, br",
+      "system": true
+     },
+     {
+      "key": "Connection",
+      "value": "keep-alive",
+      "system": true
+     }
+    ],
+    "method": "GET"
+   },
+   "cookies": [],
+   "response": {
+    "status": 200,
+    "reason": "OK",
+    "headers": [
+     [
+      "Content-Type",
+      "application/json"
+     ],
+     [
+      "Content-Length",
+      "11"
+     ]
+    ],
+    "bodyBase64": "eyJvayI6dHJ1ZX0=",
+    "timeMs": 12
+   }
+  },
+  "replies": {},
+  "expected": {
+   "tests": [],
+   "console": [
+    [
+     "log",
+     true
+    ],
+    [
+     "log",
+     true
+    ],
+    [
+     "log",
+     true
+    ],
+    [
+     "log",
+     true
+    ],
+    [
+     "log",
+     true
+    ],
+    [
+     "log",
+     false
+    ]
+   ],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": null,
+   "sent": [],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "substitutions",
+  "phase": "test",
+  "script": "const sdk = require('postman-collection');\nconsole.log(sdk.Property.replaceSubstitutions('{{a}} {{b}}', { a: 1 }));\nconsole.log(sdk.Property.replaceSubstitutionsIn({ k: ['{{a}}'] }, [{ a: 'v' }]));",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x"
+     ],
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [],
+     "variable": []
+    },
+    "header": [
+     {
+      "key": "User-Agent",
+      "value": "PostmanRuntime/7.57.0",
+      "system": true
+     },
+     {
+      "key": "Accept",
+      "value": "*/*",
+      "system": true
+     },
+     {
+      "key": "Cache-Control",
+      "value": "no-cache",
+      "system": true
+     },
+     {
+      "key": "Postman-Token",
+      "value": "token",
+      "system": true
+     },
+     {
+      "key": "Host",
+      "value": "127.0.0.1:4242",
+      "system": true
+     },
+     {
+      "key": "Accept-Encoding",
+      "value": "gzip, deflate, br",
+      "system": true
+     },
+     {
+      "key": "Connection",
+      "value": "keep-alive",
+      "system": true
+     }
+    ],
+    "method": "GET"
+   },
+   "cookies": [],
+   "response": {
+    "status": 200,
+    "reason": "OK",
+    "headers": [
+     [
+      "Content-Type",
+      "application/json"
+     ],
+     [
+      "Content-Length",
+      "11"
+     ]
+    ],
+    "bodyBase64": "eyJvayI6dHJ1ZX0=",
+    "timeMs": 12
+   }
+  },
+  "replies": {},
+  "expected": {
+   "tests": [],
+   "console": [
+    [
+     "log",
+     "1 {{b}}"
+    ],
+    [
+     "log",
+     {
+      "k": [
+       "v"
+      ]
+     }
+    ]
+   ],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": null,
+   "sent": [],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "names",
+  "phase": "test",
+  "script": "const sdk = require('postman-collection');\nconsole.log(['Collection', 'Item', 'ItemGroup', 'Request', 'Response', 'Url', 'Header', 'HeaderList', 'Variable', 'VariableList', 'VariableScope', 'PropertyList', 'Property', 'PropertyBase', 'QueryParam', 'RequestBody', 'RequestAuth', 'FormParam', 'Cookie', 'CookieList', 'Event', 'EventList', 'Script', 'Description', 'Version'].filter((n) => typeof sdk[n] !== 'function'));",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x"
+     ],
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [],
+     "variable": []
+    },
+    "header": [
+     {
+      "key": "User-Agent",
+      "value": "PostmanRuntime/7.57.0",
+      "system": true
+     },
+     {
+      "key": "Accept",
+      "value": "*/*",
+      "system": true
+     },
+     {
+      "key": "Cache-Control",
+      "value": "no-cache",
+      "system": true
+     },
+     {
+      "key": "Postman-Token",
+      "value": "token",
+      "system": true
+     },
+     {
+      "key": "Host",
+      "value": "127.0.0.1:4242",
+      "system": true
+     },
+     {
+      "key": "Accept-Encoding",
+      "value": "gzip, deflate, br",
+      "system": true
+     },
+     {
+      "key": "Connection",
+      "value": "keep-alive",
+      "system": true
+     }
+    ],
+    "method": "GET"
+   },
+   "cookies": [],
+   "response": {
+    "status": 200,
+    "reason": "OK",
+    "headers": [
+     [
+      "Content-Type",
+      "application/json"
+     ],
+     [
+      "Content-Length",
+      "11"
+     ]
+    ],
+    "bodyBase64": "eyJvayI6dHJ1ZX0=",
+    "timeMs": 12
+   }
+  },
+  "replies": {},
+  "expected": {
+   "tests": [],
+   "console": [
+    [
+     "log",
+     []
+    ]
+   ],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": null,
+   "sent": [],
+   "next": null,
+   "visualizer": null
+  }
+ }
+]

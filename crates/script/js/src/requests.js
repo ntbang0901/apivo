@@ -1,0 +1,69 @@
+const { PostmanRequest } = require('#sdk/request');
+const { PostmanResponse } = require('#sdk/response');
+const { PostmanCookie, PostmanCookieList } = require('#sdk/cookie');
+const { PostmanUrl } = require('#sdk/url');
+const { PostmanRequestBody } = require('#sdk/body');
+const { plain } = require('#sdk/property');
+const { hostBody } = require('#bytes');
+const { withCallback } = require('#host');
+
+function toResponse(view) {
+  return new PostmanResponse({
+    code: view.status,
+    status: view.reason,
+    header: view.headers,
+    responseTime: view.timeMs,
+    responseSize: view.size,
+    downloadedBytes: view.size,
+    stream: hostBody(view.body, view.bodySize),
+  });
+}
+
+// URL có cả các phần đã tách lẫn `raw` chưa thay biến đường dẫn, để bên đọc dùng cách nào cũng ra một kết quả.
+function urlJson(url) {
+  if (typeof url === 'string') return url;
+  const parsed = PostmanUrl.isUrl(url) ? url : new PostmanUrl(url);
+  return { raw: parsed.print(false, true), ...parsed.toJSON() };
+}
+
+// Postman gửi `raw` là object dưới dạng JSON, dù `body.toString()` chỉ cho ra "[object Object]".
+function bodyJson(body) {
+  if (!body) return undefined;
+  const out = (body instanceof PostmanRequestBody ? body : new PostmanRequestBody(plain(body))).toJSON();
+  if (typeof out.raw === 'object' && out.raw !== null) out.raw = JSON.stringify(out.raw);
+  return out;
+}
+
+// `pm.sendRequest`: có callback thì trả `chain`, không có thì trả Promise.
+function createSender(host, chain) {
+  return (source, callback) => {
+    const run = async () => {
+      if (!source) throw new Error('sendrequest: nothing to request');
+      const request = PostmanRequest.isRequest(source) ? source : new PostmanRequest(source);
+      if (!request.url?.getHost?.() && typeof request.url !== 'string') throw new Error('runtime: request url is empty');
+      const reply = await host.call('send', { ...request.toJSON(), url: urlJson(request.url), body: bodyJson(request.body) });
+      const cookies = new PostmanCookieList(undefined, reply.cookies.map(PostmanCookie.fromView));
+      return { response: toResponse(reply.response), cookies };
+    };
+    const sending = run();
+    if (typeof callback !== 'function') return sending.then(({ response }) => response);
+    sending.then(
+      ({ response, cookies }) => callback(null, response, { cookies }),
+      (error) => callback(error),
+    );
+    return chain();
+  };
+}
+
+function createRunner(host) {
+  return (id, options, callback) => {
+    const run = async () => {
+      if (typeof id !== 'string' || !id) throw new TypeError('pm.execution.runRequest() cần ID hoặc tên của request');
+      const reply = await host.call('run', { request: id, variables: options?.variables ?? {} });
+      return reply ? toResponse(reply.response) : null;
+    };
+    return withCallback(run(), typeof options === 'function' ? options : callback);
+  };
+}
+
+module.exports = { toResponse, urlJson, bodyJson, createSender, createRunner };

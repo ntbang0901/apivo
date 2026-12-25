@@ -1,0 +1,90 @@
+const { lazy, constant } = require('#define');
+const { PostmanRequest } = require('#sdk/request');
+const { PostmanVariableScope } = require('#sdk/scope');
+const { createCookies } = require('#cookies');
+const { createSender, createRunner, toResponse } = require('#requests');
+const { createVisualizer } = require('#visualizer');
+
+class Postman {}
+
+// Đối tượng `pm`. Mỗi phần chỉ được dựng khi script đọc tới lần đầu, nên script ngắn không trả giá cho phần không dùng.
+function createPm({ input, native, host, tests, scopes, state }) {
+  const pm = new Postman();
+  const { info } = input;
+  const chai = () => require('#expect').chai();
+  const withAssertions = (target) => {
+    Object.defineProperty(target, 'to', { get: () => chai().expect(target).to, configurable: true, enumerable: true });
+    return target;
+  };
+
+  lazy(pm, 'info', () => {
+    const out = {};
+    for (const [key, value] of Object.entries(info)) constant(out, key, value);
+    return out;
+  });
+  lazy(pm, 'vault', () => ({
+    get: (key) => host.call('vault', { command: 'get', key: String(key) }).then((value) => value ?? undefined),
+    set: (key, value) => host.call('vault', { command: 'set', key: String(key), value: String(value) }).then(() => undefined),
+    unset: (key) => host.call('vault', { command: 'unset', key: String(key) }).then(() => undefined),
+  }));
+  lazy(pm, 'globals', () => scopes.get('globals'));
+  lazy(pm, 'environment', () => scopes.get('environment'));
+  lazy(pm, 'collectionVariables', () => scopes.get('collection'));
+  lazy(pm, 'iterationData', () => scopes.get('data'));
+  lazy(pm, 'variables', () => scopes.get('local'));
+  lazy(pm, 'request', () => {
+    state.request = withAssertions(new PostmanRequest(input.request));
+    state.requestBefore = require('#outcome').requestParts(state.request);
+    return state.request;
+  });
+  if (input.response) lazy(pm, 'response', () => withAssertions(toResponse(input.response)));
+  lazy(pm, 'cookies', () => createCookies(input.cookies, host));
+  lazy(pm, 'visualizer', () => createVisualizer(state));
+  lazy(pm, 'sendRequest', () => createSender(host, () => pm));
+  lazy(pm, 'execution', () => createExecution({ input, native, host, state }));
+  lazy(pm, 'expect', () => chai().expect);
+  constant(pm, 'require', (name) => {
+    throw new Error(`pm.require chưa hỗ trợ gói ngoài: "${name}". Các thư viện có sẵn thì gọi bằng require().`);
+  });
+  Object.defineProperty(pm, 'test', { value: tests.test, enumerable: true });
+  return pm;
+}
+
+function createExecution({ input, native, host, state }) {
+  const execution = {
+    setNextRequest(request) {
+      if (request === undefined) return;
+      state.next = { to: request === null ? null : String(request) };
+    },
+    runRequest: createRunner(host),
+  };
+  if (input.info.eventName === 'prerequest') {
+    execution.skipRequest = () => {
+      native.skipRequest();
+      // Rust ngắt vòng lặp này ngay. Script dừng hẳn ở đây, kể cả khối catch và finally cũng không chạy.
+      for (;;);
+    };
+  }
+  lazy(execution, 'location', () => {
+    const path = [...input.location];
+    constant(path, 'current', path.at(-1));
+    return path;
+  });
+  return execution;
+}
+
+const SCOPE_NAMES = ['data', 'environment', 'collection', 'globals'];
+
+function createScopes(input) {
+  const made = new Map();
+  const get = (name) => {
+    if (!made.has(name)) {
+      const layers = name === 'local' ? SCOPE_NAMES.map(get) : [];
+      made.set(name, new PostmanVariableScope(input.scopes[name], layers));
+    }
+    return made.get(name);
+  };
+  return { get, made };
+}
+
+module.exports = { createPm, createScopes };

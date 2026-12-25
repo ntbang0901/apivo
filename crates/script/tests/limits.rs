@@ -1,0 +1,518 @@
+//! Script không bao giờ được làm treo hay làm sập chương trình.
+
+mod support;
+
+use std::{
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicUsize, Ordering},
+    },
+    time::{Duration, Instant},
+};
+
+use async_trait::async_trait;
+use bytes::Bytes;
+use s1post_script::{
+    CookieCall, CookieView, Engine, EngineConfig, Host, HostError, LogLevel, Outcome, Script,
+    SendReply, TestStatus, VaultCall,
+};
+use serde_json::{Map, Value, json};
+use support::{BASE, FakeHost, engine, error_of, response, run, run_with, script};
+use tokio::sync::oneshot;
+
+fn short(source: &str) -> Script {
+    let mut script = script(source);
+    script.timeout = Some(Duration::from_millis(300));
+    script
+}
+
+fn unlimited(source: &str) -> Script {
+    let mut script = script(source);
+    script.timeout = None;
+    script
+}
+
+fn assert_timed_out(outcome: &Outcome) {
+    let error = outcome.error.as_ref().expect("phải có lỗi hết giờ");
+    assert_eq!(error.name, "TimeoutError", "{error}");
+    assert!(error.message.contains("Đăng nhập"), "{error}");
+    assert!(
+        outcome.elapsed < Duration::from_secs(5),
+        "{:?}",
+        outcome.elapsed
+    );
+}
+
+#[tokio::test]
+async fn infinite_loop_stops_at_the_timeout() {
+    let (outcome, host) = run_with(
+        short(
+            "pm.test('a', () => {}); pm.environment.set('k', 1); console.log('x');
+             try { for (;;); } catch (e) { console.log('catch'); } finally { console.log('finally'); }",
+        ),
+        FakeHost::default(),
+    )
+    .await;
+    assert_timed_out(&outcome);
+    assert!(outcome.elapsed >= Duration::from_millis(300));
+    assert_eq!(outcome.tests.len(), 1);
+    assert_eq!(outcome.scopes.environment.get("k"), Some(&json!(1)));
+    assert_eq!(host.printed(), "x");
+}
+
+#[tokio::test]
+async fn large_result_survives_the_timeout() {
+    let source = "for (let i = 0; i < 20000; i += 1) pm.globals.values.add({ key: 'k' + i, value: { i } }); for (;;);";
+    let (outcome, _) = run_with(short(source), FakeHost::default()).await;
+    assert_timed_out(&outcome);
+    assert_eq!(outcome.scopes.globals.values.len(), 20000);
+}
+
+#[tokio::test]
+async fn infinite_loops_outside_the_main_body_stop_too() {
+    for source in [
+        "setTimeout(() => { for (;;); }, 1);",
+        "Promise.resolve().then(() => { for (;;); });",
+        "const again = () => { Promise.resolve().then(again); }; again();",
+        "await null; for (;;);",
+        "pm.test('a', () => { for (;;); });",
+        "/^(a+)+$/.test('a'.repeat(40) + 'b');",
+    ] {
+        let (outcome, _) = run_with(short(source), FakeHost::default()).await;
+        assert_timed_out(&outcome);
+    }
+}
+
+#[tokio::test]
+async fn reading_the_result_cannot_hang() {
+    let source = "pm.environment.set('bad', { toJSON() { for (;;); } }); pm.test('a', () => {});";
+    let (outcome, _) = run_with(short(source), FakeHost::default()).await;
+    assert!(outcome.error.is_some());
+    assert_eq!(outcome.tests.len(), 1);
+    assert!(outcome.elapsed < Duration::from_secs(5));
+}
+
+#[tokio::test]
+async fn forgotten_interval_stops_at_the_timeout() {
+    let (outcome, _) = run_with(
+        short("setInterval(() => {}, 5); pm.test('a', () => {});"),
+        FakeHost::default(),
+    )
+    .await;
+    assert_timed_out(&outcome);
+    assert!(
+        error_of(&outcome).contains("clearInterval"),
+        "{}",
+        error_of(&outcome)
+    );
+    assert_eq!(outcome.tests.len(), 1);
+}
+
+#[tokio::test]
+async fn endless_timers_stop_without_a_timeout() {
+    let engine = engine().with_idle_limit(Duration::from_millis(200));
+    for source in [
+        "setInterval(() => {}, 5);",
+        "const again = () => setTimeout(again, 5); again();",
+        "setInterval(() => {}, 1e6);",
+    ] {
+        let outcome = engine
+            .run(unlimited(source), Arc::new(FakeHost::default()))
+            .await;
+        assert_timed_out(&outcome);
+        assert!(
+            error_of(&outcome).contains("clearInterval"),
+            "{}",
+            error_of(&outcome)
+        );
+    }
+}
+
+#[tokio::test]
+async fn ordinary_timers_are_not_endless() {
+    let engine = engine().with_idle_limit(Duration::from_millis(50));
+    let host = Arc::new(FakeHost::default());
+    let source = "const h = setInterval(() => {}, 5); setTimeout(() => { clearInterval(h); console.log('xong'); }, 250);";
+    let outcome = engine.run(unlimited(source), host.clone()).await;
+    assert_eq!(error_of(&outcome), "");
+    assert_eq!(host.printed(), "xong");
+}
+
+#[tokio::test]
+async fn interval_waiting_for_a_slow_request_is_not_endless() {
+    let engine = engine().with_idle_limit(Duration::from_millis(50));
+    let host = Arc::new(SlowHost::new(Some(Duration::from_millis(300))));
+    let source =
+        "const h = setInterval(() => {}, 5); pm.sendRequest('http://a/', () => clearInterval(h));";
+    let outcome = engine.run(unlimited(source), host).await;
+    assert_eq!(error_of(&outcome), "");
+}
+
+#[tokio::test]
+async fn using_too_much_memory_is_an_error() {
+    let engine = Engine::new(EngineConfig {
+        memory_limit: 32 * 1024 * 1024,
+        ..EngineConfig::default()
+    })
+    .unwrap();
+    for source in [
+        "pm.test('a', () => {}); const all = []; for (;;) all.push(new Array(1000).fill(1));",
+        "pm.test('a', () => {}); globalThis.all = []; for (;;) globalThis.all.push(new Array(1000).fill(1));",
+        "pm.test('a', () => {}); 'x'.repeat(500 * 1024 * 1024);",
+        // Từng miếng nhỏ, nên lúc hết thì không còn chỗ cho cả câu báo lỗi.
+        "pm.test('a', () => {}); globalThis.list = null; for (;;) globalThis.list = { list: globalThis.list };",
+    ] {
+        let outcome = engine
+            .run(script(source), Arc::new(FakeHost::default()))
+            .await;
+        assert!(
+            error_of(&outcome).contains("bộ nhớ"),
+            "{source}: {}",
+            error_of(&outcome)
+        );
+        assert_eq!(outcome.tests.len(), 1, "{source}");
+    }
+    let outcome = engine
+        .run(
+            script("pm.test('a', () => {});"),
+            Arc::new(FakeHost::default()),
+        )
+        .await;
+    assert_eq!(error_of(&outcome), "");
+}
+
+/// Hết bộ nhớ vì vô số object nhỏ thì QuickJS không còn chỗ cho cả object lỗi, nên nó ném ra `null`.
+#[tokio::test]
+async fn filling_memory_with_small_objects_is_the_same_error() {
+    for source in [
+        "let list = null; for (;;) list = { list };",
+        "const again = () => Promise.resolve().then(again); again();",
+        "const all = []; for (;;) all.push([]);",
+    ] {
+        let mut script = script(source);
+        script.timeout = Some(Duration::from_secs(60));
+        let engine = Engine::new(EngineConfig {
+            memory_limit: 32 * 1024 * 1024,
+            ..EngineConfig::default()
+        })
+        .unwrap();
+        let outcome = engine.run(script, Arc::new(FakeHost::default())).await;
+        assert_eq!(
+            error_of(&outcome),
+            "InternalError: script dùng quá giới hạn bộ nhớ",
+            "{source}"
+        );
+    }
+}
+
+#[tokio::test]
+async fn throwing_null_is_not_mistaken_for_running_out_of_memory() {
+    let (outcome, _) = run("throw null;").await;
+    assert_eq!(error_of(&outcome), "Error: null");
+}
+
+/// Hàm có sẵn chạy trong C không ngắt giữa chừng được, nên không thể chờ luồng chạy script tự dừng.
+#[tokio::test]
+async fn slow_builtin_functions_do_not_hold_the_caller() {
+    let source = "const list = new Uint8Array(200e6);
+        const look = () => { for (let i = 0; i < 20; i += 1) list.indexOf(1); };
+        for (;;) look();";
+    let mut script = short(source);
+    script.context.scopes.environment = support::scope(&[("k", json!(1))]);
+    let before = script.context.scopes.clone();
+    let started = Instant::now();
+    let (outcome, _) = run_with(script, FakeHost::default()).await;
+    assert_timed_out(&outcome);
+    assert!(started.elapsed() < Duration::from_secs(5));
+    assert_eq!(outcome.scopes, before);
+}
+
+#[tokio::test]
+async fn the_longest_timeout_is_accepted() {
+    let mut script = script("pm.test('a', () => {});");
+    script.timeout = Some(Duration::MAX);
+    let (outcome, _) = run_with(script, FakeHost::default()).await;
+    assert_eq!(error_of(&outcome), "");
+    assert_eq!(outcome.tests.len(), 1);
+}
+
+#[tokio::test]
+async fn many_timers_without_a_timeout_stay_fast() {
+    let source = "setTimeout(() => {
+        for (let i = 0; i < 30000; i += 1) setTimeout(() => {}, 1);
+    }, 1);";
+    let (outcome, _) = run_with(unlimited(source), FakeHost::default()).await;
+    assert_eq!(error_of(&outcome), "");
+    assert!(
+        outcome.elapsed < Duration::from_secs(3),
+        "{:?}",
+        outcome.elapsed
+    );
+}
+
+struct CountedBody(Vec<u8>, Arc<AtomicUsize>);
+
+impl AsRef<[u8]> for CountedBody {
+    fn as_ref(&self) -> &[u8] {
+        &self.0
+    }
+}
+
+impl Drop for CountedBody {
+    fn drop(&mut self) {
+        self.1.fetch_sub(1, Ordering::Relaxed);
+    }
+}
+
+/// Body chỉ được giữ khi script còn cầm response, nếu không script hỏi đi hỏi lại sẽ ăn hết bộ nhớ máy.
+#[tokio::test]
+async fn bodies_of_forgotten_responses_are_released() {
+    let source = format!(
+        "for (let i = 0; i < 100; i += 1) {{
+            const response = await pm.sendRequest('{BASE}/x');
+            if (response.code !== 404) throw new Error('sai');
+            // Trỏ vòng thì chỉ bộ dọn rác mới trả được, mà nó không biết body nặng bao nhiêu.
+            response.itself = response;
+        }}"
+    );
+    let live = Arc::new(AtomicUsize::new(0));
+    let most = Arc::new(AtomicUsize::new(0));
+    let highest = Arc::clone(&most);
+    let make_body = move || {
+        highest.fetch_max(live.fetch_add(1, Ordering::Relaxed) + 1, Ordering::Relaxed);
+        Bytes::from_owner(CountedBody(vec![b'a'; 4_000_000], Arc::clone(&live)))
+    };
+    let host = FakeHost {
+        make_body: Some(Box::new(make_body)),
+        ..FakeHost::default()
+    };
+    let (outcome, _) = run_with(script(&source), host).await;
+    assert_eq!(error_of(&outcome), "");
+    let most = most.load(Ordering::Relaxed);
+    assert!(most < 30, "giữ cùng lúc {most} body, mỗi cái 4 MB");
+}
+
+#[tokio::test]
+async fn test_that_uses_too_much_memory_says_so() {
+    let source = "pm.test('a', () => { globalThis.l = []; for (;;) l.push('a' + l.length); });";
+    let (outcome, _) = run(source).await;
+    let TestStatus::Failed(error) = &outcome.tests[0].status else {
+        panic!("{:?}", outcome.tests);
+    };
+    assert!(error.message.contains("bộ nhớ"), "{error}");
+}
+
+#[tokio::test]
+async fn endless_recursion_is_an_error() {
+    let (outcome, host) = run("function f() { return f() + 1; }
+         try { f(); } catch (e) { console.log(e.name); }
+         const deep = JSON.parse('['.repeat(5000) + ']'.repeat(5000));
+         console.log(Array.isArray(deep));
+         f();")
+    .await;
+    assert_eq!(host.printed(), "RangeError\ntrue");
+    assert!(
+        error_of(&outcome).contains("call stack"),
+        "{}",
+        error_of(&outcome)
+    );
+}
+
+#[tokio::test]
+async fn the_largest_stack_really_fits() {
+    let engine = Engine::new(EngineConfig {
+        stack_limit: usize::MAX,
+        ..EngineConfig::default()
+    })
+    .unwrap();
+    let source = "function f() { return f() + 1; } f();";
+    let outcome = engine
+        .run(script(source), Arc::new(FakeHost::default()))
+        .await;
+    assert!(
+        error_of(&outcome).contains("call stack"),
+        "{}",
+        error_of(&outcome)
+    );
+}
+
+#[test]
+fn limits_too_small_to_run_anything_are_refused() {
+    for config in [
+        EngineConfig {
+            memory_limit: 1024,
+            ..EngineConfig::default()
+        },
+        EngineConfig {
+            stack_limit: 1024,
+            ..EngineConfig::default()
+        },
+    ] {
+        assert!(Engine::new(config).is_err());
+    }
+}
+
+#[tokio::test]
+async fn unfinished_tests_fail_and_do_not_wait() {
+    let started = Instant::now();
+    let (outcome, _) = run("pm.test('không gọi done', (done) => {});
+         pm.test('không xong', () => new Promise(() => {}));
+         pm.test('tốt', () => {});")
+    .await;
+    assert!(started.elapsed() < Duration::from_secs(5));
+    let failed: Vec<bool> = outcome
+        .tests
+        .iter()
+        .map(|test| matches!(test.status, TestStatus::Failed(_)))
+        .collect();
+    assert_eq!(failed, [true, true, false]);
+}
+
+#[tokio::test]
+async fn test_still_running_at_the_timeout_fails() {
+    let source =
+        "setInterval(() => {}, 5); pm.test('chờ mãi', (done) => {}); pm.test('sau', () => {});";
+    let (outcome, _) = run_with(short(source), FakeHost::default()).await;
+    assert_timed_out(&outcome);
+    let TestStatus::Failed(error) = &outcome.tests[0].status else {
+        panic!("{:?}", outcome.tests);
+    };
+    assert_eq!(error.name, "TimeoutError");
+    assert_eq!(outcome.tests[1].status, TestStatus::Passed);
+}
+
+#[tokio::test]
+async fn waiting_for_a_promise_that_never_ends_is_an_error() {
+    let (outcome, host) =
+        run("console.log('trước'); await new Promise(() => {}); console.log('sau');").await;
+    assert_eq!(host.printed(), "trước");
+    assert!(
+        error_of(&outcome).contains("Promise"),
+        "{}",
+        error_of(&outcome)
+    );
+}
+
+/// Host báo khi nó và mọi việc đang làm dở đã bị bỏ.
+struct SlowHost {
+    delay: Option<Duration>,
+    started: Mutex<Option<oneshot::Sender<()>>>,
+    dropped: Mutex<Option<oneshot::Sender<()>>>,
+}
+
+impl SlowHost {
+    fn new(delay: Option<Duration>) -> Self {
+        Self {
+            delay,
+            started: Mutex::default(),
+            dropped: Mutex::default(),
+        }
+    }
+}
+
+impl Drop for SlowHost {
+    fn drop(&mut self) {
+        if let Some(dropped) = self.dropped.lock().unwrap().take() {
+            let _ = dropped.send(());
+        }
+    }
+}
+
+#[async_trait]
+impl Host for SlowHost {
+    fn console(&self, _level: LogLevel, _values: Vec<Value>) {
+        if let Some(started) = self.started.lock().unwrap().take() {
+            let _ = started.send(());
+        }
+    }
+
+    async fn send_request(&self, _request: Value) -> Result<SendReply, HostError> {
+        match self.delay {
+            Some(delay) => tokio::time::sleep(delay).await,
+            None => std::future::pending().await,
+        }
+        Ok(SendReply {
+            response: response("{}"),
+            cookies: vec![],
+        })
+    }
+
+    async fn run_request(
+        &self,
+        _: String,
+        _: Map<String, Value>,
+    ) -> Result<Option<SendReply>, HostError> {
+        panic!("host hỏng");
+    }
+
+    async fn cookies(&self, _: CookieCall) -> Result<Vec<CookieView>, HostError> {
+        Ok(vec![])
+    }
+
+    async fn vault(&self, _: VaultCall) -> Result<Option<String>, HostError> {
+        Ok(None)
+    }
+}
+
+#[tokio::test]
+async fn dropping_the_future_stops_the_script() {
+    for source in [
+        "console.log('chạy'); for (;;);",
+        "console.log('chạy'); setInterval(() => {}, 1);",
+        "console.log('chạy'); await pm.sendRequest('http://a/');",
+    ] {
+        let (started, has_started) = oneshot::channel();
+        let (dropped, is_dropped) = oneshot::channel();
+        let host = SlowHost::new(None);
+        *host.started.lock().unwrap() = Some(started);
+        *host.dropped.lock().unwrap() = Some(dropped);
+        let engine = engine();
+        {
+            let running = engine.run(unlimited(source), Arc::new(host));
+            tokio::pin!(running);
+            tokio::select! {
+                _ = &mut running => panic!("script này không tự xong"),
+                started = has_started => started.unwrap(),
+            }
+        }
+        // Luồng chạy script là nơi cuối cùng còn giữ host.
+        tokio::time::timeout(Duration::from_secs(5), is_dropped)
+            .await
+            .expect("script vẫn chạy sau khi future bị bỏ")
+            .unwrap();
+    }
+}
+
+#[tokio::test]
+async fn panic_in_the_host_becomes_a_script_error() {
+    let source = "try { await pm.execution.runRequest('a'); } catch (e) { pm.environment.set('e', e.message); }";
+    let outcome = engine()
+        .run(script(source), Arc::new(SlowHost::new(None)))
+        .await;
+    assert_eq!(error_of(&outcome), "");
+    assert!(outcome.scopes.environment.get("e").is_some());
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn scripts_run_side_by_side_without_sharing_anything() {
+    let engine = Arc::new(engine());
+    let runs: Vec<_> = (0..20)
+        .map(|n| {
+            let engine = Arc::clone(&engine);
+            tokio::spawn(async move {
+                let source = format!(
+                    "console.log(typeof globalThis.leak, typeof Array.prototype.leak);
+                     globalThis.leak = {n}; Array.prototype.leak = 1;
+                     await new Promise((r) => setTimeout(r, 20));
+                     console.log(globalThis.leak);"
+                );
+                let host = Arc::new(FakeHost::default());
+                engine.run(script(&source), host.clone()).await;
+                assert_eq!(host.printed(), format!("undefined undefined\n{n}"));
+            })
+        })
+        .collect();
+    for run in runs {
+        run.await.unwrap();
+    }
+}

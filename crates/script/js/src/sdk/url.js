@@ -1,0 +1,223 @@
+const { PropertyBase, PostmanProperty } = require('#sdk/property');
+const { PostmanPropertyList } = require('#sdk/list');
+const { PostmanVariableList } = require('#sdk/variable');
+
+class PostmanQueryParam extends PostmanProperty {
+  static propertyName = 'queryParam';
+  static indexKey = 'key';
+  static multi = true;
+
+  constructor(options) {
+    super(typeof options === 'object' ? options : undefined);
+    this.update(options);
+  }
+
+  update(options) {
+    const source = typeof options === 'string' ? parsePair(options) : options;
+    this.key = source?.key ?? null;
+    this.value = source?.value ?? null;
+    if (source?.system) this.system = true;
+  }
+
+  valueOf() {
+    return this.value ?? '';
+  }
+
+  toString() {
+    return PostmanQueryParam.unparseSingle(this);
+  }
+
+  static parse(text) {
+    return String(text).split('&').map(parsePair);
+  }
+
+  static parseSingle(text) {
+    return parsePair(text);
+  }
+
+  static unparse(params) {
+    let list = params?.members ?? params ?? [];
+    if (!Array.isArray(list)) list = Object.entries(list).map(([key, value]) => ({ key, value }));
+    return list
+      .filter((param) => !param.disabled)
+      .map(PostmanQueryParam.unparseSingle)
+      .join('&');
+  }
+
+  static unparseSingle(param) {
+    if (!param) return '';
+    const key = param.key ?? '';
+    return param.value === null || param.value === undefined ? String(key) : `${key}=${param.value}`;
+  }
+}
+
+function parsePair(text) {
+  if (text === '') return { key: null, value: null };
+  const at = text.indexOf('=');
+  if (at < 0) return { key: text, value: null };
+  return { key: text.slice(0, at), value: text.slice(at + 1) };
+}
+
+class PostmanUrl extends PropertyBase {
+  static propertyName = 'url';
+
+  constructor(options) {
+    super();
+    this.update(options);
+  }
+
+  update(options) {
+    let source = options ?? {};
+    if (typeof source === 'string') source = PostmanUrl.parse(source);
+    // Object `URL` chuẩn: `host` của nó đã gồm cả cổng nên không đọc từng phần được.
+    else if (typeof source.href === 'string') source = PostmanUrl.parse(source.href);
+    // Object chỉ có `raw`: Postman coi là URL rỗng, ở đây đọc luôn chuỗi đó.
+    else if (source.raw && source.host === undefined && source.path === undefined) {
+      source = { ...PostmanUrl.parse(String(source.raw)), ...dropUndefined(source) };
+    }
+    this.auth = source.auth ? { user: source.auth.user, password: source.auth.password } : undefined;
+    this.protocol = typeof source.protocol === 'string' ? source.protocol.replace(/:?\/\/$|:$/, '') : undefined;
+    this.port = source.port === undefined || source.port === null || source.port === '' ? undefined : String(source.port);
+    this.path = segments(source.path, '/');
+    this.hash = source.hash ?? undefined;
+    this.host = segments(source.host, '.');
+    this.query = new PostmanPropertyList(PostmanQueryParam, this, source.query ?? []);
+    this.variables = new PostmanVariableList(this, source.variable ?? source.variables ?? pathVariables(this.path));
+  }
+
+  addQueryParams(params) {
+    const isParam = params && typeof params === 'object' && !Array.isArray(params) && !PostmanPropertyList.isPropertyList(params);
+    this.query.populate(isParam ? [params] : params);
+  }
+
+  removeQueryParams(params) {
+    for (const param of [params].flat()) this.query.remove(typeof param === 'string' ? param : param?.key);
+  }
+
+  getHost() {
+    return join(this.host, '.');
+  }
+
+  getPath(options) {
+    const unresolved = options === true || options?.unresolved;
+    if (typeof this.path === 'string') return this.path[0] === '/' ? this.path : `/${this.path}`;
+    const parts = this.path ?? [];
+    return `/${(unresolved ? parts : parts.map((part) => this.resolve(part))).join('/')}`;
+  }
+
+  resolve(part) {
+    if (typeof part !== 'string' || part[0] !== ':' || part.length < 2) return part;
+    const value = this.variables?.members?.findLast((item) => item.key === part.slice(1) && !item.disabled)?.get();
+    return value === undefined || value === null ? part : String(value);
+  }
+
+  getQueryString() {
+    return PostmanQueryParam.unparse(this.query);
+  }
+
+  getPathWithQuery() {
+    const query = this.getQueryString();
+    return this.getPath() + (query ? `?${query}` : '');
+  }
+
+  getRemote(options) {
+    const port = this.port || (options?.forcePort ? (this.protocol === 'https' ? '443' : '80') : '');
+    return this.getHost() + (port ? `:${port}` : '');
+  }
+
+  getOAuth1BaseUrl() {
+    const port = this.port && this.port !== (this.protocol === 'https' ? '443' : '80') ? `:${this.port}` : '';
+    return `${(this.protocol || 'http').toLowerCase()}://${this.getHost().toLowerCase()}${port}${this.getPath()}`;
+  }
+
+  getRaw() {
+    throw new Error('`Url#getRaw` has been discontinued, use `Url#toString` instead.');
+  }
+
+  toString(forceProtocol) {
+    return this.print(forceProtocol, false);
+  }
+
+  print(forceProtocol, unresolved) {
+    let out = '';
+    if (this.protocol) out += `${this.protocol}://`;
+    else if (forceProtocol) out += 'http://';
+    if (this.auth?.user) out += this.auth.user + (this.auth.password ? `:${this.auth.password}` : '') + '@';
+    if (this.host) out += this.getHost();
+    if (this.port) out += `:${this.port}`;
+    if (this.path) out += this.getPath(unresolved);
+    if (this.query?.members ? this.query.members.some((param) => !param.disabled) : this.query) {
+      out += `?${PostmanQueryParam.unparse(this.query)}`;
+    }
+    if (typeof this.hash === 'string') out += `#${this.hash}`;
+    return out;
+  }
+
+  static isUrl(value) {
+    return value instanceof PostmanUrl;
+  }
+
+  // Không dùng URL chuẩn: chuỗi còn {{biến}} và không bị mã hóa hay sửa gì.
+  static parse(text) {
+    let rest = String(text).trimStart();
+    const out = { raw: rest };
+    const kept = [];
+    // Dấu : / ? # @ nằm trong {{...}} không phải dấu ngăn cách.
+    rest = rest.replace(/\{\{[^{}]*?\}\}/g, (found) => `\u0000${kept.push(found) - 1}\u0000`);
+    const back = (part) => part?.replace(/\u0000(\d+)\u0000/g, (_, at) => kept[at]);
+    const cut = (mark) => {
+      const at = rest.indexOf(mark);
+      if (at < 0) return undefined;
+      const tail = rest.slice(at + mark.length);
+      rest = rest.slice(0, at);
+      return tail;
+    };
+    out.hash = back(cut('#'));
+    out.query = cut('?')
+      ?.split('&')
+      .map(parsePair)
+      .map(({ key, value }) => ({ key: back(key) ?? null, value: back(value) ?? null }));
+    rest = rest.replace(/\\/g, '/');
+    const scheme = rest.indexOf('://');
+    if (scheme >= 0) {
+      out.protocol = back(rest.slice(0, scheme));
+      rest = rest.slice(scheme + 3);
+    }
+    out.path = cut('/')?.split('/').map(back);
+    const at = rest.lastIndexOf('@');
+    if (at >= 0) {
+      const colon = rest.slice(0, at).indexOf(':');
+      const user = back(colon < 0 ? rest.slice(0, at) : rest.slice(0, colon));
+      out.auth = { user, password: colon < 0 ? undefined : back(rest.slice(colon + 1, at)) };
+      rest = rest.slice(at + 1);
+    }
+    const port = rest.match(/:([^:\]]*)$/);
+    if (port) {
+      out.port = back(port[1]);
+      rest = rest.slice(0, port.index);
+    }
+    if (rest) out.host = rest.split('.').map(back);
+    return out;
+  }
+}
+
+function dropUndefined(source) {
+  return Object.fromEntries(Object.entries(source).filter(([, value]) => value !== undefined));
+}
+
+function segments(value, mark) {
+  if (value === undefined || value === null) return undefined;
+  if (typeof value !== 'string') return Array.isArray(value) ? value.map((part) => part?.value ?? part) : undefined;
+  return (mark === '/' ? value.replace(/^\//, '') : value).split(mark);
+}
+
+function join(value, mark) {
+  return Array.isArray(value) ? value.join(mark) : String(value ?? '');
+}
+
+function pathVariables(path) {
+  const names = (path ?? []).filter((part) => typeof part === 'string' && /^:./.test(part)).map((part) => part.slice(1));
+  return [...new Set(names)].map((key) => ({ key }));
+}
+
+module.exports = { PostmanUrl, PostmanQueryParam };

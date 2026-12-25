@@ -1,0 +1,6781 @@
+[
+ {
+  "name": "url_read",
+  "phase": "prerequest",
+  "script": "console.log(pm.request.url.toString());\nconsole.log(String(pm.request.url));\nconsole.log(pm.request.url.getHost());\nconsole.log(pm.request.url.getPath());\nconsole.log(pm.request.url.getPath({ unresolved: true }));\nconsole.log(pm.request.url.getPathWithQuery());\nconsole.log(pm.request.url.getQueryString());\nconsole.log(pm.request.url.getRemote());\nconsole.log(pm.request.url.getOAuth1BaseUrl());\nconsole.log(pm.request.url.getOAuth1BaseUrl());",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "method": "POST",
+    "url": {
+     "raw": "http://127.0.0.1:4242/x/:id/b?x=1&y=&z&x=2&d=9#frag",
+     "protocol": "http",
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "port": "4242",
+     "path": [
+      "x",
+      ":id",
+      "b"
+     ],
+     "query": [
+      {
+       "key": "x",
+       "value": "1"
+      },
+      {
+       "key": "y",
+       "value": ""
+      },
+      {
+       "key": "z",
+       "value": null
+      },
+      {
+       "key": "x",
+       "value": "2"
+      },
+      {
+       "key": "d",
+       "value": "9",
+       "disabled": true
+      }
+     ],
+     "hash": "frag",
+     "variable": [
+      {
+       "key": "id",
+       "value": "7"
+      }
+     ]
+    },
+    "header": [
+     {
+      "key": "H1",
+      "value": "v1"
+     },
+     {
+      "key": "dis",
+      "value": "q",
+      "disabled": true
+     },
+     {
+      "key": "h1",
+      "value": "v2"
+     }
+    ],
+    "body": {
+     "mode": "raw",
+     "raw": "{\"k\":\"v\"}",
+     "options": {
+      "raw": {
+       "language": "json"
+      }
+     }
+    },
+    "auth": {
+     "type": "bearer",
+     "bearer": [
+      {
+       "key": "token",
+       "value": "T",
+       "type": "string"
+      }
+     ]
+    }
+   },
+   "cookies": [],
+   "response": null
+  },
+  "replies": {},
+  "expected": {
+   "tests": [],
+   "console": [
+    [
+     "log",
+     "http://127.0.0.1:4242/x/7/b?x=1&y=&z&x=2#frag"
+    ],
+    [
+     "log",
+     "http://127.0.0.1:4242/x/7/b?x=1&y=&z&x=2#frag"
+    ],
+    [
+     "log",
+     "127.0.0.1"
+    ],
+    [
+     "log",
+     "/x/7/b"
+    ],
+    [
+     "log",
+     "/x/:id/b"
+    ],
+    [
+     "log",
+     "/x/7/b?x=1&y=&z&x=2"
+    ],
+    [
+     "log",
+     "x=1&y=&z&x=2"
+    ],
+    [
+     "log",
+     "127.0.0.1:4242"
+    ],
+    [
+     "log",
+     "http://127.0.0.1:4242/x/7/b"
+    ],
+    [
+     "log",
+     "http://127.0.0.1:4242/x/7/b"
+    ]
+   ],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x",
+      "7",
+      "b"
+     ],
+     "hash": "frag",
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [
+      {
+       "key": "x",
+       "value": "1"
+      },
+      {
+       "key": "y",
+       "value": ""
+      },
+      {
+       "key": "z",
+       "value": null
+      },
+      {
+       "key": "x",
+       "value": "2"
+      }
+     ],
+     "variable": []
+    },
+    "header": [
+     {
+      "key": "H1",
+      "value": "v1"
+     },
+     {
+      "disabled": true,
+      "key": "dis",
+      "value": "q"
+     },
+     {
+      "key": "h1",
+      "value": "v2"
+     },
+     {
+      "key": "Content-Type",
+      "value": "application/json",
+      "system": true
+     },
+     {
+      "key": "Authorization",
+      "value": "Bearer T",
+      "system": true
+     }
+    ],
+    "method": "POST",
+    "body": {
+     "mode": "raw",
+     "raw": "{\"k\":\"v\"}",
+     "options": {
+      "raw": {
+       "language": "json"
+      }
+     }
+    },
+    "auth": {
+     "type": "bearer",
+     "bearer": [
+      {
+       "type": "string",
+       "value": "T",
+       "key": "token"
+      }
+     ]
+    }
+   },
+   "sent": [],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "url_parts",
+  "phase": "prerequest",
+  "script": "console.log(pm.request.url.host);\nconsole.log(pm.request.url.path);\nconsole.log(pm.request.url.protocol);\nconsole.log(pm.request.url.port);\nconsole.log(pm.request.url.hash);\nconsole.log(pm.request.url.toJSON());\nconsole.log(pm.request.url.auth);",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "method": "POST",
+    "url": {
+     "raw": "http://127.0.0.1:4242/x/:id/b?x=1&y=&z&x=2&d=9#frag",
+     "protocol": "http",
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "port": "4242",
+     "path": [
+      "x",
+      ":id",
+      "b"
+     ],
+     "query": [
+      {
+       "key": "x",
+       "value": "1"
+      },
+      {
+       "key": "y",
+       "value": ""
+      },
+      {
+       "key": "z",
+       "value": null
+      },
+      {
+       "key": "x",
+       "value": "2"
+      },
+      {
+       "key": "d",
+       "value": "9",
+       "disabled": true
+      }
+     ],
+     "hash": "frag",
+     "variable": [
+      {
+       "key": "id",
+       "value": "7"
+      }
+     ]
+    },
+    "header": [
+     {
+      "key": "H1",
+      "value": "v1"
+     },
+     {
+      "key": "dis",
+      "value": "q",
+      "disabled": true
+     },
+     {
+      "key": "h1",
+      "value": "v2"
+     }
+    ],
+    "body": {
+     "mode": "raw",
+     "raw": "{\"k\":\"v\"}",
+     "options": {
+      "raw": {
+       "language": "json"
+      }
+     }
+    },
+    "auth": {
+     "type": "bearer",
+     "bearer": [
+      {
+       "key": "token",
+       "value": "T",
+       "type": "string"
+      }
+     ]
+    }
+   },
+   "cookies": [],
+   "response": null
+  },
+  "replies": {},
+  "expected": {
+   "tests": [],
+   "console": [
+    [
+     "log",
+     [
+      "127",
+      "0",
+      "0",
+      "1"
+     ]
+    ],
+    [
+     "log",
+     [
+      "x",
+      ":id",
+      "b"
+     ]
+    ],
+    [
+     "log",
+     "http"
+    ],
+    [
+     "log",
+     "4242"
+    ],
+    [
+     "log",
+     "frag"
+    ],
+    [
+     "log",
+     {
+      "protocol": "http",
+      "port": "4242",
+      "path": [
+       "x",
+       ":id",
+       "b"
+      ],
+      "hash": "frag",
+      "host": [
+       "127",
+       "0",
+       "0",
+       "1"
+      ],
+      "query": [
+       {
+        "key": "x",
+        "value": "1"
+       },
+       {
+        "key": "y",
+        "value": ""
+       },
+       {
+        "key": "z",
+        "value": null
+       },
+       {
+        "key": "x",
+        "value": "2"
+       },
+       {
+        "disabled": true,
+        "key": "d",
+        "value": "9"
+       }
+      ],
+      "variable": [
+       {
+        "type": "any",
+        "value": "7",
+        "key": "id"
+       }
+      ]
+     }
+    ],
+    [
+     "log",
+     "undefined"
+    ]
+   ],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x",
+      "7",
+      "b"
+     ],
+     "hash": "frag",
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [
+      {
+       "key": "x",
+       "value": "1"
+      },
+      {
+       "key": "y",
+       "value": ""
+      },
+      {
+       "key": "z",
+       "value": null
+      },
+      {
+       "key": "x",
+       "value": "2"
+      }
+     ],
+     "variable": []
+    },
+    "header": [
+     {
+      "key": "H1",
+      "value": "v1"
+     },
+     {
+      "disabled": true,
+      "key": "dis",
+      "value": "q"
+     },
+     {
+      "key": "h1",
+      "value": "v2"
+     },
+     {
+      "key": "Content-Type",
+      "value": "application/json",
+      "system": true
+     },
+     {
+      "key": "Authorization",
+      "value": "Bearer T",
+      "system": true
+     }
+    ],
+    "method": "POST",
+    "body": {
+     "mode": "raw",
+     "raw": "{\"k\":\"v\"}",
+     "options": {
+      "raw": {
+       "language": "json"
+      }
+     }
+    },
+    "auth": {
+     "type": "bearer",
+     "bearer": [
+      {
+       "type": "string",
+       "value": "T",
+       "key": "token"
+      }
+     ]
+    }
+   },
+   "sent": [],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "url_query_read",
+  "phase": "prerequest",
+  "script": "console.log(pm.request.url.query);\nconsole.log(pm.request.url.query.toString());\nconsole.log(pm.request.url.query.get('x'));\nconsole.log(pm.request.url.query.get('y'));\nconsole.log(pm.request.url.query.get('z'));\nconsole.log(pm.request.url.query.has('d'));\nconsole.log(pm.request.url.query.toObject());\nconsole.log(pm.request.url.query.toObject(true));\nconsole.log(pm.request.url.query.all().length);",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "method": "POST",
+    "url": {
+     "raw": "http://127.0.0.1:4242/x/:id/b?x=1&y=&z&x=2&d=9#frag",
+     "protocol": "http",
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "port": "4242",
+     "path": [
+      "x",
+      ":id",
+      "b"
+     ],
+     "query": [
+      {
+       "key": "x",
+       "value": "1"
+      },
+      {
+       "key": "y",
+       "value": ""
+      },
+      {
+       "key": "z",
+       "value": null
+      },
+      {
+       "key": "x",
+       "value": "2"
+      },
+      {
+       "key": "d",
+       "value": "9",
+       "disabled": true
+      }
+     ],
+     "hash": "frag",
+     "variable": [
+      {
+       "key": "id",
+       "value": "7"
+      }
+     ]
+    },
+    "header": [
+     {
+      "key": "H1",
+      "value": "v1"
+     },
+     {
+      "key": "dis",
+      "value": "q",
+      "disabled": true
+     },
+     {
+      "key": "h1",
+      "value": "v2"
+     }
+    ],
+    "body": {
+     "mode": "raw",
+     "raw": "{\"k\":\"v\"}",
+     "options": {
+      "raw": {
+       "language": "json"
+      }
+     }
+    },
+    "auth": {
+     "type": "bearer",
+     "bearer": [
+      {
+       "key": "token",
+       "value": "T",
+       "type": "string"
+      }
+     ]
+    }
+   },
+   "cookies": [],
+   "response": null
+  },
+  "replies": {},
+  "expected": {
+   "tests": [],
+   "console": [
+    [
+     "log",
+     [
+      {
+       "key": "x",
+       "value": "1"
+      },
+      {
+       "key": "y",
+       "value": ""
+      },
+      {
+       "key": "z",
+       "value": null
+      },
+      {
+       "key": "x",
+       "value": "2"
+      },
+      {
+       "disabled": true,
+       "key": "d",
+       "value": "9"
+      }
+     ]
+    ],
+    [
+     "log",
+     "x=1&y=&z&x=2"
+    ],
+    [
+     "log",
+     "2"
+    ],
+    [
+     "log",
+     ""
+    ],
+    [
+     "log",
+     ""
+    ],
+    [
+     "log",
+     true
+    ],
+    [
+     "log",
+     {
+      "x": [
+       "1",
+       "2"
+      ],
+      "y": "",
+      "z": "",
+      "d": "9"
+     }
+    ],
+    [
+     "log",
+     {
+      "x": [
+       "1",
+       "2"
+      ],
+      "y": "",
+      "z": ""
+     }
+    ],
+    [
+     "log",
+     5
+    ]
+   ],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x",
+      "7",
+      "b"
+     ],
+     "hash": "frag",
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [
+      {
+       "key": "x",
+       "value": "1"
+      },
+      {
+       "key": "y",
+       "value": ""
+      },
+      {
+       "key": "z",
+       "value": null
+      },
+      {
+       "key": "x",
+       "value": "2"
+      }
+     ],
+     "variable": []
+    },
+    "header": [
+     {
+      "key": "H1",
+      "value": "v1"
+     },
+     {
+      "disabled": true,
+      "key": "dis",
+      "value": "q"
+     },
+     {
+      "key": "h1",
+      "value": "v2"
+     },
+     {
+      "key": "Content-Type",
+      "value": "application/json",
+      "system": true
+     },
+     {
+      "key": "Authorization",
+      "value": "Bearer T",
+      "system": true
+     }
+    ],
+    "method": "POST",
+    "body": {
+     "mode": "raw",
+     "raw": "{\"k\":\"v\"}",
+     "options": {
+      "raw": {
+       "language": "json"
+      }
+     }
+    },
+    "auth": {
+     "type": "bearer",
+     "bearer": [
+      {
+       "type": "string",
+       "value": "T",
+       "key": "token"
+      }
+     ]
+    }
+   },
+   "sent": [],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "url_variables_read",
+  "phase": "prerequest",
+  "script": "console.log(pm.request.url.variables);\nconsole.log(pm.request.url.variables.get('id'));\nconsole.log(pm.request.url.variables.toObject());",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "method": "POST",
+    "url": {
+     "raw": "http://127.0.0.1:4242/x/:id/b?x=1&y=&z&x=2&d=9#frag",
+     "protocol": "http",
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "port": "4242",
+     "path": [
+      "x",
+      ":id",
+      "b"
+     ],
+     "query": [
+      {
+       "key": "x",
+       "value": "1"
+      },
+      {
+       "key": "y",
+       "value": ""
+      },
+      {
+       "key": "z",
+       "value": null
+      },
+      {
+       "key": "x",
+       "value": "2"
+      },
+      {
+       "key": "d",
+       "value": "9",
+       "disabled": true
+      }
+     ],
+     "hash": "frag",
+     "variable": [
+      {
+       "key": "id",
+       "value": "7"
+      }
+     ]
+    },
+    "header": [
+     {
+      "key": "H1",
+      "value": "v1"
+     },
+     {
+      "key": "dis",
+      "value": "q",
+      "disabled": true
+     },
+     {
+      "key": "h1",
+      "value": "v2"
+     }
+    ],
+    "body": {
+     "mode": "raw",
+     "raw": "{\"k\":\"v\"}",
+     "options": {
+      "raw": {
+       "language": "json"
+      }
+     }
+    },
+    "auth": {
+     "type": "bearer",
+     "bearer": [
+      {
+       "key": "token",
+       "value": "T",
+       "type": "string"
+      }
+     ]
+    }
+   },
+   "cookies": [],
+   "response": null
+  },
+  "replies": {},
+  "expected": {
+   "tests": [],
+   "console": [
+    [
+     "log",
+     [
+      {
+       "type": "any",
+       "value": "7",
+       "key": "id"
+      }
+     ]
+    ],
+    [
+     "log",
+     "7"
+    ],
+    [
+     "log",
+     {
+      "id": "7"
+     }
+    ]
+   ],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x",
+      "7",
+      "b"
+     ],
+     "hash": "frag",
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [
+      {
+       "key": "x",
+       "value": "1"
+      },
+      {
+       "key": "y",
+       "value": ""
+      },
+      {
+       "key": "z",
+       "value": null
+      },
+      {
+       "key": "x",
+       "value": "2"
+      }
+     ],
+     "variable": []
+    },
+    "header": [
+     {
+      "key": "H1",
+      "value": "v1"
+     },
+     {
+      "disabled": true,
+      "key": "dis",
+      "value": "q"
+     },
+     {
+      "key": "h1",
+      "value": "v2"
+     },
+     {
+      "key": "Content-Type",
+      "value": "application/json",
+      "system": true
+     },
+     {
+      "key": "Authorization",
+      "value": "Bearer T",
+      "system": true
+     }
+    ],
+    "method": "POST",
+    "body": {
+     "mode": "raw",
+     "raw": "{\"k\":\"v\"}",
+     "options": {
+      "raw": {
+       "language": "json"
+      }
+     }
+    },
+    "auth": {
+     "type": "bearer",
+     "bearer": [
+      {
+       "type": "string",
+       "value": "T",
+       "key": "token"
+      }
+     ]
+    }
+   },
+   "sent": [],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "headers_read",
+  "phase": "prerequest",
+  "script": "console.log(pm.request.headers);\nconsole.log(pm.request.headers.get('h1'));\nconsole.log(pm.request.headers.toObject());\nconsole.log(pm.request.getHeaders());\nconsole.log(pm.request.getHeaders({ enabled: true }));\nconsole.log(pm.request.getHeaders({ ignoreCase: true, enabled: true }));\nconsole.log(pm.request.headers.has('dis'));",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "method": "POST",
+    "url": {
+     "raw": "http://127.0.0.1:4242/x/:id/b?x=1&y=&z&x=2&d=9#frag",
+     "protocol": "http",
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "port": "4242",
+     "path": [
+      "x",
+      ":id",
+      "b"
+     ],
+     "query": [
+      {
+       "key": "x",
+       "value": "1"
+      },
+      {
+       "key": "y",
+       "value": ""
+      },
+      {
+       "key": "z",
+       "value": null
+      },
+      {
+       "key": "x",
+       "value": "2"
+      },
+      {
+       "key": "d",
+       "value": "9",
+       "disabled": true
+      }
+     ],
+     "hash": "frag",
+     "variable": [
+      {
+       "key": "id",
+       "value": "7"
+      }
+     ]
+    },
+    "header": [
+     {
+      "key": "H1",
+      "value": "v1"
+     },
+     {
+      "key": "dis",
+      "value": "q",
+      "disabled": true
+     },
+     {
+      "key": "h1",
+      "value": "v2"
+     }
+    ],
+    "body": {
+     "mode": "raw",
+     "raw": "{\"k\":\"v\"}",
+     "options": {
+      "raw": {
+       "language": "json"
+      }
+     }
+    },
+    "auth": {
+     "type": "bearer",
+     "bearer": [
+      {
+       "key": "token",
+       "value": "T",
+       "type": "string"
+      }
+     ]
+    }
+   },
+   "cookies": [],
+   "response": null
+  },
+  "replies": {},
+  "expected": {
+   "tests": [],
+   "console": [
+    [
+     "log",
+     [
+      {
+       "key": "H1",
+       "value": "v1"
+      },
+      {
+       "disabled": true,
+       "key": "dis",
+       "value": "q"
+      },
+      {
+       "key": "h1",
+       "value": "v2"
+      }
+     ]
+    ],
+    [
+     "log",
+     "v2"
+    ],
+    [
+     "log",
+     {
+      "h1": [
+       "v1",
+       "v2"
+      ],
+      "dis": "q"
+     }
+    ],
+    [
+     "log",
+     {
+      "H1": "v1",
+      "dis": "q",
+      "h1": "v2"
+     }
+    ],
+    [
+     "log",
+     {
+      "H1": "v1",
+      "h1": "v2"
+     }
+    ],
+    [
+     "log",
+     {
+      "h1": [
+       "v1",
+       "v2"
+      ]
+     }
+    ],
+    [
+     "log",
+     true
+    ]
+   ],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x",
+      "7",
+      "b"
+     ],
+     "hash": "frag",
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [
+      {
+       "key": "x",
+       "value": "1"
+      },
+      {
+       "key": "y",
+       "value": ""
+      },
+      {
+       "key": "z",
+       "value": null
+      },
+      {
+       "key": "x",
+       "value": "2"
+      }
+     ],
+     "variable": []
+    },
+    "header": [
+     {
+      "key": "H1",
+      "value": "v1"
+     },
+     {
+      "disabled": true,
+      "key": "dis",
+      "value": "q"
+     },
+     {
+      "key": "h1",
+      "value": "v2"
+     },
+     {
+      "key": "Content-Type",
+      "value": "application/json",
+      "system": true
+     },
+     {
+      "key": "Authorization",
+      "value": "Bearer T",
+      "system": true
+     }
+    ],
+    "method": "POST",
+    "body": {
+     "mode": "raw",
+     "raw": "{\"k\":\"v\"}",
+     "options": {
+      "raw": {
+       "language": "json"
+      }
+     }
+    },
+    "auth": {
+     "type": "bearer",
+     "bearer": [
+      {
+       "type": "string",
+       "value": "T",
+       "key": "token"
+      }
+     ]
+    }
+   },
+   "sent": [],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "body_and_auth_read",
+  "phase": "prerequest",
+  "script": "console.log(pm.request.method);\nconsole.log(pm.request.body);\nconsole.log(pm.request.body.raw);\nconsole.log(pm.request.body.mode);\nconsole.log(pm.request.body.toString());\nconsole.log(pm.request.body.isEmpty());\nconsole.log(pm.request.auth);\nconsole.log(pm.request.auth.type);\nconsole.log(pm.request.auth.parameters().toObject());\nconsole.log(pm.request.auth.bearer.get('token'));\nconsole.log(pm.request.size());",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "method": "POST",
+    "url": {
+     "raw": "http://127.0.0.1:4242/x/:id/b?x=1&y=&z&x=2&d=9#frag",
+     "protocol": "http",
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "port": "4242",
+     "path": [
+      "x",
+      ":id",
+      "b"
+     ],
+     "query": [
+      {
+       "key": "x",
+       "value": "1"
+      },
+      {
+       "key": "y",
+       "value": ""
+      },
+      {
+       "key": "z",
+       "value": null
+      },
+      {
+       "key": "x",
+       "value": "2"
+      },
+      {
+       "key": "d",
+       "value": "9",
+       "disabled": true
+      }
+     ],
+     "hash": "frag",
+     "variable": [
+      {
+       "key": "id",
+       "value": "7"
+      }
+     ]
+    },
+    "header": [
+     {
+      "key": "H1",
+      "value": "v1"
+     },
+     {
+      "key": "dis",
+      "value": "q",
+      "disabled": true
+     },
+     {
+      "key": "h1",
+      "value": "v2"
+     }
+    ],
+    "body": {
+     "mode": "raw",
+     "raw": "{\"k\":\"v\"}",
+     "options": {
+      "raw": {
+       "language": "json"
+      }
+     }
+    },
+    "auth": {
+     "type": "bearer",
+     "bearer": [
+      {
+       "key": "token",
+       "value": "T",
+       "type": "string"
+      }
+     ]
+    }
+   },
+   "cookies": [],
+   "response": null
+  },
+  "replies": {},
+  "expected": {
+   "tests": [],
+   "console": [
+    [
+     "log",
+     "POST"
+    ],
+    [
+     "log",
+     {
+      "mode": "raw",
+      "raw": "{\"k\":\"v\"}",
+      "options": {
+       "raw": {
+        "language": "json"
+       }
+      }
+     }
+    ],
+    [
+     "log",
+     "{\"k\":\"v\"}"
+    ],
+    [
+     "log",
+     "raw"
+    ],
+    [
+     "log",
+     "{\"k\":\"v\"}"
+    ],
+    [
+     "log",
+     false
+    ],
+    [
+     "log",
+     {
+      "type": "bearer",
+      "bearer": [
+       {
+        "type": "string",
+        "value": "T",
+        "key": "token"
+       }
+      ]
+     }
+    ],
+    [
+     "log",
+     "bearer"
+    ],
+    [
+     "log",
+     {
+      "token": "T"
+     }
+    ],
+    [
+     "log",
+     "T"
+    ],
+    [
+     "log",
+     {
+      "body": 9,
+      "header": 53,
+      "total": 62,
+      "source": "COMPUTED"
+     }
+    ]
+   ],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x",
+      "7",
+      "b"
+     ],
+     "hash": "frag",
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [
+      {
+       "key": "x",
+       "value": "1"
+      },
+      {
+       "key": "y",
+       "value": ""
+      },
+      {
+       "key": "z",
+       "value": null
+      },
+      {
+       "key": "x",
+       "value": "2"
+      }
+     ],
+     "variable": []
+    },
+    "header": [
+     {
+      "key": "H1",
+      "value": "v1"
+     },
+     {
+      "disabled": true,
+      "key": "dis",
+      "value": "q"
+     },
+     {
+      "key": "h1",
+      "value": "v2"
+     },
+     {
+      "key": "Content-Type",
+      "value": "application/json",
+      "system": true
+     },
+     {
+      "key": "Authorization",
+      "value": "Bearer T",
+      "system": true
+     }
+    ],
+    "method": "POST",
+    "body": {
+     "mode": "raw",
+     "raw": "{\"k\":\"v\"}",
+     "options": {
+      "raw": {
+       "language": "json"
+      }
+     }
+    },
+    "auth": {
+     "type": "bearer",
+     "bearer": [
+      {
+       "type": "string",
+       "value": "T",
+       "key": "token"
+      }
+     ]
+    }
+   },
+   "sent": [],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "to_json",
+  "phase": "prerequest",
+  "script": "console.log(pm.request.toJSON());\nconsole.log(JSON.parse(JSON.stringify(pm.request)));\nconsole.log(pm.request);",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "method": "POST",
+    "url": {
+     "raw": "http://127.0.0.1:4242/x/:id/b?x=1&y=&z&x=2&d=9#frag",
+     "protocol": "http",
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "port": "4242",
+     "path": [
+      "x",
+      ":id",
+      "b"
+     ],
+     "query": [
+      {
+       "key": "x",
+       "value": "1"
+      },
+      {
+       "key": "y",
+       "value": ""
+      },
+      {
+       "key": "z",
+       "value": null
+      },
+      {
+       "key": "x",
+       "value": "2"
+      },
+      {
+       "key": "d",
+       "value": "9",
+       "disabled": true
+      }
+     ],
+     "hash": "frag",
+     "variable": [
+      {
+       "key": "id",
+       "value": "7"
+      }
+     ]
+    },
+    "header": [
+     {
+      "key": "H1",
+      "value": "v1"
+     },
+     {
+      "key": "dis",
+      "value": "q",
+      "disabled": true
+     },
+     {
+      "key": "h1",
+      "value": "v2"
+     }
+    ],
+    "body": {
+     "mode": "raw",
+     "raw": "{\"k\":\"v\"}",
+     "options": {
+      "raw": {
+       "language": "json"
+      }
+     }
+    },
+    "auth": {
+     "type": "bearer",
+     "bearer": [
+      {
+       "key": "token",
+       "value": "T",
+       "type": "string"
+      }
+     ]
+    }
+   },
+   "cookies": [],
+   "response": null
+  },
+  "replies": {},
+  "expected": {
+   "tests": [],
+   "console": [
+    [
+     "log",
+     {
+      "url": {
+       "protocol": "http",
+       "port": "4242",
+       "path": [
+        "x",
+        ":id",
+        "b"
+       ],
+       "hash": "frag",
+       "host": [
+        "127",
+        "0",
+        "0",
+        "1"
+       ],
+       "query": [
+        {
+         "key": "x",
+         "value": "1"
+        },
+        {
+         "key": "y",
+         "value": ""
+        },
+        {
+         "key": "z",
+         "value": null
+        },
+        {
+         "key": "x",
+         "value": "2"
+        },
+        {
+         "disabled": true,
+         "key": "d",
+         "value": "9"
+        }
+       ],
+       "variable": [
+        {
+         "type": "any",
+         "value": "7",
+         "key": "id"
+        }
+       ]
+      },
+      "header": [
+       {
+        "key": "H1",
+        "value": "v1"
+       },
+       {
+        "disabled": true,
+        "key": "dis",
+        "value": "q"
+       },
+       {
+        "key": "h1",
+        "value": "v2"
+       }
+      ],
+      "method": "POST",
+      "body": {
+       "mode": "raw",
+       "raw": "{\"k\":\"v\"}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "type": "string",
+         "value": "T",
+         "key": "token"
+        }
+       ]
+      }
+     }
+    ],
+    [
+     "log",
+     {
+      "url": {
+       "protocol": "http",
+       "port": "4242",
+       "path": [
+        "x",
+        ":id",
+        "b"
+       ],
+       "hash": "frag",
+       "host": [
+        "127",
+        "0",
+        "0",
+        "1"
+       ],
+       "query": [
+        {
+         "key": "x",
+         "value": "1"
+        },
+        {
+         "key": "y",
+         "value": ""
+        },
+        {
+         "key": "z",
+         "value": null
+        },
+        {
+         "key": "x",
+         "value": "2"
+        },
+        {
+         "disabled": true,
+         "key": "d",
+         "value": "9"
+        }
+       ],
+       "variable": [
+        {
+         "type": "any",
+         "value": "7",
+         "key": "id"
+        }
+       ]
+      },
+      "header": [
+       {
+        "key": "H1",
+        "value": "v1"
+       },
+       {
+        "disabled": true,
+        "key": "dis",
+        "value": "q"
+       },
+       {
+        "key": "h1",
+        "value": "v2"
+       }
+      ],
+      "method": "POST",
+      "body": {
+       "mode": "raw",
+       "raw": "{\"k\":\"v\"}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "type": "string",
+         "value": "T",
+         "key": "token"
+        }
+       ]
+      }
+     }
+    ],
+    [
+     "log",
+     {
+      "url": {
+       "protocol": "http",
+       "port": "4242",
+       "path": [
+        "x",
+        ":id",
+        "b"
+       ],
+       "hash": "frag",
+       "host": [
+        "127",
+        "0",
+        "0",
+        "1"
+       ],
+       "query": [
+        {
+         "key": "x",
+         "value": "1"
+        },
+        {
+         "key": "y",
+         "value": ""
+        },
+        {
+         "key": "z",
+         "value": null
+        },
+        {
+         "key": "x",
+         "value": "2"
+        },
+        {
+         "disabled": true,
+         "key": "d",
+         "value": "9"
+        }
+       ],
+       "variable": [
+        {
+         "type": "any",
+         "value": "7",
+         "key": "id"
+        }
+       ]
+      },
+      "header": [
+       {
+        "key": "H1",
+        "value": "v1"
+       },
+       {
+        "disabled": true,
+        "key": "dis",
+        "value": "q"
+       },
+       {
+        "key": "h1",
+        "value": "v2"
+       }
+      ],
+      "method": "POST",
+      "body": {
+       "mode": "raw",
+       "raw": "{\"k\":\"v\"}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "type": "string",
+         "value": "T",
+         "key": "token"
+        }
+       ]
+      }
+     }
+    ]
+   ],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x",
+      "7",
+      "b"
+     ],
+     "hash": "frag",
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [
+      {
+       "key": "x",
+       "value": "1"
+      },
+      {
+       "key": "y",
+       "value": ""
+      },
+      {
+       "key": "z",
+       "value": null
+      },
+      {
+       "key": "x",
+       "value": "2"
+      }
+     ],
+     "variable": []
+    },
+    "header": [
+     {
+      "key": "H1",
+      "value": "v1"
+     },
+     {
+      "disabled": true,
+      "key": "dis",
+      "value": "q"
+     },
+     {
+      "key": "h1",
+      "value": "v2"
+     },
+     {
+      "key": "Content-Type",
+      "value": "application/json",
+      "system": true
+     },
+     {
+      "key": "Authorization",
+      "value": "Bearer T",
+      "system": true
+     }
+    ],
+    "method": "POST",
+    "body": {
+     "mode": "raw",
+     "raw": "{\"k\":\"v\"}",
+     "options": {
+      "raw": {
+       "language": "json"
+      }
+     }
+    },
+    "auth": {
+     "type": "bearer",
+     "bearer": [
+      {
+       "type": "string",
+       "value": "T",
+       "key": "token"
+      }
+     ]
+    }
+   },
+   "sent": [],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "request_without_body",
+  "phase": "prerequest",
+  "script": "console.log(pm.request.body);\nconsole.log(pm.request.auth);\nconsole.log(pm.request.headers.count());\nconsole.log(pm.request.url.query.count());",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "method": "GET",
+    "url": "http://127.0.0.1:4242/x"
+   },
+   "cookies": [],
+   "response": null
+  },
+  "replies": {},
+  "expected": {
+   "tests": [],
+   "console": [
+    [
+     "log",
+     "undefined"
+    ],
+    [
+     "log",
+     "undefined"
+    ],
+    [
+     "log",
+     0
+    ],
+    [
+     "log",
+     0
+    ]
+   ],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x"
+     ],
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [],
+     "variable": []
+    },
+    "method": "GET"
+   },
+   "sent": [],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "variables_are_not_resolved_yet",
+  "phase": "prerequest",
+  "script": "console.log(pm.request.url.toString());\nconsole.log(pm.request.url.query.get('a'));",
+  "context": {
+   "scopes": {
+    "environment": [
+     {
+      "key": "q",
+      "value": "5"
+     }
+    ],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "method": "GET",
+    "url": "http://127.0.0.1:4242/x?a={{q}}"
+   },
+   "cookies": [],
+   "response": null
+  },
+  "replies": {},
+  "expected": {
+   "tests": [],
+   "console": [
+    [
+     "log",
+     "http://127.0.0.1:4242/x?a={{q}}"
+    ],
+    [
+     "log",
+     "{{q}}"
+    ]
+   ],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [
+     {
+      "key": "q",
+      "value": "5"
+     }
+    ],
+    "globals": [],
+    "collection": []
+   },
+   "request": {
+    "method": "GET",
+    "url": "http://127.0.0.1:4242/x?a={{q}}"
+   },
+   "sent": [],
+   "next": null,
+   "visualizer": null
+  },
+  "why": "Script thấy đúng như Postman; request trong kết quả còn nguyên {{q}} vì s1post thay biến sau khi script chạy",
+  "postman": {
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x"
+     ],
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [
+      {
+       "key": "a",
+       "value": "5"
+      }
+     ],
+     "variable": []
+    },
+    "method": "GET"
+   }
+  }
+ },
+ {
+  "name": "add_and_upsert_headers",
+  "phase": "prerequest",
+  "script": "pm.request.headers.add({ key: 'N', value: '1' }); pm.request.headers.add('S: 2'); pm.request.headers.upsert({ key: 'new', value: 'n' }); pm.request.headers.upsert({ key: 'new', value: 'm' });\nconsole.log(pm.request.headers.upsert({ key: 'new', value: 'k' }), pm.request.headers.upsert({ key: 'zzz', value: 'm' }), pm.request.headers.add({ key: 'q' }));",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "method": "POST",
+    "url": {
+     "raw": "http://127.0.0.1:4242/x/:id/b?x=1&y=&z&x=2&d=9#frag",
+     "protocol": "http",
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "port": "4242",
+     "path": [
+      "x",
+      ":id",
+      "b"
+     ],
+     "query": [
+      {
+       "key": "x",
+       "value": "1"
+      },
+      {
+       "key": "y",
+       "value": ""
+      },
+      {
+       "key": "z",
+       "value": null
+      },
+      {
+       "key": "x",
+       "value": "2"
+      },
+      {
+       "key": "d",
+       "value": "9",
+       "disabled": true
+      }
+     ],
+     "hash": "frag",
+     "variable": [
+      {
+       "key": "id",
+       "value": "7"
+      }
+     ]
+    },
+    "header": [
+     {
+      "key": "H1",
+      "value": "v1"
+     },
+     {
+      "key": "dis",
+      "value": "q",
+      "disabled": true
+     },
+     {
+      "key": "h1",
+      "value": "v2"
+     }
+    ],
+    "body": {
+     "mode": "raw",
+     "raw": "{\"k\":\"v\"}",
+     "options": {
+      "raw": {
+       "language": "json"
+      }
+     }
+    },
+    "auth": {
+     "type": "bearer",
+     "bearer": [
+      {
+       "key": "token",
+       "value": "T",
+       "type": "string"
+      }
+     ]
+    }
+   },
+   "cookies": [],
+   "response": null
+  },
+  "replies": {},
+  "expected": {
+   "tests": [],
+   "console": [
+    [
+     "log",
+     false,
+     true,
+     "undefined"
+    ]
+   ],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x",
+      "7",
+      "b"
+     ],
+     "hash": "frag",
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [
+      {
+       "key": "x",
+       "value": "1"
+      },
+      {
+       "key": "y",
+       "value": ""
+      },
+      {
+       "key": "z",
+       "value": null
+      },
+      {
+       "key": "x",
+       "value": "2"
+      }
+     ],
+     "variable": []
+    },
+    "header": [
+     {
+      "key": "H1",
+      "value": "v1"
+     },
+     {
+      "disabled": true,
+      "key": "dis",
+      "value": "q"
+     },
+     {
+      "key": "h1",
+      "value": "v2"
+     },
+     {
+      "key": "N",
+      "value": "1"
+     },
+     {
+      "key": "S",
+      "value": "2"
+     },
+     {
+      "key": "new",
+      "value": "k"
+     },
+     {
+      "key": "zzz",
+      "value": "m"
+     },
+     {
+      "key": "q",
+      "value": ""
+     },
+     {
+      "key": "Content-Type",
+      "value": "application/json",
+      "system": true
+     },
+     {
+      "key": "Authorization",
+      "value": "Bearer T",
+      "system": true
+     }
+    ],
+    "method": "POST",
+    "body": {
+     "mode": "raw",
+     "raw": "{\"k\":\"v\"}",
+     "options": {
+      "raw": {
+       "language": "json"
+      }
+     }
+    },
+    "auth": {
+     "type": "bearer",
+     "bearer": [
+      {
+       "type": "string",
+       "value": "T",
+       "key": "token"
+      }
+     ]
+    }
+   },
+   "sent": [],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "upsert_changes_the_last_duplicate",
+  "phase": "prerequest",
+  "script": "pm.request.headers.upsert({ key: 'H1', value: 'up' });",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "method": "POST",
+    "url": {
+     "raw": "http://127.0.0.1:4242/x/:id/b?x=1&y=&z&x=2&d=9#frag",
+     "protocol": "http",
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "port": "4242",
+     "path": [
+      "x",
+      ":id",
+      "b"
+     ],
+     "query": [
+      {
+       "key": "x",
+       "value": "1"
+      },
+      {
+       "key": "y",
+       "value": ""
+      },
+      {
+       "key": "z",
+       "value": null
+      },
+      {
+       "key": "x",
+       "value": "2"
+      },
+      {
+       "key": "d",
+       "value": "9",
+       "disabled": true
+      }
+     ],
+     "hash": "frag",
+     "variable": [
+      {
+       "key": "id",
+       "value": "7"
+      }
+     ]
+    },
+    "header": [
+     {
+      "key": "H1",
+      "value": "v1"
+     },
+     {
+      "key": "dis",
+      "value": "q",
+      "disabled": true
+     },
+     {
+      "key": "h1",
+      "value": "v2"
+     }
+    ],
+    "body": {
+     "mode": "raw",
+     "raw": "{\"k\":\"v\"}",
+     "options": {
+      "raw": {
+       "language": "json"
+      }
+     }
+    },
+    "auth": {
+     "type": "bearer",
+     "bearer": [
+      {
+       "key": "token",
+       "value": "T",
+       "type": "string"
+      }
+     ]
+    }
+   },
+   "cookies": [],
+   "response": null
+  },
+  "replies": {},
+  "expected": {
+   "tests": [],
+   "console": [],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x",
+      "7",
+      "b"
+     ],
+     "hash": "frag",
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [
+      {
+       "key": "x",
+       "value": "1"
+      },
+      {
+       "key": "y",
+       "value": ""
+      },
+      {
+       "key": "z",
+       "value": null
+      },
+      {
+       "key": "x",
+       "value": "2"
+      }
+     ],
+     "variable": []
+    },
+    "header": [
+     {
+      "key": "H1",
+      "value": "v1"
+     },
+     {
+      "disabled": true,
+      "key": "dis",
+      "value": "q"
+     },
+     {
+      "key": "H1",
+      "value": "up"
+     },
+     {
+      "key": "Content-Type",
+      "value": "application/json",
+      "system": true
+     },
+     {
+      "key": "Authorization",
+      "value": "Bearer T",
+      "system": true
+     }
+    ],
+    "method": "POST",
+    "body": {
+     "mode": "raw",
+     "raw": "{\"k\":\"v\"}",
+     "options": {
+      "raw": {
+       "language": "json"
+      }
+     }
+    },
+    "auth": {
+     "type": "bearer",
+     "bearer": [
+      {
+       "type": "string",
+       "value": "T",
+       "key": "token"
+      }
+     ]
+    }
+   },
+   "sent": [],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "remove_header",
+  "phase": "prerequest",
+  "script": "pm.request.headers.remove('H1'); pm.request.headers.remove('nope');",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "method": "POST",
+    "url": {
+     "raw": "http://127.0.0.1:4242/x/:id/b?x=1&y=&z&x=2&d=9#frag",
+     "protocol": "http",
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "port": "4242",
+     "path": [
+      "x",
+      ":id",
+      "b"
+     ],
+     "query": [
+      {
+       "key": "x",
+       "value": "1"
+      },
+      {
+       "key": "y",
+       "value": ""
+      },
+      {
+       "key": "z",
+       "value": null
+      },
+      {
+       "key": "x",
+       "value": "2"
+      },
+      {
+       "key": "d",
+       "value": "9",
+       "disabled": true
+      }
+     ],
+     "hash": "frag",
+     "variable": [
+      {
+       "key": "id",
+       "value": "7"
+      }
+     ]
+    },
+    "header": [
+     {
+      "key": "H1",
+      "value": "v1"
+     },
+     {
+      "key": "dis",
+      "value": "q",
+      "disabled": true
+     },
+     {
+      "key": "h1",
+      "value": "v2"
+     }
+    ],
+    "body": {
+     "mode": "raw",
+     "raw": "{\"k\":\"v\"}",
+     "options": {
+      "raw": {
+       "language": "json"
+      }
+     }
+    },
+    "auth": {
+     "type": "bearer",
+     "bearer": [
+      {
+       "key": "token",
+       "value": "T",
+       "type": "string"
+      }
+     ]
+    }
+   },
+   "cookies": [],
+   "response": null
+  },
+  "replies": {},
+  "expected": {
+   "tests": [],
+   "console": [],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x",
+      "7",
+      "b"
+     ],
+     "hash": "frag",
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [
+      {
+       "key": "x",
+       "value": "1"
+      },
+      {
+       "key": "y",
+       "value": ""
+      },
+      {
+       "key": "z",
+       "value": null
+      },
+      {
+       "key": "x",
+       "value": "2"
+      }
+     ],
+     "variable": []
+    },
+    "header": [
+     {
+      "disabled": true,
+      "key": "dis",
+      "value": "q"
+     },
+     {
+      "key": "Content-Type",
+      "value": "application/json",
+      "system": true
+     },
+     {
+      "key": "Authorization",
+      "value": "Bearer T",
+      "system": true
+     }
+    ],
+    "method": "POST",
+    "body": {
+     "mode": "raw",
+     "raw": "{\"k\":\"v\"}",
+     "options": {
+      "raw": {
+       "language": "json"
+      }
+     }
+    },
+    "auth": {
+     "type": "bearer",
+     "bearer": [
+      {
+       "type": "string",
+       "value": "T",
+       "key": "token"
+      }
+     ]
+    }
+   },
+   "sent": [],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "remove_header_by_function",
+  "phase": "prerequest",
+  "script": "pm.request.headers.remove((h) => h.value === 'v1');",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "method": "POST",
+    "url": {
+     "raw": "http://127.0.0.1:4242/x/:id/b?x=1&y=&z&x=2&d=9#frag",
+     "protocol": "http",
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "port": "4242",
+     "path": [
+      "x",
+      ":id",
+      "b"
+     ],
+     "query": [
+      {
+       "key": "x",
+       "value": "1"
+      },
+      {
+       "key": "y",
+       "value": ""
+      },
+      {
+       "key": "z",
+       "value": null
+      },
+      {
+       "key": "x",
+       "value": "2"
+      },
+      {
+       "key": "d",
+       "value": "9",
+       "disabled": true
+      }
+     ],
+     "hash": "frag",
+     "variable": [
+      {
+       "key": "id",
+       "value": "7"
+      }
+     ]
+    },
+    "header": [
+     {
+      "key": "H1",
+      "value": "v1"
+     },
+     {
+      "key": "dis",
+      "value": "q",
+      "disabled": true
+     },
+     {
+      "key": "h1",
+      "value": "v2"
+     }
+    ],
+    "body": {
+     "mode": "raw",
+     "raw": "{\"k\":\"v\"}",
+     "options": {
+      "raw": {
+       "language": "json"
+      }
+     }
+    },
+    "auth": {
+     "type": "bearer",
+     "bearer": [
+      {
+       "key": "token",
+       "value": "T",
+       "type": "string"
+      }
+     ]
+    }
+   },
+   "cookies": [],
+   "response": null
+  },
+  "replies": {},
+  "expected": {
+   "tests": [],
+   "console": [],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x",
+      "7",
+      "b"
+     ],
+     "hash": "frag",
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [
+      {
+       "key": "x",
+       "value": "1"
+      },
+      {
+       "key": "y",
+       "value": ""
+      },
+      {
+       "key": "z",
+       "value": null
+      },
+      {
+       "key": "x",
+       "value": "2"
+      }
+     ],
+     "variable": []
+    },
+    "header": [
+     {
+      "disabled": true,
+      "key": "dis",
+      "value": "q"
+     },
+     {
+      "key": "h1",
+      "value": "v2"
+     },
+     {
+      "key": "Content-Type",
+      "value": "application/json",
+      "system": true
+     },
+     {
+      "key": "Authorization",
+      "value": "Bearer T",
+      "system": true
+     }
+    ],
+    "method": "POST",
+    "body": {
+     "mode": "raw",
+     "raw": "{\"k\":\"v\"}",
+     "options": {
+      "raw": {
+       "language": "json"
+      }
+     }
+    },
+    "auth": {
+     "type": "bearer",
+     "bearer": [
+      {
+       "type": "string",
+       "value": "T",
+       "key": "token"
+      }
+     ]
+    }
+   },
+   "sent": [],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "request_header_helpers",
+  "phase": "prerequest",
+  "script": "pm.request.addHeader({ key: 'AH', value: '1' }); pm.request.addHeader('BH: 2'); pm.request.removeHeader('H1'); pm.request.upsertHeader({ key: 'AH', value: '3' });",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "method": "POST",
+    "url": {
+     "raw": "http://127.0.0.1:4242/x/:id/b?x=1&y=&z&x=2&d=9#frag",
+     "protocol": "http",
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "port": "4242",
+     "path": [
+      "x",
+      ":id",
+      "b"
+     ],
+     "query": [
+      {
+       "key": "x",
+       "value": "1"
+      },
+      {
+       "key": "y",
+       "value": ""
+      },
+      {
+       "key": "z",
+       "value": null
+      },
+      {
+       "key": "x",
+       "value": "2"
+      },
+      {
+       "key": "d",
+       "value": "9",
+       "disabled": true
+      }
+     ],
+     "hash": "frag",
+     "variable": [
+      {
+       "key": "id",
+       "value": "7"
+      }
+     ]
+    },
+    "header": [
+     {
+      "key": "H1",
+      "value": "v1"
+     },
+     {
+      "key": "dis",
+      "value": "q",
+      "disabled": true
+     },
+     {
+      "key": "h1",
+      "value": "v2"
+     }
+    ],
+    "body": {
+     "mode": "raw",
+     "raw": "{\"k\":\"v\"}",
+     "options": {
+      "raw": {
+       "language": "json"
+      }
+     }
+    },
+    "auth": {
+     "type": "bearer",
+     "bearer": [
+      {
+       "key": "token",
+       "value": "T",
+       "type": "string"
+      }
+     ]
+    }
+   },
+   "cookies": [],
+   "response": null
+  },
+  "replies": {},
+  "expected": {
+   "tests": [],
+   "console": [],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x",
+      "7",
+      "b"
+     ],
+     "hash": "frag",
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [
+      {
+       "key": "x",
+       "value": "1"
+      },
+      {
+       "key": "y",
+       "value": ""
+      },
+      {
+       "key": "z",
+       "value": null
+      },
+      {
+       "key": "x",
+       "value": "2"
+      }
+     ],
+     "variable": []
+    },
+    "header": [
+     {
+      "disabled": true,
+      "key": "dis",
+      "value": "q"
+     },
+     {
+      "key": "h1",
+      "value": "v2"
+     },
+     {
+      "key": "AH",
+      "value": "3"
+     },
+     {
+      "key": "BH",
+      "value": "2"
+     },
+     {
+      "key": "Content-Type",
+      "value": "application/json",
+      "system": true
+     },
+     {
+      "key": "Authorization",
+      "value": "Bearer T",
+      "system": true
+     }
+    ],
+    "method": "POST",
+    "body": {
+     "mode": "raw",
+     "raw": "{\"k\":\"v\"}",
+     "options": {
+      "raw": {
+       "language": "json"
+      }
+     }
+    },
+    "auth": {
+     "type": "bearer",
+     "bearer": [
+      {
+       "type": "string",
+       "value": "T",
+       "key": "token"
+      }
+     ]
+    }
+   },
+   "sent": [],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "remove_header_ignoring_case",
+  "phase": "prerequest",
+  "script": "pm.request.removeHeader('H1', { ignoreCase: true });",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "method": "POST",
+    "url": {
+     "raw": "http://127.0.0.1:4242/x/:id/b?x=1&y=&z&x=2&d=9#frag",
+     "protocol": "http",
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "port": "4242",
+     "path": [
+      "x",
+      ":id",
+      "b"
+     ],
+     "query": [
+      {
+       "key": "x",
+       "value": "1"
+      },
+      {
+       "key": "y",
+       "value": ""
+      },
+      {
+       "key": "z",
+       "value": null
+      },
+      {
+       "key": "x",
+       "value": "2"
+      },
+      {
+       "key": "d",
+       "value": "9",
+       "disabled": true
+      }
+     ],
+     "hash": "frag",
+     "variable": [
+      {
+       "key": "id",
+       "value": "7"
+      }
+     ]
+    },
+    "header": [
+     {
+      "key": "H1",
+      "value": "v1"
+     },
+     {
+      "key": "dis",
+      "value": "q",
+      "disabled": true
+     },
+     {
+      "key": "h1",
+      "value": "v2"
+     }
+    ],
+    "body": {
+     "mode": "raw",
+     "raw": "{\"k\":\"v\"}",
+     "options": {
+      "raw": {
+       "language": "json"
+      }
+     }
+    },
+    "auth": {
+     "type": "bearer",
+     "bearer": [
+      {
+       "key": "token",
+       "value": "T",
+       "type": "string"
+      }
+     ]
+    }
+   },
+   "cookies": [],
+   "response": null
+  },
+  "replies": {},
+  "expected": {
+   "tests": [],
+   "console": [],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x",
+      "7",
+      "b"
+     ],
+     "hash": "frag",
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [
+      {
+       "key": "x",
+       "value": "1"
+      },
+      {
+       "key": "y",
+       "value": ""
+      },
+      {
+       "key": "z",
+       "value": null
+      },
+      {
+       "key": "x",
+       "value": "2"
+      }
+     ],
+     "variable": []
+    },
+    "header": [
+     {
+      "disabled": true,
+      "key": "dis",
+      "value": "q"
+     },
+     {
+      "key": "Content-Type",
+      "value": "application/json",
+      "system": true
+     },
+     {
+      "key": "Authorization",
+      "value": "Bearer T",
+      "system": true
+     }
+    ],
+    "method": "POST",
+    "body": {
+     "mode": "raw",
+     "raw": "{\"k\":\"v\"}",
+     "options": {
+      "raw": {
+       "language": "json"
+      }
+     }
+    },
+    "auth": {
+     "type": "bearer",
+     "bearer": [
+      {
+       "type": "string",
+       "value": "T",
+       "key": "token"
+      }
+     ]
+    }
+   },
+   "sent": [],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "header_list_editing",
+  "phase": "prerequest",
+  "script": "const h = pm.request.headers;\nh.clear(); h.populate([{ key: '1', value: '2' }]); h.populate('a: b\\nc: d'); h.assimilate([{ key: 'a', value: 'z' }, { key: 'e', value: 'f' }]);\nh.insert({ key: 'ins', value: '1' }, h.idx(0)); h.prepend({ key: 'pre', value: '1' }); h.append({ key: 'a', value: 'again' }); h.insertAfter({ key: 'aft', value: '1' }, 'pre');\nh.each((x) => console.log(x.key));\nconsole.log(h.reduce((a, x) => a + x.key, ''));",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "method": "POST",
+    "url": {
+     "raw": "http://127.0.0.1:4242/x/:id/b?x=1&y=&z&x=2&d=9#frag",
+     "protocol": "http",
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "port": "4242",
+     "path": [
+      "x",
+      ":id",
+      "b"
+     ],
+     "query": [
+      {
+       "key": "x",
+       "value": "1"
+      },
+      {
+       "key": "y",
+       "value": ""
+      },
+      {
+       "key": "z",
+       "value": null
+      },
+      {
+       "key": "x",
+       "value": "2"
+      },
+      {
+       "key": "d",
+       "value": "9",
+       "disabled": true
+      }
+     ],
+     "hash": "frag",
+     "variable": [
+      {
+       "key": "id",
+       "value": "7"
+      }
+     ]
+    },
+    "header": [
+     {
+      "key": "H1",
+      "value": "v1"
+     },
+     {
+      "key": "dis",
+      "value": "q",
+      "disabled": true
+     },
+     {
+      "key": "h1",
+      "value": "v2"
+     }
+    ],
+    "body": {
+     "mode": "raw",
+     "raw": "{\"k\":\"v\"}",
+     "options": {
+      "raw": {
+       "language": "json"
+      }
+     }
+    },
+    "auth": {
+     "type": "bearer",
+     "bearer": [
+      {
+       "key": "token",
+       "value": "T",
+       "type": "string"
+      }
+     ]
+    }
+   },
+   "cookies": [],
+   "response": null
+  },
+  "replies": {},
+  "expected": {
+   "tests": [],
+   "console": [
+    [
+     "log",
+     "pre"
+    ],
+    [
+     "log",
+     "aft"
+    ],
+    [
+     "log",
+     "ins"
+    ],
+    [
+     "log",
+     "1"
+    ],
+    [
+     "log",
+     "a"
+    ],
+    [
+     "log",
+     "c"
+    ],
+    [
+     "log",
+     "e"
+    ],
+    [
+     "log",
+     "a"
+    ],
+    [
+     "log",
+     "preaftins1acea"
+    ]
+   ],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x",
+      "7",
+      "b"
+     ],
+     "hash": "frag",
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [
+      {
+       "key": "x",
+       "value": "1"
+      },
+      {
+       "key": "y",
+       "value": ""
+      },
+      {
+       "key": "z",
+       "value": null
+      },
+      {
+       "key": "x",
+       "value": "2"
+      }
+     ],
+     "variable": []
+    },
+    "header": [
+     {
+      "key": "pre",
+      "value": "1"
+     },
+     {
+      "key": "aft",
+      "value": "1"
+     },
+     {
+      "key": "ins",
+      "value": "1"
+     },
+     {
+      "key": "1",
+      "value": "2"
+     },
+     {
+      "key": "a",
+      "value": "z"
+     },
+     {
+      "key": "c",
+      "value": "d"
+     },
+     {
+      "key": "e",
+      "value": "f"
+     },
+     {
+      "key": "a",
+      "value": "again"
+     },
+     {
+      "key": "Content-Type",
+      "value": "application/json",
+      "system": true
+     },
+     {
+      "key": "Authorization",
+      "value": "Bearer T",
+      "system": true
+     }
+    ],
+    "method": "POST",
+    "body": {
+     "mode": "raw",
+     "raw": "{\"k\":\"v\"}",
+     "options": {
+      "raw": {
+       "language": "json"
+      }
+     }
+    },
+    "auth": {
+     "type": "bearer",
+     "bearer": [
+      {
+       "type": "string",
+       "value": "T",
+       "key": "token"
+      }
+     ]
+    }
+   },
+   "sent": [],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "repopulate_headers",
+  "phase": "prerequest",
+  "script": "pm.request.headers.repopulate([{ key: 'only', value: '1' }]);",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "method": "POST",
+    "url": {
+     "raw": "http://127.0.0.1:4242/x/:id/b?x=1&y=&z&x=2&d=9#frag",
+     "protocol": "http",
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "port": "4242",
+     "path": [
+      "x",
+      ":id",
+      "b"
+     ],
+     "query": [
+      {
+       "key": "x",
+       "value": "1"
+      },
+      {
+       "key": "y",
+       "value": ""
+      },
+      {
+       "key": "z",
+       "value": null
+      },
+      {
+       "key": "x",
+       "value": "2"
+      },
+      {
+       "key": "d",
+       "value": "9",
+       "disabled": true
+      }
+     ],
+     "hash": "frag",
+     "variable": [
+      {
+       "key": "id",
+       "value": "7"
+      }
+     ]
+    },
+    "header": [
+     {
+      "key": "H1",
+      "value": "v1"
+     },
+     {
+      "key": "dis",
+      "value": "q",
+      "disabled": true
+     },
+     {
+      "key": "h1",
+      "value": "v2"
+     }
+    ],
+    "body": {
+     "mode": "raw",
+     "raw": "{\"k\":\"v\"}",
+     "options": {
+      "raw": {
+       "language": "json"
+      }
+     }
+    },
+    "auth": {
+     "type": "bearer",
+     "bearer": [
+      {
+       "key": "token",
+       "value": "T",
+       "type": "string"
+      }
+     ]
+    }
+   },
+   "cookies": [],
+   "response": null
+  },
+  "replies": {},
+  "expected": {
+   "tests": [],
+   "console": [],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x",
+      "7",
+      "b"
+     ],
+     "hash": "frag",
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [
+      {
+       "key": "x",
+       "value": "1"
+      },
+      {
+       "key": "y",
+       "value": ""
+      },
+      {
+       "key": "z",
+       "value": null
+      },
+      {
+       "key": "x",
+       "value": "2"
+      }
+     ],
+     "variable": []
+    },
+    "header": [
+     {
+      "key": "only",
+      "value": "1"
+     },
+     {
+      "key": "Content-Type",
+      "value": "application/json",
+      "system": true
+     },
+     {
+      "key": "Authorization",
+      "value": "Bearer T",
+      "system": true
+     }
+    ],
+    "method": "POST",
+    "body": {
+     "mode": "raw",
+     "raw": "{\"k\":\"v\"}",
+     "options": {
+      "raw": {
+       "language": "json"
+      }
+     }
+    },
+    "auth": {
+     "type": "bearer",
+     "bearer": [
+      {
+       "type": "string",
+       "value": "T",
+       "key": "token"
+      }
+     ]
+    }
+   },
+   "sent": [],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "clear_headers",
+  "phase": "prerequest",
+  "script": "pm.request.headers.clear();",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "method": "POST",
+    "url": "http://127.0.0.1:4242/x?a=1",
+    "header": [
+     {
+      "key": "H1",
+      "value": "v1"
+     }
+    ],
+    "body": {
+     "mode": "raw",
+     "raw": "orig"
+    }
+   },
+   "cookies": [],
+   "response": null
+  },
+  "replies": {},
+  "expected": {
+   "tests": [],
+   "console": [],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x"
+     ],
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [
+      {
+       "key": "a",
+       "value": "1"
+      }
+     ],
+     "variable": []
+    },
+    "method": "POST",
+    "body": {
+     "mode": "raw",
+     "raw": "orig"
+    }
+   },
+   "sent": [],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "set_url_text",
+  "phase": "prerequest",
+  "script": "pm.request.url = 'http://127.0.0.1:4242/x?q=1';\nconsole.log(pm.request.url.toString());",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "method": "POST",
+    "url": "http://127.0.0.1:4242/x?a=1",
+    "header": [
+     {
+      "key": "H1",
+      "value": "v1"
+     }
+    ],
+    "body": {
+     "mode": "raw",
+     "raw": "orig"
+    }
+   },
+   "cookies": [],
+   "response": null
+  },
+  "replies": {},
+  "expected": {
+   "tests": [],
+   "console": [
+    [
+     "log",
+     "http://127.0.0.1:4242/x?q=1"
+    ]
+   ],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x"
+     ],
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [
+      {
+       "key": "q",
+       "value": "1"
+      }
+     ],
+     "variable": []
+    },
+    "header": [
+     {
+      "key": "H1",
+      "value": "v1"
+     }
+    ],
+    "method": "POST",
+    "body": {
+     "mode": "raw",
+     "raw": "orig"
+    }
+   },
+   "sent": [],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "update_url",
+  "phase": "prerequest",
+  "script": "pm.request.url.update('http://127.0.0.1:4242/x?z=9#h');",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "method": "POST",
+    "url": "http://127.0.0.1:4242/x?a=1",
+    "header": [
+     {
+      "key": "H1",
+      "value": "v1"
+     }
+    ],
+    "body": {
+     "mode": "raw",
+     "raw": "orig"
+    }
+   },
+   "cookies": [],
+   "response": null
+  },
+  "replies": {},
+  "expected": {
+   "tests": [],
+   "console": [],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x"
+     ],
+     "hash": "h",
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [
+      {
+       "key": "z",
+       "value": "9"
+      }
+     ],
+     "variable": []
+    },
+    "header": [
+     {
+      "key": "H1",
+      "value": "v1"
+     }
+    ],
+    "method": "POST",
+    "body": {
+     "mode": "raw",
+     "raw": "orig"
+    }
+   },
+   "sent": [],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "edit_url_parts",
+  "phase": "prerequest",
+  "script": "pm.request.url.path.push('more'); pm.request.url.protocol = 'http'; pm.request.url.hash = 'zz';\nconsole.log(pm.request.url.toString());",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "method": "POST",
+    "url": {
+     "raw": "http://127.0.0.1:4242/x/:id/b?x=1&y=&z&x=2&d=9#frag",
+     "protocol": "http",
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "port": "4242",
+     "path": [
+      "x",
+      ":id",
+      "b"
+     ],
+     "query": [
+      {
+       "key": "x",
+       "value": "1"
+      },
+      {
+       "key": "y",
+       "value": ""
+      },
+      {
+       "key": "z",
+       "value": null
+      },
+      {
+       "key": "x",
+       "value": "2"
+      },
+      {
+       "key": "d",
+       "value": "9",
+       "disabled": true
+      }
+     ],
+     "hash": "frag",
+     "variable": [
+      {
+       "key": "id",
+       "value": "7"
+      }
+     ]
+    },
+    "header": [
+     {
+      "key": "H1",
+      "value": "v1"
+     },
+     {
+      "key": "dis",
+      "value": "q",
+      "disabled": true
+     },
+     {
+      "key": "h1",
+      "value": "v2"
+     }
+    ],
+    "body": {
+     "mode": "raw",
+     "raw": "{\"k\":\"v\"}",
+     "options": {
+      "raw": {
+       "language": "json"
+      }
+     }
+    },
+    "auth": {
+     "type": "bearer",
+     "bearer": [
+      {
+       "key": "token",
+       "value": "T",
+       "type": "string"
+      }
+     ]
+    }
+   },
+   "cookies": [],
+   "response": null
+  },
+  "replies": {},
+  "expected": {
+   "tests": [],
+   "console": [
+    [
+     "log",
+     "http://127.0.0.1:4242/x/7/b/more?x=1&y=&z&x=2#zz"
+    ]
+   ],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x",
+      "7",
+      "b",
+      "more"
+     ],
+     "hash": "zz",
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [
+      {
+       "key": "x",
+       "value": "1"
+      },
+      {
+       "key": "y",
+       "value": ""
+      },
+      {
+       "key": "z",
+       "value": null
+      },
+      {
+       "key": "x",
+       "value": "2"
+      }
+     ],
+     "variable": []
+    },
+    "header": [
+     {
+      "key": "H1",
+      "value": "v1"
+     },
+     {
+      "disabled": true,
+      "key": "dis",
+      "value": "q"
+     },
+     {
+      "key": "h1",
+      "value": "v2"
+     },
+     {
+      "key": "Content-Type",
+      "value": "application/json",
+      "system": true
+     },
+     {
+      "key": "Authorization",
+      "value": "Bearer T",
+      "system": true
+     }
+    ],
+    "method": "POST",
+    "body": {
+     "mode": "raw",
+     "raw": "{\"k\":\"v\"}",
+     "options": {
+      "raw": {
+       "language": "json"
+      }
+     }
+    },
+    "auth": {
+     "type": "bearer",
+     "bearer": [
+      {
+       "type": "string",
+       "value": "T",
+       "key": "token"
+      }
+     ]
+    }
+   },
+   "sent": [],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "set_url_path_text",
+  "phase": "prerequest",
+  "script": "pm.request.url.path = '/x/new';",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "method": "POST",
+    "url": "http://127.0.0.1:4242/x?a=1",
+    "header": [
+     {
+      "key": "H1",
+      "value": "v1"
+     }
+    ],
+    "body": {
+     "mode": "raw",
+     "raw": "orig"
+    }
+   },
+   "cookies": [],
+   "response": null
+  },
+  "replies": {},
+  "expected": {
+   "tests": [],
+   "console": [],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x",
+      "new"
+     ],
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [
+      {
+       "key": "a",
+       "value": "1"
+      }
+     ],
+     "variable": []
+    },
+    "header": [
+     {
+      "key": "H1",
+      "value": "v1"
+     }
+    ],
+    "method": "POST",
+    "body": {
+     "mode": "raw",
+     "raw": "orig"
+    }
+   },
+   "sent": [],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "edit_query",
+  "phase": "prerequest",
+  "script": "const q = pm.request.url.query;\nq.add({ key: 'n', value: 'vw' }); q.add('p=q'); q.remove('x'); q.upsert({ key: 'y', value: 'yy' });\npm.request.addQueryParams('k1=v1&k2=v2'); pm.request.addQueryParams([{ key: 'k3', value: 'v3' }]); pm.request.removeQueryParams('k1'); pm.request.removeQueryParams(['z']);\nconsole.log(pm.request.url.toString());",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "method": "POST",
+    "url": {
+     "raw": "http://127.0.0.1:4242/x/:id/b?x=1&y=&z&x=2&d=9#frag",
+     "protocol": "http",
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "port": "4242",
+     "path": [
+      "x",
+      ":id",
+      "b"
+     ],
+     "query": [
+      {
+       "key": "x",
+       "value": "1"
+      },
+      {
+       "key": "y",
+       "value": ""
+      },
+      {
+       "key": "z",
+       "value": null
+      },
+      {
+       "key": "x",
+       "value": "2"
+      },
+      {
+       "key": "d",
+       "value": "9",
+       "disabled": true
+      }
+     ],
+     "hash": "frag",
+     "variable": [
+      {
+       "key": "id",
+       "value": "7"
+      }
+     ]
+    },
+    "header": [
+     {
+      "key": "H1",
+      "value": "v1"
+     },
+     {
+      "key": "dis",
+      "value": "q",
+      "disabled": true
+     },
+     {
+      "key": "h1",
+      "value": "v2"
+     }
+    ],
+    "body": {
+     "mode": "raw",
+     "raw": "{\"k\":\"v\"}",
+     "options": {
+      "raw": {
+       "language": "json"
+      }
+     }
+    },
+    "auth": {
+     "type": "bearer",
+     "bearer": [
+      {
+       "key": "token",
+       "value": "T",
+       "type": "string"
+      }
+     ]
+    }
+   },
+   "cookies": [],
+   "response": null
+  },
+  "replies": {},
+  "expected": {
+   "tests": [],
+   "console": [
+    [
+     "log",
+     "http://127.0.0.1:4242/x/7/b?y=yy&n=vw&p=q&k2=v2&k3=v3#frag"
+    ]
+   ],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x",
+      "7",
+      "b"
+     ],
+     "hash": "frag",
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [
+      {
+       "key": "y",
+       "value": "yy"
+      },
+      {
+       "key": "n",
+       "value": "vw"
+      },
+      {
+       "key": "p",
+       "value": "q"
+      },
+      {
+       "key": "k2",
+       "value": "v2"
+      },
+      {
+       "key": "k3",
+       "value": "v3"
+      }
+     ],
+     "variable": []
+    },
+    "header": [
+     {
+      "key": "H1",
+      "value": "v1"
+     },
+     {
+      "disabled": true,
+      "key": "dis",
+      "value": "q"
+     },
+     {
+      "key": "h1",
+      "value": "v2"
+     },
+     {
+      "key": "Content-Type",
+      "value": "application/json",
+      "system": true
+     },
+     {
+      "key": "Authorization",
+      "value": "Bearer T",
+      "system": true
+     }
+    ],
+    "method": "POST",
+    "body": {
+     "mode": "raw",
+     "raw": "{\"k\":\"v\"}",
+     "options": {
+      "raw": {
+       "language": "json"
+      }
+     }
+    },
+    "auth": {
+     "type": "bearer",
+     "bearer": [
+      {
+       "type": "string",
+       "value": "T",
+       "key": "token"
+      }
+     ]
+    }
+   },
+   "sent": [],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "edit_url_query_params",
+  "phase": "prerequest",
+  "script": "pm.request.url.addQueryParams({ key: 'one', value: '1' }); pm.request.url.removeQueryParams('x');\nconsole.log(pm.request.url.toString());",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "method": "POST",
+    "url": {
+     "raw": "http://127.0.0.1:4242/x/:id/b?x=1&y=&z&x=2&d=9#frag",
+     "protocol": "http",
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "port": "4242",
+     "path": [
+      "x",
+      ":id",
+      "b"
+     ],
+     "query": [
+      {
+       "key": "x",
+       "value": "1"
+      },
+      {
+       "key": "y",
+       "value": ""
+      },
+      {
+       "key": "z",
+       "value": null
+      },
+      {
+       "key": "x",
+       "value": "2"
+      },
+      {
+       "key": "d",
+       "value": "9",
+       "disabled": true
+      }
+     ],
+     "hash": "frag",
+     "variable": [
+      {
+       "key": "id",
+       "value": "7"
+      }
+     ]
+    },
+    "header": [
+     {
+      "key": "H1",
+      "value": "v1"
+     },
+     {
+      "key": "dis",
+      "value": "q",
+      "disabled": true
+     },
+     {
+      "key": "h1",
+      "value": "v2"
+     }
+    ],
+    "body": {
+     "mode": "raw",
+     "raw": "{\"k\":\"v\"}",
+     "options": {
+      "raw": {
+       "language": "json"
+      }
+     }
+    },
+    "auth": {
+     "type": "bearer",
+     "bearer": [
+      {
+       "key": "token",
+       "value": "T",
+       "type": "string"
+      }
+     ]
+    }
+   },
+   "cookies": [],
+   "response": null
+  },
+  "replies": {},
+  "expected": {
+   "tests": [],
+   "console": [
+    [
+     "log",
+     "http://127.0.0.1:4242/x/7/b?y=&z&one=1#frag"
+    ]
+   ],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x",
+      "7",
+      "b"
+     ],
+     "hash": "frag",
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [
+      {
+       "key": "y",
+       "value": ""
+      },
+      {
+       "key": "z",
+       "value": null
+      },
+      {
+       "key": "one",
+       "value": "1"
+      }
+     ],
+     "variable": []
+    },
+    "header": [
+     {
+      "key": "H1",
+      "value": "v1"
+     },
+     {
+      "disabled": true,
+      "key": "dis",
+      "value": "q"
+     },
+     {
+      "key": "h1",
+      "value": "v2"
+     },
+     {
+      "key": "Content-Type",
+      "value": "application/json",
+      "system": true
+     },
+     {
+      "key": "Authorization",
+      "value": "Bearer T",
+      "system": true
+     }
+    ],
+    "method": "POST",
+    "body": {
+     "mode": "raw",
+     "raw": "{\"k\":\"v\"}",
+     "options": {
+      "raw": {
+       "language": "json"
+      }
+     }
+    },
+    "auth": {
+     "type": "bearer",
+     "bearer": [
+      {
+       "type": "string",
+       "value": "T",
+       "key": "token"
+      }
+     ]
+    }
+   },
+   "sent": [],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "edit_path_variables",
+  "phase": "prerequest",
+  "script": "pm.request.url.variables.upsert({ key: 'id', value: '9' });\nconsole.log(pm.request.url.toString(), pm.request.url.getPath());",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "method": "POST",
+    "url": {
+     "raw": "http://127.0.0.1:4242/x/:id/b?x=1&y=&z&x=2&d=9#frag",
+     "protocol": "http",
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "port": "4242",
+     "path": [
+      "x",
+      ":id",
+      "b"
+     ],
+     "query": [
+      {
+       "key": "x",
+       "value": "1"
+      },
+      {
+       "key": "y",
+       "value": ""
+      },
+      {
+       "key": "z",
+       "value": null
+      },
+      {
+       "key": "x",
+       "value": "2"
+      },
+      {
+       "key": "d",
+       "value": "9",
+       "disabled": true
+      }
+     ],
+     "hash": "frag",
+     "variable": [
+      {
+       "key": "id",
+       "value": "7"
+      }
+     ]
+    },
+    "header": [
+     {
+      "key": "H1",
+      "value": "v1"
+     },
+     {
+      "key": "dis",
+      "value": "q",
+      "disabled": true
+     },
+     {
+      "key": "h1",
+      "value": "v2"
+     }
+    ],
+    "body": {
+     "mode": "raw",
+     "raw": "{\"k\":\"v\"}",
+     "options": {
+      "raw": {
+       "language": "json"
+      }
+     }
+    },
+    "auth": {
+     "type": "bearer",
+     "bearer": [
+      {
+       "key": "token",
+       "value": "T",
+       "type": "string"
+      }
+     ]
+    }
+   },
+   "cookies": [],
+   "response": null
+  },
+  "replies": {},
+  "expected": {
+   "tests": [],
+   "console": [
+    [
+     "log",
+     "http://127.0.0.1:4242/x/9/b?x=1&y=&z&x=2#frag",
+     "/x/9/b"
+    ]
+   ],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x",
+      "9",
+      "b"
+     ],
+     "hash": "frag",
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [
+      {
+       "key": "x",
+       "value": "1"
+      },
+      {
+       "key": "y",
+       "value": ""
+      },
+      {
+       "key": "z",
+       "value": null
+      },
+      {
+       "key": "x",
+       "value": "2"
+      }
+     ],
+     "variable": []
+    },
+    "header": [
+     {
+      "key": "H1",
+      "value": "v1"
+     },
+     {
+      "disabled": true,
+      "key": "dis",
+      "value": "q"
+     },
+     {
+      "key": "h1",
+      "value": "v2"
+     },
+     {
+      "key": "Content-Type",
+      "value": "application/json",
+      "system": true
+     },
+     {
+      "key": "Authorization",
+      "value": "Bearer T",
+      "system": true
+     }
+    ],
+    "method": "POST",
+    "body": {
+     "mode": "raw",
+     "raw": "{\"k\":\"v\"}",
+     "options": {
+      "raw": {
+       "language": "json"
+      }
+     }
+    },
+    "auth": {
+     "type": "bearer",
+     "bearer": [
+      {
+       "type": "string",
+       "value": "T",
+       "key": "token"
+      }
+     ]
+    }
+   },
+   "sent": [],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "set_method",
+  "phase": "prerequest",
+  "script": "pm.request.method = 'put';",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "method": "POST",
+    "url": "http://127.0.0.1:4242/x?a=1",
+    "header": [
+     {
+      "key": "H1",
+      "value": "v1"
+     }
+    ],
+    "body": {
+     "mode": "raw",
+     "raw": "orig"
+    }
+   },
+   "cookies": [],
+   "response": null
+  },
+  "replies": {},
+  "expected": {
+   "tests": [],
+   "console": [],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x"
+     ],
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [
+      {
+       "key": "a",
+       "value": "1"
+      }
+     ],
+     "variable": []
+    },
+    "header": [
+     {
+      "key": "H1",
+      "value": "v1"
+     }
+    ],
+    "method": "PUT",
+    "body": {
+     "mode": "raw",
+     "raw": "orig"
+    }
+   },
+   "sent": [],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "set_raw_body",
+  "phase": "prerequest",
+  "script": "pm.request.body.raw = 'new';",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "method": "POST",
+    "url": "http://127.0.0.1:4242/x?a=1",
+    "header": [
+     {
+      "key": "H1",
+      "value": "v1"
+     }
+    ],
+    "body": {
+     "mode": "raw",
+     "raw": "orig"
+    }
+   },
+   "cookies": [],
+   "response": null
+  },
+  "replies": {},
+  "expected": {
+   "tests": [],
+   "console": [],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x"
+     ],
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [
+      {
+       "key": "a",
+       "value": "1"
+      }
+     ],
+     "variable": []
+    },
+    "header": [
+     {
+      "key": "H1",
+      "value": "v1"
+     }
+    ],
+    "method": "POST",
+    "body": {
+     "mode": "raw",
+     "raw": "new"
+    }
+   },
+   "sent": [],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "set_raw_body_object",
+  "phase": "prerequest",
+  "script": "pm.request.body.raw = { a: 1 };\nconsole.log(pm.request.body.toString());",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "method": "POST",
+    "url": "http://127.0.0.1:4242/x?a=1",
+    "header": [
+     {
+      "key": "H1",
+      "value": "v1"
+     }
+    ],
+    "body": {
+     "mode": "raw",
+     "raw": "orig"
+    }
+   },
+   "cookies": [],
+   "response": null
+  },
+  "replies": {},
+  "expected": {
+   "tests": [],
+   "console": [
+    [
+     "log",
+     "[object Object]"
+    ]
+   ],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": {
+    "method": "POST",
+    "url": "http://127.0.0.1:4242/x?a=1",
+    "header": [
+     {
+      "key": "H1",
+      "value": "v1"
+     }
+    ],
+    "body": {
+     "mode": "raw",
+     "raw": "{\"a\":1}"
+    }
+   },
+   "sent": [],
+   "next": null,
+   "visualizer": null
+  },
+  "why": "Postman đổi object thành JSON lúc gửi; s1post đổi luôn trong kết quả nên trên dây vẫn như nhau",
+  "postman": {
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x"
+     ],
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [
+      {
+       "key": "a",
+       "value": "1"
+      }
+     ],
+     "variable": []
+    },
+    "header": [
+     {
+      "key": "H1",
+      "value": "v1"
+     }
+    ],
+    "method": "POST",
+    "body": {
+     "mode": "raw",
+     "raw": {
+      "a": 1
+     }
+    }
+   }
+  }
+ },
+ {
+  "name": "replace_body_with_text",
+  "phase": "prerequest",
+  "script": "pm.request.body = 'str';",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "method": "POST",
+    "url": "http://127.0.0.1:4242/x?a=1",
+    "header": [
+     {
+      "key": "H1",
+      "value": "v1"
+     }
+    ],
+    "body": {
+     "mode": "raw",
+     "raw": "orig"
+    }
+   },
+   "cookies": [],
+   "response": null
+  },
+  "replies": {},
+  "expected": {
+   "tests": [],
+   "console": [],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x"
+     ],
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [
+      {
+       "key": "a",
+       "value": "1"
+      }
+     ],
+     "variable": []
+    },
+    "header": [
+     {
+      "key": "H1",
+      "value": "v1"
+     }
+    ],
+    "method": "POST",
+    "body": {
+     "mode": "raw",
+     "raw": "str"
+    }
+   },
+   "sent": [],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "replace_body_with_object",
+  "phase": "prerequest",
+  "script": "pm.request.body = { mode: 'raw', raw: 'x' };",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "method": "POST",
+    "url": "http://127.0.0.1:4242/x?a=1",
+    "header": [
+     {
+      "key": "H1",
+      "value": "v1"
+     }
+    ],
+    "body": {
+     "mode": "raw",
+     "raw": "orig"
+    }
+   },
+   "cookies": [],
+   "response": null
+  },
+  "replies": {},
+  "expected": {
+   "tests": [],
+   "console": [],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x"
+     ],
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [
+      {
+       "key": "a",
+       "value": "1"
+      }
+     ],
+     "variable": []
+    },
+    "header": [
+     {
+      "key": "H1",
+      "value": "v1"
+     }
+    ],
+    "method": "POST",
+    "body": {
+     "mode": "raw",
+     "raw": "x"
+    }
+   },
+   "sent": [],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "update_body",
+  "phase": "prerequest",
+  "script": "pm.request.body.update({ mode: 'urlencoded', urlencoded: [{ key: 'a', value: 'b' }] });\nconsole.log(pm.request.body.toString());",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "method": "POST",
+    "url": "http://127.0.0.1:4242/x?a=1",
+    "header": [
+     {
+      "key": "H1",
+      "value": "v1"
+     }
+    ],
+    "body": {
+     "mode": "raw",
+     "raw": "orig"
+    }
+   },
+   "cookies": [],
+   "response": null
+  },
+  "replies": {},
+  "expected": {
+   "tests": [],
+   "console": [
+    [
+     "log",
+     "a=b"
+    ]
+   ],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x"
+     ],
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [
+      {
+       "key": "a",
+       "value": "1"
+      }
+     ],
+     "variable": []
+    },
+    "header": [
+     {
+      "key": "H1",
+      "value": "v1"
+     }
+    ],
+    "method": "POST",
+    "body": {
+     "mode": "urlencoded",
+     "urlencoded": [
+      {
+       "key": "a",
+       "value": "b"
+      }
+     ]
+    }
+   },
+   "sent": [],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "update_body_with_text",
+  "phase": "prerequest",
+  "script": "pm.request.body.update('plain');",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "method": "POST",
+    "url": "http://127.0.0.1:4242/x?a=1",
+    "header": [
+     {
+      "key": "H1",
+      "value": "v1"
+     }
+    ],
+    "body": {
+     "mode": "raw",
+     "raw": "orig"
+    }
+   },
+   "cookies": [],
+   "response": null
+  },
+  "replies": {},
+  "expected": {
+   "tests": [],
+   "console": [],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x"
+     ],
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [
+      {
+       "key": "a",
+       "value": "1"
+      }
+     ],
+     "variable": []
+    },
+    "header": [
+     {
+      "key": "H1",
+      "value": "v1"
+     }
+    ],
+    "method": "POST",
+    "body": {
+     "mode": "raw",
+     "raw": "plain"
+    }
+   },
+   "sent": [],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "delete_body_is_ignored",
+  "phase": "prerequest",
+  "script": "delete pm.request.body;",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "method": "POST",
+    "url": "http://127.0.0.1:4242/x?a=1",
+    "header": [
+     {
+      "key": "H1",
+      "value": "v1"
+     }
+    ],
+    "body": {
+     "mode": "raw",
+     "raw": "orig"
+    }
+   },
+   "cookies": [],
+   "response": null
+  },
+  "replies": {},
+  "expected": {
+   "tests": [],
+   "console": [],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x"
+     ],
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [
+      {
+       "key": "a",
+       "value": "1"
+      }
+     ],
+     "variable": []
+    },
+    "header": [
+     {
+      "key": "H1",
+      "value": "v1"
+     }
+    ],
+    "method": "POST",
+    "body": {
+     "mode": "raw",
+     "raw": "orig"
+    }
+   },
+   "sent": [],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "urlencoded_body",
+  "phase": "prerequest",
+  "script": "const f = pm.request.body.urlencoded;\nf.add({ key: 'c', value: 'd' });\nconsole.log(f.toString(), pm.request.body.toString(), f.get('a'));\nf.remove('a');",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "method": "POST",
+    "url": "http://127.0.0.1:4242/x",
+    "body": {
+     "mode": "urlencoded",
+     "urlencoded": [
+      {
+       "key": "a",
+       "value": "1 2"
+      },
+      {
+       "key": "b",
+       "value": "x",
+       "disabled": true
+      }
+     ]
+    }
+   },
+   "cookies": [],
+   "response": null
+  },
+  "replies": {},
+  "expected": {
+   "tests": [],
+   "console": [
+    [
+     "log",
+     "a=1 2&c=d",
+     "a=1 2&c=d",
+     "1 2"
+    ]
+   ],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x"
+     ],
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [],
+     "variable": []
+    },
+    "method": "POST",
+    "body": {
+     "mode": "urlencoded",
+     "urlencoded": [
+      {
+       "disabled": true,
+       "key": "b",
+       "value": "x"
+      },
+      {
+       "key": "c",
+       "value": "d"
+      }
+     ]
+    }
+   },
+   "sent": [],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "formdata_body",
+  "phase": "prerequest",
+  "script": "pm.request.body.formdata.add({ key: 'c', value: 'd' });\nconsole.log(pm.request.body.formdata.toObject(), pm.request.body.isEmpty());",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "method": "POST",
+    "url": "http://127.0.0.1:4242/x",
+    "body": {
+     "mode": "formdata",
+     "formdata": [
+      {
+       "key": "a",
+       "value": "1",
+       "type": "text"
+      }
+     ]
+    }
+   },
+   "cookies": [],
+   "response": null
+  },
+  "replies": {},
+  "expected": {
+   "tests": [],
+   "console": [
+    [
+     "log",
+     {
+      "a": "1",
+      "c": "d"
+     },
+     false
+    ]
+   ],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x"
+     ],
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [],
+     "variable": []
+    },
+    "method": "POST",
+    "body": {
+     "mode": "formdata",
+     "formdata": [
+      {
+       "key": "a",
+       "value": "1",
+       "type": "text"
+      },
+      {
+       "key": "c",
+       "value": "d"
+      }
+     ]
+    }
+   },
+   "sent": [],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "graphql_body",
+  "phase": "prerequest",
+  "script": "console.log(pm.request.body.graphql.query);\nconsole.log(pm.request.body.mode);\nconsole.log(pm.request.body.isEmpty());",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "method": "POST",
+    "url": "http://127.0.0.1:4242/x",
+    "body": {
+     "mode": "graphql",
+     "graphql": {
+      "query": "{a}",
+      "variables": "{}"
+     }
+    }
+   },
+   "cookies": [],
+   "response": null
+  },
+  "replies": {},
+  "expected": {
+   "tests": [],
+   "console": [
+    [
+     "log",
+     "{a}"
+    ],
+    [
+     "log",
+     "graphql"
+    ],
+    [
+     "log",
+     false
+    ]
+   ],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x"
+     ],
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [],
+     "variable": []
+    },
+    "method": "POST",
+    "body": {
+     "mode": "graphql",
+     "graphql": {
+      "query": "{a}",
+      "variables": "{}"
+     }
+    }
+   },
+   "sent": [],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "update_auth_value",
+  "phase": "prerequest",
+  "script": "pm.request.auth.update([{ key: 'token', value: 'N' }]);\nconsole.log(pm.request.auth);",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "method": "POST",
+    "url": {
+     "raw": "http://127.0.0.1:4242/x/:id/b?x=1&y=&z&x=2&d=9#frag",
+     "protocol": "http",
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "port": "4242",
+     "path": [
+      "x",
+      ":id",
+      "b"
+     ],
+     "query": [
+      {
+       "key": "x",
+       "value": "1"
+      },
+      {
+       "key": "y",
+       "value": ""
+      },
+      {
+       "key": "z",
+       "value": null
+      },
+      {
+       "key": "x",
+       "value": "2"
+      },
+      {
+       "key": "d",
+       "value": "9",
+       "disabled": true
+      }
+     ],
+     "hash": "frag",
+     "variable": [
+      {
+       "key": "id",
+       "value": "7"
+      }
+     ]
+    },
+    "header": [
+     {
+      "key": "H1",
+      "value": "v1"
+     },
+     {
+      "key": "dis",
+      "value": "q",
+      "disabled": true
+     },
+     {
+      "key": "h1",
+      "value": "v2"
+     }
+    ],
+    "body": {
+     "mode": "raw",
+     "raw": "{\"k\":\"v\"}",
+     "options": {
+      "raw": {
+       "language": "json"
+      }
+     }
+    },
+    "auth": {
+     "type": "bearer",
+     "bearer": [
+      {
+       "key": "token",
+       "value": "T",
+       "type": "string"
+      }
+     ]
+    }
+   },
+   "cookies": [],
+   "response": null
+  },
+  "replies": {},
+  "expected": {
+   "tests": [],
+   "console": [
+    [
+     "log",
+     {
+      "type": "bearer",
+      "bearer": [
+       {
+        "type": "string",
+        "value": "N",
+        "key": "token"
+       }
+      ]
+     }
+    ]
+   ],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x",
+      "7",
+      "b"
+     ],
+     "hash": "frag",
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [
+      {
+       "key": "x",
+       "value": "1"
+      },
+      {
+       "key": "y",
+       "value": ""
+      },
+      {
+       "key": "z",
+       "value": null
+      },
+      {
+       "key": "x",
+       "value": "2"
+      }
+     ],
+     "variable": []
+    },
+    "header": [
+     {
+      "key": "H1",
+      "value": "v1"
+     },
+     {
+      "disabled": true,
+      "key": "dis",
+      "value": "q"
+     },
+     {
+      "key": "h1",
+      "value": "v2"
+     },
+     {
+      "key": "Content-Type",
+      "value": "application/json",
+      "system": true
+     },
+     {
+      "key": "Authorization",
+      "value": "Bearer N",
+      "system": true
+     }
+    ],
+    "method": "POST",
+    "body": {
+     "mode": "raw",
+     "raw": "{\"k\":\"v\"}",
+     "options": {
+      "raw": {
+       "language": "json"
+      }
+     }
+    },
+    "auth": {
+     "type": "bearer",
+     "bearer": [
+      {
+       "type": "string",
+       "value": "N",
+       "key": "token"
+      }
+     ]
+    }
+   },
+   "sent": [],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "use_other_auth",
+  "phase": "prerequest",
+  "script": "pm.request.auth.use('basic', { username: 'a', password: 'b' });\nconsole.log(pm.request.auth.type, pm.request.auth.parameters().toObject());",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "method": "POST",
+    "url": {
+     "raw": "http://127.0.0.1:4242/x/:id/b?x=1&y=&z&x=2&d=9#frag",
+     "protocol": "http",
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "port": "4242",
+     "path": [
+      "x",
+      ":id",
+      "b"
+     ],
+     "query": [
+      {
+       "key": "x",
+       "value": "1"
+      },
+      {
+       "key": "y",
+       "value": ""
+      },
+      {
+       "key": "z",
+       "value": null
+      },
+      {
+       "key": "x",
+       "value": "2"
+      },
+      {
+       "key": "d",
+       "value": "9",
+       "disabled": true
+      }
+     ],
+     "hash": "frag",
+     "variable": [
+      {
+       "key": "id",
+       "value": "7"
+      }
+     ]
+    },
+    "header": [
+     {
+      "key": "H1",
+      "value": "v1"
+     },
+     {
+      "key": "dis",
+      "value": "q",
+      "disabled": true
+     },
+     {
+      "key": "h1",
+      "value": "v2"
+     }
+    ],
+    "body": {
+     "mode": "raw",
+     "raw": "{\"k\":\"v\"}",
+     "options": {
+      "raw": {
+       "language": "json"
+      }
+     }
+    },
+    "auth": {
+     "type": "bearer",
+     "bearer": [
+      {
+       "key": "token",
+       "value": "T",
+       "type": "string"
+      }
+     ]
+    }
+   },
+   "cookies": [],
+   "response": null
+  },
+  "replies": {},
+  "expected": {
+   "tests": [],
+   "console": [
+    [
+     "log",
+     "basic",
+     {
+      "username": "a",
+      "password": "b"
+     }
+    ]
+   ],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x",
+      "7",
+      "b"
+     ],
+     "hash": "frag",
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [
+      {
+       "key": "x",
+       "value": "1"
+      },
+      {
+       "key": "y",
+       "value": ""
+      },
+      {
+       "key": "z",
+       "value": null
+      },
+      {
+       "key": "x",
+       "value": "2"
+      }
+     ],
+     "variable": []
+    },
+    "header": [
+     {
+      "key": "H1",
+      "value": "v1"
+     },
+     {
+      "disabled": true,
+      "key": "dis",
+      "value": "q"
+     },
+     {
+      "key": "h1",
+      "value": "v2"
+     },
+     {
+      "key": "Content-Type",
+      "value": "application/json",
+      "system": true
+     },
+     {
+      "key": "Authorization",
+      "value": "Basic YTpi",
+      "system": true
+     }
+    ],
+    "method": "POST",
+    "body": {
+     "mode": "raw",
+     "raw": "{\"k\":\"v\"}",
+     "options": {
+      "raw": {
+       "language": "json"
+      }
+     }
+    },
+    "auth": {
+     "type": "basic",
+     "basic": [
+      {
+       "type": "any",
+       "value": "a",
+       "key": "username"
+      },
+      {
+       "type": "any",
+       "value": "b",
+       "key": "password"
+      }
+     ],
+     "bearer": [
+      {
+       "type": "string",
+       "value": "T",
+       "key": "token"
+      }
+     ]
+    }
+   },
+   "sent": [],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "replace_auth",
+  "phase": "prerequest",
+  "script": "pm.request.auth = { type: 'basic', basic: [{ key: 'username', value: 'u' }] };\nconsole.log(pm.request.auth);",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "method": "POST",
+    "url": "http://127.0.0.1:4242/x?a=1",
+    "header": [
+     {
+      "key": "H1",
+      "value": "v1"
+     }
+    ],
+    "body": {
+     "mode": "raw",
+     "raw": "orig"
+    }
+   },
+   "cookies": [],
+   "response": null
+  },
+  "replies": {},
+  "expected": {
+   "tests": [],
+   "console": [
+    [
+     "log",
+     {
+      "type": "basic",
+      "basic": [
+       {
+        "key": "username",
+        "value": "u"
+       }
+      ]
+     }
+    ]
+   ],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x"
+     ],
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [
+      {
+       "key": "a",
+       "value": "1"
+      }
+     ],
+     "variable": []
+    },
+    "header": [
+     {
+      "key": "H1",
+      "value": "v1"
+     },
+     {
+      "key": "Authorization",
+      "value": "Basic dTo=",
+      "system": true
+     }
+    ],
+    "method": "POST",
+    "body": {
+     "mode": "raw",
+     "raw": "orig"
+    },
+    "auth": {
+     "type": "basic",
+     "basic": [
+      {
+       "type": "any",
+       "value": "u",
+       "key": "username"
+      }
+     ]
+    }
+   },
+   "sent": [],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "request_update",
+  "phase": "prerequest",
+  "script": "pm.request.update({ url: 'http://127.0.0.1:4242/x', method: 'patch', header: [{ key: 'z', value: '1' }], body: 't' });",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "method": "POST",
+    "url": "http://127.0.0.1:4242/x?a=1",
+    "header": [
+     {
+      "key": "H1",
+      "value": "v1"
+     }
+    ],
+    "body": {
+     "mode": "raw",
+     "raw": "orig"
+    }
+   },
+   "cookies": [],
+   "response": null
+  },
+  "replies": {},
+  "expected": {
+   "tests": [],
+   "console": [],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x"
+     ],
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [],
+     "variable": []
+    },
+    "header": [
+     {
+      "key": "z",
+      "value": "1"
+     }
+    ],
+    "method": "PATCH",
+    "body": {
+     "mode": "raw",
+     "raw": "t"
+    }
+   },
+   "sent": [],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "replace_pm_request_is_ignored",
+  "phase": "prerequest",
+  "script": "pm.request = { url: 'http://x' };",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "method": "POST",
+    "url": "http://127.0.0.1:4242/x?a=1",
+    "header": [
+     {
+      "key": "H1",
+      "value": "v1"
+     }
+    ],
+    "body": {
+     "mode": "raw",
+     "raw": "orig"
+    }
+   },
+   "cookies": [],
+   "response": null
+  },
+  "replies": {},
+  "expected": {
+   "tests": [],
+   "console": [],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x"
+     ],
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [
+      {
+       "key": "a",
+       "value": "1"
+      }
+     ],
+     "variable": []
+    },
+    "header": [
+     {
+      "key": "H1",
+      "value": "v1"
+     }
+    ],
+    "method": "POST",
+    "body": {
+     "mode": "raw",
+     "raw": "orig"
+    }
+   },
+   "sent": [],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "read_only_script_changes_nothing",
+  "phase": "prerequest",
+  "script": "console.log(pm.request.url.toString());",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "method": "POST",
+    "url": {
+     "raw": "http://127.0.0.1:4242/x/:id/b?x=1&y=&z&x=2&d=9#frag",
+     "protocol": "http",
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "port": "4242",
+     "path": [
+      "x",
+      ":id",
+      "b"
+     ],
+     "query": [
+      {
+       "key": "x",
+       "value": "1"
+      },
+      {
+       "key": "y",
+       "value": ""
+      },
+      {
+       "key": "z",
+       "value": null
+      },
+      {
+       "key": "x",
+       "value": "2"
+      },
+      {
+       "key": "d",
+       "value": "9",
+       "disabled": true
+      }
+     ],
+     "hash": "frag",
+     "variable": [
+      {
+       "key": "id",
+       "value": "7"
+      }
+     ]
+    },
+    "header": [
+     {
+      "key": "H1",
+      "value": "v1"
+     },
+     {
+      "key": "dis",
+      "value": "q",
+      "disabled": true
+     },
+     {
+      "key": "h1",
+      "value": "v2"
+     }
+    ],
+    "body": {
+     "mode": "raw",
+     "raw": "{\"k\":\"v\"}",
+     "options": {
+      "raw": {
+       "language": "json"
+      }
+     }
+    },
+    "auth": {
+     "type": "bearer",
+     "bearer": [
+      {
+       "key": "token",
+       "value": "T",
+       "type": "string"
+      }
+     ]
+    }
+   },
+   "cookies": [],
+   "response": null
+  },
+  "replies": {},
+  "expected": {
+   "tests": [],
+   "console": [
+    [
+     "log",
+     "http://127.0.0.1:4242/x/7/b?x=1&y=&z&x=2#frag"
+    ]
+   ],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x",
+      "7",
+      "b"
+     ],
+     "hash": "frag",
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [
+      {
+       "key": "x",
+       "value": "1"
+      },
+      {
+       "key": "y",
+       "value": ""
+      },
+      {
+       "key": "z",
+       "value": null
+      },
+      {
+       "key": "x",
+       "value": "2"
+      }
+     ],
+     "variable": []
+    },
+    "header": [
+     {
+      "key": "H1",
+      "value": "v1"
+     },
+     {
+      "disabled": true,
+      "key": "dis",
+      "value": "q"
+     },
+     {
+      "key": "h1",
+      "value": "v2"
+     },
+     {
+      "key": "Content-Type",
+      "value": "application/json",
+      "system": true
+     },
+     {
+      "key": "Authorization",
+      "value": "Bearer T",
+      "system": true
+     }
+    ],
+    "method": "POST",
+    "body": {
+     "mode": "raw",
+     "raw": "{\"k\":\"v\"}",
+     "options": {
+      "raw": {
+       "language": "json"
+      }
+     }
+    },
+    "auth": {
+     "type": "bearer",
+     "bearer": [
+      {
+       "type": "string",
+       "value": "T",
+       "key": "token"
+      }
+     ]
+    }
+   },
+   "sent": [],
+   "next": null,
+   "visualizer": null
+  }
+ },
+ {
+  "name": "request_seen_after_sending",
+  "phase": "test",
+  "script": "console.log(pm.request.method);\nconsole.log(pm.request.url.toString());\nconsole.log(pm.request.headers.get('h'));\nconsole.log(pm.request.body.raw);\nconsole.log(pm.request.headers.has('user-agent'));",
+  "context": {
+   "scopes": {
+    "environment": [],
+    "globals": [],
+    "collection": [],
+    "data": []
+   },
+   "request": {
+    "url": {
+     "protocol": "http",
+     "port": "4242",
+     "path": [
+      "x"
+     ],
+     "host": [
+      "127",
+      "0",
+      "0",
+      "1"
+     ],
+     "query": [
+      {
+       "key": "a",
+       "value": "1"
+      }
+     ],
+     "variable": []
+    },
+    "header": [
+     {
+      "key": "H",
+      "value": "1"
+     },
+     {
+      "key": "Content-Type",
+      "value": "text/plain",
+      "system": true
+     },
+     {
+      "key": "User-Agent",
+      "value": "PostmanRuntime/7.57.0",
+      "system": true
+     },
+     {
+      "key": "Accept",
+      "value": "*/*",
+      "system": true
+     },
+     {
+      "key": "Cache-Control",
+      "value": "no-cache",
+      "system": true
+     },
+     {
+      "key": "Postman-Token",
+      "value": "token",
+      "system": true
+     },
+     {
+      "key": "Host",
+      "value": "127.0.0.1:4242",
+      "system": true
+     },
+     {
+      "key": "Accept-Encoding",
+      "value": "gzip, deflate, br",
+      "system": true
+     },
+     {
+      "key": "Connection",
+      "value": "keep-alive",
+      "system": true
+     },
+     {
+      "key": "Content-Length",
+      "value": "2",
+      "system": true
+     }
+    ],
+    "method": "POST",
+    "body": {
+     "mode": "raw",
+     "raw": "{}"
+    }
+   },
+   "cookies": [],
+   "response": {
+    "status": 200,
+    "reason": "OK",
+    "headers": [
+     [
+      "Content-Type",
+      "application/json"
+     ],
+     [
+      "Content-Length",
+      "11"
+     ]
+    ],
+    "bodyBase64": "eyJvayI6dHJ1ZX0=",
+    "timeMs": 12
+   }
+  },
+  "replies": {},
+  "expected": {
+   "tests": [],
+   "console": [
+    [
+     "log",
+     "POST"
+    ],
+    [
+     "log",
+     "http://127.0.0.1:4242/x?a=1"
+    ],
+    [
+     "log",
+     "1"
+    ],
+    [
+     "log",
+     "{}"
+    ],
+    [
+     "log",
+     true
+    ]
+   ],
+   "error": null,
+   "scopes": {
+    "local": [],
+    "environment": [],
+    "globals": [],
+    "collection": []
+   },
+   "request": null,
+   "sent": [],
+   "next": null,
+   "visualizer": null
+  }
+ }
+]
