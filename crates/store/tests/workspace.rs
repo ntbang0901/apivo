@@ -2,7 +2,7 @@
 
 mod support;
 
-use s1post_store::{Doc, EnvironmentDoc, GLOBALS, Place, StoreError, VariableDoc, Workspace};
+use s1post_store::{Doc, EnvironmentDoc, GLOBALS, Place, StoreError, Tree, VariableDoc, Workspace};
 use support::{Shop, collection, folder, request, text_of};
 
 #[test]
@@ -172,6 +172,28 @@ fn changes_made_by_the_app_and_by_others_are_both_reported_once() {
 }
 
 #[test]
+fn an_item_replaced_under_the_same_id_is_changed_rather_than_gone() {
+    let mut shop = Shop::new();
+    let group = shop.add(folder("Nhóm"));
+    let place = shop.inside(&group);
+    let old = shop.workspace.add(request("Cũ"), &place).unwrap();
+    shop.workspace.take_change();
+    let tree = Tree {
+        id: group.clone(),
+        ..Tree::leaf(folder("Nhóm mới"))
+    };
+    let removed = shop.workspace.remove(&group, &shop.trash()).unwrap();
+    shop.workspace.insert(&tree, &removed.place).unwrap();
+    let passing = shop.add(request("Thêm rồi xóa ngay"));
+    shop.workspace.remove(&passing, &shop.trash()).unwrap();
+    let change = shop.workspace.take_change();
+    assert_eq!(change.changed, [group]);
+    assert_eq!(change.removed, [old]);
+    assert!(change.added.is_empty());
+    assert!(change.moved);
+}
+
+#[test]
 fn saving_the_same_content_does_not_touch_the_file() {
     let mut shop = Shop::new();
     let id = shop.add(request("Yên"));
@@ -210,6 +232,25 @@ fn removed_items_come_back_whole() {
     assert_eq!(shop.top(), ["Trước", "Nhóm", "Sau"]);
     assert_eq!(shop.request(&inside).name, "Bên trong");
     assert_eq!(text_of(&shop.dir().join("nhom/ghi-chu.txt")), "file riêng");
+}
+
+#[test]
+fn a_workspace_that_cannot_be_read_again_is_left_as_it_was() {
+    let mut shop = Shop::new();
+    let id = shop.add(request("Còn đây"));
+    let path = shop.workspace.get(&id).unwrap().path.clone();
+    let place = shop.inside(shop.collection());
+    // Một file thường nằm ở chỗ của thư mục environments thì không đọc lại được workspace.
+    let blocked = shop.workspace.root().join("environments");
+    std::fs::remove_dir_all(&blocked).ok();
+    std::fs::write(&blocked, "").unwrap();
+    let count = || std::fs::read_dir(path.parent().unwrap()).unwrap().count();
+    let before = count();
+    let trash = shop.trash();
+    assert!(shop.workspace.remove(&id, &trash).is_err());
+    assert!(path.exists());
+    assert!(shop.workspace.add(request("Mới"), &place).is_err());
+    assert_eq!(count(), before);
 }
 
 #[test]

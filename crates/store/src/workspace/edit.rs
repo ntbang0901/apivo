@@ -49,7 +49,10 @@ impl Workspace {
             let _ = disk::discard(&draft);
             return Err(error);
         }
-        self.reload()?;
+        if let Err(error) = self.reload() {
+            let _ = disk::discard(&home);
+            return Err(error);
+        }
         Ok(tree.id)
     }
 
@@ -128,7 +131,11 @@ impl Workspace {
         let name = entry.home().file_name().unwrap_or_default();
         let target = trash.join(crate::new_id()).join(name);
         disk::relocate(entry.home(), &target)?;
-        self.reload()?;
+        // Nơi gọi không nhận được `Removed` thì không ai biết đường lấy lại phần tử này.
+        if let Err(error) = self.reload() {
+            disk::relocate(&target, entry.home())?;
+            return Err(error);
+        }
         Ok(Removed {
             id: entry.id.clone(),
             kind: entry.kind,

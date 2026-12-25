@@ -9,7 +9,7 @@ mod load;
 mod naming;
 
 use std::{
-    collections::HashMap,
+    collections::{HashMap, HashSet},
     io,
     path::{Path, PathBuf},
     sync::Arc,
@@ -112,16 +112,26 @@ impl Change {
     }
 
     fn add(&mut self, next: &Self) {
-        for (all, new) in [
-            (&mut self.added, &next.added),
-            (&mut self.changed, &next.changed),
-            (&mut self.removed, &next.removed),
-        ] {
-            let fresh: Vec<_> = new.iter().filter(|id| !all.contains(id)).cloned().collect();
-            all.extend(fresh);
+        // Xóa rồi thêm lại cùng một ID là thay nội dung, không phải mất đi.
+        let (replaced, added) = split(&next.added, &self.removed);
+        let (never_seen, removed) = split(&next.removed, &self.added);
+        self.moved |= next.moved || !replaced.is_empty();
+        self.removed = split(&self.removed, &replaced).1;
+        self.added = split(&self.added, &never_seen).1;
+        self.changed = split(&self.changed, &removed).1;
+        self.removed.extend(removed);
+        self.added.extend(added);
+        for ids in [&next.changed, &replaced] {
+            let fresh = split(ids, &self.changed).1;
+            self.changed.extend(fresh);
         }
-        self.moved |= next.moved;
     }
+}
+
+/// Những ID có trong `known`, và những ID còn lại.
+fn split(ids: &[String], known: &[String]) -> (Vec<String>, Vec<String>) {
+    let known: HashSet<&String> = known.iter().collect();
+    ids.iter().cloned().partition(|id| known.contains(id))
 }
 
 #[derive(Debug)]
