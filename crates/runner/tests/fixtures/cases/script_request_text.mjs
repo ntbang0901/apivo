@@ -43,4 +43,16 @@ export default [
       ],
     },
   },
+  {
+    name: 'body đang tắt giữ nguyên chú thích JSON',
+    collection: {
+      item: [
+        {
+          name: 'a',
+          event: [script('test', 'console.log(pm.request.body.raw);')],
+          request: { method: 'POST', url: '__BASE__/a', body: { mode: 'raw', raw: '/* x */ {}', disabled: true, options: { raw: { language: 'json' } } } },
+        },
+      ],
+    },
+  },
 ];

@@ -7,7 +7,9 @@ use s1post_model::RequestDef;
 pub(crate) fn strip_json_comments(def: &mut RequestDef) {
     let mut headers = def.headers.iter();
     let typed = headers.find(|header| header.key.trim().eq_ignore_ascii_case("content-type"));
-    let Some(body) = &mut def.body else { return };
+    let Some(body) = def.body.as_mut().filter(|body| !body.disabled) else {
+        return;
+    };
     let is_json = match body.language.as_deref().unwrap_or_default() {
         "" => typed.is_some_and(|header| is_json(header.value.as_deref().unwrap_or_default())),
         language => language == "json",
