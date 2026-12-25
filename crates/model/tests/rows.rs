@@ -1,0 +1,135 @@
+use s1post_core::{Scope, value_to_text};
+use s1post_model::{RowFormat, parse_rows};
+use serde_json::{Value, json};
+
+fn pairs(rows: &[Scope]) -> Value {
+    rows.iter()
+        .map(|row| {
+            row.values
+                .iter()
+                .map(|v| json!([v.key, v.value]))
+                .collect::<Value>()
+        })
+        .collect()
+}
+
+/// Số nguyên và số thực cùng giá trị là một, vì phía JavaScript chỉ có một kiểu số.
+fn same(a: &Value, b: &Value) -> bool {
+    match (a, b) {
+        (Value::Number(a), Value::Number(b)) => a.as_f64() == b.as_f64(),
+        (Value::Array(a), Value::Array(b)) => {
+            a.len() == b.len() && a.iter().zip(b).all(|(a, b)| same(a, b))
+        }
+        _ => a == b,
+    }
+}
+
+#[test]
+fn reads_data_files_like_newman() {
+    let data: Value = serde_json::from_str(include_str!("fixtures/rows.json")).unwrap();
+    let mut wrong = vec![];
+    for case in data["cases"].as_array().unwrap() {
+        let format = if case["format"] == "csv" {
+            RowFormat::Csv
+        } else {
+            RowFormat::Json
+        };
+        let got = match parse_rows(case["input"].as_str().unwrap().as_bytes(), format) {
+            Ok(rows) => pairs(&rows),
+            Err(_) => json!("error"),
+        };
+        let want = match (&case["s1post"], &case["newman"]) {
+            (Value::Object(own), _) => {
+                assert!(own["reason"].is_string());
+                own["rows"].clone()
+            }
+            (_, newman) if newman["error"].is_string() => json!("error"),
+            // Không có dòng nào thì Newman vẫn chạy một vòng, với dữ liệu rỗng.
+            (_, newman) if newman["rows"] == json!([[]]) && got == json!([]) => got.clone(),
+            (_, newman) => newman["rows"].clone(),
+        };
+        if !same(&got, &want) {
+            wrong.push(format!("{}\n  có:  {got}\n  cần: {want}", case["name"]));
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+#[test]
+fn whole_numbers_print_without_a_decimal_point() {
+    let rows = parse_rows(b"a,b,c\n5.,1e3,12345678901234567890\n", RowFormat::Csv).unwrap();
+    let texts: Vec<_> = rows[0]
+        .values
+        .iter()
+        .map(|v| s1post_core::value_to_text(&v.value))
+        .collect();
+    assert_eq!(texts, ["5", "1000", "12345678901234567890"]);
+}
+
+#[test]
+fn reads_utf16_files() {
+    let utf16 = |text: &str, big: bool| -> Vec<u8> {
+        "\u{feff}"
+            .chars()
+            .chain(text.chars())
+            .collect::<String>()
+            .encode_utf16()
+            .flat_map(|unit| {
+                if big {
+                    unit.to_be_bytes()
+                } else {
+                    unit.to_le_bytes()
+                }
+            })
+            .collect()
+    };
+    for big in [true, false] {
+        let rows = parse_rows(&utf16("tên\nviệt 😀\n", big), RowFormat::Csv).unwrap();
+        assert_eq!(pairs(&rows), json!([[["tên", "việt 😀"]]]));
+        // Bỏ hai byte BOM ở đầu.
+        let rows = parse_rows(&utf16("ten\nviệt 😀\n", big)[2..], RowFormat::Csv).unwrap();
+        assert_eq!(pairs(&rows), json!([[["ten", "việt 😀"]]]));
+    }
+}
+
+#[test]
+fn errors_say_where_without_showing_the_data() {
+    let error = |text: &[u8], format| parse_rows(text, format).unwrap_err().to_string();
+    let quote = error(b"a\n1\n\"bimat", RowFormat::Csv);
+    assert!(
+        quote.contains("dòng 3") && !quote.contains("bimat"),
+        "{quote}"
+    );
+    let after_long_cell = error(b"a\n\"1\n2\n3\"\n\"bimat", RowFormat::Csv);
+    assert!(after_long_cell.contains("dòng 5"), "{after_long_cell}");
+    assert!(error(b"[{\"a\":1},\"bimat\"]", RowFormat::Json).contains("phần tử thứ 2"));
+    assert!(error(b"a\n\xff\xe9\n", RowFormat::Csv).contains("UTF-8"));
+}
+
+/// `json.dumps` của Python và pandas ghi số nguyên thành `10.0`; Newman gửi `10`.
+#[test]
+fn whole_numbers_have_no_decimal_point() {
+    let text = r#"[{"id": 10.0, "big": 1e3, "zero": -0.0, "price": 10.50, "list": [1.0, {"x": 2.0}], "text": "1.0"}]"#;
+    let rows = parse_rows(text.as_bytes(), RowFormat::Json).unwrap();
+    let shown = |key: &str| value_to_text(rows[0].get(key).unwrap());
+    assert_eq!(
+        ["id", "big", "zero", "price", "list", "text"].map(shown),
+        ["10", "1000", "0", "10.5", r#"[1,{"x":2}]"#, "1.0"]
+    );
+}
+
+/// Số sê-ri SIM dài 20 chữ số: đổi thành số thì mất các chữ số cuối.
+#[test]
+fn integers_too_long_for_a_number_stay_text() {
+    let text = "a,b,c\n89840480001234567890,-12345678901234567890,18446744073709551615";
+    let rows = parse_rows(text.as_bytes(), RowFormat::Csv).unwrap();
+    let shown = |key: &str| value_to_text(rows[0].get(key).unwrap());
+    assert_eq!(
+        ["a", "b", "c"].map(shown),
+        [
+            "89840480001234567890",
+            "-12345678901234567890",
+            "18446744073709551615"
+        ]
+    );
+}

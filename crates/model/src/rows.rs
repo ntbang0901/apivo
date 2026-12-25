@@ -1,0 +1,168 @@
+use s1post_core::Scope;
+use serde_json::{Map, Number, Value};
+
+use crate::{
+    ModelError, json,
+    text::{decode, is_space},
+};
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RowFormat {
+    Csv,
+    Json,
+}
+
+/// Đọc file dữ liệu cho các vòng lặp, mỗi phần tử là một dòng.
+///
+/// File trống hoặc chỉ có dòng tên cột cho danh sách rỗng.
+pub fn parse_rows(text: &[u8], format: RowFormat) -> Result<Vec<Scope>, ModelError> {
+    let text = decode(text)?;
+    match format {
+        RowFormat::Csv => read_csv(&text),
+        RowFormat::Json if text.trim().is_empty() => Ok(vec![]),
+        RowFormat::Json => read_json(&json::parse(&text)?),
+    }
+}
+
+fn read_json(value: &Value) -> Result<Vec<Scope>, ModelError> {
+    let Value::Array(items) = value else {
+        return Err(ModelError::Shape(
+            "file dữ liệu JSON phải là một mảng các object".into(),
+        ));
+    };
+    let row = |(at, item): (usize, &Value)| match item {
+        Value::Object(map) => Ok(to_scope(map.clone())),
+        _ => Err(ModelError::Shape(format!(
+            "file dữ liệu JSON: phần tử thứ {} không phải là object",
+            at + 1
+        ))),
+    };
+    items.iter().enumerate().map(row).collect()
+}
+
+fn to_scope(row: Map<String, Value>) -> Scope {
+    row.into_iter().collect()
+}
+
+/// Theo cách Newman đọc: bỏ khoảng trắng quanh ô, ô không có nháy mà là số thì thành số,
+/// ô có nháy luôn là chữ, `true` và `false` vẫn là chữ, dòng trống vẫn là một dòng dữ liệu.
+fn read_csv(text: &str) -> Result<Vec<Scope>, ModelError> {
+    let mut lines = CsvReader {
+        rest: text,
+        line: 1,
+    };
+    let Some(header) = lines.next_row()? else {
+        return Ok(vec![]);
+    };
+    let mut rows = vec![];
+    while let Some(cells) = lines.next_row()? {
+        let mut row = Map::new();
+        for (name, cell) in header.iter().zip(cells) {
+            row.insert(name.text.clone(), cell.value());
+        }
+        rows.push(to_scope(row));
+    }
+    Ok(rows)
+}
+
+struct Cell {
+    text: String,
+    quoted: bool,
+}
+
+impl Cell {
+    fn value(self) -> Value {
+        match number(&self.text) {
+            Some(number) if !self.quoted => Value::Number(number),
+            _ => Value::String(self.text),
+        }
+    }
+}
+
+struct CsvReader<'a> {
+    rest: &'a str,
+    line: usize,
+}
+
+impl CsvReader<'_> {
+    fn next_row(&mut self) -> Result<Option<Vec<Cell>>, ModelError> {
+        if self.rest.is_empty() {
+            return Ok(None);
+        }
+        let mut cells = vec![];
+        loop {
+            cells.push(self.next_cell()?);
+            let end = self.rest.chars().next();
+            self.rest = match end {
+                Some('\r') if self.rest.starts_with("\r\n") => &self.rest[2..],
+                Some(_) => &self.rest[1..],
+                None => "",
+            };
+            if end != Some(',') {
+                self.line += 1;
+                return Ok(Some(cells));
+            }
+        }
+    }
+
+    /// Đọc một ô, dừng ngay trước dấu phẩy, dấu xuống dòng hoặc cuối file.
+    fn next_cell(&mut self) -> Result<Cell, ModelError> {
+        let line = self.line;
+        let error = |reason| ModelError::Shape(format!("file CSV, dòng {line}: {reason}"));
+        let is_end = |c: char| matches!(c, ',' | '\r' | '\n');
+        let start = self.rest.trim_start_matches(|c| is_space(c) && !is_end(c));
+        let Some(mut quoted) = start.strip_prefix('"') else {
+            let end = self.rest.find(is_end).unwrap_or(self.rest.len());
+            let (text, rest) = self.rest.split_at(end);
+            self.rest = rest;
+            return Ok(Cell {
+                text: text.trim_matches(is_space).to_owned(),
+                quoted: false,
+            });
+        };
+        let mut text = String::new();
+        loop {
+            let (part, rest) = quoted
+                .split_once('"')
+                .ok_or_else(|| error("thiếu dấu nháy đóng"))?;
+            text.push_str(part);
+            match rest.strip_prefix('"') {
+                Some(rest) => {
+                    text.push('"');
+                    quoted = rest;
+                }
+                None => {
+                    self.rest = rest.trim_start_matches(|c| is_space(c) && !is_end(c));
+                    break;
+                }
+            }
+        }
+        if !self.rest.is_empty() && !self.rest.starts_with(is_end) {
+            return Err(error("có chữ thừa sau dấu nháy đóng"));
+        }
+        self.line += text.matches('\n').count();
+        Ok(Cell { text, quoted: true })
+    }
+}
+
+/// Số thập phân viết theo kiểu JavaScript. Số nguyên dài hơn 64 bit thì để nguyên là chữ, vì đổi
+/// sang số sẽ mất các chữ số cuối.
+fn number(text: &str) -> Option<Number> {
+    let digits = text.strip_prefix(['+', '-']).unwrap_or(text);
+    // Chặn các chữ mà Rust hiểu là số, như `inf`, `nan`.
+    if !digits.starts_with(|c: char| c.is_ascii_digit() || c == '.') {
+        return None;
+    }
+    let plain = text.strip_prefix('+').unwrap_or(text);
+    if let Ok(whole) = plain.parse::<i64>() {
+        return Some(whole.into());
+    }
+    if let Ok(whole) = plain.parse::<u64>() {
+        return Some(whole.into());
+    }
+    if digits.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    let float: f64 = text.parse().ok()?;
+    json::whole(float).map_or_else(|| Number::from_f64(float), |whole| Some(whole.into()))
+}
