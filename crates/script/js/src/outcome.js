@@ -1,30 +1,32 @@
 // Gom kết quả của script thành JSON cho Rust. Phần nào script không đụng tới thì bỏ trống, để giữ nguyên bản gốc.
 const { encode } = require('#inspect');
 const { plain } = require('#sdk/property');
-const { PostmanHeaderList } = require('#sdk/header');
-const { urlJson, bodyJson } = require('#requests');
+const { urlJson, headerList, headerJson, bodyJson } = require('#requests');
 
 const PARTS = ['url', 'method', 'header', 'body', 'auth'];
 
-// Gán rỗng là bỏ phần đó đi, giống Postman. Riêng `auth` rỗng và `body` bị xóa hẳn thì Postman gửi giá trị cũ.
-function requestParts(request) {
-  const { headers, body } = request;
-  const isList = Array.isArray(headers) || PostmanHeaderList.isPropertyList(headers);
+function requestParts(request, typed) {
+  // Gán `pm.request.header` thì thay cả danh sách, dù danh sách đang dùng nằm ở `headers`.
+  const headers = headerList(Object.hasOwn(request, 'header') ? request.header : request.headers);
+  const known = typed ?? new Set(headers);
   const out = {
     url: request.url ? urlJson(request.url) : '',
     method: request.method ? String(request.method).toUpperCase() : 'GET',
-    header: headers ? plain(isList ? headers : new PostmanHeaderList(undefined, headers)) : [],
-    body: body || body === undefined ? bodyJson(body) : null,
+    header: headerJson(headers, known),
+    body: bodyJson(request.body),
     auth: request.auth ? plain(request.auth) : undefined,
   };
   for (const part of PARTS) out[part] = JSON.stringify(out[part]);
-  return out;
+  return { ...out, typed: known };
 }
 
+// Phần nào ra undefined thì request giữ giá trị cũ. Như Postman, chỉ `body` gán undefined và `auth` gán rỗng là vậy;
+// các phần khác gán rỗng thì mất giá trị cũ.
 function changedRequest(state, original) {
   if (!state.request) return undefined;
-  const after = requestParts(state.request);
-  const changed = PARTS.filter((part) => after[part] !== undefined && after[part] !== state.requestBefore[part]);
+  const before = state.requestBefore;
+  const after = requestParts(state.request, before.typed);
+  const changed = PARTS.filter((part) => after[part] !== undefined && after[part] !== before[part]);
   if (!changed.length) return undefined;
   const out = typeof original === 'string' ? { url: original } : { ...original };
   for (const part of changed) out[part] = JSON.parse(after[part]);

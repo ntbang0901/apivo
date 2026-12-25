@@ -1,4 +1,5 @@
 const { PostmanRequest } = require('#sdk/request');
+const { PostmanHeaderList } = require('#sdk/header');
 const { PostmanResponse } = require('#sdk/response');
 const { PostmanCookie, PostmanCookieList } = require('#sdk/cookie');
 const { PostmanUrl } = require('#sdk/url');
@@ -28,9 +29,31 @@ function urlJson(url) {
   return { raw: parsed.print(false, true), ...parsed.toJSON() };
 }
 
+function headerList(headers) {
+  const list = PostmanHeaderList.isPropertyList(headers) ? headers : new PostmanHeaderList(undefined, headers || []);
+  return list.members;
+}
+
+// Header do script thêm thay cho header cùng tên khác chữ hoa thường, ở đúng chỗ của header cũ. Hai header do người dùng
+// gõ tay (`typed`) thì gửi cả hai.
+function headerJson(headers, typed) {
+  const out = [];
+  for (const header of headers) {
+    const name = String(header.key).toLowerCase();
+    const isOld = (other) =>
+      !other.disabled && other.key !== header.key && String(other.key).toLowerCase() === name && !(typed.has(other) && typed.has(header));
+    const at = header.disabled ? -1 : out.findIndex(isOld);
+    if (at < 0) out.push(header);
+    else out.splice(at, out.length, header, ...out.slice(at + 1).filter((other) => !isOld(other)));
+  }
+  // Script gán null thì trên dây là chữ "null".
+  return out.map((header) => (header.value === null && !typed.has(header) ? { ...plain(header), value: 'null' } : plain(header)));
+}
+
 // Postman gửi `raw` là object dưới dạng JSON, dù `body.toString()` chỉ cho ra "[object Object]".
 function bodyJson(body) {
-  if (!body) return undefined;
+  if (body === undefined) return undefined;
+  if (!body) return null;
   const out = (body instanceof PostmanRequestBody ? body : new PostmanRequestBody(plain(body))).toJSON();
   if (typeof out.raw === 'object' && out.raw !== null) out.raw = JSON.stringify(out.raw);
   return out;
@@ -72,4 +95,4 @@ function createRunner(host, variables) {
   };
 }
 
-module.exports = { toResponse, urlJson, bodyJson, createSender, createRunner };
+module.exports = { toResponse, urlJson, headerList, headerJson, bodyJson, createSender, createRunner };

@@ -19,6 +19,7 @@ class PostmanFormParam extends PostmanProperty {
     for (const field of ['type', 'src', 'fileName', 'contentType']) {
       if (source[field] !== undefined) this[field] = source[field];
     }
+    if (source.disabled !== undefined) this.disabled = Boolean(source.disabled);
   }
 
   valueOf() {

@@ -218,6 +218,9 @@ groups! {
     script_request
     script_request_auth
     script_request_body
+    script_request_body_empty
+    script_request_cleared
+    script_request_edits
     script_request_emptied
     script_request_sent
     script_request_sent_parts
