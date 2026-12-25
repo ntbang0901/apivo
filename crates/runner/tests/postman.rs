@@ -164,6 +164,7 @@ groups! {
     network_auth
     network_auth_digest
     network_auth_signed
+    network_auth_url
     network_cookie_flow
     network_cookie_redirect
     network_cookie_unnamed
@@ -219,6 +220,8 @@ groups! {
     script_request_body
     script_request_emptied
     script_request_sent
+    script_request_sent_parts
+    script_request_sent_url
     script_request_substitute
     script_response
     script_run_request

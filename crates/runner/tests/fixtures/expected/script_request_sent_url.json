@@ -1,0 +1,151 @@
+[
+ {
+  "name": "url có biến, chữ có dấu, dấu cách, dấu ngoặc: script thấy bản đã mã hóa như trên dây",
+  "environment": [{"key":"base","value":"__BASE__"},{"key":"x","value":"Hoa Lê"}],
+  "collection": {
+   "item": [
+    {
+     "name": "biến",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "const { url } = pm.request;",
+         "console.log(url.toString());",
+         "console.log(url.path, url.getPath(), url.getQueryString(), url.query.map(({ key, value }) => [key, value]));",
+         "console.log(request.url);"
+        ]
+       }
+      }
+     ],
+     "request": "{{base}}/{{x}}?q={{x}}"
+    },
+    {
+     "name": "gõ thẳng",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "const { url } = pm.request;",
+         "console.log(url.toString());",
+         "console.log(url.path, url.getPath(), url.getQueryString(), url.query.map(({ key, value }) => [key, value]));",
+         "console.log(request.url);"
+        ]
+       }
+      }
+     ],
+     "request": "__BASE__/đường dẫn?q=\"x\"&r=<y>&s=a+b&t=%20"
+    }
+   ]
+  },
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /Hoa%20L%C3%AA?q=Hoa%20L%C3%AA HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /%C4%91%C6%B0%E1%BB%9Dng%20d%E1%BA%ABn?q=%22x%22&r=%3Cy%3E&s=a+b&t=%20 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 biến","0 gõ thẳng"],
+   "tests": [],
+   "console": [
+    ["log","http://127.0.0.1:4242/Hoa%20L%C3%AA?q=Hoa%20L%C3%AA"],
+    ["log",["Hoa%20L%C3%AA"],"/Hoa%20L%C3%AA","q=Hoa%20L%C3%AA",[["q","Hoa%20L%C3%AA"]]],
+    ["log","http://127.0.0.1:4242/Hoa%20L%C3%AA?q=Hoa%20L%C3%AA"],
+    ["log","http://127.0.0.1:4242/%C4%91%C6%B0%E1%BB%9Dng%20d%E1%BA%ABn?q=%22x%22&r=%3Cy%3E&s=a+b&t=%20"],
+    [
+     "log",
+     ["%C4%91%C6%B0%E1%BB%9Dng%20d%E1%BA%ABn"],
+     "/%C4%91%C6%B0%E1%BB%9Dng%20d%E1%BA%ABn",
+     "q=%22x%22&r=%3Cy%3E&s=a+b&t=%20",
+     [["q","%22x%22"],["r","%3Cy%3E"],["s","a+b"],["t","%20"]]
+    ],
+    ["log","http://127.0.0.1:4242/%C4%91%C6%B0%E1%BB%9Dng%20d%E1%BA%ABn?q=%22x%22&r=%3Cy%3E&s=a+b&t=%20"]
+   ],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [{"key":"base","value":"http://127.0.0.1:4242"},{"key":"x","value":"Hoa Lê"}],
+   "globals": []
+  }
+ },
+ {
+  "name": "khóa API gắn vào query cũng nằm trong url",
+  "collection": {
+   "auth": {
+    "type": "apikey",
+    "apikey": [{"key":"key","value":"k"},{"key":"value","value":"khoa-gia"},{"key":"in","value":"query"}]
+   },
+   "item": [
+    {
+     "name": "a",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "const { url } = pm.request;",
+         "console.log(url.toString());",
+         "console.log(url.path, url.getPath(), url.getQueryString(), url.query.map(({ key, value }) => [key, value]));",
+         "console.log(request.url);"
+        ]
+       }
+      }
+     ],
+     "request": "__BASE__/a?q=1"
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a?q=1&k=khoa-gia HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 a"],
+   "tests": [],
+   "console": [
+    ["log","http://127.0.0.1:4242/a?q=1&k=khoa-gia"],
+    ["log",["a"],"/a","q=1&k=khoa-gia",[["q","1"],["k","khoa-gia"]]],
+    ["log","http://127.0.0.1:4242/a?q=1&k=khoa-gia"]
+   ],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ }
+]

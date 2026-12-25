@@ -177,7 +177,7 @@ impl Work<'_> {
         if self.session.preview {
             let (request, problem) = self.session.seal(&draft, signer.as_mut());
             problem.into_iter().for_each(|text| self.warn(text));
-            self.request = view::request(&def, Some(&request.headers));
+            self.request = view::request(&def, Some((&request.url, &request.headers)));
             return ItemOutcome::Preview(Box::new(request));
         }
         let info = &self.step.info;
@@ -187,7 +187,10 @@ impl Work<'_> {
             .await;
         match sent {
             Ok(exchange) => {
-                let first = exchange.hops().next().map(|hop| &hop.request.headers);
+                let first = exchange
+                    .hops()
+                    .next()
+                    .map(|hop| (&hop.request.url, &hop.request.headers));
                 self.request = view::request(&def, first);
                 let cookies = self.cookies(&exchange.last().request.url);
                 self.run_scripts(Phase::Test, Some(view::response(&exchange)), cookies)
@@ -195,7 +198,10 @@ impl Work<'_> {
                 ItemOutcome::Answered(exchange)
             }
             Err(error) => {
-                let first = error.hops.first().map(|hop| &hop.request.headers);
+                let first = error
+                    .hops
+                    .first()
+                    .map(|hop| (&hop.request.url, &hop.request.headers));
                 self.request = view::request(&def, first);
                 let Request { url, .. } = draft.unsigned();
                 self.test_without_response(self.cookies(&url)).await;

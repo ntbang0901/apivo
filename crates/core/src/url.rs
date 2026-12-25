@@ -63,7 +63,8 @@ impl WireUrl {
             && self.effective_port() == other.effective_port()
     }
 
-    fn bracketed_host(&self) -> String {
+    /// IPv6 có ngoặc vuông.
+    pub fn bracketed_host(&self) -> String {
         if self.host.contains(':') {
             format!("[{}]", self.host)
         } else {

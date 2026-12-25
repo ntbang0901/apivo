@@ -175,9 +175,9 @@
        "listen": "prerequest",
        "script": {
         "exec": [
-         "const data = { a: '{{a}}', trong: { b: '{{b}}' }, list: ['{{a}}', { c: '{{b}}' }], ngay: new Date(0), so: 1 };",
-         "console.log(pm.variables.replaceIn(data));",
-         "console.log(data);",
+         "const mau = { a: '{{a}}', trong: { b: '{{b}}' }, list: ['{{a}}', { c: '{{b}}' }], ngay: new Date(0), so: 1 };",
+         "console.log(pm.variables.replaceIn(mau));",
+         "console.log(mau);",
          "pm.execution.skipRequest();"
         ]
        }

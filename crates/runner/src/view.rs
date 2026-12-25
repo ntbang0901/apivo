@@ -1,6 +1,6 @@
 use s1post_cookies::Cookie;
-use s1post_core::{Exchange, Headers};
-use s1post_model::{Extra, Param, RequestDef};
+use s1post_core::{Exchange, Headers, WireUrl};
+use s1post_model::{Extra, Param, RequestDef, UrlDef};
 use s1post_script::{CookieView, ResponseView, SendReply};
 use serde_json::Value;
 
@@ -50,10 +50,10 @@ pub(crate) fn reply(exchange: &Exchange, cookies: Vec<Cookie>) -> SendReply {
     }
 }
 
-/// Request đã gửi như script `test` nhìn thấy: header người dùng gõ đứng trước, header tự thêm
-/// đứng sau và có dấu `system`.
-pub(crate) fn request(def: &RequestDef, sent: Option<&Headers>) -> Value {
-    let Some(sent) = sent else {
+/// Request đã gửi như script `test` nhìn thấy: URL đúng như trên dây, header người dùng gõ đứng
+/// trước, header tự thêm đứng sau và có dấu `system`.
+pub(crate) fn request(def: &RequestDef, sent: Option<(&WireUrl, &Headers)>) -> Value {
+    let Some((url, sent)) = sent else {
         return def.to_value();
     };
     let mut rest: Vec<_> = sent.iter().collect();
@@ -78,8 +78,27 @@ pub(crate) fn request(def: &RequestDef, sent: Option<&Headers>) -> Value {
         extra: Extra::from_iter([("system".to_owned(), Value::Bool(true))]),
     }));
     RequestDef {
+        url: sent_url(url),
         headers,
         ..def.clone()
     }
     .to_value()
+}
+
+fn sent_url(wire: &WireUrl) -> UrlDef {
+    let fragment = wire.fragment.as_ref().map(|text| format!("#{text}"));
+    let after_host = wire.target() + &fragment.unwrap_or_default();
+    let auth = wire.username.as_ref().map(|name| match &wire.password {
+        Some(password) => format!("{name}:{password}"),
+        None => name.clone(),
+    });
+    UrlDef {
+        protocol: Some(wire.scheme.clone()),
+        auth,
+        host: Some(wire.bracketed_host()),
+        port: wire.port.map(|port| port.to_string()),
+        // Đoạn như `:80` trong đường dẫn đã gửi là chữ thật, không phải chỗ điền biến nữa.
+        variables: vec![],
+        ..UrlDef::parse(&format!("http://h{after_host}"))
+    }
 }

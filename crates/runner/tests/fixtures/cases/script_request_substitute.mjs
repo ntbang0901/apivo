@@ -44,9 +44,9 @@ export default [
   ),
   one(
     'replaceIn với object thường: phần nằm trong bị sửa tại chỗ',
-    "const data = { a: '{{a}}', trong: { b: '{{b}}' }, list: ['{{a}}', { c: '{{b}}' }], ngay: new Date(0), so: 1 };",
-    show('pm.variables.replaceIn(data)'),
-    show('data'),
+    "const mau = { a: '{{a}}', trong: { b: '{{b}}' }, list: ['{{a}}', { c: '{{b}}' }], ngay: new Date(0), so: 1 };",
+    show('pm.variables.replaceIn(mau)'),
+    show('mau'),
   ),
   one(
     'replaceIn với biến gọi nhau nhiều tầng và biến đặt là undefined',
