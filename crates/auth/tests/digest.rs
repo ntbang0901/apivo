@@ -2,7 +2,7 @@
 mod common;
 
 use common::*;
-use s1post_auth::{SignContext, Signer, Verdict};
+use s1post_auth::{DigestMemory, SignContext, Signer, Verdict};
 use s1post_core::{Body, Request, Response};
 use serde_json::{Value, json};
 
@@ -273,6 +273,37 @@ fn counter_grows_while_the_nonce_is_reused() {
         [Some("00000001"), Some("00000002"), Some("00000003")]
     );
     assert_ne!(field(&first, "response"), field(&second, "response"));
+}
+
+#[test]
+fn the_next_request_signs_at_once_with_the_known_nonce() {
+    let memory = DigestMemory::default();
+    let next = |params: Value| {
+        let mut session = Session::new(params);
+        session.signer = session.signer.sharing(&memory);
+        session
+    };
+    let user = json!({"username": "Mufasa", "password": "Circle of Life"});
+    let shown = |request: &Request| {
+        let header = authorization(request);
+        let pick = |name| field(header, name).unwrap_or_default().to_owned();
+        format!("{} {}", pick("nonce"), pick("nc"))
+    };
+    let mut first = next(user.clone());
+    first.answer(r#"Digest realm="r", nonce="n1", qop="auth""#);
+    let mut second = next(user.clone());
+    assert_eq!(shown(&second.send()), "n1 00000002");
+
+    // Nonce cũ bị từ chối thì trả lời challenge mới đúng một lần.
+    let fresh = refusal(r#"Digest realm="r", nonce="n2", qop="auth""#);
+    assert_eq!(second.receive(&fresh), Verdict::Resend);
+    assert_eq!(shown(&second.send()), "n2 00000001");
+    assert_eq!(second.receive(&fresh), Verdict::Done);
+
+    // Bị từ chối hẳn thì request sau làm lại từ đầu.
+    let mut third = next(user);
+    assert_eq!(authorization(&third.send()), "");
+    assert_eq!(third.receive(&fresh), Verdict::Resend);
 }
 
 #[test]

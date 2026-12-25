@@ -144,7 +144,8 @@ impl Work<'_> {
 
     fn build(&mut self, original: &Value, settings: &RequestSettings) -> Result<Built, String> {
         let mut def = self.edited_request(original)?;
-        if def.auth.is_none() {
+        let inherits_auth = def.auth.is_none();
+        if inherits_auth {
             def.auth.clone_from(&self.step.inherited_auth);
         }
         let def = self.resolve(&def, settings)?;
@@ -154,10 +155,16 @@ impl Work<'_> {
             .into_iter()
             .for_each(|note| self.warn(note));
         let signer = self.session.signer(def.auth.as_ref());
-        let signer = signer.unwrap_or_else(|problem| {
+        let mut signer = signer.unwrap_or_else(|problem| {
             self.warn(problem);
             None
         });
+        // Auth của riêng một request thì lần nào cũng bắt đầu lại, giống Postman.
+        if inherits_auth {
+            let origin = draft.unsigned().url.origin();
+            let known = self.session.logins.at(&self.step.auth_owner, origin);
+            signer = signer.map(|signer| signer.sharing(&known));
+        }
         Ok(Built { def, draft, signer })
     }
 

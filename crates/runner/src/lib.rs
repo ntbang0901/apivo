@@ -10,6 +10,7 @@ mod event;
 mod files;
 mod host;
 mod item;
+mod logins;
 mod multipart;
 mod options;
 mod payload;

@@ -12,6 +12,7 @@ use tokio::{task::yield_now, time::sleep};
 use crate::{
     event::{Event, ItemReport, Listener},
     item::{Finished, Turn},
+    logins::Logins,
     options::{Retry, RunOptions, RunnerConfig},
     plan::{self, ItemInfo, Plan, PlanError},
     reminders::Reminders,
@@ -85,6 +86,7 @@ impl Runner {
             preview: options.preview,
             listener,
             reminders: Reminders::default(),
+            logins: Logins::default(),
             warnings: Mutex::default(),
         });
         session.emit(Event::RunStarted {

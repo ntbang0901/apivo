@@ -42,6 +42,8 @@ pub(crate) struct Step {
     pub request: RequestDef,
     /// Chỉ dùng khi request không tự có auth.
     pub inherited_auth: Option<Auth>,
+    /// Vị trí trong cây của nơi khai báo `inherited_auth`.
+    pub auth_owner: String,
     pub settings: Settings,
     /// Script của collection đứng đầu, của chính request đứng cuối.
     pub scripts: Vec<StepScript>,
@@ -76,6 +78,7 @@ impl Plan {
         let root = Level {
             parents: vec![collection.name.clone()],
             auth: collection.auth.clone(),
+            auth_owner: String::new(),
             settings: collection.settings.clone(),
             scripts: scripts(&collection.events, &collection.name),
             position: String::new(),
@@ -111,6 +114,7 @@ pub fn find_item<'a>(collection: &'a Collection, info: &ItemInfo) -> Option<&'a 
 struct Level {
     parents: Vec<String>,
     auth: Option<Auth>,
+    auth_owner: String,
     settings: Settings,
     scripts: Vec<StepScript>,
     position: String,
@@ -143,9 +147,14 @@ impl Level {
     }
 
     fn enter(&self, folder: &Folder, position: String) -> Level {
+        let (auth, auth_owner) = match &folder.auth {
+            Some(auth) => (Some(auth.clone()), position.clone()),
+            None => (self.auth.clone(), self.auth_owner.clone()),
+        };
         Level {
             parents: [&self.parents[..], std::slice::from_ref(&folder.name)].concat(),
-            auth: folder.auth.clone().or_else(|| self.auth.clone()),
+            auth,
+            auth_owner,
             settings: folder.settings.over(&self.settings),
             scripts: self.scripts_with(&folder.events, &folder.name),
             position,
@@ -162,6 +171,7 @@ impl Level {
             }),
             request: item.request.clone(),
             inherited_auth: self.auth.clone(),
+            auth_owner: self.auth_owner.clone(),
             settings: item.settings.over(&self.settings),
             scripts: self.scripts_with(&item.events, &item.name),
         }

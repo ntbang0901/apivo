@@ -16,6 +16,7 @@ use s1post_script::Engine;
 use crate::{
     draft::{Draft, Identity},
     event::{Delivery, Event, Listener, Source, hops},
+    logins::Logins,
     options::{Limits, RunnerConfig},
     plan::{ItemInfo, Step},
     random,
@@ -62,6 +63,7 @@ pub(crate) struct Session {
     pub preview: bool,
     pub listener: Arc<dyn Listener>,
     pub reminders: Reminders,
+    pub logins: Logins,
     /// Lời nhắc của request đang chạy, kể cả lời nhắc phát sinh ở request do script của nó gọi.
     pub warnings: Mutex<Vec<String>>,
 }

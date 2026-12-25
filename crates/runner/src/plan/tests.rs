@@ -181,6 +181,13 @@ fn an_empty_folder_is_a_valid_choice() {
 }
 
 #[test]
+fn inherited_auth_remembers_where_it_was_declared() {
+    let steps = Plan::new(&sample()).steps;
+    let owners: Vec<_> = steps.iter().map(|step| step.auth_owner.as_str()).collect();
+    assert_eq!(owners, ["/0", "/0", "", ""]);
+}
+
+#[test]
 fn keeps_the_written_order_when_asked() {
     let keys = vec!["X".to_owned(), "id-a".to_owned(), "X".to_owned()];
     assert_eq!(chosen(&Selection::InOrder(keys)), ["F/X", "/a", "F/X"]);

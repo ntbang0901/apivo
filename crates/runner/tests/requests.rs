@@ -172,6 +172,83 @@ async fn digest_asks_first_and_then_logs_in() {
     assert!(answer.starts_with("Digest username=\"u\""), "{answer}");
 }
 
+fn digest_login() -> Value {
+    json!({"type": "digest", "digest": [
+        {"key": "username", "value": "u"}, {"key": "password", "value": "p"},
+    ]})
+}
+
+/// Các lượt gửi tới server: đường dẫn, và nonce với số đếm nếu đã ký.
+fn signed_trail(server: &Server) -> Vec<String> {
+    let field = |text: &str, name: &str| {
+        let (_, rest) = text.split_once(&format!("{name}="))?;
+        Some(rest.split(',').next()?.trim_matches('"').to_owned())
+    };
+    let requests = server.requests();
+    let line = |it: &s1post_testkit::Recorded| {
+        let signed = it.header("authorization").map(|text| {
+            let part = |name| field(text, name).unwrap();
+            format!(" {} {}", part(" nonce"), part("nc"))
+        });
+        format!("{}{}", it.target(), signed.unwrap_or_default())
+    };
+    requests.iter().map(line).collect()
+}
+
+fn challenge(nonce: &str) -> Value {
+    let text = format!("Digest realm=\"r\", nonce=\"{nonce}\", qop=\"auth\"");
+    json!({"status": 401, "headers": [["WWW-Authenticate", text]]})
+}
+
+#[tokio::test]
+async fn an_inherited_digest_login_is_reused_until_the_server_refuses_it() {
+    let ok = json!({"status": 200});
+    let server = Server::with_replies(&json!({
+        "/a": [challenge("n1"), ok, ok, ok],
+        "/b": [ok, challenge("n2"), ok],
+    }));
+    let mut collection = collection(&[get("A", "/a"), get("B", "/b")]);
+    collection["auth"] = digest_login();
+    let mut twice = options(&server);
+    twice.iterations = Some(2);
+    let ran = run_with(config(), collection, twice).await;
+    assert_eq!(
+        signed_trail(&server),
+        [
+            "/a",
+            "/a n1 00000001",
+            "/b n1 00000002",
+            "/a n1 00000003",
+            "/b n1 00000004",
+            "/b n2 00000001",
+        ]
+    );
+    assert!(ran.reports().iter().all(|report| !report.failed()));
+}
+
+#[tokio::test]
+async fn a_digest_login_stays_with_its_server_and_its_owner() {
+    let ok = json!({"status": 200});
+    let replies = |nonce: &str| json!({"/a": [challenge(nonce), ok, challenge(nonce), ok]});
+    let (one, two) = (
+        Server::with_replies(&replies("n1")),
+        Server::with_replies(&replies("n2")),
+    );
+    let elsewhere = support::item(
+        "B",
+        json!({"method": "GET", "url": two.url("/a")}),
+        json!([]),
+    );
+    // Auth viết ngay ở request thì không dùng chung với ai.
+    let own = with(get("C", "/a"), "auth", digest_login());
+    let mut collection = collection(&[get("A", "/a"), elsewhere, own]);
+    collection["auth"] = digest_login();
+    run(&one, collection).await;
+    let expected = ["/a", "/a n1 00000001", "/a", "/a n1 00000001"];
+    assert_eq!(signed_trail(&one), expected);
+    assert_eq!(signed_trail(&two), ["/a", "/a n2 00000001"]);
+}
+
 /// Thông điệp thứ hai của NTLM, do server gửi.
 fn ntlm_challenge() -> String {
     let info = b"\x02\0\x0c\0D\0o\0m\0a\0i\0n\0\0\0\0\0";

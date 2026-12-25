@@ -16,6 +16,8 @@ enum Sent {
     Unsigned,
     /// Ký bằng realm và nonce người dùng đặt sẵn.
     Preset,
+    /// Ký bằng nonce mà một request trước đã nhận được.
+    Remembered,
     /// Ký bằng challenge của server.
     Answered,
 }
@@ -34,11 +36,24 @@ struct Offer {
 pub struct Session {
     offer: Option<Offer>,
     sent: Sent,
+    /// Request đang ký là request mới, còn challenge là của request trước.
+    resumed: bool,
+    /// Bộ realm và nonce đặt sẵn đã bị từ chối thì chỉ còn tin challenge của server.
+    preset_failed: bool,
+    rejected: bool,
     /// Nonce đang dùng và số đếm `nc` của lần gửi gần nhất.
     used: Option<(String, u32)>,
 }
 
 impl Session {
+    /// Bắt đầu một request khác, ký luôn bằng nonce đã biết. Lần trước bị từ chối thì làm lại từ đầu.
+    pub fn resume(&mut self) {
+        if self.rejected || self.offer.is_none() {
+            *self = Self::default();
+        }
+        self.resumed = self.offer.is_some();
+    }
+
     pub fn sign(
         &mut self,
         auth: &Auth,
@@ -48,8 +63,7 @@ impl Session {
         let username = required(auth, "username", "username")?;
         let password = filled(auth, "password").unwrap_or_default();
         let answering = self.offer.is_some();
-        // Bộ realm và nonce đặt sẵn đã bị từ chối thì chỉ còn tin challenge của server.
-        let preset_failed = answering && self.sent != Sent::Unsigned;
+        let preset_failed = self.preset_failed;
         let blank = Offer::default();
         let offer = self.offer.as_ref().unwrap_or(&blank);
         let pick = |key: &str, offered: &Option<String>| match filled(auth, key) {
@@ -115,7 +129,9 @@ impl Session {
         }
         set_authorization(request, header);
         self.used = Some((nonce, count));
-        self.sent = if answering {
+        self.sent = if std::mem::take(&mut self.resumed) {
+            Sent::Remembered
+        } else if answering {
             Sent::Answered
         } else {
             Sent::Preset
@@ -153,8 +169,10 @@ impl Session {
             .get("stale")
             .is_some_and(|text| text.eq_ignore_ascii_case("true"));
         if self.sent == Sent::Answered && !stale {
+            self.rejected = true;
             return Ok(Verdict::Done);
         }
+        self.preset_failed |= self.sent != Sent::Unsigned;
         let text = |key: &str| best.get(key).map(str::to_string);
         self.offer = Some(Offer {
             realm: Some(text("realm").unwrap_or_default()),
