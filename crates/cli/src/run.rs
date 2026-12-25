@@ -47,7 +47,7 @@ pub async fn run(args: RunArgs, offset: UtcOffset) -> Result<u8> {
         &args.variables,
         &args.network,
         args.display.show_secrets,
-        false,
+        vec![],
     )
     .await?;
     let selection = selection(&args);

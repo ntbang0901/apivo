@@ -14,11 +14,12 @@ use std::{
 };
 
 use anyhow::{Context, Result};
-use s1post_core::{Response, Scopes};
+use s1post_core::{Exchange, Response, Scopes};
 use s1post_runner::{Event, ItemOutcome, ItemReport, Listener, RunOptions, Source};
 
 use crate::{
     args::SendArgs,
+    broken::answer,
     ledger::Ledger,
     network,
     output::{self, Access, Place},
@@ -28,13 +29,13 @@ use crate::{
     text::{Style, clean, decode, size},
 };
 
-/// Trả về mã thoát. Mã HTTP 4xx, 5xx vẫn là gửi được.
+/// Trả về mã thoát. Mã HTTP ngoài 2xx, 3xx là hỏng, như lệnh `postman request`.
 pub async fn send(args: SendArgs) -> Result<u8> {
     let setup = Setup::new(
         &args.variables,
         &args.network,
         args.display.show_secrets,
-        true,
+        request::files(&args).map(Path::to_owned).collect(),
     )
     .await?;
     let collection = request::build(&args, io::stdin().lock())?;
@@ -92,16 +93,25 @@ pub async fn send(args: SendArgs) -> Result<u8> {
     };
     let record = run.results.items.last().context("request chưa chạy xong")?;
 
+    let answer = answer(&record.report);
+    let status = answer.as_ref().map(|answer| answer.response().status);
+    let refused = status.is_some_and(|status| !(200..400).contains(&status));
+
     let screen = &attempts.screen;
     if args.json {
-        print(format!("{}\n", record::item(record, &masks, None)).as_bytes())?;
+        let mut view = record::item(record, &masks, None);
+        if refused {
+            view["result"] = "failed".into();
+        }
+        print(format!("{view}\n").as_bytes())?;
     } else if let ItemOutcome::Preview(_) = record.report.outcome {
         attempts.take().iter().for_each(|event| screen.on(event));
         let style = Style::choose(&args.display, io::stdout().is_terminal());
         let page = Terminal::new(Box::new(io::stdout()), style, false, masks.clone());
         page.finished(&record.report);
     } else {
-        show(&args, screen, &attempts.take(), &record.report)?;
+        let events = attempts.take();
+        show(&args, screen, &events, &record.report, answer.as_deref())?;
     }
     let save = |path: &Path, access: Access, content: &[u8]| -> Result<()> {
         output::save(path, access, content)?;
@@ -109,7 +119,7 @@ pub async fn send(args: SendArgs) -> Result<u8> {
         screen.print(&format!("Đã ghi {} ({bytes})", path.display()));
         Ok(())
     };
-    if let (Some(path), Some(exchange)) = (&args.output, record.report.exchange()) {
+    if let (Some(path), Some(exchange)) = (&args.output, &answer) {
         save(path, Access::Shared, &exchange.response().body)?;
     }
     if let Some(path) = &args.har {
@@ -121,7 +131,7 @@ pub async fn send(args: SendArgs) -> Result<u8> {
         save(path, Access::Private, jar.as_bytes())?;
     }
     warn();
-    Ok(u8::from(!run.passed()))
+    Ok(u8::from(refused || !run.passed()))
 }
 
 /// Mọi file lệnh này sẽ ghi.
@@ -179,7 +189,13 @@ impl Listener for Attempts {
     }
 }
 
-fn show(args: &SendArgs, screen: &Terminal, events: &[Event], report: &ItemReport) -> Result<()> {
+fn show(
+    args: &SendArgs,
+    screen: &Terminal,
+    events: &[Event],
+    report: &ItemReport,
+    answer: Option<&Exchange>,
+) -> Result<()> {
     let on_terminal = io::stdout().is_terminal();
     for event in events {
         match event {
@@ -190,11 +206,15 @@ fn show(args: &SendArgs, screen: &Terminal, events: &[Event], report: &ItemRepor
             _ => {}
         }
     }
-    if let Some(exchange) = report.exchange() {
+    if let Some(exchange) = answer {
         let response = exchange.response();
         let with_head = on_terminal && !args.body_only;
+        // Khi nối với chương trình khác thì chỉ dòng này cho biết server đã từ chối.
+        if !args.body_only && !args.verbose {
+            screen.status_line(exchange);
+        }
         if with_head && !args.verbose {
-            screen.head(exchange);
+            screen.headers(response);
         }
         if args.output.is_none() && !response.body.is_empty() {
             if with_head {

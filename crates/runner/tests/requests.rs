@@ -544,6 +544,7 @@ async fn files_are_read_from_the_working_folder_only() {
         let config = RunnerConfig::new(FileAccess {
             root: root.clone(),
             allow_outside,
+            also: vec![],
         });
         let ran = run_with(config, collection(&[post("/a", body)]), options(&server)).await;
         (server.requests(), error(&ran))

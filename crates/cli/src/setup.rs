@@ -26,12 +26,12 @@ pub struct Setup {
 }
 
 impl Setup {
-    /// `any_file` cho request đọc mọi file, dành cho lúc chính người dùng gõ ra tên file.
+    /// `typed_files` là các file người dùng tự gõ tên, được đọc dù nằm ngoài thư mục làm việc.
     pub async fn new(
         variables: &VariableArgs,
         network: &NetworkArgs,
         show_secrets: bool,
-        any_file: bool,
+        typed_files: Vec<PathBuf>,
     ) -> Result<Self> {
         let client = network::client(network)?;
         let loader = Loader::new(client.clone(), !network.insecure);
@@ -62,7 +62,7 @@ impl Setup {
         }
 
         let jar = Arc::new(jar(network)?);
-        let mut config = RunnerConfig::new(files(network, any_file)?);
+        let mut config = RunnerConfig::new(files(network, typed_files)?);
         config.client = client;
         config.jar = jar.clone();
         config.request_id_header = network.request_id_header.clone();
@@ -135,14 +135,15 @@ fn jar(network: &NetworkArgs) -> Result<Jar> {
     }
 }
 
-fn files(network: &NetworkArgs, any_file: bool) -> Result<FileAccess> {
+fn files(network: &NetworkArgs, typed_files: Vec<PathBuf>) -> Result<FileAccess> {
     let root = match &network.working_dir {
         Some(dir) if dir.is_dir() => dir.clone(),
         Some(dir) => bail!("không có thư mục {}", dir.display()),
         None => env::current_dir().context("không mở được thư mục hiện tại")?,
     };
     let mut files = FileAccess::new(root);
-    files.allow_outside = any_file || network.allow_outside_files;
+    files.allow_outside = network.allow_outside_files;
+    files.also = typed_files;
     Ok(files)
 }
 

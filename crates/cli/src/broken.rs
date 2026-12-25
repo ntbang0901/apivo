@@ -1,8 +1,13 @@
 //! Các chỗ hỏng của một request, theo thứ tự chúng xảy ra.
 
+use std::sync::Arc;
+
+use s1post_core::Exchange;
 use s1post_http::{HttpError, SendError};
 use s1post_runner::{ItemOutcome, ItemReport, ScriptFailure, SendFailure, TestReport};
 use s1post_script::{Phase, ScriptError, TestStatus};
+
+const CUT: &str = "Nhận chưa hết câu trả lời";
 
 pub enum Broken<'a> {
     Test(&'a TestReport, &'a ScriptError),
@@ -51,7 +56,17 @@ pub fn how_sending_failed(error: &SendError) -> &'static str {
         | (E::InvalidRequest(_) | E::File { .. }, _)
         | (_, None) => "Không gửi được",
         (_, Some(false)) => "Không nhận được câu trả lời",
-        (_, Some(true)) => "Nhận chưa hết câu trả lời",
+        (_, Some(true)) => CUT,
+    }
+}
+
+/// Câu trả lời, kể cả khi mới nhận được một phần thì đứt.
+pub fn answer(report: &ItemReport) -> Option<Arc<Exchange>> {
+    match &report.outcome {
+        ItemOutcome::Failed(error) if how_sending_failed(error) == CUT => {
+            Exchange::new(error.hops.clone()).map(Arc::new)
+        }
+        _ => report.exchange().cloned(),
     }
 }
 

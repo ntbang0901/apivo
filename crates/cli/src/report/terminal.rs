@@ -7,7 +7,7 @@ use std::{
     time::Duration,
 };
 
-use s1post_core::{Body, Exchange, Headers, Hop, Part, Timings};
+use s1post_core::{Body, Exchange, Headers, Hop, Part, Response, Timings};
 use s1post_runner::{
     Delivery, Event, ItemOutcome, ItemReport, Listener, RunEnd, Source, hops, reason_phrase,
 };
@@ -125,8 +125,8 @@ impl Terminal {
         clean(&self.masks.url(url)).into_owned()
     }
 
-    /// Dòng trạng thái và header của câu trả lời, kèm địa chỉ cuối cùng nếu đã bị chuyển hướng.
-    pub fn head(&self, exchange: &Exchange) {
+    /// Dòng trạng thái của câu trả lời, kèm địa chỉ cuối cùng nếu đã bị chuyển hướng.
+    pub fn status_line(&self, exchange: &Exchange) {
         if exchange.hops().count() > 1 {
             let url = self.url(&exchange.last().request.url.to_string());
             let text = format!("{} đã chuyển hướng tới {url}", self.style.mark(Mark::Sub));
@@ -140,6 +140,9 @@ impl Terminal {
             size(response.body_bytes),
         ];
         self.print(&parts.join(&self.dot()));
+    }
+
+    pub fn headers(&self, response: &Response) {
         for header in &response.headers {
             let [name, value] = self.masks.header(header);
             let name = self.style.paint(Tone::Key, &clean(&name));

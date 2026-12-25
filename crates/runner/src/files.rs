@@ -13,6 +13,8 @@ pub struct FileAccess {
     /// Cho đọc cả file nằm ngoài `root`. Tắt theo mặc định, vì collection của người khác có thể gửi
     /// file riêng của bạn đi.
     pub allow_outside: bool,
+    /// Các file được đọc dù nằm ngoài `root`. Đường dẫn tương đối cũng tính từ `root`.
+    pub also: Vec<PathBuf>,
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -41,6 +43,7 @@ impl FileAccess {
         Self {
             root: root.into(),
             allow_outside: false,
+            also: vec![],
         }
     }
 
@@ -54,7 +57,9 @@ impl FileAccess {
         let real = self.root.join(path).canonicalize().map_err(unreadable)?;
         if !self.allow_outside {
             let root = self.root.canonicalize().map_err(unreadable)?;
-            if !real.starts_with(&root) {
+            let is_allowed =
+                |file: &PathBuf| root.join(file).canonicalize().is_ok_and(|f| f == real);
+            if !real.starts_with(&root) && !self.also.iter().any(is_allowed) {
                 return Err(FileError::Outside {
                     path: path.to_owned(),
                     root,
@@ -129,6 +134,11 @@ mod tests {
         let (_dir, mut access) = workspace();
         access.allow_outside = true;
         assert!(access.resolve("../secret").is_ok());
+
+        let (_dir, mut access) = workspace();
+        access.also = vec!["../secret".into()];
+        assert!(access.resolve("sub/../../secret").is_ok());
+        assert!(access.resolve("../in/../..").is_err());
     }
 
     #[test]
