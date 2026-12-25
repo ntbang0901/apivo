@@ -64,8 +64,12 @@ pub fn parse_scope(text: &[u8]) -> Result<Scope, ModelError> {
     Ok(from_list(&value, &Map::new()))
 }
 
+/// File của Postman có thể thiếu `values` hoặc ghi nó thành object. Khi đó nhận ra nhờ `name` và nhờ
+/// không có khóa nào khác, vì `{"tên": "giá trị"}` cũng là một dạng file được nhận.
 fn is_export(map: &Map<String, Value>) -> bool {
-    map.get("values").is_some_and(Value::is_array) || map.contains_key("_postman_variable_scope")
+    map.get("values").is_some_and(Value::is_array)
+        || map.contains_key("_postman_variable_scope")
+        || (map.contains_key("name") && map.keys().all(|key| HEAD_KEYS.contains(&key.as_str())))
 }
 
 fn from_list(values: &Value, head: &Map<String, Value>) -> Scope {

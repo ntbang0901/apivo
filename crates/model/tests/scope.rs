@@ -43,6 +43,22 @@ fn reads_the_four_shapes_of_a_scope_file() {
 }
 
 #[test]
+fn a_postman_file_without_a_list_of_values_does_not_turn_its_own_keys_into_variables() {
+    for (file, names) in [
+        (json!({"id": "x", "name": "E"}), vec![]),
+        (json!({"id": "x", "name": "E", "values": null}), vec![]),
+        (json!({"name": "E", "values": {"a": "1"}}), vec!["a"]),
+    ] {
+        let scope = read(file);
+        assert_eq!(scope.name.as_deref(), Some("E"));
+        let found: Vec<_> = scope.values.iter().map(|v| v.key.as_str()).collect();
+        assert_eq!(found, names);
+    }
+    let plain = read(json!({"name": "An", "tuổi": 5}));
+    assert_eq!(plain.get("name"), Some(&json!("An")));
+}
+
+#[test]
 fn reads_scope_files_with_a_byte_order_mark() {
     let text = "\u{feff}{\"values\":[{\"key\":\"tên\",\"value\":\"việt\"}]}";
     assert_eq!(
