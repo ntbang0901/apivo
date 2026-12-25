@@ -32,6 +32,7 @@ function keyName({ key, code }: Pressed): string | null {
   if (/^(Key|Digit)./.test(code)) return code.replace(/^(Key|Digit)/, '');
   if (code === 'Comma') return ',';
   if (code === 'Slash') return '/';
+  if (code === 'Semicolon') return ';';
   if (code === 'Equal') return '=';
   if (code === 'Minus') return '-';
   if (code === 'Backslash') return '\\';
@@ -90,9 +91,8 @@ export function listenForShortcuts(): () => void {
     const keys = pressedKeys(event);
     // Phím đơn là để gõ chữ, trừ các phím chức năng.
     if (!keys || !(/^(Mod|Ctrl|Alt)\+/.test(keys) || /^(Shift\+)?F\d+$/.test(keys))) return;
-    if (isDialogOpen()) return;
     const command = commandFor(keys);
-    if (!command) return;
+    if (!command || (isDialogOpen() && !command.inDialogs)) return;
     event.preventDefault();
     event.stopPropagation();
     command.run();

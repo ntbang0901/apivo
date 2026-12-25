@@ -22,6 +22,8 @@ export interface Command {
   hidden?: boolean;
   /** Dùng được cả khi chưa mở workspace nào. */
   anywhere?: boolean;
+  /** Dùng được cả khi một hộp thoại đang đợi trả lời. */
+  inDialogs?: boolean;
   /**
    * Chỗ trên thanh menu của macOS: tên menu rồi tới thứ tự. Hai lệnh khác nhau ở hàng trăm thì có
    * đường kẻ ở giữa.
