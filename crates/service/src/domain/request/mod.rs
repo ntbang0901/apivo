@@ -1,5 +1,8 @@
 //! Gửi một request đang soạn, kể cả khi chưa lưu.
 
+mod certificate;
+mod failure;
+mod owner;
 pub(crate) mod plan;
 pub(crate) mod recorder;
 pub(crate) mod report;
@@ -10,14 +13,15 @@ use s1post_core::Scopes;
 use s1post_local::now;
 use s1post_model::{Collection, Node, Settings};
 use s1post_runner::{ItemOutcome, RunOptions, RunOutcome, Selection};
-use s1post_store::{RequestDoc, settings_to_model};
+use s1post_store::{RequestDoc, new_id, settings_to_model};
 use serde::Deserialize;
 use ts_rs::TS;
 
 use crate::{
-    ApiError, AppEvent, ctx::Ctx, domain::history, network, route::Route, settings::AppSettings,
-    values::Layer,
+    ApiError, AppEvent, ErrorCode, ctx::Ctx, domain::history, network, route::Route,
+    settings::AppSettings, values::Layer,
 };
+pub use failure::Failure;
 use plan::Plan;
 use recorder::Recorder;
 use report::{Pair, PreviewHeader, PreviewView, SendReport, SendState};
@@ -54,10 +58,22 @@ async fn send(ctx: Ctx, params: SendParams) -> Result<SendReport, ApiError> {
     let settings = ctx.app.settings();
     let compose = params.request;
     let plan = Plan::new(&ctx, &compose).await?;
-    let runner = space.runner(&ctx.app)?;
-    let send = Some(params.send.clone());
-    let recorder = Arc::new(Recorder::new(ctx.clone(), send, plan.redactor()));
     let at = now();
+    let runner = match space.runner(&ctx.app) {
+        Ok(runner) => runner,
+        Err(error) if error.code == ErrorCode::Refused => {
+            return Ok(SendReport {
+                id: new_id(),
+                at,
+                state: SendState::NotSent,
+                error: Some(Failure::certificate_file(error.message)),
+                ..SendReport::default()
+            });
+        }
+        Err(error) => return Err(error),
+    };
+    let send = Some(params.send.clone());
+    let recorder = Arc::new(Recorder::new(ctx.clone(), send, &plan));
     let stop = space.begin(&params.send);
     let outcome = tokio::select! {
         outcome = runner.run(&plan.collection, plan.options(&settings), recorder.clone()) => Some(outcome),
@@ -150,7 +166,7 @@ async fn preview(ctx: Ctx, params: Compose) -> Result<PreviewView, ApiError> {
     without_scripts(&mut plan.collection);
     let runner = ctx.space()?.runner(&ctx.app)?;
     let redactor = plan.redactor();
-    let recorder = Arc::new(Recorder::new(ctx.clone(), None, redactor.clone()));
+    let recorder = Arc::new(Recorder::new(ctx.clone(), None, &plan));
     let options = RunOptions {
         preview: true,
         ..plan.options(&settings)

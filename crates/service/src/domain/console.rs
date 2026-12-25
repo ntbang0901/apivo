@@ -1,15 +1,18 @@
 //! Console: mọi thứ script in ra, mọi lượt đi ra mạng, mọi lời nhắc của engine.
 
-use std::{collections::VecDeque, sync::Mutex};
+use std::{collections::VecDeque, path::PathBuf, sync::Mutex};
 
 use s1post_local::now;
 use s1post_runner::{ItemInfo, Source};
 use s1post_script::LogLevel;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ts_rs::TS;
 
-use super::request::report::{Failure, HopView, ScriptProblem, TestView};
+use super::request::{
+    Failure,
+    report::{HopView, ScriptProblem, TestView},
+};
 use crate::{
     ApiError, AppEvent,
     ctx::Ctx,
@@ -24,6 +27,7 @@ pub(crate) fn routes() -> Vec<Route> {
     vec![
         Route::new("console.list", list),
         Route::new("console.clear", clear),
+        Route::new("console.save", save),
     ]
 }
 
@@ -49,6 +53,8 @@ pub enum ConsoleBody {
     Log {
         level: Level,
         values: Vec<Value>,
+        /// `values` sau khi che bí mật. `null` khi không có gì phải che.
+        masked: Option<Vec<Value>>,
     },
     Warning {
         text: String,
@@ -172,4 +178,18 @@ async fn clear(ctx: Ctx, _: Nothing) -> Result<(), ApiError> {
         .list
         .retain(|(space, _)| space != id);
     Ok(())
+}
+
+#[derive(Deserialize, TS)]
+struct SaveConsole {
+    path: PathBuf,
+    /// Các dòng đang hiện, ở dạng chữ.
+    text: String,
+}
+
+async fn save(_: Ctx, params: SaveConsole) -> Result<(), ApiError> {
+    let SaveConsole { path, text } = params;
+    tokio::fs::write(&path, text)
+        .await
+        .map_err(|error| ApiError::refused(format!("không ghi được {}: {error}", path.display())))
 }

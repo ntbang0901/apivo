@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { ConsoleBody, ConsoleEntry, HopView } from '@/engine/api';
+import type { ConsoleBody, ConsoleEntry } from '@/engine/api';
+import { hop, hopResponse } from '../../../tests/report';
 import { isShown, textOf } from './entries';
 
 const entry = (body: ConsoleBody, name: string | null = 'Đăng nhập'): ConsoleEntry => ({
@@ -12,8 +13,12 @@ const entry = (body: ConsoleBody, name: string | null = 'Đăng nhập'): Consol
 });
 const log = (level: 'log' | 'info' | 'warn' | 'error' | 'debug', ...values: unknown[]) =>
   entry({ type: 'log', level, values } as ConsoleBody);
-const hop = (extra: Partial<HopView> = {}) =>
-  ({ method: 'GET', url: 'https://a.test/x', response: { status: 200 }, ...extra }) as HopView;
+const failure = (message: string) => ({
+  kind: 'connect' as const,
+  code: 'ECONNREFUSED',
+  message,
+  hint: null,
+});
 const traffic = (extra: Partial<Extract<ConsoleBody, { type: 'traffic' }>> = {}) =>
   entry({ type: 'traffic', source: 'request', hops: [hop()], error: null, ...extra });
 
@@ -23,12 +28,12 @@ describe('chữ của một dòng console', () => {
   });
 
   it('một lần gửi ghi method, địa chỉ và mã của lượt cuối', () => {
-    const moved = hop({ url: 'https://a.test/y', response: { status: 404 } as never });
+    const moved = hop({ url: 'https://a.test/y', response: hopResponse({ status: 404 }) });
     expect(textOf(traffic({ hops: [hop(), moved] }))).toBe('GET https://a.test/y 404');
   });
 
   it('không nối được thì có lý do', () => {
-    const error = { code: 'ECONNREFUSED', message: 'server không nhận kết nối', hint: null };
+    const error = failure('server không nhận kết nối');
     expect(textOf(traffic({ hops: [hop({ response: null })], error }))).toBe(
       'GET https://a.test/x server không nhận kết nối',
     );
@@ -36,7 +41,7 @@ describe('chữ của một dòng console', () => {
 });
 
 describe('lọc console', () => {
-  const failed = traffic({ error: { code: 'E', message: 'hỏng', hint: null } });
+  const failed = traffic({ error: failure('hỏng') });
   const cases = {
     log: log('info', 'a'),
     warn: log('warn', 'a'),

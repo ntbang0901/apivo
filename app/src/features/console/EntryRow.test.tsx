@@ -16,6 +16,8 @@ const failed: ConsoleEntry = {
     problem: {
       phase: 'afterResponse',
       owner: 'Sách',
+      ownerId: null,
+      line: 3,
       name: 'TypeError',
       message: 'x is not a function',
       stack: 'at script:3:1',

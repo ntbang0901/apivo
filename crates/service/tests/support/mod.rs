@@ -1,5 +1,7 @@
 #![allow(dead_code, reason = "mỗi file test dùng một phần")]
 
+pub mod secure;
+
 use std::{fs, path::PathBuf, sync::Arc, time::Duration};
 
 use s1post_local::FileKey;

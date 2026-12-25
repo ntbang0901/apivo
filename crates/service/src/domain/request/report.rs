@@ -4,12 +4,18 @@
 use std::time::{Duration, UNIX_EPOCH};
 
 use s1post_core::{Body, Connection, Exchange, Header, Headers, Hop, Response, Timings, TlsInfo};
-use s1post_http::{HttpError, SendError};
-use s1post_runner::{ItemOutcome, ItemReport, Redactor, ScriptFailure, reason_phrase};
-use s1post_script::{Phase, ScriptError, TestResult, TestStatus};
+use s1post_local::now;
+use s1post_runner::{ItemOutcome, ItemReport, Redactor, ScriptFailure, TestReport, reason_phrase};
+use s1post_script::{Phase, ScriptError, TestStatus};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ts_rs::TS;
+
+use super::{
+    certificate::{CertificateView, chain},
+    failure::Failure,
+    owner::{self, Owners},
+};
 
 /// Phần đầu của body được chép kèm theo mỗi lượt gửi, đủ để xem trong console.
 pub(crate) const PREVIEW: usize = 32 * 1024;
@@ -44,19 +50,11 @@ pub struct SendReport {
     pub tests: Vec<TestView>,
     pub script_errors: Vec<ScriptProblem>,
     pub warnings: Vec<String>,
+    /// Tên các biến có trong request mà chưa nơi nào khai báo.
+    pub missing_variables: Vec<String>,
     pub visualizer: Option<VisualizerView>,
     /// Mili giây từ lúc gửi tới lúc nhận xong, không tính thời gian chạy script.
     pub elapsed: f64,
-}
-
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[serde(rename_all = "camelCase", default)]
-pub struct Failure {
-    /// Mã kiểu Node, ví dụ `ECONNREFUSED`.
-    pub code: String,
-    pub message: String,
-    /// Người dùng nên thử gì.
-    pub hint: Option<String>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -77,10 +75,14 @@ impl Pair {
     }
 
     /// Các header server trả về. `Set-Cookie` không tính là bí mật, vì người dùng mở response ra
-    /// chính là để xem nó.
+    /// chính là để xem nó. Địa chỉ chuyển hướng thì có: OAuth trả token về trong đó.
     fn received(headers: &Headers, redactor: &Redactor) -> Vec<Self> {
         Self::list(headers, |header| {
-            redactor.text(&header.value) != header.value
+            let shown = match header.name.to_ascii_lowercase().as_str() {
+                "location" | "content-location" => redactor.url(&header.value),
+                _ => redactor.text(&header.value).into_owned(),
+            };
+            shown != header.value
         })
     }
 
@@ -137,9 +139,13 @@ pub enum ContentKind {
 pub struct HopView {
     pub method: String,
     pub url: String,
+    /// `url` sau khi che. `null` khi trong URL không có gì phải che.
+    pub masked_url: Option<String>,
     pub version: String,
     pub headers: Vec<Pair>,
     pub header_bytes: u64,
+    /// Số byte của body đã đi qua mạng.
+    pub body_bytes: u64,
     pub body: BodyPreview,
     /// `null` khi lỗi xảy ra trước khi có response.
     pub response: Option<HopResponse>,
@@ -165,6 +171,8 @@ pub struct HopResponse {
 pub struct BodyPreview {
     /// `null` khi nội dung không phải là chữ.
     pub text: Option<String>,
+    /// `text` sau khi che. `null` khi không có gì phải che.
+    pub masked: Option<String>,
     pub bytes: u64,
     /// `text` chỉ là phần đầu.
     pub truncated: bool,
@@ -206,19 +214,6 @@ pub struct TlsView {
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[serde(rename_all = "camelCase", default)]
-pub struct CertificateView {
-    pub subject: String,
-    pub issuer: String,
-    pub serial: String,
-    /// Mili giây từ 1970.
-    pub valid_from: i64,
-    pub valid_to: i64,
-    pub alt_names: Vec<String>,
-    pub sha256: String,
-}
-
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
 pub struct RefusedCookieView {
     pub name: String,
     pub reason: String,
@@ -239,8 +234,13 @@ pub struct TestView {
     pub name: String,
     pub state: TestState,
     pub message: Option<String>,
+    pub phase: ScriptPhase,
     /// Tên collection, folder hoặc request chứa script.
     pub owner: String,
+    /// `null` khi không rõ là nơi nào, ví dụ hai nơi trùng tên.
+    pub owner_id: Option<String>,
+    /// Dòng làm test hỏng, tính từ 1.
+    pub line: Option<u32>,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -256,6 +256,8 @@ pub enum ScriptPhase {
 pub struct ScriptProblem {
     pub phase: ScriptPhase,
     pub owner: String,
+    pub owner_id: Option<String>,
+    pub line: Option<u32>,
     pub name: String,
     pub message: String,
     pub stack: Option<String>,
@@ -312,19 +314,20 @@ impl SendReport {
         at: i64,
         item: &ItemReport,
         hops: Vec<HopView>,
+        owners: &Owners,
         redactor: &Redactor,
     ) -> Self {
+        let test = |test: &TestReport| TestView::of(test, owners, redactor);
+        let problem = |failure: &ScriptFailure| ScriptProblem::of(failure, owners, redactor);
+        let hidden = |text: &String| redactor.text(text).into_owned();
         let mut report = Self {
             id,
             at,
             hops,
-            tests: item
-                .tests
-                .iter()
-                .map(|test| test_view(&test.result, &test.owner))
-                .collect(),
-            script_errors: item.script_errors.iter().map(script_problem).collect(),
-            warnings: item.warnings.clone(),
+            tests: item.tests.iter().map(test).collect(),
+            script_errors: item.script_errors.iter().map(problem).collect(),
+            missing_variables: missing_variables(&item.warnings),
+            warnings: item.warnings.iter().map(hidden).collect(),
             visualizer: item.visualizer.as_ref().map(|view| VisualizerView {
                 template: view.template.clone(),
                 data: view.data.clone(),
@@ -340,20 +343,25 @@ impl SendReport {
             ItemOutcome::Failed(error) => {
                 report.state = SendState::Failed;
                 report.elapsed = error.hops.iter().map(|hop| millis(hop.timings.total)).sum();
-                report.error = Some(Failure::of(error));
+                report.error = Some(Failure::of(error, redactor));
             }
             ItemOutcome::NotSent(reason) => {
                 report.state = SendState::NotSent;
-                report.error = Some(Failure {
-                    code: "NOT_SENT".into(),
-                    message: reason.clone(),
-                    hint: None,
-                });
+                report.error = Some(Failure::not_sent(&redactor.text(reason)));
             }
             ItemOutcome::Skipped | ItemOutcome::Preview(_) => report.state = SendState::Skipped,
         }
         report
     }
+}
+
+/// Engine chỉ báo biến thiếu bằng một lời nhắc, nên phải đọc lại tên từ đó.
+fn missing_variables(warnings: &[String]) -> Vec<String> {
+    let names = |warning: &String| {
+        let list = warning.strip_prefix("biến chưa khai báo: ")?;
+        Some(list.split(", ").map(str::to_owned).collect::<Vec<_>>())
+    };
+    warnings.iter().filter_map(names).flatten().collect()
 }
 
 impl ResponseView {
@@ -456,13 +464,16 @@ impl CutText for Result<&str, std::str::Utf8Error> {
 impl HopView {
     pub fn of(hop: &Hop, redactor: &Redactor) -> Self {
         let request = &hop.request;
+        let url = request.url.to_string();
         Self {
             method: request.method.clone(),
-            url: request.url.to_string(),
+            masked_url: Some(redactor.url(&url)).filter(|masked| *masked != url),
+            url,
             version: request.version.to_string(),
             headers: Pair::sent(&request.headers, redactor),
             header_bytes: request.header_bytes,
-            body: BodyPreview::of(&request.body, PREVIEW),
+            body_bytes: request.body_bytes,
+            body: BodyPreview::of(&request.body, PREVIEW).hide(|text| redactor.body(text)),
             response: hop.response.as_ref().map(|response| HopResponse {
                 status: response.status,
                 reason: reason(response),
@@ -470,10 +481,14 @@ impl HopView {
                 headers: Pair::received(&response.headers, redactor),
                 header_bytes: response.header_bytes,
                 body_bytes: response.body_bytes,
-                body: BodyPreview::cut(&response.body, response.body.len() as u64, PREVIEW),
+                body: BodyPreview::cut(&response.body, response.body.len() as u64, PREVIEW)
+                    .hide(|text| redactor.text(text).into_owned()),
             }),
             timings: TimingsView::of(&hop.timings),
-            connection: hop.connection.as_ref().map(ConnectionView::of),
+            connection: hop
+                .connection
+                .as_ref()
+                .map(|connection| ConnectionView::of(connection, &request.url.host)),
             refused_cookies: hop
                 .refused_cookies
                 .iter()
@@ -517,9 +532,16 @@ impl BodyPreview {
         };
         Self {
             text: valid.map(str::to_owned),
+            masked: None,
             bytes: total,
             truncated,
         }
+    }
+
+    fn hide(mut self, redact: impl Fn(&str) -> String) -> Self {
+        let masked = self.text.as_deref().map(redact);
+        self.masked = masked.filter(|masked| self.text.as_ref() != Some(masked));
+        self
     }
 }
 
@@ -542,100 +564,64 @@ impl TimingsView {
 }
 
 impl ConnectionView {
-    fn of(connection: &Connection) -> Self {
+    fn of(connection: &Connection, host: &str) -> Self {
         Self {
             local: connection.local.map(|address| address.to_string()),
             remote: connection.remote.map(|address| address.to_string()),
             reused: connection.reused,
             proxy: connection.proxy.clone(),
-            tls: connection.tls.as_ref().map(TlsView::of),
+            tls: connection.tls.as_ref().map(|tls| TlsView::of(tls, host)),
         }
     }
 }
 
 impl TlsView {
-    fn of(tls: &TlsInfo) -> Self {
+    fn of(tls: &TlsInfo, host: &str) -> Self {
         Self {
             version: tls.version.clone(),
             cipher: tls.cipher.clone(),
             alpn: tls.alpn.clone(),
             verify_error: tls.verify_error.clone(),
-            certificates: tls
-                .certificates
-                .iter()
-                .map(|cert| CertificateView {
-                    subject: cert.subject.clone(),
-                    issuer: cert.issuer.clone(),
-                    serial: cert.serial.clone(),
-                    valid_from: cert.valid_from * 1000,
-                    valid_to: cert.valid_to * 1000,
-                    alt_names: cert.alt_names.clone(),
-                    sha256: cert.sha256.clone(),
-                })
-                .collect(),
+            certificates: chain(&tls.certificates, host, now() / 1000),
         }
-    }
-}
-
-impl Failure {
-    pub fn of(error: &SendError) -> Self {
-        Self {
-            code: error.error.code().into(),
-            message: error.error.to_string(),
-            hint: hint(&error.error).map(str::to_owned),
-        }
-    }
-}
-
-fn hint(error: &HttpError) -> Option<&'static str> {
-    Some(match (error, error.code()) {
-        (HttpError::Dns { .. }, _) => {
-            "Kiểm tra tên miền có gõ đúng không, và máy có đang nối mạng hay VPN không."
-        }
-        (HttpError::Connect { .. }, "ECONNREFUSED") => {
-            "Không có chương trình nào nghe ở cổng này. Kiểm tra server đã chạy chưa và số cổng."
-        }
-        (HttpError::Connect { .. }, _) => {
-            "Không tới được máy chủ. Kiểm tra mạng, VPN, tường lửa và proxy."
-        }
-        (_, "ERR_SSL_WRONG_VERSION_NUMBER") => {
-            "Server này có vẻ không dùng TLS. Thử đổi https:// thành http://."
-        }
-        (HttpError::Tls { .. }, _) => {
-            "Nếu tin server này, có thể tắt kiểm tra chứng chỉ trong tab Cài đặt của request."
-        }
-        (HttpError::Proxy { .. }, _) => "Xem lại proxy trong Cài đặt.",
-        (HttpError::Timeout { .. }, _) => {
-            "Tăng giới hạn thời gian trong tab Cài đặt của request, hoặc đặt 0 để không giới hạn."
-        }
-        (HttpError::TooManyRedirects { .. }, _) => {
-            "Server chuyển hướng vòng quanh. Tắt tự chuyển hướng để xem từng bước."
-        }
-        (HttpError::Protocol(_), _) => {
-            "Có thể bật chấp nhận response sai chuẩn trong tab Cài đặt của request."
-        }
-        (HttpError::BodyTooLarge { .. }, _) => "Tăng giới hạn dung lượng response trong Cài đặt.",
-        _ => return None,
-    })
-}
-
-pub(crate) fn test_view(result: &TestResult, owner: &str) -> TestView {
-    let (state, message) = match &result.status {
-        TestStatus::Passed => (TestState::Passed, None),
-        TestStatus::Failed(error) => (TestState::Failed, Some(message(error))),
-        TestStatus::Skipped => (TestState::Skipped, None),
-    };
-    TestView {
-        name: result.name.clone(),
-        state,
-        message,
-        owner: owner.to_owned(),
     }
 }
 
 impl TestView {
-    pub fn is_failed(&self) -> bool {
-        self.state == TestState::Failed
+    pub(crate) fn of(test: &TestReport, owners: &Owners, redactor: &Redactor) -> Self {
+        let TestReport {
+            phase,
+            owner,
+            result,
+        } = test;
+        let hidden = |text: &str| redactor.text(text).into_owned();
+        let (state, message, line) = match &result.status {
+            TestStatus::Passed => (TestState::Passed, None, None),
+            TestStatus::Failed(error) => (
+                TestState::Failed,
+                Some(hidden(&message(error))),
+                owner::line(error),
+            ),
+            TestStatus::Skipped => (TestState::Skipped, None, None),
+        };
+        Self {
+            name: hidden(&result.name),
+            state,
+            message,
+            phase: (*phase).into(),
+            owner: owner.clone(),
+            owner_id: owners.id(owner),
+            line,
+        }
+    }
+}
+
+impl From<Phase> for ScriptPhase {
+    fn from(phase: Phase) -> Self {
+        match phase {
+            Phase::PreRequest => Self::BeforeRequest,
+            Phase::Test => Self::AfterResponse,
+        }
     }
 }
 
@@ -647,16 +633,23 @@ fn message(error: &ScriptError) -> String {
     }
 }
 
-pub(crate) fn script_problem(failure: &ScriptFailure) -> ScriptProblem {
-    ScriptProblem {
-        phase: match failure.phase {
-            Phase::PreRequest => ScriptPhase::BeforeRequest,
-            Phase::Test => ScriptPhase::AfterResponse,
-        },
-        owner: failure.owner.clone(),
-        name: failure.error.name.clone(),
-        message: failure.error.message.clone(),
-        stack: failure.error.stack.clone(),
+impl ScriptProblem {
+    pub(crate) fn of(failure: &ScriptFailure, owners: &Owners, redactor: &Redactor) -> Self {
+        let ScriptFailure {
+            phase,
+            owner,
+            error,
+        } = failure;
+        let hidden = |text: &str| redactor.text(text).into_owned();
+        Self {
+            phase: (*phase).into(),
+            owner: owner.clone(),
+            owner_id: owners.id(owner),
+            line: owner::line(error),
+            name: error.name.clone(),
+            message: hidden(&error.message),
+            stack: error.stack.as_deref().map(hidden),
+        }
     }
 }
 

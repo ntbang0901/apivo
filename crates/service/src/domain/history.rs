@@ -101,17 +101,28 @@ fn masked(report: &SendReport, redactor: &Redactor) -> SendReport {
     let hop = |hop: &HopView| {
         let mut hop = hop.clone();
         hop.url = redactor.url(&hop.url);
+        hop.masked_url = None;
         hop.headers = hide(&hop.headers);
         hop.body.text = hop.body.text.map(|text| redactor.body(&text));
+        hop.body.masked = None;
         if let Some(response) = &mut hop.response {
             response.headers = hide(&response.headers);
             // Body của response đã được lưu riêng.
             response.body.text = None;
+            response.body.masked = None;
         }
         hop
     };
     let mut report = report.clone();
     report.hops = report.hops.iter().map(hop).collect();
+    // Script có thể vừa nhận được bí mật rồi in nó ra trong câu báo lỗi.
+    let tests = report.tests.iter_mut();
+    let messages = tests.flat_map(|test| [Some(&mut test.name), test.message.as_mut()]);
+    let problems = report.script_errors.iter_mut();
+    let errors = problems.flat_map(|problem| [Some(&mut problem.message), problem.stack.as_mut()]);
+    for text in messages.chain(errors).flatten() {
+        *text = redactor.text(text).into_owned();
+    }
     report
 }
 

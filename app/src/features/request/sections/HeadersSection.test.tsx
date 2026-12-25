@@ -32,7 +32,7 @@ beforeEach(() => {
         auto('Authorization', 'Bearer abc', true),
         auto('Host', 'a.test'),
       ],
-      body: { text: '', bytes: 0, truncated: false },
+      body: { text: '', masked: null, bytes: 0, truncated: false },
       warnings: [],
       error: null,
     }),

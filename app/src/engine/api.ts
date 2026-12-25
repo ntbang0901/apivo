@@ -98,7 +98,11 @@ export type BodyPreview = {
 /**
  * `null` khi nội dung không phải là chữ.
  */
-text: string | null, bytes: number, 
+text: string | null, 
+/**
+ * `text` sau khi che. `null` khi không có gì phải che.
+ */
+masked: string | null, bytes: number, 
 /**
  * `text` chỉ là phần đầu.
  */
@@ -106,11 +110,17 @@ truncated: boolean, };
 
 export type CancelSend = { send: string, };
 
+export type CertificateProblem = "selfSigned" | "expired" | "notYetValid" | "expiresSoon" | "wrongHost";
+
 export type CertificateView = { subject: string, issuer: string, serial: string, 
 /**
  * Mili giây từ 1970.
  */
-validFrom: number, validTo: number, altNames: Array<string>, sha256: string, };
+validFrom: number, validTo: number, altNames: Array<string>, sha256: string, 
+/**
+ * Tính theo lúc nhận response.
+ */
+problems: Array<CertificateProblem>, };
 
 /**
  * Chứng chỉ client cho những địa chỉ khớp mẫu.
@@ -161,7 +171,11 @@ parent?: string, environment?: string, };
 
 export type ConnectionView = { local: string | null, remote: string | null, reused: boolean, proxy: string | null, tls: TlsView | null, };
 
-export type ConsoleBody = { "type": "log", level: Level, values: Array<JsonValue>, } | { "type": "warning", text: string, } | { "type": "scriptError", problem: ScriptProblem, } | { "type": "testFailed", test: TestView, } | { "type": "traffic", source: TrafficSource, hops: Array<HopView>, error: Failure | null, };
+export type ConsoleBody = { "type": "log", level: Level, values: Array<JsonValue>, 
+/**
+ * `values` sau khi che bí mật. `null` khi không có gì phải che.
+ */
+masked: Array<JsonValue> | null, } | { "type": "warning", text: string, } | { "type": "scriptError", problem: ScriptProblem, } | { "type": "testFailed", test: TestView, } | { "type": "traffic", source: TrafficSource, hops: Array<HopView>, error: Failure | null, };
 
 export type ConsoleEntry = { id: number, at: number, 
 /**
@@ -235,7 +249,7 @@ status: number, reason: string, headers: Array<Field>, body: string,
  */
 language: string, };
 
-export type Failure = { 
+export type Failure = { kind: FailureKind, 
 /**
  * Mã kiểu Node, ví dụ `ECONNREFUSED`.
  */
@@ -244,6 +258,11 @@ code: string, message: string,
  * Người dùng nên thử gì.
  */
 hint: string | null, };
+
+/**
+ * Loại lỗi, để giao diện biết nên đưa ra nút nào.
+ */
+export type FailureKind = "dns" | "connect" | "certificate" | "notTls" | "tls" | "clientCertificate" | "proxy" | "timeout" | "redirects" | "protocol" | "closed" | "bodyTooLarge" | "headersTooLarge" | "url" | "invalid" | "outsideFile" | "file" | "certificateFile" | "other";
 
 /**
  * Một dòng trong bảng: param, header hoặc trường của form.
@@ -329,7 +348,15 @@ keep: number, };
 
 export type HopResponse = { status: number, reason: string, version: string, headers: Array<Pair>, headerBytes: number, bodyBytes: number, body: BodyPreview, };
 
-export type HopView = { method: string, url: string, version: string, headers: Array<Pair>, headerBytes: number, body: BodyPreview, 
+export type HopView = { method: string, url: string, 
+/**
+ * `url` sau khi che. `null` khi trong URL không có gì phải che.
+ */
+maskedUrl: string | null, version: string, headers: Array<Pair>, headerBytes: number, 
+/**
+ * Số byte của body đã đi qua mạng.
+ */
+bodyBytes: number, body: BodyPreview, 
 /**
  * `null` khi lỗi xảy ra trước khi có response.
  */
@@ -548,6 +575,12 @@ export type RestoreItem = { id: string,
  */
 place?: Spot, };
 
+export type SaveConsole = { path: string, 
+/**
+ * Các dòng đang hiện, ở dạng chữ.
+ */
+text: string, };
+
 export type SaveDraft = { id: string, draft: JsonValue, };
 
 export type SaveItem = { id: string, doc: Doc, 
@@ -566,7 +599,7 @@ export type ScopeId = { scope: string, };
 
 export type ScriptPhase = "beforeRequest" | "afterResponse";
 
-export type ScriptProblem = { phase: ScriptPhase, owner: string, name: string, message: string, stack: string | null, };
+export type ScriptProblem = { phase: ScriptPhase, owner: string, ownerId: string | null, line: number | null, name: string, message: string, stack: string | null, };
 
 export type Scripts = { beforeRequest: string, afterResponse: string, };
 
@@ -588,7 +621,11 @@ history: number | null, at: number, state: SendState, error: Failure | null, res
 /**
  * Mọi lượt đi về, kể cả chuyển hướng và lượt hỏi đường để đăng nhập.
  */
-hops: Array<HopView>, tests: Array<TestView>, scriptErrors: Array<ScriptProblem>, warnings: Array<string>, visualizer: VisualizerView | null, 
+hops: Array<HopView>, tests: Array<TestView>, scriptErrors: Array<ScriptProblem>, warnings: Array<string>, 
+/**
+ * Tên các biến có trong request mà chưa nơi nào khai báo.
+ */
+missingVariables: Array<string>, visualizer: VisualizerView | null, 
 /**
  * Mili giây từ lúc gửi tới lúc nhận xong, không tính thời gian chạy script.
  */
@@ -658,11 +695,19 @@ workspace: { [key in string]: JsonValue }, };
 
 export type TestState = "passed" | "failed" | "skipped";
 
-export type TestView = { name: string, state: TestState, message: string | null, 
+export type TestView = { name: string, state: TestState, message: string | null, phase: ScriptPhase, 
 /**
  * Tên collection, folder hoặc request chứa script.
  */
-owner: string, };
+owner: string, 
+/**
+ * `null` khi không rõ là nơi nào, ví dụ hai nơi trùng tên.
+ */
+ownerId: string | null, 
+/**
+ * Dòng làm test hỏng, tính từ 1.
+ */
+line: number | null, };
 
 export type ThemeChoice = "system" | "light" | "dark";
 
@@ -752,6 +797,7 @@ export interface Api {
   'app.info': { params: Nothing; result: AppInfo };
   'console.clear': { params: Nothing; result: null };
   'console.list': { params: Nothing; result: Array<ConsoleEntry> };
+  'console.save': { params: SaveConsole; result: null };
   'draft.list': { params: Nothing; result: { [key in string]: JsonValue } };
   'draft.remove': { params: RemoveDraft; result: null };
   'draft.save': { params: SaveDraft; result: null };
