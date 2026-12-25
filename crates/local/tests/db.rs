@@ -1,4 +1,6 @@
-use s1post_local::{Db, DbError, FileKey, HistoryFilter, Key, KeySource, NewHistory, SecretInfo};
+use s1post_local::{
+    Db, DbError, EnvFile, FileKey, HistoryFilter, Key, KeySource, NewHistory, SecretInfo,
+};
 use serde_json::json;
 
 fn sent(url: &str) -> NewHistory {
@@ -173,4 +175,37 @@ fn data_from_a_newer_app_is_left_alone() {
     raw.pragma_update(None, "user_version", 99).unwrap();
     drop(raw);
     assert!(matches!(Db::open(&path), Err(DbError::Newer)));
+}
+
+#[test]
+fn a_dotenv_file_is_remembered_for_each_environment() {
+    let db = Db::in_memory().unwrap();
+    let file = |environment: &str, stamp: &str| EnvFile {
+        environment: environment.into(),
+        path: "/dự án/.env".into(),
+        stamp: stamp.into(),
+    };
+    db.save_env_file("w", &file("a", "1")).unwrap();
+    db.save_env_file("w", &file("a", "2")).unwrap();
+    db.save_env_file("w", &file("b", "1")).unwrap();
+    db.save_env_file("khác", &file("a", "1")).unwrap();
+    assert_eq!(db.env_files("w").unwrap(), [file("a", "2"), file("b", "1")]);
+    db.forget_env_file("w", "a").unwrap();
+    assert_eq!(db.env_files("w").unwrap(), [file("b", "1")]);
+}
+
+#[test]
+fn data_of_an_older_app_is_kept_when_tables_are_added() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("s1post.db");
+    let raw = rusqlite::Connection::open(&path).unwrap();
+    raw.execute_batch(include_str!("../src/schema/1.sql"))
+        .unwrap();
+    raw.pragma_update(None, "user_version", 1).unwrap();
+    raw.execute("INSERT INTO state VALUES ('', 'theme', '\"dark\"')", [])
+        .unwrap();
+    drop(raw);
+    let db = Db::open(&path).unwrap();
+    assert_eq!(db.state("", "theme").unwrap(), Some(json!("dark")));
+    assert!(db.env_files("w").unwrap().is_empty());
 }
