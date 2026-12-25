@@ -1,5 +1,5 @@
 use std::{
-    sync::Arc,
+    sync::{Arc, Mutex},
     time::{Duration, Instant},
 };
 
@@ -13,7 +13,7 @@ use crate::{
     event::{Event, ItemReport, Listener},
     item::{Finished, Turn},
     options::{Retry, RunOptions, RunnerConfig},
-    plan::{self, PlanError},
+    plan::{self, ItemInfo, PlanError},
     reminders::Reminders,
     session::{Session, Tools},
 };
@@ -84,6 +84,7 @@ impl Runner {
             preview: options.preview,
             listener,
             reminders: Reminders::default(),
+            warnings: Mutex::default(),
         });
         session.emit(Event::RunStarted {
             collection: collection.name.clone(),
@@ -177,31 +178,31 @@ impl Run<'_> {
         if std::mem::replace(&mut self.started, true) {
             pause(self.delay).await;
         }
-        let Finished { report, next } = self.attempt_until_good(at, iteration).await;
-        let failed = report.failed();
-        let item = report.item.clone();
+        let Finished { mut report, next } = self.attempt_until_good(at, iteration).await;
+        let step = if report.failed() && self.stop_on_failure {
+            Step::EndRun
+        } else {
+            self.follow(next, at, &report.item)
+        };
+        report.warnings = self.session.take_warnings();
         self.session.emit(Event::ItemFinished(Arc::new(report)));
-        if failed && self.stop_on_failure {
-            return Step::EndRun;
-        }
-        match next {
-            None => Step::To(at + 1),
-            Some(NextRequest::Stop) => Step::EndIteration,
-            Some(NextRequest::Go(name)) => {
-                match plan::find_next(&self.session.steps, &self.order, &name) {
-                    Some(next) => Step::To(next),
-                    None => {
-                        self.session.emit(Event::Warning {
-                            item: Some(item),
-                            text: format!(
-                                "setNextRequest chỉ tới \"{name}\" nhưng lần chạy này không có request đó, nên vòng lặp dừng ở đây"
-                            ),
-                        });
-                        Step::EndIteration
-                    }
-                }
-            }
-        }
+        step
+    }
+
+    fn follow(&self, next: Option<NextRequest>, at: usize, item: &Arc<ItemInfo>) -> Step {
+        let name = match next {
+            None => return Step::To(at + 1),
+            Some(NextRequest::Stop) => return Step::EndIteration,
+            Some(NextRequest::Go(name)) => name,
+        };
+        let steps = &self.session.steps;
+        let Some(next) = plan::find_next(steps, &self.order, &name) else {
+            self.session.warn(item, format!(
+                "setNextRequest chỉ tới \"{name}\" nhưng lần chạy này không có request đó, nên vòng lặp dừng ở đây"
+            ));
+            return Step::EndIteration;
+        };
+        Step::To(next)
     }
 
     async fn attempt_until_good(&mut self, position: usize, iteration: u32) -> Finished {

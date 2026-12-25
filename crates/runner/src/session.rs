@@ -1,6 +1,6 @@
 use std::{
     sync::{
-        Arc,
+        Arc, Mutex, PoisonError,
         atomic::{AtomicU64, Ordering},
     },
     time::SystemTime,
@@ -61,6 +61,8 @@ pub(crate) struct Session {
     pub preview: bool,
     pub listener: Arc<dyn Listener>,
     pub reminders: Reminders,
+    /// Lời nhắc của request đang chạy, kể cả lời nhắc phát sinh ở request do script của nó gọi.
+    pub warnings: Mutex<Vec<String>>,
 }
 
 impl Session {
@@ -202,10 +204,19 @@ impl Session {
         }
     }
 
-    fn warn(&self, item: &Arc<ItemInfo>, text: String) {
+    /// Báo ngay cho người đang xem, và giữ lại để đưa vào kết quả của request.
+    pub fn warn(&self, item: &Arc<ItemInfo>, text: String) {
         self.emit(Event::Warning {
             item: Some(item.clone()),
-            text,
+            text: text.clone(),
         });
+        let mut warnings = self.warnings.lock().unwrap_or_else(PoisonError::into_inner);
+        if !warnings.contains(&text) {
+            warnings.push(text);
+        }
+    }
+
+    pub fn take_warnings(&self) -> Vec<String> {
+        std::mem::take(&mut *self.warnings.lock().unwrap_or_else(PoisonError::into_inner))
     }
 }

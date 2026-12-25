@@ -14,7 +14,7 @@ use serde_json::Value;
 use crate::{
     comments::strip_comments,
     draft::Draft,
-    event::{Event, ItemOutcome, ItemReport, ScriptCount, ScriptFailure, Source, TestReport},
+    event::{ItemOutcome, ItemReport, ScriptCount, ScriptFailure, Source, TestReport},
     host::ScriptHost,
     plan::{Step, StepScript},
     session::Session,
@@ -63,7 +63,6 @@ impl Session {
             scripts: ScriptCount::default(),
             script_errors: vec![],
             visualizer: None,
-            warnings: vec![],
         };
         let outcome = work.go().await;
         Finished {
@@ -81,7 +80,8 @@ impl Session {
                 scripts: work.scripts,
                 script_errors: work.script_errors,
                 visualizer: work.visualizer,
-                warnings: work.warnings,
+                // Request ở ngoài cùng nhận mọi lời nhắc khi nó xong, xem `Session::warnings`.
+                warnings: vec![],
                 scopes: Arc::new(work.scopes),
             },
         }
@@ -100,7 +100,6 @@ struct Work<'a> {
     scripts: ScriptCount,
     script_errors: Vec<ScriptFailure>,
     visualizer: Option<Visualizer>,
-    warnings: Vec<String>,
 }
 
 impl Work<'_> {
@@ -290,12 +289,8 @@ impl Work<'_> {
         found.into_iter().map(view::cookie).collect()
     }
 
-    fn warn(&mut self, text: String) {
-        self.session.emit(Event::Warning {
-            item: Some(self.step.info.clone()),
-            text: text.clone(),
-        });
-        self.warnings.push(text);
+    fn warn(&self, text: String) {
+        self.session.warn(&self.step.info, text);
     }
 }
 

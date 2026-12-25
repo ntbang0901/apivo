@@ -82,10 +82,7 @@ impl ScriptHost {
     }
 
     fn warn(&self, text: &str) {
-        self.session.emit(Event::Warning {
-            item: Some(self.item.clone()),
-            text: text.to_owned(),
-        });
+        self.session.warn(&self.item, text.to_owned());
     }
 
     /// File trong request do script tạo ra bị bỏ, vì script không được quyền đọc file.

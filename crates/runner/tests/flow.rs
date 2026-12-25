@@ -169,6 +169,36 @@ async fn stopping_on_failure_ends_the_whole_run() {
     }
 }
 
+/// Báo cáo của CLI và của mọi giao diện khác chỉ đọc `ItemReport`.
+#[tokio::test]
+async fn every_warning_of_a_request_is_in_its_report() {
+    let server = Server::with_replies(&json!({
+        "/a": {"headers": [["Set-Cookie", "a=1; Domain=khac.example"]]},
+        "/zip": {"headers": [["Content-Encoding", "gzip"]], "body": "không phải gzip"},
+    }));
+    let next = |name: &str| format!("pm.execution.setNextRequest('{name}');");
+    let nested = "await pm.execution.runRequest('Con');";
+    let mut unsigned = get("Con", "/zip");
+    unsigned["request"]["header"] = json!([{"key": "H", "value": "{{chưa có}}"}]);
+    unsigned["request"]["auth"] = json!({"type": "lạ", "lạ": []});
+    let items = [
+        scripted("A", "/a", &[after(&next("B"))]),
+        scripted("B", "/b", &[before(nested), after(&next("không có"))]),
+        unsigned,
+    ];
+    let ran = go(&server, &items, |options| options.iterations = Some(2)).await;
+    let reported: Vec<_> = ran
+        .reports()
+        .iter()
+        .flat_map(|report| report.warnings.clone())
+        .collect();
+    assert_eq!(reported, ran.warnings());
+    for part in ["cookie \"a\"", "gzip", "chưa có", "kiểu lạ", "\"không có\""] {
+        let count = reported.iter().filter(|text| text.contains(part)).count();
+        assert!(count >= 1, "{part}: {reported:?}");
+    }
+}
+
 #[tokio::test]
 async fn an_error_status_is_not_a_failure_by_itself() {
     let server = Server::with_replies(&json!({"/a": {"status": 500}}));
