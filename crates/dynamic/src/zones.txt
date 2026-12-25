@@ -1,0 +1,51 @@
+420;Indochina Time;Indochina Time;Asia/Ho_Chi_Minh Asia/Saigon Asia/Bangkok Asia/Phnom_Penh Asia/Vientiane
+420;Western Indonesia Time;Western Indonesia Time;Asia/Jakarta
+480;Singapore Standard Time;Singapore Standard Time;Asia/Singapore
+480;Malaysia Time;Malaysia Time;Asia/Kuala_Lumpur
+480;Philippine Standard Time;Philippine Standard Time;Asia/Manila
+480;Hong Kong Standard Time;Hong Kong Standard Time;Asia/Hong_Kong
+480;China Standard Time;China Standard Time;Asia/Shanghai
+480;Taiwan Standard Time;Taiwan Standard Time;Asia/Taipei
+540;Japan Standard Time;Japan Standard Time;Asia/Tokyo
+540;Korean Standard Time;Korean Standard Time;Asia/Seoul
+330;India Standard Time;India Standard Time;Asia/Kolkata Asia/Calcutta
+300;Pakistan Standard Time;Pakistan Standard Time;Asia/Karachi
+360;Bangladesh Standard Time;Bangladesh Standard Time;Asia/Dhaka
+345;Nepal Time;Nepal Time;Asia/Kathmandu
+390;Myanmar Time;Myanmar Time;Asia/Yangon
+240;Gulf Standard Time;Gulf Standard Time;Asia/Dubai
+180;Arabian Standard Time;Arabian Standard Time;Asia/Riyadh
+120;Israel Standard Time;Israel Daylight Time;Asia/Jerusalem
+180;Türkiye Standard Time;Türkiye Standard Time;Europe/Istanbul
+180;Moscow Standard Time;Moscow Standard Time;Europe/Moscow
+0;Greenwich Mean Time;British Summer Time;Europe/London
+0;Greenwich Mean Time;Irish Standard Time;Europe/Dublin
+0;Western European Standard Time;Western European Summer Time;Europe/Lisbon
+60;Central European Standard Time;Central European Summer Time;Europe/Paris Europe/Berlin Europe/Madrid Europe/Rome Europe/Amsterdam Europe/Brussels Europe/Vienna Europe/Zurich Europe/Stockholm Europe/Oslo Europe/Copenhagen Europe/Warsaw Europe/Prague Europe/Budapest
+120;Eastern European Standard Time;Eastern European Summer Time;Europe/Helsinki Europe/Kyiv Europe/Kiev Europe/Athens Europe/Bucharest Africa/Cairo
+120;South Africa Standard Time;South Africa Standard Time;Africa/Johannesburg
+60;West Africa Time;West Africa Time;Africa/Lagos
+180;East Africa Time;East Africa Time;Africa/Nairobi
+-300;Eastern Standard Time;Eastern Daylight Time;America/New_York America/Toronto America/Detroit
+-360;Central Standard Time;Central Daylight Time;America/Chicago
+-420;Mountain Standard Time;Mountain Daylight Time;America/Denver
+-420;Mountain Standard Time;Mountain Standard Time;America/Phoenix
+-480;Pacific Standard Time;Pacific Daylight Time;America/Los_Angeles America/Vancouver
+-540;Alaska Standard Time;Alaska Daylight Time;America/Anchorage
+-240;Atlantic Standard Time;Atlantic Daylight Time;America/Halifax
+-360;Central Standard Time;Central Standard Time;America/Mexico_City
+-300;Colombia Standard Time;Colombia Standard Time;America/Bogota
+-300;Peru Standard Time;Peru Standard Time;America/Lima
+-240;Chile Standard Time;Chile Summer Time;America/Santiago
+-180;Brasilia Standard Time;Brasilia Standard Time;America/Sao_Paulo
+-180;Argentina Standard Time;Argentina Standard Time;America/Argentina/Buenos_Aires
+-600;Hawaii-Aleutian Standard Time;Hawaii-Aleutian Standard Time;Pacific/Honolulu
+720;New Zealand Standard Time;New Zealand Daylight Time;Pacific/Auckland
+600;Australian Eastern Standard Time;Australian Eastern Daylight Time;Australia/Sydney Australia/Melbourne
+600;Australian Eastern Standard Time;Australian Eastern Standard Time;Australia/Brisbane
+570;Australian Central Standard Time;Australian Central Daylight Time;Australia/Adelaide
+480;Australian Western Standard Time;Australian Western Standard Time;Australia/Perth
+0;Coordinated Universal Time;Coordinated Universal Time;UTC Etc/UTC
+0;Greenwich Mean Time;Greenwich Mean Time;GMT
+-240;Venezuela Time;Venezuela Time;America/Caracas
+210;Iran Standard Time;Iran Standard Time;Asia/Tehran

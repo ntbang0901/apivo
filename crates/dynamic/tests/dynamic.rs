@@ -1,0 +1,220 @@
+use std::collections::{BTreeSet, HashSet};
+use std::time::{SystemTime, UNIX_EPOCH};
+
+use chrono::{DateTime, Local, TimeDelta};
+use regex::Regex;
+use s1post_dynamic::{Dynamic, all, generate};
+use serde_json::{Map, Value};
+
+const DRAWS: usize = 300;
+
+fn new(name: &str) -> String {
+    generate(name).unwrap_or_else(|| panic!("{name} không có"))
+}
+
+fn draws(name: &str) -> Vec<String> {
+    (0..DRAWS).map(|_| new(name)).collect()
+}
+
+/// Tên biến => [biểu thức chính quy, số giá trị khác nhau ít nhất trong `DRAWS` lần].
+/// Các biểu thức này đã được thử với giá trị thật của `postman-collection`. Chúng cố ý không nhận
+/// vài lỗi của nó: tên file có `_` thừa ở đầu hoặc cuối, User-Agent thiếu dấu `)`.
+fn shapes() -> Map<String, Value> {
+    serde_json::from_str(include_str!("shapes.json")).unwrap()
+}
+
+#[test]
+fn every_value_has_the_shape_postman_gives() {
+    let mut wrong = Vec::new();
+    for (name, shape) in shapes() {
+        let pattern = Regex::new(&format!("^(?:{})$", shape[0].as_str().unwrap())).unwrap();
+        let values = draws(&name);
+        if let Some(bad) = values.iter().find(|v| !pattern.is_match(v)) {
+            wrong.push(format!("{name}: {bad:?} không khớp"));
+        }
+        let distinct = values.iter().collect::<HashSet<_>>().len();
+        if distinct < shape[1].as_u64().unwrap() as usize {
+            wrong.push(format!("{name}: chỉ có {distinct} giá trị khác nhau"));
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+#[test]
+fn list_has_exactly_the_118_postman_names() {
+    let listed: Vec<&str> = all().iter().map(|d| d.name).collect();
+    let wanted: BTreeSet<String> = shapes().into_iter().map(|(name, _)| name).collect();
+    assert_eq!(listed.len(), 118);
+    assert_eq!(
+        listed
+            .iter()
+            .map(|n| n.to_string())
+            .collect::<BTreeSet<_>>(),
+        wanted
+    );
+}
+
+#[test]
+fn every_variable_has_its_own_description() {
+    let abouts: HashSet<&str> = all().iter().map(|d| d.about).collect();
+    assert_eq!(abouts.len(), 118);
+    assert!(
+        all()
+            .iter()
+            .all(|d| !d.about.trim().is_empty() && d.about.chars().count() <= 90)
+    );
+}
+
+#[test]
+fn names_must_match_exactly() {
+    for name in [
+        "",
+        "$",
+        "guid",
+        "$GUID",
+        "$guid ",
+        "$randomNothing",
+        "{{$guid}}",
+    ] {
+        assert_eq!(generate(name), None, "{name:?}");
+    }
+}
+
+#[test]
+fn timestamp_is_whole_seconds_now() {
+    let now = || {
+        SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_secs()
+    };
+    let before = now();
+    let value: u64 = new("$timestamp").parse().unwrap();
+    // Làm tròn nên có thể lớn hơn phần nguyên một đơn vị.
+    assert!((before..=now() + 1).contains(&value));
+}
+
+#[test]
+fn iso_timestamp_is_now_in_utc() {
+    let value = DateTime::parse_from_rfc3339(&new("$isoTimestamp")).unwrap();
+    assert!((Local::now().signed_duration_since(value)).abs() < TimeDelta::seconds(5));
+}
+
+#[test]
+fn random_int_reaches_both_ends() {
+    let seen: HashSet<u32> = (0..30_000)
+        .map(|_| new("$randomInt").parse().unwrap())
+        .collect();
+    assert!(seen.contains(&0) && seen.contains(&1000));
+    assert!(seen.iter().all(|n| *n <= 1000));
+}
+
+#[test]
+fn dates_stay_in_their_window() {
+    let age = |name: &str| -> Vec<TimeDelta> {
+        draws(name)
+            .iter()
+            .map(|text| {
+                let bare = text.split(" (").next().unwrap();
+                let at = DateTime::parse_from_str(bare, "%a %b %d %Y %H:%M:%S GMT%z").unwrap();
+                Local::now().signed_duration_since(at)
+            })
+            .collect()
+    };
+    let (zero, day, year) = (TimeDelta::zero(), TimeDelta::days(1), TimeDelta::days(366));
+    assert!(
+        age("$randomDatePast")
+            .iter()
+            .all(|a| *a > zero && *a < year)
+    );
+    assert!(
+        age("$randomDatePast")
+            .iter()
+            .any(|a| *a > TimeDelta::days(180))
+    );
+    assert!(
+        age("$randomDateFuture")
+            .iter()
+            .all(|a| *a < zero && *a > -year)
+    );
+    assert!(
+        age("$randomDateRecent")
+            .iter()
+            .all(|a| *a >= zero && *a <= day + TimeDelta::seconds(5))
+    );
+}
+
+#[test]
+fn coordinates_and_prices_stay_in_range() {
+    for (name, low, high) in [
+        ("$randomLatitude", -90.0, 90.0),
+        ("$randomLongitude", -180.0, 180.0),
+        ("$randomPrice", 0.0, 1000.0),
+    ] {
+        let values: Vec<f64> = draws(name).iter().map(|v| v.parse().unwrap()).collect();
+        assert!(values.iter().all(|v| (low..=high).contains(v)), "{name}");
+        // Phải trải gần hết khoảng, không chỉ nằm trong khoảng.
+        let spread = values.iter().copied().fold(f64::MIN, f64::max)
+            - values.iter().copied().fold(f64::MAX, f64::min);
+        assert!(spread > (high - low) * 0.8, "{name}: {spread}");
+    }
+}
+
+/// ISO 13616: chuyển bốn ký tự đầu ra sau, chữ thành số, chia 97 dư 1.
+#[test]
+fn iban_check_digits_are_valid() {
+    for iban in draws("$randomBankAccountIban") {
+        let remainder = iban[4..]
+            .chars()
+            .chain(iban[..4].chars())
+            .fold(0, |sum, c| {
+                let digit = c.to_digit(36).unwrap();
+                (sum * if digit > 9 { 100 } else { 10 } + digit) % 97
+            });
+        assert_eq!(remainder, 1, "{iban}");
+        assert!((15..=31).contains(&iban.len()));
+    }
+}
+
+/// Người dùng hay đặt `"name": "{{$randomFullName}}"` trong body JSON.
+#[test]
+fn values_do_not_break_a_json_string() {
+    for Dynamic { name, .. } in all() {
+        if matches!(
+            *name,
+            "$randomLoremParagraphs" | "$randomLoremText" | "$randomLoremLines"
+        ) {
+            continue;
+        }
+        for value in draws(name) {
+            assert_eq!(
+                serde_json::to_string(&value).unwrap(),
+                format!("\"{value}\""),
+                "{name}"
+            );
+        }
+    }
+}
+
+#[test]
+fn threads_never_share_a_random_sequence() {
+    let guids: Vec<Vec<String>> = std::thread::scope(|scope| {
+        let workers: Vec<_> = (0..8)
+            .map(|_| scope.spawn(|| (0..2_000).map(|_| new("$guid")).collect()))
+            .collect();
+        workers.into_iter().map(|w| w.join().unwrap()).collect()
+    });
+    let distinct: HashSet<&String> = guids.iter().flatten().collect();
+    assert_eq!(distinct.len(), 16_000);
+}
+
+/// Người dùng tạo tài khoản bằng `{{$randomEmail}}` trong vòng lặp; trùng là server báo lỗi.
+/// Trong 20.000 lần, Postman trùng khoảng 20 email và 70 tên đăng nhập.
+#[test]
+fn accounts_rarely_collide() {
+    for (name, most) in [("$randomEmail", 120), ("$randomUserName", 300)] {
+        let distinct: HashSet<String> = (0..20_000).map(|_| new(name)).collect();
+        let repeated = 20_000 - distinct.len();
+        assert!(repeated <= most, "{name}: trùng {repeated} lần");
+    }
+}
