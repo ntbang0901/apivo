@@ -315,6 +315,7 @@
     }
    ]
   },
+  "newman": "Newman 6.2.3 không có sẵn URL nên giữ lại giá trị đã gán",
   "expected": {
    "requests": [
     {
@@ -374,6 +375,7 @@
     }
    ]
   },
+  "newman": "Newman 6.2.3 làm mất biến gán trước khi script lỗi",
   "expected": {
    "requests": [
     {

@@ -31,17 +31,23 @@ export default [
     get('a', { test: "last = pm.response; read = () => pm.response.json().path;" }),
     get('b', { test: "console.log(last.json().path, read(), pm.response.json().path, last === pm.response);" }),
   ),
-  flow(
-    'gán đè tên có sẵn thì script sau nhận lại bản gốc, biến tự đặt thì còn',
-    get('a', { prerequest: ["JSON = 1; Math = 2; Promise = 3; setTimeout = 4; Buffer = 5; URL = 6; pm = 7; postman = 8; tests = 9; _ = 10; moment = 11;", "delete globalThisIsNot; gone = 1; delete gone; later = 1;"] }),
-    get('b', { prerequest: "console.log([JSON, Math, Promise, setTimeout, Buffer, URL, pm, postman, tests, _].map((it) => typeof it).join(), moment, typeof gone, later);" }),
-  ),
-  flow(
-    'biến gán trước khi script lỗi hay bị bỏ qua vẫn còn',
-    get('a', { prerequest: "first = 1; throw new Error('hỏng');" }),
-    get('b', { prerequest: "second = 2; pm.execution.skipRequest();" }),
-    get('c', { prerequest: "console.log(first, second);" }),
-  ),
+  {
+    ...flow(
+      'gán đè tên có sẵn thì script sau nhận lại bản gốc, biến tự đặt thì còn',
+      get('a', { prerequest: ["JSON = 1; Math = 2; Promise = 3; setTimeout = 4; Buffer = 5; URL = 6; pm = 7; postman = 8; tests = 9; _ = 10; moment = 11;", "delete globalThisIsNot; gone = 1; delete gone; later = 1;"] }),
+      get('b', { prerequest: "console.log([JSON, Math, Promise, setTimeout, Buffer, URL, pm, postman, tests, _].map((it) => typeof it).join(), moment, typeof gone, later);" }),
+    ),
+    newman: 'Newman 6.2.3 không có sẵn URL nên giữ lại giá trị đã gán',
+  },
+  {
+    ...flow(
+      'biến gán trước khi script lỗi hay bị bỏ qua vẫn còn',
+      get('a', { prerequest: "first = 1; throw new Error('hỏng');" }),
+      get('b', { prerequest: "second = 2; pm.execution.skipRequest();" }),
+      get('c', { prerequest: "console.log(first, second);" }),
+    ),
+    newman: 'Newman 6.2.3 làm mất biến gán trước khi script lỗi',
+  },
   flow(
     'this ở ngoài cùng không phải là nơi chứa biến toàn cục',
     get('a', { prerequest: "this.mine = 1; console.log(typeof mine, typeof this.pm, typeof this.JSON); (function () { this.shared = 2; })(); console.log(shared);" }),

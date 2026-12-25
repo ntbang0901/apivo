@@ -1,7 +1,8 @@
 // Intl và các hàm toLocale… với tiếng Việt, tiếng Anh, và những ngôn ngữ chỉ viết bằng số.
 import { script } from '../helpers.mjs';
 
-const one = (name, ...exec) => ({ name, newman: 'Newman 6.2.3 không có Intl', collection: { item: [{ name: 'A', event: [script('test', ...exec)], request: '__BASE__/a' }] } });
+const shared = (name, ...exec) => ({ name, collection: { item: [{ name: 'A', event: [script('test', ...exec)], request: '__BASE__/a' }] } });
+const one = (...given) => ({ ...shared(...given), newman: 'Newman 6.2.3 không có Intl' });
 const AT = 'const at = new Date(Date.UTC(2024, 6, 5, 20, 4, 9, 87)); const early = new Date(Date.UTC(2024, 0, 1, 1, 5, 7));';
 const LOCALES = "['en-US', 'en-GB', 'en-CA', 'en-IN', 'vi-VN', 'vi']";
 
@@ -23,7 +24,7 @@ export default [
     `console.log(new Intl.DateTimeFormat('vi-VN', { dateStyle: 'long', timeStyle: 'long', timeZone: 'Asia/Ho_Chi_Minh' }).formatToParts(at)); console.log(new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', fractionalSecondDigits: 3, hour12: false }).formatToParts(at).filter((part) => part.type !== 'literal'));`,
     "console.log(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: 'numeric', day: 'numeric' }).resolvedOptions(), new Intl.DateTimeFormat('en', { timeStyle: 'short', timeZone: 'UTC' }).resolvedOptions());",
   ),
-  one(
+  shared(
     'tên múi giờ',
     AT,
     `for (const timeZone of ['UTC', 'Asia/Ho_Chi_Minh', 'America/New_York', 'Europe/London', 'Asia/Kolkata', '+07:00', '-0330']) console.log(timeZone, ['en-US', 'en-GB', 'en-IN', 'vi'].map((locale) => ['short', 'shortOffset', 'longOffset'].map((timeZoneName) => at.toLocaleTimeString(locale, { timeZone, timeZoneName }))), at.toLocaleString('en-US', { timeZone, timeZoneName: 'long' }));`,
