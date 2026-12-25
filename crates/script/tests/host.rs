@@ -6,7 +6,7 @@ use std::{collections::HashMap, sync::Mutex};
 
 use s1post_script::{TestStatus, VaultCall};
 use serde_json::json;
-use support::{BASE, FakeHost, before_request, error_of, response, run, run_with, script};
+use support::{BASE, FakeHost, before_request, error_of, response, run, run_with, scope, script};
 
 #[tokio::test]
 async fn vault() {
@@ -55,8 +55,55 @@ async fn run_request() {
     assert_eq!(error_of(&outcome), "");
     assert_eq!(host.printed(), "201 t\nnull\nTypeError\nnull 201");
     let ran = host.ran.lock().unwrap();
-    assert_eq!(json!(ran[0].1), json!({ "user": "a", "n": 1 }));
+    assert_eq!(json!(ran[0].variables), json!({ "user": "a", "n": 1 }));
     assert_eq!(ran.len(), 3);
+}
+
+#[tokio::test]
+async fn nested_request_shares_its_variables_with_the_script() {
+    let host = FakeHost {
+        on_run: Some(|scopes| {
+            scopes.environment.set("token", "mới");
+            scopes.environment.values.retain(|known| known.key != "cũ");
+            scopes.local.set("riêng", "x");
+        }),
+        ..FakeHost::replying("Đăng nhập", 200, "{}")
+    };
+    let mut script = script(
+        "pm.environment.set('trước', 1); pm.variables.set('cục bộ', 2);
+         const running = pm.execution.runRequest('Đăng nhập');
+         pm.environment.set('trong lúc chờ', 3);
+         console.log(pm.environment.has('token'));
+         await running;
+         console.log(pm.environment.get('token'), pm.environment.has('cũ'), pm.variables.has('riêng'));",
+    );
+    script.context.scopes.environment = scope(&[("cũ", json!("a")), ("giữ", json!("b"))]);
+    let (outcome, host) = run_with(script, host).await;
+    assert_eq!(error_of(&outcome), "");
+    assert_eq!(host.printed(), "false\nmới false false");
+
+    let ran = host.ran.lock().unwrap();
+    let seen = &ran[0].scopes;
+    assert_eq!(seen.environment.get("trước"), Some(&json!(1)));
+    assert_eq!(seen.environment.get("giữ"), Some(&json!("b")));
+    assert_eq!(seen.local.get("cục bộ"), Some(&json!(2)));
+
+    let environment = &outcome.scopes.environment;
+    let names: Vec<_> = environment.values.iter().map(|v| v.key.as_str()).collect();
+    assert_eq!(names, ["giữ", "trước", "trong lúc chờ", "token"]);
+    assert!(outcome.scopes.local.get("riêng").is_none());
+}
+
+#[tokio::test]
+async fn variables_changed_before_a_nested_failure_are_kept() {
+    let host = FakeHost {
+        on_run: Some(|scopes| scopes.globals.set("đã chạy", true)),
+        ..FakeHost::default()
+    };
+    let source = "try { await pm.execution.runRequest('hỏng'); } catch (e) { console.log(e.message, e.code); }";
+    let (outcome, host) = run_with(script(source), host).await;
+    assert_eq!(host.printed(), "không kết nối được ECONNREFUSED");
+    assert_eq!(outcome.scopes.globals.get("đã chạy"), Some(&json!(true)));
 }
 
 #[tokio::test]

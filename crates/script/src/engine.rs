@@ -101,7 +101,14 @@ impl Engine {
             .name("s1post-script".into())
             .stack_size(config.stack_limit + STACK_MARGIN)
             .spawn(move || {
-                let session = Session::new(host, control, config.dynamic.clone(), runtime, sender);
+                let session = Session::new(
+                    host,
+                    control,
+                    config.dynamic.clone(),
+                    script.context.scopes.clone(),
+                    runtime,
+                    sender,
+                );
                 let outcome = run::run(Job {
                     config,
                     script,

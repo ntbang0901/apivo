@@ -9,10 +9,12 @@ use std::{
 };
 
 use bytes::Bytes;
+use s1post_core::Scopes;
+use serde_json::{Value, json};
 use tokio::{runtime::Handle, task::JoinSet};
 
 use crate::{
-    CookieView, DynamicVariables, Host, HostError, SendReply, TestResult, TestStatus,
+    CookieView, DynamicVariables, Host, HostError, RunCall, SendReply, TestResult, TestStatus,
     control::Control,
     memory::Budget,
     timers::Timers,
@@ -30,7 +32,12 @@ pub(crate) enum Message {
 }
 
 pub(crate) enum Reply {
-    Response(Option<Box<SendReply>>),
+    Response(Box<SendReply>),
+    Run {
+        reply: Result<Option<Box<SendReply>>, HostError>,
+        /// Request con có thể đã đổi biến cả khi nó hỏng.
+        changes: Value,
+    },
     Cookies(Vec<CookieView>),
     Vault(Option<String>),
 }
@@ -43,6 +50,8 @@ pub(crate) struct Session {
     pub control: Arc<Control>,
     pub memory: Rc<Budget>,
     pub dynamic: DynamicVariables,
+    /// Biến lúc script bắt đầu.
+    pub scopes: Scopes,
     pub timers: RefCell<Timers>,
     pub tests: RefCell<Vec<TestResult>>,
     bodies: RefCell<Bodies>,
@@ -59,6 +68,7 @@ impl Session {
         host: Arc<dyn Host>,
         control: Arc<Control>,
         dynamic: DynamicVariables,
+        scopes: Scopes,
         runtime: Handle,
         sender: Sender<Message>,
     ) -> Self {
@@ -67,6 +77,7 @@ impl Session {
             control,
             memory: Rc::default(),
             dynamic,
+            scopes,
             timers: RefCell::default(),
             tests: RefCell::default(),
             bodies: RefCell::default(),
@@ -137,7 +148,7 @@ impl Session {
 
     /// Bắt đầu một việc bên ngoài. Kết quả về sau qua [`Message::Reply`] mang cùng số này.
     pub(crate) fn call(&self, kind: &str, payload: &str) -> serde_json::Result<u32> {
-        let call = Call::parse(kind, payload)?;
+        let call = Call::parse(kind, payload, &self.scopes)?;
         let id = self.calls.get();
         self.calls.set(id + 1);
         self.pending.set(self.pending.get() + 1);
@@ -157,16 +168,26 @@ impl Session {
     /// Kết quả ở dạng mà JavaScript nhận: có thành công không, và JSON.
     pub(crate) fn accept(&self, reply: Result<Reply, HostError>) -> (bool, String) {
         self.pending.set(self.pending.get().saturating_sub(1));
-        match reply {
+        let (is_ok, value) = match reply {
             Err(error) => (false, wire::host_error(&error)),
-            Ok(Reply::Response(None)) => (true, "null".into()),
-            Ok(Reply::Response(Some(reply))) => {
-                let body = self.keep_body(reply.response.body.clone());
-                (true, wire::reply(&reply.response, &reply.cookies, body))
+            Ok(Reply::Response(reply)) => (true, self.show(&reply)),
+            Ok(Reply::Run { reply, changes }) => {
+                let error = reply.as_ref().err().map(wire::host_error);
+                let reply = reply.ok().flatten().map(|reply| self.show(&reply));
+                (
+                    true,
+                    json!({ "reply": reply, "error": error, "changes": changes }),
+                )
             }
-            Ok(Reply::Cookies(cookies)) => (true, serde_json::json!(cookies).to_string()),
-            Ok(Reply::Vault(value)) => (true, serde_json::json!(value).to_string()),
-        }
+            Ok(Reply::Cookies(cookies)) => (true, json!(cookies)),
+            Ok(Reply::Vault(value)) => (true, json!(value)),
+        };
+        (is_ok, value.to_string())
+    }
+
+    fn show(&self, reply: &SendReply) -> Value {
+        let body = self.keep_body(reply.response.body.clone());
+        wire::reply(&reply.response, &reply.cookies, body)
     }
 }
 
@@ -206,17 +227,26 @@ impl Drop for Answer {
 }
 
 enum Call {
-    Send(serde_json::Value),
-    Run(RunPayload),
+    Send(Value),
+    Run(RunCall),
     Cookies(CookiePayload),
     Vault(VaultPayload),
 }
 
 impl Call {
-    fn parse(kind: &str, payload: &str) -> serde_json::Result<Self> {
+    fn parse(kind: &str, payload: &str, scopes: &Scopes) -> serde_json::Result<Self> {
         Ok(match kind {
             "send" => Self::Send(wire::parse(payload)?),
-            "run" => Self::Run(wire::parse(payload)?),
+            "run" => {
+                let payload: RunPayload = wire::parse(payload)?;
+                let mut scopes = scopes.clone();
+                payload.scopes.apply(&mut scopes);
+                Self::Run(RunCall {
+                    name_or_id: payload.request,
+                    variables: payload.variables,
+                    scopes,
+                })
+            }
             "cookies" => Self::Cookies(wire::parse(payload)?),
             _ => Self::Vault(wire::parse(payload)?),
         })
@@ -224,11 +254,14 @@ impl Call {
 
     async fn run(self, host: &dyn Host) -> Result<Reply, HostError> {
         Ok(match self {
-            Self::Send(request) => {
-                Reply::Response(Some(Box::new(host.send_request(request).await?)))
-            }
-            Self::Run(RunPayload { request, variables }) => {
-                Reply::Response(host.run_request(request, variables).await?.map(Box::new))
+            Self::Send(request) => Reply::Response(Box::new(host.send_request(request).await?)),
+            Self::Run(call) => {
+                let before = call.scopes.clone();
+                let after = host.run_request(call).await;
+                Reply::Run {
+                    changes: wire::scope_changes(&before, &after.scopes),
+                    reply: after.reply.map(|reply| reply.map(Box::new)),
+                }
             }
             Self::Cookies(call) => Reply::Cookies(host.cookies(call.into()).await?),
             Self::Vault(call) => Reply::Vault(host.vault(call.into()).await?),

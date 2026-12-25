@@ -13,16 +13,17 @@ function createHost(native) {
     if (!caller) return;
     waiting.delete(id);
     const value = JSON.parse(json);
-    if (ok) {
-      caller.resolve(value);
-      return;
-    }
-    const error = new Error(value.message);
-    if (value.code) error.code = value.code;
-    caller.reject(error);
+    if (ok) caller.resolve(value);
+    else caller.reject(toError(value));
   }
 
   return { call, settle };
+}
+
+function toError({ message, code }) {
+  const error = new Error(message);
+  if (code) error.code = code;
+  return error;
 }
 
 // Hàm của Postman nhận callback(lỗi, kết quả), hoặc trả về Promise khi không có callback.
@@ -35,4 +36,4 @@ function withCallback(promise, callback) {
   return undefined;
 }
 
-module.exports = { createHost, withCallback };
+module.exports = { createHost, toError, withCallback };

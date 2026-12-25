@@ -2,6 +2,7 @@
 
 use std::{
     cell::RefCell,
+    mem,
     rc::Rc,
     sync::{Arc, mpsc::Receiver},
     time::{Duration, Instant},
@@ -97,7 +98,7 @@ pub(crate) fn run(job: Job) -> Outcome {
 
     let mut tests = session.tests.take();
     tests.sort_by_key(|test| test.index);
-    finished.apply_scopes(&mut script.context.scopes);
+    mem::take(&mut finished.scopes).apply(&mut script.context.scopes);
     Outcome {
         request: finished.request.take().unwrap_or(script.context.request),
         scopes: script.context.scopes,

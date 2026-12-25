@@ -3,6 +3,7 @@
 use std::fmt;
 
 use async_trait::async_trait;
+use s1post_core::Scopes;
 use serde_json::{Map, Value};
 
 use crate::{CookieView, ResponseView, TestResult};
@@ -31,12 +32,8 @@ pub trait Host: Send + Sync {
     /// `pm.sendRequest`. `request` ở dạng JSON v2.1.
     async fn send_request(&self, request: Value) -> Result<SendReply, HostError>;
 
-    /// `pm.execution.runRequest`. `None` khi request đó tự bỏ qua.
-    async fn run_request(
-        &self,
-        name_or_id: String,
-        variables: Map<String, Value>,
-    ) -> Result<Option<SendReply>, HostError>;
+    /// `pm.execution.runRequest`.
+    async fn run_request(&self, call: RunCall) -> RunReply;
 
     async fn cookies(&self, call: CookieCall) -> Result<Vec<CookieView>, HostError>;
 
@@ -48,6 +45,24 @@ pub trait Host: Send + Sync {
 pub struct SendReply {
     pub response: ResponseView,
     pub cookies: Vec<CookieView>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct RunCall {
+    pub name_or_id: String,
+    /// Biến chỉ dành cho lần gọi này, thắng mọi biến khác.
+    pub variables: Map<String, Value>,
+    /// Biến tại lúc gọi, gồm cả những gì script vừa đặt.
+    pub scopes: Scopes,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct RunReply {
+    /// `None` khi request đó tự bỏ qua.
+    pub reply: Result<Option<SendReply>, HostError>,
+    /// Biến sau khi request đó chạy xong. Script đang gọi thấy thay đổi ở environment, collection và
+    /// globals. Biến cục bộ của request con không lan ra ngoài.
+    pub scopes: Scopes,
 }
 
 /// Các lệnh của `pm.cookies.jar()`. Lệnh đọc và ghi trả về cookie liên quan, lệnh xóa trả về rỗng.

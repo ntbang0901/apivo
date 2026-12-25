@@ -1,6 +1,8 @@
 //! JSON đi qua lại giữa Rust và JavaScript.
 
-use s1post_core::{Headers, Scopes, Variable};
+use std::collections::BTreeMap;
+
+use s1post_core::{Headers, Scope, Scopes, Variable};
 use serde::{Deserialize, de::DeserializeOwned};
 use serde_json::{Map, Value, json};
 
@@ -101,12 +103,40 @@ fn headers(headers: &Headers) -> Vec<Value> {
         .collect()
 }
 
-pub(crate) fn reply(view: &ResponseView, cookies: &[CookieView], body: u32) -> String {
-    json!({ "response": response(view, body), "cookies": cookies }).to_string()
+pub(crate) fn reply(view: &ResponseView, cookies: &[CookieView], body: u32) -> Value {
+    json!({ "response": response(view, body), "cookies": cookies })
 }
 
-pub(crate) fn host_error(error: &HostError) -> String {
-    json!({ "message": error.message, "code": error.code }).to_string()
+pub(crate) fn host_error(error: &HostError) -> Value {
+    json!({ "message": error.message, "code": error.code })
+}
+
+/// Những biến mà request con đã đổi. Chỉ đưa phần khác nhau, để không đè lên thứ script đặt trong lúc chờ.
+pub(crate) fn scope_changes(before: &Scopes, after: &Scopes) -> Value {
+    fn active(scope: &Scope) -> BTreeMap<&str, &Variable> {
+        let used = scope.values.iter().filter(|variable| !variable.disabled);
+        used.map(|variable| (&*variable.key, variable)).collect()
+    }
+    let mut changes = Map::new();
+    for (name, before, after) in [
+        ("environment", &before.environment, &after.environment),
+        ("collection", &before.collection, &after.collection),
+        ("globals", &before.globals, &after.globals),
+    ] {
+        let (before, after) = (active(before), active(after));
+        let is_new = |(key, variable): &(&&str, &&Variable)| before.get(*key) != Some(*variable);
+        let set: Vec<_> = after
+            .iter()
+            .filter(is_new)
+            .map(|(_, value)| value)
+            .collect();
+        let is_gone = |key: &&&str| !after.contains_key(**key);
+        let unset: Vec<_> = before.keys().filter(is_gone).collect();
+        if !set.is_empty() || !unset.is_empty() {
+            changes.insert(name.into(), json!({ "set": set, "unset": unset }));
+        }
+    }
+    Value::Object(changes)
 }
 
 #[derive(Deserialize)]
@@ -114,6 +144,8 @@ pub(crate) struct RunPayload {
     pub request: String,
     #[serde(default)]
     pub variables: Map<String, Value>,
+    #[serde(default)]
+    pub scopes: ChangedScopes,
 }
 
 #[derive(Deserialize)]
@@ -177,7 +209,7 @@ impl From<ErrorPayload> for ScriptError {
 #[derive(Default, Deserialize)]
 #[serde(default)]
 pub(crate) struct Finished {
-    scopes: ChangedScopes,
+    pub scopes: ChangedScopes,
     pub request: Option<Value>,
     next: Option<NextPayload>,
     visualizer: Option<VisualizerPayload>,
@@ -186,7 +218,7 @@ pub(crate) struct Finished {
 
 #[derive(Default, Deserialize)]
 #[serde(default)]
-struct ChangedScopes {
+pub(crate) struct ChangedScopes {
     local: Option<Vec<Variable>>,
     data: Option<Vec<Variable>>,
     environment: Option<Vec<Variable>>,
@@ -208,22 +240,23 @@ struct VisualizerPayload {
     options: Value,
 }
 
-impl Finished {
-    pub(crate) fn apply_scopes(&mut self, scopes: &mut Scopes) {
-        let changed = std::mem::take(&mut self.scopes);
+impl ChangedScopes {
+    pub(crate) fn apply(self, scopes: &mut Scopes) {
         for (scope, values) in [
-            (&mut scopes.local, changed.local),
-            (&mut scopes.data, changed.data),
-            (&mut scopes.environment, changed.environment),
-            (&mut scopes.collection, changed.collection),
-            (&mut scopes.globals, changed.globals),
+            (&mut scopes.local, self.local),
+            (&mut scopes.data, self.data),
+            (&mut scopes.environment, self.environment),
+            (&mut scopes.collection, self.collection),
+            (&mut scopes.globals, self.globals),
         ] {
             if let Some(values) = values {
                 scope.values = values;
             }
         }
     }
+}
 
+impl Finished {
     pub(crate) fn next_request(&mut self) -> Option<NextRequest> {
         let next = self.next.take()?;
         Some(next.to.map_or(NextRequest::Stop, NextRequest::Go))

@@ -13,10 +13,10 @@ use std::{
 use async_trait::async_trait;
 use bytes::Bytes;
 use s1post_script::{
-    CookieCall, CookieView, Engine, EngineConfig, Host, HostError, LogLevel, Outcome, Script,
-    SendReply, TestStatus, VaultCall,
+    CookieCall, CookieView, Engine, EngineConfig, Host, HostError, LogLevel, Outcome, RunCall,
+    RunReply, Script, SendReply, TestStatus, VaultCall,
 };
-use serde_json::{Map, Value, json};
+use serde_json::{Value, json};
 use support::{BASE, FakeHost, engine, error_of, response, run, run_with, script};
 use tokio::sync::oneshot;
 
@@ -460,11 +460,7 @@ impl Host for SlowHost {
         })
     }
 
-    async fn run_request(
-        &self,
-        _: String,
-        _: Map<String, Value>,
-    ) -> Result<Option<SendReply>, HostError> {
+    async fn run_request(&self, _: RunCall) -> RunReply {
         panic!("host hỏng");
     }
 

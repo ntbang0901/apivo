@@ -41,7 +41,7 @@ function createPm({ input, native, host, tests, scopes, state }) {
   lazy(pm, 'cookies', () => createCookies(input.cookies, host));
   lazy(pm, 'visualizer', () => createVisualizer(state));
   lazy(pm, 'sendRequest', () => createSender(host, () => pm));
-  lazy(pm, 'execution', () => createExecution({ input, native, host, state }));
+  lazy(pm, 'execution', () => createExecution({ input, native, host, scopes, state }));
   lazy(pm, 'expect', () => chai().expect);
   constant(pm, 'require', (name) => {
     throw new Error(`pm.require chưa hỗ trợ gói ngoài: "${name}". Các thư viện có sẵn thì gọi bằng require().`);
@@ -50,13 +50,16 @@ function createPm({ input, native, host, tests, scopes, state }) {
   return pm;
 }
 
-function createExecution({ input, native, host, state }) {
+function createExecution({ input, native, host, scopes, state }) {
   const execution = {
     setNextRequest(request) {
       if (request === undefined) return;
       state.next = { to: request === null ? null : String(request) };
     },
-    runRequest: createRunner(host),
+    runRequest: createRunner(host, {
+      read: () => require('#outcome').changedScopes(scopes, input),
+      apply: (changes) => applyChanges(scopes, changes),
+    }),
   };
   if (input.info.eventName === 'prerequest') {
     execution.skipRequest = () => {
@@ -71,6 +74,14 @@ function createExecution({ input, native, host, state }) {
     return path;
   });
   return execution;
+}
+
+function applyChanges(scopes, changes) {
+  for (const [name, { set, unset }] of Object.entries(changes)) {
+    const scope = scopes.get(name);
+    for (const { key, value, type } of set) scope.set(key, value, type);
+    for (const key of unset) scope.unset(key);
+  }
 }
 
 const SCOPE_NAMES = ['data', 'environment', 'collection', 'globals'];

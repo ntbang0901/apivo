@@ -5,7 +5,7 @@ const { PostmanUrl } = require('#sdk/url');
 const { PostmanRequestBody } = require('#sdk/body');
 const { plain } = require('#sdk/property');
 const { hostBody } = require('#bytes');
-const { withCallback } = require('#host');
+const { toError, withCallback } = require('#host');
 
 function toResponse(view) {
   return new PostmanResponse({
@@ -55,11 +55,15 @@ function createSender(host, chain) {
   };
 }
 
-function createRunner(host) {
+// `pm.execution.runRequest`. Request con dùng biến của script này, và script thấy ngay những biến nó đã đổi.
+function createRunner(host, variables) {
   return (id, options, callback) => {
     const run = async () => {
       if (typeof id !== 'string' || !id) throw new TypeError('pm.execution.runRequest() cần ID hoặc tên của request');
-      const reply = await host.call('run', { request: id, variables: options?.variables ?? {} });
+      const call = { request: id, variables: options?.variables ?? {}, scopes: variables.read() };
+      const { reply, error, changes } = await host.call('run', call);
+      variables.apply(changes);
+      if (error) throw toError(error);
       return reply ? toResponse(reply.response) : null;
     };
     return withCallback(run(), typeof options === 'function' ? options : callback);

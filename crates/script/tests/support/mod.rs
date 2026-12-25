@@ -12,9 +12,9 @@ use bytes::Bytes;
 use s1post_core::{Headers, Scope, Scopes, Variable};
 use s1post_script::{
     Context, CookieCall, CookieView, Engine, EngineConfig, Host, HostError, LogLevel, Outcome,
-    Phase, ResponseView, Script, SendReply, TestResult, VaultCall,
+    Phase, ResponseView, RunCall, RunReply, Script, SendReply, TestResult, VaultCall,
 };
-use serde_json::{Map, Value, json};
+use serde_json::{Value, json};
 
 /// Phần gốc của mọi địa chỉ trả lời được.
 pub const BASE: &str = "http://127.0.0.1:4242";
@@ -24,7 +24,9 @@ pub struct FakeHost {
     pub console: Mutex<Vec<(LogLevel, Vec<Value>)>>,
     pub tests: Mutex<Vec<TestResult>>,
     pub sent: Mutex<Vec<Value>>,
-    pub ran: Mutex<Vec<(String, Map<String, Value>)>>,
+    pub ran: Mutex<Vec<RunCall>>,
+    /// Biến mà request con đổi khi chạy.
+    pub on_run: Option<fn(&mut Scopes)>,
     pub jar: Mutex<Vec<CookieView>>,
     pub vault: Mutex<HashMap<String, String>>,
     /// Theo đường dẫn, không có phần truy vấn.
@@ -127,17 +129,25 @@ impl Host for FakeHost {
         })
     }
 
-    async fn run_request(
-        &self,
-        name_or_id: String,
-        variables: Map<String, Value>,
-    ) -> Result<Option<SendReply>, HostError> {
-        let reply = self.replies.get(&name_or_id).cloned();
-        self.ran.lock().unwrap().push((name_or_id, variables));
-        Ok(reply.map(|response| SendReply {
-            response,
-            cookies: vec![],
-        }))
+    async fn run_request(&self, call: RunCall) -> RunReply {
+        let mut scopes = call.scopes.clone();
+        if let Some(change) = self.on_run {
+            change(&mut scopes);
+        }
+        let reply = self.replies.get(&call.name_or_id).cloned();
+        let reply = if call.name_or_id == "hỏng" {
+            Err(HostError {
+                code: Some("ECONNREFUSED".into()),
+                message: "không kết nối được".into(),
+            })
+        } else {
+            Ok(reply.map(|response| SendReply {
+                response,
+                cookies: vec![],
+            }))
+        };
+        self.ran.lock().unwrap().push(call);
+        RunReply { reply, scopes }
     }
 
     async fn cookies(&self, call: CookieCall) -> Result<Vec<CookieView>, HostError> {
