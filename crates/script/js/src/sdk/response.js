@@ -91,8 +91,10 @@ class PostmanResponse extends PostmanProperty {
   }
 
   size() {
+    // Response của HEAD ghi cỡ của body mà nó không gửi.
+    const received = this.bodySize();
     const length = Number(this.headers.get('content-length'));
-    const body = this.headers.has('content-length') && Number.isFinite(length) ? length : this.bodySize();
+    const body = received && this.headers.has('content-length') && Number.isFinite(length) ? length : received;
     const line = `HTTP/1.1 ${this.code} ${this.reason()}\r\n\r\n`;
     const header = byteLength(line) + this.headers.contentSize();
     return { body, header, total: body + header };

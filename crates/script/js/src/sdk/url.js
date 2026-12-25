@@ -153,7 +153,8 @@ class PostmanUrl extends PropertyBase {
     let out = '';
     if (this.protocol) out += `${this.protocol}://`;
     else if (forceProtocol) out += 'http://';
-    if (this.auth?.user) out += this.auth.user + (this.auth.password ? `:${this.auth.password}` : '') + '@';
+    const password = this.auth?.password ?? undefined;
+    if (this.auth?.user) out += this.auth.user + (password === undefined ? '' : `:${password}`) + '@';
     if (this.host) out += this.getHost();
     if (this.port) out += `:${this.port}`;
     if (this.path) out += this.getPath(unresolved);

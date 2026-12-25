@@ -350,9 +350,11 @@ impl Work<'_> {
         };
         let mut missing = vec![];
         let mut resolved = def.resolve(&variables, &mut missing);
-        strip_json_comments(&mut resolved);
-        self.request = view::request(&resolved, None);
         let sends_body = sends_body(&resolved.method, settings);
+        if sends_body {
+            strip_json_comments(&mut resolved);
+        }
+        self.request = view::request(&resolved, None);
         let missing = missing_in_use(&resolved, sends_body, missing);
         if !missing.is_empty() {
             let text = format!("biến chưa khai báo: {}", missing.join(", "));

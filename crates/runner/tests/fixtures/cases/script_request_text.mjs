@@ -28,4 +28,19 @@ export default [
   path('biến đường dẫn rỗng', ':id', [{ key: 'id', value: '' }]),
   path('biến đường dẫn trùng tên', ':id', [{ key: 'id', value: '1' }, { key: 'id', value: '2' }]),
   path('biến đường dẫn chưa khai báo', ':id', []),
+  {
+    name: 'mật khẩu trống trong URL, và chú thích JSON của body không được gửi',
+    collection: {
+      item: [
+        {
+          name: 'a',
+          event: [
+            script('prerequest', "const { protocol, host, port } = new (require('postman-collection').Url)('__BASE__'); pm.request.url = `http://khoa:@${host.join('.')}:${port}/a`;"),
+            script('test', 'console.log(pm.request.url.toString(), pm.request.body.raw);'),
+          ],
+          request: { method: 'GET', url: '__BASE__/a', body: { mode: 'raw', raw: '/* x */ {}', options: { raw: { language: 'json' } } } },
+        },
+      ],
+    },
+  },
 ];

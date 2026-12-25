@@ -326,5 +326,54 @@
    "environment": [],
    "globals": []
   }
+ },
+ {
+  "name": "mật khẩu trống trong URL, và chú thích JSON của body không được gửi",
+  "collection": {
+   "item": [
+    {
+     "name": "a",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "exec": [
+         "const { protocol, host, port } = new (require('postman-collection').Url)('__BASE__'); pm.request.url = `http://khoa:@${host.join('.')}:${port}/a`;"
+        ]
+       }
+      },
+      {"listen":"test","script":{"exec":["console.log(pm.request.url.toString(), pm.request.body.raw);"]}}
+     ],
+     "request": {"method":"GET","url":"__BASE__/a","body":{"mode":"raw","raw":"/* x */ {}","options":{"raw":{"language":"json"}}}}
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Authorization","Basic a2hvYTo="]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 a"],
+   "tests": [],
+   "console": [["log","http://khoa:@127.0.0.1:4242/a","/* x */ {}"]],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
  }
 ]

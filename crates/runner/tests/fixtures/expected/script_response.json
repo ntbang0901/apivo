@@ -727,5 +727,60 @@
    "environment": [],
    "globals": []
   }
+ },
+ {
+  "name": "cỡ của response cho HEAD không tính body",
+  "collection": {
+   "item": [
+    {
+     "name": "HEAD",
+     "event": [{"listen":"test","script":{"exec":["console.log(pm.response.size(), pm.response.responseSize);"]}}],
+     "request": {"method":"HEAD","url":"__BASE__/a"}
+    },
+    {
+     "name": "GET",
+     "event": [{"listen":"test","script":{"exec":["console.log(pm.response.size(), pm.response.responseSize);"]}}],
+     "request": {"method":"GET","url":"__BASE__/a"}
+    }
+   ]
+  },
+  "replies": {"/a":{"body":"0123456789"}},
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "HEAD /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 HEAD","0 GET"],
+   "tests": [],
+   "console": [["log",{"body":0,"header":39,"total":39},0],["log",{"body":10,"header":39,"total":49},10]],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
  }
 ]

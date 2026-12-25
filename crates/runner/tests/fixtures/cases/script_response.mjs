@@ -105,4 +105,9 @@ export default [
       ],
     },
   },
+  {
+    name: 'cỡ của response cho HEAD không tính body',
+    collection: { item: ['HEAD', 'GET'].map((method) => ({ name: method, event: [script('test', 'console.log(pm.response.size(), pm.response.responseSize);')], request: { method, url: '__BASE__/a' } })) },
+    replies: { '/a': { body: '0123456789' } },
+  },
 ];
