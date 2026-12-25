@@ -3,7 +3,23 @@ import { createServer } from 'node:net';
 
 const REASONS = { 200: 'OK', 201: 'Created', 204: 'No Content', 301: 'Moved Permanently', 302: 'Found', 303: 'See Other', 307: 'Temporary Redirect', 308: 'Permanent Redirect', 400: 'Bad Request', 401: 'Unauthorized', 404: 'Not Found', 500: 'Internal Server Error' };
 
-export function startServer(replies) {
+/**
+ * Mở server cho một ca. `real` thay "__BASE__" bằng địa chỉ của server ở mọi nơi trong một giá trị JSON.
+ *
+ * Cổng trùng với một số viết sẵn trong ca thì đổi cổng khác, vì lúc ghi kết quả không phân biệt được hai số đó.
+ */
+export async function startServer(test) {
+  const written = JSON.stringify(test);
+  for (;;) {
+    const opened = await open(test.replies ?? {});
+    if (!written.includes(opened.port)) return opened;
+    opened.server.close();
+  }
+}
+
+function open(given) {
+  let replies;
+  const real = (value) => JSON.parse(JSON.stringify(value).replaceAll('__BASE__', `http://127.0.0.1:${server.address().port}`));
   const requests = [];
   const served = {};
   const server = createServer((socket) => {
@@ -28,9 +44,8 @@ export function startServer(replies) {
     const reply = list[Math.min(turn, list.length - 1)];
     const status = reply.status ?? 200;
     const body = Buffer.from(reply.bodyBase64 ?? asText(reply.body), reply.bodyBase64 ? 'base64' : 'utf8');
-    const base = `http://127.0.0.1:${server.address().port}`;
     const headers = [...(reply.headers ?? []), ['Content-Length', body.length]];
-    const head = [`HTTP/1.1 ${status} ${reply.reason ?? REASONS[status] ?? ''}`, ...headers.map(([name, value]) => `${name}: ${String(value).replaceAll('__BASE__', base)}`), '', ''];
+    const head = [`HTTP/1.1 ${status} ${reply.reason ?? REASONS[status] ?? ''}`, ...headers.map(([name, value]) => `${name}: ${value}`), '', ''];
     setTimeout(() => {
       socket.write(Buffer.concat([Buffer.from(head.join('\r\n')), method === 'HEAD' ? Buffer.alloc(0) : body]));
       if (reply.close) socket.end();
@@ -38,7 +53,10 @@ export function startServer(replies) {
   }
 
   return new Promise((resolve) => {
-    server.listen(0, '127.0.0.1', () => resolve({ server, requests, port: server.address().port }));
+    server.listen(0, '127.0.0.1', () => {
+      replies = real(given);
+      resolve({ server, requests, real, port: String(server.address().port) });
+    });
   });
 }
 
@@ -56,7 +74,8 @@ function parse(bytes) {
   const value = (name) => headers.find(([key]) => key.toLowerCase() === name)?.[1] ?? '';
   const start = end + 4;
   if (/chunked/i.test(value('transfer-encoding'))) return parseChunks(bytes, start, { line, headers });
-  const size = start + Number(value('content-length'));
+  // Người viết ca gõ được Content-Length sai; coi là không có body, như testkit.
+  const size = start + (/^\d+$/.test(value('content-length')) ? Number(value('content-length')) : 0);
   return bytes.length < size ? undefined : { size, request: { line, headers, body: bytes.subarray(start, size) } };
 }
 
@@ -65,7 +84,7 @@ function parseChunks(bytes, start, request) {
   for (let at = start; ; ) {
     const end = bytes.indexOf('\r\n', at);
     if (end < 0) return undefined;
-    const length = parseInt(bytes.subarray(at, end), 16);
+    const length = parseInt(bytes.subarray(at, end), 16) || 0;
     const next = end + 2 + length + 2;
     if (bytes.length < next) return undefined;
     if (!length) return { size: next, request: { ...request, body: Buffer.concat(parts) } };

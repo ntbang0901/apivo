@@ -13,7 +13,7 @@
       {"listen":"prerequest","script":{"exec":["pm.variables.set('e', pm.info.iteration);"]}},
       {"listen":"test","script":{"exec":["console.log(pm.variables.toObject());"]}}
      ],
-     "request": {"method":"GET","url":"http://127.0.0.1:4242/{{a}}/{{b}}/{{c}}/{{d}}/{{e}}/{{có dấu}}?none={{khai_bao}}"}
+     "request": {"method":"GET","url":"__BASE__/{{a}}/{{b}}/{{c}}/{{d}}/{{e}}/{{có dấu}}?none={{khai_bao}}"}
     }
    ]
   },
@@ -50,6 +50,7 @@
    ],
    "scriptErrors": [],
    "networkErrors": [],
+   "visualizers": [],
    "collection": [{"key":"a","value":"col"},{"key":"c","value":"col"},{"key":"d","value":"col"}],
    "environment": [{"key":"a","value":"env"},{"key":"b","value":"env"},{"key":"có dấu","value":"ổ"}],
    "globals": [{"key":"a","value":"glob"},{"key":"c","value":"glob"},{"key":"d","value":"tắt","disabled":true}]
@@ -57,7 +58,7 @@
  },
  {
   "name": "script sửa biến ở mọi phạm vi rồi request sau dùng",
-  "environment": [{"key":"base","value":"http://127.0.0.1:4242"}],
+  "environment": [{"key":"base","value":"__BASE__"}],
   "collection": {
    "variable": [{"key":"v","value":1}],
    "item": [
@@ -126,6 +127,7 @@
    "console": [],
    "scriptErrors": [],
    "networkErrors": [],
+   "visualizers": [],
    "collection": [{"key":"v","value":1.5}],
    "environment": [{"key":"base","value":"http://127.0.0.1:4242"},{"key":"x","value":"/a?x=t%E1%BB%AB%20script&v=1.5&g=true"}],
    "globals": [{"key":"g","value":true}]
@@ -161,7 +163,7 @@
      ],
      "request": {
       "method": "POST",
-      "url": "http://127.0.0.1:4242/a?ids={{list}}&none={{none}}&off={{off}}",
+      "url": "__BASE__/a?ids={{list}}&none={{none}}&off={{off}}",
       "header": [{"key":"X-None","value":"{{none}}"},{"key":"X-Empty","value":"{{empty}}"}],
       "body": {
        "mode": "raw",
@@ -195,6 +197,7 @@
    "console": [["log","1,2.5,-3|1,2,3,,true|a b,c,d,|null|false|0|0.0000015|"]],
    "scriptErrors": [],
    "networkErrors": [],
+   "visualizers": [],
    "collection": [],
    "environment": [{"key":"none","value":null}],
    "globals": []
@@ -208,7 +211,7 @@
     {
      "name": "A",
      "event": [{"listen":"prerequest","script":{"exec":["console.log(pm.variables.replaceIn('{{a}}'));"]}}],
-     "request": {"method":"POST","url":"http://127.0.0.1:4242/a","body":{"mode":"raw","raw":"{\"a\":{{a}}} {{list}}"}}
+     "request": {"method":"POST","url":"__BASE__/a","body":{"mode":"raw","raw":"{\"a\":{{a}}} {{list}}"}}
     }
    ]
   },
@@ -234,6 +237,7 @@
    "console": [["log","{\"b\":[1,null]}"]],
    "scriptErrors": [],
    "networkErrors": [],
+   "visualizers": [],
    "collection": [],
    "environment": [{"key":"a","value":{"b":[1,null]}},{"key":"list","value":[{"c":1},2]}],
    "globals": []
@@ -277,7 +281,7 @@
        }
       }
      ],
-     "request": {"method":"POST","url":"http://127.0.0.1:4242/a","body":{"mode":"raw","raw":"[{{x}}][{{y}}][{{z}}]"}}
+     "request": {"method":"POST","url":"__BASE__/a","body":{"mode":"raw","raw":"[{{x}}][{{y}}][{{z}}]"}}
     }
    ]
   },
@@ -302,6 +306,7 @@
    "console": [["log","",true,"[][][]"]],
    "scriptErrors": [],
    "networkErrors": [],
+   "visualizers": [],
    "collection": [{"key":"y","value":""}],
    "environment": [{"key":"x","value":""}],
    "globals": [{"key":"z","value":""}]
@@ -322,7 +327,7 @@
     {
      "name": "A",
      "event": [{"listen":"prerequest","script":{"exec":["console.log(pm.variables.replaceIn('{{x}}'));"]}}],
-     "request": {"method":"POST","url":"http://127.0.0.1:4242/a","body":{"mode":"raw","raw":"{\"x\": {{x}}}"}}
+     "request": {"method":"POST","url":"__BASE__/a","body":{"mode":"raw","raw":"{\"x\": {{x}}}"}}
     }
    ]
   },
@@ -349,6 +354,7 @@
    "console": [["log","null"]],
    "scriptErrors": [],
    "networkErrors": [],
+   "visualizers": [],
    "collection": [],
    "environment": [],
    "globals": []
