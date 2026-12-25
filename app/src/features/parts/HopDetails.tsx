@@ -1,15 +1,23 @@
-import { Lock, LockOpen, Repeat } from 'lucide-react';
-import type { BodyPreview, CertificateView, ConnectionView, HopView } from '@/engine/api';
-import { formatDate, t } from '@/i18n';
+import { Copy, Eye, EyeOff } from 'lucide-react';
+import { useState } from 'react';
+import type { BodyPreview, HopView } from '@/engine/api';
+import { t } from '@/i18n';
 import { formatBytes, formatMs } from '@/i18n/units';
+import { IconButton } from '@/ui/Button';
+import { copyText } from '@/ui/copy';
 import { MethodLabel, StatusBadge } from '@/ui/Labels';
+import { Segmented } from '@/ui/Toggle';
+import { Connection } from './Connection';
 import styles from './HopDetails.module.css';
+import { Masked } from './Masked';
 import { Pairs } from './Pairs';
+import { hasSecret, rawRequest, rawResponse } from './raw';
 import { Timeline } from './Timeline';
 
 /** Một lượt đi về, bấm vào thì mở chi tiết. */
 export function HopRow({ hop, open }: { hop: HopView; open: boolean }) {
-  const { method, url, response, timings } = hop;
+  const { method, response, timings } = hop;
+  const url = hop.maskedUrl ?? hop.url;
   return (
     <details open={open} className={styles.hop}>
       <summary className={styles.title}>
@@ -34,11 +42,41 @@ interface Props {
 }
 
 export function HopDetails({ hop, withReceivedBody = false }: Props) {
+  const [view, setView] = useState<'parts' | 'raw'>('parts');
+  return (
+    <>
+      <div className={styles.head}>
+        <div className={`${styles.address} mono selectable`}>
+          <Masked value={hop.url} masked={hop.maskedUrl}>
+            {(url) => url}
+          </Masked>
+        </div>
+        <Segmented
+          label={t('Cách xem lượt này')}
+          value={view}
+          options={[
+            { value: 'parts', label: t('Từng phần') },
+            { value: 'raw', label: t('Nguyên văn') },
+          ]}
+          onChange={setView}
+        />
+      </div>
+      {view === 'raw' ? <Raw hop={hop} /> : <Parts hop={hop} withReceivedBody={withReceivedBody} />}
+    </>
+  );
+}
+
+function Parts({ hop, withReceivedBody }: Required<Props>) {
   const { response, timings, connection, version, headers, body } = hop;
   return (
     <>
-      <Timeline timings={timings} />
-      {connection && <Connection connection={connection} version={version} />}
+      <Timeline timings={timings} reused={connection?.reused ?? false} />
+      {connection && (
+        <section className={styles.block}>
+          <h3 className={styles.heading}>{t('Kết nối')}</h3>
+          <Connection connection={connection} version={version} />
+        </section>
+      )}
       <Pairs title={t('Header đã gửi')} pairs={headers} />
       <Body title={t('Body đã gửi')} body={body} />
       {response && <Pairs title={t('Header nhận được')} pairs={response.headers} />}
@@ -57,84 +95,64 @@ function Body({ title, body }: { title: string; body: BodyPreview }) {
       {body.text === null ? (
         <p className={styles.note}>{t('Nội dung này không phải là chữ')}</p>
       ) : (
-        <pre className={`${styles.text} selectable`}>
-          {body.text}
-          {body.truncated && '…'}
-        </pre>
+        <Masked value={body.text} masked={body.masked}>
+          {(text) => (
+            <pre className={`${styles.text} selectable`}>
+              {text}
+              {body.truncated && '…'}
+            </pre>
+          )}
+        </Masked>
       )}
     </section>
   );
 }
 
-function Connection({ connection, version }: { connection: ConnectionView; version: string }) {
-  const { remote, reused, proxy, tls } = connection;
+/** Đúng những dòng đã đi trên đường truyền. Chép ra thì cũng chỉ có những gì đang hiện. */
+function Raw({ hop }: { hop: HopView }) {
+  const [open, setOpen] = useState(false);
+  const { version, response } = hop;
+  const isPacked = response?.headers.some(({ name }) => /^content-encoding$/i.test(name));
+  const messages = [
+    { title: t('Đã gửi'), text: rawRequest(hop, open) },
+    { title: t('Đã nhận'), text: rawResponse(hop, open) },
+  ];
   return (
-    <section className={styles.block}>
-      <h3 className={styles.heading}>{t('Kết nối')}</h3>
-      <dl className={`${styles.facts} selectable`}>
-        <dt>{t('Server')}</dt>
-        <dd>
-          {remote ?? t('Không rõ')}
-          {reused && (
-            <span className={styles.tag}>
-              <Repeat size={11} aria-hidden /> {t('dùng lại kết nối cũ')}
-            </span>
-          )}
-        </dd>
-        <dt>HTTP</dt>
-        <dd>{version}</dd>
-        {proxy && (
-          <>
-            <dt>Proxy</dt>
-            <dd>{proxy}</dd>
-          </>
-        )}
-        <dt>TLS</dt>
-        <dd>
-          {tls ? (
-            <span className={tls.verifyError ? styles.bad : styles.good}>
-              {tls.verifyError ? (
-                <LockOpen size={12} aria-hidden />
-              ) : (
-                <Lock size={12} aria-hidden />
-              )}
-              {tls.version}, {tls.cipher}
-            </span>
-          ) : (
-            t('Không mã hóa')
-          )}
-          {tls?.verifyError && <div className={styles.bad}>{tls.verifyError}</div>}
-        </dd>
-      </dl>
-      {tls?.certificates.map((certificate) => (
-        <Certificate key={certificate.sha256} certificate={certificate} />
-      ))}
-    </section>
-  );
-}
-
-function Certificate({ certificate }: { certificate: CertificateView }) {
-  const day = (at: number) => formatDate(at, { dateStyle: 'medium' });
-  const { subject, issuer, validFrom, validTo, altNames, sha256 } = certificate;
-  return (
-    <details className={styles.certificate}>
-      <summary>{subject || t('Chứng chỉ không tên')}</summary>
-      <dl className={`${styles.facts} selectable`}>
-        <dt>{t('Bên cấp')}</dt>
-        <dd>{issuer}</dd>
-        <dt>{t('Hiệu lực')}</dt>
-        <dd className={validTo < Date.now() ? styles.bad : undefined}>
-          {day(validFrom)} – {day(validTo)}
-        </dd>
-        {altNames.length > 0 && (
-          <>
-            <dt>{t('Dùng cho')}</dt>
-            <dd>{altNames.join(', ')}</dd>
-          </>
-        )}
-        <dt>SHA-256</dt>
-        <dd className="mono">{sha256}</dd>
-      </dl>
-    </details>
+    <>
+      {version === 'HTTP/2' && (
+        <p className={styles.note}>
+          {t('HTTP/2 truyền ở dạng nhị phân. Đây là nội dung tương đương, viết thành chữ.')}
+        </p>
+      )}
+      {messages.map(({ title, text }, index) =>
+        text ? (
+          <section key={title} aria-label={title} className={styles.block}>
+            <h3 className={styles.heading}>
+              {title}
+              <span className={styles.tools}>
+                {index === 0 && hasSecret(hop) && (
+                  <IconButton
+                    label={open ? t('Che giá trị') : t('Hiện giá trị')}
+                    icon={open ? EyeOff : Eye}
+                    size="sm"
+                    onClick={() => setOpen(!open)}
+                  />
+                )}
+                <IconButton
+                  label={t('Chép')}
+                  icon={Copy}
+                  size="sm"
+                  onClick={() => void copyText(text)}
+                />
+              </span>
+            </h3>
+            <pre className={`${styles.text} selectable`}>{text}</pre>
+            {index === 1 && isPacked && (
+              <p className={styles.note}>{t('Body ở đây đã được giải nén.')}</p>
+            )}
+          </section>
+        ) : null,
+      )}
+    </>
   );
 }

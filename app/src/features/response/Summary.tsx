@@ -1,13 +1,17 @@
-import { MoreHorizontal } from 'lucide-react';
+import { Globe, MoreHorizontal, TriangleAlert } from 'lucide-react';
 import type { SendReport } from '@/engine/api';
 import { t } from '@/i18n';
 import { formatBytes, formatMs } from '@/i18n/units';
 import { contributions, responseMenu } from '@/shell/registry';
 import { useSends } from '@/state/send';
 import { IconButton } from '@/ui/Button';
+import { HoverCard } from '@/ui/HoverCard';
 import { Badge, StatusBadge } from '@/ui/Labels';
 import { Menu } from '@/ui/Menu';
-import { Tooltip } from '@/ui/Tooltip';
+import { NetworkCard } from './cards/NetworkCard';
+import { SizeCard } from './cards/SizeCard';
+import { StatusCard } from './cards/StatusCard';
+import { TimeCard } from './cards/TimeCard';
 import styles from './Summary.module.css';
 
 interface Props {
@@ -15,7 +19,7 @@ interface Props {
   onNetwork: () => void;
 }
 
-/** Trạng thái, thời gian và dung lượng, luôn thấy dù đang xem mục nào. */
+/** Trạng thái, thời gian, dung lượng và đường truyền, luôn thấy dù đang xem mục nào. */
 export function Summary({ id, onNetwork }: Props) {
   const report = useSends((state) => state.reports[id]);
   if (!report) return null;
@@ -35,37 +39,46 @@ export function Summary({ id, onNetwork }: Props) {
       </Badge>
     );
   }
-  const { bodyBytes, headerBytes, size } = response;
+  const { status, reason, size } = response;
   return (
     <div className={styles.summary}>
-      <StatusBadge status={response.status} reason={response.reason} />
-      <Tooltip content={t('Xem thời gian của từng chặng')}>
-        <button type="button" className={styles.number} onClick={onNetwork}>
+      <HoverCard label={t('Mã trạng thái')} content={<StatusCard id={id} report={report} />}>
+        <button type="button" className={styles.status}>
+          <StatusBadge status={status} reason={reason} />
+        </button>
+      </HoverCard>
+      <HoverCard label={t('Thời gian')} content={<TimeCard report={report} />}>
+        <button type="button" className={styles.number}>
           {formatMs(report.elapsed)}
         </button>
-      </Tooltip>
-      <Tooltip
-        content={
-          <div className={styles.sizes}>
-            <span>{t('Body')}</span>
-            <span>{formatBytes(size)}</span>
-            {bodyBytes !== size && (
-              <>
-                <span>{t('Body khi đi qua mạng')}</span>
-                <span>{formatBytes(bodyBytes)}</span>
-              </>
-            )}
-            <span>{t('Headers')}</span>
-            <span>{formatBytes(headerBytes)}</span>
-          </div>
-        }
-      >
-        <button type="button" className={styles.number} onClick={onNetwork}>
+      </HoverCard>
+      <HoverCard label={t('Dung lượng')} content={<SizeCard report={report} />}>
+        <button type="button" className={styles.number}>
           {formatBytes(size)}
         </button>
-      </Tooltip>
+      </HoverCard>
+      <HoverCard label={t('Kết nối')} content={<NetworkCard report={report} onMore={onNetwork} />}>
+        <NetworkButton report={report} />
+      </HoverCard>
       <More id={id} report={report} />
     </div>
+  );
+}
+
+/** Biểu tượng đổi khi chứng chỉ có vấn đề, vì người dùng sẽ không tự mở ra xem. */
+function NetworkButton({ report, ...rest }: { report: SendReport }) {
+  const tls = report.hops.at(-1)?.connection?.tls;
+  const isOdd = Boolean(tls?.verifyError || tls?.certificates[0]?.problems.length);
+  const Icon = isOdd ? TriangleAlert : Globe;
+  return (
+    <button
+      type="button"
+      aria-label={isOdd ? t('Kết nối, chứng chỉ có vấn đề') : t('Kết nối')}
+      className={isOdd ? styles.odd : styles.number}
+      {...rest}
+    >
+      <Icon size={14} aria-hidden />
+    </button>
   );
 }
 

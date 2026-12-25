@@ -1,0 +1,9 @@
+.known {
+  border-radius: var(--radius-sm);
+  text-decoration: underline dotted var(--border-strong);
+  text-underline-offset: 3px;
+}
+
+.known:hover {
+  text-decoration-color: var(--text-3);
+}

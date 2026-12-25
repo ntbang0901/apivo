@@ -1,6 +1,10 @@
 import type { Dictionary } from '@/i18n';
+import { english as headerDocs } from './headerDocs/english';
+import { english as statuses } from './statuses/english';
 
 export const english: Dictionary = {
+  ...headerDocs,
+  ...statuses,
   'Che giá trị': 'Hide value',
   'Chép giá trị': 'Copy value',
   'Cất vào biến bí mật': 'Move to a secret variable',
@@ -15,7 +19,6 @@ export const english: Dictionary = {
   'Header nhận được': 'Headers received',
   'Body nhận được': 'Body received',
   'Kết nối': 'Connection',
-  Server: 'Server',
   'Không rõ': 'Unknown',
   'dùng lại kết nối cũ': 'reused an existing connection',
   'Không mã hóa': 'Not encrypted',
@@ -284,4 +287,31 @@ export const english: Dictionary = {
   'Viết tài liệu': 'Write docs',
   'Ghi lại API này dùng để làm gì và cần lưu ý điều gì.':
     'Note what this API is for and what to watch out for.',
+  'Địa chỉ proxy': 'Proxy address',
+  'Địa chỉ server': 'Server address',
+  'Địa chỉ máy này': "This computer's address",
+  'Không dùng': 'Not used',
+  'Tự ký, không có CA nào đứng ra bảo đảm': 'Self-signed, not vouched for by any CA',
+  'Đã hết hạn': 'Expired',
+  'Chưa tới ngày có hiệu lực, hoặc đồng hồ máy bị sai':
+    "Not valid yet, or this computer's clock is wrong",
+  'Sắp hết hạn, vào {day}': 'Expires soon, on {day}',
+  'Không cấp cho địa chỉ này': 'Not issued for this address',
+  '({count} ngày)': '({count} {count:day|days})',
+  'Số seri': 'Serial number',
+  'Cách xem lượt này': 'How to view this exchange',
+  'Từng phần': 'By part',
+  'Đã gửi': 'Sent',
+  'Đã nhận': 'Received',
+  'HTTP/2 truyền ở dạng nhị phân. Đây là nội dung tương đương, viết thành chữ.':
+    'HTTP/2 travels in binary form. This is the same content written as text.',
+  Chép: 'Copy',
+  'Body ở đây đã được giải nén.': 'The body here has been decompressed.',
+  'Chép cả dòng': 'Copy the whole line',
+  'Lâu nhất: {phase}, {percent}% tổng thời gian.':
+    'Slowest: {phase}, {percent}% of the total time.',
+  'Dùng lại kết nối đã mở, nên không phải tìm địa chỉ và bắt tay lại.':
+    'Reused an open connection, so there was no address lookup or handshake.',
+  '<{size} không phải là chữ>': '<{size} that is not text>',
+  '<còn nữa, cả body nặng {size}>': '<more, the full body is {size}>',
 };

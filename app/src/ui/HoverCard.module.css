@@ -1,0 +1,30 @@
+.positioner {
+  z-index: var(--z-popup);
+}
+
+.popup {
+  display: grid;
+  gap: 10px;
+  box-sizing: border-box;
+  width: max-content;
+  min-width: 240px;
+  max-width: min(440px, calc(100vw - 16px));
+  max-height: var(--available-height);
+  padding: 12px;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-2);
+  overflow-wrap: anywhere;
+  transition: opacity var(--quick);
+}
+
+.popup[data-starting-style],
+.popup[data-ending-style] {
+  opacity: 0;
+}
+
+.popup:focus {
+  outline: none;
+}

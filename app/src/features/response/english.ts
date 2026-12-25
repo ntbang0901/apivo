@@ -5,8 +5,6 @@ export const english: Dictionary = {
   'Chưa gửi': 'Not sent',
   'Đã bỏ qua': 'Skipped',
   'Đã hủy': 'Canceled',
-  'Xem thời gian của từng chặng': 'See the time spent in each phase',
-  'Body khi đi qua mạng': 'Body as sent over the network',
   'Không nhận được response': 'No response received',
   'Request chưa được gửi': "The request wasn't sent",
   'Script đã bỏ qua request này': 'A script skipped this request',
@@ -59,5 +57,53 @@ export const english: Dictionary = {
   'Khi đóng phiên': 'End of session',
   'Việc khác với response': 'More actions for the response',
   'Chưa có gì được gửi qua mạng': 'Nothing was sent over the network',
-  'Đã hết hạn': 'Expired',
+  'Thời gian': 'Time',
+  'Dung lượng': 'Size',
+  'Kết nối, chứng chỉ có vấn đề': 'Connection, certificate problem',
+  'Xem body': 'View body',
+  'Mở Xác thực': 'Open Auth',
+  'Địa chỉ mới nằm ở header Location. App chỉ tự đi theo khi được bật trong Cài đặt.':
+    'The new address is in the Location header. The app only follows it when that is turned on in Settings.',
+  'Xem Headers': 'View headers',
+  'Body của response thường nói rõ chỗ nào sai.': 'The response body usually says what is wrong.',
+  'Sửa body đang gửi': 'Edit the body being sent',
+  'Server đòi đăng nhập bằng {scheme}.': 'The server asks for {scheme} sign-in.',
+  'Kiểm tra kiểu xác thực và token đang dùng còn hạn không.':
+    'Check the auth type and whether the token has expired.',
+  'Kiểm tra tài khoản hoặc token đang dùng có quyền này không.':
+    'Check whether the account or token in use has this permission.',
+  'Kiểm tra đường dẫn và giá trị của các biến nằm trong đó.':
+    'Check the path and the values of the variables in it.',
+  'Mở Params': 'Open Params',
+  'Server nhận: {methods}.': 'The server accepts: {methods}.',
+  'Chọn method khác ở đầu thanh địa chỉ.': 'Choose another method at the start of the address bar.',
+  'Đổi sang {method}': 'Change to {method}',
+  'Sửa hoặc bỏ header Accept.': 'Change or remove the Accept header.',
+  'Mở Headers': 'Open Headers',
+  'Điền tên đăng nhập và mật khẩu của proxy.': 'Enter the proxy username and password.',
+  'Mở cài đặt proxy': 'Open proxy settings',
+  'Lấy lại bản mới nhất rồi thử lại. Body thường nói rõ đụng ở đâu.':
+    'Fetch the latest version and try again. The body usually says what the conflict is.',
+  'Chọn đúng kiểu body, hoặc sửa header Content-Type.':
+    'Choose the right body type, or change the Content-Type header.',
+  'Mở Body': 'Open Body',
+  'Chờ một lúc rồi gửi lại.': 'Wait a moment, then send again.',
+  'Body của response và log của server thường nói rõ lý do.':
+    'The response body and the server log usually say why.',
+  'Server muốn chờ {count} giây rồi mới gửi lại.':
+    'The server wants you to wait {count} {count:second|seconds} before sending again.',
+  'Server muốn chờ tới {time} rồi mới gửi lại.':
+    'The server wants you to wait until {time} before sending again.',
+  'Chưa nối được tới server.': 'No connection to the server was made.',
+  'Xem mục Mạng': 'View Network',
+  'Body trên đường truyền': 'Body on the wire',
+  Cộng: 'Sum',
+  Phần: 'Part',
+  'Body nén bằng {packing}, giải nén ra {size}.':
+    'The body was compressed with {packing} and unpacks to {size}.',
+  'Nén bớt được {percent}%.': 'Compression saved {percent}%.',
+  'Nén ở đây không làm body nhỏ đi.': "Compression didn't make this body smaller.",
+  '{count} lượt đi về': '{count} {count:round trip|round trips}',
+  'Lượt cuối': 'Last round trip',
+  'Thời gian từng chặng': 'Time per phase',
 };
