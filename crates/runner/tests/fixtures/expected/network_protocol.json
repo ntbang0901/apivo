@@ -1,0 +1,130 @@
+[
+ {
+  "name": "chọn HTTP/2 nhưng URL là http:// thì vẫn gửi bằng HTTP/1.1",
+  "replies": {"/a":{"body":"xong"}},
+  "collection": {
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "exec": [
+       "console.log(pm.info.requestName, pm.response.code, pm.response.reason(), pm.response.headers.get('Content-Encoding'), pm.response.text());"
+      ]
+     }
+    }
+   ],
+   "item": [
+    {"name":"http1","request":"__BASE__/a","protocolProfileBehavior":{"protocolVersion":"http1"}},
+    {"name":"auto","request":"__BASE__/a","protocolProfileBehavior":{"protocolVersion":"auto"}},
+    {"name":"http2","request":"__BASE__/a","protocolProfileBehavior":{"protocolVersion":"http2"}}
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 http1","0 auto","0 http2"],
+   "tests": [],
+   "console": [
+    ["log","http1",200,"OK","undefined","xong"],
+    ["log","auto",200,"OK","undefined","xong"],
+    ["log","http2",200,"OK","undefined","xong"]
+   ],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "insecureHTTPParser: tắt thì từ chối, bật thì nhận ký tự điều khiển trong header",
+  "replies": {"/a":{"headers":[["X-A","a\u0001b"]],"body":"xong"}},
+  "collection": {
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "exec": ["console.log(pm.info.requestName, pm.response.code, pm.response.headers && pm.response.headers.get('X-A'));"]
+     }
+    }
+   ],
+   "item": [
+    {"name":"false","request":"__BASE__/a","protocolProfileBehavior":{"insecureHTTPParser":false}},
+    {"name":"true","request":"__BASE__/a","protocolProfileBehavior":{"insecureHTTPParser":true}}
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 false","0 true"],
+   "tests": [],
+   "console": [["log","false","undefined","undefined"],["log","true",200,"a\u0001b"]],
+   "scriptErrors": [],
+   "networkErrors": [{"item":"0 false","code":"HPE_INVALID_HEADER_TOKEN"}],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ }
+]

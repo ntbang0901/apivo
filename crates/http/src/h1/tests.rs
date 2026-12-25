@@ -25,6 +25,23 @@ fn head_completes_exactly_at_the_blank_line() {
 }
 
 #[test]
+fn control_characters_are_read_only_when_asked() {
+    let raw = b"HTTP/1.1 200 OK\r\nA: x\x01y\x7f\r\nEmpty:\r\nB: \xc4\x91\r\n\r\n";
+    let read = |lenient| HeadReader::new(lenient, None).next(&mut BytesMut::from(&raw[..]));
+    assert!(matches!(read(false), Err(HttpError::Protocol(_))));
+    let headers = read(true).unwrap().unwrap().headers;
+    let pairs: Vec<_> = headers.iter().map(|h| (&*h.name, &*h.value)).collect();
+    assert_eq!(pairs, [("A", "x\u{1}y\u{7f}"), ("Empty", ""), ("B", "đ")]);
+    for raw in [
+        &b"HTTP/1.1 200 OK\r\nA: x\0y\r\n\r\n"[..],
+        b"HTTP/1.1 200 OK\r\nA\x01: x\r\n\r\n",
+    ] {
+        let read = HeadReader::new(true, None).next(&mut BytesMut::from(raw));
+        assert!(read.is_err(), "{raw:?}");
+    }
+}
+
+#[test]
 fn greeting_explains_what_is_on_the_other_side() {
     let says = |bytes: &[u8]| {
         let mut buf = BytesMut::from(bytes);

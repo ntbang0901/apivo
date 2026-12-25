@@ -2,7 +2,7 @@ use bytes::{Buf, Bytes, BytesMut};
 use httparse::{EMPTY_HEADER, Error as Bad, Status};
 use s1post_core::Headers;
 
-use super::head::{collect, describe, find_end, require_crlf};
+use super::head::{collect, describe, find_end, mask, require_crlf};
 use crate::HttpError;
 
 /// Dòng ghi kích thước có thể kèm phần mở rộng, nhưng dài hơn mức này là có chuyện.
@@ -121,10 +121,13 @@ impl Chunked {
         if !self.lenient {
             require_crlf(&raw)?;
         }
+        let masked = mask(&raw, self.lenient);
         let mut slots = vec![EMPTY_HEADER; 32];
         loop {
-            match httparse::parse_headers(&raw, &mut slots) {
-                Ok(Status::Complete((_, parsed))) => return Ok(Step::Done(collect(parsed))),
+            match httparse::parse_headers(&masked, &mut slots) {
+                Ok(Status::Complete((_, parsed))) => {
+                    return Ok(Step::Done(collect(parsed, &masked, &raw)));
+                }
                 Ok(Status::Partial) => return Err(HttpError::Closed),
                 Err(Bad::TooManyHeaders) => {
                     let more = slots.len() * 4;

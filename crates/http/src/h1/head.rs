@@ -1,5 +1,7 @@
 //! Đọc dòng trạng thái và header của response HTTP/1.x.
 
+use std::borrow::Cow;
+
 use bytes::{Buf, BytesMut};
 use httparse::{EMPTY_HEADER, Error as Bad, ParserConfig, Status};
 use s1post_core::{Headers, HttpVersion};
@@ -105,10 +107,11 @@ fn parse(raw: &[u8], lenient: bool) -> Result<Head, HttpError> {
     } else {
         require_crlf(raw)?;
     }
+    let masked = mask(raw, lenient);
     let mut slots = vec![EMPTY_HEADER; 64];
     loop {
         let mut response = httparse::Response::new(&mut slots);
-        match config.parse_response(&mut response, raw) {
+        match config.parse_response(&mut response, &masked) {
             Ok(Status::Complete(_)) => {
                 let version = match response.version {
                     Some(0) => HttpVersion::Http10,
@@ -118,7 +121,7 @@ fn parse(raw: &[u8], lenient: bool) -> Result<Head, HttpError> {
                     version,
                     status: response.code.unwrap_or_default(),
                     reason: reason(raw),
-                    headers: collect(response.headers),
+                    headers: collect(response.headers, &masked, raw),
                     len: raw.len(),
                 });
             }
@@ -142,10 +145,24 @@ fn reason(raw: &[u8]) -> String {
     text(rest.get(3..).unwrap_or_default().trim_ascii())
 }
 
-pub(super) fn collect(parsed: &[httparse::Header<'_>]) -> Headers {
+/// httparse luôn từ chối ký tự điều khiển trong giá trị header. Khi được phép nới lỏng thì đưa cho nó
+/// bản đã thay bằng byte nó nhận, rồi `collect` lấy lại byte thật theo vị trí.
+pub(super) fn mask(raw: &[u8], lenient: bool) -> Cow<'_, [u8]> {
+    let is_control = |b: &u8| b.is_ascii_control() && !matches!(b, b'\t' | b'\r' | b'\n' | 0);
+    if !lenient || !raw.iter().any(is_control) {
+        return raw.into();
+    }
+    let swap = |b: &u8| if is_control(b) { 0x80 } else { *b };
+    raw.iter().map(swap).collect()
+}
+
+/// `parsed` trỏ vào `masked`, bản cùng độ dài với `raw`.
+pub(super) fn collect(parsed: &[httparse::Header<'_>], masked: &[u8], raw: &[u8]) -> Headers {
     let mut headers = Headers::new();
     for header in parsed {
-        headers.push(header.name, unfold(text(header.value)));
+        let at = (header.value.as_ptr() as usize).wrapping_sub(masked.as_ptr() as usize);
+        let value = raw.get(at..at.saturating_add(header.value.len()));
+        headers.push(header.name, unfold(text(value.unwrap_or(header.value))));
     }
     headers
 }
