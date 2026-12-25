@@ -177,6 +177,7 @@ groups! {
     network_redirect_host
     network_redirect_stop
     network_response
+    network_response_size
     request_body_file
     request_comments
     request_comments_by_type

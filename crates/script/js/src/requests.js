@@ -14,7 +14,8 @@ function toResponse(view) {
     status: view.reason,
     header: view.headers,
     responseTime: view.timeMs,
-    responseSize: view.size,
+    // Cỡ sau khi giải nén: đây là con số script dùng để kiểm "body không quá lớn".
+    responseSize: view.bodySize,
     downloadedBytes: view.size,
     stream: hostBody(view.body, view.bodySize),
   });
