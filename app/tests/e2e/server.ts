@@ -1,0 +1,127 @@
+import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { deflateSync } from 'node:zlib';
+
+export interface TestServer {
+  url: string;
+  /** Các request đã nhận, theo thứ tự. */
+  received: { method: string; path: string; headers: Record<string, unknown>; body: string }[];
+  stop(): Promise<void>;
+}
+
+const BOOKS = Array.from({ length: 24 }, (_, index) => ({
+  id: 1000 + index,
+  title: ['Dế Mèn phiêu lưu ký', 'Số đỏ', 'Tắt đèn', 'Chí Phèo'][index % 4],
+  price: 45000 + index * 1500,
+  inStock: index % 3 !== 0,
+  tags: ['văn học', index % 2 ? 'thiếu nhi' : 'kinh điển'],
+  author: { name: ['Tô Hoài', 'Vũ Trọng Phụng', 'Ngô Tất Tố', 'Nam Cao'][index % 4] },
+}));
+
+/** Server HTTP nhỏ để app gửi request thật tới. */
+export async function startServer(): Promise<TestServer> {
+  const received: TestServer['received'] = [];
+  const server = createServer(async (request, response) => {
+    const chunks: Buffer[] = [];
+    for await (const chunk of request) chunks.push(chunk as Buffer);
+    const body = Buffer.concat(chunks).toString();
+    const { method = '', url = '/', headers } = request;
+    received.push({ method, path: url, headers, body });
+    await answer(request, response, body);
+  });
+  await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
+  return {
+    url: `http://127.0.0.1:${(server.address() as AddressInfo).port}`,
+    received,
+    stop: () =>
+      new Promise((done) => {
+        server.close(() => done());
+        server.closeAllConnections();
+      }),
+  };
+}
+
+async function answer(request: IncomingMessage, response: ServerResponse, body: string) {
+  const { pathname, searchParams } = new URL(request.url ?? '/', 'http://localhost');
+  const send = (status: number, type: string, content: string | Buffer, headers = {}) =>
+    response.writeHead(status, { 'content-type': type, ...headers }).end(content);
+  const json = (status: number, value: unknown, headers = {}) =>
+    send(status, 'application/json; charset=utf-8', JSON.stringify(value), headers);
+
+  switch (pathname) {
+    case '/books':
+      if (request.method === 'POST') return json(201, { id: 2001, ...JSON.parse(body || '{}') });
+      return json(200, { total: BOOKS.length, items: BOOKS }, { 'x-request-id': 'b7f1' });
+    case '/echo':
+      return json(200, {
+        method: request.method,
+        url: request.url,
+        headers: request.headers,
+        body,
+      });
+    case '/login':
+      return json(
+        200,
+        { token: 'abc123' },
+        {
+          'set-cookie': ['session=s-1; Path=/; HttpOnly', 'theme=dark; Path=/; Max-Age=3600'],
+        },
+      );
+    case '/redirect':
+      return send(302, 'text/plain', '', { location: '/books' });
+    case '/page':
+      return send(
+        200,
+        'text/html; charset=utf-8',
+        '<h1>Xin chào</h1><script>top.hacked = 1</script>',
+      );
+    case '/image':
+      return send(200, 'image/png', gradient(160, 100));
+    case '/slow':
+      await new Promise((done) => setTimeout(done, Number(searchParams.get('ms') ?? 1000)));
+      return json(200, { slow: true });
+    case '/error':
+      return json(500, { message: 'Hết hàng' });
+    default:
+      return json(404, { message: 'Không có đường dẫn này' });
+  }
+}
+
+/** Ảnh PNG chuyển màu, để thử xem trước ảnh mà không cần file mẫu. */
+function gradient(width: number, height: number): Buffer {
+  const rows = Buffer.alloc(height * (1 + width * 3));
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      rows.set([59 + x, 91 + y, 219], y * (1 + width * 3) + 1 + x * 3);
+    }
+  }
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(width, 0);
+  header.writeUInt32BE(height, 4);
+  header.set([8, 2, 0, 0, 0], 8);
+  const signature = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  return Buffer.concat([
+    signature,
+    chunk('IHDR', header),
+    chunk('IDAT', deflateSync(rows)),
+    chunk('IEND', Buffer.alloc(0)),
+  ]);
+}
+
+function chunk(type: string, data: Buffer): Buffer {
+  const length = Buffer.alloc(4);
+  length.writeUInt32BE(data.length);
+  const content = Buffer.concat([Buffer.from(type), data]);
+  const check = Buffer.alloc(4);
+  check.writeUInt32BE(crc32(content));
+  return Buffer.concat([length, content, check]);
+}
+
+function crc32(data: Buffer): number {
+  let crc = ~0;
+  for (const byte of data) {
+    crc ^= byte;
+    for (let bit = 0; bit < 8; bit++) crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0);
+  }
+  return ~crc >>> 0;
+}

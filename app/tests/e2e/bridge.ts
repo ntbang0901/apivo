@@ -1,0 +1,66 @@
+import { spawn } from 'node:child_process';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { createInterface } from 'node:readline';
+import type { Api } from '../../src/engine/api';
+
+const root = join(import.meta.dirname, '../..');
+const program = process.env.S1POST_BRIDGE_BIN ?? join(root, '../target/debug/s1post-bridge');
+
+/** Phần ruột thật, chạy với thư mục dữ liệu riêng của từng test. */
+export interface Bridge {
+  /** Địa chỉ mở app, đã kèm mã vào cửa. */
+  url: string;
+  folder: string;
+  call<M extends keyof Api>(
+    method: M,
+    params?: Api[M]['params'],
+    workspace?: string,
+  ): Promise<Api[M]['result']>;
+  stop(): Promise<void>;
+}
+
+export async function startBridge(): Promise<Bridge> {
+  const folder = await mkdtemp(join(tmpdir(), 's1post-e2e-'));
+  const child = spawn(
+    program,
+    [
+      '--data',
+      join(folder, 'data'),
+      '--port',
+      '0',
+      '--dist',
+      join(root, 'dist'),
+      '--stop-with-stdin',
+    ],
+    { stdio: ['pipe', 'pipe', 'inherit'] },
+  );
+  const url = await new Promise<string>((done, fail) => {
+    child.once('error', fail);
+    child.once('exit', () => fail(new Error('phần ruột tắt trước khi kịp mở cổng')));
+    createInterface(child.stdout).once('line', done);
+  });
+  const { origin, hash } = new URL(url);
+  const token = new URLSearchParams(hash.slice(1)).get('token');
+  return {
+    url,
+    folder,
+    async call(method, params, workspace) {
+      const reply = await fetch(`${origin}/rpc`, {
+        method: 'POST',
+        headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+        body: JSON.stringify({ workspace: workspace ?? null, method, params: params ?? {} }),
+      });
+      const answer = await reply.json();
+      if (answer.error) throw new Error(`${method}: ${answer.error.message}`);
+      return answer.ok;
+    },
+    async stop() {
+      const ended = new Promise((done) => child.once('exit', done));
+      child.stdin.end();
+      await ended;
+      await rm(folder, { recursive: true, force: true });
+    },
+  };
+}
