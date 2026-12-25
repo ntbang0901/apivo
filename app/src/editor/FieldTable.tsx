@@ -4,6 +4,7 @@ import { t } from '@/i18n';
 import { blankField } from '@/state/blank';
 import { fieldsAsText, rowsFromPaste } from './bulk';
 import styles from './FieldTable.module.css';
+import { PlacedInput } from './place';
 import { useRows } from './rows';
 import { Cell, Table, TableRow } from './Table';
 import { TableSection } from './TableSection';
@@ -21,6 +22,8 @@ interface Props {
   /** Tên cố định và không thêm bớt được, như các đoạn `:id` của URL. */
   fixed?: boolean;
   multiline?: boolean;
+  /** Địa chỉ của bảng trong phần tử đang sửa, ví dụ `/headers`. */
+  place?: string;
   /** Phần nằm cạnh tiêu đề của bảng. */
   tools?: ReactNode;
 }
@@ -45,7 +48,9 @@ function Rows({
   valuesFor,
   fixed = false,
   multiline = false,
+  place,
 }: Props) {
+  const placeOf = (index: number, cell: string) => place && `${place}/${index}/${cell}`;
   const { list, update, remove, insert, move } = useRows({
     rows,
     onChange,
@@ -68,6 +73,7 @@ function Rows({
             <VariableField
               plain
               label={t('Tên, dòng {row}', { row: index + 1 })}
+              place={placeOf(index, 'name')}
               value={row.name}
               onChange={(name) => update(index, { name })}
               variables={variables}
@@ -86,6 +92,7 @@ function Rows({
             <VariableField
               plain
               label={t('Giá trị, dòng {row}', { row: index + 1 })}
+              place={placeOf(index, 'value')}
               value={row.value ?? ''}
               onChange={(value) => update(index, { value })}
               variables={variables}
@@ -96,7 +103,8 @@ function Rows({
             />
           </Cell>
           <Cell>
-            <input
+            <PlacedInput
+              place={placeOf(index, 'description')}
               className={styles.description}
               aria-label={t('Mô tả, dòng {row}', { row: index + 1 })}
               value={row.description}

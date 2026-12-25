@@ -42,6 +42,7 @@ export function GraphqlEditor({ id, body, change, variables }: Props) {
           language="graphql"
           variables={variables}
           stateKey={`${id} graphql`}
+          place="/body/query"
           placeholder={'query {\n  \n}'}
           className={styles.code}
         />
@@ -55,6 +56,7 @@ export function GraphqlEditor({ id, body, change, variables }: Props) {
           language="json"
           variables={variables}
           stateKey={`${id} graphql variables`}
+          place="/body/variables"
           placeholder={'{ "id": 1 }'}
           className={styles.code}
         />

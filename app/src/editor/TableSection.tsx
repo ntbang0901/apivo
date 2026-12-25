@@ -6,6 +6,7 @@ import { useMemory } from '@/state/memory';
 import { IconButton } from '@/ui/Button';
 import type { TextFormat } from './bulk';
 import { CodeEditor } from './CodeEditor';
+import { useRevealWithin } from './place';
 import styles from './TableSection.module.css';
 
 interface Props<R> {
@@ -16,6 +17,8 @@ interface Props<R> {
   variables: VisibleVariable[];
   /** Thiếu thì bảng chỉ sửa được theo từng dòng. */
   format?: TextFormat<R> | undefined;
+  /** Địa chỉ của bảng trong phần tử đang sửa. */
+  place?: string | undefined;
   /** Phần nằm cạnh tiêu đề của bảng. */
   tools?: ReactNode;
   /** Bảng ở dạng từng dòng. */
@@ -24,8 +27,10 @@ interface Props<R> {
 
 /** Khung của một bảng: tiêu đề, và nút đổi giữa sửa theo từng dòng với sửa dưới dạng chữ. */
 export function TableSection<R>(props: Props<R>) {
-  const { label, format, tools, children } = props;
+  const { label, format, place, tools, children } = props;
   const [bulk, setBulk] = useMemory(`bulk ${label}`, false, 'app');
+  // Dạng chữ không cho biết đoạn nào thuộc dòng nào, nên phải về dạng từng dòng.
+  useRevealWithin(place, () => setBulk(false));
   return (
     <section aria-label={label} className={styles.section}>
       <header className={styles.header}>

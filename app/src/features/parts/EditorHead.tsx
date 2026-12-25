@@ -1,5 +1,6 @@
 import { Save } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
+import { PlacedInput } from '@/editor/place';
 import { t } from '@/i18n';
 import { save } from '@/shell/saving';
 import { useShortcut } from '@/shell/shortcuts';
@@ -32,7 +33,8 @@ export function EditorHead({ id, icon, label, onRename, children }: Props) {
   return (
     <header className={styles.head}>
       {icon}
-      <input
+      <PlacedInput
+        place="/name"
         aria-label={label}
         className={styles.name}
         readOnly={!onRename}

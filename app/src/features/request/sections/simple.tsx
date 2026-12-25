@@ -21,6 +21,7 @@ export function ParamsSection({ id }: Props) {
     <div className={styles.page}>
       <FieldTable
         label={t('Params')}
+        place="/params"
         rows={doc.params}
         onChange={(params) => editDoc<'request'>(id, { params })}
         variables={variables}
@@ -29,6 +30,7 @@ export function ParamsSection({ id }: Props) {
         <FieldTable
           fixed
           label={t('Biến trong đường dẫn')}
+          place="/pathParams"
           rows={doc.pathParams}
           onChange={(pathParams) => editDoc<'request'>(id, { pathParams })}
           variables={variables}

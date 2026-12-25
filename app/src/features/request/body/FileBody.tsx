@@ -19,6 +19,7 @@ export function FileBody({ file, onChange, variables }: Props) {
       <div className={styles.pick}>
         <VariableField
           label={t('Đường dẫn file')}
+          place="/body/file"
           value={file}
           onChange={onChange}
           variables={variables}

@@ -11,6 +11,7 @@ import {
 } from 'react';
 import type { VisibleVariable } from '@/engine/api';
 import { useDynamicVariables } from './dynamic';
+import { useRevealText } from './place';
 import { Suggestions } from './Suggestions';
 import { type Suggestion, suggestionsAt } from './suggest';
 import { splitTemplate, variableState } from './template';
@@ -27,6 +28,8 @@ interface Props {
   /** Gợi ý cho cả ô, ví dụ tên các header quen thuộc. */
   suggestions?: readonly string[] | undefined;
   placeholder?: string | undefined;
+  /** Địa chỉ của ô trong phần tử đang sửa, để kết quả tìm mở tới đúng ô. */
+  place?: string | undefined;
   /** Cho xuống dòng bằng Shift+Enter, và ô cao dần theo số dòng. */
   multiline?: boolean;
   size?: 'md' | 'lg';
@@ -65,6 +68,7 @@ export function VariableField({
   variables,
   suggestions,
   placeholder,
+  place,
   multiline = false,
   size = 'md',
   plain = false,
@@ -87,6 +91,7 @@ export function VariableField({
   const dynamic = useDynamicVariables();
   const list = useId();
   useImperativeHandle(ref, () => input.current as HTMLTextAreaElement, []);
+  useRevealText(place, input);
 
   const found = useMemo(
     () => (caret === null ? [] : suggestionsAt(value, caret, { variables, dynamic, suggestions })),

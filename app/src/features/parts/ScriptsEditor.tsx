@@ -2,6 +2,7 @@ import type { EditorView } from '@codemirror/view';
 import { Braces } from 'lucide-react';
 import { useRef } from 'react';
 import { CodeEditor } from '@/editor/CodeEditor';
+import { useRevealWithin } from '@/editor/place';
 import type { ScriptPhase, Scripts } from '@/engine/api';
 import { t } from '@/i18n';
 import { useMemory } from '@/state/memory';
@@ -24,6 +25,7 @@ const PHASES: ScriptPhase[] = ['beforeRequest', 'afterResponse'];
 export function ScriptsEditor({ id, scripts, onChange, forGroup = false }: Props) {
   const [phase, setPhase] = useMemory<ScriptPhase>('script phase', 'beforeRequest', 'app');
   const view = useRef<EditorView | null>(null);
+  useRevealWithin('/scripts', (rest) => setPhase(rest as ScriptPhase));
   const names: Record<ScriptPhase, string> = {
     beforeRequest: t('Trước khi gửi'),
     afterResponse: t('Sau khi nhận'),
@@ -91,6 +93,7 @@ export function ScriptsEditor({ id, scripts, onChange, forGroup = false }: Props
         language="javascript"
         completions={scriptCompletion}
         stateKey={`${id} ${phase}`}
+        place={`/scripts/${phase}`}
         placeholder={
           phase === 'beforeRequest'
             ? "pm.environment.set('now', Date.now());"

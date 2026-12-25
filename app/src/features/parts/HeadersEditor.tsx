@@ -18,6 +18,7 @@ export function HeadersEditor({ rows, onChange, variables, inherited }: Props) {
     <>
       <FieldTable
         label={t('Headers')}
+        place="/headers"
         rows={rows}
         onChange={onChange}
         variables={variables}

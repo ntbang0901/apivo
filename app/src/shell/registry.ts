@@ -1,6 +1,6 @@
 import type { LucideIcon } from 'lucide-react';
 import type { ComponentType } from 'react';
-import type { Kind, SendReport, TreeNode } from '@/engine/api';
+import type { Kind, SearchHit, SearchPlace, SendReport, TreeNode } from '@/engine/api';
 import { addEnglish, type Dictionary } from '@/i18n';
 import { useSession } from '@/state/session';
 import type { TabData } from '@/state/tabs';
@@ -73,6 +73,8 @@ export interface EditorSection {
   title: Text;
   order: number;
   component: ComponentType<{ id: string }>;
+  /** Các phần của tài liệu sửa ở mục này, như `headers`. Nhờ vậy kết quả tìm mở được đúng mục. */
+  holds?: string[];
   /** Mục chỉ dành cho collection, hoặc chỉ dành cho folder. */
   accepts?: (kind: Kind) => boolean;
   /** Mục chỉ hiện khi có gì để xem, ví dụ biểu đồ do script dựng. Thiếu nghĩa là luôn hiện. */
@@ -123,6 +125,28 @@ export interface ResponseMenu {
   entries: (id: string, report: SendReport) => MenuEntry[];
 }
 
+/**
+ * Một loại chỗ mà Tìm trong workspace đọc được. Loại phần tử mới khai thêm ở đây, cùng với phần
+ * `Searchable` của nó ở phần ruột.
+ */
+export interface SearchPlaceInfo {
+  id: SearchPlace;
+  /** Tên trong bộ lọc. */
+  title: Text;
+  order: number;
+  /** Nói rõ chỗ khớp nằm ở đâu, ví dụ `Header · Authorization`. */
+  describe: (hit: SearchHit) => string[];
+}
+
+/** Dòng mà bảng lệnh đưa ra khi không tìm thấy gì khớp. */
+export interface PaletteFallback {
+  id: string;
+  order: number;
+  icon: LucideIcon;
+  title: (text: string) => string;
+  run: (text: string) => unknown;
+}
+
 /** Phần thêm vào bên phải thanh tiêu đề. */
 export interface TitleItem {
   id: string;
@@ -149,6 +173,8 @@ export interface Feature {
   creators?: Creator[];
   itemMenus?: ItemMenu[];
   responseMenus?: ResponseMenu[];
+  searchPlaces?: SearchPlaceInfo[];
+  paletteFallbacks?: PaletteFallback[];
   /** Khung sửa cho từng loại phần tử của cây. */
   editors?: Partial<Record<Kind, ComponentType<{ id: string }>>>;
 }

@@ -80,6 +80,7 @@ function Content({ id, body, change, variables }: ContentProps) {
       <div className={sections.page}>
         <FieldTable
           label="x-www-form-urlencoded"
+          place="/body/form"
           rows={body.form}
           onChange={(form) => change({ form })}
           variables={variables}
@@ -115,6 +116,7 @@ function Content({ id, body, change, variables }: ContentProps) {
       language={isText(body.type) ? body.type : 'text'}
       variables={variables}
       stateKey={`${id} body`}
+      place="/body/text"
       placeholder={body.type === 'json' ? '{ "name": "{{name}}" }' : ''}
       className={styles.code}
     />

@@ -1,4 +1,5 @@
 import { File as FileIcon, FolderOpen, X } from 'lucide-react';
+import { PlacedInput } from '@/editor/place';
 import { useRows } from '@/editor/rows';
 import { Cell, Table, TableRow } from '@/editor/Table';
 import { TableSection } from '@/editor/TableSection';
@@ -13,6 +14,9 @@ import { partsAsText } from './bulkParts';
 import { fileName } from './files';
 import styles from './PartsTable.module.css';
 import { usePickFiles } from './pick';
+
+/** Địa chỉ của bảng trong tài liệu request. */
+const PLACE = '/body/parts';
 
 interface Props {
   parts: PartDoc[];
@@ -30,6 +34,7 @@ export function PartsTable(props: Props) {
       onChange={onChange}
       variables={variables}
       format={partsAsText}
+      place={PLACE}
     >
       <Rows {...props} />
     </TableSection>
@@ -43,6 +48,7 @@ function Rows({ parts, onChange, variables }: Props) {
     <Table label="form-data" columns={columns} onMove={move}>
       {list.map(({ key, row, extra }, index) => {
         const number = index + 1;
+        const place = `${PLACE}/${index}`;
         const change = (some: Partial<PartDoc>) => update(index, some);
         return (
           <TableRow
@@ -58,6 +64,7 @@ function Rows({ parts, onChange, variables }: Props) {
               <VariableField
                 plain
                 label={t('Tên, dòng {row}', { row: number })}
+                place={`${place}/name`}
                 value={row.name}
                 onChange={(name) => change({ name })}
                 variables={variables}
@@ -84,6 +91,7 @@ function Rows({ parts, onChange, variables }: Props) {
                   plain
                   multiline
                   label={t('Giá trị, dòng {row}', { row: number })}
+                  place={`${place}/value`}
                   value={row.value}
                   onChange={(value) => change({ value })}
                   variables={variables}
@@ -96,6 +104,7 @@ function Rows({ parts, onChange, variables }: Props) {
               <VariableField
                 plain
                 label={t('Content-Type, dòng {row}', { row: number })}
+                place={`${place}/contentType`}
                 value={row.contentType}
                 onChange={(contentType) => change({ contentType })}
                 variables={variables}
@@ -105,7 +114,8 @@ function Rows({ parts, onChange, variables }: Props) {
               />
             </Cell>
             <Cell>
-              <input
+              <PlacedInput
+                place={`${place}/description`}
                 className={styles.description}
                 aria-label={t('Mô tả, dòng {row}', { row: number })}
                 value={row.description}

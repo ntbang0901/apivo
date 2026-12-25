@@ -114,6 +114,7 @@ export const request: Feature = {
       title: () => t('Params'),
       order: 10,
       component: ParamsSection,
+      holds: ['params', 'pathParams'],
       useMark: (id) => {
         const doc = useRequest(id);
         return enabled(doc?.params) + (doc?.pathParams.length ?? 0);
@@ -124,6 +125,7 @@ export const request: Feature = {
       title: () => t('Xác thực'),
       order: 20,
       component: AuthSection,
+      holds: ['auth'],
       useMark: (id) => {
         const auth = useRequest(id)?.auth;
         return Boolean(auth && auth.type !== NO_AUTH);
@@ -134,6 +136,7 @@ export const request: Feature = {
       title: () => t('Headers'),
       order: 30,
       component: HeadersSection,
+      holds: ['headers'],
       useMark: (id) => enabled(useRequest(id)?.headers),
     },
     {
@@ -141,6 +144,7 @@ export const request: Feature = {
       title: () => t('Body'),
       order: 40,
       component: BodySection,
+      holds: ['body'],
       useMark: (id) => {
         const doc = useRequest(id);
         return doc ? hasBody(doc.body) : false;
@@ -151,6 +155,7 @@ export const request: Feature = {
       title: () => t('Scripts'),
       order: 50,
       component: ScriptsSection,
+      holds: ['scripts'],
       useMark: (id) => {
         const scripts = useRequest(id)?.scripts;
         return Boolean(scripts?.beforeRequest.trim() || scripts?.afterResponse.trim());
@@ -168,6 +173,7 @@ export const request: Feature = {
       title: () => t('Tài liệu'),
       order: 70,
       component: DocsSection,
+      holds: ['description', 'tags'],
       useMark: (id) => Boolean(useRequest(id)?.description),
     },
   ],

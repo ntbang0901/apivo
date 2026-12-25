@@ -31,6 +31,7 @@ export function UrlBar({ id }: { id: string }) {
           plain
           size="lg"
           label={t('Địa chỉ')}
+          place="/url"
           placeholder={t('Dán hoặc gõ URL')}
           value={showUrl(doc)}
           onChange={(text) => editDoc<'request'>(id, (now) => readUrl(text, now))}

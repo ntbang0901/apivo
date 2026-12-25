@@ -1,5 +1,6 @@
 import { ChevronRight, MoreHorizontal, Save } from 'lucide-react';
 import { useState } from 'react';
+import { PlacedInput } from '@/editor/place';
 import { t } from '@/i18n';
 import { save, saveAs, shownName } from '@/shell/saving';
 import { useShortcut } from '@/shell/shortcuts';
@@ -67,7 +68,8 @@ function Name({ value, onChange }: { value: string; onChange: (name: string) => 
   };
   return (
     <span className={styles.name} data-text={text ?? value}>
-      <input
+      <PlacedInput
+        place="/name"
         aria-label={t('Tên request')}
         value={text ?? value}
         spellCheck={false}

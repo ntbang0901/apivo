@@ -1,5 +1,6 @@
 import { FileWarning } from 'lucide-react';
 import { useEffect } from 'react';
+import { ItemContext } from '@/editor/place';
 import { call } from '@/engine/client';
 import { t } from '@/i18n';
 import { platform } from '@/platform';
@@ -27,7 +28,11 @@ export function ItemTab({ tab: { id } }: { tab: TabData }) {
     <div className={styles.item}>
       {open.outside === 'changed' && <Changed id={id} />}
       {open.outside === 'removed' && <Removed id={id} />}
-      {Editor && <Editor id={id} />}
+      {Editor && (
+        <ItemContext value={id}>
+          <Editor id={id} />
+        </ItemContext>
+      )}
     </div>
   );
 }
