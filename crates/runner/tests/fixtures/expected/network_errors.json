@@ -1,0 +1,102 @@
+[
+ {
+  "name": "không kết nối được, tên miền sai",
+  "replies": {"/b":{"body":"xong"},"/c":{"body":"xong"}},
+  "collection": {
+   "event": [
+    {
+     "listen": "test",
+     "script": {"exec":["pm.test('script sau có chạy', () => {});","console.log(pm.info.requestName, pm.response.code);"]}
+    }
+   ],
+   "item": [
+    {"name":"A","request":{"method":"GET","url":"http://127.0.0.1:1/x"}},
+    {"name":"B","request":{"method":"GET","url":"http://a..b/"}},
+    {"name":"cuối","request":{"method":"GET","url":"__BASE__/c"}}
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /c HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A","0 B","0 cuối"],
+   "tests": [
+    {"item":"0 A","name":"script sau có chạy","status":"passed","error":null},
+    {"item":"0 B","name":"script sau có chạy","status":"passed","error":null},
+    {"item":"0 cuối","name":"script sau có chạy","status":"passed","error":null}
+   ],
+   "console": [["log","A","undefined"],["log","B","undefined"],["log","cuối",200]],
+   "scriptErrors": [],
+   "networkErrors": [{"item":"0 A","code":"ECONNREFUSED"},{"item":"0 B","code":"ENOTFOUND"}],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "header và method chứa ký tự cấm",
+  "replies": {"/b":{"body":"xong"},"/c":{"body":"xong"}},
+  "collection": {
+   "event": [
+    {
+     "listen": "test",
+     "script": {"exec":["pm.test('script sau có chạy', () => {});","console.log(pm.info.requestName, pm.response.code);"]}
+    }
+   ],
+   "item": [
+    {"name":"A","request":{"method":"GET","url":"__BASE__/a","header":[{"key":"X-A","value":"a\nb"}]}},
+    {"name":"B","request":{"method":"GET","url":"__BASE__/a","header":[{"key":"X A","value":"1"}]}},
+    {"name":"C","request":{"method":"GE T","url":"__BASE__/a"}},
+    {"name":"cuối","request":{"method":"GET","url":"__BASE__/c"}}
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /c HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A","0 B","0 C","0 cuối"],
+   "tests": [
+    {"item":"0 A","name":"script sau có chạy","status":"passed","error":null},
+    {"item":"0 B","name":"script sau có chạy","status":"passed","error":null},
+    {"item":"0 C","name":"script sau có chạy","status":"passed","error":null},
+    {"item":"0 cuối","name":"script sau có chạy","status":"passed","error":null}
+   ],
+   "console": [["log","A","undefined"],["log","B","undefined"],["log","C","undefined"],["log","cuối",200]],
+   "scriptErrors": [],
+   "networkErrors": [
+    {"item":"0 A","code":"ERR_INVALID_CHAR"},
+    {"item":"0 B","code":"ERR_INVALID_HTTP_TOKEN"},
+    {"item":"0 C","code":"ERR_INVALID_HTTP_TOKEN"}
+   ],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ }
+]

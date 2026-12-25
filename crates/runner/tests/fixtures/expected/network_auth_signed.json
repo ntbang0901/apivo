@@ -1,0 +1,1076 @@
+[
+ {
+  "name": "hawk: ext, app, dlg và mã băm của body",
+  "collection": {
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "exec": [
+       "console.log(pm.info.requestName, pm.request.headers.get('Authorization'), pm.request.headers.get('Content-Type'));"
+      ]
+     }
+    }
+   ],
+   "item": [
+    {
+     "name": "A",
+     "request": {
+      "method": "GET",
+      "url": "http://127.0.0.1:1/p?b=2&a=1%20x&k=đ",
+      "auth": {
+       "type": "hawk",
+       "hawk": [
+        {"key":"authId","value":"id"},
+        {"key":"authKey","value":"khóa"},
+        {"key":"algorithm","value":"sha256"},
+        {"key":"nonce","value":"nn"},
+        {"key":"timestamp","value":"1700000000"}
+       ]
+      }
+     }
+    },
+    {
+     "name": "B",
+     "request": {
+      "method": "GET",
+      "url": "http://127.0.0.1:1/p?b=2&a=1%20x&k=đ",
+      "auth": {
+       "type": "hawk",
+       "hawk": [
+        {"key":"authId","value":"id"},
+        {"key":"authKey","value":"khóa"},
+        {"key":"algorithm","value":"sha1"},
+        {"key":"nonce","value":"nn"},
+        {"key":"timestamp","value":"1700000000"},
+        {"key":"extraData","value":"thêm \"x\""},
+        {"key":"app","value":"app"},
+        {"key":"delegation","value":"dlg"},
+        {"key":"user","value":"u"}
+       ]
+      }
+     }
+    },
+    {
+     "name": "C",
+     "request": {
+      "method": "POST",
+      "url": "http://127.0.0.1:1/p?b=2&a=1%20x&k=đ",
+      "auth": {
+       "type": "hawk",
+       "hawk": [
+        {"key":"authId","value":"id"},
+        {"key":"authKey","value":"khóa"},
+        {"key":"algorithm","value":"sha256"},
+        {"key":"nonce","value":"nn"},
+        {"key":"timestamp","value":"1700000000"},
+        {"key":"includePayloadHash","value":true}
+       ]
+      },
+      "body": {"mode":"raw","raw":"{\"a\":\"ộ\"}","options":{"raw":{"language":"json"}}}
+     }
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [],
+   "items": ["0 A","0 B","0 C"],
+   "tests": [],
+   "console": [
+    [
+     "log",
+     "A",
+     "Hawk id=\"id\", ts=\"1700000000\", nonce=\"nn\", mac=\"Kbsi9A3WNU9rWG4JnwEZD6T2tg1RgUQkfvGgoU5WRdI=\"",
+     "undefined"
+    ],
+    [
+     "log",
+     "B",
+     "Hawk id=\"id\", ts=\"1700000000\", nonce=\"nn\", ext=\"thêm \\\"x\\\"\", mac=\"SxUD3Ltip2oGuS4WrzAAYg54sG4=\", app=\"app\", dlg=\"dlg\"",
+     "undefined"
+    ],
+    [
+     "log",
+     "C",
+     "Hawk id=\"id\", ts=\"1700000000\", nonce=\"nn\", hash=\"K6s8FnjZjvFOqnRlk1PAJ62uydeUpNtEfNIYsnT1PJg=\", mac=\"JEkMNzDHy+P4Fv0cakqV7uMphHd9ZJj951UgK8eFvs0=\"",
+     "application/json"
+    ]
+   ],
+   "scriptErrors": [],
+   "networkErrors": [{"item":"0 A","code":"ECONNREFUSED"},{"item":"0 B","code":"ECONNREFUSED"},{"item":"0 C","code":"ECONNREFUSED"}],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "hawk: mã băm của body form tính cả Content-Type",
+  "collection": {
+   "event": [{"listen":"test","script":{"exec":["console.log(pm.info.requestName, pm.request.headers.get('Authorization'));"]}}],
+   "item": [
+    {
+     "name": "A",
+     "request": {
+      "method": "POST",
+      "url": "http://127.0.0.1:1/p?b=2&a=1%20x&k=đ",
+      "auth": {
+       "type": "hawk",
+       "hawk": [
+        {"key":"authId","value":"id"},
+        {"key":"authKey","value":"khóa"},
+        {"key":"algorithm","value":"sha256"},
+        {"key":"nonce","value":"nn"},
+        {"key":"timestamp","value":"1700000000"},
+        {"key":"includePayloadHash","value":true}
+       ]
+      },
+      "body": {
+       "mode": "urlencoded",
+       "urlencoded": [{"key":"x","value":"y z"},{"key":"đ","value":"1"},{"key":"tắt","value":"1","disabled":true}]
+      }
+     }
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [],
+   "items": ["0 A"],
+   "tests": [],
+   "console": [
+    [
+     "log",
+     "A",
+     "Hawk id=\"id\", ts=\"1700000000\", nonce=\"nn\", hash=\"4qII7eGwJ0UyHoXafCuJhrIlHdeeMoRPGAb8e0vTC4Y=\", mac=\"D9X2Pqsit4kqDiZJRnTt1LCUcKwzji+a8ZDNQJeW3sc=\""
+    ]
+   ],
+   "scriptErrors": [],
+   "networkErrors": [{"item":"0 A","code":"ECONNREFUSED"}],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  },
+  "why": "Chuẩn Hawk băm Content-Type cùng với body. Postman băm lúc chưa đặt Content-Type nên server kiểm sẽ thấy sai",
+  "postman": {
+   "console": [
+    [
+     "log",
+     "A",
+     "Hawk id=\"id\", ts=\"1700000000\", nonce=\"nn\", hash=\"n+qqnc0dcVvEZZcupOjZNRqmFMAfGwUlTROv09DjCZU=\", mac=\"0CDdQS4a5UtkHlJV4OFy3MZcjHklQT75bzDeWc4RoDQ=\""
+    ]
+   ]
+  }
+ },
+ {
+  "name": "oauth1: realm, callback, verifier, mã băm của body, body form",
+  "collection": {
+   "event": [{"listen":"test","script":{"exec":["console.log(pm.info.requestName, pm.request.headers.get('Authorization'));"]}}],
+   "item": [
+    {
+     "name": "A",
+     "request": {
+      "method": "GET",
+      "url": "http://127.0.0.1:1/p?b=2&a=1%20x&k=đ",
+      "auth": {
+       "type": "oauth1",
+       "oauth1": [
+        {"key":"consumerKey","value":"ck"},
+        {"key":"consumerSecret","value":"cs"},
+        {"key":"token","value":"tk"},
+        {"key":"tokenSecret","value":"ts"},
+        {"key":"signatureMethod","value":"HMAC-SHA1"},
+        {"key":"timestamp","value":"1700000000"},
+        {"key":"nonce","value":"nn"},
+        {"key":"version","value":"1.0"},
+        {"key":"addParamsToHeader","value":true}
+       ]
+      }
+     }
+    },
+    {
+     "name": "B",
+     "request": {
+      "method": "GET",
+      "url": "http://127.0.0.1:1/p?b=2&a=1%20x&k=đ",
+      "auth": {
+       "type": "oauth1",
+       "oauth1": [
+        {"key":"consumerKey","value":"ck"},
+        {"key":"consumerSecret","value":"cs"},
+        {"key":"token","value":"tk"},
+        {"key":"tokenSecret","value":"ts"},
+        {"key":"signatureMethod","value":"HMAC-SHA256"},
+        {"key":"timestamp","value":"1700000000"},
+        {"key":"nonce","value":"nn"},
+        {"key":"version","value":"1.0"},
+        {"key":"addParamsToHeader","value":true},
+        {"key":"realm","value":"r"},
+        {"key":"callback","value":"http://cb/x?y=1"},
+        {"key":"verifier","value":"v"}
+       ]
+      }
+     }
+    },
+    {
+     "name": "C",
+     "request": {
+      "method": "POST",
+      "url": "http://127.0.0.1:1/p?b=2&a=1%20x&k=đ",
+      "auth": {
+       "type": "oauth1",
+       "oauth1": [
+        {"key":"consumerKey","value":"ck"},
+        {"key":"consumerSecret","value":"cs"},
+        {"key":"token","value":"tk"},
+        {"key":"tokenSecret","value":"ts"},
+        {"key":"signatureMethod","value":"HMAC-SHA1"},
+        {"key":"timestamp","value":"1700000000"},
+        {"key":"nonce","value":"nn"},
+        {"key":"version","value":"1.0"},
+        {"key":"addParamsToHeader","value":true},
+        {"key":"includeBodyHash","value":true}
+       ]
+      },
+      "body": {"mode":"raw","raw":"{\"a\":\"ộ\"}","options":{"raw":{"language":"json"}}}
+     }
+    },
+    {
+     "name": "D",
+     "request": {
+      "method": "POST",
+      "url": "http://127.0.0.1:1/p?b=2&a=1%20x&k=đ",
+      "auth": {
+       "type": "oauth1",
+       "oauth1": [
+        {"key":"consumerKey","value":"ck"},
+        {"key":"consumerSecret","value":"cs"},
+        {"key":"token","value":"tk"},
+        {"key":"tokenSecret","value":"ts"},
+        {"key":"signatureMethod","value":"HMAC-SHA1"},
+        {"key":"timestamp","value":"1700000000"},
+        {"key":"nonce","value":"nn"},
+        {"key":"version","value":"1.0"},
+        {"key":"addParamsToHeader","value":true}
+       ]
+      },
+      "body": {
+       "mode": "urlencoded",
+       "urlencoded": [{"key":"x","value":"y z"},{"key":"đ","value":"1"},{"key":"tắt","value":"1","disabled":true}]
+      }
+     }
+    },
+    {
+     "name": "E",
+     "request": {
+      "method": "GET",
+      "url": "http://127.0.0.1:1/p?b=2&a=1%20x&k=đ",
+      "auth": {
+       "type": "oauth1",
+       "oauth1": [
+        {"key":"consumerKey","value":"ck"},
+        {"key":"consumerSecret","value":"cs"},
+        {"key":"token","value":""},
+        {"key":"tokenSecret","value":""},
+        {"key":"signatureMethod","value":"HMAC-SHA1"},
+        {"key":"timestamp","value":"1700000000"},
+        {"key":"nonce","value":"nn"},
+        {"key":"version","value":"1.0"},
+        {"key":"addParamsToHeader","value":true},
+        {"key":"addEmptyParamsToSign","value":true}
+       ]
+      }
+     }
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [],
+   "items": ["0 A","0 B","0 C","0 D","0 E"],
+   "tests": [],
+   "console": [
+    [
+     "log",
+     "A",
+     "OAuth oauth_consumer_key=\"ck\",oauth_token=\"tk\",oauth_signature_method=\"HMAC-SHA1\",oauth_timestamp=\"1700000000\",oauth_nonce=\"nn\",oauth_version=\"1.0\",oauth_signature=\"zPoigXrkC1JbYHNR7NwbSgTtVlo%3D\""
+    ],
+    [
+     "log",
+     "B",
+     "OAuth realm=\"r\",oauth_consumer_key=\"ck\",oauth_token=\"tk\",oauth_signature_method=\"HMAC-SHA256\",oauth_timestamp=\"1700000000\",oauth_nonce=\"nn\",oauth_version=\"1.0\",oauth_callback=\"http%3A%2F%2Fcb%2Fx%3Fy%3D1\",oauth_verifier=\"v\",oauth_signature=\"QzVJkmyY89593277zba%2FtRuGbDLhINJ3jCzDnJAesOU%3D\""
+    ],
+    [
+     "log",
+     "C",
+     "OAuth oauth_consumer_key=\"ck\",oauth_token=\"tk\",oauth_signature_method=\"HMAC-SHA1\",oauth_timestamp=\"1700000000\",oauth_nonce=\"nn\",oauth_version=\"1.0\",oauth_body_hash=\"jB48J3zffIxuwrHVaG65ynFJSCo%3D\",oauth_signature=\"Z53EnndZt3VZ59hxUn3cy%2BY1oNE%3D\""
+    ],
+    [
+     "log",
+     "D",
+     "OAuth oauth_consumer_key=\"ck\",oauth_token=\"tk\",oauth_signature_method=\"HMAC-SHA1\",oauth_timestamp=\"1700000000\",oauth_nonce=\"nn\",oauth_version=\"1.0\",oauth_signature=\"z0hObW1rgDt2afbAgDgEVLPZuWY%3D\""
+    ],
+    [
+     "log",
+     "E",
+     "OAuth oauth_consumer_key=\"ck\",oauth_signature_method=\"HMAC-SHA1\",oauth_timestamp=\"1700000000\",oauth_nonce=\"nn\",oauth_version=\"1.0\",oauth_signature=\"jEs7lYhpwDsVWC9JFrVW%2Fja2UZE%3D\""
+    ]
+   ],
+   "scriptErrors": [],
+   "networkErrors": [
+    {"item":"0 A","code":"ECONNREFUSED"},
+    {"item":"0 B","code":"ECONNREFUSED"},
+    {"item":"0 C","code":"ECONNREFUSED"},
+    {"item":"0 D","code":"ECONNREFUSED"},
+    {"item":"0 E","code":"ECONNREFUSED"}
+   ],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "oauth1: đặt tham số vào header, URL hoặc body form",
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "request": {
+      "method": "GET",
+      "url": "__BASE__/a?z=1",
+      "auth": {
+       "type": "oauth1",
+       "oauth1": [
+        {"key":"consumerKey","value":"ck"},
+        {"key":"consumerSecret","value":"cs"},
+        {"key":"token","value":"tk"},
+        {"key":"tokenSecret","value":"ts"},
+        {"key":"signatureMethod","value":"PLAINTEXT"},
+        {"key":"timestamp","value":"1700000000"},
+        {"key":"nonce","value":"nn"},
+        {"key":"version","value":"1.0"},
+        {"key":"addParamsToHeader","value":true}
+       ]
+      }
+     }
+    },
+    {
+     "name": "B",
+     "request": {
+      "method": "GET",
+      "url": "__BASE__/a?z=1",
+      "auth": {
+       "type": "oauth1",
+       "oauth1": [
+        {"key":"consumerKey","value":"ck"},
+        {"key":"consumerSecret","value":"cs"},
+        {"key":"token","value":"tk"},
+        {"key":"tokenSecret","value":"ts"},
+        {"key":"signatureMethod","value":"PLAINTEXT"},
+        {"key":"timestamp","value":"1700000000"},
+        {"key":"nonce","value":"nn"},
+        {"key":"version","value":"1.0"},
+        {"key":"addParamsToHeader","value":false}
+       ]
+      }
+     }
+    },
+    {
+     "name": "C",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a?z=1",
+      "auth": {
+       "type": "oauth1",
+       "oauth1": [
+        {"key":"consumerKey","value":"ck"},
+        {"key":"consumerSecret","value":"cs"},
+        {"key":"token","value":"tk"},
+        {"key":"tokenSecret","value":"ts"},
+        {"key":"signatureMethod","value":"PLAINTEXT"},
+        {"key":"timestamp","value":"1700000000"},
+        {"key":"nonce","value":"nn"},
+        {"key":"version","value":"1.0"},
+        {"key":"addParamsToHeader","value":false}
+       ]
+      },
+      "body": {
+       "mode": "urlencoded",
+       "urlencoded": [{"key":"x","value":"y z"},{"key":"đ","value":"1"},{"key":"tắt","value":"1","disabled":true}]
+      }
+     }
+    },
+    {
+     "name": "D",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a?z=1",
+      "auth": {
+       "type": "oauth1",
+       "oauth1": [
+        {"key":"consumerKey","value":"ck"},
+        {"key":"consumerSecret","value":"cs"},
+        {"key":"token","value":"tk"},
+        {"key":"tokenSecret","value":"ts"},
+        {"key":"signatureMethod","value":"PLAINTEXT"},
+        {"key":"timestamp","value":"1700000000"},
+        {"key":"nonce","value":"nn"},
+        {"key":"version","value":"1.0"},
+        {"key":"addParamsToHeader","value":false}
+       ]
+      },
+      "body": {"mode":"raw","raw":"{\"a\":\"ộ\"}","options":{"raw":{"language":"json"}}}
+     }
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a?z=1 HTTP/1.1",
+     "headers": [
+      [
+       "Authorization",
+       "OAuth oauth_consumer_key=\"ck\",oauth_token=\"tk\",oauth_signature_method=\"PLAINTEXT\",oauth_timestamp=\"1700000000\",oauth_nonce=\"nn\",oauth_version=\"1.0\",oauth_signature=\"cs%26ts\""
+      ],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /a?z=1&oauth_consumer_key=ck&oauth_token=tk&oauth_signature_method=PLAINTEXT&oauth_timestamp=1700000000&oauth_nonce=nn&oauth_version=1.0&oauth_signature=cs%26ts HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "POST /a?z=1 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","application/x-www-form-urlencoded"],
+      ["Content-Length","170"]
+     ],
+     "body": "x=y%20z&%C4%91=1&oauth_consumer_key=ck&oauth_token=tk&oauth_signature_method=PLAINTEXT&oauth_timestamp=1700000000&oauth_nonce=nn&oauth_version=1.0&oauth_signature=cs%26ts"
+    },
+    {
+     "line": "POST /a?z=1&oauth_consumer_key=ck&oauth_token=tk&oauth_signature_method=PLAINTEXT&oauth_timestamp=1700000000&oauth_nonce=nn&oauth_version=1.0&oauth_signature=cs%26ts HTTP/1.1",
+     "headers": [
+      ["Content-Type","application/json"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","11"]
+     ],
+     "body": "{\"a\":\"ộ\"}"
+    }
+   ],
+   "items": ["0 A","0 B","0 C","0 D"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "hawk, oauth1: ô chưa chọn và ô bật tắt chứa chữ \"false\"",
+  "collection": {
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "exec": [
+       "console.log(pm.info.requestName, pm.request.headers.get('Authorization'), pm.request.headers.get('Content-Type'));"
+      ]
+     }
+    }
+   ],
+   "item": [
+    {
+     "name": "A",
+     "request": {
+      "method": "GET",
+      "url": "http://127.0.0.1:1/p?b=2&a=1%20x&k=đ",
+      "auth": {
+       "type": "hawk",
+       "hawk": [
+        {"key":"authId","value":"id"},
+        {"key":"authKey","value":"khóa"},
+        {"key":"algorithm"},
+        {"key":"nonce","value":"nn"},
+        {"key":"timestamp","value":"1700000000"}
+       ]
+      }
+     }
+    },
+    {
+     "name": "A đúng",
+     "request": {
+      "method": "GET",
+      "url": "http://127.0.0.1:1/p?b=2&a=1%20x&k=đ",
+      "auth": {
+       "type": "hawk",
+       "hawk": [
+        {"key":"authId","value":"id"},
+        {"key":"authKey","value":"khóa"},
+        {"key":"algorithm","value":"sha256"},
+        {"key":"nonce","value":"nn"},
+        {"key":"timestamp","value":"1700000000"}
+       ]
+      }
+     }
+    },
+    {
+     "name": "B",
+     "request": {
+      "method": "POST",
+      "url": "http://127.0.0.1:1/p?b=2&a=1%20x&k=đ",
+      "auth": {
+       "type": "hawk",
+       "hawk": [
+        {"key":"authId","value":"id"},
+        {"key":"authKey","value":"khóa"},
+        {"key":"algorithm","value":"sha256"},
+        {"key":"nonce","value":"nn"},
+        {"key":"timestamp","value":"1700000000"},
+        {"key":"includePayloadHash","value":"false"}
+       ]
+      },
+      "body": {"mode":"raw","raw":"{\"a\":\"ộ\"}","options":{"raw":{"language":"json"}}}
+     }
+    },
+    {
+     "name": "B đúng",
+     "request": {
+      "method": "POST",
+      "url": "http://127.0.0.1:1/p?b=2&a=1%20x&k=đ",
+      "auth": {
+       "type": "hawk",
+       "hawk": [
+        {"key":"authId","value":"id"},
+        {"key":"authKey","value":"khóa"},
+        {"key":"algorithm","value":"sha256"},
+        {"key":"nonce","value":"nn"},
+        {"key":"timestamp","value":"1700000000"},
+        {"key":"includePayloadHash","value":false}
+       ]
+      },
+      "body": {"mode":"raw","raw":"{\"a\":\"ộ\"}","options":{"raw":{"language":"json"}}}
+     }
+    },
+    {
+     "name": "C",
+     "request": {
+      "method": "GET",
+      "url": "http://127.0.0.1:1/p?b=2&a=1%20x&k=đ",
+      "auth": {
+       "type": "oauth1",
+       "oauth1": [
+        {"key":"consumerKey","value":"ck"},
+        {"key":"consumerSecret","value":"cs"},
+        {"key":"token","value":"tk"},
+        {"key":"tokenSecret","value":"ts"},
+        {"key":"signatureMethod"},
+        {"key":"timestamp","value":"1700000000"},
+        {"key":"nonce","value":"nn"},
+        {"key":"version","value":"1.0"},
+        {"key":"addParamsToHeader","value":true}
+       ]
+      }
+     }
+    },
+    {
+     "name": "C đúng",
+     "request": {
+      "method": "GET",
+      "url": "http://127.0.0.1:1/p?b=2&a=1%20x&k=đ",
+      "auth": {
+       "type": "oauth1",
+       "oauth1": [
+        {"key":"consumerKey","value":"ck"},
+        {"key":"consumerSecret","value":"cs"},
+        {"key":"token","value":"tk"},
+        {"key":"tokenSecret","value":"ts"},
+        {"key":"signatureMethod","value":"HMAC-SHA1"},
+        {"key":"timestamp","value":"1700000000"},
+        {"key":"nonce","value":"nn"},
+        {"key":"version","value":"1.0"},
+        {"key":"addParamsToHeader","value":true}
+       ]
+      }
+     }
+    },
+    {
+     "name": "D",
+     "request": {
+      "method": "GET",
+      "url": "http://127.0.0.1:1/p?b=2&a=1%20x&k=đ",
+      "auth": {
+       "type": "oauth1",
+       "oauth1": [
+        {"key":"consumerKey","value":"ck"},
+        {"key":"consumerSecret","value":"cs"},
+        {"key":"token","value":"tk"},
+        {"key":"tokenSecret","value":"ts"},
+        {"key":"signatureMethod","value":"HMAC-SHA1"},
+        {"key":"timestamp","value":"1700000000"},
+        {"key":"nonce","value":"nn"},
+        {"key":"version","value":"1.0"},
+        {"key":"addParamsToHeader","value":true},
+        {"key":"includeBodyHash","value":"false"}
+       ]
+      }
+     }
+    },
+    {
+     "name": "D đúng",
+     "request": {
+      "method": "GET",
+      "url": "http://127.0.0.1:1/p?b=2&a=1%20x&k=đ",
+      "auth": {
+       "type": "oauth1",
+       "oauth1": [
+        {"key":"consumerKey","value":"ck"},
+        {"key":"consumerSecret","value":"cs"},
+        {"key":"token","value":"tk"},
+        {"key":"tokenSecret","value":"ts"},
+        {"key":"signatureMethod","value":"HMAC-SHA1"},
+        {"key":"timestamp","value":"1700000000"},
+        {"key":"nonce","value":"nn"},
+        {"key":"version","value":"1.0"},
+        {"key":"addParamsToHeader","value":true},
+        {"key":"includeBodyHash","value":false}
+       ]
+      }
+     }
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [],
+   "items": ["0 A","0 A đúng","0 B","0 B đúng","0 C","0 C đúng","0 D","0 D đúng"],
+   "tests": [],
+   "console": [
+    [
+     "log",
+     "A",
+     "Hawk id=\"id\", ts=\"1700000000\", nonce=\"nn\", mac=\"Kbsi9A3WNU9rWG4JnwEZD6T2tg1RgUQkfvGgoU5WRdI=\"",
+     "undefined"
+    ],
+    [
+     "log",
+     "A đúng",
+     "Hawk id=\"id\", ts=\"1700000000\", nonce=\"nn\", mac=\"Kbsi9A3WNU9rWG4JnwEZD6T2tg1RgUQkfvGgoU5WRdI=\"",
+     "undefined"
+    ],
+    [
+     "log",
+     "B",
+     "Hawk id=\"id\", ts=\"1700000000\", nonce=\"nn\", mac=\"H/xlq3fNwCyaqEkkPnnyXWULWTqvhlwWFW+4f5V8wf8=\"",
+     "application/json"
+    ],
+    [
+     "log",
+     "B đúng",
+     "Hawk id=\"id\", ts=\"1700000000\", nonce=\"nn\", mac=\"H/xlq3fNwCyaqEkkPnnyXWULWTqvhlwWFW+4f5V8wf8=\"",
+     "application/json"
+    ],
+    [
+     "log",
+     "C",
+     "OAuth oauth_consumer_key=\"ck\",oauth_token=\"tk\",oauth_signature_method=\"HMAC-SHA1\",oauth_timestamp=\"1700000000\",oauth_nonce=\"nn\",oauth_version=\"1.0\",oauth_signature=\"zPoigXrkC1JbYHNR7NwbSgTtVlo%3D\"",
+     "undefined"
+    ],
+    [
+     "log",
+     "C đúng",
+     "OAuth oauth_consumer_key=\"ck\",oauth_token=\"tk\",oauth_signature_method=\"HMAC-SHA1\",oauth_timestamp=\"1700000000\",oauth_nonce=\"nn\",oauth_version=\"1.0\",oauth_signature=\"zPoigXrkC1JbYHNR7NwbSgTtVlo%3D\"",
+     "undefined"
+    ],
+    [
+     "log",
+     "D",
+     "OAuth oauth_consumer_key=\"ck\",oauth_token=\"tk\",oauth_signature_method=\"HMAC-SHA1\",oauth_timestamp=\"1700000000\",oauth_nonce=\"nn\",oauth_version=\"1.0\",oauth_signature=\"zPoigXrkC1JbYHNR7NwbSgTtVlo%3D\"",
+     "undefined"
+    ],
+    [
+     "log",
+     "D đúng",
+     "OAuth oauth_consumer_key=\"ck\",oauth_token=\"tk\",oauth_signature_method=\"HMAC-SHA1\",oauth_timestamp=\"1700000000\",oauth_nonce=\"nn\",oauth_version=\"1.0\",oauth_signature=\"zPoigXrkC1JbYHNR7NwbSgTtVlo%3D\"",
+     "undefined"
+    ]
+   ],
+   "scriptErrors": [],
+   "networkErrors": [
+    {"item":"0 A","code":"ECONNREFUSED"},
+    {"item":"0 A đúng","code":"ECONNREFUSED"},
+    {"item":"0 B","code":"ECONNREFUSED"},
+    {"item":"0 B đúng","code":"ECONNREFUSED"},
+    {"item":"0 C","code":"ECONNREFUSED"},
+    {"item":"0 C đúng","code":"ECONNREFUSED"},
+    {"item":"0 D","code":"ECONNREFUSED"},
+    {"item":"0 D đúng","code":"ECONNREFUSED"}
+   ],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  },
+  "why": "Chưa chọn cách ký thì Postman gửi chữ ký server không kiểm được, còn chữ \"false\" thì Postman coi là bật",
+  "postman": {
+   "console": [
+    ["log","A","","undefined"],
+    [
+     "log",
+     "A đúng",
+     "Hawk id=\"id\", ts=\"1700000000\", nonce=\"nn\", mac=\"Kbsi9A3WNU9rWG4JnwEZD6T2tg1RgUQkfvGgoU5WRdI=\"",
+     "undefined"
+    ],
+    [
+     "log",
+     "B",
+     "Hawk id=\"id\", ts=\"1700000000\", nonce=\"nn\", hash=\"K6s8FnjZjvFOqnRlk1PAJ62uydeUpNtEfNIYsnT1PJg=\", mac=\"JEkMNzDHy+P4Fv0cakqV7uMphHd9ZJj951UgK8eFvs0=\"",
+     "application/json"
+    ],
+    [
+     "log",
+     "B đúng",
+     "Hawk id=\"id\", ts=\"1700000000\", nonce=\"nn\", mac=\"H/xlq3fNwCyaqEkkPnnyXWULWTqvhlwWFW+4f5V8wf8=\"",
+     "application/json"
+    ],
+    [
+     "log",
+     "C",
+     "OAuth oauth_consumer_key=\"ck\",oauth_token=\"tk\",oauth_timestamp=\"1700000000\",oauth_nonce=\"nn\",oauth_version=\"1.0\",oauth_signature=\"zPoigXrkC1JbYHNR7NwbSgTtVlo%3D\"",
+     "undefined"
+    ],
+    [
+     "log",
+     "C đúng",
+     "OAuth oauth_consumer_key=\"ck\",oauth_token=\"tk\",oauth_signature_method=\"HMAC-SHA1\",oauth_timestamp=\"1700000000\",oauth_nonce=\"nn\",oauth_version=\"1.0\",oauth_signature=\"zPoigXrkC1JbYHNR7NwbSgTtVlo%3D\"",
+     "undefined"
+    ],
+    [
+     "log",
+     "D",
+     "OAuth oauth_consumer_key=\"ck\",oauth_token=\"tk\",oauth_signature_method=\"HMAC-SHA1\",oauth_timestamp=\"1700000000\",oauth_nonce=\"nn\",oauth_version=\"1.0\",oauth_body_hash=\"2jmj7l5rSw0yVb%2FvlWAYkK%2FYBwk%3D\",oauth_signature=\"4v%2BtKJZ6nqVkSXDhcCFUsxVqG6A%3D\"",
+     "undefined"
+    ],
+    [
+     "log",
+     "D đúng",
+     "OAuth oauth_consumer_key=\"ck\",oauth_token=\"tk\",oauth_signature_method=\"HMAC-SHA1\",oauth_timestamp=\"1700000000\",oauth_nonce=\"nn\",oauth_version=\"1.0\",oauth_signature=\"zPoigXrkC1JbYHNR7NwbSgTtVlo%3D\"",
+     "undefined"
+    ]
+   ]
+  }
+ },
+ {
+  "name": "oauth1: body form gõ tay cũng được đưa vào chữ ký",
+  "collection": {
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "exec": [
+       "console.log(pm.info.requestName, pm.request.headers.get('Authorization'), pm.request.headers.get('Content-Type'));"
+      ]
+     }
+    }
+   ],
+   "item": [
+    {
+     "name": "A",
+     "request": {
+      "method": "POST",
+      "url": "http://127.0.0.1:1/p?b=2&a=1%20x&k=đ",
+      "auth": {
+       "type": "oauth1",
+       "oauth1": [
+        {"key":"consumerKey","value":"ck"},
+        {"key":"consumerSecret","value":"cs"},
+        {"key":"token","value":"tk"},
+        {"key":"tokenSecret","value":"ts"},
+        {"key":"signatureMethod","value":"HMAC-SHA1"},
+        {"key":"timestamp","value":"1700000000"},
+        {"key":"nonce","value":"nn"},
+        {"key":"version","value":"1.0"},
+        {"key":"addParamsToHeader","value":true}
+       ]
+      },
+      "header": [{"key":"Content-Type","value":"application/x-www-form-urlencoded"}],
+      "body": {"mode":"raw","raw":"a=1&b=2"}
+     }
+    },
+    {
+     "name": "A đúng",
+     "request": {
+      "method": "POST",
+      "url": "http://127.0.0.1:1/p?b=2&a=1%20x&k=đ",
+      "auth": {
+       "type": "oauth1",
+       "oauth1": [
+        {"key":"consumerKey","value":"ck"},
+        {"key":"consumerSecret","value":"cs"},
+        {"key":"token","value":"tk"},
+        {"key":"tokenSecret","value":"ts"},
+        {"key":"signatureMethod","value":"HMAC-SHA1"},
+        {"key":"timestamp","value":"1700000000"},
+        {"key":"nonce","value":"nn"},
+        {"key":"version","value":"1.0"},
+        {"key":"addParamsToHeader","value":true}
+       ]
+      },
+      "header": [{"key":"Content-Type","value":"application/x-www-form-urlencoded"}],
+      "body": {"mode":"urlencoded","urlencoded":[{"key":"a","value":"1"},{"key":"b","value":"2"}]}
+     }
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [],
+   "items": ["0 A","0 A đúng"],
+   "tests": [],
+   "console": [
+    [
+     "log",
+     "A",
+     "OAuth oauth_consumer_key=\"ck\",oauth_token=\"tk\",oauth_signature_method=\"HMAC-SHA1\",oauth_timestamp=\"1700000000\",oauth_nonce=\"nn\",oauth_version=\"1.0\",oauth_signature=\"lKtj%2Bl%2B%2F65YaCVjs%2ByZahUIgfzg%3D\"",
+     "application/x-www-form-urlencoded"
+    ],
+    [
+     "log",
+     "A đúng",
+     "OAuth oauth_consumer_key=\"ck\",oauth_token=\"tk\",oauth_signature_method=\"HMAC-SHA1\",oauth_timestamp=\"1700000000\",oauth_nonce=\"nn\",oauth_version=\"1.0\",oauth_signature=\"lKtj%2Bl%2B%2F65YaCVjs%2ByZahUIgfzg%3D\"",
+     "application/x-www-form-urlencoded"
+    ]
+   ],
+   "scriptErrors": [],
+   "networkErrors": [{"item":"0 A","code":"ECONNREFUSED"},{"item":"0 A đúng","code":"ECONNREFUSED"}],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  },
+  "why": "RFC 5849 mục 3.4.1.3.1 tính mọi body có Content-Type urlencoded, không riêng body do app dựng",
+  "postman": {
+   "console": [
+    [
+     "log",
+     "A",
+     "OAuth oauth_consumer_key=\"ck\",oauth_token=\"tk\",oauth_signature_method=\"HMAC-SHA1\",oauth_timestamp=\"1700000000\",oauth_nonce=\"nn\",oauth_version=\"1.0\",oauth_signature=\"Lu6ogRRdH7UcIiXpCbSdvF4Sv4I%3D\"",
+     "application/x-www-form-urlencoded"
+    ],
+    [
+     "log",
+     "A đúng",
+     "OAuth oauth_consumer_key=\"ck\",oauth_token=\"tk\",oauth_signature_method=\"HMAC-SHA1\",oauth_timestamp=\"1700000000\",oauth_nonce=\"nn\",oauth_version=\"1.0\",oauth_signature=\"lKtj%2Bl%2B%2F65YaCVjs%2ByZahUIgfzg%3D\"",
+     "application/x-www-form-urlencoded"
+    ]
+   ]
+  }
+ },
+ {
+  "name": "edgegrid: ký body của POST, header được chọn và host trong baseURL",
+  "collection": {
+   "event": [{"listen":"test","script":{"exec":["console.log(pm.info.requestName, pm.request.headers.get('Authorization'));"]}}],
+   "item": [
+    {
+     "name": "A",
+     "request": {
+      "method": "GET",
+      "url": "http://127.0.0.1:1/p?b=2&a=1%20x&k=đ",
+      "auth": {
+       "type": "edgegrid",
+       "edgegrid": [
+        {"key":"accessToken","value":"at"},
+        {"key":"clientToken","value":"ct"},
+        {"key":"clientSecret","value":"cs"},
+        {"key":"nonce","value":"nn"},
+        {"key":"timestamp","value":"20260101T00:00:00+0000"}
+       ]
+      }
+     }
+    },
+    {
+     "name": "B",
+     "request": {
+      "method": "GET",
+      "url": "http://127.0.0.1:1/p?b=2&a=1%20x&k=đ",
+      "auth": {
+       "type": "edgegrid",
+       "edgegrid": [
+        {"key":"accessToken","value":"at"},
+        {"key":"clientToken","value":"ct"},
+        {"key":"clientSecret","value":"cs"},
+        {"key":"nonce","value":"nn"},
+        {"key":"timestamp","value":"20260101T00:00:00+0000"},
+        {"key":"baseURL","value":"https://API.vidu.test/x"},
+        {"key":"headersToSign","value":"X-Mot, x-hai,X-Khong-Co"}
+       ]
+      },
+      "header": [{"key":"X-Hai","value":"c"},{"key":"X-Mot","value":" a   b "}]
+     }
+    },
+    {
+     "name": "C",
+     "request": {
+      "method": "POST",
+      "url": "http://127.0.0.1:1/p?b=2&a=1%20x&k=đ",
+      "auth": {
+       "type": "edgegrid",
+       "edgegrid": [
+        {"key":"accessToken","value":"at"},
+        {"key":"clientToken","value":"ct"},
+        {"key":"clientSecret","value":"cs"},
+        {"key":"nonce","value":"nn"},
+        {"key":"timestamp","value":"20260101T00:00:00+0000"}
+       ]
+      },
+      "body": {"mode":"raw","raw":"{\"a\":\"ộ\"}","options":{"raw":{"language":"json"}}}
+     }
+    },
+    {
+     "name": "D",
+     "request": {
+      "method": "POST",
+      "url": "http://127.0.0.1:1/p?b=2&a=1%20x&k=đ",
+      "auth": {
+       "type": "edgegrid",
+       "edgegrid": [
+        {"key":"accessToken","value":"at"},
+        {"key":"clientToken","value":"ct"},
+        {"key":"clientSecret","value":"cs"},
+        {"key":"nonce","value":"nn"},
+        {"key":"timestamp","value":"20260101T00:00:00+0000"},
+        {"key":"maxBodySize","value":"5"}
+       ]
+      },
+      "body": {"mode":"raw","raw":"{\"a\":\"ộ\"}","options":{"raw":{"language":"json"}}}
+     }
+    },
+    {
+     "name": "E",
+     "request": {
+      "method": "POST",
+      "url": "http://127.0.0.1:1/p?b=2&a=1%20x&k=đ",
+      "auth": {
+       "type": "edgegrid",
+       "edgegrid": [
+        {"key":"accessToken","value":"at"},
+        {"key":"clientToken","value":"ct"},
+        {"key":"clientSecret","value":"cs"},
+        {"key":"nonce","value":"nn"},
+        {"key":"timestamp","value":"20260101T00:00:00+0000"}
+       ]
+      },
+      "body": {
+       "mode": "urlencoded",
+       "urlencoded": [{"key":"x","value":"y z"},{"key":"đ","value":"1"},{"key":"tắt","value":"1","disabled":true}]
+      }
+     }
+    },
+    {
+     "name": "F",
+     "request": {
+      "method": "PUT",
+      "url": "http://127.0.0.1:1/p?b=2&a=1%20x&k=đ",
+      "auth": {
+       "type": "edgegrid",
+       "edgegrid": [
+        {"key":"accessToken","value":"at"},
+        {"key":"clientToken","value":"ct"},
+        {"key":"clientSecret","value":"cs"},
+        {"key":"nonce","value":"nn"},
+        {"key":"timestamp","value":"20260101T00:00:00+0000"}
+       ]
+      },
+      "body": {"mode":"raw","raw":"{\"a\":\"ộ\"}","options":{"raw":{"language":"json"}}}
+     }
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [],
+   "items": ["0 A","0 B","0 C","0 D","0 E","0 F"],
+   "tests": [],
+   "console": [
+    [
+     "log",
+     "A",
+     "EG1-HMAC-SHA256 client_token=ct;access_token=at;timestamp=20260101T00:00:00+0000;nonce=nn;signature=kLJOcGOEdniCuSHQzUNhgXGBiKzFmnFyuqn+/sXrnGo="
+    ],
+    [
+     "log",
+     "B",
+     "EG1-HMAC-SHA256 client_token=ct;access_token=at;timestamp=20260101T00:00:00+0000;nonce=nn;signature=oewyhj43TSjOhZ1Jr4pt9CwZKC1RGYiL0zwaQLinmCE="
+    ],
+    [
+     "log",
+     "C",
+     "EG1-HMAC-SHA256 client_token=ct;access_token=at;timestamp=20260101T00:00:00+0000;nonce=nn;signature=Wa8sC0Z4yOOX3rAjbFv7pt/hhxCCUw8KXBUvpgIx4cE="
+    ],
+    [
+     "log",
+     "D",
+     "EG1-HMAC-SHA256 client_token=ct;access_token=at;timestamp=20260101T00:00:00+0000;nonce=nn;signature=mLsceVEQ2Xkrkv7oDiE9euL+OwJvZOY30xIl62WprLc="
+    ],
+    [
+     "log",
+     "E",
+     "EG1-HMAC-SHA256 client_token=ct;access_token=at;timestamp=20260101T00:00:00+0000;nonce=nn;signature=dPCUQI2S6bjItZhTuXIBWYNvWlpztbRSkn44nIZERp8="
+    ],
+    [
+     "log",
+     "F",
+     "EG1-HMAC-SHA256 client_token=ct;access_token=at;timestamp=20260101T00:00:00+0000;nonce=nn;signature=eFxs6tVZ43waTmhq7tyVQYiJ6QYQY/4uTdgMuYV2gJw="
+    ]
+   ],
+   "scriptErrors": [],
+   "networkErrors": [
+    {"item":"0 A","code":"ECONNREFUSED"},
+    {"item":"0 B","code":"ECONNREFUSED"},
+    {"item":"0 C","code":"ECONNREFUSED"},
+    {"item":"0 D","code":"ECONNREFUSED"},
+    {"item":"0 E","code":"ECONNREFUSED"},
+    {"item":"0 F","code":"ECONNREFUSED"}
+   ],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ }
+]

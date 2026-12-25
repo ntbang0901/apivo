@@ -157,6 +157,14 @@ groups! {
     flow_settings
     flow_skip
     flow_stop
+    network_auth
+    network_auth_signed
+    network_cookie_flow
+    network_cookies
+    network_errors
+    network_location_ignored
+    network_redirect_stop
+    network_response
     request_comments
     request_differs
     request_differs_body
