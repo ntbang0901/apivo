@@ -199,6 +199,91 @@
   }
  },
  {
+  "name": "script sau thấy hàm SugarJS mà script trước đã đè hoặc đã dùng",
+  "collection": {
+   "item": [
+    {
+     "name": "json",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "exec": ["console.log([1, 2].last()); Array.prototype.first = () => 'đè'; String.prototype.capitalize = () => 'đè';"]
+       }
+      },
+      {
+       "listen": "test",
+       "script": {"exec":["console.log([1, 2].first(), 'hoa'.capitalize(), [1, 2].last(), [3, 1].sortBy(), Object.keys([1]));"]}
+      }
+     ],
+     "request": "__BASE__/json"
+    },
+    {
+     "name": "xml",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": ["console.log([1, 2].first(), 'hoa'.capitalize(), [2, 3].sum(), 'a b'.words(), [1, 2].map((x) => x + 1));"]
+       }
+      }
+     ],
+     "request": "__BASE__/xml"
+    }
+   ]
+  },
+  "replies": {
+   "/json": {
+    "headers": [["Content-Type","application/json; charset=utf-8"],["X-Id","7"],["Set-Cookie","sid=abc; Path=/"]],
+    "body": "{\"id\":7,\"name\":\"Hoa\",\"items\":[{\"gia\":3},{\"gia\":1}]}"
+   },
+   "/xml": {
+    "status": 404,
+    "reason": "Not Found",
+    "headers": [["Content-Type","text/xml"]],
+    "body": "<r><a x=\"1\">1</a><a>2</a><b/></r>"
+   }
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /json HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /xml HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Cookie","sid=abc"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 json","0 xml"],
+   "tests": [],
+   "console": [["log",2],["log","đè","đè",2,[1,3],["0"]],["log","đè","đè",5,["a","b"],[2,3]]],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
   "name": "gán pm.request.url bằng object có query là mảng rồi thêm tham số bằng add",
   "collection": {
    "item": [

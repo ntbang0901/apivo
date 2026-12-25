@@ -163,6 +163,7 @@ groups! {
     flow_stop_at_once
     network_auth
     network_auth_digest
+    network_auth_digest_reuse
     network_auth_signed
     network_auth_url
     network_cookie_flow
@@ -250,6 +251,7 @@ groups! {
     script_tests_message
     script_tests_without_content
     script_values
+    script_values_order
     script_values_undefined
     script_variables
     script_variables_disabled

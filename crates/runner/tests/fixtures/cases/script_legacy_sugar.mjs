@@ -64,6 +64,19 @@ export default [
     replies,
   },
   {
+    name: 'script sau thấy hàm SugarJS mà script trước đã đè hoặc đã dùng',
+    collection: {
+      item: [
+        get('json', {
+          prerequest: "console.log([1, 2].last()); Array.prototype.first = () => 'đè'; String.prototype.capitalize = () => 'đè';",
+          test: "console.log([1, 2].first(), 'hoa'.capitalize(), [1, 2].last(), [3, 1].sortBy(), Object.keys([1]));",
+        }),
+        get('xml', { test: "console.log([1, 2].first(), 'hoa'.capitalize(), [2, 3].sum(), 'a b'.words(), [1, 2].map((x) => x + 1));" }),
+      ],
+    },
+    replies,
+  },
+  {
     name: 'gán pm.request.url bằng object có query là mảng rồi thêm tham số bằng add',
     collection: {
       item: [
