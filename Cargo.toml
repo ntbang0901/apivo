@@ -75,3 +75,7 @@ strip = "none"
 # QuickJS build không tối ưu chạy chậm hơn nhiều lần, làm test script mất thời gian vô ích.
 [profile.dev.package.rquickjs-sys]
 opt-level = 3
+
+# Đọc response vài chục MB không tối ưu mất nhiều giây, làm test giao diện chờ và số đo vô nghĩa.
+[profile.dev.package.s1post-inspect]
+opt-level = 3

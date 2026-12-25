@@ -1,0 +1,85 @@
+//! Chạy biểu thức của người dùng mà không để nó chạy mãi. Rust không dừng được một luồng từ bên ngoài,
+//! nên chính việc đang chạy phải gọi [`tick`] đủ thường xuyên.
+
+use std::{
+    cell::Cell,
+    panic::{self, AssertUnwindSafe},
+    thread,
+    time::{Duration, Instant},
+};
+
+/// Đệ quy sâu trong jq dùng nhiều stack. Hệ điều hành chỉ cấp phần thật sự dùng tới.
+const STACK: usize = 256 * 1024 * 1024;
+/// Dừng khi còn chừng này, vì tràn stack làm tắt cả app.
+const RESERVE: usize = 32 * 1024 * 1024;
+
+/// Vì sao bị dừng giữa chừng.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Stopped {
+    TooLong,
+    TooDeep,
+    TooBig,
+    /// Lỗi trong thư viện đang chạy biểu thức.
+    Broken,
+}
+
+#[derive(Clone, Copy)]
+struct Limits {
+    deadline: Instant,
+    stack: usize,
+}
+
+thread_local! {
+    static LIMITS: Cell<Option<Limits>> = const { Cell::new(None) };
+    static COUNT: Cell<u32> = const { Cell::new(0) };
+}
+
+fn here() -> usize {
+    let marker = 0u8;
+    std::ptr::from_ref(&marker) as usize
+}
+
+pub(crate) fn within<T: Send>(
+    limit: Duration,
+    work: impl FnOnce() -> T + Send,
+) -> Result<T, Stopped> {
+    let guarded = move || {
+        LIMITS.set(Some(Limits {
+            deadline: Instant::now() + limit,
+            stack: here(),
+        }));
+        panic::catch_unwind(AssertUnwindSafe(work)).map_err(|why| {
+            *why.downcast::<Stopped>()
+                .unwrap_or(Box::new(Stopped::Broken))
+        })
+    };
+    thread::scope(|scope| {
+        let started = thread::Builder::new()
+            .stack_size(STACK)
+            .spawn_scoped(scope, guarded);
+        match started.map(|running| running.join()) {
+            Ok(Ok(result)) => result,
+            _ => Err(Stopped::Broken),
+        }
+    })
+}
+
+/// Bung khỏi việc đang chạy. Khác với `panic!` ở chỗ không in gì ra.
+pub(crate) fn stop(why: Stopped) -> ! {
+    panic::resume_unwind(Box::new(why))
+}
+
+pub(crate) fn tick() {
+    let Some(Limits { deadline, stack }) = LIMITS.get() else {
+        return;
+    };
+    if stack.abs_diff(here()) > STACK - RESERVE {
+        stop(Stopped::TooDeep);
+    }
+    let count = COUNT.get().wrapping_add(1);
+    COUNT.set(count);
+    // Hỏi giờ tốn hơn mọi thứ khác ở đây.
+    if count.is_multiple_of(256) && Instant::now() > deadline {
+        stop(Stopped::TooLong);
+    }
+}
