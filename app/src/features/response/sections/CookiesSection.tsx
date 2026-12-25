@@ -1,6 +1,9 @@
-import { Cookie } from 'lucide-react';
+import { Cookie, Copy } from 'lucide-react';
+import { LongText } from '@/features/parts/LongText';
 import { formatDate, t } from '@/i18n';
 import { useSends } from '@/state/send';
+import { IconButton } from '@/ui/Button';
+import { copyText } from '@/ui/copy';
 import { EmptyState } from '@/ui/Notice';
 import { cookiesFrom } from '../cookies';
 import styles from './sections.module.css';
@@ -40,17 +43,33 @@ export function CookiesSection({ id }: { id: string }) {
           </tr>
         </thead>
         <tbody className="selectable">
-          {cookies.map((cookie) => (
-            <tr key={`${cookie.name} ${cookie.domain} ${cookie.path}`}>
+          {cookies.map((cookie, index) => (
+            <tr key={index}>
               <td className="mono">
                 {cookie.name}
                 {cookie.refused && (
                   <div className={styles.refused}>
-                    {t('Không được nhận: {why}', { why: cookie.refused })}
+                    {cookie.isUnsure
+                      ? t('Có cookie cùng tên không được nhận: {why}', { why: cookie.refused })
+                      : t('Không được nhận: {why}', { why: cookie.refused })}
                   </div>
                 )}
               </td>
-              <td className="mono">{cookie.value}</td>
+              <td className="mono">
+                <div className={styles.cookie}>
+                  <span>
+                    <LongText text={cookie.value} />
+                  </span>
+                  {cookie.value && (
+                    <IconButton
+                      label={t('Chép giá trị')}
+                      icon={Copy}
+                      size="sm"
+                      onClick={() => void copyText(cookie.value)}
+                    />
+                  )}
+                </div>
+              </td>
               <td>{cookie.domain}</td>
               <td>{cookie.path}</td>
               <td>{expiry(cookie.expiresAt)}</td>

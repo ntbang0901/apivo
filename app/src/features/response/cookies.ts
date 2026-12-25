@@ -12,17 +12,26 @@ export interface SetCookie {
   sameSite: string;
   /** Vì sao kho cookie không nhận. */
   refused: string | null;
+  /** Nhiều cookie trùng tên mà chỉ vài cái bị từ chối, nên không biết chắc là cái này. */
+  isUnsure: boolean;
 }
 
 /** Cookie đặt trong mọi lượt đi về, kể cả lượt chuyển hướng. */
 export function cookiesFrom(hops: HopView[]): SetCookie[] {
   const found = new Map<string, SetCookie>();
   for (const { url, response, refusedCookies, timings } of hops) {
-    const headers = response?.headers ?? [];
-    for (const { value } of headers.filter(({ name }) => /^set-cookie$/i.test(name))) {
-      const cookie = parse(value, url, timings.startedAt + timings.total);
-      cookie.refused = refusedCookies.find(({ name }) => name === cookie.name)?.reason ?? null;
-      const key = `${cookie.name} ${cookie.domain} ${cookie.path}`;
+    const headers = response?.headers.filter(({ name }) => /^set-cookie$/i.test(name)) ?? [];
+    const cookies = headers.map(({ value }) =>
+      parse(value, url, timings.startedAt + timings.total),
+    );
+    for (const cookie of cookies) {
+      const sameName = <T extends { name: string }>(list: T[]) =>
+        list.filter(({ name }) => name === cookie.name);
+      const refusals = sameName(refusedCookies);
+      const twins = sameName(cookies);
+      cookie.isUnsure = refusals.length > 0 && refusals.length < twins.length;
+      cookie.refused = refusals[cookie.isUnsure ? 0 : twins.indexOf(cookie)]?.reason ?? null;
+      const key = `${cookie.name} ${cookie.domain} ${cookie.path} ${cookie.refused ?? ''}`;
       found.delete(key);
       found.set(key, cookie);
     }
@@ -55,15 +64,17 @@ function parse(text: string, url: string, receivedAt: number): SetCookie {
     }),
   );
   const { hostname, pathname } = URL.canParse(url) ? new URL(url) : { hostname: '', pathname: '/' };
+  const path = given.get('path') ?? '';
   return {
     name,
     value,
     domain: given.get('domain')?.replace(/^\./, '') || hostname,
-    path: given.get('path') || pathname.slice(0, pathname.lastIndexOf('/')) || '/',
+    path: path.startsWith('/') ? path : pathname.slice(0, pathname.lastIndexOf('/')) || '/',
     expiresAt: expiry(given.get('max-age'), given.get('expires'), receivedAt),
     httpOnly: given.has('httponly'),
     secure: given.has('secure'),
     sameSite: given.get('samesite') ?? '',
     refused: null,
+    isUnsure: false,
   };
 }

@@ -1,18 +1,91 @@
+import { Copy } from 'lucide-react';
+import { useState } from 'react';
+import type { Pair, SendReport } from '@/engine/api';
 import { Pairs } from '@/features/parts/Pairs';
 import { t } from '@/i18n';
 import { useSends } from '@/state/send';
+import { Button } from '@/ui/Button';
+import { copyText } from '@/ui/copy';
 import { EmptyState } from '@/ui/Notice';
+import { SearchField } from '@/ui/TextField';
+import { Segmented } from '@/ui/Toggle';
 import styles from './sections.module.css';
 
+type Side = 'received' | 'sent';
+
 export function HeadersSection({ id }: { id: string }) {
-  const response = useSends((state) => state.reports[id]?.response);
-  if (!response) return <EmptyState title={t('Không có response nên không có header')} />;
+  const report = useSends((state) => state.reports[id]);
+  const [wanted, setWanted] = useState<Side>('received');
+  const [query, setQuery] = useState('');
+  if (!report?.hops.length) {
+    return <EmptyState title={t('Chưa có gì được gửi qua mạng')} />;
+  }
+  const { headers, trailers, sent } = headersOf(report);
+  const side = report.response ? wanted : 'sent';
+  const matching = (pairs: Pair[]) => pairs.filter((pair) => matches(pair, query));
+  const shown = matching(side === 'sent' ? sent : headers);
+  const shownTrailers = side === 'sent' ? [] : matching(trailers);
+  const copied = [...shown, ...shownTrailers];
   return (
     <div className={styles.page}>
-      <Pairs pairs={response.headers} />
-      {response.trailers.length > 0 && (
-        <Pairs title={t('Trailer, đến sau body')} pairs={response.trailers} />
+      <div className={styles.tools}>
+        {report.response && (
+          <Segmented
+            label={t('Header của bên nào')}
+            value={side}
+            options={[
+              { value: 'received', label: t('Đã nhận') },
+              { value: 'sent', label: t('Đã gửi') },
+            ]}
+            onChange={setWanted}
+          />
+        )}
+        <SearchField
+          label={t('Tìm header')}
+          value={query}
+          onChange={setQuery}
+          className={styles.search}
+        />
+        <Button
+          size="sm"
+          icon={Copy}
+          disabled={!copied.length}
+          onClick={() => void copyHeaders(copied)}
+        >
+          {t('Chép tất cả')}
+        </Button>
+      </div>
+      {report.hops.length > 1 && side === 'sent' && (
+        <p className={styles.note}>{t('Đây là lượt gửi cuối. Các lượt trước nằm ở mục Mạng.')}</p>
+      )}
+      <Pairs pairs={shown} />
+      <Pairs title={t('Trailer, đến sau body')} pairs={shownTrailers} />
+      {!copied.length && (
+        <EmptyState
+          title={query ? t('Không có header nào khớp') : t('Server không gửi header nào')}
+        />
       )}
     </div>
+  );
+}
+
+const headersOf = ({ response, hops }: SendReport) => ({
+  headers: response?.headers ?? [],
+  trailers: response?.trailers ?? [],
+  sent: hops.at(-1)?.headers ?? [],
+});
+
+/** Không so với giá trị đang che, vì tìm trúng là lộ ra nó có gì. */
+function matches({ name, value, secret }: Pair, query: string): boolean {
+  const wanted = query.trim().toLowerCase();
+  return name.toLowerCase().includes(wanted) || (!secret && value.toLowerCase().includes(wanted));
+}
+
+async function copyHeaders(pairs: Pair[]): Promise<void> {
+  const hasSecret = pairs.some(({ secret }) => secret);
+  const lines = pairs.map(({ name, value, secret }) => `${name}: ${secret ? '****' : value}`);
+  await copyText(
+    lines.join('\n'),
+    hasSecret ? t('Đã sao chép, giá trị bí mật vẫn được che') : undefined,
   );
 }

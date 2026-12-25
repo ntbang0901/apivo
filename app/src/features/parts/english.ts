@@ -314,4 +314,6 @@ export const english: Dictionary = {
     'Reused an open connection, so there was no address lookup or handshake.',
   '<{size} không phải là chữ>': '<{size} that is not text>',
   '<còn nữa, cả body nặng {size}>': '<more, the full body is {size}>',
+  'Thu gọn': 'Show less',
+  'Hiện hết {count} ký tự': 'Show all {count} characters',
 };

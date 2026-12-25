@@ -25,6 +25,7 @@ describe('cookie mà response đặt', () => {
       secure: true,
       sameSite: 'Lax',
       refused: null,
+      isUnsure: false,
     });
   });
 
@@ -32,6 +33,7 @@ describe('cookie mà response đặt', () => {
     const [cookie] = cookiesFrom([hop('https://a.test/x/y?z', ['id=1'])]);
     expect(cookie).toMatchObject({ domain: 'a.test', path: '/x' });
     expect(cookiesFrom([hop('https://a.test/x', ['id=1'])])[0]?.path).toBe('/');
+    expect(cookiesFrom([hop('https://a.test/x/y', ['id=1; Path=sai'])])[0]?.path).toBe('/x');
   });
 
   it('đổi Expires và Max-Age ra ngày giờ hết hạn, Max-Age được ưu tiên hơn', () => {
@@ -70,5 +72,16 @@ describe('cookie mà response đặt', () => {
       hop('https://a.test/', ['id=1; Domain=b.test'], [{ name: 'id', reason: 'sai tên miền' }]),
     ]);
     expect(cookie?.refused).toBe('sai tên miền');
+  });
+
+  it('trùng tên mà chỉ một cái bị từ chối thì không đổ cho cái nào', () => {
+    const list = cookiesFrom([
+      hop(
+        'https://a.test/',
+        ['id=1; Domain=b.test', 'id=2; Path=/'],
+        [{ name: 'id', reason: 'sai tên miền' }],
+      ),
+    ]);
+    expect(list.map(({ isUnsure }) => isUnsure)).toEqual([true, true]);
   });
 });

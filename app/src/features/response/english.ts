@@ -48,7 +48,6 @@ export const english: Dictionary = {
   'Lọc phép kiểm tra': 'Filter tests',
   'Script trước khi gửi của {owner} bị lỗi': 'The pre-request script of {owner} failed',
   'Script sau khi nhận của {owner} bị lỗi': 'The post-response script of {owner} failed',
-  'Không có response nên không có header': 'No response, so there are no headers',
   'Trailer, đến sau body': 'Trailers, sent after the body',
   'Response này không đặt cookie nào': "This response doesn't set any cookies",
   Có: 'Yes',
@@ -120,4 +119,13 @@ export const english: Dictionary = {
   'Khai báo': 'Set',
   'Chưa khai báo được': "Couldn't set it",
   'Đã khai báo {{{name}}}': '{{{name}}} is set',
+  'Header của bên nào': 'Which side',
+  'Tìm header': 'Search headers',
+  'Chép tất cả': 'Copy all',
+  'Đây là lượt gửi cuối. Các lượt trước nằm ở mục Mạng.':
+    'This is the last request sent. Earlier ones are under Network.',
+  'Không có header nào khớp': 'No matching headers',
+  'Server không gửi header nào': 'The server sent no headers',
+  'Đã sao chép, giá trị bí mật vẫn được che': 'Copied, with secret values still hidden',
+  'Có cookie cùng tên không được nhận: {why}': 'A cookie with this name was rejected: {why}',
 };
