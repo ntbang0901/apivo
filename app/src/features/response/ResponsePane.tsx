@@ -1,13 +1,14 @@
 import { SendHorizontal } from 'lucide-react';
-import { sentence, t } from '@/i18n';
+import { t } from '@/i18n';
 import { contributions } from '@/shell/registry';
 import { useShortcut } from '@/shell/shortcuts';
 import { useSends } from '@/state/send';
 import { Kbd } from '@/ui/Kbd';
-import { Banner, EmptyState } from '@/ui/Notice';
+import { EmptyState } from '@/ui/Notice';
 import { SectionBar, useOpenSection } from '../parts/sections';
 import styles from './ResponsePane.module.css';
 import { Summary } from './Summary';
+import { Warnings } from './Warnings';
 
 /** Kết quả của lần gửi gần nhất. Gửi lại thì kết quả cũ mờ đi chứ chưa mất. */
 export function ResponsePane({ id }: { id: string }) {
@@ -27,13 +28,7 @@ export function ResponsePane({ id }: { id: string }) {
         onChange={choose}
         trailing={<Summary id={id} onNetwork={() => choose('network')} />}
       />
-      {report.warnings.length > 0 && (
-        <Banner kind="warn">
-          {report.warnings.map((warning) => (
-            <div key={warning}>{sentence(warning)}</div>
-          ))}
-        </Banner>
-      )}
+      <Warnings id={id} report={report} />
       <div className={styles.content}>
         <Current key={`${current.id} ${report.id}`} id={id} />
       </div>

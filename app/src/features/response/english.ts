@@ -106,4 +106,18 @@ export const english: Dictionary = {
   '{count} lượt đi về': '{count} {count:round trip|round trips}',
   'Lượt cuối': 'Last round trip',
   'Thời gian từng chặng': 'Time per phase',
+  'Mở trang Chứng chỉ': 'Open Certificates',
+  'Chờ tới khi nào xong rồi gửi lại': 'Wait as long as it takes and send again',
+  'Tắt tự chuyển hướng rồi gửi lại': 'Stop following redirects and send again',
+  'Chấp nhận response sai chuẩn rồi gửi lại': 'Accept a malformed response and send again',
+  'Mở cài đặt cách gửi': 'Open Sending settings',
+  'Đổi sang http:// rồi gửi lại': 'Change to http:// and send again',
+  'Cho phép gửi file nằm ngoài workspace rồi gửi lại':
+    'Allow files outside the workspace and send again',
+  'Khai báo {name}': 'Set {name}',
+  'Khai báo biến {name}': 'Set variable {name}',
+  'Giá trị trong {scope}': 'Value in {scope}',
+  'Khai báo': 'Set',
+  'Chưa khai báo được': "Couldn't set it",
+  'Đã khai báo {{{name}}}': '{{{name}}} is set',
 };
