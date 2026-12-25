@@ -62,19 +62,20 @@ impl<'a> Exports<'a> {
         self.0.iter().map(|(_, place)| place.clone())
     }
 
-    pub fn write(&self, setup: &Setup, runs: &mut [RunRecord]) -> Written {
+    pub fn write(&self, setup: &Setup, runs: &[RunRecord]) -> Written {
         let now = SystemTime::now();
         let mut written = Written::default();
         for (kind, place) in &self.0 {
-            let value = match (kind, &mut *runs) {
+            let value = match (kind, runs) {
                 (Kind::Environment, _) => {
                     scope_to_value(&setup.environment, ScopeFile::Environment, now)
                 }
                 (Kind::Globals, _) => scope_to_value(&setup.globals, ScopeFile::Globals, now),
                 (Kind::CookieJar, _) => setup.jar.to_json(),
                 (Kind::Collection, [run]) => {
-                    run.collection.variables = run.scopes.collection.values.clone();
-                    run.collection.to_value()
+                    let mut collection = run.collection.clone();
+                    collection.variables = run.scopes.collection.values.clone();
+                    collection.to_value()
                 }
                 // Lệnh đã bị từ chối từ đầu khi có nhiều collection.
                 (Kind::Collection, _) => continue,

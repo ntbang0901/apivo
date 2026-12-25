@@ -1,7 +1,7 @@
 //! Chọn nơi ghi cho từng báo cáo, rồi ghi ra.
 
 use std::{
-    io::{self, Write},
+    io::{self, BufWriter, Write},
     path::{Path, PathBuf},
     sync::Arc,
 };
@@ -129,15 +129,18 @@ impl Files {
     pub fn write(&self, runs: &[RunRecord], masks: &Masks) -> Written {
         let mut written = Written::default();
         for target in &self.0 {
-            let contents = match target.kind {
-                // Dạng của Newman chỉ chứa được một collection.
+            // Dạng của Newman chỉ chứa được một collection.
+            let contents: Vec<Fill<'_>> = match target.kind {
                 ReporterKind::Json => {
-                    let all = runs.iter().map(|run| json::write(run, masks).to_string());
-                    all.collect()
+                    let one = |run| {
+                        Box::new(move |out: &mut dyn Write| json::write(run, masks, out))
+                            as Fill<'_>
+                    };
+                    runs.iter().map(one).collect()
                 }
-                ReporterKind::Junit => vec![junit::write(runs, masks)],
-                ReporterKind::Html => vec![html::write(runs, masks)],
-                ReporterKind::Har => vec![har::write(runs, masks).to_string()],
+                ReporterKind::Junit => vec![text(junit::write(runs, masks))],
+                ReporterKind::Html => vec![text(html::write(runs, masks))],
+                ReporterKind::Har => vec![text(har::write(runs, masks).to_string())],
                 ReporterKind::Cli => vec![],
                 ReporterKind::Ndjson => {
                     if !target.is_stdout() {
@@ -146,14 +149,17 @@ impl Files {
                     continue;
                 }
             };
-            for (index, content) in contents.iter().enumerate() {
+            for (index, fill) in contents.into_iter().enumerate() {
                 if target.is_stdout() {
+                    let mut out = BufWriter::new(io::stdout());
                     // Chương trình đọc có thể đã đóng ống, ví dụ khi nối với head.
-                    let _ = writeln!(io::stdout(), "{content}");
+                    let _ = fill(&mut out)
+                        .and_then(|()| writeln!(out))
+                        .and_then(|()| out.flush());
                     continue;
                 }
                 let path = numbered(&target.path, index + 1);
-                let saved = output::save(&path, access(masks), content);
+                let saved = output::save_with(&path, access(masks), fill);
                 written.add(path, saved);
             }
         }
@@ -170,6 +176,13 @@ fn extension(kind: ReporterKind) -> &'static str {
         ReporterKind::Ndjson => "ndjson",
         ReporterKind::Cli => "txt",
     }
+}
+
+/// Phần ghi nội dung của một báo cáo.
+type Fill<'a> = Box<dyn FnOnce(&mut dyn Write) -> io::Result<()> + 'a>;
+
+fn text(content: String) -> Fill<'static> {
+    Box::new(move |out| out.write_all(content.as_bytes()))
 }
 
 /// Người dùng đòi hiện bí mật thì báo cáo chứa bí mật thật.

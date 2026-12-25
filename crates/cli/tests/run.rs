@@ -839,6 +839,30 @@ fn stop_with(signal: &str, code: i32) {
 }
 
 #[test]
+fn a_json_report_tells_requests_with_one_id_apart() {
+    let place = Place::new();
+    let twin = |name: &str, path: &str| {
+        let mut item = get(name, path, FAIL);
+        item["id"] = "x".into();
+        item["event"][0]["script"]["name"] = "chung".into();
+        item
+    };
+    place.collection(json!([twin("A", "/a"), twin("B", "/b")]));
+    place
+        .s1post(&["run", "c.json", "--report", "json=r.json"])
+        .exits(1);
+    let run = place.read_json("r.json")["run"].take();
+    for (index, name) in ["A", "B"].into_iter().enumerate() {
+        assert_eq!(run["executions"][index]["item"]["name"], name);
+        assert_eq!(run["failures"][index]["source"]["name"], name);
+    }
+    // Code của script không vào báo cáo, vì có thể chứa khóa viết cứng.
+    let script = &run["executions"][0]["item"]["event"][0]["script"];
+    assert_eq!(script["name"], "chung");
+    assert!(!place.read("r.json").contains("pm.test"));
+}
+
+#[test]
 fn flags_of_newman_trim_what_is_shown() {
     let place = Place::new();
     let source = format!("console.log('chữ log'); {PASS} {FAIL}");

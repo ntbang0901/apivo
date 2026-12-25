@@ -34,6 +34,7 @@ pub fn info(id: &str, parents: &[&str], name: &str) -> Arc<ItemInfo> {
         id: id.to_owned(),
         name: name.to_owned(),
         parents: parents.into_iter().map(str::to_owned).collect(),
+        index: id[1..].parse::<usize>().map_or(0, |number| number - 1),
     })
 }
 

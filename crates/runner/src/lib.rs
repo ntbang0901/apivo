@@ -31,7 +31,7 @@ pub use event::{
 };
 pub use files::{FileAccess, FileError};
 pub use options::{AwsSource, Limits, Retry, RunOptions, RunnerConfig};
-pub use plan::{ItemInfo, PlanError, Selection, count_requests, find_item};
+pub use plan::{ItemInfo, PlanError, Selection, count_requests, items};
 pub use redact::{MASK, Redactor};
 pub use run::{RunEnd, RunOutcome, Runner, RunnerError};
 pub use view::reason_phrase;

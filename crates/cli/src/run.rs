@@ -170,7 +170,7 @@ pub async fn run(args: RunArgs, offset: UtcOffset) -> Result<u8> {
         screen.totals(&runs, &unrun);
     }
     // Biến đi trước báo cáo, vì mất token mới thì lần chạy sau hỏng theo.
-    let exported = exports.write(&setup, &mut runs);
+    let exported = exports.write(&setup, &runs);
     let mut written = reports.write(&runs, &setup.masks);
     written.files.extend(exported.files);
     written.errors.splice(0..0, exported.errors);

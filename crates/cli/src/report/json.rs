@@ -1,13 +1,15 @@
 //! File JSON cùng dạng với Newman, để script và công cụ CI đang đọc báo cáo của Newman dùng tiếp được.
 
-use std::time::{Duration, SystemTime};
+use std::{
+    io::{self, Write},
+    time::{Duration, SystemTime},
+};
 
 use s1post_core::{Exchange, Scope, Variable};
 use s1post_model::{Collection, Item, Node};
-use s1post_runner::{
-    ItemInfo, ItemOutcome, ItemReport, SendFailure, TestReport, find_item, reason_phrase,
-};
+use s1post_runner::{ItemOutcome, ItemReport, SendFailure, TestReport, items, reason_phrase};
 use s1post_script::{Phase, ScriptError, TestStatus};
+use serde::{Serialize, Serializer, ser::SerializeMap};
 use serde_json::{Map, Value, json};
 
 use super::RunRecord;
@@ -19,29 +21,93 @@ use crate::{
     text::decode,
 };
 
-pub fn write(run: &RunRecord, masks: &Masks) -> Value {
-    let items = run.results.items.iter();
-    let executions = items.map(|r| execution(run, &r.report, masks));
-    let failures = run
-        .results
-        .items
-        .iter()
-        .flat_map(|r| failures(run, &r.report));
-    let mut report = json!({
-        "collection": run.collection.to_value(),
-        "environment": scope(&run.scopes.environment),
-        "globals": scope(&run.scopes.globals),
-        "run": {
-            "stats": stats(&run.results),
-            "timings": timings(run),
-            "executions": executions.collect::<Vec<_>>(),
-            "transfers": {"responseTotal": run.results.stats.received},
-            "failures": failures.collect::<Vec<_>>(),
-            "error": run.cut_off().map(|message| json!({"name": "Error", "message": message})),
-        }
-    });
-    hide_credentials(&mut report, masks);
-    masks.value(report)
+/// Ghi thẳng từng phần, vì body lớn thành mảng số thì phình ra gấp trăm lần nếu giữ trong bộ nhớ.
+pub fn write(run: &RunRecord, masks: &Masks, out: &mut dyn Write) -> io::Result<()> {
+    let items = items(&run.collection);
+    Ok(serde_json::to_writer(out, &View { run, masks, items })?)
+}
+
+struct View<'a> {
+    run: &'a RunRecord,
+    masks: &'a Masks,
+    /// Mọi request của collection, để tra theo `ItemInfo::index`.
+    items: Vec<&'a Item>,
+}
+
+impl Serialize for View<'_> {
+    fn serialize<S: Serializer>(&self, to: S) -> Result<S::Ok, S::Error> {
+        let scopes = &self.run.scopes;
+        let mut view = to.serialize_map(None)?;
+        view.serialize_entry("collection", &self.safe(self.run.collection.to_value()))?;
+        view.serialize_entry("environment", &self.safe(scope(&scopes.environment)))?;
+        view.serialize_entry("globals", &self.safe(scope(&scopes.globals)))?;
+        view.serialize_entry("run", &Run(self))?;
+        view.end()
+    }
+}
+
+struct Run<'a>(&'a View<'a>);
+
+impl Serialize for Run<'_> {
+    fn serialize<S: Serializer>(&self, to: S) -> Result<S::Ok, S::Error> {
+        let run = self.0.run;
+        let reports = || run.results.items.iter().map(|record| &*record.report);
+        let error = run
+            .cut_off()
+            .map(|message| json!({"name": "Error", "message": message}));
+        let mut view = to.serialize_map(None)?;
+        view.serialize_entry("stats", &stats(&run.results))?;
+        view.serialize_entry("timings", &timings(run))?;
+        view.serialize_entry(
+            "executions",
+            &Each(|| reports().map(|report| self.0.execution(report))),
+        )?;
+        let received = json!({"responseTotal": run.results.stats.received});
+        view.serialize_entry("transfers", &received)?;
+        view.serialize_entry(
+            "failures",
+            &Each(|| reports().flat_map(|report| self.0.failures(report))),
+        )?;
+        view.serialize_entry("error", &self.0.safe(error.into()))?;
+        view.end()
+    }
+}
+
+/// Dựng từng phần tử ngay trước khi ghi, để không phải giữ cả danh sách.
+struct Each<F>(F);
+
+impl<I: Iterator<Item: Serialize>, F: Fn() -> I> Serialize for Each<F> {
+    fn serialize<S: Serializer>(&self, to: S) -> Result<S::Ok, S::Error> {
+        to.collect_seq((self.0)())
+    }
+}
+
+#[derive(Serialize)]
+struct Execution {
+    #[serde(flatten)]
+    about: Value,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    response: Option<Answer>,
+    #[serde(flatten)]
+    results: Map<String, Value>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Answer {
+    #[serde(flatten)]
+    head: Value,
+    stream: Stream,
+    cookie: [u8; 0],
+    response_time: u64,
+    response_size: u64,
+}
+
+/// Dạng Node ghi một Buffer: mảng số, mỗi số là một byte.
+#[derive(Serialize)]
+struct Stream {
+    r#type: &'static str,
+    data: Vec<u8>,
 }
 
 fn scope(scope: &Scope) -> Value {
@@ -124,80 +190,136 @@ fn cursor(run: &RunRecord, report: &ItemReport) -> Value {
     })
 }
 
-fn execution(run: &RunRecord, report: &ItemReport, masks: &Masks) -> Value {
-    let mut view = json!({
-        "cursor": cursor(run, report),
-        "item": source(&run.collection, &report.item),
-        "request": report.request,
-        "id": report.item.id,
-    });
-    if let Some(exchange) = report.exchange() {
-        view["response"] = response(exchange, masks);
+impl View<'_> {
+    fn safe(&self, mut value: Value) -> Value {
+        hide_credentials(&mut value, self.masks);
+        self.masks.value(value)
     }
-    if let Some(error) = request_error(report) {
-        view["requestError"] = error;
-    }
-    for (key, phase) in [
-        ("prerequestScript", Phase::PreRequest),
-        ("testScript", Phase::Test),
-    ] {
-        let errors = report.script_errors.iter().filter(|f| f.phase == phase);
-        let errors: Vec<_> = errors
-            .map(|failure| json!({"error": script_error(&failure.error)}))
-            .collect();
-        if !errors.is_empty() {
-            view[key] = errors.into();
+
+    fn execution(&self, report: &ItemReport) -> Execution {
+        let about = json!({
+            "cursor": cursor(self.run, report),
+            "item": self.source(report),
+            "request": report.request,
+            "id": report.item.id,
+        });
+        let mut results = Map::new();
+        if let Some(error) = request_error(report) {
+            results.insert("requestError".to_owned(), error);
         }
-    }
-    if !report.tests.is_empty() {
-        view["assertions"] = report.tests.iter().map(assertion).collect();
-    }
-    view
-}
-
-/// Request như trong file collection.
-fn source(collection: &Collection, info: &ItemInfo) -> Value {
-    let alone = |item: &Item| {
-        let only = Collection {
-            nodes: vec![Node::Item(Box::new(item.clone()))],
-            ..Collection::default()
-        };
-        only.to_value()["item"][0].take()
-    };
-    find_item(collection, info).map_or_else(|| json!({"id": info.id, "name": info.name}), alone)
-}
-
-fn response(exchange: &Exchange, masks: &Masks) -> Value {
-    let response = exchange.response();
-    // Phải che trước khi đổi thành mảng số, vì sau đó không còn nhận ra bí mật được nữa.
-    let body = match decode(&response.body, response.headers.get("Content-Type")) {
-        Some(text) => {
-            let shown = masks.body(&text);
-            // Không che gì thì giữ đúng từng byte, kể cả khi body không phải UTF-8.
-            if shown == text {
-                response.body.to_vec()
-            } else {
-                shown.into_bytes()
+        for (key, phase) in [
+            ("prerequestScript", Phase::PreRequest),
+            ("testScript", Phase::Test),
+        ] {
+            let errors = report.script_errors.iter().filter(|f| f.phase == phase);
+            let errors: Vec<_> = errors
+                .map(|failure| json!({"error": script_error(&failure.error)}))
+                .collect();
+            if !errors.is_empty() {
+                results.insert(key.to_owned(), errors.into());
             }
         }
-        None if masks.allows(&response.body) => response.body.to_vec(),
-        None => vec![],
-    };
-    let headers = response.headers.iter();
-    json!({
-        "status": match response.reason.as_str() {
-            "" => reason_phrase(response.status),
-            reason => reason,
-        },
-        "code": response.status,
-        "header": headers
-            .map(|header| json!({"key": header.name, "value": header.value}))
-            .collect::<Vec<_>>(),
-        "stream": {"type": "Buffer", "data": body},
-        "cookie": [],
-        "responseTime": exchange.total_time().as_millis() as u64,
-        "responseSize": response.body_bytes,
-    })
+        if !report.tests.is_empty() {
+            let assertions = report.tests.iter().map(assertion).collect();
+            results.insert("assertions".to_owned(), assertions);
+        }
+        let results = results.into_iter().map(|(k, v)| (k, self.safe(v)));
+        Execution {
+            about: self.safe(about),
+            response: report.exchange().map(|exchange| self.answer(exchange)),
+            results: results.collect(),
+        }
+    }
+
+    /// Request như trong file collection.
+    fn source(&self, report: &ItemReport) -> Value {
+        let alone = |item: &Item| {
+            let only = Collection {
+                nodes: vec![Node::Item(Box::new(item.clone()))],
+                ..Collection::default()
+            };
+            only.to_value()["item"][0].take()
+        };
+        let info = &report.item;
+        let item = self.items.get(info.index);
+        item.map_or_else(
+            || json!({"id": info.id, "name": info.name}),
+            |item| alone(item),
+        )
+    }
+
+    fn answer(&self, exchange: &Exchange) -> Answer {
+        let response = exchange.response();
+        // Phải che trước khi đổi thành mảng số, vì sau đó không còn nhận ra bí mật được nữa.
+        let body = match decode(&response.body, response.headers.get("Content-Type")) {
+            Some(text) => {
+                let shown = self.masks.body(&text);
+                // Không che gì thì giữ đúng từng byte, kể cả khi body không phải UTF-8.
+                if shown == text {
+                    response.body.to_vec()
+                } else {
+                    shown.into_bytes()
+                }
+            }
+            None if self.masks.allows(&response.body) => response.body.to_vec(),
+            None => vec![],
+        };
+        let headers = response.headers.iter();
+        let head = json!({
+            "status": match response.reason.as_str() {
+                "" => reason_phrase(response.status),
+                reason => reason,
+            },
+            "code": response.status,
+            "header": headers
+                .map(|header| json!({"key": header.name, "value": header.value}))
+                .collect::<Vec<_>>(),
+        });
+        Answer {
+            head: self.safe(head),
+            stream: Stream {
+                r#type: "Buffer",
+                data: body,
+            },
+            cookie: [],
+            response_time: exchange.total_time().as_millis() as u64,
+            response_size: response.body_bytes,
+        }
+    }
+
+    fn failures(&self, report: &ItemReport) -> Vec<Value> {
+        let script = |phase| match phase {
+            Phase::PreRequest => "prerequest-script",
+            Phase::Test => "test-script",
+        };
+        let describe = |problem| match problem {
+            Broken::Test(test, error) => {
+                let at = format!("assertion:{} in {}", test.result.index, script(test.phase));
+                (assertion_error(test, error), at)
+            }
+            Broken::Script(failure) => (
+                script_error(&failure.error),
+                script(failure.phase).to_owned(),
+            ),
+            Broken::Send(failure) => (send_error(failure), "request".to_owned()),
+            Broken::Request(_) => (request_error(report).into(), "request".to_owned()),
+        };
+        // Newman chép cả collection vào từng chỗ hỏng. Ở đây chỉ ghi tên cấp cha cho file khỏi phình to.
+        let parent = json!({"name": report.item.parents.last()});
+        broken(report)
+            .into_iter()
+            .map(describe)
+            .map(|(error, at)| {
+                self.safe(json!({
+                    "error": error,
+                    "at": at,
+                    "source": self.source(report),
+                    "parent": parent,
+                    "cursor": cursor(self.run, report),
+                }))
+            })
+            .collect()
+    }
 }
 
 fn assertion(test: &TestReport) -> Value {
@@ -238,40 +360,6 @@ fn send_error(failure: &SendFailure) -> Value {
     json!({"name": "Error", "code": failure.code, "message": message})
 }
 
-fn failures(run: &RunRecord, report: &ItemReport) -> Vec<Value> {
-    let script = |phase| match phase {
-        Phase::PreRequest => "prerequest-script",
-        Phase::Test => "test-script",
-    };
-    let describe = |problem| match problem {
-        Broken::Test(test, error) => {
-            let at = format!("assertion:{} in {}", test.result.index, script(test.phase));
-            (assertion_error(test, error), at)
-        }
-        Broken::Script(failure) => (
-            script_error(&failure.error),
-            script(failure.phase).to_owned(),
-        ),
-        Broken::Send(failure) => (send_error(failure), "request".to_owned()),
-        Broken::Request(_) => (request_error(report).into(), "request".to_owned()),
-    };
-    // Newman chép cả collection vào từng chỗ hỏng. Ở đây chỉ ghi tên cấp cha cho file khỏi phình to.
-    let parent = json!({"name": report.item.parents.last()});
-    broken(report)
-        .into_iter()
-        .map(describe)
-        .map(|(error, at)| {
-            json!({
-                "error": error,
-                "at": at,
-                "source": source(&run.collection, &report.item),
-                "parent": parent,
-                "cursor": cursor(run, report),
-            })
-        })
-        .collect()
-}
-
 /// Che bí mật theo tên của ô chứa nó. Phần còn nguyên {{biến}} thì để lại.
 fn hide_credentials(value: &mut Value, masks: &Masks) {
     let field = |name: &str, text: &str| masks.field(name, text);
@@ -282,6 +370,8 @@ fn hide_credentials(value: &mut Value, masks: &Masks) {
         Value::Object(fields) => {
             for (key, value) in fields {
                 match (key.as_str(), value) {
+                    // Khóa viết cứng trong code thì không có tên nào để nhận ra mà che.
+                    ("event", Value::Array(events)) => events.iter_mut().for_each(drop_source),
                     ("auth", Value::Object(auth)) => {
                         for (kind, params) in auth {
                             // Kiểu apikey để khóa trong tham số tên là "value".
@@ -314,6 +404,13 @@ fn hide_credentials(value: &mut Value, masks: &Masks) {
             }
         }
         _ => {}
+    }
+}
+
+/// Chỉ giữ tên và kiểu của script.
+fn drop_source(event: &mut Value) {
+    if let Some(Value::Object(script)) = event.get_mut("script") {
+        script.retain(|key, _| matches!(key.as_str(), "id" | "name" | "type"));
     }
 }
 
@@ -364,7 +461,13 @@ mod tests {
     fn report() -> Value {
         let masks = Masks::new(Redactor::new());
         masks.learn(&sample::scopes());
-        write(&sample::run_record(), &masks)
+        written(&sample::run_record(), &masks)
+    }
+
+    fn written(run: &RunRecord, masks: &Masks) -> Value {
+        let mut out = vec![];
+        write(run, masks, &mut out).unwrap();
+        serde_json::from_slice(&out).unwrap()
     }
 
     #[test]

@@ -33,6 +33,8 @@ pub struct ItemInfo {
     pub name: String,
     /// Tên collection, rồi tới các folder từ ngoài vào trong.
     pub parents: Vec<String>,
+    /// Chỗ của request trong [`items`]. ID không dùng để tra được, vì file ghép tay có thể trùng ID.
+    pub index: usize,
 }
 
 /// Một request cùng mọi thứ nó nhận từ các cấp cha.
@@ -94,20 +96,19 @@ pub fn count_requests(collection: &Collection, selection: &Selection) -> Result<
     select(&Plan::new(collection), selection).map(|(order, _)| order.len())
 }
 
-/// Request trong collection mà `info` nói tới.
-pub fn find_item<'a>(collection: &'a Collection, info: &ItemInfo) -> Option<&'a Item> {
-    fn look<'a>(nodes: &'a [Node], prefix: &str, id: &str) -> Option<&'a Item> {
-        nodes.iter().enumerate().find_map(|(index, node)| {
-            let position = format!("{prefix}/{index}");
+/// Mọi request theo thứ tự hiện trong cây.
+pub fn items(collection: &Collection) -> Vec<&Item> {
+    fn gather<'a>(nodes: &'a [Node], all: &mut Vec<&'a Item>) {
+        for node in nodes {
             match node {
-                Node::Folder(folder) => look(&folder.nodes, &position, id),
-                Node::Item(item) => {
-                    (item.id.as_deref().unwrap_or(&position) == id).then_some(item.as_ref())
-                }
+                Node::Folder(folder) => gather(&folder.nodes, all),
+                Node::Item(item) => all.push(item),
             }
-        })
+        }
     }
-    look(&collection.nodes, "", &info.id)
+    let mut all = vec![];
+    gather(&collection.nodes, &mut all);
+    all
 }
 
 /// Những gì một cấp truyền xuống cho cấp dưới.
@@ -140,7 +141,7 @@ impl Level {
             });
             match node {
                 Node::Folder(folder) => self.enter(folder, position).walk(&folder.nodes, plan),
-                Node::Item(item) => plan.steps.push(self.step(item, position)),
+                Node::Item(item) => plan.steps.push(self.step(item, position, first)),
             }
             plan.targets[at].steps.end = plan.steps.len();
         }
@@ -161,13 +162,14 @@ impl Level {
         }
     }
 
-    fn step(&self, item: &Item, position: String) -> Step {
+    fn step(&self, item: &Item, position: String, index: usize) -> Step {
         Step {
             info: Arc::new(ItemInfo {
                 // File cũ có thể thiếu ID. Vị trí trong cây thay được vì nó không đổi trong một lần chạy.
                 id: item.id.clone().unwrap_or(position),
                 name: item.name.clone(),
                 parents: self.parents.clone(),
+                index,
             }),
             request: item.request.clone(),
             inherited_auth: self.auth.clone(),

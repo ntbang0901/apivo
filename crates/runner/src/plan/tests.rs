@@ -136,9 +136,15 @@ fn every_request_has_a_unique_id() {
 
 #[test]
 fn a_result_leads_back_to_its_request() {
-    let collection = sample();
-    for step in Plan::new(&collection).steps {
-        let item = find_item(&collection, &step.info).unwrap();
+    let mut collection = sample();
+    // Nhân bản request trong file là có hai request cùng ID.
+    collection.nodes.extend(collection.nodes.clone());
+    let items = items(&collection);
+    let steps = Plan::new(&collection).steps;
+    assert_eq!(steps.len(), items.len());
+    for (index, step) in steps.iter().enumerate() {
+        assert_eq!(step.info.index, index);
+        let item = items[index];
         assert_eq!(item.name, step.info.name);
         assert_eq!(item.request, step.request);
     }
