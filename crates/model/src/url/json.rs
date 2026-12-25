@@ -4,7 +4,7 @@ use serde_json::{Map, Value};
 use super::{UrlDef, escape_outside, parse::split_path};
 use crate::{
     Param,
-    json::{keep_rest, optional_text, put, scalar, variables, write_variables_and_extra},
+    json::{keep_rest, merge, optional_text, put, scalar, variables, write_variables},
     param::parse_query,
     substitute::{split_once_outside, split_outside},
 };
@@ -72,12 +72,7 @@ impl UrlDef {
                 None => return false,
             },
             "variable" => match variables(value) {
-                Some((list, rests)) => {
-                    self.variables = list;
-                    if !rests.is_empty() {
-                        self.extra.insert(key.to_owned(), rests.into());
-                    }
-                }
+                Some(list) => self.variables = list,
                 None => return false,
             },
             _ => return false,
@@ -137,7 +132,8 @@ impl UrlDef {
             map.insert("query".into(), query.into());
         }
         put(&mut map, "hash", self.hash.as_deref());
-        write_variables_and_extra(&mut map, &self.variables, &self.extra);
+        write_variables(&mut map, &self.variables);
+        merge(&mut map, &self.extra);
         Value::Object(map)
     }
 }

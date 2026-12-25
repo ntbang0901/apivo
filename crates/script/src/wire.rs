@@ -1,6 +1,6 @@
 //! JSON đi qua lại giữa Rust và JavaScript.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap, VecDeque};
 
 use s1post_core::{Headers, Scope, Scopes, Variable};
 use serde::{Deserialize, de::DeserializeOwned};
@@ -250,10 +250,25 @@ impl ChangedScopes {
             (&mut scopes.collection, self.collection),
             (&mut scopes.globals, self.globals),
         ] {
-            if let Some(values) = values {
+            if let Some(mut values) = values {
+                keep_extra(&mut scope.values, &mut values);
                 scope.values = values;
             }
         }
+    }
+}
+
+/// Script không trả lại khóa lạ của biến, nên lấy lại từ biến cùng tên. Biến trùng tên thì ghép theo thứ tự.
+fn keep_extra(before: &mut Vec<Variable>, after: &mut [Variable]) {
+    let mut kept: HashMap<String, VecDeque<Map<String, Value>>> = HashMap::new();
+    for variable in before.drain(..) {
+        kept.entry(variable.key)
+            .or_default()
+            .push_back(variable.extra);
+    }
+    for variable in after {
+        let extra = kept.get_mut(&variable.key).and_then(VecDeque::pop_front);
+        variable.extra = extra.unwrap_or_default();
     }
 }
 

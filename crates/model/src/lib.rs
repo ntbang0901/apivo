@@ -39,6 +39,6 @@ pub enum ModelError {
 
 /// Khóa lạ gặp khi đọc. Giữ lại để ghi ra không làm mất dữ liệu của người dùng.
 ///
-/// Khóa lạ nằm sâu hơn một cấp (trong `info`, `script`, `auth`, `variable`, `options`,
-/// `graphql`, `file`) được để dưới đúng tên khóa cha; lúc ghi chúng được trộn về chỗ cũ.
+/// Khóa lạ nằm sâu hơn một cấp (trong `info`, `script`, `auth`, `options`, `graphql`, `file`)
+/// được để dưới đúng tên khóa cha; lúc ghi chúng được trộn về chỗ cũ.
 pub type Extra = Map<String, Value>;

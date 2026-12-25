@@ -6,7 +6,7 @@ use std::sync::Arc;
 
 use s1post_core::{Scope, Variable};
 use s1post_script::{Engine, EngineConfig, NextRequest, Outcome, Script};
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 use support::{FakeHost, before_request, error_of, run, run_with, scope};
 
 fn detailed_request() -> Value {
@@ -22,6 +22,10 @@ fn detailed_request() -> Value {
     })
 }
 
+fn extra(key: &str, value: &str) -> Map<String, Value> {
+    [(key.to_owned(), json!(value))].into_iter().collect()
+}
+
 fn detailed(source: &str) -> Script {
     let mut script = before_request(source);
     script.context.request = detailed_request();
@@ -31,6 +35,7 @@ fn detailed(source: &str) -> Script {
         values: vec![
             Variable {
                 kind: Some("secret".into()),
+                extra: extra("description", "biến k"),
                 ..Variable::new("k", "1")
             },
             Variable {
@@ -39,6 +44,7 @@ fn detailed(source: &str) -> Script {
             },
             Variable::new("số", 1.5),
         ],
+        extra: extra("color", "red"),
     };
     script.context.scopes.globals = scope(&[("g", json!({ "a": [1, null] }))]);
     script
@@ -147,6 +153,27 @@ async fn deeply_nested_value_does_not_lose_the_other_variables() {
     assert_eq!(environment.values.len(), 13);
     let fine = environment.get("fine").unwrap().to_string();
     assert_eq!(fine.matches("fine").count(), 90);
+}
+
+#[tokio::test]
+async fn unknown_keys_stay_with_their_own_duplicate_variable() {
+    let mut script = before_request("pm.environment.set('a', 'mới'); pm.environment.unset('b');");
+    let named = |key: &str, note: &str| Variable {
+        extra: extra("description", note),
+        ..Variable::new(key, "cũ")
+    };
+    let values = vec![
+        Variable::new("a", "cũ"),
+        named("b", "bị xóa"),
+        named("a", "thứ hai"),
+        named("a", "thứ ba"),
+    ];
+    script.context.scopes.environment.values = values.clone();
+    let outcome = outcome_of(script).await;
+    let mut expected = values;
+    expected.remove(1);
+    expected[2].value = json!("mới");
+    assert_eq!(outcome.scopes.environment.values, expected);
 }
 
 #[tokio::test]

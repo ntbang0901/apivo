@@ -70,6 +70,7 @@ fn writes_a_file_postman_can_import() {
         id: Some("e1".into()),
         name: Some("Dev".into()),
         values: vec![Variable::new("a", "1"), Variable::new("b", "2")],
+        ..Scope::default()
     };
     scope.values[0].kind = Some("secret".into());
     scope.values[1].disabled = true;
@@ -100,6 +101,23 @@ fn writes_a_file_postman_can_import() {
         globals["_postman_exported_at"],
         json!("1970-01-01T00:00:00.000Z")
     );
+}
+
+#[test]
+fn unknown_keys_survive_in_a_scope_file() {
+    let source = json!({
+        "id": "e1", "name": "Dev", "description": "môi trường thử", "color": {"light": "red"},
+        "values": [
+            {"key": "a", "value": "1", "type": "default", "enabled": true, "description": "biến a"},
+            {"key": "a", "value": "2", "type": "secret", "enabled": false, "x": {"y": [1]}}
+        ],
+        "_postman_variable_scope": "environment",
+        "_postman_exported_at": "1970-01-01T00:00:00.000Z",
+        "_postman_exported_using": concat!("s1post/", env!("CARGO_PKG_VERSION"))
+    });
+    let scope = read(source.clone());
+    let written = scope_to_value(&scope, ScopeFile::Environment, SystemTime::UNIX_EPOCH);
+    assert_eq!(written, source);
 }
 
 #[test]

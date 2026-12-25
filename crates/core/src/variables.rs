@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
+use serde_json::{Map, Value};
 
 use crate::number::number_to_text;
 
@@ -13,6 +13,9 @@ pub struct Variable {
     pub kind: Option<String>,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub disabled: bool,
+    /// Các khóa khác trong file, ví dụ `description`. Giữ lại để khi ghi ra người dùng không mất gì.
+    #[serde(flatten)]
+    pub extra: Map<String, Value>,
 }
 
 impl Variable {
@@ -22,6 +25,7 @@ impl Variable {
             value: value.into(),
             kind: None,
             disabled: false,
+            extra: Map::new(),
         }
     }
 }
@@ -35,6 +39,9 @@ pub struct Scope {
     pub name: Option<String>,
     #[serde(default)]
     pub values: Vec<Variable>,
+    /// Như `Variable::extra`.
+    #[serde(flatten)]
+    pub extra: Map<String, Value>,
 }
 
 impl Scope {
@@ -176,14 +183,16 @@ mod tests {
     }
 
     #[test]
-    fn reads_the_postman_variable_shape() {
-        let variable: Variable =
-            serde_json::from_value(json!({"key": "a", "value": 1, "type": "any"})).unwrap();
-        assert_eq!(variable.kind.as_deref(), Some("any"));
-        assert_eq!(
-            serde_json::to_value(&variable).unwrap(),
-            json!({"key": "a", "value": 1, "type": "any"})
-        );
+    fn json_keeps_the_postman_shape_and_every_unknown_key() {
+        let source = json!({"id": "e", "color": "red", "values": [
+            {"key": "a", "value": 1, "type": "any", "description": "mô tả"},
+            {"key": "b", "value": null, "disabled": true}
+        ]});
+        let scope: Scope = serde_json::from_value(source.clone()).unwrap();
+        assert_eq!(scope.values[0].kind.as_deref(), Some("any"));
+        assert_eq!(scope.values[0].extra["description"], "mô tả");
+        assert!(scope.values[1].extra.is_empty());
+        assert_eq!(serde_json::to_value(&scope).unwrap(), source);
     }
 
     #[test]

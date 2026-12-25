@@ -1,7 +1,7 @@
 //! Các hàm nhỏ để đọc và ghi JSON mà không làm mất khóa lạ.
 
 use s1post_core::{Variable, value_to_text};
-use serde_json::{Map, Value, json};
+use serde_json::{Map, Value};
 
 use crate::{Extra, ModelError};
 
@@ -140,75 +140,49 @@ fn merge_by_key(list: &mut [Value], rest: &[Value]) {
     }
 }
 
-/// Ghi danh sách biến rồi trộn khóa lạ vào. Khi mọi biến đã bị xóa thì khóa lạ của chúng cũng bỏ,
-/// nếu không lần đọc sau các biến đó sẽ hiện lại.
-pub(crate) fn write_variables_and_extra(
-    map: &mut Map<String, Value>,
-    variables: &[Variable],
-    extra: &Extra,
-) {
-    put_list(map, "variable", variables_to_list(variables));
-    merge(map, extra);
-    if variables.is_empty() && extra.get("variable").is_some_and(Value::is_array) {
-        map.shift_remove("variable");
+/// Đọc danh sách biến. `None` khi giá trị không phải là danh sách biến.
+pub(crate) fn variables(value: &Value) -> Option<Vec<Variable>> {
+    match value {
+        Value::Null => Some(vec![]),
+        Value::Array(items) => {
+            let items = items.iter().filter_map(Value::as_object);
+            Some(items.map(variable).collect())
+        }
+        Value::Object(map) => {
+            let from_pair = |(key, value): (&String, &Value)| Variable::new(key, value.clone());
+            Some(map.iter().map(from_pair).collect())
+        }
+        _ => None,
     }
 }
 
-/// Đọc danh sách biến. Phần tử thứ hai là khóa lạ của từng biến, vì `Variable` không có chỗ chứa;
-/// rỗng khi không biến nào có khóa lạ.
-///
-/// `None` khi giá trị không phải là danh sách biến.
-pub(crate) fn variables(value: &Value) -> Option<(Vec<Variable>, Vec<Value>)> {
-    let items = match value {
-        Value::Null => return Some(Default::default()),
-        Value::Array(items) => items,
-        Value::Object(map) => {
-            let from_pair = |(key, value): (&String, &Value)| Variable::new(key, value.clone());
-            return Some((map.iter().map(from_pair).collect(), vec![]));
-        }
-        _ => return None,
-    };
-    let mut rests = vec![];
-    let mut has_rest = false;
-    let list = items
-        .iter()
-        .filter_map(Value::as_object)
-        .map(|item| {
-            // File cũ ghi tên biến ở `id`.
-            let key = ["key", "id"].iter().find_map(|k| scalar(item.get(*k)?));
-            let mut variable = Variable::new(key.unwrap_or_default(), Value::Null);
-            let mut rest = Map::new();
-            for (key, value) in item {
-                match key.as_str() {
-                    "key" => {}
-                    "value" => variable.value = value.clone(),
-                    "type" if value.is_string() => variable.kind = scalar(value),
-                    "disabled" => variable.disabled = truthy(value),
-                    _ => {
-                        rest.insert(key.clone(), value.clone());
-                    }
-                }
+fn variable(item: &Map<String, Value>) -> Variable {
+    // File cũ ghi tên biến ở `id`.
+    let key = ["key", "id"].iter().find_map(|k| scalar(item.get(*k)?));
+    let mut variable = Variable::new(key.unwrap_or_default(), Value::Null);
+    for (key, value) in item {
+        match key.as_str() {
+            "key" => {}
+            "value" => variable.value = value.clone(),
+            "type" => variable.kind = scalar(value),
+            "disabled" => variable.disabled = truthy(value),
+            _ => {
+                variable.extra.insert(key.clone(), value.clone());
             }
-            has_rest |= !rest.is_empty();
-            // Biến không thừa gì cũng phải có chỗ, để các biến trùng tên không nhận nhầm của nhau.
-            rest.insert("key".into(), json!(variable.key));
-            rests.push(Value::Object(rest));
-            variable
-        })
-        .collect();
-    Some((list, if has_rest { rests } else { vec![] }))
+        }
+    }
+    variable
 }
 
-fn variables_to_list(variables: &[Variable]) -> Vec<Value> {
-    variables
-        .iter()
-        .map(|variable| {
-            let mut map = Map::new();
-            put(&mut map, "key", Some(variable.key.as_str()));
-            put(&mut map, "value", Some(variable.value.clone()));
-            put(&mut map, "type", variable.kind.as_deref());
-            put(&mut map, "disabled", variable.disabled.then_some(true));
-            Value::Object(map)
-        })
-        .collect()
+pub(crate) fn write_variables(map: &mut Map<String, Value>, variables: &[Variable]) {
+    let one = |variable: &Variable| {
+        let mut map = Map::new();
+        put(&mut map, "key", Some(variable.key.as_str()));
+        put(&mut map, "value", Some(variable.value.clone()));
+        put(&mut map, "type", variable.kind.as_deref());
+        put(&mut map, "disabled", variable.disabled.then_some(true));
+        merge(&mut map, &variable.extra);
+        Value::Object(map)
+    };
+    put_list(map, "variable", variables.iter().map(one).collect());
 }

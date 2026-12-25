@@ -69,9 +69,9 @@ impl CaseReply {
 
 fn scope(values: &Value, name: Option<&str>) -> Scope {
     Scope {
-        id: None,
         name: name.map(String::from),
         values: serde_json::from_value(values.clone()).unwrap(),
+        ..Scope::default()
     }
 }
 

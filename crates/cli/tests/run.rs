@@ -191,7 +191,7 @@ fn what_scripts_change_can_be_saved_and_used_again() {
         Place::with(json!({"/a": {"status": 200, "headers": [["Set-Cookie", "s=1; Path=/"]]}}));
     let source = "pm.environment.set('e', 'mới'); pm.globals.set('g', 1); pm.collectionVariables.set('c', true);";
     place.collection(json!([get("A", "/a", source)]));
-    place.file("e.json", json!({"id": "id1", "name": "dev", "values": [{"key": "e", "value": "cũ", "enabled": true}]}));
+    place.file("e.json", json!({"id": "id1", "name": "dev", "values": [{"key": "e", "value": "cũ", "enabled": true, "description": "mô tả"}]}));
     place
         .s1post(&[
             "run",
@@ -214,6 +214,7 @@ fn what_scripts_change_can_be_saved_and_used_again() {
         (&json!("id1"), &json!("dev"))
     );
     assert_eq!(environment["values"][0]["value"], "mới");
+    assert_eq!(environment["values"][0]["description"], "mô tả");
     assert_eq!(place.read_json("out/g.json")["values"][0]["key"], "g");
     let collection = place.read_json("out/c.json");
     let variable = collection["variable"].as_array().unwrap();

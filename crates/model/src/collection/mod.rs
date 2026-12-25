@@ -6,7 +6,7 @@ use serde_json::{Map, Value};
 
 use crate::{
     Extra, ModelError,
-    json::{self, keep_rest, put, scalar, variables, write_variables_and_extra},
+    json::{self, keep_rest, merge, put, scalar, variables, write_variables},
     text::decode,
 };
 
@@ -81,11 +81,8 @@ impl Collection {
                     true
                 }
                 "variable" => match variables(value) {
-                    Some((list, rests)) => {
+                    Some(list) => {
                         collection.variables = list;
-                        if !rests.is_empty() {
-                            common.extra.insert(key.clone(), rests.into());
-                        }
                         true
                     }
                     None => false,
@@ -124,7 +121,8 @@ impl Collection {
         map.insert("info".into(), info.into());
         put(&mut map, "item", Some(Node::list_to_value(&self.nodes)));
         node::write_shared(&mut map, &self.events, &self.auth, &self.settings);
-        write_variables_and_extra(&mut map, &self.variables, &self.extra);
+        write_variables(&mut map, &self.variables);
+        merge(&mut map, &self.extra);
         Value::Object(map)
     }
 }

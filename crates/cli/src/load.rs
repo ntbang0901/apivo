@@ -91,24 +91,27 @@ fn reason(error: &io::Error) -> String {
 pub fn merge(scopes: impl IntoIterator<Item = Scope>) -> Scope {
     let mut scopes = scopes.into_iter();
     let mut merged = scopes.next().unwrap_or_default();
-    for next in scopes {
-        merged.id = next.id;
-        merged.name = next.name;
-        for variable in next.values.into_iter().filter(|v| !v.disabled) {
+    for mut next in scopes {
+        let added = std::mem::replace(&mut next.values, merged.values);
+        merged = next;
+        for variable in added.into_iter().filter(|v| !v.disabled) {
             put(&mut merged, variable);
         }
     }
     merged
 }
 
-/// Đặt biến, thay cho biến cùng tên. Biến đã là bí mật thì giá trị mới cũng là bí mật.
-pub fn put(scope: &mut Scope, mut variable: Variable) {
+/// Đặt biến, thay cho biến cùng tên nhưng giữ mô tả của nó. Biến đã là bí mật thì giá trị mới cũng là
+/// bí mật.
+pub fn put(scope: &mut Scope, variable: Variable) {
     match scope.values.iter_mut().find(|v| v.key == variable.key) {
         Some(known) => {
-            if known.kind.as_deref() == Some("secret") {
-                variable.kind = known.kind.take();
+            if known.kind.as_deref() != Some("secret") {
+                known.kind = variable.kind;
             }
-            *known = variable;
+            known.value = variable.value;
+            known.disabled = variable.disabled;
+            known.extra.extend(variable.extra);
         }
         None => scope.values.push(variable),
     }
@@ -271,6 +274,24 @@ mod tests {
         let merged = merge([base, scope("dev", &[("token", "mới")])]);
         assert_eq!(merged.values[0].kind.as_deref(), Some("secret"));
         assert_eq!(merged.values[0].value, "mới");
+    }
+
+    #[test]
+    fn a_new_value_keeps_the_notes_of_the_old_variable() {
+        let read = |values: Value| parse_scope(values.to_string().as_bytes()).unwrap();
+        let mut merged = merge([
+            read(
+                json!({"color": "red", "values": [{"key": "a", "value": 1, "note": "cũ", "description": "mô tả"}]}),
+            ),
+            read(
+                json!({"description": "dev", "values": [{"key": "a", "value": 2, "note": "mới"}]}),
+            ),
+        ]);
+        put(&mut merged, Variable::new("a", 3));
+        assert_eq!(
+            serde_json::to_value(merged).unwrap(),
+            json!({"description": "dev", "values": [{"key": "a", "value": 3, "note": "mới", "description": "mô tả"}]})
+        );
     }
 
     #[test]

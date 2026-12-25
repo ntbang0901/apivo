@@ -5,12 +5,22 @@ use serde_json::{Map, Value, json};
 
 use crate::{
     ModelError,
-    json::{self, scalar, variables},
+    json::{self, merge, put, scalar, variables},
     text::decode,
 };
 
 /// App Postman ghi kiểu này cho biến thường, nên coi như không có kiểu.
 const DEFAULT_KIND: &str = "default";
+
+/// Các khóa ở đầu file mà `scope_to_value` tự ghi lại.
+const HEAD_KEYS: [&str; 6] = [
+    "id",
+    "name",
+    "values",
+    "_postman_variable_scope",
+    "_postman_exported_at",
+    "_postman_exported_using",
+];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ScopeFile {
@@ -59,21 +69,18 @@ fn is_export(map: &Map<String, Value>) -> bool {
 }
 
 fn from_list(values: &Value, head: &Map<String, Value>) -> Scope {
+    let mut extra = head.clone();
+    extra.retain(|key, _| !HEAD_KEYS.contains(&key.as_str()));
     let mut scope = Scope {
         id: head.get("id").and_then(scalar),
         name: head.get("name").and_then(scalar),
-        values: variables(values).unwrap_or_default().0,
+        values: variables(values).unwrap_or_default(),
+        extra,
     };
-    let items = values
-        .as_array()
-        .into_iter()
-        .flatten()
-        .filter(|item| item.is_object());
-    for (variable, item) in scope.values.iter_mut().zip(items) {
-        // Environment dùng `enabled`, còn collection dùng `disabled`.
-        variable.disabled |= item.get("enabled") == Some(&json!(false));
-    }
     for variable in &mut scope.values {
+        // Environment dùng `enabled`, còn collection dùng `disabled`.
+        let enabled = variable.extra.shift_remove("enabled");
+        variable.disabled |= enabled == Some(json!(false));
         variable.kind.take_if(|kind| kind == DEFAULT_KIND);
     }
     scope
@@ -86,12 +93,14 @@ pub fn scope_to_value(scope: &Scope, kind: ScopeFile, exported_at: SystemTime) -
         ScopeFile::Globals => ("globals", "Globals"),
     };
     let variable = |variable: &Variable| {
-        json!({
-            "key": variable.key,
-            "value": variable.value,
-            "type": variable.kind.as_deref().unwrap_or(DEFAULT_KIND),
-            "enabled": !variable.disabled,
-        })
+        let kind = variable.kind.as_deref().unwrap_or(DEFAULT_KIND);
+        let mut map = Map::new();
+        put(&mut map, "key", Some(variable.key.as_str()));
+        put(&mut map, "value", Some(variable.value.clone()));
+        put(&mut map, "type", Some(kind));
+        put(&mut map, "enabled", Some(!variable.disabled));
+        merge(&mut map, &variable.extra);
+        Value::Object(map)
     };
     let mut map = Map::new();
     if let Some(id) = &scope.id {
@@ -102,6 +111,7 @@ pub fn scope_to_value(scope: &Scope, kind: ScopeFile, exported_at: SystemTime) -
         json!(scope.name.as_deref().unwrap_or(default_name)),
     );
     map.insert("values".into(), scope.values.iter().map(variable).collect());
+    merge(&mut map, &scope.extra);
     map.insert("_postman_variable_scope".into(), json!(tag));
     map.insert("_postman_exported_at".into(), json!(iso_time(exported_at)));
     let version = concat!("s1post/", env!("CARGO_PKG_VERSION"));
