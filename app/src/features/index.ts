@@ -4,10 +4,19 @@ import { console } from './console';
 import { environments } from './environments';
 import { english } from './parts/english';
 import { request } from './request';
+import { search } from './search';
 import { settings } from './settings';
 
 /** Các thành phần nhiều tính năng dùng chung. */
 const parts: Feature = { id: 'parts', english };
 
 /** Mọi tính năng của app. Thêm một tính năng là thêm một dòng ở đây. */
-export const FEATURES: Feature[] = [parts, request, collections, environments, console, settings];
+export const FEATURES: Feature[] = [
+  parts,
+  request,
+  collections,
+  environments,
+  search,
+  console,
+  settings,
+];
