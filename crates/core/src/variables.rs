@@ -1,0 +1,194 @@
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+
+/// Một biến. `disabled` là biến bị bỏ dấu chọn: vẫn nằm trong file nhưng không dùng tới.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Variable {
+    pub key: String,
+    #[serde(default)]
+    pub value: Value,
+    #[serde(rename = "type", default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<String>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub disabled: bool,
+}
+
+impl Variable {
+    pub fn new(key: impl Into<String>, value: impl Into<Value>) -> Self {
+        Self {
+            key: key.into(),
+            value: value.into(),
+            kind: None,
+            disabled: false,
+        }
+    }
+}
+
+/// Một phạm vi biến: environment, globals, biến của collection…
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Scope {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+    #[serde(default)]
+    pub values: Vec<Variable>,
+}
+
+impl Scope {
+    /// Trùng khóa thì lấy biến đang bật nằm cuối cùng, giống Postman.
+    pub fn get(&self, key: &str) -> Option<&Value> {
+        self.active(key).map(|at| &self.values[at].value)
+    }
+
+    /// Sửa đúng biến mà `get` đang đọc. Không có biến nào đang bật thì thêm mới.
+    pub fn set(&mut self, key: impl Into<String>, value: impl Into<Value>) {
+        let key = key.into();
+        match self.active(&key) {
+            Some(at) => self.values[at].value = value.into(),
+            None => self.values.push(Variable::new(key, value)),
+        }
+    }
+
+    fn active(&self, key: &str) -> Option<usize> {
+        self.values
+            .iter()
+            .rposition(|variable| variable.key == key && !variable.disabled)
+    }
+}
+
+impl<K: Into<String>, V: Into<Value>> FromIterator<(K, V)> for Scope {
+    fn from_iter<I: IntoIterator<Item = (K, V)>>(items: I) -> Self {
+        Self {
+            values: items
+                .into_iter()
+                .map(|(k, v)| Variable::new(k, v))
+                .collect(),
+            ..Self::default()
+        }
+    }
+}
+
+/// Các phạm vi biến của một lần chạy, xếp theo thứ tự ưu tiên giảm dần.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Scopes {
+    #[serde(default)]
+    pub local: Scope,
+    /// Dòng dữ liệu của vòng lặp hiện tại.
+    #[serde(default)]
+    pub data: Scope,
+    #[serde(default)]
+    pub environment: Scope,
+    #[serde(default)]
+    pub collection: Scope,
+    #[serde(default)]
+    pub globals: Scope,
+}
+
+impl Scopes {
+    pub fn get(&self, key: &str) -> Option<&Value> {
+        [
+            &self.local,
+            &self.data,
+            &self.environment,
+            &self.collection,
+            &self.globals,
+        ]
+        .into_iter()
+        .find_map(|scope| scope.get(key))
+    }
+}
+
+/// Đổi giá trị biến thành chữ để ghép vào request. Object và mảng thành JSON.
+pub fn value_to_text(value: &Value) -> String {
+    match value {
+        Value::String(text) => text.clone(),
+        Value::Null => String::new(),
+        other => other.to_string(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::*;
+
+    #[test]
+    fn last_enabled_duplicate_wins() {
+        let mut scope: Scope = [("a", "1"), ("a", "2"), ("a", "3")].into_iter().collect();
+        scope.values[2].disabled = true;
+        assert_eq!(scope.get("a"), Some(&json!("2")));
+    }
+
+    #[test]
+    fn set_updates_the_variable_that_get_reads() {
+        let mut scope: Scope = [("a", "1"), ("a", "2")].into_iter().collect();
+        scope.set("a", 9);
+        assert_eq!(scope.get("a"), Some(&json!(9)));
+        assert_eq!(scope.values.len(), 2);
+    }
+
+    #[test]
+    fn set_adds_a_variable_when_the_only_match_is_disabled() {
+        let mut scope: Scope = [("a", "1")].into_iter().collect();
+        scope.values[0].disabled = true;
+        scope.set("a", "2");
+        assert_eq!(scope.values.len(), 2);
+        assert_eq!(scope.get("a"), Some(&json!("2")));
+    }
+
+    #[test]
+    fn precedence_runs_from_local_down_to_globals() {
+        let one = |value: &str| [("k", value)].into_iter().collect::<Scope>();
+        let mut scopes = Scopes {
+            local: one("local"),
+            data: one("data"),
+            environment: one("environment"),
+            collection: one("collection"),
+            globals: one("globals"),
+        };
+        let mut seen = vec![];
+        for _ in 0..5 {
+            seen.push(value_to_text(scopes.get("k").unwrap()));
+            let slots = [
+                &mut scopes.local,
+                &mut scopes.data,
+                &mut scopes.environment,
+                &mut scopes.collection,
+                &mut scopes.globals,
+            ];
+            slots
+                .into_iter()
+                .find(|scope| !scope.values.is_empty())
+                .unwrap()
+                .values
+                .clear();
+        }
+        assert_eq!(
+            seen,
+            ["local", "data", "environment", "collection", "globals"]
+        );
+        assert_eq!(scopes.get("k"), None);
+    }
+
+    #[test]
+    fn reads_the_postman_variable_shape() {
+        let variable: Variable =
+            serde_json::from_value(json!({"key": "a", "value": 1, "type": "any"})).unwrap();
+        assert_eq!(variable.kind.as_deref(), Some("any"));
+        assert_eq!(
+            serde_json::to_value(&variable).unwrap(),
+            json!({"key": "a", "value": 1, "type": "any"})
+        );
+    }
+
+    #[test]
+    fn text_form_of_every_kind_of_value() {
+        assert_eq!(value_to_text(&json!("x")), "x");
+        assert_eq!(value_to_text(&json!(1.5)), "1.5");
+        assert_eq!(value_to_text(&json!(true)), "true");
+        assert_eq!(value_to_text(&json!(null)), "");
+        assert_eq!(value_to_text(&json!({"a": [1]})), r#"{"a":[1]}"#);
+    }
+}
