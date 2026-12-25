@@ -1,0 +1,424 @@
+//! Tìm và thay chữ trong cả workspace.
+
+mod support;
+
+use std::time::{Duration, Instant};
+
+use s1post_service::ErrorCode;
+use serde_json::{Value, json};
+use support::{Bench, request};
+
+fn scope(text: &str, more: Value) -> Value {
+    let mut scope = json!({
+        "query": { "text": text, "case": false, "marks": false, "word": false, "regex": false },
+        "filter": {},
+        "drafts": [],
+    });
+    for (key, value) in more.as_object().unwrap() {
+        match key.as_str() {
+            "query" => {
+                for (key, value) in value.as_object().unwrap() {
+                    scope["query"][key] = value.clone();
+                }
+            }
+            _ => scope[key] = value.clone(),
+        }
+    }
+    scope
+}
+
+async fn find(bench: &Bench, text: &str, more: Value) -> Value {
+    let params = json!({ "search": "tim", "scope": scope(text, more) });
+    bench.call("search.find", params).await
+}
+
+/// `tên phần tử: ô` của mọi chỗ khớp, theo đúng thứ tự.
+fn places(result: &Value) -> Vec<String> {
+    let mut places = vec![];
+    for item in result["items"].as_array().unwrap() {
+        for hit in item["hits"].as_array().unwrap() {
+            let pointer = hit["pointer"].as_str().unwrap();
+            places.push(format!("{}: {pointer}", item["name"].as_str().unwrap()));
+        }
+    }
+    places
+}
+
+fn replace_params(found: &Value, text: &str, more: Value, with: &str, skip: Value) -> Value {
+    json!({
+        "scope": scope(text, more),
+        "with": with,
+        "stamp": found["stamp"],
+        "skip": skip,
+    })
+}
+
+async fn doc(bench: &Bench, id: &str) -> Value {
+    bench.call("item.read", json!({ "id": id })).await["doc"].clone()
+}
+
+/// Một collection có chữ ở mọi loại chỗ.
+async fn shop(bench: &Bench) -> (String, String, String) {
+    let shop = json!({
+        "kind": "collection",
+        "name": "Cửa hàng v1",
+        "description": "Bản v1",
+        "tags": ["v1"],
+        "headers": [{ "name": "X-Ban", "value": "v1" }],
+        "auth": { "type": "bearer", "token": "khoa-v1" },
+        "variables": [
+            { "name": "base_v1", "value": "http://a/v1", "description": "gốc v1" },
+            { "name": "cong", "value": 8080 },
+            { "name": "mat", "secret": true, "value": "bi-mat-v1" },
+        ],
+    });
+    let shop = bench.add(None, shop).await;
+    let folder = json!({ "kind": "folder", "name": "Sách" });
+    let folder = bench.add(Some(&shop), folder).await;
+    let list = json!({
+        "kind": "request",
+        "name": "Danh sách",
+        "method": "POST",
+        "url": "{{base}}/v1/books/:id",
+        "tags": ["đọc"],
+        "params": [{ "name": "ban", "value": "v1", "description": "của v1" }],
+        "pathParams": [{ "name": "id", "value": "v1" }],
+        "headers": [{ "name": "Referer", "value": "/v1/", "enabled": false }],
+        "auth": { "type": "basic", "username": "nam-v1", "password": "{{mat_v1}}" },
+        "body": { "type": "json", "text": "{\n  \"to\": \"/v1/x\"\n}", "form": [{ "name": "v1" }] },
+        "savedBodies": [{ "name": "Cũ", "body": { "type": "text", "text": "/v1/" } }],
+        "scripts": { "beforeRequest": "", "afterResponse": "// một\n// hai\n  pm.test('/v1/')\n" },
+        "examples": [{
+            "id": "vd",
+            "name": "Thành công",
+            "request": { "method": "POST", "url": "/v1/books" },
+            "response": { "status": 200, "headers": [{ "name": "Location", "value": "/v1/1" }], "body": "v1" },
+        }],
+    });
+    let list = bench.add(Some(&folder), list).await;
+    (shop, folder, list)
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn every_place_that_holds_text_is_searched() {
+    let bench = Bench::new().await;
+    shop(&bench).await;
+    let environment = json!({
+        "kind": "environment",
+        "name": "Máy v1",
+        "variables": [{ "name": "base", "value": "http://localhost/v1" }],
+    });
+    bench.add(None, environment).await;
+    let result = find(&bench, "v1", json!({})).await;
+    assert_eq!(
+        places(&result),
+        [
+            "Cửa hàng v1: /name",
+            "Cửa hàng v1: /tags/0",
+            "Cửa hàng v1: /description",
+            "Cửa hàng v1: /headers/0/value",
+            "Cửa hàng v1: /auth/token",
+            "Cửa hàng v1: /variables/0/name",
+            "Cửa hàng v1: /variables/0/value",
+            "Cửa hàng v1: /variables/0/description",
+            "Danh sách: /url",
+            "Danh sách: /params/0/value",
+            "Danh sách: /params/0/description",
+            "Danh sách: /pathParams/0/value",
+            "Danh sách: /auth/username",
+            "Danh sách: /auth/password",
+            "Danh sách: /headers/0/value",
+            "Danh sách: /body/text",
+            "Danh sách: /savedBodies/0/body/text",
+            "Danh sách: /scripts/afterResponse",
+            "Danh sách: /examples/0/request/url",
+            "Danh sách: /examples/0/response/headers/0/value",
+            "Danh sách: /examples/0/response/body",
+            "Máy v1: /name",
+            "Máy v1: /variables/0/value",
+        ]
+    );
+    assert_eq!(result["total"], 23);
+    assert_eq!(result["totalItems"], 3);
+    assert_eq!(result["replaceable"], 22);
+    let list = &result["items"][1];
+    assert_eq!(list["path"], json!(["Cửa hàng v1", "Sách"]));
+    let script = &list["hits"][9];
+    assert_eq!(script["line"], 3);
+    assert_eq!(script["before"], "pm.test('/");
+    assert_eq!(script["text"], "v1");
+    assert_eq!(script["after"], "/')");
+    assert_eq!(script["from"], 26);
+    let header = &list["hits"][11];
+    assert_eq!(header["names"], json!(["Thành công", "Location"]));
+    // Giá trị không phải chữ cũng tìm được.
+    let port = find(&bench, "8080", json!({})).await;
+    assert_eq!(places(&port), ["Cửa hàng v1: /variables/1/value"]);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn secret_values_never_leave_the_engine() {
+    let bench = Bench::new().await;
+    let (shop, ..) = shop(&bench).await;
+    let set = json!({ "scope": shop, "name": "mat", "value": "bi-mat-v1", "secret": true });
+    bench.call("variables.set", set).await;
+    let result = find(&bench, "bi-mat", json!({})).await;
+    assert_eq!(result["total"], 0);
+    let result = find(&bench, "khoa", json!({})).await;
+    assert_eq!(places(&result), ["Cửa hàng v1: /auth/token"]);
+    let hit = &result["items"][0]["hits"][0];
+    assert_eq!(hit["secret"], true);
+    assert_eq!((&hit["text"], &hit["from"]), (&json!(""), &json!(0)));
+    assert!(!result.to_string().contains("khoa"), "{result}");
+    assert_eq!(result["replaceable"], 0);
+    // Thay cũng không đụng tới ô bí mật.
+    let params = replace_params(&result, "khoa", json!({}), "lộ", json!([]));
+    let done = bench.call("search.replace", params).await;
+    assert_eq!(done["hits"], 0);
+    assert!(bench.files().contains("khoa-v1"));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn filters_narrow_the_search() {
+    let bench = Bench::new().await;
+    let (shop, folder, list) = shop(&bench).await;
+    let other = json!({ "kind": "request", "name": "Khác", "method": "GET", "url": "/v1/" });
+    bench.add(Some(&shop), other).await;
+    let by = |filter: Value| json!({ "filter": filter });
+    let scripts = find(&bench, "v1", by(json!({ "places": ["scripts"] }))).await;
+    assert_eq!(places(&scripts), ["Danh sách: /scripts/afterResponse"]);
+    let posts = find(&bench, "/v1/", by(json!({ "methods": ["GET"] }))).await;
+    assert_eq!(places(&posts), ["Khác: /url"]);
+    let tagged = find(
+        &bench,
+        "/v1/books",
+        by(json!({ "tags": ["đọc"], "places": ["address"] })),
+    );
+    assert_eq!(places(&tagged.await), ["Danh sách: /url"]);
+    let inside = by(json!({ "within": folder, "places": ["address"] }));
+    assert_eq!(
+        places(&find(&bench, "v1", inside).await),
+        ["Danh sách: /url"]
+    );
+    let gone = by(json!({ "within": "khong-co" }));
+    assert_eq!(find(&bench, "v1", gone).await["total"], 0);
+    // Request chưa lưu tính theo nơi nó sẽ nằm.
+    let draft = json!([{ "id": "moi", "doc": request("Nháp", "/v1/moi"), "parent": folder }]);
+    let more = json!({ "drafts": draft, "filter": { "within": folder, "places": ["address"] } });
+    let result = find(&bench, "/v1/moi", more).await;
+    assert_eq!(result["items"][0]["path"], json!(["Cửa hàng v1", "Sách"]));
+    assert_eq!(result["items"][0]["unsaved"], true);
+    let more = json!({ "drafts": draft, "filter": { "within": list } });
+    assert_eq!(find(&bench, "/v1/moi", more).await["total"], 0);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn drafts_are_searched_instead_of_files() {
+    let bench = Bench::new().await;
+    let shop = bench
+        .add(None, json!({ "kind": "collection", "name": "Kho" }))
+        .await;
+    let id = bench.add(Some(&shop), request("A", "/cu")).await;
+    let drafts = json!({ "drafts": [{ "id": id, "doc": request("A", "/moi") }] });
+    assert_eq!(find(&bench, "/cu", drafts.clone()).await["total"], 0);
+    let result = find(&bench, "/moi", drafts.clone()).await;
+    assert_eq!(result["items"][0]["unsaved"], true);
+    let params = replace_params(&result, "/moi", drafts, "/hon", json!([]));
+    let done = bench.call("search.replace", params).await;
+    assert_eq!(done["drafts"][0]["doc"]["url"], "/hon");
+    assert_eq!(done["undo"], json!([]));
+    assert_eq!(doc(&bench, &id).await["url"], "/cu");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn wrong_patterns_point_at_the_mistake() {
+    let bench = Bench::new().await;
+    let params =
+        json!({ "search": "x", "scope": scope("a(", json!({ "query": { "regex": true } })) });
+    let error = bench.fails("search.find", params).await;
+    assert_eq!(error.code, ErrorCode::Invalid);
+    assert_eq!(error.message, "dấu ( này chưa được đóng");
+    assert_eq!(error.detail, Some(json!({ "at": 1 })));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn replacing_can_be_undone_in_one_step() {
+    let bench = Bench::new().await;
+    let (_, _, list) = shop(&bench).await;
+    let before = doc(&bench, &list).await;
+    let all = json!({ "query": { "regex": true } });
+    let found = find(&bench, "/v(\\d)/", all.clone()).await;
+    let items = found["items"].as_array().unwrap();
+    assert_eq!(items.len(), 1);
+    // Bỏ chọn một dòng: dòng trong ví dụ.
+    let skip =
+        json!([{ "id": list, "hits": [{ "pointer": "/examples/0/request/url", "from": 0 }] }]);
+    let params = replace_params(&found, "/v(\\d)/", all, "/v$1.0/", skip);
+    let plan = bench.call("search.plan", params.clone()).await;
+    assert_eq!((&plan["hits"], &plan["saved"]), (&json!(6), &json!(1)));
+    assert_eq!(plan["warnings"], json!([]));
+    let done = bench.call("search.replace", params).await;
+    assert_eq!(done["hits"], 6);
+    let after = doc(&bench, &list).await;
+    assert_eq!(after["url"], "{{base}}/v1.0/books/:id");
+    assert_eq!(after["body"]["text"], "{\n  \"to\": \"/v1.0/x\"\n}");
+    assert_eq!(after["examples"][0]["request"]["url"], "/v1/books");
+    let back = json!({ "items": done["undo"], "skipChanged": false });
+    let restored = bench.call("search.restore", back.clone()).await;
+    assert_eq!(restored, json!({ "restored": 1, "changed": [] }));
+    assert_eq!(doc(&bench, &list).await, before);
+    // Hoàn tác lần nữa thì phần tử đã khác bản vừa thay.
+    let again = bench.call("search.restore", back).await;
+    assert_eq!(again, json!({ "restored": 0, "changed": ["Danh sách"] }));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn undo_leaves_later_edits_alone() {
+    let bench = Bench::new().await;
+    let shop = bench
+        .add(None, json!({ "kind": "collection", "name": "Kho" }))
+        .await;
+    let first = bench.add(Some(&shop), request("A", "/cu")).await;
+    let second = bench.add(Some(&shop), request("B", "/cu")).await;
+    let found = find(&bench, "/cu", json!({})).await;
+    let params = replace_params(&found, "/cu", json!({}), "/moi", json!([]));
+    let done = bench.call("search.replace", params).await;
+    let save = json!({ "id": first, "doc": request("A", "/sua-tiep") });
+    bench.call("item.save", save).await;
+    let mut back = json!({ "items": done["undo"], "skipChanged": false });
+    let result = bench.call("search.restore", back.clone()).await;
+    assert_eq!(result, json!({ "restored": 0, "changed": ["A"] }));
+    assert_eq!(doc(&bench, &second).await["url"], "/moi");
+    back["skipChanged"] = json!(true);
+    let result = bench.call("search.restore", back).await;
+    assert_eq!(result, json!({ "restored": 1, "changed": ["A"] }));
+    assert_eq!(doc(&bench, &first).await["url"], "/sua-tiep");
+    assert_eq!(doc(&bench, &second).await["url"], "/cu");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn nothing_is_replaced_when_the_workspace_moved_on() {
+    let bench = Bench::new().await;
+    let shop = bench
+        .add(None, json!({ "kind": "collection", "name": "Kho" }))
+        .await;
+    bench.add(Some(&shop), request("A", "/cu")).await;
+    let found = find(&bench, "/cu", json!({})).await;
+    bench.add(Some(&shop), request("B", "/cu/nua")).await;
+    let params = replace_params(&found, "/cu", json!({}), "/moi", json!([]));
+    let error = bench.fails("search.replace", params).await;
+    assert_eq!(error.code, ErrorCode::Conflict);
+    assert!(!bench.files().contains("/moi"));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn damage_is_announced_before_it_happens() {
+    let bench = Bench::new().await;
+    let (shop, _, _) = shop(&bench).await;
+    let plan = async |text: &str, with: &str| {
+        let found = find(&bench, text, json!({})).await;
+        let params = replace_params(&found, text, json!({}), with, json!([]));
+        bench.call("search.plan", params).await
+    };
+    let problems = |plan: &Value| -> Vec<String> {
+        let warnings = plan["warnings"].as_array().unwrap().iter();
+        warnings
+            .map(|warning| warning["problem"].as_str().unwrap().to_owned())
+            .collect()
+    };
+    assert_eq!(problems(&plan("\"to\":", "").await), ["brokenJson"]);
+    assert_eq!(problems(&plan("Danh sách", " ").await), ["emptyName"]);
+    let renamed = plan("base_v1", "").await;
+    assert_eq!(problems(&renamed), ["emptyVariable"]);
+    assert_eq!(renamed["renamed"], 1);
+    assert_eq!(problems(&plan("base_v1", "cong").await), ["sameVariable"]);
+    let url = plan("{{base}}/v1/books/:id", "").await;
+    assert_eq!(problems(&url), ["emptyAddress"]);
+    // Số vẫn là số khi thay thành số khác, và thành chữ khi không còn là số.
+    for (text, with, wanted) in [("8080", "9090", json!(9090)), ("9090", "09x", json!("09x"))] {
+        let found = find(&bench, text, json!({})).await;
+        let params = replace_params(&found, text, json!({}), with, json!([]));
+        bench.call("search.replace", params).await;
+        assert_eq!(doc(&bench, &shop).await["variables"][1]["value"], wanted);
+    }
+}
+
+/// Số request của một workspace lớn.
+const MANY: usize = 5000;
+
+async fn crowded() -> Bench {
+    let bench = Bench::new().await;
+    let children: Vec<Value> = (0..MANY)
+        .map(|number| {
+            let doc = json!({
+                "kind": "request",
+                "name": format!("Lấy đơn hàng số {number}"),
+                "method": "POST",
+                "url": format!("https://api.example.com/v1/orders/{number}"),
+                "headers": [
+                    { "name": "Accept", "value": "application/json" },
+                    { "name": "X-Request", "value": format!("{number}") },
+                ],
+                "body": { "type": "json", "text": "{ \"khachHang\": \"Nguyễn Văn An\", \"soLuong\": 12 }" },
+                "scripts": { "beforeRequest": "", "afterResponse":
+                    "pm.test('Trả về 200', () => {\n  pm.response.to.have.status(200);\n});" },
+            });
+            json!({ "id": "", "doc": doc })
+        })
+        .collect();
+    let doc = json!({ "kind": "collection", "name": "Lớn" });
+    let tree = json!({ "id": "", "doc": doc, "children": children });
+    bench
+        .call("item.insert", json!({ "tree": tree, "place": {} }))
+        .await;
+    bench
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn large_workspaces_are_searched_while_typing() {
+    let bench = crowded().await;
+    let time = async |text: &str, regex: bool| {
+        // Lấy lần nhanh nhất vì máy chạy test còn làm nhiều việc khác.
+        let mut best = Duration::MAX;
+        let mut result = Value::Null;
+        for _ in 0..3 {
+            let started = Instant::now();
+            result = find(&bench, text, json!({ "query": { "regex": regex } })).await;
+            best = best.min(started.elapsed());
+        }
+        (result, best)
+    };
+    let (result, rare) = time("nguyen van an", false).await;
+    assert_eq!(result["total"], MANY);
+    assert_eq!(result["items"].as_array().unwrap().len(), 2000);
+    let (result, one) = time("orders/4321", false).await;
+    assert_eq!(result["total"], 1);
+    let (_, pattern) = time(r"orders/\d+1$", true).await;
+    // Bản không tối ưu chậm hơn, lại chạy cùng lúc với các test khác.
+    let limit = Duration::from_millis(if cfg!(debug_assertions) { 500 } else { 100 });
+    assert!(rare < limit && one < limit && pattern < limit);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_slow_search_stops_when_asked() {
+    let bench = crowded().await;
+    let heavy = json!({ "query": { "regex": true } });
+    let params = json!({ "search": "nang", "scope": scope("((a|n|h|.)*)*!", heavy) });
+    let work = bench
+        .app
+        .call(Some(&bench.workspace), "search.find", params);
+    let stop = async {
+        tokio::time::sleep(Duration::from_millis(50)).await;
+        while bench
+            .call("search.cancel", json!({ "search": "nang" }))
+            .await
+            != true
+        {
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+    };
+    let started = Instant::now();
+    let (result, ()) = tokio::join!(work, stop);
+    assert_eq!(result.unwrap_err().message, "đã dừng tìm");
+    assert!(started.elapsed() < Duration::from_secs(2));
+}
