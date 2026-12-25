@@ -40,8 +40,6 @@ export const english: Dictionary = {
   'Hiện cả body lớn có thể làm app chậm lại.': 'Showing a very large body can slow the app down.',
   'Chưa có phép kiểm tra nào': 'No tests yet',
   'Mở Scripts': 'Open Scripts',
-  'Viết ở mục Scripts, phần Sau khi nhận. Có sẵn mẫu để chèn.':
-    'Write them in Scripts, under Post-response. Ready-made snippets are available.',
   Hỏng: 'Failed',
   Đạt: 'Passed',
   'Bỏ qua': 'Skipped',
@@ -128,4 +126,13 @@ export const english: Dictionary = {
   'Server không gửi header nào': 'The server sent no headers',
   'Đã sao chép, giá trị bí mật vẫn được che': 'Copied, with secret values still hidden',
   'Có cookie cùng tên không được nhận: {why}': 'A cookie with this name was rejected: {why}',
+  'Mong đợi': 'Expected',
+  'Thực tế': 'Actual',
+  'Chi tiết': 'Details',
+  '{owner}, dòng {line}': '{owner}, line {line}',
+  'Tìm theo tên': 'Search by name',
+  'Không có phép kiểm tra nào khớp': 'No matching tests',
+  'Chèn phép kiểm tra đầu tiên': 'Insert a first test',
+  'Mỗi phép là một lần gọi pm.test trong script Sau khi nhận. Gửi lại để xem kết quả.':
+    'Each test is a pm.test call in the Post-response script. Send again to see the result.',
 };

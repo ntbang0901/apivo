@@ -1,0 +1,96 @@
+import clsx from 'clsx';
+import { Check, CircleSlash, X } from 'lucide-react';
+import type { ScriptPhase, ScriptProblem, TestView } from '@/engine/api';
+import { showScript } from '@/features/parts/scriptPlace';
+import { t } from '@/i18n';
+import { Banner } from '@/ui/Notice';
+import { readAssertion } from './assertion';
+import styles from './TestsSection.module.css';
+
+const ICONS = { passed: Check, failed: X, skipped: CircleSlash };
+
+interface RowProps {
+  id: string;
+  test: TestView;
+  /** Tên của trạng thái, cho trình đọc màn hình. */
+  label: string;
+}
+
+export function TestRow({ id, test, label }: RowProps) {
+  const { state, name, message, owner, ownerId, phase, line } = test;
+  const Icon = ICONS[state];
+  const compared = message ? readAssertion(message) : null;
+  return (
+    <li className={styles.row}>
+      <Icon size={14} aria-label={label} className={clsx(styles.icon, styles[state])} />
+      <div className={clsx(styles.body, 'selectable')}>
+        <div>{name}</div>
+        {compared ? (
+          <>
+            {compared.lead && <div className={styles.lead}>{compared.lead}</div>}
+            <dl className={styles.compared}>
+              <div>
+                <dt>{t('Mong đợi')}</dt>
+                <dd>{compared.expected}</dd>
+              </div>
+              <div>
+                <dt>{t('Thực tế')}</dt>
+                <dd>{compared.actual}</dd>
+              </div>
+            </dl>
+          </>
+        ) : (
+          message && <div className={styles.message}>{message}</div>
+        )}
+      </div>
+      <Where id={id} owner={owner} ownerId={ownerId} phase={phase} line={line} />
+    </li>
+  );
+}
+
+export function ScriptError({ id, problem }: { id: string; problem: ScriptProblem }) {
+  const { phase, owner, ownerId, name, message, stack, line } = problem;
+  return (
+    <Banner
+      kind="error"
+      actions={<Where id={id} owner={owner} ownerId={ownerId} phase={phase} line={line} />}
+    >
+      <div>
+        {phase === 'beforeRequest'
+          ? t('Script trước khi gửi của {owner} bị lỗi', { owner })
+          : t('Script sau khi nhận của {owner} bị lỗi', { owner })}
+      </div>
+      <div className={clsx(styles.message, 'selectable')}>
+        {name}: {message}
+      </div>
+      {stack && (
+        <details className={styles.stack}>
+          <summary>{t('Chi tiết')}</summary>
+          <pre className="selectable">{stack}</pre>
+        </details>
+      )}
+    </Banner>
+  );
+}
+
+interface WhereProps {
+  id: string;
+  owner: string;
+  ownerId: string | null;
+  phase: ScriptPhase;
+  line: number | null;
+}
+
+/** Script nằm ở đâu. Bấm vào là tới đúng dòng. */
+function Where({ id, owner, ownerId, phase, line }: WhereProps) {
+  if (ownerId === null) return <span className={styles.owner}>{owner}</span>;
+  return (
+    <button
+      type="button"
+      className={styles.link}
+      onClick={() => showScript(id, { owner: ownerId, phase, line })}
+    >
+      {line ? t('{owner}, dòng {line}', { owner, line }) : owner}
+    </button>
+  );
+}
