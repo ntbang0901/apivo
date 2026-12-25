@@ -79,11 +79,13 @@ interface OpenOptions {
   preview?: boolean;
   /** Mở sang khung bên phải. */
   beside?: boolean;
+  /** Đứng ngay sau tab đang mở, thay vì ở cuối hàng. */
+  next?: boolean;
 }
 
 export function openTab(
   data: TabData,
-  { preview = false, beside = false }: OpenOptions = {},
+  { preview = false, beside = false, next = false }: OpenOptions = {},
 ): void {
   if (!handle) return;
   const key = tabKey(data);
@@ -95,7 +97,8 @@ export function openTab(
     return;
   }
   const old = preview ? set?.tabs.find(({ data }) => data.preview && !docOf(data.id)?.dirty) : null;
-  const index = old && set ? set.tabs.indexOf(old) : undefined;
+  const selected = next && set ? set.tabs.findIndex(({ id }) => id === set.selectedId) : -1;
+  const index = old && set ? set.tabs.indexOf(old) : selected < 0 ? undefined : selected + 1;
   const target =
     beside && set ? { target: { tabsetId: set.id, region: 'right' as const } } : { index };
   handle.addTab(

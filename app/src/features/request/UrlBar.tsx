@@ -1,10 +1,10 @@
 import { ChevronDown, Download, SendHorizontal, Square } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
 import { VariableField } from '@/editor/VariableField';
 import { call } from '@/engine/client';
 import { formatNumber, t } from '@/i18n';
 import { platform } from '@/platform';
-import { useShortcut } from '@/shell/shortcuts';
+import { pressedKeys, useShortcut } from '@/shell/shortcuts';
 import { editDoc, useDoc } from '@/state/docs';
 import { useParent } from '@/state/inherited';
 import { cancelSend, sendRequest, useSends } from '@/state/send';
@@ -12,6 +12,9 @@ import { useVariables } from '@/state/variables';
 import { Button } from '@/ui/Button';
 import { Menu } from '@/ui/Menu';
 import { toast, toastError } from '@/ui/toast';
+import { useAddressOffers } from './addressOffers';
+import { isCurl, pasteCurl } from './curl';
+import { undoFill } from './fill';
 import { MethodMenu } from './MethodMenu';
 import { fileNameFor } from './save';
 import styles from './UrlBar.module.css';
@@ -22,7 +25,27 @@ export function UrlBar({ id }: { id: string }) {
   const doc = useDoc<'request'>(id);
   const variables = useVariables(useParent(id));
   const sending = useSends((state) => state.sending[id]);
+  const { offers, ask } = useAddressOffers(id);
+  /** Dán xong là có đủ địa chỉ rồi, danh sách gợi ý chỉ che mất phần bên dưới. */
+  const pasted = useRef(false);
   if (!doc) return null;
+
+  const change = (text: string) => {
+    ask(pasted.current ? null : text);
+    pasted.current = false;
+    editDoc<'request'>(id, (now) => readUrl(text, now));
+  };
+  const paste = (text: string, input: HTMLTextAreaElement) => {
+    pasted.current = true;
+    if (!isCurl(text)) return false;
+    void pasteCurl(id, text, input).finally(() => {
+      pasted.current = false;
+    });
+    return true;
+  };
+  const undo = (event: KeyboardEvent) => {
+    if (pressedKeys(event.nativeEvent) === 'Mod+Z' && undoFill(id)) event.preventDefault();
+  };
   return (
     <div className={styles.bar}>
       <div className={styles.address}>
@@ -33,8 +56,11 @@ export function UrlBar({ id }: { id: string }) {
           label={t('Địa chỉ')}
           placeholder={t('Dán hoặc gõ URL')}
           value={showUrl(doc)}
-          onChange={(text) => editDoc<'request'>(id, (now) => readUrl(text, now))}
+          onChange={change}
+          onPasteText={paste}
+          onKeyDown={undo}
           variables={variables}
+          offers={offers}
           autoFocus={!doc.url}
           onEnter={() => void send(id)}
           className={styles.url}

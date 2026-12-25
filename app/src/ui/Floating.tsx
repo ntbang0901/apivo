@@ -5,6 +5,8 @@ import styles from './Floating.module.css';
 interface Props extends HTMLAttributes<HTMLDivElement> {
   /** Chỗ để treo khung vào, tính theo cửa sổ. */
   anchor: () => DOMRect | undefined;
+  /** Rộng đúng bằng chỗ treo. */
+  wide?: boolean;
 }
 
 const GAP = 4;
@@ -14,7 +16,7 @@ const EDGE = 8;
  * Khung nổi treo cạnh một chỗ bất kỳ, ví dụ con trỏ trong ô nhập. Nó nằm trên mọi lớp khác nhưng
  * vẫn là con của nơi vẽ nó, nên bấm vào đây không bị hộp thoại bên dưới coi là bấm ra ngoài.
  */
-export function Floating({ anchor, className, children, ...rest }: Props) {
+export function Floating({ anchor, wide = false, className, children, ...rest }: Props) {
   const box = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     box.current?.showPopover?.();
@@ -23,6 +25,7 @@ export function Floating({ anchor, className, children, ...rest }: Props) {
   useLayoutEffect(() => {
     const at = anchor();
     if (!box.current || !at) return;
+    if (wide) box.current.style.width = `${at.width}px`;
     const { width, height } = box.current.getBoundingClientRect();
     const fitsBelow = at.bottom + GAP + height <= window.innerHeight - EDGE;
     const top = fitsBelow || at.top < height + GAP ? at.bottom + GAP : at.top - GAP - height;

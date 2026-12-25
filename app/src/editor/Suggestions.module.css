@@ -4,6 +4,11 @@
   overflow-y: auto;
 }
 
+.wide {
+  min-width: 440px;
+  max-width: none;
+}
+
 .option {
   display: flex;
   align-items: center;
@@ -12,6 +17,10 @@
   padding: 0 8px;
   border-radius: var(--radius-sm);
   font-size: var(--text-sm);
+}
+
+.wide .option:not(.current):hover {
+  background: var(--surface-2);
 }
 
 .current {

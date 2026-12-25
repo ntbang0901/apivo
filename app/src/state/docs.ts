@@ -100,6 +100,14 @@ export function editDoc<K extends Kind>(
   keep(id);
 }
 
+/** Đổi nơi một request chưa lưu lấy biến và xác thực. Request đã lưu thì chỗ của nó là trong cây. */
+export function moveDraft(id: string, parent: string | null): void {
+  const open = docOf(id);
+  if (!open || open.saved || open.parent === parent) return;
+  put({ ...open, parent });
+  keep(id);
+}
+
 export type SaveResult = 'saved' | 'conflict' | 'unplaced';
 
 /** `unplaced` là request chưa có chỗ trong cây, nơi gọi phải hỏi người dùng lưu vào đâu. */

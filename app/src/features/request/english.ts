@@ -22,6 +22,30 @@ export const english: Dictionary = {
   'Từ mục Xác thực': 'From the Auth section',
   'App tự thêm khi gửi': 'Added by the app when sending',
   'Dán hoặc gõ URL': 'Paste or type a URL',
+  'Đã đọc lệnh cURL': 'cURL command read',
+  'Chưa đọc được lệnh cURL': "Couldn't read the cURL command",
+  'Đã mở lệnh cURL ở tab mới': 'cURL command opened in a new tab',
+  'Đã mở {count} request từ lệnh cURL':
+    'Opened {count} {count:request|requests} from cURL commands',
+  'Thay vào request đang mở': 'Put into the open request',
+  'Đã thay nội dung request': 'Request content replaced',
+  'Một trong hai request đã đóng nên không thay được':
+    "One of the two requests is closed, so the content can't be replaced",
+  'Không dùng xác thực của {name} vì lệnh không có.':
+    "Not using the auth of {name} because the command doesn't have any.",
+  'Và {count} lưu ý khác.': 'And {count} more {count:note|notes}.',
+  'Có {count} lệnh cURL, nhiều hơn {most} tab mở được một lần':
+    '{count} cURL commands, more than the {most} tabs that can open at once',
+  'Dùng hộp thoại Nhập để đưa tất cả vào một collection.':
+    'Use the Import dialog to put them all in one collection.',
+  'Dán lại từng phần, mỗi lần nhiều nhất {most} lệnh.':
+    'Paste them in parts, at most {most} commands at a time.',
+  Nhập: 'Import',
+  'Đã điền cả request': 'Whole request filled in',
+  'Đã thay method, địa chỉ và params': 'Method, address and params replaced',
+  'Chưa lấy được request này': "Couldn't get this request",
+  'Lịch sử, {time}': 'History, {time}',
+  'vừa xong': 'just now',
   'Chưa gửi được': "Couldn't send",
   'Chưa hủy được': "Couldn't cancel",
   Gửi: 'Send',

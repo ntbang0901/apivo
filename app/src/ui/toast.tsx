@@ -19,15 +19,20 @@ interface Options {
   kind?: NoticeKind;
   /** Ví dụ "Hoàn tác". */
   action?: Extra['action'];
+  /** Đứng bao nhiêu ms. Thiếu thì tính theo loại; câu dài thì nơi gọi phải cho thêm giờ. */
+  timeout?: number | undefined;
 }
 
 /** Báo ngắn ở góc màn hình. Việc gì cần người dùng quyết định thì dùng hộp thoại. */
-export function toast(title: string, { description, kind = 'info', action }: Options = {}): void {
+export function toast(
+  title: string,
+  { description, kind = 'info', action, timeout }: Options = {},
+): void {
   manager.add({
     title,
     description,
     // Có nút bấm hoặc có lỗi thì để lâu hơn cho kịp đọc.
-    timeout: kind === 'error' ? 12_000 : action ? 8_000 : 4_000,
+    timeout: timeout ?? (kind === 'error' ? 12_000 : action ? 8_000 : 4_000),
     priority: kind === 'error' ? 'high' : 'low',
     data: { kind, action },
   });
@@ -54,24 +59,26 @@ function List() {
   return toasts.map((toast) => {
     const { kind = 'info', action } = toast.data ?? {};
     const Icon = NOTICE_ICONS[kind];
+    const button = action && (
+      <Button
+        size="sm"
+        onClick={() => {
+          close(toast.id);
+          action.run();
+        }}
+      >
+        {action.label}
+      </Button>
+    );
     return (
       <Toast.Root key={toast.id} toast={toast} className={clsx(styles.toast, styles[kind])}>
         <Icon size={16} aria-hidden className={styles.icon} />
         <div className={styles.words}>
           <Toast.Title className={styles.title} />
           <Toast.Description className={styles.description} />
+          {toast.description && button && <div className={styles.below}>{button}</div>}
         </div>
-        {action && (
-          <Button
-            size="sm"
-            onClick={() => {
-              close(toast.id);
-              action.run();
-            }}
-          >
-            {action.label}
-          </Button>
-        )}
+        {!toast.description && button}
         <IconButton label={t('Đóng')} icon={X} size="sm" onClick={() => close(toast.id)} />
       </Toast.Root>
     );
