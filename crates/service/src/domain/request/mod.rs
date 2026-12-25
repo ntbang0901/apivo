@@ -1,0 +1,207 @@
+//! Gửi một request đang soạn, kể cả khi chưa lưu.
+
+pub(crate) mod plan;
+pub(crate) mod recorder;
+pub(crate) mod report;
+
+use std::sync::Arc;
+
+use s1post_core::Scopes;
+use s1post_local::now;
+use s1post_model::{Collection, Node, Settings};
+use s1post_runner::{ItemOutcome, RunOptions, RunOutcome, Selection};
+use s1post_store::{RequestDoc, settings_to_model};
+use serde::Deserialize;
+use ts_rs::TS;
+
+use crate::{
+    ApiError, AppEvent, ctx::Ctx, domain::history, network, route::Route, settings::AppSettings,
+    values::Layer,
+};
+use plan::Plan;
+use recorder::Recorder;
+use report::{Pair, PreviewView, SendReport, SendState};
+
+pub(crate) fn routes() -> Vec<Route> {
+    vec![
+        Route::new("request.send", send),
+        Route::new("request.cancel", cancel),
+        Route::new("request.preview", preview),
+    ]
+}
+
+/// Request đang soạn và nơi nó lấy biến, xác thực, script.
+#[derive(Clone, Deserialize, TS)]
+#[ts(optional_fields)]
+pub(crate) struct Compose {
+    pub doc: RequestDoc,
+    /// Request đã lưu mà `doc` là bản đang sửa.
+    pub item: Option<String>,
+    /// Folder hoặc collection mà request chưa lưu nằm trong đó.
+    pub parent: Option<String>,
+    pub environment: Option<String>,
+}
+
+#[derive(Deserialize, TS)]
+struct SendParams {
+    /// Tên do giao diện đặt, để hủy được lần gửi này.
+    send: String,
+    request: Compose,
+}
+
+async fn send(ctx: Ctx, params: SendParams) -> Result<SendReport, ApiError> {
+    let space = ctx.space()?.clone();
+    let settings = ctx.app.settings();
+    let compose = params.request;
+    let plan = Plan::new(&ctx, &compose).await?;
+    let runner = space.runner(&ctx.app)?;
+    let recorder = Arc::new(Recorder::new(ctx.clone(), params.send.clone()));
+    let at = now();
+    let stop = space.begin(&params.send);
+    let outcome = tokio::select! {
+        outcome = runner.run(&plan.collection, plan.options(&settings), recorder.clone()) => Some(outcome),
+        () = stop.notified() => None,
+    };
+    space.finish(&params.send);
+    let mut report = recorder.finish(at);
+    match outcome {
+        Some(outcome) => plan.absorb(&ctx, &outcome?)?,
+        None => report.state = SendState::Cancelled,
+    }
+    if let Some(item) = recorder.answer() {
+        ctx.app.responses().add(&report.id, &item);
+        space.save_cookies(&ctx.app)?;
+    }
+    history::remember(&ctx, &compose, &plan, &mut report, &recorder).await?;
+    Ok(report)
+}
+
+impl Plan {
+    fn options(&self, settings: &AppSettings) -> RunOptions {
+        let mut limits = network::limits(settings);
+        if let Some(own) = self.timeout {
+            limits.request = own;
+        }
+        RunOptions {
+            environment: self.environment.clone(),
+            globals: self.globals.clone(),
+            selection: Selection::Only(vec![self.target.clone()]),
+            limits,
+            settings: defaults(settings),
+            ..RunOptions::default()
+        }
+    }
+
+    /// Script có thể đã đổi biến; giữ lại cho lần sau.
+    fn absorb(&self, ctx: &Ctx, outcome: &RunOutcome) -> Result<(), ApiError> {
+        let Scopes {
+            environment,
+            globals,
+            collection,
+            ..
+        } = &outcome.scopes;
+        let mut changed = vec![];
+        if let Some(id) = &self.environment.id
+            && ctx.absorb(id, &self.environment, environment)?
+        {
+            changed.push(id.clone());
+        }
+        let globals_id = s1post_store::GLOBALS;
+        if ctx.absorb(globals_id, &self.globals, globals)? {
+            changed.push(globals_id.to_owned());
+        }
+        if let Some(id) = &self.variables.id
+            && ctx.absorb(id, &self.variables, collection)?
+        {
+            changed.push(id.clone());
+        }
+        if !changed.is_empty() {
+            ctx.emit(AppEvent::ValuesChanged { scopes: changed });
+        }
+        Ok(())
+    }
+}
+
+/// Cách gửi mặc định của app, ở dạng engine đọc.
+pub(crate) fn defaults(settings: &AppSettings) -> Settings {
+    let mut send = settings.send.clone();
+    if !settings.send_no_cache {
+        send.hidden_headers.push("cache-control".into());
+    }
+    settings_to_model(&send)
+}
+
+#[derive(Deserialize, TS)]
+struct CancelSend {
+    send: String,
+}
+
+/// `false` khi lần gửi đó đã xong từ trước.
+async fn cancel(ctx: Ctx, params: CancelSend) -> Result<bool, ApiError> {
+    Ok(ctx.space()?.cancel(&params.send))
+}
+
+/// Request sẽ được gửi đi, sau khi thay biến và thêm các header tự sinh. Không chạy script nào và
+/// không gọi mạng.
+async fn preview(ctx: Ctx, params: Compose) -> Result<PreviewView, ApiError> {
+    let settings = ctx.app.settings();
+    let mut plan = Plan::new(&ctx, &params).await?;
+    without_scripts(&mut plan.collection);
+    let runner = ctx.space()?.runner(&ctx.app)?;
+    let recorder = Arc::new(Recorder::silent(ctx.clone()));
+    let options = RunOptions {
+        preview: true,
+        ..plan.options(&settings)
+    };
+    runner
+        .run(&plan.collection, options, recorder.clone())
+        .await?;
+    let item = recorder
+        .answer()
+        .ok_or_else(|| ApiError::internal("không xem trước được request"))?;
+    let typed = |name: &str| {
+        let mut rows = params.doc.headers.iter().filter(|row| row.enabled);
+        rows.any(|row| row.name.trim().eq_ignore_ascii_case(name))
+    };
+    Ok(match &item.outcome {
+        ItemOutcome::Preview(request) => PreviewView {
+            method: request.method.clone(),
+            url: request.url.to_string(),
+            headers: Pair::list(&request.headers)
+                .into_iter()
+                .map(|pair| (!typed(&pair.name), pair).into())
+                .collect(),
+            body: report::BodyPreview::of(&request.body, report::PREVIEW),
+            warnings: item.warnings.clone(),
+            error: None,
+        },
+        _ => PreviewView {
+            error: item.error(),
+            warnings: item.warnings.clone(),
+            ..PreviewView::default()
+        },
+    })
+}
+
+fn without_scripts(collection: &mut Collection) {
+    fn walk(nodes: &mut [Node]) {
+        for node in nodes {
+            match node {
+                Node::Folder(folder) => {
+                    folder.events.clear();
+                    walk(&mut folder.nodes);
+                }
+                Node::Item(item) => item.events.clear(),
+            }
+        }
+    }
+    collection.events.clear();
+    walk(&mut collection.nodes);
+}
+
+/// Các layer biến mà một request dùng.
+pub(crate) struct Layers {
+    pub environments: Vec<Layer>,
+    pub collection: Option<Layer>,
+    pub globals: Layer,
+}

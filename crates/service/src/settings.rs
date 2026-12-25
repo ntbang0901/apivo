@@ -1,0 +1,218 @@
+use std::collections::BTreeMap;
+
+use s1post_local::Db;
+use s1post_store::SendSettings;
+use serde::{Deserialize, Serialize};
+use ts_rs::TS;
+
+use crate::ApiError;
+
+const KEY: &str = "settings";
+
+/// Cài đặt của cả app. Mục nào thiếu trong bản đã lưu thì lấy giá trị mặc định.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase", default)]
+pub struct AppSettings {
+    pub theme: ThemeChoice,
+    pub language: Language,
+    /// Cỡ của cả giao diện, tính bằng phần trăm.
+    pub zoom: u16,
+    pub request_layout: RequestLayout,
+    /// Bấm một lần vào request chỉ mở tạm; tab đó bị thay khi mở request khác mà chưa sửa gì.
+    pub preview_tabs: bool,
+    pub confirm_close: bool,
+    pub auto_save: bool,
+    pub editor: EditorSettings,
+    /// Cách gửi mặc định. Collection, folder và request đặt khác đi được.
+    pub send: SendSettings,
+    /// Mili giây, 0 là không giới hạn.
+    pub script_timeout_ms: u32,
+    /// MB, 0 là không giới hạn.
+    pub max_response_mb: u32,
+    /// Tự thêm header `Cache-Control: no-cache`.
+    pub send_no_cache: bool,
+    /// Tên header mang mã riêng của mỗi lần gửi. Trống là không gửi.
+    pub request_id_header: String,
+    pub files: FileSettings,
+    pub proxy: ProxySettings,
+    pub certificates: Vec<ClientCertificate>,
+    /// File PEM chứa CA tin thêm.
+    pub ca_files: Vec<String>,
+    /// Ghi khóa phiên TLS ra file này để Wireshark giải mã được.
+    pub tls_key_log: String,
+    pub history: HistorySettings,
+    /// Phím tắt người dùng đổi: tên lệnh sang tổ hợp phím. Chuỗi trống là tắt phím tắt đó.
+    pub shortcuts: BTreeMap<String, String>,
+}
+
+impl Default for AppSettings {
+    fn default() -> Self {
+        Self {
+            theme: ThemeChoice::System,
+            language: Language::Vi,
+            zoom: 100,
+            request_layout: RequestLayout::Rows,
+            preview_tabs: true,
+            confirm_close: true,
+            auto_save: false,
+            editor: EditorSettings::default(),
+            send: SendSettings::default(),
+            script_timeout_ms: 0,
+            max_response_mb: 200,
+            send_no_cache: true,
+            request_id_header: String::new(),
+            files: FileSettings::default(),
+            proxy: ProxySettings::default(),
+            certificates: vec![],
+            ca_files: vec![],
+            tls_key_log: String::new(),
+            history: HistorySettings::default(),
+            shortcuts: BTreeMap::new(),
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub enum ThemeChoice {
+    System,
+    Light,
+    Dark,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub enum Language {
+    Vi,
+    En,
+}
+
+/// Response nằm dưới request, hay nằm bên phải.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub enum RequestLayout {
+    Rows,
+    Columns,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase", default)]
+pub struct EditorSettings {
+    /// Trống là font chữ đều nét của hệ điều hành.
+    pub font_family: String,
+    pub font_size: u16,
+    pub indent: u16,
+    pub use_tabs: bool,
+    pub word_wrap: bool,
+    pub line_numbers: bool,
+    pub close_brackets: bool,
+    pub vim: bool,
+}
+
+impl Default for EditorSettings {
+    fn default() -> Self {
+        Self {
+            font_family: String::new(),
+            font_size: 12,
+            indent: 2,
+            use_tabs: false,
+            word_wrap: true,
+            line_numbers: true,
+            close_brackets: true,
+            vim: false,
+        }
+    }
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase", default)]
+pub struct FileSettings {
+    /// Cho request gửi cả file nằm ngoài thư mục workspace. Tắt theo mặc định, vì collection của
+    /// người khác có thể gửi file riêng của bạn đi.
+    pub allow_outside: bool,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub enum ProxyMode {
+    /// Proxy của hệ điều hành và các biến `HTTP_PROXY`, `HTTPS_PROXY`.
+    System,
+    Custom,
+    Off,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase", default)]
+pub struct ProxySettings {
+    pub mode: ProxyMode,
+    /// `http`, `socks4`, `socks4a`, `socks5` hoặc `socks5h`.
+    pub kind: String,
+    pub host: String,
+    pub port: u16,
+    /// Mật khẩu không nằm ở đây: nó được mã hóa và đặt bằng `settings.setSecret`.
+    pub username: String,
+    /// Địa chỉ đi thẳng, không qua proxy.
+    pub bypass: Vec<String>,
+    /// Đi qua đường hầm `CONNECT` cả với `http://`.
+    pub tunnel: bool,
+}
+
+impl Default for ProxySettings {
+    fn default() -> Self {
+        Self {
+            mode: ProxyMode::System,
+            kind: "http".into(),
+            host: String::new(),
+            port: 8080,
+            username: String::new(),
+            bypass: vec![],
+            tunnel: false,
+        }
+    }
+}
+
+/// Chứng chỉ client cho những địa chỉ khớp mẫu.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase", default)]
+pub struct ClientCertificate {
+    pub id: String,
+    /// Ví dụ `https://*.example.com`.
+    pub host: String,
+    pub cert: String,
+    /// Trống khi khóa nằm chung file với chứng chỉ, hoặc khi dùng file PFX.
+    pub key: String,
+    pub enabled: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase", default)]
+pub struct HistorySettings {
+    pub enabled: bool,
+    pub save_responses: bool,
+    /// Số lần gửi được giữ, chưa tính những lần đã ghim.
+    pub keep: u32,
+}
+
+impl Default for HistorySettings {
+    fn default() -> Self {
+        Self {
+            enabled: true,
+            save_responses: true,
+            keep: 1000,
+        }
+    }
+}
+
+impl AppSettings {
+    pub(crate) fn load(db: &Db) -> Result<Self, ApiError> {
+        let saved = db.state("", KEY)?;
+        // Bản cũ có mục không còn đọc được thì quay về mặc định, còn hơn không mở được app.
+        Ok(saved
+            .and_then(|value| serde_json::from_value(value).ok())
+            .unwrap_or_default())
+    }
+
+    pub(crate) fn save(&self, db: &Db) -> Result<(), ApiError> {
+        Ok(db.set_state("", KEY, Some(&serde_json::to_value(self)?))?)
+    }
+}

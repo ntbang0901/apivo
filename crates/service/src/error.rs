@@ -1,0 +1,111 @@
+use s1post_local::DbError;
+use s1post_runner::{PlanError, RunnerError};
+use s1post_store::StoreError;
+use serde::Serialize;
+use serde_json::{Value, json};
+use ts_rs::TS;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub enum ErrorCode {
+    /// Thứ được nhắc tới không còn nữa.
+    NotFound,
+    /// File đã bị sửa từ bên ngoài. `detail.id` là phần tử bị đụng.
+    Conflict,
+    /// Nơi gọi đưa tham số sai.
+    Invalid,
+    /// Việc này không làm được lúc này. `message` nói vì sao và phải làm gì.
+    Refused,
+    NoWorkspace,
+    /// Chưa mở được phần giữ giá trị bí mật.
+    Locked,
+    Internal,
+}
+
+/// Lỗi hiện thẳng cho người dùng.
+#[derive(Clone, Debug, Serialize, TS, thiserror::Error)]
+#[error("{message}")]
+#[serde(rename_all = "camelCase")]
+pub struct ApiError {
+    pub code: ErrorCode,
+    pub message: String,
+    pub detail: Option<Value>,
+}
+
+impl ApiError {
+    pub fn new(code: ErrorCode, message: impl Into<String>) -> Self {
+        Self {
+            code,
+            message: message.into(),
+            detail: None,
+        }
+    }
+
+    pub fn not_found(message: impl Into<String>) -> Self {
+        Self::new(ErrorCode::NotFound, message)
+    }
+
+    pub fn invalid(message: impl Into<String>) -> Self {
+        Self::new(ErrorCode::Invalid, message)
+    }
+
+    pub fn refused(message: impl Into<String>) -> Self {
+        Self::new(ErrorCode::Refused, message)
+    }
+
+    pub fn internal(message: impl std::fmt::Display) -> Self {
+        Self::new(ErrorCode::Internal, message.to_string())
+    }
+}
+
+impl From<StoreError> for ApiError {
+    fn from(error: StoreError) -> Self {
+        let message = error.to_string();
+        match error {
+            StoreError::NotFound(_) => Self::not_found(message),
+            StoreError::Conflict { id } => Self {
+                detail: Some(json!({ "id": id })),
+                ..Self::new(ErrorCode::Conflict, message)
+            },
+            StoreError::Io { .. }
+            | StoreError::Broken(_)
+            | StoreError::Refused(_)
+            | StoreError::Newer(_) => Self::refused(message),
+        }
+    }
+}
+
+impl From<DbError> for ApiError {
+    fn from(error: DbError) -> Self {
+        let code = match error {
+            DbError::Unsealable | DbError::Key(_) => ErrorCode::Locked,
+            DbError::Newer => ErrorCode::Refused,
+            DbError::Sqlite(_) | DbError::Json(_) => ErrorCode::Internal,
+        };
+        Self::new(code, error.to_string())
+    }
+}
+
+impl From<RunnerError> for ApiError {
+    fn from(error: RunnerError) -> Self {
+        Self::refused(error.to_string())
+    }
+}
+
+impl From<PlanError> for ApiError {
+    fn from(error: PlanError) -> Self {
+        Self::refused(error.to_string())
+    }
+}
+
+impl From<serde_json::Error> for ApiError {
+    fn from(error: serde_json::Error) -> Self {
+        Self::internal(error)
+    }
+}
+
+impl From<tokio::task::JoinError> for ApiError {
+    fn from(error: tokio::task::JoinError) -> Self {
+        Self::internal(format!("app gặp lỗi bên trong: {error}"))
+    }
+}

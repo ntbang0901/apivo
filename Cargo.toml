@@ -18,6 +18,7 @@ s1post-local = { path = "crates/local" }
 s1post-model = { path = "crates/model" }
 s1post-runner = { path = "crates/runner" }
 s1post-script = { path = "crates/script" }
+s1post-service = { path = "crates/service" }
 s1post-store = { path = "crates/store" }
 s1post-testkit = { path = "crates/testkit" }
 s1post-webapi = { path = "crates/webapi" }
@@ -25,6 +26,8 @@ s1post-webapi = { path = "crates/webapi" }
 async-trait = "0.1"
 base64 = "0.22"
 bytes = "1"
+notify = "9.0.0"
+notify-debouncer-full = "0.8"
 openssl = { version = "0.10.83", features = ["vendored"] }
 rquickjs = "0.15"
 rusqlite = { version = "0.44", features = ["bundled"] }

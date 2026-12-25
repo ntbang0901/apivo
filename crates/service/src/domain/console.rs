@@ -1,0 +1,175 @@
+//! Console: mọi thứ script in ra, mọi lượt đi ra mạng, mọi lời nhắc của engine.
+
+use std::{collections::VecDeque, sync::Mutex};
+
+use s1post_local::now;
+use s1post_runner::{ItemInfo, Source};
+use s1post_script::LogLevel;
+use serde::Serialize;
+use serde_json::Value;
+use ts_rs::TS;
+
+use super::request::report::{Failure, HopView, ScriptProblem, TestView};
+use crate::{
+    ApiError, AppEvent,
+    ctx::Ctx,
+    route::{Nothing, Route},
+    space::lock,
+};
+
+/// Số dòng được giữ. Dòng cũ hơn bị bỏ để app chạy cả ngày không phình bộ nhớ.
+const KEEP: usize = 5000;
+
+pub(crate) fn routes() -> Vec<Route> {
+    vec![
+        Route::new("console.list", list),
+        Route::new("console.clear", clear),
+    ]
+}
+
+#[derive(Clone, Debug, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct ConsoleEntry {
+    pub id: u64,
+    pub at: i64,
+    /// Lần gửi hoặc lần chạy sinh ra dòng này.
+    pub send: String,
+    pub item: Option<String>,
+    pub name: Option<String>,
+    pub body: ConsoleBody,
+}
+
+#[derive(Clone, Debug, Serialize, TS)]
+#[serde(
+    tag = "type",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum ConsoleBody {
+    Log {
+        level: Level,
+        values: Vec<Value>,
+    },
+    Warning {
+        text: String,
+    },
+    ScriptError {
+        problem: ScriptProblem,
+    },
+    TestFailed {
+        test: TestView,
+    },
+    Traffic {
+        source: TrafficSource,
+        hops: Vec<HopView>,
+        error: Option<Failure>,
+    },
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub enum Level {
+    Log,
+    Info,
+    Warn,
+    Error,
+    Debug,
+}
+
+impl From<LogLevel> for Level {
+    fn from(level: LogLevel) -> Self {
+        match level {
+            LogLevel::Log => Self::Log,
+            LogLevel::Info => Self::Info,
+            LogLevel::Warn => Self::Warn,
+            LogLevel::Error => Self::Error,
+            LogLevel::Debug => Self::Debug,
+        }
+    }
+}
+
+/// Ai gây ra lượt gửi.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub enum TrafficSource {
+    /// Chính request.
+    Request,
+    /// Lượt hỏi đường mà Digest và NTLM cần trước khi đăng nhập được.
+    Login,
+    /// `pm.sendRequest`.
+    Script,
+    /// `pm.execution.runRequest`.
+    Nested,
+}
+
+impl TrafficSource {
+    /// Thuộc về chính request, không phải do script gửi thêm.
+    pub fn is_own(self) -> bool {
+        matches!(self, Self::Request | Self::Login)
+    }
+}
+
+impl From<Source> for TrafficSource {
+    fn from(source: Source) -> Self {
+        match source {
+            Source::Request => Self::Request,
+            Source::Login => Self::Login,
+            Source::Script => Self::Script,
+            Source::Nested => Self::Nested,
+        }
+    }
+}
+
+/// Các dòng gần đây của mọi workspace đang mở.
+#[derive(Default)]
+pub(crate) struct Console(Mutex<Lines>);
+
+#[derive(Default)]
+struct Lines {
+    next: u64,
+    /// Kèm ID của workspace.
+    list: VecDeque<(String, ConsoleEntry)>,
+}
+
+impl Console {
+    pub fn write(&self, ctx: &Ctx, send: &str, item: Option<&ItemInfo>, body: ConsoleBody) {
+        let Some(space) = &ctx.space else {
+            return;
+        };
+        let entry = {
+            let mut lines = lock(&self.0);
+            lines.next += 1;
+            let entry = ConsoleEntry {
+                id: lines.next,
+                at: now(),
+                send: send.to_owned(),
+                item: item.map(|item| item.id.clone()),
+                name: item.map(|item| item.name.clone()),
+                body,
+            };
+            lines.list.push_back((space.id.clone(), entry.clone()));
+            if lines.list.len() > KEEP {
+                lines.list.pop_front();
+            }
+            entry
+        };
+        ctx.emit(AppEvent::Console {
+            entries: vec![entry],
+        });
+    }
+}
+
+async fn list(ctx: Ctx, _: Nothing) -> Result<Vec<ConsoleEntry>, ApiError> {
+    let id = &ctx.space()?.id;
+    let lines = lock(&ctx.app.console().0);
+    let mine = lines.list.iter().filter(|(space, _)| space == id);
+    Ok(mine.map(|(_, entry)| entry.clone()).collect())
+}
+
+async fn clear(ctx: Ctx, _: Nothing) -> Result<(), ApiError> {
+    let id = &ctx.space()?.id;
+    lock(&ctx.app.console().0)
+        .list
+        .retain(|(space, _)| space != id);
+    Ok(())
+}

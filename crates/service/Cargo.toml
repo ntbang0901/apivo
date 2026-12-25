@@ -1,0 +1,32 @@
+[package]
+name = "s1post-service"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+description = "Mọi việc giao diện nhờ làm: workspace, soạn, gửi, lịch sử, biến"
+
+[dependencies]
+bytes.workspace = true
+notify.workspace = true
+notify-debouncer-full.workspace = true
+s1post-cookies.workspace = true
+s1post-core.workspace = true
+s1post-http.workspace = true
+s1post-local.workspace = true
+s1post-model.workspace = true
+s1post-runner.workspace = true
+s1post-script.workspace = true
+s1post-store.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+ts-rs.workspace = true
+
+[dev-dependencies]
+s1post-testkit.workspace = true
+tempfile.workspace = true
+
+[lints]
+workspace = true

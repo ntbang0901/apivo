@@ -1,0 +1,200 @@
+//! Biến: giá trị nào đang được dùng, đến từ đâu, và sửa giá trị riêng của máy này.
+
+use s1post_core::Variable;
+use s1post_store::{Kind, StoreError};
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+use ts_rs::TS;
+
+use crate::{ApiError, AppEvent, ctx::Ctx, route::Route, values::Layer};
+
+pub(crate) fn routes() -> Vec<Route> {
+    vec![
+        Route::new("variables.visible", visible),
+        Route::new("variables.local", local),
+        Route::new("variables.set", set),
+        Route::new("variables.forget", forget),
+        Route::new("variables.reveal", reveal),
+    ]
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+enum Origin {
+    Environment,
+    Collection,
+    Globals,
+}
+
+/// Một biến dùng được ở chỗ đang soạn.
+#[derive(Clone, Debug, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+struct VisibleVariable {
+    name: String,
+    /// `null` khi là biến bí mật.
+    value: Option<Value>,
+    secret: bool,
+    origin: Origin,
+    /// Scope chứa biến, và tên để hiện cho người dùng.
+    scope: String,
+    scope_name: String,
+    /// Có biến cùng tên ở nơi được ưu tiên hơn, nên biến này không được dùng.
+    shadowed: bool,
+}
+
+#[derive(Deserialize, TS)]
+#[ts(optional_fields)]
+struct VisibleParams {
+    /// Request, folder hoặc collection đang soạn.
+    item: Option<String>,
+    environment: Option<String>,
+}
+
+/// Mọi biến dùng được, nơi được ưu tiên hơn đứng trước.
+async fn visible(ctx: Ctx, params: VisibleParams) -> Result<Vec<VisibleVariable>, ApiError> {
+    let layers = ctx
+        .files(move |files| {
+            let mut layers = vec![];
+            if let Some(id) = &params.environment {
+                let chain = Layer::environments(files, id);
+                layers.extend(
+                    chain
+                        .into_iter()
+                        .rev()
+                        .map(|layer| (Origin::Environment, layer)),
+                );
+            }
+            let collection = params.item.as_deref().and_then(|id| {
+                let line = files.lineage(id);
+                line.last().map(|entry| entry.id.clone())
+            });
+            if let Some(layer) = collection.and_then(|id| Layer::read(files, &id)) {
+                layers.push((Origin::Collection, layer));
+            }
+            layers.push((Origin::Globals, Layer::globals(files)));
+            Ok(layers)
+        })
+        .await?;
+    let mut found: Vec<VisibleVariable> = vec![];
+    for (origin, layer) in layers {
+        let merged = ctx.merge(&layer)?;
+        let mut here: Vec<VisibleVariable> = vec![];
+        // Trong một nơi, biến cùng tên đứng sau thắng.
+        for variable in merged.scope.values.into_iter().rev() {
+            if variable.disabled {
+                continue;
+            }
+            let taken = |list: &[VisibleVariable]| list.iter().any(|it| it.name == variable.key);
+            let shadowed = taken(&found) || taken(&here);
+            here.push(show(variable, origin, &layer, shadowed));
+        }
+        here.reverse();
+        found.extend(here);
+    }
+    Ok(found)
+}
+
+fn show(variable: Variable, origin: Origin, layer: &Layer, shadowed: bool) -> VisibleVariable {
+    let secret = variable.kind.as_deref() == Some("secret");
+    VisibleVariable {
+        name: variable.key,
+        value: (!secret).then_some(variable.value),
+        secret,
+        origin,
+        scope: layer.id.clone(),
+        scope_name: layer.name.clone(),
+        shadowed,
+    }
+}
+
+#[derive(Deserialize, TS)]
+struct ScopeId {
+    scope: String,
+}
+
+/// Giá trị riêng của máy này cho một biến.
+#[derive(Clone, Debug, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+struct LocalValue {
+    name: String,
+    /// `null` khi là bí mật, hoặc khi script đã xóa biến.
+    value: Option<Value>,
+    secret: bool,
+    removed: bool,
+}
+
+async fn local(ctx: Ctx, params: ScopeId) -> Result<Vec<LocalValue>, ApiError> {
+    let space = ctx.space()?;
+    let plain = ctx.db().local_values(&space.id, &params.scope)?;
+    let secrets = ctx.db().secrets(&ctx.secret_owner(&params.scope)?)?;
+    let plain = plain.into_iter().map(|(name, value)| LocalValue {
+        name,
+        removed: value.is_none(),
+        value,
+        secret: false,
+    });
+    let secrets = secrets.into_iter().map(|row| LocalValue {
+        name: row.name,
+        value: None,
+        secret: true,
+        removed: false,
+    });
+    Ok(plain.chain(secrets).collect())
+}
+
+#[derive(Deserialize, TS)]
+struct SetValue {
+    scope: String,
+    name: String,
+    value: Value,
+    secret: bool,
+}
+
+async fn set(ctx: Ctx, params: SetValue) -> Result<(), ApiError> {
+    let scope = params.scope.clone();
+    ctx.files(move |files| match files.get(&scope)?.kind {
+        Kind::Environment | Kind::Collection => Ok(()),
+        Kind::Folder | Kind::Request => {
+            Err(StoreError::Refused("phần tử này không có biến".into()))
+        }
+    })
+    .await?;
+    if params.secret {
+        // Biến vừa đổi thành bí mật thì không để lại bản chữ thường.
+        ctx.db()
+            .forget_local_value(&ctx.space()?.id, &params.scope, &params.name)?;
+    }
+    ctx.set_value(&params.scope, &params.name, &params.value, params.secret)?;
+    ctx.emit(AppEvent::ValuesChanged {
+        scopes: vec![params.scope],
+    });
+    Ok(())
+}
+
+#[derive(Deserialize, TS)]
+struct VariableName {
+    scope: String,
+    name: String,
+}
+
+/// Bỏ giá trị riêng để dùng lại giá trị chung trong file.
+async fn forget(ctx: Ctx, params: VariableName) -> Result<(), ApiError> {
+    ctx.db()
+        .forget_local_value(&ctx.space()?.id, &params.scope, &params.name)?;
+    let owner = ctx.secret_owner(&params.scope)?;
+    ctx.db().remove_secret(&owner, &params.name)?;
+    ctx.emit(AppEvent::ValuesChanged {
+        scopes: vec![params.scope],
+    });
+    Ok(())
+}
+
+/// Giá trị thật của một biến bí mật, khi người dùng bấm xem. `null` khi chưa đặt giá trị.
+async fn reveal(ctx: Ctx, params: VariableName) -> Result<Option<String>, ApiError> {
+    let owner = ctx.secret_owner(&params.scope)?;
+    let saved = ctx.db().secrets(&owner)?;
+    if !saved.iter().any(|row| row.name == params.name) {
+        return Ok(None);
+    }
+    Ok(ctx.db().secret(ctx.app.key()?, &owner, &params.name)?)
+}

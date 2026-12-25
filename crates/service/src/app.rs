@@ -1,0 +1,193 @@
+use std::{
+    collections::HashMap,
+    fs, io,
+    path::PathBuf,
+    sync::{Arc, Mutex, OnceLock, PoisonError, RwLock},
+};
+
+use bytes::Bytes;
+use s1post_local::{Db, Key, KeySource};
+use serde_json::Value;
+use tokio::sync::broadcast;
+
+use crate::{
+    ApiError, AppEvent, AppSettings, Envelope,
+    ctx::Ctx,
+    domain::{self, console::Console, response::Responses},
+    route::Route,
+    space::Space,
+};
+
+const DATABASE: &str = "s1post.db";
+/// Số sự kiện chờ được giữ cho một nơi nghe chậm trước khi nó phải đọc lại từ đầu.
+const EVENTS: usize = 4096;
+
+pub struct Options {
+    /// Nơi app giữ dữ liệu riêng của máy này.
+    pub data_dir: PathBuf,
+    /// Nơi cất khóa mã hóa các giá trị bí mật.
+    pub key: Arc<dyn KeySource>,
+}
+
+/// Một nội dung gửi thẳng cho giao diện, không qua JSON: ảnh, PDF, file tải về.
+#[derive(Clone, Debug)]
+pub struct Blob {
+    pub mime: String,
+    pub bytes: Bytes,
+}
+
+/// Phần ruột của app. Bản sao dùng chung một dữ liệu.
+#[derive(Clone)]
+pub struct App(Arc<Inner>);
+
+struct Inner {
+    data_dir: PathBuf,
+    db: Db,
+    key_source: Arc<dyn KeySource>,
+    key: OnceLock<Key>,
+    routes: HashMap<&'static str, Route>,
+    spaces: Mutex<HashMap<String, Arc<Space>>>,
+    settings: RwLock<Arc<AppSettings>>,
+    events: broadcast::Sender<Envelope>,
+    responses: Responses,
+    console: Console,
+}
+
+impl App {
+    pub fn start(options: Options) -> Result<Self, ApiError> {
+        prepare(&options.data_dir).map_err(|error| {
+            let place = options.data_dir.display();
+            ApiError::refused(format!("không dùng được thư mục dữ liệu {place}: {error}"))
+        })?;
+        let db = Db::open(&options.data_dir.join(DATABASE))?;
+        let settings = AppSettings::load(&db)?;
+        let routes = domain::routes();
+        Ok(Self(Arc::new(Inner {
+            db,
+            key_source: options.key,
+            key: OnceLock::new(),
+            data_dir: options.data_dir,
+            routes: routes
+                .into_iter()
+                .map(|route| (route.method, route))
+                .collect(),
+            spaces: Mutex::default(),
+            settings: RwLock::new(Arc::new(settings)),
+            events: broadcast::channel(EVENTS).0,
+            responses: Responses::default(),
+            console: Console::default(),
+        })))
+    }
+
+    /// Gọi một phương thức. `workspace` là ID workspace mà cửa sổ gọi đang mở.
+    pub async fn call(
+        &self,
+        workspace: Option<&str>,
+        method: &str,
+        params: Value,
+    ) -> Result<Value, ApiError> {
+        let route = self
+            .0
+            .routes
+            .get(method)
+            .ok_or_else(|| ApiError::invalid(format!("không có phương thức {method}")))?;
+        let ctx = Ctx {
+            space: workspace.and_then(|id| self.space(id)),
+            app: self.clone(),
+        };
+        route.call(ctx, params).await
+    }
+
+    pub fn events(&self) -> broadcast::Receiver<Envelope> {
+        self.0.events.subscribe()
+    }
+
+    /// Nội dung có tên như `response/<id>`.
+    pub fn blob(&self, name: &str) -> Option<Blob> {
+        let id = name.strip_prefix("response/")?;
+        self.responses().get(id).map(|response| response.blob())
+    }
+
+    pub(crate) fn emit(&self, workspace: Option<String>, event: AppEvent) {
+        // Không có cửa sổ nào nghe thì thôi.
+        let _ = self.0.events.send(Envelope { workspace, event });
+    }
+
+    pub(crate) fn db(&self) -> &Db {
+        &self.0.db
+    }
+
+    pub(crate) fn data_dir(&self) -> &PathBuf {
+        &self.0.data_dir
+    }
+
+    /// Khóa chỉ được hỏi khi thật sự cần, vì hệ điều hành có thể hiện hộp thoại xin phép.
+    pub(crate) fn key(&self) -> Result<&Key, ApiError> {
+        if let Some(key) = self.0.key.get() {
+            return Ok(key);
+        }
+        let key = self
+            .0
+            .key_source
+            .key()
+            .map_err(s1post_local::DbError::from)?;
+        Ok(self.0.key.get_or_init(|| key))
+    }
+
+    pub(crate) fn responses(&self) -> &Responses {
+        &self.0.responses
+    }
+
+    pub(crate) fn console(&self) -> &Console {
+        &self.0.console
+    }
+
+    pub(crate) fn settings(&self) -> Arc<AppSettings> {
+        self.0
+            .settings
+            .read()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
+    }
+
+    pub(crate) fn set_settings(&self, settings: AppSettings) -> Result<(), ApiError> {
+        settings.save(self.db())?;
+        *self
+            .0
+            .settings
+            .write()
+            .unwrap_or_else(PoisonError::into_inner) = Arc::new(settings);
+        for space in self.spaces().values() {
+            space.forget_runner();
+        }
+        self.emit(None, AppEvent::SettingsChanged);
+        Ok(())
+    }
+
+    pub(crate) fn space(&self, id: &str) -> Option<Arc<Space>> {
+        self.spaces().get(id).cloned()
+    }
+
+    pub(crate) fn add_space(&self, space: Arc<Space>) {
+        self.spaces().insert(space.id.clone(), space);
+    }
+
+    pub(crate) fn close_space(&self, id: &str) {
+        self.spaces().remove(id);
+    }
+
+    fn spaces(&self) -> std::sync::MutexGuard<'_, HashMap<String, Arc<Space>>> {
+        self.0.spaces.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+}
+
+/// Thư mục có cookie và lịch sử nên người dùng khác trên máy không được đọc.
+fn prepare(dir: &PathBuf) -> io::Result<()> {
+    fs::create_dir_all(dir)?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        fs::set_permissions(dir, fs::Permissions::from_mode(0o700))?;
+    }
+    Ok(())
+}

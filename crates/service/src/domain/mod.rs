@@ -1,0 +1,30 @@
+//! Mỗi file là một mảng việc và tự khai các phương thức của mình.
+
+pub(crate) mod app;
+pub(crate) mod console;
+pub(crate) mod history;
+pub(crate) mod item;
+pub(crate) mod request;
+pub(crate) mod response;
+pub(crate) mod trash;
+pub(crate) mod variables;
+pub(crate) mod workspace;
+
+use crate::route::Route;
+
+pub(crate) fn routes() -> Vec<Route> {
+    [
+        app::routes(),
+        console::routes(),
+        history::routes(),
+        item::routes(),
+        request::routes(),
+        response::routes(),
+        trash::routes(),
+        variables::routes(),
+        workspace::routes(),
+    ]
+    .into_iter()
+    .flatten()
+    .collect()
+}

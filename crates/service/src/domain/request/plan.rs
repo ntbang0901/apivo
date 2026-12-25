@@ -1,0 +1,130 @@
+use std::{sync::Arc, time::Duration};
+
+use s1post_core::Scope;
+use s1post_model::Collection;
+use s1post_store::{Doc, StoreError, Tree, Workspace, collection_to_model, new_id};
+
+use super::{Compose, Layers};
+use crate::{ApiError, ctx::Ctx, values::Layer};
+
+/// Mọi thứ engine cần để gửi một request.
+///
+/// Engine nhận cả collection chứ không riêng request, vì script được gọi các request khác bằng
+/// `pm.execution.runRequest`.
+pub(crate) struct Plan {
+    pub collection: Collection,
+    /// ID của request trong `collection`.
+    pub target: String,
+    pub name: String,
+    pub environment: Scope,
+    pub globals: Scope,
+    /// Biến của collection, `id` trống khi request không nằm trong collection nào.
+    pub variables: Scope,
+    /// Giới hạn thời gian đặt riêng ở request hoặc cấp cha. `Some(None)` là không giới hạn.
+    pub timeout: Option<Option<Duration>>,
+}
+
+struct Source {
+    tree: Tree,
+    target: String,
+    timeout: Option<u32>,
+    layers: Layers,
+}
+
+impl Plan {
+    pub async fn new(ctx: &Ctx, compose: &Compose) -> Result<Self, ApiError> {
+        let wanted = compose.clone();
+        let source = ctx.files(move |files| Source::read(files, wanted)).await?;
+        let mut collection = collection_to_model(&source.tree);
+        let variables = match &source.layers.collection {
+            Some(layer) => ctx.stack(std::slice::from_ref(layer))?,
+            None => Scope::default(),
+        };
+        collection.variables = variables.values.clone();
+        Ok(Self {
+            collection,
+            target: source.target,
+            name: compose.doc.name.clone(),
+            environment: ctx.stack(&source.layers.environments)?,
+            globals: ctx.stack(std::slice::from_ref(&source.layers.globals))?,
+            variables,
+            timeout: source
+                .timeout
+                .map(|millis| (millis > 0).then(|| Duration::from_millis(millis.into()))),
+        })
+    }
+}
+
+impl Source {
+    fn read(files: &mut Workspace, compose: Compose) -> Result<Self, StoreError> {
+        let saved = compose.item.filter(|id| files.get(id).is_ok());
+        let home = match &saved {
+            Some(id) => files.get(id)?.parent.clone(),
+            None => compose.parent.filter(|id| files.get(id).is_ok()),
+        };
+        let mut timeout = compose.doc.settings.timeout_ms;
+        let line = home
+            .as_deref()
+            .map(|id| files.lineage(id))
+            .unwrap_or_default();
+        for entry in &line {
+            let own = match entry.doc.as_ref() {
+                Doc::Collection(doc) => doc.settings.timeout_ms,
+                Doc::Folder(doc) => doc.settings.timeout_ms,
+                Doc::Request(_) | Doc::Environment(_) => None,
+            };
+            timeout = timeout.or(own);
+        }
+        let root = line.last().map(|entry| entry.id.clone());
+        let target = saved.clone().unwrap_or_else(new_id);
+        let doc = Arc::new(Doc::Request(Box::new(compose.doc)));
+        let leaf = Tree {
+            id: target.clone(),
+            doc,
+            children: vec![],
+        };
+        let (tree, collection) = match (root, home) {
+            (Some(root), Some(home)) => {
+                let mut tree = files.tree(&root)?;
+                put(&mut tree, &home, leaf);
+                (tree, Layer::read(files, &root))
+            }
+            _ => (leaf, None),
+        };
+        Ok(Self {
+            tree,
+            target,
+            timeout,
+            layers: Layers {
+                environments: compose
+                    .environment
+                    .map(|id| Layer::environments(files, &id))
+                    .unwrap_or_default(),
+                collection,
+                globals: Layer::globals(files),
+            },
+        })
+    }
+}
+
+/// Đặt bản đang sửa vào đúng chỗ của bản đã lưu, hoặc vào cuối `home` khi chưa lưu.
+fn put(tree: &mut Tree, home: &str, leaf: Tree) -> bool {
+    if tree.id != home {
+        // Chỉ một nhánh chứa `home` nên dừng ngay khi đặt xong.
+        for child in &mut tree.children {
+            if contains(child, home) {
+                return put(child, home, leaf);
+            }
+        }
+        return false;
+    }
+    match tree.children.iter_mut().find(|child| child.id == leaf.id) {
+        Some(old) => *old = leaf,
+        None => tree.children.push(leaf),
+    }
+    true
+}
+
+fn contains(tree: &Tree, id: &str) -> bool {
+    tree.id == id || tree.children.iter().any(|child| contains(child, id))
+}
