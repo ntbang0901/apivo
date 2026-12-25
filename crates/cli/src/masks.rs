@@ -39,7 +39,7 @@ impl Masks {
 
     pub fn learn(&self, scopes: &Scopes) {
         self.change(|redactor| redactor.learn(scopes));
-        if self.with(Redactor::is_off) {
+        if self.shows_all() {
             return;
         }
         for name in Redactor::too_short(scopes) {
@@ -47,6 +47,11 @@ impl Masks {
                 "biến bí mật \"{name}\" quá ngắn (dưới 4 ký tự) nên không che được giá trị của nó"
             ));
         }
+    }
+
+    /// Người dùng đòi hiện cả bí mật.
+    pub fn shows_all(&self) -> bool {
+        self.with(Redactor::is_off)
     }
 
     fn change(&self, change: impl FnOnce(&mut Redactor)) {

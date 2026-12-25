@@ -1,6 +1,6 @@
 //! Dựng request từ những gì gõ trên dòng lệnh.
 
-use std::io::Read;
+use std::{io::Read, path::Path};
 
 use anyhow::{Context, Result, bail};
 use base64::{Engine, engine::general_purpose::STANDARD};
@@ -244,6 +244,16 @@ fn typed(text: &str) -> Typed<'_> {
         Some(path) => Typed::File(path),
         None => Typed::Text(text),
     }
+}
+
+/// Các file người dùng gõ sau `-d` và `-F`.
+pub fn files(args: &SendArgs) -> impl Iterator<Item = &Path> {
+    let form = args.form.iter().filter_map(|cell| cell.split_once('='));
+    let values = form.map(|(_, value)| value).chain(args.body.as_deref());
+    values.filter_map(|value| match typed(value) {
+        Typed::File(path) => Some(Path::new(path)),
+        Typed::Text(_) => None,
+    })
 }
 
 fn body(

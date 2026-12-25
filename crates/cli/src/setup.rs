@@ -1,6 +1,6 @@
 //! Phần chung của `run` và `send`: đọc biến và cookie rồi dựng engine.
 
-use std::{collections::HashMap, env, sync::Arc};
+use std::{collections::HashMap, env, path::PathBuf, sync::Arc};
 
 use anyhow::{Context, Result, bail};
 use s1post_cookies::Jar;
@@ -13,7 +13,7 @@ use crate::{
     args::{NetworkArgs, VariableArgs},
     load::{self, Loader},
     masks::Masks,
-    network,
+    network, output,
 };
 
 pub struct Setup {
@@ -126,7 +126,8 @@ fn jar(network: &NetworkArgs) -> Result<Jar> {
         return Ok(Jar::default());
     };
     // Dùng một file cho cả đọc và ghi thì lần chạy đầu tiên chưa có file đó.
-    let first_time = !path.exists() && network.export_cookie_jar.as_ref() == Some(path);
+    let same = |other: &PathBuf| output::real(other) == output::real(path);
+    let first_time = !path.exists() && network.export_cookie_jar.as_ref().is_some_and(same);
     if first_time {
         Ok(Jar::default())
     } else {

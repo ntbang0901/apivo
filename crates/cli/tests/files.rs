@@ -1,0 +1,201 @@
+//! Những gì được ghi ra đĩa, và những gì không được đụng tới.
+
+mod support;
+
+use std::{fs, process::Command};
+
+use serde_json::{Value, json};
+use support::{FAIL, PASS, Place, get};
+
+fn environment() -> Value {
+    json!({"name": "E", "values": [{"key": "cũ", "value": "x".repeat(20_000)}]})
+}
+
+#[test]
+fn one_broken_report_does_not_lose_the_others() {
+    let place = Place::new();
+    place.collection(json!([get("A", "/a", "pm.environment.set('mới', 1);")]));
+    // Collection thứ hai ghi vào r-2.json, chỗ này bị chiếm sau khi đã thử xong.
+    let blocker = format!("{}/r-2.json", place.dir.path().display());
+    place.named(
+        "2.json",
+        "Hai",
+        json!([get("B", "/b", "pm.environment.set('mới', 2);")]),
+    );
+    let args = [
+        "run",
+        "c.json",
+        "2.json",
+        "--report",
+        "json=r.json",
+        "--report",
+        "junit=r.xml",
+        "--export-environment",
+        "e.json",
+        "--delay-request",
+        "0",
+    ];
+    fs::create_dir(&blocker).unwrap();
+    let ran = place.s1post(&args).exits(2);
+    assert!(ran.err.contains("r-2.json"), "{}", ran.err);
+    assert_eq!(place.server.trail(), "", "phải biết trước khi gửi");
+    fs::remove_dir(&blocker).unwrap();
+
+    place.server.reply(
+        "/a",
+        s1post_testkit::Reply::text("x").delay(std::time::Duration::from_secs(1)),
+    );
+    let child = place
+        .command(&args)
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped())
+        .spawn()
+        .unwrap();
+    while place.server.requests().is_empty() {
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    }
+    fs::create_dir(&blocker).unwrap();
+    let ran = support::Ran::from(child.wait_with_output().unwrap()).exits(2);
+    assert_eq!(ran.err, "Lỗi: không ghi được r-2.json: đây là thư mục\n");
+    assert!(place.read("r.xml").contains("Hai"));
+    assert_eq!(place.read_json("e.json")["values"][0]["value"], 2);
+    assert!(place.path("r.json").exists());
+}
+
+#[cfg(unix)]
+#[test]
+fn an_environment_survives_a_write_that_fails() {
+    let place = Place::new();
+    place.collection(json!([get("A", "/a", PASS)]));
+    place.file("e.json", environment());
+    let command =
+        "ulimit -f 8; exec \"$0\" run c.json --dry-run -e e.json --export-environment e.json";
+    let mut limited = Command::new("/bin/sh");
+    limited
+        .args(["-c", command, env!("CARGO_BIN_EXE_s1post")])
+        .current_dir(place.dir.path());
+    assert!(!limited.output().unwrap().status.success());
+    assert_eq!(place.read_json("e.json"), environment());
+}
+
+#[cfg(unix)]
+#[test]
+fn files_with_secrets_are_for_their_owner_only() {
+    use std::os::unix::fs::PermissionsExt;
+    let place = Place::new();
+    place.collection(json!([get("A", "/a", PASS)]));
+    let run = |more: &[&str]| {
+        let args = [
+            "run",
+            "c.json",
+            "--export-environment",
+            "e.json",
+            "--export-cookie-jar",
+            "k.json",
+            "--report",
+            "json=r.json",
+        ];
+        place.s1post(&[&args, more].concat()).exits(0);
+        ["e.json", "k.json", "r.json"].map(|name| {
+            let mode = fs::metadata(place.path(name)).unwrap().permissions().mode();
+            fs::remove_file(place.path(name)).unwrap();
+            mode & 0o077
+        })
+    };
+    let [environment, jar, report] = run(&[]);
+    assert_eq!((environment, jar), (0, 0));
+    assert_ne!(report, 0);
+    assert_eq!(run(&["--show-secrets"]), [0, 0, 0]);
+}
+
+#[test]
+fn nothing_the_run_reads_is_overwritten() {
+    let place = Place::new();
+    place.collection(json!([get("A", "/a", PASS)]));
+    place.file("e.json", environment());
+    let cases: &[(&[&str], &str)] = &[
+        (
+            &["run", "c.json", "-e", "e.json", "--report", "json=./e.json"],
+            "báo cáo json sẽ ghi đè lên file đầu vào ./e.json",
+        ),
+        (
+            &["run", "c.json", "--export-environment", "c.json"],
+            "--export-environment sẽ ghi đè lên file đầu vào c.json",
+        ),
+        (
+            &["run", "c.json", "--report", "json=r", "--report", "har=./r"],
+            "báo cáo json và báo cáo har cùng ghi vào ./r",
+        ),
+        (
+            &[
+                "run",
+                "c.json",
+                "--report",
+                "json=r",
+                "--export-globals",
+                "r",
+            ],
+            "báo cáo json và --export-globals cùng ghi vào r",
+        ),
+        (
+            &["send", "{{x}}", "-d", "@c.json", "-o", "c.json"],
+            "--output sẽ ghi đè lên file đầu vào c.json",
+        ),
+    ];
+    for (args, message) in cases {
+        let ran = place.s1post(args).exits(2);
+        assert_eq!(ran.err, format!("Lỗi: {message}\n"));
+    }
+    assert_eq!(place.read_json("e.json"), environment());
+    assert_eq!(place.server.trail(), "");
+
+    // Ghi lại đúng file vừa đọc là cách giữ token cho lần chạy sau.
+    let again = [
+        "run",
+        "c.json",
+        "-e",
+        "e.json",
+        "--export-environment",
+        "./e.json",
+        "--export-collection",
+        "c.json",
+        "--cookie-jar",
+        "k.json",
+        "--export-cookie-jar",
+        "./k.json",
+    ];
+    place.s1post(&again).exits(0);
+    place.s1post(&again).exits(0);
+}
+
+#[test]
+fn a_folder_is_a_place_to_write_too() {
+    let place = Place::new();
+    place.collection(json!([get("A", "/a", FAIL)]));
+    fs::create_dir(place.path("ra")).unwrap();
+    let args = [
+        "run",
+        "c.json",
+        "-r",
+        "json",
+        "--reporter-json-export",
+        "ra",
+        "--export-environment",
+        "ra",
+        "--export-globals",
+        "mới/",
+    ];
+    place.s1post(&args).exits(1);
+    let names = |folder: &str| {
+        let all = fs::read_dir(place.path(folder)).unwrap();
+        let mut names: Vec<_> = all
+            .map(|entry| entry.unwrap().file_name().into_string().unwrap())
+            .collect();
+        names.sort();
+        names
+    };
+    let [environment, report] = names("ra").try_into().unwrap();
+    assert!(environment.starts_with("C-20") && environment.ends_with("-environment.json"));
+    assert!(report.starts_with("C-20") && report.ends_with(".json"));
+    assert_eq!(names("mới").len(), 1);
+}

@@ -7,7 +7,7 @@ mod request;
 use std::{
     io::{self, IsTerminal, Write},
     mem,
-    path::Path,
+    path::{Path, PathBuf},
     slice,
     sync::{Arc, Mutex, PoisonError},
     time::{Instant, SystemTime},
@@ -20,7 +20,9 @@ use s1post_runner::{Event, ItemOutcome, ItemReport, Listener, RunOptions, Source
 use crate::{
     args::SendArgs,
     ledger::Ledger,
-    network, pretty,
+    network,
+    output::{self, Access, Place},
+    pretty,
     report::{RunRecord, files, har, record, terminal::Terminal},
     setup::{Everyone, Setup},
     text::{Style, clean, decode, size},
@@ -36,10 +38,9 @@ pub async fn send(args: SendArgs) -> Result<u8> {
     )
     .await?;
     let collection = request::build(&args, io::stdin().lock())?;
-    [&args.output, &args.har, &args.network.export_cookie_jar]
-        .into_iter()
-        .flatten()
-        .try_for_each(|path| files::check(path))?;
+    let mut inputs = args.inputs();
+    inputs.extend(request::files(&args));
+    output::check(&places(&args), &inputs)?;
 
     let before = Scopes {
         environment: setup.environment,
@@ -102,28 +103,47 @@ pub async fn send(args: SendArgs) -> Result<u8> {
     } else {
         show(&args, screen, &attempts.take(), &record.report)?;
     }
-    let save = |path: &Path, content: &[u8]| -> Result<()> {
-        files::save(path, content)?;
+    let save = |path: &Path, access: Access, content: &[u8]| -> Result<()> {
+        output::save(path, access, content)?;
         let bytes = size(content.len() as u64);
         screen.print(&format!("Đã ghi {} ({bytes})", path.display()));
         Ok(())
     };
     if let (Some(path), Some(exchange)) = (&args.output, record.report.exchange()) {
-        save(path, &exchange.response().body)?;
+        save(path, Access::Shared, &exchange.response().body)?;
     }
     if let Some(path) = &args.har {
-        save(
-            path,
-            har::write(slice::from_ref(&run), &masks)
-                .to_string()
-                .as_bytes(),
-        )?;
+        let har = har::write(slice::from_ref(&run), &masks).to_string();
+        save(path, files::access(&masks), har.as_bytes())?;
     }
     if let Some(path) = &args.network.export_cookie_jar {
-        save(path, format!("{:#}\n", setup.jar.to_json()).as_bytes())?;
+        let jar = format!("{:#}\n", setup.jar.to_json());
+        save(path, Access::Private, jar.as_bytes())?;
     }
     warn();
     Ok(u8::from(!run.passed()))
+}
+
+/// Mọi file lệnh này sẽ ghi.
+fn places(args: &SendArgs) -> Vec<Place<'_>> {
+    let jar = args.network.cookie_jar.iter();
+    let all = [
+        ("--output", &args.output, vec![]),
+        ("--har", &args.har, vec![]),
+        (
+            "--export-cookie-jar",
+            &args.network.export_cookie_jar,
+            jar.map(PathBuf::as_path).collect(),
+        ),
+    ];
+    let given = all.into_iter().filter_map(|(name, path, may_replace)| {
+        Some(Place {
+            name: name.to_owned(),
+            path: path.clone()?,
+            may_replace,
+        })
+    });
+    given.collect()
 }
 
 /// Giữ lại sự kiện của lần thử hiện tại. Lần thử hỏng được in ngay khi biết là sẽ gửi lại, còn lần

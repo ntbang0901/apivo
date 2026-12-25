@@ -1,4 +1,7 @@
-use std::{path::PathBuf, time::Duration};
+use std::{
+    path::{Path, PathBuf},
+    time::Duration,
+};
 
 use clap::{ArgAction, Args, Parser, Subcommand, ValueEnum};
 
@@ -373,6 +376,47 @@ pub struct DisplayArgs {
     /// Hiện cả giá trị bí mật thay vì ****
     #[arg(long)]
     pub show_secrets: bool,
+}
+
+impl RunArgs {
+    /// Mọi file được đọc, để không báo cáo nào đè lên chúng.
+    pub fn inputs(&self) -> Vec<&Path> {
+        let own = self.collections.iter().chain(&self.iteration_data);
+        let own = own.map(PathBuf::as_path);
+        own.chain(self.variables.inputs())
+            .chain(self.network.inputs())
+            .collect()
+    }
+}
+
+impl SendArgs {
+    pub fn inputs(&self) -> Vec<&Path> {
+        let scripts = self.script_before.iter().chain(&self.script_after);
+        let own = scripts.map(PathBuf::as_path);
+        own.chain(self.variables.inputs())
+            .chain(self.network.inputs())
+            .collect()
+    }
+}
+
+impl VariableArgs {
+    pub fn inputs(&self) -> impl Iterator<Item = &Path> {
+        let files = self.environment.iter().chain(&self.globals);
+        files.chain(&self.env_file).map(PathBuf::as_path)
+    }
+}
+
+impl NetworkArgs {
+    pub fn inputs(&self) -> impl Iterator<Item = &Path> {
+        let files = [
+            &self.cookie_jar,
+            &self.ssl_client_cert,
+            &self.ssl_client_key,
+            &self.ssl_client_cert_list,
+        ];
+        let files = files.into_iter().flatten().chain(&self.ssl_extra_ca_certs);
+        files.map(PathBuf::as_path)
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, ValueEnum)]

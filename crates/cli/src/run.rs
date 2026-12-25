@@ -2,26 +2,25 @@
 
 use std::{
     io::{self, IsTerminal, Write},
-    path::PathBuf,
     pin::pin,
     sync::Arc,
     time::{Duration, Instant, SystemTime},
 };
 
-use anyhow::{Context, Result, bail};
+use anyhow::{Context, Error, Result, bail};
 use s1post_core::{Scope, Scopes};
-use s1post_model::{Collection, ScopeFile, scope_to_value};
+use s1post_model::Collection;
 use s1post_runner::{Listener, RunEnd, RunOptions, Selection, count_requests};
-use serde_json::Value;
 use time::UtcOffset;
 use tokio::signal::ctrl_c;
 
 use crate::{
     args::{Bail, ReporterKind, RunArgs},
     clock,
+    export::Exports,
     ledger::Ledger,
     masks::Masks,
-    network,
+    network, output, problem,
     report::{
         RunRecord,
         files::{self, Files},
@@ -70,8 +69,10 @@ pub async fn run(args: RunArgs, offset: UtcOffset) -> Result<u8> {
     let now = clock::for_file_name(SystemTime::now(), offset);
     let stem = format!("{}-{now}", files::clean_name(&jobs[0].collection.name));
     let reports = Files::choose(&args, &stem)?;
-    reports.check()?;
-    exports(&args).try_for_each(|path| files::check(path))?;
+    let exports = Exports::choose(&args, &stem);
+    let mut places = reports.places(jobs.len());
+    places.extend(exports.places());
+    output::check(&places, &args.inputs())?;
 
     let screen = (!args.silent).then(|| Arc::new(screen(&args, &reports, &setup)));
     let mut listeners: Vec<Arc<dyn Listener>> = vec![Arc::new(setup.masks.clone())];
@@ -174,19 +175,26 @@ pub async fn run(args: RunArgs, offset: UtcOffset) -> Result<u8> {
     {
         screen.totals(&runs, &unrun);
     }
-    let mut written = reports.write(&runs, &setup.masks)?;
-    written.extend(export(&args, &setup, &mut runs)?);
+    // Biến đi trước báo cáo, vì mất token mới thì lần chạy sau hỏng theo.
+    let exported = exports.write(&setup, &mut runs);
+    let mut written = reports.write(&runs, &setup.masks);
+    written.files.extend(exported.files);
+    written.errors.splice(0..0, exported.errors);
+    for lines in &lines {
+        if let Some(error) = lines.problem()
+            && error.kind() != io::ErrorKind::BrokenPipe
+        {
+            let error = Error::new(error).context("không ghi được báo cáo ndjson");
+            written.errors.push(error);
+        }
+    }
     if let Some(screen) = &screen {
-        screen.written(&written);
+        screen.written(&written.files);
     }
     warn(&setup.masks, screen.as_deref());
-    for lines in &lines {
-        match lines.problem() {
-            Some(error) if error.kind() != io::ErrorKind::BrokenPipe => {
-                return Err(error).context("không ghi được báo cáo ndjson");
-            }
-            _ => {}
-        }
+    if !written.errors.is_empty() {
+        let errors: Vec<_> = written.errors.iter().map(problem::explain).collect();
+        bail!("{}", errors.join("\nLỗi: "));
     }
 
     let interrupted = runs.iter().any(|run| run.end.is_none());
@@ -227,42 +235,4 @@ fn screen(args: &RunArgs, reports: &Files, setup: &Setup) -> Terminal {
     };
     let style = Style::choose(&args.display, is_terminal);
     Terminal::new(out, style, args.verbose, setup.masks.clone())
-}
-
-fn exports(args: &RunArgs) -> impl Iterator<Item = &PathBuf> {
-    [
-        &args.export_environment,
-        &args.export_globals,
-        &args.export_collection,
-        &args.network.export_cookie_jar,
-    ]
-    .into_iter()
-    .flatten()
-}
-
-/// Ghi biến và cookie sau khi chạy, để lần sau dùng tiếp.
-fn export(args: &RunArgs, setup: &Setup, runs: &mut [RunRecord]) -> Result<Vec<PathBuf>> {
-    let now = SystemTime::now();
-    let mut contents: Vec<(&PathBuf, Value)> = vec![];
-    if let Some(path) = &args.export_environment {
-        let value = scope_to_value(&setup.environment, ScopeFile::Environment, now);
-        contents.push((path, value));
-    }
-    if let Some(path) = &args.export_globals {
-        let value = scope_to_value(&setup.globals, ScopeFile::Globals, now);
-        contents.push((path, value));
-    }
-    if let (Some(path), [run]) = (&args.export_collection, &mut *runs) {
-        run.collection.variables = run.scopes.collection.values.clone();
-        contents.push((path, run.collection.to_value()));
-    }
-    if let Some(path) = &args.network.export_cookie_jar {
-        contents.push((path, setup.jar.to_json()));
-    }
-    let mut written = vec![];
-    for (path, value) in contents {
-        files::save(path, format!("{value:#}\n"))?;
-        written.push(path.clone());
-    }
-    Ok(written)
 }

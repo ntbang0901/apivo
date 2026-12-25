@@ -1,18 +1,19 @@
 //! Chọn nơi ghi cho từng báo cáo, rồi ghi ra.
 
 use std::{
-    fs::{self, File, OpenOptions},
     io::{self, Write},
     path::{Path, PathBuf},
     sync::Arc,
 };
 
-use anyhow::{Context, Result, bail};
+use anyhow::{Result, bail};
+use clap::ValueEnum;
 
 use super::{RunRecord, har, html, json, junit, ndjson::Lines};
 use crate::{
     args::{ReporterKind, RunArgs},
     masks::Masks,
+    output::{self, Access, Place, Written, numbered},
 };
 
 /// Nơi ghi khi người dùng chỉ nói kiểu báo cáo mà không nói tên file.
@@ -51,7 +52,12 @@ impl Files {
             .into_iter()
             .filter_map(|(kind, path)| Some((kind, path.clone()?)));
         let named = args.report.iter().cloned().chain(exported);
-        let mut targets: Vec<_> = named.map(|(kind, path)| Target { kind, path }).collect();
+        let mut targets: Vec<_> = named
+            .map(|(kind, path)| Target {
+                kind,
+                path: output::inside(&path, &format!("{stem}.{}", extension(kind))),
+            })
+            .collect();
         for &kind in &args.reporters {
             if kind != ReporterKind::Cli && !targets.iter().any(|target| target.kind == kind) {
                 let path = Path::new(FOLDER).join(format!("{stem}.{}", extension(kind)));
@@ -70,11 +76,6 @@ impl Files {
         if targets.iter().filter(|target| target.is_stdout()).count() > 1 {
             bail!("chỉ một báo cáo được in ra stdout");
         }
-        for (at, target) in targets.iter().enumerate() {
-            if targets[..at].iter().any(|other| other.path == target.path) {
-                bail!("hai báo cáo cùng ghi vào {}", target.path.display());
-            }
-        }
         Ok(Self(targets))
     }
 
@@ -89,12 +90,22 @@ impl Files {
             .any(|target| target.kind != ReporterKind::Ndjson)
     }
 
-    /// Thử mở trước khi chạy, để không phải chạy xong mới biết là không ghi được.
-    pub fn check(&self) -> Result<()> {
+    /// Mọi file sẽ ghi khi chạy từng này collection.
+    pub fn places(&self, collections: usize) -> Vec<Place<'static>> {
         let files = self.0.iter().filter(|target| !target.is_stdout());
-        files
-            .map(|target| &target.path)
-            .try_for_each(|path| check(path))
+        let named = files.flat_map(|target| {
+            let count = if target.kind == ReporterKind::Json {
+                collections
+            } else {
+                1
+            };
+            (1..=count).map(|number| Place {
+                name: format!("báo cáo {}", name(target.kind)),
+                path: numbered(&target.path, number),
+                may_replace: vec![],
+            })
+        });
+        named.collect()
     }
 
     /// Mở các báo cáo ghi dần trong lúc chạy.
@@ -108,9 +119,7 @@ impl Files {
                 let out: Box<dyn Write + Send> = if target.is_stdout() {
                     Box::new(io::stdout())
                 } else {
-                    Box::new(
-                        File::create(&target.path).with_context(|| cannot_write(&target.path))?,
-                    )
+                    Box::new(output::create(&target.path, access(masks))?)
                 };
                 Ok(Arc::new(Lines::new(out, masks.clone())))
             })
@@ -118,8 +127,8 @@ impl Files {
     }
 
     /// Ghi các báo cáo còn lại. Trả về mọi file đã ghi, kể cả file ghi dần.
-    pub fn write(&self, runs: &[RunRecord], masks: &Masks) -> Result<Vec<PathBuf>> {
-        let mut written = vec![];
+    pub fn write(&self, runs: &[RunRecord], masks: &Masks) -> Written {
+        let mut written = Written::default();
         for target in &self.0 {
             let contents = match target.kind {
                 // Dạng của Newman chỉ chứa được một collection.
@@ -132,7 +141,9 @@ impl Files {
                 ReporterKind::Har => vec![har::write(runs, masks).to_string()],
                 ReporterKind::Cli => vec![],
                 ReporterKind::Ndjson => {
-                    written.extend((!target.is_stdout()).then(|| target.path.clone()));
+                    if !target.is_stdout() {
+                        written.add(target.path.clone(), Ok(()));
+                    }
                     continue;
                 }
             };
@@ -143,12 +154,17 @@ impl Files {
                     continue;
                 }
                 let path = numbered(&target.path, index + 1);
-                save(&path, content)?;
-                written.push(path);
+                let saved = output::save(&path, access(masks), content);
+                written.add(path, saved);
             }
         }
-        Ok(written)
+        written
     }
+}
+
+fn name(kind: ReporterKind) -> String {
+    let value = kind.to_possible_value();
+    value.map_or_else(String::new, |value| value.get_name().to_owned())
 }
 
 fn extension(kind: ReporterKind) -> &'static str {
@@ -162,50 +178,13 @@ fn extension(kind: ReporterKind) -> &'static str {
     }
 }
 
-fn cannot_write(path: &Path) -> String {
-    format!("không ghi được {}", path.display())
-}
-
-/// Tạo thư mục nếu cần rồi thử mở, giữ nguyên nội dung đang có.
-pub fn check(path: &Path) -> Result<()> {
-    prepare(path)?;
-    let is_new = !path.exists();
-    let opened = OpenOptions::new().append(true).create(true).open(path);
-    opened.with_context(|| cannot_write(path))?;
-    if is_new {
-        // Để lại file rỗng thì trông như đã ghi xong, dù lần chạy bị dừng giữa chừng.
-        fs::remove_file(path).with_context(|| cannot_write(path))?;
+/// Người dùng đòi hiện bí mật thì báo cáo chứa bí mật thật.
+pub fn access(masks: &Masks) -> Access {
+    if masks.shows_all() {
+        Access::Private
+    } else {
+        Access::Shared
     }
-    Ok(())
-}
-
-pub fn save(path: &Path, content: impl AsRef<[u8]>) -> Result<()> {
-    prepare(path)?;
-    fs::write(path, content).with_context(|| cannot_write(path))
-}
-
-fn prepare(path: &Path) -> Result<()> {
-    match path
-        .parent()
-        .filter(|parent| !parent.as_os_str().is_empty())
-    {
-        Some(parent) => fs::create_dir_all(parent).with_context(|| cannot_write(path)),
-        None => Ok(()),
-    }
-}
-
-/// `a.json`, rồi `a-2.json`, `a-3.json`.
-fn numbered(path: &Path, number: usize) -> PathBuf {
-    if number < 2 {
-        return path.to_owned();
-    }
-    let part =
-        |part: Option<&std::ffi::OsStr>| part.unwrap_or_default().to_string_lossy().into_owned();
-    let mut name = format!("{}-{number}", part(path.file_stem()));
-    if path.extension().is_some() {
-        name = format!("{name}.{}", part(path.extension()));
-    }
-    path.with_file_name(name)
 }
 
 /// Hai lần chạy trong cùng một giây không được đè báo cáo của nhau.
@@ -240,6 +219,8 @@ pub fn clean_name(name: &str) -> String {
 
 #[cfg(test)]
 mod tests {
+    use std::fs;
+
     use clap::Parser;
     use s1post_runner::{Listener, Redactor};
     use serde_json::Value;
@@ -318,10 +299,6 @@ mod tests {
             refused(&["--report", "json=-", "--report", "junit=-"]),
             "chỉ một báo cáo được in ra stdout"
         );
-        assert_eq!(
-            refused(&["--report", "json=a", "--report", "junit=a"]),
-            "hai báo cáo cùng ghi vào a"
-        );
     }
 
     #[test]
@@ -361,7 +338,7 @@ mod tests {
         let flags: Vec<_> = flags.iter().map(String::as_str).collect();
         let files = Files::choose(&args(&flags), "x").unwrap();
         assert!(files.needs_records() && !files.uses_stdout());
-        files.check().unwrap();
+        output::check(&files.places(2), &[]).unwrap();
 
         let masks = Masks::new(Redactor::new());
         let lines = files.lines(&masks).unwrap();
@@ -369,9 +346,10 @@ mod tests {
             lines.iter().for_each(|lines| lines.on(&event));
         }
         let runs = [sample::run_record(), sample::run_record()];
-        let written = files.write(&runs, &masks).unwrap();
+        let written = files.write(&runs, &masks);
+        assert!(written.errors.is_empty());
         assert_eq!(
-            written,
+            written.files,
             ["a.json", "a-2.json", "b.xml", "c.html", "d.har", "e"].map(path)
         );
         let read = |name: &str| fs::read_to_string(path(name)).unwrap();
@@ -381,26 +359,5 @@ mod tests {
         assert!(read("b.xml").starts_with("<?xml"));
         assert!(read("c.html").starts_with("<!doctype html>"));
         assert_eq!(read("e").lines().count(), 5);
-    }
-
-    #[test]
-    fn a_place_that_cannot_be_written_is_found_first() {
-        let dir = tempfile::tempdir().unwrap();
-        fs::write(dir.path().join("file"), "x").unwrap();
-        let inside = format!("json={}", dir.path().join("file/a.json").display());
-        let files = Files::choose(&args(&["--report", &inside]), "x").unwrap();
-        let message = files.check().unwrap_err().to_string();
-        assert!(
-            message.starts_with("không ghi được") && message.ends_with("file/a.json"),
-            "{message}"
-        );
-
-        // Thử ghi không được làm mất nội dung đang có.
-        let kept = format!("json={}", dir.path().join("file").display());
-        Files::choose(&args(&["--report", &kept]), "x")
-            .unwrap()
-            .check()
-            .unwrap();
-        assert_eq!(fs::read_to_string(dir.path().join("file")).unwrap(), "x");
     }
 }
