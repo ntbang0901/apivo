@@ -1,20 +1,23 @@
 import { EditorHead } from '@/features/parts/EditorHead';
 import { t } from '@/i18n';
 import { ItemIcon } from '@/shell/ItemIcon';
-import { contributions, type EditorSection } from '@/shell/registry';
+import { contributions } from '@/shell/registry';
 import { editDoc, useDoc } from '@/state/docs';
-import { useSection } from '@/state/sections';
-import { SectionTabs } from '@/ui/SectionTabs';
+import { SectionBar, useOpenSection } from '../parts/sections';
 import styles from './GroupEditor.module.css';
+
+type GroupKind = 'collection' | 'folder';
 
 /** Khung sửa collection và folder. Những gì đặt ở đây được mọi request bên trong dùng chung. */
 export function GroupEditor({ id }: { id: string }) {
-  const doc = useDoc<'collection' | 'folder'>(id);
-  const [wanted, choose] = useSection('group', id, 'overview');
-  if (!doc) return null;
-  const { kind } = doc;
+  const kind = useDoc<GroupKind>(id)?.kind;
+  return kind ? <Editor key={kind} id={id} kind={kind} /> : null;
+}
+
+function Editor({ id, kind }: { id: string; kind: GroupKind }) {
+  const isCollection = kind === 'collection';
   const sections = contributions('groupSections').filter(({ accepts }) => accepts?.(kind) ?? true);
-  const current = sections.find((section) => section.id === wanted) ?? sections[0];
+  const { current, choose } = useOpenSection('group', id, sections);
   if (!current) return null;
   const { component: Current } = current;
   return (
@@ -22,13 +25,12 @@ export function GroupEditor({ id }: { id: string }) {
       <EditorHead
         id={id}
         icon={<ItemIcon node={{ id, kind, method: null, color: null }} />}
-        label={kind === 'collection' ? t('Tên collection') : t('Tên folder')}
+        label={isCollection ? t('Tên collection') : t('Tên folder')}
         onRename={(name) => editDoc<'folder'>(id, { name })}
       />
-      <Tabs
-        key={kind}
+      <SectionBar
         id={id}
-        kind={kind}
+        label={isCollection ? t('Các mục của collection') : t('Các mục của folder')}
         sections={sections}
         current={current.id}
         onChange={choose}
@@ -37,34 +39,5 @@ export function GroupEditor({ id }: { id: string }) {
         <Current key={current.id} id={id} />
       </div>
     </div>
-  );
-}
-
-interface TabsProps {
-  id: string;
-  kind: 'collection' | 'folder';
-  sections: EditorSection[];
-  current: string;
-  onChange: (section: string) => void;
-}
-
-function Tabs({ id, kind, sections, current, onChange }: TabsProps) {
-  // Danh sách mục của một loại phần tử là cố định, nên số hook gọi ở đây không đổi.
-  const marks = sections.map(({ useMark }) => useMark?.(id));
-  return (
-    <SectionTabs
-      label={kind === 'collection' ? t('Các mục của collection') : t('Các mục của folder')}
-      value={current}
-      onChange={onChange}
-      sections={sections.map((section, index) => {
-        const mark = marks[index];
-        return {
-          id: section.id,
-          label: section.title(),
-          count: typeof mark === 'boolean' ? undefined : mark,
-          marked: mark === true,
-        };
-      })}
-    />
   );
 }

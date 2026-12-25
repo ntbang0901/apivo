@@ -1,7 +1,12 @@
+import { MoreHorizontal } from 'lucide-react';
+import type { SendReport } from '@/engine/api';
 import { t } from '@/i18n';
 import { formatBytes, formatMs } from '@/i18n/units';
+import { contributions, responseMenu } from '@/shell/registry';
 import { useSends } from '@/state/send';
+import { IconButton } from '@/ui/Button';
 import { Badge, StatusBadge } from '@/ui/Labels';
+import { Menu } from '@/ui/Menu';
 import { Tooltip } from '@/ui/Tooltip';
 import styles from './Summary.module.css';
 
@@ -59,6 +64,16 @@ export function Summary({ id, onNetwork }: Props) {
           {formatBytes(size)}
         </button>
       </Tooltip>
+      <More id={id} report={report} />
     </div>
+  );
+}
+
+function More({ id, report }: { id: string; report: SendReport }) {
+  if (!contributions('responseMenus').length) return null;
+  return (
+    <Menu align="end" items={() => responseMenu(id, report)}>
+      <IconButton label={t('Việc khác với response')} icon={MoreHorizontal} size="sm" />
+    </Menu>
   );
 }

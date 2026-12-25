@@ -1,6 +1,6 @@
 import type { LucideIcon } from 'lucide-react';
 import type { ComponentType } from 'react';
-import type { Kind, TreeNode } from '@/engine/api';
+import type { Kind, SendReport, TreeNode } from '@/engine/api';
 import { addEnglish, type Dictionary } from '@/i18n';
 import { useSession } from '@/state/session';
 import type { TabData } from '@/state/tabs';
@@ -75,6 +75,8 @@ export interface EditorSection {
   component: ComponentType<{ id: string }>;
   /** Mục chỉ dành cho collection, hoặc chỉ dành cho folder. */
   accepts?: (kind: Kind) => boolean;
+  /** Mục chỉ hiện khi có gì để xem, ví dụ biểu đồ do script dựng. Thiếu nghĩa là luôn hiện. */
+  useShown?: (id: string) => boolean;
   /** Số, chữ ngắn hoặc chấm nhỏ cạnh tên mục. */
   useMark?: (id: string) => number | string | boolean;
 }
@@ -113,6 +115,14 @@ export interface ItemMenu {
   entries: (nodes: TreeNode[]) => MenuEntry[];
 }
 
+/** Mục thêm vào menu của khung response. */
+export interface ResponseMenu {
+  id: string;
+  order: number;
+  /** Nhận ID của request và kết quả đang xem. Trả về danh sách trống khi không áp dụng. */
+  entries: (id: string, report: SendReport) => MenuEntry[];
+}
+
 /** Phần thêm vào bên phải thanh tiêu đề. */
 export interface TitleItem {
   id: string;
@@ -138,6 +148,7 @@ export interface Feature {
   title?: TitleItem[];
   creators?: Creator[];
   itemMenus?: ItemMenu[];
+  responseMenus?: ResponseMenu[];
   /** Khung sửa cho từng loại phần tử của cây. */
   editors?: Partial<Record<Kind, ComponentType<{ id: string }>>>;
 }
@@ -165,11 +176,16 @@ export function contributions<K extends ListKey>(kind: K): ItemOf<K>[] {
 }
 
 /** Mỗi tính năng góp một nhóm, các nhóm cách nhau bằng một đường kẻ. */
+const grouped = (groups: MenuEntry[][]): MenuEntry[] =>
+  groups.flatMap((group) => (group.length ? ['-' as const, ...group] : []));
+
 export function itemMenu(nodes: TreeNode[]): MenuEntry[] {
-  return contributions('itemMenus').flatMap(({ entries }) => {
-    const group = entries(nodes);
-    return group.length ? ['-' as const, ...group] : [];
-  });
+  return grouped(contributions('itemMenus').map(({ entries }) => entries(nodes)));
+}
+
+export function responseMenu(id: string, report: SendReport): MenuEntry[] {
+  // Đứng một mình trong menu nên không cần đường kẻ ở đầu.
+  return grouped(contributions('responseMenus').map(({ entries }) => entries(id, report))).slice(1);
 }
 
 export function editorFor(kind: Kind): ComponentType<{ id: string }> | undefined {

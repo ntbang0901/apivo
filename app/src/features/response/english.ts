@@ -57,6 +57,7 @@ export const english: Dictionary = {
   'Hết hạn': 'Expires',
   'Không được nhận: {why}': 'Rejected: {why}',
   'Khi đóng phiên': 'End of session',
+  'Việc khác với response': 'More actions for the response',
   'Chưa có gì được gửi qua mạng': 'Nothing was sent over the network',
   'Đã hết hạn': 'Expired',
 };

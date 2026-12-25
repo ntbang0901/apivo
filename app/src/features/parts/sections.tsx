@@ -1,0 +1,47 @@
+import type { ReactNode } from 'react';
+import type { EditorSection } from '@/shell/registry';
+import { useSection } from '@/state/sections';
+import { SectionTabs } from '@/ui/SectionTabs';
+
+/**
+ * Mục đang mở trong khung của một phần tử. `group` là tên chung để tab mới mở đúng mục vừa dùng.
+ * Mỗi mục gọi hook riêng, nên `sections` không được đổi khi thành phần gọi hàm này còn sống.
+ */
+export function useOpenSection(group: string, id: string, sections: EditorSection[]) {
+  const shown = sections.filter(({ useShown }) => useShown?.(id) ?? true);
+  const [wanted, choose] = useSection(group, id, '');
+  return { current: shown.find((section) => section.id === wanted) ?? shown[0], choose };
+}
+
+interface Props {
+  id: string;
+  label: string;
+  sections: EditorSection[];
+  current: string;
+  onChange: (section: string) => void;
+  trailing?: ReactNode;
+}
+
+/** Hàng tên các mục. Đứng riêng để số đếm đổi theo từng chữ gõ mà không vẽ lại nội dung mục. */
+export function SectionBar({ id, sections, current, ...rest }: Props) {
+  const states = sections.map(({ useMark, useShown }) => ({
+    mark: useMark?.(id),
+    isShown: useShown?.(id) ?? true,
+  }));
+  return (
+    <SectionTabs
+      {...rest}
+      value={current}
+      sections={sections.flatMap((section, index) => {
+        const { mark, isShown } = states[index] ?? {};
+        if (!isShown) return [];
+        return {
+          id: section.id,
+          label: section.title(),
+          count: typeof mark === 'boolean' ? undefined : mark,
+          marked: mark === true,
+        };
+      })}
+    />
+  );
+}
