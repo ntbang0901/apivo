@@ -1,0 +1,4 @@
+# Tauri cần Rust 1.94 trở lên. Ghim phiên bản để máy nào build cũng ra cùng một kết quả.
+[toolchain]
+channel = "1.96"
+components = ["clippy", "rustfmt"]
