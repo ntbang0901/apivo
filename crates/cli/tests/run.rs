@@ -780,7 +780,13 @@ fn an_answer_over_the_limit_is_a_failure() {
 }
 
 #[test]
-fn ctrl_c_stops_and_still_saves_what_was_done() {
+fn a_signal_stops_the_run_and_still_saves_what_was_done() {
+    for (signal, code) in [("-INT", 130), ("-TERM", 143)] {
+        stop_with(signal, code);
+    }
+}
+
+fn stop_with(signal: &str, code: i32) {
     let place = Place::new();
     place
         .server
@@ -814,14 +820,14 @@ fn ctrl_c_stops_and_still_saves_what_was_done() {
     let id = child.id().to_string();
     assert!(
         Command::new("/bin/kill")
-            .args(["-INT", &id])
+            .args([signal, &id])
             .status()
             .unwrap()
             .success()
     );
-    let ran = support::Ran::from(child.wait_with_output().unwrap()).exits(130);
+    let ran = support::Ran::from(child.wait_with_output().unwrap()).exits(code);
     assert!(clock.elapsed() < Duration::from_secs(15));
-    assert!(ran.out.contains("bạn đã dừng giữa chừng"), "{}", ran.out);
+    assert!(ran.out.contains("bị dừng giữa chừng"), "{}", ran.out);
     assert_eq!(place.read_json("e.json")["values"][0]["value"], 1);
     assert_eq!(
         place.read_json("r.json")["run"]["executions"]

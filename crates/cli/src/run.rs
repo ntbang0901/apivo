@@ -2,7 +2,6 @@
 
 use std::{
     io::{self, IsTerminal, Write},
-    pin::pin,
     sync::Arc,
     time::{Duration, Instant, SystemTime},
 };
@@ -12,12 +11,12 @@ use s1post_core::{Scope, Scopes};
 use s1post_model::Collection;
 use s1post_runner::{Listener, RunEnd, RunOptions, Selection, count_requests};
 use time::UtcOffset;
-use tokio::signal::ctrl_c;
 
 use crate::{
     args::{Bail, ReporterKind, RunArgs},
     clock,
     export::Exports,
+    interrupt::Interrupts,
     ledger::Ledger,
     masks::Masks,
     network, output, problem,
@@ -31,7 +30,6 @@ use crate::{
 };
 
 const FAILED: u8 = 1;
-const INTERRUPTED: u8 = 130;
 
 struct Job {
     collection: Collection,
@@ -87,7 +85,8 @@ pub async fn run(args: RunArgs, offset: UtcOffset) -> Result<u8> {
 
     let total = args.timeout.filter(|limit| !limit.is_zero());
     let deadline = total.map(|limit| Instant::now() + limit);
-    let mut interrupt = pin!(ctrl_c());
+    let mut interrupts = Interrupts::listen().context("không nghe được tín hiệu dừng")?;
+    let mut stopped_by = None;
     let mut runs: Vec<RunRecord> = vec![];
     let mut waiting = jobs.into_iter();
     for job in waiting.by_ref() {
@@ -130,7 +129,10 @@ pub async fn run(args: RunArgs, offset: UtcOffset) -> Result<u8> {
         let timer = Instant::now();
         let outcome = tokio::select! {
             outcome = setup.runner.run(&job.collection, options, Arc::new(Everyone(listeners))) => Some(outcome?),
-            _ = &mut interrupt => None,
+            interrupt = interrupts.next() => {
+                stopped_by = Some(interrupt);
+                None
+            }
         };
         let results = ledger.take();
         let (end, scopes) = match outcome {
@@ -161,11 +163,9 @@ pub async fn run(args: RunArgs, offset: UtcOffset) -> Result<u8> {
             break;
         }
     }
-    // Từ đây chỉ còn ghi file. Bấm Ctrl-C lần nữa là muốn thoát ngay.
-    tokio::spawn(async {
-        if ctrl_c().await.is_ok() {
-            std::process::exit(INTERRUPTED.into());
-        }
+    // Từ đây chỉ còn ghi file. Đòi dừng lần nữa là muốn thoát ngay.
+    tokio::spawn(async move {
+        std::process::exit(interrupts.next().await.code().into());
     });
 
     let unrun: Vec<_> = waiting.map(|job| job.collection.name).collect();
@@ -197,12 +197,11 @@ pub async fn run(args: RunArgs, offset: UtcOffset) -> Result<u8> {
         bail!("{}", errors.join("\nLỗi: "));
     }
 
-    let interrupted = runs.iter().any(|run| run.end.is_none());
     let passed = runs.iter().all(RunRecord::passed);
-    Ok(match (interrupted, passed || args.suppress_exit_code) {
-        (true, _) => INTERRUPTED,
-        (false, true) => 0,
-        (false, false) => FAILED,
+    Ok(match stopped_by {
+        Some(interrupt) => interrupt.code(),
+        None if passed || args.suppress_exit_code => 0,
+        None => FAILED,
     })
 }
 

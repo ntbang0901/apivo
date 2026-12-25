@@ -322,7 +322,7 @@ impl Terminal {
             Some(RunEnd::Completed) => None,
             Some(RunEnd::StoppedOnFailure) => Some("dừng ở chỗ hỏng đầu tiên".to_owned()),
             Some(RunEnd::TimedOut) => Some("hết giờ nên dừng giữa chừng".to_owned()),
-            None => Some("bạn đã dừng giữa chừng".to_owned()),
+            None => Some("bị dừng giữa chừng".to_owned()),
         });
         self.print("");
         self.print(&head.join(&self.dot()));

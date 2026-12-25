@@ -2,6 +2,7 @@ mod args;
 mod broken;
 mod clock;
 mod export;
+mod interrupt;
 mod ledger;
 mod load;
 mod masks;
