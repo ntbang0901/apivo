@@ -55,9 +55,9 @@ function install({ input, pm, modules, state }) {
     configurable: true,
   });
 
-  if (!input.response) return;
+  if (input.info.eventName !== 'test') return;
   lazyGlobal('responseBody', () => pm.response.text());
-  lazyGlobal('responseCode', () => pm.response.details());
+  lazyGlobal('responseCode', () => pm.response.details() ?? {});
   lazyGlobal('responseHeaders', () => pm.response.headers.toObject(false, true, false));
   lazyGlobal('responseCookies', () => pm.cookies);
   lazyGlobal('responseTime', () => pm.response.responseTime);

@@ -8,6 +8,7 @@ const { hostBody } = require('#bytes');
 const { toError, withCallback } = require('#host');
 
 function toResponse(view) {
+  if (!view) return new PostmanResponse();
   return new PostmanResponse({
     code: view.status,
     status: view.reason,

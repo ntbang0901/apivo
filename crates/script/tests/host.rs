@@ -228,6 +228,35 @@ async fn large_binary_body_is_read_correctly() {
 }
 
 #[tokio::test]
+async fn a_test_script_sees_an_empty_response_when_the_request_failed() {
+    let mut script = script(
+        "const show = (read) => { try { return String(read()); } catch (e) { return e.name; } };
+         const { response } = pm;
+         console.log(typeof response, show(() => response.code), show(() => response.text()), show(() => response.json()));
+         console.log(show(() => response.responseTime), JSON.stringify(response.size()), response.headers.all().length);
+         console.log(show(() => response.to.have.status(200)), show(() => response.to.be.ok), show(() => response.reason()));
+         console.log(JSON.stringify(responseCode), show(() => responseBody), show(() => responseTime));",
+    );
+    script.context.response = None;
+    let (outcome, host) = run_with(script, FakeHost::default()).await;
+    assert_eq!(error_of(&outcome), "");
+    let printed = host.printed();
+    let lines: Vec<_> = printed
+        .lines()
+        .filter(|line| !line.contains("deprecated"))
+        .collect();
+    assert_eq!(
+        lines,
+        [
+            "object undefined undefined JSONError",
+            r#"undefined {"body":0,"header":32,"total":32} 0"#,
+            "AssertionError AssertionError undefined",
+            "{} undefined undefined",
+        ]
+    );
+}
+
+#[tokio::test]
 async fn request_script_has_no_response() {
     let (outcome, host) = run_with(
         before_request("console.log(typeof pm.response, typeof pm.request, pm.info.eventName);"),

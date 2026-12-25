@@ -37,7 +37,8 @@ function createPm({ input, native, host, tests, scopes, state }) {
     state.requestBefore = require('#outcome').requestParts(state.request);
     return state.request;
   });
-  if (input.response) lazy(pm, 'response', () => withAssertions(toResponse(input.response)));
+  // Request hỏng thì script test vẫn chạy, với một response rỗng. Script cũ dựa vào đó để thử lại.
+  if (input.info.eventName === 'test') lazy(pm, 'response', () => withAssertions(toResponse(input.response)));
   lazy(pm, 'cookies', () => createCookies(input.cookies, host));
   lazy(pm, 'visualizer', () => createVisualizer(state));
   lazy(pm, 'sendRequest', () => createSender(host, () => pm));
