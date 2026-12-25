@@ -83,7 +83,8 @@ fn arguments(command: &Command) -> Option<&[String]> {
 }
 
 fn left_out(command: &Command) -> String {
-    let name = &command.words[0];
+    // Dòng `TOKEN=…` thì phần sau dấu bằng có thể là bí mật, đừng nhắc lại.
+    let name = command.words[0].split('=').next().unwrap_or_default();
     if command.link.is_empty() {
         format!(
             "bỏ qua dòng {}: {name} không phải là lệnh curl",

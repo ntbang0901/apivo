@@ -54,9 +54,8 @@ impl Login {
             Some(user) => match user.split_once(':') {
                 Some((user, password)) => (user.to_owned(), password.to_owned()),
                 None => {
-                    notes.push(format!(
-                        "lệnh không ghi mật khẩu của {user}; hãy điền ở mục Xác thực"
-                    ));
+                    // Không nhắc lại tên, vì có nơi dùng chính khóa bí mật làm tên.
+                    notes.push("lệnh không ghi mật khẩu; hãy điền ở mục Xác thực".into());
                     (user.clone(), String::new())
                 }
             },

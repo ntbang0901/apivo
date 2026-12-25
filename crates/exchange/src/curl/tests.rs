@@ -337,7 +337,18 @@ fn logins_go_to_the_auth_section() {
     );
     assert_eq!(
         notes("curl -u an a.vn"),
-        ["lệnh không ghi mật khẩu của an; hãy điền ở mục Xác thực"]
+        ["lệnh không ghi mật khẩu; hãy điền ở mục Xác thực"]
+    );
+}
+
+#[test]
+fn notes_never_repeat_what_may_be_a_secret() {
+    assert_eq!(
+        notes("TOKEN=khoa-rieng\ncurl -u khoa-rieng a.vn"),
+        [
+            "bỏ qua dòng 1: TOKEN không phải là lệnh curl",
+            "lệnh không ghi mật khẩu; hãy điền ở mục Xác thực"
+        ]
     );
 }
 
