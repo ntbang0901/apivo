@@ -170,27 +170,42 @@ export async function renameItem(id: string, name: string): Promise<void> {
   }
 }
 
+/** So những phần tử đang mở với file của chúng. */
 async function follow(ids: string[]): Promise<void> {
   for (const id of ids) {
-    const open = docOf(id);
-    if (!open?.saved || saving.has(id)) continue;
-    const fresh = await call('item.read', { id }).catch(() => null);
-    const now = docOf(id);
-    if (!fresh || !now?.saved || now.saved.revision === fresh.revision) continue;
-    if (now.dirty) put({ ...now, outside: 'changed' });
-    else put({ ...now, doc: fresh.doc, saved: fresh });
+    if (!docOf(id)?.saved || saving.has(id)) continue;
+    try {
+      meet(id, await call('item.read', { id }));
+    } catch (error) {
+      if (error instanceof EngineError && error.code === 'notFound') lose(id);
+    }
   }
 }
 
-onEngine('itemsChanged', ({ changed, removed }) => {
-  for (const id of removed) {
-    const open = docOf(id);
-    if (open?.dirty) put({ ...open, outside: 'removed' });
-    else if (open) forgetDoc(id);
+function meet(id: string, fresh: { doc: Doc; revision: string }): void {
+  const now = docOf(id);
+  if (!now?.saved || now.saved.revision === fresh.revision) return;
+  if (now.dirty && !equal(now.doc, fresh.doc)) {
+    put({ ...now, outside: 'changed' });
+    return;
   }
+  put({ ...now, doc: fresh.doc, saved: fresh, dirty: false, outside: null });
+  keep(id);
+}
+
+function lose(id: string): void {
+  const open = docOf(id);
+  if (open?.dirty) put({ ...open, outside: 'removed' });
+  else if (open) forgetDoc(id);
+}
+
+onEngine('itemsChanged', ({ changed, removed }) => {
+  removed.forEach(lose);
   void follow(changed);
 });
-onEngine('resync', () => void follow(Object.keys(useDocs.getState().docs)));
+/** File có thể đã đổi trong lúc app tắt, hoặc trong lúc mất liên lạc với phần ruột. */
+export const checkDrafts = (): Promise<void> => follow(Object.keys(useDocs.getState().docs));
+onEngine('resync', () => void checkDrafts());
 
 /** File đã mất nhưng người dùng muốn giữ chữ đang sửa: tab thành request chưa lưu. */
 export function detachDoc(id: string): void {

@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import type { AppInfo, RecentWorkspace, WorkspaceInfo } from '@/engine/api';
 import { call, enterWorkspace, errorMessage, listen } from '@/engine/client';
-import { fillDrafts } from './docs';
+import { checkDrafts, fillDrafts } from './docs';
 import { dispatch, onEngine } from './events';
 import { writeNow } from './later';
 import { fillMemory, recall, remember } from './memory';
@@ -70,6 +70,7 @@ async function enter(workspace: WorkspaceInfo): Promise<void> {
   fillDrafts(drafts as Parameters<typeof fillDrafts>[0]);
   remember(LAST, workspace.path, 'app');
   useSession.setState({ phase: 'open', workspace, recent, problem: null });
+  void checkDrafts();
 }
 
 export async function closeWorkspace(): Promise<void> {
