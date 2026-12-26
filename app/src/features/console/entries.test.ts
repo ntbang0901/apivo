@@ -27,6 +27,16 @@ describe('chữ của một dòng console', () => {
     expect(textOf(log('log', 'mã', 12, { a: [1, null] }, true))).toBe('mã 12 {"a":[1,null]} true');
   });
 
+  it('lỗi, Map và Set đọc như trong script chứ không như object của engine', () => {
+    const error = { type: 'Error', name: 'TypeError', message: 'sai kiểu' };
+    expect(textOf(log('error', 'hỏng', error))).toBe('hỏng TypeError: sai kiểu');
+    expect(textOf(log('error', { ...error, code: 7 }))).toBe('TypeError: sai kiểu {"code":7}');
+    expect(textOf(log('log', { type: 'Map', entries: [['a', 1]] }))).toBe('Map(1) [["a",1]]');
+    expect(textOf(log('log', { type: 'Set', values: [1, 2] }))).toBe('Set(2) [1,2]');
+    const own = { type: 'Map', entries: 3, zoom: 1 };
+    expect(textOf(log('log', own))).toBe(JSON.stringify(own));
+  });
+
   it('một lần gửi ghi method, địa chỉ và mã của lượt cuối', () => {
     const moved = hop({ url: 'https://a.test/y', response: hopResponse({ status: 404 }) });
     expect(textOf(traffic({ hops: [hop(), moved] }))).toBe('GET https://a.test/y 404');

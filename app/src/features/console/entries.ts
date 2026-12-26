@@ -1,6 +1,7 @@
 import type { ConsoleBody, ConsoleEntry, JsonValue } from '@/engine/api';
 import { fold } from '@/search/match';
 import { equal } from '@/state/equal';
+import { readable } from './readable';
 
 export type Filter = 'all' | 'error' | 'warn' | 'log' | 'network';
 
@@ -26,7 +27,7 @@ const valueText = (value: JsonValue) => (typeof value === 'string' ? value : JSO
 export function textOf({ body }: ConsoleEntry): string {
   switch (body.type) {
     case 'log':
-      return (body.masked ?? body.values).map(valueText).join(' ');
+      return (body.masked ?? body.values).flatMap(readable).map(valueText).join(' ');
     case 'warning':
       return body.text;
     case 'scriptError':
