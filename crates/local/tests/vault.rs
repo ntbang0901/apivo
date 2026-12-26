@@ -29,6 +29,22 @@ fn holds(bytes: &[u8], text: &str) -> bool {
 }
 
 #[test]
+fn opening_beside_a_running_app_keeps_what_it_can_still_undo() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("a.db");
+    let app = Db::open(&path).unwrap();
+    let key = app.vault_key().unwrap().unwrap();
+    let id = app.add_vault_item(&key, &item("khóa", "x")).unwrap();
+    app.remove_vault_items(std::slice::from_ref(&id)).unwrap();
+
+    let beside = Arc::new(s1post_local::FileKey(dir.path().join("key")));
+    let beside = Db::open_beside(&path, beside).unwrap();
+    assert!(beside.vault_items().unwrap().is_empty());
+    app.restore_vault_items(&[id]).unwrap();
+    assert_eq!(beside.vault_items().unwrap().len(), 1);
+}
+
+#[test]
 fn an_item_keeps_its_value_when_it_is_renamed() {
     let db = Db::in_memory().unwrap();
     let key = db.vault_key().unwrap().unwrap();

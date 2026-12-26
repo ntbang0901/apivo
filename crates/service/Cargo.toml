@@ -10,7 +10,6 @@ description = "Mọi việc giao diện nhờ làm: workspace, soạn, gửi, l�
 async-trait.workspace = true
 base64.workspace = true
 bytes.workspace = true
-icu_normalizer.workspace = true
 notify.workspace = true
 notify-debouncer-full.workspace = true
 percent-encoding.workspace = true

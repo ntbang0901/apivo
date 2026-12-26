@@ -6,6 +6,7 @@
 mod grants;
 mod items;
 mod lock;
+mod name;
 
 use rusqlite::{Connection, OptionalExtension, params};
 
@@ -15,6 +16,7 @@ pub use grants::VaultGrant;
 pub use items::{NewVaultItem, VaultChange, VaultItem};
 use lock::Lock;
 pub use lock::{new_recovery_code, open_with, seal_with};
+pub use name::{check_vault_name, vault_name};
 
 const APP: &str = "app";
 const PASSWORD: &str = "password";

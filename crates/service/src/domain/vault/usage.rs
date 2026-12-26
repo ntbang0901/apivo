@@ -2,12 +2,12 @@
 
 use std::collections::BTreeSet;
 
+use s1post_local::vault_name;
 use s1post_store::{Entry, Kind, StoreError};
 use serde::Serialize;
 use serde_json::Value;
 use ts_rs::TS;
 
-use super::items::name_of;
 use crate::{
     ApiError,
     ctx::Ctx,
@@ -65,7 +65,7 @@ fn in_entry(entry: &Entry) -> Result<Vec<VaultUse>, StoreError> {
     for (place, value) in &fields {
         let mut names = BTreeSet::new();
         collect(value, &mut names);
-        let names: BTreeSet<String> = names.iter().map(|name| name_of(name)).collect();
+        let names: BTreeSet<String> = names.iter().map(|name| vault_name(name)).collect();
         found.extend(names.into_iter().map(|name| VaultUse {
             name,
             item: entry.id.clone(),

@@ -32,10 +32,13 @@ pub use seal::{FileKey, Key, KeyError, KeySource};
 pub use secrets::{SecretInfo, SecretRow};
 pub use trash::TrashEntry;
 pub use vault::{
-    NewVaultItem, VaultChange, VaultGrant, VaultItem, VaultKeyState, new_recovery_code, open_with,
-    seal_with,
+    NewVaultItem, VaultChange, VaultGrant, VaultItem, VaultKeyState, check_vault_name,
+    new_recovery_code, open_with, seal_with, vault_name,
 };
 pub use workspaces::{LocalData, WorkspaceRow};
+
+/// Tên file trong thư mục dữ liệu của app.
+pub const DATABASE: &str = "s1post.db";
 
 /// Mỗi phần tử đưa dữ liệu lên thêm một phiên bản. Chỉ thêm vào cuối, không sửa cái đã phát hành.
 const MIGRATIONS: [&str; 6] = [
@@ -78,6 +81,16 @@ impl Db {
     }
 
     pub fn open_with(path: &Path, key: Arc<dyn KeySource>) -> Result<Self, DbError> {
+        let db = Self::prepare(Connection::open(path)?, key)?;
+        // Lần trước app đã tắt trong lúc còn hoàn tác được.
+        db.purge_history(i64::MAX)?;
+        db.purge_vault()?;
+        db.seal_old_values()?;
+        Ok(db)
+    }
+
+    /// Mở cạnh một app có thể đang chạy: không xóa hẳn những gì người dùng còn hoàn tác được ở đó.
+    pub fn open_beside(path: &Path, key: Arc<dyn KeySource>) -> Result<Self, DbError> {
         Self::prepare(Connection::open(path)?, key)
     }
 
@@ -108,16 +121,11 @@ impl Db {
         }
         change.pragma_update(None, "user_version", MIGRATIONS.len() as u32)?;
         change.commit()?;
-        let db = Self {
+        Ok(Self {
             connection: Mutex::new(connection),
             key_source,
             key: OnceLock::new(),
-        };
-        // Lần trước app đã tắt trong lúc còn hoàn tác được.
-        db.purge_history(i64::MAX)?;
-        db.purge_vault()?;
-        db.seal_old_values()?;
-        Ok(db)
+        })
     }
 
     /// Khóa chỉ được hỏi khi thật sự cần, vì hệ điều hành có thể hiện hộp thoại xin phép.

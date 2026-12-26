@@ -5,7 +5,7 @@ use std::{
     sync::{Arc, Mutex, OnceLock, PoisonError, RwLock, Weak},
 };
 
-use s1post_local::{Db, Key, KeySource};
+use s1post_local::{DATABASE, Db, Key, KeySource};
 use serde_json::Value;
 use tokio::sync::broadcast;
 
@@ -25,7 +25,6 @@ use crate::{
     space::Space,
 };
 
-const DATABASE: &str = "s1post.db";
 /// Khi thử app thì thứ bị xóa vào thư mục này, không vào thùng rác thật của máy.
 const TRASH: &str = "S1POST_TRASH";
 /// Số sự kiện chờ được giữ cho một nơi nghe chậm trước khi nó phải đọc lại từ đầu.

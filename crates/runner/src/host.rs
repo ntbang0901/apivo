@@ -256,7 +256,7 @@ impl Host for ScriptHost {
             return Err(plain("đang xem trước nên script không dùng được két"));
         }
         let Some(vault) = &self.session.vault else {
-            return Err(plain("pm.vault chưa dùng được khi chạy bằng dòng lệnh"));
+            return Err(plain("ở đây không có két nào cho pm.vault dùng"));
         };
         if let VaultCall::Set { value, .. } = &call {
             self.session.listener.reveal(Reveal::Secret(value));

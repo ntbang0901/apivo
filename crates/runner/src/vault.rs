@@ -57,6 +57,22 @@ pub struct VaultSecret {
     pub hosts: Vec<HostRule>,
 }
 
+impl VaultSecret {
+    /// `domains` như được lưu. Có dòng không đọc được thì báo lỗi, vì bỏ qua nó có thể làm danh sách
+    /// thành trống, tức là gửi tới đâu cũng được.
+    pub fn new(name: &str, value: String, domains: &[String]) -> Result<Self, String> {
+        let rules = domains.iter().map(|domain| HostRule::parse(domain));
+        let hosts = rules
+            .collect::<Result<_, _>>()
+            .map_err(|error| format!("\"{name}\" trong két: {error}"))?;
+        Ok(Self {
+            name: name.to_owned(),
+            value,
+            hosts,
+        })
+    }
+}
+
 /// Viết tay để giá trị không lọt vào log.
 impl fmt::Debug for VaultSecret {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {

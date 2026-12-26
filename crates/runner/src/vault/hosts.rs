@@ -57,6 +57,18 @@ impl HostRule {
         })
     }
 
+    /// Đọc cả danh sách. Dòng trống thì bỏ, dòng trùng thì giữ một.
+    pub fn list(texts: &[String]) -> Result<Vec<Self>, String> {
+        let mut rules: Vec<Self> = vec![];
+        for text in texts.iter().filter(|text| !text.trim().is_empty()) {
+            let rule = Self::parse(text)?;
+            if !rules.contains(&rule) {
+                rules.push(rule);
+            }
+        }
+        Ok(rules)
+    }
+
     pub fn matches(&self, url: &WireUrl) -> bool {
         let host = normal(&url.host);
         let is_same = match &self.host {
@@ -135,6 +147,20 @@ mod tests {
             assert_eq!(rule.matches(&url(target)), expected, "{rule} {target}");
             assert_eq!(HostRule::parse(&rule.to_string()).unwrap(), rule);
         }
+    }
+
+    #[test]
+    fn a_list_keeps_one_of_each_rule() {
+        let given = [
+            "",
+            " API.vi-du.vn ",
+            "https://api.vi-du.vn/a?b",
+            "*.vi-du.vn:8443",
+        ];
+        let rules = HostRule::list(&given.map(str::to_owned)).unwrap();
+        let shown: Vec<_> = rules.iter().map(HostRule::to_string).collect();
+        assert_eq!(shown, ["api.vi-du.vn", "*.vi-du.vn:8443"]);
+        assert!(HostRule::list(&["a b".to_owned()]).is_err());
     }
 
     #[test]

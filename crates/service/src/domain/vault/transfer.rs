@@ -9,12 +9,12 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use s1post_local::{DbError, NewVaultItem, VaultChange, open_with, seal_with};
+use s1post_local::{DbError, NewVaultItem, VaultChange, open_with, seal_with, vault_name};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use ts_rs::TS;
 
-use super::items::{check_name, clean_domains, name_of};
+use super::items::{check_name, clean_domains};
 use crate::{ApiError, ctx::Ctx, route::Route};
 
 const FORMAT: &str = "s1post-vault";
@@ -301,7 +301,7 @@ fn clean(items: Vec<Carried>) -> Found {
     let mut skipped = vec![];
     let mut found: BTreeMap<String, Carried> = BTreeMap::new();
     for mut item in items {
-        item.name = name_of(&item.name);
+        item.name = vault_name(&item.name);
         let domains = check_name(&item.name).and_then(|()| clean_domains(&item.domains));
         match domains {
             Ok(domains) => item.domains = domains,

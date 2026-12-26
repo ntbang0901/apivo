@@ -3,9 +3,9 @@
 use std::{collections::BTreeSet, fmt, sync::Arc};
 
 use async_trait::async_trait;
-use s1post_local::{Key, NewVaultItem, VaultItem};
+use s1post_local::{Key, VaultItem, vault_name};
 use s1post_model::{Collection, Event, Node};
-use s1post_runner::{HostRule, MASK, Vault, VaultAsker, VaultSecret};
+use s1post_runner::{MASK, Vault, VaultAsker, VaultSecret};
 use s1post_script::VaultCall;
 use tokio::sync::Mutex;
 
@@ -13,7 +13,7 @@ use super::{
     LOCKED, VaultScripts,
     asks::{Answer, VaultAction, VaultAskAbout, ask},
     grants::Owner,
-    items::name_of,
+    items::check_name,
     usage::in_script,
 };
 use crate::{ApiError, ctx::Ctx};
@@ -113,7 +113,7 @@ impl RunVault {
             names.extend(
                 in_script(&asker.source)
                     .into_iter()
-                    .map(|name| name_of(&name)),
+                    .map(|name| vault_name(&name)),
             );
             let mut seen = BTreeSet::new();
             names.retain(|name| seen.insert(name.clone()));
@@ -157,31 +157,10 @@ impl RunVault {
 
     /// Trả về mục vừa đặt, để giá trị đó cũng chỉ tới được những máy mục cho phép.
     fn write(&self, key: &Key, name: &str, value: String) -> Result<VaultSecret, String> {
-        let db = self.ctx.db();
-        let hosts = match db.vault_item(name).map_err(said)? {
-            Some(item) => {
-                let hosts = hosts(&item)?;
-                db.set_vault_value(key, &item.id, Some(&value))
-                    .map_err(said)?;
-                hosts
-            }
-            None => {
-                let new = NewVaultItem {
-                    name: name.to_owned(),
-                    value: Some(value.clone()),
-                    enabled: true,
-                    ..NewVaultItem::default()
-                };
-                db.add_vault_item(key, &new).map_err(said)?;
-                vec![]
-            }
-        };
+        let put = self.ctx.db().put_vault_value(key, name, &value);
+        let domains = put.map_err(said)?;
         self.ctx.app.vault_changed();
-        Ok(VaultSecret {
-            name: name.to_owned(),
-            value,
-            hosts,
-        })
+        VaultSecret::new(name, value, &domains)
     }
 }
 
@@ -205,12 +184,12 @@ impl Vault for RunVault {
             VaultCall::Set { key, .. } => (VaultAction::Write, key),
             VaultCall::Unset { key } => (VaultAction::Remove, key),
         };
-        let name = name_of(name);
+        let name = vault_name(name);
         self.permit(asker, action, &name).await?;
         match call {
             VaultCall::Get { .. } => self.secret(&name).await,
             VaultCall::Set { value, .. } => {
-                super::items::check_name(&name).map_err(said)?;
+                check_name(&name).map_err(said)?;
                 let key = self.key(&name).await?;
                 self.write(&key, &name, value).map(Some)
             }
@@ -264,26 +243,15 @@ impl fmt::Debug for QuietVault {
 
 /// Mục tắt hoặc chưa có giá trị thì coi như không có.
 fn usable(ctx: &Ctx, name: &str) -> Result<Option<VaultItem>, String> {
-    let item = ctx.db().vault_item(&name_of(name)).map_err(said)?;
+    let item = ctx.db().vault_item(&vault_name(name)).map_err(said)?;
     Ok(item.filter(|item| item.enabled && item.has_value))
 }
 
 fn open(ctx: &Ctx, key: &Key, item: &VaultItem) -> Result<Option<VaultSecret>, String> {
-    let hosts = hosts(item)?;
     let value = ctx.db().vault_value(key, &item.id).map_err(said)?;
-    Ok(value.map(|value| VaultSecret {
-        name: item.name.clone(),
-        value,
-        hosts,
-    }))
-}
-
-/// Bỏ qua một dòng không đọc được có thể làm danh sách thành trống, tức là gửi tới đâu cũng được.
-fn hosts(item: &VaultItem) -> Result<Vec<HostRule>, String> {
-    let rules = item.domains.iter().map(|domain| HostRule::parse(domain));
-    rules
-        .collect::<Result<_, _>>()
-        .map_err(|error| format!("\"{}\" trong két: {error}", item.name))
+    value
+        .map(|value| VaultSecret::new(&item.name, value, &item.domains))
+        .transpose()
 }
 
 fn scripts_in(collection: &Collection) -> Vec<String> {

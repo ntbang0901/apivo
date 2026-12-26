@@ -126,6 +126,27 @@ impl Db {
         exists(found)
     }
 
+    /// Đặt giá trị theo tên, chưa có mục thì thêm. Trả về danh sách máy của mục đó.
+    pub fn put_vault_value(
+        &self,
+        key: &Key,
+        name: &str,
+        value: &str,
+    ) -> Result<Vec<String>, DbError> {
+        if let Some(item) = self.vault_item(name)? {
+            self.set_vault_value(key, &item.id, Some(value))?;
+            return Ok(item.domains);
+        }
+        let new = NewVaultItem {
+            name: name.to_owned(),
+            value: Some(value.to_owned()),
+            enabled: true,
+            ..NewVaultItem::default()
+        };
+        self.add_vault_item(key, &new)?;
+        Ok(vec![])
+    }
+
     /// `None` khi mục còn trống. `NoVaultItem` khi mục đã bị xóa.
     pub fn vault_value(&self, key: &Key, id: &str) -> Result<Option<String>, DbError> {
         let sealed: Option<Option<Vec<u8>>> = self
