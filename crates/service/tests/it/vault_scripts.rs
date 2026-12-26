@@ -198,3 +198,17 @@ async fn a_value_a_script_was_given_still_stays_on_its_hosts() {
         json!([{ "name": "hẹp", "host": other.host(), "redirected": false }])
     );
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_value_read_by_a_script_stays_out_of_the_page_after_a_rerun() {
+    let shop = shop("pm.visualizer.set('{{k}}', { k: await pm.vault.get('khóa') });").await;
+    let doc = shop.doc().await;
+    let (report, _) = shop.send_and(&doc, "always").await;
+    assert_eq!(report["visualizer"]["data"]["k"], "****", "{report}");
+    let mut request = doc.clone();
+    request.as_object_mut().unwrap().remove("kind");
+    let params = json!({ "request": { "doc": request, "item": shop.item }, "report": report });
+    let again = shop.bench.call("request.retest", params).await;
+    assert!(again["visualizer"] != Value::Null, "{again}");
+    assert!(!again.to_string().contains(VALUE), "{again}");
+}

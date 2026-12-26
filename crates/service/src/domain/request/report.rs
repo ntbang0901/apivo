@@ -389,12 +389,18 @@ impl SendReport {
             trailers: clean(response.trailers),
             ..response
         });
-        self.visualizer = self.visualizer.map(|view| VisualizerView {
-            template: vaulted.known(&view.template).into_owned(),
-            data: vaulted.known_value(view.data),
-            options: vaulted.known_value(view.options),
-        });
+        self.visualizer = self.visualizer.map(|view| view.without(vaulted));
         self
+    }
+}
+
+impl VisualizerView {
+    pub fn without(self, hidden: &Redactor) -> Self {
+        Self {
+            template: hidden.known(&self.template).into_owned(),
+            data: hidden.known_value(self.data),
+            options: hidden.known_value(self.options),
+        }
     }
 }
 

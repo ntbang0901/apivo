@@ -65,6 +65,53 @@ async fn the_sample_table_runs_and_shows_the_response() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn secret_values_stay_out_of_the_page() {
+    let bench = Bench::new().await;
+    let server = Server::start();
+    let environment = json!({ "kind": "environment", "name": "Thử", "variables": [
+        { "name": "kin", "value": "chuoi-rat-kin-91", "secret": true },
+        { "name": "thuong", "value": "ai-cung-xem" },
+    ] });
+    let environment = bench.add(None, environment).await;
+    let set = json!({ "scope": environment, "name": "kin", "value": "chuoi-rat-kin-91", "secret": true });
+    bench.call("variables.set", set).await;
+    let script = "pm.visualizer.set('<p>{{a}} ' + pm.environment.get('kin') + '</p>', {
+        a: pm.environment.get('kin'),
+        b: ['Bearer ' + pm.environment.get('kin'), pm.environment.get('thuong')],
+    }, { c: pm.environment.get('kin') });";
+    let doc = books(&server, script).await;
+    let request = json!({ "doc": doc, "environment": environment });
+    let sent = bench.send(request.clone()).await;
+    let again = json!({ "request": request, "report": sent });
+    let again = bench.call("request.retest", again).await;
+    for report in [sent, again] {
+        let set = &report["visualizer"];
+        assert_eq!(set["data"]["a"], "****", "{report}");
+        assert_eq!(set["data"]["b"][1], "ai-cung-xem", "{report}");
+        assert!(!set.to_string().contains("chuoi-rat-kin-91"), "{set}");
+        let (_, page) = page_of(&bench, set).await;
+        assert!(!page.contains("chuoi-rat-kin-91"));
+    }
+}
+
+/// Dữ liệu server trả về đã hiện ở khung response, nên trang không che thêm thứ người dùng chưa đánh
+/// dấu là bí mật.
+#[tokio::test(flavor = "multi_thread")]
+async fn what_the_server_sent_is_shown_as_it_is() {
+    let bench = Bench::new().await;
+    let server = Server::start();
+    server.reply(
+        "/dang-nhap",
+        Reply::json(&json!({ "access_token": "phien-moi-7c1d9e" })),
+    );
+    let mut doc = request("Đăng nhập", server.url("/dang-nhap"));
+    doc["scripts"] = json!({ "afterResponse": "pm.visualizer.set('{{access_token}}', pm.response.json())" });
+    let report = bench.send(json!({ "doc": doc })).await;
+    let data = &report["visualizer"]["data"];
+    assert_eq!(data["access_token"], "phien-moi-7c1d9e", "{report}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn a_page_is_saved_as_a_file_that_opens_by_itself() {
     let bench = Bench::new().await;
     let set =

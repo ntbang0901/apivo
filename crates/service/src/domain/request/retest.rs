@@ -66,10 +66,12 @@ async fn retest(ctx: Ctx, params: RetestParams) -> Result<SendReport, ApiError> 
             report.warnings.push(text);
         }
     }
-    report.visualizer = done.visualizer.map(|view| VisualizerView {
-        template: view.template,
-        data: view.data,
-        options: view.options,
+    report.visualizer = done.visualizer.map(|view| {
+        recorder.veil(VisualizerView {
+            template: view.template,
+            data: view.data,
+            options: view.options,
+        })
     });
     Ok(report)
 }
