@@ -98,9 +98,6 @@ impl Picked {
                     unreadable.push(broken(&id, &entry.path.display(), &problem.message));
                     break;
                 }
-                if is_chosen {
-                    names.push(doc.name.clone());
-                }
                 next = doc.extends.clone();
                 export.environments.push(Environment {
                     id,
@@ -110,12 +107,19 @@ impl Picked {
                 is_chosen = false;
             }
         }
+        let chosen = export.environments.iter().filter(|one| one.chosen);
+        names.extend(chosen.map(|one| one.doc.name.clone()));
         if wants_globals
             && let Ok(entry) = files.get(GLOBALS)
             && let Doc::Environment(doc) = entry.doc.as_ref()
         {
             paths.insert(GLOBALS.into(), doc.name.clone());
-            export.globals = Some(doc.clone());
+            match &entry.problem {
+                Some(problem) => {
+                    unreadable.push(broken(GLOBALS, &entry.path.display(), &problem.message));
+                }
+                None => export.globals = Some(doc.clone()),
+            }
         }
         let name = match names.as_slice() {
             [only] => only.clone(),

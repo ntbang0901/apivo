@@ -3,6 +3,36 @@
 use super::*;
 
 #[tokio::test(flavor = "multi_thread")]
+async fn an_empty_workspace_has_nothing_to_export() {
+    let bench = Bench::new().await;
+    for format in ["postman", "postman-dump", "s1post", "http"] {
+        let plan = bench.call("export.plan", json!({ "format": format })).await;
+        assert_eq!(plan["files"], json!([]), "{format}");
+        let path = bench.dir().join("trong.zip");
+        let params = json!({ "format": format, "path": path });
+        let error = bench.fails("export.write", params).await;
+        assert_eq!(error.message, "không có gì để xuất");
+        assert!(!path.exists());
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn globals_that_cannot_be_read_are_reported_instead_of_exported_empty() {
+    let shop = shop().await;
+    let globals = shop.bench.root().join("globals.yaml");
+    fs::write(&globals, "variables: [\n<<<<<<< HEAD").unwrap();
+    shop.bench.call("workspace.reload", json!({})).await;
+    let everything = json!({ "format": "s1post" });
+    let plan = shop.bench.call("export.plan", everything).await;
+    assert_eq!(plan["omissions"][0]["item"], "globals", "{plan}");
+    assert_eq!(plan["omissions"][0]["note"]["code"], "broken");
+    assert!(
+        !plan["files"].to_string().contains("globals.yaml"),
+        "{plan}"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn passwords_in_examples_and_saved_bodies_are_pointed_at_too() {
     let shop = shop().await;
     let sent = json!({
@@ -67,4 +97,17 @@ async fn a_backup_keeps_the_order_of_the_tree() {
             .collect();
         assert_eq!(names, ["Mít", "Ổi", "Cam"], "{list}");
     }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_file_is_named_after_everything_in_it() {
+    let shop = shop().await;
+    let other = json!({ "kind": "environment", "name": "Nhánh", "extends": shop.environment });
+    let other = shop.bench.add(None, other).await;
+    let title = async |items: &[&str]| {
+        let plan = shop.bench.call("export.plan", postman(items)).await;
+        plan["zipName"].clone()
+    };
+    assert_eq!(title(&[&other]).await, "Nhánh.zip");
+    assert_eq!(title(&[&other, &shop.environment]).await, "Kho.zip");
 }

@@ -45,6 +45,7 @@ pub(super) async fn gather(
     selection: Selection,
     writer: &'static dyn Writer,
 ) -> Result<Gathered, ApiError> {
+    let is_everything = selection.items.is_none();
     let items = selection.items.clone();
     let drafts = ctx.db().drafts(&ctx.space()?.id)?;
     let picked = ctx
@@ -84,6 +85,12 @@ pub(super) async fn gather(
         }
         if let Some(globals) = &mut export.globals {
             values.apply(GLOBALS, &mut globals.variables)?;
+        }
+        // Người dùng không gọi tên biến toàn cục, nên không có biến nào thì đừng thêm một file trống.
+        if is_everything {
+            export
+                .globals
+                .take_if(|globals| globals.variables.is_empty());
         }
         let mut gathered = Gathered {
             export,
