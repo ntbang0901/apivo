@@ -115,6 +115,36 @@ async fn a_wsdl_link_brings_its_schema_and_sends_a_soap_call() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn a_wsdl_policy_is_filled_in_at_send_time() {
+    let bench = Bench::new().await;
+    let server = Server::start();
+    let policy = r#"<wsp:Policy xmlns:wsp="urn:wsp" xmlns:sp="urn:sp">
+<sp:IncludeTimestamp/><sp:UsernameToken><sp:HashPassword/></sp:UsernameToken><sp:UsingAddressing/></wsp:Policy>
+  <wsdl:service"#;
+    let wsdl = WSDL
+        .replace("http://kho.example:8080", &server.url(""))
+        .replacen("<wsdl:service", policy, 1);
+    server.reply("/ws/kho.wsdl", Reply::new(200).body(wsdl));
+    server.reply("/ws/xsd/types.xsd", Reply::new(200).body(TYPES));
+    server.reply("/ws/xsd/ma.xsd", Reply::new(200).body(CODES));
+    server.reply("/ws/kho", Reply::new(200));
+    let link = server.url("/ws/kho.wsdl");
+    import(&bench, json!({ "type": "text", "text": link })).await;
+
+    send(&bench, "TraCuu").await;
+    let sent = server.requests().pop().unwrap().text();
+    assert!(!sent.contains("{{"), "{sent}");
+    for expected in [
+        "#PasswordDigest\">",
+        "<wsu:Expires>2",
+        ">urn:uuid:",
+        "/ws/kho</wsa:To>",
+    ] {
+        assert!(sent.contains(expected), "{expected}: {sent}");
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn a_soapui_project_passes_values_between_requests() {
     let bench = Bench::new().await;
     let server = Server::start();

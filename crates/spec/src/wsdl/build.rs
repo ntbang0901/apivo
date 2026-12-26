@@ -5,6 +5,7 @@ use std::{collections::HashMap, sync::Arc};
 use super::{
     envelope::Envelopes,
     model::{Api, Operation, Port, Soap},
+    policy::Policy,
 };
 use crate::xsd::Schemas;
 use s1post_exchange::{Addresses, Bundle, Endpoint};
@@ -22,6 +23,7 @@ pub struct Settings {
 
 pub struct Input<'s, 'a> {
     pub api: &'s Api,
+    pub policy: &'s Policy,
     pub schemas: &'s Schemas<'a>,
     /// Tiền tố mà WSDL và schema đang dùng, để phong bì đọc quen mắt.
     pub prefixes: &'s [(String, String)],
@@ -71,7 +73,11 @@ pub fn build(input: &Input, settings: Settings) -> Bundle {
                         count => format!("{} {count}", operation.name),
                     };
                     let request_id = id_from(&format!("{folder} {label}"));
-                    let doc = request(operation, label, &url, &envelopes, settings, &request_id);
+                    let mut doc =
+                        request(operation, label, &url, &envelopes, settings, &request_id);
+                    let (first, script) = input.policy.header(operation, &port.interface, &url.url);
+                    doc.body.text = envelopes.request(operation, &first);
+                    doc.scripts.before_request = script;
                     Tree {
                         id: request_id,
                         doc: Arc::new(Doc::Request(Box::new(doc))),
@@ -96,7 +102,7 @@ pub fn build(input: &Input, settings: Settings) -> Bundle {
         doc: Arc::new(Doc::Collection(CollectionDoc {
             name: input.name.clone(),
             description: api.documentation.clone(),
-            variables: addresses.variables,
+            variables: [addresses.variables, input.policy.variables()].concat(),
             ..CollectionDoc::default()
         })),
         children: folders,
@@ -203,7 +209,6 @@ fn request(
         headers,
         body: BodyDoc {
             kind: BodyKind::Xml,
-            text: envelopes.request(operation),
             ..BodyDoc::default()
         },
         examples,

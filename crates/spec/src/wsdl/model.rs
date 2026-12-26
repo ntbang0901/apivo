@@ -49,6 +49,8 @@ pub struct Operation {
     pub name: String,
     pub documentation: String,
     pub action: String,
+    /// `wsaw:Action` hay `wsam:Action` khai ở input, trống khi không khai.
+    pub addressing_action: String,
     /// `rpc` thì tham số nằm trong một phần tử mang tên operation.
     pub rpc: bool,
     /// SOAP encoding: mỗi phần tử ghi thêm kiểu của nó.

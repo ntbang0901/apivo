@@ -14,12 +14,18 @@ pub struct Envelopes<'s, 'a> {
 }
 
 impl Envelopes<'_, '_> {
-    pub fn request(&self, operation: &Operation) -> String {
-        self.message(operation, &operation.input, &operation.name)
+    /// `first` là những dòng đứng đầu `Header`, trước phần message khai.
+    pub fn request(&self, operation: &Operation, first: &str) -> String {
+        self.message(operation, &operation.input, &operation.name, first)
     }
 
     pub fn response(&self, operation: &Operation, output: &Message) -> String {
-        self.message(operation, output, &format!("{}Response", operation.name))
+        self.message(
+            operation,
+            output,
+            &format!("{}Response", operation.name),
+            "",
+        )
     }
 
     fn sampler(&self, encoded: bool) -> Sampler<'_, '_> {
@@ -31,13 +37,19 @@ impl Envelopes<'_, '_> {
         sampler
     }
 
-    fn message(&self, operation: &Operation, message: &Message, wrapper: &str) -> String {
+    fn message(
+        &self,
+        operation: &Operation,
+        message: &Message,
+        wrapper: &str,
+        first: &str,
+    ) -> String {
         let mut sampler = self.sampler(operation.encoded);
         sampler.start(INSIDE);
         for part in &message.headers {
             write_part(&mut sampler, part);
         }
-        let header = sampler.take();
+        let header = format!("{first}{}", sampler.take());
         sampler.start(INSIDE);
         if operation.rpc {
             let tag = sampler.prefixes.qualified(&message.namespace, wrapper);

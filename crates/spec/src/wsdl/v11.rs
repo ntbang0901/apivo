@@ -229,6 +229,7 @@ fn operation(
     Operation {
         documentation: documentation(described),
         action: call.map_or("", |one| one.value("soapAction")).to_owned(),
+        addressing_action: addressing_action(described),
         rpc: style == "rpc",
         encoded,
         input,
@@ -269,6 +270,22 @@ fn read_part(part: &Element) -> Option<Part> {
         name: part.value("name").to_owned(),
         content,
     })
+}
+
+/// Ba không gian tên mà các đời WS-Addressing dùng cho thuộc tính `Action`.
+pub(super) fn addressing_action(operation: &Element) -> String {
+    const SPACES: [&str; 3] = [
+        "http://www.w3.org/2006/05/addressing/wsdl",
+        "http://www.w3.org/2007/05/addressing/metadata",
+        "http://schemas.xmlsoap.org/ws/2004/08/addressing",
+    ];
+    let input = operation.child("input");
+    let found = input.and_then(|input| {
+        SPACES
+            .iter()
+            .find_map(|space| input.attribute_in(space, "Action"))
+    });
+    found.unwrap_or_default().to_owned()
 }
 
 pub(super) fn documentation(element: &Element) -> String {

@@ -103,6 +103,71 @@ fn a_service_becomes_one_request_per_operation_with_its_envelope() {
 }
 
 #[test]
+fn security_and_addressing_asked_by_policy_are_put_in_the_envelope() {
+    let policy = r#"<wsp:Policy xmlns:wsp="http://www.w3.org/ns/ws-policy" xmlns:sp="urn:sp" xmlns:wsaw="urn:wsaw">
+<sp:IncludeTimestamp/><sp:SupportingTokens><sp:UsernameToken><sp:HashPassword/></sp:UsernameToken></sp:SupportingTokens>
+<wsaw:UsingAddressing/></wsp:Policy>
+  <wsdl:service"#;
+    let text: &'static str = KHO.replacen("<wsdl:service", policy, 1).leak();
+    let folder = Folder::new(&[
+        ("kho.wsdl", text),
+        ("xsd/types.xsd", TYPES),
+        ("xsd/ma.xsd", MA),
+    ]);
+    let bundle = import(&folder, "kho.wsdl", json!({}));
+    let request = requests(&bundle.collections[0])[0];
+    let body = &request.body.text;
+    for expected in [
+        "<wsse:Username>{{username}}</wsse:Username>",
+        "#PasswordDigest\">{{wsse_digest}}<",
+        "<wsu:Expires>{{wsse_expires}}</wsu:Expires>",
+        ">urn:kho/TraCuu</wsa:Action>",
+        ">{{baseUrl}}/ws/kho</wsa:To>",
+        ">urn:uuid:{{$guid}}</wsa:MessageID>",
+        "<tns:Phien>",
+    ] {
+        assert!(body.contains(expected), "{expected}: {body}");
+    }
+    s1post_exchange::xml::parse(body.as_bytes()).unwrap();
+    assert!(request.scripts.before_request.contains("CryptoJS"));
+    let Doc::Collection(doc) = bundle.collections[0].doc.as_ref() else {
+        panic!("phải là collection");
+    };
+    let password = doc
+        .variables
+        .iter()
+        .find(|one| one.name == "password")
+        .unwrap();
+    assert!(password.secret);
+    assert!(
+        notes(&bundle).contains("điền biến username và password"),
+        "{}",
+        notes(&bundle)
+    );
+}
+
+#[test]
+fn a_certificate_policy_is_left_to_the_user() {
+    let policy = r#"<wsp:Policy xmlns:wsp="http://www.w3.org/ns/ws-policy" xmlns:sp="urn:sp">
+<sp:X509Token/></wsp:Policy>
+  <wsdl:service"#;
+    let text: &'static str = KHO.replacen("<wsdl:service", policy, 1).leak();
+    let folder = Folder::new(&[
+        ("kho.wsdl", text),
+        ("xsd/types.xsd", TYPES),
+        ("xsd/ma.xsd", MA),
+    ]);
+    let bundle = import(&folder, "kho.wsdl", json!({}));
+    assert!(
+        !requests(&bundle.collections[0])[0]
+            .body
+            .text
+            .contains("wsse:Security")
+    );
+    assert!(notes(&bundle).contains("chứng chỉ"), "{}", notes(&bundle));
+}
+
+#[test]
 fn the_response_and_the_faults_become_examples_with_schema_files_from_elsewhere() {
     let bundle = import(&kho(), "kho.wsdl", json!({}));
     let request = requests(&bundle.collections[0])[0];
@@ -173,6 +238,7 @@ fn rpc_wraps_its_parameters_and_encoded_also_names_their_types() {
     assert!(sum.contains("xsi:type=\"soapenc:Array\""), "{sum}");
     assert!(sum.contains("soapenc:arrayType=\"xsd:int[1]\""), "{sum}");
     assert!(sum.contains("<item xsi:type=\"xsd:int\">1</item>"), "{sum}");
+    s1post_exchange::xml::parse(sum.as_bytes()).unwrap();
     let ping = all.iter().find(|one| one.name == "ping").unwrap();
     assert_eq!(header(ping, "SOAPAction"), Some("\"ping\""));
     assert!(ping.examples.is_empty());

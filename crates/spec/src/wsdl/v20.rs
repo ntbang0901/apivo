@@ -136,6 +136,7 @@ fn operations(all: &Declared, interface: &Name, binding: &Element, depth: usize)
                 .and_then(|one| one.attribute_in(SOAP, "action"))
                 .unwrap_or_default()
                 .to_owned(),
+            addressing_action: super::v11::addressing_action(operation),
             rpc: false,
             encoded: false,
             input: message("input").unwrap_or_default(),

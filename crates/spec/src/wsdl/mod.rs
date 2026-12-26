@@ -3,6 +3,7 @@
 mod build;
 mod envelope;
 mod model;
+mod policy;
 #[cfg(test)]
 mod tests;
 mod v11;
@@ -12,7 +13,7 @@ use s1post_exchange::{Beside, Bundle, Chosen, Format, OptionSpec, Source, Unread
 
 use crate::{
     format::{choice, toggle},
-    xsd::{self, Sources, WSDL_11, WSDL_20},
+    xsd::{self, WSDL_11, WSDL_20},
 };
 use model::Soap;
 
@@ -73,8 +74,10 @@ impl Format for Wsdl {
         .find(|name| !name.is_empty())
         .cloned()
         .unwrap_or_else(|| file_stem(source.name));
+        let policy = policy::Policy::read(&sources);
         let input = build::Input {
             api: &api,
+            policy: &policy,
             schemas: &schemas,
             prefixes: &prefixes,
             from: beside.address(),
@@ -92,32 +95,8 @@ impl Format for Wsdl {
         for reason in &sources.missing {
             bundle.note("", reason.clone());
         }
-        security_notes(&sources, &mut bundle);
+        policy.notes(&mut bundle);
         Ok(bundle)
-    }
-}
-
-/// WS-Security khai bằng WS-Policy thì app chưa tự thêm được vào phong bì.
-fn security_notes(sources: &Sources, bundle: &mut Bundle) {
-    let asks = |wanted: &str| {
-        sources.files.iter().any(|file| {
-            let all = file.document.root.descendants();
-            all.iter().any(|element| element.name == wanted)
-        })
-    };
-    if asks("UsernameToken") || asks("X509Token") || asks("SamlToken") {
-        bundle.note(
-            "",
-            "Dịch vụ đòi WS-Security. App chưa tự thêm phần này, hãy viết thẻ wsse:Security vào \
-             <soapenv:Header> của request",
-        );
-    }
-    if asks("UsingAddressing") || asks("Addressing") {
-        bundle.note(
-            "",
-            "Dịch vụ dùng WS-Addressing. Nếu server đòi, hãy thêm các thẻ wsa:Action, wsa:To vào \
-             <soapenv:Header>",
-        );
     }
 }
 
