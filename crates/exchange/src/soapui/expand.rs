@@ -2,6 +2,7 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
+use super::groovy;
 use crate::legacy::variables::{Variables, clean};
 
 /// Nơi một property được khai: project, test suite, test case hay một bước `properties`.
@@ -85,6 +86,9 @@ pub struct Scope {
     pub steps: Vec<String>,
     /// Bước "Run TestCase": (tên bước, suite, thứ tự của test case được gọi).
     pub calls: Vec<(String, usize, usize)>,
+    pub case_name: String,
+    /// Đang dựng một request, nên có chỗ đặt code tính trước khi gửi.
+    pub in_request: bool,
 }
 
 /// Request sau cần một phần response của bước trước: `${Đăng nhập#Response#//token}`.
@@ -98,8 +102,10 @@ pub struct FromResponse {
 #[derive(Default)]
 pub struct Expanded {
     pub from_responses: Vec<FromResponse>,
-    /// Số biến đã đặt cho phần lấy từ response, để test case được gọi không đặt trùng tên.
+    /// Số biến app đã đặt tên, để test case được gọi không đặt trùng.
     pub serial: usize,
+    /// Biến phải tính trước khi gửi request đang dựng: (tên, biểu thức JavaScript).
+    pub computed: Vec<(String, String)>,
     pub notes: BTreeSet<String>,
 }
 
@@ -136,7 +142,17 @@ fn matching(text: &str) -> Option<usize> {
 
 fn reference(inside: &str, scope: &Scope, names: &Names, found: &mut Expanded) -> String {
     let braced = |name: &str| format!("{{{{{name}}}}}");
-    if inside.starts_with('=') {
+    if let Some(code) = inside.strip_prefix('=') {
+        match groovy::translate(code, &scope.case_name) {
+            Some(groovy::Value::Text(text)) => return text,
+            Some(groovy::Value::Script(script)) if scope.in_request => {
+                found.serial += 1;
+                let variable = format!("groovy_{}", found.serial);
+                found.computed.push((variable.clone(), script));
+                return braced(&variable);
+            }
+            _ => {}
+        }
         found.notes.insert(
             "có biểu thức Groovy ${=…}, app không tính được nên giữ nguyên. Hãy thay bằng biến hoặc \
              biến động như {{$guid}}"

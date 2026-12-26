@@ -6,6 +6,7 @@ mod convert;
 mod datasource;
 mod environment;
 mod expand;
+mod groovy;
 mod project;
 mod requests;
 mod rest;

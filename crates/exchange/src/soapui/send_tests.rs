@@ -177,6 +177,28 @@ fn a_test_case_calling_itself_stops_with_a_note() {
     );
 }
 
+#[tokio::test]
+async fn common_groovy_expressions_get_a_fresh_value_each_send() {
+    let body = "${=String.valueOf(Math.random()).substring( 0, 5 )}|${=(Math.random() * 3).toInteger()}|\
+        ${=java.util.UUID.randomUUID()}|${=testCase.name}|${=new Date()}";
+    let step = format!(
+        r#"<con:testStep type="httprequest" name="Gửi"><con:config method="POST"><con:endpoint>http://a.test/a</con:endpoint>
+<con:request>{body}</con:request></con:config></con:testStep>"#
+    );
+    let bundle = project("", &step);
+    assert!(notes(&bundle).contains("${=…}"), "{}", notes(&bundle));
+    let server = Server::start();
+    server.reply("/a", Reply::new(200));
+    let ran = run(bundle.collections[0].clone(), &server, vec![]).await;
+    assert_eq!(ran.errors, Vec::<String>::new());
+    let sent = server.requests()[0].text();
+    let parts: Vec<&str> = sent.split('|').collect();
+    assert!(parts[0].starts_with("0.") && parts[0].len() <= 5, "{sent}");
+    assert!(["0", "1", "2"].contains(&parts[1]), "{sent}");
+    assert_eq!(parts[2].len(), 36, "{sent}");
+    assert_eq!(parts[3..], ["C", "${=new Date()}"], "{sent}");
+}
+
 const ENVELOPE: &str = r#"<con:interface name="I" type="wsdl" soapVersion="1_1">
 <con:operation name="ping" action="urn:ping"/></con:interface>"#;
 

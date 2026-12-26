@@ -162,6 +162,8 @@ impl<'a> Converter<'a> {
             sources: of_type(&["datasource"]),
             steps: of_type(&["request", "restrequest", "httprequest"]),
             calls: self.called(&steps),
+            case_name: node.value("name").to_owned(),
+            in_request: false,
         };
         for step in steps {
             self.place = format!("{place} / {}", step.value("name"));
@@ -245,6 +247,11 @@ impl<'a> Converter<'a> {
         kind: &str,
         scope: &Scope,
     ) -> Option<Draft> {
+        let scope = &Scope {
+            in_request: true,
+            ..scope.clone()
+        };
+        self.expanded.computed.clear();
         let (call, mut doc) = match kind {
             "request" => {
                 let call = config.child("request")?;
@@ -297,6 +304,10 @@ impl<'a> Converter<'a> {
         }
         // Script của WS-Security chạy trước, transfer đặt biến thì nối vào sau.
         let mut before = Script::default();
+        for (variable, script) in self.expanded.computed.drain(..) {
+            let variable = serde_json::Value::String(variable);
+            before.line(format!("pm.variables.set({variable}, {script});"));
+        }
         let prepared = std::mem::take(&mut doc.scripts.before_request);
         if !prepared.is_empty() {
             before.line(prepared);
