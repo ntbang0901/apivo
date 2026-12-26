@@ -1,7 +1,7 @@
 import clsx from 'clsx';
 import { History, X } from 'lucide-react';
 import { type KeyboardEvent, type RefObject, useEffect, useId, useMemo, useState } from 'react';
-import { Suggestions } from '@/editor/Suggestions';
+import { SuggestionRow, Suggestions } from '@/editor/Suggestions';
 import type { Suggestion } from '@/editor/suggest';
 import { formatNumber, t } from '@/i18n';
 import { Button, IconButton } from '@/ui/Button';
@@ -156,11 +156,16 @@ export function FilterBar(props: Props) {
       {open && (
         <Suggestions
           id={list}
-          list={found}
+          list={found.map((one) => ({
+            key: one.label,
+            content: <SuggestionRow {...one} />,
+            run: () => pick(one),
+          }))}
           current={pointed}
+          wide={false}
           anchor={() => input.current?.getBoundingClientRect()}
           onPoint={setCurrent}
-          onPick={pick}
+          onPick={({ run }) => run()}
         />
       )}
     </>

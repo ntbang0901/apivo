@@ -1,7 +1,7 @@
 use std::path::Path;
 
 use rusqlite::Connection;
-use s1post_local::{Db, HistoryFilter, HistoryOutcome, Key, NewHistory};
+use s1post_local::{Db, HistoryFilter, HistoryOutcome, Key, NewHistory, SentAddress};
 use serde_json::json;
 
 fn sent(url: &str) -> NewHistory {
@@ -262,4 +262,38 @@ fn searching_a_long_history_reads_only_the_index() {
         )
         .unwrap();
     assert!(plan.contains("COVERING INDEX history_by_filter"), "{plan}");
+}
+
+#[test]
+fn sent_addresses_are_counted_once_each() {
+    let db = Db::in_memory().unwrap();
+    for (at, url, item) in [
+        (1, "https://a.test/Orders?q=S%C3%A1ch", Some("x")),
+        (3, "https://a.test/Orders?q=S%C3%A1ch", Some("x")),
+        (2, "https://a.test/Orders?q=S%C3%A1ch", None),
+        (4, "https://a.test/users", None),
+    ] {
+        let new = NewHistory {
+            at,
+            item: item.map(str::to_owned),
+            ..sent(url)
+        };
+        db.add_history("w", &new).unwrap();
+    }
+    db.add_history("khac", &sent("https://a.test/orders"))
+        .unwrap();
+    let found = db.sent_addresses("w", "orders?q=sach", 9).unwrap();
+    let brief = |address: &SentAddress| (address.item.clone(), address.at, address.times);
+    assert_eq!(brief(&found[0]), (Some("x".into()), 3, 2));
+    assert_eq!(brief(&found[1]), (None, 2, 1));
+    assert_eq!(found.len(), 2);
+    assert_eq!(db.sent_addresses("w", "a.test", 1).unwrap()[0].at, 4);
+    // Tên của request không phải địa chỉ.
+    assert!(db.sent_addresses("w", "khach", 9).unwrap().is_empty());
+    // Địa chỉ cũ mà khớp từ đầu tên máy thì không bị các dòng mới hơn đẩy ra.
+    let id = db.add_history("w", &sent("https://orders.test/1")).unwrap();
+    let first = |db: &Db| db.sent_addresses("w", "orders", 1).unwrap()[0].url.clone();
+    assert_eq!(first(&db), "https://orders.test/1");
+    db.remove_history("w", &[id]).unwrap();
+    assert_eq!(first(&db), "https://a.test/Orders?q=S%C3%A1ch");
 }

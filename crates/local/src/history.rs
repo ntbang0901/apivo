@@ -8,7 +8,7 @@ use ts_rs::TS;
 use crate::{Db, DbError, Key, now};
 
 pub(crate) use search::fold_old_rows;
-pub use search::{HistoryFilter, HistoryOutcome};
+pub use search::{HistoryFilter, HistoryOutcome, fold};
 
 /// Một lần gửi, đủ để hiện một dòng trong lịch sử.
 #[derive(Clone, Debug, PartialEq, Serialize, TS)]
@@ -70,6 +70,18 @@ pub struct NewHistory {
     pub request: Value,
     pub report: Value,
     pub body: Vec<u8>,
+}
+
+/// Một địa chỉ đã gửi, gộp mọi lần gửi giống nhau.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SentAddress {
+    pub method: String,
+    pub url: String,
+    pub item: Option<String>,
+    /// ID của lần gửi mới nhất.
+    pub last: i64,
+    pub at: i64,
+    pub times: u32,
 }
 
 const COLUMNS: &str = "id, at, item, name, method, url, status, elapsed, size, error, source, kept";
@@ -181,6 +193,39 @@ impl Db {
             report: serde_json::from_str(&report)?,
             sealed,
         }))
+    }
+
+    /// Các địa chỉ đã gửi có chứa `text`, là chữ đã qua [`fold`]. Khớp từ đầu tên máy đứng trước,
+    /// rồi tới mới gửi; lấy nhiều nhất `limit` địa chỉ.
+    pub fn sent_addresses(
+        &self,
+        workspace: &str,
+        text: &str,
+        limit: u32,
+    ) -> Result<Vec<SentAddress>, DbError> {
+        let connection = self.lock();
+        // Dòng đầu của `folded` là tên request, không phải địa chỉ.
+        let mut query = connection.prepare_cached(
+            "SELECT method, url, item, max(id), max(at), count(*)
+             FROM history INDEXED BY history_by_address
+             WHERE workspace = ?1 AND removed_at IS NULL
+               AND instr(substr(folded, instr(folded, char(10)) + 1), ?2)
+             GROUP BY method, url, item
+             ORDER BY substr(url, instr(url, '://') + 3, length(?2)) = ?2 COLLATE NOCASE DESC,
+                      max(at) DESC
+             LIMIT ?3",
+        )?;
+        let rows = query.query_map(params![workspace, text, limit], |row| {
+            Ok(SentAddress {
+                method: row.get(0)?,
+                url: row.get(1)?,
+                item: row.get(2)?,
+                last: row.get(3)?,
+                at: row.get(4)?,
+                times: row.get(5)?,
+            })
+        })?;
+        Ok(rows.collect::<Result<_, _>>()?)
     }
 
     /// `None` khi response không có body hoặc body không được lưu.

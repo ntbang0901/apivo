@@ -92,7 +92,7 @@ impl HistoryFilter {
 }
 
 /// Chữ thường và bỏ dấu. Phải cho cùng kết quả với `fold` của giao diện.
-fn fold(text: &str) -> String {
+pub fn fold(text: &str) -> String {
     let categories = CodePointMapData::<GeneralCategory>::new();
     let is_mark = |c: &char| GeneralCategoryGroup::Mark.contains(categories.get(*c));
     DecomposingNormalizerBorrowed::new_nfd()

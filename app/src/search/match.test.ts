@@ -1,9 +1,29 @@
 import { describe, expect, it } from 'vitest';
-import { fold, score } from './match';
+import { fold, score, spanOf } from './match';
 
 describe('fold', () => {
   it('bỏ dấu tiếng Việt và chữ hoa', () => {
     expect(fold('Đăng nhập Hệ Thống')).toBe('dang nhap he thong');
+  });
+});
+
+describe('spanOf', () => {
+  const found = (wanted: string, text: string) => {
+    const span = spanOf(wanted, text);
+    return span && text.slice(...span);
+  };
+
+  it('chỉ đúng chỗ khớp trong chữ gốc, dù khác hoa thường hay dấu', () => {
+    expect(found('khach', 'https://a.vn/Khách/1')).toBe('Khách');
+    expect(found('DƠN', 'https://a.vn/🦗/đơn')).toBe('đơn');
+    // Dấu đứng thành ký tự riêng thì đi theo chữ của nó.
+    expect(found('kha', 'Kha\u0301ch')).toBe('Kha\u0301');
+    expect(found('ch', 'Kha\u0301ch')).toBe('ch');
+  });
+
+  it('không khớp hoặc không tìm gì thì trả về null', () => {
+    expect(spanOf('x', 'abc')).toBeNull();
+    expect(spanOf('', 'abc')).toBeNull();
   });
 });
 

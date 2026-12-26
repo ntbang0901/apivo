@@ -1,0 +1,98 @@
+import { fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { VisibleVariable } from '@/engine/api';
+import { fakeEngine } from '../../tests/engine';
+import type { Offer } from './Suggestions';
+import { VariableField } from './VariableField';
+
+const run = vi.fn();
+const enter = vi.fn();
+const offers: Offer[] = ['Một', 'Hai'].map((name) => ({
+  key: name,
+  content: name,
+  run: () => run(name),
+}));
+const host = { name: 'host', value: 'a.test', scope: 's', scopeName: 'Shop' } as VisibleVariable;
+
+function Field() {
+  const [value, setValue] = useState('');
+  return (
+    <VariableField
+      label="Địa chỉ"
+      value={value}
+      onChange={setValue}
+      variables={[host]}
+      offers={offers}
+      onEnter={enter}
+    />
+  );
+}
+
+const input = () => screen.getByRole('combobox');
+/** jsdom chưa biết mở popover nên coi danh sách là đang ẩn. */
+const hidden = true;
+const chosen = () => screen.queryByRole('option', { selected: true, hidden })?.textContent;
+const list = () => screen.queryByRole('listbox', { hidden });
+const row = (name: string) => screen.getByText(name);
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  fakeEngine({ 'variables.dynamic': () => [] });
+  render(<Field />);
+});
+
+describe('danh sách của nơi gọi trong ô nhập', () => {
+  it('chưa vào danh sách thì Enter vẫn là việc của ô, và danh sách đóng lại', async () => {
+    await userEvent.type(input(), 'ab');
+    expect(screen.getAllByRole('option', { hidden })).toHaveLength(2);
+    expect(chosen()).toBeUndefined();
+    expect(input()).not.toHaveAttribute('aria-activedescendant');
+    await userEvent.keyboard('{Enter}');
+    expect(enter).toHaveBeenCalledOnce();
+    expect(run).not.toHaveBeenCalled();
+    expect(list()).not.toBeInTheDocument();
+  });
+
+  it('mũi tên đi vào danh sách rồi đi hết thì về lại ô nhập', async () => {
+    await userEvent.type(input(), 'ab{ArrowDown}');
+    expect(chosen()).toBe('Một');
+    await userEvent.keyboard('{ArrowDown}');
+    expect(chosen()).toBe('Hai');
+    await userEvent.keyboard('{ArrowDown}');
+    expect(chosen()).toBeUndefined();
+    await userEvent.keyboard('{ArrowUp}{Enter}');
+    expect(run).toHaveBeenCalledExactlyOnceWith('Hai');
+    expect(enter).not.toHaveBeenCalled();
+  });
+
+  it('Esc đóng, gõ tiếp thì hiện lại từ đầu', async () => {
+    await userEvent.type(input(), 'ab{ArrowDown}{Escape}');
+    expect(list()).not.toBeInTheDocument();
+    await userEvent.type(input(), 'c');
+    expect(list()).toBeInTheDocument();
+    expect(chosen()).toBeUndefined();
+  });
+
+  it('rê chuột qua một dòng không làm Enter chọn dòng đó, bấm thì mới chọn', async () => {
+    await userEvent.type(input(), 'ab');
+    fireEvent.pointerMove(row('Hai'));
+    await userEvent.keyboard('{Enter}');
+    expect(run).not.toHaveBeenCalled();
+    await userEvent.type(input(), 'c');
+    await userEvent.click(row('Hai'));
+    expect(run).toHaveBeenCalledExactlyOnceWith('Hai');
+    expect(input()).toHaveFocus();
+  });
+
+  it('đang gõ tên biến thì chỉ gợi ý biến, dòng đầu được chọn sẵn', async () => {
+    await userEvent.type(input(), 'ab{{{{ho');
+    expect(chosen()).toContain('host');
+    await userEvent.keyboard('{Enter}');
+    expect(input()).toHaveValue('ab{{host}}');
+    expect(enter).not.toHaveBeenCalled();
+    await userEvent.type(input(), '{{{{khong');
+    expect(list()).not.toBeInTheDocument();
+  });
+});

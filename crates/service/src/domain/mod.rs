@@ -3,11 +3,13 @@
 pub(crate) mod app;
 pub(crate) mod console;
 pub(crate) mod cookies;
+pub(crate) mod curl;
 pub(crate) mod history;
 pub(crate) mod import;
 pub(crate) mod item;
 pub(crate) mod request;
 pub(crate) mod response;
+pub(crate) mod suggest;
 pub(crate) mod terminal;
 pub(crate) mod text;
 pub(crate) mod trash;
@@ -21,11 +23,13 @@ pub(crate) fn routes() -> Vec<Route> {
         app::routes(),
         console::routes(),
         cookies::routes(),
+        curl::routes(),
         history::routes(),
         import::routes(),
         item::routes(),
         request::routes(),
         response::routes(),
+        suggest::routes(),
         terminal::routes(),
         text::routes(),
         trash::routes(),

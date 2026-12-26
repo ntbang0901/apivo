@@ -12,9 +12,10 @@ import {
 import type { VisibleVariable } from '@/engine/api';
 import { useDynamicVariables } from './dynamic';
 import { type Flaw, hiddenFlaw } from './flaws';
-import { Suggestions } from './Suggestions';
+import { replaceText } from './replaceText';
+import { type Offer, SuggestionRow, Suggestions } from './Suggestions';
 import { type Suggestion, suggestionsAt } from './suggest';
-import { splitTemplate, variableState } from './template';
+import { splitTemplate, typingName, variableState } from './template';
 import { VariableCard } from './VariableCard';
 import styles from './VariableField.module.css';
 import marks from './variables.module.css';
@@ -27,6 +28,11 @@ interface Props {
   variables: VisibleVariable[];
   /** Gợi ý cho cả ô, ví dụ tên các header quen thuộc. */
   suggestions?: readonly string[] | undefined;
+  /**
+   * Các dòng do nơi gọi tự tìm, hiện khi không có gợi ý biến. Lúc đầu chưa dòng nào được chọn nên
+   * Enter vẫn là `onEnter`; mũi tên xuống thì vào danh sách.
+   */
+  offers?: readonly Offer[] | undefined;
   placeholder?: string | undefined;
   /** Cho xuống dòng bằng Shift+Enter, và ô cao dần theo số dòng. */
   multiline?: boolean;
@@ -41,7 +47,7 @@ interface Props {
   autoFocus?: boolean;
   onEnter?: (() => void) | undefined;
   /** Trả về `true` khi nơi gọi đã tự xử lý chữ được dán. */
-  onPasteText?: ((text: string) => boolean) | undefined;
+  onPasteText?: ((text: string, input: HTMLTextAreaElement) => boolean) | undefined;
   onKeyDown?: ((event: KeyboardEvent<HTMLTextAreaElement>) => void) | undefined;
   className?: string | undefined;
   ref?: Ref<HTMLTextAreaElement | null>;
@@ -49,6 +55,7 @@ interface Props {
 
 const MOST_ROWS = 8;
 const HOVER_DELAY = 350;
+const NO_OFFERS: readonly Offer[] = [];
 
 interface Hovered {
   name: string;
@@ -67,6 +74,7 @@ export function VariableField({
   onChange,
   variables,
   suggestions,
+  offers = NO_OFFERS,
   placeholder,
   multiline = false,
   size = 'md',
@@ -81,12 +89,14 @@ export function VariableField({
   className,
   ref,
 }: Props) {
+  const field = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   const layer = useRef<HTMLDivElement>(null);
   const mark = useRef<HTMLSpanElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const [caret, setCaret] = useState<number | null>(null);
-  const [current, setCurrent] = useState(0);
+  /** `null` khi người dùng chưa đi vào danh sách. */
+  const [pointed, setPointed] = useState<number | null>(null);
   const [hovered, setHovered] = useState<Hovered | null>(null);
   const dynamic = useDynamicVariables();
   const list = useId();
@@ -96,13 +106,26 @@ export function VariableField({
     () => (caret === null ? [] : suggestionsAt(value, caret, { variables, dynamic, suggestions })),
     [caret, value, variables, dynamic, suggestions],
   );
-  const open = found.length > 0;
+  const isOffering = caret !== null && !found.length && !typingName(value, caret);
+  const rows: readonly Offer[] = isOffering
+    ? offers
+    : found.map((one) => ({
+        key: one.label,
+        content: <SuggestionRow {...one} />,
+        run: () => fill(one),
+      }));
+  const open = rows.length > 0;
+  const current = Math.min(pointed ?? (isOffering ? -1 : 0), rows.length - 1);
   const flaw = given === undefined && !multiline ? hiddenFlaw(value) : given;
   const close = () => setCaret(null);
 
-  const pick = ({ from, to, text }: Suggestion) => {
-    close();
+  const fill = ({ from, to, text }: Suggestion) => {
     if (input.current) replaceText(input.current, from, to, text);
+  };
+
+  const pick = ({ run }: Offer) => {
+    close();
+    run();
   };
 
   const keyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -110,6 +133,7 @@ export function VariableField({
     if (open && navigate(event)) return;
     if (event.key === 'Enter' && !(multiline && event.shiftKey)) {
       event.preventDefault();
+      close();
       onEnter?.();
       return;
     }
@@ -124,8 +148,11 @@ export function VariableField({
   /** Phím dành cho danh sách gợi ý đang mở. */
   const navigate = (event: KeyboardEvent): boolean => {
     const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
-    const chosen = found[Math.min(current, found.length - 1)];
-    if (step) setCurrent((found.length + current + step) % found.length);
+    const chosen = rows[current];
+    // Đi hết danh sách của nơi gọi thì về lại ô nhập, để Enter lại là `onEnter`.
+    const first = isOffering ? -1 : 0;
+    const places = rows.length - first;
+    if (step) setPointed(((current - first + step + places) % places) + first);
     else if ((event.key === 'Enter' || event.key === 'Tab') && chosen) pick(chosen);
     else if (event.key === 'Escape') close();
     else return false;
@@ -148,10 +175,11 @@ export function VariableField({
     }, HOVER_DELAY);
   };
 
-  const rows = multiline ? Math.min(MOST_ROWS, value.split('\n').length) : 1;
+  const lines = multiline ? Math.min(MOST_ROWS, value.split('\n').length) : 1;
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: chỉ để biết chuột rời đi, thẻ của biến cũng mở được bằng bàn phím trong bảng biến
     <div
+      ref={field}
       className={clsx(
         styles.field,
         size === 'lg' && styles.lg,
@@ -173,7 +201,7 @@ export function VariableField({
       <textarea
         ref={input}
         className={styles.input}
-        rows={rows}
+        rows={lines}
         aria-label={label}
         aria-invalid={flaw ? true : undefined}
         title={flaw?.text}
@@ -190,15 +218,16 @@ export function VariableField({
         aria-autocomplete="list"
         aria-expanded={open}
         aria-controls={open ? list : undefined}
-        aria-activedescendant={open ? `${list}-${Math.min(current, found.length - 1)}` : undefined}
+        aria-activedescendant={open && current >= 0 ? `${list}-${current}` : undefined}
         onChange={(event) => {
           const { value: next, selectionStart } = event.target;
-          setCurrent(0);
+          setPointed(null);
           setCaret(selectionStart);
           onChange(multiline ? next : next.replace(/[\r\n]+/g, ''));
         }}
         onPaste={(event) => {
-          if (onPasteText?.(event.clipboardData.getData('text/plain'))) event.preventDefault();
+          const text = event.clipboardData.getData('text/plain');
+          if (onPasteText?.(text, event.currentTarget)) event.preventDefault();
         }}
         onScroll={({ currentTarget }) => {
           if (!layer.current) return;
@@ -212,10 +241,11 @@ export function VariableField({
       {open && (
         <Suggestions
           id={list}
-          list={found}
-          current={Math.min(current, found.length - 1)}
-          anchor={() => mark.current?.getBoundingClientRect()}
-          onPoint={setCurrent}
+          list={rows}
+          current={current}
+          wide={isOffering}
+          anchor={() => (isOffering ? field : mark).current?.getBoundingClientRect()}
+          onPoint={isOffering ? undefined : setPointed}
           onPick={pick}
         />
       )}
@@ -264,13 +294,4 @@ function Marked({ text, variables, caret, mark }: MarkedProps) {
       {text.endsWith('\n') && ' '}
     </>
   );
-}
-
-/** Thay chữ như thể người dùng gõ, để vẫn hoàn tác được bằng ⌘Z. */
-function replaceText(input: HTMLTextAreaElement, from: number, to: number, text: string): void {
-  input.focus();
-  input.setSelectionRange(from, to);
-  if (document.execCommand?.('insertText', false, text)) return;
-  input.setRangeText(text, from, to, 'end');
-  input.dispatchEvent(new Event('input', { bubbles: true }));
 }

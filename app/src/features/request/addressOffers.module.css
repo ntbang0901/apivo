@@ -1,0 +1,36 @@
+.address {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  font-family: var(--font-mono);
+}
+
+.head,
+.tail,
+.source {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.head {
+  flex: 0 1000 auto;
+}
+
+.tail {
+  flex: 0 1 auto;
+  max-width: 75%;
+}
+
+.tail mark {
+  background: none;
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.source {
+  flex: none;
+  max-width: 40%;
+  color: var(--text-3);
+  font-family: var(--font);
+}

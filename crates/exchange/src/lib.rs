@@ -4,14 +4,16 @@
 //! workspace.
 
 mod bundle;
+mod curl;
 mod format;
 mod option;
 
 pub use bundle::{Bundle, Note};
+pub use curl::{CurlRequests, read_curl};
 pub use format::{Alone, Beside, Format, Source, Unreadable};
 pub use option::{Chosen, OptionKind, OptionSpec};
 
 /// Các định dạng đọc được, cái cụ thể đứng trước cái chung chung.
 pub fn formats() -> &'static [&'static dyn Format] {
-    &[]
+    &[&curl::Curl]
 }

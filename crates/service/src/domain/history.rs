@@ -163,12 +163,12 @@ struct HistoryId {
 
 /// Request của một lần gửi, đủ để gửi lại hay lưu vào collection.
 #[derive(Serialize, TS)]
-struct SentRequest {
-    entry: HistoryEntry,
+pub(crate) struct SentRequest {
+    pub entry: HistoryEntry,
     /// Như lúc bấm gửi, còn nguyên `{{biến}}`.
-    doc: RequestDoc,
+    pub doc: RequestDoc,
     /// Folder hoặc collection chứa request lúc gửi.
-    parent: Option<String>,
+    pub parent: Option<String>,
     /// `false` khi không mở được phần mã hóa, nên mật khẩu gõ thẳng trong `doc` chỉ còn là `****`.
     exact: bool,
 }
@@ -198,7 +198,11 @@ fn detail(db: &Db, space: &str, id: i64) -> Result<HistoryDetail, ApiError> {
 }
 
 async fn sent_request(ctx: Ctx, params: HistoryId) -> Result<SentRequest, ApiError> {
-    ctx.history(move |ctx, db, space| SentRequest::read(ctx, detail(db, space, params.id)?))
+    sent(&ctx, params.id).await
+}
+
+pub(crate) async fn sent(ctx: &Ctx, id: i64) -> Result<SentRequest, ApiError> {
+    ctx.history(move |ctx, db, space| SentRequest::read(ctx, detail(db, space, id)?))
         .await
 }
 

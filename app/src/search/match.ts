@@ -7,6 +7,24 @@ export function fold(text: string): string {
     .toLowerCase();
 }
 
+/** Chỗ `wanted` nằm trong `text`, dù khác hoa thường hay dấu. */
+export function spanOf(wanted: string, text: string): [from: number, to: number] | null {
+  const word = fold(wanted);
+  let folded = '';
+  /** Chữ thứ mấy của `text` cho ra chữ này của `folded`. */
+  const places: number[] = [];
+  let at = 0;
+  for (const letter of text) {
+    const plain = fold(letter);
+    folded += plain;
+    for (let count = plain.length; count > 0; count--) places.push(at);
+    at += letter.length;
+  }
+  const found = word ? folded.indexOf(word) : -1;
+  if (found < 0) return null;
+  return [places[found] ?? 0, places[found + word.length] ?? text.length];
+}
+
 /**
  * Điểm càng cao càng sát, `0` là không khớp. Mọi từ đang tìm đều phải có mặt trong tên hoặc
  * trong phần chi tiết.

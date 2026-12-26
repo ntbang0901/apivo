@@ -70,4 +70,10 @@
   margin: 0;
   color: var(--text-2);
   font-size: var(--text-sm);
+  white-space: pre-line;
+}
+
+/* Câu dài mà đứng chung hàng với nút thì bị ép thành cột chữ hẹp. */
+.below {
+  margin-top: 8px;
 }
