@@ -14,6 +14,7 @@ mod expressions;
 mod facts;
 mod history;
 mod import;
+mod import_apps;
 mod import_spec;
 mod items;
 mod known_workspaces;

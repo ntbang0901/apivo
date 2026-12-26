@@ -8,6 +8,7 @@ mod archive;
 mod diagnose;
 mod env_file;
 mod files;
+mod find;
 mod gather;
 mod git;
 mod journal;
@@ -52,6 +53,7 @@ pub(crate) fn routes() -> Vec<Route> {
         Route::new("import.apply", apply::apply),
         Route::new("import.undo", apply::undo),
         Route::new("import.close", close),
+        Route::new("import.find", find::find),
     ];
     routes.extend(env_file::routes());
     routes

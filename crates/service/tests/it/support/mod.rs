@@ -141,6 +141,7 @@ fn start(dir: &TempDir, options: Options) -> App {
     let app = App::start(options).unwrap();
     app.use_trash(dir.path().join("thung-rac"));
     app.use_aws(dir.path().join("aws"));
+    app.use_home(dir.path().join("nha"));
     app
 }
 

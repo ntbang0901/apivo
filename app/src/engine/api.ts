@@ -833,6 +833,12 @@ export type Filter = { language: FilterLanguage, text: string, };
 
 export type FilterLanguage = "jsonpath" | "jq";
 
+export type FindData = { app: OtherApp, 
+/**
+ * `false` chỉ hỏi sẽ đọc những đâu, chưa đọc gì.
+ */
+look: boolean, };
+
 export type FolderDoc = { name: string, description: string, tags: Array<string>, headers: Array<Field>, auth: AuthDoc | null, scripts: Scripts, settings: SendSettings, };
 
 export type FolderInfo = { 
@@ -874,6 +880,12 @@ export type FoundCollection = { name: string, clash: Clash | null, outline: Arra
  */
 more: number, };
 
+export type FoundData = { 
+/**
+ * Những nơi được tìm, viết gọn bằng `~` để người dùng đọc.
+ */
+searched: Array<string>, places: Array<FoundPlace>, };
+
 export type FoundEnvironment = { name: string, clash: Clash | null, variables: Array<FoundVariable>, };
 
 export type FoundGlobal = { name: string, 
@@ -881,6 +893,16 @@ export type FoundGlobal = { name: string,
  * Workspace đã có biến toàn cục cùng tên.
  */
 exists: boolean, };
+
+export type FoundPlace = { 
+/**
+ * Đường dẫn để nhập: một thư mục, hoặc file đại diện cho thư mục đó.
+ */
+path: string, shown: string, requests: number | null, 
+/**
+ * Mili giây từ 1970.
+ */
+modified: number | null, };
 
 export type FoundVariable = { name: string, 
 /**
@@ -1311,6 +1333,8 @@ summary: RunSummary | null, };
 export type OptionSpec = { id: string, } & ({ "type": "toggle", default: boolean, } | { "type": "number", default: number, max: number, } | { "type": "choice", default: string, values: Array<string>, } | { "type": "text", default: string, });
 
 export type Origin = "environment" | "collection" | "globals" | "vault";
+
+export type OtherApp = "insomnia" | "thunderClient" | "bruno";
 
 export type OutlineNode = { name: string, 
 /**
@@ -3312,6 +3336,7 @@ export interface Api {
   'history.usage': { params: Nothing; result: HistoryUsage };
   'import.apply': { params: ApplyImport; result: ImportDone };
   'import.close': { params: ImportId; result: null };
+  'import.find': { params: FindData; result: FoundData };
   'import.formats': { params: Nothing; result: Array<FormatInfo> };
   'import.options': { params: ChooseOptions; result: ImportFile };
   'import.read': { params: ReadSources; result: ImportPlan };

@@ -82,6 +82,8 @@ struct Inner {
     trash: OnceLock<PathBuf>,
     /// Thư mục dùng thay `~/.aws`.
     aws: OnceLock<PathBuf>,
+    /// Thư mục dùng thay thư mục nhà khi tìm dữ liệu của app khác.
+    home: OnceLock<PathBuf>,
 }
 
 impl App {
@@ -126,6 +128,7 @@ impl App {
             trash: std::env::var_os(TRASH)
                 .map_or_else(OnceLock::new, |dir| OnceLock::from(PathBuf::from(dir))),
             aws: OnceLock::new(),
+            home: OnceLock::new(),
         })))
     }
 
@@ -143,6 +146,17 @@ impl App {
     pub(crate) fn aws(&self) -> Option<PathBuf> {
         let own = self.0.aws.get().cloned();
         own.or_else(|| Some(std::env::home_dir()?.join(".aws")))
+    }
+
+    /// Để test không đọc dữ liệu của app khác trên máy. Chỉ có tác dụng ở lần gọi đầu.
+    pub fn use_home(&self, dir: PathBuf) {
+        let _ = self.0.home.set(dir);
+    }
+
+    /// Thư mục nhà; `true` là thư mục được chỉ định, không phải của người dùng.
+    pub(crate) fn home(&self) -> Option<(PathBuf, bool)> {
+        let given = self.0.home.get().map(|dir| (dir.clone(), true));
+        given.or_else(|| Some((std::env::home_dir()?, false)))
     }
 
     /// Gọi một phương thức. `workspace` là ID workspace mà cửa sổ gọi đang mở.
