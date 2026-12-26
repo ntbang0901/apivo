@@ -1,8 +1,8 @@
 import { useVirtualizer } from '@tanstack/react-virtual';
 import clsx from 'clsx';
 import { ArrowUp, MessagesSquare, X } from 'lucide-react';
-import { type KeyboardEvent, type ReactNode, useId, useRef, useState } from 'react';
-import type { MessageFilter, MessageRow } from '@/engine/api';
+import { type ReactNode, useId, useRef, useState } from 'react';
+import type { MessageFilter } from '@/engine/api';
 import { formatNumber, t } from '@/i18n';
 import { Safe } from '@/shell/Safe';
 import { Button, IconButton } from '@/ui/Button';
@@ -12,6 +12,7 @@ import { type Chosen, MessageBar } from './MessageBar';
 import { MessageDetail, seconds } from './MessageDetail';
 import { plainTags, RowContent } from './MessageRow';
 import styles from './Messages.module.css';
+import { useCursor } from './useCursor';
 import { ROW, useMessages } from './useMessages';
 
 interface Props {
@@ -26,13 +27,6 @@ interface Props {
   more?: MenuEntry[];
 }
 
-/** Dòng đang được chỉ tới, tính theo vị trí để tin mới không làm nó đổi. */
-interface Cursor {
-  position: number;
-  row: MessageRow | null;
-  isOpen: boolean;
-}
-
 /** Tin nhắn của một kết nối: lọc, tìm, đọc từng tin, xóa và lưu ra file. */
 export function MessageList(props: Props) {
   return (
@@ -44,8 +38,6 @@ export function MessageList(props: Props) {
 
 function Messages({ log, labels, hidden, tags = plainTags, more = [] }: Props) {
   const [chosen, setChosen] = useState<Chosen>({ text: '', side: null, label: null });
-  const [cursor, setCursor] = useState<Cursor | null>(null);
-  const [second, setSecond] = useState<Pick<Cursor, 'position' | 'row'> | null>(null);
   const box = useRef<HTMLDivElement>(null);
   const rowId = useId();
   const { text, side, label } = chosen;
@@ -60,28 +52,6 @@ function Messages({ log, labels, hidden, tags = plainTags, more = [] }: Props) {
   const { data, count } = messages;
   const total = data?.total ?? 0;
   const found = data ? data.total - data.base : 0;
-
-  // Đổi bộ lọc hay vừa xóa thì vị trí cũ chỉ vào tin khác.
-  const era = JSON.stringify(filter);
-  const [before, setBefore] = useState({ era, total });
-  if (before.era !== era || before.total !== total) {
-    setBefore({ era, total });
-    if (before.era !== era || total < before.total) {
-      setCursor(null);
-      setSecond(null);
-    }
-  }
-
-  const loaded = cursor && messages.at(cursor.position);
-  if (cursor && loaded && loaded !== cursor.row) {
-    // Xóa rồi đưa lại thì vị trí cũ thành chỗ của tin khác, mà tổng số tin không hề giảm.
-    const isSame = !cursor.row || cursor.row.seq === loaded.seq;
-    setCursor(isSame ? { ...cursor, row: loaded } : null);
-    if (!isSame) setSecond(null);
-  }
-  const current = loaded ?? cursor?.row ?? null;
-  const compared = second && (messages.at(second.position) ?? second.row);
-  const isGone = !!cursor && !!data && cursor.position < data.base;
 
   const rows = useVirtualizer({
     count,
@@ -102,50 +72,11 @@ function Messages({ log, labels, hidden, tags = plainTags, more = [] }: Props) {
     messages.onScroll();
   };
 
-  const moveTo = (position: number, isComparing = false) => {
-    if (!data || !count) return;
-    const next = Math.max(data.base, Math.min(total - 1, position));
-    const row = messages.at(next) ?? null;
-    if (cursor && isComparing) {
-      setSecond(next === cursor.position ? null : { position: next, row });
-    } else {
-      setCursor({ position: next, row, isOpen: !!cursor?.isOpen });
-      setSecond(null);
-    }
-    reveal(next);
-  };
-
-  const keyDown = (event: KeyboardEvent) => {
-    if (event.nativeEvent.isComposing) return;
-    if (event.key === 'Escape' && cursor?.isOpen) {
-      event.stopPropagation();
-      setCursor({ ...cursor, isOpen: false });
-      return;
-    }
-    if (event.key === 'Enter' && cursor) {
-      event.preventDefault();
-      setCursor({ ...cursor, isOpen: !cursor.isOpen });
-      return;
-    }
-    const step = { ArrowDown: -1, ArrowUp: 1, PageDown: -10, PageUp: 10 }[event.key];
-    const end = { Home: total - 1, End: data?.base ?? 0 }[event.key];
-    if (step === undefined && end === undefined) return;
-    event.preventDefault();
-    const from = (event.shiftKey && second) || cursor;
-    // Chưa chỉ vào đâu thì mũi tên đầu tiên chọn tin mới nhất.
-    moveTo(end ?? (from ? from.position + (step ?? 0) : total - 1), event.shiftKey);
-  };
-
-  const click = (position: number, row: MessageRow, isShift: boolean) => {
-    if (isShift && current) {
-      setSecond({ position, row });
-      return;
-    }
-    const isSame = cursor?.position === position && cursor.isOpen;
-    setCursor({ position, row, isOpen: !isSame });
-    setSecond(null);
-  };
-
+  const { cursor, second, current, compared, isGone, ...on } = useCursor({
+    messages,
+    era: JSON.stringify(filter),
+    reveal,
+  });
   const isOpen = !!cursor?.isOpen && !!current;
   return (
     <div className={styles.messages}>
@@ -186,12 +117,7 @@ function Messages({ log, labels, hidden, tags = plainTags, more = [] }: Props) {
                   time: seconds(Math.abs(compared.at - current.at)),
                 })}
               </span>
-              <IconButton
-                label={t('Thôi so giờ')}
-                icon={X}
-                size="sm"
-                onClick={() => setSecond(null)}
-              />
+              <IconButton label={t('Thôi so giờ')} icon={X} size="sm" onClick={on.stopComparing} />
             </div>
           )}
           <div className={styles.frame}>
@@ -208,7 +134,7 @@ function Messages({ log, labels, hidden, tags = plainTags, more = [] }: Props) {
               aria-multiselectable={!!second}
               aria-activedescendant={cursor ? `${rowId}-${cursor.position}` : undefined}
               className={styles.list}
-              onKeyDown={keyDown}
+              onKeyDown={on.keyDown}
               onScroll={messages.onScroll}
             >
               <div
@@ -230,7 +156,7 @@ function Messages({ log, labels, hidden, tags = plainTags, more = [] }: Props) {
                       aria-selected={isChosen}
                       className={clsx(styles.row, isChosen && styles.chosen)}
                       style={{ transform: `translateY(${start}px)` }}
-                      onClick={(event) => row && click(position, row, event.shiftKey)}
+                      onClick={(event) => row && on.click(position, row, event.shiftKey)}
                     >
                       {row && <RowContent row={row} tags={tags} />}
                       {data && position < data.base && (
@@ -259,7 +185,7 @@ function Messages({ log, labels, hidden, tags = plainTags, more = [] }: Props) {
             row={current}
             isGone={isGone}
             onClose={() => {
-              if (cursor) setCursor({ ...cursor, isOpen: false });
+              on.close();
               box.current?.focus();
             }}
           />
