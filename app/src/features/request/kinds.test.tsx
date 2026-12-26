@@ -1,11 +1,14 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { hasPlace } from '@/shell/openPlace';
 import { findCommand, isUsable, register, runCommand } from '@/shell/registry';
+import { docOf, newRequest } from '@/state/docs';
+import { isUntouched } from '@/state/drafts';
 import { newDraft, useTabs } from '@/state/tabs';
 import { fakeEngine } from '../../../tests/engine';
 import { fakeSocketKind, socket } from '../../../tests/kinds';
 import { fillWorld } from '../../../tests/world';
 import { FEATURES } from '..';
+import { otherKinds } from './otherKinds';
 
 const calls: string[] = [];
 register(...FEATURES);
@@ -46,4 +49,14 @@ describe('lệnh theo loại mục đang mở', () => {
     expect(calls).toEqual([`go ${id}`]);
     expect(hasPlace('websocket', '/headers/0/value')).toBe(true);
   });
+});
+
+it('request trống đổi sang loại khác vẫn là nháp trống', () => {
+  register({ id: 'fakeSocket', itemKinds: [fakeSocketKind(calls)] });
+  const id = newRequest();
+  const change = otherKinds(id).find((one) => one && one !== '-' && 'onSelect' in one);
+  (change as { onSelect: () => void }).onSelect();
+  const open = docOf(id);
+  expect(open?.doc.kind).toBe('websocket');
+  expect(open && isUntouched(open)).toBe(true);
 });

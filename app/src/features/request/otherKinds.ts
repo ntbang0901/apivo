@@ -1,6 +1,7 @@
 import type { Doc, RequestDoc } from '@/engine/api';
 import { t } from '@/i18n';
 import { contributions } from '@/shell/registry';
+import { blankRequest } from '@/state/blank';
 import { docOf, type OpenDoc, rewrite } from '@/state/docs';
 import { newDraft } from '@/state/tabs';
 import { nodeOf } from '@/state/tree';
@@ -37,13 +38,19 @@ function change(id: string, from: From, name: string): void {
   const open = docOf(id);
   if (open?.doc.kind !== 'request') return;
   const before = open.doc;
-  rewrite({ ...open, doc: from(before) });
+  // Request trống đổi sang loại khác vẫn là nháp trống, đóng lại thì không phải hỏi.
+  rewrite({ ...open, doc: from(before), blank: from(blankRequest()) });
   undoable(t('Đã đổi sang {name}', { name }), () => {
     const now = docOf(id);
     if (!now) return;
     // Địa chỉ, header… gõ thêm sau khi đổi vẫn được giữ.
     const { url, params, pathParams, headers, auth, description, tags } = now.doc as CommonDoc;
     const typed = { name: now.doc.name, url, params, pathParams, headers, auth, description, tags };
-    rewrite({ ...now, doc: { ...before, ...typed } });
+    const { blank: _, ...rest } = now;
+    rewrite({
+      ...rest,
+      ...(open.blank && { blank: open.blank }),
+      doc: { ...before, ...typed },
+    });
   });
 }
