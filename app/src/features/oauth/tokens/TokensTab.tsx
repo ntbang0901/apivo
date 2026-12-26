@@ -43,7 +43,7 @@ export function TokensTab() {
     return (
       <EmptyState icon={KeyRound} title={t('Chưa có token nào')}>
         {t(
-          'Token lấy bằng OAuth 2.0 hoặc bằng request đăng nhập sẽ nằm ở đây. App cất chúng trong kho mã hóa của máy này, không ghi vào file của workspace.',
+          'Token lấy bằng OAuth 2.0, request đăng nhập hoặc AWS SSO sẽ nằm ở đây. App cất chúng trong kho mã hóa của máy này, không ghi vào file của workspace.',
         )}
       </EmptyState>
     );

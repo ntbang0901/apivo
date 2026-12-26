@@ -1,5 +1,5 @@
 import { Building2, ChevronDown, Link2 } from 'lucide-react';
-import { useContext, useRef, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 import { ItemContext } from '@/editor/place';
 import type { AuthDoc, JsonValue, ProviderView } from '@/engine/api';
 import { call, errorMessage } from '@/engine/client';
@@ -97,7 +97,8 @@ export function OAuthPanel({ auth, onChange, variables, place }: AuthPanelProps)
           <TokenCard
             auth={auth}
             request={request}
-            onToken={() => auth.accessToken && onChange(withoutToken(auth))}
+            // Trong lúc chờ token thì các ô khác vẫn sửa được.
+            onToken={() => latest.current.accessToken && onChange(withoutToken(latest.current))}
           />
         )}
       </AuthParams>
@@ -117,6 +118,13 @@ function useDiscovery(
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const run = useRef(0);
+  // Câu trả lời tới khi người dùng đã sang chỗ khác thì không được sửa request nữa.
+  useEffect(
+    () => () => {
+      run.current += 1;
+    },
+    [],
+  );
   /** `typedIn` là ô chứa chính địa chỉ này, nên phải được thay kể cả khi server không khai ô đó. */
   const discover = async (address: string, typedIn?: string) => {
     const mine = ++run.current;

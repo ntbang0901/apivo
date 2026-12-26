@@ -359,12 +359,17 @@ async fn two_accounts_are_kept_and_the_chosen_one_is_sent() {
         &server,
         oauth(
             &server,
-            json!({ "grant_type": "password", "username": "an" }),
+            json!({ "grant_type": "device_code", "deviceAuthUrl": server.url("/device") }),
         ),
     );
+    let code = json!({ "device_code": "ma-kin-2", "user_code": "ABCD",
+        "verification_uri": server.url("/may"), "expires_in": 60, "interval": 1 });
+    server.reply("/device", Reply::json(&code));
+    let mut events = bench.app.events();
     for value in ["cua-an", "cua-binh"] {
         server.reply("/token", token(value));
         begin(&bench, &draft).await;
+        finished(&mut events).await;
     }
     let list = bench.call("token.list", json!({})).await;
     assert_eq!(list.as_array().unwrap().len(), 2);
@@ -378,6 +383,28 @@ async fn two_accounts_are_kept_and_the_chosen_one_is_sent() {
     bench.send(draft).await;
     let last = server.requests().pop().unwrap();
     assert_eq!(last.header("authorization"), Some("Bearer cua-an"));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_token_of_the_app_itself_replaces_the_one_before() {
+    let server = Server::start();
+    let bench = Bench::new().await;
+    // File Postman hay mang theo ô của cách lấy khác, và biến trong đó có khi không ai đặt.
+    let extra = json!({ "grant_type": "client_credentials", "authUrl": "{{trang}}", "username": "{{ai}}",
+        "authRequestParams": [{ "key": "a", "value": "{{b}}" }] });
+    let draft = draft(&server, oauth(&server, extra));
+    let status = bench
+        .call("token.status", json!({ "request": draft }))
+        .await;
+    assert_eq!(status["missing"], json!([]));
+    for value in ["m6", "m7"] {
+        server.reply("/token", token(value));
+        assert_eq!(begin(&bench, &draft).await["state"], "done");
+    }
+    let list = bench.call("token.list", json!({})).await;
+    assert_eq!(list.as_array().unwrap().len(), 1, "{list}");
+    let values = json!({ "id": list[0]["id"] });
+    assert_eq!(bench.call("token.reveal", values).await["access"], "m7");
 }
 
 #[tokio::test(flavor = "multi_thread")]

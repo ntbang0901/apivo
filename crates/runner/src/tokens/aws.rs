@@ -124,6 +124,28 @@ impl Desk {
         ))
     }
 
+    /// Làm mới phiên đang dùng. Ai cần cùng lúc thì chờ chung một lần làm mới.
+    pub async fn aws_renew(
+        &self,
+        info: TokenInfo,
+        is_enough: impl Fn(&Token) -> bool + Send + 'static,
+    ) -> Result<Token, TokenError> {
+        let portal = info.portal.clone();
+        let portal = portal.ok_or_else(|| TokenError::failed("token này không phải của AWS"))?;
+        // Như ở `obtain`: hủy giữa chừng thì phiên mới vẫn phải được cất.
+        let desk = self.clone();
+        let renewing = tokio::spawn(async move {
+            let tokens = desk.tokens.clone();
+            let renew = |saved: Option<Token>| async {
+                desk.aws_refresh(&portal, &saved.unwrap_or_default()).await
+            };
+            tokens.once(&info, is_enough, renew).await
+        });
+        renewing
+            .await
+            .map_err(|_| TokenError::failed("việc làm mới bị ngắt"))?
+    }
+
     pub async fn aws_refresh(
         &self,
         portal: &AwsPortal,
@@ -152,19 +174,8 @@ impl Desk {
             let client = token.registration.as_ref();
             token.refresh.is_some() && client.is_some_and(|client| client.is_alive(now()))
         });
-        if can_refresh {
-            // Như ở `obtain`: hủy giữa chừng thì phiên mới vẫn phải được cất.
-            let (desk, portal) = (self.clone(), portal(sso));
-            let renewing = tokio::spawn(async move {
-                let tokens = desk.tokens.clone();
-                let renew = |saved: Option<Token>| async {
-                    desk.aws_refresh(&portal, &saved.unwrap_or_default()).await
-                };
-                tokens.once(&info, is_enough, renew).await
-            });
-            if let Ok(Ok(token)) = renewing.await {
-                return Ok(token.access);
-            }
+        if can_refresh && let Ok(token) = self.aws_renew(info, is_enough).await {
+            return Ok(token.access);
         }
         match self.cli_session(sso) {
             Some(session) => Ok(session.access),

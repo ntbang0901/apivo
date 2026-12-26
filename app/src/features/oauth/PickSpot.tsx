@@ -101,6 +101,9 @@ function PickSpot({
               </label>
             ))}
             {!shown.length && <p className={styles.none}>{t('Không có giá trị nào khớp')}</p>}
+            {shown.length === SHOWN && (
+              <p className={styles.none}>{t('Còn nữa, gõ vài chữ để tìm')}</p>
+            )}
           </div>
         </>
       )}

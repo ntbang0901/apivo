@@ -11,6 +11,8 @@ const uses =
   (auth: AuthDoc) =>
     grants.includes(grantOf(auth));
 const isManaged = (auth: AuthDoc) => grantOf(auth) !== '';
+/** Implicit nhận token ngay từ trang đăng nhập, nên không có bước lấy hay làm mới nào. */
+const hasTokenStep = (auth: AuthDoc) => isManaged(auth) && grantOf(auth) !== 'implicit';
 const isPasted = (auth: AuthDoc) => !isManaged(auth);
 const inHeader = (auth: AuthDoc) => own(auth, 'addTokenTo', 'header') === 'header';
 
@@ -100,14 +102,14 @@ export const oauth2: AuthKind = {
       key: 'accessTokenUrl',
       label: () => t('Địa chỉ lấy token'),
       placeholder: 'https://login.example.com/token',
-      shown: (auth) => isManaged(auth) && grantOf(auth) !== 'implicit',
+      shown: hasTokenStep,
     },
     { key: 'clientId', label: () => 'Client ID', shown: isManaged },
     {
       key: 'clientSecret',
       label: () => 'Client secret',
       kind: 'secret',
-      shown: (auth) => isManaged(auth) && grantOf(auth) !== 'implicit',
+      shown: hasTokenStep,
     },
     { ...username, shown: uses('password_credentials') },
     { ...password, shown: uses('password_credentials') },
@@ -131,7 +133,7 @@ export const oauth2: AuthKind = {
         { value: 'body', label: () => t('Trong body') },
       ],
       advanced: true,
-      shown: (auth) => isManaged(auth) && grantOf(auth) !== 'implicit',
+      shown: hasTokenStep,
     },
     { key: 'audience', label: () => 'Audience', advanced: true, shown: isManaged },
     { key: 'resource', label: () => 'Resource', advanced: true, shown: isManaged },
@@ -167,7 +169,7 @@ export const oauth2: AuthKind = {
       label: () => t('Địa chỉ làm mới'),
       advanced: true,
       hint: () => t('Để trống thì dùng địa chỉ lấy token'),
-      shown: isManaged,
+      shown: hasTokenStep,
     },
     {
       key: 'useTokenType',
@@ -206,7 +208,7 @@ export const oauth2: AuthKind = {
       kind: 'extras',
       places: ['request_body', 'request_url', 'request_header'],
       advanced: true,
-      shown: (auth) => isManaged(auth) && grantOf(auth) !== 'implicit',
+      shown: hasTokenStep,
     },
     {
       key: 'refreshRequestParams',
@@ -214,7 +216,7 @@ export const oauth2: AuthKind = {
       kind: 'extras',
       places: ['request_body', 'request_url', 'request_header'],
       advanced: true,
-      shown: isManaged,
+      shown: hasTokenStep,
     },
   ],
 };

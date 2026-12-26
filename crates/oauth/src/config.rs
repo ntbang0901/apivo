@@ -45,6 +45,27 @@ impl Grant {
     pub fn needs_person(self) -> bool {
         !matches!(self, Self::Password | Self::ClientCredentials)
     }
+
+    /// Cách này có dùng tới tham số `name` không. File nhập vào hay mang theo cả ô của những cách khác.
+    pub fn uses(self, name: &str) -> bool {
+        match name {
+            "authUrl" | "redirect_uri" | "state" | "authRequestParams" => matches!(
+                self,
+                Self::AuthorizationCode | Self::AuthorizationCodePkce | Self::Implicit
+            ),
+            "code_verifier" | "challengeAlgorithm" => self == Self::AuthorizationCodePkce,
+            "deviceAuthUrl" => self == Self::DeviceCode,
+            "username" | "password" => self == Self::Password,
+            "accessTokenUrl"
+            | "clientSecret"
+            | "client_authentication"
+            | "tokenRequestParams"
+            | "refreshTokenUrl"
+            | "refreshRequestParams" => self != Self::Implicit,
+            "accessToken" => false,
+            _ => true,
+        }
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -234,6 +255,30 @@ mod tests {
         assert!(read(json!({ "grant_type": "" })).unwrap().is_none());
         let error = read(json!({ "grant_type": "lạ" })).unwrap_err();
         assert!(error.to_string().contains("\"lạ\""));
+    }
+
+    #[test]
+    fn each_grant_ignores_the_fields_of_the_others() {
+        let used = |grant: Grant, names: &[&str]| -> Vec<String> {
+            let names = names.iter().filter(|name| grant.uses(name));
+            names.map(|name| (*name).to_owned()).collect()
+        };
+        let names = [
+            "authUrl",
+            "accessTokenUrl",
+            "deviceAuthUrl",
+            "password",
+            "clientId",
+        ];
+        assert_eq!(
+            used(Grant::ClientCredentials, &names),
+            ["accessTokenUrl", "clientId"]
+        );
+        assert_eq!(used(Grant::Implicit, &names), ["authUrl", "clientId"]);
+        assert_eq!(
+            used(Grant::DeviceCode, &names),
+            ["accessTokenUrl", "deviceAuthUrl", "clientId"]
+        );
     }
 
     #[test]

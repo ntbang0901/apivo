@@ -274,8 +274,17 @@ async fn refresh(ctx: Ctx, params: TokenOf) -> Result<TokenView, ApiError> {
         .ok_or_else(|| ApiError::internal("không dựng được nơi lấy token"))?;
     let refused = |error: TokenError| ApiError::refused(error.to_string());
     if let Some(portal) = sealed.portal {
+        let info = TokenInfo {
+            name: view.facts.name.clone(),
+            ..TokenInfo::of_portal(portal.clone())
+        };
+        if view.active {
+            let old = sealed.token.access;
+            let renewed = desk.aws_renew(info, move |token| token.access != old).await;
+            renewed.map_err(refused)?;
+            return Ok(find(&ctx, &params.id)?.0);
+        }
         let token = desk.aws_refresh(&portal, &sealed.token).await;
-        let info = TokenInfo::of_portal(portal);
         return renew(&ctx, &row, &view.facts.name, info, &token.map_err(refused)?);
     }
     let config = sealed.config.ok_or_else(from_request)?;

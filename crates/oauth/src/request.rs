@@ -261,7 +261,7 @@ pub(crate) mod tests {
     #[test]
     fn extra_params_go_where_they_are_told() {
         let params = json!({
-            "grant_type": "password", "username": "an", "password": " mật ",
+            "grant_type": "password", "username": "an", "password": " à ",
             "accessTokenUrl": "https://a.vn/t?tenant=1&x=cu", "refreshTokenUrl": "https://a.vn/r",
             "tokenRequestParams": [
                 { "key": "username", "value": "bình", "send_as": "request_body" },
@@ -277,9 +277,18 @@ pub(crate) mod tests {
             request.url.to_string(),
             "https://a.vn/t?tenant=1&x=m%E1%BB%9Bi"
         );
+        let sent = form::decode(&body(&request));
+        let sent: Vec<_> = sent
+            .iter()
+            .map(|(name, value)| (&**name, &**value))
+            .collect();
         assert_eq!(
-            body(&request),
-            "grant_type=password&password=+m%E1%BA%ADt+&username=b%C3%ACnh"
+            sent,
+            [
+                ("grant_type", "password"),
+                ("password", " à "),
+                ("username", "bình")
+            ]
         );
         assert_eq!(request.headers.get("accept"), Some("*/*"));
         assert_eq!(request.headers.get("x-khoa"), Some("k"));

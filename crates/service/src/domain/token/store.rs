@@ -194,12 +194,18 @@ pub(crate) fn add(
 ) -> Result<TokenView, ApiError> {
     let now = s1post_local::now();
     let account = token.account();
+    // Những kiểu này luôn ra token của cùng một người, nên cái mới thay cái cũ.
+    let is_same_person = match &info.origin {
+        TokenOrigin::OAuth { grant, .. } => !grant.needs_person(),
+        TokenOrigin::Request(_) | TokenOrigin::AwsSso { .. } => true,
+    };
     let rows = app.db().tokens(workspace)?;
     let same = rows.into_iter().filter(|row| row.config == info.key);
     let mut replaced = None;
     for old in same.map(TokenView::from) {
         let is_dead = !old.facts.can_refresh && old.facts.expires_at.is_some_and(|at| at <= now);
-        if is_dead || old.facts.account.is_some() && old.facts.account == account {
+        let is_theirs = old.facts.account.is_some() && old.facts.account == account;
+        if is_same_person || is_dead || is_theirs {
             if replaced.is_none() {
                 replaced = Some(old.id);
             } else {

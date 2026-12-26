@@ -109,8 +109,8 @@ export const english: Dictionary = {
   'Chép {name}': 'Copy {name}',
   'Chưa đọc được danh sách token': "Couldn't read the tokens",
   'Chưa có token nào': 'No tokens yet',
-  'Token lấy bằng OAuth 2.0 hoặc bằng request đăng nhập sẽ nằm ở đây. App cất chúng trong kho mã hóa của máy này, không ghi vào file của workspace.':
-    "Tokens from OAuth 2.0 or a login request appear here. They're kept in this computer's encrypted store, never in workspace files.",
+  'Token lấy bằng OAuth 2.0, request đăng nhập hoặc AWS SSO sẽ nằm ở đây. App cất chúng trong kho mã hóa của máy này, không ghi vào file của workspace.':
+    "Tokens from OAuth 2.0, a login request or AWS SSO appear here. They're kept in this computer's encrypted store, never in workspace files.",
   'Xóa {count} token hết hạn': 'Delete {count} expired {count:token|tokens}',
   'Xóa token “{name}”?': 'Delete token “{name}”?',
   'Xóa {count} token?': 'Delete {count} {count:token|tokens}?',
