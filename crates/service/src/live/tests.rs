@@ -382,3 +382,19 @@ async fn changes_are_told_in_batches_without_content() {
     let quiet = tokio::time::timeout(Duration::from_millis(400), bench.events.next()).await;
     assert!(quiet.is_err(), "không còn gì đổi thì không báo nữa");
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn names_and_tags_count_towards_the_size_limit() {
+    let bench = Bench::new().await;
+    let log = bench.log();
+    let heavy = |label: &str| NewMessage {
+        tags: vec![("x".into(), "y".repeat(MAX_BYTES / 2))],
+        ..labelled(Side::Received, label, "")
+    };
+    for label in ["một", "hai", "ba"] {
+        log.push(heavy(label));
+    }
+    let page = bench.page(json!({}), 0, 10).await;
+    assert_eq!(counts(&page), (3, 2, 2));
+    assert_eq!(page["rows"][0]["label"], "ba");
+}

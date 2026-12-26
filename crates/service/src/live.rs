@@ -75,6 +75,12 @@ impl NewMessage {
     }
 }
 
+/// Tên và nhãn cũng do server đặt, nên cũng phải tính vào trần.
+fn weight(label: &str, tags: &[(String, String)], data: &[u8]) -> usize {
+    let tags = tags.iter().map(|(name, value)| name.len() + value.len());
+    label.len() + tags.sum::<usize>() + data.len()
+}
+
 #[derive(Clone, Debug)]
 struct Message {
     /// Tăng dần từ 1, không dùng lại kể cả sau khi xóa.
@@ -140,7 +146,7 @@ impl Inner {
             let Some(gone) = held.messages.pop_front() else {
                 return;
             };
-            held.bytes -= gone.data.len();
+            held.bytes -= weight(&gone.label, &gone.tags, &gone.data);
             held.dropped += 1;
             for filter in &mut self.filters {
                 filter.forget(gone.seq);
@@ -175,7 +181,7 @@ impl Log {
         let mut inner = lock(&self.0.inner);
         inner.newest += 1;
         let seq = inner.newest;
-        inner.held.bytes += message.data.len();
+        inner.held.bytes += weight(&message.label, &message.tags, &message.data);
         inner.held.messages.push_back(Message {
             seq,
             at: message.at.unwrap_or_else(now),
