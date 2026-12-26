@@ -137,11 +137,13 @@ impl Runner {
             together.clear();
         }
         let laps = match &options.picks[..] {
-            [] => (0..iterations).map(|at| (at, None)).collect(),
-            picks => picks
-                .iter()
-                .map(|pick| (pick.iteration, Some(plan::chosen(&plan, &pick.items))))
-                .collect::<Vec<_>>(),
+            [] => Laps::All(iterations),
+            picks => Laps::Some(
+                picks
+                    .iter()
+                    .map(|pick| (pick.iteration, plan::chosen(&plan, &pick.items)))
+                    .collect(),
+            ),
         };
         let session = self.session(plan, &options, listener);
         session.emit(Event::RunStarted {
@@ -207,13 +209,36 @@ async fn within(limit: Option<Duration>, run: impl Future<Output = RunEnd>) -> R
     }
 }
 
+/// Các vòng sẽ chạy. Số vòng có thể là hàng tỉ, nên không liệt kê chúng ra khi vòng nào cũng như nhau.
+pub(crate) enum Laps {
+    All(u32),
+    /// Mỗi vòng chỉ chạy những request trong danh sách của nó.
+    Some(Vec<(u32, HashSet<usize>)>),
+}
+
+impl Laps {
+    pub fn len(&self) -> usize {
+        match self {
+            Self::All(count) => *count as usize,
+            Self::Some(laps) => laps.len(),
+        }
+    }
+
+    /// Số của vòng, kèm những request được chạy khi không phải là tất cả.
+    pub fn at(&self, place: usize) -> (u32, Option<&HashSet<usize>>) {
+        match self {
+            Self::All(_) => (place as u32, None),
+            Self::Some(laps) => (laps[place].0, Some(&laps[place].1)),
+        }
+    }
+}
+
 /// Những gì đã định từ đầu và không đổi trong cả lần chạy.
 pub(crate) struct Course {
     /// Vị trí các request sẽ chạy trong mỗi vòng.
     order: Vec<usize>,
     pub iterations: u32,
-    /// Các vòng sẽ chạy. Kèm danh sách thì vòng đó chỉ chạy những request trong danh sách.
-    pub laps: Vec<(u32, Option<HashSet<usize>>)>,
+    pub laps: Laps,
     data: Vec<Scope>,
     delay: Duration,
     pub retry: Option<Retry>,
@@ -265,8 +290,7 @@ impl Run {
 
     /// Chạy trọn một vòng.
     pub async fn lap(&mut self, at: usize) {
-        let (iteration, only) = &self.course.laps[at];
-        let iteration = *iteration;
+        let (iteration, only) = self.course.laps.at(at);
         self.order.clone_from(&self.course.order);
         if let Some(only) = only {
             self.order.retain(|step| only.contains(step));

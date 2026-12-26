@@ -1,5 +1,6 @@
 use std::{
-    collections::{BTreeMap, VecDeque},
+    collections::BTreeMap,
+    iter::Peekable,
     sync::{Arc, Mutex, PoisonError},
 };
 
@@ -16,7 +17,7 @@ pub struct Ordered {
 
 struct Waiting {
     /// Các vòng theo thứ tự sẽ đưa tới. Cái đầu là vòng đang được đưa tới liền.
-    laps: VecDeque<u32>,
+    laps: Peekable<Box<dyn Iterator<Item = u32> + Send>>,
     kept: BTreeMap<u32, Lap>,
 }
 
@@ -37,11 +38,15 @@ impl Lap {
 
 impl Ordered {
     /// `laps` là các vòng sẽ chạy.
-    pub fn new(inner: Arc<dyn Listener>, laps: impl IntoIterator<Item = u32>) -> Self {
+    pub fn new(
+        inner: Arc<dyn Listener>,
+        laps: impl IntoIterator<Item = u32, IntoIter: Send + 'static>,
+    ) -> Self {
+        let laps: Box<dyn Iterator<Item = u32> + Send> = Box::new(laps.into_iter());
         Self {
             inner,
             waiting: Mutex::new(Waiting {
-                laps: laps.into_iter().collect(),
+                laps: laps.peekable(),
                 kept: BTreeMap::new(),
             }),
         }
@@ -83,7 +88,7 @@ impl Listener for Ordered {
                 own.is_over = matches!(event, Event::IterationFinished { .. });
             }
         }
-        while let Some(first) = waiting.laps.front().copied() {
+        while let Some(first) = waiting.laps.peek().copied() {
             let Some(lap) = waiting.kept.get_mut(&first) else {
                 return;
             };
@@ -92,7 +97,7 @@ impl Listener for Ordered {
                 return;
             }
             waiting.kept.remove(&first);
-            waiting.laps.pop_front();
+            waiting.laps.next();
         }
     }
 }

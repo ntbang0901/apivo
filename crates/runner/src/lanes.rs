@@ -64,7 +64,7 @@ pub(crate) async fn drive(
                 if is_over {
                     return;
                 }
-                let own = session.fork(&tools, course.laps[lap].0, None);
+                let own = session.fork(&tools, course.laps.at(lap).0, None);
                 let mut run = Run::new(own, course.clone(), start.clone());
                 run.lap(lap).await;
                 last.keep(lap, run.scopes);

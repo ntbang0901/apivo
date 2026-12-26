@@ -224,6 +224,23 @@ async fn one_broken_lap_stops_the_others() {
 }
 
 #[tokio::test]
+async fn billions_of_laps_cost_nothing_until_they_run() {
+    let server = Server::start();
+    let broken = scripted("A", "/a", &[after("pm.test('x', () => pm.expect(1).to.eql(2));")]);
+    for count in [1, 3] {
+        let run = RunOptions {
+            iterations: Some(u32::MAX),
+            parallel: threads(count),
+            stop_on_failure: true,
+            ..options(&server)
+        };
+        let ordered = Arc::new(Ordered::new(Arc::new(Plain::default()), 0..u32::MAX));
+        let outcome = go(std::slice::from_ref(&broken), run, ordered).await;
+        assert_eq!(outcome.end, RunEnd::StoppedOnFailure);
+    }
+}
+
+#[tokio::test]
 async fn chosen_neighbours_run_together_and_their_changes_are_merged() {
     let server = Server::start();
     for path in ["/1", "/2", "/3"] {
