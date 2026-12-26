@@ -5,7 +5,10 @@ use serde_json::{Value, json};
 /// JSONPath thành các bước: chữ là khóa, số là vị trí, `null` là mọi phần tử, `["id"]` là khóa `id`
 /// ở bất cứ độ sâu nào. Trống là cả body.
 pub(super) fn json(path: &str) -> Result<Vec<Value>, String> {
-    let wrong = || format!("không đọc được JSONPath {path}; viết như $.items[0].id");
+    let wrong = || match path.contains("{{") {
+        true => format!("JSONPath không nhận {{{{biến}}}}: {path}"),
+        false => format!("không đọc được JSONPath {path}; viết như $.items[0].id"),
+    };
     let mut rest = path.trim();
     rest = rest.strip_prefix('$').unwrap_or(rest);
     let mut steps = vec![];
@@ -43,7 +46,8 @@ fn dot_name(text: &str) -> Option<(&str, &str)> {
     let end = text.find(['.', '[']).unwrap_or(text.len());
     let (name, rest) = text.split_at(end);
     let name = name.trim();
-    (!name.is_empty()).then_some((name, rest))
+    // Biến không được thay trong JSONPath. Khóa có thật mang tên như vậy thì viết trong `['…']`.
+    (!name.is_empty() && !name.contains("{{")).then_some((name, rest))
 }
 
 /// Phần sau dấu `[`.
@@ -218,7 +222,7 @@ mod tests {
 
     #[test]
     fn a_broken_json_path_is_refused() {
-        for path in ["$.", "$[", "$[abc]", "$x", "$..", "$['a'"] {
+        for path in ["$.", "$[", "$[abc]", "$x", "$..", "$['a'", "$.{{a}}"] {
             assert!(json(path).is_err(), "{path}");
         }
     }

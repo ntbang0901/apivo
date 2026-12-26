@@ -114,6 +114,34 @@ async fn each_result_says_which_row_it_came_from() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn a_block_edited_by_hand_is_a_script_and_not_a_table() {
+    let bench = Bench::new().await;
+    let server = Server::start();
+    let row = json!([row("status", "", "equals", "200")]);
+    let example =
+        json!({ "id": "v1", "name": "Đủ", "response": { "status": 200, "body": "{\"a\":1}" } });
+    server.reply("/", Reply::json(&json!({ "a": 1 })));
+    let mut doc = request("Xem", server.url("/"));
+    doc["examples"] = json!([example]);
+    doc["checks"] = json!([{ "check": "example", "path": "Đủ" }]);
+    let report = bench.send(json!({ "doc": doc })).await;
+    assert_eq!(report["tests"][0]["state"], "passed", "{report}");
+    assert_eq!(report["tests"][0]["check"], true, "{report}");
+
+    // Đoạn đã xuất rồi bị sửa trong Postman.
+    let edited = format!(
+        "// s1post:checks:begin\n// s1post:checks:rows {row}\n\
+         pm.test('Mã trạng thái bằng 200', () => {{}});\n// s1post:checks:end"
+    );
+    doc["checks"] = json!([]);
+    doc["scripts"] = json!({ "afterResponse": edited });
+    let report = bench.send(json!({ "doc": doc })).await;
+    let test = &report["tests"][0];
+    assert_eq!(test["check"], false, "{report}");
+    assert_eq!(test["row"], Value::Null, "{report}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn rows_stay_with_their_level_when_names_repeat() {
     let bench = Bench::new().await;
     let server = Server::start();

@@ -14,6 +14,12 @@ const END: &str = "// s1post:checks:end";
 const ABOUT: &str =
     "// Bảng Kiểm tra của s1post viết đoạn này. Sửa tay thì nó thành script thường.";
 
+/// Script có `return` ở ngoài cùng thì thoát trước khi tới bảng, đúng lúc response hỏng nên cần kiểm
+/// tra nhất. Bọc lại thì bảng vẫn chạy. Mở đầu nằm cùng dòng với script, để lỗi vẫn chỉ đúng số dòng.
+const GUARD: &str = "/* s1post:checks:always */ try { ";
+const GUARDED: &str = "\n} finally {\n";
+const GUARD_END: &str = "\n}";
+
 /// Các hàm mà đoạn sinh ra gọi tới. Chỉ hàm nào được gọi mới được chép vào script.
 const RUNTIME: &str = include_str!("runtime.js");
 
@@ -46,7 +52,20 @@ pub(super) fn with_checks(user: &str, rows: &[CheckDoc], examples: &[ExampleDoc]
     if user.is_empty() {
         return block;
     }
+    if returns(user) {
+        return format!("{GUARD}{user}{GUARDED}{block}{GUARD_END}");
+    }
     format!("{user}\n{block}")
+}
+
+/// Chỉ tìm chữ `return`, nên `return` trong một hàm cũng tính: bọc dư thì vẫn chạy như cũ.
+fn returns(script: &str) -> bool {
+    let is_name = |c: char| c.is_alphanumeric() || matches!(c, '_' | '$' | '.');
+    script.match_indices("return").any(|(at, word)| {
+        let before = script[..at].chars().next_back();
+        let after = script[at + word.len()..].chars().next();
+        !before.is_some_and(is_name) && !after.is_some_and(is_name)
+    })
 }
 
 fn block(rows: &[CheckDoc], examples: &[ExampleDoc]) -> String {
@@ -58,20 +77,24 @@ fn block(rows: &[CheckDoc], examples: &[ExampleDoc]) -> String {
     format!("{BEGIN}\n{ABOUT}\n{ROWS}{kept}\n{code}\n{END}")
 }
 
-/// Tên các test mà đoạn do bảng sinh ra trong `source` sẽ báo, mỗi tên kèm khóa của dòng.
-pub fn reported(source: &str) -> Vec<(String, String)> {
-    if !source.contains(BEGIN) {
+/// Tên các test mà đoạn do bảng sinh ra trong `source` sẽ báo, mỗi tên kèm khóa của dòng. Đoạn đã bị
+/// sửa tay thì là script của người dùng, không thuộc bảng nào.
+pub(super) fn reported(source: &str, examples: &[ExampleDoc]) -> Vec<(String, String)> {
+    let Some((_, rows)) = split(source, examples) else {
         return vec![];
-    }
-    let kept = source
-        .lines()
-        .rev()
-        .find_map(|line| line.strip_prefix(ROWS));
-    let rows: Vec<CheckDoc> = kept
-        .and_then(|kept| serde_json::from_str(kept).ok())
-        .unwrap_or_default();
+    };
     let enabled = rows.iter().filter(|row| row.enabled);
-    enabled.map(|row| row::reported(row, &[])).collect()
+    enabled.map(|row| row::reported(row, examples)).collect()
+}
+
+/// Trong `source` có dòng nào so với ví dụ đã lưu không.
+pub(super) fn needs_examples(source: &str) -> bool {
+    kept_rows(source).is_some_and(|rows| rows.iter().any(|row| row.check == "example"))
+}
+
+fn kept_rows(block: &str) -> Option<Vec<CheckDoc>> {
+    let kept = block.lines().rev().find_map(|line| line.strip_prefix(ROWS));
+    serde_json::from_str(kept?).ok()
 }
 
 /// Tách đoạn do bảng sinh ra khỏi script. `None` khi không có đoạn nào, hoặc đoạn đó đã bị sửa tay
@@ -80,15 +103,20 @@ pub fn split(source: &str, examples: &[ExampleDoc]) -> Option<(String, Vec<Check
     let source = source.replace("\r\n", "\n");
     let start = source.rfind(BEGIN)?;
     let (user, found) = source.split_at(start);
-    if !(user.is_empty() || user.ends_with('\n')) {
-        return None;
+    let rows = kept_rows(found).filter(|rows| !rows.is_empty())?;
+    let block = block(&rows, examples);
+    let found = found.trim_end();
+    if found == block && user.is_empty() {
+        return Some((String::new(), rows));
     }
-    let kept = found.lines().find_map(|line| line.strip_prefix(ROWS))?;
-    let rows: Vec<CheckDoc> = serde_json::from_str(kept).ok()?;
-    if rows.is_empty() || found.trim_end() != block(&rows, examples) {
-        return None;
-    }
-    let user = user.strip_suffix('\n').unwrap_or(user);
+    let guarded = user
+        .strip_prefix(GUARD)
+        .and_then(|user| user.strip_suffix(GUARDED));
+    let user = match guarded {
+        Some(user) if found.strip_suffix(GUARD_END) == Some(&block) => user,
+        _ if found == block => user.strip_suffix('\n')?,
+        _ => return None,
+    };
     Some((user.to_owned(), rows))
 }
 

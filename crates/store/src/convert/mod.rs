@@ -8,8 +8,7 @@ mod request;
 mod settings;
 
 pub use check::{
-    CheckNote, describe as describe_check, reported as check_reported, script as check_script,
-    split as split_checks,
+    CheckNote, describe as describe_check, script as check_script, split as split_checks,
 };
 pub use settings::to_model as settings_to_model;
 
@@ -252,6 +251,19 @@ fn read_scripts(events: &[Event], examples: &[ExampleDoc]) -> (Scripts, Vec<Chec
     };
     scripts.after_response = user;
     (scripts, checks)
+}
+
+/// Tên các test mà bảng kiểm tra trong `events` sẽ báo, mỗi tên kèm khóa của dòng.
+pub fn check_reported(events: &[Event], responses: &[Value]) -> Vec<(String, String)> {
+    let after = events.iter().filter(|event| event.listen == Listen::Test);
+    let rows = after.flat_map(|event| {
+        let examples: Vec<ExampleDoc> = match check::needs_examples(&event.source) {
+            true => responses.iter().map(example::from_model).collect(),
+            false => vec![],
+        };
+        check::reported(&event.source, &examples)
+    });
+    rows.collect()
 }
 
 /// File cũ có thể có nhiều script cho cùng một lúc; Postman chạy lần lượt nên ghép lại là như nhau.

@@ -152,7 +152,11 @@ fn allowed(check: &str) -> Option<&'static [&'static str]> {
 
 fn call(row: &CheckDoc, examples: &[ExampleDoc]) -> Result<String, Problem> {
     let ops = allowed(&row.check).ok_or(Problem::Unknown)?;
-    let op = row.op.as_str();
+    let op = match (row.op.as_str(), ops) {
+        // Chỉ có một phép so thì file viết tay không cần nói.
+        ("", [only]) => only,
+        (op, _) => op,
+    };
     if !ops.contains(&op) {
         return Err(if op.is_empty() {
             Problem::Unfinished("chưa chọn phép so")

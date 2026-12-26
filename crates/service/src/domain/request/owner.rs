@@ -1,6 +1,6 @@
 //! Script nằm ở đâu, để bấm vào lỗi là tới đúng dòng.
 
-use s1post_model::{Collection, Event, Listen, Node};
+use s1post_model::{Collection, Node};
 use s1post_script::ScriptError;
 use s1post_store::check_reported;
 
@@ -31,17 +31,15 @@ impl Owners {
         path.push((
             collection.name.clone(),
             collection.id.clone(),
-            &collection.events[..],
+            check_reported(&collection.events, &[]),
         ));
         // Xếp theo thứ tự chạy, từ collection xuống request.
-        let checks = path.iter().rev().flat_map(|(name, id, events)| {
-            let after = events.iter().filter(|event| event.listen == Listen::Test);
-            let rows = after.flat_map(|event| check_reported(&event.source));
-            rows.map(move |(test, key)| Row {
+        let checks = path.iter().rev().flat_map(|(name, id, rows)| {
+            rows.iter().map(move |(test, key)| Row {
                 owner: name.clone(),
                 owner_id: id.clone(),
-                test,
-                key,
+                test: test.clone(),
+                key: key.clone(),
             })
         });
         Self {
@@ -107,21 +105,24 @@ impl Row {
     }
 }
 
-type Step<'a> = (String, Option<String>, &'a [Event]);
+/// Một cấp có script chạy cùng request: tên, ID, và các test mà bảng Kiểm tra của nó sẽ báo.
+type Step = (String, Option<String>, Vec<(String, String)>);
 
-fn find<'a>(nodes: &'a [Node], target: &str, path: &mut Vec<Step<'a>>) -> bool {
+fn find(nodes: &[Node], target: &str, path: &mut Vec<Step>) -> bool {
     nodes.iter().any(|node| match node {
         Node::Folder(folder) => {
             let inside = find(&folder.nodes, target, path);
             if inside {
-                path.push((folder.name.clone(), folder.id.clone(), &folder.events));
+                let rows = check_reported(&folder.events, &[]);
+                path.push((folder.name.clone(), folder.id.clone(), rows));
             }
             inside
         }
         Node::Item(item) => {
             let found = item.id.as_deref() == Some(target);
             if found {
-                path.push((item.name.clone(), item.id.clone(), &item.events));
+                let rows = check_reported(&item.events, &item.responses);
+                path.push((item.name.clone(), item.id.clone(), rows));
             }
             found
         }

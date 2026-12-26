@@ -189,6 +189,7 @@ async fn every_way_to_compare_a_json_value() {
             (json_row("$.total", "notExists", ""), "có $.total: 2"),
             (json_row("$.toString", "exists", ""), "không có"),
             (json_row("$.", "exists", ""), "không đọc được JSONPath"),
+            (json_row("$.{{a}}", "exists", ""), "không nhận {{biến}}"),
         ],
     )
     .await;
@@ -401,6 +402,8 @@ async fn a_schema_is_checked_and_says_what_is_wrong() {
         books(),
         vec![
             (row("schema", "", "matches", schema), ""),
+            // File viết tay không cần nói phép so khi chỉ có một.
+            (row("schema", "", "", schema), ""),
             (row("schema", "$.items[0]", "matches", schema), "total"),
             (
                 row("schema", "", "matches", "không phải"),
@@ -548,6 +551,41 @@ async fn checks_of_a_collection_and_folder_apply_to_every_request_inside() {
             "+ tự viết",
             "+ Mã trạng thái nhỏ hơn 300",
         ]
+    );
+}
+
+#[tokio::test]
+async fn a_script_that_returns_early_does_not_skip_the_table() {
+    let server = Server::start();
+    server.reply("/x", Reply::new(500));
+    let rows = || vec![row("status", "", "equals", "200")];
+    for script in [
+        "if (pm.response.code !== 200) return;\npm.test('tự viết', () => {});",
+        "const a = [1].map((x) => { return x; });\nreturn // hết",
+        "await 1; return;\n",
+    ] {
+        let mut doc = request(&server.url("/x"), rows());
+        doc.scripts.after_response = script.into();
+        let tree = Tree::leaf(Doc::Request(Box::new(doc)));
+        let model = collection_to_model(&tree);
+        assert_eq!(
+            run(&model).await,
+            ["- Mã trạng thái bằng 200 | nhận được 500"],
+            "{script}"
+        );
+        // Lớp bọc không lọt vào script của người dùng khi nhập lại.
+        let back = collection_from_model(&Collection::from_value(&model.to_value()).unwrap());
+        assert_eq!(
+            parts(&back),
+            [(vec![], String::new()), (rows(), script.into())]
+        );
+    }
+    let mut doc = request(&server.url("/x"), rows());
+    doc.scripts.after_response = "if (1) return;\n\nthrow new Error('x')".into();
+    let shown = collection_to_model(&Tree::leaf(Doc::Request(Box::new(doc)))).to_value();
+    assert!(
+        shown.to_string().contains("try { if (1) return;"),
+        "{shown}"
     );
 }
 
