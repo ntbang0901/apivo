@@ -187,7 +187,7 @@ pub(super) fn draft(dir: &Path) -> PathBuf {
 }
 
 /// Ghi ra file tạm rồi đổi tên, để mất điện giữa chừng không để lại file cụt.
-pub(crate) fn write(path: &Path, text: &str) -> Result<(), StoreError> {
+pub fn write(path: &Path, text: &str) -> Result<(), StoreError> {
     let draft = prepare(path, text, Flush::Now)?;
     fs::rename(&draft, path).map_err(|source| {
         let _ = fs::remove_file(&draft);

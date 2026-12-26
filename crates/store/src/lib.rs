@@ -26,11 +26,11 @@ pub use doc::{
     SendSettings, VariableDoc, picked_by_tags,
 };
 pub use file::{Parsed, file_text, kind_of, parse_file};
-pub use lint::{Finding, FindingCode, Fix, apply_fix, lint};
+pub use lint::{Finding, FindingCode, Fix, apply_fix, lint, lint_text};
 pub use merge::{Merged, merge};
 pub use pick::{Picked, picks};
 pub use tree::{Tree, id_from, new_id};
 pub use workspace::{
     Change, Entry, GLOBALS, Manifest, Place, Placed, Problem, Removed, Save, StoreError, Workspace,
-    as_yaml,
+    as_yaml, write_atomically,
 };

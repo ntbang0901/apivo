@@ -313,6 +313,8 @@ export type ChangeVaultItem = { id: string, name?: string, note?: string, domain
  */
 export type CharsetSource = "chosen" | "header" | "mark" | "content" | "default";
 
+export type CheckFile = { path: string, text: string, };
+
 export type ChooseOptions = { id: string, file: string, options: Record<string, JsonValue>, };
 
 /**
@@ -904,6 +906,8 @@ group?: string, dotenv?: DotenvChoice, };
 
 export type FileOf = { id: string, };
 
+export type FilePath = { path: string, };
+
 export type FileProblem = { message: string, line: number | null, column: number | null, path: string, };
 
 export type FileSettings = { 
@@ -913,9 +917,34 @@ export type FileSettings = {
  */
 allowOutside: boolean, };
 
+export type FileText = { path: string, text: string, 
+/**
+ * Đưa lại khi lưu, để không ghi đè lên bản mà chỗ khác vừa sửa.
+ */
+revision: string, };
+
 export type Filter = { language: FilterLanguage, text: string, };
 
 export type FilterLanguage = "jsonpath" | "jq";
+
+export type Finding = { 
+/**
+ * Tính từ thư mục workspace, dùng `/`.
+ */
+path: string, line: number | null, column: number | null, code: FindingCode, 
+/**
+ * Câu cho người dùng.
+ */
+message: string, fix: Fix | null, };
+
+export type FindingCode = "broken" | "conflictMarkers" | "unknownKey" | "duplicateId" | "missingReference" | "badFileName" | "duplicateVariable" | "syncCopy" | "secretInFile";
+
+/**
+ * Cách app tự sửa được.
+ */
+export type Fix = { "type": "newId" } | { "type": "rename", to: string, } | { "type": "dropKey", key: string, };
+
+export type FixProblem = { path: string, fix: Fix, };
 
 export type FolderDoc = { name: string, description: string, tags: Array<string>, headers: Array<Field>, auth: AuthDoc | null, scripts: Scripts, settings: SendSettings, };
 
@@ -1289,6 +1318,10 @@ export type LocalValue = { name: string,
  * `null` khi là bí mật, hoặc khi script đã xóa biến.
  */
 value: JsonValue | null, secret: boolean, removed: boolean, };
+
+export type LocateFile = { id: string, };
+
+export type LocatedFile = { path: string, };
 
 export type LoginAnswer = { login: string, 
 /**
@@ -2367,6 +2400,8 @@ export type SaveEmbedded = { path: string,
  */
 content: string, };
 
+export type SaveFile = { path: string, text: string, revision: string, };
+
 export type SaveItem = { id: string, doc: Doc, 
 /**
  * Bản đang sửa. Bỏ trống là ghi đè dù file đã đổi.
@@ -2407,6 +2442,8 @@ export type Saved = { revision: string, };
 export type SavedBody = { name: string, body: BodyDoc, };
 
 export type SavedCopy = { doc: Doc, revision: string, };
+
+export type SavedFile = { revision: string, };
 
 export type SavedTemplate = { id: string, 
 /**
@@ -3565,6 +3602,11 @@ export interface Api {
   'example.compare': { params: CompareAnswers; result: ComparedAnswers };
   'example.make': { params: MakeExample; result: MadeExample };
   'example.show': { params: ShowExample; result: SendReport };
+  'file.check': { params: CheckFile; result: Array<Finding> };
+  'file.list': { params: Nothing; result: Array<string> };
+  'file.locate': { params: LocateFile; result: LocatedFile };
+  'file.read': { params: FilePath; result: FileText };
+  'file.save': { params: SaveFile; result: SavedFile };
   'git.abort': { params: Nothing; result: null };
   'git.addRemote': { params: AddRemote; result: null };
   'git.branches': { params: Nothing; result: Array<BranchView> };
@@ -3626,6 +3668,8 @@ export interface Api {
   'login.cancel': { params: LoginOf; result: boolean };
   'login.profiles': { params: Nothing; result: Array<AwsProfileView> };
   'login.sample': { params: SampleOf; result: SampleView };
+  'problem.fix': { params: FixProblem; result: null };
+  'problem.list': { params: Nothing; result: Array<Finding> };
   'request.cancel': { params: CancelSend; result: boolean };
   'request.preview': { params: Compose; result: PreviewView };
   'request.questions': { params: Compose; result: Array<Asked> };

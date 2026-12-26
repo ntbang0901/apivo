@@ -106,32 +106,58 @@ pub fn lint(root: &Path, vault: Option<&[String]>) -> Vec<Finding> {
         if found.path == "s1post.yaml" {
             manifest(&found.path, &bytes, &mut findings);
         } else if let Some(kind) = kind_of(&found.path) {
-            match parse_file(kind, &bytes) {
-                Ok(parsed) => items.push(Item {
-                    path: found.path.clone(),
-                    text: String::from_utf8_lossy(&bytes).into_owned(),
-                    parsed,
-                    kind,
-                }),
-                Err(problem) => findings.push(broken(&found.path, &bytes, problem)),
+            match read_item(&found.path, kind, &bytes) {
+                Ok(item) => items.push(item),
+                Err(finding) => findings.push(finding),
             }
         }
     }
     names(&files, &mut findings);
     for item in &items {
-        unknown_keys(
-            &item.path,
-            &item.text,
-            item.parsed.doc.extra(),
-            &[],
-            &mut findings,
-        );
-        variables(item, &mut findings);
+        inside_item(item, &mut findings);
     }
     let ids = duplicates(&items, &mut findings);
     references::check(root, &items, &ids, vault, &mut findings);
     findings.sort_by(|a, b| (&a.path, a.line).cmp(&(&b.path, b.line)));
     findings
+}
+
+/// Soát riêng một file đang soạn. Tham chiếu và ID cần cả workspace nên không soát ở đây.
+pub fn lint_text(path: &str, text: &str) -> Vec<Finding> {
+    let mut findings = vec![];
+    let bytes = text.as_bytes();
+    if path == "s1post.yaml" {
+        manifest(path, bytes, &mut findings);
+    } else if let Some(kind) = kind_of(path) {
+        match read_item(path, kind, bytes) {
+            Ok(item) => inside_item(&item, &mut findings),
+            Err(finding) => findings.push(finding),
+        }
+    } else if (path.ends_with(".yaml") || path.ends_with(".yml"))
+        && let Err(problem) = parse::<Value>(text)
+    {
+        findings.push(broken(path, bytes, problem));
+    }
+    findings
+}
+
+fn read_item(path: &str, kind: Kind, bytes: &[u8]) -> Result<Item, Finding> {
+    match parse_file(kind, bytes) {
+        Ok(parsed) => Ok(Item {
+            path: path.to_owned(),
+            text: String::from_utf8_lossy(bytes).into_owned(),
+            parsed,
+            kind,
+        }),
+        Err(problem) => Err(broken(path, bytes, problem)),
+    }
+}
+
+/// Những gì chỉ cần đọc một file là biết.
+fn inside_item(item: &Item, findings: &mut Vec<Finding>) {
+    let extra = item.parsed.doc.extra();
+    unknown_keys(&item.path, &item.text, extra, &[], findings);
+    variables(item, findings);
 }
 
 /// Theo đúng thứ tự mà lúc đọc workspace đi qua: file mô tả, các file, rồi tới thư mục con.

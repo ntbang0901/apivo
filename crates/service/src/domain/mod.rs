@@ -9,12 +9,14 @@ pub(crate) mod cookies;
 pub(crate) mod curl;
 pub(crate) mod example;
 pub(crate) mod facts;
+pub(crate) mod file;
 pub(crate) mod git;
 pub(crate) mod history;
 pub(crate) mod import;
 pub(crate) mod item;
 pub(crate) mod login;
 pub(crate) mod preferences;
+pub(crate) mod problem;
 pub(crate) mod rename;
 pub(crate) mod request;
 pub(crate) mod response;
@@ -44,12 +46,14 @@ pub(crate) fn routes() -> Vec<Route> {
         curl::routes(),
         example::routes(),
         facts::routes(),
+        file::routes(),
         git::routes(),
         history::routes(),
         import::routes(),
         item::routes(),
         login::routes(),
         preferences::routes(),
+        problem::routes(),
         rename::routes(),
         request::routes(),
         response::routes(),

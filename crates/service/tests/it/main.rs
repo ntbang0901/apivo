@@ -20,6 +20,7 @@ mod import_spec;
 mod items;
 mod known_workspaces;
 mod links;
+mod problems;
 mod rename;
 mod report;
 mod responses;
