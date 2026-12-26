@@ -96,7 +96,7 @@ function itemEntry(node: TreeNode, nodes: Record<string, TreeNode>): Entry {
     key: node.id,
     kind: KINDS[node.kind],
     title: nameOf(node),
-    detail: [...parents.map(({ name }) => name), node.url].filter(Boolean).join(' › '),
+    detail: [...parents.map(nameOf), node.url].filter(Boolean).join(' › '),
     picture: () => <ItemIcon node={node} column />,
     action: t('Mở'),
     run: () => openItem(node.id),
