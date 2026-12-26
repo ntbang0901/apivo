@@ -199,6 +199,86 @@ async fn common_groovy_expressions_get_a_fresh_value_each_send() {
     assert_eq!(parts[3..], ["C", "${=new Date()}"], "{sent}");
 }
 
+#[tokio::test]
+async fn a_json_path_kept_in_a_property_is_read_when_the_test_runs() {
+    let property = |name: &str, value: &str| {
+        format!(
+            "<con:property><con:name>{name}</con:name><con:value>{value}</con:value></con:property>"
+        )
+    };
+    let properties = [
+        property("nameKey", "$.user.items[1]['code']"),
+        property("nameValue", "B-2"),
+        property("goneKey", "$.user.none"),
+        property("noKey", ""),
+        property("manyKey", "$.user.items[*].code"),
+    ];
+    let checks = [
+        check(
+            "JsonPath Match",
+            "<path>${#Project#nameKey}</path><content>${#Project#nameValue}</content>",
+        ),
+        check(
+            "JsonPath Existence Match",
+            "<path>${#Project#goneKey}</path><content>false</content>",
+        ),
+        check(
+            "JsonPath Match",
+            "<path>${#Project#noKey}</path><content>x</content>",
+        ),
+        check(
+            "JsonPath Match",
+            "<path>${#Project#manyKey}</path><content>x</content>",
+        ),
+    ];
+    let extra = format!("<con:properties>{}</con:properties>", properties.concat());
+    let bundle = project(&extra, &get("Đọc", "/a", &checks.concat()));
+    assert!(
+        !notes(&bundle).contains("chưa chuyển được"),
+        "{}",
+        notes(&bundle)
+    );
+    let server = Server::start();
+    server.reply(
+        "/a",
+        Reply::new(200).body(r#"{"user":{"items":[{"code":"A-1"},{"code":"B-2"}]}}"#),
+    );
+    let ran = run(bundle.collections[0].clone(), &server, vec![]).await;
+    assert_eq!(ran.errors, Vec::<String>::new());
+    let failed: Vec<&String> = ran.tests.iter().filter(|t| t.starts_with('-')).collect();
+    // Đường dẫn trả nhiều chỗ thì app không đọc được, phải đỏ chứ không được coi là đạt.
+    assert_eq!((ran.tests.len(), failed.len()), (3, 1), "{:?}", ran.tests);
+    assert!(failed[0].contains("[*]"), "{failed:?}");
+}
+
+#[tokio::test]
+async fn a_star_means_anything_only_when_the_assertion_allows_wildcards() {
+    let matched = |path: &str, content: &str, allow: bool| {
+        format!(
+            "<path>{path}</path><content>{content}</content><allowWildcards>{allow}</allowWildcards>"
+        )
+    };
+    let checks = [
+        check("JsonPath Match", &matched("$.code", "A-*(x)*", true)),
+        check("JsonPath Match", &matched("$.code", "*", false)),
+        check(
+            "JsonPath Match",
+            &matched("${#Project#where}", "${#Project#any}", true),
+        ),
+        check("XPath Match", &matched("//Response/code", "A-*", true)),
+    ];
+    let properties = "<con:properties><con:property><con:name>where</con:name><con:value>$.code</con:value></con:property>\
+        <con:property><con:name>any</con:name><con:value>*(x)*</con:value></con:property></con:properties>";
+    let bundle = project(properties, &get("Đọc", "/a", &checks.concat()));
+    let server = Server::start();
+    server.reply("/a", Reply::new(200).body(r#"{"code":"A-1 (x)\n2"}"#));
+    let ran = run(bundle.collections[0].clone(), &server, vec![]).await;
+    assert_eq!(ran.errors, Vec::<String>::new());
+    let failed: Vec<&String> = ran.tests.iter().filter(|t| t.starts_with('-')).collect();
+    assert_eq!((ran.tests.len(), failed.len()), (4, 1), "{:?}", ran.tests);
+    assert!(failed[0].contains("là *"), "{failed:?}");
+}
+
 const ENVELOPE: &str = r#"<con:interface name="I" type="wsdl" soapVersion="1_1">
 <con:operation name="ping" action="urn:ping"/></con:interface>"#;
 

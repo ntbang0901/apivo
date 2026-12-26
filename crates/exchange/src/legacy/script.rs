@@ -90,6 +90,12 @@ function xpath(text, steps) {
   );
 }";
 
+/// `*` trong giá trị mong đợi khớp chuỗi ký tự bất kỳ, kể cả xuống dòng.
+const WILDCARD: &str = "const wildcard = (pattern) => {
+  const parts = String(pattern).split('*').map((part) => part.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&'));
+  return new RegExp(`^${parts.join('[\\\\s\\\\S]*')}$`);
+};";
+
 /// So hai đoạn XML theo thẻ và chữ, không tính tiền tố, thuộc tính hay cách xuống dòng.
 const SHAPE: &str = "function shape(node) {
   if (typeof node !== 'object' || node === null) return String(node ?? '').trim();
@@ -104,6 +110,7 @@ enum Helper {
     JsonPath,
     XPath,
     Shape,
+    Wildcard,
 }
 
 /// Một script đang viết, cùng những hàm phụ nó cần.
@@ -142,6 +149,11 @@ impl Script {
     pub fn as_text(&mut self, value: &str) -> String {
         self.helpers.insert(Helper::AsText);
         format!("asText({value})")
+    }
+
+    pub fn wildcard(&mut self, pattern: &str) -> String {
+        self.helpers.insert(Helper::Wildcard);
+        format!("wildcard({pattern})")
     }
 
     /// Giá trị đầu tiên theo đường dẫn trong `source`, `undefined` khi không có.
@@ -211,6 +223,7 @@ impl Script {
             Helper::JsonPath => JSON_PATH,
             Helper::XPath => XPATH,
             Helper::Shape => SHAPE,
+            Helper::Wildcard => WILDCARD,
         });
         let mut parts: Vec<String> = helpers.map(str::to_owned).collect();
         parts.extend(self.lines);

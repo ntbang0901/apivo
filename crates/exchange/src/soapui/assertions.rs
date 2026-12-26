@@ -9,6 +9,8 @@ use crate::{
     xml::Element,
 };
 
+mod late;
+
 /// Phần một request nhận từ các assertion của nó.
 pub struct Checks<'s> {
     pub script: &'s mut Script,
@@ -90,7 +92,10 @@ impl Checks<'_> {
             }
             "JsonPath Match" | "JsonPath Existence Match" | "JsonPath Count"
             | "JsonPath RegEx Match" => self.json(kind, &field, &name),
-            "XPath Match" => self.xpath(&field("path"), &field("content"), &name),
+            "XPath Match" => {
+                let wildcards = field("allowWildcards") == "true";
+                self.xpath(&field("path"), &field("content"), wildcards, &name);
+            }
             "Response SLA" | "ResponseSLA" | "Response SLA Assertion" => {
                 if let Ok(limit) = field("SLA").trim().parse::<u64>() {
                     self.script.test(
@@ -177,6 +182,12 @@ impl Checks<'_> {
         let written = field("path");
         let path = (self.expand)(written.trim());
         let Some(steps) = paths::json_path(&path) else {
+            if path.contains("{{") && matches!(kind, "JsonPath Match" | "JsonPath Existence Match")
+            {
+                let expected = (self.expand)(field("content").trim());
+                let wildcards = field("allowWildcards") == "true";
+                return self.json_late(kind, &path, &expected, wildcards);
+            }
             self.notes.push(format!(
                 "JSONPath \"{path}\" chưa chuyển được, assertion bị bỏ"
             ));
@@ -230,16 +241,35 @@ impl Checks<'_> {
                     .ok()
                     .filter(|one| one.is_object() || one.is_array())
                     .map_or(expected, |one| one.to_string());
+                let wildcards = field("allowWildcards") == "true";
                 (
                     format!("{path} là {}", short(&expected)),
-                    format!("pm.expect({value}).to.eql({});", literal(&expected)),
+                    self.equals(&value, &expected, wildcards),
                 )
             }
         };
         self.script.test(&name(title), &check);
     }
 
-    fn xpath(&mut self, path: &str, content: &str, name: &dyn Fn(String) -> String) {
+    /// Dòng kiểm chữ `value` bằng `expected`. Với `wildcards`, `*` khớp chuỗi bất kỳ.
+    fn equals(&mut self, value: &str, expected: &str, wildcards: bool) -> String {
+        let wanted = literal(expected);
+        match wildcards && (expected.contains('*') || expected.contains("{{")) {
+            true => format!(
+                "pm.expect({value}).to.match({});",
+                self.script.wildcard(&wanted)
+            ),
+            false => format!("pm.expect({value}).to.eql({wanted});"),
+        }
+    }
+
+    fn xpath(
+        &mut self,
+        path: &str,
+        content: &str,
+        wildcards: bool,
+        name: &dyn Fn(String) -> String,
+    ) {
         let path = (self.expand)(path.trim());
         let expected = (self.expand)(content.trim());
         // Khai báo không gian tên đứng trước làm tên test dài mà không nói gì thêm.
@@ -271,9 +301,7 @@ impl Checks<'_> {
             XPathResult::Values if found.compare.is_none() => format!("({value} ?? '')"),
             _ => value,
         };
-        self.script.test(
-            &title,
-            &format!("pm.expect(String({value})).to.eql({});", literal(&expected)),
-        );
+        let check = self.equals(&format!("String({value})"), &expected, wildcards);
+        self.script.test(&title, &check);
     }
 }
