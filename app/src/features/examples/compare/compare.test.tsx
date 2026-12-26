@@ -1,0 +1,199 @@
+import { render, screen } from '@testing-library/react';
+import { userEvent } from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { BodyDifference, ComparedAnswers, HeaderDifference } from '@/engine/api';
+import { blankRequest } from '@/state/blank';
+import { recall } from '@/state/memory';
+import { useSends } from '@/state/send';
+import { openTab } from '@/state/tabs';
+import { fakeEngine } from '../../../../tests/engine';
+import { exampleOf } from '../../../../tests/examples';
+import { entryOf, reportOf } from '../../../../tests/history';
+import { fillWorld } from '../../../../tests/world';
+import { BaselineTool } from './BaselineTool';
+import { differencesOf } from './differences';
+import { sendsCompare } from './menus';
+import { suggestChoices } from './sides';
+
+vi.mock('@/state/tabs', async (original) => ({ ...(await original<object>()), openTab: vi.fn() }));
+
+const answers = (some: Partial<ComparedAnswers> = {}): ComparedAnswers => ({
+  count: 0,
+  status: null,
+  headers: [],
+  form: 'json',
+  bodyCount: 0,
+  changes: [],
+  texts: null,
+  sizes: [7, 7],
+  masked: false,
+  unread: [],
+  problem: null,
+  ...some,
+});
+const change = (some: Partial<BodyDifference>): BodyDifference => ({
+  kind: 'changed',
+  path: '',
+  pattern: '',
+  left: '1',
+  right: '2',
+  leftLine: 2,
+  rightLine: 2,
+  ...some,
+});
+const header = (some: Partial<HeaderDifference>): HeaderDifference => ({
+  name: 'X-Kho',
+  kind: 'changed',
+  left: 'a',
+  right: 'b',
+  ignored: false,
+  secret: false,
+  ...some,
+});
+const answered = (id: string, history: number | null) => ({
+  ...reportOf(id, history),
+  response: { status: 200 } as never,
+});
+
+const fill = (examples = [exampleOf('ok'), exampleOf('mốc', { baseline: true })]) => {
+  useSends.setState({ reports: {} });
+  fillWorld([
+    { id: 'kho', open: true, doc: { kind: 'request', ...blankRequest({ examples }) } },
+    { id: 'khác', doc: { kind: 'request', ...blankRequest() } },
+  ]);
+};
+
+beforeEach(() => {
+  fakeEngine();
+  fill();
+});
+
+describe('danh sách chỗ khác', () => {
+  it('mỗi chỗ thành một câu, chỗ nằm trong mảng bỏ qua được ở mọi phần tử', () => {
+    const list = differencesOf(
+      answers({
+        status: [200, 500],
+        changes: [
+          change({ path: '$.items[0].left', pattern: '$.items[*].left', left: '5', right: '4' }),
+          change({ kind: 'added', path: '$.ghi chú', pattern: '$.ghi chú', right: '"🐸"' }),
+          change({
+            kind: 'removed',
+            left: 'dòng cũ',
+            right: null,
+            leftLine: 1200,
+            rightLine: null,
+          }),
+        ],
+      }),
+    );
+    expect(list.map(({ place, words }) => `${place}: ${words}`)).toEqual([
+      'Mã trạng thái: 200 thành 500',
+      '$.items[0].left: 5 thành 4',
+      '$.ghi chú: Thêm "🐸"',
+      'Dòng 1.200: Không còn dòng cũ',
+    ]);
+    expect(list.map(({ ignores }) => ignores)).toEqual([
+      ['status'],
+      ['$.items[0].left', '$.items[*].left'],
+      ['$.ghi chú'],
+      [],
+    ]);
+  });
+
+  it('header bí mật thì chỉ báo có đổi, header bỏ qua thì không kể ra', () => {
+    const list = differencesOf(
+      answers({
+        headers: [
+          header({ name: 'Set-Cookie', left: 'sid=mot', right: 'sid=hai', secret: true }),
+          header({ name: 'Date', ignored: true }),
+        ],
+      }),
+    );
+    expect(list).toHaveLength(1);
+    expect(list[0]).toMatchObject({
+      place: 'Header Set-Cookie',
+      words: '**** thành ****',
+      ignores: ['header:Set-Cookie'],
+    });
+  });
+});
+
+describe('chọn giúp hai bên', () => {
+  const sends = [entryOf(9), entryOf(8, { status: null }), entryOf(7)];
+
+  it('mốc ở bên trái, response đang xem ở bên phải', () => {
+    useSends.setState({ reports: { kho: answered('kho', 9) } });
+    expect(suggestChoices('kho', sends)).toEqual({
+      left: { type: 'example', id: 'mốc' },
+      right: { type: 'shown' },
+    });
+  });
+
+  it('không có mốc thì so với lần gửi có response ngay trước đó', () => {
+    fill([exampleOf('ok')]);
+    useSends.setState({ reports: { kho: answered('kho', 9) } });
+    expect(suggestChoices('kho', sends).left).toMatchObject({ type: 'sent', sent: { id: 7 } });
+  });
+
+  it('chưa có gì khác để so thì để trống chứ không so một thứ với chính nó', () => {
+    fill([exampleOf('ok')]);
+    const left = { type: 'example', id: 'ok' } as const;
+    expect(suggestChoices('kho', [], { left, right: null })).toEqual({ left, right: null });
+  });
+});
+
+describe('so từ lịch sử', () => {
+  const labels = (...sends: Parameters<typeof sendsCompare>[0]) =>
+    sendsCompare(sends).map(({ label }) => label);
+
+  it('hai lần gửi của một request thì mở khung của request đó, lần cũ ở bên trái', () => {
+    const sends = [entryOf(9, { item: 'kho' }), entryOf(7, { item: 'kho' })];
+    sendsCompare(sends)[0]?.onSelect?.();
+    expect(openTab).toHaveBeenLastCalledWith({ type: 'compare', id: 'kho' });
+    expect(recall('compare kho', null)).toMatchObject({
+      left: { sent: { id: 7 } },
+      right: { sent: { id: 9 } },
+    });
+  });
+
+  it('hai request khác nhau, hay request đã xóa, vẫn so được', () => {
+    sendsCompare([entryOf(9, { item: 'kho' }), entryOf(7, { item: 'đã xóa' })])[0]?.onSelect?.();
+    expect(openTab).toHaveBeenLastCalledWith({ type: 'compare', id: 'history' });
+  });
+
+  it('lần gửi không có response, hay chọn hơn hai lần, thì không có mục so', () => {
+    expect(labels(entryOf(9), entryOf(8, { status: null }))).toEqual([]);
+    expect(labels(entryOf(9), entryOf(8), entryOf(7))).toEqual([]);
+  });
+});
+
+describe('so với mốc sau mỗi lần gửi', () => {
+  const show = (result: ComparedAnswers) => {
+    const engine = fakeEngine({ 'example.compare': () => result });
+    useSends.setState({ reports: { kho: answered('kho', 9) } });
+    render(<BaselineTool id="kho" />);
+    return engine;
+  };
+
+  it('khác thì nói khác mấy chỗ, bấm vào thì mở khung so', async () => {
+    const engine = show(answers({ count: 3 }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Khác mốc 3 chỗ' }));
+    expect(engine.paramsOf('example.compare')).toMatchObject([
+      { left: { type: 'example', example: { id: 'mốc' } }, right: { type: 'report', id: 'kho' } },
+    ]);
+    expect(openTab).toHaveBeenLastCalledWith({ type: 'compare', id: 'kho' });
+  });
+
+  it('body bị cắt bớt thì không dám nói là giống', async () => {
+    show(answers({ form: 'cut' }));
+    expect(await screen.findByRole('button', { name: 'Chưa so hết với mốc' })).toBeVisible();
+    expect(screen.queryByText('Giống mốc')).toBeNull();
+  });
+
+  it('request chưa đặt mốc thì không hỏi gì phần ruột', () => {
+    fill([exampleOf('ok')]);
+    const engine = show(answers());
+    expect(engine.calls).toEqual([]);
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+});

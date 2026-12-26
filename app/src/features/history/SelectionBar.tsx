@@ -1,5 +1,6 @@
-import { Square, X } from 'lucide-react';
+import { Ellipsis, Square, X } from 'lucide-react';
 import { t } from '@/i18n';
+import { sendMenu } from '@/shell/registry';
 import { Button, IconButton } from '@/ui/Button';
 import { Spinner } from '@/ui/Spinner';
 import { entriesOf } from './actions';
@@ -20,16 +21,18 @@ export function SelectionBar() {
   return (
     <div role="toolbar" aria-label={t('Việc với các dòng đang chọn')} className={styles.bar}>
       <span className={styles.words}>{t('{count} dòng', { count: entries.length })}</span>
-      {Object.values<Work>(worksFor(entries)).map(({ label, icon, disabled, onSelect }) => (
-        <IconButton
-          key={label}
-          label={label}
-          icon={icon}
-          size="sm"
-          disabled={disabled}
-          onClick={onSelect}
-        />
-      ))}
+      {[...sendMenu(entries), ...Object.values<Work>(worksFor(entries))].map(
+        ({ label, icon, disabled, onSelect }) => (
+          <IconButton
+            key={label}
+            label={label}
+            icon={icon ?? Ellipsis}
+            size="sm"
+            disabled={disabled}
+            onClick={onSelect}
+          />
+        ),
+      )}
       <IconButton label={t('Bỏ chọn')} icon={X} size="sm" onClick={() => select([])} />
     </div>
   );

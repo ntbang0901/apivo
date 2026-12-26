@@ -8,6 +8,11 @@
   border-radius: var(--radius);
 }
 
+.compare[data-bare] {
+  border: 0;
+  border-radius: 0;
+}
+
 .titles {
   display: grid;
   flex: none;
@@ -18,7 +23,14 @@
 }
 
 .titles span {
+  overflow: hidden;
   padding: 6px 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.titles span + span {
+  border-left: 1px solid var(--border);
 }
 
 .sides,
@@ -53,4 +65,48 @@
 .sides :global(.cm-collapsedLines) {
   background: var(--surface-2);
   color: var(--text-2);
+}
+
+/* Một cột: dòng cũ nằm trên dòng mới, nên phải phân biệt bằng dấu ở lề chứ không chỉ bằng màu. */
+.compare[data-layout='lines'] .sides :global(.cm-changedLine) {
+  background: var(--ok-soft);
+}
+
+.compare[data-layout='lines'] .sides :global(.cm-deletedChunk) {
+  padding-left: 0;
+  background: var(--error-soft);
+}
+
+.compare[data-layout='lines'] .sides :global(:is(.cm-line, .cm-deletedLine)) {
+  position: relative;
+  padding-left: 20px;
+}
+
+.compare[data-layout='lines'] .sides :global(:is(.cm-changedLine, .cm-deletedLine))::before {
+  position: absolute;
+  left: 6px;
+  color: var(--text-2);
+}
+
+.compare[data-layout='lines'] .sides :global(.cm-deletedLine)::before {
+  content: '−';
+}
+
+.compare[data-layout='lines'] .sides :global(.cm-changedLine)::before {
+  content: '+';
+}
+
+.compare[data-layout='lines'] .sides :global(.cm-changedLine .cm-changedText) {
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--ok) 26%, transparent);
+}
+
+.sides :global(.cm-line.cm-skippedLine),
+.sides :global(:is(.cm-merge-a, .cm-merge-b) .cm-line.cm-skippedLine) {
+  background: transparent;
+  opacity: 0.5;
+}
+
+.sides :global(.cm-skippedLine .cm-changedText) {
+  background: transparent;
 }

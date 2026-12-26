@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import type { HistoryEntry } from '@/engine/api';
 import { t } from '@/i18n';
+import { sendMenu } from '@/shell/registry';
 import type { MenuEntry } from '@/ui/Menu';
 import { keepSends, removeSends } from './actions';
 import { openEntry } from './open';
@@ -65,6 +66,7 @@ export function menuFor(entries: HistoryEntry[]): MenuEntry[] {
         ]
       : []),
     resend,
+    ...sendMenu(entries),
     '-',
     save,
     keep,

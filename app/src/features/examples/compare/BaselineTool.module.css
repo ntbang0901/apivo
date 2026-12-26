@@ -1,0 +1,28 @@
+.same {
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+
+.different {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+
+.unknown {
+  color: var(--text-2);
+}
+
+.number {
+  display: none;
+}
+
+/* Khung response hẹp thì chỉ còn lá cờ và số chỗ, để chỗ cho tên các mục. */
+@container (max-width: 780px) {
+  .words {
+    display: none;
+  }
+
+  .number {
+    display: inline;
+  }
+}

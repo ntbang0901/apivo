@@ -161,3 +161,66 @@ test('kết quả tìm trong ví dụ mở đúng ô của ví dụ', async ({ o
     .poll(() => page.evaluate(() => String(document.getSelection())))
     .toBe('Vừa kiểm kho');
 });
+
+test('đặt mốc, server đổi dữ liệu thì báo khác mấy chỗ, bỏ qua một chỗ thì đếm lại', async ({
+  openApp,
+  workspace,
+  server,
+}) => {
+  const request = await shop(workspace, server.url, 'Tồn kho', 'stock');
+  const page = await openApp();
+  await send(page, 'Tồn kho');
+  await button(page, 'Lưu làm ví dụ').click();
+  await button(page, 'Đặt làm mốc').click();
+  await expect(button(page, 'Giống mốc')).toBeVisible();
+
+  await page.keyboard.press('Meta+Enter');
+  await button(page, 'Khác mốc 3 chỗ').click();
+  await expect(tab(page, /So: Tồn kho/)).toHaveAttribute('aria-selected', 'true');
+  const list = page.getByRole('list', { name: 'Những chỗ khác nhau' });
+  await expect(list.getByRole('listitem')).toHaveCount(3);
+  await expect(page.getByRole('heading', { name: 'Khác nhau 3 chỗ' })).toBeVisible();
+  const left = list.getByRole('listitem').filter({ hasText: '$.items[0].left' });
+  await expect(left).toContainText('5 thành 4');
+  await left.getByRole('button', { name: /items/ }).click();
+  await expect(page.getByRole('region', { name: 'So hai bản' })).toContainText('Vừa kiểm kho');
+
+  await left.getByRole('button', { name: 'Bỏ qua chỗ này' }).click();
+  await page.getByRole('menuitem', { name: 'Bỏ qua $.items[*].left' }).click();
+  await expect(page.getByRole('heading', { name: 'Khác nhau 2 chỗ' })).toBeVisible();
+  const { doc } = await workspace.call('item.read', { id: request });
+  expect(doc.kind === 'request' && doc.examples[0]?.rules.ignored).toEqual(['$.items[*].left']);
+
+  await tab(page, /GET/).click();
+  await page.keyboard.press('Meta+Enter');
+  await expect.poll(() => server.received.length).toBe(3);
+  await expect(button(page, 'Khác mốc 2 chỗ')).toBeVisible();
+});
+
+test('chọn hai lần gửi trong lịch sử rồi so hai response', async ({
+  openApp,
+  workspace,
+  server,
+}) => {
+  await shop(workspace, server.url, 'Tồn kho', 'stock');
+  const page = await openApp();
+  await send(page, 'Tồn kho');
+  await page.keyboard.press('Meta+Enter');
+  await expect.poll(() => server.received.length).toBe(2);
+  await page.keyboard.press('Meta+Shift+y');
+  const sends = page.getByRole('listbox', { name: 'Các lần gửi', exact: true }).getByRole('option');
+  await expect(sends).toHaveCount(2);
+  await sends.first().click();
+  await sends.last().click({ modifiers: ['Meta'] });
+  await button(page, 'So hai response').click();
+  await expect(page.getByRole('heading', { name: 'Khác nhau 3 chỗ' })).toBeVisible();
+  const list = page.getByRole('list', { name: 'Những chỗ khác nhau' });
+  // Lần gửi trước nằm bên trái dù trong lịch sử nó ở dưới.
+  await expect(list).toContainText('"Vừa kiểm kho" thành "Đang bán chạy"');
+
+  await page.getByRole('radio', { name: 'Một cột' }).click();
+  await expect(page.getByRole('region', { name: 'So hai bản' })).toContainText('Đang bán chạy');
+  await button(page, 'Tới chỗ khác kế tiếp').click();
+  await button(page, 'Đổi chỗ hai bên').click();
+  await expect(list).toContainText('"Đang bán chạy" thành "Vừa kiểm kho"');
+});
