@@ -60,6 +60,20 @@ const APPS: App[] = [
     ],
     folder: true,
   },
+  {
+    name: 'SoapUI',
+    steps: () => [
+      t('SoapUI và ReadyAPI lưu mỗi project thành một file .xml. Chọn thẳng file đó.'),
+      t('Project lưu dạng thư mục (composite) thì bấm Quay lại rồi chọn cả thư mục.'),
+    ],
+  },
+  {
+    name: 'JMeter',
+    steps: () => [
+      t('Chọn file .jmx của test plan.'),
+      t('File dữ liệu mà CSV Data Set đọc thì để cạnh file .jmx để app mang theo.'),
+    ],
+  },
 ];
 
 /** Hướng dẫn mang dữ liệu từ app khác sang. Chỉ kể những app mà s1post đọc được file. */
