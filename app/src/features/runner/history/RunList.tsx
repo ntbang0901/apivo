@@ -1,14 +1,11 @@
-import clsx from 'clsx';
 import { FileUp, History, SearchX, Trash2, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import type { RunEntry } from '@/engine/api';
 import { momentOf, useToday } from '@/features/parts/days';
 import { Waiting } from '@/features/parts/Waiting';
-import { formatNumber, t } from '@/i18n';
-import { formatMs } from '@/i18n/units';
+import { t } from '@/i18n';
 import { useTree } from '@/state/tree';
 import { Button, IconButton } from '@/ui/Button';
-import { Badge } from '@/ui/Labels';
 import type { MenuEntry } from '@/ui/Menu';
 import { EmptyState } from '@/ui/Notice';
 import { Checkbox } from '@/ui/Toggle';
@@ -17,7 +14,8 @@ import { List, stepTo } from '../List';
 import { readList, useRuns } from '../runs';
 import { stopRun } from '../start';
 import { showRun } from '../tab';
-import { badOf, sourceName, stateWords } from '../words';
+import { stateWords } from '../words';
+import { Entry } from './Entry';
 import { Filters } from './Filters';
 import styles from './RunList.module.css';
 import { removeRuns } from './remove';
@@ -172,46 +170,6 @@ export function RunList({ within }: Props) {
         </div>
       )}
     </div>
-  );
-}
-
-interface EntryProps {
-  entry: RunEntry;
-  today: number;
-  /** Collection chứa thứ đã chạy, khi danh sách có nhiều collection. */
-  inside: string | null;
-}
-
-function Entry({ entry, today, inside }: EntryProps) {
-  const { name, at, counts, elapsed, environmentName, source, state } = entry;
-  const { label, tone, icon: Icon } = stateWords(entry);
-  const collection = useTree(({ nodes }) => (inside ? nodes[inside]?.name : undefined));
-  const bad = badOf(counts);
-  const about = [
-    momentOf(at, today),
-    environmentName,
-    collection !== name && collection,
-    source !== 'app' && sourceName(source),
-  ];
-  return (
-    <>
-      <Icon size={16} role="img" aria-label={label} className={clsx(styles.icon, styles[tone])} />
-      <span className={styles.main}>
-        <span className={styles.name}>{name}</span>
-        <span className={styles.about}>{about.filter(Boolean).join(' · ')}</span>
-      </span>
-      {state !== 'completed' && <Badge tone={tone}>{label}</Badge>}
-      {bad > 0 && (
-        <span className={styles.bad}>{t('{count} hỏng', { count: formatNumber(bad) })}</span>
-      )}
-      <span className={styles.number}>
-        {t('{passed}/{total} đạt', {
-          passed: formatNumber(counts.passed),
-          total: formatNumber(counts.planned),
-        })}
-      </span>
-      <span className={styles.number}>{state !== 'running' && formatMs(elapsed)}</span>
-    </>
   );
 }
 

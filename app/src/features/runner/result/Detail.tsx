@@ -23,7 +23,7 @@ import { outcomeWords } from '../words';
 import styles from './Detail.module.css';
 import { Log } from './Log';
 import { changeLook } from './look';
-import { openRequest, rowMenu } from './RowList';
+import { openRequest, rowMenu } from './rowActions';
 
 interface Props {
   tab: string;

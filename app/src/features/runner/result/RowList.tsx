@@ -1,20 +1,17 @@
 import clsx from 'clsx';
-import { ChevronRight, Copy, Folder, FolderOpen, RotateCw } from 'lucide-react';
+import { Folder, RotateCw } from 'lucide-react';
 import { useMemo } from 'react';
-import type { RunItemInfo, RunRow } from '@/engine/api';
-import { formatNumber, t } from '@/i18n';
-import { formatBytes } from '@/i18n/units';
-import { openItem } from '@/state/tabs';
-import { nodeOf } from '@/state/tree';
-import { copyText } from '@/ui/copy';
-import { Badge, MethodLabel, StatusBadge } from '@/ui/Labels';
+import type { RunItemInfo } from '@/engine/api';
+import { t } from '@/i18n';
 import type { MenuEntry } from '@/ui/Menu';
 import { List, stepTo } from '../List';
 import type { Loaded } from '../runs';
 import { canRunAgain, runAgain } from '../start';
-import { outcomeWords, problemText, roughMs } from '../words';
+import { outcomeWords } from '../words';
 import { changeLook, select, useLook } from './look';
+import { Lap, lapName, Row } from './Row';
 import styles from './RowList.module.css';
+import { openRequest, rowMenu } from './rowActions';
 import { type Line, type lapsOf, linesOf, openByDefault } from './rows';
 
 interface Props {
@@ -139,33 +136,6 @@ export function RowList({ tab, loaded, laps }: Props) {
 const allLaps = (laps: Props['laps'], open: boolean) =>
   Object.fromEntries([...laps.keys()].map((lap) => [lap, open]));
 
-export function openRequest(items: RunItemInfo[], { item }: RunRow): void {
-  const node = nodeOf(items[item]?.id);
-  if (node) openItem(node.id);
-}
-
-export function rowMenu(tab: string, loaded: Loaded, row: RunRow): MenuEntry[] {
-  const node = nodeOf(loaded.items[row.item]?.id);
-  return [
-    node && {
-      label: t('Mở request'),
-      icon: FolderOpen,
-      onSelect: () => openItem(node.id),
-    },
-    canRunAgain(loaded) && {
-      label: t('Chạy lại dòng này'),
-      icon: RotateCw,
-      shortcut: 'R',
-      onSelect: () => void runAgain(tab, loaded, [row]),
-    },
-    row.problem !== null && {
-      label: t('Chép lỗi'),
-      icon: Copy,
-      onSelect: () => void copyText(row.problem ?? ''),
-    },
-  ];
-}
-
 function wordsOf(line: Line, items: RunItemInfo[]): string {
   if (line.type === 'folder') return line.name;
   if (line.type === 'lap') return lapName(line);
@@ -173,62 +143,4 @@ function wordsOf(line: Line, items: RunItemInfo[]): string {
   return [outcomeWords(outcome).label, items[item]?.name, status, problem]
     .filter(Boolean)
     .join(', ');
-}
-
-const lapName = ({ iteration }: { iteration: number }) =>
-  t('Vòng {number}', { number: iteration + 1 });
-
-function Lap({ line }: { line: Extract<Line, { type: 'lap' }> }) {
-  return (
-    <>
-      <ChevronRight
-        size={13}
-        aria-hidden
-        className={clsx(styles.arrow, line.open && styles.open)}
-      />
-      <span className={styles.name}>{lapName(line)}</span>
-      {line.bad > 0 && (
-        <span className={styles.bad}>{t('{count} hỏng', { count: formatNumber(line.bad) })}</span>
-      )}
-      <span className={styles.fact}>
-        {t('{count} request', { count: formatNumber(line.count) })}
-      </span>
-    </>
-  );
-}
-
-function Row({ row, item }: { row: RunRow; item: RunItemInfo | undefined }) {
-  const { outcome, status, elapsed, size, passed, tests, attempt, problem, warnings } = row;
-  const { icon: Icon, label, tone } = outcomeWords(outcome);
-  return (
-    <>
-      <Icon size={14} role="img" aria-label={label} className={clsx(styles.icon, styles[tone])} />
-      <MethodLabel method={item?.method ?? 'GET'} short column />
-      <span className={styles.title}>
-        <span className={styles.own}>{item?.name}</span>
-        {problem && <span className={styles.problem}>{problemText(row)}</span>}
-      </span>
-      {attempt > 1 && (
-        <Badge tone="warn" title={t('Phải gửi {count} lần', { count: attempt })}>
-          {t('lần {count}', { count: attempt })}
-        </Badge>
-      )}
-      {warnings > 0 && (
-        <Badge tone="warn" title={t('{count} cảnh báo', { count: warnings })}>
-          !
-        </Badge>
-      )}
-      {tests > 0 && (
-        <span
-          className={clsx(styles.tests, passed < tests && styles.error)}
-          title={t('{passed} trong {total} phép kiểm tra đạt', { passed, total: tests })}
-        >
-          {passed}/{tests}
-        </span>
-      )}
-      {status !== null && <StatusBadge status={status} />}
-      <span className={styles.time}>{status === null ? '' : roughMs(elapsed)}</span>
-      <span className={styles.size}>{status === null ? '' : formatBytes(size)}</span>
-    </>
-  );
 }

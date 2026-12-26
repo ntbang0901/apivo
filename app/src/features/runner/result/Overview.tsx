@@ -1,16 +1,14 @@
-import { ArrowUpRight } from 'lucide-react';
-import type { ReactNode } from 'react';
-import type { RunCertificate, RunComparison, RunRow, RunSummary } from '@/engine/api';
-import { momentOf, useToday } from '@/features/parts/days';
+import type { RunCertificate, RunRow, RunSummary } from '@/engine/api';
 import { formatDate, formatNumber, t } from '@/i18n';
 import { formatBytes, formatMs } from '@/i18n/units';
 import { useTree } from '@/state/tree';
-import { Button } from '@/ui/Button';
 import { MethodLabel } from '@/ui/Labels';
 import { Banner } from '@/ui/Notice';
 import type { Loaded } from '../runs';
 import { problemText, sourceName } from '../words';
-import { changeLook, select, useLook } from './look';
+import { Block } from './Block';
+import { Compared } from './Compared';
+import { select, useLook } from './look';
 import styles from './Overview.module.css';
 import { TimeChart } from './TimeChart';
 
@@ -28,64 +26,6 @@ export function Overview({ loaded }: { loaded: Loaded }) {
       {summary?.slowest.length ? <Slowest loaded={loaded} seqs={summary.slowest} /> : null}
       <Facts loaded={loaded} />
     </section>
-  );
-}
-
-function Block({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className={styles.block}>
-      <h3 className={styles.title}>{title}</h3>
-      {children}
-    </section>
-  );
-}
-
-function Compared({ loaded, comparison }: { loaded: Loaded; comparison: RunComparison }) {
-  const today = useToday();
-  const { other, broken, fixed, slower } = comparison;
-  const { entry, items } = loaded;
-  const show = (filter: 'broken' | 'fixed') => changeLook(entry.id, { filter, query: '' });
-  const isSame = !broken.length && !fixed.length && !slower.length;
-  return (
-    <Block title={t('So với lần {when}', { when: momentOf(other.at, today) })}>
-      {isSame && (
-        <p className={styles.quiet}>{t('Không có gì khác: vẫn những dòng đó đạt và hỏng.')}</p>
-      )}
-      {(broken.length > 0 || fixed.length > 0) && (
-        <div className={styles.changes}>
-          {broken.length > 0 && (
-            <Button size="sm" onClick={() => show('broken')}>
-              <span className={styles.worse}>
-                {t('{count} dòng mới hỏng', { count: formatNumber(broken.length) })}
-              </span>
-            </Button>
-          )}
-          {fixed.length > 0 && (
-            <Button size="sm" onClick={() => show('fixed')}>
-              <span className={styles.better}>
-                {t('{count} dòng mới hết hỏng', { count: formatNumber(fixed.length) })}
-              </span>
-            </Button>
-          )}
-        </div>
-      )}
-      {slower.length > 0 && (
-        <ul className={styles.list} aria-label={t('Chậm đi nhiều')}>
-          {slower.slice(0, 5).map(({ item, before, now }) => (
-            <li key={item} className={styles.slower}>
-              <ArrowUpRight size={13} aria-hidden className={styles.worse} />
-              <span className={styles.name}>{items[item]?.name}</span>
-              <span className={styles.number}>
-                {t('chậm đi, {before} thành {now}', {
-                  before: formatMs(before),
-                  now: formatMs(now),
-                })}
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
-    </Block>
   );
 }
 
