@@ -6,6 +6,7 @@ use std::{
 };
 
 use s1post_git::{FileStatus, Status};
+use s1post_runner::Redactor;
 use s1post_store::{
     Doc, Kind, Parsed, PartChange, PartChangeKind, diff, id_from, kind_of, parse_file,
 };
@@ -13,7 +14,12 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use super::{Repo, is_own, with_repo};
-use crate::{ApiError, ctx::Ctx, domain::compare, route::Route};
+use crate::{
+    ApiError,
+    ctx::Ctx,
+    domain::{compare, file::is_env},
+    route::Route,
+};
 
 pub(super) fn routes() -> Vec<Route> {
     vec![Route::new("git.diff", show)]
@@ -411,7 +417,13 @@ async fn show(ctx: Ctx, params: ShowChange) -> Result<ShownChange, ApiError> {
         let (old, new) = if yaml && !item.change.broken {
             (old.unwrap_or_default(), new.unwrap_or_default())
         } else {
-            raw(&repo, &item)?
+            let (old, new) = raw(&repo, &item)?;
+            let mut cover = |text: String| {
+                let covered = Redactor::new().body(&text);
+                hidden |= covered != text;
+                if params.reveal { text } else { covered }
+            };
+            (cover(old), cover(new))
         };
         Ok(ShownChange {
             change: item.change,
@@ -427,6 +439,11 @@ async fn show(ctx: Ctx, params: ShowChange) -> Result<ShownChange, ApiError> {
 /// Chữ trong file, cho những thứ không so theo nghĩa được.
 fn raw(repo: &Repo, item: &Item) -> Result<(String, String), ApiError> {
     let path = &item.change.paths[0];
+    if item.change.paths.iter().any(|path| is_env(path)) {
+        return Err(ApiError::refused(
+            "file .env thường chứa khóa bí mật nên app không hiện nội dung của nó",
+        ));
+    }
     let old_path = item.change.paths.last().unwrap_or(path);
     let old = repo
         .git

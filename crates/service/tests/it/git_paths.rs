@@ -203,6 +203,34 @@ async fn discarding_leaves_no_trace_of_the_copy_in_the_history() {
 }
 
 #[tokio::test]
+async fn a_file_that_holds_keys_is_not_shown_and_other_text_is_covered() {
+    let kit = Kit::new().await;
+    kit.committed().await;
+    let root = kit.bench.root();
+    fs::write(root.join(".gitignore"), "x\n").unwrap();
+    fs::write(root.join(".env"), "KHOA=khong-duoc-hien\n").unwrap();
+    fs::write(
+        root.join("cau-hinh.json"),
+        "{\"password\": \"sieu-bi-mat-1\"}\n",
+    )
+    .unwrap();
+    let refused = kit
+        .bench
+        .fails("git.diff", json!({ "key": ".env", "reveal": false }))
+        .await;
+    assert!(!refused.message.contains("khong-duoc-hien"), "{refused}");
+    let shown = |reveal: bool| {
+        let params = json!({ "key": "cau-hinh.json", "reveal": reveal });
+        kit.bench.call("git.diff", params)
+    };
+    let covered = shown(false).await;
+    assert!(!covered.to_string().contains("sieu-bi-mat-1"), "{covered}");
+    assert_eq!(covered["hidden"], true);
+    let open = shown(true).await;
+    assert!(open.to_string().contains("sieu-bi-mat-1"), "{open}");
+}
+
+#[tokio::test]
 async fn a_very_large_first_commit_goes_through() {
     let kit = Kit::new().await;
     kit.bench.call("git.init", json!({})).await;

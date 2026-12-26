@@ -53,7 +53,8 @@ fn revision(bytes: &[u8]) -> String {
 }
 
 /// File `.env` là chỗ người ta để khóa bí mật, nên app không hiện nội dung của nó.
-fn is_env(name: &str) -> bool {
+pub(crate) fn is_env(path: &str) -> bool {
+    let name = path.rsplit('/').next().unwrap_or(path);
     name.to_lowercase().starts_with(".env")
 }
 
