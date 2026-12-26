@@ -88,6 +88,10 @@ test('lấy token hỏng thì lý do hiện ngay dưới nút', async () => {
   await userEvent.click(get);
   expect(await screen.findByText('Nhà cung cấp trả lỗi invalid_client')).toBeVisible();
   expect(get).toBeEnabled();
+
+  await userEvent.click(screen.getByRole('combobox', { name: 'Cách lấy token' }));
+  await userEvent.click(await screen.findByRole('option', { name: /Password/ }));
+  expect(screen.queryByText('Nhà cung cấp trả lỗi invalid_client')).toBeNull();
 });
 
 test('nhiều token thì chọn cái khác ngay tại chỗ', async () => {

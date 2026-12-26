@@ -29,7 +29,9 @@ interface Props {
 export function TokenCard({ auth, request, onToken }: Props) {
   const { status, problem } = useTokenStatus(request);
   const [login, setLogin] = useState<string | null>(null);
-  const [failure, setFailure] = useState<string | null>(null);
+  /** Lỗi của cách lấy cũ không còn đúng khi người dùng đã sửa các ô. */
+  const asked = JSON.stringify(auth);
+  const [failure, setFailure] = useState<{ asked: string; reason: string } | null>(null);
   const isPersonal = needsPerson(auth);
   const start = async () => {
     const id = crypto.randomUUID();
@@ -37,7 +39,7 @@ export function TokenCard({ auth, request, onToken }: Props) {
     setFailure(null);
     const { state, error } = await logIn(request, id);
     setLogin(null);
-    if (state === 'failed') setFailure(error ?? t('Không rõ lý do'));
+    if (state === 'failed') setFailure({ asked, reason: error ?? t('Không rõ lý do') });
     if (state !== 'done') return;
     onToken?.();
     toast(words.done(), { kind: 'ok' });
@@ -74,7 +76,9 @@ export function TokenCard({ auth, request, onToken }: Props) {
           </span>
         )}
         <div className={styles.actions}>
-          {token?.canRefresh && !login && <Refresh token={token} onFail={setFailure} />}
+          {token?.canRefresh && !login && (
+            <Refresh token={token} onStart={() => setFailure(null)} />
+          )}
           {/* Profile chưa dùng được thì đăng nhập cũng không giúp gì. */}
           {!(why && isFromProfile(auth)) && (
             <Button
@@ -97,9 +101,9 @@ export function TokenCard({ auth, request, onToken }: Props) {
         </div>
       </div>
       {token && why && <p className={styles.why}>{why}</p>}
-      {failure && (
+      {failure?.asked === asked && (
         <Banner kind="error">
-          <span className="selectable">{sentence(failure)}</span>
+          <span className="selectable">{sentence(failure.reason)}</span>
         </Banner>
       )}
     </section>
@@ -149,11 +153,11 @@ function InUse({ token }: { token: TokenView }) {
   );
 }
 
-function Refresh({ token, onFail }: { token: TokenView; onFail: (why: string | null) => void }) {
+function Refresh({ token, onStart }: { token: TokenView; onStart: () => void }) {
   const [busy, setBusy] = useState(false);
   const refresh = async () => {
     setBusy(true);
-    onFail(null);
+    onStart();
     const renewed = await attempt(t('Chưa làm mới được token'), () =>
       call('token.refresh', { id: token.id }),
     );
