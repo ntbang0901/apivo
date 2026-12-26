@@ -5,7 +5,7 @@ use std::collections::HashSet;
 
 use s1post_core::{Variable, value_to_text};
 use s1post_model::Collection;
-use s1post_store::{VariableDoc, scope_from_environment};
+use s1post_store::{GLOBALS, VariableDoc, scope_from_environment};
 use serde_json::{Map, Value};
 
 use super::{PRIVATE, PUBLIC};
@@ -24,6 +24,8 @@ pub(super) struct Variables {
     heads: Vec<String>,
     public: Map<String, Value>,
     private: Map<String, Value>,
+    /// Id của những nơi có giá trị nằm trong file env.
+    filed: Vec<String>,
 }
 
 impl Variables {
@@ -53,6 +55,12 @@ impl Variables {
         });
         let globals: Vec<Variable> = globals.collect();
 
+        let mut filed = vec![];
+        let mut note_filed = |id: &str| {
+            if !filed.iter().any(|old| old == id) {
+                filed.push(id.to_owned());
+            }
+        };
         let mut shared = Map::new();
         let mut secrets = Map::new();
         let mut heads = vec![];
@@ -60,26 +68,31 @@ impl Variables {
         let scopes = collections
             .iter()
             .chain(collections.is_empty().then_some(&none));
-        for collection in scopes {
+        for (index, collection) in scopes.enumerate() {
+            let id = export.collections.get(index).map(|tree| tree.id.as_str());
             let mut head = String::new();
             // Biến của collection thắng biến toàn cục cùng tên.
-            let mut seen: Vec<&Variable> = vec![];
-            for variable in globals.iter().chain(&collection.variables) {
+            let mut seen: Vec<(&str, &Variable)> = vec![];
+            let own = id.into_iter();
+            let own = own.flat_map(|id| collection.variables.iter().map(move |one| (id, one)));
+            for (from, variable) in globals.iter().map(|one| (GLOBALS, one)).chain(own) {
                 if variable.disabled {
                     continue;
                 }
-                match seen.iter_mut().find(|old| old.key == variable.key) {
-                    Some(old) => *old = variable,
-                    None => seen.push(variable),
+                match seen.iter_mut().find(|(_, old)| old.key == variable.key) {
+                    Some(old) => *old = (from, variable),
+                    None => seen.push((from, variable)),
                 }
             }
-            for variable in seen {
+            for (from, variable) in seen {
                 let (name, value) = (variable.key.clone(), value_to_text(&variable.value));
                 if variable.kind.as_deref() == Some("secret") {
+                    note_filed(from);
                     secrets.insert(name, value.into());
                 } else if inline && fits_a_line(&name, &value) && !taken.contains(name.as_str()) {
                     head += &format!("@{name} = {value}\n");
                 } else {
+                    note_filed(from);
                     shared.insert(name, value.into());
                 }
             }
@@ -91,6 +104,11 @@ impl Variables {
 
         let mut public = Map::new();
         let mut private = Map::new();
+        for ((environment, _, _), (_, values)) in flattened(export).iter().zip(&environments) {
+            if values.iter().any(|variable| !variable.disabled) {
+                note_filed(&environment.id);
+            }
+        }
         for (name, values) in &environments {
             let mut open = shared.clone();
             let mut closed = secrets.clone();
@@ -118,7 +136,12 @@ impl Variables {
             heads,
             public,
             private,
+            filed,
         }
+    }
+
+    pub fn filed(&self) -> &[String] {
+        &self.filed
     }
 
     pub fn head(&self, collection: usize) -> &str {

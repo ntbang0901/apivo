@@ -8,7 +8,9 @@ mod variables;
 use s1post_model::{Collection, Folder, Node};
 use s1post_store::{Doc, GLOBALS, collection_to_model};
 
-use super::{Export, OutFile, Output, Writer, environments::flattened, names::Names};
+use super::{
+    Export, Omission, OmissionNote, OutFile, Output, Writer, environments::flattened, names::Names,
+};
 use crate::{Chosen, OptionKind, OptionSpec};
 use request::Inherited;
 use variables::Variables;
@@ -85,8 +87,15 @@ impl Writer for Http {
             pages.add(group, variables.head(index));
         }
         let mut files = pages.files;
-        files.extend(variables.files()?);
+        let env_files = variables.files()?;
         let mut omissions = vec![];
+        if !env_files.is_empty() {
+            omissions.extend(variables.filed().iter().map(|item| Omission {
+                item: item.clone(),
+                note: OmissionNote::RestClientSkipsEnvFiles,
+            }));
+        }
+        files.extend(env_files);
         for tree in &export.collections {
             omissions::of_tree(tree, &mut omissions);
         }

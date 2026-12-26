@@ -254,6 +254,44 @@ fn what_an_http_file_cannot_do_is_named() {
 }
 
 #[test]
+fn values_in_environment_files_are_flagged_for_the_reader_that_skips_them() {
+    let flagged = |export: &Export| -> Vec<String> {
+        let output = write(&Http, export, json!({}));
+        let notes = output.omissions.iter();
+        let ours = notes.filter(|one| one.note.text().contains("rest-client.environmentVariables"));
+        ours.map(|one| one.item.clone()).collect()
+    };
+    let inline = CollectionDoc {
+        name: "C".into(),
+        variables: vec![VariableDoc::new("base", "http://a.vn")],
+        ..CollectionDoc::default()
+    };
+    let mut export = Export {
+        collections: vec![collection("c", inline, vec![])],
+        ..Export::default()
+    };
+    assert_eq!(flagged(&export), Vec::<String>::new());
+
+    export.environments = vec![Environment {
+        id: "e".into(),
+        doc: EnvironmentDoc {
+            name: "Thử".into(),
+            variables: vec![VariableDoc::new("khoa", "1")],
+            ..EnvironmentDoc::default()
+        },
+        chosen: true,
+    }];
+    export.globals = Some(EnvironmentDoc {
+        variables: vec![VariableDoc {
+            secret: true,
+            ..VariableDoc::new("pin", "")
+        }],
+        ..EnvironmentDoc::default()
+    });
+    assert_eq!(flagged(&export), ["globals", "e"]);
+}
+
+#[test]
 fn environments_and_globals_say_what_a_reader_will_not_understand() {
     let export = Export {
         environments: vec![Environment {
@@ -275,6 +313,7 @@ fn environments_and_globals_say_what_a_reader_will_not_understand() {
     let said: Vec<(&str, bool)> = output
         .omissions
         .iter()
+        .filter(|one| !one.note.text().contains("rest-client.environmentVariables"))
         .map(|one| {
             let text = one.note.text();
             let named = text.contains("{{vault:Khóa}}") || text.contains("{{?Mã}}");

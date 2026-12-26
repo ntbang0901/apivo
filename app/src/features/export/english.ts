@@ -92,6 +92,8 @@ export const english: Dictionary = {
     'The “{kind}” auth type cannot be written to a .http file, so the request is written without it',
   'chỉ REST Client của VS Code ký được xác thực AWS':
     'Only the VS Code REST Client can sign AWS auth',
+  'REST Client của VS Code không đọc http-client.env.json: muốn gửi bằng nó, chép biến ở đây vào cài đặt rest-client.environmentVariables':
+    'VS Code REST Client does not read http-client.env.json. To send with it, copy the variables from here into the rest-client.environmentVariables setting',
   'script không chạy được trong file .http, chỉ được ghi thành chú thích':
     'Scripts cannot run in a .http file, they are only written as comments',
   'script chung ở đây không đi theo vào file .http':

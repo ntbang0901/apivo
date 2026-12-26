@@ -57,6 +57,7 @@ pub enum OmissionNote {
         kind: String,
     },
     AwsNeedsVsCode,
+    RestClientSkipsEnvFiles,
     RequestScripts,
     SharedScripts,
     ReaderMayNotKnow {
@@ -116,6 +117,9 @@ impl OmissionNote {
                 "kiểu xác thực “{kind}” không viết được vào file .http, request được ghi không kèm nó"
             ),
             Self::AwsNeedsVsCode => "chỉ REST Client của VS Code ký được xác thực AWS".into(),
+            Self::RestClientSkipsEnvFiles => "REST Client của VS Code không đọc http-client.env.json: \
+                 muốn gửi bằng nó, chép biến ở đây vào cài đặt rest-client.environmentVariables"
+                .into(),
             Self::RequestScripts => {
                 "script không chạy được trong file .http, chỉ được ghi thành chú thích".into()
             }

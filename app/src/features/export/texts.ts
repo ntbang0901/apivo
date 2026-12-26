@@ -69,6 +69,10 @@ export function noteText(note: OmissionNote): string {
       );
     case 'awsNeedsVsCode':
       return t('chỉ REST Client của VS Code ký được xác thực AWS');
+    case 'restClientSkipsEnvFiles':
+      return t(
+        'REST Client của VS Code không đọc http-client.env.json: muốn gửi bằng nó, chép biến ở đây vào cài đặt rest-client.environmentVariables',
+      );
     case 'requestScripts':
       return t('script không chạy được trong file .http, chỉ được ghi thành chú thích');
     case 'sharedScripts':
