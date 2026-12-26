@@ -1,6 +1,6 @@
 import { Database, FilePlus2, Plus, Table2, Terminal } from 'lucide-react';
 import { useEffect, useRef } from 'react';
-import type { DatasetDoc, SourceShape } from '@/engine/api';
+import type { DatasetDoc, SourceShape, ViewDoc } from '@/engine/api';
 import { t } from '@/i18n';
 import { useDoc } from '@/state/docs';
 import { Button, IconButton } from '@/ui/Button';
@@ -9,7 +9,8 @@ import { EmptyState } from '@/ui/Notice';
 import { EditorHead } from '../parts/EditorHead';
 import { rename } from '../parts/items';
 import { addSource } from './AddSourceDialog';
-import { pickDataFile, removePart } from './actions';
+import { pickDataFile, removePart, renamePart } from './actions';
+import { askName } from './askName';
 import styles from './DatasetEditor.module.css';
 import { readShape } from './follow';
 import { openGenerate } from './GenerateDialog';
@@ -82,6 +83,14 @@ export async function addFile(id: string, doc: DatasetDoc): Promise<void> {
   if (!path) return;
   const taken = doc.sources.map((source) => source.name);
   await addSource({ path, dataset: id, taken, dropped: false });
+}
+
+async function renameView(id: string, doc: DatasetDoc, view: ViewDoc): Promise<void> {
+  // Trong một dataset, tên nguồn và tên view không được trùng nhau.
+  const others = doc.views.filter((one) => one.id !== view.id);
+  const taken = [...doc.sources, ...others].map((one) => one.name);
+  const name = await askName(t('Đổi tên view'), view.name, taken);
+  if (name && name !== view.name) await renamePart(id, 'view', view.id, name);
 }
 
 function Empty({ id, doc }: { id: string; doc: DatasetDoc }) {
@@ -167,6 +176,7 @@ function Parts({ id, doc, part }: { id: string; doc: DatasetDoc; part: Picked | 
           <li key={view.id}>
             <ContextMenu
               items={() => [
+                { label: t('Đổi tên…'), onSelect: () => void renameView(id, doc, view) },
                 {
                   label: t('Bỏ view'),
                   danger: true,

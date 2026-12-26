@@ -576,3 +576,24 @@ test('xóa dataset thì tab YAML đóng theo, còn chữ đang gõ thì giữ l�
   await button(page, 'Lưu').click();
   await expect(page.getByText('Đã lưu', { exact: true })).toBeVisible();
 });
+
+test('đổi tên view từ danh sách bên trái, tên trùng thì không cho', async ({
+  openApp,
+  workspace,
+}) => {
+  const id = await dataset(workspace, 'Kho hàng', 'kho.csv', 'ma,ten\n1,Sách\n', [
+    ['tất cả', 'SELECT * FROM kho'],
+  ]);
+  const page = await openApp();
+  await openDataset(page, 'Kho hàng');
+
+  await part(page, 'tất cả').click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Đổi tên…' }).click();
+  await dialog(page).getByRole('textbox').fill('kho');
+  await expect(dialog(page).getByRole('button', { name: 'Lưu' })).toBeDisabled();
+  await dialog(page).getByRole('textbox').fill('toàn bộ kho');
+  await dialog(page).getByRole('textbox').press('Enter');
+
+  await expect(part(page, 'toàn bộ kho')).toBeVisible();
+  expect((await read(workspace, id)).doc.views.map((view) => view.name)).toEqual(['toàn bộ kho']);
+});

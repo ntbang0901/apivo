@@ -142,5 +142,6 @@ export const english: Dictionary = {
   'Bỏ chữ chưa lưu?': 'Discard unsaved text?',
   'Phần YAML vừa gõ chưa được ghi vào file.': "The YAML you typed hasn't been written to the file.",
   'Dataset đã xóa': 'Deleted dataset',
+  'Đổi tên view': 'Rename view',
   'Chép cả dòng dạng JSON': 'Copy row as JSON',
 };
