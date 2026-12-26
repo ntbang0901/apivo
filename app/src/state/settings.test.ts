@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { fakeEngine } from '../../tests/engine';
 import { appSettings } from '../../tests/world';
 import { writeNow } from './later';
@@ -44,4 +44,25 @@ test('bản cũ đang đọc dở về muộn thì không đè lên cài đặt 
   expect(useSettings.getState().zoom).toBe(120);
   expect(late.paramsOf('settings.set')).toMatchObject([{ settings: { zoom: 120 } }]);
   expect(engine.paramsOf('settings.set')).toEqual([]);
+});
+
+test('đổi một mục trong lúc đang đọc thì những mục cửa sổ khác vừa đổi vẫn được nhận', async () => {
+  let answer = () => {};
+  fakeEngine({ 'settings.get': () => appSettings({ zoom: 100, theme: 'light' }) });
+  await loadSettings();
+  const late = fakeEngine({
+    'settings.get': () =>
+      new Promise((done) => {
+        answer = () => done(appSettings({ zoom: 100, theme: 'dark' }));
+      }),
+  });
+  late.emit({ type: 'settingsChanged' });
+  changeSettings({ zoom: 120 });
+  answer();
+  await vi.waitFor(() => expect(useSettings.getState().theme).toBe('dark'));
+  expect(useSettings.getState().zoom).toBe(120);
+  await writeNow();
+  expect(late.paramsOf('settings.set')).toMatchObject([
+    { settings: { zoom: 120, theme: 'dark' } },
+  ]);
 });

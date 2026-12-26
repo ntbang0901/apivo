@@ -29,18 +29,21 @@ export function useDefaultSettings(): AppSettings | null {
   return defaults;
 }
 
-/** Số lần người dùng đã đổi, để biết bản đang đọc dở có còn mới không. */
-let changes = 0;
+/** Mỗi lượt đang đọc gom những mục người dùng đổi trong lúc đó, vì bản đọc về không có chúng. */
+const reading = new Set<Partial<AppSettings>>();
 
 export async function loadSettings(): Promise<void> {
-  const before = changes;
-  const settings = await call('settings.get');
-  // Đổi trong lúc đang đọc thì bản của họ mới hơn. Ghi xong phần ruột sẽ báo và đọc lại.
-  if (changes === before) apply(settings);
+  const since: Partial<AppSettings> = {};
+  reading.add(since);
+  try {
+    apply({ ...(await call('settings.get')), ...since });
+  } finally {
+    reading.delete(since);
+  }
 }
 
 export function changeSettings(change: Partial<AppSettings>): void {
-  changes++;
+  for (const since of reading) Object.assign(since, change);
   apply({ ...useSettings.getState(), ...change });
   writeLater(KEY, SAVE_DELAY, () => call('settings.set', { settings: useSettings.getState() }));
 }
