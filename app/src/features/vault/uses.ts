@@ -6,9 +6,11 @@ import { openPlace } from '@/shell/openPlace';
 import { onEngine } from '@/state/events';
 
 /** Các chỗ trong workspace đang mở có nhắc tới một mục, theo bản đã lưu. */
-export function useVaultUses(): VaultUse[] {
+export function useVaultUses(isShown: boolean): VaultUse[] {
   const [uses, setUses] = useState<VaultUse[]>([]);
   useEffect(() => {
+    // Mỗi lần đọc là đi qua cả workspace, nên tab đang khuất thì để tới lúc quay lại.
+    if (!isShown) return;
     let isGone = false;
     const read = () => {
       const isHere = whileHere();
@@ -28,7 +30,7 @@ export function useVaultUses(): VaultUse[] {
       isGone = true;
       for (const stop of stops) stop();
     };
-  }, []);
+  }, [isShown]);
   return uses;
 }
 

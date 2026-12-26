@@ -2,6 +2,7 @@ import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { platform } from '@/platform';
+import { useTabs } from '@/state/tabs';
 import { setVaultPrompts } from '@/state/vault';
 import { useVaultSearch } from '@/state/vaultPage';
 import { DialogHost } from '@/ui/dialogs';
@@ -33,9 +34,37 @@ beforeEach(() => {
   useVaultSearch.setState({ query: '' });
   setVaultPrompts({ unlock: () => askToUnlock(), add: addItem });
 });
-afterEach(() => vi.useRealTimers());
+afterEach(() => {
+  vi.useRealTimers();
+  useTabs.setState({ active: null });
+});
 
 describe('trang két', () => {
+  it('tab đang khuất thì không đọc lại cả workspace mỗi khi có file đổi', async () => {
+    const vault = open([vaultItem('Khóa')], {}, { 'workspace.nodes': () => [] });
+    const change = () =>
+      act(async () =>
+        vault.emit({ type: 'itemsChanged', added: [], changed: [], removed: [], moved: false }),
+      );
+    await change();
+    expect(vault.paramsOf('vault.uses')).toEqual([]);
+    act(() => useTabs.setState({ active: { type: 'vault', id: 'vault' } }));
+    await waitFor(() => expect(vault.paramsOf('vault.uses')).toHaveLength(1));
+    await change();
+    await waitFor(() => expect(vault.paramsOf('vault.uses')).toHaveLength(2));
+  });
+
+  it('giá trị quá ngắn thì nói trước là app không che được', async () => {
+    open([]);
+    void addItem();
+    const value = await screen.findByLabelText('Giá trị');
+    await userEvent.type(value, 'abc');
+    expect(screen.getByText(/Ngắn hơn 4 ký tự/)).toBeVisible();
+    await userEvent.type(value, 'd');
+    expect(screen.queryByText(/Ngắn hơn 4 ký tự/)).toBeNull();
+    await userEvent.keyboard('{Escape}');
+  });
+
   it('giá trị luôn che, bấm xem thì hiện rồi tự che lại', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     open([vaultItem('Khóa')]);

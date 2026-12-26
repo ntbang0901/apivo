@@ -48,7 +48,7 @@ export function VaultTab() {
         view === 'grants' ? (
           <GrantList />
         ) : (
-          <Items items={items} />
+          <Items items={items} isShown={isShown} />
         )
       ) : problem ? (
         <EmptyState
@@ -66,12 +66,12 @@ export function VaultTab() {
 
 const BY_NAME: Order = { by: 'name', down: false };
 
-function Items({ items }: { items: VaultItemView[] }) {
+function Items({ items, isShown }: { items: VaultItemView[]; isShown: boolean }) {
   const query = useVaultSearch((search) => search.query);
   const [show, setShow] = useState<Show>('all');
   const [order, setOrder] = useMemory<Order>('vault order', BY_NAME, 'app');
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
-  const uses = useVaultUses();
+  const uses = useVaultUses(isShown);
   const search = (query: string) => useVaultSearch.setState({ query });
   if (!items.length) return <Nothing />;
 
