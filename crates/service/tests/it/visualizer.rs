@@ -2,7 +2,10 @@ use serde_json::{Value, json};
 
 use s1post_testkit::{Reply, Server};
 
-use crate::support::{Bench, request};
+use crate::support::{
+    Bench, request,
+    runs::{item, run},
+};
 
 fn page_params(set: &Value) -> Value {
     let theme = json!({
@@ -112,6 +115,32 @@ async fn secret_values_stay_out_of_the_page() {
         let (_, page) = page_of(&bench, set).await;
         assert!(!page.contains("chuoi-rat-kin-91"));
     }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_page_of_a_collection_run_hides_secrets_too() {
+    let bench = Bench::new().await;
+    let server = Server::start();
+    let environment = json!({ "kind": "environment", "name": "Thử", "variables": [
+        { "name": "kin", "value": "chuoi-rat-kin-91", "secret": true },
+    ] });
+    let environment = bench.add(None, environment).await;
+    let set =
+        json!({ "scope": environment, "name": "kin", "value": "chuoi-rat-kin-91", "secret": true });
+    bench.call("variables.set", set).await;
+    let shop = bench
+        .add(None, json!({ "kind": "collection", "name": "Kho" }))
+        .await;
+    let script = "pm.visualizer.set('<p>' + pm.environment.get('kin') + '</p>', {
+        a: pm.environment.get('kin'), b: ['Bearer ' + pm.environment.get('kin')],
+    }, { c: pm.environment.get('kin') });";
+    bench.add(Some(&shop), books(&server, script).await).await;
+    let params = json!({ "targets": [shop], "config": {}, "environment": environment });
+    let opened = run(&bench, params).await;
+    let view = item(&bench, &opened, 0).await;
+    let set = &view["report"]["visualizer"];
+    assert_eq!(set["data"]["a"], "****", "{view}");
+    assert!(!view.to_string().contains("chuoi-rat-kin-91"), "{view}");
 }
 
 /// Dữ liệu server trả về đã hiện ở khung response, nên trang không che thêm thứ người dùng chưa đánh
