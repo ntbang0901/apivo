@@ -1,12 +1,13 @@
 import { FlaskConical, RotateCcw } from 'lucide-react';
 import { useState } from 'react';
 import type { TestState } from '@/engine/api';
+import { addChecks, blankCheck, checksFromResponse, showChecks } from '@/features/parts/checks';
 import { showScript } from '@/features/parts/scriptPlace';
 import { snippetsFor } from '@/features/parts/snippets';
 import { t } from '@/i18n';
 import { fold } from '@/search/match';
 import { docOf, editDoc } from '@/state/docs';
-import { useSends } from '@/state/send';
+import { requestOf, useSends } from '@/state/send';
 import { Button } from '@/ui/Button';
 import { EmptyState } from '@/ui/Notice';
 import { SearchField } from '@/ui/TextField';
@@ -109,7 +110,15 @@ function Retest({ id }: { id: string }) {
   );
 }
 
+/** Thêm dòng "mã trạng thái" theo response đang xem, rồi mở bảng để sửa tiếp. */
+async function addRow(id: string): Promise<void> {
+  const status = useSends.getState().reports[id]?.response?.status ?? 200;
+  await addChecks(id, [blankCheck({ value: String(status) })]);
+  showChecks(requestOf(id));
+}
+
 function Nothing({ id }: { id: string }) {
+  const hasResponse = useSends((state) => Boolean(state.reports[id]?.response));
   const script = { owner: id, phase: 'afterResponse' } as const;
   const insert = () => {
     const code = snippetsFor('afterResponse')[0]?.snippets[0]?.code ?? '';
@@ -126,18 +135,23 @@ function Nothing({ id }: { id: string }) {
       title={t('Chưa có phép kiểm tra nào')}
       actions={
         <>
-          <Button variant="primary" onClick={insert}>
-            {t('Chèn phép kiểm tra đầu tiên')}
+          <Button variant="primary" onClick={() => void addRow(id)}>
+            {t('Thêm kiểm tra')}
           </Button>
-          <Button onClick={() => showScript(id, { ...script, line: null })}>
-            {t('Mở Scripts')}
+          {hasResponse && (
+            <Button onClick={() => void checksFromResponse(id)}>
+              {t('Tạo kiểm tra từ response')}
+            </Button>
+          )}
+          <Button variant="ghost" onClick={insert}>
+            {t('Viết bằng script')}
           </Button>
           <Retest id={id} />
         </>
       }
     >
       {t(
-        'Mỗi phép là một lần gọi pm.test trong script Sau khi nhận. Gửi lại hoặc bấm Chạy lại test để xem kết quả.',
+        'Thêm một dòng vào bảng Kiểm tra của request, hoặc viết pm.test trong script Sau khi nhận. Gửi lại hoặc bấm Chạy lại test để xem kết quả.',
       )}
     </EmptyState>
   );

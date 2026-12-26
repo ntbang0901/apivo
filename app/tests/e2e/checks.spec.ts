@@ -1,0 +1,137 @@
+import type { Locator, Page } from '@playwright/test';
+import { blankCollection, blankFolder, blankRequest } from '../../src/state/blank';
+import { expect, test } from './app';
+
+const price = (value: number) => JSON.stringify({ ten: 'Số đỏ', gia: value });
+
+const tab = (page: Page, list: string, name: RegExp) =>
+  page.getByRole('tablist', { name: list }).getByRole('tab', { name });
+const tree = (page: Page, name: RegExp) => page.getByRole('treeitem', { name });
+const results = (page: Page) => page.getByRole('list').filter({ visible: true }).last();
+
+async function send(page: Page, times: number, received: () => number) {
+  await page.getByRole('button', { name: 'Gửi', exact: true }).click();
+  await expect.poll(received).toBe(times);
+}
+
+/** Bấm phải vào chữ trong body response. */
+const rightClickBody = (page: Page, text: string | RegExp): Promise<void> =>
+  page.locator('.cm-content').filter({ visible: true }).last().getByText(text).click({
+    button: 'right',
+  });
+
+test('kiểm tra một giá trị từ response, thấy đạt rồi thấy hỏng, và kiểm tra ở folder', async ({
+  openApp,
+  server,
+  workspace,
+}) => {
+  server.files.set('/gia', price(45000));
+  const collection = await workspace.add({ kind: 'collection', ...blankCollection('Kho') });
+  const folder = await workspace.add(
+    { kind: 'folder', ...blankFolder('Sách') },
+    { parent: collection },
+  );
+  await workspace.add(
+    { kind: 'request', ...blankRequest({ name: 'Xem giá', url: `${server.url}/gia` }) },
+    { parent: folder },
+  );
+  const page = await openApp();
+  await tree(page, /Kho/).click();
+  await page.keyboard.press('ArrowRight');
+  await tree(page, /Sách/).click();
+  await page.keyboard.press('ArrowRight');
+
+  // Kiểm tra đặt ở folder.
+  await tree(page, /Sách/).dblclick();
+  await tab(page, 'Các mục của folder', /Kiểm tra/).click();
+  await page.getByRole('button', { name: 'Mã trạng thái 200' }).click();
+  await page.keyboard.press('Meta+s');
+  await expect
+    .poll(async () => (await workspace.call('item.lineage', { id: folder }))[0]?.checks.length)
+    .toBe(1);
+
+  await tree(page, /Xem giá/).dblclick();
+  const received = () => server.received.length;
+  await send(page, 1, received);
+  await rightClickBody(page, '45000');
+  await page.getByRole('menuitem', { name: 'Kiểm tra giá trị này' }).click();
+  await expect(page.getByText('Đã thêm 1 dòng vào bảng Kiểm tra')).toBeVisible();
+
+  await tab(page, 'Các mục của request', /Kiểm tra/).click();
+  await expect(page.getByRole('combobox', { name: 'Chỗ cần xem của dòng 1' })).toHaveValue('$.gia');
+  await expect(page.getByRole('combobox', { name: 'Giá trị mong đợi của dòng 1' })).toHaveValue(
+    '45000',
+  );
+  await expect(page.getByText('Còn 1 dòng kiểm tra từ “Sách”')).toBeVisible();
+
+  await send(page, 2, received);
+  await expect(page.getByRole('img', { name: 'Đạt' })).toBeVisible();
+  await expect(tab(page, 'Các mục của response', /Kiểm tra/)).toContainText('2/2');
+
+  server.files.set('/gia', price(50000));
+  await send(page, 3, received);
+  await expect(page.getByRole('img', { name: 'Hỏng' })).toBeVisible();
+  await expect(page.getByText('Lần gửi cuối: nhận được 50000')).toBeVisible();
+  await tab(page, 'Các mục của response', /Kiểm tra/).click();
+  await expect(results(page)).toContainText('$.gia bằng 45000');
+  await expect(results(page)).toContainText('nhận được 50000');
+  await expect(page.getByRole('button', { name: 'Sách, bảng Kiểm tra' })).toBeVisible();
+
+  // Đổi thành script vẫn đạt.
+  server.files.set('/gia', price(45000));
+  await page.getByRole('button', { name: 'Đổi thành script…' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Đổi thành script' });
+  await expect(dialog.getByRole('checkbox', { name: '$.gia bằng 45000' })).toBeChecked();
+  await dialog.getByRole('button', { name: 'Đổi thành script' }).click();
+  const script = page.locator('.cm-content').filter({ visible: true }).first();
+  await expect(script).toContainText('equals(json("$.gia"');
+  await send(page, 4, received);
+  await tab(page, 'Các mục của response', /Kiểm tra/).click();
+  await expect(tab(page, 'Các mục của response', /Kiểm tra/)).toContainText('2/2');
+});
+
+test('tạo bộ kiểm tra từ response, sửa bằng bàn phím và lưu vào file', async ({
+  openApp,
+  server,
+  workspace,
+}) => {
+  const collection = await workspace.add({ kind: 'collection', ...blankCollection('Kho') });
+  const id = await workspace.add(
+    { kind: 'request', ...blankRequest({ name: 'Sách', url: `${server.url}/books` }) },
+    { parent: collection },
+  );
+  const page = await openApp();
+  await tree(page, /Kho/).click();
+  await page.keyboard.press('ArrowRight');
+  await tree(page, /Sách/).dblclick();
+  await send(page, 1, () => server.received.length);
+  await page.getByRole('button', { name: 'Việc khác với response' }).click();
+  await page.getByRole('menuitem', { name: 'Tạo kiểm tra từ response' }).click();
+  const rows = page.getByRole('list', { name: 'Các dòng kiểm tra' }).getByRole('listitem');
+  await expect(rows).toHaveCount(5);
+  await page.getByRole('button', { name: 'Xóa dòng 2' }).click();
+  await expect(rows).toHaveCount(4);
+
+  await page.getByRole('button', { name: 'Thêm kiểm tra', exact: true }).click();
+  const value: Locator = page.getByRole('combobox', { name: 'Giá trị mong đợi của dòng 5' });
+  await expect(value).toBeFocused();
+  await page.keyboard.press('Meta+a');
+  await page.keyboard.type('201');
+  await page.keyboard.press('Meta+Enter');
+  await expect.poll(() => server.received.length).toBe(2);
+  await expect(page.getByText('Lần gửi cuối: nhận được 200')).toBeVisible();
+
+  await page.keyboard.press('Meta+s');
+  await expect
+    .poll(async () => {
+      const { doc } = await workspace.call('item.read', { id });
+      return doc.kind === 'request' ? doc.checks.map((row) => `${row.check} ${row.value}`) : [];
+    })
+    .toEqual([
+      'status 200',
+      'header application/json',
+      'json integer',
+      'json array',
+      'status 201',
+    ]);
+});

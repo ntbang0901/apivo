@@ -34,6 +34,7 @@ const level = (some: Partial<ParentLevel>): ParentLevel => ({
   headers: [],
   auth: null,
   scripts: { beforeRequest: '', afterResponse: '' },
+  checks: [],
   settings: blankSettings(),
   ...some,
 });

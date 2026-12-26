@@ -1,5 +1,6 @@
 import { english as shellEnglish } from '@/shell/english';
 import type { Feature } from '@/shell/registry';
+import { checks } from './checks';
 import { collections } from './collections';
 import { console } from './console';
 import { cookies } from './cookies';
@@ -31,6 +32,7 @@ export const FEATURES: Feature[] = [
   parts,
   request,
   collections,
+  checks,
   examples,
   templates,
   environments,

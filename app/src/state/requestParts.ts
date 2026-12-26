@@ -9,7 +9,7 @@ const FIELDS: Record<LinkPart, (keyof RequestDoc)[]> = {
   auth: ['auth'],
   headers: ['headers'],
   body: ['body', 'savedBodies'],
-  scripts: ['scripts'],
+  scripts: ['scripts', 'checks'],
   settings: ['settings'],
   docs: ['description', 'tags'],
   examples: ['examples'],

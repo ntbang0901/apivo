@@ -425,4 +425,9 @@ export const english: Dictionary = {
   'Giá trị trong két:': 'Value in the vault:',
   'Cất vào két': 'Move to the vault',
   'Chưa đổi được danh sách máy': "Couldn't change the host list",
+  'Bảng Kiểm tra đã có dòng này': 'The Checks table already has this row',
+  'Đã thêm {count} dòng vào bảng Kiểm tra': 'Added {count} {count:row|rows} to the Checks table',
+  'Chưa tạo được kiểm tra từ response': "Couldn't create checks from the response",
+  'Tạo kiểm tra từ response': 'Create checks from the response',
+  'Thêm kiểm tra': 'Add a check',
 };

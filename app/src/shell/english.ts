@@ -18,6 +18,7 @@ export const english: Dictionary = {
   'Hiện cả giá trị bí mật': 'Show secret values too',
   'Biến trong đường dẫn': 'Path variables',
   'Các body đã đặt tên': 'Saved bodies',
+  'Bảng kiểm tra': 'Checks table',
   'Xem hai bản và chọn': 'Compare and choose',
   'File này vừa bị sửa ở ngoài app, đúng vào chỗ bạn đang sửa.':
     'This file was just changed outside the app, right where you are editing.',

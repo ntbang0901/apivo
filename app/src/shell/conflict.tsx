@@ -142,6 +142,7 @@ function partName(key: string): string {
     body: 'Body',
     savedBodies: t('Các body đã đặt tên'),
     scripts: 'Scripts',
+    checks: t('Bảng kiểm tra'),
     settings: t('Cài đặt'),
     examples: t('Ví dụ'),
     variables: t('Biến'),
