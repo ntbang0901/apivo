@@ -6,6 +6,7 @@ import { useTree } from '@/state/tree';
 import { DialogHost } from '@/ui/dialogs';
 import { ToastHost } from '@/ui/toast';
 import { fakeEngine } from '../../../tests/engine';
+import { fillKnown, known, moveTo } from '../../../tests/workspaces';
 import { moveItems } from './items';
 
 const node = (id: string, kind: Kind, name: string, parent: string | null = null) =>
@@ -92,4 +93,16 @@ test('không mất biến nào hay vẫn trong collection cũ thì chuyển luô
   });
   await waitFor(() => expect(paramsOf('item.move')).toHaveLength(2));
   expect(screen.queryByRole('button', { name: 'Hủy' })).not.toBeInTheDocument();
+});
+
+test('đang hỏi mà sang workspace khác thì đồng ý cũng không chuyển gì ở đó', async () => {
+  const { paramsOf } = engine();
+  fillKnown([known('cu')]);
+  const { done } = await move('store');
+
+  const yes = await screen.findByRole('button', { name: 'Chuyển' });
+  act(() => moveTo('moi'));
+  await userEvent.click(yes);
+  expect(await done()).toBe(false);
+  expect(paramsOf('item.move')).toEqual([]);
 });
