@@ -305,6 +305,7 @@ async fn the_history_of_a_collection_and_of_a_request() {
         .call("history.open", json!({ "id": list[0]["id"] }))
         .await;
     assert_eq!(saved["request"]["doc"]["examples"], json!([]));
+    assert_eq!(saved["request"]["parent"], folder);
 }
 
 #[tokio::test(flavor = "multi_thread")]

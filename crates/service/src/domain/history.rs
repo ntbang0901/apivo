@@ -70,10 +70,19 @@ pub(crate) async fn remember(
         // Phần xem trước do script dựng từ body, nên không giữ body thì cũng không giữ nó.
         kept.visualizer = None;
     }
+    let parent = match compose.item.clone() {
+        // Request bị xóa rồi thì mở lại từ lịch sử vẫn cần biến và xác thực của nơi chứa nó.
+        Some(id) => {
+            let home = |entry: &s1post_store::Entry| entry.parent.clone();
+            ctx.files(move |files| Ok(files.get(&id).ok().and_then(home)))
+                .await?
+        }
+        None => compose.parent.clone(),
+    };
     let new = NewHistory {
         at: report.at,
         item: compose.item.clone().or_else(|| compose.draft.clone()),
-        parent: compose.parent.clone(),
+        parent,
         name: hider.name(&plan.name),
         method: hider.name(&doc.method.to_ascii_uppercase()),
         // Địa chỉ đã thay biến mới giúp người dùng nhận ra lần gửi nào.
@@ -158,7 +167,7 @@ struct SentRequest {
     entry: HistoryEntry,
     /// Như lúc bấm gửi, còn nguyên `{{biến}}`.
     doc: RequestDoc,
-    /// Folder hoặc collection mà request chưa lưu nằm trong đó lúc gửi.
+    /// Folder hoặc collection chứa request lúc gửi.
     parent: Option<String>,
     /// `false` khi không mở được phần mã hóa, nên mật khẩu gõ thẳng trong `doc` chỉ còn là `****`.
     exact: bool,
