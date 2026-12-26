@@ -5,6 +5,7 @@ mod embedded;
 mod failure;
 mod owner;
 pub(crate) mod plan;
+pub(crate) mod quiet;
 pub(crate) mod recorder;
 pub(crate) mod report;
 
@@ -109,6 +110,7 @@ impl Plan {
             selection: Selection::Only(vec![self.target.clone()]),
             limits,
             settings: defaults(settings),
+            saved_requests: Some(self.saved_requests.clone()),
             ..RunOptions::default()
         }
     }
@@ -214,7 +216,7 @@ pub(crate) async fn rehearse(ctx: &Ctx, plan: &Plan) -> Result<Arc<ItemReport>, 
         .ok_or_else(|| ApiError::internal("không xem trước được request"))
 }
 
-fn without_scripts(collection: &mut Collection) {
+pub(crate) fn without_scripts(collection: &mut Collection) {
     fn walk(nodes: &mut [Node]) {
         for node in nodes {
             match node {

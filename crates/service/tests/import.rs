@@ -901,3 +901,24 @@ async fn a_collection_without_a_name_takes_the_one_of_its_file() {
     let name = |at: usize| plan["files"][at]["collections"][0]["name"].clone();
     assert_eq!([name(0), name(1)], ["kho hàng", "Chưa đặt tên"]);
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_live_token_in_the_file_goes_to_the_vault_and_is_still_sent() {
+    let server = Server::start();
+    let bench = Bench::new().await;
+    let mut shop = shop("Cửa hàng", &server.url(""));
+    shop["auth"] = json!({ "type": "oauth2", "oauth2": [
+        { "key": "accessToken", "value": "token-song-1" }, { "key": "addTokenTo", "value": "header" },
+    ] });
+    let plan = read_text(&bench, shop.to_string()).await;
+    let choice = json!([{ "file": plan["files"][0]["id"], "collections": ["add"] }]);
+    let done = apply(&bench, choice).await;
+    let id = done["items"][0]["id"].as_str().unwrap();
+    assert!(!bench.files().contains("token-song"));
+    assert!(done["notes"].to_string().contains("oauth_token"), "{done}");
+    assert_eq!(reveal(&bench, id, "oauth_token").await, "token-song-1");
+    let doc = json!({ "name": "Đơn", "method": "GET", "url": "{{base}}/x" });
+    bench.send(json!({ "doc": doc, "parent": id })).await;
+    let sent = server.requests().pop().unwrap();
+    assert_eq!(sent.header("authorization"), Some("Bearer token-song-1"));
+}

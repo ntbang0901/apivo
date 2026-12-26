@@ -1,0 +1,128 @@
+use std::{sync::Arc, time::Duration};
+
+use s1post_local::now;
+use s1post_oauth::{Answer, Authorization, OAuthError, Redirect};
+use s1post_runner::TokenError;
+use tokio::{
+    sync::{Notify, mpsc},
+    time::sleep,
+};
+
+use super::{Attempt, LoginState, LoginStep, LoginView, Refusal, Returned, listen, port};
+use crate::ApiError;
+
+/// Người dùng đóng tab trình duyệt thì không ai báo cho app biết, nên phải tự thôi chờ.
+const PATIENCE: Duration = Duration::from_secs(5 * 60);
+
+impl Attempt {
+    pub(super) async fn browser(
+        self,
+        answers: mpsc::Sender<Returned>,
+        returned: mpsc::Receiver<Returned>,
+        stop: Arc<Notify>,
+    ) -> Result<LoginView, ApiError> {
+        let invalid = |error: OAuthError| ApiError::refused(error.to_string());
+        let redirect = Redirect::read(self.config.redirect_uri.as_deref()).map_err(invalid)?;
+        let door = match &redirect {
+            Redirect::Local { host, port, path } => {
+                Some((port::open(host, *port).await?, path.clone()))
+            }
+            Redirect::Remote(_) => None,
+        };
+        let port = door.as_ref().map_or(0, |(door, _)| door.port);
+        let authorization =
+            Authorization::new(&self.config, redirect.uri(port)).map_err(invalid)?;
+        let view = LoginView {
+            step: Some(LoginStep::Browser {
+                url: authorization.url.clone(),
+                callback: authorization.redirect_uri.clone(),
+                listens: door.is_some(),
+            }),
+            until: Some(now() + PATIENCE.as_millis() as i64),
+            ..LoginView::new(&self.id, LoginState::Waiting)
+        };
+        let shown = view.clone();
+        tokio::spawn(async move {
+            let listening = async {
+                match door {
+                    Some((door, path)) => listen::serve(door, path, answers, self.english).await,
+                    None => std::future::pending().await,
+                }
+            };
+            let last = tokio::select! {
+                last = self.hear(&authorization, returned, &shown) => last,
+                () = listening => self.failed("app không nghe được câu trả lời nữa. Hãy lấy token lại"),
+                () = stop.notified() => LoginView::new(&self.id, LoginState::Cancelled),
+                () = sleep(PATIENCE) => self.failed("đã chờ 5 phút mà chưa thấy đăng nhập xong"),
+            };
+            self.finish(last);
+        });
+        Ok(view)
+    }
+
+    /// Chờ tới khi có câu trả lời dùng được.
+    async fn hear(
+        &self,
+        authorization: &Authorization,
+        mut returned: mpsc::Receiver<Returned>,
+        view: &LoginView,
+    ) -> LoginView {
+        while let Some(Returned { address, reply }) = returned.recv().await {
+            let answer = match authorization.answer(&address, now()) {
+                Ok(answer) => answer,
+                Err(error) => {
+                    let reason = error.to_string();
+                    let still_waiting = !matches!(error, OAuthError::Provider(_));
+                    let _ = reply.send(Err(Refusal {
+                        reason: reason.clone(),
+                        still_waiting,
+                    }));
+                    if !still_waiting {
+                        return self.failed(reason);
+                    }
+                    self.tell(LoginView {
+                        notice: Some(reason),
+                        ..view.clone()
+                    });
+                    continue;
+                }
+            };
+            self.tell(LoginView::new(&self.id, LoginState::Exchanging));
+            let last = self
+                .redeem(authorization, answer)
+                .await
+                .unwrap_or_else(|reason| self.failed(reason));
+            let _ = reply.send(match &last.error {
+                Some(reason) => Err(Refusal {
+                    reason: reason.clone(),
+                    still_waiting: false,
+                }),
+                None => Ok(()),
+            });
+            return last;
+        }
+        LoginView::new(&self.id, LoginState::Cancelled)
+    }
+
+    async fn redeem(
+        &self,
+        authorization: &Authorization,
+        answer: Answer,
+    ) -> Result<LoginView, String> {
+        let token = match answer {
+            Answer::Token(token) => token,
+            Answer::Code(code) => self
+                .prepared
+                .desk
+                .redeem(
+                    &self.config,
+                    &code,
+                    &authorization.redirect_uri,
+                    authorization.verifier(),
+                )
+                .await
+                .map_err(|error: TokenError| error.to_string())?,
+        };
+        self.done(&token).map_err(|error| error.message)
+    }
+}

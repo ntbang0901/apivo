@@ -52,6 +52,39 @@ fn has(view: &Value, note: Value) -> bool {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn a_token_fetched_when_sending_leaves_a_gap_and_nothing_is_fetched() {
+    let bench = Bench::new().await;
+    let server = Server::start();
+    let shop = shop(&bench, json!({})).await;
+    let auth = json!({ "type": "oauth2", "grant_type": "client_credentials", "clientId": "a",
+        "accessTokenUrl": server.url("/token"), "headerPrefix": "Token" });
+    let view = with(
+        &bench,
+        "curl",
+        &compose(&shop, json!({ "auth": auth })),
+        true,
+        true,
+    )
+    .await;
+    assert!(code(&view).contains("Authorization: Token ****"), "{view}");
+    assert!(
+        has(&view, json!({ "kind": "loginFetched", "login": "oauth2" })),
+        "{view}"
+    );
+    let auth = json!({ "type": "loginRequest", "request": "x", "path": "$.t", "addTokenTo": "queryParams" });
+    let view = with(
+        &bench,
+        "curl",
+        &compose(&shop, json!({ "auth": auth })),
+        true,
+        true,
+    )
+    .await;
+    assert!(code(&view).contains("access_token=****"), "{view}");
+    assert_eq!(server.trail(), "");
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn a_secret_stays_a_name_until_it_is_asked_for() {
     let bench = Bench::new().await;
     let auth = json!({ "auth": { "type": "bearer", "token": "{{token}}" } });

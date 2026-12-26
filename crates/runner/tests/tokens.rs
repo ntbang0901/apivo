@@ -141,6 +141,18 @@ async fn a_pasted_token_is_used_as_it_is() {
     assert_eq!(sent(&server, "/a"), ["Bearer dan-san"]);
 }
 
+#[tokio::test]
+async fn a_pasted_token_the_server_refuses_gives_way_to_a_new_one() {
+    let server = Server::start();
+    server.reply("/token", token("moi", 60));
+    server.reply("/a", status(401));
+    server.reply("/a", status(200));
+    let pasted = client(json!({ "accessToken": "dan-san" }));
+    run(&server, collection(&[with(get("A", "/a"), pasted)])).await;
+    assert_eq!(server.trail(), "/a /token /a");
+    assert_eq!(sent(&server, "/a"), ["Bearer dan-san", "Bearer moi"]);
+}
+
 /// Kho có sẵn một token, để thử những gì xảy ra sau khi đã đăng nhập.
 struct Kept(Arc<Mutex<Option<Token>>>);
 

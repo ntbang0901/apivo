@@ -109,6 +109,10 @@ enum SnippetNote {
     LoginUnsupported {
         login: String,
     },
+    /// Token chỉ có lúc gửi, nên code để `****` ở chỗ của nó.
+    LoginFetched {
+        login: String,
+    },
     /// Chữ ký chỉ dùng được một lúc.
     LoginExpires {
         login: String,

@@ -4,7 +4,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use s1post_oauth::{Grant, Token};
+use s1post_oauth::{Config, Grant, Token};
 use tokio::{sync::Mutex as Gate, time::timeout};
 
 use super::TokenError;
@@ -18,13 +18,15 @@ pub trait TokenStore: Send + Sync {
     fn save(&self, info: &TokenInfo, token: &Token) -> Result<(), String>;
 }
 
-/// Phần không bí mật, để người dùng nhận ra token trong danh sách.
+/// Token này là gì, để người dùng nhận ra nó trong danh sách.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct TokenInfo {
     /// Dấu vân tay của cách lấy token. Cùng khóa là dùng chung token.
     pub key: String,
     pub name: String,
     pub origin: TokenOrigin,
+    /// Đủ để làm mới token mà không cần request nào. Có client secret và mật khẩu ở dạng đọc được.
+    pub config: Option<Box<Config>>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

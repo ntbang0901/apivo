@@ -17,6 +17,7 @@ use crate::{
     plan::{self, ItemInfo, Plan, PlanError},
     reminders::Reminders,
     session::{Session, Tools},
+    tokens::Desk,
 };
 
 /// Chạy collection. Dựng một lần rồi dùng lại, để giữ kết nối và cookie giữa các lần chạy.
@@ -66,6 +67,22 @@ impl Runner {
         Ok(Self {
             tools: Arc::new(Tools::new(config, client, engine)),
         })
+    }
+
+    /// Nơi lấy token theo đúng cài đặt gửi của request `id` trong `collection`. `None` khi không có request đó.
+    pub fn desk(
+        &self,
+        collection: &Collection,
+        id: &str,
+        options: &RunOptions,
+        listener: Arc<dyn Listener>,
+    ) -> Option<Desk> {
+        let steps = Plan::new(collection).steps;
+        let step = steps.into_iter().find(|step| step.info.id == id)?;
+        let settings =
+            self.tools
+                .request_settings(&step.settings, &options.settings, options.limits);
+        Some(Desk::new(&self.tools, settings.send, listener, step.info))
     }
 
     /// Chạy tới hết, tới chỗ hỏng đầu tiên hoặc tới khi hết giờ. Bỏ future này thì dừng ngay.

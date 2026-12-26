@@ -1,11 +1,12 @@
 use std::fmt;
 
 use s1post_core::{Auth, value_to_text};
+use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
 use crate::{Challenge, OAuthError};
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Grant {
     AuthorizationCode,
     AuthorizationCodePkce,
@@ -46,13 +47,13 @@ impl Grant {
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum ClientAuth {
     Header,
     Body,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Place {
     Body,
     Url,
@@ -60,7 +61,7 @@ pub enum Place {
 }
 
 /// Tham số người dùng tự thêm vào một bước.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ExtraParam {
     pub name: String,
     pub value: String,
@@ -69,7 +70,7 @@ pub struct ExtraParam {
 
 /// Cách lấy token, đọc từ các tham số của kiểu `oauth2`. Tên tham số theo file Postman, nên
 /// collection nhập vào dùng được ngay.
-#[derive(Clone)]
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Config {
     pub grant: Grant,
     /// Tên người dùng đặt cho token.

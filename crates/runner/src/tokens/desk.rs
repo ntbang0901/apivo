@@ -8,6 +8,7 @@ use super::{TokenError, TokenInfo, TokenOrigin, Tokens, moment::now};
 use crate::{
     event::{Delivery, Event, Listener, Reveal, Source},
     plan::ItemInfo,
+    session::Tools,
 };
 
 /// Token còn ít hơn chừng này thì làm mới trước khi gửi, để nó không hết hạn giữa đường. Mili giây.
@@ -17,12 +18,12 @@ const MARGIN: i64 = 30_000;
 /// ra ngoài như mọi lượt gửi khác.
 #[derive(Clone)]
 pub struct Desk {
-    pub(crate) client: Client,
-    pub(crate) user_agent: String,
-    pub(crate) options: SendOptions,
-    pub(crate) listener: Arc<dyn Listener>,
-    pub(crate) item: Arc<ItemInfo>,
-    pub(crate) tokens: Arc<Tokens>,
+    client: Client,
+    user_agent: String,
+    options: SendOptions,
+    listener: Arc<dyn Listener>,
+    item: Arc<ItemInfo>,
+    tokens: Arc<Tokens>,
 }
 
 /// Cần token thế nào.
@@ -35,6 +36,31 @@ pub enum Want {
 }
 
 impl Desk {
+    pub(crate) fn new(
+        tools: &Tools,
+        options: SendOptions,
+        listener: Arc<dyn Listener>,
+        item: Arc<ItemInfo>,
+    ) -> Self {
+        Self {
+            client: tools.client.clone(),
+            user_agent: tools.config.user_agent.clone(),
+            options,
+            listener,
+            item,
+            tokens: tools.config.tokens.clone(),
+        }
+    }
+
+    /// Cùng nơi lấy token nhưng báo từng lượt gửi cho người nghe khác.
+    #[must_use]
+    pub fn heard_by(&self, listener: Arc<dyn Listener>) -> Self {
+        Self {
+            listener,
+            ..self.clone()
+        }
+    }
+
     /// Gửi một bước. `secrets` là những giá trị trong request mà tên ô không cho biết là bí mật.
     pub async fn send(
         &self,
@@ -219,5 +245,6 @@ fn info(config: &Config) -> TokenInfo {
             host,
             scope: config.scope.clone(),
         },
+        config: Some(Box::new(config.clone())),
     }
 }

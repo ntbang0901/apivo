@@ -9,6 +9,7 @@ pub(crate) mod facts;
 pub(crate) mod history;
 pub(crate) mod import;
 pub(crate) mod item;
+pub(crate) mod login;
 pub(crate) mod preferences;
 pub(crate) mod request;
 pub(crate) mod response;
@@ -18,6 +19,7 @@ pub(crate) mod suggest;
 pub(crate) mod template;
 pub(crate) mod terminal;
 pub(crate) mod text;
+pub(crate) mod token;
 pub(crate) mod trash;
 pub(crate) mod variables;
 pub(crate) mod workspace;
@@ -35,6 +37,7 @@ pub(crate) fn routes() -> Vec<Route> {
         history::routes(),
         import::routes(),
         item::routes(),
+        login::routes(),
         preferences::routes(),
         request::routes(),
         response::routes(),
@@ -44,6 +47,7 @@ pub(crate) fn routes() -> Vec<Route> {
         template::routes(),
         terminal::routes(),
         text::routes(),
+        token::routes(),
         trash::routes(),
         variables::routes(),
         workspace::routes(),

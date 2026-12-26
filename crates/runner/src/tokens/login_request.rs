@@ -5,7 +5,7 @@ use std::{fmt, sync::Arc};
 
 use async_trait::async_trait;
 use jsonpath_rust::JsonPath;
-use s1post_core::{Auth, Exchange, value_to_text};
+use s1post_core::{Auth, Exchange, Scope, value_to_text};
 use s1post_oauth::{Token, fingerprint};
 use serde_json::{Value, json};
 
@@ -49,6 +49,13 @@ enum Life {
 enum Target {
     Header { name: String, prefix: String },
     Query(String),
+}
+
+impl TokenInfo {
+    /// Token mà `auth` kiểu lấy từ request đăng nhập sẽ dùng.
+    pub fn of_login(auth: &Auth, name: &str, environment: &Scope) -> Result<Self, String> {
+        Ok(LoginRequest::read(auth)?.info(name, environment))
+    }
 }
 
 impl LoginRequest {
@@ -100,7 +107,8 @@ impl LoginRequest {
     }
 
     /// Cùng request đăng nhập nhưng khác môi trường là khác tài khoản.
-    pub fn info(&self, name: &str, environment: Option<&str>) -> TokenInfo {
+    pub fn info(&self, name: &str, environment: &Scope) -> TokenInfo {
+        let environment = environment.id.as_ref().or(environment.name.as_ref());
         let from = match self.from {
             From::Body => "body",
             From::Header => "header",
@@ -110,6 +118,7 @@ impl LoginRequest {
             key: fingerprint(&json!([KIND, self.request, environment, from, self.path])),
             name: name.to_owned(),
             origin: TokenOrigin::Request(self.request.clone()),
+            config: None,
         }
     }
 

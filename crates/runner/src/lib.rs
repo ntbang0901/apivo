@@ -26,6 +26,8 @@ mod tokens;
 mod variables;
 mod view;
 
+/// Để viết [`SavedRequests`] mà không phải thêm phụ thuộc.
+pub use async_trait::async_trait;
 pub use content_type::content_type;
 pub use event::{
     Delivery, Event, ItemOutcome, ItemReport, Listener, Reveal, ScriptCount, ScriptFailure,

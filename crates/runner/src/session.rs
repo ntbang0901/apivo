@@ -49,6 +49,21 @@ impl Tools {
     pub fn jar(&self) -> &Jar {
         &self.config.jar
     }
+
+    pub fn request_settings(
+        &self,
+        own: &Settings,
+        run: &Settings,
+        limits: Limits,
+    ) -> RequestSettings {
+        let base = SendOptions {
+            timeout: limits.request,
+            max_body: self.config.max_body,
+            max_headers: self.config.max_headers,
+            ..SendOptions::default()
+        };
+        RequestSettings::read(&own.over(run), base)
+    }
 }
 
 /// Một lần chạy đang diễn ra.
@@ -84,14 +99,8 @@ impl Session {
     }
 
     pub fn request_settings(&self, own: &Settings) -> RequestSettings {
-        let config = &self.tools.config;
-        let base = SendOptions {
-            timeout: self.limits.request,
-            max_body: config.max_body,
-            max_headers: config.max_headers,
-            ..SendOptions::default()
-        };
-        RequestSettings::read(&own.over(&self.settings), base)
+        self.tools
+            .request_settings(own, &self.settings, self.limits)
     }
 
     /// Ký rồi thêm header tự sinh. Không ký được thì vẫn trả request, kèm lý do.

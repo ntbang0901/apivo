@@ -10,6 +10,7 @@ mod history;
 mod seal;
 mod secrets;
 mod state;
+mod tokens;
 mod trash;
 mod values;
 mod workspaces;
@@ -29,16 +30,18 @@ pub use history::{
 };
 pub use seal::{FileKey, Key, KeyError, KeySource};
 pub use secrets::{SecretInfo, SecretRow};
+pub use tokens::TokenRow;
 pub use trash::TrashEntry;
 pub use workspaces::{LocalData, WorkspaceRow};
 
 /// Mỗi phần tử đưa dữ liệu lên thêm một phiên bản. Chỉ thêm vào cuối, không sửa cái đã phát hành.
-const MIGRATIONS: [&str; 5] = [
+const MIGRATIONS: [&str; 6] = [
     include_str!("schema/1.sql"),
     include_str!("schema/2.sql"),
     include_str!("schema/3.sql"),
     include_str!("schema/4.sql"),
     include_str!("schema/5.sql"),
+    include_str!("schema/6.sql"),
 ];
 
 #[derive(Debug, thiserror::Error)]

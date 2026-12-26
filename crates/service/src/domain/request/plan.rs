@@ -2,10 +2,10 @@ use std::{sync::Arc, time::Duration};
 
 use s1post_core::{Scope, Scopes};
 use s1post_model::Collection;
-use s1post_runner::Redactor;
+use s1post_runner::{Redactor, SavedRequests};
 use s1post_store::{Doc, StoreError, Tree, Workspace, collection_to_model, new_id};
 
-use super::{Compose, Layers};
+use super::{Compose, Layers, quiet::saved_requests};
 use crate::{ApiError, ctx::Ctx, values::Layer};
 
 /// Mọi thứ engine cần để gửi một request.
@@ -23,6 +23,8 @@ pub(crate) struct Plan {
     pub variables: Scope,
     /// Giới hạn thời gian đặt riêng ở request hoặc cấp cha. `Some(None)` là không giới hạn.
     pub timeout: Option<Option<Duration>>,
+    /// Nơi tìm request đăng nhập nằm ở collection khác.
+    pub saved_requests: Arc<dyn SavedRequests>,
 }
 
 struct Source {
@@ -52,6 +54,7 @@ impl Plan {
             timeout: source
                 .timeout
                 .map(|millis| (millis > 0).then(|| Duration::from_millis(millis.into()))),
+            saved_requests: saved_requests(ctx, compose.environment.as_deref()),
         })
     }
 

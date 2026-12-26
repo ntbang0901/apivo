@@ -165,6 +165,8 @@ async fn a_collection_saved_as_a_template_leaves_its_secrets_behind() {
         "kind": "request", "name": "Gửi", "method": "POST", "url": "{{base}}/don",
         "params": [{ "name": "access_token", "value": "bi-mat-nam" }, { "name": "keyword", "value": "áo" }],
         "headers": [{ "name": "Authorization", "value": "Bearer bi-mat-sau" }, { "name": "X-Loai", "value": "a" }],
+        "auth": { "type": "oauth2", "clientSecret": "bi-mat-chin",
+            "tokenRequestParams": [{ "key": "client_secret", "value": "bi-mat-muoi" }] },
         "body": { "type": "json", "text": "{\"password\": \"bi-mat-bay\", \"ten\": \"An\"}" },
         "scripts": { "beforeRequest": "const k = 'bi-mat-ba';" },
         "examples": [{ "id": "e", "name": "Tốt", "response": { "status": 200, "body": "{\"token\":\"bi-mat-tam\"}" } }],

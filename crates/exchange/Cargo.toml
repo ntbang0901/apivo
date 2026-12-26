@@ -10,6 +10,7 @@ description = "Đổi dữ liệu của app khác và của các ngôn ngữ l�
 base64.workspace = true
 percent-encoding.workspace = true
 quick-xml.workspace = true
+s1post-core.workspace = true
 s1post-model.workspace = true
 s1post-store.workspace = true
 serde.workspace = true

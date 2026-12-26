@@ -3,9 +3,11 @@
 use base64::{Engine, prelude::BASE64_URL_SAFE_NO_PAD};
 use openssl::sha::sha256;
 
+use serde::{Deserialize, Serialize};
+
 use crate::{OAuthError, random_text};
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Challenge {
     #[default]
     S256,

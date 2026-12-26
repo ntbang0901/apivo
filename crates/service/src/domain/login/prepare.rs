@@ -1,0 +1,116 @@
+//! Đọc cách lấy token của một request, với mọi biến đã thay.
+
+use std::sync::Arc;
+
+use s1post_core::{Auth, value_to_text};
+use s1post_model::substitute;
+use s1post_oauth::{Config, KIND};
+use s1post_runner::{Desk, ItemOutcome, Listener, Reveal};
+use s1post_store::RequestDoc;
+use serde_json::Value;
+
+use crate::{
+    ApiError,
+    ctx::Ctx,
+    domain::request::{Compose, plan::Plan, recorder::Recorder, rehearse, without_scripts},
+};
+
+pub(crate) struct Prepared {
+    /// Đã thay biến.
+    pub auth: Auth,
+    /// `None` khi chỉ dùng token dán sẵn.
+    pub config: Option<Config>,
+    /// Biến còn thiếu giá trị trong phần xác thực.
+    pub missing: Vec<String>,
+    pub plan: Plan,
+    pub desk: Desk,
+    pub recorder: Arc<Recorder>,
+}
+
+/// `send` là tên để các dòng console của việc này đi cùng nhau.
+pub(crate) async fn prepare(
+    ctx: &Ctx,
+    request: &Compose,
+    send: &str,
+) -> Result<Prepared, ApiError> {
+    let auth = resolve(ctx, request).await?;
+    let (auth, missing, mut plan) = auth;
+    without_scripts(&mut plan.collection);
+    let config = match auth.kind.as_str() {
+        KIND => Config::read(&auth).map_err(|error| ApiError::refused(error.to_string()))?,
+        _ => None,
+    };
+    let recorder = Arc::new(Recorder::new(ctx.clone(), Some(send.to_owned()), &plan));
+    recorder.reveal(Reveal::Login(&auth));
+    let runner = ctx.space()?.runner(&ctx.app)?;
+    let options = plan.options(&ctx.app.settings());
+    let desk = runner.desk(&plan.collection, &plan.target, &options, recorder.clone());
+    Ok(Prepared {
+        auth,
+        config,
+        missing,
+        desk: desk.ok_or_else(|| ApiError::internal("không thấy request vừa dựng"))?,
+        plan,
+        recorder,
+    })
+}
+
+/// Xác thực mà request sẽ dùng, kể cả khi nhận từ cấp cha.
+async fn resolve(ctx: &Ctx, request: &Compose) -> Result<(Auth, Vec<String>, Plan), ApiError> {
+    let doc = &request.doc;
+    let compose = Compose {
+        // Phần còn lại của request có sai thì cũng không liên quan tới việc lấy token.
+        doc: RequestDoc {
+            name: doc.name.clone(),
+            url: "http://localhost/".into(),
+            auth: doc.auth.clone(),
+            settings: doc.settings.clone(),
+            ..RequestDoc::default()
+        },
+        ..request.clone()
+    };
+    let mut plan = Plan::new(ctx, &compose).await?;
+    without_scripts(&mut plan.collection);
+    let item = rehearse(ctx, &plan).await?;
+    let auth = match &item.outcome {
+        ItemOutcome::Preview { unsigned, .. } => unsigned.auth.clone(),
+        ItemOutcome::NotSent(reason) => return Err(ApiError::refused(reason.as_str())),
+        _ => None,
+    };
+    let auth = auth.unwrap_or_else(|| Auth::new("noauth"));
+    let mut missing = vec![];
+    auth.params
+        .values()
+        .for_each(|value| find_names(value, &mut missing));
+    Ok((auth, missing, plan))
+}
+
+/// Tên các biến còn nguyên trong phần xác thực.
+fn find_names(value: &Value, names: &mut Vec<String>) {
+    match value {
+        Value::Array(rows) => rows.iter().for_each(|row| find_names(row, names)),
+        Value::Object(row) => row.values().for_each(|value| find_names(value, names)),
+        value => {
+            substitute(&value_to_text(value), &|_: &str| None, names);
+        }
+    }
+}
+
+impl Prepared {
+    /// Cách lấy token, khi đã điền đủ để bắt đầu.
+    pub fn ready(&self) -> Result<&Config, ApiError> {
+        let config = self.config.as_ref().ok_or_else(|| {
+            ApiError::refused("request này không dùng OAuth 2.0, hoặc chưa chọn cách lấy token")
+        })?;
+        if !self.missing.is_empty() {
+            return Err(ApiError::refused(format!(
+                "biến chưa có giá trị: {}. Kiểm tra môi trường đang chọn",
+                self.missing.join(", ")
+            )));
+        }
+        config
+            .check()
+            .map_err(|error| ApiError::refused(error.to_string()))?;
+        Ok(config)
+    }
+}

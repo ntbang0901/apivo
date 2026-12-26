@@ -3,7 +3,8 @@ use std::collections::HashSet;
 use s1post_core::{Auth, value_to_text};
 use s1post_exchange::snippet::{Login, Target};
 use s1post_model::{Param, RequestDef, substitute};
-use s1post_runner::MASK;
+use s1post_oauth::KIND as OAUTH2;
+use s1post_runner::{LOGIN_REQUEST, MASK};
 
 use super::{SnippetNote, marks::Marks};
 
@@ -95,6 +96,20 @@ pub(super) fn settle(
     let Some(auth) = &def.auth else {
         return (None, None);
     };
+    if let Some(place) = token_place(auth) {
+        let login = auth.kind.clone();
+        def.auth = None;
+        match place {
+            TokenPlace::Query(name) => def.url.query.push(param(&name, MASK.to_owned())),
+            TokenPlace::Header(name, prefix) => {
+                let is_same = |header: &Param| header.key.trim().eq_ignore_ascii_case(&name);
+                def.headers.retain(|header| !is_same(header));
+                let value = format!("{prefix} {MASK}");
+                def.headers.push(param(&name, value.trim().to_owned()));
+            }
+        }
+        return (None, Some(SnippetNote::LoginFetched { login }));
+    }
     let params = auth.params.iter().filter(|(_, value)| !value.is_null());
     let login = Login {
         kind: auth.kind.clone(),
@@ -156,13 +171,47 @@ fn is_authorization(header: &Param) -> bool {
     !header.disabled && header.key.trim().eq_ignore_ascii_case("authorization")
 }
 
-fn stand_in(def: &mut RequestDef, login: &Login, scheme: &str) {
-    def.auth = None;
-    let param = |key: &str, value: String| Param {
+fn param(key: &str, value: String) -> Param {
+    Param {
         key: key.to_owned(),
         value: Some(value),
         ..Param::default()
+    }
+}
+
+/// Token sẽ nằm ở đâu trong request.
+enum TokenPlace {
+    /// Tên header và chữ đứng trước token.
+    Header(String, String),
+    Query(String),
+}
+
+/// `None` khi kiểu này không phải đi lấy token, hoặc token đã dán sẵn.
+fn token_place(auth: &Auth) -> Option<TokenPlace> {
+    let text = |name: &str| auth.text(name).filter(|text| !text.trim().is_empty());
+    let or = |name: &str, usual: &str| text(name).unwrap_or_else(|| usual.to_owned());
+    let (header, query) = match auth.kind.as_str() {
+        LOGIN_REQUEST => (
+            or("headerName", "Authorization"),
+            or("queryName", "access_token"),
+        ),
+        OAUTH2 if text("grant_type").is_some() && text("accessToken").is_none() => {
+            ("Authorization".to_owned(), "access_token".to_owned())
+        }
+        _ => return None,
     };
+    if text("addTokenTo").as_deref() == Some("queryParams") {
+        return Some(TokenPlace::Query(query));
+    }
+    let prefix = auth.text("headerPrefix");
+    Some(TokenPlace::Header(
+        header,
+        prefix.unwrap_or_else(|| "Bearer".into()),
+    ))
+}
+
+fn stand_in(def: &mut RequestDef, login: &Login, scheme: &str) {
+    def.auth = None;
     let in_url = match login.kind.as_str() {
         "awsv4" if login.get("addAuthDataToQuery") == "true" => Some("X-Amz-Signature"),
         "oauth1" if login.get("addParamsToHeader") == "false" => Some("oauth_signature"),

@@ -12,6 +12,7 @@ mod fingerprint;
 mod form;
 mod jwt;
 mod pkce;
+mod postman;
 mod random;
 mod request;
 mod token;
@@ -24,6 +25,7 @@ pub use error::{OAuthError, ProviderError};
 pub use fingerprint::fingerprint;
 pub use jwt::Jwt;
 pub use pkce::{Challenge, Pkce};
+pub use postman::missing_in_postman;
 pub use random::random_text;
 pub use token::Token;
 

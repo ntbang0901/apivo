@@ -128,6 +128,9 @@ impl Scrub {
             return;
         };
         for (name, value) in &mut auth.params {
+            for row in value.as_array_mut().into_iter().flatten() {
+                self.extra_param(&auth.kind, row);
+            }
             let Value::String(text) = value else {
                 continue;
             };
@@ -137,6 +140,19 @@ impl Scrub {
                 self.blanked.insert(format!("{} · {name}", auth.kind));
                 text.clear();
             }
+        }
+    }
+
+    /// Tham số thêm khi lấy token, tên do người dùng đặt.
+    fn extra_param(&mut self, kind: &str, row: &mut Value) {
+        let name = row.get("key").and_then(Value::as_str).unwrap_or_default();
+        let name = name.to_owned();
+        if let Some(Value::String(text)) = row.get_mut("value")
+            && !text.contains("{{")
+            && self.is_secret(&name, text)
+        {
+            self.blanked.insert(format!("{kind} · {name}"));
+            text.clear();
         }
     }
 

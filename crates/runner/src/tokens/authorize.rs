@@ -44,14 +44,12 @@ pub(crate) struct Caller<'a> {
 
 impl Session {
     pub fn desk(&self, options: &SendOptions, item: &Arc<ItemInfo>) -> Desk {
-        Desk {
-            client: self.tools.client.clone(),
-            user_agent: self.tools.config.user_agent.clone(),
-            options: options.clone(),
-            listener: self.listener.clone(),
-            item: item.clone(),
-            tokens: self.tools.config.tokens.clone(),
-        }
+        Desk::new(
+            &self.tools,
+            options.clone(),
+            self.listener.clone(),
+            item.clone(),
+        )
     }
 
     /// Kiểu không dùng token thì trả lại y nguyên.
@@ -66,9 +64,19 @@ impl Session {
         match auth.kind.as_str() {
             OAUTH2 => {
                 let config = Config::read(&auth).map_err(TokenError::failed)?;
-                match config.filter(|_| !has_usable_paste(&auth)) {
-                    Some(config) => self.with_oauth(auth, &config, Want::Usable, &caller).await,
-                    None => plain(Some(auth)),
+                let Some(config) = config else {
+                    return plain(Some(auth));
+                };
+                match usable_paste(&auth) {
+                    // Token dán sẵn hay đi theo collection nhập vào, và thường đã chết từ lâu.
+                    Some(sent) => Ok(Authorized {
+                        lease: (config.auto_refresh && config.retry_on_401).then(|| Lease {
+                            auth: auth.clone(),
+                            sent,
+                        }),
+                        auth: Some(auth),
+                    }),
+                    None => self.with_oauth(auth, &config, Want::Usable, &caller).await,
                 }
             }
             LOGIN_REQUEST => {
@@ -183,12 +191,7 @@ impl Session {
     ) -> Result<Authorized, TokenError> {
         let step = self.steps.iter().find(|step| step.info.id == login.request);
         let name = step.map_or("request đăng nhập", |step| &*step.info.name);
-        let environment = scopes
-            .environment
-            .id
-            .as_ref()
-            .or(scopes.environment.name.as_ref());
-        let info = login.info(name, environment.map(String::as_str));
+        let info = login.info(name, &scopes.environment);
         let is_enough = |token: &Token| match &want {
             Want::OtherThan(refused) => token.access != *refused,
             Want::Usable => token.is_fresh(false, now()),
@@ -296,13 +299,9 @@ impl Session {
 }
 
 /// Token dán sẵn trong file thắng, trừ khi biết chắc nó đã hết hạn.
-fn has_usable_paste(auth: &Auth) -> bool {
-    let Some(token) = auth
-        .text("accessToken")
-        .filter(|text| !text.trim().is_empty())
-    else {
-        return false;
-    };
+fn usable_paste(auth: &Auth) -> Option<String> {
+    let token = auth.text("accessToken")?;
     let expiry = Jwt::decode(&token).and_then(|jwt| jwt.expires_at());
-    expiry.is_none_or(|at| at > now())
+    let is_usable = !token.trim().is_empty() && expiry.is_none_or(|at| at > now());
+    is_usable.then_some(token)
 }
