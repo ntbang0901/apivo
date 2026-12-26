@@ -1,19 +1,24 @@
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::{
+    sync::{Arc, Mutex, MutexGuard, PoisonError},
+    time::Instant,
+};
 
 use async_trait::async_trait;
 use s1post_cookies::Cookie;
 use s1post_core::{Exchange, Scopes, Variable, WireUrl};
 use s1post_model::{FormContent, RequestDef, Settings, UrlDef};
 use s1post_script::{
-    CookieCall, CookieView, Host, HostError, LogLevel, Phase, RunCall, RunReply, SendReply,
-    TestResult, VaultCall,
+    CookieCall, CookieView, DatasetCall, Host, HostError, LogLevel, Phase, RunCall, RunReply,
+    SendReply, TestResult, VaultCall,
 };
 use serde_json::{Value, json};
 
 use crate::{
     comments::strip_json_comments,
     draft::Draft,
-    event::{Event, ItemOutcome, Reveal, ScriptFailure, SendFailure, Source, TestReport},
+    event::{
+        Event, ItemOutcome, QueryReport, Reveal, ScriptFailure, SendFailure, Source, TestReport,
+    },
     item::{Finished, Turn},
     node_error,
     plan::{ItemInfo, StepScript, find_next},
@@ -267,6 +272,49 @@ impl Host for ScriptHost {
             }
         };
         Ok(found.into_iter().map(view::cookie).collect())
+    }
+
+    async fn dataset(&self, call: DatasetCall) -> Result<Value, HostError> {
+        let Some(datasets) = &self.session.datasets else {
+            return Err(plain("ở đây không có dataset nào cho pm.datasets dùng"));
+        };
+        match call {
+            DatasetCall::Open(query) => {
+                if self.session.preview {
+                    return Err(plain("đang xem trước nên script không hỏi dataset"));
+                }
+                let _hold = self.session.scripts.hold();
+                let started = Instant::now();
+                let opened = datasets.open(*query).await;
+                self.session.emit(Event::Query {
+                    item: self.item.clone(),
+                    query: Arc::new(QueryReport {
+                        dataset: opened.dataset,
+                        source: opened.source,
+                        sql: opened.sql,
+                        rows: opened.result.as_ref().ok().map(|cursor| cursor.rows),
+                        elapsed: started.elapsed(),
+                        error: opened.result.as_ref().err().cloned(),
+                    }),
+                });
+                let cursor = opened.result.map_err(plain)?;
+                Ok(json!({
+                    "cursor": cursor.id,
+                    "columns": cursor.columns,
+                    "rows": cursor.first.rows,
+                    "done": cursor.first.done,
+                }))
+            }
+            DatasetCall::Next { cursor } => {
+                let _hold = self.session.scripts.hold();
+                let batch = datasets.next(cursor).await.map_err(plain)?;
+                Ok(json!({ "rows": batch.rows, "done": batch.done }))
+            }
+            DatasetCall::Close { cursor } => {
+                datasets.close(cursor);
+                Ok(Value::Null)
+            }
+        }
     }
 
     async fn vault(&self, call: VaultCall) -> Result<Option<String>, HostError> {

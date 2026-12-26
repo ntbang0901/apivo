@@ -7,7 +7,7 @@ use s1post_core::Scopes;
 use s1post_dataset::{Files, RowsOf, variable, view_rows};
 use s1post_runner::Rows;
 
-use super::{Shelf, find};
+use super::find;
 use crate::setup::Setup;
 
 pub struct RowsAsked<'a> {
@@ -19,8 +19,7 @@ pub struct RowsAsked<'a> {
     pub allow_outside_files: bool,
 }
 
-/// `shelf` phải còn sống chừng nào lần chạy còn đọc dòng.
-pub fn run_rows(asked: &RowsAsked<'_>, setup: &Setup, shelf: &Shelf) -> Result<Rows> {
+pub fn run_rows(asked: &RowsAsked<'_>, setup: &Setup) -> Result<Rows> {
     let found = find(asked.dataset, asked.near)?;
     let scopes = Scopes {
         environment: setup.environment.clone(),
@@ -40,14 +39,8 @@ pub fn run_rows(asked: &RowsAsked<'_>, setup: &Setup, shelf: &Shelf) -> Result<R
         params: asked.params,
     };
     let stop = Arc::default();
-    let rows = view_rows(
-        shelf.cache(),
-        files,
-        &wanted,
-        &known,
-        shelf.results(),
-        &stop,
-    )
-    .with_context(|| format!("dataset {}", found.doc.name))?;
+    let cache = setup.shelf.cache();
+    let rows = view_rows(&cache, files, &wanted, &known, setup.shelf.results(), &stop)
+        .with_context(|| format!("dataset {}", found.doc.name))?;
     Ok(Rows::Read(Arc::new(rows)))
 }

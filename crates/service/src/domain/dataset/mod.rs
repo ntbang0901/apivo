@@ -7,6 +7,7 @@ mod look;
 mod query;
 mod results;
 mod rows;
+mod script;
 
 use std::{
     collections::HashMap,
@@ -24,6 +25,7 @@ use crate::{ApiError, ctx::Ctx, route::Route, space::lock};
 
 pub(crate) use look::Trusted;
 pub(crate) use rows::run_rows;
+pub(crate) use script::script_datasets;
 
 /// Một câu chạy quá chừng này giây thì bị dừng.
 const TIMEOUT: std::time::Duration = std::time::Duration::from_secs(60);

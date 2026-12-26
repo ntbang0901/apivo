@@ -522,7 +522,15 @@ export type ConsoleBody = { "type": "log", level: Level, values: Array<JsonValue
 /**
  * `values` sau khi che bí mật. `null` khi không có gì phải che.
  */
-masked: Array<JsonValue> | null, } | { "type": "warning", text: string, } | { "type": "scriptError", problem: ScriptProblem, } | { "type": "testFailed", test: TestView, } | { "type": "traffic", source: TrafficSource, hops: Array<HopView>, error: Failure | null, };
+masked: Array<JsonValue> | null, } | { "type": "warning", text: string, } | { "type": "query", dataset: string, source: string | null, sql: string, 
+/**
+ * `null` khi câu hỏng.
+ */
+rows: number | null, 
+/**
+ * Mili giây.
+ */
+elapsed: number, error: string | null, } | { "type": "scriptError", problem: ScriptProblem, } | { "type": "testFailed", test: TestView, } | { "type": "traffic", source: TrafficSource, hops: Array<HopView>, error: Failure | null, };
 
 export type ConsoleEntry = { id: number, at: number, 
 /**

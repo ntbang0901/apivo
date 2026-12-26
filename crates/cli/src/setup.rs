@@ -16,6 +16,7 @@ use s1post_runner::{
 
 use crate::{
     args::{NetworkArgs, VariableArgs},
+    dataset::Shelf,
     load::{self, Loader},
     masks::Masks,
     network, output,
@@ -35,6 +36,8 @@ pub struct Setup {
     pub globals: Scope,
     /// Các giá trị dùng được qua `{{env:TÊN}}`.
     pub named: HashMap<String, String>,
+    /// Chỗ đệm và kết quả của dataset.
+    pub shelf: Shelf,
 }
 
 impl Setup {
@@ -97,6 +100,7 @@ impl Setup {
             environment,
             globals,
             named,
+            shelf: Shelf::new(),
         })
     }
 }

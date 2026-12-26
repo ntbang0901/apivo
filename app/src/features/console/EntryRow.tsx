@@ -2,6 +2,7 @@ import clsx from 'clsx';
 import {
   ChevronRight,
   CircleAlert,
+  Database,
   FlaskConical,
   Info,
   type LucideIcon,
@@ -137,6 +138,10 @@ function lookOf(body: ConsoleBody): Look {
       }[body.level];
     case 'warning':
       return { icon: TriangleAlert, tone: 'warn', label: t('Cảnh báo') };
+    case 'query':
+      return body.error
+        ? { icon: CircleAlert, tone: 'error', label: t('Lỗi') }
+        : { icon: Database, label: t('Câu hỏi dataset') };
     case 'testFailed':
       return { icon: FlaskConical, tone: 'error', label: t('Phép kiểm tra hỏng') };
     case 'scriptError':

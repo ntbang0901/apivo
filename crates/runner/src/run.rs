@@ -140,6 +140,7 @@ impl Runner {
             stop_on_error: options.stop_on_error,
             preview: options.preview,
             vault: options.vault.clone(),
+            datasets: options.datasets.clone(),
             released: Arc::default(),
             listener,
             reminders: Arc::new(Reminders::default()),

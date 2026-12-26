@@ -10,7 +10,9 @@ use s1post_cookies::Jar;
 use s1post_dynamic::expression::Question;
 use s1post_local::{NewRun, now};
 use s1post_model::Collection;
-use s1post_runner::{Beyond, FileAccess, Parallel, Pick, Retry, Rows, RunOptions, Selection};
+use s1post_runner::{
+    Beyond, Datasets, FileAccess, Parallel, Pick, Retry, Rows, RunOptions, Selection,
+};
 use s1post_store::{Doc, Picked, RunBeyond, RunConfig, RunCookies, RunStop, collection_to_model};
 use serde::Deserialize;
 use ts_rs::TS;
@@ -198,6 +200,7 @@ impl Ready {
         everywhere.jar.clone_from(&jar);
         everywhere.keeps_variables = config.keep_variables;
         let common = Common {
+            datasets: dataset::script_datasets(ctx),
             ctx,
             config: &config,
             rows,
@@ -276,6 +279,7 @@ struct Common<'a> {
     iterations: u32,
     everywhere: Everywhere,
     replies: VaultReplies,
+    datasets: Option<Arc<dyn Datasets>>,
 }
 
 impl Common<'_> {
@@ -319,6 +323,7 @@ impl Common<'_> {
                 answers: self.everywhere.answers.clone(),
                 saved_requests: Some(Arc::new(self.everywhere.clone())),
                 vault: Some(Arc::new(vault)),
+                datasets: self.datasets.clone(),
                 ..RunOptions::default()
             },
             collection,

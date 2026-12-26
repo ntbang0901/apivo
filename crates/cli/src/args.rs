@@ -408,6 +408,10 @@ pub struct VariableArgs {
     /// Cho script đọc và ghi két bí mật của máy qua pm.vault. Chỉ bật với collection bạn tin
     #[arg(long)]
     pub allow_vault_scripts: bool,
+    /// File dataset cho pm.datasets, dùng được nhiều lần. Không đưa file nào thì script thấy dataset
+    /// của workspace
+    #[arg(long, value_name = "ĐƯỜNG DẪN")]
+    pub dataset: Vec<PathBuf>,
     /// Không gửi request còn biến chưa khai báo
     #[arg(long)]
     pub require_variables: bool,
@@ -559,7 +563,8 @@ impl SendArgs {
 impl VariableArgs {
     pub fn inputs(&self) -> impl Iterator<Item = &Path> {
         let files = self.environment.iter().chain(&self.globals);
-        files.chain(&self.env_file).map(PathBuf::as_path)
+        let files = files.chain(&self.env_file).chain(&self.dataset);
+        files.map(PathBuf::as_path)
     }
 }
 

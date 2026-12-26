@@ -160,6 +160,13 @@ impl Listener for Live {
                 self.note(lane, Line::Log(*level, values.clone()));
             }
             Event::Warning { text, .. } => self.note(lane, Line::Warning(text.clone())),
+            Event::Query { query, .. } => {
+                let level = match query.error {
+                    Some(_) => LogLevel::Error,
+                    None => LogLevel::Info,
+                };
+                self.note(lane, Line::Log(level, vec![query.to_string().into()]));
+            }
             Event::Traffic { source, result, .. } => {
                 if let Ok(space) = self.ctx.space() {
                     space.latest.hear(event, self.environment.as_deref());

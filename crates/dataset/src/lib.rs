@@ -11,6 +11,7 @@ mod read;
 mod results;
 mod rows;
 mod sample;
+mod script;
 pub mod sql;
 mod variables;
 
@@ -30,7 +31,29 @@ pub use read::{Look, look};
 pub use results::{Page, ResultStore, RowReader, Writer, page, shape};
 pub use rows::{RowsOf, ViewRows, view_rows};
 pub use sample::{SAMPLE_CSV, SAMPLE_FILE};
+pub use script::{Given, ScriptData, Shown};
 pub use variables::{lookup, variable};
+
+/// Dataset theo ID, không có thì theo tên không kể hoa thường. Lỗi là những cái cùng tên, rỗng là không
+/// có cái nào.
+pub fn chosen<T>(
+    all: impl IntoIterator<Item = T>,
+    wanted: &str,
+    key: impl Fn(&T) -> (&str, &str),
+) -> Result<T, Vec<T>> {
+    let lower = wanted.to_lowercase();
+    let mut found: Vec<T> = all
+        .into_iter()
+        .filter(|one| key(one).0 == wanted || key(one).1.to_lowercase() == lower)
+        .collect();
+    if let Some(at) = found.iter().position(|one| key(one).0 == wanted) {
+        return Ok(found.swap_remove(at));
+    }
+    match found.len() {
+        1 => Ok(found.remove(0)),
+        _ => Err(found),
+    }
+}
 
 /// Câu SQL của một view, tìm theo ID hoặc tên. Tên hay ID của nguồn thì là mọi dòng của nguồn đó.
 pub fn view_sql(dataset: &DatasetDoc, wanted: &str) -> Result<String, Trouble> {

@@ -26,6 +26,7 @@ use crate::{
     ApiError, AppEvent, ErrorCode,
     ctx::Ctx,
     domain::{
+        dataset::script_datasets,
         history,
         vault::{self, QuietVault, RunVault, VaultReplies},
     },
@@ -148,6 +149,7 @@ impl Plan {
             answers: self.answers.clone(),
             saved_requests: Some(Arc::new(everywhere)),
             vault: Some(Arc::new(vault)),
+            datasets: script_datasets(ctx),
             ..RunOptions::default()
         }
     }

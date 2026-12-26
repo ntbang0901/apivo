@@ -172,3 +172,108 @@ fn what_cannot_be_used_stops_before_anything_is_sent() {
     assert!(said.contains("/etc/hosts"), "{said}");
     assert!(sent(&place).is_empty());
 }
+
+/// Script chạy các phép thử, hỏng phép nào thì lệnh thoát với mã 1.
+fn script(source: &str) -> serde_json::Value {
+    let lines: Vec<&str> = source.lines().collect();
+    json!([{
+        "name": "Gọi",
+        "request": {"url": "{{base}}/x?ten=An"},
+        "event": [{"listen": "test", "script": {"exec": lines}}],
+    }])
+}
+
+#[test]
+fn scripts_ask_datasets_and_read_large_results_in_parts() {
+    let place = workspace();
+    let many: String = (1..=1200).map(|at| format!("{at}\n")).collect();
+    put(&place, "datasets/files/so.csv", &format!("so\n{many}"));
+    put(
+        &place,
+        "datasets/so.yaml",
+        "kind: dataset\nid: d2\nname: Số\nsources:\n  - name: so\n    path: datasets/files/so.csv\n",
+    );
+    place.collection(script(
+        r#"pm.environment.set('thanhPho', 'Huế');
+const khach = pm.datasets('khách hàng');
+const view = await khach.executeView('Theo thành phố', ['{{thanhPho}}'.replace('{{thanhPho}}', 'Huế')]);
+const rows = await view.toArray();
+pm.test('view', () => pm.expect(rows.map((row) => row.ma)).to.eql(['007', '008']));
+const query = await khach.executeQuery('SELECT ma FROM khach WHERE ten = ?', [pm.request.url.query.get('ten')]);
+for await (const row of query.rows) pm.test('tham số', () => pm.expect(row.ma).to.eql('007'));
+const so = await pm.datasets('d2').executeQuery('SELECT * FROM so');
+let count = 0;
+let total = 0;
+for await (const row of so.rows) {
+  count += 1;
+  total += row.so;
+}
+pm.test('mọi dòng', () => pm.expect([count, total]).to.eql([1200, 720600]));
+const early = await pm.datasets('Số').executeView('so');
+for await (const row of early.rows) if (row.so === 3) break;
+pm.test('cột', () => pm.expect(early.columns).to.eql(['so']));
+const refused = async (call, words) => {
+  try {
+    await call();
+    pm.test(words, () => pm.expect.fail('phải báo lỗi'));
+  } catch (error) {
+    pm.test(words, () => pm.expect(error.message).to.include(words));
+  }
+};
+await refused(() => pm.datasets('Kho').executeQuery('SELECT 1'), 'không có dataset nào tên Kho');
+await refused(() => khach.executeQuery('DELETE FROM khach'), 'chỉ đọc');
+await refused(() => khach.executeQuery('SELECT 1', [{}]), 'tham số chỉ nhận');
+await refused(() => khach.executeQuery("SELECT {{thanhPho}}"), 'không thay biến');
+await refused(() => khach.executeQuery('SELECT 1', [], { source: 'khach' }), 'nguồn này là file');"#,
+    ));
+    let ran = place.s1post(&["run", "c.json"]).exits(0);
+    let checks = [
+        "view",
+        "tham số",
+        "mọi dòng",
+        "cột",
+        "không có dataset nào tên Kho",
+        "chỉ đọc",
+        "tham số chỉ nhận",
+        "không thay biến",
+        "nguồn này là file",
+        // Câu đã hỏi hiện trong phần console.
+        "Khách hàng: SELECT ma, ten FROM khach WHERE thanh_pho = ? ORDER BY ma → 2 dòng",
+    ];
+    for check in checks {
+        assert!(ran.out.contains(check), "{check}: {}", ran.out);
+    }
+}
+
+#[test]
+fn send_with_a_dataset_file_shows_only_that_file_to_the_script() {
+    let place = workspace();
+    let source = r#"pm.test('thấy', async () => {
+  const rows = await (await pm.datasets('Khách hàng').executeView('khach')).toArray();
+  pm.expect(rows).to.have.length(3);
+});
+pm.test('không thấy', async () => {
+  await pm.datasets('Số').executeQuery('SELECT 1').then(
+    () => pm.expect.fail('phải báo lỗi'),
+    (error) => pm.expect(error.message).to.include('--dataset'),
+  );
+});"#;
+    place.collection(script(source));
+    put(
+        &place,
+        "datasets/so.yaml",
+        "kind: dataset\nid: d2\nname: Số\n",
+    );
+    let url = place.server.url("/x");
+    put(&place, "sau.js", source);
+    let args = [
+        "send",
+        &url,
+        "--script-after",
+        "sau.js",
+        "--dataset",
+        "datasets/khach.yaml",
+    ];
+    let ran = place.s1post(&args).exits(0);
+    assert!(ran.err.contains("không thấy"), "{ran:?}");
+}

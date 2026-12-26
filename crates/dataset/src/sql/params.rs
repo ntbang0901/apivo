@@ -28,6 +28,9 @@ impl Bound {
     }
 }
 
+/// Giá trị của một biến theo tên.
+type Variable<'a> = dyn Fn(&str) -> Option<String> + 'a;
+
 /// Số tham số `?` hay `$1` mà câu cần.
 pub fn placeholders(sql: &str, dialect: Dialect) -> Result<usize, Trouble> {
     let mut plain = 0;
@@ -55,7 +58,21 @@ pub fn placeholders(sql: &str, dialect: Dialect) -> Result<usize, Trouble> {
 pub fn bind(
     sql: &str,
     values: &[Cell],
-    variable: &dyn Fn(&str) -> Option<String>,
+    variable: &Variable<'_>,
+    dialect: Dialect,
+) -> Result<Bound, Trouble> {
+    filled(sql, values, Some(variable), dialect)
+}
+
+/// Như [`bind`] cho câu viết trong script: `{{x}}` không được thay, vì script tự có biến để đưa qua `?`.
+pub fn bind_as_written(sql: &str, values: &[Cell], dialect: Dialect) -> Result<Bound, Trouble> {
+    filled(sql, values, None, dialect)
+}
+
+fn filled(
+    sql: &str,
+    values: &[Cell],
+    variable: Option<&Variable<'_>>,
     dialect: Dialect,
 ) -> Result<Bound, Trouble> {
     let wanted = placeholders(sql, dialect)?;
@@ -69,6 +86,11 @@ pub fn bind(
     }
     let resolve = |name: &str| {
         let name = name.trim();
+        let Some(variable) = variable else {
+            return Err(Trouble::sql(format!(
+                "SQL trong script không thay biến, hãy đưa giá trị của {name} qua tham số ?"
+            )));
+        };
         variable(name).ok_or_else(|| Trouble::sql(format!("không có biến nào tên {name}")))
     };
     let mut bound = Bound {
@@ -93,7 +115,7 @@ pub fn bind(
                 bound.params.push(cell);
                 format!("?{}", bound.params.len())
             }
-            TokenKind::Text | TokenKind::Name if text.contains("{{") => {
+            TokenKind::Text | TokenKind::Name if variable.is_some() && text.contains("{{") => {
                 inside(token, text, &resolve)?
             }
             _ => text.to_owned(),

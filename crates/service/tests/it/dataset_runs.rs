@@ -132,3 +132,42 @@ async fn removing_a_view_names_the_saved_runs_and_the_ci_command_reads_the_datas
         assert!(command.contains(flag), "{flag}: {command}");
     }
 }
+
+#[tokio::test]
+async fn scripts_ask_the_datasets_of_the_workspace_and_each_question_reaches_the_console() {
+    let server = Server::start();
+    let bench = Bench::new().await;
+    customers(&bench).await;
+    let shop = bench
+        .add(None, json!({ "kind": "collection", "name": "Cửa hàng" }))
+        .await;
+    let script = "const khach = pm.datasets('khách');
+const best = await (await khach.executeView('giỏi', [pm.response.code - 195])).toArray();
+pm.test('từ view', () => pm.expect(best.map((row) => row.ma)).to.eql(['007', '008']));
+await khach.executeQuery('SELECT ma FROM khach WHERE password = ?', ['Zt4-mua-dong']);
+await khach.executeQuery('SELECT khong_co FROM khach').catch(() => {});";
+    let doc = json!({ "kind": "request", "name": "Hỏi", "method": "GET", "url": server.url("/"),
+        "scripts": { "afterResponse": script } });
+    let id = bench.add(Some(&shop), doc.clone()).await;
+    let report = bench.send(json!({ "doc": doc, "item": id })).await;
+    assert_eq!(report["scriptErrors"], json!([]), "{report}");
+    assert_eq!(report["tests"][0]["state"], "passed", "{report}");
+
+    let console = bench.call("console.list", json!({})).await;
+    let lines = console.as_array().unwrap().iter();
+    let asked: Vec<&Value> = lines
+        .map(|line| &line["body"])
+        .filter(|body| body["type"] == "query")
+        .collect();
+    assert_eq!(asked.len(), 3);
+    assert_eq!(asked[0]["dataset"], "Khách");
+    assert_eq!(
+        asked[0]["sql"],
+        "SELECT * FROM khach WHERE diem > ? ORDER BY diem"
+    );
+    assert_eq!(asked[0]["rows"], 2);
+    assert!(asked[1]["rows"] == 1, "{}", asked[1]);
+    assert!(asked[2]["rows"].is_null());
+    assert!(asked[2]["error"].as_str().unwrap().contains("khong_co"));
+    assert_eq!(server.requests().len(), 1);
+}

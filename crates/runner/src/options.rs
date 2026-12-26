@@ -6,6 +6,7 @@ use s1post_http::ClientConfig;
 use s1post_model::Settings;
 
 use crate::{
+    datasets::Datasets,
     files::FileAccess,
     plan::Selection,
     rows::{Beyond, Rows},
@@ -104,6 +105,8 @@ pub struct RunOptions {
     pub errand: Errand,
     /// Nơi lấy `{{vault:tên}}` và `pm.vault`. `None` là không có két.
     pub vault: Option<Arc<dyn Vault>>,
+    /// Nơi `pm.datasets` hỏi. `None` là không có dataset.
+    pub datasets: Option<Arc<dyn Datasets>>,
 }
 
 /// Vài request của một vòng. Chúng vẫn nhận đúng dòng dữ liệu của vòng đó.

@@ -81,10 +81,8 @@ pub async fn run(mut args: RunArgs, offset: UtcOffset) -> Result<u8> {
             course,
         });
     }
-    let shelf;
     let rows = match (&args.iteration_data_dataset, &args.iteration_data_view) {
         (Some(dataset), Some(view)) => {
-            shelf = dataset::Shelf::open()?;
             let asked = dataset::RowsAsked {
                 dataset,
                 view,
@@ -92,13 +90,20 @@ pub async fn run(mut args: RunArgs, offset: UtcOffset) -> Result<u8> {
                 near: args.network.working_dir.as_deref(),
                 allow_outside_files: args.network.allow_outside_files,
             };
-            dataset::run_rows(&asked, &setup, &shelf)?
+            dataset::run_rows(&asked, &setup)?
         }
         _ => match &args.iteration_data {
             Some(path) => setup.loader.rows(path).await?.into(),
             None => Rows::default(),
         },
     };
+    let datasets = dataset::for_scripts(dataset::ForScripts {
+        files: &args.variables.dataset,
+        near: args.network.working_dir.clone(),
+        allow_outside_files: args.network.allow_outside_files,
+        named: setup.named.clone(),
+        shelf: &setup.shelf,
+    })?;
     let beyond = match args.when_rows_end {
         Some(RowsEnd::Loop) => Beyond::Loop,
         Some(RowsEnd::Stop) => Beyond::Stop,
@@ -176,6 +181,7 @@ pub async fn run(mut args: RunArgs, offset: UtcOffset) -> Result<u8> {
             retry: network::retry(&args.network, args.retry_on_error_status),
             preview: args.network.dry_run,
             vault: Some(setup.vault.clone()),
+            datasets: Some(datasets.clone()),
             parallel: Parallel {
                 threads: args.threads.unwrap_or(1),
                 together,

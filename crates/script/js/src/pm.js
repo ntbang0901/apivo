@@ -5,6 +5,7 @@ const { createCookies } = require('#cookies');
 const { createSender, createRunner, toResponse } = require('#requests');
 const { createTestFunction } = require('#tests');
 const { createVisualizer } = require('#visualizer');
+const { createDatasets } = require('#datasets');
 
 class Postman {}
 
@@ -28,6 +29,9 @@ function createPm({ input, native, host, current, scopes, state }) {
     set: (key, value) => host.call('vault', { command: 'set', key: String(key), value: String(value) }).then(() => undefined),
     unset: (key) => host.call('vault', { command: 'unset', key: String(key) }).then(() => undefined),
   }));
+  lazy(pm, 'datasets', () =>
+    createDatasets(host, { read: () => require('#outcome').changedScopes(scopes) }),
+  );
   lazy(pm, 'globals', () => scopes.get('globals'));
   lazy(pm, 'environment', () => scopes.get('environment'));
   lazy(pm, 'collectionVariables', () => scopes.get('collection'));

@@ -5,6 +5,7 @@
 
 mod comments;
 mod content_type;
+mod datasets;
 mod draft;
 mod event;
 mod files;
@@ -36,9 +37,10 @@ mod view;
 /// Để viết [`SavedRequests`] mà không phải thêm phụ thuộc.
 pub use async_trait::async_trait;
 pub use content_type::content_type;
+pub use datasets::{Batch, Cursor, Datasets, Opened};
 pub use event::{
-    Delivery, Event, ItemOutcome, ItemReport, Lane, Listener, Reveal, ScriptCount, ScriptFailure,
-    SendFailure, Source, TestReport, hops,
+    Delivery, Event, ItemOutcome, ItemReport, Lane, Listener, QueryReport, Reveal, ScriptCount,
+    ScriptFailure, SendFailure, Source, TestReport, hops,
 };
 pub use files::{FileAccess, FileError, decode_base64};
 pub use item::{Replay, Retested};
@@ -50,6 +52,7 @@ pub use redact::{MASK, Redactor};
 pub use responses::{Answer, plain_name, split_key};
 pub use rows::{Beyond, DataRows, Rows};
 pub use run::{RunEnd, RunOutcome, Runner, RunnerError};
+pub use s1post_script::{DatasetAsked, DatasetQuery};
 pub use saved::{Errand, SavedRequests};
 pub use tokens::{
     AWS_V4, CliSession, Desk, LOGIN_NEEDED, LOGIN_REQUEST, MemoryTokens, NO_KEYS, NO_TOKEN,

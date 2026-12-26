@@ -27,7 +27,6 @@ clap = { version = "4", features = ["derive", "wrap_help"] }
 encoding_rs = "0.8"
 serde.workspace = true
 serde_json.workspace = true
-tempfile.workspace = true
 thiserror.workspace = true
 time = { version = "0.3", features = ["formatting", "local-offset", "macros"] }
 tokio = { workspace = true, features = ["signal"] }
@@ -35,6 +34,7 @@ url.workspace = true
 
 [dev-dependencies]
 s1post-testkit.workspace = true
+tempfile = "3"
 
 [lints]
 workspace = true

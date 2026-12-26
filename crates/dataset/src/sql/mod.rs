@@ -9,7 +9,7 @@ mod scan;
 mod tests;
 
 pub use format::format;
-pub use params::{Bound, bind, placeholders};
+pub use params::{Bound, bind, bind_as_written, placeholders};
 pub use scan::{Dialect, Token, TokenKind, mentioned, rename, scan};
 
 /// Tên bảng hay cột đặt trong nháy kép, dùng được với mọi chữ.
