@@ -19,6 +19,7 @@ export const en: Dictionary = {
   'ở dòng': 'on line',
   'Tới dòng': 'Go to line',
   Đi: 'Go',
+  '$ dòng giống nhau': '$ unchanged lines',
   'Các dòng đã gập': 'Folded lines',
   'Các dòng đã mở': 'Unfolded lines',
   'đoạn đã gập': 'folded code',
