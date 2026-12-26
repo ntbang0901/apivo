@@ -370,6 +370,114 @@ async fn pointing_an_environment_leaves_the_real_one_alone() {
     assert_eq!(old["doc"]["variables"][0]["value"], "https://api.that.vn");
 }
 
+/// Giá trị `baseUrl` mà request sẽ dùng khi chọn môi trường này.
+async fn base_url(bench: &Bench, environment: &Value) -> String {
+    let params = json!({ "environment": environment });
+    let visible = bench.call("variables.visible", params).await;
+    let found = visible.as_array().unwrap().iter();
+    let found = found.filter(|one| one["name"] == "baseUrl" && one["shadowed"] != true);
+    let mut values = found.filter_map(|one| one["value"].as_str());
+    values.next().unwrap().to_owned()
+}
+
+fn localhost(port: u64) -> String {
+    format!("http://localhost:{port}")
+}
+
+/// Cổng ghi trong file của mock đang bị chương trình khác giữ.
+async fn taken_port(bench: &Bench, mock: &str) -> (std::net::TcpListener, u16) {
+    let taken = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = taken.local_addr().unwrap().port();
+    save(bench, mock, |doc| doc["port"] = json!(port)).await;
+    (taken, port)
+}
+
+async fn settles_to(bench: &Bench, environment: &Value, wanted: &str) {
+    for _ in 0..200 {
+        if base_url(bench, environment).await == wanted {
+            return;
+        }
+        tokio::time::sleep(Duration::from_millis(25)).await;
+    }
+    let found = base_url(bench, environment).await;
+    panic!("môi trường vẫn trỏ {found}, không phải {wanted}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_mock_environment_follows_the_port_the_mock_really_uses() {
+    let shop = Shop::new().await;
+    let mock = shop.make().await;
+    let pointed = shop
+        .bench
+        .call("mock.point", json!({ "mock": mock, "variable": "baseUrl" }))
+        .await;
+    let environment = pointed["environment"].clone();
+
+    // Đổi cổng sau khi đã tạo môi trường: chạy mock thì môi trường phải trỏ đúng cổng mới.
+    let free = {
+        let probe = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        probe.local_addr().unwrap().port()
+    };
+    save(&shop.bench, &mock, |doc| doc["port"] = json!(free)).await;
+    let (port, _) = start(&shop.bench, &mock).await;
+    settles_to(&shop.bench, &environment, &localhost(port)).await;
+
+    // Tạo lại thì dùng tiếp môi trường cũ, và địa chỉ ghi trong file theo cổng mới.
+    shop.bench.call("mock.stop", json!({ "mock": mock })).await;
+    let again = shop
+        .bench
+        .call("mock.point", json!({ "mock": mock, "variable": "baseUrl" }))
+        .await;
+    assert_eq!(again["environment"], environment);
+    let view = shop
+        .bench
+        .call("item.read", json!({ "id": environment }))
+        .await;
+    assert_eq!(view["doc"]["variables"][0]["value"], localhost(port));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn deleting_a_running_mock_takes_back_the_fallback_port() {
+    let shop = Shop::new().await;
+    let mock = shop.make().await;
+    let (_taken, wanted) = taken_port(&shop.bench, &mock).await;
+    let pointed = shop
+        .bench
+        .call("mock.point", json!({ "mock": mock, "variable": "baseUrl" }))
+        .await;
+    let environment = pointed["environment"].clone();
+    let (port, _) = start(&shop.bench, &mock).await;
+    assert_eq!(base_url(&shop.bench, &environment).await, localhost(port));
+
+    shop.bench
+        .call("item.remove", json!({ "ids": [mock] }))
+        .await;
+    settles_to(&shop.bench, &environment, &localhost(wanted.into())).await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn closing_the_workspace_takes_back_the_fallback_port() {
+    let shop = Shop::new().await;
+    let mock = shop.make().await;
+    let (_taken, wanted) = taken_port(&shop.bench, &mock).await;
+    let pointed = shop
+        .bench
+        .call("mock.point", json!({ "mock": mock, "variable": "baseUrl" }))
+        .await;
+    let environment = pointed["environment"].clone();
+    start(&shop.bench, &mock).await;
+
+    let root = shop.bench.root();
+    shop.bench.call("workspace.close", json!({})).await;
+    let params = json!({ "path": root });
+    shop.bench
+        .app
+        .call(None, "workspace.open", params)
+        .await
+        .unwrap();
+    settles_to(&shop.bench, &environment, &localhost(wanted.into())).await;
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn a_duplicated_mock_has_its_own_port_and_no_environment() {
     let shop = Shop::new().await;

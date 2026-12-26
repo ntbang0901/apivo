@@ -9,7 +9,7 @@ use serde_json::Value;
 use ts_rs::TS;
 
 use super::{MockId, live::url};
-use crate::{ApiError, AppEvent, ctx::Ctx};
+use crate::{ApiError, AppEvent, app::App, ctx::Ctx};
 
 /// Phần trước đường dẫn của một URL như người dùng viết: `{{baseUrl}}` hoặc `https://api.vn`.
 pub(crate) fn bases_of(address: &str) -> Option<&str> {
@@ -136,6 +136,8 @@ pub(super) async fn point(ctx: Ctx, params: Point) -> Result<Pointed, ApiError> 
                 address.name == variable && files.get(&address.environment).is_ok()
             });
             if let Some(old) = old {
+                // Cổng của mock có thể đã đổi từ lúc tạo môi trường.
+                rewrite(files, old, &url(doc.port))?;
                 return Ok(Pointed {
                     environment: old.environment.clone(),
                     name: files.get(&old.environment)?.doc.name().to_owned(),
@@ -173,36 +175,92 @@ fn running_port(ctx: &Ctx, mock: &str) -> Result<Option<(String, u16)>, ApiError
     Ok(port.map(|port| (mock.to_owned(), port)))
 }
 
-/// Mock chạy ở cổng khác cổng trong file thì giá trị riêng của máy này trỏ tới cổng thật, và bỏ đi
-/// khi không còn cần.
+/// Địa chỉ do mock ghi ra. Chữ khác là người dùng đã tự sửa thì mock không đè lên.
+fn is_ours(value: &str) -> bool {
+    value
+        .strip_prefix("http://localhost:")
+        .is_some_and(|port| port.parse::<u16>().is_ok())
+}
+
+/// Chữ ghi trong file của môi trường cho biến trỏ vào mock.
+fn written<'a>(files: &'a Workspace, address: &MockAddress) -> Option<&'a str> {
+    let entry = files.get(&address.environment).ok()?;
+    let Doc::Environment(environment) = entry.doc.as_ref() else {
+        return None;
+    };
+    let variables = environment.variables.iter();
+    let mut found = variables.filter(|one| one.name == address.name);
+    found.next()?.value.as_ref()?.as_str()
+}
+
+fn rewrite(files: &mut Workspace, address: &MockAddress, url: &str) -> Result<(), StoreError> {
+    if !written(files, address).is_some_and(|old| old != url && is_ours(old)) {
+        return Ok(());
+    }
+    let mut doc = files.get(&address.environment)?.doc.as_ref().clone();
+    if let Doc::Environment(environment) = &mut doc {
+        for variable in &mut environment.variables {
+            if variable.name == address.name {
+                variable.value = Some(Value::from(url));
+            }
+        }
+        files.save(&address.environment, doc, None)?;
+    }
+    Ok(())
+}
+
+/// Mock chạy ở cổng khác chữ ghi trong môi trường thì giá trị riêng của máy này trỏ tới cổng thật, và
+/// bỏ đi khi không còn cần.
 pub(super) async fn follow_port(ctx: &Ctx, mock: &str, port: Option<u16>) -> Result<(), ApiError> {
     let id = mock.to_owned();
-    let address = ctx
+    let found = ctx
         .files(move |files| {
             Ok(Plan::doc(files, &id).ok().and_then(|doc| {
                 let address = doc.address.clone()?;
                 files.get(&address.environment).ok()?;
-                Some((address, doc.port))
+                let written = written(files, &address).map(str::to_owned);
+                Some((address, written))
             }))
         })
         .await?;
-    let Some((address, saved)) = address else {
+    let Some((address, written)) = found else {
         return Ok(());
     };
-    let space = ctx.space()?;
-    let (environment, name) = (&address.environment, &address.name);
-    match port.filter(|port| *port != saved) {
-        Some(port) => {
-            let value = Value::from(url(port));
+    let space = &ctx.space()?.id;
+    let is_ours = written.as_deref().is_none_or(is_ours);
+    let other = port
+        .map(url)
+        .filter(|url| is_ours && written.as_deref() != Some(url.as_str()));
+    match other {
+        Some(url) => {
+            let value = Value::from(url);
+            let (environment, name) = (&address.environment, &address.name);
             ctx.db()
-                .set_local_value(&space.id, environment, name, Some(&value))?;
+                .set_local_value(space, environment, name, Some(&value))?;
+            ctx.app.mocks().pointed(space, mock, address.clone());
+            ctx.emit(AppEvent::ValuesChanged {
+                scopes: vec![address.environment],
+            });
         }
-        None => ctx.db().forget_local_value(&space.id, environment, name)?,
+        None => forget(&ctx.app, space, address),
     }
-    ctx.emit(AppEvent::ValuesChanged {
-        scopes: vec![address.environment],
-    });
     Ok(())
+}
+
+/// Bỏ giá trị riêng đã trỏ vào cổng của một lần chạy.
+pub(super) fn forget(app: &App, workspace: &str, address: MockAddress) {
+    let gone = app
+        .db()
+        .forget_local_value(workspace, &address.environment, &address.name);
+    if let Err(error) = gone {
+        app.diary()
+            .note(&format!("không gỡ được địa chỉ của mock: {error}"));
+    }
+    let scopes = vec![address.environment];
+    app.emit(
+        Some(workspace.to_owned()),
+        AppEvent::ValuesChanged { scopes },
+    );
 }
 
 #[cfg(test)]

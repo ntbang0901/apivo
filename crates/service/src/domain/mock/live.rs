@@ -8,7 +8,7 @@ use std::{
 
 use s1post_local::NewMockRun;
 use s1post_mock::{Live, MockCounts, Options, Plan, PortChoice, running};
-use s1post_store::MockFaults;
+use s1post_store::{MockAddress, MockFaults};
 use serde::Deserialize;
 use tokio::task::JoinHandle;
 use ts_rs::TS;
@@ -27,6 +27,10 @@ struct Running {
     mask: Arc<Hidden>,
     follow: Mutex<Option<JoinHandle<()>>>,
     written: Mutex<Option<JoinHandle<()>>>,
+    /// Môi trường đang có giá trị riêng trỏ vào cổng của lần chạy này.
+    pointed: Mutex<Option<MockAddress>>,
+    app: WeakApp,
+    workspace: String,
     /// Mất theo mock: chương trình khác thôi thấy nó.
     _listed: Option<running::Listed>,
 }
@@ -35,6 +39,12 @@ impl Drop for Running {
     fn drop(&mut self) {
         if let Some(follow) = lock(&self.follow).take() {
             follow.abort();
+        }
+        // Mock tắt bằng đường nào (dừng, xóa, đóng workspace) thì cổng dự phòng cũng hết dùng được.
+        if let Some(address) = lock(&self.pointed).take()
+            && let Some(app) = self.app.upgrade()
+        {
+            point::forget(&app, &self.workspace, address);
         }
     }
 }
@@ -65,6 +75,13 @@ impl Mocks {
     fn remove(&self, workspace: &str, mock: &str) -> Option<Arc<Running>> {
         let key = (workspace.to_owned(), mock.to_owned());
         lock(&self.running).remove(&key)
+    }
+
+    /// Nhớ môi trường vừa được trỏ tới cổng thật, để gỡ khi mock tắt.
+    pub fn pointed(&self, workspace: &str, mock: &str, address: MockAddress) {
+        if let Some(running) = self.get(workspace, mock) {
+            *lock(&running.pointed) = Some(address);
+        }
     }
 
     /// Đóng workspace thì mock của nó cũng dừng.
@@ -184,6 +201,9 @@ pub(super) async fn start(ctx: Ctx, params: Start) -> Result<MockRunning, ApiErr
         mask,
         follow: Mutex::default(),
         written: Mutex::new(Some(written)),
+        pointed: Mutex::default(),
+        app: ctx.app.downgrade(),
+        workspace: space.id.clone(),
         _listed: listed,
     });
     let key = (space.id.clone(), params.mock.clone());
