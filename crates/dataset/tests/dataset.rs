@@ -13,7 +13,7 @@ use s1post_dataset::{
     SAMPLE_CSV, ScriptData, Shown, TroubleKind, ask, export, generate, look, page, shape, sql,
     view_rows,
 };
-use s1post_runner::DataRows;
+use s1post_runner::{DataRows, DatasetAsked, DatasetQuery, Datasets};
 use s1post_store::{ColumnKind, DatasetDoc, ReadOptions, SourceDoc, ViewDoc};
 use tempfile::TempDir;
 
@@ -563,4 +563,67 @@ fn a_half_built_copy_left_by_a_killed_load_is_swept() {
 
     assert!(!cache.join("dead.77-0.tmp").exists());
     assert!(cache.join("busy.78-0.tmp").exists(), "bản đang được nạp");
+}
+
+/// Kết quả của script sống tới khi script đọc xong, nên câu mang bí mật cũng không được thành file.
+#[tokio::test]
+async fn a_script_asking_with_a_secret_keeps_its_rows_off_the_disk() {
+    let mut bench = Bench::new();
+    let many: String = (0..1200).map(|at| format!("{at}\n")).collect();
+    bench.add("k", "k.csv", &format!("ma\n{many}"));
+    let (doc, root) = (bench.dataset.clone(), bench.home.path().to_owned());
+    let results = bench.home.path().join("results");
+    let data = ScriptData::new(Given {
+        find: Box::new(move |_| {
+            Ok(Shown {
+                id: "d".into(),
+                doc: doc.clone(),
+                root: root.clone(),
+            })
+        }),
+        cache: {
+            let cache = bench.cache.clone();
+            Box::new(move || cache.clone())
+        },
+        store: bench.results.clone(),
+        outside: Box::new(|_| false),
+        env: Box::new(|_| None),
+    });
+    let mut secret = Variable::new("khoa", "rat-kin-7");
+    secret.kind = Some("secret".into());
+    let asked = |value: &str| DatasetQuery {
+        dataset: "d".into(),
+        what: DatasetAsked::Sql {
+            sql: "SELECT ma, ? AS khoa FROM k".into(),
+            source: None,
+        },
+        params: vec![value.into()],
+        scopes: Scopes {
+            environment: Scope {
+                values: vec![secret.clone()],
+                ..Scope::default()
+            },
+            ..Scopes::default()
+        },
+    };
+    let files = || match fs::read_dir(&results) {
+        Ok(entries) => entries.count(),
+        Err(_) => 0,
+    };
+
+    let kept = data.open(asked("rat-kin-7")).await.result.unwrap();
+    assert!(
+        !kept.first.done,
+        "còn dòng phải đọc nên kết quả còn được giữ"
+    );
+    assert_eq!(files(), 0);
+    assert_eq!(
+        data.next(kept.id).await.unwrap().rows[0]["khoa"],
+        "rat-kin-7"
+    );
+
+    // Câu không mang bí mật thì vẫn đi đường đĩa như cũ.
+    let open = data.open(asked("thường")).await.result.unwrap();
+    assert!(files() > 0);
+    data.close(open.id);
 }
