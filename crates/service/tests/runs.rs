@@ -550,3 +550,62 @@ async fn a_run_still_going_is_not_removed() {
     ended(&mut events).await;
     bench.call("run.remove", json!({ "runs": [run] })).await;
 }
+
+#[tokio::test]
+async fn a_partial_run_is_not_what_the_next_one_is_compared_with() {
+    let server = Server::start();
+    let bench = Bench::new().await;
+    let shop = bench
+        .add(None, json!({ "kind": "collection", "name": "Kho" }))
+        .await;
+    let ok = "pm.test('mã', () => pm.response.to.have.status(200))";
+    bench
+        .add(Some(&shop), tested("Một", server.url("/mot"), ok))
+        .await;
+    let two = bench
+        .add(Some(&shop), tested("Hai", server.url("/hai"), ok))
+        .await;
+    server.reply("/hai", Reply::new(500));
+    let all = json!({ "targets": [shop], "config": {} });
+    let first = run(&bench, all.clone()).await;
+    let mut some = all.clone();
+    some["only"] = json!([{ "item": two, "iteration": 0 }]);
+    run(&bench, some).await;
+    server.reply("/mot", Reply::new(500));
+    let last = run(&bench, all).await;
+    let found = bench
+        .call("run.compare", json!({ "run": last["entry"]["id"] }))
+        .await;
+    assert_eq!(found["other"]["id"], first["entry"]["id"]);
+    assert_eq!(found["broken"], json!([0]));
+}
+
+#[tokio::test]
+async fn a_run_is_compared_within_its_environment_first() {
+    let server = Server::start();
+    let bench = Bench::new().await;
+    let shop = bench
+        .add(None, json!({ "kind": "collection", "name": "Kho" }))
+        .await;
+    bench
+        .add(Some(&shop), request("Một", server.url("/mot")))
+        .await;
+    let mut places = vec![];
+    for name in ["Thử", "Thật"] {
+        let doc = json!({ "kind": "environment", "name": name });
+        places.push(bench.add(None, doc).await);
+    }
+    let on =
+        |place: usize| json!({ "targets": [shop], "config": {}, "environment": places[place] });
+    let mut runs = vec![];
+    for place in [0, 1, 0] {
+        runs.push(run(&bench, on(place)).await["entry"]["id"].clone());
+    }
+    let compared = async |run: &Value| {
+        let found = bench.call("run.compare", json!({ "run": run })).await;
+        found["other"]["id"].clone()
+    };
+    assert_eq!(compared(&runs[2]).await, runs[0]);
+    // Chưa từng chạy ở môi trường này thì lần gần nhất vẫn còn hơn không có gì.
+    assert_eq!(compared(&runs[1]).await, runs[0]);
+}

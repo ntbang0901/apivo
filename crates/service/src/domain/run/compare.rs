@@ -6,8 +6,8 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use super::{
-    past::{each_row, opened},
-    result::{OpenedRun, RowOutcome, RunEntry, RunItemInfo, RunRow, RunState},
+    past::{detail, each_row, opened},
+    result::{OpenedRun, RowOutcome, RunEntry, RunItemInfo, RunRow, RunSetup, RunState},
 };
 use crate::{ApiError, ctx::Ctx};
 
@@ -71,7 +71,10 @@ pub(super) async fn compare(
     .await
 }
 
+/// Lần gần nhất trước đó ở cùng môi trường, không có thì ở môi trường khác. Lần chỉ chạy lại vài chỗ
+/// không tính: những dòng nó không chạy sẽ không bao giờ hiện ra là mới hỏng.
 fn before(ctx: &Ctx, current: &RunEntry) -> Result<Option<i64>, ApiError> {
+    let mut elsewhere = None;
     for record in ctx.db().runs(&ctx.space()?.id)? {
         let entry = RunEntry::read(record)?;
         let earlier = (entry.at, entry.id) < (current.at, current.id);
@@ -80,11 +83,21 @@ fn before(ctx: &Ctx, current: &RunEntry) -> Result<Option<i64>, ApiError> {
             true => entry.name == current.name,
             false => entry.targets == current.targets,
         };
-        if earlier && same && entry.state != RunState::Running {
+        let wanted = earlier && same && entry.state != RunState::Running;
+        let is_here = entry.environment == current.environment;
+        if !wanted || (!is_here && elsewhere.is_some()) {
+            continue;
+        }
+        let setup: RunSetup = serde_json::from_value(detail(ctx, entry.id)?.config)?;
+        if !setup.only.is_empty() {
+            continue;
+        }
+        if is_here {
             return Ok(Some(entry.id));
         }
+        elsewhere = Some(entry.id);
     }
-    Ok(None)
+    Ok(elsewhere)
 }
 
 /// Cùng một request qua các lần chạy.
