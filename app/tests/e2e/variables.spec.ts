@@ -180,7 +180,7 @@ test('request có câu hỏi thì hỏi rồi mới gửi, và gửi lại từ 
   await expect(dialog).toBeHidden();
   expect(server.received).toHaveLength(1);
 
-  await page.getByRole('navigation').getByRole('button', { name: 'Lịch sử' }).click();
+  await page.getByRole('navigation').getByRole('button', { name: 'Lịch sử', exact: true }).click();
   await page
     .getByRole('listbox', { name: 'Các lần gửi', exact: true })
     .getByRole('option')
