@@ -6,7 +6,7 @@ import { type Prepared, prepare } from '@/search/match';
 import { useSession } from '@/state/session';
 import { openSettings } from '@/state/settingsPage';
 import { openItem } from '@/state/tabs';
-import { GLOBALS, nameOf, pathTo, useTree } from '@/state/tree';
+import { GLOBALS, isItem, nameOf, pathTo, useTree } from '@/state/tree';
 import { activeEnvironment, chooseEnvironment } from '@/state/variables';
 import { inUse, useKnown } from '@/state/workspaces';
 import { ItemIcon } from '../ItemIcon';
@@ -29,6 +29,8 @@ export interface Entry {
   run?: () => unknown;
   /** ID trong cây, khi mở được sang khung bên cạnh. */
   item?: string;
+  /** Mở rồi gửi luôn được bằng phím. */
+  sends?: boolean;
   shortcut?: string | undefined;
   /** Đang được dùng, ví dụ môi trường hiện tại. */
   active?: boolean;
@@ -58,8 +60,8 @@ export function allEntries(): Entry[] {
   const { workspace } = useSession.getState();
   const others = inUse(useKnown.getState().list).filter(({ id }) => id !== workspace?.id);
   return [
-    ...inTree.filter(({ kind }) => kind === 'request'),
-    ...inTree.filter(({ kind }) => kind !== 'request'),
+    ...inTree.filter(({ kind }) => isItem(kind)),
+    ...inTree.filter(({ kind }) => !isItem(kind)),
     ...everyEnvironment(),
   ]
     .map((node) => itemEntry(node, nodes))
@@ -85,6 +87,7 @@ function under(id: string, nodes: Record<string, TreeNode>): TreeNode[] {
 
 const KINDS = {
   request: 'request',
+  websocket: 'request',
   collection: 'container',
   folder: 'container',
   environment: 'environment',
@@ -101,6 +104,7 @@ function itemEntry(node: TreeNode, nodes: Record<string, TreeNode>): Entry {
     action: t('Mở'),
     run: () => openItem(node.id),
     item: node.id,
+    sends: node.kind === 'request',
     tags: node.tags,
     ...(node.url === null ? {} : { path: pathOf(node.url) }),
   });

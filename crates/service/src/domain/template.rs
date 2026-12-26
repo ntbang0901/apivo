@@ -90,7 +90,7 @@ impl Branch {
     }
 
     fn requests(&self) -> usize {
-        let own = usize::from(self.doc.kind() == Kind::Request);
+        let own = usize::from(self.doc.kind().is_item());
         own + self.children.iter().map(Self::requests).sum::<usize>()
     }
 }

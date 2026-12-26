@@ -8,7 +8,13 @@ use crate::{
     yaml::{self, top_value},
 };
 
-const KINDS: [&str; 4] = ["collection", "folder", "request", "environment"];
+const KINDS: [&str; 5] = [
+    "collection",
+    "folder",
+    "request",
+    "environment",
+    "websocket",
+];
 const GROUP_FILES: [&str; 2] = ["collection.yaml", "folder.yaml"];
 /// Phần tử không ghi thứ tự đứng cuối, như khi mở workspace.
 const LAST: i64 = i64::MAX;
@@ -36,6 +42,7 @@ impl Format for Own {
         let file = File::parse(source.bytes)?;
         match file.doc {
             Doc::Request(doc) => bundle.requests.push(*doc),
+            Doc::WebSocket(_) => bundle.others.push(file.doc),
             Doc::Environment(mut doc) => {
                 for variable in doc.variables.iter().filter(|one| one.secret) {
                     bundle.note(variable.name.clone(), NO_VALUE);
@@ -108,7 +115,7 @@ fn children(paths: &[String], beside: &dyn Beside, bundle: &mut Bundle) -> Vec<T
         } else if !GROUP_FILES.contains(&path.as_str())
             && let Some(file) = open(path, beside, bundle)
         {
-            if matches!(file.doc, Doc::Request(_)) {
+            if file.doc.kind().is_item() {
                 found.push((file.order, path.clone(), tree(file, vec![])));
             } else {
                 bundle.note(path.clone(), "file này không phải request nên bị bỏ qua");

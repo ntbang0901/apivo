@@ -8,12 +8,11 @@ import { isUnfinished, shownName } from '@/state/drafts';
 import { useRecentItems } from '@/state/recent';
 import { useSession } from '@/state/session';
 import { openItem } from '@/state/tabs';
-import { nameOf, pathTo, useTree } from '@/state/tree';
+import { isItem, nameOf, pathTo, useTree } from '@/state/tree';
 import { inUse, lastPart, useKnown } from '@/state/workspaces';
 import { Button } from '@/ui/Button';
-import { MethodLabel } from '@/ui/Labels';
 import { ContextMenu } from '@/ui/Menu';
-import { ItemIcon } from './ItemIcon';
+import { ItemIcon, iconNode } from './ItemIcon';
 import { runCommand } from './registry';
 import styles from './StartPage.module.css';
 import { WorkspaceMark } from './WorkspaceMark';
@@ -105,8 +104,8 @@ export function Continue() {
 }
 
 function DraftIcon({ open, node }: { open: OpenDoc; node: TreeNode | undefined }) {
-  if (open.doc.kind === 'request') return <MethodLabel method={open.doc.method} short column />;
-  return node && <ItemIcon node={node} column />;
+  const shown = isItem(open.doc.kind) ? iconNode(open) : node;
+  return shown && <ItemIcon node={shown} column />;
 }
 
 export function OtherWorkspaces() {

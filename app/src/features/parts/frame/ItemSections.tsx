@@ -1,0 +1,49 @@
+import type { ReactNode } from 'react';
+import type { Kind } from '@/engine/api';
+import { t } from '@/i18n';
+import { kindTitle } from '@/shell/kinds';
+import { sectionsFor } from '@/shell/registry';
+import { Safe } from '@/shell/Safe';
+import { useDocs } from '@/state/docs';
+import { SectionBar, useOpenSection } from '../sections';
+import styles from './ItemSections.module.css';
+
+interface Props {
+  id: string;
+  under?: ((section: string) => ReactNode) | undefined;
+}
+
+/** Các mục phải điền: Params, Xác thực, Headers… do từng tính năng góp vào. */
+export function ItemSections({ id, under }: Props) {
+  const kind = useDocs(({ docs }) => docs[id]?.doc.kind);
+  // Mỗi mục gọi hook riêng, nên loại mục đổi thì phải dựng lại.
+  return kind ? <Sections key={kind} id={id} kind={kind} under={under} /> : null;
+}
+
+function Sections({ id, kind, under }: Props & { kind: Kind }) {
+  const sections = sectionsFor('requestSections', kind);
+  const { current, choose } = useOpenSection(kind, id, sections);
+  if (!current) return null;
+  const { component: Current } = current;
+  return (
+    <div className={styles.sections}>
+      <SectionBar
+        id={id}
+        label={
+          kind === 'request'
+            ? t('Các mục của request')
+            : t('Các mục của {name}', { name: kindTitle(kind) })
+        }
+        sections={sections}
+        current={current.id}
+        onChange={choose}
+      />
+      {under?.(current.id)}
+      <div className={styles.content}>
+        <Safe place={`${kind}:${current.id}`}>
+          <Current key={current.id} id={id} />
+        </Safe>
+      </div>
+    </div>
+  );
+}

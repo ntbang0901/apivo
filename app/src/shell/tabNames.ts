@@ -4,7 +4,8 @@ import { docOf, useDocs } from '@/state/docs';
 import { shownName } from '@/state/drafts';
 import { itemOf } from '@/state/examples';
 import { allTabs, type TabData, useTabs } from '@/state/tabs';
-import { nameOf, nodeOf, pathTo, useTree } from '@/state/tree';
+import { isItem, nameOf, nodeOf, pathTo, useTree } from '@/state/tree';
+import { kindLabel } from './kinds';
 import { contributions } from './registry';
 
 export const kindOf = ({ type }: TabData) =>
@@ -35,8 +36,11 @@ export function tabAddress({ type, id }: TabData): string {
   if (type !== 'item') return '';
   const doc = docOf(id)?.doc;
   if (doc?.kind === 'request') return `${doc.method} ${doc.url}`;
+  if (doc && 'url' in doc) return `${kindLabel(doc.kind)} ${doc.url}`;
   const node = nodeOf(id);
-  return node?.kind === 'request' ? `${node.method ?? 'GET'} ${node.url ?? ''}` : '';
+  if (!node || !isItem(node.kind)) return '';
+  const method = node.kind === 'request' ? (node.method ?? 'GET') : kindLabel(node.kind);
+  return `${method} ${node.url ?? ''}`;
 }
 
 /** Tên folder chứa nó, chỉ khi có tab khác đang mang cùng tên. */

@@ -18,7 +18,7 @@ import { onEngine } from './events';
 import { isWaiting, writeLater } from './later';
 import { WINDOW } from './own';
 import { claimChanges, claimTyped, onlyOriginChanged, renewExamples } from './requestParts';
-import { nodeOf } from './tree';
+import { isItem, nodeOf } from './tree';
 
 /** Một phần tử đang mở để sửa. */
 export interface OpenDoc {
@@ -35,6 +35,8 @@ export interface OpenDoc {
   at?: number;
   /** Mở ra từ lịch sử mà chưa ai sửa gì, nên bỏ đi cũng không mất gì. */
   copied?: boolean;
+  /** Bản trống lúc mới tạo. Request thì so với request trống, không cần giữ. */
+  blank?: Doc;
   /** Các phần mà người dùng đã chọn viết riêng, chỉ có ở request theo một bản gốc. */
   kept?: LinkPart[];
 }
@@ -138,19 +140,44 @@ function unlinked<D extends Partial<RequestDoc>>({ link: _, ...doc }: D): Omit<D
   return doc;
 }
 
-/** Request mới, nằm trong Nháp cho tới khi người dùng lưu. */
+export interface DraftOptions {
+  /** Xem `OpenDoc.copied`. */
+  copied?: boolean;
+  /** `doc` còn trống, nên chưa gõ gì thêm thì đóng tab là bỏ. */
+  blank?: boolean;
+}
+
+/** Một mục chưa có chỗ trong cây, nằm trong Nháp cho tới khi người dùng lưu. */
+export function addDraft(
+  doc: Doc,
+  parent: string | null = null,
+  { copied = false, blank = false }: DraftOptions = {},
+): string {
+  const id = crypto.randomUUID();
+  const draft: OpenDoc = {
+    id,
+    doc,
+    saved: null,
+    parent,
+    dirty: false,
+    outside: null,
+    at: Date.now(),
+    ...(copied && { copied }),
+    ...(blank && { blank: doc }),
+  };
+  typedHere.add(id);
+  put(draft);
+  keep(id);
+  return id;
+}
+
 export function newRequest(
   request: Partial<RequestDoc> = {},
   parent: string | null = null,
-  { copied = false } = {},
+  options?: DraftOptions,
 ): string {
-  const id = crypto.randomUUID();
   const doc: Doc = { kind: 'request', ...blankRequest(unlinked(renewExamples(request))) };
-  const draft = { id, doc, saved: null, parent, dirty: false, outside: null, at: Date.now() };
-  typedHere.add(id);
-  put(copied ? { ...draft, copied } : draft);
-  keep(id);
-  return id;
+  return addDraft(doc, parent, options);
 }
 
 export function editDoc<K extends Kind>(
@@ -254,10 +281,10 @@ export function settleDoc(id: string, doc: Doc, saved: { doc: Doc; revision: str
 /** Request chưa lưu vừa có chỗ trong cây; tab của nó đổi sang ID mới. */
 export async function placeDoc(id: string, place: Spot, name: string): Promise<string> {
   const open = docOf(id);
-  if (open?.doc.kind !== 'request') throw new Error(t('Request này không còn mở'));
+  if (!open || !isItem(open.doc.kind)) throw new Error(t('Mục này không còn mở'));
   // Bản đã lưu thì vẫn còn đó, đây là thêm một bản nữa.
-  const own = open.saved ? renewExamples(open.doc) : open.doc;
-  const doc: Doc = { ...unlinked(own), name };
+  const own = open.saved && open.doc.kind === 'request' ? renewExamples(open.doc) : open.doc;
+  const doc: Doc = own.kind === 'request' ? { ...unlinked(own), name } : { ...own, name };
   const created = await call('item.create', { doc, place });
   // Các lần gửi trước lúc lưu vẫn là của request này. Hỏng thì chỉ mất đường tìm lại từ request,
   // còn trong lịch sử chung thì vẫn đủ.
@@ -476,9 +503,10 @@ onEngine('resync', () => void checkDrafts());
 /** File đã mất nhưng người dùng muốn giữ chữ đang sửa: tab thành request chưa lưu. */
 export function detachDoc(id: string): void {
   const open = docOf(id);
-  if (open?.doc.kind !== 'request') return;
+  if (!open || !isItem(open.doc.kind)) return;
   const parent = nodeOf(open.parent) ? open.parent : null;
-  rewrite({ ...open, doc: unlinked(open.doc), saved: null, parent, outside: null, at: Date.now() });
+  const doc: Doc = open.doc.kind === 'request' ? unlinked(open.doc) : open.doc;
+  rewrite({ ...open, doc, saved: null, parent, outside: null, at: Date.now() });
 }
 
 export function useDoc<K extends Kind>(id: string): DocOf<K> | undefined {

@@ -1,0 +1,49 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { hasPlace } from '@/shell/openPlace';
+import { findCommand, isUsable, register, runCommand } from '@/shell/registry';
+import { newDraft, useTabs } from '@/state/tabs';
+import { fakeEngine } from '../../../tests/engine';
+import { fakeSocketKind, socket } from '../../../tests/kinds';
+import { fillWorld } from '../../../tests/world';
+import { FEATURES } from '..';
+
+const calls: string[] = [];
+register(...FEATURES);
+
+beforeEach(() => {
+  calls.length = 0;
+  fakeEngine();
+  fillWorld();
+});
+
+const openSocket = () => {
+  const id = newDraft(socket({ url: 'wss://a.test' }));
+  useTabs.setState({ active: { type: 'item', id } });
+  return id;
+};
+const usable = (name: string) => {
+  const command = findCommand(name);
+  return command !== undefined && isUsable(command);
+};
+
+describe('lệnh theo loại mục đang mở', () => {
+  it('loại chưa soạn được thì không gửi được và kết quả tìm chỉ để xem', () => {
+    openSocket();
+    expect(usable('request.send')).toBe(false);
+    expect(usable('request.address')).toBe(false);
+    expect(hasPlace('websocket', '/url')).toBe(true);
+    expect(hasPlace('websocket', '/headers/0/value')).toBe(false);
+  });
+
+  it('loại đã khai thì phím gửi gọi đúng việc của nó', () => {
+    register({ id: 'fakeSocket', itemKinds: [fakeSocketKind(calls)] });
+    const id = openSocket();
+    expect(findCommand('request.send')?.title()).toBe('Gửi hoặc nối');
+    expect(findCommand('request.cancel')?.title()).toBe('Hủy hoặc ngắt');
+    expect(usable('request.cancel')).toBe(false);
+    expect(usable('request.sendAndSave')).toBe(false);
+    runCommand('request.send');
+    expect(calls).toEqual([`go ${id}`]);
+    expect(hasPlace('websocket', '/headers/0/value')).toBe(true);
+  });
+});

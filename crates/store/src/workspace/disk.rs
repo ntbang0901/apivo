@@ -13,7 +13,10 @@ use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use serde_json::{Map, Value};
 
 use super::{Problem, StoreError};
-use crate::{CollectionDoc, Doc, EnvironmentDoc, FolderDoc, Kind, LinkPart, RequestDoc, compact};
+use crate::{
+    CollectionDoc, Doc, EnvironmentDoc, FolderDoc, Kind, LinkPart, RequestDoc, WebSocketDoc,
+    compact,
+};
 
 /// Phần đầu file mà cây cần, đọc riêng để không phụ thuộc vào loại phần tử.
 #[derive(Debug, Default, Deserialize)]
@@ -41,20 +44,21 @@ pub(super) fn decode(place: Kind, bytes: &[u8]) -> Result<Loaded, Problem> {
         column: None,
     })?;
     let head: Head = parse(text)?;
-    if let (Kind::Request, Some(kind)) = (place, head.kind.as_deref())
-        && kind != "request"
-    {
-        return Err(Problem {
-            message: format!("bản app này chưa mở được loại \"{kind}\""),
+    let kind = match head.kind.as_deref() {
+        Some(name) if place.is_item() => item_kind(name).ok_or_else(|| Problem {
+            message: format!("bản app này chưa mở được loại \"{name}\""),
             line: None,
             column: None,
-        });
-    }
-    let mut doc = match place {
+        })?,
+        _ if place.is_item() => Kind::Request,
+        _ => place,
+    };
+    let mut doc = match kind {
         Kind::Collection => Doc::Collection(parse::<CollectionDoc>(text)?),
         Kind::Folder => Doc::Folder(parse::<FolderDoc>(text)?),
         Kind::Request => Doc::Request(Box::new(parse::<RequestDoc>(text)?)),
         Kind::Environment => Doc::Environment(parse::<EnvironmentDoc>(text)?),
+        Kind::WebSocket => Doc::WebSocket(Box::new(parse::<WebSocketDoc>(text)?)),
     };
     for key in HEAD_KEYS {
         doc.extra_mut().shift_remove(key);
@@ -69,6 +73,24 @@ pub(super) fn decode(place: Kind, bytes: &[u8]) -> Result<Loaded, Problem> {
         order: head.order,
         doc,
     })
+}
+
+/// Loại của một file lá trong collection theo khóa `kind` của nó.
+fn item_kind(name: &str) -> Option<Kind> {
+    let kind: Option<Kind> = serde_json::from_value(Value::from(name)).ok();
+    kind.filter(|kind| kind.is_item())
+}
+
+/// Loại của một file không đọc được, đoán từ dòng `kind:` còn đọc được. Nhờ vậy file đang hỏng dở,
+/// chẳng hạn còn dấu xung đột của Git, vẫn hiện đúng loại của nó.
+pub(super) fn readable_kind(place: Kind, bytes: &[u8]) -> Kind {
+    if !place.is_item() {
+        return place;
+    }
+    let text = String::from_utf8_lossy(bytes);
+    let written = text.lines().find_map(|line| line.strip_prefix("kind:"));
+    let name = written.map(|name| name.trim().trim_matches(['"', '\'']));
+    name.and_then(item_kind).unwrap_or(Kind::Request)
 }
 
 pub(super) fn parse<T: DeserializeOwned>(text: &str) -> Result<T, Problem> {
@@ -143,7 +165,7 @@ fn without_secrets(doc: &Doc) -> Doc {
     let variables = match &mut doc {
         Doc::Collection(doc) => &mut doc.variables,
         Doc::Environment(doc) => &mut doc.variables,
-        Doc::Folder(_) | Doc::Request(_) => return doc,
+        Doc::Folder(_) | Doc::Request(_) | Doc::WebSocket(_) => return doc,
     };
     for variable in variables.iter_mut().filter(|variable| variable.secret) {
         if variable.vault_item().is_none() {

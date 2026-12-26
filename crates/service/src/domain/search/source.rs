@@ -145,13 +145,7 @@ impl SearchFilter {
             Doc::Request(doc) => Some(&doc.method),
             _ => None,
         };
-        let tags: &[String] = match doc {
-            Doc::Collection(doc) => &doc.tags,
-            Doc::Folder(doc) => &doc.tags,
-            Doc::Request(doc) => &doc.tags,
-            Doc::Environment(_) => &[],
-        };
         (self.methods.is_empty() || method.is_some_and(|method| self.methods.contains(method)))
-            && (self.tags.is_empty() || tags.iter().any(|tag| self.tags.contains(tag)))
+            && (self.tags.is_empty() || doc.tags().iter().any(|tag| self.tags.contains(tag)))
     }
 }

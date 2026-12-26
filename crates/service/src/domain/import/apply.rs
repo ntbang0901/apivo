@@ -9,7 +9,7 @@ use std::{
 };
 
 use s1post_exchange::{Bundle, Note};
-use s1post_store::{Doc, Kind, RequestDoc, Tree, VariableDoc};
+use s1post_store::{Doc, Kind, Tree, VariableDoc};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ts_rs::TS;
@@ -149,6 +149,13 @@ pub(super) async fn undo(ctx: Ctx, params: ImportId) -> Result<(), ApiError> {
     })
 }
 
+/// Những mục đứng một mình trong nguồn, chưa nằm trong collection nào.
+fn lone(bundle: &Bundle) -> Vec<Doc> {
+    let requests = bundle.requests.iter().cloned().map(Box::new);
+    let requests = requests.map(Doc::Request);
+    requests.chain(bundle.others.iter().cloned()).collect()
+}
+
 fn needs_key(plan: &Plan, choices: &[FileChoice]) -> bool {
     choices.iter().any(|choice| {
         let asked = choice
@@ -217,7 +224,7 @@ impl<'d, 'a> Writer<'d, 'a> {
         }
         // Collection nhắc tới environment, kể cả environment nằm ở file khác, nên environment vào trước.
         self.environments(&jobs)?;
-        let mut groups: BTreeMap<&str, Vec<&RequestDoc>> = BTreeMap::new();
+        let mut groups: BTreeMap<&str, Vec<Doc>> = BTreeMap::new();
         for (job, (row, bundle, choice)) in jobs.iter().enumerate() {
             self.job = Some(job);
             for (tree, take) in bundle.collections.iter().zip(&choice.collections) {
@@ -225,11 +232,10 @@ impl<'d, 'a> Writer<'d, 'a> {
             }
             if choice.requests {
                 match (&choice.place, &choice.group) {
-                    (Some(place), _) => self.requests(&bundle.requests, place)?,
-                    (None, Some(name)) => groups
-                        .entry(name.trim())
-                        .or_default()
-                        .extend(&bundle.requests),
+                    (Some(place), _) => self.items(lone(bundle), place)?,
+                    (None, Some(name)) => {
+                        groups.entry(name.trim()).or_default().extend(lone(bundle));
+                    }
                     (None, None) => {
                         return Err(ApiError::invalid("chưa chọn nơi chứa các request"));
                     }

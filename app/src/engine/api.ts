@@ -611,7 +611,7 @@ address: string, };
 /**
  * Một phần tử của workspace.
  */
-export type Doc = { "kind": "collection" } & CollectionDoc | { "kind": "folder" } & FolderDoc | { "kind": "request" } & RequestDoc | { "kind": "environment" } & EnvironmentDoc;
+export type Doc = { "kind": "collection" } & CollectionDoc | { "kind": "folder" } & FolderDoc | { "kind": "request" } & RequestDoc | { "kind": "environment" } & EnvironmentDoc | { "kind": "websocket" } & WebSocketDoc;
 
 export type DoneNote = { file: string, place: string, text: string, 
 /**
@@ -1082,7 +1082,7 @@ export type KeepBody = "whole" | "head";
 
 export type KeepHistory = { ids: Array<number>, kept: boolean, };
 
-export type Kind = "collection" | "folder" | "request" | "environment";
+export type Kind = "collection" | "folder" | "request" | "environment" | "websocket";
 
 export type KnownWorkspace = { id: string, path: string, name: string, openedAt: number, starred: boolean, archivedAt: number | null, presence: Presence, 
 /**
@@ -1362,6 +1362,11 @@ export type PastedCookies = {
 problem: CookieProblem | null, done: AddedCookies | null, };
 
 export type PathPart = string | number;
+
+/**
+ * Cách viết nội dung thành chữ.
+ */
+export type PayloadKind = "text" | "json" | "xml" | "html" | "base64" | "hex";
 
 export type PlaceWorkspace = { id: string, path: string, };
 
@@ -2212,6 +2217,8 @@ export type SavedBody = { name: string, body: BodyDoc, };
 
 export type SavedCopy = { doc: Doc, revision: string, };
 
+export type SavedMessage = { id: string, name: string, type: PayloadKind, text: string, };
+
 export type SavedTemplate = { id: string, 
 /**
  * Tên những chỗ đã được bỏ trống vì trông như bí mật.
@@ -2512,6 +2519,14 @@ export type SnippetView = { code: string, notes: Array<SnippetNote>,
  * Request chưa có địa chỉ nên `code` trống.
  */
 blank: boolean, };
+
+/**
+ * Cách giữ kết nối. Mục nào trống thì app dùng mặc định: không có subprotocol, không nối lại, mỗi
+ * lần nối lại cách nhau 5 giây và một tin lớn nhất 64 MB.
+ */
+export type SocketConnection = { protocols: Array<string>, reconnectAttempts: number | null, reconnectIntervalMs: number | null, maxMessageMb: number | null, };
+
+export type SocketMessage = { type: PayloadKind, text: string, };
 
 /**
  * Chỗ đặt phần tử. Thiếu `index` là cuối danh sách, thiếu `parent` là cấp ngoài cùng.
@@ -3231,6 +3246,27 @@ empty: boolean, };
 export type VisualizerView = { template: string, data: JsonValue, options: JsonValue, };
 
 export type WatchedEnvFile = { environment: string, path: string, state: EnvFileState, };
+
+/**
+ * Một kết nối WebSocket như người dùng soạn, còn nguyên `{{biến}}`.
+ */
+export type WebSocketDoc = { name: string, description: string, tags: Array<string>, 
+/**
+ * Như `RequestDoc::url`.
+ */
+url: string, params: Array<Field>, pathParams: Array<Field>, headers: Array<Field>, auth: AuthDoc | null, 
+/**
+ * Tin đang soạn.
+ */
+message: SocketMessage, 
+/**
+ * Các tin đã đặt tên để gửi lại.
+ */
+messages: Array<SavedMessage>, 
+/**
+ * `timeoutMs` là hạn cho lúc bắt tay.
+ */
+settings: SendSettings, connection: SocketConnection, };
 
 export type WorkspaceAt = { 
 /**

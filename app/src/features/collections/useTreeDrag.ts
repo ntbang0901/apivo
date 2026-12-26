@@ -1,6 +1,7 @@
 import { type DragEvent, useRef, useState } from 'react';
 import { moveExamples } from '@/features/parts/examples';
 import { HISTORY_DRAG, saveSends } from '@/features/parts/history';
+import { isItem } from '@/state/tree';
 import { copyInto, move } from './actions';
 import type { Chosen } from './chosen';
 import { placeDrafts } from './drafts';
@@ -73,10 +74,10 @@ export function useTreeDrag({ rowAt, choose, nodes, order }: Options) {
   const dropAt = (element: Element, row: Row, y: number): Drop | null => {
     const { top, height } = element.getBoundingClientRect();
     const ratio = (y - top) / height;
-    const isGroup = row.type === 'item' && row.node.kind !== 'request';
+    const takesIn = row.type === 'item' && !isItem(row.node.kind);
     const edge = ratio < 0.5 ? 'before' : 'after';
     const sides: DropSide[] =
-      isGroup && ratio > 0.25 && ratio < 0.75 ? ['inside', edge] : [edge, 'inside'];
+      takesIn && ratio > 0.25 && ratio < 0.75 ? ['inside', edge] : [edge, 'inside'];
     for (const side of sides) {
       const run = targetOf(row, side, dragged.current);
       if (run) return { key: row.key, side, run };

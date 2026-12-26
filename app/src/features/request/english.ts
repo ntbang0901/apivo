@@ -3,7 +3,11 @@ import type { Dictionary } from '@/i18n';
 export const english: Dictionary = {
   'Chạy lại test với response đang hiện': 'Rerun tests on the current response',
   'Làm đẹp phần đang soạn': 'Format what you are editing',
-  'Hủy lần gửi đang chạy': 'Cancel the running send',
+  'Hủy hoặc ngắt': 'Cancel or disconnect',
+  'Gửi hoặc nối': 'Send or connect',
+  'Loại khác': 'Other kinds',
+  'Tạo {name} từ request này': 'New {name} from this request',
+  'Đã đổi sang {name}': 'Changed to {name}',
   Params: 'Params',
   Cookies: 'Cookies',
   'Nằm trong': 'Located in',

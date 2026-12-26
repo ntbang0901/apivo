@@ -1,5 +1,6 @@
 import { FieldTable } from '@/editor/FieldTable';
 import { AuthEditor } from '@/features/parts/AuthEditor';
+import { editCommon, useCommon } from '@/features/parts/common';
 import { DocsEditor } from '@/features/parts/DocsEditor';
 import { ScriptsEditor } from '@/features/parts/ScriptsEditor';
 import { SettingsEditor } from '@/features/parts/SettingsEditor';
@@ -14,7 +15,7 @@ interface Props {
 }
 
 export function ParamsSection({ id }: Props) {
-  const doc = useDoc<'request'>(id);
+  const doc = useCommon(id);
   const variables = useVariables(useParent(id));
   if (!doc) return null;
   return (
@@ -23,7 +24,7 @@ export function ParamsSection({ id }: Props) {
         label={t('Params')}
         place="/params"
         rows={doc.params}
-        onChange={(params) => editDoc<'request'>(id, { params })}
+        onChange={(params) => editCommon(id, { params })}
         variables={variables}
       />
       {doc.pathParams.length > 0 && (
@@ -32,7 +33,7 @@ export function ParamsSection({ id }: Props) {
           label={t('Biến trong đường dẫn')}
           place="/pathParams"
           rows={doc.pathParams}
-          onChange={(pathParams) => editDoc<'request'>(id, { pathParams })}
+          onChange={(pathParams) => editCommon(id, { pathParams })}
           variables={variables}
         />
       )}
@@ -41,7 +42,7 @@ export function ParamsSection({ id }: Props) {
 }
 
 export function AuthSection({ id }: Props) {
-  const doc = useDoc<'request'>(id);
+  const doc = useCommon(id);
   const parent = useParent(id);
   const variables = useVariables(parent);
   const levels = useLevels(id);
@@ -50,7 +51,7 @@ export function AuthSection({ id }: Props) {
     <div className={styles.page}>
       <AuthEditor
         auth={doc.auth}
-        onChange={(auth) => editDoc<'request'>(id, { auth })}
+        onChange={(auth) => editCommon(id, { auth })}
         variables={variables}
         place={parent}
         inherited={parent ? inheritedAuth(levels) : undefined}
@@ -87,16 +88,16 @@ export function SettingsSection({ id }: Props) {
 }
 
 export function DocsSection({ id }: Props) {
-  const doc = useDoc<'request'>(id);
+  const doc = useCommon(id);
   const variables = useVariables(useParent(id));
   if (!doc) return null;
   return (
     <DocsEditor
       id={id}
       description={doc.description}
-      onDescription={(description) => editDoc<'request'>(id, { description })}
+      onDescription={(description) => editCommon(id, { description })}
       tags={doc.tags}
-      onTags={(tags) => editDoc<'request'>(id, { tags })}
+      onTags={(tags) => editCommon(id, { tags })}
       variables={variables}
     />
   );

@@ -5,7 +5,7 @@ import { call } from '@/engine/client';
 import { t } from '@/i18n';
 import { score } from '@/search/match';
 import { blankCollection, blankFolder } from '@/state/blank';
-import { useTree } from '@/state/tree';
+import { isGroup, useTree } from '@/state/tree';
 import { Button } from '@/ui/Button';
 import { SearchField } from '@/ui/TextField';
 import { toastError } from '@/ui/toast';
@@ -154,7 +154,7 @@ function containersIn(
   without: string[],
 ): { node: TreeNode; depth: number }[] {
   const node = nodes[id];
-  if (!node || node.kind === 'request' || node.problem || without.includes(id)) return [];
+  if (!node || !isGroup(node.kind) || node.problem || without.includes(id)) return [];
   return [
     { node, depth },
     ...node.children.flatMap((child) => containersIn(child, nodes, depth + 1, without)),

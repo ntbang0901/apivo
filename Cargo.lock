@@ -4064,6 +4064,7 @@ dependencies = [
  "serde_json",
  "similar",
  "thiserror 2.0.24",
+ "ts-rs",
 ]
 
 [[package]]
@@ -4231,6 +4232,7 @@ version = "0.1.0"
 dependencies = [
  "deunicode",
  "s1post-core",
+ "s1post-inspect",
  "s1post-model",
  "serde",
  "serde-saphyr",

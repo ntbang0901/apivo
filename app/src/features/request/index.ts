@@ -8,15 +8,18 @@ import {
   WandSparkles,
 } from 'lucide-react';
 import { t } from '@/i18n';
-import type { Feature } from '@/shell/registry';
-import { blankSettings } from '@/state/blank';
+import { type Feature, itemKindOf } from '@/shell/registry';
+import { blankRequest, blankSettings } from '@/state/blank';
 import { docOf, useDoc } from '@/state/docs';
 import { equal } from '@/state/equal';
 import { useSends } from '@/state/send';
 import { activeItem } from '@/state/tabs';
+import { isItem } from '@/state/tree';
 import { NO_AUTH } from '../parts/authKinds';
 import { hasBody } from '../parts/body/kinds';
+import { useCommon } from '../parts/common';
 import { canFormat, format } from '../parts/formatting';
+import { UnsupportedItem } from '../parts/frame/UnsupportedItem';
 import { BodySection as ResponseBody } from '../response/body/BodySection';
 import { bodyCommands } from '../response/body/commands';
 import { english as responseEnglish } from '../response/english';
@@ -45,6 +48,13 @@ const activeRequest = () => {
   return id && docOf(id)?.doc.kind === 'request' ? id : null;
 };
 
+/** Mục đang mở cùng loại của nó, khi đã có tính năng soạn được loại đó. */
+const activeKind = () => {
+  const id = activeItem();
+  const kind = id ? itemKindOf(docOf(id)?.doc.kind) : undefined;
+  return id && kind ? { id, kind } : null;
+};
+
 const useRequest = (id: string) => useDoc<'request'>(id);
 const enabled = (rows: { enabled: boolean }[] = []) => rows.filter((row) => row.enabled).length;
 
@@ -62,14 +72,17 @@ export const request: Feature = {
     },
     {
       id: 'request.send',
-      title: () => t('Gửi request'),
+      title: () => t('Gửi hoặc nối'),
       shortcut: 'Mod+Enter',
       icon: ArrowUpFromLine,
-      enabled: () => activeRequest() !== null,
+      enabled: () => {
+        const open = activeKind();
+        return open?.kind.go.enabled(open.id) ?? false;
+      },
       menu: ['request', 100],
       run: () => {
-        const id = activeRequest();
-        if (id) void send(id);
+        const open = activeKind();
+        return open?.kind.go.run(open.id);
       },
     },
     {
@@ -89,7 +102,7 @@ export const request: Feature = {
       title: () => t('Tới ô địa chỉ'),
       shortcut: 'Mod+L',
       icon: Link,
-      enabled: () => activeRequest() !== null,
+      enabled: () => activeKind() !== null,
       menu: ['request', 120],
       run: focusAddress,
     },
@@ -104,14 +117,17 @@ export const request: Feature = {
     },
     {
       id: 'request.cancel',
-      title: () => t('Hủy lần gửi đang chạy'),
+      title: () => t('Hủy hoặc ngắt'),
       shortcut: 'Mod+.',
       icon: Square,
-      enabled: () => (activeRequest() ?? '') in useSends.getState().sending,
+      enabled: () => {
+        const open = activeKind();
+        return open?.kind.stop.enabled(open.id) ?? false;
+      },
       menu: ['request', 110],
       run: () => {
-        const id = activeRequest();
-        if (id) void cancel(id);
+        const open = activeKind();
+        return open?.kind.stop.run(open.id);
       },
     },
     {
@@ -138,7 +154,18 @@ export const request: Feature = {
     },
   ],
   paletteReaders,
-  editors: { request: RequestEditor },
+  itemKinds: [
+    {
+      kind: 'request',
+      title: () => 'Request',
+      label: 'HTTP',
+      blank: () => ({ kind: 'request', ...blankRequest() }),
+      go: { title: () => t('Gửi'), enabled: () => true, run: send },
+      stop: { enabled: (id) => id in useSends.getState().sending, run: cancel },
+    },
+  ],
+  // `websocket` chỉ có khung báo chưa soạn được, cho tới khi có khung soạn thật.
+  editors: { request: RequestEditor, websocket: UnsupportedItem },
   requestSections: [
     {
       id: 'params',
@@ -146,8 +173,9 @@ export const request: Feature = {
       order: 10,
       component: ParamsSection,
       holds: ['params', 'pathParams'],
+      accepts: isItem,
       useMark: (id) => {
-        const doc = useRequest(id);
+        const doc = useCommon(id);
         return enabled(doc?.params) + (doc?.pathParams.length ?? 0);
       },
     },
@@ -157,8 +185,9 @@ export const request: Feature = {
       order: 20,
       component: AuthSection,
       holds: ['auth'],
+      accepts: isItem,
       useMark: (id) => {
-        const auth = useRequest(id)?.auth;
+        const auth = useCommon(id)?.auth;
         return Boolean(auth && auth.type !== NO_AUTH);
       },
     },
@@ -168,7 +197,8 @@ export const request: Feature = {
       order: 30,
       component: HeadersSection,
       holds: ['headers'],
-      useMark: (id) => enabled(useRequest(id)?.headers),
+      accepts: isItem,
+      useMark: (id) => enabled(useCommon(id)?.headers),
     },
     {
       id: 'body',
@@ -205,7 +235,8 @@ export const request: Feature = {
       order: 70,
       component: DocsSection,
       holds: ['description', 'tags'],
-      useMark: (id) => Boolean(useRequest(id)?.description),
+      accepts: isItem,
+      useMark: (id) => Boolean(useCommon(id)?.description),
     },
   ],
   responseSections: [

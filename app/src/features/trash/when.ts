@@ -1,5 +1,7 @@
 import type { Kind, TrashItem } from '@/engine/api';
 import { formatDate, t } from '@/i18n';
+import { kindTitle } from '@/shell/kinds';
+import { isItem } from '@/state/tree';
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -20,7 +22,7 @@ export function timeLeft({ expiresAt }: TrashItem, now = Date.now()): string {
 export function kindName(kind: Kind): string {
   if (kind === 'collection') return 'Collection';
   if (kind === 'folder') return 'Folder';
-  return kind === 'request' ? 'Request' : t('Môi trường§một cái');
+  return isItem(kind) ? kindTitle(kind) : t('Môi trường§một cái');
 }
 
 /** Workspace rồi tới các cấp từng chứa nó. */

@@ -3,7 +3,7 @@
 use std::collections::HashSet;
 
 use s1post_inspect::json;
-use s1post_store::{BodyDoc, BodyKind, Doc, RequestDoc};
+use s1post_store::{BodyDoc, BodyKind, Doc, PayloadKind};
 use serde::Serialize;
 use ts_rs::TS;
 
@@ -39,7 +39,7 @@ pub(super) fn problems(change: &Change) -> Vec<ReplaceProblem> {
         let variables = match doc {
             Doc::Collection(doc) => &doc.variables,
             Doc::Environment(doc) => &doc.variables,
-            Doc::Folder(_) | Doc::Request(_) => return vec![],
+            Doc::Folder(_) | Doc::Request(_) | Doc::WebSocket(_) => return vec![],
         };
         let used = variables.iter().filter(|variable| variable.enabled);
         used.map(|variable| variable.name.trim().to_owned())
@@ -63,32 +63,50 @@ pub(super) fn problems(change: &Change) -> Vec<ReplaceProblem> {
         has_twins(&old),
         has_twins(&new),
     );
-    if let (Doc::Request(before), Doc::Request(after)) = (before, after) {
+    if let (Some(before), Some(after)) = (before.common(), after.common()) {
         add(
             ReplaceProblem::EmptyAddress,
             before.url.trim().is_empty(),
             after.url.trim().is_empty(),
         );
-        let bodies = |doc: &RequestDoc| -> Vec<bool> {
-            let saved = doc.saved_bodies.iter().map(|saved| &saved.body);
-            std::iter::once(&doc.body)
-                .chain(saved)
-                .map(is_broken)
-                .collect()
-        };
-        let newly = bodies(before).into_iter().zip(bodies(after));
-        let broken = newly.into_iter().any(|(before, after)| !before && after);
-        add(ReplaceProblem::BrokenJson, false, broken);
     }
+    let newly = broken_json(before).into_iter().zip(broken_json(after));
+    let broken = newly.into_iter().any(|(before, after)| !before && after);
+    add(ReplaceProblem::BrokenJson, false, broken);
     problems
 }
 
-/// Body JSON sai cú pháp. `{{biến}}` và ghi chú trong đó không tính là sai.
-fn is_broken(body: &BodyDoc) -> bool {
-    let text = match body.kind {
-        BodyKind::Json => &body.text,
-        BodyKind::GraphQl => &body.variables,
-        _ => return false,
-    };
+/// Mỗi chỗ phải là JSON trong phần tử, kèm việc nó đang sai cú pháp hay không.
+fn broken_json(doc: &Doc) -> Vec<bool> {
+    match doc {
+        Doc::Request(doc) => {
+            let saved = doc.saved_bodies.iter().map(|saved| &saved.body);
+            std::iter::once(&doc.body)
+                .chain(saved)
+                .map(is_broken_body)
+                .collect()
+        }
+        Doc::WebSocket(doc) => {
+            let message = (doc.message.kind, &doc.message.text);
+            let saved = doc.messages.iter().map(|one| (one.kind, &one.text));
+            std::iter::once(message)
+                .chain(saved)
+                .map(|(kind, text)| kind == PayloadKind::Json && is_broken(text))
+                .collect()
+        }
+        Doc::Collection(_) | Doc::Folder(_) | Doc::Environment(_) => vec![],
+    }
+}
+
+fn is_broken_body(body: &BodyDoc) -> bool {
+    match body.kind {
+        BodyKind::Json => is_broken(&body.text),
+        BodyKind::GraphQl => is_broken(&body.variables),
+        _ => false,
+    }
+}
+
+/// JSON sai cú pháp. `{{biến}}` và ghi chú trong đó không tính là sai.
+fn is_broken(text: &str) -> bool {
     !text.trim().is_empty() && json::pretty(text, "").is_err()
 }

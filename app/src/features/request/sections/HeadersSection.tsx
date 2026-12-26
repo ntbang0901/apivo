@@ -1,8 +1,9 @@
 import type { PreviewHeader } from '@/engine/api';
+import { editCommon, useCommon } from '@/features/parts/common';
 import { HeadersEditor } from '@/features/parts/HeadersEditor';
 import { ReadRow, ReadTable } from '@/features/parts/ReadTable';
 import { t } from '@/i18n';
-import { editDoc, useDoc } from '@/state/docs';
+import { editDoc, useDoc, useDocs } from '@/state/docs';
 import {
   inheritedHeaders,
   inheritedSetting,
@@ -15,7 +16,9 @@ import { useVariables } from '@/state/variables';
 import styles from './sections.module.css';
 
 export function HeadersSection({ id }: { id: string }) {
-  const doc = useDoc<'request'>(id);
+  const doc = useCommon(id);
+  // Phần xem trước header app tự thêm chỉ có với request HTTP.
+  const isRequest = useDocs(({ docs }) => docs[id]?.doc.kind === 'request');
   const variables = useVariables(useParent(id));
   const levels = useLevels(id);
   if (!doc) return null;
@@ -23,11 +26,11 @@ export function HeadersSection({ id }: { id: string }) {
     <div className={styles.page}>
       <HeadersEditor
         rows={doc.headers}
-        onChange={(headers) => editDoc<'request'>(id, { headers })}
+        onChange={(headers) => editCommon(id, { headers })}
         variables={variables}
         inherited={inheritedHeaders(levels, doc.headers)}
       />
-      <AutomaticHeaders id={id} />
+      {isRequest && <AutomaticHeaders id={id} />}
     </div>
   );
 }

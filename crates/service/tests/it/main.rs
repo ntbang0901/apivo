@@ -15,6 +15,7 @@ mod facts;
 mod history;
 mod import;
 mod import_spec;
+mod item_kinds;
 mod items;
 mod known_workspaces;
 mod links;

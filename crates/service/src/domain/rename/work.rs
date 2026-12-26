@@ -131,7 +131,10 @@ pub(super) fn look(doc: &Doc, spot: &Spot, name: &str, to: Option<&str>, scopes:
 /// Tên của ví dụ hay của body đã lưu chỉ để người đọc, không bao giờ được thay biến.
 fn is_title(pointer: &str) -> bool {
     let parts: Vec<&str> = pointer.split('/').collect();
-    matches!(parts[..], ["", "examples" | "savedBodies", _, "name"])
+    matches!(
+        parts[..],
+        ["", "examples" | "savedBodies" | "messages", _, "name"]
+    )
 }
 
 fn before(text: &str) -> String {

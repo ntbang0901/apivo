@@ -5,7 +5,7 @@ import { call, currentWorkspace } from '@/engine/client';
 import { t } from '@/i18n';
 import { docOf, editDoc, saveDoc, settleDoc } from '@/state/docs';
 import { openItem } from '@/state/tabs';
-import { nodeOf } from '@/state/tree';
+import { isItem, nodeOf } from '@/state/tree';
 import { Button } from '@/ui/Button';
 import { Dialog } from '@/ui/Dialog';
 import { openDialog } from '@/ui/dialogs';
@@ -63,7 +63,7 @@ export function openConflict(id: string): void {
   settleConflict(id).catch((error) => toastError(t('Chưa lưu được'), error));
 }
 
-/** Bản của người dùng thành một request riêng, đứng ngay sau request gốc. */
+/** Bản của người dùng thành một mục riêng, đứng ngay sau mục gốc. */
 async function saveBeside(id: string, mine: Doc): Promise<void> {
   const parent = nodeOf(id)?.parent;
   const place = parent ? { parent, index: (nodeOf(parent)?.children.indexOf(id) ?? 0) + 1 } : {};
@@ -109,13 +109,18 @@ function Conflict({ found: { doc, theirs, conflicts }, close }: Props) {
       extra={
         <>
           <Button onClick={() => close('theirs')}>{t('Lấy bản trong file')}</Button>
-          {doc.kind === 'request' && (
-            <Button onClick={() => close('both')}>{t('Lưu bản của tôi thành request mới')}</Button>
+          {isItem(doc.kind) && (
+            <Button onClick={() => close('both')}>
+              {doc.kind === 'request'
+                ? t('Lưu bản của tôi thành request mới')
+                : t('Lưu bản của tôi thành mục mới')}
+            </Button>
           )}
         </>
       }
       onClose={() => close()}
-      onSubmit={() => close('mine')}
+      // File đã thành một loại khác thì không ghi đè được, chỉ còn lấy nó hoặc giữ cả hai.
+      onSubmit={doc.kind === theirs.kind ? () => close('mine') : undefined}
     >
       <div className={styles.compare}>
         {sides && <CompareView left={sides.mine} right={sides.theirs} />}
@@ -130,6 +135,7 @@ function Conflict({ found: { doc, theirs, conflicts }, close }: Props) {
 /** Tên của từng phần như người dùng thấy trên màn hình. */
 function partName(key: string): string {
   const names: Partial<Record<string, string>> = {
+    kind: t('Loại'),
     name: t('Tên'),
     description: t('Tài liệu'),
     tags: t('Nhãn'),

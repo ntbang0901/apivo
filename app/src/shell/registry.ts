@@ -3,8 +3,10 @@ import type { ComponentType } from 'react';
 import { addTextActions, type TextAction } from '@/editor/textActions';
 import type {
   AuthDoc,
+  Doc,
   HistoryEntry,
   Kind,
+  RequestDoc,
   RunConfig,
   SearchHit,
   SearchPlace,
@@ -94,12 +96,33 @@ export interface EditorSection {
   component: ComponentType<{ id: string }>;
   /** Các phần của tài liệu sửa ở mục này, như `headers`. Nhờ vậy kết quả tìm mở được đúng mục. */
   holds?: string[];
-  /** Mục chỉ dành cho collection, hoặc chỉ dành cho folder. */
+  /**
+   * Mục dành cho loại phần tử nào. Thiếu thì mục của khung request chỉ dành cho request HTTP, còn
+   * mục của khung collection và folder dành cho cả hai.
+   */
   accepts?: (kind: Kind) => boolean;
   /** Mục chỉ hiện khi có gì để xem, ví dụ biểu đồ do script dựng. Thiếu nghĩa là luôn hiện. */
   useShown?: (id: string) => boolean;
   /** Số, chữ ngắn hoặc chấm nhỏ cạnh tên mục. */
   useMark?: (id: string) => number | string | boolean;
+}
+
+/** Một loại mục lá của collection, do tính năng soạn được nó khai. */
+export interface ItemKind {
+  kind: Kind;
+  title: Text;
+  /** Nhãn ngắn trong cây, trên tab và trong kết quả tìm. */
+  label: string;
+  blank: () => Doc;
+  /** Đổi từ một request HTTP chưa lưu. Thiếu nghĩa là không đổi được. */
+  from?: (request: RequestDoc) => Doc;
+  /** Việc chính của khung soạn: gửi, nối, gọi. */
+  go: {
+    title: (id: string) => string;
+    enabled: (id: string) => boolean;
+    run: (id: string) => unknown;
+  };
+  stop: { enabled: (id: string) => boolean; run: (id: string) => unknown };
 }
 
 export interface SettingsPage {
@@ -309,6 +332,7 @@ export interface Feature {
   tabs?: TabKind[];
   sidePanels?: SidePanel[];
   drawers?: Drawer[];
+  itemKinds?: ItemKind[];
   requestSections?: EditorSection[];
   responseSections?: EditorSection[];
   /** Mục của khung sửa collection và folder. */
@@ -386,6 +410,16 @@ export function exampleMenu(request: string, ids: string[]): MenuEntry[] {
 
 export const sendMenu = (sends: HistoryEntry[]): MenuAction[] =>
   contributions('sendMenus').flatMap(({ entries }) => entries(sends));
+
+export const itemKindOf = (kind: Kind | undefined): ItemKind | undefined =>
+  contributions('itemKinds').find((one) => one.kind === kind);
+
+/** Các mục của khung soạn hoặc khung trả lời mà loại mục này dùng được. */
+export const sectionsFor = (
+  point: 'requestSections' | 'responseSections',
+  kind: Kind,
+): EditorSection[] =>
+  contributions(point).filter(({ accepts }) => accepts?.(kind) ?? kind === 'request');
 
 export function editorFor(kind: Kind): ComponentType<{ id: string }> | undefined {
   return features.map((feature) => feature.editors?.[kind]).find(Boolean);

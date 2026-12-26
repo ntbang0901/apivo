@@ -44,6 +44,10 @@
   color: var(--method-options);
 }
 
+.ws {
+  color: var(--method-head);
+}
+
 .other {
   color: var(--text-2);
 }

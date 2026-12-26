@@ -3,7 +3,7 @@ import { call } from '@/engine/client';
 import { attempt, describeItems } from '@/features/parts/items';
 import { t } from '@/i18n';
 import { useSession } from '@/state/session';
-import { nodeOf, outermost, useTree } from '@/state/tree';
+import { isItem, nodeOf, outermost, useTree } from '@/state/tree';
 import { copyInto, linkInto, move } from './actions';
 import { askBeforePaste, mustAsk } from './transfer/PasteDialog';
 import { transfer } from './transfer/run';
@@ -56,7 +56,7 @@ function placeFor(target: string | null, areRoots: boolean): Spot {
   if (!target) return {};
   const node = nodeOf(target);
   if (areRoots) return { index: useTree.getState().collections.indexOf(target) + 1 };
-  if (node?.kind !== 'request' || !node.parent) return { parent: target };
+  if (!node || !isItem(node.kind) || !node.parent) return { parent: target };
   const siblings = nodeOf(node.parent)?.children ?? [];
   return { parent: node.parent, index: siblings.indexOf(target) + 1 };
 }

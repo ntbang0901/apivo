@@ -7,7 +7,7 @@ import { itemOf } from '@/state/examples';
 import { recall, remember } from '@/state/memory';
 import { showReport, useSends } from '@/state/send';
 import { allTabs, replaceTab } from '@/state/tabs';
-import { nodeOf } from '@/state/tree';
+import { isItem, nodeOf } from '@/state/tree';
 import { Dialog } from '@/ui/Dialog';
 import { openDialog } from '@/ui/dialogs';
 import { TextField } from '@/ui/TextField';
@@ -35,12 +35,16 @@ export async function save(id: string): Promise<string | null> {
 /** Hỏi tên và chỗ lưu, rồi chuyển tab sang bản vừa lưu. */
 export async function saveAs(id: string): Promise<string | null> {
   const open = docOf(id);
-  if (open?.doc.kind !== 'request') return null;
+  if (!open || !isItem(open.doc.kind)) return null;
+  const isRequest = open.doc.kind === 'request';
+  const title = isRequest ? t('Lưu request') : t('Lưu mục');
   const initial = {
     name: shownName(open),
     parent: nodeOf(id)?.parent ?? open.parent ?? recall<string | null>(LAST_PLACE, null),
   };
-  const answer = await openDialog<Place>((close) => <SaveDialog initial={initial} close={close} />);
+  const answer = await openDialog<Place>((close) => (
+    <SaveDialog title={title} initial={initial} close={close} />
+  ));
   if (!answer) return null;
   try {
     const placed = await placeAt(id, { parent: answer.parent }, answer.name);
@@ -52,7 +56,7 @@ export async function saveAs(id: string): Promise<string | null> {
   }
 }
 
-/** Đặt request vào cây. Tab và response đang xem của nó, nếu có, đi theo sang bản vừa lưu. */
+/** Đặt một mục vào cây. Tab và response đang xem của nó, nếu có, đi theo sang bản vừa lưu. */
 export async function placeAt(id: string, place: Spot, name: string): Promise<string> {
   const placed = await placeDoc(id, place, name);
   carryReport(id, placed);
@@ -74,17 +78,18 @@ interface Place {
 }
 
 interface SaveDialogProps {
+  title: string;
   initial: { name: string; parent: string | null };
   close: (place?: Place) => void;
 }
 
-function SaveDialog({ initial, close }: SaveDialogProps) {
+function SaveDialog({ title, initial, close }: SaveDialogProps) {
   const [name, setName] = useState(initial.name);
   const [chosen, setChosen] = useState(initial.parent);
   const parent = nodeOf(chosen) ? chosen : null;
   return (
     <Dialog
-      title={t('Lưu request')}
+      title={title}
       size="md"
       submitLabel={t('Lưu')}
       submitDisabled={!name.trim() || !parent}
@@ -99,6 +104,7 @@ function SaveDialog({ initial, close }: SaveDialogProps) {
 
 /** Dành cho phần tử đã bị xóa khỏi ổ đĩa trong lúc còn chữ chưa lưu. */
 export function keepAsNew(id: string): void {
+  const isRequest = docOf(id)?.doc.kind === 'request';
   detachDoc(id);
-  toast(t('Đã giữ lại thành request chưa lưu'));
+  toast(isRequest ? t('Đã giữ lại thành request chưa lưu') : t('Đã giữ lại thành mục chưa lưu'));
 }

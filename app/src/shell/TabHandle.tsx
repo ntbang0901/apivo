@@ -15,7 +15,7 @@ import styles from './TabHandle.module.css';
 import {
   closableTabs,
   dropChanges,
-  isRequest,
+  isItemTab,
   othersOf,
   rightOf,
   savedTabs,
@@ -137,7 +137,7 @@ function tabMenu(tab: TabData, own: MenuEntry[]): MenuEntry[] {
     '-',
     { label: tab.pinned ? t('Bỏ ghim tab') : t('Ghim tab'), onSelect: run(togglePin) },
     tab.preview && { label: t('Giữ tab này'), onSelect: run(keepTab) },
-    isRequest(tab) && { label: t('Nhân đôi tab'), onSelect: run(tabWork.duplicate) },
+    isItemTab(tab) && { label: t('Nhân đôi tab'), onSelect: run(tabWork.duplicate) },
     open &&
       hasUnsaved(open) && {
         label: t('Bỏ thay đổi chưa lưu'),

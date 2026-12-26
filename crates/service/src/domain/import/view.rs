@@ -158,7 +158,17 @@ fn file(row: &Row, files: &Workspace) -> ImportFile {
             .iter()
             .map(|tree| collection(tree, files))
             .collect(),
-        requests: bundle.requests.iter().take(OUTLINE).map(request).collect(),
+        requests: bundle
+            .requests
+            .iter()
+            .map(request)
+            .chain(bundle.others.iter().map(|doc| OutlineNode {
+                name: doc.name().to_owned(),
+                method: None,
+                children: vec![],
+            }))
+            .take(OUTLINE)
+            .collect(),
         environments: bundle
             .environments
             .iter()
@@ -218,6 +228,7 @@ fn count(bundle: &Bundle) -> ImportCounts {
     };
     bundle.requests.iter().for_each(&mut add);
     let mut folders = 0;
+    let mut others = bundle.others.len();
     let mut variables = 0;
     for tree in &bundle.collections {
         tree.visit(&mut |node| match node.doc.as_ref() {
@@ -225,8 +236,10 @@ fn count(bundle: &Bundle) -> ImportCounts {
             Doc::Folder(_) => folders += 1,
             Doc::Collection(doc) => variables += doc.variables.len(),
             Doc::Environment(_) => {}
+            Doc::WebSocket(_) => others += 1,
         });
     }
+    counts.requests += others;
     counts.folders = folders;
     counts.variables += variables;
     counts

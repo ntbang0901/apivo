@@ -25,7 +25,7 @@ export function Foot({ entry, prefix, onPrefix }: FootProps) {
           <Kbd keys="Enter" /> {entry.action}
         </span>
       )}
-      {entry?.kind === 'request' && (
+      {entry?.sends && (
         <span>
           <Kbd keys="Mod+Enter" /> {t('Mở và gửi')}
         </span>

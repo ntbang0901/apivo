@@ -8,7 +8,7 @@ import { openTabSearch } from './TabSearch';
 import { stepRecent } from './TabSwitcher';
 import {
   closableTabs,
-  isRequest,
+  isItemTab,
   onActive,
   othersOf,
   rightOf,
@@ -83,7 +83,7 @@ export const tabCommands: Command[] = [
     icon: SquareStack,
     enabled: () => {
       const tab = active();
-      return tab !== null && isRequest(tab);
+      return tab !== null && isItemTab(tab);
     },
     menu: ['file', 330],
     run: onActive(tabWork.duplicate),

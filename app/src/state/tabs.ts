@@ -5,9 +5,17 @@ import type {
 } from 'react-resizable-panels';
 import { normalizeWorkspaceModel } from 'react-resizable-panels';
 import { create } from 'zustand';
-import type { RequestDoc } from '@/engine/api';
+import type { Doc, RequestDoc } from '@/engine/api';
 import { forgetClosed, isAlive, lastClosed, rememberClosed } from './closedTabs';
-import { docOf, forgetDoc, newRequest, openDoc, useDocs } from './docs';
+import {
+  addDraft,
+  type DraftOptions,
+  docOf,
+  forgetDoc,
+  newRequest,
+  openDoc,
+  useDocs,
+} from './docs';
 import { hasUnsaved, isDraft, isUntouched } from './drafts';
 import { onEngine } from './events';
 import { EXAMPLE, itemOf, openOf, openOwner } from './examples';
@@ -217,6 +225,17 @@ export function openItem(id: string, options?: OpenOptions): void {
 export function openExample(id: string, options?: OpenOptions): void {
   void openOwner(id);
   openTab({ type: EXAMPLE, id }, options);
+}
+
+/** Mở một mục chưa có chỗ trong cây. */
+export function newDraft(
+  doc: Doc,
+  parent: string | null = null,
+  options?: OpenOptions & DraftOptions,
+): string {
+  const id = addDraft(doc, parent, options);
+  openTab({ type: 'item', id }, options);
+  return id;
 }
 
 export function openNewRequest(

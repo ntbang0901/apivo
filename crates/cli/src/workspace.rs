@@ -7,8 +7,8 @@ use s1post_core::Scope;
 use s1post_model::Collection;
 use s1post_runner::{Selection, items, places};
 use s1post_store::{
-    Doc, Entry, GLOBALS, RunConfig, RunStop, Tree, Workspace, collection_to_model, picks,
-    scope_from_environment,
+    Doc, Entry, GLOBALS, RunConfig, RunStop, Tree, Workspace, collection_to_model, passed_over,
+    picks, scope_from_environment,
 };
 
 use crate::{
@@ -22,6 +22,8 @@ pub struct Course {
     pub selection: Selection,
     /// ID của những request chạy được cùng lúc với request đứng cạnh.
     pub together: Vec<String>,
+    /// Điều người chạy nên biết về phần không chạy.
+    pub notes: Vec<String>,
 }
 
 /// Tìm các collection nằm trong workspace, và điền vào `args` những gì cách chạy đã lưu chọn sẵn mà
@@ -63,7 +65,11 @@ pub fn prepare(args: &mut RunArgs) -> Result<Vec<Option<Course>>> {
         Some((_, tree)) => course(args, &tree, &config).map(Some),
         None => Ok(None),
     };
-    found.into_iter().map(course).collect()
+    let mut courses: Vec<Option<Course>> = found.into_iter().map(course).collect::<Result<_>>()?;
+    for course in courses.iter_mut().flatten() {
+        args.notes.append(&mut course.notes);
+    }
+    Ok(courses)
 }
 
 /// `path` là thư mục của collection, file mô tả của nó, hoặc chính workspace.
@@ -201,6 +207,13 @@ fn course(args: &RunArgs, tree: &Tree, config: &RunConfig) -> Result<Course> {
     if wanted.is_empty() {
         wanted.insert(&tree.id);
     }
+    let notes = passed_over(tree, &wanted, config)
+        .into_iter()
+        .map(|(kind, count)| {
+            let title = kind.title();
+            format!("Bỏ qua {count} mục {title}, chưa chạy được cả bộ")
+        })
+        .collect();
     let picked = picks(tree, &wanted, config);
     if picked.is_empty() && !(config.tags.is_empty() && config.skip_tags.is_empty()) {
         bail!("không có request nào mang nhãn đã chọn");
@@ -216,6 +229,7 @@ fn course(args: &RunArgs, tree: &Tree, config: &RunConfig) -> Result<Course> {
         collection,
         selection: Selection::InOrder(ids),
         together,
+        notes,
     })
 }
 
