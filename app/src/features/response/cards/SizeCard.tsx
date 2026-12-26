@@ -20,6 +20,7 @@ export function SizeCard({ report: { hops, response } }: { report: SendReport })
   const packing = headers.find(({ name }) => /^content-encoding$/i.test(name))?.value;
   return (
     <>
+      {hops.length > 1 && <strong>{t('Lượt cuối')}</strong>}
       <table className={styles.sizes}>
         <thead>
           <tr>

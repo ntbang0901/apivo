@@ -113,7 +113,7 @@ function Details({ body }: { body: ConsoleBody }) {
       {only && hops.length === 1 ? (
         <HopDetails hop={only} withReceivedBody />
       ) : (
-        hops.map((hop, index) => <HopRow key={index} hop={hop} open={false} />)
+        hops.map((hop, index) => <HopRow key={index} hop={hop} open={false} withReceivedBody />)
       )}
     </>
   );

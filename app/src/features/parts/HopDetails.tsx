@@ -14,8 +14,14 @@ import { Pairs } from './Pairs';
 import { hasSecret, rawRequest, rawResponse } from './raw';
 import { Timeline } from './Timeline';
 
+interface Props {
+  hop: HopView;
+  /** Kèm phần đầu của body nhận được, dùng ở nơi không có khung response bên cạnh. */
+  withReceivedBody?: boolean | undefined;
+}
+
 /** Một lượt đi về, bấm vào thì mở chi tiết. */
-export function HopRow({ hop, open }: { hop: HopView; open: boolean }) {
+export function HopRow({ hop, open, withReceivedBody }: Props & { open: boolean }) {
   const { method, response, timings } = hop;
   const url = hop.maskedUrl ?? hop.url;
   return (
@@ -29,16 +35,10 @@ export function HopRow({ hop, open }: { hop: HopView; open: boolean }) {
         <span className={styles.time}>{formatMs(timings.total)}</span>
       </summary>
       <div className={styles.inside}>
-        <HopDetails hop={hop} />
+        <HopDetails hop={hop} withReceivedBody={withReceivedBody} />
       </div>
     </details>
   );
-}
-
-interface Props {
-  hop: HopView;
-  /** Kèm phần đầu của body nhận được, dùng ở nơi không có khung response bên cạnh. */
-  withReceivedBody?: boolean;
 }
 
 export function HopDetails({ hop, withReceivedBody = false }: Props) {

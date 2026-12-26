@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import type { ConsoleBody, TrafficSource } from '@/engine/api';
 import { Masked } from '@/features/parts/Masked';
-import { t } from '@/i18n';
+import { sentence, t } from '@/i18n';
 import { formatMs } from '@/i18n/units';
 import { MethodLabel, StatusBadge } from '@/ui/Labels';
 import { LongText } from '@/ui/LongText';
@@ -27,7 +27,7 @@ export function Message({ body }: { body: ConsoleBody }): ReactNode {
         </Masked>
       );
     case 'warning':
-      return <LongText text={body.text} limit={LONG} />;
+      return <LongText text={sentence(body.text)} limit={LONG} />;
     case 'scriptError':
       return (
         <>
@@ -69,7 +69,7 @@ function Traffic({ hops, error, source }: Extract<ConsoleBody, { type: 'traffic'
         </span>
       )}
       {last?.response && <StatusBadge status={last.response.status} />}
-      {error && <span className={styles.failure}>{error.message}</span>}
+      {error && <span className={styles.failure}>{sentence(error.message)}</span>}
       {hops.length > 0 && <span className={styles.about}>{formatMs(total)}</span>}
       {source !== 'request' && <span className={styles.about}>{sourceName(source)}</span>}
       {hops.length > 1 && (
