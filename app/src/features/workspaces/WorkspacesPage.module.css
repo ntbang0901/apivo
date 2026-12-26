@@ -8,7 +8,6 @@
 .header {
   display: flex;
   flex: none;
-  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   padding: 14px 16px 6px;
@@ -21,7 +20,8 @@
 }
 
 .search {
-  width: 220px;
+  flex: 0 1 220px;
+  min-width: 0;
   height: var(--control);
 }
 
@@ -165,8 +165,10 @@ button.words:hover {
 
 .missing {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 4px 8px;
+  white-space: normal;
   color: var(--warn);
 }
 
@@ -192,9 +194,5 @@ button.words:hover {
 @container (max-width: 600px) {
   .openedAt {
     display: none;
-  }
-
-  .search {
-    width: 150px;
   }
 }

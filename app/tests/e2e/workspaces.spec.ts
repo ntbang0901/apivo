@@ -267,6 +267,22 @@ test('lấy repo từ Git về rồi mở workspace nằm bên trong', async ({ 
   expect(paths).toContain(join(bridge.folder, 'nha/s1post/kho/api'));
 });
 
+test('cửa sổ hẹp vẫn đủ nút, không phải kéo ngang', async ({ page, openApp }) => {
+  await page.setViewportSize({ width: 880, height: 700 });
+  await openApp();
+  await openPage(page, 'Cài đặt workspace này');
+  await expect(page.getByRole('button', { name: 'Chuyển…' })).toBeInViewport({ ratio: 1 });
+  await openPage(page, 'Tất cả workspace');
+  const title = page.getByRole('heading', { name: 'Workspace', exact: true });
+  const create = page.getByRole('button', { name: 'Tạo workspace', exact: true });
+  await expect(create).toBeInViewport({ ratio: 1 });
+  const middle = async (item: typeof title) => {
+    const box = await item.boundingBox();
+    return box ? box.y + box.height / 2 : 0;
+  };
+  expect(Math.abs((await middle(title)) - (await middle(create)))).toBeLessThan(4);
+});
+
 test('mở app ở một repo chưa có workspace thì hỏi rồi tạo ngay trong đó', async ({
   bridge,
   page,

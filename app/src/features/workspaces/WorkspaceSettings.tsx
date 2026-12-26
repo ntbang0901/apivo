@@ -1,9 +1,11 @@
+import clsx from 'clsx';
 import { Archive, FolderInput, FolderOpen, SlidersHorizontal, Trash2 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { WorkspaceInfo } from '@/engine/api';
 import { DocsEditor } from '@/features/parts/DocsEditor';
 import { t } from '@/i18n';
 import { platform } from '@/platform';
+import { PathText } from '@/shell/PathText';
 import { setArchived, startMoving, startRemoving } from '@/shell/workspaceActions';
 import { changeWorkspace, useSession } from '@/state/session';
 import { useTree } from '@/state/tree';
@@ -87,23 +89,19 @@ function Name({ workspace: { id, name } }: Props) {
 
 function Folder({ workspace }: Props) {
   return (
-    <TextField
-      label={t('Thư mục')}
-      value={workspace.path}
-      onChange={() => {}}
-      readOnly
-      mono
-      action={
-        <>
+    <Part title={t('Thư mục')}>
+      <div className={styles.buttons}>
+        <PathText path={workspace.path} className={clsx(styles.path, 'selectable')} />
+        <div className={styles.buttons}>
           <Button icon={FolderOpen} onClick={() => void platform.reveal(workspace.path)}>
             {t('Xem trong thư mục')}
           </Button>
           <Button icon={FolderInput} onClick={() => void startMoving(workspace)}>
             {t('Chuyển…')}
           </Button>
-        </>
-      }
-    />
+        </div>
+      </div>
+    </Part>
   );
 }
 
