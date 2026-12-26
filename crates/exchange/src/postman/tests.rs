@@ -376,6 +376,25 @@ fn a_folder_of_yaml_files_becomes_one_collection() {
 }
 
 #[test]
+fn a_token_pasted_into_a_folder_of_yaml_files_does_not_stay_in_the_workspace() {
+    let files = Files::new(&[
+        (
+            ".resources/definition.yaml",
+            "$kind: collection\nname: Người dùng\n",
+        ),
+        (
+            "Xem.request.yaml",
+            "$kind: http-request\nurl: https://a.vn\nauth:\n  type: oauth2\n  credentials:\n    - key: accessToken\n      value: song-cua-toi-77\n",
+        ),
+    ]);
+    let bundle = files
+        .read("definition.yaml", ".resources/definition.yaml")
+        .unwrap();
+    let auth = request(&bundle.collections[0], "Xem").auth.clone().unwrap();
+    assert_eq!(auth.params["accessToken"], "{{oauth_token}}");
+}
+
+#[test]
 fn one_yaml_request_stands_alone() {
     let text = "$kind: http-request\nurl: https://a.vn\n";
     let bundle = read("Lấy sách.request.yaml", text.as_bytes()).unwrap();
