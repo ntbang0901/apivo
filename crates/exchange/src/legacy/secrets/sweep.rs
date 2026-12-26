@@ -1,6 +1,6 @@
 //! Chép lại bí mật đã giấu ở chỗ khác thành tên biến.
 
-use std::sync::Arc;
+use std::{collections::HashSet, sync::Arc};
 
 use s1post_store::{Doc, Tree};
 use serde_json::Value;
@@ -10,7 +10,49 @@ use crate::{DataFile, legacy::variables::Variables};
 
 /// Giá trị đủ riêng để thay ở chỗ khác mà không đụng nhầm chữ thường.
 fn is_distinct(value: &str) -> bool {
-    value.len() >= 6 && !value.chars().all(|letter| letter.is_ascii_lowercase())
+    value.len() >= HEAD && !value.chars().all(|letter| letter.is_ascii_lowercase())
+}
+
+const HEAD: usize = 6;
+
+/// Danh sách bí mật của cả project. Project lớn có hàng trăm bí mật và hàng nghìn request, nên mỗi đoạn
+/// chữ được lướt một lần để biết có gì phải thay, trước khi thử từng bí mật.
+struct Secrets<'a> {
+    list: Vec<Secret<'a>>,
+    heads: HashSet<&'a [u8]>,
+    /// Hai byte đầu của mỗi giá trị.
+    pairs: Vec<bool>,
+}
+
+impl<'a> Secrets<'a> {
+    fn new(list: Vec<Secret<'a>>) -> Self {
+        let heads: HashSet<&[u8]> = list
+            .iter()
+            .map(|one| &one.value.as_bytes()[..HEAD])
+            .collect();
+        let mut pairs = vec![false; 1 << 16];
+        for head in &heads {
+            pairs[pair(head)] = true;
+        }
+        Self { list, heads, pairs }
+    }
+
+    /// Những bí mật có thể nằm trong `text`.
+    fn near(&self, text: &str) -> Vec<&Secret<'a>> {
+        let found: HashSet<&[u8]> = text
+            .as_bytes()
+            .windows(HEAD)
+            .filter(|window| self.pairs[pair(window)] && self.heads.contains(window))
+            .collect();
+        self.list
+            .iter()
+            .filter(|one| found.contains(&one.value.as_bytes()[..HEAD]))
+            .collect()
+    }
+}
+
+fn pair(bytes: &[u8]) -> usize {
+    usize::from(bytes[0]) << 8 | usize::from(bytes[1])
 }
 
 /// Một giá trị bí mật còn chép ở chỗ khác.
@@ -55,7 +97,8 @@ impl Secret<'_> {
 }
 
 /// Trong script, `{{biến}}` nằm trong chuỗi không tự thay nên chuỗi đó phải thành lời gọi.
-fn in_script(code: &str, secrets: &[Secret]) -> Option<String> {
+fn in_script(code: &str, secrets: &Secrets) -> Option<String> {
+    let secrets = secrets.near(code);
     if !secrets.iter().any(|secret| code.contains(secret.value)) {
         return None;
     }
@@ -94,7 +137,7 @@ pub fn sweep(tree: &mut Tree, files: &mut [DataFile], variables: &Variables) {
             before.is_some_and(|before| before.is_empty() || before.ends_with('_'))
         })
     };
-    let secrets: Vec<Secret> = variables
+    let found: Vec<Secret> = variables
         .secrets
         .iter()
         .filter(|(value, _)| is_distinct(value))
@@ -105,12 +148,13 @@ pub fn sweep(tree: &mut Tree, files: &mut [DataFile], variables: &Variables) {
         })
         .filter(|secret| !(secret.is_word && is_name(secret.value)))
         .collect();
-    if secrets.is_empty() {
+    if found.is_empty() {
         return;
     }
+    let secrets = Secrets::new(found);
     sweep_tree(tree, &secrets);
     for file in files {
-        for secret in &secrets {
+        for secret in secrets.near(&file.text) {
             if let Some(replaced) = secret.replaced(&file.text) {
                 file.text = replaced;
             }
@@ -118,7 +162,7 @@ pub fn sweep(tree: &mut Tree, files: &mut [DataFile], variables: &Variables) {
     }
 }
 
-fn sweep_tree(tree: &mut Tree, secrets: &[Secret]) {
+fn sweep_tree(tree: &mut Tree, secrets: &Secrets) {
     let cleaned = match tree.doc.as_ref() {
         Doc::Request(doc) => scrub(&**doc, secrets).map(|doc| Doc::Request(Box::new(doc))),
         Doc::Folder(doc) => scrub(doc, secrets).map(Doc::Folder),
@@ -136,12 +180,12 @@ fn sweep_tree(tree: &mut Tree, secrets: &[Secret]) {
 /// `None` khi không có gì phải thay. `variables` là nơi giữ chính giá trị bí mật nên để nguyên.
 fn scrub<T: serde::Serialize + serde::de::DeserializeOwned>(
     doc: &T,
-    secrets: &[Secret],
+    secrets: &Secrets,
 ) -> Option<T> {
-    fn walk(value: &mut Value, secrets: &[Secret], changed: &mut bool) {
+    fn walk(value: &mut Value, secrets: &Secrets, changed: &mut bool) {
         match value {
             Value::String(text) => {
-                for secret in secrets {
+                for secret in secrets.near(text) {
                     if let Some(replaced) = secret.replaced(text) {
                         *text = replaced;
                         *changed = true;

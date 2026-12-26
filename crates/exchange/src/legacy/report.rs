@@ -106,10 +106,7 @@ fn written_in(doc: &RequestDoc, names: &[String]) -> Option<String> {
     let mut places = vec![];
     let mut used = vec![];
     for (place, text) in parts {
-        let inside: Vec<&String> = names
-            .iter()
-            .filter(|name| text.contains(name.as_str()))
-            .collect();
+        let inside = used_in(&text, names);
         if inside.is_empty() {
             continue;
         }
@@ -131,6 +128,21 @@ fn written_in(doc: &RequestDoc, names: &[String]) -> Option<String> {
         places.join(", "),
         used.join(", ")
     ))
+}
+
+/// Những biến trong `names` mà đoạn chữ này nhắc tới. Đọc theo từng `{{…}}` để thời gian không tăng theo
+/// số biến.
+fn used_in<'n>(text: &str, names: &'n [String]) -> Vec<&'n String> {
+    let mut found: Vec<&String> = vec![];
+    let mut rest = text;
+    while let Some(at) = rest.find("{{") {
+        rest = &rest[at..];
+        let Some(end) = rest.find("}}") else { break };
+        let used = names.iter().find(|name| **name == rest[..end + 2]);
+        found.extend(used.filter(|name| !found.contains(name)));
+        rest = &rest[2..];
+    }
+    found
 }
 
 fn each_request(tree: &Tree, place: &str, visit: &mut dyn FnMut(&str, &RequestDoc)) {
