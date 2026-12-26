@@ -45,6 +45,7 @@ export function DatasetRows({ config, change, onRows }: Props) {
   const part = rows ? partOf(doc, rows.view) : undefined;
   const query = part && 'query' in part ? part.query : '';
   const wanted = countPlaceholders(query);
+  const lacks = (rows?.params?.length ?? 0) < wanted;
 
   const choose = (dataset: string, view: string) => change({ rows: { dataset, view, params: [] } });
   const add = async (into: string | null) => {
@@ -101,7 +102,10 @@ export function DatasetRows({ config, change, onRows }: Props) {
             }}
           />
         ))}
-      {rows && <Preview key={chosen} rows={rows} doc={doc} onRows={onRows} />}
+      {rows && lacks && (
+        <p className={styles.note}>{t('Điền tham số thì các dòng dữ liệu hiện ở đây.')}</p>
+      )}
+      {rows && !lacks && <Preview key={chosen} rows={rows} doc={doc} onRows={onRows} />}
       <div className={styles.actions}>
         {rows && doc && (
           <Button

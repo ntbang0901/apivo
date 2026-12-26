@@ -91,6 +91,7 @@ export const english: Dictionary = {
   'Câu SQL': 'SQL query',
   'SELECT * FROM tên_nguồn': 'SELECT * FROM source_name',
   'Tham số {number}': 'Parameter {number}',
+  'Điền tham số thì các dòng dữ liệu hiện ở đây.': 'Fill in the parameters to see the rows here.',
   'Chia chỗ cho câu SQL và kết quả': 'Resize the query and the result',
   'Bấm Chạy để xem kết quả ở đây.': 'Press Run to see the result here.',
   'Cách đọc “{name}”': 'How “{name}” is read',

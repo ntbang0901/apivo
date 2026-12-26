@@ -13,7 +13,10 @@ const doc: DatasetDoc & { kind: 'dataset' } = {
   name: 'Khách',
   description: '',
   sources: [{ id: 'nguon 1', name: 'khach', kind: 'file', path: 'khach.csv' }],
-  views: [{ id: 'view của Huế', name: 'Huế', description: '', query: 'SELECT 1' }],
+  views: [
+    { id: 'view của Huế', name: 'Huế', description: '', query: 'SELECT 1' },
+    { id: 'v2', name: 'theo nơi', description: '', query: 'SELECT ?' },
+  ],
 };
 const answer = (cell: string): RunRowsPreview => ({ columns: ['ten'], rows: [[cell]], total: 1 });
 
@@ -72,4 +75,19 @@ test('sửa câu của view thì xem trước theo câu đang sửa, và dòng c
 
   act(() => finish(answer('Bình')));
   expect(await screen.findByRole('cell', { name: 'Bình' })).toBeInTheDocument();
+});
+
+test('view có tham số chưa điền thì mời điền, chứ chưa báo lỗi', async () => {
+  const { engine, seen } = start(async () => answer('An'), {
+    dataset: 'd 1',
+    view: 'v2',
+    params: [],
+  });
+  expect(screen.getByText('Điền tham số thì các dòng dữ liệu hiện ở đây.')).toBeInTheDocument();
+  expect(engine.paramsOf('dataset.preview')).toHaveLength(0);
+
+  await userEvent.type(screen.getByRole('textbox', { name: 'Tham số 1' }), 'H');
+
+  expect(seen.at(-1)).toEqual({ dataset: 'd 1', view: 'v2', params: ['H'] });
+  expect(await screen.findByRole('cell', { name: 'An' })).toBeInTheDocument();
 });
