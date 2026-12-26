@@ -4,6 +4,7 @@
 //! trước khi tới đây.
 
 mod environments;
+mod http;
 mod names;
 mod native;
 mod postman;
@@ -77,7 +78,12 @@ pub trait Writer: Send + Sync {
 
 /// Cái đứng đầu là mặc định.
 pub fn writers() -> &'static [&'static dyn Writer] {
-    &[&postman::Collections, &postman::DataDump, &native::Native]
+    &[
+        &postman::Collections,
+        &postman::DataDump,
+        &native::Native,
+        &http::Http,
+    ]
 }
 
 /// Đường dẫn những file trên máy mà body sẽ gửi.

@@ -1,0 +1,254 @@
+use s1post_store::{
+    BodyDoc, BodyKind, CollectionDoc, Doc, EnvironmentDoc, Field, FolderDoc, PartDoc, PartKind,
+    RequestDoc, Scripts, SendSettings, Tree, VariableDoc,
+};
+use serde_json::{Value, json};
+
+use super::*;
+use crate::write::{
+    Environment,
+    testing::{auth, collection, folder, request, text, tree, write},
+};
+
+fn shop() -> Tree {
+    let doc = CollectionDoc {
+        name: "Cửa hàng".into(),
+        auth: Some(auth("bearer", &[("token", "{{token}}")])),
+        variables: vec![
+            VariableDoc::new("base", "http://a.vn"),
+            VariableDoc::new("trang", "1"),
+            VariableDoc {
+                value: None,
+                secret: true,
+                ..VariableDoc::new("token", "")
+            },
+        ],
+        ..CollectionDoc::default()
+    };
+    let list = RequestDoc {
+        name: "Danh sách\nđơn".into(),
+        url: "{{base}}/orders/:ma".into(),
+        path_params: vec![Field::new("ma", "a b")],
+        params: vec![
+            Field::new("page", "{{trang}}"),
+            Field {
+                enabled: false,
+                ..Field::new("debug", "1")
+            },
+        ],
+        headers: vec![Field::new("Accept", "application/json")],
+        scripts: Scripts {
+            before_request: String::new(),
+            after_response: "pm.test('ổn')\n### không phải request mới".into(),
+        },
+        settings: SendSettings {
+            follow_redirects: Some(false),
+            ..SendSettings::default()
+        },
+        ..RequestDoc::default()
+    };
+    let create = RequestDoc {
+        name: "Tạo".into(),
+        method: "POST".into(),
+        url: "{{base}}/orders".into(),
+        auth: Some(auth(
+            "basic",
+            &[("username", "an"), ("password", "mật khẩu")],
+        )),
+        body: BodyDoc {
+            kind: BodyKind::Json,
+            text: "{\n  \"sl\": 1\n}".into(),
+            ..BodyDoc::default()
+        },
+        ..RequestDoc::default()
+    };
+    let upload = RequestDoc {
+        name: "Tải ảnh".into(),
+        method: "POST".into(),
+        url: "{{base}}/anh".into(),
+        auth: Some(auth("none", &[])),
+        body: BodyDoc {
+            kind: BodyKind::Multipart,
+            parts: vec![
+                PartDoc {
+                    name: "ten".into(),
+                    value: "Số đỏ".into(),
+                    ..PartDoc::default()
+                },
+                PartDoc {
+                    name: "anh".into(),
+                    kind: PartKind::File,
+                    files: vec!["./bia.png".into()],
+                    ..PartDoc::default()
+                },
+            ],
+            ..BodyDoc::default()
+        },
+        ..RequestDoc::default()
+    };
+    let form = RequestDoc {
+        name: "Đăng nhập".into(),
+        method: "POST".into(),
+        url: "{{base}}/login".into(),
+        body: BodyDoc {
+            kind: BodyKind::Form,
+            form: vec![
+                Field::new("user", "an & bình"),
+                Field::new("pin", "{{pin}}"),
+            ],
+            ..BodyDoc::default()
+        },
+        ..RequestDoc::default()
+    };
+    let children = vec![
+        request("r1", list),
+        folder(
+            "f",
+            "Đơn",
+            vec![request("r2", create), request("r3", upload)],
+        ),
+        tree(
+            "g",
+            Doc::Folder(FolderDoc {
+                name: "Khách/VIP".into(),
+                auth: Some(auth("apikey", &[("key", "X-Khoa"), ("value", "{{khoa}}")])),
+                ..FolderDoc::default()
+            }),
+            vec![request("r4", form)],
+        ),
+    ];
+    collection("c", doc, children)
+}
+
+fn export() -> Export {
+    Export {
+        workspace: "Kho".into(),
+        collections: vec![shop()],
+        ..Export::default()
+    }
+}
+
+#[test]
+fn a_collection_becomes_requests_that_http_clients_read() {
+    let output = write(&Http, &export(), json!({}));
+    let written = text(&output, "Cửa hàng.http");
+    let expected = "\
+@base = http://a.vn
+@trang = 1
+
+### Danh sách đơn
+# @no-redirect
+# Đang tắt: param debug=1
+# Script chạy sau response viết cho pm.*, file .http không chạy được:
+#   pm.test('ổn')
+#   ### không phải request mới
+GET {{base}}/orders/a%20b?page={{trang}}
+Accept: application/json
+Authorization: Bearer {{token}}
+";
+    assert!(written.starts_with(expected), "{written}");
+    let create = "\
+### Tạo
+POST {{base}}/orders
+Authorization: Basic YW46beG6rXQga2jhuql1
+Content-Type: application/json
+
+{
+  \"sl\": 1
+}
+";
+    assert!(written.contains(create), "{written}");
+    let upload = "\
+### Tải ảnh
+POST {{base}}/anh
+Content-Type: multipart/form-data; boundary=s1post-boundary
+
+--s1post-boundary
+Content-Disposition: form-data; name=\"ten\"
+
+Số đỏ
+--s1post-boundary
+Content-Disposition: form-data; name=\"anh\"; filename=\"bia.png\"
+
+< ./bia.png
+--s1post-boundary--
+";
+    assert!(written.contains(upload), "{written}");
+    let login = "\
+### Đăng nhập
+POST {{base}}/login
+X-Khoa: {{khoa}}
+Content-Type: application/x-www-form-urlencoded
+
+user=an%20%26%20b%C3%ACnh&pin={{pin}}
+";
+    assert!(written.ends_with(login), "{written}");
+    let private: Value = serde_json::from_str(&text(&output, PRIVATE)).unwrap();
+    assert_eq!(private, json!({ "default": { "token": "" } }));
+    assert_eq!(output, write(&Http, &export(), json!({})));
+}
+
+#[test]
+fn folders_can_have_their_own_file_and_environments_win_over_collection_variables() {
+    let mut export = export();
+    export.environments = vec![Environment {
+        id: "e".into(),
+        doc: EnvironmentDoc {
+            name: "Thử".into(),
+            variables: vec![
+                VariableDoc::new("base", "http://thu.vn"),
+                VariableDoc {
+                    secret: true,
+                    ..VariableDoc::new("pin", "1234")
+                },
+            ],
+            ..EnvironmentDoc::default()
+        },
+        chosen: true,
+    }];
+    let output = write(&Http, &export, json!({ "split": "folder" }));
+    let paths: Vec<&str> = output.files.iter().map(|file| file.path.as_str()).collect();
+    assert_eq!(
+        paths,
+        [
+            "Cửa hàng.http",
+            "Cửa hàng/Đơn.http",
+            "Cửa hàng/Khách-VIP.http",
+            PUBLIC,
+            PRIVATE,
+        ]
+    );
+    // Dòng @ trong file thắng môi trường, nên biến mà môi trường cũng có thì không ghi ở đó.
+    let root = text(&output, "Cửa hàng.http");
+    assert!(root.starts_with("@trang = 1\n"), "{root}");
+    let public: Value = serde_json::from_str(&text(&output, PUBLIC)).unwrap();
+    assert_eq!(public, json!({ "Thử": { "base": "http://thu.vn" } }));
+    let private: Value = serde_json::from_str(&text(&output, PRIVATE)).unwrap();
+    assert_eq!(private, json!({ "Thử": { "token": "", "pin": "1234" } }));
+
+    let output = write(&Http, &export, json!({ "variables": "envFile" }));
+    assert!(!text(&output, "Cửa hàng.http").contains("@trang"));
+    let public: Value = serde_json::from_str(&text(&output, PUBLIC)).unwrap();
+    assert_eq!(
+        public,
+        json!({ "Thử": { "trang": "1", "base": "http://thu.vn" } })
+    );
+}
+
+#[test]
+fn what_an_http_file_cannot_do_is_named() {
+    let output = write(&Http, &export(), json!({}));
+    let says = |item: &str, part: &str| {
+        let found = output
+            .omissions
+            .iter()
+            .any(|one| one.item == item && one.text.contains(part));
+        assert!(
+            found,
+            "{item}: thiếu “{part}” trong {:#?}",
+            output.omissions
+        );
+    };
+    says("r1", "script");
+    says("r3", "./bia.png");
+}

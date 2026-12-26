@@ -1,0 +1,139 @@
+//! File `.http` cho JetBrains HTTP Client và REST Client của VS Code.
+
+mod omissions;
+mod request;
+mod variables;
+
+use s1post_model::{Collection, Folder, Node};
+use s1post_store::collection_to_model;
+
+use super::{Export, OutFile, Output, Writer, names::Names};
+use crate::{Chosen, OptionKind, OptionSpec};
+use request::Inherited;
+use variables::Variables;
+
+const PUBLIC: &str = "http-client.env.json";
+const PRIVATE: &str = "http-client.private.env.json";
+
+const OPTIONS: &[OptionSpec] = &[
+    OptionSpec {
+        id: "split",
+        kind: OptionKind::Choice {
+            default: "collection",
+            values: &["collection", "folder"],
+        },
+    },
+    OptionSpec {
+        id: "variables",
+        kind: OptionKind::Choice {
+            default: "inline",
+            values: &["inline", "envFile"],
+        },
+    },
+];
+
+pub struct Http;
+
+impl Writer for Http {
+    fn id(&self) -> &'static str {
+        "http"
+    }
+
+    fn options(&self) -> &'static [OptionSpec] {
+        OPTIONS
+    }
+
+    fn write(&self, export: &Export, options: &Chosen) -> Result<Output, String> {
+        let collections: Vec<Collection> =
+            export.collections.iter().map(collection_to_model).collect();
+        let inline = options.choice("variables") == "inline";
+        let variables = Variables::of(export, &collections, inline);
+        let by_folder = options.choice("split") == "folder";
+        let mut pages = Pages {
+            by_folder,
+            names: Names::default(),
+            files: vec![],
+        };
+        for (index, collection) in collections.iter().enumerate() {
+            let group = Group {
+                nodes: &collection.nodes,
+                inherited: Inherited::of(collection),
+                folder: String::new(),
+                name: collection.name.clone(),
+            };
+            pages.add(group, variables.head(index));
+        }
+        let mut files = pages.files;
+        files.extend(variables.files()?);
+        let mut omissions = vec![];
+        for tree in &export.collections {
+            omissions::of_tree(tree, &mut omissions);
+        }
+        Ok(Output { files, omissions })
+    }
+}
+
+/// Những request sẽ nằm chung một file.
+struct Group<'a> {
+    nodes: &'a [Node],
+    inherited: Inherited,
+    /// Thư mục chứa file, trống là thư mục gốc.
+    folder: String,
+    name: String,
+}
+
+struct Pages {
+    by_folder: bool,
+    names: Names,
+    files: Vec<OutFile>,
+}
+
+impl Pages {
+    fn add(&mut self, group: Group, head: &str) {
+        let mut requests = vec![];
+        let mut apart = vec![];
+        self.gather(group.nodes, &group.inherited, &mut requests, &mut apart);
+        let inside = format!("{}{}/", group.folder, super::file_stem(&group.name));
+        if !requests.is_empty() {
+            let path = self.names.free(&group.folder, &group.name, ".http");
+            let text = format!("{head}{}", requests.join("\n"));
+            self.files.push(OutFile {
+                path,
+                bytes: text.into_bytes(),
+            });
+        }
+        for (folder, inherited) in apart {
+            let group = Group {
+                nodes: &folder.nodes,
+                inherited,
+                folder: inside.clone(),
+                name: folder.name.clone(),
+            };
+            self.add(group, head);
+        }
+    }
+
+    /// Chia theo folder thì folder con để lại cho file riêng.
+    fn gather<'a>(
+        &self,
+        nodes: &'a [Node],
+        inherited: &Inherited,
+        requests: &mut Vec<String>,
+        apart: &mut Vec<(&'a Folder, Inherited)>,
+    ) {
+        for node in nodes {
+            match node {
+                Node::Item(item) => requests.push(request::text(item, inherited)),
+                Node::Folder(folder) if self.by_folder => {
+                    apart.push((folder, inherited.within(folder)));
+                }
+                Node::Folder(folder) => {
+                    self.gather(&folder.nodes, &inherited.within(folder), requests, apart);
+                }
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests;
