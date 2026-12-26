@@ -175,6 +175,39 @@ async fn a_collection_brings_its_environment_but_never_its_secrets() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn an_environment_moves_alone_and_comes_back_with_its_secret() {
+    let bench = Bench::new().await;
+    let other = other(&bench).await;
+    let doc = json!({
+        "kind": "environment", "name": "Thật",
+        "variables": [{ "name": "goc", "value": "http://a.test" }, { "name": "khoa", "secret": true }],
+    });
+    let real = json!(bench.add(None, doc).await);
+    let set = json!({ "scope": real, "name": "khoa", "value": "rat-kin", "secret": true });
+    bench.call("variables.set", set).await;
+
+    let params = json!({ "ids": [real], "to": other.path, "place": {}, "environments": [] });
+    let moved = bench.call("item.moveTo", params).await;
+    assert_eq!(
+        moved["secrets"],
+        json!([{ "name": "Thật", "variables": ["khoa"] }])
+    );
+    let there = other.call(&bench, "workspace.tree", json!({})).await;
+    assert_eq!(there["environments"], json!([real]));
+    let here = bench.call("workspace.tree", json!({})).await;
+    assert_eq!(here["environments"], json!([]));
+
+    let params = json!({
+        "to": other.path, "created": moved["created"], "trash": moved["trash"],
+    });
+    bench.call("item.undoTransfer", params).await;
+    let there = other.call(&bench, "workspace.tree", json!({})).await;
+    assert_eq!(there["environments"], json!([]));
+    let name = json!({ "scope": real, "name": "khoa" });
+    assert_eq!(bench.call("variables.reveal", name).await, "rat-kin");
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn nothing_moves_when_the_other_side_cannot_take_it() {
     let bench = Bench::new().await;
     let other = other(&bench).await;
