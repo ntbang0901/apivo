@@ -44,11 +44,33 @@ pub(super) struct Stage {
     pub options: RunOptions,
 }
 
+impl Stage {
+    /// Đọc biến. Gọi ngay trước khi chạy, để thấy những gì collection chạy trước vừa đổi.
+    pub fn fill(&mut self, ctx: &Ctx) -> Result<Scopes, ApiError> {
+        let layers = &self.leg.layers;
+        let variables = match &layers.collection {
+            Some(layer) => ctx.stack(std::slice::from_ref(layer))?,
+            None => Default::default(),
+        };
+        self.collection.variables = variables.values.clone();
+        let before = Scopes {
+            environment: ctx.stack(&layers.environments)?,
+            globals: ctx.stack(std::slice::from_ref(&layers.globals))?,
+            collection: variables,
+            ..Scopes::default()
+        };
+        self.options.environment = before.environment.clone();
+        self.options.globals = before.globals.clone();
+        Ok(before)
+    }
+}
+
 pub(super) struct Drive {
     pub ctx: Ctx,
     pub run: i64,
     pub runner: Runner,
     pub stages: Vec<Stage>,
+    pub environment: Option<String>,
     pub config: RunConfig,
     pub counts: RunCounts,
     pub limit: Option<Duration>,
@@ -97,32 +119,19 @@ impl Drive {
 
     async fn stage(
         &self,
-        stage: Stage,
+        mut stage: Stage,
         left: Option<Duration>,
         now: &Arc<AtomicU32>,
         out: &std::sync::mpsc::SyncSender<Message>,
     ) -> Result<RunState, ApiError> {
+        let ctx = &self.ctx;
+        let before = stage.fill(ctx)?;
         let Stage {
             leg,
-            mut collection,
+            collection,
             places,
             mut options,
         } = stage;
-        let ctx = &self.ctx;
-        let variables = match &leg.layers.collection {
-            Some(layer) => ctx.stack(std::slice::from_ref(layer))?,
-            None => Default::default(),
-        };
-        collection.variables = variables.values.clone();
-        // Đọc ngay trước khi chạy, để thấy những gì collection chạy trước vừa đổi.
-        let before = Scopes {
-            environment: ctx.stack(&leg.layers.environments)?,
-            globals: ctx.stack(std::slice::from_ref(&leg.layers.globals))?,
-            collection: variables,
-            ..Scopes::default()
-        };
-        options.environment = before.environment.clone();
-        options.globals = before.globals.clone();
         options.limits.total = left;
         let mut known = redactor(&collection, &before);
         for row in &options.data {
@@ -133,6 +142,8 @@ impl Drive {
         }
         let hider = Hider::whole(&collection, leg.docs(), known);
         let live = Arc::new(Live {
+            ctx: ctx.clone(),
+            environment: self.environment.clone(),
             scene: Arc::new(Scene::new(collection.clone(), hider)),
             places,
             now: now.clone(),

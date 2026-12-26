@@ -7,12 +7,18 @@ use std::{
 };
 
 use async_trait::async_trait;
+use s1post_cookies::Jar;
 use s1post_core::Exchange;
-use s1post_runner::{Answer, Errand, ItemReport, SavedRequests, plain_name, split_key};
+use s1post_runner::{
+    Answer, Errand, Event, ItemReport, SavedRequests, Source, plain_name, split_key,
+};
 use s1post_store::{Doc, StoreError, Workspace};
 
-use super::quiet::send_for;
-use crate::{ctx::Ctx, domain::history, space::lock};
+use crate::{
+    ctx::Ctx,
+    domain::{history, vault::VaultReplies},
+    space::lock,
+};
 
 /// Số request được nhớ, và tổng dung lượng body của chúng. Cũ hơn thì đọc lại từ lịch sử.
 const KEEP: usize = 200;
@@ -41,7 +47,19 @@ impl Kept {
 pub(crate) struct Latest(Mutex<VecDeque<Kept>>);
 
 impl Latest {
-    pub fn put(&self, item: &str, environment: Option<&str>, exchange: &Arc<Exchange>) {
+    /// Response của bước đăng nhập hay của `pm.sendRequest` không phải response của request nào.
+    pub fn hear(&self, event: &Event, environment: Option<&str>) {
+        if let Event::Traffic {
+            source: Source::Request | Source::Nested,
+            item,
+            result: Ok(exchange),
+        } = event
+        {
+            self.put(&item.id, environment, exchange);
+        }
+    }
+
+    fn put(&self, item: &str, environment: Option<&str>, exchange: &Arc<Exchange>) {
         let mut list = lock(&self.0);
         list.retain(|one| !one.is(item, environment));
         list.push_back(Kept {
@@ -66,9 +84,14 @@ impl Latest {
 /// Mọi request của workspace, kể cả những request ở collection khác.
 #[derive(Clone)]
 pub(crate) struct Everywhere {
-    ctx: Ctx,
-    environment: Option<String>,
-    answers: HashMap<String, String>,
+    pub(super) ctx: Ctx,
+    pub(super) environment: Option<String>,
+    pub answers: HashMap<String, String>,
+    pub(super) vault: VaultReplies,
+    /// Kho cookie riêng của lần chạy. `None` là kho chung của app.
+    pub jar: Option<Arc<Jar>>,
+    /// Giữ lại những biến mà script của request được gửi kèm đã đặt.
+    pub keeps_variables: bool,
 }
 
 impl std::fmt::Debug for Everywhere {
@@ -78,11 +101,21 @@ impl std::fmt::Debug for Everywhere {
 }
 
 impl Everywhere {
-    pub fn new(ctx: &Ctx, environment: Option<String>, answers: HashMap<String, String>) -> Self {
+    /// `answers` và `vault` là những gì người dùng đã trả lời cho request đang chờ, vì mỗi câu chỉ hỏi
+    /// một lần.
+    pub fn new(
+        ctx: &Ctx,
+        environment: Option<String>,
+        answers: HashMap<String, String>,
+        vault: VaultReplies,
+    ) -> Self {
         Self {
             ctx: ctx.clone(),
             environment,
             answers,
+            vault,
+            jar: None,
+            keeps_variables: true,
         }
     }
 
@@ -127,9 +160,7 @@ impl SavedRequests for Everywhere {
                     .into(),
             );
         }
-        let environment = self.environment.as_deref();
-        let sent = send_for(&self.ctx, &id, environment, self.answers.clone(), errand).await;
-        sent.map_err(|error| error.message)
+        self.run(&id, errand).await.map_err(|error| error.message)
     }
 }
 

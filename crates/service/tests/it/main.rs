@@ -25,6 +25,7 @@ mod responses;
 mod retest;
 mod run_command;
 mod run_files;
+mod run_needs;
 mod runs;
 mod search;
 mod send;

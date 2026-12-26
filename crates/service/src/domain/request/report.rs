@@ -13,7 +13,7 @@ use ts_rs::TS;
 
 use super::{
     certificate::{CertificateView, chain},
-    failure::{BarredView, Failure},
+    failure::{Barred, BarredView, Failure, FailureKind},
     owner::{self, Owners},
 };
 use crate::domain::response::kind::ContentKind;
@@ -358,6 +358,17 @@ impl SendReport {
             ItemOutcome::Skipped | ItemOutcome::Preview { .. } => report.state = SendState::Skipped,
         }
         report
+    }
+
+    /// Ghi lại những gì két đã giữ. Không lấy được token vì lý do đó thì lỗi cũng phải nói vậy.
+    pub fn bar(&mut self, barred: &Barred) {
+        if let Some(error) = &mut self.error
+            && error.kind == FailureKind::Token
+            && let Some(view) = barred.at_login()
+        {
+            error.bar(view.clone());
+        }
+        self.barred = barred.views();
     }
 
     /// Các câu chữ trong báo cáo đã được che từ lúc dựng, còn lại là những chỗ mang giá trị thô.
