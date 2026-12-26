@@ -13,6 +13,8 @@ interface CheckboxProps {
   checked: boolean;
   indeterminate?: boolean;
   disabled?: boolean;
+  /** Nằm trong một danh sách đã tự nghe phím, nên Tab đi qua chứ không dừng ở từng ô. */
+  skipTab?: boolean;
   onChange: (checked: boolean) => void;
 }
 
@@ -22,6 +24,7 @@ export function Checkbox({
   checked,
   indeterminate,
   disabled,
+  skipTab,
   onChange,
 }: CheckboxProps) {
   const box = (
@@ -31,6 +34,7 @@ export function Checkbox({
       checked={checked}
       indeterminate={indeterminate ?? false}
       disabled={disabled ?? false}
+      tabIndex={skipTab ? -1 : 0}
       onCheckedChange={(next) => onChange(next)}
     >
       <BaseCheckbox.Indicator className={styles.mark}>

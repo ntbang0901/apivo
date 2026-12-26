@@ -89,8 +89,8 @@ export function FileList({ files, ignored, ignoredCount }: Props) {
         <details className={styles.ignored}>
           <summary>{t('Bỏ qua {count} file không nhận ra', { count: ignoredCount })}</summary>
           <ul className="selectable">
-            {ignored.map((name) => (
-              <li key={name}>{name}</li>
+            {ignored.map((name, index) => (
+              <li key={index}>{name}</li>
             ))}
             {ignoredCount > ignored.length && (
               <li>{t('và {count} file nữa', { count: ignoredCount - ignored.length })}</li>
@@ -128,6 +128,7 @@ function FileRow({ id, file, top, on, isCurrent }: RowProps) {
       <Checkbox
         label={t('Nhập {name}', { name })}
         hideLabel
+        skipTab
         checked={on}
         disabled={error !== null}
         onChange={(next) => choose(file.id, { on: next })}
