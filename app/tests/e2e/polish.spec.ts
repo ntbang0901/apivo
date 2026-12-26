@@ -1,4 +1,7 @@
+import type { DocOf } from '../../src/state/blank';
+import { exampleOf } from '../examples';
 import { expect, test } from './app';
+import { fillSample } from './sample';
 
 test('bấm đúp vào nút mở hộp thoại thì hộp thoại còn đó, bấm ra nền mới đóng', async ({
   openApp,
@@ -13,4 +16,58 @@ test('bấm đúp vào nút mở hộp thoại thì hộp thoại còn đó, b�
   await expect(dialog).toBeVisible();
   await page.mouse.click(10, 300);
   await expect(dialog).toHaveCount(0);
+});
+
+test.describe('cửa sổ 880 px phóng 150%', () => {
+  test.use({ viewport: { width: 880, height: 700 } });
+
+  test('tới được mọi mục của response bằng chuột và bàn phím', async ({
+    openApp,
+    workspace,
+    server,
+  }) => {
+    const { list } = await fillSample(workspace, server.url);
+    const { doc, revision } = await workspace.call('item.read', { id: list });
+    const examples = [exampleOf('Mốc cũ', { baseline: true })];
+    const saved = { ...(doc as DocOf<'request'>), examples };
+    await workspace.call('item.save', { id: list, doc: saved, revision });
+    const settings = await workspace.call('settings.get', {});
+    await workspace.call('settings.set', { settings: { ...settings, zoom: 150 } });
+    const page = await openApp();
+    await page.getByRole('button', { name: 'Collections', exact: true }).click();
+    await page.getByRole('treeitem', { name: /API cửa hàng/ }).click();
+    await page.getByRole('treeitem', { name: /Sách/ }).click();
+    await page.getByRole('treeitem', { name: /Danh sách sách/ }).dblclick();
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Meta+Enter');
+    const bar = page.getByRole('tablist', { name: 'Các mục của response' });
+    await expect(page.getByText('200 OK', { exact: true }).first()).toBeVisible();
+
+    const more = bar.locator('..').getByRole('button', { name: 'Mục khác' });
+    for (const name of ['Cookies', 'Kiểm tra', 'Mạng']) {
+      const tab = bar.getByRole('tab', { name: new RegExp(`^${name}`) });
+      if (await tab.isVisible()) {
+        await tab.click();
+      } else {
+        await more.click();
+        await page.getByRole('menuitem', { name: new RegExp(`^${name}`) }).click();
+      }
+      await expect(tab).toHaveAttribute('aria-selected', 'true');
+      await expect(tab).toBeInViewport({ ratio: 1 });
+    }
+
+    await bar.getByRole('tab', { selected: true }).focus();
+    await page.keyboard.press('Home');
+    const first = bar.getByRole('tab').first();
+    await expect(first).toHaveAttribute('aria-selected', 'true');
+    if (await more.isVisible()) {
+      await page.keyboard.press('Tab');
+      await expect(more).toBeFocused();
+      await page.keyboard.press('Enter');
+      await page.keyboard.press('End');
+      await page.keyboard.press('Enter');
+      await expect(bar.getByRole('tab', { selected: true })).toBeInViewport({ ratio: 1 });
+      await expect(first).toHaveAttribute('aria-selected', 'false');
+    }
+  });
 });
