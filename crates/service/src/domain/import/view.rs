@@ -85,6 +85,7 @@ struct FoundCollection {
 
 #[derive(Serialize, TS)]
 struct OutlineNode {
+    kind: Kind,
     name: String,
     /// Chỉ có ở request.
     method: Option<String>,
@@ -162,11 +163,7 @@ fn file(row: &Row, files: &Workspace) -> ImportFile {
             .requests
             .iter()
             .map(request)
-            .chain(bundle.others.iter().map(|doc| OutlineNode {
-                name: doc.name().to_owned(),
-                method: None,
-                children: vec![],
-            }))
+            .chain(bundle.others.iter().map(|doc| other(doc, vec![])))
             .take(OUTLINE)
             .collect(),
         environments: bundle
@@ -267,18 +264,24 @@ fn outline(trees: &[Tree], room: &mut usize) -> Vec<OutlineNode> {
         *room -= 1;
         nodes.push(match tree.doc.as_ref() {
             Doc::Request(doc) => request(doc),
-            doc => OutlineNode {
-                name: doc.name().to_owned(),
-                method: None,
-                children: outline(&tree.children, room),
-            },
+            doc => other(doc, outline(&tree.children, room)),
         });
     }
     nodes
 }
 
+fn other(doc: &Doc, children: Vec<OutlineNode>) -> OutlineNode {
+    OutlineNode {
+        kind: doc.kind(),
+        name: doc.name().to_owned(),
+        method: None,
+        children,
+    }
+}
+
 fn request(doc: &RequestDoc) -> OutlineNode {
     OutlineNode {
+        kind: Kind::Request,
         name: doc.name.clone(),
         method: Some(doc.method.clone()),
         children: vec![],

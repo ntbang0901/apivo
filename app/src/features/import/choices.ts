@@ -7,6 +7,7 @@ import type {
   Take,
 } from '@/engine/api';
 import { t } from '@/i18n';
+import { isItem } from '@/state/tree';
 
 export interface Choice extends Omit<FileChoice, 'place'> {
   /** Có nhập file này không. */
@@ -112,7 +113,7 @@ export function describeDone({ items, globals }: ImportDone): string {
   return describe({
     collections: count('collection', 'folder'),
     environments: count('environment'),
-    requests: count('request'),
+    requests: items.filter(({ kind }) => isItem(kind)).length,
     globals,
   });
 }

@@ -1411,7 +1411,7 @@ trials?: { [key in string]: string },
  */
 answers?: { [key in string]: string }, };
 
-export type OutlineNode = { name: string, 
+export type OutlineNode = { kind: Kind, name: string, 
 /**
  * Chỉ có ở request.
  */
@@ -2692,7 +2692,11 @@ unfinished: boolean, };
 
 export type SuggestUrls = { text: string, limit: number, 
 /**
- * ID của request đang mở, để không gợi ý chính nó.
+ * Loại của mục đang mở: địa chỉ HTTP không dùng được cho WebSocket. Trống là request HTTP.
+ */
+kind?: Kind, 
+/**
+ * ID của mục đang mở, để không gợi ý chính nó.
  */
 except?: string, };
 
@@ -3056,7 +3060,11 @@ export type UrlSource = { "type": "history", id: number, at: number, } | { "type
  */
 path: Array<string>, };
 
-export type UrlSuggestion = { method: string, 
+export type UrlSuggestion = { 
+/**
+ * Trống khi mục không có method.
+ */
+method: string, 
 /**
  * Địa chỉ để hiện, đã che những giá trị giống bí mật.
  */

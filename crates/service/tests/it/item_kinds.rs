@@ -150,6 +150,9 @@ async fn it_goes_to_another_workspace_and_comes_back_through_import() {
         let file = &plan["files"][0];
         assert_eq!(file["error"], Value::Null, "{plan}");
         assert_eq!(file["counts"]["requests"], 1, "{plan}");
+        let shown = &file[if at == 0 { "requests" } else { "collections" }][0];
+        let shown = if at == 0 { shown } else { &shown["outline"][0] };
+        assert_eq!(shown["kind"], "websocket", "{plan}");
         let choice = if at == 0 {
             json!({
                 "file": file["id"], "collections": [], "environments": [], "requests": true,
