@@ -14,7 +14,7 @@ use s1post_store::{
 };
 use serde_json::{Map, Value, json};
 
-use super::{Found, Shelf, find, source, view, workspace_near};
+use super::{Found, Shelf, find, find_even_broken, located, source, view, workspace_near};
 use crate::{
     args::{
         CreateDatasetArgs, DatasetCommand, DeleteDatasetArgs, GetDatasetArgs, ListDatasetsArgs,
@@ -200,7 +200,7 @@ fn list(args: &ListDatasetsArgs, out: &Out) -> Result<()> {
             "file": file.display().to_string(),
             "sources": doc.sources.len(),
             "views": doc.views.len(),
-            "error": entry.problem.as_ref().map(|problem| &problem.message),
+            "error": entry.problem.as_ref().map(located),
         }));
     }
     let data = json!({"datasets": all});
@@ -318,7 +318,7 @@ fn about(shelf: &Shelf, found: &Found, source: &SourceDoc, no_load: bool) -> Val
 }
 
 fn delete(args: &DeleteDatasetArgs, out: &Out) -> Result<()> {
-    let found = find(&args.dataset, None)?;
+    let found = find_even_broken(&args.dataset, None)?;
     let name = &found.doc.name;
     let file = found.path.display().to_string();
     if !args.yes

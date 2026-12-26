@@ -352,6 +352,28 @@ fn a_refused_source_leaves_no_copy_behind() {
 }
 
 #[test]
+fn a_broken_dataset_is_named_and_can_still_be_deleted() {
+    let place = loaded();
+    put(
+        &place,
+        "datasets/khach.yaml",
+        "name: Khách\nsources: a: b\n",
+    );
+    let missing = failed(&place, &["delete", "Khách", "-y"]);
+    let message = missing["message"].as_str().unwrap();
+    assert!(message.contains("datasets/khach.yaml"), "{missing}");
+    let listed = done(&place, &["list"]);
+    let error = listed["datasets"][0]["error"].as_str().unwrap();
+    assert!(error.starts_with("dòng 2: "), "{listed}");
+    let read = failed(&place, &["get", "khach"]);
+    assert!(read["message"].as_str().unwrap().contains("dòng 2"), "{read}");
+
+    done(&place, &["delete", "datasets/khach.yaml", "-y"]);
+    assert!(!place.path("datasets/khach.yaml").exists());
+    assert!(place.path("datasets/files/khach.csv").exists());
+}
+
+#[test]
 fn deleting_needs_a_yes_and_keeps_the_data_files() {
     let place = loaded();
     let refused = failed(&place, &["delete", "Khách"]);

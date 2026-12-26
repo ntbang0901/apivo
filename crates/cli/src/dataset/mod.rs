@@ -14,7 +14,9 @@ use std::{
 
 use anyhow::{Context, Result, bail};
 use s1post_dataset::{Cache, ResultStore, Trouble, chosen, private_dir};
-use s1post_store::{DatasetDoc, Doc, Entry, Workspace, dataset_file, new_id, write_dataset_file};
+use s1post_store::{
+    DatasetDoc, Doc, Entry, Problem, Workspace, dataset_file, new_id, write_dataset_file,
+};
 
 use crate::vault;
 
@@ -40,6 +42,11 @@ pub struct Found {
 
 /// `wanted` là đường dẫn file dataset, hoặc ID hay tên trong workspace.
 pub fn find(wanted: &str, near: Option<&Path>) -> Result<Found> {
+    find_even_broken(wanted, near).and_then(working)
+}
+
+/// Như [`find`], nhận cả file đang hỏng để còn xóa được nó.
+fn find_even_broken(wanted: &str, near: Option<&Path>) -> Result<Found> {
     let path = Path::new(wanted);
     if path
         .extension()
@@ -62,10 +69,8 @@ fn in_workspace(wanted: &str, near: Option<&Path>) -> Result<Found> {
     let space = Workspace::open(&root)?;
     let entries = space.datasets().iter().filter_map(|id| space.get(id).ok());
     match chosen(entries, wanted, |entry| (&entry.id, entry.doc.name())) {
-        Ok(entry) => of(entry, &root).and_then(working),
-        Err(same) if same.is_empty() => {
-            Err(Trouble::missing(format!("không có dataset nào tên {wanted}")).into())
-        }
+        Ok(entry) => of(entry, &root),
+        Err(same) if same.is_empty() => Err(Trouble::missing(unknown(&space, &root, wanted)).into()),
         Err(same) => {
             let files: Vec<_> = same
                 .iter()
@@ -78,6 +83,26 @@ fn in_workspace(wanted: &str, near: Option<&Path>) -> Result<Found> {
             )
         }
     }
+}
+
+/// File hỏng không đọc được tên bên trong, nên phải chỉ ra để người dùng gõ đường dẫn.
+fn unknown(space: &Workspace, root: &Path, wanted: &str) -> String {
+    let broken: Vec<_> = space
+        .datasets()
+        .iter()
+        .filter_map(|id| space.get(id).ok())
+        .filter(|entry| entry.problem.is_some())
+        .filter_map(|entry| entry.path.strip_prefix(root).ok())
+        .map(|path| path.display().to_string())
+        .collect();
+    let mut said = format!("không có dataset nào tên {wanted}");
+    if !broken.is_empty() {
+        said += &format!(
+            ". File đang hỏng nên chưa đọc được tên: {}",
+            broken.join(", ")
+        );
+    }
+    said
 }
 
 /// Mọi dataset mà script được thấy: các file đưa bằng `--dataset`, không có thì của workspace.
@@ -121,7 +146,7 @@ fn read(place: &Path) -> Result<Found> {
         let space = Workspace::open(root)?;
         let mut entries = space.datasets().iter().filter_map(|id| space.get(id).ok());
         if let Some(entry) = entries.find(|entry| entry.path == place) {
-            return of(entry, root).and_then(working);
+            return of(entry, root);
         }
     }
     let doc = dataset_file(place).with_context(|| place.display().to_string())?;
@@ -146,11 +171,15 @@ fn of(entry: &Entry, root: &Path) -> Result<Found> {
         root: root.to_owned(),
         path: entry.path.clone(),
         listed: true,
-        problem: entry
-            .problem
-            .as_ref()
-            .map(|problem| problem.message.clone()),
+        problem: entry.problem.as_ref().map(located),
     })
+}
+
+pub(super) fn located(problem: &Problem) -> String {
+    match problem.line {
+        Some(line) => format!("dòng {line}: {}", problem.message),
+        None => problem.message.clone(),
+    }
 }
 
 /// Ghi lại dataset vừa sửa vào đúng file của nó.
