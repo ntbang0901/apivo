@@ -6,6 +6,7 @@ mod past;
 mod plan;
 mod point;
 mod record;
+mod runs;
 
 use s1post_mock::EndpointView;
 use s1post_store::MockFaults;
@@ -33,10 +34,10 @@ pub(crate) fn routes() -> Vec<Route> {
         Route::new("mock.endpoints", endpoints),
         Route::new("mock.calls", past::calls),
         Route::new("mock.call", past::call),
-        Route::new("mock.clear", past::clear),
-        Route::new("mock.runs", past::runs),
-        Route::new("mock.removeRuns", past::remove_runs),
-        Route::new("mock.restoreRuns", past::restore_runs),
+        Route::new("mock.clear", runs::clear),
+        Route::new("mock.runs", runs::runs),
+        Route::new("mock.removeRuns", runs::remove_runs),
+        Route::new("mock.restoreRuns", runs::restore_runs),
         Route::new("mock.make", make::make),
         Route::new("mock.exampleFrom", make::example_from),
         Route::new("mock.example", make::example),

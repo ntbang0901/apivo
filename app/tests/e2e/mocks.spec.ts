@@ -87,7 +87,15 @@ test('từ collection tới URL gọi được, sửa ví dụ rồi lưu thì m
   await tree(page, /Còn hàng/).dblclick();
   const body = page.getByRole('textbox', { name: 'Body của response trong ví dụ' }).filter(shown);
   await body.fill('{"trangThai":"giao trong ngày"}');
-  await page.keyboard.press('Meta+s');
+  // Sửa mà chưa lưu thì mock chưa đổi, trang mock phải nói ra.
+  await tabOf(page, /Đơn hàng/)
+    .last()
+    .click();
+  const unsaved = page.getByText(/^"Xem đơn" có thay đổi chưa lưu/);
+  await expect(unsaved).toBeVisible();
+  expect(await (await request.get(`${url}/orders/1`)).json()).toEqual({ trangThai: 'còn hàng' });
+  await button(page, 'Lưu').last().click();
+  await expect(unsaved).toBeHidden();
   await expect
     .poll(async () => (await request.get(`${url}/orders/1`)).json())
     .toEqual({ trangThai: 'giao trong ngày' });
@@ -316,6 +324,11 @@ test('biến bí mật không lọt ra, và đóng app mở lại vẫn còn log
   await page.getByRole('option', { name: /\/login/ }).click();
   await expect(page.getByText('Request nhận được')).toBeVisible();
   expect(await page.content()).not.toContain(secret);
+  // Chỉ hiện khi người dùng bấm, và không ghi thêm gì xuống đĩa.
+  await button(page, 'Hiện giá trị đã che').click();
+  await expect(page.getByText(`Bearer ${secret}`)).toBeVisible();
+  await button(page, 'Che lại').click();
+  await expect(page.getByText(`Bearer ${secret}`)).toBeHidden();
 
   page = await openApp();
   await page

@@ -108,6 +108,7 @@ pub struct Message {
 /// Lời gọi còn nguyên giá trị bí mật. Chỉ nằm trong bộ nhớ của mock đang chạy.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RawCall {
+    pub path: String,
     pub request: Message,
     pub response: Message,
 }

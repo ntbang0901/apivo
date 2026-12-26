@@ -784,7 +784,7 @@ async fn a_hidden_value_can_be_seen_while_the_mock_runs() {
     http(
         port,
         "POST",
-        "/dang-nhap",
+        "/dang-nhap?token=ma-tren-duong-dan-5",
         &[&login],
         r#"{"password":"mat-khau-that-9"}"#,
     )
@@ -799,10 +799,16 @@ async fn a_hidden_value_can_be_seen_while_the_mock_runs() {
     assert_eq!(closed["hides"], true);
     let text = closed.to_string();
     assert!(
-        !text.contains(SECRET) && !text.contains("mat-khau-that-9"),
+        !text.contains(SECRET)
+            && !text.contains("mat-khau-that-9")
+            && !text.contains("ma-tren-duong-dan-5"),
         "{text}"
     );
     let open = shop.bench.call("mock.call", ask(&log[1], true)).await;
+    assert_eq!(
+        open["call"]["path"],
+        "/dang-nhap?token=ma-tren-duong-dan-5"
+    );
     let request = open["call"]["detail"]["request"].to_string();
     assert!(
         request.contains(SECRET) && request.contains("mat-khau-that-9"),

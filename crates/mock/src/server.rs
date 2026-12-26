@@ -5,20 +5,18 @@ use std::{
     convert::Infallible,
     io,
     net::{IpAddr, Ipv4Addr, Ipv6Addr},
-    pin::Pin,
     sync::{
         Arc, Mutex, MutexGuard, PoisonError, RwLock,
         atomic::{AtomicU64, Ordering},
     },
-    task::{Context, Poll},
-    time::{Duration, Instant, SystemTime, UNIX_EPOCH},
+    time::{Duration, Instant},
 };
 
 use bytes::Bytes;
 use http_body_util::{BodyExt, LengthLimitError, Limited};
 use hyper::{
     Request, Response,
-    body::{Body, Frame, Incoming as Received, SizeHint},
+    body::Incoming as Received,
     header::{HeaderName, HeaderValue},
     service::service_fn,
 };
@@ -29,17 +27,18 @@ use hyper_util::{
 use s1post_store::MockFaults;
 use tokio::{
     net::TcpListener,
-    sync::{mpsc, watch},
+    sync::watch,
     task::{JoinHandle, JoinSet},
 };
 
 use crate::{
     answer::{Answer, Ask, Examples, Incoming, Reply, ReplyBody, error},
     cors,
+    describe::{describe, raw},
     examples::choose,
     faults::{Gate, Judged},
-    kept::{Bare, kept},
-    log::{CallDetail, CallKind, CallRecord, Mask, Message, RawCall, Watcher},
+    log::{CallKind, CallRecord, Mask, RawCall, Watcher},
+    out::{Closed, Out},
     plan::Plan,
     port,
 };
@@ -250,6 +249,14 @@ impl Shared {
         let plan = self.plan.read().unwrap_or_else(PoisonError::into_inner);
         plan.clone()
     }
+
+    fn remember(&self, seq: u64, call: RawCall) {
+        let mut raw = lock(&self.raw);
+        raw.push_back((seq, call));
+        if raw.len() > KEPT_RAW {
+            raw.pop_front();
+        }
+    }
 }
 
 async fn accept(listener: TcpListener, shared: Arc<Shared>, mut stopped: watch::Receiver<bool>) {
@@ -281,66 +288,6 @@ async fn accept(listener: TcpListener, shared: Arc<Shared>, mut stopped: watch::
     drop(listener);
     let _ = tokio::time::timeout(LAST_WORDS, graceful.shutdown()).await;
     connections.shutdown().await;
-}
-
-/// Kết nối bị đóng mà không trả lời.
-#[derive(Debug, thiserror::Error)]
-#[error("đóng kết nối")]
-struct Closed;
-
-enum Out {
-    Full(Option<Bytes>),
-    Stream(mpsc::Receiver<Bytes>),
-    Cut {
-        sent: Option<Bytes>,
-        total: u64,
-        waited: bool,
-    },
-}
-
-impl Body for Out {
-    type Data = Bytes;
-    type Error = Closed;
-
-    fn poll_frame(
-        self: Pin<&mut Self>,
-        context: &mut Context<'_>,
-    ) -> Poll<Option<Result<Frame<Bytes>, Closed>>> {
-        let data = |bytes| Poll::Ready(Some(Ok(Frame::data(bytes))));
-        match self.get_mut() {
-            Self::Full(body) => match body.take().filter(|bytes| !bytes.is_empty()) {
-                Some(bytes) => data(bytes),
-                None => Poll::Ready(None),
-            },
-            Self::Stream(parts) => match parts.poll_recv(context) {
-                Poll::Ready(Some(bytes)) => data(bytes),
-                Poll::Ready(None) => Poll::Ready(None),
-                Poll::Pending => Poll::Pending,
-            },
-            Self::Cut { sent, waited, .. } => {
-                if let Some(bytes) = sent.take().filter(|bytes| !bytes.is_empty()) {
-                    return data(bytes);
-                }
-                // Nhường một lượt để phần đã đưa được ghi ra trước khi kết nối đóng.
-                if !*waited {
-                    *waited = true;
-                    context.waker().wake_by_ref();
-                    return Poll::Pending;
-                }
-                Poll::Ready(Some(Err(Closed)))
-            }
-        }
-    }
-
-    fn size_hint(&self) -> SizeHint {
-        match self {
-            Self::Full(body) => {
-                SizeHint::with_exact(body.as_ref().map_or(0, |bytes| bytes.len() as u64))
-            }
-            Self::Cut { total, .. } => SizeHint::with_exact(*total),
-            Self::Stream(_) => SizeHint::default(),
-        }
-    }
 }
 
 /// `true` đi kèm khi body lớn quá mức đọc nên bị bỏ.
@@ -398,8 +345,8 @@ async fn serve(shared: Arc<Shared>, request: Request<Received>) -> Result<Respon
         format!("{}-{seq}", shared.run.load(Ordering::Relaxed)),
     ));
     let elapsed = started.elapsed() + reply.delay;
-    remember(&shared, seq, &call, &reply);
-    let record = describe(&shared, &call, &reply, kind);
+    shared.remember(seq, raw(&call, &reply));
+    let record = describe(shared.mask.as_ref(), &call, &reply, kind);
     shared.watcher.record(CallRecord {
         seq,
         elapsed_ms: u32::try_from(elapsed.as_millis()).unwrap_or(u32::MAX),
@@ -410,16 +357,8 @@ async fn serve(shared: Arc<Shared>, request: Request<Received>) -> Result<Respon
     if !reply.delay.is_zero() {
         tokio::time::sleep(reply.delay).await;
     }
-    let body = match reply.body {
-        ReplyBody::Whole(bytes) => Out::Full(Some(bytes)),
-        ReplyBody::Stream(parts) => Out::Stream(parts),
-        ReplyBody::Cut { sent, total } => Out::Cut {
-            sent: Some(sent),
-            total: total as u64,
-            waited: false,
-        },
-        ReplyBody::Close => return Err(Closed),
-        ReplyBody::Hang => std::future::pending().await,
+    let Some(body) = Out::of(reply.body)? else {
+        return std::future::pending().await;
     };
     let mut response = Response::new(body);
     *response.status_mut() =
@@ -490,73 +429,4 @@ async fn decide(shared: &Shared, call: &Incoming) -> (Reply, CallKind, String, O
         ));
     }
     (reply, CallKind::Call, name, judged.label)
-}
-
-fn message(mask: &dyn Mask, headers: &[(String, String)], body: &[u8]) -> Message {
-    let headers = headers
-        .iter()
-        .map(|(name, value)| (name.clone(), mask.field(name, value)))
-        .collect();
-    let kept = kept(mask, body);
-    Message {
-        headers,
-        body: kept.text,
-        base64: kept.base64,
-        cut: kept.cut,
-    }
-}
-
-fn remember(shared: &Shared, seq: u64, call: &Incoming, reply: &Reply) {
-    let whole = RawCall {
-        request: message(&Bare, &call.headers, &call.body),
-        response: message(&Bare, &reply.headers, sent(reply)),
-    };
-    let mut raw = lock(&shared.raw);
-    raw.push_back((seq, whole));
-    if raw.len() > KEPT_RAW {
-        raw.pop_front();
-    }
-}
-
-/// Phần body tới được tay người gọi.
-fn sent(reply: &Reply) -> &[u8] {
-    match &reply.body {
-        ReplyBody::Whole(bytes) => bytes,
-        ReplyBody::Cut { sent, .. } => sent,
-        ReplyBody::Stream(_) | ReplyBody::Close | ReplyBody::Hang => &[],
-    }
-}
-
-fn describe(shared: &Shared, call: &Incoming, reply: &Reply, kind: CallKind) -> CallRecord {
-    let mask = shared.mask.as_ref();
-    let path = match &call.query {
-        Some(query) => format!("{}?{query}", call.path),
-        None => call.path.clone(),
-    };
-    let answered = !matches!(reply.body, ReplyBody::Close | ReplyBody::Hang);
-    let why = &reply.why;
-    let mut candidates = why.candidates.clone();
-    for one in &mut candidates {
-        for text in &mut one.why {
-            *text = mask.body(text);
-        }
-    }
-    let at = SystemTime::now().duration_since(UNIX_EPOCH);
-    CallRecord {
-        at: at.map_or(0, |since| since.as_millis() as u64),
-        kind,
-        method: call.method.clone(),
-        path: mask.url(&path),
-        status: if answered { reply.status } else { 0 },
-        example: why.example.clone(),
-        note: why.note.as_deref().map(|note| mask.body(note)),
-        score: why.score,
-        detail: Some(CallDetail {
-            request: message(mask, &call.headers, &call.body),
-            response: message(mask, &reply.headers, sent(reply)),
-            candidates,
-            notes: why.notes.iter().map(|note| mask.body(note)).collect(),
-        }),
-        ..CallRecord::default()
-    }
 }

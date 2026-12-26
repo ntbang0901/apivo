@@ -2,11 +2,13 @@
 
 mod answer;
 mod cors;
+mod describe;
 mod examples;
 mod faults;
 mod json_text;
 mod kept;
 mod log;
+mod out;
 mod plan;
 pub mod port;
 pub mod running;
