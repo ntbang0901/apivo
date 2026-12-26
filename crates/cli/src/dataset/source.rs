@@ -211,10 +211,9 @@ fn free_name(found: &Found, file: &Path) -> String {
         })
         .find(|name| {
             let lower = name.to_lowercase();
-            let taken = found.doc.sources.iter();
-            !taken
-                .map(|one| one.name.to_lowercase())
-                .any(|one| one == lower)
+            let sources = found.doc.sources.iter().map(|one| &one.name);
+            let mut taken = sources.chain(found.doc.views.iter().map(|one| &one.name));
+            !taken.any(|one| one.to_lowercase() == lower)
         })
         .unwrap_or_default()
 }

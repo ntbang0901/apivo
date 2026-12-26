@@ -12,7 +12,7 @@ import { Button } from '@/ui/Button';
 import { Select } from '@/ui/Select';
 import { TextField } from '@/ui/TextField';
 import { toast } from '@/ui/toast';
-import { type Added, addSource } from './AddSourceDialog';
+import { addSource } from './AddSourceDialog';
 import { openDataset, pickDataFile } from './actions';
 import styles from './DatasetRows.module.css';
 import { countPlaceholders } from './sql';
@@ -50,14 +50,7 @@ export function DatasetRows({ config, change, onRows }: Props) {
   const add = async (into: string | null) => {
     const path = await pickDataFile();
     if (!path) return;
-    const taken = datasets.find(({ id }) => id === into)?.doc.sources.map(({ name }) => name);
-    const added: Added | undefined = await addSource({
-      path,
-      dataset: into,
-      taken: taken ?? [],
-      dropped: false,
-      stay: true,
-    });
+    const added = await addSource({ path, dataset: into, dropped: false, stay: true });
     if (!added) return;
     choose(added.dataset, added.part);
     toast(into ? t('Đã thêm file vào dataset') : t('Đã tạo dataset từ file'), {

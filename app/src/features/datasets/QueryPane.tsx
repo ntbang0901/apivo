@@ -14,7 +14,7 @@ import { Button } from '@/ui/Button';
 import { Divider } from '@/ui/Divider';
 import { TextField } from '@/ui/TextField';
 import { attempt } from '../parts/items';
-import { freeViewName, saveView } from './actions';
+import { freeViewName, namesIn, saveView } from './actions';
 import { askName } from './askName';
 import styles from './QueryPane.module.css';
 import { ResultTable } from './ResultTable';
@@ -133,7 +133,7 @@ export function QueryPane({ id, doc, part }: Props) {
     if (made) write(made.sql);
   };
   const keep = async () => {
-    const taken = doc.views.map((one) => one.name);
+    const taken = namesIn(doc);
     const name = await askName(t('Lưu thành view mới'), freeViewName(t('View mới'), taken), taken);
     if (name) await saveView(id, name, sql);
   };

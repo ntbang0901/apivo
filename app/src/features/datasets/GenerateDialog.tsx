@@ -11,7 +11,7 @@ import { Banner } from '@/ui/Notice';
 import { TextField } from '@/ui/TextField';
 import { toastError } from '@/ui/toast';
 import styles from './AddSourceDialog.module.css';
-import { change, createDataset, freeSourceName, openDataset } from './actions';
+import { change, createDataset, freeSourceName, namesIn, openDataset } from './actions';
 import own from './GenerateDialog.module.css';
 
 const MOST = 1_000_000;
@@ -95,7 +95,7 @@ function GenerateDialog({ dataset, close }: { dataset: string | null; close: () 
       const made = await call('dataset.generate', { ...request, name: `${name.trim()}.csv` });
       if (dataset) await openDoc(dataset);
       const doc = dataset ? docOf(dataset)?.doc : undefined;
-      const taken = doc?.kind === 'dataset' ? doc.sources.map((source) => source.name) : [];
+      const taken = doc?.kind === 'dataset' ? namesIn(doc) : [];
       const source: SourceDoc = {
         id: crypto.randomUUID(),
         name: freeSourceName(name.trim(), taken),

@@ -52,9 +52,7 @@ async function take(files: File[]): Promise<void> {
   try {
     for (const file of files) {
       const path = await upload(file);
-      const doc = into ? docOf(into)?.doc : undefined;
-      const taken = doc?.kind === 'dataset' ? doc.sources.map((source) => source.name) : [];
-      await addSource({ path, dataset: into, taken, dropped: true });
+      await addSource({ path, dataset: into, dropped: true });
     }
   } catch (error) {
     toastError(t('Chưa nhận được file'), error);

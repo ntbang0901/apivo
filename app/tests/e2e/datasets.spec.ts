@@ -195,7 +195,7 @@ test('mỗi vòng một dòng của view, hết dòng theo đúng cách đã ch�
   await dialog(page).getByRole('textbox').press('Enter');
   await dialog(page).getByRole('button', { name: 'Thêm nguồn' }).click();
   const view = page.getByRole('combobox', { name: 'View làm dữ liệu' });
-  await expect(view).toContainText('ba khach / them');
+  await expect(view).toContainText('ba khach / Mọi dòng của them');
   await view.click();
   await page.getByRole('option', { name: 'ba khach / Tất cả dòng' }).click();
   await page.getByRole('textbox', { name: 'Số vòng', exact: true }).fill('5');

@@ -102,6 +102,24 @@ fn a_dataset_is_created_filled_and_asked() {
 }
 
 #[test]
+fn a_new_source_does_not_take_the_name_of_a_view() {
+    let place = loaded();
+    let query = "SELECT ten FROM khach";
+    done(&place, &["view", "create", "Khách", "Tên", "-q", query]);
+    let outside = tempfile::tempdir().unwrap();
+    let csv = outside.path().join("tên.csv");
+    fs::write(&csv, PEOPLE).unwrap();
+    let file = csv.to_str().unwrap();
+
+    let added = done(&place, &["source", "add", "Khách", "--file", file]);
+
+    assert_eq!(added["name"], "tên_2");
+    let taken = ["view", "create", "Khách", "KHACH", "-q", query];
+    let error = failed(&place, &taken);
+    assert!(error["message"].to_string().contains("trùng tên"));
+}
+
+#[test]
 fn views_are_saved_changed_run_and_removed() {
     let place = loaded();
     let query = "SELECT ten FROM khach WHERE ma > ? ORDER BY ma";

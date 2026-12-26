@@ -9,7 +9,7 @@ import { EmptyState } from '@/ui/Notice';
 import { EditorHead } from '../parts/EditorHead';
 import { rename } from '../parts/items';
 import { addSource } from './AddSourceDialog';
-import { pickDataFile, removePart, renamePart } from './actions';
+import { namesIn, pickDataFile, removePart, renamePart } from './actions';
 import { askName } from './askName';
 import styles from './DatasetEditor.module.css';
 import { readShape } from './follow';
@@ -43,7 +43,7 @@ export function DatasetEditor({ id }: { id: string }) {
         <Parts id={id} doc={doc} part={part} />
         <div className={styles.main}>
           {!part ? (
-            <Empty id={id} doc={doc} />
+            <Empty id={id} />
           ) : part.kind === 'source' ? (
             <SourcePane
               key={part.id}
@@ -78,29 +78,25 @@ function shown(doc: DatasetDoc, picked: Picked | undefined): Picked | null {
   return view ? { kind: 'view', id: view.id } : null;
 }
 
-export async function addFile(id: string, doc: DatasetDoc): Promise<void> {
+export async function addFile(id: string): Promise<void> {
   const path = await pickDataFile();
-  if (!path) return;
-  const taken = doc.sources.map((source) => source.name);
-  await addSource({ path, dataset: id, taken, dropped: false });
+  if (path) await addSource({ path, dataset: id, dropped: false });
 }
 
 async function renameView(id: string, doc: DatasetDoc, view: ViewDoc): Promise<void> {
-  // Trong một dataset, tên nguồn và tên view không được trùng nhau.
-  const others = doc.views.filter((one) => one.id !== view.id);
-  const taken = [...doc.sources, ...others].map((one) => one.name);
+  const taken = namesIn(doc).filter((name) => name !== view.name);
   const name = await askName(t('Đổi tên view'), view.name, taken);
   if (name && name !== view.name) await renamePart(id, 'view', view.id, name);
 }
 
-function Empty({ id, doc }: { id: string; doc: DatasetDoc }) {
+function Empty({ id }: { id: string }) {
   return (
     <EmptyState
       icon={Database}
       title={t('Dataset chưa có nguồn')}
       actions={
         <>
-          <Button icon={FilePlus2} onClick={() => void addFile(id, doc)}>
+          <Button icon={FilePlus2} onClick={() => void addFile(id)}>
             {t('Chọn file…')}
           </Button>
           <Button onClick={() => void openGenerate(id)}>{t('Sinh dữ liệu…')}</Button>
@@ -129,7 +125,7 @@ function Parts({ id, doc, part }: { id: string; doc: DatasetDoc; part: Picked | 
           label={t('Thêm nguồn từ file')}
           icon={Plus}
           size="sm"
-          onClick={() => void addFile(id, doc)}
+          onClick={() => void addFile(id)}
         />
       </div>
       <ul>

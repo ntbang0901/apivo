@@ -21,7 +21,9 @@ export const english: Dictionary = {
   'Tạo dataset': 'Create dataset',
   'Tên dataset': 'Dataset name',
   'Tên bảng trong SQL': 'Table name in SQL',
-  'Dataset đã có nguồn tên này': 'This dataset already has a source with that name',
+  'Dataset đã có nguồn hoặc view tên này':
+    'This dataset already has a source or view with that name',
+  'Mọi dòng của {name}': 'All rows of {name}',
   'Xem trước {count} dòng đầu.': 'Previewing the first {count} {count:row|rows}.',
   '{count} dòng có số ô lệch với dòng đầu.':
     '{count} {count:row has|rows have} a different number of cells than the first row.',

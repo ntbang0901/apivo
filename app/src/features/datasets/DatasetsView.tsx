@@ -107,7 +107,7 @@ function Row({ id }: { id: string }) {
     openDataset(id);
     await openDoc(id);
     const doc = useDocs.getState().docs[id]?.doc;
-    if (doc?.kind === 'dataset') await addFile(id, doc);
+    if (doc?.kind === 'dataset') await addFile(id);
   };
   const menu = (): MenuEntry[] => [
     { label: t('Mở'), onSelect: () => openDataset(id) },

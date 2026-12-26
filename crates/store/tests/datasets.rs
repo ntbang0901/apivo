@@ -80,6 +80,18 @@ fn hand_written_parts_without_an_id_keep_the_same_one_every_time() {
 }
 
 #[test]
+fn a_view_cannot_take_the_name_of_a_source() {
+    let (_dir, mut workspace) = workspace();
+    let Doc::Dataset(mut doc) = dataset("Khách") else {
+        panic!("không phải dataset");
+    };
+    doc.views[0].name = "KHACH".into();
+    let refused = workspace.add(Doc::Dataset(doc), &Place::default());
+    let said = refused.unwrap_err().to_string();
+    assert!(said.contains("view KHACH trùng tên với một nguồn"), "{said}");
+}
+
+#[test]
 fn a_broken_file_still_shows_up_with_the_line_that_is_wrong() {
     let (dir, mut workspace) = workspace();
     let id = workspace.add(dataset("Khách"), &Place::default()).unwrap();

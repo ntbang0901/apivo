@@ -71,7 +71,11 @@ export async function change(
   return (await save(id)) !== null;
 }
 
-/** Tên bảng gọi được trong SQL mà không cần nháy, không trùng tên nguồn đang có. */
+/** Tên của mọi nguồn và view. Hai thứ trong một dataset không được cùng tên. */
+export const namesIn = (doc: Pick<DatasetDoc, 'sources' | 'views'>): string[] =>
+  [...doc.sources, ...doc.views].map(({ name }) => name);
+
+/** Tên bảng gọi được trong SQL mà không cần nháy, không trùng tên đang có. */
 export function freeSourceName(wanted: string, taken: string[]): string {
   const stem = wanted
     .replace(/\.[^.]*$/, '')
@@ -93,7 +97,7 @@ export const freeViewName = (wanted: string, taken: string[]): string => {
 
 export async function newFromFile(): Promise<void> {
   const path = await pickDataFile();
-  if (path) await addSource({ path, dataset: null, taken: [], dropped: false });
+  if (path) await addSource({ path, dataset: null, dropped: false });
 }
 
 /** Dataset mới giữ đúng một nguồn. */

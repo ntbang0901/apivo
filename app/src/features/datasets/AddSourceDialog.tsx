@@ -3,6 +3,7 @@ import type { ColumnKind, DatasetLook, ReadOptions, SourceDoc, ViewDoc } from '@
 import { call, errorMessage } from '@/engine/client';
 import { formatNumber, t } from '@/i18n';
 import { formatBytes } from '@/i18n/units';
+import { docOf } from '@/state/docs';
 import { useSession } from '@/state/session';
 import { Dialog } from '@/ui/Dialog';
 import { openDialog } from '@/ui/dialogs';
@@ -18,6 +19,7 @@ import {
   createDataset,
   freeSourceName,
   freeViewName,
+  namesIn,
   openDataset,
 } from './actions';
 import { PreviewTable } from './PreviewTable';
@@ -30,8 +32,6 @@ interface Props {
   path: string;
   /** `null` là tạo dataset mới. */
   dataset: string | null;
-  /** Nguồn đã có, để tên mới không trùng. */
-  taken: string[];
   /** File thả vào không có đường dẫn để trỏ tới, nên chỉ chép được. */
   dropped: boolean;
   /** Ở lại chỗ đang đứng thay vì mở dataset, và thêm một view lấy mọi dòng của nguồn mới. */
@@ -50,7 +50,14 @@ export const addSource = (props: Omit<Props, 'close'>) =>
 
 const baseName = (path: string) => path.split(/[/\\]/).pop() ?? path;
 
-function AddSourceDialog({ path, dataset, taken, dropped, stay = false, close }: Props) {
+/** Tên đã có trong dataset sắp nhận file, để tên mới không trùng. */
+function takenIn(dataset: string | null): string[] {
+  const doc = dataset ? docOf(dataset)?.doc : undefined;
+  return doc?.kind === 'dataset' ? namesIn(doc) : [];
+}
+
+function AddSourceDialog({ path, dataset, dropped, stay = false, close }: Props) {
+  const [taken] = useState(() => takenIn(dataset));
   const root = useSession(({ workspace }) => workspace?.path ?? '');
   const relative = inWorkspace(root, path);
   const inside = relative !== null;
@@ -104,8 +111,8 @@ function AddSourceDialog({ path, dataset, taken, dropped, stay = false, close }:
         const added = await change(dataset, (doc) => {
           const sources = [...doc.sources, source];
           if (!stay) return { sources };
-          const taken = doc.views.map((view) => view.name);
-          const view = allRows(freeViewName(source.name, taken));
+          const all = t('Mọi dòng của {name}', { name: source.name });
+          const view = allRows(freeViewName(all, namesIn(doc)));
           part = view.id;
           return { sources, views: [...doc.views, view] };
         });
@@ -154,7 +161,7 @@ function AddSourceDialog({ path, dataset, taken, dropped, stay = false, close }:
           mono
           value={name}
           onChange={setName}
-          error={clash ? t('Dataset đã có nguồn tên này') : null}
+          error={clash ? t('Dataset đã có nguồn hoặc view tên này') : null}
           data-first-focus
         />
       </div>

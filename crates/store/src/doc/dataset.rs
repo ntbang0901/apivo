@@ -147,11 +147,21 @@ impl DatasetDoc {
         find(&self.views, wanted, |part| (&part.id, &part.name))
     }
 
-    /// Hai nguồn hay hai view cùng tên thì câu SQL không biết gọi cái nào.
+    /// Gọi theo tên thì không được có hai thứ cùng nhận tên đó.
     pub fn name_clash(&self) -> Option<String> {
         let sources = self.sources.iter().map(|part| part.name.as_str());
         let views = self.views.iter().map(|part| part.name.as_str());
-        twice(sources, "nguồn").or_else(|| twice(views, "view"))
+        twice(sources, "nguồn")
+            .or_else(|| twice(views.clone(), "view"))
+            .or_else(|| {
+                let same = |name: &&str| {
+                    let lower = name.trim().to_lowercase();
+                    let mut sources = self.sources.iter();
+                    sources.any(|source| source.name.trim().to_lowercase() == lower)
+                };
+                let name = views.clone().find(same)?.trim();
+                Some(format!("view {name} trùng tên với một nguồn, hãy đổi một bên"))
+            })
     }
 }
 
