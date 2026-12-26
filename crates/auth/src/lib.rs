@@ -3,8 +3,10 @@
 //! Crate này không gửi gì cả. Người gọi ký, gửi, rồi hỏi lại xem có phải ký và gửi lần nữa không.
 
 mod asap;
+mod aws_files;
 mod aws_profile;
 mod aws_signature;
+mod aws_sso;
 mod awsv4;
 mod challenge;
 mod crypto;
@@ -27,7 +29,8 @@ use std::{fmt, time::SystemTime};
 
 use s1post_core::{Auth, Request, Response};
 
-pub use aws_profile::{AwsProfile, load_aws_profile};
+pub use aws_profile::{AwsLogin, AwsProfile, AwsProfileInfo, list_aws_profiles, load_aws_profile};
+pub use aws_sso::AwsSso;
 pub use digest::DigestMemory;
 
 #[derive(Debug, thiserror::Error)]

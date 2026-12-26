@@ -13,11 +13,15 @@ use std::{
 use notify::{RecommendedWatcher, RecursiveMode};
 use notify_debouncer_full::{DebounceEventResult, Debouncer, RecommendedCache, new_debouncer};
 use s1post_cookies::Jar;
-use s1post_runner::{FileAccess, Runner, RunnerConfig};
+use s1post_runner::{AwsSource, FileAccess, Runner, RunnerConfig, Tokens};
 use s1post_store::{Change, StoreError, Workspace};
 use tokio::sync::Notify;
 
-use crate::{ApiError, App, AppEvent, domain::import, network};
+use crate::{
+    ApiError, App, AppEvent,
+    domain::{import, login::Logins, token::SpaceTokens},
+    network,
+};
 
 /// Git và trình soạn thảo ghi nhiều file liền nhau, nên đợi yên một lúc rồi mới đọc lại một lần.
 pub(crate) const SETTLE: Duration = Duration::from_millis(200);
@@ -28,6 +32,9 @@ pub(crate) struct Space {
     pub id: String,
     pub root: PathBuf,
     pub jar: Arc<Jar>,
+    /// Sống lâu hơn `runner`, để hai lần gửi quanh lúc đổi cài đặt vẫn chờ nhau khi làm mới token.
+    tokens: Arc<Tokens>,
+    pub logins: Logins,
     /// Giữ trong lúc chép kho cookie xuống đĩa, để hai việc xong cùng lúc không ghi bản cũ đè lên
     /// bản mới.
     saving_cookies: Mutex<()>,
@@ -62,6 +69,8 @@ impl Space {
             None => Jar::new(),
         };
         Ok(Arc::new(Self {
+            tokens: Arc::new(Tokens::new(SpaceTokens::new(app, &id))),
+            logins: Logins::default(),
             id,
             root: files.root().to_owned(),
             jar: Arc::new(jar),
@@ -196,6 +205,11 @@ impl Space {
         let mut config = RunnerConfig::new(files);
         config.client = network::client(app, &settings)?;
         config.jar = self.jar.clone();
+        config.tokens = self.tokens.clone();
+        config.aws = app.aws().map(|directory| AwsSource {
+            directory,
+            profile: None,
+        });
         config.request_id_header =
             Some(settings.request_id_header.clone()).filter(|name| !name.is_empty());
         config.max_body = match settings.max_response_mb {

@@ -17,6 +17,7 @@ use crate::{
     plan::{self, ItemInfo, Plan, PlanError},
     reminders::Reminders,
     session::{Session, Tools},
+    tokens::Desk,
 };
 
 /// Chạy collection. Dựng một lần rồi dùng lại, để giữ kết nối và cookie giữa các lần chạy.
@@ -68,6 +69,22 @@ impl Runner {
         })
     }
 
+    /// Nơi lấy token theo đúng cài đặt gửi của request `id` trong `collection`. `None` khi không có request đó.
+    pub fn desk(
+        &self,
+        collection: &Collection,
+        id: &str,
+        options: &RunOptions,
+        listener: Arc<dyn Listener>,
+    ) -> Option<Desk> {
+        let steps = Plan::new(collection).steps;
+        let step = steps.into_iter().find(|step| step.info.id == id)?;
+        let settings =
+            self.tools
+                .request_settings(&step.settings, &options.settings, options.limits);
+        Some(Desk::new(&self.tools, settings.send, listener, step.info))
+    }
+
     /// Chạy tới hết, tới chỗ hỏng đầu tiên hoặc tới khi hết giờ. Bỏ future này thì dừng ngay.
     pub async fn run(
         &self,
@@ -93,6 +110,7 @@ impl Runner {
             reminders: Reminders::default(),
             logins: Logins::default(),
             warnings: Mutex::default(),
+            saved_requests: options.saved_requests,
         });
         session.emit(Event::RunStarted {
             collection: collection.name.clone(),
@@ -110,6 +128,7 @@ impl Runner {
             delay: options.delay,
             retry: options.retry,
             started: false,
+            logins: options.logins.into(),
             scopes: Scopes {
                 environment: options.environment,
                 globals: options.globals,
@@ -144,6 +163,7 @@ struct Run<'a> {
     delay: Duration,
     retry: Option<Retry>,
     started: bool,
+    logins: Arc<[String]>,
     scopes: Scopes,
 }
 
@@ -234,6 +254,7 @@ impl Run<'_> {
                 iteration_count: self.iterations,
                 attempt,
                 depth: 0,
+                logins: self.logins.clone(),
             };
             let step = &self.session.steps[self.order[position]];
             self.session.emit(Event::ItemStarted {

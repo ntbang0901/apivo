@@ -1,6 +1,7 @@
 import { Ban, CircleSlash, FileWarning, PlugZap, RotateCw } from 'lucide-react';
 import type { SendReport, SendState } from '@/engine/api';
 import { sentence, t } from '@/i18n';
+import { contributions } from '@/shell/registry';
 import { showSection } from '@/state/sections';
 import { Button } from '@/ui/Button';
 import { Badge } from '@/ui/Labels';
@@ -28,12 +29,18 @@ const titles = (): Record<SendState, string> => ({
 /** Vì sao không có response, và cách sửa ngay tại chỗ. */
 export function Failed({ id, report }: { id: string; report: SendReport }) {
   const { error, state, hops } = report;
+  const fromFeatures = contributions('sendFixes').flatMap(({ steps }) => steps(id, report));
   return (
     <EmptyState
       icon={ICONS[state]}
       title={titles()[state]}
       actions={
         <>
+          {fromFeatures.map(({ label, primary, run }) => (
+            <Button key={label} variant={primary ? 'primary' : 'default'} onClick={run}>
+              {label}
+            </Button>
+          ))}
           <Button icon={RotateCw} onClick={() => void send(id)}>
             {t('Gửi lại')}
           </Button>

@@ -6,7 +6,7 @@ use std::{
     time::SystemTime,
 };
 
-use s1post_auth::{SignContext, Signer, Verdict, load_aws_profile};
+use s1post_auth::{SignContext, Signer, Verdict};
 use s1post_cookies::Jar;
 use s1post_core::{Auth, Request};
 use s1post_http::{Client, ConnectionUse, SendOptions};
@@ -22,6 +22,7 @@ use crate::{
     random,
     reminders::Reminders,
     settings::RequestSettings,
+    tokens::SavedRequests,
 };
 
 /// Số lần ký rồi gửi lại nhiều nhất cho một request.
@@ -48,6 +49,21 @@ impl Tools {
     pub fn jar(&self) -> &Jar {
         &self.config.jar
     }
+
+    pub fn request_settings(
+        &self,
+        own: &Settings,
+        run: &Settings,
+        limits: Limits,
+    ) -> RequestSettings {
+        let base = SendOptions {
+            timeout: limits.request,
+            max_body: self.config.max_body,
+            max_headers: self.config.max_headers,
+            ..SendOptions::default()
+        };
+        RequestSettings::read(&own.over(run), base)
+    }
 }
 
 /// Một lần chạy đang diễn ra.
@@ -69,6 +85,7 @@ pub(crate) struct Session {
     pub logins: Logins,
     /// Lời nhắc của request đang chạy, kể cả lời nhắc phát sinh ở request do script của nó gọi.
     pub warnings: Mutex<Vec<String>>,
+    pub saved_requests: Option<Arc<dyn SavedRequests>>,
 }
 
 impl Session {
@@ -82,14 +99,8 @@ impl Session {
     }
 
     pub fn request_settings(&self, own: &Settings) -> RequestSettings {
-        let config = &self.tools.config;
-        let base = SendOptions {
-            timeout: self.limits.request,
-            max_body: config.max_body,
-            max_headers: config.max_headers,
-            ..SendOptions::default()
-        };
-        RequestSettings::read(&own.over(&self.settings), base)
+        self.tools
+            .request_settings(own, &self.settings, self.limits)
     }
 
     /// Ký rồi thêm header tự sinh. Không ký được thì vẫn trả request, kèm lý do.
@@ -116,32 +127,10 @@ impl Session {
 
     pub fn signer(&self, auth: Option<&Auth>) -> Result<Option<Signer>, String> {
         let Some(auth) = auth else { return Ok(None) };
-        let auth = self.with_aws_profile(auth.clone())?;
-        self.listener.reveal(Reveal::Login(&auth));
-        Signer::new(&auth)
+        self.listener.reveal(Reveal::Login(auth));
+        Signer::new(auth)
             .map(Some)
             .map_err(|error| format!("xác thực kiểu {} không dùng được: {error}", auth.kind))
-    }
-
-    fn with_aws_profile(&self, mut auth: Auth) -> Result<Auth, String> {
-        let blank = |auth: &Auth, key: &str| auth.text(key).is_none_or(|text| text.is_empty());
-        let source = self.tools.config.aws.as_ref();
-        let Some(source) = source.filter(|_| auth.kind == "awsv4" && blank(&auth, "accessKey"))
-        else {
-            return Ok(auth);
-        };
-        let profile = load_aws_profile(&source.directory, &source.profile)
-            .map_err(|error| format!("không đọc được AWS profile {}: {error}", source.profile))?;
-        auth = auth
-            .with("accessKey", profile.access_key)
-            .with("secretKey", profile.secret_key);
-        if let Some(token) = profile.session_token {
-            auth = auth.with("sessionToken", token);
-        }
-        if let Some(region) = profile.region.filter(|_| blank(&auth, "region")) {
-            auth = auth.with("region", region);
-        }
-        Ok(auth)
     }
 
     /// Gửi, và ký rồi gửi lại khi server đòi (Digest, NTLM).

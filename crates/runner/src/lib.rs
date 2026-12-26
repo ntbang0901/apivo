@@ -22,9 +22,12 @@ mod reminders;
 mod run;
 mod session;
 mod settings;
+mod tokens;
 mod variables;
 mod view;
 
+/// Để viết [`SavedRequests`] mà không phải thêm phụ thuộc.
+pub use async_trait::async_trait;
 pub use content_type::content_type;
 pub use event::{
     Delivery, Event, ItemOutcome, ItemReport, Listener, Reveal, ScriptCount, ScriptFailure,
@@ -35,4 +38,8 @@ pub use options::{AwsSource, Limits, Retry, RunOptions, RunnerConfig};
 pub use plan::{ItemInfo, PlanError, Selection, count_requests, items};
 pub use redact::{MASK, Redactor};
 pub use run::{RunEnd, RunOutcome, Runner, RunnerError};
+pub use tokens::{
+    AWS_V4, CliSession, Desk, LOGIN_NEEDED, LOGIN_REQUEST, MemoryTokens, NO_KEYS, NO_TOKEN,
+    SavedRequests, TokenError, TokenInfo, TokenOrigin, TokenStore, Tokens, Want, aws_profile_of,
+};
 pub use view::{reason_phrase, status_text};

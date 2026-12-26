@@ -149,6 +149,33 @@ async fn a_file_on_its_own_says_how_to_bring_the_others() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn a_token_only_waits_for_what_the_spec_cannot_know() {
+    let bench = Bench::new().await;
+    let text = "openapi: 3.0.3\n\
+        info: { title: Kho }\n\
+        servers: [{ url: 'https://a.test' }]\n\
+        components: { securitySchemes: { đn: { type: oauth2, flows: { authorizationCode: {\n\
+        \x20 authorizationUrl: 'https://a.test/login', tokenUrl: 'https://a.test/token', scopes: { đọc: '' } } } } } }\n\
+        security: [{ đn: [đọc] }]\n\
+        paths: { /a: { get: { summary: Xem } } }\n";
+    let plan = read(&bench, json!({ "type": "text", "text": text })).await;
+    let tree = apply(&bench, &plan).await;
+    let kho = item(&bench, &tree, "Kho").await;
+    let xem = item(&bench, &tree, "Xem").await;
+    let request = json!({ "doc": xem["doc"], "item": xem["id"], "parent": kho["id"] });
+    let status = || bench.call("token.status", json!({ "request": request }));
+    assert_eq!(status().await["problem"], "chưa điền Client ID");
+    let id = json!({ "scope": kho["id"], "name": "clientId", "value": "app-1", "secret": false });
+    bench.call("variables.set", id).await;
+    let status = status().await;
+    assert_eq!(
+        (&status["problem"], &status["missing"]),
+        (&Value::Null, &json!([]))
+    );
+    assert_eq!(kho["doc"]["auth"]["accessToken"], Value::Null);
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn a_spec_in_a_repository_is_one_item_too() {
     let bench = Bench::new().await;
     let dir = write_spec(&bench);

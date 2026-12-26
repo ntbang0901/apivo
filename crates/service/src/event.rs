@@ -3,7 +3,7 @@ use serde::Serialize;
 use tokio::sync::broadcast::{Receiver, error::RecvError};
 use ts_rs::TS;
 
-use crate::domain::{console::ConsoleEntry, workspace::CloneStage};
+use crate::domain::{console::ConsoleEntry, login::LoginView, workspace::CloneStage};
 
 /// Tin báo cho mọi cửa sổ khi có gì đổi mà không phải do chính cửa sổ đó vừa làm.
 #[derive(Clone, Debug, Serialize, TS)]
@@ -51,6 +51,12 @@ pub enum AppEvent {
         scopes: Vec<String>,
     },
     CookiesChanged,
+    /// Có token vừa được lấy, làm mới, chọn hay xóa.
+    TokensChanged,
+    /// Một lần đăng nhập đang chờ vừa sang bước khác.
+    LoginChanged {
+        login: LoginView,
+    },
     /// Một file `.env` đang theo dõi vừa đổi, hoặc danh sách file theo dõi đã khác.
     EnvFilesChanged,
     SettingsChanged,

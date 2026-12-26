@@ -19,6 +19,8 @@ interface Props {
   /** Nút phụ nằm bên trái hàng nút. */
   extra?: ReactNode;
   size?: 'sm' | 'md' | 'lg' | 'full';
+  /** Bấm ra ngoài không đóng hộp, cho việc đang chờ mà đóng nhầm là phải làm lại từ đầu. */
+  steady?: boolean;
   /** Nội dung tự lo lề, ví dụ một bảng tràn hết chiều ngang. */
   flush?: boolean;
   children?: ReactNode;
@@ -52,6 +54,7 @@ export function Dialog({
   busy,
   extra,
   size = 'sm',
+  steady = false,
   flush,
   children,
 }: Props) {
@@ -99,7 +102,7 @@ export function Dialog({
     </>
   );
   return (
-    <Base.Root open onOpenChange={(open) => !open && onClose()}>
+    <Base.Root open onOpenChange={(open) => !open && onClose()} disablePointerDismissal={steady}>
       <Base.Portal>
         <Base.Backdrop className={styles.backdrop} />
         <Base.Popup

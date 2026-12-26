@@ -244,7 +244,8 @@ pub struct SendArgs {
         conflicts_with = "auth"
     )]
     pub bearer: Option<String>,
-    /// Kiểu xác thực khác: oauth2, digest, awsv4, oauth1, jwt, hawk, ntlm, apikey, edgegrid, asap
+    /// Kiểu xác thực khác: oauth2, digest, awsv4, oauth1, jwt, hawk, ntlm, apikey, edgegrid, asap.
+    /// oauth2 tự lấy token khi có grant_type=client_credentials hoặc password
     #[arg(long, value_name = "KIỂU", help_heading = "Xác thực")]
     pub auth: Option<String>,
     /// Tham số cho --auth, ví dụ accessKey=AK. Dùng được nhiều lần

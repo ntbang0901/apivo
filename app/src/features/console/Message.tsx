@@ -86,4 +86,5 @@ const sourceName = (source: TrafficSource) =>
     login: t('để đăng nhập'),
     script: t('do script gửi'),
     nested: t('do script chạy một request khác'),
+    token: t('để lấy token'),
   })[source];

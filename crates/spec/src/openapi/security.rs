@@ -96,6 +96,7 @@ fn read_flow<'a>(name: &str, node: &'a Node) -> Option<Flow<'a>> {
     Some(Flow {
         kind,
         auth_url: node.string("authorizationUrl"),
+        device_url: node.string("deviceAuthorizationUrl"),
         token_url: node.string("tokenUrl"),
         refresh_url: node.string("refreshUrl"),
         scopes: scopes.iter().map(|(name, _)| &**name).collect(),

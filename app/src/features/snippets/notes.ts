@@ -67,6 +67,21 @@ export function explain(notes: SnippetNote[]) {
           }),
         );
         break;
+      case 'loginFetched':
+        if (note.login === 'awsv4') {
+          wrong.push(
+            t(
+              'Khóa AWS lấy từ profile trên máy này nên mã ghi ****. Hãy dùng SDK của AWS, hoặc ký bằng khóa của người chạy mã.',
+            ),
+          );
+          break;
+        }
+        wrong.push(
+          t('Token của {login} chưa có nên mã ghi ****. Lấy token rồi sinh lại mã.', {
+            login: loginName(note.login),
+          }),
+        );
+        break;
       case 'loginExpires':
         others.push(
           t('Chữ ký {login} vừa tính lúc này, có thể hết hạn sau ít phút.', {

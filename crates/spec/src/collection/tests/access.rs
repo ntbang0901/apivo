@@ -63,12 +63,42 @@ fn each_kind_of_scheme_is_understood() {
                 "clientCredentials": { "tokenUrl": "/token", "scopes": { "đọc": "", "ghi": "" } },
             } }),
             json!({
-                "type": "oauth2", "accessToken": "{{accessToken}}", "addTokenTo": "header",
-                "headerPrefix": "Bearer", "grant_type": "client_credentials",
+                "type": "oauth2", "addTokenTo": "header", "headerPrefix": "Bearer",
+                "grant_type": "client_credentials", "accessTokenUrl": "https://a.vn/token",
+                "clientId": "{{clientId}}", "clientSecret": "{{clientSecret}}", "scope": "đọc",
+            }),
+            vec!["clientSecret"],
+        ),
+        (
+            json!({ "type": "oauth2", "flows": { "deviceAuthorization": {
+                "deviceAuthorizationUrl": "/device", "tokenUrl": "/token", "scopes": {},
+            } } }),
+            json!({
+                "type": "oauth2", "addTokenTo": "header", "headerPrefix": "Bearer",
+                "grant_type": "device_code", "deviceAuthUrl": "https://a.vn/device",
                 "accessTokenUrl": "https://a.vn/token", "clientId": "{{clientId}}",
                 "clientSecret": "{{clientSecret}}", "scope": "đọc",
             }),
-            vec!["accessToken", "clientSecret"],
+            vec!["clientSecret"],
+        ),
+        (
+            json!({ "type": "oauth2", "flows": {} }),
+            json!({
+                "type": "oauth2", "addTokenTo": "header", "headerPrefix": "Bearer",
+                "accessToken": "{{accessToken}}",
+            }),
+            vec!["accessToken"],
+        ),
+        (
+            json!({ "type": "openIdConnect", "openIdConnectUrl": "https://id.vn/.well-known/openid-configuration" }),
+            json!({
+                "type": "oauth2", "addTokenTo": "header", "headerPrefix": "Bearer",
+                "grant_type": "authorization_code_with_pkce",
+                "authUrl": "https://id.vn/.well-known/openid-configuration",
+                "clientId": "{{clientId}}", "clientSecret": "{{clientSecret}}",
+                "scope": "openid đọc",
+            }),
+            vec!["clientSecret"],
         ),
     ] {
         let general = json!([{ "s": ["đọc"] }]);
@@ -153,6 +183,17 @@ fn the_secret_says_where_to_get_it() {
     let bundle = with_security(json!({ "s": scheme }), json!([{ "s": [] }]), &[Value::Null]);
     let token = collection(&bundle).variables.iter().find(|one| one.secret);
     assert_eq!(token.unwrap().description, "Xin ở trang tài khoản");
+}
+
+#[test]
+fn an_app_registered_elsewhere_says_where() {
+    let scheme = json!({ "type": "oauth2", "description": "Đăng ký app ở trang nhà phát triển", "flows": {
+        "implicit": { "authorizationUrl": "https://a.vn/a", "scopes": {} },
+    } });
+    let bundle = with_security(json!({ "s": scheme }), json!([{ "s": [] }]), &[Value::Null]);
+    let mut variables = collection(&bundle).variables.iter();
+    let client = variables.find(|one| one.name == "clientId").unwrap();
+    assert_eq!(client.description, "Đăng ký app ở trang nhà phát triển");
 }
 
 #[test]

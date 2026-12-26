@@ -2,7 +2,7 @@
 //! danh sách này.
 
 /// So với phần cuối của tên đã bỏ dấu câu, nên `userPassword` và `x-api-key` đều khớp.
-const ENDINGS: [&str; 34] = [
+const ENDINGS: [&str; 35] = [
     "password",
     "passwd",
     "passphrase",
@@ -17,6 +17,7 @@ const ENDINGS: [&str; 34] = [
     "hmac",
     "assertion",
     "sessionid",
+    "devicecode",
     "sessionkey",
     "accesskey",
     "secretaccesskey",
@@ -176,6 +177,8 @@ mod tests {
             "DD-APPLICATION-KEY",
             "X-Session-Id",
             "sessionid",
+            "device_code",
+            "deviceCode",
             "X-JWT",
             "PIN",
             "otp",

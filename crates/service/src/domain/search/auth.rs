@@ -1,14 +1,66 @@
 //! Ô nào của phần xác thực có chữ do người dùng gõ, và ô nào phải che.
 
 /// Tham số chọn từ danh sách có sẵn. Người dùng không gõ chữ vào đó nên cũng không tìm hay thay.
-const CHOICES: [&str; 5] = ["in", "addTokenTo", "signatureMethod", "algorithm", "alg"];
+const CHOICES: [&str; 15] = [
+    "in",
+    "addTokenTo",
+    "signatureMethod",
+    "algorithm",
+    "alg",
+    "grant_type",
+    "client_authentication",
+    "challengeAlgorithm",
+    "useTokenType",
+    "autoRefresh",
+    "disableRetryRequest",
+    "tokenType",
+    "source",
+    "lifetime",
+    // ID của request đăng nhập, người dùng chỉ thấy tên.
+    "request",
+];
 
 /// Những ô phải gõ chữ của từng kiểu xác thực, như trong khung soạn.
-const PARAMS: [(&str, &[&str]); 12] = [
+const PARAMS: [(&str, &[&str]); 13] = [
     ("bearer", &["token"]),
     ("basic", &["username", "password"]),
     ("apikey", &["key", "value"]),
-    ("oauth2", &["accessToken", "headerPrefix"]),
+    (
+        "oauth2",
+        &[
+            "accessToken",
+            "headerPrefix",
+            "tokenName",
+            "authUrl",
+            "accessTokenUrl",
+            "refreshTokenUrl",
+            "deviceAuthUrl",
+            "redirect_uri",
+            "clientId",
+            "clientSecret",
+            "username",
+            "password",
+            "scope",
+            "state",
+            "audience",
+            "resource",
+            "code_verifier",
+            "authRequestParams",
+            "tokenRequestParams",
+            "refreshRequestParams",
+        ],
+    ),
+    (
+        "loginRequest",
+        &[
+            "path",
+            "minutes",
+            "expiresPath",
+            "headerName",
+            "headerPrefix",
+            "queryName",
+        ],
+    ),
     (
         "oauth1",
         &[
@@ -52,6 +104,7 @@ const PARAMS: [(&str, &[&str]); 12] = [
     (
         "awsv4",
         &[
+            "profile",
             "accessKey",
             "secretKey",
             "region",
@@ -105,9 +158,22 @@ pub(super) fn is_typed(kind: &str, name: &str) -> bool {
     !CHOICES.contains(&name) && !is_left_over(kind, name)
 }
 
+/// Bảng tham số thêm, mỗi dòng có `key` và `value`.
+pub(super) fn is_table(name: &str) -> bool {
+    name.ends_with("RequestParams")
+}
+
 pub(super) fn is_secret(name: &str) -> bool {
     let name = name.to_ascii_lowercase();
-    let endings = ["token", "secret", "password", "key", "assertion", "code"];
+    let endings = [
+        "token",
+        "secret",
+        "password",
+        "key",
+        "assertion",
+        "code",
+        "verifier",
+    ];
     // Tên của khóa trong API key và trong Hawk, EdgeGrid là phần công khai.
     let public = ["key", "accesskey", "consumerkey", "queryparamkey"].contains(&name.as_str());
     // `value` là khóa của kiểu API key, và kiểu lạ cũng hay dùng tên này.

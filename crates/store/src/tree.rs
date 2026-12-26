@@ -1,6 +1,6 @@
 use std::{collections::HashMap, sync::Arc};
 
-use crate::{Doc, LinkDoc};
+use crate::{AuthDoc, Doc, LinkDoc};
 
 /// Một phần tử cùng mọi thứ bên trong nó, đã tách khỏi thư mục trên đĩa.
 #[derive(Clone, Debug, PartialEq)]
@@ -92,10 +92,18 @@ impl Tree {
     fn retarget(&mut self, changed: &HashMap<String, String>) {
         let is_stale = |id: &String| changed.contains_key(id);
         let must_change = match self.doc.as_ref() {
-            Doc::Request(doc) => doc.link.as_ref().is_some_and(|link| is_stale(&link.to)),
+            Doc::Request(doc) => {
+                doc.link.as_ref().is_some_and(|link| is_stale(&link.to))
+                    || login_request(doc.auth.as_ref()).is_some_and(|id| changed.contains_key(id))
+            }
             Doc::Environment(doc) => doc.extends.as_ref().is_some_and(is_stale),
-            Doc::Collection(doc) => doc.environments.iter().any(is_stale),
-            Doc::Folder(_) => false,
+            Doc::Collection(doc) => {
+                doc.environments.iter().any(is_stale)
+                    || login_request(doc.auth.as_ref()).is_some_and(|id| changed.contains_key(id))
+            }
+            Doc::Folder(doc) => {
+                login_request(doc.auth.as_ref()).is_some_and(|id| changed.contains_key(id))
+            }
         };
         if must_change {
             let renew = |id: &mut String| {
@@ -103,17 +111,37 @@ impl Tree {
                     id.clone_from(new);
                 }
             };
+            let renew_login = |auth: Option<&mut AuthDoc>| {
+                let id = login_request(auth.as_deref()).and_then(|id| changed.get(id));
+                if let (Some(new), Some(auth)) = (id.cloned(), auth) {
+                    auth.params.insert(LOGIN_REQUEST_ID.into(), new.into());
+                }
+            };
             match Arc::make_mut(&mut self.doc) {
-                Doc::Request(doc) => doc.link.iter_mut().for_each(|link| renew(&mut link.to)),
+                Doc::Request(doc) => {
+                    doc.link.iter_mut().for_each(|link| renew(&mut link.to));
+                    renew_login(doc.auth.as_mut());
+                }
                 Doc::Environment(doc) => doc.extends.iter_mut().for_each(renew),
-                Doc::Collection(doc) => doc.environments.iter_mut().for_each(renew),
-                Doc::Folder(_) => {}
+                Doc::Collection(doc) => {
+                    doc.environments.iter_mut().for_each(renew);
+                    renew_login(doc.auth.as_mut());
+                }
+                Doc::Folder(doc) => renew_login(doc.auth.as_mut()),
             }
         }
         for child in &mut self.children {
             child.retarget(changed);
         }
     }
+}
+
+const LOGIN_REQUEST_ID: &str = "request";
+
+/// ID của request mà kiểu xác thực "lấy từ request đăng nhập" chạy để có token.
+fn login_request(auth: Option<&AuthDoc>) -> Option<&str> {
+    let auth = auth.filter(|auth| auth.kind == "loginRequest")?;
+    auth.params.get(LOGIN_REQUEST_ID)?.as_str()
 }
 
 /// ID không đổi khi phần tử được đổi tên hay chuyển chỗ, nên script và các phần khác bám vào nó.

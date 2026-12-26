@@ -22,6 +22,7 @@ export const english: Dictionary = {
   '{count} lượt': '{count} {count:round trip|round trips}',
   'để đăng nhập': 'to sign in',
   'do script gửi': 'sent by a script',
+  'để lấy token': 'to get a token',
   'do script chạy một request khác': 'another request run by a script',
   'Phép kiểm tra hỏng': 'Failed test',
   'Hiện giờ ở đầu dòng': 'Show times',

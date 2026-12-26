@@ -41,17 +41,7 @@ impl<'a> Builder<'_, 'a> {
                     ],
                 )
             }
-            Scheme::OpenId { url } => {
-                self.notes.add(
-                    "",
-                    format!(
-                        "Cách xác thực {name} dùng OpenID Connect, thông tin ở {}. Lấy token rồi điền \
-                         vào biến của collection",
-                        self.beside_server(url)
-                    ),
-                );
-                kind("bearer", [("token", self.secret(name, "token"))])
-            }
+            Scheme::OpenId { url } => self.open_id(name, url),
             Scheme::ApiKey {
                 name: key,
                 place: Place::Cookie,
@@ -96,14 +86,10 @@ impl<'a> Builder<'_, 'a> {
     }
 
     fn oauth(&mut self, name: &'a str, flows: &[Flow<'a>]) -> AuthDoc {
-        let token = self.secret(name, "accessToken");
-        let mut params = vec![
-            ("accessToken", token),
-            ("addTokenTo", "header".to_owned()),
-            ("headerPrefix", "Bearer".to_owned()),
-        ];
         let Some(flow) = flows.first() else {
-            return kind("oauth2", params);
+            // Không biết lấy token ở đâu thì chỉ còn cách dán vào.
+            let token = self.secret(name, "accessToken");
+            return oauth2([("accessToken", token)]);
         };
         if flows.len() > 1 {
             let others: Vec<&str> = flows[1..].iter().map(|flow| flow_name(flow.kind)).collect();
@@ -116,9 +102,10 @@ impl<'a> Builder<'_, 'a> {
                 ),
             );
         }
-        params.push(("grant_type", grant(flow.kind).to_owned()));
+        let mut params = vec![("grant_type", grant(flow.kind).to_owned())];
         for (key, url) in [
             ("authUrl", flow.auth_url),
+            ("deviceAuthUrl", flow.device_url),
             ("accessTokenUrl", flow.token_url),
             ("refreshTokenUrl", flow.refresh_url),
         ] {
@@ -126,7 +113,7 @@ impl<'a> Builder<'_, 'a> {
                 params.push((key, self.beside_server(url)));
             }
         }
-        params.push(("clientId", self.plain(name, "clientId")));
+        params.push(("clientId", self.client(name)));
         if flow.kind != FlowKind::Implicit {
             params.push(("clientSecret", self.secret(name, "clientSecret")));
         }
@@ -134,16 +121,43 @@ impl<'a> Builder<'_, 'a> {
             params.push(("username", self.plain(name, "username")));
             params.push(("password", self.secret(name, "password")));
         }
-        let needed = self
-            .shared
-            .scopes
-            .get(name)
-            .filter(|scopes| !scopes.is_empty());
-        let scopes = needed.unwrap_or(&flow.scopes);
+        let mut scopes = self.needed_scopes(name);
+        if scopes.is_empty() {
+            scopes.clone_from(&flow.scopes);
+        }
         if !scopes.is_empty() {
             params.push(("scope", scopes.join(" ")));
         }
-        kind("oauth2", params)
+        oauth2(params)
+    }
+
+    /// Đặc tả chỉ cho địa chỉ cấu hình của nhà cung cấp, các địa chỉ đăng nhập nằm trong đó.
+    fn open_id(&mut self, name: &'a str, url: &str) -> AuthDoc {
+        let address = self.beside_server(url);
+        self.notes.add(
+            "",
+            format!(
+                "Cách xác thực {name} dùng OpenID Connect. Ở mục xác thực, bấm Đọc cấu hình để lấy các \
+                 địa chỉ đăng nhập từ {address}"
+            ),
+        );
+        let mut scopes = self.needed_scopes(name);
+        if !scopes.contains(&"openid") {
+            scopes.insert(0, "openid");
+        }
+        oauth2([
+            ("grant_type", "authorization_code_with_pkce".to_owned()),
+            ("authUrl", address),
+            ("clientId", self.client(name)),
+            ("clientSecret", self.secret(name, "clientSecret")),
+            ("scope", scopes.join(" ")),
+        ])
+    }
+
+    /// Quyền mà các operation cần tới.
+    fn needed_scopes(&self, name: &str) -> Vec<&'a str> {
+        let known = self.shared.scopes.get(name);
+        known.cloned().unwrap_or_default()
     }
 
     pub(super) fn key(&mut self, scheme: &str) -> String {
@@ -151,9 +165,17 @@ impl<'a> Builder<'_, 'a> {
     }
 
     fn secret(&mut self, scheme: &str, role: &str) -> String {
+        self.token(scheme, role, variables::secret(self.about(scheme)))
+    }
+
+    /// Mô tả của cách xác thực thường nói đăng ký app ở đâu.
+    fn client(&mut self, scheme: &str) -> String {
+        self.token(scheme, "clientId", variables::plain("", self.about(scheme)))
+    }
+
+    fn about(&self, scheme: &str) -> &'a str {
         let known = self.api.schemes.iter().find(|one| one.name == scheme);
-        let description = known.map_or("", |one| one.description);
-        self.token(scheme, role, variables::secret(description))
+        known.map_or("", |one| one.description)
     }
 
     fn plain(&mut self, scheme: &str, role: &str) -> String {
@@ -166,6 +188,14 @@ impl<'a> Builder<'_, 'a> {
         let name = self.variables.claim(&owner, role, &suffix, new);
         format!("{{{{{name}}}}}")
     }
+}
+
+fn oauth2<'k>(params: impl IntoIterator<Item = (&'k str, String)>) -> AuthDoc {
+    let place = [
+        ("addTokenTo", "header".to_owned()),
+        ("headerPrefix", "Bearer".to_owned()),
+    ];
+    kind("oauth2", place.into_iter().chain(params))
 }
 
 pub(super) fn kind<'k>(name: &str, params: impl IntoIterator<Item = (&'k str, String)>) -> AuthDoc {

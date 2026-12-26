@@ -4007,6 +4007,7 @@ dependencies = [
  "base64 0.22.1",
  "percent-encoding",
  "quick-xml 0.42.0",
+ "s1post-core",
  "s1post-model",
  "s1post-store",
  "serde",
@@ -4085,6 +4086,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "s1post-oauth"
+version = "0.1.0"
+dependencies = [
+ "base64 0.22.1",
+ "openssl",
+ "percent-encoding",
+ "s1post-core",
+ "s1post-model",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.24",
+ "url",
+]
+
+[[package]]
 name = "s1post-runner"
 version = "0.1.0"
 dependencies = [
@@ -4093,6 +4109,7 @@ dependencies = [
  "bytes",
  "getrandom 0.3.4",
  "http",
+ "jsonpath-rust",
  "mime_guess",
  "percent-encoding",
  "s1post-auth",
@@ -4101,6 +4118,7 @@ dependencies = [
  "s1post-dynamic",
  "s1post-http",
  "s1post-model",
+ "s1post-oauth",
  "s1post-script",
  "s1post-testkit",
  "s1post-webapi",
@@ -4146,6 +4164,7 @@ dependencies = [
  "portable-pty",
  "rusqlite",
  "rustix",
+ "s1post-auth",
  "s1post-cookies",
  "s1post-core",
  "s1post-dynamic",
@@ -4154,6 +4173,7 @@ dependencies = [
  "s1post-inspect",
  "s1post-local",
  "s1post-model",
+ "s1post-oauth",
  "s1post-runner",
  "s1post-script",
  "s1post-spec",

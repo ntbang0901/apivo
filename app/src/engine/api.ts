@@ -39,7 +39,7 @@ window: string | null, } | { "type": "workspaceChanged" } | { "type": "workspace
 /**
  * Phần trăm của chặng này.
  */
-percent: number, } | { "type": "valuesChanged", scopes: Array<string>, } | { "type": "cookiesChanged" } | { "type": "envFilesChanged" } | { "type": "settingsChanged" } | { "type": "historyAdded", entry: HistoryEntry, } | { "type": "historyChanged" } | { "type": "console", entries: Array<ConsoleEntry>, } | { "type": "resync" };
+percent: number, } | { "type": "valuesChanged", scopes: Array<string>, } | { "type": "cookiesChanged" } | { "type": "tokensChanged" } | { "type": "loginChanged", login: LoginView, } | { "type": "envFilesChanged" } | { "type": "settingsChanged" } | { "type": "historyAdded", entry: HistoryEntry, } | { "type": "historyChanged" } | { "type": "console", entries: Array<ConsoleEntry>, } | { "type": "resync" };
 
 export type AppInfo = { version: string, 
 /**
@@ -132,6 +132,33 @@ export type AuthDoc = {
  * `none` là cố ý không xác thực. Muốn lấy của cấp cha thì để cả mục này trống.
  */
 type: string, } & ({ [key in string]: number | string | boolean | Array<JsonValue> | { [key in string]: JsonValue } | null });
+
+/**
+ * Không kèm khóa nào.
+ */
+export type AwsProfileView = { name: string, region: string | null, 
+/**
+ * Phải đăng nhập trên trình duyệt mới có khóa.
+ */
+needsLogin: boolean, 
+/**
+ * Vì sao profile này không dùng được.
+ */
+problem: string | null, };
+
+export type BeginLogin = { 
+/**
+ * Tên do giao diện đặt, để theo dõi và hủy.
+ */
+login: string, 
+/**
+ * Request cần token. Chỉ phần xác thực, chỗ đứng và môi trường của nó được dùng.
+ */
+request: Compose, 
+/**
+ * Ngôn ngữ của trang hiện trên trình duyệt sau khi đăng nhập.
+ */
+language?: string, };
 
 /**
  * Một chỗ người dùng điền trước khi tạo collection.
@@ -498,6 +525,12 @@ place: string, text: string, };
 
 export type DifferenceKind = "added" | "removed" | "changed" | "order";
 
+export type Discover = { request: Compose, 
+/**
+ * Địa chỉ gốc của nhà cung cấp, hoặc cả địa chỉ `.well-known`. Được chứa biến.
+ */
+address: string, };
+
 /**
  * Một phần tử của workspace.
  */
@@ -649,7 +682,7 @@ hint: string | null, };
 /**
  * Loại lỗi, để giao diện biết nên đưa ra nút nào.
  */
-export type FailureKind = "dns" | "connect" | "certificate" | "notTls" | "tls" | "clientCertificate" | "proxy" | "timeout" | "redirects" | "protocol" | "closed" | "bodyTooLarge" | "headersTooLarge" | "url" | "header" | "invalid" | "outsideFile" | "file" | "certificateFile" | "other";
+export type FailureKind = "dns" | "connect" | "certificate" | "notTls" | "tls" | "clientCertificate" | "proxy" | "timeout" | "redirects" | "protocol" | "closed" | "bodyTooLarge" | "headersTooLarge" | "url" | "header" | "invalid" | "outsideFile" | "file" | "certificateFile" | "loginNeeded" | "token" | "other";
 
 /**
  * Một dòng trong bảng: param, header hoặc trường của form.
@@ -921,6 +954,8 @@ ancestors: Array<string>, };
 
 export type JsonValue = number | string | boolean | Array<JsonValue> | { [key in string]: JsonValue } | null;
 
+export type JwtView = { header: JsonValue, claims: JsonValue, };
+
 export type KeepBody = "whole" | "head";
 
 export type KeepHistory = { ids: Array<number>, kept: boolean, };
@@ -996,6 +1031,51 @@ export type LocalValue = { name: string,
  * `null` khi là bí mật, hoặc khi script đã xóa biến.
  */
 value: JsonValue | null, secret: boolean, removed: boolean, };
+
+export type LoginAnswer = { login: string, 
+/**
+ * Cả địa chỉ trên thanh trình duyệt sau khi đăng nhập xong.
+ */
+address: string, };
+
+export type LoginOf = { login: string, };
+
+export type LoginState = "waiting" | "exchanging" | "done" | "failed" | "cancelled";
+
+/**
+ * Việc người dùng phải làm.
+ */
+export type LoginStep = { "type": "browser", 
+/**
+ * Trang đăng nhập phải mở.
+ */
+url: string, 
+/**
+ * Nơi trình duyệt quay về.
+ */
+callback: string, 
+/**
+ * App tự nhận được câu trả lời. Không thì phải bắt ở cửa sổ đăng nhập, hoặc dán tay.
+ */
+listens: boolean, } | { "type": "device", code: string, page: string, 
+/**
+ * Trang đã điền sẵn mã.
+ */
+filledPage: string | null, };
+
+export type LoginView = { 
+/**
+ * Tên do giao diện đặt.
+ */
+id: string, state: LoginState, step: LoginStep | null, 
+/**
+ * Lúc app thôi chờ, mili giây từ 1970.
+ */
+until: number | null, 
+/**
+ * Có câu trả lời bị từ chối nhưng app vẫn chờ.
+ */
+notice: string | null, error: string | null, token: TokenView | null, };
 
 export type Look = { 
 /**
@@ -1186,6 +1266,18 @@ export type PreviewView = { method: string, url: string, headers: Array<PreviewH
  */
 error: string | null, };
 
+export type ProfileStatus = { 
+/**
+ * Khóa phải đổi từ một phiên đăng nhập, chứ không ghi sẵn trong file.
+ */
+needsLogin: boolean, region: string | null, 
+/**
+ * Phiên AWS CLI đã đăng nhập sẵn sống tới lúc nào.
+ */
+cliUntil: number | null, };
+
+export type ProviderView = { authUrl: string | null, tokenUrl: string | null, deviceUrl: string | null, scopes: Array<string>, wantsClientInBody: boolean, };
+
 export type ProxyMode = "system" | "custom" | "off";
 
 export type ProxySettings = { mode: ProxyMode, 
@@ -1356,6 +1448,8 @@ export type RemoveCookies = { slots: Array<CookieSlot>, };
 export type RemoveDraft = { id: string, window?: string, };
 
 export type RemoveItems = { ids: Array<string>, };
+
+export type RemoveTokens = { ids: Array<string>, };
 
 export type RemoveWorkspace = { id: string, 
 /**
@@ -1542,6 +1636,23 @@ restored: number,
  * ID những phần tử đã được sửa hay bị xóa sau khi thay, nên không đụng tới.
  */
 changed: Array<string>, };
+
+export type SampleField = { name: string, value: string, };
+
+export type SampleOf = { request: string, environment?: string, };
+
+/**
+ * Mọi giá trị trông như bí mật đã được che, vì chọn chỗ thì chỉ cần tên.
+ */
+export type SampleView = { 
+/**
+ * `null` khi không nhận được response, xem `error`.
+ */
+status: number | null, error: string | null, 
+/**
+ * `null` khi body không phải JSON hoặc quá lớn.
+ */
+body: JsonValue | null, headers: Array<SampleField>, cookies: Array<SampleField>, };
 
 export type SaveConsole = { path: string, 
 /**
@@ -1832,7 +1943,7 @@ export type SkippedLine = { line: number, reason: string, };
 /**
  * Chỗ code khác với request, hoặc còn thiếu gì đó mới chạy được.
  */
-export type SnippetNote = { "kind": "problem", text: string, } | { "kind": "missing", names: Array<string>, } | { "kind": "secrets", names: Array<string>, } | { "kind": "masked" } | { "kind": "loginMasked", login: string, } | { "kind": "loginUnfilled", login: string, } | { "kind": "loginUnsupported", login: string, } | { "kind": "loginExpires", login: string, } | { "kind": "scripts" } | { "kind": "cookies", names: Array<string>, } | { "kind": "embedded", names: Array<string>, } | { "kind": "unchosen", names: Array<string>, } | { "kind": "files", folder: string, } | { "kind": "gap", gap: Gap, };
+export type SnippetNote = { "kind": "problem", text: string, } | { "kind": "missing", names: Array<string>, } | { "kind": "secrets", names: Array<string>, } | { "kind": "masked" } | { "kind": "loginMasked", login: string, } | { "kind": "loginUnfilled", login: string, } | { "kind": "loginUnsupported", login: string, } | { "kind": "loginFetched", login: string, } | { "kind": "loginExpires", login: string, } | { "kind": "scripts" } | { "kind": "cookies", names: Array<string>, } | { "kind": "embedded", names: Array<string>, } | { "kind": "unchosen", names: Array<string>, } | { "kind": "files", folder: string, } | { "kind": "gap", gap: Gap, };
 
 export type SnippetParams = { request: Compose, target: string, options?: { [key in string]: JsonValue }, 
 /**
@@ -2028,10 +2139,85 @@ export type TlsView = { version: string, cipher: string, alpn: string | null, ve
  */
 certificates: Array<CertificateView>, };
 
+export type TokenDetails = { token: TokenView, 
+/**
+ * Phần đọc được khi token là JWT.
+ */
+access: JwtView | null, idToken: JwtView | null, };
+
+export type TokenFor = { 
+/**
+ * Chỉ phần xác thực, chỗ đứng và môi trường của nó được dùng.
+ */
+request: Compose, };
+
+export type TokenFrom = { "type": "provider", 
+/**
+ * Tên cách lấy như trong file.
+ */
+grant: string, host: string, } | { "type": "request", request: string, } | { "type": "aws", host: string, } | { "type": "unknown" };
+
+export type TokenOf = { id: string, };
+
+/**
+ * Request này có token để gửi chưa. Không gọi mạng.
+ */
+export type TokenStatus = { 
+/**
+ * Cùng cách lấy, cái đang dùng có `active`.
+ */
+tokens: Array<TokenView>, 
+/**
+ * Vì sao chưa lấy token được.
+ */
+problem: string | null, 
+/**
+ * Các biến chưa có giá trị.
+ */
+missing: Array<string>, 
+/**
+ * App tự nghe được câu trả lời ở địa chỉ callback đang điền.
+ */
+listens: boolean, 
+/**
+ * Có khi khóa AWS lấy từ một profile trên máy.
+ */
+profile: ProfileStatus | null, };
+
+/**
+ * Giá trị thật, chỉ xin khi người dùng bấm hiện hoặc sao chép.
+ */
+export type TokenValues = { access: string, idToken: string | null, refresh: string | null, };
+
+/**
+ * Một token trong danh sách. Không kèm giá trị.
+ */
+export type TokenView = { id: string, 
+/**
+ * Đang được dùng cho mọi request có cùng cách lấy token.
+ */
+active: boolean, name: string, from: TokenFrom, 
+/**
+ * Token của ai, khi trong token có ghi.
+ */
+account: string | null, scope: string | null, 
+/**
+ * Mili giây từ 1970.
+ */
+obtainedAt: number, 
+/**
+ * `null` là không rõ.
+ */
+expiresAt: number | null, 
+/**
+ * Lấy được cái mới mà không cần ai đăng nhập.
+ */
+canRefresh: boolean, hasIdToken: boolean, hasRefreshToken: boolean, };
+
 /**
  * Ai gây ra lượt gửi.
  */
-export type TrafficSource = "request" | "login" | "script" | "nested";
+export type TrafficSource = "request" | "login" | "script" | "nested" | "token";
 
 export type Transfer = { ids: Array<string>, 
 /**
@@ -2388,6 +2574,11 @@ export interface Api {
   'item.save': { params: SaveItem; result: Saved };
   'item.tree': { params: ItemId; result: ItemTree };
   'item.undoTransfer': { params: UndoTransfer; result: null };
+  'login.answer': { params: LoginAnswer; result: null };
+  'login.begin': { params: BeginLogin; result: LoginView };
+  'login.cancel': { params: LoginOf; result: boolean };
+  'login.profiles': { params: Nothing; result: Array<AwsProfileView> };
+  'login.sample': { params: SampleOf; result: SampleView };
   'request.cancel': { params: CancelSend; result: boolean };
   'request.preview': { params: Compose; result: PreviewView };
   'request.saveFile': { params: SaveEmbedded; result: null };
@@ -2434,6 +2625,14 @@ export interface Api {
   'terminal.start': { params: StartTerminal; result: TerminalInfo };
   'terminal.write': { params: WriteTerminal; result: null };
   'text.format': { params: FormatText; result: string };
+  'token.details': { params: TokenOf; result: TokenDetails };
+  'token.discover': { params: Discover; result: ProviderView };
+  'token.list': { params: Nothing; result: Array<TokenView> };
+  'token.refresh': { params: TokenOf; result: TokenView };
+  'token.remove': { params: RemoveTokens; result: null };
+  'token.reveal': { params: TokenOf; result: TokenValues };
+  'token.status': { params: TokenFor; result: TokenStatus };
+  'token.use': { params: TokenOf; result: null };
   'trash.list': { params: Nothing; result: Array<TrashItem> };
   'trash.peek': { params: TrashId; result: TrashContent };
   'trash.purge': { params: PurgeItems; result: null };

@@ -4,6 +4,7 @@ mod dump;
 mod folder;
 mod review;
 mod scope;
+mod tokens;
 mod v1;
 
 use s1post_model::{Collection, ModelError, Node, UrlDef};
@@ -69,6 +70,7 @@ fn read_collection(value: &Value, bundle: &mut Bundle) -> Result<(), Unreadable>
     };
     let mut model = model.map_err(unreadable)?;
     settle(&mut model);
+    tokens::hide(&mut model, bundle);
     review::review(&model, bundle);
     bundle.collections.push(collection_from_model(&model));
     Ok(())

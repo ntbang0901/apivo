@@ -106,6 +106,8 @@ pub enum TrafficSource {
     Script,
     /// `pm.execution.runRequest`.
     Nested,
+    /// Bước lấy hoặc làm mới token.
+    Token,
 }
 
 impl TrafficSource {
@@ -122,6 +124,7 @@ impl From<Source> for TrafficSource {
             Source::Login => Self::Login,
             Source::Script => Self::Script,
             Source::Nested => Self::Nested,
+            Source::Token => Self::Token,
         }
     }
 }

@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
-import { beforeEach, expect, test } from 'vitest';
+import { beforeEach, expect, test, vi } from 'vitest';
+import { register } from '@/shell/registry';
 import { blankRequest } from '@/state/blank';
 import { fakeEngine } from '../../../tests/engine';
 import { sendReport } from '../../../tests/report';
@@ -9,6 +10,28 @@ import { Failed } from './Failed';
 beforeEach(() => {
   fakeEngine();
   fillWorld([{ id: 'a', open: true, doc: { kind: 'request', ...blankRequest() } }]);
+});
+
+test('việc phải làm để sửa đứng trước nút gửi lại', () => {
+  const run = vi.fn();
+  register({
+    id: 'test',
+    sendFixes: [
+      {
+        id: 'test',
+        order: 1,
+        steps: (_, { error }) =>
+          error?.kind === 'loginNeeded' ? [{ label: 'Đăng nhập', primary: true, run }] : [],
+      },
+    ],
+  });
+  const error = { kind: 'loginNeeded' as const, code: 'NOT_SENT', message: 'cần', hint: null };
+  render(<Failed id="a" report={sendReport({ state: 'notSent', response: null, error })} />);
+  const [first, second] = screen.getAllByRole('button');
+  expect(first).toHaveTextContent('Đăng nhập');
+  expect(second).toHaveTextContent('Gửi lại');
+  first?.click();
+  expect(run).toHaveBeenCalledOnce();
 });
 
 test('header hỏng thì chỉ sang mục Headers, mã lỗi chỉ hiện một lần', () => {

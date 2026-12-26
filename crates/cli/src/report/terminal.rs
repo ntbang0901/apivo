@@ -110,6 +110,7 @@ impl Terminal {
                 Source::Login => self.sub("đăng nhập "),
                 Source::Script => self.sub("script gửi "),
                 Source::Nested => self.sub("runRequest "),
+                Source::Token => self.sub("lấy token "),
             };
             let now = self.trim.clock.map(|offset| {
                 let now = clock::time_of_day(SystemTime::now(), offset);

@@ -204,8 +204,25 @@ impl Walk<'_, '_> {
         };
         let at = ROOT.key("auth");
         for (name, value) in &auth.params {
-            if auth::is_typed(&auth.kind, name) {
+            if !auth::is_typed(&auth.kind, name) {
+                continue;
+            }
+            if let Some(rows) = value.as_array().filter(|_| auth::is_table(name)) {
+                self.extra_params(at.key(name), rows);
+            } else {
                 self.param(at.key(name), name, value, auth::is_secret(name));
+            }
+        }
+    }
+
+    /// Tham số thêm khi lấy token. Tên do người dùng đặt nên ô nào cần che phải xem từng dòng.
+    fn extra_params(&mut self, at: At<'_>, rows: &[Value]) {
+        for (index, row) in rows.iter().enumerate() {
+            let at = at.index(index);
+            let name = row.get("key").map(value_text).unwrap_or_default();
+            self.named(at.key("key"), &name, &name);
+            if let Some(value) = row.get("value") {
+                self.param(at.key("value"), &name, value, auth::is_secret(&name));
             }
         }
     }

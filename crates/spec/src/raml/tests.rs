@@ -61,8 +61,11 @@ fn libraries_types_traits_and_resource_types_come_together() {
         (auth.kind.as_str(), &auth.params["scope"]),
         ("oauth2", &json!("đọc"))
     );
-    let token = doc.variables.iter().find(|one| one.name == "accessToken");
-    assert_eq!(token.unwrap().description, "Tạo app ở trang nhà phát triển");
+    let client = doc.variables.iter().find(|one| one.name == "clientId");
+    assert_eq!(
+        client.unwrap().description,
+        "Tạo app ở trang nhà phát triển"
+    );
 
     let found = requests(&bundle);
     let [list, add, one, file, old] = &found[..] else {

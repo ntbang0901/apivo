@@ -39,6 +39,12 @@ fn logins([one, two, three]: [&str; 3]) -> Vec<Value> {
         json!({ "type": "apikey", "key": "rieng", "value": one, "in": "query" }),
         json!({ "type": "oauth2", "accessToken": one, "headerPrefix": "Token" }),
         json!({ "type": "oauth2", "accessToken": one, "addTokenTo": "queryParams" }),
+        json!({
+            "type": "oauth2", "grant_type": "password_credentials", "username": "an", "password": one,
+            "accessTokenUrl": "https://a.vn/token", "clientId": "an", "clientSecret": two,
+            "tokenRequestParams": [{ "key": "khóa", "value": three }],
+        }),
+        json!({ "type": "loginRequest", "request": "mất rồi", "path": one, "headerName": "X-Vao" }),
         json!({ "type": "digest", "username": "an", "password": one }),
         json!({ "type": "ntlm", "username": "an", "password": one, "domain": "NHA" }),
         json!({ "type": "awsv4", "accessKey": one, "secretKey": two, "sessionToken": three }),

@@ -187,17 +187,44 @@ async fn what_an_earlier_auth_type_left_behind_is_not_a_result() {
     let mut doc = request("A", "/a");
     doc["auth"] = json!({
         "type": "bearer", "key": "X-Khoa", "value": "khoa-that-1", "username": "that-2",
-        "clientId": "that-3", "token": "{{that_4}}",
+        "oLa": "that-3", "token": "{{that_4}}",
     });
     bench.add(Some(&shop), doc.clone()).await;
     let result = find(&bench, "that", json!({})).await;
     // Ô mà app chưa có chỗ hiện thì vẫn tìm, vì không phải do đổi kiểu mà ra.
-    assert_eq!(places(&result), ["A: /auth/clientId", "A: /auth/token"]);
+    assert_eq!(places(&result), ["A: /auth/oLa", "A: /auth/token"]);
     assert!(!result.to_string().contains("khoa-that"), "{result}");
     doc["auth"] = json!({ "type": "kieu-la", "value": "khoa-that-1" });
     bench.add(Some(&shop), doc).await;
     let result = find(&bench, "khoa-that", json!({})).await;
     assert_eq!(result["items"][0]["hits"][0]["secret"], true);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn extra_token_params_are_found_by_name_and_their_secrets_stay_hidden() {
+    let bench = Bench::new().await;
+    let shop = bench
+        .add(None, json!({ "kind": "collection", "name": "Kho" }))
+        .await;
+    let mut doc = request("A", "/a");
+    doc["auth"] = json!({
+        "type": "oauth2", "grant_type": "tim", "authUrl": "https://tim.vn",
+        "tokenRequestParams": [
+            { "key": "tim", "value": "x", "send_as": "tim" },
+            { "key": "client_secret", "value": "tim-khoa" },
+        ],
+    });
+    bench.add(Some(&shop), doc).await;
+    let result = find(&bench, "tim", json!({})).await;
+    assert_eq!(
+        places(&result),
+        [
+            "A: /auth/authUrl",
+            "A: /auth/tokenRequestParams/0/key",
+            "A: /auth/tokenRequestParams/1/value",
+        ]
+    );
+    assert!(!result.to_string().contains("tim-khoa"), "{result}");
 }
 
 #[tokio::test(flavor = "multi_thread")]

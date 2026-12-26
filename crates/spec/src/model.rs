@@ -110,6 +110,7 @@ pub enum Scheme<'a> {
 pub struct Flow<'a> {
     pub kind: FlowKind,
     pub auth_url: &'a str,
+    pub device_url: &'a str,
     pub token_url: &'a str,
     pub refresh_url: &'a str,
     pub scopes: Vec<&'a str>,

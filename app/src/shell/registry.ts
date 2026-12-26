@@ -1,12 +1,14 @@
 import type { LucideIcon } from 'lucide-react';
 import type { ComponentType } from 'react';
 import type {
+  AuthDoc,
   HistoryEntry,
   Kind,
   SearchHit,
   SearchPlace,
   SendReport,
   TreeNode,
+  VisibleVariable,
 } from '@/engine/api';
 import { addEnglish, type Dictionary } from '@/i18n';
 import { useSession } from '@/state/session';
@@ -173,6 +175,40 @@ export interface PartEditor {
   open: (id: string, pointer: string, options: { preview: boolean }) => string | null;
 }
 
+/** Cách sửa ngay được khi một lần gửi hỏng, hiện thành nút dưới lời báo lỗi. */
+export interface SendFix {
+  id: string;
+  order: number;
+  /** Trả về danh sách trống khi không giúp được với lỗi này. */
+  steps: (
+    id: string,
+    report: SendReport,
+  ) => {
+    label: string;
+    /** Đây là việc phải làm, gửi lại suông thì vẫn hỏng. */
+    primary?: boolean;
+    run: () => void;
+  }[];
+}
+
+export interface AuthPanelProps {
+  auth: AuthDoc;
+  onChange: (auth: AuthDoc) => void;
+  variables: VisibleVariable[];
+  /** Phần tử chứa nơi đang sửa, để tìm biến và cất biến bí mật. */
+  place: string | null;
+}
+
+/** Khung sửa riêng cho một kiểu xác thực, khi vài ô điền chưa đủ. */
+export interface AuthPanel {
+  /** Kiểu xác thực, ví dụ `oauth2`. */
+  id: string;
+  order: number;
+  component: ComponentType<AuthPanelProps>;
+  /** Hiện ở request nhận kiểu này từ cấp trên. */
+  inherited?: ComponentType<{ auth: AuthDoc; place: string | null }>;
+}
+
 /** Nhận file kéo từ ngoài vào bất cứ đâu trong cửa sổ, khi chỗ dưới con trỏ không tự nhận. */
 export interface FileDrop {
   id: string;
@@ -269,6 +305,8 @@ export interface Feature {
   emptyResponses?: ResponsePart[];
   /** Nút nằm cạnh trạng thái của response. */
   responseTools?: ResponsePart[];
+  sendFixes?: SendFix[];
+  authPanels?: AuthPanel[];
   fileDrops?: FileDrop[];
   environmentFacts?: EnvironmentFact[];
   searchPlaces?: SearchPlaceInfo[];

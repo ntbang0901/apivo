@@ -18,6 +18,7 @@ use crate::{
     node_error,
     plan::{ItemInfo, find_next},
     session::Session,
+    tokens::Caller,
     view,
 };
 
@@ -95,7 +96,7 @@ impl ScriptHost {
         let turn = Turn {
             depth: self.turn.depth + 1,
             attempt: 1,
-            ..self.turn
+            ..self.turn.clone()
         };
         Ok(Box::pin(self.session.perform(&steps[at], turn, scopes)).await)
     }
@@ -158,9 +159,27 @@ impl Host for ScriptHost {
             self.send_failed(&def, None, error.to_string());
             node_error::from_url(&def).unwrap_or_else(|| plain(error))
         })?;
+        let caller = Caller {
+            item: &self.item,
+            turn: &self.turn,
+            options: &settings.send,
+            inherits: false,
+        };
+        // Script tự gửi request thì không có phạm vi biến để request đăng nhập ghi vào.
+        let mut scopes = Scopes::default();
+        let authorizing = self
+            .session
+            .authorize(def.auth.clone(), caller, &mut scopes);
+        let auth = match authorizing.await {
+            Ok(authorized) => authorized.auth,
+            Err(error) => {
+                self.send_failed(&def, None, error.to_string());
+                return Err(plain(error));
+            }
+        };
         let signer = self
             .session
-            .signer(def.auth.as_ref())
+            .signer(auth.as_ref())
             .unwrap_or_else(|problem| {
                 self.warn(&problem);
                 None

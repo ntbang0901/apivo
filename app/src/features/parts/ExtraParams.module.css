@@ -1,0 +1,15 @@
+.extras {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.title {
+  color: var(--text-2);
+  font-weight: 600;
+}
+
+.hint {
+  color: var(--text-3);
+  font-size: var(--text-sm);
+}

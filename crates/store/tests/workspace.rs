@@ -501,6 +501,34 @@ fn copies_made_together_point_at_each_other() {
 }
 
 #[test]
+fn a_copied_collection_logs_in_with_its_own_copy_of_the_login_request() {
+    let login = Tree::leaf(request("Đăng nhập"));
+    let auth = |id: &str| {
+        let auth = serde_json::json!({ "type": "loginRequest", "request": id });
+        Some(serde_json::from_value(auth).unwrap())
+    };
+    let shop = Tree {
+        children: vec![login.clone()],
+        ..Tree::leaf(Doc::Collection(CollectionDoc {
+            auth: auth(&login.id),
+            ..CollectionDoc::default()
+        }))
+    };
+    let other = Tree::leaf(Doc::Collection(CollectionDoc {
+        auth: auth("ở nơi khác"),
+        ..CollectionDoc::default()
+    }));
+    let copies = Tree::with_new_ids(&[shop, other]);
+    let target = |tree: &Tree| match tree.doc.as_ref() {
+        Doc::Collection(doc) => doc.auth.clone().unwrap().params["request"].clone(),
+        _ => panic!("không phải collection"),
+    };
+    assert_ne!(copies[0].children[0].id, login.id);
+    assert_eq!(target(&copies[0]), copies[0].children[0].id);
+    assert_eq!(target(&copies[1]), "ở nơi khác");
+}
+
+#[test]
 fn many_items_added_at_once_stand_together_or_not_at_all() {
     let mut shop = Shop::new();
     shop.add(request("đầu"));

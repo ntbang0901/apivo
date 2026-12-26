@@ -1,0 +1,135 @@
+//! Đọc hai file `credentials` và `config` trong một thư mục kiểu `~/.aws`.
+
+use std::path::Path;
+
+use crate::AuthError;
+
+pub(crate) struct Section {
+    pub name: String,
+    /// Tên viết thường.
+    values: Vec<(String, String)>,
+}
+
+impl Section {
+    pub fn get(&self, key: &str) -> Option<&str> {
+        let found = self.values.iter().rfind(|(known, _)| known == key);
+        found
+            .map(|(_, value)| value.as_str())
+            .filter(|value| !value.is_empty())
+    }
+}
+
+pub(crate) struct AwsFiles {
+    /// `credentials` đứng trước `config`. Một profile có thể nằm ở cả hai.
+    pub profiles: Vec<Section>,
+    /// Các mục `[sso-session tên]`.
+    pub sessions: Vec<Section>,
+}
+
+impl AwsFiles {
+    pub fn read(directory: &Path) -> Result<Self, AuthError> {
+        let credentials = read(directory, "credentials", |name| Some(name.to_string()))?;
+        let config = read(directory, "config", |name| {
+            named(name, "profile")
+                // Trong file config chỉ `default` được viết không có chữ `profile`.
+                .or_else(|| (name == "default").then(|| name.to_string()))
+        })?;
+        if credentials.is_none() && config.is_none() {
+            return Err(AuthError::Invalid(format!(
+                "không có file credentials hay config trong {}",
+                directory.display()
+            )));
+        }
+        let sessions = read(directory, "config", |name| named(name, "sso-session"))?;
+        Ok(Self {
+            profiles: credentials.into_iter().chain(config).flatten().collect(),
+            sessions: sessions.unwrap_or_default(),
+        })
+    }
+
+    pub fn names(&self) -> Vec<&str> {
+        let mut names: Vec<&str> = self.profiles.iter().map(|s| s.name.as_str()).collect();
+        names.sort_unstable();
+        names.dedup();
+        names
+    }
+
+    pub fn profile(&self, name: &str) -> Vec<&Section> {
+        self.profiles.iter().filter(|s| s.name == name).collect()
+    }
+}
+
+/// `profile "công ty"` thành `công ty`.
+fn named(section: &str, kind: &str) -> Option<String> {
+    let (first, name) = section.split_once(char::is_whitespace)?;
+    (first == kind).then(|| name.trim().trim_matches(['"', '\'']).to_string())
+}
+
+/// `None` khi không có file. `name` đổi tên trong ngoặc vuông thành tên profile, `None` thì bỏ qua.
+fn read(
+    directory: &Path,
+    file: &str,
+    name: impl Fn(&str) -> Option<String>,
+) -> Result<Option<Vec<Section>>, AuthError> {
+    let path = directory.join(file);
+    let bytes = match std::fs::read(&path) {
+        Ok(bytes) => bytes,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(error) => {
+            return Err(AuthError::Invalid(format!(
+                "không đọc được {}: {error}",
+                path.display()
+            )));
+        }
+    };
+    let text = String::from_utf8_lossy(&bytes);
+    Ok(Some(parse(text.trim_start_matches('\u{feff}'), name)))
+}
+
+fn parse(text: &str, name: impl Fn(&str) -> Option<String>) -> Vec<Section> {
+    let mut sections: Vec<Section> = vec![];
+    let mut skipping = true;
+    let mut nested = false;
+    for line in text.lines() {
+        let trimmed = line.trim();
+        if trimmed.is_empty() || trimmed.starts_with(['#', ';']) {
+            continue;
+        }
+        if let Some(rest) = trimmed.strip_prefix('[') {
+            let inside = rest.split(']').next().unwrap_or(rest).trim();
+            let found = name(inside);
+            skipping = found.is_none();
+            nested = false;
+            sections.extend(found.map(|name| Section {
+                name,
+                values: vec![],
+            }));
+            continue;
+        }
+        let (Some((key, value)), Some(section), false) =
+            (trimmed.split_once('='), sections.last_mut(), skipping)
+        else {
+            continue;
+        };
+        // Dòng thụt vào sau `s3 =` là cài đặt con của s3, không phải của profile.
+        if nested && line.starts_with([' ', '\t']) {
+            continue;
+        }
+        let value = without_comment(value).trim().to_string();
+        nested = value.is_empty();
+        section.values.push((key.trim().to_lowercase(), value));
+    }
+    sections
+}
+
+/// Chú thích cuối dòng phải có khoảng trắng đứng trước, vì secret key có thể chứa `#`.
+fn without_comment(value: &str) -> &str {
+    let mut after_space = false;
+    for (at, letter) in value.char_indices() {
+        if after_space && matches!(letter, '#' | ';') {
+            return &value[..at];
+        }
+        after_space = letter.is_whitespace();
+    }
+    value
+}

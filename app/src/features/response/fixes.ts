@@ -45,6 +45,8 @@ export function fixesFor(id: string, { error }: SendReport): Step[] {
     header: [show(t('Mở Headers'), 'headers')],
     outsideFile: [allowOutside(id)],
     file: [show(t('Mở Body'), 'body')],
+    loginNeeded: [show(t('Mở Xác thực'), 'auth')],
+    token: [show(t('Mở Xác thực'), 'auth')],
   };
   return fixes[error.kind] ?? [];
 }

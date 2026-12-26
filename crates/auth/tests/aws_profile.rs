@@ -3,7 +3,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use s1post_auth::{AwsProfile, load_aws_profile};
+use s1post_auth::{AwsLogin, AwsProfile, AwsSso, list_aws_profiles, load_aws_profile};
 
 /// Thư mục kiểu `~/.aws`, tự xóa khi xong.
 struct Home(PathBuf);
@@ -22,7 +22,17 @@ impl Home {
     }
 
     fn load(&self, profile: &str) -> Result<AwsProfile, String> {
-        load_aws_profile(&self.0, profile).map_err(|error| error.to_string())
+        match load_aws_profile(&self.0, profile).map_err(|error| error.to_string())? {
+            AwsLogin::Keys(keys) => Ok(keys),
+            AwsLogin::Sso(sso) => panic!("{sso:?}"),
+        }
+    }
+
+    fn sso(&self, profile: &str) -> AwsSso {
+        match load_aws_profile(&self.0, profile).unwrap() {
+            AwsLogin::Sso(sso) => sso,
+            AwsLogin::Keys(keys) => panic!("{keys:?}"),
+        }
     }
 }
 
@@ -97,7 +107,7 @@ fn explains_what_is_wrong() {
         ("only-region", "không có đủ aws_access_key_id"),
         ("half", "không có đủ aws_access_key_id"),
         ("role", "role_arn, cách này chưa hỗ trợ"),
-        ("sso", "sso_session, cách này chưa hỗ trợ"),
+        ("sso", "không có mục [sso-session corp]"),
         ("tool", "credential_process, cách này chưa hỗ trợ"),
         ("nope", "đang có: base, half, only-region, role, sso, tool"),
     ] {
@@ -112,6 +122,82 @@ fn explains_what_is_wrong() {
         .unwrap_err()
         .to_string();
     assert!(error.contains("/khong/co"), "{error}");
+}
+
+#[test]
+fn an_sso_profile_says_where_to_log_in() {
+    let config = "[profile mới]\nsso_session = công ty\nsso_account_id = 123\nsso_role_name = Đọc\nregion = ap-southeast-1\n\
+                  [sso-session công ty]\nsso_start_url = https://d-1.awsapps.com/start\nsso_region = us-east-1\n\
+                  [profile cũ]\nsso_start_url = https://d-2.awsapps.com/start\nsso_region = eu-west-1\nsso_account_id = 9\n\
+                  sso_role_name = Quản trị\nendpoint_url = http://localhost:4566\naws_access_key_id = A\naws_secret_access_key = B\n\
+                  [profile thiếu]\nsso_session = công ty\nsso_account_id = 123\n";
+    let home = Home::new("sso", None, Some(config));
+    let new = home.sso("mới");
+    assert_eq!(new.session.as_deref(), Some("công ty"));
+    assert_eq!(new.start_url, "https://d-1.awsapps.com/start");
+    assert_eq!(
+        (&*new.sso_region, new.region.as_deref()),
+        ("us-east-1", Some("ap-southeast-1"))
+    );
+    assert_eq!((&*new.account, &*new.role), ("123", "Đọc"));
+    let old = home.sso("cũ");
+    assert_eq!(
+        (old.session, old.endpoint.as_deref()),
+        (None, Some("http://localhost:4566"))
+    );
+    let error = home.load("thiếu").unwrap_err();
+    assert!(error.contains("thiếu sso_role_name"), "{error}");
+}
+
+#[test]
+fn a_session_of_the_aws_cli_is_shared() {
+    let config = "[profile a]\nsso_start_url = https://d-2.awsapps.com/start\nsso_region = x\nsso_account_id = 9\nsso_role_name = r\n";
+    let home = Home::new("cache", None, Some(config));
+    let sso = home.sso("a");
+    assert_eq!(sso.cli_session(&home.0), None);
+    let cache = home.0.join("sso/cache");
+    fs::create_dir_all(&cache).unwrap();
+    // SHA-1 của start URL, tính bằng `shasum`.
+    let file = cache.join("1d47cd59199f5382ea3263cd651594c6f924286d.json");
+    let save = |text: &str| fs::write(&file, text).unwrap();
+    save(
+        r#"{"startUrl": "https://d-2.awsapps.com/start/", "accessToken": "t", "expiresAt": "2030-01-01T00:00:00Z"}"#,
+    );
+    assert_eq!(
+        sso.cli_session(&home.0),
+        Some(("t".into(), "2030-01-01T00:00:00Z".into()))
+    );
+    save(
+        r#"{"startUrl": "https://khac.awsapps.com/start", "accessToken": "t", "expiresAt": "2030-01-01T00:00:00Z"}"#,
+    );
+    assert_eq!(sso.cli_session(&home.0), None);
+    save("không phải JSON");
+    assert_eq!(sso.cli_session(&home.0), None);
+}
+
+#[test]
+fn lists_every_profile_without_any_key() {
+    let home = Home::new(
+        "list",
+        Some("[default]\naws_access_key_id=A\naws_secret_access_key=B\n"),
+        Some(
+            "[default]\nregion=us-east-1\n[profile role]\nrole_arn=x\n[profile sso]\nsso_start_url=https://a.vn\nsso_region=r\nsso_account_id=1\nsso_role_name=x\n[sso-session không phải profile]\n",
+        ),
+    );
+    let listed = list_aws_profiles(&home.0).unwrap();
+    let names: Vec<_> = listed
+        .iter()
+        .map(|one| (&*one.name, one.needs_login, one.problem.is_some()))
+        .collect();
+    assert_eq!(
+        names,
+        [
+            ("default", false, false),
+            ("role", false, true),
+            ("sso", true, false)
+        ]
+    );
+    assert_eq!(listed[0].region.as_deref(), Some("us-east-1"));
 }
 
 #[test]
