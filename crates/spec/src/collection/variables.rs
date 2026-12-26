@@ -36,6 +36,13 @@ impl Variables {
         }
     }
 
+    /// Giá trị hiện có, trống khi chưa có.
+    pub fn text(&self, name: &str) -> &str {
+        let one = self.list.iter().find(|one| one.name == name);
+        let value = one.and_then(|one| one.value.as_ref()?.as_str());
+        value.unwrap_or_default()
+    }
+
     pub fn take(&mut self) -> Vec<VariableDoc> {
         std::mem::take(&mut self.list)
     }

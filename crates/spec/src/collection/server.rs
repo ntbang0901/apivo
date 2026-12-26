@@ -18,7 +18,9 @@ impl<'a> Builder<'_, 'a> {
         }
         let first = &servers[0];
         let url = self.whole(&first.url);
-        if url.starts_with(NOWHERE) && !first.url.contains("://") {
+        let is_nowhere = url.starts_with(NOWHERE) && !first.url.contains("://");
+        // Đặc tả chỉ có webhook thì không request nào dùng tới biến này.
+        if is_nowhere && !self.api.operations.is_empty() {
             self.notes.add(
                 "",
                 "Đặc tả không ghi máy chủ nằm ở đâu. Sửa biến baseUrl của collection thành địa chỉ \
@@ -117,31 +119,65 @@ impl<'a> Builder<'_, 'a> {
     }
 
     /// Ghép địa chỉ tương đối với nơi đã tải đặc tả về.
-    pub(super) fn whole(&self, address: &str) -> String {
+    fn whole(&self, address: &str) -> String {
         let address = address.trim();
-        let is_whole = address.contains("://") || address.starts_with('{');
-        if is_whole || address.starts_with("//") {
-            return match address.strip_prefix("//") {
-                Some(rest) => format!("https://{rest}"),
-                None => address.to_owned(),
-            };
-        }
-        let head = address.split(['/', ':']).next().unwrap_or_default();
-        if head == "localhost" {
-            return format!("http://{address}");
-        }
-        // Quên ghi `https://` là lỗi hay gặp.
-        if head.contains('.') && !head.starts_with('.') {
-            return format!("https://{address}");
+        if let Some(whole) = with_host(address) {
+            return whole;
         }
         let from = self.schemas.refs.files.address();
         let from = from.and_then(|from| url::Url::parse(from).ok());
         match from.and_then(|from| from.join(address).ok()) {
             // Thư viện mã hóa `{tên}` thành `%7Btên%7D`.
             Some(url) => url.to_string().replace("%7B", "{").replace("%7D", "}"),
-            None => format!("{NOWHERE}/{}", address.trim_start_matches(['/', '.'])),
+            None => format!("{NOWHERE}/{}", without_dots(address)),
         }
     }
+
+    /// Địa chỉ tương đối ở ngoài mục `servers`, như nơi lấy token, tính từ máy chủ của API chứ không từ
+    /// chỗ đặt đặc tả. Viết bằng biến khi được, để đổi môi trường thì nó đổi theo.
+    pub(super) fn beside_server(&self, address: &str) -> String {
+        let address = address.trim();
+        if let Some(whole) = with_host(address) {
+            return whole;
+        }
+        let base = self.variables.text("baseUrl");
+        let host = base.find("://").map_or(0, |at| at + 3);
+        let path = base[host..].find('/').map(|at| host + at);
+        let rest = without_dots(address);
+        match path.filter(|_| address.starts_with(['/', '.'])) {
+            Some(path) if !address.starts_with("./") => format!("{}/{rest}", &base[..path]),
+            _ => format!("{{{{baseUrl}}}}/{rest}"),
+        }
+    }
+}
+
+/// Địa chỉ đầy đủ, khi nó có ghi máy chủ.
+fn with_host(address: &str) -> Option<String> {
+    if let Some(rest) = address.strip_prefix("//") {
+        return Some(format!("https://{rest}"));
+    }
+    if address.contains("://") || address.starts_with('{') {
+        return Some(address.to_owned());
+    }
+    let head = address.split(['/', ':']).next().unwrap_or_default();
+    if head == "localhost" {
+        return Some(format!("http://{address}"));
+    }
+    // Quên ghi `https://` là lỗi hay gặp.
+    let is_host = head.contains('.') && !head.starts_with('.');
+    is_host.then(|| format!("https://{address}"))
+}
+
+/// Bỏ các đoạn `/`, `./` và `../` ở đầu.
+fn without_dots(path: &str) -> &str {
+    let mut rest = path;
+    while let Some(next) = ["/", "./", "../"]
+        .iter()
+        .find_map(|start| rest.strip_prefix(start))
+    {
+        rest = next;
+    }
+    rest
 }
 
 /// Phần trước, tên trong ngoặc, phần sau.

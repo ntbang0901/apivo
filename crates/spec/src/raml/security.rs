@@ -5,7 +5,12 @@ impl Converter<'_> {
     pub(super) fn all_security(&mut self, at: At) -> Node {
         let mut entries = vec![];
         for (name, node) in self.security.clone() {
-            entries.push((name.into(), scheme(&node)));
+            let mut scheme = scheme(&node);
+            if let (Value::Map(entries), Some(text)) = (&mut scheme.value, node.get("description"))
+            {
+                entries.push(("description".into(), text.clone()));
+            }
+            entries.push((name.into(), scheme));
         }
         Node::new(at, Value::Map(entries))
     }

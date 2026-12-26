@@ -47,7 +47,7 @@ impl<'a> Builder<'_, 'a> {
                     format!(
                         "Cách xác thực {name} dùng OpenID Connect, thông tin ở {}. Lấy token rồi điền \
                          vào biến của collection",
-                        self.whole(url)
+                        self.beside_server(url)
                     ),
                 );
                 kind("bearer", [("token", self.secret(name, "token"))])
@@ -123,7 +123,7 @@ impl<'a> Builder<'_, 'a> {
             ("refreshTokenUrl", flow.refresh_url),
         ] {
             if !url.is_empty() {
-                params.push((key, self.whole(url)));
+                params.push((key, self.beside_server(url)));
             }
         }
         params.push(("clientId", self.plain(name, "clientId")));
@@ -151,7 +151,9 @@ impl<'a> Builder<'_, 'a> {
     }
 
     fn secret(&mut self, scheme: &str, role: &str) -> String {
-        self.token(scheme, role, variables::secret(""))
+        let known = self.api.schemes.iter().find(|one| one.name == scheme);
+        let description = known.map_or("", |one| one.description);
+        self.token(scheme, role, variables::secret(description))
     }
 
     fn plain(&mut self, scheme: &str, role: &str) -> String {

@@ -65,7 +65,7 @@ fn each_kind_of_scheme_is_understood() {
             json!({
                 "type": "oauth2", "accessToken": "{{accessToken}}", "addTokenTo": "header",
                 "headerPrefix": "Bearer", "grant_type": "client_credentials",
-                "accessTokenUrl": "http://localhost/token", "clientId": "{{clientId}}",
+                "accessTokenUrl": "https://a.vn/token", "clientId": "{{clientId}}",
                 "clientSecret": "{{clientSecret}}", "scope": "đọc",
             }),
             vec!["accessToken", "clientSecret"],
@@ -116,6 +116,43 @@ fn two_flows_of_one_token_are_not_two_keys() {
     let bundle = with_security(schemes, json!([{ "a": [], "b": [] }]), &[Value::Null]);
     assert_eq!(auth(&collection(&bundle).auth)["type"], "oauth2");
     assert!(notes(&bundle).is_empty());
+}
+
+#[test]
+fn the_token_address_is_found_from_the_server_of_the_api() {
+    for (server, url, expected) in [
+        ("https://a.vn/v1", "/token", "https://a.vn/token"),
+        ("https://a.vn/v1", "./token", "{{baseUrl}}/token"),
+        ("https://a.vn/v1", "token", "{{baseUrl}}/token"),
+        (
+            "https://a.vn",
+            "/.well-known/x",
+            "{{baseUrl}}/.well-known/x",
+        ),
+        ("https://a.vn", "https://b.vn/t", "https://b.vn/t"),
+        ("https://a.vn", "b.vn/t", "https://b.vn/t"),
+    ] {
+        let bundle = import_json(
+            json!({
+                "openapi": "3.0.3", "servers": [{ "url": server }],
+                "components": { "securitySchemes": { "o": {
+                    "type": "oauth2", "flows": { "clientCredentials": { "tokenUrl": url, "scopes": {} } },
+                } } },
+                "security": [{ "o": [] }], "paths": { "/a": { "get": {} } },
+            }),
+            json!({}),
+        );
+        assert_eq!(auth(&collection(&bundle).auth)["accessTokenUrl"], expected);
+    }
+}
+
+#[test]
+fn the_secret_says_where_to_get_it() {
+    let scheme =
+        json!({ "type": "http", "scheme": "bearer", "description": "Xin ở trang tài khoản" });
+    let bundle = with_security(json!({ "s": scheme }), json!([{ "s": [] }]), &[Value::Null]);
+    let token = collection(&bundle).variables.iter().find(|one| one.secret);
+    assert_eq!(token.unwrap().description, "Xin ở trang tài khoản");
 }
 
 #[test]
