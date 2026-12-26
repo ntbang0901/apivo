@@ -654,3 +654,26 @@ async fn a_run_is_compared_within_its_environment_first() {
     // Chưa từng chạy ở môi trường này thì lần gần nhất vẫn còn hơn không có gì.
     assert_eq!(compared(&runs[1]).await, runs[0]);
 }
+
+#[tokio::test]
+async fn tens_of_thousands_of_broken_places_start_again_at_once() {
+    let server = Server::start();
+    let bench = Bench::new().await;
+    let shop = stuck(&bench, &server, request("Nhanh", server.url("/nhanh"))).await;
+    let slow = bench.node(&shop).await["children"][1].clone();
+    let only: Vec<Value> = (0..50_000)
+        .map(|iteration| json!({ "item": slow, "iteration": iteration }))
+        .collect();
+    let params = json!({ "targets": [shop], "config": { "iterations": 50_000 }, "only": only });
+    let clock = std::time::Instant::now();
+    let entry = bench.call("run.start", params).await;
+    assert!(
+        clock.elapsed() < Duration::from_secs(3),
+        "{:?}",
+        clock.elapsed()
+    );
+    assert_eq!(entry["counts"]["planned"], 50_000);
+    let mut events = bench.app.events();
+    bench.call("run.stop", json!({ "run": entry["id"] })).await;
+    ended(&mut events).await;
+}

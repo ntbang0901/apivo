@@ -1,6 +1,10 @@
 //! Chuẩn bị một lần chạy. Có gì sai thì báo ngay ở đây, trước khi gửi request nào.
 
-use std::{collections::HashMap, sync::Arc, time::Duration};
+use std::{
+    collections::{BTreeMap, HashMap, HashSet},
+    sync::Arc,
+    time::Duration,
+};
 
 use s1post_cookies::Jar;
 use s1post_core::Scope;
@@ -153,23 +157,17 @@ pub(super) async fn start(ctx: Ctx, params: StartRun) -> Result<RunEntry, ApiErr
 
 /// Gom các chỗ cần chạy theo vòng, vòng trước đứng trước.
 fn laps(leg: &Leg, only: &[RunPick]) -> Vec<Pick> {
-    let mut found: Vec<Pick> = vec![];
-    for pick in only {
-        if !leg.picks.iter().any(|own| own.id == pick.item) {
-            continue;
-        }
-        let known = found.iter_mut().find(|lap| lap.iteration == pick.iteration);
-        match known {
-            Some(lap) if lap.items.contains(&pick.item) => {}
-            Some(lap) => lap.items.push(pick.item.clone()),
-            None => found.push(Pick {
-                iteration: pick.iteration,
-                items: vec![pick.item.clone()],
-            }),
+    let own: HashSet<&str> = leg.picks.iter().map(|own| own.id.as_str()).collect();
+    let mut seen = HashSet::new();
+    let mut laps: BTreeMap<u32, Vec<String>> = BTreeMap::new();
+    for RunPick { item, iteration } in only {
+        if own.contains(item.as_str()) && seen.insert((iteration, item)) {
+            laps.entry(*iteration).or_default().push(item.clone());
         }
     }
-    found.sort_by_key(|lap| lap.iteration);
-    found
+    laps.into_iter()
+        .map(|(iteration, items)| Pick { iteration, items })
+        .collect()
 }
 
 fn stage(
