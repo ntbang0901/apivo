@@ -23,6 +23,7 @@ s1post-http = { path = "crates/http" }
 s1post-inspect = { path = "crates/inspect" }
 s1post-local = { path = "crates/local" }
 s1post-model = { path = "crates/model" }
+s1post-monitor = { path = "crates/monitor" }
 s1post-oauth = { path = "crates/oauth" }
 s1post-report = { path = "crates/report" }
 s1post-runner = { path = "crates/runner" }
@@ -37,8 +38,12 @@ s1post-webapi = { path = "crates/webapi" }
 async-trait = "0.1"
 base64 = "0.22"
 bytes = "1"
+chrono = { version = "0.4.46", default-features = false, features = ["clock"] }
+chrono-tz = "0.10.4"
+croner = "3.0.1"
 encoding_rs = "0.8"
 futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }
+iana-time-zone = "0.1.65"
 icu_normalizer = { version = "2", default-features = false, features = ["compiled_data"] }
 icu_properties = { version = "2", default-features = false, features = ["compiled_data"] }
 jaq-core = "3.1"
@@ -47,13 +52,15 @@ jaq-std = "3.0"
 jsonpath-rust = "1.0"
 notify = "9.0.0"
 notify-debouncer-full = "0.8"
+objc2 = "0.6.5"
+objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSObject", "NSProcessInfo", "NSString"] }
 openssl = { version = "0.10.83", features = ["vendored"] }
 percent-encoding = "2"
 portable-pty = "0.9"
 quick-xml = "0.42"
 rquickjs = "0.15"
 rusqlite = { version = "0.44", features = ["bundled"] }
-rustix = { version = "1.1", default-features = false, features = ["fs", "std"] }
+rustix = { version = "1.1", default-features = false, features = ["fs", "process", "std"] }
 serde = { version = "1", features = ["derive"] }
 serde-saphyr = "3.1"
 serde_json = { version = "1", features = ["float_roundtrip", "preserve_order"] }
