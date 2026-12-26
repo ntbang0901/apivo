@@ -1,0 +1,116 @@
+=== get
+import Foundation
+
+var request = URLRequest(url: URL(string: "https://api.example.com/t%C3%ACm?q=a%20b&x%5B%5D=1&t=%F0%9F%99%82")!)
+request.httpMethod = "GET"
+
+let (data, _) = try await URLSession.shared.data(for: request)
+print(String(decoding: data, as: UTF8.self))
+=== headers
+import Foundation
+
+var request = URLRequest(url: URL(string: "{{base}}/users/{{id}}")!)
+request.httpMethod = "GET"
+request.setValue("một, it's \"two\"", forHTTPHeaderField: "X-Tag")
+request.setValue("", forHTTPHeaderField: "X-Empty")
+request.setValue("Bearer {{token}}", forHTTPHeaderField: "Authorization")
+
+let (data, _) = try await URLSession.shared.data(for: request)
+print(String(decoding: data, as: UTF8.self))
+--- HeaderLetters
+=== json
+import Foundation
+
+var request = URLRequest(url: URL(string: "https://api.example.com/t%C3%ACm?q=a%20b&x%5B%5D=1&t=%F0%9F%99%82")!)
+request.httpMethod = "POST"
+request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+request.httpBody = Data("""
+{
+  "tên": "Bún 'chả' `Hà Nội` 🙂",
+  "giá": 9007199254740993,
+  "mẫu": "${a} #{b} %s \\\\ \\n"
+}
+""".utf8)
+
+let (data, _) = try await URLSession.shared.data(for: request)
+print(String(decoding: data, as: UTF8.self))
+=== form
+import Foundation
+
+var request = URLRequest(url: URL(string: "https://api.example.com/t%C3%ACm?q=a%20b&x%5B%5D=1&t=%F0%9F%99%82")!)
+request.httpMethod = "POST"
+request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
+request.httpBody = Data("m%C3%B3n=ph%E1%BB%9F%20%26%20b%C3%BAn&m%C3%B3n=%40ch%C3%A8%3D1&kh%C3%B3a={{token}}&=".utf8)
+
+let (data, _) = try await URLSession.shared.data(for: request)
+print(String(decoding: data, as: UTF8.self))
+=== multipart
+import Foundation
+
+var request = URLRequest(url: URL(string: "https://api.example.com/t%C3%ACm?q=a%20b&x%5B%5D=1&t=%F0%9F%99%82")!)
+request.httpMethod = "POST"
+request.setValue("multipart/form-data; boundary=----s1postForm8fK2pQx7Lz", forHTTPHeaderField: "Content-Type")
+
+var body = Data()
+body.append(Data("------s1postForm8fK2pQx7Lz\r\n".utf8))
+body.append(Data("Content-Disposition: form-data; name=\"tên\"\r\n".utf8))
+body.append(Data("\r\n".utf8))
+body.append(Data("Nguyễn; \"An\"\r\n".utf8))
+body.append(Data("------s1postForm8fK2pQx7Lz\r\n".utf8))
+body.append(Data("Content-Disposition: form-data; name=\"json\"\r\n".utf8))
+body.append(Data("Content-Type: application/json\r\n".utf8))
+body.append(Data("\r\n".utf8))
+body.append(Data("{\"a\": 1}\r\n".utf8))
+body.append(Data("------s1postForm8fK2pQx7Lz\r\n".utf8))
+body.append(Data("Content-Disposition: form-data; name=\"ảnh\"; filename=\"con mèo.png\"\r\n".utf8))
+body.append(Data("Content-Type: image/png\r\n".utf8))
+body.append(Data("\r\n".utf8))
+body.append(try Data(contentsOf: URL(fileURLWithPath: "ảnh/con mèo.png")))
+body.append(Data("\r\n".utf8))
+body.append(Data("------s1postForm8fK2pQx7Lz--\r\n".utf8))
+request.httpBody = body
+
+let (data, _) = try await URLSession.shared.data(for: request)
+print(String(decoding: data, as: UTF8.self))
+=== file
+import Foundation
+
+var request = URLRequest(url: URL(string: "https://api.example.com/t%C3%ACm?q=a%20b&x%5B%5D=1&t=%F0%9F%99%82")!)
+request.httpMethod = "PUT"
+request.setValue("application/octet-stream", forHTTPHeaderField: "Content-Type")
+request.httpBody = try Data(contentsOf: URL(fileURLWithPath: "dữ liệu/a.bin"))
+
+let (data, _) = try await URLSession.shared.data(for: request)
+print(String(decoding: data, as: UTF8.self))
+=== login and limits
+import Foundation
+
+var request = URLRequest(url: URL(string: "https://api.example.com/t%C3%ACm?q=a%20b&x%5B%5D=1&t=%F0%9F%99%82")!)
+request.httpMethod = "DELETE"
+request.setValue("Basic " + Data("an:mật'khẩu".utf8).base64EncodedString(), forHTTPHeaderField: "Authorization")
+request.timeoutInterval = 1.5
+
+let (data, _) = try await URLSession.shared.data(for: request)
+print(String(decoding: data, as: UTF8.self))
+--- AlwaysRedirects
+--- Insecure
+=== header letters
+import Foundation
+
+var request = URLRequest(url: URL(string: "https://api.example.com/t%C3%ACm?q=a%20b&x%5B%5D=1&t=%F0%9F%99%82")!)
+request.httpMethod = "GET"
+request.setValue("Phở {{món}}", forHTTPHeaderField: "X-Tên")
+request.setValue("{{món}}", forHTTPHeaderField: "X-Hai")
+
+let (data, _) = try await URLSession.shared.data(for: request)
+print(String(decoding: data, as: UTF8.self))
+--- HeaderLetters
+=== own method
+import Foundation
+
+var request = URLRequest(url: URL(string: "https://api.example.com/t%C3%ACm?q=a%20b&x%5B%5D=1&t=%F0%9F%99%82")!)
+request.httpMethod = "PURGE"
+request.httpBody = Data("xin chào".utf8)
+
+let (data, _) = try await URLSession.shared.data(for: request)
+print(String(decoding: data, as: UTF8.self))

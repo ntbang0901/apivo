@@ -1,0 +1,143 @@
+=== get
+import 'package:http/http.dart' as http;
+
+Future<void> main() async {
+  final request = http.Request('GET', Uri.parse('https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82'));
+
+  final client = http.Client();
+  final response = await client.send(request);
+  print(await response.stream.bytesToString());
+  client.close();
+}
+=== headers
+import 'package:http/http.dart' as http;
+
+Future<void> main() async {
+  final request = http.Request('GET', Uri.parse('{{base}}/users/{{id}}'));
+  request.headers.addAll({
+    'X-Tag': 'một, it\'s "two"',
+    'X-Empty': '',
+    'Authorization': 'Bearer {{token}}'
+  });
+
+  final client = http.Client();
+  final response = await client.send(request);
+  print(await response.stream.bytesToString());
+  client.close();
+}
+--- HeaderLetters
+=== json
+import 'dart:convert';
+import 'package:http/http.dart' as http;
+
+Future<void> main() async {
+  final request = http.Request('POST', Uri.parse('https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82'));
+  request.headers.addAll({
+    'Content-Type': 'application/json'
+  });
+  request.bodyBytes = utf8.encode('{\n'
+    '  "tên": "Bún \'chả\' `Hà Nội` 🙂",\n'
+    '  "giá": 9007199254740993,\n'
+    '  "mẫu": "\${a} #{b} %s \\\\ \\n"\n'
+    '}');
+
+  final client = http.Client();
+  final response = await client.send(request);
+  print(await response.stream.bytesToString());
+  client.close();
+}
+=== form
+import 'dart:convert';
+import 'package:http/http.dart' as http;
+
+Future<void> main() async {
+  final request = http.Request('POST', Uri.parse('https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82'));
+  request.headers.addAll({
+    'Content-Type': 'application/x-www-form-urlencoded'
+  });
+  request.bodyBytes = utf8.encode('m%C3%B3n=ph%E1%BB%9F%20%26%20b%C3%BAn&m%C3%B3n=%40ch%C3%A8%3D1&kh%C3%B3a={{token}}&=');
+
+  final client = http.Client();
+  final response = await client.send(request);
+  print(await response.stream.bytesToString());
+  client.close();
+}
+=== multipart
+import 'package:http/http.dart' as http;
+import 'package:http_parser/http_parser.dart';
+
+Future<void> main() async {
+  final request = http.MultipartRequest('POST', Uri.parse('https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82'));
+  request.fields['tên'] = 'Nguyễn; "An"';
+  request.files.add(http.MultipartFile.fromString('json', '{"a": 1}', contentType: MediaType.parse('application/json')));
+  request.files.add(await http.MultipartFile.fromPath('ảnh', 'ảnh/con mèo.png', filename: 'con mèo.png', contentType: MediaType.parse('image/png')));
+
+  final client = http.Client();
+  final response = await client.send(request);
+  print(await response.stream.bytesToString());
+  client.close();
+}
+=== file
+import 'dart:io';
+import 'package:http/http.dart' as http;
+
+Future<void> main() async {
+  final request = http.Request('PUT', Uri.parse('https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82'));
+  request.headers.addAll({
+    'Content-Type': 'application/octet-stream'
+  });
+  request.bodyBytes = await File('dữ liệu/a.bin').readAsBytes();
+
+  final client = http.Client();
+  final response = await client.send(request);
+  print(await response.stream.bytesToString());
+  client.close();
+}
+=== login and limits
+import 'dart:convert';
+import 'dart:io';
+import 'package:http/http.dart' as http;
+import 'package:http/io_client.dart';
+
+Future<void> main() async {
+  final request = http.Request('DELETE', Uri.parse('https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82'));
+  request.headers.addAll({
+    'Authorization': 'Basic ' + base64Encode(utf8.encode('an:mật\'khẩu'))
+  });
+  request.followRedirects = false;
+
+  final client = IOClient(HttpClient()..badCertificateCallback = (_, __, ___) => true);
+  final response = await client.send(request).timeout(const Duration(milliseconds: 1500));
+  print(await response.stream.bytesToString());
+  client.close();
+}
+--- Http2
+=== header letters
+import 'package:http/http.dart' as http;
+
+Future<void> main() async {
+  final request = http.Request('GET', Uri.parse('https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82'));
+  request.headers.addAll({
+    'X-Tên': 'Phở {{món}}',
+    'X-Hai': '{{món}}'
+  });
+
+  final client = http.Client();
+  final response = await client.send(request);
+  print(await response.stream.bytesToString());
+  client.close();
+}
+--- HeaderLetters
+=== own method
+import 'dart:convert';
+import 'package:http/http.dart' as http;
+
+Future<void> main() async {
+  final request = http.Request('PURGE', Uri.parse('https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82'));
+  request.bodyBytes = utf8.encode('xin chào');
+
+  final client = http.Client();
+  final response = await client.send(request);
+  print(await response.stream.bytesToString());
+  client.close();
+}

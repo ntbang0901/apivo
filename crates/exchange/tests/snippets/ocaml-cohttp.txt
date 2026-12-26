@@ -1,0 +1,140 @@
+=== get
+open Lwt.Syntax
+
+let main () =
+  let uri = Uri.of_string "https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82" in
+  let headers = Cohttp.Header.init () in
+  let* _, reply = Cohttp_lwt_unix.Client.call ~headers `GET uri in
+  let* text = Cohttp_lwt.Body.to_string reply in
+  Lwt_io.printl text
+
+let () = Lwt_main.run (main ())
+--- Redirects
+=== headers
+open Lwt.Syntax
+
+let main () =
+  let uri = Uri.of_string "{{base}}/users/{{id}}" in
+  let headers = Cohttp.Header.of_list [
+    ("X-Tag", "một");
+    ("X-Tag", {body|it's "two"|body});
+    ("X-Empty", "");
+    ("Authorization", "Bearer {{token}}");
+  ] in
+  let* _, reply = Cohttp_lwt_unix.Client.call ~headers `GET uri in
+  let* text = Cohttp_lwt.Body.to_string reply in
+  Lwt_io.printl text
+
+let () = Lwt_main.run (main ())
+--- Redirects
+=== json
+open Lwt.Syntax
+
+let main () =
+  let uri = Uri.of_string "https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82" in
+  let headers = Cohttp.Header.of_list [
+    ("Content-Type", "application/json");
+  ] in
+  let body = Cohttp_lwt.Body.of_string {body|{
+  "tên": "Bún 'chả' `Hà Nội` 🙂",
+  "giá": 9007199254740993,
+  "mẫu": "${a} #{b} %s \\ \n"
+}|body} in
+  let* _, reply = Cohttp_lwt_unix.Client.call ~headers ~body `POST uri in
+  let* text = Cohttp_lwt.Body.to_string reply in
+  Lwt_io.printl text
+
+let () = Lwt_main.run (main ())
+--- Redirects
+=== form
+open Lwt.Syntax
+
+let main () =
+  let uri = Uri.of_string "https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82" in
+  let headers = Cohttp.Header.of_list [
+    ("Content-Type", "application/x-www-form-urlencoded");
+  ] in
+  let body = Cohttp_lwt.Body.of_string "m%C3%B3n=ph%E1%BB%9F%20%26%20b%C3%BAn&m%C3%B3n=%40ch%C3%A8%3D1&kh%C3%B3a={{token}}&=" in
+  let* _, reply = Cohttp_lwt_unix.Client.call ~headers ~body `POST uri in
+  let* text = Cohttp_lwt.Body.to_string reply in
+  Lwt_io.printl text
+
+let () = Lwt_main.run (main ())
+--- Redirects
+=== multipart
+open Lwt.Syntax
+
+let main () =
+  let uri = Uri.of_string "https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82" in
+  let headers = Cohttp.Header.of_list [
+    ("Content-Type", "multipart/form-data; boundary=----s1postForm8fK2pQx7Lz");
+  ] in
+  let content = String.concat "" [
+    "------s1postForm8fK2pQx7Lz\r\nContent-Disposition: form-data; name=\"tên\"\r\n\r\nNguyễn; \"An\"\r\n------s1postForm8fK2pQx7Lz\r\nContent-Disposition: form-data; name=\"json\"\r\nContent-Type: application/json\r\n\r\n{\"a\": 1}\r\n------s1postForm8fK2pQx7Lz\r\nContent-Disposition: form-data; name=\"ảnh\"; filename=\"con mèo.png\"\r\nContent-Type: image/png\r\n\r\n";
+    In_channel.with_open_bin "ảnh/con mèo.png" In_channel.input_all;
+    "\r\n------s1postForm8fK2pQx7Lz--\r\n";
+  ] in
+  let body = Cohttp_lwt.Body.of_string content in
+  let* _, reply = Cohttp_lwt_unix.Client.call ~headers ~body `POST uri in
+  let* text = Cohttp_lwt.Body.to_string reply in
+  Lwt_io.printl text
+
+let () = Lwt_main.run (main ())
+--- Redirects
+=== file
+open Lwt.Syntax
+
+let main () =
+  let uri = Uri.of_string "https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82" in
+  let headers = Cohttp.Header.of_list [
+    ("Content-Type", "application/octet-stream");
+  ] in
+  let body = Cohttp_lwt.Body.of_string (In_channel.with_open_bin "dữ liệu/a.bin" In_channel.input_all) in
+  let* _, reply = Cohttp_lwt_unix.Client.call ~headers ~body `PUT uri in
+  let* text = Cohttp_lwt.Body.to_string reply in
+  Lwt_io.printl text
+
+let () = Lwt_main.run (main ())
+--- Redirects
+=== login and limits
+open Lwt.Syntax
+
+let main () =
+  let uri = Uri.of_string "https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82" in
+  let headers = Cohttp.Header.init () in
+  let headers = Cohttp.Header.add_authorization headers (`Basic ("an", "mật'khẩu")) in
+  let* _, reply = Cohttp_lwt_unix.Client.call ~headers `DELETE uri in
+  let* text = Cohttp_lwt.Body.to_string reply in
+  Lwt_io.printl text
+
+let () = Lwt_main.run (Lwt_unix.with_timeout 1.5 main)
+--- Insecure
+--- Http2
+=== header letters
+open Lwt.Syntax
+
+let main () =
+  let uri = Uri.of_string "https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82" in
+  let headers = Cohttp.Header.of_list [
+    ("X-Tên", "Phở {{món}}");
+    ("X-Hai", "{{món}}");
+  ] in
+  let* _, reply = Cohttp_lwt_unix.Client.call ~headers `GET uri in
+  let* text = Cohttp_lwt.Body.to_string reply in
+  Lwt_io.printl text
+
+let () = Lwt_main.run (main ())
+--- Redirects
+=== own method
+open Lwt.Syntax
+
+let main () =
+  let uri = Uri.of_string "https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82" in
+  let headers = Cohttp.Header.init () in
+  let body = Cohttp_lwt.Body.of_string "xin chào" in
+  let* _, reply = Cohttp_lwt_unix.Client.call ~headers ~body (`Other "PURGE") uri in
+  let* text = Cohttp_lwt.Body.to_string reply in
+  Lwt_io.printl text
+
+let () = Lwt_main.run (main ())
+--- Redirects

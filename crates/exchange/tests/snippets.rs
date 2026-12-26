@@ -272,6 +272,32 @@ fn indentation_follows_the_choice() {
 }
 
 #[test]
+fn a_program_frame_can_be_left_out() {
+    let Value::Object(values) = json!({ "frame": false }) else {
+        panic!()
+    };
+    for (id, frame) in [
+        ("go", "func main"),
+        ("java-okhttp", "class Main"),
+        ("kotlin-okhttp", "fun main"),
+        ("c-libcurl", "int main"),
+        ("csharp-httpclient", "class Program"),
+        ("objc-nsurlsession", "int main"),
+    ] {
+        let target = target(id).unwrap();
+        assert!(
+            target.write(&base(), &Map::new()).code.contains(frame),
+            "{id}"
+        );
+        let short = target.write(&base(), &values).code;
+        assert!(
+            !short.contains(frame) && !short.starts_with([' ', '\t']),
+            "{id}: {short}"
+        );
+    }
+}
+
+#[test]
 fn what_a_library_cannot_do_is_reported() {
     let request = SnippetRequest {
         verify_tls: false,

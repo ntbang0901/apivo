@@ -1,0 +1,122 @@
+=== get
+import kong.unirest.core.*;
+
+public class Main {
+    public static void main(String[] args) throws Exception {
+        HttpResponse<String> response = Unirest.request("GET", "https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82")
+            .asString();
+        System.out.println(response.getBody());
+    }
+}
+=== headers
+import kong.unirest.core.*;
+
+public class Main {
+    public static void main(String[] args) throws Exception {
+        HttpResponse<String> response = Unirest.request("GET", "{{base}}/users/{{id}}")
+            .header("X-Tag", "một")
+            .header("X-Tag", "it's \"two\"")
+            .header("X-Empty", "")
+            .header("Authorization", "Bearer {{token}}")
+            .asString();
+        System.out.println(response.getBody());
+    }
+}
+--- HeaderLetters
+=== json
+import kong.unirest.core.*;
+
+public class Main {
+    public static void main(String[] args) throws Exception {
+        HttpResponse<String> response = Unirest.request("POST", "https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82")
+            .header("Content-Type", "application/json")
+            .body("{\n" +
+                "  \"tên\": \"Bún 'chả' `Hà Nội` 🙂\",\n" +
+                "  \"giá\": 9007199254740993,\n" +
+                "  \"mẫu\": \"${a} #{b} %s \\\\ \\n\"\n" +
+                "}")
+            .asString();
+        System.out.println(response.getBody());
+    }
+}
+=== form
+import kong.unirest.core.*;
+
+public class Main {
+    public static void main(String[] args) throws Exception {
+        HttpResponse<String> response = Unirest.request("POST", "https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82")
+            .field("món", "phở & bún")
+            .field("món", "@chè=1")
+            .field("khóa", "{{token}}")
+            .field("", "")
+            .asString();
+        System.out.println(response.getBody());
+    }
+}
+=== multipart
+import java.io.FileInputStream;
+import kong.unirest.core.*;
+
+public class Main {
+    public static void main(String[] args) throws Exception {
+        HttpResponse<String> response = Unirest.request("POST", "https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82")
+            .multiPartContent()
+            .field("tên", "Nguyễn; \"An\"")
+            .field("json", "{\"a\": 1}", "application/json")
+            .field("ảnh", new FileInputStream("ảnh/con mèo.png"), ContentType.create("image/png"), "con mèo.png")
+            .asString();
+        System.out.println(response.getBody());
+    }
+}
+=== file
+import java.nio.file.Files;
+import java.nio.file.Path;
+import kong.unirest.core.*;
+
+public class Main {
+    public static void main(String[] args) throws Exception {
+        HttpResponse<String> response = Unirest.request("PUT", "https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82")
+            .header("Content-Type", "application/octet-stream")
+            .body(Files.readAllBytes(Path.of("dữ liệu/a.bin")))
+            .asString();
+        System.out.println(response.getBody());
+    }
+}
+=== login and limits
+import kong.unirest.core.*;
+
+public class Main {
+    public static void main(String[] args) throws Exception {
+        Unirest.config().requestTimeout(1500);
+        Unirest.config().followRedirects(false);
+        Unirest.config().verifySsl(false);
+        HttpResponse<String> response = Unirest.request("DELETE", "https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82")
+            .basicAuth("an", "mật'khẩu")
+            .asString();
+        System.out.println(response.getBody());
+    }
+}
+=== header letters
+import kong.unirest.core.*;
+
+public class Main {
+    public static void main(String[] args) throws Exception {
+        HttpResponse<String> response = Unirest.request("GET", "https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82")
+            .header("X-Tên", "Phở {{món}}")
+            .header("X-Hai", "{{món}}")
+            .asString();
+        System.out.println(response.getBody());
+    }
+}
+--- HeaderLetters
+=== own method
+import kong.unirest.core.*;
+
+public class Main {
+    public static void main(String[] args) throws Exception {
+        HttpResponse<String> response = Unirest.request("PURGE", "https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82")
+            .body("xin chào")
+            .asString();
+        System.out.println(response.getBody());
+    }
+}

@@ -1,0 +1,183 @@
+=== get
+import okhttp3.*;
+
+public class Main {
+    public static void main(String[] args) throws Exception {
+        OkHttpClient client = new OkHttpClient();
+        Request request = new Request.Builder()
+            .url("https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82")
+            .method("GET", null)
+            .build();
+
+        try (Response response = client.newCall(request).execute()) {
+            System.out.println(response.body().string());
+        }
+    }
+}
+=== headers
+import okhttp3.*;
+
+public class Main {
+    public static void main(String[] args) throws Exception {
+        OkHttpClient client = new OkHttpClient();
+        Request request = new Request.Builder()
+            .url("{{base}}/users/{{id}}")
+            .method("GET", null)
+            .addHeader("X-Tag", "một")
+            .addHeader("X-Tag", "it's \"two\"")
+            .addHeader("X-Empty", "")
+            .addHeader("Authorization", "Bearer {{token}}")
+            .build();
+
+        try (Response response = client.newCall(request).execute()) {
+            System.out.println(response.body().string());
+        }
+    }
+}
+--- HeaderLetters
+=== json
+import java.nio.charset.StandardCharsets;
+import okhttp3.*;
+
+public class Main {
+    public static void main(String[] args) throws Exception {
+        OkHttpClient client = new OkHttpClient();
+        RequestBody body = RequestBody.create(("{\n" +
+            "  \"tên\": \"Bún 'chả' `Hà Nội` 🙂\",\n" +
+            "  \"giá\": 9007199254740993,\n" +
+            "  \"mẫu\": \"${a} #{b} %s \\\\ \\n\"\n" +
+            "}").getBytes(StandardCharsets.UTF_8), MediaType.parse("application/json"));
+        Request request = new Request.Builder()
+            .url("https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82")
+            .method("POST", body)
+            .build();
+
+        try (Response response = client.newCall(request).execute()) {
+            System.out.println(response.body().string());
+        }
+    }
+}
+=== form
+import okhttp3.*;
+
+public class Main {
+    public static void main(String[] args) throws Exception {
+        OkHttpClient client = new OkHttpClient();
+        RequestBody body = new FormBody.Builder()
+            .add("món", "phở & bún")
+            .add("món", "@chè=1")
+            .add("khóa", "{{token}}")
+            .add("", "")
+            .build();
+        Request request = new Request.Builder()
+            .url("https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82")
+            .method("POST", body)
+            .build();
+
+        try (Response response = client.newCall(request).execute()) {
+            System.out.println(response.body().string());
+        }
+    }
+}
+=== multipart
+import java.io.File;
+import java.nio.charset.StandardCharsets;
+import okhttp3.*;
+
+public class Main {
+    public static void main(String[] args) throws Exception {
+        OkHttpClient client = new OkHttpClient();
+        RequestBody body = new MultipartBody.Builder()
+            .setType(MultipartBody.FORM)
+            .addFormDataPart("tên", "Nguyễn; \"An\"")
+            .addPart(Headers.of("Content-Disposition", "form-data; name=\"json\""), RequestBody.create("{\"a\": 1}".getBytes(StandardCharsets.UTF_8), MediaType.parse("application/json")))
+            .addFormDataPart("ảnh", "con mèo.png", RequestBody.create(new File("ảnh/con mèo.png"), MediaType.parse("image/png")))
+            .build();
+        Request request = new Request.Builder()
+            .url("https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82")
+            .method("POST", body)
+            .build();
+
+        try (Response response = client.newCall(request).execute()) {
+            System.out.println(response.body().string());
+        }
+    }
+}
+=== file
+import java.io.File;
+import okhttp3.*;
+
+public class Main {
+    public static void main(String[] args) throws Exception {
+        OkHttpClient client = new OkHttpClient();
+        RequestBody body = RequestBody.create(new File("dữ liệu/a.bin"), MediaType.parse("application/octet-stream"));
+        Request request = new Request.Builder()
+            .url("https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82")
+            .method("PUT", body)
+            .build();
+
+        try (Response response = client.newCall(request).execute()) {
+            System.out.println(response.body().string());
+        }
+    }
+}
+=== login and limits
+import java.nio.charset.StandardCharsets;
+import java.util.concurrent.TimeUnit;
+import okhttp3.*;
+
+public class Main {
+    public static void main(String[] args) throws Exception {
+        OkHttpClient client = new OkHttpClient.Builder()
+            .followRedirects(false)
+            .callTimeout(1500, TimeUnit.MILLISECONDS)
+            .build();
+        Request request = new Request.Builder()
+            .url("https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82")
+            .method("DELETE", null)
+            .addHeader("Authorization", Credentials.basic("an", "mật'khẩu", StandardCharsets.UTF_8))
+            .build();
+
+        try (Response response = client.newCall(request).execute()) {
+            System.out.println(response.body().string());
+        }
+    }
+}
+--- Insecure
+=== header letters
+import okhttp3.*;
+
+public class Main {
+    public static void main(String[] args) throws Exception {
+        OkHttpClient client = new OkHttpClient();
+        Request request = new Request.Builder()
+            .url("https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82")
+            .method("GET", null)
+            .addHeader("X-Tên", "Phở {{món}}")
+            .addHeader("X-Hai", "{{món}}")
+            .build();
+
+        try (Response response = client.newCall(request).execute()) {
+            System.out.println(response.body().string());
+        }
+    }
+}
+--- HeaderLetters
+=== own method
+import java.nio.charset.StandardCharsets;
+import okhttp3.*;
+
+public class Main {
+    public static void main(String[] args) throws Exception {
+        OkHttpClient client = new OkHttpClient();
+        RequestBody body = RequestBody.create("xin chào".getBytes(StandardCharsets.UTF_8), null);
+        Request request = new Request.Builder()
+            .url("https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82")
+            .method("PURGE", body)
+            .build();
+
+        try (Response response = client.newCall(request).execute()) {
+            System.out.println(response.body().string());
+        }
+    }
+}

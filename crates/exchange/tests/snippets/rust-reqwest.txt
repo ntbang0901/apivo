@@ -1,0 +1,132 @@
+=== get
+#[tokio::main]
+async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let client = reqwest::Client::new();
+    let response = client
+        .request(reqwest::Method::GET, "https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82")
+        .send()
+        .await?;
+    println!("{}", response.text().await?);
+    Ok(())
+}
+=== headers
+#[tokio::main]
+async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let client = reqwest::Client::new();
+    let response = client
+        .request(reqwest::Method::GET, "{{base}}/users/{{id}}")
+        .header("X-Tag", "một")
+        .header("X-Tag", r#"it's "two""#)
+        .header("X-Empty", "")
+        .header("Authorization", "Bearer {{token}}")
+        .send()
+        .await?;
+    println!("{}", response.text().await?);
+    Ok(())
+}
+--- HeaderLetters
+=== json
+#[tokio::main]
+async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let client = reqwest::Client::new();
+    let response = client
+        .request(reqwest::Method::POST, "https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82")
+        .header("Content-Type", "application/json")
+        .body(r#"{
+  "tên": "Bún 'chả' `Hà Nội` 🙂",
+  "giá": 9007199254740993,
+  "mẫu": "${a} #{b} %s \\ \n"
+}"#)
+        .send()
+        .await?;
+    println!("{}", response.text().await?);
+    Ok(())
+}
+=== form
+#[tokio::main]
+async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let client = reqwest::Client::new();
+    let response = client
+        .request(reqwest::Method::POST, "https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82")
+        .form(&[
+            ("món", "phở & bún"),
+            ("món", "@chè=1"),
+            ("khóa", "{{token}}"),
+            ("", "")
+        ])
+        .send()
+        .await?;
+    println!("{}", response.text().await?);
+    Ok(())
+}
+=== multipart
+#[tokio::main]
+async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let client = reqwest::Client::new();
+    let form = reqwest::multipart::Form::new()
+        .text("tên", r#"Nguyễn; "An""#)
+        .part("json", reqwest::multipart::Part::text(r#"{"a": 1}"#).mime_str("application/json")?)
+        .part("ảnh", reqwest::multipart::Part::bytes(std::fs::read("ảnh/con mèo.png")?).file_name("con mèo.png").mime_str("image/png")?);
+    let response = client
+        .request(reqwest::Method::POST, "https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82")
+        .multipart(form)
+        .send()
+        .await?;
+    println!("{}", response.text().await?);
+    Ok(())
+}
+=== file
+#[tokio::main]
+async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let client = reqwest::Client::new();
+    let response = client
+        .request(reqwest::Method::PUT, "https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82")
+        .header("Content-Type", "application/octet-stream")
+        .body(std::fs::read("dữ liệu/a.bin")?)
+        .send()
+        .await?;
+    println!("{}", response.text().await?);
+    Ok(())
+}
+=== login and limits
+#[tokio::main]
+async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let client = reqwest::Client::builder()
+        .redirect(reqwest::redirect::Policy::none())
+        .timeout(std::time::Duration::from_millis(1500))
+        .danger_accept_invalid_certs(true)
+        .build()?;
+    let response = client
+        .request(reqwest::Method::DELETE, "https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82")
+        .basic_auth("an", Some("mật'khẩu"))
+        .send()
+        .await?;
+    println!("{}", response.text().await?);
+    Ok(())
+}
+=== header letters
+#[tokio::main]
+async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let client = reqwest::Client::new();
+    let response = client
+        .request(reqwest::Method::GET, "https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82")
+        .header("X-Tên", "Phở {{món}}")
+        .header("X-Hai", "{{món}}")
+        .send()
+        .await?;
+    println!("{}", response.text().await?);
+    Ok(())
+}
+--- HeaderLetters
+=== own method
+#[tokio::main]
+async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let client = reqwest::Client::new();
+    let response = client
+        .request(reqwest::Method::from_bytes(b"PURGE")?, "https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82")
+        .body("xin chào")
+        .send()
+        .await?;
+    println!("{}", response.text().await?);
+    Ok(())
+}

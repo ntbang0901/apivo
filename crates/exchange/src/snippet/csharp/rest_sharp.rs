@@ -1,0 +1,142 @@
+use super::{super::*, initializer, program};
+use crate::snippet::{
+    form,
+    option::{FOLLOW, FRAME, INDENT_4, SPACES, TIMEOUT, TRIM},
+    quote::{csharp_text, java as text},
+};
+
+pub(in crate::snippet) static TARGET: Target = Target {
+    id: "csharp-restsharp",
+    language: "C#",
+    library: "RestSharp",
+    highlight: "csharp",
+    options: &[FRAME, SPACES, INDENT_4, FOLLOW, TIMEOUT, TRIM],
+    logins: &["basic"],
+    lacks: &[
+        Gap::HeaderLetters,
+        Gap::Http2,
+        Gap::Method,
+        Gap::TextPartType,
+    ],
+    types_forms: false,
+    joins_headers: true,
+    write,
+};
+
+fn write(request: &SnippetRequest, chosen: &Chosen, code: &mut Code) {
+    let usings = [
+        ("System", ""),
+        ("System.IO", "File."),
+        ("System.Threading.Tasks", ""),
+        ("RestSharp", ""),
+        ("RestSharp.Authenticators", "HttpBasicAuthenticator("),
+    ];
+    program(code, chosen.toggle("frame"), &usings, |code| {
+        client(request, code);
+        code.blank();
+        code.line(format!(
+            "var request = new RestRequest(\"\", Method.{});",
+            method(&request.method)
+        ));
+        let is_plain = matches!(request.body, SnippetBody::Text(_) | SnippetBody::File(_))
+            || matches!(request.body, SnippetBody::Form(_));
+        for (name, value) in &request.headers {
+            // Kiểu nội dung đi cùng body.
+            if is_plain && name.eq_ignore_ascii_case("content-type") {
+                continue;
+            }
+            code.line(format!(
+                "request.AddHeader({}, {});",
+                text(name),
+                text(value)
+            ));
+        }
+        body(request, code);
+        code.blank();
+        code.line("var response = await client.ExecuteAsync(request);");
+        code.line("Console.WriteLine(response.Content);");
+    });
+}
+
+/// Tên trong enum `Method` của RestSharp.
+fn method(method: &str) -> String {
+    let mut chars = method.chars();
+    let first = chars.next().map(|c| c.to_ascii_uppercase());
+    first
+        .into_iter()
+        .chain(chars.map(|c| c.to_ascii_lowercase()))
+        .collect()
+}
+
+fn client(request: &SnippetRequest, code: &mut Code) {
+    let mut rows = vec![];
+    if !request.follow_redirects {
+        rows.push("FollowRedirects = false".to_owned());
+    }
+    if request.timeout_ms > 0 {
+        let millis = request.timeout_ms;
+        rows.push(format!("Timeout = TimeSpan.FromMilliseconds({millis})"));
+    }
+    if !request.verify_tls {
+        rows.push(
+            "RemoteCertificateValidationCallback = (sender, certificate, chain, errors) => true"
+                .to_owned(),
+        );
+    }
+    if let Some(login) = &request.login {
+        let (user, password) = (text(&login.user()), text(login.password()));
+        rows.push(format!(
+            "Authenticator = new HttpBasicAuthenticator({user}, {password})"
+        ));
+    }
+    let url = text(&request.url);
+    let end = if rows.is_empty() { ";" } else { "" };
+    code.line(format!("var options = new RestClientOptions({url}){end}"));
+    initializer(&rows, code);
+    code.line("using var client = new RestClient(options);");
+}
+
+fn body(request: &SnippetRequest, code: &mut Code) {
+    let kind = request.header("content-type").map(text);
+    let kind = kind.unwrap_or_else(|| "null".to_owned());
+    match &request.body {
+        SnippetBody::None => {}
+        SnippetBody::Text(body) => {
+            code.line(format!(
+                "request.AddStringBody({}, {kind});",
+                csharp_text(body)
+            ));
+        }
+        SnippetBody::Form(fields) => {
+            let body = text(&form::encoded(fields));
+            code.line(format!("request.AddStringBody({body}, {kind});"));
+        }
+        SnippetBody::File(path) => {
+            code.line(format!(
+                "request.AddBody(File.ReadAllBytes({}), {kind});",
+                text(path)
+            ));
+        }
+        SnippetBody::Multipart(parts) => {
+            code.line("request.AlwaysMultipartFormData = true;");
+            for part in parts {
+                code.line(multipart(part));
+            }
+        }
+    }
+}
+
+fn multipart(part: &SnippetPart) -> String {
+    let name = text(&part.name);
+    match &part.content {
+        PartContent::Text(value) => format!("request.AddParameter({name}, {});", text(value)),
+        PartContent::File {
+            path, name: file, ..
+        } => format!(
+            "request.AddFile({name}, File.ReadAllBytes({}), {}, {});",
+            text(path),
+            text(file),
+            text(part.content_type.as_deref().unwrap_or_default())
+        ),
+    }
+}

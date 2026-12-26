@@ -1,0 +1,193 @@
+=== get
+using System;
+using System.Threading.Tasks;
+using RestSharp;
+
+class Program
+{
+    static async Task Main()
+    {
+        var options = new RestClientOptions("https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82");
+        using var client = new RestClient(options);
+
+        var request = new RestRequest("", Method.Get);
+
+        var response = await client.ExecuteAsync(request);
+        Console.WriteLine(response.Content);
+    }
+}
+=== headers
+using System;
+using System.Threading.Tasks;
+using RestSharp;
+
+class Program
+{
+    static async Task Main()
+    {
+        var options = new RestClientOptions("{{base}}/users/{{id}}");
+        using var client = new RestClient(options);
+
+        var request = new RestRequest("", Method.Get);
+        request.AddHeader("X-Tag", "một, it's \"two\"");
+        request.AddHeader("X-Empty", "");
+        request.AddHeader("Authorization", "Bearer {{token}}");
+
+        var response = await client.ExecuteAsync(request);
+        Console.WriteLine(response.Content);
+    }
+}
+--- HeaderLetters
+=== json
+using System;
+using System.Threading.Tasks;
+using RestSharp;
+
+class Program
+{
+    static async Task Main()
+    {
+        var options = new RestClientOptions("https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82");
+        using var client = new RestClient(options);
+
+        var request = new RestRequest("", Method.Post);
+        request.AddStringBody(@"{
+  ""tên"": ""Bún 'chả' `Hà Nội` 🙂"",
+  ""giá"": 9007199254740993,
+  ""mẫu"": ""${a} #{b} %s \\ \n""
+}", "application/json");
+
+        var response = await client.ExecuteAsync(request);
+        Console.WriteLine(response.Content);
+    }
+}
+=== form
+using System;
+using System.Threading.Tasks;
+using RestSharp;
+
+class Program
+{
+    static async Task Main()
+    {
+        var options = new RestClientOptions("https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82");
+        using var client = new RestClient(options);
+
+        var request = new RestRequest("", Method.Post);
+        request.AddStringBody("m%C3%B3n=ph%E1%BB%9F%20%26%20b%C3%BAn&m%C3%B3n=%40ch%C3%A8%3D1&kh%C3%B3a={{token}}&=", "application/x-www-form-urlencoded");
+
+        var response = await client.ExecuteAsync(request);
+        Console.WriteLine(response.Content);
+    }
+}
+=== multipart
+using System;
+using System.IO;
+using System.Threading.Tasks;
+using RestSharp;
+
+class Program
+{
+    static async Task Main()
+    {
+        var options = new RestClientOptions("https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82");
+        using var client = new RestClient(options);
+
+        var request = new RestRequest("", Method.Post);
+        request.AlwaysMultipartFormData = true;
+        request.AddParameter("tên", "Nguyễn; \"An\"");
+        request.AddParameter("json", "{\"a\": 1}");
+        request.AddFile("ảnh", File.ReadAllBytes("ảnh/con mèo.png"), "con mèo.png", "image/png");
+
+        var response = await client.ExecuteAsync(request);
+        Console.WriteLine(response.Content);
+    }
+}
+--- TextPartType
+=== file
+using System;
+using System.IO;
+using System.Threading.Tasks;
+using RestSharp;
+
+class Program
+{
+    static async Task Main()
+    {
+        var options = new RestClientOptions("https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82");
+        using var client = new RestClient(options);
+
+        var request = new RestRequest("", Method.Put);
+        request.AddBody(File.ReadAllBytes("dữ liệu/a.bin"), "application/octet-stream");
+
+        var response = await client.ExecuteAsync(request);
+        Console.WriteLine(response.Content);
+    }
+}
+=== login and limits
+using System;
+using System.Threading.Tasks;
+using RestSharp;
+using RestSharp.Authenticators;
+
+class Program
+{
+    static async Task Main()
+    {
+        var options = new RestClientOptions("https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82")
+        {
+            FollowRedirects = false,
+            Timeout = TimeSpan.FromMilliseconds(1500),
+            RemoteCertificateValidationCallback = (sender, certificate, chain, errors) => true,
+            Authenticator = new HttpBasicAuthenticator("an", "mật'khẩu"),
+        };
+        using var client = new RestClient(options);
+
+        var request = new RestRequest("", Method.Delete);
+
+        var response = await client.ExecuteAsync(request);
+        Console.WriteLine(response.Content);
+    }
+}
+--- Http2
+=== header letters
+using System;
+using System.Threading.Tasks;
+using RestSharp;
+
+class Program
+{
+    static async Task Main()
+    {
+        var options = new RestClientOptions("https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82");
+        using var client = new RestClient(options);
+
+        var request = new RestRequest("", Method.Get);
+        request.AddHeader("X-Tên", "Phở {{món}}");
+        request.AddHeader("X-Hai", "{{món}}");
+
+        var response = await client.ExecuteAsync(request);
+        Console.WriteLine(response.Content);
+    }
+}
+--- HeaderLetters
+=== own method
+using System;
+using System.Threading.Tasks;
+using RestSharp;
+
+class Program
+{
+    static async Task Main()
+    {
+        var options = new RestClientOptions("https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82");
+        using var client = new RestClient(options);
+
+        var request = new RestRequest("", Method.Purge);
+        request.AddStringBody("xin chào", null);
+
+        var response = await client.ExecuteAsync(request);
+        Console.WriteLine(response.Content);
+    }
+}
+--- Method

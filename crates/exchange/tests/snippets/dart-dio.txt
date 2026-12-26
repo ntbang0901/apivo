@@ -1,0 +1,175 @@
+=== get
+import 'package:dio/dio.dart';
+
+Future<void> main() async {
+  final dio = Dio();
+  final response = await dio.request<String>(
+    'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82',
+    options: Options(
+      method: 'GET',
+      responseType: ResponseType.plain
+    )
+  );
+  print(response.data);
+}
+=== headers
+import 'package:dio/dio.dart';
+
+Future<void> main() async {
+  final dio = Dio();
+  final response = await dio.request<String>(
+    '{{base}}/users/{{id}}',
+    options: Options(
+      method: 'GET',
+      headers: {
+        'X-Tag': 'một, it\'s "two"',
+        'X-Empty': '',
+        'Authorization': 'Bearer {{token}}'
+      },
+      responseType: ResponseType.plain
+    )
+  );
+  print(response.data);
+}
+--- HeaderLetters
+=== json
+import 'package:dio/dio.dart';
+
+Future<void> main() async {
+  final dio = Dio();
+  final data = '{\n'
+    '  "tên": "Bún \'chả\' `Hà Nội` 🙂",\n'
+    '  "giá": 9007199254740993,\n'
+    '  "mẫu": "\${a} #{b} %s \\\\ \\n"\n'
+    '}';
+  final response = await dio.request<String>(
+    'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82',
+    data: data,
+    options: Options(
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      responseType: ResponseType.plain
+    )
+  );
+  print(response.data);
+}
+=== form
+import 'package:dio/dio.dart';
+
+Future<void> main() async {
+  final dio = Dio();
+  final response = await dio.request<String>(
+    'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82',
+    data: 'm%C3%B3n=ph%E1%BB%9F%20%26%20b%C3%BAn&m%C3%B3n=%40ch%C3%A8%3D1&kh%C3%B3a={{token}}&=',
+    options: Options(
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded'
+      },
+      responseType: ResponseType.plain
+    )
+  );
+  print(response.data);
+}
+=== multipart
+import 'package:dio/dio.dart';
+
+Future<void> main() async {
+  final dio = Dio();
+  final form = FormData();
+  form.fields.add(MapEntry('tên', 'Nguyễn; "An"'));
+  form.fields.add(MapEntry('json', '{"a": 1}'));
+  form.files.add(MapEntry('ảnh', await MultipartFile.fromFile('ảnh/con mèo.png', filename: 'con mèo.png', contentType: DioMediaType.parse('image/png'))));
+  final response = await dio.request<String>(
+    'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82',
+    data: form,
+    options: Options(
+      method: 'POST',
+      responseType: ResponseType.plain
+    )
+  );
+  print(response.data);
+}
+--- TextPartType
+=== file
+import 'dart:io';
+import 'package:dio/dio.dart';
+
+Future<void> main() async {
+  final dio = Dio();
+  final response = await dio.request<String>(
+    'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82',
+    data: await File('dữ liệu/a.bin').readAsBytes(),
+    options: Options(
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/octet-stream'
+      },
+      responseType: ResponseType.plain
+    )
+  );
+  print(response.data);
+}
+=== login and limits
+import 'dart:convert';
+import 'dart:io';
+import 'package:dio/dio.dart';
+import 'package:dio/io.dart';
+
+Future<void> main() async {
+  final dio = Dio();
+  dio.httpClientAdapter = IOHttpClientAdapter(
+    createHttpClient: () => HttpClient()..badCertificateCallback = (_, __, ___) => true,
+  );
+  final response = await dio.request<String>(
+    'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82',
+    options: Options(
+      method: 'DELETE',
+      headers: {
+        'Authorization': 'Basic ' + base64Encode(utf8.encode('an:mật\'khẩu'))
+      },
+      followRedirects: false,
+      receiveTimeout: const Duration(milliseconds: 1500),
+      responseType: ResponseType.plain
+    )
+  );
+  print(response.data);
+}
+--- Http2
+=== header letters
+import 'package:dio/dio.dart';
+
+Future<void> main() async {
+  final dio = Dio();
+  final response = await dio.request<String>(
+    'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82',
+    options: Options(
+      method: 'GET',
+      headers: {
+        'X-Tên': 'Phở {{món}}',
+        'X-Hai': '{{món}}'
+      },
+      responseType: ResponseType.plain
+    )
+  );
+  print(response.data);
+}
+--- HeaderLetters
+=== own method
+import 'package:dio/dio.dart';
+
+Future<void> main() async {
+  final dio = Dio();
+  final data = 'xin chào';
+  final response = await dio.request<String>(
+    'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82',
+    data: data,
+    options: Options(
+      method: 'PURGE',
+      responseType: ResponseType.plain
+    )
+  );
+  print(response.data);
+}

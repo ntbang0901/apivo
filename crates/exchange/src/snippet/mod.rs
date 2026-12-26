@@ -3,11 +3,19 @@
 //! Hàm thuần: nơi gọi đưa vào request đã dựng xong, kể cả phần xác thực. Biến còn để nguyên nằm ở dạng
 //! `{{tên}}` trong chữ, và mọi chữ đều đi qua `quote` nên không phá được code.
 
+mod c;
 mod code;
+mod csharp;
+mod dart;
 mod form;
+mod go;
 mod http;
+mod java;
 mod javascript;
+mod kotlin;
 mod node;
+mod objective_c;
+mod ocaml;
 mod option;
 mod php;
 mod powershell;
@@ -16,7 +24,9 @@ mod quote;
 mod r;
 mod request;
 mod ruby;
+mod rust;
 mod shell;
+mod swift;
 
 use serde::Serialize;
 use serde_json::{Map, Value};
@@ -119,15 +129,27 @@ static TARGETS: &[&Target] = &[
     &shell::httpie::TARGET,
     &shell::wget::TARGET,
     &shell::s1post::TARGET,
+    &c::TARGET,
+    &csharp::http_client::TARGET,
+    &csharp::rest_sharp::TARGET,
+    &dart::http::TARGET,
+    &dart::dio::TARGET,
+    &go::TARGET,
     &http::TARGET,
+    &java::ok_http::TARGET,
+    &java::net_http::TARGET,
+    &java::unirest::TARGET,
     &javascript::fetch::TARGET,
     &javascript::jquery::TARGET,
     &javascript::xhr::TARGET,
+    &kotlin::TARGET,
     &node::axios::TARGET,
     &node::fetch::TARGET,
     &node::https::TARGET,
     &node::request::TARGET,
     &node::unirest::TARGET,
+    &objective_c::TARGET,
+    &ocaml::TARGET,
     &php::curl::TARGET,
     &php::guzzle::TARGET,
     &php::request2::TARGET,
@@ -139,6 +161,8 @@ static TARGETS: &[&Target] = &[
     &r::httr::TARGET,
     &r::rcurl::TARGET,
     &ruby::TARGET,
+    &rust::TARGET,
+    &swift::TARGET,
 ];
 
 pub fn targets() -> &'static [&'static Target] {
