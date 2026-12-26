@@ -14,6 +14,7 @@ import { TextField } from '@/ui/TextField';
 import { toast, toastError } from '@/ui/toast';
 import { settleConflict } from './conflict';
 import { PlacePicker } from './PlacePicker';
+import { itemKindOf } from './registry';
 
 /** Nơi lưu lần trước, để lần sau khỏi phải chọn lại. */
 export const LAST_PLACE = 'last place';
@@ -58,8 +59,10 @@ export async function saveAs(id: string): Promise<string | null> {
 
 /** Đặt một mục vào cây. Tab và response đang xem của nó, nếu có, đi theo sang bản vừa lưu. */
 export async function placeAt(id: string, place: Spot, name: string): Promise<string> {
+  const kind = itemKindOf(docOf(id)?.doc.kind);
   const placed = await placeDoc(id, place, name);
   carryReport(id, placed);
+  kind?.moved?.(id, placed);
   const isMoved = replaceTab({ type: 'item', id }, { type: 'item', id: placed });
   const isShown = isMoved || allTabs().some((tab) => itemOf(tab) === placed);
   if (!isShown) forgetDoc(placed);

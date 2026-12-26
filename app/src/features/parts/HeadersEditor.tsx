@@ -5,6 +5,7 @@ import { t } from '@/i18n';
 import type { Inherited } from '@/state/inherited';
 import { openItem } from '@/state/tabs';
 import { FlawNote } from './FlawNote';
+import styles from './HeadersEditor.module.css';
 import { HEADER_NAMES, headerValues } from './headerNames';
 import { ReadRow, ReadTable } from './ReadTable';
 
@@ -13,9 +14,11 @@ interface Props {
   onChange: (rows: Field[]) => void;
   variables: VisibleVariable[];
   inherited: Inherited<Field>[];
+  /** Vì sao một header người dùng gõ không được gửi. `null` là được gửi. */
+  ignored?: (name: string) => string | null;
 }
 
-export function HeadersEditor({ rows, onChange, variables, inherited }: Props) {
+export function HeadersEditor({ rows, onChange, variables, inherited, ignored }: Props) {
   return (
     <>
       <FieldTable
@@ -27,8 +30,10 @@ export function HeadersEditor({ rows, onChange, variables, inherited }: Props) {
         names={HEADER_NAMES}
         valuesFor={headerValues}
         flawsOf={flawsOf}
+        {...(ignored && { isUnsent: (row: Field) => ignored(row.name) !== null })}
       />
       <Flaws rows={rows} onChange={onChange} />
+      {ignored && <Unsent rows={rows} why={ignored} />}
       {inherited.length > 0 && (
         <ReadTable
           title={t('Nhận từ cấp trên')}
@@ -50,6 +55,18 @@ export function HeadersEditor({ rows, onChange, variables, inherited }: Props) {
       )}
     </>
   );
+}
+
+function Unsent({ rows, why }: { rows: Field[]; why: (name: string) => string | null }) {
+  const notes = rows.flatMap(({ name, enabled }, index) => {
+    const reason = enabled ? why(name) : null;
+    return reason ? [{ row: index + 1, name, reason }] : [];
+  });
+  return notes.map(({ row, name, reason }) => (
+    <p key={row} className={styles.unsent}>
+      {t('Dòng {row}', { row })}, {name}: {reason}
+    </p>
+  ));
 }
 
 const flawsOf = ({ name, value }: Field): RowFlaws => ({

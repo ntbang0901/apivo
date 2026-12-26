@@ -1,0 +1,121 @@
+import clsx from 'clsx';
+import { useEffect, useState } from 'react';
+import { formatNumber, sentence, t } from '@/i18n';
+import { showSection } from '@/state/sections';
+import { Button } from '@/ui/Button';
+import { meaningOf } from './codes';
+import { disconnect, type Live, retry } from './live';
+import { showSetting } from './SettingsSection';
+import styles from './Status.module.css';
+
+/** Kết nối đang ở đâu, và việc làm được ngay với nó. */
+export function Status({ id, live }: { id: string; live: Live }) {
+  const { view } = live;
+  return (
+    <div className={styles.status} data-state={view.state} role="status">
+      <span className={clsx(styles.dot, styles[view.state])} aria-hidden />
+      {view.state === 'connecting' && <span>{t('Đang nối…')}</span>}
+      {view.state === 'open' && <Connected live={live} />}
+      {view.state === 'waiting' && <Waiting id={id} live={live} />}
+      {view.state === 'closed' && <Closed id={id} live={live} />}
+    </div>
+  );
+}
+
+/** Giờ hiện tại, đổi mỗi giây. */
+function useNow(): number {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+  return now;
+}
+
+/** `4:05`, hoặc `1:02:03` khi đã hơn một giờ. */
+export function duration(ms: number): string {
+  const all = Math.max(0, Math.floor(ms / 1000));
+  const two = (value: number) => String(value).padStart(2, '0');
+  const [hours, minutes, seconds] = [Math.floor(all / 3600), Math.floor(all / 60) % 60, all % 60];
+  return hours ? `${hours}:${two(minutes)}:${two(seconds)}` : `${minutes}:${two(seconds)}`;
+}
+
+function Connected({ live: { view } }: { live: Live }) {
+  const now = useNow();
+  return (
+    <>
+      <b>{t('Đã nối')}</b>
+      {/* Đồng hồ đổi từng giây thì không đọc lại cho người dùng trình đọc màn hình. */}
+      <span className={styles.quiet} aria-hidden>
+        {duration(now - (view.since ?? now))}
+      </span>
+      {view.protocol && <span className={styles.quiet}>Subprotocol: {view.protocol}</span>}
+      {view.url && (
+        <span className={clsx(styles.url, 'selectable')} title={view.url}>
+          {view.url}
+        </span>
+      )}
+    </>
+  );
+}
+
+function Waiting({ id, live: { view } }: { id: string; live: Live }) {
+  const now = useNow();
+  const { retry: next } = view;
+  if (!next) return null;
+  const seconds = formatNumber(Math.max(0, Math.ceil((next.at - now) / 1000)));
+  return (
+    <>
+      <span>
+        {t('Nối lại sau {seconds} giây, lần {attempt} trong {of}', {
+          seconds,
+          attempt: next.attempt,
+          of: next.of,
+        })}
+      </span>
+      <Button size="sm" onClick={() => void retry(id)}>
+        {t('Nối ngay')}
+      </Button>
+      <Button size="sm" variant="ghost" onClick={() => void disconnect(id)}>
+        {t('Thôi')}
+      </Button>
+    </>
+  );
+}
+
+function Closed({ id, live: { view } }: { id: string; live: Live }) {
+  const { closed, report } = view;
+  if (!closed) {
+    const cancelled = report?.state === 'cancelled';
+    return <span>{cancelled ? t('Đã thôi nối') : t('Chưa nối được')}</span>;
+  }
+  const { by, code, reason } = closed;
+  const said = () => {
+    if (by === 'app') return t('Đã ngắt');
+    if (by === 'lost') return t('Mất kết nối, {reason}', { reason });
+    if (by === 'fault') return t('Đã ngắt kết nối: {reason}', { reason });
+    if (by === 'tooBig') return reason;
+    if (code === null) return t('Server đóng kết nối');
+    return reason
+      ? t('Server đóng kết nối: {code}, {reason}', { code, reason })
+      : t('Server đóng kết nối: {code}', { code });
+  };
+  const meaning = by === 'server' && code !== null ? meaningOf(code) : null;
+  return (
+    <>
+      <span className="selectable">{sentence(said())}</span>
+      {meaning && <span className={styles.quiet}>{meaning}</span>}
+      {by === 'tooBig' && (
+        <Button
+          size="sm"
+          onClick={() => {
+            showSection('request', id, 'settings');
+            showSetting('maxMessageMb');
+          }}
+        >
+          {t('Tăng cỡ tin lớn nhất')}
+        </Button>
+      )}
+    </>
+  );
+}

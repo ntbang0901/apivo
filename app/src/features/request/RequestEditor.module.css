@@ -1,0 +1,9 @@
+.other {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px 8px;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}

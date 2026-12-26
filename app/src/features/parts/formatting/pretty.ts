@@ -2,21 +2,27 @@ import { call } from '@/engine/client';
 import { t } from '@/i18n';
 import { layoutChanges } from './layout';
 
-export type FormatKind = 'json' | 'xml' | 'javascript';
+export type FormatKind = 'json' | 'xml' | 'html' | 'javascript';
 
 /** Trình bày lại cả đoạn. Ném lỗi kèm dòng và cột khi sai cú pháp. */
 export async function pretty(text: string, kind: FormatKind, indent: string): Promise<string> {
-  if (kind !== 'javascript') return call('text.format', { text, kind, indent });
-  const { js_beautify: beautify } = (await import('js-beautify')).default;
+  if (kind === 'json' || kind === 'xml') return call('text.format', { text, kind, indent });
+  const beautify = (await import('js-beautify')).default;
   const isTab = indent === '\t';
-  const next = beautify(text, {
+  const options = {
     indent_size: isTab ? 1 : indent.length,
     indent_char: isTab ? '\t' : ' ',
-    // Kiểu của thư viện chưa kể cách viết ghép này, dù tài liệu của nó có.
-    brace_style: 'collapse,preserve-inline' as 'preserve-inline',
     end_with_newline: text.endsWith('\n'),
     max_preserve_newlines: 2,
-  });
+  };
+  const next =
+    kind === 'html'
+      ? beautify.html(text, options)
+      : beautify.js_beautify(text, {
+          ...options,
+          // Kiểu của thư viện chưa kể cách viết ghép này, dù tài liệu của nó có.
+          brace_style: 'collapse,preserve-inline' as 'preserve-inline',
+        });
   if (!layoutChanges(text, next)) {
     throw new Error(t('Làm đẹp ở đây sẽ đổi cả nội dung, nên chữ được giữ nguyên'));
   }

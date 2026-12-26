@@ -231,3 +231,10 @@
 .facts b {
   color: var(--text);
 }
+
+.hint {
+  margin: 0;
+  padding: 2px 12px;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}

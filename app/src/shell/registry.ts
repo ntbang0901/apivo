@@ -123,6 +123,12 @@ export interface ItemKind {
     run: (id: string) => unknown;
   };
   stop: { enabled: (id: string) => boolean; run: (id: string) => unknown };
+  /** Dấu cạnh tên tab, ví dụ đang giữ kết nối. */
+  tabMark?: ComponentType<{ id: string }>;
+  /** Mục chưa lưu vừa được lưu và mang ID mới, còn việc đang chạy của nó thì đi theo. */
+  moved?: (from: string, to: string) => void;
+  /** Câu báo khi `url` gõ ở loại mục khác thật ra là của loại này. `null` khi không phải. */
+  claims?: (url: string) => string | null;
 }
 
 export interface SettingsPage {

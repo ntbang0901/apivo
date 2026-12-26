@@ -13,6 +13,7 @@ export const en: Dictionary = {
   Thay: 'Replace',
   'Thay hết': 'Replace all',
   Đóng: 'Close',
+  'WebSocket mới': 'New WebSocket',
   'Thông báo': 'Notifications',
   'chỗ khớp hiện tại': 'current match',
   'đã thay $ chỗ': 'replaced $ matches',
