@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { call, EngineError, errorMessage, whileHere } from '@/engine/client';
 import { t } from '@/i18n';
 import { onEngine } from '@/state/events';
+import { recall, remember } from '@/state/memory';
 import { useSession } from '@/state/session';
 import { toast } from '@/ui/toast';
 
@@ -32,6 +33,28 @@ const EMPTY: OpenFile = {
 export const isDirty = (file: OpenFile | undefined): boolean =>
   file !== undefined && file.text !== file.saved;
 
+/** Chữ chưa lưu được nhớ lại để tải lại trang hay tắt app không làm mất nó. */
+interface Draft {
+  text: string;
+  revision: string;
+}
+
+/** Dài hơn thế này mà ghi lại sau mỗi lần ngừng gõ thì app chậm đi. */
+const LONGEST = 200_000;
+const draftKey = (path: string) => `file ${path}`;
+
+/**
+ * Nhớ chữ đang sửa dở. Chỉ đưa vào đây chữ đã soát và không có giá trị của biến bí mật, `null` khi có:
+ * thứ đó không được nằm lại trên máy dưới dạng chữ thường.
+ */
+export function keep(path: string, text: string | null): void {
+  const file = useFiles.getState().open[path];
+  if (!file) return;
+  const isKept = text !== null && text !== file.saved && text.length <= LONGEST;
+  const draft: Draft | null = isKept ? { text, revision: file.revision } : null;
+  if (draft || recall<Draft | null>(draftKey(path), null)) remember(draftKey(path), draft);
+}
+
 const put = (path: string, change: Partial<OpenFile>) =>
   useFiles.setState(({ open }) => ({
     open: { ...open, [path]: { ...(open[path] ?? EMPTY), ...change } },
@@ -40,6 +63,7 @@ const put = (path: string, change: Partial<OpenFile>) =>
 export const type = (path: string, text: string): void => put(path, { text });
 
 export function forget(path: string): void {
+  if (recall<Draft | null>(draftKey(path), null)) remember(draftKey(path), null);
   useFiles.setState(({ open: { [path]: _, ...open } }) => ({ open }));
 }
 
@@ -54,13 +78,15 @@ export async function load(path: string, discard = false): Promise<void> {
       if (known && known.revision !== read.revision) put(path, { outside: true });
       return;
     }
+    const draft = known || discard ? null : recall<Draft | null>(draftKey(path), null);
     put(path, {
-      text: read.text,
+      text: draft?.text ?? read.text,
       saved: read.text,
-      revision: read.revision,
+      revision: draft?.revision ?? read.revision,
       problem: null,
-      outside: false,
+      outside: draft !== null && draft.revision !== read.revision,
     });
+    if (discard) keep(path, null);
   } catch (error) {
     if (here()) put(path, { problem: errorMessage(error) });
   }
@@ -78,6 +104,7 @@ export async function save(path: string, over = false): Promise<void> {
     const saved = await call('file.save', { path, text, revision });
     if (!here()) return;
     put(path, { saved: text, revision: saved.revision, outside: false, saving: false });
+    keep(path, null);
     toast(t('Đã lưu file'), { kind: 'ok' });
   } catch (error) {
     if (!here()) return;

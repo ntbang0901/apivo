@@ -14,7 +14,7 @@ import type { TabData } from '@/state/tabs';
 import { Button } from '@/ui/Button';
 import { Banner } from '@/ui/Notice';
 import styles from './files.module.css';
-import { isDirty, load, save, type, useFiles } from './state';
+import { isDirty, keep, load, save, type, useFiles } from './state';
 
 /** Ngừng gõ chừng này thì soát. */
 const CHECK_AFTER = 300;
@@ -54,10 +54,16 @@ export function FileTab({ tab }: { tab: TabData }) {
   }, [isRead, asked, path]);
   const checked = useRefreshed(
     isRead ? `${path}\n${text}` : null,
-    () => call('file.check', { path, text }),
+    async () => ({ text, findings: await call('file.check', { path, text }) }),
     CHECK_AFTER,
   );
-  const findings = checked.value ?? [];
+  const { value: answer } = checked;
+  const findings = answer?.findings ?? [];
+  useEffect(() => {
+    if (!answer) return;
+    const isSafe = answer.findings.every(({ code }) => code !== 'secretInFile');
+    keep(path, isSafe ? answer.text : null);
+  }, [answer, path]);
   const dirty = isDirty(file);
 
   return (
