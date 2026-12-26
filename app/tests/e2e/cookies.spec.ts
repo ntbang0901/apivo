@@ -71,6 +71,23 @@ test('xóa một cookie, xóa cả kho, rồi hoàn tác', async ({ openApp, ser
   await expect(row(page, 'session').getByRole('checkbox', { name: /HttpOnly/ })).toBeChecked();
 });
 
+test('chuyển workspace thì không còn nút hoàn tác việc của workspace cũ', async ({
+  openApp,
+  bridge,
+  server,
+}) => {
+  await bridge.call('workspace.create', { path: join(bridge.folder, 'khac'), name: 'Kho khác' });
+  const page = await openApp();
+  await sendNew(page, `${server.url}/login`);
+  await page.getByRole('button', { name: 'Cookie', exact: true }).click();
+  await page.getByRole('button', { name: 'Xóa theme' }).click();
+  await expect(page.getByRole('button', { name: 'Hoàn tác' })).toBeVisible();
+  await page.getByRole('button', { name: 'Cửa hàng sách' }).click();
+  await page.getByRole('menuitem', { name: /Kho khác/ }).click();
+  await expect(page.getByRole('button', { name: 'Kho khác' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Hoàn tác' })).toHaveCount(0);
+});
+
 test('dán, thêm, nhập và xuất cookie', async ({ openApp, bridge }) => {
   const page = await openApp();
   await page.getByRole('button', { name: 'Cookie', exact: true }).click();
