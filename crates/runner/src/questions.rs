@@ -6,9 +6,11 @@ use std::{
 use s1post_core::{Scope, Scopes};
 use s1post_dynamic::expression::{Question, Resend};
 use s1post_model::Collection;
+use serde_json::json;
 
 use crate::{
     files::FileAccess,
+    fill::carrier,
     options::RunOptions,
     plan::{self, Plan, PlanError},
     responses::pick,
@@ -48,6 +50,10 @@ pub fn questions(
         let mut def = step.request.clone();
         if def.auth.is_none() {
             def.auth.clone_from(&step.inherited_auth);
+        }
+        if let Some(call) = step.call.as_ref().filter(|_| options.asks_calls) {
+            let mut texts = json!([call.doc, call.raw]);
+            def.headers.extend(carrier(&mut texts).headers);
         }
         let variables = Variables {
             scopes: &scopes,

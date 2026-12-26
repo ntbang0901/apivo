@@ -465,3 +465,47 @@ async fn vault_value_for_another_host_is_not_sent() {
     assert!(calls.iter().all(|call| call.header("x-khoa").is_none()));
     assert_nowhere(report.to_string().as_bytes(), VALUE, "kết quả");
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn questions_in_messages_are_asked_and_the_answers_are_sent() {
+    let server = GrpcServer::start();
+    let bench = Bench::new().await;
+    let mut request = echo(&server, r#"{ "customer_name": "{{?Tên khách}}" }"#);
+    request["doc"]["metadata"] = json!([{ "name": "x-ma", "value": "{{?Mã}}" }]);
+    let mut outgoing = request.clone();
+    outgoing["doc"]["kind"] = json!("grpc");
+    let asked = bench.call("request.questions", outgoing).await;
+    let mut names: Vec<&str> = asked
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|one| one["name"].as_str().unwrap())
+        .collect();
+    names.sort_unstable();
+    assert_eq!(names, ["Mã", "Tên khách"]);
+
+    request["answers"] = json!({ "Tên khách": "Lan", "Mã": "42" });
+    let report = call(&bench, request).await;
+    assert_eq!(report["grpc"]["code"], 0, "{report}");
+    let lines = lines(&bench).await;
+    assert!(
+        lines
+            .iter()
+            .any(|(side, text)| side == "sent" && text.contains("Lan")),
+        "{lines:?}"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn message_with_a_question_nobody_answered_is_not_sent() {
+    let server = GrpcServer::start();
+    let bench = Bench::new().await;
+    let report = call(
+        &bench,
+        echo(&server, r#"{ "customer_name": "{{?Tên khách}}" }"#),
+    )
+    .await;
+    assert_eq!(report["state"], "notSent", "{report}");
+    let why = report["error"]["message"].as_str().unwrap();
+    assert!(why.contains("Tên khách"), "{why}");
+}

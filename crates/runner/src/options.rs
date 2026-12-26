@@ -108,6 +108,9 @@ pub struct RunOptions {
     pub upgrade: Option<Upgrade>,
     /// Người xem và điều khiển lời gọi không phải HTTP của request được chọn.
     pub viewer: Option<Viewer>,
+    /// Hỏi trước cả những câu nằm trong tài liệu của mục không phải HTTP. Chỉ bật khi người dùng gọi
+    /// tay mục đó, vì lần chạy bỏ qua nó.
+    pub asks_calls: bool,
     /// Ai gọi được các mục không phải HTTP. Không có thì mục đó bị bỏ qua.
     pub callers: Vec<Arc<dyn Caller>>,
 }

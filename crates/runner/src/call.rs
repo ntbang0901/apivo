@@ -78,6 +78,12 @@ impl Fill {
         if !filled.failed.is_empty() {
             return Err(filled.failed.join("\n"));
         }
+        // Tin soạn sau khi đã bấm Gọi có thể mang câu hỏi mới; gửi nguyên chữ `{{?…}}` là sai.
+        if let Some(name) = filled.unanswered.first() {
+            return Err(format!(
+                "câu hỏi {name} chưa được trả lời, hãy gọi lại để trả lời"
+            ));
+        }
         let value = filled.def.headers.into_iter().next();
         Ok(Filled {
             text: value.and_then(|header| header.value).unwrap_or_default(),
