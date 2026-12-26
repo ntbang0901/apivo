@@ -271,3 +271,45 @@ async fn a_draft_can_have_examples_and_a_lost_response_says_so() {
     let error = shop.bench.fails("example.make", params).await;
     assert!(error.message.contains("bộ nhớ"));
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_response_matches_the_example_made_from_it() {
+    for body in [
+        r#"{"pin":123456,"access_token":9007199254740993,"password":true,"token":null}"#,
+        r#"[{"key":"api_key","value":"kv-9988aa"},{"name":"token","value":"kv-77"}]"#,
+        r#"{"tokens":["abc-def-12345"],"password":{"hash":"h4sh-1"},"data":"chuoi-rat-kin-1"}"#,
+    ] {
+        let server = Server::with_replies(&json!({ "/": { "body": body, "headers": JSON } }));
+        let shop = Shop::new(server.url("/"), json!({})).await;
+        let report = shop.bench.send(shop.compose().await).await;
+        let made = shop.make(&report, json!({})).await;
+        let text = made["example"]["response"]["body"].as_str().unwrap();
+        assert!(text.contains("****"), "{text}");
+        for secret in ["123456", "9007199254740993", "kv-", "12345", "h4sh"] {
+            assert!(!text.contains(secret), "{text}");
+        }
+        let sides = json!({ "left": { "type": "example", "example": made["example"] },
+            "right": { "type": "report", "id": report["id"], "response": report["response"] } });
+        let result = shop.bench.call("example.compare", sides).await;
+        assert_eq!(result["count"], 0, "{text} {:#}", result["changes"]);
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn an_example_is_shown_right_when_the_server_used_an_old_charset() {
+    let server = Server::with_replies(&json!({}));
+    let kind = "text/plain; charset=windows-1258";
+    let reply =
+        json!({ "bodyBase64": super_encode(b"Vi\xea\xf2t"), "headers": [["Content-Type", kind]] });
+    server.reply("/", Reply::from_json(&reply));
+    let shop = Shop::new(server.url("/"), json!({})).await;
+    let report = shop.bench.send(shop.compose().await).await;
+    let made = shop.make(&report, json!({})).await;
+    assert_eq!(made["example"]["response"]["body"], "Việt");
+    let shown = shop
+        .bench
+        .call("example.show", json!({ "example": made["example"] }))
+        .await;
+    let view = json!({ "view": { "id": shown["id"], "contentType": kind }, "index": 0 });
+    assert_eq!(shop.bench.call("response.part", view).await, "Việt");
+}

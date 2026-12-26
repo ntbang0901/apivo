@@ -4,7 +4,7 @@ mod compare;
 mod make;
 
 use base64::{Engine, engine::general_purpose::STANDARD};
-use s1post_inspect::charset::{decode, detect};
+use s1post_inspect::charset::{decode, detect, encode};
 use s1post_local::now;
 use s1post_runner::{decode_base64, reason_phrase};
 use s1post_store::{ExampleDoc, new_id};
@@ -93,11 +93,12 @@ struct ShowExample {
 async fn show(ctx: Ctx, params: ShowExample) -> Result<SendReport, ApiError> {
     let ShowExample { example } = params;
     let headers = headers(&example);
+    let declared = content_type(&headers);
     let bytes = match Content::of(&example) {
-        Content::Text(text) => text.into_bytes(),
+        // Ví dụ giữ chữ, còn header có thể vẫn khai bộ mã cũ của server.
+        Content::Text(text) => encode(&text, declared),
         Content::Bytes(bytes) => bytes,
     };
-    let declared = content_type(&headers);
     let mime = match (declared, example.response.language.as_str()) {
         ("", "json") => "application/json",
         ("", "xml") => "application/xml",

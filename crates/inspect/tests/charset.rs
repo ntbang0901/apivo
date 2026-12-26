@@ -1,4 +1,4 @@
-use s1post_inspect::charset::{Source, decode, detect};
+use s1post_inspect::charset::{Source, decode, detect, encode};
 
 const VIETNAMESE: &[u8] = b"Ti\xea\xecng Vi\xea\xf2t, \xf0\xfd\xf5ng";
 
@@ -75,4 +75,22 @@ fn bytes_that_do_not_fit_are_reported() {
 fn a_page_inside_json_does_not_speak_for_it() {
     let body = br#"{"html": "<meta charset=windows-1258>"}"#;
     assert_eq!(detect("application/json", body), ("UTF-8", Source::Default));
+}
+
+#[test]
+fn text_written_back_is_read_the_same_whatever_was_declared() {
+    for (header, text) in [
+        ("text/plain; charset=iso-8859-1", "café"),
+        ("text/plain; charset=windows-1258", "Tiếng Việt 🐸"),
+        ("application/json; charset=utf-16", "Đơn hàng"),
+        ("text/html", "<meta charset=windows-1252><p>Số đỏ</p>"),
+        ("application/json", "\"é\""),
+        ("", ""),
+    ] {
+        let body = encode(text, header);
+        let (charset, _) = detect(header, &body);
+        assert_eq!(read(&body, charset), text, "{header}");
+    }
+    assert_eq!(encode("é", "text/plain; charset=latin1"), b"\xe9");
+    assert_eq!(encode("é", "text/plain"), "é".as_bytes());
 }
