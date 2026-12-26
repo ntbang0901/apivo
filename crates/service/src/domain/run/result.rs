@@ -95,7 +95,8 @@ impl RunCounts {
         }
         self.warned += u32::from(row.warnings > 0);
         self.tests += row.tests;
-        self.tests_failed += row.tests - row.passed;
+        // File nhập vào có thể ghi số vô lý.
+        self.tests_failed += row.tests.saturating_sub(row.passed);
     }
 }
 

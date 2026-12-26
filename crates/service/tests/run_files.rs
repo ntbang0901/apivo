@@ -167,6 +167,20 @@ async fn a_dropped_file_has_no_path_so_its_text_is_enough() {
 }
 
 #[tokio::test]
+async fn a_file_with_impossible_numbers_still_opens() {
+    let bench = Bench::new().await;
+    let text = json!({
+        "format": "s1post-run",
+        "items": [{ "name": "A", "method": "GET" }],
+        "results": [{ "row": { "item": 9, "tests": 1, "passed": 5 } }],
+    });
+    let params = json!({ "text": text.to_string() });
+    let entry = bench.call("run.import", params).await;
+    assert_eq!(entry["counts"]["testsFailed"], 0);
+    export(&bench, &entry["id"], "html").await;
+}
+
+#[tokio::test]
 async fn results_of_newman_open_without_their_secrets() {
     let bench = Bench::new().await;
     let execution = |iteration: u32, error: Value| {
