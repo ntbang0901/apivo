@@ -167,12 +167,7 @@ impl<'s, 'a> Builder<'s, 'a> {
         let mut children: Vec<Tree> = vec![];
         for operation in self.wanted(&self.api.operations) {
             for callback in self.wanted(&operation.callbacks) {
-                let id = self.id_of(callback, "callback");
-                // Nhiều operation hay dùng chung một callback.
-                if children.iter().all(|known| known.id != id) {
-                    let request = self.request(callback, &id, Target::Callback);
-                    children.push(leaf(id, request));
-                }
+                self.callback_in(operation, callback, &mut children);
             }
         }
         if children.is_empty() {
@@ -184,6 +179,32 @@ impl<'s, 'a> Builder<'s, 'a> {
              bạn đã đưa. Đặt địa chỉ đó vào các biến mà chúng dùng để gửi thử",
         );
         Some(self.folder("Callbacks", "Callbacks", String::new(), children))
+    }
+}
+
+impl<'a> Builder<'_, 'a> {
+    /// Nhiều operation hay dùng chung một callback thì chỉ cần một request. Hai callback khác nhau lại hay
+    /// cùng gửi tới một địa chỉ, nên phải so cả nội dung mới biết có trùng không.
+    fn callback_in(
+        &mut self,
+        operation: &Operation<'a>,
+        callback: &Operation<'a>,
+        children: &mut Vec<Tree>,
+    ) {
+        let Operation { method, path, .. } = operation;
+        let owner = format!("callback {method} {path} {}", callback.summary);
+        let numbered = (2..).map(|number| format!("{owner} {number}"));
+        let groups = ["callback".to_owned(), owner.clone()];
+        for group in groups.into_iter().chain(numbered) {
+            let id = self.id_of(callback, &group);
+            let request = self.request(callback, &id, Target::Callback);
+            let new = leaf(id, request);
+            match children.iter().find(|known| known.id == new.id) {
+                Some(known) if *known == new => return,
+                Some(_) => {}
+                None => return children.push(new),
+            }
+        }
     }
 }
 

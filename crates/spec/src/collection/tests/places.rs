@@ -171,6 +171,33 @@ fn calls_the_api_makes_itself_stand_apart() {
 }
 
 #[test]
+fn callbacks_to_one_address_are_all_kept() {
+    let callback = |event: &str| {
+        json!({ "{$request.body#/url}": { "post": { "requestBody": { "content": {
+            "application/json": { "example": { "event": event } },
+        } } } } })
+    };
+    let bundle = import_paths(json!({ "/a": {
+        "post": { "callbacks": { "xong": callback("xong"), "hỏng": callback("hỏng") } },
+        "put": { "callbacks": { "xong": callback("xong") } },
+    } }));
+    let children = &bundle.collections[0].children;
+    assert_eq!(outline(children), "/a, /a, Callbacks[xong, hỏng]");
+    let ids: std::collections::HashSet<_> =
+        children[2].children.iter().map(|one| &one.id).collect();
+    assert_eq!(ids.len(), 2);
+}
+
+#[test]
+fn a_spec_of_webhooks_alone_has_no_server_to_miss() {
+    let document = json!({ "openapi": "3.1.0", "webhooks": { "đơn mới": { "post": {} } } });
+    let bundle = import_json(document, json!({}));
+    let notes = notes(&bundle);
+    assert_eq!(notes.len(), 1, "{notes:?}");
+    assert!(notes[0].contains("webhookUrl"));
+}
+
+#[test]
 fn importing_again_gives_exactly_the_same_thing() {
     let document = json!({
         "openapi": "3.0.0", "info": { "title": "A" }, "servers": [{ "url": "/a" }, { "url": "/b" }],
