@@ -123,16 +123,8 @@ pub(super) async fn definition(ctx: Ctx, params: Params) -> Result<View, ApiErro
         return Ok(view);
     };
     let space = ctx.space()?.id.clone();
-    if !refresh && let Some(kept) = ctx.db().grpc_schema(&space, &origin)? {
-        match Schema::from_set(&kept.descriptor) {
-            Ok(schema) => {
-                view.fetched_at = Some(kept.fetched_at);
-                view.problems = schema.unusable().to_vec();
-                view.show(&Arc::new(schema));
-                return Ok(view);
-            }
-            Err(problems) => view.problems = problems,
-        }
+    if !refresh && show_kept(&ctx, &space, &origin, &mut view)? {
+        return Ok(view);
     }
     if !params.ask.unwrap_or(false)
         || params.auto.unwrap_or(false) && !may_ask(&ctx, &compose).await?
@@ -155,9 +147,32 @@ pub(super) async fn definition(ctx: Ctx, params: Params) -> Result<View, ApiErro
                 _ => None,
             };
             view.error = Some(reason);
+            // Hỏi lại không được thì danh sách đang có vẫn dùng tiếp được.
+            if refresh {
+                show_kept(&ctx, &space, &origin, &mut view)?;
+            }
         }
     }
     Ok(view)
+}
+
+/// Đưa bản đã giữ của server vào `view`. `false` khi chưa giữ hoặc bản giữ không đọc được.
+fn show_kept(ctx: &Ctx, space: &str, origin: &str, view: &mut View) -> Result<bool, ApiError> {
+    let Some(kept) = ctx.db().grpc_schema(space, origin)? else {
+        return Ok(false);
+    };
+    match Schema::from_set(&kept.descriptor) {
+        Ok(schema) => {
+            view.fetched_at = Some(kept.fetched_at);
+            view.problems = schema.unusable().to_vec();
+            view.show(&Arc::new(schema));
+            Ok(true)
+        }
+        Err(problems) => {
+            view.problems = problems;
+            Ok(false)
+        }
+    }
 }
 
 /// Điền phần địa chỉ cho giao diện, trả về origin khi địa chỉ đã đủ để nối.

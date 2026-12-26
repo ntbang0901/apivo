@@ -122,6 +122,19 @@ async fn definition_is_asked_from_the_server_once_and_survives_a_restart() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn reload_that_fails_keeps_the_list_and_says_why() {
+    let server = GrpcServer::start();
+    let bench = Bench::new().await;
+    let request = echo(&server, "{}");
+    let asked = definition(&bench, &request, json!({ "ask": true })).await;
+    drop(server);
+    let reloaded = definition(&bench, &request, json!({ "ask": true, "refresh": true })).await;
+    assert_eq!(methods(&reloaded), methods(&asked), "{reloaded}");
+    assert!(reloaded["fetchedAt"].is_i64(), "{reloaded}");
+    assert!(reloaded["error"].is_string(), "{reloaded}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn refusals_of_the_server_are_told_in_one_sentence() {
     let server = GrpcServer::start_with(GrpcSetup {
         reflect: Reflect::Off,
