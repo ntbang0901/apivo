@@ -74,6 +74,7 @@ impl Setup {
         config.environment = named_values(variables, &mut redactor)?;
         config.aws = aws(network)?;
         config.max_body = network.max_response_size.filter(|max| *max > 0);
+        config.script_memory = network.script_memory;
         config.max_headers = network
             .max_header_size
             .filter(|max| *max > 0)

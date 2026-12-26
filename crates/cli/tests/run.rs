@@ -1006,3 +1006,24 @@ fn nohup_still_outlives_its_terminal() {
     assert!(sent.unwrap().success());
     support::Ran::from(child.wait_with_output().unwrap()).exits(0);
 }
+
+#[test]
+fn a_script_that_needs_more_memory_can_have_it() {
+    let place = Place::new();
+    let hungry = "const a = []; for (let i = 0; i < 40; i++) a.push('x'.repeat(1e6) + i); pm.test('đủ', () => {});";
+    place.collection(json!([get("A", "/a", hungry)]));
+    place.s1post(&["run", "c.json"]).exits(0);
+    let ran = place
+        .s1post(&["run", "c.json", "--script-memory", "24"])
+        .exits(1);
+    assert!(ran.out.contains("bộ nhớ"), "{}", ran.out);
+    place
+        .s1post(&["run", "c.json", "--script-memory", "1GB"])
+        .exits(0);
+    for (value, reason) in [("0", "ít nhất"), ("x", "dùng MB hoặc GB")] {
+        let ran = place
+            .s1post(&["run", "c.json", "--script-memory", value])
+            .exits(2);
+        assert!(ran.err.contains(reason), "{}", ran.err);
+    }
+}

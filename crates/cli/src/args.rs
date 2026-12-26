@@ -7,7 +7,7 @@ use std::{
 
 use clap::{ArgAction, Args, Parser, Subcommand, ValueEnum};
 
-use values::{at_least_one, count, duration, pair, report_target, size};
+use values::{at_least_one, count, duration, memory, pair, report_target, size};
 
 const HELP: &str = "\
 {about}
@@ -308,6 +308,9 @@ pub struct NetworkArgs {
     /// Giới hạn cho mỗi script
     #[arg(long, value_name = "THỜI GIAN", value_parser = duration)]
     pub timeout_script: Option<Duration>,
+    /// Bộ nhớ cho script, tính bằng MB, ví dụ 512 hoặc 1GB. Mặc định là 256
+    #[arg(long, value_name = "MB", value_parser = memory)]
+    pub script_memory: Option<usize>,
     /// Response lớn hơn thế này thì báo lỗi, ví dụ 50MB
     #[arg(long, value_name = "KÍCH THƯỚC", value_parser = size)]
     pub max_response_size: Option<u64>,
