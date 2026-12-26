@@ -5,12 +5,13 @@
 
 mod environments;
 mod names;
+mod native;
 mod postman;
 #[cfg(test)]
 mod testing;
 mod zip;
 
-use s1post_store::{EnvironmentDoc, Tree};
+use s1post_store::{BodyDoc, BodyKind, EnvironmentDoc, PartKind, Tree};
 
 use crate::{Chosen, OptionSpec};
 
@@ -76,5 +77,20 @@ pub trait Writer: Send + Sync {
 
 /// Cái đứng đầu là mặc định.
 pub fn writers() -> &'static [&'static dyn Writer] {
-    &[&postman::Collections]
+    &[&postman::Collections, &postman::DataDump, &native::Native]
+}
+
+/// Đường dẫn những file trên máy mà body sẽ gửi.
+fn attached(body: &BodyDoc) -> Vec<&str> {
+    match body.kind {
+        BodyKind::File if !body.file.is_empty() => vec![&body.file],
+        BodyKind::Multipart => body
+            .parts
+            .iter()
+            .filter(|part| part.kind == PartKind::File)
+            .flat_map(|part| &part.files)
+            .map(String::as_str)
+            .collect(),
+        _ => vec![],
+    }
 }

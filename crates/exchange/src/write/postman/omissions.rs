@@ -2,12 +2,12 @@
 
 use s1post_core::Auth;
 use s1post_oauth::missing_in_postman;
-use s1post_store::{AuthDoc, BodyDoc, BodyKind, Doc, PartKind, RequestDoc, Tree};
+use s1post_store::{AuthDoc, Doc, RequestDoc, Tree};
 use serde_json::{Map, Value};
 
 use crate::{
     own_syntax,
-    write::{Environment, Omission},
+    write::{Environment, Omission, attached},
 };
 
 pub(super) fn of_tree(tree: &Tree, found: &mut Vec<Omission>) {
@@ -110,21 +110,6 @@ fn of_request(doc: &RequestDoc, texts: &mut Vec<String>) {
         texts.push(format!(
             "file đính kèm chỉ ghi đường dẫn “{path}”, nội dung không nằm trong file xuất"
         ));
-    }
-}
-
-/// Đường dẫn những file trên máy mà body sẽ gửi.
-pub(super) fn attached(body: &BodyDoc) -> Vec<&str> {
-    match body.kind {
-        BodyKind::File if !body.file.is_empty() => vec![&body.file],
-        BodyKind::Multipart => body
-            .parts
-            .iter()
-            .filter(|part| part.kind == PartKind::File)
-            .flat_map(|part| &part.files)
-            .map(String::as_str)
-            .collect(),
-        _ => vec![],
     }
 }
 

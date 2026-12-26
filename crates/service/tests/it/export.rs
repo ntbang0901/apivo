@@ -373,6 +373,56 @@ async fn everything_can_be_exported_and_imported_into_another_workspace() {
     assert_eq!(requests, 2);
 }
 
+#[tokio::test(flavor = "multi_thread")]
+async fn a_backup_brings_back_everything_and_its_secrets_go_to_the_safe_place() {
+    let shop = shop().await;
+    let params = json!({ "scope": "globals", "name": "chung", "value": "1", "secret": false });
+    shop.bench.call("variables.set", params).await;
+    let zip = shop.bench.dir().join("sao-luu.zip");
+    let backup = json!({ "format": "s1post", "secrets": true, "localValues": true });
+    write(&shop.bench, backup.clone(), &zip, json!({})).await;
+    assert!(zip_files(&zip).contains_key("globals.yaml"));
+
+    let other = Bench::new().await;
+    bring(&other, &zip).await;
+    let tree = other.call("workspace.tree", json!({})).await;
+    let named = |kind: &str| {
+        let nodes = tree["nodes"].as_object().unwrap().values();
+        let mut names: Vec<&str> = nodes
+            .filter(|node| node["kind"] == kind)
+            .map(|node| node["name"].as_str().unwrap())
+            .collect();
+        names.sort_unstable();
+        names
+    };
+    assert_eq!(named("collection"), ["Cửa hàng 😀"]);
+    assert_eq!(named("folder"), ["Đơn"]);
+    assert_eq!(named("request"), ["Tạo đơn", "Xem"]);
+    assert_eq!(tree["environments"].as_array().unwrap().len(), 1);
+    let files = other.files();
+    assert!(!files.contains(TOKEN) && !files.contains(PIN), "{files}");
+    let environment = tree["environments"][0].clone();
+    let value = other
+        .call(
+            "variables.reveal",
+            json!({ "scope": environment, "name": "pin" }),
+        )
+        .await;
+    assert_eq!(value, PIN);
+
+    // Không chọn ghi bí mật thì ZIP cũng không có.
+    let plain = shop.bench.dir().join("khong-bi-mat.zip");
+    write(
+        &shop.bench,
+        json!({ "format": "s1post" }),
+        &plain,
+        json!({}),
+    )
+    .await;
+    let text = zip_files(&plain).into_values().collect::<String>();
+    assert!(!text.contains(TOKEN) && !text.contains(PIN));
+}
+
 /// Nhập mọi thứ đọc được từ một file, như người dùng bấm nút chính trong hộp xem trước.
 async fn bring(bench: &Bench, path: &Path) {
     let read = json!({ "id": "lần", "sources": [{ "type": "path", "path": path }] });

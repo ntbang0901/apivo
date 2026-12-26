@@ -1,6 +1,6 @@
 use std::{collections::BTreeMap, sync::Arc};
 
-use s1post_store::{CollectionDoc, Doc, FolderDoc, GLOBALS, Tree, new_id};
+use s1post_store::{CollectionDoc, Doc, FolderDoc, GLOBALS, Tree, VariableDoc, new_id};
 use serde_json::{Map, Value};
 
 use crate::{
@@ -37,7 +37,7 @@ impl Format for Own {
         match file.doc {
             Doc::Request(doc) => bundle.requests.push(*doc),
             Doc::Environment(mut doc) => {
-                for variable in doc.variables.iter().filter(|one| one.secret) {
+                for variable in doc.variables.iter().filter(|one| lacks_value(one)) {
                     bundle.note(variable.name.clone(), NO_VALUE);
                 }
                 if file.id == GLOBALS {
@@ -54,7 +54,7 @@ impl Format for Own {
                     doc => doc,
                 };
                 if let Doc::Collection(doc) = &doc {
-                    for variable in doc.variables.iter().filter(|one| one.secret) {
+                    for variable in doc.variables.iter().filter(|one| lacks_value(one)) {
                         bundle.note(variable.name.clone(), NO_VALUE);
                     }
                 }
@@ -67,6 +67,11 @@ impl Format for Own {
         }
         Ok(bundle)
     }
+}
+
+/// File xuất kèm bí mật thì có sẵn giá trị.
+fn lacks_value(variable: &VariableDoc) -> bool {
+    variable.secret && variable.value.is_none()
 }
 
 const NO_VALUE: &str =
@@ -197,7 +202,7 @@ impl Beside for Within<'_> {
 mod tests {
     use std::io;
 
-    use s1post_store::{EnvironmentDoc, Place, RequestDoc, VariableDoc, Workspace};
+    use s1post_store::{EnvironmentDoc, Place, RequestDoc, Workspace};
 
     use super::*;
     use crate::testing::read_beside;

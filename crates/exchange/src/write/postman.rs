@@ -1,7 +1,10 @@
 //! Collection v2.1, môi trường và biến toàn cục theo đúng dạng Postman xuất ra.
 
 mod adapt;
+mod dump;
 mod omissions;
+
+pub use dump::DataDump;
 
 use std::time::SystemTime;
 
@@ -48,6 +51,7 @@ impl Writer for Collections {
 }
 
 struct Part {
+    id: String,
     name: String,
     value: Value,
 }
@@ -69,6 +73,7 @@ impl Converted {
             .map(|tree| {
                 omissions::of_tree(tree, &mut omissions);
                 Part {
+                    id: tree.id.clone(),
                     name: tree.doc.name().to_owned(),
                     value: adapt::collection(tree),
                 }
@@ -79,6 +84,7 @@ impl Converted {
             .map(|(environment, doc, base)| {
                 omissions::of_environment(environment, base, &mut omissions);
                 Part {
+                    id: environment.id.clone(),
                     name: doc.name.clone(),
                     value: scope(Some(&environment.id), &doc, ScopeFile::Environment),
                 }
