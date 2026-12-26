@@ -224,7 +224,7 @@ fn pasted_text_that_mentions_web_files_says_how_to_get_them() {
     let folder = Folder::new(&[("kho.wsdl", &text)]);
     let bundle = import(&folder, "kho.wsdl", json!({}));
     assert!(
-        notes(&bundle).contains("Dán địa chỉ của WSDL"),
+        notes(&bundle).contains("Dán địa chỉ của file mô tả"),
         "{}",
         notes(&bundle)
     );

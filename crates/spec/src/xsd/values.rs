@@ -48,7 +48,7 @@ impl<'a> Facets<'a> {
 
 impl Schemas<'_> {
     /// Một giá trị mẫu của kiểu đơn giản có tên.
-    pub(super) fn named_value(&self, space: &str, name: &str) -> String {
+    pub(crate) fn named_value(&self, space: &str, name: &str) -> String {
         if space == XSD {
             return builtin(name, &Facets::default());
         }

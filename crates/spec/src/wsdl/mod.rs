@@ -2,7 +2,6 @@
 
 mod build;
 mod envelope;
-mod load;
 mod model;
 #[cfg(test)]
 mod tests;
@@ -13,9 +12,8 @@ use s1post_exchange::{Beside, Bundle, Chosen, Format, OptionSpec, Source, Unread
 
 use crate::{
     format::{choice, toggle},
-    xsd::{Schemas, XSD},
+    xsd::{self, Sources, WSDL_11, WSDL_20},
 };
-use load::{Sources, WSDL_11, WSDL_20};
 use model::Soap;
 
 pub struct Wsdl;
@@ -52,7 +50,7 @@ impl Format for Wsdl {
         options: &Chosen,
         beside: &dyn Beside,
     ) -> Result<Bundle, Unreadable> {
-        let sources = load::load(source.bytes, beside)?;
+        let sources = xsd::load(source.bytes, beside)?;
         let api = match &*sources.files[0].document.root.namespace {
             WSDL_20 => v20::read(&sources),
             _ => v11::read(&sources),
@@ -64,11 +62,8 @@ impl Format for Wsdl {
                 None => "WSDL này không khai operation SOAP nào".into(),
             }));
         }
-        let schemas = schemas(&sources);
-        let mut prefixes = vec![];
-        for file in &sources.files {
-            build::declared_prefixes(&file.document.root, &mut prefixes);
-        }
+        let schemas = sources.schemas();
+        let prefixes = sources.prefixes();
         let name = [
             &api.name,
             api.ports.first().map_or(&api.name, |port| &port.service),
@@ -100,21 +95,6 @@ impl Format for Wsdl {
         security_notes(&sources, &mut bundle);
         Ok(bundle)
     }
-}
-
-fn schemas(sources: &Sources) -> Schemas<'_> {
-    let mut schemas = Schemas::default();
-    for file in &sources.files {
-        let root = &file.document.root;
-        let mut all = vec![root];
-        all.extend(root.descendants());
-        let is_schema =
-            |element: &&xml::Element| element.name == "schema" && &*element.namespace == XSD;
-        for schema in all.into_iter().filter(is_schema) {
-            schemas.add(schema, &file.inherited);
-        }
-    }
-    schemas
 }
 
 /// WS-Security khai bằng WS-Policy thì app chưa tự thêm được vào phong bì.

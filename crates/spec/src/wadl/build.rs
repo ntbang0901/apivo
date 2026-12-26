@@ -1,0 +1,230 @@
+//! Resource lồng nhau thành folder, method thành request.
+
+use std::{collections::HashMap, sync::Arc};
+
+use s1post_exchange::{Bundle, Unreadable, xml::Element};
+use s1post_store::{CollectionDoc, Doc, Field, FolderDoc, Tree, id_from};
+
+use super::request::{Call, request};
+use crate::{
+    endpoint::{Addresses, Endpoint},
+    xsd::{Schemas, Sources},
+};
+
+/// Resource type, method và representation khai một lần ở cấp ngoài rồi được nhắc bằng `href="#id"`.
+pub struct Declarations<'a> {
+    pub named: HashMap<&'a str, &'a Element>,
+}
+
+impl<'a> Declarations<'a> {
+    fn of(sources: &'a Sources) -> Self {
+        let mut named = HashMap::new();
+        for file in &sources.files {
+            for element in file.document.root.descendants() {
+                if let Some(id) = element.attribute("id") {
+                    named.entry(id).or_insert(element);
+                }
+            }
+        }
+        Self { named }
+    }
+
+    /// Phần tử được nhắc bằng `href`, hoặc chính nó.
+    pub fn follow(&self, element: &'a Element) -> &'a Element {
+        match element.value("href").rsplit_once('#') {
+            Some((_, id)) => self.named.get(id).copied().unwrap_or(element),
+            None => element,
+        }
+    }
+}
+
+#[derive(Clone, Copy)]
+pub struct Settings {
+    pub optional: bool,
+    pub examples: bool,
+}
+
+pub struct Builder<'s, 'a> {
+    pub declared: Declarations<'a>,
+    pub schemas: &'s Schemas<'a>,
+    pub prefixes: &'s [(String, String)],
+    pub settings: Settings,
+}
+
+/// Một đoạn đường dẫn đã ghép từ cha tới con, và tham số chung của các method bên dưới.
+#[derive(Clone, Default)]
+pub struct Path<'a> {
+    pub url: String,
+    pub path: String,
+    pub params: Vec<&'a Element>,
+    pub endpoint_params: Vec<Field>,
+}
+
+pub fn build(
+    sources: &Sources,
+    settings: Settings,
+    from: Option<&str>,
+    file_name: &str,
+) -> Result<Bundle, Unreadable> {
+    let root = &sources.files[0].document.root;
+    let schemas = sources.schemas();
+    let prefixes = sources.prefixes();
+    let builder = Builder {
+        declared: Declarations::of(sources),
+        schemas: &schemas,
+        prefixes: &prefixes,
+        settings,
+    };
+    let title = root
+        .children_named("doc")
+        .filter_map(|doc| doc.attribute("title"))
+        .next()
+        .map(str::to_owned);
+    let name = title.unwrap_or_else(|| {
+        let stem = file_name.split(['.', '?']).find(|part| !part.is_empty());
+        stem.unwrap_or("WADL").to_owned()
+    });
+    let id = id_from(&format!("wadl {name}"));
+    let mut bundle = Bundle::default();
+    let mut addresses = Addresses::default();
+    let mut children = vec![];
+    for resources in root.children_named("resources") {
+        let Endpoint { url, params } = addresses.of(resources.value("base"), from, &mut bundle, "");
+        let base = Path {
+            url,
+            endpoint_params: params,
+            ..Path::default()
+        };
+        for resource in resources.children_named("resource") {
+            children.extend(builder.resource(resource, &base, &id, 0));
+        }
+    }
+    if children.is_empty() {
+        return Err(Unreadable::new("WADL này không khai method nào"));
+    }
+    bundle.collections.push(Tree {
+        id,
+        doc: Arc::new(Doc::Collection(CollectionDoc {
+            name,
+            description: documentation(root),
+            variables: addresses.variables,
+            ..CollectionDoc::default()
+        })),
+        children,
+    });
+    Ok(bundle)
+}
+
+/// Resource lồng nhau ít khi quá vài cấp; sâu hơn là các `resource_type` nhắc lẫn nhau.
+const DEEPEST: usize = 32;
+
+impl<'a> Builder<'_, 'a> {
+    /// Folder cho resource có nhiều thứ bên trong, còn resource chỉ có một method thì là một request.
+    fn resource(
+        &self,
+        resource: &'a Element,
+        parent: &Path<'a>,
+        owner: &str,
+        depth: usize,
+    ) -> Vec<Tree> {
+        if depth > DEEPEST {
+            return vec![];
+        }
+        let segment = resource.value("path").trim_matches('/');
+        let mut here = parent.clone();
+        if !segment.is_empty() {
+            let segment = colon_params(segment);
+            here.url = format!("{}/{segment}", here.url);
+            here.path = format!("{}/{segment}", here.path);
+        }
+        here.params.extend(resource.children_named("param"));
+        let mut methods: Vec<&Element> = resource.children_named("method").collect();
+        for kind in resource.value("type").split_whitespace() {
+            let id = kind.rsplit('#').next().unwrap_or_default();
+            if let Some(kind) = self.declared.named.get(id) {
+                here.params.extend(kind.children_named("param"));
+                methods.extend(kind.children_named("method"));
+            }
+        }
+        let id = id_from(&format!("{owner} {segment}"));
+        let subfolders: Vec<&Element> = resource.children_named("resource").collect();
+        let mut taken: HashMap<String, usize> = HashMap::new();
+        let mut children: Vec<Tree> = methods
+            .into_iter()
+            .map(|method| {
+                let method = self.declared.follow(method);
+                let call = Call {
+                    method,
+                    path: &here,
+                };
+                let mut doc = request(self, &call, &id);
+                let count = taken.entry(doc.name.clone()).or_default();
+                *count += 1;
+                if *count > 1 {
+                    doc.name = format!("{} {count}", doc.name);
+                }
+                Tree {
+                    id: id_from(&format!("{id} {}", doc.name)),
+                    doc: Arc::new(Doc::Request(Box::new(doc))),
+                    children: vec![],
+                }
+            })
+            .collect();
+        for child in &subfolders {
+            children.extend(self.resource(child, &here, &id, depth + 1));
+        }
+        if subfolders.is_empty() && children.len() < 2 {
+            return children;
+        }
+        if children.is_empty() {
+            return children;
+        }
+        vec![Tree {
+            id,
+            doc: Arc::new(Doc::Folder(FolderDoc {
+                name: if segment.is_empty() {
+                    "/".to_owned()
+                } else {
+                    segment.to_owned()
+                },
+                description: documentation(resource),
+                ..FolderDoc::default()
+            })),
+            children,
+        }]
+    }
+}
+
+/// `{id}` và `{id: [0-9]+}` thành `:id`.
+fn colon_params(segment: &str) -> String {
+    let mut out = String::new();
+    let mut rest = segment;
+    while let Some(open) = rest.find('{') {
+        let mut depth = 0;
+        let close = rest[open..].char_indices().find(|(_, letter)| {
+            match letter {
+                '{' => depth += 1,
+                '}' => depth -= 1,
+                _ => {}
+            }
+            depth == 0
+        });
+        let Some((length, _)) = close else { break };
+        let name = &rest[open + 1..open + length];
+        let name = name.split(':').next().unwrap_or_default().trim();
+        out.push_str(&rest[..open]);
+        out.push(':');
+        out.push_str(name);
+        rest = &rest[open + length + 1..];
+    }
+    out + rest
+}
+
+pub fn documentation(element: &Element) -> String {
+    let texts: Vec<String> = element
+        .children_named("doc")
+        .map(|doc| doc.text().trim().to_owned())
+        .filter(|text| !text.is_empty())
+        .collect();
+    texts.join("\n\n")
+}

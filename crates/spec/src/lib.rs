@@ -3,6 +3,7 @@
 mod collection;
 #[cfg(test)]
 mod corpus;
+mod endpoint;
 mod files;
 mod format;
 #[cfg(test)]
@@ -15,6 +16,7 @@ mod refs;
 mod schema;
 #[cfg(test)]
 mod testing;
+mod wadl;
 mod wsdl;
 mod xsd;
 
@@ -24,5 +26,5 @@ use format::{OpenApi, Raml, Swagger};
 
 /// Các định dạng đọc được, cái cụ thể đứng trước cái chung chung.
 pub fn formats() -> &'static [&'static dyn Format] {
-    &[&OpenApi, &Swagger, &Raml, &wsdl::Wsdl]
+    &[&OpenApi, &Swagger, &Raml, &wsdl::Wsdl, &wadl::Wadl]
 }

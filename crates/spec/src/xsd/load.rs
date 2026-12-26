@@ -1,4 +1,4 @@
-//! Đọc WSDL cùng mọi file nó `import` hay `include`.
+//! Đọc WSDL hay WADL cùng mọi file nó `import` hay `include`, và gom các schema trong đó.
 
 use std::collections::HashSet;
 
@@ -7,10 +7,13 @@ use s1post_exchange::{
     xml::{self, Document, Element},
 };
 
-use crate::{files::join, xsd::XSD};
+use super::{Schemas, XSD};
+use crate::files::join;
 
 pub const WSDL_11: &str = "http://schemas.xmlsoap.org/wsdl/";
 pub const WSDL_20: &str = "http://www.w3.org/ns/wsdl";
+/// Mọi đời của WADL đều có chữ này trong không gian tên.
+pub const WADL: &str = "wadl";
 
 const MOST_FILES: usize = 500;
 /// Schema chuẩn mà công cụ nào cũng nhắc tới, app đã hiểu sẵn nên không cần đọc.
@@ -54,7 +57,7 @@ pub fn load(bytes: &[u8], beside: &dyn Beside) -> Result<Sources, Unreadable> {
         }
         if seen.len() > MOST_FILES {
             sources.missing.push(format!(
-                "WSDL này nhắc tới hơn {MOST_FILES} file, phần còn lại bị bỏ"
+                "File này nhắc tới hơn {MOST_FILES} file khác, phần còn lại bị bỏ"
             ));
             break;
         }
@@ -73,10 +76,43 @@ pub fn load(bytes: &[u8], beside: &dyn Beside) -> Result<Sources, Unreadable> {
     Ok(sources)
 }
 
+impl Sources {
+    pub fn schemas(&self) -> Schemas<'_> {
+        let mut schemas = Schemas::default();
+        for file in &self.files {
+            let root = &file.document.root;
+            let mut all = vec![root];
+            all.extend(root.descendants());
+            let is_schema =
+                |element: &&Element| element.name == "schema" && &*element.namespace == XSD;
+            for schema in all.into_iter().filter(is_schema) {
+                schemas.add(schema, &file.inherited);
+            }
+        }
+        schemas
+    }
+
+    /// Mọi tiền tố khai ở bất cứ đâu trong các file.
+    pub fn prefixes(&self) -> Vec<(String, String)> {
+        let mut found = vec![];
+        for file in &self.files {
+            let root = &file.document.root;
+            let mut all = vec![root];
+            all.extend(root.descendants());
+            for element in all {
+                for (prefix, namespace) in element.namespaces() {
+                    found.push((prefix.to_owned(), namespace.to_owned()));
+                }
+            }
+        }
+        found
+    }
+}
+
 fn read(path: &str, beside: &dyn Beside) -> Result<Document, String> {
     if path.contains("://") && beside.address().is_none() {
         return Err(format!(
-            "Chưa đọc {path} vì nó ở trên mạng. Dán địa chỉ của WSDL vào để app tải được cả file này"
+            "Chưa đọc {path} vì nó ở trên mạng. Dán địa chỉ của file mô tả vào để app tải được cả file này"
         ));
     }
     let bytes = beside
@@ -99,6 +135,7 @@ fn mentioned(path: &str, file: &Loaded, into: &mut Vec<Wanted>) {
         let location = match (element.name.as_str(), &*element.namespace) {
             ("import" | "include", _) if is_wsdl => element.value("location"),
             ("import" | "include" | "redefine", XSD) => element.value("schemaLocation"),
+            ("include", space) if space.contains(WADL) => element.value("href"),
             _ => continue,
         };
         if location.is_empty() || BUILT_IN.contains(&element.value("namespace")) {

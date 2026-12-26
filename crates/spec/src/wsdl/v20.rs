@@ -5,11 +5,10 @@ use std::collections::HashMap;
 use s1post_exchange::xml::Element;
 
 use super::{
-    load::{Sources, WSDL_20},
     model::{Api, Fault, Message, Operation, Part, PartContent, Port, Soap},
     v11::documentation,
 };
-use crate::xsd::{Name, owned};
+use crate::xsd::{Name, Sources, WSDL_20, owned};
 
 const SOAP: &str = "http://www.w3.org/ns/wsdl/soap";
 

@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<application xmlns="http://wadl.dev.java.net/2009/02" xmlns:xs="http://www.w3.org/2001/XMLSchema"
+    xmlns:s="urn:sach">
+  <doc title="Thư viện 📚">Kho sách</doc>
+  <grammars>
+    <include href="sach.xsd"/>
+  </grammars>
+  <resources base="https://api.thu-vien.test/v1/">
+    <resource path="/books">
+      <param name="X-Kho" style="header" required="true" default="Hà Nội"/>
+      <method name="GET" id="timSach">
+        <request>
+          <param name="q" style="query" type="xs:string"/>
+          <param name="size" style="query" type="xs:int" default="10"/>
+          <param name="sort" style="query" required="true"><option value="ten"/><option value="nam"/></param>
+        </request>
+        <response status="200"><representation mediaType="application/xml" element="s:book"/></response>
+      </method>
+      <method name="POST">
+        <doc title="Thêm sách"/>
+        <request><representation mediaType="application/xml" element="s:book"/></request>
+      </method>
+      <resource path="{id: [0-9]+}">
+        <param name="id" style="template" type="xs:long"/>
+        <method href="#xoa"/>
+      </resource>
+    </resource>
+    <resource path="login">
+      <method name="POST" id="dangNhap">
+        <request>
+          <representation mediaType="application/x-www-form-urlencoded">
+            <param name="user" style="query" required="true"/>
+            <param name="mật khẩu" style="query"/>
+          </representation>
+        </request>
+      </method>
+    </resource>
+  </resources>
+  <method name="DELETE" id="xoa"><response status="204"/></method>
+</application>

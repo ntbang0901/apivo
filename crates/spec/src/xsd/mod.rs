@@ -1,6 +1,7 @@
 //! XML Schema của WSDL và WADL: gom các khai báo từ nhiều file rồi dựng XML mẫu.
 
 mod content;
+mod load;
 mod sample;
 #[cfg(test)]
 mod tests;
@@ -10,6 +11,7 @@ use std::collections::HashMap;
 
 use s1post_exchange::xml::Element;
 
+pub use load::{Sources, WADL, WSDL_11, WSDL_20, load};
 pub use sample::{Sampler, Shape};
 
 pub const XSD: &str = "http://www.w3.org/2001/XMLSchema";

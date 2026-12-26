@@ -2,18 +2,19 @@
 
 use std::{collections::HashMap, sync::Arc};
 
-use s1post_exchange::{Bundle, xml::Element};
-use s1post_store::{
-    BodyDoc, BodyKind, CollectionDoc, Doc, ExampleDoc, ExampleResponse, Field, FolderDoc,
-    RequestDoc, Tree, VariableDoc, id_from,
-};
-use url::Url;
-
 use super::{
     envelope::Envelopes,
     model::{Api, Operation, Port, Soap},
 };
-use crate::xsd::Schemas;
+use crate::{
+    endpoint::{Addresses, Endpoint},
+    xsd::Schemas,
+};
+use s1post_exchange::Bundle;
+use s1post_store::{
+    BodyDoc, BodyKind, CollectionDoc, Doc, ExampleDoc, ExampleResponse, Field, FolderDoc,
+    RequestDoc, Tree, id_from,
+};
 
 #[derive(Clone, Copy)]
 pub struct Settings {
@@ -128,87 +129,6 @@ fn chosen<'p>(ports: &'p [Port], wanted: Soap, bundle: &mut Bundle) -> Vec<&'p P
         .collect()
 }
 
-/// Máy chủ của các port thành biến: đổi môi trường thì chỉ đổi biến.
-#[derive(Default)]
-struct Addresses {
-    variables: Vec<VariableDoc>,
-    known: Vec<(String, String)>,
-}
-
-/// Địa chỉ của một port đã tách thành phần URL và các tham số sau dấu `?`.
-struct Endpoint {
-    url: String,
-    params: Vec<Field>,
-}
-
-impl Addresses {
-    fn variable(&mut self, value: &str) -> String {
-        if let Some((_, name)) = self.known.iter().find(|(known, _)| known == value) {
-            return name.clone();
-        }
-        let name = match self.known.len() {
-            0 => "baseUrl".to_owned(),
-            count => format!("baseUrl{}", count + 1),
-        };
-        self.variables.push(VariableDoc::new(&name, value));
-        self.known.push((value.to_owned(), name.clone()));
-        name
-    }
-
-    fn of(
-        &mut self,
-        address: &str,
-        from: Option<&str>,
-        bundle: &mut Bundle,
-        port: &str,
-    ) -> Endpoint {
-        let base = from.and_then(|from| Url::parse(from).ok());
-        let parsed = match Url::parse(address) {
-            Ok(url) => Some(url),
-            Err(_) => base.as_ref().and_then(|base| base.join(address).ok()),
-        };
-        let parsed =
-            parsed.filter(|url| matches!(url.scheme(), "http" | "https") && !address.is_empty());
-        let Some(url) = parsed else {
-            let name = self.variable(address);
-            return Endpoint {
-                url: format!("{{{{{name}}}}}"),
-                params: vec![],
-            };
-        };
-        let origin = url.origin().ascii_serialization();
-        if let Some(base) = &base
-            && base.origin() != url.origin()
-        {
-            bundle.note(
-                port,
-                format!(
-                    "WSDL ghi địa chỉ dịch vụ là {origin}, khác máy chủ đã tải WSDL. Gửi không được thì \
-                     đổi biến của địa chỉ này"
-                ),
-            );
-        }
-        let name = self.variable(&origin);
-        let params = url
-            .query()
-            .into_iter()
-            .flat_map(|query| query.split('&'))
-            .filter(|pair| !pair.is_empty())
-            .map(|pair| match pair.split_once('=') {
-                Some((key, value)) => Field::new(key, value),
-                None => Field {
-                    name: pair.to_owned(),
-                    ..Field::default()
-                },
-            })
-            .collect();
-        Endpoint {
-            url: format!("{{{{{name}}}}}{}", url.path().trim_end_matches('/')),
-            params,
-        }
-    }
-}
-
 fn request(
     operation: &Operation,
     name: String,
@@ -283,15 +203,4 @@ fn paragraphs(first: &str, second: &str) -> String {
         .filter(|part| !part.is_empty())
         .collect::<Vec<_>>()
         .join("\n\n")
-}
-
-/// Mọi tiền tố khai ở bất cứ đâu trong các file.
-pub fn declared_prefixes(root: &Element, into: &mut Vec<(String, String)>) {
-    let mut all = vec![root];
-    all.extend(root.descendants());
-    for element in all {
-        for (prefix, namespace) in element.namespaces() {
-            into.push((prefix.to_owned(), namespace.to_owned()));
-        }
-    }
 }

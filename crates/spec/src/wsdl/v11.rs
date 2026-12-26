@@ -4,11 +4,8 @@ use std::collections::HashMap;
 
 use s1post_exchange::xml::Element;
 
-use super::{
-    load::{Sources, WSDL_11},
-    model::{Api, Fault, Message, Operation, Part, PartContent, Port, Soap},
-};
-use crate::xsd::{Name, lookup, owned};
+use super::model::{Api, Fault, Message, Operation, Part, PartContent, Port, Soap};
+use crate::xsd::{Name, Sources, WSDL_11, lookup, owned};
 
 const SOAP_11: &str = "http://schemas.xmlsoap.org/wsdl/soap/";
 const SOAP_12: &str = "http://schemas.xmlsoap.org/wsdl/soap12/";
