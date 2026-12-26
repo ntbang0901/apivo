@@ -33,7 +33,7 @@ function useNow(): number {
 }
 
 /** `4:05`, hoặc `1:02:03` khi đã hơn một giờ. */
-export function duration(ms: number): string {
+function duration(ms: number): string {
   const all = Math.max(0, Math.floor(ms / 1000));
   const two = (value: number) => String(value).padStart(2, '0');
   const [hours, minutes, seconds] = [Math.floor(all / 3600), Math.floor(all / 60) % 60, all % 60];

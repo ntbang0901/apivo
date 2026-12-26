@@ -1,10 +1,11 @@
 import type { Doc, RequestDoc, WebSocketDoc } from '@/engine/api';
 import { t } from '@/i18n';
-import { blankSettings } from '@/state/blank';
+import { blankSettings, isUnnamed } from '@/state/blank';
 
 export const isSocketAddress = (url: string): boolean => /^\s*wss?:\/\//i.test(url);
 
-const blank = (): WebSocketDoc => ({
+export const blankSocket = (): Doc & WebSocketDoc => ({
+  kind: 'websocket',
   name: t('WebSocket mới'),
   description: '',
   tags: [],
@@ -24,11 +25,9 @@ const blank = (): WebSocketDoc => ({
   },
 });
 
-export const blankSocket = (): Doc & WebSocketDoc => ({ kind: 'websocket', ...blank() });
-
 /** Giữ những gì request và WebSocket cùng có: địa chỉ, xác thực, header, cài đặt. */
 export function socketFrom(request: RequestDoc): Doc {
   const { name, description, tags, url, params, pathParams, headers, auth, settings } = request;
   const shared = { description, tags, url, params, pathParams, headers, auth, settings };
-  return { ...blankSocket(), ...shared, ...(name !== t('Request mới') && { name }) };
+  return { ...blankSocket(), ...shared, ...(!isUnnamed(name) && { name }) };
 }

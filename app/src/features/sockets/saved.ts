@@ -7,7 +7,7 @@ import { docOf, editDoc } from '@/state/docs';
 /** Tin đã lưu nào đang nằm trong khung soạn của từng tab. */
 export const useLoadedMessage = create<Record<string, string>>(() => ({}));
 
-export const markLoaded = (id: string, message: string): void =>
+const markLoaded = (id: string, message: string): void =>
   useLoadedMessage.setState({ [id]: message });
 
 /** Tin đã lưu đang được đổi tên. */
