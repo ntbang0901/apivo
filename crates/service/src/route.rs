@@ -1,4 +1,10 @@
-use std::{future::Future, pin::Pin, sync::Arc};
+use std::{
+    future::{Future, poll_fn},
+    panic::{AssertUnwindSafe, catch_unwind},
+    pin::Pin,
+    sync::Arc,
+    task::Poll,
+};
 
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use serde_json::{Map, Value};
@@ -51,6 +57,45 @@ impl Route {
     }
 
     pub async fn call(&self, ctx: Ctx, params: Value) -> Result<Value, ApiError> {
-        (self.handler)(ctx, params).await
+        survive((self.handler)(ctx, params)).await
+    }
+}
+
+/// Việc nào panic thì chỉ việc đó hỏng. Để panic đi tiếp thì nơi gọi đợi mãi một câu trả lời không bao
+/// giờ tới.
+async fn survive(mut work: Reply) -> Result<Value, ApiError> {
+    poll_fn(|context| {
+        let step = AssertUnwindSafe(|| work.as_mut().poll(context));
+        catch_unwind(step).unwrap_or_else(|_| Poll::Ready(Err(ApiError::broken())))
+    })
+    .await
+}
+
+#[cfg(test)]
+mod tests {
+    use s1post_local::FileKey;
+
+    use super::*;
+    use crate::{App, ErrorCode, Options, Shell};
+
+    #[tokio::test]
+    async fn a_call_that_panics_still_gets_an_answer() {
+        let dir = tempfile::tempdir().unwrap();
+        let app = App::start(Options {
+            data_dir: dir.path().into(),
+            key: Arc::new(FileKey(dir.path().join("key"))),
+            shell: Shell::Off,
+            program: None,
+            bin_dirs: vec![],
+        })
+        .unwrap();
+        let ctx = Ctx { app, space: None };
+        let route = Route::new("thu", |_: Ctx, _: Nothing| async {
+            tokio::task::yield_now().await;
+            Ok("không phải số".parse::<u32>().unwrap())
+        });
+        let error = route.call(ctx, Value::Null).await.unwrap_err();
+        assert_eq!(error.code, ErrorCode::Internal);
+        assert!(error.message.contains("nhật ký"), "{}", error.message);
     }
 }

@@ -49,7 +49,11 @@ platform: string, dataDir: string,
 /**
  * Thư mục gợi ý để tạo workspace mới.
  */
-workspacesDir: string, };
+workspacesDir: string, 
+/**
+ * Nơi app ghi lại những lần nó hỏng.
+ */
+logFile: string, };
 
 /**
  * Cài đặt của cả app. Mục nào thiếu trong bản đã lưu thì lấy giá trị mặc định.
@@ -247,6 +251,26 @@ headers: Array<Field>, auth: AuthDoc | null, scripts: Scripts, variables: Array<
  * ID các environment nên dùng với collection này. Cái đầu tiên tự bật khi mở collection.
  */
 environments: Array<string>, };
+
+export type CommandLineInfo = { state: CommandState, 
+/**
+ * Nơi lệnh đang nằm, hoặc sẽ được đặt vào.
+ */
+path: string, 
+/**
+ * Lối tắt đang trỏ tới đâu, khi nó không trỏ tới bản app này.
+ */
+target: string | null, 
+/**
+ * Terminal có tìm lệnh ở chỗ này.
+ */
+reachable: boolean, 
+/**
+ * Lệnh cần chạy một lần để terminal tìm lệnh ở chỗ này.
+ */
+fix: string | null, };
+
+export type CommandState = "absent" | "ready" | "stale" | "foreign";
 
 export type Commit = { id: string, 
 /**
@@ -847,6 +871,15 @@ export type Look = {
  * Dạng `#rrggbb`. Trống là dùng màu của app.
  */
 accent: string, tint: Tint, };
+
+/**
+ * Một lỗi của giao diện mà không nơi nào đón.
+ */
+export type Mishap = { 
+/**
+ * Phần bị hỏng, ví dụ `tab:item`.
+ */
+place: string, name: string, message: string, stack: string, };
 
 export type MoveItems = { ids: Array<string>, place: Spot, };
 
@@ -2131,6 +2164,10 @@ export type WriteTerminal = { id: string, data: string, };
 /** Tham số và kết quả của từng phương thức. */
 export interface Api {
   'app.info': { params: Nothing; result: AppInfo };
+  'app.report': { params: Mishap; result: null };
+  'commandLine.info': { params: Nothing; result: CommandLineInfo | null };
+  'commandLine.install': { params: Nothing; result: CommandLineInfo | null };
+  'commandLine.remove': { params: Nothing; result: CommandLineInfo | null };
   'console.clear': { params: Nothing; result: null };
   'console.list': { params: Nothing; result: Array<ConsoleEntry> };
   'console.save': { params: SaveConsole; result: null };

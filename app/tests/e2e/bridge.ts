@@ -35,6 +35,8 @@ export async function startBridge(kept?: string): Promise<Bridge> {
       join(root, 'dist'),
       '--shell',
       '/bin/sh',
+      '--bin',
+      join(folder, 'nha/.local/bin'),
       '--stop-with-stdin',
     ],
     {

@@ -3894,8 +3894,10 @@ name = "s1post-app"
 version = "0.1.0"
 dependencies = [
  "percent-encoding",
+ "s1post-cli",
  "s1post-local",
  "s1post-service",
+ "serde",
  "serde_json",
  "tauri",
  "tauri-build",
@@ -3905,6 +3907,7 @@ dependencies = [
  "tauri-plugin-opener",
  "tauri-plugin-single-instance",
  "tauri-plugin-window-state",
+ "tempfile",
  "tokio",
 ]
 
@@ -4141,6 +4144,8 @@ dependencies = [
  "openssl",
  "percent-encoding",
  "portable-pty",
+ "rusqlite",
+ "rustix",
  "s1post-cookies",
  "s1post-core",
  "s1post-dynamic",

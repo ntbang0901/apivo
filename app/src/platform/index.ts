@@ -20,6 +20,7 @@ export type SystemItem =
   | 'Hide'
   | 'HideOthers'
   | 'ShowAll'
+  | 'Quit'
   | 'Undo'
   | 'Redo'
   | 'Cut'
@@ -55,7 +56,15 @@ export interface Platform {
   pickSavePath(options: PickOptions & { name: string }): Promise<string | null>;
   openExternal(url: string): Promise<void>;
   /** Mở một cửa sổ nữa với workspace ở thư mục này. Thiếu nghĩa là nơi app chạy chưa mở thêm được. */
-  openWindow?: (path: string) => void;
+  openWindow?: (path: string) => Promise<void>;
+  /** Đóng cửa sổ này. Thiếu khi cửa sổ là của trình duyệt. */
+  closeWindow?: () => void;
+  /** Link `s1post://` và thư mục mà hệ điều hành đưa tới cửa sổ này. */
+  arrivals?: {
+    take(): Promise<string[]>;
+    /** Báo là có thứ mới để lấy. */
+    listen(handler: () => void): void;
+  };
   /** Mở thư mục chứa file trong Finder hoặc trình quản lý file. */
   reveal(path: string): Promise<void>;
   copy(text: string): Promise<void>;
@@ -66,9 +75,14 @@ export interface Platform {
   notify(title: string, body: string): Promise<void>;
   /** Người dùng đóng app: app chỉ tắt sau khi `save` xong. */
   onClosing(save: () => Promise<void>): void;
-  quit(): void;
+  /** Vẽ lại cả trang từ đầu. */
+  reload(): void;
+  /** Bật hoặc tắt công cụ kiểm tra trang. Thiếu khi trình duyệt đã có sẵn của nó. */
+  inspect?: () => void;
   /** Màn hình đầu tiên đã vẽ xong, giờ mới hiện cửa sổ để người dùng không thấy nó trắng. */
   ready(): void;
+  /** Tên của cửa sổ là tên workspace nó đang mở. */
+  setTitle(workspace: string | null): void;
   /** Màu của khung cửa sổ, hộp chọn file và menu chuột phải của hệ điều hành. */
   setTheme(theme: ThemeChoice): void;
   /** Thanh menu ở cạnh trên màn hình của macOS. */

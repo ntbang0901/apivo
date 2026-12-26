@@ -3,6 +3,7 @@
 use std::{
     collections::VecDeque,
     env,
+    ffi::OsString,
     io::{ErrorKind, Read, Write},
     path::{Path, PathBuf},
     sync::{Arc, Condvar, LockResult, Mutex, MutexGuard, PoisonError, WaitTimeoutResult},
@@ -58,8 +59,12 @@ impl Session {
         workspace: String,
         size: PtySize,
         news: watch::Sender<()>,
+        tools: Option<PathBuf>,
     ) -> Result<Self, ApiError> {
-        let command = command(shell, root)?;
+        let mut command = command(shell, root)?;
+        if let Some(path) = tools.and_then(|tools| path_with(&command, tools)) {
+            command.env("PATH", path);
+        }
         let name = match shell {
             Shell::Program(path) => path.clone(),
             _ => command.get_shell().into(),
@@ -176,21 +181,13 @@ fn command(shell: &Shell, root: &Path) -> Result<CommandBuilder, ApiError> {
         };
         command.env("LANG", language);
     }
-    if let Some(path) = path_with_own_tools(&command) {
-        command.env("PATH", path);
-    }
     Ok(command)
 }
 
-/// Lệnh `s1post` đi kèm app dùng được ngay trong terminal. Nó đứng cuối để bản mà người dùng tự cài
-/// được ưu tiên.
-fn path_with_own_tools(command: &CommandBuilder) -> Option<std::ffi::OsString> {
-    let program = env::current_exe().ok()?;
-    let folder = program.parent()?;
-    let tool = format!("s1post{}", env::consts::EXE_SUFFIX);
-    folder.join(tool).is_file().then_some(())?;
+/// Lệnh của app đứng cuối để bản mà người dùng tự cài được ưu tiên.
+fn path_with(command: &CommandBuilder, tools: PathBuf) -> Option<OsString> {
     let mut folders: Vec<PathBuf> = env::split_paths(command.get_env("PATH")?).collect();
-    folders.push(folder.to_owned());
+    folders.push(tools);
     env::join_paths(folders).ok()
 }
 

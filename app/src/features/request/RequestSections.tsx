@@ -1,5 +1,6 @@
 import { t } from '@/i18n';
 import { contributions } from '@/shell/registry';
+import { Safe } from '@/shell/Safe';
 import { SectionBar, useOpenSection } from '../parts/sections';
 import { LinkLine } from './linked/LinkLine';
 import styles from './RequestSections.module.css';
@@ -21,7 +22,9 @@ export function RequestSections({ id }: { id: string }) {
       />
       <LinkLine id={id} section={current.id} />
       <div className={styles.content}>
-        <Current key={current.id} id={id} />
+        <Safe place={`request:${current.id}`}>
+          <Current key={current.id} id={id} />
+        </Safe>
       </div>
     </div>
   );

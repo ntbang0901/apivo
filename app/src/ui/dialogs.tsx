@@ -1,12 +1,14 @@
-import { Fragment, type ReactNode, useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { create } from 'zustand';
 import { t } from '@/i18n';
 import { Dialog } from './Dialog';
+import { Guard } from './Guard';
 import { TextField } from './TextField';
 
 interface Opened {
   id: number;
   content: ReactNode;
+  close: () => void;
 }
 
 const useDialogs = create<{ list: Opened[] }>(() => ({ list: [] }));
@@ -25,17 +27,33 @@ export function openDialog<T>(
       resolve(result);
     };
     const content = render(close);
-    useDialogs.setState(({ list }) => ({ list: [...list, { id, content }] }));
+    useDialogs.setState(({ list }) => ({ list: [...list, { id, content, close }] }));
   });
 }
 
 /** Người dùng đang phải trả lời một hộp thoại, nên lệnh khác phải đợi. */
 export const isDialogOpen = (): boolean => useDialogs.getState().list.length > 0;
 
+interface HostProps {
+  /** Một hộp thoại không vẽ được. Nó đã được đóng, với câu trả lời như khi người dùng bỏ qua. */
+  onBroken?: (error: unknown) => void;
+}
+
 /** Đặt một lần ở gốc của app. */
-export function DialogHost() {
+export function DialogHost({ onBroken }: HostProps) {
   const list = useDialogs((state) => state.list);
-  return list.map(({ id, content }) => <Fragment key={id}>{content}</Fragment>);
+  return list.map(({ id, content, close }) => (
+    <Guard
+      key={id}
+      fallback={() => null}
+      onError={(error) => {
+        close();
+        onBroken?.(error);
+      }}
+    >
+      {content}
+    </Guard>
+  ));
 }
 
 interface ConfirmOptions {

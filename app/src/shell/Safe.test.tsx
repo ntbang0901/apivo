@@ -1,0 +1,99 @@
+import { act, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { adoptPlatform, platform } from '@/platform';
+import { DialogHost, isDialogOpen, openDialog } from '@/ui/dialogs';
+import { ToastHost } from '@/ui/toast';
+import { type FakeEngine, fakeEngine } from '../../tests/engine';
+import { Safe, tellBrokenDialog } from './Safe';
+
+const original = { ...platform };
+let engine: FakeEngine;
+let isBroken: boolean;
+
+function Fragile() {
+  if (isBroken) throw new TypeError('không vẽ được');
+  return <p>Nội dung</p>;
+}
+
+beforeEach(() => {
+  engine = fakeEngine();
+  isBroken = true;
+  // React in lại lỗi đã đón được, làm rối kết quả test.
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+});
+afterEach(() => {
+  vi.restoreAllMocks();
+  adoptPlatform(original);
+});
+
+test('một phần hỏng thì phần bên cạnh vẫn còn, và lỗi được ghi kèm tên phần đó', () => {
+  render(
+    <>
+      <Safe place="tab:item">
+        <Fragile />
+      </Safe>
+      <p>Bên cạnh</p>
+    </>,
+  );
+  expect(screen.getByText('Phần này gặp lỗi')).toBeVisible();
+  expect(screen.getByText('Bên cạnh')).toBeVisible();
+  expect(engine.paramsOf('app.report')).toEqual([
+    expect.objectContaining({ place: 'tab:item', name: 'TypeError' }),
+  ]);
+});
+
+test('thử lại thì vẽ lại từ đầu', async () => {
+  render(
+    <Safe place="tab:item">
+      <Fragile />
+    </Safe>,
+  );
+  isBroken = false;
+  await userEvent.click(screen.getByRole('button', { name: 'Thử lại' }));
+  expect(screen.getByText('Nội dung')).toBeVisible();
+});
+
+test('sang thứ khác thì lời báo của thứ cũ không ở lại', () => {
+  const { rerender } = render(
+    <Safe place="tab:item" of="a">
+      <Fragile />
+    </Safe>,
+  );
+  isBroken = false;
+  rerender(
+    <Safe place="tab:item" of="b">
+      <Fragile />
+    </Safe>,
+  );
+  expect(screen.getByText('Nội dung')).toBeVisible();
+});
+
+test('tải lại cửa sổ ghi nốt những gì đang chờ rồi mới tải', async () => {
+  const reload = vi.fn();
+  adoptPlatform({ ...original, reload });
+  render(
+    <Safe place="tab:item">
+      <Fragile />
+    </Safe>,
+  );
+  await userEvent.click(screen.getByRole('button', { name: 'Tải lại cửa sổ' }));
+  expect(reload).toHaveBeenCalledOnce();
+});
+
+test('hộp thoại hỏng thì tự đóng, và nơi mở nó không phải đợi mãi', async () => {
+  render(
+    <>
+      <DialogHost onBroken={tellBrokenDialog} />
+      <ToastHost />
+    </>,
+  );
+  let answer: unknown = 'chưa có';
+  await act(async () => {
+    answer = await openDialog(() => <Fragile />);
+  });
+  expect(answer).toBeUndefined();
+  expect(isDialogOpen()).toBe(false);
+  expect((await screen.findAllByText('Hộp thoại vừa gặp lỗi')).length).toBeGreaterThan(0);
+  expect(engine.paramsOf('app.report')).toHaveLength(1);
+});

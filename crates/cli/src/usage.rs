@@ -1,4 +1,4 @@
-use std::error::Error as _;
+use std::{error::Error as _, path::Path};
 
 use clap::error::{ContextKind, ContextValue, Error, ErrorKind};
 
@@ -44,7 +44,11 @@ fn describe(error: &Error) -> String {
         }
         ErrorKind::InvalidSubcommand => {
             let name = text(error, ContextKind::InvalidSubcommand);
-            let suggestion = text(error, ContextKind::SuggestedSubcommand);
+            let suggestion = if Path::new(&name).is_dir() {
+                format!("s1post open {name}")
+            } else {
+                text(error, ContextKind::SuggestedSubcommand)
+            };
             let name = problem::typed(&name);
             with_suggestion(format!("không có lệnh \"{name}\""), suggestion)
         }

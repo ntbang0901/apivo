@@ -34,8 +34,12 @@ ts-rs.workspace = true
 url.workspace = true
 zip.workspace = true
 
+[target.'cfg(unix)'.dependencies]
+rustix.workspace = true
+
 [dev-dependencies]
 openssl.workspace = true
+rusqlite.workspace = true
 s1post-testkit.workspace = true
 
 [lints]

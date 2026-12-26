@@ -18,7 +18,7 @@ export const browserPlatform: Platform = {
   async openExternal(url) {
     window.open(url, '_blank', 'noopener,noreferrer');
   },
-  openWindow(path) {
+  async openWindow(path) {
     const token = sessionStorage.getItem('token') ?? '';
     const hash = new URLSearchParams({ token, workspace: path });
     // Trang mới không được nối với trang này, nếu không nó chép luôn cả tab đang mở.
@@ -39,8 +39,11 @@ export const browserPlatform: Platform = {
   },
   // Trình duyệt tự lo cửa sổ và menu của nó, và không đợi app làm gì trước khi đóng.
   onClosing: () => {},
-  quit: () => {},
+  reload: () => location.reload(),
   ready: () => {},
+  setTitle(workspace) {
+    document.title = workspace ? `${workspace} · s1post` : 's1post';
+  },
   setTheme: () => {},
   setMenuBar: () => {},
 };

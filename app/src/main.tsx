@@ -9,23 +9,26 @@ import { adoptPlatform } from './platform';
 import { App } from './shell/App';
 import { shell } from './shell/feature';
 import { register } from './shell/registry';
+import { Safe } from './shell/Safe';
+import { begin } from './state/arrivals';
 import { startAutosave } from './state/autosave';
 import { saveBeforeLeaving } from './state/leaving';
-import { startAt } from './state/opening';
+import { watchMishaps } from './state/mishaps';
 import './state/look';
 import './state/recent';
+import './state/title';
 import './state/windows';
 
 const TOKEN = 'token';
 const asked = new URLSearchParams(location.hash.slice(1));
+// Mã vào cửa không được nằm lại trên thanh địa chỉ. Thư mục cũng vậy: tải lại trang phải về workspace
+// đang mở, không phải thư mục lúc đầu.
+if (location.hash) history.replaceState(null, '', location.pathname);
 
-/** Mã vào cửa của `s1post-bridge` nằm trong địa chỉ lần đầu, rồi được giấu khỏi thanh địa chỉ. */
+/** Mã vào cửa của `s1post-bridge` chỉ có trong địa chỉ ở lần mở đầu tiên. */
 function takeToken(): string {
   const given = asked.get(TOKEN);
-  if (given) {
-    sessionStorage.setItem(TOKEN, given);
-    history.replaceState(null, '', location.pathname);
-  }
+  if (given) sessionStorage.setItem(TOKEN, given);
   return given ?? sessionStorage.getItem(TOKEN) ?? '';
 }
 
@@ -41,14 +44,17 @@ async function joinEngine(): Promise<void> {
 
 register(shell, ...FEATURES);
 await joinEngine();
+watchMishaps();
 saveBeforeLeaving();
 startAutosave();
-void startAt(asked.get('workspace'));
+begin(asked.get('workspace'));
 const root = document.getElementById('root');
 if (root) {
   createRoot(root).render(
     <StrictMode>
-      <App />
+      <Safe place="app">
+        <App />
+      </Safe>
     </StrictMode>,
   );
 }

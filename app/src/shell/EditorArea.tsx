@@ -22,6 +22,7 @@ import { Divider } from '@/ui/Divider';
 import { EmptyState } from '@/ui/Notice';
 import { closeTabs } from './closing';
 import styles from './EditorArea.module.css';
+import { Safe } from './Safe';
 import { StartPage } from './StartPage';
 import { useShortcut } from './shortcuts';
 import { NewMenu, TabHandle } from './TabHandle';
@@ -141,7 +142,12 @@ export function EditorArea() {
 
 function TabContent({ tab }: { tab: TabData }) {
   const Content = kindOf(tab)?.component;
-  return Content ? <Content tab={tab} /> : <EmptyState title={t('Không mở được loại tab này')} />;
+  if (!Content) return <EmptyState title={t('Không mở được loại tab này')} />;
+  return (
+    <Safe place={`tab:${tab.type}`} of={tab.id}>
+      <Content tab={tab} />
+    </Safe>
+  );
 }
 
 function Label({ tab }: { tab: TabData }) {

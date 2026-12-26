@@ -67,6 +67,16 @@ export function DataPage() {
             </Button>
           </Line>
         )}
+        {app && (
+          <Line
+            title={t('Nhật ký những lần app gặp lỗi')}
+            hint={<span className="mono selectable">{app.logFile}</span>}
+          >
+            <Button icon={FolderOpen} onClick={() => void open(app.logFile)}>
+              {t('Hiện')}
+            </Button>
+          </Line>
+        )}
       </Group>
     </>
   );

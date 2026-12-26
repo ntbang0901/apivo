@@ -5,6 +5,7 @@ import { SectionTabs } from '@/ui/SectionTabs';
 import styles from './Areas.module.css';
 import { useDrawer } from './areas';
 import { contributions } from './registry';
+import { Safe } from './Safe';
 
 export function DrawerArea() {
   const [current, choose] = useDrawer();
@@ -28,7 +29,9 @@ export function DrawerArea() {
           />
         }
       />
-      <View />
+      <Safe place={`drawer:${drawer.id}`}>
+        <View />
+      </Safe>
     </section>
   );
 }

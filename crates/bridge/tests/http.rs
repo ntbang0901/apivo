@@ -28,6 +28,8 @@ fn bench() -> Bench {
         key: Arc::new(FileKey(data_dir.join("key"))),
         data_dir,
         shell: Shell::Off,
+        program: None,
+        bin_dirs: vec![],
     })
     .unwrap();
     let dist = dir.path().join("dist");

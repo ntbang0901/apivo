@@ -1,9 +1,17 @@
-import type { AppSettings, Doc, TreeNode } from '@/engine/api';
+import type { AppInfo, AppSettings, Doc, TreeNode } from '@/engine/api';
 import { blankSettings } from '@/state/blank';
 import { useDocs } from '@/state/docs';
 import { useSession } from '@/state/session';
 import { useSettings } from '@/state/settings';
 import { fillTree } from '@/state/tree';
+
+export const appInfo: AppInfo = {
+  version: '0.1.0',
+  platform: 'macos',
+  dataDir: '/may',
+  workspacesDir: '/nha/s1post',
+  logFile: '/may/logs/s1post.log',
+};
 
 /** Cài đặt như lúc app vừa cài xong. */
 export const appSettings = (change: Partial<AppSettings> = {}): AppSettings => ({

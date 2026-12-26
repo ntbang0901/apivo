@@ -256,7 +256,7 @@ mod tests {
         let all = ["s1post", "run", "c.json"].iter().chain(flags);
         match Cli::try_parse_from(all).unwrap().command {
             Command::Run(args) => *args,
-            Command::Send(_) => unreachable!(),
+            _ => unreachable!(),
         }
     }
 

@@ -26,6 +26,23 @@ export const english: Dictionary = {
   'Đã bỏ thay đổi chưa lưu': 'Unsaved changes discarded',
   'Bỏ thay đổi chưa lưu': 'Discard unsaved changes',
   'Đóng các tab đã lưu': 'Close saved tabs',
+  'Cửa sổ mới': 'New window',
+  'Đóng cửa sổ': 'Close window',
+  'Chưa mở được cửa sổ mới': "Couldn't open a new window",
+  'Tải lại cửa sổ': 'Reload window',
+  'Công cụ cho nhà phát triển': 'Developer tools',
+  'Hiện nhật ký của app': 'Show app log',
+  'Hiện nhật ký': 'Show log',
+  'App vừa gặp lỗi': 'The app ran into an error',
+  'Việc bạn vừa làm có thể chưa xong. Chi tiết nằm trong nhật ký của app.':
+    'What you just did may not have finished. Details are in the app log.',
+  'Việc vừa rồi không xong': "That didn't work",
+  'Phần này gặp lỗi': 'This part ran into an error',
+  'Những phần khác vẫn dùng được, và chữ chưa lưu vẫn còn trong bản nháp.':
+    'Everything else still works, and unsaved text is kept as a draft.',
+  'Hộp thoại vừa gặp lỗi': 'The dialog ran into an error',
+  'Nó đã được đóng lại. Chi tiết nằm trong nhật ký của app.':
+    'It was closed. Details are in the app log.',
   'Nhân đôi tab': 'Duplicate tab',
   'Ghim tab': 'Pin tab',
   'Bỏ ghim tab': 'Unpin tab',

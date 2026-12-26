@@ -1,0 +1,138 @@
+//! Nhật ký của app: những lần app hỏng, để người dùng tự xem hoặc gửi kèm khi báo lỗi.
+
+mod scrub;
+
+use std::{
+    backtrace::Backtrace,
+    fs::{self, OpenOptions},
+    io::{self, Write},
+    panic::{self, PanicHookInfo},
+    path::{Path, PathBuf},
+    sync::{Mutex, PoisonError},
+    thread,
+};
+
+pub(crate) use scrub::{frames, scrub};
+
+/// File đầy tới đây thì cất đi và mở file mới.
+const LIMIT: u64 = 1024 * 1024;
+/// Số file cũ được giữ lại.
+const KEPT: usize = 2;
+
+#[derive(Clone, Debug)]
+pub struct Diary {
+    dir: PathBuf,
+    limit: u64,
+}
+
+impl Diary {
+    pub fn new(data_dir: &Path) -> Self {
+        Self {
+            dir: data_dir.join("logs"),
+            limit: LIMIT,
+        }
+    }
+
+    /// File đang ghi.
+    pub fn file(&self) -> PathBuf {
+        self.aged(0)
+    }
+
+    /// Ghi thêm một việc. Không ghi được thì thôi: nhật ký hỏng không được kéo theo việc nào khác.
+    pub fn note(&self, what: &str) {
+        let _ = self.write(what);
+    }
+
+    /// Từ đây về sau, chương trình này panic ở đâu cũng để lại dấu.
+    pub fn watch_panics(&self) {
+        let diary = self.clone();
+        let before = panic::take_hook();
+        panic::set_hook(Box::new(move |panic| {
+            diary.note(&describe(panic));
+            before(panic);
+        }));
+    }
+
+    fn write(&self, what: &str) -> io::Result<()> {
+        static TURN: Mutex<()> = Mutex::new(());
+        let _turn = TURN.lock().unwrap_or_else(PoisonError::into_inner);
+        fs::create_dir_all(&self.dir)?;
+        let file = self.file();
+        if fs::metadata(&file).is_ok_and(|file| file.len() >= self.limit) {
+            for age in (0..KEPT).rev() {
+                // Lần đầu thì chưa có đủ các file cũ.
+                let _ = fs::rename(self.aged(age), self.aged(age + 1));
+            }
+        }
+        let at = s1post_dynamic::iso_timestamp();
+        let what = what.trim_end().replace('\n', "\n    ");
+        let mut file = OpenOptions::new().create(true).append(true).open(file)?;
+        file.write_all(format!("{at}  {what}\n").as_bytes())
+    }
+
+    fn aged(&self, age: usize) -> PathBuf {
+        self.dir.join(match age {
+            0 => "s1post.log".into(),
+            age => format!("s1post.{age}.log"),
+        })
+    }
+}
+
+fn describe(panic: &PanicHookInfo<'_>) -> String {
+    let place = panic.location().map(ToString::to_string);
+    let place = scrub(&place.unwrap_or_default());
+    let why = scrub(panic.payload_as_str().unwrap_or_default());
+    let thread = thread::current();
+    let thread = thread.name().unwrap_or("không tên");
+    let trace = scrub::our_functions(&Backtrace::force_capture().to_string());
+    format!("chương trình hỏng ở {place} (luồng {thread}): {why}\n{trace}")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_full_file_is_put_away_and_the_oldest_one_goes() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut diary = Diary::new(dir.path());
+        diary.limit = 20;
+        for what in ["một", "hai", "ba", "bốn"] {
+            diary.note(what);
+        }
+        let read = |age| fs::read_to_string(diary.aged(age)).unwrap_or_default();
+        assert!(read(0).ends_with("  bốn\n"), "{}", read(0));
+        assert!(read(1).ends_with("  ba\n"));
+        assert!(read(2).ends_with("  hai\n"));
+        assert_eq!(fs::read_dir(diary.dir).unwrap().count(), 3);
+    }
+
+    #[test]
+    fn later_lines_of_an_entry_do_not_look_like_new_entries() {
+        let dir = tempfile::tempdir().unwrap();
+        let diary = Diary::new(dir.path());
+        diary.note("hỏng\nở đây\n");
+        let text = fs::read_to_string(diary.file()).unwrap();
+        assert!(text.ends_with("  hỏng\n    ở đây\n"), "{text}");
+    }
+
+    #[test]
+    fn a_panic_leaves_where_it_happened_but_not_the_value_it_choked_on() {
+        let dir = tempfile::tempdir().unwrap();
+        let diary = Diary::new(dir.path());
+        diary.watch_panics();
+        let choke = || "x".parse::<u32>().map_err(|_| "mật khẩu").unwrap();
+        thread::Builder::new()
+            .name("thử".into())
+            .spawn(choke)
+            .unwrap()
+            .join()
+            .unwrap_err();
+        let text = fs::read_to_string(diary.file()).unwrap();
+        assert!(text.contains(concat!(file!(), ":")), "{text}");
+        assert!(text.contains("(luồng thử)"), "{text}");
+        assert!(text.contains("`Result::unwrap()`"), "{text}");
+        assert!(text.contains("s1post_service::diary::tests"), "{text}");
+        assert!(!text.contains("mật khẩu"), "{text}");
+    }
+}

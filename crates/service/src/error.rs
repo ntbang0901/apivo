@@ -56,6 +56,11 @@ impl ApiError {
     pub fn internal(message: impl std::fmt::Display) -> Self {
         Self::new(ErrorCode::Internal, message.to_string())
     }
+
+    /// Một phần của app bị panic. Chỗ hỏng đã được ghi lại ngay lúc đó.
+    pub(crate) fn broken() -> Self {
+        Self::internal("app gặp lỗi bên trong, chi tiết nằm trong nhật ký của app")
+    }
 }
 
 impl From<StoreError> for ApiError {
@@ -105,7 +110,7 @@ impl From<serde_json::Error> for ApiError {
 }
 
 impl From<tokio::task::JoinError> for ApiError {
-    fn from(error: tokio::task::JoinError) -> Self {
-        Self::internal(format!("app gặp lỗi bên trong: {error}"))
+    fn from(_: tokio::task::JoinError) -> Self {
+        Self::broken()
     }
 }

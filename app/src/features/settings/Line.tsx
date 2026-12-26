@@ -42,17 +42,19 @@ interface Props {
   of?: SettingPath;
   title?: string;
   hint?: ReactNode;
+  /** Tên là một dòng lệnh. */
+  mono?: boolean;
   children: ReactNode;
 }
 
 /** Một cài đặt: tên và lời giải thích bên trái, chỗ chỉnh bên phải. */
-export function Line({ of, title = of ? titleOf(of) : '', hint, children }: Props) {
+export function Line({ of, title = of ? titleOf(of) : '', hint, mono = false, children }: Props) {
   if (!useFitsSearch(title, typeof hint === 'string' ? hint : '')) return null;
   return (
     <div data-setting={title} className={styles.line}>
       {of && <Changed of={of} />}
       <div className={styles.words}>
-        {title}
+        {mono ? <code className="mono selectable">{title}</code> : title}
         {hint && <span className={styles.hint}>{hint}</span>}
       </div>
       <div className={styles.control}>{children}</div>

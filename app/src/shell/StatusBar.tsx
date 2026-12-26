@@ -1,6 +1,7 @@
 import { ContextMenu } from '@/ui/Menu';
 import { barMenu, useBar } from './bars';
 import { contributions } from './registry';
+import { Safe } from './Safe';
 import styles from './StatusBar.module.css';
 
 export function StatusBar() {
@@ -10,7 +11,9 @@ export function StatusBar() {
       .filter(({ side }) => side === wanted)
       .map(({ id, component: Item }) => (
         <div key={id} data-bar-item={id} className={styles.slot}>
-          <Item />
+          <Safe place={`status:${id}`} small>
+            <Item />
+          </Safe>
         </div>
       ));
   return (

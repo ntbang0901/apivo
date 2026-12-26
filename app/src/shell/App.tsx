@@ -15,6 +15,7 @@ import { keepDropsInside } from './drops';
 import { keepMenuBar } from './menuBar';
 import { Opening } from './Opening';
 import { reachButtonsByTab, watchRegions } from './regions';
+import { tellBrokenDialog } from './Safe';
 import { listenForShortcuts } from './shortcuts';
 import { Welcome } from './Welcome';
 import { Window } from './Window';
@@ -38,7 +39,7 @@ export function App() {
       {/* Đổi ngôn ngữ thì vẽ lại tất cả, vì chữ được lấy ngay lúc vẽ. */}
       <Fragment key={language}>
         <Screen />
-        <DialogHost />
+        <DialogHost onBroken={tellBrokenDialog} />
         <DropOverlay />
       </Fragment>
       <ToastHost />

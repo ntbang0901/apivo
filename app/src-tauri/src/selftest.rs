@@ -4,7 +4,12 @@
 use std::{env, fs};
 
 use serde_json::{Value, json};
-use tauri::{AppHandle, Emitter, Webview, Wry, menu::MenuItemKind, plugin::TauriPlugin};
+use tauri::{AppHandle, Manager, Webview, Wry, menu::MenuItemKind, plugin::TauriPlugin};
+
+use crate::{
+    arrivals,
+    windows::{MAIN, Windows},
+};
 
 const PROBE: &str = "S1POST_SELFTEST";
 const REPORT: &str = "S1POST_SELFTEST_REPORT";
@@ -28,7 +33,11 @@ pub fn plugin() -> TauriPlugin<Wry> {
         .build()
 }
 
+/// Chỉ cửa sổ đầu tiên chạy đoạn thử. Nó xem những cửa sổ khác qua [`list_windows`].
 pub fn start(webview: &Webview) {
+    if webview.label() != MAIN {
+        return;
+    }
     let path = env::var(PROBE).expect("thiếu đoạn thử");
     let probe = fs::read_to_string(path).expect("không đọc được đoạn thử");
     webview.eval(probe).expect("không chạy được đoạn thử");
@@ -37,7 +46,31 @@ pub fn start(webview: &Webview) {
 /// Như khi người dùng chọn một mục trên thanh menu.
 #[tauri::command]
 pub fn press_menu(app: AppHandle, id: String) {
-    app.emit("menu", id).expect("không gửi được sự kiện");
+    crate::on_menu(&app, &id);
+}
+
+/// Như khi hệ điều hành đưa link hay thư mục tới.
+#[tauri::command]
+pub fn arrive(app: AppHandle, given: Vec<String>) {
+    arrivals::receive(&app, given);
+}
+
+#[tauri::command]
+pub fn list_windows(app: AppHandle) -> Vec<Value> {
+    let front = app.state::<Windows>().front();
+    let windows = app.webview_windows().into_values();
+    let mut found: Vec<_> = windows
+        .map(|window| {
+            json!({
+                "label": window.label(),
+                "title": window.title().unwrap_or_default(),
+                "visible": window.is_visible().unwrap_or_default(),
+                "front": front.as_deref() == Some(window.label()),
+            })
+        })
+        .collect();
+    found.sort_by_key(|window| window["label"].to_string());
+    found
 }
 
 #[tauri::command]

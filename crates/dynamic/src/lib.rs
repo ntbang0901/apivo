@@ -11,7 +11,7 @@ mod time;
 mod words;
 
 pub use table::generate;
-pub use time::{local_zone, zone_name};
+pub use time::{iso_timestamp, local_zone, zone_name};
 
 /// Một biến động, dùng cho gợi ý khi gõ.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

@@ -18,6 +18,7 @@ import { save, saveAs } from './saving';
 import { tabCommands } from './tabCommands';
 import { VisitButtons } from './VisitButtons';
 import { useSwitcher } from './WorkspaceSwitcher';
+import { windowCommands } from './windowCommands';
 import { pickAndOpen, startCreating } from './workspaces';
 
 const ZOOM = { min: 60, max: 200, step: 10 };
@@ -158,6 +159,7 @@ const commands: Command[] = [
     run: closeWorkspace,
   },
   ...tabCommands,
+  ...windowCommands,
 ];
 
 /** Những lệnh và tab có sẵn của chính khung cửa sổ. */

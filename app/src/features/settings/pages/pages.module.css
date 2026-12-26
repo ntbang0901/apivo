@@ -104,6 +104,28 @@
   color: var(--warn);
 }
 
+.fix {
+  display: grid;
+  gap: 8px;
+}
+
+.command {
+  display: flex;
+  align-items: start;
+  gap: 6px;
+}
+
+.command code {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
 .facts {
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);

@@ -43,7 +43,7 @@ export const isCurrent = ({ id }: Pick<Known, 'id'>): boolean =>
 /** Cửa sổ mới bắt đầu từ những tab đã ghi, nên phải ghi xong cái vừa mở. */
 export async function openApart(path: string): Promise<void> {
   await writeNow();
-  platform.openWindow?.(path);
+  await attempt(t('Chưa mở được cửa sổ mới'), async () => platform.openWindow?.(path));
 }
 
 export const setStar = ({ id }: Known, starred: boolean): Promise<boolean> =>
