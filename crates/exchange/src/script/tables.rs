@@ -22,6 +22,8 @@ pub(super) enum To {
     },
     /// Nơi ghi biến tùy tham số cuối, như `tc.setVar(tên, giá trị, 'global')`.
     Scoped(&'static [(&'static str, &'static str)], &'static str),
+    /// Đổi tên lời gọi chỉ khi không ai dùng kết quả, vì hai app trả về hai hình dạng khác nhau.
+    Statement(&'static str),
     /// Chưa có thứ tương ứng.
     Missing,
 }
@@ -143,6 +145,7 @@ const BRUNO: Rules = &[
         To::Call("new Promise((done) => setTimeout(done, $1))"),
     ),
     ("bru.sendRequest(", To::Missing),
+    ("bru.runRequest(", To::Statement("pm.execution.runRequest")),
     ("bru.cookies.get(", To::Name("pm.cookies.get")),
     ("bru.cookies.has(", To::Name("pm.cookies.has")),
     ("req.getUrl(", To::Call("pm.request.url.toString()")),

@@ -16,7 +16,7 @@ use s1post_store::{
 use serde_json::Value;
 
 use self::vault::Vault;
-use super::{each_doc, each_text};
+use super::{each_doc, each_script, each_text};
 use crate::{Bundle, looks_secret};
 
 /// Đứng thay một bí mật chỉ thấy trong response đã lưu, thứ không cần biến nào.
@@ -75,7 +75,7 @@ pub(crate) fn hide_secrets(tree: &mut Tree, bundle: &mut Bundle) {
             Doc::Request(doc) => request(doc, &mut vault),
             Doc::Environment(_) => {}
         }
-        scripts(doc, &mut vault);
+        each_script(doc, &mut |source| script::hide(source, &mut vault));
     });
     each_doc(tree, &mut |_, doc| {
         let own_variables = matches!(doc, Doc::Collection(_));
@@ -83,7 +83,7 @@ pub(crate) fn hide_secrets(tree: &mut Tree, bundle: &mut Bundle) {
             each_text(doc, &mut |text| vault.scrub(text));
         }
         // Script gặp lại sau khi đã biết mọi bí mật, kể cả những giá trị thấy ở phần tử đứng sau.
-        scripts(doc, &mut vault);
+        each_script(doc, &mut |source| script::hide(source, &mut vault));
         match doc {
             Doc::Collection(doc) => vault.scrub(&mut doc.description),
             Doc::Folder(doc) => vault.scrub(&mut doc.description),
@@ -163,17 +163,6 @@ fn body_text(body: &mut BodyDoc, vault: &mut Vault) {
     } else if body.kind != BodyKind::Json {
         xml::hide(&mut body.text, vault);
     }
-}
-
-fn scripts(doc: &mut Doc, vault: &mut Vault) {
-    let scripts = match doc {
-        Doc::Collection(doc) => &mut doc.scripts,
-        Doc::Folder(doc) => &mut doc.scripts,
-        Doc::Request(doc) => &mut doc.scripts,
-        Doc::Environment(_) => return,
-    };
-    script::hide(&mut scripts.before_request, vault);
-    script::hide(&mut scripts.after_response, vault);
 }
 
 /// Response là tài liệu để xem lại, nên bí mật trong đó chỉ cần che, không cần thành biến.

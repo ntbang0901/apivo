@@ -267,6 +267,47 @@ async fn assertions_without_an_operator_and_blocks_naming_the_same_thing_still_r
     );
 }
 
+#[tokio::test(flavor = "multi_thread")]
+async fn running_another_request_by_its_path_still_works() {
+    let server = Server::start();
+    server.reply("/login", Reply::json(&json!({ "token": "t" })));
+    server.reply("/orders", Reply::json(&json!([])));
+    let request = |name: &str, path: &str, script: &str| {
+        json!({ "name": name, "type": "http-request",
+            "request": { "method": "GET", "url": server.url(path), "script": { "req": script } } })
+    };
+    let export = json!({ "version": "1", "name": "K", "items": [
+        request("Đơn", "/orders",
+            "if (!bru.getVar('t')) await bru.runRequest('Auth/Đăng nhập');\n\
+             const kept = await bru.runRequest('Auth/Đăng nhập');"),
+        { "name": "Auth", "type": "folder", "items": [request("Đăng nhập", "/login", "")] },
+    ]})
+    .to_string();
+    let mut bundle = read("k.json", export.as_bytes()).unwrap();
+    let notes = notes(&bundle).join("\n");
+    // Lời gọi có dùng kết quả thì hình dạng khác nhau, nên để người dùng sửa.
+    assert!(notes.contains("bru.runRequest (dòng 2)"), "{notes}");
+    assert!(!notes.contains("dòng 1"), "{notes}");
+    let orders = &mut bundle.collections[0].children;
+    orders.sort_by_key(|one| one.doc.name() != "Đơn");
+    let Doc::Request(doc) = std::sync::Arc::make_mut(&mut orders[0].doc) else {
+        panic!("không phải request")
+    };
+    let script = &mut doc.scripts.before_request;
+    assert!(
+        script.starts_with("if (!pm.variables.get('t')) await pm.execution.runRequest("),
+        "{script}"
+    );
+    script.truncate(script.find('\n').unwrap_or(script.len()));
+    run(&bundle, &server).await;
+    let paths: Vec<String> = server
+        .requests()
+        .iter()
+        .map(|one| one.target().to_owned())
+        .collect();
+    assert_eq!(paths[..2], ["/login", "/orders"], "{paths:?}");
+}
+
 #[test]
 fn single_bru_files_are_recognized() {
     let request = "meta {\n  name: Lẻ\n}\n\nget {\n  url: https://a.test\n}\n";

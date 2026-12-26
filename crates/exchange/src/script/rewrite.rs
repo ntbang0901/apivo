@@ -142,6 +142,11 @@ impl<'a> Writer<'a> {
         };
         match to {
             To::Name(name) => done(name, end),
+            To::Statement(name) if self.is_discarded(at, end) => done(name, end),
+            To::Statement(_) => {
+                self.leave(at);
+                None
+            }
             To::Missing => {
                 self.leave(at);
                 None
@@ -189,6 +194,23 @@ impl<'a> Writer<'a> {
                 let reads_on = matches!(self.code.text(next), "." | "?." | "[");
                 done(if reads_on { member } else { bare }, next)
             }
+        }
+    }
+
+    /// Lời gọi từ `at`, mở ngoặc ở `open`, có đứng một mình thành một câu lệnh không.
+    fn is_discarded(&self, at: usize, open: usize) -> bool {
+        if matches!(self.code.text(self.code.pair(open) + 1), "." | "?." | "[") {
+            return false;
+        }
+        let awaited = at > 0 && self.code.text(at - 1) == "await";
+        let start = if awaited { at - 1 } else { at };
+        let Some(before) = start.checked_sub(1) else {
+            return true;
+        };
+        match self.code.text(before) {
+            ";" | "{" | "}" | ")" => true,
+            "=" | ":" | "," | "(" | "[" | "return" | "+" | "?" | "&&" | "||" | "??" => false,
+            _ => self.code.tokens[start].starts_line,
         }
     }
 

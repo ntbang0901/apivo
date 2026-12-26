@@ -279,9 +279,38 @@ fn strings_comments_and_the_users_own_names_are_left_alone() {
 }
 
 #[test]
+fn a_call_is_renamed_only_when_its_result_is_thrown_away() {
+    for (from, to) in [
+        (
+            "await bru.runRequest('a');",
+            "await pm.execution.runRequest('a');",
+        ),
+        (
+            "if (x) await bru.runRequest('a');",
+            "if (x) await pm.execution.runRequest('a');",
+        ),
+        (
+            "x()\nbru.runRequest('a')",
+            "x()\npm.execution.runRequest('a')",
+        ),
+    ] {
+        assert_eq!(code(from, Dialect::Bruno), to);
+    }
+    for kept in [
+        "const r = await bru.runRequest('a');",
+        "(await bru.runRequest('a')).data;",
+        "return bru.runRequest('a');",
+        "send(await bru.runRequest('a'));",
+        "await bru.runRequest('a').then(done);",
+    ] {
+        assert_eq!(code(kept, Dialect::Bruno), kept);
+    }
+}
+
+#[test]
 fn what_has_no_counterpart_is_named_with_its_line() {
     let done = translate(
-        "const a = 1;\nawait bru.runRequest('x');\nreq.url = 'y'; bru.cwd();\nres('a.b');",
+        "const a = 1;\nconst r = await bru.runRequest('x');\nreq.url = 'y'; bru.cwd();\nres('a.b');",
         Dialect::Bruno,
     );
     assert_eq!(

@@ -1,6 +1,6 @@
 use std::collections::HashSet;
 
-use s1post_store::{CollectionDoc, Doc, FolderDoc, Tree, new_id};
+use s1post_store::{CollectionDoc, FolderDoc, Tree, new_id};
 use serde_json::{Value, json};
 
 use super::{chain::Ids, request, system, tests_table};
@@ -101,15 +101,9 @@ fn finish(tree: &mut Tree, ids: &Ids, bundle: &mut Bundle) {
                 }
             }
         });
-        let scripts = match doc {
-            Doc::Collection(doc) => &mut doc.scripts,
-            Doc::Folder(doc) => &mut doc.scripts,
-            Doc::Request(doc) => &mut doc.scripts,
-            Doc::Environment(_) => return,
-        };
-        for script in [&mut scripts.before_request, &mut scripts.after_response] {
+        foreign::each_script(doc, &mut |script| {
             if !script.contains("runRequest(") {
-                continue;
+                return;
             }
             for (old, new) in ids {
                 for quote in ['\'', '"'] {
@@ -117,7 +111,7 @@ fn finish(tree: &mut Tree, ids: &Ids, bundle: &mut Bundle) {
                     *script = script.replace(&from, &format!("runRequest({quote}{new}{quote}"));
                 }
             }
-        }
+        });
     });
 }
 

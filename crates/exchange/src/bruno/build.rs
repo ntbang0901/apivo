@@ -3,7 +3,7 @@
 use s1post_store::{CollectionDoc, EnvironmentDoc, FolderDoc, Scripts, Tree, VariableDoc};
 use serde_json::Value;
 
-use super::{auth, request};
+use super::{auth, request, run};
 use crate::{
     Beside, Bundle,
     foreign::{self, field_of, list_of},
@@ -49,6 +49,7 @@ pub(super) fn collection(document: &Value, beside: &dyn Beside, bundle: &mut Bun
         doc.variables = build.variables;
     }
     environments(list_of(document, "environments"), bundle);
+    run::link(&mut tree, bundle);
     foreign::hide_secrets(&mut tree, bundle);
     request::check_dynamic(&mut tree, bundle);
     bundle.collections.push(tree);

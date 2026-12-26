@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use s1post_store::{AuthDoc, BodyDoc, Doc, Field, Tree};
+use s1post_store::{AuthDoc, BodyDoc, Doc, Field, Scripts, Tree};
 use serde_json::Value;
 
 use super::place;
@@ -20,6 +20,18 @@ pub(crate) fn each_doc(tree: &mut Tree, look: &mut dyn FnMut(&str, &mut Doc)) {
         let at = child.doc.name().to_owned();
         go(child, &at, look);
     }
+}
+
+/// Hai script của một phần tử, nếu loại đó có script.
+pub(crate) fn each_script(doc: &mut Doc, change: &mut dyn FnMut(&mut String)) {
+    let scripts: &mut Scripts = match doc {
+        Doc::Collection(doc) => &mut doc.scripts,
+        Doc::Folder(doc) => &mut doc.scripts,
+        Doc::Request(doc) => &mut doc.scripts,
+        Doc::Environment(_) => return,
+    };
+    change(&mut scripts.before_request);
+    change(&mut scripts.after_response);
 }
 
 /// Mọi ô chữ của một phần tử mà biến có thể đứng trong đó. Không gồm tên, mô tả và script.

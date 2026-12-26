@@ -16,7 +16,7 @@ use crate::{Bundle, Unreadable, looks_secret, text::decode};
 
 pub(crate) use braces::rewrite;
 pub(crate) use secrets::hide_secrets;
-pub(crate) use walk::{each_doc, each_text};
+pub(crate) use walk::{each_doc, each_script, each_text};
 
 /// Dấu nối các cấp trong `Note::place`.
 pub(crate) const INSIDE: &str = " / ";
