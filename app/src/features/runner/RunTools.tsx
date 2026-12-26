@@ -7,6 +7,7 @@ import { useShortcut } from '@/shell/shortcuts';
 import { useTree } from '@/state/tree';
 import { Button, IconButton } from '@/ui/Button';
 import { Menu, type MenuEntry } from '@/ui/Menu';
+import { aimAt, resultList } from './aim';
 import { exportMenu } from './files';
 import { badRows } from './result/look';
 import { type Loaded, readList, useRuns } from './runs';
@@ -78,7 +79,15 @@ export function ResultTools({ id, loaded }: { id: string; loaded: Loaded }) {
   const bad = badOf(entry.counts);
   if (entry.state === 'running') {
     return (
-      <Button size="sm" icon={Square} onClick={() => void stopRun(entry.id)}>
+      <Button
+        size="sm"
+        icon={Square}
+        onClick={() => {
+          // Dừng xong thì nút này mất, mang theo cả con trỏ bàn phím.
+          aimAt(resultList(entry.id));
+          void stopRun(entry.id);
+        }}
+      >
         {t('Dừng')}
       </Button>
     );

@@ -6,6 +6,7 @@ import { isInTree, pickedItems } from '@/state/picked';
 import { openTab, useTabs } from '@/state/tabs';
 import { GLOBALS, nodeOf, outermost, useTree } from '@/state/tree';
 import type { MenuEntry } from '@/ui/Menu';
+import { aimAt, HISTORY } from './aim';
 import { resultDrop } from './drop';
 import { english } from './english';
 import { importRun } from './files';
@@ -198,7 +199,10 @@ export const runner: Feature = {
       title: () => t('Xem các lần chạy collection'),
       icon: History,
       menu: ['view', 311],
-      run: () => openTab({ type: LIST, id: LIST }),
+      run: () => {
+        openTab({ type: LIST, id: LIST });
+        aimAt(HISTORY);
+      },
     },
     {
       id: 'run.import',

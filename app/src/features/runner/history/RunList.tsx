@@ -9,6 +9,7 @@ import { Button, IconButton } from '@/ui/Button';
 import type { MenuEntry } from '@/ui/Menu';
 import { EmptyState } from '@/ui/Notice';
 import { Checkbox } from '@/ui/Toggle';
+import { aimAt, HISTORY } from '../aim';
 import { exportMenu, importRun } from '../files';
 import { List, stepTo } from '../List';
 import { readList, useRuns } from '../runs';
@@ -66,7 +67,9 @@ export function RunList({ within }: Props) {
     setPicked(next);
   };
   const remove = async (ids: number[]) => {
-    if (ids.length && (await removeRuns(ids))) setPicked(new Set());
+    if (!ids.length || !(await removeRuns(ids))) return;
+    setPicked(new Set());
+    aimAt(HISTORY);
   };
   const onKey = (key: string, { shiftKey }: { shiftKey: boolean }) => {
     const row = rows[at];
@@ -118,6 +121,7 @@ export function RunList({ within }: Props) {
           keyOf={keyOf}
           height={44}
           cursor={cursor}
+          aim={HISTORY}
           describe={(entry) => ({
             label: [entry.name, stateWords(entry).label, momentOf(entry.at, today)].join(', '),
             selected: picked.has(entry.id),

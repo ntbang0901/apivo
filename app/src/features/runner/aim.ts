@@ -15,6 +15,7 @@ export const aimAt = (list: string): void =>
 
 export const setupList = (tab: string): string => `setup ${tab}`;
 export const resultList = (run: number): string => `result ${run}`;
+export const HISTORY = 'history';
 
 /** Danh sách có tên `list` nhận con trỏ khi được hẹn. */
 export function useAimed(list: string | undefined, box: RefObject<HTMLElement | null>): void {

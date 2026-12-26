@@ -255,3 +255,34 @@ test('F8 cuộn dòng hỏng vào hẳn trong khung, cửa sổ hẹp vẫn đ�
   const detail = page.getByRole('region', { name: 'Chi tiết dòng đang chọn' });
   expect(await detail.evaluate((box) => box.scrollWidth - box.clientWidth)).toBe(0);
 });
+
+test('bấm Dừng, đóng chi tiết hay xóa thì con trỏ bàn phím vẫn ở danh sách', async ({
+  openApp,
+  workspace,
+  server,
+}) => {
+  const id = await shop(workspace);
+  await put(workspace, id, 'Nhanh', `${server.url}/books`);
+  await put(workspace, id, 'Đợi', `${server.url}/slow?ms=30000`);
+  const page = await openApp();
+  await openSetup(page);
+  await button(page, 'Chạy 2 request').click();
+  await expect(results(page)).toBeVisible();
+  await button(page, 'Dừng').click();
+  await expect(again(page)).toBeVisible();
+  await expect(results(page)).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await button(page, 'Về trang tổng kết').click();
+  await expect(results(page)).toBeFocused();
+
+  await openList(page);
+  const list = page.getByRole('listbox', { name: 'Các lần chạy' });
+  await workspace.call('run.start', { targets: [id], config: blankConfig() });
+  await expect(list.getByRole('option')).toHaveCount(2);
+  await expect(list).toBeFocused();
+  await page.keyboard.press('End');
+  await page.keyboard.press('Space');
+  await button(page, 'Xóa').click();
+  await expect(list.getByRole('option')).toHaveCount(1);
+  await expect(list).toBeFocused();
+});

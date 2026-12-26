@@ -16,6 +16,7 @@ import { Badge, MethodLabel, StatusBadge } from '@/ui/Labels';
 import { LongText } from '@/ui/LongText';
 import { Menu } from '@/ui/Menu';
 import { Banner, EmptyState } from '@/ui/Notice';
+import { aimAt, resultList } from '../aim';
 import type { Loaded } from '../runs';
 import { canRunAgain, runAgain } from '../start';
 import { TYPE } from '../tab';
@@ -94,7 +95,10 @@ export function Detail({ tab, loaded, row }: Props) {
           label={t('Về trang tổng kết')}
           icon={X}
           size="sm"
-          onClick={() => changeLook(run, { selected: null })}
+          onClick={() => {
+            changeLook(run, { selected: null });
+            aimAt(resultList(run));
+          }}
         />
       </header>
       {problem && <Banner kind="error">{sentence(problem)}</Banner>}
