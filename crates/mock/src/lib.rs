@@ -9,6 +9,7 @@ mod faults;
 mod json_text;
 mod kept;
 mod log;
+mod make;
 mod out;
 mod plan;
 pub mod port;
@@ -27,5 +28,6 @@ pub use log::{
     CallDetail, CallKind, CallRecord, ExampleRef, KEPT_BODY, Mask, Message, MockCounts, RawCall,
     Watcher,
 };
+pub use make::{Made, Origin, Table, code_hash, collection_operations, make, table};
 pub use plan::{MockError, Plan};
 pub use server::{Busy, Live, MOCK_HEADER, Options, PortChoice, SCENARIO_HEADER};

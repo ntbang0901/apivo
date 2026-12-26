@@ -10,6 +10,7 @@ s1post-core.workspace = true
 s1post-dynamic.workspace = true
 s1post-model.workspace = true
 s1post-script.workspace = true
+s1post-spec.workspace = true
 s1post-store.workspace = true
 s1post-webapi.workspace = true
 async-trait.workspace = true
@@ -29,6 +30,7 @@ ts-rs.workspace = true
 
 [dev-dependencies]
 tempfile = "3"
+s1post-exchange.workspace = true
 
 [lints]
 workspace = true
