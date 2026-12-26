@@ -134,6 +134,13 @@ export function Options({ id: tab }: { id: string }) {
           checked={config.keepVariables}
           onChange={(keepVariables) => change({ keepVariables })}
         />
+        {config.threads > 1 && config.keepVariables && (
+          <p className={styles.hint}>
+            {t(
+              'Nhiều vòng cùng lúc thì chỉ giữ biến của vòng cuối đã xong, và bấm Dừng giữa chừng thì không giữ gì của collection đang chạy.',
+            )}
+          </p>
+        )}
       </Group>
       <Group title={t('Giữ kết quả')}>
         <Choice

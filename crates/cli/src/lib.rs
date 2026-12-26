@@ -1,6 +1,7 @@
 //! Lệnh `s1post`. Là thư viện để app kèm luôn được lệnh này mà không phải mang theo một chương trình
 //! thứ hai.
 
+mod answers;
 mod args;
 mod ask;
 mod body;
@@ -21,6 +22,7 @@ mod report;
 mod run;
 #[cfg(test)]
 mod sample;
+mod saved;
 mod secret;
 mod send;
 mod setup;
@@ -85,7 +87,7 @@ fn usage_error(error: &clap::Error) -> ExitCode {
 
 /// `eprintln!` làm chương trình chết với mã 101 khi terminal đã đóng hay ổ đĩa chứa log đã đầy.
 fn complain(text: &str) {
-    let _ = writeln!(io::stderr(), "Lỗi: {text}");
+    let _ = writeln!(io::stderr(), "Lỗi: {}", text::clean(text));
 }
 
 fn execute(cli: Cli, offset: UtcOffset) -> Result<u8> {

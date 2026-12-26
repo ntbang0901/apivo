@@ -8,6 +8,7 @@ mod convert;
 mod diff;
 mod doc;
 mod file;
+mod find;
 mod lint;
 mod merge;
 mod pick;
@@ -28,6 +29,7 @@ pub use doc::{
     SocketMessage, VariableDoc, WebSocketDoc, picked_by_tags,
 };
 pub use file::{Parsed, file_text, kind_of, parse_file};
+pub use find::SplitKey;
 pub use lint::{Finding, FindingCode, Fix, apply_fix, lint, lint_text};
 pub use merge::{Merged, merge};
 pub use pick::{Picked, passed_over, picks};

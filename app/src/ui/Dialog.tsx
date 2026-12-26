@@ -10,6 +10,8 @@ interface Props {
   title: string;
   description?: ReactNode;
   onClose: () => void;
+  /** Nút đóng ở góc và phím Escape làm việc này thay vì `onClose`, khi đóng lại chưa hẳn là hủy. */
+  onDismiss?: (() => void) | undefined;
   /** Có `onSubmit` thì cả hộp là một form, Enter là bấm nút chính. */
   onSubmit?: (() => void) | undefined;
   submitLabel?: string;
@@ -47,6 +49,7 @@ export function Dialog({
   title,
   description,
   onClose,
+  onDismiss = onClose,
   onSubmit,
   submitLabel,
   submitDisabled,
@@ -75,7 +78,7 @@ export function Dialog({
     <>
       <header className={styles.header}>
         <Base.Title className={styles.title}>{title}</Base.Title>
-        <IconButton label={t('Đóng')} icon={X} size="sm" onClick={onClose} />
+        <IconButton label={t('Đóng')} icon={X} size="sm" onClick={onDismiss} />
       </header>
       {description && (
         <Base.Description className={styles.description}>{description}</Base.Description>
@@ -108,7 +111,7 @@ export function Dialog({
     </>
   );
   return (
-    <Base.Root open onOpenChange={(open) => !open && onClose()} disablePointerDismissal={steady}>
+    <Base.Root open onOpenChange={(open) => !open && onDismiss()} disablePointerDismissal={steady}>
       <Base.Portal>
         <Base.Backdrop className={styles.backdrop} />
         <Base.Popup

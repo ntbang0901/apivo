@@ -3,6 +3,12 @@
 /// Dài hơn thế này thì mỗi cờ xuống một dòng.
 const WIDTH: usize = 90;
 
+/// Biến mà shell và hệ điều hành đặt sẵn.
+const TAKEN: [&str; 15] = [
+    "HOME", "HOST", "HOSTNAME", "LANG", "LOGNAME", "MAIL", "OLDPWD", "PATH", "PWD", "SHELL",
+    "TERM", "TMPDIR", "TZ", "UID", "USER",
+];
+
 pub(super) struct Line {
     start: String,
     parts: Vec<String>,
@@ -37,7 +43,14 @@ impl Line {
     /// Đặt biến bằng giá trị của biến môi trường `holder`, để bí mật không nằm trong lệnh.
     pub fn variable(&mut self, name: &str, holder: &str) {
         self.parts
-            .push(format!("--env-var {}=\"${holder}\"", quote(name)));
+            .push(format!("--env-var {}={}", quote(name), taken_from(holder)));
+    }
+
+    /// Câu trả lời cũng nằm trong biến môi trường, không bao giờ nằm trong lệnh.
+    pub fn answer(&mut self, name: &str, holder: &str) {
+        self.parts
+            // Viết liền bằng dấu bằng, để tên mở đầu bằng dấu gạch không bị đọc thành một cờ khác.
+            .push(format!("--answer={}={}", quote(name), taken_from(holder)));
     }
 
     pub fn finish(self) -> String {
@@ -56,6 +69,11 @@ pub(super) fn quote(text: &str) -> String {
     }
 }
 
+/// Quên đặt biến môi trường thì shell báo tên biến rồi dừng, thay vì gửi đi một giá trị trống.
+fn taken_from(holder: &str) -> String {
+    format!("\"${{{holder}:?}}\"")
+}
+
 /// Tên biến môi trường cho biến này. Shell chỉ nhận chữ cái ASCII, số và "_".
 pub(super) fn holder(name: &str, taken: &[(String, String)]) -> String {
     let letter = |letter: char| match letter.is_ascii_alphanumeric() {
@@ -65,6 +83,10 @@ pub(super) fn holder(name: &str, taken: &[(String, String)]) -> String {
     let mut base: String = name.chars().map(letter).collect();
     if base.is_empty() || base.starts_with(|first: char| first.is_ascii_digit()) {
         base.insert(0, '_');
+    }
+    // Máy nào cũng có sẵn những biến này, nên lệnh sẽ lặng lẽ gửi giá trị của máy.
+    if TAKEN.contains(&base.as_str()) {
+        base.insert_str(0, "MY_");
     }
     let free = |name: &String| !taken.iter().any(|(_, known)| known == name);
     let numbered = (2..).map(|number| format!("{base}_{number}"));
@@ -100,6 +122,8 @@ mod tests {
         assert_eq!(holder("api.key", &taken), "API_KEY_2");
         assert_eq!(holder("2fa", &[]), "_2FA");
         assert_eq!(holder("khóa", &[]), "KH_A");
+        assert_eq!(holder("user", &[]), "MY_USER");
+        assert_eq!(holder("Path", &[]), "MY_PATH");
     }
 
     #[test]

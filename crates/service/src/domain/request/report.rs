@@ -16,7 +16,7 @@ use super::{
     failure::{Barred, BarredView, Failure, FailureKind},
     owner::{self, Owners},
 };
-use crate::domain::response::kind::ContentKind;
+use crate::domain::{response::kind::ContentKind, vault};
 
 /// Phần đầu của body được chép kèm theo mỗi lượt gửi, đủ để xem trong console.
 pub(crate) const PREVIEW: usize = 32 * 1024;
@@ -56,6 +56,8 @@ pub struct SendReport {
     pub visualizer: Option<VisualizerView>,
     /// Những lần giá trị trong két bị giữ lại, kể cả với request do script gửi.
     pub barred: Vec<BarredView>,
+    /// Script không lấy được mục trong két vì két đang khóa. Request thì vẫn có thể đã gửi xong.
+    pub locked_script: bool,
     /// Mili giây từ lúc gửi tới lúc nhận xong, không tính thời gian chạy script.
     pub elapsed: f64,
     /// Environment đang chọn lúc gửi, chỉ ghi trong lịch sử.
@@ -336,6 +338,11 @@ impl SendReport {
             }),
             ..Self::default()
         };
+        let failures = report.script_errors.iter().map(|one| &one.message);
+        let broken = report.tests.iter().filter_map(|test| test.message.as_ref());
+        report.locked_script = failures
+            .chain(broken)
+            .any(|text| text.contains(vault::LOCKED));
         match &item.outcome {
             ItemOutcome::Answered(exchange) => {
                 report.elapsed = millis(exchange.total_time());

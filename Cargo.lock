@@ -3954,6 +3954,7 @@ dependencies = [
  "encoding_rs",
  "s1post-cookies",
  "s1post-core",
+ "s1post-dynamic",
  "s1post-http",
  "s1post-local",
  "s1post-model",

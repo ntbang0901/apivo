@@ -32,6 +32,7 @@ mod rename;
 mod report;
 mod responses;
 mod retest;
+mod run_asks;
 mod run_command;
 mod run_files;
 mod run_needs;

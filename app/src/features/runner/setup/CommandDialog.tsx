@@ -67,6 +67,17 @@ function CommandDialog({ state, onClose }: { state: RunState; onClose: () => voi
   );
 }
 
+function vaultText({ names, unlisted }: Extract<RunCommandGap, { kind: 'vault' }>): string {
+  const listed = names.length
+    ? t(
+        'Máy chạy cần két có các mục: {names}. Thêm bằng s1post secret create, mở bằng biến môi trường S1POST_VAULT_PASSWORD. Không muốn mang két theo thì đổi sang biến bí mật.',
+        { names: names.join(', ') },
+      )
+    : t('Máy chạy cần két của nó, mở bằng biến môi trường S1POST_VAULT_PASSWORD.');
+  if (!unlisted) return listed;
+  return `${listed} ${t('Script còn dùng những mục mà tên chỉ ghép được lúc chạy, nên chưa kể được ở đây.')}`;
+}
+
 function gapText(gap: RunCommandGap): string {
   switch (gap.kind) {
     case 'secrets':
@@ -82,6 +93,33 @@ function gapText(gap: RunCommandGap): string {
         {
           names: gap.variables.join(', '),
         },
+      );
+    case 'questions':
+      return t(
+        'Đặt câu trả lời vào biến môi trường trên máy chạy trước: {names}. Câu trả lời không nằm trong lệnh.',
+        {
+          names: gap.variables.map((variable, at) => `${variable} (${gap.names[at]})`).join(', '),
+        },
+      );
+    case 'presets':
+      return t(
+        'Câu có sẵn giá trị thì máy chạy dùng giá trị đó, dù trong app bạn đã gõ khác: {names}. Muốn đổi thì thêm --answer vào lệnh.',
+        { names: gap.names.join(', ') },
+      );
+    case 'vault':
+      return vaultText(gap);
+    case 'vaultScripts':
+      return t(
+        'Cờ --allow-vault-scripts cho mọi script trong lần chạy đọc két. Chỉ giữ nó khi bạn tin các script đó.',
+      );
+    case 'aws':
+      return t('Máy chạy cần profile AWS trong ~/.aws: {names}.', {
+        names: gap.profiles.join(', '),
+      });
+    case 'logins':
+      return t(
+        'Những request này phải có người đăng nhập trên trình duyệt nên máy chạy không tự lấy token được: {names}. Đổi sang Client Credentials hoặc Lấy từ request đăng nhập.',
+        { names: gap.requests.join(', ') },
       );
     case 'together':
       return t('Phần chạy cùng lúc trong một vòng chỉ có tác dụng khi lưu thành cách chạy có tên.');

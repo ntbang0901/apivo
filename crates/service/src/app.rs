@@ -15,6 +15,7 @@ use crate::{
     diary::scrub,
     domain::{
         self,
+        asks::Asks,
         console::Console,
         import::Imports,
         response::Responses,
@@ -80,6 +81,7 @@ struct Inner {
     clones: Clones,
     vault: Vaults,
     runs: Runs,
+    asks: Asks,
     /// Thư mục dùng thay thùng rác của hệ điều hành.
     trash: OnceLock<PathBuf>,
     /// Thư mục dùng thay `~/.aws`.
@@ -130,6 +132,7 @@ impl App {
             clones: Clones::default(),
             vault: Vaults::default(),
             runs: Runs::default(),
+            asks: Asks::default(),
             trash: std::env::var_os(TRASH)
                 .map_or_else(OnceLock::new, |dir| OnceLock::from(PathBuf::from(dir))),
             aws: OnceLock::new(),
@@ -275,6 +278,10 @@ impl App {
 
     pub(crate) fn clones(&self) -> &Clones {
         &self.0.clones
+    }
+
+    pub(crate) fn asks(&self) -> &Asks {
+        &self.0.asks
     }
 
     pub(crate) fn vault(&self) -> &Vaults {

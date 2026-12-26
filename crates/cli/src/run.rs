@@ -8,10 +8,15 @@ use std::{
 
 use anyhow::{Context, Error, Result, bail};
 use s1post_core::{Scope, Scopes};
-use s1post_runner::{Listener, Ordered, Parallel, RunEnd, RunOptions, Selection, places};
+use s1post_dynamic::expression::Question;
+use s1post_runner::{
+    Listener, Ordered, Outside, Parallel, RunEnd, RunOptions, SavedRequests, Selection, ahead,
+    places, split_key,
+};
 use time::UtcOffset;
 
 use crate::{
+    answers,
     args::{Bail, ReporterKind, RunArgs},
     clock,
     export::Exports,
@@ -24,6 +29,7 @@ use crate::{
         files::{self, Files},
         terminal::{Terminal, Trim},
     },
+    saved::{Neighbours, Shared},
     setup::{Everyone, Setup},
     text::Style,
     workspace::{self, Course},
@@ -71,6 +77,7 @@ pub async fn run(mut args: RunArgs, offset: UtcOffset) -> Result<u8> {
                 selection: selection(&args),
                 together: vec![],
                 notes: vec![],
+                space: None,
             },
         };
         let places = places(&course.collection, &course.selection)
@@ -84,6 +91,15 @@ pub async fn run(mut args: RunArgs, offset: UtcOffset) -> Result<u8> {
         Some(path) => setup.loader.rows(path).await?,
         None => vec![],
     };
+    let questions = questions(&jobs, &rows, &setup)?;
+    let preview = args.network.dry_run;
+    let given = &args.variables.answer;
+    let answers = answers::collect(&questions, given, preview, &setup.masks).await?;
+    let unused = answers::unused(&questions, given).into_iter();
+    let unused: Vec<_> = unused
+        .map(|name| format!("--answer {name}: không request nào hỏi câu này"))
+        .collect();
+    args.notes.extend(unused);
 
     let now = clock::for_file_name(SystemTime::now(), offset);
     let stem = format!(
@@ -100,7 +116,16 @@ pub async fn run(mut args: RunArgs, offset: UtcOffset) -> Result<u8> {
     if let Some(screen) = &screen {
         args.notes.iter().for_each(|note| screen.warning(note));
     }
-    let mut listeners: Vec<Arc<dyn Listener>> = vec![Arc::new(setup.masks.clone())];
+    let shared = Shared::new(
+        setup.runner.clone(),
+        setup.masks.clone(),
+        screen.clone().filter(|_| shows_run(&args)),
+        setup.vault.clone(),
+        answers.clone(),
+        network::limits(&args.network, None),
+        network::settings(&args.network),
+    );
+    let mut listeners: Vec<Arc<dyn Listener>> = vec![Arc::new(setup.masks.clone()), shared.clone()];
     if let Some(screen) = screen.clone().filter(|_| shows_run(&args)) {
         listeners.push(screen);
     }
@@ -118,6 +143,7 @@ pub async fn run(mut args: RunArgs, offset: UtcOffset) -> Result<u8> {
             collection,
             selection,
             together,
+            space,
             ..
         } = job.course;
         let ledger = Arc::new(Ledger::new(reports.needs_records()));
@@ -135,6 +161,10 @@ pub async fn run(mut args: RunArgs, offset: UtcOffset) -> Result<u8> {
         setup.masks.learn_collection(&collection);
         setup.masks.learn(&before);
         warn(&setup.masks, screen.as_deref());
+        let variables = (before.environment.clone(), before.globals.clone());
+        let neighbours = space.map(|space| Neighbours::new(shared.clone(), space, variables));
+        let saved_requests = neighbours.clone();
+        let saved_requests = saved_requests.map(|all| Arc::new(all) as Arc<dyn SavedRequests>);
         // Hết giờ rồi thì vẫn đưa vào một chút, vì số 0 nghĩa là không giới hạn.
         let left = deadline.map(|deadline| {
             let left = deadline.saturating_duration_since(Instant::now());
@@ -155,6 +185,8 @@ pub async fn run(mut args: RunArgs, offset: UtcOffset) -> Result<u8> {
             retry: network::retry(&args.network, args.retry_on_error_status),
             preview: args.network.dry_run,
             vault: Some(setup.vault.clone()),
+            answers: answers.clone(),
+            saved_requests,
             parallel: Parallel {
                 threads: args.threads.unwrap_or(1),
                 together,
@@ -185,8 +217,12 @@ pub async fn run(mut args: RunArgs, offset: UtcOffset) -> Result<u8> {
             Some(outcome) => (Some(outcome.end), outcome.scopes),
             None => (None, results.scopes.clone().unwrap_or(before)),
         };
+        let start = (&setup.environment.clone(), &setup.globals.clone());
         setup.environment = scopes.environment.clone();
         setup.globals = scopes.globals.clone();
+        if let Some(neighbours) = neighbours {
+            neighbours.keep(start, (&mut setup.environment, &mut setup.globals));
+        }
         let run = RunRecord {
             collection,
             scopes,
@@ -249,6 +285,31 @@ pub async fn run(mut args: RunArgs, offset: UtcOffset) -> Result<u8> {
         None if passed || args.suppress_exit_code => 0,
         None => FAILED,
     })
+}
+
+/// Mọi câu hỏi của các collection sẽ chạy và của những request sẽ bị gửi kèm, mỗi tên một lần.
+fn questions(jobs: &[Job], rows: &[Scope], setup: &Setup) -> Result<Vec<Question>> {
+    let mut all: Vec<Question> = vec![];
+    for Job { course, .. } in jobs {
+        let options = RunOptions {
+            environment: setup.environment.clone(),
+            globals: setup.globals.clone(),
+            selection: course.selection.clone(),
+            data: rows.to_vec(),
+            ..RunOptions::default()
+        };
+        let outside = Outside {
+            files: &setup.files,
+            is_logged_in: &|_| false,
+            find: &|key| course.space.as_ref()?.request_at_home(key, split_key),
+        };
+        for question in ahead(&course.collection, &options, &outside)?.questions {
+            if all.iter().all(|known| known.name != question.name) {
+                all.push(question);
+            }
+        }
+    }
+    Ok(all)
 }
 
 /// Báo những chỗ không che được bí mật.

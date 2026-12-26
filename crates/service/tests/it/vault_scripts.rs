@@ -59,12 +59,12 @@ impl Shop {
 }
 
 async fn answer(bench: &Bench, events: &mut Events, reply: &str) -> Value {
-    let asked = |event: &AppEvent| matches!(event, AppEvent::VaultAsked { .. });
-    let AppEvent::VaultAsked { ask } = heard(events, asked).await else {
+    let asked = |event: &AppEvent| matches!(event, AppEvent::Asked { .. });
+    let AppEvent::Asked { ask } = heard(events, asked).await else {
         unreachable!()
     };
     let params = json!({ "id": ask.id, "answer": reply });
-    bench.call("vault.answer", params).await;
+    bench.call("asks.answer", params).await;
     serde_json::to_value(ask.about).unwrap()
 }
 

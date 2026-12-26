@@ -4,10 +4,10 @@ use tokio::sync::broadcast::{Receiver, error::RecvError};
 use ts_rs::TS;
 
 use crate::domain::{
+    asks::Ask,
     console::ConsoleEntry,
     login::LoginView,
     run::result::{RunCounts, RunEntry, RunRow},
-    vault::VaultAsk,
     workspace::CloneStage,
 };
 
@@ -75,13 +75,13 @@ pub enum AppEvent {
     },
     /// Mục, khóa hoặc quyền dùng két đã đổi.
     VaultChanged,
-    /// Một lần gửi đang chờ người dùng mở khóa két hoặc cho phép script. Trả lời bằng `vault.unlock`
-    /// hoặc `vault.answer`.
-    VaultAsked {
-        ask: VaultAsk,
+    /// Một lần gửi hay một lần chạy đang đứng đợi người dùng. Trả lời bằng `asks.answer`, hoặc
+    /// `vault.unlock` khi nó đợi két mở.
+    Asked {
+        ask: Ask,
     },
     /// Câu hỏi này đã có trả lời, hoặc lần gửi đã bị hủy.
-    VaultAskClosed {
+    AskClosed {
         id: u64,
     },
     RunStarted {

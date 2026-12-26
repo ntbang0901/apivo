@@ -53,8 +53,9 @@ async function sendAgain(
       t('Mật khẩu gõ thẳng trong request không đọc lại được. Mở request ra, điền lại rồi gửi.'),
     );
   }
-  const passed = await passGates(outgoingFor(sent), asking);
-  const request = passed && composed(passed);
+  const outgoing = outgoingFor(sent);
+  const passed = await passGates({ send: outgoing }, asking);
+  const request = passed && composed({ ...outgoing, ...passed });
   if (!request) return null;
   const send = crypto.randomUUID();
   useResending.setState({ now: { done, total, send } });

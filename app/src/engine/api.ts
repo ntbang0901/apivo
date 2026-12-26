@@ -37,7 +37,7 @@ export type AllowHost = {
  */
 name: string, host: string, };
 
-export type AnswerAsk = { id: number, answer: VaultAnswer, };
+export type AnswerAsk = { id: number, answer: AskAnswer, };
 
 /**
  * Lỗi hiện thẳng cho người dùng.
@@ -59,7 +59,7 @@ window: string | null, } | { "type": "workspaceChanged" } | { "type": "workspace
 /**
  * Phần trăm của chặng này.
  */
-percent: number, } | { "type": "valuesChanged", scopes: Array<string>, } | { "type": "cookiesChanged" } | { "type": "tokensChanged" } | { "type": "loginChanged", login: LoginView, } | { "type": "envFilesChanged" } | { "type": "settingsChanged" } | { "type": "historyAdded", entry: HistoryEntry, } | { "type": "historyChanged" } | { "type": "console", entries: Array<ConsoleEntry>, } | { "type": "vaultChanged" } | { "type": "vaultAsked", ask: VaultAsk, } | { "type": "vaultAskClosed", id: number, } | { "type": "runStarted", entry: RunEntry, } | { "type": "runProgress", run: number, rows: Array<RunRow>, counts: RunCounts, 
+percent: number, } | { "type": "valuesChanged", scopes: Array<string>, } | { "type": "cookiesChanged" } | { "type": "tokensChanged" } | { "type": "loginChanged", login: LoginView, } | { "type": "envFilesChanged" } | { "type": "settingsChanged" } | { "type": "historyAdded", entry: HistoryEntry, } | { "type": "historyChanged" } | { "type": "console", entries: Array<ConsoleEntry>, } | { "type": "vaultChanged" } | { "type": "asked", ask: Ask, } | { "type": "askClosed", id: number, } | { "type": "runStarted", entry: RunEntry, } | { "type": "runProgress", run: number, rows: Array<RunRow>, counts: RunCounts, 
 /**
  * Mili giây từ lúc bắt đầu.
  */
@@ -159,6 +159,48 @@ shortcutsOn: boolean, };
 export type ApplyImport = { id: string, choices: Array<FileChoice>, };
 
 export type ArchiveWorkspace = { id: string, archived: boolean, };
+
+export type Ask = { id: number, 
+/**
+ * Lần chạy collection đang đứng đợi. `null` khi là một lần gửi.
+ */
+run: number | null, about: AskAbout, };
+
+export type AskAbout = { "type": "questions", request: string, questions: Array<Asked>, } | { "type": "unlock", 
+/**
+ * Mục đang cần.
+ */
+name: string, } | { "type": "script", 
+/**
+ * Tên collection, hoặc tên request khi nó không nằm trong collection nào.
+ */
+owner: string, 
+/**
+ * Request không nằm trong collection nào.
+ */
+single: boolean, 
+/**
+ * Tên collection, folder hoặc request chứa script.
+ */
+place: string, 
+/**
+ * Cả script, để người dùng đọc rồi mới quyết.
+ */
+source: string, phase: ScriptPhase, 
+/**
+ * Request đang chạy.
+ */
+request: string, action: VaultAction, 
+/**
+ * Mục đang cần đứng đầu, rồi tới những mục khác mà script này nhắc tới.
+ */
+names: Array<string>, 
+/**
+ * Nơi này đã được luôn cho phép, nhưng lúc đó chưa có script này.
+ */
+changed: boolean, };
+
+export type AskAnswer = "once" | "always" | "deny" | { "filled": { [key in string]: string } };
 
 export type Asked = { name: string, 
 /**
@@ -962,7 +1004,7 @@ hint: string | null, barred: BarredView | null, };
 /**
  * Loại lỗi, để giao diện biết nên đưa ra nút nào.
  */
-export type FailureKind = "dns" | "connect" | "certificate" | "notTls" | "tls" | "clientCertificate" | "proxy" | "timeout" | "redirects" | "protocol" | "closed" | "bodyTooLarge" | "headersTooLarge" | "url" | "header" | "invalid" | "outsideFile" | "file" | "certificateFile" | "loginNeeded" | "token" | "vaultHost" | "vaultLocked" | "other";
+export type FailureKind = "dns" | "connect" | "certificate" | "notTls" | "tls" | "clientCertificate" | "proxy" | "timeout" | "redirects" | "protocol" | "closed" | "bodyTooLarge" | "headersTooLarge" | "url" | "header" | "invalid" | "outsideFile" | "file" | "certificateFile" | "loginNeeded" | "token" | "vaultHost" | "vaultLocked" | "unanswered" | "other";
 
 /**
  * Một dòng trong bảng: param, header hoặc trường của form.
@@ -2403,7 +2445,11 @@ folder: string, command: string, gaps: Array<RunCommandGap>, };
 /**
  * Điều mà lệnh này làm khác với khi chạy trong app.
  */
-export type RunCommandGap = { "kind": "secrets", variables: Array<string>, } | { "kind": "localValues", variables: Array<string>, } | { "kind": "together" } | { "kind": "split" } | { "kind": "cookies" } | { "kind": "proxy" } | { "kind": "certificates" } | { "kind": "dataOutside" };
+export type RunCommandGap = { "kind": "secrets", variables: Array<string>, } | { "kind": "localValues", variables: Array<string>, } | { "kind": "questions", names: Array<string>, variables: Array<string>, } | { "kind": "presets", names: Array<string>, } | { "kind": "vault", names: Array<string>, 
+/**
+ * Script còn đọc những mục mà tên chỉ biết được lúc chạy.
+ */
+unlisted: boolean, } | { "kind": "vaultScripts" } | { "kind": "aws", profiles: Array<string>, } | { "kind": "logins", requests: Array<string>, } | { "kind": "together" } | { "kind": "split" } | { "kind": "cookies" } | { "kind": "proxy" } | { "kind": "certificates" } | { "kind": "dataOutside" };
 
 export type RunComparison = { 
 /**
@@ -2629,6 +2675,12 @@ export type RunSetup = { config: RunConfig,
  * Chỉ chạy những chỗ này. Trống là chạy hết.
  */
 only: Array<RunPick>, iterations: number, };
+
+export type RunSize = { 
+/**
+ * Số lượt gửi dự tính.
+ */
+requests: number, iterations: number, };
 
 /**
  * Lần chạy này từ đâu ra.
@@ -2943,6 +2995,10 @@ missingVariables: Array<string>, visualizer: VisualizerView | null,
  * Những lần giá trị trong két bị giữ lại, kể cả với request do script gửi.
  */
 barred: Array<BarredView>, 
+/**
+ * Script không lấy được mục trong két vì két đang khóa. Request thì vẫn có thể đã gửi xong.
+ */
+lockedScript: boolean, 
 /**
  * Mili giây từ lúc gửi tới lúc nhận xong, không tính thời gian chạy script.
  */
@@ -3682,44 +3738,6 @@ unread: Array<string>, };
 
 export type VaultAction = "read" | "write" | "remove";
 
-export type VaultAnswer = "once" | "always" | "deny";
-
-export type VaultAsk = { id: number, about: VaultAskAbout, };
-
-export type VaultAskAbout = { "type": "unlock", 
-/**
- * Mục đang cần.
- */
-name: string, } | { "type": "script", 
-/**
- * Tên collection, hoặc tên request khi nó không nằm trong collection nào.
- */
-owner: string, 
-/**
- * Request không nằm trong collection nào.
- */
-single: boolean, 
-/**
- * Tên collection, folder hoặc request chứa script.
- */
-place: string, 
-/**
- * Cả script, để người dùng đọc rồi mới quyết.
- */
-source: string, phase: ScriptPhase, 
-/**
- * Request đang chạy.
- */
-request: string, action: VaultAction, 
-/**
- * Mục đang cần đứng đầu, rồi tới những mục khác mà script này nhắc tới.
- */
-names: Array<string>, 
-/**
- * Nơi này đã được luôn cho phép, nhưng lúc đó chưa có script này.
- */
-changed: boolean, };
-
 export type VaultGrantView = { workspace: string, 
 /**
  * `null` khi app không còn nhớ workspace đó.
@@ -4009,6 +4027,8 @@ clashes: Array<string>, };
 export interface Api {
   'app.info': { params: Nothing; result: AppInfo };
   'app.report': { params: Mishap; result: null };
+  'asks.answer': { params: AnswerAsk; result: null };
+  'asks.list': { params: Nothing; result: Array<Ask> };
   'change.activity': { params: Nothing; result: Array<VersionView> };
   'change.list': { params: ItemHistory; result: Array<VersionView> };
   'change.preview': { params: CollectionPoint; result: Array<TreeStep> };
@@ -4156,6 +4176,7 @@ export interface Api {
   'run.remove': { params: RunIds; result: null };
   'run.restore': { params: RunIds; result: null };
   'run.rows': { params: ReadRows; result: Array<RunRow> };
+  'run.size': { params: StartRun; result: RunSize };
   'run.start': { params: StartRun; result: RunEntry };
   'run.stop': { params: StopRun; result: boolean };
   'search.cancel': { params: CancelSearch; result: boolean };
@@ -4215,8 +4236,6 @@ export interface Api {
   'variables.visible': { params: VisibleParams; result: Array<VisibleVariable> };
   'vault.add': { params: AddVaultItem; result: AddedVaultItem };
   'vault.allow': { params: AllowHost; result: null };
-  'vault.answer': { params: AnswerAsk; result: null };
-  'vault.asks': { params: Nothing; result: Array<VaultAsk> };
   'vault.change': { params: ChangeVaultItem; result: null };
   'vault.clearPassword': { params: CurrentPassword; result: null };
   'vault.export': { params: ExportVault; result: ExportedVault };

@@ -27,8 +27,9 @@ use crate::{
     ApiError, AppEvent, ErrorCode,
     ctx::Ctx,
     domain::{
+        asks::Replies,
         history,
-        vault::{self, QuietVault, RunVault, VaultReplies},
+        vault::{self, QuietVault, RunVault},
     },
     network,
     route::Route,
@@ -124,9 +125,12 @@ async fn send(ctx: Ctx, params: SendParams) -> Result<SendReport, ApiError> {
     let scripts = &compose.doc.scripts;
     vault::follow_edit(&ctx, &plan.owner.id, plan.saved_scripts.as_ref(), scripts)?;
     let recorder = Arc::new(Recorder::new(ctx.clone(), send, &plan));
+    let replies = Replies::default();
+    replies.overheard.join(recorder.clone());
+    let options = plan.options_among(&ctx, &replies);
     let stop = space.begin(&params.send);
     let outcome = tokio::select! {
-        outcome = runner.run(&plan.collection, plan.options(&ctx), recorder.clone()) => Some(outcome),
+        outcome = runner.run(&plan.collection, options, recorder.clone()) => Some(outcome),
         () = stop.notified() => None,
     };
     space.finish(&params.send);
@@ -153,11 +157,11 @@ impl Plan {
     }
 
     pub(crate) fn options(&self, ctx: &Ctx) -> RunOptions {
-        self.options_among(ctx, &VaultReplies::default())
+        self.options_among(ctx, &Replies::default())
     }
 
-    /// `replies` là những gì người dùng đã trả lời về két ở phần khác của cùng lần chạy.
-    fn options_among(&self, ctx: &Ctx, replies: &VaultReplies) -> RunOptions {
+    /// `replies` là những gì người dùng đã trả lời ở phần khác của cùng lần gửi hay lần chạy.
+    fn options_among(&self, ctx: &Ctx, replies: &Replies) -> RunOptions {
         let settings = ctx.app.settings();
         let answers = self.answers.clone();
         let everywhere = Everywhere::new(ctx, self.chosen.clone(), answers, replies.clone());

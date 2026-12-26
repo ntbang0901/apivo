@@ -214,4 +214,6 @@ export const english: Dictionary = {
   'Bạn chưa cất mã khôi phục': "You haven't stored the recovery code",
   'Quên mật khẩu mà không có mã thì mọi giá trị trong két mất hẳn.':
     'If you forget the password without the code, every value in the vault is lost.',
+  'Cho phép {host} rồi chạy lại dòng này': 'Allow {host} and rerun this row',
+  'Mở khóa két rồi chạy lại dòng này': 'Unlock the vault and rerun this row',
 };

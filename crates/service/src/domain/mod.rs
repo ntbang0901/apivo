@@ -1,6 +1,7 @@
 //! Mỗi file là một mảng việc và tự khai các phương thức của mình.
 
 pub(crate) mod app;
+pub(crate) mod asks;
 pub(crate) mod change;
 pub(crate) mod check;
 pub(crate) mod command_line;
@@ -42,6 +43,7 @@ use crate::route::Route;
 pub(crate) fn routes() -> Vec<Route> {
     [
         app::routes(),
+        asks::routes(),
         change::routes(),
         check::routes(),
         command_line::routes(),

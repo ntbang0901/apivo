@@ -1,6 +1,6 @@
 import clsx from 'clsx';
 import { ChevronDown, Minimize2, Plus } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   type TabNode,
   type TabRenderProps,
@@ -22,6 +22,7 @@ import { Divider } from '@/ui/Divider';
 import { EmptyState } from '@/ui/Notice';
 import { closeTabs } from './closing';
 import styles from './EditorArea.module.css';
+import { keepScroll } from './keepScroll';
 import { Safe } from './Safe';
 import { StartPage } from './StartPage';
 import { useShortcut } from './shortcuts';
@@ -111,6 +112,7 @@ export function EditorArea() {
   const [initial] = useState(savedLayout);
   const area = useRef<HTMLDivElement>(null);
   const wraps = useSettings(({ wrapTabs }) => wrapTabs);
+  useEffect(() => (area.current ? keepScroll(area.current) : undefined), []);
   return (
     <>
       <Workspace<TabData>

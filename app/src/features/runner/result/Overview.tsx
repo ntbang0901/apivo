@@ -38,7 +38,7 @@ function Certificates({ list }: { list: RunCertificate[] }) {
         <Banner key={`${host} ${subject}`} kind={expired ? 'error' : 'warn'}>
           {expired
             ? t('{host}: hết hạn từ {date}', { host, date: dayOf(validTo) })
-            : t('{host}: hết hạn ngày {date}', { host, date: dayOf(validTo) })}
+            : t('{host}: hết hạn vào {date}', { host, date: dayOf(validTo) })}
         </Banner>
       ))}
     </Block>

@@ -80,8 +80,8 @@ async function ready(id: string): Promise<Compose | null> {
   const isHere = whileHere();
   asking.add(id);
   try {
-    const passed = await passGates(outgoing);
-    return passed && isHere() ? composed(passed) : null;
+    const passed = await passGates({ send: outgoing });
+    return passed && isHere() ? composed({ ...outgoing, ...passed }) : null;
   } finally {
     asking.delete(id);
   }

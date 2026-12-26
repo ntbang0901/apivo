@@ -1,5 +1,6 @@
 //! Dựng lệnh `s1post run` cho cùng những lựa chọn trên màn hình, để đưa vào CI.
 
+mod needs;
 mod shell;
 
 use std::{
@@ -18,6 +19,7 @@ use ts_rs::TS;
 
 use super::course::{Course, Leg};
 use crate::{ApiError, AppSettings, ctx::Ctx, settings::ProxyMode};
+use needs::Needs;
 use shell::Line;
 
 #[derive(Deserialize, TS)]
@@ -42,6 +44,31 @@ pub(super) enum RunCommandGap {
     /// Biến đang có giá trị riêng trên máy này, dòng lệnh chỉ thấy giá trị trong file.
     LocalValues {
         variables: Vec<String>,
+    },
+    /// Câu phải trả lời mà không có sẵn giá trị. Lệnh lấy câu trả lời từ biến môi trường.
+    Questions {
+        names: Vec<String>,
+        variables: Vec<String>,
+    },
+    /// Câu có sẵn giá trị. Lệnh không kèm `--answer` cho chúng.
+    Presets {
+        names: Vec<String>,
+    },
+    /// Mục trong két. Máy chạy phải có két chứa đúng những tên này.
+    Vault {
+        names: Vec<String>,
+        /// Script còn đọc những mục mà tên chỉ biết được lúc chạy.
+        unlisted: bool,
+    },
+    /// Lệnh cho mọi script dùng két.
+    VaultScripts,
+    /// Profile phải có trong `~/.aws` của máy chạy.
+    Aws {
+        profiles: Vec<String>,
+    },
+    /// Request phải có người đăng nhập trên trình duyệt, máy chạy thì không có ai.
+    Logins {
+        requests: Vec<String>,
     },
     /// Chọn chạy cùng lúc theo folder thì chỉ có trong cách chạy đã lưu.
     Together,
@@ -69,6 +96,7 @@ struct Found {
     /// Thư mục của từng collection.
     homes: Vec<PathBuf>,
     environment: Option<PathBuf>,
+    needs: Needs,
 }
 
 impl Found {
@@ -83,6 +111,7 @@ impl Found {
         Ok(Self {
             homes: course.legs.iter().map(home).collect::<Result<_, _>>()?,
             environment: environment.map(path).transpose()?,
+            needs: Needs::read(files, &course.legs)?,
             course,
         })
     }
@@ -111,6 +140,8 @@ fn build(ctx: &Ctx, params: &ShowCommand, found: &Found) -> Result<RunCommand, A
     let settings = ctx.app.settings();
     let mut gaps = vec![];
     let secrets = variables(ctx, legs, &mut gaps)?;
+    let needs = &found.needs;
+    let answers = asked(&needs.questions, &secrets);
     let saved = saved(legs, params);
     let as_is = config.order.is_empty() && config.skip.is_empty();
     let whole = as_is && legs.iter().all(|leg| targets.contains(&leg.tree.id));
@@ -141,6 +172,16 @@ fn build(ctx: &Ctx, params: &ShowCommand, found: &Found) -> Result<RunCommand, A
         }
         for (name, holder) in &secrets {
             line.variable(name, holder);
+        }
+        for (name, holder) in &answers {
+            line.answer(name, holder);
+        }
+        if needs.vault_scripts {
+            line.switch("--allow-vault-scripts");
+        }
+        // Cờ này đè lên profile của mọi request, nên chỉ thêm khi cả lần chạy dùng một profile.
+        if let Some(profile) = needs.aws.first().filter(|_| needs.aws.len() == 1) {
+            line.flag("--aws-profile", profile);
         }
         network(&mut line, &settings);
         if params.junit {
@@ -173,6 +214,7 @@ fn build(ctx: &Ctx, params: &ShowCommand, found: &Found) -> Result<RunCommand, A
             RunCommandGap::Certificates,
         ),
     ];
+    gaps.extend(needs.gaps(answers));
     gaps.extend(
         missing
             .into_iter()
@@ -203,6 +245,10 @@ fn variables(
             };
             for variable in layer.variables.iter().filter(|variable| variable.enabled) {
                 let name = &variable.name;
+                // Lấy từ két thì file đã ghi sẵn chỗ lấy, máy khác chỉ cần két.
+                if variable.secret && variable.vault_item().is_some() {
+                    continue;
+                }
                 if variable.secret && !secrets.iter().any(|(known, _)| known == name) {
                     secrets.push((name.clone(), shell::holder(name, &secrets)));
                 } else if !variable.secret && differs(&variable) && !local.contains(name) {
@@ -220,6 +266,16 @@ fn variables(
         gaps.push(RunCommandGap::LocalValues { variables: local });
     }
     Ok(secrets)
+}
+
+/// Mỗi câu hỏi kèm tên biến môi trường sẽ chứa câu trả lời, không trùng tên nào của biến bí mật.
+fn asked(questions: &[String], secrets: &[(String, String)]) -> Vec<(String, String)> {
+    let mut taken = secrets.to_vec();
+    for name in questions {
+        let holder = shell::holder(name, &taken);
+        taken.push((name.clone(), holder));
+    }
+    taken.split_off(secrets.len())
 }
 
 /// Tên cách chạy đã lưu mà màn hình đang giữ nguyên.

@@ -316,11 +316,11 @@ impl Session {
         caller: &Caller<'_>,
         scopes: &mut Scopes,
     ) -> Result<Token, TokenError> {
-        let because = |reason: String| {
-            TokenError::failed(format!(
-                "request đăng nhập \"{name}\" không dùng được: {reason}"
-            ))
-        };
+        let who = step.map_or("request đăng nhập".to_owned(), |_| {
+            format!("request đăng nhập \"{name}\"")
+        });
+        let because =
+            |reason: String| TokenError::failed(format!("{who} không dùng được: {reason}"));
         caller.turn.errand.may_grow().map_err(because)?;
         let outcome = match step {
             Some(step) => {

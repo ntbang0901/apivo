@@ -108,11 +108,16 @@ function Facts({ id, doc }: { id: string; doc: EnvironmentDoc }) {
           onChange={(careful) => change(id, { careful })}
         />
         {doc.careful && (
-          <Checkbox
-            label={t('Hỏi lại trước khi gửi request có thể đổi dữ liệu')}
-            checked={doc.confirmChanges}
-            onChange={(confirmChanges) => change(id, { confirmChanges })}
-          />
+          <>
+            <Checkbox
+              label={t('Hỏi lại trước khi gửi request có thể đổi dữ liệu')}
+              checked={doc.confirmChanges}
+              onChange={(confirmChanges) => change(id, { confirmChanges })}
+            />
+            <p className={styles.note}>
+              {t('Chạy cả collection trong môi trường này thì luôn được hỏi lại.')}
+            </p>
+          </>
         )}
       </div>
       <div className={styles.description}>

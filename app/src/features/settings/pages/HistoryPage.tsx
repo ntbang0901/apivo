@@ -48,7 +48,7 @@ export function HistoryPage() {
         <FlagLine
           of="history.enabled"
           hint={t(
-            'Chỉ nằm trên máy này. Biến bí mật và mật khẩu trong request được che trước khi ghi.',
+            'Chỉ nằm trên máy này. Biến bí mật và mật khẩu trong request được che trước khi ghi. Tắt đi thì kết quả chạy collection vẫn được giữ, theo mục “Số lần chạy collection được giữ” ở dưới.',
           )}
         />
         <FlagLine
@@ -56,7 +56,6 @@ export function HistoryPage() {
           hint={t(
             'Body được ghi nguyên văn. Nếu server trả về token hay dữ liệu riêng thì chúng cũng nằm trong lịch sử. Tắt đi thì chỉ giữ mã trạng thái, header và kết quả kiểm tra.',
           )}
-          disabled={!history.enabled}
         />
         <Line
           of="history.maxResponseMb"
