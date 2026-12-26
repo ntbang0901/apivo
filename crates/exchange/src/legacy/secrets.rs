@@ -6,7 +6,7 @@ use s1post_store::{BodyKind, Doc, RequestDoc, Tree};
 use serde_json::Value;
 
 use super::variables::Variables;
-use crate::looks_secret;
+use crate::{DataFile, looks_secret};
 
 /// Header xác thực: giữ lại cách gửi (`Bearer`, `Basic`), chỉ giấu phần bí mật.
 pub fn hide_header(variables: &mut Variables, name: &str, value: &str) -> String {
@@ -132,15 +132,21 @@ fn is_distinct(value: &str) -> bool {
 }
 
 /// Bí mật còn chép nguyên ở chỗ khác, như trong script hay mô tả, cũng thành tên biến.
-pub fn sweep(tree: &mut Tree, variables: &Variables) {
+pub fn sweep(tree: &mut Tree, files: &mut [DataFile], variables: &Variables) {
     let secrets: Vec<(&str, String)> = variables
         .secrets
         .iter()
         .filter(|(value, _)| is_distinct(value))
         .map(|(value, name)| (value.as_str(), format!("{{{{{name}}}}}")))
         .collect();
-    if !secrets.is_empty() {
-        sweep_tree(tree, &secrets);
+    if secrets.is_empty() {
+        return;
+    }
+    sweep_tree(tree, &secrets);
+    for file in files {
+        for (secret, name) in &secrets {
+            file.text = file.text.replace(secret, name);
+        }
     }
 }
 

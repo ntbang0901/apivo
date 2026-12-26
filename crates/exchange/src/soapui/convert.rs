@@ -181,10 +181,11 @@ impl Converter<'_> {
             children,
         };
         hoist_auth(&mut collection);
-        secrets::sweep(&mut collection, &self.variables);
+        let mut files = self.files;
+        secrets::sweep(&mut collection, &mut files, &self.variables);
         let mut bundle = Bundle {
             collections: vec![collection],
-            files: self.files,
+            files,
             ..Bundle::default()
         };
         for (place, text) in self.notes {

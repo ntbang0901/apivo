@@ -159,7 +159,7 @@ fn the_csv_file_beside_the_plan_comes_with_a_header() {
     let bundle = read();
     assert_eq!(bundle.files.len(), 1);
     assert_eq!(bundle.files[0].path, "data/khach.csv");
-    assert_eq!(bundle.files[0].text, "khach,token\nbà Tám,\nan,\n");
+    assert_eq!(bundle.files[0].text, "khach\nbà Tám\nan\n");
     let Doc::Collection(doc) = bundle.collections[0].doc.as_ref() else {
         panic!("phải là collection");
     };

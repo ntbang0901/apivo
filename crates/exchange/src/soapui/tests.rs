@@ -190,7 +190,7 @@ fn a_data_source_becomes_a_file_and_a_way_to_run_it() {
         "{}",
         file.path
     );
-    assert_eq!(file.text, "sku,qty,password\nA-1,2,\n\"B,2\",1,\n");
+    assert_eq!(file.text, "sku,qty\nA-1,2\n\"B,2\",1\n");
     let Doc::Collection(doc) = bundle.collections[0].doc.as_ref() else {
         panic!("phải là collection");
     };

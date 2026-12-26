@@ -424,16 +424,18 @@ impl<'a> Converter<'a> {
         };
         let rows = lines.map(|line| split(line, delimiter)).collect();
         let table = Table::new(header, Ok(rows));
-        let Some(csv) = table.csv() else { return };
+        let Some(csv) = table.csv() else {
+            let reason = table.rows.err().unwrap_or_default();
+            self.note_here(format!("CSV Data Set đọc file {file}: {reason}"));
+            return;
+        };
         let path = data_path(file.trim_end_matches(".csv"), &self.files);
         self.note_here(format!(
             "dữ liệu của {file} được chép vào {path}. Chạy bằng cách chạy \"Dữ liệu {file}\""
         ));
         if !table.hidden.is_empty() {
-            self.note_here(format!(
-                "cột {} có vẻ là mật khẩu hay token nên để trống trong file dữ liệu",
-                table.hidden.join(", ")
-            ));
+            table.declare_hidden(&mut self.variables);
+            self.note_here(table.hidden_note());
         }
         self.runs.push(RunConfig {
             name: format!("Dữ liệu {file}"),
@@ -470,10 +472,11 @@ impl<'a> Converter<'a> {
             })),
             children,
         };
-        secrets::sweep(&mut collection, &self.variables);
+        let mut files = self.files;
+        secrets::sweep(&mut collection, &mut files, &self.variables);
         let mut bundle = Bundle {
             collections: vec![collection],
-            files: self.files,
+            files,
             ..Bundle::default()
         };
         if self.disabled > 0 {

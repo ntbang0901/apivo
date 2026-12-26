@@ -395,10 +395,8 @@ impl<'a> Converter<'a> {
             "dữ liệu của data source nằm trong file {path}. Chạy test case bằng cách chạy \"{case_name} với dữ liệu\""
         ));
         if !table.hidden.is_empty() {
-            self.note_here(format!(
-                "cột {} có vẻ là mật khẩu hay token nên để trống trong file dữ liệu",
-                table.hidden.join(", ")
-            ));
+            table.declare_hidden(&mut self.variables);
+            self.note_here(table.hidden_note());
         }
         self.runs.push(RunConfig {
             name: format!("{case_name} với dữ liệu"),

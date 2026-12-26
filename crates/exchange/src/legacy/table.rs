@@ -1,12 +1,14 @@
 //! Bảng dữ liệu đi kèm bộ test, ghi thành CSV có dòng tiêu đề như app đọc.
 
-use crate::looks_secret;
+use super::variables::{Variables, clean};
+use crate::{DataFile, looks_secret};
 
 pub struct Table {
     pub columns: Vec<String>,
     /// Lý do không lấy được dữ liệu, cho người dùng.
     pub rows: Result<Vec<Vec<String>>, String>,
-    /// Cột mật khẩu hay token, để trống vì file này nằm trong workspace.
+    /// Cột mật khẩu hay token, không chép vào file vì file này nằm trong workspace. Bỏ hẳn cột chứ
+    /// không để trống, vì ô trống sẽ đè lên biến cùng tên khi chạy.
     pub hidden: Vec<String>,
 }
 
@@ -25,17 +27,48 @@ impl Table {
         let Ok(rows) = &mut self.rows else {
             return;
         };
-        for (index, name) in self.columns.iter().enumerate() {
-            if !looks_secret(name, "") {
-                continue;
-            }
-            self.hidden.push(name.clone());
-            for row in &mut *rows {
-                if let Some(cell) = row.get_mut(index) {
-                    cell.clear();
-                }
+        let kept: Vec<bool> = self
+            .columns
+            .iter()
+            .map(|name| !looks_secret(name, ""))
+            .collect();
+        if !kept.contains(&false) {
+            return;
+        }
+        if !kept.contains(&true) {
+            self.rows = Err("dữ liệu chỉ có cột mật khẩu hay token nên không ghi ra file".into());
+            return;
+        }
+        for row in rows {
+            let mut index = 0;
+            row.retain(|_| {
+                index += 1;
+                kept.get(index - 1).copied().unwrap_or(false)
+            });
+        }
+        let (columns, hidden) = std::mem::take(&mut self.columns)
+            .into_iter()
+            .zip(kept)
+            .partition::<Vec<_>, _>(|(_, kept)| *kept);
+        self.columns = columns.into_iter().map(|(name, _)| name).collect();
+        self.hidden = hidden.into_iter().map(|(name, _)| name).collect();
+    }
+
+    /// Cột bị bỏ vẫn cần giá trị, nên thành biến bí mật trống để người dùng thấy chỗ điền.
+    pub fn declare_hidden(&self, variables: &mut Variables) {
+        for name in &self.hidden {
+            if !variables.has(&clean(name)) {
+                variables.secret(name, "");
             }
         }
+    }
+
+    pub fn hidden_note(&self) -> String {
+        format!(
+            "cột {} có vẻ là mật khẩu hay token nên không chép vào file dữ liệu; hãy điền biến bí \
+             mật cùng tên của collection trước khi chạy",
+            self.hidden.join(", ")
+        )
     }
 
     /// Dòng đầu là tên cột, đúng như app đọc file dữ liệu.
@@ -85,7 +118,7 @@ pub fn split(line: &str, separator: char) -> Vec<String> {
 }
 
 /// Tên file trong thư mục `data/` của workspace, không trùng file đã có.
-pub fn data_path(name: &str, taken: &[crate::DataFile]) -> String {
+pub fn data_path(name: &str, taken: &[DataFile]) -> String {
     let stem: String = name
         .chars()
         .map(|c| {
@@ -109,13 +142,15 @@ mod tests {
     use super::*;
 
     #[test]
-    fn cells_are_quoted_and_secret_columns_left_empty() {
+    fn cells_are_quoted_and_secret_columns_left_out() {
         let table = Table::new(
-            vec!["a".into(), "token".into()],
-            Ok(vec![vec!["x,\"y".into(), "kín".into()], vec![]]),
+            vec!["a".into(), "token".into(), "b".into()],
+            Ok(vec![vec!["x,\"y".into(), "kín".into(), "1".into()], vec![]]),
         );
-        assert_eq!(table.csv().unwrap(), "a,token\n\"x,\"\"y\",\n,\n");
+        assert_eq!(table.csv().unwrap(), "a,b\n\"x,\"\"y\",1\n,\n");
         assert_eq!(table.hidden, ["token"]);
+        let only = Table::new(vec!["token".into()], Ok(vec![vec!["kín".into()]]));
+        assert!(only.csv().is_none() && only.rows.is_err());
         assert_eq!(split("1;\"a;\"\"b\";", ';'), ["1", "a;\"b", ""]);
     }
 }
