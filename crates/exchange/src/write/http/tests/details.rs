@@ -5,6 +5,82 @@ use s1post_store::AuthDoc;
 
 use super::*;
 
+fn secret(name: &str, value: &str) -> VariableDoc {
+    VariableDoc {
+        secret: true,
+        ..VariableDoc::new(name, value)
+    }
+}
+
+fn holding(id: &str, name: &str, variables: Vec<VariableDoc>) -> Tree {
+    let doc = CollectionDoc {
+        name: name.into(),
+        variables,
+        ..CollectionDoc::default()
+    };
+    let call = RequestDoc {
+        name: "Xem".into(),
+        url: "http://a.vn".into(),
+        ..RequestDoc::default()
+    };
+    collection(id, doc, vec![request(&format!("{id}-r"), call)])
+}
+
+fn paths(output: &Output) -> Vec<&str> {
+    output.files.iter().map(|file| file.path.as_str()).collect()
+}
+
+#[test]
+fn two_collections_keep_their_own_value_of_one_name() {
+    let mut export = Export {
+        collections: vec![
+            holding("a", "Bán", vec![secret("khoa", "cua-ban")]),
+            holding("b", "Kho", vec![secret("khoa", "cua-kho")]),
+        ],
+        ..Export::default()
+    };
+    let output = write(&Http, &export, json!({}));
+    assert_eq!(
+        paths(&output),
+        [
+            "Bán/Bán.http",
+            "Bán/http-client.private.env.json",
+            "Kho/Kho.http",
+            "Kho/http-client.private.env.json",
+        ]
+    );
+    assert!(text(&output, "Bán/http-client.private.env.json").contains("cua-ban"));
+    assert!(text(&output, "Kho/http-client.private.env.json").contains("cua-kho"));
+
+    // Môi trường có sẵn biến ấy thì cả hai cùng dùng giá trị của môi trường.
+    export.environments = vec![Environment {
+        id: "e".into(),
+        doc: EnvironmentDoc {
+            name: "Thử".into(),
+            variables: vec![secret("khoa", "chung")],
+            ..EnvironmentDoc::default()
+        },
+        chosen: true,
+    }];
+    let output = write(&Http, &export, json!({}));
+    assert_eq!(paths(&output), ["Bán.http", "Kho.http", PRIVATE]);
+}
+
+#[test]
+fn collections_that_agree_share_one_environment_file() {
+    let same = || vec![VariableDoc::new("mã khách", "7")];
+    let export = Export {
+        collections: vec![holding("a", "Bán", same()), holding("b", "Kho", same())],
+        globals: Some(EnvironmentDoc {
+            variables: vec![secret("pin", "")],
+            ..EnvironmentDoc::default()
+        }),
+        ..Export::default()
+    };
+    let output = write(&Http, &export, json!({}));
+    assert_eq!(paths(&output), ["Bán.http", "Kho.http", PUBLIC, PRIVATE]);
+}
+
 fn first_line(url: &str, auth: AuthDoc) -> String {
     let doc = RequestDoc {
         name: "Xem".into(),

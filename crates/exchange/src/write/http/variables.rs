@@ -1,7 +1,7 @@
 //! Biến đi vào dòng `@tên = giá trị` đầu mỗi file hay vào `http-client.env.json`. Bí mật chỉ nằm trong
 //! `http-client.private.env.json`, file mà người ta không đưa lên Git.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use s1post_core::{Variable, value_to_text};
 use s1post_model::Collection;
@@ -19,6 +19,45 @@ fn fits_a_line(name: &str, value: &str) -> bool {
     !name.contains(|c: char| c.is_whitespace() || c == '=') && !value.contains(['\r', '\n'])
 }
 
+/// Những biến một collection nhìn thấy: của nó thắng biến toàn cục cùng tên. Kèm ID nơi chứa biến.
+fn visible<'a>(
+    globals: &'a [Variable],
+    id: &'a str,
+    own: &'a [Variable],
+) -> Vec<(&'a str, &'a Variable)> {
+    let mut seen: Vec<(&str, &Variable)> = vec![];
+    let all = globals.iter().map(|one| (GLOBALS, one));
+    for (from, variable) in all.chain(own.iter().map(|one| (id, one))) {
+        if variable.disabled {
+            continue;
+        }
+        match seen.iter_mut().find(|(_, old)| old.key == variable.key) {
+            Some(old) => *old = (from, variable),
+            None => seen.push((from, variable)),
+        }
+    }
+    seen
+}
+
+/// Biến của một môi trường chồng lên các biến chung, chia thành phần công khai và phần bí mật.
+fn laid_over(
+    shared: &Map<String, Value>,
+    secrets: &Map<String, Value>,
+    values: &[Variable],
+) -> (Map<String, Value>, Map<String, Value>) {
+    let (mut open, mut closed) = (shared.clone(), secrets.clone());
+    for variable in values.iter().filter(|variable| !variable.disabled) {
+        let value = Value::from(value_to_text(&variable.value));
+        let (into, other) = match variable.kind.as_deref() {
+            Some("secret") => (&mut closed, &mut open),
+            _ => (&mut open, &mut closed),
+        };
+        other.shift_remove(&variable.key);
+        into.insert(variable.key.clone(), value);
+    }
+    (open, closed)
+}
+
 pub(super) struct Variables {
     /// Dòng `@` đầu file của từng collection.
     heads: Vec<String>,
@@ -26,6 +65,8 @@ pub(super) struct Variables {
     private: Map<String, Value>,
     /// Id của những nơi có giá trị nằm trong file env.
     filed: Vec<String>,
+    /// Hai collection cần hai giá trị khác nhau dưới cùng một tên trong file env.
+    clashes: bool,
 }
 
 impl Variables {
@@ -55,15 +96,20 @@ impl Variables {
         });
         let globals: Vec<Variable> = globals.collect();
 
-        let mut filed = vec![];
-        let mut note_filed = |id: &str| {
-            if !filed.iter().any(|old| old == id) {
-                filed.push(id.to_owned());
-            }
-        };
+        let mut filed: Vec<String> = vec![];
         let mut shared = Map::new();
         let mut secrets = Map::new();
         let mut heads = vec![];
+        // Môi trường nào cũng có biến này thì giá trị của collection không còn vai trò gì.
+        let is_overridden = |name: &str| {
+            let has = |(_, values): &(String, Vec<Variable>)| {
+                let mut enabled = values.iter().filter(|variable| !variable.disabled);
+                enabled.any(|variable| variable.key == name)
+            };
+            !environments.is_empty() && environments.iter().all(has)
+        };
+        let mut owners: HashMap<String, (&str, String)> = HashMap::new();
+        let mut clashes = false;
         let none = Collection::default();
         let scopes = collections
             .iter()
@@ -71,30 +117,28 @@ impl Variables {
         for (index, collection) in scopes.enumerate() {
             let id = export.collections.get(index).map(|tree| tree.id.as_str());
             let mut head = String::new();
-            // Biến của collection thắng biến toàn cục cùng tên.
-            let mut seen: Vec<(&str, &Variable)> = vec![];
-            let own = id.into_iter();
-            let own = own.flat_map(|id| collection.variables.iter().map(move |one| (id, one)));
-            for (from, variable) in globals.iter().map(|one| (GLOBALS, one)).chain(own) {
-                if variable.disabled {
+            let own = &collection.variables;
+            for (from, variable) in visible(&globals, id.unwrap_or_default(), own) {
+                let (name, value) = (variable.key.clone(), value_to_text(&variable.value));
+                let is_secret = variable.kind.as_deref() == Some("secret");
+                if !is_secret
+                    && inline
+                    && fits_a_line(&name, &value)
+                    && !taken.contains(name.as_str())
+                {
+                    head += &format!("@{name} = {value}\n");
                     continue;
                 }
-                match seen.iter_mut().find(|(_, old)| old.key == variable.key) {
-                    Some(old) => *old = (from, variable),
-                    None => seen.push((from, variable)),
-                }
-            }
-            for (from, variable) in seen {
-                let (name, value) = (variable.key.clone(), value_to_text(&variable.value));
-                if variable.kind.as_deref() == Some("secret") {
-                    note_filed(from);
-                    secrets.insert(name, value.into());
-                } else if inline && fits_a_line(&name, &value) && !taken.contains(name.as_str()) {
-                    head += &format!("@{name} = {value}\n");
-                } else {
-                    note_filed(from);
-                    shared.insert(name, value.into());
-                }
+                filed.push(from.to_owned());
+                let old = owners.insert(name.clone(), (from, value.clone()));
+                // Hai bí mật để trống vẫn là hai giá trị, người nhận sẽ điền khác nhau.
+                clashes |= old.is_some_and(|(owner, old)| {
+                    owner != from && (is_secret || old != value) && !is_overridden(&name)
+                });
+                match is_secret {
+                    true => secrets.insert(name, value.into()),
+                    false => shared.insert(name, value.into()),
+                };
             }
             if !head.is_empty() {
                 head.push('\n');
@@ -102,25 +146,18 @@ impl Variables {
             heads.push(head);
         }
 
-        let mut public = Map::new();
-        let mut private = Map::new();
         for ((environment, _, _), (_, values)) in flattened(export).iter().zip(&environments) {
             if values.iter().any(|variable| !variable.disabled) {
-                note_filed(&environment.id);
+                filed.push(environment.id.clone());
             }
         }
+        let mut told = HashSet::new();
+        filed.retain(|id| told.insert(id.clone()));
+
+        let mut public = Map::new();
+        let mut private = Map::new();
         for (name, values) in &environments {
-            let mut open = shared.clone();
-            let mut closed = secrets.clone();
-            for variable in values.iter().filter(|variable| !variable.disabled) {
-                let value = Value::from(value_to_text(&variable.value));
-                let (into, other) = match variable.kind.as_deref() {
-                    Some("secret") => (&mut closed, &mut open),
-                    _ => (&mut open, &mut closed),
-                };
-                other.shift_remove(&variable.key);
-                into.insert(variable.key.clone(), value);
-            }
+            let (open, closed) = laid_over(&shared, &secrets, values);
             public.insert(name.clone(), open.into());
             private.insert(name.clone(), closed.into());
         }
@@ -137,6 +174,7 @@ impl Variables {
             public,
             private,
             filed,
+            clashes,
         }
     }
 
@@ -148,7 +186,12 @@ impl Variables {
         &self.heads[collection]
     }
 
-    pub fn files(&self) -> Result<Vec<OutFile>, String> {
+    pub fn clashes(&self) -> bool {
+        self.clashes
+    }
+
+    /// `folder` là thư mục chứa chúng, trống hoặc có `/` ở cuối.
+    pub fn files(&self, folder: &str) -> Result<Vec<OutFile>, String> {
         let mut files = vec![];
         for (path, content) in [(PUBLIC, &self.public), (PRIVATE, &self.private)] {
             let holds = |value: &Value| value.as_object().is_some_and(|map| !map.is_empty());
@@ -159,7 +202,7 @@ impl Variables {
                 serde_json::to_string_pretty(content).map_err(|error| error.to_string())?;
             text.push('\n');
             files.push(OutFile {
-                path: path.into(),
+                path: format!("{folder}{path}"),
                 bytes: text.into_bytes(),
             });
         }

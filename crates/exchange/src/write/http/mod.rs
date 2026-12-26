@@ -67,35 +67,42 @@ impl Writer for Http {
     }
 
     fn write(&self, export: &Export, options: &Chosen) -> Result<Output, String> {
-        let collections: Vec<Collection> =
-            export.collections.iter().map(collection_to_model).collect();
         let inline = options.choice("variables") == "inline";
-        let variables = Variables::of(export, &collections, inline);
-        let by_folder = options.choice("split") == "folder";
         let mut pages = Pages {
-            by_folder,
+            by_folder: options.choice("split") == "folder",
             names: Names::default(),
             files: vec![],
         };
-        for (index, collection) in collections.iter().enumerate() {
-            let group = Group {
-                nodes: &collection.nodes,
-                inherited: Inherited::of(collection),
-                folder: String::new(),
-                name: collection.name.clone(),
-            };
-            pages.add(group, variables.head(index));
+        let collections: Vec<Collection> =
+            export.collections.iter().map(collection_to_model).collect();
+        let together = Variables::of(export, &collections, inline);
+        let mut filed = vec![];
+        if together.clashes() {
+            // Trình đọc lấy file env ở thư mục gần nhất, nên mỗi collection một thư mục thì mỗi bên giữ
+            // được giá trị của mình.
+            for (tree, collection) in export.collections.iter().zip(&collections) {
+                let alone = Export {
+                    collections: vec![tree.clone()],
+                    ..export.clone()
+                };
+                let one = std::slice::from_ref(collection);
+                let folder = pages.names.free("", &collection.name, "/");
+                let variables = Variables::of(&alone, one, inline);
+                filed.extend(pages.put(one, &variables, &folder)?);
+            }
+        } else {
+            filed = pages.put(&collections, &together, "")?;
         }
-        let mut files = pages.files;
-        let env_files = variables.files()?;
         let mut omissions = vec![];
-        if !env_files.is_empty() {
-            omissions.extend(variables.filed().iter().map(|item| Omission {
-                item: item.clone(),
+        for item in filed {
+            let one = Omission {
+                item,
                 note: OmissionNote::RestClientSkipsEnvFiles,
-            }));
+            };
+            if !omissions.contains(&one) {
+                omissions.push(one);
+            }
         }
-        files.extend(env_files);
         for tree in &export.collections {
             omissions::of_tree(tree, &mut omissions);
         }
@@ -105,7 +112,10 @@ impl Writer for Http {
         if let Some(globals) = &export.globals {
             omissions::of_scope(GLOBALS, globals, &mut omissions);
         }
-        Ok(Output { files, omissions })
+        Ok(Output {
+            files: pages.files,
+            omissions,
+        })
     }
 }
 
@@ -133,6 +143,31 @@ struct Pages {
 }
 
 impl Pages {
+    /// Trả về ID của những nơi có biến nằm trong file env.
+    fn put(
+        &mut self,
+        collections: &[Collection],
+        variables: &Variables,
+        folder: &str,
+    ) -> Result<Vec<String>, String> {
+        for (index, collection) in collections.iter().enumerate() {
+            let group = Group {
+                nodes: &collection.nodes,
+                inherited: Inherited::of(collection),
+                folder: folder.to_owned(),
+                name: collection.name.clone(),
+            };
+            self.add(group, variables.head(index));
+        }
+        let files = variables.files(folder)?;
+        let filed = match files.is_empty() {
+            true => vec![],
+            false => variables.filed().to_vec(),
+        };
+        self.files.extend(files);
+        Ok(filed)
+    }
+
     fn add(&mut self, group: Group, head: &str) {
         let mut requests = vec![];
         let mut apart = vec![];
