@@ -3,6 +3,7 @@
 
 mod assert;
 mod lexer;
+mod modules;
 mod rewrite;
 mod scope;
 mod tables;

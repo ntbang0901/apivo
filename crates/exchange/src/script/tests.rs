@@ -334,6 +334,21 @@ fn an_import_statement_is_named_because_scripts_cannot_run_it() {
 }
 
 #[test]
+fn a_module_scripts_cannot_load_is_named_with_its_line() {
+    let done = translate(
+        "const _ = require('lodash');\nconst axios = require('axios');\nconst fs = require(\"fs\"), p = require('path');\nrequire('crypto-js/sha256'); require(name); // require('nanoid')",
+        Dialect::Bruno,
+    );
+    assert_eq!(
+        done.left,
+        [
+            (2, "require('axios')".to_owned()),
+            (3, "require('fs')".to_owned()),
+        ]
+    );
+}
+
+#[test]
 fn what_has_no_counterpart_is_named_with_its_line() {
     let done = translate(
         "const a = 1;\nconst r = await bru.runRequest('x');\nreq.url = 'y'; bru.cwd();\nres('a.b');",

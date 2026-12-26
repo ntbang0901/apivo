@@ -1,7 +1,7 @@
 use std::ops::Range;
 
 use super::{
-    Dialect, Translated, lexer,
+    Dialect, Translated, lexer, modules,
     scope::Code,
     tables::{HELPERS, To},
 };
@@ -17,6 +17,8 @@ pub(super) fn rewrite(source: &str, dialect: Dialect) -> Translated {
     };
     let body = writer.render(0..writer.code.tokens.len(), 0..source.len());
     writer.leave_imports();
+    writer.left.extend(modules::missing(&writer.code));
+    writer.left.sort_by_key(|(line, _)| *line);
     Translated {
         code: body,
         left: writer.left,
