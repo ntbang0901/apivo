@@ -1,4 +1,5 @@
 mod args;
+mod ask;
 mod body;
 mod broken;
 mod clock;
@@ -16,10 +17,12 @@ mod report;
 mod run;
 #[cfg(test)]
 mod sample;
+mod secret;
 mod send;
 mod setup;
 mod text;
 mod usage;
+mod vault;
 
 use std::{
     env,
@@ -85,6 +88,7 @@ fn execute(cli: Cli, offset: UtcOffset) -> Result<u8> {
         match cli.command {
             Command::Run(args) => run::run(*args, offset).await,
             Command::Send(args) => send::send(*args).await,
+            Command::Secret { command } => secret::run(command).await,
         }
     });
     // Script đang chạy dở không được giữ chương trình lại.

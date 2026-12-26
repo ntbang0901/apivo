@@ -13,10 +13,12 @@ path = "src/main.rs"
 s1post-cookies.workspace = true
 s1post-core.workspace = true
 s1post-http.workspace = true
+s1post-local.workspace = true
 s1post-model.workspace = true
 s1post-runner.workspace = true
 s1post-script.workspace = true
 anyhow = "1"
+async-trait.workspace = true
 base64.workspace = true
 clap = { version = "4", features = ["derive", "wrap_help"] }
 encoding_rs = "0.8"

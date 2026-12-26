@@ -11,6 +11,15 @@ use std::{
 
 use anyhow::{Context, Error, Result, bail};
 
+pub fn print(bytes: &[u8]) -> Result<()> {
+    let mut out = io::stdout().lock();
+    match out.write_all(bytes).and_then(|()| out.flush()) {
+        // Chương trình đọc đã đóng ống, ví dụ khi nối với head.
+        Err(error) if error.kind() == io::ErrorKind::BrokenPipe => Ok(()),
+        result => result.context("không ghi được ra stdout"),
+    }
+}
+
 /// Một chỗ sẽ ghi.
 #[derive(Clone, Debug)]
 pub struct Place<'a> {

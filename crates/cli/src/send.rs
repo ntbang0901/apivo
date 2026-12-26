@@ -6,7 +6,7 @@ mod auth;
 mod request;
 
 use std::{
-    io::{self, IsTerminal, Write},
+    io::{self, IsTerminal},
     mem,
     path::{Path, PathBuf},
     slice,
@@ -24,7 +24,7 @@ use crate::{
     broken::answer,
     ledger::Ledger,
     network,
-    output::{self, Access, Place},
+    output::{self, Access, Place, print},
     pretty,
     report::{RunRecord, files, har, record, terminal::Terminal},
     setup::{Everyone, Setup},
@@ -77,6 +77,7 @@ pub async fn send(args: SendArgs) -> Result<u8> {
         require_variables: args.variables.require_variables,
         retry: network::retry(&args.network, true),
         preview: args.network.dry_run,
+        vault: Some(setup.vault),
         ..RunOptions::default()
     };
     let started_at = SystemTime::now();
@@ -256,13 +257,4 @@ fn body(args: &SendArgs, screen: &Terminal, response: &Response) -> Result<()> {
     let laid_out = pretty::json(&text, Style::choose(&args.display, true));
     let text = laid_out.as_deref().unwrap_or(&text);
     print(format!("{}\n", text.strip_suffix('\n').unwrap_or(text)).as_bytes())
-}
-
-fn print(bytes: &[u8]) -> Result<()> {
-    let mut out = io::stdout().lock();
-    match out.write_all(bytes).and_then(|()| out.flush()) {
-        // Chương trình đọc đã đóng ống, ví dụ khi nối với head.
-        Err(error) if error.kind() == io::ErrorKind::BrokenPipe => Ok(()),
-        result => result.context("không ghi được ra stdout"),
-    }
 }
