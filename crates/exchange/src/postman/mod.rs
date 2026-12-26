@@ -12,7 +12,7 @@ use serde_json::Value;
 
 use crate::{
     Beside, Bundle, Chosen, Format, Source, Unreadable,
-    text::{decode, top_keys},
+    text::{after_key, decode, top_keys},
 };
 
 pub use dump::DataDump;
@@ -50,11 +50,7 @@ impl Format for PostmanCollection {
 
 /// `collection` cũng là một khóa hay gặp ở file của app khác, nên phải nhìn thêm vào trong.
 fn is_wrapped(text: &str) -> bool {
-    let inner = text
-        .split_once("\"collection\"")
-        .map_or("", |(_, rest)| rest);
-    let inner = inner.trim_start().trim_start_matches(':');
-    let keys = top_keys(inner);
+    let keys = top_keys(after_key(text, "collection"));
     keys.contains(&"info") || keys.contains(&"item") || is_v1(&keys)
 }
 

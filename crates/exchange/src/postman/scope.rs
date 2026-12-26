@@ -5,7 +5,7 @@ use serde_json::Value;
 use super::unreadable;
 use crate::{
     Beside, Bundle, Chosen, ENVIRONMENT_ID, Format, Source, Unreadable,
-    text::{decode, top_keys},
+    text::{after_key, decode, top_keys},
     yaml,
 };
 
@@ -27,15 +27,16 @@ impl Format for PostmanScope {
             return true;
         }
         let text = decode(source.bytes);
-        if let Some(first) = text.trim_start().strip_prefix('[') {
-            let keys = top_keys(first.split_inclusive('}').next().unwrap_or_default());
-            return keys.contains(&"key") && keys.contains(&"value");
+        if text.trim_start().starts_with('[') {
+            return is_variables(text.trim_start()) && text.contains("\"value\"");
         }
         let keys = top_keys(&text);
         let has = |key: &str| keys.contains(&key);
+        // Tên các khóa này cũng gặp ở file cấu hình của app khác, nên phải nhìn vào danh sách biến.
+        let has_values = is_variables(after_key(&text, "values"));
         has("_postman_variable_scope")
-            || has("values") && !has("item")
-            || (has("environment") || has("globals")) && !has("collections") && keys.len() == 1
+            || has("values") && !has("item") && has_values
+            || keys.len() == 1 && (has("environment") || has("globals")) && has_values
     }
 
     fn read(&self, source: &Source, _: &Chosen, _: &dyn Beside) -> Result<Bundle, Unreadable> {
@@ -52,6 +53,15 @@ impl Format for PostmanScope {
         read_scope(&value, is_globals, &mut bundle)?;
         Ok(bundle)
     }
+}
+
+/// Chữ này mở đầu một danh sách biến. Danh sách trống cũng được.
+fn is_variables(text: &str) -> bool {
+    let Some(rest) = text.strip_prefix('[') else {
+        return false;
+    };
+    let keys = top_keys(rest.split_inclusive('}').next().unwrap_or_default());
+    rest.trim_start().starts_with(']') || keys.contains(&"key")
 }
 
 /// `Some(true)` là biến toàn cục, `Some(false)` là môi trường, `None` là không phải file của Postman.

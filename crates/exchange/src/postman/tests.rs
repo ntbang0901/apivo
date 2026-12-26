@@ -437,3 +437,36 @@ fn rare_ways_of_writing_do_not_lose_data_or_expose_secrets() {
     assert_eq!(request.params.len(), 1);
     assert_eq!(request.examples[0].response.body, "xong");
 }
+
+#[test]
+fn settings_of_other_apps_are_not_mistaken_for_variables() {
+    for text in [
+        r#"{"values": {"image": "nginx"}}"#,
+        r#"{"values": ["a", "b"]}"#,
+        r#"{"environment": "production"}"#,
+        r#"{"environment": {"PATH": "/bin"}}"#,
+        r#"{"globals": {"window": true}}"#,
+        r#"[1, 2]"#,
+    ] {
+        assert_eq!(format_of("x.json", text.as_bytes()), None, "{text}");
+    }
+    for text in [
+        r#"{"id": "e", "name": "Thử", "values": [{"key": "a", "enabled": true}]}"#,
+        r#"{"name": "Trống", "values": []}"#,
+        r#"{"environment": {"name": "Thử", "values": [{"key": "a", "value": "1"}]}}"#,
+        r#"[{"key": "a", "value": "1"}, {"key": "b", "value": {}}]"#,
+    ] {
+        let format = format_of("x.json", text.as_bytes());
+        assert_eq!(format, Some("postman-environment"), "{text}");
+    }
+}
+
+#[test]
+fn broken_globals_do_not_take_the_whole_dump_with_them() {
+    let bundle = read_value(
+        "dump.json",
+        &json!({ "collections": [small()], "environments": [], "globals": 1 }),
+    );
+    assert_eq!(bundle.collections.len(), 1);
+    assert!(notes(&bundle)[0].1.contains("biến toàn cục"));
+}

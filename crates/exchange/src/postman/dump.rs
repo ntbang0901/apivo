@@ -58,8 +58,10 @@ impl Format for DataDump {
                 );
             }
         }
-        if let Some(globals) = dump.get("globals").filter(|value| !value.is_null()) {
-            read_scope(globals, true, &mut bundle)?;
+        if let Some(globals) = dump.get("globals").filter(|value| !value.is_null())
+            && let Err(error) = read_scope(globals, true, &mut bundle)
+        {
+            bundle.note("", format!("biến toàn cục bị bỏ qua: {error}"));
         }
         for preset in list("headerPresets") {
             bundle.note(

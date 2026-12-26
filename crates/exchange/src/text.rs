@@ -53,6 +53,13 @@ pub(crate) fn top_keys(text: &str) -> Vec<&str> {
     keys
 }
 
+/// Phần đứng sau `"key":` đầu tiên trong một file JSON, trống khi không có.
+pub(crate) fn after_key<'a>(text: &'a str, key: &str) -> &'a str {
+    let rest = text.split_once(&format!("\"{key}\""));
+    let rest = rest.and_then(|(_, rest)| rest.trim_start().strip_prefix(':'));
+    rest.map_or("", str::trim_start)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
