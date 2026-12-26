@@ -85,8 +85,19 @@ async fn put(ctx: Ctx, params: PutCookie) -> Result<Option<CookieProblem>, ApiEr
         Ok(cookie) => cookie,
         Err(problem) => return Ok(Some(problem)),
     };
-    if let Err(problem) = cookie.put_in(&Jar::new(), clock()) {
+    let trial = Jar::new();
+    if let Err(problem) = cookie.put_in(&trial, clock()) {
         return Ok(Some(problem));
+    }
+    // Kho âm thầm thu hẹp cookie đặt cho IP, `localhost` hay `co.uk` về đúng một tên miền.
+    if !cookie.host_only && everything(&trial).iter().all(|kept| kept.cookie.host_only) {
+        let domain = &cookie.domain;
+        return Ok(Some(CookieProblem::new(
+            CookieField::Domain,
+            format!(
+                "cookie của {domain} chỉ gửi được cho đúng {domain}, không gửi cho tên miền con"
+            ),
+        )));
     }
     let slot = CookieSlot::of(&cookie);
     if replaces.as_ref() != Some(&slot) {

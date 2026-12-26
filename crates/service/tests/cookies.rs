@@ -111,6 +111,22 @@ async fn a_wrong_box_is_named() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn a_cookie_that_cannot_reach_subdomains_is_refused_instead_of_narrowed() {
+    let bench = Bench::new().await;
+    for domain in ["localhost", "127.0.0.1", "co.uk"] {
+        let mut narrow = cookie("a", "1");
+        narrow["domain"] = json!(domain);
+        put(&bench, narrow.clone()).await;
+        let mut wide = narrow.clone();
+        wide["hostOnly"] = json!(false);
+        let params = json!({ "cookie": wide, "replaces": slot(&narrow) });
+        let problem = bench.call("cookies.put", params).await;
+        assert_eq!(problem["field"], "domain", "{domain}");
+    }
+    assert_eq!(names(&bench).await.len(), 3);
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn removed_cookies_come_back_as_they_were() {
     let bench = Bench::new().await;
     let mut shared = cookie("chung", "tiếng Việt 🍪");
