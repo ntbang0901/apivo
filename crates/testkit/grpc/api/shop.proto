@@ -1,0 +1,72 @@
+syntax = "proto3";
+
+package shop.v1;
+
+import "common/page.proto";
+import "google/protobuf/any.proto";
+import "google/protobuf/duration.proto";
+import "google/protobuf/field_mask.proto";
+import "google/protobuf/struct.proto";
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/wrappers.proto";
+import "shared/money.proto";
+
+// Trạng thái của đơn hàng.
+enum State {
+  STATE_UNSPECIFIED = 0;
+  // Đã trả tiền.
+  PAID = 1;
+  SENT = 2;
+}
+
+// Một đơn hàng.
+message Order {
+  // Mã đơn, không đổi.
+  int64 id = 1;
+  string customer_name = 2;
+  State state = 3;
+  repeated Line lines = 4;
+  map<int32, string> notes = 5;
+  bytes stamp = 6;
+  double weight = 7;
+  uint64 big = 8;
+  google.protobuf.Timestamp at = 9;
+  shared.Money total = 10;
+  oneof pay {
+    string card = 11;
+    int32 cash = 12;
+  }
+  optional int32 maybe = 13;
+  google.protobuf.Any extra = 14;
+  google.protobuf.Struct free = 15;
+  google.protobuf.Int64Value boxed = 16;
+  google.protobuf.Duration took = 17;
+  google.protobuf.FieldMask mask = 18;
+  Order parent = 19;
+  float ratio = 20;
+  fixed32 f32 = 21;
+
+  message Line {
+    string sku = 1;
+    int32 count = 2;
+  }
+}
+
+// Đơn hàng.
+service Orders {
+  // Trả lại đúng thứ đã gửi.
+  rpc Echo(Order) returns (Order);
+  // Gộp các đơn gửi lên thành một.
+  rpc Collect(stream Order) returns (Order);
+  // Gửi lại đơn nhiều lần, số lần ghi ở `cash`.
+  rpc Spread(Order) returns (stream Order);
+  // Gửi đơn nào nhận lại đơn đó.
+  rpc Chat(stream Order) returns (stream Order);
+  // Luôn trả lỗi kèm chi tiết.
+  rpc Refuse(Order) returns (Order);
+  // Không bao giờ trả lời.
+  rpc Wait(Order) returns (stream Order);
+  rpc Old(Order) returns (common.Page) {
+    option deprecated = true;
+  }
+}
