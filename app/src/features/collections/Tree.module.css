@@ -8,6 +8,12 @@
   outline: none;
 }
 
+/* Có dòng đang chọn thì dòng đó sáng lên. Chưa chọn dòng nào thì phải thấy phím đang ở cả khung. */
+.tree:focus-visible:not(:has([aria-selected='true'])) {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
 .space {
   position: relative;
 }

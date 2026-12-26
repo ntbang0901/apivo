@@ -1,0 +1,118 @@
+import type { Page } from '@playwright/test';
+import { a11yProblems, focusStop } from './a11yRules';
+import { expect, test } from './app';
+import { fillSample } from './sample';
+
+/** Đi qua các màn hình hay dùng, dừng lại ở từng màn hình để xem xét. */
+async function walk(page: Page, check: (screen: string) => Promise<void>) {
+  await check('mới mở');
+  await page.getByRole('treeitem', { name: /API cửa hàng/ }).click();
+  await check('collection');
+  await page.getByRole('treeitem', { name: 'Sách' }).first().click();
+  await page.getByRole('treeitem', { name: /Danh sách sách/ }).dblclick();
+  const sections = page.getByRole('tablist', { name: 'Các mục của request' });
+  for (const tab of await sections.getByRole('tab').all()) {
+    await tab.click();
+    await check(`request, ${await tab.textContent()}`);
+  }
+  await page.keyboard.press('Meta+Enter');
+  const results = page.getByRole('tablist', { name: 'Các mục của response' });
+  await expect(results).toBeVisible();
+  for (const tab of await results.getByRole('tab').all()) {
+    await tab.click();
+    await check(`response, ${await tab.textContent()}`);
+  }
+  await page.keyboard.press('Meta+i');
+  await check('khung thông tin');
+  await page.keyboard.press('Meta+Alt+c');
+  await check('console');
+  await page.keyboard.press('Meta+k');
+  await check('bảng lệnh');
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Meta+Shift+a');
+  await check('danh sách tab');
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Bố cục' }).click();
+  await check('menu bố cục');
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Meta+t');
+  await page.keyboard.press('Meta+s');
+  await check('hộp lưu');
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Môi trường', exact: true }).click();
+  await page
+    .getByRole('button', { name: /^Máy tôi/ })
+    .first()
+    .click();
+  await check('môi trường');
+  await page.keyboard.press('Meta+Comma');
+  const pages = page.getByRole('navigation', { name: 'Các trang cài đặt' });
+  for (const link of await pages.getByRole('button').all()) {
+    await link.click();
+    await check(`cài đặt, ${await link.textContent()}`);
+  }
+}
+
+for (const theme of ['light', 'dark'] as const) {
+  test(`các màn hình chính có tên đủ, đủ tương phản, không trùng id, nền ${theme}`, async ({
+    openApp,
+    workspace,
+    server,
+  }) => {
+    test.setTimeout(90_000);
+    await fillSample(workspace, server.url);
+    const settings = await workspace.call('settings.get', {});
+    await workspace.call('settings.set', { settings: { ...settings, theme } });
+    const page = await openApp();
+    const found: Record<string, string[]> = {};
+    await walk(page, async (screen) => {
+      // Đợi menu và hộp thoại hiện hẳn, chữ đang mờ thì chưa đo được.
+      await page.waitForTimeout(250);
+      const problems = await a11yProblems(page);
+      if (problems.length) found[screen] = problems;
+    });
+    expect(found).toEqual({});
+  });
+}
+
+test('Tab đi hết màn hình soạn request, chỗ nào cũng thấy vòng sáng, không kẹt ở đâu', async ({
+  openApp,
+  workspace,
+  server,
+}) => {
+  await fillSample(workspace, server.url);
+  const page = await openApp();
+  await page.getByRole('treeitem', { name: /API cửa hàng/ }).click();
+  await page.getByRole('treeitem', { name: /Đăng nhập/ }).click();
+  // Đi từ đầu trang, chứ không từ dòng vừa bấm trong cây.
+  await page.evaluate(() => {
+    document.body.tabIndex = -1;
+    document.body.focus();
+  });
+  const seen: string[] = [];
+  const hidden: string[] = [];
+  for (let step = 0; step < 90; step++) {
+    await page.keyboard.press('Tab');
+    const stop = await focusStop(page);
+    if (!stop) break;
+    if (!stop.isVisible) hidden.push(stop.who);
+    seen.push(stop.who);
+  }
+  expect(hidden).toEqual([]);
+  expect(seen.length).toBeGreaterThan(20);
+  expect(seen.length).toBeLessThan(90);
+  expect(seen.join()).toContain('Gửi');
+});
+
+test('khung soạn dùng Tab để thụt dòng, Esc rồi Tab thì ra khỏi đó', async ({ openApp }) => {
+  const page = await openApp();
+  await page.keyboard.press('Meta+t');
+  await page.getByRole('tab', { name: 'Scripts' }).click();
+  const editor = page.locator('.cm-content').first();
+  await editor.click();
+  await page.keyboard.press('Tab');
+  await expect(editor).toBeFocused();
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Tab');
+  await expect(editor).not.toBeFocused();
+});

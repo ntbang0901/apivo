@@ -40,6 +40,21 @@ export function focusEditor(): void {
   if (region) targetIn(region)?.focus();
 }
 
+const SKIPPED = 'button:not([tabindex]), a[href]:not([tabindex])';
+
+/**
+ * WebKit trên macOS bỏ qua nút và link khi bấm Tab, trừ khi người dùng bật Keyboard navigation
+ * trong System Settings. Phần tử có `tabindex` ghi rõ thì không bị bỏ qua.
+ */
+export function reachButtonsByTab(): () => void {
+  const mark = ({ key }: KeyboardEvent) => {
+    if (key !== 'Tab') return;
+    for (const element of document.querySelectorAll<HTMLElement>(SKIPPED)) element.tabIndex = 0;
+  };
+  window.addEventListener('keydown', mark, { capture: true });
+  return () => window.removeEventListener('keydown', mark, { capture: true });
+}
+
 /** Đang ở ngoài phần soạn thảo mà bấm Esc thì về lại đó. */
 export function watchRegions(): () => void {
   const note = ({ target }: FocusEvent) => {

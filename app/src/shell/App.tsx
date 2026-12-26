@@ -12,7 +12,7 @@ import { ToastHost } from '@/ui/toast';
 import styles from './App.module.css';
 import { keepDropsInside } from './drops';
 import { keepMenuBar } from './menuBar';
-import { watchRegions } from './regions';
+import { reachButtonsByTab, watchRegions } from './regions';
 import { listenForShortcuts } from './shortcuts';
 import { Welcome } from './Welcome';
 import { Window } from './Window';
@@ -22,6 +22,7 @@ export function App() {
   const isStarting = useSession((state) => state.phase === 'starting');
   useEffect(listenForShortcuts, []);
   useEffect(watchRegions, []);
+  useEffect(reachButtonsByTab, []);
   useEffect(keepMenuBar, []);
   useEffect(keepDropsInside, []);
   useEffect(() => {

@@ -75,6 +75,12 @@ p {
   outline-offset: -1px;
 }
 
+@media (prefers-contrast: more) {
+  :focus-visible {
+    outline-width: 3px;
+  }
+}
+
 a {
   color: var(--accent);
   text-decoration: none;

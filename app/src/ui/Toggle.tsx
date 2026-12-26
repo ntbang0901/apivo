@@ -2,7 +2,7 @@ import { Checkbox as BaseCheckbox } from '@base-ui/react/checkbox';
 import { Switch as BaseSwitch } from '@base-ui/react/switch';
 import clsx from 'clsx';
 import { Check, type LucideIcon, Minus } from 'lucide-react';
-import type { ReactNode } from 'react';
+import type { KeyboardEvent, ReactNode } from 'react';
 import styles from './Toggle.module.css';
 import { Tooltip } from './Tooltip';
 
@@ -93,9 +93,28 @@ export function Segmented<T extends string>({
   onChange,
   size = 'sm',
 }: SegmentedProps<T>) {
+  const current = Math.max(
+    options.findIndex((option) => option.value === value),
+    0,
+  );
+  const move = (event: KeyboardEvent<HTMLElement>) => {
+    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
+    if (!step) return;
+    event.preventDefault();
+    const at = (current + step + options.length) % options.length;
+    const next = options[at];
+    if (next) onChange(next.value);
+    event.currentTarget.querySelectorAll<HTMLElement>('[role="radio"]')[at]?.focus();
+  };
   return (
-    <div role="radiogroup" aria-label={label} className={clsx(styles.segmented, styles[size])}>
-      {options.map(({ value: own, label, icon: Icon, hideLabel }) => {
+    <div
+      role="radiogroup"
+      aria-label={label}
+      tabIndex={-1}
+      className={clsx(styles.segmented, styles[size])}
+      onKeyDown={move}
+    >
+      {options.map(({ value: own, label, icon: Icon, hideLabel }, at) => {
         const segment = (
           // biome-ignore lint/a11y/useSemanticElements: nút gạt nhiều ngăn không vẽ được bằng input radio
           <button
@@ -103,6 +122,7 @@ export function Segmented<T extends string>({
             type="button"
             role="radio"
             aria-checked={own === value}
+            tabIndex={at === current ? 0 : -1}
             aria-label={hideLabel ? label : undefined}
             className={styles.segment}
             onClick={() => onChange(own)}
