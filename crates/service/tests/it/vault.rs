@@ -302,6 +302,36 @@ async fn cancelling_a_send_takes_its_question_away() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn closing_the_last_window_refuses_what_it_was_asked() {
+    let bench = Bench::new().await;
+    put(&bench, "khóa", VALUE, json!([])).await;
+    bench
+        .call("vault.setPassword", json!({ "password": "mật khẩu dài" }))
+        .await;
+    bench.call("vault.lock", json!({})).await;
+    let mut events = bench.app.events();
+    let asked = |event: &AppEvent| matches!(event, AppEvent::VaultAsked { .. });
+    let close = async {
+        heard(&mut events, asked).await;
+        bench.call("workspace.close", json!({})).await;
+        // Mở lại kịp thì câu hỏi vẫn còn đó.
+        let path = json!({ "path": bench.root() });
+        bench.app.call(None, "workspace.open", path).await.unwrap();
+        let waiting = bench.call("vault.asks", json!({})).await;
+        assert_eq!(waiting.as_array().unwrap().len(), 1);
+        bench.call("workspace.close", json!({})).await;
+    };
+    let request = draft("http://127.0.0.1:9/", header("{{vault:khóa}}"));
+    let sending = async {
+        let patience = Duration::from_secs(20);
+        tokio::time::timeout(patience, bench.send(request)).await
+    };
+    let (report, ()) = tokio::join!(sending, close);
+    let report = report.expect("lần gửi phải thôi chờ");
+    assert_eq!(report["error"]["kind"], "vaultLocked");
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn a_password_survives_a_restart_and_a_reset_clears_every_value() {
     let bench = Bench::new().await;
     put(&bench, "khóa", VALUE, json!(["a.test"])).await;

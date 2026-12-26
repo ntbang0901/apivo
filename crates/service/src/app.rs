@@ -198,6 +198,12 @@ impl App {
         self.0.events.receiver_count() > 0
     }
 
+    /// Có cửa sổ nào đang mở workspace này không. `None` là cửa sổ nào cũng được.
+    pub(crate) fn is_watched(&self, workspace: Option<&str>) -> bool {
+        let is_open = |id| self.space(id).is_some_and(|space| !space.is_unused());
+        self.is_heard() && workspace.is_none_or(is_open)
+    }
+
     pub(crate) fn db(&self) -> &Db {
         &self.0.db
     }
