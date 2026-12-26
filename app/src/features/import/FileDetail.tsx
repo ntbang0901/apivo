@@ -80,6 +80,8 @@ export function FileDetail({ file, choice }: Props) {
       )}
       {choice.dotenv ? (
         <DotenvFields
+          // File khác thì không còn đang cho xem dòng nào.
+          key={file.id}
           choice={choice.dotenv}
           path={file.path}
           onChange={(dotenv) => change({ dotenv })}

@@ -22,6 +22,16 @@ interface Props {
  */
 export function EnvRows({ variables, onChange }: Props) {
   const top = useRef<HTMLDivElement>(null);
+  // Dòng đang cho xem giá trị. Giữ ở đây để cuộn đi không quên, và bỏ một dòng thì dời theo.
+  const [shownAt, setShownAt] = useState<number[]>([]);
+  const remove = (index: number) => {
+    setShownAt(shownAt.filter((at) => at !== index).map((at) => (at > index ? at - 1 : at)));
+    onChange(variables.toSpliced(index, 1));
+  };
+  const reveal = (index: number) =>
+    setShownAt(
+      shownAt.includes(index) ? shownAt.filter((at) => at !== index) : [...shownAt, index],
+    );
   const [place, setPlace] = useState<{ scroll: Element; margin: number } | null>(null);
   useLayoutEffect(() => {
     const scroll = top.current?.closest('[data-scroll]');
@@ -51,12 +61,7 @@ export function EnvRows({ variables, onChange }: Props) {
         const row = variables[index];
         return (
           row && (
-            <TableRow
-              key={index}
-              index={index}
-              name={row.name}
-              onRemove={() => onChange(variables.toSpliced(index, 1))}
-            >
+            <TableRow key={index} index={index} name={row.name} onRemove={() => remove(index)}>
               <Cell>
                 <input
                   className={styles.input}
@@ -71,6 +76,8 @@ export function EnvRows({ variables, onChange }: Props) {
                 <ValueInput
                   row={row}
                   index={index}
+                  shown={shownAt.includes(index)}
+                  onReveal={() => reveal(index)}
                   onChange={(value) => change(index, { value })}
                 />
               </Cell>
@@ -94,11 +101,12 @@ export function EnvRows({ variables, onChange }: Props) {
 interface ValueProps {
   row: EnvValue;
   index: number;
+  shown: boolean;
+  onReveal: () => void;
   onChange: (value: string) => void;
 }
 
-function ValueInput({ row, index, onChange }: ValueProps) {
-  const [shown, setShown] = useState(false);
+function ValueInput({ row, index, shown, onReveal, onChange }: ValueProps) {
   return (
     <div className={styles.value}>
       <input
@@ -115,7 +123,7 @@ function ValueInput({ row, index, onChange }: ValueProps) {
           label={shown ? t('Che giá trị') : t('Hiện giá trị')}
           icon={shown ? EyeOff : Eye}
           size="sm"
-          onClick={() => setShown(!shown)}
+          onClick={onReveal}
         />
       )}
     </div>
