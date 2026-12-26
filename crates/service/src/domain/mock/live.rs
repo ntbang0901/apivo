@@ -2,13 +2,13 @@
 
 use std::{
     collections::HashMap,
-    net::{IpAddr, Ipv4Addr, UdpSocket},
+    net::IpAddr,
     sync::{Arc, Mutex, MutexGuard, PoisonError, RwLock},
     time::Duration,
 };
 
 use s1post_local::NewMockRun;
-use s1post_mock::{Live, Options, Plan, PortChoice, running};
+use s1post_mock::{Live, MockCounts, Options, Plan, PortChoice, running};
 use s1post_store::MockFaults;
 use serde::Deserialize;
 use tokio::task::JoinHandle;
@@ -16,7 +16,7 @@ use ts_rs::TS;
 
 use super::{
     MockId, MockRunning, PortBusy, plan, point,
-    record::{self, Hidden, MockCounts},
+    record::{self, Hidden},
 };
 use crate::{ApiError, AppEvent, app::WeakApp, ctx::Ctx};
 
@@ -100,13 +100,6 @@ fn view(mock: &str, running: &Running) -> MockRunning {
 
 pub(super) fn url(port: u16) -> String {
     format!("http://localhost:{port}")
-}
-
-/// Địa chỉ của máy này trong mạng. Không gói tin nào được gửi đi.
-fn lan_address() -> Option<IpAddr> {
-    let socket = UdpSocket::bind((Ipv4Addr::UNSPECIFIED, 0)).ok()?;
-    socket.connect((Ipv4Addr::new(192, 0, 2, 1), 9)).ok()?;
-    Some(socket.local_addr().ok()?.ip())
 }
 
 /// Mock của workspace này đang chạy, kể cả ở chương trình khác.

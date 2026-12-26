@@ -1,5 +1,5 @@
 use s1post_local::HistoryEntry;
-use s1post_mock::CallRecord;
+use s1post_mock::{CallRecord, MockCounts};
 use serde::Serialize;
 use tokio::sync::broadcast::{Receiver, error::RecvError};
 use ts_rs::TS;
@@ -7,7 +7,6 @@ use ts_rs::TS;
 use crate::domain::{
     console::ConsoleEntry,
     login::LoginView,
-    mock::MockCounts,
     run::result::{RunCounts, RunEntry, RunRow},
     vault::VaultAsk,
     workspace::CloneStage,

@@ -1,7 +1,6 @@
 //! Nhận lời gọi từ mock, ghi vào lịch sử và báo cho cửa sổ theo từng đợt.
 
 use std::{
-    collections::BTreeMap,
     sync::{
         Arc, Mutex, PoisonError, RwLock,
         atomic::{AtomicU32, Ordering},
@@ -10,11 +9,9 @@ use std::{
 };
 
 use s1post_local::MockCallRow;
-use s1post_mock::{CallKind, CallRecord, Mask, Watcher};
+use s1post_mock::{CallKind, CallRecord, Mask, MockCounts, Watcher};
 use s1post_runner::Redactor;
-use serde::{Deserialize, Serialize};
 use tokio::{sync::mpsc, task::JoinHandle};
-use ts_rs::TS;
 
 use crate::{AppEvent, app::WeakApp};
 
@@ -24,37 +21,6 @@ const QUEUE: usize = 1024;
 const BATCH: Duration = Duration::from_millis(100);
 /// Nhiều hơn chừng này trong một đợt thì chỉ báo số đếm, cửa sổ tự đọc lại.
 const SHOWN: usize = 200;
-
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[serde(rename_all = "camelCase", default)]
-pub struct MockCounts {
-    pub total: u32,
-    pub matched: u32,
-    pub unmatched: u32,
-    pub faulted: u32,
-    /// Số lời gọi không ghi kịp.
-    pub dropped: u32,
-    /// Số lần gọi của từng request.
-    pub requests: BTreeMap<String, u32>,
-}
-
-impl MockCounts {
-    fn add(&mut self, call: &CallRecord) {
-        if call.kind != CallKind::Call {
-            return;
-        }
-        self.total += 1;
-        match &call.example {
-            Some(example) => {
-                self.matched += 1;
-                *self.requests.entry(example.request.clone()).or_default() += 1;
-            }
-            None if call.status == 404 => self.unmatched += 1,
-            None => {}
-        }
-        self.faulted += u32::from(call.fault.is_some());
-    }
-}
 
 /// Bộ che, được thay khi biến của workspace đổi.
 pub(super) struct Hidden(pub RwLock<Redactor>);

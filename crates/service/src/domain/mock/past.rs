@@ -8,8 +8,8 @@ use s1post_store::{BodyDoc, BodyKind, Field, RequestDoc};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use super::record::MockCounts;
 use crate::{ApiError, AppEvent, ctx::Ctx};
+use s1post_mock::MockCounts;
 
 /// Một lượt đọc nhiều nhất chừng này dòng.
 const PAGE: u32 = 200;

@@ -1,6 +1,10 @@
 //! Mở cổng trên máy, và nói tên chương trình đang giữ cổng đã bận.
 
-use std::{io, net::IpAddr, process::Command};
+use std::{
+    io,
+    net::{IpAddr, Ipv4Addr, UdpSocket},
+    process::Command,
+};
 
 use tokio::net::TcpListener;
 
@@ -20,6 +24,13 @@ pub async fn bind(addresses: &[IpAddr], wanted: u16) -> io::Result<(u16, Vec<Tcp
         }
     }
     Ok((port, listeners))
+}
+
+/// Địa chỉ mà máy khác trong mạng nội bộ dùng để gọi máy này. Không gói tin nào được gửi đi.
+pub fn lan_address() -> Option<IpAddr> {
+    let socket = UdpSocket::bind((Ipv4Addr::UNSPECIFIED, 0)).ok()?;
+    socket.connect((Ipv4Addr::new(192, 0, 2, 1), 9)).ok()?;
+    Some(socket.local_addr().ok()?.ip())
 }
 
 /// Tên chương trình đang giữ cổng, để người dùng biết phải tắt cái gì.

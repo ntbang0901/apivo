@@ -12,6 +12,7 @@ use serde_json::Value;
 use crate::workspace;
 
 /// Đọc file trên máy, hoặc tải về khi đường dẫn là URL.
+#[derive(Clone)]
 pub struct Loader {
     client: ClientConfig,
     options: SendOptions,
