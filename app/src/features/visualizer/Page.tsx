@@ -1,6 +1,6 @@
 import { Code, Download, RotateCcw, SquareArrowOutUpRight } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import type { SendReport, VisualizerView } from '@/engine/api';
+import type { VisualizerView } from '@/engine/api';
 import { blobUrl, call } from '@/engine/client';
 import { t } from '@/i18n';
 import { platform } from '@/platform';
@@ -27,22 +27,34 @@ const words = (name: string) => ({
   line: t('Dòng§của mẫu'),
 });
 
+const versions = new WeakMap<VisualizerView, number>();
+let latest = 0;
+
+/** Mỗi `view` một số, rẻ hơn so cả dữ liệu của trang sau mỗi lần vẽ. */
+function versionOf(view: VisualizerView): number {
+  const known = versions.get(view);
+  if (known !== undefined) return known;
+  latest += 1;
+  versions.set(view, latest);
+  return latest;
+}
+
 interface Props {
   id: string;
-  report: SendReport;
   view: VisualizerView;
   /** Đang đứng trong tab riêng thì không cần nút mở tab nữa. */
   isOwnTab?: boolean;
 }
 
 /** Trang do script dựng, cùng các nút làm việc với nó. */
-export function Page({ id, report, view, isOwnTab = false }: Props) {
+export function Page({ id, view, isOwnTab = false }: Props) {
   const theme = usePageTheme();
   const language = useSettings((settings) => settings.language);
   const name = useDocs(({ docs }) => (docs[id] ? shownName(docs[id]) : ''));
   const isRequest = useDocs(({ docs }) => id in docs);
   const [reloads, setReloads] = useState(0);
-  const key = JSON.stringify([report.id, theme, language, reloads]);
+  // Chạy lại test giữ nguyên `report.id`, nên phải nhận ra trang mới qua chính `view`.
+  const key = JSON.stringify([versionOf(view), theme, language, reloads]);
   const { value: page, problem } = useRefreshed(key, () =>
     call('visualizer.page', { ...view, theme, language, words: words(name) }),
   );

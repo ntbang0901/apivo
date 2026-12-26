@@ -6,5 +6,5 @@ export const useHasPage = (id: string): boolean =>
 
 export function VisualizeSection({ id }: { id: string }) {
   const report = useSends((state) => state.reports[id]);
-  return report?.visualizer ? <Page id={id} report={report} view={report.visualizer} /> : null;
+  return report?.visualizer ? <Page id={id} view={report.visualizer} /> : null;
 }

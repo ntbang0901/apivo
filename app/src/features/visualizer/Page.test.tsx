@@ -3,7 +3,6 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, expect, test, vi } from 'vitest';
 import { platform } from '@/platform';
 import { fakeEngine } from '../../../tests/engine';
-import { sendReport } from '../../../tests/report';
 import { Page } from './Page';
 
 afterEach(() => void delete platform.inspectVisualizer);
@@ -12,7 +11,7 @@ const view = { template: '<b>{{a}}</b>', data: { a: 1 }, options: null };
 const name = 'Công cụ kiểm tra trang hiển thị';
 const show = () => {
   fakeEngine({ 'visualizer.page': () => ({ name: 'visualizer/1' }) });
-  render(<Page id="xem" report={sendReport()} view={view} />);
+  render(<Page id="xem" view={view} />);
   return screen.findByTitle('Trang hiển thị');
 };
 

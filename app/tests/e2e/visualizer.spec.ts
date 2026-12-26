@@ -111,6 +111,37 @@ test('dựng bảng bằng pm.visualizer, mở link ra ngoài, mở tab riêng v
   await expect(inside(page).getByRole('cell', { name: 'Số đỏ' })).toBeVisible();
 });
 
+test('chạy lại test thì trang đang mở đổi theo script mới', async ({
+  openApp,
+  server,
+  workspace,
+}) => {
+  server.files.set('/books', BOOKS);
+  const show = (name: string) => `pm.visualizer.set('<h1>{{ten}}</h1>', { ten: '${name}' });`;
+  const page = await open(openApp, workspace, `${server.url}/books`, show('một'));
+  await visualize(page);
+  await expect(inside(page).getByRole('heading')).toHaveText('một');
+  await page.getByRole('button', { name: 'Mở trong tab riêng' }).click();
+  await expect(inside(page).getByRole('heading')).toHaveText('một');
+
+  const tabs = page.getByRole('tablist', { name: 'Các tab' });
+  await tabs.getByRole('tab', { name: /^(GET )?Sách/ }).click();
+  await tab(page, 'Các mục của request', /Scripts/).click();
+  await tab(page, 'Lúc chạy script', /Sau khi nhận/).click();
+  await page.locator('.cm-content').filter({ visible: true }).first().click();
+  await page.keyboard.press('Meta+a');
+  await page.keyboard.insertText(show('hai'));
+  await page.keyboard.press('Meta+Shift+P');
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.keyboard.insertText('Chạy lại test với response');
+  await page.getByRole('option', { name: /Chạy lại test với response/ }).click();
+
+  await expect(inside(page).getByRole('heading')).toHaveText('hai');
+  await tabs.getByRole('tab', { name: /Hiển thị · Sách/ }).click();
+  await expect(inside(page).getByRole('heading')).toHaveText('hai');
+  expect(server.received).toHaveLength(1);
+});
+
 /** Mỗi hàm có sẵn một dòng, cùng một hàm người dùng gửi kèm. */
 const helpers = `
 <ul>

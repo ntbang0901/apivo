@@ -16,7 +16,7 @@ export function VisualizerTab({ tab: { id } }: { tab: TabData }) {
   // Mở lại app thì tab này còn mà tài liệu chưa đọc, thiếu nó thì không gửi được.
   useEffect(() => void openDoc(id), [id]);
   if (report?.visualizer) {
-    return <Page id={id} report={report} view={report.visualizer} isOwnTab />;
+    return <Page id={id} view={report.visualizer} isOwnTab />;
   }
   return (
     <EmptyState
