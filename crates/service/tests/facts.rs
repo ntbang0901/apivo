@@ -35,12 +35,12 @@ async fn a_file_tells_its_place_and_dates_and_what_git_knows() {
     assert!(facts["path"].as_str().unwrap().ends_with("/tao-don.yaml"));
     assert!(facts["size"].as_u64().unwrap() > 10);
     assert!(facts["modified"].as_i64().unwrap() > 1_700_000_000_000);
-    assert_eq!(facts["git"], json!(null));
+    assert_eq!(facts["git"]["state"], "outside");
 
     let root = bench.root();
     git(&root, &["init", "-q"]);
     let facts = bench.call("item.facts", json!({ "id": id })).await;
-    assert_eq!(facts["git"], json!(null), "chưa commit lần nào");
+    assert_eq!(facts["git"]["state"], "new", "chưa commit lần nào");
     git(&root, &["add", "."]);
     git(&root, &["commit", "-q", "-m", "Thêm | request"]);
     bench
@@ -53,4 +53,11 @@ async fn a_file_tells_its_place_and_dates_and_what_git_knows() {
     assert_eq!(facts["git"]["created"]["title"], "Thêm | request");
     assert_eq!(facts["git"]["changed"]["title"], "Đổi tên");
     assert_eq!(facts["git"]["changed"]["author"], "An Nguyễn");
+
+    std::fs::write(root.join(".git/HEAD"), "hỏng").unwrap();
+    let facts = bench.call("item.facts", json!({ "id": id })).await;
+    assert_eq!(
+        facts["git"]["state"], "unknown",
+        "không hỏi được thì nói là không biết"
+    );
 }

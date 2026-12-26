@@ -16,6 +16,8 @@ export const english: Dictionary = {
   'Mở bằng trình soạn thảo': 'Open in text editor',
   'Mở thư mục': 'Show in folder',
   'File này chưa được commit lần nào.': 'This file has never been committed.',
+  'Chưa hỏi được Git về file này. Có thể máy chưa cài Git, hoặc Git trả lời quá lâu.':
+    "Couldn't ask Git about this file. Git may not be installed, or it took too long to answer.",
   'Số commit': 'Commits',
   'Sửa gần nhất': 'Last change',
   'Thêm vào từ': 'Added by',

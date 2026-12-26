@@ -129,13 +129,20 @@ function OnDisk({ id }: { id: string }) {
 
 /** Chép file từ máy khác về thì ngày trên đĩa là ngày chép. Git nhớ đúng ngày tạo thật. */
 const createdAt = ({ git, created }: ItemFacts) =>
-  git ? Math.min(git.created.at, created ?? Number.POSITIVE_INFINITY) : created;
+  git.state === 'tracked' ? Math.min(git.created.at, created ?? Number.POSITIVE_INFINITY) : created;
 
 function History({ facts: { git } }: { facts: ItemFacts }) {
-  if (!git) {
+  if (git.state === 'outside') return null;
+  if (git.state !== 'tracked') {
     return (
       <Group title="Git">
-        <p className={styles.note}>{t('File này chưa được commit lần nào.')}</p>
+        <p className={styles.note}>
+          {git.state === 'new'
+            ? t('File này chưa được commit lần nào.')
+            : t(
+                'Chưa hỏi được Git về file này. Có thể máy chưa cài Git, hoặc Git trả lời quá lâu.',
+              )}
+        </p>
       </Group>
     );
   }

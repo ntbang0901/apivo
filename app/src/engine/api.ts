@@ -324,7 +324,7 @@ export type FormatText = { text: string, kind: ContentKind,
  */
 indent: string, };
 
-export type GitFacts = { created: Commit, changed: Commit, commits: number, };
+export type GitFacts = { "state": "outside" } | { "state": "unknown" } | { "state": "new" } | { "state": "tracked", created: Commit, changed: Commit, commits: number, };
 
 /**
  * Một lần gửi, đủ để hiện một dòng trong lịch sử.
@@ -395,11 +395,7 @@ size: number,
 /**
  * Mili giây từ 1970. Ổ đĩa không ghi ngày tạo thì trống.
  */
-created: number | null, modified: number | null, 
-/**
- * Trống khi file chưa từng được commit, hoặc workspace không nằm trong repo nào.
- */
-git: GitFacts | null, };
+created: number | null, modified: number | null, git: GitFacts, };
 
 export type ItemId = { id: string, };
 

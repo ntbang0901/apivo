@@ -39,8 +39,7 @@ struct ItemFacts {
     created: Option<i64>,
     #[ts(type = "number | null")]
     modified: Option<i64>,
-    /// Trống khi file chưa từng được commit, hoặc workspace không nằm trong repo nào.
-    git: Option<GitFacts>,
+    git: GitFacts,
 }
 
 async fn facts(ctx: Ctx, params: FileOf) -> Result<ItemFacts, ApiError> {

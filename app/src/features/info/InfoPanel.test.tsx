@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ItemFacts, ParentLevel, TreeNode } from '@/engine/api';
@@ -15,7 +15,7 @@ const FACTS: ItemFacts = {
   size: 2048,
   created: Date.UTC(2026, 4, 2),
   modified: Date.UTC(2026, 4, 3),
-  git: null,
+  git: { state: 'new' },
 };
 const commit = {
   id: '0123456789abcdef',
@@ -92,11 +92,26 @@ describe('khung thông tin', () => {
   it('có Git thì ngày tạo là ngày commit đầu, không phải ngày chép file về máy', async () => {
     open({
       ...FACTS,
-      git: { created: commit, changed: { ...commit, author: 'Bình' }, commits: 3 },
+      git: {
+        state: 'tracked',
+        created: commit,
+        changed: { ...commit, author: 'Bình' },
+        commits: 3,
+      },
     });
     const file = await screen.findByRole('region', { name: 'File' });
     expect(within(file).getByText(/2025/)).toBeVisible();
     expect(screen.getByText(/Bình/)).toBeVisible();
+  });
+
+  it('không nói chưa commit khi không biết, và không nhắc Git khi chẳng có repo nào', async () => {
+    open({ ...FACTS, git: { state: 'unknown' } });
+    expect(await screen.findByText(/^Chưa hỏi được Git/)).toBeVisible();
+    expect(screen.queryByText('File này chưa được commit lần nào.')).toBeNull();
+    cleanup();
+    open({ ...FACTS, git: { state: 'outside' } });
+    expect(await screen.findByText('API/Sach.yaml')).toBeVisible();
+    expect(screen.queryByRole('region', { name: 'Git' })).toBeNull();
   });
 
   it('kể đúng thứ nhận từ cấp trên, bỏ những gì request tự đặt', async () => {
