@@ -27,6 +27,13 @@
   // qua một kênh riêng, lập trước khi script của mẫu chạy, và chỉ được gửi từ một cú bấm thật: script
   // của mẫu không tự mở được trang nào.
   if (parent !== window) {
+    const addressOf = (text) => {
+      try {
+        return new URL(text, document.baseURI);
+      } catch {
+        return null;
+      }
+    };
     const { port1, port2 } = new MessageChannel();
     const ask = port1.postMessage.bind(port1);
     parent.postMessage({ s1post: 'visualizer' }, '*', [port2]);
@@ -35,9 +42,11 @@
       (event) => {
         const link = event.target.closest?.('a[href], area[href]');
         if (!link || link.getAttribute('href').startsWith('#')) return;
-        if (!['http:', 'https:', 'mailto:'].includes(link.protocol)) return;
+        // Link trong SVG để địa chỉ ở chỗ khác và không có `protocol`.
+        const address = addressOf(link.href.baseVal ?? link.href);
+        if (!['http:', 'https:', 'mailto:'].includes(address?.protocol)) return;
         event.preventDefault();
-        if (event.isTrusted) ask({ open: link.href });
+        if (event.isTrusted) ask({ open: address.href });
       },
       true,
     );

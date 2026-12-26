@@ -49,6 +49,7 @@ const table = `
 <table>{{#each items}}<tr><td>{{name}}</td><td>{{currency price}}</td></tr>{{/each}}</table>
 <p id="count"></p>
 <a href="https://example.com/sach">Xem thêm</a>
+<svg width="80" height="20"><a href="https://example.com/cot"><text y="15">Cột một</text></a></svg>
 <script>
 pm.getData((error, data) => {
   document.getElementById('count').textContent = data.items.length + ' cuốn';
@@ -92,7 +93,12 @@ test('dựng bảng bằng pm.visualizer, mở link ra ngoài, mở tab riêng v
   await expect
     .poll(() => page.evaluate(() => (window as unknown as { opened: string[] }).opened))
     .toEqual(['https://example.com/sach']);
-  await expect(page.getByText('Đã mở link bằng trình duyệt')).toBeVisible();
+  // Link của biểu đồ D3 nằm trong SVG.
+  await inside(page).getByText('Cột một').click();
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { opened: string[] }).opened))
+    .toEqual(['https://example.com/sach', 'https://example.com/cot']);
+  await expect(page.getByText('Đã mở link bằng trình duyệt').first()).toBeVisible();
 
   await page.getByRole('button', { name: 'Lưu thành file HTML…' }).click();
   const path = join(bridge.folder, 'sach.html');
