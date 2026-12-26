@@ -126,12 +126,18 @@ fn sent_addresses_are_counted_once_each() {
     }
     db.add_history("khac", &sent("https://a.test/orders"))
         .unwrap();
-    let found = db.sent_addresses("w", "ORDERS?q=Sách", 9).unwrap();
+    let found = db
+        .sent_addresses("w", ["không có", "ORDERS?q=Sách"], 9)
+        .unwrap();
     let brief = |address: &SentAddress| (address.item.clone(), address.at, address.times);
     assert_eq!(brief(&found[0]), (Some("x".into()), 3, 2));
     assert_eq!(brief(&found[1]), (None, 2, 1));
     assert_eq!(found.len(), 2);
-    assert_eq!(db.sent_addresses("w", "a.test", 1).unwrap()[0].at, 4);
+    assert_eq!(db.sent_addresses("w", ["a.test"; 2], 1).unwrap()[0].at, 4);
+    // Địa chỉ cũ mà khớp từ đầu tên máy thì không bị các dòng mới hơn đẩy ra.
+    db.add_history("w", &sent("https://orders.test/1")).unwrap();
+    let found = db.sent_addresses("w", ["orders"; 2], 1).unwrap();
+    assert_eq!(found[0].url, "https://orders.test/1");
 
     let (request, item) = db.history_request(last).unwrap().unwrap();
     assert_eq!(request["url"], "https://a.test/users");

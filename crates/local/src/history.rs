@@ -170,23 +170,26 @@ impl Db {
         }))
     }
 
-    /// Các địa chỉ đã gửi có chứa `text`, không phân biệt hoa thường. Mới gửi đứng trước, lấy nhiều nhất
-    /// `limit` địa chỉ.
+    /// Các địa chỉ đã gửi có chứa một trong hai chuỗi `texts`, không phân biệt hoa thường của chữ
+    /// không dấu. Khớp từ đầu tên máy đứng trước, rồi tới mới gửi; lấy nhiều nhất `limit` địa chỉ.
     pub fn sent_addresses(
         &self,
         workspace: &str,
-        text: &str,
+        [text, other]: [&str; 2],
         limit: u32,
     ) -> Result<Vec<SentAddress>, DbError> {
         let connection = self.lock();
         let mut query = connection.prepare_cached(
             "SELECT method, url, item, max(id), max(at), count(*)
              FROM history INDEXED BY history_by_address
-             WHERE workspace = ?1 AND instr(lower(url), lower(?2))
+             WHERE workspace = ?1
+               AND (instr(lower(url), lower(?2)) OR ?3 <> ?2 AND instr(lower(url), lower(?3)))
              GROUP BY method, url, item
-             ORDER BY max(at) DESC LIMIT ?3",
+             ORDER BY substr(url, instr(url, '://') + 3, length(?2)) = ?2 COLLATE NOCASE DESC,
+                      max(at) DESC
+             LIMIT ?4",
         )?;
-        let rows = query.query_map(params![workspace, text, limit], |row| {
+        let rows = query.query_map(params![workspace, text, other, limit], |row| {
             Ok(SentAddress {
                 method: row.get(0)?,
                 url: row.get(1)?,

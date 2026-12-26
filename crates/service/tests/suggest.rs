@@ -139,6 +139,40 @@ async fn saved_requests_are_offered_with_their_place_and_values() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn encoded_addresses_are_found_and_shown_as_the_user_types_them() {
+    let bench = Bench::new().await;
+    let list = [
+        ("GET", "https://a.vn/s%C3%A1ch?q=D%E1%BA%BF%20m%C3%A8n", 1),
+        ("GET", "https://b.vn/gi%E1%BA%A3m/50%25", 2),
+    ];
+    remember(&bench, &list);
+    let found = ["GET https://a.vn/sách?q=Dế mèn (lịch sử)"];
+    for text in ["sách", "S%C3%A1ch", "dế mèn", "a.vn/sách?q=Dế"] {
+        assert_eq!(suggest(&bench, text).await, found, "{text}");
+    }
+    let found = ["GET https://b.vn/giảm/50%25 (lịch sử)"];
+    assert_eq!(suggest(&bench, "giảm/50%").await, found);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn passwords_written_in_an_address_are_hidden() {
+    let bench = Bench::new().await;
+    remember(&bench, &[("GET", "https://an:matkhau9@a.vn/kin", 1)]);
+    let shop = json!({ "kind": "collection", "name": "Kho" });
+    let shop = bench.add(None, shop).await;
+    let doc = request("Kín", "https://an:matkhau9@b.vn/kin");
+    bench.add(Some(&shop), doc).await;
+    let mut found = suggest(&bench, "/kin").await;
+    found.sort();
+    let expected = [
+        "GET https://****@a.vn/kin (lịch sử)",
+        "GET https://****@b.vn/kin (Kho/Kín)",
+    ];
+    assert_eq!(found, expected);
+    assert_eq!(suggest(&bench, "matkhau").await, Vec::<String>::new());
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn a_suggestion_can_vanish_before_it_is_taken() {
     let bench = Bench::new().await;
     for source in [
