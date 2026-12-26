@@ -1,0 +1,248 @@
+use s1post_exchange::{Alone, Bundle};
+use s1post_store::{Doc, RequestDoc, Tree};
+use serde_json::{Value, json};
+
+use crate::{collection::tests::import_with, testing::Folder};
+
+const KHO: &str = include_str!("../../tests/fixtures/wsdl/kho.wsdl");
+const TYPES: &str = include_str!("../../tests/fixtures/wsdl/xsd/types.xsd");
+const MA: &str = include_str!("../../tests/fixtures/wsdl/xsd/ma.xsd");
+const RPC: &str = include_str!("../../tests/fixtures/wsdl/rpc.wsdl");
+const HAI: &str = include_str!("../../tests/fixtures/wsdl/hai.wsdl");
+
+fn kho() -> Folder {
+    Folder::new(&[
+        ("kho.wsdl", KHO),
+        ("xsd/types.xsd", TYPES),
+        ("xsd/ma.xsd", MA),
+    ])
+}
+
+fn import(folder: &Folder, main: &str, options: Value) -> Bundle {
+    import_with(folder, main, options)
+}
+
+fn requests(tree: &Tree) -> Vec<&RequestDoc> {
+    let mut found = vec![];
+    for child in &tree.children {
+        found.extend(requests(child));
+    }
+    if let Doc::Request(doc) = tree.doc.as_ref() {
+        found.push(doc);
+    }
+    found
+}
+
+fn variables(bundle: &Bundle) -> Vec<(String, String)> {
+    let Doc::Collection(doc) = bundle.collections[0].doc.as_ref() else {
+        panic!("phải là collection");
+    };
+    doc.variables
+        .iter()
+        .map(|one| {
+            let value = one.value.as_ref().and_then(Value::as_str);
+            (one.name.clone(), value.unwrap_or_default().to_owned())
+        })
+        .collect()
+}
+
+fn header<'a>(doc: &'a RequestDoc, name: &str) -> Option<&'a str> {
+    let found = doc.headers.iter().find(|one| one.name == name)?;
+    found.value.as_deref()
+}
+
+fn notes(bundle: &Bundle) -> String {
+    let texts: Vec<&str> = bundle.notes.iter().map(|note| note.text.as_str()).collect();
+    texts.join("\n")
+}
+
+#[test]
+fn a_service_becomes_one_request_per_operation_with_its_envelope() {
+    let bundle = import(&kho(), "kho.wsdl", json!({}));
+    let collection = &bundle.collections[0];
+    assert_eq!(collection.doc.name(), "KhoService");
+    let folders: Vec<&str> = collection
+        .children
+        .iter()
+        .map(|one| one.doc.name())
+        .collect();
+    assert_eq!(folders, ["Soap"]);
+    assert_eq!(
+        variables(&bundle),
+        [("baseUrl".into(), "http://kho.example:8080".into())]
+    );
+    let request = requests(collection)[0];
+    assert_eq!(request.name, "TraCuu");
+    assert_eq!(request.method, "POST");
+    assert_eq!(request.url, "{{baseUrl}}/ws/kho");
+    assert_eq!(request.description, "Tra một mã hàng.");
+    assert_eq!(
+        header(request, "Content-Type"),
+        Some("text/xml; charset=utf-8")
+    );
+    assert_eq!(header(request, "SOAPAction"), Some("\"urn:kho/TraCuu\""));
+    assert_eq!(
+        request.body.text,
+        r#"<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:tns="urn:kho">
+  <soapenv:Header>
+    <tns:Phien>string</tns:Phien>
+  </soapenv:Header>
+  <soapenv:Body>
+    <tns:TraCuu>
+      <ma>SP-0000</ma>
+      <!--Không bắt buộc-->
+      <kho>string</kho>
+    </tns:TraCuu>
+  </soapenv:Body>
+</soapenv:Envelope>
+"#
+    );
+    let notes = notes(&bundle);
+    assert!(notes.contains("Port Get không gọi bằng SOAP"), "{notes}");
+    assert!(notes.contains("SOAP 1.1 và 1.2"), "{notes}");
+}
+
+#[test]
+fn the_response_and_the_faults_become_examples_with_schema_files_from_elsewhere() {
+    let bundle = import(&kho(), "kho.wsdl", json!({}));
+    let request = requests(&bundle.collections[0])[0];
+    let names: Vec<&str> = request
+        .examples
+        .iter()
+        .map(|one| one.name.as_str())
+        .collect();
+    assert_eq!(names, ["Response mẫu", "Fault LoiHang"]);
+    let ok = &request.examples[0].response;
+    assert_eq!(ok.status, 200);
+    assert!(ok.body.contains("<k:hang>"), "{}", ok.body);
+    assert!(ok.body.contains("xmlns:k=\"urn:kho:types\""), "{}", ok.body);
+    assert!(ok.body.contains("<k:ton>1</k:ton>"), "{}", ok.body);
+    assert!(ok.body.contains("<!--Lặp lại được-->"), "{}", ok.body);
+    let fault = &request.examples[1].response;
+    assert_eq!(fault.status, 500);
+    assert!(
+        fault.body.contains("<faultstring>LoiHang</faultstring>"),
+        "{}",
+        fault.body
+    );
+    assert!(fault.body.contains("<lyDo>string</lyDo>"), "{}", fault.body);
+}
+
+#[test]
+fn the_user_picks_the_soap_version_and_optional_parts() {
+    let options = json!({ "soapVersion": "1.2", "optionalElements": false, "examples": false });
+    let bundle = import(&kho(), "kho.wsdl", options);
+    let request = requests(&bundle.collections[0])[0];
+    assert_eq!(request.url, "{{baseUrl}}/ws/kho12");
+    assert_eq!(
+        header(request, "Content-Type"),
+        Some("application/soap+xml; charset=utf-8; action=\"urn:kho/TraCuu\"")
+    );
+    assert_eq!(header(request, "SOAPAction"), None);
+    assert!(
+        request
+            .body
+            .text
+            .contains("http://www.w3.org/2003/05/soap-envelope")
+    );
+    assert!(!request.body.text.contains("kho>"), "{}", request.body.text);
+    assert!(request.examples.is_empty());
+}
+
+#[test]
+fn rpc_wraps_its_parameters_and_encoded_also_names_their_types() {
+    let folder = Folder::new(&[("rpc.wsdl", RPC)]);
+    let bundle = import(&folder, "rpc.wsdl", json!({}));
+    let all = requests(&bundle.collections[0]);
+    let body = |name: &str| {
+        let found = all.iter().find(|one| one.name == name).unwrap();
+        found.body.text.clone()
+    };
+    assert!(
+        body("add").contains("xmlns:ns1=\"urn:calc:rpc\""),
+        "{}",
+        body("add")
+    );
+    assert!(
+        body("add").contains("<ns1:add>\n      <a>1</a>\n      <b>1</b>"),
+        "{}",
+        body("add")
+    );
+    let sum = body("sum");
+    assert!(sum.contains("soapenv:encodingStyle="), "{sum}");
+    assert!(sum.contains("xsi:type=\"soapenc:Array\""), "{sum}");
+    assert!(sum.contains("soapenc:arrayType=\"xsd:int[1]\""), "{sum}");
+    assert!(sum.contains("<item xsi:type=\"xsd:int\">1</item>"), "{sum}");
+    let ping = all.iter().find(|one| one.name == "ping").unwrap();
+    assert_eq!(header(ping, "SOAPAction"), Some("\"ping\""));
+    assert!(ping.examples.is_empty());
+    assert_eq!(ping.url, "{{baseUrl}}");
+    assert_eq!(variables(&bundle)[0].1, "REPLACE_WITH_URL");
+}
+
+#[test]
+fn wsdl_2_0_is_read_too() {
+    let folder = Folder::new(&[("hai.wsdl", HAI)]);
+    let bundle = import(&folder, "hai.wsdl", json!({}));
+    assert_eq!(bundle.collections[0].doc.name(), "ChaoService");
+    let all = requests(&bundle.collections[0]);
+    let names: Vec<&str> = all.iter().map(|one| one.name.as_str()).collect();
+    assert_eq!(names, ["song", "chaoHoi"]);
+    let request = all[1];
+    assert_eq!(request.url, "{{baseUrl}}/soap");
+    assert_eq!(request.params[0].name, "v");
+    assert!(
+        header(request, "Content-Type")
+            .unwrap()
+            .contains("urn:two/chao")
+    );
+    assert!(
+        request.body.text.contains("<tns:ai>string</tns:ai>"),
+        "{}",
+        request.body.text
+    );
+    assert_eq!(request.examples.len(), 2);
+}
+
+#[test]
+fn a_missing_schema_is_a_note_and_the_rest_is_still_imported() {
+    let folder = Folder::new(&[("kho.wsdl", KHO)]);
+    let bundle = import(&folder, "kho.wsdl", json!({}));
+    let notes = notes(&bundle);
+    assert!(notes.contains("Không đọc được xsd/types.xsd"), "{notes}");
+    assert!(
+        requests(&bundle.collections[0])[0]
+            .body
+            .text
+            .contains("<ma>")
+    );
+}
+
+#[test]
+fn pasted_text_that_mentions_web_files_says_how_to_get_them() {
+    let text = KHO.replace("xsd/types.xsd", "http://kho.example/types.xsd");
+    let folder = Folder::new(&[("kho.wsdl", &text)]);
+    let bundle = import(&folder, "kho.wsdl", json!({}));
+    assert!(
+        notes(&bundle).contains("Dán địa chỉ của WSDL"),
+        "{}",
+        notes(&bundle)
+    );
+}
+
+#[test]
+fn a_broken_file_names_the_line() {
+    let source = s1post_exchange::Source {
+        name: "a.wsdl",
+        bytes: b"<definitions xmlns='http://schemas.xmlsoap.org/wsdl/'>\n  <types>\n",
+    };
+    let format = crate::formats()
+        .iter()
+        .find(|one| one.recognizes(&source))
+        .unwrap();
+    assert_eq!(format.id(), "wsdl");
+    let options = serde_json::Map::new();
+    let chosen = s1post_exchange::Chosen::new(format.options(), &options);
+    let error = format.read(&source, &chosen, &Alone).unwrap_err();
+    assert_eq!(error.at, Some((2, 3)));
+}

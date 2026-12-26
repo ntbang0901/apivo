@@ -82,6 +82,14 @@ impl Element {
         real.map(|one| (one.tag.as_str(), one.value.as_str()))
     }
 
+    /// Tiền tố và không gian tên khai ngay tại phần tử này.
+    pub fn namespaces(&self) -> impl Iterator<Item = (&str, &str)> {
+        self.attributes.iter().filter_map(|one| {
+            let prefix = one.tag.strip_prefix("xmlns:")?;
+            Some((prefix, one.value.as_str()))
+        })
+    }
+
     pub fn elements(&self) -> impl Iterator<Item = &Element> {
         self.children.iter().filter_map(|child| match child {
             Node::Element(element) => Some(element),

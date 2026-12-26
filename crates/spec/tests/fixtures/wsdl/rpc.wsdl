@@ -1,0 +1,47 @@
+<definitions name="May tinh" targetNamespace="urn:calc"
+    xmlns="http://schemas.xmlsoap.org/wsdl/"
+    xmlns:soap="http://schemas.xmlsoap.org/wsdl/soap/"
+    xmlns:soapenc="http://schemas.xmlsoap.org/soap/encoding/"
+    xmlns:wsdl="http://schemas.xmlsoap.org/wsdl/"
+    xmlns:xsd="http://www.w3.org/2001/XMLSchema"
+    xmlns:tns="urn:calc">
+  <types>
+    <xsd:schema targetNamespace="urn:calc">
+      <xsd:complexType name="Nums">
+        <xsd:complexContent>
+          <xsd:restriction base="soapenc:Array">
+            <xsd:attribute ref="soapenc:arrayType" wsdl:arrayType="xsd:int[]"/>
+          </xsd:restriction>
+        </xsd:complexContent>
+      </xsd:complexType>
+    </xsd:schema>
+  </types>
+  <message name="addIn"><part name="a" type="xsd:int"/><part name="b" type="xsd:int"/></message>
+  <message name="sumIn"><part name="list" type="tns:Nums"/></message>
+  <message name="out"><part name="return" type="xsd:int"/></message>
+  <portType name="Calc">
+    <operation name="add"><input message="tns:addIn"/><output message="tns:out"/></operation>
+    <operation name="sum"><input message="tns:sumIn"/><output message="tns:out"/></operation>
+    <operation name="ping"><input message="tns:addIn"/></operation>
+  </portType>
+  <binding name="CalcRpc" type="tns:Calc">
+    <soap:binding style="rpc" transport="http://schemas.xmlsoap.org/soap/http"/>
+    <operation name="add">
+      <soap:operation soapAction=""/>
+      <input><soap:body use="literal" namespace="urn:calc:rpc"/></input>
+      <output><soap:body use="literal" namespace="urn:calc:rpc"/></output>
+    </operation>
+    <operation name="sum">
+      <soap:operation soapAction=""/>
+      <input><soap:body use="encoded" namespace="urn:calc" encodingStyle="http://schemas.xmlsoap.org/soap/encoding/"/></input>
+      <output><soap:body use="encoded" namespace="urn:calc"/></output>
+    </operation>
+    <operation name="ping">
+      <soap:operation soapAction="ping"/>
+      <input><soap:body use="literal"/></input>
+    </operation>
+  </binding>
+  <service name="Calculator">
+    <port name="CalcPort" binding="tns:CalcRpc"><soap:address location="REPLACE_WITH_URL"/></port>
+  </service>
+</definitions>
