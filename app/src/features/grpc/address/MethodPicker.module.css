@@ -120,8 +120,8 @@
 }
 
 .old {
-  text-decoration: line-through;
-  text-decoration-color: var(--text-2);
+  margin-right: 8px;
+  color: var(--warn);
 }
 
 .comment {

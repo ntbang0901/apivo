@@ -19,6 +19,8 @@ export function GroupSection({ id }: { id: string }) {
     reread();
   };
   const count = methodsOf(view).length;
+  // Collection là gốc, không có cấp trên để theo.
+  const isRoot = doc.kind === 'collection';
   return (
     <div className={styles.section}>
       <p className={styles.hint}>
@@ -27,7 +29,8 @@ export function GroupSection({ id }: { id: string }) {
       <DefinitionEditor
         value={definition}
         onChange={change}
-        above={t('Cấp này không đặt gì')}
+        unset={isRoot ? t('Không đặt') : undefined}
+        above={isRoot ? '' : t('Cấp này không đặt gì')}
         problems={view?.problems ?? []}
       />
       {count > 0 && (

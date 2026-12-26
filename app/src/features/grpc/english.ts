@@ -89,6 +89,7 @@ export const english: Dictionary = {
   'Request gRPC bên trong chưa đặt riêng thì dùng định nghĩa này.':
     'gRPC requests inside use this definition unless they set their own.',
   'Cấp này không đặt gì': 'This level sets nothing',
+  'lỗi thời': 'deprecated',
   'Nơi vừa chọn không có {names}': 'The chosen place does not contain {names}',
   'Chưa thêm được định nghĩa': 'Could not add the definition',
   'File nằm ngoài workspace': 'Files are outside the workspace',

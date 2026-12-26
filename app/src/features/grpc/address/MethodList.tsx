@@ -134,10 +134,11 @@ export function MethodList({ id, chosen, view, loading, failed, onDone }: Props)
                 onPointerMove={() => setActive(row.index)}
               >
                 <span className={styles.line}>
-                  <span className={clsx(styles.method, method.deprecated && styles.old)}>
-                    {method.path.split('/').at(-1)}
+                  <span className={styles.method}>{method.path.split('/').at(-1)}</span>
+                  <span className={styles.kind}>
+                    {method.deprecated && <span className={styles.old}>{t('lỗi thời')}</span>}
+                    {kindName(method.kind)}
                   </span>
-                  <span className={styles.kind}>{kindName(method.kind)}</span>
                 </span>
                 <span className={styles.comment}>{method.comment.split('\n')[0]}</span>
               </div>

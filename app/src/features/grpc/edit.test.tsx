@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { Doc, GrpcDoc, RequestDoc } from '@/engine/api';
 import { platform } from '@/platform';
 import { register } from '@/shell/registry';
-import { blankCollection, blankRequest } from '@/state/blank';
+import { blankCollection, blankFolder, blankRequest } from '@/state/blank';
 import { docOf, editDoc, newRequest, useDoc } from '@/state/docs';
 import { isUntouched } from '@/state/drafts';
 import { newDraft } from '@/state/tabs';
@@ -18,6 +18,7 @@ import { blankGrpc } from './blank';
 import { chooseMessage } from './calls';
 import { DefinitionEditor } from './definition/DefinitionEditor';
 import { DefinitionSection } from './definition/DefinitionSection';
+import { GroupSection } from './definition/GroupSection';
 import { useDefinitions } from './definitions';
 import { grpc } from './index';
 import { fillSample } from './message/sample';
@@ -170,6 +171,20 @@ describe('dùng định nghĩa cho cả collection', () => {
 });
 
 describe('định nghĩa protobuf', () => {
+  it('collection không có cấp trên để theo, folder thì có', async () => {
+    fakeEngine({ 'grpc.definition': () => definitionView() });
+    fillWorld([
+      { id: 'shop', doc: { kind: 'collection', ...blankCollection('Cửa hàng') }, open: true },
+      { id: 'kho', doc: { kind: 'folder', ...blankFolder('Kho') }, parent: 'shop', open: true },
+    ]);
+    const source = () => screen.getByRole('combobox', { name: 'Lấy định nghĩa từ' });
+    const { rerender } = render(<GroupSection id="shop" />);
+    expect(source()).toHaveTextContent('Không đặt');
+    expect(screen.queryByText('Cấp này không đặt gì')).toBeNull();
+    rerender(<GroupSection id="kho" />);
+    expect(source()).toHaveTextContent('Theo cấp trên');
+  });
+
   it('file thiếu import thì có nút chọn thư mục chứa nó, chỉ chép phần cần', async () => {
     const engine = fakeEngine({
       'grpc.add': () => ({

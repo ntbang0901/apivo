@@ -6,7 +6,7 @@ import { docOf, useDoc } from '@/state/docs';
 import { EMPTY, newDraft, useTabs } from '@/state/tabs';
 import { ToastHost } from '@/ui/toast';
 import { type FakeEngine, fakeEngine } from '../../../tests/engine';
-import { definitionView, grpcResult, orderShape } from '../../../tests/grpc';
+import { definitionView, grpcResult, method, orderShape } from '../../../tests/grpc';
 import { sendReport } from '../../../tests/report';
 import { fillWorld } from '../../../tests/world';
 import { blankGrpc } from './blank';
@@ -112,6 +112,17 @@ describe('thanh địa chỉ gRPC', () => {
     await userEvent.click(found[0] as HTMLElement);
     expect(now(id).method).toBe('shop.v1.Orders/Create');
     await waitFor(() => expect(now(id).messages[0]?.text).toBe('{"order_id": "a"}'));
+  });
+
+  it('method lỗi thời có chữ nói vậy, không gạch ngang như method không còn', async () => {
+    view = definitionView({
+      services: [
+        { name: 'shop.v1.Orders', comment: '', methods: [method('Old', { deprecated: true })] },
+      ],
+    });
+    show({ method: 'shop.v1.Orders/Old' });
+    await userEvent.click(button(/^Method gRPC/));
+    expect((await rows())[0]).toHaveTextContent('lỗi thời');
   });
 
   it('tìm method rồi chọn bằng bàn phím', async () => {

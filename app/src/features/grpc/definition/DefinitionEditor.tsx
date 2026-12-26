@@ -21,6 +21,8 @@ type Source = 'above' | 'server' | 'files';
 interface Props {
   value: GrpcDefinition | null;
   onChange: (value: GrpcDefinition | null) => void;
+  /** Tên của lựa chọn không đặt gì ở cấp này. */
+  unset?: string;
   /** Câu nói cấp trên đang đặt gì, hiện khi chọn theo cấp trên. */
   above: string;
   /** Chỗ sai tìm thấy khi đọc những file này. */
@@ -35,7 +37,7 @@ const sourceOf = (value: GrpcDefinition | null): Source => {
 const merged = (old: string[], more: string[]) => [...new Set([...old, ...more])];
 
 /** Định nghĩa protobuf lấy ở đâu: cấp trên, hỏi server, hay file. */
-export function DefinitionEditor({ value, onChange, above, problems }: Props) {
+export function DefinitionEditor({ value, onChange, unset, above, problems }: Props) {
   const [isOver, setOver] = useState(false);
   const files = value?.files ?? [];
   const importPaths = value?.importPaths ?? [];
@@ -87,7 +89,7 @@ export function DefinitionEditor({ value, onChange, above, problems }: Props) {
           label={t('Lấy định nghĩa từ')}
           value={source}
           options={[
-            { value: 'above', label: t('Theo cấp trên') },
+            { value: 'above', label: unset ?? t('Theo cấp trên') },
             { value: 'server', label: t('Hỏi server (reflection)') },
             { value: 'files', label: t('File .proto') },
           ]}
