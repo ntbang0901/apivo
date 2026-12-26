@@ -10,7 +10,7 @@ import { openNewRequest } from '@/state/tabs';
 import { nodeOf } from '@/state/tree';
 import { toast, toastError } from '@/ui/toast';
 import { NO_AUTH } from '../../parts/authKinds';
-import { readUrl } from '../../request/url';
+import { readUrl } from '../../parts/url';
 
 const originOf = (url: string | undefined): string | null => {
   try {

@@ -2,9 +2,9 @@ import { Plus, Terminal } from 'lucide-react';
 import { call, errorMessage } from '@/engine/client';
 import { t } from '@/i18n';
 import type { PaletteReader, TypedRow } from '@/shell/registry';
+import { readUrl } from '../parts/url';
 import { isCurl, isTooMany, openCurl, titleFor } from './curl';
 import { startRequest } from './start';
-import { readUrl } from './url';
 
 const METHOD = /^(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)\s+/i;
 /** Máy này: `:3000`, `localhost:3000`, `127.0.0.1`. Không ai gõ những thứ này để tìm tên. */
