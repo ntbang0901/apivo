@@ -123,6 +123,8 @@ fn month_ends_leap_years_and_names() {
         ["28/12 08:00 +07:00", "29/12 08:00 +07:00"]
     );
     assert_eq!(days(next("@daily", start, 2)), ["01/01", "02/01"]);
+    // Dò từ giữa một giây thì mốc vẫn tròn phút.
+    assert_eq!(next("@hourly", start + 699, 1), next("@hourly", start, 1));
     assert_eq!(next("@hourly", start, 1), ["31/12 13:00 +07:00"]);
     assert_eq!(days(next("0 9 * * 7", start, 1)), ["02/01"]);
 }

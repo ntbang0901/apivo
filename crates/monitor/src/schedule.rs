@@ -3,7 +3,7 @@
 //! Thư viện cron tính sai quanh lúc đổi giờ mùa khi đưa múi giờ thẳng cho nó, nên nó chỉ thấy giờ
 //! treo tường (coi như UTC), còn mỗi mốc được đổi sang giờ thật ở đây.
 
-use chrono::{DateTime, Duration, LocalResult, NaiveDateTime, TimeZone, Utc};
+use chrono::{DateTime, Duration, LocalResult, NaiveDateTime, TimeZone, Timelike, Utc};
 use chrono_tz::Tz;
 use croner::{
     Cron,
@@ -146,6 +146,8 @@ impl Schedule {
         start
             .into_iter()
             .flat_map(|start| self.cron.iter_after(start))
+            // Thư viện giữ nguyên phần lẻ của giây lúc bắt đầu dò, mà mốc theo lịch thì tròn giây.
+            .map(|found| found.with_nanosecond(0).unwrap_or(found))
             .take_while(move |found| end.is_none_or(|end| *found <= end))
             .flat_map(|found| self.real(found.naive_utc()))
             .filter(move |slot| *slot > after && *slot <= to)
