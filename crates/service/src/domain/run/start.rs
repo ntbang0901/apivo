@@ -11,7 +11,7 @@ use s1post_core::Scope;
 use s1post_dynamic::expression::Question;
 use s1post_local::{NewRun, now};
 use s1post_model::Collection;
-use s1post_runner::{FileAccess, Parallel, Pick, Retry, RunOptions, Selection};
+use s1post_runner::{Parallel, Pick, Retry, RunOptions, Selection};
 use s1post_store::{Doc, Picked, RunConfig, RunCookies, RunStop, collection_to_model};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -27,7 +27,10 @@ use crate::{
     ctx::Ctx,
     domain::{
         asks::Replies,
-        request::{self, Everywhere, questions::Asked},
+        request::{
+            self, Everywhere,
+            questions::{self as asked, Asked},
+        },
         vault::{Owner, RunVault},
     },
     network,
@@ -119,11 +122,10 @@ pub(super) async fn start(ctx: Ctx, params: StartRun) -> Result<RunEntry, ApiErr
 /// Những câu phải hỏi trước khi chạy. Mỗi câu chỉ hỏi một lần cho cả lần chạy.
 pub(super) async fn questions(ctx: Ctx, params: StartRun) -> Result<Vec<Asked>, ApiError> {
     let ready = Ready::new(&ctx, params).await?;
-    let files = FileAccess::new(&ctx.space()?.root);
     let mut found: Vec<Question> = vec![];
     for mut stage in ready.stages {
         stage.fill(&ctx)?;
-        for question in s1post_runner::questions(&stage.collection, &stage.options, &files)? {
+        for question in asked::wanted(&ctx, &stage.collection, stage.options)? {
             if !found.iter().any(|old| old.name == question.name) {
                 found.push(question);
             }

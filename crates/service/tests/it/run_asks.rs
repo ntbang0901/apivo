@@ -146,3 +146,34 @@ async fn cancelling_a_send_takes_the_question_of_its_login_away() {
     assert_eq!(report.unwrap()["state"], "cancelled");
     assert_eq!(bench.call("asks.list", json!({})).await, json!([]));
 }
+
+/// Request đăng nhập nằm cùng collection thì engine tự gửi nó, nên câu của nó phải được hỏi trước.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_login_request_of_the_same_collection_has_its_question_asked_up_front() {
+    let server = Server::start();
+    server.reply("/vao", Reply::json(&json!({ "token": TOKEN })));
+    let bench = Bench::new().await;
+    let shop = json!({ "kind": "collection", "name": "Kho" });
+    let shop = bench.add(None, shop).await;
+    let mut login = request("Đăng nhập", server.url("/vao"));
+    login["headers"] = json!([{ "name": "X", "value": "{{?Mã OTP}}" }]);
+    let login = bench.add(Some(&shop), login).await;
+    let mut look = request("Xem", server.url("/xem"));
+    look["auth"] = json!({ "type": "loginRequest", "request": login, "path": "$.token" });
+    let id = bench.add(Some(&shop), look.clone()).await;
+    look.as_object_mut().unwrap().remove("kind");
+    let compose = json!({ "doc": look, "item": id });
+    let asked = bench.call("request.questions", compose.clone()).await;
+    assert_eq!(asked[0]["name"], "Mã OTP", "{asked}");
+
+    let params = json!({ "targets": [id], "config": {} });
+    let asked = bench.call("run.questions", params).await;
+    assert_eq!(asked[0]["name"], "Mã OTP", "{asked}");
+
+    // Có token dùng được rồi thì không phải đăng nhập, nên không hỏi nữa.
+    let mut answered = compose.clone();
+    answered["answers"] = json!({ "Mã OTP": "1" });
+    bench.send(answered).await;
+    let asked = bench.call("request.questions", compose).await;
+    assert_eq!(asked, json!([]));
+}
