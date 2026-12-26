@@ -178,7 +178,11 @@ fn walk(root: &Path, dir: &str, found: &mut Vec<Found>) {
             ))
         })
         .collect();
-    inside.sort();
+    // Tên không kèm đuôi đứng trước, để "x.yaml" trước "x 2.yaml".
+    inside.sort_by_cached_key(|(is_dir, not_head, name)| {
+        let stem = name.strip_suffix(".yaml").unwrap_or(name).to_owned();
+        (*is_dir, *not_head, stem)
+    });
     for (is_dir, _, name) in inside {
         let path = format!("{dir}/{name}");
         found.push(Found {
@@ -301,13 +305,7 @@ fn variables(item: &Item, findings: &mut Vec<Finding>) {
 fn duplicates(items: &[Item], findings: &mut Vec<Finding>) -> HashMap<String, Kind> {
     let mut first: HashMap<String, &Item> = HashMap::new();
     let mut ids = HashMap::new();
-    // Bản chép mang tên dài hơn bản gốc ("x 2", "x copy"), nên tên ngắn được giữ ID.
-    let mut ordered: Vec<&Item> = items.iter().collect();
-    ordered.sort_by_key(|item| {
-        let name = item.path.rsplit('/').next().unwrap_or_default();
-        (name.len(), &item.path)
-    });
-    for item in ordered {
+    for item in items {
         let written = item
             .parsed
             .id

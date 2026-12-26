@@ -326,10 +326,14 @@ impl Scan<'_> {
         parent: Option<&str>,
     ) -> Result<String, StoreError> {
         let stamp = stamp(path);
-        let known = self
-            .old
-            .get(path)
-            .filter(|old| old.kind == kind && old.stamp == stamp && stamp.is_some());
+        // File đang mang ID suy từ đường dẫn có thể là vì trùng ID với file khác, nên đọc lại để nó
+        // lấy lại ID của mình khi hết trùng.
+        let known = self.old.get(path).filter(|old| {
+            old.kind == kind
+                && old.stamp == stamp
+                && stamp.is_some()
+                && old.id != self.id_from(path)
+        });
         let mut entry = match known {
             Some(old) => Entry::clone(old),
             None => read(kind, path, stamp)?,
@@ -500,6 +504,10 @@ fn list(dir: &Path) -> Result<Listing, StoreError> {
         }
     }
     listing.dirs.sort();
-    listing.files.sort();
+    // Hai file trùng ID thì file đọc trước được giữ. Bản chép mang tên dài hơn bản gốc ("x 2",
+    // "x copy"), nên so tên không kèm đuôi: tính cả đuôi thì "x 2.yaml" đứng trước "x.yaml".
+    listing
+        .files
+        .sort_by_cached_key(|path| path.file_stem().map(std::ffi::OsStr::to_owned));
     Ok(listing)
 }

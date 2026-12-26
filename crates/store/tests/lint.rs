@@ -1,6 +1,6 @@
 use std::{fs, path::Path};
 
-use s1post_store::{Finding, FindingCode, Fix, apply_fix, lint};
+use s1post_store::{Finding, FindingCode, Fix, Workspace, apply_fix, lint};
 
 fn put(root: &Path, path: &str, text: &str) {
     let full = root.join(path);
@@ -224,4 +224,11 @@ fn a_copied_id_is_blamed_on_the_file_with_the_longer_name() {
         .map(|one| one.path)
         .collect();
     assert_eq!(fixable, ["collections/a/them 2.yaml"]);
+    // Cây đọc lên phải giao ID cho đúng file mà chỗ soát coi là bản gốc.
+    let mut workspace = Workspace::open(root).unwrap();
+    assert!(workspace.get("r1").unwrap().path.ends_with("a/them.yaml"));
+    // Hết trùng thì file còn lại lấy lại ID ghi trong nó ngay, không đợi mở lại.
+    fs::remove_file(root.join("collections/a/them.yaml")).unwrap();
+    workspace.reload().unwrap();
+    assert!(workspace.get("r1").unwrap().path.ends_with("a/them 2.yaml"));
 }
