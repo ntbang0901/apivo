@@ -46,6 +46,8 @@ export const test = base.extend<Fixtures>({
   },
   openApp: async ({ bridge, page, workspace: _ }, use) => {
     await use(async () => {
+      // Mã vào cửa nằm sau dấu thăng, nên đi thẳng tới đó lần nữa thì trang không tải lại.
+      await page.goto('about:blank');
       await page.goto(bridge.url);
       await page.getByRole('contentinfo').waitFor();
       return page;
