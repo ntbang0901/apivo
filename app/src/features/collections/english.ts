@@ -12,6 +12,7 @@ export const english: Dictionary = {
   'Lọc theo tên, URL, method, nhãn': 'Filter by name, URL, method, tag',
   'Chưa có collection': 'No collections yet',
   'Tạo collection': 'Create collection',
+  'Nhập từ Postman hay file khác': 'Import from Postman or another file',
   'Collection gom các request của cùng một API, và giữ xác thực, biến dùng chung.':
     'A collection groups the requests of one API and holds their shared auth and variables.',
   'Trạng thái': 'Status',

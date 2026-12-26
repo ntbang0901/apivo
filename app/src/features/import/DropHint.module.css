@@ -1,0 +1,19 @@
+.hint {
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+  padding: 24px 32px;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-3);
+  color: var(--text-2);
+}
+
+.hint svg {
+  color: var(--accent);
+}
+
+.hint strong {
+  color: var(--text);
+  font-size: var(--text-lg);
+}

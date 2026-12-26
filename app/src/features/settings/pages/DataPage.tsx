@@ -1,9 +1,10 @@
-import { FolderOpen, Trash2 } from 'lucide-react';
+import { ArrowRightLeft, FolderOpen, Trash2 } from 'lucide-react';
 import type { HistorySettings } from '@/engine/api';
 import { call } from '@/engine/client';
 import { attempt } from '@/features/parts/items';
 import { t } from '@/i18n';
 import { platform } from '@/platform';
+import { findCommand, runCommand } from '@/shell/registry';
 import { useSession } from '@/state/session';
 import { changeSettings, useSettings } from '@/state/settings';
 import { Button } from '@/ui/Button';
@@ -34,6 +35,18 @@ export function DataPage() {
   const open = (path: string) => attempt(t('Chưa mở được thư mục'), () => platform.reveal(path));
   return (
     <>
+      {findCommand('import.migrate') && (
+        <Group title={t('Dữ liệu từ app khác')}>
+          <Line
+            title={t('Chuyển từ Postman hay app khác')}
+            hint={t('Nhận cả file ZIP mà Postman gửi khi bạn xuất toàn bộ dữ liệu.')}
+          >
+            <Button icon={ArrowRightLeft} onClick={() => runCommand('import.migrate')}>
+              {t('Chuyển…')}
+            </Button>
+          </Line>
+        </Group>
+      )}
       <Group title={t('Lịch sử gửi')}>
         <SwitchLine>
           <Switch

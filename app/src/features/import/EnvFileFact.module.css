@@ -1,0 +1,23 @@
+.fact {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--text-2);
+}
+
+.icon {
+  flex: none;
+  color: var(--text-3);
+}
+
+.words {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.words code {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+}

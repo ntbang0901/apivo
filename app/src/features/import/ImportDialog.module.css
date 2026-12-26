@@ -1,0 +1,9 @@
+.blocked {
+  align-self: center;
+  color: var(--error);
+  font-size: var(--text-sm);
+}
+
+.last {
+  margin-left: auto;
+}

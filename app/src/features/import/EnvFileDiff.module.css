@@ -1,0 +1,46 @@
+.list {
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  list-style: none;
+}
+
+.change {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 8px;
+  align-items: center;
+  padding: 8px 12px;
+}
+
+.change + .change {
+  border-top: 1px solid var(--border);
+}
+
+.name,
+.values {
+  overflow-wrap: anywhere;
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+}
+
+.name {
+  font-weight: 600;
+}
+
+.values {
+  display: flex;
+  flex-direction: column;
+  grid-column: 1 / -1;
+  color: var(--text-2);
+}
+
+.values del {
+  color: var(--text-3);
+}
+
+.values ins {
+  color: var(--text);
+  text-decoration: none;
+}

@@ -1,0 +1,20 @@
+import { openDialog } from '@/ui/dialogs';
+import { ImportDialog } from './ImportDialog';
+import { addFiles, begin, type Page, useImport } from './state';
+
+export const isImportOpen = (): boolean => useImport.getState().id !== null;
+
+export function openImport(options: { place?: string; page?: Page } = {}): void {
+  if (isImportOpen()) return;
+  begin(options);
+  void openDialog<void>((close) => <ImportDialog close={close} />);
+}
+
+/** Mở lại danh sách những chỗ cần để ý của lần nhập vừa xong. */
+export const openReview = (): void => openImport({ page: 'done' });
+
+/** Thả file vào bất cứ đâu: mở hộp nhập nếu chưa mở, rồi đọc luôn. */
+export function takeFiles(data: DataTransfer): void {
+  openImport();
+  void addFiles(data);
+}

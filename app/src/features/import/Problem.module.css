@@ -1,0 +1,8 @@
+.problem {
+  overflow: hidden;
+  border-radius: var(--radius);
+}
+
+.at {
+  color: var(--text-2);
+}
