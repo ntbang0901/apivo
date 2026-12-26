@@ -38,6 +38,10 @@
   white-space: normal;
 }
 
+.table .cookie {
+  min-width: 240px;
+}
+
 .table tr:hover td {
   background: var(--surface-2);
 }
@@ -73,7 +77,6 @@
 }
 
 .cookie {
-  min-width: 220px;
   display: flex;
   align-items: flex-start;
   gap: 4px;
