@@ -144,7 +144,15 @@ pub fn looks_secret(name: &str, value: &str) -> bool {
         }
         after_lower = c.is_lowercase() || c.is_ascii_digit();
     }
-    words.iter().any(|word| WORDS.contains(&word.as_str())) || has_password(value)
+    // Nhiều tên viết liền không phân từ, như `clientsecret`.
+    let joined = |word: &String| {
+        let ends = ["secret", "password", "passwd", "token"];
+        ends.iter().any(|end| word.ends_with(end))
+    };
+    words
+        .iter()
+        .any(|word| WORDS.contains(&word.as_str()) || joined(word))
+        || has_password(value)
 }
 
 fn has_password(value: &str) -> bool {
@@ -248,6 +256,9 @@ mod tests {
             "APIKEY",
             "aws.credentials",
             "JWT",
+            "casclientsecret",
+            "dbpassword",
+            "refreshtoken",
         ] {
             assert!(looks_secret(name, "x"), "{name}");
         }
