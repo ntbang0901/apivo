@@ -307,7 +307,7 @@ impl Terminal {
                 let text = format!("{} script bỏ qua request này", self.style.mark(Mark::Skip));
                 self.line(Tone::Dim, &text);
             }
-            ItemOutcome::Preview(request) => {
+            ItemOutcome::Preview { request, .. } => {
                 self.line(Tone::Strong, "Chưa gửi, chỉ xem trước:");
                 let target = self.masks.url(&request.url.target());
                 let start = format!("{} {target} HTTP/1.1", request.method);
@@ -513,8 +513,7 @@ Chỗ hỏng
             Masks::new(Redactor::new()),
         );
         let item = sample::info("i", &[], "Thử");
-        let outcome = ItemOutcome::Preview(Box::new(sample::preview()));
-        let report = sample::report(&item, 0, serde_json::Value::Null, outcome);
+        let report = sample::report(&item, 0, serde_json::Value::Null, sample::preview());
         terminal.on(&Event::ItemFinished(Arc::new(report)));
         assert_eq!(
             shared.text(),

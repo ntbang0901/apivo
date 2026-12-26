@@ -1,0 +1,76 @@
+=== get
+wget --quiet --output-document=- --content-on-error \
+  'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82'
+=== headers
+wget --quiet --output-document=- --content-on-error \
+  --header='X-Tag: một, it'\''s "two"' \
+  --header='X-Empty: ' \
+  --header='Cookie: a=1' \
+  --header='Authorization: Bearer {{token}}' \
+  '{{base}}/users/{{id}}'
+=== json
+wget --quiet --output-document=- --content-on-error \
+  --method=POST \
+  --header='Content-Type: application/json' \
+  --body-data='{
+  "tên": "Bún '\''chả'\'' `Hà Nội` 🙂",
+  "giá": 9007199254740993,
+  "mẫu": "${a} #{b} %s \\ \n"
+}' \
+  'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82'
+=== form
+wget --quiet --output-document=- --content-on-error \
+  --method=POST \
+  --body-data='m%C3%B3n=ph%E1%BB%9F%20%26%20b%C3%BAn&m%C3%B3n=%40ch%C3%A8%3D1&kh%C3%B3a={{token}}&=' \
+  'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82'
+=== multipart
+wget --quiet --output-document=- --content-on-error \
+  --method=POST \
+  --header='Content-Type: multipart/form-data; boundary=----s1postForm8fK2pQx7Lz' \
+  --body-data=$'------s1postForm8fK2pQx7Lz\r\nContent-Disposition: form-data; name="tên"\r\n\r\nNguyễn; "An"\r\n------s1postForm8fK2pQx7Lz\r\nContent-Disposition: form-data; name="json"\r\nContent-Type: application/json\r\n\r\n{"a": 1}\r\n------s1postForm8fK2pQx7Lz--\r\n' \
+  'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82'
+--- FormFiles
+=== quotes in a file name
+wget --quiet --output-document=- --content-on-error \
+  --method=POST \
+  --header='Content-Type: multipart/form-data; boundary=----s1postForm8fK2pQx7Lz' \
+  --body-data=$'------s1postForm8fK2pQx7Lz--\r\n' \
+  'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82'
+--- FormFiles
+=== file
+wget --quiet --output-document=- --content-on-error \
+  --method=PUT \
+  --header='Content-Type: application/octet-stream' \
+  --body-file='dữ liệu/a.bin' \
+  'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82'
+=== login and limits
+wget --quiet --output-document=- --content-on-error \
+  --method=DELETE \
+  --user='an' \
+  --password='mật'\''khẩu' \
+  --auth-no-challenge \
+  --max-redirect=0 \
+  --timeout=1.5 \
+  --no-check-certificate \
+  'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82'
+--- Http2
+=== header letters
+wget --quiet --output-document=- --content-on-error \
+  --header='X-Tên: Phở {{món}}' \
+  --header='X-Hai: {{món}}' \
+  'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82'
+=== own method
+wget --quiet --output-document=- --content-on-error \
+  --method=PURGE \
+  --body-data='xin chào' \
+  'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82'
+=== login digest
+wget --quiet --output-document=- --content-on-error \
+  --user='an' \
+  --password='{{password}}' \
+  'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82'
+=== login ntlm
+wget --quiet --output-document=- --content-on-error \
+  --user='an' \
+  --password='{{password}}' \
+  'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82'

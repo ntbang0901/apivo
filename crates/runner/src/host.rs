@@ -200,7 +200,7 @@ impl Host for ScriptHost {
                 ItemOutcome::Answered(exchange) => Ok(Some(self.reply(&exchange))),
                 ItemOutcome::Failed(error) => Err(node_error::from_send(&error)),
                 ItemOutcome::NotSent(reason) => Err(plain(reason)),
-                ItemOutcome::Preview(_) => Err(plain(PREVIEWING)),
+                ItemOutcome::Preview { .. } => Err(plain(PREVIEWING)),
             },
             scopes: Scopes {
                 // Biến local của request kia, gồm cả biến truyền riêng cho nó, không lọt ra ngoài.

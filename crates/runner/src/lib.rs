@@ -25,11 +25,12 @@ mod settings;
 mod variables;
 mod view;
 
+pub use content_type::content_type;
 pub use event::{
     Delivery, Event, ItemOutcome, ItemReport, Listener, Reveal, ScriptCount, ScriptFailure,
     SendFailure, Source, TestReport, hops,
 };
-pub use files::{FileAccess, FileError};
+pub use files::{FileAccess, FileError, decode_base64};
 pub use options::{AwsSource, Limits, Retry, RunOptions, RunnerConfig};
 pub use plan::{ItemInfo, PlanError, Selection, count_requests, items};
 pub use redact::{MASK, Redactor};

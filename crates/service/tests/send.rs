@@ -427,6 +427,31 @@ async fn a_response_can_be_read_and_saved_as_it_came() {
     assert_eq!(fs::read(path).unwrap(), blob.bytes);
 }
 
+/// File ghi ra máy phải giống hệt file mà server nhận được.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_file_embedded_in_the_request_is_saved_as_it_is_sent() {
+    let server = Server::start();
+    let bench = Bench::new().await;
+    // Nội dung không phải base64 thì engine gửi nguyên chữ.
+    for (content, expected) in [("bsO0aSBkdW5n", "nôi dung"), ("chữ thường", "chữ thường")]
+    {
+        let part = json!({ "name": "f", "type": "file", "content": content, "fileName": "a.txt" });
+        let body = json!({ "type": "multipart", "parts": [part] });
+        let doc = draft(server.url("/f"), json!({ "method": "POST", "body": body }));
+        bench.send(json!({ "doc": doc })).await;
+        let sent = server.requests().pop().unwrap();
+        assert!(sent.text().contains(expected), "{}", sent.text());
+
+        let path = bench.root().join("ra.txt");
+        let params = json!({ "path": path, "content": content });
+        bench.call("request.saveFile", params).await;
+        assert_eq!(fs::read_to_string(&path).unwrap(), expected);
+    }
+    let nowhere = json!({ "path": bench.root().join("không có/a.txt"), "content": "eA==" });
+    let error = bench.fails("request.saveFile", nowhere).await;
+    assert!(error.message.contains("a.txt"), "{error:?}");
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn app_settings_reach_the_next_send() {
     let server = Server::start();

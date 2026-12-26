@@ -1,6 +1,7 @@
 //! Gửi một request đang soạn, kể cả khi chưa lưu.
 
 mod certificate;
+mod embedded;
 mod failure;
 mod owner;
 pub(crate) mod plan;
@@ -12,7 +13,7 @@ use std::sync::Arc;
 use s1post_core::Scopes;
 use s1post_local::now;
 use s1post_model::{Collection, Node, Settings};
-use s1post_runner::{ItemOutcome, RunOptions, RunOutcome, Selection};
+use s1post_runner::{ItemOutcome, ItemReport, RunOptions, RunOutcome, Selection};
 use s1post_store::{RequestDoc, new_id, settings_to_model};
 use serde::Deserialize;
 use ts_rs::TS;
@@ -27,11 +28,12 @@ use recorder::Recorder;
 use report::{Pair, PreviewHeader, PreviewView, SendReport, SendState};
 
 pub(crate) fn routes() -> Vec<Route> {
-    vec![
+    let own = vec![
         Route::new("request.send", send),
         Route::new("request.cancel", cancel),
         Route::new("request.preview", preview),
-    ]
+    ];
+    own.into_iter().chain(embedded::routes()).collect()
 }
 
 /// Request đang soạn và nơi nó lấy biến, xác thực, script.
@@ -96,7 +98,7 @@ async fn send(ctx: Ctx, params: SendParams) -> Result<SendReport, ApiError> {
 }
 
 impl Plan {
-    fn options(&self, settings: &AppSettings) -> RunOptions {
+    pub(crate) fn options(&self, settings: &AppSettings) -> RunOptions {
         let mut limits = network::limits(settings);
         if let Some(own) = self.timeout {
             limits.request = own;
@@ -163,22 +165,10 @@ async fn cancel(ctx: Ctx, params: CancelSend) -> Result<bool, ApiError> {
 /// Request sẽ được gửi đi, sau khi thay biến và thêm các header tự sinh. Không chạy script nào và
 /// không gọi mạng.
 async fn preview(ctx: Ctx, params: Compose) -> Result<PreviewView, ApiError> {
-    let settings = ctx.app.settings();
     let mut plan = Plan::new(&ctx, &params).await?;
     without_scripts(&mut plan.collection);
-    let runner = ctx.space()?.runner(&ctx.app)?;
     let redactor = plan.redactor();
-    let recorder = Arc::new(Recorder::new(ctx.clone(), None, &plan));
-    let options = RunOptions {
-        preview: true,
-        ..plan.options(&settings)
-    };
-    runner
-        .run(&plan.collection, options, recorder.clone())
-        .await?;
-    let item = recorder
-        .answer()
-        .ok_or_else(|| ApiError::internal("không xem trước được request"))?;
+    let item = rehearse(&ctx, &plan).await?;
     let hidden = |text: &String| redactor.text(text).into_owned();
     let warnings = item.warnings.iter().map(hidden).collect();
     let typed = |name: &str| {
@@ -186,7 +176,7 @@ async fn preview(ctx: Ctx, params: Compose) -> Result<PreviewView, ApiError> {
         rows.any(|row| row.name.trim().eq_ignore_ascii_case(name))
     };
     Ok(match &item.outcome {
-        ItemOutcome::Preview(request) => PreviewView {
+        ItemOutcome::Preview { request, .. } => PreviewView {
             method: request.method.clone(),
             url: request.url.to_string(),
             headers: Pair::sent(&request.headers, &redactor)
@@ -206,6 +196,22 @@ async fn preview(ctx: Ctx, params: Compose) -> Result<PreviewView, ApiError> {
             ..PreviewView::default()
         },
     })
+}
+
+/// Dựng và ký request của `plan` nhưng không gửi. Script trong đó, nếu còn, vẫn chạy.
+pub(crate) async fn rehearse(ctx: &Ctx, plan: &Plan) -> Result<Arc<ItemReport>, ApiError> {
+    let recorder = Arc::new(Recorder::new(ctx.clone(), None, plan));
+    let options = RunOptions {
+        preview: true,
+        ..plan.options(&ctx.app.settings())
+    };
+    let runner = ctx.space()?.runner(&ctx.app)?;
+    runner
+        .run(&plan.collection, options, recorder.clone())
+        .await?;
+    recorder
+        .answer()
+        .ok_or_else(|| ApiError::internal("không xem trước được request"))
 }
 
 fn without_scripts(collection: &mut Collection) {

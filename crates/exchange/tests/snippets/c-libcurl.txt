@@ -1,0 +1,314 @@
+=== get
+#include <stdio.h>
+#include <curl/curl.h>
+
+int main(void) {
+  CURL *curl = curl_easy_init();
+  curl_easy_setopt(curl, CURLOPT_URL, "https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82");
+  curl_easy_setopt(curl, CURLOPT_FOLLOWLOCATION, 1L);
+
+  CURLcode result = curl_easy_perform(curl);
+  if (result != CURLE_OK) {
+    fprintf(stderr, "%s\n", curl_easy_strerror(result));
+  }
+
+  curl_easy_cleanup(curl);
+  return (int)result;
+}
+=== headers
+#include <stdio.h>
+#include <curl/curl.h>
+
+int main(void) {
+  CURL *curl = curl_easy_init();
+  curl_easy_setopt(curl, CURLOPT_URL, "{{base}}/users/{{id}}");
+
+  struct curl_slist *headers = NULL;
+  headers = curl_slist_append(headers, "X-Tag: một");
+  headers = curl_slist_append(headers, "X-Tag: it's \"two\"");
+  headers = curl_slist_append(headers, "X-Empty;");
+  headers = curl_slist_append(headers, "Cookie: a=1");
+  headers = curl_slist_append(headers, "Authorization: Bearer {{token}}");
+  curl_easy_setopt(curl, CURLOPT_HTTPHEADER, headers);
+  curl_easy_setopt(curl, CURLOPT_FOLLOWLOCATION, 1L);
+
+  CURLcode result = curl_easy_perform(curl);
+  if (result != CURLE_OK) {
+    fprintf(stderr, "%s\n", curl_easy_strerror(result));
+  }
+
+  curl_slist_free_all(headers);
+  curl_easy_cleanup(curl);
+  return (int)result;
+}
+=== json
+#include <stdio.h>
+#include <curl/curl.h>
+
+int main(void) {
+  CURL *curl = curl_easy_init();
+  curl_easy_setopt(curl, CURLOPT_URL, "https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82");
+
+  struct curl_slist *headers = NULL;
+  headers = curl_slist_append(headers, "Content-Type: application/json");
+  curl_easy_setopt(curl, CURLOPT_HTTPHEADER, headers);
+
+  curl_easy_setopt(curl, CURLOPT_POSTFIELDS, "{\n"
+    "  \"tên\": \"Bún 'chả' `Hà Nội` 🙂\",\n"
+    "  \"giá\": 9007199254740993,\n"
+    "  \"mẫu\": \"${a} #{b} %s \\\\ \\n\"\n"
+    "}");
+  curl_easy_setopt(curl, CURLOPT_FOLLOWLOCATION, 1L);
+
+  CURLcode result = curl_easy_perform(curl);
+  if (result != CURLE_OK) {
+    fprintf(stderr, "%s\n", curl_easy_strerror(result));
+  }
+
+  curl_slist_free_all(headers);
+  curl_easy_cleanup(curl);
+  return (int)result;
+}
+=== form
+#include <stdio.h>
+#include <curl/curl.h>
+
+int main(void) {
+  CURL *curl = curl_easy_init();
+  curl_easy_setopt(curl, CURLOPT_URL, "https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82");
+
+  curl_easy_setopt(curl, CURLOPT_POSTFIELDS, "m%C3%B3n=ph%E1%BB%9F%20%26%20b%C3%BAn&m%C3%B3n=%40ch%C3%A8%3D1&kh%C3%B3a={{token}}&=");
+  curl_easy_setopt(curl, CURLOPT_FOLLOWLOCATION, 1L);
+
+  CURLcode result = curl_easy_perform(curl);
+  if (result != CURLE_OK) {
+    fprintf(stderr, "%s\n", curl_easy_strerror(result));
+  }
+
+  curl_easy_cleanup(curl);
+  return (int)result;
+}
+=== multipart
+#include <stdio.h>
+#include <curl/curl.h>
+
+int main(void) {
+  CURL *curl = curl_easy_init();
+  curl_easy_setopt(curl, CURLOPT_URL, "https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82");
+
+  curl_mime *form = curl_mime_init(curl);
+  curl_mimepart *part;
+  part = curl_mime_addpart(form);
+  curl_mime_name(part, "tên");
+  curl_mime_data(part, "Nguyễn; \"An\"", CURL_ZERO_TERMINATED);
+  part = curl_mime_addpart(form);
+  curl_mime_name(part, "json");
+  curl_mime_data(part, "{\"a\": 1}", CURL_ZERO_TERMINATED);
+  curl_mime_type(part, "application/json");
+  part = curl_mime_addpart(form);
+  curl_mime_name(part, "ảnh");
+  curl_mime_filedata(part, "ảnh/con mèo.png");
+  curl_mime_type(part, "image/png");
+  curl_easy_setopt(curl, CURLOPT_MIMEPOST, form);
+  curl_easy_setopt(curl, CURLOPT_FOLLOWLOCATION, 1L);
+
+  CURLcode result = curl_easy_perform(curl);
+  if (result != CURLE_OK) {
+    fprintf(stderr, "%s\n", curl_easy_strerror(result));
+  }
+
+  curl_mime_free(form);
+  curl_easy_cleanup(curl);
+  return (int)result;
+}
+=== quotes in a file name
+#include <stdio.h>
+#include <curl/curl.h>
+
+int main(void) {
+  CURL *curl = curl_easy_init();
+  curl_easy_setopt(curl, CURLOPT_URL, "https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82");
+
+  curl_mime *form = curl_mime_init(curl);
+  curl_mimepart *part;
+  part = curl_mime_addpart(form);
+  curl_mime_name(part, "file");
+  curl_mime_filedata(part, "a.png");
+  curl_mime_filename(part, "\"a\".png");
+  curl_mime_type(part, "image/png");
+  curl_easy_setopt(curl, CURLOPT_MIMEPOST, form);
+  curl_easy_setopt(curl, CURLOPT_FOLLOWLOCATION, 1L);
+
+  CURLcode result = curl_easy_perform(curl);
+  if (result != CURLE_OK) {
+    fprintf(stderr, "%s\n", curl_easy_strerror(result));
+  }
+
+  curl_mime_free(form);
+  curl_easy_cleanup(curl);
+  return (int)result;
+}
+=== file
+#include <stdio.h>
+#include <curl/curl.h>
+
+int main(void) {
+  CURL *curl = curl_easy_init();
+  curl_easy_setopt(curl, CURLOPT_CUSTOMREQUEST, "PUT");
+  curl_easy_setopt(curl, CURLOPT_URL, "https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82");
+
+  struct curl_slist *headers = NULL;
+  headers = curl_slist_append(headers, "Content-Type: application/octet-stream");
+  curl_easy_setopt(curl, CURLOPT_HTTPHEADER, headers);
+
+  FILE *file = fopen("dữ liệu/a.bin", "rb");
+  fseek(file, 0, SEEK_END);
+  curl_off_t size = ftell(file);
+  rewind(file);
+  curl_easy_setopt(curl, CURLOPT_POST, 1L);
+  curl_easy_setopt(curl, CURLOPT_READDATA, file);
+  curl_easy_setopt(curl, CURLOPT_POSTFIELDSIZE_LARGE, size);
+  curl_easy_setopt(curl, CURLOPT_FOLLOWLOCATION, 1L);
+
+  CURLcode result = curl_easy_perform(curl);
+  if (result != CURLE_OK) {
+    fprintf(stderr, "%s\n", curl_easy_strerror(result));
+  }
+
+  curl_slist_free_all(headers);
+  fclose(file);
+  curl_easy_cleanup(curl);
+  return (int)result;
+}
+=== login and limits
+#include <stdio.h>
+#include <curl/curl.h>
+
+int main(void) {
+  CURL *curl = curl_easy_init();
+  curl_easy_setopt(curl, CURLOPT_CUSTOMREQUEST, "DELETE");
+  curl_easy_setopt(curl, CURLOPT_URL, "https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82");
+  curl_easy_setopt(curl, CURLOPT_USERPWD, "an:mật'khẩu");
+  curl_easy_setopt(curl, CURLOPT_TIMEOUT_MS, 1500L);
+  curl_easy_setopt(curl, CURLOPT_SSL_VERIFYPEER, 0L);
+  curl_easy_setopt(curl, CURLOPT_SSL_VERIFYHOST, 0L);
+  curl_easy_setopt(curl, CURLOPT_HTTP_VERSION, CURL_HTTP_VERSION_2TLS);
+
+  CURLcode result = curl_easy_perform(curl);
+  if (result != CURLE_OK) {
+    fprintf(stderr, "%s\n", curl_easy_strerror(result));
+  }
+
+  curl_easy_cleanup(curl);
+  return (int)result;
+}
+=== header letters
+#include <stdio.h>
+#include <curl/curl.h>
+
+int main(void) {
+  CURL *curl = curl_easy_init();
+  curl_easy_setopt(curl, CURLOPT_URL, "https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82");
+
+  struct curl_slist *headers = NULL;
+  headers = curl_slist_append(headers, "X-Tên: Phở {{món}}");
+  headers = curl_slist_append(headers, "X-Hai: {{món}}");
+  curl_easy_setopt(curl, CURLOPT_HTTPHEADER, headers);
+  curl_easy_setopt(curl, CURLOPT_FOLLOWLOCATION, 1L);
+
+  CURLcode result = curl_easy_perform(curl);
+  if (result != CURLE_OK) {
+    fprintf(stderr, "%s\n", curl_easy_strerror(result));
+  }
+
+  curl_slist_free_all(headers);
+  curl_easy_cleanup(curl);
+  return (int)result;
+}
+=== own method
+#include <stdio.h>
+#include <curl/curl.h>
+
+int main(void) {
+  CURL *curl = curl_easy_init();
+  curl_easy_setopt(curl, CURLOPT_CUSTOMREQUEST, "PURGE");
+  curl_easy_setopt(curl, CURLOPT_URL, "https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82");
+
+  struct curl_slist *headers = NULL;
+  headers = curl_slist_append(headers, "Content-Type:");
+  curl_easy_setopt(curl, CURLOPT_HTTPHEADER, headers);
+
+  curl_easy_setopt(curl, CURLOPT_POSTFIELDS, "xin chào");
+  curl_easy_setopt(curl, CURLOPT_FOLLOWLOCATION, 1L);
+
+  CURLcode result = curl_easy_perform(curl);
+  if (result != CURLE_OK) {
+    fprintf(stderr, "%s\n", curl_easy_strerror(result));
+  }
+
+  curl_slist_free_all(headers);
+  curl_easy_cleanup(curl);
+  return (int)result;
+}
+=== login digest
+#include <stdio.h>
+#include <curl/curl.h>
+
+int main(void) {
+  CURL *curl = curl_easy_init();
+  curl_easy_setopt(curl, CURLOPT_URL, "https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82");
+  curl_easy_setopt(curl, CURLOPT_HTTPAUTH, CURLAUTH_DIGEST);
+  curl_easy_setopt(curl, CURLOPT_USERPWD, "an:{{password}}");
+  curl_easy_setopt(curl, CURLOPT_FOLLOWLOCATION, 1L);
+
+  CURLcode result = curl_easy_perform(curl);
+  if (result != CURLE_OK) {
+    fprintf(stderr, "%s\n", curl_easy_strerror(result));
+  }
+
+  curl_easy_cleanup(curl);
+  return (int)result;
+}
+=== login ntlm
+#include <stdio.h>
+#include <curl/curl.h>
+
+int main(void) {
+  CURL *curl = curl_easy_init();
+  curl_easy_setopt(curl, CURLOPT_URL, "https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82");
+  curl_easy_setopt(curl, CURLOPT_HTTPAUTH, CURLAUTH_NTLM);
+  curl_easy_setopt(curl, CURLOPT_USERPWD, "an:{{password}}");
+  curl_easy_setopt(curl, CURLOPT_FOLLOWLOCATION, 1L);
+
+  CURLcode result = curl_easy_perform(curl);
+  if (result != CURLE_OK) {
+    fprintf(stderr, "%s\n", curl_easy_strerror(result));
+  }
+
+  curl_easy_cleanup(curl);
+  return (int)result;
+}
+=== login awsv4
+#include <stdio.h>
+#include <curl/curl.h>
+
+int main(void) {
+  CURL *curl = curl_easy_init();
+  curl_easy_setopt(curl, CURLOPT_URL, "https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82");
+  curl_easy_setopt(curl, CURLOPT_AWS_SIGV4, "aws:amz:ap-southeast-1:s3");
+  curl_easy_setopt(curl, CURLOPT_USERPWD, "{{access}}:{{secret}}");
+
+  struct curl_slist *headers = NULL;
+  headers = curl_slist_append(headers, "X-Amz-Security-Token: {{session}}");
+  curl_easy_setopt(curl, CURLOPT_HTTPHEADER, headers);
+  curl_easy_setopt(curl, CURLOPT_FOLLOWLOCATION, 1L);
+
+  CURLcode result = curl_easy_perform(curl);
+  if (result != CURLE_OK) {
+    fprintf(stderr, "%s\n", curl_easy_strerror(result));
+  }
+
+  curl_slist_free_all(headers);
+  curl_easy_cleanup(curl);
+  return (int)result;
+}

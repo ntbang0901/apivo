@@ -1,0 +1,129 @@
+=== get
+const unirest = require('unirest');
+
+unirest('GET', 'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82')
+  .end((response) => {
+    if (response.error) throw response.error;
+    console.log(response.raw_body);
+  });
+=== headers
+const unirest = require('unirest');
+
+unirest('GET', '{{base}}/users/{{id}}')
+  .headers({
+    'X-Tag': 'một, it\'s "two"',
+    'X-Empty': '',
+    'Cookie': 'a=1',
+    'Authorization': 'Bearer {{token}}'
+  })
+  .end((response) => {
+    if (response.error) throw response.error;
+    console.log(response.raw_body);
+  });
+--- HeaderLetters
+=== json
+const unirest = require('unirest');
+
+unirest('POST', 'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82')
+  .headers({
+    'Content-Type': 'application/json'
+  })
+  .send(`{
+  "tên": "Bún 'chả' \`Hà Nội\` 🙂",
+  "giá": 9007199254740993,
+  "mẫu": "\${a} #{b} %s \\\\ \\n"
+}`)
+  .end((response) => {
+    if (response.error) throw response.error;
+    console.log(response.raw_body);
+  });
+=== form
+const unirest = require('unirest');
+
+unirest('POST', 'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82')
+  .headers({
+    'Content-Type': 'application/x-www-form-urlencoded'
+  })
+  .send('m%C3%B3n=ph%E1%BB%9F%20%26%20b%C3%BAn&m%C3%B3n=%40ch%C3%A8%3D1&kh%C3%B3a={{token}}&=')
+  .end((response) => {
+    if (response.error) throw response.error;
+    console.log(response.raw_body);
+  });
+=== multipart
+const unirest = require('unirest');
+
+unirest('POST', 'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82')
+  .field('tên', 'Nguyễn; "An"')
+  .field('json', '{"a": 1}')
+  .attach('ảnh', 'ảnh/con mèo.png', { filename: 'con mèo.png', contentType: 'image/png' })
+  .end((response) => {
+    if (response.error) throw response.error;
+    console.log(response.raw_body);
+  });
+--- TextPartType
+=== quotes in a file name
+const unirest = require('unirest');
+
+unirest('POST', 'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82')
+  .attach('file', 'a.png', { filename: '%22a%22.png', contentType: 'image/png' })
+  .end((response) => {
+    if (response.error) throw response.error;
+    console.log(response.raw_body);
+  });
+=== file
+const unirest = require('unirest');
+const fs = require('fs');
+
+unirest('PUT', 'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82')
+  .headers({
+    'Content-Type': 'application/octet-stream'
+  })
+  .send(fs.readFileSync('dữ liệu/a.bin'))
+  .end((response) => {
+    if (response.error) throw response.error;
+    console.log(response.raw_body);
+  });
+=== login and limits
+const unirest = require('unirest');
+
+unirest('DELETE', 'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82')
+  .auth({ user: 'an', pass: 'mật\'khẩu' })
+  .followRedirect(false)
+  .timeout(1500)
+  .strictSSL(false)
+  .end((response) => {
+    if (response.error) throw response.error;
+    console.log(response.raw_body);
+  });
+--- Http2
+=== header letters
+const unirest = require('unirest');
+
+unirest('GET', 'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82')
+  .headers({
+    'X-Tên': 'Phở {{món}}',
+    'X-Hai': '{{món}}'
+  })
+  .end((response) => {
+    if (response.error) throw response.error;
+    console.log(response.raw_body);
+  });
+--- HeaderLetters
+=== own method
+const unirest = require('unirest');
+
+unirest('PURGE', 'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82')
+  .send('xin chào')
+  .end((response) => {
+    if (response.error) throw response.error;
+    console.log(response.raw_body);
+  });
+=== login digest
+const unirest = require('unirest');
+
+unirest('GET', 'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82')
+  .auth({ user: 'an', pass: '{{password}}', sendImmediately: false })
+  .end((response) => {
+    if (response.error) throw response.error;
+    console.log(response.raw_body);
+  });

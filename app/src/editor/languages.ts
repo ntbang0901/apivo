@@ -1,10 +1,15 @@
+import type { StreamParser } from '@codemirror/language';
 import type { Extension } from '@codemirror/state';
 
-export type CodeLanguage =
-  'json' | 'xml' | 'html' | 'javascript' | 'css' | 'graphql' | 'markdown' | 'yaml' | 'sql' | 'text';
+/** Bộ tô màu đời cũ của CodeMirror: đọc từng dòng, không dựng cây cú pháp. */
+const stream = async (parser: Promise<StreamParser<unknown>>): Promise<Extension> => {
+  const { StreamLanguage } = await import('@codemirror/language');
+  return StreamLanguage.define(await parser);
+};
+const clike = () => import('@codemirror/legacy-modes/mode/clike');
 
 /** Mỗi ngôn ngữ chỉ được tải khi có người dùng tới. */
-const LOADERS: Record<CodeLanguage, () => Promise<Extension>> = {
+const LOADERS = {
   json: async () => (await import('@codemirror/lang-json')).json(),
   xml: async () => (await import('@codemirror/lang-xml')).xml(),
   html: async () => (await import('@codemirror/lang-html')).html(),
@@ -14,8 +19,32 @@ const LOADERS: Record<CodeLanguage, () => Promise<Extension>> = {
   markdown: async () => (await import('@codemirror/lang-markdown')).markdown(),
   yaml: async () => (await import('@codemirror/lang-yaml')).yaml(),
   sql: async () => (await import('@codemirror/lang-sql')).sql(),
+  shell: () => stream(import('@codemirror/legacy-modes/mode/shell').then((mode) => mode.shell)),
+  http: () => stream(import('@codemirror/legacy-modes/mode/http').then((mode) => mode.http)),
+  c: () => stream(clike().then((mode) => mode.c)),
+  csharp: () => stream(clike().then((mode) => mode.csharp)),
+  dart: () => stream(clike().then((mode) => mode.dart)),
+  java: () => stream(clike().then((mode) => mode.java)),
+  kotlin: () => stream(clike().then((mode) => mode.kotlin)),
+  objectivec: () => stream(clike().then((mode) => mode.objectiveC)),
+  php: () => stream(import('./php').then((mode) => mode.php)),
+  go: () => stream(import('@codemirror/legacy-modes/mode/go').then((mode) => mode.go)),
+  ocaml: () => stream(import('@codemirror/legacy-modes/mode/mllike').then((mode) => mode.oCaml)),
+  powershell: () =>
+    stream(import('@codemirror/legacy-modes/mode/powershell').then((mode) => mode.powerShell)),
+  python: () => stream(import('@codemirror/legacy-modes/mode/python').then((mode) => mode.python)),
+  r: () => stream(import('@codemirror/legacy-modes/mode/r').then((mode) => mode.r)),
+  ruby: () => stream(import('@codemirror/legacy-modes/mode/ruby').then((mode) => mode.ruby)),
+  rust: () => stream(import('@codemirror/legacy-modes/mode/rust').then((mode) => mode.rust)),
+  swift: () => stream(import('@codemirror/legacy-modes/mode/swift').then((mode) => mode.swift)),
   text: async () => [],
-};
+} satisfies Record<string, () => Promise<Extension>>;
+
+export type CodeLanguage = keyof typeof LOADERS;
+
+/** Tên do phần ruột đặt có thể mới hơn giao diện, khi đó để chữ trơn. */
+export const languageNamed = (name: string): CodeLanguage =>
+  Object.hasOwn(LOADERS, name) ? (name as CodeLanguage) : 'text';
 
 const loaded = new Map<CodeLanguage, Extension>([['text', []]]);
 

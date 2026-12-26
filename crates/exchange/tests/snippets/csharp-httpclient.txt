@@ -1,0 +1,302 @@
+=== get
+using System;
+using System.Net.Http;
+using System.Threading.Tasks;
+
+class Program
+{
+    static async Task Main()
+    {
+        using var client = new HttpClient();
+
+        using var request = new HttpRequestMessage(new HttpMethod("GET"), "https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82");
+
+        using var response = await client.SendAsync(request);
+        Console.WriteLine(await response.Content.ReadAsStringAsync());
+    }
+}
+=== headers
+using System;
+using System.Net.Http;
+using System.Threading.Tasks;
+
+class Program
+{
+    static async Task Main()
+    {
+        using var client = new HttpClient();
+
+        using var request = new HttpRequestMessage(new HttpMethod("GET"), "{{base}}/users/{{id}}");
+        request.Headers.TryAddWithoutValidation("X-Tag", "một");
+        request.Headers.TryAddWithoutValidation("X-Tag", "it's \"two\"");
+        request.Headers.TryAddWithoutValidation("X-Empty", "");
+        request.Headers.TryAddWithoutValidation("Cookie", "a=1");
+        request.Headers.TryAddWithoutValidation("Authorization", "Bearer {{token}}");
+
+        using var response = await client.SendAsync(request);
+        Console.WriteLine(await response.Content.ReadAsStringAsync());
+    }
+}
+--- HeaderLetters
+=== json
+using System;
+using System.Net.Http;
+using System.Net.Http.Headers;
+using System.Threading.Tasks;
+
+class Program
+{
+    static async Task Main()
+    {
+        using var client = new HttpClient();
+
+        using var request = new HttpRequestMessage(new HttpMethod("POST"), "https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82");
+
+        var content = new StringContent(@"{
+  ""tên"": ""Bún 'chả' `Hà Nội` 🙂"",
+  ""giá"": 9007199254740993,
+  ""mẫu"": ""${a} #{b} %s \\ \n""
+}");
+        content.Headers.ContentType = MediaTypeHeaderValue.Parse("application/json");
+        request.Content = content;
+
+        using var response = await client.SendAsync(request);
+        Console.WriteLine(await response.Content.ReadAsStringAsync());
+    }
+}
+=== form
+using System;
+using System.Collections.Generic;
+using System.Net.Http;
+using System.Threading.Tasks;
+
+class Program
+{
+    static async Task Main()
+    {
+        using var client = new HttpClient();
+
+        using var request = new HttpRequestMessage(new HttpMethod("POST"), "https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82");
+
+        var content = new FormUrlEncodedContent(new[]
+        {
+            new KeyValuePair<string, string>("món", "phở & bún"),
+            new KeyValuePair<string, string>("món", "@chè=1"),
+            new KeyValuePair<string, string>("khóa", "{{token}}"),
+            new KeyValuePair<string, string>("", ""),
+        });
+        request.Content = content;
+
+        using var response = await client.SendAsync(request);
+        Console.WriteLine(await response.Content.ReadAsStringAsync());
+    }
+}
+=== multipart
+using System;
+using System.IO;
+using System.Net.Http;
+using System.Net.Http.Headers;
+using System.Text;
+using System.Threading.Tasks;
+
+class Program
+{
+    static async Task Main()
+    {
+        using var client = new HttpClient();
+
+        using var request = new HttpRequestMessage(new HttpMethod("POST"), "https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82");
+
+        var form = new MemoryStream();
+        form.Write(Encoding.UTF8.GetBytes("------s1postForm8fK2pQx7Lz\r\n" +
+            "Content-Disposition: form-data; name=\"tên\"\r\n" +
+            "\r\n" +
+            "Nguyễn; \"An\"\r\n" +
+            "------s1postForm8fK2pQx7Lz\r\n" +
+            "Content-Disposition: form-data; name=\"json\"\r\n" +
+            "Content-Type: application/json\r\n" +
+            "\r\n" +
+            "{\"a\": 1}\r\n" +
+            "------s1postForm8fK2pQx7Lz\r\n" +
+            "Content-Disposition: form-data; name=\"ảnh\"; filename=\"con mèo.png\"\r\n" +
+            "Content-Type: image/png\r\n" +
+            "\r\n"));
+        form.Write(File.ReadAllBytes("ảnh/con mèo.png"));
+        form.Write(Encoding.UTF8.GetBytes("\r\n" +
+            "------s1postForm8fK2pQx7Lz--\r\n"));
+        var content = new ByteArrayContent(form.ToArray());
+        content.Headers.ContentType = MediaTypeHeaderValue.Parse("multipart/form-data; boundary=----s1postForm8fK2pQx7Lz");
+        request.Content = content;
+
+        using var response = await client.SendAsync(request);
+        Console.WriteLine(await response.Content.ReadAsStringAsync());
+    }
+}
+=== quotes in a file name
+using System;
+using System.IO;
+using System.Net.Http;
+using System.Net.Http.Headers;
+using System.Text;
+using System.Threading.Tasks;
+
+class Program
+{
+    static async Task Main()
+    {
+        using var client = new HttpClient();
+
+        using var request = new HttpRequestMessage(new HttpMethod("POST"), "https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82");
+
+        var form = new MemoryStream();
+        form.Write(Encoding.UTF8.GetBytes("------s1postForm8fK2pQx7Lz\r\n" +
+            "Content-Disposition: form-data; name=\"file\"; filename=\"%22a%22.png\"\r\n" +
+            "Content-Type: image/png\r\n" +
+            "\r\n"));
+        form.Write(File.ReadAllBytes("a.png"));
+        form.Write(Encoding.UTF8.GetBytes("\r\n" +
+            "------s1postForm8fK2pQx7Lz--\r\n"));
+        var content = new ByteArrayContent(form.ToArray());
+        content.Headers.ContentType = MediaTypeHeaderValue.Parse("multipart/form-data; boundary=----s1postForm8fK2pQx7Lz");
+        request.Content = content;
+
+        using var response = await client.SendAsync(request);
+        Console.WriteLine(await response.Content.ReadAsStringAsync());
+    }
+}
+=== file
+using System;
+using System.IO;
+using System.Net.Http;
+using System.Net.Http.Headers;
+using System.Threading.Tasks;
+
+class Program
+{
+    static async Task Main()
+    {
+        using var client = new HttpClient();
+
+        using var request = new HttpRequestMessage(new HttpMethod("PUT"), "https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82");
+
+        var content = new ByteArrayContent(File.ReadAllBytes("dữ liệu/a.bin"));
+        content.Headers.ContentType = MediaTypeHeaderValue.Parse("application/octet-stream");
+        request.Content = content;
+
+        using var response = await client.SendAsync(request);
+        Console.WriteLine(await response.Content.ReadAsStringAsync());
+    }
+}
+=== login and limits
+using System;
+using System.Net;
+using System.Net.Http;
+using System.Net.Http.Headers;
+using System.Text;
+using System.Threading.Tasks;
+
+class Program
+{
+    static async Task Main()
+    {
+        var handler = new HttpClientHandler
+        {
+            AllowAutoRedirect = false,
+            ServerCertificateCustomValidationCallback = HttpClientHandler.DangerousAcceptAnyServerCertificateValidator,
+        };
+        using var client = new HttpClient(handler);
+        client.Timeout = TimeSpan.FromMilliseconds(1500);
+
+        using var request = new HttpRequestMessage(new HttpMethod("DELETE"), "https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82");
+        request.Version = HttpVersion.Version20;
+        request.Headers.Authorization = new AuthenticationHeaderValue("Basic", Convert.ToBase64String(Encoding.UTF8.GetBytes("an:mật'khẩu")));
+
+        using var response = await client.SendAsync(request);
+        Console.WriteLine(await response.Content.ReadAsStringAsync());
+    }
+}
+=== header letters
+using System;
+using System.Net.Http;
+using System.Threading.Tasks;
+
+class Program
+{
+    static async Task Main()
+    {
+        using var client = new HttpClient();
+
+        using var request = new HttpRequestMessage(new HttpMethod("GET"), "https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82");
+        request.Headers.TryAddWithoutValidation("X-Tên", "Phở {{món}}");
+        request.Headers.TryAddWithoutValidation("X-Hai", "{{món}}");
+
+        using var response = await client.SendAsync(request);
+        Console.WriteLine(await response.Content.ReadAsStringAsync());
+    }
+}
+--- HeaderLetters
+=== own method
+using System;
+using System.Net.Http;
+using System.Threading.Tasks;
+
+class Program
+{
+    static async Task Main()
+    {
+        using var client = new HttpClient();
+
+        using var request = new HttpRequestMessage(new HttpMethod("PURGE"), "https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82");
+
+        var content = new StringContent("xin chào");
+        content.Headers.ContentType = null;
+        request.Content = content;
+
+        using var response = await client.SendAsync(request);
+        Console.WriteLine(await response.Content.ReadAsStringAsync());
+    }
+}
+=== login digest
+using System;
+using System.Net;
+using System.Net.Http;
+using System.Threading.Tasks;
+
+class Program
+{
+    static async Task Main()
+    {
+        var handler = new HttpClientHandler
+        {
+            Credentials = new NetworkCredential("an", "{{password}}", ""),
+        };
+        using var client = new HttpClient(handler);
+
+        using var request = new HttpRequestMessage(new HttpMethod("GET"), "https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82");
+
+        using var response = await client.SendAsync(request);
+        Console.WriteLine(await response.Content.ReadAsStringAsync());
+    }
+}
+=== login ntlm
+using System;
+using System.Net;
+using System.Net.Http;
+using System.Threading.Tasks;
+
+class Program
+{
+    static async Task Main()
+    {
+        var handler = new HttpClientHandler
+        {
+            Credentials = new NetworkCredential("an", "{{password}}", ""),
+        };
+        using var client = new HttpClient(handler);
+
+        using var request = new HttpRequestMessage(new HttpMethod("GET"), "https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82");
+
+        using var response = await client.SendAsync(request);
+        Console.WriteLine(await response.Content.ReadAsStringAsync());
+    }
+}

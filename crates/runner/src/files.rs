@@ -75,7 +75,7 @@ impl FileAccess {
 
 /// Đọc dễ dãi như Node: bỏ khoảng trắng, nhận cả bảng chữ dùng cho URL và không đòi dấu `=`.
 /// `None` khi có ký tự không thuộc base64.
-pub(crate) fn decode_base64(text: &str) -> Option<Vec<u8>> {
+pub fn decode_base64(text: &str) -> Option<Vec<u8>> {
     const LENIENT: GeneralPurposeConfig = GeneralPurposeConfig::new()
         .with_decode_allow_trailing_bits(true)
         .with_decode_padding_mode(DecodePaddingMode::Indifferent);

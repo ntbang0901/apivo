@@ -1,0 +1,155 @@
+=== get
+require 'net/http'
+
+uri = URI('https://api.example.com/t%C3%ACm?q=a%20b&x%5B%5D=1&t=%F0%9F%99%82')
+http = Net::HTTP.new(uri.host, uri.port)
+http.use_ssl = uri.scheme == 'https'
+
+request = Net::HTTP::Get.new(uri)
+
+response = http.request(request)
+puts response.body
+--- Redirects
+=== headers
+require 'net/http'
+
+uri = URI('{{base}}/users/{{id}}')
+http = Net::HTTP.new(uri.host, uri.port)
+http.use_ssl = uri.scheme == 'https'
+
+request = Net::HTTP::Get.new(uri)
+request['X-Tag'] = 'một'
+request.add_field('X-Tag', 'it\'s "two"')
+request['X-Empty'] = ''
+request['Cookie'] = 'a=1'
+request['Authorization'] = 'Bearer {{token}}'
+
+response = http.request(request)
+puts response.body
+--- Redirects
+=== json
+require 'net/http'
+
+uri = URI('https://api.example.com/t%C3%ACm?q=a%20b&x%5B%5D=1&t=%F0%9F%99%82')
+http = Net::HTTP.new(uri.host, uri.port)
+http.use_ssl = uri.scheme == 'https'
+
+request = Net::HTTP::Post.new(uri)
+request['Content-Type'] = 'application/json'
+request.body = '{
+  "tên": "Bún \'chả\' `Hà Nội` 🙂",
+  "giá": 9007199254740993,
+  "mẫu": "${a} #{b} %s \\\\ \\n"
+}'
+
+response = http.request(request)
+puts response.body
+--- Redirects
+=== form
+require 'net/http'
+
+uri = URI('https://api.example.com/t%C3%ACm?q=a%20b&x%5B%5D=1&t=%F0%9F%99%82')
+http = Net::HTTP.new(uri.host, uri.port)
+http.use_ssl = uri.scheme == 'https'
+
+request = Net::HTTP::Post.new(uri)
+request.set_form_data([
+  ['món', 'phở & bún'],
+  ['món', '@chè=1'],
+  ['khóa', '{{token}}'],
+  ['', '']
+])
+
+response = http.request(request)
+puts response.body
+--- Redirects
+=== multipart
+require 'net/http'
+
+uri = URI('https://api.example.com/t%C3%ACm?q=a%20b&x%5B%5D=1&t=%F0%9F%99%82')
+http = Net::HTTP.new(uri.host, uri.port)
+http.use_ssl = uri.scheme == 'https'
+
+request = Net::HTTP::Post.new(uri)
+request.set_form([
+  ['tên', 'Nguyễn; "An"'],
+  ['json', '{"a": 1}'],
+  ['ảnh', File.open('ảnh/con mèo.png', 'rb'), { filename: 'con mèo.png', content_type: 'image/png' }]
+], 'multipart/form-data')
+
+response = http.request(request)
+puts response.body
+--- Redirects
+--- TextPartType
+=== quotes in a file name
+require 'net/http'
+
+uri = URI('https://api.example.com/t%C3%ACm?q=a%20b&x%5B%5D=1&t=%F0%9F%99%82')
+http = Net::HTTP.new(uri.host, uri.port)
+http.use_ssl = uri.scheme == 'https'
+
+request = Net::HTTP::Post.new(uri)
+request.set_form([
+  ['file', File.open('a.png', 'rb'), { filename: '"a".png', content_type: 'image/png' }]
+], 'multipart/form-data')
+
+response = http.request(request)
+puts response.body
+--- Redirects
+=== file
+require 'net/http'
+
+uri = URI('https://api.example.com/t%C3%ACm?q=a%20b&x%5B%5D=1&t=%F0%9F%99%82')
+http = Net::HTTP.new(uri.host, uri.port)
+http.use_ssl = uri.scheme == 'https'
+
+request = Net::HTTP::Put.new(uri)
+request['Content-Type'] = 'application/octet-stream'
+request.body = File.binread('dữ liệu/a.bin')
+
+response = http.request(request)
+puts response.body
+--- Redirects
+=== login and limits
+require 'net/http'
+
+uri = URI('https://api.example.com/t%C3%ACm?q=a%20b&x%5B%5D=1&t=%F0%9F%99%82')
+http = Net::HTTP.new(uri.host, uri.port)
+http.use_ssl = uri.scheme == 'https'
+http.verify_mode = OpenSSL::SSL::VERIFY_NONE
+http.open_timeout = 1.5
+http.read_timeout = 1.5
+
+request = Net::HTTP::Delete.new(uri)
+request.basic_auth('an', 'mật\'khẩu')
+
+response = http.request(request)
+puts response.body
+--- Http2
+=== header letters
+require 'net/http'
+
+uri = URI('https://api.example.com/t%C3%ACm?q=a%20b&x%5B%5D=1&t=%F0%9F%99%82')
+http = Net::HTTP.new(uri.host, uri.port)
+http.use_ssl = uri.scheme == 'https'
+
+request = Net::HTTP::Get.new(uri)
+request['X-Tên'] = 'Phở {{món}}'
+request['X-Hai'] = '{{món}}'
+
+response = http.request(request)
+puts response.body
+--- Redirects
+=== own method
+require 'net/http'
+
+uri = URI('https://api.example.com/t%C3%ACm?q=a%20b&x%5B%5D=1&t=%F0%9F%99%82')
+http = Net::HTTP.new(uri.host, uri.port)
+http.use_ssl = uri.scheme == 'https'
+
+request = Net::HTTPGenericRequest.new('PURGE', true, true, uri)
+request.body = 'xin chào'
+
+response = http.request(request)
+puts response.body
+--- Redirects

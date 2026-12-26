@@ -18,7 +18,9 @@ export const TooltipProvider = Base.Provider;
 export function Tooltip({ content, shortcut, side = 'bottom', hoverOnly, children }: Props) {
   if (!content) return children;
   return (
+    // Nhãn mở ra khi nút nhận tiêu điểm, có thể đè lên nút bên dưới: phải để cú bấm đi xuyên qua.
     <Base.Root
+      disableHoverablePopup
       onOpenChange={(_, details) => {
         if (hoverOnly && details.reason === 'trigger-focus') details.cancel();
       }}

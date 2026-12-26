@@ -524,12 +524,39 @@ async fn a_preview_builds_everything_but_sends_nothing() {
     options.preview = true;
     let ran = run_with(config(), collection(&[request]), options).await;
     assert_eq!(server.trail(), "");
-    let ItemOutcome::Preview(request) = &ran.reports()[0].outcome else {
+    let ItemOutcome::Preview { request, .. } = &ran.reports()[0].outcome else {
         panic!("{:?}", ran.reports()[0].outcome);
     };
     assert_eq!(request.url.to_string(), server.url("/7"));
     assert_eq!(request.headers.get("Authorization"), Some("Basic dTpw"));
     assert!(ran.console().is_empty(), "{:?}", ran.console());
+}
+
+/// Chữ ký có thể nằm ngay trong URL, nên ai muốn dựng lại request thì cần bản chưa ký.
+#[tokio::test]
+async fn a_preview_also_gives_the_request_before_signing() {
+    let server = Server::start();
+    let before = before(
+        "pm.environment.set('id', 'một 1'); \
+         pm.environment.set('host', pm.environment.get('base').slice('http://'.length));",
+    );
+    let key = json!({"type": "apikey", "apikey": [
+        {"key": "in", "value": "query"}, {"key": "key", "value": "k"}, {"key": "value", "value": "v"},
+    ]});
+    let item = with(scripted("A", "", &[before]), "auth", key);
+    let item = with(item, "url", json!("{{host}}/a?b={{id}}"));
+    let mut options = options(&server);
+    options.preview = true;
+    let ran = run_with(config(), collection(&[item]), options).await;
+    let ItemOutcome::Preview { request, unsigned } = &ran.reports()[0].outcome else {
+        panic!("{:?}", ran.reports()[0].outcome);
+    };
+    assert_eq!(
+        request.url.to_string(),
+        server.url("/a?b=m%E1%BB%99t%201&k=v")
+    );
+    assert_eq!(unsigned.url.text(), format!("{}/a?b=một 1", server.host()));
+    assert_eq!(unsigned.url.protocol, None);
 }
 
 #[tokio::test]

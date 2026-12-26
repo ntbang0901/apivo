@@ -1,0 +1,141 @@
+=== get
+library(httr)
+
+response <- VERB(
+  "GET",
+  "https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82"
+)
+cat(content(response, "text", encoding = "UTF-8"))
+=== headers
+library(httr)
+
+response <- VERB(
+  "GET",
+  "{{base}}/users/{{id}}",
+  add_headers(.headers = c(
+    "X-Tag" = "một, it's \"two\"",
+    "X-Empty" = "",
+    "Cookie" = "a=1",
+    "Authorization" = "Bearer {{token}}"
+  ))
+)
+cat(content(response, "text", encoding = "UTF-8"))
+--- EmptyHeader
+=== json
+library(httr)
+
+response <- VERB(
+  "POST",
+  "https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82",
+  add_headers(.headers = c(
+    "Content-Type" = "application/json"
+  )),
+  body = "{
+  \"tên\": \"Bún 'chả' `Hà Nội` 🙂\",
+  \"giá\": 9007199254740993,
+  \"mẫu\": \"${a} #{b} %s \\\\ \\n\"
+}"
+)
+cat(content(response, "text", encoding = "UTF-8"))
+=== form
+library(httr)
+
+response <- VERB(
+  "POST",
+  "https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82",
+  add_headers(.headers = c(
+    "Content-Type" = "application/x-www-form-urlencoded"
+  )),
+  body = "m%C3%B3n=ph%E1%BB%9F%20%26%20b%C3%BAn&m%C3%B3n=%40ch%C3%A8%3D1&kh%C3%B3a={{token}}&="
+)
+cat(content(response, "text", encoding = "UTF-8"))
+=== multipart
+library(httr)
+
+response <- VERB(
+  "POST",
+  "https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82",
+  body = list(
+    "tên" = "Nguyễn; \"An\"",
+    "json" = curl::form_data("{\"a\": 1}", type = "application/json"),
+    "ảnh" = curl::form_file("ảnh/con mèo.png", type = "image/png", name = "con mèo.png")
+  ),
+  encode = "multipart"
+)
+cat(content(response, "text", encoding = "UTF-8"))
+=== quotes in a file name
+library(httr)
+
+response <- VERB(
+  "POST",
+  "https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82",
+  body = list(
+    "file" = curl::form_file("a.png", type = "image/png", name = "\"a\".png")
+  ),
+  encode = "multipart"
+)
+cat(content(response, "text", encoding = "UTF-8"))
+=== file
+library(httr)
+
+response <- VERB(
+  "PUT",
+  "https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82",
+  add_headers(.headers = c(
+    "Content-Type" = "application/octet-stream"
+  )),
+  body = upload_file("dữ liệu/a.bin")
+)
+cat(content(response, "text", encoding = "UTF-8"))
+=== login and limits
+library(httr)
+
+response <- VERB(
+  "DELETE",
+  "https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82",
+  authenticate("an", "mật'khẩu", "basic"),
+  config(followlocation = 0L),
+  timeout(1.5),
+  config(ssl_verifypeer = 0L, ssl_verifyhost = 0L),
+  config(http_version = 4)
+)
+cat(content(response, "text", encoding = "UTF-8"))
+=== header letters
+library(httr)
+
+response <- VERB(
+  "GET",
+  "https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82",
+  add_headers(.headers = c(
+    "X-Tên" = "Phở {{món}}",
+    "X-Hai" = "{{món}}"
+  ))
+)
+cat(content(response, "text", encoding = "UTF-8"))
+=== own method
+library(httr)
+
+response <- VERB(
+  "PURGE",
+  "https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82",
+  body = "xin chào"
+)
+cat(content(response, "text", encoding = "UTF-8"))
+=== login digest
+library(httr)
+
+response <- VERB(
+  "GET",
+  "https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82",
+  authenticate("an", "{{password}}", "digest")
+)
+cat(content(response, "text", encoding = "UTF-8"))
+=== login ntlm
+library(httr)
+
+response <- VERB(
+  "GET",
+  "https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82",
+  authenticate("an", "{{password}}", "ntlm")
+)
+cat(content(response, "text", encoding = "UTF-8"))

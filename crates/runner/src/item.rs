@@ -193,7 +193,10 @@ impl Work<'_> {
             let (request, problem) = self.session.seal(&draft, signer.as_mut());
             problem.into_iter().for_each(|text| self.warn(text));
             self.request = view::request(&def, Some((&request.url, &request.headers)));
-            return ItemOutcome::Preview(Box::new(request));
+            return ItemOutcome::Preview {
+                request: Box::new(request),
+                unsigned: Box::new(def),
+            };
         }
         let info = &self.step.info;
         let sent = self

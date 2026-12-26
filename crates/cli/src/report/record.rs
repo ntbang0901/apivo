@@ -87,7 +87,7 @@ pub fn item(record: &ItemRecord, masks: &Masks, longest: Option<usize>) -> Value
         "result": match report.outcome {
             _ if report.failed() => "failed",
             ItemOutcome::Skipped => "skipped",
-            ItemOutcome::Preview(_) => "preview",
+            ItemOutcome::Preview { .. } => "preview",
             _ => "passed",
         },
         "error": report.error(),
@@ -99,7 +99,7 @@ pub fn item(record: &ItemRecord, masks: &Masks, longest: Option<usize>) -> Value
     });
     view = masks.value(view);
     // Các phần dưới đây tự che lấy, vì header và ô của form phải che theo tên của chúng.
-    if let ItemOutcome::Preview(request) = &report.outcome {
+    if let ItemOutcome::Preview { request, .. } = &report.outcome {
         view["preview"] = json!({
             "method": masks.text(&request.method),
             "url": masks.url(&request.url.to_string()),
@@ -411,9 +411,8 @@ mod tests {
     #[test]
     fn a_preview_carries_the_request() {
         let info = sample::info("i", &[], "Thử");
-        let outcome = ItemOutcome::Preview(Box::new(sample::preview()));
         let record = ItemRecord {
-            report: sample::report(&info, 0, Value::Null, outcome).into(),
+            report: sample::report(&info, 0, Value::Null, sample::preview()).into(),
             console: vec![],
             traffic: vec![],
         };

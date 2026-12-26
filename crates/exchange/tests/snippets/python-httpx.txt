@@ -1,0 +1,149 @@
+=== get
+import httpx
+
+response = httpx.request(
+    'GET',
+    'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82',
+    follow_redirects=True,
+    timeout=None
+)
+print(response.text)
+=== headers
+import httpx
+
+response = httpx.request(
+    'GET',
+    '{{base}}/users/{{id}}',
+    headers=[
+        ('X-Tag', 'một'.encode()),
+        ('X-Tag', 'it\'s "two"'),
+        ('X-Empty', ''),
+        ('Cookie', 'a=1'),
+        ('Authorization', 'Bearer {{token}}')
+    ],
+    follow_redirects=True,
+    timeout=None
+)
+print(response.text)
+=== json
+import httpx
+
+response = httpx.request(
+    'POST',
+    'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82',
+    headers=[
+        ('Content-Type', 'application/json')
+    ],
+    content=(
+        '{\n'
+        '  "tên": "Bún \'chả\' `Hà Nội` 🙂",\n'
+        '  "giá": 9007199254740993,\n'
+        '  "mẫu": "${a} #{b} %s \\\\ \\n"\n'
+        '}'
+    ).encode(),
+    follow_redirects=True,
+    timeout=None
+)
+print(response.text)
+=== form
+import httpx
+
+response = httpx.request(
+    'POST',
+    'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82',
+    headers=[
+        ('Content-Type', 'application/x-www-form-urlencoded')
+    ],
+    content='m%C3%B3n=ph%E1%BB%9F%20%26%20b%C3%BAn&m%C3%B3n=%40ch%C3%A8%3D1&kh%C3%B3a={{token}}&='.encode(),
+    follow_redirects=True,
+    timeout=None
+)
+print(response.text)
+=== multipart
+import httpx
+
+response = httpx.request(
+    'POST',
+    'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82',
+    files=[
+        ('tên', (None, 'Nguyễn; "An"')),
+        ('json', (None, '{"a": 1}', 'application/json')),
+        ('ảnh', ('con mèo.png', open('ảnh/con mèo.png', 'rb'), 'image/png'))
+    ],
+    follow_redirects=True,
+    timeout=None
+)
+print(response.text)
+=== quotes in a file name
+import httpx
+
+response = httpx.request(
+    'POST',
+    'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82',
+    files=[
+        ('file', ('"a".png', open('a.png', 'rb'), 'image/png'))
+    ],
+    follow_redirects=True,
+    timeout=None
+)
+print(response.text)
+=== file
+import httpx
+
+response = httpx.request(
+    'PUT',
+    'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82',
+    headers=[
+        ('Content-Type', 'application/octet-stream')
+    ],
+    content=open('dữ liệu/a.bin', 'rb').read(),
+    follow_redirects=True,
+    timeout=None
+)
+print(response.text)
+=== login and limits
+import httpx
+
+client = httpx.Client(http2=True, follow_redirects=False, timeout=1.5, verify=False)
+response = client.request(
+    'DELETE',
+    'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82',
+    auth=('an', 'mật\'khẩu')
+)
+print(response.text)
+=== header letters
+import httpx
+
+response = httpx.request(
+    'GET',
+    'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82',
+    headers=[
+        ('X-Tên', 'Phở {{món}}'.encode()),
+        ('X-Hai', '{{món}}'.encode())
+    ],
+    follow_redirects=True,
+    timeout=None
+)
+print(response.text)
+=== own method
+import httpx
+
+response = httpx.request(
+    'PURGE',
+    'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82',
+    content='xin chào'.encode(),
+    follow_redirects=True,
+    timeout=None
+)
+print(response.text)
+=== login digest
+import httpx
+
+response = httpx.request(
+    'GET',
+    'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82',
+    auth=httpx.DigestAuth('an', '{{password}}'),
+    follow_redirects=True,
+    timeout=None
+)
+print(response.text)

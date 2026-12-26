@@ -90,7 +90,7 @@ const LIKE_POSTMAN: &[(&str, &str)] = &[
 ];
 
 /// Kiểu nội dung đoán theo đuôi file.
-pub(crate) fn content_type(path: &Path) -> String {
+pub fn content_type(path: &Path) -> String {
     let extension = path
         .extension()
         .unwrap_or_default()

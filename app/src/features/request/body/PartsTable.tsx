@@ -1,4 +1,4 @@
-import { File as FileIcon, FolderOpen, X } from 'lucide-react';
+import { Download, File as FileIcon, FolderOpen, X } from 'lucide-react';
 import { useRef } from 'react';
 import { PlacedInput, useRevealMark } from '@/editor/place';
 import { useRows } from '@/editor/rows';
@@ -13,6 +13,7 @@ import { blankPart } from '@/state/blank';
 import { IconButton } from '@/ui/Button';
 import { Select } from '@/ui/Select';
 import { partsAsText } from './bulkParts';
+import { saveEmbedded } from './embedded';
 import { fileName } from './files';
 import styles from './PartsTable.module.css';
 import { usePickFiles } from './pick';
@@ -161,6 +162,9 @@ function Files({ part, place, onChange }: FilesProps) {
           title={t('Nội dung file nằm ngay trong collection, không đọc từ máy')}
           place={`${place}/fileName`}
           size={sizeOfBase64(content)}
+          onSave={() => {
+            void saveEmbedded(fileName(part.fileName) || fileName(part.name) || 'file', content);
+          }}
           onRemove={() => onChange({ content: '' })}
         />
       )}
@@ -190,10 +194,11 @@ interface ChosenProps {
   title: string;
   place: string;
   size?: number;
+  onSave?: () => void;
   onRemove: () => void;
 }
 
-function Chosen({ name, title, place, size, onRemove }: ChosenProps) {
+function Chosen({ name, title, place, size, onSave, onRemove }: ChosenProps) {
   const box = useRef<HTMLSpanElement>(null);
   useRevealMark(place, box);
   return (
@@ -201,6 +206,16 @@ function Chosen({ name, title, place, size, onRemove }: ChosenProps) {
       <FileIcon size={12} aria-hidden />
       <span className={styles.fileName}>{name}</span>
       {size !== undefined && <span className={styles.size}>{formatBytes(size)}</span>}
+      {onSave && (
+        <button
+          type="button"
+          title={t('Lưu file ra máy')}
+          aria-label={t('Lưu file {name} ra máy', { name })}
+          onClick={onSave}
+        >
+          <Download size={11} aria-hidden />
+        </button>
+      )}
       <button type="button" aria-label={t('Bỏ file {name}', { name })} onClick={onRemove}>
         <X size={11} aria-hidden />
       </button>

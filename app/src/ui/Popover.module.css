@@ -1,0 +1,24 @@
+.positioner {
+  z-index: var(--z-popup);
+}
+
+.popup {
+  width: 300px;
+  max-width: var(--available-width);
+  max-height: var(--available-height);
+  padding: 12px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-2);
+}
+
+.popup:focus-visible {
+  outline: none;
+}
+
+.title {
+  margin-bottom: 12px;
+  font-weight: 600;
+}

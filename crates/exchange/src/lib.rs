@@ -10,6 +10,7 @@ mod format;
 mod option;
 mod own;
 mod postman;
+pub mod snippet;
 #[cfg(test)]
 mod testing;
 mod text;

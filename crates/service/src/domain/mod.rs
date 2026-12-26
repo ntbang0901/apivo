@@ -13,6 +13,7 @@ pub(crate) mod preferences;
 pub(crate) mod request;
 pub(crate) mod response;
 pub(crate) mod search;
+pub(crate) mod snippet;
 pub(crate) mod suggest;
 pub(crate) mod template;
 pub(crate) mod terminal;
@@ -38,6 +39,7 @@ pub(crate) fn routes() -> Vec<Route> {
         request::routes(),
         response::routes(),
         search::routes(),
+        snippet::routes(),
         suggest::routes(),
         template::routes(),
         terminal::routes(),

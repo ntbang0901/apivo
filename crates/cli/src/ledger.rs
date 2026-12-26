@@ -233,7 +233,7 @@ impl Results {
                 .requests
                 .add((index as usize) < report.send_failures.len());
         }
-        stats.previews += u64::from(matches!(report.outcome, ItemOutcome::Preview(_)));
+        stats.previews += u64::from(matches!(report.outcome, ItemOutcome::Preview { .. }));
         if let Some(exchange) = report.exchange() {
             stats.times.add(exchange.total_time());
         }

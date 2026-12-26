@@ -79,6 +79,10 @@ export const english: Dictionary = {
   'Bỏ file {name}': 'Remove file {name}',
   'Chưa chọn file': 'No file chosen',
   'Không tên': 'Untitled',
+  'Lưu file {name} ra máy': 'Save file {name} to this computer',
+  'Lưu file ra máy': 'Save the file to this computer',
+  'Đã lưu file': 'File saved',
+  'Chưa lưu được file': "Couldn't save the file",
   'Nội dung file nằm ngay trong collection, không đọc từ máy':
     "The file's content is stored in the collection, not read from this computer",
   'gửi với tên {name}': 'sent as {name}',

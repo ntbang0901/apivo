@@ -333,7 +333,7 @@ impl SendReport {
                 report.state = SendState::NotSent;
                 report.error = Some(Failure::not_sent(&redactor.text(reason)));
             }
-            ItemOutcome::Skipped | ItemOutcome::Preview(_) => report.state = SendState::Skipped,
+            ItemOutcome::Skipped | ItemOutcome::Preview { .. } => report.state = SendState::Skipped,
         }
         report
     }

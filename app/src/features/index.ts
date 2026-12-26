@@ -12,6 +12,7 @@ import { english } from './parts/english';
 import { request } from './request';
 import { search } from './search';
 import { settings } from './settings';
+import { snippets } from './snippets';
 import { templates } from './templates';
 import { terminal } from './terminal';
 import { trash } from './trash';
@@ -33,6 +34,7 @@ export const FEATURES: Feature[] = [
   importing,
   console,
   terminal,
+  snippets,
   info,
   jump,
   trash,

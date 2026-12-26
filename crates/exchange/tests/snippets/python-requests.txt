@@ -1,0 +1,134 @@
+=== get
+import requests
+
+response = requests.request(
+    'GET',
+    'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82'
+)
+print(response.text)
+=== headers
+import requests
+
+response = requests.request(
+    'GET',
+    '{{base}}/users/{{id}}',
+    headers={
+        'X-Tag': 'một, it\'s "two"'.encode(),
+        'X-Empty': '',
+        'Cookie': 'a=1',
+        'Authorization': 'Bearer {{token}}'
+    }
+)
+print(response.text)
+=== json
+import requests
+
+response = requests.request(
+    'POST',
+    'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82',
+    headers={
+        'Content-Type': 'application/json'
+    },
+    data=(
+        '{\n'
+        '  "tên": "Bún \'chả\' `Hà Nội` 🙂",\n'
+        '  "giá": 9007199254740993,\n'
+        '  "mẫu": "${a} #{b} %s \\\\ \\n"\n'
+        '}'
+    ).encode()
+)
+print(response.text)
+=== form
+import requests
+
+response = requests.request(
+    'POST',
+    'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82',
+    data=[
+        ('món', 'phở & bún'),
+        ('món', '@chè=1'),
+        ('khóa', '{{token}}'),
+        ('', '')
+    ]
+)
+print(response.text)
+=== multipart
+import requests
+
+response = requests.request(
+    'POST',
+    'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82',
+    files=[
+        ('tên', (None, 'Nguyễn; "An"')),
+        ('json', (None, '{"a": 1}', 'application/json')),
+        ('ảnh', ('con mèo.png', open('ảnh/con mèo.png', 'rb'), 'image/png'))
+    ]
+)
+print(response.text)
+=== quotes in a file name
+import requests
+
+response = requests.request(
+    'POST',
+    'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82',
+    files=[
+        ('file', ('"a".png', open('a.png', 'rb'), 'image/png'))
+    ]
+)
+print(response.text)
+=== file
+import requests
+
+response = requests.request(
+    'PUT',
+    'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82',
+    headers={
+        'Content-Type': 'application/octet-stream'
+    },
+    data=open('dữ liệu/a.bin', 'rb')
+)
+print(response.text)
+=== login and limits
+import requests
+
+response = requests.request(
+    'DELETE',
+    'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82',
+    auth=('an', 'mật\'khẩu'.encode()),
+    allow_redirects=False,
+    timeout=1.5,
+    verify=False
+)
+print(response.text)
+--- Http2
+=== header letters
+import requests
+
+response = requests.request(
+    'GET',
+    'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82',
+    headers={
+        'X-Tên': 'Phở {{món}}'.encode(),
+        'X-Hai': '{{món}}'.encode()
+    }
+)
+print(response.text)
+=== own method
+import requests
+
+response = requests.request(
+    'PURGE',
+    'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82',
+    data='xin chào'.encode()
+)
+print(response.text)
+=== login digest
+import requests
+from requests.auth import HTTPDigestAuth
+
+response = requests.request(
+    'GET',
+    'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82',
+    auth=HTTPDigestAuth('an', '{{password}}')
+)
+print(response.text)

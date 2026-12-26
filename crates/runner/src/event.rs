@@ -5,6 +5,7 @@ use std::{
 
 use s1post_core::{Auth, Exchange, Hop, Request, Scopes, Variable};
 use s1post_http::SendError;
+use s1post_model::RequestDef;
 use s1post_script::{LogLevel, Phase, ScriptError, TestResult, TestStatus, Visualizer};
 use serde_json::Value;
 
@@ -134,8 +135,11 @@ pub enum ItemOutcome {
     NotSent(String),
     Failed(Arc<SendError>),
     Answered(Arc<Exchange>),
-    /// Request sẽ được gửi, khi chạy ở chế độ xem trước.
-    Preview(Box<Request>),
+    /// Chế độ xem trước: request sẽ được gửi, và chính nó lúc đã thay biến mà chưa ký.
+    Preview {
+        request: Box<Request>,
+        unsigned: Box<RequestDef>,
+    },
 }
 
 #[derive(Clone, Debug)]
@@ -181,7 +185,7 @@ impl ItemReport {
         match &self.outcome {
             ItemOutcome::NotSent(reason) => Some(reason.clone()),
             ItemOutcome::Failed(error) => Some(error.to_string()),
-            ItemOutcome::Skipped | ItemOutcome::Answered(_) | ItemOutcome::Preview(_) => None,
+            ItemOutcome::Skipped | ItemOutcome::Answered(_) | ItemOutcome::Preview { .. } => None,
         }
     }
 

@@ -1,0 +1,385 @@
+=== get
+package main
+
+import (
+	"fmt"
+	"io"
+	"log"
+	"net/http"
+)
+
+func main() {
+	request, err := http.NewRequest("GET", "https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82", nil)
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	client := &http.Client{}
+	response, err := client.Do(request)
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer response.Body.Close()
+
+	data, err := io.ReadAll(response.Body)
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Println(string(data))
+}
+=== headers
+package main
+
+import (
+	"fmt"
+	"io"
+	"log"
+	"net/http"
+)
+
+func main() {
+	request, err := http.NewRequest("GET", "{{base}}/users/{{id}}", nil)
+	if err != nil {
+		log.Fatal(err)
+	}
+	request.Header.Add("X-Tag", "một")
+	request.Header.Add("X-Tag", "it's \"two\"")
+	request.Header.Add("X-Empty", "")
+	request.Header.Add("Cookie", "a=1")
+	request.Header.Add("Authorization", "Bearer {{token}}")
+
+	client := &http.Client{}
+	response, err := client.Do(request)
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer response.Body.Close()
+
+	data, err := io.ReadAll(response.Body)
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Println(string(data))
+}
+=== json
+package main
+
+import (
+	"fmt"
+	"io"
+	"log"
+	"net/http"
+	"strings"
+)
+
+func main() {
+	body := strings.NewReader("{\n  \"tên\": \"Bún 'chả' `Hà Nội` 🙂\",\n  \"giá\": 9007199254740993,\n  \"mẫu\": \"${a} #{b} %s \\\\ \\n\"\n}")
+
+	request, err := http.NewRequest("POST", "https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82", body)
+	if err != nil {
+		log.Fatal(err)
+	}
+	request.Header.Add("Content-Type", "application/json")
+
+	client := &http.Client{}
+	response, err := client.Do(request)
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer response.Body.Close()
+
+	data, err := io.ReadAll(response.Body)
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Println(string(data))
+}
+=== form
+package main
+
+import (
+	"fmt"
+	"io"
+	"log"
+	"net/http"
+	"net/url"
+	"strings"
+)
+
+func main() {
+	form := url.Values{}
+	form.Add("món", "phở & bún")
+	form.Add("món", "@chè=1")
+	form.Add("khóa", "{{token}}")
+	form.Add("", "")
+
+	request, err := http.NewRequest("POST", "https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82", strings.NewReader(form.Encode()))
+	if err != nil {
+		log.Fatal(err)
+	}
+	request.Header.Add("Content-Type", "application/x-www-form-urlencoded")
+
+	client := &http.Client{}
+	response, err := client.Do(request)
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer response.Body.Close()
+
+	data, err := io.ReadAll(response.Body)
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Println(string(data))
+}
+=== multipart
+package main
+
+import (
+	"bytes"
+	"fmt"
+	"io"
+	"log"
+	"mime/multipart"
+	"net/http"
+	"net/textproto"
+	"os"
+)
+
+func main() {
+	body := &bytes.Buffer{}
+	form := multipart.NewWriter(body)
+	form.WriteField("tên", "Nguyễn; \"An\"")
+	{
+		part, err := form.CreatePart(textproto.MIMEHeader{
+			"Content-Disposition": {"form-data; name=\"json\""},
+			"Content-Type": {"application/json"},
+		})
+		if err != nil {
+			log.Fatal(err)
+		}
+		io.WriteString(part, "{\"a\": 1}")
+	}
+	{
+		part, err := form.CreatePart(textproto.MIMEHeader{
+			"Content-Disposition": {"form-data; name=\"ảnh\"; filename=\"con mèo.png\""},
+			"Content-Type": {"image/png"},
+		})
+		if err != nil {
+			log.Fatal(err)
+		}
+		file, err := os.ReadFile("ảnh/con mèo.png")
+		if err != nil {
+			log.Fatal(err)
+		}
+		part.Write(file)
+	}
+	form.Close()
+
+	request, err := http.NewRequest("POST", "https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82", body)
+	if err != nil {
+		log.Fatal(err)
+	}
+	request.Header.Set("Content-Type", form.FormDataContentType())
+
+	client := &http.Client{}
+	response, err := client.Do(request)
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer response.Body.Close()
+
+	data, err := io.ReadAll(response.Body)
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Println(string(data))
+}
+=== quotes in a file name
+package main
+
+import (
+	"bytes"
+	"fmt"
+	"io"
+	"log"
+	"mime/multipart"
+	"net/http"
+	"net/textproto"
+	"os"
+)
+
+func main() {
+	body := &bytes.Buffer{}
+	form := multipart.NewWriter(body)
+	{
+		part, err := form.CreatePart(textproto.MIMEHeader{
+			"Content-Disposition": {"form-data; name=\"file\"; filename=\"%22a%22.png\""},
+			"Content-Type": {"image/png"},
+		})
+		if err != nil {
+			log.Fatal(err)
+		}
+		file, err := os.ReadFile("a.png")
+		if err != nil {
+			log.Fatal(err)
+		}
+		part.Write(file)
+	}
+	form.Close()
+
+	request, err := http.NewRequest("POST", "https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82", body)
+	if err != nil {
+		log.Fatal(err)
+	}
+	request.Header.Set("Content-Type", form.FormDataContentType())
+
+	client := &http.Client{}
+	response, err := client.Do(request)
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer response.Body.Close()
+
+	data, err := io.ReadAll(response.Body)
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Println(string(data))
+}
+=== file
+package main
+
+import (
+	"bytes"
+	"fmt"
+	"io"
+	"log"
+	"net/http"
+	"os"
+)
+
+func main() {
+	file, err := os.ReadFile("dữ liệu/a.bin")
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	request, err := http.NewRequest("PUT", "https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82", bytes.NewReader(file))
+	if err != nil {
+		log.Fatal(err)
+	}
+	request.Header.Add("Content-Type", "application/octet-stream")
+
+	client := &http.Client{}
+	response, err := client.Do(request)
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer response.Body.Close()
+
+	data, err := io.ReadAll(response.Body)
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Println(string(data))
+}
+=== login and limits
+package main
+
+import (
+	"crypto/tls"
+	"fmt"
+	"io"
+	"log"
+	"net/http"
+	"time"
+)
+
+func main() {
+	request, err := http.NewRequest("DELETE", "https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82", nil)
+	if err != nil {
+		log.Fatal(err)
+	}
+	request.SetBasicAuth("an", "mật'khẩu")
+
+	client := &http.Client{
+		Timeout: 1500 * time.Millisecond,
+		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+		Transport: &http.Transport{TLSClientConfig: &tls.Config{InsecureSkipVerify: true}, ForceAttemptHTTP2: true},
+	}
+	response, err := client.Do(request)
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer response.Body.Close()
+
+	data, err := io.ReadAll(response.Body)
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Println(string(data))
+}
+=== header letters
+package main
+
+import (
+	"fmt"
+	"io"
+	"log"
+	"net/http"
+)
+
+func main() {
+	request, err := http.NewRequest("GET", "https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82", nil)
+	if err != nil {
+		log.Fatal(err)
+	}
+	request.Header.Add("X-Tên", "Phở {{món}}")
+	request.Header.Add("X-Hai", "{{món}}")
+
+	client := &http.Client{}
+	response, err := client.Do(request)
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer response.Body.Close()
+
+	data, err := io.ReadAll(response.Body)
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Println(string(data))
+}
+=== own method
+package main
+
+import (
+	"fmt"
+	"io"
+	"log"
+	"net/http"
+	"strings"
+)
+
+func main() {
+	body := strings.NewReader("xin chào")
+
+	request, err := http.NewRequest("PURGE", "https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82", body)
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	client := &http.Client{}
+	response, err := client.Do(request)
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer response.Body.Close()
+
+	data, err := io.ReadAll(response.Body)
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Println(string(data))
+}

@@ -11,7 +11,7 @@ use s1post_core::{
     SentRequest, Timings, Variable, WireUrl,
 };
 use s1post_http::{HttpError, SendError};
-use s1post_model::{Collection, UrlDef};
+use s1post_model::{Collection, RequestDef, UrlDef};
 use s1post_runner::{
     Event, ItemInfo, ItemOutcome, ItemReport, Listener, RunEnd, ScriptCount, ScriptFailure, Source,
     TestReport,
@@ -336,12 +336,16 @@ pub fn run_record() -> RunRecord {
 }
 
 /// Request ở dạng gửi đi, cho chế độ xem trước.
-pub fn preview() -> Request {
-    Request {
+pub fn preview() -> ItemOutcome {
+    let request = Request {
         method: "POST".to_owned(),
         url: url("http://shop.test/a?x=1"),
         headers: Headers::from_iter([("Content-Type", "application/json")]),
         body: Body::from(r#"{"a":1}"#),
+    };
+    ItemOutcome::Preview {
+        request: request.into(),
+        unsigned: RequestDef::default().into(),
     }
 }
 

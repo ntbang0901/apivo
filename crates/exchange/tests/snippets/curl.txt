@@ -1,0 +1,62 @@
+=== get
+curl --location --globoff 'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82'
+=== headers
+curl --location --globoff '{{base}}/users/{{id}}' \
+  --header 'X-Tag: một' \
+  --header 'X-Tag: it'\''s "two"' \
+  --header 'X-Empty;' \
+  --header 'Cookie: a=1' \
+  --header 'Authorization: Bearer {{token}}'
+=== json
+curl --location --globoff 'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82' \
+  --header 'Content-Type: application/json' \
+  --data-raw '{
+  "tên": "Bún '\''chả'\'' `Hà Nội` 🙂",
+  "giá": 9007199254740993,
+  "mẫu": "${a} #{b} %s \\ \n"
+}'
+=== form
+curl --location --globoff 'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82' \
+  --data-urlencode 'm%C3%B3n=phở & bún' \
+  --data-urlencode 'm%C3%B3n=@chè=1' \
+  --data-urlencode 'kh%C3%B3a={{token}}' \
+  --data-raw '='
+=== multipart
+curl --location --globoff 'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82' \
+  --form-string 'tên=Nguyễn; "An"' \
+  --form 'json="{\"a\": 1}";type=application/json' \
+  --form 'ảnh=@"ảnh/con mèo.png";type=image/png'
+=== quotes in a file name
+curl --location --globoff 'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82' \
+  --form 'file=@"a.png";type=image/png;filename="\"a\".png"'
+=== file
+curl --location --request PUT --globoff 'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82' \
+  --header 'Content-Type: application/octet-stream' \
+  --data-binary '@dữ liệu/a.bin'
+=== login and limits
+curl --request DELETE --globoff 'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82' \
+  --user 'an:mật'\''khẩu' \
+  --max-time 1.5 \
+  --insecure \
+  --http2
+=== header letters
+curl --location --globoff 'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82' \
+  --header 'X-Tên: Phở {{món}}' \
+  --header 'X-Hai: {{món}}'
+=== own method
+curl --location --request PURGE --globoff 'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82' \
+  --header 'Content-Type:' \
+  --data-raw 'xin chào'
+=== login digest
+curl --location --globoff 'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82' \
+  --digest \
+  --user 'an:{{password}}'
+=== login ntlm
+curl --location --globoff 'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82' \
+  --ntlm \
+  --user 'an:{{password}}'
+=== login awsv4
+curl --location --globoff 'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82' \
+  --aws-sigv4 'aws:amz:ap-southeast-1:s3' \
+  --user '{{access}}:{{secret}}' \
+  --header 'X-Amz-Security-Token: {{session}}'

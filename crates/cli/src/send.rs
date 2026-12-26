@@ -106,7 +106,7 @@ pub async fn send(args: SendArgs) -> Result<u8> {
             view["result"] = "failed".into();
         }
         print(format!("{view}\n").as_bytes())
-    } else if let ItemOutcome::Preview(_) = record.report.outcome {
+    } else if let ItemOutcome::Preview { .. } = record.report.outcome {
         attempts.take().iter().for_each(|event| screen.on(event));
         let style = Style::choose(&args.display, io::stdout().is_terminal());
         let page = Terminal::new(Box::new(io::stdout()), style, false, masks.clone());

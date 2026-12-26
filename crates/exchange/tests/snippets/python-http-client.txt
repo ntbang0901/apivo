@@ -1,0 +1,155 @@
+=== get
+import http.client
+
+connection = http.client.HTTPSConnection('api.example.com')
+connection.request('GET', '/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82')
+response = connection.getresponse()
+print(response.read().decode())
+--- Redirects
+=== headers
+import http.client
+
+connection = http.client.HTTPSConnection('{{base}}')
+headers = {
+    'X-Tag': 'một, it\'s "two"'.encode(),
+    'X-Empty': '',
+    'Cookie': 'a=1',
+    'Authorization': 'Bearer {{token}}'
+}
+connection.request('GET', '/users/{{id}}', headers=headers)
+response = connection.getresponse()
+print(response.read().decode())
+--- Redirects
+=== json
+import http.client
+
+connection = http.client.HTTPSConnection('api.example.com')
+body = (
+    '{\n'
+    '  "tên": "Bún \'chả\' `Hà Nội` 🙂",\n'
+    '  "giá": 9007199254740993,\n'
+    '  "mẫu": "${a} #{b} %s \\\\ \\n"\n'
+    '}'
+).encode()
+headers = {
+    'Content-Type': 'application/json'
+}
+connection.request('POST', '/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82', body, headers=headers)
+response = connection.getresponse()
+print(response.read().decode())
+--- Redirects
+=== form
+import http.client
+
+connection = http.client.HTTPSConnection('api.example.com')
+body = 'm%C3%B3n=ph%E1%BB%9F%20%26%20b%C3%BAn&m%C3%B3n=%40ch%C3%A8%3D1&kh%C3%B3a={{token}}&='.encode()
+headers = {
+    'Content-Type': 'application/x-www-form-urlencoded'
+}
+connection.request('POST', '/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82', body, headers=headers)
+response = connection.getresponse()
+print(response.read().decode())
+--- Redirects
+=== multipart
+import http.client
+
+connection = http.client.HTTPSConnection('api.example.com')
+body = b''.join([
+    (
+        '------s1postForm8fK2pQx7Lz\r\n'
+        'Content-Disposition: form-data; name="tên"\r\n'
+        '\r\n'
+        'Nguyễn; "An"\r\n'
+        '------s1postForm8fK2pQx7Lz\r\n'
+        'Content-Disposition: form-data; name="json"\r\n'
+        'Content-Type: application/json\r\n'
+        '\r\n'
+        '{"a": 1}\r\n'
+        '------s1postForm8fK2pQx7Lz\r\n'
+        'Content-Disposition: form-data; name="ảnh"; filename="con mèo.png"\r\n'
+        'Content-Type: image/png\r\n'
+        '\r\n'
+    ).encode(),
+    open('ảnh/con mèo.png', 'rb').read(),
+    (
+        '\r\n'
+        '------s1postForm8fK2pQx7Lz--\r\n'
+    ).encode()
+])
+headers = {
+    'Content-Type': 'multipart/form-data; boundary=----s1postForm8fK2pQx7Lz'
+}
+connection.request('POST', '/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82', body, headers=headers)
+response = connection.getresponse()
+print(response.read().decode())
+--- Redirects
+=== quotes in a file name
+import http.client
+
+connection = http.client.HTTPSConnection('api.example.com')
+body = b''.join([
+    (
+        '------s1postForm8fK2pQx7Lz\r\n'
+        'Content-Disposition: form-data; name="file"; filename="%22a%22.png"\r\n'
+        'Content-Type: image/png\r\n'
+        '\r\n'
+    ).encode(),
+    open('a.png', 'rb').read(),
+    (
+        '\r\n'
+        '------s1postForm8fK2pQx7Lz--\r\n'
+    ).encode()
+])
+headers = {
+    'Content-Type': 'multipart/form-data; boundary=----s1postForm8fK2pQx7Lz'
+}
+connection.request('POST', '/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82', body, headers=headers)
+response = connection.getresponse()
+print(response.read().decode())
+--- Redirects
+=== file
+import http.client
+
+connection = http.client.HTTPSConnection('api.example.com')
+body = open('dữ liệu/a.bin', 'rb').read()
+headers = {
+    'Content-Type': 'application/octet-stream'
+}
+connection.request('PUT', '/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82', body, headers=headers)
+response = connection.getresponse()
+print(response.read().decode())
+--- Redirects
+=== login and limits
+import base64
+import http.client
+import ssl
+
+connection = http.client.HTTPSConnection('api.example.com', timeout=1.5, context=ssl._create_unverified_context())
+headers = {
+    'Authorization': 'Basic ' + base64.b64encode('an:mật\'khẩu'.encode()).decode()
+}
+connection.request('DELETE', '/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82', headers=headers)
+response = connection.getresponse()
+print(response.read().decode())
+--- Http2
+=== header letters
+import http.client
+
+connection = http.client.HTTPSConnection('api.example.com')
+headers = {
+    'X-Tên': 'Phở {{món}}'.encode(),
+    'X-Hai': '{{món}}'.encode()
+}
+connection.request('GET', '/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82', headers=headers)
+response = connection.getresponse()
+print(response.read().decode())
+--- Redirects
+=== own method
+import http.client
+
+connection = http.client.HTTPSConnection('api.example.com')
+body = 'xin chào'.encode()
+connection.request('PURGE', '/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82', body)
+response = connection.getresponse()
+print(response.read().decode())
+--- Redirects
