@@ -4,6 +4,7 @@ import { call, errorMessage } from '@/engine/client';
 import { t } from '@/i18n';
 import { openDoc } from '@/state/docs';
 import { showReport } from '@/state/send';
+import { useSession } from '@/state/session';
 import { openItem } from '@/state/tabs';
 import { nodeOf } from '@/state/tree';
 import { activeEnvironment } from '@/state/variables';
@@ -110,3 +111,8 @@ function announce({ total, sent, answered, problem }: Outcome): void {
       (silent ? t('{count} lần không nhận được response', { count: silent }) : undefined),
   });
 }
+
+// Những lần còn lại là của workspace vừa rời đi.
+useSession.subscribe(({ workspace }, before) => {
+  if (workspace?.id !== before.workspace?.id) isStopped = true;
+});

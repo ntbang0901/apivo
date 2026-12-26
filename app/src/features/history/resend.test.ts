@@ -61,4 +61,11 @@ describe('gửi lại', () => {
     expect(tab).not.toBe('nhap');
     expect(ownerOf(tab)).toBe('nhap');
   });
+
+  it('chuyển workspace giữa chừng thì không gửi tiếp những lần còn lại', async () => {
+    whileSending = () => useSession.setState({ workspace: { id: 'khac' } as never });
+    await resend([1, 2, 3]);
+    expect(sent()).toHaveLength(1);
+    expect(useResending.getState().now).toBeNull();
+  });
 });
