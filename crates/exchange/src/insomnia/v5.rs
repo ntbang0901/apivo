@@ -29,7 +29,8 @@ pub(super) fn resources(document: &Value, kind: &str) -> Vec<Value> {
     }
     for suite in list_of(document, "testSuites") {
         for test in list_of(suite, "tests") {
-            found.push(json!({ "_type": "unit_test", "parentId": workspace, "name": test["name"] }));
+            found
+                .push(json!({ "_type": "unit_test", "parentId": workspace, "name": test["name"] }));
         }
     }
     let mut next = 0;
