@@ -10,12 +10,16 @@ import { isUntouched } from '@/state/drafts';
 import { newDraft } from '@/state/tabs';
 import { ToastHost } from '@/ui/toast';
 import { fakeEngine } from '../../../tests/engine';
+import { definitionView, method } from '../../../tests/grpc';
 import { fillWorld } from '../../../tests/world';
 import { otherKinds } from '../request/otherKinds';
 import { KindMenu } from './address/KindMenu';
 import { blankGrpc } from './blank';
+import { chooseMessage } from './calls';
 import { DefinitionEditor } from './definition/DefinitionEditor';
+import { useDefinitions } from './definitions';
 import { grpc } from './index';
+import { fillSample } from './message/sample';
 import { MetadataSection } from './sections/MetadataSection';
 
 register(grpc);
@@ -101,6 +105,22 @@ describe('bảng metadata', () => {
       screen.getByRole('button', { name: 'Đổi thành x-ghi-chu-bin dạng base64' }),
     );
     expect(now(id).metadata[1]).toMatchObject({ name: 'x-ghi-chu-bin', value: 'xJHGoW4=' });
+  });
+});
+
+describe('message mẫu', () => {
+  it('method một-một thì điền vào tin đang hiện, không đụng tin đã ẩn của luồng', async () => {
+    fakeEngine({ 'grpc.sample': () => '{"order_id": ""}' });
+    const text = (value: string) => ({ name: '', text: value });
+    const id = newDraft(blankGrpc({ messages: [text('một'), text('hai'), text('ba')] }));
+    useDefinitions.setState({ [id]: { view: definitionView(), loading: false, failed: null } });
+    chooseMessage(id, 2);
+    await fillSample(id, method('Create'), true);
+    expect(now(id).messages.map((message) => message.text)).toEqual([
+      '{"order_id": ""}',
+      'hai',
+      'ba',
+    ]);
   });
 });
 

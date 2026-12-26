@@ -4,7 +4,7 @@ import { t } from '@/i18n';
 import { docOf, editDoc } from '@/state/docs';
 import { toastError } from '@/ui/toast';
 import { undoable } from '../../parts/undo';
-import { useCalls } from '../calls';
+import { isStreaming, useCalls } from '../calls';
 import { useDefinitions } from '../definitions';
 
 export const messagesOf = (id: string): GrpcMessage[] => {
@@ -27,7 +27,8 @@ export function setMessage(id: string, index: number, change: Partial<GrpcMessag
 export async function fillSample(id: string, method: GrpcMethod, replace = false): Promise<void> {
   const key = useDefinitions.getState()[id]?.view?.key;
   if (!key) return;
-  const index = useCalls.getState().chosen[id] ?? 0;
+  // Không phải luồng từ app lên thì ô soạn luôn là tin đầu.
+  const index = isStreaming(method.kind) ? (useCalls.getState().chosen[id] ?? 0) : 0;
   const before = messagesOf(id)[index]?.text ?? '';
   if (!replace && before.trim()) return;
   try {
