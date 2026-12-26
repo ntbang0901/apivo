@@ -16,7 +16,7 @@ use std::{env, ffi::OsStr, path::Path, process::ExitCode, time::Duration};
 
 use engine::Engine;
 use menu::MenuBar;
-use s1post_service::ApiError;
+use s1post_service::{ApiError, Diary};
 use serde_json::Value;
 use tauri::{
     AppHandle, Emitter, Manager, RunEvent, State, Url, Window, WindowEvent, Wry,
@@ -138,6 +138,7 @@ fn open_app() {
             frame::open_window,
             frame::take_arrivals,
             frame::set_menu_bar,
+            frame::inspect,
         ]);
     #[cfg(feature = "selftest")]
     let builder = builder
@@ -148,6 +149,7 @@ fn open_app() {
             frame::open_window,
             frame::take_arrivals,
             frame::set_menu_bar,
+            frame::inspect,
             selftest::press_menu,
             selftest::arrive,
             selftest::list_windows,
@@ -171,6 +173,9 @@ fn open_app() {
             });
         })
         .setup(|app| {
+            if let Ok(dir) = engine::data_dir(app.handle()) {
+                Diary::new(&dir).watch_panics();
+            }
             let args: Vec<String> = env::args().skip(1).collect();
             let folder = env::current_dir().unwrap_or_default();
             arrivals::receive(app.handle(), arrivals::from_args(&args, &folder));
@@ -193,6 +198,11 @@ fn open_app() {
     // Trang chết vì thiếu bộ nhớ thì mở lại: chữ chưa lưu nằm trong bản nháp nên không mất.
     #[cfg(target_os = "macos")]
     let app = app.on_web_content_process_terminate(|webview| {
+        let what = format!(
+            "trang của cửa sổ {} bị tắt ngang, đang mở lại",
+            webview.label()
+        );
+        note(webview.app_handle(), &what);
         let _ = webview.reload();
     });
 
@@ -202,12 +212,19 @@ fn open_app() {
         .expect("không mở được cửa sổ");
     #[cfg(all(feature = "selftest", target_os = "macos"))]
     app.set_activation_policy(tauri::ActivationPolicy::Prohibited);
-    app.run(|handle, event| {
+    app.run(|handle, event| match event {
         #[cfg(target_os = "macos")]
-        if let RunEvent::Opened { urls } = event {
-            arrivals::receive(handle, arrivals::from_urls(&urls));
-        }
+        RunEvent::Opened { urls } => arrivals::receive(handle, arrivals::from_urls(&urls)),
+        // Thiếu dòng này trong nhật ký nghĩa là lần đó app bị tắt ngang.
+        RunEvent::Exit => note(handle, "tắt app"),
+        _ => {}
     });
+}
+
+fn note(handle: &AppHandle, what: &str) {
+    if let Some(app) = handle.state::<Engine>().opened() {
+        app.diary().note(what);
+    }
 }
 
 #[cfg(test)]

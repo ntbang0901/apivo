@@ -51,7 +51,7 @@ fn program() -> Option<PathBuf> {
     env::current_exe().ok().filter(|_| !cfg!(windows))
 }
 
-fn data_dir(handle: &AppHandle) -> Result<PathBuf, ApiError> {
+pub fn data_dir(handle: &AppHandle) -> Result<PathBuf, ApiError> {
     if let Some(dir) = env::var_os(DATA) {
         return Ok(dir.into());
     }

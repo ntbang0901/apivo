@@ -5,7 +5,7 @@ use std::time::Duration;
 use percent_encoding::{NON_ALPHANUMERIC, utf8_percent_encode};
 use s1post_service::ApiError;
 use serde_json::json;
-use tauri::{AppHandle, Manager, State, WebviewUrl, WebviewWindowBuilder, Window};
+use tauri::{AppHandle, Manager, State, WebviewUrl, WebviewWindow, WebviewWindowBuilder, Window};
 
 use crate::{engine::Engine, menu, windows::Windows};
 
@@ -108,6 +108,16 @@ pub fn release(handle: &AppHandle, workspaces: impl IntoIterator<Item = String>)
 #[tauri::command]
 pub fn take_arrivals(window: Window, windows: State<'_, Windows>) -> Vec<String> {
     windows.take(window.label())
+}
+
+/// Bật hoặc tắt công cụ kiểm tra trang của WebKit.
+#[tauri::command]
+pub fn inspect(window: WebviewWindow) {
+    if window.is_devtools_open() {
+        window.close_devtools();
+    } else {
+        window.open_devtools();
+    }
 }
 
 #[tauri::command]

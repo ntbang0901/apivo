@@ -4144,6 +4144,7 @@ dependencies = [
  "openssl",
  "percent-encoding",
  "portable-pty",
+ "rusqlite",
  "rustix",
  "s1post-cookies",
  "s1post-core",

@@ -10,8 +10,9 @@ use serde_json::Value;
 use tokio::sync::broadcast;
 
 use crate::{
-    ApiError, AppEvent, AppSettings, Blob, Envelope, Events,
+    ApiError, AppEvent, AppSettings, Blob, Diary, Envelope, ErrorCode, Events,
     ctx::Ctx,
+    diary::scrub,
     domain::{
         self,
         console::Console,
@@ -60,6 +61,7 @@ impl WeakApp {
 
 struct Inner {
     data_dir: PathBuf,
+    diary: Diary,
     db: Db,
     key_source: Arc<dyn KeySource>,
     key: OnceLock<Key>,
@@ -81,6 +83,15 @@ struct Inner {
 
 impl App {
     pub fn start(options: Options) -> Result<Self, ApiError> {
+        let diary = Diary::new(&options.data_dir);
+        let version = env!("CARGO_PKG_VERSION");
+        let system = (std::env::consts::OS, std::env::consts::ARCH);
+        diary.note(&format!("mở app {version}, {} {}", system.0, system.1));
+        Self::open(options, diary.clone())
+            .inspect_err(|error| diary.note(&format!("không mở được: {}", scrub(&error.message))))
+    }
+
+    fn open(options: Options, diary: Diary) -> Result<Self, ApiError> {
         prepare(&options.data_dir).map_err(|error| {
             let place = options.data_dir.display();
             ApiError::refused(format!("không dùng được thư mục dữ liệu {place}: {error}"))
@@ -93,6 +104,7 @@ impl App {
             key_source: options.key,
             key: OnceLock::new(),
             data_dir: options.data_dir,
+            diary,
             routes: routes
                 .into_iter()
                 .map(|route| (route.method, route))
@@ -134,7 +146,18 @@ impl App {
             space: workspace.and_then(|id| self.space(id)),
             app: self.clone(),
         };
-        route.call(ctx, params).await
+        let result = route.call(ctx, params).await;
+        if let Err(error) = &result
+            && error.code == ErrorCode::Internal
+        {
+            let why = scrub(&error.message);
+            self.diary().note(&format!("{method} hỏng: {why}"));
+        }
+        result
+    }
+
+    pub fn diary(&self) -> &Diary {
+        &self.0.diary
     }
 
     pub fn events(&self) -> Events {

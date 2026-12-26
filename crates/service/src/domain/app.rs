@@ -10,6 +10,7 @@ use ts_rs::TS;
 use crate::{
     ApiError, AppEvent, AppSettings,
     ctx::Ctx,
+    diary::{frames, scrub},
     network,
     route::{Nothing, Route},
 };
@@ -17,6 +18,7 @@ use crate::{
 pub(crate) fn routes() -> Vec<Route> {
     vec![
         Route::new("app.info", info),
+        Route::new("app.report", report),
         Route::new("settings.get", settings),
         Route::new("settings.set", set_settings),
         Route::new("settings.secrets", secrets),
@@ -39,6 +41,8 @@ struct AppInfo {
     data_dir: String,
     /// Thư mục gợi ý để tạo workspace mới.
     workspaces_dir: String,
+    /// Nơi app ghi lại những lần nó hỏng.
+    log_file: String,
 }
 
 async fn info(ctx: Ctx, _: Nothing) -> Result<AppInfo, ApiError> {
@@ -48,7 +52,27 @@ async fn info(ctx: Ctx, _: Nothing) -> Result<AppInfo, ApiError> {
         platform: std::env::consts::OS.into(),
         data_dir: ctx.app.data_dir().display().to_string(),
         workspaces_dir: home.join("s1post").display().to_string(),
+        log_file: ctx.app.diary().file().display().to_string(),
     })
+}
+
+/// Một lỗi của giao diện mà không nơi nào đón.
+#[derive(Deserialize, TS)]
+struct Mishap {
+    /// Phần bị hỏng, ví dụ `tab:item`.
+    place: String,
+    name: String,
+    message: String,
+    stack: String,
+}
+
+async fn report(ctx: Ctx, params: Mishap) -> Result<(), ApiError> {
+    let [place, name, message] =
+        [&params.place, &params.name, &params.message].map(|text| scrub(text));
+    let frames = frames(&params.stack);
+    let what = format!("giao diện hỏng ở {place}: {name}: {message}\n{frames}");
+    ctx.app.diary().note(&what);
+    Ok(())
 }
 
 async fn settings(ctx: Ctx, _: Nothing) -> Result<AppSettings, ApiError> {

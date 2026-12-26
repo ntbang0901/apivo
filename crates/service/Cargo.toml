@@ -39,6 +39,7 @@ rustix.workspace = true
 
 [dev-dependencies]
 openssl.workspace = true
+rusqlite.workspace = true
 s1post-testkit.workspace = true
 
 [lints]

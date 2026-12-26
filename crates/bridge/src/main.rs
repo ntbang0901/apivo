@@ -43,6 +43,7 @@ async fn main() -> Result<(), Box<dyn Error>> {
         program: program(),
         bin_dirs: args.bin,
     })?;
+    app.diary().watch_panics();
     let token = match args.token {
         Some(token) => token,
         None => new_token()?,
