@@ -231,3 +231,37 @@ async fn an_existing_environment_keeps_what_the_file_does_not_mention() {
     );
     assert!(!bench.files().contains("kin-2"));
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn undoing_keeps_values_that_were_changed_later() {
+    let here = Watched::new("HOST=http://a.test\nCONG=1\nAPI_KEY=cu").await;
+    fs::write(&here.file, "HOST=http://b.test\nCONG=2\nAPI_KEY=moi").unwrap();
+    let updated = here.call("envFile.update").await;
+    for (name, value) in [("HOST", "sửa tay"), ("API_KEY", "kin-sua-tay")] {
+        let set = json!({
+            "scope": here.environment, "name": name, "value": value, "secret": name == "API_KEY",
+        });
+        here.bench.call("variables.set", set).await;
+    }
+    here.bench
+        .call("import.undo", json!({ "id": updated["id"] }))
+        .await;
+    assert_eq!(here.value("HOST").await, "sửa tay");
+    assert_eq!(here.value("CONG").await, "1");
+    assert_eq!(here.secret("API_KEY").await, "kin-sua-tay");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn undoing_an_older_update_does_not_take_back_a_newer_one() {
+    let here = Watched::new("HOST=http://a.test").await;
+    let mut updates = vec![];
+    for host in ["b", "c"] {
+        fs::write(&here.file, format!("HOST=http://{host}.test")).unwrap();
+        updates.push(here.call("envFile.update").await["id"].clone());
+    }
+    here.bench
+        .call("import.undo", json!({ "id": updates[0] }))
+        .await;
+    assert_eq!(here.value("HOST").await, "http://c.test");
+    assert_eq!(here.state().await, "same");
+}

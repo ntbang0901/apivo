@@ -48,14 +48,17 @@ enum Step {
         scope: String,
         name: String,
         before: Held,
+        after: Held,
     },
     Watched {
         environment: String,
         before: Option<(EnvFile, Snapshot)>,
+        after: (String, Snapshot),
     },
 }
 
 /// Giá trị riêng của máy này cho một biến.
+#[derive(Clone, Default, PartialEq)]
 struct Held {
     plain: Option<Option<Value>>,
     secret: Option<String>,
@@ -165,7 +168,14 @@ impl Desk<'_> {
     pub fn replace(&mut self, id: &str, tree: &Tree) -> Result<String, ApiError> {
         let item = self.files.remove(id, self.trash)?;
         let place = item.place.clone();
-        let trash = trash::remember(self.ctx, &item)?;
+        let trash = match trash::remember(self.ctx, &item) {
+            Ok(trash) => trash,
+            // Không ghi nhận được thì thùng rác không hiện nó, nên phải đưa về ngay.
+            Err(error) => {
+                self.files.restore(&item, &place)?;
+                return Err(error);
+            }
+        };
         self.steps.push(Step::Removed { item, trash });
         self.touched.trash = true;
         let tree = Tree {
@@ -217,7 +227,20 @@ impl Desk<'_> {
         value: &Value,
         secret: bool,
     ) -> Result<(), ApiError> {
-        self.hold(scope, name)?;
+        self.hold(scope, name, |before| {
+            if secret {
+                let text = s1post_core::value_to_text(value);
+                Held {
+                    plain: None,
+                    secret: Some(text),
+                }
+            } else {
+                Held {
+                    plain: Some(Some(value.clone())),
+                    secret: before.secret.clone(),
+                }
+            }
+        })?;
         if secret {
             let space = &self.ctx.space()?.id;
             self.ctx.db().forget_local_value(space, scope, name)?;
@@ -226,44 +249,51 @@ impl Desk<'_> {
     }
 
     pub fn forget_value(&mut self, scope: &str, name: &str) -> Result<(), ApiError> {
-        self.hold(scope, name)?;
-        let nothing = Held {
-            plain: None,
-            secret: None,
-        };
-        self.put_back(scope, name, nothing)
+        self.hold(scope, name, |_| Held::default())?;
+        self.put_back(scope, name, &Held::default())
     }
 
-    fn hold(&mut self, scope: &str, name: &str) -> Result<(), ApiError> {
-        let space = &self.ctx.space()?.id;
-        let mut plain = self.ctx.db().local_values(space, scope)?;
+    /// Nhớ giá trị đang có và giá trị sắp ghi, trước khi ghi.
+    fn hold(
+        &mut self,
+        scope: &str,
+        name: &str,
+        after: impl FnOnce(&Held) -> Held,
+    ) -> Result<(), ApiError> {
+        let before = self.held(scope, name)?;
         self.steps.push(Step::Valued {
             scope: scope.to_owned(),
             name: name.to_owned(),
-            before: Held {
-                plain: plain.remove(name),
-                secret: self.ctx.secret(scope, name)?,
-            },
+            after: after(&before),
+            before,
         });
         self.touched.scopes.insert(scope.to_owned());
         Ok(())
     }
 
-    fn put_back(&self, scope: &str, name: &str, held: Held) -> Result<(), ApiError> {
+    fn held(&self, scope: &str, name: &str) -> Result<Held, ApiError> {
+        let space = &self.ctx.space()?.id;
+        Ok(Held {
+            plain: self.ctx.db().local_values(space, scope)?.remove(name),
+            secret: self.ctx.secret(scope, name)?,
+        })
+    }
+
+    fn put_back(&self, scope: &str, name: &str, held: &Held) -> Result<(), ApiError> {
         let db = self.ctx.db();
         let space = &self.ctx.space()?.id;
-        match held.plain {
+        match &held.plain {
             Some(value) => db.set_local_value(space, scope, name, value.as_ref())?,
             None => db.forget_local_value(space, scope, name)?,
         }
         let owner = self.ctx.secret_owner(scope)?;
-        match held.secret {
+        match &held.secret {
             Some(text) => {
                 db.put_secret(
                     self.ctx.app.key()?,
                     &owner,
                     name,
-                    &text,
+                    text,
                     &SecretInfo::default(),
                 )?;
             }
@@ -277,13 +307,14 @@ impl Desk<'_> {
         self.steps.push(Step::Watched {
             environment: file.environment.clone(),
             before: env_file::saved(self.ctx, &file.environment)?,
+            after: (file.path.clone(), snapshot.clone()),
         });
         self.touched.env_files = true;
         env_file::save(self.ctx, &file, snapshot)
     }
 
-    /// Làm ngược từng bước, bước sau trước. `discard` là bỏ hẳn những gì vừa thêm; không thì chúng vào
-    /// thùng rác, vì người dùng có thể đã sửa tiếp trên đó.
+    /// Làm ngược từng bước, bước sau trước. `discard` là bỏ hẳn những gì vừa thêm. Không thì chúng vào
+    /// thùng rác, và giá trị nào người dùng đã sửa tiếp thì để nguyên.
     fn revert(&mut self, discard: bool) -> Result<(), ApiError> {
         while let Some(step) = self.steps.pop() {
             if let Err(error) = self.revert_step(&step, discard) {
@@ -322,18 +353,24 @@ impl Desk<'_> {
                 scope,
                 name,
                 before,
+                after,
             } => {
-                let held = Held {
-                    plain: before.plain.clone(),
-                    secret: before.secret.clone(),
-                };
-                self.put_back(scope, name, held)?;
-                self.touched.scopes.insert(scope.clone());
+                if discard || self.held(scope, name)? == *after {
+                    self.put_back(scope, name, before)?;
+                    self.touched.scopes.insert(scope.clone());
+                }
             }
             Step::Watched {
                 environment,
                 before,
+                after,
             } => {
+                // Dấu của file tự đổi mỗi lần lưu lại, nên chỉ so đường dẫn và giá trị.
+                let now =
+                    env_file::saved(self.ctx, environment)?.map(|(file, now)| (file.path, now));
+                if !discard && now.as_ref() != Some(after) {
+                    return Ok(());
+                }
                 match before {
                     Some((file, snapshot)) => env_file::save(self.ctx, file, snapshot)?,
                     None => env_file::drop_saved(self.ctx, environment)?,
