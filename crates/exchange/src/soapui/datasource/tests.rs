@@ -25,7 +25,9 @@ fn csv(kind: &str, configuration: &str, columns: &[&str], beside: &dyn Beside) -
         "<config><dataSource type=\"{kind}\"><configuration>{configuration}</configuration></dataSource>{columns}</config>"
     );
     let document = xml::parse(config.as_bytes()).unwrap();
-    let table = read(&document.root, beside);
+    let table = read(&document.root, beside, &|text| {
+        text.replace("${Ngoài#trang}", "Hai")
+    });
     table
         .csv()
         .unwrap_or_else(|| table.rows.err().unwrap_or_default())
@@ -54,6 +56,111 @@ fn a_file_source_is_read_the_way_it_says() {
         &One("ds.txt", text),
     );
     assert_eq!(found, "name,mark\nRené,\"\"\"x\"\"\"\n");
+}
+
+/// Cấu hình một generator như ReadyAPI ghi: loại và tên theo số thứ tự, tham số theo tên property.
+fn generators(count: u32, all: &[(&str, &str, &str)]) -> String {
+    let parts: String = (all.iter().enumerate())
+        .map(|(at, (kind, name, settings))| {
+            format!(
+                "<GeneratorType{at}>{kind}</GeneratorType{at}><PropertyName{at}>{name}</PropertyName{at}>{settings}"
+            )
+        })
+        .collect();
+    format!(
+        "<generatedDataCount>{count}</generatedDataCount><generatorsTotalNumber>{}</generatorsTotalNumber>{parts}",
+        all.len()
+    )
+}
+
+#[test]
+fn a_data_generator_writes_as_many_rows_as_it_says() {
+    let size = "<IntegerDataGeneratorMinValuesize>100</IntegerDataGeneratorMinValuesize>\
+        <IntegerDataGeneratorMaxValuesize>300</IntegerDataGeneratorMaxValuesize>\
+        <IntegerDataGeneratorStepValuesize>100</IntegerDataGeneratorStepValuesize>\
+        <IntegerDataGeneratorConsequentValuessize>true</IntegerDataGeneratorConsequentValuessize>";
+    let color = "<ValueFromSetIsSequenceValuecolor>true</ValueFromSetIsSequenceValuecolor>\
+        <ValueFromSetStringscolor>Black</ValueFromSetStringscolor>\
+        <ValueFromSetStringscolor>Red, dark</ValueFromSetStringscolor>";
+    let status =
+        "<CustomStringDataGeneratorFormatstatus>placed</CustomStringDataGeneratorFormatstatus>";
+    let configuration = generators(
+        4,
+        &[
+            ("INT", "size", size),
+            ("SET", "color", color),
+            ("CUSTOM", "status", status),
+        ],
+    );
+    let found = csv(
+        "Data Generator",
+        &configuration,
+        &["size", "color", "status"],
+        &crate::Alone,
+    );
+    assert_eq!(
+        found,
+        "size,color,status\n100,Black,placed\n200,\"Red, dark\",placed\n300,Black,placed\n100,\"Red, dark\",placed\n"
+    );
+}
+
+#[test]
+fn a_data_generator_makes_random_values_of_its_kind() {
+    let number = "<IntegerDataGeneratorMinValuenumber>-5</IntegerDataGeneratorMinValuenumber>\
+        <IntegerDataGeneratorMaxValuenumber>5</IntegerDataGeneratorMaxValuenumber>\
+        <IntegerDataGeneratorConsequentValuesnumber>false</IntegerDataGeneratorConsequentValuesnumber>";
+    let pick = "<ValueFromSetStringspick>a</ValueFromSetStringspick><ValueFromSetStringspick>b</ValueFromSetStringspick>";
+    let configuration = generators(
+        50,
+        &[
+            ("INT", "number", number),
+            ("SET", "pick", pick),
+            ("NAME", "who", "<NameTypeName2>FirstName</NameTypeName2>"),
+            ("CITY", "town", ""),
+            ("BOOL", "flag", ""),
+            (
+                "COMP",
+                "address",
+                "<ComputerAddressTypeaddress>IPv4</ComputerAddressTypeaddress>",
+            ),
+        ],
+    );
+    let columns = ["number", "pick", "who", "town", "flag", "address"];
+    let found = csv("Data Generator", &configuration, &columns, &crate::Alone);
+    let rows: Vec<Vec<&str>> = found
+        .lines()
+        .skip(1)
+        .map(|line| line.split(',').collect())
+        .collect();
+    assert_eq!(rows.len(), 50);
+    for row in rows {
+        assert!(
+            (-5..=5).contains(&row[0].parse::<i64>().unwrap()),
+            "{row:?}"
+        );
+        assert!(["a", "b"].contains(&row[1]), "{row:?}");
+        assert!(!row[2].is_empty() && !row[3].is_empty(), "{row:?}");
+        assert!(["true", "false"].contains(&row[4]), "{row:?}");
+        assert_eq!(
+            row[5].parse::<std::net::Ipv4Addr>().map(|_| ()),
+            Ok(()),
+            "{row:?}"
+        );
+    }
+}
+
+#[test]
+fn a_generator_the_app_cannot_copy_is_named() {
+    let pattern =
+        "<CustomStringDataGeneratorFormatcode>%INT(1,9)-x</CustomStringDataGeneratorFormatcode>";
+    for (kind, settings) in [("CUSTOM", pattern), ("SSN", "")] {
+        let configuration = generators(3, &[(kind, "code", settings)]);
+        let found = csv("Data Generator", &configuration, &["code"], &crate::Alone);
+        assert!(
+            found.contains("\"code\"") && found.contains(kind),
+            "{found}"
+        );
+    }
 }
 
 fn workbook(sheets: &[(&str, &str)], shared: &str) -> Vec<u8> {

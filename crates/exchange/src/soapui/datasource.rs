@@ -1,5 +1,6 @@
 //! Data Source thành file CSV đi kèm, để chạy mỗi dòng một vòng.
 
+mod generator;
 mod xlsx;
 
 use crate::{
@@ -11,8 +12,8 @@ use crate::{
 #[cfg(test)]
 mod tests;
 
-/// `config` của một bước `datasource`.
-pub fn read(config: &Element, beside: &dyn Beside) -> Table {
+/// `config` của một bước `datasource`. `resolve` thay `${…}` trong tên file, trang và ô.
+pub fn read(config: &Element, beside: &dyn Beside, resolve: &dyn Fn(&str) -> String) -> Table {
     let mut columns: Vec<String> = config
         .children_named("property")
         .map(|one| one.text().trim().to_owned())
@@ -29,11 +30,18 @@ pub fn read(config: &Element, beside: &dyn Beside) -> Table {
     let configuration = source.and_then(|one| one.child("configuration"));
     let rows = match (kind.to_ascii_lowercase().as_str(), configuration) {
         ("grid", Some(configuration)) => grid(configuration, &columns),
-        ("file", Some(configuration)) => file(configuration, beside),
-        ("excel", Some(configuration)) => excel(configuration, columns.len(), beside),
+        ("file", Some(configuration)) => file(configuration, beside, resolve),
+        ("excel", Some(configuration)) => excel(configuration, columns.len(), beside, resolve),
+        ("data generator", Some(configuration)) => generator::read(configuration, &columns),
         (lower, configuration) => Err(unread(kind, lower, configuration)),
     };
     Table::new(columns, rows)
+}
+
+/// Giá trị của data source này do app tự sinh.
+pub fn is_generated(config: &Element) -> bool {
+    let source = config.child("dataSource");
+    source.is_some_and(|one| one.value("type").eq_ignore_ascii_case("data generator"))
 }
 
 /// Loại dữ liệu chỉ có lúc chạy trong ReadyAPI: nói nó lấy từ đâu để người dùng tự xuất ra.
@@ -54,7 +62,6 @@ fn unread(kind: &str, lower: &str, configuration: Option<&Element>) -> String {
                 "data source loại {kind} lấy dữ liệu từ response của bước \"{step}\", app chưa làm được"
             ),
         },
-        "data generator" => "data source này tự sinh giá trị ngẫu nhiên, app chưa sinh được".into(),
         _ => format!("data source loại {kind} chưa đọc được"),
     }
 }
@@ -141,14 +148,18 @@ fn near(written: &str, beside: &dyn Beside) -> Result<(String, Vec<u8>), String>
 }
 
 /// File chữ ngăn bằng dấu phẩy, không có dòng tiêu đề.
-fn file(configuration: &Element, beside: &dyn Beside) -> Result<Vec<Vec<String>>, String> {
+fn file(
+    configuration: &Element,
+    beside: &dyn Beside,
+    resolve: &dyn Fn(&str) -> String,
+) -> Result<Vec<Vec<String>>, String> {
     let text = |key: &str| configuration.child_text(key).trim().to_owned();
     // SoapUI bản mở ghi `file`, ReadyAPI ghi `fileName`.
     let written = match text("fileName") {
         written if written.is_empty() => text("file"),
         written => written,
     };
-    let (name, bytes) = near(&written, beside)?;
+    let (name, bytes) = near(&resolve(&written), beside)?;
     let content = match encoding_rs::Encoding::for_label(text("charset").as_bytes()) {
         Some(charset) => charset.decode(&bytes).0,
         None => crate::decode(&bytes),
@@ -180,8 +191,9 @@ fn excel(
     configuration: &Element,
     width: usize,
     beside: &dyn Beside,
+    resolve: &dyn Fn(&str) -> String,
 ) -> Result<Vec<Vec<String>>, String> {
-    let text = |key: &str| configuration.child_text(key).trim().to_owned();
+    let text = |key: &str| resolve(configuration.child_text(key).trim());
     let written = text("file");
     if written.to_ascii_lowercase().ends_with(".xls") {
         return Err(

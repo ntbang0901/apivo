@@ -1,17 +1,16 @@
 //! Test suite, test case và từng bước theo đúng thứ tự chạy.
 
-use s1post_store::{RequestDoc, RunConfig, Scripts, Tree, id_from};
+use s1post_store::{RequestDoc, Scripts, Tree, id_from};
 
 use super::{
     Converter,
+    data::Source,
     interfaces::{folder, leaf},
 };
 use crate::{
-    DataFile,
-    legacy::{script::Script, table::data_path, variables::clean},
+    legacy::{script::Script, variables::clean},
     soapui::{
         assertions::Checks,
-        datasource,
         expand::{Owner, Scope, expand},
         rest::find_method,
         transfer::{self, Transfer},
@@ -30,8 +29,9 @@ struct Draft {
 }
 
 #[derive(Default)]
-struct Case {
+struct Case<'a> {
     drafts: Vec<Draft>,
+    sources: Vec<Source<'a>>,
     /// Transfer và số request đã đứng trước nó.
     transfers: Vec<(usize, Transfer)>,
     /// Code đứng trước request đầu tiên.
@@ -122,9 +122,10 @@ impl<'a> Converter<'a> {
         self.expanded.from_responses.clear();
         for step in steps {
             self.place = format!("{place} / {}", step.value("name"));
-            self.step(step, &scope, &mut case, &id, name);
+            self.step(step, &scope, &mut case);
         }
         self.place.clone_from(&place);
+        self.data_file(std::mem::take(&mut case.sources), &scope, &id, name);
         for (position, one) in std::mem::take(&mut case.transfers) {
             self.transfer(&one, position, &mut case, &scope);
         }
@@ -167,14 +168,7 @@ impl<'a> Converter<'a> {
         folder(id.clone(), name, description, children)
     }
 
-    fn step(
-        &mut self,
-        step: &'a Element,
-        scope: &Scope,
-        case: &mut Case,
-        case_id: &str,
-        case_name: &str,
-    ) {
+    fn step(&mut self, step: &'a Element, scope: &Scope, case: &mut Case<'a>) {
         let name = step.value("name");
         if step.value("disabled") == "true" {
             self.skip("bước test");
@@ -207,7 +201,7 @@ impl<'a> Converter<'a> {
                 }
                 self.note_here("bước Groovy không chuyển được, code nằm trong mô tả của request đứng cạnh");
             }
-            "datasource" => self.data(config, case_id, case_name),
+            "datasource" => self.data_source(step, config, scope, &mut case.sources),
             "datasourceloop" => self.note_here(
                 "vòng lặp theo data source: chạy với file dữ liệu thì cả test case lặp mỗi dòng một vòng",
             ),
@@ -390,33 +384,5 @@ impl<'a> Converter<'a> {
             Some(draft) => draft.after.set(&target, &value),
             None => self.note_here(failed("không có request nào để gắn vào")),
         }
-    }
-
-    fn data(&mut self, config: &Element, case_id: &str, case_name: &str) {
-        let table = datasource::read(config, self.beside);
-        let columns = table.columns.join(", ");
-        let Some(text) = table.csv() else {
-            let reason = table.rows.err().unwrap_or_default();
-            self.note_here(format!(
-                "{reason}. Tạo file CSV có các cột {columns} rồi chọn khi chạy"
-            ));
-            return;
-        };
-        let project = self.project.root.value("name");
-        let path = data_path(&format!("{project}-{case_name}"), &self.files);
-        self.note_here(format!(
-            "dữ liệu của data source nằm trong file {path}. Để chạy test case với dữ liệu đó, chọn \"{case_name} với dữ liệu\" trong \"Cách chạy đã lưu\""
-        ));
-        if !table.hidden.is_empty() {
-            table.declare_hidden(&mut self.variables);
-            self.note_here(table.hidden_note());
-        }
-        self.runs.push(RunConfig {
-            name: format!("{case_name} với dữ liệu"),
-            items: vec![case_id.to_owned()],
-            data: path.clone(),
-            ..RunConfig::default()
-        });
-        self.files.push(DataFile { path, text });
     }
 }

@@ -201,6 +201,82 @@ fn a_data_source_becomes_a_file_and_a_way_to_run_it() {
     assert!(order.body.text.contains("{{sku}}"), "{}", order.body.text);
 }
 
+/// Một test case chỉ có các bước data source, mỗi bước là một cặp tên và `dataSource` cùng cột.
+fn with_sources(sources: &[(&str, &str, &str)], beside: &[(&'static str, &'static str)]) -> Bundle {
+    let steps: String = sources
+        .iter()
+        .map(|(name, source, column)| {
+            format!(
+                r#"<con:testStep type="datasource" name="{name}"><con:config>{source}<con:property>{column}</con:property></con:config></con:testStep>"#
+            )
+        })
+        .collect();
+    let project = format!(
+        r#"<con:soapui-project name="P" xmlns:con="http://eviware.com/soapui/config"><con:testSuite name="S"><con:testCase name="C">{steps}</con:testCase></con:testSuite></con:soapui-project>"#
+    );
+    let mut files = beside.to_vec();
+    files.push(("p-soapui-project.xml", project.leak()));
+    testing::Files::new(&files)
+        .read("p-soapui-project.xml", "p-soapui-project.xml")
+        .unwrap()
+}
+
+/// `dataSource` loại Grid một cột.
+fn grid(cells: &[&str]) -> String {
+    let rows: String = cells
+        .iter()
+        .map(|cell| format!("<row><cell>{cell}</cell></row>"))
+        .collect();
+    format!(
+        r#"<con:dataSource type="Grid"><con:configuration>{rows}</con:configuration></con:dataSource>"#
+    )
+}
+
+fn data_runs(bundle: &Bundle) -> usize {
+    let Doc::Collection(doc) = bundle.collections[0].doc.as_ref() else {
+        panic!("phải là collection");
+    };
+    doc.runs.iter().filter(|run| !run.data.is_empty()).count()
+}
+
+#[test]
+fn data_sources_of_a_case_share_one_file() {
+    let (x, y) = (grid(&["1", "2", "3"]), grid(&["p"]));
+    let bundle = with_sources(&[("X", &x, "x"), ("Y", &y, "y")], &[]);
+    assert_eq!(bundle.files.len(), 1, "{:?}", bundle.files);
+    assert_eq!(bundle.files[0].text, "x,y\n1,p\n2,p\n3,p\n");
+    assert_eq!(data_runs(&bundle), 1);
+}
+
+#[test]
+fn a_data_source_named_by_an_earlier_one_is_read_for_each_of_its_rows() {
+    let outer = grid(&["a.csv", "b.csv", "thiếu.csv"]);
+    let inner = r#"<con:dataSource type="File"><con:configuration><fileName>${Ngoài#file}</fileName></con:configuration></con:dataSource>"#;
+    let bundle = with_sources(
+        &[("Ngoài", &outer, "file"), ("Trong", inner, "id")],
+        &[("a.csv", "1\n2\n"), ("b.csv", "3\n")],
+    );
+    assert_eq!(bundle.files[0].text, "file,id\na.csv,1\na.csv,2\nb.csv,3\n");
+    assert_eq!(data_runs(&bundle), 1);
+    let notes = notes(&bundle);
+    assert!(
+        notes.contains("bỏ 1 dòng") && notes.contains("thiếu.csv"),
+        "{notes}"
+    );
+}
+
+#[test]
+fn a_generated_data_source_says_when_its_values_were_made() {
+    let source = r#"<con:dataSource type="Data Generator"><con:configuration><generatedDataCount>2</generatedDataCount><GeneratorType0>CUSTOM</GeneratorType0><PropertyName0>status</PropertyName0><CustomStringDataGeneratorFormatstatus>placed</CustomStringDataGeneratorFormatstatus></con:configuration></con:dataSource>"#;
+    let bundle = with_sources(&[("Sinh", source, "status")], &[]);
+    assert_eq!(bundle.files[0].text, "status\nplaced\nplaced\n");
+    assert!(
+        notes(&bundle).contains("sinh sẵn một lần lúc nhập"),
+        "{}",
+        notes(&bundle)
+    );
+}
+
 /// Bố cục của ReadyAPI: mỗi operation, resource và test case một file riêng.
 #[test]
 fn a_composite_project_is_read_from_its_folder() {

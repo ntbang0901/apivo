@@ -1,6 +1,7 @@
 //! Project thành collection: test suite thành folder, test case thành folder con, mỗi bước một request
 //! theo đúng thứ tự chạy. Interface nằm ở folder riêng.
 
+mod data;
 mod interfaces;
 mod steps;
 
