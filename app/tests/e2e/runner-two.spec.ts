@@ -9,7 +9,7 @@ test('chuyển tab đã cuộn sang khung khác thì danh sách kết quả vẫ
 }) => {
   const run = await workspace.add({ kind: 'collection', ...blankCollection('Một') });
   for (let at = 0; at < 80; at += 1) {
-    const request = blankRequest({ name: `R${at}`, url: `${server.url}/ok` });
+    const request = blankRequest({ name: `R${at}`, url: `${server.url}/books` });
     await workspace.add({ kind: 'request', ...request }, { parent: run });
   }
   await workspace.add({ kind: 'collection', ...blankCollection('Hai') });
