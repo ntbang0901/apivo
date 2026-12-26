@@ -47,6 +47,8 @@ export const ROWS = {
       'history.maxResponseMb',
       'history.keep',
       'runs.keep',
+      'changes.keep',
+      'changes.days',
     ),
   vault: () => named('vault.lockAfterMin', 'vault.lockOnSleep', 'vault.scripts'),
   data: () => [

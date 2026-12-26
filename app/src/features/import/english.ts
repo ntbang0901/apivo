@@ -84,6 +84,16 @@ export const english: Dictionary = {
   'Đây là một địa chỉ. App sẽ tải nội dung ở đó về để xem trước.':
     'This is an address. The app will download its content for a preview.',
   'Tải về': 'Download',
+  'Đây là một repo Git. App chép về bằng git và khóa đăng nhập có sẵn trên máy này.':
+    'This is a Git repository. The app copies it with git and the sign-in keys already on this machine.',
+  Nhánh: 'Branch',
+  'Thư mục trong repo': 'Folder in the repository',
+  'cả repo': 'the whole repository',
+  'nhánh mặc định': 'default branch',
+  'Nhánh mặc định ({name})': 'Default branch ({name})',
+  'Xem các nhánh': 'List branches',
+  'Tìm nhánh': 'Search branches',
+  'Không thấy nhánh nào': 'No branch found',
   'Đọc được: {names}': 'Reads: {names}',
   'Lấy hết: vào Settings, Account settings, Account, bấm Export Data rồi Request Data Export. Postman gửi email có link tải file ZIP, link dùng được 2 ngày.':
     'Everything: go to Settings, Account settings, Account, press Export Data, then Request Data Export. Postman emails a link to a ZIP file. The link works for 2 days.',

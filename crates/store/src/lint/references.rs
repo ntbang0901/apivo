@@ -1,0 +1,192 @@
+//! Những chỗ nhắc tới phần tử, file hay mục trong két mà có thể không còn.
+
+use std::{collections::HashMap, path::Path};
+
+use super::{Finding, FindingCode, Item, finding, line_of};
+use crate::{BodyDoc, BodyKind, Doc, Kind, PartKind};
+
+struct Known<'a> {
+    ids: &'a HashMap<String, Kind>,
+    /// Tên mọi request, cho `$response('Tên')`.
+    requests: Vec<&'a str>,
+}
+
+impl Known<'_> {
+    fn is(&self, id: &str, kind: Kind) -> bool {
+        self.ids.get(id) == Some(&kind)
+    }
+
+    fn exists(&self, id: &str) -> bool {
+        self.ids.contains_key(id)
+    }
+}
+
+pub(super) fn check(
+    root: &Path,
+    items: &[Item],
+    ids: &HashMap<String, Kind>,
+    vault: Option<&[String]>,
+    findings: &mut Vec<Finding>,
+) {
+    let known = Known {
+        ids,
+        requests: items
+            .iter()
+            .filter(|item| item.kind == Kind::Request)
+            .map(|item| item.parsed.doc.name())
+            .collect(),
+    };
+    for item in items {
+        let mut lost = vec![];
+        pointers(&item.parsed.doc, &known, &mut lost);
+        files(root, &item.parsed.doc, &mut lost);
+        let text = &item.text;
+        for wanted in calls(text, "$response(") {
+            let found = match wanted.rsplit_once(" #") {
+                Some((_, id)) => known.ids.keys().any(|known| known.starts_with(id)),
+                None => known.requests.contains(&wanted.as_str()),
+            };
+            if !found && !wanted.contains("{{") {
+                lost.push(Lost {
+                    message: format!(
+                        "lấy response của request \"{wanted}\" không còn trong workspace"
+                    ),
+                    before: "$response(",
+                    name: wanted,
+                });
+            }
+        }
+        if let Some(vault) = vault {
+            for name in vault_names(text) {
+                if !vault.contains(&name) {
+                    lost.push(Lost {
+                        message: format!("trỏ tới mục \"{name}\" không có trong két của máy này"),
+                        before: "{{vault:",
+                        name,
+                    });
+                }
+            }
+        }
+        lost.sort();
+        lost.dedup();
+        for one in lost {
+            findings.push(Finding {
+                line: line_of(text, |line| {
+                    line.contains(one.before) && line.contains(&one.name)
+                }),
+                ..finding(&item.path, FindingCode::MissingReference, one.message)
+            });
+        }
+    }
+}
+
+#[derive(PartialEq, Eq, PartialOrd, Ord)]
+struct Lost {
+    message: String,
+    /// Chữ đứng trước chỗ nhắc tới, vì cái tên đứng một mình có thể nằm ở dòng khác, như chính tên
+    /// của file này.
+    before: &'static str,
+    name: String,
+}
+
+fn pointers(doc: &Doc, known: &Known, lost: &mut Vec<Lost>) {
+    let mut gone = |message: &str, id: &str| {
+        lost.push(Lost {
+            message: message.to_owned(),
+            before: "",
+            name: id.to_owned(),
+        });
+    };
+    let auth = match doc {
+        Doc::Request(doc) => {
+            if let Some(link) = &doc.link
+                && !known.is(&link.to, Kind::Request)
+            {
+                gone("request gốc mà request này theo không còn", &link.to);
+            }
+            &doc.auth
+        }
+        Doc::Environment(doc) => {
+            if let Some(from) = &doc.extends
+                && !known.is(from, Kind::Environment)
+            {
+                gone("môi trường được kế thừa không còn", from);
+            }
+            return;
+        }
+        Doc::Collection(doc) => {
+            for id in &doc.environments {
+                if !known.is(id, Kind::Environment) {
+                    gone("môi trường đi kèm collection không còn", id);
+                }
+            }
+            for run in &doc.runs {
+                for id in run.clone().targets() {
+                    if !known.exists(id) {
+                        gone("cách chạy đã lưu trỏ tới phần tử không còn", id);
+                    }
+                }
+            }
+            &doc.auth
+        }
+        Doc::Folder(doc) => &doc.auth,
+        Doc::WebSocket(doc) => &doc.auth,
+    };
+    if let Some(auth) = auth.as_ref().filter(|auth| auth.kind == "loginRequest")
+        && let Some(id) = auth.params.get("request").and_then(|id| id.as_str())
+        && !id.is_empty()
+        && !known.is(id, Kind::Request)
+    {
+        gone("request đăng nhập dùng để lấy token không còn", id);
+    }
+}
+
+fn body_files(body: &BodyDoc) -> Vec<&str> {
+    match body.kind {
+        BodyKind::File => vec![&body.file],
+        BodyKind::Multipart => body
+            .parts
+            .iter()
+            .filter(|part| part.kind == PartKind::File && part.enabled && part.content.is_empty())
+            .flat_map(|part| part.files.iter().map(String::as_str))
+            .collect(),
+        _ => vec![],
+    }
+}
+
+fn files(root: &Path, doc: &Doc, lost: &mut Vec<Lost>) {
+    let Doc::Request(doc) = doc else { return };
+    for file in body_files(&doc.body) {
+        // Đường dẫn có biến thì tới lúc gửi mới biết.
+        if !file.is_empty() && !file.contains("{{") && !root.join(file).is_file() {
+            lost.push(Lost {
+                message: format!("file đính kèm \"{file}\" không còn"),
+                before: "",
+                name: file.to_owned(),
+            });
+        }
+    }
+}
+
+/// Chuỗi đầu tiên đưa vào mỗi lời gọi `name(`, ví dụ tên request trong `$response('Tên', …)`.
+fn calls(text: &str, name: &str) -> Vec<String> {
+    text.split(name)
+        .skip(1)
+        .filter_map(|rest| {
+            let rest = rest.trim_start();
+            // Trong YAML, dấu nháy đơn nằm giữa hai dấu nháy đơn được viết đôi.
+            let (quote, rest) = ["''", "'", "\\\"", "\""]
+                .iter()
+                .find_map(|quote| Some((*quote, rest.strip_prefix(quote)?)))?;
+            Some(rest.split_once(quote)?.0.to_owned())
+        })
+        .collect()
+}
+
+fn vault_names(text: &str) -> Vec<String> {
+    text.split("{{vault:")
+        .skip(1)
+        .filter_map(|rest| Some(rest.split_once("}}")?.0.trim().to_owned()))
+        .filter(|name| !name.is_empty() && !name.contains('{'))
+        .collect()
+}

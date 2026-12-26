@@ -1,5 +1,7 @@
 import { File, FolderInput, FolderOpen } from 'lucide-react';
 import { type ChangeEvent, useEffect, useRef } from 'react';
+import { call } from '@/engine/client';
+import { useLoaded } from '@/features/parts/useLoaded';
 import { t } from '@/i18n';
 import { platform } from '@/platform';
 import { nodeOf } from '@/state/tree';
@@ -7,8 +9,9 @@ import { Button } from '@/ui/Button';
 import styles from './InputStep.module.css';
 import { Problem } from './Problem';
 import { Reading } from './Reading';
+import { RepoFields } from './RepoFields';
 import { isAddress, isPath } from './sources';
-import { addSources, useImport } from './state';
+import { addSources, readRepo, takeText, useImport } from './state';
 
 /** Chờ người dùng ngừng gõ rồi mới đọc. Dán thì đọc ngay. */
 const TYPING_DELAY = 600;
@@ -32,6 +35,8 @@ export function InputStep() {
   // Đọc cả một thư mục hay tải từ mạng thì chờ người dùng bảo, vì chữ gõ dở vẫn là một đường dẫn hợp lệ.
   const waits = isAddress(text) || isPath(text);
   const takesCurl = formats.some(({ id }) => id === 'curl');
+  const address = isAddress(text) ? text.trim() : null;
+  const repo = useLoaded(address, () => call('import.address', { text: address ?? '' }));
 
   const read = (value: string) => {
     clearTimeout(timer.current);
@@ -40,9 +45,12 @@ export function InputStep() {
   const type = (event: ChangeEvent<HTMLTextAreaElement>) => {
     const { value } = event.target;
     const { inputType } = event.nativeEvent as InputEvent;
-    useImport.setState({ text: value, problem: null });
+    useImport.setState({ text: value, picked: {}, problem: null });
     clearTimeout(timer.current);
-    if (inputType === 'insertFromPaste' || inputType === 'insertFromDrop') return read(value);
+    if (inputType === 'insertFromPaste' || inputType === 'insertFromDrop') {
+      if (value.trim()) void takeText(value);
+      return;
+    }
     if (!isAddress(value) && !isPath(value))
       timer.current = setTimeout(() => read(value), TYPING_DELAY);
   };
@@ -86,15 +94,17 @@ export function InputStep() {
             const wants = event.metaKey || event.ctrlKey || waits;
             if (!wants || event.shiftKey) return;
             event.preventDefault();
-            read(text);
+            if (repo.value) void readRepo();
+            else read(text);
           }}
         />
       </label>
+      {repo.value && !reading && <RepoFields address={address ?? ''} found={repo.value} />}
       {reading ? (
         <Reading />
       ) : problem ? (
         <Problem problem={problem} />
-      ) : waits ? (
+      ) : repo.value ? null : waits ? (
         <div className={styles.address}>
           <span>
             {isPath(text)

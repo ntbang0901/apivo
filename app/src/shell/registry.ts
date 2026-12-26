@@ -323,6 +323,14 @@ export interface TitleItem {
   component: ComponentType;
 }
 
+/** Soát những gì sắp commit, ví dụ tìm khóa bí mật viết thẳng trong file. */
+export interface CommitCheck {
+  id: string;
+  order: number;
+  /** `keys` là các mục sắp commit. Trả về `false` để không commit. */
+  allows: (keys: string[]) => Promise<boolean>;
+}
+
 /** Mọi thứ một tính năng góp vào cửa sổ. Khung cửa sổ không biết tên tính năng nào. */
 export interface Feature {
   id: string;
@@ -358,6 +366,7 @@ export interface Feature {
   sendFixes?: SendFix[];
   authPanels?: AuthPanel[];
   fileDrops?: FileDrop[];
+  commitChecks?: CommitCheck[];
   environmentFacts?: EnvironmentFact[];
   searchPlaces?: SearchPlaceInfo[];
   paletteReaders?: PaletteReader[];

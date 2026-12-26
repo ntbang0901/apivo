@@ -161,6 +161,24 @@ impl Workspace {
         Ok(self.get(id)?.revision.clone())
     }
 
+    /// Thay nội dung file bằng đúng `written`, như nó từng nằm trong file. Khác [`Workspace::save`] ở
+    /// chỗ không suy ra phần nào của bản liên kết là viết riêng, và ghi đè được cả file đang hỏng.
+    pub fn rewrite(&mut self, id: &str, written: &Doc) -> Result<(), StoreError> {
+        let entry = self.get(id)?.clone();
+        if entry.kind != written.kind() {
+            return Err(StoreError::Refused(
+                "không đổi được loại của phần tử".into(),
+            ));
+        }
+        let path = match written.name() {
+            "" => entry.path.clone(),
+            name => self.rename_file(&entry, name)?,
+        };
+        disk::write(&path, &disk::encode(id, entry.order_or(STEP), written)?)?;
+        self.reload()?;
+        Ok(())
+    }
+
     /// Phần tử sẽ bị ghi đè và nội dung file mới của nó, sau khi chắc là ghi được. `batch` là những gì
     /// được ghi cùng lượt.
     pub(super) fn check_save(

@@ -70,6 +70,7 @@ export const english: Dictionary = {
   'Hiện lại phần soạn': 'Show the editor again',
   'Hiện lại phần trả lời': 'Show the replies again',
   'Bản app này chưa soạn được {name}.': "This version of the app can't edit {name} yet.",
+  'Xem thêm {count} mục': 'Show {count} more',
   'Che giá trị': 'Hide value',
   'Chép giá trị': 'Copy value',
   'Cất vào biến bí mật': 'Move to a secret variable',
@@ -197,6 +198,7 @@ export const english: Dictionary = {
   'Chờ server xử lý': 'Wait for the server',
   'Nhận response': 'Receive the response',
   'Tổng cộng': 'Total',
+  'Header tự thêm đã tắt': 'Auto headers turned off',
   'Trước khi gửi': 'Pre-request',
   'Sau khi nhận': 'Post-response',
   'Chạy trước script của từng request bên trong. Sửa được request sắp gửi.':

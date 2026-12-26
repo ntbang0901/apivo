@@ -10,6 +10,11 @@ mod link;
 mod load;
 mod naming;
 
+pub(crate) use disk::parse;
+pub use disk::write as write_atomically;
+pub use naming::is_portable;
+pub(crate) use naming::slug;
+
 use std::{
     collections::{HashMap, HashSet},
     io,
@@ -24,6 +29,7 @@ use crate::{Doc, Kind, Tree, tree::new_id};
 
 pub use batch::Save;
 pub use disk::as_yaml;
+pub(crate) use disk::{item_text, read_item};
 pub use edit::{Placed, Removed};
 
 pub(crate) const MANIFEST: &str = "s1post.yaml";
@@ -88,6 +94,13 @@ pub struct Entry {
     /// Dấu nhận ra nội dung file, đứng đầu trong `revision`.
     file: String,
     stamp: load::Stamp,
+}
+
+impl Entry {
+    /// Đúng những gì nằm trong file: bản liên kết chỉ có phần viết riêng.
+    pub fn written(&self) -> &Arc<Doc> {
+        &self.raw
+    }
 }
 
 /// Lý do một file không dùng được, kèm chỗ sai để người dùng tự sửa.
@@ -243,6 +256,11 @@ impl Workspace {
 
     pub fn environments(&self) -> &[String] {
         &self.environments
+    }
+
+    /// Mọi phần tử đang có, không theo thứ tự nào.
+    pub fn entries(&self) -> impl Iterator<Item = &Entry> {
+        self.entries.values()
     }
 
     pub fn get(&self, id: &str) -> Result<&Entry, StoreError> {

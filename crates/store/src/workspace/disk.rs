@@ -93,7 +93,7 @@ pub(super) fn readable_kind(place: Kind, bytes: &[u8]) -> Kind {
     name.and_then(item_kind).unwrap_or(Kind::Request)
 }
 
-pub(super) fn parse<T: DeserializeOwned>(text: &str) -> Result<T, Problem> {
+pub(crate) fn parse<T: DeserializeOwned>(text: &str) -> Result<T, Problem> {
     serde_saphyr::from_str(text).map_err(|error| {
         let place = error.location();
         let whole = error.to_string();
@@ -149,6 +149,20 @@ pub(super) fn encode(id: &str, order: i64, doc: &Doc) -> Result<String, StoreErr
     to_yaml(&map)
 }
 
+/// [`decode`] cho nơi ngoài cây: ID, thứ tự và nội dung.
+pub(crate) fn read_item(
+    place: Kind,
+    bytes: &[u8],
+) -> Result<(Option<String>, Option<i64>, Doc), Problem> {
+    let loaded = decode(place, bytes)?;
+    Ok((loaded.id, loaded.order, loaded.doc))
+}
+
+/// [`encode`] cho nơi ngoài cây.
+pub(crate) fn item_text(id: &str, order: i64, doc: &Doc) -> Result<String, StoreError> {
+    encode(id, order, doc)
+}
+
 /// Nội dung như trong file, bỏ những khóa mà người dùng không tự sửa.
 pub fn as_yaml(doc: &Doc) -> Result<String, StoreError> {
     let Value::Object(mut map) = compact::to_value(&without_secrets(doc)).map_err(unwritable)?
@@ -195,7 +209,7 @@ pub(super) fn draft(dir: &Path) -> PathBuf {
 }
 
 /// Ghi ra file tạm rồi đổi tên, để mất điện giữa chừng không để lại file cụt.
-pub(super) fn write(path: &Path, text: &str) -> Result<(), StoreError> {
+pub fn write(path: &Path, text: &str) -> Result<(), StoreError> {
     let draft = prepare(path, text, Flush::Now)?;
     fs::rename(&draft, path).map_err(|source| {
         let _ = fs::remove_file(&draft);

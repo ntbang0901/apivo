@@ -1,0 +1,148 @@
+//! Các commit và nội dung file ở từng commit.
+
+use crate::{Error, Git};
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Commit {
+    pub id: String,
+    /// Mili giây từ 1970.
+    pub at: i64,
+    pub author: String,
+    pub title: String,
+    /// Những file commit này đổi, so với commit cha đầu tiên. Trống ở commit ghép nhánh.
+    pub files: Vec<Touched>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Touched {
+    /// `A` thêm, `M` sửa, `D` xóa, `R` đổi tên.
+    pub status: char,
+    /// Tính từ gốc repo.
+    pub path: String,
+    /// Tên trước khi đổi.
+    pub from: Option<String>,
+}
+
+const FORMAT: &str = "--format=%x01%H%x00%at%x00%an%x00%s%x00";
+
+impl Git {
+    /// Các commit đụng tới những đường dẫn này, mới nhất đứng đầu. `follow` đi theo cả tên cũ, và chỉ
+    /// dùng được với đúng một file.
+    pub fn log(&self, paths: &[&str], limit: usize, follow: bool) -> Result<Vec<Commit>, Error> {
+        let limit = format!("-n{limit}");
+        let mut args = vec![
+            "log",
+            "--no-ext-diff",
+            "--no-textconv",
+            "--name-status",
+            "-z",
+            "-M",
+            FORMAT,
+            &limit,
+        ];
+        if follow {
+            args.push("--follow");
+        }
+        args.push("--");
+        args.extend(paths);
+        match self.run(&args, self.local()) {
+            Ok(out) => Ok(parse(&String::from_utf8_lossy(&out))),
+            // Repo vừa tạo thì `git log` báo lỗi.
+            Err(_) if self.is_unborn() => Ok(vec![]),
+            Err(error) => Err(error),
+        }
+    }
+
+    /// Repo chưa có commit nào.
+    pub fn is_unborn(&self) -> bool {
+        self.text(&["for-each-ref", "--count=1"])
+            .is_ok_and(|refs| refs.is_empty())
+    }
+
+    /// Nội dung của từng `<commit>:<đường dẫn từ gốc repo>`, `None` khi ở đó không có file.
+    pub fn blobs(&self, specs: &[String]) -> Result<Vec<Option<Vec<u8>>>, Error> {
+        if specs.is_empty() {
+            return Ok(vec![]);
+        }
+        let input: String = specs
+            .iter()
+            .map(|spec| format!("{}\n", spec.replace('\n', " ")))
+            .collect();
+        let out = self.run_fed(&["cat-file", "--batch"], input.into_bytes(), self.local())?;
+        let mut rest = out.as_slice();
+        let mut found = vec![];
+        for _ in specs {
+            let Some(end) = rest.iter().position(|byte| *byte == b'\n') else {
+                found.push(None);
+                continue;
+            };
+            let header = String::from_utf8_lossy(&rest[..end]).into_owned();
+            rest = &rest[end + 1..];
+            let mut words = header.rsplit(' ');
+            let size = words.next().and_then(|size| size.parse::<usize>().ok());
+            let is_file = words.next() == Some("blob");
+            let Some(size) = size else {
+                found.push(None);
+                continue;
+            };
+            let content = rest.get(..size).map(<[u8]>::to_vec);
+            found.push(content.filter(|_| is_file));
+            rest = rest.get(size + 1..).unwrap_or_default();
+        }
+        Ok(found)
+    }
+}
+
+fn parse(out: &str) -> Vec<Commit> {
+    out.split('\u{1}')
+        .skip(1)
+        .filter_map(|record| {
+            let mut fields = record.split('\0');
+            let id = fields.next()?.to_owned();
+            let at = fields.next()?.parse::<i64>().ok()? * 1000;
+            let author = fields.next()?.to_owned();
+            let title = fields.next()?.to_owned();
+            let mut files = vec![];
+            while let Some(status) = fields.next() {
+                let status = status.trim_start_matches('\n');
+                let Some(status) = status.chars().next() else {
+                    continue;
+                };
+                let first = fields.next()?.to_owned();
+                let (path, from) = match status {
+                    'R' | 'C' => (fields.next()?.to_owned(), Some(first)),
+                    _ => (first, None),
+                };
+                files.push(Touched { status, path, from });
+            }
+            Some(Commit {
+                id,
+                at,
+                author,
+                title,
+                files,
+            })
+        })
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn commits_and_their_files_are_read() {
+        let out = "\u{1}aaa\x001700000000\0An\0Đổi tên\0\0\nR087\0cu.yaml\0mới.yaml\0M\0b.yaml\0\
+            \u{1}bbb\x001600000000\0Bình\0Ghép nhánh\0";
+        let commits = parse(out);
+        assert_eq!(commits.len(), 2);
+        assert_eq!(
+            (commits[0].at, &*commits[0].title),
+            (1_700_000_000_000, "Đổi tên")
+        );
+        assert_eq!(commits[0].files[0].from.as_deref(), Some("cu.yaml"));
+        assert_eq!(commits[0].files[0].path, "mới.yaml");
+        assert_eq!(commits[0].files[1].status, 'M');
+        assert!(commits[1].files.is_empty());
+    }
+}

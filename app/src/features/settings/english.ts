@@ -1,6 +1,13 @@
 import type { Dictionary } from '@/i18n';
 
 export const english: Dictionary = {
+  'Số bản cũ được giữ cho mỗi phần tử': 'Old versions kept per item',
+  'Giữ bản cũ trong': 'Keep old versions for',
+  'Lịch sử thay đổi': 'Change history',
+  'Bản app tự giữ trên máy này. Để 0 là không giới hạn.':
+    'Copies the app keeps on this computer. 0 means no limit.',
+  'Cũ hơn thì tự xóa khi mở workspace. Để 0 là giữ mãi.':
+    'Older ones are removed when the workspace is opened. 0 keeps them forever.',
   'Đi qua proxy': 'Use a proxy',
   'Dùng proxy của hệ điều hành và các biến HTTP_PROXY, HTTPS_PROXY.':
     "Uses the operating system's proxy and the HTTP_PROXY and HTTPS_PROXY variables.",

@@ -1,0 +1,56 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import type { PartChange } from '@/engine/api';
+import { useTree } from '@/state/tree';
+import { describePart } from './describe';
+
+const part = (extra: Partial<PartChange>): PartChange => ({
+  part: 'headers',
+  kind: 'changed',
+  name: null,
+  lines: null,
+  ...extra,
+});
+const told = (extra: Partial<PartChange>) => describePart(part(extra));
+
+describe('mô tả một phần đã đổi', () => {
+  beforeEach(() => useTree.setState(useTree.getInitialState(), true));
+
+  it('nói bằng tên người dùng thấy', () => {
+    expect(told({ kind: 'added', name: 'X-Trace' })).toBe('Headers: thêm X-Trace');
+    expect(told({ part: 'pathParams', kind: 'removed', name: 'ma' })).toBe(
+      'Biến trong đường dẫn: bỏ ma',
+    );
+    expect(told({ part: 'body', name: 'text', lines: 3 })).toBe('Body: đổi 3 dòng');
+    expect(told({ part: 'body', name: 'text' })).toBe('Body: đổi nội dung');
+    expect(told({ part: 'message', name: 'text' })).toBe('Tin đang soạn: đổi nội dung');
+    expect(told({ part: 'auth', kind: 'removed' })).toBe('Xác thực: đã bỏ');
+    expect(told({ part: 'x-la' })).toBe('x-la: đã đổi');
+  });
+
+  it('cài đặt và script gọi theo tên ở khung soạn, không theo khóa trong file', () => {
+    expect(told({ part: 'settings', name: 'timeoutMs' })).toBe('Cài đặt: đổi Chờ tối đa');
+    expect(told({ part: 'settings', name: 'disabledTls' })).toBe(
+      'Cài đặt: đổi Phiên bản TLS được dùng',
+    );
+    expect(told({ part: 'settings', name: 'httpVersion' })).toBe('Cài đặt: đổi Phiên bản HTTP');
+    expect(told({ part: 'settings', name: 'hiddenHeaders' })).toBe(
+      'Cài đặt: đổi Header tự thêm đã tắt',
+    );
+    expect(told({ part: 'settings', name: 'khoaLa' })).toBe('Cài đặt: đổi khoaLa');
+    expect(told({ part: 'scripts', kind: 'added', name: 'afterResponse' })).toBe(
+      'Scripts: thêm Sau khi nhận',
+    );
+  });
+
+  it('không đưa ID ra màn hình', () => {
+    const node = { id: 'e-1', name: 'Chạy thật' } as never;
+    useTree.setState({ nodes: { 'e-1': node } });
+    expect(told({ part: 'environments', kind: 'added', name: 'e-1' })).toBe(
+      'Môi trường đi kèm: thêm Chạy thật',
+    );
+    expect(told({ part: 'environments', kind: 'removed', name: 'da-xoa' })).toBe(
+      'Môi trường đi kèm: đã bỏ',
+    );
+    expect(told({ part: 'link', name: 'to' })).toBe('Request gốc: đã đổi');
+  });
+});

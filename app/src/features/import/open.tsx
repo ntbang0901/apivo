@@ -1,6 +1,6 @@
 import { openDialog } from '@/ui/dialogs';
 import { ImportDialog } from './ImportDialog';
-import { addFiles, addSources, begin, type Page, useImport } from './state';
+import { addFiles, begin, type Page, takeText, useImport } from './state';
 
 export const isImportOpen = (): boolean => useImport.getState().id !== null;
 
@@ -17,8 +17,7 @@ export const openReview = (): void => openImport({ page: 'done' });
 export function importText(text: string): void {
   openImport();
   // Quay lại bước đầu thì vẫn thấy chữ đó.
-  useImport.setState({ text });
-  void addSources([{ type: 'text', text }]);
+  void takeText(text);
 }
 
 /** Thả file vào bất cứ đâu: mở hộp nhập nếu chưa mở, rồi đọc luôn. */

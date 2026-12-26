@@ -3,6 +3,7 @@
 //! Tất cả nằm trong một file SQLite ở thư mục dữ liệu của app, không bao giờ nằm trong thư mục
 //! workspace. Nhờ vậy commit workspace lên Git không kéo theo token hay kết quả của ai.
 
+mod changes;
 mod cookies;
 mod drafts;
 mod env_files;
@@ -25,6 +26,7 @@ use std::{
 
 use rusqlite::Connection;
 
+pub use changes::{ChangeKind, ChangeRow, ItemVersion, MERGE_WINDOW};
 pub use env_files::EnvFile;
 pub use history::{
     HistoryDetail, HistoryEntry, HistoryFilter, HistoryOutcome, HistoryUsage, NewHistory,
@@ -45,7 +47,7 @@ pub use workspaces::{LocalData, WorkspaceRow};
 pub const DATABASE: &str = "s1post.db";
 
 /// Mỗi phần tử đưa dữ liệu lên thêm một phiên bản. Chỉ thêm vào cuối, không sửa cái đã phát hành.
-const MIGRATIONS: [&str; 8] = [
+const MIGRATIONS: [&str; 9] = [
     include_str!("schema/1.sql"),
     include_str!("schema/2.sql"),
     include_str!("schema/3.sql"),
@@ -54,6 +56,7 @@ const MIGRATIONS: [&str; 8] = [
     include_str!("schema/6.sql"),
     include_str!("schema/7.sql"),
     include_str!("schema/8.sql"),
+    include_str!("schema/9.sql"),
 ];
 
 #[derive(Debug, thiserror::Error)]

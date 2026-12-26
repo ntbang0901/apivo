@@ -5,7 +5,10 @@
 
 mod compact;
 mod convert;
+mod diff;
 mod doc;
+mod file;
+mod lint;
 mod merge;
 mod pick;
 mod tree;
@@ -15,6 +18,7 @@ pub use convert::{
     collection_from_model, collection_to_model, environment_from_scope, scope_from_environment,
     settings_to_model,
 };
+pub use diff::{PartChange, PartChangeKind, diff};
 pub use doc::{
     AuthDoc, BodyDoc, BodyKind, CollectionDoc, Common, CommonMut, CompareRules, Doc,
     EnvironmentDoc, ExampleDoc, ExampleRequest, ExampleResponse, Field, FolderDoc, HttpChoice,
@@ -22,10 +26,12 @@ pub use doc::{
     RunCookies, RunStop, SavedBody, SavedMessage, Scripts, SendSettings, SocketConnection,
     SocketMessage, VariableDoc, WebSocketDoc, picked_by_tags,
 };
+pub use file::{Parsed, file_text, kind_of, parse_file};
+pub use lint::{Finding, FindingCode, Fix, apply_fix, lint, lint_text};
 pub use merge::{Merged, merge};
 pub use pick::{Picked, passed_over, picks};
 pub use tree::{Tree, id_from, new_id};
 pub use workspace::{
     Change, Entry, GLOBALS, Manifest, Place, Placed, Problem, Removed, Save, StoreError, Workspace,
-    as_yaml,
+    as_yaml, is_portable, write_atomically,
 };

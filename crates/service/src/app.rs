@@ -84,6 +84,8 @@ struct Inner {
     aws: OnceLock<PathBuf>,
     /// Thư mục dùng thay thư mục nhà khi tìm dữ liệu của app khác.
     home: OnceLock<PathBuf>,
+    /// File dùng thay cấu hình git của người dùng.
+    git_config: OnceLock<PathBuf>,
 }
 
 impl App {
@@ -129,6 +131,7 @@ impl App {
                 .map_or_else(OnceLock::new, |dir| OnceLock::from(PathBuf::from(dir))),
             aws: OnceLock::new(),
             home: OnceLock::new(),
+            git_config: OnceLock::new(),
         })))
     }
 
@@ -140,6 +143,15 @@ impl App {
     /// Để test không đọc khóa AWS thật của máy. Chỉ có tác dụng ở lần gọi đầu.
     pub fn use_aws(&self, dir: PathBuf) {
         let _ = self.0.aws.set(dir);
+    }
+
+    /// Để test không đọc cấu hình git thật của máy. Chỉ có tác dụng ở lần gọi đầu.
+    pub fn use_git_config(&self, file: PathBuf) {
+        let _ = self.0.git_config.set(file);
+    }
+
+    pub(crate) fn git_config(&self) -> Option<PathBuf> {
+        self.0.git_config.get().cloned()
     }
 
     /// Thư mục cấu hình của AWS CLI.

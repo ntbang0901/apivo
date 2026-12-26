@@ -75,7 +75,7 @@ export const english: Dictionary = {
   'lấy biến từ “{base}”: file đã gộp đủ biến, nhưng sau này sửa “{base}” thì không đổi theo':
     'Takes variables from “{base}”: the file holds all of them, but later changes to “{base}” do not reach it',
   'màu và đánh dấu môi trường thật không đi theo':
-    'The color and the live environment marks stay behind',
+    'The color and the real environment marks stay behind',
   'mô tả của môi trường không đi theo': 'The environment description stays behind',
   'trạng thái “{status}” không đi theo': 'The status “{status}” stays behind',
   'cách chạy đã lưu không đi theo: {names}': 'Saved run setups stay behind: {names}',

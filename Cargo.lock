@@ -4034,6 +4034,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "s1post-git"
+version = "0.1.0"
+dependencies = [
+ "tempfile",
+ "thiserror 2.0.24",
+ "url",
+]
+
+[[package]]
 name = "s1post-http"
 version = "0.1.0"
 dependencies = [
@@ -4197,6 +4206,7 @@ dependencies = [
  "s1post-core",
  "s1post-dynamic",
  "s1post-exchange",
+ "s1post-git",
  "s1post-http",
  "s1post-inspect",
  "s1post-local",
@@ -4259,6 +4269,7 @@ dependencies = [
  "serde",
  "serde-saphyr",
  "serde_json",
+ "similar",
  "tempfile",
  "thiserror 2.0.24",
  "ts-rs",

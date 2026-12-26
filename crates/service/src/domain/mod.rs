@@ -1,6 +1,7 @@
 //! Mỗi file là một mảng việc và tự khai các phương thức của mình.
 
 pub(crate) mod app;
+pub(crate) mod change;
 pub(crate) mod command_line;
 pub(crate) mod compare;
 pub(crate) mod console;
@@ -9,12 +10,15 @@ pub(crate) mod curl;
 pub(crate) mod example;
 pub(crate) mod export;
 pub(crate) mod facts;
+pub(crate) mod file;
+pub(crate) mod git;
 pub(crate) mod history;
 pub(crate) mod import;
 pub(crate) mod item;
 pub(crate) mod live;
 pub(crate) mod login;
 pub(crate) mod preferences;
+pub(crate) mod problem;
 pub(crate) mod rename;
 pub(crate) mod request;
 pub(crate) mod response;
@@ -37,6 +41,7 @@ use crate::route::Route;
 pub(crate) fn routes() -> Vec<Route> {
     [
         app::routes(),
+        change::routes(),
         command_line::routes(),
         compare::routes(),
         console::routes(),
@@ -45,12 +50,15 @@ pub(crate) fn routes() -> Vec<Route> {
         example::routes(),
         export::routes(),
         facts::routes(),
+        file::routes(),
+        git::routes(),
         history::routes(),
         import::routes(),
         item::routes(),
         live::routes(),
         login::routes(),
         preferences::routes(),
+        problem::routes(),
         rename::routes(),
         request::routes(),
         response::routes(),

@@ -12,6 +12,7 @@ import { openDialog } from '@/ui/dialogs';
 import { Checkbox } from '@/ui/Toggle';
 import { toast, toastError } from '@/ui/toast';
 import styles from './conflict.module.css';
+import { partName } from './partNames';
 
 type Answer = 'mine' | 'theirs' | 'both';
 
@@ -130,29 +131,4 @@ function Conflict({ found: { doc, theirs, conflicts }, close }: Props) {
       )}
     </Dialog>
   );
-}
-
-/** Tên của từng phần như người dùng thấy trên màn hình. */
-function partName(key: string): string {
-  const names: Partial<Record<string, string>> = {
-    kind: t('Loại'),
-    name: t('Tên'),
-    description: t('Tài liệu'),
-    tags: t('Nhãn'),
-    method: 'Method',
-    url: 'URL',
-    params: 'Params',
-    pathParams: t('Biến trong đường dẫn'),
-    headers: 'Headers',
-    auth: t('Xác thực'),
-    body: 'Body',
-    savedBodies: t('Các body đã đặt tên'),
-    scripts: 'Scripts',
-    settings: t('Cài đặt'),
-    examples: t('Ví dụ'),
-    variables: t('Biến'),
-    color: t('Màu'),
-    status: t('Trạng thái'),
-  };
-  return names[key] ?? key;
 }

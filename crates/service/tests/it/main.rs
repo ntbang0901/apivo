@@ -3,6 +3,7 @@
 
 mod aws;
 mod bindings;
+mod changes;
 mod command_line;
 mod compare;
 mod cookies;
@@ -13,14 +14,19 @@ mod examples;
 mod export;
 mod expressions;
 mod facts;
+mod git;
+mod git_kinds;
+mod git_paths;
 mod history;
 mod import;
 mod import_apps;
+mod import_repo;
 mod import_spec;
 mod item_kinds;
 mod items;
 mod known_workspaces;
 mod links;
+mod problems;
 mod rename;
 mod report;
 mod responses;
