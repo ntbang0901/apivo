@@ -1,5 +1,6 @@
 import { t } from '@/i18n';
 import { recall, remember, useMemory } from '@/state/memory';
+import { useTabs } from '@/state/tabs';
 import type { MenuEntry } from '@/ui/Menu';
 import { contributions } from './registry';
 
@@ -14,6 +15,10 @@ interface Arrangement {
 interface BarItem {
   id: string;
   title: string;
+  /** Nửa trái hay nửa phải của thanh. */
+  side?: 'left' | 'right';
+  /** Chưa dùng được với tab đang mở nên không hiện, dù người dùng không giấu nó. */
+  absent?: boolean;
 }
 
 const PLAIN: Arrangement = { hidden: [], order: [] };
@@ -38,10 +43,20 @@ const resetBar = (bar: BarId): void => remember(keyOf(bar), null, 'app');
 /** Mọi mục có thể nằm trên thanh, theo thứ tự app sắp sẵn. */
 function barItems(bar: BarId): BarItem[] {
   if (bar === 'status') {
-    return contributions('status').map(({ id, title }) => ({ id, title: title?.() ?? id }));
+    return contributions('status').map(({ id, title, side }) => ({
+      id,
+      title: title?.() ?? id,
+      side,
+    }));
   }
-  const all = contributions(bar === 'rail' ? 'sidebar' : 'sidePanels');
-  return all.map(({ id, title }) => ({ id, title: title() }));
+  if (bar === 'rail')
+    return contributions('sidebar').map(({ id, title }) => ({ id, title: title() }));
+  const { active } = useTabs.getState();
+  return contributions('sidePanels').map(({ id, title, accepts }) => ({
+    id,
+    title: title(),
+    absent: !accepts(active),
+  }));
 }
 
 function toggleItem(bar: BarId, id: string): void {
@@ -51,13 +66,22 @@ function toggleItem(bar: BarId, id: string): void {
   });
 }
 
+/** Mục người dùng thấy ở ngay cạnh. Đổi chỗ với một mục đang khuất thì trên màn hình không có gì đổi. */
+function neighbour(items: BarItem[], hidden: string[], id: string, step: 1 | -1) {
+  const from = items.findIndex((item) => item.id === id);
+  const beside = step > 0 ? items.slice(from + 1) : items.slice(0, from).toReversed();
+  return beside.find(
+    (item) => item.side === items[from]?.side && !item.absent && !hidden.includes(item.id),
+  );
+}
+
 function moveItem(bar: BarId, id: string, step: 1 | -1): void {
-  const { order } = recall(keyOf(bar), PLAIN, 'app');
-  const ids = arrange(barItems(bar), order).map((item) => item.id);
-  const from = ids.indexOf(id);
-  const to = from + step;
-  if (from < 0 || to < 0 || to >= ids.length) return;
-  change(bar, { order: ids.toSpliced(from, 1).toSpliced(to, 0, id) });
+  const { hidden, order } = recall(keyOf(bar), PLAIN, 'app');
+  const items = arrange(barItems(bar), order);
+  const other = neighbour(items, hidden, id, step);
+  if (!other) return;
+  const ids = items.map((item) => item.id).filter((one) => one !== id);
+  change(bar, { order: ids.toSpliced(ids.indexOf(other.id) + (step > 0 ? 1 : 0), 0, id) });
 }
 
 const useArrangement = (bar: BarId): Arrangement => useMemory(keyOf(bar), PLAIN, 'app')[0];
@@ -68,12 +92,11 @@ export function useBar<T extends { id: string }>(bar: BarId, items: T[]): T[] {
   return arrange(items, order).filter(({ id }) => !hidden.includes(id));
 }
 
-/** Menu khi bấm chuột phải vào thanh. Mục bị bấm mang `data-bar-item`. */
-export function barMenu(bar: BarId, target: Element): MenuEntry[] {
+/** Menu của một thanh. Bấm chuột phải vào mục nào, mang `data-bar-item`, thì xếp được mục đó. */
+export function barMenu(bar: BarId, target?: Element): MenuEntry[] {
   const { hidden, order } = recall(keyOf(bar), PLAIN, 'app');
   const items = arrange(barItems(bar), order);
-  const clicked = target.closest('[data-bar-item]')?.getAttribute('data-bar-item');
-  const at = items.findIndex(({ id }) => id === clicked);
+  const clicked = target?.closest('[data-bar-item]')?.getAttribute('data-bar-item');
   return [
     { heading: t('Hiện trên thanh này') },
     ...items.map(({ id, title }) => ({
@@ -81,17 +104,17 @@ export function barMenu(bar: BarId, target: Element): MenuEntry[] {
       checked: !hidden.includes(id),
       onSelect: () => toggleItem(bar, id),
     })),
-    ...(clicked && at >= 0
+    ...(clicked
       ? [
           '-' as const,
           {
             label: t('Đưa lên trước'),
-            disabled: at === 0,
+            disabled: !neighbour(items, hidden, clicked, -1),
             onSelect: () => moveItem(bar, clicked, -1),
           },
           {
             label: t('Đưa ra sau'),
-            disabled: at === items.length - 1,
+            disabled: !neighbour(items, hidden, clicked, 1),
             onSelect: () => moveItem(bar, clicked, 1),
           },
         ]

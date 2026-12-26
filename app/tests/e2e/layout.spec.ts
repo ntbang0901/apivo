@@ -118,6 +118,23 @@ test('đổi cỡ khung bằng Alt và bánh xe, bấm đúp thì về cỡ đ�
   await expect.poll(async () => Math.round((await box(page, '#sidebar')).width)).toBe(270);
 });
 
+test('xếp các mục trên thanh mà không cần chuột', async ({ openApp }) => {
+  const page = await openApp();
+  const rail = page.getByRole('navigation', { name: 'Các mục chính' });
+  const names = () =>
+    rail.getByRole('button').evaluateAll((all) => all.map((one) => one.getAttribute('aria-label')));
+  const before = await names();
+  await rail.getByRole('button').first().focus();
+  await page.keyboard.press('Shift+F10');
+  await page.getByRole('menuitem', { name: 'Đưa ra sau' }).press('Enter');
+  await expect.poll(names).toEqual([before[1], before[0], ...before.slice(2)]);
+
+  await page.getByRole('button', { name: 'Bố cục', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Các mục chính' }).click();
+  await page.getByRole('menuitem', { name: before[0] ?? '' }).click();
+  await expect.poll(names).toEqual(before.slice(1));
+});
+
 test('cửa sổ hẹp và chữ to: thanh bên thu lại, mở ra thì đè lên, chọn xong thì cất', async ({
   openApp,
   workspace,

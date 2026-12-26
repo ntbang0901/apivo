@@ -4,6 +4,7 @@ import { t } from '@/i18n';
 import { changeSettings, useSettings } from '@/state/settings';
 import { Menu, type MenuEntry } from '@/ui/Menu';
 import { useDrawer, useSidebar, useSidePanel } from './areas';
+import { barMenu } from './bars';
 import { useFocusMode, usePane, useSwapped } from './layout';
 import { findCommand, isUsable, runCommand } from './registry';
 import styles from './StatusBar.module.css';
@@ -39,7 +40,7 @@ export function LayoutStatus() {
     <Menu
       side="top"
       align="end"
-      items={[
+      items={() => [
         { heading: t('Chỗ của response') },
         place('rows', t('Bên dưới')),
         place('columns', t('Bên phải')),
@@ -53,6 +54,11 @@ export function LayoutStatus() {
         command('view.sidePanel', t('Khung phải'), sidePanel !== null),
         command('view.swapSides', t('Đổi chỗ hai thanh bên'), swapped),
         command('view.focus', t('Chế độ tập trung'), isFocusing),
+        '-',
+        { heading: t('Mục trên các thanh') },
+        { label: t('Các mục chính'), items: barMenu('rail') },
+        { label: t('Thông tin thêm'), items: barMenu('panels') },
+        { label: t('Thanh dưới'), items: barMenu('status') },
         '-',
         command('view.reset', t('Đặt lại bố cục')),
       ]}

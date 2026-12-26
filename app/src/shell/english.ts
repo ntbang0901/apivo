@@ -80,4 +80,6 @@ export const english: Dictionary = {
   'Chế độ tập trung': 'Focus mode',
   'Bố cục': 'Layout',
   'Hiện lại các khung khác': 'Show the other panes',
+  'Mục trên các thanh': 'Items on the bars',
+  'Thanh dưới': 'Status bar',
 };

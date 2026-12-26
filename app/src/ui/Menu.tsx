@@ -1,7 +1,14 @@
 import { ContextMenu as BaseContextMenu } from '@base-ui/react/context-menu';
 import { Menu as Base } from '@base-ui/react/menu';
 import { Check, ChevronRight, type LucideIcon } from 'lucide-react';
-import { type MouseEvent, type ReactElement, type ReactNode, useCallback, useState } from 'react';
+import {
+  type KeyboardEvent,
+  type MouseEvent,
+  type ReactElement,
+  type ReactNode,
+  useCallback,
+  useState,
+} from 'react';
 import { Kbd } from './Kbd';
 import styles from './Menu.module.css';
 
@@ -67,6 +74,18 @@ interface ContextMenuProps {
   children: ReactElement;
 }
 
+/** WebKit trên macOS không tự mở menu chuột phải bằng phím nào cả. */
+function openByKey(event: KeyboardEvent): void {
+  if (event.key !== 'F10' || !event.shiftKey) return;
+  event.preventDefault();
+  const target = event.target as Element;
+  const { left, bottom } = target.getBoundingClientRect();
+  const place = { clientX: left + 8, clientY: bottom - 4 };
+  target.dispatchEvent(
+    new window.MouseEvent('contextmenu', { bubbles: true, cancelable: true, ...place }),
+  );
+}
+
 export function ContextMenu({ items, children }: ContextMenuProps) {
   const [entries, setEntries] = useState<MenuEntry[]>([]);
   const prepare = useCallback(
@@ -79,6 +98,7 @@ export function ContextMenu({ items, children }: ContextMenuProps) {
       <BaseContextMenu.Trigger
         render={children as ReactElement<Record<string, unknown>>}
         onContextMenuCapture={prepare}
+        onKeyDownCapture={openByKey}
       />
       {shown && (
         <Base.Portal>
