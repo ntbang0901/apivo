@@ -8,6 +8,7 @@ mod cookies;
 mod drafts;
 mod env_files;
 mod history;
+mod mock_state;
 mod mocks;
 mod runs;
 mod seal;
@@ -33,6 +34,7 @@ pub use history::{
     HistoryDetail, HistoryEntry, HistoryFilter, HistoryOutcome, HistoryUsage, NewHistory,
     SentAddress, fold,
 };
+pub use mock_state::MockStateRow;
 pub use mocks::{KEPT_CALLS, MockCallFilter, MockCallRow, MockRunRecord, NewMockRun};
 pub use runs::{INTERRUPTED, NewRun, NewRunItem, RUNNING, RunDetail, RunPart, RunRecord};
 pub use seal::{FileKey, Key, KeyError, KeySource};
@@ -49,7 +51,7 @@ pub use workspaces::{LocalData, WorkspaceRow};
 pub const DATABASE: &str = "s1post.db";
 
 /// Mỗi phần tử đưa dữ liệu lên thêm một phiên bản. Chỉ thêm vào cuối, không sửa cái đã phát hành.
-const MIGRATIONS: [&str; 10] = [
+const MIGRATIONS: [&str; 11] = [
     include_str!("schema/1.sql"),
     include_str!("schema/2.sql"),
     include_str!("schema/3.sql"),
@@ -60,6 +62,7 @@ const MIGRATIONS: [&str; 10] = [
     include_str!("schema/8.sql"),
     include_str!("schema/9.sql"),
     include_str!("schema/10.sql"),
+    include_str!("schema/11.sql"),
 ];
 
 #[derive(Debug, thiserror::Error)]
