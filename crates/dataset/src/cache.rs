@@ -139,7 +139,26 @@ impl Cache {
         open(&target).ok_or_else(|| Trouble::other("bản đệm vừa tạo không mở được"))
     }
 
+    /// Bản dở của một lần nạp bị tắt ngang. Còn ai giữ khóa của nó thì đang được nạp.
+    fn sweep(&self) {
+        let Ok(entries) = fs::read_dir(&self.dir) else {
+            return;
+        };
+        for path in entries.flatten().map(|entry| entry.path()) {
+            if path.extension().is_none_or(|end| end != "tmp") {
+                continue;
+            }
+            let name = path.file_name().unwrap_or_default().to_string_lossy();
+            let key = name.split('.').next().unwrap_or_default();
+            let lock = File::create(self.dir.join(format!("{key}.lock")));
+            if lock.is_ok_and(|lock| lock.try_lock().is_ok()) {
+                let _ = fs::remove_file(&path);
+            }
+        }
+    }
+
     fn make_room(&self, wanted: u64) -> Result<(), Trouble> {
+        self.sweep();
         #[cfg(unix)]
         if let Ok(disk) = rustix::fs::statvfs(&self.dir) {
             let free = disk.f_bavail.saturating_mul(disk.f_frsize);

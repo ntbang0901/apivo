@@ -546,3 +546,21 @@ fn a_keyword_used_as_a_name_is_told_to_be_quoted() {
     assert!(!said.contains("Có phải order"), "{said}");
     assert!(said.contains("\"order\""), "{said}");
 }
+
+/// App bị tắt giữa lúc nạp thì bản dở nằm lại, với file lớn là vài trăm MB.
+#[test]
+fn a_half_built_copy_left_by_a_killed_load_is_swept() {
+    let mut bench = Bench::new();
+    let cache = bench.home.path().join("cache");
+    fs::create_dir_all(&cache).unwrap();
+    fs::write(cache.join("dead.77-0.tmp"), "dở").unwrap();
+    fs::write(cache.join("busy.78-0.tmp"), "dở").unwrap();
+    let held = fs::File::create(cache.join("busy.lock")).unwrap();
+    held.lock().unwrap();
+
+    bench.add("k", "k.csv", "a\n1\n");
+    bench.rows("SELECT * FROM k");
+
+    assert!(!cache.join("dead.77-0.tmp").exists());
+    assert!(cache.join("busy.78-0.tmp").exists(), "bản đang được nạp");
+}
