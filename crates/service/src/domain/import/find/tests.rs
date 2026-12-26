@@ -2,7 +2,7 @@ use std::fs;
 
 use tempfile::TempDir;
 
-use super::*;
+use super::{system::THUNDER, *};
 
 /// Một máy giả: thư mục nhà tạm, cấu hình nằm ở `config` trong đó.
 fn machine() -> (TempDir, System) {
