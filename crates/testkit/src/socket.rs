@@ -2,6 +2,7 @@
 //!
 //! Đường dẫn chọn cách cư xử: `/echo`, `/headers`, `/403`, `/silent`, `/redirect`, `/digest`,
 //! `/wrong-accept`, `/protocol`, `/early`, `/binary`, `/broken`, `/ping`, `/cut`,
+//! `/expired` (lần đầu cắt ngang, từ lần sau trả 401), `/mute` (nhận mà không đáp gì),
 //! `/close?code=&reason=` và `/flood?n=&size=`.
 
 use std::{
@@ -90,6 +91,9 @@ fn serve(
                 answer(stream, "403 Forbidden", &[("X-Why", "thử")], body)?;
             }
             "/redirect" => answer(stream, "302 Found", &[("Location", "/echo")], "")?,
+            "/expired" if lock(log).len() > 1 => {
+                answer(stream, "401 Unauthorized", &[], "phiên hết hạn")?;
+            }
             "/digest" if request.header("Authorization").is_none() => {
                 let ask = r#"Digest realm="may", nonce="abc", qop="auth""#;
                 answer(stream, "401 Unauthorized", &[("WWW-Authenticate", ask)], "")?;
@@ -181,7 +185,12 @@ fn converse(
         // Khung chữ mang byte không phải UTF-8.
         "/broken" => (&*stream).write_all(&[0x81, 0x02, 0xff, 0xfe])?,
         "/ping" => socket.send(Message::Ping("còn đó".into()))?,
-        "/cut" => {
+        "/mute" => {
+            let _ = (&*stream).read(&mut [0; 64]);
+            let _ = stream.shutdown(Shutdown::Both);
+            return Ok(());
+        }
+        "/cut" | "/expired" => {
             socket.send(Message::text("một"))?;
             let _ = stream.shutdown(Shutdown::Both);
             return Ok(());

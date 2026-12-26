@@ -299,6 +299,20 @@ async fn a_secret_in_the_address_is_not_shown() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn a_refused_retry_is_told_as_the_reason_it_stopped() {
+    let server = SocketServer::start();
+    let bench = Bench::new().await;
+    let retry = json!({ "reconnectAttempts": 3, "reconnectIntervalMs": 50 });
+    let target = with(doc(server.url("/expired")), "connection", retry);
+    connect(&bench, "a", target).await;
+    line_with(&bench, "a", "Chưa nối được: server không cho nối (401)").await;
+    let done = state(&bench, "a", "closed").await;
+    assert_eq!(done["report"]["response"]["status"], 401, "{done}");
+    assert!(done["closed"].is_null(), "{done}");
+    assert_eq!(server.requests().len(), 2);
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn waiting_can_be_skipped_or_abandoned() {
     let server = SocketServer::start();
     let bench = Bench::new().await;

@@ -107,7 +107,16 @@ async fn live(ctx: Ctx, session: Arc<Session>, place: Place, first: oneshot::Sen
                 let again = attempt > 0 && worth_retrying(&report);
                 // Người dùng thôi giữa lúc nối lại thì giữ câu trả lời của lần nối được.
                 if !(was_open && report.state == SendState::Cancelled) {
-                    update(&session, |view| view.report = Some(report));
+                    if let Some(error) = &report.error
+                        && !session.log.is_empty()
+                    {
+                        session.note(format!("Chưa nối được: {}", error.message));
+                    }
+                    update(&session, |view| {
+                        view.report = Some(report);
+                        // Lần đứt trước không còn là lý do phiên này dừng.
+                        view.closed = None;
+                    });
                 }
                 if !again {
                     break;
