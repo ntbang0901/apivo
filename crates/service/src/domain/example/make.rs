@@ -105,7 +105,7 @@ pub(super) async fn make(ctx: Ctx, params: MakeExample) -> Result<MadeExample, A
         let is_cut = content.size() > LARGE && params.keep == Some(KeepBody::Head);
         let mut response = ExampleResponse {
             status: params.response.status,
-            reason: params.response.reason.clone(),
+            reason: hider.name(&params.response.reason),
             headers,
             cut: is_cut,
             ..ExampleResponse::default()
