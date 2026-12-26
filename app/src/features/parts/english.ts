@@ -7,6 +7,7 @@ export const english: Dictionary = {
   ...headerDocs,
   ...oauthKinds,
   ...statuses,
+  'Xem thêm {count} mục': 'Show {count} more',
   'Che giá trị': 'Hide value',
   'Chép giá trị': 'Copy value',
   'Cất vào biến bí mật': 'Move to a secret variable',

@@ -24,6 +24,7 @@ export const english: Dictionary = {
   'Trước bản này': 'Before this version',
   'Bản này': 'This version',
   'Đang có': 'Current',
+  'Mở§nút': 'Open',
   'Đưa riêng {part} về bản này': 'Restore only {part} from this version',
   'Đưa về': 'Restore',
   'Vào thùng rác': 'Move to trash',

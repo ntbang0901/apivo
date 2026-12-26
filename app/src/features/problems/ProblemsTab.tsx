@@ -2,6 +2,7 @@ import { CircleCheck, FileCode, RefreshCw, TriangleAlert } from 'lucide-react';
 import { useEffect } from 'react';
 import type { Finding, FindingCode, Fix } from '@/engine/api';
 import { openFile } from '@/features/parts/openFile';
+import { ShowMore, useFirst } from '@/features/parts/ShowMore';
 import { sentence, t } from '@/i18n';
 import { runCommand } from '@/shell/registry';
 import { Button } from '@/ui/Button';
@@ -75,6 +76,7 @@ export function ProblemsTab() {
   for (const finding of list ?? []) {
     files.set(finding.path, [...(files.get(finding.path) ?? []), finding]);
   }
+  const { first, left, showMore } = useFirst([...files], 100);
   return (
     <div className={styles.page}>
       <header className={styles.head}>
@@ -92,7 +94,7 @@ export function ProblemsTab() {
           {t('Mọi file đọc được, không có ID trùng hay tham chiếu tới thứ đã mất.')}
         </EmptyState>
       )}
-      {[...files].map(([path, findings]) => (
+      {first.map(([path, findings]) => (
         <section key={path} className={styles.file} aria-label={path}>
           <h3 className={styles.path}>{path}</h3>
           <ul className={styles.rows}>
@@ -102,6 +104,7 @@ export function ProblemsTab() {
           </ul>
         </section>
       ))}
+      <ShowMore left={left} onClick={showMore} />
     </div>
   );
 }

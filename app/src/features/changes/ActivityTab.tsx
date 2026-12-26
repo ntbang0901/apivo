@@ -2,8 +2,6 @@ import { Activity } from 'lucide-react';
 import { call } from '@/engine/client';
 import { useRefreshed } from '@/features/parts/useLoaded';
 import { t } from '@/i18n';
-import { openItem } from '@/state/tabs';
-import { nodeOf } from '@/state/tree';
 import { Banner, EmptyState } from '@/ui/Notice';
 import styles from './changes.module.css';
 import { useStamp } from './state';
@@ -27,17 +25,15 @@ export function ActivityTab() {
       {versions && versions.length > 0 && (
         <VersionList
           versions={versions}
-          onOpen={(version, item) => {
-            // Thứ còn đó thì mở ra, thứ đã mất thì xem bản cũ để lấy lại.
-            if (item.action !== 'removed' && nodeOf(item.item)) openItem(item.item);
+          onOpen={(version, item) =>
             openVersion({
               item: item.item,
               name: item.name,
               reference: version.reference,
               at: version.at,
               parts: item.parts,
-            });
-          }}
+            })
+          }
         />
       )}
     </div>

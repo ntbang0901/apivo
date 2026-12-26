@@ -1,4 +1,4 @@
-import { RotateCcw } from 'lucide-react';
+import { ExternalLink, RotateCcw } from 'lucide-react';
 import { useState } from 'react';
 import type { PartChange, ShownVersion } from '@/engine/api';
 import { call } from '@/engine/client';
@@ -7,7 +7,9 @@ import { partName } from '@/features/parts/changes/describe';
 import { useRefreshed } from '@/features/parts/useLoaded';
 import { t } from '@/i18n';
 import { Safe } from '@/shell/Safe';
-import { IconButton } from '@/ui/Button';
+import { activeItem, openItem } from '@/state/tabs';
+import { nodeOf, useTree } from '@/state/tree';
+import { Button, IconButton } from '@/ui/Button';
 import { Dialog } from '@/ui/Dialog';
 import { openDialog } from '@/ui/dialogs';
 import { Banner } from '@/ui/Notice';
@@ -48,6 +50,7 @@ function VersionDialog({
   );
   const kept = value?.after ?? value?.before ?? null;
   const isSame = value !== null && value.current !== null && kept !== null && !value.since.length;
+  const isElsewhere = useTree(() => nodeOf(item)) !== undefined && activeItem() !== item;
   // Đang giống bản này thì so với đang có chẳng thấy gì.
   const against = wanted ?? (value?.current && !isSame ? 'now' : 'before');
   const restore = async (only?: string[]) => {
@@ -61,6 +64,18 @@ function VersionDialog({
       onClose={close}
       extra={
         <>
+          {isElsewhere && (
+            <Button
+              size="sm"
+              icon={ExternalLink}
+              onClick={() => {
+                close();
+                openItem(item);
+              }}
+            >
+              {t('Mở§nút')}
+            </Button>
+          )}
           <fieldset className={styles.against}>
             <legend className="sr-only">{t('So với')}</legend>
             {(['before', 'now'] as const).map((one) => (
