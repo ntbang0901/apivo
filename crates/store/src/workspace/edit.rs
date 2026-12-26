@@ -227,6 +227,12 @@ impl Workspace {
         Ok(())
     }
 
+    /// Phần tử còn đó mà không nằm trong chỗ đã ghi, vì chỗ ấy đã bị xóa.
+    pub fn is_away_from(&self, place: &Placed) -> bool {
+        self.get(&place.id)
+            .is_ok_and(|entry| entry.parent != place.parent)
+    }
+
     /// Đặt một phần tử vào thư mục của `parent`, với thứ tự cho trước.
     fn carry(&self, id: &str, parent: Option<&str>, order: i64) -> Result<(), StoreError> {
         let entry = self.get(id)?;

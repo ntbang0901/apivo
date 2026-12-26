@@ -281,10 +281,23 @@ struct PutBack {
 }
 
 async fn put_back(ctx: Ctx, params: PutBack) -> Result<(), ApiError> {
-    if let Some(brought) = params.brought {
-        carry::take_out(&ctx, brought).await?;
+    let is_back = ctx
+        .files(move |files| {
+            files.put_back(&params.places)?;
+            let mut places = params.places.iter();
+            Ok(!places.any(|place| files.is_away_from(place)))
+        })
+        .await?;
+    if !is_back {
+        // Biến đã chép theo cũng ở lại, vì request còn cần chúng ở đây.
+        return Err(ApiError::refused(
+            "chỗ cũ không còn nữa, nên phần tử vẫn nằm ở chỗ mới",
+        ));
     }
-    ctx.files(move |files| files.put_back(&params.places)).await
+    match params.brought {
+        Some(brought) => carry::take_out(&ctx, brought).await,
+        None => Ok(()),
+    }
 }
 
 #[derive(Serialize, TS)]

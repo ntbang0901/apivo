@@ -472,6 +472,22 @@ async fn a_pasted_copy_takes_what_is_typed_but_not_yet_saved() {
     let params = json!({
         "ids": [id],
         "place": { "parent": shop },
+#[tokio::test(flavor = "multi_thread")]
+async fn a_move_that_cannot_be_undone_keeps_the_variables_it_brought() {
+    let bench = Bench::new().await;
+    let (shop, store, id) = shop_and_store(&bench).await;
+    let params = json!({ "ids": [id], "place": { "parent": store }, "bring": true });
+    let moved = bench.call("item.move", params).await;
+    bench.call("item.remove", json!({ "ids": [shop] })).await;
+
+    let params = json!({ "places": moved["undo"], "brought": moved["brought"] });
+    bench.fails("item.putBack", params).await;
+    assert_eq!(bench.node(&store).await["children"], json!([id]));
+    assert_eq!(declared(&bench, &store).await, ["so", "goc", "may", "khoa"]);
+    let params = json!({ "scope": store, "name": "khoa" });
+    assert_eq!(bench.call("variables.reveal", params).await, "bi-mat");
+}
+
         "environments": [],
         "drafts": [{ "id": id, "doc": doc }],
     });
