@@ -1,0 +1,46 @@
+import { t } from '@/i18n';
+import { SETTING_GROUPS } from '../parts/sendSettings';
+import { type SettingPath, titleOf } from './catalog';
+
+const named = (...paths: SettingPath[]): string[] => paths.map(titleOf);
+
+/**
+ * Các dòng của từng trang mà bảng lệnh mở thẳng tới được. Dòng chỉ hiện ra khi bật một dòng khác
+ * thì không kể, vì lúc mở trang có thể chưa thấy nó.
+ */
+export const ROWS = {
+  general: () => [
+    ...named('theme', 'language', 'zoom', 'requestLayout'),
+    t('Đặt lại bố cục'),
+    ...named('previewTabs', 'tabIcons', 'wrapTabs', 'confirmClose', 'autoSave'),
+  ],
+  editor: () =>
+    named(
+      'editor.fontFamily',
+      'editor.fontSize',
+      'editor.indent',
+      'editor.useTabs',
+      'editor.wordWrap',
+      'editor.lineNumbers',
+      'editor.closeBrackets',
+      'editor.closeQuotes',
+      'editor.vim',
+    ),
+  send: () => [
+    ...SETTING_GROUPS.flatMap(({ rows }) => rows.map(({ title }) => title())),
+    ...named(
+      'sendNoCache',
+      'requestIdHeader',
+      'maxResponseMb',
+      'scriptTimeoutMs',
+      'files.allowOutside',
+    ),
+  ],
+  response: () => named('response.jsonFirst', 'response.keepLinkHeaders'),
+  proxy: () => named('proxy.mode'),
+  certificates: () => named('certificates', 'caFiles', 'tlsKeyLog'),
+  shortcuts: () => named('shortcutsOn', 'shortcuts'),
+  history: () =>
+    named('history.enabled', 'history.saveResponses', 'history.maxResponseMb', 'history.keep'),
+  data: () => [t('Mang sang máy khác'), t('Đưa mọi cài đặt về mặc định')],
+};

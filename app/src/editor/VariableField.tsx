@@ -12,6 +12,7 @@ import {
 import type { VisibleVariable } from '@/engine/api';
 import { useDynamicVariables } from './dynamic';
 import { type Flaw, hiddenFlaw } from './flaws';
+import { useRevealText } from './place';
 import { replaceText } from './replaceText';
 import { type Offer, SuggestionRow, Suggestions } from './Suggestions';
 import { type Suggestion, suggestionsAt } from './suggest';
@@ -34,6 +35,8 @@ interface Props {
    */
   offers?: readonly Offer[] | undefined;
   placeholder?: string | undefined;
+  /** Địa chỉ của ô trong phần tử đang sửa, để kết quả tìm mở tới đúng ô. */
+  place?: string | undefined;
   /** Cho xuống dòng bằng Shift+Enter, và ô cao dần theo số dòng. */
   multiline?: boolean;
   size?: 'md' | 'lg';
@@ -76,6 +79,7 @@ export function VariableField({
   suggestions,
   offers = NO_OFFERS,
   placeholder,
+  place,
   multiline = false,
   size = 'md',
   plain = false,
@@ -101,6 +105,7 @@ export function VariableField({
   const dynamic = useDynamicVariables();
   const list = useId();
   useImperativeHandle(ref, () => input.current as HTMLTextAreaElement, []);
+  useRevealText(place, input);
 
   const found = useMemo(
     () => (caret === null ? [] : suggestionsAt(value, caret, { variables, dynamic, suggestions })),

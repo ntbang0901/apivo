@@ -1,5 +1,6 @@
 import { Eye, EyeOff, Lock, LockOpen } from 'lucide-react';
 import { type ReactNode, useRef, useState } from 'react';
+import { PlacedInput } from '@/editor/place';
 import { useRows } from '@/editor/rows';
 import { Cell, Table, TableRow } from '@/editor/Table';
 import { likeBefore } from '@/editor/VariableCard';
@@ -131,6 +132,7 @@ export function VariablesEditor({ scope, rows, onChange, variables, tools }: Pro
                     plain
                     multiline
                     label={t('Giá trị, dòng {row}', { row: index + 1 })}
+                    place={`/variables/${index}/value`}
                     value={valueText(row.value)}
                     onChange={(text) => update(index, { value: likeBefore(text, row.value) })}
                     variables={variables}
@@ -147,7 +149,8 @@ export function VariablesEditor({ scope, rows, onChange, variables, tools }: Pro
               )}
             </Cell>
             <Cell>
-              <input
+              <PlacedInput
+                place={`/variables/${index}/description`}
                 className={styles.description}
                 aria-label={t('Mô tả, dòng {row}', { row: index + 1 })}
                 value={row.description}
@@ -184,6 +187,7 @@ function NameCell({ row, index, extra, variables, onChange, onRenamed }: NamePro
       <VariableField
         plain
         label={t('Tên, dòng {row}', { row: index + 1 })}
+        place={`/variables/${index}/name`}
         value={row.name}
         onChange={onChange}
         variables={variables}

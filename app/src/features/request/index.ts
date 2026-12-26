@@ -5,8 +5,7 @@ import { blankSettings } from '@/state/blank';
 import { docOf, useDoc } from '@/state/docs';
 import { equal } from '@/state/equal';
 import { useSends } from '@/state/send';
-import { activeItem, openNewRequest } from '@/state/tabs';
-import { nodeOf } from '@/state/tree';
+import { activeItem } from '@/state/tabs';
 import { NO_AUTH } from '../parts/authKinds';
 import { canFormat, format } from '../parts/formatting';
 import { BodySection as ResponseBody } from '../response/body/BodySection';
@@ -28,20 +27,14 @@ import {
   ScriptsSection,
   SettingsSection,
 } from './sections/simple';
+import { startRequest } from './start';
+import { paletteReaders } from './typed';
 import { cancel, focusAddress, send, sendAndSave } from './UrlBar';
 
 const activeRequest = () => {
   const id = activeItem();
   return id && docOf(id)?.doc.kind === 'request' ? id : null;
 };
-
-/** Request mới nằm cạnh request đang mở, để dùng luôn biến và xác thực của collection đó. */
-function startRequest(): void {
-  const id = activeItem();
-  const node = nodeOf(id);
-  const place = node?.kind === 'request' ? node.parent : (node?.id ?? docOf(id ?? '')?.parent);
-  openNewRequest({}, node?.kind === 'environment' ? null : (place ?? null));
-}
 
 const useRequest = (id: string) => useDoc<'request'>(id);
 const enabled = (rows: { enabled: boolean }[] = []) => rows.filter((row) => row.enabled).length;
@@ -56,7 +49,7 @@ export const request: Feature = {
       shortcut: 'Mod+T',
       icon: Plus,
       menu: ['file', 100],
-      run: startRequest,
+      run: () => startRequest(),
     },
     {
       id: 'request.send',
@@ -121,9 +114,10 @@ export const request: Feature = {
       icon: ArrowUpFromLine,
       order: 10,
       command: 'request.new',
-      run: startRequest,
+      run: () => startRequest(),
     },
   ],
+  paletteReaders,
   editors: { request: RequestEditor },
   requestSections: [
     {
@@ -131,6 +125,7 @@ export const request: Feature = {
       title: () => t('Params'),
       order: 10,
       component: ParamsSection,
+      holds: ['params', 'pathParams'],
       useMark: (id) => {
         const doc = useRequest(id);
         return enabled(doc?.params) + (doc?.pathParams.length ?? 0);
@@ -141,6 +136,7 @@ export const request: Feature = {
       title: () => t('Xác thực'),
       order: 20,
       component: AuthSection,
+      holds: ['auth'],
       useMark: (id) => {
         const auth = useRequest(id)?.auth;
         return Boolean(auth && auth.type !== NO_AUTH);
@@ -151,6 +147,7 @@ export const request: Feature = {
       title: () => t('Headers'),
       order: 30,
       component: HeadersSection,
+      holds: ['headers'],
       useMark: (id) => enabled(useRequest(id)?.headers),
     },
     {
@@ -158,6 +155,7 @@ export const request: Feature = {
       title: () => t('Body'),
       order: 40,
       component: BodySection,
+      holds: ['body'],
       useMark: (id) => {
         const doc = useRequest(id);
         return doc ? hasBody(doc.body) : false;
@@ -168,6 +166,7 @@ export const request: Feature = {
       title: () => t('Scripts'),
       order: 50,
       component: ScriptsSection,
+      holds: ['scripts'],
       useMark: (id) => {
         const scripts = useRequest(id)?.scripts;
         return Boolean(scripts?.beforeRequest.trim() || scripts?.afterResponse.trim());
@@ -185,6 +184,7 @@ export const request: Feature = {
       title: () => t('Tài liệu'),
       order: 70,
       component: DocsSection,
+      holds: ['description', 'tags'],
       useMark: (id) => Boolean(useRequest(id)?.description),
     },
   ],

@@ -1,4 +1,5 @@
 import { Check, CircleOff } from 'lucide-react';
+import { PlacedTextField } from '@/editor/place';
 import type { EnvironmentDoc } from '@/engine/api';
 import { EditorHead } from '@/features/parts/EditorHead';
 import { VariablesEditor } from '@/features/parts/VariablesEditor';
@@ -10,7 +11,6 @@ import { GLOBALS, useTree } from '@/state/tree';
 import { chooseEnvironment, useActiveEnvironment, useVariables } from '@/state/variables';
 import { Button } from '@/ui/Button';
 import { Select } from '@/ui/Select';
-import { TextField } from '@/ui/TextField';
 import { ColorPicker } from './ColorPicker';
 import styles from './EnvironmentEditor.module.css';
 import { InheritedVariables } from './InheritedVariables';
@@ -101,7 +101,8 @@ function Facts({ id, doc }: { id: string; doc: EnvironmentDoc }) {
         </div>
       )}
       <div className={styles.description}>
-        <TextField
+        <PlacedTextField
+          place="/description"
           label={t('Mô tả')}
           value={doc.description}
           placeholder={t('Ví dụ: server thử nghiệm, dữ liệu xóa mỗi đêm')}

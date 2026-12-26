@@ -43,7 +43,7 @@ export function CertificatesPage() {
   return (
     <>
       <Group title={t('Chứng chỉ của bạn')}>
-        <Block title="mTLS">
+        <Block of="certificates" title="mTLS">
           <p>{t('Server nào đòi chứng chỉ thì app gửi chứng chỉ có địa chỉ khớp.')}</p>
           {certificates.map((certificate) => (
             <Certificate
@@ -61,7 +61,7 @@ export function CertificatesPage() {
         </Block>
       </Group>
       <Group title={t('CA được tin thêm')}>
-        <Block title="CA">
+        <Block of="caFiles" title="CA">
           {caFiles.length > 0 && (
             <ul className={styles.list}>
               {caFiles.map((path) => (
@@ -87,7 +87,7 @@ export function CertificatesPage() {
         </Block>
       </Group>
       <Group title={t('Gỡ lỗi TLS')}>
-        <Block title="SSLKEYLOGFILE Wireshark">
+        <Block of="tlsKeyLog" title="SSLKEYLOGFILE Wireshark">
           <PathField
             label={t('Ghi khóa phiên TLS ra file')}
             hint={t('Để Wireshark giải mã được lưu lượng. Trống là không ghi.')}

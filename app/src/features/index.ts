@@ -10,6 +10,7 @@ import { info } from './info';
 import { jump } from './jump';
 import { english } from './parts/english';
 import { request } from './request';
+import { search } from './search';
 import { settings } from './settings';
 import { terminal } from './terminal';
 import { workspaces } from './workspaces';
@@ -24,6 +25,7 @@ export const FEATURES: Feature[] = [
   collections,
   environments,
   history,
+  search,
   cookies,
   importing,
   console,

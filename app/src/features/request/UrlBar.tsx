@@ -55,6 +55,7 @@ export function UrlBar({ id }: { id: string }) {
           plain
           size="lg"
           label={t('Địa chỉ')}
+          place="/url"
           placeholder={t('Gõ URL hoặc dán lệnh cURL')}
           value={showUrl(doc)}
           onChange={change}

@@ -71,6 +71,7 @@ function Content({ id, body, change, variables }: ContentProps) {
       <div className={sections.page}>
         <FieldTable
           label="x-www-form-urlencoded"
+          place="/body/form"
           rows={body.form}
           onChange={(form) => change({ form })}
           variables={variables}
@@ -120,6 +121,7 @@ function TextBody({ id, body, change, variables }: ContentProps) {
         variables={variables}
         extensions={isJson ? extension : undefined}
         stateKey={`${id} body`}
+        place="/body/text"
         placeholder={isJson ? '{ "name": "{{name}}" }' : ''}
         className={styles.code}
       />

@@ -1,6 +1,6 @@
 import type { LucideIcon } from 'lucide-react';
 import type { ComponentType } from 'react';
-import type { Kind, SendReport, TreeNode } from '@/engine/api';
+import type { Kind, SearchHit, SearchPlace, SendReport, TreeNode } from '@/engine/api';
 import { addEnglish, type Dictionary } from '@/i18n';
 import { useSession } from '@/state/session';
 import type { TabData } from '@/state/tabs';
@@ -77,6 +77,8 @@ export interface EditorSection {
   title: Text;
   order: number;
   component: ComponentType<{ id: string }>;
+  /** Các phần của tài liệu sửa ở mục này, như `headers`. Nhờ vậy kết quả tìm mở được đúng mục. */
+  holds?: string[];
   /** Mục chỉ dành cho collection, hoặc chỉ dành cho folder. */
   accepts?: (kind: Kind) => boolean;
   /** Mục chỉ hiện khi có gì để xem, ví dụ biểu đồ do script dựng. Thiếu nghĩa là luôn hiện. */
@@ -91,6 +93,11 @@ export interface SettingsPage {
   icon: LucideIcon;
   order: number;
   component: ComponentType;
+  /**
+   * Tên các dòng trong trang, để bảng lệnh tìm tới từng dòng. Dòng trên trang phải mang đúng tên này
+   * trong `data-setting`.
+   */
+  rows?: () => string[];
 }
 
 export interface StatusItem {
@@ -155,6 +162,48 @@ export interface EnvironmentFact {
   component: ComponentType<{ id: string }>;
 }
 
+/**
+ * Một loại chỗ mà Tìm trong workspace đọc được. Loại phần tử mới khai thêm ở đây, cùng với phần
+ * `Searchable` của nó ở phần ruột.
+ */
+export interface SearchPlaceInfo {
+  id: SearchPlace;
+  /** Tên trong bộ lọc. */
+  title: Text;
+  order: number;
+  /** Nói rõ chỗ khớp nằm ở đâu, ví dụ `Header · Authorization`. */
+  describe: (hit: SearchHit) => string[];
+}
+
+/** Dòng mà bảng lệnh dựng từ chính chữ vừa gõ hay dán. */
+export interface TypedRow {
+  title: string;
+  detail?: string;
+  icon: LucideIcon;
+  /** Việc mà Enter làm, hiện ở chân bảng. */
+  action: string;
+  /** Chắc chắn đây là thứ người dùng muốn, nên đứng trên mọi dòng tìm được. */
+  first: boolean;
+  /** Thiếu khi hiểu ý nhưng chưa làm được, lúc đó `detail` nói lý do. */
+  run?: () => unknown;
+}
+
+/** Nhận ra một kiểu chữ được dán vào bảng lệnh, ví dụ địa chỉ web. Không phải thì trả về `null`. */
+export interface PaletteReader {
+  id: string;
+  order: number;
+  read: (text: string) => TypedRow | null | Promise<TypedRow | null>;
+}
+
+/** Dòng cuối bảng lệnh, cho người chưa tìm thấy thứ mình cần. */
+export interface PaletteFallback {
+  id: string;
+  order: number;
+  icon: LucideIcon;
+  title: (text: string) => string;
+  run: (text: string) => unknown;
+}
+
 /** Phần thêm vào bên phải thanh tiêu đề. */
 export interface TitleItem {
   id: string;
@@ -187,6 +236,9 @@ export interface Feature {
   responseTools?: ResponsePart[];
   fileDrops?: FileDrop[];
   environmentFacts?: EnvironmentFact[];
+  searchPlaces?: SearchPlaceInfo[];
+  paletteReaders?: PaletteReader[];
+  paletteFallbacks?: PaletteFallback[];
   /** Khung sửa cho từng loại phần tử của cây. */
   editors?: Partial<Record<Kind, ComponentType<{ id: string }>>>;
 }

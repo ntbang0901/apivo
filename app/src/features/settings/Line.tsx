@@ -18,11 +18,20 @@ export function Group({ title, children }: { title?: string; children: ReactNode
   );
 }
 
+interface BlockProps {
+  /** Có `of` thì bảng lệnh mở thẳng tới được khối này. */
+  of?: SettingPath;
+  /** Những chữ tìm ra được khối này, không hiện trên trang. */
+  title: string;
+  children: ReactNode;
+}
+
 /** Nội dung tự do trong trang cài đặt. Khi tìm thì cả khối cùng hiện hoặc cùng ẩn. */
-export function Block({ title, children }: { title: string; children: ReactNode }) {
-  if (!useFitsSearch(title)) return null;
+export function Block({ of, title, children }: BlockProps) {
+  const name = of ? titleOf(of) : title;
+  if (!useFitsSearch(name, title)) return null;
   return (
-    <div data-setting className={styles.block}>
+    <div data-setting={name} className={styles.block}>
       {children}
     </div>
   );
@@ -40,7 +49,7 @@ interface Props {
 export function Line({ of, title = of ? titleOf(of) : '', hint, children }: Props) {
   if (!useFitsSearch(title, typeof hint === 'string' ? hint : '')) return null;
   return (
-    <div data-setting className={styles.line}>
+    <div data-setting={title} className={styles.line}>
       {of && <Changed of={of} />}
       <div className={styles.words}>
         {title}
@@ -60,12 +69,13 @@ interface FlagProps {
 /** Một cài đặt chỉ có bật và tắt. */
 export function FlagLine({ of, hint, disabled = false }: FlagProps) {
   const settings = useSettings();
-  if (!useFitsSearch(titleOf(of), hint)) return null;
+  const title = titleOf(of);
+  if (!useFitsSearch(title, hint)) return null;
   return (
-    <div data-setting className={styles.switch}>
+    <div data-setting={title} className={styles.switch}>
       <Changed of={of} />
       <Switch
-        label={titleOf(of)}
+        label={title}
         hint={hint}
         checked={valueAt(settings, of) === true}
         disabled={disabled}

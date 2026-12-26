@@ -62,6 +62,23 @@ impl Workspace {
         doc: Doc,
         expected: Option<&str>,
     ) -> Result<String, StoreError> {
+        let (entry, text) = self.check_save(id, &doc, expected)?;
+        let unchanged = disk::revision(text.as_bytes()) == entry.revision;
+        let path = self.rename_file(&entry, doc.name())?;
+        if !unchanged {
+            disk::write(&path, &text)?;
+        }
+        self.reload()?;
+        Ok(self.get(id)?.revision.clone())
+    }
+
+    /// Phần tử sẽ bị ghi đè và nội dung file mới của nó, sau khi chắc là ghi được.
+    pub(super) fn check_save(
+        &self,
+        id: &str,
+        doc: &Doc,
+        expected: Option<&str>,
+    ) -> Result<(Entry, String), StoreError> {
         let entry = self.get(id)?.clone();
         if entry.kind != doc.kind() {
             return Err(StoreError::Refused(
@@ -72,14 +89,8 @@ impl Workspace {
             return Err(StoreError::Broken(problem.message.clone()));
         }
         self.check_unchanged(&entry, expected)?;
-        let text = disk::encode(id, entry.order_or(STEP), &doc)?;
-        let unchanged = disk::revision(text.as_bytes()) == entry.revision;
-        let path = self.rename_file(&entry, doc.name())?;
-        if !unchanged {
-            disk::write(&path, &text)?;
-        }
-        self.reload()?;
-        Ok(self.get(id)?.revision.clone())
+        let text = disk::encode(id, entry.order_or(STEP), doc)?;
+        Ok((entry, text))
     }
 
     /// Chuyển nhiều phần tử tới một chỗ, giữ thứ tự như trong `ids`.
@@ -295,7 +306,7 @@ impl Workspace {
     }
 
     /// Đổi tên file cho khớp với tên mới của phần tử. Trả về đường dẫn sau khi đổi.
-    fn rename_file(&self, entry: &Entry, name: &str) -> Result<PathBuf, StoreError> {
+    pub(super) fn rename_file(&self, entry: &Entry, name: &str) -> Result<PathBuf, StoreError> {
         let home = entry.home();
         if entry.id == GLOBALS || slug(name) == slug(entry.doc.name()) || !home.exists() {
             return Ok(entry.path.clone());
@@ -316,9 +327,14 @@ impl Workspace {
 impl Entry {
     /// Thứ đại diện cho phần tử trên đĩa: thư mục của collection và folder, file của các loại khác.
     pub(super) fn home(&self) -> &Path {
+        self.home_at(&self.path)
+    }
+
+    /// Như [`Entry::home`], khi file của phần tử nằm ở `path`.
+    pub(super) fn home_at<'a>(&self, path: &'a Path) -> &'a Path {
         match self.kind {
-            Kind::Collection | Kind::Folder => self.path.parent().unwrap_or(&self.path),
-            Kind::Request | Kind::Environment => &self.path,
+            Kind::Collection | Kind::Folder => path.parent().unwrap_or(path),
+            Kind::Request | Kind::Environment => path,
         }
     }
 

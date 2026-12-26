@@ -1,6 +1,7 @@
 import type { EditorView } from '@codemirror/view';
 import { useRef } from 'react';
 import { CodeEditor } from '@/editor/CodeEditor';
+import { useRevealMark } from '@/editor/place';
 import type { BodyDoc, VisibleVariable } from '@/engine/api';
 import { useFormatting } from '@/features/parts/formatting';
 import { FormatButton } from '@/features/parts/formatting/FormatButton';
@@ -18,6 +19,8 @@ interface Props {
 }
 
 export function GraphqlEditor({ id, body, change, variables }: Props) {
+  const heading = useRef<HTMLDivElement>(null);
+  useRevealMark('/body/operationName', heading);
   const variablesView = useRef<EditorView | null>(null);
   const { extension, found } = useJsonFlaws();
   useFormatting(id, variablesView, 'json');
@@ -27,7 +30,7 @@ export function GraphqlEditor({ id, body, change, variables }: Props) {
   return (
     <div className={styles.graphql}>
       <div className={styles.pane}>
-        <div className={styles.heading}>
+        <div ref={heading} className={styles.heading}>
           {t('Truy vấn')}
           {(names.length > 1 || chosen) && (
             <Select
@@ -50,6 +53,7 @@ export function GraphqlEditor({ id, body, change, variables }: Props) {
           language="graphql"
           variables={variables}
           stateKey={`${id} graphql`}
+          place="/body/query"
           placeholder={'query {\n  \n}'}
           className={styles.code}
         />
@@ -68,6 +72,7 @@ export function GraphqlEditor({ id, body, change, variables }: Props) {
           variables={variables}
           extensions={extension}
           stateKey={`${id} graphql variables`}
+          place="/body/variables"
           placeholder={'{ "id": 1 }'}
           className={styles.code}
         />

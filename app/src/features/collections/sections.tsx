@@ -161,6 +161,7 @@ export const groupSections: EditorSection[] = [
     title: () => t('Tổng quan'),
     order: 10,
     component: Overview,
+    holds: ['description', 'tags'],
     useMark: (id) => Boolean(useGroup(id)?.description),
   },
   {
@@ -168,6 +169,7 @@ export const groupSections: EditorSection[] = [
     title: () => t('Xác thực'),
     order: 20,
     component: Auth,
+    holds: ['auth'],
     useMark: (id) => (useGroup(id)?.auth ?? null) !== null,
   },
   {
@@ -175,6 +177,7 @@ export const groupSections: EditorSection[] = [
     title: () => t('Biến'),
     order: 30,
     component: Variables,
+    holds: ['variables'],
     accepts: (kind) => kind === 'collection',
     useMark: (id) => useDoc<'collection'>(id)?.variables?.length ?? 0,
   },
@@ -183,6 +186,7 @@ export const groupSections: EditorSection[] = [
     title: () => t('Headers'),
     order: 40,
     component: Headers,
+    holds: ['headers'],
     useMark: (id) => useGroup(id)?.headers.length ?? 0,
   },
   {
@@ -190,6 +194,7 @@ export const groupSections: EditorSection[] = [
     title: () => t('Scripts'),
     order: 50,
     component: Scripts,
+    holds: ['scripts'],
     useMark: (id) => {
       const scripts = useGroup(id)?.scripts;
       return Boolean(scripts?.beforeRequest.trim() || scripts?.afterResponse.trim());

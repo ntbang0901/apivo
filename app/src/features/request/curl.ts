@@ -4,14 +4,15 @@ import { call } from '@/engine/client';
 import { sentence, t } from '@/i18n';
 import { docOf, editDoc, newRequest } from '@/state/docs';
 import { inheritedAuth } from '@/state/inherited';
-import { openItem, openTab, removeTab } from '@/state/tabs';
+import { activeItem, openItem, openTab, removeTab } from '@/state/tabs';
 import { nodeOf } from '@/state/tree';
 import { toast, toastError } from '@/ui/toast';
 import { importText } from '../import/open';
 import { NO_AUTH } from '../parts/authKinds';
 import { fillEverything, isBlank } from './fill';
+import { parentForNew } from './start';
 
-const MOST_TABS = 10;
+export const MOST_TABS = 10;
 const MOST_NOTES = 5;
 /** Thời gian đọc, tính theo số chữ. */
 const MS_PER_LETTER = 60;
@@ -47,19 +48,38 @@ export async function pasteCurl(
   }
 }
 
-async function place(id: string, requests: RequestDoc[], notes: CurlNote[]): Promise<void> {
-  const parent = nodeOf(id)?.parent ?? docOf(id)?.parent ?? null;
+/** Mở các request đọc được từ lệnh curl thành tab mới, cạnh tab đang mở. */
+export async function openCurl(requests: RequestDoc[], notes: CurlNote[]): Promise<void> {
+  const before = activeItem();
+  const parent = parentForNew();
+  const { guarded, lines } = await guard(requests, notes, parent);
+  openItem(openAll(before, guarded, parent));
+  if (!lines.length) return;
+  const count = guarded.length;
+  tell(
+    count > 1 ? t('Đã mở {count} request từ lệnh cURL', { count }) : t('Đã mở lệnh cURL ở tab mới'),
+    lines,
+  );
+}
+
+/** Địa chỉ trong lệnh có thể của nơi khác, đừng gửi token của collection tới đó. */
+async function guard(requests: RequestDoc[], notes: CurlNote[], parent: string | null) {
   const levels = parent ? await call('item.lineage', { id: parent }) : [];
   const auth = inheritedAuth(levels);
   const lines = notes.map(({ place, text }) =>
     place ? `${sentence(place)}: ${text}` : sentence(text),
   );
-  let guarded = requests;
-  // Địa chỉ trong lệnh có thể của nơi khác, đừng gửi token của collection tới đó.
-  if (auth && auth.value.type !== NO_AUTH && requests.some((request) => !request.auth)) {
-    guarded = requests.map((request) => ({ ...request, auth: request.auth ?? { type: NO_AUTH } }));
-    lines.push(t('Không dùng xác thực của {name} vì lệnh không có.', { name: auth.from.name }));
+  if (!auth || auth.value.type === NO_AUTH || requests.every((request) => request.auth)) {
+    return { guarded: requests, lines };
   }
+  lines.push(t('Không dùng xác thực của {name} vì lệnh không có.', { name: auth.from.name }));
+  const none = { type: NO_AUTH };
+  return { guarded: requests.map((one) => ({ ...one, auth: one.auth ?? none })), lines };
+}
+
+async function place(id: string, requests: RequestDoc[], notes: CurlNote[]): Promise<void> {
+  const parent = nodeOf(id)?.parent ?? docOf(id)?.parent ?? null;
+  const { guarded, lines } = await guard(requests, notes, parent);
   const doc = docOf(id)?.doc;
   if (doc?.kind !== 'request') return;
   const isFree = isBlank(doc);
@@ -69,32 +89,33 @@ async function place(id: string, requests: RequestDoc[], notes: CurlNote[]): Pro
     tell(t('Đã đọc lệnh cURL'), lines, { label: t('Hoàn tác'), run: undo });
     return;
   }
-  const opened: string[] = [];
-  for (const request of guarded) opened.push(openAfter(opened.at(-1) ?? id, request, parent));
-  justOpened = opened[0] ?? '';
+  const first = openAll(id, guarded, parent);
   if (guarded.length === 1) {
     tell(t('Đã mở lệnh cURL ở tab mới'), lines, {
       label: t('Thay vào request đang mở'),
-      run: () => replace(id, opened[0] ?? ''),
+      run: () => replace(id, first),
     });
     return;
   }
   if (isFree && !docOf(id)?.saved) removeTab({ type: 'item', id });
-  openItem(opened[0] ?? '');
+  openItem(first);
   tell(t('Đã mở {count} request từ lệnh cURL', { count: guarded.length }), lines);
 }
 
-/** Tên lấy theo địa chỉ như mọi request chưa đặt tên, nên sửa địa chỉ thì tên đổi theo. */
-function openAfter(
-  before: string,
-  { name: _, ...request }: RequestDoc,
-  parent: string | null,
-): string {
-  const id = newRequest({}, parent);
-  // Sửa sau khi tạo thì tab mang dấu chưa lưu, và đóng tab sẽ hỏi trước khi bỏ.
-  editDoc<'request'>(id, request);
-  openTab({ type: 'item', id }, { after: { type: 'item', id: before } });
-  return id;
+/** Mở từng request thành một tab, xếp liền sau `before`. Trả về ID của tab đầu tiên. */
+function openAll(before: string | null, requests: RequestDoc[], parent: string | null): string {
+  const opened: string[] = [];
+  for (const { name: _, ...request } of requests) {
+    // Tên lấy theo địa chỉ như mọi request chưa đặt tên, nên sửa địa chỉ thì tên đổi theo.
+    const id = newRequest({}, parent);
+    // Sửa sau khi tạo thì tab mang dấu chưa lưu, và đóng tab sẽ hỏi trước khi bỏ.
+    editDoc<'request'>(id, request);
+    const after = opened.at(-1) ?? before;
+    openTab({ type: 'item', id }, after ? { after: { type: 'item', id: after } } : {});
+    opened.push(id);
+  }
+  justOpened = opened[0] ?? '';
+  return justOpened;
 }
 
 /** Đưa nội dung của tab vừa mở vào request ban đầu. */

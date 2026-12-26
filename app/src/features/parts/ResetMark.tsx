@@ -7,6 +7,7 @@ import styles from './ResetMark.module.css';
 export function ResetMark({ name, onReset }: { name: string; onReset: () => void }) {
   return (
     <IconButton
+      data-reset
       label={t('Đã đổi. Đưa về mặc định: {name}', { name })}
       icon={RotateCcw}
       size="sm"

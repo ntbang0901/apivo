@@ -114,7 +114,7 @@ function CommandLine({ command }: { command: Command }) {
     if (next !== undefined) setShortcut(command.id, next);
   };
   return (
-    <div data-setting className={`${lines.line} ${lines.short}`}>
+    <div data-setting={title} className={`${lines.line} ${lines.short}`}>
       {isOwn && <ResetMark name={title} onReset={() => setShortcut(command.id, null)} />}
       <div className={lines.words}>
         {title}

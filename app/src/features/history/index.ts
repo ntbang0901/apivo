@@ -60,7 +60,7 @@ export const history: Feature = {
     {
       id: 'view.history',
       title: () => t('Mở lịch sử'),
-      shortcut: 'Mod+Shift+H',
+      shortcut: 'Mod+Shift+Y',
       icon: History,
       menu: ['view', 310],
       run: () => {

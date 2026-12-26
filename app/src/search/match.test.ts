@@ -56,6 +56,20 @@ describe('score', () => {
     expect(score('crusr', 'Create user')).toBeGreaterThan(0);
   });
 
+  it('các chữ nằm rải rác khắp một câu dài thì không phải là khớp', () => {
+    expect(score('users', 'Cho request gửi file nằm ngoài workspace')).toBe(0);
+    expect(score('nen toi', 'Số lần chuyển hướng tối đa')).toBe(0);
+    expect(score('dnhap', 'Không được, Đăng nhập')).toBeGreaterThan(0);
+  });
+
+  it('chữ đầu của các từ đứng trên chữ nằm giữa từ', () => {
+    expect(best('ds sach', ['Tìm sách trong kho đã sửa', 'Danh sách sách', 'Cads sách'])).toEqual([
+      'Danh sách sách',
+      'Tìm sách trong kho đã sửa',
+      'Cads sách',
+    ]);
+  });
+
   it('không vỡ khi gõ ký tự đặc biệt', () => {
     expect(score('{{base}}/a?b=(', 'x {{base}}/a?b=(1)')).toBeGreaterThan(0);
   });

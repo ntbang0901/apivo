@@ -155,6 +155,8 @@ masked: string | null, bytes: number,
  */
 truncated: boolean, };
 
+export type CancelSearch = { search: string, };
+
 export type CancelSend = { send: string, };
 
 export type CertificateProblem = "selfSigned" | "expired" | "notYetValid" | "expiresSoon" | "wrongHost";
@@ -653,6 +655,8 @@ keep: number, };
  */
 export type HistoryUsage = { count: number, kept: number, bytes: number, };
 
+export type HitPlace = { pointer: string, from: number, };
+
 export type HopResponse = { status: number, reason: string, version: string, headers: Array<Pair>, headerBytes: number, bodyBytes: number, body: BodyPreview, };
 
 export type HopView = { method: string, url: string, 
@@ -1052,6 +1056,50 @@ trash: Array<string>, };
 
 export type RenameItem = { id: string, name: string, };
 
+export type ReplaceParams = { scope: SearchScope, with: string, 
+/**
+ * Dấu của kết quả người dùng đã xem.
+ */
+stamp: string, 
+/**
+ * Những chỗ người dùng đã bỏ chọn.
+ */
+skip: Array<SkippedItem>, };
+
+export type ReplacePlan = { hits: number, 
+/**
+ * Số phần tử sẽ ghi thẳng ra file.
+ */
+saved: number, 
+/**
+ * Số phần tử đang có thay đổi chưa lưu, chỉ đổi trong bản đang sửa.
+ */
+unsaved: number, warnings: Array<ReplaceWarning>, 
+/**
+ * Số biến sẽ đổi tên. Những nơi đang dùng biến không đổi theo.
+ */
+renamed: number, };
+
+/**
+ * Điều sẽ hỏng sau khi thay.
+ */
+export type ReplaceProblem = "brokenJson" | "emptyName" | "emptyAddress" | "emptyVariable" | "sameVariable";
+
+/**
+ * Nội dung trước khi thay, kèm bản vừa ghi để biết sau đó có ai sửa tiếp không.
+ */
+export type ReplaceUndo = { id: string, doc: Doc, revision: string, };
+
+export type ReplaceWarning = { id: string, name: string, problem: ReplaceProblem, };
+
+export type Replaced = { hits: number, 
+/**
+ * Bản đang sửa sau khi thay, để giao diện đưa vào tab đang mở.
+ */
+drafts: Array<ReplacedItem>, undo: Array<ReplaceUndo>, };
+
+export type ReplacedItem = { id: string, doc: Doc, };
+
 /**
  * Một HTTP request như người dùng soạn, còn nguyên `{{biến}}`.
  */
@@ -1134,6 +1182,22 @@ export type RestoreItem = { id: string,
  */
 place?: Spot, };
 
+export type RestoreParams = { items: Array<ReplaceUndo>, 
+/**
+ * Vẫn đưa về phần còn lại khi có phần tử đã được sửa tiếp.
+ */
+skipChanged: boolean, };
+
+export type Restored = { 
+/**
+ * Số phần tử đã về như cũ.
+ */
+restored: number, 
+/**
+ * ID những phần tử đã được sửa hay bị xóa sau khi thay, nên không đụng tới.
+ */
+changed: Array<string>, };
+
 export type SaveConsole = { path: string, 
 /**
  * Các dòng đang hiện, ở dạng chữ.
@@ -1176,6 +1240,109 @@ export type ScriptPhase = "beforeRequest" | "afterResponse";
 export type ScriptProblem = { phase: ScriptPhase, owner: string, ownerId: string | null, line: number | null, name: string, message: string, stack: string | null, };
 
 export type Scripts = { beforeRequest: string, afterResponse: string, };
+
+/**
+ * Bản đang sửa của một phần tử, dùng thay cho bản trong file.
+ */
+export type SearchDraft = { id: string, doc: Doc, 
+/**
+ * Chỗ sẽ lưu, khi phần tử chưa có file.
+ */
+parent?: string, };
+
+/**
+ * Danh sách trống là không lọc.
+ */
+export type SearchFilter = { places: Array<SearchPlace>, methods: Array<string>, tags: Array<string>, 
+/**
+ * Chỉ tìm trong collection hoặc folder này.
+ */
+within?: string, };
+
+export type SearchHit = { place: SearchPlace, 
+/**
+ * JSON pointer của ô trong tài liệu, ví dụ `/headers/0/value`.
+ */
+pointer: string, 
+/**
+ * Tên của những thứ chứa ô này, ví dụ tên của ví dụ đã lưu rồi tên header.
+ */
+names: Array<string>, 
+/**
+ * Dòng trong ô, tính từ 1. `null` khi ô chỉ có một dòng.
+ */
+line: number | null, 
+/**
+ * Vị trí trong ô, tính theo đơn vị UTF-16 như chuỗi của JavaScript.
+ */
+from: number, to: number, before: string, text: string, after: string, 
+/**
+ * Chữ sẽ nằm ở đây sau khi thay.
+ */
+next: string | null, 
+/**
+ * Nằm trong ô bí mật: chỉ nói là có khớp, các đoạn chữ và vị trí đều trống.
+ */
+secret: boolean, };
+
+export type SearchItem = { id: string, kind: Kind, name: string, 
+/**
+ * Tên các cấp chứa phần tử, collection đứng đầu.
+ */
+path: Array<string>, method: string | null, 
+/**
+ * Có thay đổi chưa lưu, nên thay chữ sẽ không ghi vào file.
+ */
+unsaved: boolean, hits: Array<SearchHit>, 
+/**
+ * Số chỗ khớp, kể cả những chỗ không nằm trong `hits`.
+ */
+total: number, };
+
+export type SearchParams = { 
+/**
+ * Để hủy bằng `search.cancel` khi người dùng gõ tiếp.
+ */
+search: string, scope: SearchScope, 
+/**
+ * Có thì mỗi chỗ khớp kèm chữ sau khi thay.
+ */
+with?: string, };
+
+/**
+ * Loại chỗ, cũng là thứ người dùng lọc theo.
+ */
+export type SearchPlace = "name" | "address" | "params" | "headers" | "body" | "scripts" | "docs" | "tags" | "examples" | "auth" | "variables";
+
+export type SearchQuery = { text: string, 
+/**
+ * Phân biệt hoa thường.
+ */
+case: boolean, 
+/**
+ * Phân biệt dấu tiếng Việt.
+ */
+marks: boolean, word: boolean, regex: boolean, };
+
+export type SearchResult = { items: Array<SearchItem>, total: number, totalItems: number, 
+/**
+ * Số chỗ thay được. Ô bí mật chỉ báo là có khớp chứ không thay.
+ */
+replaceable: number, 
+/**
+ * ID những phần tử có đoạn chữ mà biểu thức chính quy phải thử quá lâu nên bị bỏ qua.
+ */
+skipped: Array<string>, 
+/**
+ * ID những phần tử có file hỏng nên không tìm được.
+ */
+unread: Array<string>, 
+/**
+ * Gửi lại khi thay, để chắc rằng đang thay đúng những gì người dùng đã xem.
+ */
+stamp: string, };
+
+export type SearchScope = { query: SearchQuery, filter: SearchFilter, drafts: Array<SearchDraft>, };
 
 export type SendParams = { 
 /**
@@ -1285,6 +1452,12 @@ app?: boolean, };
 export type SetValue = { scope: string, name: string, value: JsonValue, secret: boolean, };
 
 export type SettingsPath = { path: string, };
+
+export type SkippedItem = { id: string, 
+/**
+ * Không có là bỏ qua cả phần tử.
+ */
+hits?: Array<HitPlace>, };
 
 /**
  * Một dòng không dùng được.
@@ -1718,6 +1891,11 @@ export interface Api {
   'response.text': { params: ReadResponse; result: ResponseText };
   'response.value': { params: ReadValue; result: string | null };
   'response.view': { params: ReadView; result: ViewInfo };
+  'search.cancel': { params: CancelSearch; result: boolean };
+  'search.find': { params: SearchParams; result: SearchResult };
+  'search.plan': { params: ReplaceParams; result: ReplacePlan };
+  'search.replace': { params: ReplaceParams; result: Replaced };
+  'search.restore': { params: RestoreParams; result: Restored };
   'settings.defaults': { params: Nothing; result: AppSettings };
   'settings.export': { params: SettingsPath; result: null };
   'settings.get': { params: Nothing; result: AppSettings };

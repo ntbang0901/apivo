@@ -46,6 +46,7 @@ import { useDynamicVariables } from './dynamic';
 import { indentOf } from './indent';
 import { type CodeLanguage, loadLanguage, readyLanguage } from './languages';
 import { phrases } from './phrases';
+import { useReveal } from './place';
 import { editorTheme } from './theme';
 import { variableCompletion, variableMarks } from './variables';
 
@@ -62,6 +63,8 @@ interface Props {
    * chuyển tab.
    */
   stateKey?: string;
+  /** Địa chỉ của chữ này trong phần tử đang sửa, để kết quả tìm mở tới đúng dòng. */
+  place?: string | undefined;
   /** Biến dùng được ở đây. Có thì tô màu và gợi ý `{{…}}`. */
   variables?: VisibleVariable[];
   /** Nguồn gợi ý riêng, ví dụ `pm.*` trong script. Phải giữ nguyên giữa các lần vẽ. */
@@ -174,6 +177,18 @@ export function CodeEditor(props: Props) {
   useLayoutEffect(() => {
     view.current?.dispatch({ effects: extra.reconfigure(extensions ?? []) });
   }, [extensions]);
+
+  useReveal(props.place, ({ from, to, focus }) => {
+    const now = view.current;
+    if (!now) return;
+    const { length } = now.state.doc;
+    const selection = { anchor: Math.min(from, length), head: Math.min(to, length) };
+    now.dispatch({
+      selection,
+      effects: EditorView.scrollIntoView(selection.anchor, { y: 'center' }),
+    });
+    if (focus) now.focus();
+  });
 
   const look = {
     '--code-size': `${settings.fontSize}px`,

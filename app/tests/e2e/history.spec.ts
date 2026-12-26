@@ -46,7 +46,7 @@ test('tìm lần gửi bằng chữ không dấu, mở lại đúng như lúc g�
   await page.keyboard.press('Meta+w');
   await page.getByRole('button', { name: 'Không lưu' }).click();
 
-  await page.keyboard.press('Meta+Shift+h');
+  await page.keyboard.press('Meta+Shift+y');
   await expect(sent(page, /./)).toHaveCount(3);
   await page.getByRole('searchbox', { name: 'Tìm theo tên, địa chỉ' }).fill('dang NHAP');
   await expect(sent(page, /./)).toHaveCount(1);
@@ -76,7 +76,7 @@ test('chọn ba lần gửi rồi lưu vào collection, theo đúng thứ tự �
   await sendNew(page, `${server.url}/login`, '200 OK');
   await sendNew(page, `${server.url}/books`, '200 OK');
   await sendNew(page, `${server.url}/khong-co`, '404 Not Found');
-  await page.keyboard.press('Meta+Shift+h');
+  await page.keyboard.press('Meta+Shift+y');
   await sent(page, /khong-co/).click();
   await sent(page, /login/).click({ modifiers: ['Shift'] });
   await page
@@ -153,7 +153,7 @@ test('mở lại app vẫn xem được kết quả lần trước; xóa một l
   await expect(status(page, '200 OK')).toBeVisible();
   await expect(page.getByText('abc123')).toBeVisible();
 
-  await page.keyboard.press('Meta+Shift+h');
+  await page.keyboard.press('Meta+Shift+y');
   await sent(page, /Đăng nhập/).click();
   await page.keyboard.press('Meta+Backspace');
   await expect(page.getByText('Chưa gửi request nào')).toBeVisible();
@@ -170,7 +170,7 @@ test('kéo một lần gửi qua biểu tượng Collections rồi thả vào fo
   const page = await openApp();
   await page.getByRole('treeitem', { name: /API cửa hàng/ }).click();
   await sendNew(page, `${server.url}/login`, '200 OK');
-  await page.keyboard.press('Meta+Shift+h');
+  await page.keyboard.press('Meta+Shift+y');
   await sent(page, /login/).hover();
   await page.mouse.down();
   const rail = page.getByRole('navigation', { name: 'Các mục chính' });
@@ -194,7 +194,7 @@ test('kéo ngang qua một biểu tượng rồi đi tiếp thì mục đó khô
   await fillSample(workspace, server.url);
   const page = await openApp();
   await sendNew(page, `${server.url}/login`, '200 OK');
-  await page.keyboard.press('Meta+Shift+h');
+  await page.keyboard.press('Meta+Shift+y');
   await sent(page, /login/).hover();
   await page.mouse.down();
   const rail = page.getByRole('navigation', { name: 'Các mục chính' });

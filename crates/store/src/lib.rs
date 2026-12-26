@@ -22,5 +22,5 @@ pub use doc::{
 pub use merge::{Merged, merge};
 pub use tree::{Tree, id_from, new_id};
 pub use workspace::{
-    Change, Entry, GLOBALS, Manifest, Place, Problem, Removed, StoreError, Workspace, as_yaml,
+    Change, Entry, GLOBALS, Manifest, Place, Problem, Removed, Save, StoreError, Workspace, as_yaml,
 };

@@ -72,7 +72,7 @@ function Row({ row, settings, change, levels }: RowProps) {
   );
   if (!levels && row.kind === 'flag') {
     return (
-      <div data-setting className={styles.flag}>
+      <div className={styles.flag} data-setting={label}>
         {mark}
         <Switch
           label={label}
@@ -160,7 +160,7 @@ interface LineProps {
 
 function Line({ label, hint, mark, from, reset, children }: LineProps) {
   return (
-    <div data-setting className={styles.row}>
+    <div className={styles.row} data-setting={label}>
       {mark}
       <div className={styles.words}>
         <span>{label}</span>

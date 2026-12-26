@@ -1,4 +1,6 @@
 import { File as FileIcon, FolderOpen, X } from 'lucide-react';
+import { useRef } from 'react';
+import { PlacedInput, useRevealMark } from '@/editor/place';
 import { useRows } from '@/editor/rows';
 import { Cell, Table, TableRow } from '@/editor/Table';
 import { TableSection } from '@/editor/TableSection';
@@ -14,6 +16,9 @@ import { partsAsText } from './bulkParts';
 import { fileName } from './files';
 import styles from './PartsTable.module.css';
 import { usePickFiles } from './pick';
+
+/** Địa chỉ của bảng trong tài liệu request. */
+const PLACE = '/body/parts';
 
 interface Props {
   parts: PartDoc[];
@@ -31,6 +36,7 @@ export function PartsTable(props: Props) {
       onChange={onChange}
       variables={variables}
       format={partsAsText}
+      place={PLACE}
     >
       <Rows {...props} />
     </TableSection>
@@ -44,6 +50,7 @@ function Rows({ parts, onChange, variables }: Props) {
     <Table label="form-data" columns={columns} onMove={move}>
       {list.map(({ key, row, extra }, index) => {
         const number = index + 1;
+        const place = `${PLACE}/${index}`;
         const change = (some: Partial<PartDoc>) => update(index, some);
         return (
           <TableRow
@@ -59,6 +66,7 @@ function Rows({ parts, onChange, variables }: Props) {
               <VariableField
                 plain
                 label={t('Tên, dòng {row}', { row: number })}
+                place={`${place}/name`}
                 value={row.name}
                 onChange={(name) => change({ name })}
                 variables={variables}
@@ -79,12 +87,13 @@ function Rows({ parts, onChange, variables }: Props) {
             </Cell>
             <Cell>
               {row.type === 'file' ? (
-                <Files part={row} onChange={change} />
+                <Files part={row} place={place} onChange={change} />
               ) : (
                 <VariableField
                   plain
                   multiline
                   label={t('Giá trị, dòng {row}', { row: number })}
+                  place={`${place}/value`}
                   value={row.value}
                   onChange={(value) => change({ value })}
                   variables={variables}
@@ -97,6 +106,7 @@ function Rows({ parts, onChange, variables }: Props) {
               <VariableField
                 plain
                 label={t('Content-Type, dòng {row}', { row: number })}
+                place={`${place}/contentType`}
                 value={row.contentType}
                 onChange={(contentType) => change({ contentType })}
                 variables={variables}
@@ -106,7 +116,8 @@ function Rows({ parts, onChange, variables }: Props) {
               />
             </Cell>
             <Cell>
-              <input
+              <PlacedInput
+                place={`${place}/description`}
                 className={styles.description}
                 aria-label={t('Mô tả, dòng {row}', { row: number })}
                 value={row.description}
@@ -121,17 +132,26 @@ function Rows({ parts, onChange, variables }: Props) {
   );
 }
 
-function Files({ part, onChange }: { part: PartDoc; onChange: (some: Partial<PartDoc>) => void }) {
+interface FilesProps {
+  part: PartDoc;
+  place: string;
+  onChange: (some: Partial<PartDoc>) => void;
+}
+
+function Files({ part, place, onChange }: FilesProps) {
   const pick = usePickFiles();
+  const sentAs = useRef<HTMLSpanElement>(null);
+  useRevealMark(`${place}/fileName`, sentAs);
   const { files } = part;
   const content = files.length ? '' : part.content;
   return (
     <div className={styles.files}>
-      {files.map((file) => (
+      {files.map((file, index) => (
         <Chosen
           key={file}
           name={fileName(file)}
           title={file}
+          place={`${place}/files/${index}`}
           onRemove={() => onChange({ files: files.filter((one) => one !== file) })}
         />
       ))}
@@ -139,6 +159,7 @@ function Files({ part, onChange }: { part: PartDoc; onChange: (some: Partial<Par
         <Chosen
           name={part.fileName || t('Không tên')}
           title={t('Nội dung file nằm ngay trong collection, không đọc từ máy')}
+          place={`${place}/fileName`}
           size={sizeOfBase64(content)}
           onRemove={() => onChange({ content: '' })}
         />
@@ -153,6 +174,11 @@ function Files({ part, onChange }: { part: PartDoc; onChange: (some: Partial<Par
         }}
       />
       {!files.length && !content && <span className={styles.empty}>{t('Chưa chọn file')}</span>}
+      {part.fileName && !content && (
+        <span ref={sentAs} className={styles.empty}>
+          {t('gửi với tên {name}', { name: part.fileName })}
+        </span>
+      )}
     </div>
   );
 }
@@ -162,13 +188,16 @@ const sizeOfBase64 = (text: string) => Math.floor((text.replace(/[\s=]/g, '').le
 interface ChosenProps {
   name: string;
   title: string;
+  place: string;
   size?: number;
   onRemove: () => void;
 }
 
-function Chosen({ name, title, size, onRemove }: ChosenProps) {
+function Chosen({ name, title, place, size, onRemove }: ChosenProps) {
+  const box = useRef<HTMLSpanElement>(null);
+  useRevealMark(place, box);
   return (
-    <span className={styles.file} title={title}>
+    <span ref={box} className={styles.file} title={title}>
       <FileIcon size={12} aria-hidden />
       <span className={styles.fileName}>{name}</span>
       {size !== undefined && <span className={styles.size}>{formatBytes(size)}</span>}

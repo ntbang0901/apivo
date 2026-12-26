@@ -43,6 +43,12 @@ export function ValueFoot({ body, place, menu, lines }: Props) {
   }, [view, place]);
   return (
     <div className={styles.foot}>
+      {/* Đường dẫn tới sau một nhịp, đứng trước thì nó đẩy nút đi đúng lúc đang bấm. */}
+      {menu && (
+        <Menu side="top" items={menu}>
+          <IconButton label={t('Làm gì với chỗ này')} icon={Ellipsis} size="sm" />
+        </Menu>
+      )}
       {path && place && (
         <Tooltip content={t('Chép đường dẫn')}>
           <button
@@ -54,11 +60,6 @@ export function ValueFoot({ body, place, menu, lines }: Props) {
             {path}
           </button>
         </Tooltip>
-      )}
-      {menu && (
-        <Menu side="top" items={menu}>
-          <IconButton label={t('Làm gì với chỗ này')} icon={Ellipsis} size="sm" />
-        </Menu>
       )}
       {lines !== null && (
         <span className={styles.size}>{t('Dài {count} dòng', { count: formatNumber(lines) })}</span>

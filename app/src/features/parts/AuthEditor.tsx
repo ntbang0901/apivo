@@ -1,6 +1,7 @@
 import { ChevronRight, ShieldAlert } from 'lucide-react';
 import { useState } from 'react';
 import { CodeEditor } from '@/editor/CodeEditor';
+import { useRevealWithin } from '@/editor/place';
 import { VariableField } from '@/editor/VariableField';
 import type { AuthDoc, JsonValue, VisibleVariable } from '@/engine/api';
 import { t } from '@/i18n';
@@ -106,6 +107,7 @@ function Params({ params, auth, ...rest }: ParamsProps) {
   const more = shown.filter(({ advanced }) => advanced);
   const touched = more.some(({ key }) => auth[key] !== undefined && auth[key] !== '');
   const [open, setOpen] = useState(touched);
+  useRevealWithin('/auth', (key) => more.some((param) => param.key === key) && setOpen(true));
   const list = (some: AuthParam[]) =>
     some.map((param) => <Param key={param.key} param={param} auth={auth} {...rest} />);
   return (
@@ -168,6 +170,7 @@ function Param({ param, auth, variables, place, onChange }: ParamProps) {
             value={text}
             onChange={(next) => onChange(key, next)}
             language={kind === 'code' ? 'json' : 'text'}
+            place={`/auth/${key}`}
             variables={variables}
             fit
             className={styles.code}
@@ -180,6 +183,7 @@ function Param({ param, auth, variables, place, onChange }: ParamProps) {
             onChange={(next) => onChange(key, next)}
             variables={variables}
             placeholder={placeholder}
+            place={`/auth/${key}`}
           />
         )}
         {hint && <p className={styles.hint}>{hint()}</p>}

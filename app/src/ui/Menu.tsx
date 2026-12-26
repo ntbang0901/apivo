@@ -25,6 +25,8 @@ export interface MenuAction {
   color?: string | undefined;
   danger?: boolean;
   disabled?: boolean;
+  /** Bấm xong menu vẫn mở, để chọn được nhiều mục liền nhau. */
+  stay?: boolean;
 }
 
 interface Submenu {
@@ -148,6 +150,7 @@ function ActionEntry({
   color,
   danger,
   disabled,
+  stay = false,
   onSelect,
 }: MenuAction) {
   return (
@@ -155,6 +158,7 @@ function ActionEntry({
       className={styles.item}
       data-danger={danger || undefined}
       disabled={disabled}
+      closeOnClick={!stay}
       onClick={onSelect}
     >
       <Lead icon={checked ? Check : icon} color={color} />

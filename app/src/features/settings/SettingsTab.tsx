@@ -1,9 +1,11 @@
 import { SearchX, Settings } from 'lucide-react';
-import { useState } from 'react';
+import { type RefObject, useEffect, useRef, useState } from 'react';
+import { flash } from '@/editor/place';
 import { SettingSearch } from '@/features/parts/settingSearch';
 import { t } from '@/i18n';
 import { contributions, type SettingsPage } from '@/shell/registry';
-import { useSettingsPage } from '@/state/settingsPage';
+import { isFresh, reached, useTarget } from '@/state/reveal';
+import { SETTINGS, useSettingsPage } from '@/state/settingsPage';
 import { Button } from '@/ui/Button';
 import { EmptyState } from '@/ui/Notice';
 import { SearchField } from '@/ui/TextField';
@@ -13,6 +15,8 @@ export function SettingsTab() {
   const pages = contributions('settings');
   const [current, choose] = useSettingsPage();
   const [query, setQuery] = useState('');
+  const box = useRef<HTMLDivElement>(null);
+  useWantedRow(box, query, setQuery);
   const isSearching = query.trim() !== '';
   const page = pages.find(({ id }) => id === current) ?? pages[0];
   if (!page) return null;
@@ -52,7 +56,7 @@ export function SettingsTab() {
         {isSearching ? (
           <Results query={query} pages={pages} onOpen={open} onClear={() => setQuery('')} />
         ) : (
-          <div className={styles.page}>
+          <div ref={box} className={styles.page}>
             <h2 className={styles.title}>{page.title()}</h2>
             <page.component />
           </div>
@@ -98,6 +102,33 @@ function Results({ query, pages, onOpen, onClear }: ResultsProps) {
       </div>
     </div>
   );
+}
+
+/** Nút đưa về mặc định cũng nằm trong dòng, đứng trước chỗ chỉnh. */
+const CONTROLS = ':is(input, button, [tabindex="0"]):not([data-reset], [tabindex="-1"])';
+
+/** Người dùng chọn một dòng cài đặt trong bảng lệnh: cuộn tới đó và đặt con trỏ vào chỗ chỉnh. */
+function useWantedRow(
+  box: RefObject<HTMLElement | null>,
+  query: string,
+  setQuery: (query: string) => void,
+): void {
+  const target = useTarget((state) => (state.target?.id === SETTINGS ? state.target : null));
+  useEffect(() => {
+    if (!target || !isFresh(target)) return;
+    // Đang tìm thì chỉ còn những dòng khớp, dòng cần tới có thể không có ở đó.
+    if (query) {
+      setQuery('');
+      return;
+    }
+    const rows = box.current?.querySelectorAll<HTMLElement>('[data-setting]') ?? [];
+    const row = [...rows].find(({ dataset }) => dataset.setting === target.pointer);
+    if (!row) return;
+    row.scrollIntoView({ block: 'center' });
+    row.querySelector<HTMLElement>(CONTROLS)?.focus({ preventScroll: true });
+    flash(row);
+    reached(target);
+  }, [target, box, query, setQuery]);
 }
 
 export function SettingsLabel() {

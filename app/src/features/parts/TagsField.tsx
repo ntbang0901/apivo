@@ -1,6 +1,7 @@
 import clsx from 'clsx';
 import { Tag, X } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { useRevealMark } from '@/editor/place';
 import { t } from '@/i18n';
 import styles from './TagsField.module.css';
 
@@ -24,17 +25,13 @@ export function TagsField({ tags, onChange, className }: Props) {
   return (
     <div className={clsx(styles.field, className)}>
       <Tag size={13} aria-hidden className={styles.icon} />
-      {tags.map((tag) => (
-        <span key={tag} className={styles.tag}>
-          {tag}
-          <button
-            type="button"
-            aria-label={t('Bỏ nhãn {name}', { name: tag })}
-            onClick={() => onChange(tags.filter((one) => one !== tag))}
-          >
-            <X size={11} aria-hidden />
-          </button>
-        </span>
+      {tags.map((tag, index) => (
+        <Chip
+          key={tag}
+          tag={tag}
+          place={`/tags/${index}`}
+          onRemove={() => onChange(tags.filter((one) => one !== tag))}
+        />
       ))}
       <input
         aria-label={t('Thêm nhãn')}
@@ -56,5 +53,18 @@ export function TagsField({ tags, onChange, className }: Props) {
         }}
       />
     </div>
+  );
+}
+
+function Chip({ tag, place, onRemove }: { tag: string; place: string; onRemove: () => void }) {
+  const box = useRef<HTMLSpanElement>(null);
+  useRevealMark(place, box);
+  return (
+    <span ref={box} className={styles.tag}>
+      {tag}
+      <button type="button" aria-label={t('Bỏ nhãn {name}', { name: tag })} onClick={onRemove}>
+        <X size={11} aria-hidden />
+      </button>
+    </span>
   );
 }

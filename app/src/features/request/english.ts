@@ -81,6 +81,7 @@ export const english: Dictionary = {
   'Không tên': 'Untitled',
   'Nội dung file nằm ngay trong collection, không đọc từ máy':
     "The file's content is stored in the collection, not read from this computer",
+  'gửi với tên {name}': 'sent as {name}',
   'Chọn file để gửi': 'Choose files to send',
   'Body đã lưu': 'Saved bodies',
   'Đã đổi sang body {name}': 'Switched to body {name}',
@@ -107,4 +108,8 @@ export const english: Dictionary = {
   'Dấu phẩy thừa, ngay sau nó là dấu đóng ngoặc.':
     'Extra comma, a closing bracket comes right after it.',
   'Tới ô địa chỉ': 'Go to the address field',
+  'Tạo request {method} {url}': 'Create request {method} {url}',
+  'Tạo request từ lệnh cURL': 'Create a request from the cURL command',
+  'Tạo {count} request từ lệnh cURL': 'Create {count} requests from the cURL command',
+  'Nhập {count} request từ lệnh cURL': 'Import {count} requests from the cURL command',
 };
