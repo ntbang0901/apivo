@@ -155,6 +155,11 @@ test('chọn nhãn thì chỉ chạy request mang nhãn, bốn vòng cùng lúc 
   await prepare(workspace, shop, { data: 'nhieu.csv', threads: 4 });
   const page = await openApp();
   await openSetup(page, 'Kho sách');
+  // Khung bao ngoài đã vẽ vòng tiêu điểm, ô gõ bên trong không vẽ thêm vòng thứ hai.
+  const tag = page.getByRole('textbox', { name: 'Thêm nhãn' }).filter({ visible: true });
+  await tag.focus();
+  await expect(tag).toHaveCSS('outline-style', 'none');
+  await expect(tag.locator('..')).toHaveCSS('outline-style', 'solid');
   await button(page, 'Nhãn').click();
   await page
     .getByRole('menuitemcheckbox', { name: /nhanh/ })
