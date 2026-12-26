@@ -1,4 +1,10 @@
-import { blankCollection, blankFolder, blankRequest, type DocOf } from '../../src/state/blank';
+import {
+  blankCollection,
+  blankEnvironment,
+  blankFolder,
+  blankRequest,
+  type DocOf,
+} from '../../src/state/blank';
 import { exampleOf } from '../examples';
 import { expect, test } from './app';
 import { fillSample } from './sample';
@@ -273,6 +279,23 @@ test('tên rỗng vẫn đọc được ở khung xác thực, cấu hình chạ
   await page.keyboard.press('Meta+Shift+f');
   await page.keyboard.type('books');
   await expect(page.getByTitle('Chưa đặt tên › Chưa đặt tên › Chưa đặt tên')).toBeVisible();
+});
+
+test('môi trường tên rỗng vẫn thấy được ở bộ chọn và thanh bên', async ({ openApp, workspace }) => {
+  await workspace.add({ kind: 'environment', ...blankEnvironment('') });
+  const page = await openApp();
+  await page.getByRole('button', { name: /^Môi trường:/ }).click();
+  const choice = page
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Chưa đặt tên', exact: true });
+  await choice.click();
+  await expect(page.getByRole('button', { name: 'Môi trường: Chưa đặt tên' })).toBeVisible();
+  await page.getByRole('button', { name: 'Môi trường', exact: true }).first().click();
+  await expect(
+    page
+      .getByRole('region', { name: 'Môi trường' })
+      .getByRole('button', { name: 'Chưa đặt tên', exact: true }),
+  ).toBeVisible();
 });
 
 test('file .env dài: mở hết lời chú phía trên rồi cuộn thì bảng biến không trống', async ({
