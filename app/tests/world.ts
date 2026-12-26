@@ -24,6 +24,7 @@ export const appSettings = (change: Partial<AppSettings> = {}): AppSettings => (
   previewTabs: true,
   confirmClose: true,
   autoSave: false,
+  grpcReflection: true,
   editor: {
     fontFamily: '',
     fontSize: 12,

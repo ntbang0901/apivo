@@ -1,0 +1,92 @@
+import type { EditorView } from '@codemirror/view';
+import { CheckCheck, ListPlus, Sparkles } from 'lucide-react';
+import { useRef } from 'react';
+import { formatNumber, t } from '@/i18n';
+import { editDoc, useDoc } from '@/state/docs';
+import { useParent } from '@/state/inherited';
+import { useVariables } from '@/state/variables';
+import { Button } from '@/ui/Button';
+import { FormatButton } from '../../parts/formatting/FormatButton';
+import { chooseMessage, composedMessages, isStreaming, say, useCalls } from '../calls';
+import { methodsOf, useDefinitions } from '../definitions';
+import { useShape } from '../proto/shape';
+import { ComposedList } from './ComposedList';
+import { JsonMessage } from './JsonMessage';
+import styles from './Message.module.css';
+import { fillSample, setMessage } from './sample';
+
+/** Tin sẽ gửi: một tin cho lời gọi một-một, danh sách tin cho luồng từ app lên. */
+export function MessageSection({ id }: { id: string }) {
+  const doc = useDoc<'grpc'>(id);
+  const variables = useVariables(useParent(id));
+  const view = useDefinitions((all) => all[id]?.view);
+  const method = methodsOf(view).find((one) => one.path === doc?.method);
+  const shape = useShape(view?.key, method?.input);
+  const running = useCalls((state) => state.running[id]);
+  const chosen = useCalls((state) => state.chosen[id] ?? 0);
+  const editor = useRef<EditorView | null>(null);
+  if (!doc) return null;
+  const { messages } = doc;
+  const kind = method?.kind ?? null;
+  const several = isStreaming(kind) || (kind === null && messages.length > 1);
+  const index = several ? Math.min(chosen, Math.max(0, messages.length - 1)) : 0;
+  const add = () => {
+    const before = messages.length ? messages : [{ name: '', text: '' }];
+    editDoc<'grpc'>(id, { messages: [...before, { name: '', text: '' }] });
+    chooseMessage(id, before.length);
+  };
+  return (
+    <div className={styles.section}>
+      <div className={styles.bar}>
+        <span className={styles.type} title={method?.input}>
+          {method ? method.input : t('Chọn method để biết kiểu message')}
+        </span>
+        <Button
+          size="sm"
+          variant="ghost"
+          icon={Sparkles}
+          disabled={!method}
+          onClick={() => method && void fillSample(id, method, true)}
+        >
+          {t('Message mẫu')}
+        </Button>
+        <FormatButton id={id} />
+        {several && (
+          <Button size="sm" variant="ghost" icon={ListPlus} onClick={add}>
+            {t('Thêm tin')}
+          </Button>
+        )}
+        {several && running?.canSend && messages.length > 1 && (
+          <Button
+            size="sm"
+            variant="ghost"
+            icon={CheckCheck}
+            onClick={() => void say(id, composedMessages(id))}
+          >
+            {t('Gửi hết các tin')}
+          </Button>
+        )}
+      </div>
+      <div className={styles.body}>
+        {several && messages.length > 0 && <ComposedList id={id} chosen={index} />}
+        <div className={styles.editor}>
+          <JsonMessage
+            key={index}
+            id={id}
+            index={index}
+            text={messages[index]?.text ?? ''}
+            onChange={(text) => setMessage(id, index, { text })}
+            variables={variables}
+            shape={shape}
+            view={editor}
+          />
+        </div>
+      </div>
+      {!several && messages.length > 1 && (
+        <p className={styles.note}>
+          {t('Còn {count} tin, chỉ dùng cho luồng', { count: formatNumber(messages.length - 1) })}
+        </p>
+      )}
+    </div>
+  );
+}

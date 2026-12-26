@@ -94,6 +94,7 @@ export const blankFolder = (name: string): FolderDoc => ({
   auth: null,
   scripts: scripts(),
   settings: blankSettings(),
+  grpc: { definition: null },
 });
 
 export const blankCollection = (name: string): CollectionDoc => ({

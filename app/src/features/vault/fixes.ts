@@ -1,5 +1,7 @@
 import type { BarredView, SendReport } from '@/engine/api';
 import { t } from '@/i18n';
+import { itemKindOf } from '@/shell/registry';
+import { docOf } from '@/state/docs';
 import { sendRequest } from '@/state/send';
 import { openVault } from '@/state/vaultPage';
 import { toastError } from '@/ui/toast';
@@ -23,7 +25,10 @@ export function barredFixes(id: string, { error }: SendReport) {
 async function allowAndSend(id: string, barred: BarredView): Promise<void> {
   if (!(await allowHost(barred))) return;
   try {
-    await sendRequest(id);
+    const kind = docOf(id)?.doc.kind;
+    // Loại khác HTTP gửi theo cách riêng của nó.
+    if (kind && kind !== 'request') await itemKindOf(kind)?.go.run(id);
+    else await sendRequest(id);
   } catch (error) {
     toastError(t('Chưa gửi được'), error);
   }

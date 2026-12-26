@@ -29,6 +29,19 @@ const change = keepApart(useSends.getState, (sends) => useSends.setState(sends))
 /** Lần gửi nào là của tab nào. Request chưa lưu không có cách khác để tìm lại từ console. */
 const tabs = new Map<string, string>();
 export const tabOfSend = (send: string): string | undefined => tabs.get(send);
+export const noteSend = (send: string, tab: string): void => {
+  tabs.set(send, tab);
+};
+
+type Carried = (from: string, to: string) => void;
+const carried = new Set<Carried>();
+/** Tính năng giữ thêm thứ gì theo tab thì nghe ở đây để chuyển theo khi nháp được lưu. */
+export const onCarry = (move: Carried): void => {
+  carried.add(move);
+};
+export const carry = (from: string, to: string): void => {
+  for (const move of carried) move(from, to);
+};
 
 /** Request như lúc gửi của kết quả gần nhất ở từng tab, vì người dùng có thể đã sửa tiếp. */
 const sent = new Map<string, { report: string; request: Compose }>();

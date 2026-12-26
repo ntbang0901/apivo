@@ -1,7 +1,7 @@
 import { SendHorizontal } from 'lucide-react';
 import type { SendReport } from '@/engine/api';
 import { sentence, t } from '@/i18n';
-import { contributions } from '@/shell/registry';
+import { contributions, sectionsFor } from '@/shell/registry';
 import { Safe } from '@/shell/Safe';
 import { useShortcut } from '@/shell/shortcuts';
 import { useSends } from '@/state/send';
@@ -18,7 +18,7 @@ import { Warnings } from './Warnings';
 export function ResponsePane({ id }: { id: string }) {
   const report = useSends((state) => state.reports[id]);
   const isSending = useSends((state) => id in state.sending);
-  const sections = contributions('responseSections');
+  const sections = sectionsFor('responseSections', 'request');
   const { current, choose } = useOpenSection('response', id, sections);
   if (!report || !current) {
     return (

@@ -1,0 +1,166 @@
+import { syntaxTree } from '@codemirror/language';
+import { type Diagnostic, linter } from '@codemirror/lint';
+import type { EditorState } from '@codemirror/state';
+import type { SyntaxNode } from '@lezer/common';
+import type { GrpcShape } from '@/engine/api';
+import { t } from '@/i18n';
+import {
+  enumNamed,
+  type Form,
+  fieldNamed,
+  fieldSlot,
+  formOf,
+  messageNamed,
+  rootSlot,
+  type Slot,
+} from './shape';
+import { nameOfProperty, textOf, unquote } from './tree';
+
+const MOST_CHARS = 500_000;
+const MOST_MARKS = 100;
+
+const isValue = (node: SyntaxNode) =>
+  ['Object', 'Array', 'String', 'Number', 'True', 'False', 'Null'].includes(node.name);
+
+const childrenOf = (node: SyntaxNode): SyntaxNode[] => {
+  const found: SyntaxNode[] = [];
+  for (let child = node.firstChild; child; child = child.nextSibling) {
+    if (isValue(child)) found.push(child);
+  }
+  return found;
+};
+
+/** Những chỗ message không hợp với kiểu nhận của method. Chỗ có `{{biến}}` thì chưa biết được. */
+export function protoFlaws(state: EditorState, shape: GrpcShape): Diagnostic[] {
+  const found: Diagnostic[] = [];
+  const mark = (node: SyntaxNode, message: string) => {
+    if (found.length < MOST_MARKS) {
+      found.push({ from: node.from, to: node.to, severity: 'warning', message });
+    }
+  };
+  const check = (node: SyntaxNode, slot: Slot): void => {
+    if (node.name === 'Null' || textOf(state, node).startsWith('{{')) return;
+    if (slot.list) {
+      if (node.name !== 'Array') mark(node, t('Trường này là danh sách, cần [ ]'));
+      else for (const child of childrenOf(node)) check(child, { ...slot, list: false });
+      return;
+    }
+    if (slot.map) {
+      if (node.name !== 'Object') mark(node, t('Trường này là map, cần { }'));
+      for (const property of node.getChildren('Property')) {
+        const value = childrenOf(property)[0];
+        if (value) check(value, { ...slot, map: false });
+      }
+      return;
+    }
+    const form = formOf(slot.value);
+    if (form === 'object') checkMessage(node, slot.value.type);
+    else if (form === 'enum') checkEnum(node, slot.value.type);
+    else checkScalar(node, form, slot.value.type);
+  };
+  const checkScalar = (node: SyntaxNode, form: Form, type: string) => {
+    const raw = node.name === 'String' ? textOf(state, node) : '';
+    if (raw.includes('{{')) return;
+    if (!fits(node, form, unquote(raw))) mark(node, expected(form, type));
+  };
+  const checkEnum = (node: SyntaxNode, name: string): void => {
+    if (node.name === 'Number') return;
+    const raw = textOf(state, node);
+    if (raw.includes('{{')) return;
+    const values = enumNamed(shape, name)?.values ?? [];
+    const value = unquote(raw);
+    if (node.name !== 'String' || !values.some((one) => one.name === value)) {
+      mark(
+        node,
+        t('{name} không có giá trị này. Có: {values}', {
+          name,
+          values: values
+            .slice(0, 8)
+            .map((one) => one.name)
+            .join(', '),
+        }),
+      );
+    }
+  };
+  const checkMessage = (node: SyntaxNode, name: string): void => {
+    if (node.name !== 'Object') mark(node, expected('object', name));
+    const message = messageNamed(shape, name);
+    if (!message) return;
+    for (const property of node.getChildren('Property')) {
+      const key = nameOfProperty(state, property);
+      const label = property.getChild('PropertyName');
+      if (!label || key.includes('{{')) continue;
+      const field = fieldNamed(message, key);
+      if (!field) {
+        mark(label, t('{name} không có trường “{field}”', { name, field: key }));
+        continue;
+      }
+      const value = childrenOf(property)[0];
+      if (value) check(value, fieldSlot(field));
+    }
+  };
+  const root = childrenOf(syntaxTree(state).topNode)[0];
+  if (root) check(root, rootSlot(shape));
+  return found;
+}
+
+function fits(node: SyntaxNode, form: Form, text: string): boolean {
+  switch (form) {
+    case 'string':
+      return node.name === 'String';
+    case 'bytes':
+      return node.name === 'String' || node.name === 'Array';
+    case 'bool':
+      return node.name === 'True' || node.name === 'False';
+    case 'number':
+      return (
+        node.name === 'Number' ||
+        (node.name === 'String' && text.trim() !== '' && !Number.isNaN(Number(text))) ||
+        ['NaN', 'Infinity', '-Infinity'].includes(text)
+      );
+    case 'array':
+      return node.name === 'Array';
+    default:
+      return true;
+  }
+}
+
+function expected(form: Form, type: string): string {
+  const words: Partial<Record<Form, string>> = {
+    string: t('Cần một chuỗi ({type})', { type }),
+    bytes: t('Cần chuỗi base64 ({type})', { type }),
+    bool: t('Cần true hoặc false ({type})', { type }),
+    number: t('Cần một số ({type})', { type }),
+    array: t('Cần một mảng ({type})', { type }),
+  };
+  return words[form] ?? t('Cần một object ({type})', { type });
+}
+
+export interface Mismatch {
+  count: number;
+  line: number;
+  at: number;
+  message: string;
+}
+
+/** Gạch chân chỗ sai, và báo chỗ đầu tiên ra ngoài để hiện thành câu dưới ô soạn. */
+export const protoLint = (shape: GrpcShape, report: (found: Mismatch | null) => void) =>
+  linter(
+    (view) => {
+      const { state } = view;
+      const flaws = state.doc.length > MOST_CHARS ? [] : protoFlaws(state, shape);
+      const [first] = flaws;
+      report(
+        first
+          ? {
+              count: flaws.length,
+              line: state.doc.lineAt(first.from).number,
+              at: first.from,
+              message: first.message,
+            }
+          : null,
+      );
+      return flaws;
+    },
+    { delay: 400 },
+  );

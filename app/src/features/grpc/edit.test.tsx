@@ -1,0 +1,143 @@
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it } from 'vitest';
+import type { GrpcDoc, RequestDoc } from '@/engine/api';
+import { platform } from '@/platform';
+import { register } from '@/shell/registry';
+import { blankRequest } from '@/state/blank';
+import { docOf, editDoc, newRequest, useDoc } from '@/state/docs';
+import { isUntouched } from '@/state/drafts';
+import { newDraft } from '@/state/tabs';
+import { ToastHost } from '@/ui/toast';
+import { fakeEngine } from '../../../tests/engine';
+import { fillWorld } from '../../../tests/world';
+import { otherKinds } from '../request/otherKinds';
+import { KindMenu } from './address/KindMenu';
+import { blankGrpc } from './blank';
+import { DefinitionEditor } from './definition/DefinitionEditor';
+import { grpc } from './index';
+import { MetadataSection } from './sections/MetadataSection';
+
+register(grpc);
+
+const now = (id: string) => docOf(id)?.doc as unknown as GrpcDoc;
+const http = (id: string) => docOf(id)?.doc as unknown as RequestDoc;
+
+beforeEach(() => {
+  document.documentElement.lang = 'vi';
+  fakeEngine({ 'variables.visible': () => [], 'item.lineage': () => [] });
+  fillWorld();
+});
+
+async function toHttp(id: string): Promise<void> {
+  render(
+    <>
+      <KindMenu id={id} />
+      <ToastHost />
+    </>,
+  );
+  await userEvent.click(screen.getByRole('button', { name: 'Loại request: gRPC' }));
+  await userEvent.click(await screen.findByRole('menuitem', { name: 'HTTP' }));
+}
+
+describe('đổi giữa HTTP và gRPC khi chưa lưu', () => {
+  it('giữ địa chỉ, header, xác thực và body JSON', () => {
+    const id = newRequest({
+      url: 'https://api.shop.test:443',
+      headers: [{ name: 'x-id', value: '1', enabled: true, description: '' }],
+      auth: { type: 'bearer', token: '{{t}}' },
+      body: { ...blankRequest().body, type: 'json', text: '{"order_id":"1"}' },
+    });
+    const change = otherKinds(id).find(
+      (one) => one && one !== '-' && 'onSelect' in one && one.label === 'Request gRPC',
+    );
+    (change as { onSelect: () => void }).onSelect();
+    expect(now(id)).toMatchObject({
+      kind: 'grpc',
+      url: 'https://api.shop.test:443',
+      metadata: [{ name: 'x-id', value: '1' }],
+      auth: { type: 'bearer', token: '{{t}}' },
+      messages: [{ name: '', text: '{"order_id":"1"}' }],
+    });
+  });
+
+  it('nháp gRPC còn trống đổi sang HTTP vẫn là nháp trống', async () => {
+    const id = newDraft(blankGrpc(), null, { blank: true });
+    await toHttp(id);
+    const open = docOf(id);
+    expect(open?.doc.kind).toBe('request');
+    expect(open && isUntouched(open)).toBe(true);
+  });
+
+  it('scheme của gRPC đổi theo, và hoàn tác giữ chữ gõ sau khi đổi', async () => {
+    const id = newDraft(blankGrpc({ url: 'grpcs://shop.test', method: 'a.B/C' }));
+    await toHttp(id);
+    expect(http(id).url).toBe('https://shop.test');
+    editDoc<'request'>(id, { url: 'https://shop.test/v2' });
+    await userEvent.click(await screen.findByRole('button', { name: 'Hoàn tác' }));
+    expect(now(id)).toMatchObject({ kind: 'grpc', method: 'a.B/C', url: 'https://shop.test/v2' });
+  });
+});
+
+function Metadata({ id }: { id: string }) {
+  return useDoc(id) ? <MetadataSection id={id} /> : null;
+}
+
+const row = (name: string, value: string) => ({ name, value, enabled: true, description: '' });
+
+describe('bảng metadata', () => {
+  it('báo dòng gRPC tự đặt, chữ có dấu, và đổi giá trị -bin sang base64', async () => {
+    const id = newDraft(
+      blankGrpc({
+        metadata: [row('grpc-timeout', '1'), row('x-ghi-chu', 'đơn'), row('x-raw-bin', 'đơn')],
+      }),
+    );
+    render(<Metadata id={id} />);
+    expect(screen.getByTitle(/Tên này do gRPC đặt/)).toBeInTheDocument();
+    expect(screen.getByTitle(/Metadata chỉ nhận chữ không dấu/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Đổi chữ này sang base64' }));
+    expect(now(id).metadata[2]?.value).toBe('xJHGoW4=');
+  });
+});
+
+describe('định nghĩa protobuf', () => {
+  it('file thiếu import thì có nút chọn thư mục chứa nó, chỉ chép phần cần', async () => {
+    const engine = fakeEngine({
+      'grpc.add': () => ({
+        files: [],
+        importPaths: ['proto/chung'],
+        conflicts: [],
+        missed: [],
+      }),
+    });
+    platform.pickFolder = async () => '/ngoai/chung';
+    let saved: unknown;
+    render(
+      <DefinitionEditor
+        value={{ reflection: false, files: ['proto/shop.proto'], importPaths: [] }}
+        onChange={(value) => {
+          saved = value;
+        }}
+        above=""
+        problems={[
+          {
+            file: 'shop.proto',
+            line: 3,
+            column: 1,
+            text: 'không thấy file',
+            missing: 'common/page.proto',
+          },
+        ]}
+      />,
+    );
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Chọn thư mục chứa common/page.proto' }),
+    );
+    await waitFor(() =>
+      expect(saved).toMatchObject({ files: ['proto/shop.proto'], importPaths: ['proto/chung'] }),
+    );
+    expect(engine.paramsOf('grpc.add')).toEqual([
+      { paths: ['/ngoai/chung'], missing: ['common/page.proto'] },
+    ]);
+  });
+});

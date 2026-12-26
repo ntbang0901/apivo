@@ -34,6 +34,7 @@ export const ROWS = {
       'maxResponseMb',
       'scriptTimeoutMs',
       'files.allowOutside',
+      'grpcReflection',
     ),
   ],
   response: () => named('response.jsonFirst', 'response.keepLinkHeaders'),

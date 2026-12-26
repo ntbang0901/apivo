@@ -1,0 +1,85 @@
+.pane {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow: auto;
+}
+
+.stream {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.status {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.code {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.explain {
+  max-width: 360px;
+  margin: 0 0 4px;
+  font-size: var(--text-sm);
+}
+
+.outcome {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  max-height: 45%;
+  overflow: auto;
+}
+
+.refusal {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.refusal pre {
+  margin: 4px 0 0;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  white-space: pre-wrap;
+}
+
+.violations {
+  margin: 0;
+  padding-left: 16px;
+}
+
+.why {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.why p {
+  margin: 0;
+}
+
+.pairs {
+  padding: 8px 12px;
+}

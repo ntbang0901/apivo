@@ -1,0 +1,195 @@
+import { act, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it } from 'vitest';
+import type { GrpcDefinitionView, GrpcDoc, SendReport } from '@/engine/api';
+import { docOf, useDoc } from '@/state/docs';
+import { EMPTY, newDraft, useTabs } from '@/state/tabs';
+import { ToastHost } from '@/ui/toast';
+import { type FakeEngine, fakeEngine } from '../../../tests/engine';
+import { definitionView, grpcResult, orderShape } from '../../../tests/grpc';
+import { sendReport } from '../../../tests/report';
+import { fillWorld } from '../../../tests/world';
+import { blankGrpc } from './blank';
+import { useCalls } from './calls';
+import { useDefinitions } from './definitions';
+import { GrpcEditor } from './GrpcEditor';
+
+let engine: FakeEngine;
+let view: GrpcDefinitionView;
+let answer: (report: SendReport) => void;
+
+const now = (id: string) => docOf(id)?.doc as unknown as GrpcDoc;
+const button = (name: string | RegExp) => screen.getByRole('button', { name });
+const rows = () => screen.findAllByRole('option', { hidden: true });
+
+function Editor({ id }: { id: string }) {
+  return useDoc(id) ? <GrpcEditor id={id} /> : null;
+}
+
+function show(change: Partial<GrpcDoc> = {}): string {
+  const id = newDraft(blankGrpc({ url: 'localhost:50051', ...change }));
+  useTabs.setState({ active: { type: 'item', id } });
+  render(
+    <>
+      <Editor id={id} />
+      <ToastHost />
+    </>,
+  );
+  return id;
+}
+
+/** jsdom cho mọi thứ cỡ 0, nên bấm vào ô lại trúng thanh chia đôi; đặt con trỏ thẳng vào ô. */
+async function typeAddress(url: string): Promise<void> {
+  act(() => screen.getByRole('combobox', { name: 'Địa chỉ' }).focus());
+  await userEvent.paste(url);
+  await userEvent.tab();
+}
+
+beforeEach(() => {
+  document.documentElement.lang = 'vi';
+  view = definitionView();
+  useCalls.setState({ running: {}, logs: {}, chosen: {} });
+  useDefinitions.setState({}, true);
+  engine = fakeEngine({
+    'variables.visible': () => [],
+    'variables.dynamic': () => [],
+    'item.lineage': () => [],
+    'grpc.definition': () => view,
+    'grpc.shape': () => orderShape,
+    'grpc.sample': () => '{"order_id": "a"}',
+    'grpc.call': () =>
+      new Promise<SendReport>((resolve) => {
+        answer = resolve;
+      }),
+  });
+  fillWorld();
+});
+
+describe('thanh địa chỉ gRPC', () => {
+  it('rời ô địa chỉ thì hỏi server danh sách method', async () => {
+    show({ url: '' });
+    await typeAddress('localhost:50051');
+    await waitFor(() =>
+      expect(engine.paramsOf('grpc.definition')).toContainEqual(
+        expect.objectContaining({ ask: true, auto: true }),
+      ),
+    );
+  });
+
+  it('server trả lời chậm hơn lần đọc bản đã giữ thì danh sách method vẫn tới', async () => {
+    const empty = definitionView({ services: [], key: undefined });
+    let reply: (view: GrpcDefinitionView) => void = () => {};
+    let kept = empty;
+    engine = fakeEngine({
+      'grpc.definition': ({ ask }) =>
+        ask
+          ? new Promise<GrpcDefinitionView>((resolve) => {
+              reply = (found) => {
+                kept = found;
+                resolve(found);
+              };
+            })
+          : kept,
+    });
+    const id = show({ url: '' });
+    await waitFor(() => expect(useDefinitions.getState()[id]?.view).toBeDefined());
+    await typeAddress('localhost:50051');
+    // Lần đọc bản đã giữ sau khi gõ chạy trong lúc server chưa trả lời.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 400)));
+    await act(async () => reply(view));
+    await waitFor(() => expect(useDefinitions.getState()[id]?.view?.services).toHaveLength(1));
+  });
+
+  it('chọn method thì điền message mẫu vào ô còn trống', async () => {
+    const id = show();
+    await userEvent.click(button(/^Method gRPC/));
+    const found = await rows();
+    expect(found.map((row) => row.textContent)).toEqual([
+      'Createmột-mộtTạo đơn.',
+      'Watchserver gửi nhiềuTheo dõi đơn.',
+      'Chathai chiều',
+    ]);
+    await userEvent.click(found[0] as HTMLElement);
+    expect(now(id).method).toBe('shop.v1.Orders/Create');
+    await waitFor(() => expect(now(id).messages[0]?.text).toBe('{"order_id": "a"}'));
+  });
+
+  it('tìm method rồi chọn bằng bàn phím', async () => {
+    const id = show({ messages: [{ name: '', text: '{}' }] });
+    await userEvent.click(button(/^Method gRPC/));
+    await rows();
+    await userEvent.keyboard('dõi{Enter}');
+    expect(now(id).method).toBe('shop.v1.Orders/Watch');
+    expect(engine.paramsOf('grpc.sample')).toEqual([]);
+  });
+
+  it('nút khóa nói vì sao đoán vậy, bấm thì ghi scheme vào địa chỉ', async () => {
+    const id = show();
+    const lock = await screen.findByRole('button', {
+      name: 'Gọi không TLS, địa chỉ là máy này. Bấm để gọi qua TLS.',
+    });
+    await userEvent.click(lock);
+    expect(now(id).url).toBe('grpcs://localhost:50051');
+  });
+
+  it('địa chỉ có scheme từ biến thì nút khóa không đổi được', async () => {
+    view = definitionView({
+      address: {
+        reading: { tls: true, written: true, reason: 'địa chỉ ghi grpcs://' },
+        variable: 'shop',
+        missing: [],
+        error: null,
+      },
+    });
+    const id = show({ url: '{{shop}}' });
+    const lock = await screen.findByRole('button', { name: /Địa chỉ lấy từ biến shop/ });
+    await userEvent.click(lock);
+    expect(now(id).url).toBe('{{shop}}');
+  });
+});
+
+describe('gọi', () => {
+  it('luồng hai chiều: gọi, gửi tin, kết thúc gửi rồi có kết quả', async () => {
+    const id = show({
+      method: 'shop.v1.Orders/Chat',
+      messages: [{ name: '', text: '{"order_id": "1"}' }],
+    });
+    await screen.findByText('hai chiều');
+    await userEvent.click(button('Gọi'));
+    await userEvent.click(await screen.findByRole('button', { name: /^Gửi tin/ }));
+    const [call] = engine.paramsOf('grpc.call');
+    expect(call).toMatchObject({ log: `grpc/${id}`, request: { doc: { url: 'localhost:50051' } } });
+    expect(engine.paramsOf('grpc.say')).toEqual([{ send: call?.send, text: '{"order_id": "1"}' }]);
+
+    await userEvent.click(button('Kết thúc gửi'));
+    expect(engine.paramsOf('grpc.finish')).toEqual([{ send: call?.send }]);
+    expect(screen.queryByRole('button', { name: /^Gửi tin/ })).toBeNull();
+
+    await act(async () => answer(sendReport({ grpc: grpcResult({ kind: 'bidi' }) })));
+    expect(button('Gọi')).toBeVisible();
+  });
+
+  it('một-một đang chạy chỉ có nút Hủy', async () => {
+    show({ method: 'shop.v1.Orders/Create' });
+    await screen.findByText('một-một');
+    await userEvent.click(button('Gọi'));
+    await userEvent.click(await screen.findByRole('button', { name: /^Hủy/ }));
+    expect(screen.queryByRole('button', { name: /^Gửi tin/ })).toBeNull();
+    const [call] = engine.paramsOf('grpc.call');
+    expect(engine.paramsOf('request.cancel')).toEqual([{ send: call?.send }]);
+  });
+
+  it('đóng tab đang có luồng mở thì hủy lời gọi', async () => {
+    const id = show({ method: 'shop.v1.Orders/Chat' });
+    // jsdom không có khung tab thật, nên tự đặt tab đang mở vào mô hình.
+    const tab = { id: `item:${id}`, data: { type: 'item' as const, id } };
+    const root = { type: 'tabset' as const, id: 'main', tabs: [tab] };
+    act(() => useTabs.setState({ model: { ...EMPTY, root } }));
+    await screen.findByText('hai chiều');
+    await userEvent.click(button('Gọi'));
+    await screen.findByRole('button', { name: /^Hủy/ });
+    expect(engine.paramsOf('request.cancel')).toEqual([]);
+    act(() => useTabs.setState({ model: EMPTY, active: null }));
+    await waitFor(() => expect(engine.paramsOf('request.cancel')).toHaveLength(1));
+  });
+});

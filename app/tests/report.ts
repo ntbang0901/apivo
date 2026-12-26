@@ -43,6 +43,7 @@ export const sendReport = (extra: Partial<SendReport> = {}): SendReport => ({
   at: 0,
   state: 'answered',
   error: null,
+  grpc: null,
   response: {
     status: 200,
     reason: 'OK',

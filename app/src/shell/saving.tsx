@@ -5,7 +5,7 @@ import { detachDoc, docOf, forgetDoc, placeDoc, saveDoc } from '@/state/docs';
 import { shownName } from '@/state/drafts';
 import { itemOf } from '@/state/examples';
 import { recall, remember } from '@/state/memory';
-import { showReport, useSends } from '@/state/send';
+import { carry, showReport, useSends } from '@/state/send';
 import { allTabs, replaceTab } from '@/state/tabs';
 import { isItem, nodeOf } from '@/state/tree';
 import { Dialog } from '@/ui/Dialog';
@@ -68,6 +68,7 @@ export async function placeAt(id: string, place: Spot, name: string): Promise<st
 
 /** Request vừa mang ID khác, còn response đang xem thì vẫn là của nó. */
 export function carryReport(from: string, to: string): void {
+  carry(from, to);
   const report = useSends.getState().reports[from];
   if (report) showReport(to, report);
 }

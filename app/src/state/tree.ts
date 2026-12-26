@@ -8,7 +8,7 @@ import { onEngine } from './events';
 export const GLOBALS = 'globals';
 
 /** Mục lá của collection: đứng trong cây như một request, không chứa gì. */
-const ITEMS: Kind[] = ['request', 'websocket'];
+const ITEMS: Kind[] = ['request', 'websocket', 'grpc'];
 
 export const isItem = (kind: Kind | undefined): boolean =>
   kind !== undefined && ITEMS.includes(kind);

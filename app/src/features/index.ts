@@ -6,6 +6,7 @@ import { cookies } from './cookies';
 import { environments } from './environments';
 import { examples } from './examples';
 import { exporting } from './export';
+import { grpc } from './grpc';
 import { history } from './history';
 import { importing } from './import';
 import { info } from './info';
@@ -31,6 +32,7 @@ const parts: Feature = { id: 'parts', english: { ...english, ...shellEnglish } }
 export const FEATURES: Feature[] = [
   parts,
   request,
+  grpc,
   collections,
   examples,
   templates,

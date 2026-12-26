@@ -1,0 +1,54 @@
+import { SendHorizontal } from 'lucide-react';
+import { t } from '@/i18n';
+import { sectionsFor } from '@/shell/registry';
+import { Safe } from '@/shell/Safe';
+import { useShortcut } from '@/shell/shortcuts';
+import { useSends } from '@/state/send';
+import { Kbd } from '@/ui/Kbd';
+import { EmptyState } from '@/ui/Notice';
+import { SectionBar, useOpenSection } from '../../parts/sections';
+import { useCalls } from '../calls';
+import styles from './Answer.module.css';
+import { Outcome } from './Outcome';
+import { Status } from './Status';
+
+/** Nửa trả lời: tin đang chảy, body, metadata, trailer và đường truyền. */
+export function GrpcAnswer({ id }: { id: string }) {
+  const report = useSends((state) => state.reports[id]);
+  const running = useCalls((state) => state.running[id]);
+  const sections = sectionsFor('responseSections', 'grpc');
+  const { current, choose } = useOpenSection('grpc-response', id, sections);
+  const keys = useShortcut('request.send');
+  if (!current) {
+    return running ? (
+      <EmptyState title={t('Đang chờ server trả lời…')} />
+    ) : (
+      <EmptyState icon={SendHorizontal} title={t('Kết quả sẽ hiện ở đây')}>
+        {keys && (
+          <>
+            {t('Bấm Gọi, hoặc')} <Kbd keys={keys} />
+          </>
+        )}
+      </EmptyState>
+    );
+  }
+  const { component: Current } = current;
+  return (
+    <div className={styles.pane} aria-busy={!!running}>
+      <SectionBar
+        id={id}
+        label={t('Các mục của kết quả')}
+        sections={sections}
+        current={current.id}
+        onChange={choose}
+        trailing={<Status id={id} />}
+      />
+      <Outcome id={id} />
+      <div className={styles.content}>
+        <Safe place={`response:${current.id}`} of={report?.id}>
+          <Current key={`${current.id} ${report?.id ?? running?.send}`} id={id} />
+        </Safe>
+      </div>
+    </div>
+  );
+}

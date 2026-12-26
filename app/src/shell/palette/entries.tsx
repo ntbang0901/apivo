@@ -88,6 +88,7 @@ function under(id: string, nodes: Record<string, TreeNode>): TreeNode[] {
 const KINDS = {
   request: 'request',
   websocket: 'request',
+  grpc: 'request',
   collection: 'container',
   folder: 'container',
   environment: 'environment',

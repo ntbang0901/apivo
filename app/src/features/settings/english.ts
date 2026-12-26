@@ -1,6 +1,9 @@
 import type { Dictionary } from '@/i18n';
 
 export const english: Dictionary = {
+  'Tự hỏi server danh sách method': 'Ask servers for their method list',
+  'Gõ xong địa chỉ request gRPC thì hỏi server bật reflection. Tắt thì chỉ hỏi khi bấm Tải lại.':
+    'After you enter a gRPC address, the app asks servers that have reflection. When off, it asks only when you click Reload.',
   'Đi qua proxy': 'Use a proxy',
   'Dùng proxy của hệ điều hành và các biến HTTP_PROXY, HTTPS_PROXY.':
     "Uses the operating system's proxy and the HTTP_PROXY and HTTPS_PROXY variables.",
