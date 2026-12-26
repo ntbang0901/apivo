@@ -12,7 +12,8 @@ mod naming;
 
 pub(crate) use disk::parse;
 pub use disk::write as write_atomically;
-pub(crate) use naming::{is_portable, slug};
+pub use naming::is_portable;
+pub(crate) use naming::slug;
 
 use std::{
     collections::{HashMap, HashSet},

@@ -1,5 +1,7 @@
 //! Khung sửa file thô: đọc, soát trong lúc gõ và lưu nguyên tử một file văn bản trong workspace.
 
+mod create;
+
 use std::{
     fs,
     hash::{DefaultHasher, Hash, Hasher},
@@ -29,6 +31,7 @@ pub(crate) fn routes() -> Vec<Route> {
         Route::new("file.read", read),
         Route::new("file.check", check),
         Route::new("file.save", save),
+        Route::new("file.create", create::create),
     ]
 }
 
@@ -41,7 +44,7 @@ struct FileText {
     revision: String,
 }
 
-#[derive(Deserialize, TS)]
+#[derive(Serialize, Deserialize, TS)]
 struct FilePath {
     path: String,
 }

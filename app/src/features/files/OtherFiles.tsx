@@ -1,6 +1,7 @@
-import { FileText } from 'lucide-react';
+import { FilePlus, FileText } from 'lucide-react';
 import { useState } from 'react';
 import { call } from '@/engine/client';
+import { attempt } from '@/features/parts/items';
 import { openFile } from '@/features/parts/openFile';
 import { useLoaded } from '@/features/parts/useLoaded';
 import { t } from '@/i18n';
@@ -24,18 +25,31 @@ function OtherFiles({ close }: { close: () => void }) {
     close();
     openFile(path);
   };
+  const wanted = query.trim();
+  const canCreate = value !== null && wanted !== '' && !value.includes(wanted);
+  const create = async () => {
+    const made = await attempt(t('Chưa tạo được file'), () =>
+      call('file.create', { path: wanted }),
+    );
+    if (made) open(made.path);
+  };
   return (
     <Dialog
       title={t('Sửa file khác trong workspace')}
       size="md"
       onClose={close}
-      onSubmit={() => shown[0] && open(shown[0])}
-      submitLabel={t('Mở§nút')}
-      submitDisabled={!shown.length}
+      onSubmit={() => (shown[0] ? open(shown[0]) : void create())}
+      submitLabel={shown.length || !canCreate ? t('Mở§nút') : t('Tạo file')}
+      submitDisabled={!shown.length && !canCreate}
     >
-      <SearchField label={t('Tìm file')} value={query} onChange={setQuery} autoFocus />
+      <SearchField
+        label={t('Tìm file, hoặc gõ tên file mới')}
+        value={query}
+        onChange={setQuery}
+        autoFocus
+      />
       {problem && <p>{problem}</p>}
-      {value && !shown.length && <p>{t('Không có file nào khớp.')}</p>}
+      {value && !shown.length && !canCreate && <p>{t('Không có file nào khớp.')}</p>}
       <ul className={styles.choices}>
         {shown.map((path) => (
           <li key={path}>
@@ -44,6 +58,13 @@ function OtherFiles({ close }: { close: () => void }) {
             </Button>
           </li>
         ))}
+        {canCreate && (
+          <li>
+            <Button variant="ghost" icon={FilePlus} onClick={() => void create()}>
+              {t('Tạo file {path}', { path: wanted })}
+            </Button>
+          </li>
+        )}
       </ul>
     </Dialog>
   );

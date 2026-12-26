@@ -35,7 +35,7 @@ const RESERVED: [&str; 24] = [
 const LONGEST: usize = 60;
 
 /// Tên này đặt được trên mọi hệ điều hành, kể cả Windows. `stem` là tên không kèm đuôi.
-pub(crate) fn is_portable(name: &str) -> bool {
+pub fn is_portable(name: &str) -> bool {
     let stem = name.split('.').next().unwrap_or_default().to_lowercase();
     // "collection" và "folder" chỉ là tên app để dành, hệ điều hành nào cũng đặt được.
     let is_device = RESERVED.iter().skip(2).any(|reserved| *reserved == stem);

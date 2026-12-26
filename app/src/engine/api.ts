@@ -3628,6 +3628,7 @@ export interface Api {
   'example.make': { params: MakeExample; result: MadeExample };
   'example.show': { params: ShowExample; result: SendReport };
   'file.check': { params: CheckFile; result: Array<Finding> };
+  'file.create': { params: FilePath; result: FilePath };
   'file.list': { params: Nothing; result: Array<string> };
   'file.locate': { params: LocateFile; result: LocatedFile };
   'file.read': { params: FilePath; result: FileText };

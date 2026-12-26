@@ -107,6 +107,43 @@ async fn of_two_windows_saving_the_same_file_only_one_wins() {
 }
 
 #[tokio::test]
+async fn new_files_are_made_only_where_they_belong() {
+    let bench = Bench::new().await;
+    let root = bench.root();
+    let make = |path: &str| json!({ "path": path });
+    let made = bench
+        .call("file.create", make("dữ liệu/ khách 😀.csv"))
+        .await;
+    assert_eq!(made, make("dữ liệu/khách 😀.csv"));
+    assert_eq!(
+        fs::read_to_string(root.join("dữ liệu/khách 😀.csv")).unwrap(),
+        ""
+    );
+    fs::write(root.join("ghi-chu.txt"), "giữ").unwrap();
+    #[cfg(unix)]
+    std::os::unix::fs::symlink(root.parent().unwrap(), root.join("ra-ngoai")).unwrap();
+    for path in [
+        "",
+        "/etc/x",
+        "../ngoai.txt",
+        "a//b.txt",
+        "con.txt",
+        ".env.local",
+        ".git/hooks/x",
+        "s1post.yaml",
+        "globals.yaml",
+        "environments/a.yaml",
+        "collections/a/b.yaml",
+        "ghi-chu.txt",
+        "ra-ngoai/moi/x.txt",
+    ] {
+        bench.fails("file.create", make(path)).await;
+    }
+    assert_eq!(fs::read_to_string(root.join("ghi-chu.txt")).unwrap(), "giữ");
+    assert!(!root.parent().unwrap().join("moi").exists());
+}
+
+#[tokio::test]
 async fn one_click_fixes_only_what_the_check_offers() {
     let bench = Bench::new().await;
     let (item, path) = one_request(&bench).await;
