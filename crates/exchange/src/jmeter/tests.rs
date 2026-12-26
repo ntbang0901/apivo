@@ -204,8 +204,10 @@ fn the_load_settings_can_be_read_on_their_own() {
             name: "Người mua".into(),
             kind: ThreadGroupKind::Main,
             users: 5,
+            users_text: None,
             ramp_up_secs: 10,
             loops: Some(3),
+            loops_text: None,
             duration_secs: None,
             delay_secs: 0,
         }

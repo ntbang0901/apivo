@@ -2,6 +2,7 @@
 
 use s1post_testkit::{Reply, Server};
 
+use super::load_plans;
 use crate::{legacy::run_tests::run, testing};
 
 fn plan(variables: &str, group: &str, inside: &str) -> String {
@@ -92,6 +93,31 @@ async fn a_function_result_with_a_name_is_kept_for_later_requests() {
     let sent = server.requests();
     assert_eq!(sent[0].target(), sent[1].target());
     assert!(!sent[0].target().contains('{'), "{}", sent[0].target());
+}
+
+/// Số người dùng và số vòng hay nằm trong biến của test plan.
+#[test]
+fn load_settings_written_as_variables_are_read() {
+    let variable = |name: &str, value: &str| {
+        format!(
+            r#"<elementProp name="{name}"><stringProp name="Argument.name">{name}</stringProp><stringProp name="Argument.value">{value}</stringProp></elementProp>"#
+        )
+    };
+    let group = r#"<stringProp name="ThreadGroup.num_threads">${so_nguoi}</stringProp>
+<elementProp name="ThreadGroup.main_controller"><stringProp name="LoopController.loops">${so_vong}</stringProp></elementProp>"#;
+    let known = variable("so_nguoi", "${__P(users,20)}") + &variable("so_vong", "3");
+    let text = plan(&known, group, &sampler("A", "/a", ""));
+    let load = load_plans(text.as_bytes()).unwrap().remove(0);
+    assert_eq!((load.users, load.loops), (20, Some(3)));
+    let bundle = testing::read("p.jmx", text.as_bytes()).unwrap();
+    let notes = format!("{:?}", bundle.notes);
+    assert!(notes.contains("20 người dùng × 3 vòng"), "{notes}");
+
+    let text = plan("", group, &sampler("A", "/a", ""));
+    let bundle = testing::read("p.jmx", text.as_bytes()).unwrap();
+    let notes = format!("{:?}", bundle.notes);
+    assert!(!notes.contains("1 người dùng"), "{notes}");
+    assert!(notes.contains("${so_nguoi}"), "{notes}");
 }
 
 /// Tài khoản viết trong địa chỉ thành xác thực của request.

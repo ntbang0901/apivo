@@ -57,7 +57,7 @@ impl Converter<'_> {
     /// Mô tả folder: lời chú và cấu hình tải.
     pub(super) fn about(&mut self, node: &Node) -> String {
         let mut parts = vec![prop(node.element, "TestPlan.comments").trim().to_owned()];
-        if let Some(plan) = load_plan(node) {
+        if let Some(plan) = load_plan(node, &self.values) {
             let text = format!("Cấu hình tải trong JMeter: {}.", plan.describe());
             let how = match plan.suggested_run() {
                 Some(run) => format!(
@@ -75,7 +75,7 @@ impl Converter<'_> {
 
     /// Cách chạy theo cấu hình tải của một Thread Group.
     pub(super) fn suggest_run(&mut self, plan: &Node, group: &Node, id: &str) {
-        let Some(mut run) = load_plan(group).and_then(|load| load.suggested_run()) else {
+        let Some(mut run) = load_plan(group, &self.values).and_then(|load| load.suggested_run()) else {
             return;
         };
         run.items = vec![id.to_owned()];

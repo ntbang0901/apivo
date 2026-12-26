@@ -15,6 +15,7 @@ use data::Rows;
 use super::{
     functions::{Found, expand},
     plan::{Node, items, prop},
+    load::Values,
     sampler::{self, Defaults, Login},
 };
 use crate::{
@@ -32,6 +33,7 @@ pub struct Converter<'a> {
     runs: Vec<RunConfig>,
     notes: Vec<(String, String)>,
     disabled: usize,
+    values: Values,
     /// Đường dẫn tên tới chỗ đang chuyển.
     place: String,
 }
@@ -62,6 +64,7 @@ pub fn convert(plan: &Node, beside: &dyn Beside) -> Bundle {
         runs: vec![],
         notes: vec![],
         disabled: 0,
+        values: Values::of(plan),
         place: String::new(),
     };
     let id = id_from(&format!("jmeter {name}"));
