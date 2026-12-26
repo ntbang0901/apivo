@@ -80,6 +80,31 @@ pub fn all() -> Vec<Case> {
             ] } }),
         ),
         case(
+            "parts with their own names and types",
+            "/multipart",
+            json!({ "method": "POST", "body": { "type": "multipart", "parts": [
+                { "name": "gia", "value": "{\"a\": 1}", "contentType": "application/json" },
+                { "name": "gia", "value": "" },
+                { "name": "ảnh", "type": "file", "files": ["ảnh/con mèo.png", "dữ liệu.bin"] },
+                { "name": "ảnh", "type": "file", "files": ["dữ liệu.bin"],
+                  "fileName": "mèo \"mướp\".jpg", "contentType": "image/jpeg" },
+            ] } }),
+        ),
+        case(
+            "form out of order",
+            "/form",
+            json!({ "method": "POST", "body": { "type": "form", "form": [
+                { "name": "z", "value": "-1" }, { "name": "a[]", "value": "x=y;z" },
+                { "name": "", "value": "không tên" }, { "name": "z", "value": "%41+\n2" },
+            ] } }),
+        ),
+        case(
+            "text that looks like a flag",
+            "/text",
+            json!({ "method": "POST", "body": { "type": "text", "text": "-d <x>\t" },
+                "headers": [{ "name": "Content-Type", "value": "text/plain", "enabled": true }] }),
+        ),
+        case(
             "file",
             "/file",
             json!({ "method": "POST", "body": { "type": "file", "file": "dữ liệu.bin" } }),
@@ -93,6 +118,14 @@ pub fn all() -> Vec<Case> {
             } }),
         ),
         case("no body", "/trong", json!({ "method": "POST" })),
+        case("head", "/dau", json!({ "method": "HEAD" })),
+        case(
+            "bearer",
+            "/bearer",
+            json!({ "auth": { "type": "bearer", "token": "a.b-c_1/+=" }, "headers": [
+                { "name": "Cookie", "value": "a=1; b=\"2\"" }, { "name": "X-Trong", "value": "" },
+            ] }),
+        ),
         case(
             "headers",
             "/headers",

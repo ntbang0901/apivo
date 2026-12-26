@@ -1,13 +1,28 @@
+use std::fmt;
+
 use s1post_testkit::Recorded;
 
 /// Những gì một request nói với server, sau khi bỏ các khác biệt mà server đọc ra như nhau.
-#[derive(Debug, PartialEq)]
+#[derive(PartialEq)]
 pub struct Meaning {
     method: String,
     path: String,
     query: Vec<String>,
     headers: Vec<(String, String)>,
     body: Vec<Vec<u8>>,
+}
+
+impl fmt::Debug for Meaning {
+    /// Body in ra dạng chữ, đọc được chỗ khác nhau khi test đỏ.
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let body: Vec<_> = self
+            .body
+            .iter()
+            .map(|part| String::from_utf8_lossy(part))
+            .collect();
+        write!(f, "{} {} {:?}", self.method, self.path, self.query)?;
+        write!(f, "\n    {:?}\n    {body:?}", self.headers)
+    }
 }
 
 impl Meaning {
@@ -19,12 +34,17 @@ impl Meaning {
         let kind = request.header("content-type").unwrap_or_default();
         let boundary = kind
             .split_once("boundary=")
-            .map(|(_, end)| end.trim_matches('"'));
+            .and_then(|(_, end)| end.split(';').next())
+            .map(|text| text.trim_matches('"'));
         let body = if let Some(boundary) = boundary {
             parts(&request.body, boundary)
         } else if kind.starts_with("application/x-www-form-urlencoded") {
             let text = request.text();
-            text.split('&')
+            let mut pairs: Vec<_> = text.split('&').collect();
+            // Server chỉ đọc theo tên, nên vài thư viện xếp lại các ô; thứ tự trong một tên vẫn giữ.
+            pairs.sort_by_key(|pair| pair.split('=').next().map(readable));
+            pairs
+                .into_iter()
                 .map(|pair| decode(&pair.replace('+', " ")))
                 .collect()
         } else {
@@ -33,7 +53,10 @@ impl Meaning {
         Self {
             method: request.method().to_owned(),
             path: readable(path),
-            query: query.split('&').map(readable).collect(),
+            query: query
+                .split('&')
+                .map(|pair| readable(&pair.replace('+', " ")))
+                .collect(),
             headers: headers(request),
             body,
         }
@@ -45,16 +68,12 @@ fn headers(request: &Recorded) -> Vec<(String, String)> {
     let mut found: Vec<(String, String)> = vec![];
     for (name, value) in &request.headers {
         let name = name.to_ascii_lowercase();
-        let is_own = name.starts_with("x-") && name != "x-request-id";
+        let is_own = name.starts_with("x-") && name != "x-request-id" && name != "x-requested-with";
         if !is_own && !["content-type", "authorization", "cookie"].contains(&name.as_str()) {
             continue;
         }
         let value = match name.as_str() {
-            "content-type" => value
-                .split("boundary=")
-                .next()
-                .unwrap_or_default()
-                .to_owned(),
+            "content-type" => plain_type(value.split("boundary=").next().unwrap_or_default()),
             // Chữ ký đổi theo từng lần gửi, còn lại là kiểu và tên người dùng.
             "authorization" if value.starts_with("Digest ") => {
                 format!("Digest {}", value.contains("username=\"an\""))
@@ -68,6 +87,13 @@ fn headers(request: &Recorded) -> Vec<(String, String)> {
     }
     found.sort();
     found
+}
+
+/// Chữ trong snippet luôn là UTF-8, nên ghi rõ hay không ghi thì server cũng đọc ra một thứ.
+fn plain_type(kind: &str) -> String {
+    let lower = kind.to_ascii_lowercase();
+    let end = lower.find("; charset=utf-8").unwrap_or(kind.len());
+    kind[..end].to_owned()
 }
 
 fn decode(text: &str) -> Vec<u8> {
@@ -113,6 +139,8 @@ fn parts(body: &[u8], boundary: &str) -> Vec<Vec<u8>> {
         line.extend(content);
         out.push(line);
     }
+    // Như với form thường, vài thư viện gửi hết ô chữ rồi mới tới file.
+    out.sort_by_key(|part| part.split(|byte| *byte == b'|').next().map(<[u8]>::to_vec));
     out
 }
 
@@ -123,21 +151,26 @@ fn describe(head: &str) -> String {
     };
     let quoted = |key: &str| {
         let value = after(head, key)?;
+        let Some(value) = value.strip_prefix('"') else {
+            return value.split([';', '\r']).next().map(readable);
+        };
         // Dấu nháy trong tên có hai cách viết: gạch chéo ngược và mã hóa phần trăm.
         let value = value.replace("\\\"", "%22");
         value.split('"').next().map(readable)
     };
-    let name = quoted("; name=\"").unwrap_or_default();
+    let name = quoted("; name=").unwrap_or_default();
     let encoded = after(head, "filename*=").and_then(|value| {
         let value = value.split(['\r', ';']).next()?.to_owned();
         Some(readable(value.rsplit("''").next()?))
     });
-    let file = encoded.or_else(|| quoted("filename=\""));
+    let file = encoded.or_else(|| quoted("filename="));
     let kind = head.lines().find_map(|line| {
         let (name, value) = line.split_once(": ")?;
         name.eq_ignore_ascii_case("content-type")
-            .then(|| value.to_owned())
+            .then(|| plain_type(value))
     });
+    // RFC 7578: ô chữ không ghi kiểu nghĩa là `text/plain`.
+    let kind = kind.filter(|kind| file.is_some() || kind != "text/plain");
     format!("{name}|{file:?}|{kind:?}|")
 }
 
