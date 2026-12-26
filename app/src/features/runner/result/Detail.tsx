@@ -199,7 +199,7 @@ function Sections({ name, row, view, fixes }: SectionsProps) {
 
 /** Vì sao dòng này hỏng và làm gì tiếp được. Đã có response thì chỉ còn việc két chặn script. */
 function Problem({ report, fixes }: { report: SendReport; fixes: FixStep[] }) {
-  const { response, error, barred } = report;
+  const { response, error, barred, tests } = report;
   const failure = response ? null : error;
   if (!failure && !barred.length) return null;
   return (
@@ -208,6 +208,11 @@ function Problem({ report, fixes }: { report: SendReport; fixes: FixStep[] }) {
         <>
           <LongText text={sentence(failure.message)} limit={400} />
           {failure.hint && <p className={styles.hint}>{sentence(failure.hint)}</p>}
+          {tests.length > 0 && (
+            <p className={styles.hint}>
+              {t('Request chưa được gửi, nên phép kiểm tra nào cần response đều hỏng theo.')}
+            </p>
+          )}
         </>
       ) : (
         barred.map((one) => <p key={`${one.name} ${one.host}`}>{barredWords(one)}</p>)

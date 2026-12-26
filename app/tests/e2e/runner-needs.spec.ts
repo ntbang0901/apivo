@@ -210,6 +210,10 @@ test('két chặn máy chưa ghi: cho phép ngay ở dòng lỗi rồi dòng đ�
     name: 'Xem',
     url: `${server.url}/books`,
     headers: [blankField({ name: 'X-Khoa', value: '{{vault:Khóa}}' })],
+    scripts: {
+      beforeRequest: '',
+      afterResponse: "pm.test('Trả về 200', () => pm.response.to.have.status(200));",
+    },
   });
   await prepare(workspace, shop);
   const page = await openApp();
@@ -219,6 +223,8 @@ test('két chặn máy chưa ghi: cho phép ngay ở dòng lỗi rồi dòng đ�
   expect(server.received).toHaveLength(0);
 
   await results(page).getByRole('option').first().click();
+  // Phép kiểm tra vẫn chạy dù request không đi, nên phải nói vì sao nó hỏng.
+  await expect(detail(page)).toContainText('phép kiểm tra nào cần response đều hỏng theo');
   const { host } = new URL(server.url);
   await expect(detail(page).getByRole('button', { name: 'Mở trong két' })).toBeVisible();
   await detail(page)
