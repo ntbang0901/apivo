@@ -380,7 +380,7 @@ impl<'a> Converter<'a> {
             let text = format!("Cấu hình tải trong JMeter: {}.", plan.describe());
             let how = match plan.suggested_run() {
                 Some(run) => format!(
-                    "chọn cách chạy \"{}\" để chạy đủ số vòng; thời gian tăng dần không chuyển được",
+                    "chọn \"{}\" trong \"Cách chạy đã lưu\" để chạy đủ số vòng; thời gian tăng dần không chuyển được",
                     run.name
                 ),
                 None => "khi chạy collection thì đặt số vòng ở phần chạy".into(),
@@ -453,7 +453,7 @@ impl<'a> Converter<'a> {
         };
         let path = data_path(file.trim_end_matches(".csv"), &self.files);
         self.note_here(format!(
-            "dữ liệu của {file} được chép vào {path}. Chạy bằng cách chạy \"Dữ liệu {file}\""
+            "dữ liệu của {file} được chép vào {path}. Để chạy với dữ liệu đó, chọn \"Dữ liệu {file}\" trong \"Cách chạy đã lưu\""
         ));
         if !table.hidden.is_empty() {
             table.declare_hidden(&mut self.variables);

@@ -392,7 +392,7 @@ impl<'a> Converter<'a> {
         let project = self.project.root.value("name");
         let path = data_path(&format!("{project}-{case_name}"), &self.files);
         self.note_here(format!(
-            "dữ liệu của data source nằm trong file {path}. Chạy test case bằng cách chạy \"{case_name} với dữ liệu\""
+            "dữ liệu của data source nằm trong file {path}. Để chạy test case với dữ liệu đó, chọn \"{case_name} với dữ liệu\" trong \"Cách chạy đã lưu\""
         ));
         if !table.hidden.is_empty() {
             table.declare_hidden(&mut self.variables);

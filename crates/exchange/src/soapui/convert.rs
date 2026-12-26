@@ -116,7 +116,7 @@ impl Converter<'_> {
         });
         self.note(
             "Các request mẫu của interface nằm trong folder Interface. Chạy cả collection sẽ gửi cả \
-             chúng; muốn chạy đúng bộ test thì chọn cách chạy \"Chỉ test suite\"",
+             chúng; muốn chạy đúng bộ test thì chọn \"Chỉ test suite\" trong \"Cách chạy đã lưu\"",
         );
         let mut children = suites;
         children.push(Tree {
