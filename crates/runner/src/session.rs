@@ -1,7 +1,7 @@
 use std::{
     sync::{
         Arc, Mutex, PoisonError,
-        atomic::{AtomicU64, Ordering},
+        atomic::{AtomicU32, AtomicU64, Ordering},
     },
     time::SystemTime,
 };
@@ -15,7 +15,7 @@ use s1post_script::{Engine, Environment};
 
 use crate::{
     draft::{Draft, Identity},
-    event::{Delivery, Event, Listener, Reveal, Source, hops},
+    event::{Delivery, Event, ItemReport, Lane, Listener, Reveal, Source, hops},
     logins::Logins,
     options::{Limits, RunnerConfig},
     plan::{ItemInfo, Step},
@@ -31,7 +31,7 @@ const MAX_REPLAYS: u32 = 3;
 pub(crate) struct Tools {
     pub config: RunnerConfig,
     pub client: Client,
-    pub engine: Engine,
+    pub engine: Arc<Engine>,
     pins: AtomicU64,
 }
 
@@ -40,13 +40,28 @@ impl Tools {
         Self {
             config,
             client,
-            engine,
+            engine: Arc::new(engine),
             pins: AtomicU64::new(1),
         }
     }
 
     pub fn jar(&self) -> &Jar {
         &self.config.jar
+    }
+
+    /// Mọi thứ như cũ trừ kho cookie, là một bản chép của kho hiện tại.
+    pub fn with_own_jar(&self) -> Self {
+        let jar = Jar::from_json(&self.jar().to_json().to_string()).unwrap_or_default();
+        let jar = Arc::new(jar);
+        Self {
+            client: self.client.with_cookies(jar.clone()),
+            config: RunnerConfig {
+                jar,
+                ..self.config.clone()
+            },
+            engine: self.engine.clone(),
+            pins: AtomicU64::new(1),
+        }
     }
 }
 
@@ -56,7 +71,7 @@ pub(crate) struct Session {
     /// Môi trường JavaScript chung cho mọi script của lần chạy này.
     pub scripts: Environment,
     /// Mọi request của collection, kể cả request không được chọn, vì script gọi được chúng.
-    pub steps: Vec<Step>,
+    pub steps: Arc<Vec<Step>>,
     pub limits: Limits,
     /// Cài đặt gửi của lần chạy, thua cài đặt trong collection.
     pub settings: Settings,
@@ -65,8 +80,12 @@ pub(crate) struct Session {
     pub stop_on_error: bool,
     pub preview: bool,
     pub listener: Arc<dyn Listener>,
-    pub reminders: Reminders,
-    pub logins: Logins,
+    pub reminders: Arc<Reminders>,
+    pub logins: Arc<Logins>,
+    /// Vòng đang chạy.
+    pub iteration: AtomicU32,
+    /// Xem [`Lane::beside`].
+    pub beside: Option<usize>,
     /// Lời nhắc của request đang chạy, kể cả lời nhắc phát sinh ở request do script của nó gọi.
     pub warnings: Mutex<Vec<String>>,
 }
@@ -77,8 +96,38 @@ impl Session {
         self.stop_on_failure && (has_error || has_failed_test) || self.stop_on_error && has_error
     }
 
+    pub fn should_stop(&self, report: &ItemReport) -> bool {
+        let failed_test = report.failed_tests().next().is_some();
+        self.stops_at(report.has_error(), failed_test)
+    }
+
     pub fn emit(&self, event: Event) {
-        self.listener.on(&event);
+        let lane = Lane {
+            iteration: self.iteration.load(Ordering::Relaxed),
+            beside: self.beside,
+        };
+        self.listener.on_lane(lane, &event);
+    }
+
+    /// Phiên riêng cho một phần chạy cùng lúc với phần khác: script và lời nhắc không lẫn vào nhau.
+    pub fn fork(&self, tools: &Arc<Tools>, iteration: u32, beside: Option<usize>) -> Arc<Self> {
+        Arc::new(Self {
+            tools: tools.clone(),
+            scripts: tools.engine.environment(),
+            steps: self.steps.clone(),
+            limits: self.limits,
+            settings: self.settings.clone(),
+            require_variables: self.require_variables,
+            stop_on_failure: self.stop_on_failure,
+            stop_on_error: self.stop_on_error,
+            preview: self.preview,
+            listener: self.listener.clone(),
+            reminders: self.reminders.clone(),
+            logins: self.logins.clone(),
+            iteration: AtomicU32::new(iteration),
+            beside,
+            warnings: Mutex::default(),
+        })
     }
 
     pub fn request_settings(&self, own: &Settings) -> RequestSettings {

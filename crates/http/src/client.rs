@@ -16,7 +16,7 @@ pub struct Client {
 pub(crate) struct Inner {
     pub cookies: Option<Arc<dyn CookieStore>>,
     pub resolve: Vec<ResolveOverride>,
-    pub proxies: Chooser,
+    pub proxies: Arc<Chooser>,
     pub tls: Arc<Tls>,
     pub pool: Pool,
 }
@@ -26,7 +26,7 @@ impl Client {
     pub fn new(config: ClientConfig) -> Result<Self, HttpError> {
         let inner = Inner {
             tls: Arc::new(Tls::new(&config)?),
-            proxies: Chooser::new(&config.proxy),
+            proxies: Arc::new(Chooser::new(&config.proxy)),
             cookies: config.cookies,
             resolve: config.resolve,
             pool: Pool::default(),
@@ -34,6 +34,26 @@ impl Client {
         Ok(Self {
             inner: Arc::new(inner),
         })
+    }
+
+    /// Client giống hệt nhưng có kho cookie và kết nối riêng.
+    #[must_use]
+    pub fn with_cookies(&self, cookies: Arc<dyn CookieStore>) -> Self {
+        let Inner {
+            resolve,
+            proxies,
+            tls,
+            ..
+        } = &*self.inner;
+        Self {
+            inner: Arc::new(Inner {
+                cookies: Some(cookies),
+                resolve: resolve.clone(),
+                proxies: proxies.clone(),
+                tls: tls.clone(),
+                pool: Pool::default(),
+            }),
+        }
     }
 
     /// Gửi một request và theo redirect. Hủy bằng cách bỏ future này.

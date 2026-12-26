@@ -5,7 +5,7 @@ use std::{
 };
 
 use s1post_auth::Signer;
-use s1post_core::{Request, Scopes, WireUrl};
+use s1post_core::{Headers, Request, Scopes, WireUrl};
 use s1post_model::RequestDef;
 use s1post_script::{
     Context, CookieView, NextRequest, Outcome, Phase, ResponseView, Script, TestStatus, Visualizer,
@@ -60,20 +60,7 @@ impl Session {
     pub async fn perform(self: &Arc<Self>, step: &Step, turn: Turn, scopes: Scopes) -> Finished {
         let started_at = SystemTime::now();
         let clock = Instant::now();
-        let mut work = Work {
-            session: self,
-            step,
-            turn,
-            scopes,
-            request: view::request(&step.request, None),
-            next: None,
-            tests: vec![],
-            scripts: ScriptCount::default(),
-            script_errors: vec![],
-            script_requests: 0,
-            send_failures: vec![],
-            visualizer: None,
-        };
+        let mut work = Work::new(self, step, turn, scopes);
         let outcome = work.go().await;
         Finished {
             next: work.next,
@@ -95,6 +82,63 @@ impl Session {
                 // Request ở ngoài cùng nhận mọi lời nhắc khi nó xong, xem `Session::warnings`.
                 warnings: vec![],
             },
+            scopes: work.scopes,
+        }
+    }
+}
+
+/// Kết quả của việc chạy lại các script sau response.
+#[derive(Clone, Debug)]
+pub struct Retested {
+    pub tests: Vec<TestReport>,
+    pub script_errors: Vec<ScriptFailure>,
+    pub send_failures: Vec<SendFailure>,
+    /// Số lượt `pm.sendRequest` đã xong. Khác với request chính, chúng vẫn được gửi thật.
+    pub script_requests: u32,
+    pub visualizer: Option<Visualizer>,
+    pub warnings: Vec<String>,
+    pub scopes: Scopes,
+}
+
+/// Request đã đi và câu trả lời đã nhận, để chạy lại script mà không gửi nữa.
+#[derive(Clone, Debug)]
+pub struct Answer {
+    /// URL và header đúng như lúc đi ra mạng.
+    pub url: WireUrl,
+    pub headers: Headers,
+    pub response: ResponseView,
+}
+
+impl Session {
+    pub async fn test_again(
+        self: &Arc<Self>,
+        step: &Step,
+        turn: Turn,
+        scopes: Scopes,
+        answer: Answer,
+    ) -> Retested {
+        let mut work = Work::new(self, step, turn, scopes);
+        let mut missing = vec![];
+        let variables = Variables {
+            scopes: &work.scopes,
+            environment: &self.tools.config.environment,
+        };
+        let resolved = step.request.resolve(&variables, &mut missing);
+        let Answer {
+            url,
+            headers,
+            response,
+        } = answer;
+        work.request = view::request(&resolved, Some((&url, &headers)));
+        let cookies = work.cookies(&url);
+        work.run_scripts(Phase::Test, Some(response), cookies).await;
+        Retested {
+            tests: work.tests,
+            script_errors: work.script_errors,
+            send_failures: work.send_failures,
+            script_requests: work.script_requests,
+            visualizer: work.visualizer,
+            warnings: self.take_warnings(),
             scopes: work.scopes,
         }
     }
@@ -133,7 +177,24 @@ struct Built {
     signer: Option<Signer>,
 }
 
-impl Work<'_> {
+impl<'a> Work<'a> {
+    fn new(session: &'a Arc<Session>, step: &'a Step, turn: Turn, scopes: Scopes) -> Self {
+        Self {
+            session,
+            step,
+            turn,
+            scopes,
+            request: view::request(&step.request, None),
+            next: None,
+            tests: vec![],
+            scripts: ScriptCount::default(),
+            script_errors: vec![],
+            script_requests: 0,
+            send_failures: vec![],
+            visualizer: None,
+        }
+    }
+
     async fn go(&mut self) -> ItemOutcome {
         let original = self.request.clone();
         let flow = self.run_scripts(Phase::PreRequest, None, vec![]).await;

@@ -8,6 +8,7 @@ use s1post_model::Settings;
 use crate::{files::FileAccess, plan::Selection};
 
 /// Phần dựng một lần rồi dùng cho nhiều lần chạy.
+#[derive(Clone)]
 pub struct RunnerConfig {
     /// Mục `cookies` trong này bị thay bằng `jar`.
     pub client: ClientConfig,
@@ -63,6 +64,9 @@ pub struct RunOptions {
     pub data: Vec<Scope>,
     /// `None` là theo số dòng dữ liệu, không có dữ liệu thì một vòng.
     pub iterations: Option<u32>,
+    /// Chỉ chạy những chỗ này, dùng để chạy lại cái hỏng. Trống là chạy hết.
+    pub picks: Vec<Pick>,
+    pub parallel: Parallel,
     /// Nghỉ trước mỗi request, trừ request đầu tiên.
     pub delay: Duration,
     pub limits: Limits,
@@ -76,6 +80,27 @@ pub struct RunOptions {
     pub retry: Option<Retry>,
     /// Dựng và ký request nhưng không gửi gì, kể cả từ script.
     pub preview: bool,
+}
+
+/// Vài request của một vòng. Chúng vẫn nhận đúng dòng dữ liệu của vòng đó.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Pick {
+    pub iteration: u32,
+    /// Như trong [`Selection`].
+    pub items: Vec<String>,
+}
+
+/// Chạy nhiều thứ cùng lúc.
+///
+/// Mỗi vòng khi đó bắt đầu từ đúng những biến của lúc đầu và không thấy vòng khác sửa gì.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Parallel {
+    /// Số request được chạy cùng lúc, cũng là số vòng được chạy cùng lúc. 0 và 1 là lần lượt.
+    pub threads: u32,
+    /// Những folder và request không phụ thuộc nhau. Đứng liền nhau trong một vòng thì chúng chạy cùng lúc.
+    pub together: Vec<String>,
+    /// Mọi luồng dùng chung kho cookie của `Runner`. Không thì mỗi luồng có một bản riêng, chạy xong thì bỏ.
+    pub shared_cookies: bool,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]

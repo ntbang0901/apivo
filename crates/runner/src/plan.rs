@@ -246,6 +246,12 @@ pub(crate) fn select(
     Ok((chosen, notes))
 }
 
+/// Mọi request nằm trong những chỗ này. Tên không có thì bỏ qua.
+pub(crate) fn chosen(plan: &Plan, keys: &[String]) -> HashSet<usize> {
+    let found = keys.iter().filter_map(|key| find(plan, key));
+    found.flat_map(|(target, _)| target.steps.clone()).collect()
+}
+
 /// ID thắng tên, tên thắng đường dẫn. Cùng loại thì lấy chỗ đầu tiên, giống Newman. Trả về kèm số
 /// chỗ khác cũng khớp.
 fn find<'a>(plan: &'a Plan, key: &str) -> Option<(&'a Target, usize)> {

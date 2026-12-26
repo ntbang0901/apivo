@@ -10,10 +10,12 @@ mod event;
 mod files;
 mod host;
 mod item;
+mod lanes;
 mod logins;
 mod multipart;
 mod node_error;
 mod options;
+mod ordered;
 mod payload;
 mod plan;
 mod random;
@@ -27,11 +29,13 @@ mod view;
 
 pub use content_type::content_type;
 pub use event::{
-    Delivery, Event, ItemOutcome, ItemReport, Listener, Reveal, ScriptCount, ScriptFailure,
+    Delivery, Event, ItemOutcome, ItemReport, Lane, Listener, Reveal, ScriptCount, ScriptFailure,
     SendFailure, Source, TestReport, hops,
 };
 pub use files::{FileAccess, FileError, decode_base64};
-pub use options::{AwsSource, Limits, Retry, RunOptions, RunnerConfig};
+pub use item::{Answer, Retested};
+pub use options::{AwsSource, Limits, Parallel, Pick, Retry, RunOptions, RunnerConfig};
+pub use ordered::Ordered;
 pub use plan::{ItemInfo, PlanError, Selection, count_requests, items};
 pub use redact::{MASK, Redactor};
 pub use run::{RunEnd, RunOutcome, Runner, RunnerError};

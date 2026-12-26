@@ -15,8 +15,22 @@ use crate::plan::ItemInfo;
 pub trait Listener: Send + Sync {
     fn on(&self, event: &Event);
 
+    /// Như [`Listener::on`], kèm chỗ phát ra sự kiện. Khi nhiều request chạy cùng lúc thì sự kiện của chúng
+    /// xen vào nhau, và chỉ `lane` cho biết cái nào đi với cái nào.
+    fn on_lane(&self, _lane: Lane, event: &Event) {
+        self.on(event);
+    }
+
     /// Những giá trị có thể là bí mật, báo trước khi chúng kịp xuất hiện trong một sự kiện.
     fn reveal(&self, _found: Reveal<'_>) {}
+}
+
+/// Chỗ phát ra một sự kiện. Trong một chỗ, các request nối đuôi nhau chứ không chạy cùng lúc.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct Lane {
+    pub iteration: u32,
+    /// Vị trí của request đang chạy cùng lúc với request khác trong cùng vòng.
+    pub beside: Option<usize>,
 }
 
 #[derive(Clone, Copy, Debug)]
