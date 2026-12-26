@@ -1,8 +1,9 @@
 //! Một method của WADL thành một request.
 
-use s1post_exchange::xml::Element;
+use s1post_exchange::{path, xml::Element};
 use s1post_store::{
-    BodyDoc, BodyKind, ExampleDoc, ExampleResponse, Field, PartDoc, PartKind, RequestDoc, id_from,
+    BodyDoc, BodyKind, ExampleDoc, ExampleResponse, Field, PartDoc, PartKind, RequestDoc,
+    VariableDoc, id_from,
 };
 use serde_json::{Map, Value, json};
 
@@ -49,16 +50,31 @@ pub fn request<'a>(builder: &Builder<'_, 'a>, call: &Call<'_, 'a>, owner: &str) 
     let own = asked
         .into_iter()
         .flat_map(|asked| asked.children_named("param"));
+    let mut matrix = vec![];
     for param in params.chain(own) {
-        add_param(builder, &mut doc, builder.declared.follow(param));
+        add_param(
+            builder,
+            &mut doc,
+            &mut matrix,
+            builder.declared.follow(param),
+        );
     }
-    // Đoạn `:ten` nào không được khai cũng cần một dòng để điền.
-    for segment in call.path.path.split('/') {
-        if let Some(name) = segment.strip_prefix(':')
-            && doc.path_params.iter().all(|one| one.name != name)
-        {
-            doc.path_params.push(Field::new(name, ""));
+    path::place_params(&mut doc, |one| {
+        let mut variables = builder.variables.borrow_mut();
+        if variables.iter().all(|known| known.name != one.name) {
+            variables.push(VariableDoc::new(
+                &one.name,
+                one.value.as_deref().unwrap_or_default(),
+            ));
         }
+        format!("{{{{{}}}}}", one.name)
+    });
+    for param in matrix {
+        path::add_matrix(
+            &mut doc.url,
+            &param.name,
+            param.value.as_deref().unwrap_or(""),
+        );
     }
     if let Some(asked) = asked
         && let Some(first) = asked.children_named("representation").next()
@@ -69,7 +85,7 @@ pub fn request<'a>(builder: &Builder<'_, 'a>, call: &Call<'_, 'a>, owner: &str) 
     doc
 }
 
-fn add_param(builder: &Builder, doc: &mut RequestDoc, param: &Element) {
+fn add_param(builder: &Builder, doc: &mut RequestDoc, matrix: &mut Vec<Field>, param: &Element) {
     let name = param.value("name");
     if name.is_empty() {
         return;
@@ -103,7 +119,7 @@ fn add_param(builder: &Builder, doc: &mut RequestDoc, param: &Element) {
             });
         }
         "header" => doc.headers.push(field),
-        "matrix" => {}
+        "matrix" => matrix.extend(field.enabled.then_some(field)),
         _ => {
             doc.params.retain(|one| one.name != name);
             doc.params.push(field);

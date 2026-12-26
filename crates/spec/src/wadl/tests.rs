@@ -101,3 +101,32 @@ fn template_segments_and_forms() {
     assert_eq!(login.body.form[1].name, "mật khẩu");
     assert!(login.body.form[1].enabled);
 }
+
+/// Resource viết như Jersey sinh ra: biểu thức trong ngoặc, vài tham số trong một đoạn, tham số matrix.
+#[test]
+fn unusual_paths_keep_every_parameter() {
+    let text = r#"<application xmlns="http://wadl.dev.java.net/2009/02"><resources base="http://a.test/">
+<resource path="don/{ma: [0-9]+}.json/{tu}-{den}">
+<param name="ma" style="template" default="7"/><param name="tu" style="template" default="1"/>
+<param name="phien" style="matrix" default="x1"/><param name="tuy_chon" style="matrix"/>
+<method name="GET"/></resource></resources></application>"#;
+    let bundle = import_with(&Folder::new(&[("a.wadl", text)]), "a.wadl", json!({}));
+    let collection = &bundle.collections[0];
+    let Doc::Request(doc) = collection.children[0].doc.as_ref() else {
+        panic!("phải là request");
+    };
+    assert_eq!(doc.name, "GET /don/{ma}.json/{tu}-{den}");
+    assert_eq!(doc.url, "{{baseUrl}}/don/:ma.json/{{tu}}-{{den}};phien=x1");
+    assert_eq!(doc.path_params.len(), 1);
+    assert_eq!(doc.path_params[0].value.as_deref(), Some("7"));
+    let Doc::Collection(collection) = collection.doc.as_ref() else {
+        panic!("phải là collection");
+    };
+    let variables: Vec<&str> = collection
+        .variables
+        .iter()
+        .map(|one| one.name.as_str())
+        .collect();
+    assert_eq!(variables, ["baseUrl", "tu", "den"]);
+    assert_eq!(collection.variables[1].value, Some("1".into()));
+}

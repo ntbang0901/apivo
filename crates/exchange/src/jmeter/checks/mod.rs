@@ -8,12 +8,7 @@ use super::{
     jsr,
     plan::{Node, prop},
 };
-use crate::legacy::{
-    check,
-    script::Script,
-    secrets,
-    variables::Variables,
-};
+use crate::legacy::{check, script::Script, secrets, variables::Variables};
 
 pub struct Checks<'s> {
     pub before: &'s mut Script,

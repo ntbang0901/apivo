@@ -1,9 +1,12 @@
 //! Lời gọi REST và HTTP: đường dẫn, tham số khai ở resource và body.
 
-use s1post_store::{BodyDoc, BodyKind, Field, RequestDoc};
+use s1post_store::{BodyDoc, BodyKind, Field, PartDoc, RequestDoc};
 
 use super::{convert::Converter, expand::Scope};
-use crate::{legacy::secrets, xml::Element};
+use crate::{
+    legacy::{path, secrets},
+    xml::Element,
+};
 
 /// Tham số khai ở resource và method: tên, kiểu (`QUERY`, `TEMPLATE`…), giá trị mặc định.
 pub struct Parameter {
@@ -23,8 +26,7 @@ impl<'a> Converter<'a> {
         declared: Vec<Parameter>,
         scope: &Scope,
     ) -> RequestDoc {
-        let path = colon_params(path);
-        let path = self.expand(&path, scope);
+        let path = self.expand(path, scope);
         let base = interface
             .map_or("", |one| one.value("basePath"))
             .trim_matches('/');
@@ -80,6 +82,7 @@ impl<'a> Converter<'a> {
                 }),
             }
         }
+        let mut matrix = vec![];
         for one in declared {
             if one.name.is_empty() {
                 continue;
@@ -88,7 +91,14 @@ impl<'a> Converter<'a> {
             let value = self.variables.hide(&one.name, &value);
             let field = Field::new(&one.name, value);
             match one.style.as_str() {
-                "TEMPLATE" => doc.path_params.push(field),
+                // Bước mất liên kết với resource chỉ còn tên và giá trị, nhưng tên có trong đường dẫn.
+                _ if path::has_slot(&doc.url, &one.name) => doc.path_params.push(field),
+                "MATRIX" => matrix.extend(
+                    field
+                        .value
+                        .filter(|value| !value.is_empty())
+                        .map(|value| (field.name, value)),
+                ),
                 "HEADER" => doc.headers.push(field),
                 "QUERY" => doc.params.push(Field {
                     enabled: field.value.as_deref() != Some(""),
@@ -97,12 +107,17 @@ impl<'a> Converter<'a> {
                 _ => {}
             }
         }
-        for segment in doc.url.split('/') {
-            if let Some(name) = segment.strip_prefix(':')
-                && doc.path_params.iter().all(|one| one.name != name)
-            {
-                doc.path_params.push(Field::new(name, ""));
+        let mut unfilled = vec![];
+        path::place_params(doc, |one| match one.value.as_deref() {
+            None | Some("") => {
+                unfilled.push(one.name.clone());
+                format!("{{{{{}}}}}", one.name)
             }
+            Some(value) => path::inside_segment(value),
+        });
+        self.expanded.unfilled.extend(unfilled);
+        for (name, value) in matrix {
+            path::add_matrix(&mut doc.url, &name, &value);
         }
     }
 
@@ -111,14 +126,28 @@ impl<'a> Converter<'a> {
             return;
         }
         let media = call.value("mediaType");
-        if media.starts_with("application/x-www-form-urlencoded") && text.is_empty() {
-            if call.value("postQueryString") == "true" {
-                doc.body = BodyDoc {
-                    kind: BodyKind::Form,
-                    form: std::mem::take(&mut doc.params),
+        // SoapUI bỏ phần chữ của request khi đã chọn gửi tham số trong body.
+        if call.value("postQueryString") == "true" {
+            let params = std::mem::take(&mut doc.params);
+            doc.body = if media.starts_with("multipart/") {
+                let text = params.into_iter().map(|one| PartDoc {
+                    name: one.name,
+                    value: one.value.unwrap_or_default(),
+                    enabled: one.enabled,
+                    ..PartDoc::default()
+                });
+                BodyDoc {
+                    kind: BodyKind::Multipart,
+                    parts: text.collect(),
                     ..BodyDoc::default()
-                };
-            }
+                }
+            } else {
+                BodyDoc {
+                    kind: BodyKind::Form,
+                    form: params,
+                    ..BodyDoc::default()
+                }
+            };
             return;
         }
         if text.is_empty() {
@@ -215,26 +244,4 @@ pub fn parameters(chain: &[&Element]) -> Vec<Parameter> {
         });
     }
     found
-}
-
-/// `{id}` trong đường dẫn thành `:id`, còn `${…}` là property thì để nguyên.
-fn colon_params(path: &str) -> String {
-    let mut out = String::new();
-    let mut rest = path;
-    while let Some(open) = rest.find('{') {
-        let Some(length) = rest[open..].find('}') else {
-            break;
-        };
-        let (before, after) = rest.split_at(open);
-        out.push_str(before);
-        let name = &after[1..length];
-        if before.ends_with('$') || name.starts_with('{') {
-            out.push_str(&after[..=length]);
-        } else {
-            out.push(':');
-            out.push_str(name);
-        }
-        rest = &after[length + 1..];
-    }
-    out + rest
 }

@@ -4,6 +4,7 @@ pub mod address;
 pub mod check;
 #[cfg(test)]
 mod fuzz;
+pub mod path;
 pub mod paths;
 pub mod regex;
 pub mod report;

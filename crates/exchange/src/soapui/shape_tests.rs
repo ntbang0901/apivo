@@ -97,3 +97,31 @@ async fn status_codes_and_limits_may_come_from_properties() {
     assert_eq!(passed, [true, false, true], "{:?}", ran.tests);
 }
 
+const REST: &str = r#"<con:interface name="R" type="rest"><con:endpoints><con:endpoint>http://a.test</con:endpoint></con:endpoints>
+<con:resource name="Đơn" path="/don/{ma}.json/{tu}-{den}"><con:parameters>
+<con:parameter><con:name>ma</con:name><con:value>7</con:value><con:style>TEMPLATE</con:style></con:parameter>
+<con:parameter><con:name>tu</con:name><con:value>1</con:value><con:style>TEMPLATE</con:style></con:parameter>
+<con:parameter><con:name>den</con:name><con:value>9</con:value><con:style>TEMPLATE</con:style></con:parameter>
+<con:parameter><con:name>phien</con:name><con:value>x1</con:value><con:style>MATRIX</con:style></con:parameter>
+</con:parameters><con:method name="Gửi" method="POST"><con:request name="1" mediaType="{media}" postQueryString="true">
+<con:parameters><con:entry key="ten" value="An &amp; Bình"/></con:parameters></con:request></con:method></con:resource></con:interface>"#;
+
+#[tokio::test]
+async fn templates_inside_a_segment_and_matrix_parameters_reach_the_server() {
+    for (media, expected) in [
+        (
+            "application/x-www-form-urlencoded",
+            "ten=An%20%26%20B%C3%ACnh",
+        ),
+        ("multipart/form-data", "An & Bình"),
+    ] {
+        let bundle = suites(&REST.replace("{media}", media), "");
+        let server = Server::start();
+        server.reply("/don/7.json/1-9;phien=x1", Reply::new(200));
+        run(bundle.collections[0].clone(), &server, vec![]).await;
+        let sent = server.requests();
+        assert_eq!(sent[0].target(), "/don/7.json/1-9;phien=x1", "{media}");
+        let body = sent[0].text().replace('+', "%20");
+        assert!(body.contains(expected), "{media}: {body}");
+    }
+}

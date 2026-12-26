@@ -1,9 +1,9 @@
 //! Resource lồng nhau thành folder, method thành request.
 
-use std::{collections::HashMap, sync::Arc};
+use std::{cell::RefCell, collections::HashMap, sync::Arc};
 
 use s1post_exchange::{Addresses, Bundle, Endpoint, Unreadable, xml::Element};
-use s1post_store::{CollectionDoc, Doc, Field, FolderDoc, Tree, id_from};
+use s1post_store::{CollectionDoc, Doc, Field, FolderDoc, Tree, VariableDoc, id_from};
 
 use super::request::{Call, request};
 use crate::xsd::{Schemas, Sources};
@@ -46,6 +46,8 @@ pub struct Builder<'s, 'a> {
     pub schemas: &'s Schemas<'a>,
     pub prefixes: &'s [(String, String)],
     pub settings: Settings,
+    /// Biến cho những chỗ trống nằm giữa một đoạn đường dẫn.
+    pub variables: RefCell<Vec<VariableDoc>>,
 }
 
 /// Một đoạn đường dẫn đã ghép từ cha tới con, và tham số chung của các method bên dưới.
@@ -71,6 +73,7 @@ pub fn build(
         schemas: &schemas,
         prefixes: &prefixes,
         settings,
+        variables: RefCell::default(),
     };
     let title = root
         .children_named("doc")
@@ -99,12 +102,14 @@ pub fn build(
     if children.is_empty() {
         return Err(Unreadable::new("WADL này không khai method nào"));
     }
+    let mut variables = addresses.variables;
+    variables.extend(builder.variables.into_inner());
     bundle.collections.push(Tree {
         id,
         doc: Arc::new(Doc::Collection(CollectionDoc {
             name,
             description: documentation(root),
-            variables: addresses.variables,
+            variables,
             ..CollectionDoc::default()
         })),
         children,
@@ -130,7 +135,7 @@ impl<'a> Builder<'_, 'a> {
         let segment = resource.value("path").trim_matches('/');
         let mut here = parent.clone();
         if !segment.is_empty() {
-            let segment = colon_params(segment);
+            let segment = without_patterns(segment);
             here.url = format!("{}/{segment}", here.url);
             here.path = format!("{}/{segment}", here.path);
         }
@@ -189,8 +194,8 @@ impl<'a> Builder<'_, 'a> {
     }
 }
 
-/// `{id}` và `{id: [0-9]+}` thành `:id`.
-fn colon_params(segment: &str) -> String {
+/// `{id: [0-9]+}` còn `{id}`.
+fn without_patterns(segment: &str) -> String {
     let mut out = String::new();
     let mut rest = segment;
     while let Some(open) = rest.find('{') {
@@ -207,8 +212,9 @@ fn colon_params(segment: &str) -> String {
         let name = &rest[open + 1..open + length];
         let name = name.split(':').next().unwrap_or_default().trim();
         out.push_str(&rest[..open]);
-        out.push(':');
+        out.push('{');
         out.push_str(name);
+        out.push('}');
         rest = &rest[open + length + 1..];
     }
     out + rest
