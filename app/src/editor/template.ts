@@ -69,10 +69,16 @@ export function typingName(text: string, caret: number): { from: number; name: s
   return /[{}\n]/.test(name) ? null : { from: start, name };
 }
 
-/** Nơi kết thúc chỗ cần thay khi chọn một gợi ý: gồm phần còn lại của tên và `}}` nếu đã có. */
-export function endOfPlace(text: string, caret: number): number {
-  const rest = /^[^{}\s]*\}\}/.exec(text.slice(caret));
-  return caret + (rest?.[0].length ?? 0);
+/**
+ * Nơi kết thúc chỗ cần thay khi chọn một gợi ý: gồm phần còn lại của tên và `}}` nếu đã có. Đứng trong
+ * một biểu thức thì dừng trước dấu `|` kế tiếp (`isPiped`), để các hàm phía sau còn nguyên.
+ */
+export function endOfPlace(text: string, caret: number): { to: number; isPiped: boolean } {
+  // Dấu nháy là đã ra khỏi tên: trong `{"a":{"b":"{{ho"}}` thì hai dấu ngoặc cuối là của JSON.
+  const [whole = '', name = '', pipe] =
+    /^([^{}|"'\n]*)(?:\}\}|(\|)[^{}\n]*\}\})/.exec(text.slice(caret)) ?? [];
+  if (pipe) return { to: caret + name.trimEnd().length, isPiped: true };
+  return { to: caret + whole.length, isPiped: false };
 }
 
 /** Giá trị để hiện trong gợi ý và trong thẻ của biến. */

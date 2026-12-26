@@ -28,17 +28,18 @@ interface Sources {
 }
 
 const MOST = 60;
+type End = ReturnType<typeof endOfPlace>;
 
 export function suggestionsAt(value: string, caret: number, sources: Sources): Suggestion[] {
   const typing = typingName(value, caret);
   if (typing) {
-    const to = endOfPlace(value, caret);
+    const end = endOfPlace(value, caret);
     const pipe = sources.functions?.length ? lastPipe(typing.name) : -1;
     // Câu hỏi dùng dấu gạch đứng cho các lựa chọn, chỉ sau dấu cách mới là hàm.
     const isFunction = pipe >= 0 && (!/^\s*\?/.test(typing.name) || typing.name[pipe - 1] === ' ');
     return isFunction
-      ? functionsFor(typing.from + 2 + pipe + 1, typing.name.slice(pipe + 1), to, sources)
-      : variablesFor(typing, to, sources);
+      ? functionsFor(typing.from + 2 + pipe + 1, typing.name.slice(pipe + 1), end, sources)
+      : variablesFor(typing, end, sources);
   }
   const wanted = value.trim().toLowerCase();
   if (!sources.suggestions || !wanted || caret !== value.length) return [];
@@ -52,7 +53,7 @@ export function suggestionsAt(value: string, caret: number, sources: Sources): S
 function functionsFor(
   from: number,
   typed: string,
-  to: number,
+  { to, isPiped }: End,
   { functions = [] }: Sources,
 ): Suggestion[] {
   const wanted = typed.trim().toLowerCase();
@@ -73,7 +74,7 @@ function functionsFor(
         detail: aboutFunction(one),
         from,
         to,
-        text: `${call}}}`,
+        text: isPiped ? call : `${call}}}`,
         ...(needed ? { select: [start, start + needed.length] as [number, number] } : {}),
       };
     });
@@ -106,7 +107,7 @@ const sourcesOf = (): Omit<Suggestion, 'from' | 'to'>[] => {
 
 function variablesFor(
   { from, name }: { from: number; name: string },
-  to: number,
+  { to, isPiped }: End,
   { variables, dynamic, functions }: Sources,
 ): Suggestion[] {
   const wanted = name.trim().toLowerCase();
@@ -122,10 +123,12 @@ function variablesFor(
     .filter(({ label }) => label.toLowerCase().includes(wanted))
     .toSorted((a, b) => rank(a.label, wanted) - rank(b.label, wanted))
     .slice(0, MOST)
-    .map((option) => ({ ...option, text: `{{${option.label}}}` }));
-  const others = functions?.length
-    ? sourcesOf().filter(({ label }) => label.toLowerCase().startsWith(wanted))
-    : [];
+    .map((option) => ({ ...option, text: `{{${option.label}${isPiped ? '' : '}}'}` }));
+  // Những cách này là cả một chỗ trọn vẹn, không đặt được vào giữa một biểu thức.
+  const others =
+    functions?.length && !isPiped
+      ? sourcesOf().filter(({ label }) => label.toLowerCase().startsWith(wanted))
+      : [];
   return [...named, ...others].map((option) => ({ ...option, from, to }));
 }
 

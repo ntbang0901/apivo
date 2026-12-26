@@ -77,7 +77,14 @@ describe('typingName', () => {
 
 describe('endOfPlace', () => {
   it('thay cả phần đuôi của biến đang sửa', () => {
-    expect(endOfPlace('{{host}}/x', 4)).toBe(8);
-    expect(endOfPlace('{{ho /x', 4)).toBe(4);
+    expect(endOfPlace('{{host}}/x', 4)).toEqual({ to: 8, isPiped: false });
+    expect(endOfPlace('{{mã khách}}/x', 3)).toEqual({ to: 12, isPiped: false });
+    expect(endOfPlace('{{ho /x', 4)).toEqual({ to: 4, isPiped: false });
+  });
+
+  it('không lấn sang hàm phía sau hay ngoặc của JSON', () => {
+    expect(endOfPlace('{{host | hex}}', 4)).toEqual({ to: 6, isPiped: true });
+    expect(endOfPlace('{"a":{"b":"{{ho"}}', 15)).toEqual({ to: 15, isPiped: false });
+    expect(endOfPlace('{{ho | x và {{b}}', 4)).toEqual({ to: 4, isPiped: false });
   });
 });

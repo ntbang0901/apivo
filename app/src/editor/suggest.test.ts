@@ -60,6 +60,9 @@ describe('suggestionsAt', () => {
     };
     expect(apply('{{token | ba')).toBe('{{token | base64}}');
     expect(apply('x={{token|}}&y', 0, 10)).toBe('x={{token| base64}}&y');
+    expect(apply('{{ba | base64}}/x', 0, 4)).toBe('{{baseUrl | base64}}/x');
+    expect(apply('{{a | ba | date("H")}}', 0, 8)).toBe('{{a | base64 | date("H")}}');
+    expect(found('{{?a | base64}}', 3)).toEqual([]);
     const [hmac] = found('{{a | hm');
     expect(hmac?.text.slice(...(hmac.select ?? [0, 0]))).toBe('khóa');
     expect(found('{{a | da')[0]?.text).toBe(" date('YYYY-MM-DD')}}");
