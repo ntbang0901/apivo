@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { blankCollection, blankRequest } from '../../src/state/blank';
 import { expect, test } from './app';
 import { fillSample } from './sample';
 
@@ -116,6 +117,28 @@ test('đổi cỡ khung bằng Alt và bánh xe, bấm đúp thì về cỡ đ�
   await expect.poll(async () => (await box(page, '#sidebar')).width).toBeGreaterThan(width);
   await edge.dblclick();
   await expect.poll(async () => Math.round((await box(page, '#sidebar')).width)).toBe(270);
+});
+
+test('đang gửi mà phóng to phần soạn thì nó vẫn phóng to, không bị trả lại', async ({
+  openApp,
+  workspace,
+  server,
+}) => {
+  const url = `${server.url}/slow?ms=3000`;
+  await workspace
+    .add({ kind: 'collection', ...blankCollection('Kho') })
+    .then((parent) =>
+      workspace.add({ kind: 'request', ...blankRequest({ name: 'Chậm', url }) }, { parent }),
+    );
+  const page = await openApp();
+  await page.getByRole('treeitem', { name: 'Kho' }).click();
+  await page.getByRole('treeitem', { name: /Chậm/ }).dblclick();
+  await page.keyboard.press('Meta+Enter');
+  await expect.poll(() => server.received.length).toBe(1);
+  await page.keyboard.press('Meta+Alt+Digit1');
+  await expect(page.getByRole('button', { name: 'Hiện lại response' })).toBeVisible();
+  await page.waitForTimeout(300);
+  await expect(page.getByRole('button', { name: 'Hiện lại response' })).toBeVisible();
 });
 
 test('xếp các mục trên thanh mà không cần chuột', async ({ openApp }) => {

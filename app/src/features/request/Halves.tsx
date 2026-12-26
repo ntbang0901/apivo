@@ -25,9 +25,12 @@ export function Halves({ id }: { id: string }) {
   const across = useAcross(box);
   const pane = usePane();
   const isSending = useSends(({ sending }) => id in sending);
+  const wasSending = useRef(isSending);
   useEffect(() => {
-    // Gửi mà không thấy response thì tưởng là chưa gửi.
-    if (isSending && pane === 'request') showPane('both');
+    // Gửi mà không thấy response thì tưởng là chưa gửi. Chỉ hiện lúc bắt đầu gửi: phóng to lại trong
+    // lúc đợi là người dùng muốn thế.
+    if (isSending && !wasSending.current && pane === 'request') showPane('both');
+    wasSending.current = isSending;
   }, [isSending, pane]);
   return (
     <div ref={box} className={styles.halves}>
