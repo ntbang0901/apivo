@@ -224,7 +224,7 @@ fn count(bundle: &Bundle) -> ImportCounts {
             Doc::Request(doc) => add(doc),
             Doc::Folder(_) => folders += 1,
             Doc::Collection(doc) => variables += doc.variables.len(),
-            Doc::Environment(_) => {}
+            Doc::Environment(_) | Doc::Mock(_) => {}
         });
     }
     counts.folders = folders;

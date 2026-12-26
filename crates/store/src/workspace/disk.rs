@@ -13,7 +13,9 @@ use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use serde_json::{Map, Value};
 
 use super::{Problem, StoreError};
-use crate::{CollectionDoc, Doc, EnvironmentDoc, FolderDoc, Kind, LinkPart, RequestDoc, compact};
+use crate::{
+    CollectionDoc, Doc, EnvironmentDoc, FolderDoc, Kind, LinkPart, MockDoc, RequestDoc, compact,
+};
 
 /// Phần đầu file mà cây cần, đọc riêng để không phụ thuộc vào loại phần tử.
 #[derive(Debug, Default, Deserialize)]
@@ -55,6 +57,7 @@ pub(super) fn decode(place: Kind, bytes: &[u8]) -> Result<Loaded, Problem> {
         Kind::Folder => Doc::Folder(parse::<FolderDoc>(text)?),
         Kind::Request => Doc::Request(Box::new(parse::<RequestDoc>(text)?)),
         Kind::Environment => Doc::Environment(parse::<EnvironmentDoc>(text)?),
+        Kind::Mock => Doc::Mock(Box::new(parse::<MockDoc>(text)?)),
     };
     for key in HEAD_KEYS {
         doc.extra_mut().shift_remove(key);
@@ -143,7 +146,7 @@ fn without_secrets(doc: &Doc) -> Doc {
     let variables = match &mut doc {
         Doc::Collection(doc) => &mut doc.variables,
         Doc::Environment(doc) => &mut doc.variables,
-        Doc::Folder(_) | Doc::Request(_) => return doc,
+        Doc::Folder(_) | Doc::Request(_) | Doc::Mock(_) => return doc,
     };
     for variable in variables.iter_mut().filter(|variable| variable.secret) {
         if variable.vault_item().is_none() {

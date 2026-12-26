@@ -48,7 +48,7 @@ impl Level<'_> {
             Doc::Collection(doc) => &doc.tags,
             Doc::Folder(doc) => &doc.tags,
             Doc::Request(doc) => &doc.tags,
-            Doc::Environment(_) => return,
+            Doc::Environment(_) | Doc::Mock(_) => return,
         };
         let config = self.config;
         let tags = [&self.tags[..], tags].concat();

@@ -33,7 +33,7 @@ function activeRun(): { tab: string; run: Loaded | null } | null {
 const runOf = (id: number | null) => useRuns.getState().opened[id ?? -1];
 
 const canRun = (node: TreeNode | undefined): node is TreeNode =>
-  node !== undefined && node.id !== GLOBALS && node.kind !== 'environment';
+  node !== undefined && node.id !== GLOBALS && node.kind !== 'environment' && node.kind !== 'mock';
 
 /**
  * Thứ được chạy khi bấm phím: những dòng đang chọn trong cây khi con trỏ ở đó, không thì phần tử của tab

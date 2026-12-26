@@ -54,7 +54,7 @@ impl Scrub {
                 self.auth(doc.auth.as_mut());
             }
             Doc::Request(doc) => self.request(doc),
-            Doc::Environment(_) => {}
+            Doc::Environment(_) | Doc::Mock(_) => {}
         }
         let children = tree.children.iter();
         let children = children.map(|one| self.tree(one)).collect();

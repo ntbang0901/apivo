@@ -9,10 +9,10 @@ use std::{
 };
 
 use super::{
-    COLLECTIONS, ENVIRONMENTS, Entry, GLOBALS, Place, StoreError, Workspace, disk,
+    COLLECTIONS, ENVIRONMENTS, Entry, GLOBALS, MOCKS, Place, StoreError, Workspace, disk,
     link::{Batch, Bonds},
     load,
-    naming::{COLLECTION_FILE, EXTENSION, FOLDER_FILE, free_name, key, slug, taken},
+    naming::{COLLECTION_FILE, EXTENSION, FOLDER_FILE, MOCK_FILE, free_name, key, slug, taken},
 };
 use crate::{Doc, Kind, Tree};
 use serde::{Deserialize, Serialize};
@@ -292,7 +292,7 @@ impl Workspace {
         let dir = self.children_dir(removed.kind, place.parent.as_deref())?;
         let stem = free_name(&removed.name, &taken(&dir));
         let target = match removed.kind {
-            Kind::Collection | Kind::Folder => dir.join(stem),
+            Kind::Collection | Kind::Folder | Kind::Mock => dir.join(stem),
             Kind::Request | Kind::Environment => dir.join(stem).with_extension(EXTENSION),
         };
         disk::relocate(&removed.path, &target)?;
@@ -332,7 +332,7 @@ impl Workspace {
         };
         let fits = matches!(
             (kind, parent),
-            (Kind::Collection | Kind::Environment, None)
+            (Kind::Collection | Kind::Environment | Kind::Mock, None)
                 | (
                     Kind::Folder | Kind::Request,
                     Some(Kind::Collection | Kind::Folder)
@@ -345,6 +345,7 @@ impl Workspace {
                 match kind {
                     Kind::Collection => "collection chỉ nằm được ở cấp ngoài cùng",
                     Kind::Environment => "environment không nằm được trong collection",
+                    Kind::Mock => "mock không nằm được trong collection",
                     Kind::Folder | Kind::Request => {
                         "request và folder phải nằm trong một collection"
                     }
@@ -380,6 +381,7 @@ impl Workspace {
         Ok(match parent {
             Some(id) => self.get(id)?.home().to_owned(),
             None if kind == Kind::Environment => self.root.join(ENVIRONMENTS),
+            None if kind == Kind::Mock => self.root.join(MOCKS),
             None => self.root.join(COLLECTIONS),
         })
     }
@@ -464,7 +466,7 @@ impl Workspace {
         };
         let stem = free_name(name, &taken(dir));
         let target = match entry.kind {
-            Kind::Collection | Kind::Folder => dir.join(stem),
+            Kind::Collection | Kind::Folder | Kind::Mock => dir.join(stem),
             Kind::Request | Kind::Environment => dir.join(stem).with_extension(EXTENSION),
         };
         disk::relocate(home, &target)?;
@@ -481,7 +483,7 @@ impl Entry {
     /// Như [`Entry::home`], khi file của phần tử nằm ở `path`.
     pub(super) fn home_at<'a>(&self, path: &'a Path) -> &'a Path {
         match self.kind {
-            Kind::Collection | Kind::Folder => path.parent().unwrap_or(path),
+            Kind::Collection | Kind::Folder | Kind::Mock => path.parent().unwrap_or(path),
             Kind::Request | Kind::Environment => path,
         }
     }
@@ -514,6 +516,7 @@ fn path_in(kind: Kind, home: &Path) -> PathBuf {
     match kind {
         Kind::Collection => home.join(COLLECTION_FILE),
         Kind::Folder => home.join(FOLDER_FILE),
+        Kind::Mock => home.join(MOCK_FILE),
         Kind::Request | Kind::Environment => home.to_owned(),
     }
 }
@@ -521,7 +524,7 @@ fn path_in(kind: Kind, home: &Path) -> PathBuf {
 fn file_name(name: &str, kind: Kind, taken: &HashSet<String>) -> PathBuf {
     let stem = free_name(name, taken);
     match kind {
-        Kind::Collection | Kind::Folder => stem.into(),
+        Kind::Collection | Kind::Folder | Kind::Mock => stem.into(),
         Kind::Request | Kind::Environment => format!("{stem}.{EXTENSION}").into(),
     }
 }
@@ -532,6 +535,7 @@ fn write_tree(tree: &Tree, home: &Path, order: i64) -> Result<(), StoreError> {
     match tree.doc.kind() {
         Kind::Collection => disk::write(&home.join(COLLECTION_FILE), &text)?,
         Kind::Folder => disk::write(&home.join(FOLDER_FILE), &text)?,
+        Kind::Mock => return disk::write(&home.join(MOCK_FILE), &text),
         Kind::Request | Kind::Environment => return disk::write(home, &text),
     }
     let mut taken = taken(home);

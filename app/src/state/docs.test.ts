@@ -29,7 +29,7 @@ function onDisk(
 ) {
   return fakeEngine({
     'workspace.nodes': () => [],
-    'workspace.tree': () => ({ collections: [], environments: [], nodes: {} }),
+    'workspace.tree': () => ({ collections: [], environments: [], mocks: [], nodes: {} }),
     'item.read': ({ id }) => {
       const found = files[id];
       if (found) return found as never;

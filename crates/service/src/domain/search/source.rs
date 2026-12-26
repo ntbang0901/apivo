@@ -92,6 +92,7 @@ pub(super) fn sources(files: &Workspace, scope: &SearchScope) -> Result<Sources,
     let within = scope.filter.within.as_deref();
     let mut waiting: Vec<(String, Vec<Arc<str>>, bool)> = vec![];
     let roots = files.collections().iter().chain(files.environments());
+    let roots = roots.chain(files.mocks());
     let roots: Vec<&String> = roots.collect();
     waiting.extend(
         roots
@@ -149,7 +150,7 @@ impl SearchFilter {
             Doc::Collection(doc) => &doc.tags,
             Doc::Folder(doc) => &doc.tags,
             Doc::Request(doc) => &doc.tags,
-            Doc::Environment(_) => &[],
+            Doc::Environment(_) | Doc::Mock(_) => &[],
         };
         (self.methods.is_empty() || method.is_some_and(|method| self.methods.contains(method)))
             && (self.tags.is_empty() || tags.iter().any(|tag| self.tags.contains(tag)))

@@ -43,6 +43,7 @@ export const GROUPS = {
   request: () => 'Request',
   container: () => t('Collection và folder'),
   environment: () => t('Môi trường§một cái'),
+  mock: () => 'Mock',
   workspace: () => 'Workspace',
   command: () => t('Lệnh'),
   setting: () => t('Cài đặt'),
@@ -61,6 +62,7 @@ export function allEntries(): Entry[] {
     ...inTree.filter(({ kind }) => kind === 'request'),
     ...inTree.filter(({ kind }) => kind !== 'request'),
     ...everyEnvironment(),
+    ...everyMock(),
   ]
     .map((node) => itemEntry(node, nodes))
     .concat(others.map(workspaceEntry), commandEntries());
@@ -69,6 +71,11 @@ export function allEntries(): Entry[] {
 function everyEnvironment(): TreeNode[] {
   const { nodes, environments } = useTree.getState();
   return [...new Set([...environments, GLOBALS])].flatMap((id) => nodes[id] ?? []);
+}
+
+function everyMock(): TreeNode[] {
+  const { nodes, mocks } = useTree.getState();
+  return mocks.flatMap((id) => nodes[id] ?? []);
 }
 
 function under(id: string, nodes: Record<string, TreeNode>): TreeNode[] {
@@ -88,6 +95,7 @@ const KINDS = {
   collection: 'container',
   folder: 'container',
   environment: 'environment',
+  mock: 'mock',
 } as const;
 
 function itemEntry(node: TreeNode, nodes: Record<string, TreeNode>): Entry {

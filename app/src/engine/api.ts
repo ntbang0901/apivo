@@ -611,7 +611,7 @@ address: string, };
 /**
  * Một phần tử của workspace.
  */
-export type Doc = { "kind": "collection" } & CollectionDoc | { "kind": "folder" } & FolderDoc | { "kind": "request" } & RequestDoc | { "kind": "environment" } & EnvironmentDoc;
+export type Doc = { "kind": "collection" } & CollectionDoc | { "kind": "folder" } & FolderDoc | { "kind": "request" } & RequestDoc | { "kind": "environment" } & EnvironmentDoc | { "kind": "mock" } & MockDoc;
 
 export type DoneNote = { file: string, place: string, text: string, 
 /**
@@ -791,6 +791,11 @@ hint: string | null, barred: BarredView | null, };
  * Loại lỗi, để giao diện biết nên đưa ra nút nào.
  */
 export type FailureKind = "dns" | "connect" | "certificate" | "notTls" | "tls" | "clientCertificate" | "proxy" | "timeout" | "redirects" | "protocol" | "closed" | "bodyTooLarge" | "headersTooLarge" | "url" | "header" | "invalid" | "outsideFile" | "file" | "certificateFile" | "loginNeeded" | "token" | "vaultHost" | "vaultLocked" | "other";
+
+/**
+ * Cách kết thúc kết nối thay vì trả lời đủ.
+ */
+export type FaultEnd = "close" | "hang" | "cut";
 
 /**
  * Một dòng trong bảng: param, header hoặc trường của form.
@@ -1082,7 +1087,7 @@ export type KeepBody = "whole" | "head";
 
 export type KeepHistory = { ids: Array<number>, kept: boolean, };
 
-export type Kind = "collection" | "folder" | "request" | "environment";
+export type Kind = "collection" | "folder" | "request" | "environment" | "mock";
 
 export type KnownWorkspace = { id: string, path: string, name: string, openedAt: number, starred: boolean, archivedAt: number | null, presence: Presence, 
 /**
@@ -1241,6 +1246,90 @@ export type Mishap = {
  * Phần bị hỏng, ví dụ `tab:item`.
  */
 place: string, name: string, message: string, stack: string, };
+
+export type MockAddress = { 
+/**
+ * ID môi trường chứa biến.
+ */
+environment: string, name: string, };
+
+export type MockDoc = { name: string, description: string, 
+/**
+ * ID collection cung cấp ví dụ.
+ */
+collection: string | null, 
+/**
+ * ID môi trường cung cấp giá trị biến cho mẫu trả lời.
+ */
+environment: string | null, port: number, 
+/**
+ * Trả các header cho phép trình duyệt gọi từ trang khác.
+ */
+cors: boolean, match: MockMatch, 
+/**
+ * Biến địa chỉ gốc mà app trỏ vào mock này.
+ */
+address: MockAddress | null, scenarios: Array<MockScenario>, };
+
+/**
+ * Những điều cố ý làm sai để thử app.
+ */
+export type MockFaults = { 
+/**
+ * Mili giây chờ trước khi trả lời.
+ */
+delayMs?: number, 
+/**
+ * Có thì độ chờ là ngẫu nhiên từ `delay_ms` tới số này.
+ */
+delayMaxMs?: number, 
+/**
+ * Quá số lần gọi này trong một phút thì trả 429.
+ */
+perMinute?: number, 
+/**
+ * Chừng này lần gọi đầu của mỗi địa chỉ thì lỗi.
+ */
+failFirst?: number, 
+/**
+ * Status khi lỗi. Không có `fail_first` thì mọi lần gọi đều trả status này.
+ */
+status?: number, 
+/**
+ * Phần trăm lần gọi trả lỗi 5xx ngẫu nhiên.
+ */
+chaosPercent?: number, end?: FaultEnd, 
+/**
+ * Chỉ áp cho các địa chỉ này, ví dụ `POST /orders/*`. Trống là mọi địa chỉ.
+ */
+only: Array<string>, };
+
+/**
+ * Cách chọn ví dụ ngoài method và đường dẫn.
+ */
+export type MockMatch = { 
+/**
+ * Body của request gửi tới phải bằng body của ví dụ.
+ */
+body: boolean, 
+/**
+ * Tên các header phải bằng header của ví dụ.
+ */
+headers: Array<string>, 
+/**
+ * Chấp nhận một đoạn đường dẫn gõ sai chút ít.
+ */
+loose: boolean, };
+
+export type MockScenario = { 
+/**
+ * Chữ thường, số, `-` và `_`, vì tên đi được trong header.
+ */
+name: string, default: boolean, 
+/**
+ * ID request tới ID ví dụ luôn trả về cho request đó.
+ */
+pins: { [key in string]: string }, faults: MockFaults, };
 
 export type MoveItems = { ids: Array<string>, place: Spot, };
 
@@ -2894,7 +2983,7 @@ export type TreeView = {
 /**
  * ID theo thứ tự hiện trong sidebar.
  */
-collections: Array<string>, environments: Array<string>, nodes: { [key in string]: TreeNode }, };
+collections: Array<string>, environments: Array<string>, mocks: Array<string>, nodes: { [key in string]: TreeNode }, };
 
 export type UndoRename = { undo: string, drafts: Array<EditedDoc>, };
 

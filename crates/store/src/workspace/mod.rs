@@ -1,4 +1,4 @@
-//! Một thư mục trên đĩa chứa collection và environment.
+//! Một thư mục trên đĩa chứa collection, environment và mock.
 //!
 //! Cây trong bộ nhớ luôn theo đúng những gì đang nằm trên đĩa. Khi lưu, file chỉ bị ghi đè nếu nó
 //! vẫn giống lúc app đọc; khác đi nghĩa là có người sửa từ bên ngoài và phải hỏi người dùng.
@@ -29,6 +29,7 @@ pub use edit::{Placed, Removed};
 pub(crate) const MANIFEST: &str = "s1post.yaml";
 pub(crate) const COLLECTIONS: &str = "collections";
 pub(crate) const ENVIRONMENTS: &str = "environments";
+pub(crate) const MOCKS: &str = "mocks";
 /// ID cố định của biến toàn cục, vì mỗi workspace chỉ có một.
 pub const GLOBALS: &str = "globals";
 /// Đổi khi cách lưu thay đổi tới mức bản app cũ không đọc được.
@@ -162,6 +163,7 @@ pub struct Workspace {
     entries: HashMap<String, Entry>,
     collections: Vec<String>,
     environments: Vec<String>,
+    mocks: Vec<String>,
     /// Khác biệt chưa ai lấy đi.
     unseen: Change,
 }
@@ -199,6 +201,7 @@ impl Workspace {
             Path::new(MANIFEST),
             Path::new(COLLECTIONS),
             Path::new(ENVIRONMENTS),
+            Path::new(MOCKS),
             globals.as_path(),
         ]
         .iter()
@@ -239,6 +242,10 @@ impl Workspace {
     /// ID các collection, theo thứ tự hiện trong cây.
     pub fn collections(&self) -> &[String] {
         &self.collections
+    }
+
+    pub fn mocks(&self) -> &[String] {
+        &self.mocks
     }
 
     pub fn environments(&self) -> &[String] {
@@ -286,6 +293,7 @@ impl Workspace {
                 .map(|entry| entry.children.as_slice())
                 .unwrap_or_default(),
             None if kind == Kind::Environment => &self.environments,
+            None if kind == Kind::Mock => &self.mocks,
             None => &self.collections,
         }
     }

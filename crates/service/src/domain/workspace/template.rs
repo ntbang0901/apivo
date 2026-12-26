@@ -182,6 +182,7 @@ mod tests {
                     Doc::Folder(doc) => &doc.extra,
                     Doc::Request(doc) => &doc.extra,
                     Doc::Environment(doc) => &doc.extra,
+                    Doc::Mock(doc) => &doc.extra,
                 };
                 assert!(unknown.is_empty(), "{unknown:?}");
                 waiting.extend(entry.children.iter().cloned());

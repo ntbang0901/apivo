@@ -4,6 +4,7 @@ mod environment;
 mod example;
 mod group;
 mod link;
+mod mock;
 mod request;
 mod run;
 mod settings;
@@ -18,6 +19,7 @@ pub use environment::{EnvironmentDoc, VariableDoc};
 pub use example::{CompareRules, ExampleDoc, ExampleRequest, ExampleResponse};
 pub use group::{CollectionDoc, FolderDoc};
 pub use link::{LinkDoc, LinkPart};
+pub use mock::{FaultEnd, MOCK_PORT, MockAddress, MockDoc, MockFaults, MockMatch, MockScenario};
 pub use request::{BodyDoc, BodyKind, PartDoc, PartKind, RequestDoc, SavedBody};
 pub use run::{RunBodies, RunConfig, RunCookies, RunStop, picked_by_tags};
 pub use settings::{HttpChoice, SendSettings};
@@ -30,6 +32,7 @@ pub enum Doc {
     Folder(FolderDoc),
     Request(Box<RequestDoc>),
     Environment(EnvironmentDoc),
+    Mock(Box<MockDoc>),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
@@ -39,6 +42,7 @@ pub enum Kind {
     Folder,
     Request,
     Environment,
+    Mock,
 }
 
 impl Doc {
@@ -48,6 +52,7 @@ impl Doc {
             Self::Folder(_) => Kind::Folder,
             Self::Request(_) => Kind::Request,
             Self::Environment(_) => Kind::Environment,
+            Self::Mock(_) => Kind::Mock,
         }
     }
 
@@ -57,6 +62,7 @@ impl Doc {
             Self::Folder(doc) => &doc.name,
             Self::Request(doc) => &doc.name,
             Self::Environment(doc) => &doc.name,
+            Self::Mock(doc) => &doc.name,
         }
     }
 
@@ -66,6 +72,7 @@ impl Doc {
             Self::Folder(doc) => &mut doc.name,
             Self::Request(doc) => &mut doc.name,
             Self::Environment(doc) => &mut doc.name,
+            Self::Mock(doc) => &mut doc.name,
         } = name.into();
     }
 
@@ -75,6 +82,7 @@ impl Doc {
             Self::Folder(doc) => &mut doc.extra,
             Self::Request(doc) => &mut doc.extra,
             Self::Environment(doc) => &mut doc.extra,
+            Self::Mock(doc) => &mut doc.extra,
         }
     }
 }

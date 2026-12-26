@@ -223,7 +223,7 @@ async fn set(ctx: Ctx, params: SetValue) -> Result<(), ApiError> {
     let scope = params.scope.clone();
     ctx.files(move |files| match files.get(&scope)?.kind {
         Kind::Environment | Kind::Collection => Ok(()),
-        Kind::Folder | Kind::Request => Err(no_variables()),
+        Kind::Folder | Kind::Request | Kind::Mock => Err(no_variables()),
     })
     .await?;
     if params.secret {
@@ -290,7 +290,7 @@ fn variables_of(files: &Workspace, scope: &str) -> Result<(Doc, Vec<VariableDoc>
     let variables = match &doc {
         Doc::Environment(doc) => doc.variables.clone(),
         Doc::Collection(doc) => doc.variables.clone(),
-        Doc::Folder(_) | Doc::Request(_) => return Err(no_variables()),
+        Doc::Folder(_) | Doc::Request(_) | Doc::Mock(_) => return Err(no_variables()),
     };
     Ok((doc, variables))
 }

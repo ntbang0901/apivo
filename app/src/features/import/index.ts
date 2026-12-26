@@ -75,7 +75,7 @@ export const importing: Feature = {
 };
 
 function importInto([node, ...others]: TreeNode[]): MenuEntry[] {
-  if (!node || others.length || node.kind === 'request' || node.kind === 'environment') return [];
+  if (!node || others.length || (node.kind !== 'collection' && node.kind !== 'folder')) return [];
   return [
     {
       label: t('Nhập vào đây…'),

@@ -7,7 +7,7 @@ import { nodeOf } from '@/state/tree';
 export function parentForNew(): string | null {
   const id = activeItem();
   const node = nodeOf(id);
-  if (node?.kind === 'environment') return null;
+  if (node?.kind === 'environment' || node?.kind === 'mock') return null;
   if (node?.kind === 'request') return node.parent;
   return node?.id ?? docOf(id ?? '')?.parent ?? null;
 }

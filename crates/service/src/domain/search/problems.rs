@@ -39,7 +39,7 @@ pub(super) fn problems(change: &Change) -> Vec<ReplaceProblem> {
         let variables = match doc {
             Doc::Collection(doc) => &doc.variables,
             Doc::Environment(doc) => &doc.variables,
-            Doc::Folder(_) | Doc::Request(_) => return vec![],
+            Doc::Folder(_) | Doc::Request(_) | Doc::Mock(_) => return vec![],
         };
         let used = variables.iter().filter(|variable| variable.enabled);
         used.map(|variable| variable.name.trim().to_owned())

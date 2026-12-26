@@ -350,6 +350,7 @@ impl TreeNode {
                 node.color = filled(&doc.color);
                 node.extends.clone_from(&doc.extends);
             }
+            Doc::Mock(_) => {}
         }
         node
     }
@@ -360,6 +361,7 @@ pub(crate) struct TreeView {
     /// ID theo thứ tự hiện trong sidebar.
     collections: Vec<String>,
     environments: Vec<String>,
+    mocks: Vec<String>,
     nodes: BTreeMap<String, TreeNode>,
 }
 
@@ -370,6 +372,7 @@ impl TreeView {
             .collections()
             .iter()
             .chain(files.environments())
+            .chain(files.mocks())
             .cloned()
             .collect();
         waiting.push(GLOBALS.into());
@@ -381,6 +384,7 @@ impl TreeView {
         Ok(Self {
             collections: files.collections().to_vec(),
             environments: files.environments().to_vec(),
+            mocks: files.mocks().to_vec(),
             nodes,
         })
     }

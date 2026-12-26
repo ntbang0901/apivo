@@ -71,7 +71,7 @@ fn node(tree: &Tree, inherited: &[Field]) -> Option<Node> {
             }))
         }
         Doc::Request(doc) => Some(Node::Item(Box::new(item(&tree.id, doc, inherited)))),
-        Doc::Collection(_) | Doc::Environment(_) => None,
+        Doc::Collection(_) | Doc::Environment(_) | Doc::Mock(_) => None,
     }
 }
 

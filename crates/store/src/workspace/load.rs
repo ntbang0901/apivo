@@ -10,13 +10,13 @@ use std::{
 };
 
 use super::{
-    COLLECTIONS, Change, ENVIRONMENTS, Entry, FORMAT, GLOBALS, MANIFEST, Manifest, Removed,
+    COLLECTIONS, Change, ENVIRONMENTS, Entry, FORMAT, GLOBALS, MANIFEST, MOCKS, Manifest, Removed,
     StoreError, Workspace,
     disk::{self, Loaded},
     link,
-    naming::{COLLECTION_FILE, EXTENSION, FOLDER_FILE},
+    naming::{COLLECTION_FILE, EXTENSION, FOLDER_FILE, MOCK_FILE},
 };
-use crate::{CollectionDoc, Doc, EnvironmentDoc, FolderDoc, Kind, LinkPart, RequestDoc};
+use crate::{CollectionDoc, Doc, EnvironmentDoc, FolderDoc, Kind, LinkPart, MockDoc, RequestDoc};
 
 /// File không ghi thứ tự thì đứng sau những file có ghi.
 const LAST: i64 = i64::MAX;
@@ -34,6 +34,7 @@ impl Workspace {
             entries: HashMap::new(),
             collections: vec![],
             environments: vec![],
+            mocks: vec![],
             unseen: Change::default(),
         };
         workspace.reload()?;
@@ -75,6 +76,7 @@ impl Workspace {
         let id = match removed.kind {
             Kind::Collection | Kind::Folder => scan.group(removed.kind, &removed.path, None)?,
             Kind::Request | Kind::Environment => scan.file(removed.kind, &removed.path, None)?,
+            Kind::Mock => scan.file(removed.kind, &removed.path.join(MOCK_FILE), None)?,
         };
         let mut entries = scan.entries;
         link::join(&mut entries);
@@ -84,6 +86,7 @@ impl Workspace {
             entries,
             collections: vec![id],
             environments: vec![],
+            mocks: vec![],
             unseen: Change::default(),
         };
         workspace.show_kept(link::Bonds::read(&removed.path));
@@ -104,6 +107,7 @@ impl Workspace {
         };
         let collections = scan.collections()?;
         let environments = scan.environments()?;
+        let mocks = scan.mocks()?;
         scan.globals()?;
         let mut entries = scan.entries;
         link::join(&mut entries);
@@ -127,13 +131,16 @@ impl Workspace {
             .filter(|id| !entries.contains_key(*id))
             .cloned()
             .collect();
-        change.moved |= self.collections != collections || self.environments != environments;
+        change.moved |= self.collections != collections
+            || self.environments != environments
+            || self.mocks != mocks;
         change.added.sort();
         change.changed.sort();
         change.removed.sort();
         self.entries = entries;
         self.collections = collections;
         self.environments = environments;
+        self.mocks = mocks;
         self.unseen.add(&change);
         Ok(change)
     }
@@ -159,6 +166,7 @@ impl Workspace {
             .map(|(kind, home)| match kind {
                 Kind::Collection | Kind::Folder => scan.group(*kind, home, parent),
                 Kind::Request | Kind::Environment => scan.file(*kind, home, parent),
+                Kind::Mock => scan.file(*kind, &home.join(MOCK_FILE), parent),
             })
             .collect::<Result<Vec<_>, _>>()?;
         let mut found = scan.entries;
@@ -240,6 +248,7 @@ impl Workspace {
                 }
             }
             None if kind == Kind::Environment => self.environments = ids,
+            None if kind == Kind::Mock => self.mocks = ids,
             None => self.collections = ids,
         }
     }
@@ -304,6 +313,14 @@ impl Scan<'_> {
         let mut found = vec![];
         for path in list(&self.root.join(ENVIRONMENTS))?.files {
             found.push(self.file(Kind::Environment, &path, None)?);
+        }
+        Ok(sorted(&self.entries, found))
+    }
+
+    fn mocks(&mut self) -> Result<Vec<String>, StoreError> {
+        let mut found = vec![];
+        for dir in list(&self.root.join(MOCKS))?.dirs {
+            found.push(self.file(Kind::Mock, &dir.join(MOCK_FILE), None)?);
         }
         Ok(sorted(&self.entries, found))
     }
@@ -407,7 +424,7 @@ fn read(kind: Kind, path: &Path, stamp: Stamp) -> Result<Entry, StoreError> {
         None => vec![],
     };
     let shown = match kind {
-        Kind::Collection | Kind::Folder => path.parent().and_then(Path::file_name),
+        Kind::Collection | Kind::Folder | Kind::Mock => path.parent().and_then(Path::file_name),
         Kind::Request | Kind::Environment => path.file_stem(),
     };
     let shown = shown.unwrap_or_default().to_string_lossy().into_owned();
@@ -456,6 +473,10 @@ fn empty(kind: Kind, name: String) -> Loaded {
             name,
             ..EnvironmentDoc::default()
         }),
+        Kind::Mock => Doc::Mock(Box::new(MockDoc {
+            name,
+            ..MockDoc::default()
+        })),
     };
     Loaded {
         id: None,
