@@ -83,15 +83,23 @@ fn placeholders_are_numbered_and_must_match_what_was_given() {
             "một câu chỉ dùng một kiểu tham số: `?` hoặc `$1`",
         ),
         ("SELECT {{ai}}", vec![], "không có biến nào tên ai"),
-        (
-            "SELECT {{vault:khoa}}",
-            vec![],
-            "SQL không đọc thẳng từ két. Hãy tạo biến bí mật trong environment lấy giá trị từ mục \
-             đó, rồi viết tên biến",
-        ),
     ] {
         let trouble = bind(sql, &params, &none, Dialect::Sqlite).unwrap_err();
         assert_eq!(trouble.message, message, "{sql}");
+    }
+}
+
+#[test]
+fn a_vault_item_is_refused_however_it_gets_into_the_statement() {
+    let variable = |name: &str| (name == "khoa").then(|| "{{vault:khoa}}".to_owned());
+    for (sql, params) in [
+        ("SELECT {{vault:khoa}}", vec![]),
+        ("SELECT {{khoa}}", vec![]),
+        ("SELECT 'a{{khoa}}'", vec![]),
+        ("SELECT ?", vec![Cell::Text("{{vault:khoa}}".into())]),
+    ] {
+        let trouble = bind(sql, &params, &variable, Dialect::Sqlite).unwrap_err();
+        assert!(trouble.message.contains("không đọc được từ két"), "{sql}: {trouble}");
     }
 }
 

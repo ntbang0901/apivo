@@ -84,6 +84,13 @@ fn filled(
             format!("câu này cần {wanted} tham số, mà đưa tới {given}")
         }));
     }
+    let given = values.iter().any(|cell| match cell {
+        Cell::Text(text) => points_to_vault(text),
+        _ => false,
+    });
+    if variable.is_some() && given {
+        return Err(from_vault());
+    }
     let resolve = |name: &str| {
         let name = name.trim();
         let Some(variable) = variable else {
@@ -91,14 +98,16 @@ fn filled(
                 "SQL trong script không thay biến, hãy đưa giá trị của {name} qua tham số ?"
             )));
         };
-        variable(name).ok_or_else(|| {
-            Trouble::sql(match name.strip_prefix("vault:") {
-                Some(_) => "SQL không đọc thẳng từ két. Hãy tạo biến bí mật trong environment lấy giá \
-                            trị từ mục đó, rồi viết tên biến"
-                    .into(),
-                None => format!("không có biến nào tên {name}"),
-            })
-        })
+        if name.starts_with(VAULT) {
+            return Err(from_vault());
+        }
+        let value = variable(name);
+        let value = value.ok_or_else(|| Trouble::sql(format!("không có biến nào tên {name}")))?;
+        // Biến bí mật có thể chỉ tới một mục trong két, và tên mục thì không phải là giá trị.
+        if points_to_vault(&value) {
+            return Err(from_vault());
+        }
+        Ok(value)
     };
     let mut bound = Bound {
         sql: String::new(),
@@ -133,6 +142,21 @@ fn filled(
         bound.sql.push_str(&new);
     }
     Ok(bound)
+}
+
+const VAULT: &str = "vault:";
+
+fn points_to_vault(value: &str) -> bool {
+    value.contains(&format!("{{{{{VAULT}"))
+}
+
+/// Mục trong két chỉ được gửi tới những máy nó cho phép, mà kết quả của một câu SQL thì đi đâu cũng
+/// được.
+fn from_vault() -> Trouble {
+    Trouble::sql(
+        "SQL không đọc được từ két. Hãy nhập giá trị đó vào một biến bí mật của environment, rồi viết \
+         tên biến",
+    )
 }
 
 fn inside(
