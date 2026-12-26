@@ -92,6 +92,8 @@ export const english: Dictionary = {
   'lỗi thời': 'deprecated',
   'Tải định nghĩa': 'Load the definition',
   'Chưa biết kiểu message của method này': 'The message type of this method is not known yet',
+  '“{field}” và “{other}” cùng thuộc {oneof}, chỉ được đặt một':
+    '“{field}” and “{other}” both belong to {oneof}, only one can be set',
   'Nơi vừa chọn không có {names}': 'The chosen place does not contain {names}',
   'Chưa thêm được định nghĩa': 'Could not add the definition',
   'File nằm ngoài workspace': 'Files are outside the workspace',

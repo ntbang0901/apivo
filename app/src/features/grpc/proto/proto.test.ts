@@ -3,7 +3,7 @@ import { json } from '@codemirror/lang-json';
 import { EditorState } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import { describe, expect, it } from 'vitest';
-import { orderShape } from '../../../../tests/grpc';
+import { fieldShape, orderShape } from '../../../../tests/grpc';
 import { protoCompletion } from './complete';
 import { protoFlaws } from './lint';
 import { slotAt, typeText } from './shape';
@@ -35,6 +35,19 @@ describe('soát message theo kiểu của method', () => {
       ['{}', 'Trường này là danh sách, cần [ ]'],
       ['"true"', 'Cần true hoặc false (bool)'],
     ]);
+  });
+
+  it('chỉ ra hai trường cùng một oneof, trường để null thì không tính', () => {
+    const order = { name: 'shop.v1.Order', comment: '' };
+    const pay = ['card', 'cash'].map((name) =>
+      fieldShape(name, { kind: 'scalar', type: 'string' }, { oneof: 'pay' }),
+    );
+    const shape = { ...orderShape, messages: [{ ...order, fields: pay }] };
+    const marked = (doc: string) => protoFlaws(stateOf(doc), shape).map((flaw) => flaw.message);
+    expect(marked('{"card": "a", "cash": "b"}')).toEqual([
+      '“cash” và “card” cùng thuộc pay, chỉ được đặt một',
+    ]);
+    expect(marked('{"card": null, "cash": "b"}')).toEqual([]);
   });
 
   it('chỗ có biến thì chưa biết được nên không gạch', () => {

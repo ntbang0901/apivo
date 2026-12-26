@@ -86,6 +86,7 @@ export function protoFlaws(state: EditorState, shape: GrpcShape): Diagnostic[] {
     if (node.name !== 'Object') mark(node, expected('object', name));
     const message = messageNamed(shape, name);
     if (!message) return;
+    const taken = new Map<string, string>();
     for (const property of node.getChildren('Property')) {
       const key = nameOfProperty(state, property);
       const label = property.getChild('PropertyName');
@@ -96,7 +97,23 @@ export function protoFlaws(state: EditorState, shape: GrpcShape): Diagnostic[] {
         continue;
       }
       const value = childrenOf(property)[0];
-      if (value) check(value, fieldSlot(field));
+      if (!value) continue;
+      if (field.oneof && value.name !== 'Null') {
+        const other = taken.get(field.oneof);
+        if (other) {
+          const { oneof } = field;
+          mark(
+            label,
+            t('“{field}” và “{other}” cùng thuộc {oneof}, chỉ được đặt một', {
+              field: key,
+              other,
+              oneof,
+            }),
+          );
+        }
+        taken.set(field.oneof, key);
+      }
+      check(value, fieldSlot(field));
     }
   };
   const root = childrenOf(syntaxTree(state).topNode)[0];
