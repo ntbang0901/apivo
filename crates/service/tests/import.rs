@@ -880,3 +880,17 @@ async fn a_file_address_copied_from_a_browser_is_a_path() {
     let message = plan["files"][0]["error"]["message"].as_str().unwrap();
     assert!(message.contains("đường dẫn này"), "{message}");
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_collection_without_a_name_takes_the_one_of_its_file() {
+    let bench = Bench::new().await;
+    let mut unnamed = shop("", "http://a.test");
+    unnamed["info"]["name"] = json!(" ");
+    let sources = json!([
+        dropped("kho hàng.postman_collection.json", unnamed.to_string()),
+        json!({ "type": "text", "text": unnamed.to_string() }),
+    ]);
+    let plan = read(&bench, sources).await;
+    let name = |at: usize| plan["files"][at]["collections"][0]["name"].clone();
+    assert_eq!([name(0), name(1)], ["kho hàng", "Chưa đặt tên"]);
+}

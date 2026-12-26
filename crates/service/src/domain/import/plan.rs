@@ -3,12 +3,14 @@
 use std::{collections::BTreeSet, path::PathBuf, sync::Arc};
 
 use s1post_exchange::{Bundle, Chosen, DOTENV, Format, Source, Unreadable};
+use s1post_store::EnvironmentDoc;
 use serde_json::{Map, Value};
 
 use super::{
     Stop, all, diagnose,
     files::{FileSet, Near, base_of},
     gather::{Found, Gathered, explain},
+    journal::doc_mut,
 };
 use crate::ApiError;
 
@@ -228,6 +230,9 @@ fn read_file(
     {
         name_after_folder(bundle, &set.folder_of(path));
     }
+    if let Ok(bundle) = &mut outcome {
+        name_unnamed(bundle, file);
+    }
     let used = near.used();
     Some((row(Some(format), options, outcome, Some(origin)), used))
 }
@@ -240,6 +245,21 @@ fn name_after_folder(bundle: &mut Bundle, folder: &str) {
         .filter(|_| !folder.is_empty())
     {
         environment.name = folder.to_owned();
+    }
+}
+
+/// Collection và môi trường không tên thì hiện ra thành một dòng trống, không biết là gì.
+fn name_unnamed(bundle: &mut Bundle, file: &str) {
+    let stem = file.split('.').find(|part| !part.is_empty());
+    let name = stem.unwrap_or("Chưa đặt tên");
+    for tree in &mut bundle.collections {
+        if tree.doc.name().trim().is_empty() {
+            doc_mut(tree).set_name(name.to_owned());
+        }
+    }
+    let unnamed = |one: &&mut EnvironmentDoc| one.name.trim().is_empty();
+    for environment in bundle.environments.iter_mut().filter(unnamed) {
+        name.clone_into(&mut environment.name);
     }
 }
 
