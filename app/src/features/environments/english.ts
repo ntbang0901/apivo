@@ -52,7 +52,7 @@ export const english: Dictionary = {
   'Vẫn gửi': 'Send anyway',
   'Chạy trong {name}?': 'Run in {name}?',
   'Đây là môi trường thật. Sắp gửi {requests} request, số vòng: {iterations}.':
-    'This is a real environment. About to send {requests} requests, iterations: {iterations}.',
+    'This is a real environment. About to send {requests} {requests:request|requests}, iterations: {iterations}.',
   'Vẫn chạy': 'Run anyway',
   'Chạy cả collection trong môi trường này thì luôn được hỏi lại.':
     'Running a whole collection in this environment always asks first.',

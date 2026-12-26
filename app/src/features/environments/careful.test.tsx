@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it } from 'vitest';
 import type { Api, Asked } from '@/engine/api';
@@ -54,7 +54,7 @@ it('vừa có câu hỏi vừa là môi trường thật thì chỉ một hộp 
 it('môi trường thường thì chỉ hỏi câu hỏi, với nút ghi đúng việc sắp làm', async () => {
   const engine = start(false, [otp]);
   const passed = passGates({ run });
-  await screen.findByRole('dialog', { name: 'Điền trước khi chạy' });
+  await waitFor(() => expect(screen.getByRole('textbox', { name: 'Mã OTP' })).toHaveFocus());
   await userEvent.keyboard('9{Enter}');
   expect(await passed).toEqual({ answers: { 'Mã OTP': '9' } });
   expect(engine.paramsOf('run.size')).toEqual([]);
