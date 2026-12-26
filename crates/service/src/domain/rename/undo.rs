@@ -5,10 +5,12 @@ use std::{
 
 use s1post_store::{Doc, Save, new_id};
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
 use ts_rs::TS;
 
-use super::{EditedDoc, conflict, move_value};
+use super::{
+    EditedDoc, conflict,
+    values::{Mention, move_value},
+};
 use crate::{ApiError, AppEvent, ctx::Ctx, space::lock};
 
 /// Số lần đổi tên gần nhất còn hoàn tác được.
@@ -50,21 +52,14 @@ struct OldFile {
 }
 
 #[derive(Clone)]
-struct OldValue {
-    scope: String,
-    name: String,
-    before: String,
-    after: String,
-}
-
-#[derive(Clone)]
 pub(super) struct Undo {
     scopes: Vec<String>,
     from: String,
     to: String,
     files: Vec<OldFile>,
     drafts: HashMap<String, (Doc, Doc)>,
-    values: Vec<OldValue>,
+    /// Kèm giá trị sau khi đổi.
+    values: Vec<(Mention, String)>,
 }
 
 /// Bản đang sửa sau khi hoàn tác.
@@ -100,13 +95,8 @@ impl Undo {
         self.drafts.insert(id.to_owned(), (before, after));
     }
 
-    pub fn value(&mut self, scope: String, name: String, before: String, after: String) {
-        self.values.push(OldValue {
-            scope,
-            name,
-            before,
-            after,
-        });
+    pub fn value(&mut self, before: Mention, after: String) {
+        self.values.push((before, after));
     }
 
     pub fn uses_local(&self) -> usize {
@@ -152,14 +142,8 @@ impl Undo {
             Ok(Ok(files.into_iter().zip(revisions).collect::<Vec<_>>()))
         });
         let saved = saved.await?.map_err(|changed| conflict(&changed, self))?;
-        let space = ctx.space()?.id.clone();
-        for old in &self.values {
-            let now = ctx.db().local_value(&space, &old.scope, &old.name)?;
-            if now == Some(Some(Value::from(old.after.as_str()))) {
-                let before = Value::from(old.before.as_str());
-                ctx.db()
-                    .set_local_value(&space, &old.scope, &old.name, Some(&before))?;
-            }
+        for (old, after) in &self.values {
+            old.swap(ctx, after, &old.value)?;
         }
         for scope in &self.scopes {
             move_value(ctx, scope, &self.to, &self.from)?;

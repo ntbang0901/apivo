@@ -3,19 +3,20 @@
 mod reach;
 mod text;
 mod undo;
+mod values;
 mod work;
 
 use std::collections::HashMap;
 
 use s1post_store::{Doc, Kind, Save, StoreError, Workspace};
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
 use ts_rs::TS;
 
 use crate::{ApiError, AppEvent, ErrorCode, ctx::Ctx, route::Route};
 use reach::{Asked, Drafts, Reach};
 pub(crate) use undo::Renames;
 use undo::Undo;
+use values::{held_values, mentions, move_values, value_places};
 use work::{VariableUse, look};
 
 pub(crate) fn routes() -> Vec<Route> {
@@ -116,7 +117,7 @@ async fn uses(ctx: Ctx, params: RenameVariable) -> Result<VariableUses, ApiError
             Ok((list(files, &asked, reach), layers))
         })
         .await?;
-    result.local = local_uses(&ctx, &layers, &wanted)?.len();
+    result.local = mentions(&ctx, &layers, &wanted)?.len();
     result.total += result.local;
     Ok(result)
 }
@@ -167,34 +168,6 @@ fn list(files: &Workspace, asked: &Asked<'_>, reach: Reach) -> VariableUses {
     });
     result.others = same.collect();
     result
-}
-
-/// ID những nơi mà giá trị riêng của máy có thể nhắc tới biến này.
-fn value_places(reach: &Reach) -> Vec<String> {
-    let holds = |kind| matches!(kind, Kind::Collection | Kind::Environment);
-    let spots = reach.spots.iter();
-    let spots = spots.filter(|spot| spot.sees && holds(spot.kind));
-    spots.map(|spot| spot.id.clone()).collect()
-}
-
-/// Nơi chứa, tên và giá trị của những biến mà giá trị trên máy này có `{{name}}`.
-fn local_uses(
-    ctx: &Ctx,
-    places: &[String],
-    name: &str,
-) -> Result<Vec<(String, String, String)>, ApiError> {
-    let space = &ctx.space()?.id;
-    let mut found = vec![];
-    for place in places {
-        for (own, value) in ctx.db().local_values(space, place)? {
-            if let Some(Value::String(value)) = value
-                && !text::in_template(&value, name).is_empty()
-            {
-                found.push((place.clone(), own, value));
-            }
-        }
-    }
-    Ok(found)
 }
 
 #[derive(Serialize, TS)]
@@ -371,77 +344,6 @@ fn save(files: &mut Workspace, changes: &[Change]) -> Result<HashMap<String, Str
         .collect();
     let ids: Vec<String> = saves.iter().map(|save| save.id.clone()).collect();
     Ok(ids.into_iter().zip(files.save_all(saves)?).collect())
-}
-
-/// Những nơi mà giá trị dưới tên `to` sẽ mất nếu biến `from` mang tên đó. File không nhắc tới chúng nên
-/// chỉ tìm trong tài liệu thì không thấy.
-fn held_values(
-    ctx: &Ctx,
-    scopes: &[String],
-    from: &str,
-    to: &str,
-) -> Result<Vec<String>, ApiError> {
-    let db = ctx.db();
-    let space = &ctx.space()?.id;
-    let mut held = vec![];
-    for scope in scopes {
-        let own = |name| Ok::<_, ApiError>(db.local_value(space, scope, name)?.flatten());
-        let kept = own(to)?;
-        let owner = ctx.secret_owner(scope)?;
-        let is_held = (kept.is_some() && kept != own(from)?)
-            || (db.has_secret(&owner, to)? && {
-                let key = ctx.app.key()?;
-                db.secret(key, &owner, to)? != db.secret(key, &owner, from)?
-            });
-        if is_held {
-            held.push(scope.clone());
-        }
-    }
-    Ok(held)
-}
-
-/// Giá trị riêng của máy đi theo tên mới, và `{{tên cũ}}` nằm trong chúng cũng đổi.
-fn move_values(
-    ctx: &Ctx,
-    scopes: &[String],
-    layers: &[String],
-    name: &str,
-    to: &str,
-    undo: &mut Undo,
-) -> Result<(), ApiError> {
-    let space = ctx.space()?.id.clone();
-    for scope in scopes {
-        move_value(ctx, scope, name, to)?;
-    }
-    for (scope, own, value) in local_uses(ctx, layers, name)? {
-        let uses = text::in_template(&value, name);
-        let after = text::renamed(&value, &uses, to);
-        let new = Value::from(after.as_str());
-        ctx.db().set_local_value(&space, &scope, &own, Some(&new))?;
-        undo.value(scope, own, value, after);
-    }
-    Ok(())
-}
-
-fn move_value(ctx: &Ctx, scope: &str, from: &str, to: &str) -> Result<(), ApiError> {
-    let db = ctx.db();
-    let space = ctx.space()?.id.clone();
-    if let Some(value) = db.local_value(&space, scope, from)? {
-        db.set_local_value(&space, scope, to, value.as_ref())?;
-        db.forget_local_value(&space, scope, from)?;
-    } else {
-        // Dấu "script đã xóa biến này" của một biến cũ cùng tên sẽ làm biến vừa đổi tên mất giá trị.
-        db.forget_local_value(&space, scope, to)?;
-    }
-    let owner = ctx.secret_owner(scope)?;
-    let row = db.secrets(&owner)?.into_iter().find(|row| row.name == from);
-    if let Some(row) = row
-        && let Some(value) = db.secret(ctx.app.key()?, &owner, from)?
-    {
-        db.put_secret(ctx.app.key()?, &owner, to, &value, &row.info)?;
-        db.remove_secret(&owner, from)?;
-    }
-    Ok(())
 }
 
 fn conflict(names: &[String], undo: &Undo) -> ApiError {

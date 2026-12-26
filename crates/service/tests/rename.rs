@@ -205,6 +205,36 @@ async fn a_secret_moves_with_its_name() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn a_name_inside_a_secret_value_changes_too() {
+    let bench = Bench::new().await;
+    let variables = json!([{ "name": "ma", "value": "1" }, { "name": "khoa", "secret": true }]);
+    let shop = json!({ "kind": "collection", "name": "Kho", "variables": variables });
+    let shop = bench.add(None, shop).await;
+    let set =
+        json!({ "scope": shop, "name": "khoa", "value": "rat-kin {{ma | hex}}", "secret": true });
+    bench.call("variables.set", set).await;
+    let kept = async || {
+        bench
+            .call("variables.reveal", json!({ "scope": shop, "name": "khoa" }))
+            .await
+    };
+
+    let uses = bench
+        .call("variables.uses", ask(&shop, "ma", "code", json!({})))
+        .await;
+    assert_eq!((&uses["local"], &uses["total"]), (&json!(1), &json!(1)));
+    assert!(!uses.to_string().contains("rat-kin"));
+    let done = bench
+        .call("variables.rename", ask(&shop, "ma", "code", json!({})))
+        .await;
+    assert_eq!(kept().await, "rat-kin {{code | hex}}");
+    assert!(!done.to_string().contains("rat-kin") && !bench.files().contains("rat-kin"));
+    let undo = json!({ "undo": done["undo"], "drafts": [] });
+    bench.call("variables.undoRename", undo).await;
+    assert_eq!(kept().await, "rat-kin {{ma | hex}}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn a_variable_with_the_same_name_elsewhere_is_left_alone() {
     let bench = Bench::new().await;
     let own = json!([{ "name": "id", "value": 1 }]);
