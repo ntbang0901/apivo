@@ -19,23 +19,23 @@ use crate::{
 };
 
 /// Một request đang dựng: script của nó còn nhận thêm từ các bước đứng sau.
-struct Draft {
-    step: String,
-    doc: RequestDoc,
-    before: Script,
+pub(super) struct Draft {
+    pub(super) step: String,
+    pub(super) doc: RequestDoc,
+    pub(super) before: Script,
     after: Script,
     /// Code không chuyển được, giữ lại trong mô tả.
-    kept: Vec<String>,
+    pub(super) kept: Vec<String>,
 }
 
 #[derive(Default)]
-struct Case<'a> {
-    drafts: Vec<Draft>,
-    sources: Vec<Source<'a>>,
+pub(super) struct Case<'a> {
+    pub(super) drafts: Vec<Draft>,
+    pub(super) sources: Vec<Source<'a>>,
     /// Transfer và số request đã đứng trước nó.
-    transfers: Vec<(usize, Transfer)>,
+    pub(super) transfers: Vec<(usize, Transfer)>,
     /// Code đứng trước request đầu tiên.
-    kept: Vec<String>,
+    pub(super) kept: Vec<String>,
 }
 
 fn groovy(title: &str, code: &str) -> String {
@@ -103,44 +103,13 @@ impl<'a> Converter<'a> {
         let name = node.value("name");
         let id = id_from(&format!("{owner} case {name}"));
         let place = format!("{suite_name} / {name}");
-        let steps: Vec<&Element> = node.children_named("testStep").collect();
-        let of_type = |wanted: &[&str]| {
-            steps
-                .iter()
-                .filter(|step| wanted.contains(&step.value("type")))
-                .map(|step| step.value("name").to_owned())
-                .collect::<Vec<_>>()
-        };
-        let scope = Scope {
-            suite: Some(suite),
-            case: Some((suite, number)),
-            properties: of_type(&["properties"]),
-            sources: of_type(&["datasource"]),
-            steps: of_type(&["request", "restrequest", "httprequest"]),
-        };
         let mut case = Case::default();
         self.expanded.from_responses.clear();
-        for step in steps {
-            self.place = format!("{place} / {}", step.value("name"));
-            self.step(step, &scope, &mut case);
-        }
+        self.expanded.serial = 0;
+        self.calls = vec![(suite, number)];
+        let scope = self.walk(node, suite, number, &place, &mut case);
         self.place.clone_from(&place);
         self.data_file(std::mem::take(&mut case.sources), &scope, &id, name);
-        for (position, one) in std::mem::take(&mut case.transfers) {
-            self.transfer(&one, position, &mut case, &scope);
-        }
-        for wanted in std::mem::take(&mut self.expanded.from_responses) {
-            let Some(draft) = case.drafts.iter_mut().find(|one| one.step == wanted.step) else {
-                continue;
-            };
-            match transfer::from_response(&mut draft.after, &wanted.path) {
-                Some(value) => draft.after.set(&wanted.variable, &value),
-                None => self.note_here(format!(
-                    "chưa lấy được \"{}\" từ response của {}: đặt biến {} bằng tay",
-                    wanted.path, wanted.step, wanted.variable
-                )),
-            }
-        }
         let (mut description, has_code) = about(node);
         if has_code {
             self.note_here(
@@ -168,10 +137,62 @@ impl<'a> Converter<'a> {
         folder(id.clone(), name, description, children)
     }
 
+    /// Chạy các bước của một test case vào `case`, rồi gắn transfer và phần lấy từ response vào
+    /// request của chính nó.
+    pub(super) fn walk(
+        &mut self,
+        node: &'a Element,
+        suite: usize,
+        number: usize,
+        place: &str,
+        case: &mut Case<'a>,
+    ) -> Scope {
+        let steps: Vec<&Element> = node.children_named("testStep").collect();
+        let of_type = |wanted: &[&str]| {
+            steps
+                .iter()
+                .filter(|step| wanted.contains(&step.value("type")))
+                .map(|step| step.value("name").to_owned())
+                .collect::<Vec<_>>()
+        };
+        let scope = Scope {
+            suite: Some(suite),
+            case: Some((suite, number)),
+            properties: of_type(&["properties"]),
+            sources: of_type(&["datasource"]),
+            steps: of_type(&["request", "restrequest", "httprequest"]),
+            calls: self.called(&steps),
+        };
+        for step in steps {
+            self.place = format!("{place} / {}", step.value("name"));
+            self.step(step, &scope, case);
+        }
+        self.place = place.to_owned();
+        for (position, one) in std::mem::take(&mut case.transfers) {
+            self.transfer(&one, position, case, &scope);
+        }
+        for wanted in std::mem::take(&mut self.expanded.from_responses) {
+            let Some(draft) = case.drafts.iter_mut().find(|one| one.step == wanted.step) else {
+                continue;
+            };
+            match transfer::from_response(&mut draft.after, &wanted.path) {
+                Some(value) => draft.after.set(&wanted.variable, &value),
+                None => self.note_here(format!(
+                    "chưa lấy được \"{}\" từ response của {}: đặt biến {} bằng tay",
+                    wanted.path, wanted.step, wanted.variable
+                )),
+            }
+        }
+        scope
+    }
+
     fn step(&mut self, step: &'a Element, scope: &Scope, case: &mut Case<'a>) {
         let name = step.value("name");
         if step.value("disabled") == "true" {
-            self.skip("bước test");
+            // Test case được gọi đã đếm bước đang tắt ở chỗ của chính nó.
+            if self.calls.len() == 1 {
+                self.skip("bước test");
+            }
             return;
         }
         let Some(config) = step.child("config") else {
@@ -184,6 +205,7 @@ impl<'a> Converter<'a> {
                 case.drafts.extend(draft);
             }
             "properties" => {}
+            "calltestcase" => self.call(step, config, scope, case),
             "transfer" => {
                 let position = case.drafts.len();
                 case.transfers
@@ -293,13 +315,18 @@ impl<'a> Converter<'a> {
             return;
         };
         let owner = |step: &str| {
-            transfer::level(step, suite, number).or_else(|| {
+            let called = || {
+                let found = scope.calls.iter().find(|(name, ..)| name == step);
+                found.map(|&(_, suite, number)| Owner::Case(suite, number))
+            };
+            let own = transfer::level(step, suite, number).or_else(|| {
                 scope
                     .properties
                     .iter()
                     .any(|name| name == step)
                     .then(|| Owner::Step(suite, number, step.to_owned()))
-            })
+            });
+            own.or_else(called)
         };
         let failed = |why: &str| format!("property transfer \"{}\" {why}", one.title());
         let target = if one.target_type.eq_ignore_ascii_case("request") {

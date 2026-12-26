@@ -277,6 +277,89 @@ fn a_generated_data_source_says_when_its_values_were_made() {
     );
 }
 
+/// Project SOAP có hai môi trường của ReadyAPI, môi trường đang dùng là `active`.
+fn with_environments(active: &str) -> Bundle {
+    let environment = |name: &str, region: &str, password: &str| {
+        format!(
+            r#"<con:environment name="{name}"><con:service type="SOAP" name="Kho hàng"><con:endpoint>https://{name}.test/api/Kho.asmx</con:endpoint></con:service>
+<con:property><con:name>region</con:name><con:value>{region}</con:value></con:property>
+<con:property><con:name>clientsecret</con:name><con:value>{password}</con:value></con:property></con:environment>"#
+        )
+    };
+    let environments = environment("qa", "miền Bắc", "Kín-qa-1234")
+        + &environment("thật", "miền Nam", "Kín-that-5678");
+    read(&format!(
+        r#"<con:soapui-project name="P" activeEnvironment="{active}" xmlns:con="http://eviware.com/soapui/config">
+<con:properties><con:property><con:name>region</con:name><con:value>chung</con:value></con:property></con:properties>
+<con:interface name="Kho hàng" type="wsdl" soapVersion="1_1"><con:endpoints><con:endpoint>http://cu.test/Kho.asmx</con:endpoint></con:endpoints>
+<con:operation name="ping" action="urn:ping"/></con:interface>
+<con:testSuite name="S"><con:testCase name="C"><con:testStep type="request" name="Gọi"><con:config><con:interface>Kho hàng</con:interface><con:operation>ping</con:operation>
+<con:request name="r"><con:endpoint>http://cu.test/Kho.asmx</con:endpoint><con:request>&lt;a k="Kín-qa-1234">${{#Project#region}}&lt;/a></con:request></con:request></con:config></con:testStep></con:testCase></con:testSuite>
+{environments}</con:soapui-project>"#
+    ))
+}
+
+fn value<'a>(variables: &'a [s1post_store::VariableDoc], name: &str) -> (&'a str, bool) {
+    let found = variables.iter().find(|one| one.name == name);
+    let found = found.unwrap_or_else(|| panic!("không có {name}: {variables:?}"));
+    let value = found.value.as_ref().and_then(|value| value.as_str());
+    (value.unwrap_or_default(), found.secret)
+}
+
+#[test]
+fn environments_of_readyapi_become_environments_of_the_app() {
+    let bundle = with_environments("qa");
+    let names: Vec<&str> = bundle
+        .environments
+        .iter()
+        .map(|one| one.name.as_str())
+        .collect();
+    assert_eq!(names, ["qa", "thật"]);
+    let Doc::Collection(doc) = bundle.collections[0].doc.as_ref() else {
+        panic!("phải là collection");
+    };
+    assert_eq!(
+        value(&doc.variables, "Kho_hàng_url"),
+        ("https://qa.test/api/Kho.asmx", false)
+    );
+    assert_eq!(value(&doc.variables, "region"), ("miền Bắc", false));
+    let other = &bundle.environments[1].variables;
+    assert_eq!(
+        value(other, "Kho_hàng_url"),
+        ("https://thật.test/api/Kho.asmx", false)
+    );
+    assert_eq!(value(other, "region"), ("miền Nam", false));
+    assert_eq!(value(other, "clientsecret"), ("Kín-that-5678", true));
+    let sent = request(&bundle, &["S", "C", "Gọi"]);
+    assert_eq!(sent.url, "{{Kho_hàng_url}}");
+    assert!(sent.body.text.contains("{{region}}"), "{}", sent.body.text);
+    assert_eq!(value(&doc.variables, "clientsecret"), ("Kín-qa-1234", true));
+    assert!(
+        sent.body.text.contains("{{clientsecret}}"),
+        "{}",
+        sent.body.text
+    );
+    assert!(
+        notes(&bundle).contains("môi trường \"qa\""),
+        "{}",
+        notes(&bundle)
+    );
+}
+
+#[test]
+fn without_an_active_environment_requests_keep_their_own_address() {
+    let bundle = with_environments("Default environment");
+    let Doc::Collection(doc) = bundle.collections[0].doc.as_ref() else {
+        panic!("phải là collection");
+    };
+    assert_eq!(
+        value(&doc.variables, "Kho_hàng_url"),
+        ("http://cu.test/Kho.asmx", false)
+    );
+    assert_eq!(value(&doc.variables, "region"), ("chung", false));
+    assert_eq!(request(&bundle, &["S", "C", "Gọi"]).url, "{{Kho_hàng_url}}");
+}
+
 /// Bố cục của ReadyAPI: mỗi operation, resource và test case một file riêng.
 #[test]
 fn a_composite_project_is_read_from_its_folder() {

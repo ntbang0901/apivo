@@ -122,6 +122,61 @@ fn a_value_of_a_data_source_is_moved_into_a_request() {
     assert!(text.contains("pm.variables.get(\\\"ma\\\")"), "{text}");
 }
 
+#[tokio::test]
+async fn a_called_test_case_runs_in_place_with_what_it_is_given() {
+    let login = get("Login", "/login/${#TestCase#user}", "");
+    let keep = r#"<con:testStep type="transfer" name="T"><con:config><con:transfers>
+<con:sourceType>Response</con:sourceType><con:sourceStep>Login</con:sourceStep><con:sourcePath>$.token</con:sourcePath>
+<con:targetType>token</con:targetType><con:targetStep>#TestCase#</con:targetStep><con:type>JSONPATH</con:type></con:transfers></con:config></con:testStep>"#;
+    let call = |name: &str, target: &str, value: &str| {
+        format!(
+            r#"<con:testStep type="calltestcase" name="{name}"><con:config><con:targetTestCase>{target}</con:targetTestCase>
+<con:properties><con:property><con:name>user</con:name><con:value>{value}</con:value></con:property></con:properties></con:config></con:testStep>"#
+        )
+    };
+    let text = format!(
+        r#"<con:soapui-project name="P" xmlns:con="http://eviware.com/soapui/config"><con:testSuite name="S">
+<con:testCase name="C">{}{}{}</con:testCase>
+<con:testCase name="Auth" id="auth" disabled="true"><con:properties>
+<con:property><con:name>user</con:name><con:value>khách</con:value></con:property></con:properties>{login}{keep}</con:testCase>
+</con:testSuite></con:soapui-project>"#,
+        call("Đăng nhập", "auth", "an"),
+        get("Dùng", "/use/${Đăng nhập#token}", ""),
+        call("Gọi lạc", "không-có", ""),
+    );
+    let bundle = testing::read("p-soapui-project.xml", text.as_bytes()).unwrap();
+    assert!(
+        notes(&bundle).contains("không tìm thấy test case"),
+        "{}",
+        notes(&bundle)
+    );
+    let server = Server::start();
+    server.reply("/login/an", Reply::new(200).body(r#"{"token":"abc"}"#));
+    server.reply("/use/abc", Reply::new(200));
+    let ran = run(bundle.collections[0].clone(), &server, vec![]).await;
+    assert_eq!(ran.errors, Vec::<String>::new());
+    let targets: Vec<String> = (server.requests().iter())
+        .map(|one| one.target().to_owned())
+        .collect();
+    assert_eq!(targets, ["/login/an", "/use/abc"]);
+}
+
+#[test]
+fn a_test_case_calling_itself_stops_with_a_note() {
+    let call = r#"<con:testStep type="calltestcase" name="Lại"><con:config><con:targetTestCase>c</con:targetTestCase></con:config></con:testStep>"#;
+    let text = format!(
+        r#"<con:soapui-project name="P" xmlns:con="http://eviware.com/soapui/config"><con:testSuite name="S">
+<con:testCase name="C" id="c">{}{call}</con:testCase></con:testSuite></con:soapui-project>"#,
+        get("Đọc", "/a", ""),
+    );
+    let bundle = testing::read("p-soapui-project.xml", text.as_bytes()).unwrap();
+    assert!(
+        notes(&bundle).contains("gọi lại chính nó"),
+        "{}",
+        notes(&bundle)
+    );
+}
+
 const ENVELOPE: &str = r#"<con:interface name="I" type="wsdl" soapVersion="1_1">
 <con:operation name="ping" action="urn:ping"/></con:interface>"#;
 

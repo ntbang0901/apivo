@@ -4,6 +4,7 @@ mod assertions;
 mod auth;
 mod convert;
 mod datasource;
+mod environment;
 mod expand;
 mod project;
 mod requests;

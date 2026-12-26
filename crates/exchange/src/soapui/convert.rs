@@ -1,6 +1,7 @@
 //! Project thành collection: test suite thành folder, test case thành folder con, mỗi bước một request
 //! theo đúng thứ tự chạy. Interface nằm ở folder riêng.
 
+mod call;
 mod data;
 mod interfaces;
 mod steps;
@@ -9,6 +10,7 @@ use std::{collections::BTreeMap, sync::Arc};
 
 use s1post_store::{AuthDoc, CollectionDoc, Doc, FolderDoc, RunConfig, Tree, id_from};
 
+use super::environment::{self, Service};
 use super::{
     expand::{Declared, Expanded, Names, Owner, Scope, expand},
     project::Project,
@@ -36,6 +38,10 @@ pub struct Converter<'a> {
     skipped: BTreeMap<&'static str, usize>,
     /// Chỗ đang chuyển, để gắn vào lời chú.
     pub place: String,
+    /// Test case đang chuyển rồi tới những test case nó đang gọi: (suite, thứ tự).
+    calls: Vec<(usize, usize)>,
+    /// Service có địa chỉ riêng theo môi trường của ReadyAPI, theo tên interface.
+    pub services: BTreeMap<String, Service>,
 }
 
 pub fn convert(project: &Project, beside: &dyn Beside) -> Bundle {
@@ -44,7 +50,9 @@ pub fn convert(project: &Project, beside: &dyn Beside) -> Bundle {
         name => name,
     };
     let mut variables = Variables::default();
-    let names = Names::assign(&declarations(project), &mut variables);
+    let mut declared = declarations(project);
+    environment::override_with_active(project, &mut declared);
+    let names = Names::assign(&declared, &mut variables);
     let mut converter = Converter {
         project,
         beside,
@@ -57,9 +65,12 @@ pub fn convert(project: &Project, beside: &dyn Beside) -> Bundle {
         runs: vec![],
         notes: vec![],
         skipped: BTreeMap::new(),
+        calls: vec![],
         place: String::new(),
+        services: BTreeMap::new(),
     };
     converter.expand_values();
+    converter.services();
     let id = id_from(&format!("soapui {name}"));
     let suites = converter.suites(&id);
     let interfaces = converter.interfaces(&id);
@@ -132,6 +143,7 @@ impl Converter<'_> {
     }
 
     fn finish(mut self, id: String, name: &str, children: Vec<Tree>) -> Bundle {
+        let environments = self.environments();
         let project = self.project.root;
         for (what, tag) in [("load test", "loadTest"), ("security test", "securityTest")] {
             let count = std::iter::once(&project)
@@ -186,6 +198,7 @@ impl Converter<'_> {
         secrets::sweep(&mut collection, &mut files, &self.variables);
         let mut bundle = Bundle {
             collections: vec![collection],
+            environments,
             files,
             ..Bundle::default()
         };

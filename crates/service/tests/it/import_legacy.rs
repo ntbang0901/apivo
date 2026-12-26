@@ -311,3 +311,45 @@ async fn a_data_file_never_replaces_one_already_there() {
     assert!(!ours.exists());
     assert!(theirs.exists());
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn readyapi_environments_are_imported_and_drive_the_requests() {
+    let server = Server::start();
+    let bench = Bench::new().await;
+    let environment = |name: &str| {
+        format!(
+            r#"<con:environment name="{name}"><con:service type="SOAP" name="I"><con:endpoint>{}</con:endpoint></con:service>
+<con:property><con:name>region</con:name><con:value>{name}</con:value></con:property></con:environment>"#,
+            server.url(&format!("/{name}"))
+        )
+    };
+    let project = format!(
+        r#"<con:soapui-project name="P" activeEnvironment="qa" xmlns:con="http://eviware.com/soapui/config">
+<con:interface name="I" type="wsdl" soapVersion="1_1"><con:operation name="ping" action="urn:ping"/></con:interface>
+<con:testSuite name="S"><con:testCase name="C"><con:testStep type="request" name="Gọi vùng"><con:config><con:interface>I</con:interface><con:operation>ping</con:operation>
+<con:request name="r"><con:endpoint>http://cu.test</con:endpoint><con:request>${{#Project#region}}</con:request></con:request></con:config></con:testStep></con:testCase></con:testSuite>
+{}{}</con:soapui-project>"#,
+        environment("qa"),
+        environment("that"),
+    );
+    let path = write_file(&bench, "p-soapui-project.xml", &project);
+    let params = json!({ "id": "lần", "sources": [{ "type": "path", "path": path }] });
+    let plan = bench.call("import.read", params).await;
+    let choice = json!({ "file": plan["files"][0]["id"], "collections": ["add"], "environments": ["add", "add"] });
+    bench
+        .call("import.apply", json!({ "id": "lần", "choices": [choice] }))
+        .await;
+    send(&bench, "Gọi vùng").await;
+    let sent = server.requests().pop().unwrap();
+    assert_eq!((sent.target(), sent.text().as_str()), ("/qa", "qa"));
+
+    let id = id_of(&bench, "Gọi vùng").await;
+    let mut doc = bench.call("item.read", json!({ "id": id })).await["doc"].clone();
+    doc.as_object_mut().unwrap().remove("kind");
+    let other = id_of(&bench, "that").await;
+    bench
+        .send(json!({ "doc": doc, "item": id, "environment": other }))
+        .await;
+    let sent = server.requests().pop().unwrap();
+    assert_eq!((sent.target(), sent.text().as_str()), ("/that", "that"));
+}

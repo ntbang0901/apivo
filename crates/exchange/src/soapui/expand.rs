@@ -83,6 +83,8 @@ pub struct Scope {
     pub properties: Vec<String>,
     pub sources: Vec<String>,
     pub steps: Vec<String>,
+    /// Bước "Run TestCase": (tên bước, suite, thứ tự của test case được gọi).
+    pub calls: Vec<(String, usize, usize)>,
 }
 
 /// Request sau cần một phần response của bước trước: `${Đăng nhập#Response#//token}`.
@@ -96,6 +98,8 @@ pub struct FromResponse {
 #[derive(Default)]
 pub struct Expanded {
     pub from_responses: Vec<FromResponse>,
+    /// Số biến đã đặt cho phần lấy từ response, để test case được gọi không đặt trùng tên.
+    pub serial: usize,
     pub notes: BTreeSet<String>,
 }
 
@@ -167,6 +171,9 @@ fn reference(inside: &str, scope: &Scope, names: &Names, found: &mut Expanded) -
     {
         return braced(&names.of(&Owner::Step(suite, case, step.to_owned()), rest));
     }
+    if let Some(&(_, suite, case)) = scope.calls.iter().find(|one| one.0 == step) {
+        return braced(&names.of(&Owner::Case(suite, case), rest));
+    }
     let response = ["Response#", "ResponseAsXml#"];
     if let Some(path) = response.iter().find_map(|one| rest.strip_prefix(one))
         && scope.steps.iter().any(|one| one == step)
@@ -179,7 +186,8 @@ fn reference(inside: &str, scope: &Scope, names: &Names, found: &mut Expanded) -
             Some(known) => known.variable.clone(),
             None => {
                 let base = step.split_whitespace().collect::<Vec<_>>().join("_");
-                let variable = clean(&format!("{base}_{}", found.from_responses.len() + 1));
+                found.serial += 1;
+                let variable = clean(&format!("{base}_{}", found.serial));
                 found.from_responses.push(FromResponse {
                     step: step.to_owned(),
                     path: path.to_owned(),

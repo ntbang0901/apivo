@@ -93,7 +93,11 @@ impl<'a> Converter<'a> {
         {
             endpoint = first.text().trim().to_owned();
         }
-        let endpoint = self.expand(&endpoint, scope);
+        let mut endpoint = self.expand(&endpoint, scope);
+        let service = interface.and_then(|one| self.services.get(one.value("name")));
+        if let Some(service) = service {
+            endpoint = service.address(endpoint);
+        }
         let joined = match path {
             "" => endpoint,
             path => format!(
