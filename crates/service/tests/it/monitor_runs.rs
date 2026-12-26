@@ -1,7 +1,7 @@
 //! Lượt chạy theo lịch gửi request như một lượt chạy bằng tay: file dữ liệu, file làm body, GraphQL,
 //! thư viện trong script, token OAuth và proxy của app.
 
-use std::fs;
+use std::{fs, time::Duration};
 
 use s1post_local::now;
 use s1post_testkit::{Reply, Server};
@@ -13,12 +13,17 @@ const MINUTE: i64 = 60_000;
 
 /// Tạo monitor chạy mỗi phút rồi cho đồng hồ đi qua `times` mốc. Trả về kết quả từng lượt.
 async fn scheduled(bench: &Bench, collection: &str, run: Value, times: i64) -> Vec<String> {
-    let doc = json!({
+    scheduled_as(bench, collection, json!({ "run": run }), times).await
+}
+
+async fn scheduled_as(bench: &Bench, collection: &str, more: Value, times: i64) -> Vec<String> {
+    let mut doc = json!({
         "name": "Đêm",
         "targets": [collection],
         "schedule": { "cron": "* * * * *", "timezone": "UTC" },
-        "run": run,
     });
+    let more = more.as_object().unwrap().clone();
+    doc.as_object_mut().unwrap().extend(more);
     let saved = bench.call("monitor.save", json!({ "doc": doc })).await;
     let first = (now() / MINUTE + 1) * MINUTE + 1000;
     for slot in 0..times {
@@ -116,4 +121,42 @@ async fn a_scheduled_run_goes_through_the_proxy_set_in_the_app() {
     assert_eq!(scheduled(&bench, &shop, json!({}), 1).await, ["passed"]);
 
     assert_eq!(proxy.requests()[0].target(), "http://api.noi-bo.test/don");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_scheduled_run_sends_the_way_its_monitor_says() {
+    let server = Server::start();
+    server.reply("/hong", Reply::new(500));
+    server.reply("/doi", Reply::new(302).header("Location", server.url("/noi-moi")));
+    server.reply("/cham", Reply::text("xong").delay(Duration::from_secs(5)));
+    let bench = Bench::new().await;
+
+    let shop = collection(&bench).await;
+    let mut broken = request("Hỏng", server.url("/hong"));
+    broken["scripts"] = json!({ "afterResponse":
+        "pm.test('được', () => pm.response.to.have.status(200));" });
+    bench.add(Some(&shop), broken).await;
+    bench
+        .add(Some(&shop), request("Đổi chỗ", server.url("/doi")))
+        .await;
+    let more = json!({
+        "run": { "retryTimes": 2, "delayMs": 300 },
+        "send": { "followRedirects": false },
+    });
+    let started = now();
+    assert_eq!(scheduled_as(&bench, &shop, more, 1).await, ["failed"]);
+    assert!(now() - started >= 300, "phải nghỉ giữa hai request");
+    let sent = server.requests();
+    let targets: Vec<&str> = sent.iter().map(|one| one.target()).collect();
+    assert_eq!(targets, ["/hong", "/hong", "/hong", "/doi"]);
+
+    let slow = bench
+        .add(None, json!({ "kind": "collection", "name": "Chậm" }))
+        .await;
+    bench
+        .add(Some(&slow), request("Chờ mãi", server.url("/cham")))
+        .await;
+    let more = json!({ "run": { "timeoutMs": 500 } });
+    let outcomes = scheduled_as(&bench, &slow, more, 1).await;
+    assert_eq!(outcomes, ["timedOut"]);
 }
