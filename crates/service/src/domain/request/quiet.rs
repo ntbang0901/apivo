@@ -76,6 +76,8 @@ impl Everywhere {
         let recorder = Arc::new(Recorder::new(ctx.clone(), Some(send), &plan));
         let options = RunOptions {
             errand,
+            // Request gửi kèm tầng sau vẫn dùng kho cookie và cách giữ biến của lần này.
+            saved_requests: Some(Arc::new(self.clone())),
             ..plan.options_among(ctx, &self.replies)
         };
         let runner = match &self.jar {

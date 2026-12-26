@@ -339,6 +339,34 @@ async fn a_request_sent_along_leaves_no_more_behind_than_the_run_itself() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn a_request_two_steps_away_leaves_no_more_behind_than_the_run() {
+    let server = Server::start();
+    server.reply("/sau", Reply::json(&json!({ "token": "bi-mat-rat-dai-9" })));
+    server.reply("/vao", Reply::json(&json!({ "token": "bi-mat-rat-dai-9" })));
+    let bench = Bench::new().await;
+    let accounts = shop(&bench, "Tài khoản").await;
+    let mut first = request("Lấy mã", server.url("/sau"));
+    first["scripts"] = json!({ "afterResponse": "pm.globals.set('ma', 'A1')" });
+    bench.add(Some(&accounts), first).await;
+    let others = shop(&bench, "Kho").await;
+    let mut login = request("Đăng nhập", server.url("/vao"));
+    login["headers"] =
+        json!([{ "name": "X", "value": "{{$response('Lấy mã', '$.token', 'always')}}" }]);
+    bench.add(Some(&others), login).await;
+    let orders = shop(&bench, "Đơn hàng").await;
+    let mut look = request("Xem", server.url("/xem"));
+    look["headers"] =
+        json!([{ "name": "X", "value": "{{$response('Đăng nhập', '$.token', 'always')}}" }]);
+    bench.add(Some(&orders), look).await;
+    let config = json!({ "targets": [orders], "config": { "keepVariables": false } });
+    run(&bench, config).await;
+    assert_eq!(server.trail(), "/sau /vao /xem");
+    let globals = json!({ "scope": "globals" });
+    let globals = bench.call("variables.local", globals).await.to_string();
+    assert!(!globals.contains("A1"), "{globals}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn a_login_made_by_a_run_is_the_one_used_next() {
     let server = Server::start();
     for token in ["token-cu-1", "token-moi-2"] {
