@@ -1,0 +1,25 @@
+.pane {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.pane :global(.cm-editor) {
+  height: 100%;
+}
+
+/* Chữ bên trong có màu cú pháp riêng, chìm vào nền đậm của kết quả đang đứng. */
+.pane :global(.cm-searchMatch-selected *) {
+  color: inherit;
+}
+
+.pane :global(.cm-body-link) {
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentcolor 45%, transparent);
+  text-underline-offset: 2px;
+}
+
+.pane :global(.cm-body-link):hover {
+  text-decoration-color: currentcolor;
+}

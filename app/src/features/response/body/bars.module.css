@@ -1,0 +1,97 @@
+.bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-2);
+}
+
+.box {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 2px;
+  min-width: 120px;
+  max-width: 460px;
+  height: var(--control);
+  padding-right: 2px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.wide {
+  max-width: none;
+}
+
+.box:focus-within {
+  border-color: var(--focus);
+  box-shadow: 0 0 0 1px var(--focus);
+}
+
+.box.wrong {
+  border-color: var(--error);
+}
+
+.box.wrong:focus-within {
+  box-shadow: 0 0 0 1px var(--error);
+}
+
+.box input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0 8px;
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--text);
+  font: inherit;
+}
+
+.box .code {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+}
+
+.status {
+  flex: none;
+  min-width: 72px;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.error {
+  color: var(--error);
+}
+
+.fault {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  padding: 5px 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--error-soft);
+  font-size: var(--text-sm);
+}
+
+.fault code {
+  overflow: hidden;
+  max-width: 100%;
+  font-family: var(--font-mono);
+  text-overflow: ellipsis;
+  white-space: pre;
+}
+
+.fault mark {
+  border-radius: 2px;
+  background: var(--error);
+  color: var(--surface);
+}

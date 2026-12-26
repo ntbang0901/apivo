@@ -1,0 +1,182 @@
+import { useVirtualizer } from '@tanstack/react-virtual';
+import clsx from 'clsx';
+import { Copy, Radio } from 'lucide-react';
+import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
+import type { EventPage, StreamEvent, ViewOf } from '@/engine/api';
+import { call } from '@/engine/client';
+import { formatNumber, t } from '@/i18n';
+import { formatMs } from '@/i18n/units';
+import { IconButton } from '@/ui/Button';
+import { copyText } from '@/ui/copy';
+import { EmptyState } from '@/ui/Notice';
+import { Select } from '@/ui/Select';
+import { SearchField } from '@/ui/TextField';
+import { toastError } from '@/ui/toast';
+import styles from './EventsView.module.css';
+import { OpenedValue } from './OpenedValue';
+import { usePages } from './pages';
+
+const PAGE = 100;
+const ROW = 28;
+const TYPING = 150;
+
+/** Các sự kiện của một `text/event-stream` đã nhận xong. */
+export function EventsView({ view }: { view: ViewOf }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [info, setInfo] = useState<Omit<EventPage, 'page'> | null>(null);
+  const [kind, setKind] = useState<string | null>(null);
+  const [typed, setTyped] = useState('');
+  const [filter, setFilter] = useState('');
+  const [chosen, setChosen] = useState<number | null>(null);
+  useEffect(() => {
+    const timer = setTimeout(() => setFilter(typed.trim()), TYPING);
+    return () => clearTimeout(timer);
+  }, [typed]);
+  const wanted = { view, filter, ...(kind === null ? {} : { kind }) };
+  const key = JSON.stringify(wanted);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `key` là toàn bộ những gì đã hỏi
+  useEffect(() => {
+    let stale = false;
+    call('response.events', { ...wanted, from: 0, count: 0 }).then(
+      (page) => {
+        if (stale) return;
+        setInfo(page);
+        setChosen(null);
+        box.current?.scrollTo({ top: 0 });
+      },
+      (error) => !stale && toastError(t('Chưa đọc được các sự kiện'), error),
+    );
+    return () => {
+      stale = true;
+    };
+  }, [key]);
+  const pages = usePages(key, PAGE, async (from, count) => {
+    const { page } = await call('response.events', { ...wanted, from, count });
+    return page;
+  });
+  const count = info?.found ?? 0;
+  const rows = useVirtualizer({
+    count,
+    getScrollElement: () => box.current,
+    estimateSize: () => ROW,
+    overscan: 12,
+  });
+  const seen = rows.getVirtualItems();
+  const [firstSeen, lastSeen] = [seen[0]?.index ?? 0, seen.at(-1)?.index ?? 0];
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `pages` đổi mỗi lần vẽ
+  useEffect(() => {
+    if (count) pages.want(firstSeen, lastSeen);
+  }, [firstSeen, lastSeen, count, key]);
+  if (!info) return null;
+  if (!info.total) {
+    return (
+      <EmptyState icon={Radio} title={t('Không có sự kiện nào')}>
+        {t('Server đóng kết nối mà chưa gửi sự kiện nào. Hãy xem ở dạng Gốc.')}
+      </EmptyState>
+    );
+  }
+  const keyDown = (event: KeyboardEvent) => {
+    const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
+    if (!step || !count) return;
+    event.preventDefault();
+    const next = Math.max(0, Math.min(count - 1, (chosen ?? -step) + step));
+    setChosen(next);
+    rows.scrollToIndex(next);
+  };
+  const current = chosen === null ? undefined : pages.at(chosen);
+  return (
+    <div className={styles.events}>
+      <div className={styles.bar}>
+        <SearchField
+          label={t('Tìm trong sự kiện')}
+          value={typed}
+          onChange={setTyped}
+          className={styles.search}
+        />
+        <Select<string | null>
+          size="sm"
+          label={t('Loại sự kiện')}
+          value={kind}
+          options={[
+            { value: null, label: t('Mọi loại') },
+            ...info.kinds.map(({ name, count }) => ({
+              value: name,
+              label: `${name} (${formatNumber(count)})`,
+            })),
+          ]}
+          onChange={setKind}
+        />
+        <span role="status" className={styles.count}>
+          {info.found === info.total
+            ? t('{count} sự kiện', { count: formatNumber(info.total) })
+            : t('{found} trong {count} sự kiện', {
+                found: formatNumber(info.found),
+                count: formatNumber(info.total),
+              })}
+        </span>
+      </div>
+      <div
+        ref={box}
+        role="listbox"
+        tabIndex={0}
+        aria-label={t('Các sự kiện')}
+        className={styles.list}
+        onKeyDown={keyDown}
+      >
+        <div role="presentation" className={styles.space} style={{ height: rows.getTotalSize() }}>
+          {seen.map(({ index, start }) => {
+            const event = pages.at(index);
+            return (
+              // biome-ignore lint/a11y/useKeyWithClickEvents: mũi tên do cả danh sách nhận
+              <div
+                key={index}
+                role="option"
+                tabIndex={-1}
+                aria-selected={index === chosen}
+                className={clsx(styles.row, index === chosen && styles.chosen)}
+                style={{ transform: `translateY(${start}px)` }}
+                onClick={() => setChosen(index === chosen ? null : index)}
+              >
+                <span className={styles.number}>{event ? formatNumber(event.index + 1) : ''}</span>
+                <span className={styles.kind}>{event?.kind}</span>
+                <span className={styles.data}>{event?.data}</span>
+              </div>
+            );
+          })}
+        </div>
+        {!count && <div className={styles.none}>{t('Không có sự kiện nào khớp')}</div>}
+      </div>
+      {current && <Detail key={current.index} view={view} event={current} />}
+    </div>
+  );
+}
+
+function Detail({ view, event }: { view: ViewOf; event: StreamEvent }) {
+  const [data, setData] = useState(event.cut ? null : event.data);
+  useEffect(() => {
+    if (!event.cut) return;
+    call('response.event', { view, index: event.index }).then(setData, (error) =>
+      toastError(t('Chưa đọc được các sự kiện'), error),
+    );
+  }, [view, event]);
+  return (
+    <section className={styles.detail} aria-label={t('Chi tiết sự kiện')}>
+      <header>
+        <b>{event.kind}</b>
+        {event.id && <span>id: {event.id}</span>}
+        {event.retry !== null && (
+          <span>{t('Nối lại sau {time}', { time: formatMs(event.retry) })}</span>
+        )}
+        {event.unfinished && <span>{t('Kết nối đóng khi sự kiện này chưa gửi xong')}</span>}
+        <IconButton
+          label={t('Chép dữ liệu')}
+          icon={Copy}
+          size="sm"
+          disabled={data === null}
+          onClick={() => void copyText(data ?? '')}
+        />
+      </header>
+      <div className={styles.content}>{data !== null && <OpenedValue text={data} />}</div>
+    </section>
+  );
+}

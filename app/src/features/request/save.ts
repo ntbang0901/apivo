@@ -7,6 +7,11 @@ const ENDINGS: Partial<Record<ContentKind, string>> = {
   javascript: 'js',
   css: 'css',
   text: 'txt',
+  yaml: 'yaml',
+  graphql: 'graphql',
+  csv: 'csv',
+  msgpack: 'msgpack',
+  events: 'txt',
   pdf: 'pdf',
 };
 

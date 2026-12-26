@@ -9,15 +9,17 @@ interface Props {
   value: JsonValue;
   /** Chữ ở ngoài cùng hiện trần, như trong console. */
   bare?: boolean;
+  /** Mở sẵn cấp ngoài cùng. */
+  open?: boolean;
 }
 
 /** Số mục hiện mỗi lần, để một mảng triệu phần tử không làm treo giao diện. */
 const STEP = 100;
 
 /** Một giá trị JSON: hiện gọn trên một dòng, bấm để mở từng cấp. */
-export function ValueTree({ value, bare = false }: Props) {
+export function ValueTree({ value, bare = false, open = false }: Props) {
   if (value === null || typeof value !== 'object') return <Simple value={value} bare={bare} />;
-  return <Branch value={value} />;
+  return <Branch value={value} initial={open} />;
 }
 
 function Simple({ value, bare }: { value: string | number | boolean | null; bare: boolean }) {
@@ -31,8 +33,8 @@ function Simple({ value, bare }: { value: string | number | boolean | null; bare
 
 type Container = JsonValue[] | { [key: string]: JsonValue };
 
-function Branch({ value }: { value: Container }) {
-  const [open, setOpen] = useState(false);
+function Branch({ value, initial }: { value: Container; initial: boolean }) {
+  const [open, setOpen] = useState(initial);
   const [shown, setShown] = useState(STEP);
   const entries = Object.entries(value);
   if (!entries.length) return <span>{Array.isArray(value) ? '[]' : '{}'}</span>;
