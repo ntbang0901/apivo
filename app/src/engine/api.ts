@@ -288,6 +288,12 @@ validFrom: number, validTo: number, altNames: Array<string>, sha256: string,
  */
 problems: Array<CertificateProblem>, };
 
+export type ChangeSettings = { 
+/**
+ * Chỉ những mục người dùng vừa đổi, để không đè lên mục mà cửa sổ khác vừa đổi.
+ */
+change: Partial<AppSettings>, };
+
 export type ChangeVaultItem = { id: string, name?: string, note?: string, domains?: Array<string>, enabled?: boolean, };
 
 /**
@@ -3410,6 +3416,7 @@ export interface Api {
   'search.plan': { params: ReplaceParams; result: ReplacePlan };
   'search.replace': { params: ReplaceParams; result: Replaced };
   'search.restore': { params: RestoreParams; result: Reverted };
+  'settings.change': { params: ChangeSettings; result: null };
   'settings.defaults': { params: Nothing; result: AppSettings };
   'settings.export': { params: SettingsPath; result: null };
   'settings.get': { params: Nothing; result: AppSettings };
