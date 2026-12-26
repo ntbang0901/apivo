@@ -224,3 +224,58 @@ test('chọn hai lần gửi trong lịch sử rồi so hai response', async ({
   await button(page, 'Đổi chỗ hai bên').click();
   await expect(list).toContainText('"Đang bán chạy" thành "Vừa kiểm kho"');
 });
+
+test('trong cây: nhân bản, kéo đổi thứ tự, xóa rồi hoàn tác', async ({
+  openApp,
+  workspace,
+  server,
+}) => {
+  const request = await shop(workspace, server.url, 'Tồn kho', 'stock');
+  const page = await openApp();
+  await send(page, 'Tồn kho');
+  await button(page, 'Lưu làm ví dụ').click();
+  const names = async () => {
+    const { doc } = await workspace.call('item.read', { id: request });
+    return doc.kind === 'request' ? doc.examples.map(({ name }) => name) : [];
+  };
+  await expect.poll(names).toEqual(['200 OK']);
+  await tree(page, /200 OK/).click();
+  await page.keyboard.press('Meta+d');
+  await expect.poll(names).toHaveLength(2);
+  const copy = (await names()).at(-1) ?? '';
+  expect(copy).not.toBe('200 OK');
+  const rows = page.getByRole('treeitem', { name: /200/ });
+  await expect(rows).toHaveCount(2);
+  await rows.last().dragTo(rows.first(), { targetPosition: { x: 60, y: 3 } });
+  await expect.poll(names).toEqual([copy, '200 OK']);
+
+  await rows.first().click();
+  await page.keyboard.press('Meta+Backspace');
+  await expect.poll(names).toEqual(['200 OK']);
+  await button(page, 'Hoàn tác').last().click();
+  await expect.poll(names).toEqual([copy, '200 OK']);
+});
+
+test('request chưa lưu vào collection thì ví dụ đi theo bản nháp, và ⌘Z trả lại chữ vừa sửa', async ({
+  openApp,
+  server,
+}) => {
+  let page = await openApp();
+  await page.keyboard.press('Meta+t');
+  await page.getByRole('combobox', { name: 'Địa chỉ' }).filter(shown).click();
+  await page.keyboard.type(`${server.url}/stock`);
+  await page.keyboard.press('Meta+Enter');
+  await expect(page.getByText('200 OK', { exact: true }).filter(shown)).toBeVisible();
+  await button(page, 'Lưu làm ví dụ').click();
+  await button(page, 'Mở ví dụ').click();
+  await body(page).click();
+  await page.keyboard.press('Meta+Home');
+  await page.keyboard.type('sửa');
+  await expect(body(page)).toContainText('sửa');
+  await page.keyboard.press('Meta+z');
+  await expect(body(page)).not.toContainText('sửa');
+
+  page = await openApp();
+  await expect(tab(page, /200 OK/)).toBeVisible();
+  await expect(body(page)).toContainText('Vừa kiểm kho');
+});
