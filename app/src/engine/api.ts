@@ -2939,6 +2939,18 @@ export type ScanCheck = { findings: Array<ScanFinding>,
  */
 problem: string | null, };
 
+export type ScanCommit = { mode: ScanMode, findings: Array<ScanFinding>, 
+/**
+ * Tên những phần tử có chỗ bị nhắc.
+ */
+names: { [key in string]: string }, };
+
+export type ScanCommitParams = { 
+/**
+ * Những mục sắp commit, như ở `git.commit`.
+ */
+keys: Array<string>, };
+
 /**
  * Độ chắc đây là bí mật, chắc nhất đứng cuối.
  */
@@ -4462,6 +4474,7 @@ export interface Api {
   'run.start': { params: StartRun; result: RunEntry };
   'run.stop': { params: StopRun; result: boolean };
   'scan.check': { params: CheckParams; result: ScanCheck };
+  'scan.commit': { params: ScanCommitParams; result: ScanCommit };
   'scan.ignore': { params: IgnoreParams; result: null };
   'scan.list': { params: Nothing; result: ScanReport };
   'scan.mark': { params: MarkParams; result: null };

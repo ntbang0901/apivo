@@ -25,7 +25,7 @@ pub(super) enum ScanMode {
 #[derive(Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub(super) struct ScanSettings {
-    mode: ScanMode,
+    pub(super) mode: ScanMode,
     in_git: bool,
     /// Có xét mỗi khi lưu không.
     active: bool,

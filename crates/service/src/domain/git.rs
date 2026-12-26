@@ -24,6 +24,7 @@ use crate::{
 };
 
 pub(crate) use changes::{FileChange, group_file, homes, method_of};
+pub(crate) use commit::committing;
 
 pub(crate) fn routes() -> Vec<Route> {
     let mut routes = vec![Route::new("git.status", status)];
@@ -76,6 +77,7 @@ impl Repo {
 fn is_own(path: &str) -> bool {
     path == "s1post.yaml"
         || path == "globals.yaml"
+        || path == s1post_scan::IGNORE_FILE
         || path.starts_with("collections/")
         || path.starts_with("environments/")
 }

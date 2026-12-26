@@ -2,6 +2,7 @@
 
 use std::{fs, io, path::Path};
 
+use s1post_git::{Git, Limit};
 use s1post_scan::{IGNORE_FILE, Ignores};
 use s1post_store::write_atomically;
 use serde::Deserialize;
@@ -20,6 +21,36 @@ pub(super) fn read(root: &Path) -> Result<Ignores, ApiError> {
             "không đọc được file {IGNORE_FILE}: {error}"
         ))),
     }
+}
+
+/// Ghi danh sách. File này để cả nhóm dùng chung, nên repo đang bỏ qua nó (mẫu `.s1post-*` của file
+/// tạm) thì thêm ngoại lệ.
+pub(super) fn write(ctx: &Ctx, root: &Path, ignores: &Ignores) -> Result<(), ApiError> {
+    write_atomically(&root.join(IGNORE_FILE), &ignores.to_text())?;
+    let git = Git::new(root).with_config(ctx.app.git_config());
+    // `check-ignore` không chạy được khi git bị buộc hiểu đường dẫn theo nghĩa đen, nên hỏi qua
+    // danh sách file bị bỏ qua.
+    let ignored = [
+        "ls-files",
+        "--others",
+        "--ignored",
+        "--exclude-standard",
+        "--",
+    ];
+    let is_hidden = Git::repo_of(root).is_some()
+        && git
+            .run(&[&ignored[..], &[IGNORE_FILE]].concat(), Limit::default())
+            .is_ok_and(|listed| !listed.is_empty());
+    if is_hidden {
+        let path = root.join(".gitignore");
+        let mut text = fs::read_to_string(&path).unwrap_or_default();
+        if !text.is_empty() && !text.ends_with('\n') {
+            text.push('\n');
+        }
+        text.push_str(&format!("!{IGNORE_FILE}\n"));
+        write_atomically(&path, &text)?;
+    }
+    Ok(())
 }
 
 /// Chỉ ra một chỗ tìm được mà không cần nhắc lại giá trị.
@@ -70,7 +101,7 @@ pub(super) async fn ignore(ctx: Ctx, params: IgnoreParams) -> Result<(), ApiErro
         ignores.add(spot.value(), &spot.place(&place.item), &reason);
         keys.push(spot.key(&salt, &workspace, &place.item));
     }
-    write_atomically(&root.join(IGNORE_FILE), &ignores.to_text())?;
+    write(&ctx, &root, &ignores)?;
     ctx.db().set_scan_ignored(&workspace, &keys, true)?;
     ctx.emit(AppEvent::ScanChanged);
     Ok(())

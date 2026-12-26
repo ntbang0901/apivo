@@ -580,3 +580,77 @@ async fn a_value_still_written_somewhere_is_not_called_stored() {
         .await;
     assert_eq!(places[0]["pointer"], "/checks/0/value");
 }
+
+#[tokio::test]
+async fn what_is_about_to_be_committed_is_checked_first() {
+    let kit = crate::git::Kit::new().await;
+    let (collection, item) = kit.committed().await;
+    let root = kit.bench.root();
+    // Repo do những bản trước khởi tạo bỏ qua mọi file `.s1post-*`.
+    std::fs::write(root.join(".gitignore"), ".s1post-*\n").unwrap();
+    kit.change(&item, |doc| {
+        doc["headers"] = json!([{ "name": "Authorization", "value": format!("token {}", key()) }]);
+    })
+    .await;
+    let mut other = with_key("Không chọn");
+    other["url"] = json!("https://b.vn");
+    kit.bench.add(Some(&collection), other).await;
+
+    let found = kit
+        .bench
+        .call("scan.commit", json!({ "keys": [item] }))
+        .await;
+    assert!(!found.to_string().contains(&key()));
+    let findings = found["findings"].as_array().unwrap();
+    assert_eq!(findings.len(), 1, "{findings:?}");
+    assert_eq!(findings[0]["item"], item.as_str());
+    assert_eq!(found["names"][&item], "Tạo đơn 🛒");
+
+    let params = json!({ "items": [{ "id": item }], "places": [at(&item, "/headers/0/value", 6)] });
+    kit.bench.call("scan.ignore", params).await;
+    let found = kit
+        .bench
+        .call("scan.commit", json!({ "keys": [item] }))
+        .await;
+    assert_eq!(found["findings"], json!([]));
+    let ignore = std::fs::read_to_string(root.join(".gitignore")).unwrap();
+    assert!(ignore.ends_with("!.s1post-scan\n"), "{ignore}");
+    let status = kit.status().await;
+    let listed = status["changes"].as_array().unwrap();
+    let file = listed
+        .iter()
+        .find(|one| one["key"] == ".s1post-scan")
+        .unwrap();
+    assert_eq!(file["own"], true);
+}
+
+#[tokio::test]
+async fn a_file_that_is_not_an_item_is_checked_as_text() {
+    let kit = crate::git::Kit::new().await;
+    kit.committed().await;
+    std::fs::write(
+        kit.bench.root().join("ghi-chu.txt"),
+        format!("khóa: {}\n", key()),
+    )
+    .unwrap();
+    let found = kit
+        .bench
+        .call("scan.commit", json!({ "keys": ["ghi-chu.txt"] }))
+        .await;
+    assert_eq!(
+        (
+            &found["findings"][0]["item"],
+            &found["findings"][0]["pointer"]
+        ),
+        (&json!("ghi-chu.txt"), &json!(""))
+    );
+    assert!(!found.to_string().contains(&key()));
+    kit.bench
+        .call("scan.setMode", json!({ "mode": "off" }))
+        .await;
+    let found = kit
+        .bench
+        .call("scan.commit", json!({ "keys": ["ghi-chu.txt"] }))
+        .await;
+    assert_eq!(found["findings"], json!([]));
+}

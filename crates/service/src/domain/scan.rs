@@ -28,6 +28,7 @@ pub(crate) fn routes() -> Vec<Route> {
         Route::new("scan.settings", settings::read),
         Route::new("scan.setMode", settings::set_mode),
         Route::new("scan.check", check::check),
+        Route::new("scan.commit", check::commit),
         Route::new("scan.ignore", ignore::ignore),
         Route::new("scan.move", fix::keep),
         Route::new("scan.undo", undo::undo),
@@ -63,6 +64,7 @@ async fn docs(ctx: &Ctx, items: Vec<ScanItem>) -> Result<Vec<(String, Doc)>, Api
                 files
                     .get(&item.id)
                     .ok()
+                    .filter(|entry| entry.problem.is_none())
                     .map(|entry| entry.doc.as_ref().clone())
             };
             let doc = item.doc.or_else(saved)?;

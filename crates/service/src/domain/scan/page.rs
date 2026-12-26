@@ -4,7 +4,7 @@ use std::{fs, path::Path, sync::atomic::Ordering};
 
 use s1post_local::{ScanPlaceRow, ScanSeen, ScanValueRow, WorkspaceRow};
 use s1post_scan::{Confidence, Context, IGNORE_FILE, Ignores, Scanner, manage_page, walk};
-use s1post_store::{Doc, GLOBALS, StoreError, Workspace, write_atomically};
+use s1post_store::{Doc, GLOBALS, StoreError, Workspace};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -527,7 +527,7 @@ async fn relist(ctx: &Ctx, keys: &[String], reason: Option<&str>) -> Result<(), 
         }
         // Không có gì để bỏ ra thì không tạo file mới trong workspace.
         if reason.is_some() || root.join(IGNORE_FILE).exists() {
-            write_atomically(&root.join(IGNORE_FILE), &ignores.to_text())?;
+            ignore::write(&there, &root, &ignores)?;
         }
         ctx.db().set_scan_ignored(&id, &touched, reason.is_some())?;
     }
