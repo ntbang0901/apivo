@@ -27,7 +27,6 @@ export const english: Dictionary = {
   'Tìm nơi dùng': 'Find uses',
   'Chưa có giá trị': 'No value yet',
   'Tạo biến từ chữ đang chọn': 'Create a variable from the selection',
-  'Tạo biến từ chỗ này…': 'Create a variable from this…',
   'Mã hóa URL': 'URL-encode',
   'Giải mã URL': 'URL-decode',
   'Mã hóa Base64': 'Base64-encode',

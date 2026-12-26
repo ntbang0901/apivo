@@ -414,4 +414,15 @@ export const english: Dictionary = {
   'Ghim môi trường': 'Pin an environment',
   'Tên collection': 'Collection name',
   'Tạo collection': 'Create collection',
+  'Chưa lấy được từ két': "Couldn't take it from the vault",
+  'Đã bỏ giá trị riêng của “{name}” để lấy từ két':
+    'Removed the local value of “{name}” to use the vault instead',
+  'Từ két: {name}': 'From the vault: {name}',
+  'Thôi lấy từ két': 'Stop using the vault',
+  'Lấy từ két': 'Take from the vault',
+  'Cất giá trị đang gõ vào két…': 'Move the typed value to the vault…',
+  'Chọn từ két': 'Choose from the vault',
+  'Giá trị trong két:': 'Value in the vault:',
+  'Cất vào két': 'Move to the vault',
+  'Chưa đổi được danh sách máy': "Couldn't change the host list",
 };

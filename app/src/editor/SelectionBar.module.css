@@ -1,0 +1,25 @@
+.bar {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+}
+
+.action {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: var(--control-sm);
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text);
+  font-family: var(--font);
+  font-size: var(--text-sm);
+}
+
+.action:hover,
+.action:focus-visible {
+  background: var(--accent-soft);
+  color: var(--accent);
+}

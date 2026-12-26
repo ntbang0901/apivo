@@ -55,7 +55,8 @@ import { indentOf } from './indent';
 import { type CodeLanguage, loadLanguage, readyLanguage } from './languages';
 import { phrases } from './phrases';
 import { ItemContext, useReveal } from './place';
-import { literalAround, readsVariable } from './scriptValue';
+import { readInstead } from './scriptValue';
+import { selectionTooltip } from './selectionTooltip';
 import { editorTheme } from './theme';
 import { useSelectionMenu } from './useSelectionMenu';
 import { useVariableCard } from './useVariableCard';
@@ -135,9 +136,9 @@ export function CodeEditor(props: Props) {
     const replace = (text: string) => put(range().from, range().to, text);
     // Script không thay `{{biến}}`, nên cả chuỗi phải đổi thành một lời gọi.
     const useInScript = (name: string) => {
-      const literal = literalAround(now.state.doc.toString(), range().from, range().to);
-      if (literal) put(literal.from, literal.to, readsVariable(name));
-      return literal !== null;
+      const change = readInstead(now.state, range().from, range().to, name);
+      if (change) put(change.from, change.to, change.insert);
+      return change !== null;
     };
     const use = variables
       ? (name: string) => {
@@ -159,6 +160,8 @@ export function CodeEditor(props: Props) {
     };
   };
   const { openMenu, menu } = useSelectionMenu(read);
+  const latestRead = useRef(read);
+  latestRead.current = read;
 
   // Dựng một lần. Những gì đổi sau đó được đưa vào qua các hiệu ứng phía dưới.
   // biome-ignore lint/correctness/useExhaustiveDependencies: giá trị mới nhất đọc qua `latest`
@@ -223,6 +226,7 @@ export function CodeEditor(props: Props) {
     view.current?.dispatch({
       effects: variableSupport.reconfigure([
         variables ? variableMarks(variables) : [],
+        variables && latest.current.onChange ? selectionTooltip(() => latestRead.current()) : [],
         autocompletion(override.length ? { override, icons: false } : { icons: false }),
       ]),
     });

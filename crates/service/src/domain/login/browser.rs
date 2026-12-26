@@ -8,7 +8,7 @@ use tokio::{
     time::sleep,
 };
 
-use super::{Attempt, LoginState, LoginStep, LoginView, Refusal, Returned, listen, port};
+use super::{Attempt, LoginState, LoginStep, LoginView, Refusal, Returned, listen, port, refused};
 use crate::ApiError;
 
 /// Người dùng đóng tab trình duyệt thì không ai báo cho app biết, nên phải tự thôi chờ.
@@ -31,6 +31,8 @@ impl Attempt {
         };
         let port = door.as_ref().map_or(0, |(door, _)| door.port);
         let authorization = Authorization::new(&config, redirect.uri(port)).map_err(invalid)?;
+        let checked = self.prepared.desk.check_page(&authorization.url);
+        checked.map_err(refused)?;
         let view = LoginView {
             step: Some(LoginStep::Browser {
                 url: authorization.url.clone(),

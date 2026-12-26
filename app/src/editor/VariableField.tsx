@@ -15,6 +15,7 @@ import { type Flaw, hiddenFlaw } from './flaws';
 import { type FocusedText, fieldBefore, focusText } from './focused';
 import { ItemContext, useRevealText } from './place';
 import { replaceText } from './replaceText';
+import { useSelectionBar } from './SelectionBar';
 import { type Offer, SuggestionRow, Suggestions } from './Suggestions';
 import { type Suggestion, suggestionsAt } from './suggest';
 import { pieceAt, splitTemplate, typingName, variableState } from './template';
@@ -140,6 +141,12 @@ export function VariableField({
   const keyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if (event.nativeEvent.isComposing) return;
     if (open && navigate(event)) return;
+    if (bar && event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      hide();
+      return;
+    }
     // Alt+Enter mở thẻ của biến; bấm lệch ra ngoài biến thì không được thành gửi request.
     if (event.key === 'Enter' && !event.altKey && !(multiline && event.shiftKey)) {
       event.preventDefault();
@@ -198,6 +205,7 @@ export function VariableField({
     };
   };
   const { openMenu, menu } = useSelectionMenu(read);
+  const { look, hide, bar } = useSelectionBar(read, () => field.current?.getBoundingClientRect());
 
   const lines = multiline ? Math.min(MOST_ROWS, value.split('\n').length) : 1;
   return (
@@ -263,7 +271,11 @@ export function VariableField({
           const text = read();
           if (text) focusText(text);
         }}
-        onBlur={close}
+        onSelect={look}
+        onBlur={({ relatedTarget }) => {
+          close();
+          if (!field.current?.contains(relatedTarget)) hide();
+        }}
         onContextMenu={openMenu}
         onMouseMove={hover}
       />
@@ -278,6 +290,7 @@ export function VariableField({
           onPick={pick}
         />
       )}
+      {!open && bar}
       {card}
       {menu}
     </div>

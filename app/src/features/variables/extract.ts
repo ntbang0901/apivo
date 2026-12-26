@@ -1,4 +1,5 @@
 import type { FocusedText } from '@/editor/focused';
+import { putBack } from '@/editor/textActions';
 import { t } from '@/i18n';
 import { docOf, editDoc, type OpenDoc, rewrite } from '@/state/docs';
 import { toast } from '@/ui/toast';
@@ -22,7 +23,7 @@ export async function extract(field: FocusedText): Promise<void> {
   if (!saved) return;
   const before = item !== null && saved.all ? docOf(item) : undefined;
   // Chỗ đang chọn có thể chỉ là một phần của giá trị dài hơn, nên nó được thay riêng.
-  const isUsed = field.use?.(saved.name);
+  const isUsed = putBack(field, value, saved.name);
   if (isUsed === false) {
     toast(t('Script được giữ nguyên'), {
       kind: 'warn',

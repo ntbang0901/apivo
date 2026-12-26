@@ -13,11 +13,12 @@ mod state;
 mod tokens;
 mod trash;
 mod values;
+mod vault;
 mod workspaces;
 
 use std::{
     path::Path,
-    sync::{Mutex, MutexGuard, PoisonError},
+    sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError},
     time::{Duration, SystemTime, UNIX_EPOCH},
 };
 
@@ -32,16 +33,24 @@ pub use seal::{FileKey, Key, KeyError, KeySource};
 pub use secrets::{SecretInfo, SecretRow};
 pub use tokens::TokenRow;
 pub use trash::TrashEntry;
+pub use vault::{
+    NewVaultItem, VaultChange, VaultGrant, VaultItem, VaultKeyState, check_vault_name,
+    new_recovery_code, open_with, seal_with, vault_name,
+};
 pub use workspaces::{LocalData, WorkspaceRow};
 
+/// Tên file trong thư mục dữ liệu của app.
+pub const DATABASE: &str = "s1post.db";
+
 /// Mỗi phần tử đưa dữ liệu lên thêm một phiên bản. Chỉ thêm vào cuối, không sửa cái đã phát hành.
-const MIGRATIONS: [&str; 6] = [
+const MIGRATIONS: [&str; 7] = [
     include_str!("schema/1.sql"),
     include_str!("schema/2.sql"),
     include_str!("schema/3.sql"),
     include_str!("schema/4.sql"),
     include_str!("schema/5.sql"),
     include_str!("schema/6.sql"),
+    include_str!("schema/7.sql"),
 ];
 
 #[derive(Debug, thiserror::Error)]
@@ -54,25 +63,49 @@ pub enum DbError {
     Newer,
     #[error("không giải mã được giá trị bí mật đã lưu")]
     Unsealable,
+    #[error("két đã có mục tên \"{0}\"")]
+    NameTaken(String),
+    #[error("mục này không còn trong két")]
+    NoVaultItem,
     #[error(transparent)]
     Key(#[from] KeyError),
 }
 
 pub struct Db {
     connection: Mutex<Connection>,
+    key_source: Arc<dyn KeySource>,
+    key: OnceLock<Key>,
 }
 
 impl Db {
+    /// Khóa nằm trong file cạnh cơ sở dữ liệu, tên là `key`.
     pub fn open(path: &Path) -> Result<Self, DbError> {
-        Self::prepare(Connection::open(path)?)
+        Self::open_with(path, Arc::new(FileKey(path.with_file_name("key"))))
+    }
+
+    pub fn open_with(path: &Path, key: Arc<dyn KeySource>) -> Result<Self, DbError> {
+        let db = Self::prepare(Connection::open(path)?, key)?;
+        // Lần trước app đã tắt trong lúc còn hoàn tác được.
+        db.purge_history(i64::MAX)?;
+        db.purge_vault()?;
+        db.seal_old_values()?;
+        Ok(db)
+    }
+
+    /// Mở cạnh một app có thể đang chạy: không xóa hẳn những gì người dùng còn hoàn tác được ở đó.
+    pub fn open_beside(path: &Path, key: Arc<dyn KeySource>) -> Result<Self, DbError> {
+        Self::prepare(Connection::open(path)?, key)
     }
 
     /// Mất khi đóng app, dùng cho test.
     pub fn in_memory() -> Result<Self, DbError> {
-        Self::prepare(Connection::open_in_memory()?)
+        Self::prepare(Connection::open_in_memory()?, Arc::new(Key::random()?))
     }
 
-    fn prepare(mut connection: Connection) -> Result<Self, DbError> {
+    fn prepare(
+        mut connection: Connection,
+        key_source: Arc<dyn KeySource>,
+    ) -> Result<Self, DbError> {
         // WAL để cửa sổ đang đọc lịch sử không chặn lần gửi đang ghi.
         connection.pragma_update(None, "journal_mode", "wal")?;
         connection.pragma_update(None, "synchronous", "normal")?;
@@ -91,12 +124,28 @@ impl Db {
         }
         change.pragma_update(None, "user_version", MIGRATIONS.len() as u32)?;
         change.commit()?;
-        let db = Self {
+        Ok(Self {
             connection: Mutex::new(connection),
-        };
-        // Lần trước app đã tắt trong lúc còn hoàn tác được.
-        db.purge_history(i64::MAX)?;
-        Ok(db)
+            key_source,
+            key: OnceLock::new(),
+        })
+    }
+
+    /// Khóa chỉ được hỏi khi thật sự cần, vì hệ điều hành có thể hiện hộp thoại xin phép.
+    pub fn key(&self) -> Result<&Key, DbError> {
+        if let Some(key) = self.key.get() {
+            return Ok(key);
+        }
+        let key = self.key_source.key()?;
+        Ok(self.key.get_or_init(|| key))
+    }
+
+    /// Chép nhật ký ghi vào file chính rồi làm rỗng nó, vì bản cũ của dòng vừa đổi còn nằm trong đó.
+    fn flush(&self) -> Result<(), DbError> {
+        // Trả về một dòng báo có bận hay không. Bận thì lần sau làm tiếp.
+        self.lock()
+            .query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |_| Ok(()))?;
+        Ok(())
     }
 
     fn lock(&self) -> MutexGuard<'_, Connection> {

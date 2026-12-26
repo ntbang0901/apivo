@@ -5,6 +5,8 @@ use s1post_runner::{LOGIN_NEEDED, NO_KEYS, NO_TOKEN, Redactor};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
+use crate::domain::vault;
+
 /// Loại lỗi, để giao diện biết nên đưa ra nút nào.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
@@ -40,6 +42,10 @@ pub enum FailureKind {
     LoginNeeded,
     /// Lấy hoặc làm mới token bị hỏng.
     Token,
+    /// Giá trị trong két không được phép tới máy này, xem `Failure::barred`.
+    VaultHost,
+    /// Két đang khóa và người dùng không mở.
+    VaultLocked,
     #[default]
     Other,
 }
@@ -53,6 +59,32 @@ pub struct Failure {
     pub message: String,
     /// Người dùng nên thử gì.
     pub hint: Option<String>,
+    pub barred: Option<BarredView>,
+}
+
+/// Một mục trong két bị chặn lại vì máy nhận không có trong danh sách được phép của nó.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(default)]
+pub struct BarredView {
+    /// Tên mục trong két.
+    pub name: String,
+    /// Kèm cổng khi khác cổng mặc định.
+    pub host: String,
+    /// Server chuyển hướng sang máy đó, chứ không phải request được gửi thẳng tới.
+    pub redirected: bool,
+}
+
+impl BarredView {
+    pub fn of(error: &SendError) -> Option<Self> {
+        let HttpError::Barred(barred) = &error.error else {
+            return None;
+        };
+        Some(Self {
+            name: barred.secret.clone(),
+            host: barred.host.clone(),
+            redirected: barred.redirected,
+        })
+    }
 }
 
 impl Failure {
@@ -63,6 +95,7 @@ impl Failure {
             code: error.error.code().into(),
             message: redactor.text(&error.error.to_string()).into_owned(),
             hint: hint(kind, &error.error).map(str::to_owned),
+            barred: BarredView::of(error),
         }
     }
 
@@ -82,7 +115,15 @@ impl Failure {
                 }
                 _ => None,
             },
+            barred: None,
         }
+    }
+
+    /// Không lấy được token vì nơi cấp token không có trong danh sách của mục này.
+    pub fn bar(&mut self, barred: BarredView) {
+        self.kind = FailureKind::VaultHost;
+        self.barred = Some(barred);
+        self.hint = None;
     }
 
     /// File chứng chỉ trong Cài đặt bị hỏng thì mọi request đều không gửi được.
@@ -92,6 +133,7 @@ impl Failure {
             code: "NOT_SENT".into(),
             message: reason,
             hint: Some("Sửa lại đường dẫn hoặc mật khẩu của file ở trang Chứng chỉ.".into()),
+            barred: None,
         }
     }
 }
@@ -127,6 +169,7 @@ fn kind(error: &HttpError) -> FailureKind {
             }
             _ => FailureKind::Invalid,
         },
+        HttpError::Barred(_) => FailureKind::VaultHost,
         HttpError::File { .. } => FailureKind::File,
         HttpError::Io(_) => FailureKind::Other,
     }
@@ -134,8 +177,10 @@ fn kind(error: &HttpError) -> FailureKind {
 
 /// Engine chỉ trả về câu chữ khi request chưa được gửi, nên phải nhận ra loại lỗi từ câu đó.
 fn kind_of_reason(reason: &str) -> FailureKind {
-    // Hỏi trước, vì lý do có thể kèm chữ của nhà cung cấp.
-    if reason.starts_with(LOGIN_NEEDED) {
+    // Hỏi trước, vì lý do có thể kèm chữ của nhà cung cấp, và két có thể khóa ở giữa bước đăng nhập.
+    if reason.contains(vault::LOCKED) {
+        FailureKind::VaultLocked
+    } else if reason.starts_with(LOGIN_NEEDED) {
         FailureKind::LoginNeeded
     } else if reason.starts_with(NO_TOKEN) || reason.starts_with(NO_KEYS) {
         FailureKind::Token

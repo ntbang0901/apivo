@@ -33,4 +33,6 @@ pub use config::{
     CertSource, ClientCert, ClientConfig, ProxyConfig, ProxyKind, ProxyRule, ResolveOverride,
 };
 pub use error::{HttpError, SendError};
-pub use options::{ConnectionUse, Observer, Progress, SendOptions, TlsVersion, VersionChoice};
+pub use options::{
+    Barred, ConnectionUse, Guard, Observer, Progress, SendOptions, TlsVersion, VersionChoice,
+};

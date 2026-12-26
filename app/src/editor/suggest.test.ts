@@ -12,6 +12,7 @@ const variable = (name: string, scopeName: string, extra: Partial<VisibleVariabl
     scopeName,
     shadowed: false,
     empty: false,
+    fromVault: null,
     ...extra,
   }) satisfies VisibleVariable;
 

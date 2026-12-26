@@ -554,7 +554,10 @@ async fn a_preview_also_gives_the_request_before_signing() {
     let mut options = options(&server);
     options.preview = true;
     let ran = run_with(config(), collection(&[item]), options).await;
-    let ItemOutcome::Preview { request, unsigned } = &ran.reports()[0].outcome else {
+    let ItemOutcome::Preview {
+        request, unsigned, ..
+    } = &ran.reports()[0].outcome
+    else {
         panic!("{:?}", ran.reports()[0].outcome);
     };
     assert_eq!(

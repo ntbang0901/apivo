@@ -12,6 +12,7 @@ const variable = (name: string, extra: Partial<VisibleVariable> = {}): VisibleVa
   scopeName: 'Dev',
   shadowed: false,
   empty: false,
+  fromVault: null,
   ...extra,
 });
 
@@ -53,6 +54,13 @@ describe('variableState', () => {
     expect(nameToEdit('host | hmacSha256(khóa)', list)).toBe('khóa');
     expect(nameToEdit('?Mã OTP', list)).toBeNull();
     expect(nameToEdit('$guid', list)).toBeNull();
+  });
+
+  it('nhận ra mục trong két dù gõ thừa dấu cách hay dấu tiếng Việt rời', () => {
+    const list = [variable('vault:khóa', { secret: true, value: null })];
+    expect(variableState('vault: khóa', list)).toBe('secret');
+    expect(variableState('vault:khóa'.normalize('NFD'), list)).toBe('secret');
+    expect(variableState('vault:khác', list)).toBe('unknown');
   });
 
   it('dùng biến ở nơi được ưu tiên hơn', () => {

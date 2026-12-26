@@ -125,6 +125,21 @@ async fn missing_variables_are_listed_by_name() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn missing_vault_items_are_listed_by_name() {
+    let server = Server::start();
+    let bench = Bench::new().await;
+    let headers = json!({ "headers": [
+        { "name": "X-A", "value": "{{vault:Khóa, bản cũ}}" },
+        { "name": "X-B", "value": "{{vault:Khóa mới}}" },
+    ] });
+    let report = bench
+        .send(json!({ "doc": draft(server.url("/"), headers) }))
+        .await;
+    let expected = json!(["vault:Khóa, bản cũ", "vault:Khóa mới"]);
+    assert_eq!(report["missingVariables"], expected);
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn a_failed_test_points_at_its_script() {
     let server = Server::start();
     let bench = Bench::new().await;

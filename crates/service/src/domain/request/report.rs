@@ -13,7 +13,7 @@ use ts_rs::TS;
 
 use super::{
     certificate::{CertificateView, chain},
-    failure::Failure,
+    failure::{BarredView, Failure},
     owner::{self, Owners},
 };
 use crate::domain::response::kind::ContentKind;
@@ -54,6 +54,8 @@ pub struct SendReport {
     /// Tên các biến có trong request mà chưa nơi nào khai báo.
     pub missing_variables: Vec<String>,
     pub visualizer: Option<VisualizerView>,
+    /// Những lần giá trị trong két bị giữ lại, kể cả với request do script gửi.
+    pub barred: Vec<BarredView>,
     /// Mili giây từ lúc gửi tới lúc nhận xong, không tính thời gian chạy script.
     pub elapsed: f64,
     /// Environment đang chọn lúc gửi, chỉ ghi trong lịch sử.
@@ -90,6 +92,12 @@ impl Pair {
             };
             shown != header.value
         })
+    }
+
+    /// Bỏ hẳn giá trị lấy từ két. Các hàm cùng tên bên dưới cũng vậy.
+    pub fn without(mut self, vaulted: &Redactor) -> Self {
+        self.value = vaulted.known(&self.value).into_owned();
+        self
     }
 
     fn list(headers: &Headers, is_secret: impl Fn(&Header) -> bool) -> Vec<Self> {
@@ -329,9 +337,16 @@ impl SendReport {
                 report.response = Some(ResponseView::of(exchange, redactor));
             }
             ItemOutcome::Failed(error) => {
-                report.state = SendState::Failed;
+                let failure = Failure::of(error, redactor);
+                // Bị giữ lại trước khi ra khỏi máy, khác với bị chặn lúc server chuyển hướng.
+                let is_held = failure.barred.as_ref().is_some_and(|at| !at.redirected);
+                report.state = if is_held {
+                    SendState::NotSent
+                } else {
+                    SendState::Failed
+                };
                 report.elapsed = error.hops.iter().map(|hop| millis(hop.timings.total)).sum();
-                report.error = Some(Failure::of(error, redactor));
+                report.error = Some(failure);
             }
             ItemOutcome::NotSent(reason) => {
                 report.state = SendState::NotSent;
@@ -341,13 +356,44 @@ impl SendReport {
         }
         report
     }
+
+    /// Các câu chữ trong báo cáo đã được che từ lúc dựng, còn lại là những chỗ mang giá trị thô.
+    pub fn without(mut self, vaulted: &Redactor) -> Self {
+        let clean = |pairs: Vec<Pair>| {
+            pairs
+                .into_iter()
+                .map(|pair| pair.without(vaulted))
+                .collect()
+        };
+        self.hops = self
+            .hops
+            .into_iter()
+            .map(|hop| hop.without(vaulted))
+            .collect();
+        self.response = self.response.map(|response| ResponseView {
+            headers: clean(response.headers),
+            trailers: clean(response.trailers),
+            ..response
+        });
+        self.visualizer = self.visualizer.map(|view| VisualizerView {
+            template: vaulted.known(&view.template).into_owned(),
+            data: vaulted.known_value(view.data),
+            options: vaulted.known_value(view.options),
+        });
+        self
+    }
 }
 
 /// Engine chỉ báo biến thiếu bằng một lời nhắc, nên phải đọc lại tên từ đó.
 fn missing_variables(warnings: &[String]) -> Vec<String> {
     let names = |warning: &String| {
-        let list = warning.strip_prefix("biến chưa khai báo: ")?;
-        Some(list.split(", ").map(str::to_owned).collect::<Vec<_>>())
+        if let Some(list) = warning.strip_prefix("biến chưa khai báo: ") {
+            return Some(list.split(", ").map(str::to_owned).collect());
+        }
+        // Tên mục trong két có thể có dấu phẩy, nên tách ở đầu của từng chỗ `vault:tên`.
+        let list = warning.strip_prefix("két không có mục dùng được cho: vault:")?;
+        let names = list.split(", vault:").map(|name| format!("vault:{name}"));
+        Some(names.collect::<Vec<_>>())
     };
     warnings.iter().filter_map(names).flatten().collect()
 }
@@ -424,6 +470,25 @@ impl HopView {
                 .collect(),
         }
     }
+
+    pub fn without(mut self, vaulted: &Redactor) -> Self {
+        let clean = |pairs: Vec<Pair>| {
+            pairs
+                .into_iter()
+                .map(|pair| pair.without(vaulted))
+                .collect()
+        };
+        self.url = vaulted.known(&self.url).into_owned();
+        self.masked_url = self.masked_url.filter(|masked| *masked != self.url);
+        self.headers = clean(self.headers);
+        self.body = self.body.without(vaulted);
+        self.response = self.response.map(|response| HopResponse {
+            headers: clean(response.headers),
+            body: response.body.without(vaulted),
+            ..response
+        });
+        self
+    }
 }
 
 impl BodyPreview {
@@ -461,6 +526,14 @@ impl BodyPreview {
             bytes: total,
             truncated,
         }
+    }
+
+    pub fn without(mut self, vaulted: &Redactor) -> Self {
+        self.text = self.text.map(|text| vaulted.known(&text).into_owned());
+        self.masked = self
+            .masked
+            .filter(|masked| self.text.as_ref() != Some(masked));
+        self
     }
 
     fn hide(mut self, redact: impl Fn(&str) -> String) -> Self {

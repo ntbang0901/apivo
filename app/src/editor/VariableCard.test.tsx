@@ -5,6 +5,7 @@ import { blankEnvironment } from '@/state/blank';
 import { setTrial, TRIAL, trials } from '@/state/trials';
 import { chooseEnvironment } from '@/state/variables';
 import { type FakeEngine, fakeEngine } from '../../tests/engine';
+import { fakeVault, vaultItem } from '../../tests/vault';
 import { fillWorld } from '../../tests/world';
 import { VariableCard } from './VariableCard';
 
@@ -23,13 +24,13 @@ const variable = (name: string, extra: Partial<VisibleVariable> = {}): VisibleVa
   scopeName: 'Máy tôi',
   shadowed: false,
   empty: false,
+  fromVault: null,
   ...extra,
 });
 
-const show = (name: string, variables: VisibleVariable[] = []) =>
-  render(
-    <VariableCard name={name} place={document.body} variables={variables} onClose={onClose} />,
-  );
+const show = (name: string, variables: VisibleVariable[] = [], place = document.body) =>
+  render(<VariableCard name={name} place={place} variables={variables} onClose={onClose} />);
+const outside = (tag: 'span' | 'button') => document.body.appendChild(document.createElement(tag));
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -46,41 +47,38 @@ it('biến chưa khai báo: giá trị thử chỉ nằm trong bộ nhớ', () =
   fireEvent.change(input, { target: { value: '42 🎉' } });
   fireEvent.click(button('Dùng thử'));
   expect(trials()).toEqual({ 'mã đơn': '42 🎉' });
-  expect(engine.calls.filter(({ method }) => method !== 'variables.dynamic')).toEqual([
-    expect.objectContaining({ method: 'variables.functions' }),
-  ]);
+  expect(JSON.stringify(engine.calls)).not.toContain('42');
   expect(onClose).toHaveBeenCalledOnce();
 });
 
 it('đang gõ mà bấm hay Tab sang chỗ khác thì giá trị được giữ, còn Escape là bỏ', async () => {
   const typeIn = (label: string, value: string) =>
     fireEvent.change(screen.getByLabelText(label), { target: { value } });
-  const place = document.body.appendChild(document.createElement('span'));
-  const open = (name: string, variables: VisibleVariable[] = []) =>
-    render(<VariableCard name={name} place={place} variables={variables} onClose={onClose} />);
-  const outside = document.body.appendChild(document.createElement('button'));
+  const place = outside('span');
+  const open = (name: string, variables: VisibleVariable[] = []) => show(name, variables, place);
+  const elsewhere = outside('button');
 
   const first = open('mã đơn');
   typeIn('Giá trị thử', '42');
   fireEvent.keyDown(screen.getByLabelText('Giá trị thử'), { key: 'Escape' });
-  fireEvent.pointerDown(outside);
+  fireEvent.pointerDown(elsewhere);
   expect(trials()).toEqual({});
   first.unmount();
 
   const again = open('mã đơn');
   typeIn('Giá trị thử', '42');
-  fireEvent.pointerDown(outside);
+  fireEvent.pointerDown(elsewhere);
   expect(trials()).toEqual({ 'mã đơn': '42' });
   again.unmount();
 
   const third = open('mã khác');
   typeIn('Giá trị thử', '7');
-  fireEvent.focusIn(outside, { relatedTarget: screen.getByLabelText('Giá trị thử') });
+  fireEvent.focusIn(elsewhere, { relatedTarget: screen.getByLabelText('Giá trị thử') });
   expect(trials()).toEqual({ 'mã đơn': '42', 'mã khác': '7' });
   third.unmount();
 
   const second = open('host', [variable('host')]);
-  fireEvent.pointerDown(outside);
+  fireEvent.pointerDown(elsewhere);
   expect(engine.paramsOf('variables.set')).toEqual([]);
   second.unmount();
 
@@ -120,4 +118,28 @@ it('biến nằm trong một hàm thì sửa đúng biến còn thiếu', () => 
   expect(screen.getByText('khóa')).toBeInTheDocument();
   expect(screen.getByText('Rồi đưa qua: hmacSha256(khóa)')).toBeInTheDocument();
   expect(screen.getByLabelText('Giá trị thử')).toBeInTheDocument();
+});
+
+it('mục của két nằm trong một hàm: điền ngay ở đây, bấm sang chỗ khác vẫn được cất', async () => {
+  const vault = fakeVault([vaultItem('khóa', { hasValue: false })]);
+  show('token | hmacSha256(vault: khóa)', [variable('token')], outside('span'));
+  expect(screen.getByText('Chưa có giá trị trong két')).toBeInTheDocument();
+  expect(screen.getByText('Rồi đưa qua: hmacSha256(vault: khóa)')).toBeInTheDocument();
+  // Két có trang riêng để đổi tên và xem nơi dùng.
+  expect(screen.queryByRole('button', { name: 'Đổi tên…', hidden })).toBeNull();
+  fireEvent.change(screen.getByLabelText('Giá trị trong két'), { target: { value: 'k-1' } });
+  fireEvent.pointerDown(outside('button'));
+  await vi.waitFor(() =>
+    expect(vault.paramsOf('vault.setValue')).toEqual([{ id: 'id khóa', value: 'k-1' }]),
+  );
+  expect(onClose).toHaveBeenCalledOnce();
+});
+
+it('biến của môi trường lấy giá trị từ két thì nói rõ mục nào', () => {
+  fakeVault([vaultItem('Khóa thanh toán')]);
+  show('khóa', [variable('khóa', { secret: true, value: null, fromVault: 'Khóa thanh toán' })]);
+  expect(screen.getByText('Lấy từ mục “Khóa thanh toán” trong két')).toBeInTheDocument();
+  expect(screen.getByText('Máy tôi')).toBeInTheDocument();
+  expect(screen.getByLabelText('Giá trị trong két')).toBeInTheDocument();
+  expect(screen.queryByText('Chỉ đổi trên máy này, file chung giữ nguyên.')).toBeNull();
 });

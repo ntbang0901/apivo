@@ -60,6 +60,7 @@ describe('tên biến mà một request dùng', () => {
       scope: 'globals',
       scopeName: '',
       shadowed: false,
+      fromVault: null,
       empty: false,
     });
     const variables = [variable('host', '{{cổng}}{{nhánh}}'), variable('cổng', '{{host}}')];

@@ -5,13 +5,16 @@ import { t } from '@/i18n';
 import { useMemory } from '@/state/memory';
 import { openItem } from '@/state/tabs';
 import { useTree } from '@/state/tree';
+import { Button } from '@/ui/Button';
 import { copyText } from '@/ui/copy';
 import { ContextMenu } from '@/ui/Menu';
-import { EmptyState } from '@/ui/Notice';
+import { Banner, EmptyState } from '@/ui/Notice';
+import { ShowSecrets } from '../parts/Masked';
 import { ConsoleBar } from './ConsoleBar';
 import styles from './ConsoleView.module.css';
 import { EntryRow } from './EntryRow';
 import { type Filter, isShown, linesOf, textOf } from './entries';
+import { showSecrets, useUnmasked } from './masking';
 import { sourceOf } from './source';
 import { useConsole } from './state';
 
@@ -27,6 +30,7 @@ export function ConsoleView() {
   // Đổi tên hay xóa request thì tên và nút mở ở từng dòng phải đổi theo.
   useTree((state) => state.nodes);
   const [timed, setTimed] = useMemory('console time', true, 'app');
+  const unmasked = useUnmasked();
   const box = useRef<HTMLDivElement>(null);
   const atEnd = useRef(true);
   const shown = useMemo(
@@ -63,6 +67,20 @@ export function ConsoleView() {
         shown={shown}
         isEmpty={!entries.length}
       />
+      {unmasked && (
+        <Banner
+          kind="warn"
+          actions={
+            <Button size="sm" onClick={() => void showSecrets(false)}>
+              {t('Che lại')}
+            </Button>
+          }
+        >
+          {t(
+            'Console đang hiện giá trị bí mật. Giá trị lấy từ két thì chỉ hiện ở những lần gửi sau khi bật. Mở lại app là che như cũ.',
+          )}
+        </Banner>
+      )}
       {shown.length === 0 && (
         <EmptyState
           icon={Logs}
@@ -118,13 +136,15 @@ export function ConsoleView() {
                     className={styles.place}
                     style={{ transform: `translateY(${start}px)` }}
                   >
-                    <EntryRow
-                      line={line}
-                      timed={timed}
-                      open={open.has(line.entry.id)}
-                      onToggle={() => toggle(line.entry.id)}
-                      onOpenSource={source ? () => openItem(source.id) : undefined}
-                    />
+                    <ShowSecrets value={unmasked}>
+                      <EntryRow
+                        line={line}
+                        timed={timed}
+                        open={open.has(line.entry.id)}
+                        onToggle={() => toggle(line.entry.id)}
+                        onOpenSource={source ? () => openItem(source.id) : undefined}
+                      />
+                    </ShowSecrets>
                   </div>
                 )
               );

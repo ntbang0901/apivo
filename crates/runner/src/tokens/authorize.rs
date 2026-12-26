@@ -4,7 +4,7 @@ use std::{pin::Pin, sync::Arc};
 
 use s1post_core::{Auth, Scopes};
 use s1post_http::SendOptions;
-use s1post_oauth::{Config, Jwt, KIND as OAUTH2, Token};
+use s1post_oauth::{Config, KIND as OAUTH2, Token};
 
 use super::{
     Desk, TokenError, TokenInfo, Want,
@@ -12,6 +12,7 @@ use super::{
     desk::{is_enough, login_needed},
     login_request::{KIND as LOGIN_REQUEST, LoginRequest},
     moment::now,
+    params::usable_paste,
 };
 use crate::{
     event::ItemOutcome,
@@ -19,6 +20,7 @@ use crate::{
     plan::{ItemInfo, Step},
     saved::Errand,
     session::Session,
+    vault::LoginSecrets,
 };
 
 /// Xác thực đã có đủ giá trị để ký.
@@ -31,8 +33,10 @@ pub(crate) struct Authorized {
 
 /// Token vừa gắn vào request và cách lấy cái khác.
 pub(crate) struct Lease {
-    auth: Auth,
+    pub auth: Auth,
     sent: String,
+    /// Token dán sẵn. Cách xin token nằm cạnh nó chưa được kiểm, nên có thể còn thiếu giá trị.
+    pub pasted: bool,
 }
 
 /// Request đang cần token.
@@ -42,15 +46,18 @@ pub(crate) struct Caller<'a> {
     pub options: &'a SendOptions,
     /// Xác thực nhận từ cấp cha chứ không phải của riêng request.
     pub inherits: bool,
+    pub secrets: &'a LoginSecrets,
 }
 
 impl Session {
-    pub fn desk(&self, options: &SendOptions, item: &Arc<ItemInfo>) -> Desk {
+    fn desk(&self, caller: &Caller<'_>) -> Desk {
         Desk::new(
             &self.tools,
-            options.clone(),
+            caller.options.clone(),
             self.listener.clone(),
-            item.clone(),
+            caller.item.clone(),
+            self.released.clone(),
+            caller.secrets.items.clone(),
         )
     }
 
@@ -75,6 +82,7 @@ impl Session {
                         lease: (config.auto_refresh && config.retry_on_401).then(|| Lease {
                             auth: auth.clone(),
                             sent,
+                            pasted: true,
                         }),
                         auth: Some(auth),
                     }),
@@ -98,7 +106,7 @@ impl Session {
                     .await
             }
             AWS_V4 => {
-                let desk = self.desk(caller.options, caller.item);
+                let desk = self.desk(&caller);
                 let Some(profile) = desk.aws_profile(&auth) else {
                     return plain(Some(auth));
                 };
@@ -138,7 +146,7 @@ impl Session {
         caller: Caller<'_>,
         scopes: &mut Scopes,
     ) -> Result<Authorized, TokenError> {
-        let Lease { auth, sent } = lease;
+        let Lease { auth, sent, .. } = lease;
         let want = Want::OtherThan(sent);
         if auth.kind == LOGIN_REQUEST {
             let login = LoginRequest::read(&auth).map_err(TokenError::failed)?;
@@ -179,7 +187,7 @@ impl Session {
         }
         self.listener.reveal(crate::event::Reveal::Login(&auth));
         let token = self
-            .desk(caller.options, caller.item)
+            .desk(caller)
             .obtain(config, want)
             .await
             .map_err(|error| self.with_hint(error))?;
@@ -195,6 +203,7 @@ impl Session {
         let lease = can_renew.then(|| Lease {
             auth: auth.clone(),
             sent: value.to_owned(),
+            pasted: false,
         });
         let mut filled = auth.with("accessToken", value);
         if let Some(kind) = &token.kind {
@@ -263,6 +272,7 @@ impl Session {
         let lease = (!auth.flag("disableRetryRequest")).then(|| Lease {
             auth,
             sent: token.access.clone(),
+            pasted: false,
         });
         Ok(Authorized {
             auth: Some(login.apply(&token.access)),
@@ -328,12 +338,4 @@ impl Session {
     ) -> Pin<Box<dyn Future<Output = Finished> + Send + 'a>> {
         Box::pin(self.perform(step, turn, scopes))
     }
-}
-
-/// Token dán sẵn trong file thắng, trừ khi biết chắc nó đã hết hạn.
-fn usable_paste(auth: &Auth) -> Option<String> {
-    let token = auth.text("accessToken")?;
-    let expiry = Jwt::decode(&token).and_then(|jwt| jwt.expires_at());
-    let is_usable = !token.trim().is_empty() && expiry.is_none_or(|at| at > now());
-    is_usable.then_some(token)
 }

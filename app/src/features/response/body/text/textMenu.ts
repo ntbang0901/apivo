@@ -3,6 +3,7 @@ import { Copy } from 'lucide-react';
 import type { MouseEvent } from 'react';
 import { transformItems } from '@/editor/selectionMenu';
 import { jsonPath } from '@/features/parts/jsonPath';
+import { keepInVault } from '@/features/parts/keepInVault';
 import { responseRef } from '@/features/parts/responseRef';
 import { saveToVariable } from '@/features/parts/SaveValue';
 import { t } from '@/i18n';
@@ -105,6 +106,12 @@ function valueMenu(id: string, body: Body, place: Place): MenuEntry[] {
         saveToVariable({ id, name: lastName(path ?? []), value: text }),
       ),
     },
+    {
+      label: t('Cất vào két…'),
+      onSelect: withValue(({ path, text }) =>
+        keepInVault({ name: lastName(path ?? []), value: text }),
+      ),
+    },
     // Script chỉ đọc được body là JSON.
     hasPaths &&
       kind === 'json' && {
@@ -114,19 +121,16 @@ function valueMenu(id: string, body: Body, place: Place): MenuEntry[] {
   ];
 }
 
-/** Chọn một phần của giá trị JSON thì tên của giá trị đó cũng là tên hợp lý cho biến. */
-async function saveSelection(
-  id: string,
-  body: Body,
-  isJson: boolean,
-  { place, selection }: Pointed,
-) {
+/** Chọn một phần của giá trị JSON thì tên của giá trị đó cũng là tên hợp lý cho phần ấy. */
+async function nameOfSelection(body: Body, isJson: boolean, { place }: Pointed): Promise<string> {
   const value = isJson ? await readValue(body.wanted.view, place).catch(() => null) : null;
-  await saveToVariable({ id, name: lastName(value?.path ?? []), value: selection });
+  return lastName(value?.path ?? []);
 }
 
 export function textMenu(id: string, body: Body, isJson: boolean, pointed: Pointed): MenuEntry[] {
   const { place, link, selection } = pointed;
+  const withName = (run: (name: string) => unknown) => async () =>
+    void run(await nameOfSelection(body, isJson, pointed));
   return [
     selection !== '' && {
       label: t('Chép đoạn đang chọn'),
@@ -135,7 +139,11 @@ export function textMenu(id: string, body: Body, isJson: boolean, pointed: Point
     },
     selection !== '' && {
       label: t('Lưu đoạn đang chọn vào biến…'),
-      onSelect: () => void saveSelection(id, body, isJson, pointed),
+      onSelect: withName((name) => saveToVariable({ id, name, value: selection })),
+    },
+    selection !== '' && {
+      label: t('Cất đoạn đang chọn vào két…'),
+      onSelect: withName((name) => keepInVault({ name, value: selection })),
     },
     ...(selection === '' ? [] : transformItems(selection)),
     selection !== '' && (isJson || link !== undefined) && '-',

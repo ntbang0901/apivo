@@ -2,7 +2,7 @@
 
 use std::{
     sync::{
-        Mutex, PoisonError,
+        Arc, Mutex, MutexGuard, PoisonError,
         atomic::{AtomicBool, Ordering},
     },
     time::{Duration, Instant},
@@ -13,11 +13,52 @@ use crate::TestResult;
 /// Đủ để gom kết quả sau khi script bị dừng, mà vẫn chặn được getter của người dùng chạy mãi ở bước này.
 const FINISH_TIME: Duration = Duration::from_secs(1);
 
+/// Khoảng thời gian script đứng chờ người dùng trả lời. Không tính vào thời hạn của script.
 #[derive(Default)]
+pub(crate) struct Rest(Mutex<Resting>);
+
+#[derive(Default)]
+struct Resting {
+    /// Số việc đang chờ người dùng.
+    count: u32,
+    since: Option<Instant>,
+    total: Duration,
+}
+
+impl Rest {
+    pub(crate) fn begin(&self) {
+        let mut rest = self.lock();
+        rest.count += 1;
+        rest.since.get_or_insert_with(Instant::now);
+    }
+
+    pub(crate) fn end(&self) {
+        let mut rest = self.lock();
+        rest.count = rest.count.saturating_sub(1);
+        if rest.count == 0
+            && let Some(since) = rest.since.take()
+        {
+            rest.total += since.elapsed();
+        }
+    }
+
+    /// Tính cả lần đang chờ dở.
+    pub(crate) fn total(&self) -> Duration {
+        let rest = self.lock();
+        rest.total + rest.since.map_or(Duration::ZERO, |since| since.elapsed())
+    }
+
+    fn lock(&self) -> MutexGuard<'_, Resting> {
+        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+}
+
 pub(crate) struct Control {
     cancelled: AtomicBool,
     skipped: AtomicBool,
-    deadline: Mutex<Option<Instant>>,
+    /// Kèm số thời gian đã nghỉ lúc đặt thời hạn, để về sau chỉ cộng thêm phần nghỉ mới.
+    deadline: Mutex<Option<(Instant, Duration)>>,
+    rest: Arc<Rest>,
     /// Kèm chỗ đứng trong báo cáo. Để ở đây thì luồng kẹt trong một hàm có sẵn cũng không làm mất test đã chạy.
     tests: Mutex<Vec<(u32, TestResult)>>,
 }
@@ -34,6 +75,16 @@ pub(crate) enum Stop {
 }
 
 impl Control {
+    pub(crate) fn new(rest: Arc<Rest>) -> Self {
+        Self {
+            cancelled: AtomicBool::default(),
+            skipped: AtomicBool::default(),
+            deadline: Mutex::default(),
+            rest,
+            tests: Mutex::default(),
+        }
+    }
+
     pub(crate) fn cancel(&self) {
         self.cancelled.store(true, Ordering::Relaxed);
     }
@@ -43,11 +94,15 @@ impl Control {
     }
 
     pub(crate) fn set_deadline(&self, deadline: Option<Instant>) {
-        *self.deadline.lock().unwrap_or_else(PoisonError::into_inner) = deadline;
+        let rested = self.rest.total();
+        *self.deadline.lock().unwrap_or_else(PoisonError::into_inner) =
+            deadline.map(|deadline| (deadline, rested));
     }
 
     pub(crate) fn deadline(&self) -> Option<Instant> {
-        *self.deadline.lock().unwrap_or_else(PoisonError::into_inner)
+        let (deadline, rested) = (*self.deadline.lock().unwrap_or_else(PoisonError::into_inner))?;
+        let more = self.rest.total().saturating_sub(rested);
+        Some(deadline.checked_add(more).unwrap_or(deadline))
     }
 
     pub(crate) fn stop(&self) -> Option<Stop> {

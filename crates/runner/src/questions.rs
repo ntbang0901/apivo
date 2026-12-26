@@ -50,6 +50,7 @@ pub fn questions(
             files,
             answers: &options.answers,
             responses: &HashMap::new(),
+            vault: None,
             defaults: false,
             found: RefCell::default(),
             depth: Cell::default(),

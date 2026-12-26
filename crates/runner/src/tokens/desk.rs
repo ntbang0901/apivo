@@ -1,15 +1,17 @@
 use std::sync::Arc;
 
-use s1post_core::{Auth, Exchange, Request};
-use s1post_http::{Client, ConnectionUse, SendOptions};
+use s1post_core::{Auth, Body, Exchange, Headers, Request};
+use s1post_http::{Client, ConnectionUse, Guard, SendOptions};
+use s1post_model::UrlDef;
 use s1post_oauth::{Config, Grant, OAuthError, Token};
 
-use super::{TokenError, TokenInfo, TokenOrigin, Tokens, moment::now};
+use super::{TokenError, TokenInfo, Tokens, moment::now};
 use crate::{
     event::{Delivery, Event, Listener, Reveal, Source},
     options::AwsSource,
     plan::ItemInfo,
     session::Tools,
+    vault::{Carried, HostGuard, LoginSecrets, Released, VaultSecret},
 };
 
 /// Token còn ít hơn chừng này thì làm mới trước khi gửi, để nó không hết hạn giữa đường. Mili giây.
@@ -26,6 +28,11 @@ pub struct Desk {
     pub(super) item: Arc<ItemInfo>,
     pub(super) tokens: Arc<Tokens>,
     pub(super) aws: Option<AwsSource>,
+    /// Những giá trị đã ra khỏi két, để tìm chúng trong từng lượt gửi và trong thứ sắp cất.
+    released: Arc<Released>,
+    /// Những mục nằm trong cách lấy token, nên mọi lượt gửi đều mang theo. Nơi cấp token phải nằm trong danh
+    /// sách máy của chúng.
+    held: Vec<VaultSecret>,
 }
 
 /// Cần token thế nào.
@@ -43,6 +50,8 @@ impl Desk {
         options: SendOptions,
         listener: Arc<dyn Listener>,
         item: Arc<ItemInfo>,
+        released: Arc<Released>,
+        held: Vec<VaultSecret>,
     ) -> Self {
         Self {
             client: tools.client.clone(),
@@ -52,7 +61,61 @@ impl Desk {
             item,
             tokens: tools.config.tokens.clone(),
             aws: tools.config.aws.clone(),
+            released,
+            held,
         }
+    }
+
+    /// Báo những gì trong cách lấy token đến từ két.
+    #[must_use]
+    pub fn holding(mut self, secrets: &LoginSecrets) -> Self {
+        for secret in &secrets.items {
+            self.hold(secret);
+        }
+        for value in &secrets.computed {
+            self.listener.reveal(Reveal::Secret(value));
+            self.released.hide(value);
+        }
+        self
+    }
+
+    pub(crate) fn hold(&mut self, secret: &VaultSecret) {
+        self.listener.reveal(Reveal::Secret(&secret.value));
+        self.released.add(secret);
+        self.held.push(secret.clone());
+    }
+
+    /// Token sắp cất là gì. Kho token nằm ngoài két, nên trong đó chỉ có tên mục chứ không có giá trị.
+    pub fn info(&self, config: &Config) -> TokenInfo {
+        self.released.strip(TokenInfo::of(config))
+    }
+
+    fn guard(&self, held: &[VaultSecret]) -> HostGuard {
+        HostGuard {
+            released: self.released.clone(),
+            carried: held.iter().cloned().map(Carried::anywhere).collect(),
+            signed: vec![],
+        }
+    }
+
+    /// Trình duyệt sắp mở `page`, nên máy đó cũng nhận mọi thứ nằm trong địa chỉ. Chỉ một phần của cách lấy
+    /// token nằm ở đó, nên phải tìm từng giá trị.
+    pub fn check_page(&self, page: &str) -> Result<(), TokenError> {
+        let mut request = Request {
+            method: "GET".into(),
+            url: UrlDef::parse(page)
+                .to_wire(true)
+                .map_err(TokenError::failed)?,
+            headers: Headers::new(),
+            body: Body::empty(),
+        };
+        let checked = self.guard(&[]).check(&mut request, false);
+        checked.map(|_| ()).map_err(|barred| {
+            TokenError::failed(format!(
+                "\"{}\" trong két không được phép gửi tới {}, nên trang đăng nhập chưa được mở",
+                barred.secret, barred.host
+            ))
+        })
     }
 
     /// Cùng nơi lấy token nhưng báo từng lượt gửi cho người nghe khác.
@@ -83,6 +146,7 @@ impl Desk {
             hidden_headers: vec![],
             chunked: false,
             connection: ConnectionUse::Shared,
+            guard: Some(Arc::new(self.guard(&self.held))),
             ..self.options.clone()
         };
         let result: Delivery = match self.client.send(request, &options).await {
@@ -115,7 +179,7 @@ impl Desk {
     /// Token để gửi ngay: lấy trong kho, làm mới, hoặc xin mới. Kiểu cần người đăng nhập mà không còn
     /// cách nào khác thì trả [`TokenError::LoginNeeded`].
     pub async fn obtain(&self, config: &Config, want: Want) -> Result<Token, TokenError> {
-        let info = TokenInfo::of(config);
+        let info = self.info(config);
         if let Some(token) = self.tokens.load(&info.key)?
             && is_enough(config, &want, &token)
         {
@@ -215,29 +279,4 @@ pub(super) fn login_needed(config: &Config) -> TokenError {
     TokenError::LoginNeeded(format!(
         "kiểu {name} phải đăng nhập trên trình duyệt trước khi gửi"
     ))
-}
-
-impl TokenInfo {
-    pub fn of(config: &Config) -> Self {
-        let url = config.token_url.as_ref().or(config.auth_url.as_ref());
-        let host = url.and_then(|url| {
-            let url = url::Url::parse(url).ok()?;
-            Some(match url.port() {
-                Some(port) => format!("{}:{port}", url.host_str()?),
-                None => url.host_str()?.to_owned(),
-            })
-        });
-        let host = host.unwrap_or_default();
-        Self {
-            key: config.fingerprint(),
-            name: config.token_name.clone().unwrap_or_else(|| host.clone()),
-            origin: TokenOrigin::OAuth {
-                grant: config.grant,
-                host,
-                scope: config.scope.clone(),
-            },
-            config: Some(Box::new(config.clone())),
-            portal: None,
-        }
-    }
 }

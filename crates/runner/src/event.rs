@@ -9,7 +9,7 @@ use s1post_model::RequestDef;
 use s1post_script::{LogLevel, Phase, ScriptError, TestResult, TestStatus, Visualizer};
 use serde_json::Value;
 
-use crate::plan::ItemInfo;
+use crate::{plan::ItemInfo, vault::LoginSecrets};
 
 /// Nơi nhận sự kiện: dòng lệnh, báo cáo, giao diện. Hàm này chạy ngay giữa lần chạy nên phải nhanh.
 pub trait Listener: Send + Sync {
@@ -26,6 +26,8 @@ pub enum Reveal<'a> {
     Variable(&'a Variable),
     /// Thông tin đăng nhập đã thay biến.
     Login(&'a Auth),
+    /// Giá trị vừa lấy ra khỏi két.
+    Secret(&'a str),
 }
 
 #[derive(Clone, Debug)]
@@ -141,6 +143,7 @@ pub enum ItemOutcome {
     Preview {
         request: Box<Request>,
         unsigned: Box<RequestDef>,
+        login: LoginSecrets,
     },
 }
 

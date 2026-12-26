@@ -27,6 +27,7 @@ mod session;
 mod settings;
 mod tokens;
 mod variables;
+mod vault;
 mod view;
 
 /// Để viết [`SavedRequests`] mà không phải thêm phụ thuộc.
@@ -48,4 +49,5 @@ pub use tokens::{
     AWS_V4, CliSession, Desk, LOGIN_NEEDED, LOGIN_REQUEST, MemoryTokens, NO_KEYS, NO_TOKEN,
     TokenError, TokenInfo, TokenOrigin, TokenStore, Tokens, Want, aws_profile_of,
 };
+pub use vault::{HostRule, LoginSecrets, VAULT_PREFIX, Vault, VaultAsker, VaultSecret, allows};
 pub use view::{reason_phrase, status_text};

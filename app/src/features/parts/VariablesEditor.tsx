@@ -1,4 +1,4 @@
-import { Eye, EyeOff, Lock, LockOpen } from 'lucide-react';
+import { Eye, EyeOff, Lock, LockOpen, X } from 'lucide-react';
 import { type ReactNode, useRef, useState } from 'react';
 import { PlacedInput } from '@/editor/place';
 import { useRows } from '@/editor/rows';
@@ -10,13 +10,17 @@ import type { LocalValue, VariableDoc, VisibleVariable } from '@/engine/api';
 import { call } from '@/engine/client';
 import { t } from '@/i18n';
 import { useLocalValues, valueText } from '@/state/localValues';
+import { useVaultItems, vaultTrouble } from '@/state/vault';
+import { openVault } from '@/state/vaultPage';
 import { IconButton } from '@/ui/Button';
 import { confirm } from '@/ui/dialogs';
 import { toast } from '@/ui/toast';
 import { copyValue } from './copyValue';
 import { attempt } from './items';
 import { LocalOnly } from './LocalOnly';
+import { undoable } from './undo';
 import styles from './VariablesEditor.module.css';
+import { VaultPick, vaultItemIn } from './VaultPick';
 
 interface Props {
   /** Collection, môi trường hoặc `globals`. */
@@ -27,6 +31,10 @@ interface Props {
   /** Phần nằm cạnh tiêu đề. */
   tools?: ReactNode;
 }
+
+/** Chỗ `{{vault:tên}}` mà biến bí mật này lấy giá trị từ đó. Trống khi nó tự giữ giá trị. */
+const linkOf = ({ secret, value }: VariableDoc): string =>
+  secret && typeof value === 'string' && vaultItemIn(value) !== null ? value : '';
 
 const blankVariable = (): VariableDoc => ({
   name: '',
@@ -71,6 +79,22 @@ export function VariablesEditor({ scope, rows, onChange, variables, tools }: Pro
       await call('variables.forget', { scope, name: row.name });
     });
   };
+  /** File chỉ giữ tên mục. Giá trị cất riêng trên máy này được ưu tiên hơn, nên phải bỏ nó đi. */
+  const link = (index: number, row: VariableDoc, place: string) =>
+    attempt(t('Chưa lấy được từ két'), async () => {
+      const own = row.name ? localOf(row.name) : undefined;
+      const { name } = row;
+      if (own && !own.removed) {
+        const value = own.secret ? await call('variables.reveal', { scope, name }) : own.value;
+        await call('variables.forget', { scope, name });
+        const back = () =>
+          attempt(t('Chưa hoàn tác được'), () =>
+            call('variables.set', { scope, name, value, secret: own.secret }),
+          );
+        undoable(t('Đã bỏ giá trị riêng của “{name}” để lấy từ két', { name }), back);
+      }
+      update(index, { secret: true, value: place });
+    });
   /** Giá trị riêng đi theo biến khi biến đổi tên. */
   const renamed = (before: string, row: VariableDoc) => {
     if (before && row.name && before !== row.name) {
@@ -98,13 +122,23 @@ export function VariablesEditor({ scope, rows, onChange, variables, tools }: Pro
             onToggle={(enabled) => update(index, { enabled })}
             onRemove={() => remove(index)}
             actions={
-              <IconButton
-                label={row.secret ? t('Bỏ bí mật') : t('Giữ bí mật, không ghi vào file')}
-                icon={row.secret ? Lock : LockOpen}
-                size="sm"
-                active={row.secret}
-                onClick={() => void (row.secret ? expose(index, row) : hide(index, row))}
-              />
+              <>
+                <VaultPick
+                  value={linkOf(row)}
+                  suggestedName={row.name}
+                  size="sm"
+                  onPick={(place) => void link(index, row, place)}
+                />
+                {!linkOf(row) && (
+                  <IconButton
+                    label={row.secret ? t('Bỏ bí mật') : t('Giữ bí mật, không ghi vào file')}
+                    icon={row.secret ? Lock : LockOpen}
+                    size="sm"
+                    active={row.secret}
+                    onClick={() => void (row.secret ? expose(index, row) : hide(index, row))}
+                  />
+                )}
+              </>
             }
           >
             <Cell>
@@ -119,7 +153,9 @@ export function VariablesEditor({ scope, rows, onChange, variables, tools }: Pro
               />
             </Cell>
             <Cell>
-              {row.secret ? (
+              {row.secret && linkOf(row) && !localOf(row.name) ? (
+                <VaultLink place={linkOf(row)} onDrop={() => update(index, { value: null })} />
+              ) : row.secret ? (
                 <SecretValue
                   scope={scope}
                   name={row.name}
@@ -243,6 +279,22 @@ function LocalNote({ scope, row, local, onKeep }: NoteProps) {
       <button type="button" onClick={() => void forget()}>
         {t('Bỏ')}
       </button>
+    </div>
+  );
+}
+
+/** Biến không tự giữ giá trị mà lấy của một mục trong két. */
+function VaultLink({ place, onDrop }: { place: string; onDrop: () => void }) {
+  const items = useVaultItems();
+  const name = vaultItemIn(place) ?? '';
+  const trouble = vaultTrouble(name, items);
+  return (
+    <div className={styles.link}>
+      <button type="button" className={styles.linkName} onClick={() => openVault(name)}>
+        {t('Từ két: {name}', { name })}
+      </button>
+      {trouble && <span className={styles.trouble}>{trouble}</span>}
+      <IconButton label={t('Thôi lấy từ két')} icon={X} size="sm" onClick={onDrop} />
     </div>
   );
 }

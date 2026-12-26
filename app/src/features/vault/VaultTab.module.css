@@ -1,0 +1,110 @@
+.tab {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--surface);
+}
+
+.bar,
+.toolbar {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 12px;
+}
+
+.bar {
+  flex-wrap: nowrap;
+  border-bottom: 1px solid var(--border);
+}
+
+.bar > * {
+  flex-shrink: 0;
+}
+
+.space {
+  flex: 1;
+}
+
+.search {
+  flex: 0 1 220px;
+  min-width: 120px;
+}
+
+.count,
+.state {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.bar .state {
+  display: flex;
+  flex: 0 1 auto;
+  gap: 6px;
+  align-items: center;
+  min-width: 0;
+}
+
+.state svg {
+  flex: none;
+}
+
+.stateText {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.grants {
+  flex: 1;
+  min-height: 0;
+  padding: 12px;
+  overflow: auto;
+}
+
+.about {
+  max-width: 720px;
+  margin: 0 0 12px;
+  color: var(--text-2);
+}
+
+.list {
+  max-width: 720px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  list-style: none;
+}
+
+.grant {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  min-height: 44px;
+  padding: 4px 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.grant:last-child {
+  border-bottom: 0;
+}
+
+.words {
+  flex: 1;
+  min-width: 0;
+}
+
+.name {
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.note {
+  color: var(--text-3);
+  font-size: var(--text-sm);
+}

@@ -36,5 +36,8 @@ mod tokens;
 mod transfer;
 mod trash;
 mod variables;
+mod vault;
+mod vault_logins;
+mod vault_scripts;
 mod workspace;
 mod workspace_settings;

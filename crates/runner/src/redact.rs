@@ -69,6 +69,14 @@ impl Redactor {
         }
     }
 
+    /// Như [`Redactor::hide`], và nhận ra cả khi giá trị nằm trong một chữ base64.
+    pub fn hide_encoded(&mut self, secret: &str) {
+        self.hide(secret);
+        if worth_hiding(secret) {
+            self.known.add_base64(secret);
+        }
+    }
+
     /// Nhớ giá trị nếu tên của nó cho thấy đó là bí mật, dành cho biến trong file `.env`.
     pub fn hide_named(&mut self, name: &str, value: &str) {
         if names::is_key(name) || fields::has_key_prefix(value) {
@@ -112,6 +120,28 @@ impl Redactor {
             return Cow::Borrowed(text);
         }
         fields::replace(text, self.known.spots(text))
+    }
+
+    /// Như [`Redactor::known`], trong mọi chuỗi, số và tên trường của một JSON.
+    pub fn known_value(&self, value: Value) -> Value {
+        match value {
+            Value::String(text) => match self.known(&text) {
+                Cow::Borrowed(_) => Value::String(text),
+                Cow::Owned(shown) => Value::String(shown),
+            },
+            Value::Array(items) => items
+                .into_iter()
+                .map(|item| self.known_value(item))
+                .collect(),
+            Value::Object(fields) => {
+                let shown = fields
+                    .into_iter()
+                    .map(|(key, value)| (self.known(&key).into_owned(), self.known_value(value)));
+                Value::Object(shown.collect())
+            }
+            Value::Number(number) if !self.off && self.known.is(&number.to_string()) => MASK.into(),
+            other => other,
+        }
     }
 
     /// `more` là cách đọc riêng của loại chữ này.
@@ -315,6 +345,11 @@ mod tests {
             "const token = layToken('****');"
         );
         assert_eq!(Redactor::off().known("s3cr3t"), "s3cr3t");
+        let value = serde_json::json!({ "xem s3cr3t": ["s3cr3t", 1, null] });
+        assert_eq!(
+            redactor.known_value(value),
+            serde_json::json!({ "xem ****": ["****", 1, null] })
+        );
     }
 
     #[test]

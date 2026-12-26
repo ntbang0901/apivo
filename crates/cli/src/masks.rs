@@ -148,6 +148,7 @@ impl Listener for Masks {
             Reveal::Scopes(scopes) => self.learn(scopes),
             Reveal::Variable(variable) => self.change(|redactor| redactor.learn_variable(variable)),
             Reveal::Login(auth) => self.change(|redactor| redactor.learn_auth(auth)),
+            Reveal::Secret(value) => self.change(|redactor| redactor.hide_encoded(value)),
         }
     }
 }

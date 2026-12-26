@@ -11,7 +11,7 @@ use anyhow::{Context, Result, bail, ensure};
 use s1post_cookies::Jar;
 use s1post_core::{Scope, Variable};
 use s1post_runner::{
-    AwsSource, Event, FileAccess, Listener, Redactor, Reveal, Runner, RunnerConfig,
+    AwsSource, Event, FileAccess, Listener, Redactor, Reveal, Runner, RunnerConfig, Vault,
 };
 
 use crate::{
@@ -19,6 +19,7 @@ use crate::{
     load::{self, Loader},
     masks::Masks,
     network, output,
+    vault::{self, MachineVault},
 };
 
 const LOGIN_HINT: &str = "Dòng lệnh không mở trình duyệt để đăng nhập. Hãy lấy token ở nơi khác, ghi \
@@ -29,6 +30,7 @@ pub struct Setup {
     pub loader: Loader,
     pub jar: Arc<Jar>,
     pub masks: Masks,
+    pub vault: Arc<dyn Vault>,
     pub environment: Scope,
     pub globals: Scope,
 }
@@ -88,6 +90,7 @@ impl Setup {
             loader,
             jar,
             masks: Masks::new(redactor),
+            vault: Arc::new(MachineVault::new(variables.allow_vault_scripts)),
             environment,
             globals,
         })
@@ -118,6 +121,8 @@ fn named_values(
         values.extend(
             known.filter_map(|(k, v)| Some((k.into_string().ok()?, v.into_string().ok()?))),
         );
+        // Collection đọc được mật khẩu này thì nó mở được cả két.
+        values.remove(vault::PASSWORD);
     }
     for path in &variables.env_file {
         values.extend(load::dotenv(path)?);

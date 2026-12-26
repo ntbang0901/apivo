@@ -160,7 +160,7 @@ async fn begin(ctx: Ctx, params: BeginLogin) -> Result<LoginView, ApiError> {
         request,
         language,
     } = params;
-    let prepared = Arc::new(prepare(&ctx, &request, &id).await?);
+    let prepared = Arc::new(prepare(&ctx, &request, Some(&id)).await?);
     let way = prepared.way()?;
     let (answers, returned) = mpsc::channel(4);
     let stop = Arc::new(Notify::new());
@@ -173,7 +173,7 @@ async fn begin(ctx: Ctx, params: BeginLogin) -> Result<LoginView, ApiError> {
         ctx,
         id: id.clone(),
         english: language.is_some_and(|language| language.starts_with("en")),
-        info: way.info(),
+        info: prepared.info(&way),
         prepared: prepared.clone(),
     };
     let own = attempt.clone();

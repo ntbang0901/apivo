@@ -5,7 +5,7 @@ use s1post_store::{HttpChoice, SendSettings};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::ApiError;
+use crate::{ApiError, domain::vault::VaultSettings};
 
 const KEY: &str = "settings";
 
@@ -47,6 +47,7 @@ pub struct AppSettings {
     /// Ghi khóa phiên TLS ra file này để Wireshark giải mã được.
     pub tls_key_log: String,
     pub history: HistorySettings,
+    pub vault: VaultSettings,
     /// Số ngày giữ thứ đã xóa trong thùng rác, 0 là giữ mãi.
     pub trash_days: u32,
     /// Phím tắt người dùng đổi: tên lệnh sang tổ hợp phím. Chuỗi trống là tắt phím tắt đó.
@@ -80,6 +81,7 @@ impl Default for AppSettings {
             ca_files: vec![],
             tls_key_log: String::new(),
             history: HistorySettings::default(),
+            vault: VaultSettings::default(),
             trash_days: 30,
             shortcuts: BTreeMap::new(),
             shortcuts_on: true,

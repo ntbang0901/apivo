@@ -29,6 +29,7 @@
 
 .unknown {
   background: var(--error-soft);
+  box-shadow: inset 0 -1px var(--error);
   color: var(--error);
 }
 

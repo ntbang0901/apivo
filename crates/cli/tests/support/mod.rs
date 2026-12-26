@@ -109,15 +109,19 @@ impl Place {
     }
 
     pub fn s1post_reading(&self, args: &[&str], stdin: &[u8]) -> Ran {
-        let mut command = self.command(args);
-        command
-            .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::piped());
-        let mut child = command.spawn().unwrap();
-        child.stdin.take().unwrap().write_all(stdin).unwrap();
-        child.wait_with_output().unwrap().into()
+        feed(self.command(args), stdin)
     }
+}
+
+pub fn feed(mut command: Command, stdin: &[u8]) -> Ran {
+    command
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
+    let mut child = command.spawn().unwrap();
+    // Lệnh có thể từ chối ngay mà không đọc gì.
+    let _ = child.stdin.take().unwrap().write_all(stdin);
+    child.wait_with_output().unwrap().into()
 }
 
 /// Request GET kèm script test.

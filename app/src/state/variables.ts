@@ -7,6 +7,7 @@ import { onEngine } from './events';
 import { recall, remember, useMemory } from './memory';
 import { nameOf, nodeOf, pathTo, useTree } from './tree';
 import { TRIAL, useTrials } from './trials';
+import { VAULT, vaultItemOf, vaultVariable } from './vault';
 
 const KEY = 'environment';
 const NONE: VisibleVariable[] = [];
@@ -35,6 +36,7 @@ const useCache = create<{ lists: Record<string, VisibleVariable[]>; version: num
 
 const refresh = () => useCache.setState(({ version }) => ({ version: version + 1 }));
 onEngine('valuesChanged', refresh);
+onEngine('vaultChanged', refresh);
 onEngine('itemsChanged', refresh);
 onEngine('resync', refresh);
 
@@ -94,13 +96,18 @@ const tried = (trials: Record<string, string>, found: VisibleVariable[]): Visibl
       scopeName: '',
       shadowed: false,
       empty: value === '',
+      fromVault: null,
     }));
 
 /** Tên nơi giữ biến, để hiện cho người dùng. */
-export const originOf = ({ scope, scopeName }: VisibleVariable): string =>
-  scope === TRIAL ? t('Giá trị thử') : nameOf({ id: scope, name: scopeName });
+export function originOf({ scope, scopeName }: VisibleVariable): string {
+  if (scope === TRIAL) return t('Giá trị thử');
+  return scope === VAULT ? t('Két') : nameOf({ id: scope, name: scopeName });
+}
 
 /** Biến sẽ thật sự được dùng khi viết `{{name}}`. */
 export function findVariable(list: VisibleVariable[], name: string): VisibleVariable | undefined {
-  return list.find((variable) => variable.name === name && !variable.shadowed);
+  const item = vaultItemOf(name);
+  const wanted = item === null ? name : vaultVariable(item);
+  return list.find((variable) => variable.name === wanted && !variable.shadowed);
 }

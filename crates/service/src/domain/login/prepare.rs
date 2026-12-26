@@ -6,14 +6,19 @@ use s1post_auth::{AwsLogin, AwsSso};
 use s1post_core::{Auth, value_to_text};
 use s1post_model::substitute;
 use s1post_oauth::{Config, KIND};
-use s1post_runner::{Desk, ItemOutcome, Listener, Reveal, TokenInfo, aws_profile_of};
+use s1post_runner::{
+    Desk, ItemOutcome, Listener, LoginSecrets, Reveal, TokenInfo, Vault, aws_profile_of,
+};
 use s1post_store::RequestDoc;
 use serde_json::Value;
 
 use crate::{
     ApiError,
     ctx::Ctx,
-    domain::request::{Compose, plan::Plan, recorder::Recorder, rehearse, without_scripts},
+    domain::{
+        request::{Compose, plan::Plan, recorder::Recorder, rehearse, without_scripts},
+        vault::{QuietVault, RunVault},
+    },
 };
 
 /// Lấy khóa từ profile thì không đụng tới các ô này.
@@ -31,13 +36,14 @@ pub(crate) struct Prepared {
     pub recorder: Arc<Recorder>,
 }
 
-/// `send` là tên để các dòng console của việc này đi cùng nhau.
+/// `send` là tên để các dòng console của việc này đi cùng nhau. `None` là chỉ xem, nên két đang khóa cũng
+/// không hỏi ai.
 pub(crate) async fn prepare(
     ctx: &Ctx,
     request: &Compose,
-    send: &str,
+    send: Option<&str>,
 ) -> Result<Prepared, ApiError> {
-    let (auth, plan) = resolve(ctx, request).await?;
+    let Resolved { auth, login, plan } = resolve(ctx, request, send.is_some()).await?;
     let config = match auth.kind.as_str() {
         KIND => Config::read(&auth).map_err(|error| ApiError::refused(error.to_string()))?,
         _ => None,
@@ -50,23 +56,30 @@ pub(crate) async fn prepare(
     let mut missing = vec![];
     let used = auth.params.iter().filter(|(name, _)| is_used(name));
     used.for_each(|(_, value)| find_names(value, &mut missing));
-    let recorder = Arc::new(Recorder::new(ctx.clone(), Some(send.to_owned()), &plan));
+    let recorder = Arc::new(Recorder::new(ctx.clone(), send.map(str::to_owned), &plan));
     recorder.reveal(Reveal::Login(&auth));
     let runner = ctx.space()?.runner(&ctx.app)?;
     let options = plan.options(ctx);
     let desk = runner.desk(&plan.collection, &plan.target, &options, recorder.clone());
+    let desk = desk.ok_or_else(|| ApiError::internal("không thấy request vừa dựng"))?;
     Ok(Prepared {
         auth,
         config,
         missing,
-        desk: desk.ok_or_else(|| ApiError::internal("không thấy request vừa dựng"))?,
+        desk: desk.holding(&login),
         plan,
         recorder,
     })
 }
 
-/// Xác thực mà request sẽ dùng, kể cả khi nhận từ cấp cha.
-async fn resolve(ctx: &Ctx, request: &Compose) -> Result<(Auth, Plan), ApiError> {
+struct Resolved {
+    auth: Auth,
+    login: LoginSecrets,
+    plan: Plan,
+}
+
+/// Xác thực mà request sẽ dùng, kể cả khi nhận từ cấp cha. `asks` là được phép hỏi người dùng mở két.
+async fn resolve(ctx: &Ctx, request: &Compose, asks: bool) -> Result<Resolved, ApiError> {
     let doc = &request.doc;
     let compose = Compose {
         // Phần còn lại của request có sai thì cũng không liên quan tới việc lấy token.
@@ -81,13 +94,24 @@ async fn resolve(ctx: &Ctx, request: &Compose) -> Result<(Auth, Plan), ApiError>
     };
     let mut plan = Plan::new(ctx, &compose).await?;
     without_scripts(&mut plan.collection);
-    let (item, _) = rehearse(ctx, &plan).await?;
-    let auth = match &item.outcome {
-        ItemOutcome::Preview { unsigned, .. } => unsigned.auth.clone(),
-        ItemOutcome::NotSent(reason) => return Err(ApiError::refused(reason.as_str())),
-        _ => None,
+    let vault: Arc<dyn Vault> = if asks {
+        Arc::new(RunVault::new(ctx, plan.owner.clone(), &plan.collection))
+    } else {
+        Arc::new(QuietVault(ctx.clone()))
     };
-    Ok((auth.unwrap_or_else(|| Auth::new("noauth")), plan))
+    let item = rehearse(ctx, &plan, Some(vault)).await?.rehearsed()?;
+    let (auth, login) = match &item.outcome {
+        ItemOutcome::Preview {
+            unsigned, login, ..
+        } => (unsigned.auth.clone(), login.clone()),
+        ItemOutcome::NotSent(reason) => return Err(ApiError::refused(reason.as_str())),
+        _ => (None, LoginSecrets::default()),
+    };
+    Ok(Resolved {
+        auth: auth.unwrap_or_else(|| Auth::new("noauth")),
+        login,
+        plan,
+    })
 }
 
 /// Tên các biến còn nguyên trong phần xác thực.
@@ -107,16 +131,15 @@ pub(super) enum Way {
     Aws(AwsSso),
 }
 
-impl Way {
-    pub fn info(&self) -> TokenInfo {
-        match self {
-            Self::OAuth(config) => TokenInfo::of(config),
-            Self::Aws(sso) => TokenInfo::of_aws(sso),
+impl Prepared {
+    /// Token sắp lấy là gì, để cất nó.
+    pub(super) fn info(&self, way: &Way) -> TokenInfo {
+        match way {
+            Way::OAuth(config) => self.desk.info(config),
+            Way::Aws(sso) => TokenInfo::of_aws(sso),
         }
     }
-}
 
-impl Prepared {
     /// Cách lấy token, khi đã điền đủ để bắt đầu.
     pub(super) fn way(&self) -> Result<Way, ApiError> {
         if !self.missing.is_empty() {

@@ -3,10 +3,10 @@ use std::{collections::HashMap, sync::Arc, time::Duration};
 use s1post_core::{Scope, Scopes, Variable};
 use s1post_model::Collection;
 use s1post_runner::Redactor;
-use s1post_store::{Doc, StoreError, Tree, Workspace, collection_to_model, new_id};
+use s1post_store::{Doc, Scripts, StoreError, Tree, Workspace, collection_to_model, new_id};
 
 use super::{Compose, Layers};
-use crate::{ApiError, ctx::Ctx, values::Layer};
+use crate::{ApiError, ctx::Ctx, domain::vault::Owner, values::Layer};
 
 /// Mọi thứ engine cần để gửi một request.
 ///
@@ -26,6 +26,10 @@ pub(crate) struct Plan {
     pub answers: HashMap<String, String>,
     /// ID của environment đang chọn.
     pub chosen: Option<String>,
+    /// Nơi script ở đây xin phép dùng két.
+    pub owner: Owner,
+    /// Script của request lúc lưu lần cuối. `None` khi chưa lưu.
+    pub saved_scripts: Option<Scripts>,
 }
 
 struct Source {
@@ -33,6 +37,7 @@ struct Source {
     target: String,
     timeout: Option<u32>,
     layers: Layers,
+    scripts: Option<Scripts>,
 }
 
 impl Plan {
@@ -53,6 +58,18 @@ impl Plan {
                 globals.values.push(Variable::new(name, value.as_str()));
             }
         }
+        let owner = match &variables.id {
+            Some(id) => Owner {
+                id: id.clone(),
+                name: collection.name.clone(),
+                single: false,
+            },
+            None => Owner {
+                id: compose.draft.clone().unwrap_or(source.target.clone()),
+                name: compose.doc.name.clone(),
+                single: true,
+            },
+        };
         Ok(Self {
             collection,
             target: source.target,
@@ -65,6 +82,8 @@ impl Plan {
                 .map(|millis| (millis > 0).then(|| Duration::from_millis(millis.into()))),
             answers: compose.answers.clone().unwrap_or_default(),
             chosen: compose.environment.clone(),
+            owner,
+            saved_scripts: source.scripts,
         })
     }
 
@@ -90,6 +109,12 @@ impl Source {
             Some(id) => files.get(id)?.parent.clone(),
             None => compose.parent.filter(|id| files.get(id).is_ok()),
         };
+        let scripts = saved
+            .as_ref()
+            .and_then(|id| match files.get(id).ok()?.doc.as_ref() {
+                Doc::Request(doc) => Some(doc.scripts.clone()),
+                _ => None,
+            });
         let mut timeout = compose.doc.settings.timeout_ms;
         let line = home
             .as_deref()
@@ -123,6 +148,7 @@ impl Source {
             tree,
             target,
             timeout,
+            scripts,
             layers: Layers {
                 environments: compose
                     .environment

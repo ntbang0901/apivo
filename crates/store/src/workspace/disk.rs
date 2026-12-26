@@ -146,7 +146,9 @@ fn without_secrets(doc: &Doc) -> Doc {
         Doc::Folder(_) | Doc::Request(_) => return doc,
     };
     for variable in variables.iter_mut().filter(|variable| variable.secret) {
-        variable.value = None;
+        if variable.vault_item().is_none() {
+            variable.value = None;
+        }
     }
     doc
 }

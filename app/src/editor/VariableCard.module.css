@@ -28,6 +28,37 @@
   white-space: nowrap;
 }
 
+.origin.trouble {
+  color: var(--error);
+}
+
+.secret {
+  flex: 1;
+  min-width: 0;
+}
+
+.more {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.more:empty {
+  display: none;
+}
+
+.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font-size: var(--text-sm);
+}
+
+.link:hover {
+  text-decoration: underline;
+}
+
 .about {
   color: var(--text-2);
 }

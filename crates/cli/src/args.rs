@@ -37,6 +37,11 @@ Mã thoát:
   1  Server trả lời mã khác, không gửi được, có test hỏng hoặc script lỗi
   2  Lệnh sai, hoặc có file không đọc hay ghi được";
 
+const VAULT_NOTES: &str = "\
+Biến môi trường:
+  S1POST_VAULT_PASSWORD  Mật khẩu của két, để khỏi bị hỏi khi chạy trong CI
+  S1POST_DATA            Thư mục dữ liệu, nếu app không dùng chỗ mặc định";
+
 #[derive(Parser, Debug)]
 #[command(
     name = "s1post",
@@ -73,6 +78,12 @@ pub enum Command {
     /// Mở app, kèm thư mục của workspace hoặc link s1post:// nếu có
     #[command(help_template = HELP, override_usage = "s1post open [THƯ MỤC|LINK]...", after_help = OPEN_EXIT_CODES)]
     Open(OpenArgs),
+    /// Xem và thêm mục trong két bí mật của máy, dùng chung với app
+    #[command(help_template = HELP, override_usage = "s1post secret <LỆNH>", after_help = VAULT_NOTES, subcommand_help_heading = "Lệnh", arg_required_else_help = true)]
+    Secret {
+        #[command(subcommand)]
+        command: SecretCommand,
+    },
 }
 
 #[derive(Args, Debug)]
@@ -80,6 +91,36 @@ pub struct OpenArgs {
     /// Thư mục của workspace, hoặc link chép từ app. Gõ tắt được là "s1post ."
     #[arg(value_name = "THƯ MỤC|LINK", help_heading = "Đối số")]
     pub targets: Vec<OsString>,
+}
+
+#[derive(Subcommand, Debug)]
+pub enum SecretCommand {
+    /// Thêm một mục vào két. Giá trị được hỏi ở terminal hoặc đọc từ stdin, chỉ in ra ID của mục
+    #[command(help_template = HELP, override_usage = "s1post secret create <TÊN> [TÙY CHỌN]", after_help = VAULT_NOTES)]
+    Create(CreateSecretArgs),
+    /// Liệt kê các mục trong két, không kèm giá trị
+    #[command(help_template = HELP, override_usage = "s1post secret list [TÙY CHỌN]", after_help = VAULT_NOTES)]
+    List(ListSecretsArgs),
+}
+
+#[derive(Args, Debug)]
+pub struct CreateSecretArgs {
+    /// Tên mục. Trong request viết {{vault:TÊN}}
+    #[arg(value_name = "TÊN", help_heading = "Đối số")]
+    pub name: String,
+    /// Chỉ cho gửi tới máy này, ví dụ api.example.com hoặc *.example.com. Dùng được nhiều lần
+    #[arg(long, value_name = "MÁY", help_heading = "Mục")]
+    pub domain: Vec<String>,
+    /// Ghi chú, ví dụ lấy ở đâu, khi nào hết hạn
+    #[arg(long, value_name = "CHỮ", help_heading = "Mục")]
+    pub note: Option<String>,
+}
+
+#[derive(Args, Debug)]
+pub struct ListSecretsArgs {
+    /// In ra JSON
+    #[arg(long, help_heading = "In kết quả")]
+    pub json: bool,
 }
 
 #[derive(Args, Debug)]
@@ -311,6 +352,9 @@ pub struct VariableArgs {
     /// Cho {{env:TÊN}} đọc cả biến môi trường của máy. Chỉ bật với collection bạn tin
     #[arg(long)]
     pub system_env: bool,
+    /// Cho script đọc và ghi két bí mật của máy qua pm.vault. Chỉ bật với collection bạn tin
+    #[arg(long)]
+    pub allow_vault_scripts: bool,
     /// Không gửi request còn biến chưa khai báo
     #[arg(long)]
     pub require_variables: bool,

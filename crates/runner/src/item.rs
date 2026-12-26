@@ -7,7 +7,7 @@ use std::{
 };
 
 use s1post_auth::Signer;
-use s1post_core::{Auth, Request, Scopes, WireUrl};
+use s1post_core::{Auth, Headers, Request, Scopes, WireUrl};
 use s1post_dynamic::expression::ResponseRef;
 use s1post_model::RequestDef;
 use s1post_script::{
@@ -24,10 +24,11 @@ use crate::{
     host::ScriptHost,
     plan::{ItemInfo, Step, StepScript},
     saved::Errand,
-    session::Session,
+    session::{Sealed, Session},
     settings::RequestSettings,
-    tokens::{Authorized, Caller, Lease},
+    tokens::{Authorized, Caller, Lease, without_paste},
     variables::{Filled, Variables},
+    vault::{Carried, LoginSecrets, Taken, Tracer, VAULT_PREFIX},
     view,
 };
 
@@ -149,8 +150,20 @@ struct Built {
     def: RequestDef,
     draft: Draft,
     signer: Option<Signer>,
+    /// Phần xác thực như người dùng viết, chưa thay biến.
+    typed_auth: Option<Auth>,
     lease: Option<Lease>,
     inherits_auth: bool,
+    login: LoginSecrets,
+    carried: Vec<Carried>,
+}
+
+/// Request đã thay biến, chưa xét những gì còn thiếu.
+struct Resolved {
+    filled: Filled,
+    login: LoginSecrets,
+    /// Các mục trong két nằm ở đâu trong request.
+    carried: Vec<Carried>,
 }
 
 impl Work<'_> {
@@ -187,7 +200,14 @@ impl Work<'_> {
         if inherits_auth {
             def.auth.clone_from(&self.step.inherited_auth);
         }
-        let def = self.resolve(&def, settings).await?;
+        let Resolved {
+            filled,
+            login,
+            carried,
+        } = self.resolve(&def, settings).await?;
+        self.show(&filled.def, None);
+        let typed_auth = def.auth;
+        let def = self.accept(filled)?;
         let files = &self.session.tools.config.files;
         let mut draft = Draft::new(&def, settings, files).map_err(|error| error.to_string())?;
         mem::take(&mut draft.notes)
@@ -198,6 +218,7 @@ impl Work<'_> {
             turn: &self.turn,
             options: &settings.send,
             inherits: inherits_auth,
+            secrets: &login,
         };
         let authorizing = self
             .session
@@ -214,8 +235,11 @@ impl Work<'_> {
             def,
             draft,
             signer,
+            typed_auth,
             lease,
             inherits_auth,
+            login,
+            carried,
         })
     }
 
@@ -232,44 +256,47 @@ impl Work<'_> {
             def,
             draft,
             mut signer,
+            typed_auth,
             lease,
             inherits_auth,
+            login,
+            carried,
         } = built;
         if self.session.preview {
-            let (request, problem) = self.session.seal(&draft, signer.as_mut());
+            let Sealed {
+                request, problem, ..
+            } = self.session.seal(&draft, signer.as_mut());
             problem.into_iter().for_each(|text| self.warn(text));
-            self.request = view::request(&def, Some((&request.url, &request.headers)));
+            self.show(&def, Some((&request.url, &request.headers)));
             return ItemOutcome::Preview {
                 request: Box::new(request),
                 unsigned: Box::new(def),
+                login,
             };
         }
         let info = &self.step.info;
         let source = self.turn.source();
         let session = self.session;
-        let options = settings.send;
+        let options = settings.send.clone();
         let mut sent = session
-            .deliver(&draft, signer, options.clone(), info, source)
+            .deliver(&draft, signer, options, info, source, &carried)
             .await;
         if let Some(lease) = lease.filter(|_| is_refused(&sent)) {
-            let caller = Caller {
-                item: info,
-                turn: &self.turn,
-                options: &options,
-                inherits: inherits_auth,
-            };
-            match session.renew(lease, caller, &mut self.scopes).await {
-                Ok(renewed) => {
-                    let signer = self.signer(renewed.auth.as_ref());
-                    sent = session.deliver(&draft, signer, options, info, source).await;
+            let typed = typed_auth.as_ref();
+            let renewing = self.renew(lease, login, typed, inherits_auth, &settings);
+            match renewing.await {
+                Ok(signer) => {
+                    sent = session
+                        .deliver(&draft, signer, settings.send, info, source, &carried)
+                        .await;
                 }
-                Err(error) => self.warn(format!("server từ chối token, và {error}")),
+                Err(reason) => self.warn(format!("server từ chối token, và {reason}")),
             }
         }
         let first = hops(&sent)
             .first()
             .map(|hop| (&hop.request.url, &hop.request.headers));
-        self.request = view::request(&def, first);
+        self.show(&def, first);
         match sent {
             Ok(exchange) => {
                 self.session.remember(self.step, &exchange);
@@ -284,6 +311,40 @@ impl Work<'_> {
                 ItemOutcome::Failed(error)
             }
         }
+    }
+
+    /// Lấy token khác thay cho cái server vừa từ chối.
+    async fn renew(
+        &mut self,
+        mut lease: Lease,
+        mut secrets: LoginSecrets,
+        typed: Option<&Auth>,
+        inherits: bool,
+        settings: &RequestSettings,
+    ) -> Result<Option<Signer>, String> {
+        if lease.pasted
+            && let Some(typed) = typed
+        {
+            // Tới lúc này mới cần tới cách xin token, nên biến và bí mật trong đó chưa được đòi.
+            let only_auth = RequestDef {
+                auth: Some(without_paste(typed)),
+                ..RequestDef::default()
+            };
+            let resolved = self.resolve(&only_auth, settings).await?;
+            secrets = resolved.login;
+            let def = self.accept(resolved.filled)?;
+            lease.auth = def.auth.unwrap_or(lease.auth);
+        }
+        let caller = Caller {
+            item: &self.step.info,
+            turn: &self.turn,
+            options: &settings.send,
+            inherits,
+            secrets: &secrets,
+        };
+        let renewing = self.session.renew(lease, caller, &mut self.scopes);
+        let renewed = renewing.await.map_err(|error| error.to_string())?;
+        Ok(self.signer(renewed.auth.as_ref()))
     }
 
     /// Postman vẫn chạy script test khi request không gửi được, và có script dựa vào điều đó để thử
@@ -306,7 +367,7 @@ impl Work<'_> {
         for script in step.scripts.iter().filter(|script| script.phase == phase) {
             let context = self.context(script, response.clone(), cookies.clone());
             let turn = self.turn.clone();
-            let host = Arc::new(ScriptHost::new(self.session, &step.info, phase, turn));
+            let host = Arc::new(ScriptHost::new(self.session, &step.info, script, turn));
             let outcome = self
                 .session
                 .scripts
@@ -422,38 +483,60 @@ impl Work<'_> {
         &mut self,
         def: &RequestDef,
         settings: &RequestSettings,
-    ) -> Result<RequestDef, String> {
+    ) -> Result<Resolved, String> {
         let mut responses = HashMap::new();
+        let mut taken = Taken::new();
         loop {
-            let filled = self.fill(def, settings, &responses);
-            let Some(wanted) = filled.wanted.first() else {
-                self.request = view::request(&filled.def, None);
-                return self.accept(filled);
+            let filled = self
+                .variables(&responses, &taken)
+                .fill(def, |method| sends_body(method, settings));
+            if !filled.items.is_empty() {
+                for name in filled.items {
+                    let secret = self.session.secret(&name).await?;
+                    taken.insert(name, secret);
+                }
+                continue;
+            }
+            if let Some(wanted) = filled.wanted.first() {
+                let value = self.respond(wanted).await;
+                responses.insert(wanted.clone(), value);
+                continue;
+            }
+            self.reveal(&filled);
+            let variables = self.variables(&responses, &taken);
+            let tracer = Tracer {
+                variables: &variables,
+                taken: &taken,
             };
-            let value = self.respond(wanted).await;
-            responses.insert(wanted.clone(), value);
+            return Ok(Resolved {
+                carried: tracer.carried(def, &filled.def),
+                login: LoginSecrets {
+                    items: tracer.in_login(def, &filled.def),
+                    computed: filled.unsealed.clone(),
+                },
+                filled,
+            });
         }
     }
 
-    fn fill(
-        &self,
-        def: &RequestDef,
-        settings: &RequestSettings,
-        responses: &HashMap<ResponseRef, Result<String, String>>,
-    ) -> Filled {
+    fn variables<'a>(
+        &'a self,
+        responses: &'a HashMap<ResponseRef, Result<String, String>>,
+        taken: &'a Taken,
+    ) -> Variables<'a> {
         let config = &self.session.tools.config;
-        let variables = Variables {
+        Variables {
             scopes: &self.scopes,
             environment: &config.environment,
             files: &config.files,
             answers: &self.session.questions,
             responses,
+            vault: self.session.vault.as_ref().map(|_| taken),
             defaults: !self.session.preview,
             found: RefCell::default(),
             depth: Cell::default(),
             touched: Cell::default(),
-        };
-        variables.fill(def, |method| sends_body(method, settings))
+        }
     }
 
     /// Phần của response một request khác, có thể phải gửi request đó trước.
@@ -472,10 +555,17 @@ impl Work<'_> {
         value
     }
 
-    fn accept(&self, filled: Filled) -> Result<RequestDef, String> {
+    /// Báo những giá trị vừa tính ra trước khi chúng kịp tới tay script hay báo cáo.
+    fn reveal(&self, filled: &Filled) {
         for variable in &filled.derived {
             self.session.listener.reveal(Reveal::Variable(variable));
         }
+        for value in &filled.unsealed {
+            self.session.release_computed(value);
+        }
+    }
+
+    fn accept(&self, filled: Filled) -> Result<RequestDef, String> {
         if !filled.failed.is_empty() {
             let text = filled.failed.join("\n");
             if !self.session.preview {
@@ -486,9 +576,13 @@ impl Work<'_> {
         let strict = self.session.require_variables;
         // Đăng nhập mà thiếu mã OTP thì chắc chắn hỏng, và có nơi khóa tài khoản sau vài lần như vậy.
         let must_answer = strict || self.turn.errand.for_token;
-        let texts = [
-            ("biến chưa khai báo", &filled.missing, strict),
-            ("chưa trả lời", &filled.unanswered, must_answer),
+        let has_vault = self.session.vault.is_some();
+        let is_item = |name: &String| has_vault && name.starts_with(VAULT_PREFIX);
+        let (items, names) = filled.missing.into_iter().partition(is_item);
+        let texts: [(_, Vec<String>, _); 3] = [
+            ("biến chưa khai báo", names, strict),
+            ("két không có mục dùng được cho", items, strict),
+            ("chưa trả lời", filled.unanswered, must_answer),
         ];
         for (what, names, is_fatal) in texts {
             if names.is_empty() {
@@ -501,6 +595,11 @@ impl Work<'_> {
             self.warn(text);
         }
         Ok(filled.def)
+    }
+
+    /// Request như script sau và báo cáo sẽ thấy.
+    fn show(&mut self, def: &RequestDef, sent: Option<(&WireUrl, &Headers)>) {
+        self.request = self.session.released.masked(view::request(def, sent));
     }
 
     fn cookies(&self, url: &WireUrl) -> Vec<CookieView> {

@@ -10,6 +10,7 @@ use crate::{
     plan::Selection,
     saved::{Errand, SavedRequests},
     tokens::{MemoryTokens, Tokens},
+    vault::Vault,
 };
 
 /// Phần dựng một lần rồi dùng cho nhiều lần chạy.
@@ -95,6 +96,8 @@ pub struct RunOptions {
     pub saved_requests: Option<Arc<dyn SavedRequests>>,
     /// Lần chạy này có phải do request khác đang chờ nó không.
     pub errand: Errand,
+    /// Nơi lấy `{{vault:tên}}` và `pm.vault`. `None` là không có két.
+    pub vault: Option<Arc<dyn Vault>>,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]

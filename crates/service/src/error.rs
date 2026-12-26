@@ -19,6 +19,8 @@ pub enum ErrorCode {
     NoWorkspace,
     /// Chưa mở được phần giữ giá trị bí mật.
     Locked,
+    /// Két bí mật đang chờ mật khẩu.
+    VaultLocked,
     Internal,
 }
 
@@ -84,7 +86,8 @@ impl From<DbError> for ApiError {
     fn from(error: DbError) -> Self {
         let code = match error {
             DbError::Unsealable | DbError::Key(_) => ErrorCode::Locked,
-            DbError::Newer => ErrorCode::Refused,
+            DbError::Newer | DbError::NameTaken(_) => ErrorCode::Refused,
+            DbError::NoVaultItem => ErrorCode::NotFound,
             DbError::Sqlite(_) | DbError::Json(_) => ErrorCode::Internal,
         };
         Self::new(code, error.to_string())

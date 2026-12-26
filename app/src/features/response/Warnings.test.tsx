@@ -2,9 +2,12 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, expect, test } from 'vitest';
 import { blankRequest } from '@/state/blank';
+import { setVaultPrompts } from '@/state/vault';
+import { useVaultSearch } from '@/state/vaultPage';
 import { DialogHost } from '@/ui/dialogs';
 import { type FakeEngine, fakeEngine } from '../../../tests/engine';
 import { sendReport } from '../../../tests/report';
+import { fakeVault, vaultItem } from '../../../tests/vault';
 import { fillWorld } from '../../../tests/world';
 import { Warnings } from './Warnings';
 
@@ -53,4 +56,14 @@ test('thiếu mấy chục biến thì lời nhắc vẫn gọn', async () => {
   expect(screen.queryByText(/bien_59/)).toBeNull();
   await userEvent.click(screen.getByRole('button', { name: /Hiện hết/ }));
   expect(screen.getByText(/bien_59/)).toBeVisible();
+});
+
+test('mục còn thiếu trong két thì điền được ngay, két đã có mà trống thì mở trang két', async () => {
+  const vault = fakeVault([vaultItem('Trống', { hasValue: false })]);
+  setVaultPrompts({ unlock: async () => false, add: async ({ name = '' }) => name });
+  show('vault:Khóa', 'vault:Trống');
+  await userEvent.click(screen.getByRole('button', { name: 'Điền “Khóa” trong két' }));
+  await expect.poll(() => vault.paramsOf('vault.list').length).toBeGreaterThan(0);
+  await userEvent.click(screen.getByRole('button', { name: 'Điền “Trống” trong két' }));
+  await expect.poll(() => useVaultSearch.getState().query).toBe('Trống');
 });

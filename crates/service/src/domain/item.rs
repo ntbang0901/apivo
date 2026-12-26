@@ -10,7 +10,12 @@ use s1post_store::{
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::{ApiError, ctx::Ctx, domain::trash, route::Route};
+use crate::{
+    ApiError,
+    ctx::Ctx,
+    domain::{trash, vault},
+    route::Route,
+};
 use transfer::{LeftVariables, carry_values};
 
 pub(crate) fn routes() -> Vec<Route> {
@@ -131,14 +136,34 @@ struct Saved {
 }
 
 async fn save(ctx: Ctx, params: SaveItem) -> Result<Saved, ApiError> {
-    ctx.files(move |files| {
-        if params.revision.is_none() {
-            files.reload()?;
-        }
-        let revision = files.save(&params.id, params.doc, params.revision.as_deref())?;
-        Ok(Saved { revision })
-    })
-    .await
+    let new = scripts_of(&params.doc).cloned();
+    let (revision, root, old) = ctx
+        .files(move |files| {
+            if params.revision.is_none() {
+                files.reload()?;
+            }
+            let line = files.lineage(&params.id);
+            let root = line.last().map(|entry| entry.id.clone());
+            let old = line
+                .first()
+                .and_then(|entry| scripts_of(&entry.doc).cloned());
+            let revision = files.save(&params.id, params.doc, params.revision.as_deref())?;
+            Ok((revision, root, old))
+        })
+        .await?;
+    if let (Some(root), Some(new)) = (root, new) {
+        vault::follow_edit(&ctx, &root, old.as_ref(), &new)?;
+    }
+    Ok(Saved { revision })
+}
+
+fn scripts_of(doc: &Doc) -> Option<&Scripts> {
+    match doc {
+        Doc::Collection(doc) => Some(&doc.scripts),
+        Doc::Folder(doc) => Some(&doc.scripts),
+        Doc::Request(doc) => Some(&doc.scripts),
+        Doc::Environment(_) => None,
+    }
 }
 
 /// Chỗ đặt phần tử. Thiếu `index` là cuối danh sách, thiếu `parent` là cấp ngoài cùng.

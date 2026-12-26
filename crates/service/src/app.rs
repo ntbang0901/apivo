@@ -5,7 +5,7 @@ use std::{
     sync::{Arc, Mutex, OnceLock, PoisonError, RwLock, Weak},
 };
 
-use s1post_local::{Db, Key, KeySource};
+use s1post_local::{DATABASE, Db, Key, KeySource};
 use serde_json::Value;
 use tokio::sync::broadcast;
 
@@ -19,13 +19,13 @@ use crate::{
         import::Imports,
         response::Responses,
         terminal::{Shell, Terminals},
+        vault::Vaults,
         workspace::{Clones, real},
     },
     route::Route,
     space::Space,
 };
 
-const DATABASE: &str = "s1post.db";
 /// Khi thử app thì thứ bị xóa vào thư mục này, không vào thùng rác thật của máy.
 const TRASH: &str = "S1POST_TRASH";
 /// Số sự kiện chờ được giữ cho một nơi nghe chậm trước khi nó phải đọc lại từ đầu.
@@ -63,8 +63,6 @@ struct Inner {
     data_dir: PathBuf,
     diary: Diary,
     db: Db,
-    key_source: Arc<dyn KeySource>,
-    key: OnceLock<Key>,
     routes: HashMap<&'static str, Route>,
     spaces: Mutex<HashMap<String, Arc<Space>>>,
     settings: RwLock<Arc<AppSettings>>,
@@ -77,6 +75,7 @@ struct Inner {
     terminals: Terminals,
     imports: Imports,
     clones: Clones,
+    vault: Vaults,
     /// Thư mục dùng thay thùng rác của hệ điều hành.
     trash: OnceLock<PathBuf>,
     /// Thư mục dùng thay `~/.aws`.
@@ -98,13 +97,11 @@ impl App {
             let place = options.data_dir.display();
             ApiError::refused(format!("không dùng được thư mục dữ liệu {place}: {error}"))
         })?;
-        let db = Db::open(&options.data_dir.join(DATABASE))?;
+        let db = Db::open_with(&options.data_dir.join(DATABASE), options.key)?;
         let settings = AppSettings::load(&db)?;
         let routes = domain::routes();
         Ok(Self(Arc::new(Inner {
             db,
-            key_source: options.key,
-            key: OnceLock::new(),
             data_dir: options.data_dir,
             diary,
             routes: routes
@@ -122,6 +119,7 @@ impl App {
             terminals: Terminals::default(),
             imports: Imports::default(),
             clones: Clones::default(),
+            vault: Vaults::default(),
             trash: std::env::var_os(TRASH)
                 .map_or_else(OnceLock::new, |dir| OnceLock::from(PathBuf::from(dir))),
             aws: OnceLock::new(),
@@ -192,6 +190,11 @@ impl App {
         let _ = self.0.events.send(Envelope { workspace, event });
     }
 
+    /// Có cửa sổ nào đang nghe để trả lời câu hỏi không.
+    pub(crate) fn is_heard(&self) -> bool {
+        self.0.events.receiver_count() > 0
+    }
+
     pub(crate) fn db(&self) -> &Db {
         &self.0.db
     }
@@ -202,15 +205,7 @@ impl App {
 
     /// Khóa chỉ được hỏi khi thật sự cần, vì hệ điều hành có thể hiện hộp thoại xin phép.
     pub(crate) fn key(&self) -> Result<&Key, ApiError> {
-        if let Some(key) = self.0.key.get() {
-            return Ok(key);
-        }
-        let key = self
-            .0
-            .key_source
-            .key()
-            .map_err(s1post_local::DbError::from)?;
-        Ok(self.0.key.get_or_init(|| key))
+        Ok(self.db().key()?)
     }
 
     pub(crate) fn responses(&self) -> &Responses {
@@ -243,6 +238,10 @@ impl App {
 
     pub(crate) fn clones(&self) -> &Clones {
         &self.0.clones
+    }
+
+    pub(crate) fn vault(&self) -> &Vaults {
+        &self.0.vault
     }
 
     pub(crate) fn trash(&self) -> Option<&PathBuf> {

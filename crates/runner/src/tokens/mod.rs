@@ -6,12 +6,14 @@ mod aws;
 mod desk;
 pub(crate) mod login_request;
 mod moment;
+mod params;
 mod store;
 
 pub(crate) use authorize::{Authorized, Caller, Lease};
 pub use aws::{CliSession, KIND as AWS_V4, aws_profile_of};
 pub use desk::{Desk, Want};
 pub use login_request::KIND as LOGIN_REQUEST;
+pub(crate) use params::{keep_login, keep_sent, keep_used, without_paste};
 pub use store::{MemoryTokens, TokenInfo, TokenOrigin, TokenStore, Tokens};
 
 /// Mở đầu lý do không gửi khi phải có người đăng nhập. Nơi khác nhận ra trường hợp này nhờ nó.

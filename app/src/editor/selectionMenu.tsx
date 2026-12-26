@@ -1,4 +1,4 @@
-import { Braces, ClipboardPaste, Copy, Scissors } from 'lucide-react';
+import { ClipboardPaste, Copy, Scissors } from 'lucide-react';
 import { t } from '@/i18n';
 import { platform } from '@/platform';
 import { copyText } from '@/ui/copy';
@@ -7,7 +7,7 @@ import type { MenuEntry } from '@/ui/Menu';
 import { toastError } from '@/ui/toast';
 import type { FocusedText } from './focused';
 import { JwtDialog, TextDialog } from './TextDialog';
-import { variableTools } from './tools';
+import { textActions } from './textActions';
 import { decodeBase64, decodeUrl, encodeBase64, encodeUrl, readJwt } from './transform';
 
 /** Những cách đổi chữ đang chọn. Chỗ chỉ để đọc thì hiện kết quả ra để chép. */
@@ -41,7 +41,6 @@ export function transformItems(text: string, replace?: (text: string) => void): 
 export function selectionMenu(field: FocusedText): MenuEntry[] {
   const { replace } = field;
   const text = field.selected();
-  const { extract } = variableTools();
   return [
     replace && {
       label: t('Cắt'),
@@ -62,11 +61,11 @@ export function selectionMenu(field: FocusedText): MenuEntry[] {
       },
     },
     '-',
-    extract && {
-      label: t('Tạo biến từ chỗ này…'),
-      icon: Braces,
-      onSelect: () => void extract(field),
-    },
+    ...textActions().map(({ title, icon, run }) => ({
+      label: title(),
+      icon,
+      onSelect: () => void run(field),
+    })),
     ...transformItems(text, replace),
   ];
 }

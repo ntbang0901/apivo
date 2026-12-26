@@ -3948,12 +3948,14 @@ name = "s1post-cli"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "async-trait",
  "base64 0.22.1",
  "clap",
  "encoding_rs",
  "s1post-cookies",
  "s1post-core",
  "s1post-http",
+ "s1post-local",
  "s1post-model",
  "s1post-runner",
  "s1post-script",

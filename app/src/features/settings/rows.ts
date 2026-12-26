@@ -42,5 +42,6 @@ export const ROWS = {
   shortcuts: () => named('shortcutsOn', 'shortcuts'),
   history: () =>
     named('history.enabled', 'history.saveResponses', 'history.maxResponseMb', 'history.keep'),
+  vault: () => named('vault.lockAfterMin', 'vault.lockOnSleep', 'vault.scripts'),
   data: () => [t('Mang sang máy khác'), t('Đưa mọi cài đặt về mặc định'), titleOf('trashDays')],
 };

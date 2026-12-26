@@ -9,6 +9,7 @@ import {
   SlidersHorizontal,
   SquareCode,
   SquareTerminal,
+  Vault,
   Waypoints,
 } from 'lucide-react';
 import { t } from '@/i18n';
@@ -26,6 +27,7 @@ import { ProxyPage } from './pages/ProxyPage';
 import { ResponsePage } from './pages/ResponsePage';
 import { SendPage } from './pages/SendPage';
 import { ShortcutsPage } from './pages/ShortcutsPage';
+import { VaultPage } from './pages/VaultPage';
 import { ROWS } from './rows';
 import { SettingsLabel, SettingsTab } from './SettingsTab';
 
@@ -115,6 +117,14 @@ export const settings: Feature = {
       order: 65,
       component: HistoryPage,
       rows: ROWS.history,
+    },
+    {
+      id: 'vault',
+      title: () => t('Két bí mật'),
+      icon: Vault,
+      order: 67,
+      component: VaultPage,
+      rows: ROWS.vault,
     },
     {
       id: 'data',

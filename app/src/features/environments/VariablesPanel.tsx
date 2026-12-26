@@ -19,6 +19,8 @@ import {
   useActiveEnvironment,
   useVariables,
 } from '@/state/variables';
+import { useVaultItems, VAULT, vaultItemOf, vaultTrouble } from '@/state/vault';
+import { openVault } from '@/state/vaultPage';
 import { Button, IconButton } from '@/ui/Button';
 import { Menu } from '@/ui/Menu';
 import { EmptyState } from '@/ui/Notice';
@@ -92,6 +94,7 @@ export function VariablesPanel({ tab: { id } }: { tab: TabData }) {
                 icon={Pencil}
                 size="sm"
                 onClick={() => {
+                  if (first.scope === VAULT) return openVault();
                   if (first.origin === 'collection') showSection('group', first.scope, 'variables');
                   openItem(first.scope);
                 }}
@@ -191,6 +194,9 @@ interface RowProps {
 
 function Row({ name, variable, showOrigin = false, onEdit }: RowProps) {
   const hidden = variable?.shadowed;
+  const items = useVaultItems();
+  const inVault = vaultItemOf(name) ?? variable?.fromVault ?? null;
+  const trouble = inVault === null ? null : vaultTrouble(inVault, items);
   return (
     <button
       type="button"
@@ -199,7 +205,9 @@ function Row({ name, variable, showOrigin = false, onEdit }: RowProps) {
       onClick={(event) => onEdit(event.currentTarget)}
     >
       <span className={styles.name}>{name}</span>
-      {variable ? (
+      {trouble ? (
+        <span className={styles.missing}>{trouble}</span>
+      ) : variable ? (
         <span className={styles.value}>
           {variable.secret && <Lock size={11} aria-label={t('Bí mật')} />}
           {variable.empty ? (

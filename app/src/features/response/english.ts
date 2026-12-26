@@ -154,6 +154,7 @@ export const english: Dictionary = {
   'Chép đường dẫn': 'Copy path',
   'Lọc theo đường dẫn này': 'Filter by this path',
   'Lưu vào biến…': 'Save to variable…',
+  'Cất đoạn đang chọn vào két…': 'Move the selection to the vault…',
   'Thêm bước kiểm tra giá trị này': 'Add a test for this value',
   'Chép đoạn đang chọn': 'Copy selection',
   'Lưu đoạn đang chọn vào biến…': 'Save selection to variable…',
@@ -270,4 +271,5 @@ export const english: Dictionary = {
   'Chèn phép kiểm tra đầu tiên': 'Insert a first test',
   'Mỗi phép là một lần gọi pm.test trong script Sau khi nhận. Gửi lại để xem kết quả.':
     'Each test is a pm.test call in the Post-response script. Send again to see the result.',
+  'Điền “{name}” trong két': 'Fill in “{name}” in the vault',
 };

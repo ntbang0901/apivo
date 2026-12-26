@@ -1,0 +1,225 @@
+.scroll {
+  flex: 1;
+  min-height: 0;
+  padding: 0 12px 16px;
+  overflow: auto;
+  container-type: inline-size;
+}
+
+.table {
+  width: 100%;
+  min-width: 488px;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.table th {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  height: 28px;
+  padding: 0 8px;
+  background: var(--surface);
+  box-shadow: inset 0 -1px var(--border);
+  color: var(--text-3);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.table td {
+  height: 44px;
+  padding: 0 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+.table tr:hover td {
+  background: var(--surface-2);
+}
+
+.table tr[aria-selected='true'] td {
+  background: var(--accent-soft);
+}
+
+/* Chữ mờ nằm trên nền xanh thì không đủ tương phản. */
+.table tr[aria-selected='true'] :is(.none, .when, .note) {
+  color: var(--text-2);
+}
+
+.table .gap td {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.pick {
+  width: 32px;
+}
+
+.name {
+  width: 22%;
+}
+
+.secret {
+  width: auto;
+}
+
+.domains {
+  width: 19%;
+}
+
+.used {
+  width: 112px;
+}
+
+.usedAt {
+  width: 122px;
+}
+
+.on {
+  width: 44px;
+}
+
+.buttons {
+  width: 72px;
+}
+
+.tick {
+  text-align: center;
+}
+
+.tick > *,
+.pick > * {
+  vertical-align: middle;
+}
+
+.sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  margin-left: -4px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+
+.sort:hover {
+  color: var(--text);
+}
+
+.table td .name {
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-weight: 500;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.table td .name:hover {
+  color: var(--accent);
+}
+
+.note,
+.cut {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.note {
+  color: var(--text-3);
+  font-size: var(--text-sm);
+}
+
+.cut {
+  display: block;
+  font-size: var(--text-sm);
+}
+
+.none,
+.when {
+  color: var(--text-3);
+}
+
+.none,
+.when,
+.uses {
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+
+.value {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.value .cut {
+  flex: 0 1 auto;
+  min-width: 72px;
+  margin-right: 4px;
+}
+
+.table .fill {
+  margin-left: -8px;
+  color: var(--warn);
+}
+
+.uses {
+  padding: 2px 6px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  margin-left: -6px;
+  background: none;
+  color: var(--accent);
+}
+
+.uses:hover,
+.uses[data-popup-open] {
+  background: var(--surface-3);
+}
+
+.off .name,
+.off .cut,
+.off .note {
+  color: var(--text-3);
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* Chỗ hẹp thì nhường cho giá trị và các nút. Danh sách máy vẫn xem được khi mở mục ra. */
+@container (width < 780px) {
+  .domains,
+  .usedAt {
+    display: none;
+  }
+
+  .name {
+    width: auto;
+  }
+
+  .secret {
+    width: 146px;
+  }
+
+  .used {
+    width: 92px;
+  }
+
+  .buttons {
+    width: 64px;
+  }
+}

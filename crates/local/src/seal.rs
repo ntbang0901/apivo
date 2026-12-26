@@ -4,7 +4,6 @@ use std::{
     fmt,
     fs::{File, OpenOptions},
     io::{self, Read, Write},
-    os::unix::fs::OpenOptionsExt,
     path::PathBuf,
 };
 
@@ -43,6 +42,13 @@ pub enum KeyError {
 pub trait KeySource: Send + Sync {
     /// Đọc khóa, chưa có thì tạo mới.
     fn key(&self) -> Result<Key, KeyError>;
+}
+
+/// Khóa đã có sẵn trong bộ nhớ.
+impl KeySource for Key {
+    fn key(&self) -> Result<Key, KeyError> {
+        Ok(self.clone())
+    }
 }
 
 impl Key {
@@ -109,11 +115,11 @@ impl KeySource for FileKey {
             }
             Err(error) if error.kind() == io::ErrorKind::NotFound => {
                 let key = Key::random()?;
-                let mut file = OpenOptions::new()
-                    .write(true)
-                    .create_new(true)
-                    .mode(0o600)
-                    .open(&self.0)?;
+                let mut options = OpenOptions::new();
+                options.write(true).create_new(true);
+                #[cfg(unix)]
+                std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
+                let mut file = options.open(&self.0)?;
                 file.write_all(key.bytes())?;
                 file.sync_all()?;
                 Ok(key)

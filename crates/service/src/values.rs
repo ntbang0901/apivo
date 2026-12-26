@@ -97,7 +97,9 @@ impl Ctx {
                 continue;
             }
             let value = if variable.secret {
-                self.secret(&layer.id, &variable.name)?.map(Value::from)
+                let own = self.secret(&layer.id, &variable.name)?.map(Value::from);
+                // Không có giá trị riêng thì dùng mục trong két mà file chỉ tới.
+                own.or_else(|| variable.vault_item().and(variable.value.clone()))
             } else {
                 own.flatten().or_else(|| variable.value.clone())
             };

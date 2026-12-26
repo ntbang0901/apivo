@@ -1,5 +1,11 @@
 // Sinh tự động từ crates/service. Đừng sửa tay: chạy `pnpm bindings`.
 
+export type AddVaultItem = { name: string, 
+/**
+ * Thiếu là để trống, điền sau.
+ */
+value?: string, note?: string, domains?: Array<string>, };
+
 /**
  * Kết quả của một lần thêm nhiều cookie, đủ để hoàn tác.
  */
@@ -8,6 +14,8 @@ export type AddedCookies = { added: Array<CookieSlot>,
  * Bản cũ của những cookie bị ghi đè.
  */
 replaced: Array<CookieView>, skipped: Array<SkippedLine>, };
+
+export type AddedVaultItem = { id: string, };
 
 export type AdoptHistory = { 
 /**
@@ -18,6 +26,14 @@ from: string,
  * ID của request vừa lưu.
  */
 to: string, };
+
+export type AllowHost = { 
+/**
+ * Tên mục trong két.
+ */
+name: string, host: string, };
+
+export type AnswerAsk = { id: number, answer: VaultAnswer, };
 
 /**
  * Lỗi hiện thẳng cho người dùng.
@@ -39,7 +55,7 @@ window: string | null, } | { "type": "workspaceChanged" } | { "type": "workspace
 /**
  * Phần trăm của chặng này.
  */
-percent: number, } | { "type": "valuesChanged", scopes: Array<string>, } | { "type": "cookiesChanged" } | { "type": "tokensChanged" } | { "type": "loginChanged", login: LoginView, } | { "type": "envFilesChanged" } | { "type": "settingsChanged" } | { "type": "historyAdded", entry: HistoryEntry, } | { "type": "historyChanged" } | { "type": "console", entries: Array<ConsoleEntry>, } | { "type": "resync" };
+percent: number, } | { "type": "valuesChanged", scopes: Array<string>, } | { "type": "cookiesChanged" } | { "type": "tokensChanged" } | { "type": "loginChanged", login: LoginView, } | { "type": "envFilesChanged" } | { "type": "settingsChanged" } | { "type": "historyAdded", entry: HistoryEntry, } | { "type": "historyChanged" } | { "type": "console", entries: Array<ConsoleEntry>, } | { "type": "vaultChanged" } | { "type": "vaultAsked", ask: VaultAsk, } | { "type": "vaultAskClosed", id: number, } | { "type": "resync" };
 
 export type AppInfo = { version: string, 
 /**
@@ -106,7 +122,7 @@ caFiles: Array<string>,
 /**
  * Ghi khóa phiên TLS ra file này để Wireshark giải mã được.
  */
-tlsKeyLog: string, history: HistorySettings, 
+tlsKeyLog: string, history: HistorySettings, vault: VaultSettings, 
 /**
  * Số ngày giữ thứ đã xóa trong thùng rác, 0 là giữ mãi.
  */
@@ -159,6 +175,23 @@ needsLogin: boolean,
  * Vì sao profile này không dùng được.
  */
 problem: string | null, };
+
+/**
+ * Một mục trong két bị chặn lại vì máy nhận không có trong danh sách được phép của nó.
+ */
+export type BarredView = { 
+/**
+ * Tên mục trong két.
+ */
+name: string, 
+/**
+ * Kèm cổng khi khác cổng mặc định.
+ */
+host: string, 
+/**
+ * Server chuyển hướng sang máy đó, chứ không phải request được gửi thẳng tới.
+ */
+redirected: boolean, };
 
 export type BeginLogin = { 
 /**
@@ -241,6 +274,8 @@ validFrom: number, validTo: number, altNames: Array<string>, sha256: string,
  * Tính theo lúc nhận response.
  */
 problems: Array<CertificateProblem>, };
+
+export type ChangeVaultItem = { id: string, name?: string, note?: string, domains?: Array<string>, enabled?: boolean, };
 
 /**
  * Vì sao chọn bộ mã này.
@@ -545,6 +580,8 @@ export type CurlNote = {
  */
 place: string, text: string, };
 
+export type CurrentPassword = { current: string, };
+
 export type DifferenceKind = "added" | "removed" | "changed" | "order";
 
 export type Discover = { request: Compose, 
@@ -653,7 +690,7 @@ extends: string | null, variables: Array<VariableDoc>, };
 
 export type EnvironmentId = { environment: string, };
 
-export type ErrorCode = "notFound" | "conflict" | "invalid" | "refused" | "noWorkspace" | "locked" | "internal";
+export type ErrorCode = "notFound" | "conflict" | "invalid" | "refused" | "noWorkspace" | "locked" | "vaultLocked" | "internal";
 
 export type EventKind = { name: string, count: number, };
 
@@ -708,6 +745,18 @@ export type ExportCookies = { path: string,
  */
 domain?: string, };
 
+export type ExportVault = { path: string, 
+/**
+ * Thiếu là ghi ra file đọc được, chỉ khi `plain`.
+ */
+password?: string, plain?: boolean, 
+/**
+ * Thiếu là mọi mục.
+ */
+ids?: Array<string>, };
+
+export type ExportedVault = { count: number, };
+
 export type Failure = { kind: FailureKind, 
 /**
  * Mã kiểu Node, ví dụ `ECONNREFUSED`.
@@ -716,12 +765,12 @@ code: string, message: string,
 /**
  * Người dùng nên thử gì.
  */
-hint: string | null, };
+hint: string | null, barred: BarredView | null, };
 
 /**
  * Loại lỗi, để giao diện biết nên đưa ra nút nào.
  */
-export type FailureKind = "dns" | "connect" | "certificate" | "notTls" | "tls" | "clientCertificate" | "proxy" | "timeout" | "redirects" | "protocol" | "closed" | "bodyTooLarge" | "headersTooLarge" | "url" | "header" | "invalid" | "outsideFile" | "file" | "certificateFile" | "loginNeeded" | "token" | "other";
+export type FailureKind = "dns" | "connect" | "certificate" | "notTls" | "tls" | "clientCertificate" | "proxy" | "timeout" | "redirects" | "protocol" | "closed" | "bodyTooLarge" | "headersTooLarge" | "url" | "header" | "invalid" | "outsideFile" | "file" | "certificateFile" | "loginNeeded" | "token" | "vaultHost" | "vaultLocked" | "other";
 
 /**
  * Một dòng trong bảng: param, header hoặc trường của form.
@@ -956,7 +1005,15 @@ ignored: Array<string>, ignoredCount: number, };
 
 export type ImportSource = { "type": "path", path: string, } | { "type": "text", text: string, } | { "type": "file", name: string, content: string, };
 
+export type ImportVault = { path: string, password?: string, onTaken: OnTaken, };
+
 export type ImportedItem = { id: string, kind: Kind, name: string, };
+
+export type ImportedSecret = { name: string, hasValue: boolean, domains: Array<string>, 
+/**
+ * Trong két đã có mục cùng tên.
+ */
+taken: boolean, };
 
 export type InsertTree = { tree: ItemTree, place: Spot, };
 
@@ -1205,6 +1262,8 @@ export type NodesParams = { ids: Array<string>, };
  */
 export type Nothing = Record<symbol, never>;
 
+export type OnTaken = "keep" | "replace";
+
 export type OpenWorkspace = { path: string, };
 
 export type OpenedHistory = { request: SentRequest, 
@@ -1219,7 +1278,7 @@ bodySaved: boolean, report: SendReport, };
  */
 export type OptionSpec = { id: string, } & ({ "type": "toggle", default: boolean, } | { "type": "number", default: number, max: number, } | { "type": "choice", default: string, values: Array<string>, } | { "type": "text", default: string, });
 
-export type Origin = "environment" | "collection" | "globals";
+export type Origin = "environment" | "collection" | "globals" | "vault";
 
 export type OutlineNode = { name: string, 
 /**
@@ -1422,6 +1481,8 @@ line: number,
  */
 column: number, };
 
+export type ReadVaultFile = { path: string, password?: string, };
+
 export type ReadView = { view: ViewOf, };
 
 export type Reconcile = { id: string, 
@@ -1443,6 +1504,12 @@ conflicts: Array<string>,
  * Bản đang nằm trong file.
  */
 theirs: Doc, revision: string, };
+
+export type RecoveryCode = { 
+/**
+ * Chỉ hiện ra đúng lần này, app không giữ lại.
+ */
+code: string, };
 
 export type RefusedCookieView = { name: string, reason: string, };
 
@@ -1715,6 +1782,8 @@ restored: number,
  */
 changed: Array<string>, };
 
+export type RevokeGrant = { workspace: string, owner: string, };
+
 export type RunQuestions = { 
 /**
  * Các request, folder hoặc collection sẽ chạy, cùng nằm trong một collection.
@@ -1759,6 +1828,12 @@ export type SaveItem = { id: string, doc: Doc,
  * Bản đang sửa. Bỏ trống là ghi đè dù file đã đổi.
  */
 revision?: string, };
+
+export type SaveRecoveryCode = { path: string, 
+/**
+ * Cả nội dung file, để lời dặn trong đó theo đúng ngôn ngữ đang dùng.
+ */
+text: string, };
 
 /**
  * Không có `view` và `text` thì ghi đúng từng byte của body.
@@ -1930,6 +2005,10 @@ hops: Array<HopView>, tests: Array<TestView>, scriptErrors: Array<ScriptProblem>
  */
 missingVariables: Array<string>, visualizer: VisualizerView | null, 
 /**
+ * Những lần giá trị trong két bị giữ lại, kể cả với request do script gửi.
+ */
+barred: Array<BarredView>, 
+/**
  * Mili giây từ lúc gửi tới lúc nhận xong, không tính thời gian chạy script.
  */
 elapsed: number, };
@@ -1993,6 +2072,12 @@ look: Look | null,
  */
 shared: boolean, };
 
+export type SetPassword = { password: string, 
+/**
+ * Mật khẩu đang dùng hoặc mã khôi phục, khi két đã có mật khẩu.
+ */
+current?: string, };
+
 export type SetSecret = { name: string, 
 /**
  * `null` là xóa.
@@ -2013,9 +2098,13 @@ app?: boolean, };
 
 export type SetValue = { scope: string, name: string, value: JsonValue, secret: boolean, };
 
+export type SetVaultValue = { id: string, value: string, };
+
 export type SettingsPath = { path: string, };
 
 export type ShowExample = { example: ExampleDoc, };
+
+export type ShowInConsole = { on: boolean, };
 
 export type SkippedItem = { id: string, 
 /**
@@ -2027,6 +2116,8 @@ hits?: Array<HitPlace>, };
  * Một dòng không dùng được.
  */
 export type SkippedLine = { line: number, reason: string, };
+
+export type SkippedSecret = { name: string, reason: string, };
 
 /**
  * Chỗ code khác với request, hoặc còn thiếu gì đó mới chạy được.
@@ -2424,6 +2515,12 @@ export type UndoTransfer = { from?: string, to?: string, created: Array<string>,
  */
 export type UndoneItem = { id: string, draft: Doc | null, doc: Doc | null, revision: string | null, };
 
+export type UnlockVault = { 
+/**
+ * Mật khẩu, hoặc mã khôi phục khi `recovery`.
+ */
+words: string, recovery: boolean, };
+
 export type UpdateWorkspace = { 
 /**
  * Bỏ trống là workspace đang mở.
@@ -2539,6 +2636,106 @@ unsure: Array<string>,
  */
 unread: Array<string>, };
 
+export type VaultAction = "read" | "write" | "remove";
+
+export type VaultAnswer = "once" | "always" | "deny";
+
+export type VaultAsk = { id: number, about: VaultAskAbout, };
+
+export type VaultAskAbout = { "type": "unlock", 
+/**
+ * Mục đang cần.
+ */
+name: string, } | { "type": "script", 
+/**
+ * Tên collection, hoặc tên request khi nó không nằm trong collection nào.
+ */
+owner: string, 
+/**
+ * Request không nằm trong collection nào.
+ */
+single: boolean, 
+/**
+ * Tên collection, folder hoặc request chứa script.
+ */
+place: string, 
+/**
+ * Cả script, để người dùng đọc rồi mới quyết.
+ */
+source: string, phase: ScriptPhase, 
+/**
+ * Request đang chạy.
+ */
+request: string, action: VaultAction, 
+/**
+ * Mục đang cần đứng đầu, rồi tới những mục khác mà script này nhắc tới.
+ */
+names: Array<string>, 
+/**
+ * Nơi này đã được luôn cho phép, nhưng lúc đó chưa có script này.
+ */
+changed: boolean, };
+
+export type VaultGrantView = { workspace: string, 
+/**
+ * `null` khi app không còn nhớ workspace đó.
+ */
+workspaceName: string | null, owner: string, name: string, at: number, };
+
+export type VaultImport = { 
+/**
+ * File đã mã hóa, phải có mật khẩu mới xem được bên trong.
+ */
+needsPassword: boolean, items: Array<ImportedSecret>, 
+/**
+ * Những dòng không nhận được, kèm lý do.
+ */
+skipped: Array<SkippedSecret>, };
+
+export type VaultImported = { added: number, replaced: number, kept: number, };
+
+export type VaultItemId = { id: string, };
+
+export type VaultItemIds = { ids: Array<string>, };
+
+export type VaultItemView = { id: string, name: string, note: string, 
+/**
+ * Trống là gửi tới máy nào cũng được.
+ */
+domains: Array<string>, enabled: boolean, hasValue: boolean, usedAt: number | null, updatedAt: number, };
+
+export type VaultScripts = "ask" | "never";
+
+export type VaultSettings = { 
+/**
+ * Số phút không dùng tới thì tự khóa, 0 là không tự khóa. Chỉ có nghĩa khi két có mật khẩu.
+ */
+lockAfterMin: number, lockOnSleep: boolean, scripts: VaultScripts, };
+
+export type VaultState = { 
+/**
+ * Phải gõ mật khẩu mới mở được.
+ */
+password: boolean, 
+/**
+ * Có mã khôi phục để dùng khi quên mật khẩu.
+ */
+recovery: boolean, locked: boolean, inConsole: boolean, };
+
+export type VaultUse = { 
+/**
+ * Tên mục trong két.
+ */
+name: string, item: string, kind: Kind, 
+/**
+ * Tên collection, folder, request hoặc environment.
+ */
+label: string, 
+/**
+ * Trường chứa nó, ví dụ `headers`.
+ */
+place: string, };
+
 export type ViewInfo = { kind: ContentKind, 
 /**
  * Loại app tự nhận, dù người dùng có chọn loại khác.
@@ -2626,6 +2823,10 @@ value: JsonValue | null, secret: boolean, origin: Origin,
  * Scope chứa biến, và tên để hiện cho người dùng.
  */
 scope: string, scopeName: string, 
+/**
+ * Tên mục trong két mà biến bí mật này lấy giá trị từ đó.
+ */
+fromVault: string | null, 
 /**
  * Có biến cùng tên ở nơi được ưu tiên hơn, nên biến này không được dùng.
  */
@@ -2820,6 +3021,31 @@ export interface Api {
   'variables.undoRename': { params: UndoRename; result: Array<UndoneItem> };
   'variables.uses': { params: RenameVariable; result: VariableUses };
   'variables.visible': { params: VisibleParams; result: Array<VisibleVariable> };
+  'vault.add': { params: AddVaultItem; result: AddedVaultItem };
+  'vault.allow': { params: AllowHost; result: null };
+  'vault.answer': { params: AnswerAsk; result: null };
+  'vault.asks': { params: Nothing; result: Array<VaultAsk> };
+  'vault.change': { params: ChangeVaultItem; result: null };
+  'vault.clearPassword': { params: CurrentPassword; result: null };
+  'vault.export': { params: ExportVault; result: ExportedVault };
+  'vault.grants': { params: Nothing; result: Array<VaultGrantView> };
+  'vault.import': { params: ImportVault; result: VaultImported };
+  'vault.list': { params: Nothing; result: Array<VaultItemView> };
+  'vault.lock': { params: Nothing; result: null };
+  'vault.newCode': { params: CurrentPassword; result: RecoveryCode };
+  'vault.readImport': { params: ReadVaultFile; result: VaultImport };
+  'vault.remove': { params: VaultItemIds; result: null };
+  'vault.reset': { params: Nothing; result: null };
+  'vault.restore': { params: VaultItemIds; result: null };
+  'vault.reveal': { params: VaultItemId; result: string | null };
+  'vault.revoke': { params: RevokeGrant; result: null };
+  'vault.saveCode': { params: SaveRecoveryCode; result: null };
+  'vault.setPassword': { params: SetPassword; result: RecoveryCode };
+  'vault.setValue': { params: SetVaultValue; result: null };
+  'vault.showInConsole': { params: ShowInConsole; result: null };
+  'vault.state': { params: Nothing; result: VaultState };
+  'vault.unlock': { params: UnlockVault; result: null };
+  'vault.uses': { params: Nothing; result: Array<VaultUse> };
   'workspace.archive': { params: ArchiveWorkspace; result: null };
   'workspace.clone': { params: CloneWorkspace; result: Cloned };
   'workspace.close': { params: Nothing; result: null };

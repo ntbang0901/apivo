@@ -75,12 +75,13 @@ impl Client {
     ) -> Result<(), HttpError> {
         let mut followed = 0;
         let mut order = options.header_order.clone();
+        pass(options, &mut request, false, trace)?;
         loop {
             let hop = hop::run(&self.inner, &request, options, &order, trace).await?;
             let Some(hop) = hop.filter(|_| options.follow_redirects) else {
                 return Ok(());
             };
-            let Some(next) = redirect::next(&request, &hop, options)? else {
+            let Some(mut next) = redirect::next(&request, &hop, options)? else {
                 return Ok(());
             };
             if followed == options.max_redirects {
@@ -92,9 +93,28 @@ impl Client {
             if let Some(warning) = next.warning {
                 trace.warn(warning);
             }
+            pass(options, &mut next.request, true, trace)?;
             (request, order) = (next.request, next.order);
         }
     }
+}
+
+fn pass(
+    options: &SendOptions,
+    request: &mut Request,
+    redirected: bool,
+    trace: &Trace,
+) -> Result<(), HttpError> {
+    let Some(guard) = &options.guard else {
+        return Ok(());
+    };
+    let note = guard
+        .check(request, redirected)
+        .map_err(HttpError::Barred)?;
+    if let Some(note) = note {
+        trace.warn(note);
+    }
+    Ok(())
 }
 
 /// Bỏ cuộc khi không có gì tiến triển suốt `limit`. Tải lâu mà dữ liệu vẫn về đều thì không sao.

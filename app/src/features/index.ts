@@ -19,6 +19,7 @@ import { templates } from './templates';
 import { terminal } from './terminal';
 import { trash } from './trash';
 import { variables } from './variables';
+import { vault } from './vault';
 import { workspaces } from './workspaces';
 
 /** Các thành phần nhiều tính năng dùng chung. */
@@ -46,4 +47,5 @@ export const FEATURES: Feature[] = [
   trash,
   settings,
   workspaces,
+  vault,
 ];

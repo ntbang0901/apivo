@@ -5,7 +5,7 @@ use s1post_dynamic::expression::{Expression, Source};
 use s1post_model::{
     Collection, Item, Listen, Node, RequestDef, Settings, substitute, variable_names,
 };
-use s1post_runner::{ItemOutcome, ItemReport, MASK, Redactor};
+use s1post_runner::{ItemOutcome, ItemReport, MASK, Redactor, VAULT_PREFIX};
 use serde_json::Value;
 
 use super::{
@@ -124,7 +124,9 @@ impl Stage {
             };
             let reads_secret = |name: &str| {
                 let value = format!("{{{{{name}}}}}");
-                names.contains(name) || marks.is_in(&substitute(&value, &find, &mut vec![]))
+                name.starts_with(VAULT_PREFIX)
+                    || names.contains(name)
+                    || marks.is_in(&substitute(&value, &find, &mut vec![]))
             };
             let is_outside = matches!(expression.source, Source::File(_) | Source::Response(_));
             if find(&text).is_none()
@@ -176,8 +178,8 @@ impl Stage {
                 .iter()
                 .any(|scope| scope.values.iter().any(|variable| variable.key == name));
             if !is_known {
-                plan.globals
-                    .set(&name, marks.variable(&name, self.unfilled));
+                let why = why(&name, self.unfilled);
+                plan.globals.set(&name, marks.variable(&name, why));
             }
         }
     }
@@ -185,7 +187,8 @@ impl Stage {
     /// Dựng `def` bằng engine, không gửi đi đâu.
     pub async fn run(&mut self, ctx: &Ctx, def: RequestDef) -> Result<Arc<ItemReport>, ApiError> {
         self.plan.collection = self.collection(def);
-        Ok(rehearse(ctx, &self.plan).await?.0)
+        // Giá trị trong két không bao giờ nằm trong code, nên ở đây không có két.
+        rehearse(ctx, &self.plan, None).await?.rehearsed()
     }
 
     fn collection(&self, request: RequestDef) -> Collection {
@@ -203,15 +206,33 @@ impl Stage {
         }
     }
 
+    fn why(&self, name: &str) -> Why {
+        why(name, self.unfilled)
+    }
+
     /// `false` khi `def` không còn biến nào.
     fn mark_unfilled(&mut self, def: &RequestDef, marks: &mut Marks) -> bool {
         let names = variables_in(def);
         for name in &names {
-            let code = marks.variable(name, self.unfilled);
+            let code = marks.variable(name, self.why(name));
             self.plan.globals.set(name, code);
         }
         !names.is_empty()
     }
+}
+
+/// Mục trong két không có trong các biến, nhưng nó là bí mật chứ không phải biến bị thiếu.
+fn why(name: &str, unfilled: Why) -> Why {
+    match unfilled {
+        Why::Missing if reads_vault(name) => Why::Secret,
+        unfilled => unfilled,
+    }
+}
+
+fn reads_vault(token: &str) -> bool {
+    let is_item = |name: &str| name.starts_with(VAULT_PREFIX);
+    let expression = Expression::parse(token).and_then(Result::ok);
+    is_item(token) || expression.is_some_and(|expression| expression.variables().any(is_item))
 }
 
 fn variables_in(def: &RequestDef) -> Vec<String> {

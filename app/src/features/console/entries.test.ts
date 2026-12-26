@@ -18,6 +18,7 @@ const failure = (message: string) => ({
   code: 'ECONNREFUSED',
   message,
   hint: null,
+  barred: null,
 });
 const traffic = (extra: Partial<Extract<ConsoleBody, { type: 'traffic' }>> = {}) =>
   entry({ type: 'traffic', source: 'request', hops: [hop()], error: null, ...extra });

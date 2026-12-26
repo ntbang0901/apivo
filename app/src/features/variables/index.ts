@@ -12,7 +12,6 @@ import { pickResponse } from './response/ResponsePicker';
 
 provideTools({
   open: openVariable,
-  extract,
   pickResponse,
   rename: renameVariable,
   renamed: followRename,
@@ -23,6 +22,9 @@ provideTools({
 export const variables: Feature = {
   id: 'variables',
   english,
+  textActions: [
+    { id: 'variable', order: 10, title: () => t('Lưu vào biến…'), icon: Variable, run: extract },
+  ],
   commands: [
     {
       id: 'variable.card',

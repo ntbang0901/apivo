@@ -1,5 +1,6 @@
 import type { LucideIcon } from 'lucide-react';
 import type { ComponentType } from 'react';
+import { addTextActions, type TextAction } from '@/editor/textActions';
 import type {
   AuthDoc,
   HistoryEntry,
@@ -312,6 +313,8 @@ export interface Feature {
   searchPlaces?: SearchPlaceInfo[];
   paletteReaders?: PaletteReader[];
   paletteFallbacks?: PaletteFallback[];
+  /** Việc làm với đoạn chữ đang bôi chọn trong những ô nhận `{{biến}}`. */
+  textActions?: TextAction[];
   /** Khung sửa cho từng loại phần tử của cây. */
   editors?: Partial<Record<Kind, ComponentType<{ id: string }>>>;
 }
@@ -328,6 +331,7 @@ export function register(...list: Feature[]): void {
     if (features.some(({ id }) => id === feature.id)) continue;
     features.push(feature);
     if (feature.english) addEnglish(feature.english);
+    if (feature.textActions) addTextActions(feature.textActions);
   }
 }
 

@@ -7,6 +7,7 @@ import { IconButton } from '@/ui/Button';
 import { copyText } from '@/ui/copy';
 import { LongText } from '@/ui/LongText';
 import { Checkbox } from '@/ui/Toggle';
+import { ShowSecrets } from './Masked';
 import styles from './ReadTable.module.css';
 
 /** Cookie hay token dài cả nghìn ký tự không được đẩy các dòng khác ra khỏi màn hình. */
@@ -54,13 +55,14 @@ interface RowProps {
 export function ReadRow({
   name,
   value,
-  secret = false,
+  secret: isSecret = false,
   note,
   line,
   dim = false,
   toggle,
 }: RowProps) {
   const bare = use(BareContext);
+  const secret = !use(ShowSecrets) && isSecret;
   const [shown, setShown] = useState(false);
   return (
     <div className={clsx(styles.row, dim && styles.dim)}>

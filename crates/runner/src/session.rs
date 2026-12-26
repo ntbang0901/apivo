@@ -9,8 +9,8 @@ use std::{
 
 use s1post_auth::{SignContext, Signer, Verdict};
 use s1post_cookies::Jar;
-use s1post_core::{Auth, Exchange, Request};
-use s1post_http::{Client, ConnectionUse, SendOptions};
+use s1post_core::{Auth, Exchange, Header, Request};
+use s1post_http::{Client, ConnectionUse, Guard, SendOptions};
 use s1post_model::Settings;
 use s1post_script::{Engine, Environment};
 
@@ -24,6 +24,7 @@ use crate::{
     reminders::Reminders,
     saved::SavedRequests,
     settings::RequestSettings,
+    vault::{Carried, HostGuard, Released, Vault, VaultSecret},
 };
 
 /// Số lần ký rồi gửi lại nhiều nhất cho một request.
@@ -67,6 +68,21 @@ impl Tools {
     }
 }
 
+/// Request đã ký và đủ header.
+pub(crate) struct Sealed {
+    pub request: Request,
+    /// Vì sao không ký được.
+    pub problem: Option<String>,
+    /// Tên viết thường của các header do bước ký thêm hoặc sửa.
+    signed: Vec<String>,
+}
+
+fn added(before: &Request, after: &Request) -> Vec<String> {
+    let is_new = |header: &&Header| !before.headers.iter().any(|old| old == *header);
+    let new = after.headers.iter().filter(is_new);
+    new.map(|header| header.name.to_lowercase()).collect()
+}
+
 /// Một lần chạy đang diễn ra.
 pub(crate) struct Session {
     pub tools: Arc<Tools>,
@@ -81,6 +97,8 @@ pub(crate) struct Session {
     pub stop_on_failure: bool,
     pub stop_on_error: bool,
     pub preview: bool,
+    pub vault: Option<Arc<dyn Vault>>,
+    pub released: Arc<Released>,
     pub listener: Arc<dyn Listener>,
     pub reminders: Reminders,
     pub logins: Logins,
@@ -107,8 +125,34 @@ impl Session {
             .request_settings(own, &self.settings, self.limits)
     }
 
+    /// Một giá trị vừa ra khỏi két: từ đây phải che và phải canh.
+    pub fn release(&self, secret: &VaultSecret) {
+        self.listener.reveal(Reveal::Secret(&secret.value));
+        self.released.add(secret);
+    }
+
+    /// Giá trị một hàm tính ra từ mục trong két: chữ ký, bản base64…
+    pub fn release_computed(&self, value: &str) {
+        self.listener.reveal(Reveal::Secret(value));
+        self.released.hide(value);
+    }
+
+    /// Một mục trong két để đặt vào request. Trong lúc chờ người dùng mở khóa, script đang gọi
+    /// request này không bị tính giờ.
+    pub async fn secret(&self, name: &str) -> Result<Option<VaultSecret>, String> {
+        let Some(vault) = &self.vault else {
+            return Ok(None);
+        };
+        let _hold = self.scripts.hold();
+        let secret = vault.secret(name).await?;
+        if let Some(secret) = &secret {
+            self.release(secret);
+        }
+        Ok(secret)
+    }
+
     /// Ký rồi thêm header tự sinh. Không ký được thì vẫn trả request, kèm lý do.
-    pub fn seal(&self, draft: &Draft, signer: Option<&mut Signer>) -> (Request, Option<String>) {
+    pub fn seal(&self, draft: &Draft, signer: Option<&mut Signer>) -> Sealed {
         let mut request = draft.unsigned();
         let context = SignContext {
             now: SystemTime::now(),
@@ -121,12 +165,17 @@ impl Session {
             // Ký dở dang có thể để lại header sai.
             request = draft.unsigned();
         }
+        let signed = added(&draft.unsigned(), &request);
         let identity = Identity {
             user_agent: self.tools.config.user_agent.clone(),
             request_id_header: self.tools.config.request_id_header.clone(),
         };
         draft.finish(&mut request, &identity);
-        (request, problem)
+        Sealed {
+            request,
+            problem,
+            signed,
+        }
     }
 
     pub fn signer(&self, auth: Option<&Auth>) -> Result<Option<Signer>, String> {
@@ -147,6 +196,7 @@ impl Session {
         mut options: SendOptions,
         item: &Arc<ItemInfo>,
         source: Source,
+        carried: &[Carried],
     ) -> Delivery {
         if signer.as_ref().is_some_and(Signer::needs_pinned_connection) {
             let pin = self.tools.pins.fetch_add(1, Ordering::Relaxed);
@@ -154,7 +204,18 @@ impl Session {
         }
         let mut replays = 0;
         loop {
-            let (request, problem) = self.seal(draft, signer.as_mut());
+            let Sealed {
+                request,
+                problem,
+                signed,
+            } = self.seal(draft, signer.as_mut());
+            options.guard = self.vault.is_some().then(|| {
+                Arc::new(HostGuard {
+                    released: self.released.clone(),
+                    carried: carried.to_vec(),
+                    signed,
+                }) as Arc<dyn Guard>
+            });
             if let Some(text) = problem {
                 self.warn(item, text);
                 signer = None;

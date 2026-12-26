@@ -83,7 +83,14 @@ impl Runner {
         let settings =
             self.tools
                 .request_settings(&step.settings, &options.settings, options.limits);
-        Some(Desk::new(&self.tools, settings.send, listener, step.info))
+        Some(Desk::new(
+            &self.tools,
+            settings.send,
+            listener,
+            step.info,
+            Arc::default(),
+            vec![],
+        ))
     }
 
     /// Chạy tới hết, tới chỗ hỏng đầu tiên hoặc tới khi hết giờ. Bỏ future này thì dừng ngay.
@@ -107,6 +114,8 @@ impl Runner {
             stop_on_failure: options.stop_on_failure,
             stop_on_error: options.stop_on_error,
             preview: options.preview,
+            vault: options.vault,
+            released: Arc::default(),
             listener,
             reminders: Reminders::default(),
             logins: Logins::default(),

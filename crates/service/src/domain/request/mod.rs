@@ -16,14 +16,22 @@ use std::{collections::HashMap, sync::Arc};
 use s1post_core::Scopes;
 use s1post_local::now;
 use s1post_model::{Collection, Node, Settings};
-use s1post_runner::{ItemOutcome, ItemReport, Limits, Redactor, RunOptions, RunOutcome, Selection};
+use s1post_runner::{ItemOutcome, Limits, RunOptions, RunOutcome, Selection, Vault};
 use s1post_store::{RequestDoc, new_id, settings_to_model};
 use serde::Deserialize;
 use ts_rs::TS;
 
 use crate::{
-    ApiError, AppEvent, ErrorCode, ctx::Ctx, domain::history, network, route::Route,
-    settings::AppSettings, values::Layer,
+    ApiError, AppEvent, ErrorCode,
+    ctx::Ctx,
+    domain::{
+        history,
+        vault::{self, QuietVault, RunVault},
+    },
+    network,
+    route::Route,
+    settings::AppSettings,
+    values::Layer,
 };
 pub use failure::Failure;
 use latest::Everywhere;
@@ -86,6 +94,8 @@ async fn send(ctx: Ctx, params: SendParams) -> Result<SendReport, ApiError> {
         Err(error) => return Err(error),
     };
     let send = Some(params.send.clone());
+    let scripts = &compose.doc.scripts;
+    vault::follow_edit(&ctx, &plan.owner.id, plan.saved_scripts.as_ref(), scripts)?;
     let recorder = Arc::new(Recorder::new(ctx.clone(), send, &plan));
     let stop = space.begin(&params.send);
     let outcome = tokio::select! {
@@ -118,6 +128,7 @@ impl Plan {
     pub(crate) fn options(&self, ctx: &Ctx) -> RunOptions {
         let settings = ctx.app.settings();
         let everywhere = Everywhere::new(ctx, self.chosen.clone(), self.answers.clone());
+        let vault = RunVault::new(ctx, self.owner.clone(), &self.collection);
         RunOptions {
             environment: self.environment.clone(),
             globals: self.globals.clone(),
@@ -126,6 +137,7 @@ impl Plan {
             settings: defaults(&settings),
             answers: self.answers.clone(),
             saved_requests: Some(Arc::new(everywhere)),
+            vault: Some(Arc::new(vault)),
             ..RunOptions::default()
         }
     }
@@ -184,7 +196,11 @@ async fn cancel(ctx: Ctx, params: CancelSend) -> Result<bool, ApiError> {
 async fn preview(ctx: Ctx, params: Compose) -> Result<PreviewView, ApiError> {
     let mut plan = Plan::new(&ctx, &params).await?;
     without_scripts(&mut plan.collection);
-    let (item, redactor) = rehearse(&ctx, &plan).await?;
+    let vault = Arc::new(QuietVault(ctx.clone()));
+    let recorder = rehearse(&ctx, &plan, Some(vault)).await?;
+    let item = recorder.rehearsed()?;
+    let redactor = recorder.redactor();
+    let vaulted = recorder.vaulted();
     let hidden = |text: &String| redactor.text(text).into_owned();
     let warnings = item.warnings.iter().map(hidden).collect();
     let typed = |name: &str| {
@@ -194,15 +210,16 @@ async fn preview(ctx: Ctx, params: Compose) -> Result<PreviewView, ApiError> {
     Ok(match &item.outcome {
         ItemOutcome::Preview { request, .. } => PreviewView {
             method: request.method.clone(),
-            url: request.url.to_string(),
+            url: vaulted.known(&request.url.to_string()).into_owned(),
             headers: Pair::sent(&request.headers, &redactor)
                 .into_iter()
                 .map(|pair| {
+                    let pair = pair.without(&vaulted);
                     let auto = !typed(&pair.name);
                     PreviewHeader::new(pair, auto)
                 })
                 .collect(),
-            body: report::BodyPreview::of(&request.body, report::PREVIEW),
+            body: report::BodyPreview::of(&request.body, report::PREVIEW).without(&vaulted),
             warnings,
             error: None,
         },
@@ -214,25 +231,24 @@ async fn preview(ctx: Ctx, params: Compose) -> Result<PreviewView, ApiError> {
     })
 }
 
-/// Dựng và ký request của `plan` nhưng không gửi. Script trong đó, nếu còn, vẫn chạy. Kèm theo là mọi
-/// bí mật đã biết, gồm cả giá trị do hàm trong biến tính ra.
+/// Dựng và ký request của `plan` nhưng không gửi. Script trong đó, nếu còn, vẫn chạy. Không đưa két vào
+/// thì `{{vault:tên}}` là một biến như mọi biến khác.
 pub(crate) async fn rehearse(
     ctx: &Ctx,
     plan: &Plan,
-) -> Result<(Arc<ItemReport>, Redactor), ApiError> {
+    vault: Option<Arc<dyn Vault>>,
+) -> Result<Arc<Recorder>, ApiError> {
     let recorder = Arc::new(Recorder::new(ctx.clone(), None, plan));
     let options = RunOptions {
         preview: true,
+        vault,
         ..plan.options(ctx)
     };
     let runner = ctx.space()?.runner(&ctx.app)?;
     runner
         .run(&plan.collection, options, recorder.clone())
         .await?;
-    let item = recorder
-        .answer()
-        .ok_or_else(|| ApiError::internal("không xem trước được request"))?;
-    Ok((item, recorder.redactor()))
+    Ok(recorder)
 }
 
 pub(crate) fn without_scripts(collection: &mut Collection) {

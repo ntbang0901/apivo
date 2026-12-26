@@ -25,7 +25,8 @@ pub struct TokenInfo {
     pub key: String,
     pub name: String,
     pub origin: TokenOrigin,
-    /// Đủ để làm mới token mà không cần request nào. Có client secret và mật khẩu ở dạng đọc được.
+    /// Đủ để làm mới token mà không cần request nào. Có client secret và mật khẩu ở dạng đọc được, trừ
+    /// những giá trị lấy từ két: ở đó chỉ còn tên mục.
     pub config: Option<Box<Config>>,
     /// Như `config`, cho phiên đăng nhập AWS.
     pub portal: Option<AwsPortal>,
@@ -42,6 +43,31 @@ pub enum TokenOrigin {
     Request(String),
     /// Phiên đăng nhập AWS IAM Identity Center.
     AwsSso { host: String },
+}
+
+impl TokenInfo {
+    pub fn of(config: &Config) -> Self {
+        let url = config.token_url.as_ref().or(config.auth_url.as_ref());
+        let host = url.and_then(|url| {
+            let url = url::Url::parse(url).ok()?;
+            Some(match url.port() {
+                Some(port) => format!("{}:{port}", url.host_str()?),
+                None => url.host_str()?.to_owned(),
+            })
+        });
+        let host = host.unwrap_or_default();
+        Self {
+            key: config.fingerprint(),
+            name: config.token_name.clone().unwrap_or_else(|| host.clone()),
+            origin: TokenOrigin::OAuth {
+                grant: config.grant,
+                host,
+                scope: config.scope.clone(),
+            },
+            config: Some(Box::new(config.clone())),
+            portal: None,
+        }
+    }
 }
 
 /// Kho token cùng các khóa để một token chỉ được lấy một lần dù nhiều request cùng cần.

@@ -13,8 +13,8 @@ use s1post_core::{
 use s1post_http::{HttpError, SendError};
 use s1post_model::{Collection, RequestDef, UrlDef};
 use s1post_runner::{
-    Event, ItemInfo, ItemOutcome, ItemReport, Listener, RunEnd, ScriptCount, ScriptFailure, Source,
-    TestReport,
+    Event, ItemInfo, ItemOutcome, ItemReport, Listener, LoginSecrets, RunEnd, ScriptCount,
+    ScriptFailure, Source, TestReport,
 };
 use s1post_script::{LogLevel, Phase, ScriptError, TestResult, TestStatus};
 use serde_json::{Value, json};
@@ -346,6 +346,7 @@ pub fn preview() -> ItemOutcome {
     ItemOutcome::Preview {
         request: request.into(),
         unsigned: RequestDef::default().into(),
+        login: LoginSecrets::default(),
     }
 }
 

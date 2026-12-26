@@ -17,6 +17,7 @@ use ts_rs::TS;
 use super::{
     login::prepare,
     request::{Compose, defaults, plan::Plan, recorder::Recorder},
+    vault::{Owner, RunVault},
 };
 use crate::{
     ApiError, AppEvent, ErrorCode,
@@ -24,7 +25,7 @@ use crate::{
     network,
     route::{Nothing, Route},
 };
-use store::{Sealed, open, replace};
+use store::{Sealed, TokenFrom, open, replace};
 pub(crate) use store::{SpaceTokens, TokenView, add};
 
 pub(crate) fn routes() -> Vec<Route> {
@@ -72,7 +73,7 @@ struct ProfileStatus {
 }
 
 async fn status(ctx: Ctx, params: TokenFor) -> Result<TokenStatus, ApiError> {
-    let prepared = match prepare(&ctx, &params.request, "").await {
+    let prepared = match prepare(&ctx, &params.request, None).await {
         Ok(prepared) => prepared,
         Err(error) if error.code == ErrorCode::Refused => {
             return Ok(TokenStatus {
@@ -247,9 +248,14 @@ async fn refresh(ctx: Ctx, params: TokenOf) -> Result<TokenView, ApiError> {
     let id = params.id;
     let (view, sealed) = find(&ctx, &id)?;
     let from_request = || {
-        ApiError::refused(
-            "token này lấy từ request đăng nhập. Xóa nó đi thì lần gửi sau app tự chạy lại request đó",
-        )
+        ApiError::refused(match view.facts.from {
+            TokenFrom::Request { .. } => {
+                "token này lấy từ request đăng nhập. Xóa nó đi thì lần gửi sau app tự chạy lại request đó"
+            }
+            _ => {
+                "bí mật trong két đi qua một hàm rồi mới dùng để lấy token này, nên app không giữ cách lấy. Gửi lại request thì app tự lấy token mới"
+            }
+        })
     };
     if sealed.config.is_none() && sealed.portal.is_none() {
         return Err(from_request());
@@ -268,7 +274,7 @@ async fn refresh(ctx: Ctx, params: TokenOf) -> Result<TokenView, ApiError> {
     };
     let recorder = Arc::new(Recorder::new(ctx.clone(), Some(new_id()), &plan));
     let runner = ctx.space()?.runner(&ctx.app)?;
-    let desk = runner
+    let mut desk = runner
         .desk(&plan.collection, &plan.target, &options, recorder)
         .ok_or_else(|| ApiError::internal("không dựng được nơi lấy token"))?;
     let refused = |error: TokenError| ApiError::refused(error.to_string());
@@ -287,6 +293,8 @@ async fn refresh(ctx: Ctx, params: TokenOf) -> Result<TokenView, ApiError> {
         return renew(&ctx, &id, view.facts.name, info, &token.map_err(refused)?);
     }
     let config = sealed.config.ok_or_else(from_request)?;
+    let vault = RunVault::new(&ctx, plan.owner.clone(), &plan.collection);
+    let config = desk.refill(*config, &vault).await.map_err(refused)?;
     if view.active {
         let old = sealed.token.value(config.uses_id_token).unwrap_or_default();
         let want = Want::OtherThan(old.to_owned());
@@ -297,7 +305,7 @@ async fn refresh(ctx: Ctx, params: TokenOf) -> Result<TokenView, ApiError> {
         Some(_) => desk.refresh(&config, &sealed.token).await,
         None => desk.fetch(&config).await,
     };
-    let info = TokenInfo::of(&config);
+    let info = desk.info(&config);
     renew(&ctx, &id, view.facts.name, info, &token.map_err(refused)?)
 }
 
@@ -332,6 +340,12 @@ fn lone_plan(name: &str) -> Plan {
             nodes: vec![Node::Item(Box::new(item))],
             ..Collection::default()
         },
+        owner: Owner {
+            id: target.clone(),
+            name: name.to_owned(),
+            single: true,
+        },
+        saved_scripts: None,
         target,
         name: name.to_owned(),
         environment: Scope::default(),
@@ -370,7 +384,7 @@ async fn discover(ctx: Ctx, params: Discover) -> Result<ProviderView, ApiError> 
     };
     auth.params.insert(ADDRESS.into(), params.address.into());
     request.doc.auth = Some(auth);
-    let prepared = prepare(&ctx, &request, &new_id()).await?;
+    let prepared = prepare(&ctx, &request, Some(&new_id())).await?;
     let address = prepared.auth.text(ADDRESS).unwrap_or_default();
     let refused = |error: String| ApiError::refused(error);
     let ask = Provider::request(&address).map_err(|error| refused(error.to_string()))?;

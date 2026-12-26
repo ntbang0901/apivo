@@ -16,12 +16,13 @@ use s1post_store::new_id;
 use serde_json::Value;
 
 use super::{
-    failure::Failure,
+    failure::{BarredView, Failure, FailureKind},
     owner::{self, Owners},
     plan::Plan,
     report::{HopView, ScriptProblem, SendReport, SendState, TestView},
 };
 use crate::{
+    ApiError,
     ctx::Ctx,
     domain::console::{ConsoleBody, KEEP, Level, TrafficSource},
     space::lock,
@@ -38,12 +39,17 @@ pub(crate) struct Recorder {
     /// Học thêm trong lúc chạy, vì script và server có thể đưa ra bí mật mới, ví dụ token vừa đăng
     /// nhập được.
     redactor: Mutex<Redactor>,
+    /// Chỉ những giá trị lấy từ két. Thứ khác thì người dùng bấm để xem được, còn giá trị trong két
+    /// không rời khỏi phía Rust.
+    vaulted: Mutex<Redactor>,
     /// Đã biết thêm bí mật từ lần cuối soát lại các dòng đã ghi.
     learned: AtomicBool,
     owners: Owners,
     target: String,
     environment: Option<String>,
     last: Mutex<Option<Arc<ItemReport>>>,
+    /// Những lần giá trị trong két bị giữ lại, kể cả với request do script gửi và bước lấy token.
+    barred: Mutex<Vec<(Source, BarredView)>>,
     /// Những lượt đi ra mạng của chính request.
     own: Mutex<Vec<Delivery>>,
     /// Các dòng console đã ghi, kèm sự kiện gốc để che lại khi biết thêm bí mật.
@@ -56,11 +62,13 @@ impl Recorder {
             ctx,
             send,
             redactor: Mutex::new(plan.redactor()),
+            vaulted: Mutex::default(),
             learned: AtomicBool::default(),
             owners: Owners::of(&plan.collection, &plan.target),
             target: plan.target.clone(),
             environment: plan.chosen.clone(),
             last: Mutex::default(),
+            barred: Mutex::default(),
             own: Mutex::default(),
             written: Mutex::default(),
         }
@@ -71,6 +79,15 @@ impl Recorder {
         lock(&self.last).clone()
     }
 
+    pub fn rehearsed(&self) -> Result<Arc<ItemReport>, ApiError> {
+        self.answer()
+            .ok_or_else(|| ApiError::internal("không xem trước được request"))
+    }
+
+    pub fn vaulted(&self) -> Redactor {
+        lock(&self.vaulted).clone()
+    }
+
     /// Biết cả những bí mật mà script vừa nhận hoặc vừa tính ra.
     pub fn redactor(&self) -> Redactor {
         lock(&self.redactor).clone()
@@ -79,11 +96,12 @@ impl Recorder {
     pub fn finish(&self, at: i64) -> SendReport {
         let id = new_id();
         let redactor = self.redactor();
+        let vaulted = self.vaulted();
         let hops = lock(&self.own)
             .iter()
             .flat_map(|result| hops(result, &redactor))
             .collect();
-        match self.answer() {
+        let report = match self.answer() {
             Some(item) => SendReport::of(id, at, &item, hops, &self.owners, &redactor),
             None => SendReport {
                 id,
@@ -92,7 +110,23 @@ impl Recorder {
                 state: SendState::Cancelled,
                 ..SendReport::default()
             },
+        };
+        let mut report = report.without(&vaulted);
+        let mut barred = lock(&self.barred).clone();
+        if let Some(error) = &mut report.error
+            && error.kind == FailureKind::Token
+            && let Some((_, found)) = barred.iter().rfind(|(source, _)| *source == Source::Token)
+        {
+            error.bar(found.clone());
         }
+        let mut seen = vec![];
+        barred.retain(|(_, one)| {
+            let is_new = !seen.contains(one);
+            seen.extend(is_new.then(|| one.clone()));
+            is_new
+        });
+        report.barred = barred.into_iter().map(|(_, one)| one).collect();
+        report
     }
 
     /// Request mà script gọi chạy kèm nằm ở chỗ khác trong collection.
@@ -107,18 +141,28 @@ impl Recorder {
     /// Một sự kiện thành các dòng console, đã che theo những bí mật đang biết.
     fn lines(&self, event: &Event) -> Vec<ConsoleBody> {
         let redactor = &*lock(&self.redactor);
+        let vaulted = match self.ctx.app.vault().is_shown_in_console() {
+            true => Redactor::off(),
+            false => self.vaulted(),
+        };
         match event {
             Event::Console { level, values, .. } => vec![ConsoleBody::Log {
                 level: Level::from(*level),
                 masked: hide(values, redactor),
-                values: values.clone(),
+                values: values
+                    .iter()
+                    .map(|value| vaulted.known_value(value.clone()))
+                    .collect(),
             }],
             Event::Warning { text, .. } => vec![ConsoleBody::Warning {
                 text: redactor.text(text).into_owned(),
             }],
             Event::Traffic { source, result, .. } => vec![ConsoleBody::Traffic {
                 source: TrafficSource::from(*source),
-                hops: hops(result, redactor),
+                hops: hops(result, redactor)
+                    .into_iter()
+                    .map(|hop| hop.without(&vaulted))
+                    .collect(),
                 error: result
                     .as_ref()
                     .err()
@@ -211,6 +255,11 @@ impl Listener for Recorder {
                 let values = values.collect::<Vec<_>>().join("\n");
                 self.learn(&values, |redactor| redactor.learn_auth(auth));
             }
+            Reveal::Secret(value) => {
+                lock(&self.vaulted).hide_encoded(value);
+                self.learn(value, |redactor| redactor.hide_encoded(value));
+                self.hide_again();
+            }
         }
     }
 
@@ -229,6 +278,15 @@ impl Listener for Recorder {
         }
         if let Event::Traffic { source, result, .. } = event {
             knows_all = self.learn_traffic(result);
+            if let Err(error) = result
+                && let Some(barred) = BarredView::of(error)
+            {
+                let mut found = lock(&self.barred);
+                let barred = (*source, barred);
+                if !found.contains(&barred) {
+                    found.push(barred);
+                }
+            }
             if TrafficSource::from(*source).is_own() {
                 lock(&self.own).push(result.clone());
             }

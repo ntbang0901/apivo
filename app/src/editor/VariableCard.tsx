@@ -1,8 +1,10 @@
+import clsx from 'clsx';
 import { useRef } from 'react';
 import type { VisibleVariable } from '@/engine/api';
 import { t } from '@/i18n';
 import { TRIAL } from '@/state/trials';
 import { findVariable, originOf, whereOf } from '@/state/variables';
+import { useVaultItems, VAULT, vaultItemOf, vaultTrouble } from '@/state/vault';
 import { Floating } from '@/ui/Floating';
 import { useDynamicVariables, useVariableFunctions } from './dynamic';
 import { type Expression, plainName, readExpression } from './expression';
@@ -12,6 +14,7 @@ import { nameToEdit, shownValue } from './template';
 import { variableTools } from './tools';
 import { ValueForm } from './ValueForm';
 import styles from './VariableCard.module.css';
+import { VaultForm } from './VaultForm';
 
 /** Cất chữ đang gõ dở trong thẻ. `null` khi chưa gõ gì mới. */
 export type Keep = (() => void) | null;
@@ -35,6 +38,13 @@ export function VariableCard({ name, place, variables, editNow = false, onClose 
   const expression = findVariable(variables, name) ? null : readExpression(name, known);
   const own = nameToEdit(name, variables);
   const variable = own === null ? undefined : findVariable(variables, own);
+  /** Khai báo ở một nơi trong workspace, chứ không phải giá trị thử hay một mục trong két. */
+  const declared = variable && ![TRIAL, VAULT].includes(variable.scope) ? variable : undefined;
+  const items = useVaultItems();
+  /** Biến của môi trường cũng có thể lấy giá trị từ két. */
+  const inVault = own === null ? null : (vaultItemOf(own) ?? variable?.fromVault ?? null);
+  const item = items.find((one) => one.name === inVault);
+  const trouble = inVault === null ? null : vaultTrouble(inVault, items);
   const hidden = variables.filter((one) => one.name === own && one.shadowed);
   const typed = useRef<Keep>(null);
   const isClosed = useRef(false);
@@ -62,31 +72,48 @@ export function VariableCard({ name, place, variables, editNow = false, onClose 
         if (event.nativeEvent.isComposing) return;
         if (event.key === 'Escape') close();
         else if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) keepAndClose();
-        else if (event.key === 'F2' && variable && variable.scope !== TRIAL) {
+        else if (event.key === 'F2' && declared) {
           event.preventDefault();
           keepAndClose();
-          void variableTools().rename?.(variable.scope, variable.name);
+          void variableTools().rename?.(declared.scope, declared.name);
         }
       }}
     >
       <div ref={box} className={styles.content}>
         <div className={styles.head}>
           <strong className="mono selectable">{own ?? name}</strong>
-          <span className={styles.origin}>
-            {variable
-              ? originOf(variable)
-              : dynamic
-                ? t('Biến có sẵn')
-                : own !== null && t('Chưa có biến này')}
+          <span className={clsx(styles.origin, trouble && styles.trouble)}>
+            {trouble ??
+              (variable
+                ? originOf(variable)
+                : dynamic
+                  ? t('Biến có sẵn')
+                  : own !== null && t('Chưa có biến này'))}
           </span>
         </div>
+        {variable?.fromVault && (
+          <p className={styles.about}>
+            {t('Lấy từ mục “{name}” trong két', { name: variable.fromVault })}
+          </p>
+        )}
         {dynamic && <p className={styles.about}>{dynamic.about}</p>}
         {expression && <About expression={expression} />}
+        {inVault !== null && (
+          <VaultForm
+            key={`${inVault} ${item?.id}`}
+            name={inVault}
+            item={item}
+            editNow={editNow}
+            typed={typed}
+            onDone={close}
+          />
+        )}
         {own !== null &&
-          (variable && variable.scope !== TRIAL ? (
+          inVault === null &&
+          (declared ? (
             <ValueForm
               key={own}
-              variable={variable}
+              variable={declared}
               editNow={editNow}
               typed={typed}
               onDone={close}
@@ -102,7 +129,7 @@ export function VariableCard({ name, place, variables, editNow = false, onClose 
               onDone={close}
             />
           ))}
-        {variable && variable.scope !== TRIAL && (
+        {declared && inVault === null && (
           <p className={styles.about}>{t('Chỉ đổi trên máy này, file chung giữ nguyên.')}</p>
         )}
         {hidden.map((one) => (
@@ -113,9 +140,7 @@ export function VariableCard({ name, place, variables, editNow = false, onClose 
             })}
           </p>
         ))}
-        {variable && variable.scope !== TRIAL && (
-          <Links variable={variable} onDone={keepAndClose} />
-        )}
+        {declared && <Links variable={declared} onDone={keepAndClose} />}
       </div>
     </Floating>
   );
