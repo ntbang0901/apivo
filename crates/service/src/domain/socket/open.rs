@@ -6,7 +6,7 @@ use std::sync::Arc;
 use s1post_core::WireUrl;
 use s1post_http::{Upgrade, Upgraded};
 use s1post_local::now;
-use s1post_runner::ItemOutcome;
+use s1post_runner::{ItemOutcome, Redactor};
 use s1post_socket::Handshake;
 use s1post_store::new_id;
 use tokio::sync::Notify;
@@ -95,7 +95,7 @@ pub(crate) async fn open(
             .iter()
             .any(|header| header.name.eq_ignore_ascii_case("Origin"));
         if let Some(response) = &report.response {
-            let why = refusal(response, typed_origin);
+            let why = refusal(response, typed_origin, &recorder.redactor());
             report.state = SendState::Failed;
             report.error.get_or_insert_with(|| broken(why));
         }
@@ -141,7 +141,7 @@ fn broken(message: String) -> Failure {
 }
 
 /// Vì sao server không chịu đổi sang WebSocket, và nên xem chỗ nào.
-fn refusal(response: &ResponseView, typed_origin: bool) -> String {
+fn refusal(response: &ResponseView, typed_origin: bool, redactor: &Redactor) -> String {
     let status = response.status;
     let header = |name: &str| {
         let mut all = response.headers.iter();
@@ -162,7 +162,8 @@ fn refusal(response: &ResponseView, typed_origin: bool) -> String {
         },
         300..=399 => match header("Location") {
             Some(to) => format!(
-                "server trả {status} chuyển sang {to}. Bật chuyển hướng ở Cài đặt, hoặc sửa địa chỉ"
+                "server trả {status} chuyển sang {}. Bật chuyển hướng ở Cài đặt, hoặc sửa địa chỉ",
+                redactor.url(to)
             ),
             None => format!("server trả {status} thay vì mở WebSocket"),
         },

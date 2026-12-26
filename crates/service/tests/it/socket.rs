@@ -284,6 +284,21 @@ async fn a_dropped_connection_is_retried_as_often_as_asked() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn a_secret_in_the_address_is_not_shown() {
+    const TOKEN: &str = "gia-tri-kin-7c1e";
+    let server = SocketServer::start();
+    let bench = Bench::new().await;
+    let target = doc(server.url("/echo?token={{khoa}}&san=1"));
+    let params = json!({ "session": "a", "doc": target, "place": { "trials": { "khoa": TOKEN } } });
+    let opened = bench.call("socket.connect", params).await;
+    let url = opened["url"].as_str().unwrap();
+    assert!(url.ends_with("/echo?token=****&san=1"), "{url}");
+    let lines = lines(&bench, "a").await;
+    assert!(lines[0].ends_with("token=****&san=1"), "{lines:?}");
+    assert!(server.requests()[0].target().contains(TOKEN));
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn waiting_can_be_skipped_or_abandoned() {
     let server = SocketServer::start();
     let bench = Bench::new().await;

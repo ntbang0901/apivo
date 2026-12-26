@@ -213,7 +213,8 @@ async fn relay(
     let (handle, mut notices) = s1post_socket::run(stream);
     let mut url = opened.url.clone();
     url.scheme = url.scheme.replace("http", "ws");
-    let shown = session.vaulted().known(&url.to_string()).into_owned();
+    // Token hay nằm ngay trong địa chỉ, vì trình duyệt không cho đặt header khi mở WebSocket.
+    let shown = redactor.url(&session.vaulted().known(&url.to_string()));
     {
         let mut state = lock(&session.state);
         state.link = Some(Link {
