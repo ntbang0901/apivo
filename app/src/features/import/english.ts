@@ -157,4 +157,20 @@ export const english: Dictionary = {
   'Đã hoàn tác, mọi thứ về như trước khi nhập':
     'Undone. Everything is as it was before the import.',
   'File .env của môi trường': "Environment's .env file",
+  'Tên request lấy từ': 'Request names from',
+  'Câu tóm tắt': 'Summary',
+  'Method và địa chỉ': 'Method and address',
+  'Chia folder': 'Folders',
+  'Theo tag': 'By tag',
+  'Theo địa chỉ': 'By address',
+  'Không chia': 'No folders',
+  'Dữ liệu điền sẵn': 'Sample data',
+  'Giá trị ví dụ': 'Example values',
+  'Tên kiểu, như {sample}': 'Type names, like {sample}',
+  'Bật sẵn tham số không bắt buộc': 'Turn on optional parameters',
+  'Tắt thì chúng vẫn nằm trong bảng, chỉ chưa gửi đi':
+    'When off, they stay in the table but are not sent',
+  'Lấy cả request đã ngừng dùng': 'Include deprecated requests',
+  'Tên có thêm chữ {word}': '{word} is added to the name',
+  'Tạo ví dụ từ các response trong đặc tả': 'Create examples from the responses in the spec',
 };
