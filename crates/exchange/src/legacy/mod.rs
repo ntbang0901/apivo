@@ -1,6 +1,7 @@
 //! Phần chung khi đưa bộ test của công cụ khác sang: biến, bí mật và script `pm`.
 
 pub mod address;
+pub mod check;
 #[cfg(test)]
 mod fuzz;
 pub mod paths;

@@ -8,6 +8,8 @@ use s1post_store::{CollectionDoc, Doc, FolderDoc, RunConfig, Scripts, Tree, id_f
 mod data;
 mod groups;
 
+use data::Rows;
+
 use super::{
     checks::Checks,
     functions::{self, Found, expand},
@@ -25,6 +27,7 @@ pub struct Converter<'a> {
     pub found: Found,
     beside: &'a dyn Beside,
     files: Vec<DataFile>,
+    sources: Vec<Rows>,
     runs: Vec<RunConfig>,
     notes: Vec<(String, String)>,
     disabled: usize,
@@ -54,6 +57,7 @@ pub fn convert(plan: &Node, beside: &dyn Beside) -> Bundle {
         found: Found::default(),
         beside,
         files: vec![],
+        sources: vec![],
         runs: vec![],
         notes: vec![],
         disabled: 0,
@@ -180,6 +184,10 @@ impl<'a> Converter<'a> {
                     node.name()
                 ));
             }
+            "KeystoreConfig" => self.note_here(
+                "test plan dùng chứng chỉ client (Keystore Configuration): thêm chứng chỉ trong Cài đặt \
+                 rồi mới gửi được",
+            ),
             "CookieManager" => {
                 if !items(element, "", "CookieManager.cookies").is_empty() {
                     self.note_here("cookie đặt sẵn trong Cookie Manager không được chuyển");
@@ -328,6 +336,7 @@ impl<'a> Converter<'a> {
                 run.data.clone_from(path);
             }
         }
+        self.fit_runs_to_data();
         let mut variables = std::mem::take(&mut self.addresses.variables);
         variables.retain(|one| !self.variables.has(&one.name));
         variables.append(&mut self.variables.list.clone());

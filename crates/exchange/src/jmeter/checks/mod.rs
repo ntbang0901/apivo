@@ -8,7 +8,10 @@ use super::{
     jsr,
     plan::{Node, prop},
 };
-use crate::legacy::script::{Script, literal};
+use crate::legacy::{
+    check,
+    script::{Script, literal},
+};
 
 pub struct Checks<'s> {
     pub before: &'s mut Script,
@@ -20,6 +23,15 @@ pub struct Checks<'s> {
 }
 
 const BODY: &str = "pm.response.text()";
+
+/// Đoạn của người dùng viết. Có `return` thì bọc thành hàm, để nó không cắt ngang những phép kiểm
+/// đứng sau trong cùng script.
+fn wrapped(code: &str) -> String {
+    match code.contains("return") {
+        true => format!("(() => {{\n  {}\n}})();", code.replace('\n', "\n  ")),
+        false => block(code),
+    }
+}
 
 /// Chữ nhiều dòng trong một khối, để biến tạm của các extractor không đụng nhau.
 fn block(code: &str) -> String {
@@ -92,15 +104,23 @@ impl Checks<'_> {
             ["javascript", "ecmascript", "js", "nashorn"].contains(&language.as_str());
         let translated = is_javascript
             .then(|| jsr::translate(&code, after))
-            .flatten();
-        match translated {
+            .flatten()
+            .map(|code| wrapped(&code));
+        let broken = translated.as_deref().and_then(check::syntax_error);
+        if let Some(reason) = &broken {
+            self.notes.push(format!(
+                "script \"{}\" có lỗi cú pháp ({reason}) nên không đưa vào, code nằm trong mô tả",
+                node.name()
+            ));
+        }
+        match translated.filter(|_| broken.is_none()) {
             Some(code) => {
                 let script = if after {
                     &mut *self.after
                 } else {
                     &mut *self.before
                 };
-                script.line(block(&code));
+                script.line(code);
             }
             None => {
                 let language = match language.as_str() {
@@ -109,10 +129,12 @@ impl Checks<'_> {
                     language => language.to_owned(),
                 };
                 let kind = node.kind();
-                self.notes.push(format!(
-                    "{kind} \"{}\" không chuyển được, code nằm trong mô tả",
-                    node.name()
-                ));
+                if broken.is_none() {
+                    self.notes.push(format!(
+                        "{kind} \"{}\" không chuyển được, code nằm trong mô tả",
+                        node.name()
+                    ));
+                }
                 self.kept.push(format!(
                     "{kind} \"{}\":\n\n```{language}\n{}\n```",
                     node.name(),

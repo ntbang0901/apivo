@@ -84,6 +84,76 @@ impl Converter<'_> {
             data: path.clone(),
             ..RunConfig::default()
         });
+        self.sources.push(Rows {
+            path: path.clone(),
+            table,
+            stops: prop(element, "recycle").trim() == "false",
+        });
         self.files.push(DataFile { path, text: csv });
     }
+
+    /// Runner dùng lại dòng cuối khi số vòng nhiều hơn số dòng. JMeter thì quay lại từ đầu, hoặc dừng.
+    pub(super) fn fit_runs_to_data(&mut self) {
+        let mut notes = vec![];
+        for run in &mut self.runs {
+            let source = self.sources.iter().find(|one| one.path == run.data);
+            let (Some(source), Some(wanted)) = (source, run.iterations) else {
+                continue;
+            };
+            let Ok(rows) = &source.table.rows else {
+                continue;
+            };
+            let (path, count) = (&source.path, rows.len());
+            if count == 0 || wanted as usize <= count {
+                continue;
+            }
+            if source.stops {
+                run.iterations = Some(count as u32);
+                notes.push(format!(
+                    "{path} có {count} dòng và JMeter dừng khi hết, nên cách chạy gợi ý chỉ chạy {count} vòng"
+                ));
+                continue;
+            }
+            // File gốc giữ nguyên cho đợt chạy mỗi dòng một vòng; bản lặp lại là của riêng cách chạy này.
+            let repeated = Table {
+                columns: source.table.columns.clone(),
+                rows: Ok(rows
+                    .iter()
+                    .cycle()
+                    .take(wanted.min(MOST_ROWS) as usize)
+                    .cloned()
+                    .collect()),
+                hidden: vec![],
+            };
+            match repeated.csv().filter(|_| wanted <= MOST_ROWS) {
+                Some(text) => {
+                    let stem = path.trim_start_matches("data/").trim_end_matches(".csv");
+                    let copy = data_path(&format!("{stem}-{wanted}-vong"), &self.files);
+                    notes.push(format!(
+                        "{path} có {count} dòng, ít hơn {wanted} vòng: cách chạy gợi ý đọc {copy}, chép lặp các dòng cho đủ như JMeter quay lại từ đầu"
+                    ));
+                    run.data.clone_from(&copy);
+                    self.files.push(DataFile { path: copy, text });
+                }
+                None => notes.push(format!(
+                    "{path} có {count} dòng, ít hơn {wanted} vòng: từ vòng {} app dùng lại dòng cuối, còn JMeter quay lại từ đầu",
+                    count + 1
+                )),
+            }
+        }
+        for note in notes {
+            self.notes.push((String::new(), note));
+        }
+    }
+}
+
+/// Nhiều hơn số này thì không chép lặp, để file dữ liệu không phình ra.
+const MOST_ROWS: u32 = 10_000;
+
+/// Một file dữ liệu đã chép, để khớp với số vòng của cách chạy đọc nó.
+pub struct Rows {
+    path: String,
+    table: Table,
+    /// `recycle` tắt: hết dòng thì JMeter không quay lại từ đầu.
+    stops: bool,
 }

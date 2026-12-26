@@ -157,7 +157,8 @@ fn what_is_left_out_is_said() {
 #[test]
 fn the_csv_file_beside_the_plan_comes_with_a_header() {
     let bundle = read();
-    assert_eq!(bundle.files.len(), 1);
+    // File thứ hai là bản lặp lại cho đủ 15 vòng của cách chạy gợi ý.
+    assert_eq!(bundle.files.len(), 2);
     assert_eq!(bundle.files[0].path, "data/khach.csv");
     assert_eq!(bundle.files[0].text, "khach\nbà Tám\nan\n");
     let Doc::Collection(doc) = bundle.collections[0].doc.as_ref() else {
@@ -189,7 +190,8 @@ fn a_thread_group_suggests_how_to_run_it() {
         (run.iterations, run.threads, run.delay_ms),
         (Some(15), 5, 300)
     );
-    assert_eq!(run.data, "data/khach.csv");
+    assert_eq!(run.data, bundle.files[1].path);
+    assert_eq!(bundle.files[1].text.lines().count(), 16);
     assert_eq!(run.items, [bundle.collections[0].children[1].id.clone()]);
 }
 

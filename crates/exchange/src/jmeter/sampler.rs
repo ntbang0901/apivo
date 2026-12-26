@@ -17,6 +17,7 @@ pub struct Defaults {
     domain: String,
     port: String,
     path: String,
+    timeout: String,
     arguments: Vec<Argument>,
 }
 
@@ -60,6 +61,7 @@ impl Defaults {
         take(&mut self.domain, "HTTPSampler.domain");
         take(&mut self.port, "HTTPSampler.port");
         take(&mut self.path, "HTTPSampler.path");
+        take(&mut self.timeout, "HTTPSampler.response_timeout");
         self.arguments.extend(arguments(element));
     }
 }
@@ -140,6 +142,14 @@ impl Converter<'_> {
             auth,
             ..RequestDoc::default()
         };
+        // Ô không ghi là mặc định của JMeter; chỉ khi ghi rõ là tắt cả hai kiểu mới thôi theo.
+        let follows = |name: &str| prop(element, name).trim() != "false";
+        if !follows("HTTPSampler.follow_redirects") && !flag(element, "HTTPSampler.auto_redirects")
+        {
+            doc.settings.follow_redirects = Some(false);
+        }
+        let timeout = own("HTTPSampler.response_timeout", &defaults.timeout);
+        doc.settings.timeout_ms = timeout.parse().ok().filter(|ms| *ms > 0);
         self.address(&mut doc, &address);
         for (name, value) in headers {
             let value = secrets::hide_header(&mut self.variables, &name, &value);
