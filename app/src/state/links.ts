@@ -22,6 +22,8 @@ export interface Link {
 export const useOpenedLink = create<{ link: Link | null }>(() => ({ link: null }));
 
 const START = 's1post://open?';
+/** Trình duyệt thêm gạch chéo sau `open`, còn ứng dụng soạn thảo bọc link trong `<…>`. */
+const LINK = /^<?s1post:\/\/open\/?\?([^>]*)>?$/i;
 
 /** `null` khi chưa mở workspace nào. */
 export function linkTo(item: string, example?: string): string | null {
@@ -32,9 +34,8 @@ export function linkTo(item: string, example?: string): string | null {
 }
 
 export function parseLink(text: string): Link | null {
-  const trimmed = text.trim();
-  if (!trimmed.toLowerCase().startsWith(START)) return null;
-  const parts = new URLSearchParams(trimmed.slice(START.length));
+  const query = LINK.exec(text.trim())?.[1];
+  const parts = new URLSearchParams(query);
   const workspace = parts.get('workspace');
   const item = parts.get('item');
   return workspace && item ? { workspace, item, example: parts.get('example') } : null;

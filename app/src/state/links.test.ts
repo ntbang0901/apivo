@@ -19,6 +19,14 @@ test('link chép ra đọc lại được, kể cả khi ID có dấu', () => {
   expect(parseLink(linkTo('a', 'mẫu') ?? '')).toMatchObject({ item: 'a', example: 'mẫu' });
 });
 
+test.each([
+  's1post://open/?workspace=w&item=a',
+  'S1POST://OPEN?workspace=w&item=a',
+  '<s1post://open?workspace=w&item=a>',
+])('%j vẫn đọc được, vì ứng dụng khác hay viết lại link', (text) =>
+  expect(parseLink(text)).toEqual({ workspace: 'w', item: 'a', example: null }),
+);
+
 test.each(['', 'https://a.test/open?workspace=a&item=b', 's1post://open?item=b', 's1post://open?'])(
   '%j không phải link của app',
   (text) => expect(parseLink(text)).toBeNull(),
