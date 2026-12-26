@@ -1,5 +1,5 @@
 use s1post_store::{BodyKind, PartKind};
-use serde_json::{Map, json};
+use serde_json::json;
 
 use super::*;
 use crate::{Alone, testing::*};
