@@ -2,7 +2,7 @@
 
 use std::{collections::HashSet, path::Path};
 
-use s1post_store::{Doc, Kind, Place, StoreError, Tree, Workspace};
+use s1post_store::{CollectionDoc, Doc, Kind, Place, StoreError, Tree, Workspace};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -18,6 +18,7 @@ pub(super) fn routes() -> Vec<Route> {
 }
 
 #[derive(Clone, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
 #[ts(optional_fields)]
 struct Transfer {
     ids: Vec<String>,
@@ -26,13 +27,15 @@ struct Transfer {
     /// Thư mục của workspace nhận. Bỏ trống là workspace đang mở.
     to: Option<String>,
     place: Spot,
+    /// Tạo collection mang tên này ở nơi nhận rồi đặt vào đó, thay cho `place`.
+    new_collection: Option<String>,
     /// Environment chép theo. Cái nào nơi nhận đã có thì để nguyên cái của nơi nhận.
     environments: Vec<String>,
 }
 
-/// Các biến bí mật mà giá trị không đi theo.
+/// Các biến không đi theo, hoặc đi theo mà không có giá trị.
 #[derive(Clone, Serialize, TS)]
-pub(super) struct LeftSecrets {
+pub(super) struct LeftVariables {
     /// Tên collection hoặc environment chứa chúng.
     pub name: String,
     pub variables: Vec<String>,
@@ -48,14 +51,14 @@ struct Transferred {
     trash: Vec<String>,
     /// Số bản liên kết ở lại, đã được tách ra thành request riêng.
     detached: usize,
-    secrets: Vec<LeftSecrets>,
+    secrets: Vec<LeftVariables>,
 }
 
 async fn copy_to(ctx: Ctx, params: Transfer) -> Result<Transferred, ApiError> {
     let (source, target) = ends(&ctx, &params).await?;
     let mut load = pack(&source, &params).await?;
     load.items = load.items.iter().map(Tree::with_new_ids).collect();
-    deliver(&source, &target, load, params.place).await
+    deliver(&source, &target, load).await
 }
 
 async fn move_to(ctx: Ctx, params: Transfer) -> Result<Transferred, ApiError> {
@@ -67,7 +70,7 @@ async fn move_to(ctx: Ctx, params: Transfer) -> Result<Transferred, ApiError> {
     }
     let load = pack(&source, &params).await?;
     let ids: Vec<String> = load.old.clone();
-    let mut done = deliver(&source, &target, load, params.place).await?;
+    let mut done = deliver(&source, &target, load).await?;
     let folder = trash::folder(&source)?;
     let (thrown, failure) = source
         .files(move |files| Ok(trash::throw(files, &ids, &folder)))
@@ -94,6 +97,8 @@ struct Load {
     old: Vec<String>,
     items: Vec<Tree>,
     environments: Vec<Tree>,
+    place: Place,
+    new_collection: Option<String>,
 }
 
 async fn pack(source: &Ctx, params: &Transfer) -> Result<Load, ApiError> {
@@ -121,6 +126,8 @@ async fn pack(source: &Ctx, params: &Transfer) -> Result<Load, ApiError> {
                 items,
                 environments: trees(files, &environments)?,
                 old,
+                place: params.place.into(),
+                new_collection: params.new_collection,
             })
         })
         .await
@@ -160,24 +167,13 @@ fn environment_line(files: &Workspace, id: &str) -> Vec<String> {
     line
 }
 
-async fn deliver(
-    source: &Ctx,
-    target: &Ctx,
-    load: Load,
-    place: Spot,
-) -> Result<Transferred, ApiError> {
-    let Load {
-        old,
-        items,
-        environments,
-    } = load;
+async fn deliver(source: &Ctx, target: &Ctx, load: Load) -> Result<Transferred, ApiError> {
     let bin = trash::folder(target)?.join("dang-chuyen");
     let spare = bin.clone();
     let added = target
         .files(move |files| {
             let mut added = Added::default();
-            let done = added.fill(files, &old, &items, &environments, place.into());
-            if let Err(error) = done {
+            if let Err(error) = added.fill(files, load) {
                 added.drop_all(files, &spare);
                 return Err(error);
             }
@@ -213,22 +209,28 @@ struct Added {
 }
 
 impl Added {
-    fn fill(
-        &mut self,
-        files: &mut Workspace,
-        old: &[String],
-        items: &[Tree],
-        environments: &[Tree],
-        mut place: Place,
-    ) -> Result<(), StoreError> {
-        for tree in environments {
+    fn fill(&mut self, files: &mut Workspace, load: Load) -> Result<(), StoreError> {
+        let mut place = load.place;
+        for tree in &load.environments {
             if files.get(&tree.id).is_err() {
                 let id = files.insert(tree, &Place::default())?;
                 self.scopes.push((tree.id.clone(), id.clone()));
                 self.created.push(id);
             }
         }
-        for (old, tree) in old.iter().zip(items) {
+        if let Some(name) = load.new_collection {
+            let doc = Doc::Collection(CollectionDoc {
+                name: name.trim().to_owned(),
+                ..CollectionDoc::default()
+            });
+            let id = files.add(doc, &Place::default())?;
+            self.created.push(id.clone());
+            place = Place {
+                parent: Some(id),
+                index: None,
+            };
+        }
+        for (old, tree) in load.old.iter().zip(&load.items) {
             let tree = with_known_environments(files, tree);
             let id = files.insert(&tree, &place)?;
             place.index = place.index.map(|index| index + 1);
@@ -268,7 +270,7 @@ async fn carry_values(
     source: &Ctx,
     target: &Ctx,
     scopes: &[(String, String)],
-) -> Result<Vec<LeftSecrets>, ApiError> {
+) -> Result<Vec<LeftVariables>, ApiError> {
     let from = &source.space()?.id;
     let to = &target.space()?.id;
     for (old, new) in scopes {
@@ -285,7 +287,7 @@ async fn carry_values(
 pub(super) async fn left_secrets(
     source: &Ctx,
     scopes: Vec<String>,
-) -> Result<Vec<LeftSecrets>, ApiError> {
+) -> Result<Vec<LeftVariables>, ApiError> {
     let named = source
         .files(move |files| {
             let mut named = vec![];
@@ -299,7 +301,7 @@ pub(super) async fn left_secrets(
     for (name, id) in named {
         let saved = source.db().secrets(&source.secret_owner(&id)?)?;
         if !saved.is_empty() {
-            left.push(LeftSecrets {
+            left.push(LeftVariables {
                 name,
                 variables: saved.into_iter().map(|row| row.name).collect(),
             });

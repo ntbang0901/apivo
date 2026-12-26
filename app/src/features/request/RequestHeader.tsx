@@ -1,6 +1,7 @@
 import { ChevronRight, MoreHorizontal, Save } from 'lucide-react';
 import { useState } from 'react';
 import { t } from '@/i18n';
+import { itemMenu } from '@/shell/registry';
 import { save, saveAs, shownName } from '@/shell/saving';
 import { useShortcut } from '@/shell/shortcuts';
 import { editDoc, useDocs } from '@/state/docs';
@@ -46,13 +47,14 @@ export function RequestHeader({ id }: { id: string }) {
       </Button>
       <Menu
         align="end"
-        items={[
+        items={() => [
           { label: t('Lưu'), shortcut: saveKeys, onSelect: () => void save(id) },
           {
             label: t('Lưu thành request khác…'),
             shortcut: saveAsKeys,
             onSelect: () => void saveAs(id),
           },
+          ...(nodes[id] ? itemMenu([nodes[id]]) : []),
         ]}
       >
         <IconButton label={t('Việc khác với request này')} icon={MoreHorizontal} size="sm" />

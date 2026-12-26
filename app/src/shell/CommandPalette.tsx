@@ -1,13 +1,15 @@
 import { Dialog as Base } from '@base-ui/react/dialog';
 import clsx from 'clsx';
-import { ChevronRight, Search } from 'lucide-react';
+import { ChevronRight, Link, Search } from 'lucide-react';
 import { type KeyboardEvent, type ReactNode, useMemo, useState } from 'react';
 import type { TreeNode } from '@/engine/api';
 import { t } from '@/i18n';
 import { score } from '@/search/match';
+import { openLink, parseLink } from '@/state/links';
+import { useSession } from '@/state/session';
 import { openSettings } from '@/state/settingsPage';
 import { openItem } from '@/state/tabs';
-import { nameOf, pathTo, useTree } from '@/state/tree';
+import { nameOf, nodeOf, pathTo, useTree } from '@/state/tree';
 import { openDialog } from '@/ui/dialogs';
 import { Kbd } from '@/ui/Kbd';
 import styles from './CommandPalette.module.css';
@@ -131,7 +133,25 @@ function Row({ id, entry, current, onPoint, onChoose }: RowProps) {
   );
 }
 
+/** Dán link của app vào ô tìm thì việc duy nhất muốn làm là mở nó. */
+function linkEntry(query: string): Entry | null {
+  const link = parseLink(query);
+  if (!link) return null;
+  const { workspace, recent } = useSession.getState();
+  const node = link.workspace === workspace?.id ? nodeOf(link.item) : undefined;
+  const elsewhere = recent.find(({ id }) => id === link.workspace)?.name ?? '';
+  return {
+    key: 'link',
+    title: node ? t('Mở “{name}”', { name: nameOf(node) }) : t('Mở link này'),
+    detail: node ? '' : elsewhere,
+    picture: <Link size={14} aria-hidden />,
+    run: () => void openLink(query),
+  };
+}
+
 function find(query: string, items: Entry[], commands: Entry[]): Entry[] {
+  const link = linkEntry(query);
+  if (link) return [link];
   const onlyCommands = query.startsWith('>');
   const words = query.replace(/^>/, '').trim();
   const pool = onlyCommands ? commands : [...items, ...commands];

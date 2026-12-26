@@ -1,30 +1,57 @@
 import type { Spot } from '@/engine/api';
+import { call } from '@/engine/client';
+import { attempt } from '@/features/parts/items';
+import { t } from '@/i18n';
+import { useSession } from '@/state/session';
 import { nodeOf, outermost, useTree } from '@/state/tree';
 import { copyInto, linkInto, move } from './actions';
+import { missingEnvironments } from './transfer/Environments';
+import { askEnvironments } from './transfer/PasteDialog';
+import { transfer } from './transfer/run';
+import { revealItem } from './view';
 
 interface Clipboard {
   ids: string[];
   isCut: boolean;
+  /** Là collection, nên chỉ dán được ở cấp ngoài cùng. */
+  areRoots: boolean;
+  /** Workspace đang chứa chúng. Vẫn dán được sau khi mở workspace khác. */
+  workspace: { id: string; path: string } | null;
 }
 
 let clipboard: Clipboard | null = null;
 
 export function copyItems(ids: string[], isCut = false): void {
-  if (ids.length) clipboard = { ids: outermost(ids), isCut };
+  if (!ids.length) return;
+  const areRoots = ids.some((id) => nodeOf(id)?.kind === 'collection');
+  const { workspace } = useSession.getState();
+  clipboard = { ids: outermost(ids), isCut, areRoots, workspace };
 }
 
-const known = (ids: string[]) => ids.filter((id) => nodeOf(id));
-const areRoots = (ids: string[]) => ids.some((id) => nodeOf(id)?.kind === 'collection');
+const isFromHere = ({ workspace }: Clipboard) =>
+  workspace?.id === useSession.getState().workspace?.id;
 
-export function canPaste(target: string): boolean {
-  const node = nodeOf(target);
-  const ids = known(clipboard?.ids ?? []);
-  if (!node || !ids.length) return false;
-  return areRoots(ids) ? node.kind === 'collection' : true;
+/** Những gì còn dán được: thứ đã bị xóa khỏi workspace này thì thôi. */
+function contents(): Clipboard | null {
+  if (!clipboard || !isFromHere(clipboard)) return clipboard;
+  const ids = clipboard.ids.filter((id) => nodeOf(id));
+  return ids.length ? { ...clipboard, ids } : null;
 }
+
+/** `target` trống là cấp ngoài cùng của cây. */
+export function canPaste(target: string | null): boolean {
+  const found = contents();
+  if (!found) return false;
+  return found.areRoots ? !target || nodeOf(target)?.kind === 'collection' : target !== null;
+}
+
+/** Bản theo bản gốc chỉ có trong cùng một workspace. */
+export const canPasteLinked = (target: string): boolean =>
+  canPaste(target) && clipboard !== null && isFromHere(clipboard);
 
 /** Trong thư mục đang chọn, hoặc ngay dưới request đang chọn. */
-function placeFor(target: string, areRoots: boolean): Spot {
+function placeFor(target: string | null, areRoots: boolean): Spot {
+  if (!target) return {};
   const node = nodeOf(target);
   if (areRoots) return { index: useTree.getState().collections.indexOf(target) + 1 };
   if (node?.kind !== 'request' || !node.parent) return { parent: target };
@@ -34,18 +61,31 @@ function placeFor(target: string, areRoots: boolean): Spot {
 
 /** Dán thành những bản đi theo bản gốc: bản gốc đổi thì chúng đổi theo. */
 export async function pasteLinked(target: string): Promise<void> {
-  const ids = known(clipboard?.ids ?? []);
-  if (canPaste(target)) await linkInto(ids, placeFor(target, areRoots(ids)));
+  const found = contents();
+  if (found && canPasteLinked(target)) await linkInto(found.ids, placeFor(target, found.areRoots));
 }
 
-export async function paste(target: string): Promise<void> {
-  if (!clipboard || !canPaste(target)) return;
-  const { ids, isCut } = clipboard;
-  const place = placeFor(target, areRoots(known(ids)));
-  if (isCut) {
-    clipboard = null;
-    await move(known(ids), place);
-  } else {
-    await copyInto(known(ids), place);
-  }
+export async function paste(target: string | null): Promise<void> {
+  const found = contents();
+  if (!found || !canPaste(target)) return;
+  const place = placeFor(target, found.areRoots);
+  if (!isFromHere(found)) return pasteFromElsewhere(found, place);
+  if (!found.isCut) return copyInto(found.ids, place);
+  clipboard = null;
+  await move(found.ids, place);
+}
+
+async function pasteFromElsewhere(found: Clipboard, place: Spot): Promise<void> {
+  const { ids, isCut, workspace } = found;
+  if (!workspace) return;
+  const from = workspace.path;
+  const needs = await attempt(t('Chưa dán được'), () => call('item.needs', { ids, from }));
+  if (!needs) return;
+  const environments = missingEnvironments(needs).length ? await askEnvironments(needs) : [];
+  if (!environments) return;
+  const here = useSession.getState().workspace?.name ?? '';
+  const pasted = await transfer({ ids, from, place, environments, isMove: isCut }, here);
+  if (!pasted) return;
+  if (isCut) clipboard = null;
+  for (const id of pasted) revealItem(id);
 }

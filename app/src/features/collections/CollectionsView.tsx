@@ -1,4 +1,11 @@
-import { ChevronsDownUp, ChevronsUpDown, Library, MoreHorizontal, Plus } from 'lucide-react';
+import {
+  ChevronsDownUp,
+  ChevronsUpDown,
+  ClipboardPaste,
+  Library,
+  MoreHorizontal,
+  Plus,
+} from 'lucide-react';
 import { t } from '@/i18n';
 import { SidebarFrame } from '@/shell/SidebarFrame';
 import { useDrafts } from '@/state/drafts';
@@ -8,6 +15,7 @@ import { Menu, type MenuEntry } from '@/ui/Menu';
 import { EmptyState } from '@/ui/Notice';
 import { addCollection } from './actions';
 import styles from './CollectionsView.module.css';
+import { canPaste, paste } from './clipboard';
 import { FilterBar } from './FilterBar';
 import { Tree } from './Tree';
 import { type CollectionOrder, closeEverything, openEverything, useCollectionOrder } from './view';
@@ -37,6 +45,12 @@ export function CollectionsView() {
             items={() => [
               { label: t('Mở hết'), icon: ChevronsUpDown, onSelect: openEverything },
               { label: t('Thu gọn hết'), icon: ChevronsDownUp, onSelect: closeEverything },
+              canPaste(null) && '-',
+              canPaste(null) && {
+                label: t('Dán'),
+                icon: ClipboardPaste,
+                onSelect: () => void paste(null),
+              },
               '-',
               { heading: t('Thứ tự các collection') },
               view('manual', t('Tự sắp')),

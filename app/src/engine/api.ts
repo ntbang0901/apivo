@@ -378,9 +378,9 @@ export type Kind = "collection" | "folder" | "request" | "environment";
 export type Language = "vi" | "en";
 
 /**
- * Các biến bí mật mà giá trị không đi theo.
+ * Các biến không đi theo, hoặc đi theo mà không có giá trị.
  */
-export type LeftSecrets = { 
+export type LeftVariables = { 
 /**
  * Tên collection hoặc environment chứa chúng.
  */
@@ -447,7 +447,11 @@ secrets: Array<string>,
  */
 exists: boolean, };
 
-export type Needs = { environments: Array<NeededEnvironment>, secrets: Array<LeftSecrets>, };
+export type Needs = { environments: Array<NeededEnvironment>, secrets: Array<LeftVariables>, 
+/**
+ * Các biến được dùng tới nhưng nằm ở collection không chuyển theo.
+ */
+variables: Array<LeftVariables>, };
 
 export type NeedsOf = { ids: Array<string>, from?: string, to?: string, };
 
@@ -840,6 +844,10 @@ from?: string,
  */
 to?: string, place: Spot, 
 /**
+ * Tạo collection mang tên này ở nơi nhận rồi đặt vào đó, thay cho `place`.
+ */
+newCollection?: string, 
+/**
  * Environment chép theo. Cái nào nơi nhận đã có thì để nguyên cái của nơi nhận.
  */
 environments: Array<string>, };
@@ -860,7 +868,7 @@ trash: Array<string>,
 /**
  * Số bản liên kết ở lại, đã được tách ra thành request riêng.
  */
-detached: number, secrets: Array<LeftSecrets>, };
+detached: number, secrets: Array<LeftVariables>, };
 
 /**
  * Những gì nằm trong một thứ đã xóa, để xem trước khi đưa về.

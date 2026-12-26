@@ -8,6 +8,7 @@ import {
   FolderInput,
   FolderOpen,
   FolderPlus,
+  Link,
   Link2,
   PanelRight,
   PencilLine,
@@ -28,9 +29,10 @@ import { nodeOf } from '@/state/tree';
 import type { MenuEntry } from '@/ui/Menu';
 import { addFolder, addRequest, duplicate, sortChildren } from './actions';
 import type { Chosen } from './chosen';
-import { canPaste, copyItems, paste, pasteLinked } from './clipboard';
+import { canPaste, canPasteLinked, copyItems, paste, pasteLinked } from './clipboard';
 import { duplicateDrafts, removeDrafts } from './drafts';
 import { duplicateExamples, sortExamples } from './examples';
+import { copyLink } from './links';
 import { removeChosen } from './useTreeKeys';
 import { isStarred, setStarred, useTreeView } from './view';
 
@@ -106,7 +108,7 @@ function itemsMenu(chosen: Chosen): MenuEntry[] {
     isOne && {
       label: t('Dán thành liên kết'),
       icon: Link2,
-      disabled: !canPaste(id),
+      disabled: !canPasteLinked(id),
       onSelect: () => void pasteLinked(id),
     },
     isOne && first.link && { label: t('Bản gốc'), icon: Link2, items: linkMenu(first) },
@@ -198,6 +200,11 @@ function examplesMenu(chosen: Chosen): MenuEntry[] {
       icon: CopyPlus,
       shortcut: 'Mod+D',
       onSelect: () => void duplicateExamples(row.node.id, ids),
+    },
+    isOne && {
+      label: t('Sao chép link'),
+      icon: Link,
+      onSelect: () => void copyLink(row.node.id, ids[0]),
     },
     '-',
     remove(chosen),

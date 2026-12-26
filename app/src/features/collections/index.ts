@@ -1,15 +1,44 @@
-import { Library, LocateFixed } from 'lucide-react';
+import { FolderInput, Library, Link, LocateFixed } from 'lucide-react';
+import type { TreeNode } from '@/engine/api';
 import { t } from '@/i18n';
 import { showArea } from '@/shell/areas';
 import type { Feature } from '@/shell/registry';
 import { activeItem } from '@/state/tabs';
-import { nodeOf } from '@/state/tree';
+import { GLOBALS, nodeOf } from '@/state/tree';
+import type { MenuEntry } from '@/ui/Menu';
 import { addCollection } from './actions';
 import { CollectionsView } from './CollectionsView';
 import { english } from './english';
 import { GroupEditor } from './GroupEditor';
+import { copyLink } from './links';
 import { groupSections } from './sections';
+import { moveTo } from './transfer/TransferDialog';
 import { revealItem } from './view';
+
+const activeNode = () => nodeOf(activeItem());
+const canMove = (node: TreeNode | undefined) => node !== undefined && node.id !== GLOBALS;
+
+/** Có cho mọi loại phần tử, nên cả môi trường cũng dùng. */
+function shareMenu(nodes: TreeNode[]): MenuEntry[] {
+  const ids = nodes.map(({ id }) => id);
+  const [first] = nodes;
+  // Collection đứng ngoài cùng còn folder thì không, nên không chuyển chung một chỗ được.
+  const isMixed = new Set(nodes.map(({ kind }) => kind === 'collection')).size > 1;
+  return [
+    nodes.every(canMove) &&
+      !isMixed && {
+        label: t('Chuyển tới…'),
+        icon: FolderInput,
+        onSelect: () => void moveTo(ids),
+      },
+    nodes.length === 1 &&
+      first && {
+        label: t('Sao chép link'),
+        icon: Link,
+        onSelect: () => void copyLink(first.id),
+      },
+  ];
+}
 
 export const collections: Feature = {
   id: 'collections',
@@ -32,10 +61,26 @@ export const collections: Feature = {
       run: () => addCollection(),
     },
     {
+      id: 'item.move',
+      title: () => t('Chuyển phần tử đang mở tới…'),
+      icon: FolderInput,
+      enabled: () => canMove(activeNode()),
+      menu: ['file', 330],
+      run: () => moveTo([activeItem() ?? '']),
+    },
+    {
+      id: 'item.copyLink',
+      title: () => t('Sao chép link tới phần tử đang mở'),
+      icon: Link,
+      enabled: () => activeNode() !== undefined,
+      menu: ['file', 340],
+      run: () => copyLink(activeItem() ?? ''),
+    },
+    {
       id: 'view.revealInTree',
       title: () => t('Hiện phần tử đang mở trong cây'),
       icon: LocateFixed,
-      enabled: () => nodeOf(activeItem()) !== undefined,
+      enabled: () => activeNode() !== undefined,
       menu: ['view', 300],
       run: () => {
         const id = activeItem();
@@ -57,4 +102,5 @@ export const collections: Feature = {
   ],
   editors: { collection: GroupEditor, folder: GroupEditor },
   groupSections,
+  itemMenus: [{ id: 'share', order: 90, entries: shareMenu }],
 };

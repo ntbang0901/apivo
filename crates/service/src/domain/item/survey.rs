@@ -6,7 +6,7 @@ use s1post_store::{Doc, Kind};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use super::transfer::{LeftSecrets, left_secrets};
+use super::transfer::{LeftVariables, left_secrets};
 use crate::{ApiError, ctx::Ctx, domain::workspace::TreeNode, route::Route};
 
 pub(super) fn routes() -> Vec<Route> {
@@ -79,7 +79,9 @@ struct NeededEnvironment {
 #[derive(Serialize, TS)]
 struct Needs {
     environments: Vec<NeededEnvironment>,
-    secrets: Vec<LeftSecrets>,
+    secrets: Vec<LeftVariables>,
+    /// Các biến được dùng tới nhưng nằm ở collection không chuyển theo.
+    variables: Vec<LeftVariables>,
 }
 
 /// Những gì nên biết trước khi chuyển: environment liên quan và bí mật không đi theo.
@@ -87,7 +89,7 @@ async fn needs(ctx: Ctx, params: NeedsOf) -> Result<Needs, ApiError> {
     let source = ctx.at(params.from).await?;
     let target = ctx.at(params.to).await?;
     let ids = params.ids.clone();
-    let (mut environments, scopes) = source
+    let (mut environments, scopes, variables) = source
         .files(move |files| {
             let mut text = String::new();
             let mut declared = vec![];
@@ -104,6 +106,29 @@ async fn needs(ctx: Ctx, params: NeedsOf) -> Result<Needs, ApiError> {
                         _ => {}
                     }
                 });
+            }
+            let mut variables = vec![];
+            for id in files.collections() {
+                let entry = files.get(id)?;
+                let is_home = |one: &String| {
+                    let line = files.lineage(one);
+                    line.iter().skip(1).any(|above| above.id == *id)
+                };
+                if let Doc::Collection(doc) = entry.doc.as_ref()
+                    && ids.iter().any(is_home)
+                {
+                    let names = doc.variables.iter().map(|variable| &variable.name);
+                    let used: Vec<String> = names
+                        .filter(|name| mentions(&text, name))
+                        .cloned()
+                        .collect();
+                    if !used.is_empty() {
+                        variables.push(LeftVariables {
+                            name: doc.name.clone(),
+                            variables: used,
+                        });
+                    }
+                }
             }
             let mut found = vec![];
             for id in files.environments() {
@@ -127,7 +152,7 @@ async fn needs(ctx: Ctx, params: NeedsOf) -> Result<Needs, ApiError> {
                     });
                 }
             }
-            Ok((found, scopes))
+            Ok((found, scopes, variables))
         })
         .await?;
     for one in &mut environments {
@@ -145,6 +170,7 @@ async fn needs(ctx: Ctx, params: NeedsOf) -> Result<Needs, ApiError> {
     Ok(Needs {
         environments,
         secrets: left_secrets(&source, scopes).await?,
+        variables,
     })
 }
 

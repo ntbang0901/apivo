@@ -37,10 +37,19 @@ let handle: Handle | null = null;
 
 export const tabKey = ({ type, id }: TabData): string => `${type}:${id}`;
 
+let waiting: (() => void)[] = [];
+
 export function attachTabs(next: Handle | null): void {
   handle = next;
-  if (next) followModel(next.getModel());
+  if (!next) return;
+  followModel(next.getModel());
+  for (const go of waiting) go();
+  waiting = [];
 }
+
+/** Vừa mở workspace xong thì khung tab còn phải đợi trang vẽ ra. */
+export const whenTabsReady = (): Promise<void> =>
+  handle ? Promise.resolve() : new Promise((done) => waiting.push(done));
 
 export function savedLayout(): TabsModel {
   const saved = normalizeWorkspaceModel<TabData>(recall('layout', EMPTY), {

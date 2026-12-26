@@ -81,6 +81,14 @@ export function useTreeKeys({ rows, at, choose, activate, isFiltering, nodes, or
       .findLast(({ depth }) => depth < (row?.depth ?? 0));
     if (parent) select([parent.key]);
   };
+  /** Mở menu của dòng hiện tại như khi bấm chuột phải vào nó. */
+  const openMenu = () => {
+    const line = document.getElementById(`tree-${row?.key}`);
+    if (!line) return;
+    const { left, bottom } = line.getBoundingClientRect();
+    const init = { bubbles: true, cancelable: true, clientX: left + 40, clientY: bottom };
+    line.dispatchEvent(new MouseEvent('contextmenu', init));
+  };
   const items = () => (row?.type === 'item' ? choose(row).ids : []);
   const canRename = row?.type === 'item' || row?.type === 'draft' || row?.type === 'example';
 
@@ -98,6 +106,7 @@ export function useTreeKeys({ rows, at, choose, activate, isFiltering, nodes, or
     ArrowUp: () => stretch(-1),
     Home: () => stretch(-rows.length),
     End: () => stretch(rows.length),
+    F10: openMenu,
   };
   const withAlt: Record<string, () => unknown> = {
     ArrowDown: () => shift(1),
@@ -116,6 +125,7 @@ export function useTreeKeys({ rows, at, choose, activate, isFiltering, nodes, or
     ' ': () => row && activate(row, true),
     F2: () => canRename && useTreeView.setState({ renaming: row.key }),
     Delete: () => row && removeChosen(choose(row), rows),
+    ContextMenu: openMenu,
   };
 
   return (event: KeyboardEvent) => {

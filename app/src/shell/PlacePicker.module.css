@@ -32,6 +32,13 @@
   color: var(--text);
 }
 
+.place {
+  overflow: hidden;
+  min-width: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .row svg {
   flex: none;
   color: var(--text-3);

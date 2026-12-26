@@ -305,4 +305,6 @@ export const english: Dictionary = {
   'Bản gốc': 'Original',
   'Không có request nào khớp': 'No matching requests',
   'Còn nữa, gõ vài chữ để tìm': 'There are more. Type to search',
+  'Việc này thuộc workspace khác, mở lại workspace đó cũng không hoàn tác được nữa':
+    "This belongs to another workspace and can't be undone any more",
 };

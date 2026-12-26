@@ -71,6 +71,50 @@ async fn requests_move_to_another_workspace_and_back() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn variables_of_a_collection_left_behind_are_named() {
+    let bench = Bench::new().await;
+    let other = other(&bench).await;
+    let doc = json!({
+        "kind": "collection", "name": "Cửa hàng",
+        "variables": [{ "name": "goc", "value": "http://a.test" }, { "name": "khac", "value": "1" }],
+    });
+    let shop = bench.add(None, doc).await;
+    let id = bench.add(Some(&shop), request("Xem", "{{goc}}/don")).await;
+    let params = json!({ "ids": [id], "to": other.path });
+    let needs = bench.call("item.needs", params).await;
+    let left = json!([{ "name": "Cửa hàng", "variables": ["goc"] }]);
+    assert_eq!(needs["variables"], left);
+    // Chuyển cả collection thì biến của nó đi cùng.
+    let params = json!({ "ids": [shop], "to": other.path });
+    let needs = bench.call("item.needs", params).await;
+    assert_eq!(needs["variables"], json!([]));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn requests_can_go_into_a_collection_made_for_them() {
+    let bench = Bench::new().await;
+    let other = other(&bench).await;
+    let shop = bench.add(None, collection("Cửa hàng")).await;
+    let id = bench
+        .add(Some(&shop), request("Xem", "http://a.test"))
+        .await;
+    let params = json!({
+        "ids": [id], "to": other.path, "place": {}, "environments": [], "newCollection": " Kho mới ",
+    });
+    let moved = bench.call("item.moveTo", params).await;
+    let made = other.node(&bench, &json!(id)).await["parent"].clone();
+    assert_eq!(other.node(&bench, &made).await["name"], "Kho mới");
+
+    let params = json!({
+        "to": other.path, "created": moved["created"], "trash": moved["trash"],
+    });
+    bench.call("item.undoTransfer", params).await;
+    assert_eq!(bench.node(&shop).await["children"], json!([id]));
+    let tree = other.call(&bench, "workspace.tree", json!({})).await;
+    assert_eq!(tree["collections"], json!([]));
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn a_collection_brings_its_environment_but_never_its_secrets() {
     let bench = Bench::new().await;
     let other = other(&bench).await;

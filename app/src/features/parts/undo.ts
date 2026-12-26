@@ -22,7 +22,10 @@ interface Options {
 /** Báo một việc vừa làm xong, kèm nút hoàn tác. Mỗi việc chỉ được làm ngược một lần. */
 export function undoable(title: string, undo: Undo, { description, quiet }: Options = {}): void {
   const once = async () => {
-    if (!done.includes(once)) return;
+    if (!done.includes(once)) {
+      toast(t('Việc này thuộc workspace khác, mở lại workspace đó cũng không hoàn tác được nữa'));
+      return;
+    }
     done = done.filter((one) => one !== once);
     await undo();
   };
