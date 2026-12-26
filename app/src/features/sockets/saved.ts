@@ -30,7 +30,9 @@ function nameOf({ text }: SocketMessage, count: number): string {
     .map((line) => line.trim())
     .find(Boolean);
   if (!line) return t('Tin {number}', { number: formatNumber(count + 1) });
-  return line.length > 40 ? `${line.slice(0, 40)}…` : line;
+  // Cắt giữa một emoji thì còn lại nửa ký tự, và file không ghi được nữa.
+  const letters = [...line];
+  return letters.length > 40 ? `${letters.slice(0, 40).join('')}…` : line;
 }
 
 /** Cất tin đang soạn thành một tin mới, rồi mở ô đặt tên cho nó. */

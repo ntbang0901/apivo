@@ -223,6 +223,15 @@ const tabs = (...ids: string[]) => {
   });
 };
 
+it('tên gợi ý cho tin đã lưu không cắt đôi emoji', async () => {
+  engine();
+  const text = `${'a'.repeat(39)}😀 còn nữa`;
+  open(socket({ message: { type: 'text', text } }));
+  await click('Lưu tin');
+  await userEvent.keyboard('{Enter}');
+  expect(current().messages[0]?.name).toBe(`${'a'.repeat(39)}😀…`);
+});
+
 it('đóng tab thì ngắt và bỏ luôn phiên', async () => {
   const fake = engine();
   open();
