@@ -1,12 +1,13 @@
-import { Braces } from 'lucide-react';
+import { Braces, Variable } from 'lucide-react';
 import { focusedText } from '@/editor/focused';
 import { provideTools } from '@/editor/tools';
 import { t } from '@/i18n';
 import type { Feature } from '@/shell/registry';
 import { english } from './english';
+import { extract } from './extract';
 import { openVariable } from './open';
 
-provideTools({ open: openVariable });
+provideTools({ open: openVariable, extract });
 
 /** Những việc với một biến ở bất cứ ô chữ nào. */
 export const variables: Feature = {
@@ -23,6 +24,17 @@ export const variables: Feature = {
         const text = focusedText();
         const place = text?.variable();
         if (place) text?.openCard(place);
+      },
+    },
+    {
+      id: 'variable.extract',
+      title: () => t('Tạo biến từ chữ đang chọn'),
+      shortcut: 'Mod+Alt+E',
+      icon: Variable,
+      enabled: () => Boolean(focusedText()?.selected()),
+      run: () => {
+        const text = focusedText();
+        if (text) return extract(text);
       },
     },
   ],

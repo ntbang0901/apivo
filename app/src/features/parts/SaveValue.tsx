@@ -1,58 +1,72 @@
 import { useState } from 'react';
 import { t } from '@/i18n';
-import { docOf, keepValue } from '@/state/docs';
+import { docOf } from '@/state/docs';
+import { declareVariable } from '@/state/keepVariable';
 import { GLOBALS, nameOf, nodeOf, pathTo, useTree } from '@/state/tree';
 import { activeEnvironment, useVariables } from '@/state/variables';
 import { Dialog } from '@/ui/Dialog';
 import { openDialog } from '@/ui/dialogs';
 import { Select } from '@/ui/Select';
 import { TextField } from '@/ui/TextField';
-import { Switch } from '@/ui/Toggle';
+import { Checkbox, Switch } from '@/ui/Toggle';
 import { toast, toastError } from '@/ui/toast';
-import { soundsSecret } from './path';
-import styles from './value.module.css';
+import styles from './SaveValue.module.css';
+import { looksSecret, soundsSecret } from './secrets';
+import { nameProblem } from './variableName';
 
 interface Props {
-  /** Request đang xem response. */
-  id: string;
+  /** Request có response này, hoặc phần tử đang sửa. `null` khi chữ không thuộc phần tử nào. */
+  id: string | null;
   name: string;
   value: string;
+  /** Số chỗ khác có đúng giá trị này, để mời thay luôn. */
+  others?: number;
 }
 
-/** Hỏi tên và nơi cất rồi lưu một giá trị trong response vào biến. */
-export async function saveToVariable(props: Props): Promise<void> {
-  await openDialog((close) => <SaveValue {...props} onClose={() => close()} />);
+export interface SavedValue {
+  name: string;
+  /** Thay cả những chỗ giống hệt khác. */
+  all: boolean;
 }
+
+/** Hỏi tên và nơi cất rồi lưu một giá trị vào biến. `undefined` khi người dùng đổi ý. */
+export const saveToVariable = (props: Props): Promise<SavedValue | undefined> =>
+  openDialog<SavedValue>((close) => <SaveValue {...props} close={close} />);
 
 const PREVIEW = 300;
 
-function SaveValue({ id, name: initial, value, onClose }: Props & { onClose: () => void }) {
-  const place = nodeOf(id) ? id : (docOf(id)?.parent ?? null);
-  const collection = place ? pathTo(place)[0] : undefined;
+function SaveValue({
+  id,
+  name: initial,
+  value,
+  others = 0,
+  close,
+}: Props & { close: (saved?: SavedValue) => void }) {
+  const place = id === null ? null : nodeOf(id) ? id : (docOf(id)?.parent ?? null);
+  const [collection] = place ? pathTo(place) : [];
   const environments = useTree((state) => state.environments).filter((one) => one !== GLOBALS);
   const scopes = [
     ...environments.toSorted((a) => (a === activeEnvironment() ? -1 : 0)),
-    ...(collection ? [collection.id] : []),
+    ...(collection?.kind === 'collection' ? [collection.id] : []),
     GLOBALS,
   ];
-  const [name, setName] = useState(initial.replace(/[{}\s]+/g, '_'));
+  const [name, setName] = useState(initial.replace(/[{}|\s]+/g, '_'));
   const [scope, setScope] = useState(scopes[0] ?? GLOBALS);
   const [chosen, setChosen] = useState<boolean | null>(null);
+  const [all, setAll] = useState(true);
   const [busy, setBusy] = useState(false);
   const known = useVariables(place, environments.includes(scope) ? scope : null).find(
     (variable) => variable.scope === scope && variable.name === name.trim(),
   );
   // Biến đang là bí mật thì không được lặng lẽ biến nó thành chữ ai cũng đọc được.
   const isKept = known?.secret ?? false;
-  const secret = isKept || (chosen ?? soundsSecret(name));
-  const problem = /[{}\s]/.test(name.trim())
-    ? t('Tên không được có dấu cách hay dấu ngoặc nhọn')
-    : null;
+  const secret = isKept || (chosen ?? (soundsSecret(name) || looksSecret(value)));
+  const problem = nameProblem(name);
   const save = async () => {
     setBusy(true);
     try {
-      await keepValue({ scope, name: name.trim(), value, secret });
-      onClose();
+      await declareVariable({ scope, name: name.trim(), value, secret });
+      close({ name: name.trim(), all: all && others > 0 });
       toast(t('Đã lưu vào {{{name}}}', { name: name.trim() }), {
         kind: 'ok',
         description: scopeName(scope),
@@ -68,7 +82,7 @@ function SaveValue({ id, name: initial, value, onClose }: Props & { onClose: () 
       submitLabel={t('Lưu')}
       submitDisabled={!name.trim() || problem !== null}
       busy={busy}
-      onClose={onClose}
+      onClose={() => close()}
       onSubmit={() => void save()}
     >
       <div className={styles.form}>
@@ -103,6 +117,13 @@ function SaveValue({ id, name: initial, value, onClose }: Props & { onClose: () 
           disabled={isKept}
           onChange={setChosen}
         />
+        {others > 0 && (
+          <Checkbox
+            label={t('Thay cả {count} chỗ giống hệt khác trong request này', { count: others })}
+            checked={all}
+            onChange={setAll}
+          />
+        )}
       </div>
     </Dialog>
   );

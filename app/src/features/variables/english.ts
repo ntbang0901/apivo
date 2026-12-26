@@ -22,4 +22,28 @@ export const english: Dictionary = {
   'Đổi tên…': 'Rename…',
   'Tìm nơi dùng': 'Find uses',
   'Chưa có giá trị': 'No value yet',
+  'Tạo biến từ chữ đang chọn': 'Create a variable from the selection',
+  'Tạo biến từ chỗ này…': 'Create a variable from this…',
+  'Mã hóa URL': 'URL-encode',
+  'Giải mã URL': 'URL-decode',
+  'Mã hóa Base64': 'Base64-encode',
+  'Giải mã Base64': 'Base64-decode',
+  'Xem JWT': 'View JWT',
+  'Script được giữ nguyên': 'The script was left as it is',
+  'Chọn trọn một chuỗi hoặc một số thì app mới thay được bằng biến.':
+    'Select a whole string or number to have it replaced with the variable.',
+  'Không dán được': 'Could not paste',
+  'Cấp lúc': 'Issued at',
+  'Dùng được từ': 'Valid from',
+  'Nội dung JWT': 'JWT contents',
+  'App chỉ đọc nội dung, chưa kiểm chữ ký.': 'The app only reads it. The signature is not checked.',
+  'Sao chép nội dung': 'Copy payload',
+  'Phần đầu': 'Header',
+  'Thay cả {count} chỗ giống hệt khác trong request này':
+    'Also replace {count} other identical {count:place|places} in this request',
+  'Đã thay {count} chỗ bằng {{{name}}}': 'Replaced {count} {count:place|places} with {{{name}}}',
+  'Request đã được sửa tiếp nên không hoàn tác được':
+    'The request has been edited since, so this cannot be undone',
+  'Tên không được có dấu ngoặc nhọn hay dấu gạch đứng': 'The name cannot contain braces or a pipe',
+  'Tên không được bắt đầu bằng $ hay ?': 'The name cannot start with $ or ?',
 };

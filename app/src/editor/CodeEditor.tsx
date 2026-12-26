@@ -50,12 +50,14 @@ import { currentWorkspace } from '@/engine/client';
 import { useSettings } from '@/state/settings';
 import styles from './CodeEditor.module.css';
 import { useDynamicVariables } from './dynamic';
-import { focusText } from './focused';
+import { type FocusedText, fieldBefore, focusText } from './focused';
 import { indentOf } from './indent';
 import { type CodeLanguage, loadLanguage, readyLanguage } from './languages';
 import { phrases } from './phrases';
 import { ItemContext, useReveal } from './place';
+import { literalAround, readsVariable } from './scriptValue';
 import { editorTheme } from './theme';
+import { useSelectionMenu } from './useSelectionMenu';
 import { useVariableCard } from './useVariableCard';
 import { variableAtCaret, variableCompletion, variableMarks } from './variables';
 
@@ -116,27 +118,46 @@ export function CodeEditor(props: Props) {
   const { variables, completions, extensions } = props;
   const item = useContext(ItemContext);
   const { hover, leave, open: openCard, card } = useVariableCard(() => box.current, variables);
-  const focus = () => {
+  const read = (): FocusedText | null => {
     const now = view.current;
-    if (!now) return;
-    const selected = () => {
-      const { from, to } = now.state.selection.main;
-      return now.state.sliceDoc(from, to);
+    if (!now) return null;
+    const { onChange, language: kind } = latest.current;
+    const range = () => now.state.selection.main;
+    const put = (from: number, to: number, insert: string) => {
+      now.dispatch({
+        changes: { from, to, insert },
+        selection: { anchor: from, head: from + insert.length },
+        userEvent: 'input',
+      });
+      now.focus();
     };
-    focusText({
+    const replace = (text: string) => put(range().from, range().to, text);
+    // Script không thay `{{biến}}`, nên cả chuỗi phải đổi thành một lời gọi.
+    const useInScript = (name: string) => {
+      const literal = literalAround(now.state.doc.toString(), range().from, range().to);
+      if (literal) put(literal.from, literal.to, readsVariable(name));
+      return literal !== null;
+    };
+    const use = variables
+      ? (name: string) => {
+          replace(`{{${name}}}`);
+          return true;
+        }
+      : kind === 'javascript'
+        ? useInScript
+        : undefined;
+    return {
       element: now.contentDOM,
       item,
-      selected,
-      replace: latest.current.onChange
-        ? (text) => {
-            now.dispatch(now.state.replaceSelection(text), { userEvent: 'input' });
-            now.focus();
-          }
-        : undefined,
+      selected: () => now.state.sliceDoc(range().from, range().to),
+      hint: () => fieldBefore(now.state.sliceDoc(Math.max(0, range().from - 200), range().from)),
+      replace: onChange ? replace : undefined,
+      use: onChange ? use : undefined,
       variable: () => variableAtCaret(now),
       openCard: (place) => openCard(place, true),
-    });
+    };
   };
+  const { openMenu, menu } = useSelectionMenu(read);
 
   // Dựng một lần. Những gì đổi sau đó được đưa vào qua các hiệu ứng phía dưới.
   // biome-ignore lint/correctness/useExhaustiveDependencies: giá trị mới nhất đọc qua `latest`
@@ -235,11 +256,16 @@ export function CodeEditor(props: Props) {
         aria-label={label}
         className={clsx(styles.editor, fit && styles.fit, className)}
         style={look}
-        onFocus={focus}
+        onFocus={() => {
+          const text = read();
+          if (text) focusText(text);
+        }}
+        onContextMenu={openMenu}
         onMouseMove={hover}
         onMouseLeave={leave}
       />
       {card}
+      {menu}
     </>
   );
 }

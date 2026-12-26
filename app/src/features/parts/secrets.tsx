@@ -1,10 +1,11 @@
 import { t } from '@/i18n';
 import { fold } from '@/search/match';
-import { keepValue } from '@/state/docs';
+import { declareVariable } from '@/state/keepVariable';
 import { nodeOf, pathTo } from '@/state/tree';
 import { activeEnvironment } from '@/state/variables';
 import { ask } from '@/ui/dialogs';
 import { toast, toastError } from '@/ui/toast';
+import { nameProblem } from './variableName';
 
 /** Nơi hợp lý nhất để đặt biến mới: môi trường đang chọn, rồi collection đang soạn. */
 export function nearestScope(place: string | null): string {
@@ -19,6 +20,12 @@ const SECRET_WORDS = /token|secret|password|passwd|matkhau|apikey|accesskey|priv
 /** Tên nghe như của một bí mật, dù viết kiểu `api_key`, `apiKey` hay `mật khẩu`. */
 export const soundsSecret = (name: string): boolean =>
   SECRET_WORDS.test(fold(name).replace(/[^a-z0-9]/g, ''));
+
+/** Chữ tự nó đã là một chìa khóa, dù tên không nói gì: JWT, `Bearer …`, `sk-…`. */
+export const looksSecret = (value: string): boolean =>
+  /^\s*((bearer|basic)\s+\S{8,}|eyJ[\w-]+\.[\w-]+\.[\w-]*|(sk|pk|ghp|gho|xox[abp])[-_][\w-]{12,})\s*$/i.test(
+    value,
+  );
 
 interface Move {
   name: string;
@@ -38,12 +45,11 @@ export async function moveToSecret({ name, value, place }: Move): Promise<string
     label: t('Tên biến trong {scope}', { scope: scopeName(scope) }),
     initial: name,
     submitLabel: t('Cất'),
-    check: (text) =>
-      /[{}\s]/.test(text.trim()) ? t('Tên không được có dấu cách hay dấu ngoặc nhọn') : null,
+    check: nameProblem,
   });
   if (!chosen) return null;
   try {
-    await keepValue({ scope, name: chosen, value, secret: true });
+    await declareVariable({ scope, name: chosen, value, secret: true });
     toast(t('Đã cất vào {{{name}}}', { name: chosen }), { kind: 'ok' });
     return `{{${chosen}}}`;
   } catch (error) {

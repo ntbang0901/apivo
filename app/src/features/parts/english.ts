@@ -11,7 +11,6 @@ export const english: Dictionary = {
   'Tên biến trong {scope}': 'Variable name in {scope}',
   'biến toàn cục': 'globals',
   Cất: 'Store',
-  'Tên không được có dấu cách hay dấu ngoặc nhọn': "The name can't contain spaces or braces",
   'Đã cất vào {{{name}}}': 'Stored in {{{name}}}',
   'Chưa cất được': "Couldn't store it",
   'Header đã gửi': 'Headers sent',

@@ -12,12 +12,13 @@ import {
 import type { VisibleVariable } from '@/engine/api';
 import { useDynamicVariables } from './dynamic';
 import { type Flaw, hiddenFlaw } from './flaws';
-import { focusText } from './focused';
+import { type FocusedText, fieldBefore, focusText } from './focused';
 import { ItemContext, useRevealText } from './place';
 import { replaceText } from './replaceText';
 import { type Offer, SuggestionRow, Suggestions } from './Suggestions';
 import { type Suggestion, suggestionsAt } from './suggest';
 import { pieceAt, splitTemplate, typingName, variableState } from './template';
+import { useSelectionMenu } from './useSelectionMenu';
 import { useVariableCard } from './useVariableCard';
 import styles from './VariableField.module.css';
 import marks from './variables.module.css';
@@ -161,20 +162,32 @@ export function VariableField({
     return true;
   };
 
-  const focus = (element: HTMLTextAreaElement) =>
-    focusText({
+  const read = (): FocusedText | null => {
+    const element = input.current;
+    if (!element) return null;
+    const replace = (text: string) =>
+      replaceText(element, element.selectionStart, element.selectionEnd, text);
+    return {
       element,
       item,
       selected: () => element.value.slice(element.selectionStart, element.selectionEnd),
-      replace: readOnly
+      replace: readOnly ? undefined : replace,
+      use: readOnly
         ? undefined
-        : (text) => replaceText(element, element.selectionStart, element.selectionEnd, text),
+        : (name) => {
+            replace(`{{${name}}}`);
+            return true;
+          },
+      hint: () =>
+        fieldBefore(element.value.slice(0, element.selectionStart)) || nameBeside(element),
       variable: () => {
         const at = pieceAt(element.value, element.selectionStart)?.from;
         return layer.current?.querySelector<HTMLElement>(`[data-from="${at}"]`) ?? null;
       },
       openCard: (place) => openCard(place, true),
-    });
+    };
+  };
+  const { openMenu, menu } = useSelectionMenu(read);
 
   const lines = multiline ? Math.min(MOST_ROWS, value.split('\n').length) : 1;
   return (
@@ -236,8 +249,12 @@ export function VariableField({
           layer.current.scrollTop = currentTarget.scrollTop;
         }}
         onKeyDown={keyDown}
-        onFocus={({ currentTarget }) => focus(currentTarget)}
+        onFocus={() => {
+          const text = read();
+          if (text) focusText(text);
+        }}
         onBlur={close}
+        onContextMenu={openMenu}
         onMouseMove={hover}
       />
       {open && (
@@ -252,8 +269,15 @@ export function VariableField({
         />
       )}
       {card}
+      {menu}
     </div>
   );
+}
+
+/** Ô giá trị trong bảng: tên của dòng là tên hợp lý nhất cho biến. */
+function nameBeside(input: HTMLTextAreaElement): string {
+  const first = input.closest('[role="row"], tr')?.querySelector('textarea');
+  return first && first !== input ? first.value : '';
 }
 
 interface MarkedProps {

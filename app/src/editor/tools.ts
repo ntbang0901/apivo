@@ -1,8 +1,12 @@
+import type { FocusedText } from './focused';
+
 /**
  * Những việc với biến mà phần soạn chữ mời làm nhưng tính năng khác lo. Phần soạn chữ không được
  * biết tới tính năng nào, nên tính năng tự ghi tên mình vào đây.
  */
 export interface VariableTools {
+  /** Cất chữ đang chọn vào một biến rồi dùng biến ở đúng chỗ đó. */
+  extract: (field: FocusedText) => unknown;
   /** Mở nơi khai báo, đúng dòng của biến. */
   open: (scope: string, name: string) => unknown;
   rename: (scope: string, name: string) => unknown;

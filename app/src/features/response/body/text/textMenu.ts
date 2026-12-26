@@ -1,6 +1,8 @@
 import type { EditorView } from '@codemirror/view';
 import { Copy } from 'lucide-react';
 import type { MouseEvent } from 'react';
+import { transformItems } from '@/editor/selectionMenu';
+import { saveToVariable } from '@/features/parts/SaveValue';
 import { t } from '@/i18n';
 import { copyText } from '@/ui/copy';
 import type { MenuEntry } from '@/ui/Menu';
@@ -11,7 +13,6 @@ import type { Body } from '../useBody';
 import { addCheck } from '../value/addCheck';
 import { jsonPath, lastName } from '../value/path';
 import { readValue, type Value } from '../value/read';
-import { saveToVariable } from '../value/SaveValue';
 import type { Place } from './TextPane';
 import { linkAt } from './viewer';
 
@@ -94,6 +95,17 @@ function valueMenu(id: string, body: Body, place: Place): MenuEntry[] {
   ];
 }
 
+/** Chọn một phần của giá trị JSON thì tên của giá trị đó cũng là tên hợp lý cho biến. */
+async function saveSelection(
+  id: string,
+  body: Body,
+  isJson: boolean,
+  { place, selection }: Pointed,
+) {
+  const value = isJson ? await readValue(body.wanted.view, place).catch(() => null) : null;
+  await saveToVariable({ id, name: lastName(value?.path ?? []), value: selection });
+}
+
 export function textMenu(id: string, body: Body, isJson: boolean, pointed: Pointed): MenuEntry[] {
   const { place, link, selection } = pointed;
   return [
@@ -104,8 +116,9 @@ export function textMenu(id: string, body: Body, isJson: boolean, pointed: Point
     },
     selection !== '' && {
       label: t('Lưu đoạn đang chọn vào biến…'),
-      onSelect: () => void saveToVariable({ id, name: '', value: selection }),
+      onSelect: () => void saveSelection(id, body, isJson, pointed),
     },
+    ...(selection === '' ? [] : transformItems(selection)),
     selection !== '' && (isJson || link !== undefined) && '-',
     link !== undefined && {
       label: t('Mở link thành request mới'),
