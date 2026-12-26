@@ -219,7 +219,7 @@ fn patterns_that_backtrack_a_lot_still_finish() {
 
 #[test]
 fn heavy_patterns_stop_instead_of_hanging() {
-    let finder = Finder::new(&pattern("(a+)+$")).unwrap();
+    let finder = Finder::new(&pattern(r"(a+)+\1$")).unwrap();
     assert!(finder.find(&format!("{}!", "a".repeat(64))).is_err());
     // Chữ rất dài với mẫu thường thì vẫn xong.
     let long = "abc def ".repeat(200_000);

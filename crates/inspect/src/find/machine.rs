@@ -3,10 +3,15 @@ use super::{
     program::{Op, Program},
 };
 
-/// Số bước cho mỗi đoạn chữ. Mẫu bình thường đi vài bước mỗi ký tự; mẫu kiểu `(a+)+$` thì tăng gấp
-/// đôi sau mỗi ký tự và không bao giờ xong.
+/// Số bước cho mỗi đoạn chữ, vì mẫu kiểu `(a+)+\1$` tăng gấp đôi sau mỗi ký tự và không bao giờ xong.
 const BASE_STEPS: usize = 1_000_000;
 const STEPS_PER_BYTE: usize = 20;
+/// Quá số bước này mà chưa ra thì bắt đầu ghi nhớ những chỗ đã thử. Mẫu bình thường xong sớm hơn
+/// nhiều nên không phải trả giá cho việc ghi nhớ.
+const EASY_STEPS: usize = 10_000;
+const EASY_PER_BYTE: usize = 8;
+/// Bảng ghi nhớ lớn nhất, tính theo bit: 8 MB.
+const MOST_NOTED: usize = 64_000_000;
 /// Mỗi chỗ quay lại tốn 24 byte, nên giới hạn này là khoảng 50 MB.
 const MOST_WAYS: usize = 2_000_000;
 
@@ -25,6 +30,36 @@ pub(super) struct Machine<'a> {
     slots: Vec<usize>,
     ways: Vec<Way>,
     steps: usize,
+    tried: Option<Tried>,
+}
+
+/// Những cặp (bước, vị trí) đã đi qua mà không ra kết quả. Tới lại đó thì cũng không ra, nên mỗi cặp chỉ
+/// phải thử một lần và mẫu nào cũng xong trong thời gian tỉ lệ với độ dài chữ.
+struct Tried {
+    bits: Vec<u64>,
+    width: usize,
+}
+
+impl Tried {
+    fn new(program: &Program, text: &str) -> Option<Self> {
+        let width = text.len() + 1;
+        let size = program.ops.len().checked_mul(width)?;
+        // Kết quả của `\1` còn tùy nhóm 1 đã khớp chữ gì, nên không ghi nhớ được.
+        let is_plain = !program.ops.iter().any(|op| matches!(op, Op::Same(_)));
+        (is_plain && size <= MOST_NOTED).then(|| Self {
+            bits: vec![0; size.div_ceil(64)],
+            width,
+        })
+    }
+
+    /// `false` nếu đã từng tới đây.
+    fn note(&mut self, op: usize, at: usize) -> bool {
+        let index = op * self.width + at;
+        let bit = 1 << (index % 64);
+        let is_new = self.bits[index / 64] & bit == 0;
+        self.bits[index / 64] |= bit;
+        is_new
+    }
 }
 
 impl<'a> Machine<'a> {
@@ -35,11 +70,37 @@ impl<'a> Machine<'a> {
             slots: vec![NOWHERE; program.slots],
             ways: vec![],
             steps: BASE_STEPS + text.len().saturating_mul(STEPS_PER_BYTE),
+            tried: None,
         }
     }
 
     /// Chỗ khớp đầu tiên bắt đầu từ `from` trở đi.
     pub fn next(&mut self, from: usize) -> Result<Option<Found>, TooHard> {
+        let left = self.steps;
+        let easy = EASY_STEPS + (self.text.len() - from.min(self.text.len())) * EASY_PER_BYTE;
+        self.steps = easy.min(left);
+        match self.search(from) {
+            Ok(found) => {
+                self.steps += left - easy.min(left);
+                return Ok(found);
+            }
+            Err(TooHard) if left < easy => return Err(TooHard),
+            Err(TooHard) => self.ways.clear(),
+        }
+        self.tried = Tried::new(self.program, self.text);
+        self.steps = match &self.tried {
+            // Mỗi cặp dẫn tới nhiều nhất hai cặp khác, nên thử hết cũng không quá chừng này bước.
+            Some(tried) => tried.bits.len() * 64 * 3,
+            None => left,
+        };
+        let found = self.search(from);
+        if self.tried.take().is_some() {
+            self.steps = left - easy;
+        }
+        found
+    }
+
+    fn search(&mut self, from: usize) -> Result<Option<Found>, TooHard> {
         let mut start = from;
         while start <= self.text.len() {
             if let Some(first) = self.program.first {
@@ -74,7 +135,12 @@ impl<'a> Machine<'a> {
         let (mut op, mut at) = (op, at);
         loop {
             self.steps = self.steps.checked_sub(1).ok_or(TooHard)?;
-            match self.step(op, at)? {
+            let is_new = self.tried.as_mut().is_none_or(|tried| tried.note(op, at));
+            let step = match is_new {
+                true => self.step(op, at)?,
+                false => Step::Back,
+            };
+            match step {
                 Step::To(next_op, next_at) => (op, at) = (next_op, next_at),
                 Step::Done => {
                     self.ways.truncate(floor);
