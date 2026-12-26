@@ -64,6 +64,11 @@ export function useCalls(run: number | null, filter: CallFilter, holding: boolea
     void read(null);
   }, [read]);
 
+  // Tự cuộn về đầu chứ không bấm nút thì các dòng đã giữ lại vẫn phải hiện ra.
+  useEffect(() => {
+    if (!holding && waiting > 0) void read(null);
+  }, [holding, waiting, read]);
+
   useEffect(() => {
     const filtered = Object.values(filter).some((value) => value !== null && value !== '');
     let timer: ReturnType<typeof setTimeout> | undefined;

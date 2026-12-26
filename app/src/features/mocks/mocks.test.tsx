@@ -1,13 +1,17 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, renderHook, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
-import type { MockDoc, SendReport } from '@/engine/api';
+import type { CallRecord, MockDoc, MockEndpoints, MockRunning, SendReport } from '@/engine/api';
 import { blankCollection } from '@/state/blank';
+import { useDocs } from '@/state/docs';
 import { useSends } from '@/state/send';
 import { fakeEngine } from '../../../tests/engine';
 import { fillWorld } from '../../../tests/world';
 import { blankConfig } from '../runner/config';
 import { mocks } from '.';
+import { MockEditor } from './editor/MockEditor';
+import { NO_FILTER } from './log/Filters';
+import { useCalls } from './log/useCalls';
 import { MocksView } from './MocksView';
 import { sendsOfDay } from './make';
 import { collectionEntries, urlOf } from './menu';
@@ -179,6 +183,72 @@ describe('mọi lần gửi trong một ngày', () => {
     expect(ids).toHaveLength(201);
     expect(ids.at(-1)).toBe(10);
     expect(engine.paramsOf('history.list')).toEqual([{ limit: 200 }, { limit: 200, before: 801 }]);
+  });
+});
+
+const counts = { total: 0, matched: 0, unmatched: 0, faulted: 0, dropped: 0, requests: {} };
+
+const running: MockRunning = {
+  mock: 'gia',
+  run: 1,
+  port: 4512,
+  url: 'http://localhost:4512',
+  lanUrl: null,
+  scenario: 'mac-dinh',
+  faults: null,
+  busy: null,
+  counts,
+};
+
+const address = (method: string, path: string, examples = 1) => ({
+  request: path,
+  name: path,
+  method,
+  path,
+  examples: Array.from({ length: examples }, (_, n) => ({
+    id: `${path}-${n}`,
+    name: 'ok',
+    status: 200,
+  })),
+});
+
+describe('gửi thử từ trang mock', () => {
+  it.each([
+    ['địa chỉ GET có ví dụ', [address('POST', '/don'), address('GET', '/sach')], 'GET', '/sach'],
+    ['địa chỉ duy nhất là POST', [address('POST', '/don')], 'POST', '/don'],
+    ['bỏ qua địa chỉ chưa có ví dụ', [address('GET', '/a', 0), address('PUT', '/b')], 'PUT', '/b'],
+  ])('%s', async (_, endpoints, method, path) => {
+    fakeEngine({
+      'mock.endpoints': () => ({ endpoints, warnings: [], problem: null }) as MockEndpoints,
+    });
+    fillWorld([collection, { ...(withMock[1] as (typeof withMock)[number]), open: true }]);
+    useMocks.setState({ running: [running] });
+    render(<MockEditor id="gia" />);
+    await screen.findByRole('list', { name: 'Địa chỉ mock trả lời' });
+    await userEvent.click(screen.getByRole('button', { name: 'Gửi thử' }));
+    const opened = Object.values(useDocs.getState().docs).find(({ doc }) => doc.kind === 'request');
+    expect(opened?.doc).toMatchObject({ method, url: `http://localhost:4512${path}` });
+  });
+});
+
+const line = (seq: number) => ({ seq, path: `/${seq}`, kind: 'call' }) as CallRecord;
+
+describe('nhật ký đang xem dòng cũ', () => {
+  it('trở lại đầu danh sách bằng cách cuộn thì dòng tới lúc đó không bị hụt', async () => {
+    const written = [line(1)];
+    const engine = fakeEngine({ 'mock.calls': () => ({ rows: [...written], more: false }) });
+    const view = renderHook(({ holding }) => useCalls(1, NO_FILTER, holding), {
+      initialProps: { holding: false },
+    });
+    await waitFor(() => expect(view.result.current.rows).toHaveLength(1));
+    view.rerender({ holding: true });
+    written.unshift(line(2));
+    act(() => engine.emit({ type: 'mockCalls', run: 1, rows: [line(2)], counts }));
+    expect(view.result.current.waiting).toBe(1);
+    expect(view.result.current.rows).toHaveLength(1);
+    view.rerender({ holding: false });
+    await waitFor(() => expect(view.result.current.rows.map(({ seq }) => seq)).toEqual([2, 1]));
+    expect(view.result.current.waiting).toBe(0);
   });
 });
 

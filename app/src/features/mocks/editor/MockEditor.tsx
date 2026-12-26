@@ -54,6 +54,9 @@ export function MockEditor({ id }: { id: string }) {
       scenarios: doc.scenarios.map((one) => ({ ...one, default: one.name === name })),
     });
   };
+  // Gửi thử tới chỗ mock trả lời được, ưu tiên GET vì gọi nó không đổi gì.
+  const answered = found?.endpoints.filter((one) => one.examples.length) ?? [];
+  const sample = answered.find((one) => one.method === 'GET') ?? answered[0];
   const useRunningPort = () => {
     if (!running) return;
     editDoc<'mock'>(id, { port: running.port });
@@ -114,7 +117,7 @@ export function MockEditor({ id }: { id: string }) {
           size="sm"
           icon={Send}
           disabled={!running}
-          onClick={() => openRequestTo(`${url}${found?.endpoints[0]?.path ?? '/'}`)}
+          onClick={() => openRequestTo(`${url}${sample?.path ?? '/'}`, sample?.method)}
         >
           {t('Gửi thử')}
         </Button>
