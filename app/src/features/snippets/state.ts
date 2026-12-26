@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import type { JsonValue, SnippetTarget } from '@/engine/api';
-import { call } from '@/engine/client';
+import { call, errorMessage } from '@/engine/client';
 import { recall, useMemory } from '@/state/memory';
 
 /** Cách viết người dùng đã chọn cho từng đích, chỉ gồm những mục khác mặc định. */
@@ -20,19 +20,22 @@ export const choicesFor = (target: string) => ({
   resolve: recall('snippet resolve', true, 'app'),
 });
 
-let known: SnippetTarget[] | null = null;
+let known: SnippetTarget[] = [];
 
-/** Danh sách nằm trong phần ruột nên chỉ hỏi một lần. */
-export function useTargets(): SnippetTarget[] {
-  const [list, setList] = useState(known ?? []);
-  useEffect(() => {
-    if (known) return;
-    call('snippet.targets')
-      .then((found) => {
-        known = found;
-        setList(found);
-      })
-      .catch(() => {});
+/** Danh sách nằm trong phần ruột và không đổi, nên chỉ hỏi tới khi có. */
+export function useTargets() {
+  const [targets, setTargets] = useState(known);
+  const [problem, setProblem] = useState<string | null>(null);
+  const load = useCallback(async () => {
+    if (known.length) return;
+    try {
+      known = await call('snippet.targets');
+      setTargets(known);
+      setProblem(null);
+    } catch (error) {
+      setProblem(errorMessage(error));
+    }
   }, []);
-  return list;
+  useEffect(() => void load(), [load]);
+  return { targets, problem, retry: load };
 }

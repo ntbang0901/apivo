@@ -13,8 +13,19 @@ export interface Wanted {
 }
 
 interface Shown extends SnippetView {
-  target: string;
-  secrets: boolean;
+  request: Compose;
+  wanted: Wanted;
+}
+
+const isSame = (a: Wanted, b: Wanted) =>
+  a.target === b.target &&
+  a.options === b.options &&
+  a.resolve === b.resolve &&
+  a.secrets === b.secrets;
+
+async function write(request: Compose, wanted: Wanted): Promise<Shown> {
+  const params = { request, ...wanted, options: wanted.options ?? {} };
+  return { ...(await call('snippet.create', params)), request, wanted };
 }
 
 /** Code của `request`. Trong lúc đợi bản mới thì giữ bản cũ. */
@@ -32,10 +43,9 @@ export function useSnippet(request: Compose | null, wanted: Wanted) {
     last.current = request;
     const load = async () => {
       try {
-        const params = { request, target, options: options ?? {}, resolve, secrets };
-        const view = await call('snippet.create', params);
+        const next = await write(request, { target, options, resolve, secrets });
         if (stale) return;
-        setShown({ ...view, target, secrets });
+        setShown(next);
         setProblem(null);
       } catch (error) {
         if (!stale) setProblem(errorMessage(error));
@@ -49,8 +59,13 @@ export function useSnippet(request: Compose | null, wanted: Wanted) {
   }, [request, target, options, resolve, secrets, attempt]);
   return {
     // Vừa tắt bí mật thì không để bản cũ còn bí mật nằm lại dù chỉ một lúc.
-    shown: shown?.secrets && !secrets ? null : shown,
+    shown: shown?.wanted.secrets && !secrets ? null : shown,
     problem,
     retry: () => setAttempt((count) => count + 1),
+    /** Bản đúng với lựa chọn lúc gọi, kể cả khi bản đang hiện còn cũ. */
+    latest: async (): Promise<SnippetView | null> => {
+      if (shown && shown.request === request && isSame(shown.wanted, wanted)) return shown;
+      return request && write(request, wanted);
+    },
   };
 }

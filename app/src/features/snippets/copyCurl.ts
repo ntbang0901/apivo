@@ -20,8 +20,9 @@ export async function copyAsCurl(id: string): Promise<void> {
     toast(t('Request chưa có địa chỉ nên chưa thành lệnh cURL được'), { kind: 'warn' });
     return;
   }
-  const { wrong, hidden } = explain(view.notes);
-  await copyText(view.code, t('Đã sao chép lệnh cURL'), [...wrong, ...hidden].join(' '));
+  const { wrong, hidden, others } = explain(view.notes);
+  const words = [...wrong, ...hidden, ...others].join(' ');
+  await copyText(view.code, t('Đã sao chép lệnh cURL'), words);
 }
 
 async function savedCompose(id: string): Promise<Compose> {

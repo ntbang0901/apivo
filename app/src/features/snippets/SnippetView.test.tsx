@@ -81,6 +81,17 @@ describe('khung Mã', () => {
     expect(engine.paramsOf('snippet.create')).toHaveLength(2);
   });
 
+  it('bấm chép ngay sau khi sửa thì chép bản mới, không phải bản còn đang hiện', async () => {
+    const copy = vi.spyOn(platform, 'copy').mockResolvedValue();
+    start(({ request }) => ({ code: `gọi ${request.doc.url}` }));
+    const { rerender } = render(<SnippetView request={compose('a')} />);
+    await waitFor(() => expect(code()).toHaveTextContent('gọi a'));
+    rerender(<SnippetView request={compose('b')} />);
+    expect(code()).toHaveTextContent('gọi a');
+    await userEvent.click(screen.getByRole('button', { name: 'Sao chép mã' }));
+    expect(copy).toHaveBeenCalledExactlyOnceWith('gọi b');
+  });
+
   it('nói tên biến đang bị giấu, và tắt bí mật là mã có bí mật biến mất ngay', async () => {
     let release = () => {};
     let calls = 0;
@@ -150,7 +161,10 @@ describe('Sao chép thành cURL', () => {
     const copy = vi.spyOn(platform, 'copy').mockResolvedValue();
     const engine = start(() => ({
       code: "curl 'a.vn'",
-      notes: [{ kind: 'secrets', names: ['token'] }],
+      notes: [
+        { kind: 'secrets', names: ['token'] },
+        { kind: 'cookies', names: ['phien'] },
+      ],
     }));
     render(<ToastHost />);
     await act(() => copyAsCurl('r'));
@@ -158,6 +172,7 @@ describe('Sao chép thành cURL', () => {
     expect(engine.paramsOf('snippet.create')).toEqual([
       expect.objectContaining({ target: 'curl', options: { multiLine: false }, secrets: false }),
     ]);
-    expect(await screen.findByText('Biến bí mật còn để tên: {{token}}.')).toBeInTheDocument();
+    const words = await screen.findByText(/Biến bí mật còn để tên: {{token}}\./);
+    expect(words).toHaveTextContent('tự kèm cookie đã lưu: phien.');
   });
 });

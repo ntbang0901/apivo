@@ -1,5 +1,5 @@
 import { CodeXml, Copy, RotateCw } from 'lucide-react';
-import { useState } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 import { CodeEditor } from '@/editor/CodeEditor';
 import { languageNamed } from '@/editor/languages';
 import type { Compose } from '@/engine/api';
@@ -7,6 +7,7 @@ import { t } from '@/i18n';
 import { Button, IconButton } from '@/ui/Button';
 import { copyText } from '@/ui/copy';
 import { EmptyState } from '@/ui/Notice';
+import { attempt } from '../parts/items';
 import { NoteBanners } from './NoteBanners';
 import styles from './SnippetView.module.css';
 import { StyleMenu } from './StyleMenu';
@@ -19,21 +20,28 @@ import { useSnippet } from './useSnippet';
  * khi nội dung không đổi.
  */
 export function SnippetView({ request }: { request: Compose | null }) {
-  const targets = useTargets();
+  const { targets, problem: noTargets, retry: askTargets } = useTargets();
   const [chosen, choose] = useTarget();
   const [styleOf] = useStyles();
   const [resolve] = useResolve();
   // Cố ý không nhớ lại: mở request khác hay mở lại app là bí mật được giấu như cũ.
   const [secrets, setSecrets] = useState(false);
   const target = targets.find(({ id }) => id === chosen) ?? targets[0];
-  const { shown, problem, retry } = useSnippet(target ? request : null, {
+  const { shown, problem, retry, latest } = useSnippet(target ? request : null, {
     target: target?.id ?? chosen,
     options: styleOf[target?.id ?? chosen],
     resolve,
     secrets,
   });
-  if (!target) return null;
-  const highlight = targets.find(({ id }) => id === shown?.target)?.highlight ?? 'text';
+  if (!target) {
+    if (noTargets !== null) return <Failed onRetry={askTargets}>{noTargets}</Failed>;
+    return <Waiting />;
+  }
+  const copy = async () => {
+    const view = await attempt(t('Chưa viết được mã'), latest);
+    if (view?.code) await copyText(view.code, t('Đã sao chép mã'));
+  };
+  const highlight = targets.find(({ id }) => id === shown?.wanted.target)?.highlight ?? 'text';
   return (
     <div className={styles.view}>
       <div className={styles.bar}>
@@ -43,37 +51,53 @@ export function SnippetView({ request }: { request: Compose | null }) {
           label={t('Sao chép mã')}
           icon={Copy}
           disabled={!shown?.code || problem !== null}
-          onClick={() => shown && copyText(shown.code, t('Đã sao chép mã'))}
+          onClick={copy}
         />
       </div>
       {problem !== null ? (
-        <EmptyState
-          title={t('Chưa viết được mã')}
-          actions={
-            <Button icon={RotateCw} onClick={retry}>
-              {t('Thử lại')}
-            </Button>
-          }
-        >
-          {problem}
-        </EmptyState>
-      ) : shown?.blank ? (
+        <Failed onRetry={retry}>{problem}</Failed>
+      ) : !shown ? (
+        request && <Waiting />
+      ) : shown.blank ? (
         <EmptyState icon={CodeXml} title={t('Request chưa có địa chỉ')}>
           {t('Nhập địa chỉ là mã hiện ở đây.')}
         </EmptyState>
       ) : (
-        shown && (
-          <>
-            <NoteBanners notes={shown.notes} secrets={secrets} onSecrets={setSecrets} />
-            <CodeEditor
-              label={t('Mã của request')}
-              value={shown.code}
-              language={languageNamed(highlight)}
-              className={styles.code ?? ''}
-            />
-          </>
-        )
+        <>
+          <NoteBanners notes={shown.notes} secrets={secrets} onSecrets={setSecrets} />
+          <CodeEditor
+            label={t('Mã của request')}
+            value={shown.code}
+            language={languageNamed(highlight)}
+            className={styles.code ?? ''}
+          />
+        </>
       )}
     </div>
   );
+}
+
+function Failed({ onRetry, children }: { onRetry: () => void; children: ReactNode }) {
+  return (
+    <EmptyState
+      title={t('Chưa viết được mã')}
+      actions={
+        <Button icon={RotateCw} onClick={onRetry}>
+          {t('Thử lại')}
+        </Button>
+      }
+    >
+      {children}
+    </EmptyState>
+  );
+}
+
+/** Thường thì mã có ngay, nên chỉ nói khi phải chờ lâu để màn hình không nháy. */
+function Waiting() {
+  const [isLong, setLong] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setLong(true), 200);
+    return () => clearTimeout(timer);
+  }, []);
+  return isLong && <EmptyState title={t('Đang viết mã…')} />;
 }
