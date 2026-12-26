@@ -110,11 +110,13 @@ const box = () => screen.getByRole('textbox', { name: 'Chữ cần tìm' });
 describe('khung tìm trong workspace', () => {
   it('gửi kèm bản đang sửa, và gõ có dấu thì mới phân biệt dấu', async () => {
     await userEvent.type(box(), 'sach');
-    await screen.findByText('1 chỗ trong 1 phần tử');
-    expect(engine.paramsOf('search.find').at(-1)?.scope).toMatchObject({
-      query: { text: 'sach', marks: false },
-      drafts: [{ id: 'books', doc: { url: '/v1/books' } }],
-    });
+    // Phần ruột giả trả lời mọi chữ như nhau, nên thấy kết quả chưa chắc đã tìm tới chữ cuối.
+    await vi.waitFor(() =>
+      expect(engine.paramsOf('search.find').at(-1)?.scope).toMatchObject({
+        query: { text: 'sach', marks: false },
+        drafts: [{ id: 'books', doc: { url: '/v1/books' } }],
+      }),
+    );
     await userEvent.clear(box());
     await userEvent.type(box(), 'sách');
     await vi.waitFor(() =>
