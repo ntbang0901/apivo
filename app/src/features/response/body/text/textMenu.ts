@@ -7,6 +7,7 @@ import { keepInVault } from '@/features/parts/keepInVault';
 import { responseRef } from '@/features/parts/responseRef';
 import { saveToVariable } from '@/features/parts/SaveValue';
 import { t } from '@/i18n';
+import { docOf } from '@/state/docs';
 import { requestOf } from '@/state/send';
 import { nodeOf } from '@/state/tree';
 import { copyText } from '@/ui/copy';
@@ -48,11 +49,18 @@ export function pointedAt(view: EditorView, at = view.state.selection.main.head)
   };
 }
 
+/** Chỉ request HTTP có script để thêm phép kiểm, và response để request khác lấy giá trị. */
+function isHttp(id: string): boolean {
+  const item = requestOf(id);
+  const kind = docOf(item)?.doc.kind ?? nodeOf(item)?.kind;
+  return kind === undefined || kind === 'request';
+}
+
 /** Những việc làm được với một giá trị JSON. */
 function valueMenu(id: string, body: Body, place: Place): MenuEntry[] {
   const { hasPaths, kind } = body.info;
   // Chỉ request đã nằm trong cây mới gọi tên được từ request khác.
-  const saved = kind === 'json' ? nodeOf(requestOf(id)) : undefined;
+  const saved = kind === 'json' && isHttp(id) ? nodeOf(requestOf(id)) : undefined;
   const withValue = (run: (value: Value) => unknown) => async () => {
     try {
       const value = await readValue(body.wanted.view, place);
@@ -115,7 +123,8 @@ function valueMenu(id: string, body: Body, place: Place): MenuEntry[] {
     },
     // Script chỉ đọc được body là JSON.
     hasPaths &&
-      kind === 'json' && {
+      kind === 'json' &&
+      isHttp(id) && {
         label: t('Thêm bước kiểm tra giá trị này'),
         onSelect: withPath((path, raw) => addCheck(id, path, raw)),
       },

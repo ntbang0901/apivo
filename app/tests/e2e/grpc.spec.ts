@@ -284,6 +284,13 @@ test('trước khi gọi: hỏi câu hỏi nằm trong tin, rồi xác nhận �
   await code(page, '0 OK');
   expect(server.of('Echo')).toHaveLength(1);
   expect(server.of('Echo')[0]?.messages[0]?.includes('Lan')).toBe(true);
+
+  // Request gRPC chưa chạy script và chưa cho request khác lấy giá trị, nên không mời làm hai việc đó.
+  const answered = page.getByRole('textbox', { name: 'Body của response' });
+  await answered.getByText('"customer_name"').click({ button: 'right' });
+  await expect(page.getByRole('menuitem', { name: 'Chép giá trị' })).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: 'Lưu vào biến…' })).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: /kiểm tra|Chép biến lấy/ })).toHaveCount(0);
   server.stop();
 });
 
