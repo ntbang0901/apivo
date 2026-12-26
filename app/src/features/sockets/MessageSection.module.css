@@ -26,11 +26,14 @@
 @container (max-width: 520px) {
   .section {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(0, 112px) minmax(160px, 1fr);
+    grid-template-rows: auto minmax(160px, 1fr);
     overflow: auto;
   }
 
   .section > :first-child {
+    /* Khung thấp thì cả mục cuộn, danh sách không bị ép mất. */
+    min-height: auto;
+    max-height: 112px;
     border-right: 0;
     border-bottom: 1px solid var(--border);
   }

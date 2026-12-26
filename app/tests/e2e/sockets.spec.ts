@@ -6,6 +6,7 @@ import type { WebSocketDoc } from '../../src/engine/api';
 import { blankCollection } from '../../src/state/blank';
 import { socket } from '../kinds';
 import { test as base, expect, type TestWorkspace } from './app';
+import { startSelfSigned } from './secure';
 import { type SocketServer, startSocketServer } from './socketServer';
 
 const test = base.extend<{ sockets: SocketServer }>({
@@ -343,6 +344,48 @@ test('token đăng nhập hết hạn lúc nối lại thì nói server từ ch�
   await expect(status(page)).toContainText('Chưa nối được, server trả 401');
   await expect(messages(page)).toContainText('Chưa nối được: server không cho nối (401)');
   expect(sockets.visits).toHaveLength(2);
+});
+
+test('phóng chữ to trên cửa sổ hẹp thì tin đã lưu và khung soạn không đè lên nhau', async ({
+  openApp,
+  workspace,
+  sockets,
+  page,
+}) => {
+  const message = { type: 'text' as const, text: 'giá' };
+  const saved = { id: 'a', name: 'Đăng ký kênh giá', ...message };
+  await fill(workspace, { 'Vọng lại': { url: `${sockets.url}/echo`, messages: [saved] } });
+  const settings = await workspace.call('settings.get', {});
+  await workspace.call('settings.set', { settings: { ...settings, zoom: 150 } });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await openApp();
+  await openSocket(page, 'Vọng lại');
+  const button = page.getByRole('button', { name: /^Đăng ký kênh giá/ });
+  await expect(button).toBeInViewport();
+  const [above, below] = [await button.boundingBox(), await composer(page).boundingBox()];
+  expect((above?.y ?? 0) + (above?.height ?? 0)).toBeLessThanOrEqual(below?.y ?? 0);
+});
+
+test('chứng chỉ tự ký thì nói rõ, và cho bỏ kiểm tra rồi nối lại ngay', async ({
+  openApp,
+  workspace,
+  sockets,
+  bridge,
+}) => {
+  const secure = await startSelfSigned(bridge.folder, Number(new URL(sockets.url).port));
+  await fill(workspace, { 'Vọng lại': { url: `${secure.url.replace('https', 'wss')}/echo` } });
+  const page = await openApp();
+  await openSocket(page, 'Vọng lại');
+  await shown(page, 'Nối').click();
+  await expect(status(page)).toContainText('Chưa nối được');
+  expect(sockets.visits).toHaveLength(0);
+  await shown(page, 'Bỏ kiểm tra chứng chỉ cho kết nối này rồi nối lại').click();
+  await expect(status(page)).toContainText('Đã nối');
+  await composer(page).click();
+  await page.keyboard.type('qua TLS');
+  await page.keyboard.press('Meta+Enter');
+  await expect(messages(page).getByRole('option').first()).toContainText('qua TLS');
+  secure.stop();
 });
 
 test('server không chào lại thì nói đang ngắt, rồi vẫn ngắt', async ({
