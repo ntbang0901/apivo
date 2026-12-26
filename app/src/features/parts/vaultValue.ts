@@ -20,8 +20,12 @@ export const SEEN_FOR = 30_000;
 export function useSeen(item: VaultItemView | undefined) {
   const [value, setValue] = useState<string | null>(null);
   const isLocked = useVault(({ state }) => state?.locked ?? false);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: két khóa lại, hay giá trị vừa bị thay
-  useEffect(() => setValue(null), [isLocked, item?.id, item?.updatedAt]);
+  // Chỉ lúc khóa lại. Két vừa mở để xem đúng giá trị này thì tin mở két tới sau giá trị.
+  useEffect(() => {
+    if (isLocked) setValue(null);
+  }, [isLocked]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: giá trị vừa bị thay
+  useEffect(() => setValue(null), [item?.id, item?.updatedAt]);
   useEffect(() => {
     if (value === null) return;
     const timer = setTimeout(() => setValue(null), SEEN_FOR);

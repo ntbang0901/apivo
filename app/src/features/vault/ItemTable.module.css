@@ -42,6 +42,11 @@
   background: var(--accent-soft);
 }
 
+/* Chữ mờ nằm trên nền xanh thì không đủ tương phản. */
+.table tr[aria-selected='true'] :is(.none, .when, .note) {
+  color: var(--text-2);
+}
+
 .table .gap td {
   padding: 0;
   border: 0;

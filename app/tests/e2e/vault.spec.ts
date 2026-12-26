@@ -1,7 +1,8 @@
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Page } from '@playwright/test';
-import { blankCollection, blankField, blankRequest } from '../../src/state/blank';
+import { blankCollection, blankEnvironment, blankField, blankRequest } from '../../src/state/blank';
+import { a11yProblems } from './a11yRules';
 import { expect, type TestWorkspace, test } from './app';
 import { type Bridge, startBridge } from './bridge';
 import { startServer } from './server';
@@ -377,3 +378,101 @@ test('cất token đang gõ vào két, thêm mục còn thiếu, đều ngay t�
     'Token thanh toán',
   ]);
 });
+
+test('biến môi trường lấy từ két, và console chỉ hiện giá trị khi được bảo', async ({
+  openApp,
+  workspace,
+  bridge,
+  server,
+}) => {
+  await keep(bridge, 'Khóa', [], 'gia-tri-qua-bien');
+  await addRequest(workspace, {
+    url: `${server.url}/books`,
+    headers: [blankField({ name: 'X-Khoa', value: '{{khoa}}' })],
+  });
+  const variable = { name: 'khoa', value: 'cu', description: '', secret: false, enabled: true };
+  await workspace.add({
+    kind: 'environment',
+    ...blankEnvironment('Máy tôi'),
+    variables: [variable],
+  });
+  const page = await openApp();
+  await page.getByRole('navigation').getByRole('button', { name: 'Môi trường' }).click();
+  await page.getByRole('button', { name: 'Dùng Máy tôi' }).click();
+  await page.getByRole('button', { name: 'Máy tôi', exact: true }).first().dblclick();
+  const table = page.getByRole('table', { name: 'Biến' });
+  await table.getByRole('row').nth(1).hover();
+  await table.getByRole('button', { name: 'Chọn từ két' }).first().click();
+  await page.getByRole('menuitem', { name: 'Khóa' }).click();
+  await expect(table.getByRole('button', { name: 'Từ két: Khóa' })).toBeVisible();
+  await page.keyboard.press('Meta+s');
+  await expect(page.getByRole('button', { name: 'Lưu', exact: true })).toBeDisabled();
+
+  await page.getByRole('navigation').getByRole('button', { name: 'Collections' }).click();
+  await openRequest(page);
+  await send(page);
+  await expect(status(page)).toBeVisible();
+  expect(server.received.at(-1)?.headers['x-khoa']).toBe('gia-tri-qua-bien');
+
+  await page
+    .getByRole('contentinfo')
+    .getByRole('button', { name: /Console/ })
+    .click();
+  const log = page.getByRole('log', { name: 'Console' });
+  const openLast = () =>
+    log
+      .getByText(/\/books/)
+      .last()
+      .click();
+  await page.getByRole('button', { name: 'Hiện giá trị bí mật' }).click();
+  await openLast();
+  await expect(log.getByText(/X-Khoa/i).first()).toBeVisible();
+  await expect(log).not.toContainText('gia-tri-qua-bien');
+  await page.getByRole('button', { name: 'Xóa console' }).click();
+  await send(page);
+  await openLast();
+  await expect(log).toContainText('gia-tri-qua-bien');
+  await page.getByRole('button', { name: 'Che lại' }).click();
+  await expect(log).not.toContainText('gia-tri-qua-bien');
+});
+
+for (const theme of ['light', 'dark'] as const) {
+  test(`trang két và các hộp thoại có tên đủ, đủ tương phản, nền ${theme}`, async ({
+    openApp,
+    workspace,
+    bridge,
+  }) => {
+    const settings = await workspace.call('settings.get', {});
+    await workspace.call('settings.set', { settings: { ...settings, theme } });
+    await keep(bridge, 'Khóa', ['api.example.com']);
+    const { id } = await keep(bridge, 'Khóa cũ');
+    await bridge.call('vault.change', { id, enabled: false });
+    await bridge.call('vault.add', { name: 'Trống', note: 'Hỏi lại' });
+    const page = await openApp();
+    const found: Record<string, string[]> = {};
+    const check = async (screen: string) => {
+      await page.waitForTimeout(250);
+      const problems = await a11yProblems(page);
+      if (problems.length) found[screen] = problems;
+    };
+    await vaultButton(page).click();
+    await check('các mục');
+    await page.getByRole('checkbox', { name: 'Chọn Khóa', exact: true }).click();
+    await check('đang chọn');
+    await page.getByRole('button', { name: 'Khóa', exact: true }).click();
+    await check('sửa mục');
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'Xuất…' }).click();
+    await page.getByRole('radio', { name: 'Không mã hóa' }).click();
+    await check('xuất');
+    await page.keyboard.press('Escape');
+    await bridge.call('vault.setPassword', { password: 'mat khau dai' });
+    await bridge.call('vault.lock');
+    await page.getByRole('button', { name: 'Mở khóa', exact: true }).click();
+    await check('mở khóa');
+    await page.keyboard.press('Escape');
+    await page.getByRole('radio', { name: 'Quyền của script' }).click();
+    await check('quyền của script');
+    expect(found).toEqual({});
+  });
+}
