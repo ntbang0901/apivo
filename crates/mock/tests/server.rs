@@ -1,0 +1,313 @@
+//! Mock nghe thật trên một cổng.
+
+mod support;
+
+use std::time::{Duration, Instant};
+
+use s1post_mock::{CallKind, PortChoice, running};
+use s1post_store::{FaultEnd, MockFaults, MockScenario};
+use support::{Shop, example, header, request, send, start};
+use tokio::{
+    io::{AsyncReadExt, AsyncWriteExt},
+    net::{TcpListener, TcpStream},
+};
+
+fn shop() -> Shop {
+    let mut saved = example("ok", 200, "xin chào");
+    saved.response.headers = vec![header("X-Name", "Đơn hàng")];
+    Shop::new(vec![
+        request("GET", "/a", vec![saved, example("het", 409, "hết hàng")]),
+        request("POST", "/b", vec![example("tao", 201, "{{$body 'x'}}")]),
+    ])
+}
+
+fn scenario(name: &str, faults: MockFaults) -> MockScenario {
+    MockScenario {
+        name: name.into(),
+        faults,
+        ..MockScenario::default()
+    }
+}
+
+fn with_faults(faults: MockFaults) -> Shop {
+    let mut shop = shop();
+    shop.set(|mock| mock.scenarios.push(scenario("loi", faults)));
+    shop
+}
+
+fn status(answer: &str) -> &str {
+    answer.split(' ').nth(1).unwrap_or("")
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn answers_over_http_with_cors_and_a_header_naming_the_call() {
+    let (live, heard) = start(shop().plan(), PortChoice::Any).await;
+    let port = live.port();
+    let answer = send(port, "GET /a", &[("Origin", "http://localhost:3000")], "").await;
+    assert_eq!(status(&answer), "200", "{answer}");
+    assert!(answer.ends_with("xin chào"), "{answer}");
+    let lower = answer.to_lowercase();
+    assert!(
+        lower.contains("access-control-allow-origin: http://localhost:3000"),
+        "{answer}"
+    );
+    assert!(
+        answer.to_lowercase().contains("x-s1post-mock: 7-1"),
+        "{answer}"
+    );
+    assert!(answer.contains("Đơn hàng"), "{answer}");
+
+    let preflight = send(
+        port,
+        "OPTIONS /a",
+        &[
+            ("Origin", "http://x.test"),
+            ("Access-Control-Request-Method", "PUT"),
+            ("Access-Control-Request-Headers", "authorization"),
+        ],
+        "",
+    )
+    .await;
+    assert_eq!(status(&preflight), "204", "{preflight}");
+    assert!(
+        preflight
+            .to_lowercase()
+            .contains("access-control-allow-headers: authorization")
+    );
+
+    let kinds: Vec<_> = heard
+        .0
+        .lock()
+        .unwrap()
+        .iter()
+        .map(|call| call.kind)
+        .collect();
+    assert_eq!(kinds, [CallKind::Call, CallKind::System]);
+    live.stop().await;
+    assert!(TcpStream::connect(("127.0.0.1", port)).await.is_err());
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_log_hides_what_the_mask_hides() {
+    let (live, heard) = start(shop().plan(), PortChoice::Any).await;
+    send(
+        live.port(),
+        "POST /b?k=kín",
+        &[("Authorization", "Bearer abc")],
+        r#"{"x":"số kín"}"#,
+    )
+    .await;
+    let call = heard.0.lock().unwrap()[0].clone();
+    let all = serde_json::to_string(&call).unwrap();
+    assert!(!all.contains("kín") && !all.contains("Bearer abc"), "{all}");
+    assert_eq!(call.status, 201);
+    assert_eq!(call.detail.unwrap().response.body, "số ••••");
+    live.stop().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_busy_port_moves_the_mock_and_names_the_holder() {
+    let taken = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let wanted = taken.local_addr().unwrap().port();
+    let (live, _) = start(shop().plan(), PortChoice::Wanted(wanted)).await;
+    assert_ne!(live.port(), wanted);
+    let busy = live.busy().unwrap();
+    assert_eq!(busy.port, wanted);
+    if cfg!(target_os = "macos") {
+        let holder = busy.holder.clone().unwrap();
+        assert!(holder.contains(&std::process::id().to_string()), "{holder}");
+    }
+    live.stop().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_new_plan_takes_over_without_closing_the_port() {
+    let mut shop = shop();
+    let (live, _) = start(shop.plan(), PortChoice::Any).await;
+    assert_eq!(status(&send(live.port(), "GET /c", &[], "").await), "404");
+    let inside = s1post_store::Place {
+        parent: Some(shop.collection.clone()),
+        index: None,
+    };
+    let added = request("GET", "/c", vec![example("moi", 202, "mới")]);
+    shop.workspace
+        .add(s1post_store::Doc::Request(Box::new(added)), &inside)
+        .unwrap();
+    live.swap(shop.plan());
+    assert_eq!(status(&send(live.port(), "GET /c", &[], "").await), "202");
+    live.stop().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_first_calls_fail_then_answer_normally() {
+    let shop = with_faults(MockFaults {
+        fail_first: Some(2),
+        ..MockFaults::default()
+    });
+    let (live, _) = start(shop.plan(), PortChoice::Any).await;
+    let port = live.port();
+    live.use_scenario("loi", None);
+    let mut seen = vec![];
+    for _ in 0..3 {
+        seen.push(status(&send(port, "GET /a", &[], "").await).to_owned());
+    }
+    assert_eq!(seen, ["503", "503", "200"]);
+    // Đổi kịch bản thì đếm lại, và header chọn kịch bản cho riêng một lời gọi.
+    live.use_scenario("default", None);
+    assert_eq!(status(&send(port, "GET /a", &[], "").await), "200");
+    let one = send(port, "GET /a", &[("x-mock-scenario", "loi")], "").await;
+    assert_eq!(status(&one), "503");
+    live.stop().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_saved_example_with_the_fault_status_is_used() {
+    let shop = with_faults(MockFaults {
+        status: Some(409),
+        ..MockFaults::default()
+    });
+    let (live, _) = start(shop.plan(), PortChoice::Any).await;
+    live.use_scenario("loi", None);
+    let answer = send(live.port(), "GET /a", &[], "").await;
+    assert!(
+        status(&answer) == "409" && answer.ends_with("hết hàng"),
+        "{answer}"
+    );
+    let made_up = send(live.port(), "POST /b", &[], "").await;
+    assert!(made_up.contains("mockFaultError"), "{made_up}");
+    live.stop().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn too_many_calls_are_refused_and_delays_apply_to_the_rest() {
+    let shop = with_faults(MockFaults {
+        per_minute: Some(2),
+        delay_ms: Some(150),
+        only: vec!["GET /*".into()],
+        ..MockFaults::default()
+    });
+    let (live, _) = start(shop.plan(), PortChoice::Any).await;
+    live.use_scenario("loi", None);
+    let port = live.port();
+    let started = Instant::now();
+    send(port, "GET /a", &[], "").await;
+    assert!(started.elapsed() >= Duration::from_millis(150));
+    send(port, "GET /a", &[], "").await;
+    let refused = send(port, "GET /a", &[], "").await;
+    assert_eq!(status(&refused), "429", "{refused}");
+    assert!(refused.to_lowercase().contains("retry-after:"), "{refused}");
+    // `only` không gồm POST.
+    let started = Instant::now();
+    assert_eq!(status(&send(port, "POST /b", &[], "").await), "201");
+    assert!(started.elapsed() < Duration::from_millis(150));
+    let started = Instant::now();
+    send(port, "POST /b", &[("x-mock-response-delay", "200")], "").await;
+    assert!(started.elapsed() >= Duration::from_millis(200));
+    live.stop().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn connections_can_be_closed_cut_or_left_hanging() {
+    for end in [FaultEnd::Close, FaultEnd::Cut] {
+        let shop = with_faults(MockFaults {
+            end: Some(end),
+            ..MockFaults::default()
+        });
+        let (live, _) = start(shop.plan(), PortChoice::Any).await;
+        live.use_scenario("loi", None);
+        let answer = send(live.port(), "GET /a", &[], "").await;
+        match end {
+            FaultEnd::Close => assert_eq!(answer, ""),
+            _ => {
+                assert!(
+                    answer.to_lowercase().contains("content-length: 9"),
+                    "{answer}"
+                );
+                let body = answer.split("\r\n\r\n").nth(1).unwrap();
+                assert!(!body.is_empty() && !"xin chào".eq(body), "{body:?}");
+            }
+        }
+        live.stop().await;
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn stopping_does_not_wait_for_calls_left_hanging() {
+    let shop = with_faults(MockFaults {
+        end: Some(FaultEnd::Hang),
+        ..MockFaults::default()
+    });
+    let (live, heard) = start(shop.plan(), PortChoice::Any).await;
+    live.use_scenario("loi", None);
+    let mut stream = TcpStream::connect(("127.0.0.1", live.port()))
+        .await
+        .unwrap();
+    stream
+        .write_all(b"GET /a HTTP/1.1\r\nHost: x\r\n\r\n")
+        .await
+        .unwrap();
+    let mut byte = [0];
+    let waiting = tokio::time::timeout(Duration::from_millis(200), stream.read(&mut byte)).await;
+    assert!(waiting.is_err(), "không được trả lời");
+    assert_eq!(heard.0.lock().unwrap()[0].status, 0);
+    let started = Instant::now();
+    live.stop().await;
+    assert!(started.elapsed() < Duration::from_secs(2));
+    assert_eq!(stream.read(&mut byte).await.unwrap_or(0), 0);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_hundred_callers_at_once_are_all_answered() {
+    let (live, _) = start(shop().plan(), PortChoice::Any).await;
+    let port = live.port();
+    let calls: Vec<_> = (0..100)
+        .map(|_| tokio::spawn(async move { send(port, "GET /a", &[], "").await }))
+        .collect();
+    for call in calls {
+        assert_eq!(status(&call.await.unwrap()), "200");
+    }
+    assert_eq!(live.calls(), 100);
+    live.stop().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn other_programs_find_running_mocks_and_dead_entries_are_dropped() {
+    let shop = shop();
+    let (live, _) = start(shop.plan(), PortChoice::Any).await;
+    let data = tempfile::tempdir().unwrap();
+    let entry = running::Running {
+        mock: shop.mock.clone(),
+        name: "Cửa hàng".into(),
+        workspace: shop.workspace.root().to_owned(),
+        port: live.port(),
+        token: "chia-khoa-thu".into(),
+        pid: std::process::id(),
+    };
+    let listed = running::list_in(data.path(), &entry).unwrap();
+    let dead = running::Running {
+        port: 1,
+        ..entry.clone()
+    };
+    std::mem::forget(running::list_in(data.path(), &dead).unwrap());
+    assert_eq!(
+        running::all(data.path()).await,
+        std::slice::from_ref(&entry)
+    );
+    assert!(!data.path().join("running/1.json").exists());
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let file = data.path().join(format!("running/{}.json", entry.port));
+        let mode = std::fs::metadata(file).unwrap().permissions().mode();
+        assert_eq!(mode & 0o777, 0o600);
+    }
+    // Không có token thì địa chỉ dành riêng cũng như địa chỉ lạ.
+    assert_eq!(
+        status(&send(live.port(), "GET /__s1post/ping", &[], "").await),
+        "404"
+    );
+    assert!(running::ask_to_stop(&entry).await);
+    drop(listed);
+    assert!(running::all(data.path()).await.is_empty());
+    live.stop().await;
+}

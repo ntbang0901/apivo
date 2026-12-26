@@ -21,6 +21,7 @@ s1post-exchange = { path = "crates/exchange" }
 s1post-http = { path = "crates/http" }
 s1post-inspect = { path = "crates/inspect" }
 s1post-local = { path = "crates/local" }
+s1post-mock = { path = "crates/mock" }
 s1post-model = { path = "crates/model" }
 s1post-oauth = { path = "crates/oauth" }
 s1post-report = { path = "crates/report" }
@@ -36,6 +37,9 @@ async-trait = "0.1"
 base64 = "0.22"
 bytes = "1"
 encoding_rs = "0.8"
+http-body-util = "0.1.5"
+hyper = { version = "1.13.1", features = ["server", "http1", "http2"] }
+hyper-util = { version = "0.1.22", features = ["tokio", "server-auto", "server-graceful"] }
 icu_normalizer = { version = "2", default-features = false, features = ["compiled_data"] }
 icu_properties = { version = "2", default-features = false, features = ["compiled_data"] }
 jaq-core = "3.1"

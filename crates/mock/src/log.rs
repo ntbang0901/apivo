@@ -1,0 +1,88 @@
+//! Nhật ký lời gọi: thứ mock kể lại cho nơi đang chạy nó, luôn ở dạng đã che.
+
+use serde::{Deserialize, Serialize};
+use ts_rs::TS;
+
+use crate::examples::Candidate;
+
+/// Mỗi body trong nhật ký giữ tối đa chừng này.
+pub const KEPT_BODY: usize = 256 * 1024;
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "lowercase")]
+pub enum CallKind {
+    #[default]
+    Call,
+    /// Việc mock tự làm, ví dụ trả lời câu hỏi CORS của trình duyệt.
+    System,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase", default)]
+pub struct CallRecord {
+    #[ts(type = "number")]
+    pub seq: u64,
+    /// Mili giây từ 1970.
+    #[ts(type = "number")]
+    pub at: u64,
+    pub kind: CallKind,
+    pub method: String,
+    /// Kèm phần sau dấu `?`.
+    pub path: String,
+    /// 0 khi không trả lời.
+    pub status: u16,
+    pub elapsed_ms: u32,
+    pub example: Option<ExampleRef>,
+    pub scenario: String,
+    /// Lỗi giả đã áp.
+    pub fault: Option<String>,
+    /// Một câu nói vì sao kết quả như vậy.
+    pub note: Option<String>,
+    pub score: Option<i32>,
+    /// Bỏ trống khi lời gọi tới dồn dập quá mức ghi kịp.
+    pub detail: Option<CallDetail>,
+}
+
+/// Ví dụ đã được dùng để trả lời.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+pub struct ExampleRef {
+    pub request: String,
+    pub example: String,
+    pub name: String,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase", default)]
+pub struct CallDetail {
+    pub request: Message,
+    pub response: Message,
+    pub candidates: Vec<Candidate>,
+    pub notes: Vec<String>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Message {
+    pub headers: Vec<(String, String)>,
+    pub body: String,
+    /// `body` là base64 vì không phải chữ.
+    pub base64: bool,
+    /// Chỉ giữ phần đầu.
+    pub cut: bool,
+}
+
+/// Che giá trị bí mật trước khi lời gọi rời khỏi mock.
+pub trait Mask: Send + Sync {
+    /// Một header hoặc tham số.
+    fn field(&self, name: &str, value: &str) -> String;
+    fn url(&self, url: &str) -> String;
+    fn body(&self, text: &str) -> String;
+}
+
+/// Nơi nhận nhật ký. Không được chặn, vì gọi ngay trên đường trả lời.
+pub trait Watcher: Send + Sync {
+    fn record(&self, call: CallRecord);
+
+    /// Một chương trình khác trên máy, có đúng token, xin mock dừng.
+    fn stop_asked(&self) {}
+}
