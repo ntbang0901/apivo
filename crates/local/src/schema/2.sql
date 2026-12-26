@@ -3,5 +3,7 @@
 ALTER TABLE workspace ADD COLUMN manifest TEXT NOT NULL DEFAULT '';
 ALTER TABLE workspace ADD COLUMN starred INTEGER NOT NULL DEFAULT 0;
 ALTER TABLE workspace ADD COLUMN archived_at INTEGER;
+-- 0 là người dùng đã bỏ khỏi danh sách. Dòng vẫn còn để mở lại là thấy đúng sao, màu và dữ liệu cũ.
+ALTER TABLE workspace ADD COLUMN listed INTEGER NOT NULL DEFAULT 1;
 -- Màu riêng chỉ dùng trên máy này, dạng JSON. Trống là theo màu trong file.
 ALTER TABLE workspace ADD COLUMN look TEXT;

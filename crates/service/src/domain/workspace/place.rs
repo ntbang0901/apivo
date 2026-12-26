@@ -11,7 +11,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use super::{
-    entry::{holds, real, settle},
+    entry::{holds, real, require, settle},
     known::{self, row},
     read,
 };
@@ -76,6 +76,16 @@ pub(super) async fn inspect(_: Ctx, params: FolderPath) -> Result<FolderInfo, Ap
         path: path.display().to_string(),
     })
     .await?)
+}
+
+/// Workspace đặt thẳng ở thư mục riêng của người dùng sẽ ôm luôn mọi thư mục khác bên trong.
+pub(super) fn refuse_home(root: &Path) -> Result<(), ApiError> {
+    if home().is_ok_and(|home| real(&home).starts_with(real(root))) {
+        return Err(ApiError::refused(
+            "thư mục này chứa mọi thứ khác của bạn. Hãy chọn hoặc tạo một thư mục bên trong nó",
+        ));
+    }
+    Ok(())
 }
 
 /// Thư mục chưa có cũng coi là trống.
@@ -168,10 +178,7 @@ pub(super) async fn relocate(ctx: Ctx, params: PlaceWorkspace) -> Result<String,
     let row = known::row(&ctx, &params.id)?;
     let from = PathBuf::from(&row.path);
     let to = expand(&params.path)?;
-    if !holds(&from, &row.manifest) {
-        let shown = from.display();
-        return Err(ApiError::not_found(format!("không thấy thư mục {shown}")));
-    }
+    require(&from, &row.manifest)?;
     if let Some(reason) = precious(&ctx, &from)? {
         return Err(ApiError::refused(reason));
     }
@@ -227,4 +234,17 @@ pub(super) fn precious(ctx: &Ctx, root: &Path) -> Result<Option<String>, ApiErro
         real(path) != root && holds(path) && Workspace::is_workspace(path)
     });
     Ok(inner.map(|row| format!("thư mục này còn chứa workspace \"{}\"", row.name)))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_workspace_never_swallows_the_home_folder() {
+        let home = home().unwrap();
+        assert!(refuse_home(&home).is_err());
+        assert!(refuse_home(Path::new("/")).is_err());
+        assert!(refuse_home(&home.join("s1post/kho")).is_ok());
+    }
 }

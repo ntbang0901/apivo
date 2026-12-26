@@ -282,6 +282,7 @@ export const en: Dictionary = {
   'Vào thùng rác của máy, lấy lại được từ đó':
     'Goes to the system Trash, where you can get it back',
   'Gồm cả lịch sử Git nằm trong thư mục này.': 'Includes the Git history in this folder.',
+  'Gồm cả {names}.': 'Includes {names}.',
   '{count} file chưa commit.': 'Uncommitted files: {count}.',
   'Giữ nguyên: {names}': 'Left alone: {names}',
   'Chỉ xóa phần do app tạo ra, vì {reason}.':
@@ -325,6 +326,9 @@ export const en: Dictionary = {
   'Cài đặt workspace này': 'Workspace settings',
   'đang mở': 'open',
   'Không thấy thư mục': 'Folder is missing',
+  'Không đọc được s1post.yaml': "Can't read s1post.yaml",
+  'Chưa mở được vì file s1post.yaml bị hỏng. Hãy sửa file đó rồi mở lại.':
+    "It can't be opened because the s1post.yaml file is broken. Fix that file, then open it again.",
   'Repo này chưa có workspace nào': 'No workspace in this repository yet',
   'Đã lấy repo về {path}. App tạo workspace ngay trong đó nhé?':
     'Cloned to {path}. Create a workspace right there?',

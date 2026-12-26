@@ -107,6 +107,9 @@ function Folder({ plan, whole }: { plan: RemovalPlan; whole: boolean }) {
       </p>
       <ul>
         {whole && plan.hasHistory && <li>{t('Gồm cả lịch sử Git nằm trong thư mục này.')}</li>}
+        {whole && plan.companions.length > 0 && (
+          <li>{t('Gồm cả {names}.', { names: plan.companions.join(', ') })}</li>
+        )}
         {plan.changes ? <li>{t('{count} file chưa commit.', { count: plan.changes })}</li> : null}
         {!whole && plan.others.length > 0 && (
           <li>{t('Giữ nguyên: {names}', { names: listed(plan.others) })}</li>

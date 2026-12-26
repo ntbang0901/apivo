@@ -5,7 +5,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use s1post_store::{Workspace, id_from};
+use s1post_store::{Manifest, StoreError, Workspace, id_from};
 
 use super::WorkspaceInfo;
 use crate::{ApiError, AppEvent, ctx::Ctx, space::Space};
@@ -69,16 +69,38 @@ fn local_id(ctx: &Ctx, files: &Workspace) -> Result<String, ApiError> {
         return Ok(from_path());
     }
     let mut twins = rows.iter().filter(|row| row.manifest == *manifest);
-    if let Some(moved) = twins.find(|row| !holds(Path::new(&row.path), manifest)) {
+    if let Some(moved) = twins.find(|row| is_gone(Path::new(&row.path), manifest)) {
         return Ok(moved.id.clone());
     }
     let taken = rows.iter().any(|row| row.id == *manifest);
     Ok(if taken { from_path() } else { manifest.clone() })
 }
 
-/// Thư mục này còn đúng là workspace mang ID đó.
-pub(super) fn holds(root: &Path, manifest: &str) -> bool {
-    Workspace::is_workspace(root)
-        && Workspace::read_manifest(root)
-            .is_ok_and(|found| found.id.is_empty() || found.id == manifest)
+/// Phần đầu của workspace mang ID đó ở thư mục này. `None` khi nó không còn ở đây; lỗi là file còn
+/// đó mà không đọc được, ví dụ sau khi Git gộp bị xung đột.
+pub(super) fn manifest_at(root: &Path, id: &str) -> Result<Option<Manifest>, StoreError> {
+    if !Workspace::is_workspace(root) {
+        return Ok(None);
+    }
+    let found = Workspace::read_manifest(root)?;
+    Ok(Some(found).filter(|found| found.id.is_empty() || found.id == id))
+}
+
+pub(super) fn holds(root: &Path, id: &str) -> bool {
+    matches!(manifest_at(root, id), Ok(Some(_)))
+}
+
+fn is_gone(root: &Path, id: &str) -> bool {
+    matches!(manifest_at(root, id), Ok(None))
+}
+
+/// Chỉ đụng tới cả thư mục khi biết chắc nó đúng là workspace này.
+pub(super) fn require(root: &Path, id: &str) -> Result<(), ApiError> {
+    match manifest_at(root, id)? {
+        Some(_) => Ok(()),
+        None => Err(ApiError::not_found(format!(
+            "không thấy thư mục {}",
+            root.display()
+        ))),
+    }
 }

@@ -10,6 +10,7 @@ const close = vi.fn();
 const plan: RemovalPlan = {
   path: '/du-an/kho',
   entries: ['s1post.yaml', 'collections'],
+  companions: [],
   others: [],
   onlyEntries: null,
   hasHistory: false,
@@ -48,6 +49,11 @@ describe('hộp xóa workspace', () => {
     expect(screen.getByText('Giữ nguyên: src, main.rs')).toBeInTheDocument();
     await userEvent.click(confirm());
     expect(engine.paramsOf('workspace.remove')).toEqual([{ id: 'kho', whole: false }]);
+  });
+
+  it('xóa cả thư mục thì kể tên những file đi kèm', async () => {
+    await show({ companions: ['LICENSE', 'README.md'] });
+    expect(screen.getByText('Gồm cả LICENSE, README.md.')).toBeInTheDocument();
   });
 
   it('đánh dấu thì mới xóa cả thư mục', async () => {

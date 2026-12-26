@@ -10,6 +10,7 @@ export const known = (id: string, change: Partial<KnownWorkspace> = {}): KnownWo
   starred: false,
   archivedAt: null,
   presence: 'ready',
+  problem: null,
   branch: null,
   look: null,
   ...change,

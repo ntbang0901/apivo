@@ -1,19 +1,8 @@
 import { expect, test } from 'vitest';
 import type { KnownWorkspace } from '@/engine/api';
+import { known } from '../../../tests/workspaces';
 import { arrange, pick, type TableView } from './table';
 
-const known = (id: string, change: Partial<KnownWorkspace> = {}): KnownWorkspace => ({
-  id,
-  name: id,
-  path: `/w/${id}`,
-  openedAt: 0,
-  starred: false,
-  archivedAt: null,
-  presence: 'ready',
-  branch: null,
-  look: null,
-  ...change,
-});
 const view = (change: Partial<TableView> = {}): TableView => ({
   shown: 'all',
   by: 'openedAt',
@@ -58,5 +47,5 @@ test('chưa biết dung lượng thì nằm cuối, dù xếp chiều nào', () 
 
 test('gõ không dấu vẫn tìm ra, kể cả theo thư mục', () => {
   expect(ids(arrange(list, view(), 'don hang', {}))).toEqual(['Đơn hàng']);
-  expect(ids(arrange(list, view(), '/w/dự', {}))).toEqual(['dự án 10', 'dự án 9']);
+  expect(ids(arrange(list, view(), '/du-an/dự', {}))).toEqual(['dự án 10', 'dự án 9']);
 });

@@ -17,7 +17,16 @@ const pointed = () => screen.getByRole('option', { selected: true });
 beforeEach(async () => {
   open = vi.spyOn(session, 'openWorkspace').mockResolvedValue(undefined as never);
   apart = vi.spyOn(actions, 'openApart').mockResolvedValue();
+  const list = [
+    known('hien-tai', { name: 'Hiện tại' }),
+    known('thanh-toan', { name: 'Thanh toán' }),
+    known('kho', { name: 'Kho hàng', starred: true }),
+    known('cu', { name: 'Cũ', archivedAt: 1 }),
+    known('mat', { name: 'Đã mất', presence: 'missing' }),
+  ];
   engine = fakeEngine({
+    // Nhánh Git vừa đổi ở ngoài app, danh sách đang giữ thì chưa biết.
+    'workspace.list': () => list.map((one) => ({ ...one, branch: 'nhanh-moi' })),
     'workspace.details': () => ({
       collections: 2,
       environments: 1,
@@ -26,13 +35,7 @@ beforeEach(async () => {
       size: 1,
     }),
   });
-  fillKnown([
-    known('hien-tai', { name: 'Hiện tại' }),
-    known('thanh-toan', { name: 'Thanh toán' }),
-    known('kho', { name: 'Kho hàng', starred: true }),
-    known('cu', { name: 'Cũ', archivedAt: 1 }),
-    known('mat', { name: 'Đã mất', presence: 'missing' }),
-  ]);
+  fillKnown(list);
   useSwitcher.setState({ open: false });
   render(<WorkspaceSwitcher />);
   await userEvent.click(screen.getByRole('button', { name: /Đổi workspace/ }));
@@ -55,6 +58,10 @@ describe('hộp đổi workspace', () => {
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
   });
 
+  it('mỗi lần mở là hỏi lại nhánh Git', async () => {
+    await vi.waitFor(() => expect(pointed()).toHaveTextContent('nhanh-moi'));
+  });
+
   it('gõ không dấu cũng tìm được, tìm được cả theo thư mục', async () => {
     await userEvent.keyboard('thanh toan');
     expect(names()).toEqual([expect.stringContaining('Thanh toán')]);
@@ -69,6 +76,15 @@ describe('hộp đổi workspace', () => {
     await vi.waitFor(() => expect(engine.paramsOf('workspace.details')).toEqual([{ id: 'kho' }]));
     await userEvent.keyboard('{ArrowDown}{ArrowDown}');
     expect(pointed()).toHaveTextContent('Thanh toán');
+  });
+
+  it('mũi tên phải sang khung xem trước, lên xuống giữa các nút, trái là về ô tìm', async () => {
+    await userEvent.keyboard('{ArrowRight}');
+    expect(screen.getByRole('button', { name: 'Mở' })).toHaveFocus();
+    await userEvent.keyboard('{ArrowDown}');
+    expect(screen.getByRole('button', { name: 'Mở ở cửa sổ mới' })).toHaveFocus();
+    await userEvent.keyboard('{ArrowLeft}');
+    expect(screen.getByRole('combobox')).toHaveFocus();
   });
 
   it('thư mục đã mất thì không mở, chỉ hỏi nó đang ở đâu', async () => {

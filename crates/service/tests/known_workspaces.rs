@@ -132,6 +132,62 @@ async fn a_copied_folder_has_its_own_private_data() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn a_forgotten_workspace_comes_back_as_it_was() {
+    let bench = Bench::new().await;
+    let id = bench.workspace.clone();
+    let star = json!({ "id": id, "starred": true });
+    bench.call("workspace.star", star).await;
+    let forget = |forgotten: bool| json!({ "id": id, "forgotten": forgotten });
+    bench.call("workspace.forget", forget(true)).await;
+    let list = bench.call("workspace.list", json!({})).await;
+    assert_eq!(list, json!([]));
+
+    // Cửa sổ khác có thể vẫn đang mở nó, nên cài đặt ở đó vẫn phải được giữ.
+    let look = json!({ "accent": "#0f7f80", "tint": "soft" });
+    let params = json!({ "look": look, "shared": false });
+    let info = bench.call("workspace.setLook", params).await;
+    assert_eq!(info["ownLook"], look);
+    bench
+        .call("workspace.update", json!({ "name": "Tên mới" }))
+        .await;
+
+    let open = json!({ "path": bench.root() });
+    assert_eq!(bench.call("workspace.open", open).await["id"], json!(id));
+    let row = known(&bench, &id).await;
+    assert_eq!((&row["starred"], &row["look"]), (&json!(true), &look));
+    bench.call("workspace.forget", forget(true)).await;
+    bench.call("workspace.forget", forget(false)).await;
+    assert_eq!(known(&bench, &id).await["name"], "Tên mới");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn an_unreadable_manifest_is_not_a_missing_folder() {
+    let bench = Bench::new().await;
+    let path = bench.root().join("s1post.yaml");
+    let good = fs::read_to_string(&path).unwrap();
+    let copied = bench.dir().join("ban-chep");
+    copy(&bench.root(), &copied);
+    fs::write(&path, format!("<<<<<<< HEAD\n{good}=======\n")).unwrap();
+
+    let row = known(&bench, &bench.workspace).await;
+    assert_eq!(row["presence"], "broken");
+    assert!(
+        row["problem"].as_str().unwrap().contains("s1post.yaml"),
+        "{row}"
+    );
+    let ask = json!({ "id": bench.workspace });
+    let error = bench.fails("workspace.removal", ask).await;
+    assert!(error.message.contains("s1post.yaml"), "{}", error.message);
+    // Bản chép không được nhận nháp và giá trị bí mật của bản gốc đang bị hỏng file.
+    let open = json!({ "path": copied });
+    let other = bench.call("workspace.open", open).await;
+    assert_ne!(other["id"], json!(bench.workspace));
+
+    fs::write(&path, good).unwrap();
+    assert_eq!(known(&bench, &bench.workspace).await["presence"], "ready");
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn a_folder_taken_away_is_reported_and_never_recreated() {
     let bench = Bench::new().await;
     let shop = bench
@@ -226,8 +282,10 @@ async fn removing_says_what_goes_and_puts_the_folder_in_the_trash() {
         .await;
     bench.call("item.remove", json!({ "ids": [gone] })).await;
 
+    fs::write(bench.root().join("README.md"), "# Ghi chú").unwrap();
     let ask = json!({ "id": bench.workspace });
     let plan = bench.call("workspace.removal", ask).await;
+    assert_eq!(plan["companions"], json!(["README.md"]));
     assert_eq!(plan["data"]["secrets"], 1);
     assert_eq!(plan["data"]["trash"], 1);
     assert_eq!(plan["others"], json!([]));

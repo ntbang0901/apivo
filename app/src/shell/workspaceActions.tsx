@@ -60,9 +60,12 @@ export async function setArchived(known: Known, archived: boolean): Promise<void
 }
 
 export async function forget({ id, name, path }: Known): Promise<void> {
-  if (!(await attempt(t('Chưa đổi được'), () => call('workspace.forget', { id })))) return;
+  const set = (forgotten: boolean) =>
+    attempt(t('Chưa đổi được'), () => call('workspace.forget', { id, forgotten }));
+  if (!(await set(true))) return;
   toast(t('Đã bỏ {name} khỏi danh sách', { name }), {
     description: t('File còn nguyên trong {path}. Mở lại thư mục đó là thấy như cũ.', { path }),
+    action: { label: t('Hoàn tác'), run: () => void set(false) },
   });
 }
 
@@ -88,6 +91,12 @@ export async function locate({ id, name }: Known): Promise<void> {
   await attempt(t('Chưa thấy lại được'), work);
 }
 
+/** Vì sao workspace này chưa mở được, nói ngắn để hiện trong các danh sách. */
+export function troubleOf({ presence }: KnownWorkspace): string | null {
+  if (presence === 'missing') return t('Không thấy thư mục');
+  return presence === 'broken' ? t('Không đọc được s1post.yaml') : null;
+}
+
 /** Bấm vào một dòng trong danh sách. Thư mục đã mất thì mở không được, chỉ có thể tìm lại. */
 export const visit = (known: KnownWorkspace): Promise<unknown> =>
   known.presence === 'missing' ? locate(known) : openWorkspace(known.path);
@@ -102,6 +111,8 @@ export const startRemoving = (known: Known): Promise<unknown> =>
 export function workspaceMenu(known: KnownWorkspace): MenuEntry[] {
   const { path, starred, archivedAt } = known;
   const isMissing = known.presence === 'missing';
+  /** Đổi tên, chuyển và xóa đều phải đọc được file của workspace. */
+  const isWhole = !troubleOf(known);
   return [
     { heading: known.name, detail: path },
     '-',
@@ -111,7 +122,7 @@ export function workspaceMenu(known: KnownWorkspace): MenuEntry[] {
         icon: FolderOpen,
         onSelect: () => void openWorkspace(path),
       },
-    !isMissing &&
+    isWhole &&
       platform.openWindow && {
         label: t('Mở ở cửa sổ mới'),
         icon: ExternalLink,
@@ -133,7 +144,7 @@ export function workspaceMenu(known: KnownWorkspace): MenuEntry[] {
       icon: starred ? StarOff : Star,
       onSelect: () => void setStar(known, !starred),
     },
-    !isMissing && {
+    isWhole && {
       label: t('Đổi tên…'),
       icon: Pencil,
       onSelect: () => void renameWorkspace(known),
@@ -143,7 +154,7 @@ export function workspaceMenu(known: KnownWorkspace): MenuEntry[] {
       icon: SlidersHorizontal,
       onSelect: () => runCommand('workspace.settings'),
     },
-    !isMissing && {
+    isWhole && {
       label: t('Chuyển sang thư mục khác…'),
       icon: FolderInput,
       onSelect: () => void startMoving(known),
@@ -159,7 +170,7 @@ export function workspaceMenu(known: KnownWorkspace): MenuEntry[] {
       icon: ListX,
       onSelect: () => void forget(known),
     },
-    !isMissing && {
+    isWhole && {
       label: t('Xóa…'),
       icon: Trash2,
       danger: true,

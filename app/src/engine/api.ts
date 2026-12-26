@@ -313,6 +313,12 @@ inside: string | null, };
 
 export type FolderPath = { path: string, };
 
+export type ForgetWorkspace = { id: string, 
+/**
+ * `false` là đưa lại vào danh sách.
+ */
+forgotten: boolean, };
+
 /**
  * Một định dạng nhập được, và những gì người dùng chọn được khi nhập nó.
  */
@@ -404,6 +410,10 @@ export type Kind = "collection" | "folder" | "request" | "environment";
 
 export type KnownWorkspace = { id: string, path: string, name: string, openedAt: number, starred: boolean, archivedAt: number | null, presence: Presence, 
 /**
+ * Vì sao không đọc được `s1post.yaml`.
+ */
+problem: string | null, 
+/**
  * Nhánh Git đang đứng, hoặc mã commit rút gọn khi không đứng ở nhánh nào.
  */
 branch: string | null, look: Look | null, };
@@ -479,7 +489,7 @@ export type PartKind = "text" | "file";
 
 export type PlaceWorkspace = { id: string, path: string, };
 
-export type Presence = "ready" | "missing" | "slow";
+export type Presence = "ready" | "missing" | "broken" | "slow";
 
 export type PreviewHeader = { name: string, value: string, secret: boolean, 
 /**
@@ -531,6 +541,10 @@ export type RemovalPlan = { path: string,
  * Những thứ ở gốc do app tạo ra.
  */
 entries: Array<string>, 
+/**
+ * File kèm theo, chỉ đi cùng khi xóa cả thư mục.
+ */
+companions: Array<string>, 
 /**
  * Những thứ khác ở gốc. Có thì mặc định phải giữ lại.
  */
@@ -959,7 +973,7 @@ export interface Api {
   'workspace.close': { params: Nothing; result: null };
   'workspace.create': { params: CreateWorkspace; result: WorkspaceInfo };
   'workspace.details': { params: WorkspaceId; result: WorkspaceDetails };
-  'workspace.forget': { params: WorkspaceId; result: null };
+  'workspace.forget': { params: ForgetWorkspace; result: null };
   'workspace.info': { params: Nothing; result: WorkspaceInfo };
   'workspace.inspect': { params: FolderPath; result: FolderInfo };
   'workspace.list': { params: Nothing; result: Array<KnownWorkspace> };

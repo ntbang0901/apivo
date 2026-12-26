@@ -1,7 +1,7 @@
 import { Popover as Base } from '@base-ui/react/popover';
 import clsx from 'clsx';
 import { ChevronDown, GitBranch, Search, Star, TriangleAlert } from 'lucide-react';
-import { type KeyboardEvent, useMemo, useRef, useState } from 'react';
+import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { create } from 'zustand';
 import type { KnownWorkspace } from '@/engine/api';
 import { t } from '@/i18n';
@@ -9,7 +9,7 @@ import { platform } from '@/platform';
 import { score } from '@/search/match';
 import { lookOf } from '@/state/look';
 import { useSession } from '@/state/session';
-import { inUse, useKnown } from '@/state/workspaces';
+import { inUse, loadKnown, useKnown } from '@/state/workspaces';
 import { Button } from '@/ui/Button';
 import { ContextMenu } from '@/ui/Menu';
 import { PathText } from './PathText';
@@ -17,7 +17,7 @@ import { runCommand } from './registry';
 import { WorkspaceMark } from './WorkspaceMark';
 import { WorkspacePreview } from './WorkspacePreview';
 import styles from './WorkspaceSwitcher.module.css';
-import { openApart, visit, workspaceMenu } from './workspaceActions';
+import { openApart, troubleOf, visit, workspaceMenu } from './workspaceActions';
 
 /** Mở được cả bằng nút lẫn bằng phím tắt. */
 export const useSwitcher = create<{ open: boolean }>(() => ({ open: false }));
@@ -64,6 +64,8 @@ function Switcher({ input }: { input: React.RefObject<HTMLInputElement | null> }
   const [query, setQuery] = useState('');
   const [pointed, setPointed] = useState<string | null>(null);
   const preview = useRef<HTMLDivElement>(null);
+  // Nhánh Git và chỗ của thư mục có thể vừa đổi ở ngoài app.
+  useEffect(() => void loadKnown().catch(() => {}), []);
   const list = useMemo(() => find(inUse(known), query), [known, query]);
   // Mở hộp rồi Enter ngay là sang workspace khác, không phải mở lại chính cái đang mở.
   const start = query ? 0 : list.findIndex(({ id }) => id !== current);
@@ -74,7 +76,7 @@ function Switcher({ input }: { input: React.RefObject<HTMLInputElement | null> }
   const choose = (target: KnownWorkspace | undefined, apart: boolean) => {
     if (!target) return;
     setOpen(false);
-    if (apart && platform.openWindow && target.presence !== 'missing') void openApart(target.path);
+    if (apart && platform.openWindow && !troubleOf(target)) void openApart(target.path);
     else void visit(target);
   };
   const point = (next: number) => setPointed(list[next]?.id ?? null);
@@ -175,7 +177,8 @@ interface RowProps {
 }
 
 function Row({ known, current, pointed, onPoint, onChoose }: RowProps) {
-  const { id, name, path, branch, starred, look, presence } = known;
+  const { id, name, path, branch, starred, look } = known;
+  const trouble = troubleOf(known);
   return (
     <ContextMenu items={() => workspaceMenu(known)}>
       {/* biome-ignore lint/a11y/useKeyWithClickEvents: phím mũi tên và Enter do ô tìm phía trên nhận */}
@@ -201,8 +204,8 @@ function Row({ known, current, pointed, onPoint, onChoose }: RowProps) {
           </span>
           <PathText path={path} className={styles.path} />
         </span>
-        {presence === 'missing' ? (
-          <TriangleAlert size={14} aria-label={t('Không thấy thư mục')} className={styles.warn} />
+        {trouble ? (
+          <TriangleAlert size={14} aria-label={trouble} className={styles.warn} />
         ) : (
           branch && (
             <span className={styles.branch} title={branch}>

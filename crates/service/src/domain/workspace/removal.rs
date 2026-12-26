@@ -12,7 +12,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use super::{
-    entry::{holds, real},
+    entry::{real, require},
     git,
     known::{WorkspaceId, row},
     place::precious,
@@ -20,14 +20,9 @@ use super::{
 use crate::{ApiError, AppEvent, ctx::Ctx};
 
 /// Những file thường đi kèm một workspace đứng riêng, không phải là việc khác của người dùng.
-const COMPANIONS: [&str; 6] = [
-    ".git",
-    ".gitignore",
-    ".gitattributes",
-    ".DS_Store",
-    "README.md",
-    "LICENSE",
-];
+const COMPANIONS: [&str; 4] = [".gitattributes", ".gitignore", "LICENSE", "README.md"];
+/// `.git` được nói tới riêng, còn file kia do Finder tự tạo.
+const HIDDEN: [&str; 2] = [".git", ".DS_Store"];
 #[cfg(target_os = "macos")]
 const TRASH: (&str, &[&str]) = ("/usr/bin/trash", &["-s"]);
 #[cfg(not(target_os = "macos"))]
@@ -39,6 +34,8 @@ pub(crate) struct RemovalPlan {
     path: String,
     /// Những thứ ở gốc do app tạo ra.
     entries: Vec<String>,
+    /// File kèm theo, chỉ đi cùng khi xóa cả thư mục.
+    companions: Vec<String>,
     /// Những thứ khác ở gốc. Có thì mặc định phải giữ lại.
     others: Vec<String>,
     /// Vì sao không được xóa cả thư mục, chỉ được xóa `entries`.
@@ -55,20 +52,19 @@ pub(crate) struct RemovalPlan {
 pub(super) async fn removal(ctx: Ctx, params: WorkspaceId) -> Result<RemovalPlan, ApiError> {
     let row = row(&ctx, &params.id)?;
     let root = PathBuf::from(&row.path);
-    if !holds(&root, &row.manifest) {
-        return Err(ApiError::not_found(format!(
-            "không thấy thư mục {}",
-            row.path
-        )));
-    }
+    require(&root, &row.manifest)?;
     let own = names(&Workspace::own_paths(&root));
-    let others: Vec<String> = fs::read_dir(&root)
+    let mut rest: Vec<String> = fs::read_dir(&root)
         .into_iter()
         .flatten()
         .flatten()
         .map(|entry| entry.file_name().to_string_lossy().into_owned())
-        .filter(|name| !own.contains(name) && !COMPANIONS.contains(&name.as_str()))
+        .filter(|name| !own.contains(name) && !HIDDEN.contains(&name.as_str()))
         .collect();
+    rest.sort();
+    let (companions, others): (Vec<_>, Vec<_>) = rest
+        .into_iter()
+        .partition(|name| COMPANIONS.contains(&name.as_str()));
     let repo = git::repo(&root);
     let only_entries = match precious(&ctx, &root)? {
         Some(reason) => Some(reason),
@@ -79,11 +75,10 @@ pub(super) async fn removal(ctx: Ctx, params: WorkspaceId) -> Result<RemovalPlan
     };
     let asked = root.clone();
     let changes = tokio::task::spawn_blocking(move || git::changes(&asked)).await?;
-    let mut others = others;
-    others.sort();
     Ok(RemovalPlan {
         path: row.path,
         entries: own,
+        companions,
         others,
         only_entries,
         has_history: repo.is_some_and(|repo| repo == root),

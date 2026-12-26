@@ -78,6 +78,17 @@
   white-space: nowrap;
 }
 
+.star {
+  flex: none;
+  color: var(--warn);
+  fill: currentcolor;
+}
+
+.more {
+  display: flex;
+  flex-wrap: wrap;
+}
+
 .when {
   flex: none;
   color: var(--text-3);

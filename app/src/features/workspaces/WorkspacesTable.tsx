@@ -5,7 +5,7 @@ import { formatAgo } from '@/i18n/ago';
 import { formatBytes } from '@/i18n/units';
 import { PathText } from '@/shell/PathText';
 import { WorkspaceMark } from '@/shell/WorkspaceMark';
-import { locate, setStar, visit, workspaceMenu } from '@/shell/workspaceActions';
+import { locate, setStar, troubleOf, visit, workspaceMenu } from '@/shell/workspaceActions';
 import { useSession } from '@/state/session';
 import { useDetails } from '@/state/workspaces';
 import { Button, IconButton } from '@/ui/Button';
@@ -133,8 +133,16 @@ function Row({ known }: { known: KnownWorkspace }) {
   );
 }
 
-function Git({ known: { id, branch, presence } }: { known: KnownWorkspace }) {
+function Git({ known }: { known: KnownWorkspace }) {
+  const { id, branch, presence, problem } = known;
   const changes = useDetails((state) => state[id]?.changes);
+  if (problem) {
+    return (
+      <span className={styles.missing} title={problem}>
+        {troubleOf(known)}
+      </span>
+    );
+  }
   if (presence === 'slow') return t('Ổ đĩa chưa trả lời');
   if (!branch) return '—';
   return (

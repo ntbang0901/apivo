@@ -113,6 +113,7 @@ async fn create(ctx: Ctx, params: CreateWorkspace) -> Result<WorkspaceInfo, ApiE
         return Err(ApiError::invalid("workspace phải có tên"));
     }
     let root = place::expand(&params.path)?;
+    place::refuse_home(&root)?;
     let files = tokio::task::spawn_blocking(move || match params.template {
         Some(template) => template.create(&root, &name),
         None => Workspace::create(root, &name),

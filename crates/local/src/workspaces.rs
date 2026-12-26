@@ -17,6 +17,8 @@ pub struct WorkspaceRow {
     pub opened_at: i64,
     pub starred: bool,
     pub archived_at: Option<i64>,
+    /// `false` khi người dùng đã bỏ nó khỏi danh sách.
+    pub listed: bool,
     /// Màu chỉ dùng trên máy này.
     pub look: Option<Value>,
 }
@@ -46,17 +48,18 @@ impl Db {
     ) -> Result<(), DbError> {
         self.lock().execute(
             "INSERT INTO workspace (id, manifest, path, name, opened_at) VALUES (?1, ?2, ?3, ?4, ?5)
-             ON CONFLICT (id) DO UPDATE SET manifest = ?2, path = ?3, name = ?4, opened_at = ?5",
+             ON CONFLICT (id) DO UPDATE SET manifest = ?2, path = ?3, name = ?4, opened_at = ?5,
+             listed = 1",
             params![id, manifest, path, name, now()],
         )?;
         Ok(())
     }
 
-    /// Mới mở đứng trước, kể cả những cái đã lưu trữ.
+    /// Mới mở đứng trước, kể cả những cái đã lưu trữ hoặc đã bỏ khỏi danh sách.
     pub fn workspaces(&self) -> Result<Vec<WorkspaceRow>, DbError> {
         let connection = self.lock();
         let mut query = connection.prepare_cached(
-            "SELECT id, manifest, path, name, opened_at, starred, archived_at, look
+            "SELECT id, manifest, path, name, opened_at, starred, archived_at, listed, look
              FROM workspace ORDER BY opened_at DESC, rowid DESC",
         )?;
         let rows = query.query_map([], read)?;
@@ -105,8 +108,11 @@ impl Db {
 
     /// Bỏ khỏi danh sách đã mở. Thư mục của người dùng và dữ liệu trên máy không bị đụng tới, nên mở
     /// lại là thấy như cũ.
-    pub fn forget_workspace(&self, id: &str) -> Result<(), DbError> {
-        self.change("DELETE FROM workspace WHERE id = ?1", params![id])
+    pub fn list_workspace(&self, id: &str, listed: bool) -> Result<(), DbError> {
+        self.change(
+            "UPDATE workspace SET listed = ?2 WHERE id = ?1",
+            params![id, listed],
+        )
     }
 
     pub fn local_data(&self, id: &str) -> Result<LocalData, DbError> {
@@ -154,7 +160,7 @@ fn erase(connection: &Connection, id: &str) -> Result<(), DbError> {
 fn read(row: &Row<'_>) -> rusqlite::Result<WorkspaceRow> {
     let id: String = row.get(0)?;
     let manifest: String = row.get(1)?;
-    let look: Option<String> = row.get(7)?;
+    let look: Option<String> = row.get(8)?;
     Ok(WorkspaceRow {
         manifest: if manifest.is_empty() {
             id.clone()
@@ -167,6 +173,7 @@ fn read(row: &Row<'_>) -> rusqlite::Result<WorkspaceRow> {
         opened_at: row.get(4)?,
         starred: row.get(5)?,
         archived_at: row.get(6)?,
+        listed: row.get(7)?,
         // Màu hỏng thì coi như chưa chọn màu, còn hơn không hiện được danh sách.
         look: look.and_then(|text| serde_json::from_str(&text).ok()),
     })

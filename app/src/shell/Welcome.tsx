@@ -12,7 +12,7 @@ import { Banner } from '@/ui/Notice';
 import { PathText } from './PathText';
 import styles from './Welcome.module.css';
 import { WorkspaceMark } from './WorkspaceMark';
-import { forget, visit, workspaceMenu } from './workspaceActions';
+import { forget, troubleOf, visit, workspaceMenu } from './workspaceActions';
 import { pickAndOpen, startCreating } from './workspaces';
 
 export function Welcome() {
@@ -82,7 +82,7 @@ function Listed({ title, list }: { title: string; list: KnownWorkspace[] }) {
 
 function Item({ known }: { known: KnownWorkspace }) {
   const { name, path, openedAt, starred, look, presence } = known;
-  const isMissing = presence === 'missing';
+  const trouble = presence === 'missing' ? t('Không thấy, bấm để tìm lại') : troubleOf(known);
   return (
     <ContextMenu items={() => workspaceMenu(known)}>
       <li className={styles.item}>
@@ -94,11 +94,7 @@ function Item({ known }: { known: KnownWorkspace }) {
           </span>
           <PathText path={path} className={styles.path} />
           <span className={styles.when}>
-            {isMissing ? (
-              <span className={styles.missing}>{t('Không thấy, bấm để tìm lại')}</span>
-            ) : (
-              formatAgo(openedAt)
-            )}
+            {trouble ? <span className={styles.missing}>{trouble}</span> : formatAgo(openedAt)}
           </span>
         </button>
         <IconButton

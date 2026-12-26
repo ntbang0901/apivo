@@ -19,6 +19,8 @@ enum Presence {
     Ready,
     /// Thư mục đã bị dời đi, đổi tên hoặc xóa.
     Missing,
+    /// Thư mục còn đó nhưng không đọc được `s1post.yaml`.
+    Broken,
     /// Ổ đĩa chưa trả lời kịp nên chưa biết.
     Slow,
 }
@@ -33,6 +35,8 @@ pub(crate) struct KnownWorkspace {
     starred: bool,
     archived_at: Option<i64>,
     presence: Presence,
+    /// Vì sao không đọc được `s1post.yaml`.
+    problem: Option<String>,
     /// Nhánh Git đang đứng, hoặc mã commit rút gọn khi không đứng ở nhánh nào.
     branch: Option<String>,
     look: Option<Look>,
@@ -48,6 +52,7 @@ impl KnownWorkspace {
             starred: row.starred,
             archived_at: row.archived_at,
             presence,
+            problem: None,
             branch: None,
             look: row.look.as_ref().and_then(Look::read),
         }
@@ -55,17 +60,22 @@ impl KnownWorkspace {
 
     fn look_at(row: &WorkspaceRow) -> Self {
         let root = Path::new(&row.path);
-        if !entry::holds(root, &row.manifest) {
-            return Self::from_row(row, Presence::Missing);
-        }
-        let mut known = Self::from_row(row, Presence::Ready);
-        known.branch = git::branch(root);
-        if let Ok(manifest) = Workspace::read_manifest(root) {
-            known.look = known.look.or_else(|| Look::shared(&manifest));
-            if !manifest.name.trim().is_empty() {
-                known.name = manifest.name;
+        let mut known = match entry::manifest_at(root, &row.manifest) {
+            Ok(None) => return Self::from_row(row, Presence::Missing),
+            Err(problem) => Self {
+                problem: Some(problem.to_string()),
+                ..Self::from_row(row, Presence::Broken)
+            },
+            Ok(Some(manifest)) => {
+                let mut known = Self::from_row(row, Presence::Ready);
+                known.look = known.look.or_else(|| Look::shared(&manifest));
+                if !manifest.name.trim().is_empty() {
+                    known.name = manifest.name;
+                }
+                known
             }
-        }
+        };
+        known.branch = git::branch(root);
         known
     }
 }
@@ -76,6 +86,7 @@ pub(super) async fn list(ctx: Ctx, _: Nothing) -> Result<Vec<KnownWorkspace>, Ap
         .db()
         .workspaces()?
         .into_iter()
+        .filter(|row| row.listed)
         .map(|row| {
             let copy = row.clone();
             let look = tokio::task::spawn_blocking(move || KnownWorkspace::look_at(&copy));
@@ -180,8 +191,15 @@ pub(super) async fn archive(ctx: Ctx, params: ArchiveWorkspace) -> Result<(), Ap
     Ok(())
 }
 
-pub(super) async fn forget(ctx: Ctx, params: WorkspaceId) -> Result<(), ApiError> {
-    ctx.db().forget_workspace(&params.id)?;
+#[derive(Deserialize, TS)]
+pub(crate) struct ForgetWorkspace {
+    id: String,
+    /// `false` là đưa lại vào danh sách.
+    forgotten: bool,
+}
+
+pub(super) async fn forget(ctx: Ctx, params: ForgetWorkspace) -> Result<(), ApiError> {
+    ctx.db().list_workspace(&params.id, !params.forgotten)?;
     ctx.app.emit(None, AppEvent::WorkspacesChanged);
     Ok(())
 }

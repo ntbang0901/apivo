@@ -1,3 +1,4 @@
+import { Star } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { TreeNode } from '@/engine/api';
 import { t } from '@/i18n';
@@ -16,7 +17,7 @@ import { runCommand } from './registry';
 import styles from './StartPage.module.css';
 import { shownName } from './saving';
 import { WorkspaceMark } from './WorkspaceMark';
-import { visit, workspaceMenu } from './workspaceActions';
+import { troubleOf, visit, workspaceMenu } from './workspaceActions';
 
 const RECENT = 10;
 const OTHERS = 5;
@@ -111,33 +112,45 @@ function DraftIcon({ open, node }: { open: OpenDoc; node: TreeNode | undefined }
 export function OtherWorkspaces() {
   const current = useSession((state) => state.workspace?.id);
   const others = inUse(useKnown((state) => state.list)).filter(({ id }) => id !== current);
-  if (others.length === 0) return null;
   return (
     <section>
       <h2 className={styles.heading}>{t('Workspace khác')}</h2>
-      <ul className={styles.list} aria-label={t('Workspace khác')}>
-        {others.slice(0, OTHERS).map((known) => (
-          <li key={known.id}>
-            <ContextMenu items={() => workspaceMenu(known)}>
-              <button
-                type="button"
-                className={styles.row}
-                title={known.path}
-                onClick={() => void visit(known)}
-              >
-                <WorkspaceMark name={known.name} look={known.look} />
-                <span className={styles.name}>{known.name}</span>
-                <span className={styles.detail}>
-                  {known.presence === 'missing' ? t('Không thấy thư mục') : lastPart(known.path)}
-                </span>
-              </button>
-            </ContextMenu>
-          </li>
-        ))}
-      </ul>
-      <Button size="sm" variant="ghost" onClick={() => runCommand('workspace.manage')}>
-        {t('Tất cả workspace')}
-      </Button>
+      {others.length > 0 && (
+        <ul className={styles.list} aria-label={t('Workspace khác')}>
+          {others.slice(0, OTHERS).map((known) => (
+            <li key={known.id}>
+              <ContextMenu items={() => workspaceMenu(known)}>
+                <button
+                  type="button"
+                  className={styles.row}
+                  title={known.path}
+                  onClick={() => void visit(known)}
+                >
+                  <WorkspaceMark name={known.name} look={known.look} />
+                  <span className={styles.name}>{known.name}</span>
+                  {known.starred && (
+                    <Star size={12} aria-label={t('Có sao')} className={styles.star} />
+                  )}
+                  <span className={styles.detail}>{troubleOf(known) ?? lastPart(known.path)}</span>
+                </button>
+              </ContextMenu>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className={styles.more}>
+        {others.length > 0 && (
+          <Button size="sm" variant="ghost" onClick={() => runCommand('workspace.manage')}>
+            {t('Tất cả workspace')}
+          </Button>
+        )}
+        <Button size="sm" variant="ghost" onClick={() => runCommand('workspace.create')}>
+          {t('Tạo workspace…')}
+        </Button>
+        <Button size="sm" variant="ghost" onClick={() => runCommand('workspace.open')}>
+          {t('Mở thư mục…')}
+        </Button>
+      </div>
     </section>
   );
 }
