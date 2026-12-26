@@ -1,10 +1,10 @@
 //! Tham số, nội dung, ví dụ và response.
 
-use super::Reader;
+use super::{Reader, expect, operation::described};
 use crate::{
     files::Issue,
     model::{Content, Encoding, Example, ExampleValue, Param, Place, Response, Style},
-    read::Node,
+    read::{Node, Value},
 };
 
 impl<'a> Reader<'_, 'a> {
@@ -75,7 +75,7 @@ impl<'a> Reader<'_, 'a> {
 
     pub(super) fn contents(&self, node: &'a Node, issues: &mut Vec<Issue>) -> Vec<Content<'a>> {
         let mut contents = vec![];
-        for (media, content) in node.get("content").map(Node::entries).unwrap_or_default() {
+        for (media, content) in expect::group(node, "content", issues) {
             match self.refs.follow(content) {
                 Ok(content) => contents.push(self.content(media, content)),
                 Err(issue) => issues.push(Issue::new(
@@ -112,7 +112,15 @@ impl<'a> Reader<'_, 'a> {
     fn examples(&self, node: &'a Node) -> Vec<Example<'a>> {
         let one = node.get("example").or_else(|| node.get("x-example"));
         let mut found: Vec<Example> = one.map(Example::data).into_iter().collect();
-        for (name, node) in node.get("examples").map(Node::entries).unwrap_or_default() {
+        let many = node.get("examples");
+        // Chép cách viết của JSON Schema, một danh sách giá trị không tên.
+        found.extend(
+            many.map(Node::list)
+                .unwrap_or_default()
+                .iter()
+                .map(Example::data),
+        );
+        for (name, node) in many.map(Node::entries).unwrap_or_default() {
             let Ok(node) = self.refs.follow(node) else {
                 continue;
             };
@@ -139,12 +147,20 @@ impl<'a> Reader<'_, 'a> {
 
     pub(super) fn responses(&self, node: &'a Node, issues: &mut Vec<Issue>) -> Vec<Response<'a>> {
         let mut responses = vec![];
-        for (status, response) in node.get("responses").map(Node::entries).unwrap_or_default() {
+        for (status, response) in expect::group(node, "responses", issues) {
             if status.starts_with("x-") {
                 continue;
             }
             match self.refs.follow(response) {
-                Ok(found) => responses.push(self.response(status, found, node, issues)),
+                Ok(found) if found.is_map() || matches!(found.value, Value::Null) => {
+                    let mut one = self.response(status, found, node, issues);
+                    one.description = described(response, one.description);
+                    responses.push(one);
+                }
+                Ok(found) => issues.push(Issue::new(
+                    found.at,
+                    format!("response {status} bị bỏ qua vì nội dung của nó không phải một nhóm"),
+                )),
                 Err(issue) => issues.push(Issue::new(
                     issue.at,
                     format!("response {status} bị bỏ qua: {}", issue.text),

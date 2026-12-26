@@ -83,6 +83,87 @@ fn only_the_broken_part_is_left_out() {
 }
 
 #[test]
+fn a_part_of_the_wrong_shape_is_never_dropped_in_silence() {
+    with_api(
+        "openapi: 3.0.3\npaths:\n  /a:\n    post:\n      parameters: {q: {in: query}}\n\
+         \x20     requestBody: hỏng\n      responses: [200]\n      callbacks: 1\n\
+         \x20 /b:\n    get:\n      responses: {'200': xong, '204':}\n",
+        |api, files| {
+            let shown = |at: usize| -> Vec<String> {
+                let one = |issue: &Issue| format!("{} ({})", issue.text, files.describe(issue.at));
+                api.operations[at].issues.iter().map(one).collect()
+            };
+            assert_eq!(
+                shown(0),
+                [
+                    "mục parameters bị bỏ qua vì nó phải là một danh sách (dòng 5)",
+                    "body bị bỏ trống vì nội dung của nó không phải một nhóm (dòng 6)",
+                    "mục responses bị bỏ qua vì nó phải là một nhóm có tên (dòng 7)",
+                    "mục callbacks bị bỏ qua vì nó phải là một nhóm có tên (dòng 8)",
+                ]
+            );
+            assert_eq!(
+                shown(1),
+                ["response 200 bị bỏ qua vì nội dung của nó không phải một nhóm (dòng 11)"]
+            );
+            assert_eq!(api.operations[1].responses.len(), 1);
+        },
+    );
+}
+
+#[test]
+fn an_operation_written_twice_is_kept_once() {
+    with_api(
+        "openapi: 3.0.3\npaths:\n  /a:\n    get: {summary: cũ}\n  /b: {get: {}}\n  /a:\n    get: {summary: mới}\n",
+        |api, files| {
+            let names: Vec<_> = api.operations.iter().map(|one| one.path).collect();
+            assert_eq!(names, ["/b", "/a"]);
+            assert_eq!(api.operations[1].summary, "mới");
+            assert_eq!(
+                api.issues[0].text,
+                "GET /a được khai hai lần, app lấy lần khai sau"
+            );
+            assert_eq!(files.describe(api.issues[0].at), "dòng 7");
+        },
+    );
+}
+
+#[test]
+fn what_stands_beside_a_reference_counts() {
+    with_api(
+        "openapi: 3.1.0\npaths:\n  /a:\n    $ref: '#/components/pathItems/chung'\n\
+         \x20   parameters: [{name: q, in: query}]\n    delete: {}\n\
+         components:\n  pathItems: {chung: {get: {responses: {'200': {$ref: '#/components/responses/r', description: Riêng}}}}}\n\
+         \x20 responses: {r: {description: Chung}}\n",
+        |api, _| {
+            let methods: Vec<_> = api
+                .operations
+                .iter()
+                .map(|one| (one.method.as_str(), one.params.len()))
+                .collect();
+            assert_eq!(methods, [("GET", 1), ("DELETE", 1)]);
+            assert_eq!(api.operations[0].responses[0].description, "Riêng");
+        },
+    );
+}
+
+#[test]
+fn a_lone_item_needs_no_list_around_it() {
+    with_api(
+        "openapi: 3.0.3\nservers: {url: https://a.vn}\nsecurity: {k: []}\n\
+         components: {securitySchemes: {k: {type: http, scheme: bearer, description: Xin ở /me}}}\n\
+         paths:\n  /a:\n    post: {requestBody: {content: {application/json: {examples: [{value: 1}, {value: 2}]}}}}\n",
+        |api, _| {
+            assert_eq!(api.servers[0].url, "https://a.vn");
+            assert_eq!(api.security.unwrap().len(), 1);
+            assert_eq!(api.schemes[0].description, "Xin ở /me");
+            let body = api.operations[0].body.as_ref().unwrap();
+            assert_eq!(body.contents[0].examples.len(), 2);
+        },
+    );
+}
+
+#[test]
 fn swagger_two_is_read_into_the_same_model() {
     with_api(
         "swagger: '2.0'\nhost: a.vn\nbasePath: /v1\nschemes: [http, https]\n\
@@ -96,7 +177,7 @@ fn swagger_two_is_read_into_the_same_model() {
          \x20 /tải:\n    post:\n      parameters: [{name: f, in: formData, type: file, required: true}, {name: t, in: formData, type: string}]\n",
         |api, _| {
             assert_eq!(api.servers[0].url, "https://a.vn/v1");
-            let Scheme::OAuth(flows) = &api.schemes[0].1 else {
+            let Scheme::OAuth(flows) = &api.schemes[0].kind else {
                 panic!()
             };
             assert_eq!(flows[0].kind, FlowKind::AuthorizationCode);

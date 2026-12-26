@@ -21,7 +21,7 @@ pub struct Api<'a> {
     pub operations: Vec<Operation<'a>>,
     /// Những lời gọi mà chính API này gửi tới nơi khác.
     pub webhooks: Vec<Operation<'a>>,
-    pub schemes: Vec<(&'a str, Scheme<'a>)>,
+    pub schemes: Vec<NamedScheme<'a>>,
     /// Trống là đặc tả không nói gì.
     pub security: Option<Security<'a>>,
     /// Chỗ hỏng không thuộc operation nào.
@@ -76,6 +76,14 @@ pub type Security<'a> = Vec<Vec<Need<'a>>>;
 pub struct Need<'a> {
     pub scheme: &'a str,
     pub scopes: Vec<&'a str>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct NamedScheme<'a> {
+    pub name: &'a str,
+    /// Hay nói phải lấy khóa hay token ở đâu.
+    pub description: &'a str,
+    pub kind: Scheme<'a>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

@@ -1,14 +1,17 @@
 //! Đọc OpenAPI 3.0, 3.1, 3.2 và Swagger 2.0 thành mô hình chung.
 
+mod expect;
 mod operation;
 mod parts;
 mod security;
 #[cfg(test)]
 mod tests;
 
+use std::collections::HashMap;
+
 use crate::{
     files::Issue,
-    model::{Api, Contact, Link, Server, ServerVariable, Tag},
+    model::{Api, Contact, Link, Operation, Server, ServerVariable, Tag},
     read::Node,
     refs::Refs,
 };
@@ -67,9 +70,8 @@ pub fn read<'a>(refs: &Refs<'a>) -> Api<'a> {
 
 impl<'a> Reader<'_, 'a> {
     fn paths(&self, root: &'a Node, api: &mut Api<'a>) {
-        let paths = root.get("paths").map(Node::entries).unwrap_or_default();
-        for (path, item) in paths {
-            if path.starts_with("x-") {
+        for (path, item) in expect::group(root, "paths", &mut api.issues) {
+            if path.starts_with(['x', 'X']) && path[1..].starts_with('-') {
                 continue;
             }
             if !path.starts_with('/') {
@@ -81,11 +83,36 @@ impl<'a> Reader<'_, 'a> {
             self.path_item(path, item, &mut api.operations, &mut api.issues);
         }
         for key in ["webhooks", "x-webhooks"] {
-            for (name, item) in root.get(key).map(Node::entries).unwrap_or_default() {
+            for (name, item) in expect::group(root, key, &mut api.issues) {
                 self.path_item(name, item, &mut api.webhooks, &mut api.issues);
             }
         }
+        for list in [&mut api.operations, &mut api.webhooks] {
+            keep_last(list, &mut api.issues);
+        }
     }
+}
+
+/// Khai hai lần thì lần sau thắng, như mọi bộ đọc JSON.
+fn keep_last(operations: &mut Vec<Operation>, issues: &mut Vec<Issue>) {
+    let mut last = HashMap::new();
+    for (index, one) in operations.iter().enumerate() {
+        last.insert((one.method.clone(), one.path), (index, one.at));
+    }
+    if last.len() == operations.len() {
+        return;
+    }
+    let mut index = 0;
+    operations.retain(|one| {
+        let (kept, at) = last[&(one.method.clone(), one.path)];
+        index += 1;
+        if kept + 1 != index {
+            let (method, path) = (&one.method, one.path);
+            let text = format!("{method} {path} được khai hai lần, app lấy lần khai sau");
+            issues.push(Issue::new(at, text));
+        }
+        kept + 1 == index
+    });
 }
 
 fn docs(node: &Node) -> Option<Link<'_>> {
@@ -118,7 +145,8 @@ fn tag(node: &Node) -> Option<Tag<'_>> {
 }
 
 fn servers(node: &Node) -> Vec<Server<'_>> {
-    let list = node.get("servers").map(Node::list).unwrap_or_default();
+    let list = node.get("servers").map(expect::one_or_many);
+    let list = list.unwrap_or_default();
     list.iter()
         .filter(|server| !server.string("url").is_empty())
         .map(|server| Server {

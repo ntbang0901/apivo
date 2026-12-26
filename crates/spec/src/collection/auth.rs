@@ -83,7 +83,7 @@ impl<'a> Builder<'_, 'a> {
         }
         let Some(security) = found else {
             if !api.schemes.is_empty() && api.operations.iter().all(|one| one.security.is_none()) {
-                let names: Vec<&str> = api.schemes.iter().map(|(name, _)| *name).collect();
+                let names: Vec<&str> = api.schemes.iter().map(|one| one.name).collect();
                 self.notes.add(
                     "",
                     format!(
@@ -146,9 +146,7 @@ impl<'a> Builder<'_, 'a> {
 
     fn scheme(&self, name: &str) -> Option<&Scheme<'a>> {
         let mut schemes = self.api.schemes.iter();
-        schemes
-            .find(|(known, _)| *known == name)
-            .map(|(_, one)| one)
+        schemes.find(|one| one.name == name).map(|one| &one.kind)
     }
 
     fn access(&mut self, security: &Security<'a>, id: &str) -> Access {

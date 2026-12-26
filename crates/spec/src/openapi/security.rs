@@ -1,13 +1,13 @@
-use super::Reader;
+use super::{Reader, expect};
 use crate::{
     files::Issue,
-    model::{Api, Flow, FlowKind, Need, Place, Scheme, Security},
+    model::{Api, Flow, FlowKind, NamedScheme, Need, Place, Scheme, Security},
     read::Node,
 };
 
 /// Mục `security`: danh sách các cách, mỗi cách là một nhóm scheme phải có cùng lúc.
 pub(super) fn needs(node: &Node) -> Security<'_> {
-    let ways = node.list().iter().map(|way| {
+    let ways = expect::one_or_many(node).iter().map(|way| {
         way.entries()
             .iter()
             .map(|(scheme, scopes)| Need {
@@ -27,7 +27,11 @@ impl<'a> Reader<'_, 'a> {
             .or_else(|| root.get("securityDefinitions"));
         for (name, node) in all.map(Node::entries).unwrap_or_default() {
             match self.refs.follow(node) {
-                Ok(node) => api.schemes.push((name, scheme(node))),
+                Ok(node) => api.schemes.push(NamedScheme {
+                    name,
+                    description: node.string("description").trim(),
+                    kind: scheme(node),
+                }),
                 Err(issue) => api.issues.push(Issue::new(
                     issue.at,
                     format!("cách xác thực {name} bị bỏ qua: {}", issue.text),

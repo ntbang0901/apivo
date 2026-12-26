@@ -1,4 +1,4 @@
-use super::{Reader, docs, security, servers};
+use super::{Reader, docs, expect, security, servers};
 use crate::{
     files::Issue,
     model::{Body, Content, Operation, Param, Place},
@@ -21,9 +21,9 @@ impl<'a> Reader<'_, 'a> {
         let item = match self.refs.follow(node) {
             Ok(item) => item,
             Err(issue) => {
-                let text = format!("mọi request ở {path} bị bỏ qua: {}", issue.text);
+                let text = format!("các request ở {path} bị bỏ qua: {}", issue.text);
                 issues.push(Issue::new(issue.at, text));
-                return;
+                node
             }
         };
         if !item.is_map() {
@@ -32,16 +32,23 @@ impl<'a> Reader<'_, 'a> {
             issues.push(Issue::new(node.at, text));
             return;
         }
-        let more = item.get("additionalOperations").map(Node::entries);
-        let known = item
-            .entries()
-            .iter()
-            .filter(|(name, _)| METHODS.contains(&name.to_ascii_lowercase().as_str()));
-        for (name, operation) in known.chain(more.unwrap_or_default()) {
+        // Cạnh `$ref` vẫn có thể khai thêm tham số hay request của riêng địa chỉ này.
+        let mut owners = vec![item];
+        if !std::ptr::eq(item, node) {
+            owners.push(node);
+        }
+        let entries = owners.iter().flat_map(|owner| {
+            let known = owner.entries().iter();
+            let known =
+                known.filter(|(name, _)| METHODS.contains(&name.to_ascii_lowercase().as_str()));
+            let more = owner.get("additionalOperations").map(Node::entries);
+            known.chain(more.unwrap_or_default())
+        });
+        for (name, operation) in entries {
             let method = name.to_ascii_uppercase();
             match self.refs.follow(operation) {
                 Ok(found) if found.is_map() => {
-                    operations.push(self.operation(method, path, found, item));
+                    operations.push(self.operation(method, path, found, &owners));
                 }
                 Ok(found) => issues.push(Issue::new(
                     found.at,
@@ -60,18 +67,21 @@ impl<'a> Reader<'_, 'a> {
         method: String,
         path: &'a str,
         node: &'a Node,
-        item: &'a Node,
+        owners: &[&'a Node],
     ) -> Operation<'a> {
+        let general = |key| {
+            let mut texts = owners.iter().rev().map(|owner| owner.string(key));
+            texts.find(|text| !text.is_empty()).unwrap_or_default()
+        };
         let either = |key| match node.string(key) {
-            "" => item.string(key),
+            "" => general(key),
             text => text,
         };
         let mut issues = vec![];
-        let (params, inside) = self.params(node, item, &mut issues);
-        let mut own_servers = servers(node);
-        if own_servers.is_empty() {
-            own_servers = servers(item);
-        }
+        let (params, inside) = self.params(node, owners, &mut issues);
+        let own_servers = std::iter::once(&node).chain(owners.iter().rev());
+        let own_servers = own_servers.map(|owner| servers(owner));
+        let own_servers = own_servers.into_iter().find(|servers| !servers.is_empty());
         let mut operation = Operation {
             method,
             path,
@@ -89,12 +99,12 @@ impl<'a> Reader<'_, 'a> {
             },
             responses: self.responses(node, &mut issues),
             security: node.get("security").map(security::needs),
-            servers: own_servers,
+            servers: own_servers.unwrap_or_default(),
             callbacks: vec![],
             issues,
             at: node.at,
         };
-        for (name, callback) in node.get("callbacks").map(Node::entries).unwrap_or_default() {
+        for (name, callback) in expect::group(node, "callbacks", &mut operation.issues) {
             match self.refs.follow(callback) {
                 Ok(callback) => {
                     let before = operation.callbacks.len();
@@ -122,13 +132,13 @@ impl<'a> Reader<'_, 'a> {
     fn params(
         &self,
         node: &'a Node,
-        item: &'a Node,
+        owners: &[&'a Node],
         issues: &mut Vec<Issue>,
     ) -> (Vec<Param<'a>>, Vec<&'a Node>) {
         let mut params: Vec<Param> = vec![];
         let mut inside: Vec<&Node> = vec![];
-        for owner in [item, node] {
-            let list = owner.get("parameters").map(Node::list).unwrap_or_default();
+        for owner in owners.iter().chain([&node]) {
+            let list = expect::list(owner, "parameters", issues);
             for (index, param) in list.iter().enumerate() {
                 let found = self.refs.follow(param).and_then(|found| {
                     if matches!(found.string("in"), "body" | "formData") {
@@ -140,7 +150,9 @@ impl<'a> Reader<'_, 'a> {
                         inside.push(found);
                         return Ok(None);
                     }
-                    self.param(found).map(Some)
+                    let mut found = self.param(found)?;
+                    found.description = described(param, found.description);
+                    Ok(Some(found))
                 });
                 match found {
                     Ok(Some(param)) => {
@@ -162,8 +174,13 @@ impl<'a> Reader<'_, 'a> {
     fn body(&self, node: &'a Node, issues: &mut Vec<Issue>) -> Option<Body<'a>> {
         let node = node.get("requestBody")?;
         match self.refs.follow(node) {
+            Ok(body) if !body.is_map() => {
+                let text = "body bị bỏ trống vì nội dung của nó không phải một nhóm";
+                issues.push(Issue::new(body.at, text));
+                None
+            }
             Ok(body) => Some(Body {
-                description: body.string("description"),
+                description: described(node, body.string("description")),
                 contents: self.contents(body, issues),
             }),
             Err(issue) => {
@@ -228,6 +245,14 @@ impl<'a> Reader<'_, 'a> {
             description: "",
             contents: kinds.into_iter().map(content).collect(),
         })
+    }
+}
+
+/// Lời mô tả viết ngay cạnh `$ref` nói rõ hơn lời ở chỗ được nhắc tới.
+pub(super) fn described<'a>(node: &'a Node, found: &'a str) -> &'a str {
+    match node.string("description") {
+        "" => found,
+        own => own,
     }
 }
 
