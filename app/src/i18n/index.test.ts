@@ -19,6 +19,13 @@ describe('chữ trên màn hình', () => {
     expect([0, 1, 2].map(say)).toEqual(['0 cats', '1 cat', '2 cats']);
   });
 
+  it('lời phân biệt hai nghĩa của một câu chỉ để tra bản dịch, không hiện ra', () => {
+    addEnglish({ 'Vỏ§của quả': 'Peel', 'Vỏ§của ốc': 'Shell' });
+    expect(t('Vỏ§của quả')).toBe('Vỏ');
+    setLanguage('en');
+    expect([t('Vỏ§của quả'), t('Vỏ§của ốc'), t('Vỏ§chưa dịch')]).toEqual(['Peel', 'Shell', 'Vỏ']);
+  });
+
   it('viết hoa chữ đầu của câu báo, trừ tên riêng của máy', () => {
     expect(sentence('không ghi được file')).toBe('Không ghi được file');
     expect(sentence('đã hết giờ, thử lại')).toBe('Đã hết giờ, thử lại');

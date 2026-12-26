@@ -111,7 +111,7 @@ function Content() {
           <Banner
             actions={
               <Button size="sm" onClick={startRecording}>
-                {t('Bật')}
+                {t('Bật§nút bấm')}
               </Button>
             }
           >

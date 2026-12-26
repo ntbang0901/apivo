@@ -7,7 +7,7 @@ export const english: Dictionary = {
   'Đóng terminal này': 'Close this terminal',
   'Các terminal': 'Terminals',
   'Tìm trong terminal': 'Search the terminal',
-  'Không thấy': 'Not found',
+  'Không thấy': 'No results',
   'Xóa màn hình': 'Clear the screen',
   'Không mở được terminal': 'Could not open a terminal',
   'Không đọc được bộ nhớ tạm': 'Could not read the clipboard',

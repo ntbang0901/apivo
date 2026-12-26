@@ -9,7 +9,7 @@ export const english: Dictionary = {
   'Theo hệ thống': 'System',
   'Để trống': 'Empty',
   'Tự đặt': 'Custom',
-  Không: 'Off',
+  'Không§đi qua proxy': 'Off',
   Loại: 'Type',
   'Máy chủ': 'Host',
   Cổng: 'Port',

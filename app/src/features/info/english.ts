@@ -14,7 +14,7 @@ export const english: Dictionary = {
   'Sửa lúc': 'Modified',
   'Chưa mở được file': "Couldn't open the file",
   'Mở bằng trình soạn thảo': 'Open in text editor',
-  'Mở thư mục': 'Show in folder',
+  'Hiện trong thư mục': 'Show in folder',
   'File này chưa được commit lần nào.': 'This file has never been committed.',
   'Chưa hỏi được Git về file này. Có thể máy chưa cài Git, hoặc Git trả lời quá lâu.':
     "Couldn't ask Git about this file. Git may not be installed, or it took too long to answer.",

@@ -43,7 +43,7 @@ export const english: Dictionary = {
     'Archiving only hides the workspace from the lists. Files stay and you can bring it back.',
   'Chưa đổi được màu': "Couldn't change the color",
   'Phủ màu lên nền': 'Tint the background',
-  Không: 'None',
+  'Không§phủ màu': 'None',
   Nhẹ: 'Light',
   Đậm: 'Strong',
   'Ai thấy màu này': 'Who sees this color',

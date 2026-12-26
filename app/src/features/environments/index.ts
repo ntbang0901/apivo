@@ -72,7 +72,7 @@ export const environments: Feature = {
   creators: [
     {
       id: 'environment',
-      title: () => t('Môi trường'),
+      title: () => t('Môi trường§một cái'),
       icon: Layers,
       order: 30,
       command: 'environment.new',

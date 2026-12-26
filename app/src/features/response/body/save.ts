@@ -27,7 +27,7 @@ async function save(
     toast(t('Đã lưu response'), {
       kind: 'ok',
       description: note ? `${path}. ${note}` : path,
-      action: { label: t('Mở thư mục'), run: () => void platform.reveal(path) },
+      action: { label: t('Hiện file'), run: () => void platform.reveal(path) },
     });
   } catch (error) {
     toastError(t('Chưa lưu được response'), error);

@@ -31,7 +31,7 @@ export function WorkspacesPage() {
   return (
     <div className={styles.page}>
       <header className={styles.header}>
-        <h2 className={styles.title}>{t('Workspace')}</h2>
+        <h2 className={styles.title}>{t('Workspace§nhiều cái')}</h2>
         <SearchField
           label={t('Tìm theo tên hoặc thư mục')}
           value={query}
@@ -151,7 +151,7 @@ export function WorkspacesLabel() {
   return (
     <>
       <Folders size={14} aria-hidden />
-      <span>{t('Workspace')}</span>
+      <span>{t('Workspace§nhiều cái')}</span>
     </>
   );
 }

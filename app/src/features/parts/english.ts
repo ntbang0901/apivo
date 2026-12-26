@@ -159,8 +159,8 @@ export const english: Dictionary = {
   'Đã chuyển “{name}” vào thùng rác': 'Moved “{name}” to the trash',
   'Đã chuyển {count} mục vào thùng rác': 'Moved {count} {count:item|items} to the trash',
   'Chưa khôi phục được': "Couldn't restore it",
-  'Chưa chuyển được': "Couldn't move it",
-  'Chưa hoàn tác được': "Couldn't undo it",
+  'Chưa chuyển được': "Couldn't move",
+  'Chưa hoàn tác được': "Couldn't undo",
   'Không còn gì để hoàn tác': 'Nothing left to undo',
   'Đã chuyển “{name}” vào “{target}”': 'Moved “{name}” to “{target}”',
   'Đã chuyển {count} mục vào “{target}”': 'Moved {count} {count:item|items} to “{target}”',
@@ -316,7 +316,7 @@ export const english: Dictionary = {
     'HTTP/2 travels in binary form. This is the same content written as text.',
   Chép: 'Copy',
   'Body ở đây đã được giải nén.': 'The body here has been decompressed.',
-  'Chép cả dòng': 'Copy the whole line',
+  'Chép cả dòng': 'Copy row',
   'Lâu nhất: {phase}, {percent}% tổng thời gian.':
     'Slowest: {phase}, {percent}% of the total time.',
   'Dùng lại kết nối đã mở, nên không phải tìm địa chỉ và bắt tay lại.':
@@ -381,7 +381,7 @@ export const english: Dictionary = {
   '{count} request ở lại từng theo bản vừa chuyển nay đã tách riêng, nội dung còn nguyên.':
     '{count} {count:request|requests} left behind used to follow what you moved. Now detached with nothing lost.',
   'Không có gì khớp': 'Nothing matches',
-  'Bỏ lọc': 'Clear filters',
+  'Bỏ lọc': 'Clear filter',
   'Nơi đặt': 'Put into',
   'Chưa có URL': 'No URL yet',
   'Xác thực: {kind}': 'Auth: {kind}',

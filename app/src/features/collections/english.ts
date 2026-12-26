@@ -37,7 +37,7 @@ export const english: Dictionary = {
   'Đã xóa mẫu “{name}”': 'Deleted the example “{name}”',
   'Đã xóa {count} mẫu': 'Deleted {count} {count:example|examples}',
   'Đã sắp các mẫu của “{name}” theo tên': 'Sorted the examples of “{name}” by name',
-  'Bỏ sao': 'Remove star',
+  'Bỏ sao': 'Unstar',
   'Đánh dấu sao': 'Star',
   'Có sao': 'Starred',
   'Chưa lưu': 'Unsaved',

@@ -61,7 +61,7 @@ export function LookPicker({ workspace }: { workspace: WorkspaceInfo }) {
               size="md"
               value={look.tint}
               options={[
-                { value: 'none', label: t('Không') },
+                { value: 'none', label: t('Không§phủ màu') },
                 { value: 'soft', label: t('Nhẹ') },
                 { value: 'strong', label: t('Đậm') },
               ]}

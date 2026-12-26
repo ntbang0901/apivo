@@ -48,7 +48,7 @@ function describe(): MenuBarMenu[] {
       entries: withLines(
         [system('About', t('Giới thiệu về s1post'))],
         commandsIn('app'),
-        [system('Services', t('Dịch vụ'))],
+        [system('Services', t('Dịch vụ§menu của macOS'))],
         [
           system('Hide', t('Ẩn s1post')),
           system('HideOthers', t('Ẩn các app khác')),

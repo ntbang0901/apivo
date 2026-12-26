@@ -2,7 +2,8 @@ import { tsxLanguage, typescriptLanguage } from '@codemirror/lang-javascript';
 import { describe, expect, it } from 'vitest';
 import { FEATURES } from '@/features';
 import { register } from '@/shell/registry';
-import { englishOf, PLACE } from '.';
+import { type Dictionary, englishOf, PLACE } from '.';
+import { en } from './en';
 
 const sources = import.meta.glob<string>(
   ['/src/**/*.{ts,tsx}', '!/src/**/*.test.*', '!/src/**/english.ts', '!/src/i18n/en.ts'],
@@ -55,6 +56,29 @@ describe('bản tiếng Anh', () => {
   it('có đủ cho mọi câu trên màn hình', () => {
     expect(keys.length).toBeGreaterThan(500);
     expect(keys.filter((key) => englishOf(key) === undefined)).toEqual([]);
+  });
+
+  it('mỗi câu chỉ có một bản dịch, vì bản sau đè mất bản trước ở mọi chỗ dùng câu đó', () => {
+    const all: [string, Dictionary][] = [
+      ['i18n', en],
+      ...FEATURES.map((feature): [string, Dictionary] => [feature.id, feature.english ?? {}]),
+    ];
+    const seen = new Map<string, [string, string]>();
+    const clashes: string[] = [];
+    for (const [where, dictionary] of all) {
+      for (const [text, english] of Object.entries(dictionary)) {
+        const [before, first] = seen.get(text) ?? [where, english];
+        if (first !== english) clashes.push(`${text}: ${before} "${first}", ${where} "${english}"`);
+        else seen.set(text, [where, english]);
+      }
+    }
+    expect(clashes).toEqual([]);
+  });
+
+  it('không còn bản dịch của câu đã bỏ', () => {
+    const used = new Set(keys);
+    const all = [en, ...FEATURES.map(({ english }) => english ?? {})];
+    expect(all.flatMap(Object.keys).filter((key) => !used.has(key))).toEqual([]);
   });
 
   it('giữ nguyên các chỗ điền giá trị', () => {

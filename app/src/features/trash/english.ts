@@ -16,7 +16,7 @@ export const english: Dictionary = {
   'Giữ mãi': 'Kept forever',
   'Lần mở app tới': 'Next time the app opens',
   'Còn {count} ngày': 'In {count} {count:day|days}',
-  'Môi trường': 'Environment',
+  'Môi trường§một cái': 'Environment',
   'Khôi phục': 'Restore',
   'Khôi phục vào chỗ khác…': 'Restore elsewhere…',
   'Khôi phục “{name}” vào chỗ khác': 'Restore “{name}” elsewhere',

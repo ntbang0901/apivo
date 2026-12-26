@@ -31,7 +31,7 @@ export function WorkspacesTable({ rows, view: { by, down }, onSort }: TableProps
   const Arrow = down ? ArrowDown : ArrowUp;
   return (
     <div className={styles.scroll}>
-      <table className={styles.table} aria-label={t('Workspace')}>
+      <table className={styles.table} aria-label={t('Workspace§nhiều cái')}>
         <thead>
           <tr>
             {COLUMNS.map(({ id, title }) => {

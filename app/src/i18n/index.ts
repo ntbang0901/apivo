@@ -10,6 +10,12 @@ export type Dictionary = Record<string, string>;
  */
 export const PLACE = /(?:(?<!\{)|(?<=\{\{))\{(\w+)(?::([^|}]+)\|([^}]+))?\}/g;
 
+/**
+ * Hai nghĩa cùng một cách viết thì khóa thêm lời phân biệt sau dấu này, ví dụ `Môi trường§một cái`. Lời đó chỉ
+ * để tra bản dịch, không bao giờ hiện ra.
+ */
+const SENSE = '§';
+
 const english: Dictionary = { ...en };
 let language: Exclude<Language, 'system'> = 'vi';
 
@@ -37,7 +43,8 @@ export const englishOf = (text: string): string | undefined => english[text];
  * Chỗ điền viết là `{count}`. Bản tiếng Anh viết thêm được `{count:tab|tabs}` để chọn số ít hay số nhiều.
  */
 export function t(text: string, values?: Record<string, string | number>): string {
-  const found = language === 'en' ? (english[text] ?? text) : text;
+  const translated = language === 'en' ? english[text] : undefined;
+  const found = translated ?? text.split(SENSE, 1).join('');
   if (!values) return found;
   return found.replace(PLACE, (whole, name: string, one?: string, many?: string) => {
     const value = values[name];

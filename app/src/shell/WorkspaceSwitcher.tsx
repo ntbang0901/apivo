@@ -114,7 +114,12 @@ function Switcher({ input }: { input: React.RefObject<HTMLInputElement | null> }
         />
       </div>
       <div className={styles.columns}>
-        <div id="switcher" role="listbox" aria-label={t('Workspace')} className={styles.list}>
+        <div
+          id="switcher"
+          role="listbox"
+          aria-label={t('Workspace§nhiều cái')}
+          className={styles.list}
+        >
           {list.map((workspace) => (
             <Row
               key={workspace.id}

@@ -118,7 +118,7 @@ function OnDisk({ id }: { id: string }) {
               void attempt(t('Chưa mở được thư mục'), () => platform.reveal(facts.path))
             }
           >
-            {t('Mở thư mục')}
+            {t('Hiện trong thư mục')}
           </Button>
         </div>
       </Group>

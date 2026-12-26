@@ -28,7 +28,7 @@ function entriesFor(filter: Filter): MenuEntry[] {
   const used = feedOf(EVERYTHING)?.entries.map((entry) => entry.method) ?? [];
   const methods = [...new Set([...METHODS, ...(method ? [method] : []), ...used])];
   return [
-    { heading: t('Kết quả') },
+    { heading: t('Kết quả§của một lần gửi') },
     ...OUTCOMES.map((one) => ({
       label: outcomeName(one),
       checked: outcome === one,

@@ -20,7 +20,6 @@ export const english: Dictionary = {
   'Bấm Gửi, hoặc': 'Select Send, or',
   'Các mục của response': 'Response sections',
   Đẹp: 'Pretty',
-  Trang: 'Page',
   'Response không có body': 'The response has no body',
   'Server chỉ trả về trạng thái và header.': 'The server returned only a status and headers.',
   'Cách xem body': 'How to view the body',
@@ -119,7 +118,6 @@ export const english: Dictionary = {
   Chép: 'Copy',
   Trống: 'Empty',
   'Chưa đọc được dòng này': "Couldn't read this row",
-  'Chưa đọc được bảng': "Couldn't read the table",
   'Nội dung này không có dạng bảng': "This content isn't a table",
   'Bảng cần một danh sách các object, hoặc CSV có dưới 500 cột.':
     'A table needs a list of objects, or CSV with fewer than 500 columns.',

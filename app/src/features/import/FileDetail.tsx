@@ -94,7 +94,7 @@ export function FileDetail({ file, choice }: Props) {
           <Found
             key={index}
             name={name}
-            kind={t('Môi trường')}
+            kind={t('Môi trường§một cái')}
             clash={clash}
             take={choice.environments[index] ?? 'skip'}
             canSkip={isMany}

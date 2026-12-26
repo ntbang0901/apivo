@@ -107,7 +107,7 @@ const NAMES: Partial<Record<string, Record<string, () => string>>> = {
   'proxy.mode': {
     system: () => t('Theo hệ thống'),
     custom: () => t('Tự đặt'),
-    off: () => t('Không'),
+    off: () => t('Không§đi qua proxy'),
   },
 };
 

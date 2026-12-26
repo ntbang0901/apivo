@@ -41,7 +41,7 @@ export function ProxyPage() {
             options={[
               { value: 'system', label: t('Theo hệ thống') },
               { value: 'custom', label: t('Tự đặt') },
-              { value: 'off', label: t('Không') },
+              { value: 'off', label: t('Không§đi qua proxy') },
             ]}
             onChange={(mode) => change({ mode })}
           />
