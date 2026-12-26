@@ -1,5 +1,6 @@
 import type { MadeMock, MakeFrom } from '@/engine/api';
 import { call } from '@/engine/client';
+import { dayAround } from '@/features/parts/days';
 import { attempt } from '@/features/parts/items';
 import { t } from '@/i18n';
 import { openItem } from '@/state/tabs';
@@ -23,6 +24,30 @@ export async function makeMock(from: MakeFrom, { open = true } = {}): Promise<Ma
   openItem(made.mock);
   await startMock(made.mock);
   return made;
+}
+
+const PAGE = 200;
+
+/** ID của mọi lần gửi cùng ngày với lúc này, đọc từng trang cho tới khi qua hết ngày đó. */
+export async function sendsOfDay(at: number): Promise<number[]> {
+  const [from, to] = dayAround(at);
+  const ids: number[] = [];
+  let before: number | undefined;
+  for (;;) {
+    const page = await call('history.list', {
+      limit: PAGE,
+      ...(before === undefined ? {} : { before }),
+    });
+    ids.push(...page.filter((one) => one.at >= from && one.at < to).map(({ id }) => id));
+    const last = page.at(-1);
+    if (!last || page.length < PAGE || last.at < from) return ids;
+    before = last.id;
+  }
+}
+
+export async function makeFromDay(at: number): Promise<void> {
+  const ids = await attempt(t('Chưa đọc được lịch sử'), () => sendsOfDay(at));
+  if (ids) await makeMock({ type: 'sends', ids });
 }
 
 /** Những mock đang dùng ví dụ của collection này. */

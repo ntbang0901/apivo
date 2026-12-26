@@ -1,4 +1,4 @@
-import { Play, Server, Square } from 'lucide-react';
+import { CalendarDays, Play, Server, Square } from 'lucide-react';
 import { t } from '@/i18n';
 import { showArea } from '@/shell/areas';
 import type { Feature } from '@/shell/registry';
@@ -7,7 +7,7 @@ import { useTree } from '@/state/tree';
 import { MockEditor } from './editor/MockEditor';
 import { english } from './english';
 import { MocksView } from './MocksView';
-import { makeMock } from './make';
+import { makeFromDay, makeMock } from './make';
 import { collectionEntries } from './menu';
 import { newMock } from './NewMock';
 import { MockResponse, useFromMock } from './ResponsePart';
@@ -52,16 +52,23 @@ export const mocks: Feature = {
     {
       id: 'mock',
       order: 20,
-      entries: (sends) =>
-        sends.length
-          ? [
-              {
-                label: t('Dựng mock từ những lần gửi này'),
-                icon: Server,
-                onSelect: () => void makeMock({ type: 'sends', ids: sends.map(({ id }) => id) }),
-              },
-            ]
-          : [],
+      entries: (sends) => {
+        const [first] = sends;
+        if (!first) return [];
+        const chosen = {
+          label: t('Dựng mock từ những lần gửi này'),
+          icon: Server,
+          onSelect: () => void makeMock({ type: 'sends', ids: sends.map(({ id }) => id) }),
+        };
+        if (sends.length > 1) return [chosen];
+        // Từ một dòng thì dựng được cả từ mọi lần gửi trong ngày của nó, khỏi phải chọn từng dòng.
+        const day = {
+          label: t('Dựng mock từ mọi lần gửi cùng ngày'),
+          icon: CalendarDays,
+          onSelect: () => void makeFromDay(first.at),
+        };
+        return [chosen, day];
+      },
     },
   ],
   commands: [

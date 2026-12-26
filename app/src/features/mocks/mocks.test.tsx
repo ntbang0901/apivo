@@ -9,6 +9,7 @@ import { fillWorld } from '../../../tests/world';
 import { blankConfig } from '../runner/config';
 import { mocks } from '.';
 import { MocksView } from './MocksView';
+import { sendsOfDay } from './make';
 import { collectionEntries, urlOf } from './menu';
 import { MockResponse, useFromMock } from './ResponsePart';
 import { RunMocks } from './RunOptions';
@@ -162,6 +163,22 @@ describe('tên kịch bản', () => {
     ['a_b', 'a_b'],
   ])('"%s" thành "%s"', (typed, name) => {
     expect(scenarioName(typed)).toBe(name);
+  });
+});
+
+describe('mọi lần gửi trong một ngày', () => {
+  it('đọc từng trang tới khi qua ngày khác, không lấy lẫn ngày khác', async () => {
+    const noon = new Date(2026, 2, 10, 12).getTime();
+    const send = (id: number, at: number) => ({ id, at }) as never;
+    const first = Array.from({ length: 200 }, (_, n) => send(1000 - n, noon - n));
+    const second = [send(10, noon - 500), send(9, noon - 24 * 3_600_000)];
+    const engine = fakeEngine({
+      'history.list': ({ before }) => (before === undefined ? first : second),
+    });
+    const ids = await sendsOfDay(noon);
+    expect(ids).toHaveLength(201);
+    expect(ids.at(-1)).toBe(10);
+    expect(engine.paramsOf('history.list')).toEqual([{ limit: 200 }, { limit: 200, before: 801 }]);
   });
 });
 

@@ -1,6 +1,7 @@
 import type { Dictionary } from '@/i18n';
 
 export const english: Dictionary = {
+  'Dựng mock từ mọi lần gửi cùng ngày': 'Build a mock from all sends of that day',
   'Chưa có địa chỉ nào': 'No addresses yet',
   'Mở collection': 'Open the collection',
   'Thêm request vào collection, gửi nó rồi bấm "Lưu thành ví dụ". Mock trả lời bằng ví dụ đó.':
