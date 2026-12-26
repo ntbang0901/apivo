@@ -1,11 +1,11 @@
 import { t } from '@/i18n';
 import { docOf, revertDoc, rewrite } from '@/state/docs';
 import { openOf } from '@/state/examples';
+import { splitTab } from '@/state/panes';
 import {
   allTabs,
   openItem,
   openNewRequest,
-  splitTab,
   type TabData,
   tabKey,
   tabsetOf,

@@ -8,15 +8,9 @@ import {
   type WorkspaceProps,
 } from 'react-resizable-panels';
 import { t } from '@/i18n';
+import { togglePaneSize } from '@/state/panes';
 import { useSettings } from '@/state/settings';
-import {
-  attachTabs,
-  followModel,
-  savedLayout,
-  type TabData,
-  togglePaneSize,
-  useTabs,
-} from '@/state/tabs';
+import { attachTabs, followModel, savedLayout, type TabData, useTabs } from '@/state/tabs';
 import { Button, IconButton } from '@/ui/Button';
 import { Divider } from '@/ui/Divider';
 import { EmptyState } from '@/ui/Notice';

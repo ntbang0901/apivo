@@ -6,20 +6,17 @@ import { fillWorld } from '../../tests/world';
 import { blankRequest } from './blank';
 import { useClosedTabs } from './closedTabs';
 import { fillMemory } from './memory';
+import { joinPanes, restoreModel, splitTab, togglePaneSize } from './panes';
 import {
   allTabs,
   attachTabs,
   EMPTY,
   followModel,
   goToTab,
-  joinPanes,
   openTab,
   removeTab,
-  restoreModel,
-  splitTab,
   type TabData,
   tabKey,
-  togglePaneSize,
   useTabs,
 } from './tabs';
 import { stepVisit } from './visits';

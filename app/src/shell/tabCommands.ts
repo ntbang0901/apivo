@@ -1,6 +1,7 @@
 import { ArrowLeft, ArrowRight, Pin, Search, SquareStack } from 'lucide-react';
 import { t } from '@/i18n';
-import { reopenClosedTab, selectAt, selectNeighbour, useTabs } from '@/state/tabs';
+import { selectAt, selectNeighbour } from '@/state/panes';
+import { reopenClosedTab, useTabs } from '@/state/tabs';
 import { canStep, stepVisit } from '@/state/visits';
 import type { Command } from './registry';
 import { onMac } from './shortcuts';
