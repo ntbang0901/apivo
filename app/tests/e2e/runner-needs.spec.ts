@@ -281,6 +281,26 @@ test('lệnh cho CI chạy được bằng s1post thật với đúng những bi
   expect(sentValue(got?.headers['x-khoa'])).toBe(VALUE);
 });
 
+test('script viết sai thì mở dòng đó là thấy ngay lỗi của script', async ({
+  openApp,
+  workspace,
+  server,
+}) => {
+  const shop = await collection(workspace, 'Kho');
+  await put(workspace, shop, {
+    name: 'Xem',
+    url: `${server.url}/books`,
+    scripts: { beforeRequest: 'throw new Error("chưa có mã đơn")', afterResponse: '' },
+  });
+  await prepare(workspace, shop);
+  const page = await openApp();
+  await openSetup(page, 'Kho');
+  await button(page, 'Chạy 1 request').click();
+  await ended(page);
+  await page.keyboard.press('F8');
+  await expect(detail(page)).toContainText('chưa có mã đơn');
+});
+
 test('chứng chỉ sắp hết hạn của server có trong trang tổng kết', async ({
   openApp,
   workspace,
@@ -301,7 +321,7 @@ test('chứng chỉ sắp hết hạn của server có trong trang tổng kết'
     const summary = page.getByRole('region', { name: 'Tổng kết' });
     await expect(summary.getByText('Chứng chỉ của server')).toBeVisible();
     await expect(summary).toContainText('127.0.0.1');
-    await expect(summary).toContainText('hết hạn ngày');
+    await expect(summary).toContainText('hết hạn vào');
   } finally {
     secure.stop();
   }

@@ -151,7 +151,9 @@ interface SectionsProps {
 function Sections({ name, row, view, fixes }: SectionsProps) {
   const { report, bodySaved } = view;
   const sections = useMemo(() => sectionsFor(view), [view]);
-  const first = report.tests.length && row.outcome === 'failed' ? 'tests' : (sections[0]?.id ?? '');
+  // Hỏng vì script viết sai thì lỗi cũng nằm ở mục kiểm tra, dù chẳng phép kiểm tra nào chạy.
+  const checked = report.tests.length + report.scriptErrors.length;
+  const first = checked && row.outcome === 'failed' ? 'tests' : (sections[0]?.id ?? '');
   const [wanted, choose] = useSection(TYPE, name, first);
   const current =
     sections.find(({ id }) => id === wanted) ?? sections.find(({ id }) => id === first);
