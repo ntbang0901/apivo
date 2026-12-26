@@ -6,9 +6,9 @@
 mod compact;
 mod convert;
 mod doc;
+mod find;
 mod merge;
 mod pick;
-mod refs;
 mod tree;
 mod workspace;
 
@@ -22,9 +22,9 @@ pub use doc::{
     PartDoc, PartKind, RequestDoc, RunBodies, RunConfig, RunCookies, RunStop, SavedBody, Scripts,
     SendSettings, VariableDoc, picked_by_tags,
 };
+pub use find::SplitKey;
 pub use merge::{Merged, merge};
 pub use pick::{Picked, picks};
-pub use refs::SplitKey;
 pub use tree::{Tree, id_from, new_id};
 pub use workspace::{
     Change, Entry, GLOBALS, Manifest, Place, Placed, Problem, Removed, Save, StoreError, Workspace,

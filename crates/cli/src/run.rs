@@ -9,12 +9,10 @@ use std::{
 use anyhow::{Context, Error, Result, bail};
 use s1post_core::{Scope, Scopes};
 use s1post_dynamic::expression::Question;
-use s1post_model::Collection;
 use s1post_runner::{
-    Listener, Ordered, Parallel, RunEnd, RunOptions, SavedRequests, Selection, items, places,
-    split_key,
+    Listener, Ordered, Outside, Parallel, RunEnd, RunOptions, SavedRequests, Selection, ahead,
+    places, split_key,
 };
-use s1post_store::{Workspace, collection_to_model};
 use time::UtcOffset;
 
 use crate::{
@@ -287,59 +285,29 @@ pub async fn run(mut args: RunArgs, offset: UtcOffset) -> Result<u8> {
     })
 }
 
-/// Mọi câu hỏi của các collection sẽ chạy, mỗi tên một lần.
+/// Mọi câu hỏi của các collection sẽ chạy và của những request sẽ bị gửi kèm, mỗi tên một lần.
 fn questions(jobs: &[Job], rows: &[Scope], setup: &Setup) -> Result<Vec<Question>> {
     let mut all: Vec<Question> = vec![];
-    let mut add = |collection: &Collection, selection: Selection| -> Result<()> {
+    for Job { course, .. } in jobs {
         let options = RunOptions {
             environment: setup.environment.clone(),
             globals: setup.globals.clone(),
-            selection,
+            selection: course.selection.clone(),
             data: rows.to_vec(),
             ..RunOptions::default()
         };
-        for question in s1post_runner::questions(collection, &options, &setup.files)? {
+        let outside = Outside {
+            files: &setup.files,
+            is_logged_in: &|_| false,
+            find: &|key| course.space.as_ref()?.request_at_home(key, split_key),
+        };
+        for question in ahead(&course.collection, &options, &outside)?.questions {
             if all.iter().all(|known| known.name != question.name) {
                 all.push(question);
             }
         }
-        Ok(())
-    };
-    for Job { course, .. } in jobs {
-        add(&course.collection, course.selection.clone())?;
-        let Some(space) = &course.space else {
-            continue;
-        };
-        for (collection, id) in along(space, course, setup, rows.first())? {
-            add(&collection, Selection::Only(vec![id]))?;
-        }
     }
     Ok(all)
-}
-
-/// Những request sẽ bị gửi kèm, cùng collection chứa chúng.
-fn along(
-    space: &Workspace,
-    course: &Course,
-    setup: &Setup,
-    row: Option<&Scope>,
-) -> Result<Vec<(Collection, String)>> {
-    let all = items(&course.collection);
-    let chosen = places(&course.collection, &course.selection)?;
-    let chosen: Vec<String> = chosen.iter().filter_map(|&at| all[at].id.clone()).collect();
-    let variable = |name: &str| {
-        let scopes = [row, Some(&setup.environment), Some(&setup.globals)];
-        let value = scopes.into_iter().flatten().find_map(|one| one.get(name));
-        value.and_then(|value| value.as_str().map(str::to_owned))
-    };
-    let mut found = vec![];
-    for id in space.sent_along(&chosen, split_key, &variable) {
-        if let Some(top) = space.lineage(&id).last() {
-            let tree = space.tree(&top.id)?;
-            found.push((collection_to_model(&tree), id));
-        }
-    }
-    Ok(found)
 }
 
 /// Báo những chỗ không che được bí mật.

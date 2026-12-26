@@ -44,7 +44,7 @@ pub use item::{Replay, Retested};
 pub use options::{AwsSource, Limits, Parallel, Pick, Retry, RunOptions, RunnerConfig};
 pub use ordered::Ordered;
 pub use plan::{ItemInfo, PlanError, Selection, items, places};
-pub use questions::questions;
+pub use questions::{Ahead, Outside, ahead, questions};
 pub use redact::{MASK, Redactor};
 pub use responses::{Answer, plain_name, split_key};
 pub use run::{RunEnd, RunOutcome, Runner, RunnerError};

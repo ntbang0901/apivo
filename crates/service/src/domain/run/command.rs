@@ -19,7 +19,7 @@ use ts_rs::TS;
 
 use super::course::{Course, Leg};
 use crate::{ApiError, AppSettings, ctx::Ctx, settings::ProxyMode};
-use needs::{Needs, Reach};
+use needs::Needs;
 use shell::Line;
 
 #[derive(Deserialize, TS)]
@@ -92,7 +92,7 @@ struct Found {
     /// Thư mục của từng collection.
     homes: Vec<PathBuf>,
     environment: Option<PathBuf>,
-    reaches: Vec<Reach>,
+    needs: Needs,
 }
 
 impl Found {
@@ -107,11 +107,7 @@ impl Found {
         Ok(Self {
             homes: course.legs.iter().map(home).collect::<Result<_, _>>()?,
             environment: environment.map(path).transpose()?,
-            reaches: course
-                .legs
-                .iter()
-                .map(|leg| Reach::read(files, leg))
-                .collect::<Result<_, _>>()?,
+            needs: Needs::read(files, &course.legs)?,
             course,
         })
     }
@@ -140,10 +136,7 @@ fn build(ctx: &Ctx, params: &ShowCommand, found: &Found) -> Result<RunCommand, A
     let settings = ctx.app.settings();
     let mut gaps = vec![];
     let secrets = variables(ctx, legs, &mut gaps)?;
-    let mut needs = Needs::default();
-    for (leg, reach) in legs.iter().zip(&found.reaches) {
-        needs.add(ctx, leg, reach)?;
-    }
+    let needs = &found.needs;
     let answers = asked(&needs.questions, &secrets);
     let saved = saved(legs, params);
     let as_is = config.order.is_empty() && config.skip.is_empty();
@@ -248,6 +241,10 @@ fn variables(
             };
             for variable in layer.variables.iter().filter(|variable| variable.enabled) {
                 let name = &variable.name;
+                // Lấy từ két thì file đã ghi sẵn chỗ lấy, máy khác chỉ cần két.
+                if variable.secret && variable.vault_item().is_some() {
+                    continue;
+                }
                 if variable.secret && !secrets.iter().any(|(known, _)| known == name) {
                     secrets.push((name.clone(), shell::holder(name, &secrets)));
                 } else if !variable.secret && differs(&variable) && !local.contains(name) {

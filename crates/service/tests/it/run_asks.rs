@@ -183,6 +183,26 @@ async fn a_login_request_of_the_same_collection_has_its_question_asked_up_front(
     assert_eq!(asked, json!([]));
 }
 
+/// "Xem" cần response của "Giữa", mà "Giữa" phải đăng nhập trước. Cả ba nằm cùng collection.
+#[tokio::test]
+async fn a_login_two_steps_away_has_its_question_asked_up_front() {
+    let bench = Bench::new().await;
+    let shop = json!({ "kind": "collection", "name": "Kho" });
+    let shop = bench.add(None, shop).await;
+    let mut login = request("Đăng nhập", "http://a.vn/vao");
+    login["headers"] = json!([{ "name": "X", "value": "{{?Mã OTP}}" }]);
+    let login = bench.add(Some(&shop), login).await;
+    let mut middle = request("Giữa", "http://a.vn/giua");
+    middle["auth"] = json!({ "type": "loginRequest", "request": login, "path": "$.token" });
+    bench.add(Some(&shop), middle).await;
+    let mut look = request("Xem", "http://a.vn/xem");
+    look["headers"] = json!([{ "name": "X", "value": "{{$response('Giữa', '$.ma', 'auto')}}" }]);
+    let look = bench.add(Some(&shop), look).await;
+    let params = json!({ "targets": [look], "config": {} });
+    let asked = bench.call("run.questions", params).await;
+    assert_eq!(asked[0]["name"], "Mã OTP", "{asked}");
+}
+
 /// Câu trả lời che của request đăng nhập mà server nhắc lại trong response của request đang chờ nó.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_masked_answer_the_server_repeats_elsewhere_is_still_hidden() {

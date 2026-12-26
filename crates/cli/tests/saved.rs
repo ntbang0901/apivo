@@ -78,3 +78,34 @@ fn the_questions_of_another_collection_are_asked_before_anything_is_sent() {
     assert!(ran.err.contains("chưa trả lời: Mã OTP"), "{}", ran.err);
     assert!(place.server.requests().is_empty());
 }
+
+/// Environment thắng biến của collection, và header đã tắt thì không đi đâu cả.
+#[test]
+fn only_a_login_that_will_really_be_sent_is_asked_about() {
+    let place = workspace();
+    let put = |name: &str, text: &str| fs::write(place.path(name), text).unwrap();
+    let look = |header: &str| {
+        format!(
+            "id: r2\nname: Xem\norder: 1\nmethod: GET\nurl: '{{{{base}}}}/xem'\nheaders:\n  - name: X-Token\n{header}"
+        )
+    };
+    let args = [&RUN[..], &["-i", "Xem"]].concat();
+    let token = "\"{{$response('Đăng nhập', '$.token', 'auto')}}\"";
+    let off = look(&format!("    value: {token}\n    enabled: false\n"));
+    put("collections/don-hang/xem.yaml", &off);
+    place.s1post(&args).exits(0);
+    assert_eq!(place.server.trail(), "/xem");
+
+    let through = look("    value: '{{token}}'\n");
+    put("collections/don-hang/xem.yaml", &through);
+    let own = "id: c2\nname: Đơn hàng\nvariables:\n  - name: token\n    value: tạm\n";
+    put("collections/don-hang/collection.yaml", own);
+    let base = place.server.url("");
+    let environment = format!(
+        "id: e0\nname: Gốc\nvariables:\n  - name: base\n    value: '{base}'\n  - name: token\n    value: {token}\n"
+    );
+    put("environments/goc.yaml", &environment);
+    let ran = place.s1post(&args).exits(2);
+    assert!(ran.err.contains("chưa trả lời: Mã OTP"), "{}", ran.err);
+    assert_eq!(place.server.trail(), "/xem");
+}

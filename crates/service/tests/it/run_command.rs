@@ -244,3 +244,58 @@ async fn what_the_command_cannot_carry_over_is_still_said() {
         "{gaps}"
     );
 }
+
+async fn gaps_of(bench: &Bench, params: Value) -> (String, Value) {
+    let shown = bench.call("run.command", params).await;
+    let command = shown["command"].as_str().unwrap().to_owned();
+    (command, shown["gaps"].clone())
+}
+
+#[tokio::test]
+async fn only_what_is_really_sent_counts_as_missing() {
+    let bench = Bench::new().await;
+    let shop = json!({ "kind": "collection", "name": "Kho",
+        "auth": { "type": "bearer", "token": "{{vault:chung}}" },
+        "variables": [{ "name": "thừa", "value": "{{vault:không ai dùng}}" }] });
+    let shop = bench.add(None, shop).await;
+    let mut look = request("Xem", "http://a.vn/xem");
+    look["auth"] = json!({ "type": "noauth" });
+    look["headers"] = json!([
+        { "name": "X", "value": "{{khoa | base64}}" },
+        { "name": "Y", "value": "{{vault:đã tắt}} {{?Đã tắt}}", "enabled": false },
+    ]);
+    bench.add(Some(&shop), look).await;
+    let env = json!({ "kind": "environment", "name": "Thử",
+        "variables": [{ "name": "khoa", "value": "{{vault:khóa}}", "secret": true }] });
+    let env = bench.add(None, env).await;
+    let params = json!({ "targets": [shop], "config": {}, "environment": env });
+    let (command, gaps) = gaps_of(&bench, params).await;
+    // Biến bí mật lấy từ két thì máy khác chỉ cần két, không cần thêm biến môi trường.
+    assert_eq!(
+        command,
+        "s1post run collections/kho -e environments/thu.yaml"
+    );
+    let vault = json!([{ "kind": "vault", "names": ["khóa"], "unlisted": false }]);
+    assert_eq!(gaps, vault);
+}
+
+#[tokio::test]
+async fn a_value_only_this_machine_has_does_not_answer_for_the_other() {
+    let bench = Bench::new().await;
+    let shop = json!({ "kind": "collection", "name": "Kho",
+        "variables": [{ "name": "ma", "value": "của collection" }] });
+    let shop = bench.add(None, shop).await;
+    let mut look = request("Xem", "http://a.vn/xem");
+    look["headers"] = json!([{ "name": "X", "value": "{{ma}} {{?user}}" }]);
+    bench.add(Some(&shop), look).await;
+    let env = json!({ "kind": "environment", "name": "Thử",
+        "variables": [{ "name": "ma", "value": "{{?Mã}}" }] });
+    let env = bench.add(None, env).await;
+    let value = json!({ "scope": env, "name": "ma", "value": "123", "secret": false });
+    bench.call("variables.set", value).await;
+    let params = json!({ "targets": [shop], "config": {}, "environment": env });
+    let (command, _) = gaps_of(&bench, params).await;
+    assert!(command.contains("--answer Mã=\"$M_\""), "{command}");
+    // Máy nào cũng có sẵn USER, nên lấy tên đó là gửi nhầm tên người dùng của máy chạy.
+    assert!(command.contains("--answer user=\"$MY_USER\""), "{command}");
+}

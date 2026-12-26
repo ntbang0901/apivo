@@ -4232,7 +4232,6 @@ version = "0.1.0"
 dependencies = [
  "deunicode",
  "s1post-core",
- "s1post-dynamic",
  "s1post-model",
  "serde",
  "serde-saphyr",
