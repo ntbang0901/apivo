@@ -36,7 +36,7 @@ fn api_calls_come_in_without_browser_noise() {
             "Cửa hàng / /api/orders",
             "Cửa hàng / /api/avatar",
             "Cửa hàng / /api/search",
-            "Cửa hàng / /graphql",
+            "Cửa hàng / Q · /graphql",
         ]
     );
     let login = request(&bundle, "/api/login");
@@ -58,7 +58,7 @@ fn api_calls_come_in_without_browser_noise() {
     let search = request(&bundle, "/api/search");
     assert_eq!(search.body.form[0].value.as_deref(), Some("cà phê"));
     assert!(search.examples.is_empty());
-    let graphql = request(&bundle, "/graphql");
+    let graphql = request(&bundle, "Q · /graphql");
     assert_eq!(graphql.body.kind, BodyKind::GraphQl);
     assert_eq!(graphql.body.operation_name, "Q");
     let example = &orders.examples[0].response;
@@ -333,4 +333,25 @@ fn what_is_left_out_is_always_said() {
     let notes = notes(&read_with(&file.to_string(), json!({}))).join("\n");
     assert!(notes.contains("1 mục không phải HTTP"), "{notes}");
     assert!(notes.contains("body nhị phân không giữ được"), "{notes}");
+}
+
+#[test]
+fn graphql_calls_to_one_address_are_told_apart_by_name() {
+    let entry = |query: &str| {
+        let text = json!({ "query": query }).to_string();
+        json!({ "request": { "method": "POST", "url": "https://a.test/graphql", "headers": [],
+            "postData": { "mimeType": "application/json", "text": text } } })
+    };
+    let file = json!({ "log": { "entries": [
+        entry("query LayDon($id: ID!) { don(id: $id) { ma } }"),
+        entry("fragment F on Don { ma }\nmutation Huy { huy { ...F } }"),
+        entry("{ don { ma } }"),
+    ] } });
+    let bundle = read_with(&file.to_string(), json!({}));
+    let names: Vec<_> = bundle.collections[0]
+        .children
+        .iter()
+        .map(|one| one.doc.name())
+        .collect();
+    assert_eq!(names, ["LayDon · /graphql", "Huy · /graphql", "/graphql"]);
 }

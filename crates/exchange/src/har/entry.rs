@@ -1,4 +1,4 @@
-use s1post_store::{Field, RequestDoc};
+use s1post_store::{BodyDoc, BodyKind, Field, RequestDoc};
 use serde_json::Value;
 
 use super::post;
@@ -68,7 +68,6 @@ pub(super) fn request(request: &Value, url: &str) -> (RequestDoc, Option<&'stati
     let method = field_of(request, "method");
     let url = url.split('#').next().unwrap_or_default();
     let mut doc = foreign::request_to("", &method, url);
-    doc.name = name(&doc);
     doc.headers = list_of(request, "headers")
         .iter()
         .map(|header| (field_of(header, "name"), field_of(header, "value")))
@@ -84,10 +83,12 @@ pub(super) fn request(request: &Value, url: &str) -> (RequestDoc, Option<&'stati
     let lost = request
         .get("postData")
         .and_then(|data| post::read(data, &mut doc));
+    doc.name = name(&doc);
     (doc, lost)
 }
 
-/// Đường dẫn, đủ ngắn để đọc trong cây. Method đã hiện cạnh tên nên không lặp lại.
+/// Đường dẫn, đủ ngắn để đọc trong cây. Method đã hiện cạnh tên nên không lặp lại. Mọi câu GraphQL đều
+/// gửi tới một địa chỉ, nên phải kèm tên câu mới phân biệt được.
 fn name(doc: &RequestDoc) -> String {
     let rest = doc.url.split_once("://").map_or("", |(_, rest)| rest);
     let path = rest.find('/').map_or("/", |at| &rest[at..]);
@@ -95,7 +96,22 @@ fn name(doc: &RequestDoc) -> String {
     if name.chars().count() == 80 {
         name.push('…');
     }
+    if doc.body.kind == BodyKind::GraphQl
+        && let Some(operation) = operation(&doc.body)
+    {
+        name = format!("{operation} · {name}");
+    }
     name
+}
+
+fn operation(body: &BodyDoc) -> Option<String> {
+    if !body.operation_name.is_empty() {
+        return Some(body.operation_name.clone());
+    }
+    let mut words = body.query.split_whitespace();
+    words.find(|word| ["query", "mutation", "subscription"].contains(word))?;
+    let name = words.next()?.split(['(', '{']).next()?;
+    (!name.is_empty()).then(|| name.to_owned())
 }
 
 /// Hai lượt giống nhau ở mọi thứ được gửi đi thì là một request.
