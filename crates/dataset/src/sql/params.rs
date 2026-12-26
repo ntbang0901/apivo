@@ -91,7 +91,14 @@ fn filled(
                 "SQL trong script không thay biến, hãy đưa giá trị của {name} qua tham số ?"
             )));
         };
-        variable(name).ok_or_else(|| Trouble::sql(format!("không có biến nào tên {name}")))
+        variable(name).ok_or_else(|| {
+            Trouble::sql(match name.strip_prefix("vault:") {
+                Some(_) => "SQL không đọc thẳng từ két. Hãy tạo biến bí mật trong environment lấy giá \
+                            trị từ mục đó, rồi viết tên biến"
+                    .into(),
+                None => format!("không có biến nào tên {name}"),
+            })
+        })
     };
     let mut bound = Bound {
         sql: String::new(),

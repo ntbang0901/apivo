@@ -83,6 +83,12 @@ fn placeholders_are_numbered_and_must_match_what_was_given() {
             "một câu chỉ dùng một kiểu tham số: `?` hoặc `$1`",
         ),
         ("SELECT {{ai}}", vec![], "không có biến nào tên ai"),
+        (
+            "SELECT {{vault:khoa}}",
+            vec![],
+            "SQL không đọc thẳng từ két. Hãy tạo biến bí mật trong environment lấy giá trị từ mục \
+             đó, rồi viết tên biến",
+        ),
     ] {
         let trouble = bind(sql, &params, &none, Dialect::Sqlite).unwrap_err();
         assert_eq!(trouble.message, message, "{sql}");
