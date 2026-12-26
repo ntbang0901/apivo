@@ -126,3 +126,10 @@ async fn headers_of_the_saved_response_are_adjusted_to_the_new_body() {
     let body: Value = serde_json::from_str(&text_of(&answered)).unwrap();
     assert_eq!(body["error"]["name"], json!("mockExampleError"));
 }
+
+#[tokio::test]
+async fn path_segments_read_the_same_as_named_ones() {
+    let shop = saying("{{$pathSegments '1'}}|{{id}}");
+    let text = render(&shop, "POST /u/Nguy%E1%BB%85n%20An/z", &[], "").await;
+    assert_eq!(text, "Nguyễn An|Nguyễn An");
+}

@@ -171,6 +171,10 @@ fn respond(plan: &Plan, call: &Incoming, ask: &Ask<'_>) -> Reply {
 
 /// Câu trả lời khi lỗi giả không có ví dụ nào mang đúng status.
 fn fault(status: u16) -> Reply {
+    if !(200..=999).contains(&status) {
+        let message = format!("lỗi giả ghi status {status} nên mock không trả được");
+        return error(500, "mockFaultError", &message);
+    }
     error(status, "mockFaultError", "mock cố ý trả lỗi này")
 }
 

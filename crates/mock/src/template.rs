@@ -2,6 +2,7 @@
 
 use std::cell::RefCell;
 
+use percent_encoding::percent_decode_str;
 use s1post_dynamic::{
     expression::{Context, Expression, Outcome, Question, ResponseRef},
     generate,
@@ -218,7 +219,10 @@ impl Template<'_> {
                 let at: usize = first?.parse().ok()?;
                 let path = call.path.trim_matches('/');
                 let segment = path.split('/').filter(|one| !one.is_empty()).nth(at);
-                segment.map(str::to_owned).or_else(default)
+                // Tách rồi mới giải mã, để `%2F` vẫn nằm trong một đoạn. Giống giá trị của `:ten`.
+                segment
+                    .map(|one| percent_decode_str(one).decode_utf8_lossy().into_owned())
+                    .or_else(default)
             }
             _ => joined(call.headers_named(first?)).or_else(default),
         }

@@ -129,6 +129,8 @@ function Faults({ faults, onChange }: FaultsProps) {
       hint={hint}
       value={faults[key] ?? null}
       placeholder={t('Không')}
+      // Mã dưới 200 không phải một câu trả lời lỗi.
+      min={key === 'status' ? 200 : 0}
       max={max}
       {...(unit ? { unit } : {})}
       onChange={(value) => {

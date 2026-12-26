@@ -361,7 +361,11 @@ async fn serve(shared: Arc<Shared>, request: Request<Received>) -> Result<Respon
     }
     let plan = shared.plan();
     if plan.cors {
-        reply.headers.extend(cors::headers(&call));
+        // Ví dụ lưu từ server thật mang header CORS của server đó; giữ lại là có hai nguồn được phép.
+        reply.headers.retain(|(name, _)| !cors::is_own(name));
+        let answered = reply.headers.iter().map(|(name, _)| name.as_str());
+        let added = cors::headers(&call, answered.chain([MOCK_HEADER]));
+        reply.headers.extend(added);
     }
     reply.headers.push((
         MOCK_HEADER.to_owned(),

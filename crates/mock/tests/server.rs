@@ -368,3 +368,89 @@ async fn other_programs_find_running_mocks_and_dead_entries_are_dropped() {
     assert!(running::all(data.path()).await.is_empty());
     live.stop().await;
 }
+
+/// Giá trị của mọi header mang tên này.
+fn values<'a>(answer: &'a str, wanted: &str) -> Vec<&'a str> {
+    let head = answer.split("\r\n\r\n").next().unwrap_or("");
+    head.lines()
+        .filter_map(|line| line.split_once(": "))
+        .filter(|(name, _)| name.eq_ignore_ascii_case(wanted))
+        .map(|(_, value)| value)
+        .collect()
+}
+
+/// Ví dụ lưu từ server thật mang theo header CORS của server đó. Trình duyệt từ chối câu trả lời có
+/// hai nguồn được phép, và với lời gọi kèm cookie thì `*` không mở header nào.
+#[tokio::test(flavor = "multi_thread")]
+async fn recorded_cors_headers_do_not_fight_with_the_mocks_own() {
+    let mut saved = example("ok", 200, "{}");
+    saved.response.headers = vec![
+        header("Access-Control-Allow-Origin", "https://that.example"),
+        header("access-control-allow-credentials", "false"),
+        header("Access-Control-Expose-Headers", "ETag"),
+        header("X-Total", "3"),
+    ];
+    let mut shop = Shop::new(vec![request("GET", "/a", vec![saved])]);
+    let origin = [("Origin", "http://toi.test")];
+
+    let (live, _) = start(shop.plan(), PortChoice::Any).await;
+    let answer = send(live.port(), "GET /a", &origin, "").await;
+    assert_eq!(
+        values(&answer, "Access-Control-Allow-Origin"),
+        ["http://toi.test"]
+    );
+    assert_eq!(
+        values(&answer, "Access-Control-Allow-Credentials"),
+        ["true"]
+    );
+    let exposed = values(&answer, "Access-Control-Expose-Headers").join(", ");
+    for name in ["x-total", "x-s1post-mock", "content-type"] {
+        assert!(exposed.to_lowercase().contains(name), "{exposed}");
+    }
+    live.stop().await;
+
+    // Tắt CORS thì ví dụ nói sao mock trả vậy.
+    shop.set(|mock| mock.cors = false);
+    let (live, _) = start(shop.plan(), PortChoice::Any).await;
+    let answer = send(live.port(), "GET /a", &origin, "").await;
+    assert_eq!(
+        values(&answer, "Access-Control-Allow-Origin"),
+        ["https://that.example"]
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn faults_are_limited_by_the_address_as_it_is_written() {
+    let mut shop = Shop::new(vec![request(
+        "GET",
+        "/đơn hàng/:id",
+        vec![example("ok", 200, "x")],
+    )]);
+    shop.set(|mock| {
+        let faults = MockFaults {
+            status: Some(503),
+            only: vec!["GET /đơn hàng/*".into()],
+            ..MockFaults::default()
+        };
+        mock.scenarios.push(scenario("loi", faults));
+    });
+    let (live, _) = start(shop.plan(), PortChoice::Any).await;
+    live.use_scenario("loi", None);
+    let answer = send(live.port(), "GET /%C4%91%C6%A1n%20h%C3%A0ng/1", &[], "").await;
+    assert_eq!(status(&answer), "503", "{answer}");
+}
+
+/// File sửa tay có thể ghi bất cứ số nào, mà mã dưới 200 không trả được.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_fault_status_that_cannot_be_sent_is_explained() {
+    let shop = with_faults(MockFaults {
+        status: Some(42),
+        ..MockFaults::default()
+    });
+    let (live, heard) = start(shop.plan(), PortChoice::Any).await;
+    live.use_scenario("loi", None);
+    let answer = send(live.port(), "GET /a", &[], "").await;
+    assert_eq!(status(&answer), "500", "{answer}");
+    assert!(answer.contains("status 42"), "{answer}");
+    assert_eq!(heard.0.lock().unwrap()[0].status, 500);
+}

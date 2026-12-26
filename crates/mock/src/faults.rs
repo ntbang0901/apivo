@@ -5,6 +5,7 @@ use std::{
     time::{Duration, Instant},
 };
 
+use percent_encoding::percent_decode_str;
 use rand::RngExt;
 use s1post_store::{FaultEnd, MockFaults};
 
@@ -61,14 +62,18 @@ fn applies(only: &[String], method: &str, path: &str) -> bool {
     let Some(first) = patterns.next() else {
         return true;
     };
-    std::iter::once(first)
-        .chain(patterns)
-        .any(|pattern| match pattern.split_once(' ') {
-            Some((wanted, rest)) => {
-                wanted.eq_ignore_ascii_case(method) && matches(rest.trim(), path)
-            }
-            None => matches(pattern, path),
-        })
+    // Người viết gõ `/đơn hàng`, còn lời gọi mang `/%C4%91%C6%A1n%20h%C3%A0ng`.
+    let decoded = |text: &str| percent_decode_str(text).decode_utf8_lossy().into_owned();
+    let path = decoded(path);
+    std::iter::once(first).chain(patterns).any(|line| {
+        let (wanted, pattern) = match line.split_once(' ') {
+            // Đường dẫn cũng có thể chứa khoảng trắng.
+            Some((word, rest)) if !word.contains('/') => (Some(word), rest.trim()),
+            _ => (None, line),
+        };
+        wanted.is_none_or(|wanted| wanted.eq_ignore_ascii_case(method))
+            && matches(&decoded(pattern), &path)
+    })
 }
 
 impl Gate {
