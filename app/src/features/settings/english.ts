@@ -135,4 +135,18 @@ export const english: Dictionary = {
   'SOCKS5, proxy tìm địa chỉ': 'SOCKS5, the proxy looks up addresses',
   'SOCKS4a, proxy tìm địa chỉ': 'SOCKS4a, the proxy looks up addresses',
   'Xem các phím tắt': 'Keyboard shortcuts',
+  'Nội dung': 'Content',
+  'Nhận dạng response': 'Response format detection',
+  'Đổi riêng cho từng request được, bằng nút cạnh tên loại nội dung.':
+    'You can override it per request with the content type button above the body.',
+  'Theo header': 'From the header',
+  'Header thiếu hoặc rõ ràng là sai thì app nhìn vào nội dung.':
+    'If the header is missing or clearly wrong, the app looks at the content.',
+  'Thử JSON trước': 'Try JSON first',
+  'Đọc được như JSON thì hiện là JSON, dù server khai loại khác.':
+    'Anything that parses as JSON is shown as JSON, whatever the server says.',
+  'Đường link': 'Links',
+  'Giữ header khi mở link từ response': 'Keep headers when opening links from a response',
+  'Chép header và cách xác thực của request sang request mới, chỉ khi link cùng máy chủ. Link sang máy chủ khác không bao giờ mang theo, vì trong đó có thể có bí mật.':
+    'Copies the request headers and authorization to the new request, only when the link points to the same server. Links to other servers never carry them, because they may contain secrets.',
 };
