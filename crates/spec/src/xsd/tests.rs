@@ -116,3 +116,27 @@ fn local_elements_of_an_unqualified_schema_have_no_prefix() {
     // Phần tử toàn cục được nhắc tới thì vẫn có tiền tố.
     assert!(text.contains("<ns1:tên>"), "{text}");
 }
+
+#[test]
+fn an_encoded_array_names_its_type_once() {
+    let schema = r#"<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:t="urn:t"
+    xmlns:soapenc="http://schemas.xmlsoap.org/soap/encoding/"
+    xmlns:wsdl="http://schemas.xmlsoap.org/wsdl/" targetNamespace="urn:t">
+  <xs:complexType name="Names">
+    <xs:complexContent><xs:restriction base="soapenc:Array">
+      <xs:attribute ref="soapenc:arrayType" wsdl:arrayType="xs:string[]"/>
+    </xs:restriction></xs:complexContent>
+  </xs:complexType>
+  <xs:element name="names" type="t:Names"/>
+</xs:schema>"#;
+    let document = parse(schema.as_bytes()).unwrap();
+    let mut schemas = Schemas::default();
+    schemas.add(&document.root, "");
+    let mut sampler = Sampler::new(&schemas, true);
+    sampler.encoded = true;
+    sampler.shape(&Shape::Element(("urn:t".into(), "names".into())));
+    let text = sampler.take();
+    assert_eq!(text.matches(":type=").count(), 2, "{text}");
+    assert!(text.contains(":type=\"soapenc:Array\""), "{text}");
+    assert!(text.contains("arrayType=\"xsd:string[1]\""), "{text}");
+}

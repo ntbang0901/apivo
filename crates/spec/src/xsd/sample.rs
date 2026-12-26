@@ -225,6 +225,17 @@ impl<'s, 'a> Sampler<'s, 'a> {
         let kind = self.prefixes.qualified(&item.0, &item.1);
         attributes += &format!(" {soapenc}:arrayType=\"{kind}[1]\"");
         let array = self.kind_attribute((SOAP_ENCODING.into(), "Array".into()));
+        // Hai `xsi:type` trên một thẻ là XML hỏng, nên bỏ tên kiểu đã ghi theo khai báo.
+        if !array.is_empty() {
+            let typed = format!(" {}:type=\"", self.prefixes.of(XSI));
+            if let Some(start) = attributes.find(&typed) {
+                let value = start + typed.len();
+                let end = attributes[value..]
+                    .find('"')
+                    .map_or(value, |at| value + at + 1);
+                attributes.replace_range(start..end, "");
+            }
+        }
         self.open(tag, &(array + &attributes));
         self.typed("item", item, "");
         self.close(tag);
