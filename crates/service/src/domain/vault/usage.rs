@@ -7,6 +7,7 @@ use serde::Serialize;
 use serde_json::Value;
 use ts_rs::TS;
 
+use super::items::name_of;
 use crate::{
     ApiError,
     ctx::Ctx,
@@ -64,6 +65,7 @@ fn in_entry(entry: &Entry) -> Result<Vec<VaultUse>, StoreError> {
     for (place, value) in &fields {
         let mut names = BTreeSet::new();
         collect(value, &mut names);
+        let names: BTreeSet<String> = names.iter().map(|name| name_of(name)).collect();
         found.extend(names.into_iter().map(|name| VaultUse {
             name,
             item: entry.id.clone(),

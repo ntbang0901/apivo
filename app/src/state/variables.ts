@@ -6,7 +6,7 @@ import { t } from '@/i18n';
 import { onEngine } from './events';
 import { recall, remember, useMemory } from './memory';
 import { nameOf, nodeOf, pathTo, useTree } from './tree';
-import { VAULT } from './vault';
+import { VAULT, vaultItemOf, vaultVariable } from './vault';
 
 const KEY = 'environment';
 const NONE: VisibleVariable[] = [];
@@ -68,5 +68,7 @@ export const originOf = ({ scope, scopeName }: VisibleVariable): string =>
 
 /** Biến sẽ thật sự được dùng khi viết `{{name}}`. */
 export function findVariable(list: VisibleVariable[], name: string): VisibleVariable | undefined {
-  return list.find((variable) => variable.name === name && !variable.shadowed);
+  const item = vaultItemOf(name);
+  const wanted = item === null ? name : vaultVariable(item);
+  return list.find((variable) => variable.name === wanted && !variable.shadowed);
 }

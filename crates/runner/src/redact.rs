@@ -117,7 +117,7 @@ impl Redactor {
         fields::replace(text, self.known.spots(text))
     }
 
-    /// Như [`Redactor::known`], trong mọi chuỗi và số của một JSON.
+    /// Như [`Redactor::known`], trong mọi chuỗi, số và tên trường của một JSON.
     pub fn known_value(&self, value: Value) -> Value {
         match value {
             Value::String(text) => match self.known(&text) {
@@ -131,7 +131,7 @@ impl Redactor {
             Value::Object(fields) => {
                 let shown = fields
                     .into_iter()
-                    .map(|(key, value)| (key, self.known_value(value)));
+                    .map(|(key, value)| (self.known(&key).into_owned(), self.known_value(value)));
                 Value::Object(shown.collect())
             }
             Value::Number(number) if !self.off && self.known.is(&number.to_string()) => MASK.into(),
@@ -340,6 +340,11 @@ mod tests {
             "const token = layToken('****');"
         );
         assert_eq!(Redactor::off().known("s3cr3t"), "s3cr3t");
+        let value = serde_json::json!({ "xem s3cr3t": ["s3cr3t", 1, null] });
+        assert_eq!(
+            redactor.known_value(value),
+            serde_json::json!({ "xem ****": ["****", 1, null] })
+        );
     }
 
     #[test]

@@ -74,7 +74,8 @@ fn item(row: &Map<String, Value>) -> Option<Carried> {
         domains: match domains {
             Some(Value::String(text)) => text.split([',', ' ', '\n']).map(str::to_owned).collect(),
             Some(Value::Array(list)) => list.iter().map(domain).collect(),
-            _ => vec![],
+            None | Some(Value::Null) => vec![],
+            Some(other) => vec![domain(other)],
         },
         enabled: is_on("enabled").unwrap_or(!is_on("disabled").unwrap_or(false)),
     })
@@ -122,6 +123,19 @@ mod tests {
         assert_eq!(
             read_all(json!([{ "key": "số", "value": 7, "disabled": true }, "rác", { "value": 1 }])),
             [("số".to_owned(), Some("7".to_owned()), vec![], false)]
+        );
+    }
+
+    #[test]
+    fn an_unreadable_host_list_does_not_become_an_empty_one() {
+        for domains in [json!({ "a.test": true }), json!([{ "x": 1 }]), json!(false)] {
+            let items = read_all(json!([{ "key": "k", "value": "v", "domains": domains }]));
+            assert!(!items[0].2.is_empty(), "{domains}");
+        }
+        assert!(
+            read_all(json!([{ "key": "k", "domains": null }]))[0]
+                .2
+                .is_empty()
         );
     }
 

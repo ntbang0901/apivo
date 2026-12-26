@@ -28,7 +28,14 @@ export function useSelected(input: RefObject<HTMLTextAreaElement | null>, readOn
     const { selectionStart: from, selectionEnd: to, value } = field;
     const text = value.slice(from, to);
     const next: Selected | null = isWorthy(text)
-      ? { text, replace: (text) => field.isConnected && replaceText(field, from, to, text) }
+      ? {
+          text,
+          replace: (next) => {
+            // Ô có thể đã sang nội dung khác trong lúc hộp thoại mở.
+            const isSame = field.isConnected && field.value.slice(from, to) === text;
+            if (isSame) replaceText(field, from, to, next);
+          },
+        }
       : null;
     keepSelected(next);
     if (next) timer.current = setTimeout(() => setSelected(next), SETTLE);

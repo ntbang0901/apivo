@@ -36,7 +36,7 @@ const watch = ViewPlugin.fromClass(
       const { main, ranges } = state.selection;
       const text = ranges.length === 1 ? state.sliceDoc(main.from, main.to) : '';
       const selected: Selected | null = isWorthy(text)
-        ? { text, replace: (insert) => replace(view, main.from, main.to, insert) }
+        ? { text, replace: (insert) => replace(view, main.from, text, insert) }
         : null;
       keepSelected(selected);
       if (!selected) return;
@@ -54,8 +54,10 @@ const watch = ViewPlugin.fromClass(
 /** Nút nổi cạnh đoạn đang bôi chọn trong khung soạn nhiều dòng. */
 export const selectionTooltip = (): Extension => (textActions().length ? [shown, watch] : []);
 
-function replace(view: EditorView, from: number, to: number, insert: string): void {
-  if (!view.dom.isConnected) return;
+function replace(view: EditorView, from: number, text: string, insert: string): void {
+  const to = from + text.length;
+  // Khung có thể đã sang nội dung khác trong lúc hộp thoại mở.
+  if (!view.dom.isConnected || view.state.sliceDoc(from, to) !== text) return;
   view.dispatch({
     changes: { from, to, insert },
     selection: { anchor: from + insert.length },

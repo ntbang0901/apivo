@@ -9,12 +9,15 @@ import { onEngine } from './events';
 export const VAULT = 'vault';
 const PREFIX = 'vault:';
 
-/** Cách viết một mục trong request. */
-export const vaultPlace = (name: string): string => `{{${PREFIX}${name}}}`;
+/** Tên của một mục khi nó đứng chung danh sách với biến. */
+export const vaultVariable = (name: string): string => PREFIX + name;
 
-/** Tên mục khi `variable` trỏ vào két, không thì `null`. */
+/** Cách viết một mục trong request. */
+export const vaultPlace = (name: string): string => `{{${vaultVariable(name)}}}`;
+
+/** Tên mục như trong két khi `variable` trỏ vào đó, không thì `null`. */
 export const vaultItemOf = (variable: string): string | null =>
-  variable.startsWith(PREFIX) ? variable.slice(PREFIX.length) : null;
+  variable.startsWith(PREFIX) ? variable.slice(PREFIX.length).trim().normalize() : null;
 
 interface Vault {
   /** `null` khi chưa đọc lần nào. */

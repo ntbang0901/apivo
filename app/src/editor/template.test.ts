@@ -38,6 +38,13 @@ describe('variableState', () => {
     expect(variableState('nope', list)).toBe('unknown');
   });
 
+  it('nhận ra mục trong két dù gõ thừa dấu cách hay dấu tiếng Việt rời', () => {
+    const list = [variable('vault:khóa', { secret: true, value: null })];
+    expect(variableState('vault: khóa', list)).toBe('secret');
+    expect(variableState('vault:khóa'.normalize('NFD'), list)).toBe('secret');
+    expect(variableState('vault:khác', list)).toBe('unknown');
+  });
+
   it('dùng biến ở nơi được ưu tiên hơn', () => {
     const list = [variable('a'), variable('a', { secret: true, shadowed: true })];
     expect(variableState('a', list)).toBe('known');

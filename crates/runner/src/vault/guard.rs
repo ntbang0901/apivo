@@ -37,8 +37,14 @@ pub(crate) fn carried(def: &RequestDef, lookup: &dyn Lookup, taken: &Taken) -> V
     }
     let mut mark = |part: RequestDef, set: &mut dyn FnMut(&mut Carried)| {
         let names = names_in(&part, lookup);
+        // Tên trong mẫu có thể gõ khác tên trong két đôi chút, nên phải so theo mục đã lấy ra.
+        let used = |one: &Carried| {
+            names
+                .iter()
+                .any(|name| matches!(taken.get(name), Some(Some(secret)) if *secret == one.secret))
+        };
         for one in &mut found {
-            if names.contains(&one.secret.name) {
+            if used(one) {
                 set(one);
             }
         }
@@ -100,7 +106,7 @@ impl Guard for HostGuard {
             if allows(&secret.hosts, &request.url) {
                 continue;
             }
-            let carried = self.carried.iter().find(|one| one.secret == *secret);
+            let carried = self.carried_of(secret);
             let barred = Barred {
                 secret: secret.name.clone(),
                 host: machine(&request.url),
@@ -144,6 +150,13 @@ impl Guard for HostGuard {
 }
 
 impl HostGuard {
+    /// Không so danh sách máy, vì người dùng có thể vừa đổi nó trong lúc request đang chạy.
+    fn carried_of(&self, secret: &VaultSecret) -> Option<&Carried> {
+        self.carried
+            .iter()
+            .find(|one| one.secret.name == secret.name && one.secret.value == secret.value)
+    }
+
     fn is_carrier(&self, carried: Option<&Carried>, header: &str) -> bool {
         let Some(carried) = carried else { return false };
         carried.headers.contains(header)

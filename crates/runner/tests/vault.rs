@@ -53,7 +53,7 @@ impl Vault for FakeVault {
         if self.locked {
             return Err("két đang khóa".into());
         }
-        Ok(self.items.lock().unwrap().get(name).cloned())
+        Ok(self.items.lock().unwrap().get(name.trim()).cloned())
     }
 
     async fn script(
@@ -155,9 +155,16 @@ async fn a_value_is_not_sent_to_a_host_that_is_not_listed() {
             {"key": "region", "value": "r"}, {"key": "service", "value": "s"},
         ]}}),
     ];
-    // Giá trị ba chữ thì tìm theo chữ không ra, phải nhớ nó nằm ở đâu.
-    for value in [VALUE, "abc"] {
+    // Giá trị ba chữ thì tìm theo chữ không ra, phải nhớ nó nằm ở đâu, kể cả khi tên trong mẫu gõ thừa
+    // dấu cách.
+    for (value, place) in [
+        (VALUE, "{{vault:token}}"),
+        ("abc", "{{vault:token}}"),
+        ("abc", "{{vault: token}}"),
+    ] {
         for part in &parts {
+            let part = part.to_string().replace("{{vault:token}}", place);
+            let part: Value = serde_json::from_str(&part).unwrap();
             let mut request = json!({"method": "GET", "url": "{{base}}/a"});
             for (key, value) in part.as_object().unwrap() {
                 request[key] = value.clone();
