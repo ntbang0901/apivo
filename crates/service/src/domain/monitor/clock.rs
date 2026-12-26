@@ -126,11 +126,12 @@ impl App {
             let mut seen = None;
             loop {
                 let Some(app) = app.upgrade() else { return };
-                if app.is_heard()
-                    && let Ok(version) = app.db().data_version()
+                // Ghi nhớ cả khi chưa ai nghe, để cửa sổ vừa nối vào không lỡ lần ghi ngay sau đó.
+                if let Ok(version) = app.db().data_version()
                     && seen
                         .replace(version)
                         .is_some_and(|before| before != version)
+                    && app.is_heard()
                 {
                     app.emit(None, AppEvent::MonitorsChanged);
                     app.emit(None, AppEvent::RunsChanged);
