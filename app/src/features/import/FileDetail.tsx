@@ -29,7 +29,7 @@ export function FileDetail({ file, choice }: Props) {
   const take = (list: 'collections' | 'environments', index: number) => (next: Take) =>
     change({ [list]: choice[list].with(index, next) });
   return (
-    <div className={styles.detail}>
+    <div data-scroll className={styles.detail}>
       <header className={styles.head}>
         <h3 className={styles.title}>{file.name || t('Chữ vừa dán')}</h3>
         {file.formatName && <Badge>{file.formatName}</Badge>}
