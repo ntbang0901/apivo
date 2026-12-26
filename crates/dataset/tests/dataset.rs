@@ -8,8 +8,8 @@ use std::{
 };
 
 use s1post_dataset::{
-    Cache, Cell, Format, Generated, Query, ResultStore, RowReader, SAMPLE_CSV, TroubleKind, ask,
-    export, generate, page, shape, sql,
+    Cache, Cell, Files, Format, Generated, Query, ResultStore, RowReader, SAMPLE_CSV, TroubleKind,
+    ask, export, generate, page, shape, sql,
 };
 use s1post_store::{ColumnKind, DatasetDoc, ReadOptions, SourceDoc};
 use tempfile::TempDir;
@@ -54,7 +54,10 @@ impl Bench {
         let bound = sql::bind(sql, params, &variable, sql::Dialect::Sqlite)?;
         let query = Query {
             dataset: &self.dataset,
-            root: self.home.path(),
+            files: Files {
+                root: self.home.path(),
+                outside: &|_| false,
+            },
             bound: &bound,
             typed: sql,
             timeout: Duration::from_secs(20),
@@ -174,6 +177,18 @@ fn a_changed_or_missing_file_and_a_removed_cache_are_noticed() {
     let trouble = bench.run("SELECT n FROM a", &[]).unwrap_err();
     assert_eq!(trouble.kind, TroubleKind::Missing);
     assert!(trouble.message.starts_with("không thấy file"), "{trouble}");
+}
+
+#[test]
+fn a_file_outside_the_folder_needs_permission() {
+    let mut bench = Bench::new();
+    let other = tempfile::tempdir().unwrap();
+    let secret = other.path().join("secret.csv");
+    fs::write(&secret, "a\n1\n").unwrap();
+    bench.source("s", &secret.display().to_string(), ReadOptions::default());
+    let trouble = bench.run("SELECT * FROM s", &[]).unwrap_err();
+    assert_eq!(trouble.kind, TroubleKind::Refused);
+    assert!(trouble.message.contains("ngoài workspace"), "{trouble}");
 }
 
 #[test]

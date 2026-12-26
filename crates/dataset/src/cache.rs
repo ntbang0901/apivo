@@ -52,6 +52,28 @@ pub fn resolve(root: &Path, path: &str) -> PathBuf {
     }
 }
 
+/// Nơi đọc file nguồn. Dataset có thể đến từ repo của người khác, nên file ngoài workspace chỉ
+/// được đọc khi `outside` đồng ý: không thì một script gửi được file riêng của máy này đi nơi khác.
+#[derive(Clone, Copy)]
+pub struct Files<'a> {
+    pub root: &'a Path,
+    pub outside: &'a dyn Fn(&Path) -> bool,
+}
+
+impl Files<'_> {
+    pub fn open(&self, path: &str) -> Result<PathBuf, Trouble> {
+        let file = resolve(self.root, path);
+        let real = fs::canonicalize(&file).map_err(|error| read::failed(&file, error))?;
+        let inside = fs::canonicalize(self.root).is_ok_and(|root| real.starts_with(root));
+        if inside || (self.outside)(&real) {
+            return Ok(file);
+        }
+        Err(Trouble::refused(format!(
+            "file {path} nằm ngoài workspace và chưa được cho đọc trên máy này"
+        )))
+    }
+}
+
 impl Cache {
     pub fn new(dir: impl Into<PathBuf>, limit: u64) -> Self {
         Self {

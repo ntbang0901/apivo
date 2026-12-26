@@ -18,7 +18,7 @@ use rusqlite::{
 use s1post_store::{DatasetDoc, SourceDoc};
 
 use crate::{
-    Cache, Cell, Column, Loaded, Sink, Trouble, TroubleKind,
+    Cache, Cell, Column, Files, Loaded, Sink, Trouble, TroubleKind,
     read::Names,
     sql::{self, Bound, quote_name},
 };
@@ -29,8 +29,7 @@ const MOST_SOURCES: usize = 10;
 /// Một câu hỏi trên một dataset.
 pub struct Query<'a> {
     pub dataset: &'a DatasetDoc,
-    /// Thư mục mà đường dẫn tương đối trong dataset tính từ đó.
-    pub root: &'a Path,
+    pub files: Files<'a>,
     pub bound: &'a Bound,
     /// Câu người dùng gõ, để chỉ đúng chỗ sai.
     pub typed: &'a str,
@@ -97,7 +96,7 @@ impl Opened {
         let mut sources = vec![];
         for (at, index) in used.into_iter().enumerate() {
             let source = &all[index];
-            let file = crate::resolve(query.root, &source.path);
+            let file = query.files.open(&source.path)?;
             let mut load = || {
                 cache.load(&file, &source.read, stop, &mut |done, total| {
                     progress(&source.name, done, total);

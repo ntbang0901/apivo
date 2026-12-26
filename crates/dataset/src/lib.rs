@@ -18,7 +18,7 @@ use s1post_store::SourceDoc;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-pub use cache::{Cache, Loaded, Progress, resolve};
+pub use cache::{Cache, Files, Loaded, Progress, resolve};
 pub use cell::Cell;
 pub use export::{Format, export};
 pub use generate::{Generated, MOST_GENERATED, generate};
