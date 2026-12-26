@@ -34,8 +34,8 @@ test('sắp bố cục, tải lại còn nguyên, đặt lại rồi vẫn hoàn
   await page.getByRole('menuitem', { name: 'Môi trường' }).click();
 
   const check = async () => {
-    const request = await box(page, '#request');
-    const answer = await box(page, '#response');
+    const request = await box(page, '[data-half="request"]');
+    const answer = await box(page, '[data-half="response"]');
     expect(answer.x).toBeGreaterThan(request.x + request.width - 5);
     expect((await box(page, '#sidebar')).x).toBeGreaterThan(answer.x);
     await expect(page.getByRole('region', { name: 'Console' })).toBeVisible();
@@ -49,8 +49,10 @@ test('sắp bố cục, tải lại còn nguyên, đặt lại rồi vẫn hoàn
   await layoutMenu(page, 'Đặt lại bố cục');
   await expect(page.getByRole('region', { name: 'Console' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Môi trường', exact: true })).toBeVisible();
-  const request = await box(page, '#request');
-  expect((await box(page, '#response')).y).toBeGreaterThan(request.y + request.height - 5);
+  const request = await box(page, '[data-half="request"]');
+  expect((await box(page, '[data-half="response"]')).y).toBeGreaterThan(
+    request.y + request.height - 5,
+  );
   expect((await box(page, '#sidebar')).x).toBeLessThan(request.x);
 
   await page.getByRole('button', { name: 'Hoàn tác' }).click();
@@ -94,17 +96,17 @@ test('đổi cỡ khung bằng Alt và bánh xe, bấm đúp thì về cỡ đ�
   await fillSample(workspace, server.url);
   const page = await openApp();
   await openList(page);
-  const before = await box(page, '#response');
+  const before = await box(page, '[data-half="response"]');
   await page.mouse.move(before.x + 200, before.y + 200);
   await page.keyboard.down('Alt');
   await page.mouse.wheel(0, -200);
   await page.keyboard.up('Alt');
   await expect
-    .poll(async () => (await box(page, '#response')).height)
+    .poll(async () => (await box(page, '[data-half="response"]')).height)
     .toBeGreaterThan(before.height + 50);
   await page.getByRole('separator', { name: 'Chia chỗ cho request và response' }).dblclick();
   await expect
-    .poll(async () => Math.abs((await box(page, '#response')).height - before.height))
+    .poll(async () => Math.abs((await box(page, '[data-half="response"]')).height - before.height))
     .toBeLessThan(3);
 
   const width = (await box(page, '#sidebar')).width;

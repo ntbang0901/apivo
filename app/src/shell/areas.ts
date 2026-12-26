@@ -1,4 +1,3 @@
-import type { LayoutStorage } from 'react-resizable-panels';
 import { create } from 'zustand';
 import { recall, remember, useMemory } from '@/state/memory';
 import { useTabs } from '@/state/tabs';
@@ -91,9 +90,3 @@ export function chooseFloating(
 export function applyFloating(floating: Record<Side, boolean>): void {
   useFolding.setState(({ peek }) => ({ floating, peek: peek && floating[peek] ? peek : null }));
 }
-
-/** Tỉ lệ chia khung là chuyện của máy này, không phải của từng workspace. */
-export const layoutStorage: LayoutStorage = {
-  getItem: (key) => recall<string | null>(`size ${key}`, null, 'app'),
-  setItem: (key, value) => remember(`size ${key}`, value, 'app'),
-};

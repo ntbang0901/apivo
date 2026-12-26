@@ -1,11 +1,11 @@
 import { PanelBottomOpen, PanelTopOpen } from 'lucide-react';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Group, Panel, type PanelImperativeHandle, useDefaultLayout } from 'react-resizable-panels';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { Group, Panel, type PanelImperativeHandle } from 'react-resizable-panels';
 import { t } from '@/i18n';
-import { layoutStorage } from '@/shell/areas';
 import { showPane, usePane } from '@/shell/layout';
 import { useShortcut } from '@/shell/shortcuts';
 import { useWheelResize } from '@/shell/sizes';
+import { recall, remember } from '@/state/memory';
 import { useSends } from '@/state/send';
 import { useSettings } from '@/state/settings';
 import { Button } from '@/ui/Button';
@@ -68,10 +68,11 @@ function useAcross(box: { current: HTMLElement | null }): boolean {
 }
 
 function Both({ id, across }: { id: string; across: boolean }) {
-  const layout = useDefaultLayout({
-    id: across ? 'request columns' : 'request rows',
-    storage: layoutStorage,
-  });
+  // Nhiều tab cùng nằm trong trang, nên mỗi tab phải có ID riêng cho hai nửa của nó.
+  const own = useId();
+  const [first, second] = [`${own}request`, `${own}response`];
+  const key = across ? 'size request share across' : 'size request share';
+  const [share] = useState(() => recall(key, 50, 'app'));
   const request = useRef<PanelImperativeHandle>(null);
   const response = useRef<PanelImperativeHandle>(null);
   const top = useRef<HTMLDivElement>(null);
@@ -79,15 +80,31 @@ function Both({ id, across }: { id: string; across: boolean }) {
   useWheelResize(top, request);
   useWheelResize(bottom, response);
   return (
-    <Group orientation={across ? 'horizontal' : 'vertical'} {...layout}>
-      <Panel id="request" elementRef={top} panelRef={request} minSize={across ? 300 : 90}>
+    <Group
+      orientation={across ? 'horizontal' : 'vertical'}
+      defaultLayout={{ [first]: share, [second]: 100 - share }}
+      onLayoutChanged={(layout) => remember(key, layout[first], 'app')}
+    >
+      <Panel
+        id={first}
+        data-half="request"
+        elementRef={top}
+        panelRef={request}
+        minSize={across ? 300 : 90}
+      >
         <RequestSections id={id} />
       </Panel>
       <Divider
         label={t('Chia chỗ cho request và response')}
         onReset={() => request.current?.resize('50%')}
       />
-      <Panel id="response" elementRef={bottom} panelRef={response} minSize={across ? 260 : 90}>
+      <Panel
+        id={second}
+        data-half="response"
+        elementRef={bottom}
+        panelRef={response}
+        minSize={across ? 260 : 90}
+      >
         <ResponsePane id={id} />
       </Panel>
     </Group>
