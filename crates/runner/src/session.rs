@@ -207,13 +207,36 @@ impl Session {
         let (Some(signer), Ok(exchange)) = (signer, result) else {
             return false;
         };
-        match signer.review(request, exchange.response()) {
-            Ok(verdict) => verdict == Verdict::Resend,
-            Err(error) => {
-                self.warn(item, format!("không đăng nhập được: {error}"));
-                false
+        let last = &exchange.last().request;
+        let is_redirected = exchange.hops().count() > 1;
+        if is_redirected {
+            // 401 này là của trang đích, còn lượt mang chữ ký thì server đã nhận.
+            if signer.has_answered() {
+                return false;
+            }
+            if !request.url.same_origin(&last.url) {
+                signer.stop_sharing();
             }
         }
+        match signer.review(request, exchange.response()) {
+            Ok(Verdict::Done) => return false,
+            Ok(Verdict::Resend) => {}
+            Err(error) => {
+                self.warn(item, format!("không đăng nhập được: {error}"));
+                return false;
+            }
+        }
+        // Redirect giữ method (307, 308) nghĩa là chưa ai xử lý request.
+        let method = &request.method;
+        let creates = ["POST", "PATCH"].contains(&&*method.to_ascii_uppercase());
+        let is_accepted = is_redirected && creates && last.method != *method;
+        if is_accepted {
+            let text = format!(
+                "trang đích của redirect đòi đăng nhập, nhưng {method} đã được server nhận nên không gửi lại {method}, để khỏi tạo dữ liệu hai lần"
+            );
+            self.warn(item, text);
+        }
+        !is_accepted
     }
 
     /// Báo ngay cho người đang xem, và giữ lại để đưa vào kết quả của request.

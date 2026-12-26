@@ -23,15 +23,12 @@ mod query;
 mod simple;
 mod time;
 
-use std::{
-    fmt,
-    sync::{Arc, Mutex, MutexGuard, PoisonError},
-    time::SystemTime,
-};
+use std::{fmt, time::SystemTime};
 
 use s1post_core::{Auth, Request, Response};
 
 pub use aws_profile::{AwsProfile, load_aws_profile};
+pub use digest::DigestMemory;
 
 #[derive(Debug, thiserror::Error)]
 pub enum AuthError {
@@ -66,21 +63,11 @@ pub struct Signer {
     method: Method,
 }
 
-/// Một phiên Digest dùng chung cho nhiều request, để request sau khỏi phải bị server hỏi lại.
-#[derive(Clone, Default)]
-pub struct DigestMemory(Arc<Mutex<digest::Session>>);
-
-impl DigestMemory {
-    fn lock(&self) -> MutexGuard<'_, digest::Session> {
-        self.0.lock().unwrap_or_else(PoisonError::into_inner)
-    }
-}
-
 enum Method {
     None,
     /// Kiểu không cần nhớ gì giữa các lần gửi.
     Once(fn(&Auth, &mut Request, &SignContext<'_>) -> Result<(), AuthError>),
-    Digest(DigestMemory),
+    Digest(digest::Session),
     Ntlm(ntlm::Handshake),
 }
 
@@ -99,7 +86,7 @@ impl Signer {
             "oauth1" => Method::Once(oauth1::sign),
             "awsv4" => Method::Once(awsv4::sign),
             "edgegrid" => Method::Once(edgegrid::sign),
-            "digest" => Method::Digest(DigestMemory::default()),
+            "digest" => Method::Digest(digest::Session::default()),
             "ntlm" => Method::Ntlm(ntlm::Handshake::default()),
             other => return Err(AuthError::Unsupported(other.to_string())),
         };
@@ -112,11 +99,27 @@ impl Signer {
     /// Ký tiếp bằng nonce mà các request khác dùng chung `memory` đã nhận được. Kiểu khác Digest thì
     /// không có gì để nhớ.
     pub fn sharing(mut self, memory: &DigestMemory) -> Self {
-        if let Method::Digest(own) = &mut self.method {
-            memory.lock().resume();
-            *own = memory.clone();
+        if let Method::Digest(session) = &mut self.method {
+            session.memory = memory.clone();
         }
         self
+    }
+
+    /// Từ đây không đọc và không ghi phần dùng chung với các request khác nữa.
+    pub fn stop_sharing(&mut self) {
+        if let Method::Digest(session) = &mut self.method {
+            session.memory = DigestMemory::default();
+        }
+    }
+
+    /// Lần gửi gần nhất đã mang chữ ký làm từ một challenge. Lượt đó được nhận rồi mà trang đích của redirect vẫn trả
+    /// 401 thì ký lại không giúp gì.
+    pub fn has_answered(&self) -> bool {
+        match &self.method {
+            Method::None | Method::Once(_) => false,
+            Method::Digest(session) => session.has_signed(),
+            Method::Ntlm(handshake) => matches!(handshake, ntlm::Handshake::Authenticate(_)),
+        }
     }
 
     /// Thêm chữ ký vào request. Mỗi lần gửi lại phải gọi trên một bản sao mới của request gốc.
@@ -130,7 +133,7 @@ impl Signer {
         match &mut self.method {
             Method::None => Ok(()),
             Method::Once(sign) => sign(&self.auth, request, context),
-            Method::Digest(session) => session.lock().sign(&self.auth, request, context),
+            Method::Digest(session) => session.sign(&self.auth, request, context),
             Method::Ntlm(handshake) => handshake.sign(&self.auth, request, context),
         }
     }
@@ -147,7 +150,7 @@ impl Signer {
         }
         match &mut self.method {
             Method::None | Method::Once(_) => Ok(Verdict::Done),
-            Method::Digest(session) => session.lock().review(&self.auth, response),
+            Method::Digest(session) => session.review(&self.auth, response),
             Method::Ntlm(handshake) => handshake.review(&self.auth, response),
         }
     }

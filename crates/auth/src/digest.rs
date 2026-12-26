@@ -1,3 +1,5 @@
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+
 use openssl::hash::MessageDigest;
 use s1post_core::{Auth, Request, Response};
 
@@ -22,7 +24,7 @@ enum Sent {
     Answered,
 }
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 struct Offer {
     realm: Option<String>,
     nonce: Option<String>,
@@ -31,27 +33,39 @@ struct Offer {
     opaque: Option<String>,
 }
 
-/// Một phiên Digest: nhớ challenge và số lần đã dùng nonce.
+/// Lần đăng nhập Digest dùng chung cho nhiều request, để request sau khỏi phải bị server hỏi lại.
+#[derive(Clone, Default)]
+pub struct DigestMemory(Arc<Mutex<Known>>);
+
 #[derive(Default)]
-pub struct Session {
+struct Known {
+    /// Challenge nhận được gần nhất.
     offer: Option<Offer>,
-    sent: Sent,
-    /// Request đang ký là request mới, còn challenge là của request trước.
-    resumed: bool,
     /// Bộ realm và nonce đặt sẵn đã bị từ chối thì chỉ còn tin challenge của server.
     preset_failed: bool,
-    rejected: bool,
-    /// Nonce đang dùng và số đếm `nc` của lần gửi gần nhất.
+    /// Nonce ký gần nhất và số đếm `nc` của nó.
     used: Option<(String, u32)>,
 }
 
+impl DigestMemory {
+    fn lock(&self) -> MutexGuard<'_, Known> {
+        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+}
+
+/// Việc đăng nhập của một request. Những gì chỉ đúng với request này phải nằm ngoài `memory`: các request gửi cùng
+/// lúc dùng chung nó.
+#[derive(Default)]
+pub struct Session {
+    pub memory: DigestMemory,
+    /// Challenge mà chính request này nhận được.
+    offer: Option<Offer>,
+    sent: Sent,
+}
+
 impl Session {
-    /// Bắt đầu một request khác, ký luôn bằng nonce đã biết. Lần trước bị từ chối thì làm lại từ đầu.
-    pub fn resume(&mut self) {
-        if self.rejected || self.offer.is_none() {
-            *self = Self::default();
-        }
-        self.resumed = self.offer.is_some();
+    pub fn has_signed(&self) -> bool {
+        self.sent != Sent::Unsigned
     }
 
     pub fn sign(
@@ -62,10 +76,13 @@ impl Session {
     ) -> Result<(), AuthError> {
         let username = required(auth, "username", "username")?;
         let password = filled(auth, "password").unwrap_or_default();
-        let answering = self.offer.is_some();
-        let preset_failed = self.preset_failed;
-        let blank = Offer::default();
-        let offer = self.offer.as_ref().unwrap_or(&blank);
+        let mut known = self.memory.lock();
+        let preset_failed = known.preset_failed;
+        let (offer, sent) = match (&self.offer, &known.offer) {
+            (Some(own), _) => (own.clone(), Sent::Answered),
+            (None, Some(earlier)) => (earlier.clone(), Sent::Remembered),
+            (None, None) => (Offer::default(), Sent::Preset),
+        };
         let pick = |key: &str, offered: &Option<String>| match filled(auth, key) {
             Some(own) if !preset_failed => Some(own),
             _ => offered.clone(),
@@ -85,8 +102,8 @@ impl Session {
         let qop = qop.as_deref().and_then(choose_qop);
         let opaque = pick("opaque", &offer.opaque).filter(|opaque| !opaque.is_empty());
 
-        let count = match &self.used {
-            Some((known, count)) if *known == nonce => count.wrapping_add(1),
+        let count = match &known.used {
+            Some((used, count)) if *used == nonce => count.wrapping_add(1),
             _ if preset_failed => 1,
             _ => filled(auth, "nonceCount")
                 .and_then(|text| u32::from_str_radix(text.trim(), 16).ok())
@@ -128,14 +145,8 @@ impl Session {
             header += &format!(", opaque=\"{opaque}\"");
         }
         set_authorization(request, header);
-        self.used = Some((nonce, count));
-        self.sent = if std::mem::take(&mut self.resumed) {
-            Sent::Remembered
-        } else if answering {
-            Sent::Answered
-        } else {
-            Sent::Preset
-        };
+        known.used = Some((nonce, count));
+        self.sent = sent;
         Ok(())
     }
 
@@ -168,19 +179,23 @@ impl Session {
         let stale = best
             .get("stale")
             .is_some_and(|text| text.eq_ignore_ascii_case("true"));
+        let mut known = self.memory.lock();
         if self.sent == Sent::Answered && !stale {
-            self.rejected = true;
+            // Request sau làm lại từ đầu.
+            *known = Known::default();
             return Ok(Verdict::Done);
         }
-        self.preset_failed |= self.sent != Sent::Unsigned;
+        known.preset_failed |= self.sent != Sent::Unsigned;
         let text = |key: &str| best.get(key).map(str::to_string);
-        self.offer = Some(Offer {
+        let offer = Offer {
             realm: Some(text("realm").unwrap_or_default()),
             nonce: text("nonce"),
             algorithm: text("algorithm").filter(|name| !name.is_empty()),
             qop: text("qop"),
             opaque: text("opaque"),
-        });
+        };
+        known.offer = Some(offer.clone());
+        self.offer = Some(offer);
         Ok(Verdict::Resend)
     }
 }
