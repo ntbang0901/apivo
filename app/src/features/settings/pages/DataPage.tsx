@@ -1,9 +1,11 @@
 import { FolderOpen, Trash2 } from 'lucide-react';
+import { useState } from 'react';
 import type { HistorySettings } from '@/engine/api';
 import { call } from '@/engine/client';
 import { attempt } from '@/features/parts/items';
 import { t } from '@/i18n';
 import { platform } from '@/platform';
+import { runCommand } from '@/shell/registry';
 import { useSession } from '@/state/session';
 import { changeSettings, useSettings } from '@/state/settings';
 import { Button } from '@/ui/Button';
@@ -68,6 +70,7 @@ export function DataPage() {
           </Button>
         </Line>
       </Group>
+      <Trash />
       <Group title={t('Dữ liệu nằm ở đâu')}>
         {workspace && (
           <Line
@@ -91,5 +94,52 @@ export function DataPage() {
         )}
       </Group>
     </>
+  );
+}
+
+const DEFAULT_DAYS = 30;
+
+function Trash() {
+  const days = useSettings((settings) => settings.trashDays);
+  const { workspace } = useSession();
+  // Đang xóa số cũ để gõ số mới thì ô trống, còn cài đặt vẫn là số cũ.
+  const [isBlank, setBlank] = useState(false);
+  return (
+    <Group title={t('Thùng rác')}>
+      <SwitchLine>
+        <Switch
+          label={t('Tự xóa hẳn những thứ đã ở lâu trong thùng rác')}
+          hint={t('Tắt thì mọi thứ ở đó tới khi bạn tự dọn.')}
+          checked={days > 0}
+          onChange={(isOn) => changeSettings({ trashDays: isOn ? DEFAULT_DAYS : 0 })}
+        />
+      </SwitchLine>
+      {days > 0 && (
+        <Line
+          title={t('Giữ trong bao lâu')}
+          hint={t('Thứ quá hạn bị xóa hẳn khi bạn mở một workspace.')}
+        >
+          <NumberField
+            label={t('Giữ trong bao lâu')}
+            showLabel={false}
+            value={isBlank ? null : days}
+            min={1}
+            max={3650}
+            unit={t('ngày')}
+            onChange={(days) => {
+              setBlank(days === null);
+              if (days) changeSettings({ trashDays: days });
+            }}
+          />
+        </Line>
+      )}
+      {workspace && (
+        <Line title={t('Xem và lấy lại những thứ đã xóa')}>
+          <Button icon={Trash2} onClick={() => runCommand('trash.open')}>
+            {t('Mở thùng rác')}
+          </Button>
+        </Line>
+      )}
+    </Group>
   );
 }

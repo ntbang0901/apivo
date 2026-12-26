@@ -40,10 +40,13 @@ export function parseLink(text: string): Link | null {
   return workspace && item ? { workspace, item, example: parts.get('example') } : null;
 }
 
-/** Mở đúng chỗ mà link chỉ tới, kể cả khi nó ở workspace khác. `false` khi không mở được. */
 export async function openLink(text: string): Promise<boolean> {
   const link = parseLink(text);
-  if (!link) return refuse(t('Link này không đúng dạng của app'));
+  return link ? goTo(link) : refuse(t('Link này không đúng dạng của app'));
+}
+
+/** Mở đúng chỗ mà link chỉ tới, kể cả khi nó ở workspace khác. `false` khi không mở được. */
+export async function goTo(link: Link): Promise<boolean> {
   if (useSession.getState().workspace?.id !== link.workspace && !(await enter(link))) return false;
   if (!nodeOf(link.item)) {
     return refuse(

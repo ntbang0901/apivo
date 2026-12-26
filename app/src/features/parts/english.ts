@@ -307,4 +307,22 @@ export const english: Dictionary = {
   'Còn nữa, gõ vài chữ để tìm': 'There are more. Type to search',
   'Việc này thuộc workspace khác, mở lại workspace đó cũng không hoàn tác được nữa':
     "This belongs to another workspace and can't be undone any more",
+  Workspace: 'Workspace',
+  '{name} (đang mở)': '{name} (open)',
+  'Chưa có workspace nào khác. Tạo hoặc mở thêm một workspace rồi quay lại đây.':
+    'There is no other workspace yet. Create or open one, then come back.',
+  'Bên trong': 'Inside',
+  'Giá trị bí mật không đi theo, hãy nhập lại ở đó: {names}.':
+    "Secret values didn't come along. Enter them again there: {names}.",
+  'Không có gì khớp': 'Nothing matches',
+  'Bỏ lọc': 'Clear filters',
+  'Nơi đặt': 'Put into',
+  'Chưa có URL': 'No URL yet',
+  'Xác thực: {kind}': 'Auth: {kind}',
+  'Script chạy trước khi gửi': 'Pre-request script',
+  'Script chạy sau khi có response': 'Post-response script',
+  '{count} mẫu response': '{count} {count:example|examples}',
+  'Chưa có nội dung gì': 'Nothing in here yet',
+  'Biến của GraphQL': 'GraphQL variables',
+  'Xem trước': 'Preview',
 };

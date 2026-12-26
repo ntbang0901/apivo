@@ -1,0 +1,42 @@
+import type { Dictionary } from '@/i18n';
+
+export const english: Dictionary = {
+  'Mở thùng rác': 'Open the trash',
+  'Thùng rác': 'Trash',
+  'Thùng rác trống': 'The trash is empty',
+  'Request, folder, collection và môi trường bạn xóa sẽ nằm ở đây để lấy lại được.':
+    'Requests, folders, collections and environments you delete stay here so you can get them back.',
+  'Tìm theo tên': 'Search by name',
+  'Mọi workspace': 'All workspaces',
+  'Dọn hết…': 'Empty trash…',
+  'Xóa hẳn {count} mục đang hiện…': 'Delete the {count} shown…',
+  'Tên và chỗ cũ': 'Name and old place',
+  'Đã xóa': 'Deleted',
+  'Tự xóa hẳn': 'Gone for good',
+  'Giữ mãi': 'Kept forever',
+  'Lần mở app tới': 'Next time the app opens',
+  'Còn {count} ngày': 'In {count} {count:day|days}',
+  'Môi trường': 'Environment',
+  'Khôi phục': 'Restore',
+  'Khôi phục vào chỗ khác…': 'Restore elsewhere…',
+  'Khôi phục “{name}” vào chỗ khác': 'Restore “{name}” elsewhere',
+  'Khôi phục {count} mục vào chỗ khác': 'Restore {count} {count:item|items} elsewhere',
+  'Đã khôi phục “{name}”': 'Restored “{name}”',
+  'Đã khôi phục “{name}” về “{target}”': 'Restored “{name}” to “{target}”',
+  'Đã khôi phục {count} mục': 'Restored {count} {count:item|items}',
+  'Đã khôi phục {count} mục về “{target}”': 'Restored {count} {count:item|items} to “{target}”',
+  'Xóa hẳn…': 'Delete forever…',
+  'Xóa hẳn': 'Delete forever',
+  'Xóa hẳn “{name}”?': 'Delete “{name}” forever?',
+  'Xóa hẳn {count} mục?': 'Delete {count} {count:item|items} forever?',
+  'Mất cả {count} phần tử nằm bên trong, và không lấy lại được.':
+    "The {count} {count:item|items} inside {count:goes|go} too. This can't be undone.",
+  'Việc này không lấy lại được.': "This can't be undone.",
+  'Đã xóa hẳn {count} mục': 'Deleted {count} {count:item|items} forever',
+  'Đang chọn {count} mục': '{count} {count:item|items} selected',
+  Loại: 'Kind',
+  'Chỗ cũ': 'Old place',
+  'Không bao giờ': 'Never',
+  'Không còn thấy thư mục của workspace cũ, nên phải chọn workspace khác để khôi phục.':
+    "The old workspace folder can't be found, so pick another workspace to restore into.",
+};

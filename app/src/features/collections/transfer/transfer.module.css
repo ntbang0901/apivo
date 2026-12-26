@@ -39,10 +39,3 @@
   font-size: var(--text-sm);
   overflow-wrap: anywhere;
 }
-
-.waiting {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 220px;
-}

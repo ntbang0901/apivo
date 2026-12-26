@@ -32,6 +32,7 @@ async fn the_trash_tells_where_things_were_and_when_they_go() {
     remove(&bench, &folder).await;
     let list = bench.call("trash.list", json!({})).await;
     let item = &list[0];
+    assert_eq!(item["method"], Value::Null);
     assert_eq!(item["trail"], json!(["Cửa hàng"]));
     assert_eq!(item["inside"], 1);
     assert_eq!(item["workspaceName"], "Kho");
@@ -100,6 +101,51 @@ async fn things_can_come_back_to_another_workspace() {
     let back = bench.app.call(other.as_str(), "trash.restore", params);
     assert_eq!(back.await.unwrap()["workspace"], json!(bench.workspace));
     assert!(!bench.node(&shop).await.is_null());
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_collection_restored_elsewhere_brings_its_values_but_not_its_secrets() {
+    let bench = Bench::new().await;
+    let (shop, folder) = shop(&bench).await;
+    for (name, value, secret) in [("khoa", "rat-kin", true), ("host", "http://may-toi", false)] {
+        let params = json!({ "scope": shop, "name": name, "value": value, "secret": secret });
+        bench.call("variables.set", params).await;
+    }
+    let path = bench.root().with_file_name("kho-hai");
+    let params = json!({ "path": path, "name": "Kho hai" });
+    let other = bench.app.call(None, "workspace.create", params).await;
+    let other = other.unwrap()["id"].clone();
+
+    let id = remove(&bench, &folder).await;
+    let params = json!({ "id": id, "workspace": path, "newCollection": "Lấy lại" });
+    let back = bench.call("trash.restore", params).await;
+    let tree = bench.app.call(other.as_str(), "workspace.tree", json!({}));
+    let nodes = tree.await.unwrap()["nodes"].clone();
+    let parent = back["parent"].clone();
+    assert_eq!(nodes[back["id"].as_str().unwrap()]["parent"], parent);
+    assert_eq!(nodes[parent.as_str().unwrap()]["name"], "Lấy lại");
+
+    let id = remove(&bench, &shop).await;
+    let params = json!({ "id": id, "workspace": path });
+    let back = bench.call("trash.restore", params).await;
+    assert_eq!(back["left"], json!(["khoa"]));
+    let params = json!({ "scope": back["id"] });
+    let there = bench
+        .app
+        .call(other.as_str(), "variables.local", params)
+        .await
+        .unwrap();
+    assert_eq!(there[0]["name"], "host");
+    assert_eq!(there.as_array().unwrap().len(), 1);
+    let left = bench
+        .call("variables.local", json!({ "scope": shop }))
+        .await;
+    assert!(
+        left.as_array()
+            .unwrap()
+            .iter()
+            .all(|one| one["name"] != "khoa")
+    );
 }
 
 #[tokio::test(flavor = "multi_thread")]

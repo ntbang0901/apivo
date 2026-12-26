@@ -5,8 +5,10 @@ import {
   Library,
   MoreHorizontal,
   Plus,
+  Trash2,
 } from 'lucide-react';
 import { t } from '@/i18n';
+import { runCommand } from '@/shell/registry';
 import { SidebarFrame } from '@/shell/SidebarFrame';
 import { useDrafts } from '@/state/drafts';
 import { useTree } from '@/state/tree';
@@ -56,6 +58,8 @@ export function CollectionsView() {
               view('manual', t('Tự sắp')),
               view('name', t('Theo tên')),
               view('recent', t('Mới dùng trước')),
+              '-',
+              { label: t('Thùng rác'), icon: Trash2, onSelect: () => runCommand('trash.open') },
             ]}
           >
             <IconButton label={t('Việc khác với cây')} icon={MoreHorizontal} size="sm" />

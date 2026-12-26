@@ -3,7 +3,7 @@
 use std::{collections::HashMap, fs, path::PathBuf};
 
 use s1post_local::{TrashEntry, now};
-use s1post_store::{Doc, Kind, Place, Removed, StoreError, Workspace};
+use s1post_store::{CollectionDoc, Doc, Kind, Place, Removed, StoreError, Workspace};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -35,6 +35,9 @@ struct Origin {
     parent: Option<String>,
     index: Option<usize>,
     path: PathBuf,
+    /// Chỉ có ở request.
+    #[serde(default)]
+    method: Option<String>,
     #[serde(default)]
     trail: Vec<String>,
     #[serde(default)]
@@ -61,6 +64,10 @@ pub(crate) fn throw(
     for id in ids {
         let trail = trail(files, id);
         let inside = count(files, id);
+        let method = match files.get(id).map(|entry| entry.doc.as_ref()) {
+            Ok(Doc::Request(doc)) => Some(doc.method.clone()),
+            _ => None,
+        };
         match files.remove(id, folder) {
             Ok(removed) => thrown.push(Thrown {
                 origin: Origin {
@@ -69,6 +76,7 @@ pub(crate) fn throw(
                     parent: removed.place.parent.clone(),
                     index: removed.place.index,
                     path: removed.path.clone(),
+                    method,
                     trail,
                     inside,
                     workspace_name: files.manifest().name.clone(),
@@ -140,6 +148,8 @@ struct TrashItem {
     id: String,
     kind: Kind,
     name: String,
+    /// Chỉ có ở request.
+    method: Option<String>,
     removed_at: i64,
     /// Lúc tự xóa hẳn. `null` khi được giữ mãi.
     expires_at: Option<i64>,
@@ -174,6 +184,7 @@ async fn list(ctx: Ctx, _: Nothing) -> Result<Vec<TrashItem>, ApiError> {
             id: entry.id,
             kind: origin.kind,
             name: entry.name,
+            method: origin.method,
             removed_at: entry.removed_at,
             expires_at: (days > 0).then(|| entry.removed_at + days * DAY),
             inside: origin.inside,
@@ -258,12 +269,15 @@ fn removed(entry: &TrashEntry, origin: &Origin) -> Removed {
     }
 }
 
-#[derive(Deserialize, TS)]
+#[derive(Default, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
 #[ts(optional_fields)]
 struct RestoreItem {
     id: String,
     /// Bỏ trống là về chỗ cũ.
     place: Option<Spot>,
+    /// Tạo một collection tên này ở nơi nhận rồi đặt vào đó, thay cho `place`.
+    new_collection: Option<String>,
     /// Thư mục của workspace nhận. Bỏ trống là workspace cũ.
     workspace: Option<String>,
 }
@@ -271,16 +285,19 @@ struct RestoreItem {
 #[derive(Serialize, TS)]
 struct Restored {
     id: String,
+    /// ID của cấp trực tiếp chứa nó.
+    parent: Option<String>,
     /// ID của workspace đang chứa nó.
     workspace: String,
+    /// Tên các biến bí mật có giá trị không đi theo sang workspace khác.
+    left: Vec<String>,
 }
 
 /// Đưa một thứ về chỗ cũ trong workspace mà nó bị xóa từ đó.
 pub(crate) async fn bring_back(ctx: &Ctx, id: &str) -> Result<(), ApiError> {
     let params = RestoreItem {
         id: id.to_owned(),
-        place: None,
-        workspace: None,
+        ..RestoreItem::default()
     };
     restore(ctx.clone(), params).await.map(drop)
 }
@@ -299,20 +316,83 @@ async fn restore(ctx: Ctx, params: RestoreItem) -> Result<Restored, ApiError> {
         // Chỗ cũ chỉ có nghĩa trong workspace cũ.
         None => Place::default(),
     };
-    let id = target
-        .files(move |files| match files.restore(&removed, &place) {
-            Err(StoreError::NotFound(_)) => Err(StoreError::Refused(
-                "folder chứa phần tử này không còn nữa; hãy chọn chỗ khác để đưa nó về".into(),
-            )),
-            result => result,
+    let made = params.new_collection;
+    let bin = folder(&target)?.join("dang-dua-ve");
+    let (id, parent) = target
+        .files(move |files| {
+            let id = match made {
+                Some(name) => restore_into_new(files, &removed, name, &bin)?,
+                None => match files.restore(&removed, &place) {
+                    Err(StoreError::NotFound(_)) => {
+                        return Err(StoreError::Refused(
+                            "chỗ cũ của phần tử này không còn nữa; hãy chọn chỗ khác để đưa nó về"
+                                .into(),
+                        ));
+                    }
+                    result => result?,
+                },
+            };
+            let parent = files.get(&id)?.parent.clone();
+            Ok((id, parent))
         })
         .await?;
+    let left = if workspace == entry.workspace {
+        vec![]
+    } else {
+        carry_values(&ctx, &entry, &origin, (&workspace, &id))?
+    };
     if let Some(dir) = own_dir(&ctx.app, &origin) {
         let _ = fs::remove_dir_all(dir);
     }
     ctx.db().remove_trash(&params.id)?;
+    if workspace != entry.workspace {
+        forget_values(&ctx.app, &entry, &origin)?;
+    }
     announce(&ctx.app);
-    Ok(Restored { id, workspace })
+    Ok(Restored {
+        id,
+        parent,
+        workspace,
+        left,
+    })
+}
+
+fn restore_into_new(
+    files: &mut Workspace,
+    removed: &Removed,
+    name: String,
+    bin: &std::path::Path,
+) -> Result<String, StoreError> {
+    let doc = Doc::Collection(CollectionDoc {
+        name,
+        ..CollectionDoc::default()
+    });
+    let parent = files.add(doc, &Place::default())?;
+    let place = Place {
+        parent: Some(parent.clone()),
+        index: None,
+    };
+    files.restore(removed, &place).inspect_err(|_| {
+        let _ = files.remove(&parent, bin);
+        let _ = fs::remove_dir_all(bin);
+    })
+}
+
+/// Giá trị riêng của máy này đi theo sang workspace khác, trừ giá trị bí mật. Trả về tên những bí
+/// mật bị để lại.
+fn carry_values(
+    ctx: &Ctx,
+    entry: &TrashEntry,
+    origin: &Origin,
+    (workspace, id): (&str, &str),
+) -> Result<Vec<String>, ApiError> {
+    for (name, value) in ctx.db().local_values(&entry.workspace, &origin.item)? {
+        ctx.db()
+            .set_local_value(workspace, id, &name, value.as_ref())?;
+    }
+    let owner = crate::values::secret_owner(&entry.workspace, &origin.item);
+    let saved = ctx.db().secrets(&owner)?;
+    Ok(saved.into_iter().map(|row| row.name).collect())
 }
 
 /// Workspace mà phần tử bị xóa từ đó.

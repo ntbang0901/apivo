@@ -660,15 +660,27 @@ export type RestoreItem = { id: string,
  */
 place?: Spot, 
 /**
+ * Tạo một collection tên này ở nơi nhận rồi đặt vào đó, thay cho `place`.
+ */
+newCollection?: string, 
+/**
  * Thư mục của workspace nhận. Bỏ trống là workspace cũ.
  */
 workspace?: string, };
 
 export type Restored = { id: string, 
 /**
+ * ID của cấp trực tiếp chứa nó.
+ */
+parent: string | null, 
+/**
  * ID của workspace đang chứa nó.
  */
-workspace: string, };
+workspace: string, 
+/**
+ * Tên các biến bí mật có giá trị không đi theo sang workspace khác.
+ */
+left: Array<string>, };
 
 export type SaveDraft = { id: string, draft: JsonValue, };
 
@@ -884,7 +896,11 @@ export type TrashId = { id: string, };
 /**
  * Một thứ đã xóa.
  */
-export type TrashItem = { id: string, kind: Kind, name: string, removedAt: number, 
+export type TrashItem = { id: string, kind: Kind, name: string, 
+/**
+ * Chỉ có ở request.
+ */
+method: string | null, removedAt: number, 
 /**
  * Lúc tự xóa hẳn. `null` khi được giữ mãi.
  */

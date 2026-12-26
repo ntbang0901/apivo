@@ -1,4 +1,4 @@
-import type { Doc, Spot } from '@/engine/api';
+import type { Doc, Kind, Spot } from '@/engine/api';
 import { call } from '@/engine/client';
 import { t } from '@/i18n';
 import { platform } from '@/platform';
@@ -35,6 +35,10 @@ export async function duplicateItems(ids: string[]): Promise<string[]> {
   });
   return copies;
 }
+
+/** Loại đứng ở cấp ngoài cùng của workspace, không nằm trong phần tử nào. */
+export const standsAlone = (kind: Kind | undefined): boolean =>
+  kind === 'collection' || kind === 'environment';
 
 /** Tên của một phần tử, hoặc số lượng khi có nhiều. */
 export const describeItems = (ids: string[]): { name: string; count: number } => ({

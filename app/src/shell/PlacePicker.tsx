@@ -25,6 +25,7 @@ interface Elsewhere {
   places: Places;
   /** Tên của collection sẽ được tạo ở đó, đứng trong danh sách như đã có. */
   made: string | null;
+  /** Đặt tên xong là chọn luôn nó, tức `value` phải thành `TO_BE_MADE`. */
   onMake: (name: string) => void;
 }
 
@@ -45,10 +46,7 @@ export function PlacePicker({ value, onChange, label, without = [], elsewhere }:
   const create = async (name: string) => {
     setCreating(null);
     if (!name) return;
-    if (elsewhere) {
-      elsewhere.onMake(name);
-      return onChange(TO_BE_MADE);
-    }
+    if (elsewhere) return elsewhere.onMake(name);
     try {
       const { id } =
         creating === 'folder' && value

@@ -135,4 +135,12 @@ export const english: Dictionary = {
   'SOCKS5, proxy tìm địa chỉ': 'SOCKS5, the proxy looks up addresses',
   'SOCKS4a, proxy tìm địa chỉ': 'SOCKS4a, the proxy looks up addresses',
   'Xem các phím tắt': 'Keyboard shortcuts',
+  'Tự xóa hẳn những thứ đã ở lâu trong thùng rác': 'Delete old things in the trash for good',
+  'Tắt thì mọi thứ ở đó tới khi bạn tự dọn.':
+    'When off, everything stays there until you empty it.',
+  'Giữ trong bao lâu': 'Keep for',
+  'Thứ quá hạn bị xóa hẳn khi bạn mở một workspace.':
+    'Anything older is deleted for good when you open a workspace.',
+  ngày: 'days',
+  'Xem và lấy lại những thứ đã xóa': 'See and restore what you deleted',
 };

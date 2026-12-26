@@ -17,11 +17,9 @@ export const english: Dictionary = {
   'Trạng thái': 'Status',
   'Ví dụ: Đang làm': 'For example: In progress',
   Nhãn: 'Tags',
-  'Bên trong': 'Inside',
   '{requests} request, {folders} folder':
     '{requests} {requests:request|requests}, {folders} {folders:folder|folders}',
   'Tổng quan': 'Overview',
-  'Không có gì khớp': 'Nothing matches',
   'Trống. Bấm để thêm request': 'Empty. Click to add a request',
   'Chưa dán được': "Couldn't paste",
   'Thêm request': 'Add request',
@@ -57,7 +55,6 @@ export const english: Dictionary = {
   'Điều kiện lọc': 'Filters',
   'Điều kiện lọc, đang chọn {count}': 'Filters, {count} active',
   'Đang lọc theo {count} điều kiện': 'Filtering by {count} {count:condition|conditions}',
-  'Bỏ lọc': 'Clear filters',
   'Thứ tự các collection': 'Collection order',
   'Tự sắp': 'Manual',
   'Mới dùng trước': 'Recently used first',
@@ -78,8 +75,6 @@ export const english: Dictionary = {
   'Đã chép “{name}” sang “{target}”': 'Copied “{name}” to “{target}”',
   'Đã chuyển {count} mục sang “{target}”': 'Moved {count} {count:item|items} to “{target}”',
   'Đã chép {count} mục sang “{target}”': 'Copied {count} {count:item|items} to “{target}”',
-  'Giá trị bí mật không đi theo, hãy nhập lại ở đó: {names}.':
-    "Secret values didn't come along. Enter them again there: {names}.",
   '{count} request ở lại từng theo bản vừa chuyển nay đã tách riêng, nội dung còn nguyên.':
     '{count} {count:request|requests} left behind used to follow what you moved. Now detached with nothing lost.',
   'Chép theo môi trường': 'Copy environments too',
@@ -91,11 +86,6 @@ export const english: Dictionary = {
   'Cách làm': 'Action',
   Chuyển: 'Move',
   Chép: 'Copy',
-  Workspace: 'Workspace',
-  '{name} (đang mở)': '{name} (open)',
-  'Đặt vào': 'Put into',
-  'Chưa có workspace nào khác. Tạo hoặc mở thêm một workspace rồi quay lại đây.':
-    'There is no other workspace yet. Create or open one, then come back.',
   'Dán từ workspace khác': 'Paste from another workspace',
   'Các request này dùng biến của những môi trường mà workspace này chưa có.':
     "These requests use variables from environments this workspace doesn't have.",

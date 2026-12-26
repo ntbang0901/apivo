@@ -1,0 +1,88 @@
+import { join } from 'node:path';
+import { blankCollection } from '../../src/state/blank';
+import { expect, test } from './app';
+import { fillSample } from './sample';
+
+test('xóa collection, tìm trong thùng rác, xem bên trong rồi khôi phục đúng chỗ', async ({
+  openApp,
+  workspace,
+  server,
+}) => {
+  const { collection, list } = await fillSample(workspace, server.url);
+  await workspace.add({ kind: 'collection', ...blankCollection('API kho') });
+  const before = await workspace.call('workspace.tree', {});
+  const page = await openApp();
+  const row = (name: string | RegExp) => page.getByRole('treeitem', { name });
+  await row(/API cửa hàng/).click();
+  await page.keyboard.press('Meta+Backspace');
+  await row(/API kho/).click();
+  await page.keyboard.press('Meta+Backspace');
+  await expect(page.getByText('Chưa có collection', { exact: true })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Việc khác với cây' }).click();
+  await page.getByRole('menuitem', { name: 'Thùng rác' }).click();
+  const bin = page.getByRole('listbox', { name: 'Thùng rác' });
+  await expect(bin.getByRole('option')).toHaveCount(2);
+  await page.getByRole('searchbox', { name: 'Tìm theo tên' }).fill('cua hang');
+  await expect(bin.getByRole('option')).toHaveCount(1);
+  await expect(bin.getByRole('option')).toContainText('Còn 30 ngày');
+  const preview = page.getByRole('region', { name: 'Xem trước' });
+  await preview.getByRole('button', { name: 'Danh sách sách' }).click();
+  await expect(preview.getByText('{{host}}/books')).toBeVisible();
+
+  await preview.getByRole('button', { name: 'Khôi phục', exact: true }).click();
+  await expect(row(/API cửa hàng/)).toBeVisible();
+  const { nodes } = await workspace.call('workspace.tree', {});
+  expect(nodes[collection]?.children).toEqual(before.nodes[collection]?.children);
+  expect(nodes[list]?.parent).toBe(before.nodes[list]?.parent);
+
+  await page.getByRole('button', { name: 'Bỏ lọc' }).click();
+  await bin.getByRole('option', { name: /API kho/ }).click();
+  await page.keyboard.press('Delete');
+  await page.getByRole('button', { name: 'Xóa hẳn', exact: true }).click();
+  await expect(page.getByText('Thùng rác trống')).toBeVisible();
+  expect(await workspace.call('trash.list', {})).toEqual([]);
+});
+
+test('folder cũ không còn thì được hỏi chỗ khác, kể cả ở workspace khác', async ({
+  openApp,
+  workspace,
+  server,
+  bridge,
+}) => {
+  const { collection, books, list, create } = await fillSample(workspace, server.url);
+  const path = join(bridge.folder, 'kho');
+  const other = await bridge.call('workspace.create', { path, name: 'Kho hàng' });
+  for (const id of [list, create, books]) await workspace.call('item.remove', { ids: [id] });
+  const [folder] = await workspace.call('trash.list', {});
+  await workspace.call('trash.purge', { ids: [folder?.id ?? ''] });
+
+  const page = await openApp();
+  await page.keyboard.press('Meta+k');
+  await page.keyboard.type('mo thung rac');
+  await page.keyboard.press('Enter');
+  const bin = page.getByRole('listbox', { name: 'Thùng rác' });
+  await bin.getByRole('option', { name: /Danh sách sách/ }).click();
+  await page.keyboard.press('Enter');
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByText(/không còn nữa/)).toBeVisible();
+  await dialog.getByText('API cửa hàng').click();
+  await dialog.getByRole('button', { name: 'Khôi phục' }).click();
+  await expect(page.getByText('Đã khôi phục “Danh sách sách”')).toBeVisible();
+  const { nodes } = await workspace.call('workspace.tree', {});
+  expect(nodes[list]?.parent).toBe(collection);
+
+  await bin.getByRole('option', { name: /Thêm sách/ }).click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Khôi phục vào chỗ khác…' }).click();
+  await dialog.getByRole('combobox', { name: 'Workspace' }).click();
+  await page.getByRole('option', { name: /Kho hàng/ }).click();
+  await dialog.getByRole('button', { name: 'Collection mới' }).click();
+  await page.keyboard.type('Lấy lại');
+  await page.keyboard.press('Enter');
+  await dialog.getByRole('button', { name: 'Khôi phục' }).click();
+  await expect(page.getByText('Đã khôi phục “Thêm sách” về “Kho hàng”')).toBeVisible();
+  const there = await bridge.call('workspace.tree', {}, other.id);
+  expect(Object.values(there.nodes).map((node) => node?.name)).toEqual(
+    expect.arrayContaining(['Lấy lại', 'Thêm sách']),
+  );
+});
