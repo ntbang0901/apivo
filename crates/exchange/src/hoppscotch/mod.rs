@@ -1,5 +1,6 @@
 //! Hoppscotch: file xuất của collection REST, collection GraphQL và môi trường.
 
+mod legacy;
 mod request;
 
 use s1post_store::{CollectionDoc, EnvironmentDoc, FolderDoc, Scripts, Tree, VariableDoc};

@@ -148,3 +148,58 @@ async fn the_imported_requests_run_with_their_tests() {
     assert_eq!(sent.header("X-App"), Some("hopp"));
     assert!(sent.line.contains("/orders/42?v=2&full=1"), "{}", sent.line);
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn requests_written_by_the_first_releases_are_still_read() {
+    let server = Server::start();
+    server.reply("/login", Reply::json(&json!({})));
+    let old = |name: &str, more: serde_json::Value| {
+        let mut request = json!({ "name": name, "url": server.url(""), "path": "/login", "method": "POST",
+            "headers": [], "params": [{ "key": "v", "value": "2", "active": true }],
+            "preRequestScript": "", "testScript": "", "auth": "None" });
+        let fields = request.as_object_mut().unwrap();
+        fields.extend(more.as_object().unwrap().clone());
+        request
+    };
+    let export = json!({ "v": 1, "name": "Cũ", "folders": [], "requests": [
+        old("Form", json!({ "contentType": "application/x-www-form-urlencoded", "rawInput": false,
+            "bodyParams": [{ "key": "a", "value": "1", "active": true }],
+            "auth": "Basic Auth", "httpUser": "lan", "httpPassword": "mk-hopp-doi-dau" })),
+        old("JSON", json!({ "contentType": "application/json", "rawInput": false,
+            "bodyParams": [{ "key": "a", "value": "1", "active": true },
+                { "key": "b", "value": "2", "active": false }] })),
+        old("Thô", json!({ "contentType": "text/plain", "rawInput": true, "rawParams": "xin chào",
+            "auth": "Bearer Token", "bearerToken": "khoa-hopp-doi-dau-1" })),
+    ]})
+    .to_string();
+    let bundle = read("x.json", export.as_bytes()).unwrap();
+    assert_eq!(
+        notes(&bundle)
+            .iter()
+            .filter(|note| note.contains("bỏ qua"))
+            .count(),
+        0
+    );
+    assert!(
+        !written(&bundle).contains("doi-dau"),
+        "{}",
+        written(&bundle)
+    );
+    run(&bundle, &server).await;
+    let sent = server.requests();
+    assert_eq!(sent.len(), 3);
+    assert_eq!(sent[0].target(), "/login?v=2");
+    assert_eq!(sent[0].text(), "a=1");
+    assert!(
+        sent[0]
+            .header("authorization")
+            .unwrap()
+            .starts_with("Basic ")
+    );
+    assert_eq!(sent[1].text(), r#"{"a":"1"}"#);
+    assert_eq!(sent[2].text(), "xin chào");
+    assert_eq!(
+        sent[2].header("authorization").unwrap(),
+        "Bearer khoa-hopp-doi-dau-1"
+    );
+}

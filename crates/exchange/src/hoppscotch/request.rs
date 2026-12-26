@@ -4,6 +4,7 @@ use s1post_store::{
 };
 use serde_json::Value;
 
+use super::legacy;
 use crate::{
     Bundle,
     foreign::{self, field_of, list_of, no_auth, quote},
@@ -20,6 +21,8 @@ pub(super) fn variables_in(text: &str) -> String {
 
 /// `None` khi mục này không phải một request.
 pub(super) fn read(raw: &Value, at: &str, bundle: &mut Bundle) -> Option<RequestDoc> {
+    let upgraded = legacy::upgrade(raw);
+    let raw = upgraded.as_ref().unwrap_or(raw);
     let is_graphql = raw.get("query").is_some() && raw.get("endpoint").is_none();
     let url = raw
         .get(if is_graphql { "url" } else { "endpoint" })?
