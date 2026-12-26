@@ -105,7 +105,7 @@ fn objects(
     merged
 }
 
-/// Ghép theo tên của từng dòng, nên hai bên sửa hai header khác nhau thì không đụng nhau.
+/// Ghép theo ID hoặc tên của từng dòng, nên hai bên sửa hai header khác nhau thì không đụng nhau.
 fn lists(base: &[Value], mine: &[Value], theirs: &[Value]) -> Result<Vec<Value>, Clash> {
     let (base, mine, theirs) = (Rows::of(base)?, Rows::of(mine)?, Rows::of(theirs)?);
     // Cả hai cùng đổi tên một dòng thì trông như cùng xóa nó rồi mỗi bên thêm một dòng khác.
@@ -157,7 +157,11 @@ impl<'a> Rows<'a> {
     fn of(rows: &'a [Value]) -> Result<Self, Clash> {
         let name = |row: &Value| match row {
             Value::String(text) => Some(text.clone()),
-            Value::Object(row) => row.get("name")?.as_str().map(str::to_owned),
+            // Ví dụ có ID, nên bên này đổi tên còn bên kia sửa nội dung vẫn là cùng một ví dụ.
+            Value::Object(row) => {
+                let id = row.get("id").filter(|id| **id != "");
+                id.or(row.get("name"))?.as_str().map(str::to_owned)
+            }
             _ => None,
         };
         let names: Vec<String> = rows.iter().map(name).collect::<Option<_>>().ok_or(Clash)?;

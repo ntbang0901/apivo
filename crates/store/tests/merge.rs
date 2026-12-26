@@ -185,6 +185,33 @@ fn rows_with_repeated_names_are_never_guessed() {
 }
 
 #[test]
+fn examples_are_matched_by_id_even_when_names_change_or_repeat() {
+    let example = |id: &str, name: &str, body: &str| json!({ "id": id, "name": name, "response": { "body": body } });
+    let side = |list: Value| doc(json!({ "examples": list }));
+    let base = side(json!([
+        example("a", "200 OK", "1"),
+        example("b", "200 OK", "2")
+    ]));
+    let mine = side(json!([
+        example("a", "200 OK", "sửa"),
+        example("b", "200 OK", "2")
+    ]));
+    let theirs = side(json!([
+        example("a", "Còn hàng", "1"),
+        example("b", "200 OK", "2"),
+        example("c", "Mới", "3")
+    ]));
+    let result = merge(&base, &mine, &theirs).unwrap();
+    assert!(result.conflicts.is_empty(), "{:?}", result.conflicts);
+    let wanted = side(json!([
+        example("a", "Còn hàng", "sửa"),
+        example("b", "200 OK", "2"),
+        example("c", "Mới", "3")
+    ]));
+    assert_eq!(result.doc, wanted);
+}
+
+#[test]
 fn bodies_and_auth_of_different_kinds_are_not_mixed() {
     let mine = json!({ "body": { "type": "json", "text": "{\"a\":1}" } });
     let theirs = json!({ "body": { "type": "xml", "text": "{}" } });
