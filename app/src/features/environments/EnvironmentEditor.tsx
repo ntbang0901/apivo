@@ -11,6 +11,7 @@ import { GLOBALS, useTree } from '@/state/tree';
 import { chooseEnvironment, useActiveEnvironment, useVariables } from '@/state/variables';
 import { Button } from '@/ui/Button';
 import { Select } from '@/ui/Select';
+import { Checkbox } from '@/ui/Toggle';
 import { ColorPicker } from './ColorPicker';
 import styles from './EnvironmentEditor.module.css';
 import { InheritedVariables } from './InheritedVariables';
@@ -100,6 +101,20 @@ function Facts({ id, doc }: { id: string; doc: EnvironmentDoc }) {
           />
         </div>
       )}
+      <div className={styles.careful}>
+        <Checkbox
+          label={t('Môi trường thật, cần cẩn thận')}
+          checked={doc.careful}
+          onChange={(careful) => change(id, { careful })}
+        />
+        {doc.careful && (
+          <Checkbox
+            label={t('Hỏi lại trước khi gửi request có thể đổi dữ liệu')}
+            checked={doc.confirmChanges}
+            onChange={(confirmChanges) => change(id, { confirmChanges })}
+          />
+        )}
+      </div>
       <div className={styles.description}>
         <PlacedTextField
           place="/description"

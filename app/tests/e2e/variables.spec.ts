@@ -123,3 +123,70 @@ test('chữ đang chọn: mã hóa URL, và tạo biến thay cả những chỗ
   await page.keyboard.press('Enter');
   await expect(address(page)).toHaveValue('{{host}}/login?a=x&b={{mặt hàng}}&c={{mặt hàng}}');
 });
+
+test('request có câu hỏi thì hỏi rồi mới gửi, và gửi lại từ lịch sử cũng hỏi', async ({
+  openApp,
+  workspace,
+  server,
+}) => {
+  await fillSample(workspace, server.url);
+  const page = await openApp();
+  await openRequest(page, /Đăng nhập/);
+  await address(page).fill('{{host}}/login?otp={{?Mã OTP}}&kho={{?Kho|HN|SG}}');
+  await address(page).press('Enter');
+  const dialog = page.getByRole('dialog', { name: 'Điền trước khi gửi' });
+  await expect(dialog.getByRole('textbox', { name: 'Mã OTP' })).toBeFocused();
+  expect(server.received).toHaveLength(0);
+  await page.keyboard.type('493 021');
+  await dialog.getByRole('combobox', { name: 'Kho' }).click();
+  await page.getByRole('option', { name: 'SG' }).click();
+  await dialog.getByRole('button', { name: 'Gửi' }).click();
+  await expect.poll(() => server.received.at(-1)?.path).toBe('/login?otp=493%20021&kho=SG');
+
+  await address(page).press('Meta+Enter');
+  await expect(dialog.getByRole('textbox', { name: 'Mã OTP' })).toHaveValue('493 021');
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  expect(server.received).toHaveLength(1);
+
+  await page.getByRole('navigation').getByRole('button', { name: 'Lịch sử' }).click();
+  await page
+    .getByRole('listbox', { name: 'Các lần gửi', exact: true })
+    .getByRole('option')
+    .first()
+    .click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Gửi lại' }).click();
+  await dialog.getByRole('textbox', { name: 'Mã OTP' }).fill('7');
+  await page.keyboard.press('Enter');
+  await expect.poll(() => server.received.at(-1)?.path).toBe('/login?otp=7&kho=SG');
+});
+
+test('môi trường thật: nút Gửi có viền màu, và hỏi lại trước khi gửi POST', async ({
+  openApp,
+  workspace,
+  server,
+}) => {
+  const { production } = await fillSample(workspace, server.url);
+  await workspace.call('state.set', { key: 'environment', value: production });
+  const page = await openApp();
+  await page.getByRole('navigation').getByRole('button', { name: 'Môi trường' }).click();
+  await page.getByRole('button', { name: 'Production', exact: true }).first().dblclick();
+  await page.getByRole('checkbox', { name: 'Môi trường thật, cần cẩn thận' }).click();
+  await page
+    .getByRole('checkbox', { name: 'Hỏi lại trước khi gửi request có thể đổi dữ liệu' })
+    .click();
+  await page.keyboard.press('Meta+s');
+
+  await page.getByRole('navigation').getByRole('button', { name: 'Collections' }).click();
+  await openRequest(page, /Thêm sách/);
+  await expect(page.getByTitle('Đang dùng môi trường thật: Production')).toBeVisible();
+  await send(page).click();
+  const dialog = page.getByRole('dialog', { name: 'Gửi POST trong Production?' });
+  await expect(dialog.getByRole('button', { name: 'Hủy' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(dialog).toBeHidden();
+  expect(server.received).toHaveLength(0);
+  await send(page).click();
+  await dialog.getByRole('button', { name: 'Vẫn gửi' }).click();
+  await expect.poll(() => server.received.at(-1)?.method).toBe('POST');
+});

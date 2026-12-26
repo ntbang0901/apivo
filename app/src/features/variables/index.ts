@@ -6,6 +6,7 @@ import type { Feature } from '@/shell/registry';
 import { english } from './english';
 import { extract } from './extract';
 import { openVariable } from './open';
+import './questions';
 
 provideTools({ open: openVariable, extract });
 

@@ -46,6 +46,14 @@ export const english: Dictionary = {
   'Tên môi trường': 'Environment name',
   'Mọi request trong workspace đều dùng được các biến này. Khi collection hoặc môi trường có biến cùng tên thì biến đó được dùng.':
     'Every request in the workspace can use these variables. A variable with the same name in a collection or environment wins.',
+  'Gửi {method} trong {name}?': 'Send {method} in {name}?',
+  'Đây là môi trường thật, và {method} có thể đổi dữ liệu ở server.':
+    'This is a real environment, and {method} may change data on the server.',
+  'Vẫn gửi': 'Send anyway',
+  'Môi trường thật, cần cẩn thận': 'Real environment, handle with care',
+  'Hỏi lại trước khi gửi request có thể đổi dữ liệu':
+    'Ask before sending a request that may change data',
+  'Đang dùng môi trường thật: {name}': 'Using a real environment: {name}',
   'Lấy thêm biến từ': 'Take more variables from',
   'Không lấy': 'None',
   'Ví dụ: server thử nghiệm, dữ liệu xóa mỗi đêm':

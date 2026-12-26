@@ -59,6 +59,14 @@
   display: flex;
 }
 
+/* Vòng màu ở ngoài nút, để nút vẫn là một màu ở mọi môi trường. */
+.send[data-careful] {
+  border-radius: var(--radius);
+  box-shadow:
+    0 0 0 2px var(--surface),
+    0 0 0 4px var(--careful, var(--error));
+}
+
 .send > button {
   height: 34px;
 }

@@ -5,6 +5,7 @@ import { openItem } from '@/state/tabs';
 import { GLOBALS } from '@/state/tree';
 import { activeEnvironment } from '@/state/variables';
 import { addEnvironment, useEnvironmentsView } from './actions';
+import './careful';
 import { EnvironmentEditor } from './EnvironmentEditor';
 import { EnvironmentPicker } from './EnvironmentPicker';
 import { EnvironmentsView } from './EnvironmentsView';

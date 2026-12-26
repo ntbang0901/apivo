@@ -29,6 +29,8 @@ export const english: Dictionary = {
   'Mã hóa Base64': 'Base64-encode',
   'Giải mã Base64': 'Base64-decode',
   'Xem JWT': 'View JWT',
+  'Điền trước khi gửi': 'Fill in before sending',
+  'Không nhớ lại, và bị che trong lịch sử.': 'Not remembered, and hidden in history.',
   'Script được giữ nguyên': 'The script was left as it is',
   'Chọn trọn một chuỗi hoặc một số thì app mới thay được bằng biến.':
     'Select a whole string or number to have it replaced with the variable.',

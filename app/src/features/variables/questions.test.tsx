@@ -1,0 +1,64 @@
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { expect, it } from 'vitest';
+import type { Asked, Compose } from '@/engine/api';
+import { blankRequest } from '@/state/blank';
+import { type Asking, newAsking, passGates } from '@/state/gates';
+import { DialogHost } from '@/ui/dialogs';
+import { fakeEngine } from '../../../tests/engine';
+import { fillWorld } from '../../../tests/world';
+import './questions';
+
+const request: Compose = { doc: blankRequest({ url: 'https://a.test' }) };
+const question = (name: string, extra: Partial<Asked> = {}): Asked => ({
+  name,
+  default: null,
+  options: [],
+  masked: false,
+  ...extra,
+});
+
+function start(questions: Asked[], asking?: Asking) {
+  fakeEngine({ 'request.questions': () => questions });
+  return passGates(request, asking);
+}
+
+it('không có câu hỏi thì gửi thẳng, không mở gì', async () => {
+  fillWorld();
+  render(<DialogHost />);
+  expect(await start([])).toBe(request);
+  expect(screen.queryByRole('dialog')).toBeNull();
+});
+
+it('hỏi một lần cho mọi giá trị, nhớ lại lần sau trừ mật khẩu', async () => {
+  fillWorld();
+  render(<DialogHost />);
+  const list = [
+    question('Mã OTP'),
+    question('PIN', { masked: true }),
+    question('Kho', { default: 'HN' }),
+  ];
+  const first = start(list);
+  expect(await screen.findByLabelText('Mã OTP')).toHaveFocus();
+  expect(screen.getByLabelText('PIN')).toHaveAttribute('type', 'password');
+  await userEvent.keyboard('123456');
+  await userEvent.type(screen.getByLabelText('PIN'), '99');
+  await userEvent.keyboard('{Enter}');
+  expect((await first)?.answers).toEqual({ 'Mã OTP': '123456', PIN: '99', Kho: 'HN' });
+
+  const second = start(list);
+  expect(await screen.findByLabelText('Mã OTP')).toHaveValue('123456');
+  expect(screen.getByLabelText('PIN')).toHaveValue('');
+  await userEvent.keyboard('{Escape}');
+  expect(await second).toBeNull();
+});
+
+it('gửi lại nhiều request thì mỗi tên chỉ hỏi một lần', async () => {
+  fillWorld();
+  render(<DialogHost />);
+  const asking = newAsking();
+  asking.answers['Mã OTP'] = '1';
+  const passed = await start([question('Mã OTP')], asking);
+  expect(passed?.answers).toEqual({ 'Mã OTP': '1' });
+  expect(screen.queryByRole('dialog')).toBeNull();
+});
