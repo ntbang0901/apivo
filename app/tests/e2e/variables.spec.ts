@@ -190,3 +190,45 @@ test('môi trường thật: nút Gửi có viền màu, và hỏi lại trướ
   await dialog.getByRole('button', { name: 'Vẫn gửi' }).click();
   await expect.poll(() => server.received.at(-1)?.method).toBe('POST');
 });
+
+test('lấy token từ response của request đăng nhập, và báo rõ khi chưa có', async ({
+  openApp,
+  workspace,
+  server,
+}) => {
+  await fillSample(workspace, server.url);
+  const page = await openApp();
+  await openRequest(page, /Danh sách sách/);
+  await address(page).click();
+  await page.keyboard.press('End');
+  await page.keyboard.type('&t={{$res');
+  await page.getByRole('option', { name: /\$response/ }).click();
+  const dialog = page.getByRole('dialog', { name: 'Lấy từ response của request khác' });
+  await dialog.getByRole('combobox', { name: 'Request' }).click();
+  await page.keyboard.type('dang nhap');
+  await page.keyboard.press('Enter');
+  await expect(dialog.getByText('Request này chưa có response nào.')).toBeVisible();
+  await dialog.getByRole('button', { name: 'Gửi request này' }).click();
+  await dialog.getByRole('button', { name: 'Chọn $.token' }).click();
+  await expect(dialog.getByRole('textbox', { name: 'Lấy phần nào' })).toHaveValue('$.token');
+  await dialog.getByRole('button', { name: 'Chèn' }).click();
+  await expect(address(page)).toHaveValue(
+    /&t=\{\{\$response\('Đăng nhập #\w{8}', '\$\.token'\)\}\}$/,
+  );
+  await page.keyboard.press('Meta+Enter');
+  await expect.poll(() => server.received.at(-1)?.path).toContain('t=abc123');
+  expect(server.received).toHaveLength(2);
+
+  await address(page).fill("{{host}}/books?t={{$response('Thêm sách', '$.id')}}");
+  await page.keyboard.press('Enter');
+  await expect(page.getByText('Request chưa được gửi')).toBeVisible();
+  await expect(page.getByText(/Thêm sách.*chưa/)).toBeVisible();
+  await address(page).fill('{{host}}/books?h={{page | sha');
+  await page.keyboard.press('End');
+  await page.keyboard.type('256');
+  await page.getByRole('option', { name: /^sha256/ }).click();
+  await page.keyboard.press('Enter');
+  await expect
+    .poll(() => server.received.at(-1)?.path)
+    .toContain('h=6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b');
+});

@@ -7,8 +7,9 @@ import { english } from './english';
 import { extract } from './extract';
 import { openVariable } from './open';
 import './questions';
+import { pickResponse } from './response/ResponsePicker';
 
-provideTools({ open: openVariable, extract });
+provideTools({ open: openVariable, extract, pickResponse });
 
 /** Những việc với một biến ở bất cứ ô chữ nào. */
 export const variables: Feature = {

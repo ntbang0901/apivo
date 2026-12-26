@@ -10,7 +10,7 @@ import {
   useState,
 } from 'react';
 import type { VisibleVariable } from '@/engine/api';
-import { useDynamicVariables } from './dynamic';
+import { useDynamicVariables, useVariableFunctions } from './dynamic';
 import { type Flaw, hiddenFlaw } from './flaws';
 import { type FocusedText, fieldBefore, focusText } from './focused';
 import { ItemContext, useRevealText } from './place';
@@ -18,6 +18,7 @@ import { replaceText } from './replaceText';
 import { type Offer, SuggestionRow, Suggestions } from './Suggestions';
 import { type Suggestion, suggestionsAt } from './suggest';
 import { pieceAt, splitTemplate, typingName, variableState } from './template';
+import { variableTools } from './tools';
 import { useSelectionMenu } from './useSelectionMenu';
 import { useVariableCard } from './useVariableCard';
 import styles from './VariableField.module.css';
@@ -99,13 +100,17 @@ export function VariableField({
   const item = useContext(ItemContext);
   const { hover, leave, open: openCard, card } = useVariableCard(() => layer.current, variables);
   const dynamic = useDynamicVariables();
+  const functions = useVariableFunctions();
   const list = useId();
   useImperativeHandle(ref, () => input.current as HTMLTextAreaElement, []);
   useRevealText(place, input);
 
   const found = useMemo(
-    () => (caret === null ? [] : suggestionsAt(value, caret, { variables, dynamic, suggestions })),
-    [caret, value, variables, dynamic, suggestions],
+    () =>
+      caret === null
+        ? []
+        : suggestionsAt(value, caret, { variables, dynamic, functions, suggestions }),
+    [caret, value, variables, dynamic, functions, suggestions],
   );
   const isOffering = caret !== null && !found.length && !typingName(value, caret);
   const rows: readonly Offer[] = isOffering
@@ -113,15 +118,18 @@ export function VariableField({
     : found.map((one) => ({
         key: one.label,
         content: <SuggestionRow {...one} />,
-        run: () => fill(one),
+        run: () => void fill(one),
       }));
   const open = rows.length > 0;
   const current = Math.min(pointed ?? (isOffering ? -1 : 0), rows.length - 1);
   const flaw = given === undefined && !multiline ? hiddenFlaw(value) : given;
   const close = () => setCaret(null);
 
-  const fill = ({ from, to, text }: Suggestion) => {
-    if (input.current) replaceText(input.current, from, to, text);
+  const fill = async ({ from, to, text, select, picker }: Suggestion) => {
+    const chosen = picker ? await variableTools().pickResponse?.() : text;
+    if (!input.current || !chosen) return;
+    replaceText(input.current, from, to, chosen);
+    if (select) input.current.setSelectionRange(from + select[0], from + select[1]);
   };
 
   const pick = ({ run }: Offer) => {

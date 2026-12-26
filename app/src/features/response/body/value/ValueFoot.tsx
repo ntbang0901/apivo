@@ -1,6 +1,7 @@
 import { Ellipsis } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { call } from '@/engine/client';
+import { jsonPath } from '@/features/parts/jsonPath';
 import { formatNumber, t } from '@/i18n';
 import { IconButton } from '@/ui/Button';
 import { copyText } from '@/ui/copy';
@@ -8,7 +9,6 @@ import { Menu, type MenuEntry } from '@/ui/Menu';
 import { Tooltip } from '@/ui/Tooltip';
 import type { Place } from '../text/TextPane';
 import type { Body } from '../useBody';
-import { jsonPath } from './path';
 import styles from './value.module.css';
 
 interface Props {

@@ -7,6 +7,8 @@ import type { FocusedText } from './focused';
 export interface VariableTools {
   /** Cất chữ đang chọn vào một biến rồi dùng biến ở đúng chỗ đó. */
   extract: (field: FocusedText) => unknown;
+  /** Chọn một giá trị trong response của request khác. `null` khi người dùng đổi ý. */
+  pickResponse: () => Promise<string | null>;
   /** Mở nơi khai báo, đúng dòng của biến. */
   open: (scope: string, name: string) => unknown;
   rename: (scope: string, name: string) => unknown;

@@ -49,7 +49,7 @@ import type { EditorSettings, VisibleVariable } from '@/engine/api';
 import { currentWorkspace } from '@/engine/client';
 import { useSettings } from '@/state/settings';
 import styles from './CodeEditor.module.css';
-import { useDynamicVariables } from './dynamic';
+import { useDynamicVariables, useVariableFunctions } from './dynamic';
 import { type FocusedText, fieldBefore, focusText } from './focused';
 import { indentOf } from './indent';
 import { type CodeLanguage, loadLanguage, readyLanguage } from './languages';
@@ -115,6 +115,7 @@ export function CodeEditor(props: Props) {
   latest.current = props;
   const settings = useSettings((state) => state.editor);
   const dynamic = useDynamicVariables();
+  const functions = useVariableFunctions();
   const { variables, completions, extensions } = props;
   const item = useContext(ItemContext);
   const { hover, leave, open: openCard, card } = useVariableCard(() => box.current, variables);
@@ -217,7 +218,7 @@ export function CodeEditor(props: Props) {
   }, [name]);
 
   useLayoutEffect(() => {
-    const sources = [completions, variables && variableCompletion(variables, dynamic)];
+    const sources = [completions, variables && variableCompletion(variables, dynamic, functions)];
     const override = sources.filter((source) => source !== undefined);
     view.current?.dispatch({
       effects: variableSupport.reconfigure([
@@ -225,7 +226,7 @@ export function CodeEditor(props: Props) {
         autocompletion(override.length ? { override, icons: false } : { icons: false }),
       ]),
     });
-  }, [variables, completions, dynamic]);
+  }, [variables, completions, dynamic, functions]);
 
   useLayoutEffect(() => {
     view.current?.dispatch({ effects: extra.reconfigure(extensions ?? []) });

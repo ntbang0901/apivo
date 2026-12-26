@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { jsonPath } from '@/features/parts/jsonPath';
 import { append, checkFor } from './check';
-import { accessor, jsonPath, lastName, soundsSecret } from './path';
+import { accessor, lastName, soundsSecret } from './path';
 
 describe('đường dẫn của giá trị', () => {
   it('viết gọn khi được, thoát ký tự khi cần', () => {

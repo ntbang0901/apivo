@@ -1,7 +1,7 @@
 import type { ViewOf } from '@/engine/api';
 import { call } from '@/engine/client';
+import type { Path } from '@/features/parts/jsonPath';
 import type { Place } from '../text/TextPane';
-import type { Path } from './path';
 
 export interface Value {
   /** `null` khi giá trị do bộ lọc tính ra chứ không có sẵn trong response. */

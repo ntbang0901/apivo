@@ -46,6 +46,29 @@ describe('suggestionsAt', () => {
     expect(token?.detail).toBe('••••••');
   });
 
+  it('sau dấu gạch đứng gợi ý hàm, và bôi chọn phần phải điền', () => {
+    const functions = [
+      { name: 'base64', args: '', about: 'Mã hóa Base64' },
+      { name: 'hmacSha256', args: 'khóa', about: 'Ký' },
+      { name: 'date', args: "'YYYY-MM-DD', 'UTC'?", about: 'Thời điểm' },
+    ];
+    const found = (value: string, caret = value.length) =>
+      suggestionsAt(value, caret, { ...sources, functions });
+    const apply = (value: string, index = 0, caret = value.length) => {
+      const one = found(value, caret)[index];
+      return one && value.slice(0, one.from) + one.text + value.slice(one.to);
+    };
+    expect(apply('{{token | ba')).toBe('{{token | base64}}');
+    expect(apply('x={{token|}}&y', 0, 10)).toBe('x={{token| base64}}&y');
+    const [hmac] = found('{{a | hm');
+    expect(hmac?.text.slice(...(hmac.select ?? [0, 0]))).toBe('khóa');
+    expect(found('{{a | da')[0]?.text).toBe(" date('YYYY-MM-DD')}}");
+    expect(found('{{?Kho|HN|')).toEqual([]);
+    expect(found('{{?Kho | ')).toHaveLength(3);
+    expect(found('{{')).toHaveLength(7);
+    expect(found('{{$res')[0]?.picker).toBe('response');
+  });
+
   it('gợi ý cho cả ô, ví dụ tên header', () => {
     const list = { ...sources, suggestions: ['Accept', 'Content-Type', 'X-Content'] };
     const found = (value: string) => suggestionsAt(value, value.length, list);

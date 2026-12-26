@@ -1,19 +1,4 @@
-export type Path = (string | number)[];
-
-const NAME = /^[\p{L}_][\p{L}\p{N}_]*$/u;
-const quoted = (name: string) =>
-  `'${name.replace(/[\\']/g, '\\$&').replace(/\n/g, '\\n').replace(/\r/g, '\\r').replace(/\t/g, '\\t')}'`;
-
-const steps = (path: Path) =>
-  path
-    .map((part) => {
-      if (typeof part === 'number') return `[${part}]`;
-      return NAME.test(part) ? `.${part}` : `[${quoted(part)}]`;
-    })
-    .join('');
-
-/** Dạng `$.items[3].price`, dán được vào ô lọc. */
-export const jsonPath = (path: Path): string => `$${steps(path)}`;
+import { type Path, steps } from '@/features/parts/jsonPath';
 
 /** Đoạn JavaScript đọc giá trị đó trong script sau response. */
 export const accessor = (path: Path): string => `pm.response.json()${steps(path)}`;

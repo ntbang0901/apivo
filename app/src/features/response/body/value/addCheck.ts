@@ -1,8 +1,8 @@
+import type { Path } from '@/features/parts/jsonPath';
 import { t } from '@/i18n';
 import { docOf, editDoc } from '@/state/docs';
 import { toast } from '@/ui/toast';
 import { append, checkFor } from './check';
-import type { Path } from './path';
 
 /** Thêm một bước kiểm tra vào script sau response của request. */
 export function addCheck(id: string, path: Path, raw: string): void {

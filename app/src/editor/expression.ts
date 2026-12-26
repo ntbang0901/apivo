@@ -115,6 +115,18 @@ function split(text: string, separator: '|' | ','): string[] {
   return [...parts, text.slice(start)];
 }
 
+/** Chỗ của dấu `|` cuối cùng tách các hàm. `-1` khi chưa có dấu nào. */
+export function lastPipe(text: string): number {
+  const parts = split(text, '|');
+  return parts.length < 2 ? -1 : text.length - (parts.at(-1)?.length ?? 0) - 1;
+}
+
+/** Viết một chữ thành tham số có dấu nháy của hàm. */
+export function quoteArgument(text: string): string {
+  const quote = text.includes("'") && !text.includes('"') ? '"' : "'";
+  return quote + text.replaceAll('\\', '\\\\').replaceAll(quote, `\\${quote}`) + quote;
+}
+
 /** Tên request như người dùng đặt, bỏ phần ID mà bộ chọn thêm vào để đổi tên không làm hỏng. */
 export const plainName = (request: string): string => request.replace(/ #[\w-]{6,}$/, '');
 
