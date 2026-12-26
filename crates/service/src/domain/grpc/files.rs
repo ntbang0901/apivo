@@ -1,6 +1,10 @@
 //! Chép file định nghĩa người dùng chọn hay thả vào thư mục `proto` của workspace.
 
-use std::{collections::BTreeMap, fs, path::Path};
+use std::{
+    collections::BTreeMap,
+    fs,
+    path::{Path, PathBuf},
+};
 
 use base64::{Engine, engine::general_purpose::STANDARD};
 use serde::{Deserialize, Serialize};
@@ -11,6 +15,7 @@ use crate::{ApiError, ctx::Ctx};
 const FOLDER: &str = "proto";
 /// Một file định nghĩa lớn hơn thế này là chọn nhầm.
 const MOST_BYTES: usize = 16 << 20;
+const MOST_FILES: usize = 2000;
 
 #[derive(Deserialize, TS)]
 #[ts(rename = "GrpcNewFile")]
@@ -24,7 +29,10 @@ pub(super) struct NewFile {
 #[derive(Deserialize, TS)]
 #[ts(optional_fields, rename = "GrpcAddParams")]
 pub(super) struct Params {
-    files: Vec<NewFile>,
+    /// Những file được kéo thả vào, kèm nội dung.
+    files: Option<Vec<NewFile>>,
+    /// File hoặc thư mục được chọn bằng hộp thoại.
+    paths: Option<Vec<String>>,
     /// Các file đang thiếu khi biên dịch: chỉ chép phần thư mục chứa chúng và thành đường import.
     missing: Option<Vec<String>>,
     /// Người dùng đã đồng ý ghi đè.
@@ -59,13 +67,60 @@ pub(super) async fn add(ctx: Ctx, params: Params) -> Result<Added, ApiError> {
     tokio::task::spawn_blocking(work).await?
 }
 
+/// Đọc những gì được chọn, đặt tên tính từ thư mục được chọn.
+fn pick(paths: &[String]) -> Result<Vec<(String, Vec<u8>)>, ApiError> {
+    let unreadable = |path: &Path, error: std::io::Error| {
+        ApiError::refused(format!("không đọc được {}: {error}", path.display()))
+    };
+    let mut queue: Vec<(PathBuf, String)> = vec![];
+    for path in paths {
+        let path = PathBuf::from(path);
+        let name = path.file_name().unwrap_or_default();
+        queue.push((path.clone(), name.to_string_lossy().into_owned()));
+    }
+    let mut found = vec![];
+    let mut seen = 0;
+    while let Some((path, name)) = queue.pop() {
+        seen += 1;
+        if seen > MOST_FILES {
+            return Err(ApiError::invalid(format!(
+                "thư mục có hơn {MOST_FILES} mục, hãy chọn thư mục hẹp hơn"
+            )));
+        }
+        if path.is_dir() {
+            for entry in fs::read_dir(&path).map_err(|error| unreadable(&path, error))? {
+                let entry = entry.map_err(|error| unreadable(&path, error))?;
+                let child = entry.file_name().to_string_lossy().into_owned();
+                if !child.starts_with('.') && child != "node_modules" {
+                    queue.push((entry.path(), format!("{name}/{child}")));
+                }
+            }
+        } else if is_definition(&name) {
+            let size = fs::metadata(&path).map_err(|error| unreadable(&path, error))?;
+            if size.len() > MOST_BYTES as u64 {
+                return Err(too_big(&name));
+            }
+            let content = fs::read(&path).map_err(|error| unreadable(&path, error))?;
+            found.push((name, content));
+        }
+    }
+    Ok(found)
+}
+
+fn is_definition(path: &str) -> bool {
+    [".proto", ".protoset", ".pb"]
+        .iter()
+        .any(|end| path.ends_with(end))
+}
+
+fn too_big(path: &str) -> ApiError {
+    ApiError::invalid(format!("{path} lớn hơn 16 MB"))
+}
+
 /// Đường dẫn an toàn để ghi vào trong `proto`. `None` là file không liên quan.
 fn clean(path: &str) -> Result<Option<String>, ApiError> {
     let path = path.replace('\\', "/");
-    let is_definition = [".proto", ".protoset", ".pb"]
-        .iter()
-        .any(|end| path.ends_with(end));
-    if !is_definition {
+    if !is_definition(&path) {
         return Ok(None);
     }
     let odd = |part: &str| matches!(part, "" | "." | "..") || part.contains(':');
@@ -77,7 +132,7 @@ fn clean(path: &str) -> Result<Option<String>, ApiError> {
     Ok(Some(path))
 }
 
-fn read(files: Vec<NewFile>) -> Result<BTreeMap<String, Vec<u8>>, ApiError> {
+fn read(files: Vec<NewFile>, paths: &[String]) -> Result<BTreeMap<String, Vec<u8>>, ApiError> {
     let mut found = BTreeMap::new();
     for file in files {
         let Some(path) = clean(&file.path)? else {
@@ -87,9 +142,14 @@ fn read(files: Vec<NewFile>) -> Result<BTreeMap<String, Vec<u8>>, ApiError> {
             .decode(&file.content)
             .map_err(|_| ApiError::invalid(format!("không đọc được nội dung của {path}")))?;
         if content.len() > MOST_BYTES {
-            return Err(ApiError::invalid(format!("{path} lớn hơn 16 MB")));
+            return Err(too_big(&path));
         }
         found.insert(path, content);
+    }
+    for (name, content) in pick(paths)? {
+        if let Some(path) = clean(&name)? {
+            found.insert(path, content);
+        }
     }
     if found.is_empty() {
         return Err(ApiError::invalid(
@@ -108,7 +168,8 @@ fn root_of<'a>(files: &'a BTreeMap<String, Vec<u8>>, missing: &str) -> Option<&'
 }
 
 fn copy(root: &Path, params: Params) -> Result<Added, ApiError> {
-    let mut files = read(params.files)?;
+    let chosen = params.paths.unwrap_or_default();
+    let mut files = read(params.files.unwrap_or_default(), &chosen)?;
     let mut added = Added::default();
     match params.missing {
         Some(missing) => {

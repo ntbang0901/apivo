@@ -280,6 +280,15 @@ async fn files_are_copied_missing_imports_are_named_and_edits_are_seen() {
     overwrite["overwrite"] = json!(true);
     bench.call("grpc.add", overwrite).await;
     assert!(!fs::read_to_string(&file).unwrap().contains("rpc Again("));
+    let picked = tempfile::tempdir().unwrap();
+    fs::create_dir_all(picked.path().join("api/.git")).unwrap();
+    fs::write(picked.path().join("api/x.proto"), "syntax = \"proto3\";").unwrap();
+    fs::write(picked.path().join("api/.git/y.proto"), "").unwrap();
+    let paths = json!({ "paths": [picked.path().join("api")], "overwrite": true });
+    let added = bench.call("grpc.add", paths).await;
+    assert_eq!(added["files"], json!(["proto/api"]));
+    assert!(bench.root().join("proto/api/x.proto").exists());
+    assert!(!bench.root().join("proto/api/.git").exists());
     let escape = upload(&[("../../x.proto", "")]);
     assert_eq!(
         bench.fails("grpc.add", escape).await.message,

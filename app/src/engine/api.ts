@@ -982,7 +982,15 @@ export type GitFacts = { "state": "outside" } | { "state": "unknown" } | { "stat
  */
 export type GroupGrpc = { definition: GrpcDefinition | null, };
 
-export type GrpcAddParams = { files: Array<GrpcNewFile>, 
+export type GrpcAddParams = { 
+/**
+ * Những file được kéo thả vào, kèm nội dung.
+ */
+files?: Array<GrpcNewFile>, 
+/**
+ * File hoặc thư mục được chọn bằng hộp thoại.
+ */
+paths?: Array<string>, 
 /**
  * Các file đang thiếu khi biên dịch: chỉ chép phần thư mục chứa chúng và thành đường import.
  */
