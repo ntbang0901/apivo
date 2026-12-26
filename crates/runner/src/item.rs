@@ -1,11 +1,12 @@
 use std::{
+    cell::RefCell,
     mem,
     sync::Arc,
     time::{Instant, SystemTime},
 };
 
 use s1post_auth::Signer;
-use s1post_core::{Request, Scopes, WireUrl};
+use s1post_core::{Headers, Request, Scopes, WireUrl};
 use s1post_model::RequestDef;
 use s1post_script::{
     Context, CookieView, NextRequest, Outcome, Phase, ResponseView, Script, TestStatus, Visualizer,
@@ -21,9 +22,10 @@ use crate::{
     },
     host::ScriptHost,
     plan::{Step, StepScript},
-    session::Session,
+    session::{Sealed, Session},
     settings::RequestSettings,
-    variables::{Variables, missing_in_use},
+    variables::{Asked, Variables, missing_in_use},
+    vault::{Carried, Taken, VAULT_PREFIX, carried},
     view,
 };
 
@@ -131,6 +133,8 @@ struct Built {
     def: RequestDef,
     draft: Draft,
     signer: Option<Signer>,
+    /// Những mục trong két đang nằm trong request, và nằm ở đâu.
+    carried: Vec<Carried>,
 }
 
 impl Work<'_> {
@@ -148,7 +152,7 @@ impl Work<'_> {
             return ItemOutcome::Skipped;
         }
         let settings = self.session.request_settings(&self.step.settings);
-        match self.build(&original, &settings) {
+        match self.build(&original, &settings).await {
             Ok(built) => self.send(built, settings).await,
             Err(reason) => {
                 self.test_without_response(vec![]).await;
@@ -157,13 +161,17 @@ impl Work<'_> {
         }
     }
 
-    fn build(&mut self, original: &Value, settings: &RequestSettings) -> Result<Built, String> {
+    async fn build(
+        &mut self,
+        original: &Value,
+        settings: &RequestSettings,
+    ) -> Result<Built, String> {
         let mut def = self.edited_request(original)?;
         let inherits_auth = def.auth.is_none();
         if inherits_auth {
             def.auth.clone_from(&self.step.inherited_auth);
         }
-        let def = self.resolve(&def, settings)?;
+        let (def, carried) = self.resolve(&def, settings).await?;
         let files = &self.session.tools.config.files;
         let mut draft = Draft::new(&def, settings, files).map_err(|error| error.to_string())?;
         mem::take(&mut draft.notes)
@@ -180,7 +188,12 @@ impl Work<'_> {
             let known = self.session.logins.at(&self.step.auth_owner, origin);
             signer = signer.map(|signer| signer.sharing(&known));
         }
-        Ok(Built { def, draft, signer })
+        Ok(Built {
+            def,
+            draft,
+            signer,
+            carried,
+        })
     }
 
     async fn send(&mut self, built: Built, settings: RequestSettings) -> ItemOutcome {
@@ -188,11 +201,14 @@ impl Work<'_> {
             def,
             draft,
             mut signer,
+            carried,
         } = built;
         if self.session.preview {
-            let (request, problem) = self.session.seal(&draft, signer.as_mut());
+            let Sealed {
+                request, problem, ..
+            } = self.session.seal(&draft, signer.as_mut());
             problem.into_iter().for_each(|text| self.warn(text));
-            self.request = view::request(&def, Some((&request.url, &request.headers)));
+            self.show(&def, Some((&request.url, &request.headers)));
             return ItemOutcome::Preview {
                 request: Box::new(request),
                 unsigned: Box::new(def),
@@ -201,12 +217,19 @@ impl Work<'_> {
         let info = &self.step.info;
         let sent = self
             .session
-            .deliver(&draft, signer, settings.send, info, self.turn.source())
+            .deliver(
+                &draft,
+                signer,
+                settings.send,
+                info,
+                self.turn.source(),
+                &carried,
+            )
             .await;
         let first = hops(&sent)
             .first()
             .map(|hop| (&hop.request.url, &hop.request.headers));
-        self.request = view::request(&def, first);
+        self.show(&def, first);
         match sent {
             Ok(exchange) => {
                 let cookies = self.cookies(&exchange.last().request.url);
@@ -241,7 +264,7 @@ impl Work<'_> {
         let step = self.step;
         for script in step.scripts.iter().filter(|script| script.phase == phase) {
             let context = self.context(script, response.clone(), cookies.clone());
-            let host = Arc::new(ScriptHost::new(self.session, &step.info, phase, self.turn));
+            let host = Arc::new(ScriptHost::new(self.session, &step.info, script, self.turn));
             let outcome = self
                 .session
                 .scripts
@@ -353,31 +376,73 @@ impl Work<'_> {
             .map_err(|error| format!("script sửa request thành dạng không đọc được: {error}"))
     }
 
-    fn resolve(
+    async fn resolve(
         &mut self,
         def: &RequestDef,
         settings: &RequestSettings,
-    ) -> Result<RequestDef, String> {
-        let variables = Variables {
-            scopes: &self.scopes,
-            environment: &self.session.tools.config.environment,
-        };
-        let mut missing = vec![];
-        let mut resolved = def.resolve(&variables, &mut missing);
-        let sends_body = sends_body(&resolved.method, settings);
-        if sends_body {
-            strip_json_comments(&mut resolved);
+    ) -> Result<(RequestDef, Vec<Carried>), String> {
+        let mut taken = Taken::new();
+        loop {
+            let variables = Variables {
+                scopes: &self.scopes,
+                environment: &self.session.tools.config.environment,
+                vault: self.session.vault.as_ref().map(|_| Asked {
+                    taken: &taken,
+                    wanted: RefCell::default(),
+                }),
+            };
+            let mut missing = vec![];
+            let mut resolved = def.resolve(&variables, &mut missing);
+            let sends_body = sends_body(&resolved.method, settings);
+            if sends_body {
+                strip_json_comments(&mut resolved);
+            }
+            let missing = missing_in_use(&resolved, sends_body, missing);
+            let wanted = variables.vault.as_ref().map(|asked| asked.wanted.take());
+            // Mục chỉ nằm ở chỗ không gửi đi thì không hỏi, để khỏi bắt mở khóa vô ích.
+            let mut wanted = wanted.unwrap_or_default();
+            wanted.retain(|name| {
+                missing
+                    .iter()
+                    .any(|used| used.strip_prefix(VAULT_PREFIX) == Some(name))
+            });
+            if wanted.is_empty() {
+                let carried = carried(def, &variables, &taken);
+                self.show(&resolved, None);
+                self.refuse_missing(&missing)?;
+                return Ok((resolved, carried));
+            }
+            for name in wanted {
+                let secret = self.session.secret(&name).await?;
+                taken.insert(name, secret);
+            }
         }
-        self.request = view::request(&resolved, None);
-        let missing = missing_in_use(&resolved, sends_body, missing);
-        if !missing.is_empty() {
-            let text = format!("biến chưa khai báo: {}", missing.join(", "));
+    }
+
+    fn refuse_missing(&self, missing: &[String]) -> Result<(), String> {
+        let (items, names): (Vec<&str>, Vec<&str>) = missing
+            .iter()
+            .map(String::as_str)
+            .partition(|name| self.session.vault.is_some() && name.starts_with(VAULT_PREFIX));
+        for (names, about) in [
+            (names, "biến chưa khai báo"),
+            (items, "két không có mục dùng được cho"),
+        ] {
+            if names.is_empty() {
+                continue;
+            }
+            let text = format!("{about}: {}", names.join(", "));
             if self.session.require_variables {
                 return Err(text);
             }
             self.warn(text);
         }
-        Ok(resolved)
+        Ok(())
+    }
+
+    /// Request như script sau và báo cáo sẽ thấy.
+    fn show(&mut self, def: &RequestDef, sent: Option<(&WireUrl, &Headers)>) {
+        self.request = self.session.released.masked(view::request(def, sent));
     }
 
     fn cookies(&self, url: &WireUrl) -> Vec<CookieView> {

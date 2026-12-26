@@ -1,4 +1,5 @@
 use std::{
+    pin::pin,
     sync::{Arc, Mutex, PoisonError, atomic::AtomicBool, mpsc},
     time::{Duration, Instant},
 };
@@ -7,7 +8,7 @@ use tokio::{runtime::Handle, sync::oneshot};
 
 use crate::{
     EngineConfig, Host, Outcome, Script, ScriptError,
-    control::Control,
+    control::{Control, Rest},
     run,
     worker::{Job, Message, Unusable, Worker},
 };
@@ -65,6 +66,7 @@ impl Engine {
             config: Arc::clone(&self.config),
             idle_limit: self.idle_limit,
             worker: Mutex::default(),
+            rest: Arc::default(),
         }
     }
 
@@ -82,6 +84,16 @@ pub struct Environment {
     config: Arc<EngineConfig>,
     idle_limit: Duration,
     worker: Mutex<Option<Worker>>,
+    rest: Arc<Rest>,
+}
+
+/// Còn giữ thì thời hạn của mọi script trong môi trường đứng yên. Xem [`Environment::hold`].
+pub struct Hold(Arc<Rest>);
+
+impl Drop for Hold {
+    fn drop(&mut self) {
+        self.0.end();
+    }
 }
 
 impl Environment {
@@ -101,6 +113,12 @@ impl Environment {
         run::broken(&script, Instant::now(), error)
     }
 
+    /// Script đang chờ người dùng trả lời, nên thời gian đó không tính là script chạy lâu.
+    pub fn hold(&self) -> Hold {
+        self.rest.begin();
+        Hold(Arc::clone(&self.rest))
+    }
+
     /// `Err` khi môi trường đang có đã hỏng từ trước nên script chưa chạy.
     async fn attempt(
         &self,
@@ -115,7 +133,7 @@ impl Environment {
                 return Ok(run::broken(script, started, run::engine_error(&text)));
             }
         };
-        let control = Arc::new(Control::default());
+        let control = Arc::new(Control::new(Arc::clone(&self.rest)));
         let _guard = StopOnDrop {
             control: Arc::clone(&control),
             sender: worker.sender.clone(),
@@ -132,7 +150,7 @@ impl Environment {
         };
         // Luồng đã mất thì `finished` cũng mất theo, và lỗi hiện ra ở dưới.
         let _ = worker.sender.send(Message::Start(Box::new(job)));
-        let problem = match within(longest, outcome).await {
+        let problem = match within(longest, &self.rest, outcome).await {
             Some(Ok(result)) => return result,
             Some(Err(_)) => run::engine_error("luồng chạy script bị hỏng"),
             None => {
@@ -163,10 +181,26 @@ impl Environment {
 }
 
 /// `None` khi quá giờ.
-async fn within<T>(limit: Option<Duration>, work: impl Future<Output = T>) -> Option<T> {
-    match limit {
-        Some(limit) => tokio::time::timeout(limit, work).await.ok(),
-        None => Some(work.await),
+async fn within<T>(
+    limit: Option<Duration>,
+    rest: &Rest,
+    work: impl Future<Output = T>,
+) -> Option<T> {
+    let Some(limit) = limit else {
+        return Some(work.await);
+    };
+    let mut work = pin!(work);
+    let (started, rested) = (Instant::now(), rest.total());
+    loop {
+        let left = limit
+            .saturating_add(rest.total().saturating_sub(rested))
+            .saturating_sub(started.elapsed());
+        if left.is_zero() {
+            return None;
+        }
+        if let Ok(result) = tokio::time::timeout(left, work.as_mut()).await {
+            return Some(result);
+        }
     }
 }
 

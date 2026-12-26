@@ -5,7 +5,7 @@ use s1post_core::Scope;
 use s1post_http::ClientConfig;
 use s1post_model::Settings;
 
-use crate::{files::FileAccess, plan::Selection};
+use crate::{files::FileAccess, plan::Selection, vault::Vault};
 
 /// Phần dựng một lần rồi dùng cho nhiều lần chạy.
 pub struct RunnerConfig {
@@ -76,6 +76,8 @@ pub struct RunOptions {
     pub retry: Option<Retry>,
     /// Dựng và ký request nhưng không gửi gì, kể cả từ script.
     pub preview: bool,
+    /// Nơi lấy `{{vault:tên}}` và `pm.vault`. `None` là không có két.
+    pub vault: Option<Arc<dyn Vault>>,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]

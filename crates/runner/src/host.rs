@@ -16,8 +16,9 @@ use crate::{
     event::{Event, ItemOutcome, Reveal, ScriptFailure, SendFailure, Source, TestReport},
     item::{Finished, Turn},
     node_error,
-    plan::{ItemInfo, find_next},
+    plan::{ItemInfo, StepScript, find_next},
     session::Session,
+    vault::VaultAsker,
     view,
 };
 
@@ -31,6 +32,8 @@ pub(crate) struct ScriptHost {
     session: Arc<Session>,
     item: Arc<ItemInfo>,
     phase: Phase,
+    owner: String,
+    source: Arc<str>,
     turn: Turn,
     done: Mutex<Done>,
 }
@@ -46,11 +49,18 @@ pub(crate) struct Done {
 }
 
 impl ScriptHost {
-    pub fn new(session: &Arc<Session>, item: &Arc<ItemInfo>, phase: Phase, turn: Turn) -> Self {
+    pub fn new(
+        session: &Arc<Session>,
+        item: &Arc<ItemInfo>,
+        script: &StepScript,
+        turn: Turn,
+    ) -> Self {
         Self {
             session: session.clone(),
             item: item.clone(),
-            phase,
+            phase: script.phase,
+            owner: script.owner.clone(),
+            source: script.source.clone(),
             turn,
             done: Mutex::default(),
         }
@@ -167,7 +177,14 @@ impl Host for ScriptHost {
             });
         let sent = self
             .session
-            .deliver(&draft, signer, settings.send, &self.item, Source::Script)
+            .deliver(
+                &draft,
+                signer,
+                settings.send,
+                &self.item,
+                Source::Script,
+                &[],
+            )
             .await;
         match sent {
             Ok(exchange) => Ok(self.reply(&exchange)),
@@ -234,8 +251,30 @@ impl Host for ScriptHost {
         Ok(found.into_iter().map(view::cookie).collect())
     }
 
-    async fn vault(&self, _call: VaultCall) -> Result<Option<String>, HostError> {
-        Err(plain("pm.vault chưa dùng được khi chạy bằng dòng lệnh"))
+    async fn vault(&self, call: VaultCall) -> Result<Option<String>, HostError> {
+        if self.session.preview {
+            return Err(plain("đang xem trước nên script không dùng được két"));
+        }
+        let Some(vault) = &self.session.vault else {
+            return Err(plain("pm.vault chưa dùng được khi chạy bằng dòng lệnh"));
+        };
+        if let VaultCall::Set { value, .. } = &call {
+            self.session.listener.reveal(Reveal::Secret(value));
+        }
+        let is_read = matches!(call, VaultCall::Get { .. });
+        let asker = VaultAsker {
+            item: self.item.clone(),
+            phase: self.phase,
+            owner: self.owner.clone(),
+            source: self.source.clone(),
+        };
+        let _hold = self.session.scripts.hold();
+        let secret = vault.script(&asker, call).await.map_err(plain)?;
+        // Giá trị vừa đặt cũng phải canh, vì script vẫn đang cầm nó.
+        if let Some(secret) = &secret {
+            self.session.release(secret);
+        }
+        Ok(secret.filter(|_| is_read).map(|secret| secret.value))
     }
 }
 

@@ -89,6 +89,8 @@ impl Runner {
             stop_on_failure: options.stop_on_failure,
             stop_on_error: options.stop_on_error,
             preview: options.preview,
+            vault: options.vault,
+            released: Arc::default(),
             listener,
             reminders: Reminders::default(),
             logins: Logins::default(),

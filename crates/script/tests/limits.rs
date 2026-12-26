@@ -500,6 +500,24 @@ async fn work_started_before_skipping_is_waited_for_until_the_timeout() {
 }
 
 #[tokio::test]
+async fn time_spent_waiting_for_the_user_is_not_counted() {
+    let engine = engine();
+    let environment = engine.environment();
+    let host = Arc::new(SlowHost::new(Some(Duration::from_millis(900))));
+    let source = "pm.sendRequest('http://a/', () => pm.test('xong', () => {}));";
+    let asking = async {
+        let _hold = environment.hold();
+        tokio::time::sleep(Duration::from_millis(800)).await;
+    };
+    let (outcome, ()) = tokio::join!(environment.run(short(source), host), asking);
+    assert_eq!(error_of(&outcome), "");
+    assert_eq!(outcome.tests.len(), 1);
+    // Trả lời xong thì thời hạn lại chạy tiếp.
+    let host = Arc::new(SlowHost::new(None));
+    assert_timed_out(&environment.run(short(source), host).await);
+}
+
+#[tokio::test]
 async fn dropping_the_future_stops_the_script() {
     for source in [
         "console.log('chạy'); for (;;);",

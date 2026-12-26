@@ -23,6 +23,7 @@ mod run;
 mod session;
 mod settings;
 mod variables;
+mod vault;
 mod view;
 
 pub use content_type::content_type;
@@ -35,4 +36,5 @@ pub use options::{AwsSource, Limits, Retry, RunOptions, RunnerConfig};
 pub use plan::{ItemInfo, PlanError, Selection, count_requests, items};
 pub use redact::{MASK, Redactor};
 pub use run::{RunEnd, RunOutcome, Runner, RunnerError};
+pub use vault::{HostRule, VAULT_PREFIX, Vault, VaultAsker, VaultSecret, allows};
 pub use view::{reason_phrase, status_text};

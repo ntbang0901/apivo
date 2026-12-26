@@ -2,6 +2,8 @@ use std::{fmt, io, path::PathBuf, time::Duration};
 
 use s1post_core::Hop;
 
+use crate::Barred;
+
 #[derive(Debug, thiserror::Error)]
 pub enum HttpError {
     #[error("không tìm thấy địa chỉ của {host}: {reason}")]
@@ -25,6 +27,8 @@ pub enum HttpError {
     BodyTooLarge { limit: u64 },
     #[error("header của response lớn hơn giới hạn {}", size(*limit as u64))]
     HeadersTooLarge { limit: usize },
+    #[error("{}", barred(.0))]
+    Barred(Barred),
     #[error("request không gửi được: {0}")]
     InvalidRequest(String),
     #[error("không đọc được {path}: {}", explain(source))]
@@ -52,12 +56,29 @@ impl HttpError {
             Self::Closed => "ECONNRESET",
             Self::BodyTooLarge { .. } => "ERR_BODY_TOO_LARGE",
             Self::HeadersTooLarge { .. } => "HPE_HEADER_OVERFLOW",
+            Self::Barred(_) => "ERR_SECRET_BARRED",
             Self::InvalidRequest(reason) => tagged_code(reason).unwrap_or("ERR_INVALID_ARG_VALUE"),
         }
     }
 
     pub(crate) fn protocol(reason: &str, code: &str) -> Self {
         Self::Protocol(tagged(reason, code))
+    }
+}
+
+fn barred(
+    Barred {
+        secret,
+        host,
+        redirected,
+    }: &Barred,
+) -> String {
+    if *redirected {
+        format!(
+            "server chuyển hướng sang {host}, nơi \"{secret}\" trong két không được phép tới, nên dừng ở đây"
+        )
+    } else {
+        format!("\"{secret}\" trong két không được phép gửi tới {host}, nên request chưa được gửi")
     }
 }
 

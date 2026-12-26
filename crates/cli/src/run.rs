@@ -124,6 +124,7 @@ pub async fn run(args: RunArgs, offset: UtcOffset) -> Result<u8> {
             require_variables: args.variables.require_variables,
             retry: network::retry(&args.network, false),
             preview: args.network.dry_run,
+            vault: None,
         };
         let started_at = SystemTime::now();
         let timer = Instant::now();

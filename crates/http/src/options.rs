@@ -1,7 +1,7 @@
 use std::{sync::Arc, time::Duration};
 
 use bytes::Bytes;
-use s1post_core::Headers;
+use s1post_core::{Headers, Request};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum VersionChoice {
@@ -68,6 +68,7 @@ pub struct SendOptions {
     pub header_order: Vec<String>,
     pub connection: ConnectionUse,
     pub observer: Option<Arc<dyn Observer>>,
+    pub guard: Option<Arc<dyn Guard>>,
 }
 
 impl Default for SendOptions {
@@ -92,6 +93,7 @@ impl Default for SendOptions {
             header_order: vec![],
             connection: ConnectionUse::Shared,
             observer: None,
+            guard: None,
         }
     }
 }
@@ -102,6 +104,23 @@ impl SendOptions {
         let hidden = |other: &String| other.eq_ignore_ascii_case(name);
         self.hidden_headers.iter().any(hidden)
     }
+}
+
+/// Người gác cửa: được hỏi trước mỗi lượt đi ra mạng, kể cả lượt do redirect.
+pub trait Guard: Send + Sync {
+    /// Bỏ khỏi `request` những phần không được tới máy trong URL của nó, rồi trả về lời báo. Phần
+    /// không bỏ được thì từ chối cả lượt. `redirected` là máy trước bảo đi tới đây, không phải người
+    /// dùng.
+    fn check(&self, request: &mut Request, redirected: bool) -> Result<Option<String>, Barred>;
+}
+
+/// Bí mật này không được phép tới máy đó.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Barred {
+    pub secret: String,
+    /// Tên máy, kèm cổng khi URL có ghi.
+    pub host: String,
+    pub redirected: bool,
 }
 
 /// Nhận tin trong lúc gửi, để hiện dần response dài hoặc luồng SSE.

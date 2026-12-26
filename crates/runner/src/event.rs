@@ -26,6 +26,8 @@ pub enum Reveal<'a> {
     Variable(&'a Variable),
     /// Thông tin đăng nhập đã thay biến.
     Login(&'a Auth),
+    /// Giá trị vừa lấy ra khỏi két.
+    Secret(&'a str),
 }
 
 #[derive(Clone, Debug)]

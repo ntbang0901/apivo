@@ -6,6 +6,10 @@ use std::{
     ops::{Bound, Range},
 };
 
+use base64::{
+    Engine,
+    engine::general_purpose::{STANDARD_NO_PAD, URL_SAFE_NO_PAD},
+};
 use percent_encoding::{NON_ALPHANUMERIC, utf8_percent_encode};
 use serde_json::Value;
 
@@ -14,6 +18,9 @@ use super::{
     fields::{MASKED, Spots},
     fragments::Fragments,
 };
+
+/// Ngắn hơn thì trùng với đoạn base64 bất kỳ quá dễ.
+const SHORTEST_BASE64: usize = 6;
 
 /// Số byte dùng để loại nhanh những vị trí chắc chắn không phải bí mật.
 const HEAD: usize = 4;
@@ -76,6 +83,23 @@ impl Known {
         }
         self.exact.add(plain.clone());
         self.plain.add(plain);
+    }
+
+    /// Nhớ thêm dạng base64, kể cả khi bí mật nằm giữa một chữ dài hơn như `tên:mật-khẩu`. Lúc đó nó
+    /// rơi vào một trong ba cách xếp byte, và chỉ những ký tự do riêng nó quyết định là so được.
+    pub fn add_base64(&mut self, secret: &str) {
+        for before in 0..3 {
+            let mut bytes = vec![0; before];
+            bytes.extend(secret.as_bytes());
+            let from = (before * 8).div_ceil(6);
+            let to = bytes.len() * 8 / 6;
+            for engine in [STANDARD_NO_PAD, URL_SAFE_NO_PAD] {
+                let text = engine.encode(&bytes);
+                if to >= from + SHORTEST_BASE64 {
+                    self.exact.add(text[from..to].into());
+                }
+            }
+        }
     }
 
     pub fn is(&self, text: &str) -> bool {
@@ -343,6 +367,24 @@ mod tests {
             find(&secrets, "abcdefgh abcdefg abcdx abc abce"),
             ["abcdefgh", "abcd", "abcd", "abce"]
         );
+    }
+
+    #[test]
+    fn a_secret_is_found_inside_base64() {
+        for secret in ["mật-khẩu-1", "s3cr3t>>?", "abcdef"] {
+            let mut known = Known::default();
+            known.add_base64(secret);
+            for before in ["", "a", "an", "an:", "người dùng:"] {
+                for after in ["", "x", "\n"] {
+                    let plain = format!("{before}{secret}{after}");
+                    for engine in [STANDARD_NO_PAD, URL_SAFE_NO_PAD] {
+                        let text = engine.encode(&plain);
+                        assert_eq!(known.spots(&text).len(), 1, "{plain:?}");
+                    }
+                }
+            }
+            assert!(known.spots("SGVsbG8gd29ybGQ=").is_empty());
+        }
     }
 
     #[test]
