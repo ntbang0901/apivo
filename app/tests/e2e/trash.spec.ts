@@ -97,7 +97,8 @@ test('lấy lại một thứ đã xóa chỉ bằng bàn phím', async ({ openA
   await expect(page.getByRole('listbox', { name: 'Thùng rác' })).toBeFocused();
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Shift+F10');
-  await expect(page.getByRole('menu')).toBeVisible();
+  // Menu hiện ra trước khi nhận phím, bấm sớm thì mũi tên rơi vào danh sách phía sau.
+  await expect(page.getByRole('menu')).toBeFocused();
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
   await expect(page.getByText('Đã khôi phục “Đăng nhập”')).toBeVisible();

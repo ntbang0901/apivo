@@ -124,6 +124,17 @@ where
 /// Gửi như app sẽ làm: ký một bản sao, gửi, xem response, tới khi xong. Trả về mã trạng thái
 /// cuối và số lần đã gửi.
 async fn run(client: &Client, auth: &Auth, original: &Request, pin: u64) -> (u16, usize) {
+    run_pausing(client, auth, original, pin, Duration::ZERO).await
+}
+
+/// Nghỉ `pause` trước mỗi lần gửi tiếp theo.
+async fn run_pausing(
+    client: &Client,
+    auth: &Auth,
+    original: &Request,
+    pin: u64,
+    pause: Duration,
+) -> (u16, usize) {
     static NONCE: AtomicU64 = AtomicU64::new(0);
     let nonce = |length: usize| {
         let next = NONCE.fetch_add(1, Ordering::Relaxed);
@@ -150,6 +161,7 @@ async fn run(client: &Client, auth: &Auth, original: &Request, pin: u64) -> (u16
         if signer.review(&request, response).unwrap() == Verdict::Done {
             return (response.status, turn);
         }
+        tokio::time::sleep(pause).await;
     }
     panic!("ký lại mãi không dừng");
 }
@@ -345,7 +357,11 @@ async fn ntlm_ends_cleanly_when_the_server_hangs_up() {
     ] {
         let server = ntlm_server(drops).await;
         let original = ntlm_request(&server);
-        let result = run(&client(), &login("ntlm", PASSWORD), &original, 0).await;
+        // Gói báo đóng kết nối đi sau câu trả lời. Gửi tiếp trước khi nó tới thì hệ điều hành trả
+        // RST, và một POST bị RST thì không được gửi lại: đúng, nhưng không phải điều đang thử.
+        let pause = Duration::from_millis(100);
+        let auth = login("ntlm", PASSWORD);
+        let result = run_pausing(&client(), &auth, &original, 0, pause).await;
         assert_eq!(result, expected);
         assert_eq!(server.connections.load(Ordering::SeqCst), connections);
     }
