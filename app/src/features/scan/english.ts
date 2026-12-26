@@ -137,4 +137,12 @@ export const english: Dictionary = {
   'Không khớp chỗ nào trong đoạn chữ': 'No match in the text',
   '{count} chỗ khớp': '{count} {count:match|matches}',
   '{place} trong “{name}”': '{place} in “{name}”',
+  'Chưa soát được bí mật trước khi commit': "Couldn't check for secrets before committing",
+  'Còn bí mật viết thẳng trong mục sắp commit, nên chưa commit':
+    'The items to commit still hold plain-text secrets, so nothing was committed',
+  'Mục sắp commit còn bí mật viết thẳng': 'Items to commit hold plain-text secrets',
+  'Xem trong khung Git. Vẫn muốn commit thì bấm Commit lần nữa.':
+    'See the Git panel. Press Commit again to commit anyway.',
+  'Chưa commit được vì còn bí mật viết thẳng': 'Blocked: plain-text secrets remain',
+  'Còn {count} chỗ nữa.': '{count} more {count:place|places}.',
 };

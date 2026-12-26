@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { readdir, readFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Page } from '@playwright/test';
 import type { Doc, Spot } from '../../src/engine/api';
@@ -192,4 +192,38 @@ test('quét mọi workspace, gom theo giá trị và cất một lượt', async
   await expect(rows).toHaveCount(2);
   await expect(rows.first()).toContainText('Đã cất');
   expect(await appData(join(bridge.folder, 'data'))).not.toContain(KEY);
+});
+
+test('mục sắp commit còn khóa thì khung Git nói trước, cất xong commit không có khóa', async ({
+  openApp,
+  workspace,
+  server,
+  bridge,
+}) => {
+  const home = join(bridge.folder, 'nha');
+  await mkdir(home, { recursive: true });
+  const config = join(home, '.gitconfig');
+  await writeFile(config, '[user]\n\tname = Người Thử\n\temail = thu@example.test\n');
+  await prepare(workspace, `${server.url}/echo`);
+  const books = await workspace.add({ kind: 'collection', ...blankCollection('Đơn hàng') });
+  await addKeys(workspace.add, books, [KEY]);
+  const git = (...args: string[]) =>
+    execFileSync('git', args, {
+      cwd: workspace.path,
+      env: { ...process.env, HOME: home, GIT_CONFIG_GLOBAL: config, GIT_CONFIG_NOSYSTEM: '1' },
+      encoding: 'utf8',
+    });
+
+  const page = await openApp();
+  await page.getByRole('button', { name: 'Git', exact: true }).click();
+  const warning = page.getByRole('status').filter({ hasText: 'còn bí mật viết thẳng' });
+  await expect(warning).toContainText('Header Authorization trong “Đơn 1”');
+  await expect(warning).not.toContainText(KEY);
+  await warning.getByRole('button', { name: 'Cất vào biến bí mật' }).click();
+  await expect(warning).toHaveCount(0);
+  await page.getByRole('textbox', { name: 'Lời commit' }).fill('Thêm đơn');
+  await page.getByRole('button', { name: /^Commit \d+ mục$/ }).click();
+  await expect(page.getByText('Không có gì thay đổi')).toBeVisible();
+  expect(git('log', '-p', '--all')).toContain('{{github_pat}}');
+  expect(git('log', '-p', '--all')).not.toContain(KEY);
 });

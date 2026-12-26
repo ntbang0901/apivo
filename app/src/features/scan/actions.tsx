@@ -93,13 +93,17 @@ export async function keepInVault(finding: ScanFinding): Promise<void> {
 
 export async function ignore(findings: ScanFinding[], reason = ''): Promise<void> {
   await attempt(t('Chưa bỏ qua được'), async () => {
-    const id = findings[0]?.item;
-    const open = id ? docOf(id) : undefined;
-    const items = open ? [{ id: open.id, doc: open.doc }] : id ? [{ id }] : [];
+    const opened = [...new Set(findings.map(({ item }) => item))].map((id) => ({
+      id,
+      open: docOf(id),
+    }));
+    const items = opened.map(({ id, open }) => (open ? { id, doc: open.doc } : { id }));
     await call('scan.ignore', { items, places: places(findings), reason });
     toast(t('Đã ghi vào .s1post-scan. Giá trị này sẽ không bị nhắc nữa.'), { kind: 'ok' });
     // Bản đang chờ vì bị chặn thì giờ lưu được.
-    if (open?.dirty && open.saved && useSettings.getState().autoSave) await saveDoc(open.id);
+    for (const { open } of opened) {
+      if (open?.dirty && open.saved && useSettings.getState().autoSave) await saveDoc(open.id);
+    }
   });
 }
 
