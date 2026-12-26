@@ -74,6 +74,8 @@ struct Open {
     node: Node,
     anchor: usize,
     key: Option<Box<str>>,
+    /// Các khóa lấy từ `<<`, khóa viết thẳng cùng tên sẽ thay chúng.
+    merged: Vec<Box<str>>,
 }
 
 impl Builder {
@@ -120,6 +122,7 @@ impl Builder {
             node,
             anchor,
             key: None,
+            merged: vec![],
         });
         Ok(())
     }
@@ -136,8 +139,19 @@ impl Builder {
             Value::List(items) => items.push(node),
             Value::Map(entries) => match parent.key.take() {
                 None => parent.key = Some(node.plain().unwrap_or("null").into()),
-                Some(key) if *key == *"<<" => merge(entries, node),
-                Some(key) => entries.push((key, node)),
+                Some(key) if *key == *"<<" => {
+                    let before = entries.len();
+                    merge(entries, node);
+                    let added = entries[before..].iter().map(|(key, _)| key.clone());
+                    parent.merged.extend(added);
+                }
+                Some(key) => {
+                    if parent.merged.contains(&key) {
+                        parent.merged.retain(|known| *known != key);
+                        entries.retain(|(known, _)| *known != key);
+                    }
+                    entries.push((key, node));
+                }
             },
             _ => {}
         }
@@ -145,7 +159,7 @@ impl Builder {
     }
 }
 
-/// `<<: *chung` thêm những khóa chưa có. Khóa viết sau đó vẫn thắng vì `get` đọc từ cuối.
+/// `<<: *chung` thêm những khóa chưa có.
 fn merge(entries: &mut Vec<(Box<str>, Node)>, node: Node) {
     match node.value {
         Value::Map(more) => {

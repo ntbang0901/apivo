@@ -91,6 +91,10 @@ mod tests {
             read(text),
             json!({ "chung": { "a": 1, "b": 2 }, "riêng": { "a": 1, "b": 3 }, "lại": { "a": 1, "b": 2 } })
         );
+        let node = parse(text, 0).unwrap();
+        let own = node.get("riêng").unwrap().entries();
+        let keys: Vec<&str> = own.iter().map(|(key, _)| &**key).collect();
+        assert_eq!(keys, ["a", "b"]);
     }
 
     #[test]
