@@ -1,7 +1,6 @@
 import { type ReactNode, useCallback, useLayoutEffect, useRef } from 'react';
 import { Group, Panel } from 'react-resizable-panels';
 import { t } from '@/i18n';
-import { useTabs } from '@/state/tabs';
 import { Divider } from '@/ui/Divider';
 import {
   applyFloating,
@@ -21,7 +20,6 @@ import { FocusBar } from './FocusBar';
 import { FoldingPanel, resetSize } from './FoldingPanel';
 import { useFocusMode, useLayoutVersion, useSwapped } from './layout';
 import { Rail } from './Rail';
-import { contributions } from './registry';
 import { Sidebar } from './Sidebar';
 import { SidePanelArea, SidePanelRail } from './SidePanelArea';
 import { StatusBar } from './StatusBar';
@@ -69,9 +67,7 @@ function Columns({ swapped }: { swapped: boolean }) {
   const [sidebar] = useSidebar();
   const [sidePanel] = useSidePanel();
   const { floating } = useFolding();
-  const active = useTabs((state) => state.active);
-  const panel = contributions('sidePanels').find(({ id }) => id === sidePanel);
-  const isOpen = { sidebar: sidebar !== null, sidePanel: Boolean(panel?.accepts(active)) };
+  const isOpen = { sidebar: sidebar !== null, sidePanel: sidePanel !== null };
   useFloatingByWidth(box, isOpen.sidebar);
 
   const content: Record<Side, ReactNode> = {

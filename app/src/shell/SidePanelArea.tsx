@@ -12,7 +12,7 @@ export function SidePanelArea() {
   const [current, choose] = useSidePanel();
   const active = useTabs((state) => state.active);
   const panel = contributions('sidePanels').find(({ id }) => id === current);
-  if (!panel || !active || !panel.accepts(active)) return null;
+  if (!panel || !active) return null;
   const View = panel.component;
   return (
     <aside className={styles.area} aria-label={panel.title()}>

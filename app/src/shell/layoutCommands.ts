@@ -2,7 +2,7 @@ import { Focus, LayoutPanelLeft } from 'lucide-react';
 import { t } from '@/i18n';
 import { changeSettings, useSettings } from '@/state/settings';
 import { activeItem, tabsets, togglePaneSize, useTabs } from '@/state/tabs';
-import { toggleArea } from './areas';
+import { hasSidePanel, toggleArea } from './areas';
 import { resetLayout, swapSides, toggleFocusMode, togglePane } from './layout';
 import { focusRegion } from './regions';
 import type { Command } from './registry';
@@ -33,6 +33,7 @@ export const layoutCommands: Command[] = [
     id: 'view.sidePanel',
     title: () => t('Bật tắt khung phải'),
     shortcut: 'Mod+Shift+\\',
+    enabled: hasSidePanel,
     menu: ['view', 220],
     run: () => toggleArea('sidePanel'),
   },

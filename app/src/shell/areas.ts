@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { recall, remember, useMemory } from '@/state/memory';
-import { useTabs } from '@/state/tabs';
+import { type TabData, useTabs } from '@/state/tabs';
+import { isFocusing, leaveFocusMode } from './layout';
 import { contributions } from './registry';
 
 export type Area = 'sidebar' | 'drawer' | 'sidePanel';
@@ -27,9 +28,20 @@ const isFloating = (area: Area) => area !== 'drawer' && useFolding.getState().fl
 /** Chuỗi trống là người dùng đã đóng. `null` trong bộ nhớ nghĩa là chưa từng chọn. */
 const wanted = (area: Area): string | null => recall<string | null>(area, FIRST[area]) || null;
 
+/** Khung phải nói về tab đang mở, nên có mục chỉ dùng được với vài loại tab. */
+const panelsFor = (tab: TabData | null) =>
+  contributions('sidePanels').filter((panel) => panel.accepts(tab));
+const fits = (id: string | null, tab: TabData | null) =>
+  panelsFor(tab).some((panel) => panel.id === id);
+
 /** Mục đang hiện trong khung, `null` là không thấy khung. */
 function shownIn(area: Area): string | null {
-  return isFloating(area) && useFolding.getState().peek !== area ? null : wanted(area);
+  const id = wanted(area);
+  const isHidden =
+    isFocusing() ||
+    (isFloating(area) && useFolding.getState().peek !== area) ||
+    (area === 'sidePanel' && !fits(id, useTabs.getState().active));
+  return isHidden ? null : id;
 }
 
 function useArea(area: Area): [string | null, (id: string | null) => void] {
@@ -43,9 +55,15 @@ function useArea(area: Area): [string | null, (id: string | null) => void] {
 /** Khung nào đang mở. `null` là đang đóng. */
 export const useSidebar = () => useArea('sidebar');
 export const useDrawer = () => useArea('drawer');
-export const useSidePanel = () => useArea('sidePanel');
+export function useSidePanel(): ReturnType<typeof useArea> {
+  const [id, show] = useArea('sidePanel');
+  const active = useTabs((state) => state.active);
+  return [fits(id, active) ? id : null, show];
+}
 
 export function showArea(area: Area, id: string | null): void {
+  // Đang tập trung thì không khung nào hiện ra được.
+  if (id !== null) leaveFocusMode();
   if (area !== 'drawer' && isFloating(area)) {
     useFolding.setState({ peek: id === null ? null : area });
     // Cất khung đang đè lên không có nghĩa là lần sau, lúc cửa sổ rộng, cũng không muốn thấy nó.
@@ -56,17 +74,23 @@ export function showArea(area: Area, id: string | null): void {
   remember(area, id ?? '');
 }
 
+/** Mở đúng mục này, hoặc đóng khung khi mục này đang hiện. */
+export const toggleView = (area: Area, id: string): void =>
+  showArea(area, shownIn(area) === id ? null : id);
+
+/** Có mục nào của khung phải dùng được với tab đang mở. */
+export const hasSidePanel = (): boolean => panelsFor(useTabs.getState().active).length > 0;
+
 /** Đóng khung đang mở, hoặc mở lại đúng mục vừa đóng. */
 export function toggleArea(area: Area): void {
   if (shownIn(area)) {
     showArea(area, null);
     return;
   }
-  const active = useTabs.getState().active;
   const known = {
     sidebar: () => contributions('sidebar'),
     drawer: () => contributions('drawers'),
-    sidePanel: () => contributions('sidePanels').filter((panel) => panel.accepts(active)),
+    sidePanel: () => panelsFor(useTabs.getState().active),
   }[area]();
   const last = wanted(area) ?? recall<string | null>(`last ${area}`, null);
   const next = known.find(({ id }) => id === last) ?? known[0];

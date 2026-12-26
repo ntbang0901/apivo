@@ -10,10 +10,11 @@ import {
 import { t } from '@/i18n';
 import { platform } from '@/platform';
 import { closeWorkspace, openWorkspace, useSession } from '@/state/session';
+import { useTabs } from '@/state/tabs';
 import { IconButton } from '@/ui/Button';
 import { Kbd } from '@/ui/Kbd';
 import { Menu } from '@/ui/Menu';
-import { useDrawer, useSidebar, useSidePanel } from './areas';
+import { hasSidePanel, useDrawer, useSidebar, useSidePanel } from './areas';
 import { contributions, runCommand } from './registry';
 import { useShortcut } from './shortcuts';
 import styles from './TitleBar.module.css';
@@ -23,6 +24,8 @@ export function TitleBar() {
   const [sidebar] = useSidebar();
   const [drawer] = useDrawer();
   const [sidePanel] = useSidePanel();
+  // Đổi tab là đổi những khung dùng được.
+  useTabs((state) => state.active);
   return (
     <header
       className={styles.bar}
@@ -53,6 +56,7 @@ export function TitleBar() {
           label={t('Khung phải')}
           icon={PanelRight}
           active={sidePanel !== null}
+          disabled={!hasSidePanel()}
           shortcut={useShortcut('view.sidePanel')}
           onClick={() => runCommand('view.sidePanel')}
         />

@@ -16,7 +16,11 @@ export const useSwapped = (): boolean => useMemory(SWAPPED, false, 'app')[0];
 export const swapSides = (): void => remember(SWAPPED, !recall(SWAPPED, false, 'app'), 'app');
 
 export const useFocusMode = (): boolean => useMemory(FOCUS, false)[0];
-export const toggleFocusMode = (): void => remember(FOCUS, !recall(FOCUS, false));
+export const isFocusing = (): boolean => recall(FOCUS, false);
+export const toggleFocusMode = (): void => remember(FOCUS, !isFocusing());
+export function leaveFocusMode(): void {
+  if (isFocusing()) toggleFocusMode();
+}
 
 export const usePane = (): Pane => useMemory<Pane>(PANE, 'both')[0];
 export const showPane = (pane: Pane): void => remember(PANE, pane);

@@ -1,8 +1,7 @@
 import { Info } from 'lucide-react';
 import { t } from '@/i18n';
-import { showArea } from '@/shell/areas';
+import { toggleView } from '@/shell/areas';
 import type { Feature } from '@/shell/registry';
-import { recall } from '@/state/memory';
 import { activeItem } from '@/state/tabs';
 import { english } from './english';
 import { InfoPanel } from './InfoPanel';
@@ -28,7 +27,7 @@ export const info: Feature = {
       icon: Info,
       enabled: () => activeItem() !== null,
       menu: ['view', 236],
-      run: () => showArea('sidePanel', recall('sidePanel', null) === 'info' ? null : 'info'),
+      run: () => toggleView('sidePanel', 'info'),
     },
   ],
 };

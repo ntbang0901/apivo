@@ -1,8 +1,7 @@
 import { Terminal, Trash2 } from 'lucide-react';
 import { t } from '@/i18n';
-import { showArea } from '@/shell/areas';
+import { toggleView } from '@/shell/areas';
 import type { Feature } from '@/shell/registry';
-import { recall } from '@/state/memory';
 import { ConsoleStatus } from './ConsoleStatus';
 import { ConsoleView } from './ConsoleView';
 import { english } from './english';
@@ -24,7 +23,7 @@ export const console: Feature = {
       shortcut: 'Mod+Alt+C',
       icon: Terminal,
       menu: ['view', 230],
-      run: () => showArea('drawer', recall('drawer', null) === 'console' ? null : 'console'),
+      run: () => toggleView('drawer', 'console'),
     },
     {
       id: 'console.clear',
