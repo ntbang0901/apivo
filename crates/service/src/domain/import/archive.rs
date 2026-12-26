@@ -5,6 +5,8 @@ use std::{
 
 use zip::ZipArchive;
 
+use super::files::Files;
+
 /// File nén độc hại có thể bung ra hàng trăm GB, nên đếm số byte thật sự đọc được chứ không tin con số
 /// ghi trong file.
 const MOST_BYTES: u64 = 1024 * 1024 * 1024;
@@ -15,11 +17,11 @@ pub(super) fn is_zip(name: &str, bytes: &[u8]) -> bool {
 }
 
 /// Bung file nén trong bộ nhớ. Câu lỗi là cho người dùng.
-pub(super) fn unpack(bytes: &[u8]) -> Result<BTreeMap<String, Vec<u8>>, String> {
+pub(super) fn unpack(bytes: &[u8]) -> Result<Files, String> {
     unpack_up_to(bytes, MOST_BYTES)
 }
 
-fn unpack_up_to(bytes: &[u8], limit: u64) -> Result<BTreeMap<String, Vec<u8>>, String> {
+fn unpack_up_to(bytes: &[u8], limit: u64) -> Result<Files, String> {
     let broken = |_| "file nén bị hỏng hoặc tải chưa xong. Hãy tải lại rồi thử lần nữa".to_owned();
     let mut archive = ZipArchive::new(Cursor::new(bytes)).map_err(broken)?;
     if archive.len() > MOST_FILES {

@@ -755,3 +755,123 @@ async fn undo_works_after_the_user_already_deleted_what_was_imported() {
     undo(&bench).await;
     assert_eq!(names(&bench, "collections").await, ["Có sẵn"]);
 }
+
+fn dropped(name: &str, content: impl AsRef<[u8]>) -> Value {
+    json!({ "type": "file", "name": name, "content": STANDARD.encode(content) })
+}
+
+fn file_names(plan: &Value) -> Vec<&str> {
+    let files = plan["files"].as_array().unwrap().iter();
+    files.map(|file| file["name"].as_str().unwrap()).collect()
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn pressing_import_twice_brings_in_one_copy() {
+    let bench = Bench::new().await;
+    let plan = read_text(&bench, shop("Cửa hàng", "http://a.test").to_string()).await;
+    let choices = json!([{ "file": plan["files"][0]["id"], "collections": ["add"] }]);
+    let params = json!({ "id": "lần", "choices": choices });
+    let press = || {
+        bench
+            .app
+            .call(Some(&bench.workspace), "import.apply", params.clone())
+    };
+    let (one, two) = tokio::join!(press(), press());
+    assert!(one.is_ok() != two.is_ok());
+    assert_eq!(names(&bench, "collections").await, ["Cửa hàng"]);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_failed_import_can_be_corrected_and_sent_again() {
+    let bench = Bench::new().await;
+    let plan = read_text(&bench, "A=1").await;
+    let choices = |name: &str| {
+        json!([{ "file": plan["files"][0]["id"], "dotenv": {
+            "name": name, "variables": [], "watch": false,
+        } }])
+    };
+    bench
+        .fails(
+            "import.apply",
+            json!({ "id": "lần", "choices": choices("") }),
+        )
+        .await;
+    apply(&bench, choices("Thử")).await;
+    assert_eq!(names(&bench, "environments").await, ["Thử"]);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn files_keep_their_id_and_options_when_more_are_added() {
+    let bench = Bench::new().await;
+    let path = put(&bench, "a.json", shop("A", "http://a.test").to_string());
+    let mut sources = vec![
+        json!({ "type": "path", "path": path }),
+        dropped("b.json", shop("B", "http://b.test").to_string()),
+    ];
+    let plan = read(&bench, json!(sources)).await;
+    let ids = |plan: &Value| -> Vec<Value> {
+        let files = plan["files"].as_array().unwrap().iter();
+        files.map(|file| file["id"].clone()).collect()
+    };
+    let before = ids(&plan);
+    let choose = |file: &Value, value: &str| {
+        let params = json!({ "id": "lần", "file": file, "options": { "kiểu": value } });
+        bench
+            .app
+            .call(Some(&bench.workspace), "import.options", params)
+    };
+    let (one, two) = tokio::join!(choose(&before[0], "một"), choose(&before[1], "hai"));
+    assert!(one.is_ok() && two.is_ok());
+
+    sources.push(json!({ "type": "text", "text": "A=1" }));
+    sources.push(dropped("0.json", shop("C", "http://c.test").to_string()));
+    let plan = read(&bench, json!(sources)).await;
+    let after = ids(&plan);
+    assert_eq!(after.len(), 4);
+    for (id, kind) in before.iter().zip(["một", "hai"]) {
+        let at = after.iter().position(|one| one == id).unwrap();
+        assert_eq!(plan["files"][at]["chosen"]["kiểu"], kind);
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn dropped_files_are_never_lost_or_mixed_up() {
+    let bench = Bench::new().await;
+    let one = shop("Một", "http://a.test").to_string();
+    let sources = json!([
+        dropped("kho/đơn.json", &one),
+        dropped("đơn.json", &one),
+        dropped("đơn.json", shop("Hai", "http://a.test").to_string()),
+        dropped("đơn.json", &one),
+        dropped("hỏng.json", "{"),
+        dropped(".ẩn.json", &one),
+        dropped("kho/đọc tôi.md", "# x"),
+    ]);
+    let plan = read(&bench, sources).await;
+    let mut names = file_names(&plan);
+    names.sort_unstable();
+    assert_eq!(
+        names,
+        [
+            ".ẩn.json",
+            "hỏng.json",
+            "kho/đơn.json",
+            "đơn (2).json",
+            "đơn.json"
+        ]
+    );
+    assert_eq!(plan["ignored"], json!(["kho/đọc tôi.md"]));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_file_address_copied_from_a_browser_is_a_path() {
+    let bench = Bench::new().await;
+    let path = put(
+        &bench,
+        "đơn hàng.json",
+        shop("Đơn", "http://a.test").to_string(),
+    );
+    let url = url::Url::from_file_path(&path).unwrap();
+    let plan = read_text(&bench, url.to_string()).await;
+    assert_eq!(file_names(&plan), ["đơn hàng.json"]);
+}

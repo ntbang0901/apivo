@@ -8,7 +8,7 @@ use serde_json::{Map, Value};
 use super::{
     Stop, all, diagnose,
     files::{FileSet, Near, base_of},
-    gather::{Gathered, explain},
+    gather::{Found, Gathered, explain},
 };
 use crate::ApiError;
 
@@ -29,6 +29,9 @@ pub(super) struct Row {
     origin: Option<Origin>,
 }
 
+/// Đọc theo định dạng nào, với những lựa chọn nào.
+type ReadAs = (&'static dyn Format, Map<String, Value>);
+
 #[derive(Clone)]
 struct Origin {
     set: Arc<FileSet>,
@@ -47,13 +50,19 @@ impl Row {
 }
 
 impl Plan {
-    pub fn read(space: String, gathered: Vec<Gathered>, stop: &Stop) -> Result<Self, ApiError> {
+    /// `before` là bản cũ của cùng lần nhập. File nào vẫn còn thì giữ cách đọc đã chọn.
+    pub fn read(
+        space: String,
+        gathered: Vec<Found>,
+        before: Option<&Self>,
+        stop: &Stop,
+    ) -> Result<Self, ApiError> {
         let mut plan = Self {
             space,
             rows: vec![],
             ignored: vec![],
         };
-        for (index, one) in gathered.into_iter().enumerate() {
+        for (index, one) in gathered {
             match one {
                 Gathered::Failed { name, message } => plan.rows.push(Arc::new(Row {
                     id: index.to_string(),
@@ -63,13 +72,19 @@ impl Plan {
                     outcome: Err(Unreadable::new(message)),
                     origin: None,
                 })),
-                Gathered::Set(set) => plan.read_set(index, &Arc::new(set), stop)?,
+                Gathered::Set(set) => plan.read_set(index, &Arc::new(set), before, stop)?,
             }
         }
         Ok(plan)
     }
 
-    fn read_set(&mut self, index: usize, set: &Arc<FileSet>, stop: &Stop) -> Result<(), ApiError> {
+    fn read_set(
+        &mut self,
+        index: usize,
+        set: &Arc<FileSet>,
+        before: Option<&Self>,
+        stop: &Stop,
+    ) -> Result<(), ApiError> {
         let depth = |path: &str| {
             base_of(path)
                 .split('/')
@@ -94,9 +109,15 @@ impl Plan {
                 set: set.clone(),
                 path: path.clone(),
             };
-            let Some((row, taken)) = read_file(id, origin, None) else {
+            let Some(first) = read_file(id, origin.clone(), None) else {
                 ignored.push(path);
                 continue;
+            };
+            let (row, taken) = match before.and_then(|before| before.chosen_for(&first.0)) {
+                Some(chosen) => {
+                    read_file(first.0.id.clone(), origin, Some(chosen)).unwrap_or(first)
+                }
+                None => first,
             };
             found.push((path.clone(), row));
             used.extend(taken.into_iter().filter(|other| *other != path));
@@ -110,28 +131,43 @@ impl Plan {
         Ok(())
     }
 
-    /// Bản kế hoạch với một file được đọc lại theo lựa chọn mới.
-    pub fn with_options(&self, file: &str, options: Map<String, Value>) -> Result<Self, ApiError> {
-        let gone = || ApiError::not_found("file này không còn trong lần nhập");
-        let at = self
-            .rows
-            .iter()
-            .position(|row| row.id == file)
-            .ok_or_else(gone)?;
-        let old = &self.rows[at];
+    fn chosen_for(&self, row: &Row) -> Option<ReadAs> {
+        let format = row.format?;
+        let is_same = |old: &&Arc<Row>| {
+            old.id == row.id
+                && old.name == row.name
+                && old.format.is_some_and(|old| old.id() == format.id())
+        };
+        let old = self.rows.iter().find(is_same)?;
+        (!old.options.is_empty()).then(|| (format, old.options.clone()))
+    }
+
+    /// Đọc lại một file theo lựa chọn mới.
+    pub fn reread(&self, file: &str, options: Map<String, Value>) -> Result<Row, ApiError> {
+        let old = self.rows.iter().find(|row| row.id == file);
+        let old = old.ok_or_else(gone)?;
         let (Some(origin), Some(format)) = (old.origin.clone(), old.format) else {
             return Err(gone());
         };
-        let (row, _) =
-            read_file(old.id.clone(), origin, Some((format, options))).ok_or_else(gone)?;
+        let row = read_file(old.id.clone(), origin, Some((format, options)));
+        row.map(|(row, _)| row).ok_or_else(gone)
+    }
+
+    /// Bản kế hoạch với một dòng được thay.
+    pub fn with_row(&self, row: Row) -> Result<Self, ApiError> {
+        let at = self.rows.iter().position(|old| old.id == row.id);
         let mut rows = self.rows.clone();
-        rows[at] = Arc::new(row);
+        rows[at.ok_or_else(gone)?] = Arc::new(row);
         Ok(Self {
             space: self.space.clone(),
             rows,
             ignored: self.ignored.clone(),
         })
     }
+}
+
+fn gone() -> ApiError {
+    ApiError::not_found("file này không còn trong lần nhập")
 }
 
 /// Mục lục trong bản sao lưu của Postman và file gốc của một workspace: không có gì để nhập, mà báo
@@ -145,7 +181,7 @@ fn is_known_leftover(path: &str) -> bool {
 fn read_file(
     id: String,
     origin: Origin,
-    chosen: Option<(&'static dyn Format, Map<String, Value>)>,
+    chosen: Option<ReadAs>,
 ) -> Option<(Row, BTreeSet<String>)> {
     let Origin { set, path } = &origin;
     let file = path.rsplit('/').next().unwrap_or(path);

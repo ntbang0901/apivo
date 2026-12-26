@@ -40,7 +40,7 @@ use crate::{
 };
 use gather::ImportSource;
 use journal::Done;
-use plan::Plan;
+use plan::{Plan, Row};
 use view::{ImportFile, ImportPlan};
 
 pub(crate) fn routes() -> Vec<Route> {
@@ -59,21 +59,43 @@ pub(crate) fn routes() -> Vec<Route> {
 /// Các lần nhập đang mở và những lần vừa xong còn hoàn tác được.
 #[derive(Default)]
 pub(crate) struct Imports {
-    plans: Mutex<HashMap<String, Arc<Plan>>>,
+    /// Bản mới nhất đứng cuối.
+    plans: Mutex<Vec<(String, Arc<Plan>)>>,
     reading: Mutex<HashMap<String, Arc<Stop>>>,
     done: Mutex<Vec<(String, Done)>>,
 }
 
 /// Số lần nhập gần nhất còn hoàn tác được.
 const REMEMBERED: usize = 20;
+/// Cửa sổ bị đóng hay tải lại thì không kịp báo thôi nhập, mà mỗi bản kế hoạch giữ cả nội dung file.
+const OPEN_PLANS: usize = 4;
 
 impl Imports {
     fn plan(&self, id: &str, space: &str) -> Result<Arc<Plan>, ApiError> {
-        lock(&self.plans)
-            .get(id)
-            .filter(|plan| plan.space == space)
-            .cloned()
-            .ok_or_else(|| ApiError::not_found("lần nhập này đã đóng; hãy chọn lại file"))
+        find_plan(&lock(&self.plans), id, space).map(|(_, plan)| plan)
+    }
+
+    fn keep(&self, id: String, plan: Arc<Plan>) {
+        let mut plans = lock(&self.plans);
+        plans.retain(|(known, _)| *known != id);
+        plans.push((id, plan));
+        let extra = plans.len().saturating_sub(OPEN_PLANS);
+        plans.drain(..extra);
+    }
+
+    /// Lấy hẳn ra, để bấm nhập hai lần liền nhau không thành nhập hai bản.
+    fn take(&self, id: &str, space: &str) -> Result<Arc<Plan>, ApiError> {
+        let mut plans = lock(&self.plans);
+        let (at, _) = find_plan(&plans, id, space)?;
+        Ok(plans.remove(at).1)
+    }
+
+    /// Thay một dòng trong bản kế hoạch hiện tại. Các dòng khác có thể vừa được đọc lại cùng lúc.
+    fn put_row(&self, id: &str, space: &str, row: Row) -> Result<Arc<Plan>, ApiError> {
+        let mut plans = lock(&self.plans);
+        let (at, plan) = find_plan(&plans, id, space)?;
+        plans[at].1 = Arc::new(plan.with_row(row)?);
+        Ok(plans[at].1.clone())
     }
 
     fn remember(&self, id: String, done: Done) {
@@ -85,7 +107,7 @@ impl Imports {
     }
 
     fn forget(&self, id: &str) {
-        lock(&self.plans).remove(id);
+        lock(&self.plans).retain(|(known, _)| known != id);
     }
 
     fn take_done(&self, id: &str, space: &str) -> Result<Done, ApiError> {
@@ -121,6 +143,18 @@ impl Imports {
             reading.remove(id);
         }
     }
+}
+
+fn find_plan(
+    plans: &[(String, Arc<Plan>)],
+    id: &str,
+    space: &str,
+) -> Result<(usize, Arc<Plan>), ApiError> {
+    let at = plans
+        .iter()
+        .position(|(known, plan)| known == id && plan.space == space)
+        .ok_or_else(|| ApiError::not_found("lần nhập này đã đóng; hãy chọn lại file"))?;
+    Ok((at, plans[at].1.clone()))
 }
 
 /// Lệnh dừng cho cả phần chờ mạng lẫn phần đang đọc ở luồng riêng.
@@ -174,10 +208,12 @@ async fn read(ctx: Ctx, params: ReadSources) -> Result<ImportPlan, ApiError> {
     let space = ctx.space()?.id.clone();
     let imports = ctx.app.imports();
     let stop = imports.start(&params.id);
+    let before = imports.plan(&params.id, &space).ok();
     let work = async {
         let gathered = gather::gather(&ctx, params.sources, &stop).await?;
         let flag = stop.clone();
-        tokio::task::spawn_blocking(move || Plan::read(space, gathered, &flag)).await?
+        let read = move || Plan::read(space, gathered, before.as_deref(), &flag);
+        tokio::task::spawn_blocking(read).await?
     };
     let plan = tokio::select! {
         biased;
@@ -186,7 +222,7 @@ async fn read(ctx: Ctx, params: ReadSources) -> Result<ImportPlan, ApiError> {
     };
     imports.finish(&params.id, &stop);
     let plan = Arc::new(plan?);
-    lock(&imports.plans).insert(params.id, plan.clone());
+    imports.keep(params.id, plan.clone());
     ctx.files(move |files| Ok(view::plan(&plan, files))).await
 }
 
@@ -204,10 +240,8 @@ async fn options(ctx: Ctx, params: ChooseOptions) -> Result<ImportFile, ApiError
     let imports = ctx.app.imports();
     let plan = imports.plan(&params.id, &space)?;
     let file = params.file.clone();
-    let next =
-        tokio::task::spawn_blocking(move || plan.with_options(&file, params.options)).await??;
-    let next = Arc::new(next);
-    lock(&imports.plans).insert(params.id, next.clone());
+    let row = tokio::task::spawn_blocking(move || plan.reread(&file, params.options)).await??;
+    let next = imports.put_row(&params.id, &space, row)?;
     ctx.files(move |files| Ok(view::one(&next, &params.file, files)))
         .await?
         .ok_or_else(|| ApiError::not_found("file này không còn trong lần nhập"))

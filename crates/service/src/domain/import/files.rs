@@ -21,6 +21,9 @@ const SKIPPED_DIRS: [&str; 4] = [".git", "node_modules", "target", "dist"];
 /// Thư mục ẩn duy nhất được đọc: collection YAML của Postman để mô tả và ví dụ ở đây.
 const RESOURCES: &str = ".resources";
 
+/// Nội dung các file theo đường dẫn.
+pub(super) type Files = BTreeMap<String, Vec<u8>>;
+
 pub(super) struct FileSet {
     place: Place,
     /// Đường dẫn các file có thể thành một dòng trong danh sách nhập.
@@ -36,7 +39,7 @@ pub(super) struct FileSet {
 
 enum Place {
     Disk(PathBuf),
-    Memory(BTreeMap<String, Vec<u8>>),
+    Memory(Files),
 }
 
 impl FileSet {
@@ -73,10 +76,10 @@ impl FileSet {
         })
     }
 
-    pub fn memory(label: String, files: BTreeMap<String, Vec<u8>>, is_exact: bool) -> Self {
+    pub fn memory(label: String, files: Files, is_exact: bool) -> Self {
         let picked = files
             .keys()
-            .filter(|path| !is_ignored(path))
+            .filter(|path| is_exact || !is_ignored(path))
             .cloned()
             .collect();
         Self {
@@ -119,12 +122,7 @@ impl FileSet {
                 if !fs::canonicalize(&full)?.starts_with(fs::canonicalize(root)?) {
                     return Err(outside(path));
                 }
-                let limit = if self.is_exact { TOO_BIG } else { BIG };
-                if fs::metadata(&full)?.len() > limit {
-                    let message = format!("file lớn hơn {} MB", limit / 1024 / 1024);
-                    return Err(io::Error::new(io::ErrorKind::FileTooLarge, message));
-                }
-                fs::read(full)
+                read_up_to(&full, if self.is_exact { TOO_BIG } else { BIG })
             }
         }
     }
@@ -144,6 +142,15 @@ impl FileSet {
                 .unwrap_or_default(),
         }
     }
+}
+
+/// Xem cỡ trước, để một file khổng lồ không chiếm hết bộ nhớ rồi mới bị từ chối.
+pub(super) fn read_up_to(path: &Path, limit: u64) -> io::Result<Vec<u8>> {
+    if fs::metadata(path)?.len() > limit {
+        let message = format!("file lớn hơn {} MB", limit / 1024 / 1024);
+        return Err(io::Error::new(io::ErrorKind::FileTooLarge, message));
+    }
+    fs::read(path)
 }
 
 /// Các file nằm cạnh một nguồn, và nhớ lại những file nào đã được đọc.
@@ -219,12 +226,19 @@ struct Walk {
 }
 
 fn walk(root: &Path, stop: &Stop) -> io::Result<Walk> {
+    walk_up_to(root, stop, MOST_FILES)
+}
+
+fn walk_up_to(root: &Path, stop: &Stop, most: usize) -> io::Result<Walk> {
     let mut walk = Walk {
         files: vec![],
         skipped: vec![],
     };
     let mut waiting = vec![(root.to_owned(), String::new())];
     while let Some((dir, prefix)) = waiting.pop() {
+        if stop.is_stopped() {
+            break;
+        }
         let entries = match fs::read_dir(&dir) {
             Ok(entries) => entries,
             // Thiếu quyền đọc một thư mục con thì vẫn đọc được phần còn lại.
@@ -235,8 +249,9 @@ fn walk(root: &Path, stop: &Stop) -> io::Result<Walk> {
             Err(error) => return Err(error),
         };
         for entry in entries {
-            if stop.is_stopped() || walk.files.len() >= MOST_FILES {
-                break;
+            if walk.files.len() >= most {
+                let message = format!("ở đây có hơn {most} file; hãy chọn thư mục nhỏ hơn");
+                return Err(io::Error::other(message));
             }
             let entry = entry?;
             let name = entry.file_name().to_string_lossy().into_owned();
@@ -355,5 +370,16 @@ mod tests {
         );
         assert!(set.read("link.json").is_err());
         assert!(set.read("a.json").is_ok());
+    }
+
+    #[test]
+    fn a_folder_with_too_many_files_is_refused_instead_of_cut_short() {
+        let home = tempfile::tempdir().unwrap();
+        for name in ["a", "b", "c"] {
+            fs::write(home.path().join(name), "x").unwrap();
+        }
+        let walk = |most| walk_up_to(home.path(), &Stop::default(), most);
+        assert_eq!(walk(3).unwrap().files.len(), 3);
+        assert!(walk(2).err().unwrap().to_string().contains("nhỏ hơn"));
     }
 }

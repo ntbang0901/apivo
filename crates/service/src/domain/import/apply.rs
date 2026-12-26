@@ -18,7 +18,7 @@ use ts_rs::TS;
 use super::{
     ImportId,
     env_file::{self, EnvValue, Snapshot},
-    journal::{self, Desk, doc_mut},
+    journal::{self, Desk, Done, doc_mut},
     note::Places,
     plan::{Plan, Row},
     view::{globals, old_id, same_collection, same_environment},
@@ -109,20 +109,35 @@ struct DoneNote {
 pub(super) async fn apply(ctx: Ctx, params: ApplyImport) -> Result<ImportDone, ApiError> {
     let space = ctx.space()?.id.clone();
     let imports = ctx.app.imports();
-    let plan = imports.plan(&params.id, &space)?;
+    let plan = imports.take(&params.id, &space)?;
+    match write(&ctx, plan.clone(), params.choices).await {
+        Ok((done, steps)) => {
+            imports.remember(params.id, steps);
+            Ok(done)
+        }
+        Err(error) => {
+            // Chưa ghi được gì thì người dùng còn sửa lựa chọn rồi bấm lại.
+            imports.keep(params.id, plan);
+            Err(error)
+        }
+    }
+}
+
+async fn write(
+    ctx: &Ctx,
+    plan: Arc<Plan>,
+    choices: Vec<FileChoice>,
+) -> Result<(ImportDone, Done), ApiError> {
     // Hỏi khóa mã hóa trước khi giữ workspace, vì hệ điều hành có thể hiện hộp thoại chờ người dùng.
-    if needs_key(&plan, &params.choices) {
+    if needs_key(&plan, &choices) {
         ctx.app.key()?;
     }
-    let (done, steps) = journal::run(&ctx, move |desk| {
+    journal::run(ctx, move |desk| {
         let mut writer = Writer::new(desk);
-        writer.write(&plan, &params.choices)?;
+        writer.write(&plan, &choices)?;
         Ok(writer.done)
     })
-    .await?;
-    imports.forget(&params.id);
-    imports.remember(params.id, steps);
-    Ok(done)
+    .await
 }
 
 pub(super) async fn undo(ctx: Ctx, params: ImportId) -> Result<(), ApiError> {

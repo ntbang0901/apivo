@@ -9,10 +9,11 @@ use std::{
 use base64::{Engine, engine::general_purpose::STANDARD};
 use serde::Deserialize;
 use ts_rs::TS;
+use url::Url;
 
 use super::{
     Stop, archive,
-    files::{FileSet, TOO_BIG},
+    files::{FileSet, Files, TOO_BIG, read_up_to},
     git,
     web::{self, Address},
 };
@@ -29,6 +30,10 @@ pub(super) enum ImportSource {
     File { name: String, content: String },
 }
 
+/// Thứ lấy được, kèm số thứ tự của nguồn. Thêm nguồn vào sau không làm đổi số của nguồn cũ, nên một
+/// file giữ nguyên ID qua các lần đọc.
+pub(super) type Found = (usize, Gathered);
+
 /// Một nơi hỏng không được làm hỏng những nơi khác, nên lỗi cũng là một kết quả.
 pub(super) enum Gathered {
     Set(FileSet),
@@ -39,38 +44,38 @@ pub(super) async fn gather(
     ctx: &Ctx,
     sources: Vec<ImportSource>,
     stop: &Arc<Stop>,
-) -> Result<Vec<Gathered>, ApiError> {
+) -> Result<Vec<Found>, ApiError> {
     let mut found = vec![];
     let mut paths = vec![];
-    let mut dropped = BTreeMap::new();
-    for source in sources {
+    let mut dropped = vec![];
+    for (index, source) in sources.into_iter().enumerate() {
         match source {
-            ImportSource::Path { path } => paths.push(home_path(&path)),
+            ImportSource::Path { path } => paths.push((index, home_path(&path))),
             ImportSource::File { name, content } => match STANDARD.decode(content) {
-                Ok(bytes) => {
-                    dropped.insert(name.trim_start_matches('/').to_owned(), bytes);
-                }
+                Ok(bytes) => dropped.push((index, name.trim_start_matches('/').to_owned(), bytes)),
                 Err(_) => return Err(ApiError::invalid("nội dung file gửi lên bị hỏng")),
             },
-            ImportSource::Text { text } => match web::address(text.trim()) {
-                Some(Address::Repo(repo)) => {
+            ImportSource::Text { text } => match (typed_path(&text), web::address(text.trim())) {
+                (Some(path), _) => paths.push((index, path)),
+                (None, Some(Address::Repo(repo))) => {
                     let stop = stop.clone();
                     let name = repo.name.clone();
                     let cloned =
                         tokio::task::spawn_blocking(move || git::fetch(&repo, &stop)).await?;
-                    found.push(match cloned {
-                        Ok(set) => Gathered::Set(set),
-                        Err(message) => Gathered::Failed { name, message },
-                    });
+                    let cloned = cloned
+                        .map_or_else(|message| Gathered::Failed { name, message }, Gathered::Set);
+                    found.push((index, cloned));
                 }
-                Some(Address::File { url, name }) => match web::download(ctx, &url).await? {
-                    Ok(bytes) => found.push(from_bytes(name, bytes)),
-                    Err(message) => found.push(Gathered::Failed { name, message }),
-                },
-                None => match typed_path(&text) {
-                    Some(path) => paths.push(path),
-                    None => found.push(from_bytes(String::new(), text.into_bytes())),
-                },
+                (None, Some(Address::File { url, name })) => {
+                    let one = match web::download(ctx, &url).await? {
+                        Ok(bytes) => from_bytes(name, bytes),
+                        Err(message) => Gathered::Failed { name, message },
+                    };
+                    found.push((index, one));
+                }
+                (None, None) => {
+                    found.push((index, from_bytes(String::new(), text.into_bytes())));
+                }
             },
         }
     }
@@ -81,6 +86,7 @@ pub(super) async fn gather(
         found
     });
     found.extend(rest.await?);
+    found.sort_by_key(|(index, _)| *index);
     Ok(found)
 }
 
@@ -89,6 +95,12 @@ fn typed_path(text: &str) -> Option<PathBuf> {
     let line = text.trim().trim_matches(['"', '\'']);
     if line.contains('\n') {
         return None;
+    }
+    if line.starts_with("file://") {
+        // Trình duyệt chép đường dẫn thành dạng này. Repo thì vẫn để git đọc.
+        let path = Url::parse(line).ok()?.to_file_path().ok()?;
+        let is_repo = ["HEAD", ".git"].iter().any(|name| path.join(name).exists());
+        return (path.exists() && !is_repo).then_some(path);
     }
     let path = home_path(line);
     (path.is_absolute() && path.exists()).then_some(path)
@@ -101,11 +113,11 @@ fn home_path(text: &str) -> PathBuf {
     }
 }
 
-fn from_paths(paths: Vec<PathBuf>, stop: &Stop) -> Vec<Gathered> {
+fn from_paths(paths: Vec<(usize, PathBuf)>, stop: &Stop) -> Vec<Found> {
     let mut found = vec![];
     // Các file cùng thư mục được đọc chung, để file này nhắc tới file kia được.
-    let mut together: Vec<(PathBuf, Vec<String>)> = vec![];
-    for path in paths {
+    let mut together: Vec<(usize, PathBuf, Vec<String>)> = vec![];
+    for (index, path) in paths {
         let name = path
             .file_name()
             .unwrap_or_default()
@@ -116,21 +128,23 @@ fn from_paths(paths: Vec<PathBuf>, stop: &Stop) -> Vec<Gathered> {
             message: explain(&error),
         };
         if path.is_dir() {
-            found.push(FileSet::folder(path, stop).map_or_else(failed, Gathered::Set));
+            let set = FileSet::folder(path, stop);
+            found.push((index, set.map_or_else(failed, Gathered::Set)));
             continue;
         }
         match starts_like_zip(&path) {
-            Err(error) => found.push(failed(error)),
-            Ok(true) => found.push(match std::fs::read(&path) {
-                Ok(bytes) => from_bytes(name, bytes),
-                Err(error) => failed(error),
-            }),
+            Err(error) => found.push((index, failed(error))),
+            Ok(true) => {
+                let bytes = read_up_to(&path, TOO_BIG);
+                let one = bytes.map_or_else(failed, |bytes| from_bytes(name.clone(), bytes));
+                found.push((index, one));
+            }
             Ok(false) => {
                 let dir = path.parent().unwrap_or(Path::new("/")).to_owned();
-                match together.iter_mut().find(|(known, _)| *known == dir) {
-                    Some((_, names)) if names.contains(&name) => {}
-                    Some((_, names)) => names.push(name),
-                    None => together.push((dir, vec![name])),
+                match together.iter_mut().find(|(_, known, _)| *known == dir) {
+                    Some((_, _, names)) if names.contains(&name) => {}
+                    Some((_, _, names)) => names.push(name),
+                    None => together.push((index, dir, vec![name])),
                 }
             }
         }
@@ -138,7 +152,7 @@ fn from_paths(paths: Vec<PathBuf>, stop: &Stop) -> Vec<Gathered> {
     found.extend(
         together
             .into_iter()
-            .map(|(dir, names)| Gathered::Set(FileSet::exact(dir, names))),
+            .map(|(index, dir, names)| (index, Gathered::Set(FileSet::exact(dir, names)))),
     );
     found
 }
@@ -151,24 +165,44 @@ fn starts_like_zip(path: &Path) -> std::io::Result<bool> {
     Ok(is_whole && archive::is_zip(&name, &head))
 }
 
-/// Thả một thư mục thì mọi tên đều có thư mục đứng trước; thả vài file lẻ thì không.
-fn from_dropped(files: BTreeMap<String, Vec<u8>>) -> Vec<Gathered> {
-    let (zips, plain): (BTreeMap<_, _>, BTreeMap<_, _>) = files
-        .into_iter()
-        .partition(|(name, bytes)| archive::is_zip(name, bytes));
-    let mut found: Vec<Gathered> = zips
-        .into_iter()
-        .map(|(name, bytes)| from_bytes(name, bytes))
-        .collect();
-    if !plain.is_empty() {
-        let is_exact = plain.keys().all(|name| !name.contains('/'));
-        found.push(Gathered::Set(FileSet::memory(
-            String::new(),
-            plain,
-            is_exact,
-        )));
+/// File trong thư mục được thả có tên thư mục đứng trước, file thả lẻ thì không.
+fn from_dropped(files: Vec<(usize, String, Vec<u8>)>) -> Vec<Found> {
+    let mut found = vec![];
+    let mut sets: [Option<(usize, Files)>; 2] = [None, None];
+    for (index, name, bytes) in files {
+        if archive::is_zip(&name, &bytes) {
+            found.push((index, from_bytes(name, bytes)));
+            continue;
+        }
+        let set = &mut sets[usize::from(name.contains('/'))];
+        let (_, files) = set.get_or_insert_with(|| (index, BTreeMap::new()));
+        add_beside(files, name, bytes);
+    }
+    let [loose, inside] = sets;
+    for (set, is_exact) in [(loose, true), (inside, false)] {
+        found.extend(set.map(|(index, files)| {
+            let set = FileSet::memory(String::new(), files, is_exact);
+            (index, Gathered::Set(set))
+        }));
     }
     found
+}
+
+/// Hai file khác nhau thả từ hai chỗ có thể cùng tên. Cùng cả nội dung thì là thả nhầm hai lần.
+fn add_beside(files: &mut Files, name: String, bytes: Vec<u8>) {
+    let start = name.rfind('/').map_or(0, |at| at + 1);
+    let dot = name[start..].rfind('.').filter(|at| *at > 0);
+    let (stem, extension) = name.split_at(dot.map_or(name.len(), |at| start + at));
+    let mut free = name.clone();
+    let mut count = 2;
+    while let Some(known) = files.get(&free) {
+        if *known == bytes {
+            return;
+        }
+        free = format!("{stem} ({count}){extension}");
+        count += 1;
+    }
+    files.insert(free, bytes);
 }
 
 fn from_bytes(name: String, bytes: Vec<u8>) -> Gathered {
