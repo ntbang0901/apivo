@@ -17,6 +17,8 @@ describe('lời khuyên theo mã trạng thái', () => {
   it('mã thành công thì không có gì để khuyên', () => {
     expect(adviceFor('a', answered(200))).toBeNull();
     expect(adviceFor('a', sendReport({ response: null }))).toBeNull();
+    // Mã server tự chế thì không đoán được ý.
+    expect(adviceFor('a', answered(999))).toBeNull();
   });
 
   it('mọi mã hay gặp đều có lời khuyên', () => {

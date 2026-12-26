@@ -113,7 +113,7 @@ export function adviceFor(id: string, { response }: SendReport): Advice | null {
       return { text: wait ?? t('Chờ một lúc rồi gửi lại.'), steps: [again] };
     }
   }
-  if (status < 500) return null;
+  if (status < 500 || status > 599) return null;
   return {
     text: t('Body của response và log của server thường nói rõ lý do.'),
     steps: [readBody, again],
