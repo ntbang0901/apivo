@@ -3630,6 +3630,7 @@ export interface Api {
   'file.save': { params: SaveFile; result: SavedFile };
   'git.abort': { params: Nothing; result: null };
   'git.addRemote': { params: AddRemote; result: null };
+  'git.author': { params: Nothing; result: GitIdentity };
   'git.branches': { params: Nothing; result: Array<BranchView> };
   'git.commit': { params: CommitChanges; result: Committed };
   'git.conflicts': { params: Nothing; result: Array<GitConflict> };

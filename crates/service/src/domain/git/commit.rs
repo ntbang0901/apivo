@@ -9,11 +9,16 @@ use super::{
     changes::{self, Item},
     company, with_repo,
 };
-use crate::{ApiError, ctx::Ctx, route::Route};
+use crate::{
+    ApiError,
+    ctx::Ctx,
+    route::{Nothing, Route},
+};
 
 pub(super) fn routes() -> Vec<Route> {
     vec![
         Route::new("git.commit", commit),
+        Route::new("git.author", author),
         Route::new("git.identity", identity),
     ]
 }
@@ -88,10 +93,22 @@ pub(super) fn split(
     Ok((chosen, rest))
 }
 
-#[derive(Deserialize, TS)]
+#[derive(Serialize, Deserialize, TS)]
 struct GitIdentity {
     name: String,
     email: String,
+}
+
+/// Tên và email git đang ghi vào commit ở repo này, trống khi chưa đặt.
+async fn author(ctx: Ctx, _: Nothing) -> Result<GitIdentity, ApiError> {
+    with_repo(&ctx, |_, repo| {
+        let setting = |name| repo.git.setting(name).unwrap_or_default();
+        Ok(GitIdentity {
+            name: setting("user.name"),
+            email: setting("user.email"),
+        })
+    })
+    .await
 }
 
 /// Tên và email ghi vào commit, đặt cho riêng repo này.

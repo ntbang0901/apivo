@@ -1,12 +1,8 @@
 //! Những lệnh ghi nhận nhiều file một lúc. Đường dẫn đi qua đầu vào chứ không nằm trong dòng lệnh, vì
 //! vài nghìn file là hệ điều hành không nhận nữa.
 
-use std::time::Duration;
-
 use crate::{Error, Git, Limit};
 
-/// Ghi vài nghìn file lâu hơn đọc, và dừng giữa chừng thì tệ hơn đợi.
-const PATIENCE: Duration = Duration::from_secs(120);
 const FROM_INPUT: [&str; 2] = ["--pathspec-from-file=-", "--pathspec-file-nul"];
 
 impl Git {
@@ -40,11 +36,7 @@ impl Git {
         if paths.is_empty() {
             return Ok(());
         }
-        let limit = Limit {
-            timeout: PATIENCE,
-            stop: None,
-        };
-        self.run_fed(args, paths.join("\0").into_bytes(), limit)
+        self.run_fed(args, paths.join("\0").into_bytes(), Limit::writing())
             .map(drop)
     }
 }

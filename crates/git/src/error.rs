@@ -42,6 +42,10 @@ pub enum Trouble {
     Conflict,
     /// Một lệnh git khác đang giữ kho.
     Locked,
+    /// Đợi quá lâu, thường vì mạng.
+    Slow,
+    /// Người dùng tự dừng.
+    Stopped,
     Other,
 }
 
@@ -58,6 +62,8 @@ impl Error {
     pub fn trouble(&self) -> Trouble {
         match self {
             Self::Failed { trouble, .. } => *trouble,
+            Self::TimedOut(_) => Trouble::Slow,
+            Self::Cancelled => Trouble::Stopped,
             _ => Trouble::Other,
         }
     }
@@ -143,7 +149,7 @@ impl Trouble {
             Self::Identity => "Git chưa biết tên và email của bạn để ghi vào commit",
             Self::Conflict => "đang có chỗ xung đột chưa giải quyết",
             Self::Locked => "một lệnh git khác đang chạy trong repo này. Đợi nó xong rồi thử lại",
-            Self::Other => "git không làm được việc này",
+            Self::Slow | Self::Stopped | Self::Other => "git không làm được việc này",
         };
         let reason = said
             .lines()

@@ -270,7 +270,7 @@ fn advance(repo: &Repo) -> Result<(), ApiError> {
         Some(Unfinished::Merge) => &["commit", "--no-edit", "-q"],
         None => return Ok(()),
     };
-    match repo.git.run(args, Limit::default()) {
+    match repo.git.run(args, Limit::writing()) {
         Ok(_) => Ok(()),
         // Bước rebase kế tiếp lại đụng nhau thì không phải lỗi.
         Err(_) if waiting(repo)? > 0 => Ok(()),
@@ -517,7 +517,7 @@ async fn abort(ctx: Ctx, _: Nothing) -> Result<(), ApiError> {
             Some(Unfinished::Revert) => "revert",
             None => return Err(ApiError::refused("không có lần ghép nào đang dở")),
         };
-        repo.git.run(&[command, "--abort"], Limit::default())?;
+        repo.git.run(&[command, "--abort"], Limit::writing())?;
         ctx.space()?.edit(&ctx.app, |files| files.reload())?;
         Ok(())
     })

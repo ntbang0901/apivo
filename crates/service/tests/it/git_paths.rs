@@ -203,6 +203,43 @@ async fn discarding_leaves_no_trace_of_the_copy_in_the_history() {
 }
 
 #[tokio::test]
+async fn discarded_global_variables_can_be_taken_back_from_the_history() {
+    let kit = Kit::new().await;
+    kit.committed().await;
+    let host = |value: &str| json!([{ "name": "host", "value": value }]);
+    let id = "globals";
+    kit.change(id, |doc| doc["variables"] = host("cu.test"))
+        .await;
+    kit.commit("Biến toàn cục").await;
+    kit.change(id, |doc| doc["variables"] = host("moi.test"))
+        .await;
+    kit.bench.call("git.discard", json!({ "keys": [id] })).await;
+    assert_eq!(
+        kit.doc(id).await["variables"][0]["value"],
+        "cu.test"
+    );
+
+    let versions = kit.bench.call("change.list", json!({ "id": id })).await;
+    let mut taken = false;
+    for version in versions.as_array().unwrap() {
+        let reference = &version["reference"];
+        let shown = json!({ "item": id, "reference": reference, "reveal": false });
+        let shown = kit.bench.call("change.show", shown).await;
+        if shown["after"].as_str().unwrap_or_default().contains("moi.test") {
+            let params = json!({ "item": id, "reference": reference });
+            kit.bench.call("change.restore", params).await;
+            taken = true;
+            break;
+        }
+    }
+    assert!(taken, "{versions:#}");
+    assert_eq!(
+        kit.doc(id).await["variables"][0]["value"],
+        "moi.test"
+    );
+}
+
+#[tokio::test]
 async fn a_file_that_holds_keys_is_not_shown_and_other_text_is_covered() {
     let kit = Kit::new().await;
     kit.committed().await;

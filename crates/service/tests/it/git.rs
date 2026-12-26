@@ -490,6 +490,10 @@ async fn a_commit_without_a_known_author_says_what_to_do() {
         )
         .await;
     kit.bench.call("git.commit", params).await;
+    assert_eq!(
+        kit.bench.call("git.author", json!({})).await,
+        json!({ "name": "An", "email": "an@example.test" })
+    );
 }
 
 #[tokio::test]

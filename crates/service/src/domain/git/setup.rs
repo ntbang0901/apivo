@@ -151,7 +151,7 @@ async fn switch(ctx: Ctx, params: SwitchBranch) -> Result<(), ApiError> {
             (false, true) => &["switch", "--track", &name],
             (false, false) => &["switch", &name],
         };
-        repo.git.run(args, Limit::default())?;
+        repo.git.run(args, Limit::writing())?;
         ctx.space()?.edit(&ctx.app, |files| {
             files.reload()?;
             files.reload_manifest()

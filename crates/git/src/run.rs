@@ -33,6 +33,16 @@ impl Default for Limit<'_> {
     }
 }
 
+impl Limit<'_> {
+    /// Cho lệnh ghi nhiều file: lâu hơn lệnh đọc, và dừng giữa chừng thì tệ hơn đợi.
+    pub fn writing() -> Self {
+        Self {
+            timeout: Duration::from_secs(120),
+            stop: None,
+        }
+    }
+}
+
 /// Lệnh git không dừng lại hỏi gì: không có cửa sổ nào cho người dùng trả lời.
 pub fn command() -> Command {
     let mut command = Command::new("git");
