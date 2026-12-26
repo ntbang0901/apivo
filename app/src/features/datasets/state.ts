@@ -52,6 +52,16 @@ export const pick = (dataset: string, part: Picked): void =>
 export const writeDraft = (dataset: string, sql: string): void =>
   useDatasets.setState(({ drafts }) => ({ drafts: { ...drafts, [dataset]: sql } }));
 
+/** Câu vừa thành view thì kết quả đang xem đi theo nó. */
+export function adoptRun(from: string, to: string, sql: string): void {
+  const { runs } = useDatasets.getState();
+  const run = runs[from];
+  // Câu còn đang chạy thì các mẩu sau vẫn về chỗ cũ.
+  if (!run || run.running || !('sql' in run.what) || run.what.sql !== sql) return;
+  const { [from]: _, ...others } = runs;
+  useDatasets.setState({ runs: { ...others, [to]: run } });
+}
+
 export function markTruncated(key: string): void {
   const run = useDatasets.getState().runs[key];
   if (!run || run.truncated) return;

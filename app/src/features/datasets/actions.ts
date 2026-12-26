@@ -10,7 +10,7 @@ import { toast } from '@/ui/toast';
 import { attempt, createItem } from '../parts/items';
 import { undoable } from '../parts/undo';
 import { addSource } from './AddSourceDialog';
-import { type Picked, pick, useDatasets } from './state';
+import { adoptRun, type Picked, pick, runKey, useDatasets } from './state';
 
 export const DATA_FILES = {
   name: 'CSV, JSON, Excel',
@@ -103,6 +103,7 @@ export async function useSample(): Promise<void> {
 export async function saveView(id: string, name: string, query: string): Promise<void> {
   const view = { id: crypto.randomUUID(), name, description: '', query };
   if (await change(id, (doc) => ({ views: [...doc.views, view] }))) {
+    adoptRun(runKey(id, { kind: 'draft' }), runKey(id, { kind: 'view', id: view.id }), query);
     openDataset(id, { kind: 'view', id: view.id });
   }
 }
