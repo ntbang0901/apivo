@@ -17,6 +17,8 @@ pub struct Bundle {
     pub environments: Vec<EnvironmentDoc>,
     pub globals: Vec<VariableDoc>,
     pub notes: Vec<Note>,
+    /// Chỗ đứng ghi trong file của s1post, để những file nhập cùng lúc giữ thứ tự cũ.
+    pub order: Option<i64>,
 }
 
 /// Điều người dùng nên biết: chỗ không chuyển được, hoặc được hiểu khác với app cũ.

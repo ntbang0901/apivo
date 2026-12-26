@@ -45,3 +45,26 @@ async fn passwords_in_examples_and_saved_bodies_are_pointed_at_too() {
         assert!(!plan.to_string().contains("mk-"));
     }
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_backup_keeps_the_order_of_the_tree() {
+    let bench = Bench::new().await;
+    for name in ["Mít", "Ổi", "Cam"] {
+        let collection = json!({ "kind": "collection", "name": name });
+        bench.add(None, collection).await;
+        let environment = json!({ "kind": "environment", "name": name });
+        bench.add(None, environment).await;
+    }
+    let zip = bench.dir().join("sao-luu.zip");
+    write(&bench, json!({ "format": "s1post" }), &zip, json!({})).await;
+    let other = Bench::new().await;
+    bring(&other, &zip).await;
+    let tree = other.call("workspace.tree", json!({})).await;
+    for list in ["collections", "environments"] {
+        let ids = tree[list].as_array().unwrap().iter();
+        let names: Vec<&Value> = ids
+            .map(|id| &tree["nodes"][id.as_str().unwrap()]["name"])
+            .collect();
+        assert_eq!(names, ["Mít", "Ổi", "Cam"], "{list}");
+    }
+}

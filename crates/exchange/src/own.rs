@@ -34,6 +34,7 @@ impl Format for Own {
     fn read(&self, source: &Source, _: &Chosen, beside: &dyn Beside) -> Result<Bundle, Unreadable> {
         let mut bundle = Bundle::default();
         let file = File::parse(source.bytes)?;
+        bundle.order = Some(file.order);
         match file.doc {
             Doc::Request(doc) => bundle.requests.push(*doc),
             Doc::Environment(mut doc) => {
