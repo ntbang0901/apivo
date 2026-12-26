@@ -3,7 +3,10 @@
 use std::{fs, time::Duration};
 
 use base64::{Engine, prelude::BASE64_STANDARD};
-use s1post_testkit::grpc::{GrpcServer, GrpcSetup, Reflect, SHOP_FILES};
+use s1post_testkit::{
+    Reply, Server,
+    grpc::{GrpcServer, GrpcSetup, Reflect, SHOP_FILES, shop_schema},
+};
 use serde_json::{Value, json};
 
 use crate::support::{
@@ -271,6 +274,47 @@ fn upload(files: &[(&str, &str)]) -> Value {
         .map(|(path, text)| json!({ "path": path, "content": BASE64_STANDARD.encode(text) }))
         .collect();
     json!({ "files": files })
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn definition_comes_from_links_and_descriptor_sets() {
+    let bench = Bench::new().await;
+    let web = Server::start();
+    for (path, text) in SHOP_FILES {
+        let path = path.replace("vendor/", "api/");
+        web.reply(&format!("/{path}"), Reply::text(text));
+    }
+    let set = shop_schema().to_set();
+    web.reply("/shop.protoset", Reply::text(set.clone()));
+    web.reply("/gone.proto", Reply::new(404));
+    let chosen =
+        json!({ "files": [{ "path": "shop.protoset", "content": BASE64_STANDARD.encode(&set) }] });
+    let added = bench.call("grpc.add", chosen).await;
+
+    let mut request = request("localhost:1", "shop.v1.Orders/Echo", "{}");
+    let links = [web.url("/api/shop.proto"), web.url("/shop.protoset")];
+    for file in links
+        .iter()
+        .chain([&added["files"][0].as_str().unwrap().to_owned()])
+    {
+        request["doc"]["definition"] = json!({ "files": [file] });
+        let loaded = definition(&bench, &request, json!({})).await;
+        assert_eq!(methods(&loaded).len(), 7, "{file}: {loaded}");
+    }
+
+    request["doc"]["definition"] = json!({ "files": [web.url("/gone.proto")] });
+    let gone = definition(&bench, &request, json!({})).await;
+    assert!(
+        gone["problems"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("404"),
+        "{gone}"
+    );
+    drop(web);
+    request["doc"]["definition"] = json!({ "files": [links[0]] });
+    let kept = definition(&bench, &request, json!({})).await;
+    assert_eq!(methods(&kept).len(), 7, "{kept}");
 }
 
 #[tokio::test(flavor = "multi_thread")]
