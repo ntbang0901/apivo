@@ -92,7 +92,12 @@ pub(super) fn uninstall(system: &System) -> Result<(), String> {
 }
 
 pub(super) fn is_stale(system: &System, call: &Call<'_>) -> bool {
-    installed(system) && !read(system).contains(&block(call))
+    let table = read(system);
+    let ours = format!(
+        "S1POST_DATA={} ",
+        shell_quoted(&call.data.to_string_lossy())
+    );
+    installed(system) && !table.contains(&block(call)) && table.contains(&ours)
 }
 
 #[cfg(test)]

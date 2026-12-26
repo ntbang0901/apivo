@@ -126,6 +126,33 @@ pub(super) fn uninstall(system: &System) -> Result<(), String> {
     }
 }
 
+/// Chỉ bản cài cho đúng thư mục dữ liệu này: app chạy trên dữ liệu khác không được giành lấy nó.
 pub(super) fn is_stale(system: &System, call: &Call<'_>) -> bool {
-    fs::read_to_string(path(system)).is_ok_and(|written| written != plist(call))
+    let ours = format!("<string>{}</string>", xml(&call.data.to_string_lossy()));
+    fs::read_to_string(path(system))
+        .is_ok_and(|written| written != plist(call) && written.contains(&ours))
+}
+
+#[cfg(test)]
+mod tests {
+    use std::path::Path;
+
+    use super::*;
+
+    #[test]
+    fn only_an_agent_for_the_same_data_is_pointed_at_a_moved_app() {
+        let home = tempfile::tempdir().unwrap();
+        let system = System {
+            home: home.path().to_owned(),
+            record: true,
+        };
+        let call = |program, data| Call {
+            program: Path::new(program),
+            data: Path::new(data),
+        };
+        install(&system, &call("/cu/s1post", "/du-lieu")).unwrap();
+        assert!(!is_stale(&system, &call("/cu/s1post", "/du-lieu")));
+        assert!(is_stale(&system, &call("/moi/s1post", "/du-lieu")));
+        assert!(!is_stale(&system, &call("/moi/s1post", "/du-lieu-thu")));
+    }
 }

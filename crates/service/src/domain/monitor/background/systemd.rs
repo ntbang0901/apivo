@@ -28,12 +28,17 @@ fn quoted(text: &str) -> String {
     format!("\"{text}\"")
 }
 
-fn service(call: &Call<'_>) -> String {
+fn data_line(call: &Call<'_>) -> String {
     let data = quoted(&format!("S1POST_DATA={}", call.data.display()));
+    format!("Environment={data}\n")
+}
+
+fn service(call: &Call<'_>) -> String {
+    let data = data_line(call);
     let program = quoted(&call.program.to_string_lossy());
     // `@` đặt tên gọi của chương trình, để app biết mình đang là lệnh `s1post`.
     format!(
-        "[Unit]\nDescription=Monitor của s1post\n\n[Service]\nType=oneshot\nEnvironment={data}\nExecStart=@{program} s1post monitor tick\n"
+        "[Unit]\nDescription=Monitor của s1post\n\n[Service]\nType=oneshot\n{data}ExecStart=@{program} s1post monitor tick\n"
     )
 }
 
@@ -70,7 +75,9 @@ pub(super) fn uninstall(system: &System) -> Result<(), String> {
 
 pub(super) fn is_stale(system: &System, call: &Call<'_>) -> bool {
     let path = dir(system).join(format!("{NAME}.service"));
-    fs::read_to_string(path).is_ok_and(|written| written != service(call))
+    let ours = data_line(call);
+    fs::read_to_string(path)
+        .is_ok_and(|written| written != service(call) && written.contains(&ours))
 }
 
 #[cfg(test)]
