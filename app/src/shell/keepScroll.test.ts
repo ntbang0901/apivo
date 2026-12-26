@@ -28,6 +28,15 @@ test('khung hiện lại thì báo cuộn, cả khi chỗ cuộn đã đúng s�
   shown([{ target: list }]);
 
   expect(heard).toHaveReturnedWith(40);
+
+  list.scrollTop = 0;
+  shown([{ target: list }]);
+  expect(list.scrollTop).toBe(40);
+
+  // Vừa cuộn tới chỗ mới mà tin báo chưa tới.
+  list.scrollTop = 900;
+  shown([{ target: list }]);
+  expect(list.scrollTop).toBe(900);
   stop();
   area.remove();
 });

@@ -10,8 +10,9 @@ export function keepScroll(area: HTMLElement): () => void {
     const place = places.get(element);
     // Đang ẩn thì đặt không ăn; lúc hiện ra, kích thước đổi sẽ gọi lại.
     if (!place || element.clientHeight === 0) return;
-    if (element.scrollTop !== place.top) element.scrollTop = place.top;
-    if (element.scrollLeft !== place.left) element.scrollLeft = place.left;
+    // Khác 0 là code vừa cuộn tới chỗ mới mà tin báo chưa kịp tới đây, đặt lại sẽ kéo nó về chỗ cũ.
+    if (!element.scrollTop) element.scrollTop = place.top;
+    if (!element.scrollLeft) element.scrollLeft = place.left;
     // Cả khi chỗ cuộn đã đúng: danh sách ảo gắn lại lúc khung chưa hiện xong thì đọc ra 0, rồi WebKit tự
     // đặt lại chỗ cũ mà không báo gì.
     element.dispatchEvent(new Event('scroll'));
