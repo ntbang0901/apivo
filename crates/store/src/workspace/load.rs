@@ -1,6 +1,7 @@
 //! Đọc cả thư mục thành cây.
 
 use std::{
+    borrow::Cow,
     collections::{HashMap, HashSet},
     fs,
     path::{Path, PathBuf},
@@ -15,7 +16,7 @@ use super::{
     link,
     naming::{COLLECTION_FILE, EXTENSION, FOLDER_FILE},
 };
-use crate::{CollectionDoc, Doc, EnvironmentDoc, FolderDoc, Kind, RequestDoc};
+use crate::{CollectionDoc, Doc, EnvironmentDoc, FolderDoc, Kind, LinkPart, RequestDoc};
 
 /// File không ghi thứ tự thì đứng sau những file có ghi.
 const LAST: i64 = i64::MAX;
@@ -69,6 +70,7 @@ impl Workspace {
             root: root.clone(),
             old: HashMap::new(),
             entries: HashMap::new(),
+            examples: HashSet::new(),
         };
         let id = match removed.kind {
             Kind::Collection | Kind::Folder => scan.group(removed.kind, &removed.path, None)?,
@@ -98,6 +100,7 @@ impl Workspace {
                 .map(|entry| (entry.path.clone(), entry))
                 .collect(),
             entries: HashMap::new(),
+            examples: HashSet::new(),
         };
         let collections = scan.collections()?;
         let environments = scan.environments()?;
@@ -149,6 +152,7 @@ impl Workspace {
             root: self.root.clone(),
             old: HashMap::new(),
             entries: HashMap::new(),
+            examples: HashSet::new(),
         };
         let ids = homes
             .iter()
@@ -190,7 +194,13 @@ impl Workspace {
     fn is_tangled(&self, found: &HashMap<String, Entry>) -> bool {
         let origin = |entry: &Entry| link::link_of(&entry.raw).map(|link| link.to.clone());
         let follows_new = |entry: &Entry| origin(entry).is_some_and(|to| found.contains_key(&to));
-        found.keys().any(|id| self.entries.contains_key(id))
+        let examples: HashSet<&str> = (found.values())
+            .flat_map(|entry| example_ids(&entry.raw))
+            .collect();
+        let shares_example =
+            |entry: &Entry| example_ids(&entry.raw).any(|id| examples.contains(id));
+        (!examples.is_empty() && self.entries.values().any(shares_example))
+            || found.keys().any(|id| self.entries.contains_key(id))
             || found
                 .values()
                 .any(|entry| origin(entry).is_some() && !follows_new(entry))
@@ -247,6 +257,8 @@ struct Scan<'a> {
     root: PathBuf,
     old: HashMap<PathBuf, &'a Entry>,
     entries: HashMap<String, Entry>,
+    /// ID của những ví dụ đã đọc.
+    examples: HashSet<String>,
 }
 
 impl Scan<'_> {
@@ -339,6 +351,7 @@ impl Scan<'_> {
         }
         entry.parent = parent.map(str::to_owned);
         entry.children = vec![];
+        self.settle_examples(path, &mut entry.raw);
         entry.doc = entry.raw.clone();
         entry.revision.clone_from(&entry.file);
         entry.lost_origin = false;
@@ -347,10 +360,39 @@ impl Scan<'_> {
         Ok(id)
     }
 
-    fn id_from(&self, path: &Path) -> String {
-        let relative = path.strip_prefix(&self.root).unwrap_or(path);
-        crate::id_from(&relative.to_string_lossy())
+    /// Ví dụ được tìm theo ID trong cả workspace. File chép tay có những ví dụ trùng ID với file gốc,
+    /// để vậy thì sửa ví dụ của bản chép lại thành sửa bản gốc.
+    fn settle_examples(&mut self, path: &Path, doc: &mut Arc<Doc>) {
+        let Doc::Request(request) = doc.as_ref() else {
+            return;
+        };
+        if !request.writes(LinkPart::Examples) {
+            return;
+        }
+        if request.has_unclear_examples(&self.examples)
+            && let Doc::Request(request) = Arc::make_mut(doc)
+        {
+            request.settle_examples(&self.examples, &relative(&self.root, path));
+        }
+        self.examples.extend(example_ids(doc).map(str::to_owned));
     }
+
+    fn id_from(&self, path: &Path) -> String {
+        crate::id_from(&relative(&self.root, path))
+    }
+}
+
+fn relative<'a>(root: &Path, path: &'a Path) -> Cow<'a, str> {
+    path.strip_prefix(root).unwrap_or(path).to_string_lossy()
+}
+
+/// ID của những ví dụ mà chính file này giữ.
+fn example_ids(doc: &Doc) -> impl Iterator<Item = &str> {
+    let own = match doc {
+        Doc::Request(request) if request.writes(LinkPart::Examples) => &request.examples[..],
+        _ => &[],
+    };
+    own.iter().map(|example| example.id.as_str())
 }
 
 /// Đọc riêng một file, chưa đặt vào cây nên `id` trống khi file không ghi ID.

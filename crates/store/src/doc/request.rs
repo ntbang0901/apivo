@@ -1,9 +1,14 @@
+use std::collections::HashSet;
+
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use ts_rs::TS;
 
 use super::{AuthDoc, ExampleDoc, Field, LinkDoc, Scripts, SendSettings};
-use crate::{compact, tree::new_id};
+use crate::{
+    compact,
+    tree::{id_from, new_id},
+};
 
 /// Một HTTP request như người dùng soạn, còn nguyên `{{biến}}`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
@@ -186,6 +191,26 @@ impl RequestDoc {
     pub fn renew_examples(&mut self) {
         for example in &mut self.examples {
             example.id = new_id();
+        }
+    }
+
+    /// Có ví dụ nào thiếu ID, trùng với ví dụ khác hay trùng với `taken` không.
+    pub(crate) fn has_unclear_examples(&self, taken: &HashSet<String>) -> bool {
+        let mut seen = HashSet::new();
+        self.examples.iter().any(|example| {
+            example.id.is_empty() || taken.contains(&example.id) || !seen.insert(&example.id)
+        })
+    }
+
+    /// Mọi ví dụ có ID riêng, không trùng `taken`. ID mới suy ra từ `place`, để lần đọc nào cũng ra
+    /// cùng một ID.
+    pub(crate) fn settle_examples(&mut self, taken: &HashSet<String>, place: &str) {
+        let mut seen = HashSet::new();
+        for (index, example) in self.examples.iter_mut().enumerate() {
+            if example.id.is_empty() || taken.contains(&example.id) || seen.contains(&example.id) {
+                example.id = id_from(&format!("{place}#{index}"));
+            }
+            seen.insert(example.id.clone());
         }
     }
 }
