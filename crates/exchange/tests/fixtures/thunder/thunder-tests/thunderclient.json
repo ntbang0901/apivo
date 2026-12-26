@@ -1,0 +1,24 @@
+[
+  {
+    "colId": "c1",
+    "containerId": "",
+    "method": "GET",
+    "sortNum": 10000,
+    "headers": [],
+    "params": [],
+    "_id": "r1",
+    "name": "Ping",
+    "url": "{{base_url}}/ping"
+  },
+  {
+    "colId": "c3",
+    "containerId": "",
+    "method": "GET",
+    "sortNum": 10000,
+    "headers": [],
+    "params": [],
+    "_id": "r9",
+    "name": "Lạc",
+    "url": "x"
+  }
+]

@@ -21,6 +21,7 @@ pub mod snippet;
 #[cfg(test)]
 mod testing;
 mod text;
+mod thunder;
 mod yaml;
 
 pub use bundle::{Bundle, ENVIRONMENT_ID, Note};
@@ -39,6 +40,7 @@ pub fn formats() -> &'static [&'static dyn Format] {
         &har::Har,
         &insomnia::Insomnia,
         &bruno::Bruno,
+        &thunder::ThunderClient,
         &hoppscotch::Hoppscotch,
         &postman::FolderCollection,
         &postman::PostmanCollection,

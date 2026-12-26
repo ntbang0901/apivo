@@ -1,6 +1,7 @@
 //! Đổi script của app khác sang `pm.*`. Chỉ đổi tên đứng trong code: chuỗi, chú thích và tên người dùng
 //! tự khai báo giữ nguyên. Chỗ nào không đổi được thì script vẫn giữ, kèm lời chú chỉ dòng.
 
+mod assert;
 mod lexer;
 mod rewrite;
 mod scope;
@@ -39,6 +40,7 @@ pub(crate) fn translate_expression(source: &str, dialect: Dialect) -> Translated
     translated
 }
 
+pub(crate) use assert::check;
 pub(crate) use rewrite::with_helpers;
 
 /// Dịch cả hai script của một phần tử và ghi lại những gì còn sót.

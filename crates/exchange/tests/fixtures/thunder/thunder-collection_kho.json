@@ -1,0 +1,196 @@
+{
+  "client": "Thunder Client",
+  "collectionName": "Kho Thunder",
+  "dateExported": "2026-01-01T00:00:00Z",
+  "version": "1.1",
+  "folders": [
+    {
+      "_id": "f1",
+      "name": "Đơn",
+      "containerId": "",
+      "sortNum": 5000,
+      "settings": {
+        "headers": [
+          {
+            "name": "X-Folder",
+            "value": "có"
+          }
+        ]
+      }
+    }
+  ],
+  "settings": {
+    "auth": {
+      "type": "bearer",
+      "bearer": "{{token}}"
+    }
+  },
+  "requests": [
+    {
+      "colId": "c1",
+      "containerId": "f1",
+      "method": "GET",
+      "sortNum": 10000,
+      "headers": [
+        {
+          "name": "X-Id",
+          "value": "{{#guid}}"
+        },
+        {
+          "name": "X-Odd",
+          "value": "{{#enum, a, b}}"
+        }
+      ],
+      "params": [
+        {
+          "name": "page",
+          "value": "1",
+          "isPath": false
+        },
+        {
+          "name": "off",
+          "value": "1",
+          "isDisabled": true
+        }
+      ],
+      "_id": "r2",
+      "name": "Danh sách",
+      "url": "{{base_url}}/orders?page=1",
+      "tests": [
+        {
+          "type": "res-code",
+          "custom": "",
+          "action": "equal",
+          "value": "200"
+        },
+        {
+          "type": "json-query",
+          "custom": "json.items",
+          "action": "isarray",
+          "value": ""
+        },
+        {
+          "type": "json-query",
+          "custom": "json.items[0].name",
+          "action": "equal",
+          "value": "Cà phê"
+        },
+        {
+          "type": "res-time",
+          "custom": "",
+          "action": "<",
+          "value": "5000"
+        },
+        {
+          "type": "res-header",
+          "custom": "content-type",
+          "action": "contains",
+          "value": "json"
+        },
+        {
+          "type": "set-env-var",
+          "custom": "json.items[0].id",
+          "action": "setto",
+          "value": "{{firstId}}"
+        },
+        {
+          "type": "json-schema",
+          "custom": "",
+          "action": "equal",
+          "value": "{}"
+        }
+      ],
+      "postReq": {
+        "inlineScripts": "tc.test('script', () => tc.response.json.items.length === 1);"
+      }
+    },
+    {
+      "colId": "c1",
+      "containerId": "",
+      "method": "POST",
+      "sortNum": 1000,
+      "headers": [],
+      "params": [],
+      "_id": "r1",
+      "name": "Đăng nhập",
+      "url": "{{base_url}}/login",
+      "auth": {
+        "type": "none"
+      },
+      "body": {
+        "type": "json",
+        "raw": "{\"user\":\"lan\"}",
+        "form": []
+      },
+      "tests": [
+        {
+          "type": "set-env-var",
+          "custom": "json.token",
+          "action": "setto",
+          "value": "{{token}}"
+        }
+      ]
+    },
+    {
+      "colId": "c1",
+      "containerId": "",
+      "method": "POST",
+      "sortNum": 20000,
+      "headers": [],
+      "params": [
+        {
+          "name": "id",
+          "value": "7",
+          "isPath": true
+        }
+      ],
+      "_id": "r3",
+      "name": "Tải lên",
+      "url": "{{base_url}}/up/{id}",
+      "auth": {
+        "type": "basic",
+        "basic": {
+          "username": "lan",
+          "password": "mat-khau-thunder-66"
+        }
+      },
+      "body": {
+        "type": "formdata",
+        "form": [
+          {
+            "name": "a",
+            "value": "b"
+          }
+        ],
+        "files": [
+          {
+            "name": "f",
+            "value": "/tmp/x.png"
+          }
+        ]
+      }
+    },
+    {
+      "colId": "c1",
+      "containerId": "gone",
+      "method": "GET",
+      "sortNum": 30000,
+      "headers": [],
+      "params": [],
+      "_id": "r4",
+      "name": "Mất folder",
+      "url": "https://a.test",
+      "preReq": {
+        "runRequests": [
+          "r1"
+        ]
+      }
+    },
+    {
+      "_id": "bad",
+      "colId": "c1",
+      "containerId": "",
+      "name": "Hỏng"
+    }
+  ]
+}
