@@ -1,5 +1,7 @@
 // Sinh tự động từ crates/service. Đừng sửa tay: chạy `pnpm bindings`.
 
+export type AddRemote = { url: string, };
+
 export type AddVaultItem = { name: string, 
 /**
  * Thiếu là để trống, điền sau.
@@ -267,6 +269,12 @@ masked: string | null, bytes: number,
  */
 truncated: boolean, };
 
+export type BranchView = { name: string, current: boolean, 
+/**
+ * Chỉ có ở remote, máy này chưa có nhánh tương ứng.
+ */
+remote: boolean, };
+
 export type CancelSearch = { search: string, };
 
 export type CancelSend = { send: string, };
@@ -282,6 +290,8 @@ validFrom: number, validTo: number, altNames: Array<string>, sha256: string,
  * Tính theo lúc nhận response.
  */
 problems: Array<CertificateProblem>, };
+
+export type ChangeAction = "added" | "changed" | "removed" | "moved" | "conflict";
 
 export type ChangeVaultItem = { id: string, name?: string, note?: string, domains?: Array<string>, enabled?: boolean, };
 
@@ -382,6 +392,14 @@ export type Commit = { id: string,
  * Mili giây từ 1970.
  */
 at: number, author: string, title: string, };
+
+export type CommitChanges = { message: string, keys: Array<string>, };
+
+export type Committed = { 
+/**
+ * Mã commit rút gọn.
+ */
+id: string, files: number, };
 
 export type Compare = { mine: Doc, theirs: Doc, 
 /**
@@ -508,6 +526,20 @@ trials?: { [key in string]: string },
  */
 answers?: { [key in string]: string }, };
 
+export type ConflictField = { 
+/**
+ * Khóa trong file, như `url` hay `headers`.
+ */
+part: string, base: string, mine: string, theirs: string, };
+
+export type ConflictSide = "mine" | "theirs";
+
+export type ConflictsLeft = { 
+/**
+ * Số chỗ còn chờ giải quyết.
+ */
+left: number, };
+
 export type ConnectionView = { local: string | null, remote: string | null, reused: boolean, proxy: string | null, tls: TlsView | null, };
 
 export type ConsoleBody = { "type": "log", level: Level, values: Array<JsonValue>, 
@@ -601,6 +633,14 @@ place: string, text: string, };
 export type CurrentPassword = { current: string, };
 
 export type DifferenceKind = "added" | "removed" | "changed" | "order";
+
+export type DiscardChanges = { keys: Array<string>, };
+
+export type DiscardedChanges = { 
+/**
+ * Số bản đã vào thùng rác.
+ */
+trashed: number, };
 
 export type Discover = { request: Compose, 
 /**
@@ -802,6 +842,31 @@ export type Field = { name: string,
 value: string | null, description: string, enabled: boolean, };
 
 /**
+ * Một thứ đã đổi: phần tử của workspace, hoặc một file khác trong thư mục của nó.
+ */
+export type FileChange = { 
+/**
+ * ID của phần tử, hoặc đường dẫn với file không phải phần tử.
+ */
+key: string, item: string | null, kind: Kind | null, name: string, method: string | null, 
+/**
+ * Tên collection và folder chứa nó.
+ */
+trail: Array<string>, action: ChangeAction, 
+/**
+ * File do app ghi ra, được chọn sẵn để commit.
+ */
+own: boolean, 
+/**
+ * Tính từ thư mục workspace. Nhiều hơn một khi đổi tên hay chuyển chỗ.
+ */
+paths: Array<string>, parts: Array<PartChange>, 
+/**
+ * File đang hỏng nên không so theo nghĩa được.
+ */
+broken: boolean, };
+
+/**
  * Nhập gì từ một file, và đặt vào đâu. File không có mặt trong danh sách thì không được nhập.
  */
 export type FileChoice = { file: string, 
@@ -893,7 +958,55 @@ value: string | null, secret: boolean, };
  */
 export type Gap = "redirects" | "alwaysRedirects" | "timeout" | "insecure" | "http2" | "pickFile" | "formFiles" | "partDetails" | "textPartType" | "method" | "headerLetters" | "emptyHeader" | "browserHeader" | "bodyOfGet";
 
+export type GitConflict = { key: string, path: string, name: string, kind: Kind | null, 
+/**
+ * Những trường hai bên sửa khác nhau.
+ */
+fields: Array<ConflictField>, 
+/**
+ * Bên đã xóa, khi bên kia còn sửa.
+ */
+deleted: ConflictSide | null, 
+/**
+ * Không so theo trường được: phải chọn cả bản hoặc sửa tay.
+ */
+whole: boolean, hidden: boolean, };
+
 export type GitFacts = { "state": "outside" } | { "state": "unknown" } | { "state": "new" } | { "state": "tracked", created: Commit, changed: Commit, commits: number, };
+
+export type GitIdentity = { name: string, email: string, };
+
+export type GitJob = { 
+/**
+ * Tên do nơi gọi đặt, để dừng được bằng `git.stop`.
+ */
+job: string, };
+
+export type GitOperation = "merge" | "rebase" | "cherryPick" | "revert";
+
+export type GitState = "missing" | "none" | "ready";
+
+export type GitStatus = { state: GitState, 
+/**
+ * `null` khi đang đứng ở một commit, không ở nhánh nào.
+ */
+branch: string | null, 
+/**
+ * Commit đang đứng, rút gọn. `null` khi repo chưa có commit.
+ */
+head: string | null, upstream: string | null, ahead: number, behind: number, 
+/**
+ * Ghép hay rebase đang dở.
+ */
+operation: GitOperation | null, changes: Array<FileChange>, 
+/**
+ * Số file đang đổi ở ngoài thư mục workspace. Không bao giờ nằm trong commit của app.
+ */
+outside: number, 
+/**
+ * Trong số đó, những file đã được stage sẵn.
+ */
+stagedOutside: number, conflictsOutside: number, remotes: Array<RemoteView>, };
 
 export type HeaderDifference = { name: string, kind: DifferenceKind, left: string | null, right: string | null, 
 /**
@@ -1233,6 +1346,8 @@ request: Compose, name: string,
  */
 keep?: KeepBody, };
 
+export type MarkResolved = { key: string, };
+
 /**
  * Một lỗi của giao diện mà không nơi nào đón.
  */
@@ -1333,6 +1448,22 @@ export type ParseCurl = { text: string, };
 
 export type ParsedCurl = { requests: Array<RequestDoc>, notes: Array<CurlNote>, };
 
+export type PartChange = { 
+/**
+ * Khóa trong file, như `headers` hay `body`.
+ */
+part: string, kind: PartChangeKind, 
+/**
+ * Dòng hay mục con bị đổi: tên header, biến, ví dụ, khóa cài đặt.
+ */
+name: string | null, 
+/**
+ * Số dòng chữ khác nhau, với những mục là chữ nhiều dòng.
+ */
+lines: number | null, };
+
+export type PartChangeKind = "added" | "removed" | "changed";
+
 /**
  * Một phần của body `multipart/form-data`.
  */
@@ -1428,7 +1559,23 @@ bypass: Array<string>,
  */
 tunnel: boolean, };
 
+export type Pulled = { 
+/**
+ * Số commit mới.
+ */
+commits: number, 
+/**
+ * Số phần tử hai bên cùng sửa mà app đã tự ghép.
+ */
+merged: number, 
+/**
+ * Số chỗ còn chờ người dùng chọn.
+ */
+conflicts: number, };
+
 export type PurgeItems = { ids: Array<string>, };
+
+export type Pushed = { branch: string, remote: string, };
 
 export type PutBack = { places: Array<Placed>, };
 
@@ -1562,6 +1709,8 @@ export type Relink = { id: string,
  * Request sẽ làm bản gốc.
  */
 to: string, };
+
+export type RemoteView = { name: string, url: string, };
 
 export type RemovalPlan = { path: string, 
 /**
@@ -1737,6 +1886,16 @@ savedBodies: Array<SavedBody>, scripts: Scripts, settings: SendSettings, example
 export type RequestLayout = "rows" | "columns" | "auto";
 
 export type ResizeTerminal = { id: string, cols: number, rows: number, };
+
+export type ResolveConflict = { key: string, 
+/**
+ * Bên được chọn cho từng trường đụng nhau.
+ */
+choices: { [key in string]: ConflictSide }, 
+/**
+ * Lấy cả bản của một bên, kể cả khi bên đó là đã xóa.
+ */
+side?: ConflictSide, };
 
 export type ResponseSettings = { 
 /**
@@ -2456,6 +2615,12 @@ export type SetVaultValue = { id: string, value: string, };
 
 export type SettingsPath = { path: string, };
 
+export type ShowChange = { key: string, 
+/**
+ * Hiện cả giá trị bí mật gõ thẳng vào request.
+ */
+reveal: boolean, };
+
 export type ShowCommand = { targets: Array<string>, config: RunConfig, environment?: string, 
 /**
  * Ghi thêm báo cáo JUnit cho CI đọc.
@@ -2465,6 +2630,8 @@ junit: boolean, };
 export type ShowExample = { example: ExampleDoc, };
 
 export type ShowInConsole = { on: boolean, };
+
+export type ShownChange = { change: FileChange, old: string, new: string, yaml: boolean, hidden: boolean, };
 
 export type SkippedItem = { id: string, 
 /**
@@ -2583,6 +2750,12 @@ doc: RequestDoc,
  * Nơi request đó lấy biến và xác thực. `null` khi nó đứng riêng hoặc nơi đó không còn.
  */
 parent: string | null, };
+
+export type SwitchBranch = { name: string, 
+/**
+ * Tạo nhánh mới từ chỗ đang đứng.
+ */
+create: boolean, };
 
 export type TableCell = { kind: TableCellKind, text: string, 
 /**
@@ -3301,6 +3474,25 @@ export interface Api {
   'example.compare': { params: CompareAnswers; result: ComparedAnswers };
   'example.make': { params: MakeExample; result: MadeExample };
   'example.show': { params: ShowExample; result: SendReport };
+  'git.abort': { params: Nothing; result: null };
+  'git.addRemote': { params: AddRemote; result: null };
+  'git.branches': { params: Nothing; result: Array<BranchView> };
+  'git.commit': { params: CommitChanges; result: Committed };
+  'git.conflicts': { params: Nothing; result: Array<GitConflict> };
+  'git.diff': { params: ShowChange; result: ShownChange };
+  'git.discard': { params: DiscardChanges; result: DiscardedChanges };
+  'git.fetch': { params: GitJob; result: null };
+  'git.finish': { params: Nothing; result: ConflictsLeft };
+  'git.identity': { params: GitIdentity; result: null };
+  'git.init': { params: Nothing; result: null };
+  'git.markResolved': { params: MarkResolved; result: ConflictsLeft };
+  'git.pull': { params: GitJob; result: Pulled };
+  'git.push': { params: GitJob; result: Pushed };
+  'git.requestPage': { params: Nothing; result: string | null };
+  'git.resolve': { params: ResolveConflict; result: ConflictsLeft };
+  'git.status': { params: Nothing; result: GitStatus };
+  'git.stop': { params: GitJob; result: null };
+  'git.switch': { params: SwitchBranch; result: null };
   'history.adopt': { params: AdoptHistory; result: null };
   'history.clear': { params: Nothing; result: null };
   'history.keep': { params: KeepHistory; result: null };

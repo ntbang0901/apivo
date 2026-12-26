@@ -1,3 +1,4 @@
+use s1post_git::Error as GitError;
 use s1post_local::DbError;
 use s1post_runner::{PlanError, RunnerError};
 use s1post_store::StoreError;
@@ -91,6 +92,16 @@ impl From<DbError> for ApiError {
             DbError::Sqlite(_) | DbError::Json(_) => ErrorCode::Internal,
         };
         Self::new(code, error.to_string())
+    }
+}
+
+/// `detail.trouble` cho giao diện biết nên đưa nút làm tiếp nào.
+impl From<GitError> for ApiError {
+    fn from(error: GitError) -> Self {
+        Self {
+            detail: Some(json!({ "trouble": format!("{:?}", error.trouble()) })),
+            ..Self::refused(error.to_string())
+        }
     }
 }
 

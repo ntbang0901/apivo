@@ -8,6 +8,7 @@ pub(crate) mod cookies;
 pub(crate) mod curl;
 pub(crate) mod example;
 pub(crate) mod facts;
+pub(crate) mod git;
 pub(crate) mod history;
 pub(crate) mod import;
 pub(crate) mod item;
@@ -41,6 +42,7 @@ pub(crate) fn routes() -> Vec<Route> {
         curl::routes(),
         example::routes(),
         facts::routes(),
+        git::routes(),
         history::routes(),
         import::routes(),
         item::routes(),

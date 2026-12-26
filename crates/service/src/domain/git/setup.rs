@@ -1,0 +1,179 @@
+//! Khởi tạo repo, khai remote, đổi và tạo nhánh.
+
+use std::fs;
+
+use s1post_git::{Git, Limit, request_page};
+use serde::{Deserialize, Serialize};
+use ts_rs::TS;
+
+use super::{Repo, with_repo};
+use crate::{ApiError, ctx::Ctx, route::Nothing, route::Route};
+
+pub(super) fn routes() -> Vec<Route> {
+    vec![
+        Route::new("git.init", init),
+        Route::new("git.addRemote", add_remote),
+        Route::new("git.branches", branches),
+        Route::new("git.switch", switch),
+        Route::new("git.requestPage", page),
+    ]
+}
+
+/// Những thứ máy tự sinh ra và file giữ khóa, không nên vào Git.
+const IGNORED: &str = "# File của hệ điều hành và file tạm của s1post
+.DS_Store
+Thumbs.db
+.s1post-*
+# File môi trường thường chứa khóa thật
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+";
+
+async fn init(ctx: Ctx, _: Nothing) -> Result<(), ApiError> {
+    ctx.blocking(|ctx| {
+        let root = ctx.space()?.root.clone();
+        if Git::repo_of(&root).is_some() {
+            return Err(ApiError::refused("workspace này đã nằm trong một repo Git"));
+        }
+        let git = Git::new(&root).with_config(ctx.app.git_config());
+        let mut args = vec![];
+        if git.setting("init.defaultBranch").is_none() {
+            args.extend(["-c", "init.defaultBranch=main"]);
+        }
+        args.extend(["init", "--quiet"]);
+        git.run(&args, Limit::default())?;
+        let ignore = root.join(".gitignore");
+        if !ignore.exists() {
+            fs::write(&ignore, IGNORED).map_err(|error| {
+                ApiError::refused(format!("không ghi được .gitignore: {error}"))
+            })?;
+        }
+        Ok(())
+    })
+    .await
+}
+
+#[derive(Deserialize, TS)]
+struct AddRemote {
+    url: String,
+}
+
+/// Đặt địa chỉ cho remote `origin`.
+async fn add_remote(ctx: Ctx, params: AddRemote) -> Result<(), ApiError> {
+    let url = params.url.trim().to_owned();
+    if url.is_empty() || url.starts_with('-') || url.contains(char::is_whitespace) {
+        return Err(ApiError::invalid("địa chỉ Git chưa đúng"));
+    }
+    with_repo(&ctx, move |_, repo| {
+        let has_origin = repo
+            .git
+            .remotes()?
+            .iter()
+            .any(|remote| remote.name == "origin");
+        let command = if has_origin { "set-url" } else { "add" };
+        repo.git
+            .run(&["remote", command, "origin", &url], Limit::default())?;
+        Ok(())
+    })
+    .await
+}
+
+#[derive(Serialize, TS)]
+struct BranchView {
+    name: String,
+    current: bool,
+    /// Chỉ có ở remote, máy này chưa có nhánh tương ứng.
+    remote: bool,
+}
+
+async fn branches(ctx: Ctx, _: Nothing) -> Result<Vec<BranchView>, ApiError> {
+    with_repo(&ctx, |_, repo| {
+        let all = repo.git.branches()?;
+        let local: Vec<&str> = all
+            .iter()
+            .filter(|branch| !branch.remote)
+            .map(|branch| branch.name.as_str())
+            .collect();
+        let has_local = |name: &str| {
+            name.split_once('/')
+                .is_some_and(|(_, name)| local.contains(&name))
+        };
+        let shown = all
+            .iter()
+            .filter(|branch| !branch.remote || !has_local(&branch.name));
+        Ok(shown
+            .map(|branch| BranchView {
+                name: branch.name.clone(),
+                current: branch.current,
+                remote: branch.remote,
+            })
+            .collect())
+    })
+    .await
+}
+
+#[derive(Deserialize, TS)]
+struct SwitchBranch {
+    name: String,
+    /// Tạo nhánh mới từ chỗ đang đứng.
+    create: bool,
+}
+
+fn check_name(repo: &Repo, name: &str) -> Result<(), ApiError> {
+    let ok = !name.starts_with('-')
+        && repo
+            .git
+            .run(&["check-ref-format", "--branch", name], Limit::default())
+            .is_ok();
+    if !ok {
+        return Err(ApiError::invalid(format!(
+            "“{name}” không dùng làm tên nhánh được: tránh khoảng trắng và các dấu ~ ^ : ? * ["
+        )));
+    }
+    Ok(())
+}
+
+async fn switch(ctx: Ctx, params: SwitchBranch) -> Result<(), ApiError> {
+    let name = params.name.trim().to_owned();
+    with_repo(&ctx, move |ctx, repo| {
+        check_name(&repo, &name)?;
+        let is_remote = repo
+            .git
+            .branches()?
+            .iter()
+            .any(|branch| branch.remote && branch.name == name);
+        let args: &[&str] = match (params.create, is_remote) {
+            (true, _) => &["switch", "-c", &name],
+            (false, true) => &["switch", "--track", &name],
+            (false, false) => &["switch", &name],
+        };
+        repo.git.run(args, Limit::default())?;
+        ctx.space()?.edit(&ctx.app, |files| {
+            files.reload()?;
+            files.reload_manifest()
+        })?;
+        Ok(())
+    })
+    .await
+}
+
+/// Trang tạo yêu cầu gộp của nhánh đang đứng. `null` khi không biết nơi chứa repo là loại nào.
+async fn page(ctx: Ctx, _: Nothing) -> Result<Option<String>, ApiError> {
+    with_repo(&ctx, |_, repo| {
+        let status = repo.git.status()?;
+        let remotes = repo.git.remotes()?;
+        let remote = remotes
+            .iter()
+            .find(|remote| remote.name == "origin")
+            .or(remotes.first());
+        Ok(match (status.branch, remote) {
+            (Some(branch), Some(remote)) => request_page(&remote.url, &branch),
+            _ => None,
+        })
+    })
+    .await
+}

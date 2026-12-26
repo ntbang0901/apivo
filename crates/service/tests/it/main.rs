@@ -12,6 +12,7 @@ mod env_file;
 mod examples;
 mod expressions;
 mod facts;
+mod git;
 mod history;
 mod import;
 mod import_spec;

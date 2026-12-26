@@ -1,0 +1,483 @@
+use std::{fs, path::Path, process::Command};
+
+use serde_json::{Value, json};
+
+use crate::support::{Bench, request};
+
+/// Cấu hình git riêng của test: không đọc và không sửa gì của người chạy.
+const CONFIG: &str =
+    "[user]\nname = Người Thử\nemail = thu@example.test\n[init]\ndefaultBranch = main\n";
+
+pub fn git(dir: &Path, config: &Path, args: &[&str]) -> String {
+    let out = Command::new("git")
+        .arg("-C")
+        .arg(dir)
+        .args(["-c", "core.quotepath=false"])
+        .args(args)
+        .env("GIT_CONFIG_GLOBAL", config)
+        .env("GIT_CONFIG_NOSYSTEM", "1")
+        .output()
+        .unwrap();
+    assert!(
+        out.status.success(),
+        "git {args:?}: {}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    String::from_utf8(out.stdout).unwrap()
+}
+
+pub struct Kit {
+    pub bench: Bench,
+    pub config: std::path::PathBuf,
+}
+
+impl Kit {
+    pub async fn new() -> Self {
+        let bench = Bench::new().await;
+        let config = bench.dir().join("gitconfig");
+        fs::write(&config, CONFIG).unwrap();
+        bench.app.use_git_config(config.clone());
+        Self { bench, config }
+    }
+
+    pub fn git(&self, args: &[&str]) -> String {
+        git(&self.bench.root(), &self.config, args)
+    }
+
+    pub async fn status(&self) -> Value {
+        self.bench.call("git.status", json!({})).await
+    }
+
+    /// Commit mọi thay đổi của app.
+    pub async fn commit(&self, message: &str) -> Value {
+        let status = self.status().await;
+        let changes = status["changes"].as_array().unwrap();
+        let keys: Vec<&Value> = changes
+            .iter()
+            .filter(|change| change["own"] == true)
+            .map(|change| &change["key"])
+            .collect();
+        self.bench
+            .call("git.commit", json!({ "keys": keys, "message": message }))
+            .await
+    }
+
+    /// Một collection có một request, đã commit.
+    pub async fn committed(&self) -> (String, String) {
+        self.bench.call("git.init", json!({})).await;
+        let collection = self
+            .bench
+            .add(None, json!({ "kind": "collection", "name": "Cửa hàng" }))
+            .await;
+        let item = self.bench.add(Some(&collection), order()).await;
+        self.commit("Bắt đầu").await;
+        (collection, item)
+    }
+
+    pub async fn doc(&self, id: &str) -> Value {
+        self.bench.call("item.read", json!({ "id": id })).await["doc"].clone()
+    }
+
+    pub async fn change(&self, id: &str, change: impl FnOnce(&mut Value)) {
+        let mut doc = self.doc(id).await;
+        change(&mut doc);
+        self.bench
+            .call("item.save", json!({ "id": id, "doc": doc }))
+            .await;
+    }
+}
+
+fn order() -> Value {
+    let mut doc = request("Tạo đơn 🛒", "https://api.example.test/don");
+    doc["headers"] = json!([{ "name": "Accept", "value": "application/json" }]);
+    doc["body"] = json!({ "type": "json", "text": "{\n  \"sach\": 1\n}" });
+    doc
+}
+
+fn only(status: &Value) -> &Value {
+    let changes = status["changes"].as_array().unwrap();
+    assert_eq!(changes.len(), 1, "{changes:#?}");
+    &changes[0]
+}
+
+fn summary(change: &Value) -> Vec<String> {
+    let parts = change["parts"].as_array().unwrap();
+    parts
+        .iter()
+        .map(|part| {
+            let text = |key: &str| part[key].as_str().unwrap_or_default().to_owned();
+            format!("{} {} {}", text("part"), text("kind"), text("name"))
+                .trim()
+                .to_owned()
+        })
+        .collect()
+}
+
+#[tokio::test]
+async fn a_folder_outside_git_can_become_a_repository() {
+    let kit = Kit::new().await;
+    assert_eq!(kit.status().await["state"], "none");
+    kit.bench.call("git.init", json!({})).await;
+    let status = kit.status().await;
+    assert_eq!(status["state"], "ready");
+    assert_eq!(status["head"], Value::Null);
+    assert_eq!(status["branch"], "main");
+    let names: Vec<&str> = status["changes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|change| change["key"].as_str().unwrap())
+        .collect();
+    assert!(
+        names.contains(&".gitignore") && names.contains(&"s1post.yaml"),
+        "{names:?}"
+    );
+    let committed = kit.commit("Đầu tiên").await;
+    assert_eq!(committed["files"], 2);
+}
+
+#[tokio::test]
+async fn changes_are_told_per_request_and_only_chosen_ones_are_committed() {
+    let kit = Kit::new().await;
+    // Workspace là một thư mục con của repo code đang sửa dở.
+    let repo = kit.bench.dir();
+    git(&repo, &kit.config, &["init", "-q"]);
+    fs::write(
+        repo.join(".git/info/exclude"),
+        "may-nay/\ngitconfig\nthung-rac/\n",
+    )
+    .unwrap();
+    fs::write(repo.join("main.rs"), "fn main() {}\n").unwrap();
+    fs::write(repo.join("lib.rs"), "").unwrap();
+    git(&repo, &kit.config, &["add", "main.rs", "lib.rs"]);
+    git(&repo, &kit.config, &["commit", "-qm", "code"]);
+    fs::write(repo.join("main.rs"), "fn main() { todo() }\n").unwrap();
+    fs::write(repo.join("lib.rs"), "đã stage sẵn\n").unwrap();
+    git(&repo, &kit.config, &["add", "lib.rs"]);
+
+    let collection = kit
+        .bench
+        .add(None, json!({ "kind": "collection", "name": "Cửa hàng" }))
+        .await;
+    let item = kit.bench.add(Some(&collection), order()).await;
+    kit.commit("Bắt đầu").await;
+
+    kit.change(&item, |doc| {
+        doc["headers"] = json!([{ "name": "Accept", "value": "application/json" }, { "name": "X-Trace", "value": "1" }]);
+        doc["body"]["text"] = "{\n  \"sach\": 2\n}".into();
+    })
+    .await;
+    let status = kit.status().await;
+    let change = only(&status);
+    assert_eq!(change["name"], "Tạo đơn 🛒");
+    assert_eq!(change["trail"], json!(["Cửa hàng"]));
+    assert_eq!(change["action"], "changed");
+    assert_eq!(
+        summary(change),
+        ["headers added X-Trace", "body changed text"]
+    );
+    assert_eq!(status["stagedOutside"], 1);
+    assert_eq!(status["outside"], 2);
+
+    let shown = kit
+        .bench
+        .call("git.diff", json!({ "key": item, "reveal": false }))
+        .await;
+    assert!(
+        shown["old"].as_str().unwrap().contains("\"sach\": 1"),
+        "{shown}"
+    );
+    assert!(shown["new"].as_str().unwrap().contains("X-Trace"));
+
+    kit.commit("Thêm X-Trace").await;
+    let files = git(
+        &repo,
+        &kit.config,
+        &["show", "--name-only", "--format=", "HEAD"],
+    );
+    assert!(
+        files
+            .trim()
+            .lines()
+            .all(|file| file.starts_with("kho/collections/")),
+        "{files}"
+    );
+    assert_eq!(
+        git(&repo, &kit.config, &["diff", "--cached", "--name-only"]).trim(),
+        "lib.rs"
+    );
+    assert!(kit.status().await["changes"].as_array().unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn renaming_and_deleting_are_recognised_by_id_and_can_be_committed() {
+    let kit = Kit::new().await;
+    let (collection, item) = kit.committed().await;
+    let gone = kit
+        .bench
+        .add(Some(&collection), request("Xóa đơn", "https://a.test"))
+        .await;
+    kit.commit("Thêm").await;
+
+    kit.bench
+        .call("item.rename", json!({ "id": item, "name": "Đặt hàng" }))
+        .await;
+    kit.bench
+        .call("item.remove", json!({ "ids": [gone] }))
+        .await;
+    let status = kit.status().await;
+    let actions: Vec<(&str, &str)> = status["changes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|change| {
+            (
+                change["name"].as_str().unwrap(),
+                change["action"].as_str().unwrap(),
+            )
+        })
+        .collect();
+    assert_eq!(actions, [("Xóa đơn", "removed"), ("Đặt hàng", "moved")]);
+    kit.commit("Đổi tên và xóa").await;
+    assert!(
+        kit.status().await["changes"].as_array().unwrap().is_empty(),
+        "{}",
+        kit.git(&["status"])
+    );
+}
+
+#[tokio::test]
+async fn discarding_keeps_the_dropped_version_in_the_trash() {
+    let kit = Kit::new().await;
+    let (collection, item) = kit.committed().await;
+    let extra = kit
+        .bench
+        .add(Some(&collection), request("Thừa", "https://a.test"))
+        .await;
+    kit.change(&item, |doc| doc["url"] = "https://moi.test".into())
+        .await;
+    kit.bench
+        .call("item.rename", json!({ "id": item, "name": "Tên mới" }))
+        .await;
+
+    let done = kit
+        .bench
+        .call("git.discard", json!({ "keys": [item, extra] }))
+        .await;
+    assert_eq!(done["trashed"], 2);
+    assert!(
+        kit.status().await["changes"].as_array().unwrap().is_empty(),
+        "{}",
+        kit.git(&["status"])
+    );
+    assert_eq!(kit.doc(&item).await["url"], "https://api.example.test/don");
+    assert_eq!(kit.doc(&item).await["name"], "Tạo đơn 🛒");
+    let trash = kit.bench.call("trash.list", json!({})).await;
+    let names: Vec<&str> = trash
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|one| one["name"].as_str().unwrap())
+        .collect();
+    assert!(
+        names.contains(&"Thừa") && names.contains(&"Tên mới (bản đã bỏ)"),
+        "{names:?}"
+    );
+}
+
+/// Hai bản sao của một repo, chung remote là một thư mục trần trên máy.
+async fn pair() -> (Kit, String, std::path::PathBuf) {
+    let kit = Kit::new().await;
+    let (_, item) = kit.committed().await;
+    let remote = kit.bench.dir().join("xa.git");
+    git(
+        &kit.bench.dir(),
+        &kit.config,
+        &["init", "-q", "--bare", remote.to_str().unwrap()],
+    );
+    kit.bench
+        .call("git.addRemote", json!({ "url": remote.to_str().unwrap() }))
+        .await;
+    let pushed = kit.bench.call("git.push", json!({ "job": "j" })).await;
+    assert_eq!(pushed["remote"], "origin");
+    let other = kit.bench.dir().join("ban-khac");
+    git(
+        &kit.bench.dir(),
+        &kit.config,
+        &[
+            "clone",
+            "-q",
+            remote.to_str().unwrap(),
+            other.to_str().unwrap(),
+        ],
+    );
+    (kit, item, other)
+}
+
+/// Đồng nghiệp sửa file của request rồi push.
+fn colleague(kit: &Kit, other: &Path, change: impl Fn(String) -> String) {
+    let home = other.join("collections/cua-hang");
+    let names = fs::read_dir(&home)
+        .unwrap()
+        .map(|entry| entry.unwrap().path());
+    let file = names
+        .filter(|path| !path.ends_with("collection.yaml"))
+        .last()
+        .unwrap();
+    let text = fs::read_to_string(&file).unwrap();
+    let next = change(text.clone());
+    assert_ne!(text, next);
+    fs::write(&file, next).unwrap();
+    git(other, &kit.config, &["commit", "-qam", "Đồng nghiệp sửa"]);
+    git(other, &kit.config, &["push", "-q"]);
+}
+
+#[tokio::test]
+async fn changes_to_different_parts_of_one_request_are_merged_on_pull() {
+    let (kit, item, other) = pair().await;
+    // Hai dòng kề nhau nên git ghép theo dòng không được, ghép theo trường thì được.
+    colleague(&kit, &other, |text| {
+        text.replace("method: GET", "method: PUT")
+    });
+    kit.change(&item, |doc| doc["url"] = "https://moi.test/don".into())
+        .await;
+    kit.commit("Đổi địa chỉ").await;
+
+    let refused = kit.bench.fails("git.push", json!({ "job": "j" })).await;
+    assert_eq!(refused.detail.unwrap()["trouble"], "Behind");
+    let pulled = kit.bench.call("git.pull", json!({ "job": "j" })).await;
+    assert_eq!(pulled["conflicts"], 0, "{pulled}");
+    let doc = kit.doc(&item).await;
+    assert_eq!(
+        (doc["method"].as_str(), doc["url"].as_str()),
+        (Some("PUT"), Some("https://moi.test/don"))
+    );
+    assert_eq!(kit.status().await["operation"], Value::Null);
+    kit.bench.call("git.push", json!({ "job": "j" })).await;
+}
+
+#[tokio::test]
+async fn the_same_field_changed_on_both_sides_waits_for_a_choice() {
+    for rebase in [false, true] {
+        let (kit, item, other) = pair().await;
+        if rebase {
+            kit.git(&["config", "pull.rebase", "true"]);
+        }
+        colleague(&kit, &other, |text| {
+            text.replace("api.example.test/don", "cua-ho.test")
+                .replace("method: GET", "method: PUT")
+        });
+        kit.change(&item, |doc| doc["url"] = "https://cua-toi.test".into())
+            .await;
+        kit.commit("Đổi địa chỉ").await;
+
+        let pulled = kit.bench.call("git.pull", json!({ "job": "j" })).await;
+        assert_eq!(pulled["conflicts"], 1, "{pulled}");
+        // Chỉ phần tử đó báo cần giải quyết, phần còn lại của workspace vẫn dùng được.
+        let status = kit.status().await;
+        assert_eq!(status["operation"], if rebase { "rebase" } else { "merge" });
+        assert_eq!(kit.bench.node(&item).await["kind"], "request");
+        let found = kit.bench.call("git.conflicts", json!({})).await;
+        let one = &found[0];
+        assert_eq!(one["name"], "Tạo đơn 🛒");
+        assert_eq!(one["fields"].as_array().unwrap().len(), 1, "{one}");
+        assert_eq!(one["fields"][0]["part"], "url");
+        assert_eq!(one["fields"][0]["mine"], "https://cua-toi.test");
+        assert_eq!(one["fields"][0]["theirs"], "https://cua-ho.test");
+        assert_eq!(one["fields"][0]["base"], "https://api.example.test/don");
+
+        let left = kit
+            .bench
+            .call(
+                "git.resolve",
+                json!({ "key": one["key"], "choices": { "url": "theirs" } }),
+            )
+            .await;
+        assert_eq!(left["left"], 0);
+        let done = kit.bench.call("git.finish", json!({})).await;
+        assert_eq!(done["left"], 0);
+        let doc = kit.doc(&item).await;
+        assert_eq!(
+            (doc["method"].as_str(), doc["url"].as_str()),
+            (Some("PUT"), Some("https://cua-ho.test"))
+        );
+        assert_eq!(
+            kit.status().await["operation"],
+            Value::Null,
+            "{}",
+            kit.git(&["status"])
+        );
+    }
+}
+
+#[tokio::test]
+async fn deleted_on_one_side_and_edited_on_the_other_asks_and_can_be_aborted() {
+    let (kit, item, other) = pair().await;
+    colleague(&kit, &other, |text| {
+        text.replace("method: GET", "method: PUT")
+    });
+    kit.bench
+        .call("item.remove", json!({ "ids": [item] }))
+        .await;
+    kit.commit("Xóa").await;
+
+    let pulled = kit.bench.call("git.pull", json!({ "job": "j" })).await;
+    assert_eq!(pulled["conflicts"], 1);
+    let found = kit.bench.call("git.conflicts", json!({})).await;
+    assert_eq!(found[0]["deleted"], "mine");
+    kit.bench.call("git.abort", json!({})).await;
+    assert_eq!(kit.status().await["operation"], Value::Null);
+
+    kit.bench.call("git.pull", json!({ "job": "j" })).await;
+    kit.bench
+        .call("git.resolve", json!({ "key": item, "side": "theirs" }))
+        .await;
+    kit.bench.call("git.finish", json!({})).await;
+    assert_eq!(kit.doc(&item).await["method"], "PUT");
+}
+
+#[tokio::test]
+async fn branches_are_listed_created_and_switched() {
+    let kit = Kit::new().await;
+    let (_, item) = kit.committed().await;
+    kit.bench
+        .call("git.switch", json!({ "name": "sua-gia", "create": true }))
+        .await;
+    kit.change(&item, |doc| doc["url"] = "https://nhanh.test".into())
+        .await;
+    kit.commit("Trên nhánh mới").await;
+    kit.bench
+        .call("git.switch", json!({ "name": "main", "create": false }))
+        .await;
+    assert_eq!(kit.doc(&item).await["url"], "https://api.example.test/don");
+    let branches = kit.bench.call("git.branches", json!({})).await;
+    let names: Vec<&str> = branches
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|one| one["name"].as_str().unwrap())
+        .collect();
+    assert_eq!(names, ["main", "sua-gia"]);
+    let bad = kit
+        .bench
+        .fails("git.switch", json!({ "name": "-f", "create": false }))
+        .await;
+    assert!(bad.message.contains("tên nhánh"), "{}", bad.message);
+}
+
+#[tokio::test]
+async fn a_commit_without_a_known_author_says_what_to_do() {
+    let kit = Kit::new().await;
+    fs::write(&kit.config, "[user]\nuseConfigOnly = true\n").unwrap();
+    kit.bench.call("git.init", json!({})).await;
+    let params = json!({ "keys": ["s1post.yaml"], "message": "a" });
+    let error = kit.bench.fails("git.commit", params.clone()).await;
+    assert_eq!(error.detail.unwrap()["trouble"], "Identity");
+    kit.bench
+        .call(
+            "git.identity",
+            json!({ "name": "An", "email": "an@example.test" }),
+        )
+        .await;
+    kit.bench.call("git.commit", params).await;
+}

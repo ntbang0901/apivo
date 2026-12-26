@@ -26,9 +26,28 @@ const TICK: Duration = Duration::from_millis(40);
 /// Workspace có thể nằm sâu trong repo code, ví dụ `services/pay/api`.
 const DEPTH: usize = 3;
 
-/// Các lần lấy về đang chạy. Giá trị thành `true` là phải dừng.
+/// Các lần lấy về, pull và push đang chạy. Giá trị thành `true` là phải dừng.
 #[derive(Default)]
 pub(crate) struct Clones(Mutex<HashMap<String, Arc<AtomicBool>>>);
+
+impl Clones {
+    /// Đăng ký một việc dừng được. Việc xong thì phải gọi [`Clones::finish`].
+    pub fn begin(&self, job: &str) -> Arc<AtomicBool> {
+        let stop = Arc::new(AtomicBool::new(false));
+        lock(&self.0).insert(job.to_owned(), stop.clone());
+        stop
+    }
+
+    pub fn finish(&self, job: &str) {
+        lock(&self.0).remove(job);
+    }
+
+    pub fn stop(&self, job: &str) {
+        if let Some(stop) = lock(&self.0).get(job) {
+            stop.store(true, Ordering::Relaxed);
+        }
+    }
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
@@ -58,12 +77,11 @@ pub(super) async fn clone(ctx: Ctx, params: CloneWorkspace) -> Result<Cloned, Ap
         return Err(ApiError::invalid("địa chỉ Git chưa đúng"));
     }
     let path = place::expand(&params.path)?;
-    let stop = Arc::new(AtomicBool::new(false));
-    lock(&ctx.app.clones().0).insert(params.job.clone(), stop.clone());
+    let stop = ctx.app.clones().begin(&params.job);
     let app = ctx.app.clone();
     let job = params.job.clone();
     let result = tokio::task::spawn_blocking(move || fetch(&app, &job, &url, &path, &stop)).await;
-    lock(&ctx.app.clones().0).remove(&params.job);
+    ctx.app.clones().finish(&params.job);
     result?
 }
 
@@ -73,9 +91,7 @@ pub(crate) struct CloneJob {
 }
 
 pub(super) async fn stop(ctx: Ctx, params: CloneJob) -> Result<(), ApiError> {
-    if let Some(stop) = lock(&ctx.app.clones().0).get(&params.job) {
-        stop.store(true, Ordering::Relaxed);
-    }
+    ctx.app.clones().stop(&params.job);
     Ok(())
 }
 
