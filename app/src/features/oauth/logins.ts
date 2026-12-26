@@ -31,9 +31,7 @@ onEngine('loginChanged', ({ login }) => {
   showLogin({ ...login, step: login.step ?? before?.step ?? null });
 });
 
-/** Lỗi khi hủy không đáng báo: quá giờ thì phần ruột cũng tự thôi. */
-export const cancelLogin = (login: string): Promise<unknown> =>
-  call('login.cancel', { login }).catch(() => {});
+export const cancelLogin = (login: string): Promise<unknown> => call('login.cancel', { login });
 
 export const answerLogin = (login: string, address: string): Promise<null> =>
   call('login.answer', { login, address });

@@ -30,7 +30,10 @@ let isStopped = false;
 export async function stopResending(): Promise<void> {
   isStopped = true;
   const { now } = useResending.getState();
-  if (now) await call('request.cancel', { send: now.send }).catch(() => {});
+  if (!now) return;
+  await call('request.cancel', { send: now.send }).catch((error) =>
+    toastError(t('Chưa dừng được'), error),
+  );
 }
 
 function composeFor({ entry: { item }, doc, parent }: SentRequest): Compose {

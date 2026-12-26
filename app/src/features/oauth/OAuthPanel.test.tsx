@@ -143,3 +143,20 @@ test('đọc địa chỉ .well-known thì điền các ô, hoàn tác trả l�
   expect(latest.authUrl).toBe('https://cu.example.com');
   expect(latest.accessTokenUrl).toBeUndefined();
 });
+
+test('không liên lạc được với phần ruột thì bấm hủy nói ra chứ không lặng im', async () => {
+  engine = fakeEngine({
+    'token.status': () => status,
+    'login.begin': () => new Promise<never>(() => {}),
+    'login.cancel': () => {
+      throw new Error('không liên lạc được với phần ruột của app');
+    },
+  });
+  draw();
+  const get = await button('Lấy token');
+  await waitFor(() => expect(get).toBeEnabled());
+  await userEvent.click(get);
+  await userEvent.click(await button('Hủy'));
+  // Lời báo lỗi còn được đọc riêng cho trình đọc màn hình, nên chữ có mặt hai lần.
+  expect((await screen.findAllByText('Chưa hủy được'))[0]).toBeVisible();
+});
