@@ -102,4 +102,6 @@ export const english: Dictionary = {
   'Trình duyệt không cho trang web tự đặt vài header của request này, như Cookie hay Host.':
     'Browsers do not let a page set some of the headers in this request, such as Cookie or Host.',
   'Thư viện này bỏ body của GET và HEAD.': 'This library drops the body of GET and HEAD.',
+  'Token của {login} chưa có nên mã ghi ****. Lấy token rồi sinh lại mã.':
+    'The {login} token is missing, so the code has ****. Get a token and generate the code again.',
 };

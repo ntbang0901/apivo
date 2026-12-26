@@ -1,0 +1,47 @@
+import { KeyRound, Trash2 } from 'lucide-react';
+import type { Compose } from '@/engine/api';
+import { call } from '@/engine/client';
+import { attempt } from '@/features/parts/items';
+import { sentence, t } from '@/i18n';
+import { Button } from '@/ui/Button';
+import { Life } from './Life';
+import { useTokenStatus } from './status';
+import styles from './TokenCard.module.css';
+import { titleOf } from './words';
+
+/** Token lấy từ request đăng nhập. Bỏ nó đi là cách bắt app đăng nhập lại ở lần gửi sau. */
+export function LoginRequestToken({ request }: { request: Compose }) {
+  const { status, problem } = useTokenStatus(request);
+  const token = status?.tokens.find(({ active }) => active);
+  const why = problem ?? status?.problem;
+  return (
+    <section aria-label={t('Token')} className={styles.card}>
+      <div className={styles.line}>
+        <KeyRound size={16} aria-hidden className={styles.icon} />
+        {token ? (
+          <>
+            <span className={styles.name}>{titleOf(token)}</span>
+            <Life expiresAt={token.expiresAt} />
+            <div className={styles.actions}>
+              <Button
+                size="sm"
+                icon={Trash2}
+                onClick={() =>
+                  void attempt(t('Chưa bỏ được token'), () =>
+                    call('token.remove', { ids: [token.id] }),
+                  )
+                }
+              >
+                {t('Bỏ token để đăng nhập lại')}
+              </Button>
+            </div>
+          </>
+        ) : (
+          <span className={styles.none}>
+            {why ? sentence(why) : t('Chưa có token. App tự đăng nhập ở lần gửi đầu tiên.')}
+          </span>
+        )}
+      </div>
+    </section>
+  );
+}

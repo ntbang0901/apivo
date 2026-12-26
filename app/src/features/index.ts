@@ -8,6 +8,7 @@ import { history } from './history';
 import { importing } from './import';
 import { info } from './info';
 import { jump } from './jump';
+import { oauth } from './oauth';
 import { english } from './parts/english';
 import { request } from './request';
 import { search } from './search';
@@ -31,6 +32,7 @@ export const FEATURES: Feature[] = [
   history,
   search,
   cookies,
+  oauth,
   importing,
   console,
   terminal,

@@ -54,6 +54,12 @@ export interface Platform {
   pickFiles(options: PickOptions & { many?: boolean; types?: FileTypes[] }): Promise<string[]>;
   pickSavePath(options: PickOptions & { name: string }): Promise<string | null>;
   openExternal(url: string): Promise<void>;
+  /**
+   * Mở trang đăng nhập trong một cửa sổ riêng và chặn lúc nó sắp chuyển tới `callback`. Trả về cả địa chỉ
+   * đó, `null` khi người dùng đóng cửa sổ. Trang bên trong không được gọi lệnh nào của app. Thiếu nghĩa
+   * là nơi app chạy chưa làm được, lúc đó người dùng dán địa chỉ bằng tay.
+   */
+  openAuthWindow?: (page: { url: string; callback: string }) => Promise<string | null>;
   /** Mở một cửa sổ nữa với workspace ở thư mục này. Thiếu nghĩa là nơi app chạy chưa mở thêm được. */
   openWindow?: (path: string) => void;
   /** Mở thư mục chứa file trong Finder hoặc trình quản lý file. */

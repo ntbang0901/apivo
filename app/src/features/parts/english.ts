@@ -1,9 +1,11 @@
 import type { Dictionary } from '@/i18n';
 import { english as headerDocs } from './headerDocs/english';
+import { english as oauthKinds } from './oauth/english';
 import { english as statuses } from './statuses/english';
 
 export const english: Dictionary = {
   ...headerDocs,
+  ...oauthKinds,
   ...statuses,
   'Che giá trị': 'Hide value',
   'Chép giá trị': 'Copy value',
@@ -174,8 +176,6 @@ export const english: Dictionary = {
     'Sends the username and password, Base64-encoded, in the Authorization header.',
   'Gửi một cặp tên và giá trị trong header hoặc trong URL.':
     'Sends a name and value in a header or in the URL.',
-  'Dùng access token đã lấy từ máy chủ đăng nhập.':
-    'Uses an access token you got from the authorization server.',
   'Chữ đứng trước token': 'Text before the token',
   'Ký request bằng khóa của ứng dụng và token của người dùng.':
     "Signs the request with the app's key and the user's token.",

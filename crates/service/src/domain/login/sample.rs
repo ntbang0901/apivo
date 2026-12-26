@@ -72,9 +72,9 @@ pub(super) async fn sample(ctx: Ctx, params: SampleOf) -> Result<SampleView, Api
             .collect(),
         cookies: set
             .filter_map(|line| line.split(';').next()?.split_once('='))
-            .map(|(name, _)| SampleField {
+            .map(|(name, value)| SampleField {
                 name: name.trim().to_owned(),
-                value: String::new(),
+                value: if value.is_empty() { "" } else { MASK }.to_owned(),
             })
             .collect(),
     })

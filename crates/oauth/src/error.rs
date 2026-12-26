@@ -41,7 +41,7 @@ impl ProviderError {
         Some(match self.code.as_str() {
             "invalid_client" => {
                 "Client ID hoặc client secret sai, hoặc nhà cung cấp muốn nhận chúng ở chỗ khác: \
-                 thử đổi \"Gửi thông tin client\" giữa header và body"
+                 thử đổi ô \"Gửi client secret\" giữa header và body"
             }
             "invalid_grant" => {
                 "Mã đăng nhập, mật khẩu hoặc refresh token sai, đã dùng hoặc đã hết hạn. \
@@ -57,7 +57,7 @@ impl ProviderError {
             "unsupported_grant_type" => "Nhà cung cấp không hỗ trợ cách lấy token đang chọn",
             "unsupported_response_type" => {
                 "Nhà cung cấp không hỗ trợ kiểu trả lời này. Với Implicit, hãy đổi sang \
-                 Authorization Code kèm PKCE"
+                 Authorization Code + PKCE"
             }
             "invalid_scope" => "Scope sai hoặc client này không được cấp scope đó",
             "invalid_target" => "Resource hoặc audience không đúng với nhà cung cấp",

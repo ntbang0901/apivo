@@ -73,6 +73,7 @@
 }
 
 .picture {
+  flex: none;
   margin-bottom: 4px;
   color: var(--text-3);
 }

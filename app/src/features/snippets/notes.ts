@@ -67,6 +67,13 @@ export function explain(notes: SnippetNote[]) {
           }),
         );
         break;
+      case 'loginFetched':
+        wrong.push(
+          t('Token của {login} chưa có nên mã ghi ****. Lấy token rồi sinh lại mã.', {
+            login: loginName(note.login),
+          }),
+        );
+        break;
       case 'loginExpires':
         others.push(
           t('Chữ ký {login} vừa tính lúc này, có thể hết hạn sau ít phút.', {

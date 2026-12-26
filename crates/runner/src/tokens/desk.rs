@@ -211,7 +211,7 @@ pub(super) fn is_enough(config: &Config, want: &Want, token: &Token) -> bool {
 pub(super) fn login_needed(config: &Config) -> TokenError {
     let name = match config.grant {
         Grant::AuthorizationCode => "Authorization Code",
-        Grant::AuthorizationCodePkce => "Authorization Code kèm PKCE",
+        Grant::AuthorizationCodePkce => "Authorization Code + PKCE",
         Grant::Implicit => "Implicit",
         Grant::DeviceCode => "Device Code",
         Grant::Password | Grant::ClientCredentials => "OAuth 2.0",

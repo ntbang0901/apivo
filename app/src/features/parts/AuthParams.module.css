@@ -1,0 +1,59 @@
+.hint {
+  color: var(--text-3);
+  font-size: var(--text-sm);
+}
+
+.param {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  gap: 12px;
+}
+
+.label {
+  padding-top: 5px;
+  color: var(--text-2);
+}
+
+/* Ô nhận phím không được nằm khuất sau thẻ dính ở đáy khung. */
+.value :is(input, button, [contenteditable]) {
+  scroll-margin-bottom: 72px;
+}
+
+.value {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.flag {
+  padding-left: 162px;
+}
+
+.code {
+  max-height: 260px;
+  min-height: 74px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+}
+
+.more {
+  align-self: start;
+  margin-left: 154px;
+}
+
+.more[aria-expanded='true'] svg {
+  transform: rotate(90deg);
+}
+
+@container (max-width: 620px) {
+  .param {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 3px;
+  }
+
+  .flag,
+  .more {
+    margin-left: 0;
+    padding-left: 0;
+  }
+}

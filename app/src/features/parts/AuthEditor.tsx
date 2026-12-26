@@ -1,19 +1,12 @@
-import { ChevronRight, ShieldAlert } from 'lucide-react';
-import { useState } from 'react';
-import { CodeEditor } from '@/editor/CodeEditor';
-import { useRevealWithin } from '@/editor/place';
-import { VariableField } from '@/editor/VariableField';
-import type { AuthDoc, JsonValue, VisibleVariable } from '@/engine/api';
+import type { AuthDoc, VisibleVariable } from '@/engine/api';
 import { t } from '@/i18n';
+import { contributions } from '@/shell/registry';
 import type { Inherited } from '@/state/inherited';
 import { openItem } from '@/state/tabs';
-import { Button } from '@/ui/Button';
-import { Banner } from '@/ui/Notice';
 import { Select } from '@/ui/Select';
-import { Checkbox } from '@/ui/Toggle';
 import styles from './AuthEditor.module.css';
-import { AUTH_KINDS, type AuthParam, authName, NO_AUTH } from './authKinds';
-import { moveToSecret } from './secrets';
+import { AuthParams } from './AuthParams';
+import { AUTH_KINDS, authName, NO_AUTH } from './authKinds';
 
 interface Props {
   auth: AuthDoc | null;
@@ -32,11 +25,13 @@ export function AuthEditor({ auth, onChange, variables, place, inherited }: Prop
   const canInherit = inherited !== undefined;
   const type = auth?.type ?? (canInherit ? INHERIT : NO_AUTH);
   const kind = AUTH_KINDS.find((one) => one.type === type);
+  const Panel = panelFor(type)?.component;
   const choose = (next: string) => {
     if (next === INHERIT) return onChange(null);
     if (next === NO_AUTH) return onChange(canInherit ? { type: NO_AUTH } : null);
     // Những tham số trùng tên, như username, đi theo sang kiểu mới.
-    onChange({ ...(auth ?? {}), type: next });
+    const start = AUTH_KINDS.find((one) => one.type === next)?.start?.(auth ?? {});
+    onChange({ ...start, ...(auth ?? {}), type: next });
   };
   const known = AUTH_KINDS.map((one) => ({ value: one.type, label: one.name() }));
   const options = [
@@ -52,14 +47,17 @@ export function AuthEditor({ auth, onChange, variables, place, inherited }: Prop
         {kind && <p className={styles.about}>{kind.about()}</p>}
       </div>
       <div className={styles.params}>
-        {type === INHERIT && <FromAbove inherited={inherited ?? null} />}
+        {type === INHERIT && <FromAbove inherited={inherited ?? null} place={place} />}
         {type === NO_AUTH && (
           <p className={styles.about}>
             {t('Request được gửi đi mà không kèm thông tin đăng nhập nào.')}
           </p>
         )}
-        {kind && auth && (
-          <Params
+        {Panel && auth && (
+          <Panel key={type} auth={auth} onChange={onChange} variables={variables} place={place} />
+        )}
+        {kind && !Panel && auth && (
+          <AuthParams
             key={type}
             params={kind.params}
             auth={auth}
@@ -73,7 +71,14 @@ export function AuthEditor({ auth, onChange, variables, place, inherited }: Prop
   );
 }
 
-function FromAbove({ inherited }: { inherited: Inherited<AuthDoc> | null }) {
+const panelFor = (type: string) => contributions('authPanels').find(({ id }) => id === type);
+
+interface FromAboveProps {
+  inherited: Inherited<AuthDoc> | null;
+  place: string | null;
+}
+
+function FromAbove({ inherited, place }: FromAboveProps) {
   if (!inherited) {
     return (
       <p className={styles.about}>
@@ -84,136 +89,16 @@ function FromAbove({ inherited }: { inherited: Inherited<AuthDoc> | null }) {
     );
   }
   const { value, from } = inherited;
-  return (
-    <p className={styles.about}>
-      {t('Đang dùng {kind} đặt ở', { kind: authName(value) })}{' '}
-      <button type="button" className={styles.link} onClick={() => openItem(from.id)}>
-        {from.name}
-      </button>
-    </p>
-  );
-}
-
-interface ParamsProps {
-  params: AuthParam[];
-  auth: AuthDoc;
-  variables: VisibleVariable[];
-  place: string | null;
-  onChange: (key: string, value: JsonValue) => void;
-}
-
-function Params({ params, auth, ...rest }: ParamsProps) {
-  const shown = params.filter((param) => param.shown?.(auth) ?? true);
-  const more = shown.filter(({ advanced }) => advanced);
-  const touched = more.some(({ key }) => auth[key] !== undefined && auth[key] !== '');
-  const [open, setOpen] = useState(touched);
-  useRevealWithin('/auth', (key) => more.some((param) => param.key === key) && setOpen(true));
-  const list = (some: AuthParam[]) =>
-    some.map((param) => <Param key={param.key} param={param} auth={auth} {...rest} />);
+  const More = panelFor(value.type)?.inherited;
   return (
     <>
-      {list(shown.filter(({ advanced }) => !advanced))}
-      {more.length > 0 && (
-        <Button
-          size="sm"
-          variant="ghost"
-          icon={ChevronRight}
-          aria-expanded={open}
-          className={styles.more}
-          onClick={() => setOpen(!open)}
-        >
-          {t('Tham số khác')}
-        </Button>
-      )}
-      {open && list(more)}
+      <p className={styles.about}>
+        {t('Đang dùng {kind} đặt ở', { kind: authName(value) })}{' '}
+        <button type="button" className={styles.link} onClick={() => openItem(from.id)}>
+          {from.name}
+        </button>
+      </p>
+      {More && <More auth={value} place={place} />}
     </>
-  );
-}
-
-interface ParamProps extends Omit<ParamsProps, 'params'> {
-  param: AuthParam;
-}
-
-function Param({ param, auth, variables, place, onChange }: ParamProps) {
-  const { key, kind = 'text', hint, placeholder, choices = [], initial } = param;
-  const label = param.label();
-  const value = auth[key] ?? initial ?? '';
-  const text = typeof value === 'string' ? value : JSON.stringify(value);
-  if (kind === 'flag') {
-    return (
-      <div className={styles.flag}>
-        <Checkbox
-          label={label}
-          checked={value === true || value === 'true'}
-          onChange={(next) => onChange(key, next)}
-        />
-      </div>
-    );
-  }
-  const isCode = kind === 'code' || kind === 'secretCode';
-  const isSecret = kind === 'secret' || kind === 'secretCode';
-  return (
-    <div className={styles.param}>
-      <span className={styles.label}>{label}</span>
-      <div className={styles.value}>
-        {kind === 'choice' && (
-          <Select
-            label={label}
-            value={text}
-            options={choices.map((choice) => ({ value: choice.value, label: choice.label() }))}
-            onChange={(next) => onChange(key, next)}
-          />
-        )}
-        {isCode && (
-          <CodeEditor
-            label={label}
-            value={text}
-            onChange={(next) => onChange(key, next)}
-            language={kind === 'code' ? 'json' : 'text'}
-            place={`/auth/${key}`}
-            variables={variables}
-            fit
-            className={styles.code}
-          />
-        )}
-        {(kind === 'text' || kind === 'secret') && (
-          <VariableField
-            label={label}
-            value={text}
-            onChange={(next) => onChange(key, next)}
-            variables={variables}
-            placeholder={placeholder}
-            place={`/auth/${key}`}
-          />
-        )}
-        {hint && <p className={styles.hint}>{hint()}</p>}
-        {isSecret && isPlain(text) && (
-          <Exposed
-            onMove={async () => {
-              const moved = await moveToSecret({ name: `${auth.type}-${key}`, value: text, place });
-              if (moved) onChange(key, moved);
-            }}
-          />
-        )}
-      </div>
-    </div>
-  );
-}
-
-/** Gõ thẳng giá trị thật thay vì dùng `{{biến}}`. */
-const isPlain = (text: string) => text.trim() !== '' && !text.includes('{{');
-
-function Exposed({ onMove }: { onMove: () => Promise<void> }) {
-  return (
-    <Banner
-      kind="warn"
-      actions={
-        <Button size="sm" icon={ShieldAlert} onClick={() => void onMove()}>
-          {t('Cất vào biến bí mật')}
-        </Button>
-      }
-    >
-      {t('Giá trị này sẽ nằm trong file của workspace, ai đọc được file là thấy.')}
-    </Banner>
   );
 }

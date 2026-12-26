@@ -1,0 +1,35 @@
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.code {
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  font-family: var(--font-mono);
+  font-size: 28px;
+  font-weight: 600;
+  letter-spacing: 3px;
+  text-align: center;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.status {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  color: var(--text-2);
+}
+
+.end {
+  margin-left: auto;
+}
+
+.clock {
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}

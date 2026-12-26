@@ -1,50 +1,9 @@
 import type { AuthDoc } from '@/engine/api';
 import { t } from '@/i18n';
+import { type AuthKind, own, password, placeParam, sameAll, username } from './authTypes';
+import { loginRequest, oauth2 } from './oauth/kinds';
 
-type Text = () => string;
-type Value = AuthDoc[string];
-
-export interface AuthParam {
-  key: string;
-  label: Text;
-  /** `secret` bị che và được nhắc cất vào kho; `code` là nhiều dòng. */
-  kind?: 'text' | 'secret' | 'secretCode' | 'code' | 'choice' | 'flag';
-  choices?: readonly { value: string; label: Text }[];
-  /** Giá trị dùng khi người dùng chưa đặt, đúng như engine. */
-  initial?: Value;
-  hint?: Text;
-  placeholder?: string;
-  /** Hiện trong phần mở rộng, vì hầu hết mọi người không cần đụng tới. */
-  advanced?: boolean;
-  shown?: (auth: AuthDoc) => boolean;
-}
-
-export interface AuthKind {
-  type: string;
-  name: Text;
-  about: Text;
-  params: AuthParam[];
-}
-
-const same = (value: string) => ({ value, label: () => value });
-const sameAll = (...values: string[]) => values.map(same);
-const own = (auth: AuthDoc, key: string, initial: string) => String(auth[key] ?? initial);
-
-const username: AuthParam = { key: 'username', label: () => t('Tên đăng nhập') };
-const password: AuthParam = { key: 'password', label: () => t('Mật khẩu'), kind: 'secret' };
 const automatic = () => t('Để trống thì app tự tạo');
-
-/** Header hay query, với tên giá trị mà từng kiểu xác thực đang dùng. */
-const place = (key: string, header: string, query: string): AuthParam => ({
-  key,
-  label: () => t('Đặt vào'),
-  kind: 'choice',
-  initial: header,
-  choices: [
-    { value: header, label: () => 'Header' },
-    { value: query, label: () => t('Param của URL') },
-  ],
-});
 
 const isRsa = (auth: AuthDoc) => /^RSA/.test(own(auth, 'signatureMethod', 'HMAC-SHA1'));
 const isHmac = (auth: AuthDoc) => /^HS/.test(own(auth, 'algorithm', 'HS256'));
@@ -70,19 +29,11 @@ export const AUTH_KINDS: AuthKind[] = [
     params: [
       { key: 'key', label: () => t('Tên'), placeholder: 'X-API-Key' },
       { key: 'value', label: () => t('Giá trị'), kind: 'secret' },
-      place('in', 'header', 'query'),
+      placeParam('in', 'header', 'query'),
     ],
   },
-  {
-    type: 'oauth2',
-    name: () => 'OAuth 2.0',
-    about: () => t('Dùng access token đã lấy từ máy chủ đăng nhập.'),
-    params: [
-      { key: 'accessToken', label: () => 'Access token', kind: 'secret' },
-      { key: 'headerPrefix', label: () => t('Chữ đứng trước token'), initial: 'Bearer' },
-      place('addTokenTo', 'header', 'queryParams'),
-    ],
-  },
+  oauth2,
+  loginRequest,
   {
     type: 'oauth1',
     name: () => 'OAuth 1.0',
@@ -188,7 +139,7 @@ export const AUTH_KINDS: AuthKind[] = [
         shown: (auth) => !isHmac(auth),
       },
       { key: 'payload', label: () => 'Payload', kind: 'code', initial: '{}' },
-      place('addTokenTo', 'header', 'queryParam'),
+      placeParam('addTokenTo', 'header', 'queryParam'),
       {
         key: 'headerPrefix',
         label: () => t('Chữ đứng trước token'),

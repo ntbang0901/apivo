@@ -1,0 +1,63 @@
+/* Dính vào đáy để nút lấy token luôn trong tầm mắt, dù các ô phía trên dài hơn khung. */
+.card {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  /* Che phần lề của khung ngay dưới thẻ, chỗ chữ cuộn qua vẫn lộ ra. */
+  box-shadow: 0 12px 0 var(--surface);
+}
+
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  align-items: center;
+}
+
+.icon {
+  flex: none;
+  color: var(--text-3);
+}
+
+.name,
+.none {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.name {
+  font-weight: 600;
+}
+
+.none {
+  color: var(--text-2);
+  white-space: normal;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.why {
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}
+
+/* Khung hẹp thì các nút xuống dòng, thẻ mà dính nữa thì che mất nửa khung. */
+@container (max-width: 620px) {
+  .card {
+    position: static;
+    box-shadow: none;
+  }
+}
