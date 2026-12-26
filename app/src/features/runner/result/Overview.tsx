@@ -137,7 +137,7 @@ function Facts({ loaded: { entry, setup, summary } }: { loaded: Loaded }) {
   const { config, iterations, only } = setup;
   const { counts, source, environmentName } = entry;
   const facts: [string, string | false][] = [
-    [t('Môi trường'), environmentName || t('Không dùng')],
+    [t('Môi trường§một cái'), environmentName || t('Không dùng')],
     [t('Số vòng'), formatNumber(iterations)],
     [t('File dữ liệu'), config.data || false],
     [t('Cách chạy'), config.name || false],

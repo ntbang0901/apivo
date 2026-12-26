@@ -47,7 +47,7 @@ export const english: Dictionary = {
   'Chạy xong “{name}”': '“{name}” finished',
   '{state}, đã chạy {done}/{total} request': '{state}, {done}/{total} requests ran',
   'Đang chạy {name}': 'Running {name}',
-  '{count} lần chạy': '{count} runs',
+  'Đang chạy {count} lần': '{count} runs going',
   'Đang chạy {done}/{total}': 'Running {done}/{total}',
   '{count} hỏng': '{count} failed',
   'Chưa xuất được kết quả': "Couldn't export the results",
@@ -126,8 +126,8 @@ export const english: Dictionary = {
   'Các mục của kết quả': 'Result sections',
   'Request này không gửi gì đi': 'This request sent nothing',
   'Body này không được giữ lại': "This body wasn't kept",
-  'Lần chạy đặt là không giữ, hoặc body quá lớn. Header và kết quả kiểm tra vẫn còn.':
-    'The run was set not to keep it, or it was too large. Headers and test results are still here.',
+  'Lần chạy hoặc cài đặt Lịch sử đặt là không giữ, hoặc đã vượt giới hạn dung lượng. Header và kết quả kiểm tra vẫn còn.':
+    'The run or the History settings said not to keep it, or it went over the size limit. Headers and test results are still here.',
   'Lần {count} chưa đạt nên gửi lại: {why}': 'Try {count} failed, sending again: {why}',
   'Còn {count} dòng nữa không được giữ lại': '{count} more {count:line was|lines were} not kept',
   'Tìm lần chạy': 'Search runs',

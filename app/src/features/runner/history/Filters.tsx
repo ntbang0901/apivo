@@ -46,7 +46,7 @@ export function Filters({ wanted, onChange, list, withCollection }: Props) {
       {environments.length > 0 && (
         <Select
           size="sm"
-          label={t('Môi trường')}
+          label={t('Môi trường§một cái')}
           value={wanted.environment}
           options={[
             { value: '', label: t('Mọi môi trường') },

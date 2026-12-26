@@ -162,7 +162,9 @@ function Sections({ name, row, view }: { name: string; row: RunRow; view: RunIte
         )}
         {isBodyGone && (
           <EmptyState icon={PlugZap} title={t('Body này không được giữ lại')}>
-            {t('Lần chạy đặt là không giữ, hoặc body quá lớn. Header và kết quả kiểm tra vẫn còn.')}
+            {t(
+              'Lần chạy hoặc cài đặt Lịch sử đặt là không giữ, hoặc đã vượt giới hạn dung lượng. Header và kết quả kiểm tra vẫn còn.',
+            )}
           </EmptyState>
         )}
         {current && !isBodyGone && (

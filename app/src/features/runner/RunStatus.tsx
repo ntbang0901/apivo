@@ -21,7 +21,7 @@ export function RunStatus() {
       onClick={() => active.length === 1 && showRun(first.id)}
     >
       {active.length > 1
-        ? t('{count} lần chạy', { count: active.length })
+        ? t('Đang chạy {count} lần', { count: active.length })
         : t('Đang chạy {done}/{total}', {
             done: formatNumber(done),
             total: formatNumber(planned),

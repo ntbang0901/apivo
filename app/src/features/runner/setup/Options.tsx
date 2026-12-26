@@ -184,7 +184,7 @@ function Environment({ tab }: { tab: string }) {
   const { environment } = config;
   return (
     <Choice
-      label={t('Môi trường')}
+      label={t('Môi trường§một cái')}
       value={environment ?? FOLLOW}
       options={[
         {
