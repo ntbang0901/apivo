@@ -9,7 +9,7 @@ use std::path::PathBuf;
 
 use s1post_exchange::{
     Chosen, OptionSpec,
-    write::{Output, Writer, archive, file_stem, writers},
+    write::{Note, Output, Writer, archive, file_stem, writers},
 };
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
@@ -76,7 +76,7 @@ struct ExportNote {
     item: String,
     /// Đường đi tới phần tử, ví dụ `Cửa hàng / Đơn / Tạo đơn`.
     name: String,
-    text: String,
+    note: Note,
 }
 
 #[derive(Serialize, TS)]
@@ -156,7 +156,7 @@ async fn plan(ctx: Ctx, params: Selection) -> Result<ExportPlan, ApiError> {
             ExportNote {
                 name: gathered.path_of(item),
                 item: item.to_owned(),
-                text: one.text.clone(),
+                note: one.note.clone(),
             }
         })
         .collect();

@@ -1,12 +1,14 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, test, vi } from 'vitest';
 import type { ExportPlan } from '@/engine/api';
+import { addEnglish, setLanguage } from '@/i18n';
 import { platform } from '@/platform';
 import { DialogHost } from '@/ui/dialogs';
 import { ToastHost } from '@/ui/toast';
 import { fakeEngine } from '../../../tests/engine';
 import { fillWorld } from '../../../tests/world';
+import { english } from './english';
 import { openExport } from './open';
 
 const plan = (change: Partial<ExportPlan> = {}): ExportPlan => ({
@@ -28,6 +30,7 @@ const plan = (change: Partial<ExportPlan> = {}): ExportPlan => ({
 
 const system = platform.hasSystemDialogs;
 afterEach(() => {
+  setLanguage('vi');
   platform.hasSystemDialogs = system;
   vi.restoreAllMocks();
 });
@@ -88,11 +91,11 @@ test('chỗ không chuyển được và chỗ viết thẳng đều dẫn tới
   const notes = Array.from({ length: 8 }, (_, at) => ({
     item: `r${at}`,
     name: `Kho / ${at}`,
-    text: 'liên kết không đi theo',
+    note: { code: 'linkOutside' as const },
   }));
   open({ 'export.plan': () => plan({ omissions: notes }) });
   // Cùng một lý do chỉ nói một lần, và danh sách dài được gấp lại.
-  expect(await screen.findByText('Liên kết không đi theo')).toBeVisible();
+  expect(await screen.findByText(/^Liên kết không đi theo/)).toBeVisible();
   expect(screen.getAllByRole('button', { name: /^Kho \// })).toHaveLength(4);
   await userEvent.click(button('Xem thêm 4 chỗ'));
   expect(screen.getAllByRole('button', { name: /^Kho \// })).toHaveLength(8);
@@ -133,4 +136,25 @@ test('vừa đổi lựa chọn thì chưa xuất được cho tới khi biết 
   answer(plan({ secrets: ['khoa'], isText: true }));
   await waitFor(() => expect(button('Xuất kèm bí mật')).toBeEnabled());
   expect(button('Sao chép')).toBeEnabled();
+});
+
+test('chọn tiếng Anh thì câu về thứ không đi theo và nhãn chỗ viết thẳng cũng là tiếng Anh', async () => {
+  addEnglish(english);
+  setLanguage('en');
+  open({
+    'export.plan': () =>
+      plan({
+        plain: [{ item: 'r', name: 'C / R', pointer: '/auth/token', part: 'auth', field: 'token' }],
+        omissions: [
+          { item: 'f', name: 'C / F', note: { code: 'sharedHeaders' } },
+          { item: 'r', name: 'C / R', note: { code: 'savedBodies', count: 1 } },
+        ],
+      }),
+  });
+  // Hộp thoại của những test trước còn mở, nên chỉ xét hộp mới nhất.
+  await waitFor(() => expect(screen.getAllByRole('dialog').length).toBeGreaterThan(0));
+  const dialog = within(screen.getAllByRole('dialog').at(-1) as HTMLElement);
+  expect(await dialog.findByText('· auth: token')).toBeVisible();
+  expect(dialog.getByText(/Headers set here are written into each request/)).toBeVisible();
+  expect(dialog.getByText(/1 other saved body stays behind/)).toBeVisible();
 });

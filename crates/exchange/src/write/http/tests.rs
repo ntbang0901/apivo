@@ -242,7 +242,7 @@ fn what_an_http_file_cannot_do_is_named() {
         let found = output
             .omissions
             .iter()
-            .any(|one| one.item == item && one.text.contains(part));
+            .any(|one| one.item == item && one.note.text().contains(part));
         assert!(
             found,
             "{item}: thiếu “{part}” trong {:#?}",
@@ -276,7 +276,8 @@ fn environments_and_globals_say_what_a_reader_will_not_understand() {
         .omissions
         .iter()
         .map(|one| {
-            let named = one.text.contains("{{vault:Khóa}}") || one.text.contains("{{?Mã}}");
+            let text = one.note.text();
+            let named = text.contains("{{vault:Khóa}}") || text.contains("{{?Mã}}");
             (one.item.as_str(), named)
         })
         .collect();

@@ -1,0 +1,118 @@
+import type { Note, PlainSecret } from '@/engine/api';
+import { t } from '@/i18n';
+
+/** Vì sao một thứ không đi theo file, theo mã mà phần ruột đặt. */
+export function noteText(note: Note): string {
+  switch (note.code) {
+    case 'broken':
+      return t('file đang có lỗi nên không nằm trong file xuất: {path} ({why})', {
+        path: note.path,
+        why: note.why,
+      });
+    case 'inheritsFrom':
+      return t(
+        'lấy biến từ “{base}”: file đã gộp đủ biến, nhưng sau này sửa “{base}” thì không đổi theo',
+        { base: note.base },
+      );
+    case 'environmentLook':
+      return t('màu và đánh dấu môi trường thật không đi theo');
+    case 'environmentDescription':
+      return t('mô tả của môi trường không đi theo');
+    case 'status':
+      return t('trạng thái “{status}” không đi theo', { status: note.status });
+    case 'savedRuns':
+      return t('cách chạy đã lưu không đi theo: {names}', { names: note.names });
+    case 'attachedEnvironments':
+      return t('danh sách môi trường đi kèm không đi theo, sang app kia phải tự chọn môi trường');
+    case 'sharedHeaders':
+      return t(
+        'header đặt chung ở đây được ghi thẳng vào từng request bên trong, vì Postman không có chỗ đặt chung',
+      );
+    case 'tags':
+      return t('nhãn không đi theo: {names}', { names: note.names });
+    case 'unknownKeys':
+      return t('khóa tự ghi trong file không đi theo: {names}', { names: note.names });
+    case 'ownSyntax':
+      return t('chỉ s1post hiểu {names}, app khác gửi đi nguyên chữ', { names: note.names });
+    case 'vaultInText':
+      return t(
+        'Postman không đọc được két của s1post: {names} thành biến bí mật để trống, tên bắt đầu bằng “vault-”, hãy điền giá trị',
+        { names: note.names },
+      );
+    case 'vaultPointers':
+      return t('biến trỏ vào két của s1post được để trống, hãy điền giá trị: {names}', {
+        names: note.names,
+      });
+    case 'link':
+      return t('liên kết với request gốc không đi theo, file chứa bản đầy đủ');
+    case 'linkOutside':
+      return t('liên kết không đi theo vì request gốc không nằm trong file; file chứa bản đầy đủ');
+    case 'savedBodies':
+      return t('chỉ body đang chọn được xuất, {count} body đã lưu khác không đi theo', {
+        count: note.count,
+      });
+    case 'baseline':
+      return t('Postman không có mốc so sánh, ví dụ làm mốc thành ví dụ thường');
+    case 'attachment':
+      return t('file đính kèm chỉ ghi đường dẫn “{path}”, nội dung không nằm trong file xuất', {
+        path: note.path,
+      });
+    case 'authNotWritten':
+      return t(
+        'kiểu xác thực “{kind}” không viết được vào file .http, request được ghi không kèm nó',
+        { kind: note.kind },
+      );
+    case 'awsNeedsVsCode':
+      return t('chỉ REST Client của VS Code ký được xác thực AWS');
+    case 'requestScripts':
+      return t('script không chạy được trong file .http, chỉ được ghi thành chú thích');
+    case 'sharedScripts':
+      return t('script chung ở đây không đi theo vào file .http');
+    case 'readerMayNotKnow':
+      return t('trình đọc file .http có thể không hiểu {names}', { names: note.names });
+    case 'examplesNotWritten':
+      return t('ví dụ đã lưu không đi theo vào file .http');
+    case 'bodyMarks':
+      return t('body có dòng mở đầu bằng ###, “< ” hoặc “> ”, trình đọc file .http sẽ hiểu khác');
+    case 'postmanAuth':
+      return authText(note.kind);
+  }
+}
+
+function authText(kind: string): string {
+  if (kind === 'loginRequest') {
+    return t(
+      'Postman không có kiểu lấy token từ request đăng nhập. Hãy thay bằng script chạy trước request, hoặc một kiểu OAuth 2.0. File ghi là không xác thực',
+    );
+  }
+  if (kind === 'awsv4') {
+    return t('Postman không đọc được khóa từ profile AWS trên máy. Hãy điền khóa vào biến');
+  }
+  return t('Postman không có cách lấy token bằng mã thiết bị. Hãy chọn cách lấy khác');
+}
+
+/** Loại ô có mật khẩu viết thẳng, ví dụ `header Authorization`. */
+export function plainLabel({ part, field }: PlainSecret): string {
+  switch (part) {
+    case 'header':
+      return t('header {field}', { field });
+    case 'param':
+      return t('tham số {field}', { field });
+    case 'auth':
+      return t('xác thực: {field}', { field });
+    case 'url':
+      return t('địa chỉ');
+    case 'body':
+      return t('body');
+    case 'formField':
+      return field ? t('ô của form {field}', { field }) : t('ô của form');
+    case 'scriptBefore':
+      return t('script chạy trước');
+    case 'scriptAfter':
+      return t('script chạy sau');
+    case 'example':
+      return t('ví dụ “{field}”', { field });
+    case 'variable':
+      return t('biến {field}', { field });
+  }
+}

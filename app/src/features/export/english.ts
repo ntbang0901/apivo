@@ -56,4 +56,66 @@ export const english: Dictionary = {
   'Xem thêm {count} chỗ': 'Show {count} more',
   'Không đi theo file': 'Not carried into the file',
   'Không đi theo file, hoặc đi theo cách khác': 'Left out, or carried differently',
+  'file đang có lỗi nên không nằm trong file xuất: {path} ({why})':
+    'A file with errors is left out of the export: {path} ({why})',
+  'lấy biến từ “{base}”: file đã gộp đủ biến, nhưng sau này sửa “{base}” thì không đổi theo':
+    'Takes variables from “{base}”: the file holds all of them, but later changes to “{base}” do not reach it',
+  'màu và đánh dấu môi trường thật không đi theo':
+    'The color and the live environment marks stay behind',
+  'mô tả của môi trường không đi theo': 'The environment description stays behind',
+  'trạng thái “{status}” không đi theo': 'The status “{status}” stays behind',
+  'cách chạy đã lưu không đi theo: {names}': 'Saved run setups stay behind: {names}',
+  'danh sách môi trường đi kèm không đi theo, sang app kia phải tự chọn môi trường':
+    'The list of linked environments stays behind, so pick the environment yourself in the other app',
+  'header đặt chung ở đây được ghi thẳng vào từng request bên trong, vì Postman không có chỗ đặt chung':
+    'Headers set here are written into each request inside, because Postman has no shared place for them',
+  'nhãn không đi theo: {names}': 'Tags stay behind: {names}',
+  'khóa tự ghi trong file không đi theo: {names}':
+    'Keys you added to the file by hand stay behind: {names}',
+  'chỉ s1post hiểu {names}, app khác gửi đi nguyên chữ':
+    'Only s1post understands {names}. Other apps send it as written',
+  'Postman không đọc được két của s1post: {names} thành biến bí mật để trống, tên bắt đầu bằng “vault-”, hãy điền giá trị':
+    'Postman cannot read the s1post vault: {names} become empty secret variables whose names start with “vault-”. Fill in their values',
+  'biến trỏ vào két của s1post được để trống, hãy điền giá trị: {names}':
+    'Variables that point into the s1post vault are left empty. Fill in their values: {names}',
+  'liên kết với request gốc không đi theo, file chứa bản đầy đủ':
+    'The link to the original request stays behind. The file holds the full request',
+  'liên kết không đi theo vì request gốc không nằm trong file; file chứa bản đầy đủ':
+    'The link stays behind because the original request is not in the file. The file holds the full request',
+  'chỉ body đang chọn được xuất, {count} body đã lưu khác không đi theo':
+    'Only the selected body is exported; {count} other saved {count:body stays|bodies stay} behind',
+  'Postman không có mốc so sánh, ví dụ làm mốc thành ví dụ thường':
+    'Postman has no comparison baseline, so the baseline example becomes an ordinary one',
+  'file đính kèm chỉ ghi đường dẫn “{path}”, nội dung không nằm trong file xuất':
+    'Only the path “{path}” of the attached file is written. Its content is not in the export',
+  'kiểu xác thực “{kind}” không viết được vào file .http, request được ghi không kèm nó':
+    'The “{kind}” auth type cannot be written to a .http file, so the request is written without it',
+  'chỉ REST Client của VS Code ký được xác thực AWS':
+    'Only the VS Code REST Client can sign AWS auth',
+  'script không chạy được trong file .http, chỉ được ghi thành chú thích':
+    'Scripts cannot run in a .http file, they are only written as comments',
+  'script chung ở đây không đi theo vào file .http':
+    'Shared scripts here are not written to the .http file',
+  'trình đọc file .http có thể không hiểu {names}':
+    'A .http file reader may not understand {names}',
+  'ví dụ đã lưu không đi theo vào file .http': 'Saved examples are not written to the .http file',
+  'body có dòng mở đầu bằng ###, “< ” hoặc “> ”, trình đọc file .http sẽ hiểu khác':
+    'The body has lines starting with ###, “< ” or “> ”, which a .http file reader takes to mean something else',
+  'Postman không có kiểu lấy token từ request đăng nhập. Hãy thay bằng script chạy trước request, hoặc một kiểu OAuth 2.0. File ghi là không xác thực':
+    'Postman cannot take a token from a login request. Use a pre-request script or an OAuth 2.0 type instead. The file says there is no auth',
+  'Postman không đọc được khóa từ profile AWS trên máy. Hãy điền khóa vào biến':
+    'Postman cannot read keys from an AWS profile on this machine. Put the keys in variables',
+  'Postman không có cách lấy token bằng mã thiết bị. Hãy chọn cách lấy khác':
+    'Postman cannot get a token with a device code. Pick another way',
+  'header {field}': 'header {field}',
+  'tham số {field}': 'param {field}',
+  'xác thực: {field}': 'auth: {field}',
+  'địa chỉ': 'URL',
+  body: 'body',
+  'ô của form {field}': 'form field {field}',
+  'ô của form': 'form field',
+  'script chạy trước': 'pre-request script',
+  'script chạy sau': 'post-response script',
+  'ví dụ “{field}”': 'example “{field}”',
+  'biến {field}': 'variable {field}',
 };

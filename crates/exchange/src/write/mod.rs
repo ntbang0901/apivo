@@ -7,6 +7,7 @@ mod environments;
 mod http;
 mod names;
 mod native;
+mod note;
 mod postman;
 #[cfg(test)]
 mod testing;
@@ -17,6 +18,7 @@ use s1post_store::{BodyDoc, BodyKind, Doc, EnvironmentDoc, PartKind, Tree};
 use crate::{Chosen, OptionSpec};
 
 pub use names::file_stem;
+pub use note::Note;
 pub use zip::archive;
 
 /// Những gì người dùng chọn xuất.
@@ -49,7 +51,7 @@ pub struct OutFile {
 pub struct Omission {
     /// ID của phần tử.
     pub item: String,
-    pub text: String,
+    pub note: Note,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]

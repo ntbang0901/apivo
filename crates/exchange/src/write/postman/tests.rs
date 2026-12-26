@@ -174,7 +174,7 @@ fn environments_are_merged_with_what_they_inherit_and_globals_have_their_own_fil
     );
     let globals = json_of(&output, "Kho.postman_globals.json");
     assert_eq!(globals["_postman_variable_scope"], "globals");
-    let said: Vec<&str> = output.omissions.iter().map(|o| o.text.as_str()).collect();
+    let said: Vec<String> = output.omissions.iter().map(|one| one.note.text()).collect();
     assert_eq!(output.omissions[0].item, "e-thu");
     assert!(said[0].contains("“Gốc”"), "{said:?}");
     assert!(said[1].contains("môi trường thật"), "{said:?}");
@@ -184,7 +184,7 @@ fn says(output: &Output, item: &str, part: &str) {
     let found = output
         .omissions
         .iter()
-        .any(|one| one.item == item && one.text.contains(part));
+        .any(|one| one.item == item && one.note.text().contains(part));
     assert!(
         found,
         "{item}: thiếu “{part}” trong {:#?}",

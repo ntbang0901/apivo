@@ -6,7 +6,7 @@ use s1post_store::{Doc, GLOBALS, Place, StoreError, Tree, Workspace};
 
 mod secrets;
 
-use super::{Export, Omission, OutFile, Output, Writer};
+use super::{Export, Note, Omission, OutFile, Output, Writer};
 use crate::Chosen;
 
 pub struct Native;
@@ -72,26 +72,21 @@ impl Writer for Native {
 fn portable(tree: &Tree, inside: &HashSet<String>, omissions: &mut Vec<Omission>) -> Tree {
     let mut doc = tree.doc.clone();
     if let Doc::Request(request) = doc.as_ref() {
-        let mut tell = |text: String| {
+        let mut tell = |note: Note| {
             omissions.push(Omission {
                 item: tree.id.clone(),
-                text,
+                note,
             });
         };
         for path in super::attached(&request.body) {
-            tell(format!(
-                "file đính kèm chỉ ghi đường dẫn “{path}”, nội dung không nằm trong file xuất"
-            ));
+            tell(Note::Attachment { path: path.into() });
         }
         if request
             .link
             .as_ref()
             .is_some_and(|link| !inside.contains(&link.to))
         {
-            tell(
-                "liên kết không đi theo vì request gốc không nằm trong file; file chứa bản đầy đủ"
-                    .into(),
-            );
+            tell(Note::LinkOutside);
             if let Doc::Request(request) = Arc::make_mut(&mut doc) {
                 request.link = None;
             }

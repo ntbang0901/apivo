@@ -5,7 +5,7 @@ use serde_json::Value;
 
 use crate::{
     own_syntax,
-    write::{Omission, attached},
+    write::{Note, Omission, attached},
 };
 
 /// Kiểu xác thực viết được thành header mà ít nhất một trình đọc hiểu.
@@ -17,62 +17,55 @@ const SHARED: [&str; 3] = ["$timestamp", "$randomInt", "$uuid"];
 
 pub(super) fn of_tree(tree: &Tree, found: &mut Vec<Omission>) {
     tree.visit(&mut |one| {
-        for text in of_doc(&one.doc) {
+        for note in of_doc(&one.doc) {
             found.push(Omission {
                 item: one.id.clone(),
-                text,
+                note,
             });
         }
     });
 }
 
-fn of_doc(doc: &Doc) -> Vec<String> {
-    let mut texts = vec![];
+fn of_doc(doc: &Doc) -> Vec<Note> {
+    let mut notes = vec![];
     let (auth, scripts) = match doc {
         Doc::Collection(doc) => (&doc.auth, &doc.scripts),
         Doc::Folder(doc) => (&doc.auth, &doc.scripts),
         Doc::Request(doc) => {
-            of_request(doc, &mut texts);
+            of_request(doc, &mut notes);
             (&doc.auth, &doc.scripts)
         }
-        Doc::Environment(_) => return texts,
+        Doc::Environment(_) => return notes,
     };
     if let Some(auth) = auth {
         let kind = auth.kind.as_str();
         let token = auth.params.get("accessToken").and_then(Value::as_str);
         if !WRITTEN.contains(&kind) || kind == "oauth2" && token.is_none_or(str::is_empty) {
-            texts.push(format!(
-                "kiểu xác thực “{kind}” không viết được vào file .http, request được ghi không kèm nó"
-            ));
+            notes.push(Note::AuthNotWritten { kind: kind.into() });
         } else if kind == "awsv4" {
-            texts.push("chỉ REST Client của VS Code ký được xác thực AWS".into());
+            notes.push(Note::AwsNeedsVsCode);
         }
     }
     if *scripts != Scripts::default() {
-        texts.push(
-            match doc {
-                Doc::Request(_) => {
-                    "script không chạy được trong file .http, chỉ được ghi thành chú thích"
-                }
-                _ => "script chung ở đây không đi theo vào file .http",
-            }
-            .into(),
-        );
+        notes.push(match doc {
+            Doc::Request(_) => Note::RequestScripts,
+            _ => Note::SharedScripts,
+        });
     }
-    texts.extend(strange_note(&serde_json::to_value(doc).unwrap_or_default()));
-    texts
+    notes.extend(strange_note(&serde_json::to_value(doc).unwrap_or_default()));
+    notes
 }
 
 /// Môi trường và biến toàn cục đi vào file env, nên cũng có thể chứa thứ trình đọc không hiểu.
 pub(super) fn of_scope(item: &str, doc: &EnvironmentDoc, found: &mut Vec<Omission>) {
     let value = serde_json::to_value(doc).unwrap_or_default();
-    found.extend(strange_note(&value).map(|text| Omission {
+    found.extend(strange_note(&value).map(|note| Omission {
         item: item.to_owned(),
-        text,
+        note,
     }));
 }
 
-fn strange_note(value: &Value) -> Option<String> {
+fn strange_note(value: &Value) -> Option<Note> {
     let mut strange: Vec<String> = own_syntax(value)
         .iter()
         .map(|name| format!("{{{{{name}}}}}"))
@@ -87,31 +80,24 @@ fn strange_note(value: &Value) -> Option<String> {
     strange.extend(ours);
     strange.sort_unstable();
     strange.dedup();
-    (!strange.is_empty()).then(|| {
-        format!(
-            "trình đọc file .http có thể không hiểu {}",
-            strange.join(", ")
-        )
+    (!strange.is_empty()).then(|| Note::ReaderMayNotKnow {
+        names: strange.join(", "),
     })
 }
 
-fn of_request(doc: &RequestDoc, texts: &mut Vec<String>) {
+fn of_request(doc: &RequestDoc, notes: &mut Vec<Note>) {
     if doc.link.is_some() {
-        texts.push("liên kết với request gốc không đi theo, file chứa bản đầy đủ".into());
+        notes.push(Note::Link);
     }
     if !doc.examples.is_empty() {
-        texts.push("ví dụ đã lưu không đi theo vào file .http".into());
+        notes.push(Note::ExamplesNotWritten);
     }
     if !doc.saved_bodies.is_empty() {
-        texts.push(format!(
-            "chỉ body đang chọn được xuất, {} body đã lưu khác không đi theo",
-            doc.saved_bodies.len()
-        ));
+        let count = doc.saved_bodies.len().try_into().unwrap_or(u32::MAX);
+        notes.push(Note::SavedBodies { count });
     }
     for path in attached(&doc.body) {
-        texts.push(format!(
-            "file đính kèm chỉ ghi đường dẫn “{path}”, nội dung không nằm trong file xuất"
-        ));
+        notes.push(Note::Attachment { path: path.into() });
     }
     let is_mark = |line: &str| {
         ["###", "< ", "> "]
@@ -119,9 +105,6 @@ fn of_request(doc: &RequestDoc, texts: &mut Vec<String>) {
             .any(|mark| line.starts_with(mark))
     };
     if doc.body.text.lines().any(is_mark) {
-        texts.push(
-            "body có dòng mở đầu bằng ###, “< ” hoặc “> ”, trình đọc file .http sẽ hiểu khác"
-                .into(),
-        );
+        notes.push(Note::BodyMarks);
     }
 }

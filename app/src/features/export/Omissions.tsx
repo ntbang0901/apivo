@@ -3,14 +3,16 @@ import { sentence, t } from '@/i18n';
 import { openItem } from '@/state/tabs';
 import styles from './ExportDialog.module.css';
 import { Folded } from './Folded';
+import { noteText } from './texts';
 
 /** Cùng một lý do gặp ở nhiều phần tử thì chỉ nói lý do một lần. */
 function grouped(notes: ExportNote[]): [string, ExportNote[]][] {
   const groups = new Map<string, ExportNote[]>();
   for (const note of notes) {
-    const group = groups.get(note.text);
+    const text = noteText(note.note);
+    const group = groups.get(text);
     if (group) group.push(note);
-    else groups.set(note.text, [note]);
+    else groups.set(text, [note]);
   }
   return [...groups];
 }

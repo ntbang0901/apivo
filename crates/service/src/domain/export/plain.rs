@@ -5,7 +5,7 @@ use std::collections::HashSet;
 
 use s1post_exchange::{looks_secret, write::Writer};
 use s1post_runner::Redactor;
-use s1post_store::{AuthDoc, BodyDoc, Doc, Field, RequestDoc, Scripts, VariableDoc};
+use s1post_store::{AuthDoc, BodyDoc, Doc, ExampleDoc, Field, RequestDoc, Scripts, VariableDoc};
 use serde::Serialize;
 use serde_json::Value;
 use ts_rs::TS;
@@ -20,8 +20,24 @@ pub(crate) struct PlainSecret {
     name: String,
     /// JSON pointer của ô trong phần tử.
     pointer: String,
-    /// Loại ô, ví dụ `header Authorization`.
-    what: String,
+    part: PlainPart,
+    /// Tên của header, tham số, biến hay ví dụ; trống khi loại ô đã đủ nói.
+    field: String,
+}
+
+#[derive(Clone, Copy, Debug, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+enum PlainPart {
+    Header,
+    Param,
+    Auth,
+    Url,
+    Body,
+    FormField,
+    ScriptBefore,
+    ScriptAfter,
+    Example,
+    Variable,
 }
 
 pub(super) fn find(gathered: &Gathered, known: &Redactor, writer: &dyn Writer) -> Vec<PlainSecret> {
@@ -63,13 +79,14 @@ struct Finder<'a> {
 }
 
 impl Finder<'_> {
-    fn tell(&mut self, pointer: String, what: String) {
+    fn tell(&mut self, pointer: String, part: PlainPart, field: &str) {
         if self.seen.insert((self.item.clone(), pointer.clone())) {
             self.found.push(PlainSecret {
                 item: self.item.clone(),
                 name: self.gathered.path_of(&self.item),
                 pointer,
-                what,
+                part,
+                field: field.to_owned(),
             });
         }
     }
@@ -78,13 +95,13 @@ impl Finder<'_> {
         match doc {
             Doc::Collection(doc) => {
                 self.auth(doc.auth.as_ref());
-                self.fields("/headers", "header", &doc.headers);
+                self.fields("/headers", PlainPart::Header, &doc.headers);
                 self.variables(&doc.variables);
                 self.scripts(&doc.scripts);
             }
             Doc::Folder(doc) => {
                 self.auth(doc.auth.as_ref());
-                self.fields("/headers", "header", &doc.headers);
+                self.fields("/headers", PlainPart::Header, &doc.headers);
                 self.scripts(&doc.scripts);
             }
             Doc::Request(doc) => self.request(doc),
@@ -93,47 +110,60 @@ impl Finder<'_> {
     }
 
     fn request(&mut self, doc: &RequestDoc) {
-        self.fields("/headers", "header", &doc.headers);
+        self.fields("/headers", PlainPart::Header, &doc.headers);
         self.auth(doc.auth.as_ref());
-        self.url("/url".into(), &doc.url, "địa chỉ");
-        self.fields("/params", "tham số", &doc.params);
-        self.fields("/pathParams", "tham số", &doc.path_params);
+        self.url("/url".into(), &doc.url, PlainPart::Url, "");
+        self.fields("/params", PlainPart::Param, &doc.params);
+        self.fields("/pathParams", PlainPart::Param, &doc.path_params);
         self.body("/body", &doc.body);
         self.scripts(&doc.scripts);
         for (index, example) in doc.examples.iter().enumerate() {
-            let what = format!("ví dụ “{}”", example.name);
-            let at = format!("/examples/{index}");
-            if let Some(request) = &example.request {
-                self.url(format!("{at}/request/url"), &request.url, &what);
-                self.fields(&format!("{at}/request/headers"), &what, &request.headers);
-                if self.known.body(&request.body.text) != request.body.text {
-                    self.tell(format!("{at}/request/body/text"), what.clone());
+            self.example(&format!("/examples/{index}"), example);
+        }
+    }
+
+    /// Mọi chỗ trong một ví dụ đều được gọi theo tên ví dụ.
+    fn example(&mut self, at: &str, example: &ExampleDoc) {
+        let (part, name) = (PlainPart::Example, example.name.as_str());
+        if let Some(request) = &example.request {
+            self.url(format!("{at}/request/url"), &request.url, part, name);
+            for (index, field) in request.headers.iter().enumerate() {
+                if self.is_hidden(field) {
+                    let pointer = format!("{at}/request/headers/{index}/value");
+                    self.tell(pointer, part, name);
                 }
             }
-            self.fields(
-                &format!("{at}/response/headers"),
-                &what,
-                &example.response.headers,
-            );
-            let body = &example.response.body;
-            if !example.response.base64 && self.known.body(body) != *body {
-                self.tell(format!("{at}/response/body"), what);
+            if self.known.body(&request.body.text) != request.body.text {
+                self.tell(format!("{at}/request/body/text"), part, name);
             }
         }
-    }
-
-    fn url(&mut self, pointer: String, url: &str, what: &str) {
-        if self.known.url(url) != url {
-            self.tell(pointer, what.into());
+        for (index, field) in example.response.headers.iter().enumerate() {
+            if self.is_hidden(field) {
+                let pointer = format!("{at}/response/headers/{index}/value");
+                self.tell(pointer, part, name);
+            }
+        }
+        let body = &example.response.body;
+        if !example.response.base64 && self.known.body(body) != *body {
+            self.tell(format!("{at}/response/body"), part, name);
         }
     }
 
-    fn fields(&mut self, at: &str, kind: &str, fields: &[Field]) {
+    fn url(&mut self, pointer: String, url: &str, part: PlainPart, field: &str) {
+        if self.known.url(url) != url {
+            self.tell(pointer, part, field);
+        }
+    }
+
+    fn is_hidden(&self, field: &Field) -> bool {
+        let value = field.value.as_deref().unwrap_or_default();
+        self.known.field(&field.name, value) != value
+    }
+
+    fn fields(&mut self, at: &str, part: PlainPart, fields: &[Field]) {
         for (index, field) in fields.iter().enumerate() {
-            let value = field.value.as_deref().unwrap_or_default();
-            if self.known.field(&field.name, value) != value {
-                let what = format!("{kind} {}", field.name);
-                self.tell(format!("{at}/{index}/value"), what);
+            if self.is_hidden(field) {
+                self.tell(format!("{at}/{index}/value"), part, &field.name);
             }
         }
     }
@@ -150,7 +180,7 @@ impl Finder<'_> {
             let known = matches!(value, Value::String(text) if self.known.text(text) != *text);
             if has_typed || known {
                 let pointer = format!("/auth/{}", escape(name));
-                self.tell(pointer, format!("xác thực: {name}"));
+                self.tell(pointer, PlainPart::Auth, name);
             }
         }
     }
@@ -158,30 +188,34 @@ impl Finder<'_> {
     fn body(&mut self, at: &str, body: &BodyDoc) {
         for (part, text) in [("text", &body.text), ("variables", &body.variables)] {
             if self.known.body(text) != *text {
-                self.tell(format!("{at}/{part}"), "body".into());
+                self.tell(format!("{at}/{part}"), PlainPart::Body, "");
             }
         }
-        self.fields(&format!("{at}/form"), "ô của form", &body.form);
+        self.fields(&format!("{at}/form"), PlainPart::FormField, &body.form);
         for (index, part) in body.parts.iter().enumerate() {
             if self.known.field(&part.name, &part.value) != part.value {
-                let what = format!("ô của form {}", part.name);
-                self.tell(format!("{at}/parts/{index}/value"), what);
+                let pointer = format!("{at}/parts/{index}/value");
+                self.tell(pointer, PlainPart::FormField, &part.name);
             }
         }
     }
 
     /// Mã nguồn chỉ dò giá trị đã biết, vì `token = layToken()` không phải là bí mật.
     fn scripts(&mut self, scripts: &Scripts) {
-        for (part, source, what) in [
+        for (pointer, source, part) in [
             (
-                "beforeRequest",
+                "/scripts/beforeRequest",
                 &scripts.before_request,
-                "script chạy trước",
+                PlainPart::ScriptBefore,
             ),
-            ("afterResponse", &scripts.after_response, "script chạy sau"),
+            (
+                "/scripts/afterResponse",
+                &scripts.after_response,
+                PlainPart::ScriptAfter,
+            ),
         ] {
             if self.known.known(source) != *source {
-                self.tell(format!("/scripts/{part}"), what.into());
+                self.tell(pointer.into(), part, "");
             }
         }
     }
@@ -196,8 +230,8 @@ impl Finder<'_> {
                 continue;
             }
             if looks_secret(&variable.name, value) || self.known.text(value) != *value {
-                let what = format!("biến {}", variable.name);
-                self.tell(format!("/variables/{index}/value"), what);
+                let pointer = format!("/variables/{index}/value");
+                self.tell(pointer, PlainPart::Variable, &variable.name);
             }
         }
     }

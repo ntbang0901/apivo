@@ -446,7 +446,7 @@ async fn a_broken_file_and_unsaved_typing_are_reported() {
         .call("export.plan", postman(&[&shop.collection]))
         .await;
     let omitted = plan["omissions"].to_string();
-    assert!(omitted.contains("đang có lỗi"), "{omitted}");
+    assert!(omitted.contains(r#""code":"broken""#), "{omitted}");
     assert_eq!(plan["unsaved"], json!(["Cửa hàng 😀"]));
 }
 

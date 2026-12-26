@@ -777,7 +777,7 @@ export type ExportNote = { item: string,
 /**
  * Đường đi tới phần tử, ví dụ `Cửa hàng / Đơn / Tạo đơn`.
  */
-name: string, text: string, };
+name: string, note: Note, };
 
 export type ExportPlan = { files: Array<ExportFile>, 
 /**
@@ -1329,6 +1329,8 @@ export type NeedsOf = { ids: Array<string>, from?: string, to?: string, };
 
 export type NodesParams = { ids: Array<string>, };
 
+export type Note = { "code": "broken", path: string, why: string, } | { "code": "inheritsFrom", base: string, } | { "code": "environmentLook" } | { "code": "environmentDescription" } | { "code": "status", status: string, } | { "code": "savedRuns", names: string, } | { "code": "attachedEnvironments" } | { "code": "sharedHeaders" } | { "code": "tags", names: string, } | { "code": "unknownKeys", names: string, } | { "code": "ownSyntax", names: string, } | { "code": "vaultInText", names: string, } | { "code": "vaultPointers", names: string, } | { "code": "postmanAuth", kind: string, reason: string, } | { "code": "link" } | { "code": "linkOutside" } | { "code": "savedBodies", count: number, } | { "code": "baseline" } | { "code": "attachment", path: string, } | { "code": "authNotWritten", kind: string, } | { "code": "awsNeedsVsCode" } | { "code": "requestScripts" } | { "code": "sharedScripts" } | { "code": "readerMayNotKnow", names: string, } | { "code": "examplesNotWritten" } | { "code": "bodyMarks" };
+
 /**
  * Tham số của phương thức không cần tham số.
  */
@@ -1425,6 +1427,8 @@ order: number | null, };
  */
 export type Places = { collections: Array<string>, nodes: { [key in string]: TreeNode }, };
 
+export type PlainPart = "header" | "param" | "auth" | "url" | "body" | "formField" | "scriptBefore" | "scriptAfter" | "example" | "variable";
+
 export type PlainSecret = { item: string, 
 /**
  * Đường đi tới phần tử.
@@ -1433,11 +1437,11 @@ name: string,
 /**
  * JSON pointer của ô trong phần tử.
  */
-pointer: string, 
+pointer: string, part: PlainPart, 
 /**
- * Loại ô, ví dụ `header Authorization`.
+ * Tên của header, tham số, biến hay ví dụ; trống khi loại ô đã đủ nói.
  */
-what: string, };
+field: string, };
 
 export type Presence = "ready" | "missing" | "broken" | "slow";
 
