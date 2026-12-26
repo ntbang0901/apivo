@@ -52,16 +52,22 @@ fn matches(pattern: &str, text: &str) -> bool {
     rest.ends_with(last)
 }
 
+/// Dòng trống là do ô nhập để lại, không phải một địa chỉ.
 fn applies(only: &[String], method: &str, path: &str) -> bool {
-    only.is_empty()
-        || only.iter().any(|pattern| {
-            let pattern = pattern.trim();
-            match pattern.split_once(' ') {
-                Some((wanted, rest)) => {
-                    wanted.eq_ignore_ascii_case(method) && matches(rest.trim(), path)
-                }
-                None => matches(pattern, path),
+    let mut patterns = only
+        .iter()
+        .map(|line| line.trim())
+        .filter(|line| !line.is_empty());
+    let Some(first) = patterns.next() else {
+        return true;
+    };
+    std::iter::once(first)
+        .chain(patterns)
+        .any(|pattern| match pattern.split_once(' ') {
+            Some((wanted, rest)) => {
+                wanted.eq_ignore_ascii_case(method) && matches(rest.trim(), path)
             }
+            None => matches(pattern, path),
         })
 }
 
@@ -141,5 +147,22 @@ impl Gate {
             );
         }
         judged
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::applies;
+
+    #[test]
+    fn blank_lines_do_not_switch_the_faults_off() {
+        let lines = |all: &[&str]| {
+            all.iter()
+                .map(|line| (*line).to_owned())
+                .collect::<Vec<_>>()
+        };
+        assert!(applies(&lines(&["", "  "]), "GET", "/orders"));
+        assert!(applies(&lines(&["", "GET /orders"]), "GET", "/orders"));
+        assert!(!applies(&lines(&["", "POST /orders"]), "GET", "/orders"));
     }
 }
