@@ -118,6 +118,31 @@ describe('phím tắt', () => {
     stop();
   });
 
+  it('khung giữ phím nào thì lệnh cùng phím đó không chạy khi con trỏ ở trong khung', () => {
+    const stop = listenForShortcuts();
+    const box = document.body.appendChild(document.createElement('div'));
+    box.dataset.ownKeys = 'Mod+K Mod+Enter';
+    const inside = box.appendChild(document.createElement('textarea'));
+    const pressIn = (key: string) => {
+      const event = new KeyboardEvent('keydown', {
+        key,
+        ctrlKey: true,
+        bubbles: true,
+        cancelable: true,
+      });
+      inside.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    expect(pressIn('Enter')).toBe(false);
+    expect(send.run).not.toHaveBeenCalled();
+    expect(pressIn('o')).toBe(true);
+    expect(open.run).toHaveBeenCalledOnce();
+    press('Enter');
+    expect(send.run).toHaveBeenCalledOnce();
+    box.remove();
+    stop();
+  });
+
   it('chưa mở workspace nào thì chỉ những lệnh không cần workspace mới chạy', () => {
     const stop = listenForShortcuts();
     useSession.setState({ phase: 'welcome' });

@@ -10,16 +10,16 @@ const NAMES: Record<string, string> = {
   ArrowRight: 'Right',
 };
 
-const mac = /Mac|iPhone|iPad/.test(navigator.platform);
+export const onMac = /Mac|iPhone|iPad/.test(navigator.platform);
 
 type Pressed = Pick<KeyboardEvent, 'key' | 'code' | 'metaKey' | 'ctrlKey' | 'altKey' | 'shiftKey'>;
 
 /** Tổ hợp phím vừa bấm ở dạng `Mod+Shift+P`, hoặc `null` khi mới bấm phím phụ. */
-export function pressedKeys(event: Pressed, onMac = mac): string | null {
+export function pressedKeys(event: Pressed, isMac = onMac): string | null {
   const name = keyName(event);
   if (!name) return null;
-  const mod = onMac ? event.metaKey : event.ctrlKey;
-  const ctrl = onMac && event.ctrlKey;
+  const mod = isMac ? event.metaKey : event.ctrlKey;
+  const ctrl = isMac && event.ctrlKey;
   return [mod && 'Mod', ctrl && 'Ctrl', event.altKey && 'Alt', event.shiftKey && 'Shift', name]
     .filter(Boolean)
     .join('+');
@@ -80,17 +80,22 @@ export function setShortcut(id: string, keys: string | null): void {
   changeSettings({ shortcuts });
 }
 
+/** Khung nào ghi `data-own-keys="Mod+K Mod+F"` thì tự xử lý những phím đó khi con trỏ ở trong nó. */
+const isOwnedBy = (target: Element, keys: string): boolean =>
+  !!target.closest?.<HTMLElement>('[data-own-keys]')?.dataset.ownKeys?.split(' ').includes(keys);
+
 export function listenForShortcuts(): () => void {
   const handle = (event: KeyboardEvent) => {
     // Bộ gõ tiếng Việt đang ghép chữ thì phím này là của nó.
     if (event.isComposing) return;
+    const target = event.target as Element;
     // Ngoài ô nhập, WebKit hiểu Backspace là quay lại trang trước, và app biến mất.
-    const isTyping = (event.target as Element).closest?.('input, textarea, [contenteditable]');
+    const isTyping = target.closest?.('input, textarea, [contenteditable]');
     if (event.key === 'Backspace' && !isTyping) event.preventDefault();
     const keys = pressedKeys(event);
     // Phím đơn là để gõ chữ, trừ các phím chức năng.
     if (!keys || !(/^(Mod|Ctrl|Alt)\+/.test(keys) || /^(Shift\+)?F\d+$/.test(keys))) return;
-    if (isDialogOpen()) return;
+    if (isDialogOpen() || isOwnedBy(target, keys)) return;
     const command = commandFor(keys);
     if (!command) return;
     event.preventDefault();
