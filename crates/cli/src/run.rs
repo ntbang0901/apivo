@@ -70,6 +70,7 @@ pub async fn run(mut args: RunArgs, offset: UtcOffset) -> Result<u8> {
                 collection: setup.loader.collection(path).await?,
                 selection: selection(&args),
                 together: vec![],
+                notes: vec![],
             },
         };
         let places = places(&course.collection, &course.selection)
@@ -117,6 +118,7 @@ pub async fn run(mut args: RunArgs, offset: UtcOffset) -> Result<u8> {
             collection,
             selection,
             together,
+            ..
         } = job.course;
         let ledger = Arc::new(Ledger::new(reports.needs_records()));
         let mut listeners = listeners.clone();

@@ -3,7 +3,7 @@ import { call } from '@/engine/client';
 import { attempt, describeItems } from '@/features/parts/items';
 import { t } from '@/i18n';
 import { useSession } from '@/state/session';
-import { nodeOf, outermost, useTree } from '@/state/tree';
+import { isGroup, isItem, nodeOf, outermost, useTree } from '@/state/tree';
 import { copyInto, linkInto, move } from './actions';
 import { askBeforePaste, mustAsk } from './transfer/PasteDialog';
 import { transfer } from './transfer/run';
@@ -47,16 +47,21 @@ export function canPaste(target: string | null): boolean {
   return found.areRoots ? !target || nodeOf(target)?.kind === 'collection' : target !== null;
 }
 
-/** Bản theo bản gốc chỉ có trong cùng một workspace. */
-export const canPasteLinked = (target: string): boolean =>
-  canPaste(target) && clipboard !== null && isFromHere(clipboard);
+/** Chỉ request HTTP có bản theo bản gốc, và chỉ trong cùng một workspace. */
+export function canPasteLinked(target: string): boolean {
+  if (!clipboard || !isFromHere(clipboard) || !canPaste(target)) return false;
+  return clipboard.ids.some((id) => {
+    const kind = nodeOf(id)?.kind;
+    return kind === 'request' || isGroup(kind);
+  });
+}
 
 /** Trong thư mục đang chọn, hoặc ngay dưới request đang chọn. */
 function placeFor(target: string | null, areRoots: boolean): Spot {
   if (!target) return {};
   const node = nodeOf(target);
   if (areRoots) return { index: useTree.getState().collections.indexOf(target) + 1 };
-  if (node?.kind !== 'request' || !node.parent) return { parent: target };
+  if (!node || !isItem(node.kind) || !node.parent) return { parent: target };
   const siblings = nodeOf(node.parent)?.children ?? [];
   return { parent: node.parent, index: siblings.indexOf(target) + 1 };
 }

@@ -8,7 +8,7 @@ import { useTree } from '@/state/tree';
 import { Button, IconButton } from '@/ui/Button';
 import { SearchField } from '@/ui/TextField';
 import styles from './FilterBar.module.css';
-import { countChosen, NO_FILTER } from './filter';
+import { countChosen, methodOf, NO_FILTER } from './filter';
 import { byName, setFilter, useTreeView } from './view';
 
 /** Ô lọc của cây, và những điều kiện hay dùng bấm một cái là lọc. */
@@ -104,7 +104,8 @@ function facetsOf(nodes: TreeNode[]): { methods: string[]; tags: string[] } {
   const methods = new Set<string>();
   const tags = new Set<string>();
   for (const node of nodes) {
-    if (node.method) methods.add(node.method);
+    const method = methodOf(node);
+    if (method) methods.add(method);
     for (const tag of node.tags) tags.add(tag);
   }
   return { methods: [...methods].toSorted(), tags: [...tags].toSorted(byName) };

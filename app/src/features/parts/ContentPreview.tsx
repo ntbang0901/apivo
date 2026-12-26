@@ -3,6 +3,7 @@ import { useRef, useState } from 'react';
 import type { Doc, TreeNode } from '@/engine/api';
 import { t } from '@/i18n';
 import { ItemIcon } from '@/shell/ItemIcon';
+import { isItem } from '@/state/tree';
 import { Banner } from '@/ui/Notice';
 import styles from './ContentPreview.module.css';
 import { DocSummary } from './DocSummary';
@@ -25,7 +26,7 @@ export function ContentPreview({ nodes, read }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const [chosen, setChosen] = useState<string | null>(null);
   // Mở ra là thấy ngay một request, thay vì phần chung thường trống của collection.
-  const first = nodes.find(({ kind }) => kind === 'request') ?? nodes[0];
+  const first = nodes.find(({ kind }) => isItem(kind)) ?? nodes[0];
   const current = nodes.find(({ id }) => id === chosen) ?? first;
   const list = useVirtualizer({
     count: nodes.length,

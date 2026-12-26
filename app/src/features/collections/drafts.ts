@@ -4,7 +4,15 @@ import { attempt } from '@/features/parts/items';
 import { undoable } from '@/features/parts/undo';
 import { t } from '@/i18n';
 import { carryReport, placeAt } from '@/shell/saving';
-import { docOf, editDoc, forgetDoc, newRequest, type OpenDoc, rewrite } from '@/state/docs';
+import {
+  addDraft,
+  docOf,
+  editDoc,
+  forgetDoc,
+  newRequest,
+  type OpenDoc,
+  rewrite,
+} from '@/state/docs';
 import { draftOf, shownName } from '@/state/drafts';
 import { allTabs, discardTab, openItem, replaceTab } from '@/state/tabs';
 import { nodeOf } from '@/state/tree';
@@ -76,6 +84,7 @@ export function removeDrafts(ids: string[]): void {
 export function duplicateDrafts(ids: string[]): void {
   for (const { doc, parent } of present(ids)) {
     if (doc.kind === 'request') newRequest(doc, parent);
+    else addDraft(doc, parent);
   }
 }
 

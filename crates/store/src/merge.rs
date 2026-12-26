@@ -16,6 +16,20 @@ pub struct Merged {
 
 /// `base` là bản mà cả hai bên cùng bắt đầu sửa.
 pub fn merge(base: &Doc, mine: &Doc, theirs: &Doc) -> Result<Merged, serde_json::Error> {
+    // Hai loại có những trường khác nhau, trộn vào nhau thì chữ của một bên rơi vào chỗ không ai đọc.
+    if theirs.kind() != mine.kind() {
+        let (doc, conflicts) = if mine == base {
+            (theirs, vec![])
+        } else if theirs == base {
+            (mine, vec![])
+        } else {
+            (mine, vec!["kind".to_owned()])
+        };
+        return Ok(Merged {
+            doc: doc.clone(),
+            conflicts,
+        });
+    }
     let theirs = &*without_replaced_parts(base, mine, theirs);
     let read = |doc: &Doc| match serde_json::to_value(doc)? {
         Value::Object(map) => Ok(map),

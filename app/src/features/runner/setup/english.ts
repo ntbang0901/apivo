@@ -82,6 +82,8 @@ export const setupEnglish: Dictionary = {
   'Chạy cùng lúc với mục đứng cạnh': 'Run side by side with its neighbors',
   'Request sẽ chạy': 'Requests to run',
   '{count}/{total} request': '{count}/{total} {total:request|requests}',
+  'Bỏ qua {count} mục {name}, chưa chạy được cả bộ.':
+    "Skipping {count} {name} {count:item|items}: collection runs can't run them yet.",
   'Về thứ tự trong cây': 'Back to tree order',
   'Không request nào mang nhãn đã chọn': 'No request has the chosen tags',
   'Bỏ bớt nhãn trong ô Nhãn ở trên.': 'Remove some tags in the Tags menu above.',

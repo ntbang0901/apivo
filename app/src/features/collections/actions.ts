@@ -66,8 +66,10 @@ function added(ids: string[], title: string, description?: string): void {
 
 const METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'];
 
+/** Loại mục không có method đứng sau mọi request. */
 const methodRank = ({ method }: TreeNode) => {
-  const known = METHODS.indexOf(method ?? 'GET');
+  if (method === null) return METHODS.length + 1;
+  const known = METHODS.indexOf(method);
   return known < 0 ? METHODS.length : known;
 };
 

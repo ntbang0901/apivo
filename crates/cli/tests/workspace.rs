@@ -228,3 +228,18 @@ fn many_threads_report_like_one() {
     };
     assert_eq!(counts("4"), counts("1"));
 }
+
+#[test]
+fn what_cannot_run_yet_is_said_not_silently_left_out() {
+    let place = workspace("");
+    let socket = "kind: websocket\nid: s1\nname: Giá\norder: 9\nurl: ws://a.test\n";
+    fs::write(place.path("collections/dat-hang/gia.yaml"), socket).unwrap();
+    let args = ["run", "collections/dat-hang", "-e", "environments/goc.yaml"];
+    let ran = place.s1post(&args).exits(0);
+    let all = ran.out + &ran.err;
+    assert!(
+        all.contains("Bỏ qua 1 mục WebSocket, chưa chạy được cả bộ"),
+        "{all}"
+    );
+    assert_eq!(sent(&place).len(), 3);
+}

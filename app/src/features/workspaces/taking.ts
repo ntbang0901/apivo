@@ -6,7 +6,7 @@ import { undoable } from '@/features/parts/undo';
 import { t } from '@/i18n';
 import { showArea } from '@/shell/areas';
 import { openItem } from '@/state/tabs';
-import { reloadTree } from '@/state/tree';
+import { isItem, reloadTree } from '@/state/tree';
 
 export interface Source {
   name: string;
@@ -21,7 +21,7 @@ export function requestsIn(tree: TreeView, id: string): number {
   const node = tree.nodes[id];
   if (!node) return 0;
   const inside = node.children.reduce((sum, child) => sum + requestsIn(tree, child), 0);
-  return inside + Number(node.kind === 'request');
+  return inside + Number(isItem(node.kind));
 }
 
 /** Chép sang workspace đang mở rồi cho người dùng thấy ngay chỗ của chúng. */

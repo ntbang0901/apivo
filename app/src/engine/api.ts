@@ -63,7 +63,15 @@ elapsed: number,
 /**
  * Request đang chạy, là vị trí trong danh sách request của lần chạy.
  */
-now: number | null, } | { "type": "runEnded", entry: RunEntry, } | { "type": "runsChanged" } | { "type": "resync" };
+now: number | null, } | { "type": "runEnded", entry: RunEntry, } | { "type": "runsChanged" } | { "type": "liveChanged", log: string, 
+/**
+ * Số tin đã vào từ lần xóa gần nhất, kể cả những tin đã bị bỏ.
+ */
+total: number, 
+/**
+ * Số thứ tự của tin mới nhất, 0 khi đang trống.
+ */
+last: number, dropped: number, } | { "type": "resync" };
 
 export type AppInfo = { version: string, 
 /**
@@ -484,19 +492,19 @@ leftSkipped: Array<[number, number]>, rightSkipped: Array<[number, number]>,
 rearranged: boolean, };
 
 /**
- * Request đang soạn và nơi nó lấy biến, xác thực, script.
+ * Request HTTP đang soạn.
  */
 export type Compose = { doc: RequestDoc, 
 /**
- * Request đã lưu mà `doc` là bản đang sửa.
+ * Mục đã lưu mà tài liệu là bản đang sửa.
  */
 item?: string, 
 /**
- * Folder hoặc collection mà request chưa lưu nằm trong đó.
+ * Folder hoặc collection mà mục chưa lưu nằm trong đó.
  */
 parent?: string, environment?: string, 
 /**
- * ID của bản nháp khi request chưa lưu, để lịch sử biết các lần gửi nào là của cùng một tab.
+ * ID của bản nháp khi mục chưa lưu, để lịch sử biết các lần gửi nào là của cùng một tab.
  */
 draft?: string, 
 /**
@@ -611,7 +619,7 @@ address: string, };
 /**
  * Một phần tử của workspace.
  */
-export type Doc = { "kind": "collection" } & CollectionDoc | { "kind": "folder" } & FolderDoc | { "kind": "request" } & RequestDoc | { "kind": "environment" } & EnvironmentDoc;
+export type Doc = { "kind": "collection" } & CollectionDoc | { "kind": "folder" } & FolderDoc | { "kind": "request" } & RequestDoc | { "kind": "environment" } & EnvironmentDoc | { "kind": "websocket" } & WebSocketDoc;
 
 export type DoneNote = { file: string, place: string, text: string, 
 /**
@@ -657,6 +665,8 @@ export type EditorSettings = {
  * Trống là font chữ đều nét của hệ điều hành.
  */
 fontFamily: string, fontSize: number, indent: number, useTabs: boolean, wordWrap: boolean, lineNumbers: boolean, closeBrackets: boolean, closeQuotes: boolean, vim: boolean, };
+
+export type EncodeText = { kind: PayloadKind, text: string, };
 
 /**
  * Một dòng khác giữa lần đọc trước và file bây giờ.
@@ -1082,7 +1092,7 @@ export type KeepBody = "whole" | "head";
 
 export type KeepHistory = { ids: Array<number>, kept: boolean, };
 
-export type Kind = "collection" | "folder" | "request" | "environment";
+export type Kind = "collection" | "folder" | "request" | "environment" | "websocket";
 
 export type KnownWorkspace = { id: string, path: string, name: string, openedAt: number, starred: boolean, archivedAt: number | null, presence: Presence, 
 /**
@@ -1153,6 +1163,8 @@ export type LocalValue = { name: string,
  * `null` khi là bí mật, hoặc khi script đã xóa biến.
  */
 value: JsonValue | null, secret: boolean, removed: boolean, };
+
+export type LogName = { log: string, };
 
 export type LoginAnswer = { login: string, 
 /**
@@ -1233,6 +1245,68 @@ request: Compose, name: string,
  */
 keep?: KeepBody, };
 
+export type MessageFilter = { side?: MessageSide, 
+/**
+ * Chỉ những nhãn này.
+ */
+labels?: Array<string>, hiddenLabels?: Array<string>, 
+/**
+ * Tìm trong nhãn, thẻ và nội dung, không phân biệt hoa thường.
+ */
+text?: string, };
+
+/**
+ * Vị trí đếm từ tin khớp đầu tiên của phiên, tin cũ nhất là 0. Nhờ vậy vị trí của một tin không đổi
+ * khi có tin mới hay tin cũ bị bỏ.
+ */
+export type MessagePage = { 
+/**
+ * Những tin còn giữ trong đoạn vị trí đã xin, theo thứ tự vị trí.
+ */
+rows: Array<MessageRow>, 
+/**
+ * Vị trí ngay sau tin khớp mới nhất.
+ */
+total: number, 
+/**
+ * Số tin khớp đã bị bỏ, cũng là vị trí của tin khớp cũ nhất còn giữ.
+ */
+base: number, 
+/**
+ * Số tin của phiên đã bị bỏ, khớp hay không.
+ */
+dropped: number, 
+/**
+ * Số thứ tự của tin cũ nhất còn giữ.
+ */
+oldest: number | null, };
+
+export type MessageRow = { seq: number, 
+/**
+ * Mili giây từ 1970.
+ */
+at: number, side: MessageSide, label: string, tags: Array<[string, string]>, kind: PayloadKind, preview: string, 
+/**
+ * Số byte của cả nội dung.
+ */
+size: number, state: string, pair: number | null, };
+
+export type MessageSide = "received" | "sent" | "other";
+
+export type MessageText = { 
+/**
+ * Mili giây từ tin ngay trước đó trong phiên.
+ */
+sincePrevious: number | null, kind: PayloadKind, text: string, 
+/**
+ * Chữ chỉ là phần đầu của nội dung.
+ */
+cut: boolean, 
+/**
+ * Số byte của cả nội dung.
+ */
+size: number, };
+
 /**
  * Một lỗi của giao diện mà không nơi nào đón.
  */
@@ -1312,7 +1386,32 @@ export type OptionSpec = { id: string, } & ({ "type": "toggle", default: boolean
 
 export type Origin = "environment" | "collection" | "globals" | "vault";
 
-export type OutlineNode = { name: string, 
+/**
+ * Một mục đang soạn, loại nào cũng được, cho những việc làm trước khi gửi hay nối.
+ */
+export type Outgoing = { doc: Doc, 
+/**
+ * Mục đã lưu mà tài liệu là bản đang sửa.
+ */
+item?: string, 
+/**
+ * Folder hoặc collection mà mục chưa lưu nằm trong đó.
+ */
+parent?: string, environment?: string, 
+/**
+ * ID của bản nháp khi mục chưa lưu, để lịch sử biết các lần gửi nào là của cùng một tab.
+ */
+draft?: string, 
+/**
+ * Giá trị gõ thử cho biến chưa khai báo ở đâu. Chỉ dùng cho lần gửi này, không ghi lại.
+ */
+trials?: { [key in string]: string }, 
+/**
+ * Câu trả lời cho các biến dạng `{{?Mã OTP}}`. Không ghi lại.
+ */
+answers?: { [key in string]: string }, };
+
+export type OutlineNode = { kind: Kind, name: string, 
 /**
  * Chỉ có ở request.
  */
@@ -1362,6 +1461,11 @@ export type PastedCookies = {
 problem: CookieProblem | null, done: AddedCookies | null, };
 
 export type PathPart = string | number;
+
+/**
+ * Cách viết nội dung thành chữ.
+ */
+export type PayloadKind = "text" | "json" | "xml" | "html" | "base64" | "hex";
 
 export type PlaceWorkspace = { id: string, path: string, };
 
@@ -1455,6 +1559,10 @@ kind?: string,
  * Chỉ lấy sự kiện có chứa chữ này trong loại, id hoặc dữ liệu.
  */
 filter: string, from: number, count: number, };
+
+export type ReadLog = { log: string, filter?: MessageFilter, from: number, count: number, };
+
+export type ReadMessage = { log: string, seq: number, limit?: number, };
 
 export type ReadPart = { view: ViewOf, index: number, };
 
@@ -2177,6 +2285,12 @@ export type SaveItem = { id: string, doc: Doc,
  */
 revision?: string, };
 
+export type SaveLog = { log: string, 
+/**
+ * Trống là mọi tin khớp `filter`.
+ */
+seq?: number, filter?: MessageFilter, path: string, };
+
 export type SaveRecoveryCode = { path: string, 
 /**
  * Cả nội dung file, để lời dặn trong đó theo đúng ngôn ngữ đang dùng.
@@ -2211,6 +2325,8 @@ export type Saved = { revision: string, };
 export type SavedBody = { name: string, body: BodyDoc, };
 
 export type SavedCopy = { doc: Doc, revision: string, };
+
+export type SavedMessage = { id: string, name: string, type: PayloadKind, text: string, };
 
 export type SavedTemplate = { id: string, 
 /**
@@ -2514,6 +2630,14 @@ export type SnippetView = { code: string, notes: Array<SnippetNote>,
 blank: boolean, };
 
 /**
+ * Cách giữ kết nối. Mục nào trống thì app dùng mặc định: không có subprotocol, không nối lại, mỗi
+ * lần nối lại cách nhau 5 giây và một tin lớn nhất 64 MB.
+ */
+export type SocketConnection = { protocols: Array<string>, reconnectAttempts: number | null, reconnectIntervalMs: number | null, maxMessageMb: number | null, };
+
+export type SocketMessage = { type: PayloadKind, text: string, };
+
+/**
  * Chỗ đặt phần tử. Thiếu `index` là cuối danh sách, thiếu `parent` là cấp ngoài cùng.
  */
 export type Spot = { parent?: string, index?: number, };
@@ -2568,7 +2692,11 @@ unfinished: boolean, };
 
 export type SuggestUrls = { text: string, limit: number, 
 /**
- * ID của request đang mở, để không gợi ý chính nó.
+ * Loại của mục đang mở: địa chỉ HTTP không dùng được cho WebSocket. Trống là request HTTP.
+ */
+kind?: Kind, 
+/**
+ * ID của mục đang mở, để không gợi ý chính nó.
  */
 except?: string, };
 
@@ -2932,7 +3060,11 @@ export type UrlSource = { "type": "history", id: number, at: number, } | { "type
  */
 path: Array<string>, };
 
-export type UrlSuggestion = { method: string, 
+export type UrlSuggestion = { 
+/**
+ * Trống khi mục không có method.
+ */
+method: string, 
 /**
  * Địa chỉ để hiện, đã che những giá trị giống bí mật.
  */
@@ -3232,6 +3364,27 @@ export type VisualizerView = { template: string, data: JsonValue, options: JsonV
 
 export type WatchedEnvFile = { environment: string, path: string, state: EnvFileState, };
 
+/**
+ * Một kết nối WebSocket như người dùng soạn, còn nguyên `{{biến}}`.
+ */
+export type WebSocketDoc = { name: string, description: string, tags: Array<string>, 
+/**
+ * Như `RequestDoc::url`.
+ */
+url: string, params: Array<Field>, pathParams: Array<Field>, headers: Array<Field>, auth: AuthDoc | null, 
+/**
+ * Tin đang soạn.
+ */
+message: SocketMessage, 
+/**
+ * Các tin đã đặt tên để gửi lại.
+ */
+messages: Array<SavedMessage>, 
+/**
+ * `timeoutMs` là hạn cho lúc bắt tay.
+ */
+settings: SendSettings, connection: SocketConnection, };
+
 export type WorkspaceAt = { 
 /**
  * Thư mục của workspace.
@@ -3336,14 +3489,19 @@ export interface Api {
   'item.save': { params: SaveItem; result: Saved };
   'item.tree': { params: ItemId; result: ItemTree };
   'item.undoTransfer': { params: UndoTransfer; result: null };
+  'live.clear': { params: LogName; result: null };
+  'live.message': { params: ReadMessage; result: MessageText };
+  'live.page': { params: ReadLog; result: MessagePage };
+  'live.restore': { params: LogName; result: boolean };
+  'live.save': { params: SaveLog; result: null };
   'login.answer': { params: LoginAnswer; result: null };
   'login.begin': { params: BeginLogin; result: LoginView };
   'login.cancel': { params: LoginOf; result: boolean };
   'login.profiles': { params: Nothing; result: Array<AwsProfileView> };
   'login.sample': { params: SampleOf; result: SampleView };
   'request.cancel': { params: CancelSend; result: boolean };
-  'request.preview': { params: Compose; result: PreviewView };
-  'request.questions': { params: Compose; result: Array<Asked> };
+  'request.preview': { params: Outgoing; result: PreviewView };
+  'request.questions': { params: Outgoing; result: Array<Asked> };
   'request.retest': { params: RetestParams; result: SendReport };
   'request.saveFile': { params: SaveEmbedded; result: null };
   'request.send': { params: SendParams; result: SendReport };
@@ -3402,6 +3560,7 @@ export interface Api {
   'terminal.resize': { params: ResizeTerminal; result: null };
   'terminal.start': { params: StartTerminal; result: TerminalInfo };
   'terminal.write': { params: WriteTerminal; result: null };
+  'text.encode': { params: EncodeText; result: number };
   'text.format': { params: FormatText; result: string };
   'token.details': { params: TokenOf; result: TokenDetails };
   'token.discover': { params: Discover; result: ProviderView };

@@ -11,7 +11,7 @@ use std::{
 use s1post_auth::{SignContext, Signer, Verdict};
 use s1post_cookies::Jar;
 use s1post_core::{Auth, Exchange, Header, Request};
-use s1post_http::{Client, ConnectionUse, Guard, SendOptions};
+use s1post_http::{Client, ConnectionUse, Guard, SendOptions, Upgrade};
 use s1post_model::Settings;
 use s1post_script::{Engine, Environment};
 
@@ -118,6 +118,8 @@ pub(crate) struct Session {
     pub stop_on_error: bool,
     pub preview: bool,
     pub vault: Option<Arc<dyn Vault>>,
+    /// Chỉ request ở lượt ngoài cùng mang theo, xem [`crate::RunOptions::upgrade`].
+    pub upgrade: Option<Upgrade>,
     pub released: Arc<Released>,
     pub listener: Arc<dyn Listener>,
     pub reminders: Arc<Reminders>,
@@ -188,6 +190,7 @@ impl Session {
             stop_on_error: self.stop_on_error,
             preview: self.preview,
             vault: self.vault.clone(),
+            upgrade: None,
             released: self.released.clone(),
             listener: self.listener.clone(),
             reminders: self.reminders.clone(),

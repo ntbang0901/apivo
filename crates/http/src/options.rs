@@ -3,6 +3,8 @@ use std::{sync::Arc, time::Duration};
 use bytes::Bytes;
 use s1post_core::{Headers, Request};
 
+use crate::Upgrade;
+
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum VersionChoice {
     /// HTTP/2 khi server đồng ý qua ALPN, không thì HTTP/1.1.
@@ -69,6 +71,8 @@ pub struct SendOptions {
     pub connection: ConnectionUse,
     pub observer: Option<Arc<dyn Observer>>,
     pub guard: Option<Arc<dyn Guard>>,
+    /// Xin đổi giao thức trên chính kết nối này, như WebSocket.
+    pub upgrade: Option<Upgrade>,
 }
 
 impl Default for SendOptions {
@@ -94,6 +98,7 @@ impl Default for SendOptions {
             connection: ConnectionUse::Shared,
             observer: None,
             guard: None,
+            upgrade: None,
         }
     }
 }

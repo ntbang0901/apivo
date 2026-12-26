@@ -20,6 +20,7 @@ use tokio::sync::Notify;
 use crate::{
     ApiError, App, AppEvent,
     domain::{import, login::Logins, rename::Renames, request::latest::Latest, token::SpaceTokens},
+    live::Logs,
     network,
 };
 
@@ -35,6 +36,8 @@ pub(crate) struct Space {
     /// Sống lâu hơn `runner`, để hai lần gửi quanh lúc đổi cài đặt vẫn chờ nhau khi làm mới token.
     tokens: Arc<Tokens>,
     pub logins: Logins,
+    /// Tin của các kết nối đang mở.
+    pub logs: Logs,
     pub latest: Latest,
     pub renames: Renames,
     /// Giữ trong lúc chép kho cookie xuống đĩa, để hai việc xong cùng lúc không ghi bản cũ đè lên
@@ -73,6 +76,7 @@ impl Space {
         Ok(Arc::new(Self {
             tokens: Arc::new(Tokens::new(SpaceTokens::new(app, &id))),
             logins: Logins::default(),
+            logs: Logs::default(),
             id,
             root: files.root().to_owned(),
             jar: Arc::new(jar),

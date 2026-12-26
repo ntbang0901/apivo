@@ -1,23 +1,33 @@
 import { urlFlaw } from '@/editor/flaws';
 import { editDoc, useDoc } from '@/state/docs';
+import { useSends } from '@/state/send';
 import { FlawNote } from '../parts/FlawNote';
+import { ItemFrame } from '../parts/frame/ItemFrame';
 import { readUrl, showUrl } from '../parts/url';
-import { Halves } from './Halves';
+import { ResponsePane } from '../response/ResponsePane';
+import { LinkChip } from './linked/LinkChip';
+import { LinkLine } from './linked/LinkLine';
 import { LostOrigin } from './linked/LostOrigin';
-import styles from './RequestEditor.module.css';
-import { RequestHeader } from './RequestHeader';
 import { UrlBar } from './UrlBar';
 
 /** Khung soạn một request, kèm response của nó. */
 export function RequestEditor({ id }: { id: string }) {
+  const isSending = useSends(({ sending }) => id in sending);
   return (
-    <div className={styles.editor}>
-      <LostOrigin id={id} />
-      <RequestHeader id={id} />
-      <UrlBar id={id} />
-      <UrlFlaw id={id} />
-      <Halves id={id} />
-    </div>
+    <ItemFrame
+      id={id}
+      notice={<LostOrigin id={id} />}
+      badge={<LinkChip id={id} />}
+      address={
+        <>
+          <UrlBar id={id} />
+          <UrlFlaw id={id} />
+        </>
+      }
+      underSections={(section) => <LinkLine id={id} section={section} />}
+      answer={<ResponsePane id={id} />}
+      busy={isSending}
+    />
   );
 }
 

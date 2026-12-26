@@ -1,5 +1,6 @@
 import type { BodyDoc, Doc, Field, PartDoc } from '@/engine/api';
 import { t } from '@/i18n';
+import { kindLabel } from '@/shell/kinds';
 import { MethodLabel } from '@/ui/Labels';
 import { Markdown } from '@/ui/Markdown';
 import { AUTH_KINDS } from './authKinds';
@@ -12,9 +13,9 @@ export function DocSummary({ doc }: { doc: Doc }) {
   const auth = 'auth' in doc ? doc.auth : null;
   return (
     <div className={styles.summary}>
-      {doc.kind === 'request' && (
+      {'url' in doc && (
         <p className={styles.address}>
-          <MethodLabel method={doc.method} />
+          <MethodLabel method={doc.kind === 'request' ? doc.method : kindLabel(doc.kind)} />
           <span className="mono selectable">{doc.url || t('Chưa có URL')}</span>
         </p>
       )}
@@ -28,7 +29,7 @@ export function DocSummary({ doc }: { doc: Doc }) {
               })}
         </p>
       )}
-      {doc.kind === 'request' && <Fields title="Params" fields={doc.params} />}
+      {'params' in doc && <Fields title="Params" fields={doc.params} />}
       {'headers' in doc && <Fields title="Headers" fields={doc.headers} />}
       {doc.kind === 'request' && <Body body={doc.body} />}
       {'variables' in doc && doc.variables.length > 0 && (
@@ -61,7 +62,7 @@ const textOf = (value: unknown) =>
   typeof value === 'string' ? value : value === null ? '' : JSON.stringify(value);
 
 function isEmpty(doc: Doc): boolean {
-  if (doc.kind === 'request' || doc.description) return false;
+  if ('url' in doc || doc.description) return false;
   if ('variables' in doc && doc.variables.length) return false;
   if (doc.kind === 'environment') return true;
   const { auth, headers, scripts } = doc;

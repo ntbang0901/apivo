@@ -9,6 +9,7 @@ pub mod jq;
 pub mod json;
 pub mod jsonpath;
 pub mod msgpack;
+pub mod payload;
 pub mod shape;
 pub mod sse;
 pub mod table;

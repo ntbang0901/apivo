@@ -105,6 +105,9 @@ impl Tree {
             Doc::Folder(doc) => {
                 login_request(doc.auth.as_ref()).is_some_and(|id| changed.contains_key(id))
             }
+            Doc::WebSocket(doc) => {
+                login_request(doc.auth.as_ref()).is_some_and(|id| changed.contains_key(id))
+            }
         };
         if must_change {
             let renew = |id: &mut String| {
@@ -130,6 +133,7 @@ impl Tree {
                     renew_login(doc.auth.as_mut());
                 }
                 Doc::Folder(doc) => renew_login(doc.auth.as_mut()),
+                Doc::WebSocket(doc) => renew_login(doc.auth.as_mut()),
             }
         }
         for child in &mut self.children {

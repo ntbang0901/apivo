@@ -5,7 +5,7 @@ use s1post_runner::FileAccess;
 use serde::Serialize;
 use ts_rs::TS;
 
-use super::{Compose, plan::Plan};
+use super::{Outgoing, plan::Plan};
 use crate::{ApiError, ctx::Ctx};
 
 #[derive(Clone, Debug, Serialize, TS)]
@@ -30,8 +30,8 @@ impl From<Question> for Asked {
     }
 }
 
-pub(super) async fn questions(ctx: Ctx, params: Compose) -> Result<Vec<Asked>, ApiError> {
-    let plan = Plan::new(&ctx, &params).await?;
+pub(super) async fn questions(ctx: Ctx, params: Outgoing) -> Result<Vec<Asked>, ApiError> {
+    let plan = Plan::of(&ctx, params.doc, &params.place).await?;
     Ok(of(&ctx, &plan)?.into_iter().map(Asked::from).collect())
 }
 

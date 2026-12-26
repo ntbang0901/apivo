@@ -235,3 +235,19 @@ fn different_parts_of_one_body_are_joined() {
         (&json!("moi"), &json!("{ me }"))
     );
 }
+
+#[test]
+fn a_kind_changed_on_one_side_only_is_not_a_conflict() {
+    let request = doc(json!({}));
+    let socket: Doc = serde_json::from_value(json!({
+        "kind": "websocket", "name": "Giá", "url": "wss://a.test"
+    }))
+    .unwrap();
+    let mine = merge(&request, &socket, &request).unwrap();
+    assert_eq!((mine.doc, mine.conflicts), (socket.clone(), vec![]));
+    let theirs = merge(&request, &request, &socket).unwrap();
+    assert_eq!((theirs.doc, theirs.conflicts), (socket.clone(), vec![]));
+    let edited = doc(json!({ "url": "{{host}}/khac" }));
+    let both = merge(&request, &edited, &socket).unwrap();
+    assert_eq!((both.doc, both.conflicts), (edited, vec!["kind".into()]));
+}

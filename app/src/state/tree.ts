@@ -1,11 +1,20 @@
 import { create } from 'zustand';
-import type { TreeNode, TreeView } from '@/engine/api';
+import type { Kind, TreeNode, TreeView } from '@/engine/api';
 import { call } from '@/engine/client';
 import { t } from '@/i18n';
 import { onEngine } from './events';
 
 /** ID của file giữ biến toàn cục. File này luôn có và không đổi tên được. */
 export const GLOBALS = 'globals';
+
+/** Mục lá của collection: đứng trong cây như một request, không chứa gì. */
+const ITEMS: Kind[] = ['request', 'websocket'];
+
+export const isItem = (kind: Kind | undefined): boolean =>
+  kind !== undefined && ITEMS.includes(kind);
+
+export const isGroup = (kind: Kind | undefined): boolean =>
+  kind === 'collection' || kind === 'folder';
 
 /** Cây của workspace, trải phẳng theo ID để sửa một nhánh không phải vẽ lại cả cây. */
 export const useTree = create<{

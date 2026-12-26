@@ -169,8 +169,8 @@ pub(crate) fn rewrite(doc: &Doc, texts: Vec<(String, String)>) -> Result<Doc, Ap
     if has_new_tags {
         settle::tags(&mut after);
     }
-    if let (true, Doc::Request(before), Doc::Request(after)) = (has_new_url, doc, &mut after) {
-        settle::url(&before.url, after);
+    if has_new_url && let (Some(before), Some(after)) = (doc.common(), after.common_mut()) {
+        settle::url(before.url, after);
     }
     Ok(after)
 }

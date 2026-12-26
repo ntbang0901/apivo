@@ -3,14 +3,14 @@ import type { PreviewView } from '@/engine/api';
 import { call } from '@/engine/client';
 import { useDoc } from './docs';
 import { useParent } from './inherited';
-import { composeOf } from './send';
+import { outgoingOf } from './send';
 import { useActiveEnvironment, useVariables } from './variables';
 
 const DELAY = 200;
 
 /** Request sẽ thật sự được gửi: đã thay biến, đã có xác thực và các header app tự thêm. */
 export function usePreview(id: string): PreviewView | null {
-  const doc = useDoc<'request'>(id);
+  const doc = useDoc(id);
   const parent = useParent(id);
   const environment = useActiveEnvironment();
   const variables = useVariables(parent);
@@ -19,8 +19,8 @@ export function usePreview(id: string): PreviewView | null {
   useEffect(() => {
     let stale = false;
     const timer = setTimeout(async () => {
-      const request = composeOf(id);
-      const next = request && (await call('request.preview', request).catch(() => null));
+      const outgoing = outgoingOf(id);
+      const next = outgoing && (await call('request.preview', outgoing).catch(() => null));
       if (!stale) setView(next);
     }, DELAY);
     return () => {

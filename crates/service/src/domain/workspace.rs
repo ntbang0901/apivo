@@ -320,17 +320,18 @@ impl TreeNode {
             }),
         };
         let filled = |text: &String| Some(text.clone()).filter(|text| !text.is_empty());
+        if let Some(common) = entry.doc.common() {
+            node.url = Some(common.url.to_owned());
+        }
+        node.tags = entry.doc.tags().to_vec();
         match entry.doc.as_ref() {
             Doc::Collection(doc) => {
-                node.tags = doc.tags.clone();
                 node.status = filled(&doc.status);
                 node.environments.clone_from(&doc.environments);
             }
-            Doc::Folder(doc) => node.tags = doc.tags.clone(),
+            Doc::Folder(_) | Doc::WebSocket(_) => {}
             Doc::Request(doc) => {
                 node.method = Some(doc.method.clone());
-                node.url = Some(doc.url.clone());
-                node.tags = doc.tags.clone();
                 node.link = doc.link.as_ref().map(|link| LinkNode {
                     to: link.to.clone(),
                     lost: entry.lost_origin,

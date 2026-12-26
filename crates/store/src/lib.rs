@@ -16,13 +16,14 @@ pub use convert::{
     settings_to_model,
 };
 pub use doc::{
-    AuthDoc, BodyDoc, BodyKind, CollectionDoc, CompareRules, Doc, EnvironmentDoc, ExampleDoc,
-    ExampleRequest, ExampleResponse, Field, FolderDoc, HttpChoice, Kind, LinkDoc, LinkPart,
-    PartDoc, PartKind, RequestDoc, RunBodies, RunConfig, RunCookies, RunStop, SavedBody, Scripts,
-    SendSettings, VariableDoc, picked_by_tags,
+    AuthDoc, BodyDoc, BodyKind, CollectionDoc, Common, CommonMut, CompareRules, Doc,
+    EnvironmentDoc, ExampleDoc, ExampleRequest, ExampleResponse, Field, FolderDoc, HttpChoice,
+    Kind, LinkDoc, LinkPart, PartDoc, PartKind, PayloadKind, RequestDoc, RunBodies, RunConfig,
+    RunCookies, RunStop, SavedBody, SavedMessage, Scripts, SendSettings, SocketConnection,
+    SocketMessage, VariableDoc, WebSocketDoc, picked_by_tags,
 };
 pub use merge::{Merged, merge};
-pub use pick::{Picked, picks};
+pub use pick::{Picked, passed_over, picks};
 pub use tree::{Tree, id_from, new_id};
 pub use workspace::{
     Change, Entry, GLOBALS, Manifest, Place, Placed, Problem, Removed, Save, StoreError, Workspace,

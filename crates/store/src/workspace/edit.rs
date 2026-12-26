@@ -291,9 +291,10 @@ impl Workspace {
         let order = self.make_room(removed.kind, place, 1, &[])?;
         let dir = self.children_dir(removed.kind, place.parent.as_deref())?;
         let stem = free_name(&removed.name, &taken(&dir));
-        let target = match removed.kind {
-            Kind::Collection | Kind::Folder => dir.join(stem),
-            Kind::Request | Kind::Environment => dir.join(stem).with_extension(EXTENSION),
+        let target = if removed.kind.is_group() {
+            dir.join(stem)
+        } else {
+            dir.join(stem).with_extension(EXTENSION)
         };
         disk::relocate(&removed.path, &target)?;
         let mut entry = load::read_file(removed.kind, &path_in(removed.kind, &target))?;
@@ -334,7 +335,7 @@ impl Workspace {
             (kind, parent),
             (Kind::Collection | Kind::Environment, None)
                 | (
-                    Kind::Folder | Kind::Request,
+                    Kind::Folder | Kind::Request | Kind::WebSocket,
                     Some(Kind::Collection | Kind::Folder)
                 )
         );
@@ -345,7 +346,7 @@ impl Workspace {
                 match kind {
                     Kind::Collection => "collection chỉ nằm được ở cấp ngoài cùng",
                     Kind::Environment => "environment không nằm được trong collection",
-                    Kind::Folder | Kind::Request => {
+                    Kind::Folder | Kind::Request | Kind::WebSocket => {
                         "request và folder phải nằm trong một collection"
                     }
                 }
@@ -463,9 +464,10 @@ impl Workspace {
             return Ok(entry.path.clone());
         };
         let stem = free_name(name, &taken(dir));
-        let target = match entry.kind {
-            Kind::Collection | Kind::Folder => dir.join(stem),
-            Kind::Request | Kind::Environment => dir.join(stem).with_extension(EXTENSION),
+        let target = if entry.kind.is_group() {
+            dir.join(stem)
+        } else {
+            dir.join(stem).with_extension(EXTENSION)
         };
         disk::relocate(home, &target)?;
         Ok(entry.path_in(&target))
@@ -480,9 +482,10 @@ impl Entry {
 
     /// Như [`Entry::home`], khi file của phần tử nằm ở `path`.
     pub(super) fn home_at<'a>(&self, path: &'a Path) -> &'a Path {
-        match self.kind {
-            Kind::Collection | Kind::Folder => path.parent().unwrap_or(path),
-            Kind::Request | Kind::Environment => path,
+        if self.kind.is_group() {
+            path.parent().unwrap_or(path)
+        } else {
+            path
         }
     }
 
@@ -514,15 +517,16 @@ fn path_in(kind: Kind, home: &Path) -> PathBuf {
     match kind {
         Kind::Collection => home.join(COLLECTION_FILE),
         Kind::Folder => home.join(FOLDER_FILE),
-        Kind::Request | Kind::Environment => home.to_owned(),
+        Kind::Request | Kind::Environment | Kind::WebSocket => home.to_owned(),
     }
 }
 
 fn file_name(name: &str, kind: Kind, taken: &HashSet<String>) -> PathBuf {
     let stem = free_name(name, taken);
-    match kind {
-        Kind::Collection | Kind::Folder => stem.into(),
-        Kind::Request | Kind::Environment => format!("{stem}.{EXTENSION}").into(),
+    if kind.is_group() {
+        stem.into()
+    } else {
+        format!("{stem}.{EXTENSION}").into()
     }
 }
 
@@ -532,7 +536,7 @@ fn write_tree(tree: &Tree, home: &Path, order: i64) -> Result<(), StoreError> {
     match tree.doc.kind() {
         Kind::Collection => disk::write(&home.join(COLLECTION_FILE), &text)?,
         Kind::Folder => disk::write(&home.join(FOLDER_FILE), &text)?,
-        Kind::Request | Kind::Environment => return disk::write(home, &text),
+        Kind::Request | Kind::Environment | Kind::WebSocket => return disk::write(home, &text),
     }
     let mut taken = taken(home);
     for (index, child) in tree.children.iter().enumerate() {

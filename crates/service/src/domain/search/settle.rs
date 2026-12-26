@@ -1,7 +1,7 @@
 //! Những phần của tài liệu phải đổi theo sau khi thay chữ, như khi người dùng tự gõ trong khung soạn.
 
 use s1post_model::UrlDef;
-use s1post_store::{Doc, Field, RequestDoc};
+use s1post_store::{CommonMut, Doc, Field};
 
 /// Bỏ nhãn trống và nhãn trùng.
 pub(super) fn tags(doc: &mut Doc) {
@@ -10,6 +10,7 @@ pub(super) fn tags(doc: &mut Doc) {
         Doc::Folder(doc) => &mut doc.tags,
         Doc::Request(doc) => &mut doc.tags,
         Doc::Environment(_) => return,
+        Doc::WebSocket(doc) => &mut doc.tags,
     };
     let mut kept: Vec<String> = vec![];
     for tag in tags.drain(..) {
@@ -22,8 +23,8 @@ pub(super) fn tags(doc: &mut Doc) {
 }
 
 /// `before` là URL trước khi thay. Phần sau dấu `?` về bảng param, giá trị của đoạn `:ten` đi theo tên mới.
-pub(super) fn url(before: &str, doc: &mut RequestDoc) {
-    let (before, mut after) = (UrlDef::parse(before), UrlDef::parse(&doc.url));
+pub(super) fn url(before: &str, doc: CommonMut<'_>) {
+    let (before, mut after) = (UrlDef::parse(before), UrlDef::parse(doc.url));
     if before.query.is_empty() && !after.query.is_empty() {
         let added = std::mem::take(&mut after.query)
             .into_iter()
@@ -33,7 +34,7 @@ pub(super) fn url(before: &str, doc: &mut RequestDoc) {
                 ..Field::default()
             });
         doc.params.splice(..0, added);
-        doc.url = after.text();
+        *doc.url = after.text();
     }
     let names = |url: &UrlDef| -> Vec<String> {
         let names = url.variables.iter();
@@ -41,7 +42,7 @@ pub(super) fn url(before: &str, doc: &mut RequestDoc) {
     };
     let names_after = names(&after);
     if names(&before) != names_after {
-        doc.path_params = follow(&names_after, &doc.path_params);
+        *doc.path_params = follow(&names_after, doc.path_params);
     }
 }
 

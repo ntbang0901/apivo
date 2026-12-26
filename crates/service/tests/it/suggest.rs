@@ -224,3 +224,42 @@ async fn a_long_history_is_searched_between_two_keystrokes() {
         assert!(took < Duration::from_millis(500));
     }
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_websocket_is_offered_the_addresses_of_other_websockets() {
+    let bench = Bench::new().await;
+    remember(&bench, &[("GET", "https://shop.vn/gia", 1)]);
+    let shop = bench
+        .add(None, json!({ "kind": "collection", "name": "Chợ" }))
+        .await;
+    let socket = json!({
+        "kind": "websocket", "name": "Giá", "url": "wss://shop.vn/gia",
+        "params": [{ "name": "loại", "value": "sách" }],
+        "headers": [{ "name": "X-Nguồn", "value": "thử" }],
+    });
+    let id = bench.add(Some(&shop), socket).await;
+    bench
+        .add(Some(&shop), request("Sách", "https://shop.vn/sach"))
+        .await;
+
+    let http = [
+        "GET https://shop.vn/gia (lịch sử)",
+        "GET https://shop.vn/sach (Chợ/Sách)",
+    ];
+    let mut found = suggest(&bench, "shop").await;
+    found.sort();
+    assert_eq!(found, http);
+
+    let params = json!({ "text": "wss://shop", "limit": 8, "kind": "websocket" });
+    let list = bench.call("suggest.urls", params).await;
+    assert_eq!(list.as_array().unwrap().len(), 1, "{list}");
+    assert_eq!(list[0]["url"], "wss://shop.vn/gia?loại=sách");
+    assert_eq!(list[0]["method"], "");
+    assert_eq!(list[0]["source"]["id"], json!(id));
+
+    let taken = json!({ "source": list[0]["source"] });
+    let taken = bench.call("suggest.request", taken).await;
+    assert_eq!(taken["doc"]["url"], "wss://shop.vn/gia");
+    assert_eq!(taken["doc"]["headers"][0]["value"], "thử");
+    assert_eq!(taken["parent"], json!(shop));
+}

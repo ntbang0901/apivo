@@ -2,7 +2,7 @@
 
 use std::{collections::HashSet, sync::Arc};
 
-use s1post_store::{AuthDoc, CollectionDoc, Doc, FolderDoc, Place, RequestDoc, Tree, new_id};
+use s1post_store::{AuthDoc, CollectionDoc, Doc, FolderDoc, Place, Tree, new_id};
 use serde_json::Value;
 
 use super::{DoneNote, Take, Writer, take_secrets};
@@ -119,28 +119,21 @@ impl Writer<'_, '_> {
         self.imported(&id, tree.doc.name())
     }
 
-    pub(super) fn requests(
-        &mut self,
-        requests: &[RequestDoc],
-        place: &str,
-    ) -> Result<(), ApiError> {
-        for doc in requests {
-            let id = self.desk.insert(
-                &Tree::leaf(Doc::Request(Box::new(doc.clone()))),
-                &inside(place),
-            )?;
-            self.imported(&id, &doc.name)?;
+    pub(super) fn items(&mut self, items: Vec<Doc>, place: &str) -> Result<(), ApiError> {
+        for doc in items {
+            let name = doc.name().to_owned();
+            let id = self.desk.insert(&Tree::leaf(doc), &inside(place))?;
+            self.imported(&id, &name)?;
         }
         Ok(())
     }
 
-    pub(super) fn group(&mut self, name: &str, requests: Vec<&RequestDoc>) -> Result<(), ApiError> {
+    pub(super) fn group(&mut self, name: &str, items: Vec<Doc>) -> Result<(), ApiError> {
         if name.is_empty() {
             return Err(ApiError::invalid("collection mới phải có tên"));
         }
-        let leaf = |doc: &RequestDoc| Tree::leaf(Doc::Request(Box::new(doc.clone())));
         let tree = Tree {
-            children: requests.into_iter().map(leaf).collect(),
+            children: items.into_iter().map(Tree::leaf).collect(),
             ..Tree::leaf(Doc::Collection(CollectionDoc {
                 name: name.to_owned(),
                 ..CollectionDoc::default()

@@ -8,6 +8,7 @@ mod content_type;
 mod draft;
 mod event;
 mod files;
+mod fill;
 mod host;
 mod item;
 mod lanes;
@@ -40,6 +41,7 @@ pub use event::{
     SendFailure, Source, TestReport, hops,
 };
 pub use files::{FileAccess, FileError, decode_base64};
+pub use fill::{FilledDoc, Items};
 pub use item::{Replay, Retested};
 pub use options::{AwsSource, Limits, Parallel, Pick, Retry, RunOptions, RunnerConfig};
 pub use ordered::Ordered;

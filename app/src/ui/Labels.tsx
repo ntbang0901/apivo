@@ -2,7 +2,8 @@ import clsx from 'clsx';
 import type { ReactNode } from 'react';
 import styles from './Labels.module.css';
 
-const KNOWN = ['get', 'post', 'put', 'patch', 'delete', 'head', 'options'];
+/** Method quen, và nhãn của những loại mục không phải HTTP. */
+const KNOWN = ['get', 'post', 'put', 'patch', 'delete', 'head', 'options', 'ws'];
 const SHORT: Record<string, string> = { DELETE: 'DEL', OPTIONS: 'OPT' };
 
 interface MethodProps {

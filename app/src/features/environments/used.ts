@@ -1,6 +1,7 @@
 import { isBuiltIn, readExpression } from '@/editor/expression';
 import { splitTemplate } from '@/editor/template';
-import type { BodyDoc, RequestDoc, VisibleVariable } from '@/engine/api';
+import type { BodyDoc, VisibleVariable } from '@/engine/api';
+import type { CommonDoc } from '@/features/parts/common';
 import { valueText } from '@/state/localValues';
 import { findVariable } from '@/state/variables';
 
@@ -9,13 +10,14 @@ import { findVariable } from '@/state/variables';
  * như header và xác thực. Biến có sẵn như `$guid` không tính, vì không ai phải đặt giá trị cho nó.
  */
 export function usedNames(
-  request: RequestDoc,
+  item: CommonDoc & { body?: BodyDoc; message?: { text: string } },
   more: unknown = null,
   variables: VisibleVariable[] = [],
 ): string[] {
-  const { url, params, pathParams, headers, auth, body } = request;
+  const { url, params, pathParams, headers, auth, body, message } = item;
+  const content = body ? sentPart(body) : message?.text;
   const names = new Set<string>();
-  collect([url, params, pathParams, headers, auth, sentPart(body), more], names, variables);
+  collect([url, params, pathParams, headers, auth, content, more], names, variables);
   // Giá trị của biến lại có thể nhắc tới biến khác. Tập này dài thêm trong lúc đi hết nó.
   for (const name of names) {
     const variable = findVariable(variables, name);

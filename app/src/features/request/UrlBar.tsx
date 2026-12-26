@@ -18,6 +18,7 @@ import { readUrl, showUrl } from '../parts/url';
 import { useAddressOffers } from './addressOffers';
 import { isCurl, isJustOpened, pasteCurl } from './curl';
 import { undoFill } from './fill';
+import { otherKinds } from './otherKinds';
 import { fileNameFor } from './save';
 import styles from './UrlBar.module.css';
 
@@ -50,8 +51,12 @@ export function UrlBar({ id }: { id: string }) {
   };
   return (
     <div className={styles.bar}>
-      <div className={styles.address}>
-        <MethodMenu method={doc.method} onChange={(method) => editDoc<'request'>(id, { method })} />
+      <div className={styles.address} data-address>
+        <MethodMenu
+          method={doc.method}
+          onChange={(method) => editDoc<'request'>(id, { method })}
+          more={() => otherKinds(id)}
+        />
         <VariableField
           plain
           size="lg"
@@ -77,7 +82,7 @@ export function UrlBar({ id }: { id: string }) {
 
 /** Ô địa chỉ của khung đang dùng. */
 export function focusAddress(): void {
-  document.querySelector<HTMLElement>(`[data-tabset-active] .${styles.address} textarea`)?.focus();
+  document.querySelector<HTMLElement>('[data-tabset-active] [data-address] textarea')?.focus();
 }
 
 export async function send(id: string): Promise<void> {

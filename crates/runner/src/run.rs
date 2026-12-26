@@ -112,20 +112,18 @@ impl Runner {
         let step = *order.first().ok_or(PlanError::Empty)?;
         let session = self.session(plan, &options, listener);
         let step = &session.steps[step];
-        let turn = Turn {
-            position: 0,
-            iteration: 0,
-            iteration_count: 1,
-            attempt: 1,
-            depth: 0,
-            errand: options.errand.clone().with(&step.info.id),
-        };
+        let turn = Turn::alone(step, options.errand.clone());
         Ok(session
             .test_again(step, turn, start(collection, options), replay)
             .await)
     }
 
-    fn session(&self, plan: Plan, options: &RunOptions, listener: Arc<dyn Listener>) -> Opened {
+    pub(crate) fn session(
+        &self,
+        plan: Plan,
+        options: &RunOptions,
+        listener: Arc<dyn Listener>,
+    ) -> Opened {
         let session = Session {
             tools: self.tools.clone(),
             scripts: self.tools.engine.environment(),
@@ -137,6 +135,7 @@ impl Runner {
             stop_on_error: options.stop_on_error,
             preview: options.preview,
             vault: options.vault.clone(),
+            upgrade: options.upgrade.clone(),
             released: Arc::default(),
             listener,
             reminders: Arc::new(Reminders::default()),
@@ -222,7 +221,7 @@ impl Runner {
 }
 
 /// Các biến có trước request đầu tiên.
-fn start(collection: &Collection, options: RunOptions) -> Scopes {
+pub(crate) fn start(collection: &Collection, options: RunOptions) -> Scopes {
     Scopes {
         environment: options.environment,
         globals: options.globals,

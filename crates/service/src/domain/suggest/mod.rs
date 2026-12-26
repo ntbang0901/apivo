@@ -4,7 +4,7 @@ mod address;
 mod candidates;
 
 use s1post_local::fold;
-use s1post_store::{Doc, RequestDoc, StoreError, Workspace};
+use s1post_store::{Doc, Kind, RequestDoc, StoreError, Workspace};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -29,12 +29,15 @@ const LOOKED_AT: u32 = 500;
 struct SuggestUrls {
     text: String,
     limit: usize,
-    /// ID của request đang mở, để không gợi ý chính nó.
+    /// Loại của mục đang mở: địa chỉ HTTP không dùng được cho WebSocket. Trống là request HTTP.
+    kind: Option<Kind>,
+    /// ID của mục đang mở, để không gợi ý chính nó.
     except: Option<String>,
 }
 
 #[derive(Debug, Serialize, TS)]
 struct UrlSuggestion {
+    /// Trống khi mục không có method.
     method: String,
     /// Địa chỉ để hiện, đã che những giá trị giống bí mật.
     url: String,
@@ -62,17 +65,23 @@ async fn urls(ctx: Ctx, params: SuggestUrls) -> Result<Vec<UrlSuggestion>, ApiEr
         return Ok(vec![]);
     }
     let except = params.except;
+    let kind = params.kind.unwrap_or(Kind::Request);
     let worker = ctx.clone();
     let space = ctx.space()?.id.clone();
     let text = wanted.clone();
-    let sent =
-        tokio::task::spawn_blocking(move || worker.db().sent_addresses(&space, &text, LOOKED_AT));
+    let sent = tokio::task::spawn_blocking(move || {
+        // Lịch sử chỉ có những lần gửi HTTP.
+        if kind != Kind::Request {
+            return Ok(vec![]);
+        }
+        worker.db().sent_addresses(&space, &text, LOOKED_AT)
+    });
     let (text, open) = (wanted.clone(), except.clone());
-    let saved = ctx.files(move |files| saved_requests(files, &text, open.as_deref()));
+    let saved = ctx.files(move |files| saved_items(files, kind, &text, open.as_deref()));
     let (sent, saved) = tokio::try_join!(async { Ok::<_, ApiError>(sent.await??) }, saved)?;
 
     let mut found = Candidates::new(&wanted);
-    // Request trong workspace đứng trước: có tên để nhận ra, và lần gửi của nó được cộng vào sau.
+    // Mục trong workspace đứng trước: có tên để nhận ra, và lần gửi của nó được cộng vào sau.
     for saved in saved {
         found.add_saved(saved);
     }
@@ -91,8 +100,9 @@ struct Saved {
     path: Vec<String>,
 }
 
-fn saved_requests(
+fn saved_items(
     files: &mut Workspace,
+    kind: Kind,
     wanted: &str,
     except: Option<&str>,
 ) -> Result<Vec<Saved>, StoreError> {
@@ -103,16 +113,21 @@ fn saved_requests(
             continue;
         };
         waiting.extend(entry.children.iter().cloned());
-        let Doc::Request(doc) = entry.doc.as_ref() else {
+        let Some(common) = entry.doc.common().filter(|_| entry.kind == kind) else {
             continue;
         };
-        let url = full_url(doc);
+        let url = full_url(&common);
         if except == Some(id.as_str()) || !fold(&readable(&url)).contains(wanted) {
             continue;
         }
+        let method = if let Doc::Request(doc) = entry.doc.as_ref() {
+            doc.method.to_ascii_uppercase()
+        } else {
+            String::new()
+        };
         let line = files.lineage(&id);
         found.push(Saved {
-            method: doc.method.to_ascii_uppercase(),
+            method,
             url,
             path: line.iter().rev().map(|one| one.doc.name().into()).collect(),
             id,
@@ -140,10 +155,7 @@ async fn request(ctx: Ctx, params: TakeSuggestion) -> Result<SuggestedRequest, A
             return ctx
                 .files(move |files| {
                     let entry = files.get(&id)?;
-                    let doc = match entry.doc.as_ref() {
-                        Doc::Request(doc) => (**doc).clone(),
-                        _ => RequestDoc::default(),
-                    };
+                    let doc = entry.doc.as_request().unwrap_or_default();
                     let parent = entry.parent.clone();
                     Ok(SuggestedRequest { doc, parent })
                 })

@@ -1,27 +1,40 @@
 import { Folder, FolderOpen, Globe, Layers, Library, type LucideIcon } from 'lucide-react';
 import type { Kind, TreeNode } from '@/engine/api';
-import { GLOBALS } from '@/state/tree';
+import type { OpenDoc } from '@/state/docs';
+import { GLOBALS, isItem } from '@/state/tree';
 import { MethodLabel } from '@/ui/Labels';
+import { kindLabel } from './kinds';
 
-export const KIND_ICONS: Record<Exclude<Kind, 'request'>, LucideIcon> = {
+const KIND_ICONS: Partial<Record<Kind, LucideIcon>> = {
   collection: Library,
   folder: Folder,
   environment: Layers,
 };
 
+type Shown = Pick<TreeNode, 'id' | 'kind' | 'method' | 'color'>;
+
+/** Để vẽ hình của một mục đang sửa: nháp không có trong cây, method vừa đổi thì chưa lưu. */
+export const iconNode = ({ id, doc }: OpenDoc): Shown => ({
+  id,
+  kind: doc.kind,
+  method: doc.kind === 'request' ? doc.method : null,
+  color: null,
+});
+
 interface Props {
-  node: Pick<TreeNode, 'id' | 'kind' | 'method' | 'color'>;
+  node: Shown;
   open?: boolean;
   /** Đang nằm trong một danh sách dọc, nên các tên phải thẳng cột. */
   column?: boolean;
 }
 
-/** Hình nhận ra loại phần tử: tên method của request, hoặc biểu tượng. */
+/** Hình nhận ra loại phần tử: tên method của request, nhãn của loại mục khác, hoặc biểu tượng. */
 export function ItemIcon({ node, open, column = false }: Props) {
-  if (node.kind === 'request') {
-    return <MethodLabel method={node.method ?? 'GET'} short column={column} />;
+  if (isItem(node.kind)) {
+    const method = node.kind === 'request' ? (node.method ?? 'GET') : kindLabel(node.kind);
+    return <MethodLabel method={method} short column={column} />;
   }
   if (node.id === GLOBALS) return <Globe size={14} aria-hidden />;
-  const Icon = open && node.kind === 'folder' ? FolderOpen : KIND_ICONS[node.kind];
+  const Icon = (open && node.kind === 'folder' ? FolderOpen : KIND_ICONS[node.kind]) ?? Folder;
   return <Icon size={14} aria-hidden style={node.color ? { color: node.color } : undefined} />;
 }

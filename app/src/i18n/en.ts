@@ -228,7 +228,7 @@ export const en: Dictionary = {
     'This access code is out of date. Open the app with the latest address it printed.',
   'Không liên lạc được với phần ruột của app. Có thể nó đã tắt.':
     "Can't reach the app's engine. It may have stopped.",
-  'Request này không còn mở': 'This request is no longer open',
+  'Mục này không còn mở': 'This item is no longer open',
   'Giới thiệu về s1post': 'About s1post',
   'Dịch vụ§menu của macOS': 'Services',
   'Ẩn s1post': 'Hide s1post',

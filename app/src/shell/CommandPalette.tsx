@@ -26,10 +26,10 @@ export async function openPalette(initial = ''): Promise<void> {
 }
 
 async function follow(entry: Entry, way: Way): Promise<void> {
-  const { item, kind, key, run } = entry;
+  const { item, kind, key, run, sends } = entry;
   if (kind !== 'typed') noteUse(key);
   if (item && way === 'beside') openItem(item, { beside: true });
-  else if (item && way === 'send' && kind === 'request') {
+  else if (item && way === 'send' && sends) {
     openItem(item);
     await openDoc(item);
     await sendRequest(item).catch((error) => toastError(t('Chưa gửi được'), error));

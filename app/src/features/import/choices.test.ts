@@ -70,7 +70,10 @@ test('số đếm trên nút không tính file bị bỏ và biến toàn cục 
 });
 
 test('thiếu tên môi trường hay tên collection mới thì chưa nhập được', () => {
-  const loose = file({ id: 'r', requests: [{ name: 'Xem', method: 'GET', children: [] }] });
+  const loose = file({
+    id: 'r',
+    requests: [{ kind: 'request', name: 'Xem', method: 'GET', children: [] }],
+  });
   const choices = { env: choiceFor(dotenv, null), r: choiceFor(loose, null) };
   expect(blockedBy([dotenv, loose], choices)).toBeNull();
   choices.r.group = ' ';
@@ -99,4 +102,13 @@ test('nhập một thứ thì lời báo gọi tên nó', () => {
   expect(describeDone({ items: [item('A'), item('B')], globals: 1, notes: [] })).toBe(
     '2 collection, 1 biến toàn cục',
   );
+});
+
+test('lời báo đếm WebSocket cùng với request', () => {
+  const items = (['websocket', 'request', 'websocket'] as const).map((kind, at) => ({
+    id: `${at}`,
+    kind,
+    name: `${at}`,
+  }));
+  expect(describeDone({ items, globals: 0, notes: [] })).toBe('3 request');
 });

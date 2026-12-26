@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use s1post_store::{Doc, Kind};
+use s1post_store::Doc;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -33,11 +33,7 @@ async fn places(ctx: Ctx, params: WorkspaceAt) -> Result<Places, ApiError> {
     let there = ctx.at(Some(params.path)).await?;
     there
         .files(|files| {
-            let is_group = |id: &String| {
-                files
-                    .get(id)
-                    .is_ok_and(|entry| matches!(entry.kind, Kind::Collection | Kind::Folder))
-            };
+            let is_group = |id: &String| files.get(id).is_ok_and(|entry| entry.kind.is_group());
             let mut nodes = BTreeMap::new();
             let mut waiting = files.collections().to_vec();
             while let Some(id) = waiting.pop() {

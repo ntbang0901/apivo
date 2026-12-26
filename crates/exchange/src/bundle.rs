@@ -1,4 +1,4 @@
-use s1post_store::{EnvironmentDoc, RequestDoc, Tree, VariableDoc};
+use s1post_store::{Doc, EnvironmentDoc, RequestDoc, Tree, VariableDoc};
 
 /// Khóa trong `extra` của môi trường giữ ID cũ của nó. Nơi đặt vào workspace lấy ra để nối lại những
 /// chỗ nhắc tới môi trường, rồi bỏ đi.
@@ -13,6 +13,8 @@ pub struct Bundle {
     pub collections: Vec<Tree>,
     /// Request đứng một mình, ví dụ từ một lệnh cURL.
     pub requests: Vec<RequestDoc>,
+    /// Mục không phải HTTP đứng một mình, ví dụ một file WebSocket của s1post.
+    pub others: Vec<Doc>,
     /// `extends` nhắc tới môi trường khác bằng tên, hoặc bằng ID cũ của nó.
     pub environments: Vec<EnvironmentDoc>,
     pub globals: Vec<VariableDoc>,

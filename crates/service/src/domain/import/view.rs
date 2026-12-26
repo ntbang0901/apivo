@@ -85,6 +85,7 @@ struct FoundCollection {
 
 #[derive(Serialize, TS)]
 struct OutlineNode {
+    kind: Kind,
     name: String,
     /// Chỉ có ở request.
     method: Option<String>,
@@ -158,7 +159,13 @@ fn file(row: &Row, files: &Workspace) -> ImportFile {
             .iter()
             .map(|tree| collection(tree, files))
             .collect(),
-        requests: bundle.requests.iter().take(OUTLINE).map(request).collect(),
+        requests: bundle
+            .requests
+            .iter()
+            .map(request)
+            .chain(bundle.others.iter().map(|doc| other(doc, vec![])))
+            .take(OUTLINE)
+            .collect(),
         environments: bundle
             .environments
             .iter()
@@ -218,6 +225,7 @@ fn count(bundle: &Bundle) -> ImportCounts {
     };
     bundle.requests.iter().for_each(&mut add);
     let mut folders = 0;
+    let mut others = bundle.others.len();
     let mut variables = 0;
     for tree in &bundle.collections {
         tree.visit(&mut |node| match node.doc.as_ref() {
@@ -225,8 +233,10 @@ fn count(bundle: &Bundle) -> ImportCounts {
             Doc::Folder(_) => folders += 1,
             Doc::Collection(doc) => variables += doc.variables.len(),
             Doc::Environment(_) => {}
+            Doc::WebSocket(_) => others += 1,
         });
     }
+    counts.requests += others;
     counts.folders = folders;
     counts.variables += variables;
     counts
@@ -254,18 +264,24 @@ fn outline(trees: &[Tree], room: &mut usize) -> Vec<OutlineNode> {
         *room -= 1;
         nodes.push(match tree.doc.as_ref() {
             Doc::Request(doc) => request(doc),
-            doc => OutlineNode {
-                name: doc.name().to_owned(),
-                method: None,
-                children: outline(&tree.children, room),
-            },
+            doc => other(doc, outline(&tree.children, room)),
         });
     }
     nodes
 }
 
+fn other(doc: &Doc, children: Vec<OutlineNode>) -> OutlineNode {
+    OutlineNode {
+        kind: doc.kind(),
+        name: doc.name().to_owned(),
+        method: None,
+        children,
+    }
+}
+
 fn request(doc: &RequestDoc) -> OutlineNode {
     OutlineNode {
+        kind: Kind::Request,
         name: doc.name.clone(),
         method: Some(doc.method.clone()),
         children: vec![],

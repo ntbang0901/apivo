@@ -2,7 +2,8 @@ import { ChevronDown, ChevronRight, Folder } from 'lucide-react';
 import { useState } from 'react';
 import type { OutlineNode } from '@/engine/api';
 import { t } from '@/i18n';
-import { MethodLabel } from '@/ui/Labels';
+import { ItemIcon } from '@/shell/ItemIcon';
+import { isItem } from '@/state/tree';
 import styles from './Outline.module.css';
 
 interface Props {
@@ -40,10 +41,10 @@ function Node({ node, depth }: { node: OutlineNode; depth: number }) {
   // Hai cấp ngoài đủ để nhận ra collection; sâu hơn thì ai cần sẽ mở.
   const [open, setOpen] = useState(depth < 1);
   const style = { paddingLeft: 8 + depth * 16 };
-  if (node.method !== null) {
+  if (isItem(node.kind)) {
     return (
       <div className={styles.row} style={style}>
-        <MethodLabel method={node.method} short column />
+        <ItemIcon node={{ ...node, id: '', color: null }} column />
         <span className={styles.name}>{node.name}</span>
       </div>
     );

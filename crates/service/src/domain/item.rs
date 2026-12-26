@@ -108,7 +108,7 @@ fn level(entry: &Entry) -> Option<ParentLevel> {
     let (headers, auth, scripts, settings) = match entry.doc.as_ref() {
         Doc::Collection(doc) => (&doc.headers, &doc.auth, &doc.scripts, &doc.settings),
         Doc::Folder(doc) => (&doc.headers, &doc.auth, &doc.scripts, &doc.settings),
-        Doc::Request(_) | Doc::Environment(_) => return None,
+        Doc::Request(_) | Doc::Environment(_) | Doc::WebSocket(_) => return None,
     };
     Some(ParentLevel {
         id: entry.id.clone(),
@@ -163,6 +163,7 @@ fn scripts_of(doc: &Doc) -> Option<&Scripts> {
         Doc::Folder(doc) => Some(&doc.scripts),
         Doc::Request(doc) => Some(&doc.scripts),
         Doc::Environment(_) => None,
+        Doc::WebSocket(_) => None,
     }
 }
 

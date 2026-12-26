@@ -63,9 +63,12 @@ impl Client {
     /// kho vào sau header `Cookie` đã gõ.
     pub async fn send(
         &self,
-        request: Request,
+        mut request: Request,
         options: &SendOptions,
     ) -> Result<Exchange, Box<SendError>> {
+        if let Some(upgrade) = &options.upgrade {
+            upgrade.prepare(&mut request);
+        }
         let cookies = self.inner.cookies.clone().filter(|_| options.use_cookies);
         let trace = Trace::new(cookies);
         let sending = self.follow(request, options, &trace);

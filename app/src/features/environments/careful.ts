@@ -8,6 +8,7 @@ const SAFE = new Set(['GET', 'HEAD', 'OPTIONS', 'TRACE']);
 
 /** Hỏi lại trước khi gửi request có thể đổi dữ liệu trong môi trường được đánh dấu là thật. */
 addGate('careful', async (request, asking) => {
+  if (request.doc.kind !== 'request') return request;
   const method = request.doc.method.trim().toUpperCase();
   if (asking.isConfirmed || !request.environment || SAFE.has(method)) return request;
   const environment = await readEnvironment(request.environment);

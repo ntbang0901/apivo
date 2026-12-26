@@ -5,7 +5,7 @@ use std::{borrow::Cow, fmt::Write};
 
 use s1post_store::{
     AuthDoc, BodyDoc, BodyKind, CollectionDoc, Doc, EnvironmentDoc, ExampleDoc, Field, FolderDoc,
-    PartKind, RequestDoc, Scripts, VariableDoc,
+    PartKind, RequestDoc, Scripts, VariableDoc, WebSocketDoc,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -112,6 +112,7 @@ pub(crate) fn parts_of(doc: &Doc) -> &dyn Searchable {
         Doc::Folder(doc) => doc,
         Doc::Request(doc) => doc.as_ref(),
         Doc::Environment(doc) => doc,
+        Doc::WebSocket(doc) => doc.as_ref(),
     }
 }
 
@@ -373,6 +374,31 @@ fn example(place: At<'_>, example: &ExampleDoc, visit: Visit<'_>) {
     walk.fields(place.key("headers"), &example.response.headers);
     if !example.response.base64 {
         walk.text(place.key("body"), &example.response.body);
+    }
+}
+
+impl Searchable for WebSocketDoc {
+    fn visit(&self, visit: Visit<'_>) {
+        at(Place::Name, visit).text(ROOT.key("name"), &self.name);
+        at(Place::Address, visit).text(ROOT.key("url"), &self.url);
+        tags(&self.tags, visit);
+        at(Place::Params, visit).fields(ROOT.key("params"), &self.params);
+        at(Place::Params, visit).fields(ROOT.key("pathParams"), &self.path_params);
+        at(Place::Auth, visit).auth(self.auth.as_ref());
+        at(Place::Headers, visit).fields(ROOT.key("headers"), &self.headers);
+        let message = ROOT.key("message");
+        at(Place::Body, visit).text(message.key("text"), &self.message.text);
+        let messages = ROOT.key("messages");
+        for (index, saved) in self.messages.iter().enumerate() {
+            let place = messages.index(index);
+            let mut walk = Walk {
+                owner: &saved.name,
+                ..at(Place::Body, visit)
+            };
+            walk.text(place.key("name"), &saved.name);
+            walk.text(place.key("text"), &saved.text);
+        }
+        at(Place::Docs, visit).text(ROOT.key("description"), &self.description);
     }
 }
 

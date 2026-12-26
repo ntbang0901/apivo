@@ -1,6 +1,10 @@
 //! Trình bày lại nội dung chữ cho dễ đọc.
 
-use s1post_inspect::{Problem, json, xml};
+use s1post_inspect::{
+    Problem, json,
+    payload::{self, PayloadKind},
+    xml,
+};
 use serde::Deserialize;
 use serde_json::json;
 use ts_rs::TS;
@@ -9,7 +13,10 @@ use super::response::kind::ContentKind;
 use crate::{ApiError, ctx::Ctx, route::Route};
 
 pub(crate) fn routes() -> Vec<Route> {
-    vec![Route::new("text.format", format)]
+    vec![
+        Route::new("text.format", format),
+        Route::new("text.encode", encode),
+    ]
 }
 
 /// `None` khi chưa biết cách làm đẹp loại nội dung này.
@@ -39,6 +46,18 @@ async fn format(_: Ctx, params: FormatText) -> Result<String, ApiError> {
         .await?
         .ok_or_else(|| ApiError::refused("chưa làm đẹp được loại nội dung này"))?
         .map_err(ApiError::from)
+}
+
+#[derive(Deserialize, TS)]
+struct EncodeText {
+    kind: PayloadKind,
+    text: String,
+}
+
+/// Số byte sẽ đi trên đường truyền. Lỗi khi chữ không viết được thành byte theo kiểu đã chọn.
+async fn encode(_: Ctx, EncodeText { kind, text }: EncodeText) -> Result<usize, ApiError> {
+    let bytes = tokio::task::spawn_blocking(move || payload::encode(kind, &text)).await?;
+    Ok(bytes.map_err(ApiError::refused)?.len())
 }
 
 impl From<Problem> for ApiError {

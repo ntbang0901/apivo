@@ -1,4 +1,5 @@
 import type { ExampleNode, Spot, TreeNode } from '@/engine/api';
+import { isGroup } from '@/state/tree';
 import { type Filter, isFiltering, matcher } from './filter';
 
 export type Nodes = Record<string, TreeNode>;
@@ -22,8 +23,6 @@ export interface Row {
 }
 
 export type DropSide = 'before' | 'after' | 'inside';
-
-export const isGroup = ({ kind }: TreeNode) => kind === 'collection' || kind === 'folder';
 
 const draftsNode: TreeNode = {
   id: DRAFTS,
@@ -82,7 +81,7 @@ export function visibleRows(source: Source): Row[] {
   const add = (node: TreeNode, depth: number, above: Above, siblings: Row[]): boolean => {
     const own = match.item(node, above);
     const from = rows.length;
-    const canOpen = isGroup(node) || node.examples.length > 0;
+    const canOpen = isGroup(node.kind) || node.examples.length > 0;
     const open = isOpen(node.id);
     const row = push({ type: 'item', node, example: null, depth, open: null }, siblings);
     const inside: Row[] = [];
@@ -98,7 +97,7 @@ export function visibleRows(source: Source): Row[] {
         if (found.direct) holds = true;
         push({ type: 'example', node, example, depth: depth + 1, open: null }, inside);
       }
-      if (!node.children.length && isGroup(node) && !filtering) {
+      if (!node.children.length && isGroup(node.kind) && !filtering) {
         push({ type: 'empty', node, example: null, depth: depth + 1, open: null }, inside);
       }
     }
@@ -182,8 +181,8 @@ export function dropSpot(
     if (!isManual || crosses) return null;
     return { index: roots.indexOf(node.id) + (side === 'after' ? 1 : 0) };
   }
-  if (type === 'empty' || side === 'inside') return isGroup(node) ? { parent: node.id } : null;
-  if (side === 'after' && isGroup(node) && target.open) return { parent: node.id, index: 0 };
+  if (type === 'empty' || side === 'inside') return isGroup(node.kind) ? { parent: node.id } : null;
+  if (side === 'after' && isGroup(node.kind) && target.open) return { parent: node.id, index: 0 };
   const siblings = node.parent ? nodes[node.parent]?.children : undefined;
   if (!node.parent || !siblings) return null;
   return { parent: node.parent, index: siblings.indexOf(node.id) + (side === 'after' ? 1 : 0) };

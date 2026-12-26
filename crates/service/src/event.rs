@@ -102,6 +102,15 @@ pub enum AppEvent {
     },
     /// Danh sách các lần chạy đã đổi: xóa, đưa lại hoặc nhập vào.
     RunsChanged,
+    /// Kho tin của một phiên đã đổi. Gom lại chừng mỗi 100 ms, không mang nội dung.
+    LiveChanged {
+        log: String,
+        /// Số tin đã vào từ lần xóa gần nhất, kể cả những tin đã bị bỏ.
+        total: u64,
+        /// Số thứ tự của tin mới nhất, 0 khi đang trống.
+        last: u64,
+        dropped: u64,
+    },
     /// Có sự kiện bị rơi vì nơi nghe quá chậm. Giao diện phải đọc lại mọi thứ.
     Resync,
 }

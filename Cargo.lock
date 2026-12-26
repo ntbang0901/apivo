@@ -2307,9 +2307,9 @@ dependencies = [
 
 [[package]]
 name = "jiff-tzdb"
-version = "0.1.10"
+version = "0.1.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0980fca2cc272465bd60e82397607ba9f33add9e48defd77923301bbd03808f2"
+checksum = "fa8377070c6bae868759445e5a77f66d84f0b72f3a054bfb00e6d038b8282da7"
 
 [[package]]
 name = "jiff-tzdb-platform"
@@ -4054,6 +4054,7 @@ dependencies = [
 name = "s1post-inspect"
 version = "0.1.0"
 dependencies = [
+ "base64 0.22.1",
  "encoding_rs",
  "jaq-core",
  "jaq-json",
@@ -4064,6 +4065,7 @@ dependencies = [
  "serde_json",
  "similar",
  "thiserror 2.0.24",
+ "ts-rs",
 ]
 
 [[package]]
@@ -4177,6 +4179,7 @@ dependencies = [
  "async-trait",
  "base64 0.22.1",
  "bytes",
+ "futures-util",
  "notify",
  "notify-debouncer-full",
  "openssl",
@@ -4197,6 +4200,7 @@ dependencies = [
  "s1post-report",
  "s1post-runner",
  "s1post-script",
+ "s1post-socket",
  "s1post-spec",
  "s1post-store",
  "s1post-testkit",
@@ -4208,6 +4212,20 @@ dependencies = [
  "ts-rs",
  "url",
  "zip",
+]
+
+[[package]]
+name = "s1post-socket"
+version = "0.1.0"
+dependencies = [
+ "base64 0.22.1",
+ "bytes",
+ "futures-util",
+ "openssl",
+ "s1post-testkit",
+ "thiserror 2.0.24",
+ "tokio",
+ "tokio-tungstenite",
 ]
 
 [[package]]
@@ -4231,6 +4249,7 @@ version = "0.1.0"
 dependencies = [
  "deunicode",
  "s1post-core",
+ "s1post-inspect",
  "s1post-model",
  "serde",
  "serde-saphyr",
@@ -4246,7 +4265,9 @@ name = "s1post-testkit"
 version = "0.1.0"
 dependencies = [
  "base64 0.22.1",
+ "openssl",
  "serde_json",
+ "tungstenite",
 ]
 
 [[package]]
@@ -5423,6 +5444,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "tokio-tungstenite"
+version = "0.30.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "17a073bfed563fa236697a068031408a93cd9522e08abf9933ead3e73411bd71"
+dependencies = [
+ "futures-util",
+ "log",
+ "tokio",
+ "tungstenite",
+]
+
+[[package]]
 name = "tokio-util"
 version = "0.7.20"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5644,6 +5677,18 @@ dependencies = [
  "quote",
  "syn 2.0.119",
  "termcolor",
+]
+
+[[package]]
+name = "tungstenite"
+version = "0.30.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e48ac77174b19c110a50ab2128b24215ac9cb40e0e12e093fb602d175c569d22"
+dependencies = [
+ "bytes",
+ "log",
+ "rand",
+ "thiserror 2.0.24",
 ]
 
 [[package]]

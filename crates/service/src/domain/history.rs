@@ -59,7 +59,7 @@ pub(crate) async fn remember(
     }
     let hider = Hider::new(plan, &compose.doc, recorder.redactor());
     let mut doc = compose.doc.clone();
-    if compose.item.is_some() {
+    if compose.place.item.is_some() {
         // Example nằm trong file của request, không phải thứ vừa gửi đi.
         doc.examples.clear();
     }
@@ -70,23 +70,27 @@ pub(crate) async fn remember(
     let body = body.filter(|response| settings.saves(response.body.len()));
     let vaulted = recorder.vaulted();
     let mut kept = hider.report(report);
-    kept.environment.clone_from(&compose.environment);
+    kept.environment.clone_from(&compose.place.environment);
     if body.is_none() {
         // Phần xem trước do script dựng từ body, nên không giữ body thì cũng không giữ nó.
         kept.visualizer = None;
     }
-    let parent = match compose.item.clone() {
+    let parent = match compose.place.item.clone() {
         // Request bị xóa rồi thì mở lại từ lịch sử vẫn cần biến và xác thực của nơi chứa nó.
         Some(id) => {
             let home = |entry: &s1post_store::Entry| entry.parent.clone();
             ctx.files(move |files| Ok(files.get(&id).ok().and_then(home)))
                 .await?
         }
-        None => compose.parent.clone(),
+        None => compose.place.parent.clone(),
     };
     let new = NewHistory {
         at: report.at,
-        item: compose.item.clone().or_else(|| compose.draft.clone()),
+        item: compose
+            .place
+            .item
+            .clone()
+            .or_else(|| compose.place.draft.clone()),
         parent,
         name: hider.name(&plan.name),
         method: hider.name(&doc.method.to_ascii_uppercase()),

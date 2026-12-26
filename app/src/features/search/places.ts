@@ -25,6 +25,9 @@ function body(hit: Hit): string[] {
     return [t('Body đã lưu'), ...hit.names, ...cell(hit.pointer), ...lineOf(hit)];
   }
   if (hit.pointer.endsWith('/variables')) return [t('Biến của truy vấn'), ...lineOf(hit)];
+  if (part === 'message' || part === 'messages') {
+    return [t('Tin'), ...hit.names, ...cell(hit.pointer), ...lineOf(hit)];
+  }
   return ['Body', ...hit.names, ...cell(hit.pointer), ...lineOf(hit)];
 }
 

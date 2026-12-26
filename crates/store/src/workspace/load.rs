@@ -16,7 +16,9 @@ use super::{
     link,
     naming::{COLLECTION_FILE, EXTENSION, FOLDER_FILE},
 };
-use crate::{CollectionDoc, Doc, EnvironmentDoc, FolderDoc, Kind, LinkPart, RequestDoc};
+use crate::{
+    CollectionDoc, Doc, EnvironmentDoc, FolderDoc, Kind, LinkPart, RequestDoc, WebSocketDoc,
+};
 
 /// File không ghi thứ tự thì đứng sau những file có ghi.
 const LAST: i64 = i64::MAX;
@@ -72,9 +74,10 @@ impl Workspace {
             entries: HashMap::new(),
             examples: HashSet::new(),
         };
-        let id = match removed.kind {
-            Kind::Collection | Kind::Folder => scan.group(removed.kind, &removed.path, None)?,
-            Kind::Request | Kind::Environment => scan.file(removed.kind, &removed.path, None)?,
+        let id = if removed.kind.is_group() {
+            scan.group(removed.kind, &removed.path, None)?
+        } else {
+            scan.file(removed.kind, &removed.path, None)?
         };
         let mut entries = scan.entries;
         link::join(&mut entries);
@@ -156,9 +159,12 @@ impl Workspace {
         };
         let ids = homes
             .iter()
-            .map(|(kind, home)| match kind {
-                Kind::Collection | Kind::Folder => scan.group(*kind, home, parent),
-                Kind::Request | Kind::Environment => scan.file(*kind, home, parent),
+            .map(|(kind, home)| {
+                if kind.is_group() {
+                    scan.group(*kind, home, parent)
+                } else {
+                    scan.file(*kind, home, parent)
+                }
             })
             .collect::<Result<Vec<_>, _>>()?;
         let mut found = scan.entries;
@@ -318,10 +324,11 @@ impl Scan<'_> {
         Ok(())
     }
 
-    /// Đọc một file, hoặc dùng lại bản đã đọc nếu file chưa đổi. Trả về ID của phần tử.
+    /// Đọc một file, hoặc dùng lại bản đã đọc nếu file chưa đổi. Trả về ID của phần tử. `place` là
+    /// loại suy ra từ chỗ đặt file, như ở [`disk::decode`].
     fn file(
         &mut self,
-        kind: Kind,
+        place: Kind,
         path: &Path,
         parent: Option<&str>,
     ) -> Result<String, StoreError> {
@@ -329,15 +336,15 @@ impl Scan<'_> {
         let known = self
             .old
             .get(path)
-            .filter(|old| old.kind == kind && old.stamp == stamp && stamp.is_some());
+            .filter(|old| fits(place, old.kind) && old.stamp == stamp && stamp.is_some());
         let mut entry = match known {
             Some(old) => Entry::clone(old),
-            None => read(kind, path, stamp)?,
+            None => read(place, path, stamp)?,
         };
         // File đang hỏng dở, chẳng hạn còn dấu xung đột của Git, vẫn là phần tử cũ chứ không phải
         // một phần tử đã bị xóa.
         if entry.id.is_empty()
-            && let Some(old) = self.old.get(path).filter(|old| old.kind == kind)
+            && let Some(old) = self.old.get(path).filter(|old| fits(place, old.kind))
         {
             entry.id.clone_from(&old.id);
             if entry.problem.is_some() {
@@ -400,23 +407,32 @@ pub(super) fn read_file(kind: Kind, path: &Path) -> Result<Entry, StoreError> {
     read(kind, path, stamp(path))
 }
 
+/// File nằm ở chỗ của `place` có thể đang giữ phần tử loại `kind`.
+fn fits(place: Kind, kind: Kind) -> bool {
+    place == kind || (place.is_item() && kind.is_item())
+}
+
 /// Thư mục không có file mô tả vẫn là một folder, mang tên của thư mục.
-fn read(kind: Kind, path: &Path, stamp: Stamp) -> Result<Entry, StoreError> {
+fn read(place: Kind, path: &Path, stamp: Stamp) -> Result<Entry, StoreError> {
     let bytes = match stamp {
         Some(_) => disk::read(path)?,
         None => vec![],
     };
-    let shown = match kind {
-        Kind::Collection | Kind::Folder => path.parent().and_then(Path::file_name),
-        Kind::Request | Kind::Environment => path.file_stem(),
+    let shown = if place.is_group() {
+        path.parent().and_then(Path::file_name)
+    } else {
+        path.file_stem()
     };
     let shown = shown.unwrap_or_default().to_string_lossy().into_owned();
     let (loaded, problem) = if bytes.is_empty() {
-        (empty(kind, shown), None)
+        (empty(place, shown), None)
     } else {
-        match disk::decode(kind, &bytes) {
+        match disk::decode(place, &bytes) {
             Ok(loaded) => (loaded, None),
-            Err(problem) => (empty(kind, shown), Some(problem)),
+            Err(problem) => {
+                let kind = disk::readable_kind(place, &bytes);
+                (empty(kind, shown), Some(problem))
+            }
         }
     };
     let doc = Arc::new(loaded.doc);
@@ -424,7 +440,7 @@ fn read(kind: Kind, path: &Path, stamp: Stamp) -> Result<Entry, StoreError> {
     Ok(Entry {
         id: loaded.id.unwrap_or_default(),
         parent: None,
-        kind,
+        kind: doc.kind(),
         path: path.to_owned(),
         order: loaded.order.unwrap_or(LAST),
         raw: doc.clone(),
@@ -456,6 +472,10 @@ fn empty(kind: Kind, name: String) -> Loaded {
             name,
             ..EnvironmentDoc::default()
         }),
+        Kind::WebSocket => Doc::WebSocket(Box::new(WebSocketDoc {
+            name,
+            ..WebSocketDoc::default()
+        })),
     };
     Loaded {
         id: None,

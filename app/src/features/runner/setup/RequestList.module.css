@@ -19,6 +19,15 @@
   flex: 1;
 }
 
+.passed {
+  flex: none;
+  margin: 0;
+  padding: 6px 12px;
+  border-top: 1px solid var(--border);
+  color: var(--text-3);
+  font-size: var(--text-sm);
+}
+
 .group {
   font-weight: 600;
 }
