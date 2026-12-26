@@ -1,5 +1,6 @@
 import styles from './DropOverlay.module.css';
 import { useFileDrag } from './drops';
+import { Safe } from './Safe';
 
 /** Phủ lên cả cửa sổ khi đang kéo file từ ngoài vào, để người dùng biết thả thì chuyện gì xảy ra. */
 export function DropOverlay() {
@@ -9,7 +10,9 @@ export function DropOverlay() {
   return (
     <div className={styles.overlay}>
       <div className={styles.frame}>
-        <Content />
+        <Safe place={`drop:${taker.id}`} small>
+          <Content />
+        </Safe>
       </div>
     </div>
   );

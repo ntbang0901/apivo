@@ -20,10 +20,11 @@ import { Safe } from './Safe';
 import { StartPage } from './StartPage';
 import { useShortcut } from './shortcuts';
 import { NewMenu, TabHandle } from './TabHandle';
+import { TabLabel } from './TabLabel';
 import { openTabSearch } from './TabSearch';
 import { describeMove, TabStripCare } from './TabStrip';
 import { TabSwitcher } from './TabSwitcher';
-import { kindOf, labelOf } from './tabNames';
+import { kindOf } from './tabNames';
 
 type Props = WorkspaceProps<TabData>;
 
@@ -124,7 +125,7 @@ export function EditorArea() {
         renderTabsetToolbar={renderTabsetToolbar}
         renderEmptyTabset={() => <StartPage />}
         renderSeparator={() => <Divider />}
-        renderDragPreview={({ data }) => <Label tab={data} />}
+        renderDragPreview={({ data }) => <TabLabel tab={data} />}
         onBeforeModelChange={onBeforeModelChange}
         onModelChanged={onModelChanged}
       />
@@ -142,9 +143,4 @@ function TabContent({ tab }: { tab: TabData }) {
       <Content tab={tab} />
     </Safe>
   );
-}
-
-function Label({ tab }: { tab: TabData }) {
-  const Content = labelOf(tab);
-  return Content && <Content tab={tab} />;
 }
