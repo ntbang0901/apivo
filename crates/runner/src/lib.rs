@@ -48,6 +48,7 @@ pub use questions::questions;
 pub use redact::{MASK, Redactor};
 pub use responses::{Answer, plain_name, split_key};
 pub use run::{RunEnd, RunOutcome, Runner, RunnerError};
+pub use s1post_http::Detour;
 pub use saved::{Errand, SavedRequests};
 pub use tokens::{
     AWS_V4, CliSession, Desk, LOGIN_NEEDED, LOGIN_REQUEST, MemoryTokens, NO_KEYS, NO_TOKEN,

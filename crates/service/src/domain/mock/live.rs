@@ -27,6 +27,7 @@ struct Running {
     counts: Arc<Mutex<MockCounts>>,
     mask: Arc<Hidden>,
     follow: Mutex<Option<JoinHandle<()>>>,
+    written: Mutex<Option<JoinHandle<()>>>,
     /// Mất theo mock: chương trình khác thôi thấy nó.
     _listed: Option<running::Listed>,
 }
@@ -153,39 +154,24 @@ pub(super) async fn start(ctx: Ctx, params: Start) -> Result<MockRunning, ApiErr
         return Ok(view(&params.mock, &running));
     }
     let lan = params.lan.unwrap_or(false);
-    let (plan, redactor) = plan::build(&ctx, &params.mock).await?;
-    let (name, wanted) = (plan.name.clone(), plan.port);
-    let run = ctx.db().start_mock_run(
-        &space.id,
-        &NewMockRun {
-            kind: "mock".into(),
-            owner: params.mock.clone(),
-            name: name.clone(),
-            source: "app".into(),
-            port: wanted,
-        },
-    )?;
-    let keep = ctx.app.settings().mocks.keep;
-    ctx.db().trim_mock_runs(&space.id, &params.mock, keep)?;
-    let mask = Arc::new(Hidden(RwLock::new(redactor)));
-    let weak = ctx.app.downgrade();
-    let recorder = record::start(
-        weak.clone(),
-        space.id.clone(),
-        run,
-        Box::new(stopper(weak.clone(), space.id.clone(), params.mock.clone())),
-    );
-    let counts = recorder.counts.clone();
     let token = running::new_token();
-    let options = Options {
-        run: u64::try_from(run).unwrap_or_default(),
+    let stop = stopper(ctx.app.downgrade(), space.id.clone(), params.mock.clone());
+    let Opened {
+        live,
+        run,
+        name,
+        counts,
+        mask,
+        written,
+    } = open(
+        &ctx,
+        &params.mock,
+        "app",
         lan,
-        token: token.clone(),
-    };
-    let choice = PortChoice::Wanted(wanted);
-    let live = Live::start(plan, choice, options, Arc::new(recorder), mask.clone())
-        .await
-        .map_err(|error| refused(wanted, &error))?;
+        token.clone(),
+        Box::new(stop),
+    )
+    .await?;
     let listed = running::list_in(
         ctx.app.data_dir(),
         &running::Running {
@@ -205,15 +191,82 @@ pub(super) async fn start(ctx: Ctx, params: Start) -> Result<MockRunning, ApiErr
         counts,
         mask,
         follow: Mutex::default(),
+        written: Mutex::new(Some(written)),
         _listed: listed,
     });
     let key = (space.id.clone(), params.mock.clone());
     lock(&mocks.running).insert(key, running.clone());
-    let follow = follow(weak, space.id.clone(), params.mock.clone(), &ctx);
+    let follow = follow(
+        ctx.app.downgrade(),
+        space.id.clone(),
+        params.mock.clone(),
+        &ctx,
+    );
     *lock(&running.follow) = Some(tokio::spawn(follow));
     point::follow_port(&ctx, &params.mock, Some(running.live.port())).await?;
     ctx.emit(AppEvent::MocksChanged);
     Ok(view(&params.mock, &running))
+}
+
+pub(crate) struct Opened {
+    pub live: Live,
+    pub run: i64,
+    pub name: String,
+    /// Xong khi mock đã tắt và nhật ký đã ghi hết.
+    pub written: JoinHandle<()>,
+    counts: Arc<Mutex<MockCounts>>,
+    mask: Arc<Hidden>,
+}
+
+/// Mở cổng cho một mock và bắt đầu ghi nhật ký. `source` là "run" khi mock chỉ sống trong một lần
+/// chạy collection, và khi đó lấy cổng nào còn trống.
+pub(crate) async fn open(
+    ctx: &Ctx,
+    mock: &str,
+    source: &str,
+    lan: bool,
+    token: String,
+    stop: Box<dyn Fn() + Send + Sync>,
+) -> Result<Opened, ApiError> {
+    let space = ctx.space()?.id.clone();
+    let (plan, redactor) = plan::build(ctx, mock).await?;
+    let name = plan.name.clone();
+    let choice = match source {
+        "run" => PortChoice::Any,
+        _ => PortChoice::Wanted(plan.port),
+    };
+    let wanted = plan.port;
+    let run = ctx.db().start_mock_run(
+        &space,
+        &NewMockRun {
+            kind: "mock".into(),
+            owner: mock.to_owned(),
+            name: name.clone(),
+            source: source.into(),
+            port: wanted,
+        },
+    )?;
+    let keep = ctx.app.settings().mocks.keep;
+    ctx.db().trim_mock_runs(&space, mock, keep)?;
+    let mask = Arc::new(Hidden(RwLock::new(redactor)));
+    let (recorder, written) = record::start(ctx.app.downgrade(), space, run, stop);
+    let counts = recorder.counts.clone();
+    let options = Options {
+        run: u64::try_from(run).unwrap_or_default(),
+        lan,
+        token,
+    };
+    let live = Live::start(plan, choice, options, Arc::new(recorder), mask.clone())
+        .await
+        .map_err(|error| refused(wanted, &error))?;
+    Ok(Opened {
+        written,
+        live,
+        run,
+        name,
+        counts,
+        mask,
+    })
 }
 
 fn refused(port: u16, error: &std::io::Error) -> ApiError {
@@ -316,7 +369,11 @@ pub(super) async fn stop(ctx: Ctx, params: MockId) -> Result<(), ApiError> {
     match ctx.app.mocks().remove(&space.id, &params.mock) {
         Some(running) => {
             running.live.stop().await;
+            let written = lock(&running.written).take();
             drop(running);
+            if let Some(written) = written {
+                record::settled(written).await;
+            }
             point::follow_port(&ctx, &params.mock, None).await?;
         }
         None => {

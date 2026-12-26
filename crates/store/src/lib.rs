@@ -19,7 +19,7 @@ pub use doc::{
     AuthDoc, BodyDoc, BodyKind, CollectionDoc, CompareRules, Doc, EnvironmentDoc, ExampleDoc,
     ExampleRequest, ExampleResponse, FaultEnd, Field, FolderDoc, HttpChoice, Kind, LinkDoc,
     LinkPart, MOCK_PORT, MockAddress, MockDoc, MockFaults, MockMatch, MockScenario, PartDoc,
-    PartKind, RequestDoc, RunBodies, RunConfig, RunCookies, RunStop, SavedBody, Scripts,
+    PartKind, RequestDoc, RunBodies, RunConfig, RunCookies, RunMock, RunStop, SavedBody, Scripts,
     SendSettings, VariableDoc, picked_by_tags,
 };
 pub use merge::{Merged, merge};

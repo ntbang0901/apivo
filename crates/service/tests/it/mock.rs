@@ -1,13 +1,14 @@
 use std::time::Duration;
 
 use s1post_service::AppEvent;
+use s1post_testkit::Server;
 use serde_json::{Value, json};
 use tokio::{
     io::{AsyncReadExt, AsyncWriteExt},
     net::TcpStream,
 };
 
-use crate::support::{Bench, heard, leaks::assert_not_on_disk, request};
+use crate::support::{Bench, heard, leaks::assert_not_on_disk, request, runs};
 
 const SECRET: &str = "chuoi-rat-kin-cua-mock";
 
@@ -399,4 +400,39 @@ async fn a_busy_port_is_reported_and_closing_the_workspace_stops_the_mock() {
         tokio::time::sleep(Duration::from_millis(25)).await;
     }
     panic!("đóng workspace thì mock phải tắt");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_collection_runs_against_its_mock_without_touching_the_real_server() {
+    let shop = Shop::new().await;
+    let server = Server::start();
+    let env = json!({ "kind": "environment", "name": "Thật",
+        "variables": [{ "name": "baseUrl", "value": server.url("/v1") }] });
+    let env = shop.bench.add(None, env).await;
+    let mock = shop.make().await;
+    let config = json!({ "mocks": [{ "url": "{{baseUrl}}", "mock": mock }] });
+    let params = json!({ "targets": [shop.collection], "config": config, "environment": env });
+    let shown = shop.bench.call("run.command", params.clone()).await;
+    let command = shown["command"].as_str().unwrap();
+    assert!(
+        command.contains("--use-mock '{{baseUrl}} Đơn hàng'"),
+        "{command}"
+    );
+
+    let opened = runs::run(&shop.bench, params).await;
+    assert!(server.requests().is_empty());
+    let report = runs::item(&shop.bench, &opened, 0).await["report"].clone();
+    assert_eq!(report["response"]["status"], 200, "{report}");
+    assert_eq!(report["hops"][0]["connection"]["mock"], "Đơn hàng");
+    let logged = shop.bench.call("mock.runs", json!({ "mock": mock })).await;
+    assert_eq!(logged[0]["source"], "run");
+    assert_eq!(logged[0]["counts"]["total"], 1, "{logged}");
+    assert_eq!(logged[0]["state"], "stopped");
+    // Mock riêng của lần chạy không hiện như mock người dùng đang mở.
+    assert_eq!(shop.bench.call("mock.state", json!({})).await, json!([]));
+
+    let gone = json!({ "mocks": [{ "url": "{{baseUrl}}", "mock": mock, "scenario": "khong-co" }] });
+    let params = json!({ "targets": [shop.collection], "config": gone, "environment": env });
+    let error = shop.bench.fails("run.start", params).await;
+    assert!(error.message.contains("khong-co"), "{}", error.message);
 }

@@ -605,7 +605,11 @@ trials?: { [key in string]: string },
  */
 answers?: { [key in string]: string }, };
 
-export type ConnectionView = { local: string | null, remote: string | null, reused: boolean, proxy: string | null, tls: TlsView | null, };
+export type ConnectionView = { local: string | null, remote: string | null, reused: boolean, proxy: string | null, tls: TlsView | null, 
+/**
+ * Tên mock đã trả lời thay cho máy chủ trong URL.
+ */
+mock: string | null, };
 
 export type ConsoleBody = { "type": "log", level: Level, values: Array<JsonValue>, 
 /**
@@ -2266,7 +2270,11 @@ threadsShareCookies: boolean,
 /**
  * Giữ những gì script đổi trong biến sau khi chạy xong.
  */
-keepVariables: boolean, bodies: RunBodies, };
+keepVariables: boolean, bodies: RunBodies, 
+/**
+ * Địa chỉ gốc nào được mock trả lời thay trong lần chạy.
+ */
+mocks: Array<RunMock>, };
 
 export type RunCookies = "shared" | "own";
 
@@ -2342,6 +2350,23 @@ bodySaved: boolean, };
  * Một dòng console của một request trong lần chạy.
  */
 export type RunLine = { "type": "log", level: Level, values: Array<JsonValue>, } | { "type": "warning", text: string, } | { "type": "sent", source: TrafficSource, method: string, url: string, status: number | null, elapsed: number, error: string | null, } | { "type": "retried", attempt: number, problem: string, } | { "type": "more", count: number, };
+
+/**
+ * Một địa chỉ gốc được trỏ vào mock.
+ */
+export type RunMock = { 
+/**
+ * Địa chỉ gốc như ghi trong request, ví dụ `{{baseUrl}}`.
+ */
+url: string, 
+/**
+ * ID của mock.
+ */
+mock: string, 
+/**
+ * Trống là kịch bản mặc định của mock.
+ */
+scenario: string, };
 
 /**
  * Một chỗ cần chạy: request nào, ở vòng nào.

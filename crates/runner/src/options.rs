@@ -2,7 +2,7 @@ use std::{collections::HashMap, path::PathBuf, sync::Arc, time::Duration};
 
 use s1post_cookies::Jar;
 use s1post_core::Scope;
-use s1post_http::ClientConfig;
+use s1post_http::{ClientConfig, Detour};
 use s1post_model::Settings;
 
 use crate::{
@@ -102,6 +102,8 @@ pub struct RunOptions {
     pub errand: Errand,
     /// Nơi lấy `{{vault:tên}}` và `pm.vault`. `None` là không có két.
     pub vault: Option<Arc<dyn Vault>>,
+    /// Địa chỉ gốc được trả lời ở nơi khác, ví dụ mock chạy riêng cho lần chạy này.
+    pub detours: Vec<Detour>,
 }
 
 /// Vài request của một vòng. Chúng vẫn nhận đúng dòng dữ liệu của vòng đó.

@@ -4,6 +4,9 @@ import { english as oauthKinds } from './oauth/english';
 import { english as statuses } from './statuses/english';
 
 export const english: Dictionary = {
+  'Trả lời bởi': 'Answered by',
+  'mock «{name}» trên máy này, không tới server thật':
+    'the “{name}” mock on this computer, not the real server',
   ...headerDocs,
   ...oauthKinds,
   ...statuses,

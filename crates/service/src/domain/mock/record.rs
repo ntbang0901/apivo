@@ -13,7 +13,7 @@ use s1post_local::MockCallRow;
 use s1post_mock::{CallKind, CallRecord, Mask, Watcher};
 use s1post_runner::Redactor;
 use serde::{Deserialize, Serialize};
-use tokio::sync::mpsc;
+use tokio::{sync::mpsc, task::JoinHandle};
 use ts_rs::TS;
 
 use crate::{AppEvent, app::WeakApp};
@@ -102,18 +102,24 @@ impl Watcher for Recorder {
     }
 }
 
+/// Đợi nhật ký của một mock vừa tắt được ghi hết, để đọc ngay là thấy đủ.
+pub(crate) async fn settled(written: JoinHandle<()>) {
+    // Kết nối đang treo có thể giữ mock lâu hơn, khi đó phần còn lại ghi sau.
+    let _ = tokio::time::timeout(Duration::from_secs(2), written).await;
+}
+
 /// Bắt đầu ghi cho một lần chạy. Ghi xong phần còn lại khi mock bỏ `Recorder`.
 pub(super) fn start(
     app: WeakApp,
     workspace: String,
     run: i64,
     stop: Box<dyn Fn() + Send + Sync>,
-) -> Recorder {
+) -> (Recorder, JoinHandle<()>) {
     let (calls, mut waiting) = mpsc::channel::<CallRecord>(QUEUE);
     let dropped = Arc::new(AtomicU32::new(0));
     let counts = Arc::new(Mutex::new(MockCounts::default()));
     let (seen, lost) = (counts.clone(), dropped.clone());
-    tokio::spawn(async move {
+    let written = tokio::spawn(async move {
         while let Some(first) = waiting.recv().await {
             tokio::time::sleep(BATCH).await;
             let mut batch = vec![first];
@@ -145,12 +151,13 @@ pub(super) fn start(
             app.emit(Some(workspace), AppEvent::MocksChanged);
         }
     });
-    Recorder {
+    let recorder = Recorder {
         calls,
         dropped,
         counts,
         stop,
-    }
+    };
+    (recorder, written)
 }
 
 fn without_detail(call: CallRecord) -> CallRecord {

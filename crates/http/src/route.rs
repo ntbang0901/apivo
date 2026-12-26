@@ -5,7 +5,7 @@ use std::time::Instant;
 use s1post_core::{Connection, Headers, WireUrl};
 
 use crate::{
-    ConnectionUse, HttpError, ProxyKind, SendOptions, VersionChoice,
+    ConnectionUse, Detour, HttpError, ProxyKind, SendOptions, VersionChoice,
     client::Inner,
     h1::H1,
     h2::H2,
@@ -20,6 +20,8 @@ pub(crate) struct Route {
     pub key: Key,
     /// Có thể ra HTTP/2, nên các request đầu tiên nên đợi nhau để dùng chung kết nối.
     pub may_share: bool,
+    /// Tên nơi trả lời thay và dòng đầu của request gửi tới đó.
+    pub detour: Option<(String, String)>,
 }
 
 impl Route {
@@ -50,6 +52,7 @@ impl Route {
         }
         let origin = (!forwarded).then(|| (normalize(&url.host), url.effective_port()));
         Ok(Self {
+            detour: None,
             may_share: cleartext_h2 || tls.as_ref().is_some_and(|t| t.alpn != Alpn::Http1),
             key: Key {
                 origin,
@@ -58,6 +61,20 @@ impl Route {
                 cleartext_h2,
             },
         })
+    }
+
+    /// Đường thẳng bằng HTTP thường tới nơi trả lời thay.
+    pub fn direct(detour: &Detour, target: String) -> Self {
+        Self {
+            key: Key {
+                origin: Some((detour.to.ip().to_string(), detour.to.port())),
+                proxy: None,
+                tls: None,
+                cleartext_h2: false,
+            },
+            may_share: false,
+            detour: Some((detour.name.clone(), target)),
+        }
     }
 
     /// Proxy nhận request và tự gửi tiếp, thay vì mở đường hầm.
@@ -90,6 +107,7 @@ impl Route {
             reused: false,
             proxy: self.key.proxy.as_ref().map(Proxy::label),
             tls: None,
+            mock: self.detour.as_ref().map(|(name, _)| name.clone()),
         };
         let mut io: BoxIo = Box::new(stream);
         if let (Some(proxy), Some((host, port))) = (&self.key.proxy, &self.key.origin) {

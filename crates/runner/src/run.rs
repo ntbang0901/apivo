@@ -145,6 +145,7 @@ impl Runner {
             beside: None,
             warnings: Mutex::default(),
             saved_requests: options.saved_requests.clone(),
+            detours: options.detours.clone(),
             questions: Arc::new(options.answers.clone()),
             answers: Arc::default(),
             fetched: Arc::default(),

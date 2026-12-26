@@ -196,6 +196,8 @@ pub struct ConnectionView {
     pub reused: bool,
     pub proxy: Option<String>,
     pub tls: Option<TlsView>,
+    /// Tên mock đã trả lời thay cho máy chủ trong URL.
+    pub mock: Option<String>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -580,6 +582,7 @@ impl ConnectionView {
             reused: connection.reused,
             proxy: connection.proxy.clone(),
             tls: connection.tls.as_ref().map(|tls| TlsView::of(tls, host)),
+            mock: connection.mock.clone(),
         }
     }
 }
