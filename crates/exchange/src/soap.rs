@@ -1,6 +1,7 @@
 //! Những phần của phong bì SOAP mà công cụ cũ tự thêm lúc gửi: WS-Security và WS-Addressing.
 
 use quick_xml::escape::escape;
+use s1post_store::VariableDoc;
 
 use crate::xml::{self, Element};
 
@@ -79,6 +80,17 @@ impl Security {
             format!("<wsse:Security xmlns:wsse=\"{WSSE}\"{utility}>{inside}</wsse:Security>");
         (header, script.join("\n"))
     }
+}
+
+/// Biến trong `header` mà script đặt trước mỗi lần gửi. Khai sẵn thì ô body không tô chúng là biến
+/// còn thiếu.
+pub fn script_variables(header: &str) -> Vec<VariableDoc> {
+    let names = ["wsse_created", "wsse_expires", "wsse_digest", "wsse_nonce"];
+    let used = names
+        .into_iter()
+        .filter(|name| header.contains(&format!("{{{{{name}}}}}")));
+    used.map(|name| VariableDoc::new(name, "(script đặt trước khi gửi)"))
+        .collect()
 }
 
 /// Base64(SHA-1(nonce + created + mật khẩu)), theo hồ sơ UsernameToken của OASIS.

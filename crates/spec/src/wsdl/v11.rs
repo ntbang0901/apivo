@@ -4,7 +4,10 @@ use std::collections::HashMap;
 
 use s1post_exchange::xml::Element;
 
-use super::model::{Api, Fault, Message, Operation, Part, PartContent, Port, Soap};
+use super::{
+    model::{Api, Fault, Message, Operation, Part, PartContent, Port, Soap},
+    policy::Policies,
+};
 use crate::xsd::{Name, Sources, WSDL_11, lookup, owned};
 
 const SOAP_11: &str = "http://schemas.xmlsoap.org/wsdl/soap/";
@@ -43,6 +46,7 @@ fn declared<'a>(sources: &'a Sources) -> Declared<'a> {
 
 pub fn read(sources: &Sources) -> Api {
     let all = declared(sources);
+    let policies = Policies::read(sources);
     let root = &sources.files[0].document.root;
     let mut api = Api {
         name: root.value("name").to_owned(),
@@ -50,7 +54,7 @@ pub fn read(sources: &Sources) -> Api {
         ..Api::default()
     };
     if all.services.is_empty() {
-        abstract_ports(&all, &mut api);
+        abstract_ports(&all, &policies, &mut api);
         return api;
     }
     for service in &all.services {
@@ -71,15 +75,20 @@ pub fn read(sources: &Sources) -> Api {
                 .find(|one| one.name == "address")
                 .map_or("", |one| one.value("location"));
             match read_binding(&all, binding, &mut api.notes) {
-                Some((interface, soap, operations)) => api.ports.push(Port {
-                    service: service.value("name").to_owned(),
-                    name: port.value("name").to_owned(),
-                    interface,
-                    soap,
-                    address: address.to_owned(),
-                    documentation: documentation(port),
-                    operations,
-                }),
+                Some((interface, soap, operations)) => {
+                    let mut scopes = vec![port, binding, service];
+                    scopes.extend(lookup(&all.port_types, &interface));
+                    api.ports.push(Port {
+                        service: service.value("name").to_owned(),
+                        name: port.value("name").to_owned(),
+                        policy: policies.of(&scopes),
+                        interface,
+                        soap,
+                        address: address.to_owned(),
+                        documentation: documentation(port),
+                        operations,
+                    });
+                }
                 None => api.notes.push(format!(
                     "Port {} không gọi bằng SOAP nên app bỏ qua",
                     port.value("name")
@@ -91,12 +100,15 @@ pub fn read(sources: &Sources) -> Api {
 }
 
 /// WSDL chỉ tả giao diện, không khai địa chỉ: vẫn dựng request, địa chỉ để người dùng điền.
-fn abstract_ports(all: &Declared, api: &mut Api) {
+fn abstract_ports<'a>(all: &Declared<'a>, policies: &Policies<'a>, api: &mut Api) {
     for ((_, name), binding) in &all.bindings {
         if let Some((interface, soap, operations)) = read_binding(all, binding, &mut api.notes) {
+            let mut scopes = vec![*binding];
+            scopes.extend(lookup(&all.port_types, &interface));
             api.ports.push(Port {
                 service: String::new(),
                 name: name.clone(),
+                policy: policies.of(&scopes),
                 interface,
                 soap,
                 address: String::new(),

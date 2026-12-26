@@ -74,10 +74,8 @@ impl Format for Wsdl {
         .find(|name| !name.is_empty())
         .cloned()
         .unwrap_or_else(|| file_stem(source.name));
-        let policy = policy::Policy::read(&sources);
         let input = build::Input {
             api: &api,
-            policy: &policy,
             schemas: &schemas,
             prefixes: &prefixes,
             from: beside.address(),
@@ -95,7 +93,6 @@ impl Format for Wsdl {
         for reason in &sources.missing {
             bundle.note("", reason.clone());
         }
-        policy.notes(&mut bundle);
         Ok(bundle)
     }
 }

@@ -1,15 +1,19 @@
 //! WS-Security và WS-Addressing mà WSDL khai bằng WS-Policy: viết sẵn vào phong bì của request.
 
+use std::collections::{HashMap, HashSet};
+
 use s1post_exchange::{
     Bundle,
     soap::{Addressing, Security, UsernameToken},
+    xml::Element,
 };
 use s1post_store::VariableDoc;
 
 use super::model::Operation;
 use crate::xsd::{Name, Sources};
 
-/// Chính sách gắn theo từng binding, nhưng ở đây xét cả file: một dịch vụ hiếm khi khai hai kiểu.
+/// Đòi hỏi của WS-Policy áp lên một port.
+#[derive(Clone, Copy, Default)]
 pub struct Policy {
     token: bool,
     digest: bool,
@@ -19,14 +23,98 @@ pub struct Policy {
     addressing: bool,
 }
 
-impl Policy {
-    pub fn read(sources: &Sources) -> Self {
-        let asks = |wanted: &str| {
-            sources.files.iter().any(|file| {
-                let all = file.document.root.descendants();
-                all.iter().any(|element| element.name == wanted)
+/// Các policy đã đặt tên, để theo `wsp:PolicyReference`.
+pub struct Policies<'a> {
+    by_id: HashMap<&'a str, &'a Element>,
+    /// Có chỗ nào chỉ policy bằng tên không. Không thì không biết policy nào của binding nào, nên
+    /// xét cả file.
+    named: bool,
+    whole: Policy,
+}
+
+impl<'a> Policies<'a> {
+    pub fn read(sources: &'a Sources) -> Self {
+        let all: Vec<&Element> = sources
+            .files
+            .iter()
+            .flat_map(|file| file.document.root.descendants())
+            .collect();
+        let by_id = all
+            .iter()
+            .filter(|one| one.name == "Policy")
+            .filter_map(|one| Some((id_of(one)?, *one)))
+            .collect();
+        Self {
+            by_id,
+            named: all.iter().any(|one| !references(one).is_empty()),
+            whole: Policy::of(&all),
+        }
+    }
+
+    /// Đòi hỏi tính trên cả file.
+    pub fn whole(&self) -> Policy {
+        self.whole
+    }
+
+    /// `scopes` là port, binding, portType và service của một port.
+    pub fn of(&self, scopes: &[&'a Element]) -> Policy {
+        if !self.named {
+            return self.whole;
+        }
+        // Service chứa mọi port, nên chỉ lấy những gì nằm thẳng trong nó.
+        let mut waiting: Vec<&Element> = scopes
+            .iter()
+            .flat_map(|one| match one.name.as_str() {
+                "service" => one
+                    .elements()
+                    .filter(|child| !matches!(child.name.as_str(), "port" | "endpoint"))
+                    .chain([*one])
+                    .collect::<Vec<_>>(),
+                _ => std::iter::once(*one).chain(one.descendants()).collect(),
             })
-        };
+            .collect();
+        let mut found = vec![];
+        let mut seen = HashSet::new();
+        while let Some(element) = waiting.pop() {
+            found.push(element);
+            for id in references(element) {
+                if seen.insert(id)
+                    && let Some(policy) = self.by_id.get(id)
+                {
+                    waiting.push(policy);
+                    waiting.extend(policy.descendants());
+                }
+            }
+        }
+        Policy::of(&found)
+    }
+}
+
+/// `wsu:Id` hay `xml:id` của một policy.
+fn id_of(element: &Element) -> Option<&str> {
+    element
+        .attributes()
+        .find(|(name, _)| name.ends_with(":Id") || name.ends_with(":id"))
+        .map(|(_, value)| value)
+}
+
+/// Tên những policy mà phần tử này chỉ tới, bằng `PolicyReference` hay `wsp:PolicyURIs`.
+fn references(element: &Element) -> Vec<&str> {
+    let direct = (element.name == "PolicyReference").then(|| element.value("URI"));
+    let listed = element
+        .attributes()
+        .filter(|(name, _)| name.ends_with("PolicyURIs"))
+        .flat_map(|(_, value)| value.split_whitespace());
+    direct
+        .into_iter()
+        .chain(listed)
+        .filter_map(|uri| uri.strip_prefix('#'))
+        .collect()
+}
+
+impl Policy {
+    fn of(elements: &[&Element]) -> Self {
+        let asks = |wanted: &str| elements.iter().any(|one| one.name == wanted);
         Self {
             token: asks("UsernameToken"),
             digest: asks("HashPassword"),
@@ -41,8 +129,9 @@ impl Policy {
         self.token && !self.certificate
     }
 
-    pub fn variables(&self) -> Vec<VariableDoc> {
-        if !self.signs_in() {
+    /// Biến phải điền khi một trong các port đòi đăng nhập.
+    pub fn variables(ports: &[Policy]) -> Vec<VariableDoc> {
+        if !ports.iter().any(Policy::signs_in) {
             return vec![];
         }
         let mut password = VariableDoc::new("password", "");
@@ -80,22 +169,22 @@ impl Policy {
         (header, script)
     }
 
-    pub fn notes(&self, bundle: &mut Bundle) {
-        if self.signs_in() {
+    pub fn notes(ports: &[Policy], bundle: &mut Bundle) {
+        if ports.iter().any(Policy::signs_in) {
             bundle.note(
                 "",
                 "Đã viết sẵn thẻ WS-Security UsernameToken vào Header, điền biến username và \
                  password của collection trước khi gửi",
             );
         }
-        if self.certificate {
+        if ports.iter().any(|one| one.certificate) {
             bundle.note(
                 "",
                 "Dịch vụ đòi WS-Security bằng chứng chỉ hoặc SAML. App chưa ký được phong bì, hãy \
                  viết thẻ wsse:Security vào <soapenv:Header> của request",
             );
         }
-        if self.addressing {
+        if ports.iter().any(|one| one.addressing) {
             bundle.note(
                 "",
                 "Đã viết sẵn các thẻ wsa:Action, wsa:To, wsa:MessageID theo WS-Addressing mà dịch \

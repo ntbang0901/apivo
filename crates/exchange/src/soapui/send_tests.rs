@@ -331,6 +331,12 @@ async fn the_security_header_of_the_project_is_sent_fresh() {
         "{sent}"
     );
     assert!(sent.contains("<wsu:Expires>2"), "{sent}");
+    for name in ["wsse_created", "wsse_digest", "wsse_nonce"] {
+        assert!(
+            written.contains(&format!("name: \"{name}\"")),
+            "{name}: {written}"
+        );
+    }
     assert!(!sent.contains("Mật-khẩu-9"), "{sent}");
 }
 

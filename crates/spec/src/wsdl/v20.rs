@@ -6,6 +6,7 @@ use s1post_exchange::xml::Element;
 
 use super::{
     model::{Api, Fault, Message, Operation, Part, PartContent, Port, Soap},
+    policy::Policies,
     v11::documentation,
 };
 use crate::xsd::{Name, Sources, WSDL_20, owned};
@@ -20,6 +21,7 @@ struct Declared<'a> {
 }
 
 pub fn read(sources: &Sources) -> Api {
+    let policy = Policies::read(sources).whole();
     let mut all = Declared::default();
     for file in &sources.files {
         let root = &file.document.root;
@@ -63,6 +65,7 @@ pub fn read(sources: &Sources) -> Api {
             api.ports.push(Port {
                 service: service.value("name").to_owned(),
                 name: name.to_owned(),
+                policy,
                 soap: if version == Some("1.1") {
                     Soap::V11
                 } else {

@@ -1,5 +1,6 @@
 //! Dịch vụ SOAP rút ra từ WSDL 1.1 hoặc 2.0, trước khi dựng thành collection.
 
+use super::policy::Policy;
 use crate::xsd::Name;
 
 #[derive(Default)]
@@ -42,6 +43,7 @@ pub struct Port {
     pub soap: Soap,
     pub address: String,
     pub documentation: String,
+    pub policy: Policy,
     pub operations: Vec<Operation>,
 }
 

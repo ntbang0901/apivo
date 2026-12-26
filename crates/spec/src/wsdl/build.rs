@@ -8,10 +8,10 @@ use super::{
     policy::Policy,
 };
 use crate::xsd::Schemas;
-use s1post_exchange::{Addresses, Bundle, Endpoint};
+use s1post_exchange::{Addresses, Bundle, Endpoint, soap::script_variables};
 use s1post_store::{
     BodyDoc, BodyKind, CollectionDoc, Doc, ExampleDoc, ExampleResponse, Field, FolderDoc,
-    RequestDoc, Tree, id_from,
+    RequestDoc, Tree, VariableDoc, id_from,
 };
 
 #[derive(Clone, Copy)]
@@ -23,7 +23,6 @@ pub struct Settings {
 
 pub struct Input<'s, 'a> {
     pub api: &'s Api,
-    pub policy: &'s Policy,
     pub schemas: &'s Schemas<'a>,
     /// Tiền tố mà WSDL và schema đang dùng, để phong bì đọc quen mắt.
     pub prefixes: &'s [(String, String)],
@@ -45,6 +44,8 @@ pub fn build(input: &Input, settings: Settings) -> Bundle {
         .iter()
         .map(|port| &port.service)
         .collect::<std::collections::HashSet<_>>();
+    let policies: Vec<Policy> = ports.iter().map(|port| port.policy).collect();
+    let mut placeholders: Vec<VariableDoc> = vec![];
     let folders = ports
         .iter()
         .map(|port| {
@@ -75,7 +76,12 @@ pub fn build(input: &Input, settings: Settings) -> Bundle {
                     let request_id = id_from(&format!("{folder} {label}"));
                     let mut doc =
                         request(operation, label, &url, &envelopes, settings, &request_id);
-                    let (first, script) = input.policy.header(operation, &port.interface, &url.url);
+                    let (first, script) = port.policy.header(operation, &port.interface, &url.url);
+                    for one in script_variables(&first) {
+                        if placeholders.iter().all(|known| known.name != one.name) {
+                            placeholders.push(one);
+                        }
+                    }
                     doc.body.text = envelopes.request(operation, &first);
                     doc.scripts.before_request = script;
                     Tree {
@@ -102,11 +108,17 @@ pub fn build(input: &Input, settings: Settings) -> Bundle {
         doc: Arc::new(Doc::Collection(CollectionDoc {
             name: input.name.clone(),
             description: api.documentation.clone(),
-            variables: [addresses.variables, input.policy.variables()].concat(),
+            variables: [
+                addresses.variables,
+                Policy::variables(&policies),
+                placeholders,
+            ]
+            .concat(),
             ..CollectionDoc::default()
         })),
         children: folders,
     });
+    Policy::notes(&policies, &mut bundle);
     bundle
 }
 

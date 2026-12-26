@@ -8,7 +8,7 @@ use super::{
     requests::setting,
 };
 use crate::{
-    soap::{Addressing, Security, UsernameToken, insert_header},
+    soap::{Addressing, Security, UsernameToken, insert_header, script_variables},
     xml::Element,
 };
 
@@ -49,6 +49,10 @@ impl<'a> Converter<'a> {
             Some(text) => {
                 doc.body.text = text;
                 doc.scripts.before_request = script;
+                for one in script_variables(&header) {
+                    let value = one.value.as_ref().and_then(|value| value.as_str());
+                    self.variables.add(&one.name, value.unwrap_or_default());
+                }
             }
             None => {
                 doc.auth = taken;

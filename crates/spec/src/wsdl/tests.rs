@@ -139,11 +139,54 @@ fn security_and_addressing_asked_by_policy_are_put_in_the_envelope() {
         .find(|one| one.name == "password")
         .unwrap();
     assert!(password.secret);
+    // Biến mà script đặt trước khi gửi cũng được khai, để body không tô chúng là biến thiếu.
+    for name in ["wsse_created", "wsse_expires", "wsse_digest", "wsse_nonce"] {
+        assert!(doc.variables.iter().any(|one| one.name == name), "{name}");
+    }
     assert!(
         notes(&bundle).contains("điền biến username và password"),
         "{}",
         notes(&bundle)
     );
+}
+
+#[test]
+fn a_policy_applies_only_to_the_binding_that_names_it() {
+    let policies = r##"<wsp:Policy wsu:Id="Dang" xmlns:wsp="http://www.w3.org/ns/ws-policy" xmlns:sp="urn:sp" xmlns:wsu="http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-utility-1.0.xsd">
+<sp:SupportingTokens><sp:UsernameToken/></sp:SupportingTokens></wsp:Policy>
+  <wsp:Policy xml:id="Khac" xmlns:wsp="http://www.w3.org/ns/ws-policy" xmlns:sp="urn:sp"><sp:X509Token/></wsp:Policy>
+  <wsdl:service"##;
+    let named = r##"<wsdl:binding name="KhoSoap" type="tns:KhoPort"><wsp:PolicyReference xmlns:wsp="http://www.w3.org/ns/ws-policy" URI="#Dang"/>"##;
+    let text: &'static str = KHO
+        .replacen("<wsdl:service", policies, 1)
+        .replacen(
+            r#"<wsdl:binding name="KhoSoap" type="tns:KhoPort">"#,
+            named,
+            1,
+        )
+        .leak();
+    let folder = Folder::new(&[
+        ("kho.wsdl", text),
+        ("xsd/types.xsd", TYPES),
+        ("xsd/ma.xsd", MA),
+    ]);
+    let secured = import(&folder, "kho.wsdl", json!({}));
+    let body = &requests(&secured.collections[0])[0].body.text;
+    assert!(body.contains("wsse:UsernameToken"), "{body}");
+    assert!(
+        !notes(&secured).contains("chứng chỉ"),
+        "{}",
+        notes(&secured)
+    );
+
+    let open = import(&folder, "kho.wsdl", json!({ "soapVersion": "1.2" }));
+    let body = &requests(&open.collections[0])[0].body.text;
+    assert!(!body.contains("wsse:"), "{body}");
+    assert!(!notes(&open).contains("username"), "{}", notes(&open));
+    let Doc::Collection(doc) = open.collections[0].doc.as_ref() else {
+        panic!("phải là collection");
+    };
+    assert!(doc.variables.iter().all(|one| one.name != "password"));
 }
 
 #[test]
