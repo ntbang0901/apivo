@@ -13,19 +13,6 @@ const LOGIN_REQUEST: &str = "loginRequest";
 /// Tách `Tên #đầu-của-ID` thành tên và phần đầu của ID. Cách ghi này là việc của engine.
 pub type SplitKey = fn(&str) -> Option<(&str, &str)>;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Why {
-    Response,
-    Login,
-}
-
-/// Một request sẽ bị gửi kèm, và vì sao.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Along {
-    pub id: String,
-    pub why: Why,
-}
-
 impl Workspace {
     /// ID thắng, rồi tới phần đầu của ID mà bộ chọn ghi sau tên, rồi mới tới tên.
     pub fn find_request(&self, key: &str, split: SplitKey) -> Result<Option<String>, StoreError> {
@@ -63,7 +50,7 @@ impl Workspace {
         Ok(None)
     }
 
-    /// Mọi request mà việc gửi những request `from` sẽ kéo theo, qua mọi tầng, kể cả ở collection
+    /// ID mọi request mà việc gửi những request `from` sẽ kéo theo, qua mọi tầng, kể cả ở collection
     /// khác. `variable` cho giá trị của biến đặt ngoài collection, vì biến cũng chứa được `$response`.
     ///
     /// Tên không tìm ra hay trùng thì bỏ qua: lúc gửi sẽ báo lỗi đúng chỗ.
@@ -72,32 +59,25 @@ impl Workspace {
         from: &[String],
         split: SplitKey,
         variable: &dyn Fn(&str) -> Option<String>,
-    ) -> Vec<Along> {
-        let mut found: Vec<Along> = vec![];
+    ) -> Vec<String> {
+        let mut found = vec![];
         let mut seen: HashSet<String> = from.iter().cloned().collect();
         let mut waiting: VecDeque<String> = from.iter().cloned().collect();
         while let Some(id) = waiting.pop_front() {
-            for (key, why) in self.references(&id, variable) {
+            for key in self.references(&id, variable) {
                 let Ok(Some(id)) = self.find_request(&key, split) else {
                     continue;
                 };
-                let along = Along { id, why };
-                if seen.insert(along.id.clone()) {
-                    waiting.push_back(along.id.clone());
-                }
-                if !found.contains(&along) {
-                    found.push(along);
+                if seen.insert(id.clone()) {
+                    waiting.push_back(id.clone());
+                    found.push(id);
                 }
             }
         }
         found
     }
 
-    fn references(
-        &self,
-        id: &str,
-        variable: &dyn Fn(&str) -> Option<String>,
-    ) -> Vec<(String, Why)> {
+    fn references(&self, id: &str, variable: &dyn Fn(&str) -> Option<String>) -> Vec<String> {
         let lineage = self.lineage(id);
         let Some(Doc::Request(request)) = lineage.first().map(|entry| entry.doc.as_ref()) else {
             return vec![];
@@ -109,7 +89,7 @@ impl Workspace {
         let mut found = vec![];
         let login = auth.filter(|auth| auth.kind == LOGIN_REQUEST);
         if let Some(key) = login.and_then(|auth| auth.params.get("request")?.as_str()) {
-            found.push((key.to_owned(), Why::Login));
+            found.push(key.to_owned());
         }
         let mut used = HashSet::new();
         let mut at = 0;
@@ -127,7 +107,7 @@ impl Workspace {
                 if let Source::Response(wanted) = expression.source
                     && wanted.resend != Resend::Never
                 {
-                    found.push((wanted.request, Why::Response));
+                    found.push(wanted.request);
                 }
             }
         }

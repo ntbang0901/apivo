@@ -14,7 +14,7 @@ use s1post_runner::{
     Listener, Ordered, Parallel, RunEnd, RunOptions, SavedRequests, Selection, items, places,
     split_key,
 };
-use s1post_store::{Along, Workspace, collection_to_model};
+use s1post_store::{Workspace, collection_to_model};
 use time::UtcOffset;
 
 use crate::{
@@ -333,7 +333,7 @@ fn along(
         value.and_then(|value| value.as_str().map(str::to_owned))
     };
     let mut found = vec![];
-    for Along { id, .. } in space.sent_along(&chosen, split_key, &variable) {
+    for id in space.sent_along(&chosen, split_key, &variable) {
         if let Some(top) = space.lineage(&id).last() {
             let tree = space.tree(&top.id)?;
             found.push((collection_to_model(&tree), id));

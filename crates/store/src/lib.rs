@@ -24,7 +24,7 @@ pub use doc::{
 };
 pub use merge::{Merged, merge};
 pub use pick::{Picked, picks};
-pub use refs::{Along, SplitKey, Why};
+pub use refs::SplitKey;
 pub use tree::{Tree, id_from, new_id};
 pub use workspace::{
     Change, Entry, GLOBALS, Manifest, Place, Placed, Problem, Removed, Save, StoreError, Workspace,

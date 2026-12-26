@@ -39,7 +39,7 @@ impl Reach {
         let mut wanted: Vec<(String, Vec<String>)> = vec![(leg.tree.id.clone(), vec![])];
         let mut docs = vec![];
         let mut seen = BTreeSet::new();
-        for id in own.into_iter().chain(along.into_iter().map(|one| one.id)) {
+        for id in own.into_iter().chain(along) {
             let lineage = files.lineage(&id);
             let Some(top) = lineage.last() else {
                 continue;
@@ -69,7 +69,7 @@ impl Reach {
 pub(super) struct Needs {
     /// Những câu không có sẵn giá trị.
     pub questions: Vec<String>,
-    pub vault: BTreeSet<String>,
+    vault: BTreeSet<String>,
     pub vault_scripts: bool,
     pub aws: BTreeSet<String>,
 }
