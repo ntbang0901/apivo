@@ -115,7 +115,8 @@ test('chạy lại dùng môi trường của lần đó, dù app đã sang môi
   const page = await openApp();
   const use = async (name: string) => {
     await page.getByRole('button', { name: /^Môi trường: / }).click();
-    await page.getByRole('option', { name }).or(page.getByRole('menuitem', { name })).click();
+    const picker = page.getByRole('dialog', { name: 'Chọn môi trường' });
+    await picker.getByRole('button', { name, exact: true }).click();
     await expect(button(page, `Môi trường: ${name}`)).toBeVisible();
   };
   await use('Thử');
