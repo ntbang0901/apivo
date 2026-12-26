@@ -8,6 +8,10 @@ describe('chữ trên màn hình', () => {
     expect(t('Xóa {name} và {other}', { name: '$&' })).toBe('Xóa $& và {other}');
   });
 
+  it('hai ngoặc là biến của người dùng, ba ngoặc là tên biến được điền vào', () => {
+    expect(t('Gõ {{name}} hoặc {{{name}}}', { name: 'token' })).toBe('Gõ {{name}} hoặc {{token}}');
+  });
+
   it('tiếng Anh chọn số ít hay số nhiều theo con số', () => {
     addEnglish({ '{count} con mèo': '{count} {count:cat|cats}' });
     setLanguage('en');
