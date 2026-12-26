@@ -84,7 +84,8 @@ fn a_removed_item_can_come_back_until_the_app_closes() {
     db.remove_vault_items(std::slice::from_ref(&id)).unwrap();
     drop(db);
     let db = Db::open(&path).unwrap();
-    db.restore_vault_items(&[id]).unwrap();
+    let too_late = db.restore_vault_items(&[id]);
+    assert!(matches!(too_late, Err(DbError::NoVaultItem)));
     assert!(db.vault_items().unwrap().is_empty());
 }
 

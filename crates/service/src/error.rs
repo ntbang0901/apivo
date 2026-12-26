@@ -82,6 +82,7 @@ impl From<DbError> for ApiError {
         let code = match error {
             DbError::Unsealable | DbError::Key(_) => ErrorCode::Locked,
             DbError::Newer | DbError::NameTaken(_) => ErrorCode::Refused,
+            DbError::NoVaultItem => ErrorCode::NotFound,
             DbError::Sqlite(_) | DbError::Json(_) => ErrorCode::Internal,
         };
         Self::new(code, error.to_string())

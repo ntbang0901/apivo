@@ -95,43 +95,46 @@ impl Db {
         Ok(id)
     }
 
-    /// Không cần khóa, vì tên và ghi chú không nằm trong bản mã.
+    /// Không cần khóa, vì tên và ghi chú không nằm trong bản mã. `NoVaultItem` khi mục đã bị xóa.
     pub fn change_vault_item(&self, id: &str, change: &VaultChange) -> Result<(), DbError> {
         let domains = change
             .domains
             .as_ref()
             .map(serde_json::to_string)
             .transpose()?;
-        self.lock()
+        let found = self
+            .lock()
             .execute(
                 "UPDATE vault_item SET name = coalesce(?2, name), note = coalesce(?3, note),
                         domains = coalesce(?4, domains), enabled = coalesce(?5, enabled),
                         updated_at = ?6
-                 WHERE id = ?1",
+                 WHERE id = ?1 AND removed_at IS NULL",
                 params![id, change.name, change.note, domains, change.enabled, now()],
             )
             .map_err(|error| taken(error, change.name.as_deref().unwrap_or_default()))?;
-        Ok(())
+        exists(found)
     }
 
-    /// `None` là bỏ giá trị, mục vẫn còn.
+    /// `None` là bỏ giá trị, mục vẫn còn. `NoVaultItem` khi mục đã bị xóa.
     pub fn set_vault_value(&self, key: &Key, id: &str, value: Option<&str>) -> Result<(), DbError> {
         let sealed = seal(key, id, value)?;
-        self.lock().execute(
-            "UPDATE vault_item SET sealed = ?2, updated_at = ?3 WHERE id = ?1",
+        let found = self.lock().execute(
+            "UPDATE vault_item SET sealed = ?2, updated_at = ?3
+             WHERE id = ?1 AND removed_at IS NULL",
             params![id, sealed, now()],
         )?;
-        Ok(())
+        exists(found)
     }
 
+    /// `None` khi mục còn trống. `NoVaultItem` khi mục đã bị xóa.
     pub fn vault_value(&self, key: &Key, id: &str) -> Result<Option<String>, DbError> {
         let sealed: Option<Option<Vec<u8>>> = self
             .lock()
-            .prepare_cached("SELECT sealed FROM vault_item WHERE id = ?1")?
+            .prepare_cached("SELECT sealed FROM vault_item WHERE id = ?1 AND removed_at IS NULL")?
             .query_row([id], |row| row.get(0))
             .optional()?;
         sealed
-            .flatten()
+            .ok_or(DbError::NoVaultItem)?
             .map(|sealed| key.open(&place(id), &sealed))
             .transpose()
     }
@@ -149,6 +152,7 @@ impl Db {
         self.mark_removed(ids, Some(now()))
     }
 
+    /// Được hết hoặc không gì cả. `NoVaultItem` khi có mục đã bị xóa hẳn.
     pub fn restore_vault_items(&self, ids: &[String]) -> Result<(), DbError> {
         self.mark_removed(ids, None)
     }
@@ -162,12 +166,15 @@ impl Db {
                     row.get(0)
                 })
                 .optional()?;
-            change
+            let found = change
                 .execute(
                     "UPDATE vault_item SET removed_at = ?2 WHERE id = ?1",
                     params![id, at],
                 )
                 .map_err(|error| taken(error, name.as_deref().unwrap_or_default()))?;
+            if at.is_none() {
+                exists(found)?;
+            }
         }
         change.commit()?;
         Ok(())
@@ -179,6 +186,13 @@ impl Db {
             .execute("DELETE FROM vault_item WHERE removed_at IS NOT NULL", [])?;
         Ok(())
     }
+}
+
+fn exists(changed: usize) -> Result<(), DbError> {
+    if changed == 0 {
+        return Err(DbError::NoVaultItem);
+    }
+    Ok(())
 }
 
 fn taken(error: rusqlite::Error, name: &str) -> DbError {

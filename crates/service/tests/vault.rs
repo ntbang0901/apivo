@@ -339,6 +339,15 @@ async fn names_are_checked_and_removed_items_come_back() {
     bench.fails("vault.add", bad).await;
     bench.call("vault.remove", json!({ "ids": [id] })).await;
     assert_eq!(bench.call("vault.list", json!({})).await, json!([]));
+    // Cửa sổ khác còn đang mở mục vừa xóa thì phải biết là việc của nó chưa thành.
+    for (method, params) in [
+        ("vault.change", json!({ "id": id, "note": "mới" })),
+        ("vault.setValue", json!({ "id": id, "value": "mới" })),
+        ("vault.reveal", json!({ "id": id })),
+    ] {
+        let error = bench.fails(method, params).await;
+        assert_eq!(error.code, ErrorCode::NotFound, "{method}");
+    }
     bench.call("vault.restore", json!({ "ids": [id] })).await;
     let value = bench.call("vault.reveal", json!({ "id": id })).await;
     assert_eq!(value, VALUE);

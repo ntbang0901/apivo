@@ -59,6 +59,8 @@ pub enum DbError {
     Unsealable,
     #[error("két đã có mục tên \"{0}\"")]
     NameTaken(String),
+    #[error("mục này không còn trong két")]
+    NoVaultItem,
     #[error(transparent)]
     Key(#[from] KeyError),
 }
