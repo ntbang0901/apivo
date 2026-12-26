@@ -1,0 +1,96 @@
+.patterns {
+  max-height: calc(var(--vh) * 20);
+  margin: 0 0 8px;
+  padding: 0;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  list-style: none;
+}
+
+.patterns li {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 32px;
+  padding: 2px 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+.patterns li:last-child {
+  border-bottom: 0;
+}
+
+.name {
+  font-weight: 500;
+}
+
+.regex {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-2);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sample {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sample textarea {
+  padding: 6px 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: inherit;
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  resize: vertical;
+}
+
+.on {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.on legend {
+  padding: 0 0 4px;
+}
+
+.result {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: var(--text-2);
+}
+
+.marked {
+  max-height: calc(var(--vh) * 20);
+  margin: 4px 0 0;
+  overflow: auto;
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+.examples {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+}
+
+.problem {
+  margin: 0;
+  color: var(--error);
+}

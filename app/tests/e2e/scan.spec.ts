@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Page } from '@playwright/test';
+import type { Doc, Spot } from '../../src/engine/api';
 import { blankCollection, blankRequest } from '../../src/state/blank';
 import { expect, type TestWorkspace, test } from './app';
 
@@ -116,4 +117,70 @@ test('ở mức chặn thì file không đổi cho tới khi xử lý, chữ đa
   await page.keyboard.press('Meta+s');
   await expect.poll(() => everyFile(workspace.path)).toContain('{{github_pat}}');
   expect(await everyFile(workspace.path)).not.toContain(KEY);
+});
+
+/** Mọi thứ app tự giữ trên máy: cơ sở dữ liệu và nhật ký. Kho bí mật nằm ở đây thì đã mã hóa. */
+async function appData(folder: string): Promise<string> {
+  const entries = await readdir(folder, { withFileTypes: true, recursive: true });
+  const files = entries.filter((one) => one.isFile());
+  const texts = files.map((one) => readFile(join(one.parentPath, one.name), 'latin1'));
+  return (await Promise.all(texts)).join('\n');
+}
+
+const OTHER = `ghp_${'M4nB8vC2xZ6lK0jH5gF9dS3aP7oI1uY4tR8eW'}`;
+
+async function addKeys(add: (doc: Doc, place?: Spot) => Promise<string>, group: string, keys: string[]) {
+  for (const [index, key] of keys.entries()) {
+    const request = blankRequest({ name: `Đơn ${index + 1}`, url: 'https://api.vidu.vn/don' });
+    const headers = [{ name: 'Authorization', value: `token ${key}` }];
+    await add({ kind: 'request', ...request, headers }, { parent: group });
+  }
+}
+
+test('quét mọi workspace, gom theo giá trị và cất một lượt', async ({
+  openApp,
+  workspace,
+  bridge,
+}) => {
+  const second = join(bridge.folder, 'kho-hai');
+  const { id } = await bridge.call('workspace.create', { path: second, name: 'Kho hai' });
+  const inSecond = async (doc: Doc, place: Spot = {}) =>
+    (await bridge.call('item.create', { doc, place }, id)).id;
+  const books = await workspace.add({ kind: 'collection', ...blankCollection('Kho sách') });
+  await addKeys(workspace.add, books, [KEY, OTHER]);
+  const films = await inSecond({ kind: 'collection', ...blankCollection('Phim') });
+  await addKeys(inSecond, films, [KEY]);
+
+  const page = await openApp();
+  await page.keyboard.press('Meta+k');
+  await page.keyboard.type('Mở trang bí mật bị lộ');
+  await page.keyboard.press('Enter');
+  await expect(page.getByText('Chưa quét lần nào')).toBeVisible();
+  await page.getByRole('button', { name: 'Quét mọi workspace' }).click();
+
+  const rows = page.getByRole('list', { name: 'Bí mật bị lộ' }).getByRole('listitem');
+  await expect(rows).toHaveCount(2);
+  await expect(page.getByText(/trong 2 workspace/)).toBeVisible();
+  await expect(rows.filter({ hasText: '2 chỗ' })).toContainText('Cửa hàng sách, Kho hai');
+  await expect(page.locator('body')).not.toContainText(KEY);
+  const data = await appData(join(bridge.folder, 'data'));
+  expect(data).not.toContain(KEY);
+  expect(data).not.toContain(OTHER);
+
+  await rows.filter({ hasText: '2 chỗ' }).getByRole('button', { name: 'GitHub personal access token' }).click();
+  await expect(rows.filter({ hasText: '2 chỗ' })).toContainText('Header Authorization');
+  for (const box of await page.getByRole('checkbox', { name: /^Chọn / }).all()) await box.click();
+  await page.getByRole('button', { name: 'Cất vào biến bí mật' }).first().click();
+
+  await expect(page.getByText(/Đã cất vào .*, thay 3 chỗ/)).toBeVisible();
+  await expect(page.getByText('Không có giá trị nào ở mục này')).toBeVisible();
+  for (const folder of [workspace.path, second]) {
+    const files = await everyFile(folder);
+    expect(files).not.toContain(KEY);
+    expect(files).not.toContain(OTHER);
+  }
+  await page.getByRole('radio', { name: 'Đã xử lý' }).click();
+  await expect(rows).toHaveCount(2);
+  await expect(rows.first()).toContainText('Đã cất');
+  expect(await appData(join(bridge.folder, 'data'))).not.toContain(KEY);
 });

@@ -1,0 +1,84 @@
+import { create } from 'zustand';
+import type { ScanPlace, ScanReport } from '@/engine/api';
+import { call, errorMessage } from '@/engine/client';
+import { t } from '@/i18n';
+import { onEngine } from '@/state/events';
+import { toast, toastError } from '@/ui/toast';
+
+interface Page {
+  report: ScanReport | null;
+  problem: string | null;
+  /** Lần quét đang chạy. */
+  job: string | null;
+  progress: { done: number; total: number; workspace: string } | null;
+  /** Những workspace lần quét vừa rồi không mở được. */
+  failed: string[];
+  /** Chỗ của những giá trị đang mở ra xem. */
+  places: Record<string, ScanPlace[]>;
+}
+
+export const useScanPage = create<Page>(() => ({
+  report: null,
+  problem: null,
+  job: null,
+  progress: null,
+  failed: [],
+  places: {},
+}));
+
+export async function readPlaces(key: string): Promise<void> {
+  try {
+    const found = await call('scan.places', { key });
+    useScanPage.setState(({ places }) => ({ places: { ...places, [key]: found } }));
+  } catch (error) {
+    toastError(t('Chưa đọc được các chỗ'), error);
+  }
+}
+
+export function closePlaces(key: string): void {
+  useScanPage.setState(({ places: { [key]: _, ...places } }) => ({ places }));
+}
+
+export async function readReport(): Promise<void> {
+  try {
+    const report = await call('scan.list');
+    useScanPage.setState({ report, problem: null });
+    await Promise.all(Object.keys(useScanPage.getState().places).map(readPlaces));
+  } catch (error) {
+    useScanPage.setState({ problem: errorMessage(error) });
+  }
+}
+
+export async function runScan(): Promise<void> {
+  if (useScanPage.getState().job) return;
+  const job = crypto.randomUUID();
+  useScanPage.setState({ job, progress: null, failed: [] });
+  try {
+    const summary = await call('scan.run', { job });
+    useScanPage.setState({ failed: summary.failed });
+    if (summary.stopped) toast(t('Đã dừng quét. Những workspace chưa tới vẫn giữ kết quả cũ.'));
+  } catch (error) {
+    toastError(t('Chưa quét được'), error);
+  } finally {
+    useScanPage.setState({ job: null, progress: null });
+  }
+  await readReport();
+}
+
+export async function stopScan(): Promise<void> {
+  const { job } = useScanPage.getState();
+  if (!job) return;
+  await call('scan.stop', { job }).catch((error) => toastError(t('Chưa dừng quét được'), error));
+}
+
+export function watchScanPage(): void {
+  onEngine('scanProgress', ({ job, done, total, workspace }) => {
+    if (useScanPage.getState().job === job) {
+      useScanPage.setState({ progress: { done, total, workspace } });
+    }
+  });
+  onEngine('scanChanged', () => {
+    // Trang chưa mở lần nào thì chưa cần đọc.
+    if (useScanPage.getState().report) void readReport();
+  });
+}

@@ -11,7 +11,8 @@ export interface VaultTarget {
 }
 
 interface VaultProps {
-  finding: ScanFinding;
+  /** Những gì cần để gợi ý tên. */
+  finding: Pick<ScanFinding, 'label' | 'rule' | 'field'>;
   host: string;
   close: (target?: VaultTarget) => void;
 }

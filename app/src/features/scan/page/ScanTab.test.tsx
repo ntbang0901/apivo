@@ -1,0 +1,135 @@
+import { act, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, expect, test } from 'vitest';
+import type { ScanPlace, ScanReport, ScanValue } from '@/engine/api';
+import { useSession } from '@/state/session';
+import { useTabs } from '@/state/tabs';
+import { DialogHost } from '@/ui/dialogs';
+import { ToastHost } from '@/ui/toast';
+import { fakeEngine } from '../../../../tests/engine';
+import { fillWorld } from '../../../../tests/world';
+import { scan } from '..';
+import { ScanTab } from './ScanTab';
+import { useScanPage } from './state';
+
+const value = (change: Partial<ScanValue>): ScanValue => ({
+  key: 'a',
+  status: 'new',
+  reason: '',
+  rule: 'github-pat',
+  label: 'GitHub token',
+  confidence: 'high',
+  masked: 'ghp_••••••2X',
+  committed: false,
+  manage: 'https://github.com/settings/tokens',
+  firstSeen: 1,
+  lastSeen: 2,
+  places: 2,
+  workspaces: ['w', 'k'],
+  ...change,
+});
+
+const workspaces = (at: number | null) => [
+  { id: 'w', root: '/w', name: 'Kho một', at, items: 3, places: 1 },
+  { id: 'k', root: '/k', name: 'Kho hai', at, items: 2, places: 1 },
+];
+
+const place = (workspace: string, item: string): ScanPlace => ({
+  workspace,
+  root: `/${workspace}`,
+  workspaceName: workspace === 'w' ? 'Kho một' : 'Kho hai',
+  item,
+  name: `Request ${item}`,
+  pointer: '/headers/0/value',
+  from: 6,
+  to: 46,
+  field: 'Authorization',
+  ignored: false,
+});
+
+beforeEach(() => {
+  useScanPage.setState({ report: null, problem: null, job: null, failed: [], places: {} });
+  useSession.setState({ workspace: null });
+});
+
+function open(report: { now: ScanReport }) {
+  const engine = fakeEngine({
+    'scan.list': () => report.now,
+    'scan.places': () => [place('w', 'r'), place('k', 's')],
+    'scan.run': () => ({ workspaces: 2, items: 5, places: 2, failed: ['/x: mất'], stopped: false }),
+    'scan.mark': () => null,
+    'scan.move': () => ({
+      moved: [{ name: 'github_pat', places: 1 }],
+      items: [],
+      left: [],
+      undo: '1',
+    }),
+    'scan.undo': () => ({ items: [], changed: [] }),
+  });
+  fillWorld([]);
+  useSession.setState({ workspace: { id: 'w', path: '/w', name: 'Kho một' } as never });
+  act(() => useTabs.setState({ active: { type: 'scan', id: 'scan' } }));
+  render(
+    <>
+      <ScanTab />
+      <DialogHost />
+      <ToastHost />
+    </>,
+  );
+  return engine;
+}
+
+const button = (name: string | RegExp) => screen.getByRole('button', { name });
+
+test('chưa quét thì mời quét, quét xong nói đã xem bao nhiêu và chỗ không mở được', async () => {
+  expect(scan.tabs?.[0]?.type).toBe('scan');
+  const report = { now: { values: [], workspaces: workspaces(null) } as ScanReport };
+  const engine = open(report);
+  expect(await screen.findByText('Chưa quét lần nào')).toBeInTheDocument();
+  report.now = { values: [], workspaces: workspaces(Date.now()) };
+  await userEvent.click(button('Quét mọi workspace'));
+  expect(await screen.findByText('Không thấy bí mật nào viết thẳng')).toBeInTheDocument();
+  expect(screen.getByText(/5 phần tử trong 2 workspace/)).toBeInTheDocument();
+  expect(screen.getByText('/x: mất')).toBeInTheDocument();
+  expect(engine.paramsOf('scan.run')).toHaveLength(1);
+});
+
+test('gom theo giá trị, mở ra thấy chỗ, cất vào biến ở từng workspace', async () => {
+  const engine = open({ now: { values: [value({})], workspaces: workspaces(1) } });
+  const list = await screen.findByRole('list', { name: 'Bí mật bị lộ' });
+  expect(within(list).getByText('2 chỗ · Kho một, Kho hai')).toBeInTheDocument();
+  expect(within(list).getByText('Khả năng cao')).toBeInTheDocument();
+  await userEvent.click(button(/^GitHub token/));
+  expect(await screen.findByText('Request s')).toBeInTheDocument();
+  await userEvent.click(button('Cất vào biến bí mật'));
+  expect(await screen.findByText('Đã cất vào github_pat, thay 2 chỗ')).toBeInTheDocument();
+  const spot = (item: string) => [{ item, pointer: '/headers/0/value', from: 6 }];
+  expect(engine.paramsOf('scan.move')).toEqual([
+    { drafts: [], places: spot('r'), target: { kind: 'variable' } },
+    { root: '/k', drafts: [], places: spot('s'), target: { kind: 'variable' } },
+  ]);
+  await userEvent.click(button('Hoàn tác'));
+  expect(engine.paramsOf('scan.undo')).toEqual([
+    { root: '/k', token: '1', drafts: [] },
+    { token: '1', drafts: [] },
+  ]);
+});
+
+test('giá trị đã commit nói phải thu hồi, chọn nhiều dòng thì đánh dấu một lượt', async () => {
+  const values = [
+    value({ status: 'stored', committed: true, places: 0, workspaces: [] }),
+    value({ key: 'b', masked: 'sk_••••••99', confidence: 'certain' }),
+    value({ key: 'c', masked: 'xx_••••••11', status: 'revoked' }),
+  ];
+  const engine = open({ now: { values, workspaces: workspaces(1) } });
+  expect(await screen.findByText(/phải thu hồi khóa và tạo khóa mới/)).toBeInTheDocument();
+  expect(screen.getByText('Đã cất, chưa thu hồi')).toBeInTheDocument();
+  expect(screen.queryByText('xx_••••••11')).not.toBeInTheDocument();
+  expect(screen.getByRole('radio', { name: 'Cần xử lý (2)' })).toBeChecked();
+  for (const box of screen.getAllByRole('checkbox', { name: /^Chọn / })) await userEvent.click(box);
+  await userEvent.click(button('Đánh dấu…'));
+  await userEvent.click(await screen.findByRole('menuitem', { name: 'Đã thu hồi khóa' }));
+  expect(engine.paramsOf('scan.mark')).toEqual([
+    { keys: ['b', 'a'], status: 'revoked', reason: '' },
+  ]);
+});

@@ -13,33 +13,54 @@ import { ReasonDialog, VaultDialog, type VaultTarget } from './dialogs';
 const places = (findings: ScanFinding[]): ScanSpotRef[] =>
   findings.map(({ item, pointer, from }) => ({ item, pointer, from }));
 
-function move(findings: ScanFinding[], target: VaultTarget | { kind: 'variable' }) {
+/** Một lần cất ở một workspace. `root` thiếu là workspace đang mở. */
+export interface Done {
+  root?: string | undefined;
+  moved: ScanMoved;
+}
+
+/** Cất các chỗ đã chỉ. Ở workspace đang mở thì cả bản đang sửa cũng được đổi theo. */
+export async function move(
+  spots: ScanSpotRef[],
+  target: VaultTarget | { kind: 'variable' },
+  root?: string,
+): Promise<ScanMoved> {
+  const chosen = spots.map(({ item, pointer, from }) => ({ item, pointer, from }));
+  if (root) return call('scan.move', { root, drafts: [], places: chosen, target });
   return changeTogether(async (drafts) => {
-    const result = await call('scan.move', { drafts, places: places(findings), target });
+    const result = await call('scan.move', { drafts, places: chosen, target });
     return { result, items: result.items };
   });
 }
 
-async function takeBack(token: string): Promise<void> {
+async function undoOne({ root, moved: { undo: token } }: Done): Promise<number> {
+  if (root) return (await call('scan.undo', { root, token, drafts: [] })).changed.length;
+  return changeTogether(async (drafts) => {
+    const result = await call('scan.undo', { token, drafts });
+    return { result: result.changed.length, items: result.items };
+  });
+}
+
+async function takeBack(done: Done[]): Promise<void> {
   await attempt(t('Chưa hoàn tác được'), async () => {
-    const changed = await changeTogether(async (drafts) => {
-      const result = await call('scan.undo', { token, drafts });
-      return { result: result.changed, items: result.items };
-    });
-    if (changed.length) {
-      toast(t('{count} mục đã được sửa tiếp nên để nguyên', { count: changed.length }), {
+    let changed = 0;
+    for (const one of done.toReversed()) changed += await undoOne(one);
+    if (changed) {
+      toast(t('{count} mục đã được sửa tiếp nên để nguyên', { count: changed }), {
         kind: 'warn',
       });
     }
   });
 }
 
-function announce({ moved, left, undo }: ScanMoved): void {
+export function announce(done: Done[]): void {
+  const moved = done.flatMap((one) => one.moved.moved);
+  const left = done.flatMap((one) => one.moved.left);
   const count = moved.reduce((sum, one) => sum + one.places, 0);
-  const names = moved.map((one) => one.name).join(', ');
+  const names = [...new Set(moved.map((one) => one.name))].join(', ');
   const title = t('Đã cất vào {name}, thay {count} chỗ', { name: names, count });
   const [first] = left;
-  undoable(title, () => takeBack(undo), {
+  undoable(title, () => takeBack(done), {
     description: first
       ? t('Còn {count} chỗ chưa thay được, ví dụ trong “{name}”. Hãy sửa tay.', {
           count: left.length,
@@ -50,8 +71,8 @@ function announce({ moved, left, undo }: ScanMoved): void {
 }
 
 export async function keepInVariable(findings: ScanFinding[]): Promise<void> {
-  const result = await attempt(t('Chưa cất được'), () => move(findings, { kind: 'variable' }));
-  if (result) announce(result);
+  const moved = await attempt(t('Chưa cất được'), () => move(findings, { kind: 'variable' }));
+  if (moved) announce([{ moved }]);
 }
 
 /** Tên máy trong địa chỉ của request, để gợi ý nơi được nhận giá trị. */
@@ -66,8 +87,8 @@ export async function keepInVault(finding: ScanFinding): Promise<void> {
     <VaultDialog finding={finding} host={hostOf(finding.item)} close={close} />
   ));
   if (!target) return;
-  const result = await attempt(t('Chưa cất được'), () => withVault(() => move([finding], target)));
-  if (result) announce(result);
+  const moved = await attempt(t('Chưa cất được'), () => withVault(() => move([finding], target)));
+  if (moved) announce([{ moved }]);
 }
 
 export async function ignore(findings: ScanFinding[], reason = ''): Promise<void> {
