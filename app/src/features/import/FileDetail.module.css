@@ -66,18 +66,6 @@
   color: var(--warn);
 }
 
-.notes {
-  margin: 0;
-  padding: 8px 12px 8px 26px;
-  border-radius: var(--radius);
-  background: var(--warn-soft);
-  overflow-wrap: anywhere;
-}
-
-.notes li + li {
-  margin-top: 4px;
-}
-
 .found {
   display: flex;
   align-items: center;

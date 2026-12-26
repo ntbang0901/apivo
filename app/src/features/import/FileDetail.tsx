@@ -2,13 +2,14 @@ import { TriangleAlert } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { Clash, ImportFile, Take, TakeGlobals } from '@/engine/api';
 import { OptionFields } from '@/features/parts/OptionFields';
-import { sentence, t } from '@/i18n';
+import { t } from '@/i18n';
 import { Badge } from '@/ui/Labels';
 import { Spinner } from '@/ui/Spinner';
 import { Checkbox, Segmented } from '@/ui/Toggle';
 import { type Choice, describeCounts } from './choices';
 import { DotenvFields } from './DotenvFields';
 import styles from './FileDetail.module.css';
+import { FileNotes } from './FileNotes';
 import { Outline } from './Outline';
 import { optionTexts } from './optionTexts';
 import { PlaceChoice } from './PlaceChoice';
@@ -40,15 +41,7 @@ export function FileDetail({ file, choice }: Props) {
       )}
       {notes.length > 0 && (
         <Section title={t('{count} chỗ cần xem lại', { count: notes.length })} icon>
-          <ul className={styles.notes}>
-            {notes.map(({ place, text }, index) => (
-              <li key={index}>
-                {place && <strong>{place}</strong>}
-                {place ? ': ' : ''}
-                {place ? text : sentence(text)}
-              </li>
-            ))}
-          </ul>
+          <FileNotes notes={notes} />
         </Section>
       )}
       {(collections.length > 0 || requests.length > 0) && (

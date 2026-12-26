@@ -120,6 +120,7 @@ export const english: Dictionary = {
   '{count} mục đã có trong workspace': '{count} {count:item is|items are} already in the workspace',
   'Tạo bản sao hết': 'Copy all',
   'Cách xử lý {count} mục đã có': 'What to do with {count} existing {count:item|items}',
+  'Xem thêm {count} chỗ': 'Show {count} more',
   'Ở dòng {line}': 'On line {line}',
   'Ở dòng {line}, cột {column}': 'On line {line}, column {column}',
   'Đang đọc…': 'Reading…',
