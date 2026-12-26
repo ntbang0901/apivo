@@ -26,6 +26,15 @@ const change = keepApart(useSends.getState, (sends) => useSends.setState(sends))
 const tabs = new Map<string, string>();
 export const tabOfSend = (send: string): string | undefined => tabs.get(send);
 
+/** Request như lúc gửi của kết quả gần nhất ở từng tab, vì người dùng có thể đã sửa tiếp. */
+const sent = new Map<string, { report: string; request: Compose }>();
+
+/** `null` khi kết quả đang hiện không phải do tab này vừa gửi, ví dụ mở lại từ lịch sử. */
+export function sentRequest(id: string, report: SendReport): Compose | null {
+  const last = sent.get(id);
+  return last?.report === report.id ? last.request : null;
+}
+
 /** Request đang soạn ở dạng phần ruột cần, kể cả khi chưa lưu. */
 export function composeOf(id: string): Compose | null {
   const open = docOf(id);
@@ -53,6 +62,7 @@ export async function sendRequest(id: string): Promise<SendReport | null> {
   }));
   try {
     const report = await call('request.send', { send, request });
+    sent.set(id, { report: report.id, request });
     change(workspace, (sends) =>
       sends.sending[id]?.send === send
         ? { ...sends, reports: { ...sends.reports, [id]: report } }

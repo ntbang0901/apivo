@@ -1,5 +1,6 @@
 import { t } from '@/i18n';
 import { docOf, revertDoc, rewrite } from '@/state/docs';
+import { openOf } from '@/state/examples';
 import {
   allTabs,
   openItem,
@@ -31,8 +32,8 @@ export function rightOf(tab: TabData): TabData[] {
 }
 
 export const savedTabs = (): TabData[] =>
-  loose(allTabs()).filter(({ type, id }) => {
-    const open = type === 'item' ? docOf(id) : undefined;
+  loose(allTabs()).filter((tab) => {
+    const open = openOf(tab);
     return !open || (open.saved !== null && !open.dirty);
   });
 

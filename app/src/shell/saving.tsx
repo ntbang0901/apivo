@@ -3,9 +3,10 @@ import type { Spot } from '@/engine/api';
 import { t } from '@/i18n';
 import { detachDoc, docOf, forgetDoc, placeDoc, saveDoc } from '@/state/docs';
 import { shownName } from '@/state/drafts';
+import { itemOf } from '@/state/examples';
 import { recall, remember } from '@/state/memory';
 import { showReport, useSends } from '@/state/send';
-import { replaceTab } from '@/state/tabs';
+import { allTabs, replaceTab } from '@/state/tabs';
 import { nodeOf } from '@/state/tree';
 import { Dialog } from '@/ui/Dialog';
 import { openDialog } from '@/ui/dialogs';
@@ -55,7 +56,9 @@ export async function saveAs(id: string): Promise<string | null> {
 export async function placeAt(id: string, place: Spot, name: string): Promise<string> {
   const placed = await placeDoc(id, place, name);
   carryReport(id, placed);
-  if (!replaceTab({ type: 'item', id }, { type: 'item', id: placed })) forgetDoc(placed);
+  const isMoved = replaceTab({ type: 'item', id }, { type: 'item', id: placed });
+  const isShown = isMoved || allTabs().some((tab) => itemOf(tab) === placed);
+  if (!isShown) forgetDoc(placed);
   return placed;
 }
 

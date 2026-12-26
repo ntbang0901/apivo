@@ -50,7 +50,7 @@ export function DocSummary({ doc }: { doc: Doc }) {
         </>
       )}
       {doc.kind === 'request' && doc.examples.length > 0 && (
-        <p>{t('{count} mẫu response', { count: doc.examples.length })}</p>
+        <p>{t('{count} ví dụ response', { count: doc.examples.length })}</p>
       )}
       {isEmpty(doc) && <p className={styles.none}>{t('Chưa có nội dung gì')}</p>}
     </div>

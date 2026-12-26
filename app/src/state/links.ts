@@ -4,9 +4,10 @@ import { confirm } from '@/ui/dialogs';
 import { toast } from '@/ui/toast';
 import { docOf, useDocs } from './docs';
 import { hasUnsaved } from './drafts';
+import { ownerOf } from './examples';
 import { useSends } from './send';
 import { openWorkspace, useSession } from './session';
-import { openItem, whenTabsReady } from './tabs';
+import { openExample, openItem, whenTabsReady } from './tabs';
 import { nodeOf } from './tree';
 import { useKnown } from './workspaces';
 
@@ -14,7 +15,7 @@ import { useKnown } from './workspaces';
 export interface Link {
   workspace: string;
   item: string;
-  /** Mẫu response nằm trong `item`. */
+  /** Ví dụ nằm trong `item`. */
   example: string | null;
 }
 
@@ -41,6 +42,12 @@ export function parseLink(text: string): Link | null {
   return workspace && item ? { workspace, item, example: parts.get('example') } : null;
 }
 
+/** Để cây hiện một ví dụ ra, dùng khi nó vừa được tạo ở nơi khác. */
+export function showInTree(item: string, example: string): void {
+  const { workspace } = useSession.getState();
+  if (workspace) useOpenedLink.setState({ link: { workspace: workspace.id, item, example } });
+}
+
 export async function openLink(text: string): Promise<boolean> {
   const link = parseLink(text);
   return link ? goTo(link) : refuse(t('Link này không đúng dạng của app'));
@@ -55,7 +62,8 @@ export async function goTo(link: Link): Promise<boolean> {
       t('Có thể nó đã bị xóa hoặc chuyển đi.'),
     );
   }
-  openItem(link.item);
+  if (link.example && ownerOf(link.example)) openExample(link.example);
+  else openItem(link.item);
   useOpenedLink.setState({ link });
   return true;
 }

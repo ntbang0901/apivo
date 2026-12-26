@@ -1,4 +1,5 @@
 import type { KeyboardEvent } from 'react';
+import { duplicateExamples, moveExamples, removeExamples } from '@/features/parts/examples';
 import { removeItems } from '@/features/parts/items';
 import { undoLast } from '@/features/parts/undo';
 import { openContextMenu } from '@/ui/Menu';
@@ -6,7 +7,6 @@ import { duplicate, move } from './actions';
 import type { Chosen } from './chosen';
 import { copyItems, paste } from './clipboard';
 import { duplicateDrafts, removeDrafts } from './drafts';
-import { duplicateExamples, moveExamples, removeExamples } from './examples';
 import { type Nodes, type RootOrder, type Row, shiftSpot } from './rows';
 import { select, setOpen, useTreeView } from './view';
 

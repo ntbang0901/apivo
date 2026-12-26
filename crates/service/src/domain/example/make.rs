@@ -1,8 +1,9 @@
+use s1post_inspect::json;
 use s1post_runner::{MASK, Redactor};
 use s1post_store::{
     ExampleDoc, ExampleRequest, ExampleResponse, Field, RequestDoc, Workspace, new_id,
 };
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Serialize, de::IgnoredAny};
 use ts_rs::TS;
 
 use super::{Content, content_type, to_base64};
@@ -117,7 +118,7 @@ pub(super) async fn make(ctx: Ctx, params: MakeExample) -> Result<MadeExample, A
                 masked += masks(&hidden).saturating_sub(masks(&text));
                 response.body = match is_cut {
                     true => hidden[..hidden.floor_char_boundary(HEAD)].to_owned(),
-                    false => hidden,
+                    false => readable(hidden),
                 };
             }
             Content::Bytes(_) if is_cut => {}
@@ -198,6 +199,16 @@ fn request(hider: &Hider, doc: &RequestDoc) -> Result<(ExampleRequest, usize), A
     };
     let masked = count(&hidden)?.saturating_sub(count(&own)?);
     Ok((hidden, masked))
+}
+
+/// Server thường viết JSON liền một dòng. Trong file thì trải ra để đọc được, và để Git chỉ ra đúng dòng
+/// đổi.
+fn readable(text: String) -> String {
+    let is_json = || serde_json::from_str::<IgnoredAny>(&text).is_ok();
+    if text.len() > HEAD || text.trim().contains('\n') || !is_json() {
+        return text;
+    }
+    json::pretty(&text, "  ").unwrap_or(text)
 }
 
 fn masks(text: &str) -> usize {

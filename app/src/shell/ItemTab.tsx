@@ -30,8 +30,7 @@ export function ItemTab({ tab: { id } }: { tab: TabData }) {
   const Editor = editorFor(open.doc.kind);
   return (
     <div className={styles.item}>
-      {open.outside === 'changed' && <Changed id={id} />}
-      {open.outside === 'removed' && <Removed id={id} />}
+      <OutsideNotice id={id} />
       {Editor && (
         <ItemContext value={id}>
           <Editor id={id} />
@@ -62,6 +61,13 @@ export function ItemLabel({ tab }: { tab: TabData }) {
       {place && <span className={styles.place}>{place}</span>}
     </>
   );
+}
+
+/** File đã đổi hay mất ở ngoài app trong lúc còn chữ chưa lưu ở đây. */
+export function OutsideNotice({ id }: { id: string }) {
+  const outside = useDocs(({ docs }) => docs[id]?.outside);
+  if (outside === 'changed') return <Changed id={id} />;
+  return outside === 'removed' ? <Removed id={id} /> : null;
 }
 
 function Changed({ id }: { id: string }) {

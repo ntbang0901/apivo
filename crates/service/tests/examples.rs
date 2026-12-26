@@ -96,6 +96,8 @@ async fn an_example_keeps_variables_and_loses_every_secret() {
     assert_eq!(example["request"]["headers"][1]["value"], "****");
     let body: Value = serde_json::from_str(example["response"]["body"].as_str().unwrap()).unwrap();
     assert_eq!(body["ten"], "An 🐸");
+    let text = example["response"]["body"].as_str().unwrap();
+    assert!(text.starts_with("{\n  \"access_token\""), "{text}");
     assert_eq!(body["access_token"], "****");
     assert_eq!(body["phien"], "****");
     assert!(

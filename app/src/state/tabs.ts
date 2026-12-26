@@ -10,6 +10,7 @@ import { forgetClosed, isAlive, lastClosed, rememberClosed } from './closedTabs'
 import { docOf, forgetDoc, newRequest, openDoc, useDocs } from './docs';
 import { hasUnsaved, isDraft, isUntouched } from './drafts';
 import { onEngine } from './events';
+import { EXAMPLE, itemOf, openOf, openOwner } from './examples';
 import { recall, remember } from './memory';
 import { useSends } from './send';
 
@@ -139,7 +140,7 @@ export function openTab(
   }
   if (beside) handle.restoreTabset();
   const old = preview
-    ? set?.tabs.find(({ data }) => data.preview && !hasUnsaved(docOf(data.id)))
+    ? set?.tabs.find(({ data }) => data.preview && !hasUnsaved(openOf(data)))
     : null;
   const place = old && set ? { index: set.tabs.indexOf(old) } : after ? placeAfter(after) : {};
   const target = beside && set ? { target: { tabsetId: set.id, region: 'right' as const } } : place;
@@ -177,6 +178,12 @@ export function activeItem(): string | null {
   return active?.type === 'item' ? active.id : null;
 }
 
+/** ID của phần tử mà tab hiện tại đang sửa, kể cả khi tab chỉ hiện một ví dụ của nó. */
+export function editedItem(): string | null {
+  const { active } = useTabs.getState();
+  return active && itemOf(active);
+}
+
 export const tabsetOf = (tab: TabData): Tabset | undefined =>
   tabsets((handle?.getModel() ?? useTabs.getState().model).root).find(({ tabs }) =>
     tabs.some(({ id }) => id === tabKey(tab)),
@@ -206,6 +213,12 @@ export function openItem(id: string, options?: OpenOptions): void {
   openTab({ type: 'item', id }, options);
 }
 
+/** Mở một ví dụ của request để xem và sửa. */
+export function openExample(id: string, options?: OpenOptions): void {
+  void openOwner(id);
+  openTab({ type: EXAMPLE, id }, options);
+}
+
 export function openNewRequest(
   request?: Partial<RequestDoc>,
   parent: string | null = null,
@@ -232,13 +245,21 @@ export function discardTab(id: string): void {
 }
 
 /** Bỏ nội dung đã đọc cho một tab vừa đóng. `false` khi không còn gì để mở lại. */
-function letGo({ type, id }: TabData, keepUnsaved = false): boolean {
-  const open = type === 'item' ? docOf(id) : undefined;
-  if (!open) return true;
+function letGo(tab: TabData, keepUnsaved = false): boolean {
+  const open = openOf(tab);
+  if (!open || isElsewhere(tab)) return true;
   // Request chưa có chỗ trong cây thì vẫn nằm trong Nháp, trừ khi chưa ai gõ gì.
   const isKept = isDraft(open) ? !isUntouched(open) : keepUnsaved && hasUnsaved(open);
-  if (!isKept) forgetDoc(id);
+  if (!isKept) forgetDoc(open.id);
   return isKept || !isDraft(open);
+}
+
+/** Còn tab khác đang sửa cùng phần tử, ví dụ request và một ví dụ của nó. */
+export function isElsewhere(tab: TabData, except: TabData[] = [tab]): boolean {
+  const item = itemOf(tab);
+  const gone = new Set(except.map(tabKey));
+  const others = allTabs(handle?.getModel()).filter((other) => !gone.has(tabKey(other)));
+  return item !== null && others.some((other) => itemOf(other) === item);
 }
 
 /** Mở lại tab đã đóng, mặc định là tab vừa đóng sau cùng. */
@@ -246,6 +267,7 @@ export function reopenClosedTab(tab = lastClosed()): void {
   if (!tab) return;
   forgetClosed(tab);
   if (tab.type === 'item') void openDoc(tab.id);
+  if (tab.type === EXAMPLE) void openOwner(tab.id);
   openTab(tab);
 }
 
@@ -335,7 +357,8 @@ export function selectAt(index: number): void {
 
 onEngine('itemsChanged', ({ removed }) => {
   for (const tab of allTabs()) {
-    if (tab.type === 'item' && removed.includes(tab.id) && !docOf(tab.id)?.dirty) {
+    const item = itemOf(tab);
+    if (item && removed.includes(item) && !docOf(item)?.dirty) {
       handle?.closeTab(tabKey(tab));
     }
   }
@@ -345,8 +368,9 @@ onEngine('itemsChanged', ({ removed }) => {
 useDocs.subscribe(({ docs }, { docs: before }) => {
   for (const tab of allTabs()) {
     if (!tab.preview) continue;
-    const now = docs[tab.id];
-    const old = before[tab.id];
+    const item = itemOf(tab) ?? tab.id;
+    const now = docs[item];
+    const old = before[item];
     // Nháp lúc nào cũng khác file, vì nó chưa có file: chỉ tính là sửa khi chữ vừa đổi.
     if (hasUnsaved(now) || (isDraft(now) && old && old.doc !== now.doc)) keepTab(tab);
   }

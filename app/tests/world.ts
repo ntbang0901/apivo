@@ -116,7 +116,12 @@ function nodeFor({ id, doc, parent }: Item): TreeNode {
     tags: 'tags' in doc ? doc.tags : [],
     status: doc.kind === 'collection' ? doc.status : null,
     color: doc.kind === 'environment' ? doc.color : null,
-    examples: [],
+    examples: (request?.examples ?? []).map(({ id, name, response, baseline }) => ({
+      id,
+      name,
+      status: response.status,
+      baseline,
+    })),
     problem: null,
   };
 }

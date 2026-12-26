@@ -3,7 +3,7 @@ import type { Row } from './rows';
 /** Những dòng mà một việc sẽ làm trên đó: cùng loại với dòng được chỉ, theo thứ tự đang thấy. */
 export interface Chosen {
   type: Row['type'];
-  /** ID của phần tử, của nháp, hoặc của mẫu. */
+  /** ID của phần tử, của nháp, hoặc của ví dụ. */
   ids: string[];
   /** Dòng được chỉ. */
   row: Row;

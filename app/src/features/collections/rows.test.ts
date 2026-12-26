@@ -103,6 +103,14 @@ describe('nhóm Nháp', () => {
     expect(show(rowsOf())).toEqual(['shop', 'blog']);
   });
 
+  it('nháp có ví dụ cũng mở ra được', () => {
+    const [draft] = drafts;
+    const examples = [{ id: 'v', name: 'Còn hàng', status: 200, baseline: true }];
+    const list = draft ? [{ ...draft, examples }] : [];
+    const rows = rowsOf({ drafts: list, isOpen: (id) => id === DRAFTS || id === 'd1' });
+    expect(show(rows).slice(0, 3)).toEqual(['Nháp', '  /books', '    Còn hàng']);
+  });
+
   it('lọc cả nháp', () => {
     expect(show(rowsOf({ drafts, filter: { query: 'books' } }))).toEqual(['Nháp', '  /books']);
     expect(show(rowsOf({ drafts, filter: { methods: ['GET'] } }))).not.toContain('Nháp');

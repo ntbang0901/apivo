@@ -10,7 +10,7 @@ export const DRAFTS = 'drafts';
 export interface Row {
   type: 'item' | 'example' | 'empty' | 'drafts' | 'draft';
   key: string;
-  /** Phần tử của dòng này, hoặc phần tử chứa nó khi dòng là mẫu hay lời nhắc. */
+  /** Phần tử của dòng này, hoặc phần tử chứa nó khi dòng là ví dụ hay lời nhắc. */
   node: TreeNode;
   example: ExampleNode | null;
   depth: number;
@@ -131,7 +131,14 @@ export function visibleRows(source: Source): Row[] {
     const inside: Row[] = [];
     if (open) {
       for (const draft of found) {
-        push({ type: 'draft', node: draft, example: null, depth: 1, open: null }, inside);
+        const isOpened = draft.examples.length ? isOpen(draft.id) : null;
+        push({ type: 'draft', node: draft, example: null, depth: 1, open: isOpened }, inside);
+        if (!isOpened) continue;
+        const examples: Row[] = [];
+        for (const example of draft.examples) {
+          push({ type: 'example', node: draft, example, depth: 2, open: null }, examples);
+        }
+        number(examples);
       }
     }
     number(inside);

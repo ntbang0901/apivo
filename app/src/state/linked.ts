@@ -4,7 +4,7 @@ import { docOf, editDoc, type OpenDoc, openDoc, rewrite, useDocs } from './docs'
 import { addOwn, dropOwn, partsBetween, withParts } from './requestParts';
 import { nodeOf, useTree } from './tree';
 
-/** Đặt tên khác hay lưu thêm mẫu cho bản này là chuyện của riêng nó, nên không cần hỏi. */
+/** Đặt tên khác hay lưu thêm ví dụ cho bản này là chuyện của riêng nó, nên không cần hỏi. */
 const NEVER_ASKED: LinkPart[] = ['name', 'examples'];
 
 const linkOf = (open: OpenDoc | undefined): LinkDoc | null =>

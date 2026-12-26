@@ -2,8 +2,9 @@ import { useVirtualizer } from '@tanstack/react-virtual';
 import { type MouseEvent, useCallback, useEffect, useMemo, useRef } from 'react';
 import { t } from '@/i18n';
 import { useDrafts, useUnsaved } from '@/state/drafts';
+import { EXAMPLE } from '@/state/examples';
 import { useSettings } from '@/state/settings';
-import { openItem, useTabs } from '@/state/tabs';
+import { openExample, openItem, useTabs } from '@/state/tabs';
 import { useTree } from '@/state/tree';
 import { ContextMenu, type MenuEntry } from '@/ui/Menu';
 import { addRequest } from './actions';
@@ -20,11 +21,15 @@ import { select, setOpen, useOpenItems, useRoots, useTreeView } from './view';
 const ROW = 28;
 
 function activate(row: Row, preview: boolean): void {
-  const { type, node, open } = row;
+  const { type, node, example, open } = row;
   if (type === 'empty') return void addRequest(node.id);
   const isGroup = type === 'drafts' || (type === 'item' && node.kind !== 'request');
   if (type === 'drafts' || (isGroup && preview)) setOpen([node.id], !open);
-  else openItem(node.id, { preview: preview && useSettings.getState().previewTabs });
+  else {
+    const options = { preview: preview && useSettings.getState().previewTabs };
+    if (example) openExample(example.id, options);
+    else openItem(node.id, options);
+  }
 }
 
 export function Tree() {
@@ -34,7 +39,7 @@ export function Tree() {
   const unsaved = useUnsaved();
   const { filter, selected, cursor, renaming } = useTreeView();
   const open = useOpenItems();
-  const active = useTabs(({ active }) => (active?.type === 'item' ? active.id : null));
+  const active = useTabs((state) => state.active);
   const { starred } = order;
   const rows = useMemo(
     () =>
@@ -135,14 +140,17 @@ export function Tree() {
           {list.getVirtualItems().map(({ index, key, start }) => {
             const row = rows[index];
             if (!row) return null;
-            const isOwn = row.type === 'item' || row.type === 'draft';
+            const isActive = row.example
+              ? active?.type === EXAMPLE && active.id === row.example.id
+              : active?.type === 'item' && active.id === row.node.id;
+            const isOwn = row.type !== 'empty' && row.type !== 'drafts';
             return (
               <TreeRow
                 key={key}
                 row={row}
                 top={start}
                 selected={selected.includes(row.key)}
-                current={isOwn && row.node.id === active}
+                current={isOwn && isActive}
                 renaming={renaming === row.key}
                 unsaved={row.type === 'item' && unsaved.has(row.node.id)}
                 starred={row.type === 'item' && starred.has(row.node.id)}

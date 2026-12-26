@@ -1,28 +1,41 @@
 import { t } from '@/i18n';
-import { docOf } from '@/state/docs';
 import { hasUnsaved, shownName } from '@/state/drafts';
+import { itemOf, openOf } from '@/state/examples';
 import { useSettings } from '@/state/settings';
-import { removeTab, reopenClosedTab, type TabData } from '@/state/tabs';
+import { isElsewhere, removeTab, reopenClosedTab, type TabData } from '@/state/tabs';
 import { Button } from '@/ui/Button';
 import { Dialog } from '@/ui/Dialog';
 import { openDialog } from '@/ui/dialogs';
 import { toast } from '@/ui/toast';
 import { save } from './saving';
 
-const unsavedName = ({ type, id }: TabData) => {
-  const open = type === 'item' ? docOf(id) : undefined;
-  return open && hasUnsaved(open) ? shownName(open) : null;
+/**
+ * Những phần tử sẽ mất chữ chưa lưu khi đóng các tab này. Còn tab khác đang sửa cùng phần tử thì chữ đó
+ * vẫn còn.
+ */
+function endangered(tabs: TabData[]): TabData[] {
+  const found = new Map<string, TabData>();
+  for (const tab of tabs) {
+    const open = openOf(tab);
+    if (open && hasUnsaved(open) && !isElsewhere(tab, tabs)) found.set(open.id, tab);
+  }
+  return [...found.values()];
+}
+
+const nameIn = (tab: TabData): string => {
+  const open = openOf(tab);
+  return open ? shownName(open) : '';
 };
 
 /** Đóng tab, hỏi trước nếu có thay đổi chưa lưu. `false` khi người dùng đổi ý. */
 export async function closeTabs(tabs: TabData[]): Promise<boolean> {
-  const unsaved = tabs.filter((tab) => unsavedName(tab) !== null);
+  const unsaved = endangered(tabs);
   if (unsaved.length && useSettings.getState().confirmClose) {
-    const names = unsaved.map((tab) => unsavedName(tab) ?? '');
+    const names = unsaved.map(nameIn);
     const answer = await openDialog<Answer>((close) => <Unsaved names={names} close={close} />);
     if (!answer) return false;
     if (answer === 'save') {
-      for (const { id } of unsaved) if (!(await save(id))) return false;
+      for (const tab of unsaved) if (!(await save(itemOf(tab) ?? ''))) return false;
     }
   }
   const keeps = !useSettings.getState().confirmClose;

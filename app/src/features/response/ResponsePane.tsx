@@ -23,7 +23,7 @@ export function ResponsePane({ id }: { id: string }) {
     return (
       <div className={styles.pane}>
         <Notices id={id} />
-        <Nothing isSending={isSending} />
+        <Nothing id={id} isSending={isSending} />
       </div>
     );
   }
@@ -78,11 +78,17 @@ function Notices({ id }: { id: string }) {
   ));
 }
 
-function Nothing({ isSending }: { isSending: boolean }) {
+function Nothing({ id, isSending }: { id: string; isSending: boolean }) {
   const keys = useShortcut('request.send');
   if (isSending) return <EmptyState title={t('Đang chờ server trả lời…')} />;
   return (
-    <EmptyState icon={SendHorizontal} title={t('Response sẽ hiện ở đây')}>
+    <EmptyState
+      icon={SendHorizontal}
+      title={t('Response sẽ hiện ở đây')}
+      actions={contributions('emptyResponses').map(({ id: offer, component: Offer }) => (
+        <Offer key={offer} id={id} />
+      ))}
+    >
       {keys && (
         <>
           {t('Bấm Gửi, hoặc')} <Kbd keys={keys} />

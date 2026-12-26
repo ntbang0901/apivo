@@ -1,0 +1,56 @@
+import { BookmarkPlus, Flag, FlagOff, FlaskConical } from 'lucide-react';
+import type { SendReport, TreeNode } from '@/engine/api';
+import { t } from '@/i18n';
+import { docOf } from '@/state/docs';
+import { examplesIn } from '@/state/examples';
+import { nodeOf } from '@/state/tree';
+import type { MenuEntry } from '@/ui/Menu';
+import { setBaseline } from '../parts/examples';
+import { saveAsExample } from './save';
+import { shownExample } from './show';
+import { createExample, tryExample } from './work';
+
+/** Menu của request trong cây. */
+export function requestEntries(nodes: TreeNode[]): MenuEntry[] {
+  const [node] = nodes;
+  if (nodes.length !== 1 || node?.kind !== 'request') return [];
+  return [
+    {
+      label: t('Thêm ví dụ trống'),
+      icon: BookmarkPlus,
+      onSelect: () => void createExample(node.id),
+    },
+  ];
+}
+
+/** Menu của khung response. */
+export function responseEntries(id: string, { response }: SendReport): MenuEntry[] {
+  if (!response || shownExample(id)) return [];
+  return [
+    {
+      label: t('Lưu làm ví dụ'),
+      icon: BookmarkPlus,
+      onSelect: () => void saveAsExample(id),
+    },
+  ];
+}
+
+/** Menu của ví dụ, trong cây và trong tab của nó. */
+export function exampleEntries(request: string, ids: string[]): MenuEntry[] {
+  const [id] = ids;
+  if (ids.length !== 1 || !id) return [];
+  const known = [...examplesIn(docOf(request)), ...(nodeOf(request)?.examples ?? [])];
+  const isBaseline = known.find((one) => one.id === id)?.baseline ?? false;
+  return [
+    {
+      label: t('Dùng thử'),
+      icon: FlaskConical,
+      onSelect: () => void tryExample(request, id),
+    },
+    {
+      label: isBaseline ? t('Bỏ mốc') : t('Đặt làm mốc'),
+      icon: isBaseline ? FlagOff : Flag,
+      onSelect: () => void setBaseline(request, id, !isBaseline),
+    },
+  ];
+}

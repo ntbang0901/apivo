@@ -1,4 +1,5 @@
 import { docOf } from './docs';
+import { EXAMPLE, ownerOf } from './examples';
 import { recall, remember, useMemory } from './memory';
 import type { TabData } from './tabs';
 import { nodeOf } from './tree';
@@ -10,8 +11,10 @@ const NONE: TabData[] = [];
 const same = (a: TabData, b: TabData) => a.type === b.type && a.id === b.id;
 
 /** Thứ nằm trong tab vẫn còn mở được. */
-export const isAlive = ({ type, id }: TabData) =>
-  type !== 'item' || Boolean(nodeOf(id) || docOf(id));
+export const isAlive = ({ type, id }: TabData): boolean => {
+  if (type === EXAMPLE) return ownerOf(id) !== null;
+  return type !== 'item' || Boolean(nodeOf(id) || docOf(id));
+};
 
 export function rememberClosed({ preview: _, ...tab }: TabData): void {
   const list = [tab, ...recall(KEY, NONE).filter((other) => !same(other, tab))];

@@ -2,6 +2,7 @@ import clsx from 'clsx';
 import { Pin, X } from 'lucide-react';
 import { t } from '@/i18n';
 import { useDocs } from '@/state/docs';
+import { itemOf } from '@/state/examples';
 import type { TabData } from '@/state/tabs';
 import styles from './TabRow.module.css';
 import { labelOf, tabName, tabPlace } from './tabNames';
@@ -18,7 +19,7 @@ interface Props {
 
 /** Một tab trong danh sách dọc: tên, chỗ nằm, và dấu chưa lưu. */
 export function TabRow({ id, tab, current, onPoint, onChoose, onClose }: Props) {
-  const dirty = useDocs(({ docs }) => tab.type === 'item' && Boolean(docs[tab.id]?.dirty));
+  const dirty = useDocs(({ docs }) => Boolean(docs[itemOf(tab) ?? '']?.dirty));
   const Label = labelOf(tab);
   return (
     <div className={clsx(styles.row, current && styles.current)} onPointerMove={onPoint}>

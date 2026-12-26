@@ -8,7 +8,7 @@ import { nameOf, nodeOf } from '@/state/tree';
 import { copyText } from '@/ui/copy';
 import { revealItem } from './view';
 
-/** Chép link mở thẳng tới phần tử, hoặc tới một mẫu bên trong nó. */
+/** Chép link mở thẳng tới phần tử, hoặc tới một ví dụ bên trong nó. */
 export async function copyLink(item: string, example?: string): Promise<void> {
   const link = linkTo(item, example);
   if (link) await copyText(link, t('Đã sao chép link'));

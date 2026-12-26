@@ -1,9 +1,9 @@
 import { type DragEvent, useRef, useState } from 'react';
+import { moveExamples } from '@/features/parts/examples';
 import { HISTORY_DRAG, saveSends } from '@/features/parts/history';
 import { copyInto, move } from './actions';
 import type { Chosen } from './chosen';
 import { placeDrafts } from './drafts';
-import { moveExamples } from './examples';
 import { type DropSide, dropSpot, type Nodes, type RootOrder, type Row } from './rows';
 import { select, setOpen } from './view';
 
