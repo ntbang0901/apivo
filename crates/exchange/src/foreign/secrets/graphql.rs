@@ -2,11 +2,8 @@
 
 use std::ops::Range;
 
-use super::{
-    variable_name,
-    vault::{Vault, worth_hiding},
-};
-use crate::looks_secret;
+use super::address::worth_masking;
+use super::{variable_name, vault::Vault};
 
 pub(super) fn hide(query: &mut String, vault: &mut Vault) {
     let found = tokens(query);
@@ -29,7 +26,7 @@ pub(super) fn hide(query: &mut String, vault: &mut Vault) {
             _ => "",
         };
         let value = &literal[1..literal.len() - 1];
-        if !looks_secret(name, "") || !worth_hiding(name, value) {
+        if !worth_masking(name, value) {
             continue;
         }
         if let Some(new) = vault.keep(value, &variable_name(name)) {

@@ -15,7 +15,7 @@ use serde_json::Value;
 use crate::{Bundle, Unreadable, looks_secret, text::decode};
 
 pub(crate) use braces::rewrite;
-pub(crate) use secrets::hide_secrets;
+pub(crate) use secrets::{hide_secrets, mask_address};
 pub(crate) use walk::{each_doc, each_script, each_text};
 
 /// Dấu nối các cấp trong `Note::place`.

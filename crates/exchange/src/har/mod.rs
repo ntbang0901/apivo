@@ -139,11 +139,14 @@ fn gather(log: &Value, options: &Chosen, bundle: &mut Bundle) -> Vec<(String, Ve
             true => {
                 let id = field_of(raw, "pageref");
                 let title = pages.iter().find(|(known, _)| *known == id);
-                match title.map(|(_, title)| title.as_str()) {
+                let mut title = match title.map(|(_, title)| title.as_str()) {
                     Some("") | None if id.is_empty() => "Ngoài trang".to_owned(),
                     Some("") | None => id,
                     Some(title) => title.to_owned(),
-                }
+                };
+                // Trình duyệt lấy địa chỉ trang làm tên trang, mà tên folder thành tên file.
+                foreign::mask_address(&mut title);
+                title
             }
             false => entry::host(&url),
         };

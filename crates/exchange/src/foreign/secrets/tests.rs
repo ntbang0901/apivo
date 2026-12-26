@@ -90,3 +90,27 @@ fn a_common_word_used_as_a_password_does_not_rewrite_the_code() {
     );
     assert!(!script.contains("della"), "{script}");
 }
+
+/// Giá trị có chữ như `secret`, `pass` vẫn là mật khẩu thật khi nó đứng dưới tên của một mật khẩu.
+#[test]
+fn a_password_made_of_secret_sounding_words_is_still_hidden() {
+    let file = r#"### XML
+POST https://api.test/soap
+Content-Type: text/xml
+
+<a><password>rat-secret-pass</password><apiKey>khoa-token-cua-toi</apiKey></a>
+
+### Script
+< {%
+  const password = "my-secret-pass";
+  const tokenKey = "access_token";
+%}
+GET https://api.test/js
+"#;
+    let bundle = read("tu-khoa.http", file.as_bytes()).unwrap();
+    let written = written(&bundle);
+    for secret in ["rat-secret-pass", "my-secret-pass", "khoa-token-cua-toi"] {
+        assert!(!written.contains(secret), "{secret}: {written}");
+    }
+    assert!(written.contains("access_token"), "{written}");
+}

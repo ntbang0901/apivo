@@ -173,3 +173,92 @@ fn a_file_without_entries_says_why() {
     let error = crate::testing::read("a.har", b"{\n  \"log\": {").unwrap_err();
     assert_eq!(error.at.map(|(line, _)| line), Some(2));
 }
+
+/// Response được giữ làm ví dụ cũng nằm trong file, mà token hay về dưới dạng form, XML hay địa chỉ
+/// chuyển hướng chứ không chỉ JSON.
+#[test]
+fn saved_responses_hide_secrets_whatever_shape_they_come_in() {
+    let entry = |path: &str, mime: &str, body: &str, location: &str| {
+        json!({
+            "request": {"method": "GET", "url": format!("https://shop.test{path}"), "headers": []},
+            "response": {
+                "status": 200,
+                "statusText": "OK",
+                "headers": [
+                    {"name": "Content-Type", "value": mime},
+                    {"name": "Location", "value": location},
+                ],
+                "content": {"mimeType": mime, "text": body},
+            },
+        })
+    };
+    let har = json!({"log": {"version": "1.2", "entries": [
+        entry(
+            "/form",
+            "application/x-www-form-urlencoded",
+            "access_token=gia-tri-form-81&scope=repo+user&token_type=bearer",
+            "https://shop.test/cb?state=ok&access_token=gia-tri-cau-hoi-82",
+        ),
+        entry(
+            "/xml",
+            "text/xml",
+            "<r a=\"1\"><token>gia-tri-xml-83</token><ten>Lan &amp; Ân</ten></r>",
+            "/done#id_token=gia-tri-neo-84&expires_in=3600",
+        ),
+    ]}});
+    let bundle = read_with(&har.to_string(), json!({}));
+    let written = written(&bundle);
+    for secret in [
+        "gia-tri-form-81",
+        "gia-tri-cau-hoi-82",
+        "gia-tri-xml-83",
+        "gia-tri-neo-84",
+    ] {
+        assert!(!written.contains(secret), "{secret}: {written}");
+    }
+    let form = &request(&bundle, "/form").examples[0].response;
+    assert_eq!(
+        form.body,
+        "access_token=[đã giấu]&scope=repo+user&token_type=bearer"
+    );
+    assert_eq!(
+        form.headers[1].value.as_deref(),
+        Some("https://shop.test/cb?state=ok&access_token=[đã giấu]")
+    );
+    let xml = &request(&bundle, "/xml").examples[0].response;
+    assert_eq!(
+        xml.body,
+        "<r a=\"1\"><token>[đã giấu]</token><ten>Lan &amp; Ân</ten></r>"
+    );
+    assert_eq!(collection_variables(&bundle), Vec::<String>::new());
+}
+
+#[test]
+fn addresses_in_page_titles_and_headers_do_not_carry_tokens_into_files() {
+    let har = json!({"log": {
+        "version": "1.2",
+        "pages": [{"id": "p1", "title": "https://shop.test/reset?token=gia-tri-trang-85&lang=vi"}],
+        "entries": [{
+            "pageref": "p1",
+            "request": {"method": "GET", "url": "https://shop.test/api/me", "headers": [
+                {"name": "X-Callback", "value": "https://shop.test/cb?access_token=gia-tri-referer-86"},
+            ]},
+        }, {
+            "pageref": "p1",
+            "request": {"method": "GET", "url": "https://shop.test/api/you", "headers": []},
+        }, {
+            "request": {"method": "GET", "url": "https://shop.test/api/it", "headers": []},
+        }],
+    }});
+    let bundle = read_with(&har.to_string(), json!({"groupBy": "page"}));
+    let written = written(&bundle);
+    for secret in ["gia-tri-trang-85", "gia-tri-referer-86"] {
+        assert!(!written.contains(secret), "{secret}: {written}");
+    }
+    let callback = &request(&bundle, "/api/me").headers[0];
+    assert_eq!(
+        callback.value.as_deref(),
+        Some("https://shop.test/cb?access_token={{access_token}}")
+    );
+    assert!(places(&bundle).iter().any(|one| one.contains("lang=vi")));
+}

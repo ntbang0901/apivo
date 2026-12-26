@@ -3,15 +3,12 @@
 
 use std::ops::Range;
 
-use super::{
-    variable_name,
-    vault::{Vault, worth_hiding},
-};
-use crate::looks_secret;
+use super::address::worth_masking;
 
 type Changes = Vec<(Range<usize>, String)>;
+type Change<'a> = &'a mut dyn FnMut(&str, &str) -> Option<String>;
 
-pub(super) fn hide(text: &mut String, vault: &mut Vault) {
+pub(super) fn hide(text: &mut String, change: Change) {
     if !text.trim_start().starts_with('<') {
         return;
     }
@@ -38,12 +35,12 @@ pub(super) fn hide(text: &mut String, vault: &mut Vault) {
         for (name, value) in attributes(&tag[name_end..]) {
             let start = open + 1 + name_end;
             let value = start + value.start..start + value.end;
-            keep(text, local(name), value, vault, &mut changes);
+            keep(text, local(name), value, change, &mut changes);
         }
         if !tag.ends_with('/')
             && let Some(content) = leaf(text, close + 1, &tag[..name_end])
         {
-            keep(text, local(&tag[..name_end]), content, vault, &mut changes);
+            keep(text, local(&tag[..name_end]), content, change, &mut changes);
         }
     }
     for (range, new) in changes.into_iter().rev() {
@@ -51,13 +48,13 @@ pub(super) fn hide(text: &mut String, vault: &mut Vault) {
     }
 }
 
-fn keep(text: &str, name: &str, at: Range<usize>, vault: &mut Vault, changes: &mut Changes) {
+fn keep(text: &str, name: &str, at: Range<usize>, change: Change, changes: &mut Changes) {
     let raw = &text[at.clone()];
     let value = raw.trim();
-    if !looks_secret(name, "") || !worth_hiding(name, value) {
+    if !worth_masking(name, value) {
         return;
     }
-    if let Some(new) = vault.keep(value, &variable_name(name)) {
+    if let Some(new) = change(name, value) {
         let start = at.start + raw.len() - raw.trim_start().len();
         changes.push((start..start + value.len(), new));
     }

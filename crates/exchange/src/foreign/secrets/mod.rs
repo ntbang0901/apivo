@@ -1,6 +1,7 @@
 //! File của workspace có thể lên Git, còn traffic bắt được hay lệnh viết tay thì hay mang token thật.
 //! Giá trị bí mật chuyển thành biến bí mật của collection, chỗ cũ chỉ còn tên biến.
 
+mod address;
 mod graphql;
 mod json;
 mod script;
@@ -161,8 +162,15 @@ fn body_text(body: &mut BodyDoc, vault: &mut Vault) {
     if body.kind == BodyKind::GraphQl {
         graphql::hide(&mut body.query, vault);
     } else if body.kind != BodyKind::Json {
-        xml::hide(&mut body.text, vault);
+        xml::hide(&mut body.text, &mut |name, value| {
+            vault.keep(value, &variable_name(name))
+        });
     }
+}
+
+/// Che token trong một địa chỉ dùng làm tên, chỗ không đặt biến được.
+pub(crate) fn mask_address(text: &mut String) {
+    address::hide(text, &mut |_, _| Some(HIDDEN.to_owned()));
 }
 
 /// Response là tài liệu để xem lại, nên bí mật trong đó chỉ cần che, không cần thành biến.
@@ -177,11 +185,15 @@ fn scrub_example(example: &mut ExampleDoc, vault: &Vault) {
                 *value = HIDDEN.to_owned();
             }
             vault.scrub(value);
+            mask_address(value);
         }
     }
     if !response.base64 {
+        let hidden = &mut |_: &str, _: &str| Some(HIDDEN.to_owned());
         vault.scrub(&mut response.body);
-        json::hide(&mut response.body, &mut |_, _| Some(HIDDEN.to_owned()));
+        json::hide(&mut response.body, hidden);
+        xml::hide(&mut response.body, hidden);
+        address::hide(&mut response.body, hidden);
     }
     if let Some(sent) = &mut example.request {
         vault.scrub(&mut sent.url);
@@ -231,6 +243,12 @@ fn headers(headers: &mut [Field], vault: &mut Vault) {
         let Some(value) = &mut header.value else {
             continue;
         };
+        // `Referer` và header tương tự chép lại địa chỉ, kèm token trong đó.
+        if value.contains("://") {
+            address::hide(value, &mut |name, secret| {
+                vault.keep(secret, &variable_name(name))
+            });
+        }
         // Header tự đặt tên như `token` cũng mang khóa thật.
         let named = secret_header(&header.name).map(str::to_owned);
         let Some(name) = named

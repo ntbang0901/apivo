@@ -1,5 +1,6 @@
 use std::collections::BTreeSet;
 
+use super::address::is_password;
 use crate::looks_secret;
 
 /// Ngắn hơn mức này thì một giá trị dễ trùng với chữ bình thường, nên chỉ thay đúng ô chứa nó.
@@ -91,13 +92,14 @@ impl Vault {
 /// Giá trị viết sẵn đứng cạnh một tên nghe như bí mật có đáng giấu không. Mật khẩu thì ngắn vẫn là mật
 /// khẩu; còn `token_type: "Bearer"` thì không phải bí mật.
 pub(super) fn worth_hiding(name: &str, value: &str) -> bool {
-    let is_password = ["pass", "pwd"]
-        .iter()
-        .any(|word| name.to_ascii_lowercase().contains(word));
+    let is_password = is_password(name);
+    // `tokenKey = "access_token"` ghi tên của một chỗ chứa, không phải giá trị. Dưới tên của mật khẩu
+    // thì `my-secret-pass` vẫn là mật khẩu.
+    let names_a_slot =
+        !is_password && looks_secret(value, "") && !value.contains(|c: char| c.is_ascii_digit());
     !value.is_empty()
         && !value.contains("{{")
         && (value.len() >= DISTINCT || is_password && value.len() >= 4)
-        // `tokenKey = "access_token"` ghi tên của một chỗ chứa, không phải giá trị.
-        && !looks_secret(value, "")
+        && !names_a_slot
         && !value.eq_ignore_ascii_case(name)
 }

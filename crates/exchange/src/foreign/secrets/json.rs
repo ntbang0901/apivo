@@ -4,7 +4,7 @@ use std::collections::HashMap;
 
 use serde_json::Value;
 
-use crate::looks_secret;
+use super::address::worth_masking;
 
 /// Thay giá trị của mọi khóa có tên giống bí mật.
 pub(super) fn hide(text: &mut String, change: &mut dyn FnMut(&str, &str) -> Option<String>) {
@@ -13,13 +13,7 @@ pub(super) fn hide(text: &mut String, change: &mut dyn FnMut(&str, &str) -> Opti
     };
     let mut changes = HashMap::new();
     for (key, secret) in strings(&value) {
-        // `token_type: "Bearer"` có chữ `token` trong tên mà không phải bí mật. Mật khẩu thì ngắn vẫn là
-        // mật khẩu.
-        let is_password = ["pass", "pwd"]
-            .iter()
-            .any(|word| key.to_ascii_lowercase().contains(word));
-        let too_short = secret.len() < 8 && !is_password;
-        if !looks_secret(key, "") || secret.is_empty() || too_short || secret.contains("{{") {
+        if !worth_masking(key, secret) {
             continue;
         }
         if let Some(new) = change(key, secret) {
