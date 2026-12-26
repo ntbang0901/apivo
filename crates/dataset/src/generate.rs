@@ -1,6 +1,9 @@
 //! Sinh dữ liệu giả từ một khuôn cho mỗi cột.
 
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::{
+    collections::HashSet,
+    sync::atomic::{AtomicBool, Ordering},
+};
 
 use s1post_dynamic::{Dice, generate_with};
 use serde::{Deserialize, Serialize};
@@ -63,6 +66,11 @@ pub fn generate(
 ) -> Result<(), Trouble> {
     if columns.is_empty() || columns.iter().any(|column| column.name.trim().is_empty()) {
         return Err(Trouble::file("mỗi cột phải có tên, và cần ít nhất một cột"));
+    }
+    let mut names = HashSet::new();
+    let twice = |column: &&Generated| !names.insert(column.name.trim().to_lowercase());
+    if let Some(column) = columns.iter().find(twice) {
+        return Err(Trouble::file(format!("có hai cột cùng tên {}", column.name.trim())));
     }
     if rows > MOST_GENERATED {
         return Err(Trouble::file("sinh được tối đa 1.000.000 dòng một lần"));

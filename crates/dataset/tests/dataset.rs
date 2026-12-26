@@ -372,6 +372,8 @@ fn the_same_seed_makes_the_same_data() {
     assert!(first.contains(r#""ma":"KH-20""#), "{first}");
     let trouble = made(&[column("a", "{{token}}")], 0).unwrap_err();
     assert!(trouble.message.contains("{{token}}"), "{trouble}");
+    let trouble = made(&[column("Tên", "a"), column(" tên", "b")], 0).unwrap_err();
+    assert_eq!(trouble.message, "có hai cột cùng tên tên");
 }
 
 #[test]
