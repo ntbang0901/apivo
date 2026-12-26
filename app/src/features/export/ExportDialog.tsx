@@ -49,14 +49,17 @@ export function ExportDialog({
     ...(chosen && { items: chosen }),
   };
   const formats = useRefreshed('formats', () => call('export.formats')).value ?? [];
-  const plan = useRefreshed(JSON.stringify([selection, attempt]), async () => {
+  const key = JSON.stringify([selection, attempt]);
+  const plan = useRefreshed(key, async () => {
     // Chữ vừa gõ có thể còn đang chờ ghi.
     await writeNow();
-    return call('export.plan', selection);
+    return { key, plan: await call('export.plan', selection) };
   });
-  const value = plan.value;
+  const value = plan.value?.plan;
+  // Kế hoạch cũ còn trên màn hình cho khỏi nháy, nhưng tên file và số file của nó không còn đúng.
+  const isStale = plan.value?.key !== key;
   const specs = formats.find(({ id }) => id === format)?.options ?? [];
-  const isEmpty = value !== null && value.files.length === 0;
+  const isEmpty = value?.files.length === 0;
 
   const submit = async () => {
     if (!value) return;
@@ -91,12 +94,12 @@ export function ExportDialog({
       steady={isWriting}
       busy={isWriting}
       submitLabel={secrets && value?.secrets.length ? t('Xuất kèm bí mật') : t('Xuất')}
-      submitDisabled={!value || isEmpty || plan.problem !== null}
+      submitDisabled={!value || isStale || isEmpty || plan.problem !== null}
       onClose={close}
       onSubmit={() => void submit()}
       extra={
         value?.isText && (
-          <Button icon={Copy} onClick={() => void copy()}>
+          <Button icon={Copy} disabled={isStale} onClick={() => void copy()}>
             {t('Sao chép')}
           </Button>
         )

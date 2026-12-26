@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, test, vi } from 'vitest';
 import type { ExportPlan } from '@/engine/api';
@@ -112,4 +112,25 @@ test('không đọc được thì nói vì sao và thử lại được', async 
   await userEvent.click(button('Thử lại'));
   expect(await screen.findByText('a.json')).toBeVisible();
   expect(button('Xuất')).toBeEnabled();
+});
+
+test('vừa đổi lựa chọn thì chưa xuất được cho tới khi biết file mới trông ra sao', async () => {
+  let answer = (_: ExportPlan) => {};
+  const engine = open({
+    'export.plan': ({ secrets }) =>
+      secrets
+        ? new Promise<ExportPlan>((resolve) => {
+            answer = resolve;
+          })
+        : plan({ secrets: ['khoa'], isText: true }),
+  });
+  await userEvent.click(await screen.findByRole('checkbox', { name: 'Ghi cả giá trị bí mật' }));
+  await waitFor(() =>
+    expect(engine.paramsOf('export.plan').at(-1)).toMatchObject({ secrets: true }),
+  );
+  expect(button('Xuất kèm bí mật')).toBeDisabled();
+  expect(button('Sao chép')).toBeDisabled();
+  answer(plan({ secrets: ['khoa'], isText: true }));
+  await waitFor(() => expect(button('Xuất kèm bí mật')).toBeEnabled());
+  expect(button('Sao chép')).toBeEnabled();
 });
