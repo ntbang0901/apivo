@@ -11,10 +11,11 @@ export const sizeOf = (id: Sized): number => recall<number>(`size ${id}`, SIZES[
 
 const STEP = 0.5;
 
-/** Giữ Alt và lăn chuột thì khung dưới con trỏ to ra hay nhỏ lại. */
+/** Giữ Alt và lăn chuột thì khung dưới con trỏ to ra hay nhỏ lại. `onDone` chạy sau mỗi lần đổi cỡ. */
 export function useWheelResize(
   box: RefObject<HTMLElement | null>,
   panel: RefObject<PanelImperativeHandle | null>,
+  onDone?: () => void,
 ): void {
   useEffect(() => {
     const element = box.current;
@@ -27,6 +28,7 @@ export function useWheelResize(
       event.stopPropagation();
       const { inPixels } = panel.current.getSize();
       panel.current.resize(Math.max(0, inPixels - (deltaY || deltaX) * STEP));
+      onDone?.();
     };
     element.addEventListener('wheel', resize, { passive: false });
     return () => element.removeEventListener('wheel', resize);

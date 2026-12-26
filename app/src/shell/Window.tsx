@@ -17,7 +17,7 @@ import { DrawerArea } from './DrawerArea';
 import { EditorArea } from './EditorArea';
 import { FloatingSide } from './FloatingSide';
 import { FocusBar } from './FocusBar';
-import { FoldingPanel, resetSize } from './FoldingPanel';
+import { FoldingPanel, keepSizes, resetSize } from './FoldingPanel';
 import { useFocusMode, useLayoutVersion, useSwapped } from './layout';
 import { Rail } from './Rail';
 import { Sidebar } from './Sidebar';
@@ -131,7 +131,7 @@ function Columns({ swapped }: { swapped: boolean }) {
   const [before, after] = sides;
   return (
     <div ref={box} className={styles.columns}>
-      <Group className={styles.group}>
+      <Group className={styles.group} onLayoutChanged={keepSizes}>
         {before}
         <Panel id="center" minSize={ROOM - 120}>
           <Center />
@@ -154,8 +154,8 @@ function Columns({ swapped }: { swapped: boolean }) {
 function Center() {
   const [drawer] = useDrawer();
   return (
-    <Group orientation="vertical">
-      <Panel id="editor" minSize={160}>
+    <Group orientation="vertical" onLayoutChanged={keepSizes}>
+      <Panel id="editor" minSize={220}>
         <EditorArea />
       </Panel>
       <Divider

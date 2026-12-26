@@ -141,6 +141,47 @@ test('đang gửi mà phóng to phần soạn thì nó vẫn phóng to, không b
   await expect(page.getByRole('button', { name: 'Hiện lại response' })).toBeVisible();
 });
 
+test('cửa sổ nhỏ lại rồi rộng ra thì các khung về đúng cỡ người dùng đã kéo', async ({
+  openApp,
+  workspace,
+  server,
+}) => {
+  await fillSample(workspace, server.url);
+  const page = await openApp();
+  await openList(page);
+  await page.keyboard.press('Meta+j');
+  const drag = async (name: string, x: number, y: number) => {
+    const edge = await page.getByRole('separator', { name }).boundingBox();
+    if (!edge) throw new Error(`không thấy ${name}`);
+    const from = { x: edge.x + edge.width / 2, y: edge.y + edge.height / 2 };
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(from.x + x, from.y + y, { steps: 5 });
+    await page.mouse.up();
+  };
+  await drag('Cỡ của thanh bên', 80, 0);
+  await drag('Cỡ của khung dưới', 0, -110);
+  const sizes = async () => [
+    Math.round((await box(page, '#sidebar')).width),
+    Math.round((await box(page, '#drawer')).height),
+  ];
+  const wanted = await sizes();
+  expect(wanted[0]).toBeGreaterThan(330);
+  expect(wanted[1]).toBeGreaterThan(330);
+  await page.setViewportSize({ width: 700, height: 420 });
+  await page.waitForTimeout(500);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect.poll(sizes).toEqual(wanted);
+  await page.waitForTimeout(500);
+  await openApp();
+  await expect.poll(sizes).toEqual(wanted);
+
+  await drag('Cỡ của thanh bên', -300, 0);
+  await expect(page.getByRole('tree')).toHaveCount(0);
+  await page.keyboard.press('Meta+Backslash');
+  await expect.poll(sizes).toEqual(wanted);
+});
+
 test('xếp các mục trên thanh mà không cần chuột', async ({ openApp }) => {
   const page = await openApp();
   const rail = page.getByRole('navigation', { name: 'Các mục chính' });

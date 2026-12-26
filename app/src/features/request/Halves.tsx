@@ -86,7 +86,10 @@ function Both({ id, across }: { id: string; across: boolean }) {
     <Group
       orientation={across ? 'horizontal' : 'vertical'}
       defaultLayout={{ [first]: share, [second]: 100 - share }}
-      onLayoutChanged={(layout) => remember(key, layout[first], 'app')}
+      onLayoutChanged={(layout, { requestedLayout }) =>
+        // Cửa sổ thấp ép hai nửa lệch đi, nhưng cỡ người dùng muốn vẫn là cỡ cũ.
+        remember(key, (requestedLayout ?? layout)[first], 'app')
+      }
     >
       <Panel
         id={first}
