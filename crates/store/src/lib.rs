@@ -5,7 +5,9 @@
 
 mod compact;
 mod convert;
+mod diff;
 mod doc;
+mod file;
 mod merge;
 mod pick;
 mod tree;
@@ -15,12 +17,14 @@ pub use convert::{
     collection_from_model, collection_to_model, environment_from_scope, scope_from_environment,
     settings_to_model,
 };
+pub use diff::{PartChange, PartChangeKind, diff};
 pub use doc::{
     AuthDoc, BodyDoc, BodyKind, CollectionDoc, CompareRules, Doc, EnvironmentDoc, ExampleDoc,
     ExampleRequest, ExampleResponse, Field, FolderDoc, HttpChoice, Kind, LinkDoc, LinkPart,
     PartDoc, PartKind, RequestDoc, RunBodies, RunConfig, RunCookies, RunStop, SavedBody, Scripts,
     SendSettings, VariableDoc, picked_by_tags,
 };
+pub use file::{Parsed, file_text, kind_of, parse_file};
 pub use merge::{Merged, merge};
 pub use pick::{Picked, picks};
 pub use tree::{Tree, id_from, new_id};

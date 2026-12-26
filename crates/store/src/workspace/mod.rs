@@ -24,6 +24,7 @@ use crate::{Doc, Kind, Tree, tree::new_id};
 
 pub use batch::Save;
 pub use disk::as_yaml;
+pub(crate) use disk::{item_text, read_item};
 pub use edit::{Placed, Removed};
 
 pub(crate) const MANIFEST: &str = "s1post.yaml";
@@ -243,6 +244,11 @@ impl Workspace {
 
     pub fn environments(&self) -> &[String] {
         &self.environments
+    }
+
+    /// Mọi phần tử đang có, không theo thứ tự nào.
+    pub fn entries(&self) -> impl Iterator<Item = &Entry> {
+        self.entries.values()
     }
 
     pub fn get(&self, id: &str) -> Result<&Entry, StoreError> {

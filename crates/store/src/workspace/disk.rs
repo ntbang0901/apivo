@@ -127,6 +127,20 @@ pub(super) fn encode(id: &str, order: i64, doc: &Doc) -> Result<String, StoreErr
     to_yaml(&map)
 }
 
+/// [`decode`] cho nơi ngoài cây: ID, thứ tự và nội dung.
+pub(crate) fn read_item(
+    place: Kind,
+    bytes: &[u8],
+) -> Result<(Option<String>, Option<i64>, Doc), Problem> {
+    let loaded = decode(place, bytes)?;
+    Ok((loaded.id, loaded.order, loaded.doc))
+}
+
+/// [`encode`] cho nơi ngoài cây.
+pub(crate) fn item_text(id: &str, order: i64, doc: &Doc) -> Result<String, StoreError> {
+    encode(id, order, doc)
+}
+
 /// Nội dung như trong file, bỏ những khóa mà người dùng không tự sửa.
 pub fn as_yaml(doc: &Doc) -> Result<String, StoreError> {
     let Value::Object(mut map) = compact::to_value(&without_secrets(doc)).map_err(unwritable)?

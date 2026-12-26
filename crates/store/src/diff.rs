@@ -1,0 +1,301 @@
+//! Khác nhau giữa hai bản của một phần tử, gọi tên theo thứ người dùng thấy chứ không theo dòng YAML.
+
+use std::collections::{HashMap, HashSet};
+
+use serde::{Deserialize, Serialize};
+use serde_json::{Map, Value};
+use similar::{ChangeTag, TextDiff};
+use ts_rs::TS;
+
+use crate::Doc;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub enum PartChangeKind {
+    Added,
+    Removed,
+    Changed,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct PartChange {
+    /// Khóa trong file, như `headers` hay `body`.
+    pub part: String,
+    pub kind: PartChangeKind,
+    /// Dòng hay mục con bị đổi: tên header, biến, ví dụ, khóa cài đặt.
+    pub name: Option<String>,
+    /// Số dòng chữ khác nhau, với những mục là chữ nhiều dòng.
+    pub lines: Option<u32>,
+}
+
+/// Những gì khác giữa bản `old` và bản `new`, theo thứ tự các phần trong file.
+pub fn diff(old: &Doc, new: &Doc) -> Vec<PartChange> {
+    let (Ok(Value::Object(old)), Ok(Value::Object(new))) =
+        (serde_json::to_value(old), serde_json::to_value(new))
+    else {
+        return vec![];
+    };
+    let mut found = vec![];
+    for key in keys(&old, &new) {
+        let (before, after) = (old.get(key), new.get(key));
+        if key == "kind" || same(before, after) {
+            continue;
+        }
+        part(&mut found, key, before, after);
+    }
+    found
+}
+
+fn keys<'a>(old: &'a Map<String, Value>, new: &'a Map<String, Value>) -> Vec<&'a String> {
+    let added = old.keys().filter(|key| !new.contains_key(*key));
+    new.keys().chain(added).collect()
+}
+
+/// Không có, `null`, chữ trống và danh sách trống đều là chưa đặt gì.
+fn is_empty(value: Option<&Value>) -> bool {
+    match value {
+        None | Some(Value::Null) => true,
+        Some(Value::String(text)) => text.is_empty(),
+        Some(Value::Array(list)) => list.is_empty(),
+        Some(Value::Object(map)) => map.is_empty(),
+        Some(_) => false,
+    }
+}
+
+fn same(old: Option<&Value>, new: Option<&Value>) -> bool {
+    old == new || (is_empty(old) && is_empty(new))
+}
+
+fn kind_of(old: Option<&Value>, new: Option<&Value>) -> PartChangeKind {
+    if is_empty(old) {
+        PartChangeKind::Added
+    } else if is_empty(new) {
+        PartChangeKind::Removed
+    } else {
+        PartChangeKind::Changed
+    }
+}
+
+fn part(found: &mut Vec<PartChange>, key: &str, old: Option<&Value>, new: Option<&Value>) {
+    let mut push = |kind, name: Option<String>, lines| {
+        found.push(PartChange {
+            part: key.to_owned(),
+            kind,
+            name,
+            lines,
+        });
+    };
+    let sample = new.or(old);
+    match sample {
+        Some(Value::Array(_)) => {
+            rows(old, new, &mut |kind, name| push(kind, name, None));
+        }
+        // Đổi kiểu body hay kiểu xác thực thì so từng trường của hai kiểu khác nhau chỉ làm rối.
+        Some(Value::Object(_)) if type_changed(old, new) => {
+            let kind = new.and_then(|new| new.get("type")).and_then(Value::as_str);
+            push(kind_of(old, new), kind.map(str::to_owned), None);
+        }
+        Some(Value::Object(_)) => {
+            let empty = Map::new();
+            let before = old.and_then(Value::as_object).unwrap_or(&empty);
+            let after = new.and_then(Value::as_object).unwrap_or(&empty);
+            for sub in keys(before, after) {
+                let (old, new) = (before.get(sub), after.get(sub));
+                if same(old, new) || sub == "type" {
+                    continue;
+                }
+                let name = Some(sub.clone());
+                match new.or(old) {
+                    Some(Value::Array(_)) => rows(old, new, &mut |kind, row| {
+                        push(kind, row.or_else(|| name.clone()), None);
+                    }),
+                    _ => push(kind_of(old, new), name, changed_lines(old, new)),
+                }
+            }
+        }
+        _ => push(kind_of(old, new), None, changed_lines(old, new)),
+    }
+}
+
+fn type_changed(old: Option<&Value>, new: Option<&Value>) -> bool {
+    let kind = |value: Option<&Value>| value?.get("type")?.as_str().map(str::to_owned);
+    kind(old) != kind(new)
+}
+
+fn changed_lines(old: Option<&Value>, new: Option<&Value>) -> Option<u32> {
+    fn text(value: Option<&Value>) -> Option<&str> {
+        match value {
+            None | Some(Value::Null) => Some(""),
+            Some(Value::String(text)) => Some(text),
+            Some(_) => None,
+        }
+    }
+    let (old, new) = (text(old)?, text(new)?);
+    if !old.contains('\n') && !new.contains('\n') {
+        return None;
+    }
+    let (mut gone, mut came) = (0, 0);
+    for change in TextDiff::from_lines(old, new).iter_all_changes() {
+        match change.tag() {
+            ChangeTag::Delete => gone += 1,
+            ChangeTag::Insert => came += 1,
+            ChangeTag::Equal => {}
+        }
+    }
+    Some(gone.max(came))
+}
+
+/// Một dòng nhận ra bằng ID, không có thì bằng tên. Dòng trùng tên thì tính theo thứ tự xuất hiện.
+fn labelled(list: Option<&Value>) -> Vec<((String, usize), String, &Value)> {
+    let mut seen: HashMap<String, usize> = HashMap::new();
+    let list = list.and_then(Value::as_array).map(Vec::as_slice);
+    list.unwrap_or_default()
+        .iter()
+        .map(|row| {
+            let field = |key| {
+                row.get(key)
+                    .and_then(Value::as_str)
+                    .filter(|text| !text.is_empty())
+            };
+            let label = match row {
+                Value::String(text) => text.clone(),
+                _ => field("name").unwrap_or_default().to_owned(),
+            };
+            let key = field("id").map_or_else(|| label.clone(), str::to_owned);
+            let times = seen.entry(key.clone()).or_default();
+            *times += 1;
+            ((key, *times), label, row)
+        })
+        .collect()
+}
+
+fn rows(
+    old: Option<&Value>,
+    new: Option<&Value>,
+    push: &mut dyn FnMut(PartChangeKind, Option<String>),
+) {
+    let (old, new) = (labelled(old), labelled(new));
+    let before: HashMap<_, _> = old.iter().map(|(key, _, row)| (key, *row)).collect();
+    let after: HashSet<_> = new.iter().map(|(key, ..)| key).collect();
+    let mut told = false;
+    let mut tell = |kind, label: &str| {
+        told = true;
+        push(
+            kind,
+            Some(label.to_owned()).filter(|label| !label.is_empty()),
+        );
+    };
+    for (key, label, row) in &new {
+        match before.get(key) {
+            None => tell(PartChangeKind::Added, label),
+            Some(was) if was != row => tell(PartChangeKind::Changed, label),
+            Some(_) => {}
+        }
+    }
+    for (key, label, _) in &old {
+        if !after.contains(key) {
+            tell(PartChangeKind::Removed, label);
+        }
+    }
+    // Không dòng nào đổi mà danh sách vẫn khác là chỉ đổi thứ tự.
+    if !told {
+        push(PartChangeKind::Changed, None);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::*;
+
+    fn told(old: Value, new: Value) -> Vec<(String, PartChangeKind, Option<String>, Option<u32>)> {
+        let read = |mut value: Value| {
+            value["kind"] = "request".into();
+            serde_json::from_value::<Doc>(value).unwrap()
+        };
+        diff(&read(old), &read(new))
+            .into_iter()
+            .map(|change| (change.part, change.kind, change.name, change.lines))
+            .collect()
+    }
+
+    fn line(
+        part: &str,
+        kind: PartChangeKind,
+        name: Option<&str>,
+        lines: Option<u32>,
+    ) -> (String, PartChangeKind, Option<String>, Option<u32>) {
+        (part.into(), kind, name.map(str::to_owned), lines)
+    }
+
+    use PartChangeKind::{Added, Changed, Removed};
+
+    #[test]
+    fn rows_are_named_and_text_counts_its_lines() {
+        let old = json!({
+            "method": "GET",
+            "headers": [{"name": "Accept", "value": "a"}, {"name": "X-Cũ", "value": "1"}],
+            "body": {"type": "json", "text": "{\n  \"a\": 1,\n  \"b\": 2\n}"},
+        });
+        let new = json!({
+            "method": "POST",
+            "headers": [{"name": "Accept", "value": "b"}, {"name": "X-Trace", "value": "1"}],
+            "body": {"type": "json", "text": "{\n  \"a\": 3,\n  \"b\": 4\n}"},
+        });
+        assert_eq!(
+            told(old, new),
+            [
+                line("method", Changed, None, None),
+                line("headers", Changed, Some("Accept"), None),
+                line("headers", Added, Some("X-Trace"), None),
+                line("headers", Removed, Some("X-Cũ"), None),
+                line("body", Changed, Some("text"), Some(2)),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_new_kind_of_body_or_auth_is_one_change() {
+        let old = json!({"body": {"type": "json", "text": "{}"}});
+        let new = json!({"auth": {"type": "bearer", "token": "{{t}}"}, "body": {"type": "text", "text": "a"}});
+        assert_eq!(
+            told(old, new),
+            [
+                line("auth", Added, Some("bearer"), None),
+                line("body", Changed, Some("text"), None),
+            ]
+        );
+    }
+
+    #[test]
+    fn settings_examples_tags_and_unknown_keys_have_names() {
+        let old = json!({
+            "tags": ["a", "b"],
+            "settings": {"timeoutMs": 5},
+            "examples": [{"id": "1", "name": "Được"}],
+            "la": 1,
+        });
+        let new = json!({
+            "tags": ["b", "a"],
+            "settings": {"timeoutMs": 5, "verifyTls": false},
+            "examples": [{"id": "1", "name": "Thành công"}],
+        });
+        assert_eq!(
+            told(old, new),
+            [
+                line("tags", Changed, None, None),
+                line("settings", Added, Some("verifyTls"), None),
+                line("examples", Changed, Some("Thành công"), None),
+                line("la", Removed, None, None),
+            ]
+        );
+    }
+
+    #[test]
+    fn equal_documents_have_nothing_to_tell() {
+        let doc = json!({"url": "u", "params": []});
+        assert!(told(doc.clone(), doc).is_empty());
+    }
+}
