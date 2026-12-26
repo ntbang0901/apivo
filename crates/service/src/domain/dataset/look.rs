@@ -421,10 +421,12 @@ struct DatasetSampled {
 async fn sample(ctx: Ctx, _: Nothing) -> Result<DatasetSampled, ApiError> {
     let root = ctx.space()?.root.clone();
     let path = keep(&root, SAMPLE_FILE, |target| {
-        if target.exists() {
-            return Ok(fs::read(target)? == SAMPLE_CSV.as_bytes());
+        // Chỉ ghi vào file mới, để một liên kết có sẵn không dẫn ra ngoài workspace.
+        match fs::File::create_new(target) {
+            Ok(mut file) => file.write_all(SAMPLE_CSV.as_bytes()).map(|()| true),
+            Err(error) if error.kind() != io::ErrorKind::AlreadyExists => Err(error),
+            Err(_) => Ok(fs::read(target).is_ok_and(|text| text == SAMPLE_CSV.as_bytes())),
         }
-        fs::write(target, SAMPLE_CSV).map(|()| true)
     })
     .map_err(|error| ApiError::refused(format!("không ghi được file mẫu: {error}")))?;
     let id = ctx
