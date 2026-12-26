@@ -175,4 +175,6 @@ export const english: Dictionary = {
     'Stopped while several rounds were running together, so the variable changes of the unfinished collection were not kept.',
   'Request chưa được gửi, nên phép kiểm tra nào cần response đều hỏng theo.':
     'The request was never sent, so any test that needs a response failed with it.',
+  'Két đang khóa nên script chưa lấy được giá trị nó cần.':
+    'The vault is locked, so the script could not get the value it needs.',
 };

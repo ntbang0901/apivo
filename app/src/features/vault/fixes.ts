@@ -32,8 +32,9 @@ async function allowAndSend(id: string, barred: BarredView): Promise<void> {
 }
 
 /** Cùng những cách sửa đó cho một dòng của lần chạy, kể cả request do script của dòng đó gửi. */
-export function barredRowFixes({ error, barred }: SendReport, { run }: RowRedo): FixStep[] {
-  if (error?.kind === 'vaultLocked') {
+export function barredRowFixes(report: SendReport, { run }: RowRedo): FixStep[] {
+  const { error, barred, lockedScript } = report;
+  if (error?.kind === 'vaultLocked' || lockedScript) {
     const unlock = async () => {
       if ((await askToUnlock()) === true) await run();
     };

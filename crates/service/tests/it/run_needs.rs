@@ -182,6 +182,26 @@ async fn a_locked_vault_is_asked_about_once_in_a_run() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn a_result_says_when_its_script_found_the_vault_locked() {
+    let server = Server::start();
+    let bench = Bench::new().await;
+    store(&bench, json!([])).await;
+    let shop = shop(&bench, "Kho").await;
+    let mut doc = request("Xem", server.url("/"));
+    doc["scripts"] = json!({ "afterResponse": "await pm.vault.get('khóa')" });
+    bench.add(Some(&shop), doc).await;
+    let params = json!({ "targets": [shop], "config": {} });
+    let (opened, _) = run_and_reply(&bench, params.clone(), json!("always")).await;
+    let view = item(&bench, &opened, 0).await;
+    assert_eq!(view["report"]["lockedScript"], false);
+    lock(&bench).await;
+    let (opened, _) = run_and_reply(&bench, params, json!("deny")).await;
+    let view = item(&bench, &opened, 0).await;
+    assert_eq!(view["report"]["state"], "answered");
+    assert_eq!(view["report"]["lockedScript"], true);
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn a_request_sent_along_does_not_ask_about_the_vault_again() {
     let server = Server::start();
     let bench = Bench::new().await;

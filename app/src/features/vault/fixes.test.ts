@@ -69,4 +69,6 @@ it('két khóa thì mở khóa rồi chạy lại, lỗi khác không mời gì'
   const [unlock] = barredRowFixes(locked, row());
   expect(unlock?.label).toBe('Mở khóa két rồi chạy lại dòng này');
   expect(barredRowFixes(report({ kind: 'token', barred: null }), row())).toEqual([]);
+  const [again] = barredRowFixes(sendReport({ lockedScript: true }), row());
+  expect(again?.label).toBe('Mở khóa két rồi chạy lại dòng này');
 });

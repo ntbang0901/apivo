@@ -44,8 +44,8 @@ export function Detail({ tab, loaded, row }: Props) {
     call('run.item', { run, seq: row.seq }),
   );
   // Đi từng dòng bằng phím thì dòng trước đứng yên tới khi dòng sau đọc xong, thay vì nháy trắng.
-  const last = useRef<{ view: RunItemView; item: string | null } | null>(null);
-  if (value) last.current = { view: value, item: item?.id ?? null };
+  const last = useRef<{ view: RunItemView; item: string | null; row: RunRow } | null>(null);
+  if (value) last.current = { view: value, item: item?.id ?? null, row };
   const shown = problem ? null : last.current;
   useLayoutEffect(() => {
     if (shown) showReportOf(key, shown.item, shown.view.report);
@@ -110,7 +110,8 @@ export function Detail({ tab, loaded, row }: Props) {
           name={key}
           row={row}
           view={shown.view}
-          fixes={rowFixes(tab, loaded, row, shown.view.report)}
+          // Dòng trước còn hiện thì nút của nó cũng phải chạy lại đúng dòng đó.
+          fixes={rowFixes(tab, loaded, shown.row, shown.view.report)}
         />
       )}
     </section>
@@ -199,9 +200,9 @@ function Sections({ name, row, view, fixes }: SectionsProps) {
 
 /** Vì sao dòng này hỏng và làm gì tiếp được. Đã có response thì chỉ còn việc két chặn script. */
 function Problem({ report, fixes }: { report: SendReport; fixes: FixStep[] }) {
-  const { response, error, barred, tests } = report;
+  const { response, error, barred, tests, lockedScript } = report;
   const failure = response ? null : error;
-  if (!failure && !barred.length) return null;
+  if (!failure && !barred.length && !lockedScript) return null;
   return (
     <Banner kind={failure ? 'error' : 'warn'}>
       {failure ? (
@@ -215,7 +216,12 @@ function Problem({ report, fixes }: { report: SendReport; fixes: FixStep[] }) {
           )}
         </>
       ) : (
-        barred.map((one) => <p key={`${one.name} ${one.host}`}>{barredWords(one)}</p>)
+        <>
+          {barred.map((one) => (
+            <p key={`${one.name} ${one.host}`}>{barredWords(one)}</p>
+          ))}
+          {lockedScript && <p>{t('Két đang khóa nên script chưa lấy được giá trị nó cần.')}</p>}
+        </>
       )}
       {/* Nút nằm cùng cột với chữ để xuống dòng được khi khung hẹp. */}
       <div className={styles.fixes}>

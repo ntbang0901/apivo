@@ -2409,6 +2409,10 @@ missingVariables: Array<string>, visualizer: VisualizerView | null,
  */
 barred: Array<BarredView>, 
 /**
+ * Script không lấy được mục trong két vì két đang khóa. Request thì vẫn có thể đã gửi xong.
+ */
+lockedScript: boolean, 
+/**
  * Mili giây từ lúc gửi tới lúc nhận xong, không tính thời gian chạy script.
  */
 elapsed: number, };
