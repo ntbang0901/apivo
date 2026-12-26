@@ -13,11 +13,11 @@ import { during } from './actions';
 import styles from './git.module.css';
 import { refresh, useGit } from './state';
 
-const resolving = (work: () => Promise<unknown>) => during('commit', t('Chưa ghép được'), work);
+const resolving = (work: () => Promise<unknown>) => during('merge', t('Chưa ghép được'), work);
 
 /** Xong hết thì tạo commit ghép, hoặc đi tiếp phần rebase còn lại. */
 async function finish(): Promise<void> {
-  const done = await during('commit', t('Chưa hoàn tất được'), () => call('git.finish'));
+  const done = await during('merge', t('Chưa hoàn tất được'), () => call('git.finish'));
   if (!done) return;
   toast(done.value.left ? t('Còn xung đột ở commit tiếp theo') : t('Đã ghép xong'), {
     kind: done.value.left ? 'warn' : 'ok',

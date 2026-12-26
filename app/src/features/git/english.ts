@@ -20,6 +20,7 @@ export const english: Dictionary = {
   'Đang đẩy lên…': 'Pushing…',
   'Đang hỏi remote…': 'Fetching…',
   'Đang chuyển nhánh…': 'Switching branches…',
+  'Đang ghép…': 'Merging…',
   'Đang bỏ thay đổi…': 'Discarding…',
   'Đang ghép dở (merge)': 'Merge in progress',
   'Đang rebase dở': 'Rebase in progress',

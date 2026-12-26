@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { FileChange, GitStatus } from '@/engine/api';
@@ -76,6 +76,26 @@ describe('khung Git', () => {
     );
     await userEvent.click(await screen.findByRole('button', { name: /Commit 1 mục/ }));
     expect(engine.paramsOf('git.commit')).toEqual([{ keys: ['Tạo đơn'], message: 'Sửa Tạo đơn' }]);
+  });
+
+  it('đang hủy việc ghép thì không nói là đang lấy về', async () => {
+    const engine = fakeEngine({
+      'git.status': () => status({ operation: 'merge' }),
+      'git.abort': () => new Promise<never>(() => {}),
+    });
+    fillWorld([]);
+    render(
+      <>
+        <GitView />
+        <DialogHost />
+      </>,
+    );
+    await userEvent.click(await screen.findByRole('button', { name: 'Hủy ghép' }));
+    await userEvent.click(
+      within(screen.getByRole('dialog')).getByRole('button', { name: 'Hủy ghép' }),
+    );
+    expect(await screen.findByText('Đang ghép…')).toBeVisible();
+    expect(engine.paramsOf('git.abort')).toHaveLength(1);
   });
 
   it('nói rõ file ngoài workspace không nằm trong commit', async () => {

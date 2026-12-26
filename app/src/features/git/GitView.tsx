@@ -24,6 +24,7 @@ const STEPS: Record<Step, () => string> = {
   fetch: () => t('Đang hỏi remote…'),
   switch: () => t('Đang chuyển nhánh…'),
   discard: () => t('Đang bỏ thay đổi…'),
+  merge: () => t('Đang ghép…'),
 };
 
 const OPERATIONS = {
@@ -50,7 +51,7 @@ async function abort(): Promise<void> {
     danger: true,
   });
   if (!isAgreed) return;
-  await during('pull', t('Chưa hủy ghép được'), () => call('git.abort'));
+  await during('merge', t('Chưa hủy ghép được'), () => call('git.abort'));
 }
 
 function Ready({ status }: { status: GitStatus }) {

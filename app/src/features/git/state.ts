@@ -5,7 +5,7 @@ import { t } from '@/i18n';
 import { onEngine } from '@/state/events';
 import { useSession } from '@/state/session';
 
-export type Step = 'init' | 'commit' | 'pull' | 'push' | 'fetch' | 'switch' | 'discard';
+export type Step = 'init' | 'commit' | 'pull' | 'push' | 'fetch' | 'switch' | 'discard' | 'merge';
 
 /** Một việc git vừa hỏng. `trouble` cho biết nên đưa nút làm tiếp nào. */
 export interface Problem {
