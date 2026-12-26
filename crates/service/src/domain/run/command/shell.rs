@@ -3,6 +3,12 @@
 /// Dài hơn thế này thì mỗi cờ xuống một dòng.
 const WIDTH: usize = 90;
 
+/// Biến mà shell và hệ điều hành đặt sẵn.
+const TAKEN: [&str; 15] = [
+    "HOME", "HOST", "HOSTNAME", "LANG", "LOGNAME", "MAIL", "OLDPWD", "PATH", "PWD", "SHELL",
+    "TERM", "TMPDIR", "TZ", "UID", "USER",
+];
+
 pub(super) struct Line {
     start: String,
     parts: Vec<String>,
@@ -72,6 +78,10 @@ pub(super) fn holder(name: &str, taken: &[(String, String)]) -> String {
     if base.is_empty() || base.starts_with(|first: char| first.is_ascii_digit()) {
         base.insert(0, '_');
     }
+    // Máy nào cũng có sẵn những biến này, nên lệnh sẽ lặng lẽ gửi giá trị của máy.
+    if TAKEN.contains(&base.as_str()) {
+        base.insert_str(0, "MY_");
+    }
     let free = |name: &String| !taken.iter().any(|(_, known)| known == name);
     let numbered = (2..).map(|number| format!("{base}_{number}"));
     std::iter::once(base.clone())
@@ -106,6 +116,8 @@ mod tests {
         assert_eq!(holder("api.key", &taken), "API_KEY_2");
         assert_eq!(holder("2fa", &[]), "_2FA");
         assert_eq!(holder("khóa", &[]), "KH_A");
+        assert_eq!(holder("user", &[]), "MY_USER");
+        assert_eq!(holder("Path", &[]), "MY_PATH");
     }
 
     #[test]
