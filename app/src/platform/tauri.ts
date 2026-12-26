@@ -10,6 +10,7 @@ import {
 } from '@tauri-apps/plugin-notification';
 import { openUrl, revealItemInDir } from '@tauri-apps/plugin-opener';
 import type { MenuBarMenu, Platform } from '.';
+import { keepWebMenuAway } from './webMenu';
 
 const from = (start: string | undefined) => (start ? { defaultPath: start } : {});
 const onMac = /Mac/.test(navigator.platform);
@@ -20,6 +21,7 @@ async function markFullscreen(): Promise<void> {
   document.documentElement.toggleAttribute('data-fullscreen', isFull);
 }
 if (onMac) void getCurrentWindow().onResized(() => void markFullscreen());
+keepWebMenuAway();
 
 /** Việc của từng mục trên thanh menu, theo ID. Menu đổi nhiều lần nhưng chỉ có một chỗ nghe. */
 let actions = new Map<string, () => void>();
@@ -64,6 +66,8 @@ export const tauriPlatform: Platform = {
   },
   // Tauri giữ cửa sổ lại cho tới khi hàm này chạy xong rồi mới đóng.
   onClosing: (save) => void getCurrentWindow().onCloseRequested(save),
+  reload: () => location.reload(),
+  inspect: () => void invoke('inspect'),
   ready: () => void invoke('ready'),
   setTitle: (workspace) => void getCurrentWindow().setTitle(workspace ?? 's1post'),
   setTheme: (theme) => void getCurrentWindow().setTheme(theme === 'system' ? null : theme),

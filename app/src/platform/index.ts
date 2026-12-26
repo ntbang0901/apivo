@@ -75,6 +75,10 @@ export interface Platform {
   notify(title: string, body: string): Promise<void>;
   /** Người dùng đóng app: app chỉ tắt sau khi `save` xong. */
   onClosing(save: () => Promise<void>): void;
+  /** Vẽ lại cả trang từ đầu. */
+  reload(): void;
+  /** Bật hoặc tắt công cụ kiểm tra trang. Thiếu khi trình duyệt đã có sẵn của nó. */
+  inspect?: () => void;
   /** Màn hình đầu tiên đã vẽ xong, giờ mới hiện cửa sổ để người dùng không thấy nó trắng. */
   ready(): void;
   /** Tên của cửa sổ là tên workspace nó đang mở. */

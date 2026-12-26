@@ -2,6 +2,7 @@ import { EditorHead } from '@/features/parts/EditorHead';
 import { t } from '@/i18n';
 import { ItemIcon } from '@/shell/ItemIcon';
 import { contributions } from '@/shell/registry';
+import { Safe } from '@/shell/Safe';
 import { editDoc, useDoc } from '@/state/docs';
 import { SectionBar, useOpenSection } from '../parts/sections';
 import styles from './GroupEditor.module.css';
@@ -36,7 +37,9 @@ function Editor({ id, kind }: { id: string; kind: GroupKind }) {
         onChange={choose}
       />
       <div className={styles.content}>
-        <Current key={current.id} id={id} />
+        <Safe place={`group:${current.id}`}>
+          <Current key={current.id} id={id} />
+        </Safe>
       </div>
     </div>
   );

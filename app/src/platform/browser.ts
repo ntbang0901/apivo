@@ -39,6 +39,7 @@ export const browserPlatform: Platform = {
   },
   // Trình duyệt tự lo cửa sổ và menu của nó, và không đợi app làm gì trước khi đóng.
   onClosing: () => {},
+  reload: () => location.reload(),
   ready: () => {},
   setTitle(workspace) {
     document.title = workspace ? `${workspace} · s1post` : 's1post';

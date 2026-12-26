@@ -1,3 +1,5 @@
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { expect, test } from './app';
 
 test('cửa sổ thật nối được với phần ruột, và tắt mà không mất chữ', async ({ data }) => {
@@ -6,10 +8,12 @@ test('cửa sổ thật nối được với phần ruột, và tắt mà không
     editorDisplay: string;
     hacked: boolean;
     forbidden: string[];
+    webMenu: string;
   }>('window.js');
   expect(report.forbidden).toEqual([]);
   expect(report.hacked).toBe(false);
   expect(report.editorDisplay).toBe('flex');
+  expect(report.webMenu).toBe('bị chặn');
   expect(report.menu.map(({ title }) => title)).toEqual([
     's1post',
     'Tệp',
@@ -27,6 +31,16 @@ test('cửa sổ thật nối được với phần ruột, và tắt mà không
   const drafts = await bridge.call('draft.list', {}, data.shop.id);
   expect(JSON.stringify(drafts)).toContain('https://a.test/vua-go-xong');
   await bridge.stop();
+});
+
+test('tải lại cửa sổ thì chữ vừa gõ còn nguyên, và nhật ký biết app đã tắt đàng hoàng', async ({
+  data,
+}) => {
+  test.setTimeout(120_000);
+  const { steps } = await data.run('reload.js');
+  expect(steps).toEqual(['chữ vẫn còn sau khi tải lại']);
+  const log = await readFile(join(data.folder, 'data/logs/s1post.log'), 'utf8');
+  expect(log.trimEnd().split('\n').at(-1)).toMatch(/ {2}tắt app$/);
 });
 
 test('mỗi workspace một cửa sổ, link và thư mục tới đúng cửa sổ của nó', async ({ data }) => {

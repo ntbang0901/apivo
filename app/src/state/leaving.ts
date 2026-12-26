@@ -7,6 +7,12 @@ const LIMIT = 3000;
 const saveAll = () =>
   Promise.race([writeNow(), new Promise<void>((done) => setTimeout(done, LIMIT))]);
 
+/** Vẽ lại từ đầu mà không mất gì: tab, bố cục và chữ chưa lưu đều được ghi trước. */
+export async function reloadWindow(): Promise<void> {
+  await saveAll();
+  platform.reload();
+}
+
 /** Những gì vừa gõ còn chờ ghi thì được ghi hết trước khi app tắt. */
 export function saveBeforeLeaving(): void {
   platform.onClosing(saveAll);

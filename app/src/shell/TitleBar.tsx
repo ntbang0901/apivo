@@ -7,6 +7,7 @@ import { Kbd } from '@/ui/Kbd';
 import { hasSidePanel, useDrawer, useSidebar, useSidePanel } from './areas';
 import { Opening } from './Opening';
 import { contributions, runCommand } from './registry';
+import { Safe } from './Safe';
 import { useShortcut } from './shortcuts';
 import styles from './TitleBar.module.css';
 import { WorkspaceSwitcher } from './WorkspaceSwitcher';
@@ -37,7 +38,9 @@ export function TitleBar() {
       <SearchButton />
       <div className={styles.tools}>
         {contributions('title').map(({ id, component: Item }) => (
-          <Item key={id} />
+          <Safe key={id} place={`title:${id}`} small>
+            <Item />
+          </Safe>
         ))}
         <IconButton
           label={t('Thanh bên')}

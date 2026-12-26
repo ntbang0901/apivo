@@ -69,6 +69,11 @@ probe(async () => {
   await new Promise((done) => setTimeout(done, 500));
   found.steps.push('trang vẫn còn');
 
+  // Menu chuột phải của WebKit, viết cho trang web, không hiện ở chỗ trống.
+  const press = new MouseEvent('contextmenu', { bubbles: true, cancelable: true });
+  document.querySelector('header').dispatchEvent(press);
+  found.webMenu = press.defaultPrevented ? 'bị chặn' : 'vẫn hiện';
+
   // Mục trên thanh menu chạy đúng lệnh.
   await invoke('press_menu', { id: 'app.settings' });
   await until('trang cài đặt', () => withText('h1, h2, h3', 'Giao diện'));

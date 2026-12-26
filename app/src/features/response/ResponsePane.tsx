@@ -2,6 +2,7 @@ import { SendHorizontal } from 'lucide-react';
 import type { SendReport } from '@/engine/api';
 import { sentence, t } from '@/i18n';
 import { contributions } from '@/shell/registry';
+import { Safe } from '@/shell/Safe';
 import { useShortcut } from '@/shell/shortcuts';
 import { useSends } from '@/state/send';
 import { Button } from '@/ui/Button';
@@ -50,7 +51,9 @@ export function ResponsePane({ id }: { id: string }) {
       {/* Mục body đã nói đủ, còn ở mục khác thì không ai biết vì sao nó trống. */}
       {current.id !== 'body' && <Problem report={report} onFix={() => choose('body')} />}
       <div className={styles.content}>
-        <Current key={`${current.id} ${report.id}`} id={id} />
+        <Safe place={`response:${current.id}`} of={report.id}>
+          <Current key={`${current.id} ${report.id}`} id={id} />
+        </Safe>
       </div>
     </div>
   );

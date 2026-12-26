@@ -9,9 +9,11 @@ import { adoptPlatform } from './platform';
 import { App } from './shell/App';
 import { shell } from './shell/feature';
 import { register } from './shell/registry';
+import { Safe } from './shell/Safe';
 import { begin } from './state/arrivals';
 import { startAutosave } from './state/autosave';
 import { saveBeforeLeaving } from './state/leaving';
+import { watchMishaps } from './state/mishaps';
 import './state/look';
 import './state/recent';
 import './state/title';
@@ -42,6 +44,7 @@ async function joinEngine(): Promise<void> {
 
 register(shell, ...FEATURES);
 await joinEngine();
+watchMishaps();
 saveBeforeLeaving();
 startAutosave();
 begin(asked.get('workspace'));
@@ -49,7 +52,9 @@ const root = document.getElementById('root');
 if (root) {
   createRoot(root).render(
     <StrictMode>
-      <App />
+      <Safe place="app">
+        <App />
+      </Safe>
     </StrictMode>,
   );
 }

@@ -7,6 +7,7 @@ import styles from './Areas.module.css';
 import { useSidePanel } from './areas';
 import { barMenu, useBar } from './bars';
 import { contributions } from './registry';
+import { Safe } from './Safe';
 
 export function SidePanelArea() {
   const [current, choose] = useSidePanel();
@@ -14,6 +15,7 @@ export function SidePanelArea() {
   const panel = contributions('sidePanels').find(({ id }) => id === current);
   if (!panel || !active) return null;
   const View = panel.component;
+  const opened = `${active.type}:${active.id}`;
   return (
     <aside className={styles.area} aria-label={panel.title()}>
       <header className={styles.header}>
@@ -21,7 +23,9 @@ export function SidePanelArea() {
         <IconButton label={t('Đóng khung phải')} icon={X} size="sm" onClick={() => choose(null)} />
       </header>
       <div className={styles.content}>
-        <View key={`${active.type}:${active.id}`} tab={active} />
+        <Safe place={`panel:${panel.id}`} of={opened}>
+          <View key={opened} tab={active} />
+        </Safe>
       </div>
     </aside>
   );

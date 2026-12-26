@@ -222,6 +222,8 @@ function base(latest: { current: Props }): Extension {
     search({ top: true }),
     editorTheme,
     phrases(),
+    // Đưa lỗi ra ngoài như mọi lỗi khác, thay vì chỉ in vào console mà người dùng không thấy.
+    EditorView.exceptionSink.of((error) => reportError(error)),
     EditorView.contentAttributes.of({ 'aria-label': label, spellcheck: 'false' }),
     placeholder ? placeholderText(placeholder) : [],
     onChange ? [] : [EditorState.readOnly.of(true)],

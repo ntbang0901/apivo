@@ -83,6 +83,7 @@ export const english: Dictionary = {
   Hiện: 'Show',
   'Lịch sử, cookie, giá trị riêng và cài đặt': 'History, cookies, local values and settings',
   Chung: 'General',
+  'Nhật ký những lần app gặp lỗi': 'Log of app errors',
   'Dòng lệnh': 'Command line',
   'Dùng s1post trong terminal': 'Use s1post in the terminal',
   'Gửi request, chạy collection và mở workspace ngay trong terminal.':
