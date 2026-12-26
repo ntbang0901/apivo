@@ -29,11 +29,18 @@ export function useDefaultSettings(): AppSettings | null {
   return defaults;
 }
 
+/** Số lần người dùng đã đổi, để biết bản đang đọc dở có còn mới không. */
+let changes = 0;
+
 export async function loadSettings(): Promise<void> {
-  apply(await call('settings.get'));
+  const before = changes;
+  const settings = await call('settings.get');
+  // Đổi trong lúc đang đọc thì bản của họ mới hơn. Ghi xong phần ruột sẽ báo và đọc lại.
+  if (changes === before) apply(settings);
 }
 
 export function changeSettings(change: Partial<AppSettings>): void {
+  changes++;
   apply({ ...useSettings.getState(), ...change });
   writeLater(KEY, SAVE_DELAY, () => call('settings.set', { settings: useSettings.getState() }));
 }

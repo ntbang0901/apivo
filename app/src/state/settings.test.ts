@@ -26,3 +26,22 @@ test('tin từ phần ruột không đè lên cài đặt vừa đổi mà chưa
   engine.emit({ type: 'settingsChanged' });
   expect(engine.paramsOf('settings.get')).toHaveLength(2);
 });
+
+test('bản cũ đang đọc dở về muộn thì không đè lên cài đặt người dùng vừa đổi', async () => {
+  let answer = () => {};
+  const engine = fakeEngine({ 'settings.get': () => appSettings() });
+  await loadSettings();
+  const late = fakeEngine({
+    'settings.get': () =>
+      new Promise((done) => {
+        answer = () => done(appSettings());
+      }),
+  });
+  late.emit({ type: 'settingsChanged' });
+  changeSettings({ zoom: 120 });
+  answer();
+  await writeNow();
+  expect(useSettings.getState().zoom).toBe(120);
+  expect(late.paramsOf('settings.set')).toMatchObject([{ settings: { zoom: 120 } }]);
+  expect(engine.paramsOf('settings.set')).toEqual([]);
+});
