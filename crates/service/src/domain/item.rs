@@ -300,7 +300,9 @@ async fn duplicate(ctx: Ctx, params: DuplicateItem) -> Result<Duplicated, ApiErr
                 Some(name) => name,
                 None => copy_name(files, &params.id)?,
             };
-            files.duplicate(&params.id, &name)
+            let copy = files.duplicate(&params.id, &name)?;
+            super::mock::detach_copy(files, &copy)?;
+            Ok(copy)
         })
         .await?;
     let secrets = carry_values(&ctx, &ctx, &[(old, id.clone())]).await?;

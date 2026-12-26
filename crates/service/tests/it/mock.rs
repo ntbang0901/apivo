@@ -371,6 +371,25 @@ async fn pointing_an_environment_leaves_the_real_one_alone() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn a_duplicated_mock_has_its_own_port_and_no_environment() {
+    let shop = Shop::new().await;
+    let mock = shop.make().await;
+    shop.bench
+        .call("mock.point", json!({ "mock": mock, "variable": "baseUrl" }))
+        .await;
+    let copy = shop
+        .bench
+        .call("item.duplicate", json!({ "id": mock }))
+        .await;
+    let read = |id: Value| shop.bench.call("item.read", json!({ "id": id }));
+    let original = read(json!(mock)).await;
+    let copied = read(copy["id"].clone()).await;
+    assert_ne!(copied["doc"]["port"], original["doc"]["port"]);
+    assert!(original["doc"]["address"].is_object(), "{original}");
+    assert!(copied["doc"]["address"].is_null(), "{copied}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn a_busy_port_is_reported_and_closing_the_workspace_stops_the_mock() {
     let shop = Shop::new().await;
     let mock = shop.make().await;

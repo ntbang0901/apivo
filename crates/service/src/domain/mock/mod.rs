@@ -13,6 +13,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 pub(crate) use live::{Mocks, Opened, open};
+pub(crate) use make::detach_copy;
 pub(crate) use record::settled;
 pub use s1post_mock::MockCounts;
 

@@ -82,6 +82,19 @@ fn free_port(files: &Workspace) -> u16 {
         .unwrap_or(MOCK_PORT)
 }
 
+/// Bản sao của một mock lấy cổng riêng và thôi trỏ vào môi trường của bản gốc, kẻo chạy nó lại đổi
+/// địa chỉ mà bản gốc đang dùng.
+pub(crate) fn detach_copy(files: &mut Workspace, id: &str) -> Result<(), StoreError> {
+    let port = free_port(files);
+    let mut doc = files.get(id)?.doc.as_ref().clone();
+    if let Doc::Mock(mock) = &mut doc {
+        mock.port = port;
+        mock.address = None;
+        files.save(id, doc, None)?;
+    }
+    Ok(())
+}
+
 /// Tên chưa mock nào dùng.
 fn free_name(files: &Workspace, name: &str) -> String {
     let taken = |name: &str| {
