@@ -21,7 +21,8 @@ pub(super) fn unknown(bytes: &[u8]) -> Unreadable {
     let head: String = start.chars().take(200).collect::<String>().to_lowercase();
     if head.starts_with("<!doctype html") || head.starts_with("<html") {
         return Unreadable::new(
-            "đây là một trang web chứ không phải file dữ liệu. Hãy lấy địa chỉ tải thẳng của file",
+            "đây là một trang web chứ không phải file dữ liệu. Hãy lấy địa chỉ tải thẳng của file. Nếu là \
+             trang của một repo thì thêm .git vào cuối địa chỉ",
         );
     }
     let mut names: Vec<&str> = vec![];
