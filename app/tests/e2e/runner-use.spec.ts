@@ -1,0 +1,83 @@
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import type { Page } from '@playwright/test';
+import { blankConfig } from '../../src/features/runner/config';
+import { blankCollection, blankEnvironment, blankRequest } from '../../src/state/blank';
+import { expect, type TestWorkspace, test } from './app';
+
+/** Những cách dùng phần chạy collection mà đi thẳng một mạch thì không gặp. */
+
+const button = (page: Page, name: string | RegExp) =>
+  page.getByRole('button', { name, exact: typeof name === 'string' }).filter({ visible: true });
+const again = (page: Page) => button(page, 'Chạy lại');
+const results = (page: Page) => page.getByRole('listbox', { name: 'Kết quả từng request' });
+const summary = (page: Page) => page.getByRole('region', { name: 'Tổng kết' });
+
+const shop = ({ add }: TestWorkspace) => add({ kind: 'collection', ...blankCollection('Kho') });
+const put = ({ add }: TestWorkspace, parent: string, name: string, url: string, test = '') =>
+  add(
+    {
+      kind: 'request',
+      ...blankRequest({ name, url, scripts: { beforeRequest: '', afterResponse: test } }),
+    },
+    { parent },
+  );
+
+/** Chọn collection trong cây rồi mở phần chạy bằng phím. */
+async function openSetup(page: Page): Promise<void> {
+  await page.getByRole('treeitem', { name: 'Kho' }).click();
+  await page.keyboard.press('Meta+Shift+R');
+  await expect(page.getByRole('region', { name: 'Request sẽ chạy' })).toBeVisible();
+}
+
+async function openList(page: Page): Promise<void> {
+  await page.keyboard.press('Meta+k');
+  await page.keyboard.type('xem các lần chạy');
+  await page.getByRole('option', { name: /Xem các lần chạy collection/ }).click();
+}
+
+test('chạy, tới chỗ hỏng, chạy lại đúng dòng đó mà không cần chuột', async ({
+  openApp,
+  workspace,
+  server,
+}) => {
+  const id = await shop(workspace);
+  const fails = "pm.test('hỏng', () => pm.expect(1).to.eql(2))";
+  for (const name of ['A', 'B', 'C']) {
+    await put(workspace, id, name, `${server.url}/books`, name === 'B' ? fails : '');
+  }
+  const page = await openApp();
+  await openSetup(page);
+  await expect(page.getByRole('listbox', { name: 'Request sẽ chạy' })).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Space');
+  await page.keyboard.press('Meta+Shift+R');
+  await expect(again(page)).toBeVisible();
+  await expect(results(page)).toBeFocused();
+
+  await page.getByRole('searchbox', { name: 'Tìm theo tên request' }).click();
+  await page.keyboard.press('F8');
+  await expect(results(page)).toBeFocused();
+  const detail = page.getByRole('region', { name: 'Chi tiết dòng đang chọn' });
+  await expect(detail).toContainText('B');
+  await page.keyboard.press('r');
+  await expect(page.getByText('1/1 request')).toBeVisible();
+  await expect(results(page)).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('tab', { name: 'B', selected: true })).toBeVisible();
+});
+
+test('mở phần chạy từ menu thì con trỏ bàn phím vào danh sách request', async ({
+  openApp,
+  workspace,
+  server,
+}) => {
+  const id = await shop(workspace);
+  await put(workspace, id, 'A', `${server.url}/books`);
+  const page = await openApp();
+  await page.getByRole('treeitem', { name: 'Kho' }).click();
+  await page.keyboard.press('Shift+F10');
+  await page.getByRole('menuitem', { name: 'Chạy…' }).press('Enter');
+  await expect(page.getByRole('listbox', { name: 'Request sẽ chạy' })).toBeFocused();
+});

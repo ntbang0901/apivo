@@ -4,6 +4,7 @@ import { useMemo } from 'react';
 import type { RunItemInfo } from '@/engine/api';
 import { t } from '@/i18n';
 import type { MenuEntry } from '@/ui/Menu';
+import { resultList } from '../aim';
 import { List, stepTo } from '../List';
 import type { Loaded } from '../runs';
 import { canRunAgain, runAgain } from '../start';
@@ -99,6 +100,7 @@ export function RowList({ tab, loaded, laps }: Props) {
       rows={lines}
       keyOf={keyOf}
       cursor={cursor}
+      aim={resultList(run)}
       describe={(line) => ({
         label: wordsOf(line, items),
         selected: line.type === 'row' && line.row.seq === selected,

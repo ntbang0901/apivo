@@ -10,6 +10,7 @@ import { Badge, MethodLabel } from '@/ui/Labels';
 import type { MenuEntry } from '@/ui/Menu';
 import { EmptyState } from '@/ui/Notice';
 import { Checkbox } from '@/ui/Toggle';
+import { setupList } from '../aim';
 import { List, stepTo } from '../List';
 import { changeConfig, useRunTab } from '../tab';
 import { type Candidate, candidatesIn, type Line, linesOf, moved, planOf, toggled } from './plan';
@@ -137,6 +138,7 @@ export function RequestList({ tab }: { tab: string }) {
           rows={lines}
           keyOf={({ key }) => key}
           cursor={cursor}
+          aim={setupList(tab)}
           describe={(line) => ({
             label:
               line.type === 'group'

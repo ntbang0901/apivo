@@ -10,6 +10,7 @@ import {
   useRef,
 } from 'react';
 import { ContextMenu, type MenuEntry } from '@/ui/Menu';
+import { useAimed } from './aim';
 import styles from './List.module.css';
 
 export const ROW = 28;
@@ -25,6 +26,8 @@ interface Props<T> extends Omit<ComponentProps<'div'>, 'children' | 'onKeyDown'>
   children: (row: T) => ReactNode;
   height?: number;
   many?: boolean;
+  /** Tên để hẹn đưa con trỏ bàn phím vào đây. */
+  aim?: string;
   /** `false` khi phím này không phải của danh sách. */
   onKey: (key: string, event: KeyboardEvent) => boolean;
   onPick: (row: T, event: { metaKey: boolean; shiftKey: boolean }) => void;
@@ -35,9 +38,24 @@ interface Props<T> extends Omit<ComponentProps<'div'>, 'children' | 'onKeyDown'>
 }
 
 /** Danh sách chỉ vẽ những dòng đang thấy. Cả danh sách là một điểm dừng của phím Tab. */
-export function List<T>(props: Props<T>) {
-  const { label, rows, keyOf, cursor, describe, children, height = ROW, many } = props;
-  const { onKey, onPick, onOpen, menu, rowProps, className, ...rest } = props;
+export function List<T>({
+  label,
+  rows,
+  keyOf,
+  cursor,
+  describe,
+  children,
+  height = ROW,
+  many,
+  aim,
+  onKey,
+  onPick,
+  onOpen,
+  menu,
+  rowProps,
+  className,
+  ...rest
+}: Props<T>) {
   const box = useRef<HTMLDivElement>(null);
   const prefix = useId();
   const list = useVirtualizer({
@@ -50,6 +68,7 @@ export function List<T>(props: Props<T>) {
       [rows, keyOf],
     ),
   });
+  useAimed(aim, box);
   const at = cursor === null ? -1 : rows.findIndex((row) => keyOf(row) === cursor);
   // Chỉ cuộn khi con trỏ đổi chỗ, không phải mỗi khi có dòng mới chen vào.
   // biome-ignore lint/correctness/useExhaustiveDependencies: như trên

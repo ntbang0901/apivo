@@ -6,6 +6,7 @@ import { t } from '@/i18n';
 import { openTab } from '@/state/tabs';
 import { nodeOf, outermost, pathTo } from '@/state/tree';
 import { activeEnvironment } from '@/state/variables';
+import { aimAt, resultList } from './aim';
 import type { Loaded } from './runs';
 import { changeTab, openSetup, stateOf, TYPE, wayOf } from './tab';
 
@@ -44,7 +45,9 @@ export async function startRun(tab: string, { targets, config, only }: Start): P
     }),
   );
   starting = work.then((entry) => {
-    if (entry) changeTab(tab, { shown: entry.id, view: 'result' });
+    if (!entry) return;
+    changeTab(tab, { shown: entry.id, view: 'result' });
+    aimAt(resultList(entry.id));
   });
   await starting;
 }

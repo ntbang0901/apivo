@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import type { RunComparison, RunRow } from '@/engine/api';
 import { keepApart } from '@/state/apart';
+import { aimAt, resultList } from '../aim';
 import { type Loaded, useRuns } from '../runs';
 import { type Filter, lapsOf, nextBad } from './rows';
 
@@ -62,6 +63,8 @@ export function goToBad(run: number, step: 1 | -1): boolean {
   if (!row) return false;
   if (!find(look)) changeLook(run, { filter: 'all', query: '' });
   select(run, row);
+  // Để R và Enter làm việc ngay với dòng vừa tới.
+  aimAt(resultList(run));
   return true;
 }
 

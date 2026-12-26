@@ -4,6 +4,7 @@ import { contributions, type RunWay } from '@/shell/registry';
 import { recall, remember, useMemory } from '@/state/memory';
 import { allTabs, goToTab, openTab, type TabData, tabKey, useTabs } from '@/state/tabs';
 import { nameOf, nodeOf, pathTo, useTree } from '@/state/tree';
+import { aimAt, resultList, setupList } from './aim';
 import { blankConfig } from './config';
 import { closeRun, useRuns } from './runs';
 
@@ -90,11 +91,13 @@ export function openSetup(targets: string[]): string {
   const ordered = targets.toSorted((a, b) => place(a) - place(b));
   changeTab(id, { view: 'setup', targets: ordered });
   openTab({ type: TYPE, id });
+  aimAt(setupList(id));
   return id;
 }
 
 export function openResult(run: number): void {
   openTab({ type: TYPE, id: `${RESULT}${run}` });
+  aimAt(resultList(run));
 }
 
 /** Tới tab đang hiện lần chạy này, chưa có thì mở. */
@@ -106,6 +109,7 @@ export function showRun(run: number): void {
   }
   changeTab(tab.id, { view: 'result' });
   goToTab(tabKey(tab));
+  aimAt(resultList(run));
 }
 
 export const isShowing = ({ type, id }: TabData, run: number): boolean =>
