@@ -260,7 +260,9 @@ test('script gặp két khóa: cất câu hỏi bằng Escape, không mở thì 
   await page.keyboard.press('Escape');
   await expect(ask).toHaveCount(0);
   await expect(page.getByText('Đang chờ bạn mở khóa két')).toBeVisible();
-  await button(page, 'Trả lời').click();
+  await page.keyboard.press('Meta+k');
+  await page.keyboard.type('Trả lời lần chạy');
+  await page.keyboard.press('Enter');
   await ask.getByRole('button', { name: 'Hủy' }).click();
   await ended(page);
 

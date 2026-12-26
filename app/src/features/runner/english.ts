@@ -10,6 +10,7 @@ export const english: Dictionary = {
   'Lần chạy collection': 'Collection run',
   'Chạy ngay theo cấu hình lần trước': 'Run now with the last settings',
   'Chạy lại lần đang xem': 'Rerun the run shown here',
+  'Trả lời lần chạy đang chờ': 'Answer the waiting run',
   'Dừng lần chạy collection': 'Stop the collection run',
   'Tới request hỏng kế tiếp': 'Next failed request',
   'Về request hỏng trước đó': 'Previous failed request',
