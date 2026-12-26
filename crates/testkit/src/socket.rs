@@ -1,8 +1,8 @@
 //! Server WebSocket để test. Bắt tay viết tay, để test được cả câu trả lời sai chuẩn.
 //!
 //! Đường dẫn chọn cách cư xử: `/echo`, `/headers`, `/403`, `/silent`, `/redirect`, `/digest`,
-//! `/wrong-accept`, `/protocol`, `/early`, `/binary`, `/ping`, `/cut`, `/close?code=&reason=` và
-//! `/flood?n=&size=`.
+//! `/wrong-accept`, `/protocol`, `/early`, `/binary`, `/broken`, `/ping`, `/cut`,
+//! `/close?code=&reason=` và `/flood?n=&size=`.
 
 use std::{
     io::{self, BufReader, Read, Write},
@@ -27,23 +27,36 @@ const GUID: &str = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
 pub struct SocketServer {
     address: SocketAddr,
     requests: Arc<Mutex<Vec<Recorded>>>,
+    closes: Closes,
 }
+
+type Closes = Arc<Mutex<Vec<u16>>>;
 
 impl SocketServer {
     pub fn start() -> Self {
         let listener = TcpListener::bind("127.0.0.1:0").expect("mở cổng trên 127.0.0.1");
         let address = listener.local_addr().expect("đọc cổng vừa mở");
         let requests = Arc::new(Mutex::new(vec![]));
-        let shared = Arc::clone(&requests);
+        let closes = Closes::default();
+        let (shared, heard) = (Arc::clone(&requests), Arc::clone(&closes));
         thread::spawn(move || {
             for (index, stream) in listener.incoming().flatten().enumerate() {
-                let shared = shared.clone();
+                let (shared, heard) = (shared.clone(), heard.clone());
                 thread::spawn(move || {
-                    let _ = serve(&stream, index, &shared);
+                    let _ = serve(&stream, index, &shared, &heard);
                 });
             }
         });
-        Self { address, requests }
+        Self {
+            address,
+            requests,
+            closes,
+        }
+    }
+
+    /// Mã đóng của những lời chào mà client đã gửi.
+    pub fn closes(&self) -> Vec<u16> {
+        lock(&self.closes).clone()
     }
 
     pub fn url(&self, path: &str) -> String {
@@ -60,7 +73,12 @@ impl SocketServer {
     }
 }
 
-fn serve(stream: &TcpStream, index: usize, log: &Mutex<Vec<Recorded>>) -> io::Result<()> {
+fn serve(
+    stream: &TcpStream,
+    index: usize,
+    log: &Mutex<Vec<Recorded>>,
+    closes: &Mutex<Vec<u16>>,
+) -> io::Result<()> {
     let mut reader = BufReader::new(stream);
     while let Some(request) = read_request(&mut reader, index)? {
         lock(log).push(request.clone());
@@ -80,7 +98,7 @@ fn serve(stream: &TcpStream, index: usize, log: &Mutex<Vec<Recorded>>) -> io::Re
                 let _ = (&*stream).read_to_end(&mut vec![]);
                 return Ok(());
             }
-            _ => return talk(stream, path, query, &request),
+            _ => return talk(stream, path, query, &request, closes),
         }
     }
     Ok(())
@@ -99,7 +117,13 @@ fn answer(
     stream.write_all(format!("{head}\r\n{body}").as_bytes())
 }
 
-fn talk(mut stream: &TcpStream, path: &str, query: &str, request: &Recorded) -> io::Result<()> {
+fn talk(
+    mut stream: &TcpStream,
+    path: &str,
+    query: &str,
+    request: &Recorded,
+    closes: &Mutex<Vec<u16>>,
+) -> io::Result<()> {
     let key = request.header("Sec-WebSocket-Key").unwrap_or_default();
     let accept = match path {
         "/wrong-accept" => "sai".to_owned(),
@@ -124,7 +148,7 @@ fn talk(mut stream: &TcpStream, path: &str, query: &str, request: &Recorded) -> 
     stream.write_all(&first)?;
 
     let socket = WebSocket::from_raw_socket(stream, Role::Server, None);
-    converse(socket, stream, path, query, request).map_err(io::Error::other)
+    converse(socket, stream, path, query, request, closes).map_err(io::Error::other)
 }
 
 fn converse(
@@ -133,6 +157,7 @@ fn converse(
     path: &str,
     query: &str,
     request: &Recorded,
+    closes: &Mutex<Vec<u16>>,
 ) -> Result<(), tungstenite::Error> {
     let asked = |name: &str| {
         let pairs = query.split('&').filter_map(|pair| pair.split_once('='));
@@ -153,6 +178,8 @@ fn converse(
             socket.send(Message::text(told.to_string()))?;
         }
         "/binary" => socket.send(Message::binary(vec![0, 255, 128]))?,
+        // Khung chữ mang byte không phải UTF-8.
+        "/broken" => (&*stream).write_all(&[0x81, 0x02, 0xff, 0xfe])?,
         "/ping" => socket.send(Message::Ping("còn đó".into()))?,
         "/cut" => {
             socket.send(Message::text("một"))?;
@@ -179,6 +206,7 @@ fn converse(
     loop {
         match socket.read()? {
             message @ (Message::Text(_) | Message::Binary(_)) => socket.send(message)?,
+            Message::Close(Some(frame)) => lock(closes).push(frame.code.into()),
             Message::Pong(data) if path == "/ping" => {
                 let text = format!("đã nhận pong {}", String::from_utf8_lossy(&data));
                 socket.send(Message::text(text))?;
