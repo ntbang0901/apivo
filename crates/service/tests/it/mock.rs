@@ -252,6 +252,62 @@ async fn a_missing_address_can_be_turned_into_an_example() {
     panic!("ví dụ mới phải được mock dùng");
 }
 
+/// Lưu từ nhật ký không được biến một lời gọi thành ví dụ hỏng mà trông như đủ.
+#[tokio::test(flavor = "multi_thread")]
+async fn an_example_saved_from_the_log_is_honest_about_what_it_kept() {
+    let shop = Shop::new().await;
+    let mut long = request("Tải về", "{{baseUrl}}/dai");
+    long["examples"] = json!([{ "id": "vd-dai", "name": "dài", "response": {
+        "status": 200, "body": "ă".repeat(200_000),
+        "headers": [{ "name": "Set-Cookie", "value": "phien=abcdef123456" }] } }]);
+    let mut picture = request("Ảnh", "{{baseUrl}}/anh");
+    // Bốn byte đầu của một file PNG.
+    picture["examples"] = json!([{ "id": "vd-anh", "name": "ảnh", "response": {
+        "status": 200, "body": "iVBORw==", "base64": true } }]);
+    shop.bench.add(Some(&shop.collection), long).await;
+    shop.bench.add(Some(&shop.collection), picture).await;
+    let mock = shop.make().await;
+    let scenarios = json!([
+        { "name": "default", "default": true },
+        { "name": "dut", "faults": { "end": "close" } },
+    ]);
+    save(&shop.bench, &mock, |doc| doc["scenarios"] = scenarios).await;
+    let (port, run) = start(&shop.bench, &mock).await;
+    http(port, "GET", "/dai", &[], "").await;
+    http(port, "GET", "/anh", &[], "").await;
+    let mut closed = TcpStream::connect(("127.0.0.1", port as u16))
+        .await
+        .unwrap();
+    let asked = "GET /orders/1 HTTP/1.1\r\nHost: localhost\r\nx-mock-scenario: dut\r\n\r\n";
+    closed.write_all(asked.as_bytes()).await.unwrap();
+    closed.read_to_end(&mut vec![]).await.unwrap();
+
+    let mut saved = vec![];
+    for row in rows(&shop.bench, run, 3).await.iter().rev() {
+        let params = json!({ "run": run, "seq": row["seq"] });
+        let made = shop.bench.call("mock.exampleFrom", params).await;
+        let read = json!({ "id": made["item"] });
+        let view = shop.bench.call("item.read", read).await;
+        let examples = view["doc"]["examples"].as_array().unwrap();
+        let found = examples.iter().find(|one| one["id"] == made["example"]);
+        saved.push(found.unwrap()["response"].clone());
+    }
+    let [long, picture, closed] = &saved[..] else {
+        panic!("{saved:?}");
+    };
+    assert_eq!(long["cut"], true, "body dài chỉ được giữ phần đầu");
+    assert!(
+        !long["headers"].to_string().contains('•'),
+        "{}",
+        long["headers"]
+    );
+    assert_eq!(picture["base64"], true);
+    assert_eq!(picture["body"], "iVBORw==");
+    // Không có gì được trả nên ví dụ mới là một ví dụ trống để sửa.
+    assert_eq!(closed["status"], 200);
+    assert_eq!(closed["body"], "{}");
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn mocks_can_be_built_without_a_collection() {
     let bench = Bench::new().await;

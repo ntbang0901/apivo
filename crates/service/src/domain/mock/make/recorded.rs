@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 
 use s1post_mock::CallRecord;
-use s1post_runner::Redactor;
+use s1post_runner::{MASK, Redactor};
 use s1post_store::{
     BodyDoc, BodyKind, Doc, ExampleDoc, ExampleRequest, ExampleResponse, Field, Place, RequestDoc,
     StoreError, Workspace, new_id,
@@ -199,18 +199,23 @@ fn example_from_call(call: &CallRecord, request: &RequestDoc, matched: bool) -> 
         body: "{}".into(),
         ..ExampleResponse::default()
     };
-    if matched && !detail.response.base64 {
+    // Status 0 là mock đã đóng hoặc treo kết nối, chẳng có gì để chép.
+    if matched && call.status > 0 {
         response.status = call.status;
         response.body = detail.response.body;
+        response.base64 = detail.response.base64;
+        // Nhật ký chỉ giữ phần đầu của body dài, ví dụ phải nói đúng điều đó.
+        response.cut = detail.response.cut;
         response.headers = detail
             .response
             .headers
             .iter()
-            // Header do mock tự thêm vào lúc trả.
-            .filter(|(name, _)| {
+            // Header do mock tự thêm vào lúc trả, và header đã bị che thì trả lại chỉ được dấu chấm.
+            .filter(|(name, value)| {
                 !name.to_ascii_lowercase().starts_with("access-control-")
                     && !name.eq_ignore_ascii_case(s1post_mock::MOCK_HEADER)
                     && !name.eq_ignore_ascii_case("vary")
+                    && !value.contains(MASK)
             })
             .map(|(name, value)| Field::new(name, value))
             .collect();
