@@ -278,7 +278,7 @@ export function settleDoc(id: string, doc: Doc, saved: { doc: Doc; revision: str
   keep(id);
 }
 
-/** Request chưa lưu vừa có chỗ trong cây; tab của nó đổi sang ID mới. */
+/** Mục chưa lưu vừa có chỗ trong cây; tab của nó đổi sang ID mới. */
 export async function placeDoc(id: string, place: Spot, name: string): Promise<string> {
   const open = docOf(id);
   if (!open || !isItem(open.doc.kind)) throw new Error(t('Mục này không còn mở'));
@@ -500,7 +500,7 @@ onEngine('itemsChanged', ({ added, changed, removed }) => {
 export const checkDrafts = (): Promise<void> => follow(Object.keys(useDocs.getState().docs));
 onEngine('resync', () => void checkDrafts());
 
-/** File đã mất nhưng người dùng muốn giữ chữ đang sửa: tab thành request chưa lưu. */
+/** File đã mất nhưng người dùng muốn giữ chữ đang sửa: tab thành mục chưa lưu. */
 export function detachDoc(id: string): void {
   const open = docOf(id);
   if (!open || !isItem(open.doc.kind)) return;
