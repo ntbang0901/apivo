@@ -3,6 +3,9 @@ import { formatNumber, t } from '@/i18n';
 import { formatBytes } from '@/i18n/units';
 import styles from './cards.module.css';
 
+/** Làm tròn xuống, vì "bớt được 100%" nghĩa là không còn gì. */
+const savedPercent = (sent: number, full: number) => Math.floor((1 - sent / full) * 1000) / 10;
+
 /** Dung lượng của lượt cuối, cả hai chiều. */
 export function SizeCard({ report: { hops, response } }: { report: SendReport }) {
   const last = hops.at(-1);
@@ -46,7 +49,7 @@ export function SizeCard({ report: { hops, response } }: { report: SendReport })
           {t('Body nén bằng {packing}, giải nén ra {size}.', { packing, size: formatBytes(size) })}{' '}
           {bodyBytes < size
             ? t('Nén bớt được {percent}%.', {
-                percent: formatNumber((1 - bodyBytes / size) * 100),
+                percent: formatNumber(savedPercent(bodyBytes, size), 1),
               })
             : t('Nén ở đây không làm body nhỏ đi.')}
         </p>
