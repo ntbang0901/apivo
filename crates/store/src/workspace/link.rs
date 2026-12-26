@@ -133,6 +133,60 @@ fn join_one(
     entry.doc = Arc::new(Doc::Request(Box::new(full)));
 }
 
+/// Chuẩn bị những cây sắp được thêm cùng lúc: bản gốc không nằm trong số đó và cũng không có ở
+/// `entries` thì bản liên kết tách ra thành request thường.
+pub(super) fn adopt_links(trees: Vec<Tree>, entries: &HashMap<String, Entry>) -> Vec<Tree> {
+    let mut wanted = HashSet::new();
+    for tree in &trees {
+        tree.visit(&mut |one| wanted.extend(link_of(&one.doc).map(|link| link.to.clone())));
+    }
+    if wanted.is_empty() {
+        return trees;
+    }
+    let mut inside = HashMap::new();
+    for tree in &trees {
+        tree.visit(&mut |one| {
+            if let Doc::Request(doc) = one.doc.as_ref()
+                && wanted.contains(&one.id)
+            {
+                inside.insert(one.id.clone(), RequestDoc::clone(doc));
+            }
+        });
+    }
+    let trees = trees.into_iter();
+    trees.map(|tree| adopt(tree, &inside, entries)).collect()
+}
+
+fn adopt(
+    tree: Tree,
+    inside: &HashMap<String, RequestDoc>,
+    entries: &HashMap<String, Entry>,
+) -> Tree {
+    let mut doc = tree.doc;
+    if let Some(link) = link_of(&doc)
+        && let Doc::Request(own) = doc.as_ref()
+    {
+        let mut own = own.clone();
+        let known = entries.get(&link.to).and_then(request_of);
+        match inside.get(&link.to).or(known) {
+            Some(origin) => {
+                own.claim_differences(&[origin]);
+                own.drop_shared_extra(&[origin]);
+            }
+            None => own.link = None,
+        }
+        doc = Arc::new(Doc::Request(own));
+    }
+    let children = tree.children.into_iter();
+    Tree {
+        id: tree.id,
+        doc,
+        children: children
+            .map(|child| adopt(child, inside, entries))
+            .collect(),
+    }
+}
+
 impl Workspace {
     /// Phần sẽ nằm trong file khi lưu `doc` vào `id` cùng lúc với `batch`. `is_fresh` là người dùng
     /// đã thấy bản gốc mới nhất, nên chỗ khác với nó là do họ sửa.
@@ -251,54 +305,6 @@ impl Workspace {
         self.write_raw(&entry, &Doc::Request(raw))?;
         self.reload()?;
         Ok(())
-    }
-
-    /// Chuẩn bị những cây sắp được thêm cùng lúc: bản gốc không nằm trong số đó và cũng không có ở
-    /// đây thì bản liên kết tách ra thành request thường.
-    pub(super) fn adopt_links(&self, trees: Vec<Tree>) -> Vec<Tree> {
-        let mut wanted = HashSet::new();
-        for tree in &trees {
-            tree.visit(&mut |one| wanted.extend(link_of(&one.doc).map(|link| link.to.clone())));
-        }
-        if wanted.is_empty() {
-            return trees;
-        }
-        let mut inside = HashMap::new();
-        for tree in &trees {
-            tree.visit(&mut |one| {
-                if let Doc::Request(doc) = one.doc.as_ref()
-                    && wanted.contains(&one.id)
-                {
-                    inside.insert(one.id.clone(), RequestDoc::clone(doc));
-                }
-            });
-        }
-        let trees = trees.into_iter();
-        trees.map(|tree| self.adopt(tree, &inside)).collect()
-    }
-
-    fn adopt(&self, tree: Tree, inside: &HashMap<String, RequestDoc>) -> Tree {
-        let mut doc = tree.doc;
-        if let Some(link) = link_of(&doc)
-            && let Doc::Request(own) = doc.as_ref()
-        {
-            let mut own = own.clone();
-            let known = self.entries.get(&link.to).and_then(request_of);
-            match inside.get(&link.to).or(known) {
-                Some(origin) => {
-                    own.claim_differences(&[origin]);
-                    own.drop_shared_extra(&[origin]);
-                }
-                None => own.link = None,
-            }
-            doc = Arc::new(Doc::Request(own));
-        }
-        let children = tree.children.into_iter();
-        Tree {
-            id: tree.id,
-            doc,
-            children: children.map(|child| self.adopt(child, inside)).collect(),
-        }
     }
 
     /// Các bản liên kết nằm ngoài `gone` mà đang theo một request trong đó.

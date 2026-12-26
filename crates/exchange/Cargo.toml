@@ -18,11 +18,13 @@ s1post-store.workspace = true
 serde.workspace = true
 serde-saphyr.workspace = true
 serde_json.workspace = true
-tempfile.workspace = true
 thiserror.workspace = true
 ts-rs.workspace = true
 url.workspace = true
 zip.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
 
 [lints]
 workspace = true

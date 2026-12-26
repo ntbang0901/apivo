@@ -1,8 +1,8 @@
 //! Đúng những file YAML mà s1post dùng, gói thành ZIP để nhập lại không mất gì.
 
-use std::{collections::HashSet, fs, path::Path, sync::Arc};
+use std::{collections::HashSet, path::Path, sync::Arc};
 
-use s1post_store::{Doc, GLOBALS, Place, StoreError, Tree, Workspace};
+use s1post_store::{Doc, Tree, Workspace};
 
 mod secrets;
 
@@ -21,7 +21,6 @@ impl Writer for Native {
     }
 
     fn write(&self, export: &Export, _: &Chosen) -> Result<Output, String> {
-        let failed = |error: StoreError| error.to_string();
         let mut omissions = vec![];
         let mut inside = HashSet::new();
         for tree in &export.collections {
@@ -29,12 +28,12 @@ impl Writer for Native {
                 inside.insert(one.id.clone());
             });
         }
-        let collections: Vec<Tree> = export
+        let collections = export
             .collections
             .iter()
             .map(|tree| portable(tree, &inside, &mut omissions))
             .collect();
-        let environments: Vec<Tree> = export
+        let environments = export
             .environments
             .iter()
             .map(|one| Tree {
@@ -43,25 +42,16 @@ impl Writer for Native {
                 children: vec![],
             })
             .collect();
-        // Ghi vào một workspace tạm, để file ra đúng như app ghi.
-        let home = tempfile::tempdir().map_err(|error| error.to_string())?;
-        let mut workspace = Workspace::create(home.path(), "export").map_err(failed)?;
-        for trees in [&collections, &environments] {
-            workspace
-                .insert_all(trees, &Place::default())
-                .map_err(failed)?;
-        }
-        if let Some(globals) = &export.globals {
-            let doc = Doc::Environment(globals.clone());
-            workspace.save(GLOBALS, doc, None).map_err(failed)?;
-        }
-        let mut files = vec![];
-        for path in Workspace::own_paths(home.path()) {
-            // Manifest mang ID ngẫu nhiên của workspace tạm, và phần nhập không cần tới nó.
-            if path.file_name().is_some_and(|name| name != "s1post.yaml") {
-                gather(home.path(), &path, &mut files).map_err(|error| error.to_string())?;
-            }
-        }
+        let globals = export.globals.clone().map(Doc::Environment);
+        let files = Workspace::files_of(collections, environments, globals.as_ref())
+            .map_err(|error| error.to_string())?;
+        let mut files: Vec<OutFile> = files
+            .into_iter()
+            .map(|(path, text)| OutFile {
+                path: slashed(&path),
+                bytes: text.into_bytes(),
+            })
+            .collect();
         files.sort_by(|a, b| a.path.cmp(&b.path));
         secrets::put_back(&mut files, export)?;
         Ok(Output { files, omissions })
@@ -103,20 +93,9 @@ fn portable(tree: &Tree, inside: &HashSet<String>, omissions: &mut Vec<Omission>
     }
 }
 
-fn gather(root: &Path, path: &Path, files: &mut Vec<OutFile>) -> std::io::Result<()> {
-    if path.is_dir() {
-        for entry in fs::read_dir(path)? {
-            gather(root, &entry?.path(), files)?;
-        }
-    } else {
-        let name = path.strip_prefix(root).unwrap_or(path);
-        let parts: Vec<_> = name.iter().map(|part| part.to_string_lossy()).collect();
-        files.push(OutFile {
-            path: parts.join("/"),
-            bytes: fs::read(path)?,
-        });
-    }
-    Ok(())
+fn slashed(path: &Path) -> String {
+    let parts: Vec<_> = path.iter().map(|part| part.to_string_lossy()).collect();
+    parts.join("/")
 }
 
 #[cfg(test)]
