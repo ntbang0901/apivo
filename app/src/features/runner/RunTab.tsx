@@ -75,7 +75,7 @@ export function RunLabel({ tab: { id } }: { tab: TabData }) {
         aria-label={words?.label}
         className={words ? styles[words.tone] : undefined}
       />
-      <span>{t('Chạy {name}', { name: nameFor(id, entry) })}</span>
+      <span className={styles.label}>{t('Chạy {name}', { name: nameFor(id, entry) })}</span>
     </>
   );
 }

@@ -28,6 +28,12 @@
   white-space: nowrap;
 }
 
+.label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .tools {
   display: flex;
   flex-wrap: wrap;
