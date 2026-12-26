@@ -32,6 +32,7 @@ async function runWindow(folder: string, server: string): Promise<Report> {
     env: {
       ...process.env,
       S1POST_DATA: join(folder, 'data'),
+      S1POST_TRASH: join(folder, 'thung-rac'),
       S1POST_SELFTEST: probe,
       S1POST_SELFTEST_REPORT: report,
     },
@@ -59,6 +60,9 @@ test('cửa sổ thật nối được với phần ruột, và tắt mà không
   const path = join(folder, 'cua-hang-sach');
   const { id } = await bridge.call('workspace.create', { path, name: 'Cửa hàng sách' });
   await bridge.call('state.set', { key: 'lastWorkspace', value: path, app: true });
+  // Kịch bản trong trang tìm theo chữ, mà app mặc định nói tiếng của máy đang chạy test.
+  const settings = await bridge.call('settings.get');
+  await bridge.call('settings.set', { settings: { ...settings, language: 'vi' } });
   await fillSample(
     {
       id,

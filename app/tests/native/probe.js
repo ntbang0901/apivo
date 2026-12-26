@@ -19,7 +19,7 @@
   const call = (method, params = {}, workspace = null) =>
     invoke('call', { workspace, method, params });
   const engineCall = async (method, params) => {
-    const [{ id }] = await call('workspace.recent');
+    const [{ id }] = await call('workspace.list');
     return call(method, params, id);
   };
 
