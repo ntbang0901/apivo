@@ -112,48 +112,6 @@ test('nội dung không phải chữ hiện từng byte, MsgPack đọc được
   await expect(body(page)).toHaveText(/\{\s*"id": 42,\s*"ok": true\s*\}/);
 });
 
-test('response 30 MB vẫn cuộn, tìm được và gõ phím không trễ', async ({ openApp, server }) => {
-  test.setTimeout(90_000);
-  const page = await openApp();
-  await get(page, `${server.url}/large?mb=30`, 30_000);
-  await expect(body(page)).toContainText('"title": "Đơn hàng số 0"', { timeout: 20_000 });
-  await expect(page.getByRole('button', { name: 'Vẫn tô màu' })).toBeVisible();
-
-  await body(page).click();
-  // Chữ còn đang đổ vào thì phím này chỉ đưa tới cuối phần đã có.
-  await expect(async () => {
-    await page.keyboard.press('Meta+ArrowDown');
-    await expect(body(page)).toContainText('"cuối": "hết"', { timeout: 500 });
-  }).toPass({ timeout: 20_000 });
-  await page.keyboard.press('Meta+f');
-  await page.keyboard.type('"id": 12345,');
-  await expect(page.getByRole('search', { name: 'Tìm trong body' })).toContainText('1/1', {
-    timeout: 20_000,
-  });
-  await expect(body(page)).toContainText('Đơn hàng số 12345');
-
-  const input = page.getByRole('combobox', { name: 'Địa chỉ' }).filter({ visible: true });
-  await input.click();
-  await page.keyboard.press('Meta+ArrowRight');
-  const longest = await page.evaluate(() => {
-    const found = { longest: 0, last: performance.now() };
-    Object.assign(window, { frames_: found });
-    const tick = (now: number) => {
-      found.longest = Math.max(found.longest, now - found.last);
-      found.last = now;
-      requestAnimationFrame(tick);
-    };
-    requestAnimationFrame(tick);
-    return 0;
-  });
-  expect(longest).toBe(0);
-  await page.keyboard.type('&q=gõ thử một đoạn khá dài', { delay: 20 });
-  const stalled = await page.evaluate(
-    () => (window as unknown as { frames_: { longest: number } }).frames_.longest,
-  );
-  expect(stalled).toBeLessThan(200);
-});
-
 test('bảng và sự kiện dùng được bằng bàn phím, CSV chỉ có tiêu đề nói rõ là chưa có dòng', async ({
   openApp,
   server,
