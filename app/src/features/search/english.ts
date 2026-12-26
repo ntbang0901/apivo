@@ -26,7 +26,7 @@ export const english: Dictionary = {
   'Đang tìm…': 'Searching…',
   'Tìm lại từ đầu': 'Start over',
   'Tìm trong tên, địa chỉ, header, body, script, tài liệu, biến và ví dụ. Giá trị của biến bí mật không được tìm, chữ trong ô bí mật không hiện ra.':
-    'Searches names, addresses, headers, bodies, scripts, docs, variables and examples. Secret values are never searched or shown.',
+    'Searches names, addresses, headers, bodies, scripts, docs, variables and examples. Secret variables are never searched, and text in secret fields is never shown.',
   'Đang lọc bớt chỗ tìm. Bỏ lọc để tìm trong cả workspace.':
     'Filters are on. Clear them to search the whole workspace.',
   '{count} chỗ trong {items} phần tử':
