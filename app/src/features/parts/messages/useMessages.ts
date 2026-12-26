@@ -43,7 +43,8 @@ export function useMessages(
   const visible = () => Math.ceil((box.current?.clientHeight ?? 0) / ROW) + 1;
 
   const covers = (page: Page) => {
-    const high = latest.current.anchor?.position ?? page.total - 1;
+    // Vừa xóa thì chỗ đang đọc có thể còn nằm ngoài danh sách mới.
+    const high = Math.min(latest.current.anchor?.position ?? page.total - 1, page.total - 1);
     const low = Math.max(page.base, high - visible());
     return high < low || (page.start <= low && page.start + page.rows.length > high);
   };
@@ -57,7 +58,8 @@ export function useMessages(
       state.again = false;
       const asked = latest.current;
       const top = asked.anchor?.position;
-      const from = Math.max(0, (top ?? asked.data?.total ?? 0) - visible() - MARGIN);
+      const total = asked.data?.total ?? 0;
+      const from = Math.max(0, Math.min(top ?? total, total) - visible() - MARGIN);
       const count = top === undefined ? MOST : visible() + 2 * MARGIN;
       try {
         const answer = await call('live.page', {

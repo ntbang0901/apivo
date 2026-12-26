@@ -36,6 +36,7 @@ export const english: Dictionary = {
   'Đóng chi tiết': 'Close details',
   'Tin này đã bị bỏ để nhường chỗ': 'This message was dropped to make room',
   'Đã xóa các tin': 'Messages cleared',
+  'Không còn đưa lại được các tin đã xóa': "The cleared messages can't be brought back anymore",
   'Chưa xóa được các tin': "Couldn't clear the messages",
   'Lưu các tin': 'Save messages',
   'Đã lưu các tin': 'Messages saved',
