@@ -1,3 +1,4 @@
+import clsx from 'clsx';
 import { Play } from 'lucide-react';
 import { t } from '@/i18n';
 import type { TabData } from '@/state/tabs';
@@ -73,7 +74,7 @@ export function RunLabel({ tab: { id } }: { tab: TabData }) {
         role={words ? 'img' : undefined}
         aria-hidden={!words}
         aria-label={words?.label}
-        className={words ? styles[words.tone] : undefined}
+        className={clsx(styles.icon, words && styles[words.tone])}
       />
       <span className={styles.label}>{t('Chạy {name}', { name: nameFor(id, entry) })}</span>
     </>

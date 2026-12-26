@@ -28,6 +28,10 @@
   white-space: nowrap;
 }
 
+.icon {
+  flex: none;
+}
+
 .label {
   overflow: hidden;
   text-overflow: ellipsis;

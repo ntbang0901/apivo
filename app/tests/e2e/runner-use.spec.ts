@@ -213,3 +213,16 @@ test('số gõ quá tay được giữ trong khoảng chạy được', async ({
   await button(page, 'Chạy 1 request').click();
   await expect(again(page)).toBeVisible();
 });
+
+test('tên rất dài không đẩy số liệu ra ngoài', async ({ openApp, workspace, server }) => {
+  const id = await workspace.add({ kind: 'collection', ...blankCollection('Kho dài '.repeat(30)) });
+  await put(workspace, id, 'Tên rất dài '.repeat(20), `${server.url}/books`);
+  const page = await openApp();
+  await openSetup(page);
+  await button(page, 'Chạy 1 request').click();
+  await expect(again(page)).toBeVisible();
+  const wide = await summary(page).evaluate((box) => box.scrollWidth - box.clientWidth);
+  expect(wide).toBe(0);
+  const icon = page.getByRole('tab', { name: /^(Không có gì để chấm|Đạt hết)?\s*Chạy Kho/ });
+  expect((await icon.locator('svg').first().boundingBox())?.width).toBe(14);
+});
