@@ -120,6 +120,82 @@ async fn a_busy_port_moves_the_mock_and_names_the_holder() {
     live.stop().await;
 }
 
+/// Server đang phát triển thường nghe ở mọi địa chỉ. Mock mở được cùng cổng ở riêng `127.0.0.1` thì
+/// lời gọi tới server đó âm thầm đi vào mock.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_port_held_on_every_address_is_busy_too() {
+    for everywhere in ["0.0.0.0:0", "[::]:0"] {
+        let taken = std::net::TcpListener::bind(everywhere).unwrap();
+        let wanted = taken.local_addr().unwrap().port();
+        let (live, _) = start(shop().plan(), PortChoice::Wanted(wanted)).await;
+        assert_ne!(live.port(), wanted, "{everywhere}");
+        assert_eq!(live.busy().unwrap().port, wanted, "{everywhere}");
+        live.stop().await;
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_port_just_released_by_a_mock_can_be_used_again() {
+    let (live, _) = start(shop().plan(), PortChoice::Any).await;
+    let port = live.port();
+    send(port, "GET /a", &[], "").await;
+    live.stop().await;
+    let (again, _) = start(shop().plan(), PortChoice::Wanted(port)).await;
+    assert_eq!(again.port(), port, "{:?}", again.busy());
+    again.stop().await;
+}
+
+/// Form có file đính kèm không đọc được thành chữ, nhưng các ô chữ trong đó vẫn có thể là bí mật.
+#[tokio::test(flavor = "multi_thread")]
+async fn secrets_beside_a_file_are_hidden_too() {
+    let (live, heard) = start(shop().plan(), PortChoice::Any).await;
+    let mut body = b"--XX\r\nmat-khau=k\xc3\xadn\r\n".to_vec();
+    body.extend([0xff, 0xd8, 0xff, 0x00, 0x10]);
+    let mut stream = TcpStream::connect(("127.0.0.1", live.port()))
+        .await
+        .unwrap();
+    let head = format!(
+        "POST /b HTTP/1.1\r\nHost: x\r\nConnection: close\r\nContent-Length: {}\r\n\r\n",
+        body.len()
+    );
+    stream.write_all(head.as_bytes()).await.unwrap();
+    stream.write_all(&body).await.unwrap();
+    stream.read_to_end(&mut vec![]).await.unwrap();
+    let request = heard.0.lock().unwrap()[0].clone().detail.unwrap().request;
+    assert!(request.base64);
+    let kept = {
+        use base64::{Engine, engine::general_purpose::STANDARD};
+        STANDARD.decode(&request.body).unwrap()
+    };
+    let shown = String::from_utf8_lossy(&kept);
+    assert!(
+        shown.contains("mat-khau=••••") && !shown.contains("kín"),
+        "{shown}"
+    );
+    assert!(kept.ends_with(&[0xff, 0xd8, 0xff, 0x00, 0x10]));
+    live.stop().await;
+}
+
+/// Đọc hết một body vài chục MB để tìm bí mật thì người gọi phải đợi việc ghi nhật ký.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_long_body_is_masked_only_as_far_as_it_is_kept() {
+    let long = format!("{}kín{}", "ă".repeat(100_000), "b".repeat(3 << 20));
+    let shop = Shop::new(vec![request(
+        "GET",
+        "/dai",
+        vec![example("dai", 200, &long)],
+    )]);
+    let (live, heard) = start(shop.plan(), PortChoice::Any).await;
+    let answer = send(live.port(), "GET /dai", &[], "").await;
+    assert!(answer.ends_with(&"b".repeat(3 << 20)));
+    let detail = heard.0.lock().unwrap()[0].clone().detail.unwrap();
+    let kept = detail.response.body;
+    assert!(detail.response.cut && kept.contains("••••") && !kept.contains("kín"));
+    assert_eq!(kept.len(), s1post_mock::KEPT_BODY);
+    assert!(heard.1.load(std::sync::atomic::Ordering::Relaxed) < 1 << 20);
+    live.stop().await;
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn a_new_plan_takes_over_without_closing_the_port() {
     let mut shop = shop();

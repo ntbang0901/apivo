@@ -37,7 +37,8 @@ use crate::{
     cors,
     examples::choose,
     faults::{Gate, Judged},
-    log::{CallDetail, CallKind, CallRecord, KEPT_BODY, Mask, Message, Watcher},
+    kept::kept,
+    log::{CallDetail, CallKind, CallRecord, Mask, Message, Watcher},
     plan::Plan,
     port,
 };
@@ -122,11 +123,17 @@ impl Live {
         } else {
             [Ipv4Addr::LOCALHOST.into(), Ipv6Addr::LOCALHOST.into()]
         };
+        let open = async |wanted: u16| {
+            if port::is_taken_everywhere(wanted) {
+                return Err(io::ErrorKind::AddrInUse.into());
+            }
+            port::bind(&addresses, wanted).await
+        };
         let mut busy = None;
         let (port, listeners) = match choice {
-            PortChoice::Exact(wanted) => port::bind(&addresses, wanted).await?,
+            PortChoice::Exact(wanted) => open(wanted).await?,
             PortChoice::Any => port::bind(&addresses, 0).await?,
-            PortChoice::Wanted(wanted) => match port::bind(&addresses, wanted).await {
+            PortChoice::Wanted(wanted) => match open(wanted).await {
                 Err(error) if error.kind() == io::ErrorKind::AddrInUse => {
                     let holder = tokio::task::spawn_blocking(move || port::holder(wanted)).await?;
                     busy = Some(Busy {
@@ -472,38 +479,17 @@ async fn decide(shared: &Shared, call: &Incoming) -> (Reply, CallKind, String, O
     (reply, CallKind::Call, name, judged.label)
 }
 
-/// Phần đầu vừa giới hạn, không cắt giữa một chữ.
-fn first_part(text: &str) -> &str {
-    let mut end = KEPT_BODY.min(text.len());
-    while !text.is_char_boundary(end) {
-        end -= 1;
-    }
-    &text[..end]
-}
-
 fn message(mask: &dyn Mask, headers: &[(String, String)], body: &[u8]) -> Message {
     let headers = headers
         .iter()
         .map(|(name, value)| (name.clone(), mask.field(name, value)))
         .collect();
-    let (body, base64, cut) = match std::str::from_utf8(body) {
-        // Che trước khi cắt, để không sót nửa giá trị bí mật ở chỗ cắt.
-        Ok(text) => {
-            let masked = mask.body(text);
-            let kept = first_part(&masked);
-            (kept.to_owned(), false, kept.len() < masked.len())
-        }
-        Err(_) => {
-            use base64::{Engine, engine::general_purpose::STANDARD};
-            let kept = &body[..body.len().min(KEPT_BODY)];
-            (STANDARD.encode(kept), true, kept.len() < body.len())
-        }
-    };
+    let kept = kept(mask, body);
     Message {
         headers,
-        body,
-        base64,
-        cut,
+        body: kept.text,
+        base64: kept.base64,
+        cut: kept.cut,
     }
 }
 

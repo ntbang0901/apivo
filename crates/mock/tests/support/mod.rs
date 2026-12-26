@@ -1,6 +1,9 @@
 #![allow(dead_code, reason = "mỗi file test chỉ dùng một phần")]
 
-use std::sync::{Arc, Mutex};
+use std::sync::{
+    Arc, Mutex,
+    atomic::{AtomicUsize, Ordering},
+};
 
 use s1post_core::{Scope, Scopes, Variable};
 use s1post_mock::{
@@ -169,7 +172,7 @@ pub async fn score(shop: &Shop, line: &str) -> Option<i32> {
 }
 
 #[derive(Default)]
-pub struct Heard(pub Mutex<Vec<CallRecord>>);
+pub struct Heard(pub Mutex<Vec<CallRecord>>, pub Arc<AtomicUsize>);
 
 impl Watcher for Heard {
     fn record(&self, call: CallRecord) {
@@ -177,8 +180,8 @@ impl Watcher for Heard {
     }
 }
 
-/// Che mọi chỗ có chữ "kín".
-struct Hide;
+/// Che mọi chỗ có chữ "kín", và đếm số byte đã phải đọc.
+struct Hide(Arc<AtomicUsize>);
 
 impl Mask for Hide {
     fn field(&self, name: &str, value: &str) -> String {
@@ -194,6 +197,7 @@ impl Mask for Hide {
     }
 
     fn body(&self, text: &str) -> String {
+        self.0.fetch_add(text.len(), Ordering::Relaxed);
         text.replace("kín", "••••")
     }
 }
@@ -205,9 +209,15 @@ pub async fn start(plan: Plan, choice: PortChoice) -> (Live, Arc<Heard>) {
         lan: false,
         token: "chia-khoa-thu".into(),
     };
-    let live = Live::start(plan, choice, options, heard.clone(), Arc::new(Hide))
-        .await
-        .unwrap();
+    let live = Live::start(
+        plan,
+        choice,
+        options,
+        heard.clone(),
+        Arc::new(Hide(heard.1.clone())),
+    )
+    .await
+    .unwrap();
     (live, heard)
 }
 
