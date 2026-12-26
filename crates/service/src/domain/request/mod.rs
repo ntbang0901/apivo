@@ -16,7 +16,7 @@ use std::{collections::HashMap, sync::Arc};
 
 use s1post_core::Scopes;
 use s1post_local::now;
-use s1post_model::{Collection, Node, Settings};
+use s1post_model::{Collection, Event, Node, Settings};
 use s1post_runner::{ItemOutcome, Limits, RunOptions, RunOutcome, Selection, Vault};
 use s1post_store::{Doc, RequestDoc, new_id, settings_to_model};
 use serde::{Deserialize, Deserializer, de::Error};
@@ -287,19 +287,24 @@ pub(crate) async fn rehearse(
 }
 
 pub(crate) fn without_scripts(collection: &mut Collection) {
-    fn walk(nodes: &mut [Node]) {
+    keep_scripts(collection, |_| false);
+}
+
+/// Bỏ những script mà `keep` không nhận, ở mọi cấp.
+pub(crate) fn keep_scripts(collection: &mut Collection, keep: impl Fn(&Event) -> bool) {
+    fn walk(nodes: &mut [Node], keep: &impl Fn(&Event) -> bool) {
         for node in nodes {
             match node {
                 Node::Folder(folder) => {
-                    folder.events.clear();
-                    walk(&mut folder.nodes);
+                    folder.events.retain(keep);
+                    walk(&mut folder.nodes, keep);
                 }
-                Node::Item(item) => item.events.clear(),
+                Node::Item(item) => item.events.retain(keep),
             }
         }
     }
-    collection.events.clear();
-    walk(&mut collection.nodes);
+    collection.events.retain(&keep);
+    walk(&mut collection.nodes, &keep);
 }
 
 /// Các layer biến mà một request dùng.

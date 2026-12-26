@@ -311,15 +311,16 @@ impl App {
     /// Một cửa sổ thôi dùng workspace. Cửa sổ khác còn đang mở nó thì nó vẫn mở. Collection đang chạy
     /// cũng giữ nó lại: mở thêm một bản nữa thì hai kho cookie sẽ ghi đè nhau.
     pub(crate) fn leave_space(&self, id: &str) {
-        let is_last = {
+        let left = {
             let mut spaces = self.spaces();
-            let is_last = spaces.get(id).is_some_and(|space| space.leave());
-            if is_last && !self.runs().is_busy(id) {
+            let left = spaces.get(id).filter(|space| space.leave()).cloned();
+            if left.is_some() && !self.runs().is_busy(id) {
                 spaces.remove(id);
             }
-            is_last
+            left
         };
-        if is_last {
+        if let Some(space) = left {
+            space.sockets.close_all();
             self.terminals().close_workspace(id);
         }
     }
@@ -336,7 +337,10 @@ impl App {
 
     /// Đóng ở mọi cửa sổ.
     pub(crate) fn close_space(&self, id: &str) {
-        self.spaces().remove(id);
+        let space = self.spaces().remove(id);
+        if let Some(space) = space {
+            space.sockets.close_all();
+        }
         self.terminals().close_workspace(id);
     }
 

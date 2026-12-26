@@ -1,16 +1,13 @@
 //! Bắt tay để mở một kết nối WebSocket. Lời xin đi đúng đường gửi của một request, nên biến, xác thực,
 //! cookie, proxy, chứng chỉ và chuyển hướng đều như nhau.
 
-// TODO: bỏ khi có route nối gọi tới.
-#![allow(dead_code)]
-
 use std::sync::Arc;
 
 use s1post_core::WireUrl;
 use s1post_http::{Upgrade, Upgraded};
 use s1post_local::now;
 use s1post_runner::ItemOutcome;
-use s1post_socket::{Handshake, HandshakeError};
+use s1post_socket::Handshake;
 use s1post_store::new_id;
 use tokio::sync::Notify;
 
@@ -21,7 +18,7 @@ use crate::{
         failure::{Failure, FailureKind},
         plan::Plan,
         recorder::Recorder,
-        report::{SendReport, SendState},
+        report::{ResponseView, SendReport, SendState},
     },
 };
 
@@ -29,25 +26,14 @@ pub(crate) struct Opened {
     pub io: Upgraded,
     /// Địa chỉ của lượt cuối, để biết mục nào trong két được đi tới đó.
     pub url: WireUrl,
-    /// Địa chỉ đã thay biến, trước khi app đổi đường dẫn và tham số.
-    pub asked: WireUrl,
     /// Giao thức con server chọn.
     pub protocol: Option<String>,
     pub report: SendReport,
 }
 
-/// Không mở được thì trả về kết quả của lần bắt tay, như của một lần gửi.
-#[allow(clippy::result_large_err)]
-pub(crate) async fn open(
-    ctx: &Ctx,
-    plan: &Plan,
-    handshake: &Handshake,
-    path: Option<String>,
-    query: Vec<(String, String)>,
-    stop: &Notify,
-) -> Result<Opened, SendReport> {
-    let at = now();
-    let unsent = |error: ApiError| SendReport {
+/// Kết quả của lần bắt tay không đi được tới đâu.
+pub(super) fn not_sent(at: i64, error: ApiError) -> SendReport {
+    SendReport {
         id: new_id(),
         at,
         state: SendState::NotSent,
@@ -56,11 +42,25 @@ pub(crate) async fn open(
             _ => Failure::not_sent(&error.message),
         }),
         ..SendReport::default()
-    };
+    }
+}
+
+/// Không mở được thì trả về kết quả của lần bắt tay, như của một lần gửi.
+#[allow(clippy::result_large_err)]
+pub(crate) async fn open(
+    ctx: &Ctx,
+    plan: &Plan,
+    recorder: Arc<Recorder>,
+    handshake: &Handshake,
+    path: Option<String>,
+    query: Vec<(String, String)>,
+    stop: &Notify,
+) -> Result<Opened, SendReport> {
+    let at = now();
+    let unsent = |error| not_sent(at, error);
     let space = ctx.space().map_err(unsent)?;
     let runner = space.runner(&ctx.app).map_err(unsent)?;
     let upgrade = Upgrade::new(handshake.headers(), path, query);
-    let recorder = Arc::new(Recorder::new(ctx.clone(), None, plan));
     let mut options = plan.options(ctx);
     options.upgrade = Some(upgrade.clone());
     let outcome = tokio::select! {
@@ -88,35 +88,86 @@ pub(crate) async fn open(
     let ItemOutcome::Answered(exchange) = &item.outcome else {
         return Err(report);
     };
-    // Server trả lời khác 101 thì `report` đã có nguyên câu trả lời đó.
-    let (Some(io), Some(asked)) = (upgrade.take(), upgrade.asked()) else {
+    let request = &exchange.last().request;
+    let Some(io) = upgrade.take() else {
+        let typed_origin = request
+            .headers
+            .iter()
+            .any(|header| header.name.eq_ignore_ascii_case("Origin"));
+        if let Some(response) = &report.response {
+            let why = refusal(response, typed_origin);
+            report.state = SendState::Failed;
+            report.error.get_or_insert_with(|| broken(why));
+        }
         return Err(report);
     };
     let response = exchange.response();
     let headers = response.headers.iter();
     let headers = headers.map(|header| (header.name.as_str(), header.value.as_str()));
     match handshake.check(response.status, headers) {
-        Ok(protocol) => Ok(Opened {
-            io,
-            url: exchange.last().request.url.clone(),
-            asked,
-            protocol,
-            report,
-        }),
+        Ok(protocol) => {
+            let sent = request.headers.iter();
+            let mut asked = sent
+                .filter(|header| header.name.eq_ignore_ascii_case("Sec-WebSocket-Protocol"))
+                .flat_map(|header| header.value.split(','));
+            if let Some(chosen) = &protocol
+                && !asked.any(|one| one.trim() == chosen)
+            {
+                let warning = format!("server chọn subprotocol “{chosen}” mà bạn không xin");
+                report.warnings.push(warning);
+            }
+            Ok(Opened {
+                io,
+                url: request.url.clone(),
+                protocol,
+                report,
+            })
+        }
         Err(error) => {
             report.state = SendState::Failed;
-            report.error = Some(broken(&error));
+            report.error = Some(broken(error.to_string()));
             Err(report)
         }
     }
 }
 
-fn broken(error: &HandshakeError) -> Failure {
+fn broken(message: String) -> Failure {
     Failure {
         kind: FailureKind::Protocol,
         code: "ERR_WS_HANDSHAKE".into(),
-        message: error.to_string(),
+        message,
         ..Failure::default()
+    }
+}
+
+/// Vì sao server không chịu đổi sang WebSocket, và nên xem chỗ nào.
+fn refusal(response: &ResponseView, typed_origin: bool) -> String {
+    let status = response.status;
+    let header = |name: &str| {
+        let mut all = response.headers.iter();
+        let found = all.find(|header| header.name.eq_ignore_ascii_case(name));
+        found.map(|header| header.value.as_str())
+    };
+    match status {
+        401 | 403 => {
+            let mut why = format!("server không cho nối ({status}). Kiểm tra mục Xác thực");
+            if status == 403 && !typed_origin {
+                why += ". Vài server đòi header Origin";
+            }
+            why
+        }
+        426 => match header("Upgrade") {
+            Some(wanted) => format!("server đòi giao thức {wanted} (426), không phải WebSocket"),
+            None => format!("server trả {status} thay vì mở WebSocket"),
+        },
+        300..=399 => match header("Location") {
+            Some(to) => format!(
+                "server trả {status} chuyển sang {to}. Bật chuyển hướng ở Cài đặt, hoặc sửa địa chỉ"
+            ),
+            None => format!("server trả {status} thay vì mở WebSocket"),
+        },
+        500.. => format!("server đang lỗi ({status}) nên không mở WebSocket"),
+        _ => format!("server trả {status} thay vì mở WebSocket. Kiểm tra đường dẫn"),
     }
 }
 

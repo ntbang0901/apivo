@@ -1,8 +1,5 @@
 //! Kho tin của các kết nối đang mở: nằm trong bộ nhớ, giao diện xin từng trang.
 
-// TODO: bỏ khi có phiên nối đẩy tin vào.
-#![allow(dead_code)]
-
 mod read;
 
 use std::{
@@ -199,6 +196,10 @@ impl Log {
         seq
     }
 
+    pub fn is_empty(&self) -> bool {
+        lock(&self.0.inner).held.messages.is_empty()
+    }
+
     pub fn mark(&self, seq: u64, state: &str) {
         let mut inner = lock(&self.0.inner);
         let cleared = inner.cleared.as_mut();
@@ -299,6 +300,10 @@ impl Logs {
 
     pub fn get(&self, name: &str) -> Option<Log> {
         lock(&self.0).get(name).cloned()
+    }
+
+    pub fn remove(&self, name: &str) {
+        lock(&self.0).remove(name);
     }
 }
 

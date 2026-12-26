@@ -163,12 +163,21 @@ impl Doc {
             return Some(doc.as_ref().clone());
         }
         let common = self.common()?;
+        let mut headers = common.headers.to_vec();
+        // Subprotocol khai riêng thay cho header cùng tên, và được thay biến như header.
+        if let Self::WebSocket(doc) = self
+            && !doc.connection.protocols.is_empty()
+        {
+            const NAME: &str = "Sec-WebSocket-Protocol";
+            headers.retain(|header| !header.name.trim().eq_ignore_ascii_case(NAME));
+            headers.push(Field::new(NAME, doc.connection.protocols.join(", ")));
+        }
         Some(RequestDoc {
             name: self.name().to_owned(),
             url: common.url.to_owned(),
             params: common.params.to_vec(),
             path_params: common.path_params.to_vec(),
-            headers: common.headers.to_vec(),
+            headers,
             auth: common.auth.cloned(),
             settings: common.settings.clone(),
             tags: common.tags.to_vec(),

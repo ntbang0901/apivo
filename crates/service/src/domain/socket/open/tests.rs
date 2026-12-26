@@ -13,7 +13,9 @@ use super::{Opened, open};
 use crate::{
     App, Options, Shell,
     ctx::Ctx,
-    domain::request::{Place, plan::Plan, report::SendReport, report::SendState},
+    domain::request::{
+        Place, plan::Plan, recorder::Recorder, report::SendReport, report::SendState,
+    },
 };
 
 struct Bench {
@@ -65,8 +67,21 @@ impl Bench {
         };
         let plan = Plan::of(&self.ctx, doc, &place).await.unwrap();
         let handshake = Handshake::new(vec!["gia.v2".into()]);
-        open(&self.ctx, &plan, &handshake, None, vec![], &Notify::new()).await
+        open(
+            &self.ctx,
+            &plan,
+            recorder(&self.ctx, &plan),
+            &handshake,
+            None,
+            vec![],
+            &Notify::new(),
+        )
+        .await
     }
+}
+
+fn recorder(ctx: &Ctx, plan: &Plan) -> Arc<Recorder> {
+    Arc::new(Recorder::new(ctx.clone(), None, plan))
 }
 
 fn socket(url: String) -> Value {
@@ -101,7 +116,6 @@ async fn the_handshake_carries_what_a_request_would() {
     let opened = bench.open(doc, shop["id"].as_str()).await.ok().unwrap();
     let address = server.address().to_string();
     assert_eq!(opened.url.to_string(), format!("http://{address}/headers"));
-    assert_eq!(opened.asked.to_string(), format!("ws://{address}/headers"));
     assert_eq!(opened.report.response.as_ref().unwrap().status, 101);
     assert_eq!(opened.protocol, None);
 
@@ -143,7 +157,9 @@ async fn what_does_not_open_says_why() {
     let bench = Bench::new().await;
 
     let report = refused(bench.open(socket(server.url("/403")), None).await);
-    assert_eq!(report.state, SendState::Answered);
+    assert_eq!(report.state, SendState::Failed);
+    let why = report.error.unwrap().message;
+    assert!(why.contains("Xác thực") && why.contains("Origin"), "{why}");
     assert_eq!(report.response.unwrap().status, 403);
     let kept = bench.ctx.app.responses().get(&report.id).unwrap();
     assert_eq!(kept.body, "không được vào".as_bytes());
@@ -167,7 +183,15 @@ async fn stopping_gives_up_the_handshake() {
     let plan = Plan::of(&bench.ctx, doc, &Place::default()).await.unwrap();
     let stop = Notify::new();
     let handshake = Handshake::new(vec![]);
-    let opening = open(&bench.ctx, &plan, &handshake, None, vec![], &stop);
+    let opening = open(
+        &bench.ctx,
+        &plan,
+        recorder(&bench.ctx, &plan),
+        &handshake,
+        None,
+        vec![],
+        &stop,
+    );
     let later = async {
         tokio::time::sleep(Duration::from_millis(100)).await;
         stop.notify_one();

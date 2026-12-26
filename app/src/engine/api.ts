@@ -71,7 +71,7 @@ total: number,
 /**
  * Số thứ tự của tin mới nhất, 0 khi đang trống.
  */
-last: number, dropped: number, } | { "type": "resync" };
+last: number, dropped: number, } | { "type": "socketChanged", session: string, state: SocketState, retry: SocketRetry | null, closed: SocketClosed | null, heartbeat: SocketHeartbeat, } | { "type": "resync" };
 
 export type AppInfo = { version: string, 
 /**
@@ -516,6 +516,12 @@ trials?: { [key in string]: string },
  */
 answers?: { [key in string]: string }, };
 
+export type ConnectSocket = { 
+/**
+ * Tên do giao diện đặt.
+ */
+session: string, doc: Doc, place: Place, };
+
 export type ConnectionView = { local: string | null, remote: string | null, reused: boolean, proxy: string | null, tls: TlsView | null, };
 
 export type ConsoleBody = { "type": "log", level: Level, values: Array<JsonValue>, 
@@ -609,6 +615,16 @@ place: string, text: string, };
 export type CurrentPassword = { current: string, };
 
 export type DifferenceKind = "added" | "removed" | "changed" | "order";
+
+export type DisconnectSocket = { session: string, 
+/**
+ * Mã đóng, mặc định 1000.
+ */
+code?: number, reason?: string, 
+/**
+ * Bỏ luôn phiên và các tin của nó.
+ */
+forget?: boolean, };
 
 export type Discover = { request: Compose, 
 /**
@@ -1427,6 +1443,8 @@ unsaved: Array<string>, };
 
 export type NeedsOf = { ids: Array<string>, from?: string, to?: string, };
 
+export type NoParams = Record<symbol, never>;
+
 export type NodesParams = { ids: Array<string>, };
 
 /**
@@ -1542,6 +1560,31 @@ export type PathPart = string | number;
  * Cách viết nội dung thành chữ.
  */
 export type PayloadKind = "text" | "json" | "xml" | "html" | "base64" | "hex";
+
+/**
+ * Nơi mục đang soạn lấy biến, xác thực, script.
+ */
+export type Place = { 
+/**
+ * Mục đã lưu mà tài liệu là bản đang sửa.
+ */
+item?: string, 
+/**
+ * Folder hoặc collection mà mục chưa lưu nằm trong đó.
+ */
+parent?: string, environment?: string, 
+/**
+ * ID của bản nháp khi mục chưa lưu, để lịch sử biết các lần gửi nào là của cùng một tab.
+ */
+draft?: string, 
+/**
+ * Giá trị gõ thử cho biến chưa khai báo ở đâu. Chỉ dùng cho lần gửi này, không ghi lại.
+ */
+trials?: { [key in string]: string }, 
+/**
+ * Câu trả lời cho các biến dạng `{{?Mã OTP}}`. Không ghi lại.
+ */
+answers?: { [key in string]: string }, };
 
 export type PlaceWorkspace = { id: string, path: string, };
 
@@ -2618,7 +2661,23 @@ disabledTls: Array<string>, ciphers: Array<string>,
  */
 hiddenHeaders: Array<string>, };
 
+export type SendSocket = { session: string, message: SocketMessage, place: Place, };
+
 export type SendState = "answered" | "failed" | "notSent" | "skipped" | "cancelled";
+
+export type SentMessage = { 
+/**
+ * Dòng của tin trong danh sách. Trống khi tin bị giữ lại.
+ */
+seq: number | null, 
+/**
+ * Biến không thay được, đã gửi nguyên `{{tên}}`.
+ */
+missing: Array<string>, 
+/**
+ * Mục trong két không được tới máy này, nên tin không được gửi.
+ */
+barred: BarredView | null, };
 
 /**
  * Request của một lần gửi, đủ để gửi lại hay lưu vào collection.
@@ -2741,13 +2800,64 @@ export type SnippetView = { code: string, notes: Array<SnippetNote>,
  */
 blank: boolean, };
 
+export type SocketClosed = { code: number | null, reason: string, by: SocketEnd, };
+
 /**
  * Cách giữ kết nối. Mục nào trống thì app dùng mặc định: không có subprotocol, không nối lại, mỗi
  * lần nối lại cách nhau 5 giây và một tin lớn nhất 64 MB.
  */
 export type SocketConnection = { protocols: Array<string>, reconnectAttempts: number | null, reconnectIntervalMs: number | null, maxMessageMb: number | null, };
 
+export type SocketEnd = "app" | "server" | "lost" | "fault" | "tooBig";
+
+/**
+ * Ping server gửi tới. Chúng không thành dòng tin.
+ */
+export type SocketHeartbeat = { pings: number, 
+/**
+ * Lần gần nhất, mili giây từ 1970.
+ */
+last: number | null, };
+
 export type SocketMessage = { type: PayloadKind, text: string, };
+
+export type SocketName = { session: string, };
+
+/**
+ * Lần nối lại đang đợi.
+ */
+export type SocketRetry = { attempt: number, of: number, 
+/**
+ * Lúc sẽ nối, mili giây từ 1970.
+ */
+at: number, };
+
+export type SocketState = "connecting" | "open" | "waiting" | "closed";
+
+/**
+ * Một phiên như giao diện thấy.
+ */
+export type SocketView = { session: string, 
+/**
+ * Tài liệu đã dùng để nối.
+ */
+doc: WebSocketDoc, state: SocketState, 
+/**
+ * Subprotocol server chọn.
+ */
+protocol: string | null, 
+/**
+ * Lúc nối được, mili giây từ 1970.
+ */
+since: number | null, 
+/**
+ * Địa chỉ đang nối, đã che bí mật lấy từ két.
+ */
+url: string | null, 
+/**
+ * Lần bắt tay gần nhất.
+ */
+report: SendReport | null, retry: SocketRetry | null, closed: SocketClosed | null, heartbeat: SocketHeartbeat, };
 
 /**
  * Chỗ đặt phần tử. Thiếu `index` là cuối danh sách, thiếu `parent` là cấp ngoài cùng.
@@ -3691,6 +3801,12 @@ export interface Api {
   'settings.setSecret': { params: SetSecret; result: null };
   'snippet.create': { params: SnippetParams; result: SnippetView };
   'snippet.targets': { params: Nothing; result: Array<SnippetTarget> };
+  'socket.connect': { params: ConnectSocket; result: SocketView };
+  'socket.disconnect': { params: DisconnectSocket; result: null };
+  'socket.ping': { params: SocketName; result: null };
+  'socket.retry': { params: SocketName; result: null };
+  'socket.send': { params: SendSocket; result: SentMessage };
+  'socket.sessions': { params: NoParams; result: Array<SocketView> };
   'state.all': { params: Nothing; result: States };
   'state.set': { params: SetState; result: null };
   'suggest.request': { params: TakeSuggestion; result: SuggestedRequest };

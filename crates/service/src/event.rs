@@ -7,6 +7,7 @@ use crate::domain::{
     console::ConsoleEntry,
     login::LoginView,
     run::result::{RunCounts, RunEntry, RunRow},
+    socket::{SocketClosed, SocketHeartbeat, SocketRetry, SocketState},
     vault::VaultAsk,
     workspace::CloneStage,
 };
@@ -110,6 +111,14 @@ pub enum AppEvent {
         /// Số thứ tự của tin mới nhất, 0 khi đang trống.
         last: u64,
         dropped: u64,
+    },
+    /// Một phiên WebSocket sang trạng thái khác, hoặc server vừa ping.
+    SocketChanged {
+        session: String,
+        state: SocketState,
+        retry: Option<SocketRetry>,
+        closed: Option<SocketClosed>,
+        heartbeat: SocketHeartbeat,
     },
     /// Có sự kiện bị rơi vì nơi nghe quá chậm. Giao diện phải đọc lại mọi thứ.
     Resync,

@@ -57,6 +57,7 @@ pub(crate) fn routes() -> Vec<Route> {
         run::routes(),
         search::routes(),
         snippet::routes(),
+        socket::routes(),
         suggest::routes(),
         template::routes(),
         terminal::routes(),
