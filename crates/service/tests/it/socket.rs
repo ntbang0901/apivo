@@ -432,6 +432,20 @@ async fn a_message_too_big_ends_the_connection() {
     .await;
     let large = "x".repeat(1024 * 1024 + 1);
     let params = json!({ "session": "b", "message": { "text": large }, "place": {} });
+#[tokio::test(flavor = "multi_thread")]
+async fn moving_the_workspace_leaves_no_connection_behind() {
+    let server = SocketServer::start();
+    let bench = Bench::new().await;
+    connect(&bench, "a", doc(server.url("/echo"))).await;
+    let new = bench.dir().join("chỗ mới/kho");
+    let params = json!({ "id": bench.workspace, "path": new });
+    bench.call("workspace.move", params).await;
+    until("lời chào", async || {
+        (server.closes() == [1001]).then_some(())
+    })
+    .await;
+}
+
     let error = bench.fails("socket.send", params).await;
     assert!(
         error.message.contains("lớn hơn mức 1 MB"),
