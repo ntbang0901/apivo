@@ -1,0 +1,162 @@
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import type { Page } from '@playwright/test';
+import { blankBody, blankCollection, blankRequest } from '../../src/state/blank';
+import { expect, test } from './app';
+import { fillSample } from './sample';
+import { startSelfSigned } from './secure';
+
+const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
+
+async function sendNew(page: Page, url: string) {
+  await page.keyboard.press('Meta+t');
+  await expect(page.getByRole('combobox', { name: 'Địa chỉ' })).toBeFocused();
+  await page.keyboard.insertText(url);
+  await page.keyboard.press('Meta+Enter');
+}
+
+test('server dùng chứng chỉ tự ký: bấm một nút là gửi lại được', async ({ openApp, bridge }) => {
+  const secure = await startSelfSigned(bridge.folder);
+  const page = await openApp();
+  await sendNew(page, secure.url);
+  await expect(page.getByText('Không nhận được response')).toBeVisible();
+  await button(page, 'Bỏ kiểm tra chứng chỉ cho request này rồi gửi lại').click();
+  await expect(page.getByText('200 OK')).toBeVisible();
+
+  await button(page, 'Kết nối, chứng chỉ có vấn đề').click();
+  const card = page.getByRole('dialog', { name: 'Kết nối' });
+  await expect(card.getByText(/Tự ký/)).toBeVisible();
+  await expect(card.getByText(/TLS/).first()).toBeVisible();
+  secure.stop();
+});
+
+test('biến còn thiếu khai báo được ngay rồi gửi lại', async ({ openApp, server }) => {
+  const page = await openApp();
+  await sendNew(page, `${server.url}/echo?ten={{ten_sach}}`);
+  await button(page, 'Khai báo ten_sach').click();
+  await page.keyboard.insertText('Số đỏ');
+  await page.keyboard.press('Enter');
+  await page.getByRole('button', { name: 'Gửi lại' }).click();
+  await expect.poll(() => server.received.at(-1)?.path).toBe(`/echo?ten=${encodeURI('Số đỏ')}`);
+  await expect(button(page, 'Khai báo ten_sach')).toHaveCount(0);
+});
+
+test('phép kiểm tra hỏng dẫn tới đúng dòng script, header tìm được', async ({
+  openApp,
+  workspace,
+  server,
+}) => {
+  await fillSample(workspace, server.url);
+  const page = await openApp();
+  await page.getByRole('treeitem', { name: /API cửa hàng/ }).click();
+  await page.getByRole('treeitem', { name: /Sách/ }).first().click();
+  await page.getByRole('treeitem', { name: /Danh sách sách/ }).dblclick();
+  await button(page, 'Gửi').click();
+  await expect(page.getByText('200 OK')).toBeVisible();
+
+  const response = page.getByRole('tablist', { name: 'Các mục của response' });
+  await response.getByRole('tab', { name: /Headers/ }).click();
+  await page.getByRole('searchbox', { name: 'Tìm header' }).fill('B7F');
+  await expect(page.getByText('x-request-id')).toBeVisible();
+  await expect(page.getByText('content-type')).toHaveCount(0);
+
+  await response.getByRole('tab', { name: /Kiểm tra/ }).click();
+  await page.getByRole('radio', { name: 'Hỏng 1' }).click();
+  await expect(page.getByText('Có ít nhất một cuốn')).toHaveCount(0);
+  await expect(page.getByText('45000')).toBeVisible();
+  await button(page, 'Danh sách sách, dòng 5').click();
+  const script = page.getByRole('region', { name: 'Sau khi nhận' });
+  await expect(script.locator('.cm-activeLine')).toContainText('Giá đầu tiên là 1');
+  await expect(script.locator('.cm-content')).toBeFocused();
+});
+
+test('console 5.000 dòng vẫn mượt và không lộ bí mật trong URL', async ({
+  openApp,
+  workspace,
+  server,
+  bridge,
+}) => {
+  const secret = 'chuoi-rat-kin-42';
+  const khoa = { name: 'khoa', value: null, description: '', secret: true, enabled: true };
+  const parent = await workspace.add({
+    kind: 'collection',
+    ...blankCollection('Kho'),
+    variables: [khoa],
+  });
+  await workspace.call('variables.set', {
+    scope: parent,
+    name: 'khoa',
+    value: secret,
+    secret: true,
+  });
+  const afterResponse =
+    "for (let i = 1; i <= 4990; i++) console.log('dòng', i, { i });\nconsole.log(pm.variables.get('khoa'));";
+  const request = blankRequest({
+    name: 'In nhiều',
+    url: `${server.url}/books?token={{khoa}}`,
+    scripts: { beforeRequest: '', afterResponse },
+  });
+  await workspace.add({ kind: 'request', ...request }, { parent });
+  const page = await openApp();
+  await page.getByRole('treeitem', { name: /Kho/ }).click();
+  await page.getByRole('treeitem', { name: /In nhiều/ }).dblclick();
+  await page.keyboard.press('Meta+Alt+j');
+  await button(page, 'Gửi').click();
+  await expect(page.getByText('200 OK')).toBeVisible();
+
+  const log = page.getByRole('log', { name: 'Console' });
+  await expect(log.getByText('4990', { exact: false }).first()).toBeVisible();
+  expect(await log.locator('[data-entry]').count()).toBeLessThan(60);
+  await expect(log).not.toContainText(secret);
+
+  const search = page.getByRole('searchbox', { name: 'Tìm trong console' });
+  const startedAt = Date.now();
+  await search.fill('dòng 2500');
+  await expect(log.locator('[data-entry]')).toHaveCount(1);
+  expect(Date.now() - startedAt).toBeLessThan(1000);
+
+  await search.fill('');
+  await page.getByRole('radio', { name: 'Mạng' }).last().click();
+  await expect(log.getByText(/books\?token=/)).toBeVisible();
+  await expect(log).not.toContainText(secret);
+  const path = join(bridge.folder, 'console.txt');
+  await button(page, 'Lưu các dòng đang hiện thành file…').click();
+  await page.getByRole('textbox', { name: 'Đường dẫn đầy đủ' }).fill(path);
+  await page.keyboard.press('Enter');
+  await expect(page.getByText('Đã lưu console')).toBeVisible();
+  const saved = await readFile(path, 'utf8');
+  expect(saved).toContain('/books?token=');
+  expect(saved).not.toContain(secret);
+
+  await log.getByRole('button', { name: 'Hiện giá trị' }).click();
+  await expect(log).toContainText(secret);
+});
+
+test('chọn một phần JSON rồi làm đẹp đúng phần đó, hoàn tác về như cũ', async ({
+  openApp,
+  workspace,
+  server,
+}) => {
+  const parent = await workspace.add({ kind: 'collection', ...blankCollection('Kho') });
+  const text = '{\n  "a":[1,2],\n  "b":{"tên":"Bưởi"}\n}';
+  const body = { ...blankBody(), type: 'json' as const, text };
+  const request = blankRequest({ name: 'Thêm', method: 'POST', url: server.url, body });
+  await workspace.add({ kind: 'request', ...request }, { parent });
+  const page = await openApp();
+  await page.getByRole('treeitem', { name: /Kho/ }).click();
+  await page.getByRole('treeitem', { name: /Thêm/ }).dblclick();
+  await page.getByRole('tab', { name: 'Body' }).first().click();
+  const editor = page.getByRole('region', { name: 'Nội dung body' }).locator('.cm-content');
+  await editor.click();
+  await page.keyboard.press('Meta+ArrowDown');
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('Meta+ArrowRight');
+  for (let i = 0; i < '{"tên":"Bưởi"}'.length; i++) await page.keyboard.press('Shift+ArrowLeft');
+
+  await page.keyboard.press('Meta+b');
+  await expect(editor).toContainText('"tên": "Bưởi"');
+  const lines = async () => editor.locator('.cm-line').allTextContents();
+  expect(await lines()).toEqual(['{', '  "a":[1,2],', '  "b":{', '    "tên": "Bưởi"', '  }', '}']);
+  await page.keyboard.press('Meta+z');
+  expect(await lines()).toEqual(text.split('\n'));
+});
