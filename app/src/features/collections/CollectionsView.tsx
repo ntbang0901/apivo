@@ -74,7 +74,7 @@ export function CollectionsView() {
               </Button>
               {findCommand('import.open') && (
                 <Button icon={FolderInput} onClick={() => runCommand('import.open')}>
-                  {t('Nhập từ Postman hay file khác')}
+                  {t('Nhập từ file')}
                 </Button>
               )}
             </>
