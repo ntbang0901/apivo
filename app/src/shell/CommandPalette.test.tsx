@@ -150,4 +150,20 @@ describe('bảng tìm nhanh', () => {
     expect(await screen.findByText('Gần đây')).toBeVisible();
     expect(names()[0]).toContain('Máy tôi');
   });
+
+  it('request chưa đặt tên vẫn có chữ để nhận ra', async () => {
+    await userEvent.keyboard('{Escape}');
+    const blank = {
+      kind: 'request' as const,
+      ...blankRequest({ name: '', url: 'https://a.test/trong' }),
+    };
+    fillWorld([
+      { id: 'shop', doc: { kind: 'collection', ...blankCollection('Cửa hàng') } },
+      { id: 'blank', parent: 'shop', doc: blank },
+    ]);
+    act(() => void openPalette());
+    await screen.findByRole('combobox');
+    await type('trong');
+    expect(names()[0]).toContain('Chưa đặt tên');
+  });
 });
