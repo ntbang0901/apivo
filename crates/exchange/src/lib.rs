@@ -8,6 +8,7 @@ mod curl;
 mod dotenv;
 mod foreign;
 mod format;
+mod har;
 mod option;
 mod own;
 mod own_syntax;
@@ -32,6 +33,7 @@ pub fn formats() -> &'static [&'static dyn Format] {
     &[
         &own::Own,
         &postman::DataDump,
+        &har::Har,
         &postman::FolderCollection,
         &postman::PostmanCollection,
         &postman::PostmanScope,

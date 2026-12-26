@@ -212,12 +212,12 @@ fn scrub_example(example: &mut ExampleDoc, vault: &Vault) {
     for header in &mut response.headers {
         let is_cookie = header.name.eq_ignore_ascii_case("set-cookie");
         if let Some(value) = &mut header.value {
-            vault.scrub(value);
             if is_cookie {
                 hide_cookie(value);
             } else if secret_header(&header.name).is_some() {
                 *value = HIDDEN.to_owned();
             }
+            vault.scrub(value);
         }
     }
     if !response.base64 {

@@ -1,0 +1,122 @@
+use s1post_store::{Field, RequestDoc};
+use serde_json::Value;
+
+use super::post;
+use crate::foreign::{self, field_of, list_of};
+
+/// Header trình duyệt tự thêm: gửi lại từ app thì sai hoặc thừa.
+const BROWSER_HEADERS: [&str; 16] = [
+    "accept-encoding",
+    "accept-language",
+    "cache-control",
+    "connection",
+    "content-length",
+    "dnt",
+    "host",
+    "if-modified-since",
+    "if-none-match",
+    "origin",
+    "pragma",
+    "priority",
+    "referer",
+    "te",
+    "upgrade-insecure-requests",
+    "user-agent",
+];
+
+const STATIC_KINDS: [&str; 6] = ["image", "stylesheet", "font", "script", "media", "manifest"];
+
+const STATIC_ENDINGS: [&str; 17] = [
+    ".js", ".mjs", ".css", ".png", ".jpg", ".jpeg", ".gif", ".webp", ".avif", ".svg", ".ico",
+    ".woff", ".woff2", ".ttf", ".otf", ".eot", ".map",
+];
+
+/// Không phải lệnh gọi API: tài nguyên của trang, và lượt `OPTIONS` trình duyệt tự gửi để hỏi CORS.
+pub(super) fn is_static(entry: &Value, url: &str) -> bool {
+    let request = &entry["request"];
+    let is_preflight = field_of(request, "method").eq_ignore_ascii_case("OPTIONS")
+        && list_of(request, "headers").iter().any(|header| {
+            field_of(header, "name").eq_ignore_ascii_case("access-control-request-method")
+        });
+    if is_preflight {
+        return true;
+    }
+    match field_of(entry, "_resourceType").as_str() {
+        "xhr" | "fetch" => return false,
+        kind if STATIC_KINDS.contains(&kind) => return true,
+        _ => {}
+    }
+    let mime = field_of(&entry["response"]["content"], "mimeType").to_ascii_lowercase();
+    let is_asset = ["image/", "font/", "audio/", "video/", "text/css"]
+        .iter()
+        .any(|start| mime.starts_with(start))
+        || mime.contains("javascript")
+        || mime.contains("font-");
+    let path = url.split(['?', '#']).next().unwrap_or_default();
+    let path = path.to_ascii_lowercase();
+    is_asset || STATIC_ENDINGS.iter().any(|end| path.ends_with(end))
+}
+
+pub(super) fn host(url: &str) -> String {
+    let rest = url.split_once("://").map_or(url, |(_, rest)| rest);
+    let host = rest.split(['/', '?', '#']).next().unwrap_or_default();
+    host.rsplit('@').next().unwrap_or_default().to_owned()
+}
+
+/// Request của một lượt, và lời chú khi có phần không giữ được.
+pub(super) fn request(request: &Value, url: &str) -> (RequestDoc, Option<&'static str>) {
+    let method = field_of(request, "method");
+    let url = url.split('#').next().unwrap_or_default();
+    let mut doc = foreign::request_to("", &method, url);
+    doc.name = name(&doc);
+    doc.headers = list_of(request, "headers")
+        .iter()
+        .map(|header| (field_of(header, "name"), field_of(header, "value")))
+        .filter(|(name, _)| {
+            let lower = name.to_ascii_lowercase();
+            !name.is_empty()
+                && !name.starts_with(':')
+                && !lower.starts_with("sec-")
+                && !BROWSER_HEADERS.contains(&lower.as_str())
+        })
+        .map(|(name, value)| Field::new(name, value))
+        .collect();
+    let lost = request
+        .get("postData")
+        .and_then(|data| post::read(data, &mut doc));
+    (doc, lost)
+}
+
+/// `GET /users/1`, đủ ngắn để đọc trong cây.
+fn name(doc: &RequestDoc) -> String {
+    let rest = doc.url.split_once("://").map_or("", |(_, rest)| rest);
+    let path = rest.find('/').map_or("/", |at| &rest[at..]);
+    let mut name: String = format!("{} {path}", doc.method).chars().take(80).collect();
+    if name.chars().count() == 80 {
+        name.push('…');
+    }
+    name
+}
+
+/// Hai lượt giống nhau ở mọi thứ được gửi đi thì là một request.
+pub(super) fn identity(doc: &RequestDoc) -> String {
+    let rows = |fields: &[Field]| {
+        fields
+            .iter()
+            .map(|field| format!("{}={:?}", field.name, field.value))
+            .collect::<Vec<_>>()
+            .join("\u{1}")
+    };
+    [
+        doc.method.clone(),
+        doc.url.clone(),
+        rows(&doc.params),
+        rows(&doc.headers),
+        rows(&doc.body.form),
+        doc.body.text.clone(),
+        doc.body.query.clone(),
+        doc.body.variables.clone(),
+        format!("{:?}", doc.body.parts),
+    ]
+    .join("\u{2}")
+}
