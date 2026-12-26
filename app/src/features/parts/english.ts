@@ -8,6 +8,8 @@ export const english: Dictionary = {
   ...oauthKinds,
   ...statuses,
   'Che giá trị': 'Hide value',
+  'dòng {line}, cột {column}: ngoặc hoặc chuỗi không đóng đúng chỗ':
+    'line {line}, column {column}: a bracket or string is not closed correctly',
   'Chép giá trị': 'Copy value',
   'Cất vào biến bí mật': 'Move to a secret variable',
   'Tên biến trong {scope}': 'Variable name in {scope}',
