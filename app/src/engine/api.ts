@@ -755,7 +755,11 @@ export type ImportPlan = { files: Array<ImportFile>,
  */
 ignored: Array<string>, ignoredCount: number, };
 
-export type ImportRun = { path: string, };
+export type ImportRun = { path?: string, 
+/**
+ * Nội dung file, khi người dùng kéo nó vào cửa sổ: lúc đó app không biết đường dẫn.
+ */
+text?: string, };
 
 export type ImportSource = { "type": "path", path: string, } | { "type": "text", text: string, } | { "type": "file", name: string, content: string, };
 

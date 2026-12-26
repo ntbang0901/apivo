@@ -31,16 +31,24 @@ use crate::{
 const BATCH: usize = 500;
 
 #[derive(Deserialize, TS)]
+#[ts(optional_fields)]
 pub(super) struct ImportRun {
-    path: PathBuf,
+    path: Option<PathBuf>,
+    /// Nội dung file, khi người dùng kéo nó vào cửa sổ: lúc đó app không biết đường dẫn.
+    text: Option<String>,
 }
 
 pub(super) async fn import(ctx: Ctx, params: ImportRun) -> Result<RunEntry, ApiError> {
     let entry = ctx
         .blocking(move |ctx| {
-            let path = params.path.display();
-            let text = std::fs::read(&params.path)
-                .map_err(|error| ApiError::refused(format!("không đọc được {path}: {error}")))?;
+            let text = match (params.text, params.path) {
+                (Some(text), _) => text.into_bytes(),
+                (None, Some(path)) => std::fs::read(&path).map_err(|error| {
+                    let path = path.display();
+                    ApiError::refused(format!("không đọc được {path}: {error}"))
+                })?,
+                (None, None) => return Err(ApiError::invalid("chưa chọn file kết quả nào")),
+            };
             let (whole, hider) = read(&text)?;
             save(ctx, whole, &hider)
         })

@@ -155,6 +155,18 @@ fn save(dir: &Path, name: &str, value: &Value) -> Value {
 }
 
 #[tokio::test]
+async fn a_dropped_file_has_no_path_so_its_text_is_enough() {
+    let server = Server::start();
+    let bench = Bench::new().await;
+    let run = ran(&bench, &server).await;
+    let text = export(&bench, &run, "json").await;
+    let entry = bench.call("run.import", json!({ "text": text })).await;
+    assert_eq!(entry["counts"]["done"], 6);
+    let error = bench.fails("run.import", json!({})).await;
+    assert!(error.message.contains("file"), "{}", error.message);
+}
+
+#[tokio::test]
 async fn results_of_newman_open_without_their_secrets() {
     let bench = Bench::new().await;
     let execution = |iteration: u32, error: Value| {
