@@ -24,7 +24,7 @@ interface Props {
   children?: ReactNode;
 }
 
-const FIELD = 'input:not([type="checkbox"]), textarea';
+const FIELD = 'input:not([type="checkbox"], [type="hidden"], [aria-hidden]), textarea';
 
 /**
  * Nơi nhận phím đầu tiên khi hộp vừa mở: chỗ mang `data-first-focus`, ô nhập đầu tiên, rồi tới nút

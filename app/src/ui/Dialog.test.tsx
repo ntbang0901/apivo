@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { Dialog } from './Dialog';
+import { Select } from './Select';
 import { TextField } from './TextField';
 
 const nothing = () => {};
@@ -10,6 +11,21 @@ describe('con trỏ khi hộp thoại vừa mở', () => {
   it('nằm ở ô nhập đầu tiên chứ không ở nút đóng', async () => {
     render(
       <Dialog title="Lưu" onClose={nothing} onSubmit={nothing}>
+        <TextField label="Tên" value="" onChange={nothing} />
+      </Dialog>,
+    );
+    await focused(screen.getByRole('textbox', { name: 'Tên' }));
+  });
+
+  it('bỏ qua ô ẩn mà các ô chọn đặt kèm', async () => {
+    render(
+      <Dialog title="Chuyển" onClose={nothing} onSubmit={nothing}>
+        <Select
+          label="Workspace"
+          value="a"
+          options={[{ value: 'a', label: 'A' }]}
+          onChange={nothing}
+        />
         <TextField label="Tên" value="" onChange={nothing} />
       </Dialog>,
     );

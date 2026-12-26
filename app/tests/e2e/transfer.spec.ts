@@ -36,6 +36,7 @@ test('chọn ba request rồi chuyển sang workspace khác, chuyển nhầm th�
   await page.getByRole('menuitem', { name: 'Chuyển tới…' }).click();
 
   const dialog = page.getByRole('dialog', { name: 'Chuyển 3 mục' });
+  await expect(dialog.getByRole('searchbox', { name: 'Tìm collection hoặc folder' })).toBeFocused();
   await dialog.getByRole('combobox', { name: 'Workspace' }).click();
   await page.getByRole('option', { name: /Kho hàng/ }).click();
   await dialog.getByText('Nhận').click();
