@@ -31,7 +31,7 @@ const STATIC_ENDINGS: [&str; 17] = [
     ".woff", ".woff2", ".ttf", ".otf", ".eot", ".map",
 ];
 
-/// Không phải lệnh gọi API: tài nguyên của trang, và lượt `OPTIONS` trình duyệt tự gửi để hỏi CORS.
+/// Không phải lời gọi API: tài nguyên của trang, và lượt `OPTIONS` trình duyệt tự gửi để hỏi CORS.
 pub(super) fn is_static(entry: &Value, url: &str) -> bool {
     let request = &entry["request"];
     let is_preflight = field_of(request, "method").eq_ignore_ascii_case("OPTIONS")
@@ -87,11 +87,11 @@ pub(super) fn request(request: &Value, url: &str) -> (RequestDoc, Option<&'stati
     (doc, lost)
 }
 
-/// `GET /users/1`, đủ ngắn để đọc trong cây.
+/// Đường dẫn, đủ ngắn để đọc trong cây. Method đã hiện cạnh tên nên không lặp lại.
 fn name(doc: &RequestDoc) -> String {
     let rest = doc.url.split_once("://").map_or("", |(_, rest)| rest);
     let path = rest.find('/').map_or("/", |at| &rest[at..]);
-    let mut name: String = format!("{} {path}", doc.method).chars().take(80).collect();
+    let mut name: String = path.chars().take(80).collect();
     if name.chars().count() == 80 {
         name.push('…');
     }

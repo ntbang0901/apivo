@@ -108,9 +108,9 @@ fn requests(
                 .clone()
                 .or_else(|| Some(block.title.clone()).filter(|title| !title.is_empty()));
             let title = title.unwrap_or_else(|| {
-                let (method, url) = request::request_line(&block.request_line);
+                let (_, url) = request::request_line(&block.request_line);
                 let url = url.split('?').next().unwrap_or(url);
-                format!("{method} {url}").chars().take(80).collect()
+                url.chars().take(80).collect()
             });
             (title, given)
         })

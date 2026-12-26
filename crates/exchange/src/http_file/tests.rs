@@ -38,11 +38,11 @@ fn requests_variables_and_environments_come_from_the_files() {
             "api",
             "api / login",
             "api / orders",
-            "api / POST {{base}}/form",
+            "api / {{base}}/form",
             "api / Nhiều phần",
             "api / Từ file",
-            "api / GRAPHQL {{base}}/graphql",
-            "api / GET /health",
+            "api / {{base}}/graphql",
+            "api / /health",
         ]
     );
     assert_eq!(
@@ -88,7 +88,7 @@ fn requests_variables_and_environments_come_from_the_files() {
             .contains("pm.variables.set(\"page\", \"2\")")
     );
     assert!(orders.scripts.after_response.contains("pm.test(\"có đơn\""));
-    let form = request(&bundle, "POST {{base}}/form");
+    let form = request(&bundle, "{{base}}/form");
     assert_eq!(form.body.form[0].value.as_deref(), Some("cà phê"));
     assert_eq!(form.body.form[1].value.as_deref(), Some("{{?code}}"));
     assert_eq!(form.settings.use_cookies, Some(false));
@@ -98,13 +98,10 @@ fn requests_variables_and_environments_come_from_the_files() {
     assert_eq!(upload.body.parts[1].files, ["./a.png"]);
     assert!(upload.headers.is_empty());
     assert_eq!(request(&bundle, "Từ file").body.text, "{\"nhap\": true}\n");
-    let graphql = request(&bundle, "GRAPHQL {{base}}/graphql");
+    let graphql = request(&bundle, "{{base}}/graphql");
     assert_eq!(graphql.body.kind, BodyKind::GraphQl);
     assert_eq!(graphql.body.variables, "{\"a\": 1}");
-    assert_eq!(
-        request(&bundle, "GET /health").url,
-        "http://kho.test/health"
-    );
+    assert_eq!(request(&bundle, "/health").url, "http://kho.test/health");
 
     let notes = notes(&bundle).join("\n");
     for words in [

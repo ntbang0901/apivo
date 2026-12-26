@@ -172,7 +172,7 @@ fn gather(log: &Value, options: &Chosen, bundle: &mut Bundle) -> Vec<(String, Ve
     for (count, text) in [
         (
             statics,
-            "tài nguyên tĩnh (ảnh, CSS, font, script) và lượt hỏi trước của trình duyệt được bỏ qua. Tắt “Chỉ lấy lệnh gọi API” để lấy cả",
+            "tài nguyên tĩnh (ảnh, CSS, font, script) và lượt hỏi trước của trình duyệt được bỏ qua. Tắt “Chỉ lấy lời gọi API” để lấy cả",
         ),
         (repeated, "lượt gọi giống hệt lượt trước được gộp làm một"),
         (broken, "mục không có địa chỉ được bỏ qua"),

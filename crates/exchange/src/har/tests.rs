@@ -31,34 +31,34 @@ fn api_calls_come_in_without_browser_noise() {
         places(&bundle),
         [
             "Cửa hàng",
-            "Cửa hàng / GET /",
-            "Cửa hàng / POST /api/login",
-            "Cửa hàng / GET /api/orders",
-            "Cửa hàng / POST /api/avatar",
-            "Cửa hàng / POST /api/search",
-            "Cửa hàng / POST /graphql",
+            "Cửa hàng / /",
+            "Cửa hàng / /api/login",
+            "Cửa hàng / /api/orders",
+            "Cửa hàng / /api/avatar",
+            "Cửa hàng / /api/search",
+            "Cửa hàng / /graphql",
         ]
     );
-    let login = request(&bundle, "POST /api/login");
+    let login = request(&bundle, "/api/login");
     let headers: Vec<_> = login.headers.iter().map(|one| one.name.as_str()).collect();
     assert_eq!(headers, ["Content-Type"]);
-    let orders = request(&bundle, "GET /api/orders");
+    let orders = request(&bundle, "/api/orders");
     assert_eq!(orders.url, "https://shop.test/api/orders");
     assert_eq!(
         orders.params[1].value.as_deref(),
         Some("c%C3%A0%20ph%C3%AA")
     );
-    let avatar = request(&bundle, "POST /api/avatar");
+    let avatar = request(&bundle, "/api/avatar");
     assert_eq!(avatar.body.kind, BodyKind::Multipart);
     assert_eq!(avatar.body.parts[0].value, "ảnh 😀");
     assert_eq!(avatar.body.parts[1].kind, PartKind::File);
     assert_eq!(avatar.body.parts[1].file_name, "a.png");
     assert!(avatar.headers.is_empty());
     assert!(avatar.examples[0].response.base64);
-    let search = request(&bundle, "POST /api/search");
+    let search = request(&bundle, "/api/search");
     assert_eq!(search.body.form[0].value.as_deref(), Some("cà phê"));
     assert!(search.examples.is_empty());
-    let graphql = request(&bundle, "POST /graphql");
+    let graphql = request(&bundle, "/graphql");
     assert_eq!(graphql.body.kind, BodyKind::GraphQl);
     assert_eq!(graphql.body.operation_name, "Q");
     let example = &orders.examples[0].response;
@@ -95,11 +95,11 @@ fn secrets_never_stay_in_what_is_written_to_files() {
             "apiKey*=khoa-api-2b9c1d",
         ]
     );
-    let orders = request(&bundle, "GET /api/orders");
+    let orders = request(&bundle, "/api/orders");
     assert_eq!(orders.headers[0].value.as_deref(), Some("Bearer {{token}}"));
-    let avatar = request(&bundle, "POST /api/avatar");
+    let avatar = request(&bundle, "/api/avatar");
     assert_eq!(avatar.params[0].value.as_deref(), Some("{{token}}"));
-    let login = request(&bundle, "POST /api/login");
+    let login = request(&bundle, "/api/login");
     assert!(login.body.text.contains(r#""password":"{{password}}""#));
     let response = &login.examples[0].response;
     assert_eq!(
@@ -113,7 +113,7 @@ fn secrets_never_stay_in_what_is_written_to_files() {
 fn the_options_keep_everything_group_by_page_or_drop_responses() {
     let all = read_with(&shop(), json!({ "apiOnly": false, "responses": false }));
     assert_eq!(places(&all).len(), 1 + 9);
-    assert!(request(&all, "POST /api/login").examples.is_empty());
+    assert!(request(&all, "/api/login").examples.is_empty());
     let paged = read_with(&shop(), json!({ "groupBy": "page" }));
     let folders: Vec<_> = paged.collections[0]
         .children
@@ -136,11 +136,11 @@ fn several_hosts_become_folders_and_a_long_body_is_cut() {
     let bundle = read_with(&file.to_string(), json!({}));
     assert_eq!(bundle.collections[0].children[0].doc.name(), "a.test");
     assert_eq!(bundle.collections[0].children[1].doc.name(), "b.test:8443");
-    let example = &request(&bundle, "GET /x").examples[0].response;
+    let example = &request(&bundle, "/x").examples[0].response;
     assert!(example.cut);
     assert_eq!(example.body.len(), 1024 * 1024);
     assert_eq!(
-        request(&bundle, "GET /y").url,
+        request(&bundle, "/y").url,
         "https://u:{{password}}@b.test:8443/y"
     );
 }
