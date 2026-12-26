@@ -187,7 +187,10 @@ pub(super) async fn ask(app: &App, workspace: Option<String>, about: VaultAskAbo
 /// Các câu còn chờ, cho cửa sổ vừa mở hoặc vừa tải lại.
 async fn waiting(ctx: Ctx, _: Nothing) -> Result<Vec<VaultAsk>, ApiError> {
     let here = ctx.space.as_ref().map(|space| &space.id);
-    let waiting = lock(&ctx.app.vault().asks.waiting);
+    let asks = &ctx.app.vault().asks;
+    // Cửa sổ này vừa mở: đóng nó lần nữa thì được đợi lại từ đầu.
+    lock(&asks.alone_since).remove(&here.cloned());
+    let waiting = lock(&asks.waiting);
     let mine = waiting
         .values()
         .filter(|one| one.workspace.as_ref() == here);
