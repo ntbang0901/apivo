@@ -2,8 +2,9 @@
 
 mod support;
 
-use std::{fs, thread, time::Duration};
+use std::{fs, sync::Arc, thread, time::Duration};
 
+use s1post_local::{DATABASE, Db, FileKey};
 use s1post_testkit::Reply;
 use serde_json::Value;
 
@@ -305,4 +306,62 @@ fn an_asynchronous_run_finishes_after_the_command_has_returned() {
         thread::sleep(Duration::from_millis(100));
     }
     panic!("lượt chạy tách riêng không xong");
+}
+
+#[test]
+fn a_monitor_may_keep_a_copy_of_vault_items_to_run_while_the_vault_is_locked() {
+    const VALUE: &str = "gia-tri-thu-cua-ket-9";
+    let place = workspace();
+    let data = place.path("data");
+    let words = "mật khẩu két";
+    let ran = |args: &[&str], password: Option<&str>| -> Ran {
+        let mut command = place.command(args);
+        command
+            .current_dir(place.path("kho"))
+            .env("S1POST_DATA", &data);
+        if let Some(password) = password {
+            command.env("S1POST_VAULT_PASSWORD", password);
+        }
+        support::feed(command, format!("{VALUE}\n").as_bytes())
+    };
+    ran(&["secret", "create", "khóa"], None).exits(0);
+    let request = place.path("kho/collections/don-hang/r1.yaml");
+    let mut text = fs::read_to_string(&request).unwrap();
+    text.push_str("headers:\n- name: X-Khoa\n  value: '{{vault:khóa}}'\n");
+    fs::write(&request, text).unwrap();
+    let create = [
+        "monitor",
+        "create",
+        "--collection",
+        "Đơn hàng",
+        "--no-run-now",
+    ];
+    ran(&create, None).exits(0);
+    let db = Db::open_beside(&data.join(DATABASE), Arc::new(FileKey(data.join("key")))).unwrap();
+    let key = db.vault_key().unwrap().unwrap();
+    db.set_vault_password(&key, words, None).unwrap();
+
+    let run = ["monitor", "run", "Đơn hàng"];
+    ran(&run, None).exits(1);
+    assert!(place.server.requests().is_empty());
+    let shown = ran(&["monitor", "get", "Đơn hàng"], None).exits(0);
+    assert!(shown.out.contains("s1post monitor vault"), "{}", shown.out);
+
+    let keep = ["monitor", "vault", "Đơn hàng", "--keep", "khóa"];
+    let closed = ran(&keep, None).exits(2);
+    assert!(
+        closed.err.contains("S1POST_VAULT_PASSWORD"),
+        "{}",
+        closed.err
+    );
+    let unasked = ran(&keep, Some(words)).exits(2);
+    assert!(unasked.err.contains("--yes"), "{}", unasked.err);
+    let kept = ran(&[&keep[..], &["--yes"]].concat(), Some(words)).exits(0);
+    assert!(!kept.out.contains(VALUE), "{}", kept.out);
+
+    ran(&run, None).exits(0);
+    assert_eq!(place.server.requests()[0].header("x-khoa"), Some(VALUE));
+
+    ran(&["monitor", "vault", "Đơn hàng", "--forget"], None).exits(0);
+    ran(&run, None).exits(1);
 }

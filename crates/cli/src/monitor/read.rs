@@ -125,6 +125,15 @@ pub async fn list(session: &Session, args: &ListArgs, time: Time) -> Result<u8> 
     Ok(0)
 }
 
+/// Tên nêu trong những điều thuộc loại này.
+fn problems_of(found: &[Value], kind: &str) -> Vec<String> {
+    let of_kind = found.iter().filter(|problem| problem["kind"] == kind);
+    of_kind
+        .flat_map(|problem| problem["names"].as_array().into_iter().flatten())
+        .map(show::text)
+        .collect()
+}
+
 fn runs_inside(files: &Workspace, monitor: &Value, collection: &str) -> bool {
     let targets = monitor["targets"].as_array().into_iter().flatten();
     targets
@@ -209,13 +218,25 @@ pub async fn get(session: &Session, args: &OneArgs, time: Time) -> Result<u8> {
     if !monitor["problem"].is_null() {
         wrong.push(show::text(&monitor["problem"]));
     }
-    let problems = problems.as_array().into_iter().flatten();
-    wrong.extend(problems.map(|problem| show::text(&problem["text"])));
+    let found = problems.as_array().cloned().unwrap_or_default();
+    wrong.extend(found.iter().map(|problem| show::text(&problem["text"])));
     if !wrong.is_empty() {
         line("Cần xem:")?;
         for text in wrong {
             line(&format!("  - {text}"))?;
         }
+    }
+    let locked = problems_of(&found, "vaultLocked");
+    if !locked.is_empty() {
+        let keep: Vec<String> = locked
+            .iter()
+            .map(|one| format!("--keep \"{one}\""))
+            .collect();
+        line(&format!(
+            "Giữ bản cho monitor: s1post monitor vault \"{}\" {}",
+            name_of(&monitor),
+            keep.join(" ")
+        ))?;
     }
     let listed = |key: &str| {
         let requests = changes[key].as_array().into_iter().flatten();

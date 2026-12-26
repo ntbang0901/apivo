@@ -3,6 +3,7 @@
 
 mod args;
 mod change;
+mod copies;
 mod keep;
 mod one;
 mod read;
@@ -31,6 +32,7 @@ pub async fn run(args: MonitorArgs, offset: UtcOffset) -> Result<u8> {
         Command::Resume(args) => change::enable(&open().await?, &args, true).await,
         Command::Delete(args) => change::delete(&open().await?, &args).await,
         Command::Restore(args) => change::restore(&open().await?, &args).await,
+        Command::Vault(args) => copies::vault(&open().await?, &args).await,
         Command::Run(args) => run::run(&open().await?, &args).await,
         Command::Runs(args) => read::runs(&open().await?, &args, time).await,
         Command::Metrics(args) => read::metrics(&open().await?, &args, time).await,

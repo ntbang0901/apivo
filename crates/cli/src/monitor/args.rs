@@ -1,6 +1,6 @@
 use std::{path::PathBuf, time::Duration};
 
-use clap::{Args, Subcommand, ValueEnum};
+use clap::{ArgGroup, Args, Subcommand, ValueEnum};
 
 use crate::args::{HELP, duration};
 
@@ -56,6 +56,9 @@ pub enum MonitorCommand {
     /// Lấy lại monitor đã xóa
     #[command(help_template = HELP, override_usage = "s1post monitor restore <MONITOR>")]
     Restore(OneArgs),
+    /// Cho monitor chạy được khi két đang khóa
+    #[command(help_template = HELP, override_usage = "s1post monitor vault <MONITOR> --keep <TÊN>... [TÙY CHỌN]\n       s1post monitor vault <MONITOR> --forget")]
+    Vault(VaultArgs),
     /// Chạy ngay một lượt và đợi kết quả
     #[command(help_template = HELP, override_usage = "s1post monitor run <MONITOR> [TÙY CHỌN]", after_help = EXIT_CODES)]
     Run(RunNowArgs),
@@ -87,6 +90,23 @@ pub struct OneArgs {
     /// In ra JSON
     #[arg(long, help_heading = "In kết quả")]
     pub json: bool,
+}
+
+#[derive(Args, Debug)]
+#[command(group = ArgGroup::new("việc").required(true).args(["keep", "forget"]))]
+pub struct VaultArgs {
+    #[command(flatten)]
+    pub one: OneArgs,
+    /// Giữ riêng cho monitor một bản của mục két này. Dùng nhiều lần cho nhiều mục, và thay cho lần
+    /// giữ trước. Cần S1POST_VAULT_PASSWORD nếu két đang khóa
+    #[arg(long, value_name = "TÊN", help_heading = "Két")]
+    pub keep: Vec<String>,
+    /// Xóa mọi bản đã giữ
+    #[arg(long, help_heading = "Két")]
+    pub forget: bool,
+    /// Không hỏi lại
+    #[arg(long, help_heading = "Két")]
+    pub yes: bool,
 }
 
 #[derive(Args, Debug)]
