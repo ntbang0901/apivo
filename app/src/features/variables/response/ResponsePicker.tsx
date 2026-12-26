@@ -10,6 +10,7 @@ import { everythingIn, nodeOf, pathTo, useTree } from '@/state/tree';
 import { Button } from '@/ui/Button';
 import { Dialog } from '@/ui/Dialog';
 import { openDialog } from '@/ui/dialogs';
+import { ItemName } from '@/ui/ItemName';
 import { Badge, MethodLabel, statusTone } from '@/ui/Labels';
 import { type OptionGroup, SearchSelect } from '@/ui/SearchSelect';
 import { Select } from '@/ui/Select';
@@ -84,7 +85,7 @@ function ResponsePicker({ close }: { close: (text?: string) => void }) {
           display={
             node ? (
               <>
-                <MethodLabel method={node.method ?? ''} short /> {node.name}
+                <MethodLabel method={node.method ?? ''} short /> <ItemName name={node.name} />
               </>
             ) : (
               t('Chọn một request')

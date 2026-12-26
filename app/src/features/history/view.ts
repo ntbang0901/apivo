@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import type { HistoryEntry, HistoryFilter, HistoryOutcome } from '@/engine/api';
 import { t } from '@/i18n';
 import { useSession } from '@/state/session';
-import { nodeOf } from '@/state/tree';
+import { nameOf, nodeOf } from '@/state/tree';
 import { EVERYTHING, openFeed } from './feeds';
 
 export interface Filter {
@@ -85,13 +85,18 @@ export function outcomeName(outcome: HistoryOutcome): string {
   }[outcome];
 }
 
+function placeName(id: string): string {
+  const node = nodeOf(id);
+  return node ? nameOf(node) : t('Collection đã xóa');
+}
+
 /** Bộ lọc viết thành chữ, để không quên là danh sách đang bị lọc. Chữ đang tìm đã thấy ở ô tìm. */
 export function filterWords({ method, outcome, kept, within }: Filter): string[] {
   return [
     method,
     outcome && outcomeName(outcome),
     kept && t('Đã ghim'),
-    within && (nodeOf(within)?.name ?? t('Collection đã xóa')),
+    within && placeName(within),
   ].filter((word) => typeof word === 'string');
 }
 

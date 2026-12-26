@@ -12,6 +12,7 @@ import { useSection } from '@/state/sections';
 import { clearReport, reportKey, showReportOf, useSends } from '@/state/send';
 import { nodeOf } from '@/state/tree';
 import { IconButton } from '@/ui/Button';
+import { ItemName } from '@/ui/ItemName';
 import { Badge, MethodLabel, StatusBadge } from '@/ui/Labels';
 import { LongText } from '@/ui/LongText';
 import { Menu } from '@/ui/Menu';
@@ -58,7 +59,7 @@ export function Detail({ tab, loaded, row }: Props) {
         <Badge tone={tone}>{label}</Badge>
         <MethodLabel method={item?.method ?? 'GET'} />
         <h3 className={styles.name} title={item?.path.join(' / ')}>
-          {item?.name}
+          {item && <ItemName name={item.name} />}
         </h3>
         <div className={styles.facts}>
           {setup.iterations > 1 && <span>{t('Vòng {number}', { number: row.iteration + 1 })}</span>}

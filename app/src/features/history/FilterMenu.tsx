@@ -3,7 +3,7 @@ import type { HistoryOutcome } from '@/engine/api';
 import { t } from '@/i18n';
 import { docOf } from '@/state/docs';
 import { activeItem } from '@/state/tabs';
-import { nodeOf, pathTo } from '@/state/tree';
+import { nameOf, nodeOf, pathTo } from '@/state/tree';
 import { IconButton } from '@/ui/Button';
 import { Menu, type MenuEntry } from '@/ui/Menu';
 import { EVERYTHING, feedOf } from './feeds';
@@ -51,7 +51,7 @@ function entriesFor(filter: Filter): MenuEntry[] {
     },
     {
       label: collection
-        ? t('Chỉ request của “{name}”', { name: collection.name })
+        ? t('Chỉ request của “{name}”', { name: nameOf(collection) })
         : t('Chỉ request của collection đang mở'),
       checked: within !== null,
       disabled: !collection && !within,

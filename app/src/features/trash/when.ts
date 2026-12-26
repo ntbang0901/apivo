@@ -1,5 +1,6 @@
 import type { Kind, TrashItem } from '@/engine/api';
 import { formatDate, t } from '@/i18n';
+import { namedOr } from '@/ui/ItemName';
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -25,4 +26,4 @@ export function kindName(kind: Kind): string {
 
 /** Workspace rồi tới các cấp từng chứa nó. */
 export const oldPlace = ({ workspaceName, trail }: TrashItem): string =>
-  [workspaceName, ...trail].join(' / ');
+  [workspaceName, ...trail.map(namedOr)].join(' / ');

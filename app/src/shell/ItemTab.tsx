@@ -8,8 +8,9 @@ import { forgetDoc, openDoc, useDocs } from '@/state/docs';
 import { shownName } from '@/state/drafts';
 import { useSettings } from '@/state/settings';
 import { removeTab, type TabData } from '@/state/tabs';
-import { nameOf, useTree } from '@/state/tree';
+import { GLOBALS, nameOf, useTree } from '@/state/tree';
 import { Button } from '@/ui/Button';
+import { ItemName } from '@/ui/ItemName';
 import { MethodLabel } from '@/ui/Labels';
 import { Banner, EmptyState } from '@/ui/Notice';
 import { openConflict } from './conflict';
@@ -47,6 +48,7 @@ export function ItemLabel({ tab }: { tab: TabData }) {
   const place = useTwinPlace(tab);
   const hasIcon = useSettings(({ tabIcons }) => tabIcons);
   const request = open?.doc.kind === 'request' ? open.doc : null;
+  const name = open ? shownName(open) : node?.name;
   const icon = request ? (
     <MethodLabel method={request.method} short />
   ) : (
@@ -56,7 +58,7 @@ export function ItemLabel({ tab }: { tab: TabData }) {
     <>
       {hasIcon && icon}
       <span className={styles.name}>
-        {nameOf({ id, name: open ? shownName(open) : (node?.name ?? '') })}
+        {id === GLOBALS ? nameOf({ id, name: '' }) : <ItemName name={name} />}
       </span>
       {place && <span className={styles.place}>{place}</span>}
     </>

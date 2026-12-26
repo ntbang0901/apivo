@@ -1,4 +1,4 @@
-import type { DocOf } from '../../src/state/blank';
+import { blankCollection, blankFolder, blankRequest, type DocOf } from '../../src/state/blank';
 import { exampleOf } from '../examples';
 import { expect, test } from './app';
 import { fillSample } from './sample';
@@ -88,4 +88,41 @@ test('trang cài đặt không cuộn ngang dù đường dẫn dài và khung h
     );
     expect(scrolled).toBe(0);
   }
+});
+
+test('request và folder tên rỗng thấy được và mở được ở cây, tab, lịch sử', async ({
+  openApp,
+  workspace,
+  server,
+}) => {
+  const collection = await workspace.add({ kind: 'collection', ...blankCollection('Kho') });
+  const folder = await workspace.add(
+    { kind: 'folder', ...blankFolder('') },
+    { parent: collection },
+  );
+  await workspace.add(
+    { kind: 'request', ...blankRequest({ name: '', url: `${server.url}/books` }) },
+    { parent: folder },
+  );
+  const page = await openApp();
+  const tree = page.getByRole('tree');
+  await page.getByRole('treeitem', { name: /Kho/ }).click();
+  await tree.getByRole('treeitem', { name: /Chưa đặt tên/ }).click();
+  await tree.getByRole('treeitem', { name: /GET.*Chưa đặt tên/ }).dblclick();
+  const tab = page.getByRole('tablist', { name: 'Các tab' }).getByRole('tab', {
+    name: /Chưa đặt tên/,
+  });
+  await expect(tab.last()).toHaveAttribute('aria-selected', 'true');
+  const name = page.getByRole('textbox', { name: 'Tên request' });
+  await expect(name).toHaveValue('');
+  await expect(name).toHaveAttribute('placeholder', 'Chưa đặt tên');
+  await page.keyboard.press('Meta+Enter');
+  await expect(page.getByText('200 OK', { exact: true }).first()).toBeVisible();
+
+  await page.getByRole('button', { name: 'Lịch sử', exact: true }).click();
+  const sent = page.getByRole('option', { name: /Chưa đặt tên/ });
+  await sent.click();
+  await expect(sent).toBeVisible();
+  const { doc } = await workspace.call('item.read', { id: folder });
+  expect(doc.name).toBe('');
 });

@@ -11,6 +11,7 @@ import { useParent } from '@/state/inherited';
 import { openItem } from '@/state/tabs';
 import { pathTo, useTree } from '@/state/tree';
 import { Button, IconButton } from '@/ui/Button';
+import { ItemName, namedOr } from '@/ui/ItemName';
 import { Menu } from '@/ui/Menu';
 import { LinkChip } from './linked/LinkChip';
 import styles from './RequestHeader.module.css';
@@ -30,7 +31,7 @@ export function RequestHeader({ id }: { id: string }) {
         {(parent ? pathTo(parent, nodes) : []).map((node) => (
           <span key={node.id} className={styles.step}>
             <button type="button" className={styles.parent} onClick={() => openItem(node.id)}>
-              {node.name}
+              <ItemName name={node.name} />
             </button>
             <ChevronRight size={12} aria-hidden />
           </span>
@@ -72,11 +73,12 @@ function Name({ value, onChange }: { value: string; onChange: (name: string) => 
     setText(null);
   };
   return (
-    <span className={styles.name} data-text={text ?? value}>
+    <span className={styles.name} data-text={(text ?? value) || namedOr('')}>
       <PlacedInput
         place="/name"
         aria-label={t('Tên request')}
         value={text ?? value}
+        placeholder={namedOr('')}
         spellCheck={false}
         autoComplete="off"
         onChange={(event) => setText(event.target.value)}

@@ -7,6 +7,7 @@ import { useLoaded } from '@/features/parts/useLoaded';
 import { t } from '@/i18n';
 import { useSession } from '@/state/session';
 import { Dialog } from '@/ui/Dialog';
+import { namedOr } from '@/ui/ItemName';
 import { Banner } from '@/ui/Notice';
 import { restoreTo } from './actions';
 
@@ -41,7 +42,7 @@ export function RestoreDialog({ items, reason, close }: Props) {
     <Dialog
       title={
         items.length === 1
-          ? t('Khôi phục “{name}” vào chỗ khác', { name: items[0]?.name ?? '' })
+          ? t('Khôi phục “{name}” vào chỗ khác', { name: namedOr(items[0]?.name) })
           : t('Khôi phục {count} mục vào chỗ khác', { count: items.length })
       }
       size="md"

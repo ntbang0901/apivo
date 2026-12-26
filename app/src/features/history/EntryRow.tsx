@@ -3,6 +3,7 @@ import { MoreHorizontal, Pin } from 'lucide-react';
 import type { HistoryEntry } from '@/engine/api';
 import { sentence, t } from '@/i18n';
 import { IconButton } from '@/ui/Button';
+import { ItemName, namedOr } from '@/ui/ItemName';
 import { MethodLabel } from '@/ui/Labels';
 import { Menu } from '@/ui/Menu';
 import { timeOf } from '../parts/days';
@@ -23,8 +24,15 @@ export function EntryRow({ entry, top, selected, current }: Props) {
   const address = shownAddress(entry.url) || t('Chưa có địa chỉ');
   const [head, tail] = splitAddress(address);
   const name = nameOfEntry(entry);
+  // Request đã lưu mà tên để trống. Nháp chưa đặt tên thì mang tên mặc định nên không tính.
+  const isBlank = entry.name === '' && entry.item !== null;
   const time = timeOf(entry.at);
-  const words = [`${entry.method} ${address}`, statusWords(entry), name, time];
+  const words = [
+    `${entry.method} ${address}`,
+    statusWords(entry),
+    isBlank ? namedOr('') : name,
+    time,
+  ];
   return (
     // biome-ignore lint/a11y/useFocusableInteractive: danh sách giữ focus và báo dòng hiện tại bằng aria-activedescendant
     <div
@@ -47,7 +55,9 @@ export function EntryRow({ entry, top, selected, current }: Props) {
         <SendStatus entry={entry} />
       </div>
       <div className={clsx(styles.line, styles.under)}>
-        <span className={styles.name}>{name || (entry.error && sentence(entry.error))}</span>
+        <span className={styles.name}>
+          {isBlank ? <ItemName name="" /> : name || (entry.error && sentence(entry.error))}
+        </span>
         <span className={styles.time}>
           {entry.kept && <Pin size={11} aria-hidden />}
           {time}

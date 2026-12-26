@@ -6,6 +6,7 @@ import { t } from '@/i18n';
 import { openItem } from '@/state/tabs';
 import { useTree } from '@/state/tree';
 import { Button } from '@/ui/Button';
+import { ItemName } from '@/ui/ItemName';
 import { Badge, MethodLabel } from '@/ui/Labels';
 import type { MenuEntry } from '@/ui/Menu';
 import { EmptyState } from '@/ui/Notice';
@@ -202,7 +203,7 @@ function Request({ candidate: { node }, beside }: { candidate: Candidate; beside
     <>
       <MethodLabel method={node.method ?? 'GET'} short column />
       <span className={styles.name} title={node.url ?? undefined}>
-        {node.name}
+        <ItemName name={node.name} />
       </span>
       {beside && <Badge title={t('Chạy cùng lúc với mục đứng cạnh')}>{t('cùng lúc')}</Badge>}
       {node.tags.slice(0, 3).map((tag) => (
