@@ -38,6 +38,7 @@ mod run_command;
 mod run_files;
 mod run_needs;
 mod runs;
+mod scan;
 mod search;
 mod send;
 mod settings;

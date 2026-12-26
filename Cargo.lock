@@ -4178,6 +4178,7 @@ dependencies = [
  "s1post-runner",
  "serde",
  "serde_json",
+ "ts-rs",
 ]
 
 [[package]]
@@ -4230,6 +4231,7 @@ dependencies = [
  "s1post-oauth",
  "s1post-report",
  "s1post-runner",
+ "s1post-scan",
  "s1post-script",
  "s1post-socket",
  "s1post-spec",

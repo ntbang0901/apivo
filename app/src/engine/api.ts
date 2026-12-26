@@ -75,7 +75,7 @@ total: number,
 /**
  * Số thứ tự của tin mới nhất, 0 khi đang trống.
  */
-last: number, dropped: number, } | { "type": "resync" };
+last: number, dropped: number, } | { "type": "scanChanged" } | { "type": "resync" };
 
 export type AppInfo = { version: string, 
 /**
@@ -416,6 +416,8 @@ problem: string | null,
  * Bằng `TestView.row` của kết quả mà dòng này cho ra.
  */
 key: string, };
+
+export type CheckParams = { items: Array<ScanItem>, };
 
 export type ChooseOptions = { id: string, file: string, options: Record<string, JsonValue>, };
 
@@ -1349,6 +1351,8 @@ bodyBytes: number, body: BodyPreview,
 response: HopResponse | null, timings: TimingsView, connection: ConnectionView | null, refusedCookies: Array<RefusedCookieView>, };
 
 export type HttpChoice = "1.1" | "2" | "auto";
+
+export type IgnoreParams = { items: Array<ScanItem>, places: Array<SpotRef>, reason?: string, };
 
 export type ImportCounts = { collections: number, folders: number, requests: number, examples: number, environments: number, variables: number, };
 
@@ -2864,6 +2868,55 @@ export type SavedTemplate = { id: string,
  */
 blanked: Array<string>, };
 
+export type ScanCheck = { findings: Array<ScanFinding>, 
+/**
+ * Vì sao danh sách bỏ qua của workspace không đọc được.
+ */
+problem: string | null, };
+
+/**
+ * Độ chắc đây là bí mật, chắc nhất đứng cuối.
+ */
+export type ScanConfidence = "low" | "medium" | "high" | "certain";
+
+/**
+ * Một chỗ nghi là bí mật, không kèm giá trị.
+ */
+export type ScanFinding = { item: string, pointer: string, 
+/**
+ * Vị trí trong ô, tính theo đơn vị UTF-16.
+ */
+from: number, to: number, 
+/**
+ * Mã loại, như `github-pat` hay `field`.
+ */
+rule: string, 
+/**
+ * Tên nhà cung cấp hoặc tên mẫu riêng, trống ở các loại chung.
+ */
+label: string, confidence: ScanConfidence, masked: string, 
+/**
+ * Tên header, tham số hay biến của ô.
+ */
+field: string, };
+
+/**
+ * Một phần tử cần xét.
+ */
+export type ScanItem = { id: string, 
+/**
+ * Bản đang sửa, dùng thay cho bản trong file.
+ */
+doc?: Doc, };
+
+export type ScanMode = "auto" | "warn" | "block" | "off";
+
+export type ScanSettings = { mode: ScanMode, inGit: boolean, 
+/**
+ * Có xét mỗi khi lưu không.
+ */
+active: boolean, };
+
 export type ScopeId = { scope: string, };
 
 export type ScriptPhase = "beforeRequest" | "afterResponse";
@@ -3090,6 +3143,8 @@ look: Look | null,
  */
 shared: boolean, };
 
+export type SetMode = { mode: ScanMode, };
+
 export type SetPassword = { password: string, 
 /**
  * Mật khẩu đang dùng hoặc mã khôi phục, khi két đã có mật khẩu.
@@ -3228,6 +3283,11 @@ export type SocketMessage = { type: PayloadKind, text: string, };
  * Chỗ đặt phần tử. Thiếu `index` là cuối danh sách, thiếu `parent` là cấp ngoài cùng.
  */
 export type Spot = { parent?: string, index?: number, };
+
+/**
+ * Chỉ ra một chỗ tìm được mà không cần nhắc lại giá trị.
+ */
+export type SpotRef = { item: string, pointer: string, from: number, };
 
 export type StarWorkspace = { id: string, starred: boolean, };
 
@@ -4217,6 +4277,10 @@ export interface Api {
   'run.size': { params: StartRun; result: RunSize };
   'run.start': { params: StartRun; result: RunEntry };
   'run.stop': { params: StopRun; result: boolean };
+  'scan.check': { params: CheckParams; result: ScanCheck };
+  'scan.ignore': { params: IgnoreParams; result: null };
+  'scan.setMode': { params: SetMode; result: ScanSettings };
+  'scan.settings': { params: Nothing; result: ScanSettings };
   'search.cancel': { params: CancelSearch; result: boolean };
   'search.find': { params: SearchParams; result: SearchResult };
   'search.plan': { params: ReplaceParams; result: ReplacePlan };

@@ -12,6 +12,7 @@ openssl.workspace = true
 s1post-inspect.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+ts-rs.workspace = true
 
 [dev-dependencies]
 s1post-runner.workspace = true

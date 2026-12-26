@@ -16,6 +16,7 @@ mod walk;
 use std::ops::Range;
 
 use serde::{Deserialize, Serialize};
+use ts_rs::TS;
 
 pub use custom::{CustomPattern, PatternProblem};
 pub use ignore::{IGNORE_FILE, Ignored, Ignores, SHORT, hash, new_salt};
@@ -23,8 +24,9 @@ pub use rules::manage_page;
 pub use walk::{Piece, walk};
 
 /// Độ chắc đây là bí mật, chắc nhất đứng cuối.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
+#[ts(rename = "ScanConfidence")]
 pub enum Confidence {
     /// Chuỗi trông ngẫu nhiên ở chỗ đáng ngờ.
     Low,

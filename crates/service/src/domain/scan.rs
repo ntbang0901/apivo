@@ -1,0 +1,52 @@
+//! Nhắc khi mật khẩu, token hay khóa nằm trần trong file của workspace, và cất chúng đi.
+//!
+//! Giá trị tìm được không bao giờ rời phía Rust: giao diện chỉ nhận chỗ đứng và bản đã che, rồi chỉ
+//! lại chỗ đó khi muốn làm gì với giá trị.
+
+mod check;
+mod ignore;
+mod settings;
+mod spots;
+
+use s1post_store::Doc;
+use serde::Deserialize;
+use ts_rs::TS;
+
+use crate::{ApiError, ctx::Ctx, route::Route};
+
+pub(crate) fn routes() -> Vec<Route> {
+    vec![
+        Route::new("scan.settings", settings::read),
+        Route::new("scan.setMode", settings::set_mode),
+        Route::new("scan.check", check::check),
+        Route::new("scan.ignore", ignore::ignore),
+    ]
+}
+
+/// Một phần tử cần xét.
+#[derive(Clone, Deserialize, TS)]
+#[ts(optional_fields)]
+struct ScanItem {
+    id: String,
+    /// Bản đang sửa, dùng thay cho bản trong file.
+    doc: Option<Doc>,
+}
+
+/// Nội dung của từng phần tử được nhắc tới. Phần tử không có bản đang sửa thì đọc từ file, không còn
+/// file thì bỏ qua.
+async fn docs(ctx: &Ctx, items: Vec<ScanItem>) -> Result<Vec<(String, Doc)>, ApiError> {
+    ctx.files(move |files| {
+        let docs = items.into_iter().filter_map(|item| {
+            let saved = || {
+                files
+                    .get(&item.id)
+                    .ok()
+                    .map(|entry| entry.doc.as_ref().clone())
+            };
+            let doc = item.doc.or_else(saved)?;
+            Some((item.id, doc))
+        });
+        Ok(docs.collect())
+    })
+    .await
+}

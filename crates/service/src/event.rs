@@ -111,6 +111,8 @@ pub enum AppEvent {
         last: u64,
         dropped: u64,
     },
+    /// Mức xử lý, danh sách bỏ qua, mẫu riêng hay kết quả quét bí mật đã đổi.
+    ScanChanged,
     /// Có sự kiện bị rơi vì nơi nghe quá chậm. Giao diện phải đọc lại mọi thứ.
     Resync,
 }
