@@ -6,7 +6,7 @@ import { Banner } from '@/ui/Notice';
 import { Checkbox } from '@/ui/Toggle';
 import styles from './ExportDialog.module.css';
 import { Folded } from './Folded';
-import { plainLabel } from './texts';
+import { placeName, plainLabel } from './texts';
 
 interface Props {
   plan: ExportPlan;
@@ -73,7 +73,7 @@ export function Secrets({ plan, secrets, localValues, onSecrets, onLocalValues, 
             render={(secret) => (
               <li key={`${secret.item}${secret.pointer}`}>
                 <span>
-                  {secret.name} <span className={styles.hint}>· {plainLabel(secret)}</span>
+                  {placeName(secret)} <span className={styles.hint}>· {plainLabel(secret)}</span>
                 </span>
                 <button
                   type="button"

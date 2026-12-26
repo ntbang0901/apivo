@@ -158,3 +158,25 @@ test('chọn tiếng Anh thì câu về thứ không đi theo và nhãn chỗ vi
   expect(dialog.getByText(/Headers set here are written into each request/)).toBeVisible();
   expect(dialog.getByText(/1 other saved body stays behind/)).toBeVisible();
 });
+
+test('biến toàn cục được gọi đúng tên ở chỗ viết thẳng và chỗ không đi theo', async () => {
+  open({
+    'export.plan': () =>
+      plan({
+        plain: [
+          {
+            item: 'globals',
+            name: 'globals',
+            pointer: '/variables/0/value',
+            part: 'variable',
+            field: 'token',
+          },
+        ],
+        omissions: [{ item: 'globals', name: 'globals', note: { code: 'environmentLook' } }],
+      }),
+  });
+  await waitFor(() => expect(screen.getAllByRole('dialog').length).toBeGreaterThan(0));
+  const dialog = within(screen.getAllByRole('dialog').at(-1) as HTMLElement);
+  expect(await dialog.findByRole('button', { name: 'Biến toàn cục' })).toBeVisible();
+  expect(dialog.getByText('· biến token').parentElement).toHaveTextContent('Biến toàn cục');
+});

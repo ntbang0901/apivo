@@ -1,5 +1,10 @@
 import type { Note, PlainSecret } from '@/engine/api';
 import { t } from '@/i18n';
+import { nameOf } from '@/state/tree';
+
+/** Đường đi tới phần tử. Biến toàn cục không có tên riêng nên gọi như mọi chỗ khác trong app. */
+export const placeName = ({ item, name }: { item: string; name: string }) =>
+  nameOf({ id: item, name });
 
 /** Vì sao một thứ không đi theo file, theo mã mà phần ruột đặt. */
 export function noteText(note: Note): string {

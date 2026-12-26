@@ -3,7 +3,7 @@ import { sentence, t } from '@/i18n';
 import { openItem } from '@/state/tabs';
 import styles from './ExportDialog.module.css';
 import { Folded } from './Folded';
-import { noteText } from './texts';
+import { noteText, placeName } from './texts';
 
 /** Cùng một lý do gặp ở nhiều phần tử thì chỉ nói lý do một lần. */
 function grouped(notes: ExportNote[]): [string, ExportNote[]][] {
@@ -31,10 +31,10 @@ export function Omissions({ notes, onLeave }: { notes: ExportNote[]; onLeave: ()
           <p>{sentence(text)}</p>
           <Folded
             entries={group}
-            render={({ item, name }) => (
-              <li key={item}>
-                <button type="button" className={styles.link} onClick={() => go(item)}>
-                  {name}
+            render={(note) => (
+              <li key={note.item}>
+                <button type="button" className={styles.link} onClick={() => go(note.item)}>
+                  {placeName(note)}
                 </button>
               </li>
             )}

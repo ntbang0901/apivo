@@ -7,7 +7,7 @@ import { useRefreshed } from '@/features/parts/useLoaded';
 import { sentence, t } from '@/i18n';
 import { formatBytes } from '@/i18n/units';
 import { writeNow } from '@/state/later';
-import { nodeOf } from '@/state/tree';
+import { nameOf, nodeOf } from '@/state/tree';
 import { Button } from '@/ui/Button';
 import { copyText } from '@/ui/copy';
 import { Dialog } from '@/ui/Dialog';
@@ -80,7 +80,8 @@ export function ExportDialog({
     }
   };
 
-  const name = nodeOf(items?.[0])?.name ?? '';
+  const first = nodeOf(items?.[0]);
+  const name = first ? nameOf(first) : '';
   const title = !items
     ? t('Xuất toàn bộ dữ liệu')
     : items.length === 1

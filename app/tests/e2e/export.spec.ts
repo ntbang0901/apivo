@@ -274,7 +274,7 @@ test('xuất biến toàn cục từ menu rồi kéo file vào workspace khác �
     button: 'right',
   });
   await page.getByRole('menuitem', { name: 'Xuất…' }).click();
-  const dialog = page.getByRole('dialog', { name: /^Xuất “/ });
+  const dialog = page.getByRole('dialog', { name: 'Xuất “Biến toàn cục”' });
   await expect(dialog.getByText('Cửa hàng sách.postman_globals.json')).toBeVisible();
   const file = target(bridge, 'toan-cuc.json');
   await dialog.getByRole('button', { name: 'Xuất', exact: true }).click();

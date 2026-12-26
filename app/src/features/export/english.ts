@@ -75,7 +75,7 @@ export const english: Dictionary = {
   'chỉ s1post hiểu {names}, app khác gửi đi nguyên chữ':
     'Only s1post understands {names}. Other apps send it as written',
   'Postman không đọc được két của s1post: {names} thành biến bí mật để trống, tên bắt đầu bằng “vault-”, hãy điền giá trị':
-    'Postman cannot read the s1post vault: {names} become empty secret variables whose names start with “vault-”. Fill in their values',
+    'Postman cannot read the s1post vault. You get an empty secret variable named “vault-…” for each of these, fill in the values: {names}',
   'biến trỏ vào két của s1post được để trống, hãy điền giá trị: {names}':
     'Variables that point into the s1post vault are left empty. Fill in their values: {names}',
   'liên kết với request gốc không đi theo, file chứa bản đầy đủ':
