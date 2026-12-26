@@ -4,26 +4,27 @@ import {
   Decoration,
   type DecorationSet,
   type EditorView,
-  hoverTooltip,
   MatchDecorator,
   ViewPlugin,
   type ViewUpdate,
 } from '@codemirror/view';
 import type { VisibleVariable } from '@/engine/api';
-import { t } from '@/i18n';
-import { findVariable, originOf } from '@/state/variables';
+import { originOf } from '@/state/variables';
 import type { DynamicVariable } from './dynamic';
-import { endOfPlace, shownValue, typingName, variableState } from './template';
+import { endOfPlace, pieceAt, shownValue, typingName, variableState } from './template';
 import styles from './variables.module.css';
 
-/** Tô màu và nói rõ giá trị của `{{biến}}` trong khung soạn nhiều dòng. */
+/** Tô màu `{{biến}}` trong khung soạn nhiều dòng. Thẻ của biến tìm chữ này bằng `data-variable`. */
 export function variableMarks(variables: VisibleVariable[]): Extension {
   const matcher = new MatchDecorator({
     regexp: /\{\{([^{}\n]*)\}\}/g,
     decoration: ([, name = '']) =>
-      Decoration.mark({ class: `${styles.variable} ${styles[variableState(name, variables)]}` }),
+      Decoration.mark({
+        class: `${styles.variable} ${styles[variableState(name, variables)]}`,
+        attributes: { 'data-variable': name },
+      }),
   });
-  const marks = ViewPlugin.fromClass(
+  return ViewPlugin.fromClass(
     class {
       list: DecorationSet;
       constructor(view: EditorView) {
@@ -35,33 +36,17 @@ export function variableMarks(variables: VisibleVariable[]): Extension {
     },
     { decorations: (plugin) => plugin.list },
   );
-  return [marks, hover(variables)];
 }
 
-function hover(variables: VisibleVariable[]): Extension {
-  return hoverTooltip((view, at) => {
-    const line = view.state.doc.lineAt(at);
-    for (const match of line.text.matchAll(/\{\{([^{}]*)\}\}/g)) {
-      const pos = line.from + match.index;
-      const end = pos + match[0].length;
-      if (at < pos || at > end) continue;
-      return { pos, end, above: true, create: () => ({ dom: card(match[1] ?? '', variables) }) };
-    }
-    return null;
-  });
-}
-
-function card(name: string, variables: VisibleVariable[]): HTMLElement {
-  const dom = document.createElement('div');
-  dom.className = styles.card ?? '';
-  const variable = findVariable(variables, name);
-  const title = dom.appendChild(document.createElement('strong'));
-  title.textContent = name;
-  const detail = dom.appendChild(document.createElement('div'));
-  if (variable) detail.textContent = `${shownValue(variable)} · ${originOf(variable)}`;
-  else if (name.startsWith('$')) detail.textContent = t('Giá trị mới ở mỗi lần gửi');
-  else detail.textContent = t('Chưa có biến này');
-  return dom;
+/** Chữ `{{biến}}` đã tô màu ở con trỏ. */
+export function variableAtCaret(view: EditorView): HTMLElement | null {
+  const { head } = view.state.selection.main;
+  const line = view.state.doc.lineAt(head);
+  const piece = pieceAt(line.text, head - line.from);
+  if (!piece) return null;
+  const { node } = view.domAtPos(line.from + piece.from + 2);
+  const element = node instanceof HTMLElement ? node : node.parentElement;
+  return element?.closest<HTMLElement>('[data-variable]') ?? null;
 }
 
 /** Gợi ý tên biến sau khi gõ `{{`. */

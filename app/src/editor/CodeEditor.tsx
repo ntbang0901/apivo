@@ -37,18 +37,27 @@ import {
 } from '@codemirror/view';
 import { vim } from '@replit/codemirror-vim';
 import clsx from 'clsx';
-import { type CSSProperties, type Ref, useImperativeHandle, useLayoutEffect, useRef } from 'react';
+import {
+  type CSSProperties,
+  type Ref,
+  useContext,
+  useImperativeHandle,
+  useLayoutEffect,
+  useRef,
+} from 'react';
 import type { EditorSettings, VisibleVariable } from '@/engine/api';
 import { currentWorkspace } from '@/engine/client';
 import { useSettings } from '@/state/settings';
 import styles from './CodeEditor.module.css';
 import { useDynamicVariables } from './dynamic';
+import { focusText } from './focused';
 import { indentOf } from './indent';
 import { type CodeLanguage, loadLanguage, readyLanguage } from './languages';
 import { phrases } from './phrases';
-import { useReveal } from './place';
+import { ItemContext, useReveal } from './place';
 import { editorTheme } from './theme';
-import { variableCompletion, variableMarks } from './variables';
+import { useVariableCard } from './useVariableCard';
+import { variableAtCaret, variableCompletion, variableMarks } from './variables';
 
 interface Props {
   /** Tên của khung, cho trình đọc màn hình. */
@@ -105,6 +114,29 @@ export function CodeEditor(props: Props) {
   const settings = useSettings((state) => state.editor);
   const dynamic = useDynamicVariables();
   const { variables, completions, extensions } = props;
+  const item = useContext(ItemContext);
+  const { hover, leave, open: openCard, card } = useVariableCard(() => box.current, variables);
+  const focus = () => {
+    const now = view.current;
+    if (!now) return;
+    const selected = () => {
+      const { from, to } = now.state.selection.main;
+      return now.state.sliceDoc(from, to);
+    };
+    focusText({
+      element: now.contentDOM,
+      item,
+      selected,
+      replace: latest.current.onChange
+        ? (text) => {
+            now.dispatch(now.state.replaceSelection(text), { userEvent: 'input' });
+            now.focus();
+          }
+        : undefined,
+      variable: () => variableAtCaret(now),
+      openCard: (place) => openCard(place, true),
+    });
+  };
 
   // Dựng một lần. Những gì đổi sau đó được đưa vào qua các hiệu ứng phía dưới.
   // biome-ignore lint/correctness/useExhaustiveDependencies: giá trị mới nhất đọc qua `latest`
@@ -197,12 +229,18 @@ export function CodeEditor(props: Props) {
       : 'var(--font-mono)',
   } as CSSProperties;
   return (
-    <section
-      ref={box}
-      aria-label={label}
-      className={clsx(styles.editor, fit && styles.fit, className)}
-      style={look}
-    />
+    <>
+      <section
+        ref={box}
+        aria-label={label}
+        className={clsx(styles.editor, fit && styles.fit, className)}
+        style={look}
+        onFocus={focus}
+        onMouseMove={hover}
+        onMouseLeave={leave}
+      />
+      {card}
+    </>
   );
 }
 

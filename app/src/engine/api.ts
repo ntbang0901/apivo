@@ -2231,7 +2231,11 @@ scope: string, scopeName: string,
 /**
  * Có biến cùng tên ở nơi được ưu tiên hơn, nên biến này không được dùng.
  */
-shadowed: boolean, };
+shadowed: boolean, 
+/**
+ * Chưa có giá trị trên máy này, ví dụ biến bí mật của một workspace vừa tải về.
+ */
+empty: boolean, };
 
 export type VisualizerView = { template: string, data: JsonValue, options: JsonValue, };
 

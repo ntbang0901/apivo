@@ -86,6 +86,8 @@ struct VisibleVariable {
     scope_name: String,
     /// Có biến cùng tên ở nơi được ưu tiên hơn, nên biến này không được dùng.
     shadowed: bool,
+    /// Chưa có giá trị trên máy này, ví dụ biến bí mật của một workspace vừa tải về.
+    empty: bool,
 }
 
 #[derive(Deserialize, TS)]
@@ -144,6 +146,7 @@ fn show(variable: Variable, origin: Origin, layer: &Layer, shadowed: bool) -> Vi
     let secret = variable.kind.as_deref() == Some("secret");
     VisibleVariable {
         name: variable.key,
+        empty: matches!(&variable.value, Value::Null) || variable.value == "",
         value: (!secret).then_some(variable.value),
         secret,
         origin,

@@ -1,8 +1,8 @@
 import clsx from 'clsx';
 import {
   type KeyboardEvent,
-  type MouseEvent,
   type Ref,
+  useContext,
   useId,
   useImperativeHandle,
   useMemo,
@@ -12,12 +12,13 @@ import {
 import type { VisibleVariable } from '@/engine/api';
 import { useDynamicVariables } from './dynamic';
 import { type Flaw, hiddenFlaw } from './flaws';
-import { useRevealText } from './place';
+import { focusText } from './focused';
+import { ItemContext, useRevealText } from './place';
 import { replaceText } from './replaceText';
 import { type Offer, SuggestionRow, Suggestions } from './Suggestions';
 import { type Suggestion, suggestionsAt } from './suggest';
-import { splitTemplate, typingName, variableState } from './template';
-import { VariableCard } from './VariableCard';
+import { pieceAt, splitTemplate, typingName, variableState } from './template';
+import { useVariableCard } from './useVariableCard';
 import styles from './VariableField.module.css';
 import marks from './variables.module.css';
 
@@ -57,13 +58,7 @@ interface Props {
 }
 
 const MOST_ROWS = 8;
-const HOVER_DELAY = 350;
 const NO_OFFERS: readonly Offer[] = [];
-
-interface Hovered {
-  name: string;
-  place: HTMLElement;
-}
 
 /**
  * Ô nhập một dòng có tô màu và gợi ý `{{biến}}`.
@@ -97,11 +92,11 @@ export function VariableField({
   const input = useRef<HTMLTextAreaElement>(null);
   const layer = useRef<HTMLDivElement>(null);
   const mark = useRef<HTMLSpanElement>(null);
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const [caret, setCaret] = useState<number | null>(null);
   /** `null` khi người dùng chưa đi vào danh sách. */
   const [pointed, setPointed] = useState<number | null>(null);
-  const [hovered, setHovered] = useState<Hovered | null>(null);
+  const item = useContext(ItemContext);
+  const { hover, leave, open: openCard, card } = useVariableCard(() => layer.current, variables);
   const dynamic = useDynamicVariables();
   const list = useId();
   useImperativeHandle(ref, () => input.current as HTMLTextAreaElement, []);
@@ -166,23 +161,24 @@ export function VariableField({
     return true;
   };
 
-  /** Lớp chữ màu nằm dưới ô nhập nên phải tự dò xem chuột đang ở trên biến nào. */
-  const hover = ({ clientX, clientY, buttons }: MouseEvent) => {
-    clearTimeout(timer.current);
-    if (buttons) return;
-    timer.current = setTimeout(() => {
-      const place = document
-        .elementsFromPoint?.(clientX, clientY)
-        .find((one): one is HTMLElement => one instanceof HTMLElement && 'variable' in one.dataset);
-      if (place && layer.current?.contains(place)) {
-        setHovered({ name: place.dataset.variable ?? '', place });
-      }
-    }, HOVER_DELAY);
-  };
+  const focus = (element: HTMLTextAreaElement) =>
+    focusText({
+      element,
+      item,
+      selected: () => element.value.slice(element.selectionStart, element.selectionEnd),
+      replace: readOnly
+        ? undefined
+        : (text) => replaceText(element, element.selectionStart, element.selectionEnd, text),
+      variable: () => {
+        const at = pieceAt(element.value, element.selectionStart)?.from;
+        return layer.current?.querySelector<HTMLElement>(`[data-from="${at}"]`) ?? null;
+      },
+      openCard: (place) => openCard(place, true),
+    });
 
   const lines = multiline ? Math.min(MOST_ROWS, value.split('\n').length) : 1;
   return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: chỉ để biết chuột rời đi, thẻ của biến cũng mở được bằng bàn phím trong bảng biến
+    // biome-ignore lint/a11y/noStaticElementInteractions: chỉ để biết chuột rời đi, thẻ của biến cũng mở được bằng phím tắt
     <div
       ref={field}
       className={clsx(
@@ -192,7 +188,7 @@ export function VariableField({
         dim && styles.dim,
         className,
       )}
-      onMouseLeave={() => clearTimeout(timer.current)}
+      onMouseLeave={leave}
     >
       <div ref={layer} className={styles.layer} aria-hidden>
         <Marked text={value} variables={variables} caret={caret} mark={mark} />
@@ -240,6 +236,7 @@ export function VariableField({
           layer.current.scrollTop = currentTarget.scrollTop;
         }}
         onKeyDown={keyDown}
+        onFocus={({ currentTarget }) => focus(currentTarget)}
         onBlur={close}
         onMouseMove={hover}
       />
@@ -254,14 +251,7 @@ export function VariableField({
           onPick={pick}
         />
       )}
-      {hovered && (
-        <VariableCard
-          name={hovered.name}
-          place={hovered.place}
-          variables={variables}
-          onClose={() => setHovered(null)}
-        />
-      )}
+      {card}
     </div>
   );
 }
@@ -282,6 +272,7 @@ function Marked({ text, variables, caret, mark }: MarkedProps) {
         <span
           key={from}
           data-variable={name}
+          data-from={from}
           className={clsx(marks.variable, marks[variableState(name, variables)])}
         >
           {part}

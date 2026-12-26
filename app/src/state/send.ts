@@ -3,6 +3,7 @@ import type { Compose, SendReport } from '@/engine/api';
 import { call, currentWorkspace } from '@/engine/client';
 import { keepApart } from './apart';
 import { docOf } from './docs';
+import { trials } from './trials';
 import { activeEnvironment } from './variables';
 
 interface Sending {
@@ -32,8 +33,10 @@ export function composeOf(id: string): Compose | null {
   if (open?.doc.kind !== 'request') return null;
   const { kind: _, ...doc } = open.doc;
   const environment = activeEnvironment();
+  const tried = trials();
   return {
     doc,
+    ...(Object.keys(tried).length ? { trials: tried } : {}),
     ...(open.saved ? { item: id } : { draft: id }),
     ...(open.parent ? { parent: open.parent } : {}),
     ...(environment ? { environment } : {}),

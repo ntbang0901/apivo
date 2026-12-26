@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { VisibleVariable } from '@/engine/api';
-import { endOfPlace, splitTemplate, typingName, variableState } from './template';
+import { TRIAL } from '@/state/trials';
+import { endOfPlace, nameToEdit, splitTemplate, typingName, variableState } from './template';
 
 const variable = (name: string, extra: Partial<VisibleVariable> = {}): VisibleVariable => ({
   name,
@@ -10,6 +11,7 @@ const variable = (name: string, extra: Partial<VisibleVariable> = {}): VisibleVa
   scope: 'e1',
   scopeName: 'Dev',
   shadowed: false,
+  empty: false,
   ...extra,
 });
 
@@ -35,6 +37,22 @@ describe('variableState', () => {
     expect(variableState('token', list)).toBe('secret');
     expect(variableState('$guid', list)).toBe('dynamic');
     expect(variableState('nope', list)).toBe('unknown');
+  });
+
+  it('nhận ra biến đang trống, giá trị thử và biến nằm trong một hàm', () => {
+    const list = [
+      variable('host'),
+      variable('trống', { value: '', empty: true }),
+      variable('thử', { scope: TRIAL }),
+    ];
+    expect(variableState('trống', list)).toBe('empty');
+    expect(variableState('thử', list)).toBe('trial');
+    expect(variableState('host | base64', list)).toBe('known');
+    expect(variableState('host | hmacSha256(khóa)', list)).toBe('unknown');
+    expect(variableState('?Mã OTP', list)).toBe('dynamic');
+    expect(nameToEdit('host | hmacSha256(khóa)', list)).toBe('khóa');
+    expect(nameToEdit('?Mã OTP', list)).toBeNull();
+    expect(nameToEdit('$guid', list)).toBeNull();
   });
 
   it('dùng biến ở nơi được ưu tiên hơn', () => {

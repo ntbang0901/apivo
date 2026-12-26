@@ -3,7 +3,7 @@ import { type ReactNode, useRef, useState } from 'react';
 import { PlacedInput } from '@/editor/place';
 import { useRows } from '@/editor/rows';
 import { Cell, Table, TableRow } from '@/editor/Table';
-import { likeBefore } from '@/editor/VariableCard';
+import { likeBefore } from '@/editor/ValueForm';
 import { VariableField } from '@/editor/VariableField';
 import type { LocalValue, VariableDoc, VisibleVariable } from '@/engine/api';
 import { call } from '@/engine/client';
