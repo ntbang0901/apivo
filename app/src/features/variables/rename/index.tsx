@@ -7,6 +7,7 @@ import { Dialog } from '@/ui/Dialog';
 import { openDialog } from '@/ui/dialogs';
 import { Banner } from '@/ui/Notice';
 import { toast } from '@/ui/toast';
+import { copyValue } from '../../parts/copyValue';
 import { attempt } from '../../parts/items';
 import { openHit } from '../../parts/openHit';
 import { scopeName } from '../../parts/secrets';
@@ -77,6 +78,14 @@ export async function followRename(scope: string, from: string, to: string): Pro
     }));
   const change = async () => {
     if (rowsOf(from).length || rowsOf(to).length !== 1) return;
+    // Giá trị dưới tên mới có thể đã được sửa tiếp, nên nó mới là giá trị đi theo biến.
+    const isReady = await attempt(t('Chưa chuyển được giá trị sang tên mới'), async () => {
+      const values = await call('variables.local', { scope });
+      const own = values.find(({ name, removed }) => name === to && !removed);
+      if (own) await copyValue(scope, own, from);
+      return true;
+    });
+    if (!isReady) return;
     // Việc đổi tên bắt đầu từ tên cũ ở nơi khai báo. Đổi ý giữa chừng thì tên vừa gõ vẫn ở lại.
     put(to, from);
     if (!(await renameVariable(scope, from, to))) put(from, to);

@@ -98,12 +98,17 @@ fn asked(params: RenameVariable) -> (Vec<String>, String, Option<String>, Drafts
 async fn uses(ctx: Ctx, params: RenameVariable) -> Result<VariableUses, ApiError> {
     let (scopes, name, to, drafts) = asked(params);
     let wanted = name.clone();
+    let held = match &to {
+        Some(to) => held_values(&ctx, &scopes, &name, to)?,
+        None => vec![],
+    };
     let (mut result, layers) = ctx
         .files(move |files| {
             let asked = Asked {
                 scopes: &scopes,
                 name: &name,
                 to: to.as_deref(),
+                held: &held,
                 drafts: &drafts,
             };
             let reach = asked.reach(files)?;
@@ -293,6 +298,7 @@ async fn rename(ctx: Ctx, params: RenameVariable) -> Result<Renamed, ApiError> {
     if to == name {
         return Err(ApiError::invalid("tên mới giống hệt tên cũ"));
     }
+    let held = held_values(&ctx, &scopes, &name, &to)?;
     let (old, new, places) = (name.clone(), to.clone(), scopes.clone());
     let done = ctx.files(move |files| {
         files.reload()?;
@@ -300,6 +306,7 @@ async fn rename(ctx: Ctx, params: RenameVariable) -> Result<Renamed, ApiError> {
             scopes: &places,
             name: &old,
             to: Some(&new),
+            held: &held,
             drafts: &drafts,
         };
         let (changes, layers) = match changes(files, &asked, &new) {
@@ -366,6 +373,33 @@ fn save(files: &mut Workspace, changes: &[Change]) -> Result<HashMap<String, Str
     Ok(ids.into_iter().zip(files.save_all(saves)?).collect())
 }
 
+/// Những nơi mà giá trị dưới tên `to` sẽ mất nếu biến `from` mang tên đó. File không nhắc tới chúng nên
+/// chỉ tìm trong tài liệu thì không thấy.
+fn held_values(
+    ctx: &Ctx,
+    scopes: &[String],
+    from: &str,
+    to: &str,
+) -> Result<Vec<String>, ApiError> {
+    let db = ctx.db();
+    let space = &ctx.space()?.id;
+    let mut held = vec![];
+    for scope in scopes {
+        let own = |name| Ok::<_, ApiError>(db.local_value(space, scope, name)?.flatten());
+        let kept = own(to)?;
+        let owner = ctx.secret_owner(scope)?;
+        let is_held = (kept.is_some() && kept != own(from)?)
+            || (db.has_secret(&owner, to)? && {
+                let key = ctx.app.key()?;
+                db.secret(key, &owner, to)? != db.secret(key, &owner, from)?
+            });
+        if is_held {
+            held.push(scope.clone());
+        }
+    }
+    Ok(held)
+}
+
 /// Giá trị riêng của máy đi theo tên mới, và `{{tên cũ}}` nằm trong chúng cũng đổi.
 fn move_values(
     ctx: &Ctx,
@@ -395,6 +429,9 @@ fn move_value(ctx: &Ctx, scope: &str, from: &str, to: &str) -> Result<(), ApiErr
     if let Some(value) = db.local_value(&space, scope, from)? {
         db.set_local_value(&space, scope, to, value.as_ref())?;
         db.forget_local_value(&space, scope, from)?;
+    } else {
+        // Dấu "script đã xóa biến này" của một biến cũ cùng tên sẽ làm biến vừa đổi tên mất giá trị.
+        db.forget_local_value(&space, scope, to)?;
     }
     let owner = ctx.secret_owner(scope)?;
     let row = db.secrets(&owner)?.into_iter().find(|row| row.name == from);

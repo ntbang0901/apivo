@@ -13,6 +13,7 @@ import { useLocalValues, valueText } from '@/state/localValues';
 import { IconButton } from '@/ui/Button';
 import { confirm } from '@/ui/dialogs';
 import { toast } from '@/ui/toast';
+import { copyValue } from './copyValue';
 import { attempt } from './items';
 import { LocalOnly } from './LocalOnly';
 import styles from './VariablesEditor.module.css';
@@ -77,14 +78,7 @@ export function VariablesEditor({ scope, rows, onChange, variables, tools }: Pro
     }
     const old = localOf(before);
     if (!before || !row.name || before === row.name || !old || localOf(row.name)) return;
-    void attempt(t('Chưa chuyển được giá trị sang tên mới'), async () => {
-      const value = old.secret
-        ? await call('variables.reveal', { scope, name: before })
-        : old.value;
-      if (value !== null) {
-        await call('variables.set', { scope, name: row.name, value, secret: old.secret });
-      }
-    });
+    void attempt(t('Chưa chuyển được giá trị sang tên mới'), () => copyValue(scope, old, row.name));
   };
 
   return (

@@ -45,6 +45,8 @@ pub(super) struct Asked<'a> {
     pub scopes: &'a [String],
     pub name: &'a str,
     pub to: Option<&'a str>,
+    /// Những nơi trong `scopes` đang giữ một giá trị khác dưới tên mới, chỉ có trên máy này.
+    pub held: &'a [String],
     pub drafts: &'a Drafts,
 }
 
@@ -186,7 +188,10 @@ impl Asked<'_> {
                 })
             })
             .collect();
-        let has_new = |id: &str| self.to.is_some_and(|to| self.declares(files, id, to));
+        let has_new = |id: &str| {
+            let held = self.held.iter().any(|one| one == id);
+            held || self.to.is_some_and(|to| self.declares(files, id, to))
+        };
         let (taken, clashes) = every
             .iter()
             .filter(|id| has_new(id))

@@ -304,6 +304,41 @@ test('đổi tên biến ở mọi nơi dùng, kể cả script và chữ chưa 
   expect(variables.map((one) => one.name)).toEqual(['host', 'page']);
 });
 
+test('sửa thẳng tên biến bí mật trong bảng rồi đổi theo ở nơi dùng, giá trị vừa nhập lại không mất', async ({
+  openApp,
+  workspace,
+  server,
+}) => {
+  const { local } = await fillSample(workspace, server.url);
+  await workspace.call('state.set', { key: 'environment', value: local });
+  const page = await openApp();
+  await page.keyboard.press('Meta+e');
+  await page.getByRole('button', { name: 'Việc khác với Máy tôi' }).click();
+  await page.getByRole('menuitem', { name: 'Mở', exact: true }).click();
+  await page.getByRole('combobox', { name: 'Tên, dòng 2' }).fill('khóa');
+  await page.getByLabel('Giá trị bí mật, dòng 2').click();
+  const follow = page.getByRole('button', { name: 'Đổi theo…' });
+  await expect(follow).toBeVisible();
+  await page.keyboard.type('bi-mat-2');
+  await page.keyboard.press('Enter');
+  const kept = async () => {
+    const values = await workspace.call('variables.local', { scope: local });
+    return values.map(({ name }) => name);
+  };
+  await expect.poll(kept).toEqual(['khóa', 'token']);
+  await follow.click();
+  const dialog = page.getByRole('dialog', { name: 'Đổi tên biến token' });
+  await expect(dialog.getByRole('textbox', { name: 'Tên mới' })).toHaveValue('khóa');
+  await dialog.getByRole('button', { name: /^Đổi tên ở/ }).click();
+  await expect(page.getByText('Đã đổi token thành khóa')).toBeVisible();
+  expect(await kept()).toEqual(['khóa']);
+
+  await openRequest(page, /Đăng nhập/);
+  await send(page).click();
+  await expect.poll(() => server.received.length).toBe(1);
+  expect(server.received[0]?.headers.authorization).toBe('Bearer bi-mat-2');
+});
+
 test('khung Biến: gom biến cần điền, đổi môi trường, thêm biến, rồi ghi giá trị vào file chung', async ({
   openApp,
   workspace,

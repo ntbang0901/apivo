@@ -411,3 +411,50 @@ async fn a_linked_request_changes_only_in_its_origin() {
     );
     assert!(!bench.files().contains("{{host}}"));
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_value_kept_only_on_this_machine_is_never_overwritten() {
+    let bench = Bench::new().await;
+    let local = environment(
+        &bench,
+        "Thử",
+        json!({ "variables": [{ "name": "a", "value": "1" }, { "name": "s", "value": null, "secret": true }] }),
+    )
+    .await;
+    let set = |name: &str, value: &str, secret: bool| json!({ "scope": local, "name": name, "value": value, "secret": secret });
+    for (name, value, secret) in [
+        ("riêng", "giữ lại", false),
+        ("kín", "giữ-lại-kín", true),
+        ("s", "của-s", true),
+        ("bản chép", "của-s", true),
+    ] {
+        bench.call("variables.set", set(name, value, secret)).await;
+    }
+    for (from, to) in [("a", "riêng"), ("a", "kín"), ("s", "kín")] {
+        let seen = bench
+            .call("variables.uses", ask(&local, from, to, json!({})))
+            .await;
+        assert_eq!(seen["taken"], json!(["Thử"]), "{from} -> {to}");
+        let error = bench
+            .fails("variables.rename", ask(&local, from, to, json!({})))
+            .await;
+        assert!(
+            error.message.contains("đã có biến tên"),
+            "{}",
+            error.message
+        );
+    }
+    bench
+        .call("variables.rename", ask(&local, "s", "bản chép", json!({})))
+        .await;
+    let kept = bench
+        .call("variables.local", json!({ "scope": local }))
+        .await;
+    let names: Vec<_> = kept
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|one| one["name"].clone())
+        .collect();
+    assert_eq!(names, ["riêng", "bản chép", "kín"]);
+}
