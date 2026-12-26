@@ -140,16 +140,16 @@ describe('khung thông tin', () => {
     expect(within(section).getByText('Chờ tối đa')).toBeVisible();
   });
 
-  it('WebSocket cũng nhận header và xác thực, nhưng không chạy script của cấp trên', async () => {
+  it('WebSocket cũng nhận header, xác thực và script chạy trước, không có script sau response', async () => {
     const above = level({
       auth: { type: 'bearer', token: 'x' },
       headers: [blankField({ name: 'X-Client', value: 'a' })],
-      scripts: { beforeRequest: 'pm', afterResponse: '' },
+      scripts: { beforeRequest: 'pm', afterResponse: 'pm' },
     });
     open(FACTS, [above], {}, socket({ name: 'Giá' }));
     const section = await screen.findByRole('region', { name: 'Nhận từ cấp trên' });
     expect(within(section).getByText('Bearer Token')).toBeVisible();
     expect(within(section).getByText('X-Client')).toBeVisible();
-    expect(within(section).queryByText('trước khi gửi')).toBeNull();
+    expect(within(section).getByText('trước khi gửi')).toBeVisible();
   });
 });

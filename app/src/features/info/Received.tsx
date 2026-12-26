@@ -25,9 +25,15 @@ export function Received({ id }: { id: string }) {
   const auth = doc.auth ? null : inheritedAuth(levels);
   const headers = inheritedHeaders(levels, doc.headers);
   // Script của cấp ngoài cùng chạy trước.
-  const runsScripts = doc.kind === 'request' || doc.kind === 'folder';
-  const scripts = (runsScripts ? levels : [])
-    .filter(({ scripts }) => scripts.beforeRequest.trim() || scripts.afterResponse.trim())
+  // Mục không nhận response thì chỉ có script chạy trước.
+  const hasResponse = doc.kind === 'request' || doc.kind === 'folder';
+  const scripts = levels
+    .map((from) => ({
+      from,
+      before: from.scripts.beforeRequest.trim(),
+      after: hasResponse && from.scripts.afterResponse.trim(),
+    }))
+    .filter(({ before, after }) => before || after)
     .toReversed();
   const settings = SETTING_GROUPS.flatMap(({ rows }) => rows).flatMap((row) => {
     const field = fieldOf(row);
@@ -55,14 +61,9 @@ export function Received({ id }: { id: string }) {
             <span className="mono">{value.name}</span>
           </Line>
         ))}
-        {scripts.map((from) => (
+        {scripts.map(({ from, before, after }) => (
           <Line key={from.id} section="scripts" from={from} what="Script">
-            {[
-              from.scripts.beforeRequest.trim() && t('trước khi gửi'),
-              from.scripts.afterResponse.trim() && t('sau khi nhận'),
-            ]
-              .filter(Boolean)
-              .join(', ')}
+            {[before && t('trước khi gửi'), after && t('sau khi nhận')].filter(Boolean).join(', ')}
           </Line>
         ))}
         {settings.map(({ title, from }) => (

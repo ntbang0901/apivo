@@ -4,7 +4,7 @@ import { t } from '@/i18n';
 import type { Feature } from '@/shell/registry';
 import { isInTree, pickedItems } from '@/state/picked';
 import { openTab, useTabs } from '@/state/tabs';
-import { GLOBALS, nodeOf, outermost, useTree } from '@/state/tree';
+import { isGroup, nodeOf, outermost, useTree } from '@/state/tree';
 import type { MenuEntry } from '@/ui/Menu';
 import { aimAt, HISTORY } from './aim';
 import { resultDrop } from './drop';
@@ -33,7 +33,7 @@ function activeRun(): { tab: string; run: Loaded | null } | null {
 const runOf = (id: number | null) => useRuns.getState().opened[id ?? -1];
 
 const canRun = (node: TreeNode | undefined): node is TreeNode =>
-  node !== undefined && node.id !== GLOBALS && node.kind !== 'environment';
+  node?.kind === 'request' || isGroup(node?.kind);
 
 /**
  * Thứ được chạy khi bấm phím: những dòng đang chọn trong cây khi con trỏ ở đó, không thì phần tử của tab
@@ -50,7 +50,8 @@ function wantedTargets(): string[] {
 }
 
 function runEntries(nodes: TreeNode[]): MenuEntry[] {
-  if (!nodes.length || !nodes.every(canRun)) return [];
+  // Chọn lẫn cả loại chưa chạy được thì vẫn chạy; khung chạy nói đã bỏ qua mấy mục.
+  if (!nodes.some(canRun) || nodes.some(({ kind }) => kind === 'environment')) return [];
   const ids = outermost(nodes.map(({ id }) => id));
   return [
     { label: t('Chạy…'), icon: Play, onSelect: () => openSetup(ids) },
