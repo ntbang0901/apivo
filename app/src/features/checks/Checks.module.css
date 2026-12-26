@@ -12,6 +12,9 @@
 }
 
 .rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
   border: 1px solid var(--border);
   border-radius: var(--radius);
 }
@@ -131,6 +134,9 @@
 .choices {
   display: grid;
   gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 /* Khung hẹp thì phép so và giá trị xuống dòng dưới chỗ xem. */
