@@ -125,6 +125,7 @@ export const english: Dictionary = {
     'Save the original first, then choose again. What you typed is still in the other request.',
   'Chưa đọc được bản gốc': "Couldn't read the original",
   'Đã dùng lại “{part}” của bản gốc': 'Now using “{part}” from the original',
+  'Scripts và Kiểm tra': 'Scripts and Checks',
   'Dùng lại “{part}” của bản gốc': 'Use “{part}” from the original',
   'Viết riêng ở đây, không theo “{name}”': 'Written here, not following “{name}”',
   'Dùng lại bản gốc': 'Use the original',

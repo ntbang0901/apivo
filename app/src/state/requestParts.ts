@@ -17,6 +17,10 @@ const FIELDS: Record<LinkPart, (keyof RequestDoc)[]> = {
 
 const PARTS = Object.keys(FIELDS) as LinkPart[];
 
+/** Phần chứa trường này, `null` khi trường đó không theo bản gốc được. */
+export const partHolding = (field: string): LinkPart | null =>
+  PARTS.find((part) => (FIELDS[part] as string[]).includes(field)) ?? null;
+
 const samePart = (part: LinkPart, a: RequestDoc, b: RequestDoc): boolean =>
   FIELDS[part].every((field) => equal(a[field], b[field]));
 

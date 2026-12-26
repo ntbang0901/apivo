@@ -20,7 +20,7 @@ export function RequestSections({ id }: { id: string }) {
         current={current.id}
         onChange={choose}
       />
-      <LinkLine id={id} section={current.id} />
+      <LinkLine id={id} section={current.id} holds={current.holds} />
       <div className={styles.content}>
         <Safe place={`request:${current.id}`}>
           <Current key={current.id} id={id} />

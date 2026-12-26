@@ -228,3 +228,37 @@ test('dòng lệnh và lần chạy collection dùng cùng bảng kiểm tra, k�
     detail.locator('iframe[title="Trang hiển thị"]').contentFrame().getByRole('heading'),
   ).toHaveText('Số đỏ');
 });
+
+test('request theo bản gốc nói bảng Kiểm tra lấy của ai trước khi sửa', async ({
+  openApp,
+  server,
+  workspace,
+}) => {
+  const collection = await workspace.add({ kind: 'collection', ...blankCollection('Kho') });
+  const row = { check: 'status', path: '', is: 'equals', value: '200', name: '', enabled: true };
+  const source = blankRequest({ name: 'Bản gốc', url: `${server.url}/books` });
+  const origin = await workspace.add(
+    { kind: 'request', ...source, checks: [row] },
+    { parent: collection },
+  );
+  await workspace.add(
+    { kind: 'request', ...source, checks: [row], name: 'Bản theo', link: { to: origin, own: [] } },
+    { parent: collection },
+  );
+  const page = await openApp();
+  await tree(page, /Kho/).click();
+  await page.keyboard.press('ArrowRight');
+  await tree(page, /Bản theo/).dblclick();
+  await tab(page, 'Các mục của request', /Kiểm tra/).click();
+  const rows = page.getByRole('list', { name: 'Các dòng kiểm tra' }).getByRole('listitem');
+  await expect(rows).toHaveCount(1);
+  await expect(page.getByRole('button', { name: 'Sửa riêng ở đây' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Dưới 500 ms' }).click();
+  await expect(rows).toHaveCount(2);
+  await expect(page.getByText('Scripts và Kiểm tra đang theo “Bản gốc”. Sửa ở đâu?')).toBeVisible();
+  await page.getByRole('button', { name: 'Sửa riêng ở đây' }).click();
+  await expect(page.getByText('Viết riêng ở đây, không theo “Bản gốc”')).toBeVisible();
+  await page.getByRole('button', { name: 'Dùng lại bản gốc' }).click();
+  await expect(rows).toHaveCount(1);
+});
