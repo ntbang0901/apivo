@@ -3,7 +3,7 @@ import { create } from 'zustand';
 import type { VaultItemView, VaultState } from '@/engine/api';
 import { call, EngineError, errorMessage } from '@/engine/client';
 import { t } from '@/i18n';
-import { onEngine } from './events';
+import { dispatch, onEngine } from './events';
 
 /** Nơi giữ của các mục trong két, khi chúng đứng chung danh sách với biến. */
 export const VAULT = 'vault';
@@ -44,6 +44,17 @@ export async function readVault(): Promise<void> {
 const follow = () => void readVault();
 onEngine('vaultChanged', follow);
 onEngine('resync', follow);
+
+/** `s1post secret create` ở terminal thêm được mục mà phần ruột đang chạy không hay biết. */
+async function lookOutside(): Promise<void> {
+  const { items } = useVault.getState();
+  if (!items) return;
+  const now = await call('vault.list').catch(() => null);
+  if (!now || JSON.stringify(now) === JSON.stringify(items)) return;
+  // Gợi ý và cách tô màu `{{vault:…}}` cũng đang nghe tin này.
+  dispatch({ workspace: null, event: { type: 'vaultChanged' } }, null);
+}
+window.addEventListener('focus', () => void lookOutside());
 
 const NONE: VaultItemView[] = [];
 

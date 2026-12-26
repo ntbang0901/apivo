@@ -40,6 +40,14 @@ afterEach(() => {
 });
 
 describe('trang két', () => {
+  it('quay lại app thì thấy mục vừa thêm ở terminal', async () => {
+    let list = [vaultItem('Khóa')];
+    open(list, {}, { 'vault.list': () => list });
+    list = [...list, vaultItem('Từ terminal')];
+    act(() => void window.dispatchEvent(new Event('focus')));
+    expect(await screen.findByRole('row', { name: /Từ terminal/ })).toBeVisible();
+  });
+
   it('tab đang khuất thì không đọc lại cả workspace mỗi khi có file đổi', async () => {
     const vault = open([vaultItem('Khóa')], {}, { 'workspace.nodes': () => [] });
     const change = () =>
