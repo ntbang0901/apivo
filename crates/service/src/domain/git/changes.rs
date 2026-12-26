@@ -54,8 +54,10 @@ pub(crate) struct FileChange {
     /// Tính từ thư mục workspace. Nhiều hơn một khi đổi tên hay chuyển chỗ.
     pub paths: Vec<String>,
     pub parts: Vec<PartChange>,
-    /// File đang hỏng nên không so theo nghĩa được.
+    /// Một trong hai bản hỏng nên không so theo nghĩa được.
     pub broken: bool,
+    /// Bản đang có hỏng, commit nó là đưa file hỏng cho cả nhóm.
+    pub unreadable: bool,
 }
 
 /// Một bản của phần tử: ở commit cuối, hoặc đang trên đĩa.
@@ -143,6 +145,7 @@ pub(super) fn collect(ctx: &Ctx, repo: &Repo, status: &Status) -> Result<Vec<Ite
             sides.old.insert(key_of(&version), version);
         }
     }
+    match_broken(&mut sides);
     pair(ctx, repo, sides, &mut items)?;
     for path in conflicts {
         items.push(conflicted(ctx, repo, &path)?);
@@ -197,6 +200,7 @@ fn plain(path: &str, action: ChangeAction, paths: Vec<String>) -> Item {
         paths,
         parts: vec![],
         broken: false,
+        unreadable: false,
     };
     Item {
         change,
@@ -226,6 +230,39 @@ fn conflicted(ctx: &Ctx, repo: &Repo, path: &str) -> Result<Item, ApiError> {
     Ok(item)
 }
 
+/// File hỏng thì không đọc được ID, nên ghép với bản kia theo đường dẫn. Không thì nó hiện thành một
+/// thứ bị xóa và một thứ mới thêm.
+fn match_broken(sides: &mut Sides) {
+    let Sides { old, new } = sides;
+    adopt(new, old);
+    adopt(old, new);
+}
+
+fn adopt(broken: &mut BTreeMap<String, Version>, whole: &BTreeMap<String, Version>) {
+    let lost: Vec<String> = broken
+        .iter()
+        .filter(|(key, version)| version.parsed.is_none() && !whole.contains_key(*key))
+        .map(|(key, _)| key.clone())
+        .collect();
+    if lost.is_empty() {
+        return;
+    }
+    let at: HashMap<&str, &String> = whole
+        .iter()
+        .map(|(key, version)| (version.path.as_str(), key))
+        .collect();
+    for key in lost {
+        let Some(known) = at.get(broken[&key].path.as_str()) else {
+            continue;
+        };
+        if !broken.contains_key(*known)
+            && let Some(version) = broken.remove(&key)
+        {
+            broken.insert((*known).clone(), version);
+        }
+    }
+}
+
 fn pair(ctx: &Ctx, repo: &Repo, mut sides: Sides, items: &mut Vec<Item>) -> Result<(), ApiError> {
     let keys: HashSet<String> = sides.old.keys().chain(sides.new.keys()).cloned().collect();
     let pairs: Vec<_> = keys
@@ -243,7 +280,8 @@ fn pair(ctx: &Ctx, repo: &Repo, mut sides: Sides, items: &mut Vec<Item>) -> Resu
         let Some(shown) = new.as_ref().or(old.as_ref()) else {
             continue;
         };
-        let doc = shown.parsed.as_ref().map(|parsed| &parsed.doc);
+        let readable = new.iter().chain(&old).find_map(|one| one.parsed.as_ref());
+        let doc = readable.map(|parsed| &parsed.doc);
         let kind = kind_of(&shown.path);
         let name = match doc.map(Doc::name).filter(|name| !name.is_empty()) {
             Some(name) => name.to_owned(),
@@ -274,6 +312,7 @@ fn pair(ctx: &Ctx, repo: &Repo, mut sides: Sides, items: &mut Vec<Item>) -> Resu
                 .into_iter()
                 .flatten()
                 .any(|version| version.parsed.is_none()),
+            unreadable: new.as_ref().is_some_and(|new| new.parsed.is_none()),
         };
         items.push(Item { change, old, new });
     }

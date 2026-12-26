@@ -38,6 +38,7 @@ const change = (name: string, own: boolean): FileChange => ({
   paths: [],
   parts: [],
   broken: false,
+  unreadable: false,
 });
 
 function open(now: GitStatus) {
@@ -108,6 +109,13 @@ describe('khung Git', () => {
     await waitFor(() => expect(screen.queryByText('Đổi địa chỉ remote')).toBeNull());
     expect(engine.paramsOf('git.addRemote')).toEqual([]);
     expect(screen.queryByText('Đã đặt remote origin')).toBeNull();
+  });
+
+  it('file đang hỏng không tự vào commit', async () => {
+    const broken = { ...change('Xóa đơn', true), broken: true, unreadable: true };
+    const engine = open(status({ changes: [change('Tạo đơn', true), broken] }));
+    await userEvent.click(await screen.findByRole('button', { name: /Commit 1 mục/ }));
+    expect(engine.paramsOf('git.commit')).toMatchObject([{ keys: ['Tạo đơn'] }]);
   });
 
   it('mục đã bỏ chọn vẫn không được chọn ở lần commit sau', async () => {

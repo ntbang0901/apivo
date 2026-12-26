@@ -214,10 +214,7 @@ async fn discarded_global_variables_can_be_taken_back_from_the_history() {
     kit.change(id, |doc| doc["variables"] = host("moi.test"))
         .await;
     kit.bench.call("git.discard", json!({ "keys": [id] })).await;
-    assert_eq!(
-        kit.doc(id).await["variables"][0]["value"],
-        "cu.test"
-    );
+    assert_eq!(kit.doc(id).await["variables"][0]["value"], "cu.test");
 
     let versions = kit.bench.call("change.list", json!({ "id": id })).await;
     let mut taken = false;
@@ -225,7 +222,11 @@ async fn discarded_global_variables_can_be_taken_back_from_the_history() {
         let reference = &version["reference"];
         let shown = json!({ "item": id, "reference": reference, "reveal": false });
         let shown = kit.bench.call("change.show", shown).await;
-        if shown["after"].as_str().unwrap_or_default().contains("moi.test") {
+        if shown["after"]
+            .as_str()
+            .unwrap_or_default()
+            .contains("moi.test")
+        {
             let params = json!({ "item": id, "reference": reference });
             kit.bench.call("change.restore", params).await;
             taken = true;
@@ -233,10 +234,30 @@ async fn discarded_global_variables_can_be_taken_back_from_the_history() {
         }
     }
     assert!(taken, "{versions:#}");
-    assert_eq!(
-        kit.doc(id).await["variables"][0]["value"],
-        "moi.test"
-    );
+    assert_eq!(kit.doc(id).await["variables"][0]["value"], "moi.test");
+}
+
+#[tokio::test]
+async fn a_file_that_just_broke_is_told_apart_from_one_that_was_repaired() {
+    let kit = Kit::new().await;
+    let (_, item) = kit.committed().await;
+    let path = kit.bench.call("file.locate", json!({ "id": item })).await;
+    let full = kit.bench.root().join(path["path"].as_str().unwrap());
+    let good = fs::read_to_string(&full).unwrap();
+    let state = async || {
+        kit.bench.call("workspace.reload", json!({})).await;
+        let change = kit.status().await["changes"][0].clone();
+        (change["broken"].clone(), change["unreadable"].clone())
+    };
+    fs::write(&full, "name: [\n").unwrap();
+    assert_eq!(state().await, (json!(true), json!(true)));
+    let changes = kit.status().await["changes"].clone();
+    assert_eq!(changes.as_array().unwrap().len(), 1, "{changes:#}");
+    assert_eq!(changes[0]["key"], item.as_str());
+    assert_eq!(changes[0]["name"], "Tạo đơn 🛒");
+    kit.git(&["commit", "-qam", "Hỏng"]);
+    fs::write(&full, good).unwrap();
+    assert_eq!(state().await, (json!(true), json!(false)));
 }
 
 #[tokio::test]

@@ -889,9 +889,13 @@ own: boolean,
  */
 paths: Array<string>, parts: Array<PartChange>, 
 /**
- * File đang hỏng nên không so theo nghĩa được.
+ * Một trong hai bản hỏng nên không so theo nghĩa được.
  */
-broken: boolean, };
+broken: boolean, 
+/**
+ * Bản đang có hỏng, commit nó là đưa file hỏng cho cả nhóm.
+ */
+unreadable: boolean, };
 
 /**
  * Nhập gì từ một file, và đặt vào đâu. File không có mặt trong danh sách thì không được nhập.

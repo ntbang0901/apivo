@@ -15,6 +15,7 @@ const change = (name: string, extra: Partial<FileChange> = {}): FileChange => ({
   paths: [],
   parts: [],
   broken: false,
+  unreadable: false,
   ...extra,
 });
 

@@ -26,6 +26,7 @@ const change: FileChange = {
   paths: [],
   parts: [],
   broken: false,
+  unreadable: false,
 };
 
 const ready: GitStatus = {

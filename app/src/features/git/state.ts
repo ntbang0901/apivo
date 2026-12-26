@@ -60,9 +60,14 @@ const PASSING = ['Network', 'Slow', 'Locked', 'Stopped'];
 /** Để lần sau làm lại là được: mất mạng, có lệnh git khác đang chạy, hoặc người dùng tự dừng. */
 export const isPassing = ({ trouble }: Problem): boolean => PASSING.includes(trouble ?? '');
 
-/** File do app ghi được chọn sẵn, file khác trong thư mục thì không. */
-export const isPicked = (change: FileChange, toggled: string[]): boolean =>
-  change.action !== 'conflict' && change.own !== toggled.includes(change.key);
+/**
+ * File do app ghi được chọn sẵn. File khác trong thư mục thì không, và file đang hỏng cũng không: gửi
+ * nó đi là làm hỏng luôn máy của đồng nghiệp.
+ */
+export const isPicked = (
+  { key, action, own, unreadable }: FileChange,
+  toggled: string[],
+): boolean => action !== 'conflict' && (own && !unreadable) !== toggled.includes(key);
 
 export const pickedChanges = (): FileChange[] => {
   const { status, toggled } = useGit.getState();
