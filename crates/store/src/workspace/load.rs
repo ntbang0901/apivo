@@ -11,7 +11,7 @@ use std::{
 
 use super::{
     COLLECTIONS, Change, DATASETS, ENVIRONMENTS, Entry, FORMAT, GLOBALS, MANIFEST, Manifest,
-    Removed, StoreError, Workspace,
+    Removed, StoreError, Workspace, comments,
     disk::{self, Loaded},
     link,
     naming::{COLLECTION_FILE, EXTENSION, FOLDER_FILE},
@@ -442,7 +442,11 @@ pub fn dataset_file(path: &Path) -> Result<DatasetDoc, StoreError> {
 /// Ghi một file dataset đứng riêng. Tên file giữ nguyên, kể cả khi tên dataset đổi.
 pub fn write_dataset_file(path: &Path, id: &str, doc: &DatasetDoc) -> Result<(), StoreError> {
     let doc = Doc::Dataset(Box::new(doc.clone()));
-    disk::write(path, &disk::encode(id, 0, &doc)?)
+    let mut text = disk::encode(id, 0, &doc)?;
+    if path.exists() {
+        text = comments::carry(&String::from_utf8_lossy(&disk::read(path)?), &text);
+    }
+    disk::write(path, &text)
 }
 
 /// ID của những ví dụ mà chính file này giữ.

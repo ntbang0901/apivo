@@ -9,7 +9,8 @@ use std::{
 };
 
 use super::{
-    COLLECTIONS, DATASETS, ENVIRONMENTS, Entry, GLOBALS, Place, StoreError, Workspace, disk,
+    COLLECTIONS, DATASETS, ENVIRONMENTS, Entry, GLOBALS, Place, StoreError, Workspace, comments,
+    disk,
     link::{Batch, Bonds},
     load,
     naming::{COLLECTION_FILE, EXTENSION, FOLDER_FILE, free_name, key, slug, taken},
@@ -188,7 +189,11 @@ impl Workspace {
         self.check_unchanged(&entry, expected)?;
         let is_fresh = expected.is_none_or(|expected| expected == entry.revision);
         let own = self.own_part(id, doc.clone(), is_fresh, batch)?;
-        let text = disk::encode(id, entry.order_or(STEP), &own)?;
+        let mut text = disk::encode(id, entry.order_or(STEP), &own)?;
+        if entry.kind == Kind::Dataset {
+            let old = disk::read(&entry.path)?;
+            text = comments::carry(&String::from_utf8_lossy(&old), &text);
+        }
         Ok((entry, text))
     }
 

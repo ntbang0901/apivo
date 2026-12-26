@@ -4,6 +4,7 @@
 //! vẫn giống lúc app đọc; khác đi nghĩa là có người sửa từ bên ngoài và phải hỏi người dùng.
 
 mod batch;
+mod comments;
 mod disk;
 mod edit;
 mod link;
