@@ -2,10 +2,11 @@ import { useEffect } from 'react';
 import type { CompareSide, ExampleDoc, HistoryEntry, SendReport } from '@/engine/api';
 import { t } from '@/i18n';
 import { docOf } from '@/state/docs';
-import { examplesIn, openOwner, useExample } from '@/state/examples';
+import { examplesIn, openOwner, ownerOf, useExample } from '@/state/examples';
 import { remember, useMemory } from '@/state/memory';
 import { useSends } from '@/state/send';
 import { openTab, type TabData } from '@/state/tabs';
+import { useTree } from '@/state/tree';
 import { momentOf, secondOf, useToday } from '../../parts/days';
 import { showStatus } from '../reasons';
 import { shownExample, useShown } from '../show';
@@ -85,6 +86,8 @@ export interface Loadable {
   /** Đổi khi nội dung của bên này đổi. */
   key: string;
   example: ExampleDoc | null;
+  /** Ví dụ được chọn không còn request nào giữ. */
+  isGone?: boolean;
 }
 
 /** `other` là bên kia, để hai lần gửi sát nhau không mang cùng một tên. */
@@ -93,13 +96,15 @@ export function useSide(tab: TabData, choice: Choice | null, other: Choice | nul
   const report = useSends(({ reports }) => reports[tab.id]);
   const isPreview = useShown(tab.id) !== null;
   const now = useToday();
+  const wanted = choice?.type === 'example' ? choice.id : null;
+  const isGone = useTree(() => wanted !== null && ownerOf(wanted) === null);
   useEffect(() => {
     if (choice?.type === 'example') void openOwner(choice.id);
   }, [choice]);
   const nothing: Loadable = { side: null, title: '', key: '', example: null };
   if (!choice) return nothing;
   if (choice.type === 'example') {
-    if (!example) return { ...nothing, title: t('Ví dụ') };
+    if (!example) return { ...nothing, isGone, title: isGone ? t('Ví dụ đã xóa') : t('Ví dụ') };
     return {
       side: { type: 'example', example },
       title: t('Ví dụ “{name}”', { name: example.name }),

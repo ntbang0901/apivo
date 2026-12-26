@@ -1,12 +1,14 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { BodyDifference, ComparedAnswers, HeaderDifference } from '@/engine/api';
+import type { BodyDifference, ComparedAnswers, HeaderDifference, TreeNode } from '@/engine/api';
 import { blankRequest } from '@/state/blank';
+import { editDoc } from '@/state/docs';
 import { editExample } from '@/state/examples';
 import { recall, remember } from '@/state/memory';
 import { useSends } from '@/state/send';
 import { openTab } from '@/state/tabs';
+import { useTree } from '@/state/tree';
 import { fakeEngine } from '../../../../tests/engine';
 import { exampleOf } from '../../../../tests/examples';
 import { entryOf, reportOf } from '../../../../tests/history';
@@ -219,6 +221,44 @@ describe('tên của các lần gửi', () => {
     expect(title(first, second)).not.toBe(title(second, first));
     expect(title(first, first)).toBe(title(first));
     expect(title(first)).not.toContain('012');
+  });
+});
+
+describe('khung so khi thiếu một bên', () => {
+  it('ví dụ đem so đã bị xóa thì nói vậy, không bảo gửi lại request', async () => {
+    fakeEngine({ 'history.list': () => [] });
+    remember('compare kho', { left: { type: 'example', id: 'ok' }, right: { type: 'shown' } });
+    render(<CompareTab tab={{ type: 'compare', id: 'kho' }} />);
+    expect(await screen.findByText('Một bên chưa có response')).toBeVisible();
+    // Bản đang mở biết trước, cây đọc lại sau.
+    act(() => editDoc<'request'>('kho', { examples: [] }));
+    act(() =>
+      useTree.setState(({ nodes }) => ({
+        nodes: { ...nodes, kho: { ...(nodes.kho as TreeNode), examples: [] } },
+      })),
+    );
+    expect(await screen.findByText('Ví dụ đem so không còn nữa')).toBeVisible();
+    expect(screen.getAllByRole('button', { name: 'Gửi request' })).toHaveLength(1);
+    expect(screen.getByRole('combobox', { name: 'Bên trái' })).toHaveTextContent('Ví dụ đã xóa');
+  });
+
+  it('so hỏng thì bấm thử lại là so tiếp được', async () => {
+    let isLost = true;
+    fakeEngine({
+      'history.list': () => [],
+      'example.compare': () => {
+        if (isLost) throw new Error('mất liên lạc');
+        return answers();
+      },
+    });
+    const sent = (id: number) => ({ type: 'sent', sent: sentOf(entryOf(id)) });
+    remember('compare kho', { left: sent(7), right: sent(9) });
+    render(<CompareTab tab={{ type: 'compare', id: 'kho' }} />);
+    const retry = await screen.findByRole('button', { name: 'Thử lại' });
+    isLost = false;
+    await userEvent.click(retry);
+    expect(await screen.findByRole('heading', { name: 'Hai bên giống nhau' })).toBeVisible();
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 });
 

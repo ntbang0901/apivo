@@ -128,6 +128,10 @@ export const english: Dictionary = {
   'Đổi chỗ hai bên': 'Swap sides',
   'Chưa so được: {problem}': "Couldn't compare: {problem}",
   'Một bên chưa có response': 'One side has no response yet',
+  'Ví dụ đã xóa': 'Deleted example',
+  'Ví dụ đem so không còn nữa': 'The example being compared no longer exists',
+  'Có thể nó vừa bị xóa. Chọn một response khác ở ô phía trên.':
+    'It may have just been deleted. Choose another response above.',
   'Chọn hai response để so': 'Choose two responses to compare',
   'Gửi request, hoặc chọn một lần gửi trước đó ở ô phía trên.':
     'Send the request, or pick an earlier send in the field above.',

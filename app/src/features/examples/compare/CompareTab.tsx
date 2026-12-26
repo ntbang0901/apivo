@@ -62,7 +62,8 @@ export function CompareTab({ tab }: { tab: TabData }) {
   const [own, setOwn] = useMemory<CompareRules>(`compare rules ${id}`, NO_RULES);
   const rules = holder?.rules ?? own;
   const isReady = left.side !== null && right.side !== null;
-  const key = isReady ? JSON.stringify([left.key, right.key, rules]) : null;
+  const [round, setRound] = useState(0);
+  const key = isReady ? JSON.stringify([left.key, right.key, rules, round]) : null;
   const isEditing = useDocs(({ docs }) => docs[id]?.dirty ?? false);
   const compare = async () => ({
     answers: await call('example.compare', {
@@ -113,11 +114,24 @@ export function CompareTab({ tab }: { tab: TabData }) {
         />
       </header>
       {problem && (
-        <Banner kind="error">
+        <Banner
+          kind="error"
+          actions={
+            <Button size="sm" icon={RotateCw} onClick={() => setRound(round + 1)}>
+              {t('Thử lại')}
+            </Button>
+          }
+        >
           <span className="selectable">{t('Chưa so được: {problem}', { problem })}</span>
         </Banner>
       )}
-      {!isReady && <NotReady id={id} hasSides={Boolean(choices.left && choices.right)} />}
+      {!isReady && (
+        <NotReady
+          id={id}
+          hasSides={Boolean(choices.left && choices.right)}
+          isGone={Boolean(left.isGone || right.isGone)}
+        />
+      )}
       {isReady && !value && !problem && <Waiting />}
       {isReady && value && (
         <Result
@@ -132,7 +146,21 @@ export function CompareTab({ tab }: { tab: TabData }) {
   );
 }
 
-function NotReady({ id, hasSides }: { id: string; hasSides: boolean }) {
+interface NotReadyProps {
+  id: string;
+  hasSides: boolean;
+  /** Ví dụ được chọn đã bị xóa, gửi lại request cũng không có nó. */
+  isGone: boolean;
+}
+
+function NotReady({ id, hasSides, isGone }: NotReadyProps) {
+  if (isGone) {
+    return (
+      <EmptyState icon={GitCompare} title={t('Ví dụ đem so không còn nữa')}>
+        {t('Có thể nó vừa bị xóa. Chọn một response khác ở ô phía trên.')}
+      </EmptyState>
+    );
+  }
   return (
     <EmptyState
       icon={GitCompare}
