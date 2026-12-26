@@ -244,7 +244,7 @@ fn a_path_nobody_can_read_is_reported_and_not_applied() {
 }
 
 #[test]
-fn hidden_values_match_anything_of_their_kind() {
+fn hidden_values_match_any_text_or_number() {
     let rules = Rules {
         hidden: "****".into(),
         ..Rules::default()
@@ -252,9 +252,13 @@ fn hidden_values_match_anything_of_their_kind() {
     let left = r#"{"token":"****","link":"https://x.vn/?key=****&page=1","n":1}"#;
     let right = r#"{"token":"moi","link":"https://x.vn/?key=abc&page=1","n":1}"#;
     assert_eq!(diff_with(left, right, &rules).count, 0);
+    // Số bị che thì trong file nằm ở dạng chữ.
     let right = r#"{"token":5,"link":"https://x.vn/?key=abc&page=2","n":1}"#;
-    assert_eq!(diff_with(left, right, &rules).count, 2);
+    assert_eq!(diff_with(left, right, &rules).count, 1);
+    assert_eq!(diff_with(right, left, &rules).count, 1);
     assert_eq!(diff(left, right).count, 2);
+    let right = r#"{"token":null,"link":"https://x.vn/?key=&page=1","n":1}"#;
+    assert_eq!(diff_with(left, right, &rules).count, 1);
 }
 
 #[test]

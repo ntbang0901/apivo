@@ -45,10 +45,16 @@ impl<'a, 'r> Walk<'a, 'r> {
     }
 
     fn is_hidden(&self, left: &Item<'_>, right: &Item<'_>) -> bool {
-        match (&left.node.value, &right.node.value) {
-            (Value::Text(left), Value::Text(right)) => {
-                lines::matches_hidden(left, right, &self.rules.hidden)
+        // Số bị che thì thành chữ, nên số bên này vẫn khớp được với chữ bên kia.
+        fn written<'n>(item: &'n Item<'_>) -> Option<&'n str> {
+            match &item.node.value {
+                Value::Text(text) => Some(text),
+                Value::Number => Some(item.node.raw),
+                _ => None,
             }
+        }
+        match (written(left), written(right)) {
+            (Some(left), Some(right)) => lines::matches_hidden(left, right, &self.rules.hidden),
             _ => false,
         }
     }
