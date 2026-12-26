@@ -44,7 +44,7 @@ pub struct Download {
     host: String,
     /// Số byte đã đưa cho nơi gọi mà chưa trả lại cửa sổ.
     held: usize,
-    _keep: H2,
+    keep: H2,
 }
 
 impl Client {
@@ -106,7 +106,7 @@ impl Client {
                             body: None,
                             host,
                             held: 0,
-                            _keep: h2,
+                            keep: h2,
                         },
                         connection: info,
                         dns,
@@ -159,7 +159,7 @@ impl Download {
         let response = self.response.take().ok_or(HttpError::Closed)?;
         let (head, body) = response
             .await
-            .map_err(|error| wire::failure(error, &self.host, false).error)?
+            .map_err(|error| self.failure(error, false))?
             .into_parts();
         self.body = Some(body);
         Ok((head.status.as_u16(), wire::collect(&head.headers)))
@@ -176,7 +176,7 @@ impl Download {
         let Some(data) = body.data().await else {
             return Ok(None);
         };
-        let data = data.map_err(|error| wire::failure(error, &self.host, true).error)?;
+        let data = data.map_err(|error| self.failure(error, true))?;
         self.held = data.len();
         Ok(Some(data))
     }
@@ -186,10 +186,13 @@ impl Download {
         let Some(body) = self.body.as_mut() else {
             return Ok(Headers::new());
         };
-        let trailers = body
-            .trailers()
-            .await
-            .map_err(|error| wire::failure(error, &self.host, true).error)?;
+        let trailers = body.trailers().await;
+        let trailers = trailers.map_err(|error| self.failure(error, true))?;
         Ok(trailers.map(|map| wire::collect(&map)).unwrap_or_default())
+    }
+
+    fn failure(&self, error: ::h2::Error, answered: bool) -> HttpError {
+        let failed = wire::failure(error, &self.host, answered).error;
+        self.keep.explain(failed, &self.host)
     }
 }

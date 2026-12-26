@@ -4204,6 +4204,30 @@ dependencies = [
 ]
 
 [[package]]
+name = "s1post-grpc-call"
+version = "0.1.0"
+dependencies = [
+ "async-trait",
+ "bytes",
+ "getrandom 0.3.4",
+ "prost-reflect",
+ "s1post-auth",
+ "s1post-core",
+ "s1post-grpc",
+ "s1post-http",
+ "s1post-model",
+ "s1post-runner",
+ "s1post-store",
+ "s1post-testkit",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.24",
+ "tokio",
+ "ts-rs",
+ "url",
+]
+
+[[package]]
 name = "s1post-http"
 version = "0.1.0"
 dependencies = [
@@ -4440,8 +4464,18 @@ name = "s1post-testkit"
 version = "0.1.0"
 dependencies = [
  "base64 0.22.1",
+ "bytes",
+ "flate2",
+ "h2",
+ "http",
  "openssl",
+ "prost",
+ "prost-reflect",
+ "prost-types",
+ "s1post-grpc",
  "serde_json",
+ "tokio",
+ "tokio-openssl",
  "tungstenite",
 ]
 

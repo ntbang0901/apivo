@@ -1,5 +1,6 @@
 //! Một lượt request và response trên một stream HTTP/2.
 
+mod alert;
 mod reason;
 mod request;
 
@@ -16,6 +17,8 @@ use h2::{Reason, RecvStream, SendStream, client};
 use http::HeaderMap;
 use s1post_core::{Headers, HttpVersion, Response};
 use tokio::task::JoinHandle;
+
+use alert::{Alert, Watched};
 
 pub(crate) use reason::failure;
 pub(crate) use request::{request, size};
@@ -44,6 +47,7 @@ const MAX_HEADERS: u32 = 8 << 20;
 pub(crate) struct H2 {
     sender: client::SendRequest<Bytes>,
     driver: Arc<Driver>,
+    alert: Alert,
 }
 
 struct Driver(JoinHandle<()>);
@@ -65,6 +69,7 @@ impl H2 {
             .initial_window_size(STREAM_WINDOW)
             .initial_connection_window_size(CONNECTION_WINDOW)
             .max_header_list_size(MAX_HEADERS);
+        let (io, alert) = Watched::new(io);
         let (sender, connection) = builder
             .handshake::<_, Bytes>(io)
             .await
@@ -77,7 +82,12 @@ impl H2 {
         Ok(Self {
             sender,
             driver: Arc::new(Driver(driver)),
+            alert,
         })
+    }
+
+    pub fn explain(&self, error: HttpError, host: &str) -> HttpError {
+        alert::explain(&self.alert, error, host)
     }
 
     pub fn is_alive(&mut self) -> bool {
@@ -129,7 +139,7 @@ impl H2 {
         });
         let mut receiving = pin!(receive(response, options, &gate, host, trace));
         let mut active = true;
-        poll_fn(|cx| {
+        let exchanged = poll_fn(|cx| {
             if active && let Poll::Ready(result) = sending.as_mut().poll(cx) {
                 active = false;
                 // Server không nhận nữa (None) thì cứ đọc tiếp: nó có thể đã trả lời xong.
@@ -139,7 +149,11 @@ impl H2 {
             }
             receiving.as_mut().poll(cx)
         })
-        .await
+        .await;
+        exchanged.map_err(|mut failure| {
+            failure.error = self.explain(failure.error, host);
+            failure
+        })
     }
 }
 
