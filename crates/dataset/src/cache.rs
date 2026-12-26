@@ -20,7 +20,7 @@ use crate::{
 };
 
 /// Đổi khi cách dựng bản đệm đổi.
-const VERSION: u32 = 2;
+const VERSION: u32 = 3;
 const BATCH: u64 = 50_000;
 
 /// Số byte đã đọc và cỡ của file.
@@ -379,6 +379,7 @@ fn finish(connection: &Connection, table: &Table<'_>, ragged: u64) -> Result<(),
          CREATE TABLE meta (rows INTEGER, ragged INTEGER, loaded INTEGER)",
     )?;
     let mut shown = vec![];
+    let mut typed = vec![];
     for (at, (column, seen)) in table.columns.iter().zip(&table.seen).enumerate() {
         let chosen = table.forced[at];
         let kind = match chosen {
@@ -403,8 +404,15 @@ fn finish(connection: &Connection, table: &Table<'_>, ragged: u64) -> Result<(),
                 )?;
                 raw.clone()
             }
+            // Cột lẫn chữ với số: mọi ô phải là chữ thì mới so được với chữ.
+            ("text", _) if !table.written => format!("CAST({raw} AS TEXT)"),
             _ => raw.clone(),
         };
+        typed.push(match kind {
+            "text" => format!("{raw} TEXT"),
+            "integer" | "number" if !table.written || chosen.is_some() => format!("{raw} NUMERIC"),
+            _ => raw,
+        });
         shown.push(format!("{value} AS {}", quote_name(&column.name)));
         connection.execute(
             "INSERT INTO kinds VALUES (?1, ?2, ?3)",
@@ -415,6 +423,14 @@ fn finish(connection: &Connection, table: &Table<'_>, ragged: u64) -> Result<(),
         &format!("CREATE VIEW rows AS SELECT {} FROM raw", shown.join(", ")),
         [],
     )?;
+    // Kiểu khai báo là thứ làm SQLite đổi `28` thành `'28'` khi so với cột chữ. Đọc hết file mới
+    // biết kiểu, và mọi ô đã đúng kiểu đó, nên chỉ cần sửa lời khai.
+    connection.pragma_update(None, "writable_schema", true)?;
+    connection.execute(
+        "UPDATE sqlite_schema SET sql = ?1 WHERE name = 'raw'",
+        [format!("CREATE TABLE raw ({})", typed.join(", "))],
+    )?;
+    connection.pragma_update(None, "writable_schema", false)?;
     let now = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .unwrap_or_default();

@@ -639,3 +639,28 @@ fn a_copied_file_gets_a_name_every_system_can_check_out() {
     assert_eq!(s1post_dataset::safe_name("Con.csv"), "_Con.csv");
     assert_eq!(s1post_dataset::safe_name(".."), "du-lieu.csv");
 }
+#[test]
+fn a_number_and_a_text_that_look_the_same_match_whatever_the_column_holds() {
+    let mut bench = Bench::new();
+    bench.add("vung", "v.csv", "ma,ten\n08,Huế\n28,Vinh\n");
+    bench.add(
+        "don",
+        "d.json",
+        r#"[{"id":null,"lan":"x","gia":1},{"id":28,"lan":5,"gia":2.5}]"#,
+    );
+    let found = |sql: &str, param: Cell| bench.run(sql, &[param]).unwrap().0;
+    assert_eq!(found("SELECT * FROM vung WHERE ma = ?", Cell::Int(28)), 1);
+    assert_eq!(found("SELECT * FROM vung WHERE ma = ?", Cell::Int(8)), 0);
+    let text = |value: &str| Cell::Text(value.into());
+    assert_eq!(found("SELECT * FROM don WHERE id = ?", text("28")), 1);
+    assert_eq!(found("SELECT * FROM don WHERE gia = ?", text("2.5")), 1);
+    assert_eq!(found("SELECT * FROM don WHERE lan = ?", Cell::Int(5)), 1);
+
+    bench
+        .run("SELECT id, lan, gia, ma FROM don, vung", &[])
+        .unwrap();
+    let kinds: Vec<String> = (shape(&bench.results.path("r")).unwrap().0.into_iter())
+        .map(|column| column.kind)
+        .collect();
+    assert_eq!(kinds, ["integer", "text", "number", "text"]);
+}
