@@ -1,0 +1,260 @@
+use std::{path::Path, sync::Arc};
+
+use s1post_local::{
+    Db, DbError, Key, NewVaultItem, VaultChange, new_recovery_code, open_with, seal_with,
+};
+use serde_json::json;
+
+fn item(name: &str, value: &str) -> NewVaultItem {
+    NewVaultItem {
+        name: name.into(),
+        value: Some(value.into()),
+        enabled: true,
+        ..NewVaultItem::default()
+    }
+}
+
+/// Mọi byte trong thư mục dữ liệu, gồm cả nhật ký ghi của SQLite.
+fn on_disk(dir: &Path) -> Vec<u8> {
+    std::fs::read_dir(dir)
+        .unwrap()
+        .flat_map(|entry| std::fs::read(entry.unwrap().path()).unwrap())
+        .collect()
+}
+
+fn holds(bytes: &[u8], text: &str) -> bool {
+    bytes
+        .windows(text.len())
+        .any(|part| part == text.as_bytes())
+}
+
+#[test]
+fn an_item_keeps_its_value_when_it_is_renamed() {
+    let db = Db::in_memory().unwrap();
+    let key = db.vault_key().unwrap().unwrap();
+    let id = db
+        .add_vault_item(&key, &item("khóa 🔑", "giá trị\nhai dòng"))
+        .unwrap();
+    let change = VaultChange {
+        name: Some("tên mới".into()),
+        domains: Some(vec!["*.vi-du.vn".into()]),
+        ..VaultChange::default()
+    };
+    db.change_vault_item(&id, &change).unwrap();
+    assert!(db.vault_item("khóa 🔑").unwrap().is_none());
+    let found = db.vault_item("tên mới").unwrap().unwrap();
+    assert_eq!(found.domains, ["*.vi-du.vn"]);
+    assert!(found.enabled && found.has_value);
+    let value = db.vault_value(&key, &id).unwrap();
+    assert_eq!(value.as_deref(), Some("giá trị\nhai dòng"));
+}
+
+#[test]
+fn two_items_cannot_share_a_name() {
+    let db = Db::in_memory().unwrap();
+    let key = db.vault_key().unwrap().unwrap();
+    let first = db.add_vault_item(&key, &item("token", "một")).unwrap();
+    let taken = |result| matches!(result, Err(DbError::NameTaken(name)) if name == "token");
+    assert!(taken(
+        db.add_vault_item(&key, &item("token", "hai")).map(drop)
+    ));
+    let other = db.add_vault_item(&key, &item("khác", "ba")).unwrap();
+    let rename = VaultChange {
+        name: Some("token".into()),
+        ..VaultChange::default()
+    };
+    assert!(taken(db.change_vault_item(&other, &rename)));
+    db.remove_vault_items(std::slice::from_ref(&first)).unwrap();
+    db.change_vault_item(&other, &rename).unwrap();
+    // Tên đã có chủ mới thì mục cũ không về đè lên được.
+    assert!(taken(db.restore_vault_items(&[first])));
+}
+
+#[test]
+fn a_removed_item_can_come_back_until_the_app_closes() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("s1post.db");
+    let db = Db::open(&path).unwrap();
+    let key = db.vault_key().unwrap().unwrap();
+    let id = db.add_vault_item(&key, &item("a", "1")).unwrap();
+    db.remove_vault_items(std::slice::from_ref(&id)).unwrap();
+    assert!(db.vault_items().unwrap().is_empty());
+    db.restore_vault_items(std::slice::from_ref(&id)).unwrap();
+    assert_eq!(db.vault_items().unwrap().len(), 1);
+    db.remove_vault_items(std::slice::from_ref(&id)).unwrap();
+    drop(db);
+    let db = Db::open(&path).unwrap();
+    db.restore_vault_items(&[id]).unwrap();
+    assert!(db.vault_items().unwrap().is_empty());
+}
+
+#[test]
+fn a_password_replaces_the_automatic_opening() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("s1post.db");
+    let db = Db::open(&path).unwrap();
+    let key = db.vault_key().unwrap().unwrap();
+    let id = db
+        .add_vault_item(&key, &item("a", "bí-mật-của-két"))
+        .unwrap();
+    let code = new_recovery_code().unwrap();
+    db.set_vault_password(&key, "Mật khẩu số 1", Some(&code))
+        .unwrap();
+    drop(db);
+
+    let db = Db::open(&path).unwrap();
+    assert!(db.vault_key().unwrap().is_none());
+    assert!(db.unlock_vault("sai").unwrap().is_none());
+    // Cùng chữ nhưng dấu tách rời, như khi gõ bằng bàn phím khác.
+    let key = db
+        .unlock_vault("Mâ\u{323}t khâ\u{309}u sô\u{301} 1")
+        .unwrap()
+        .unwrap();
+    assert_eq!(
+        db.vault_value(&key, &id).unwrap().as_deref(),
+        Some("bí-mật-của-két")
+    );
+    let typed = code.replace('-', " ").to_lowercase();
+    assert!(db.unlock_vault_with_code(&typed).unwrap().is_some());
+
+    db.set_vault_password(&key, "mật khẩu số 2", None).unwrap();
+    assert!(db.unlock_vault("Mật khẩu số 1").unwrap().is_none());
+    assert!(db.unlock_vault("mật khẩu số 2").unwrap().is_some());
+    assert!(db.unlock_vault_with_code(&code).unwrap().is_some());
+
+    db.clear_vault_password(&key).unwrap();
+    assert!(db.unlock_vault("mật khẩu số 2").unwrap().is_none());
+    let key = db.vault_key().unwrap().unwrap();
+    assert!(db.vault_value(&key, &id).unwrap().is_some());
+    drop(db);
+    assert!(!holds(&on_disk(dir.path()), "bí-mật-của-két"));
+}
+
+#[test]
+fn changing_the_password_does_not_touch_the_items() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("s1post.db");
+    let db = Db::open(&path).unwrap();
+    let key = db.vault_key().unwrap().unwrap();
+    db.add_vault_item(&key, &item("a", "1")).unwrap();
+    let sealed = || -> Vec<u8> {
+        rusqlite::Connection::open(&path)
+            .unwrap()
+            .query_row("SELECT sealed FROM vault_item", [], |row| row.get(0))
+            .unwrap()
+    };
+    let before = sealed();
+    db.set_vault_password(&key, "một", None).unwrap();
+    db.set_vault_password(&key, "hai", None).unwrap();
+    assert_eq!(sealed(), before);
+}
+
+#[test]
+fn resetting_keeps_names_and_drops_values() {
+    let db = Db::in_memory().unwrap();
+    let key = db.vault_key().unwrap().unwrap();
+    let id = db.add_vault_item(&key, &item("a", "1")).unwrap();
+    db.set_vault_password(&key, "quên mất", None).unwrap();
+    db.reset_vault().unwrap();
+    let left = db.vault_items().unwrap();
+    assert_eq!((left[0].name.as_str(), left[0].has_value), ("a", false));
+    let key = db.vault_key().unwrap().unwrap();
+    assert_eq!(db.vault_value(&key, &id).unwrap(), None);
+    db.set_vault_value(&key, &id, Some("mới")).unwrap();
+    assert_eq!(db.vault_value(&key, &id).unwrap().as_deref(), Some("mới"));
+}
+
+#[test]
+fn a_changed_app_key_is_reported_and_can_be_reset() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("s1post.db");
+    let db = Db::open(&path).unwrap();
+    db.vault_key().unwrap();
+    drop(db);
+    let db = Db::open_with(&path, Arc::new(Key::random().unwrap())).unwrap();
+    assert!(matches!(db.vault_key(), Err(DbError::Unsealable)));
+    db.reset_vault().unwrap();
+    assert!(db.vault_key().unwrap().is_some());
+}
+
+#[test]
+fn a_grant_covers_only_the_scripts_that_were_seen() {
+    let db = Db::in_memory().unwrap();
+    db.grant_vault("w", "c", "Khách hàng", &["pm.vault.get('a')".into()])
+        .unwrap();
+    let allows = |script: &str| db.allows_vault_script("w", "c", script).unwrap();
+    assert!(allows("pm.vault.get('a')"));
+    assert!(!allows("pm.vault.get('a');"));
+    assert!(
+        !db.allows_vault_script("khác", "c", "pm.vault.get('a')")
+            .unwrap()
+    );
+    db.learn_vault_script("w", "c", "mới").unwrap();
+    assert!(allows("mới"));
+    assert_eq!(db.vault_grants().unwrap()[0].name, "Khách hàng");
+    db.revoke_vault("w", "c").unwrap();
+    assert!(!allows("mới") && !db.has_vault_grant("w", "c").unwrap());
+}
+
+#[test]
+fn erasing_a_workspace_forgets_its_grants() {
+    let db = Db::in_memory().unwrap();
+    db.remember_workspace("w", "w", "/a", "A").unwrap();
+    db.grant_vault("w", "c", "C", &["x".into()]).unwrap();
+    db.erase_workspace("w").unwrap();
+    assert!(db.vault_grants().unwrap().is_empty());
+    assert!(!db.allows_vault_script("w", "c", "x").unwrap());
+}
+
+#[test]
+fn text_sealed_with_a_password_opens_on_another_machine() {
+    let sealed = seal_with("mật khẩu dài", "nơi", "nội dung").unwrap();
+    assert!(!sealed.to_string().contains("nội dung"));
+    assert_eq!(
+        open_with("mật khẩu dài", "nơi", &sealed).unwrap(),
+        "nội dung"
+    );
+    assert!(matches!(
+        open_with("sai", "nơi", &sealed),
+        Err(DbError::Unsealable)
+    ));
+    for (field, bad) in [
+        ("n", json!(1u64 << 40)),
+        ("n", json!(3)),
+        ("data", json!("@")),
+    ] {
+        let mut sealed = sealed.clone();
+        sealed[field] = bad;
+        assert!(open_with("mật khẩu dài", "nơi", &sealed).is_err());
+    }
+}
+
+#[test]
+fn local_values_of_an_older_app_are_sealed_on_the_first_opening() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("s1post.db");
+    drop(Db::open(&path).unwrap());
+    let raw = rusqlite::Connection::open(&path).unwrap();
+    raw.execute(
+        "INSERT INTO local_value (workspace, scope, name, value)
+         VALUES ('w', 'e', 'token', '\"chữ-thường-cũ\"'), ('w', 'e', 'gone', NULL)",
+        [],
+    )
+    .unwrap();
+    drop(raw);
+    assert!(holds(&on_disk(dir.path()), "chữ-thường-cũ"));
+    let db = Db::open(&path).unwrap();
+    // Nhật ký ghi cũng phải sạch ngay lúc app còn chạy.
+    assert!(!holds(&on_disk(dir.path()), "chữ-thường-cũ"));
+    let values = db.local_values("w", "e").unwrap();
+    assert_eq!(values["token"], Some(json!("chữ-thường-cũ")));
+    assert_eq!(values["gone"], None);
+    db.set_local_value("w", "e", "token", Some(&json!("giá-trị-mới")))
+        .unwrap();
+    assert_eq!(
+        db.local_value("w", "e", "token").unwrap(),
+        Some(Some(json!("giá-trị-mới")))
+    );
+    drop(db);
+    assert!(!holds(&on_disk(dir.path()), "giá-trị-mới"));
+}

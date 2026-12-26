@@ -45,6 +45,13 @@ pub trait KeySource: Send + Sync {
     fn key(&self) -> Result<Key, KeyError>;
 }
 
+/// Khóa đã có sẵn trong bộ nhớ.
+impl KeySource for Key {
+    fn key(&self) -> Result<Key, KeyError> {
+        Ok(self.clone())
+    }
+}
+
 impl Key {
     pub fn random() -> Result<Self, KeyError> {
         let mut key = [0; KEY];

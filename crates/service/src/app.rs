@@ -55,8 +55,6 @@ impl WeakApp {
 struct Inner {
     data_dir: PathBuf,
     db: Db,
-    key_source: Arc<dyn KeySource>,
-    key: OnceLock<Key>,
     routes: HashMap<&'static str, Route>,
     spaces: Mutex<HashMap<String, Arc<Space>>>,
     settings: RwLock<Arc<AppSettings>>,
@@ -77,13 +75,11 @@ impl App {
             let place = options.data_dir.display();
             ApiError::refused(format!("không dùng được thư mục dữ liệu {place}: {error}"))
         })?;
-        let db = Db::open(&options.data_dir.join(DATABASE))?;
+        let db = Db::open_with(&options.data_dir.join(DATABASE), options.key)?;
         let settings = AppSettings::load(&db)?;
         let routes = domain::routes();
         Ok(Self(Arc::new(Inner {
             db,
-            key_source: options.key,
-            key: OnceLock::new(),
             data_dir: options.data_dir,
             routes: routes
                 .into_iter()
@@ -155,15 +151,7 @@ impl App {
 
     /// Khóa chỉ được hỏi khi thật sự cần, vì hệ điều hành có thể hiện hộp thoại xin phép.
     pub(crate) fn key(&self) -> Result<&Key, ApiError> {
-        if let Some(key) = self.0.key.get() {
-            return Ok(key);
-        }
-        let key = self
-            .0
-            .key_source
-            .key()
-            .map_err(s1post_local::DbError::from)?;
-        Ok(self.0.key.get_or_init(|| key))
+        Ok(self.db().key()?)
     }
 
     pub(crate) fn responses(&self) -> &Responses {

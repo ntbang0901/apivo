@@ -79,7 +79,7 @@ impl From<DbError> for ApiError {
     fn from(error: DbError) -> Self {
         let code = match error {
             DbError::Unsealable | DbError::Key(_) => ErrorCode::Locked,
-            DbError::Newer => ErrorCode::Refused,
+            DbError::Newer | DbError::NameTaken(_) => ErrorCode::Refused,
             DbError::Sqlite(_) | DbError::Json(_) => ErrorCode::Internal,
         };
         Self::new(code, error.to_string())
