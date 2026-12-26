@@ -44,6 +44,12 @@ export const english: Dictionary = {
     '{count} secret {count:value|values} will be readable in the file: {names}. Anyone with the file can use them.',
   '{count} giá trị bí mật không nằm trong file: {names}. Biến vẫn có mặt, để trống.':
     '{count} secret {count:value is|values are} left out of the file: {names}. The variables are there, empty.',
+  'file “{name}” nằm sẵn trong request không viết được vào file .http, hãy đặt file đó cạnh file .http':
+    'The file “{name}” kept inside the request cannot be written into a .http file. Put it next to the .http file',
+  'request đăng nhập mà xác thực ở đây dùng không nằm trong file, nhập vào workspace khác thì phải chọn lại':
+    'The login request used by the auth here is not in the file. Choose one again after importing into another workspace',
+  'môi trường mà collection này nhắc tới không nằm trong file, nhập vào workspace khác thì phải chọn lại':
+    'An environment this collection refers to is not in the file. Choose one again after importing into another workspace',
   'Ghi cả giá trị bí mật': 'Include secret values',
   'Ghi giá trị riêng của máy này ({count} biến)':
     'Write this machine’s own values ({count} {count:variable|variables})',

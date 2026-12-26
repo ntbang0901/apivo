@@ -140,10 +140,18 @@ impl Tree {
 
 const LOGIN_REQUEST_ID: &str = "request";
 
-/// ID của request mà kiểu xác thực "lấy từ request đăng nhập" chạy để có token.
+impl AuthDoc {
+    /// ID của request mà kiểu xác thực "lấy từ request đăng nhập" chạy để có token.
+    pub fn login_request(&self) -> Option<&str> {
+        if self.kind != "loginRequest" {
+            return None;
+        }
+        self.params.get(LOGIN_REQUEST_ID)?.as_str()
+    }
+}
+
 fn login_request(auth: Option<&AuthDoc>) -> Option<&str> {
-    let auth = auth.filter(|auth| auth.kind == "loginRequest")?;
-    auth.params.get(LOGIN_REQUEST_ID)?.as_str()
+    auth?.login_request()
 }
 
 /// ID không đổi khi phần tử được đổi tên hay chuyển chỗ, nên script và các phần khác bám vào nó.

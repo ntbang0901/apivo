@@ -83,6 +83,19 @@ export function noteText(note: OmissionNote): string {
       return t('ví dụ đã lưu không đi theo vào file .http');
     case 'bodyMarks':
       return t('body có dòng mở đầu bằng ###, “< ” hoặc “> ”, trình đọc file .http sẽ hiểu khác');
+    case 'binaryPart':
+      return t(
+        'file “{name}” nằm sẵn trong request không viết được vào file .http, hãy đặt file đó cạnh file .http',
+        { name: note.name },
+      );
+    case 'loginOutside':
+      return t(
+        'request đăng nhập mà xác thực ở đây dùng không nằm trong file, nhập vào workspace khác thì phải chọn lại',
+      );
+    case 'environmentsOutside':
+      return t(
+        'môi trường mà collection này nhắc tới không nằm trong file, nhập vào workspace khác thì phải chọn lại',
+      );
     case 'postmanAuth':
       return authText(note.kind);
   }

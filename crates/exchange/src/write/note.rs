@@ -65,6 +65,13 @@ pub enum OmissionNote {
     },
     ExamplesNotWritten,
     BodyMarks,
+    /// File nằm sẵn trong collection mà không phải là chữ.
+    BinaryPart {
+        name: String,
+    },
+    /// Xác thực bằng một request nằm ngoài những gì được xuất.
+    LoginOutside,
+    EnvironmentsOutside,
 }
 
 impl OmissionNote {
@@ -131,6 +138,15 @@ impl OmissionNote {
             Self::BodyMarks => {
                 "body có dòng mở đầu bằng ###, “< ” hoặc “> ”, trình đọc file .http sẽ hiểu khác".into()
             }
+            Self::BinaryPart { name } => format!(
+                "file “{name}” nằm sẵn trong request không viết được vào file .http, hãy đặt file đó cạnh file .http"
+            ),
+            Self::LoginOutside => "request đăng nhập mà xác thực ở đây dùng không nằm trong file, nhập vào \
+                 workspace khác thì phải chọn lại"
+                .into(),
+            Self::EnvironmentsOutside => "môi trường mà collection này nhắc tới không nằm trong file, nhập vào \
+                 workspace khác thì phải chọn lại"
+                .into(),
         }
     }
 }

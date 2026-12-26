@@ -1,8 +1,9 @@
 //! Những gì một file `.http` không làm được.
 
-use s1post_store::{Doc, EnvironmentDoc, RequestDoc, Scripts, Tree};
+use s1post_store::{BodyKind, Doc, EnvironmentDoc, PartKind, RequestDoc, Scripts, Tree};
 use serde_json::Value;
 
+use super::body::{UNNAMED, readable};
 use crate::{
     own_syntax,
     write::{Omission, OmissionNote, attached},
@@ -98,6 +99,17 @@ fn of_request(doc: &RequestDoc, notes: &mut Vec<OmissionNote>) {
     }
     for path in attached(&doc.body) {
         notes.push(OmissionNote::Attachment { path: path.into() });
+    }
+    if doc.body.kind == BodyKind::Multipart {
+        for part in &doc.body.parts {
+            let is_inline = part.files.is_empty() && !part.content.is_empty();
+            if part.kind == PartKind::File && is_inline && readable(&part.content).is_none() {
+                let name = Some(&part.file_name).filter(|name| !name.is_empty());
+                notes.push(OmissionNote::BinaryPart {
+                    name: name.map_or(UNNAMED, String::as_str).into(),
+                });
+            }
+        }
     }
     let is_mark = |line: &str| {
         ["###", "< ", "> "]

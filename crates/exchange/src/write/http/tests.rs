@@ -10,6 +10,8 @@ use crate::write::{
     testing::{auth, collection, folder, request, text, tree, write},
 };
 
+mod details;
+
 fn shop() -> Tree {
     let doc = CollectionDoc {
         name: "Cửa hàng".into(),

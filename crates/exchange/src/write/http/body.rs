@@ -1,5 +1,6 @@
 //! Body của request viết thành chữ.
 
+use base64::{Engine, engine::general_purpose::STANDARD};
 use percent_encoding::{AsciiSet, NON_ALPHANUMERIC, utf8_percent_encode};
 use s1post_model::{BodyDef, BodyMode, FileSource, FormContent};
 use serde_json::Value;
@@ -7,12 +8,20 @@ use serde_json::Value;
 use super::one_line;
 
 const BOUNDARY: &str = "s1post-boundary";
+/// Tên cho file nằm sẵn trong collection mà không mang tên.
+pub(super) const UNNAMED: &str = "file";
 /// Những ký tự viết thẳng được trong body của form.
 const FORM: &AsciiSet = &NON_ALPHANUMERIC
     .remove(b'-')
     .remove(b'.')
     .remove(b'_')
     .remove(b'~');
+
+/// Nội dung của file nằm sẵn trong collection dưới dạng base64, khi nó là chữ. File `.http` không chứa
+/// được byte lạ.
+pub(super) fn readable(content: &str) -> Option<String> {
+    String::from_utf8(STANDARD.decode(content.trim()).ok()?).ok()
+}
 
 /// Kiểu nội dung cần khai, và chữ của body. `None` khi không có gì để gửi.
 pub(super) fn body(body: &BodyDef) -> Option<(Option<String>, String)> {
@@ -99,8 +108,12 @@ fn multipart(body: &BodyDef) -> String {
                     add(Some(file), format!("< {path}"));
                 }
             }
-            FormContent::Inline(text) => {
-                add(part.file_name.as_deref(), text.clone());
+            FormContent::Inline(content) => {
+                let file = part.file_name.as_deref().unwrap_or(UNNAMED);
+                add(
+                    Some(file),
+                    readable(content).unwrap_or_else(|| format!("< ./{}", one_line(file))),
+                );
             }
         }
     }

@@ -95,15 +95,18 @@ pub fn writers() -> &'static [&'static dyn Writer] {
 
 /// Đường dẫn những file trên máy mà body sẽ gửi.
 fn attached(body: &BodyDoc) -> Vec<&str> {
+    let mut paths = vec![];
     match body.kind {
-        BodyKind::File if !body.file.is_empty() => vec![&body.file],
-        BodyKind::Multipart => body
-            .parts
-            .iter()
-            .filter(|part| part.kind == PartKind::File)
-            .flat_map(|part| &part.files)
-            .map(String::as_str)
-            .collect(),
-        _ => vec![],
+        BodyKind::File if !body.file.is_empty() => paths.push(body.file.as_str()),
+        BodyKind::Multipart => {
+            let files = body.parts.iter().filter(|part| part.kind == PartKind::File);
+            for path in files.flat_map(|part| &part.files) {
+                if !paths.contains(&path.as_str()) {
+                    paths.push(path);
+                }
+            }
+        }
+        _ => {}
     }
+    paths
 }
