@@ -68,6 +68,32 @@ fn thunder_client_is_found_in_every_editor() {
 }
 
 #[test]
+fn thunder_client_is_found_where_the_editor_settings_moved_it() {
+    let (home, system) = machine();
+    let moved = home.path().join("chỗ khác");
+    let settings = format!(
+        "{{\n  // \"thunder-client.customLocation\": \"/đã bỏ\",\n  \"editor.tabSize\": 2,\n  \
+         \"thunder-client.customLocation\": {},\n}}",
+        serde_json::json!(moved)
+    );
+    put(&home, "config/Code/User/settings.json", &settings);
+    assert!(
+        search(&system, OtherApp::ThunderClient, true)
+            .places
+            .is_empty()
+    );
+    put(
+        &home,
+        "chỗ khác/thunder-tests/collections/tc_col_a.json",
+        r#"{"requests":[{"_id":"1"}]}"#,
+    );
+    let places = search(&system, OtherApp::ThunderClient, true).places;
+    assert_eq!(places.len(), 1);
+    assert_eq!(places[0].shown, "~/chỗ khác/thunder-tests");
+    assert_eq!(places[0].requests, Some(1));
+}
+
+#[test]
 fn bruno_collections_come_from_what_the_app_remembers() {
     let (home, system) = machine();
     put(&home, "du-an/kho/bruno.json", "{}");

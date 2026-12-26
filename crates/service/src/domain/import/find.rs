@@ -97,6 +97,20 @@ impl System {
         }
     }
 
+    /// Chỗ người dùng tự đặt cho Thunder Client trong cài đặt của editor. Đường dẫn họ gõ có thể là
+    /// chính thư mục dữ liệu, hoặc thư mục chứa `thunder-tests`.
+    fn moved_thunder(&self) -> impl Iterator<Item = PathBuf> {
+        let settings = EDITORS.iter().flat_map(|editor| {
+            let under = move |config: &PathBuf| config.join(editor).join("User/settings.json");
+            self.config.iter().map(under)
+        });
+        settings
+            .filter_map(|path| read_up_to(&path, COUNTED).ok())
+            .filter_map(|bytes| custom_location(&String::from_utf8_lossy(&bytes)))
+            .filter(|path| path.is_absolute())
+            .flat_map(|path| [path.join("thunder-tests"), path])
+    }
+
     /// Thư mục của `app` ở mọi nơi nó có thể nằm.
     fn roots(&self, app: OtherApp) -> Vec<PathBuf> {
         let under = |name: &str| {
@@ -142,11 +156,28 @@ pub(super) fn search(system: &System, app: OtherApp, look: bool) -> FoundData {
             .collect(),
         OtherApp::ThunderClient => roots
             .iter()
+            .cloned()
+            .chain(system.moved_thunder())
+            .collect::<BTreeSet<_>>()
+            .iter()
             .filter_map(|root| thunder(system, root))
             .collect(),
         OtherApp::Bruno => roots.iter().flat_map(|root| bruno(system, root)).collect(),
     };
     FoundData { searched, places }
+}
+
+/// File cài đặt của VS Code là JSON có chú thích và dấu phẩy thừa, nên chỉ lấy đúng một mục.
+fn custom_location(settings: &str) -> Option<PathBuf> {
+    const KEY: &str = "\"thunder-client.customLocation\"";
+    let written = settings
+        .lines()
+        .map(str::trim_start)
+        .filter(|line| !line.starts_with("//"))
+        .find_map(|line| Some(line.split_once(KEY)?.1))?;
+    let value = written.trim_start().strip_prefix(':')?;
+    let mut read = serde_json::Deserializer::from_str(value).into_iter::<String>();
+    read.next()?.ok().map(PathBuf::from)
 }
 
 fn modified(path: &Path) -> Option<u64> {

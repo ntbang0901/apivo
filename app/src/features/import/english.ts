@@ -187,6 +187,8 @@ export const english: Dictionary = {
   'Tìm trên máy này': 'Look on this computer',
   'Tìm trên máy này: {name}': 'Look on this computer: {name}',
   'Chỉ đọc khi bạn bấm, và chỉ đọc trong:': 'Nothing is read until you click, and only in:',
+  'Chỉ đọc khi bạn bấm: cài đặt của VS Code để biết bạn có đổi chỗ lưu không, rồi các thư mục dưới đây.':
+    'Nothing is read until you click: your VS Code settings, to see whether you moved the data, then the folders below.',
   'Chỉ đọc khi bạn bấm: thư mục dưới đây, rồi các thư mục collection Bruno đã mở.':
     'Nothing is read until you click: the folder below, then the collection folders Bruno has opened.',
   'Đang tìm…': 'Searching…',

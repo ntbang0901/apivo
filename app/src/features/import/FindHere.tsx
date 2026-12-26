@@ -12,6 +12,15 @@ import styles from './FindHere.module.css';
 import { together } from './folders';
 import { addSources } from './state';
 
+const WHERE: Record<OtherApp, () => string> = {
+  insomnia: () => t('Chỉ đọc khi bạn bấm, và chỉ đọc trong:'),
+  thunderClient: () =>
+    t(
+      'Chỉ đọc khi bạn bấm: cài đặt của VS Code để biết bạn có đổi chỗ lưu không, rồi các thư mục dưới đây.',
+    ),
+  bruno: () => t('Chỉ đọc khi bạn bấm: thư mục dưới đây, rồi các thư mục collection Bruno đã mở.'),
+};
+
 /** Tìm dữ liệu app khác đang cất trên máy. Chỉ đọc khi người dùng bấm, và nói trước sẽ đọc đâu. */
 export function FindHere({ app, name }: { app: OtherApp; name: string }) {
   const [round, setRound] = useState(0);
@@ -29,11 +38,7 @@ export function FindHere({ app, name }: { app: OtherApp; name: string }) {
       >
         {t('Tìm trên máy này')}
       </Button>
-      <p className={styles.where}>
-        {app === 'bruno'
-          ? t('Chỉ đọc khi bạn bấm: thư mục dưới đây, rồi các thư mục collection Bruno đã mở.')
-          : t('Chỉ đọc khi bạn bấm, và chỉ đọc trong:')}
-      </p>
+      <p className={styles.where}>{WHERE[app]()}</p>
       <ul className={styles.folders}>
         {together(where.value?.searched ?? []).map((folder) => (
           <li key={folder}>
