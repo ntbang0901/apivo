@@ -2832,7 +2832,12 @@ newCollection?: string,
  * Environment chép theo. Cái nào nơi nhận đã có thì để nguyên cái của nơi nhận. Bỏ trống là
  * những environment mà các environment trong `ids` lấy biến từ đó.
  */
-environments?: Array<string>, };
+environments?: Array<string>, 
+/**
+ * Những bản đang sửa ở workspace đang mở: bản chép lấy đúng chữ người dùng đang thấy. Chuyển
+ * thì không dùng, vì giao diện đã hỏi lưu trước.
+ */
+drafts?: Array<EditedDoc>, };
 
 export type Transferred = { 
 /**

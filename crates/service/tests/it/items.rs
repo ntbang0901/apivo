@@ -435,3 +435,28 @@ async fn a_move_that_cannot_copy_the_variables_leaves_nothing_behind() {
     let params = json!({ "scope": store, "name": "khoa" });
     assert_eq!(bench.call("variables.reveal", params).await, Value::Null);
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_pasted_copy_takes_what_is_typed_but_not_yet_saved() {
+    let bench = Bench::new().await;
+    let shop = shop(&bench).await;
+    let id = bench
+        .add(Some(&shop), request("Xem", "http://a.test/cu"))
+        .await;
+    let view = bench.call("item.read", json!({ "id": id })).await;
+    let mut doc = view["doc"].clone();
+    doc["url"] = json!("http://a.test/moi");
+    let params = json!({
+        "ids": [id],
+        "place": { "parent": shop },
+        "environments": [],
+        "drafts": [{ "id": id, "doc": doc }],
+    });
+    let copied = bench.call("item.copyTo", params).await;
+    let copy = bench
+        .call("item.read", json!({ "id": copied["ids"][0] }))
+        .await;
+    assert_eq!(copy["doc"]["url"], "http://a.test/moi");
+    let original = bench.call("item.read", json!({ "id": id })).await;
+    assert_eq!(original["doc"]["url"], "http://a.test/cu");
+}

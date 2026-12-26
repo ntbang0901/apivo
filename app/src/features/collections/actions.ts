@@ -6,6 +6,7 @@ import { undoable } from '@/features/parts/undo';
 import { t } from '@/i18n';
 import { showArea } from '@/shell/areas';
 import { blankCollection, blankFolder, blankRequest } from '@/state/blank';
+import { editedDocs } from '@/state/docs';
 import { openItem } from '@/state/tabs';
 import { nodeOf, outermost } from '@/state/tree';
 import { byName, revealItem, setOpen, useTreeView } from './view';
@@ -42,7 +43,12 @@ export async function move(ids: string[], place: Spot): Promise<void> {
 
 export async function copyInto(ids: string[], place: Spot): Promise<void> {
   const copied = await attempt(t('Chưa dán được'), () =>
-    call('item.copyTo', { ids: outermost(ids), place, environments: [] }),
+    call('item.copyTo', {
+      ids: outermost(ids),
+      place,
+      environments: [],
+      drafts: editedDocs(),
+    }),
   );
   if (!copied) return;
   const title = t('Đã chép {count} mục', { count: copied.ids.length });

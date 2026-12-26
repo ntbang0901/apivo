@@ -34,7 +34,7 @@ impl Tree {
     }
 
     /// Thay nội dung của những phần tử có trong `edited`. Bản khác loại thì bỏ qua.
-    pub(crate) fn overlay(&mut self, edited: &BTreeMap<String, Doc>) {
+    pub fn overlay(&mut self, edited: &BTreeMap<String, Doc>) {
         let same_kind = |doc: &&Doc| doc.kind() == self.doc.kind();
         if let Some(doc) = edited.get(&self.id).filter(same_kind) {
             self.doc = Arc::new(doc.clone());
