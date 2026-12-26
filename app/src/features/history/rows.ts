@@ -1,5 +1,5 @@
 import type { HistoryEntry } from '@/engine/api';
-import { t } from '@/i18n';
+import { isUnnamed } from '@/state/blank';
 import { dayAround, dayTitle } from '../parts/days';
 
 /** Một dòng trong danh sách: tên của ngày, hoặc một lần gửi. */
@@ -54,5 +54,5 @@ export function splitAddress(address: string): [head: string, tail: string] {
 
 /** Tên của request, hoặc chuỗi trống khi người dùng chưa đặt tên cho nó. */
 export function nameOfEntry({ name }: HistoryEntry): string {
-  return name === t('Request mới') ? '' : name;
+  return isUnnamed(name) ? '' : name;
 }

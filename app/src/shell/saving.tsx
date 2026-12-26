@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { RequestDoc } from '@/engine/api';
 import { t } from '@/i18n';
+import { isUnnamed } from '@/state/blank';
 import { detachDoc, docOf, type OpenDoc, placeDoc, revertDoc, saveDoc } from '@/state/docs';
 import { recall, remember } from '@/state/memory';
 import { showReport, useSends } from '@/state/send';
@@ -58,11 +59,11 @@ export const shownName = ({ doc, saved }: OpenDoc): string =>
 
 /** Request chưa đặt tên thì lấy phần đường dẫn của URL làm tên. */
 export function suggestName({ name, url }: RequestDoc): string {
-  if (name !== t('Request mới')) return name;
+  if (!isUnnamed(name)) return name;
   const address = url.trim().replace(/^[a-z][\w+.-]*:\/\//i, '');
   const slash = address.indexOf('/');
   const path = slash < 0 ? '' : address.slice(slash).replace(/\/+$/, '');
-  return path || address || name;
+  return path || address || t('Request mới');
 }
 
 interface Place {

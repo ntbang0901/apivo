@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { HistoryEntry } from '@/engine/api';
 import { entryOf } from '../../../tests/history';
 import { momentOf } from '../parts/days';
-import { rowsOf, shownAddress, splitAddress } from './rows';
+import { nameOfEntry, rowsOf, shownAddress, splitAddress } from './rows';
 
 const now = new Date(2026, 4, 20, 9, 0).getTime();
 const sentAt = (id: number, ...when: [number, number, number, number, number]): HistoryEntry =>
@@ -63,6 +63,14 @@ describe('địa chỉ', () => {
     expect(splitAddress('a.test/')).toEqual(['a.test/', '']);
     expect(splitAddress('a.test')).toEqual(['a.test', '']);
     expect(splitAddress('')).toEqual(['', '']);
+  });
+});
+
+describe('tên của lần gửi', () => {
+  it('chưa đặt tên thì bỏ trống, dù tên mặc định được tạo lúc app dùng ngôn ngữ nào', () => {
+    expect(nameOfEntry(entryOf(1, { name: 'Request mới' }))).toBe('');
+    expect(nameOfEntry(entryOf(1, { name: 'New request' }))).toBe('');
+    expect(nameOfEntry(entryOf(1, { name: 'Đơn hàng' }))).toBe('Đơn hàng');
   });
 });
 
