@@ -1,4 +1,4 @@
-//! Hỏi một bí mật ở terminal, chỉ hiện dấu sao.
+//! Hỏi người đang ngồi trước terminal. Bí mật thì chỉ hiện dấu sao.
 
 use std::{
     fs::File,
@@ -57,7 +57,7 @@ pub async fn line(prompt: &str) -> Answer {
         .map_or(Answer::Cancelled, Answer::Typed)
 }
 
-fn show(text: &str) {
+pub fn show(text: &str) {
     let mut out = io::stderr();
     let _ = out.write_all(text.as_bytes()).and_then(|()| out.flush());
 }

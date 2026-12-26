@@ -9,6 +9,7 @@ use s1post_runner::{Listener, Reveal};
 use crate::{
     ask::{self, Answer},
     masks::Masks,
+    text::clean,
 };
 
 /// Câu trả lời cho `questions`, lấy từ `--answer` rồi tới người đang ngồi trước terminal. Câu có sẵn
@@ -70,7 +71,8 @@ async fn prompt(question: &Question) -> Result<Option<String>> {
         true => String::new(),
         false => format!(" ({})", question.options.join(", ")),
     };
-    let text = format!("{}{choices}: ", question.name);
+    let text = format!("{}{choices}: ", question.name).replace('\n', " ");
+    let text = clean(&text);
     loop {
         let typed = match question.masked {
             true => ask::hidden(&text).await,
@@ -79,7 +81,7 @@ async fn prompt(question: &Question) -> Result<Option<String>> {
         match typed {
             Answer::Typed(value) => match check(question, &value) {
                 Ok(()) => return Ok(Some(value)),
-                Err(error) => eprintln!("{error}"),
+                Err(error) => ask::show(&clean(&format!("{error}\n"))),
             },
             Answer::Cancelled => bail!("đã thôi, chưa gửi gì"),
             Answer::Nobody => return Ok(None),

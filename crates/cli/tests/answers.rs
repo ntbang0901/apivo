@@ -82,3 +82,16 @@ fn a_single_request_is_answered_the_same_way() {
     let preview = [&missing[..], &["--dry-run"]].concat();
     place.s1post(&preview).exits(0);
 }
+
+#[test]
+fn a_question_cannot_drive_the_terminal() {
+    let place = Place::new();
+    place.collection(json!([
+        {"name": "A", "request": {"method": "GET", "url": "{{base}}/a", "header": [
+            {"key": "X", "value": "{{?Mã\u{1b}[2J\u{7} x}}"},
+        ]}},
+    ]));
+    let ran = place.s1post(&["run", "c.json"]).exits(2);
+    assert!(ran.err.contains("chưa trả lời: Mã"), "{}", ran.err);
+    assert!(!ran.err.contains(['\u{1b}', '\u{7}']), "{:?}", ran.err);
+}
