@@ -8,6 +8,7 @@ import { useDocs } from '@/state/docs';
 import { allTabs, goToTab, reopenClosedTab, type TabData, tabKey, useTabs } from '@/state/tabs';
 import { useTree } from '@/state/tree';
 import { openDialog } from '@/ui/dialogs';
+import { onDismiss } from '@/ui/dismiss';
 import { TabRow } from './TabRow';
 import styles from './TabSearch.module.css';
 import { tabWork } from './tabActions';
@@ -59,7 +60,7 @@ function TabSearch({ close }: { close: () => void }) {
     ));
 
   return (
-    <Base.Root open onOpenChange={(open) => !open && close()}>
+    <Base.Root open onOpenChange={onDismiss(close)}>
       <Base.Portal>
         <Base.Backdrop className={styles.backdrop} />
         <Base.Popup

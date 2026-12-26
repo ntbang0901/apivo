@@ -1,10 +1,31 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { Dialog } from './Dialog';
 import { Select } from './Select';
 import { TextField } from './TextField';
 
 const nothing = () => {};
+
+/** Một cú bấm lên nền. `count` là lần bấm thứ mấy trong một cú bấm liên tiếp. */
+function pressOutside(count: number) {
+  const backdrop = document.querySelector('[class*="backdrop"]');
+  if (!backdrop) throw new Error('không thấy nền của hộp thoại');
+  for (const type of ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click'] as const) {
+    fireEvent(backdrop, new MouseEvent(type, { bubbles: true, detail: count }));
+  }
+}
+
+describe('bấm ra ngoài hộp thoại', () => {
+  it('đóng nó, trừ lần bấm thứ hai của cú bấm đúp vào nút vừa mở nó', async () => {
+    const close = vi.fn();
+    render(<Dialog title="Hỏi" onClose={close} onSubmit={nothing} />);
+    await focused(screen.getByRole('button', { name: 'Xong' }));
+    pressOutside(2);
+    expect(close).not.toHaveBeenCalled();
+    pressOutside(1);
+    expect(close).toHaveBeenCalledOnce();
+  });
+});
 const focused = (element: HTMLElement) => vi.waitFor(() => expect(element).toHaveFocus());
 
 describe('con trỏ khi hộp thoại vừa mở', () => {
