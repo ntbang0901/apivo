@@ -86,7 +86,7 @@ export const sockets: Feature = {
       order: 5,
       read: (text) => {
         const url = text.trim();
-        if (!isSocketAddress(url) || /\s/.test(url)) return null;
+        if (!/^wss?:\/\/\S+$/i.test(url)) return null;
         return {
           title: t('Tạo WebSocket {url}', { url }),
           icon: Cable,
