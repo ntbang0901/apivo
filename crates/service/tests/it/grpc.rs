@@ -178,6 +178,11 @@ async fn call_reports_status_body_message_log_and_console() {
     assert_eq!(report["grpc"]["code"], 0);
     assert_eq!(report["grpc"]["name"], "OK");
     assert_eq!(report["response"]["language"], "json");
+    assert_eq!(report["hops"][0]["version"], "HTTP/2", "{report}");
+    assert!(
+        report["hops"][0]["connection"]["remote"].is_string(),
+        "{report}"
+    );
     let body = bench
         .call("response.text", json!({ "id": report["id"] }))
         .await;

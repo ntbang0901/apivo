@@ -28,7 +28,7 @@ use crate::{
         request::{
             Failure,
             recorder::Recorder,
-            report::{Pair, ResponseView, SendReport, SendState},
+            report::{HopView, Pair, ResponseView, SendReport, SendState},
         },
         response::{StoredResponse, kind::ContentKind},
     },
@@ -170,7 +170,9 @@ pub(super) async fn call(ctx: Ctx, params: Params) -> Result<SendReport, ApiErro
     };
     match &item.outcome {
         ItemOutcome::Called(answer) => {
-            answered(&ctx, &mut report, answer, &recorder.vaulted());
+            let vaulted = recorder.vaulted();
+            report.hops = vec![HopView::called(answer, &recorder.redactor()).without(&vaulted)];
+            answered(&ctx, &mut report, answer, &vaulted);
             note(
                 &ctx,
                 &params.send,

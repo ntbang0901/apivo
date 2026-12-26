@@ -5,7 +5,9 @@ use std::time::{Duration, UNIX_EPOCH};
 
 use s1post_core::{Body, Connection, Exchange, Header, Headers, Hop, Response, Timings, TlsInfo};
 use s1post_local::now;
-use s1post_runner::{ItemOutcome, ItemReport, Redactor, ScriptFailure, TestReport, reason_phrase};
+use s1post_runner::{
+    ItemOutcome, ItemReport, Redactor, ScriptFailure, TestReport, call::Answer, reason_phrase,
+};
 use s1post_script::{Phase, ScriptError, TestStatus};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -448,6 +450,43 @@ pub(crate) fn mime(headers: &Headers) -> String {
 }
 
 impl HopView {
+    /// Lượt đi về của một lời gọi gRPC, để mục Mạng xem được như của request.
+    pub(crate) fn called(answer: &Answer, redactor: &Redactor) -> Self {
+        let url = answer.url.to_string();
+        let masked = redactor.url(&url);
+        let spent = |part: Option<Duration>| part.unwrap_or_default();
+        let opening = spent(answer.dns) + spent(answer.tcp) + spent(answer.tls);
+        let answered = answer.first_byte.unwrap_or(answer.total).max(opening);
+        Self {
+            method: "POST".into(),
+            masked_url: (masked != url).then_some(masked),
+            url,
+            version: "HTTP/2".into(),
+            headers: Pair::sent(&answer.sent, redactor),
+            response: Some(HopResponse {
+                status: 200,
+                reason: "OK".into(),
+                version: "HTTP/2".into(),
+                headers: Pair::received(&answer.headers, redactor),
+                ..HopResponse::default()
+            }),
+            timings: TimingsView {
+                dns: answer.dns.map(millis),
+                tcp: answer.tcp.map(millis),
+                tls: answer.tls.map(millis),
+                wait: millis(answered - opening),
+                download: millis(answer.total.saturating_sub(answered)),
+                total: millis(answer.total),
+                ..TimingsView::default()
+            },
+            connection: answer
+                .connection
+                .as_ref()
+                .map(|connection| ConnectionView::of(connection, &answer.url.host)),
+            ..Self::default()
+        }
+    }
+
     pub fn of(hop: &Hop, redactor: &Redactor) -> Self {
         let request = &hop.request;
         let url = request.url.to_string();
