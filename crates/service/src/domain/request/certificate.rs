@@ -30,7 +30,7 @@ pub enum CertificateProblem {
     SelfSigned,
     Expired,
     NotYetValid,
-    /// Còn dưới 30 ngày, hoặc dưới một phần ba thời hạn với chứng chỉ ngắn ngày.
+    /// Còn dưới 30 ngày.
     ExpiresSoon,
     /// Không cấp cho địa chỉ đang gửi tới.
     WrongHost,
@@ -68,8 +68,7 @@ fn problems(cert: &CertInfo, host: Option<&str>, now: i64) -> Vec<CertificatePro
     }
     if cert.valid_to <= now {
         found.push(P::Expired);
-    } else if cert.valid_to - now < SOON.min((cert.valid_to - cert.valid_from) / 3) {
-        // Chứng chỉ chỉ sống vài ngày thì còn vài ngày là bình thường.
+    } else if cert.valid_to - now < SOON {
         found.push(P::ExpiresSoon);
     }
     found
@@ -115,7 +114,8 @@ mod tests {
             (cert("CN=CA", -90, 0, &["a.vn"]), vec![P::Expired]),
             (cert("CN=CA", 1, 90, &["a.vn"]), vec![P::NotYetValid]),
             (cert("CN=CA", -300, 29, &["a.vn"]), vec![P::ExpiresSoon]),
-            (cert("CN=CA", -3, 3, &["a.vn"]), vec![]),
+            (cert("CN=CA", -3, 3, &["a.vn"]), vec![P::ExpiresSoon]),
+            (cert("CN=CA", -300, 30, &["a.vn"]), vec![]),
             (cert("CN=CA", -60, 40, &["b.vn"]), vec![P::WrongHost]),
             (cert("CN=CA", -60, 40, &[]), vec![P::WrongHost]),
         ] {

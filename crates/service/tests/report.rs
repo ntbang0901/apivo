@@ -43,7 +43,10 @@ async fn an_untrusted_certificate_is_named_and_can_be_accepted() {
     assert_eq!(report["state"], "answered");
     let certificate = &report["hops"][0]["connection"]["tls"]["certificates"][0];
     assert_eq!(certificate["subject"], "CN=Máy thử");
-    assert_eq!(certificate["problems"], json!(["selfSigned"]));
+    assert_eq!(
+        certificate["problems"],
+        json!(["selfSigned", "expiresSoon"])
+    );
 }
 
 /// Địa chỉ `https://` của một server chỉ biết HTTP thường.
