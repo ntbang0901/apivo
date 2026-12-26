@@ -453,8 +453,10 @@ async fn a_broken_file_and_unsaved_typing_are_reported() {
 #[tokio::test(flavor = "multi_thread")]
 async fn everything_can_be_exported_and_imported_into_another_workspace() {
     let shop = shop().await;
-    let params = json!({ "scope": "globals", "name": "chung", "value": "1", "secret": false });
-    shop.bench.call("variables.set", params).await;
+    let mut doc = shop.bench.call("item.read", json!({ "id": "globals" })).await["doc"].clone();
+    doc["variables"] = json!([{ "name": "chung", "value": "1" }]);
+    let save = json!({ "id": "globals", "doc": doc });
+    shop.bench.call("item.save", save).await;
     let other = Bench::new().await;
     let zip = shop.bench.dir().join("tat-ca.zip");
     let everything = json!({ "format": "postman" });
@@ -470,6 +472,11 @@ async fn everything_can_be_exported_and_imported_into_another_workspace() {
         .filter(|node| node["kind"] == "request")
         .count();
     assert_eq!(requests, 2);
+    let globals = other.call("item.read", json!({ "id": "globals" })).await;
+    assert_eq!(
+        globals["doc"]["variables"][0]["name"], "chung",
+        "{globals}"
+    );
 }
 
 #[tokio::test(flavor = "multi_thread")]
