@@ -197,6 +197,21 @@ async fn a_refusal_says_why_and_keeps_the_answer() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn a_digest_challenge_is_answered_during_the_handshake() {
+    let server = SocketServer::start();
+    let bench = Bench::new().await;
+    let auth = json!({ "type": "digest", "username": "may", "password": "chung" });
+    let locked = with(doc(server.url("/digest")), "auth", auth);
+    let opened = connect(&bench, "a", locked).await;
+    assert_eq!(opened["state"], "open", "{opened}");
+    assert_eq!(opened["report"]["hops"].as_array().unwrap().len(), 2);
+    let asked = server.requests();
+    let proof = asked.last().unwrap().header("Authorization").unwrap();
+    assert!(proof.starts_with("Digest username=\"may\""), "{proof}");
+    disconnect(&bench, "a").await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn connecting_can_be_given_up() {
     let server = SocketServer::start();
     let bench = std::sync::Arc::new(Bench::new().await);
