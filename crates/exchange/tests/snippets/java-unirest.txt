@@ -61,7 +61,7 @@ public class Main {
     public static void main(String[] args) throws Exception {
         HttpResponse<String> response = Unirest.request("POST", "https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82")
             .multiPartContent()
-            .field("tên", "Nguyễn; \"An\"")
+            .field("tên", "Nguyễn; \"An\"", "text/plain; charset=UTF-8")
             .field("json", "{\"a\": 1}", "application/json")
             .field("ảnh", new FileInputStream("ảnh/con mèo.png"), ContentType.create("image/png"), "con mèo.png")
             .asString();

@@ -18,7 +18,7 @@ pub(in crate::snippet) static TARGET: Target = Target {
 };
 
 fn write(request: &SnippetRequest, _: &Chosen, code: &mut Code) {
-    code.lines(&["<?php", "", "require_once 'HTTP/Request2.php';", ""]);
+    code.lines(&["<?php", "", "require 'vendor/autoload.php';", ""]);
     let (method, url) = (text(&request.method), text(&request.url));
     code.line(format!("$request = new HTTP_Request2({url}, {method});"));
     config(request, code);

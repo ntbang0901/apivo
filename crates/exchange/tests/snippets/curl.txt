@@ -19,7 +19,7 @@ curl --location --globoff 'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%
   --data-urlencode 'm%C3%B3n=phở & bún' \
   --data-urlencode 'm%C3%B3n=@chè=1' \
   --data-urlencode 'kh%C3%B3a={{token}}' \
-  --data-urlencode '='
+  --data-raw '='
 === multipart
 curl --location --globoff 'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82' \
   --form-string 'tên=Nguyễn; "An"' \

@@ -30,6 +30,8 @@ fn write(request: &SnippetRequest, chosen: &Chosen, code: &mut Code) {
         SnippetBody::Form(fields) if fields.iter().all(is_expressible) => Some(fields),
         _ => None,
     };
+    // Trong script hay CI, HTTPie coi stdin là body nên lệnh báo lỗi hoặc đứng đợi.
+    http.head(http.flag("--ignore-stdin", "-I"));
     if request.follow_redirects {
         http.head(http.flag("--follow", "-F"));
     }

@@ -97,6 +97,11 @@ fn body(request: &SnippetRequest, curl: &mut Command) {
         SnippetBody::Text(text) => curl.option("--data-raw", "-d", text),
         SnippetBody::Form(fields) => {
             for (name, value) in fields {
+                if name.is_empty() {
+                    // --data-urlencode bỏ mất dấu bằng đứng đầu.
+                    curl.option("--data-raw", "-d", &format!("={}", encode(value)));
+                    continue;
+                }
                 let field = format!("{}={value}", encode(name));
                 curl.option("--data-urlencode", "--data-urlencode", &field);
             }

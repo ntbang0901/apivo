@@ -1,7 +1,7 @@
 === get
 <?php
 
-require_once 'HTTP/Request2.php';
+require 'vendor/autoload.php';
 
 $request = new HTTP_Request2('https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82', 'GET');
 $request->setConfig([
@@ -13,7 +13,7 @@ echo $response->getBody();
 === headers
 <?php
 
-require_once 'HTTP/Request2.php';
+require 'vendor/autoload.php';
 
 $request = new HTTP_Request2('{{base}}/users/{{id}}', 'GET');
 $request->setConfig([
@@ -28,7 +28,7 @@ echo $response->getBody();
 === json
 <?php
 
-require_once 'HTTP/Request2.php';
+require 'vendor/autoload.php';
 
 $request = new HTTP_Request2('https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82', 'POST');
 $request->setConfig([
@@ -46,7 +46,7 @@ echo $response->getBody();
 === form
 <?php
 
-require_once 'HTTP/Request2.php';
+require 'vendor/autoload.php';
 
 $request = new HTTP_Request2('https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82', 'POST');
 $request->setConfig([
@@ -60,7 +60,7 @@ echo $response->getBody();
 === multipart
 <?php
 
-require_once 'HTTP/Request2.php';
+require 'vendor/autoload.php';
 
 $request = new HTTP_Request2('https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82', 'POST');
 $request->setConfig([
@@ -89,7 +89,7 @@ echo $response->getBody();
 === quotes in a file name
 <?php
 
-require_once 'HTTP/Request2.php';
+require 'vendor/autoload.php';
 
 $request = new HTTP_Request2('https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82', 'POST');
 $request->setConfig([
@@ -109,7 +109,7 @@ echo $response->getBody();
 === file
 <?php
 
-require_once 'HTTP/Request2.php';
+require 'vendor/autoload.php';
 
 $request = new HTTP_Request2('https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82', 'PUT');
 $request->setConfig([
@@ -123,7 +123,7 @@ echo $response->getBody();
 === login and limits
 <?php
 
-require_once 'HTTP/Request2.php';
+require 'vendor/autoload.php';
 
 $request = new HTTP_Request2('https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82', 'DELETE');
 $request->setConfig([
@@ -140,7 +140,7 @@ echo $response->getBody();
 === header letters
 <?php
 
-require_once 'HTTP/Request2.php';
+require 'vendor/autoload.php';
 
 $request = new HTTP_Request2('https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82', 'GET');
 $request->setConfig([
@@ -154,7 +154,7 @@ echo $response->getBody();
 === own method
 <?php
 
-require_once 'HTTP/Request2.php';
+require 'vendor/autoload.php';
 
 $request = new HTTP_Request2('https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82', 'PURGE');
 $request->setConfig([
@@ -167,7 +167,7 @@ echo $response->getBody();
 === login digest
 <?php
 
-require_once 'HTTP/Request2.php';
+require 'vendor/autoload.php';
 
 $request = new HTTP_Request2('https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82', 'GET');
 $request->setConfig([

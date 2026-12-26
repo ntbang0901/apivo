@@ -148,6 +148,7 @@ Future<void> main() async {
         'Authorization': 'Basic ' + base64Encode(utf8.encode('an:mật\'khẩu'))
       },
       followRedirects: false,
+      validateStatus: (_) => true,
       receiveTimeout: const Duration(milliseconds: 1500),
       responseType: ResponseType.plain
     )

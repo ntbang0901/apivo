@@ -63,6 +63,8 @@ fn options(request: &SnippetRequest, code: &mut Code) -> String {
     });
     if !request.follow_redirects {
         rows.push("followRedirects: false".to_owned());
+        // dio coi mọi mã ngoài 2xx là lỗi, nên câu trả lời chuyển hướng sẽ thành exception.
+        rows.push("validateStatus: (_) => true".to_owned());
     }
     if request.timeout_ms > 0 {
         let millis = request.timeout_ms;

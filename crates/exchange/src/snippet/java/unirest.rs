@@ -79,21 +79,20 @@ fn body(request: &SnippetRequest, code: &mut Code) {
             code.line(".multiPartContent()");
             for part in parts {
                 let name = text(&part.name);
-                let kind = part.content_type.as_deref().map(text);
-                code.line(match (&part.content, kind) {
-                    (PartContent::Text(value), None) => format!(".field({name}, {})", text(value)),
-                    (PartContent::Text(value), Some(kind)) => {
-                        format!(".field({name}, {}, {kind})", text(value))
-                    }
-                    (
-                        PartContent::File {
-                            path, name: file, ..
-                        },
-                        kind,
-                    ) => format!(
+                let kind = |unset| text(part.content_type.as_deref().unwrap_or(unset));
+                code.line(match &part.content {
+                    // Không nói kiểu thì Unirest ghi ô chữ là `application/x-www-form-urlencoded`.
+                    PartContent::Text(value) => format!(
+                        ".field({name}, {}, {})",
+                        text(value),
+                        kind("text/plain; charset=UTF-8")
+                    ),
+                    PartContent::File {
+                        path, name: file, ..
+                    } => format!(
                         ".field({name}, new FileInputStream({}), ContentType.create({}), {})",
                         text(path),
-                        kind.unwrap_or_else(|| text("application/octet-stream")),
+                        kind("application/octet-stream"),
                         text(file)
                     ),
                 });
