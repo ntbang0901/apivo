@@ -3,7 +3,6 @@ import { formatNumber, t } from '@/i18n';
 
 /** Một dòng trong danh sách chỗ khác. */
 export interface Difference {
-  key: string;
   kind: DifferenceKind;
   /** Chỗ nào: đường dẫn trong JSON, tên header, hay số dòng. */
   place: string;
@@ -38,7 +37,6 @@ export function differencesOf({ status, headers, changes }: ComparedAnswers): Di
   if (status) {
     const [left, right] = status;
     list.push({
-      key: 'status',
       kind: 'changed',
       place: t('Mã trạng thái'),
       isCode: false,
@@ -47,24 +45,25 @@ export function differencesOf({ status, headers, changes }: ComparedAnswers): Di
       target: { type: 'status' },
     });
   }
-  headers.forEach(({ name, kind, left, right, ignored, secret }, index) => {
-    if (ignored) return;
+  for (const { name, kind, left, right, ignored, secret } of headers) {
+    if (ignored) continue;
     const value = (text: string | null) => text && (secret ? '****' : text);
     list.push({
-      key: `header ${index}`,
       kind,
       place: t('Header {name}', { name }),
       isCode: false,
-      words: wordsFor({ kind, left: value(left), right: value(right) }),
+      words:
+        secret && kind === 'changed'
+          ? t('Giá trị đã đổi')
+          : wordsFor({ kind, left: value(left), right: value(right) }),
       ignores: [`header:${name}`],
       target: { type: 'header', name },
     });
-  });
-  changes.forEach((change, index) => {
+  }
+  for (const change of changes) {
     const { kind, path, pattern, leftLine, rightLine } = change;
     const line = rightLine ?? leftLine;
     list.push({
-      key: `body ${index}`,
       kind,
       place: path || t('Dòng {line}', { line: line === null ? '' : formatNumber(line) }),
       isCode: path !== '',
@@ -72,6 +71,6 @@ export function differencesOf({ status, headers, changes }: ComparedAnswers): Di
       ignores: path ? [...new Set([path, pattern])] : [],
       target: { type: 'body', left: leftLine, right: rightLine },
     });
-  });
+  }
   return list;
 }

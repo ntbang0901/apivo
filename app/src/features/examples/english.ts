@@ -73,6 +73,7 @@ export const english: Dictionary = {
   'Response đang xem': 'Response on screen',
   'Gửi lúc {moment}': 'Sent {moment}',
   'Đổi thứ tự': 'Order changed',
+  'Giá trị đã đổi': 'The value changed',
   'Thêm {value}': 'Added {value}',
   'Không còn {value}': 'Removed {value}',
   '{left} thành {right}': '{left} became {right}',
@@ -94,7 +95,7 @@ export const english: Dictionary = {
   'Mảng đổi thứ tự vẫn là giống nhau': 'Ignore the order of array items',
   'Khóa đổi thứ tự cũng là khác nhau': 'Count reordered keys as differences',
   'Ghép phần tử của mảng theo trường': 'Match array items by field',
-  'Ví dụ id. Trống thì ghép theo độ giống nhau.':
+  'Chẳng hạn id. Để trống thì ghép theo độ giống nhau.':
     'For example id. Leave empty to match by similarity.',
   'Nằm cùng ví dụ “{name}” trong file, nên ai mở workspace này cũng so như vậy.':
     'Stored with the example “{name}”, so everyone who opens this workspace compares the same way.',
@@ -146,6 +147,7 @@ export const english: Dictionary = {
   'Mốc là ví dụ “{name}”. Bấm để xem từng chỗ.':
     'The baseline is the example “{name}”. Select to see each difference.',
   'Giống mốc': 'Matches baseline',
+  'Đang so với mốc': 'Comparing with baseline',
   'Khác mốc {count} chỗ': '{count} {count:difference|differences} from baseline',
   'Chưa so hết với mốc': 'Partly compared with baseline',
 };

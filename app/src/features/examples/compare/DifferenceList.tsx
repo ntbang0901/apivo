@@ -31,10 +31,11 @@ export function DifferenceList({ list, count, onOpen, onIgnore }: Props) {
   const rest = Math.min(list.length - shown, PAGE);
   return (
     <ul aria-label={t('Những chỗ khác nhau')} className={styles.list}>
-      {list.slice(0, shown).map((one) => {
+      {list.slice(0, shown).map((one, index) => {
         const Icon = ICONS[one.kind];
         return (
-          <li key={one.key} className={styles.difference}>
+          // Đánh số theo chỗ đứng, để bỏ qua một chỗ thì con trỏ ở lại dòng đó, giờ là chỗ kế tiếp.
+          <li key={index} className={styles.difference}>
             <button type="button" className={styles.open} onClick={() => onOpen(one)}>
               <Icon size={13} aria-hidden className={styles[one.kind]} />
               <span className={styles.sentence}>

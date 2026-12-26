@@ -1,9 +1,10 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BodyDifference, ComparedAnswers, HeaderDifference } from '@/engine/api';
 import { blankRequest } from '@/state/blank';
-import { recall } from '@/state/memory';
+import { editExample } from '@/state/examples';
+import { recall, remember } from '@/state/memory';
 import { useSends } from '@/state/send';
 import { openTab } from '@/state/tabs';
 import { fakeEngine } from '../../../../tests/engine';
@@ -11,9 +12,10 @@ import { exampleOf } from '../../../../tests/examples';
 import { entryOf, reportOf } from '../../../../tests/history';
 import { fillWorld } from '../../../../tests/world';
 import { BaselineTool } from './BaselineTool';
+import { CompareTab } from './CompareTab';
 import { differencesOf } from './differences';
 import { sendsCompare } from './menus';
-import { suggestChoices } from './sides';
+import { sentOf, sentTitle, suggestChoices } from './sides';
 
 vi.mock('@/state/tabs', async (original) => ({ ...(await original<object>()), openTab: vi.fn() }));
 
@@ -112,7 +114,7 @@ describe('danh sách chỗ khác', () => {
     expect(list).toHaveLength(1);
     expect(list[0]).toMatchObject({
       place: 'Header Set-Cookie',
-      words: '**** thành ****',
+      words: 'Giá trị đã đổi',
       ignores: ['header:Set-Cookie'],
     });
   });
@@ -167,6 +169,59 @@ describe('so từ lịch sử', () => {
   });
 });
 
+describe('khung so', () => {
+  const list = () => screen.getByRole('list', { name: 'Những chỗ khác nhau' });
+
+  it('trong lúc so lại thì kết quả cũ, mục đang xem và con trỏ còn nguyên', async () => {
+    const changes = [
+      header({ name: 'X-Mot' }),
+      header({ name: 'X-Hai' }),
+      header({ name: 'X-Ba' }),
+    ];
+    let finish: (() => void) | undefined;
+    let calls = 0;
+    fakeEngine({
+      'history.list': () => [],
+      'example.compare': async ({ rules }) => {
+        calls += 1;
+        if (calls > 1) await new Promise<void>((done) => (finish = done));
+        const left = changes.filter(({ name }) => !rules?.ignored.includes(`header:${name}`));
+        return answers({ count: left.length, headers: left, form: 'json' });
+      },
+    });
+    const sent = (id: number) => ({ type: 'sent', sent: sentOf(entryOf(id)) });
+    remember('compare kho', { left: sent(7), right: sent(9) });
+    render(<CompareTab tab={{ type: 'compare', id: 'kho' }} />);
+    await userEvent.click(await screen.findByRole('tab', { name: /Headers/ }));
+    const first = () => within(list()).getAllByRole('button', { name: 'Bỏ qua chỗ này' })[0];
+    const button = first();
+    button?.focus();
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => expect(finish).toBeDefined());
+    expect(within(list()).getAllByRole('listitem')).toHaveLength(3);
+    finish?.();
+    await waitFor(() => expect(within(list()).getAllByRole('listitem')).toHaveLength(2));
+    expect(first()).toHaveFocus();
+    expect(screen.getByRole('tab', { name: /Headers/ })).toHaveAttribute('aria-selected', 'true');
+  });
+});
+
+describe('tên của các lần gửi', () => {
+  const now = Date.UTC(2026, 0, 5, 5);
+  const at = now - 60_000;
+  const sent = (id: number, time: number) => ({ id, at: time, status: 200, name: 'Kho' });
+  const title = (one: ReturnType<typeof sent>, ...among: ReturnType<typeof sent>[]) =>
+    sentTitle(one, now, { isNamed: false, among });
+
+  it('hai lần gửi trong cùng một giây vẫn mang tên khác nhau', () => {
+    const [first, second] = [sent(1, at + 12), sent(2, at + 480)];
+    expect(title(first, second)).toContain('012');
+    expect(title(first, second)).not.toBe(title(second, first));
+    expect(title(first, first)).toBe(title(first));
+    expect(title(first)).not.toContain('012');
+  });
+});
+
 describe('so với mốc sau mỗi lần gửi', () => {
   const show = (result: ComparedAnswers) => {
     const engine = fakeEngine({ 'example.compare': () => result });
@@ -188,6 +243,31 @@ describe('so với mốc sau mỗi lần gửi', () => {
     show(answers({ form: 'cut' }));
     expect(await screen.findByRole('button', { name: 'Chưa so hết với mốc' })).toBeVisible();
     expect(screen.queryByText('Giống mốc')).toBeNull();
+  });
+
+  it('đang so lại thì lời cũ còn đó, lâu quá mới báo là đang so', async () => {
+    show(answers());
+    expect(await screen.findByRole('button', { name: 'Giống mốc' })).toBeVisible();
+    let finish = () => {};
+    fakeEngine({
+      'example.compare': () => new Promise((done) => (finish = () => done(answers({ count: 2 })))),
+    });
+    act(() => useSends.setState({ reports: { kho: { ...answered('kho', 10), id: 'mới' } } }));
+    expect(screen.getByRole('button', { name: 'Giống mốc' })).toBeVisible();
+    expect(await screen.findByText('Đang so với mốc')).toBeVisible();
+    expect(screen.queryByText('Giống mốc')).toBeNull();
+    act(() => finish());
+    expect(await screen.findByRole('button', { name: 'Khác mốc 2 chỗ' })).toBeVisible();
+  });
+
+  it('gõ liền vào ví dụ đang là mốc thì đợi ngừng gõ mới so lại một lần', async () => {
+    const engine = show(answers());
+    await screen.findByRole('button', { name: 'Giống mốc' });
+    for (const name of ['m', 'mố', 'mốc mới']) act(() => editExample('mốc', { name }));
+    await waitFor(() => expect(engine.paramsOf('example.compare')).toHaveLength(2));
+    expect(engine.paramsOf('example.compare')[1]).toMatchObject({
+      left: { example: { name: 'mốc mới' } },
+    });
   });
 
   it('request chưa đặt mốc thì không hỏi gì phần ruột', () => {

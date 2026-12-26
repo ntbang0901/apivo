@@ -79,21 +79,21 @@ export async function addExample(request: string, example: ExampleDoc): Promise<
   return (await changeExamples(request, (list) => [...list, example])) !== null;
 }
 
-/** Sửa một ví dụ ngay trong file, dùng cho việc làm ở ngoài khung sửa của nó. */
+/** Sửa một ví dụ ngay trong file, dùng cho việc làm ở ngoài khung sửa của nó. Trả về bản cũ. */
 export async function amendExample(
   request: string,
   id: string,
-  change: Partial<ExampleDoc>,
+  change: (example: ExampleDoc) => Partial<ExampleDoc>,
 ): Promise<ExampleDoc | null> {
   const [own] = await ownExamples(request, [id]);
   const old = await changeExamples(request, (list) =>
-    list.map((one) => (one.id === own ? { ...one, ...change } : one)),
+    list.map((one) => (one.id === own ? { ...one, ...change(one) } : one)),
   );
   return old?.find((one) => one.id === own) ?? null;
 }
 
 export async function renameExample(request: string, id: string, name: string): Promise<void> {
-  await amendExample(request, id, { name });
+  await amendExample(request, id, () => ({ name }));
 }
 
 /** Mỗi request chỉ có một mốc, nên đặt ví dụ này làm mốc là bỏ mốc cũ. */

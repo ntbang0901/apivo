@@ -24,7 +24,7 @@ import { Banner, EmptyState } from '@/ui/Notice';
 import { SectionTabs } from '@/ui/SectionTabs';
 import { Segmented } from '@/ui/Toggle';
 import { attempt } from '../../parts/items';
-import { useLoaded } from '../../parts/useLoaded';
+import { useLoaded, useRefreshed } from '../../parts/useLoaded';
 import { Waiting } from '../../parts/Waiting';
 import { BodyView } from './BodyView';
 import styles from './compare.module.css';
@@ -32,9 +32,9 @@ import { DifferenceList } from './DifferenceList';
 import { type Difference, differencesOf } from './differences';
 import { HeadersView } from './HeadersView';
 import { RulesPopover } from './RulesPopover';
-import { changeRules, NO_RULES, withIgnored } from './rules';
+import { changeRules, NO_RULES, type RulesChange, withIgnored } from './rules';
 import { SidePicker } from './SidePicker';
-import { ANY, suggestChoices, useChoices, useSide } from './sides';
+import { ANY, suggestChoices, TYPING, useChoices, useSide } from './sides';
 
 const MOST_SENDS = 30;
 
@@ -56,22 +56,26 @@ export function CompareTab({ tab }: { tab: TabData }) {
     const next = suggestChoices(id, sends, choices);
     if (!equal(next, choices)) choose(next);
   }, [id, sends, isOpen, choices, choose]);
-  const left = useSide(tab, choices.left);
-  const right = useSide(tab, choices.right);
+  const left = useSide(tab, choices.left, choices.right);
+  const right = useSide(tab, choices.right, choices.left);
   const holder = left.example ?? right.example;
   const [own, setOwn] = useMemory<CompareRules>(`compare rules ${id}`, NO_RULES);
   const rules = holder?.rules ?? own;
   const isReady = left.side !== null && right.side !== null;
   const key = isReady ? JSON.stringify([left.key, right.key, rules]) : null;
-  const { value, problem } = useLoaded(key, () =>
-    call('example.compare', {
+  const isEditing = useDocs(({ docs }) => docs[id]?.dirty ?? false);
+  const compare = async () => ({
+    answers: await call('example.compare', {
       left: left.side as CompareSide,
       right: right.side as CompareSide,
       rules,
       texts: true,
     }),
-  );
-  const change = (next: CompareRules, title = t('Đã đổi cách so')) => {
+    // Tên đi cùng kết quả, vì kết quả cũ còn hiện trong lúc so hai bên khác.
+    titles: [left.title, right.title] as [string, string],
+  });
+  const { value, problem, isSlow } = useRefreshed(key, compare, isEditing ? TYPING : 0);
+  const change = (next: RulesChange, title = t('Đã đổi cách so')) => {
     if (holder) void changeRules(holder, next, title);
     else setOwn(next);
   };
@@ -104,7 +108,7 @@ export function CompareTab({ tab }: { tab: TabData }) {
         <RulesPopover
           rules={rules}
           holder={holder?.name ?? null}
-          unread={value?.unread ?? []}
+          unread={value?.answers.unread ?? []}
           onChange={change}
         />
       </header>
@@ -115,12 +119,12 @@ export function CompareTab({ tab }: { tab: TabData }) {
       )}
       {!isReady && <NotReady id={id} hasSides={Boolean(choices.left && choices.right)} />}
       {isReady && !value && !problem && <Waiting />}
-      {value && (
+      {isReady && value && (
         <Result
-          answers={value}
-          titles={[left.title, right.title]}
+          {...value}
+          isBusy={isSlow}
           onIgnore={(place) =>
-            change(withIgnored(rules, place), t('Từ giờ bỏ qua {place}', { place }))
+            change((now) => withIgnored(now, place), t('Từ giờ bỏ qua {place}', { place }))
           }
         />
       )}
@@ -165,10 +169,12 @@ function Resend({ id, isBig = false }: { id: string; isBig?: boolean }) {
 interface ResultProps {
   answers: ComparedAnswers;
   titles: [left: string, right: string];
+  /** Đang so lại, những gì hiện ra là của lần so trước. */
+  isBusy: boolean;
   onIgnore: (place: string) => void;
 }
 
-function Result({ answers, titles: [left, right], onIgnore }: ResultProps) {
+function Result({ answers, titles: [left, right], isBusy, onIgnore }: ResultProps) {
   const [layout, setLayout] = useMemory<CompareLayout>('compare layout', 'columns', 'app');
   const [section, setSection] = useState('body');
   const [wanted, setWanted] = useState<{ name: string } | null>(null);
@@ -196,7 +202,7 @@ function Result({ answers, titles: [left, right], onIgnore }: ResultProps) {
   };
   const canStep = section === 'body' && sides !== null && bodyCount > 0;
   return (
-    <div className={styles.result}>
+    <div className={styles.result} aria-busy={isBusy}>
       <aside className={styles.side}>
         <Verdict answers={answers} />
         {masked && (

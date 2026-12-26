@@ -11,6 +11,8 @@ import { showStatus } from '../reasons';
 import { shownExample, useShown } from '../show';
 
 export const COMPARE = 'compare';
+/** Đang sửa dở một ví dụ thì đợi ngừng gõ chừng này ms rồi mới so lại. */
+export const TYPING = 400;
 /** Tab so hai lần gửi của hai request khác nhau, không thuộc request nào. */
 export const ANY = 'history';
 
@@ -85,7 +87,8 @@ export interface Loadable {
   example: ExampleDoc | null;
 }
 
-export function useSide(tab: TabData, choice: Choice | null): Loadable {
+/** `other` là bên kia, để hai lần gửi sát nhau không mang cùng một tên. */
+export function useSide(tab: TabData, choice: Choice | null, other: Choice | null): Loadable {
   const example = useExample(choice?.type === 'example' ? choice.id : '')?.example ?? null;
   const report = useSends(({ reports }) => reports[tab.id]);
   const isPreview = useShown(tab.id) !== null;
@@ -108,7 +111,10 @@ export function useSide(tab: TabData, choice: Choice | null): Loadable {
     const { id } = choice.sent;
     return {
       side: { type: 'history', id },
-      title: sentTitle(choice.sent, now, tab.id === ANY),
+      title: sentTitle(choice.sent, now, {
+        isNamed: tab.id === ANY,
+        among: other?.type === 'sent' ? [other.sent] : [],
+      }),
       key: `sent ${id}`,
       example: null,
     };
@@ -119,8 +125,18 @@ export function useSide(tab: TabData, choice: Choice | null): Loadable {
   return { side: { type: 'report', id, response }, title, key: `report ${id}`, example: null };
 }
 
-export function sentTitle({ at, status, name }: Sent, now: number, isNamed: boolean): string {
-  const when = t('Gửi lúc {moment}', { moment: momentOf(at, now, secondOf(at)) });
+interface Naming {
+  /** Kèm tên request, khi các lần gửi không cùng một request. */
+  isNamed: boolean;
+  /** Những lần gửi được kể ra cùng chỗ. */
+  among: Sent[];
+}
+
+export function sentTitle(sent: Sent, now: number, { isNamed, among }: Naming): string {
+  const { id, at, status, name } = sent;
+  const second = (time: number) => Math.floor(time / 1000);
+  const hasTwin = among.some((one) => one.id !== id && second(one.at) === second(at));
+  const when = t('Gửi lúc {moment}', { moment: momentOf(at, now, secondOf(at, hasTwin)) });
   const parts = [isNamed && name, when, status !== null && showStatus({ status, reason: '' })];
   return parts.filter(Boolean).join(' · ');
 }

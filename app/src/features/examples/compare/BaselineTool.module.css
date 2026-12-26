@@ -12,6 +12,17 @@
   color: var(--text-2);
 }
 
+.busy {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  height: var(--control-sm);
+  padding: 0 8px;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+
 .number {
   display: none;
 }

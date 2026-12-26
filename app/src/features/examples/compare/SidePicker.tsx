@@ -34,6 +34,7 @@ export function SidePicker({ tab, label, title, choice, choices, sends, onChange
   const sent = [...new Map(listed.map((one) => [one.id, one])).values()].toSorted(
     (a, b) => b.at - a.at,
   );
+  const naming = { isNamed: tab.id === ANY, among: sent };
   const options = new Map<string, Choice>();
   const option = (one: Choice, text: string) => {
     options.set(choiceKey(one), one);
@@ -54,7 +55,7 @@ export function SidePicker({ tab, label, title, choice, choices, sends, onChange
       label: t('Các lần gửi'),
       options: sent
         .filter((one) => !hasReport || one.id !== report?.history || chosen.includes(one))
-        .map((one) => option({ type: 'sent', sent: one }, sentTitle(one, now, tab.id === ANY))),
+        .map((one) => option({ type: 'sent', sent: one }, sentTitle(one, now, naming))),
     },
   ].filter((group) => group.options.length > 0);
   return (

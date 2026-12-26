@@ -7,7 +7,7 @@ import { Popover } from '@/ui/Popover';
 import { TextField } from '@/ui/TextField';
 import { Checkbox } from '@/ui/Toggle';
 import styles from './compare.module.css';
-import { withIgnored, withoutIgnored } from './rules';
+import { type RulesChange, withIgnored, withoutIgnored } from './rules';
 
 interface Props {
   rules: CompareRules;
@@ -15,7 +15,7 @@ interface Props {
   holder: string | null;
   /** Những dòng bỏ qua không hiểu được. */
   unread: string[];
-  onChange: (rules: CompareRules) => void;
+  onChange: (change: RulesChange) => void;
 }
 
 /** Cách so: chỗ nào bỏ qua, và thứ tự có tính hay không. */
@@ -34,14 +34,14 @@ export function RulesPopover({ rules, holder, unread, onChange }: Props) {
         <Checkbox
           label={t('Mảng đổi thứ tự vẫn là giống nhau')}
           checked={rules.anyOrder}
-          onChange={(anyOrder) => onChange({ ...rules, anyOrder })}
+          onChange={(anyOrder) => onChange((now) => ({ ...now, anyOrder }))}
         />
         <Checkbox
           label={t('Khóa đổi thứ tự cũng là khác nhau')}
           checked={rules.keyOrder}
-          onChange={(keyOrder) => onChange({ ...rules, keyOrder })}
+          onChange={(keyOrder) => onChange((now) => ({ ...now, keyOrder }))}
         />
-        <Key value={rules.key} onChange={(key) => onChange({ ...rules, key })} />
+        <Key value={rules.key} onChange={(key) => onChange((now) => ({ ...now, key }))} />
         <Ignored rules={rules} unread={unread} onChange={onChange} />
         <p className={styles.note}>
           {holder
@@ -64,7 +64,7 @@ function Key({ value, onChange }: { value: string; onChange: (key: string) => vo
   return (
     <TextField
       label={t('Ghép phần tử của mảng theo trường')}
-      hint={t('Ví dụ id. Trống thì ghép theo độ giống nhau.')}
+      hint={t('Chẳng hạn id. Để trống thì ghép theo độ giống nhau.')}
       size="sm"
       mono
       value={text ?? value}
@@ -82,7 +82,7 @@ function Ignored({ rules, unread, onChange }: Omit<Props, 'holder'>) {
   const add = (event: FormEvent) => {
     event.preventDefault();
     if (!text.trim()) return;
-    onChange(withIgnored(rules, text.trim()));
+    onChange((now) => withIgnored(now, text.trim()));
     setText('');
   };
   return (
@@ -97,7 +97,7 @@ function Ignored({ rules, unread, onChange }: Omit<Props, 'holder'>) {
               label={t('Thôi bỏ qua {place}', { place })}
               icon={X}
               size="sm"
-              onClick={() => onChange(withoutIgnored(rules, place))}
+              onClick={() => onChange((now) => withoutIgnored(now, place))}
             />
           </li>
         ))}

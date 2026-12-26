@@ -29,6 +29,11 @@
   flex: 1;
   grid-template-columns: minmax(220px, 300px) minmax(0, 1fr);
   min-height: 0;
+  transition: opacity var(--quick);
+}
+
+.result[aria-busy='true'] {
+  opacity: 0.45;
 }
 
 .side {
