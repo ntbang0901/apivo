@@ -1,3 +1,4 @@
+import clsx from 'clsx';
 import { Cookie, Copy } from 'lucide-react';
 import { formatDate, t } from '@/i18n';
 import { useSends } from '@/state/send';
@@ -46,17 +47,19 @@ export function CookiesSection({ id }: { id: string }) {
           {cookies.map((cookie, index) => (
             <tr key={index}>
               <td className="mono">
-                {cookie.name}
-                {cookie.refused && (
-                  <div className={styles.refused}>
-                    {cookie.isUnsure
-                      ? t('Có cookie cùng tên không được nhận: {why}', { why: cookie.refused })
-                      : t('Không được nhận: {why}', { why: cookie.refused })}
-                  </div>
-                )}
+                <div className={styles.long}>
+                  <LongText text={cookie.name} />
+                  {cookie.refused && (
+                    <div className={styles.refused}>
+                      {cookie.isUnsure
+                        ? t('Có cookie cùng tên không được nhận: {why}', { why: cookie.refused })
+                        : t('Không được nhận: {why}', { why: cookie.refused })}
+                    </div>
+                  )}
+                </div>
               </td>
               <td className="mono">
-                <div className={styles.cookie}>
+                <div className={clsx(styles.long, styles.cookie)}>
                   <span>
                     <LongText text={cookie.value} />
                   </span>
@@ -71,7 +74,9 @@ export function CookiesSection({ id }: { id: string }) {
                 </div>
               </td>
               <td>{cookie.domain}</td>
-              <td>{cookie.path}</td>
+              <td>
+                <LongText text={cookie.path} limit={60} />
+              </td>
               <td>{expiry(cookie.expiresAt)}</td>
               <td>{yes(cookie.httpOnly)}</td>
               <td>{yes(cookie.secure)}</td>

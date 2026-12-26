@@ -24,11 +24,18 @@
 }
 
 .table td {
-  max-width: 320px;
   padding: 5px 8px;
   border-bottom: 1px solid var(--border);
-  overflow-wrap: anywhere;
   vertical-align: top;
+  white-space: nowrap;
+}
+
+/* Hẹp quá thì bảng cuộn ngang, chứ giá trị không vỡ thành từng chữ cái. */
+.table .long {
+  min-width: 140px;
+  max-width: 420px;
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 
 .table tr:hover td {
@@ -66,6 +73,7 @@
 }
 
 .cookie {
+  min-width: 220px;
   display: flex;
   align-items: flex-start;
   gap: 4px;
