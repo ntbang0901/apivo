@@ -2987,6 +2987,20 @@ label: string, confidence: ScanConfidence, masked: string,
  */
 field: string, };
 
+export type ScanHistory = { 
+/**
+ * Số workspace nằm trong Git đã xem.
+ */
+workspaces: number, 
+/**
+ * Số giá trị khác nhau thấy trong lịch sử.
+ */
+found: number, 
+/**
+ * Những workspace không xem được, kèm lý do.
+ */
+failed: Array<string>, stopped: boolean, };
+
 /**
  * Một phần tử cần xét.
  */
@@ -4483,6 +4497,7 @@ export interface Api {
   'run.stop': { params: StopRun; result: boolean };
   'scan.check': { params: CheckParams; result: ScanCheck };
   'scan.commit': { params: ScanCommitParams; result: ScanCommit };
+  'scan.history': { params: RunParams; result: ScanHistory };
   'scan.ignore': { params: IgnoreParams; result: null };
   'scan.list': { params: Nothing; result: ScanReport };
   'scan.mark': { params: MarkParams; result: null };

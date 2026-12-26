@@ -202,9 +202,17 @@ fn scan_items(
 #[ts(optional_fields)]
 pub(super) struct RunParams {
     /// Để dừng bằng `scan.stop` và nhận ra tin báo tiến độ.
-    job: String,
+    pub(super) job: String,
     /// Thư mục những workspace cần quét. Thiếu là mọi workspace trên máy.
-    roots: Option<Vec<String>>,
+    pub(super) roots: Option<Vec<String>>,
+}
+
+/// Những thư mục được chỉ, hoặc mọi workspace trên máy.
+pub(super) fn roots_of(ctx: &Ctx, chosen: Option<&Vec<String>>) -> Result<Vec<String>, ApiError> {
+    Ok(match chosen {
+        Some(roots) => roots.clone(),
+        None => machine(ctx)?.into_iter().map(|row| row.path).collect(),
+    })
 }
 
 #[derive(Default, Serialize, TS)]
@@ -237,10 +245,7 @@ async fn run_until(
     params: &RunParams,
     stopped: &std::sync::atomic::AtomicBool,
 ) -> Result<ScanSummary, ApiError> {
-    let roots = match &params.roots {
-        Some(roots) => roots.clone(),
-        None => machine(ctx)?.into_iter().map(|row| row.path).collect(),
-    };
+    let roots = roots_of(ctx, params.roots.as_ref())?;
     let mut summary = ScanSummary::default();
     let mut opened = vec![];
     let mut known = vec![];

@@ -85,3 +85,16 @@ fn a_committed_or_handled_value_is_kept_after_it_leaves_the_files() {
     db.erase_workspace("một").unwrap();
     assert!(db.scan_runs().unwrap().is_empty());
 }
+
+#[test]
+fn finding_it_in_the_history_does_not_undo_what_was_done_about_it() {
+    let (_dir, db) = database();
+    db.record_scan("một", 1, &[seen("a", "x")]).unwrap();
+    db.store_scan_values("một", &["a".into()], &[]).unwrap();
+    db.mark_scan_committed(&seen("a", "x")).unwrap();
+    let values = db.scan_values().unwrap();
+    assert_eq!(
+        (values[0].status.as_str(), values[0].committed),
+        ("stored", true)
+    );
+}

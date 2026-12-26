@@ -718,3 +718,35 @@ async fn export_points_at_leaks_and_stops_when_the_workspace_blocks_them() {
     bench.call("export.write", params).await;
     assert!(path.exists());
 }
+
+#[tokio::test]
+async fn keys_that_were_ever_committed_are_found_in_the_history() {
+    let kit = crate::git::Kit::new().await;
+    let (collection, _) = kit.committed().await;
+    let id = kit.bench.add(Some(&collection), with_key("Sách")).await;
+    kit.commit("Thêm khóa").await;
+    let mut clean = with_key("Sách");
+    clean["headers"] = json!([]);
+    kit.bench
+        .call("item.save", json!({ "id": id, "doc": clean }))
+        .await;
+    kit.commit("Bỏ khóa").await;
+
+    run_scan(&kit.bench).await;
+    assert_eq!(values(&kit.bench).await, Vec::<Value>::new());
+    let done = kit.bench.call("scan.history", json!({ "job": "h" })).await;
+    assert_eq!(
+        (&done["workspaces"], &done["found"]),
+        (&json!(1), &json!(1))
+    );
+    let found = values(&kit.bench).await;
+    assert_eq!(
+        (
+            &found[0]["committed"],
+            &found[0]["status"],
+            &found[0]["places"]
+        ),
+        (&json!(true), &json!("new"), &json!(0))
+    );
+    assert!(!holds(&app_data(&kit.bench), &key()));
+}

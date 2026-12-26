@@ -241,14 +241,21 @@ impl Db {
 
     /// Giá trị này từng được commit.
     pub fn mark_scan_committed(&self, seen: &ScanSeen) -> Result<(), DbError> {
-        let mut connection = self.lock();
-        let change = connection.transaction()?;
-        upsert_value(&change, seen, now())?;
-        change.execute(
-            "UPDATE scan_value SET committed = 1 WHERE key = ?1",
-            [&seen.value],
+        self.lock().execute(
+            "INSERT INTO scan_value
+             (key, status, rule, label, confidence, masked, committed, first_seen, last_seen)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, 1, ?7, ?7)
+             ON CONFLICT (key) DO UPDATE SET committed = 1",
+            params![
+                seen.value,
+                NEW,
+                seen.rule,
+                seen.label,
+                seen.confidence,
+                seen.masked,
+                now()
+            ],
         )?;
-        change.commit()?;
         Ok(())
     }
 }

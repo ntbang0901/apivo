@@ -11,7 +11,10 @@ const KEY = `ghp_${'q7Rm2Kx9Tb4Wn8Lp3Vd6Hs1Fz5Ja0Ec7Ug2X'}`;
 
 async function everyFile(folder: string): Promise<string> {
   const entries = await readdir(folder, { withFileTypes: true, recursive: true });
-  const files = entries.filter((one) => one.isFile() && !one.parentPath.includes('.git'));
+  // File tạm của lần đang ghi có thể biến mất trước khi kịp đọc.
+  const files = entries.filter(
+    (one) => one.isFile() && !one.parentPath.includes('.git') && !one.name.endsWith('.tmp'),
+  );
   const texts = files.map((one) => readFile(join(one.parentPath, one.name), 'utf8'));
   return (await Promise.all(texts)).join('\n');
 }
@@ -226,4 +229,44 @@ test('mục sắp commit còn khóa thì khung Git nói trước, cất xong com
   await expect(page.getByText('Không có gì thay đổi')).toBeVisible();
   expect(git('log', '-p', '--all')).toContain('{{github_pat}}');
   expect(git('log', '-p', '--all')).not.toContain(KEY);
+});
+
+test('khóa đã từng commit thì phải thu hồi, dù file hiện giờ đã sạch', async ({
+  openApp,
+  workspace,
+  bridge,
+}) => {
+  const home = join(bridge.folder, 'nha');
+  await mkdir(home, { recursive: true });
+  const config = join(home, '.gitconfig');
+  await writeFile(config, '[user]\n\tname = Người Thử\n\temail = thu@example.test\n');
+  const git = (...args: string[]) =>
+    execFileSync('git', args, {
+      cwd: workspace.path,
+      env: { ...process.env, HOME: home, GIT_CONFIG_GLOBAL: config, GIT_CONFIG_NOSYSTEM: '1' },
+    });
+  git('init', '-q');
+  const books = await workspace.add({ kind: 'collection', ...blankCollection('Đơn hàng') });
+  const request = blankRequest({ name: 'Đơn cũ', url: 'https://api.vidu.vn/don' });
+  const headers = [
+    { name: 'Authorization', value: `token ${KEY}`, description: '', enabled: true },
+  ];
+  const id = await workspace.add({ kind: 'request', ...request, headers }, { parent: books });
+  git('add', '-A');
+  git('commit', '-qm', 'có khóa');
+  await workspace.call('item.save', { id, doc: { kind: 'request', ...request } });
+  git('add', '-A');
+  git('commit', '-qm', 'bỏ khóa');
+
+  const page = await openApp();
+  await page.keyboard.press('Meta+k');
+  await page.keyboard.type('Mở trang bí mật bị lộ');
+  await page.keyboard.press('Enter');
+  await page.getByRole('button', { name: 'Tìm trong lịch sử Git' }).click();
+  await expect(page.getByText('Thấy 1 giá trị từng được commit')).toBeVisible();
+  const row = page.getByRole('list', { name: 'Bí mật bị lộ' }).getByRole('listitem');
+  await expect(row).toContainText('phải thu hồi khóa');
+  await expect(row).toContainText('Không còn nằm trong file nào');
+  await expect(row.getByRole('button', { name: 'Trang quản lý khóa' })).toBeVisible();
+  expect(await appData(join(bridge.folder, 'data'))).not.toContain(KEY);
 });

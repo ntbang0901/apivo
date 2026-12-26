@@ -1,4 +1,4 @@
-import { ScanSearch, ShieldAlert, ShieldCheck, Square, X } from 'lucide-react';
+import { History, ScanSearch, ShieldAlert, ShieldCheck, Square, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { ScanMode, ScanReport, ScanValue } from '@/engine/api';
 import { call } from '@/engine/client';
@@ -20,7 +20,7 @@ import { keepValues } from './handle';
 import { managePatterns } from './PatternsDialog';
 import { type Filter, needsAction, shownValues } from './rows';
 import styles from './ScanTab.module.css';
-import { readReport, runScan, stopScan, useScanPage } from './state';
+import { readReport, runScan, searchHistory, stopScan, useScanPage } from './state';
 import { actionsFor, ValueRow } from './ValueRow';
 
 export function ScanLabel() {
@@ -91,11 +91,17 @@ function ModeSelect() {
 function RunBar() {
   const job = useScanPage((page) => page.job);
   const progress = useScanPage((page) => page.progress);
+  const isHistory = useScanPage((page) => page.isHistory);
   if (!job) {
     return (
-      <Button size="sm" variant="primary" icon={ScanSearch} onClick={() => void runScan()}>
-        {t('Quét mọi workspace')}
-      </Button>
+      <>
+        <Button size="sm" variant="primary" icon={ScanSearch} onClick={() => void runScan()}>
+          {t('Quét mọi workspace')}
+        </Button>
+        <Button size="sm" icon={History} onClick={() => void searchHistory()}>
+          {t('Tìm trong lịch sử Git')}
+        </Button>
+      </>
     );
   }
   return (
@@ -105,13 +111,19 @@ function RunBar() {
       </Button>
       <span className={styles.running} role="status">
         <Spinner size={13} />
-        {progress
-          ? t('Đang quét {name} ({done}/{total})', {
-              name: progress.workspace,
-              done: progress.done + 1,
-              total: progress.total,
-            })
-          : t('Đang quét…')}
+        {!progress
+          ? t('Đang quét…')
+          : isHistory
+            ? t('Đang xem lịch sử {name}: {done}/{total} bản', {
+                name: progress.workspace,
+                done: progress.done,
+                total: progress.total,
+              })
+            : t('Đang quét {name} ({done}/{total})', {
+                name: progress.workspace,
+                done: progress.done + 1,
+                total: progress.total,
+              })}
       </span>
     </>
   );

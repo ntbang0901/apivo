@@ -10,6 +10,8 @@ interface Page {
   problem: string | null;
   /** Lần quét đang chạy. */
   job: string | null;
+  /** Đang xem lịch sử Git chứ không phải file. */
+  isHistory: boolean;
   progress: { done: number; total: number; workspace: string } | null;
   /** Những workspace lần quét vừa rồi không mở được. */
   failed: string[];
@@ -21,6 +23,7 @@ export const useScanPage = create<Page>(() => ({
   report: null,
   problem: null,
   job: null,
+  isHistory: false,
   progress: null,
   failed: [],
   places: {},
@@ -49,14 +52,13 @@ export async function readReport(): Promise<void> {
   }
 }
 
-export async function runScan(): Promise<void> {
+/** Mỗi lúc một việc quét. */
+async function running(isHistory: boolean, work: (job: string) => Promise<void>): Promise<void> {
   if (useScanPage.getState().job) return;
   const job = crypto.randomUUID();
-  useScanPage.setState({ job, progress: null, failed: [] });
+  useScanPage.setState({ job, isHistory, progress: null, failed: [] });
   try {
-    const summary = await call('scan.run', { job });
-    useScanPage.setState({ failed: summary.failed });
-    if (summary.stopped) toast(t('Đã dừng quét. Những workspace chưa tới vẫn giữ kết quả cũ.'));
+    await work(job);
   } catch (error) {
     toastError(t('Chưa quét được'), error);
   } finally {
@@ -64,6 +66,24 @@ export async function runScan(): Promise<void> {
   }
   await readReport();
 }
+
+export const runScan = (): Promise<void> =>
+  running(false, async (job) => {
+    const summary = await call('scan.run', { job });
+    useScanPage.setState({ failed: summary.failed });
+    if (summary.stopped) toast(t('Đã dừng quét. Những workspace chưa tới vẫn giữ kết quả cũ.'));
+  });
+
+export const searchHistory = (): Promise<void> =>
+  running(true, async (job) => {
+    const { workspaces, found, failed, stopped } = await call('scan.history', { job });
+    useScanPage.setState({ failed });
+    if (stopped) toast(t('Đã dừng giữa chừng, lịch sử chưa xem hết'), { kind: 'warn' });
+    else if (!workspaces && !failed.length) toast(t('Chưa workspace nào nằm trong Git'));
+    else if (found) {
+      toast(t('Thấy {count} giá trị từng được commit', { count: found }), { kind: 'warn' });
+    } else toast(t('Không thấy giá trị nào trong lịch sử Git'), { kind: 'ok' });
+  });
 
 export async function stopScan(): Promise<void> {
   const { job } = useScanPage.getState();

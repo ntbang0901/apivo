@@ -59,6 +59,7 @@ function open(report: { now: ScanReport }) {
     'scan.places': () => [place('w', 'r'), place('k', 's')],
     'scan.run': () => ({ workspaces: 2, items: 5, places: 2, failed: ['/x: mất'], stopped: false }),
     'scan.mark': () => null,
+    'scan.history': () => ({ workspaces: 2, found: 1, failed: [], stopped: false }),
     'scan.move': () => ({
       moved: [{ name: 'github_pat', places: 1 }],
       items: [],
@@ -135,4 +136,13 @@ test('giá trị đã commit nói phải thu hồi, chọn nhiều dòng thì đ
   expect(engine.paramsOf('scan.mark')).toEqual([
     { keys: ['b', 'a'], status: 'revoked', reason: '' },
   ]);
+});
+
+test('tìm trong lịch sử Git thì nói thấy bao nhiêu giá trị từng được commit', async () => {
+  const report = { now: { values: [], workspaces: workspaces(1) } as ScanReport };
+  const engine = open(report);
+  await userEvent.click(await screen.findByRole('button', { name: 'Tìm trong lịch sử Git' }));
+  report.now = { values: [value({ committed: true, places: 0 })], workspaces: workspaces(1) };
+  expect(await screen.findByText('Thấy 1 giá trị từng được commit')).toBeInTheDocument();
+  expect(engine.paramsOf('scan.history')).toHaveLength(1);
 });

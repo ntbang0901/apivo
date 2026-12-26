@@ -63,6 +63,14 @@ export const english: Dictionary = {
   'Đã dừng quét. Những workspace chưa tới vẫn giữ kết quả cũ.':
     'Scan stopped. Workspaces not reached keep their earlier results.',
   'Chưa quét được': "Couldn't scan",
+  'Tìm trong lịch sử Git': 'Search Git history',
+  'Đang xem lịch sử {name}: {done}/{total} bản':
+    'Reading history of {name}: {done}/{total} versions',
+  'Đã dừng giữa chừng, lịch sử chưa xem hết': 'Stopped before the whole history was read',
+  'Chưa workspace nào nằm trong Git': 'No workspace is in Git',
+  'Thấy {count} giá trị từng được commit':
+    'Found {count} {count:value|values} that had been committed',
+  'Không thấy giá trị nào trong lịch sử Git': 'No secrets found in Git history',
   'Chưa dừng quét được': "Couldn't stop the scan",
   '{count} chỗ nằm trong file đang hỏng, hãy sửa tay':
     '{count} {count:place is|places are} in broken files, edit by hand',
