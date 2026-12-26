@@ -6,11 +6,13 @@
 mod bundle;
 mod curl;
 mod dotenv;
+mod foreign;
 mod format;
 mod option;
 mod own;
 mod own_syntax;
 mod postman;
+mod script;
 pub mod snippet;
 #[cfg(test)]
 mod testing;

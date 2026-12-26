@@ -1,0 +1,265 @@
+use std::ops::Range;
+
+use super::{
+    Dialect, Translated, lexer,
+    scope::Code,
+    tables::{HELPERS, To},
+};
+use crate::foreign;
+
+pub(super) fn rewrite(source: &str, dialect: Dialect) -> Translated {
+    let code = Code::new(source, lexer::tokens(source));
+    let mut writer = Writer {
+        declared: code.declared(),
+        code,
+        dialect,
+        left: vec![],
+    };
+    let body = writer.render(0..writer.code.tokens.len(), 0..source.len());
+    let mut out = String::new();
+    for (name, helper) in HELPERS {
+        // Script đã có tên này thì đó là của người dùng.
+        if body.contains(&format!("{name}(")) && !source.contains(name) {
+            out.push_str(helper);
+            out.push('\n');
+        }
+    }
+    out.push_str(&body);
+    Translated {
+        code: out,
+        left: writer.left,
+    }
+}
+
+struct Writer<'a> {
+    code: Code<'a>,
+    declared: Vec<(&'a str, Range<usize>)>,
+    dialect: Dialect,
+    left: Vec<(usize, String)>,
+}
+
+/// Một chỗ cần thay: chữ mới, và mảnh đầu tiên sau phần bị thay.
+struct Change {
+    text: String,
+    next: usize,
+}
+
+impl<'a> Writer<'a> {
+    /// Chữ của đoạn `bytes`, với mọi tên trong các mảnh `tokens` đã đổi.
+    fn render(&mut self, tokens: Range<usize>, bytes: Range<usize>) -> String {
+        let mut out = String::new();
+        let mut cursor = bytes.start;
+        let mut at = tokens.start;
+        while at < tokens.end {
+            match self.change(at) {
+                Some(change) => {
+                    out.push_str(&self.code.source[cursor..self.code.tokens[at].at.start]);
+                    out.push_str(&change.text);
+                    // Thiếu ngoặc đóng thì phần bị thay chạy tới hết script.
+                    at = change.next.min(self.code.tokens.len());
+                    cursor = self.code.tokens[at - 1].at.end;
+                }
+                None => at += 1,
+            }
+        }
+        out.push_str(&self.code.source[cursor..bytes.end.max(cursor)]);
+        out
+    }
+
+    fn change(&mut self, at: usize) -> Option<Change> {
+        if !self.code.is_name(at) {
+            return None;
+        }
+        let is_member = at > 0 && matches!(self.code.text(at - 1), "." | "?.");
+        let root = self.code.text(at);
+        if !is_member && self.is_declared(root, at) {
+            return None;
+        }
+        let rule = self
+            .dialect
+            .rules()
+            .iter()
+            .filter_map(|(from, to)| Some((self.matches(from, at, is_member)?, *to)))
+            // Đường dẫn dài nhất thắng: `insomnia.baseEnvironment` trước `insomnia`.
+            .max_by_key(|(end, _)| *end);
+        let Some((end, to)) = rule else {
+            if !is_member && self.dialect.roots().contains(&root) {
+                self.leave(at);
+            }
+            return None;
+        };
+        self.apply(at, end, to)
+    }
+
+    /// Mảnh đứng sau đường dẫn `from` khi nó bắt đầu ở `at`.
+    fn matches(&self, from: &str, at: usize, is_member: bool) -> Option<usize> {
+        let (path, is_call) = match from.strip_suffix('(') {
+            Some(path) => (path, true),
+            None => (from, false),
+        };
+        let (path, wants_member) = match path.strip_prefix('.') {
+            Some(path) => (path, true),
+            None => (path, false),
+        };
+        if wants_member != is_member {
+            return None;
+        }
+        let mut next = at;
+        for (index, part) in path.split('.').enumerate() {
+            if index > 0 {
+                if !matches!(self.code.text(next), "." | "?.") {
+                    return None;
+                }
+                next += 1;
+            }
+            if self.code.text(next) != part {
+                return None;
+            }
+            next += 1;
+        }
+        if is_call {
+            let is_definition = matches!(self.code.text(at.wrapping_sub(1)), "{" | ",")
+                && self.code.text(self.code.pair(next) + 1) == "{";
+            if self.code.text(next) != "(" || is_definition {
+                return None;
+            }
+        }
+        Some(next)
+    }
+
+    fn apply(&mut self, at: usize, end: usize, to: To) -> Option<Change> {
+        let is_assigned = matches!(self.code.text(end), "=" | "+=" | "++");
+        let is_call = self.code.text(end) == "(";
+        let done = |text: &str, next: usize| {
+            Some(Change {
+                text: text.to_owned(),
+                next,
+            })
+        };
+        match to {
+            To::Name(name) => done(name, end),
+            To::Missing => {
+                self.leave(at);
+                None
+            }
+            // `req.url = x` mà đổi thành lời gọi thì script hỏng cú pháp.
+            _ if is_assigned => {
+                self.leave(at);
+                None
+            }
+            To::Call(template) => {
+                let (args, next) = self.arguments(end, is_call);
+                let text = self.fill(template, &args);
+                done(&text, next)
+            }
+            To::Scoped(scopes, otherwise) => {
+                let (args, next) = self.arguments(end, is_call);
+                let last = args.get(2).map(|arg| arg.trim_matches(['\'', '"', '`']));
+                let scope = scopes.iter().find(|(scope, _)| Some(*scope) == last);
+                let name = scope.map_or(otherwise, |(_, name)| name);
+                let kept = &args[..args.len().min(2)];
+                done(&format!("{name}({})", kept.join(", ")), next)
+            }
+            To::Keyed { whole, keyed } => {
+                let next = self.code.text(end);
+                if next == "[" {
+                    let close = self.code.pair(end);
+                    let inside = self.inside(end + 1..close);
+                    return done(&self.fill(keyed, &[inside]), close + 1);
+                }
+                if matches!(next, "." | "?.")
+                    && self.code.is_name(end + 1)
+                    && self.code.text(end + 2) != "("
+                {
+                    let key = format!("'{}'", self.code.text(end + 1));
+                    return done(&self.fill(keyed, &[key]), end + 2);
+                }
+                done(whole, end)
+            }
+            To::Body { member, bare } => {
+                // `res.getBody()` thì hai dấu ngoặc là của lời gọi.
+                let next = match is_call && self.code.pair(end) == end + 1 {
+                    true => end + 2,
+                    false => end,
+                };
+                let reads_on = matches!(self.code.text(next), "." | "?." | "[");
+                done(if reads_on { member } else { bare }, next)
+            }
+        }
+    }
+
+    /// Tham số đã dịch của lời gọi mở ở `open`, và mảnh đứng sau dấu đóng.
+    fn arguments(&mut self, open: usize, is_call: bool) -> (Vec<String>, usize) {
+        if !is_call {
+            return (vec![], open);
+        }
+        let close = self.code.pair(open).min(self.code.tokens.len());
+        let mut args = vec![];
+        let mut start = open + 1;
+        let mut at = start;
+        while at < close {
+            match self.code.text(at) {
+                "(" | "[" | "{" => at = self.code.pair(at).min(close),
+                "," => {
+                    args.push(self.inside(start..at));
+                    start = at + 1;
+                }
+                _ => {}
+            }
+            at += 1;
+        }
+        if start < close {
+            args.push(self.inside(start..close));
+        }
+        (args, (close + 1).min(self.code.tokens.len()))
+    }
+
+    /// Chữ đã dịch của một dãy mảnh.
+    fn inside(&mut self, tokens: Range<usize>) -> String {
+        if tokens.is_empty() {
+            return String::new();
+        }
+        let bytes =
+            self.code.tokens[tokens.start].at.start..self.code.tokens[tokens.end - 1].at.end;
+        self.render(tokens, bytes)
+    }
+
+    fn fill(&self, template: &str, args: &[String]) -> String {
+        let angle = |arg: &str| {
+            foreign::rewrite(arg, "<<", ">>", &mut |name| Some(format!("{{{{{name}}}}}")))
+        };
+        let mut text = template.replace("$*", &args.join(", "));
+        // Thay từ số lớn để `$1` không nuốt mất chữ của tham số khác.
+        for number in (1..=3).rev() {
+            let arg = args.get(number - 1).map_or("undefined", String::as_str);
+            text = text.replace(&format!("$<{number}"), &angle(arg));
+            text = text.replace(&format!("${number}"), arg);
+        }
+        text
+    }
+
+    fn is_declared(&self, name: &str, at: usize) -> bool {
+        self.declared
+            .iter()
+            .any(|(known, scope)| *known == name && scope.contains(&at))
+    }
+
+    /// Ghi một tên của app cũ còn sót, cùng đường dẫn đọc được của nó.
+    fn leave(&mut self, at: usize) {
+        if !matches!(self.code.text(at + 1), "." | "?." | "(" | "[") {
+            return;
+        }
+        let mut name = self.code.text(at).to_owned();
+        let mut next = at + 1;
+        while matches!(self.code.text(next), "." | "?.") && self.code.is_name(next + 1) {
+            name.push('.');
+            name.push_str(self.code.text(next + 1));
+            next += 2;
+        }
+        let start = self.code.tokens[at].at.start;
+        let line = self.code.source[..start].matches('\n').count() + 1;
+        if !self.left.contains(&(line, name.clone())) {
+            self.left.push((line, name));
+        }
+    }
+}
