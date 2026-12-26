@@ -142,6 +142,15 @@ fn encode_spaces(url: &str) -> String {
     encoded + &rest.replace(' ', "%20")
 }
 
+/// Ô `name` của kiểu xác thực `kind` có được `authorize` ghi ra không.
+pub(super) fn writes(kind: &str, name: &str) -> bool {
+    match kind {
+        "bearer" | "basic" | "digest" | "apikey" | "awsv4" => true,
+        "oauth2" => name == "accessToken",
+        _ => false,
+    }
+}
+
 fn authorize(auth: &Auth, headers: &mut Vec<(String, String)>, url: &mut String) {
     let text = |name: &str| one_line(&auth.text(name).unwrap_or_default());
     let value = match auth.kind.as_str() {

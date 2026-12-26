@@ -3,7 +3,7 @@
 
 use std::collections::HashSet;
 
-use s1post_exchange::looks_secret;
+use s1post_exchange::{looks_secret, write::Writer};
 use s1post_runner::Redactor;
 use s1post_store::{AuthDoc, BodyDoc, Doc, Field, RequestDoc, Scripts, VariableDoc};
 use serde::Serialize;
@@ -24,7 +24,7 @@ pub(crate) struct PlainSecret {
     what: String,
 }
 
-pub(super) fn find(gathered: &Gathered, known: &Redactor) -> Vec<PlainSecret> {
+pub(super) fn find(gathered: &Gathered, known: &Redactor, writer: &dyn Writer) -> Vec<PlainSecret> {
     let export = &gathered.export;
     let mut finder = Finder {
         gathered,
@@ -36,7 +36,11 @@ pub(super) fn find(gathered: &Gathered, known: &Redactor) -> Vec<PlainSecret> {
     for tree in &export.collections {
         tree.visit(&mut |one| {
             finder.item = gathered.original(&one.id).to_owned();
+            let before = finder.found.len();
             finder.doc(&one.doc);
+            let found = finder.found.split_off(before).into_iter();
+            let kept = found.filter(|secret| writer.holds(&one.doc, &secret.pointer));
+            finder.found.extend(kept);
         });
     }
     for environment in &export.environments {

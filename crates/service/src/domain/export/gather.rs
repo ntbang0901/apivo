@@ -5,7 +5,8 @@ mod values;
 
 use std::{collections::HashMap, sync::Arc};
 
-use s1post_exchange::write::{Export, Omission};
+use s1post_exchange::write::{Export, Omission, Writer};
+use s1post_runner::Redactor;
 use s1post_store::{Doc, GLOBALS};
 
 use super::{Selection, plain, plain::PlainSecret};
@@ -39,7 +40,11 @@ impl Gathered {
     }
 }
 
-pub(super) async fn gather(ctx: &Ctx, selection: Selection) -> Result<Gathered, ApiError> {
+pub(super) async fn gather(
+    ctx: &Ctx,
+    selection: Selection,
+    writer: &'static dyn Writer,
+) -> Result<Gathered, ApiError> {
     let items = selection.items.clone();
     let drafts = ctx.db().drafts(&ctx.space()?.id)?;
     let picked = ctx
@@ -47,6 +52,10 @@ pub(super) async fn gather(ctx: &Ctx, selection: Selection) -> Result<Gathered, 
         .await?;
     let secrets = selection.secrets == Some(true);
     let local = selection.local_values == Some(true);
+    // Bí mật của môi trường không được chọn vẫn có thể bị viết thẳng trong thứ đang xuất. Kho chưa mở
+    // được thì chỉ mất phần dò này, không chặn việc xuất.
+    let mut known = Redactor::new();
+    let _ = ctx.learn_every_secret(&mut known).await;
     ctx.blocking(move |ctx| {
         let Picked {
             mut export,
@@ -54,7 +63,7 @@ pub(super) async fn gather(ctx: &Ctx, selection: Selection) -> Result<Gathered, 
             paths,
             unreadable,
         } = picked;
-        let mut values = Values::new(ctx, secrets, local);
+        let mut values = Values::new(ctx, secrets, local, known);
         let mut unsaved = vec![];
         let ids = paths.keys();
         for id in ids.filter(|id| drafts.contains_key(*id)) {
@@ -87,7 +96,7 @@ pub(super) async fn gather(ctx: &Ctx, selection: Selection) -> Result<Gathered, 
             paths,
             renamed,
         };
-        gathered.plain = plain::find(&gathered, &values.known);
+        gathered.plain = plain::find(&gathered, &values.known, writer);
         Ok(gathered)
     })
     .await

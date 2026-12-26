@@ -338,6 +338,95 @@ async fn passwords_typed_straight_into_a_request_are_pointed_at_without_being_sh
     }
 }
 
+fn pointed(plan: &Value) -> Vec<(&str, &str)> {
+    let list = plan["plain"].as_array().unwrap().iter();
+    list.map(|one| {
+        let pointer = one["pointer"].as_str().unwrap();
+        (one["item"].as_str().unwrap(), pointer)
+    })
+    .collect()
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_secret_of_something_left_out_is_still_recognised_when_typed_in() {
+    let shop = shop().await;
+    // Tên header không gợi gì, chỉ giá trị cho biết đó là bí mật của môi trường không được xuất.
+    let call = shop
+        .bench
+        .add(
+            Some(&shop.folder),
+            json!({
+                "kind": "request", "name": "Gọi", "method": "GET", "url": "{{base}}/x",
+                "headers": [{ "name": "X-Ma", "value": PIN }],
+            }),
+        )
+        .await;
+    for secrets in [false, true] {
+        let selection = with(postman(&[&call]), json!({ "secrets": secrets }));
+        let plan = shop.bench.call("export.plan", selection).await;
+        assert_eq!(pointed(&plan), [(call.as_str(), "/headers/0/value")]);
+        assert!(!plan.to_string().contains(PIN));
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn only_what_goes_into_the_file_is_listed_as_typed_in() {
+    let shop = shop().await;
+    let folder = json!({
+        "kind": "folder", "name": "Kín",
+        "scripts": { "beforeRequest": format!("// {PIN}") },
+    });
+    let folder = shop.bench.add(Some(&shop.collection), folder).await;
+    let signed = shop
+        .bench
+        .add(
+            Some(&folder),
+            json!({
+                "kind": "request", "name": "Ký", "method": "GET", "url": "http://a.test/x",
+                "auth": { "type": "oauth1", "consumerSecret": "mk-ky-so" },
+                "scripts": { "afterResponse": format!("// {PIN}") },
+                "examples": [{
+                    "id": "v", "name": "Được",
+                    "response": { "status": 200, "body": "{\"password\": \"mk-vi-du\"}" },
+                }],
+            }),
+        )
+        .await;
+    let token = shop
+        .bench
+        .add(
+            Some(&folder),
+            json!({
+                "kind": "request", "name": "Vé", "method": "GET", "url": "http://a.test/y",
+                "auth": { "type": "oauth2", "accessToken": "mk-ve", "clientSecret": "mk-khach" },
+            }),
+        )
+        .await;
+
+    let plan = shop.bench.call("export.plan", postman(&[&folder])).await;
+    assert_eq!(
+        pointed(&plan),
+        [
+            (folder.as_str(), "/scripts/beforeRequest"),
+            (signed.as_str(), "/auth/consumerSecret"),
+            (signed.as_str(), "/scripts/afterResponse"),
+            (signed.as_str(), "/examples/0/response/body"),
+            (token.as_str(), "/auth/accessToken"),
+            (token.as_str(), "/auth/clientSecret"),
+        ]
+    );
+
+    let http = json!({ "items": [folder], "format": "http" });
+    let plan = shop.bench.call("export.plan", http).await;
+    assert_eq!(
+        pointed(&plan),
+        [
+            (signed.as_str(), "/scripts/afterResponse"),
+            (token.as_str(), "/auth/accessToken"),
+        ]
+    );
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn a_broken_file_and_unsaved_typing_are_reported() {
     let shop = shop().await;

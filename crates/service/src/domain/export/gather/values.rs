@@ -18,14 +18,14 @@ pub(super) struct Values<'a> {
 }
 
 impl<'a> Values<'a> {
-    pub fn new(ctx: &'a Ctx, with_secrets: bool, with_local: bool) -> Self {
+    pub fn new(ctx: &'a Ctx, with_secrets: bool, with_local: bool, known: Redactor) -> Self {
         Self {
             ctx,
             with_secrets,
             with_local,
             secrets: vec![],
             local_values: 0,
-            known: Redactor::new(),
+            known,
         }
     }
 
@@ -94,7 +94,7 @@ impl<'a> Values<'a> {
         if self.with_secrets {
             variable.value = value?.map(Value::from);
         } else if let Ok(Some(value)) = value {
-            // Chưa mở được khóa thì chỉ mất phần dò bí mật viết thẳng, không chặn việc xuất.
+            // Biến đang tắt không nằm trong giá trị gộp, nên vẫn học riêng ở đây.
             self.known.hide(&value);
         }
         Ok(())

@@ -6,7 +6,7 @@ mod request;
 mod variables;
 
 use s1post_model::{Collection, Folder, Node};
-use s1post_store::{GLOBALS, collection_to_model};
+use s1post_store::{Doc, GLOBALS, collection_to_model};
 
 use super::{Export, OutFile, Output, Writer, environments::flattened, names::Names};
 use crate::{Chosen, OptionKind, OptionSpec};
@@ -42,6 +42,26 @@ impl Writer for Http {
 
     fn options(&self) -> &'static [OptionSpec] {
         OPTIONS
+    }
+
+    fn holds(&self, doc: &Doc, pointer: &str) -> bool {
+        // Ví dụ không được ghi, script chung của collection và folder cũng vậy.
+        if pointer.starts_with("/examples/") {
+            return false;
+        }
+        if pointer.starts_with("/scripts/") {
+            return matches!(doc, Doc::Request(_));
+        }
+        let auth = match doc {
+            Doc::Collection(doc) => &doc.auth,
+            Doc::Folder(doc) => &doc.auth,
+            Doc::Request(doc) => &doc.auth,
+            Doc::Environment(_) => return true,
+        };
+        match (pointer.strip_prefix("/auth/"), auth) {
+            (Some(name), Some(auth)) => request::writes(&auth.kind, name),
+            _ => true,
+        }
     }
 
     fn write(&self, export: &Export, options: &Chosen) -> Result<Output, String> {

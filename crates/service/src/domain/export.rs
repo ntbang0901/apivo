@@ -113,7 +113,7 @@ async fn build(ctx: &Ctx, selection: Selection) -> Result<Built, ApiError> {
         .find(|writer| writer.id() == selection.format)
         .ok_or_else(|| ApiError::invalid("không có định dạng này"))?;
     let options = selection.options.clone().unwrap_or_default();
-    let gathered = gather(ctx, selection).await?;
+    let gathered = gather(ctx, selection, writer).await?;
     ctx.blocking(move |_| {
         let chosen = Chosen::new(writer.options(), &options);
         let output = writer

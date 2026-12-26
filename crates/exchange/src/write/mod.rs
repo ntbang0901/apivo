@@ -12,7 +12,7 @@ mod postman;
 mod testing;
 mod zip;
 
-use s1post_store::{BodyDoc, BodyKind, EnvironmentDoc, PartKind, Tree};
+use s1post_store::{BodyDoc, BodyKind, Doc, EnvironmentDoc, PartKind, Tree};
 
 use crate::{Chosen, OptionSpec};
 
@@ -70,6 +70,11 @@ pub trait Writer: Send + Sync {
     /// Định dạng này luôn là một file ZIP gồm nhiều file.
     fn is_archive(&self) -> bool {
         false
+    }
+
+    /// Ô ở `pointer` của phần tử này có đi vào file không, để khỏi cảnh báo về thứ ở lại máy.
+    fn holds(&self, _doc: &Doc, _pointer: &str) -> bool {
+        true
     }
 
     /// Lỗi là câu nói cho người dùng.
