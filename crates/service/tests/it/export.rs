@@ -139,7 +139,13 @@ async fn secrets_and_values_of_this_machine_stay_behind_unless_asked_for() {
     let shop = shop().await;
     let both = postman(&[&shop.collection, &shop.environment]);
     let plan = shop.bench.call("export.plan", both.clone()).await;
-    assert_eq!(plan["secrets"], json!(["token", "pin"]));
+    assert_eq!(
+        plan["secrets"],
+        json!([
+            { "item": shop.collection, "name": "Cửa hàng 😀", "variables": ["token"] },
+            { "item": shop.environment, "name": "Thử", "variables": ["pin"] },
+        ])
+    );
     assert_eq!(plan["localValues"], 1);
     assert_eq!(plan["isText"], false);
     let names: Vec<&str> = plan["files"]

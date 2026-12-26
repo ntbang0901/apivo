@@ -125,17 +125,17 @@ test('vừa đổi lựa chọn thì chưa xuất được cho tới khi biết 
         ? new Promise<ExportPlan>((resolve) => {
             answer = resolve;
           })
-        : plan({ secrets: ['khoa'], isText: true }),
+        : plan({ secrets: [{ item: 'c', name: 'Kho', variables: ['khoa'] }], isText: true }),
   });
   await userEvent.click(await screen.findByRole('checkbox', { name: 'Ghi cả giá trị bí mật' }));
   await waitFor(() =>
     expect(engine.paramsOf('export.plan').at(-1)).toMatchObject({ secrets: true }),
   );
   expect(button('Xuất kèm bí mật')).toBeDisabled();
-  expect(button('Sao chép')).toBeDisabled();
-  answer(plan({ secrets: ['khoa'], isText: true }));
+  expect(button('Sao chép kèm bí mật')).toBeDisabled();
+  answer(plan({ secrets: [{ item: 'c', name: 'Kho', variables: ['khoa'] }], isText: true }));
   await waitFor(() => expect(button('Xuất kèm bí mật')).toBeEnabled());
-  expect(button('Sao chép')).toBeEnabled();
+  expect(button('Sao chép kèm bí mật')).toBeEnabled();
 });
 
 test('chọn tiếng Anh thì câu về thứ không đi theo và nhãn chỗ viết thẳng cũng là tiếng Anh', async () => {
@@ -179,4 +179,24 @@ test('biến toàn cục được gọi đúng tên ở chỗ viết thẳng và
   const dialog = within(screen.getAllByRole('dialog').at(-1) as HTMLElement);
   expect(await dialog.findByRole('button', { name: 'Biến toàn cục' })).toBeVisible();
   expect(dialog.getByText('· biến token').parentElement).toHaveTextContent('Biến toàn cục');
+});
+
+/** Hộp thoại của những test trước còn mở, nên chỉ xét hộp mới nhất. */
+async function latest() {
+  await waitFor(() => expect(screen.getAllByRole('dialog').length).toBeGreaterThan(0));
+  return within(screen.getAllByRole('dialog').at(-1) as HTMLElement);
+}
+
+test('nhiều nơi có bí mật cùng tên thì nói rõ của nơi nào, và quá nhiều thì chỉ kể vài tên', async () => {
+  const token = (item: string, name: string) => ({ item, name, variables: ['token'] });
+  const many = Array.from({ length: 30 }, (_, at) => `khoa${at}`);
+  let secrets = [token('a', 'Máy tôi'), token('b', 'Production'), token('globals', 'globals')];
+  open({ 'export.plan': () => plan({ secrets }) });
+  const dialog = await latest();
+  expect(await dialog.findByText(/^3 giá trị bí mật không nằm trong file/)).toHaveTextContent(
+    'token (Máy tôi); token (Production); token (Biến toàn cục).',
+  );
+  secrets = [{ item: 'a', name: 'Kho', variables: many }];
+  await userEvent.click(dialog.getByRole('checkbox', { name: 'Ghi cả giá trị bí mật' }));
+  expect(await dialog.findByText(/khoa11 và 18 biến nữa/)).toHaveTextContent('30 giá trị bí mật');
 });

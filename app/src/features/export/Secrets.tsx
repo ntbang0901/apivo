@@ -7,7 +7,7 @@ import { Banner } from '@/ui/Notice';
 import { Checkbox } from '@/ui/Toggle';
 import styles from './ExportDialog.module.css';
 import { Folded } from './Folded';
-import { placeName, plainLabel } from './texts';
+import { placeName, plainLabel, secretCount, secretNames } from './texts';
 
 interface Props {
   plan: ExportPlan;
@@ -20,8 +20,8 @@ interface Props {
 }
 
 export function Secrets({ plan, secrets, localValues, onSecrets, onLocalValues, onLeave }: Props) {
-  const count = plan.secrets.length;
-  const names = plan.secrets.join(', ');
+  const count = secretCount(plan);
+  const names = secretNames(plan);
   const go = async (item: string, pointer: string) => {
     onLeave();
     // Body đã lưu không có ô sửa riêng, phải lấy nó ra ở mục Body.

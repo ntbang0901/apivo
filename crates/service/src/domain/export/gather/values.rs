@@ -4,14 +4,15 @@ use s1post_runner::Redactor;
 use s1post_store::VariableDoc;
 use serde_json::Value;
 
+use super::super::SecretsOf;
 use crate::{ApiError, ctx::Ctx};
 
 pub(super) struct Values<'a> {
     ctx: &'a Ctx,
     with_secrets: bool,
     with_local: bool,
-    /// Tên các biến bí mật có giá trị trên máy này.
-    pub secrets: Vec<String>,
+    /// Các biến bí mật có giá trị trên máy này.
+    pub secrets: Vec<SecretsOf>,
     pub local_values: u32,
     /// Biết các giá trị bí mật, để nhận ra khi chúng bị viết thẳng ở chỗ khác.
     pub known: Redactor,
@@ -89,7 +90,14 @@ impl<'a> Values<'a> {
         if !self.ctx.db().has_secret(owner, &variable.name)? {
             return Ok(());
         }
-        self.secrets.push(variable.name.clone());
+        match self.secrets.last_mut().filter(|last| last.item == layer) {
+            Some(last) => last.variables.push(variable.name.clone()),
+            None => self.secrets.push(SecretsOf {
+                item: layer.to_owned(),
+                name: String::new(),
+                variables: vec![variable.name.clone()],
+            }),
+        }
         let value = self.ctx.secret(layer, &variable.name);
         if self.with_secrets {
             variable.value = value?.map(Value::from);

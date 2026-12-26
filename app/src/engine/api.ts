@@ -793,9 +793,9 @@ archive: boolean,
  */
 isText: boolean, 
 /**
- * Tên các biến bí mật có giá trị trên máy này.
+ * Các biến bí mật có giá trị trên máy này, theo nơi chứa chúng.
  */
-secrets: Array<string>, 
+secrets: Array<SecretsOf>, 
 /**
  * Số biến có giá trị riêng khác giá trị chung.
  */
@@ -2398,6 +2398,11 @@ unread: Array<string>,
 stamp: string, };
 
 export type SearchScope = { query: SearchQuery, filter: SearchFilter, drafts: Array<SearchDraft>, };
+
+/**
+ * Các biến bí mật của một collection, một môi trường hay của biến toàn cục.
+ */
+export type SecretsOf = { item: string, name: string, variables: Array<string>, };
 
 export type Selection = { 
 /**

@@ -111,3 +111,14 @@ async fn a_file_is_named_after_everything_in_it() {
     assert_eq!(title(&[&other]).await, "Nhánh.zip");
     assert_eq!(title(&[&other, &shop.environment]).await, "Kho.zip");
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn asking_for_secrets_where_there_are_none_changes_nothing() {
+    let bench = Bench::new().await;
+    let collection = json!({ "kind": "collection", "name": "Công khai" });
+    let collection = bench.add(None, collection).await;
+    let selection = with(postman(&[&collection]), json!({ "secrets": true }));
+    let inside = bench.root().join("cong-khai.json");
+    write(&bench, selection, &inside, json!({})).await;
+    assert!(inside.exists());
+}

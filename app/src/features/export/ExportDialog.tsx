@@ -60,6 +60,7 @@ export function ExportDialog({
   const isStale = plan.value?.key !== key;
   const specs = formats.find(({ id }) => id === format)?.options ?? [];
   const isEmpty = value?.files.length === 0;
+  const withSecrets = secrets && (value?.secrets.length ?? 0) > 0;
 
   const submit = async () => {
     if (!value) return;
@@ -94,14 +95,14 @@ export function ExportDialog({
       size="md"
       steady={isWriting}
       busy={isWriting}
-      submitLabel={secrets && value?.secrets.length ? t('Xuất kèm bí mật') : t('Xuất')}
+      submitLabel={withSecrets ? t('Xuất kèm bí mật') : t('Xuất')}
       submitDisabled={!value || isStale || isEmpty || plan.problem !== null}
       onClose={close}
       onSubmit={() => void submit()}
       extra={
         value?.isText && (
           <Button icon={Copy} disabled={isStale} onClick={() => void copy()}>
-            {t('Sao chép')}
+            {withSecrets ? t('Sao chép kèm bí mật') : t('Sao chép')}
           </Button>
         )
       }

@@ -9,7 +9,7 @@ use s1post_exchange::write::{Export, Omission, Writer};
 use s1post_runner::Redactor;
 use s1post_store::{Doc, GLOBALS};
 
-use super::{Selection, plain, plain::PlainSecret};
+use super::{SecretsOf, Selection, plain, plain::PlainSecret};
 use crate::{ApiError, ctx::Ctx};
 use pick::Picked;
 use values::Values;
@@ -18,7 +18,7 @@ pub(super) struct Gathered {
     pub export: Export,
     /// Tên của thứ đang xuất, để đặt tên file.
     pub title: String,
-    pub secrets: Vec<String>,
+    pub secrets: Vec<SecretsOf>,
     pub local_values: u32,
     pub plain: Vec<PlainSecret>,
     /// File hỏng trong những gì được chọn.
@@ -91,6 +91,9 @@ pub(super) async fn gather(
             export
                 .globals
                 .take_if(|globals| globals.variables.is_empty());
+        }
+        for place in &mut values.secrets {
+            place.name = paths.get(&place.item).cloned().unwrap_or_default();
         }
         let mut gathered = Gathered {
             export,

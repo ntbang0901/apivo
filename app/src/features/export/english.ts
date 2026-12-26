@@ -44,6 +44,8 @@ export const english: Dictionary = {
     '{count} secret {count:value|values} will be readable in the file: {names}. Anyone with the file can use them.',
   '{count} giá trị bí mật không nằm trong file: {names}. Biến vẫn có mặt, để trống.':
     '{count} secret {count:value is|values are} left out of the file: {names}. The variables are there, empty.',
+  '{names} và {count} biến nữa': '{names} and {count} more',
+  'Sao chép kèm bí mật': 'Copy with secrets',
   'body đã lưu “{field}”': 'saved body “{field}”',
   'file “{name}” nằm sẵn trong request không viết được vào file .http, hãy đặt file đó cạnh file .http':
     'The file “{name}” kept inside the request cannot be written into a .http file. Put it next to the .http file',

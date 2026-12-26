@@ -1,10 +1,32 @@
-import type { OmissionNote, PlainSecret } from '@/engine/api';
+import type { ExportPlan, OmissionNote, PlainSecret } from '@/engine/api';
+import { variableNames } from '@/features/parts/leftBehind';
 import { t } from '@/i18n';
 import { nameOf } from '@/state/tree';
 
 /** Đường đi tới phần tử. Biến toàn cục không có tên riêng nên gọi như mọi chỗ khác trong app. */
 export const placeName = ({ item, name }: { item: string; name: string }) =>
   nameOf({ id: item, name });
+
+export const secretCount = ({ secrets }: ExportPlan): number =>
+  secrets.reduce((sum, { variables }) => sum + variables.length, 0);
+
+/** Nhiều hơn thế thì không ai đọc hết, mà còn đẩy các phần khác khỏi màn hình. */
+const NAMED = 12;
+
+/** Tên các biến bí mật. Có từ hai nơi trở lên thì kèm tên nơi, vì môi trường nào cũng có `token`. */
+export function secretNames(plan: ExportPlan): string {
+  let left = NAMED;
+  const shown = [];
+  for (const place of plan.secrets) {
+    const variables = place.variables.slice(0, left);
+    left -= variables.length;
+    if (variables.length) shown.push({ name: placeName(place), variables });
+  }
+  const names =
+    plan.secrets.length > 1 ? variableNames(shown) : (shown[0]?.variables.join(', ') ?? '');
+  const more = secretCount(plan) - (NAMED - left);
+  return more > 0 ? t('{names} và {count} biến nữa', { names, count: more }) : names;
+}
 
 /** Vì sao một thứ không đi theo file, theo mã mà phần ruột đặt. */
 export function noteText(note: OmissionNote): string {

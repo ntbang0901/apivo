@@ -79,6 +79,14 @@ struct ExportNote {
     note: OmissionNote,
 }
 
+/// Các biến bí mật của một collection, một môi trường hay của biến toàn cục.
+#[derive(Serialize, TS)]
+struct SecretsOf {
+    item: String,
+    name: String,
+    variables: Vec<String>,
+}
+
 #[derive(Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 struct ExportPlan {
@@ -90,8 +98,8 @@ struct ExportPlan {
     archive: bool,
     /// Chỉ có một file chữ, nên sao chép được.
     is_text: bool,
-    /// Tên các biến bí mật có giá trị trên máy này.
-    secrets: Vec<String>,
+    /// Các biến bí mật có giá trị trên máy này, theo nơi chứa chúng.
+    secrets: Vec<SecretsOf>,
     /// Số biến có giá trị riêng khác giá trị chung.
     local_values: u32,
     /// Mật khẩu và token viết thẳng, sẽ nằm trong file.
@@ -195,8 +203,9 @@ struct Written {
 }
 
 async fn write(ctx: Ctx, params: WriteExport) -> Result<Written, ApiError> {
-    let has_secrets = params.selection.secrets == Some(true);
+    let with_secrets = params.selection.secrets == Some(true);
     let built = build(&ctx, params.selection).await?;
+    let has_secrets = with_secrets && !built.gathered.secrets.is_empty();
     let workspace = ctx.space()?.root.clone();
     let (path, as_zip) = (params.path, params.as_zip == Some(true));
     let overwrite = params.overwrite == Some(true);
