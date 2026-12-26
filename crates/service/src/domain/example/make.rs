@@ -62,6 +62,8 @@ pub(super) struct MadeExample {
 #[derive(Serialize, TS)]
 struct LargeBody {
     size: usize,
+    /// Số byte còn lại nếu chỉ giữ phần đầu.
+    head: usize,
     binary: bool,
 }
 
@@ -82,6 +84,7 @@ pub(super) async fn make(ctx: Ctx, params: MakeExample) -> Result<MadeExample, A
                 body_dropped: false,
                 large: Some(LargeBody {
                     size: content.size(),
+                    head: HEAD,
                     binary: matches!(content, Content::Bytes(_)),
                 }),
             });

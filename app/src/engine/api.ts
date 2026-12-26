@@ -915,7 +915,11 @@ branch: string | null, look: Look | null, };
 
 export type Language = "system" | "vi" | "en";
 
-export type LargeBody = { size: number, binary: boolean, };
+export type LargeBody = { size: number, 
+/**
+ * Số byte còn lại nếu chỉ giữ phần đầu.
+ */
+head: number, binary: boolean, };
 
 /**
  * Các biến không đi theo, hoặc đi theo mà không có giá trị.

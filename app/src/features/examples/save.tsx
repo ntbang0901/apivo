@@ -96,9 +96,13 @@ function Large({ body, close }: { body: LargeBody; close: (keep?: KeepBody) => v
     <Dialog
       title={t('Body nặng {size}, giữ bao nhiêu?', { size: formatBytes(body.size) })}
       description={t(
-        'Ví dụ nằm trong file của request. Giữ cả body thì file nặng theo, và Git giữ nó mãi trong lịch sử.',
+        'Ví dụ nằm trong file của request. Giữ cả body thì file nặng theo, và Git giữ nó mãi trong lịch sử. Không giữ cả thì sau này chỉ so được mã và header với ví dụ này.',
       )}
-      submitLabel={body.binary ? t('Không giữ body') : t('Chỉ giữ phần đầu')}
+      submitLabel={
+        body.binary
+          ? t('Không giữ body')
+          : t('Chỉ giữ {size} đầu', { size: formatBytes(body.head) })
+      }
       extra={<Button onClick={() => close('whole')}>{t('Giữ cả body')}</Button>}
       onClose={() => close()}
       onSubmit={() => close('head')}

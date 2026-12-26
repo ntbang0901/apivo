@@ -72,7 +72,8 @@ export function ShownNotice({ id }: { id: string }) {
 }
 
 function Shown({ id, example }: { id: string; example: string }) {
-  const name = useExample(example)?.example.name;
+  const known = useExample(example)?.example;
+  const name = known?.name;
   return (
     <Banner>
       <div className={styles.line}>
@@ -97,6 +98,7 @@ function Shown({ id, example }: { id: string; example: string }) {
           />
         </div>
       </div>
+      {known?.response.cut && <p className={styles.note}>{t('Ví dụ chỉ giữ phần đầu của body')}</p>}
     </Banner>
   );
 }
