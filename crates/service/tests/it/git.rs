@@ -377,6 +377,16 @@ async fn the_same_field_changed_on_both_sides_waits_for_a_choice() {
         let status = kit.status().await;
         assert_eq!(status["operation"], if rebase { "rebase" } else { "merge" });
         assert_eq!(kit.bench.node(&item).await["kind"], "request");
+        let change = &status["changes"][0];
+        assert_eq!(
+            (&change["action"], &change["name"], &change["method"]),
+            (
+                &json!("conflict"),
+                &json!("Tạo đơn 🛒"),
+                &json!(if rebase { "PUT" } else { "GET" })
+            ),
+            "{change}"
+        );
         let found = kit.bench.call("git.conflicts", json!({})).await;
         let one = &found[0];
         assert_eq!(one["name"], "Tạo đơn 🛒");

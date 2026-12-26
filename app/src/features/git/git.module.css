@@ -81,6 +81,9 @@ div > .hint:empty {
 }
 
 .link {
+  padding: 0;
+  background: none;
+  border: 0;
   color: var(--accent);
   text-decoration: underline;
 }
@@ -149,7 +152,10 @@ div > .hint:empty {
   align-items: center;
   min-width: 0;
   height: 100%;
+  padding: 0;
   text-align: left;
+  background: none;
+  border: 0;
 }
 
 .words {
@@ -332,4 +338,10 @@ div > .hint:empty {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+}
+
+.tabName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

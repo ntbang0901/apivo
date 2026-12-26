@@ -79,7 +79,7 @@ function Steps({ steps }: { steps: TreeStep[] }) {
           <span className={styles.step} data-step={step.step}>
             {STEPS[step.step]()}
           </span>
-          <ItemIcon node={{ id: step.item, kind: step.kind, method: null, color: null }} />
+          <ItemIcon node={{ id: step.item, kind: step.kind, method: step.method, color: null }} />
           <span className={styles.name}>{step.name}</span>
           {step.parts.length > 0 && (
             <span className={styles.quiet}>{step.parts.map(describePart).join(', ')}</span>

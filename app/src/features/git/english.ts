@@ -58,7 +58,7 @@ export const english: Dictionary = {
   'Chưa đọc được Git': 'Could not read Git',
   'Commit chỉ lấy nội dung đã lưu trong file.': 'A commit only takes what is saved in the files.',
   'Chưa commit được': 'Could not commit',
-  'Đã commit {count} file': 'Committed {count} {count:file|files}',
+  'Đã commit {count} mục': 'Committed {count} {count:item|items}',
   'Chưa lấy về được': 'Could not pull',
   'Còn {count} chỗ xung đột cần bạn chọn': '{count} {count:conflict|conflicts} need your choice',
   'Đã lấy về {count} commit': 'Pulled {count} {count:commit|commits}',

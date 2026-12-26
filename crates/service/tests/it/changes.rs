@@ -224,6 +224,13 @@ async fn a_collection_goes_back_to_how_it_was_after_a_change() {
         ]
     );
     assert_eq!(body(&bench, &item).await, "hỏng");
+    let methods: Vec<_> = preview
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|one| one["method"].as_str())
+        .collect();
+    assert_eq!(methods, [None, Some("GET"), Some("GET"), Some("GET")]);
 
     bench.call("change.restoreTree", params).await;
     assert_eq!(body(&bench, &item).await, "một");

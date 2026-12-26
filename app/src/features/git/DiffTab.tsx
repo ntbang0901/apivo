@@ -82,7 +82,7 @@ export function DiffLabel({ tab }: { tab: TabData }) {
   return (
     <>
       <GitCompare size={14} aria-hidden />
-      <span>{name ?? t('Thay đổi')}</span>
+      <span className={styles.tabName}>{name ?? t('Thay đổi')}</span>
     </>
   );
 }

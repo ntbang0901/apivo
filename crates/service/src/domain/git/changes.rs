@@ -93,12 +93,13 @@ pub(super) fn collect(ctx: &Ctx, repo: &Repo, status: &Status) -> Result<Vec<Ite
         new: BTreeMap::new(),
     };
     let mut olds = vec![];
+    let mut conflicts = vec![];
     for file in &status.files {
         let Some(path) = inside(&file.path) else {
             continue;
         };
         if file.conflict {
-            items.push(plain(path, ChangeAction::Conflict, vec![path.to_owned()]));
+            conflicts.push(path.to_owned());
             continue;
         }
         let old = old_path(file).and_then(inside);
@@ -137,6 +138,9 @@ pub(super) fn collect(ctx: &Ctx, repo: &Repo, status: &Status) -> Result<Vec<Ite
         }
     }
     pair(ctx, repo, sides, &mut items)?;
+    for path in conflicts {
+        items.push(conflicted(ctx, repo, &path)?);
+    }
     items.sort_by(|a, b| {
         let place = |item: &Item| {
             (
@@ -148,6 +152,13 @@ pub(super) fn collect(ctx: &Ctx, repo: &Repo, status: &Status) -> Result<Vec<Ite
         place(a).cmp(&place(b))
     });
     Ok(items)
+}
+
+pub(crate) fn method_of(doc: &Doc) -> Option<String> {
+    match doc {
+        Doc::Request(doc) => Some(doc.method.clone()),
+        _ => None,
+    }
 }
 
 pub(super) fn read(path: &str, bytes: &[u8]) -> Version {
@@ -188,6 +199,27 @@ fn plain(path: &str, action: ChangeAction, paths: Vec<String>) -> Item {
     }
 }
 
+/// Mục đang xung đột. File còn dấu của Git nên tên lấy từ bản của mình, mình đã xóa thì bản bên kia.
+fn conflicted(ctx: &Ctx, repo: &Repo, path: &str) -> Result<Item, ApiError> {
+    let mut item = plain(path, ChangeAction::Conflict, vec![path.to_owned()]);
+    let sides = [2, 3].map(|stage| format!(":{stage}:{}{path}", repo.prefix));
+    let Some(parsed) = repo
+        .git
+        .blobs(&sides)?
+        .into_iter()
+        .flatten()
+        .find_map(|bytes| read(path, &bytes).parsed)
+    else {
+        return Ok(item);
+    };
+    let groups = group_names(ctx, repo, std::iter::once(path))?;
+    item.change.name = parsed.doc.name().to_owned();
+    item.change.kind = kind_of(path);
+    item.change.method = method_of(&parsed.doc);
+    item.change.trail = trail(path, &groups);
+    Ok(item)
+}
+
 fn pair(ctx: &Ctx, repo: &Repo, mut sides: Sides, items: &mut Vec<Item>) -> Result<(), ApiError> {
     let keys: HashSet<String> = sides.old.keys().chain(sides.new.keys()).cloned().collect();
     let pairs: Vec<_> = keys
@@ -226,10 +258,7 @@ fn pair(ctx: &Ctx, repo: &Repo, mut sides: Sides, items: &mut Vec<Item>) -> Resu
             key,
             kind,
             name,
-            method: match doc {
-                Some(Doc::Request(doc)) => Some(doc.method.clone()),
-                _ => None,
-            },
+            method: doc.and_then(method_of),
             trail: trail(&shown.path, &groups),
             action,
             own: true,

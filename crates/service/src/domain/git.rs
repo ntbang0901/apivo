@@ -21,7 +21,7 @@ use crate::{
     route::{Nothing, Route},
 };
 
-pub(crate) use changes::FileChange;
+pub(crate) use changes::{FileChange, method_of};
 
 pub(crate) fn routes() -> Vec<Route> {
     let mut routes = vec![Route::new("git.status", status)];

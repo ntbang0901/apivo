@@ -2,7 +2,7 @@ import { RotateCcw } from 'lucide-react';
 import { useState } from 'react';
 import type { VersionItem, VersionView } from '@/engine/api';
 import { ActionMark } from '@/features/parts/changes/ActionMark';
-import { describePart } from '@/features/parts/changes/describe';
+import { describePart, LOOKS } from '@/features/parts/changes/describe';
 import { t } from '@/i18n';
 import { Button } from '@/ui/Button';
 import styles from './changes.module.css';
@@ -29,7 +29,11 @@ export function VersionList({ versions, onOpen, onRestoreAll, current }: Props) 
             <VersionHead version={version} />
             <ul className={styles.items}>
               {version.items.map((item) => {
-                const parts = item.parts.map(describePart).join(', ');
+                const isCurrent = item.item === current;
+                // Đã bỏ tên đi mà không có phần nào để kể thì vẫn phải nói đó là việc gì.
+                const parts =
+                  item.parts.map(describePart).join(', ') ||
+                  (isCurrent ? LOOKS[item.action].label() : '');
                 return (
                   <li key={item.item}>
                     <button
@@ -39,7 +43,7 @@ export function VersionList({ versions, onOpen, onRestoreAll, current }: Props) 
                       onClick={() => onOpen(version, item)}
                     >
                       <ActionMark action={item.action} />
-                      {item.item !== current && <span className={styles.name}>{item.name}</span>}
+                      {!isCurrent && <span className={styles.name}>{item.name}</span>}
                       <span className={styles.quiet}>{parts}</span>
                     </button>
                   </li>

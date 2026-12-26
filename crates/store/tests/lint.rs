@@ -206,3 +206,22 @@ fn names_other_systems_cannot_use_and_copies_made_by_sync_tools() {
     apply_fix(root, &found[0].path, found[0].fix.as_ref().unwrap()).unwrap();
     assert!(root.join("collections/a/con-2.yaml").is_file());
 }
+
+#[test]
+fn a_copied_id_is_blamed_on_the_file_with_the_longer_name() {
+    let dir = workspace();
+    let root = dir.path();
+    for name in ["them 2", "them"] {
+        put(
+            root,
+            &format!("collections/a/{name}.yaml"),
+            "kind: request\nid: r1\nname: B\n",
+        );
+    }
+    let fixable: Vec<_> = lint(root, None)
+        .into_iter()
+        .filter(|one| one.code == FindingCode::DuplicateId)
+        .map(|one| one.path)
+        .collect();
+    assert_eq!(fixable, ["collections/a/them 2.yaml"]);
+}

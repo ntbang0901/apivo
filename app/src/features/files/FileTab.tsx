@@ -148,7 +148,7 @@ export function FileLabel({ tab }: { tab: TabData }) {
   return (
     <>
       <FileCode size={14} aria-hidden />
-      <span>{tab.id.split('/').pop()}</span>
+      <span className={styles.tabName}>{tab.id.split('/').pop()}</span>
       {dirty && (
         <span className={styles.dot}>
           <span className="sr-only">{t('Chưa lưu')}</span>

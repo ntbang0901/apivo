@@ -49,6 +49,8 @@
   padding: 2px 12px;
   text-align: left;
   overflow-wrap: anywhere;
+  background: none;
+  border: 0;
 }
 
 .findings button:hover {
@@ -79,4 +81,10 @@
   height: 7px;
   background: currentcolor;
   border-radius: 50%;
+}
+
+.tabName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

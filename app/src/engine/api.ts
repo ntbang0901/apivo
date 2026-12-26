@@ -3169,7 +3169,7 @@ extends?: string,
  */
 problem: FileProblem | null, };
 
-export type TreeStep = { item: string, name: string, kind: Kind, step: TreeStepKind, 
+export type TreeStep = { item: string, name: string, kind: Kind, method: string | null, step: TreeStepKind, 
 /**
  * Những phần sẽ đổi ở thứ được đưa về bản cũ.
  */

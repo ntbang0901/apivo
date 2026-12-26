@@ -62,7 +62,7 @@ export async function commit(): Promise<boolean> {
   );
   if (!done) return false;
   useGit.setState({ message: '', toggled: [] });
-  toast(t('Đã commit {count} file', { count: done.value.files }), { kind: 'ok' });
+  toast(t('Đã commit {count} mục', { count: picked.length }), { kind: 'ok' });
   return true;
 }
 

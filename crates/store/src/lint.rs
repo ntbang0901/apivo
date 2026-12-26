@@ -301,7 +301,13 @@ fn variables(item: &Item, findings: &mut Vec<Finding>) {
 fn duplicates(items: &[Item], findings: &mut Vec<Finding>) -> HashMap<String, Kind> {
     let mut first: HashMap<String, &Item> = HashMap::new();
     let mut ids = HashMap::new();
-    for item in items {
+    // Bản chép mang tên dài hơn bản gốc ("x 2", "x copy"), nên tên ngắn được giữ ID.
+    let mut ordered: Vec<&Item> = items.iter().collect();
+    ordered.sort_by_key(|item| {
+        let name = item.path.rsplit('/').next().unwrap_or_default();
+        (name.len(), &item.path)
+    });
+    for item in ordered {
         let written = item
             .parsed
             .id

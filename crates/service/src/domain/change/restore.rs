@@ -12,7 +12,12 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use super::sources::{History, Node, Point};
-use crate::{ApiError, ctx::Ctx, domain::trash, route::Route};
+use crate::{
+    ApiError,
+    ctx::Ctx,
+    domain::{git::method_of, trash},
+    route::Route,
+};
 
 pub(super) fn routes() -> Vec<Route> {
     vec![
@@ -127,6 +132,7 @@ struct TreeStep {
     item: String,
     name: String,
     kind: Kind,
+    method: Option<String>,
     step: TreeStepKind,
     /// Những phần sẽ đổi ở thứ được đưa về bản cũ.
     parts: Vec<PartChange>,
@@ -137,6 +143,7 @@ struct Todo {
     id: String,
     name: String,
     kind: Kind,
+    method: Option<String>,
     then: Option<Node>,
     parts: Vec<PartChange>,
     /// Số cấp từ phần tử được chọn xuống, để dựng lại nơi chứa trước.
@@ -192,6 +199,7 @@ fn plan(
             id: id.clone(),
             name: node.parsed.doc.name().to_owned(),
             kind: node.kind,
+            method: method_of(&node.parsed.doc),
             then: Some(node.clone()),
             parts,
             depth,
@@ -207,6 +215,7 @@ fn plan(
                 id: id.clone(),
                 name: now.name.clone(),
                 kind: now.kind,
+                method: method_of(&now.written),
                 then: None,
                 parts: vec![],
                 depth,
@@ -219,6 +228,7 @@ fn plan(
                 id: id.clone(),
                 name: now.name.clone(),
                 kind: now.kind,
+                method: method_of(&node.parsed.doc),
                 parts: diff(&now.written, &node.parsed.doc),
                 then: Some(node),
                 depth,
@@ -245,6 +255,7 @@ async fn preview(ctx: Ctx, params: CollectionPoint) -> Result<Vec<TreeStep>, Api
                 item: todo.id,
                 name: todo.name,
                 kind: todo.kind,
+                method: todo.method,
                 step: todo.step,
                 parts: todo.parts,
             })

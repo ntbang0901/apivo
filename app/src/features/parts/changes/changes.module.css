@@ -65,6 +65,8 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  background: none;
+  border: 0;
 }
 
 .part:hover {
