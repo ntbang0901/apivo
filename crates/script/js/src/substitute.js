@@ -38,7 +38,9 @@ function replaceText(input, find, depth = 0) {
   for (let pass = 0; pass < MAX_PASSES && current.includes('{{'); pass += 1) {
     let changed = false;
     current = current.replace(PATTERN, (whole, name) => {
-      const value = look(name, find) ?? computed(name, find, depth);
+      let value = look(name, find);
+      // `null` là một giá trị, chỉ `undefined` mới là chưa có.
+      if (value === undefined) value = computed(name, find, depth);
       if (value === undefined) return whole;
       changed = true;
       return text(value);
