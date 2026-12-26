@@ -631,6 +631,23 @@ async fn a_collection_runs_against_its_mock_without_touching_the_real_server() {
         "{command}"
     );
 
+    // Hai mock trùng tên thì dòng lệnh không biết là cái nào, nên phải gọi bằng ID.
+    let twin = shop
+        .bench
+        .call("item.duplicate", json!({ "id": mock }))
+        .await["id"]
+        .clone();
+    save(&shop.bench, twin.as_str().unwrap(), |doc| {
+        doc["name"] = json!("Đơn hàng")
+    })
+    .await;
+    let shown = shop.bench.call("run.command", params.clone()).await;
+    let command = shown["command"].as_str().unwrap();
+    assert!(
+        command.contains(&format!("--use-mock '{{{{baseUrl}}}} {mock}'")),
+        "{command}"
+    );
+
     let opened = runs::run(&shop.bench, params).await;
     assert!(server.requests().is_empty());
     let report = runs::item(&shop.bench, &opened, 0).await["report"].clone();
@@ -647,4 +664,131 @@ async fn a_collection_runs_against_its_mock_without_touching_the_real_server() {
     let params = json!({ "targets": [shop.collection], "config": gone, "environment": env });
     let error = shop.bench.fails("run.start", params).await;
     assert!(error.message.contains("khong-co"), "{}", error.message);
+}
+
+/// Cả một loạt thay đổi (script đặt biến, kéo Git về) chỉ cần đọc lại một lần. Đọc lại theo từng tin
+/// thì mock trả lời bằng bản cũ trong nhiều giây.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_burst_of_changes_does_not_leave_the_mock_behind() {
+    let shop = Shop::new().await;
+    let mock = shop.make().await;
+    let (port, _) = start(&shop.bench, &mock).await;
+    for number in 0..150 {
+        let set = json!({ "scope": shop.collection, "name": "ten", "value": format!("ban-{number}"), "secret": false });
+        shop.bench.call("variables.set", set).await;
+    }
+    let started = std::time::Instant::now();
+    until(port, "/orders/1", "ban-149").await;
+    let late = started.elapsed();
+    assert!(late < Duration::from_secs(3), "{late:?}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_log_is_searched_by_the_path_as_people_write_it() {
+    let shop = Shop::new().await;
+    let mock = shop.make().await;
+    let (port, run) = start(&shop.bench, &mock).await;
+    http(port, "GET", "/%C4%91%C6%A1n%20h%C3%A0ng?q=1", &[], "").await;
+    http(port, "GET", "/orders/1", &[], "").await;
+    rows(&shop.bench, run, 2).await;
+    for (typed, wanted) in [
+        ("ĐƠN HÀNG", 1),
+        ("%c4%91", 1),
+        ("Orders", 1),
+        ("/", 2),
+        ("khác", 0),
+    ] {
+        let params = json!({ "run": run, "filter": { "path": typed } });
+        let page = shop.bench.call("mock.calls", params).await;
+        assert_eq!(
+            page["rows"].as_array().unwrap().len(),
+            wanted,
+            "{typed}: {page}"
+        );
+    }
+}
+
+/// Giá trị đã che trong đường dẫn mà chép vào ví dụ thì lần gọi sau không bao giờ trùng.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_hidden_parameter_becomes_a_blank_to_fill_in() {
+    let shop = Shop::new().await;
+    let mock = shop.make().await;
+    let (port, run) = start(&shop.bench, &mock).await;
+    http(
+        port,
+        "GET",
+        "/khach?api_key=khoa-that-1234&trang=2",
+        &[],
+        "",
+    )
+    .await;
+    let seq = rows(&shop.bench, run, 1).await[0]["seq"].clone();
+    let asked = json!({ "run": run, "seq": seq });
+    let made = shop.bench.call("mock.exampleFrom", asked).await;
+    let view = shop
+        .bench
+        .call("item.read", json!({ "id": made["item"] }))
+        .await;
+    let params = &view["doc"]["examples"][0]["request"]["params"];
+    assert_eq!(params[0]["value"], "{{api_key}}", "{view}");
+    assert_eq!(params[1]["value"], "2");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn an_address_pasted_whole_keeps_only_its_path() {
+    let bench = Bench::new().await;
+    let from = json!({ "from": { "type": "json", "method": "GET", "status": 200, "body": "1",
+        "path": "https://api.vn/v1/khach?moi=1" } });
+    let made = bench.call("mock.make", from).await;
+    let mock = made["mock"].as_str().unwrap();
+    let found = bench.call("mock.endpoints", json!({ "mock": mock })).await;
+    assert_eq!(found["endpoints"][0]["path"], "/v1/khach", "{found}");
+    let (port, _) = start(&bench, mock).await;
+    assert_eq!(http(port, "GET", "/v1/khach?moi=1", &[], "").await.0, 200);
+}
+
+/// Người thử app cần biết app gửi đúng token chưa. Giá trị thật chỉ nằm trong bộ nhớ của mock đang
+/// chạy, và chỉ đưa ra khi người dùng bấm xem.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_hidden_value_can_be_seen_while_the_mock_runs() {
+    let shop = Shop::new().await;
+    let mock = shop.make().await;
+    let (port, run) = start(&shop.bench, &mock).await;
+    let login = format!("Authorization: Bearer {SECRET}");
+    http(
+        port,
+        "POST",
+        "/dang-nhap",
+        &[&login],
+        r#"{"password":"mat-khau-that-9"}"#,
+    )
+    .await;
+    http(port, "GET", "/orders/1", &["Accept: */*"], "").await;
+    let log = rows(&shop.bench, run, 2).await;
+    let ask = |row: &Value, open: bool| json!({ "run": run, "seq": row["seq"], "open": open });
+    let plain = shop.bench.call("mock.call", ask(&log[0], false)).await;
+    assert_eq!(plain["hides"], false, "{plain}");
+
+    let closed = shop.bench.call("mock.call", ask(&log[1], false)).await;
+    assert_eq!(closed["hides"], true);
+    let text = closed.to_string();
+    assert!(
+        !text.contains(SECRET) && !text.contains("mat-khau-that-9"),
+        "{text}"
+    );
+    let open = shop.bench.call("mock.call", ask(&log[1], true)).await;
+    let request = open["call"]["detail"]["request"].to_string();
+    assert!(
+        request.contains(SECRET) && request.contains("mat-khau-that-9"),
+        "{request}"
+    );
+    // Request mở ra từ đây được lưu lại trên máy, nên vẫn không mang bí mật.
+    assert!(!open["request"].to_string().contains(SECRET));
+
+    shop.bench.call("mock.stop", json!({ "mock": mock })).await;
+    let later = shop.bench.call("mock.call", ask(&log[1], true)).await;
+    assert_eq!(later["hides"], false, "hết đường xem lại thì đừng mời");
+    assert!(!later.to_string().contains(SECRET));
+    assert_not_on_disk(shop.bench.dir(), SECRET);
+    assert_not_on_disk(shop.bench.dir(), "mat-khau-that-9");
 }

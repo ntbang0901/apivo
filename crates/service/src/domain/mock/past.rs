@@ -1,5 +1,6 @@
 //! Nhật ký và các lần chạy đã qua.
 
+use percent_encoding::percent_decode_str;
 use s1post_local::{MockCallFilter, MockCallRow, MockRunRecord};
 use s1post_mock::{CallDetail, CallRecord, Message, running};
 use s1post_model::UrlDef;
@@ -74,6 +75,14 @@ fn has_header(call: &CallRecord, name: &str, value: &str) -> bool {
     })
 }
 
+/// Người tìm gõ `đơn hàng`, còn lời gọi mang `/%C4%91%C6%A1n%20h%C3%A0ng`.
+fn has_path(path: &str, wanted: &str) -> bool {
+    let decoded = percent_decode_str(path).decode_utf8_lossy();
+    [path, &decoded]
+        .iter()
+        .any(|path| path.to_lowercase().contains(wanted))
+}
+
 /// Lần chạy phải thuộc workspace đang mở.
 fn owned(ctx: &Ctx, run: i64) -> Result<MockRunRecord, ApiError> {
     ctx.db()
@@ -87,8 +96,10 @@ pub(super) async fn calls(ctx: Ctx, params: Calls) -> Result<CallPage, ApiError>
         let limit = params.limit.unwrap_or(PAGE).clamp(1, PAGE);
         let wanted = params.filter;
         let status = wanted.status.filter(|class| (1..=5).contains(class));
+        let header = wanted.header.filter(|name| !name.trim().is_empty());
+        let value = wanted.header_value.unwrap_or_default();
+        let path = wanted.path.unwrap_or_default().to_lowercase();
         let mut filter = MockCallFilter {
-            path: wanted.path.unwrap_or_default(),
             method: wanted.method.unwrap_or_default(),
             kind: wanted.kind.unwrap_or_default(),
             status_from: status.map_or(0, |class| class * 100),
@@ -96,9 +107,8 @@ pub(super) async fn calls(ctx: Ctx, params: Calls) -> Result<CallPage, ApiError>
             since: wanted.since,
             until: wanted.until,
             before: params.before,
+            with_detail: header.is_some(),
         };
-        let header = wanted.header.filter(|name| !name.trim().is_empty());
-        let value = wanted.header_value.unwrap_or_default();
         let mut rows = vec![];
         loop {
             let found = ctx.db().mock_calls(params.run, &filter, PAGE)?;
@@ -106,10 +116,10 @@ pub(super) async fn calls(ctx: Ctx, params: Calls) -> Result<CallPage, ApiError>
             for row in found {
                 filter.before = Some(row.seq);
                 let mut call = record(&row)?;
-                if header
+                let has_header = header
                     .as_ref()
-                    .is_none_or(|name| has_header(&call, name.trim(), &value))
-                {
+                    .is_none_or(|name| has_header(&call, name.trim(), &value));
+                if has_header && has_path(&call.path, &path) {
                     call.detail = None;
                     rows.push(call);
                     if rows.len() > limit as usize {
@@ -133,12 +143,16 @@ pub(super) struct OneCall {
     run: i64,
     #[ts(type = "number")]
     seq: u64,
+    /// Người dùng vừa bấm xem giá trị đã che.
+    open: Option<bool>,
 }
 
 #[derive(Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub(super) struct CallView {
     call: CallRecord,
+    /// Có giá trị bị che, và mock còn chạy nên vẫn xem được.
+    hides: bool,
     /// Lời gọi dựng lại thành request để gửi từ app. Header bị che đã được bỏ.
     request: RequestDoc,
     mock: String,
@@ -185,7 +199,11 @@ pub(super) fn request_of(call: &CallRecord, port: u16) -> RequestDoc {
         .query
         .iter()
         .map(|param| Field {
-            value: param.value.clone(),
+            // Giá trị đã che thì để trống chỗ cho mọi giá trị.
+            value: match &param.value {
+                Some(value) if value.contains(MASK) => Some(format!("{{{{{}}}}}", param.key)),
+                value => value.clone(),
+            },
             ..Field::new(&param.key, "")
         })
         .collect();
@@ -229,9 +247,21 @@ pub(super) fn found(
 
 pub(super) async fn call(ctx: Ctx, params: OneCall) -> Result<CallView, ApiError> {
     ctx.blocking(move |ctx| {
-        let (call, run) = found(ctx, params.run, params.seq)?;
+        let (mut call, run) = found(ctx, params.run, params.seq)?;
+        let request = request_of(&call, run.port);
+        let raw = ctx.app.mocks().raw(params.run, params.seq);
+        let detail = call.detail.as_mut();
+        let raw = raw.zip(detail).filter(|(raw, detail)| {
+            raw.request != detail.request || raw.response != detail.response
+        });
+        let hides = raw.is_some();
+        if let Some((raw, detail)) = raw.filter(|_| params.open == Some(true)) {
+            detail.request = raw.request;
+            detail.response = raw.response;
+        }
         Ok(CallView {
-            request: request_of(&call, run.port),
+            hides,
+            request,
             call,
             mock: run.owner,
         })

@@ -1,6 +1,7 @@
 //! Server HTTP của một mock đang chạy.
 
 use std::{
+    collections::VecDeque,
     convert::Infallible,
     io,
     net::{IpAddr, Ipv4Addr, Ipv6Addr},
@@ -37,8 +38,8 @@ use crate::{
     cors,
     examples::choose,
     faults::{Gate, Judged},
-    kept::kept,
-    log::{CallDetail, CallKind, CallRecord, Mask, Message, Watcher},
+    kept::{Bare, kept},
+    log::{CallDetail, CallKind, CallRecord, Mask, Message, RawCall, Watcher},
     plan::Plan,
     port,
 };
@@ -52,6 +53,8 @@ pub(crate) const PING: &str = "/__s1post/ping";
 pub(crate) const STOP: &str = "/__s1post/stop";
 
 const LARGEST_BODY: usize = 32 << 20;
+/// Giữ bản chưa che của chừng này lời gọi mới nhất.
+const KEPT_RAW: usize = 200;
 /// Dừng mock thì đợi các câu trả lời đang gửi dở tới chừng này rồi cắt.
 const LAST_WORDS: Duration = Duration::from_secs(1);
 
@@ -95,6 +98,7 @@ struct Shared {
     options: Options,
     watcher: Arc<dyn Watcher>,
     mask: Arc<dyn Mask>,
+    raw: Mutex<VecDeque<(u64, RawCall)>>,
 }
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -158,6 +162,7 @@ impl Live {
             options,
             watcher,
             mask,
+            raw: Mutex::default(),
         });
         let (stopping, stopped) = watch::channel(false);
         let accepting = listeners
@@ -188,6 +193,13 @@ impl Live {
     /// Số của lần chạy khi nó chỉ có sau lúc đã nghe, vì nhật ký ghi cả cổng thật.
     pub fn record_as(&self, run: u64) {
         self.shared.run.store(run, Ordering::Relaxed);
+    }
+
+    /// Lời gọi còn nguyên giá trị bí mật, để người dùng tự bấm xem. `None` khi đã quá cũ.
+    pub fn raw(&self, seq: u64) -> Option<RawCall> {
+        let raw = lock(&self.shared.raw);
+        let found = raw.iter().find(|(one, _)| *one == seq);
+        found.map(|(_, call)| call.clone())
     }
 
     /// Số lời gọi đã nhận.
@@ -386,6 +398,7 @@ async fn serve(shared: Arc<Shared>, request: Request<Received>) -> Result<Respon
         format!("{}-{seq}", shared.run.load(Ordering::Relaxed)),
     ));
     let elapsed = started.elapsed() + reply.delay;
+    remember(&shared, seq, &call, &reply);
     let record = describe(&shared, &call, &reply, kind);
     shared.watcher.record(CallRecord {
         seq,
@@ -493,16 +506,32 @@ fn message(mask: &dyn Mask, headers: &[(String, String)], body: &[u8]) -> Messag
     }
 }
 
+fn remember(shared: &Shared, seq: u64, call: &Incoming, reply: &Reply) {
+    let whole = RawCall {
+        request: message(&Bare, &call.headers, &call.body),
+        response: message(&Bare, &reply.headers, sent(reply)),
+    };
+    let mut raw = lock(&shared.raw);
+    raw.push_back((seq, whole));
+    if raw.len() > KEPT_RAW {
+        raw.pop_front();
+    }
+}
+
+/// Phần body tới được tay người gọi.
+fn sent(reply: &Reply) -> &[u8] {
+    match &reply.body {
+        ReplyBody::Whole(bytes) => bytes,
+        ReplyBody::Cut { sent, .. } => sent,
+        ReplyBody::Stream(_) | ReplyBody::Close | ReplyBody::Hang => &[],
+    }
+}
+
 fn describe(shared: &Shared, call: &Incoming, reply: &Reply, kind: CallKind) -> CallRecord {
     let mask = shared.mask.as_ref();
     let path = match &call.query {
         Some(query) => format!("{}?{query}", call.path),
         None => call.path.clone(),
-    };
-    let sent: &[u8] = match &reply.body {
-        ReplyBody::Whole(bytes) => bytes,
-        ReplyBody::Cut { sent, .. } => sent,
-        ReplyBody::Stream(_) | ReplyBody::Close | ReplyBody::Hang => &[],
     };
     let answered = !matches!(reply.body, ReplyBody::Close | ReplyBody::Hang);
     let why = &reply.why;
@@ -524,7 +553,7 @@ fn describe(shared: &Shared, call: &Incoming, reply: &Reply, kind: CallKind) -> 
         score: why.score,
         detail: Some(CallDetail {
             request: message(mask, &call.headers, &call.body),
-            response: message(mask, &reply.headers, sent),
+            response: message(mask, &reply.headers, sent(reply)),
             candidates,
             notes: why.notes.iter().map(|note| mask.body(note)).collect(),
         }),

@@ -50,7 +50,6 @@ fn calls_come_back_newest_first_and_can_be_filtered() {
         change(&mut filter);
         filter
     };
-    assert_eq!(seqs(filter(|f| f.path = "ORDERS".into())), [3, 2]);
     assert_eq!(seqs(filter(|f| f.method = "get".into())), [3, 1]);
     assert_eq!(
         seqs(filter(|f| (f.status_from, f.status_to) = (400, 499))),
@@ -61,6 +60,12 @@ fn calls_come_back_newest_first_and_can_be_filtered() {
         [2]
     );
     assert_eq!(seqs(filter(|f| f.before = Some(3))), [2, 1]);
+    let details = |filter: MockCallFilter| -> usize {
+        let found = db.mock_calls(id, &filter, 10).unwrap();
+        found.iter().filter(|call| call.detail.is_some()).count()
+    };
+    assert_eq!(details(MockCallFilter::default()), 0);
+    assert_eq!(details(filter(|f| f.with_detail = true)), 3);
     let one = db.mock_call(id, 2).unwrap().unwrap();
     assert_eq!(one.detail.unwrap(), "chi tiết 2".as_bytes());
     assert_eq!(db.mock_runs("w", Some("m")).unwrap()[0].counts["total"], 3);

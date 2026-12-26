@@ -7,7 +7,7 @@ use std::{
 };
 
 use s1post_local::NewMockRun;
-use s1post_mock::{Live, MockCounts, Options, Plan, PortChoice, running};
+use s1post_mock::{Live, MockCounts, Options, Plan, PortChoice, RawCall, running};
 use s1post_store::{MockAddress, MockFaults};
 use serde::Deserialize;
 use tokio::task::JoinHandle;
@@ -17,7 +17,10 @@ use super::{
     MockId, MockRunning, PortBusy, plan, point,
     record::{self, Hidden},
 };
-use crate::{ApiError, AppEvent, app::WeakApp, ctx::Ctx, domain::workspace::real};
+use crate::{ApiError, AppEvent, app::WeakApp, ctx::Ctx, domain::workspace::real, event::Events};
+
+/// Gom những thay đổi tới liền nhau trong chừng này.
+const SETTLE: Duration = Duration::from_millis(50);
 
 struct Running {
     live: Live,
@@ -70,6 +73,12 @@ impl Mocks {
     /// Cổng mock đang chạy trong app.
     pub fn port(&self, workspace: &str, mock: &str) -> Option<u16> {
         self.get(workspace, mock).map(|running| running.live.port())
+    }
+
+    /// Lời gọi chưa che của một lần chạy còn sống.
+    pub fn raw(&self, run: i64, seq: u64) -> Option<RawCall> {
+        let running = lock(&self.running);
+        running.values().find(|one| one.run == run)?.live.raw(seq)
     }
 
     fn remove(&self, workspace: &str, mock: &str) -> Option<Arc<Running>> {
@@ -163,6 +172,8 @@ pub(super) async fn start(ctx: Ctx, params: Start) -> Result<MockRunning, ApiErr
     if let Some(running) = mocks.get(&space.id, &params.mock) {
         return Ok(view(&params.mock, &running));
     }
+    // Nghe từ trước lúc đọc file, kẻo thay đổi tới trong khi đang mở cổng bị bỏ sót.
+    let events = ctx.app.events();
     let lan = params.lan.unwrap_or(false);
     let token = running::new_token();
     let stop = stopper(ctx.app.downgrade(), space.id.clone(), params.mock.clone());
@@ -213,7 +224,7 @@ pub(super) async fn start(ctx: Ctx, params: Start) -> Result<MockRunning, ApiErr
         ctx.app.downgrade(),
         space.id.clone(),
         params.mock.clone(),
-        &ctx,
+        events,
     );
     *lock(&running.follow) = Some(tokio::spawn(follow));
     point::follow_port(&ctx, &params.mock, Some(running.live.port())).await?;
@@ -308,62 +319,56 @@ fn stopper(app: WeakApp, workspace: String, mock: String) -> impl Fn() + Send + 
 }
 
 /// Đọc lại kế hoạch mỗi khi collection, biến hay mock đổi, mà không đóng cổng.
-fn follow(
-    app: WeakApp,
-    workspace: String,
-    mock: String,
-    ctx: &Ctx,
-) -> impl Future<Output = ()> + use<> {
-    let mut events = ctx.app.events();
-    async move {
-        while let Some(envelope) = events.next().await {
-            let ours = envelope
-                .workspace
-                .as_deref()
-                .is_none_or(|id| id == workspace);
-            let matters = matches!(
-                envelope.event,
-                AppEvent::ItemsChanged { .. }
-                    | AppEvent::ValuesChanged { .. }
-                    | AppEvent::VaultChanged
-                    | AppEvent::Resync
-            );
-            if !ours || !matters {
-                continue;
+async fn follow(app: WeakApp, workspace: String, mock: String, mut events: Events) {
+    while next_change(&mut events, &workspace).await.is_some() {
+        // Một lần lưu kéo theo vài tin, kéo Git về thì hàng trăm: gom lại rồi đọc một lần.
+        let settled = tokio::time::Instant::now() + SETTLE;
+        while let Ok(Some(())) =
+            tokio::time::timeout_at(settled, next_change(&mut events, &workspace)).await
+        {}
+        let Some(app) = app.upgrade() else { return };
+        let Some(running) = app.mocks().get(&workspace, &mock) else {
+            return;
+        };
+        let ctx = Ctx {
+            space: app.space(&workspace),
+            app: app.clone(),
+        };
+        match plan::build(&ctx, &mock).await {
+            Ok((plan, redactor)) => {
+                running.live.swap(plan);
+                running.mask.replace(redactor);
             }
-            // Một lần lưu thường kéo theo vài sự kiện.
-            tokio::time::sleep(Duration::from_millis(50)).await;
-            let Some(app) = app.upgrade() else { return };
-            let Some(running) = app.mocks().get(&workspace, &mock) else {
+            Err(_) if is_gone(&ctx, &mock).await => {
+                app.mocks().remove(&workspace, &mock);
+                app.emit(Some(workspace.clone()), AppEvent::MocksChanged);
                 return;
-            };
-            let ctx = Ctx {
-                space: app.space(&workspace),
-                app: app.clone(),
-            };
-            match plan::build(&ctx, &mock).await {
-                Ok((plan, redactor)) => {
-                    swap(&running, plan);
-                    *running
-                        .mask
-                        .0
-                        .write()
-                        .unwrap_or_else(PoisonError::into_inner) = redactor;
-                }
-                Err(_) if is_gone(&ctx, &mock).await => {
-                    app.mocks().remove(&workspace, &mock);
-                    app.emit(Some(workspace.clone()), AppEvent::MocksChanged);
-                    return;
-                }
-                // File đang viết dở thì giữ kế hoạch cũ.
-                Err(_) => {}
             }
+            // File đang viết dở thì giữ kế hoạch cũ.
+            Err(_) => {}
         }
     }
 }
 
-fn swap(running: &Running, plan: Plan) {
-    running.live.swap(plan);
+/// Đợi tới khi có thứ mà câu trả lời của mock phụ thuộc vào vừa đổi. `None` khi app đã đóng.
+async fn next_change(events: &mut Events, workspace: &str) -> Option<()> {
+    loop {
+        let envelope = events.next().await?;
+        let ours = envelope
+            .workspace
+            .as_deref()
+            .is_none_or(|id| id == workspace);
+        let matters = matches!(
+            envelope.event,
+            AppEvent::ItemsChanged { .. }
+                | AppEvent::ValuesChanged { .. }
+                | AppEvent::VaultChanged
+                | AppEvent::Resync
+        );
+        if ours && matters {
+            return Some(());
+        }
+    }
 }
 
 /// Mock hoặc collection của nó không còn, nên không còn gì để trả lời.
@@ -433,7 +438,7 @@ pub(super) async fn switch(ctx: Ctx, params: Switch) -> Result<MockRunning, ApiE
     if !running.live.plan().has_scenario(&params.scenario)
         && let Ok((plan, _)) = plan::build(&ctx, &params.mock).await
     {
-        swap(&running, plan);
+        running.live.swap(plan);
     }
     if !running.live.plan().has_scenario(&params.scenario) {
         return Err(ApiError::refused(format!(

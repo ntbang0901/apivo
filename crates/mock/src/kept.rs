@@ -11,6 +11,23 @@ const EDGE: usize = 64 * 1024;
 /// Mỗi byte không phải chữ được đổi thành một chữ từ đây trở đi trong lúc che, rồi đổi lại.
 const FIRST_BYTE: u32 = 0xF_0000;
 
+/// Không che gì, cho bản chỉ nằm trong bộ nhớ.
+pub(crate) struct Bare;
+
+impl Mask for Bare {
+    fn field(&self, _: &str, value: &str) -> String {
+        value.to_owned()
+    }
+
+    fn url(&self, url: &str) -> String {
+        url.to_owned()
+    }
+
+    fn body(&self, text: &str) -> String {
+        text.to_owned()
+    }
+}
+
 pub(crate) struct Kept {
     pub text: String,
     /// `text` là base64 vì body không phải chữ.

@@ -337,6 +337,10 @@ detail: CallDetail | null, };
 
 export type CallView = { call: CallRecord, 
 /**
+ * Có giá trị bị che, và mock còn chạy nên vẫn xem được.
+ */
+hides: boolean, 
+/**
  * Lời gọi dựng lại thành request để gửi từ app. Header bị che đã được bỏ.
  */
 request: RequestDoc, mock: string, };
@@ -1595,7 +1599,11 @@ export type Nothing = Record<symbol, never>;
 
 export type OnTaken = "keep" | "replace";
 
-export type OneCall = { run: number, seq: number, };
+export type OneCall = { run: number, seq: number, 
+/**
+ * Người dùng vừa bấm xem giá trị đã che.
+ */
+open?: boolean, };
 
 export type OpenWorkspace = { path: string, };
 

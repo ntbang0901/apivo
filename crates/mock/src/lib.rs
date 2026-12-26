@@ -16,7 +16,8 @@ mod template;
 pub use answer::{Answer, Ask, Examples, Incoming, Reply, ReplyBody, Why};
 pub use examples::{Candidate, EndpointView, ExampleView};
 pub use log::{
-    CallDetail, CallKind, CallRecord, ExampleRef, KEPT_BODY, Mask, Message, MockCounts, Watcher,
+    CallDetail, CallKind, CallRecord, ExampleRef, KEPT_BODY, Mask, Message, MockCounts, RawCall,
+    Watcher,
 };
 pub use plan::{MockError, Plan};
 pub use server::{Busy, Live, MOCK_HEADER, Options, PortChoice, SCENARIO_HEADER};

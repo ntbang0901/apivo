@@ -49,8 +49,6 @@ pub struct MockCallRow {
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct MockCallFilter {
-    /// Một đoạn chữ trong đường dẫn, không phân biệt hoa thường.
-    pub path: String,
     pub method: String,
     pub kind: String,
     pub status_from: u16,
@@ -59,6 +57,8 @@ pub struct MockCallFilter {
     pub until: Option<i64>,
     /// Chỉ các lời gọi cũ hơn số này.
     pub before: Option<u64>,
+    /// Lấy cả phần chi tiết. Phần này có thể dài nửa MB mỗi dòng, nên danh sách thường không cần.
+    pub with_detail: bool,
 }
 
 const COLUMNS: &str = "id, owner, name, source, at, ended_at, state, port, counts";
@@ -188,12 +188,6 @@ impl Db {
             wanted.push(clause);
             values.push(value);
         };
-        if !filter.path.is_empty() {
-            only(
-                "instr(lower(path), ?) > 0",
-                filter.path.to_lowercase().into(),
-            );
-        }
         if !filter.method.is_empty() {
             only("method = ? COLLATE NOCASE", filter.method.clone().into());
         }
@@ -218,8 +212,9 @@ impl Db {
         values.push(i64::from(limit).into());
         let connection = self.lock();
         let mut query = connection.prepare_cached(&format!(
-            "SELECT seq, at, kind, method, path, status, row, detail FROM mock_call
+            "SELECT seq, at, kind, method, path, status, row, {} FROM mock_call
              WHERE {} ORDER BY seq DESC LIMIT ?",
+            if filter.with_detail { "detail" } else { "NULL" },
             wanted.join(" AND ")
         ))?;
         let rows = query.query_map(params_from_iter(values), read_call)?;

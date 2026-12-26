@@ -26,6 +26,10 @@ const SHOWN: usize = 200;
 pub(super) struct Hidden(pub RwLock<Redactor>);
 
 impl Hidden {
+    pub fn replace(&self, redactor: Redactor) {
+        *self.0.write().unwrap_or_else(PoisonError::into_inner) = redactor;
+    }
+
     fn read<T>(&self, work: impl FnOnce(&Redactor) -> T) -> T {
         work(&self.0.read().unwrap_or_else(PoisonError::into_inner))
     }

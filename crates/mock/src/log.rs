@@ -105,6 +105,13 @@ pub struct Message {
     pub cut: bool,
 }
 
+/// Lời gọi còn nguyên giá trị bí mật. Chỉ nằm trong bộ nhớ của mock đang chạy.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RawCall {
+    pub request: Message,
+    pub response: Message,
+}
+
 /// Che giá trị bí mật trước khi lời gọi rời khỏi mock.
 pub trait Mask: Send + Sync {
     /// Một header hoặc tham số.
