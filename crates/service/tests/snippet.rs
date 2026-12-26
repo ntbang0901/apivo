@@ -173,6 +173,21 @@ async fn a_variable_without_a_value_is_named_wherever_it_stands() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn a_method_can_be_a_variable_too() {
+    let bench = Bench::new().await;
+    let shop = shop(&bench, json!({})).await;
+    let request = compose(&shop, json!({ "method": "{{cach_goi}}" }));
+    let view = create(&bench, "curl", &request).await;
+    assert!(code(&view).contains("--request '{{cach_goi}}'"), "{view}");
+    assert_eq!(
+        view["notes"],
+        json!([{ "kind": "missing", "names": ["cach_goi"] }])
+    );
+    let view = with(&bench, "http", &request, false, false).await;
+    assert!(code(&view).starts_with("{{cach_goi}} /don-hang"), "{view}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn a_broken_part_does_not_take_the_rest_with_it() {
     let bench = Bench::new().await;
     let request = json!({ "doc": {

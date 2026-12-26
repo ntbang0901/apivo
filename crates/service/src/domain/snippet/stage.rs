@@ -1,7 +1,7 @@
 use std::{collections::HashSet, sync::Arc};
 
 use s1post_core::{Auth, Scope, Scopes, value_to_text};
-use s1post_model::{Collection, Item, Listen, Node, RequestDef, Settings};
+use s1post_model::{Collection, Item, Listen, Node, RequestDef, Settings, substitute};
 use s1post_runner::{ItemReport, Redactor};
 use serde_json::Value;
 
@@ -110,6 +110,7 @@ impl Stage {
 
     /// Request đã thay hết biến; chỗ không có giá trị thì mang mã tạm.
     pub async fn fill(&mut self, ctx: &Ctx, marks: &mut Marks) -> Result<RequestDef, ApiError> {
+        self.mark_method(marks);
         let mut left = PASSES;
         loop {
             let item = self.run(ctx, self.def.clone()).await?;
@@ -120,6 +121,23 @@ impl Stage {
             left -= 1;
             if !self.mark_unfilled(&def, marks) || left == 0 {
                 return Ok(def);
+            }
+        }
+    }
+
+    /// Engine viết hoa method kể cả tên biến còn sót trong đó, nên phải đánh dấu biến trước khi dựng.
+    fn mark_method(&mut self, marks: &mut Marks) {
+        let mut names = vec![];
+        substitute(&self.def.method, &|_: &str| None, &mut names);
+        let plan = &mut self.plan;
+        for name in names {
+            let scopes = [&plan.environment, &plan.variables, &plan.globals];
+            let is_known = scopes
+                .iter()
+                .any(|scope| scope.values.iter().any(|variable| variable.key == name));
+            if !is_known {
+                plan.globals
+                    .set(&name, marks.variable(&name, self.unfilled));
             }
         }
     }

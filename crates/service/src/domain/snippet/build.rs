@@ -67,7 +67,7 @@ pub(super) async fn build(
     };
     let body = body(&def, &drawn);
     let request = SnippetRequest {
-        method: drawn.request.method.clone(),
+        method: method(&drawn.request.method, marks),
         url,
         headers: headers(ctx, &def, &drawn.request, &body),
         body,
@@ -111,6 +111,16 @@ async fn draw(
         }
     }
     Err(ApiError::internal(problems.join("; ")))
+}
+
+/// Engine viết hoa method, còn mã tạm chỉ nhận ra được khi là chữ thường.
+fn method(sent: &str, marks: &Marks) -> String {
+    let lower = sent.to_ascii_lowercase();
+    if marks.is_in(&lower) {
+        lower
+    } else {
+        sent.to_owned()
+    }
 }
 
 fn headers(
