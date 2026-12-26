@@ -143,11 +143,16 @@ export interface ItemMenu {
   entries: (nodes: TreeNode[]) => MenuEntry[];
 }
 
+/** Chỗ menu của ví dụ được mở ra, để không lặp lại thứ đã có ngay đó. */
+export interface ExampleMenuPlace {
+  hasTryButton?: boolean;
+}
+
 /** Mục thêm vào menu của những ví dụ đang chọn trong một request. */
 export interface ExampleMenu {
   id: string;
   order: number;
-  entries: (request: string, ids: string[]) => MenuEntry[];
+  entries: (request: string, ids: string[], place?: ExampleMenuPlace) => MenuEntry[];
 }
 
 /** Mục thêm vào menu của những lần gửi đang chọn trong lịch sử. */
@@ -380,8 +385,8 @@ export function responseMenu(id: string, report: SendReport): MenuEntry[] {
   return grouped(contributions('responseMenus').map(({ entries }) => entries(id, report))).slice(1);
 }
 
-export function exampleMenu(request: string, ids: string[]): MenuEntry[] {
-  return grouped(contributions('exampleMenus').map(({ entries }) => entries(request, ids)));
+export function exampleMenu(request: string, ids: string[], place?: ExampleMenuPlace): MenuEntry[] {
+  return grouped(contributions('exampleMenus').map(({ entries }) => entries(request, ids, place)));
 }
 
 export const sendMenu = (sends: HistoryEntry[]): MenuAction[] =>

@@ -1,6 +1,7 @@
 import { BookmarkPlus, Flag, FlagOff, FlaskConical } from 'lucide-react';
 import type { SendReport, TreeNode } from '@/engine/api';
 import { t } from '@/i18n';
+import type { ExampleMenuPlace } from '@/shell/registry';
 import { docOf } from '@/state/docs';
 import { examplesIn } from '@/state/examples';
 import { nodeOf } from '@/state/tree';
@@ -36,13 +37,17 @@ export function responseEntries(id: string, { response }: SendReport): MenuEntry
 }
 
 /** Menu của ví dụ, trong cây và trong tab của nó. */
-export function exampleEntries(request: string, ids: string[]): MenuEntry[] {
+export function exampleEntries(
+  request: string,
+  ids: string[],
+  { hasTryButton = false }: ExampleMenuPlace = {},
+): MenuEntry[] {
   const [id] = ids;
   if (ids.length !== 1 || !id) return [];
   const known = [...examplesIn(docOf(request)), ...(nodeOf(request)?.examples ?? [])];
   const isBaseline = known.find((one) => one.id === id)?.baseline ?? false;
   return [
-    {
+    !hasTryButton && {
       label: t('Dùng thử'),
       icon: FlaskConical,
       onSelect: () => void tryExample(request, id),

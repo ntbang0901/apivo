@@ -51,7 +51,7 @@ export function ExampleHead({ owned: { request, example } }: { owned: OwnedExamp
       <Menu
         align="end"
         items={() => [
-          ...exampleMenu(request, [id]).slice(1),
+          ...exampleMenu(request, [id], { hasTryButton: true }),
           '-',
           { label: t('Nhân bản'), onSelect: () => void copy() },
           { label: t('Xóa'), danger: true, onSelect: () => void removeExamples(request, [id]) },
