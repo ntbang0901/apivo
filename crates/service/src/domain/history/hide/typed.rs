@@ -88,7 +88,10 @@ fn after_sign(text: &str, start: usize, end: usize, writing: Writing) -> Option<
     let rest = rest
         .strip_prefix([':', '='])
         // Tham số tiếp theo của một lời gọi: `set("token", "…")`.
-        .or_else(|| rest.strip_prefix(',').filter(|_| is_quoted))?
+        .or_else(|| {
+            rest.strip_prefix(',')
+                .filter(|rest| is_quoted && !is_name(rest))
+        })?
         .trim_start_matches([' ', '\t']);
     let from = text.len() - rest.len();
     // JSON nằm trong một chuỗi: `{\"password\": \"…\"}`.
@@ -111,6 +114,17 @@ fn after_sign(text: &str, start: usize, end: usize, writing: Writing) -> Option<
         && text[end..from].contains([':', '='])
         && (writing == Writing::Body || is_number());
     is_value.then_some(value)
+}
+
+/// Chữ trong nháy đứng đầu là tên của ô kế tiếp, như `"value"` trong `"key": "token", "value": "…"`.
+fn is_name(rest: &str) -> bool {
+    let rest = rest.trim_start();
+    let Some(first) = rest.chars().next().filter(|c| matches!(c, '"' | '\'')) else {
+        return false;
+    };
+    let end = string_end(rest, 1, first);
+    let after = rest.get(end + 1..).unwrap_or_default();
+    after.trim_start().starts_with(':')
 }
 
 /// Vị trí của dấu nháy đóng.
@@ -205,6 +219,7 @@ mod tests {
             r#"{"password": "", "token": null, "secret": {"a": 1}, "token_type": "bearer"}"#,
             "pm.response.json().token; if (password === cu) {}",
             "mật khẩu là gì?",
+            r#"[{"key":"token","value":""},{"name": "secret", "type" : "text"}]"#,
             "password",
             "password:",
             "<password",
