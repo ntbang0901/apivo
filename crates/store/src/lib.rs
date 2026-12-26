@@ -17,7 +17,8 @@ pub use convert::{
 pub use doc::{
     AuthDoc, BodyDoc, BodyKind, CollectionDoc, Doc, EnvironmentDoc, ExampleDoc, ExampleRequest,
     ExampleResponse, Field, FolderDoc, HttpChoice, Kind, LinkDoc, LinkPart, PartDoc, PartKind,
-    RequestDoc, SavedBody, Scripts, SendSettings, VariableDoc,
+    RequestDoc, RunBodies, RunConfig, RunCookies, RunStop, SavedBody, Scripts, SendSettings,
+    VariableDoc, picked_by_tags,
 };
 pub use merge::{Merged, merge};
 pub use tree::{Tree, id_from, new_id};

@@ -36,6 +36,11 @@ fn compact() -> bool {
     COMPACT.get()
 }
 
+/// Đang ghi ở dạng gọn, cho những kiểu tự biết mặc định của mình.
+pub(crate) fn is_on() -> bool {
+    compact()
+}
+
 pub(crate) fn blank(text: &str) -> bool {
     compact() && text.is_empty()
 }

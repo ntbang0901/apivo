@@ -1,6 +1,6 @@
 use std::{collections::HashMap, sync::Arc};
 
-use crate::{Doc, LinkDoc};
+use crate::{Doc, LinkDoc, RunConfig};
 
 /// Một phần tử cùng mọi thứ bên trong nó, đã tách khỏi thư mục trên đĩa.
 #[derive(Clone, Debug, PartialEq)]
@@ -84,7 +84,7 @@ impl Tree {
         let must_change = match self.doc.as_ref() {
             Doc::Request(doc) => doc.link.as_ref().is_some_and(|link| is_stale(&link.to)),
             Doc::Environment(doc) => doc.extends.as_ref().is_some_and(is_stale),
-            Doc::Collection(doc) => doc.environments.iter().any(is_stale),
+            Doc::Collection(doc) => !doc.runs.is_empty() || doc.environments.iter().any(is_stale),
             Doc::Folder(_) => false,
         };
         if must_change {
@@ -96,7 +96,10 @@ impl Tree {
             match Arc::make_mut(&mut self.doc) {
                 Doc::Request(doc) => doc.link.iter_mut().for_each(|link| renew(&mut link.to)),
                 Doc::Environment(doc) => doc.extends.iter_mut().for_each(renew),
-                Doc::Collection(doc) => doc.environments.iter_mut().for_each(renew),
+                Doc::Collection(doc) => {
+                    let runs = doc.runs.iter_mut().flat_map(RunConfig::targets);
+                    doc.environments.iter_mut().chain(runs).for_each(renew);
+                }
                 Doc::Folder(_) => {}
             }
         }

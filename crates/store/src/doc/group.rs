@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use ts_rs::TS;
 
-use super::{AuthDoc, Field, Scripts, SendSettings, VariableDoc};
+use super::{AuthDoc, Field, RunConfig, Scripts, SendSettings, VariableDoc};
 use crate::compact;
 
 /// Phần của collection không nằm trong các file con.
@@ -33,6 +33,9 @@ pub struct CollectionDoc {
     /// ID các environment nên dùng với collection này. Cái đầu tiên tự bật khi mở collection.
     #[serde(skip_serializing_if = "compact::no_items")]
     pub environments: Vec<String>,
+    /// Các cách chạy đã đặt tên, để cả đội và dòng lệnh dùng lại.
+    #[serde(skip_serializing_if = "compact::no_items")]
+    pub runs: Vec<RunConfig>,
     /// Như `RequestDoc::extra`.
     #[serde(flatten)]
     #[ts(skip)]
