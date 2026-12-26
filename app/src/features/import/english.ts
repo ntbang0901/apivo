@@ -159,7 +159,6 @@ export const english: Dictionary = {
   'File .env của môi trường': "Environment's .env file",
   'Tên request lấy từ': 'Request names from',
   'Câu tóm tắt': 'Summary',
-  'Method và địa chỉ': 'Method and address',
   'Chia folder': 'Folders',
   'Theo tag': 'By tag',
   'Theo địa chỉ': 'By address',

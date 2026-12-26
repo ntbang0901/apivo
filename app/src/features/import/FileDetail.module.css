@@ -42,6 +42,26 @@
   font-weight: 600;
 }
 
+.rereading {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: 6px;
+  color: var(--text-3);
+  font-weight: 400;
+  animation: appear 1ms 200ms both;
+}
+
+@keyframes appear {
+  from {
+    visibility: hidden;
+  }
+
+  to {
+    visibility: visible;
+  }
+}
+
 .warn {
   color: var(--warn);
 }

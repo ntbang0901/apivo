@@ -16,7 +16,7 @@ import { useSession } from '@/state/session';
 import { openItem } from '@/state/tabs';
 import { nodeOf, reloadTree } from '@/state/tree';
 import { toast, toastError } from '@/ui/toast';
-import { type Choice, choiceFor, describeDone, toApply } from './choices';
+import { type Choice, choiceAfter, choiceFor, describeDone, toApply } from './choices';
 import { foldersOf, sourcesFrom } from './sources';
 
 export type Page = 'input' | 'migrate' | 'preview' | 'done';
@@ -37,6 +37,8 @@ interface ImportState {
   pending: ImportSource[] | null;
   text: string;
   reading: boolean;
+  /** File đang được đọc lại theo cách khác. */
+  rereading: string | null;
   applying: boolean;
   problem: ImportError | null;
   plan: ImportPlan | null;
@@ -54,6 +56,7 @@ const CLOSED: Omit<ImportState, 'formats' | 'finished'> = {
   pending: null,
   text: '',
   reading: false,
+  rereading: null,
   applying: false,
   problem: null,
   plan: null,
@@ -221,7 +224,7 @@ export function chooseAll(change: (file: ImportFile, choice: Choice) => Choice):
 }
 
 /** Các lần đọc lại chạy lần lượt, để phần ruột giữ đúng lựa chọn cuối cùng. */
-let rereading: Promise<unknown> = Promise.resolve();
+let queue: Promise<unknown> = Promise.resolve();
 
 /** Đọc lại một file theo cách khác, ví dụ cách gom request thành folder. */
 export async function setOption(file: ImportFile, option: string, value: JsonValue): Promise<void> {
@@ -231,20 +234,21 @@ export async function setOption(file: ImportFile, option: string, value: JsonVal
   // Hiện ngay, để bật hai lựa chọn liền nhau thì cái sau không bỏ mất cái trước.
   replaceFile({ ...file, chosen: options });
   const isLatest = () => fileOf(file.id)?.chosen === options;
-  const turn = rereading.then(async () => {
+  set({ rereading: file.id });
+  const turn = queue.then(async () => {
     if (!isLatest()) return null;
     return attempt(t('Chưa đọc lại được file'), () =>
       call('import.options', { id, file: file.id, options }),
     );
   });
-  rereading = turn;
+  queue = turn;
   const next = await turn;
   if (!isLatest()) return;
+  if (get().rereading === file.id) set({ rereading: null });
   if (!next) return replaceFile(file);
   replaceFile(next);
   const old = get().choices[next.id];
-  const { place, group = t('Đã nhập'), on = !next.error } = old ?? { place: get().place };
-  const choice = { ...choiceFor(next, place), group, on };
+  const choice = old ? choiceAfter(file, next, old) : choiceFor(next, get().place);
   set(({ choices }) => ({ choices: { ...choices, [next.id]: choice } }));
 }
 
@@ -261,7 +265,7 @@ export async function applyImport(): Promise<boolean> {
   const { id, applying } = get();
   if (!id || applying) return false;
   set({ applying: true });
-  await rereading;
+  await queue;
   const { plan, choices } = get();
   const done = await attempt(t('Chưa nhập được, workspace vẫn như cũ'), () =>
     call('import.apply', { id, choices: toApply(plan?.files ?? [], choices) }),

@@ -8,7 +8,7 @@ export const optionTexts: OptionTexts = {
     values: {
       summary: () => t('Câu tóm tắt'),
       operationId: () => 'operationId',
-      address: () => t('Method và địa chỉ'),
+      address: () => t('Địa chỉ'),
     },
   },
   folders: {

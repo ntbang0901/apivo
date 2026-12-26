@@ -1,5 +1,5 @@
 import { beforeEach, expect, test, vi } from 'vitest';
-import type { ImportDone, ImportPlan } from '@/engine/api';
+import type { ImportDone, ImportFile, ImportPlan } from '@/engine/api';
 import { useSession } from '@/state/session';
 import { fakeEngine } from '../../../tests/engine';
 import { opened } from '../../../tests/workspaces';
@@ -190,6 +190,44 @@ test('đổi hai cách đọc liền nhau thì cả hai đều được dùng', 
   expect(fileIn(useImport.getState().plan).chosen).toEqual({ a: true, b: true });
   expect(engine.paramsOf('import.options').at(-1)?.options).toEqual({ a: true, b: true });
   expect(useImport.getState().choices['0']).toMatchObject({ place: 'c', group: 'Riêng' });
+});
+
+test('đổi cách đọc thì giữ cách xử lý phần trùng, trừ khi bên trong đã khác', async () => {
+  let names = ['Đơn'];
+  let answer = () => {};
+  const file = (): ImportFile => {
+    const [one] = planOf('Đơn').files;
+    const [collection] = one?.collections ?? [];
+    if (!one || !collection) throw new Error('thiếu file');
+    return { ...one, collections: names.map((name) => ({ ...collection, name })) };
+  };
+  fakeEngine({
+    'import.formats': () => [],
+    'import.read': () => ({ files: [file()], ignored: [], ignoredCount: 0 }),
+    'import.options': ({ options }) =>
+      new Promise((done) => {
+        answer = () => done({ ...file(), chosen: options });
+      }),
+  });
+  begin();
+  await addSources(text('một'));
+  choose('0', { collections: ['replace'] });
+  const change = async (option: string) => {
+    const [current] = useImport.getState().plan?.files ?? [];
+    if (!current) throw new Error('thiếu file');
+    const turn = setOption(current, option, true);
+    expect(useImport.getState().rereading).toBe('0');
+    await vi.waitFor(() => {
+      answer();
+      expect(useImport.getState().rereading).toBeNull();
+    });
+    await turn;
+  };
+  await change('a');
+  expect(useImport.getState().choices['0']?.collections).toEqual(['replace']);
+  names = ['Đơn', 'Kho'];
+  await change('b');
+  expect(useImport.getState().choices['0']?.collections).toEqual(['add', 'add']);
 });
 
 test('bấm Nhập hai lần liền nhau chỉ nhập một lần', async () => {
