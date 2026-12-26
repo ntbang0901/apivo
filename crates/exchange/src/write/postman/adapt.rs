@@ -46,7 +46,7 @@ fn node(tree: &Tree, vault: &mut BTreeSet<String>) -> Tree {
         }
         Doc::Folder(doc) => replace_auth(&mut doc.auth),
         Doc::Request(doc) => replace_auth(&mut doc.auth),
-        Doc::WebSocket(_) | Doc::Environment(_) => {}
+        Doc::WebSocket(_) | Doc::Grpc(_) | Doc::Environment(_) => {}
     }
     if let Ok(mut value) = serde_json::to_value(&doc) {
         let mut here = BTreeSet::new();
@@ -66,7 +66,7 @@ fn node(tree: &Tree, vault: &mut BTreeSet<String>) -> Tree {
         children: tree
             .children
             .iter()
-            .filter(|child| !matches!(*child.doc, Doc::WebSocket(_)))
+            .filter(|child| !matches!(*child.doc, Doc::WebSocket(_) | Doc::Grpc(_)))
             .map(|child| node(child, vault))
             .collect(),
     }

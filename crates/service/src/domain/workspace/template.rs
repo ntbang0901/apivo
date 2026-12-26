@@ -183,6 +183,7 @@ mod tests {
                     Doc::Request(doc) => &doc.extra,
                     Doc::Environment(doc) => &doc.extra,
                     Doc::WebSocket(doc) => &doc.extra,
+                    Doc::Grpc(doc) => &doc.extra,
                 };
                 assert!(unknown.is_empty(), "{unknown:?}");
                 waiting.extend(entry.children.iter().cloned());

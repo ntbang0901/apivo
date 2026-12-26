@@ -58,7 +58,7 @@ impl Writer for Collections {
 fn holds(doc: &Doc, pointer: &str) -> bool {
     let doc = match doc {
         Doc::Request(doc) => doc,
-        Doc::WebSocket(_) => return false,
+        Doc::WebSocket(_) | Doc::Grpc(_) => return false,
         Doc::Collection(_) | Doc::Folder(_) | Doc::Environment(_) => return true,
     };
     let is_graphql = matches!(pointer, "/body/query" | "/body/variables");

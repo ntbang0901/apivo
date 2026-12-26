@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use ts_rs::TS;
 
-use super::{AuthDoc, Field, RunConfig, Scripts, SendSettings, VariableDoc};
+use super::{AuthDoc, Field, GroupGrpc, RunConfig, Scripts, SendSettings, VariableDoc};
 use crate::compact;
 
 /// Phần của collection không nằm trong các file con.
@@ -36,6 +36,8 @@ pub struct CollectionDoc {
     /// Các cách chạy đã đặt tên, để cả đội và dòng lệnh dùng lại.
     #[serde(skip_serializing_if = "compact::no_items")]
     pub runs: Vec<RunConfig>,
+    #[serde(skip_serializing_if = "compact::is_default")]
+    pub grpc: GroupGrpc,
     /// Như `RequestDoc::extra`.
     #[serde(flatten)]
     #[ts(skip)]
@@ -59,6 +61,8 @@ pub struct FolderDoc {
     pub scripts: Scripts,
     #[serde(skip_serializing_if = "compact::is_default")]
     pub settings: SendSettings,
+    #[serde(skip_serializing_if = "compact::is_default")]
+    pub grpc: GroupGrpc,
     #[serde(flatten)]
     #[ts(skip)]
     pub extra: Map<String, Value>,

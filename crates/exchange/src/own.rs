@@ -43,7 +43,7 @@ impl Format for Own {
         bundle.order = Some(file.order);
         match file.doc {
             Doc::Request(doc) => bundle.requests.push(*doc),
-            Doc::WebSocket(_) => bundle.others.push(file.doc),
+            Doc::WebSocket(_) | Doc::Grpc(_) => bundle.others.push(file.doc),
             Doc::Environment(mut doc) => {
                 for variable in doc.variables.iter().filter(|one| lacks_value(one)) {
                     bundle.note(variable.name.clone(), NO_VALUE);
@@ -189,6 +189,7 @@ fn outermost(folder: FolderDoc) -> CollectionDoc {
         auth: folder.auth,
         scripts: folder.scripts,
         settings: folder.settings,
+        grpc: folder.grpc,
         extra: folder.extra,
         ..CollectionDoc::default()
     }

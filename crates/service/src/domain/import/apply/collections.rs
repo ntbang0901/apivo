@@ -108,6 +108,7 @@ impl Writer<'_, '_> {
             }),
             scripts: doc.scripts,
             settings: doc.settings,
+            grpc: doc.grpc,
             extra: doc.extra,
         };
         let tree = Tree {

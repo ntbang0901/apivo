@@ -3,6 +3,7 @@
 mod environment;
 mod example;
 mod group;
+mod grpc;
 mod link;
 mod request;
 mod run;
@@ -18,6 +19,7 @@ use crate::compact;
 pub use environment::{EnvironmentDoc, VariableDoc};
 pub use example::{CompareRules, ExampleDoc, ExampleRequest, ExampleResponse};
 pub use group::{CollectionDoc, FolderDoc};
+pub use grpc::{GroupGrpc, GrpcDefinition, GrpcDoc, GrpcMessage, GrpcOptions};
 pub use link::{LinkDoc, LinkPart};
 pub use request::{BodyDoc, BodyKind, PartDoc, PartKind, RequestDoc, SavedBody};
 pub use run::{RunBodies, RunConfig, RunCookies, RunStop, picked_by_tags};
@@ -35,6 +37,7 @@ pub enum Doc {
     Environment(EnvironmentDoc),
     #[serde(rename = "websocket")]
     WebSocket(Box<WebSocketDoc>),
+    Grpc(Box<GrpcDoc>),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
@@ -46,6 +49,7 @@ pub enum Kind {
     Environment,
     #[serde(rename = "websocket")]
     WebSocket,
+    Grpc,
 }
 
 impl Kind {
@@ -53,7 +57,7 @@ impl Kind {
     pub fn is_item(self) -> bool {
         match self {
             Self::Request => true,
-            Self::WebSocket => true,
+            Self::WebSocket | Self::Grpc => true,
             Self::Collection | Self::Folder | Self::Environment => false,
         }
     }
@@ -71,6 +75,7 @@ impl Kind {
             Self::Request => "request",
             Self::Environment => "environment",
             Self::WebSocket => "WebSocket",
+            Self::Grpc => "gRPC",
         }
     }
 }
@@ -92,8 +97,9 @@ pub struct Common<'a> {
 #[derive(Debug)]
 pub struct CommonMut<'a> {
     pub url: &'a mut String,
-    pub params: &'a mut Vec<Field>,
-    pub path_params: &'a mut Vec<Field>,
+    /// `None` với loại mục không có bảng tham số.
+    pub params: Option<&'a mut Vec<Field>>,
+    pub path_params: Option<&'a mut Vec<Field>>,
     pub headers: &'a mut Vec<Field>,
     pub auth: &'a mut Option<AuthDoc>,
     pub settings: &'a mut SendSettings,
@@ -109,6 +115,7 @@ impl Doc {
             Self::Request(_) => Kind::Request,
             Self::Environment(_) => Kind::Environment,
             Self::WebSocket(_) => Kind::WebSocket,
+            Self::Grpc(_) => Kind::Grpc,
         }
     }
 
@@ -131,6 +138,16 @@ impl Doc {
         match self {
             Self::Request(doc) => Some(common!(doc)),
             Self::WebSocket(doc) => Some(common!(doc)),
+            Self::Grpc(doc) => Some(Common {
+                url: &doc.url,
+                params: &[],
+                path_params: &[],
+                headers: &doc.metadata,
+                auth: doc.auth.as_ref(),
+                settings: &doc.settings,
+                tags: &doc.tags,
+                description: &doc.description,
+            }),
             Self::Collection(_) | Self::Folder(_) | Self::Environment(_) => None,
         }
     }
@@ -140,8 +157,8 @@ impl Doc {
             ($doc:ident) => {
                 CommonMut {
                     url: &mut $doc.url,
-                    params: &mut $doc.params,
-                    path_params: &mut $doc.path_params,
+                    params: Some(&mut $doc.params),
+                    path_params: Some(&mut $doc.path_params),
                     headers: &mut $doc.headers,
                     auth: &mut $doc.auth,
                     settings: &mut $doc.settings,
@@ -153,6 +170,16 @@ impl Doc {
         match self {
             Self::Request(doc) => Some(common!(doc)),
             Self::WebSocket(doc) => Some(common!(doc)),
+            Self::Grpc(doc) => Some(CommonMut {
+                url: &mut doc.url,
+                params: None,
+                path_params: None,
+                headers: &mut doc.metadata,
+                auth: &mut doc.auth,
+                settings: &mut doc.settings,
+                tags: &mut doc.tags,
+                description: &mut doc.description,
+            }),
             Self::Collection(_) | Self::Folder(_) | Self::Environment(_) => None,
         }
     }
@@ -185,6 +212,7 @@ impl Doc {
             Self::Request(doc) => &doc.tags,
             Self::Environment(_) => &[],
             Self::WebSocket(doc) => &doc.tags,
+            Self::Grpc(doc) => &doc.tags,
         }
     }
 
@@ -195,6 +223,7 @@ impl Doc {
             Self::Request(doc) => &doc.name,
             Self::Environment(doc) => &doc.name,
             Self::WebSocket(doc) => &doc.name,
+            Self::Grpc(doc) => &doc.name,
         }
     }
 
@@ -205,6 +234,7 @@ impl Doc {
             Self::Request(doc) => &mut doc.name,
             Self::Environment(doc) => &mut doc.name,
             Self::WebSocket(doc) => &mut doc.name,
+            Self::Grpc(doc) => &mut doc.name,
         } = name.into();
     }
 
@@ -215,6 +245,7 @@ impl Doc {
             Self::Request(doc) => &mut doc.extra,
             Self::Environment(doc) => &mut doc.extra,
             Self::WebSocket(doc) => &mut doc.extra,
+            Self::Grpc(doc) => &mut doc.extra,
         }
     }
 }

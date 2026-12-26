@@ -17,7 +17,8 @@ use super::{
     naming::{COLLECTION_FILE, EXTENSION, FOLDER_FILE},
 };
 use crate::{
-    CollectionDoc, Doc, EnvironmentDoc, FolderDoc, Kind, LinkPart, RequestDoc, WebSocketDoc,
+    CollectionDoc, Doc, EnvironmentDoc, FolderDoc, GrpcDoc, Kind, LinkPart, RequestDoc,
+    WebSocketDoc,
 };
 
 /// File không ghi thứ tự thì đứng sau những file có ghi.
@@ -475,6 +476,10 @@ fn empty(kind: Kind, name: String) -> Loaded {
         Kind::WebSocket => Doc::WebSocket(Box::new(WebSocketDoc {
             name,
             ..WebSocketDoc::default()
+        })),
+        Kind::Grpc => Doc::Grpc(Box::new(GrpcDoc {
+            name,
+            ..GrpcDoc::default()
         })),
     };
     Loaded {

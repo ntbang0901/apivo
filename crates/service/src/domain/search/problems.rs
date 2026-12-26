@@ -39,7 +39,7 @@ pub(super) fn problems(change: &Change) -> Vec<ReplaceProblem> {
         let variables = match doc {
             Doc::Collection(doc) => &doc.variables,
             Doc::Environment(doc) => &doc.variables,
-            Doc::Folder(_) | Doc::Request(_) | Doc::WebSocket(_) => return vec![],
+            Doc::Folder(_) | Doc::Request(_) | Doc::WebSocket(_) | Doc::Grpc(_) => return vec![],
         };
         let used = variables.iter().filter(|variable| variable.enabled);
         used.map(|variable| variable.name.trim().to_owned())
@@ -94,6 +94,11 @@ fn broken_json(doc: &Doc) -> Vec<bool> {
                 .map(|(kind, text)| kind == PayloadKind::Json && is_broken(text))
                 .collect()
         }
+        Doc::Grpc(doc) => doc
+            .messages
+            .iter()
+            .map(|one| is_broken(&one.text))
+            .collect(),
         Doc::Collection(_) | Doc::Folder(_) | Doc::Environment(_) => vec![],
     }
 }

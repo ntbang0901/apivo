@@ -17,10 +17,11 @@ pub use convert::{
 };
 pub use doc::{
     AuthDoc, BodyDoc, BodyKind, CollectionDoc, Common, CommonMut, CompareRules, Doc,
-    EnvironmentDoc, ExampleDoc, ExampleRequest, ExampleResponse, Field, FolderDoc, HttpChoice,
-    Kind, LinkDoc, LinkPart, PartDoc, PartKind, PayloadKind, RequestDoc, RunBodies, RunConfig,
-    RunCookies, RunStop, SavedBody, SavedMessage, Scripts, SendSettings, SocketConnection,
-    SocketMessage, VariableDoc, WebSocketDoc, picked_by_tags,
+    EnvironmentDoc, ExampleDoc, ExampleRequest, ExampleResponse, Field, FolderDoc, GroupGrpc,
+    GrpcDefinition, GrpcDoc, GrpcMessage, GrpcOptions, HttpChoice, Kind, LinkDoc, LinkPart,
+    PartDoc, PartKind, PayloadKind, RequestDoc, RunBodies, RunConfig, RunCookies, RunStop,
+    SavedBody, SavedMessage, Scripts, SendSettings, SocketConnection, SocketMessage, VariableDoc,
+    WebSocketDoc, picked_by_tags,
 };
 pub use merge::{Merged, merge};
 pub use pick::{Picked, passed_over, picks};

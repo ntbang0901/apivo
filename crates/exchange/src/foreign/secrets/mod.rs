@@ -12,7 +12,8 @@ mod xml;
 mod tests;
 
 use s1post_store::{
-    AuthDoc, BodyDoc, BodyKind, Doc, ExampleDoc, Field, RequestDoc, Tree, VariableDoc, WebSocketDoc,
+    AuthDoc, BodyDoc, BodyKind, Doc, ExampleDoc, Field, GrpcDoc, RequestDoc, Tree, VariableDoc,
+    WebSocketDoc,
 };
 use serde_json::Value;
 
@@ -81,6 +82,7 @@ pub(crate) fn hide_secrets(tree: &mut Tree, beside: &dyn Beside, bundle: &mut Bu
             }
             Doc::Request(doc) => request(doc, &mut vault),
             Doc::WebSocket(doc) => socket(doc, &mut vault),
+            Doc::Grpc(doc) => grpc(doc, &mut vault),
             Doc::Environment(_) => {}
         }
         each_script(doc, &mut |source| script::hide(source, &mut vault));
@@ -102,6 +104,7 @@ pub(crate) fn hide_secrets(tree: &mut Tree, beside: &dyn Beside, bundle: &mut Bu
                 }
             }
             Doc::WebSocket(doc) => vault.scrub(&mut doc.description),
+            Doc::Grpc(doc) => vault.scrub(&mut doc.description),
             Doc::Environment(_) => {}
         }
     });
@@ -174,6 +177,17 @@ fn socket(doc: &mut WebSocketDoc, vault: &mut Vault) {
     let saved = doc.messages.iter_mut().map(|saved| &mut saved.text);
     for text in std::iter::once(&mut doc.message.text).chain(saved) {
         json::hide(text, &mut |key, value| {
+            vault.keep(value, &variable_name(key))
+        });
+    }
+}
+
+fn grpc(doc: &mut GrpcDoc, vault: &mut Vault) {
+    headers(&mut doc.metadata, vault);
+    auth(doc.auth.as_mut(), vault);
+    url_password(&mut doc.url, vault);
+    for message in &mut doc.messages {
+        json::hide(&mut message.text, &mut |key, value| {
             vault.keep(value, &variable_name(key))
         });
     }

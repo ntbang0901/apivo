@@ -364,7 +364,7 @@ impl Workspace {
             (kind, parent),
             (Kind::Collection | Kind::Environment, None)
                 | (
-                    Kind::Folder | Kind::Request | Kind::WebSocket,
+                    Kind::Folder | Kind::Request | Kind::WebSocket | Kind::Grpc,
                     Some(Kind::Collection | Kind::Folder)
                 )
         );
@@ -375,7 +375,7 @@ impl Workspace {
                 match kind {
                     Kind::Collection => "collection chỉ nằm được ở cấp ngoài cùng",
                     Kind::Environment => "environment không nằm được trong collection",
-                    Kind::Folder | Kind::Request | Kind::WebSocket => {
+                    Kind::Folder | Kind::Request | Kind::WebSocket | Kind::Grpc => {
                         "request và folder phải nằm trong một collection"
                     }
                 }
@@ -546,7 +546,7 @@ fn path_in(kind: Kind, home: &Path) -> PathBuf {
     match kind {
         Kind::Collection => home.join(COLLECTION_FILE),
         Kind::Folder => home.join(FOLDER_FILE),
-        Kind::Request | Kind::Environment | Kind::WebSocket => home.to_owned(),
+        Kind::Request | Kind::Environment | Kind::WebSocket | Kind::Grpc => home.to_owned(),
     }
 }
 
@@ -570,7 +570,9 @@ fn write_tree(
     match tree.doc.kind() {
         Kind::Collection => put(&home.join(COLLECTION_FILE), &text)?,
         Kind::Folder => put(&home.join(FOLDER_FILE), &text)?,
-        Kind::Request | Kind::Environment | Kind::WebSocket => return put(home, &text),
+        Kind::Request | Kind::Environment | Kind::WebSocket | Kind::Grpc => {
+            return put(home, &text);
+        }
     }
     let mut taken = taken(home);
     for (index, child) in tree.children.iter().enumerate() {

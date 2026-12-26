@@ -28,7 +28,7 @@ pub(crate) fn each_script(doc: &mut Doc, change: &mut dyn FnMut(&mut String)) {
         Doc::Collection(doc) => &mut doc.scripts,
         Doc::Folder(doc) => &mut doc.scripts,
         Doc::Request(doc) => &mut doc.scripts,
-        Doc::Environment(_) | Doc::WebSocket(_) => return,
+        Doc::Environment(_) | Doc::WebSocket(_) | Doc::Grpc(_) => return,
     };
     change(&mut scripts.before_request);
     change(&mut scripts.after_response);
@@ -72,6 +72,14 @@ pub(crate) fn each_text(doc: &mut Doc, change: &mut dyn FnMut(&mut String)) {
                 change(&mut saved.text);
             }
             doc.connection.protocols.iter_mut().for_each(&mut *change);
+        }
+        Doc::Grpc(doc) => {
+            change(&mut doc.url);
+            fields(&mut doc.metadata, change);
+            auth(doc.auth.as_mut(), change);
+            for message in &mut doc.messages {
+                change(&mut message.text);
+            }
         }
         Doc::Environment(doc) => {
             for variable in &mut doc.variables {

@@ -363,7 +363,7 @@ environments: Array<string>,
 /**
  * Các cách chạy đã đặt tên, để cả đội và dòng lệnh dùng lại.
  */
-runs: Array<RunConfig>, };
+runs: Array<RunConfig>, grpc: GroupGrpc, };
 
 export type CommandLineInfo = { state: CommandState, 
 /**
@@ -619,7 +619,7 @@ address: string, };
 /**
  * Một phần tử của workspace.
  */
-export type Doc = { "kind": "collection" } & CollectionDoc | { "kind": "folder" } & FolderDoc | { "kind": "request" } & RequestDoc | { "kind": "environment" } & EnvironmentDoc | { "kind": "websocket" } & WebSocketDoc;
+export type Doc = { "kind": "collection" } & CollectionDoc | { "kind": "folder" } & FolderDoc | { "kind": "request" } & RequestDoc | { "kind": "environment" } & EnvironmentDoc | { "kind": "websocket" } & WebSocketDoc | { "kind": "grpc" } & GrpcDoc;
 
 export type DoneNote = { file: string, place: string, text: string, 
 /**
@@ -895,7 +895,7 @@ export type FindData = { app: OtherApp,
  */
 look: boolean, };
 
-export type FolderDoc = { name: string, description: string, tags: Array<string>, headers: Array<Field>, auth: AuthDoc | null, scripts: Scripts, settings: SendSettings, };
+export type FolderDoc = { name: string, description: string, tags: Array<string>, headers: Array<Field>, auth: AuthDoc | null, scripts: Scripts, settings: SendSettings, grpc: GroupGrpc, };
 
 export type FolderInfo = { 
 /**
@@ -972,6 +972,69 @@ value: string | null, secret: boolean, };
 export type Gap = "redirects" | "alwaysRedirects" | "timeout" | "insecure" | "http2" | "pickFile" | "formFiles" | "partDetails" | "textPartType" | "method" | "headerLetters" | "emptyHeader" | "browserHeader" | "bodyOfGet";
 
 export type GitFacts = { "state": "outside" } | { "state": "unknown" } | { "state": "new" } | { "state": "tracked", created: Commit, changed: Commit, commits: number, };
+
+/**
+ * Phần gRPC đặt chung cho mọi request trong một collection hay folder.
+ */
+export type GroupGrpc = { definition: GrpcDefinition | null, };
+
+/**
+ * Lấy định nghĩa protobuf ở đâu.
+ */
+export type GrpcDefinition = { 
+/**
+ * Hỏi server dù cấp cha có file.
+ */
+reflection: boolean, 
+/**
+ * File `.proto`, thư mục, file `.protoset` hoặc link https. Đường dẫn tính từ gốc workspace.
+ */
+files: Array<string>, importPaths: Array<string>, };
+
+/**
+ * Một lời gọi gRPC như người dùng soạn, còn nguyên `{{biến}}`.
+ */
+export type GrpcDoc = { name: string, description: string, tags: Array<string>, 
+/**
+ * `grpcs://`, `grpc://` hoặc chỉ có máy và cổng.
+ */
+url: string, 
+/**
+ * `gói.Service/Method`.
+ */
+method: string, 
+/**
+ * Trống là theo folder, collection, rồi tới reflection.
+ */
+definition: GrpcDefinition | null, 
+/**
+ * Tin đầu là tin của lời gọi một-một; các tin sau dùng cho luồng.
+ */
+messages: Array<GrpcMessage>, metadata: Array<Field>, auth: AuthDoc | null, options: GrpcOptions, 
+/**
+ * Chỉ `verifyTls`, `disabledTls`, `ciphers` có tác dụng.
+ */
+settings: SendSettings, };
+
+export type GrpcMessage = { name: string, 
+/**
+ * JSON.
+ */
+text: string, };
+
+export type GrpcOptions = { 
+/**
+ * Trống là không giới hạn.
+ */
+deadlineMs: number | null, 
+/**
+ * Tên dùng cho SNI và để kiểm chứng chỉ, khi khác máy ghi ở địa chỉ.
+ */
+serverName: string, showDefaults: boolean, 
+/**
+ * Cỡ tin nhận tối đa. Trống là 64 MB, 0 là không giới hạn.
+ */
+maxMessageMb: number | null, };
 
 export type HeaderDifference = { name: string, kind: DifferenceKind, left: string | null, right: string | null, 
 /**
@@ -1164,7 +1227,7 @@ export type KeepBody = "whole" | "head";
 
 export type KeepHistory = { ids: Array<number>, kept: boolean, };
 
-export type Kind = "collection" | "folder" | "request" | "environment" | "websocket";
+export type Kind = "collection" | "folder" | "request" | "environment" | "websocket" | "grpc";
 
 export type KnownWorkspace = { id: string, path: string, name: string, openedAt: number, starred: boolean, archivedAt: number | null, presence: Presence, 
 /**
