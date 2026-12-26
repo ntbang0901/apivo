@@ -1,9 +1,24 @@
 use base64::{Engine, engine::general_purpose::STANDARD};
+use percent_encoding::{AsciiSet, CONTROLS};
 use s1post_core::Auth;
 use s1post_model::{Collection, Event, Folder, Item, Listen, Settings, UrlDef};
 use serde_json::Value;
 
-use super::{body::body, one_line};
+use super::{
+    body::{body, encode},
+    one_line,
+};
+
+/// Phải mã hóa trong query. Dấu `%` để nguyên vì người dùng có thể đã mã hóa sẵn, như khi app gửi.
+const QUERY: &AsciiSet = &CONTROLS
+    .add(b' ')
+    .add(b'"')
+    .add(b'#')
+    .add(b'&')
+    .add(b'\'')
+    .add(b'<')
+    .add(b'>');
+const QUERY_NAME: &AsciiSet = &QUERY.add(b'=');
 
 /// Những gì request lấy từ collection và folder chứa nó.
 #[derive(Clone, Default)]
@@ -178,14 +193,21 @@ fn authorize(auth: &Auth, headers: &mut Vec<(String, String)>, url: &mut String)
             value
         }
         "oauth2" if !text("accessToken").is_empty() => {
+            let token = text("accessToken");
+            if text("addTokenTo") == "queryParams" {
+                headers.retain(|(name, _)| !name.eq_ignore_ascii_case("authorization"));
+                set_param(url, "access_token", &token);
+                return;
+            }
             let prefix = auth.text("headerPrefix").unwrap_or_else(|| "Bearer".into());
-            format!("{} {}", prefix.trim(), text("accessToken"))
+            one_line(&format!("{} {token}", prefix.trim()))
+                .trim()
+                .into()
         }
         "apikey" => {
             let (key, value) = (text("key"), text("value"));
             if text("in") == "query" {
-                let mark = if url.contains('?') { '&' } else { '?' };
-                url.push_str(&format!("{mark}{key}={value}"));
+                set_param(url, &key, &value);
             } else if !key.is_empty() {
                 set_header(headers, key, value);
             }
@@ -200,4 +222,22 @@ fn authorize(auth: &Auth, headers: &mut Vec<(String, String)>, url: &mut String)
 fn set_header(headers: &mut Vec<(String, String)>, name: String, value: String) {
     headers.retain(|(old, _)| !old.eq_ignore_ascii_case(&name));
     headers.push((name, value));
+}
+
+/// Đặt một tham số vào URL, thay cho tham số cùng tên đã có, như khi app gửi.
+fn set_param(url: &mut String, name: &str, value: &str) {
+    let (rest, hash) = match url.split_once('#') {
+        Some((rest, hash)) => (rest, format!("#{hash}")),
+        None => (url.as_str(), String::new()),
+    };
+    let (path, query) = rest.split_once('?').unwrap_or((rest, ""));
+    let name = encode(name, QUERY_NAME);
+    let is_other = |pair: &&str| !pair.is_empty() && pair.split('=').next() != Some(name.as_str());
+    let mut pairs: Vec<String> = query
+        .split('&')
+        .filter(is_other)
+        .map(str::to_owned)
+        .collect();
+    pairs.push(format!("{name}={}", encode(value, QUERY)));
+    *url = format!("{path}?{}{hash}", pairs.join("&"));
 }

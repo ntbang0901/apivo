@@ -46,7 +46,7 @@ pub(super) fn body(body: &BodyDef) -> Option<(Option<String>, String)> {
                 .filter(|param| !param.disabled)
                 .map(|param| {
                     let value = param.value.as_deref().unwrap_or_default();
-                    format!("{}={}", encode(&param.key), encode(value))
+                    format!("{}={}", encode(&param.key, FORM), encode(value, FORM))
                 })
                 .collect();
             (
@@ -69,17 +69,17 @@ pub(super) fn body(body: &BodyDef) -> Option<(Option<String>, String)> {
 }
 
 /// Mã hóa phần trăm, giữ nguyên `{{biến}}` để trình đọc còn thay.
-fn encode(text: &str) -> String {
+pub(super) fn encode(text: &str, set: &'static AsciiSet) -> String {
     let mut out = String::new();
     let mut rest = text;
     while let Some((before, after)) = rest.split_once("{{")
         && let Some((name, after)) = after.split_once("}}")
     {
-        out += &utf8_percent_encode(before, FORM).to_string();
+        out += &utf8_percent_encode(before, set).to_string();
         out += &format!("{{{{{name}}}}}");
         rest = after;
     }
-    out + &utf8_percent_encode(rest, FORM).to_string()
+    out + &utf8_percent_encode(rest, set).to_string()
 }
 
 fn multipart(body: &BodyDef) -> String {
