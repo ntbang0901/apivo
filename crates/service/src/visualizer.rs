@@ -30,6 +30,9 @@ pub(crate) const POLICY: &str = "sandbox allow-scripts; default-src 'none'; \
 
 /// Trang cũ hơn thì bỏ; giao diện xin dựng lại khi cần.
 const KEPT: usize = 32;
+/// Dữ liệu của trang có thể rất lớn. Hai trang mới nhất luôn được giữ, vì khung và tab riêng xin cùng
+/// lúc.
+const BUDGET: usize = 128 * 1024 * 1024;
 
 /// Các trang đã dựng, tên là chuỗi ngẫu nhiên nên không đoán được.
 #[derive(Default)]
@@ -40,8 +43,9 @@ impl Pages {
         let id = new_id();
         let mut pages = lock(&self.0);
         pages.push_back((id.clone(), page.into()));
-        if pages.len() > KEPT {
-            pages.pop_front();
+        let mut size: usize = pages.iter().map(|(_, page)| page.len()).sum();
+        while pages.len() > KEPT || (size > BUDGET && pages.len() > 2) {
+            size -= pages.pop_front().map_or(0, |(_, page)| page.len());
         }
         format!("visualizer/{id}")
     }
@@ -350,6 +354,15 @@ mod tests {
         );
         assert!(page.contains("--s1-border:inherit"));
         assert!(page.contains("--s1-accent:rgb(1 2 3 / 50%)"));
+    }
+
+    #[test]
+    fn big_pages_do_not_pile_up_in_memory() {
+        let pages = Pages::default();
+        let page = "x".repeat(BUDGET / 2);
+        let names: Vec<_> = (0..4).map(|_| pages.put(page.clone())).collect();
+        assert!(pages.get(&names[0]).is_none() && pages.get(&names[1]).is_none());
+        assert!(pages.get(&names[2]).is_some() && pages.get(&names[3]).is_some());
     }
 
     #[test]
