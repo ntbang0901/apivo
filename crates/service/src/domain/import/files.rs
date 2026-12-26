@@ -126,8 +126,15 @@ impl FileSet {
         match &self.place {
             Place::Web(page) => Ok(page.bytes().to_vec()),
             Place::Memory(files) => {
-                let missing =
-                    || io::Error::new(io::ErrorKind::NotFound, format!("không có file {path}"));
+                let missing = || {
+                    // File kéo thả lẻ hay chữ dán thì app không biết thư mục của nó ở đâu.
+                    let hint = match self.is_exact {
+                        true => ". Kéo cả thư mục chứa nó vào thì app đọc được",
+                        false => "",
+                    };
+                    let message = format!("không có file {path}{hint}");
+                    io::Error::new(io::ErrorKind::NotFound, message)
+                };
                 files.get(path).cloned().ok_or_else(missing)
             }
             Place::Disk(root) => {
@@ -232,7 +239,11 @@ fn resolve(base: &str, reference: &str) -> io::Result<String> {
         match part {
             "" | "." => {}
             ".." => {
-                parts.pop().ok_or_else(|| outside(reference))?;
+                parts.pop().ok_or_else(|| {
+                    let hint = "Chọn thư mục chứa cả hai thì app đọc được";
+                    let message = format!("{reference} nằm ngoài thư mục đã chọn. {hint}");
+                    io::Error::new(io::ErrorKind::PermissionDenied, message)
+                })?;
             }
             // Tài liệu của người lạ không được kéo file ẩn, như `.env`, vào workspace.
             part if part.starts_with('.') && part != RESOURCES => return Err(outside(reference)),

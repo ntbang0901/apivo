@@ -143,7 +143,8 @@ impl Downloader {
         Ok(client.map(|client| Self { client, options }))
     }
 
-    pub async fn get(&self, url: &str) -> Result<Vec<u8>, String> {
+    /// Nội dung, kèm địa chỉ mà nó thật sự nằm sau khi đã đi theo các lần chuyển hướng.
+    pub async fn get(&self, url: &str) -> Result<(Vec<u8>, String), String> {
         let url = UrlDef::parse(url).to_wire(true);
         let mut headers = Headers::new();
         headers.push("Accept", "*/*");
@@ -158,7 +159,10 @@ impl Downloader {
         let exchange = self.client.send(request, &self.options).await;
         let exchange = exchange.map_err(|error| error.to_string())?;
         match exchange.response().status {
-            200..=299 => Ok(exchange.response().body.to_vec()),
+            200..=299 => Ok((
+                exchange.response().body.to_vec(),
+                exchange.last().request.url.to_string(),
+            )),
             status @ (401 | 403 | 404) => Err(format!(
                 "địa chỉ này trả về mã {status}. Nếu phải đăng nhập mới xem được thì hãy tải file về máy \
                  rồi chọn file"

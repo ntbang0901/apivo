@@ -115,6 +115,40 @@ async fn a_spec_behind_a_link_brings_the_files_it_mentions() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn a_link_that_moves_brings_the_files_beside_where_it_leads() {
+    let bench = Bench::new().await;
+    let server = Server::start();
+    let yaml = |text: &str| Reply::new(200).body(text);
+    let moved = Reply::new(302).header("Location", "/bản/v3/openapi.yaml");
+    server.reply("/latest", moved);
+    server.reply("/b%E1%BA%A3n/v3/openapi.yaml", yaml(MAIN));
+    server.reply("/b%E1%BA%A3n/v3/paths/items.yaml", yaml(ITEMS));
+    server.reply("/b%E1%BA%A3n/v3/schemas.yaml", yaml(SCHEMAS));
+    let link = server.url("/latest");
+    let plan = read(&bench, json!({ "type": "text", "text": link })).await;
+    assert_eq!(plan["files"][0]["counts"]["requests"], 2, "{plan:#}");
+    let tree = apply(&bench, &plan).await;
+    let variables = item(&bench, &tree, "Kho 📦").await["doc"]["variables"].clone();
+    assert_eq!(variables[0]["value"], server.url("/b%E1%BA%A3n/v2"));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_file_on_its_own_says_how_to_bring_the_others() {
+    let bench = Bench::new().await;
+    let notes = |plan: Value| plan["files"][0]["notes"].to_string();
+    let pasted = read(&bench, json!({ "type": "text", "text": MAIN })).await;
+    let pasted = notes(pasted);
+    assert!(pasted.contains("Kéo cả thư mục"), "{pasted}");
+    let path = write_spec(&bench).join("api/riêng/a.yaml");
+    fs::create_dir_all(path.parent().unwrap()).unwrap();
+    let text = "openapi: 3.0.3\npaths: { /a: { $ref: ../paths/items.yaml }, /b: { get: {} } }\n";
+    fs::write(&path, text).unwrap();
+    let picked = read(&bench, json!({ "type": "path", "path": path })).await;
+    let picked = notes(picked);
+    assert!(picked.contains("Chọn thư mục chứa cả hai"), "{picked}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn a_spec_in_a_repository_is_one_item_too() {
     let bench = Bench::new().await;
     let dir = write_spec(&bench);

@@ -220,23 +220,28 @@ fn add_beside(files: &mut Files, name: String, bytes: Vec<u8>) {
 
 /// File tải về có thể nhắc tới những file nằm cạnh nó, nên giữ lại cách tải để đọc tiếp khi cần.
 async fn from_link(name: String, link: &str, from: Downloader, stop: Arc<Stop>) -> Gathered {
-    let bytes = match from.get(link).await {
-        Ok(bytes) => bytes,
+    let (bytes, landed) = match from.get(link).await {
+        Ok(found) => found,
         Err(message) => return Gathered::Failed { name, message },
     };
-    let url = Url::parse(link)
-        .ok()
-        .filter(|_| !archive::is_zip(&name, &bytes));
-    let Some(url) = url else {
+    if archive::is_zip(&name, &bytes) {
+        return from_bytes(name, bytes);
+    }
+    let (Ok(pasted), Ok(mut url)) = (Url::parse(link), Url::parse(&landed)) else {
         return from_bytes(name, bytes);
     };
+    if url.origin() == pasted.origin() {
+        let _ = url.set_username(pasted.username());
+        let _ = url.set_password(pasted.password());
+    }
     // Định dạng đọc file ở luồng dành cho việc chặn, nên chờ mạng ở đó được.
     let runtime = tokio::runtime::Handle::current();
     let fetch = move |url: &Url| {
         if stop.is_stopped() {
             return Err("đã hủy".to_owned());
         }
-        runtime.block_on(from.get(url.as_str()))
+        let found = runtime.block_on(from.get(url.as_str()));
+        found.map(|(bytes, _)| bytes)
     };
     Gathered::Set(FileSet::page(Page::new(name, bytes, url, fetch)))
 }
