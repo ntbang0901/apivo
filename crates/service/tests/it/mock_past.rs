@@ -3,6 +3,7 @@
 use std::{sync::Arc, time::Duration};
 
 use s1post_core::Scopes;
+use s1post_local::{DATABASE, Db, FileKey, NewMockRun};
 use s1post_mock::{CallRecord, Live, Mask, Options, Plan, PortChoice, Watcher, running};
 use s1post_store::Workspace;
 use s1post_testkit::{Reply, Server};
@@ -205,4 +206,28 @@ async fn a_mock_run_by_another_program_is_shown_and_can_be_stopped() {
             .is_err()
     );
     assert_eq!(shop.bench.call("mock.state", json!({})).await, json!([]));
+}
+
+/// Cửa sổ dòng lệnh bị giết thì không ai ghi là lần chạy đã dừng.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_command_line_run_that_died_is_not_shown_as_running() {
+    let shop = Shop::new().await;
+    let mock = shop.make().await;
+    let data = shop.bench.data_dir();
+    let key = Arc::new(FileKey(data.join("key")));
+    let db = Db::open_beside(&data.join(DATABASE), key).unwrap();
+    let new = NewMockRun {
+        kind: "mock".into(),
+        owner: mock.clone(),
+        name: "Đơn hàng".into(),
+        source: "cli".into(),
+        port: 1,
+    };
+    db.start_mock_run(&shop.bench.workspace, &new).unwrap();
+
+    let found = runs(&shop.bench, &mock).await;
+    assert_eq!(found[0]["state"], "interrupted", "{found:?}");
+    let ids = json!({ "ids": [found[0]["id"]] });
+    shop.bench.call("mock.removeRuns", ids).await;
+    assert_eq!(runs(&shop.bench, &mock).await, Vec::<Value>::new());
 }

@@ -123,6 +123,17 @@ pub async fn all(data: &Path) -> Vec<Running> {
     live
 }
 
+/// Mọi dòng đang có trong sổ, không hỏi ai. Gọi sau [`all`] thì không còn dòng của chương trình đã
+/// chết, mà vẫn còn dòng của mock đang bận chưa kịp trả lời.
+pub fn listed(data: &Path) -> Vec<Running> {
+    let Ok(entries) = fs::read_dir(folder(data)) else {
+        return vec![];
+    };
+    let read = |path: PathBuf| serde_json::from_slice(&fs::read(path).ok()?).ok();
+    let paths = entries.flatten().map(|entry| entry.path());
+    paths.filter_map(read).collect()
+}
+
 /// Xin chương trình đang chạy mock đó dừng nó. `false` khi không ai trả lời.
 pub async fn ask_to_stop(running: &Running) -> bool {
     matches!(ask(running, STOP).await, Asked::Mock(_))

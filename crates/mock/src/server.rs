@@ -90,6 +90,7 @@ struct Shared {
     plan: RwLock<Arc<Plan>>,
     chosen: Mutex<Chosen>,
     seq: AtomicU64,
+    run: AtomicU64,
     options: Options,
     watcher: Arc<dyn Watcher>,
     mask: Arc<dyn Mask>,
@@ -146,6 +147,7 @@ impl Live {
             plan: RwLock::new(Arc::new(plan)),
             chosen: Mutex::new(chosen),
             seq: AtomicU64::new(0),
+            run: AtomicU64::new(options.run),
             options,
             watcher,
             mask,
@@ -174,6 +176,11 @@ impl Live {
 
     pub fn plan(&self) -> Arc<Plan> {
         self.shared.plan()
+    }
+
+    /// Số của lần chạy khi nó chỉ có sau lúc đã nghe, vì nhật ký ghi cả cổng thật.
+    pub fn record_as(&self, run: u64) {
+        self.shared.run.store(run, Ordering::Relaxed);
     }
 
     /// Số lời gọi đã nhận.
@@ -369,7 +376,7 @@ async fn serve(shared: Arc<Shared>, request: Request<Received>) -> Result<Respon
     }
     reply.headers.push((
         MOCK_HEADER.to_owned(),
-        format!("{}-{seq}", shared.options.run),
+        format!("{}-{seq}", shared.run.load(Ordering::Relaxed)),
     ));
     let elapsed = started.elapsed() + reply.delay;
     let record = describe(&shared, &call, &reply, kind);

@@ -250,6 +250,10 @@ pub async fn serve(serving: Serving) -> Result<u8> {
     let history = history
         .then(|| History::start(&source.root, &manifest, &source.mock, &name, port))
         .flatten();
+    // App tìm lại dòng nhật ký theo số này trong header của câu trả lời.
+    if let Some(history) = &history {
+        live.record_as(u64::try_from(history.run).unwrap_or_default());
+    }
     let changed = heard.clone();
     let on_change = move |result: DebounceEventResult| {
         // Đọc file cũng sinh tin trên vài hệ, mà chính việc đọc lại ở đây là đọc file.

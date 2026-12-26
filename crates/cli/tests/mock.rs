@@ -9,6 +9,7 @@ use std::{
     process::{Command, Stdio},
 };
 
+use s1post_local::{DATABASE, Db};
 use serde_json::Value;
 use support::{Place, Ran};
 
@@ -163,4 +164,47 @@ fn a_run_can_use_a_mock_instead_of_the_real_server() {
     let unknown = ["run", "collections/don-hang", "--use-mock", "{{base}} Khác"];
     let ran = Ran::from(command(&place, &unknown).output().unwrap()).exits(2);
     assert!(ran.err.contains("Mock đơn hàng"), "{ran:?}");
+}
+
+/// App từng mở workspace này thì lời gọi vào mock của dòng lệnh xem lại được trong app, nhờ header
+/// trỏ đúng dòng nhật ký.
+#[cfg(unix)]
+#[test]
+fn an_answer_points_at_its_line_in_the_history_the_app_reads() {
+    let place = workspace();
+    let data = place.path("du-lieu");
+    fs::create_dir_all(&data).unwrap();
+    let db = Db::open(&data.join(DATABASE)).unwrap();
+    let root = place.dir.path().canonicalize().unwrap();
+    db.remember_workspace("w1", "w1", root.to_str().unwrap(), "Cửa hàng")
+        .unwrap();
+
+    let args = [
+        "mock",
+        "run",
+        "mocks/don-hang",
+        "-p",
+        "auto",
+        "--output",
+        "ndjson",
+    ];
+    let mut child = command(&place, &args)
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut lines = BufReader::new(child.stdout.take().unwrap()).lines();
+    let mut next = || -> Value { serde_json::from_str(&lines.next().unwrap().unwrap()).unwrap() };
+    let port = next()["port"].as_u64().unwrap();
+    let answer = call(port, "/don/7");
+    let id = child.id().to_string();
+    let stopped = Command::new("kill").args(["-INT", &id]).status().unwrap();
+    assert!(stopped.success());
+    child.wait().unwrap();
+
+    let runs = db.mock_runs("w1", Some("m1")).unwrap();
+    assert_eq!(runs.len(), 1);
+    let marked = format!("x-s1post-mock: {}-1", runs[0].id);
+    assert!(answer.to_lowercase().contains(&marked), "{answer}");
+    let row = db.mock_call(runs[0].id, 1).unwrap().unwrap();
+    assert_eq!((row.status, row.path.as_str()), (200, "/don/7"));
 }
