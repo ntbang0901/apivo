@@ -773,6 +773,52 @@ export type ExportCookies = { path: string,
  */
 domain?: string, };
 
+export type ExportFile = { name: string, size: number, };
+
+/**
+ * Một định dạng ghi ra được, và những gì người dùng chọn được khi ghi.
+ */
+export type ExportFormat = { id: string, options: Array<OptionSpec>, };
+
+/**
+ * Một thứ không đi theo file, hoặc đi theo cách khác.
+ */
+export type ExportNote = { item: string, 
+/**
+ * Đường đi tới phần tử, ví dụ `Cửa hàng / Đơn / Tạo đơn`.
+ */
+name: string, note: OmissionNote, };
+
+export type ExportPlan = { files: Array<ExportFile>, 
+/**
+ * Tên gợi ý cho file sẽ lưu: chính file đó, hoặc file ZIP chứa mọi file.
+ */
+fileName: string, zipName: string, 
+/**
+ * Luôn là một file ZIP, không ghi ra thư mục được.
+ */
+archive: boolean, 
+/**
+ * Chỉ có một file chữ, nên sao chép được.
+ */
+isText: boolean, 
+/**
+ * Các biến bí mật có giá trị trên máy này, theo nơi chứa chúng.
+ */
+secrets: Array<SecretsOf>, 
+/**
+ * Số biến có giá trị riêng khác giá trị chung.
+ */
+localValues: number, 
+/**
+ * Mật khẩu và token viết thẳng, sẽ nằm trong file.
+ */
+plain: Array<PlainSecret>, omissions: Array<ExportNote>, 
+/**
+ * Tên những phần tử còn chữ chưa lưu. File xuất lấy bản đã lưu.
+ */
+unsaved: Array<string>, };
+
 export type ExportRun = { run: number, format: RunFormat, path: string, };
 
 export type ExportVault = { path: string, 
@@ -1388,6 +1434,8 @@ export type NodesParams = { ids: Array<string>, };
  */
 export type Nothing = Record<symbol, never>;
 
+export type OmissionNote = { "code": "itemNotWritten", kind: string, } | { "code": "broken", path: string, why: string, } | { "code": "inheritsFrom", base: string, } | { "code": "environmentLook" } | { "code": "environmentDescription" } | { "code": "status", status: string, } | { "code": "savedRuns", names: string, } | { "code": "attachedEnvironments" } | { "code": "sharedHeaders" } | { "code": "tags", names: string, } | { "code": "unknownKeys", names: string, } | { "code": "ownSyntax", names: string, } | { "code": "vaultInText", names: string, } | { "code": "vaultPointers", names: string, } | { "code": "postmanAuth", kind: string, reason: string, } | { "code": "link" } | { "code": "linkOutside" } | { "code": "savedBodies", count: number, } | { "code": "baseline" } | { "code": "attachment", path: string, } | { "code": "authNotWritten", kind: string, } | { "code": "awsNeedsVsCode" } | { "code": "restClientSkipsEnvFiles" } | { "code": "requestScripts" } | { "code": "sharedScripts" } | { "code": "readerMayNotKnow", names: string, } | { "code": "examplesNotWritten" } | { "code": "bodyMarks" } | { "code": "binaryPart", name: string, } | { "code": "loginOutside" } | { "code": "environmentsOutside" };
+
 export type OnTaken = "keep" | "replace";
 
 export type OpenWorkspace = { path: string, };
@@ -1510,6 +1558,22 @@ order: number | null, };
  * Những chỗ đặt được phần tử trong một workspace: collection và folder.
  */
 export type Places = { collections: Array<string>, nodes: { [key in string]: TreeNode }, };
+
+export type PlainPart = "header" | "param" | "auth" | "url" | "body" | "formField" | "scriptBefore" | "scriptAfter" | "example" | "variable" | "message";
+
+export type PlainSecret = { item: string, 
+/**
+ * Đường đi tới phần tử.
+ */
+name: string, 
+/**
+ * JSON pointer của ô trong phần tử.
+ */
+pointer: string, part: PlainPart, 
+/**
+ * Tên của header, tham số, biến, ví dụ hay body đã lưu; trống khi loại ô đã đủ nói.
+ */
+field: string, };
 
 export type Presence = "ready" | "missing" | "broken" | "slow";
 
@@ -2472,6 +2536,26 @@ unread: Array<string>,
 stamp: string, };
 
 export type SearchScope = { query: SearchQuery, filter: SearchFilter, drafts: Array<SearchDraft>, };
+
+/**
+ * Các biến bí mật của một collection, một môi trường hay của biến toàn cục.
+ */
+export type SecretsOf = { item: string, name: string, variables: Array<string>, };
+
+export type Selection = { 
+/**
+ * ID của collection, folder, request và môi trường (`globals` là biến toàn cục). Bỏ trống là cả
+ * workspace.
+ */
+items?: Array<string>, format: string, options?: Record<string, JsonValue>, 
+/**
+ * Ghi cả giá trị của biến bí mật.
+ */
+secrets?: boolean, 
+/**
+ * Ghi giá trị riêng của máy này thay cho giá trị chung.
+ */
+localValues?: boolean, };
 
 export type SendParams = { 
 /**
@@ -3449,7 +3533,36 @@ sharedLook: Look | null,
  */
 ownLook: Look | null, };
 
+export type WriteExport = { 
+/**
+ * File sẽ ghi. Có nhiều file mà không nén thì đây là thư mục chứa chúng.
+ */
+path: string, asZip?: boolean, 
+/**
+ * Người dùng đã đồng ý thay những file đang có.
+ */
+overwrite?: boolean, 
+/**
+ * ID của collection, folder, request và môi trường (`globals` là biến toàn cục). Bỏ trống là cả
+ * workspace.
+ */
+items?: Array<string>, format: string, options?: Record<string, JsonValue>, 
+/**
+ * Ghi cả giá trị của biến bí mật.
+ */
+secrets?: boolean, 
+/**
+ * Ghi giá trị riêng của máy này thay cho giá trị chung.
+ */
+localValues?: boolean, };
+
 export type WriteTerminal = { id: string, data: string, };
+
+export type Written = { 
+/**
+ * Những file đang có sẽ bị thay. Khác rỗng thì chưa ghi gì.
+ */
+clashes: Array<string>, };
 
 /** Tham số và kết quả của từng phương thức. */
 export interface Api {
@@ -3480,6 +3593,10 @@ export interface Api {
   'example.compare': { params: CompareAnswers; result: ComparedAnswers };
   'example.make': { params: MakeExample; result: MadeExample };
   'example.show': { params: ShowExample; result: SendReport };
+  'export.formats': { params: Nothing; result: Array<ExportFormat> };
+  'export.plan': { params: Selection; result: ExportPlan };
+  'export.text': { params: Selection; result: string };
+  'export.write': { params: WriteExport; result: Written };
   'history.adopt': { params: AdoptHistory; result: null };
   'history.clear': { params: Nothing; result: null };
   'history.keep': { params: KeepHistory; result: null };

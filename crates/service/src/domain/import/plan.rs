@@ -129,6 +129,11 @@ impl Plan {
         }
         // Một file đứng trước có thể thuộc về file đứng sau, ví dụ request nằm cạnh file mô tả collection.
         found.retain(|(path, _)| !used.contains(path));
+        // Thư mục xếp theo tên file, còn người dùng nhớ thứ tự trong cây.
+        found.sort_by_key(|(_, row)| {
+            let bundle = row.outcome.as_ref().ok();
+            bundle.and_then(|bundle| bundle.order).unwrap_or(i64::MAX)
+        });
         ignored.retain(|path| !used.contains(path) && !is_known_leftover(path));
         mark_covered(&mut found);
         self.rows

@@ -237,6 +237,13 @@ export const english: Dictionary = {
   'Mang sang máy khác': 'Move to another machine',
   'File không có mật khẩu proxy và mật khẩu chứng chỉ, sang máy mới phải gõ lại.':
     'The file leaves out proxy and certificate passwords. Type them again on the new machine.',
+  'Sao lưu cả workspace': 'Back up the whole workspace',
+  'File ZIP của s1post gồm mọi collection, môi trường và biến toàn cục. Giá trị bí mật, lịch sử, cookie và két không nằm trong file.':
+    'An s1post ZIP with every collection, environment and global variable. Secret values, history, cookies and the vault are not in it.',
+  'Sao lưu…': 'Back up…',
+  'Data dump cho Postman': 'Data dump for Postman',
+  'File ZIP theo cách Postman xuất toàn bộ dữ liệu, để đưa sang Postman.':
+    'A ZIP laid out the way Postman exports all data, to take into Postman.',
   'Xuất cài đặt…': 'Export settings…',
   'Nhập cài đặt…': 'Import settings…',
   'Xuất cài đặt': 'Export settings',

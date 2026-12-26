@@ -10,6 +10,7 @@ mod curl;
 mod diary;
 mod env_file;
 mod examples;
+mod export;
 mod expressions;
 mod facts;
 mod history;

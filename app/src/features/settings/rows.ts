@@ -49,5 +49,11 @@ export const ROWS = {
       'runs.keep',
     ),
   vault: () => named('vault.lockAfterMin', 'vault.lockOnSleep', 'vault.scripts'),
-  data: () => [t('Mang sang máy khác'), t('Đưa mọi cài đặt về mặc định'), titleOf('trashDays')],
+  data: () => [
+    t('Sao lưu cả workspace'),
+    t('Data dump cho Postman'),
+    t('Mang sang máy khác'),
+    t('Đưa mọi cài đặt về mặc định'),
+    titleOf('trashDays'),
+  ],
 };

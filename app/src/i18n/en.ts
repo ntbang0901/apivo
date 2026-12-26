@@ -137,6 +137,8 @@ export const en: Dictionary = {
   'Tìm request, lệnh, cài đặt': 'Search requests, commands, settings',
   'Không mở được app': "The app couldn't start",
   'Thử lại': 'Try again',
+  'Xuất…': 'Export…',
+  'Xuất toàn bộ dữ liệu': 'Export all data',
   'Xóa ô tìm': 'Clear search',
   Hủy: 'Cancel',
   Xong: 'Done',

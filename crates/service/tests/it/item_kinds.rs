@@ -220,3 +220,42 @@ async fn it_is_previewed_with_what_its_parents_give_it() {
         refused.message
     );
 }
+
+/// Bản ZIP của s1post mang cả WebSocket nên phải cảnh báo, còn file Postman bỏ nó ra thì nói là bỏ.
+#[tokio::test(flavor = "multi_thread")]
+async fn an_export_warns_about_a_websocket_only_when_it_goes_into_the_file() {
+    let bench = Bench::new().await;
+    let shop = json!({ "kind": "collection", "name": "Kho" });
+    let shop = bench.add(None, shop).await;
+    let mut doc = socket("Giá");
+    doc["headers"] = json!([{ "name": "X-Api-Key", "value": "viet-thang-5555" }]);
+    doc["message"]["text"] = json!(r#"{"op":"vao","password":"viet-thang-6666"}"#);
+    doc["messages"][0]["text"] = json!(r#"{"password":"viet-thang-7777"}"#);
+    let id = bench.add(Some(&shop), doc).await;
+
+    let selection = |format: &str| json!({ "items": [shop], "format": format });
+    let plan = bench.call("export.plan", selection("s1post")).await;
+    let plain = plan["plain"].as_array().unwrap().iter();
+    let found: Vec<[&str; 3]> = plain
+        .map(|one| ["part", "field", "pointer"].map(|key| one[key].as_str().unwrap()))
+        .collect();
+    assert_eq!(
+        found,
+        [
+            ["header", "X-Api-Key", "/headers/0/value"],
+            ["message", "", "/message/text"],
+            ["message", "Đăng ký", "/messages/0/text"],
+        ]
+    );
+    assert!(!plan.to_string().contains("viet-thang"), "{plan}");
+
+    let plan = bench.call("export.plan", selection("postman")).await;
+    assert_eq!(plan["plain"], json!([]));
+    let omissions = plan["omissions"].as_array().unwrap();
+    assert_eq!(omissions.len(), 1, "{plan}");
+    assert_eq!(omissions[0]["item"], id);
+    assert_eq!(
+        omissions[0]["note"],
+        json!({ "code": "itemNotWritten", "kind": "WebSocket" })
+    );
+}

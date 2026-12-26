@@ -2,7 +2,7 @@
 //! trong bộ nhớ không lệch với file.
 
 use std::{
-    collections::HashSet,
+    collections::{HashMap, HashSet},
     path::{Path, PathBuf},
     slice,
     sync::Arc,
@@ -10,7 +10,7 @@ use std::{
 
 use super::{
     COLLECTIONS, ENVIRONMENTS, Entry, GLOBALS, Place, StoreError, Workspace, disk,
-    link::{Batch, Bonds},
+    link::{Batch, Bonds, adopt_links},
     load,
     naming::{COLLECTION_FILE, EXTENSION, FOLDER_FILE, free_name, key, slug, taken},
 };
@@ -82,7 +82,7 @@ impl Workspace {
             used.insert(id.clone());
             id
         });
-        let trees = self.adopt_links(trees);
+        let trees = adopt_links(trees, &self.entries);
         let order = self.make_room(kind, place, trees.len(), &[])?;
         let dir = self.children_dir(kind, place.parent.as_deref())?;
         disk::make_dir(&dir)?;
@@ -95,8 +95,8 @@ impl Workspace {
             // Hỏng giữa chừng thì không để lại một nửa collection trong cây.
             let draft = disk::draft(&dir);
             let order = order + index as i64 * STEP;
-            if let Err(error) =
-                write_tree(tree, &draft, order).and_then(|()| disk::relocate(&draft, &home))
+            if let Err(error) = write_tree(tree, &draft, order, &mut disk::write)
+                .and_then(|()| disk::relocate(&draft, &home))
             {
                 for path in homes.iter().map(|(_, home)| home).chain([&draft]) {
                     let _ = disk::discard(path);
@@ -112,6 +112,35 @@ impl Workspace {
                     let _ = disk::discard(home);
                 }
             })
+    }
+
+    /// Những file mà một workspace trống sẽ có sau khi thêm các phần tử này, không đụng tới đĩa. Đường
+    /// dẫn tính từ thư mục workspace, và không có `s1post.yaml`.
+    pub fn files_of(
+        collections: Vec<Tree>,
+        environments: Vec<Tree>,
+        globals: Option<&Doc>,
+    ) -> Result<Vec<(PathBuf, String)>, StoreError> {
+        let mut files = vec![];
+        let mut put = |path: &Path, text: &str| {
+            files.push((path.to_owned(), text.to_owned()));
+            Ok(())
+        };
+        let collections = adopt_links(collections, &HashMap::new());
+        for (dir, trees) in [(COLLECTIONS, collections), (ENVIRONMENTS, environments)] {
+            let mut taken = HashSet::new();
+            for (index, tree) in trees.iter().enumerate() {
+                let name = file_name(tree.doc.name(), tree.doc.kind(), &taken);
+                let home = Path::new(dir).join(&name);
+                write_tree(tree, &home, (index as i64 + 1) * STEP, &mut put)?;
+                taken.insert(key(&name));
+            }
+        }
+        if let Some(doc) = globals {
+            let path = Path::new(GLOBALS).with_extension(EXTENSION);
+            put(&path, &disk::encode(GLOBALS, STEP, doc)?)?;
+        }
+        Ok(files)
     }
 
     /// Ghi đè một phần tử. `expected` là bản mà người dùng đang sửa; bản trên đĩa khác đi thì trả về
@@ -530,18 +559,23 @@ fn file_name(name: &str, kind: Kind, taken: &HashSet<String>) -> PathBuf {
     }
 }
 
-/// Ghi một cây vào `home`, là chỗ chưa có gì.
-fn write_tree(tree: &Tree, home: &Path, order: i64) -> Result<(), StoreError> {
+/// Ghi một cây vào `home`, là chỗ chưa có gì. `put` nhận từng file.
+fn write_tree(
+    tree: &Tree,
+    home: &Path,
+    order: i64,
+    put: &mut impl FnMut(&Path, &str) -> Result<(), StoreError>,
+) -> Result<(), StoreError> {
     let text = disk::encode(&tree.id, order, &tree.doc)?;
     match tree.doc.kind() {
-        Kind::Collection => disk::write(&home.join(COLLECTION_FILE), &text)?,
-        Kind::Folder => disk::write(&home.join(FOLDER_FILE), &text)?,
-        Kind::Request | Kind::Environment | Kind::WebSocket => return disk::write(home, &text),
+        Kind::Collection => put(&home.join(COLLECTION_FILE), &text)?,
+        Kind::Folder => put(&home.join(FOLDER_FILE), &text)?,
+        Kind::Request | Kind::Environment | Kind::WebSocket => return put(home, &text),
     }
     let mut taken = taken(home);
     for (index, child) in tree.children.iter().enumerate() {
         let name = file_name(child.doc.name(), child.doc.kind(), &taken);
-        write_tree(child, &home.join(&name), (index as i64 + 1) * STEP)?;
+        write_tree(child, &home.join(&name), (index as i64 + 1) * STEP, put)?;
         taken.insert(key(&name));
     }
     Ok(())

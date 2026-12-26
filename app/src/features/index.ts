@@ -5,6 +5,7 @@ import { console } from './console';
 import { cookies } from './cookies';
 import { environments } from './environments';
 import { examples } from './examples';
+import { exporting } from './export';
 import { history } from './history';
 import { importing } from './import';
 import { info } from './info';
@@ -41,6 +42,7 @@ export const FEATURES: Feature[] = [
   cookies,
   oauth,
   importing,
+  exporting,
   console,
   terminal,
   snippets,

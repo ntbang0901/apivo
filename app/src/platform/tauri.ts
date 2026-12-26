@@ -40,6 +40,7 @@ function showMenuBar(menus: MenuBarMenu[]): void {
 
 export const tauriPlatform: Platform = {
   hasTrafficLights: onMac,
+  hasSystemDialogs: true,
   pickFolder: ({ title, start }) =>
     open({ title, directory: true, canCreateDirectories: true, ...from(start) }),
   async pickFiles({ title, start, many = false, types = [] }) {

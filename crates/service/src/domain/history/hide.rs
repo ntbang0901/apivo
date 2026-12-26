@@ -16,7 +16,8 @@ use crate::{
         report::{HopView, Pair, SendReport, VisualizerView},
     },
 };
-use auth::{auths, each_secret, every_auth, hide_param};
+pub(crate) use auth::each_secret;
+use auth::{auths, every_auth, hide_param};
 use typed::{Writing, hide_typed, typed_secrets};
 
 #[derive(Clone)]
@@ -289,7 +290,7 @@ fn learn_typed(doc: &RequestDoc, strict: &mut Redactor) {
 }
 
 /// Còn nguyên `{{biến}}` thì chưa có gì để lộ, và người dùng cần thấy nó.
-fn is_template(value: &str) -> bool {
+pub(crate) fn is_template(value: &str) -> bool {
     let value = value.trim();
     value.starts_with("{{") && value.ends_with("}}") && !value[2..].contains("{{")
 }

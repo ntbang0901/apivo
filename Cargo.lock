@@ -4017,6 +4017,7 @@ dependencies = [
  "s1post-core",
  "s1post-dynamic",
  "s1post-model",
+ "s1post-oauth",
  "s1post-runner",
  "s1post-script",
  "s1post-store",

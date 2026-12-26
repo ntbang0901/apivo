@@ -376,3 +376,37 @@ fn moving_and_sorting_can_be_taken_back() {
     shop.workspace.put_back(&old).unwrap();
     assert_eq!(shop.top(), ["B", "A", "C"]);
 }
+
+#[test]
+fn files_for_a_backup_are_the_ones_on_disk() {
+    let mut shop = Shop::new();
+    let origin = shop.add(doc(login()));
+    paste_link(&mut shop, &origin);
+    shop.add(support::request("Collection"));
+    let inner = shop.add(folder("Đơn"));
+    let place = shop.inside(&inner);
+    for _ in 0..2 {
+        shop.workspace
+            .add(support::request("Trùng tên"), &place)
+            .unwrap();
+    }
+    shop.workspace
+        .add(collection("Cửa hàng"), &Place::default())
+        .unwrap();
+    let trees: Vec<_> = shop
+        .workspace
+        .collections()
+        .iter()
+        .map(|id| shop.workspace.tree(id).unwrap())
+        .collect();
+    let files = Workspace::files_of(trees, vec![], None).unwrap();
+    assert_eq!(files.len(), 8);
+    for (path, text) in files {
+        assert_eq!(
+            text_of(&shop.workspace.root().join(&path)),
+            text,
+            "{}",
+            path.display()
+        );
+    }
+}
