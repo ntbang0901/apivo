@@ -180,7 +180,7 @@ export const english: Dictionary = {
   'Đường dẫn {path}': 'Path {path}',
   'Dài {count} dòng': '{count} {count:line|lines}',
   'Xem đúng cỡ ảnh': 'Actual size',
-  'Làm gì với giá trị này': 'Actions for this value',
+  'Làm gì với chỗ này': 'Actions at the cursor',
   'Đã thêm bước kiểm tra vào script sau khi nhận': 'Test added to the post-response script',
   'Chỉ kiểm tra kiểu dữ liệu, vì giá trị quá dài hoặc trông như bí mật.':
     'It only checks the data type, because the value is too long or looks like a secret.',

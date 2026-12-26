@@ -32,8 +32,11 @@ export function BytesView({ id, size }: { id: string; size: number }) {
   }, []);
 
   const pages = usePages(id, PAGE, async (from, count) => {
-    const params = { id, from: from * WIDTH, count: count * WIDTH };
-    const { hex } = await call('response.bytes', params);
+    const hex = await call('response.bytes', {
+      id,
+      from: from * WIDTH,
+      count: count * WIDTH,
+    });
     return Array.from({ length: Math.ceil(hex.length / (WIDTH * 2)) }, (_, row) =>
       hex.slice(row * WIDTH * 2, (row + 1) * WIDTH * 2),
     );

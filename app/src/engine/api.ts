@@ -734,16 +734,6 @@ app?: boolean, };
 
 export type SetValue = { scope: string, name: string, value: JsonValue, secret: boolean, };
 
-export type SomeBytes = { total: number, 
-/**
- * Mỗi byte là hai chữ số hệ 16.
- */
-hex: string, 
-/**
- * Loại nhận ra được từ các byte đầu, ví dụ `image/png`.
- */
-mime: string | null, };
-
 /**
  * Chỗ đặt phần tử. Thiếu `index` là cuối danh sách, thiếu `parent` là cấp ngoài cùng.
  */
@@ -849,13 +839,11 @@ collections: Array<string>, environments: Array<string>, nodes: { [key in string
 
 export type UpdateWorkspace = { name: string, description: string, };
 
-export type ValueKind = "object" | "array" | "string" | "number" | "boolean" | "null";
-
 export type ValuePlace = { 
 /**
- * `null` khi giá trị do biểu thức lọc tạo ra, không nằm trong response.
+ * `null` khi giá trị do biểu thức lọc tạo ra, hoặc response gồm nhiều giá trị nối nhau.
  */
-path: Array<PathPart> | null, kind: ValueKind, };
+path: Array<PathPart> | null, };
 
 export type VariableDoc = { name: string, 
 /**
@@ -901,7 +889,11 @@ results: number | null,
 /**
  * Hiện được như một ảnh SVG.
  */
-svg: boolean, };
+svg: boolean, 
+/**
+ * Giá trị trong chữ này có đường dẫn trong response.
+ */
+hasPaths: boolean, };
 
 export type ViewOf = { 
 /**
@@ -989,7 +981,7 @@ export interface Api {
   'request.preview': { params: Compose; result: PreviewView };
   'request.send': { params: SendParams; result: SendReport };
   'response.at': { params: ReadValue; result: ValuePlace | null };
-  'response.bytes': { params: ReadBytes; result: SomeBytes };
+  'response.bytes': { params: ReadBytes; result: string };
   'response.event': { params: ReadRow; result: string };
   'response.events': { params: ReadEvents; result: EventPage };
   'response.part': { params: ReadPart; result: string };

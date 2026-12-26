@@ -204,7 +204,7 @@ test('thêm bước kiểm tra từ một giá trị, chạy được ngay và h
   const page = await openApp();
   await get(page, `${server.url}/books`);
   await body(page).getByText('"id": 1001').getByText('1001').click();
-  await page.getByRole('button', { name: 'Làm gì với giá trị này' }).click();
+  await page.getByRole('button', { name: 'Làm gì với chỗ này' }).click();
   await menuItem(page, 'Thêm bước kiểm tra giá trị này').click();
   const notice = page.getByText('Đã thêm bước kiểm tra vào script sau khi nhận');
   await expect(notice).toBeVisible();
@@ -292,4 +292,55 @@ test('gửi lại khi đang mở ô tìm thì con trỏ ở yên ô địa chỉ
     /^\d+\/\d+$/,
   );
   await expect(address(page)).toBeFocused();
+});
+
+test('chỉ dùng bàn phím vẫn mở được link và làm việc với giá trị dưới con trỏ', async ({
+  openApp,
+  server,
+}) => {
+  const page = await openApp();
+  await get(page, `${server.url}/links`);
+  await body(page).focus();
+  await page.keyboard.press('Meta+ArrowUp');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('End');
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('ArrowLeft');
+  await expect(page.getByRole('button', { name: 'Đường dẫn $.next' })).toBeVisible();
+  const actions = page.getByRole('button', { name: 'Làm gì với chỗ này' });
+  await actions.focus();
+  await page.keyboard.press('Enter');
+  await expect(menuItem(page, 'Lưu vào biến…')).toBeVisible();
+  await menuItem(page, 'Mở link thành request mới').focus();
+  await page.keyboard.press('Enter');
+  await expect(address(page)).toHaveText(`${server.url}/echo?page=2`);
+});
+
+test('giá trị không có đường dẫn thì chép và lưu được, còn việc cần đường dẫn không hiện ra', async ({
+  openApp,
+  server,
+}) => {
+  const page = await openApp();
+  await get(page, `${server.url}/log.ndjson`);
+  const check = async () => {
+    await page.getByRole('button', { name: 'Làm gì với chỗ này' }).click();
+    await expect(menuItem(page, 'Chép giá trị')).toBeVisible();
+    await expect(menuItem(page, 'Lưu vào biến…')).toBeVisible();
+    for (const name of [
+      'Chép đường dẫn',
+      'Lọc theo đường dẫn này',
+      'Thêm bước kiểm tra giá trị này',
+    ]) {
+      await expect(menuItem(page, name)).toBeHidden();
+    }
+    await page.keyboard.press('Escape');
+  };
+  await body(page).getByText('false').click();
+  await check();
+  await page.getByRole('button', { name: 'Lọc body' }).click();
+  await page.keyboard.type('select(.ok) | .id');
+  await page.keyboard.press('Enter');
+  await expect(page.getByText('1 kết quả')).toBeVisible();
+  await body(page).click();
+  await check();
 });

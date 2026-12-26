@@ -35,6 +35,7 @@ impl ContentKind {
         let Some(declared) = Self::declared(mime) else {
             return Self::sniff(mime, body);
         };
+        let body = without_mark(body);
         let start = body.trim_ascii_start().first();
         match (declared, start) {
             (Self::Json, Some(b'<')) => Self::sniff(mime, body),
@@ -73,6 +74,7 @@ impl ContentKind {
     }
 
     fn sniff(mime: &str, body: &[u8]) -> Self {
+        let body = without_mark(body);
         let head = &body[..body.len().min(1024)];
         if let Some((kind, _)) = media(head) {
             return kind;
@@ -102,7 +104,12 @@ impl ContentKind {
 }
 
 pub(crate) fn is_json(body: &[u8]) -> bool {
-    serde_json::from_slice::<IgnoredAny>(body).is_ok()
+    serde_json::from_slice::<IgnoredAny>(without_mark(body)).is_ok()
+}
+
+/// Bỏ dấu UTF-8 mà nhiều server .NET đặt trước nội dung.
+fn without_mark(body: &[u8]) -> &[u8] {
+    body.strip_prefix(b"\xef\xbb\xbf").unwrap_or(body)
 }
 
 fn is_page(body: &[u8]) -> bool {
@@ -218,6 +225,8 @@ mod tests {
             assert_eq!(guess(mime, b"a\0\0b"), Binary, "{mime}");
             assert_eq!(guess(mime, b"\xff\xfea\0b\0"), Text, "{mime}");
             assert_eq!(guess(mime, "Tiếng Việt 🦗"), Text, "{mime}");
+            assert_eq!(guess(mime, "\u{feff}{\"a\": 1}"), Json, "{mime}");
+            assert_eq!(guess(mime, "\u{feff}<html>"), Html, "{mime}");
             assert_eq!(guess(mime, ""), Text, "{mime}");
         }
         assert_eq!(guess("text/plain", b"Ti\xeang"), Text);

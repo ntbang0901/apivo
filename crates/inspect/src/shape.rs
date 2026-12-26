@@ -2,12 +2,10 @@
 
 use std::collections::BTreeMap;
 
-use quick_xml::{Reader, events::Event};
-
 use crate::json::{self, Node, Value};
 
 /// Đường dẫn tới tên các khóa ở đó. `/items/*` là mọi phần tử của danh sách `items`; `~` và `/` trong
-/// tên được viết thành `~0` và `~1`. Với XML, thuộc tính có `@` ở đầu.
+/// tên được viết thành `~0` và `~1`.
 pub type Shape = BTreeMap<String, Vec<String>>;
 
 /// Danh sách dài thì các phần tử đầu đã đủ nói lên dáng của nó.
@@ -65,41 +63,6 @@ pub fn of_json(text: &str) -> Shape {
     let mut names = Names::default();
     if let Ok(root) = json::parse(text) {
         walk(&root, "", &mut names);
-    }
-    names.shape
-}
-
-pub fn of_xml(text: &str) -> Shape {
-    let mut reader = Reader::from_str(text);
-    let mut names = Names::default();
-    let mut path = vec![String::new()];
-    while !names.is_full() {
-        // Đọc được tới đâu thì gợi ý tới đó.
-        let Ok(event) = reader.read_event() else {
-            break;
-        };
-        let (tag, is_open) = match &event {
-            Event::Start(tag) => (tag, true),
-            Event::Empty(tag) => (tag, false),
-            Event::End(_) => {
-                path.pop();
-                continue;
-            }
-            Event::Eof => break,
-            _ => continue,
-        };
-        let Some(parent) = path.last() else {
-            break;
-        };
-        let name = tag.name().as_ref().to_owned();
-        names.add(parent, &name);
-        let here = below(parent, &name);
-        for attribute in tag.attributes().flatten() {
-            names.add(&here, &format!("@{}", attribute.key.as_ref()));
-        }
-        if is_open {
-            path.push(here);
-        }
     }
     names.shape
 }

@@ -90,6 +90,8 @@ pub(crate) struct View {
     /// Bản chưa lọc.
     source: Arc<str>,
     origins: Option<Origins>,
+    /// Bản gốc là đúng một giá trị JSON.
+    single: OnceLock<bool>,
     table: OnceLock<Option<Table>>,
     events: OnceLock<Vec<Event>>,
     pub order: Mutex<Option<(Order, Arc<[u32]>)>>,
@@ -141,6 +143,7 @@ impl View {
             results: None,
             source: "".into(),
             origins: None,
+            single: OnceLock::new(),
             table: OnceLock::new(),
             events: OnceLock::new(),
             order: Mutex::default(),
@@ -208,6 +211,13 @@ impl View {
         &self.source
     }
 
+    /// Kết quả của jq do chương trình tính ra, còn nhiều giá trị nối nhau thì không có gốc chung.
+    pub fn has_paths(&self) -> bool {
+        let is_one = || !json::has_many(&self.source);
+        let is_made = self.results.is_some() && self.origins.is_none();
+        self.is_json() && !is_made && *self.single.get_or_init(is_one)
+    }
+
     pub fn part(&self, index: usize) -> Option<&str> {
         let end = *self.parts.get(index)?;
         let start = index.checked_sub(1).map_or(0, |last| self.parts[last]);
@@ -227,13 +237,16 @@ impl View {
         self.events.get_or_init(|| sse::parse(&self.text))
     }
 
-    /// Giá trị JSON ở byte thứ `at` của `text`, cùng đường dẫn tới nó trong bản chưa lọc.
+    /// Giá trị JSON ở byte thứ `at` của `text`, cùng đường dẫn tới nó trong bản chưa lọc nếu có.
     pub fn value_at(&self, at: usize) -> Option<(Option<Vec<json::Segment>>, &str)> {
         if !self.is_json() {
             return None;
         }
         let found = json::locate(&self.text, at)?;
         let raw = &self.text[found.from..found.to];
+        if !self.has_paths() {
+            return Some((None, raw));
+        }
         if self.results.is_none() {
             return Some((Some(found.path), raw));
         }

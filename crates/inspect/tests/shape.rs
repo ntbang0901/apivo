@@ -1,4 +1,4 @@
-use s1post_inspect::shape::{Shape, of_json, of_xml};
+use s1post_inspect::shape::{Shape, of_json};
 
 fn shape<const N: usize>(rows: [(&str, &[&str]); N]) -> Shape {
     let row = |(path, names): (&str, &[&str])| {
@@ -21,19 +21,6 @@ fn keys_of_every_level_are_known() {
     );
     assert_eq!(of_json("[[{\"a\": 1}]]"), shape([("/*/*", &["a"])]));
     assert_eq!(of_json("hỏng"), Shape::new());
-}
-
-#[test]
-fn tags_and_attributes_of_xml_are_known() {
-    let text = "<?xml version='1.0'?><shop><book id='1' lang='vi'><title/></book><book new=''/>";
-    assert_eq!(
-        of_xml(text),
-        shape([
-            ("", &["shop"]),
-            ("/shop", &["book"]),
-            ("/shop/book", &["@id", "@lang", "title", "@new"]),
-        ])
-    );
 }
 
 #[test]

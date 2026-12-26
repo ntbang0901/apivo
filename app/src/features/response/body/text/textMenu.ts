@@ -21,24 +21,30 @@ export interface Pointed {
   selection: string;
 }
 
-/** Thứ đang nằm dưới chuột, và chữ đang chọn nếu bấm vào trong vùng chọn. */
+/** Thứ đang nằm dưới chuột. Bấm ra ngoài vùng chọn thì con trỏ tới chỗ vừa bấm. */
 export function pointAt(view: EditorView | null, event: MouseEvent): Pointed | null {
   const at = view?.posAtCoords({ x: event.clientX, y: event.clientY }, false);
   if (!view || at === undefined) return null;
-  const { state } = view;
-  const { from, to } = state.selection.main;
+  const { from, to } = view.state.selection.main;
   const isInside = from < to && at >= from && at <= to;
   if (!isInside) view.dispatch({ selection: { anchor: at } });
-  const line = state.doc.lineAt(at);
+  return pointedAt(view, at);
+}
+
+/** Thứ ở một chỗ trong chữ, mặc định là chỗ con trỏ, kèm chữ đang chọn. */
+export function pointedAt(view: EditorView, at = view.state.selection.main.head): Pointed {
+  const { doc, selection } = view.state;
+  const line = doc.lineAt(at);
   return {
     place: { line: line.number, column: at - line.from },
     link: linkAt(view, at)?.url,
-    selection: isInside ? state.sliceDoc(from, to) : '',
+    selection: view.state.sliceDoc(selection.main.from, selection.main.to),
   };
 }
 
 /** Những việc làm được với một giá trị JSON. */
-export function valueMenu(id: string, body: Body, place: Place): MenuEntry[] {
+function valueMenu(id: string, body: Body, place: Place): MenuEntry[] {
+  const { hasPaths, kind } = body.info;
   const withValue = (run: (value: Value) => unknown) => async () => {
     try {
       const value = await readValue(body.wanted.view, place);
@@ -60,8 +66,11 @@ export function valueMenu(id: string, body: Body, place: Place): MenuEntry[] {
       icon: Copy,
       onSelect: withValue(({ text }) => copyText(text)),
     },
-    { label: t('Chép đường dẫn'), onSelect: withPath((path) => copyText(jsonPath(path))) },
-    {
+    hasPaths && {
+      label: t('Chép đường dẫn'),
+      onSelect: withPath((path) => copyText(jsonPath(path))),
+    },
+    hasPaths && {
       label: t('Lọc theo đường dẫn này'),
       onSelect: withPath((path) => {
         const filter = { language: 'jsonpath' as const, text: jsonPath(path) };
@@ -76,10 +85,12 @@ export function valueMenu(id: string, body: Body, place: Place): MenuEntry[] {
         saveToVariable({ id, name: lastName(path ?? []), value: text }),
       ),
     },
-    {
-      label: t('Thêm bước kiểm tra giá trị này'),
-      onSelect: withPath((path, raw) => addCheck(id, path, raw)),
-    },
+    // Script chỉ đọc được body là JSON.
+    hasPaths &&
+      kind === 'json' && {
+        label: t('Thêm bước kiểm tra giá trị này'),
+        onSelect: withPath((path, raw) => addCheck(id, path, raw)),
+      },
   ];
 }
 

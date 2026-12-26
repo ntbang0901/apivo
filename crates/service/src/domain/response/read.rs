@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use super::{
-    kind::{ContentKind, is_svg, media},
+    kind::{ContentKind, is_svg},
     view::{CharsetSource, View, ViewOf},
 };
 use crate::{ApiError, ctx::Ctx, route::Route};
@@ -50,6 +50,8 @@ struct ViewInfo {
     results: Option<usize>,
     /// Hiện được như một ảnh SVG.
     svg: bool,
+    /// Giá trị trong chữ này có đường dẫn trong response.
+    has_paths: bool,
 }
 
 /// Chỗ đầu tiên không làm đẹp được.
@@ -86,6 +88,7 @@ async fn view(ctx: Ctx, params: ReadView) -> Result<ViewInfo, ApiError> {
             lines: view.text.lines().count().max(1),
             results: view.results,
             svg: view.kind == ContentKind::Xml && is_svg(&mime, view.source()),
+            has_paths: view.has_paths(),
         })
     })
     .await
@@ -123,31 +126,18 @@ enum PathPart {
     Index(usize),
 }
 
-#[derive(Clone, Copy, Debug, Serialize, TS)]
-#[serde(rename_all = "lowercase")]
-enum ValueKind {
-    Object,
-    Array,
-    String,
-    Number,
-    Boolean,
-    Null,
-}
-
 #[derive(Serialize, TS)]
 struct ValuePlace {
-    /// `null` khi giá trị do biểu thức lọc tạo ra, không nằm trong response.
+    /// `null` khi giá trị do biểu thức lọc tạo ra, hoặc response gồm nhiều giá trị nối nhau.
     path: Option<Vec<PathPart>>,
-    kind: ValueKind,
 }
 
 /// Giá trị JSON ở một chỗ. `null` khi chỗ đó nằm ngoài mọi giá trị.
 async fn at(ctx: Ctx, params: ReadValue) -> Result<Option<ValuePlace>, ApiError> {
     let ReadValue { view, line, column } = params;
     ctx.look(view, move |view| {
-        Ok(find(view, line, column).map(|(path, raw)| ValuePlace {
+        Ok(find(view, line, column).map(|(path, _)| ValuePlace {
             path: path.map(|path| path.into_iter().map(PathPart::from).collect()),
-            kind: kind_of(raw),
         }))
     })
     .await
@@ -213,17 +203,6 @@ fn byte_at(text: &str, line: usize, column: usize) -> Option<usize> {
     Some(text.len())
 }
 
-fn kind_of(raw: &str) -> ValueKind {
-    match raw.as_bytes().first() {
-        Some(b'{') => ValueKind::Object,
-        Some(b'[') => ValueKind::Array,
-        Some(b'"') => ValueKind::String,
-        Some(b't' | b'f') => ValueKind::Boolean,
-        Some(b'n') => ValueKind::Null,
-        _ => ValueKind::Number,
-    }
-}
-
 impl From<Segment> for PathPart {
     fn from(segment: Segment) -> Self {
         match segment {
@@ -233,13 +212,13 @@ impl From<Segment> for PathPart {
     }
 }
 
-/// Các khóa có thật, để gợi ý khi viết biểu thức lọc.
+/// Các khóa có thật của JSON, để gợi ý khi viết biểu thức lọc.
 async fn shape(ctx: Ctx, params: ReadView) -> Result<Shape, ApiError> {
     ctx.look(params.view, |view| {
-        Ok(match view.kind {
-            _ if view.is_json() => shape::of_json(view.source()),
-            ContentKind::Xml | ContentKind::Html => shape::of_xml(view.source()),
-            _ => Shape::new(),
+        Ok(if view.is_json() {
+            shape::of_json(view.source())
+        } else {
+            Shape::new()
         })
     })
     .await
@@ -252,16 +231,8 @@ struct ReadBytes {
     count: usize,
 }
 
-#[derive(Serialize, TS)]
-struct SomeBytes {
-    total: usize,
-    /// Mỗi byte là hai chữ số hệ 16.
-    hex: String,
-    /// Loại nhận ra được từ các byte đầu, ví dụ `image/png`.
-    mime: Option<String>,
-}
-
-async fn bytes(ctx: Ctx, params: ReadBytes) -> Result<SomeBytes, ApiError> {
+/// Mỗi byte là hai chữ số hệ 16. Trả về ít hơn khi đã tới cuối, hoặc khi xin quá nhiều một lần.
+async fn bytes(ctx: Ctx, params: ReadBytes) -> Result<String, ApiError> {
     const DIGITS: &[u8; 16] = b"0123456789abcdef";
     let body = &ctx.response(&params.id)?.body;
     let from = params.from.min(body.len());
@@ -269,14 +240,10 @@ async fn bytes(ctx: Ctx, params: ReadBytes) -> Result<SomeBytes, ApiError> {
         .saturating_add(params.count.min(MOST_BYTES))
         .min(body.len());
     let digit = |half: u8| char::from(DIGITS[usize::from(half)]);
-    Ok(SomeBytes {
-        total: body.len(),
-        hex: body[from..to]
-            .iter()
-            .flat_map(|byte| [digit(byte >> 4), digit(byte & 15)])
-            .collect(),
-        mime: media(body).map(|(_, mime)| mime.to_owned()),
-    })
+    Ok(body[from..to]
+        .iter()
+        .flat_map(|byte| [digit(byte >> 4), digit(byte & 15)])
+        .collect())
 }
 
 #[cfg(test)]

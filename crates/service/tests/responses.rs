@@ -49,7 +49,7 @@ async fn a_body_is_read_the_way_the_user_chose() {
         json!({
             "kind": "json", "detected": "json", "charset": "UTF-8", "charsetSource": "default",
             "pretty": false, "problem": null, "broken": false, "parts": 1, "length": 21,
-            "lines": 1, "results": null, "svg": false,
+            "lines": 1, "results": null, "svg": false, "hasPaths": true,
         })
     );
     assert_eq!(text(&bench, &view).await, "{\"a\":\"Tiếng Việt 🦗\"}");
@@ -227,6 +227,24 @@ async fn a_value_knows_where_it_came_from() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn values_in_a_row_have_no_path() {
+    let bench = Bench::new().await;
+    let view = receive(&bench, "application/x-ndjson", "{\"a\":1}\n{\"a\":22}\n").await;
+    let info = bench.call("response.view", json!({ "view": view })).await;
+    assert_eq!(
+        (&info["kind"], &info["hasPaths"]),
+        (&json!("json"), &json!(false))
+    );
+    let place = json!({ "view": view, "line": 2, "column": 6 });
+    let found = bench.call("response.at", place.clone()).await;
+    assert_eq!(found, json!({ "path": null }));
+    assert_eq!(bench.call("response.value", place).await, "22");
+    let filter = json!({ "language": "jq", "text": ".a" });
+    let filtered = with(&view, json!({ "filter": filter }));
+    assert_eq!(text(&bench, &filtered).await, "1\n22");
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn suggestions_come_from_real_keys() {
     let bench = Bench::new().await;
     let view = receive(&bench, "application/json", BOOKS).await;
@@ -235,9 +253,9 @@ async fn suggestions_come_from_real_keys() {
         shape,
         json!({ "": ["items", "next"], "/items/*": ["id", "giá"] })
     );
-    let xml = receive(&bench, "application/xml", "<a b='1'><c/></a>").await;
-    let shape = bench.call("response.shape", json!({ "view": xml })).await;
-    assert_eq!(shape, json!({ "": ["a"], "/a": ["@b", "c"] }));
+    let text = receive(&bench, "text/plain", "không phải JSON").await;
+    let shape = bench.call("response.shape", json!({ "view": text })).await;
+    assert_eq!(shape, json!({}));
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -309,10 +327,7 @@ async fn bytes_come_as_needed() {
         (&json!("image"), &json!(0))
     );
     let params = json!({ "id": view["id"], "from": 8, "count": 99 });
-    assert_eq!(
-        bench.call("response.bytes", params).await,
-        json!({ "total": 10, "hex": "00ff", "mime": "image/png" })
-    );
+    assert_eq!(bench.call("response.bytes", params).await, "00ff");
     let blob = format!("response/{}", view["id"].as_str().unwrap());
     assert_eq!(bench.app.blob(&blob).unwrap().mime, "image/png");
 }
