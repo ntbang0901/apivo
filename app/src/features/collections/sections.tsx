@@ -2,6 +2,7 @@ import type { Kind } from '@/engine/api';
 import { AuthEditor } from '@/features/parts/AuthEditor';
 import { DocsEditor } from '@/features/parts/DocsEditor';
 import { HeadersEditor } from '@/features/parts/HeadersEditor';
+import { PinnedEnvironments } from '@/features/parts/PinnedEnvironments';
 import { ScriptsEditor } from '@/features/parts/ScriptsEditor';
 import { SettingsEditor } from '@/features/parts/SettingsEditor';
 import { TagsField } from '@/features/parts/TagsField';
@@ -52,6 +53,7 @@ function Overview({ id }: Props) {
             className={styles.tags}
           />
         </div>
+        {doc.kind === 'collection' && <PinnedEnvironments collection={id} />}
         <div>
           <h3 className={styles.label}>{t('Bên trong')}</h3>
           <Contents id={id} />

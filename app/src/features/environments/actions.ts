@@ -3,7 +3,7 @@ import { createItem, duplicateItems, moveItems } from '@/features/parts/items';
 import { t } from '@/i18n';
 import { showArea } from '@/shell/areas';
 import { blankEnvironment } from '@/state/blank';
-import { openItem } from '@/state/tabs';
+import { openItem, openTab } from '@/state/tabs';
 import { useTree } from '@/state/tree';
 import { activeEnvironment, chooseEnvironment } from '@/state/variables';
 
@@ -30,6 +30,9 @@ export async function duplicateEnvironment(id: string): Promise<void> {
   openItem(copy);
   useEnvironmentsView.setState({ renaming: copy });
 }
+
+export const COMPARE = 'compare-environments';
+export const openCompare = (): void => openTab({ type: COMPARE, id: COMPARE });
 
 /** `step` tính trên danh sách đang thấy: -1 là lên một dòng. */
 export async function shiftEnvironment(id: string, step: 1 | -1): Promise<void> {

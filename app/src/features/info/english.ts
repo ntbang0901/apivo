@@ -28,4 +28,9 @@ export const english: Dictionary = {
   'trước khi gửi': 'pre-request',
   'sau khi nhận': 'post-response',
   'từ {name}': 'from {name}',
+  'có ghim': 'pinned',
+  'lấy thêm biến từ đây': 'takes variables from here',
+  'Nơi đang dùng': 'Used by',
+  'Được chọn sẵn khi mở workspace này lần đầu.': 'Preselected the first time this workspace opens.',
+  'Chưa có collection nào ghim môi trường này.': 'No collection pins this environment yet.',
 };

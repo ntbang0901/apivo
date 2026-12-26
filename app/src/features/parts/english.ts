@@ -393,6 +393,14 @@ export const english: Dictionary = {
   '“{name}” còn thay đổi chưa lưu': '“{name}” has unsaved changes',
   '{count} mục còn thay đổi chưa lưu': '{count} {count:item has|items have} unsaved changes',
   'Lưu rồi tiếp tục': 'Save and continue',
+  'Môi trường nên dùng': 'Recommended environments',
+  'Đặt {name} làm mặc định': 'Make {name} the default',
+  'Bỏ ghim {name}': 'Unpin {name}',
+  'Chưa đổi được môi trường được ghim': "Couldn't change the pinned environments",
+  'Ghim một môi trường thì app tự bật nó khi bạn chuyển sang collection này.':
+    'Pin an environment and the app switches to it when you move to this collection.',
+  'Workspace chưa có môi trường nào.': 'This workspace has no environments yet.',
+  'Ghim môi trường': 'Pin an environment',
   'Tên collection': 'Collection name',
   'Tạo collection': 'Create collection',
 };

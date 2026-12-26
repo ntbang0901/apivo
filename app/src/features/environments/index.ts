@@ -1,15 +1,17 @@
-import { Braces, Globe, Layers, Pencil } from 'lucide-react';
+import { Braces, Columns3, Globe, Layers, Pencil } from 'lucide-react';
 import { t } from '@/i18n';
 import type { Feature } from '@/shell/registry';
 import { openItem } from '@/state/tabs';
-import { GLOBALS } from '@/state/tree';
+import { GLOBALS, useTree } from '@/state/tree';
 import { activeEnvironment } from '@/state/variables';
-import { addEnvironment, useEnvironmentsView } from './actions';
+import { addEnvironment, COMPARE, openCompare, useEnvironmentsView } from './actions';
 import './careful';
+import { CompareLabel, CompareTab } from './compare/CompareTab';
 import { EnvironmentEditor } from './EnvironmentEditor';
 import { EnvironmentPicker } from './EnvironmentPicker';
 import { EnvironmentsView } from './EnvironmentsView';
 import { english } from './english';
+import './follow';
 import { VariablesPanel } from './VariablesPanel';
 
 export const environments: Feature = {
@@ -22,6 +24,14 @@ export const environments: Feature = {
       icon: Layers,
       order: 20,
       component: EnvironmentsView,
+    },
+  ],
+  tabs: [
+    {
+      type: COMPARE,
+      component: CompareTab,
+      label: CompareLabel,
+      name: () => t('So sánh môi trường'),
     },
   ],
   title: [{ id: 'environment', order: 10, component: EnvironmentPicker }],
@@ -68,6 +78,14 @@ export const environments: Feature = {
       icon: Globe,
       menu: ['request', 320],
       run: () => openItem(GLOBALS),
+    },
+    {
+      id: 'environment.compare',
+      title: () => t('So sánh các môi trường'),
+      icon: Columns3,
+      menu: ['request', 330],
+      enabled: () => useTree.getState().environments.length > 1,
+      run: openCompare,
     },
   ],
   creators: [

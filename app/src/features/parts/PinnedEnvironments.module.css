@@ -1,0 +1,54 @@
+.label {
+  margin-bottom: 4px;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  font-weight: 400;
+}
+
+.list {
+  margin: 0 0 6px;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.open {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  height: var(--row);
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+
+.open:hover .name {
+  text-decoration: underline;
+}
+
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.note {
+  flex: none;
+  padding: 0 4px;
+  color: var(--text-3);
+  font-size: var(--text-xs);
+}
+
+.hint {
+  margin: 0 0 6px;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}

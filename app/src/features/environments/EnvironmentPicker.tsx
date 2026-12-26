@@ -1,12 +1,30 @@
-import { ChevronDown, Layers } from 'lucide-react';
+import clsx from 'clsx';
+import {
+  Check,
+  ChevronDown,
+  CircleOff,
+  Columns3,
+  Globe,
+  Layers,
+  MoreHorizontal,
+  Plus,
+} from 'lucide-react';
+import { type KeyboardEvent, type ReactNode, useState } from 'react';
+import type { TreeNode } from '@/engine/api';
 import { t } from '@/i18n';
+import { score } from '@/search/match';
 import { ItemIcon } from '@/shell/ItemIcon';
-import { useTree } from '@/state/tree';
-import { useActiveEnvironment } from '@/state/variables';
+import { chainOf, useActiveCollection, usePins } from '@/state/pins';
+import { openItem } from '@/state/tabs';
+import { GLOBALS, nameOf, useTree } from '@/state/tree';
+import { chooseEnvironment, useActiveEnvironment } from '@/state/variables';
+import { Button, IconButton } from '@/ui/Button';
 import { Menu } from '@/ui/Menu';
-import { useEnvironmentsView } from './actions';
+import { Popover } from '@/ui/Popover';
+import { SearchField } from '@/ui/TextField';
+import { addEnvironment, openCompare, useEnvironmentsView } from './actions';
 import styles from './EnvironmentPicker.module.css';
-import { pickerItems } from './menu';
+import { leavePicker, pickerMenu } from './menu';
 
 /** Nút chọn môi trường ở thanh tiêu đề. Mọi request đều dùng môi trường này. */
 export function EnvironmentPicker() {
@@ -15,22 +33,194 @@ export function EnvironmentPicker() {
   const open = useEnvironmentsView(({ picking }) => picking);
   const name = node?.name ?? t('Không có môi trường');
   return (
-    <Menu
-      align="end"
+    <Popover
+      bare
+      title={t('Chọn môi trường')}
       open={open}
       onOpenChange={(picking) => useEnvironmentsView.setState({ picking })}
-      items={pickerItems}
+      trigger={
+        <button
+          type="button"
+          className={styles.picker}
+          data-none={!node || undefined}
+          aria-label={t('Môi trường: {name}', { name })}
+        >
+          {node ? <ItemIcon node={node} /> : <Layers size={14} aria-hidden />}
+          <span className={styles.name}>{name}</span>
+          <ChevronDown size={13} aria-hidden className={styles.arrow} />
+        </button>
+      }
     >
+      <Choices />
+    </Popover>
+  );
+}
+
+const choose = (id: string | null) => leavePicker(() => chooseEnvironment(id));
+
+function Choices() {
+  const [query, setQuery] = useState('');
+  const { environments, nodes } = useTree();
+  const active = useActiveEnvironment();
+  const collection = useActiveCollection();
+  const pins = usePins(collection);
+  const shown = (ids: string[]) =>
+    ids
+      .map((id) => nodes[id])
+      .filter((node) => node !== undefined)
+      .filter((node) => !query || score(query, node.name) > 0);
+  const pinned = shown(pins);
+  const others = shown(environments.filter((id) => !pins.includes(id)));
+  const isEmpty = !pinned.length && !others.length;
+  const row = (node: TreeNode) => (
+    <Row
+      key={node.id}
+      node={node}
+      active={node.id === active}
+      note={node.id === pins[0] && t('mặc định')}
+    />
+  );
+  return (
+    // biome-ignore lint/a11y/noStaticElementInteractions: chỉ thêm phím mũi tên cho các nút bên trong
+    <div className={styles.choices} onKeyDown={walk}>
+      <div className={styles.search}>
+        <SearchField
+          label={t('Tìm môi trường')}
+          value={query}
+          onChange={setQuery}
+          onKeyDown={(event) => {
+            const [first] = [...pinned, ...others];
+            if (event.key === 'Enter' && !event.nativeEvent.isComposing && query && first) {
+              event.preventDefault();
+              choose(first.id);
+            }
+          }}
+        />
+      </div>
+      <div className={styles.list}>
+        {pinned.length > 0 && collection && (
+          <Group title={t('Ghim vào {name}', { name: nodes[collection]?.name ?? '' })}>
+            {pinned.map(row)}
+          </Group>
+        )}
+        {others.length > 0 && (
+          <Group title={pinned.length > 0 ? t('Môi trường khác') : null}>{others.map(row)}</Group>
+        )}
+        {isEmpty && (
+          <p className={styles.nothing}>
+            {query
+              ? t('Không có môi trường nào tên như vậy.')
+              : t(
+                  'Mỗi môi trường giữ một bộ giá trị, ví dụ địa chỉ server khi thử và khi chạy thật.',
+                )}
+          </p>
+        )}
+        {!query && environments.length > 0 && (
+          <button
+            type="button"
+            data-walk
+            aria-pressed={!active}
+            className={clsx(styles.none, !active && styles.chosen)}
+            onClick={() => choose(null)}
+          >
+            <CircleOff size={14} aria-hidden />
+            {t('Không dùng môi trường')}
+            {!active && <Check size={14} aria-hidden className={styles.check} />}
+          </button>
+        )}
+      </div>
+      <Order active={active} collection={collection} />
+      <footer className={styles.footer}>
+        <Button size="sm" variant="ghost" icon={Plus} onClick={() => leavePicker(addEnvironment)}>
+          {t('Môi trường mới')}
+        </Button>
+        <span className={styles.space} />
+        {environments.length > 1 && (
+          <IconButton
+            label={t('So sánh các môi trường')}
+            icon={Columns3}
+            onClick={() => leavePicker(openCompare)}
+          />
+        )}
+        <IconButton
+          label={t('Biến toàn cục')}
+          icon={Globe}
+          onClick={() => leavePicker(() => openItem(GLOBALS))}
+        />
+      </footer>
+    </div>
+  );
+}
+
+function Group({ title, children }: { title: string | null; children: ReactNode }) {
+  return (
+    <section aria-label={title ?? t('Môi trường')}>
+      {title && <h3 className={styles.title}>{title}</h3>}
+      <ul className={styles.rows}>{children}</ul>
+    </section>
+  );
+}
+
+interface RowProps {
+  node: TreeNode;
+  active: boolean;
+  note: string | false;
+}
+
+function Row({ node, active, note }: RowProps) {
+  const { id, name } = node;
+  return (
+    <li className={clsx(styles.row, active && styles.chosen)}>
       <button
         type="button"
-        className={styles.picker}
-        data-none={!node || undefined}
-        aria-label={t('Môi trường: {name}', { name })}
+        data-walk
+        aria-pressed={active}
+        className={styles.choose}
+        onClick={() => choose(id)}
       >
-        {node ? <ItemIcon node={node} /> : <Layers size={14} aria-hidden />}
+        <ItemIcon node={node} />
         <span className={styles.name}>{name}</span>
-        <ChevronDown size={13} aria-hidden className={styles.arrow} />
+        {note && <span className={styles.note}>{note}</span>}
+        {active && <Check size={14} aria-hidden className={styles.check} />}
       </button>
-    </Menu>
+      <Menu align="end" items={() => pickerMenu(id)}>
+        <IconButton
+          label={t('Việc khác với {name}', { name })}
+          icon={MoreHorizontal}
+          size="sm"
+          className={styles.more}
+        />
+      </Menu>
+    </li>
   );
+}
+
+/** Nhiều môi trường cùng có tác dụng thì phải thấy cái nào đè cái nào. */
+function Order({ active, collection }: { active: string | null; collection: string | null }) {
+  const nodes = useTree((state) => state.nodes);
+  const chain = chainOf(active, nodes);
+  if (chain.length < 2) return null;
+  const places = [...chain, ...(collection ? [collection] : []), GLOBALS];
+  const names = places.map((id) => nameOf(nodes[id] ?? { id, name: '' }));
+  return (
+    <p className={styles.order}>
+      {t('Đang dùng cùng lúc, nơi đứng trước đè nơi đứng sau: {names}', {
+        names: names.join(' › '),
+      })}
+    </p>
+  );
+}
+
+/** Mũi tên đi qua các môi trường, để chọn được mà không cần chuột. */
+function walk(event: KeyboardEvent<HTMLElement>): void {
+  const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
+  if (!step || event.nativeEvent.isComposing || event.defaultPrevented) return;
+  const stops = [
+    event.currentTarget.querySelector('input'),
+    ...event.currentTarget.querySelectorAll<HTMLElement>('[data-walk]'),
+  ].filter((one) => one !== null);
+  const at = stops.indexOf(document.activeElement as HTMLElement);
+  if (at < 0) return;
+  event.preventDefault();
+  stops[(at + step + stops.length) % stops.length]?.focus();
 }

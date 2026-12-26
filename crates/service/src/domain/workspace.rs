@@ -256,6 +256,14 @@ pub(crate) struct TreeNode {
     /// Bản gốc mà request này theo.
     #[ts(optional = nullable)]
     pub link: Option<LinkNode>,
+    /// Chỉ có ở collection: ID những environment được ghim vào nó, cái đầu là mặc định.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    #[ts(as = "Option<Vec<String>>", optional)]
+    pub environments: Vec<String>,
+    /// Chỉ có ở environment: ID environment mà nó lấy thêm biến.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub extends: Option<String>,
     /// Vì sao không đọc được file. Phần tử hỏng vẫn hiện để người dùng sửa.
     pub problem: Option<FileProblem>,
 }
@@ -300,6 +308,8 @@ impl TreeNode {
             color: None,
             examples: vec![],
             link: None,
+            environments: vec![],
+            extends: None,
             problem: entry.problem.as_ref().map(|problem| FileProblem {
                 message: problem.message.clone(),
                 line: problem.line,
@@ -312,6 +322,7 @@ impl TreeNode {
             Doc::Collection(doc) => {
                 node.tags = doc.tags.clone();
                 node.status = filled(&doc.status);
+                node.environments.clone_from(&doc.environments);
             }
             Doc::Folder(doc) => node.tags = doc.tags.clone(),
             Doc::Request(doc) => {
@@ -332,7 +343,10 @@ impl TreeNode {
                     })
                     .collect();
             }
-            Doc::Environment(doc) => node.color = filled(&doc.color),
+            Doc::Environment(doc) => {
+                node.color = filled(&doc.color);
+                node.extends.clone_from(&doc.extends);
+            }
         }
         node
     }

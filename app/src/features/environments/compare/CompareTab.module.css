@@ -1,0 +1,148 @@
+.compare {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.bar {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+.search {
+  flex: 1;
+  min-width: 140px;
+  max-width: 280px;
+}
+
+.last {
+  margin-left: auto;
+}
+
+.scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.table {
+  width: 100%;
+  border-spacing: 0;
+  border-collapse: separate;
+}
+
+.table th,
+.table td {
+  min-width: 190px;
+  padding: 0;
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  font-weight: 400;
+  text-align: left;
+  vertical-align: top;
+}
+
+.table thead th {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  height: 32px;
+  padding: 0 10px;
+  background: var(--surface-2);
+  color: var(--text-2);
+  vertical-align: middle;
+}
+
+.table th:first-child {
+  position: sticky;
+  z-index: 1;
+  left: 0;
+  min-width: 150px;
+  max-width: 260px;
+}
+
+.table thead th:first-child {
+  z-index: 2;
+}
+
+.table tbody th {
+  padding: 6px 10px;
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+.open {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font-weight: 600;
+}
+
+.open:hover span {
+  text-decoration: underline;
+}
+
+.value {
+  display: block;
+  width: 100%;
+  min-height: 30px;
+  padding: 6px 10px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  line-height: 18px;
+  resize: none;
+}
+
+.value:focus {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+.table td small {
+  display: block;
+  padding: 0 10px 5px;
+  overflow: hidden;
+  color: var(--text-3);
+  font-size: var(--text-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.table td.missing {
+  background: var(--error-soft);
+}
+
+.missing .value::placeholder {
+  color: var(--error);
+}
+
+.inherited .value {
+  color: var(--text-3);
+}
+
+.nothing,
+.note {
+  margin: 0;
+  padding: 10px 14px;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.note {
+  flex: none;
+  border-top: 1px solid var(--border);
+}

@@ -10,13 +10,14 @@ import { ItemIcon } from '@/shell/ItemIcon';
 import { save } from '@/shell/saving';
 import { useDocs } from '@/state/docs';
 import { openItem, type TabData } from '@/state/tabs';
-import { nameOf, pathTo, useTree } from '@/state/tree';
+import { GLOBALS, nameOf, pathTo, useTree } from '@/state/tree';
 import { Button, IconButton } from '@/ui/Button';
 import { copyText } from '@/ui/copy';
 import { Banner, EmptyState } from '@/ui/Notice';
 import { useFacts } from './facts';
 import styles from './InfoPanel.module.css';
 import { Received } from './Received';
+import { UsedBy } from './UsedBy';
 
 /** Khung phải: phần tử đang mở nằm ở đâu, của ai, và nhận gì từ các cấp chứa nó. */
 export function InfoPanel({ tab: { id } }: { tab: TabData }) {
@@ -28,6 +29,7 @@ export function InfoPanel({ tab: { id } }: { tab: TabData }) {
         <Place id={id} />
         <OnDisk id={id} />
         {(node.kind === 'request' || node.kind === 'folder') && <Received id={id} />}
+        {node.kind === 'environment' && id !== GLOBALS && <UsedBy id={id} />}
       </>
     );
   }

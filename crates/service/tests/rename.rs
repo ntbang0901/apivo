@@ -102,7 +102,10 @@ async fn every_use_follows_the_new_name_and_can_come_back() {
     );
     let in_script = &seen["items"][0]["uses"][5];
     assert_eq!(in_script["pointer"], "/scripts/beforeRequest");
-    assert_eq!((&in_script["from"], &in_script["to"]), (&json!(33), &json!(37)));
+    assert_eq!(
+        (&in_script["from"], &in_script["to"]),
+        (&json!(33), &json!(37))
+    );
     assert_eq!(seen["items"][0]["uses"][2]["to"], 0);
     assert_eq!(seen["items"][0]["uses"][5]["line"], 1);
     assert_eq!(

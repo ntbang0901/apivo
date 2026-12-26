@@ -2017,6 +2017,14 @@ method: string | null, url: string | null, tags: Array<string>, status: string |
  */
 link?: LinkNode | null, 
 /**
+ * Chỉ có ở collection: ID những environment được ghim vào nó, cái đầu là mặc định.
+ */
+environments?: Array<string>, 
+/**
+ * Chỉ có ở environment: ID environment mà nó lấy thêm biến.
+ */
+extends?: string, 
+/**
  * Vì sao không đọc được file. Phần tử hỏng vẫn hiện để người dùng sửa.
  */
 problem: FileProblem | null, };

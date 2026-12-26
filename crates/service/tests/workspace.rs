@@ -61,12 +61,14 @@ async fn wrong_parameters_name_the_method() {
 #[tokio::test(flavor = "multi_thread")]
 async fn the_tree_has_what_the_sidebar_shows() {
     let bench = Bench::new().await;
-    let shop = bench
-        .add(
-            None,
-            json!({ "kind": "collection", "name": "Cửa hàng", "status": "Đang làm" }),
-        )
-        .await;
+    let environment = json!({ "kind": "environment", "name": "Thật", "color": "red" });
+    let environment = bench.add(None, environment).await;
+    let child = json!({ "kind": "environment", "name": "Nháy", "extends": environment });
+    let child = bench.add(None, child).await;
+    let shop = json!({
+        "kind": "collection", "name": "Cửa hàng", "status": "Đang làm", "environments": [child],
+    });
+    let shop = bench.add(None, shop).await;
     let folder = bench
         .add(Some(&shop), json!({ "kind": "folder", "name": "Đơn" }))
         .await;
@@ -76,12 +78,12 @@ async fn the_tree_has_what_the_sidebar_shows() {
         "examples": [{ "id": "e1", "name": "Thành công", "response": { "status": 201 } }],
     });
     let create = bench.add(Some(&folder), doc).await;
-    let environment = json!({ "kind": "environment", "name": "Thật", "color": "red" });
-    let environment = bench.add(None, environment).await;
 
     let tree = bench.call("workspace.tree", json!({})).await;
     assert_eq!(tree["collections"], json!([shop]));
-    assert_eq!(tree["environments"], json!([environment]));
+    assert_eq!(tree["environments"], json!([environment, child]));
+    assert_eq!(tree["nodes"][&child]["extends"], json!(environment));
+    assert_eq!(tree["nodes"][&shop]["environments"], json!([child]));
     assert_eq!(tree["nodes"][&shop]["status"], "Đang làm");
     assert_eq!(tree["nodes"][&shop]["children"], json!([folder]));
     assert_eq!(tree["nodes"][&environment]["color"], "red");
