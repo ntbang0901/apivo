@@ -97,6 +97,27 @@ test.describe('thông báo ở cửa sổ hẹp', () => {
   });
 });
 
+test.describe('thông báo dài ở cửa sổ thấp', () => {
+  test.use({ viewport: { width: 880, height: 600 } });
+
+  test('lời báo nhiều dòng không che nút đóng ở góc hộp thoại', async ({ openApp, workspace }) => {
+    const settings = await workspace.call('settings.get', {});
+    await workspace.call('settings.set', { settings: { ...settings, zoom: 150 } });
+    const page = await openApp();
+    await page.getByRole('button', { name: 'Cookie', exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: 'Thêm cookie', exact: true });
+    await page.getByRole('button', { name: 'Thêm cookie' }).click();
+    await dialog.getByLabel('Tên', { exact: true }).fill('ten-cookie-rat-dai-'.repeat(8));
+    await dialog.getByLabel('Giá trị', { exact: true }).fill('1');
+    await dialog.getByLabel('Tên miền', { exact: true }).fill('api.example.com');
+    await dialog.getByRole('button', { name: 'Thêm', exact: true }).click();
+    await page.getByRole('button', { name: 'Thêm cookie' }).click();
+    await expect(page.getByText(/^Đã thêm cookie/)).toBeVisible();
+    await dialog.getByRole('button', { name: 'Đóng', exact: true }).click({ timeout: 1000 });
+    await expect(dialog).toHaveCount(0);
+  });
+});
+
 test('mật khẩu gõ thẳng ở khung xác thực bị che, bấm mắt mới thấy', async ({
   openApp,
   workspace,
