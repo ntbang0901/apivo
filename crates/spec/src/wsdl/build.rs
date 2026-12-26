@@ -120,7 +120,7 @@ fn note_other_server(bundle: &mut Bundle, place: &str, endpoint: &Endpoint, from
     }
 }
 
-/// Dịch vụ nói cả hai đời SOAP thì chỉ lấy đời người dùng chọn.
+/// Dịch vụ khai cả hai phiên bản SOAP thì chỉ lấy phiên bản người dùng chọn.
 fn chosen<'p>(ports: &'p [Port], wanted: Soap, bundle: &mut Bundle) -> Vec<&'p Port> {
     let both = |port: &Port| {
         ports
@@ -132,7 +132,7 @@ fn chosen<'p>(ports: &'p [Port], wanted: Soap, bundle: &mut Bundle) -> Vec<&'p P
         bundle.note(
             "",
             format!(
-                "Dịch vụ nói cả SOAP 1.1 và 1.2; đã lấy {}. Muốn lấy {other} thì đổi lựa chọn đời SOAP",
+                "Dịch vụ khai cả SOAP 1.1 và 1.2; đã lấy {}. Muốn lấy {other} thì chọn ở \"Phiên bản SOAP\" trước khi nhập",
                 wanted.label()
             ),
         );

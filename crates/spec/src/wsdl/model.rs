@@ -37,7 +37,7 @@ impl Soap {
 pub struct Port {
     pub service: String,
     pub name: String,
-    /// Hai port cùng `interface` là một dịch vụ nói hai đời SOAP.
+    /// Hai port cùng `interface` là một dịch vụ khai hai phiên bản SOAP.
     pub interface: Name,
     pub soap: Soap,
     pub address: String,
