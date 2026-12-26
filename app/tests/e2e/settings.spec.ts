@@ -16,6 +16,17 @@ test('đổi giao diện và ngôn ngữ có tác dụng ngay, mở lại vẫn 
   await expect(page.getByRole('heading', { name: 'General' })).toBeVisible();
 });
 
+test.describe('máy không dùng tiếng Việt', () => {
+  test.use({ locale: 'fr-FR' });
+  test('app mới cài nói tiếng Anh, chọn tiếng Việt thì đổi ngay', async ({ openApp }) => {
+    const page = await openApp();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    await page.keyboard.press('Meta+Comma');
+    await page.getByRole('radio', { name: 'Tiếng Việt' }).click();
+    await expect(page.getByRole('heading', { name: 'Chung', exact: true })).toBeVisible();
+  });
+});
+
 test('tìm cài đặt, thấy mục đã đổi, đưa về mặc định', async ({ openApp }) => {
   const page = await openApp();
   await page.keyboard.press('Meta+Comma');

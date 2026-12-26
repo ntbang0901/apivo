@@ -424,7 +424,7 @@ export type KeepHistory = { id: number, kept: boolean, };
 
 export type Kind = "collection" | "folder" | "request" | "environment";
 
-export type Language = "vi" | "en";
+export type Language = "system" | "vi" | "en";
 
 export type Level = "log" | "info" | "warn" | "error" | "debug";
 

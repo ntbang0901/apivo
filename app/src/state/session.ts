@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import type { AppInfo, RecentWorkspace, WorkspaceInfo } from '@/engine/api';
 import { call, enterWorkspace, errorMessage, listen } from '@/engine/client';
+import { setLanguage } from '@/i18n';
 import { checkDrafts, fillDrafts } from './docs';
 import { dispatch, onEngine } from './events';
 import { writeNow } from './later';
@@ -21,6 +22,8 @@ export const useSession = create<{
 
 export async function start(): Promise<void> {
   try {
+    // Chưa đọc được cài đặt mà đã hỏng thì câu báo vẫn phải đúng tiếng của người dùng.
+    setLanguage('system');
     listen((envelope) => dispatch(envelope, useSession.getState().workspace?.id ?? null));
     const [app, states] = await Promise.all([call('app.info'), call('state.all'), loadSettings()]);
     fillMemory(states);

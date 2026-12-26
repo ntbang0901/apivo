@@ -8,12 +8,15 @@ export type Dictionary = Record<string, string>;
 export const PLACE = /(?<!\{)\{(\w+)(?::([^|}]+)\|([^}]+))?\}/g;
 
 const english: Dictionary = { ...en };
-let language: Language = 'vi';
+let language: Exclude<Language, 'system'> = 'vi';
 
 export function setLanguage(next: Language): void {
-  language = next;
-  document.documentElement.lang = next;
+  language = next === 'system' ? systemLanguage() : next;
+  document.documentElement.lang = language;
 }
+
+/** App chỉ có hai thứ tiếng, nên máy dùng tiếng nào khác tiếng Việt thì đọc tiếng Anh. */
+const systemLanguage = () => (/^vi\b/i.test(navigator.language) ? 'vi' : 'en');
 
 /** Mỗi tính năng mang theo bản tiếng Anh của mình. */
 export function addEnglish(entries: Dictionary): void {

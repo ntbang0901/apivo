@@ -74,6 +74,13 @@ async fn settings_travel_in_a_file_without_any_password() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn a_new_app_speaks_the_language_of_the_system() {
+    let bench = Bench::new().await;
+    let settings = bench.call("settings.get", json!({})).await;
+    assert_eq!(settings["language"], "system");
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn sizes_that_would_make_the_app_unusable_are_pulled_back() {
     let bench = Bench::new().await;
     let path = bench.data_dir().join("sua-tay.json");

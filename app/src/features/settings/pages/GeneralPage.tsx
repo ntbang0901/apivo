@@ -36,6 +36,7 @@ export function GeneralPage() {
             label={t('Ngôn ngữ')}
             value={settings.language}
             options={[
+              { value: 'system', label: t('Theo hệ thống'), icon: Monitor },
               { value: 'vi', label: 'Tiếng Việt' },
               { value: 'en', label: 'English' },
             ]}
