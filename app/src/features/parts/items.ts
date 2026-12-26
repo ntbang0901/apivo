@@ -1,5 +1,5 @@
 import type { Doc, Kind, LeftVariables, Spot } from '@/engine/api';
-import { call } from '@/engine/client';
+import { call, whileHere } from '@/engine/client';
 import { t } from '@/i18n';
 import { platform } from '@/platform';
 import { editedDocs, renameItem } from '@/state/docs';
@@ -104,6 +104,7 @@ export async function moveItems(ids: string[], place: Spot, title?: string): Pro
   const quiet = !title && items.every((id) => nodeOf(id)?.parent === (place.parent ?? null));
   const { name, count } = describeItems(items);
   const target = nodeName(place.parent);
+  const isHere = whileHere();
   const variables = await variablesLeft(items, place.parent);
   if (!variables) return false;
   let bring: boolean | undefined = false;
@@ -118,6 +119,8 @@ export async function moveItems(ids: string[], place: Spot, title?: string): Pro
     });
     if (bring === undefined) return false;
   }
+  // Workspace khác có thể có phần tử cùng ID.
+  if (!isHere()) return false;
   const moved = await attempt(t('Chưa chuyển được'), () =>
     call('item.move', { ids: items, place, ...(bring ? { bring } : {}) }),
   );
