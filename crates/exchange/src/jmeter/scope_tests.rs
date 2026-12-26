@@ -82,8 +82,11 @@ async fn times_are_written_the_way_java_formats_them() {
 /// Hàm nhận tên biến thì request sau dùng lại đúng giá trị đó.
 #[tokio::test]
 async fn a_function_result_with_a_name_is_kept_for_later_requests() {
-    let inside = sampler("A", "/a?x=${__Random(1000,999999,so)}&amp;amp;t=${__time(/1000,luc)}", "")
-        + &sampler("B", "/a?x=${so}&amp;amp;t=${luc}", "");
+    let inside = sampler(
+        "A",
+        "/a?x=${__Random(1000,999999,so)}&amp;amp;t=${__time(/1000,luc)}",
+        "",
+    ) + &sampler("B", "/a?x=${so}&amp;amp;t=${luc}", "");
     let bundle = testing::read("p.jmx", plan("", "", &inside).as_bytes()).unwrap();
     let server = Server::start();
     server.reply("/a", Reply::new(200));
@@ -130,4 +133,27 @@ fn a_login_inside_the_address_becomes_basic_auth() {
         text.contains("basic") && text.contains("{{password}}"),
         "{text}"
     );
+}
+
+#[test]
+fn groups_run_in_order_even_when_they_share_a_name() {
+    let group = |kind: &str, name: &str| {
+        format!(
+            r#"<{kind} testname="Nhóm"/><hashTree>{}</hashTree>"#,
+            sampler(name, "/a", "")
+        )
+    };
+    let groups = group("PostThreadGroup", "Dọn")
+        + &group("ThreadGroup", "Chính")
+        + &group("SetupThreadGroup", "Chuẩn bị");
+    let text = format!(
+        r#"<jmeterTestPlan><hashTree><TestPlan testname="P"/><hashTree>{groups}</hashTree></hashTree></jmeterTestPlan>"#
+    );
+    let bundle = testing::read("p.jmx", text.as_bytes()).unwrap();
+    let names: Vec<&str> = bundle.collections[0]
+        .children
+        .iter()
+        .map(|group| group.children[0].doc.name())
+        .collect();
+    assert_eq!(names, ["Chuẩn bị", "Chính", "Dọn"]);
 }

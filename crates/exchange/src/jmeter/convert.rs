@@ -14,8 +14,8 @@ use data::Rows;
 
 use super::{
     functions::{Found, expand},
-    plan::{Node, items, prop},
     load::Values,
+    plan::{Node, items, prop},
     sampler::{self, Defaults, Login},
 };
 use crate::{
@@ -75,22 +75,17 @@ pub fn convert(plan: &Node, beside: &dyn Beside) -> Bundle {
     ) {
         converter.variable(one);
     }
-    let mut children = converter.level(plan, &Scope::default(), &id);
-    // Setup Thread Group chạy trước mọi thứ, tearDown chạy sau cùng.
-    let order: BTreeMap<String, u8> = plan
-        .children
-        .iter()
-        .filter_map(|node| {
-            let rank = match node.kind() {
-                "SetupThreadGroup" => 0,
-                "PostThreadGroup" => 2,
-                _ => return None,
-            };
-            Some((node.name().to_owned(), rank))
-        })
-        .collect();
-    children.sort_by_key(|child| order.get(child.doc.name()).copied().unwrap_or(1));
+    let children = converter.level(plan, &Scope::default(), &id);
     converter.finish(id, name, prop(plan.element, "TestPlan.comments"), children)
+}
+
+/// Setup Thread Group chạy trước mọi thứ, tearDown chạy sau cùng, dù nằm ở đâu trong file.
+fn turn(kind: &str) -> u8 {
+    match kind {
+        "SetupThreadGroup" => 0,
+        "PostThreadGroup" => 2,
+        _ => 1,
+    }
 }
 
 fn is_controller(kind: &str) -> bool {
@@ -126,7 +121,9 @@ impl<'a> Converter<'a> {
         }
         let mut found = vec![];
         let mut taken: BTreeMap<String, usize> = BTreeMap::new();
-        for node in &parent.children {
+        let mut nodes: Vec<&Node> = parent.children.iter().collect();
+        nodes.sort_by_key(|node| turn(node.kind()));
+        for node in nodes {
             if !node.is_on() {
                 self.disabled += 1;
                 continue;

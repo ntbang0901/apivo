@@ -130,7 +130,10 @@ mod tests {
         let auth = auth.unwrap();
         assert_eq!(auth.params["username"], "an@b");
         assert_eq!(auth.params["password"], "{{mk}}");
-        assert_eq!(take("http://a.test/x@y"), ("http://a.test/x@y".into(), None));
+        assert_eq!(
+            take("http://a.test/x@y"),
+            ("http://a.test/x@y".into(), None)
+        );
     }
 
     #[test]

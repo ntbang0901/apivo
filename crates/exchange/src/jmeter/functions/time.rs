@@ -66,7 +66,10 @@ mod tests {
     #[test]
     fn java_patterns_become_moment_patterns() {
         for (java, expected) in [
-            ("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", "YYYY-MM-DD[T]HH:mm:ss.SSS[Z]"),
+            (
+                "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'",
+                "YYYY-MM-DD[T]HH:mm:ss.SSS[Z]",
+            ),
             ("EEE, d MMM yy hh:mm a", "ddd, D MMM YY hh:mm A"),
             ("HH 'o''clock' XXX", "HH [o'clock] Z"),
             ("YMDHMS", "YYYYMMDD-HHmmss"),

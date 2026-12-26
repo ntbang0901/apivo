@@ -2,12 +2,7 @@
 
 use s1post_store::{RequestDoc, Scripts, Tree};
 
-use super::{
-    Converter,
-    data::Source,
-    generators,
-    interfaces::folder,
-};
+use super::{Converter, data::Source, generators, interfaces::folder};
 use crate::{
     legacy::{script::Script, secrets, variables::Variables},
     soapui::{

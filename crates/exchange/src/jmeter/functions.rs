@@ -72,14 +72,20 @@ fn replace(inside: &str, found: &mut Found) -> String {
                 !number.is_empty() && number.bytes().all(|digit| digit.is_ascii_digit())
             });
             let (name, code) = match divisor {
-                Some("1000") => ("time_s".to_owned(), "String(Math.floor(Date.now() / 1000))".to_owned()),
+                Some("1000") => (
+                    "time_s".to_owned(),
+                    "String(Math.floor(Date.now() / 1000))".to_owned(),
+                ),
                 Some(number) => (
                     format!("time_ms_{number}"),
                     format!("String(Math.floor(Date.now() / {number}))"),
                 ),
                 None => (
                     format!("time_{first}"),
-                    format!("require('moment')().format({})", quoted(&time::moment(first))),
+                    format!(
+                        "require('moment')().format({})",
+                        quoted(&time::moment(first))
+                    ),
                 ),
             };
             let given = arguments.get(1).copied().unwrap_or_default();
