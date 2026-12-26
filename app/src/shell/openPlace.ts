@@ -1,4 +1,4 @@
-import type { Kind } from '@/engine/api';
+import type { Doc, Kind } from '@/engine/api';
 import { docOf, openDoc } from '@/state/docs';
 import { revealIn, type TextSpot } from '@/state/reveal';
 import { showSection } from '@/state/sections';
@@ -24,14 +24,22 @@ export function hasPlace(kind: Kind, pointer: string): boolean {
   return kind === 'environment' || ALWAYS_SHOWN.includes(part) || sectionOf(kind, pointer) !== null;
 }
 
-/** Mở phần tử ở đúng mục, đúng ô, và bôi chọn đoạn chữ. */
-export async function openPlace(id: string, spot: TextSpot, focus = true): Promise<void> {
+/**
+ * Mở phần tử ở đúng mục, đúng ô, và bôi chọn đoạn chữ. Phải đọc nội dung mới biết là đoạn nào thì
+ * `where` là hàm.
+ */
+export async function openPlace(
+  id: string,
+  where: TextSpot | ((doc: Doc) => TextSpot),
+  focus = true,
+): Promise<void> {
   openItem(id, { preview: useSettings.getState().previewTabs });
   await openDoc(id);
   const doc = docOf(id)?.doc;
   // Không đọc được file thì tab đang hiện lý do.
   if (!doc) return;
   const { kind } = doc;
+  const spot = typeof where === 'function' ? where(doc) : where;
   const section = sectionOf(kind, spot.pointer);
   if (section) showSection(kind === 'request' ? 'request' : 'group', id, section);
   revealIn(doc, { id, focus, ...spot });

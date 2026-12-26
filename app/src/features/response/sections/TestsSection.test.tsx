@@ -1,24 +1,28 @@
 import { render, renderHook, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, expect, test } from 'vitest';
+import { beforeEach, expect, test, vi } from 'vitest';
 import { blankCollection, blankRequest } from '@/state/blank';
 import { docOf } from '@/state/docs';
-import { recall } from '@/state/memory';
+import { textAt, useTarget } from '@/state/reveal';
 import { showReport } from '@/state/send';
 import { fakeEngine } from '../../../../tests/engine';
 import { sendReport, testView } from '../../../../tests/report';
 import { fillWorld } from '../../../../tests/world';
-import { useScriptPlace } from '../../parts/scriptPlace';
 import { TestsSection, useTestMark } from './TestsSection';
 
 beforeEach(() => {
   fakeEngine();
   const scripts = { beforeRequest: '', afterResponse: "console.log('cũ');\n\n" };
+  const shared = { beforeRequest: '', afterResponse: `${'\n'.repeat(6)}  pm.test('Có giá');` };
   fillWorld([
-    { id: 'kho', doc: { kind: 'collection', ...blankCollection('Kho') } },
+    {
+      id: 'kho',
+      open: true,
+      doc: { kind: 'collection', ...blankCollection('Kho'), scripts: shared },
+    },
     { id: 'a', parent: 'kho', open: true, doc: { kind: 'request', ...blankRequest({ scripts }) } },
   ]);
-  useScriptPlace.setState({ place: null });
+  useTarget.setState({ target: null });
 });
 
 const show = (...tests: Parameters<typeof testView>[0][]) => {
@@ -27,6 +31,15 @@ const show = (...tests: Parameters<typeof testView>[0][]) => {
 };
 const click = (role: string, name: string) => userEvent.click(screen.getByRole(role, { name }));
 const names = () => screen.queryAllByRole('listitem').map((row) => row.textContent);
+/** Chữ bắt đầu từ chỗ sắp đưa con trỏ tới. */
+const aimed = () =>
+  vi.waitFor(() => {
+    const { target } = useTarget.getState();
+    const doc = docOf(target?.id ?? '')?.doc;
+    if (!target || !doc) throw new Error('chưa mở');
+    const { id, pointer, from } = target;
+    return [id, pointer, textAt(doc, pointer).slice(from)];
+  });
 
 test('lọc theo kết quả và tìm theo tên', async () => {
   show(
@@ -54,14 +67,19 @@ test('phép hỏng để hai vế cạnh nhau, và bấm là tới đúng dòng'
   expect(screen.getByText('Mong đợi').nextSibling).toHaveTextContent('3');
   expect(screen.getByText('Thực tế').nextSibling).toHaveTextContent('5');
   await click('button', 'Kho, dòng 7');
-  expect(useScriptPlace.getState().place).toEqual({ id: 'kho', phase: 'afterResponse', line: 7 });
-  expect(recall('script phase', '', 'app')).toBe('afterResponse');
+  expect(await aimed()).toEqual(['kho', '/scripts/afterResponse', "pm.test('Có giá');"]);
+});
+
+test('script đã được sửa ngắn đi thì tới dòng cuối', async () => {
+  show({ owner: 'Kho', ownerId: 'kho', line: 90 });
+  await click('button', 'Kho, dòng 90');
+  expect(await aimed()).toEqual(['kho', '/scripts/afterResponse', "pm.test('Có giá');"]);
 });
 
 test('request chưa lưu có ID lạ thì vẫn mở đúng tab của nó', async () => {
   show({ owner: 'Nháp', ownerId: 'phần ruột tự đặt', line: 2 });
   await click('button', 'Nháp, dòng 2');
-  expect(useScriptPlace.getState().place?.id).toBe('a');
+  expect((await aimed())[0]).toBe('a');
 });
 
 test('mọi phép đều đạt mà script lỗi thì tên mục vẫn báo', () => {
@@ -96,5 +114,5 @@ test('chưa có gì thì chèn được phép đầu tiên, script cũ còn nguy
   const doc = docOf('a')?.doc;
   const code = doc?.kind === 'request' ? doc.scripts.afterResponse : '';
   expect(code).toMatch(/^console\.log\('cũ'\);\n\npm\.test\(/);
-  expect(useScriptPlace.getState().place?.line).toBe(3);
+  expect((await aimed())[2]).toMatch(/^pm\.test\(/);
 });
