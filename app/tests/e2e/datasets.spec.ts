@@ -542,3 +542,37 @@ test('dòng lệnh làm được như app, và lệnh cho CI ra đúng kết qu�
   });
   expect(sent()).toEqual(fromApp);
 });
+
+test('xóa dataset thì tab YAML đóng theo, còn chữ đang gõ thì giữ lại cho tới khi hoàn tác', async ({
+  openApp,
+  workspace,
+}) => {
+  await dataset(workspace, 'Kho hàng', 'kho.csv', 'ma,ten\n1,Sách\n');
+  await dataset(workspace, 'Sổ nợ', 'no.csv', 'ma,tien\n1,10\n');
+  const page = await openApp();
+  const yaml = page.getByRole('textbox', { name: 'Nội dung YAML' }).filter({ visible: true });
+  const remove = async (name: string) => {
+    await page.getByRole('button', { name: `Việc khác với ${name}` }).click();
+    await page.getByRole('menuitem', { name: 'Xóa' }).click();
+  };
+
+  await openDataset(page, 'Sổ nợ');
+  await button(page, 'Sửa dạng YAML').click();
+  await expect(yaml).toContainText('Sổ nợ');
+  await remove('Sổ nợ');
+  await expect(page.getByRole('tab', { name: /yaml/ })).toHaveCount(0);
+
+  await openDataset(page, 'Kho hàng');
+  await button(page, 'Sửa dạng YAML').click();
+  await yaml.click();
+  await page.keyboard.press('ControlOrMeta+End');
+  await page.keyboard.type('# ghi chú');
+  await remove('Kho hàng');
+  await expect(page.getByRole('tab', { name: /Dataset đã xóa/ })).toBeVisible();
+  await expect(yaml).toContainText('# ghi chú');
+  const undo = page.getByRole('dialog', { name: /Kho hàng/ });
+  await undo.getByRole('button', { name: 'Hoàn tác' }).click();
+  await expect(page.getByRole('tab', { name: /Kho hàng\.yaml/ })).toBeVisible();
+  await button(page, 'Lưu').click();
+  await expect(page.getByText('Đã lưu', { exact: true })).toBeVisible();
+});

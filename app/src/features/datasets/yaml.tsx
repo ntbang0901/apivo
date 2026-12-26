@@ -7,9 +7,10 @@ import { CodeEditor } from '@/editor/CodeEditor';
 import { call, errorMessage, whileHere } from '@/engine/client';
 import { t } from '@/i18n';
 import { keepApart } from '@/state/apart';
+import { forgetClosed } from '@/state/closedTabs';
 import { onEngine } from '@/state/events';
 import { recall, remember } from '@/state/memory';
-import { openTab, type TabData } from '@/state/tabs';
+import { allTabs, openTab, removeTab, type TabData } from '@/state/tabs';
 import { useTree } from '@/state/tree';
 import { Button } from '@/ui/Button';
 import { confirm } from '@/ui/dialogs';
@@ -151,10 +152,11 @@ export function YamlLabel({ tab: { id } }: { tab: TabData }) {
   const name = useTree(({ nodes }) => nodes[id]?.name ?? '');
   const file = useTexts((texts) => fileOf(texts, id));
   const dirty = file !== undefined && file.text !== file.saved;
+  const title = name ? `${name}.yaml` : t('Dataset đã xóa');
   return (
     <>
       <FileCode2 size={13} aria-hidden />
-      <span>{`${name}.yaml${dirty ? ' •' : ''}`}</span>
+      <span>{`${title}${dirty ? ' •' : ''}`}</span>
     </>
   );
 }
@@ -171,9 +173,16 @@ export async function leaveYaml(tabs: TabData[]): Promise<boolean> {
   return sure;
 }
 
-// File đổi ở ngoài mà chưa gõ gì thì hiện bản mới luôn.
-onEngine('itemsChanged', ({ changed }) => {
-  for (const id of changed) {
+onEngine('itemsChanged', ({ added, changed, removed }) => {
+  // Còn chữ chưa lưu thì tab ở lại, để hoàn tác việc xóa là lưu tiếp được.
+  for (const tab of allTabs()) {
+    if (tab.type !== TEXT_TAB || !removed.includes(tab.id) || isDirty(tab.id)) continue;
+    removeTab(tab);
+    forgetClosed(tab);
+    put(tab.id, undefined);
+  }
+  // File đổi ở ngoài mà chưa gõ gì thì hiện bản mới luôn.
+  for (const id of [...added, ...changed]) {
     if (useTexts.getState()[id] && !isDirty(id)) void read(id).catch(() => {});
   }
 });
