@@ -53,6 +53,23 @@ async fn each_engine_run_has_its_own_environment() {
     assert_eq!(Runs::new(&engine).read("typeof shared").await, "undefined");
 }
 
+/// Hàm của script giữ lại mọi thứ nó dùng, nên chỉ được trả lại khi cả môi trường đã đóng.
+#[tokio::test]
+async fn an_environment_gives_everything_back_when_dropped() {
+    let runs = Runs::new(&engine());
+    runs.run(script("later = () => pm.test('sau', () => {});"))
+        .await;
+    let host = Arc::downgrade(&runs.host);
+    drop(runs);
+    for _ in 0..200 {
+        if host.strong_count() == 0 {
+            return;
+        }
+        tokio::time::sleep(Duration::from_millis(10)).await;
+    }
+    panic!("môi trường đã bỏ vẫn còn giữ host");
+}
+
 #[tokio::test]
 async fn stopped_scripts_leave_a_clean_environment() {
     let short = Some(Duration::from_millis(200));

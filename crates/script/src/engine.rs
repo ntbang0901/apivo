@@ -162,6 +162,20 @@ impl Environment {
     }
 }
 
+impl Drop for Environment {
+    /// Hàm còn sót trong môi trường tự giữ đường gửi tin tới luồng của nó, nên luồng không tự biết là hết việc.
+    fn drop(&mut self) {
+        let worker = self
+            .worker
+            .get_mut()
+            .unwrap_or_else(PoisonError::into_inner);
+        if let Some(worker) = worker {
+            worker.retire();
+            let _ = worker.sender.send(Message::Wake);
+        }
+    }
+}
+
 /// `None` khi quá giờ.
 async fn within<T>(limit: Option<Duration>, work: impl Future<Output = T>) -> Option<T> {
     match limit {

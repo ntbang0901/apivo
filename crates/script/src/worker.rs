@@ -128,8 +128,11 @@ fn work(
     context.with(|ctx| {
         let start = prepare(&ctx, config, &shared, &tracker);
         while let Ok(message) = shared.messages.recv() {
-            // Trả lời tới muộn cho script đã xong thì không còn ai cần.
             let Message::Start(job) = message else {
+                if is_retired.load(Ordering::Relaxed) {
+                    break;
+                }
+                // Trả lời tới muộn cho script đã xong thì không còn ai cần.
                 continue;
             };
             match &start {
