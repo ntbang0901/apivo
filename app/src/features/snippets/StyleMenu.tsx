@@ -33,7 +33,7 @@ export function StyleMenu({ target, secrets, onSecrets }: Props) {
       <div className={styles.options}>
         <Switch
           label={t('Thay biến bằng giá trị')}
-          hint={t('Tắt thì giữ nguyên mọi {place}', { place: `{{${t('biến')}}}` })}
+          hint={t('Tắt thì giữ nguyên mọi {{biến}}')}
           checked={resolve}
           onChange={setResolve}
         />

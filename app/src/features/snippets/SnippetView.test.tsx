@@ -59,7 +59,7 @@ describe('khung Mã', () => {
 
     await user.click(screen.getByRole('combobox', { name: 'Ngôn ngữ của mã' }));
     await user.type(await screen.findByPlaceholderText('Tìm ngôn ngữ hoặc thư viện'), 'js fet');
-    expect(screen.getAllByRole('option')).toHaveLength(1);
+    await waitFor(() => expect(screen.getAllByRole('option')).toHaveLength(1));
     await user.keyboard('{Enter}');
 
     await waitFor(() => expect(code()).toHaveTextContent('mã js-fetch'));
@@ -97,7 +97,7 @@ describe('khung Mã', () => {
 
     await user.click(screen.getByRole('button', { name: 'Kèm giá trị bí mật' }));
     expect(await screen.findByText(/Mã này kèm giá trị bí mật/)).toBeVisible();
-    expect(code()).toHaveTextContent('Bearer bi-mat');
+    await waitFor(() => expect(code()).toHaveTextContent('Bearer bi-mat'));
 
     await user.click(screen.getByRole('button', { name: 'Giấu đi' }));
     expect(screen.queryByText(/bi-mat/)).toBeNull();

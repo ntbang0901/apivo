@@ -143,7 +143,6 @@ pub(super) fn file_name(path: &str) -> &str {
 }
 
 impl SnippetRequest {
-    /// Những method thư viện nào cũng có hàm riêng.
     pub(super) fn is(&self, method: &str) -> bool {
         self.method == method
     }
@@ -253,4 +252,5 @@ fn outside_names(text: &str) -> String {
         .collect()
 }
 
+/// Những method thư viện nào cũng biết.
 const STANDARD: [&str; 7] = ["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"];

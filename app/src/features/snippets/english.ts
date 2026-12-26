@@ -21,7 +21,7 @@ export const english: Dictionary = {
   'Cách viết mã': 'Code style',
   'Về cách viết mặc định': 'Reset to defaults',
   'Thay biến bằng giá trị': 'Replace variables with values',
-  'Tắt thì giữ nguyên mọi {place}': 'When off, every {place} stays as it is',
+  'Tắt thì giữ nguyên mọi {{biến}}': 'When off, every {{variable}} stays as it is',
   'Kèm giá trị bí mật': 'Include secret values',
   'Tự tắt khi chuyển sang request khác': 'Turns off when you switch to another request',
   'Mã này kèm giá trị bí mật. Ai có nó cũng dùng được khóa của bạn.':
