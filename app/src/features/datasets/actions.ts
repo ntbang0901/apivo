@@ -1,4 +1,4 @@
-import type { DatasetDoc, SourceDoc, ViewDoc } from '@/engine/api';
+import type { DatasetDoc, DatasetFormat, SourceDoc, ViewDoc } from '@/engine/api';
 import { call } from '@/engine/client';
 import { t } from '@/i18n';
 import { platform } from '@/platform';
@@ -6,10 +6,10 @@ import { save } from '@/shell/saving';
 import { docOf, editDoc, openDoc } from '@/state/docs';
 import { openItem } from '@/state/tabs';
 import { confirm } from '@/ui/dialogs';
-import { toast } from '@/ui/toast';
 import { attempt, createItem } from '../parts/items';
 import { undoable } from '../parts/undo';
 import { addSource } from './AddSourceDialog';
+import { formatOf, tellWritten } from './formats';
 import { inWorkspace } from './paths';
 import { adoptRun, type Picked, pick, runKey, useDatasets } from './state';
 
@@ -182,18 +182,18 @@ export async function removePart(id: string, kind: 'source' | 'view', part: stri
   );
 }
 
-export async function exportResult(result: string, name: string): Promise<void> {
-  const path = await platform.pickSavePath({ title: t('Xuất kết quả'), name: `${name}.csv` });
+export async function exportResult(
+  result: string,
+  name: string,
+  chosen: DatasetFormat,
+): Promise<void> {
+  const path = await platform.pickSavePath({
+    title: t('Xuất kết quả'),
+    name: `${name}.${chosen}`,
+  });
   if (!path) return;
-  const end = path.split('.').pop()?.toLowerCase();
-  const format = end === 'json' || end === 'ndjson' || end === 'sql' ? end : 'csv';
   const saved = await attempt(t('Chưa xuất được'), () =>
-    call('dataset.save', { result, path, format }),
+    call('dataset.save', { result, path, format: formatOf(path, chosen) }),
   );
-  if (saved) {
-    toast(t('Đã xuất {count} dòng', { count: saved.rows }), {
-      description: path,
-      action: { label: t('Hiện file'), run: () => void platform.reveal(path) },
-    });
-  }
+  if (saved) tellWritten(saved.rows, path);
 }

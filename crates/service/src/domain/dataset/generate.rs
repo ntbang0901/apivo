@@ -23,8 +23,11 @@ struct GenerateData {
     rows: u32,
     /// Cùng số này thì ra cùng dữ liệu; bỏ trống thì mỗi lần một khác.
     seed: Option<u32>,
-    /// Tên file ghi vào `datasets/files`, không ghi đè file đang có. Bỏ trống là chỉ xem trước.
+    /// Tên file ghi vào `datasets/files`, không ghi đè file đang có. Đuôi file chọn dạng.
     name: Option<String>,
+    /// Đường dẫn đầy đủ của file ghi ra ngoài workspace, thay cho `name`. Thiếu cả hai là chỉ xem
+    /// trước.
+    to: Option<String>,
 }
 
 #[derive(Serialize, TS)]
@@ -74,7 +77,15 @@ async fn run(ctx: Ctx, params: GenerateData) -> Result<GeneratedData, ApiError> 
         let stop = AtomicBool::new(false);
         let mut preview = vec![];
         let columns = params.columns;
-        let given = params.name.filter(|name| !name.trim().is_empty());
+        let kept = |name: String| {
+            keep(&root, &name, |target| Ok(target.symlink_metadata().is_err()))
+                .map_err(|error| ApiError::refused(format!("không tạo được file: {error}")))
+        };
+        let name = params.name.filter(|name| !name.trim().is_empty());
+        let given = match params.to {
+            Some(path) => Some(path),
+            None => name.map(kept).transpose()?,
+        };
         let (rows, path) = match given {
             None => {
                 let mut peek = Peek {
@@ -86,16 +97,9 @@ async fn run(ctx: Ctx, params: GenerateData) -> Result<GeneratedData, ApiError> 
                 preview = peek.preview;
                 (params.rows, None)
             }
-            Some(name) => {
-                let path = keep(&root, &name, |target| Ok(!target.exists()))
-                    .map_err(|error| ApiError::refused(format!("không tạo được file: {error}")))?;
+            Some(path) => {
                 let file = root.join(&path);
-                let format = match file.extension().and_then(|end| end.to_str()) {
-                    Some(end) if end.eq_ignore_ascii_case("json") => Format::Json,
-                    Some(end) if end.eq_ignore_ascii_case("ndjson") => Format::Ndjson,
-                    _ => Format::Csv,
-                };
-                write_table(&file, format, |out| {
+                write_table(&file, Format::of(&file), |out| {
                     let mut peek = Peek {
                         preview: vec![],
                         file: Some(out),

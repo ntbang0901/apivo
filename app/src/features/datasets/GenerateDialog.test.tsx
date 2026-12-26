@@ -1,0 +1,55 @@
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { expect, test, vi } from 'vitest';
+import { platform } from '@/platform';
+import { DialogHost } from '@/ui/dialogs';
+import { fakeEngine } from '../../../tests/engine';
+import { fillWorld } from '../../../tests/world';
+import { openGenerate } from './GenerateDialog';
+
+function start() {
+  const engine = fakeEngine({
+    'dataset.generate': ({ name, rows }) => ({
+      seed: 1,
+      rows,
+      preview: [['KH1']],
+      path: name ? `datasets/files/${name}` : null,
+    }),
+    'item.create': () => ({ id: 'd1' }) as never,
+  });
+  fillWorld();
+  render(<DialogHost onBroken={() => {}} />);
+  void openGenerate(null);
+  return {
+    engine,
+    /** Những lần gọi có ghi file. */
+    written: () => engine.paramsOf('dataset.generate').filter(({ name, to }) => name || to),
+  };
+}
+
+async function choose(format: string) {
+  await userEvent.click(await screen.findByRole('combobox', { name: 'Dạng file' }));
+  await userEvent.click(await screen.findByRole('option', { name: format }));
+}
+
+test('sinh ra JSON thì nguồn mới đọc file JSON đó', async () => {
+  const { engine, written } = start();
+  await choose('JSON');
+  await userEvent.click(screen.getByRole('button', { name: 'Sinh 1.000 dòng' }));
+
+  await vi.waitFor(() => expect(engine.paramsOf('item.create')).toHaveLength(1));
+  expect(written()).toMatchObject([{ name: 'khach_hang.json' }]);
+  expect(engine.paramsOf('item.create')[0]?.doc).toMatchObject({
+    sources: [{ path: 'datasets/files/khach_hang.json' }],
+  });
+});
+
+test('câu INSERT ghi ra file người dùng chọn chứ không thành nguồn', async () => {
+  vi.spyOn(platform, 'pickSavePath').mockResolvedValue('/tmp/khach.sql');
+  const { engine, written } = start();
+  await choose('SQL INSERT');
+  await userEvent.click(screen.getByRole('button', { name: 'Lưu ra file…' }));
+
+  await vi.waitFor(() => expect(written()).toMatchObject([{ to: '/tmp/khach.sql' }]));
+  expect(engine.paramsOf('item.create')).toHaveLength(0);
+});

@@ -651,9 +651,9 @@ kind: string, };
  */
 export type DatasetDoc = { name: string, description: string, sources: Array<SourceDoc>, views: Array<ViewDoc>, };
 
-export type DatasetExport = "csv" | "json" | "ndjson" | "sql";
-
 export type DatasetExported = { rows: number, };
+
+export type DatasetFormat = "csv" | "json" | "ndjson" | "sql";
 
 export type DatasetGenerated = { name: string, 
 /**
@@ -895,7 +895,7 @@ export type ExportCookies = { path: string,
  */
 domain?: string, };
 
-export type ExportDataset = { result: string, path: string, format: DatasetExport, };
+export type ExportDataset = { result: string, path: string, format: DatasetFormat, };
 
 export type ExportRun = { run: number, format: RunFormat, path: string, };
 
@@ -1033,9 +1033,14 @@ export type GenerateData = { columns: Array<DatasetGenerated>, rows: number,
  */
 seed?: number, 
 /**
- * Tên file ghi vào `datasets/files`, không ghi đè file đang có. Bỏ trống là chỉ xem trước.
+ * Tên file ghi vào `datasets/files`, không ghi đè file đang có. Đuôi file chọn dạng.
  */
-name?: string, };
+name?: string, 
+/**
+ * Đường dẫn đầy đủ của file ghi ra ngoài workspace, thay cho `name`. Thiếu cả hai là chỉ xem
+ * trước.
+ */
+to?: string, };
 
 export type GeneratedData = { seed: number, rows: number, 
 /**

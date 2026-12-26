@@ -22,6 +22,19 @@ pub enum Format {
     Sql,
 }
 
+impl Format {
+    /// Dạng theo đuôi file, đuôi lạ là CSV.
+    pub fn of(path: &Path) -> Self {
+        let end = path.extension().unwrap_or_default().to_string_lossy();
+        match end.to_lowercase().as_str() {
+            "json" => Self::Json,
+            "ndjson" | "jsonl" => Self::Ndjson,
+            "sql" => Self::Sql,
+            _ => Self::Csv,
+        }
+    }
+}
+
 pub struct Exporter {
     out: BufWriter<File>,
     format: Format,

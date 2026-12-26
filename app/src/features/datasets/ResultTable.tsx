@@ -4,10 +4,12 @@ import { call } from '@/engine/client';
 import { formatNumber, t } from '@/i18n';
 import { formatBytes } from '@/i18n/units';
 import { Button } from '@/ui/Button';
+import { Menu } from '@/ui/Menu';
 import { Banner } from '@/ui/Notice';
 import { Spinner } from '@/ui/Spinner';
 import { type TableSource, VirtualTable } from '../parts/table/VirtualTable';
 import { exportResult } from './actions';
+import { FORMATS } from './formats';
 import styles from './ResultTable.module.css';
 import { cancelRun } from './run';
 import { markTruncated, type Run } from './state';
@@ -90,14 +92,17 @@ export function ResultTable({ runKey, run, name, meanwhile }: Props) {
           source={source}
           grown={run.rows}
           tools={
-            <Button
-              size="sm"
-              icon={Download}
-              disabled={running}
-              onClick={() => result && void exportResult(result, name)}
+            <Menu
+              align="end"
+              items={FORMATS.map(({ value, label }) => ({
+                label,
+                onSelect: () => result && void exportResult(result, name, value),
+              }))}
             >
-              {t('Xuất…')}
-            </Button>
+              <Button size="sm" icon={Download} disabled={running}>
+                {t('Xuất…')}
+              </Button>
+            </Menu>
           }
         />
       )}

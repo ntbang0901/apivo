@@ -414,6 +414,28 @@ async fn generated_data_is_previewed_then_written_with_the_same_rows() {
 }
 
 #[tokio::test]
+async fn generated_rows_can_be_saved_outside_as_sql_for_a_database() {
+    let bench = Bench::new().await;
+    let columns = json!([
+        { "name": "stt", "value": "{{$row}}" },
+        { "name": "ten", "value": "O'Hara" }
+    ]);
+    let to = bench.dir().join("khach.sql");
+
+    let made = bench
+        .call(
+            "dataset.generate",
+            json!({ "columns": columns, "rows": 2, "seed": 7, "to": to }),
+        )
+        .await;
+
+    assert_eq!(made["path"], json!(to));
+    let written = fs::read_to_string(&to).unwrap();
+    assert!(written.contains(r#"INSERT INTO "khach""#), "{written}");
+    assert!(written.contains("'O''Hara'"), "{written}");
+}
+
+#[tokio::test]
 async fn the_sample_dataset_is_ready_to_query() {
     let bench = Bench::new().await;
 

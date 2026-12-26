@@ -67,6 +67,13 @@ export const english: Dictionary = {
   'Sinh dữ liệu thử': 'Generate test data',
   'Sinh {count} dòng': 'Generate {count} {count:row|rows}',
   'Bộ mẫu': 'Presets',
+  'Dạng file': 'File format',
+  'File nằm trong datasets/files và thành một nguồn.':
+    'The file goes into datasets/files and becomes a source.',
+  'Câu INSERT để nạp vào CSDL khác, ghi ra file bạn chọn.':
+    'INSERT statements for another database, written to a file you choose.',
+  'Lưu câu INSERT': 'Save INSERT statements',
+  'Lưu ra file…': 'Save to a file…',
   'Số dòng': 'Rows',
   'Từ 1 tới 1.000.000 dòng': 'Between 1 and 1,000,000 rows',
   'Số khởi đầu': 'Seed',

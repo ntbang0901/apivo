@@ -137,31 +137,11 @@ async fn row(ctx: Ctx, params: ReadDatasetRow) -> Result<Vec<Value>, ApiError> {
     Ok(cells.iter().map(Cell::to_json).collect())
 }
 
-#[derive(Clone, Copy, Deserialize, TS)]
-#[serde(rename_all = "lowercase")]
-enum DatasetExport {
-    Csv,
-    Json,
-    Ndjson,
-    Sql,
-}
-
-impl From<DatasetExport> for Format {
-    fn from(format: DatasetExport) -> Self {
-        match format {
-            DatasetExport::Csv => Self::Csv,
-            DatasetExport::Json => Self::Json,
-            DatasetExport::Ndjson => Self::Ndjson,
-            DatasetExport::Sql => Self::Sql,
-        }
-    }
-}
-
 #[derive(Deserialize, TS)]
 struct ExportDataset {
     result: String,
     path: String,
-    format: DatasetExport,
+    format: Format,
 }
 
 #[derive(Serialize, TS)]
@@ -199,7 +179,7 @@ async fn save(ctx: Ctx, params: ExportDataset) -> Result<DatasetExported, ApiErr
     let (kept, db) = known(&ctx, &params.result)?;
     let cache = ctx.dataset_cache();
     let path = PathBuf::from(params.path);
-    let format = params.format.into();
+    let format = params.format;
     let rows = tokio::task::spawn_blocking(move || {
         write_table(&path, format, |out| {
             let cut = s1post_dataset::page(&db, 0, 0, None, "")?.truncated;

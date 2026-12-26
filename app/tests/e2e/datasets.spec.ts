@@ -149,6 +149,7 @@ test('kéo CSV windows-1258 vào, ghép với một sheet Excel, xếp, lọc r�
 
   const out = join(workspace.path, '..', 'tien.csv');
   await button(page, 'Xuất…').click();
+  await page.getByRole('menuitem', { name: 'CSV', exact: true }).click();
   await dialog(page).getByRole('textbox').fill(out);
   await dialog(page).getByRole('textbox').press('Enter');
   await expect(page.getByText('Đã xuất 2 dòng')).toBeVisible();

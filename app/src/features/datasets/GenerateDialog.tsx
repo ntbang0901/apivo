@@ -1,57 +1,24 @@
 import { Plus, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import type { DatasetGenerated, GeneratedData, SourceDoc } from '@/engine/api';
+import type { DatasetFormat, DatasetGenerated, GeneratedData, SourceDoc } from '@/engine/api';
 import { call, errorMessage } from '@/engine/client';
 import { formatNumber, t } from '@/i18n';
+import { platform } from '@/platform';
 import { docOf, openDoc } from '@/state/docs';
 import { Button, IconButton } from '@/ui/Button';
 import { Dialog } from '@/ui/Dialog';
 import { openDialog } from '@/ui/dialogs';
 import { Banner } from '@/ui/Notice';
-import { TextField } from '@/ui/TextField';
+import { Select } from '@/ui/Select';
+import { Field, TextField } from '@/ui/TextField';
 import { toastError } from '@/ui/toast';
 import styles from './AddSourceDialog.module.css';
 import { change, createDataset, freeSourceName, namesIn, openDataset } from './actions';
+import { FORMATS, tellWritten } from './formats';
 import own from './GenerateDialog.module.css';
+import { presets } from './presets';
 
 const MOST = 1_000_000;
-
-/** Bộ cột có sẵn, để sinh được ngay mà chưa cần biết cú pháp. */
-const presets = () => [
-  {
-    name: 'khach_hang',
-    title: t('Khách hàng'),
-    columns: [
-      { name: 'id', value: 'KH{{$row}}' },
-      { name: 'ten', value: '{{$randomFullName}}' },
-      { name: 'email', value: '{{$randomExampleEmail}}' },
-      { name: 'thanh_pho', value: '{{$randomCity}}' },
-      { name: 'dien_thoai', value: '{{$randomPhoneNumber}}' },
-      { name: 'diem', value: '{{$randomInt}}' },
-    ],
-  },
-  {
-    name: 'don_hang',
-    title: t('Đơn hàng'),
-    columns: [
-      { name: 'ma_don', value: 'DH{{$row}}' },
-      { name: 'khach', value: 'KH{{$randomInt}}' },
-      { name: 'san_pham', value: '{{$randomProduct}}' },
-      { name: 'so_tien', value: '{{$randomPrice}}' },
-      { name: 'ngay', value: '{{$randomDateRecent}}' },
-    ],
-  },
-  {
-    name: 'tai_khoan',
-    title: t('Tài khoản'),
-    columns: [
-      { name: 'ten_dang_nhap', value: '{{$randomUserName}}' },
-      { name: 'mat_khau', value: '{{$randomPassword}}' },
-      { name: 'email', value: '{{$randomExampleEmail}}' },
-      { name: 'hoat_dong', value: '{{$randomBoolean}}' },
-    ],
-  },
-];
 
 /** `dataset` là `null` thì tạo dataset mới. */
 export const openGenerate = (dataset: string | null) =>
@@ -65,6 +32,7 @@ function GenerateDialog({ dataset, close }: { dataset: string | null; close: () 
   const [seed, setSeed] = useState(() => String(Math.floor(Math.random() * 1_000_000)));
   const [data, setData] = useState<GeneratedData | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  const [format, setFormat] = useState<DatasetFormat>('csv');
   const [busy, setBusy] = useState(false);
   const count = Number(rows);
   const counted = Number.isInteger(count) && count > 0 && count <= MOST;
@@ -89,10 +57,23 @@ function GenerateDialog({ dataset, close }: { dataset: string | null; close: () 
     };
   }, [asked]);
 
+  /** Câu INSERT là để nạp vào CSDL khác, nên thành file ở ngoài chứ không thành nguồn. */
+  const saveSql = async () => {
+    const to = await platform.pickSavePath({
+      title: t('Lưu câu INSERT'),
+      name: `${name.trim()}.sql`,
+    });
+    if (!to) return;
+    const made = await call('dataset.generate', { ...request, to });
+    tellWritten(made.rows, to);
+    close();
+  };
   const submit = async () => {
     setBusy(true);
     try {
-      const made = await call('dataset.generate', { ...request, name: `${name.trim()}.csv` });
+      if (format === 'sql') return await saveSql();
+      const wanted = `${name.trim()}.${format}`;
+      const made = await call('dataset.generate', { ...request, name: wanted });
       if (dataset) await openDoc(dataset);
       const doc = dataset ? docOf(dataset)?.doc : undefined;
       const taken = doc?.kind === 'dataset' ? namesIn(doc) : [];
@@ -125,7 +106,11 @@ function GenerateDialog({ dataset, close }: { dataset: string | null; close: () 
       busy={busy}
       onClose={close}
       onSubmit={() => void submit()}
-      submitLabel={t('Sinh {count} dòng', { count: formatNumber(counted ? count : 0) })}
+      submitLabel={
+        format === 'sql'
+          ? t('Lưu ra file…')
+          : t('Sinh {count} dòng', { count: formatNumber(counted ? count : 0) })
+      }
       submitDisabled={!counted || !name.trim() || problem !== null}
     >
       <div className={own.presets}>
@@ -146,6 +131,23 @@ function GenerateDialog({ dataset, close }: { dataset: string | null; close: () 
       </div>
       <div className={styles.names}>
         <TextField label={t('Tên')} mono value={name} onChange={setName} />
+        <Field
+          id="generate-format"
+          label={t('Dạng file')}
+          hint={
+            format === 'sql'
+              ? t('Câu INSERT để nạp vào CSDL khác, ghi ra file bạn chọn.')
+              : t('File nằm trong datasets/files và thành một nguồn.')
+          }
+        >
+          <Select
+            id="generate-format"
+            label={t('Dạng file')}
+            value={format}
+            options={FORMATS}
+            onChange={setFormat}
+          />
+        </Field>
         <TextField
           label={t('Số dòng')}
           type="number"
