@@ -14,8 +14,7 @@ pub(super) fn is_inside(path: &Path, folder: &Path) -> bool {
     there.is_some_and(|one| real(one).starts_with(real(folder)))
 }
 
-/// Ghi mọi file, hoặc không file nào. Có file đang tồn tại mà chưa được đồng ý thay thì trả về tên
-/// của chúng và không ghi gì.
+/// Có file đang tồn tại mà chưa được đồng ý thay thì trả về tên của chúng và không ghi gì.
 pub(super) fn save(
     targets: &[(PathBuf, Vec<u8>)],
     overwrite: bool,

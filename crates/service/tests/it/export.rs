@@ -287,6 +287,14 @@ async fn passwords_typed_straight_into_a_request_are_pointed_at_without_being_sh
                 "auth": { "type": "basic", "username": "an", "password": "mk-xac-thuc" },
                 "params": [{ "name": "access_token", "value": "mk-tham-so" }],
                 "body": { "type": "json", "text": "{\"password\": \"mk-trong-body\"}" },
+                "examples": [{
+                    "id": "v", "name": "Được", "response": { "status": 200 },
+                    "request": {
+                        "method": "POST",
+                        "url": "http://a.test/login?api_key=mk-trong-vi-du",
+                        "body": { "type": "json", "text": "{\"password\": \"mk-da-gui\"}" },
+                    },
+                }],
             }),
         )
         .await;
@@ -319,6 +327,8 @@ async fn passwords_typed_straight_into_a_request_are_pointed_at_without_being_sh
             (login.as_str(), "/url"),
             (login.as_str(), "/params/0/value"),
             (login.as_str(), "/body/text"),
+            (login.as_str(), "/examples/0/request/url"),
+            (login.as_str(), "/examples/0/request/body/text"),
         ]
     );
     assert_eq!(plan["plain"][0]["name"], "Cửa hàng 😀 / Đơn / Tạo đơn");

@@ -91,9 +91,7 @@ impl Finder<'_> {
     fn request(&mut self, doc: &RequestDoc) {
         self.fields("/headers", "header", &doc.headers);
         self.auth(doc.auth.as_ref());
-        if self.known.url(&doc.url) != doc.url {
-            self.tell("/url".into(), "địa chỉ".into());
-        }
+        self.url("/url".into(), &doc.url, "địa chỉ");
         self.fields("/params", "tham số", &doc.params);
         self.fields("/pathParams", "tham số", &doc.path_params);
         self.body("/body", &doc.body);
@@ -102,7 +100,11 @@ impl Finder<'_> {
             let what = format!("ví dụ “{}”", example.name);
             let at = format!("/examples/{index}");
             if let Some(request) = &example.request {
+                self.url(format!("{at}/request/url"), &request.url, &what);
                 self.fields(&format!("{at}/request/headers"), &what, &request.headers);
+                if self.known.body(&request.body.text) != request.body.text {
+                    self.tell(format!("{at}/request/body/text"), what.clone());
+                }
             }
             self.fields(
                 &format!("{at}/response/headers"),
@@ -113,6 +115,12 @@ impl Finder<'_> {
             if !example.response.base64 && self.known.body(body) != *body {
                 self.tell(format!("{at}/response/body"), what);
             }
+        }
+    }
+
+    fn url(&mut self, pointer: String, url: &str, what: &str) {
+        if self.known.url(url) != url {
+            self.tell(pointer, what.into());
         }
     }
 
