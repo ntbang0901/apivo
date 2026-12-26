@@ -178,7 +178,7 @@ function Nothing() {
     return (
       <p className={styles.hint}>
         {t(
-          'Tìm trong tên, địa chỉ, header, body, script, tài liệu, biến và ví dụ. Giá trị bí mật không được tìm và không hiện ra.',
+          'Tìm trong tên, địa chỉ, header, body, script, tài liệu, biến và ví dụ. Giá trị của biến bí mật không được tìm, chữ trong ô bí mật không hiện ra.',
         )}
       </p>
     );
