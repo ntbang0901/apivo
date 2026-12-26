@@ -17,8 +17,8 @@ export const english: Dictionary = {
   'Giá trị bí mật nên không hiện ở đây': 'Secret value, not shown here',
   'Còn {count} chỗ cần xem lại': '{count} {count:thing|things} left to review',
   'Mở lại danh sách': 'Open the list again',
-  'Mọi thứ đã vào workspace. Những chỗ dưới đây nên xem lại vì s1post làm khác với app cũ.':
-    'Everything is in the workspace. Review the items below, s1post handles them differently from the old app.',
+  'Mọi thứ đã vào workspace. Bạn nên xem lại những chỗ dưới đây.':
+    'Everything is in the workspace. Review the items below.',
   'Chữ vừa dán': 'Pasted text',
   'Đưa vào môi trường': 'Put into environment',
   'Tên môi trường mới': 'New environment name',
@@ -120,6 +120,7 @@ export const english: Dictionary = {
   '{count} mục đã có trong workspace': '{count} {count:item is|items are} already in the workspace',
   'Tạo bản sao hết': 'Copy all',
   'Cách xử lý {count} mục đã có': 'What to do with {count} existing {count:item|items}',
+  'Xem thêm {count} chỗ': 'Show {count} more',
   'Ở dòng {line}': 'On line {line}',
   'Ở dòng {line}, cột {column}': 'On line {line}, column {column}',
   'Đang đọc…': 'Reading…',
@@ -157,4 +158,19 @@ export const english: Dictionary = {
   'Đã hoàn tác, mọi thứ về như trước khi nhập':
     'Undone. Everything is as it was before the import.',
   'File .env của môi trường': "Environment's .env file",
+  'Tên request lấy từ': 'Request names from',
+  'Câu tóm tắt': 'Summary',
+  'Chia folder': 'Folders',
+  'Theo tag': 'By tag',
+  'Theo địa chỉ': 'By address',
+  'Không chia': 'No folders',
+  'Dữ liệu điền sẵn': 'Sample data',
+  'Giá trị ví dụ': 'Example values',
+  'Tên kiểu, như {sample}': 'Type names, like {sample}',
+  'Bật sẵn tham số không bắt buộc': 'Turn on optional parameters',
+  'Tắt thì chúng vẫn nằm trong bảng, chỉ chưa gửi đi':
+    'When off, they stay in the table but are not sent',
+  'Lấy cả request đã ngừng dùng': 'Include deprecated requests',
+  'Tên có thêm chữ {word}': '{word} is added to the name',
+  'Tạo ví dụ từ các response trong đặc tả': 'Create examples from the responses in the spec',
 };

@@ -2,17 +2,19 @@ import { TriangleAlert } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { Clash, ImportFile, Take, TakeGlobals } from '@/engine/api';
 import { OptionFields } from '@/features/parts/OptionFields';
-import { sentence, t } from '@/i18n';
+import { t } from '@/i18n';
 import { Badge } from '@/ui/Labels';
+import { Spinner } from '@/ui/Spinner';
 import { Checkbox, Segmented } from '@/ui/Toggle';
 import { type Choice, describeCounts } from './choices';
 import { DotenvFields } from './DotenvFields';
 import styles from './FileDetail.module.css';
+import { FileNotes } from './FileNotes';
 import { Outline } from './Outline';
 import { optionTexts } from './optionTexts';
 import { PlaceChoice } from './PlaceChoice';
 import { Problem } from './Problem';
-import { choose, setOption } from './state';
+import { choose, setOption, useImport } from './state';
 
 interface Props {
   file: ImportFile;
@@ -22,6 +24,7 @@ interface Props {
 export function FileDetail({ file, choice }: Props) {
   const { id, collections, environments, requests, globals, options, notes } = file;
   const change = (some: Partial<Choice>) => choose(id, some);
+  const isRereading = useImport(({ rereading }) => rereading === id);
   const isMany = collections.length + environments.length > 1;
   const take = (list: 'collections' | 'environments', index: number) => (next: Take) =>
     change({ [list]: choice[list].with(index, next) });
@@ -38,15 +41,7 @@ export function FileDetail({ file, choice }: Props) {
       )}
       {notes.length > 0 && (
         <Section title={t('{count} chỗ cần xem lại', { count: notes.length })} icon>
-          <ul className={styles.notes}>
-            {notes.map(({ place, text }, index) => (
-              <li key={index}>
-                {place && <strong>{place}</strong>}
-                {place ? ': ' : ''}
-                {place ? text : sentence(text)}
-              </li>
-            ))}
-          </ul>
+          <FileNotes notes={notes} />
         </Section>
       )}
       {(collections.length > 0 || requests.length > 0) && (
@@ -58,7 +53,7 @@ export function FileDetail({ file, choice }: Props) {
         />
       )}
       {options.length > 0 && (
-        <Section title={t('Cách đọc file này')}>
+        <Section title={t('Cách đọc file này')} aside={isRereading && <Rereading />}>
           <OptionFields
             specs={options}
             texts={optionTexts}
@@ -118,13 +113,25 @@ export function FileDetail({ file, choice }: Props) {
   );
 }
 
+/** Đặc tả lớn mất vài giây, không báo gì thì tưởng là lựa chọn vừa đổi không có tác dụng. */
+function Rereading() {
+  return (
+    <span role="status" className={styles.rereading}>
+      <Spinner size={11} />
+      {t('Đang đọc…')}
+    </span>
+  );
+}
+
 function Section({
   title,
   icon,
+  aside,
   children,
 }: {
   title: string;
   icon?: boolean;
+  aside?: ReactNode;
   children: ReactNode;
 }) {
   return (
@@ -132,6 +139,7 @@ function Section({
       <h4 className={styles.label}>
         {icon && <TriangleAlert size={13} aria-hidden className={styles.warn} />}
         {title}
+        {aside}
       </h4>
       {children}
     </section>

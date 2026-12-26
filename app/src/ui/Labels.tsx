@@ -51,7 +51,8 @@ export function Badge({ tone = 'plain', children, title }: BadgeProps) {
 export function StatusBadge({ status, reason }: { status: number; reason?: string }) {
   return (
     <Badge tone={statusTone(status)}>
-      {status}
+      {/* 0 là response mẫu mà đặc tả không ghi mã. */}
+      {status || '–'}
       {reason && ` ${reason}`}
     </Badge>
   );

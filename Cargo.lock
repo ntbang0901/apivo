@@ -4173,6 +4173,7 @@ dependencies = [
 name = "s1post-spec"
 version = "0.1.0"
 dependencies = [
+ "percent-encoding",
  "quick-xml 0.42.0",
  "s1post-exchange",
  "s1post-store",

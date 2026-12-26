@@ -31,6 +31,19 @@ export function choiceFor(file: ImportFile, place: string | null): Choice {
   };
 }
 
+/** Lựa chọn sau khi đọc lại theo cách khác. Bên trong vẫn là những phần đó thì giữ những gì đã chọn. */
+export function choiceAfter(before: ImportFile, after: ImportFile, old: Choice): Choice {
+  const next = { ...choiceFor(after, old.place), group: old.group ?? t('Đã nhập'), on: old.on };
+  if (partsOf(before) !== partsOf(after)) return next;
+  const { collections, environments, globals } = old;
+  return { ...next, collections, environments, globals };
+}
+
+const partsOf = ({ collections, environments, globals }: ImportFile) =>
+  JSON.stringify(
+    [collections, environments, globals].map((parts) => parts.map(({ name }) => name)),
+  );
+
 function dotenvChoice({
   name,
   clash,

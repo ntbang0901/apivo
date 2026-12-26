@@ -34,6 +34,11 @@ pub trait Beside {
     fn list(&self) -> Vec<String> {
         vec![]
     }
+
+    /// Địa chỉ web mà nguồn được tải về từ đó, để hiểu những địa chỉ tương đối ghi bên trong.
+    fn address(&self) -> Option<&str> {
+        None
+    }
 }
 
 /// Nguồn đứng một mình, như chữ dán vào.

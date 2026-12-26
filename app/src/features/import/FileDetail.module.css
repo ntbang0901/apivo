@@ -28,6 +28,7 @@
 
 .section {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 6px;
 }
 
@@ -41,20 +42,28 @@
   font-weight: 600;
 }
 
+.rereading {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: 6px;
+  color: var(--text-3);
+  font-weight: 400;
+  animation: appear 1ms 200ms both;
+}
+
+@keyframes appear {
+  from {
+    visibility: hidden;
+  }
+
+  to {
+    visibility: visible;
+  }
+}
+
 .warn {
   color: var(--warn);
-}
-
-.notes {
-  margin: 0;
-  padding: 8px 12px 8px 26px;
-  border-radius: var(--radius);
-  background: var(--warn-soft);
-  overflow-wrap: anywhere;
-}
-
-.notes li + li {
-  margin-top: 4px;
 }
 
 .found {

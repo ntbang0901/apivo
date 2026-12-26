@@ -1,0 +1,26 @@
+.notes {
+  padding: 8px 12px;
+  border-radius: var(--radius);
+  background: var(--warn-soft);
+  overflow-wrap: anywhere;
+}
+
+.notes ul {
+  margin: 0;
+  padding-left: 14px;
+}
+
+.more {
+  margin-top: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.notes li + li {
+  margin-top: 4px;
+}
