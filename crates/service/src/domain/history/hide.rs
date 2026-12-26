@@ -6,7 +6,7 @@ mod typed;
 use s1post_core::Auth;
 use s1post_model::Collection;
 use s1post_runner::{MASK, Redactor};
-use s1post_store::{Field, RequestDoc, Scripts};
+use s1post_store::{CheckDoc, Field, RequestDoc, Scripts};
 use serde_json::Value;
 
 use crate::{
@@ -228,8 +228,8 @@ impl Hider {
             }
         }
         for check in &mut doc.checks {
-            if let Some(value) = check.value.as_ref().and_then(Value::as_str) {
-                check.value = Some(self.strict.field(&check.path, value).into());
+            if let Some(shown) = hidden_expectation(check, &self.strict) {
+                check.value = Some(shown.into());
             }
         }
         let Scripts {
@@ -270,6 +270,18 @@ impl Hider {
     }
 }
 
+/// Giá trị mong đợi sau khi che, khi tên nào đó trên đường dẫn nghe như của một bí mật.
+fn hidden_expectation(check: &CheckDoc, strict: &Redactor) -> Option<String> {
+    // Kiểu và độ dài không nói ra giá trị.
+    if matches!(check.op.as_str(), "type" | "length") {
+        return None;
+    }
+    let value = check.expected();
+    let names = check.path.split(|c: char| "$.[]'\"/@()=, ".contains(c));
+    let mut shown = names.map(|name| strict.field(name, &value));
+    shown.find(|shown| *shown != value)
+}
+
 /// Mật khẩu gõ thẳng trong body hay script còn hiện lại trong lỗi và kết quả kiểm tra. Từ thông
 /// thường thì chỉ che tại chỗ, để những câu đó còn đọc được.
 fn learn_typed(doc: &RequestDoc, strict: &mut Redactor) {
@@ -289,6 +301,16 @@ fn learn_typed(doc: &RequestDoc, strict: &mut Redactor) {
             if value.chars().count() >= 8 && value.contains(|c: char| c.is_ascii_digit()) {
                 strict.hide(value);
             }
+        }
+    }
+    for check in &doc.checks {
+        let value = check.expected();
+        // Giá trị này nằm trong tên test, và trong câu báo hỏng.
+        if hidden_expectation(check, strict).is_some()
+            && value.chars().count() >= 8
+            && value.contains(|c: char| c.is_ascii_digit())
+        {
+            strict.hide(&value);
         }
     }
 }

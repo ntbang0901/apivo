@@ -180,6 +180,28 @@ async fn a_typed_password_is_never_readable_on_disk() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn what_a_check_row_expects_of_a_secret_is_not_readable_on_disk() {
+    let bench = Bench::new().await;
+    let server = Server::with_replies(&json!({}));
+    let row = |path: &str, op: &str, value: Value| json!({ "check": "json", "path": path, "is": op, "value": value });
+    let doc = draft(
+        server.url("/"),
+        json!({ "checks": [
+            row("$.access_token", "equals", json!("phien-rat-kin-7c1d9e")),
+            row("$.user['password']", "equals", json!(48213377)),
+            row("$.thuong", "equals", json!("ai-cung-xem")),
+            row("$.token", "type", json!("string")),
+        ] }),
+    );
+    bench.send(json!({ "doc": doc })).await;
+    let bytes = on_disk(&bench);
+    assert!(!holds(&bytes, "phien-rat-kin-7c1d9e"));
+    assert!(!holds(&bytes, "48213377"));
+    assert!(holds(&bytes, "ai-cung-xem"));
+    assert!(holds(&bytes, "$.token là chuỗi"));
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn passwords_typed_into_any_kind_of_body_or_script_are_not_readable_on_disk() {
     let server = Server::with_replies(&json!({ "/": { "body": "" } }));
     let bench = Bench::new().await;
