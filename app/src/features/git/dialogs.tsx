@@ -15,7 +15,8 @@ export async function addRemote(): Promise<void> {
     initial: current?.url ?? '',
     submitLabel: t('Lưu§nút'),
   });
-  if (!url) return;
+  // Địa chỉ đang hiện đã bỏ tên đăng nhập và mật khẩu, ghi lại nguyên nó là làm mất chúng.
+  if (!url || url === current?.url) return;
   try {
     await call('git.addRemote', { url });
     toast(t('Đã đặt remote origin'), { kind: 'ok' });

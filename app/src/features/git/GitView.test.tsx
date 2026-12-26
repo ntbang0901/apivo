@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { FileChange, GitStatus } from '@/engine/api';
@@ -96,6 +96,17 @@ describe('khung Git', () => {
     );
     expect(await screen.findByText('Đang ghép…')).toBeVisible();
     expect(engine.paramsOf('git.abort')).toHaveLength(1);
+  });
+
+  it('lưu địa chỉ remote mà không đổi gì thì giữ nguyên bản git đang có', async () => {
+    // Địa chỉ đưa lên giao diện đã bỏ tên đăng nhập và mật khẩu, ghi lại nó là mất chúng.
+    const engine = open(status({ remotes: [{ name: 'origin', url: 'https://git.test/kho.git' }] }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Việc khác với Git' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Đổi địa chỉ remote…' }));
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Lưu' }));
+    await waitFor(() => expect(screen.queryByText('Đổi địa chỉ remote')).toBeNull());
+    expect(engine.paramsOf('git.addRemote')).toEqual([]);
+    expect(screen.queryByText('Đã đặt remote origin')).toBeNull();
   });
 
   it('nói rõ file ngoài workspace không nằm trong commit', async () => {
