@@ -22,7 +22,7 @@ export function fixesFor(id: string, { error, response }: SendReport): Fix[] {
   });
   const show = (label: string, section: string): Fix => ({
     label,
-    run: () => showSection('request', id, section),
+    run: () => showSection('websocket', id, section),
   });
   const page = (label: string, name: string): Fix => ({ label, run: () => openSettings(name) });
   const certificates = page(t('Mở trang Chứng chỉ'), 'certificates');

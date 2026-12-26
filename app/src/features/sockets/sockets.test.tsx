@@ -1,9 +1,10 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, expect, it } from 'vitest';
-import type { Doc, SocketView, WebSocketDoc } from '@/engine/api';
-import { editorFor, register, runCommand } from '@/shell/registry';
+import type { Doc, SendReport, SocketView, WebSocketDoc } from '@/engine/api';
+import { contributions, editorFor, register, runCommand } from '@/shell/registry';
 import { docOf, editDoc, newRequest, useDocs } from '@/state/docs';
+import { showSection } from '@/state/sections';
 import { useTabs } from '@/state/tabs';
 import { ToastHost } from '@/ui/toast';
 import { type FakeEngine, fakeEngine } from '../../../tests/engine';
@@ -71,6 +72,7 @@ beforeEach(() => {
   document.documentElement.lang = 'vi';
   sessionStorage.clear();
   useSockets.setState({ workspace: null, tabs: {} });
+  showSection('websocket', 'chat', 'message');
 });
 
 it('bấm Nối thì mở phiên theo những gì đang soạn, rồi bấm Ngắt thì đóng', async () => {
@@ -101,7 +103,7 @@ it('chưa nối mà bấm gửi thì nối trước rồi gửi đúng tin đang
 it('server từ chối thì mở thẳng phần Bắt tay có lời server', async () => {
   const report = {
     state: 'failed',
-    response: null,
+    response: { status: 403, reason: 'Forbidden' },
     hops: [],
     error: {
       kind: 'protocol',
@@ -121,6 +123,9 @@ it('server từ chối thì mở thẳng phần Bắt tay có lời server', asy
   const tab = await screen.findByRole('tab', { name: 'Bắt tay' });
   await waitFor(() => expect(tab).toHaveAttribute('aria-selected', 'true'));
   expect(screen.getByText(/Server trả 403 thay vì mở WebSocket/)).toBeInTheDocument();
+  // Nút sửa phải mở đúng mục của khung soạn.
+  await click('Mở Xác thực');
+  expect(screen.getByRole('tab', { name: 'Xác thực' })).toHaveAttribute('aria-selected', 'true');
 });
 
 it('đang đợi nối lại thì nói còn bao lâu, và cho nối ngay hay thôi', async () => {
@@ -228,12 +233,63 @@ it('đóng tab thì ngắt và bỏ luôn phiên', async () => {
   expect(fake.paramsOf('socket.disconnect')).toEqual([{ session: fake.session(), forget: true }]);
 });
 
+it('xếp lại tin đã lưu bằng phím, và gửi ngay từ danh sách mà không đụng khung soạn', async () => {
+  const fake = engine();
+  const saved = (id: string) => ({ id, name: id, type: 'text' as const, text: `tin ${id}` });
+  open(socket({ messages: [saved('một'), saved('hai')] }));
+  screen.getByRole('button', { name: /^một/ }).focus();
+  await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}');
+  expect(current().messages.map(({ id }) => id)).toEqual(['hai', 'một']);
+  await click('Gửi tin một');
+  await waitFor(() => expect(fake.paramsOf('socket.send')).toHaveLength(1));
+  expect(fake.paramsOf('socket.send')[0]).toMatchObject({ message: { text: 'tin một' } });
+  expect(current().message.text).toBe('');
+});
+
+it('tin quá lớn làm đứt kết nối thì có nút tới đúng ô cỡ tin lớn nhất', async () => {
+  const closed = { by: 'tooBig' as const, code: 1009, reason: 'tin 80 MB lớn hơn mức 64 MB' };
+  engine({ state: 'closed', closed });
+  // Trong app thật, khung đang làm việc mang dấu này.
+  document.body.setAttribute('data-tabset-active', '');
+  open();
+  await click('Nối');
+  await click('Tăng cỡ tin lớn nhất');
+  await waitFor(() =>
+    expect(screen.getByLabelText('Cỡ tin lớn nhất', { selector: 'input' })).toHaveFocus(),
+  );
+  document.body.removeAttribute('data-tabset-active');
+});
+
+it('lệnh lưu tin đang ở mục khác thì quay về mục Tin và mở ô đặt tên', async () => {
+  engine();
+  open(socket({ message: { type: 'text', text: 'xin giá' } }));
+  tabs('chat');
+  useTabs.setState({ active: { type: 'item', id: 'chat' } });
+  await userEvent.click(screen.getByRole('tab', { name: 'Params' }));
+  act(() => runCommand('socket.saveMessage'));
+  expect(screen.getByRole('textbox', { name: /Tên mới/ })).toHaveValue('xin giá');
+});
+
 it('lệnh Tạo WebSocket mở một nháp trống', () => {
   engine();
   fillWorld([]);
   runCommand('socket.new');
   const made = Object.values(useDocs.getState().docs).map(({ doc }) => doc.kind);
   expect(made).toEqual(['websocket']);
+});
+
+it('gửi request HTTP tới ws:// bị từ chối thì chỗ báo lỗi cho đổi loại', () => {
+  engine();
+  fillWorld([]);
+  const id = newRequest({ url: '{{host}}' });
+  editDoc<'request'>(id, { url: 'ws://a.test' });
+  const error = { code: 'ERR_INVALID_PROTOCOL' } as SendReport['error'];
+  const fixes = contributions('sendFixes').flatMap(({ steps }) =>
+    steps(id, { error } as SendReport),
+  );
+  expect(fixes.map(({ label }) => label)).toEqual(['Đổi thành WebSocket']);
+  act(() => fixes[0]?.run());
+  expect(docOf(id)?.doc).toMatchObject({ kind: 'websocket', url: 'ws://a.test' });
 });
 
 it('request HTTP mang địa chỉ ws:// thì gợi ý đổi sang WebSocket', async () => {

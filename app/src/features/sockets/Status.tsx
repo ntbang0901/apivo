@@ -114,7 +114,7 @@ function Closed({ id, live: { view } }: { id: string; live: Live }) {
         <Button
           size="sm"
           onClick={() => {
-            showSection('request', id, 'settings');
+            showSection('websocket', id, 'settings');
             showSetting('maxMessageMb');
           }}
         >

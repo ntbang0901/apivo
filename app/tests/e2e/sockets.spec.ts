@@ -181,6 +181,10 @@ test('server từ chối, im lặng hay chuyển hướng đều nói đúng chu
   await expect(status(page)).toContainText('server trả 403');
   await expect(said('Server không cho nối (403). Kiểm tra mục Xác thực')).toBeVisible();
   await expect(said('thiếu quyền xem giá')).toBeVisible();
+  await shown(page, 'Mở Xác thực').click();
+  await expect(
+    page.getByRole('tab', { name: 'Xác thực' }).filter({ visible: true }),
+  ).toHaveAttribute('aria-selected', 'true');
 
   await openSocket(page, 'Im lặng');
   await shown(page, 'Nối').click();
@@ -456,6 +460,12 @@ test('soạn, lưu tin, đổi tên, gửi và nối đều làm được bằng
   await shown(page, 'Gửi tin Chào hỏi').focus();
   await page.keyboard.press('Enter');
   await expect(messages(page).getByRole('option')).toHaveCount(5);
+  await shown(page, 'Việc khác với tin Chào hỏi').focus();
+  await page.keyboard.press('Enter');
+  await page.getByRole('menuitem', { name: 'Xóa tin' }).click();
+  await expect(saved).toHaveCount(0);
+  await page.getByRole('button', { name: 'Hoàn tác' }).click();
+  await expect(saved).toHaveCount(1);
   await page.keyboard.press('Meta+.');
   await expect(status(page)).toContainText('Đã ngắt');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(880);

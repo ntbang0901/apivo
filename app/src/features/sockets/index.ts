@@ -6,6 +6,7 @@ import { docOf } from '@/state/docs';
 import { showSection } from '@/state/sections';
 import { activeItem, newDraft } from '@/state/tabs';
 import { clearMessages } from '../parts/messages/clear';
+import { turnInto } from '../request/otherKinds';
 import { parentForNew } from '../request/start';
 import { blankSocket, isSocketAddress, socketFrom } from './doc';
 import { english } from './english';
@@ -48,7 +49,7 @@ export const sockets: Feature = {
         const id = activeSocket();
         if (!id) return;
         // Ô đặt tên nằm ở mục Tin.
-        showSection('request', id, 'message');
+        showSection('websocket', id, 'message');
         saveComposed(id);
       },
     },
@@ -94,6 +95,20 @@ export const sockets: Feature = {
           first: true,
           run: () => startSocket(url),
         };
+      },
+    },
+  ],
+  // Request HTTP mang địa chỉ ws:// đã bị từ chối lúc gửi thì đổi ngay được từ chỗ báo lỗi.
+  sendFixes: [
+    {
+      id: 'websocket',
+      order: 5,
+      steps: (id, { error }) => {
+        const doc = docOf(id)?.doc;
+        const isOne = doc?.kind === 'request' && isSocketAddress(doc.url);
+        if (!isOne || error?.code !== 'ERR_INVALID_PROTOCOL') return [];
+        const run = () => turnInto(id, 'websocket');
+        return [{ label: t('Đổi thành {name}', { name: 'WebSocket' }), primary: true, run }];
       },
     },
   ],
