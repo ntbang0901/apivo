@@ -79,7 +79,12 @@
   const register = (name, run) =>
     Handlebars.registerHelper(name, function (...args) {
       const options = args.pop();
-      if (args.length) return run.apply(this, args);
+      if (args.length) {
+        const result = run.apply(this, args);
+        // `{{#eq a b}}…{{else}}…{{/eq}}` cũng phải chạy, không chỉ `{{#if (eq a b)}}`.
+        if (!options.fn || typeof result !== 'boolean') return result;
+        return result ? options.fn(this) : options.inverse(this);
+      }
       const own = this?.[name];
       const value = typeof own === 'function' ? own.call(this) : own;
       return options.fn ? Handlebars.helpers.blockHelperMissing.call(this, value, options) : value;

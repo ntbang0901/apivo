@@ -65,16 +65,14 @@ test('dựng bảng bằng pm.visualizer, mở link ra ngoài, mở tab riêng v
   server.files.set('/books', BOOKS);
   const script = `pm.visualizer.set(${JSON.stringify(table)}, pm.response.json());`;
   // Thư viện ngoài qua https, trả lời ngay trong test nên không cần mạng.
-  await page
-    .context()
-    .route('https://cdn.example.test/**', (route) =>
-      route.request().url().endsWith('.js')
-        ? route.fulfill({
-            contentType: 'text/javascript',
-            body: "window.library = 'thư viện ngoài';",
-          })
-        : route.fulfill({ contentType: 'text/css', body: 'h1 { text-transform: uppercase; }' }),
-    );
+  await page.context().route('https://cdn.example.test/**', (route) =>
+    route.request().url().endsWith('.js')
+      ? route.fulfill({
+          contentType: 'text/javascript',
+          body: "window.library = 'thư viện ngoài';",
+        })
+      : route.fulfill({ contentType: 'text/css', body: 'h1 { text-transform: uppercase; }' }),
+  );
   await open(openApp, workspace, `${server.url}/books`, script);
   await visualize(page);
   await expect(inside(page).getByText('thư viện ngoài')).toBeVisible();
@@ -111,6 +109,56 @@ test('dựng bảng bằng pm.visualizer, mở link ra ngoài, mở tab riêng v
   await page.getByRole('button', { name: 'Mở trong tab riêng' }).click();
   await expect(page.getByRole('tab', { name: 'Hiển thị · Sách', selected: true })).toBeVisible();
   await expect(inside(page).getByRole('cell', { name: 'Số đỏ' })).toBeVisible();
+});
+
+/** Mỗi hàm có sẵn một dòng, cùng một hàm người dùng gửi kèm. */
+const helpers = `
+<ul>
+<li>{{#if (and (eq n 7) (gt n 3) (not (lt n 3)))}}so được{{/if}}</li>
+<li>{{#eq word "sách"}}khối đúng{{else}}khối sai{{/eq}}</li>
+<li>{{#gt 1 n}}khối sai{{else}}khối ngược{{/gt}}</li>
+<li>tính {{add n 1}} {{sub n 1}} {{mul n 2}} {{div n 2}} {{mod n 4}} {{round (div n 3) 2}}</li>
+<li>số {{number big 1}}</li>
+<li>ngày {{date day "short"}}</li>
+<li>{{json small}}</li>
+<li>{{join list}} ({{length list}} và {{length small}})</li>
+<li>{{shout word}}</li>
+<li>trường trùng tên hàm: {{length}} {{date}}</li>
+</ul>`;
+
+test('hàm có sẵn và hàm gửi kèm của mẫu Handlebars chạy đúng', async ({
+  openApp,
+  server,
+  workspace,
+}) => {
+  server.files.set('/books', BOOKS);
+  const data = {
+    n: 7,
+    word: 'sách',
+    big: 1234567.25,
+    day: '2026-03-05T08:30:00',
+    small: { a: 1 },
+    list: ['x', 'y'],
+    length: 'dài',
+    date: 'hôm nay',
+  };
+  const script = `pm.visualizer.set(${JSON.stringify(helpers)}, ${JSON.stringify(data)}, {
+    helpers: { shout: "(text) => text.toUpperCase()" },
+  });`;
+  const page = await open(openApp, workspace, `${server.url}/books`, script);
+  await visualize(page);
+  await expect(inside(page).getByRole('listitem')).toHaveText([
+    'so được',
+    'khối đúng',
+    'khối ngược',
+    'tính 8 6 14 3.5 3 2.33',
+    'số 1.234.567,3',
+    /ngày .*5\/3\/26/,
+    /\{\s*"a": 1\s*\}/,
+    'x, y (2 và 1)',
+    'SÁCH',
+    'trường trùng tên hàm: dài hôm nay',
+  ]);
 });
 
 /** Mọi cách trang có thể thử để ra khỏi khung của nó. */
