@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import type { CheckDoc } from '@/engine/api';
-import { call } from '@/engine/client';
+import { call, whileHere } from '@/engine/client';
 import { attempt } from '@/features/parts/items';
 import { showScript } from '@/features/parts/scriptPlace';
 import { undoable } from '@/features/parts/undo';
 import { useLoaded } from '@/features/parts/useLoaded';
 import { t } from '@/i18n';
 import { docOf, editDoc } from '@/state/docs';
+import { equal } from '@/state/equal';
 import { Dialog } from '@/ui/Dialog';
 import { openDialog } from '@/ui/dialogs';
 import { Checkbox } from '@/ui/Toggle';
@@ -19,11 +20,22 @@ export function append(script: string, code: string): string {
   return before ? `${before}\n\n${code}\n` : `${code}\n`;
 }
 
+/** Bỏ mỗi dòng đã chuyển đi một lần, vì bảng có thể có hai dòng giống hệt nhau. */
+function without(rows: CheckDoc[], moved: CheckDoc[]): CheckDoc[] {
+  const left = [...rows];
+  for (const row of moved) {
+    const at = left.findIndex((one) => equal(one, row));
+    if (at >= 0) left.splice(at, 1);
+  }
+  return left;
+}
+
 /**
  * Chuyển những dòng đã chọn sang script sau khi nhận. `picked` là vị trí của chúng trong bảng; thiếu
  * thì hỏi người dùng.
  */
 export async function toScript(id: string, picked?: number[]): Promise<void> {
+  const isHere = whileHere();
   const doc = docOf(id)?.doc;
   if (!doc || doc.kind === 'environment') return;
   const examples = doc.kind === 'request' ? doc.examples : [];
@@ -41,15 +53,13 @@ export async function toScript(id: string, picked?: number[]): Promise<void> {
   const code = await attempt(t('Chưa đổi được thành script'), () =>
     call('check.script', { rows: moved.map((row) => ({ ...row, enabled: true })), examples }),
   );
-  if (code === null) return;
+  if (code === null || !isHere()) return;
   const before = docOf(id)?.doc;
   if (!before || before.kind === 'environment') return;
   const start = before.scripts.afterResponse.trimEnd();
   const afterResponse = append(before.scripts.afterResponse, code);
-  editDoc<'request'>(id, {
-    scripts: { ...before.scripts, afterResponse },
-    checks: before.checks.filter((_, index) => !chosen.includes(index)),
-  });
+  const left = without(before.checks, moved);
+  editDoc<'request'>(id, { scripts: { ...before.scripts, afterResponse }, checks: left });
   undoable(t('Đã đổi {count} dòng thành script', { count: moved.length }), () =>
     editDoc<'request'>(id, ({ scripts, checks }) => ({
       // Người dùng có thể đã sửa script tiếp, nên chỉ bỏ đúng đoạn vừa thêm.
@@ -57,7 +67,7 @@ export async function toScript(id: string, picked?: number[]): Promise<void> {
         ...scripts,
         afterResponse: scripts.afterResponse.replace(code, () => '').trimEnd(),
       },
-      checks: [...checks, ...moved],
+      checks: equal(checks, left) ? before.checks : [...checks, ...moved],
     })),
   );
   const line = start ? start.split('\n').length + 2 : 1;

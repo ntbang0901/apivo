@@ -1,4 +1,4 @@
-import { call } from '@/engine/client';
+import { call, whileHere } from '@/engine/client';
 import { t } from '@/i18n';
 import { docOf, editDoc } from '@/state/docs';
 import { showSection } from '@/state/sections';
@@ -12,9 +12,11 @@ import { undoable } from '../parts/undo';
  * Request không được gửi lại.
  */
 export async function addSampleTable(id: string, report: string): Promise<void> {
+  const isHere = whileHere();
   const script = await attempt(t('Chưa dựng được bảng mẫu'), () =>
     call('visualizer.sample', { id: report, name: t('Tên'), value: t('Giá trị') }),
   );
+  if (!isHere()) return;
   const open = docOf(id);
   if (!script || open?.doc.kind !== 'request') return;
   const before = open.doc.scripts.afterResponse ?? '';
@@ -25,7 +27,7 @@ export async function addSampleTable(id: string, report: string): Promise<void> 
   write(after);
   undoable(t('Đã thêm mẫu bảng vào script sau khi nhận'), () => write(before));
   const next = await attempt(t('Chưa chạy được script'), () => retestRequest(id));
-  if (!next) return;
+  if (!next || !isHere()) return;
   if (next.visualizer) showSection('response', id, 'visualize');
   else toast(t('Chưa vẽ được bảng, xem lỗi script ở mục Kiểm tra'), { kind: 'warn' });
 }
