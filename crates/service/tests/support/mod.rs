@@ -3,7 +3,7 @@
 use std::{fs, path::PathBuf, sync::Arc, time::Duration};
 
 use s1post_local::FileKey;
-use s1post_service::{ApiError, App, AppEvent, Events, Options};
+use s1post_service::{ApiError, App, AppEvent, Events, Options, Shell};
 use serde_json::{Value, json};
 use tempfile::TempDir;
 
@@ -16,8 +16,12 @@ pub struct Bench {
 
 impl Bench {
     pub async fn new() -> Self {
+        Self::with_shell(Shell::Program("/bin/sh".into())).await
+    }
+
+    pub async fn with_shell(shell: Shell) -> Self {
         let dir = tempfile::tempdir().unwrap();
-        let app = start(&dir);
+        let app = start(&dir, shell);
         let params = json!({ "path": dir.path().join("kho"), "name": "Kho" });
         let info = app.call(None, "workspace.create", params).await.unwrap();
         Self {
@@ -35,7 +39,7 @@ impl Bench {
             dir,
         } = self;
         drop(app);
-        let app = start(&dir);
+        let app = start(&dir, Shell::Off);
         let params = json!({ "path": dir.path().join("kho") });
         app.call(None, "workspace.open", params).await.unwrap();
         Self {
@@ -98,11 +102,12 @@ impl Bench {
     }
 }
 
-fn start(dir: &TempDir) -> App {
+fn start(dir: &TempDir, shell: Shell) -> App {
     let data_dir = dir.path().join("may-nay");
     App::start(Options {
         key: Arc::new(FileKey(data_dir.join("key"))),
         data_dir,
+        shell,
     })
     .unwrap()
 }

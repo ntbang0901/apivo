@@ -19,6 +19,7 @@ mod values;
 pub use app::{App, Options};
 pub use bindings::bindings;
 pub use blob::{Blob, BlobReply};
+pub use domain::terminal::Shell;
 pub use error::{ApiError, ErrorCode};
 pub use event::{AppEvent, Envelope, Events};
 pub use settings::AppSettings;

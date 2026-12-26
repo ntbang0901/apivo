@@ -12,7 +12,12 @@ use tokio::sync::broadcast;
 use crate::{
     ApiError, AppEvent, AppSettings, Blob, Envelope, Events,
     ctx::Ctx,
-    domain::{self, console::Console, response::Responses},
+    domain::{
+        self,
+        console::Console,
+        response::Responses,
+        terminal::{Shell, Terminals},
+    },
     route::Route,
     space::Space,
 };
@@ -26,6 +31,7 @@ pub struct Options {
     pub data_dir: PathBuf,
     /// Nơi cất khóa mã hóa các giá trị bí mật.
     pub key: Arc<dyn KeySource>,
+    pub shell: Shell,
 }
 
 /// Phần ruột của app. Bản sao dùng chung một dữ liệu.
@@ -53,6 +59,8 @@ struct Inner {
     events: broadcast::Sender<Envelope>,
     responses: Responses,
     console: Console,
+    shell: Shell,
+    terminals: Terminals,
 }
 
 impl App {
@@ -78,6 +86,8 @@ impl App {
             events: broadcast::channel(EVENTS).0,
             responses: Responses::default(),
             console: Console::default(),
+            shell: options.shell,
+            terminals: Terminals::default(),
         })))
     }
 
@@ -148,6 +158,14 @@ impl App {
         &self.0.console
     }
 
+    pub(crate) fn shell(&self) -> &Shell {
+        &self.0.shell
+    }
+
+    pub(crate) fn terminals(&self) -> &Terminals {
+        &self.0.terminals
+    }
+
     pub(crate) fn settings(&self) -> Arc<AppSettings> {
         self.0
             .settings
@@ -181,6 +199,7 @@ impl App {
 
     pub(crate) fn close_space(&self, id: &str) {
         self.spaces().remove(id);
+        self.terminals().close_workspace(id);
     }
 
     fn spaces(&self) -> std::sync::MutexGuard<'_, HashMap<String, Arc<Space>>> {

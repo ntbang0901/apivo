@@ -41,6 +41,7 @@ notify = "9.0.0"
 notify-debouncer-full = "0.8"
 openssl = { version = "0.10.83", features = ["vendored"] }
 percent-encoding = "2"
+portable-pty = "0.9"
 quick-xml = "0.42"
 rquickjs = "0.15"
 rusqlite = { version = "0.44", features = ["bundled"] }

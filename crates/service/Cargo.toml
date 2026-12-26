@@ -7,9 +7,11 @@ publish.workspace = true
 description = "Mọi việc giao diện nhờ làm: workspace, soạn, gửi, lịch sử, biến"
 
 [dependencies]
+base64.workspace = true
 bytes.workspace = true
 notify.workspace = true
 notify-debouncer-full.workspace = true
+portable-pty.workspace = true
 s1post-cookies.workspace = true
 s1post-core.workspace = true
 s1post-dynamic.workspace = true

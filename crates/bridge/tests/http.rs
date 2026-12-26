@@ -7,7 +7,7 @@ use axum::{
 };
 use s1post_bridge::{Bridge, new_token, router};
 use s1post_local::FileKey;
-use s1post_service::{App, Options};
+use s1post_service::{App, Options, Shell};
 use s1post_testkit::{Reply, Server};
 use serde_json::{Value, json};
 use tempfile::TempDir;
@@ -27,6 +27,7 @@ fn bench() -> Bench {
     let app = App::start(Options {
         key: Arc::new(FileKey(data_dir.join("key"))),
         data_dir,
+        shell: Shell::Off,
     })
     .unwrap();
     let dist = dir.path().join("dist");

@@ -33,6 +33,8 @@ export async function startBridge(kept?: string): Promise<Bridge> {
       '0',
       '--dist',
       join(root, 'dist'),
+      '--shell',
+      '/bin/sh',
       '--stop-with-stdin',
     ],
     { stdio: ['pipe', 'pipe', 'inherit'] },

@@ -3,7 +3,7 @@ use std::{error::Error, io::Write, net::Ipv4Addr, path::PathBuf, sync::Arc};
 use clap::Parser;
 use s1post_bridge::{Bridge, new_token, router};
 use s1post_local::FileKey;
-use s1post_service::{App, Options};
+use s1post_service::{App, Options, Shell};
 use tokio::{io::AsyncReadExt, net::TcpListener};
 
 /// Chạy phần ruột của app và mở giao diện trong trình duyệt trên máy này.
@@ -21,6 +21,10 @@ struct Args {
     /// Mã vào cửa. Bỏ trống là sinh mã mới.
     #[arg(long)]
     token: Option<String>,
+    /// Cho dùng terminal tích hợp, chạy shell ở đường dẫn này. Mặc định là tắt, vì ai có mã vào cửa
+    /// cũng sẽ chạy được lệnh trên máy.
+    #[arg(long)]
+    shell: Option<PathBuf>,
     /// Tự tắt khi stdin đóng, để không còn chạy sau khi chương trình gọi nó đã tắt.
     #[arg(long)]
     stop_with_stdin: bool,
@@ -32,6 +36,7 @@ async fn main() -> Result<(), Box<dyn Error>> {
     let app = App::start(Options {
         key: Arc::new(FileKey(args.data.join("key"))),
         data_dir: args.data,
+        shell: args.shell.map_or(Shell::Off, Shell::Program),
     })?;
     let token = match args.token {
         Some(token) => token,

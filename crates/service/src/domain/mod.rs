@@ -7,6 +7,7 @@ pub(crate) mod import;
 pub(crate) mod item;
 pub(crate) mod request;
 pub(crate) mod response;
+pub(crate) mod terminal;
 pub(crate) mod text;
 pub(crate) mod trash;
 pub(crate) mod variables;
@@ -23,6 +24,7 @@ pub(crate) fn routes() -> Vec<Route> {
         item::routes(),
         request::routes(),
         response::routes(),
+        terminal::routes(),
         text::routes(),
         trash::routes(),
         variables::routes(),

@@ -125,6 +125,12 @@ host: string, cert: string,
  */
 key: string, enabled: boolean, };
 
+export type CloseTerminal = { id: string, 
+/**
+ * Đóng cả khi có lệnh đang chạy.
+ */
+force?: boolean, };
+
 /**
  * Phần của collection không nằm trong các file con.
  */
@@ -463,6 +469,12 @@ export type ReadResponse = { id: string,
  */
 indent?: string, };
 
+export type ReadTerminals = { 
+/**
+ * Số `next` nhận được lần trước của từng terminal. Terminal không có ở đây được gửi lại từ đầu.
+ */
+seen: { [key in string]: number }, };
+
 /**
  * Một workspace đã từng mở trên máy này.
  */
@@ -513,6 +525,8 @@ savedBodies: Array<SavedBody>, scripts: Scripts, settings: SendSettings, example
  * Response nằm dưới request, hay nằm bên phải.
  */
 export type RequestLayout = "rows" | "columns";
+
+export type ResizeTerminal = { id: string, cols: number, rows: number, };
 
 export type ResponseText = { 
 /**
@@ -650,11 +664,43 @@ export type SetValue = { scope: string, name: string, value: JsonValue, secret: 
  */
 export type Spot = { parent?: string, index?: number, };
 
+export type StartTerminal = { cols: number, rows: number, };
+
 export type States = { app: { [key in string]: JsonValue }, 
 /**
  * Trống khi chưa mở workspace nào.
  */
 workspace: { [key in string]: JsonValue }, };
+
+export type TerminalInfo = { id: string, 
+/**
+ * Tên shell, kèm số khi mở nhiều cái giống nhau.
+ */
+name: string, 
+/**
+ * Có lệnh đang chạy, nên chữ gõ vào là gõ cho lệnh đó.
+ */
+busy: boolean, };
+
+export type TerminalNews = { parts: Array<TerminalPart>, 
+/**
+ * Các terminal trong `seen` không còn nữa.
+ */
+gone: Array<string>, };
+
+export type TerminalPart = { id: string, name: string, 
+/**
+ * Base64, vì một phần có thể dừng giữa một chữ có dấu.
+ */
+data: string, next: number, 
+/**
+ * Đã mất một đoạn ở trước, phải xóa màn hình rồi mới vẽ tiếp.
+ */
+lost: boolean, 
+/**
+ * Mã thoát khi shell đã xong.
+ */
+exit: number | null, };
 
 export type TestState = "passed" | "failed" | "skipped";
 
@@ -747,6 +793,8 @@ export type VisualizerView = { template: string, data: JsonValue, options: JsonV
 
 export type WorkspaceInfo = { id: string, name: string, path: string, description: string, };
 
+export type WriteTerminal = { id: string, data: string, };
+
 /** Tham số và kết quả của từng phương thức. */
 export interface Api {
   'app.info': { params: Nothing; result: AppInfo };
@@ -782,6 +830,12 @@ export interface Api {
   'settings.setSecret': { params: SetSecret; result: null };
   'state.all': { params: Nothing; result: States };
   'state.set': { params: SetState; result: null };
+  'terminal.close': { params: CloseTerminal; result: boolean };
+  'terminal.list': { params: Nothing; result: Array<TerminalInfo> };
+  'terminal.read': { params: ReadTerminals; result: TerminalNews };
+  'terminal.resize': { params: ResizeTerminal; result: null };
+  'terminal.start': { params: StartTerminal; result: TerminalInfo };
+  'terminal.write': { params: WriteTerminal; result: null };
   'text.format': { params: FormatText; result: string };
   'trash.empty': { params: Nothing; result: null };
   'trash.list': { params: Nothing; result: Array<TrashEntry> };

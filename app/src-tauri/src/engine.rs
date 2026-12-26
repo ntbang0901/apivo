@@ -5,7 +5,7 @@ use std::{
 };
 
 use s1post_local::FileKey;
-use s1post_service::{ApiError, App, Events, Options};
+use s1post_service::{ApiError, App, Events, Options, Shell};
 use tauri::{AppHandle, Emitter, Manager};
 
 /// Chạy app trên một thư mục dữ liệu khác, ví dụ khi thử.
@@ -26,6 +26,7 @@ impl Engine {
         let app = App::start(Options {
             key: Arc::new(FileKey(data_dir.join("key"))),
             data_dir,
+            shell: Shell::Login,
         })?;
         tauri::async_runtime::spawn(forward(app.events(), handle.clone()));
         *opened = Some(app.clone());
