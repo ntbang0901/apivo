@@ -10,6 +10,7 @@ use time::{Date, Month};
 
 use super::{
     args::{Health, ListArgs, MetricsArgs, OneArgs, RunsArgs, RunsCommand, Sort, State},
+    one,
     session::{self, Session, id_of, name_of},
     show::{self, Time, line, table},
 };
@@ -238,7 +239,7 @@ pub async fn get(session: &Session, args: &OneArgs, time: Time) -> Result<u8> {
     Ok(0)
 }
 
-fn caller(trigger: &Value) -> &'static str {
+pub fn caller(trigger: &Value) -> &'static str {
     match trigger.as_str().unwrap_or_default() {
         "schedule" => "lịch",
         "manual" => "bấm chạy",
@@ -261,7 +262,7 @@ pub async fn runs(session: &Session, args: &RunsArgs, time: Time) -> Result<u8> 
         json,
     }) = args.command
     {
-        return one_run(session, number, failed_only, json, time).await;
+        return one::one_run(session, number, failed_only, json, time).await;
     }
     let typed = args.monitor.as_deref().unwrap_or_default();
     let monitor = session.monitor(typed, true).await?;
@@ -310,107 +311,6 @@ pub async fn runs(session: &Session, args: &RunsArgs, time: Time) -> Result<u8> 
             show::text(&point["note"]),
         ]
     }));
-    print(table(&rows).as_bytes())?;
-    Ok(0)
-}
-
-/// Lượt mang số này, cùng monitor của nó.
-async fn find_run(session: &Session, number: i64) -> Result<(Value, Value)> {
-    for monitor in session.monitors().await? {
-        let params =
-            json!({ "id": id_of(&monitor), "before": number.saturating_add(1), "limit": 1 });
-        let found = session.call("monitor.points", params).await?;
-        if found[0]["id"] == number {
-            return Ok((monitor, found[0].clone()));
-        }
-    }
-    bail!("workspace này không có lượt số {number}")
-}
-
-/// Từng request của lượt, từ chi tiết còn giữ, không thì từ bản gọn của lượt.
-async fn requests(session: &Session, point: &Value) -> Result<Vec<Value>> {
-    if let Some(run) = point["run"].as_i64() {
-        let opened = session.call("run.open", json!({ "run": run })).await;
-        // Chi tiết của lượt cũ đã được dọn.
-        if let Ok(opened) = opened {
-            let params = json!({ "run": run, "from": 0, "limit": 2000 });
-            let rows = session.call("run.rows", params).await?;
-            let rows = rows.as_array().cloned().unwrap_or_default();
-            let named = |row: &Value| {
-                let at = row["item"].as_u64().unwrap_or_default() as usize;
-                json!({
-                    "name": opened["items"][at]["name"],
-                    "iteration": row["iteration"],
-                    "status": row["status"],
-                    "elapsed": row["elapsed"].as_f64().map(|millis| millis.round() as u64),
-                    "outcome": row["outcome"],
-                    "problem": row["problem"],
-                })
-            };
-            return Ok(rows.iter().map(named).collect());
-        }
-    }
-    let files = session.files()?;
-    let items = point["items"].as_array().into_iter().flatten();
-    Ok(items
-        .map(|item| {
-            let entry = item[0].as_str().and_then(|id| files.get(id).ok());
-            json!({
-                "name": entry.map(|entry| entry.doc.name().to_owned()),
-                "iteration": 0,
-                "status": item[1],
-                "elapsed": item[2],
-                "outcome": item[3],
-                "problem": Value::Null,
-            })
-        })
-        .collect())
-}
-
-async fn one_run(
-    session: &Session,
-    number: i64,
-    failed_only: bool,
-    json: bool,
-    time: Time,
-) -> Result<u8> {
-    let (monitor, point) = find_run(session, number).await?;
-    let mut requests = requests(session, &point).await?;
-    if failed_only {
-        requests.retain(|one| one["outcome"] != "passed" && one["outcome"] != "skipped");
-    }
-    if json {
-        show::json(&json!({ "monitor": id_of(&monitor), "point": point, "requests": requests }))?;
-        return Ok(0);
-    }
-    line(&format!(
-        "{}, lượt số {number}: {}, {} ({})",
-        name_of(&monitor),
-        show::outcome(&point["outcome"]),
-        time.of(&point["at"]),
-        caller(&point["trigger"])
-    ))?;
-    let note = show::text(&point["note"]);
-    if !note.is_empty() {
-        line(&note)?;
-    }
-    let rows: Vec<Vec<String>> = requests
-        .iter()
-        .map(|one| {
-            let outcome = match one["outcome"] == "skipped" {
-                true => "bỏ qua",
-                false => show::outcome(&one["outcome"]),
-            };
-            let status = one["status"].as_u64();
-            vec![
-                format!("  {}", show::text(&one["name"])),
-                status.map_or_else(|| "-".into(), |status| status.to_string()),
-                show::millis(&one["elapsed"]),
-                outcome.to_owned(),
-                show::text(&one["problem"]).replace('\n', " "),
-            ]
-        })
-        .collect();
     print(table(&rows).as_bytes())?;
     Ok(0)
 }

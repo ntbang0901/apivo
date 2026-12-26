@@ -25,7 +25,7 @@ fn workspace() -> Place {
         put(
             &format!("kho/collections/don-hang/{id}.yaml"),
             &format!(
-                "id: {id}\nname: {name}\norder: {order}\nmethod: GET\nurl: '{}'\nscripts:\n  afterResponse: \"pm.test('tạo được', () => pm.response.to.have.status(200));\"\n",
+                "id: {id}\nname: {name}\norder: {order}\nmethod: GET\nurl: '{}'\nscripts:\n  afterResponse: \"console.log('trả lời', pm.response.code, {{ id: '{id}' }}); pm.test('tạo được', () => pm.response.to.have.status(200));\"\n",
                 place.server.url(&format!("/{id}"))
             ),
         );
@@ -150,6 +150,32 @@ fn a_monitor_is_created_run_reviewed_and_removed_from_the_terminal() {
         "{}",
         one.out
     );
+    assert!(one.out.contains("hỏng: tạo được"), "{}", one.out);
+    assert!(
+        one.out.contains(r#"console: trả lời 500 {"id":"r2"}"#),
+        "{}",
+        one.out
+    );
+    let detail = command(&place, &["runs", "get", &number, "--json"])
+        .exits(0)
+        .json();
+    assert_eq!(keys(&detail), ["monitor", "point", "requests"]);
+    let request = &detail["requests"][0];
+    assert_eq!(
+        keys(request),
+        sorted(&[
+            "console",
+            "elapsed",
+            "errors",
+            "iteration",
+            "name",
+            "outcome",
+            "problem",
+            "status",
+            "tests",
+        ])
+    );
+    assert_eq!(request["tests"][0]["state"], "passed");
 
     let metrics = command(&place, &["metrics", "Đơn hàng", "--json"])
         .exits(0)
