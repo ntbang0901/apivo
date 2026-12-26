@@ -21,6 +21,7 @@ $request->setConfig([
 ]);
 $request->setHeader('X-Tag', 'một, it\'s "two"');
 $request->setHeader('X-Empty', '');
+$request->setHeader('Cookie', 'a=1');
 $request->setHeader('Authorization', 'Bearer {{token}}');
 
 $response = $request->send();

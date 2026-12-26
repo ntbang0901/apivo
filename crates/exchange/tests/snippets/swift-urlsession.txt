@@ -13,6 +13,7 @@ var request = URLRequest(url: URL(string: "{{base}}/users/{{id}}")!)
 request.httpMethod = "GET"
 request.setValue("một, it's \"two\"", forHTTPHeaderField: "X-Tag")
 request.setValue("", forHTTPHeaderField: "X-Empty")
+request.setValue("a=1", forHTTPHeaderField: "Cookie")
 request.setValue("Bearer {{token}}", forHTTPHeaderField: "Authorization")
 
 let (data, _) = try await URLSession.shared.data(for: request)

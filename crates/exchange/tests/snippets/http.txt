@@ -7,6 +7,7 @@ Host: {{base}}
 X-Tag: một
 X-Tag: it's "two"
 X-Empty:
+Cookie: a=1
 Authorization: Bearer {{token}}
 === json
 POST /t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82 HTTP/1.1

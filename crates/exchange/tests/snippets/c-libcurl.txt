@@ -27,6 +27,7 @@ int main(void) {
   headers = curl_slist_append(headers, "X-Tag: một");
   headers = curl_slist_append(headers, "X-Tag: it's \"two\"");
   headers = curl_slist_append(headers, "X-Empty;");
+  headers = curl_slist_append(headers, "Cookie: a=1");
   headers = curl_slist_append(headers, "Authorization: Bearer {{token}}");
   curl_easy_setopt(curl, CURLOPT_HTTPHEADER, headers);
   curl_easy_setopt(curl, CURLOPT_FOLLOWLOCATION, 1L);

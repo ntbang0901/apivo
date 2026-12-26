@@ -1,3 +1,5 @@
+use std::path::Path;
+
 use s1post_core::{Body, Part, Request};
 use s1post_exchange::snippet::{Login, PartContent, SnippetBody, SnippetPart, SnippetRequest};
 use s1post_model::{BodyMode, FileSource, FormContent, FormPart, Param, RequestDef};
@@ -25,6 +27,8 @@ pub(super) struct Built {
     pub request: SnippetRequest,
     /// Những chỗ engine không dựng được, và lời nhắc của nó.
     pub problems: Vec<String>,
+    /// Tên các cookie app tự gửi kèm từ kho cookie.
+    pub cookies: Vec<String>,
 }
 
 struct Drawn {
@@ -74,7 +78,17 @@ pub(super) async fn build(
         login,
         ..transport(ctx, stage)
     };
-    Ok(Built { request, problems })
+    let cookies = if drawn.has_url && sends_cookies(ctx, stage) {
+        let found = ctx.space()?.jar.matching(&drawn.request.url);
+        found.into_iter().map(|cookie| cookie.name).collect()
+    } else {
+        vec![]
+    };
+    Ok(Built {
+        request,
+        problems,
+        cookies,
+    })
 }
 
 /// Dựng cả request. Hỏng thì bỏ bớt body hoặc URL cho tới khi dựng được, vì phần còn lại vẫn có ích.
@@ -174,6 +188,19 @@ fn body(def: &RequestDef, drawn: &Drawn) -> SnippetBody {
     }
 }
 
+/// Đường dẫn mở đầu bằng biến thì chưa biết là loại nào.
+pub(super) fn has_relative_file(body: &SnippetBody) -> bool {
+    let is_relative = |path: &str| Path::new(path).is_relative() && !path.starts_with("{{");
+    match body {
+        SnippetBody::File(path) => is_relative(path),
+        SnippetBody::Multipart(parts) => parts.iter().any(|part| match &part.content {
+            PartContent::File { path, .. } => is_relative(path),
+            PartContent::Text(_) => false,
+        }),
+        _ => false,
+    }
+}
+
 fn text(body: &Body) -> SnippetBody {
     // Body dạng chữ không có file bên trong nên đọc không thể lỗi.
     let bytes = body.read_all().unwrap_or_default();
@@ -234,6 +261,11 @@ fn file_kinds(body: &Body) -> Vec<String> {
         }
     }
     kinds
+}
+
+fn sends_cookies(ctx: &Ctx, stage: &Stage) -> bool {
+    let settings = stage.settings.over(&defaults(&ctx.app.settings()));
+    settings.0.get("disableCookies") != Some(&Value::Bool(true))
 }
 
 fn transport(ctx: &Ctx, stage: &Stage) -> SnippetRequest {

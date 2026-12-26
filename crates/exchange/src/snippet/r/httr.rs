@@ -11,7 +11,7 @@ pub(in crate::snippet) static TARGET: Target = Target {
     highlight: "r",
     options: &[SPACES, INDENT_2, FOLLOW, TIMEOUT, TRIM],
     logins: &["basic", "digest", "ntlm"],
-    lacks: &[],
+    lacks: &[Gap::EmptyHeader],
     types_forms: false,
     joins_headers: true,
     write,

@@ -1,5 +1,6 @@
 mod support;
 
+use s1post_testkit::{Reply, Server};
 use serde_json::{Value, json};
 use support::{Bench, request};
 
@@ -218,6 +219,53 @@ async fn a_variable_in_a_password_field_keeps_its_name_in_every_kind_of_body() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn cookies_and_relative_files_are_mentioned() {
+    let server = Server::start();
+    server.reply(
+        "/vao",
+        Reply::new(200).header("Set-Cookie", "phien=bi-mat-cookie; Path=/"),
+    );
+    let bench = Bench::new().await;
+    let to = |path: &str, extra: Value| {
+        let mut doc = json!({ "name": "Nháp", "method": "POST", "url": server.url(path) });
+        let own = extra.as_object().unwrap().clone();
+        doc.as_object_mut().unwrap().extend(own);
+        json!({ "doc": doc })
+    };
+    bench.send(to("/vao", json!({}))).await;
+    let view = create(&bench, "curl", &to("/x", json!({}))).await;
+    assert_eq!(
+        view["notes"],
+        json!([{ "kind": "cookies", "names": ["phien"] }])
+    );
+    assert!(!view.to_string().contains("bi-mat-cookie"), "{view}");
+    let off = json!({ "settings": { "useCookies": false } });
+    let view = create(&bench, "curl", &to("/x", off)).await;
+    assert_eq!(view["notes"], json!([]));
+
+    std::fs::write(bench.root().join("a.bin"), "x").unwrap();
+    let file = |path: &str| {
+        let body = json!({ "type": "file", "file": path });
+        json!({ "body": body, "settings": { "useCookies": false } })
+    };
+    let root = bench.root();
+    let view = create(&bench, "curl", &to("/x", file("a.bin"))).await;
+    assert!(
+        has(
+            &view,
+            json!({ "kind": "files", "folder": root.display().to_string() })
+        ),
+        "{view}"
+    );
+    let whole = root.join("a.bin").display().to_string();
+    let view = create(&bench, "curl", &to("/x", file(&whole))).await;
+    assert_eq!(view["notes"], json!([]), "{view}");
+    // Trang web không đọc được đường dẫn nên nhắc về thư mục chỉ làm rối.
+    let view = create(&bench, "js-fetch", &to("/x", file("a.bin"))).await;
+    assert_eq!(view["notes"], json!([{ "kind": "gap", "gap": "pickFile" }]));
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn a_broken_part_does_not_take_the_rest_with_it() {
     let bench = Bench::new().await;
     let request = json!({ "doc": {
@@ -237,7 +285,7 @@ async fn a_broken_part_does_not_take_the_rest_with_it() {
         assert!(code(&view).contains(part), "{part}: {view}");
     }
     let notes = view["notes"].as_array().unwrap();
-    assert_eq!(notes.len(), 2, "{view}");
+    assert_eq!(notes.len(), 3, "{view}");
     assert!(
         notes[0]["text"].as_str().unwrap().contains("không có.png"),
         "{view}"

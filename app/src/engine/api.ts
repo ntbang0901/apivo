@@ -287,7 +287,7 @@ indent: string, };
 /**
  * Việc mà request cần nhưng thư viện không làm được, nên code sinh ra chạy khác request.
  */
-export type Gap = "redirects" | "alwaysRedirects" | "timeout" | "insecure" | "http2" | "pickFile" | "formFiles" | "partDetails" | "textPartType" | "method" | "headerLetters" | "bodyOfGet";
+export type Gap = "redirects" | "alwaysRedirects" | "timeout" | "insecure" | "http2" | "pickFile" | "formFiles" | "partDetails" | "textPartType" | "method" | "headerLetters" | "emptyHeader" | "browserHeader" | "bodyOfGet";
 
 /**
  * Một lần gửi, đủ để hiện một dòng trong lịch sử.
@@ -653,7 +653,7 @@ export type SetValue = { scope: string, name: string, value: JsonValue, secret: 
 /**
  * Chỗ code khác với request, hoặc còn thiếu gì đó mới chạy được.
  */
-export type SnippetNote = { "kind": "problem", text: string, } | { "kind": "missing", names: Array<string>, } | { "kind": "secrets", names: Array<string>, } | { "kind": "masked" } | { "kind": "loginMasked", login: string, } | { "kind": "loginUnfilled", login: string, } | { "kind": "loginUnsupported", login: string, } | { "kind": "loginExpires", login: string, } | { "kind": "scripts" } | { "kind": "gap", gap: Gap, };
+export type SnippetNote = { "kind": "problem", text: string, } | { "kind": "missing", names: Array<string>, } | { "kind": "secrets", names: Array<string>, } | { "kind": "masked" } | { "kind": "loginMasked", login: string, } | { "kind": "loginUnfilled", login: string, } | { "kind": "loginUnsupported", login: string, } | { "kind": "loginExpires", login: string, } | { "kind": "scripts" } | { "kind": "cookies", names: Array<string>, } | { "kind": "files", folder: string, } | { "kind": "gap", gap: Gap, };
 
 export type SnippetParams = { request: Compose, target: string, options?: { [key in string]: JsonValue }, 
 /**

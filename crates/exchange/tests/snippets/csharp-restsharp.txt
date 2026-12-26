@@ -31,6 +31,7 @@ class Program
         var request = new RestRequest("", Method.Get);
         request.AddHeader("X-Tag", "một, it's \"two\"");
         request.AddHeader("X-Empty", "");
+        request.AddHeader("Cookie", "a=1");
         request.AddHeader("Authorization", "Bearer {{token}}");
 
         var response = await client.ExecuteAsync(request);

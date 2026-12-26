@@ -51,6 +51,7 @@ fn cases() -> Vec<(&'static str, SnippetRequest)> {
                     ("X-Tag", "một"),
                     ("X-Tag", "it's \"two\""),
                     ("X-Empty", ""),
+                    ("Cookie", "a=1"),
                     ("Authorization", "Bearer {{token}}"),
                 ]),
                 url: "{{base}}/users/{{id}}".into(),

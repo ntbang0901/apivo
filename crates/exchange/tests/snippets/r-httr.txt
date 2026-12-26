@@ -15,10 +15,12 @@ response <- VERB(
   add_headers(.headers = c(
     "X-Tag" = "một, it's \"two\"",
     "X-Empty" = "",
+    "Cookie" = "a=1",
     "Authorization" = "Bearer {{token}}"
   ))
 )
 cat(content(response, "text", encoding = "UTF-8"))
+--- EmptyHeader
 === json
 library(httr)
 

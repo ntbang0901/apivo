@@ -18,6 +18,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .header("X-Tag", "một")
         .header("X-Tag", r#"it's "two""#)
         .header("X-Empty", "")
+        .header("Cookie", "a=1")
         .header("Authorization", "Bearer {{token}}")
         .send()
         .await?;

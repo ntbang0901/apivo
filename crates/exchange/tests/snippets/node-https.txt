@@ -19,6 +19,7 @@ const request = https.request('{{base}}/users/{{id}}', {
   headers: {
     'X-Tag': 'một, it\'s "two"',
     'X-Empty': '',
+    'Cookie': 'a=1',
     'Authorization': 'Bearer {{token}}'
   }
 }, (response) => {

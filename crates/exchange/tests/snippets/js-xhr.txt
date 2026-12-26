@@ -10,11 +10,13 @@ request.open('GET', '{{base}}/users/{{id}}');
 request.setRequestHeader('X-Tag', 'một');
 request.setRequestHeader('X-Tag', 'it\'s "two"');
 request.setRequestHeader('X-Empty', '');
+request.setRequestHeader('Cookie', 'a=1');
 request.setRequestHeader('Authorization', 'Bearer {{token}}');
 request.onload = () => console.log(request.responseText);
 request.onerror = () => console.error('network error');
 request.send();
 --- HeaderLetters
+--- BrowserHeader
 === json
 const request = new XMLHttpRequest();
 request.open('POST', 'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82');

@@ -30,6 +30,7 @@ int main(void) {
     request.HTTPMethod = @"GET";
     [request setValue:@"một, it's \"two\"" forHTTPHeaderField:@"X-Tag"];
     [request setValue:@"" forHTTPHeaderField:@"X-Empty"];
+    [request setValue:@"a=1" forHTTPHeaderField:@"Cookie"];
     [request setValue:@"Bearer {{token}}" forHTTPHeaderField:@"Authorization"];
 
     dispatch_semaphore_t done = dispatch_semaphore_create(0);

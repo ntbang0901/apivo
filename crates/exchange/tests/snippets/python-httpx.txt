@@ -18,6 +18,7 @@ response = httpx.request(
         ('X-Tag', 'một'.encode()),
         ('X-Tag', 'it\'s "two"'),
         ('X-Empty', ''),
+        ('Cookie', 'a=1'),
         ('Authorization', 'Bearer {{token}}')
     ],
     follow_redirects=True,

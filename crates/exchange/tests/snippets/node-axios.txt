@@ -20,6 +20,7 @@ async function main() {
     headers: {
       'X-Tag': 'một, it\'s "two"',
       'X-Empty': '',
+      'Cookie': 'a=1',
       'Authorization': 'Bearer {{token}}'
     }
   });

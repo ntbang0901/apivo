@@ -17,6 +17,7 @@ public class Main {
             .header("X-Tag", "một")
             .header("X-Tag", "it's \"two\"")
             .header("X-Empty", "")
+            .header("Cookie", "a=1")
             .header("Authorization", "Bearer {{token}}")
             .asString();
         System.out.println(response.getBody());

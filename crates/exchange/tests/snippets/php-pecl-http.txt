@@ -15,6 +15,7 @@ echo $client->getResponse()->getBody();
 $request = new http\Client\Request('GET', '{{base}}/users/{{id}}', [
     'X-Tag' => 'một, it\'s "two"',
     'X-Empty' => '',
+    'Cookie' => 'a=1',
     'Authorization' => 'Bearer {{token}}'
 ]);
 $request->setOptions([

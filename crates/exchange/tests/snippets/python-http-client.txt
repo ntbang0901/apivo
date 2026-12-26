@@ -13,6 +13,7 @@ connection = http.client.HTTPSConnection('{{base}}')
 headers = {
     'X-Tag': 'một, it\'s "two"'.encode(),
     'X-Empty': '',
+    'Cookie': 'a=1',
     'Authorization': 'Bearer {{token}}'
 }
 connection.request('GET', '/users/{{id}}', headers=headers)

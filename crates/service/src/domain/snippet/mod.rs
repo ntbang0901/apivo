@@ -24,7 +24,7 @@ use crate::{
     ctx::Ctx,
     route::{Nothing, Route},
 };
-use build::build;
+use build::{build, has_relative_file};
 use marks::{Marks, Why};
 use redact::Cleaner;
 use stage::Stage;
@@ -114,6 +114,14 @@ enum SnippetNote {
     },
     /// Script chạy trước khi gửi không có trong code.
     Scripts,
+    /// Cookie app tự gửi kèm từ kho cookie, không có trong code.
+    Cookies {
+        names: Vec<String>,
+    },
+    /// Đường dẫn file trong code tính từ thư mục này.
+    Files {
+        folder: String,
+    },
     Gap {
         gap: Gap,
     },
@@ -156,6 +164,11 @@ async fn create(ctx: Ctx, params: SnippetParams) -> Result<SnippetView, ApiError
         .map(|text| cleaner.text(text))
         .collect();
     let snippet = target.write(&request, &params.options.unwrap_or_default());
+    // Trang web hay lệnh không gửi được file thì trong code cũng không có đường dẫn nào.
+    let has_paths = !snippet
+        .gaps
+        .iter()
+        .any(|gap| matches!(gap, Gap::PickFile | Gap::FormFiles));
 
     let mut notes: Vec<_> = problems
         .into_iter()
@@ -175,6 +188,16 @@ async fn create(ctx: Ctx, params: SnippetParams) -> Result<SnippetView, ApiError
     notes.extend(login_note);
     if stage.scripted {
         notes.push(SnippetNote::Scripts);
+    }
+    if !built.cookies.is_empty() {
+        notes.push(SnippetNote::Cookies {
+            names: built.cookies,
+        });
+    }
+    if has_paths && has_relative_file(&request.body) {
+        notes.push(SnippetNote::Files {
+            folder: ctx.space()?.root.display().to_string(),
+        });
     }
     notes.extend(snippet.gaps.into_iter().map(|gap| SnippetNote::Gap { gap }));
     Ok(SnippetView {

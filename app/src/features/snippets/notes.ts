@@ -15,6 +15,9 @@ const GAPS: Record<Gap, () => string> = {
   textPartType: () => t('Không đặt được kiểu nội dung cho phần chữ của form.'),
   method: () => t('Thư viện này không nhận method tự đặt.'),
   headerLetters: () => t('Thư viện này báo lỗi khi header có chữ có dấu.'),
+  emptyHeader: () => t('Thư viện này bỏ mất header không có giá trị.'),
+  browserHeader: () =>
+    t('Trình duyệt không cho trang web tự đặt vài header của request này, như Cookie hay Host.'),
   bodyOfGet: () => t('Thư viện này bỏ body của GET và HEAD.'),
 };
 
@@ -72,6 +75,20 @@ export function explain(notes: SnippetNote[]) {
         break;
       case 'scripts':
         others.push(t('Script chạy trước khi gửi không có trong mã.'));
+        break;
+      case 'cookies':
+        others.push(
+          t('Khi gửi, app tự kèm cookie đã lưu: {names}. Mã không có các cookie này.', {
+            names: note.names.join(', '),
+          }),
+        );
+        break;
+      case 'files':
+        others.push(
+          t('Đường dẫn file trong mã tính từ thư mục {folder}, nên hãy chạy mã ở đó.', {
+            folder: note.folder,
+          }),
+        );
         break;
       case 'gap':
         others.push(GAPS[note.gap]());

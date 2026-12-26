@@ -21,6 +21,7 @@ request = Net::HTTP::Get.new(uri)
 request['X-Tag'] = 'một'
 request.add_field('X-Tag', 'it\'s "two"')
 request['X-Empty'] = ''
+request['Cookie'] = 'a=1'
 request['Authorization'] = 'Bearer {{token}}'
 
 response = http.request(request)

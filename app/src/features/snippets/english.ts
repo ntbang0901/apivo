@@ -16,6 +16,7 @@ export const english: Dictionary = {
   'Đã sao chép mã': 'Code copied',
   'Mã của request': 'Code for the request',
   'Chưa viết được mã': "Couldn't write the code",
+  'Đang viết mã…': 'Writing the code…',
   'Request chưa có địa chỉ': 'The request has no address yet',
   'Nhập địa chỉ là mã hiện ở đây.': 'Enter an address and the code shows up here.',
   'Cách viết mã': 'Code style',
@@ -62,6 +63,10 @@ export const english: Dictionary = {
     'The {login} signature was computed just now and may expire in a few minutes.',
   'Script chạy trước khi gửi không có trong mã.':
     'Scripts that run before sending are not part of the code.',
+  'Khi gửi, app tự kèm cookie đã lưu: {names}. Mã không có các cookie này.':
+    'When sending, the app adds saved cookies: {names}. The code leaves them out.',
+  'Đường dẫn file trong mã tính từ thư mục {folder}, nên hãy chạy mã ở đó.':
+    'File paths in the code start from the folder {folder}, so run it there.',
   'Thư viện này không tự đi theo chuyển hướng.':
     'This library does not follow redirects on its own.',
   'Thư viện này luôn tự đi theo chuyển hướng.': 'This library always follows redirects.',
@@ -80,5 +85,8 @@ export const english: Dictionary = {
   'Thư viện này không nhận method tự đặt.': 'This library does not accept custom methods.',
   'Thư viện này báo lỗi khi header có chữ có dấu.':
     'This library fails when a header contains accented letters.',
+  'Thư viện này bỏ mất header không có giá trị.': 'This library drops headers without a value.',
+  'Trình duyệt không cho trang web tự đặt vài header của request này, như Cookie hay Host.':
+    'Browsers do not let a page set some of the headers in this request, such as Cookie or Host.',
   'Thư viện này bỏ body của GET và HEAD.': 'This library drops the body of GET and HEAD.',
 };

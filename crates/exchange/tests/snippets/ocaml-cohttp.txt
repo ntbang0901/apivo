@@ -19,6 +19,7 @@ let main () =
     ("X-Tag", "một");
     ("X-Tag", {body|it's "two"|body});
     ("X-Empty", "");
+    ("Cookie", "a=1");
     ("Authorization", "Bearer {{token}}");
   ] in
   let* _, reply = Cohttp_lwt_unix.Client.call ~headers `GET uri in

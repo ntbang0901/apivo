@@ -15,12 +15,14 @@ response <- getURL(
   httpheader = c(
     "X-Tag" = "một, it's \"two\"",
     "X-Empty" = "",
+    "Cookie" = "a=1",
     "Authorization" = "Bearer {{token}}"
   ),
   followlocation = TRUE,
   .encoding = "UTF-8"
 )
 cat(response)
+--- EmptyHeader
 === json
 library(RCurl)
 

@@ -15,6 +15,7 @@ response = requests.request(
     headers={
         'X-Tag': 'một, it\'s "two"'.encode(),
         'X-Empty': '',
+        'Cookie': 'a=1',
         'Authorization': 'Bearer {{token}}'
     }
 )

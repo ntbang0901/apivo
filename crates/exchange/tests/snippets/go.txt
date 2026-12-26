@@ -45,6 +45,7 @@ func main() {
 	request.Header.Add("X-Tag", "một")
 	request.Header.Add("X-Tag", "it's \"two\"")
 	request.Header.Add("X-Empty", "")
+	request.Header.Add("Cookie", "a=1")
 	request.Header.Add("Authorization", "Bearer {{token}}")
 
 	client := &http.Client{}

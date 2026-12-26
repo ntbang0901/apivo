@@ -76,6 +76,10 @@ pub enum Gap {
     Method,
     /// Header chỉ nhận chữ trong bảng ASCII.
     HeaderLetters,
+    /// Bỏ mất header không có giá trị.
+    EmptyHeader,
+    /// Trình duyệt không cho trang web tự đặt vài header, như `Cookie`.
+    BrowserHeader,
     /// Bỏ hoặc từ chối body của GET và HEAD.
     BodyOfGet,
 }

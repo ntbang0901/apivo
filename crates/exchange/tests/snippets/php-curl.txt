@@ -27,6 +27,7 @@ curl_setopt_array($curl, [
         'X-Tag: một',
         'X-Tag: it\'s "two"',
         'X-Empty;',
+        'Cookie: a=1',
         'Authorization: Bearer {{token}}'
     ],
     CURLOPT_FOLLOWLOCATION => true,

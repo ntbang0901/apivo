@@ -5,6 +5,7 @@ s1post send GET '{{base}}/users/{{id}}' \
   --header 'X-Tag: một' \
   --header 'X-Tag: it'\''s "two"' \
   --header 'X-Empty: ' \
+  --header 'Cookie: a=1' \
   --header 'Authorization: Bearer {{token}}'
 === json
 s1post send POST 'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82' \

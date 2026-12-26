@@ -5,6 +5,7 @@ wget --quiet --output-document=- --content-on-error \
 wget --quiet --output-document=- --content-on-error \
   --header='X-Tag: một, it'\''s "two"' \
   --header='X-Empty: ' \
+  --header='Cookie: a=1' \
   --header='Authorization: Bearer {{token}}' \
   '{{base}}/users/{{id}}'
 === json

@@ -211,6 +211,13 @@ impl SnippetRequest {
                 let is_plain = |text: &str| outside_names(text).is_ascii();
                 !is_plain(name) || !is_plain(value)
             }),
+            Gap::EmptyHeader => self.headers.iter().any(|(_, value)| value.is_empty()),
+            Gap::BrowserHeader => self.headers.iter().any(|(name, _)| {
+                let name = name.to_ascii_lowercase();
+                let is_family = |family| name.starts_with(family);
+                KEPT_BY_BROWSERS.contains(&name.as_str())
+                    || ["proxy-", "sec-"].iter().any(is_family)
+            }),
             Gap::BodyOfGet => self.has_body() && matches!(self.method.as_str(), "GET" | "HEAD"),
         }
     }
@@ -264,6 +271,28 @@ fn outside_names(text: &str) -> String {
         })
         .collect()
 }
+
+/// Các header chuẩn Fetch giữ cho riêng trình duyệt.
+const KEPT_BY_BROWSERS: [&str; 18] = [
+    "accept-charset",
+    "accept-encoding",
+    "connection",
+    "content-length",
+    "cookie",
+    "cookie2",
+    "date",
+    "dnt",
+    "expect",
+    "host",
+    "keep-alive",
+    "origin",
+    "referer",
+    "te",
+    "trailer",
+    "transfer-encoding",
+    "upgrade",
+    "via",
+];
 
 /// Những method thư viện nào cũng biết.
 const STANDARD: [&str; 7] = ["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"];

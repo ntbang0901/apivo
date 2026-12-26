@@ -15,6 +15,7 @@ pub(in crate::snippet) static TARGET: Target = Target {
         Gap::HeaderLetters,
         Gap::PickFile,
         Gap::Insecure,
+        Gap::BrowserHeader,
         Gap::BodyOfGet,
         Gap::PartDetails,
     ],

@@ -25,6 +25,7 @@ fun main() {
         .addHeader("X-Tag", "một")
         .addHeader("X-Tag", "it's \"two\"")
         .addHeader("X-Empty", "")
+        .addHeader("Cookie", "a=1")
         .addHeader("Authorization", "Bearer {{token}}")
         .build()
 

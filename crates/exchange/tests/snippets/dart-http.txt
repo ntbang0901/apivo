@@ -17,6 +17,7 @@ Future<void> main() async {
   request.headers.addAll({
     'X-Tag': 'một, it\'s "two"',
     'X-Empty': '',
+    'Cookie': 'a=1',
     'Authorization': 'Bearer {{token}}'
   });
 

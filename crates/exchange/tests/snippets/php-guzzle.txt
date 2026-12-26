@@ -18,6 +18,7 @@ $response = $client->request('GET', '{{base}}/users/{{id}}', [
     'headers' => [
         'X-Tag' => 'một, it\'s "two"',
         'X-Empty' => '',
+        'Cookie' => 'a=1',
         'Authorization' => 'Bearer {{token}}'
     ],
     'http_errors' => false,
