@@ -1,5 +1,5 @@
 import { History, MoreHorizontal, SearchX, Settings, Trash2 } from 'lucide-react';
-import { useEffect } from 'react';
+import { type KeyboardEvent, useEffect, useState } from 'react';
 import { t } from '@/i18n';
 import { SidebarFrame } from '@/shell/SidebarFrame';
 import { useSession } from '@/state/session';
@@ -11,16 +11,36 @@ import { SearchField } from '@/ui/TextField';
 import { clearHistory } from '../parts/history';
 import { Waiting } from '../parts/Waiting';
 import { FilterLine, FilterMenu } from './FilterMenu';
-import { EVERYTHING, refreshFeed, useFeeds } from './feeds';
-import { HistoryList } from './HistoryList';
+import { EVERYTHING, feedOf, refreshFeed, useFeeds } from './feeds';
+import { HistoryList, LIST } from './HistoryList';
 import { HistoryOff, startRecording, useIsRecording } from './HistoryOff';
 import { ResendingBar, SelectionBar } from './SelectionBar';
-import { changeFilter, clearFilter, isFiltering, showHistory, useHistoryView } from './view';
+import {
+  changeFilter,
+  clearFilter,
+  isFiltering,
+  select,
+  showHistory,
+  takeFocus,
+  useHistoryView,
+} from './view';
+
+/** Từ ô tìm bấm mũi tên xuống là vào danh sách. */
+function enterList(event: KeyboardEvent): void {
+  if (event.key !== 'ArrowDown' || event.nativeEvent.isComposing) return;
+  const list = document.getElementById(LIST);
+  if (!list) return;
+  event.preventDefault();
+  list.focus();
+  const [first] = feedOf(EVERYTHING)?.entries ?? [];
+  if (first && useHistoryView.getState().cursor === null) select([first.id]);
+}
 
 /** Mục Lịch sử trong thanh bên: mọi lần gửi của workspace, mới nhất ở trên. */
 export function HistoryView() {
   const text = useHistoryView((state) => state.filter.text);
   const workspace = useSession((state) => state.workspace?.id);
+  const [focuses] = useState(takeFocus);
   // biome-ignore lint/correctness/useExhaustiveDependencies: sang workspace khác thì phải đọc lại
   useEffect(showHistory, [workspace]);
   return (
@@ -54,7 +74,9 @@ export function HistoryView() {
         <SearchField
           label={t('Tìm theo tên, địa chỉ')}
           value={text}
+          autoFocus={focuses}
           onChange={(next) => changeFilter({ text: next })}
+          onKeyDown={enterList}
         />
       }
     >

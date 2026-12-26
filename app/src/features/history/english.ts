@@ -2,6 +2,9 @@ import type { Dictionary } from '@/i18n';
 
 export const english: Dictionary = {
   'Mở lịch sử': 'Open history',
+  'Gửi lại lần gửi đang chọn': 'Send the selected history entries again',
+  'Lưu lần gửi đang chọn vào collection…': 'Save the selected history entries to a collection…',
+  'Ghim hoặc bỏ ghim lần gửi đang chọn': 'Pin or unpin the selected history entries',
   'Xóa lịch sử gửi': 'Clear send history',
   'Các lần gửi': 'Sends',
   'Chưa có địa chỉ': 'No address',

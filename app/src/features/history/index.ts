@@ -1,4 +1,4 @@
-import { History, Trash2 } from 'lucide-react';
+import { FolderDown, History, Pin, RotateCw, Trash2 } from 'lucide-react';
 import { t } from '@/i18n';
 import { showArea } from '@/shell/areas';
 import type { Feature } from '@/shell/registry';
@@ -8,11 +8,15 @@ import { useSends } from '@/state/send';
 import { activeItem } from '@/state/tabs';
 import { nodeOf } from '@/state/tree';
 import { clearHistory } from '../parts/history';
+import { targets } from './actions';
 import { english } from './english';
 import { HistoryView } from './HistoryView';
+import { worksFor } from './menu';
+import { useResending } from './resend';
 import { PANEL, responseEntries, SendsButton, togglePanel } from './SendsButton';
 import { SendsPanel } from './SendsPanel';
 import { ViewingNotice } from './ViewingNotice';
+import { askForFocus } from './view';
 import { stepSend } from './viewing';
 
 const isRequest = (id: string | null): id is string =>
@@ -24,6 +28,8 @@ const step = (by: 1 | -1) => {
 };
 const hasRequest = () => isRequest(activeItem());
 const hasReport = () => (activeItem() ?? '') in useSends.getState().reports;
+
+const work = (name: 'resend' | 'save' | 'keep') => worksFor(targets())[name].onSelect();
 
 export const history: Feature = {
   id: 'history',
@@ -57,11 +63,11 @@ export const history: Feature = {
       shortcut: 'Mod+Shift+H',
       icon: History,
       menu: ['view', 310],
-      run: () =>
-        showArea(
-          'sidebar',
-          recall<string | null>('sidebar', 'collections') === 'history' ? null : 'history',
-        ),
+      run: () => {
+        const isOpen = recall<string | null>('sidebar', 'collections') === 'history';
+        if (!isOpen) askForFocus();
+        showArea('sidebar', isOpen ? null : 'history');
+      },
     },
     {
       id: 'history.sends',
@@ -86,6 +92,27 @@ export const history: Feature = {
       enabled: hasReport,
       menu: ['request', 420],
       run: () => step(-1),
+    },
+    {
+      id: 'history.resend',
+      title: () => t('Gửi lại lần gửi đang chọn'),
+      icon: RotateCw,
+      enabled: () => targets().length > 0 && !useResending.getState().now,
+      run: () => work('resend'),
+    },
+    {
+      id: 'history.save',
+      title: () => t('Lưu lần gửi đang chọn vào collection…'),
+      icon: FolderDown,
+      enabled: () => targets().length > 0,
+      run: () => work('save'),
+    },
+    {
+      id: 'history.keep',
+      title: () => t('Ghim hoặc bỏ ghim lần gửi đang chọn'),
+      icon: Pin,
+      enabled: () => targets().length > 0,
+      run: () => work('keep'),
     },
     {
       id: 'history.clear',

@@ -10,7 +10,7 @@ import { entryOf, sentOf } from '../../../tests/history';
 import { fillWorld } from '../../../tests/world';
 import { useFeeds } from './feeds';
 import { HistoryView } from './HistoryView';
-import { NO_FILTER, select, useHistoryView } from './view';
+import { askForFocus, NO_FILTER, select, useHistoryView } from './view';
 
 let entries: HistoryEntry[];
 
@@ -70,6 +70,16 @@ describe('mục Lịch sử', () => {
     expect(await row(/a\.test\/1/)).toHaveAttribute('aria-selected', 'true');
     await userEvent.click(await screen.findByRole('button', { name: 'Hoàn tác' }));
     expect(engine.paramsOf('history.restore')).toEqual([{ ids: [3, 2] }]);
+  });
+
+  it('mở bằng phím tắt thì gõ tìm được ngay, mũi tên xuống là vào danh sách', async () => {
+    askForFocus();
+    open();
+    await row(/a\.test\/3/);
+    expect(screen.getByRole('searchbox')).toHaveFocus();
+    await userEvent.keyboard('{ArrowDown}');
+    expect(screen.getByRole('listbox')).toHaveFocus();
+    expect(await row(/a\.test\/3/)).toHaveAttribute('aria-selected', 'true');
   });
 
   it('tìm không thấy thì có nút bỏ lọc', async () => {

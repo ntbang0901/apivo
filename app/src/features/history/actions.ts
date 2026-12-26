@@ -1,12 +1,14 @@
 import type { HistoryEntry } from '@/engine/api';
 import { call } from '@/engine/client';
 import { t } from '@/i18n';
+import { recall } from '@/state/memory';
+import { activeItem } from '@/state/tabs';
 import { toast } from '@/ui/toast';
 import { attempt } from '../parts/items';
 import { dropEntries, EVERYTHING, feedOf, useFeeds } from './feeds';
 import { ownerOf } from './owners';
 import { select, useHistoryView } from './view';
-import { forgetSend, shownEntry, showSendOrSay } from './viewing';
+import { forgetSend, shownEntry, showSendOrSay, viewingOf } from './viewing';
 
 /** Các dòng đang có trong bộ nhớ, dù nằm ở danh sách nào. */
 export function entriesOf(ids: Iterable<number>): HistoryEntry[] {
@@ -16,6 +18,22 @@ export function entriesOf(ids: Iterable<number>): HistoryEntry[] {
     ),
   );
   return [...ids].map((id) => known.get(id)).filter((entry) => entry !== undefined);
+}
+
+/**
+ * Những lần gửi mà lệnh trong bảng lệnh và phím tắt tác động tới: các dòng đang chọn khi mục Lịch sử
+ * đang mở, không thì là lần gửi đang hiện trong khung response.
+ */
+export function targets(): HistoryEntry[] {
+  const { selected } = useHistoryView.getState();
+  const isOpen = recall<string | null>('sidebar', 'collections') === 'history';
+  if (isOpen && selected.size) return entriesOf(selected);
+  const id = activeItem();
+  const shown = id && shownEntry(id);
+  if (!id || !shown) return [];
+  const known = entriesOf([shown]);
+  const old = viewingOf(id)?.opened.request.entry;
+  return known.length || !old ? known : [old];
 }
 
 /** Xóa xong thì đứng ở dòng ngay dưới, để xóa tiếp được bằng bàn phím. */

@@ -25,6 +25,9 @@ import { openEntry } from './open';
 import { heightOf, keyOf, rowsOf } from './rows';
 import { extendTo, select, toggle, useHistoryView } from './view';
 
+/** ID của danh sách trong trang. */
+export const LIST = 'history-list';
+
 /** Còn chừng này dòng nữa là hết thì tải tiếp, để người cuộn nhanh không phải đợi. */
 const AHEAD = 60;
 
@@ -138,6 +141,7 @@ export function HistoryList({ feed }: { feed: Feed }) {
       <ContextMenu items={menu}>
         <div
           ref={box}
+          id={LIST}
           role="listbox"
           tabIndex={0}
           aria-label={t('Các lần gửi')}

@@ -61,6 +61,19 @@ export function changeFilter(change: Partial<Filter>): void {
   else showHistory();
 }
 
+let isAskedToFocus = false;
+
+/** Mở bằng phím tắt thì con trỏ phải vào ô tìm, không thì còn phải bấm Tab nhiều lần mới tới. */
+export function askForFocus(): void {
+  isAskedToFocus = true;
+}
+
+export function takeFocus(): boolean {
+  const asked = isAskedToFocus;
+  isAskedToFocus = false;
+  return asked;
+}
+
 export const clearFilter = (): void => changeFilter(NO_FILTER);
 
 export function outcomeName(outcome: HistoryOutcome): string {
