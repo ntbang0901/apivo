@@ -86,3 +86,11 @@ opt-level = 3
 # Đọc response vài chục MB không tối ưu mất nhiều giây, làm test giao diện chờ và số đo vô nghĩa.
 [profile.dev.package.s1post-inspect]
 opt-level = 3
+
+# Che bí mật giải mã cả body nhận về. Hai crate này không tối ưu thì response nhị phân vài MB mất
+# nhiều giây mới hiện.
+[profile.dev.package.encoding_rs]
+opt-level = 3
+
+[profile.dev.package.simdutf8]
+opt-level = 3
