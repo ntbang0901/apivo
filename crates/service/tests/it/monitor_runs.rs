@@ -1,0 +1,119 @@
+//! Lượt chạy theo lịch gửi request như một lượt chạy bằng tay: file dữ liệu, file làm body, GraphQL,
+//! thư viện trong script, token OAuth và proxy của app.
+
+use std::fs;
+
+use s1post_local::now;
+use s1post_testkit::{Reply, Server};
+use serde_json::{Value, json};
+
+use crate::support::{Bench, request};
+
+const MINUTE: i64 = 60_000;
+
+/// Tạo monitor chạy mỗi phút rồi cho đồng hồ đi qua `times` mốc. Trả về kết quả từng lượt.
+async fn scheduled(bench: &Bench, collection: &str, run: Value, times: i64) -> Vec<String> {
+    let doc = json!({
+        "name": "Đêm",
+        "targets": [collection],
+        "schedule": { "cron": "* * * * *", "timezone": "UTC" },
+        "run": run,
+    });
+    let saved = bench.call("monitor.save", json!({ "doc": doc })).await;
+    let first = (now() / MINUTE + 1) * MINUTE + 1000;
+    for slot in 0..times {
+        bench.app.tick(first + slot * MINUTE).await.unwrap();
+    }
+    let found = bench
+        .call("monitor.points", json!({ "id": saved["id"] }))
+        .await;
+    let points = found.as_array().unwrap().iter();
+    points
+        .map(|point| point["outcome"].as_str().unwrap().to_owned())
+        .collect()
+}
+
+async fn collection(bench: &Bench) -> String {
+    let doc = json!({ "kind": "collection", "name": "Đơn hàng" });
+    bench.add(None, doc).await
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_scheduled_run_reads_the_files_and_libraries_its_requests_need() {
+    let server = Server::start();
+    let bench = Bench::new().await;
+    fs::write(bench.root().join("khach.csv"), "ma\nk1\nk2\n").unwrap();
+    fs::write(bench.root().join("don.bin"), "noi dung file").unwrap();
+    let shop = collection(&bench).await;
+    let mut upload = request("Gửi file", server.url("/tep?ma={{ma}}"));
+    upload["method"] = "POST".into();
+    upload["body"] = json!({ "type": "file", "file": "don.bin" });
+    upload["scripts"] = json!({ "beforeRequest":
+        "const _ = require('lodash'); pm.request.headers.add({ key: 'X-Hoa', value: _.toUpper(pm.iterationData.get('ma')) });" });
+    bench.add(Some(&shop), upload).await;
+    let mut ask = request("GraphQL", server.url("/graphql"));
+    ask["method"] = "POST".into();
+    ask["body"] = json!({ "type": "graphql", "query": "{ don(ma: \"{{ma}}\") { id } }" });
+    bench.add(Some(&shop), ask).await;
+
+    let run = json!({ "data": "khach.csv" });
+    assert_eq!(scheduled(&bench, &shop, run, 1).await, ["passed"]);
+
+    let sent = server.requests();
+    let targets: Vec<&str> = sent.iter().map(|one| one.target()).collect();
+    assert_eq!(
+        targets,
+        ["/tep?ma=k1", "/graphql", "/tep?ma=k2", "/graphql"]
+    );
+    assert_eq!(sent[0].header("x-hoa"), Some("K1"));
+    assert!(sent[0].text().ends_with("noi dung file"));
+    assert!(sent[3].text().contains("k2"), "{}", sent[3].text());
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_scheduled_run_gets_a_new_token_when_the_old_one_has_run_out() {
+    let server = Server::start();
+    let token = json!({ "access_token": "m1", "token_type": "Bearer", "expires_in": 1 });
+    server.reply("/token", Reply::json(&token));
+    let bench = Bench::new().await;
+    let shop = collection(&bench).await;
+    let mut login = request("Có token", server.url("/don"));
+    login["auth"] = json!({
+        "type": "oauth2", "grant_type": "client_credentials", "client_authentication": "body",
+        "accessTokenUrl": server.url("/token"), "clientId": "app", "clientSecret": "b1mat-cua-app",
+    });
+    bench.add(Some(&shop), login).await;
+
+    assert_eq!(
+        scheduled(&bench, &shop, json!({}), 2).await,
+        ["passed", "passed"]
+    );
+
+    let sent = server.requests();
+    let targets: Vec<&str> = sent.iter().map(|one| one.target()).collect();
+    assert_eq!(targets, ["/token", "/don", "/token", "/don"]);
+    assert_eq!(sent[1].header("authorization"), Some("Bearer m1"));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_scheduled_run_goes_through_the_proxy_set_in_the_app() {
+    let proxy = Server::start();
+    let bench = Bench::new().await;
+    let shop = collection(&bench).await;
+    let through = request("Qua proxy", "http://api.noi-bo.test/don");
+    bench.add(Some(&shop), through).await;
+    let (host, port) = proxy
+        .host()
+        .rsplit_once(':')
+        .map(|(host, port)| (host.to_owned(), port.parse::<u16>().unwrap()))
+        .unwrap();
+    let mut settings = bench.call("settings.get", json!({})).await;
+    settings["proxy"] = json!({ "mode": "custom", "kind": "http", "host": host, "port": port });
+    bench
+        .call("settings.set", json!({ "settings": settings }))
+        .await;
+
+    assert_eq!(scheduled(&bench, &shop, json!({}), 1).await, ["passed"]);
+
+    assert_eq!(proxy.requests()[0].target(), "http://api.noi-bo.test/don");
+}
