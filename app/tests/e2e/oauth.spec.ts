@@ -61,7 +61,8 @@ async function filesWith(folder: string, words: string[]): Promise<string[]> {
   const paths = entries.filter((one) => one.isFile()).map((one) => join(one.parentPath, one.name));
   const found = await Promise.all(
     paths.map(async (path) => {
-      const content = await readFile(path);
+      // File tạm lúc app đang ghi có thể biến mất trước khi kịp đọc.
+      const content = await readFile(path).catch(() => '');
       return words.some((word) => content.includes(word)) ? path : '';
     }),
   );

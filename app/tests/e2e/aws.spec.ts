@@ -62,6 +62,7 @@ async function everything(folder: string, skipped?: string): Promise<string> {
   const entries = await readdir(folder, { recursive: true, withFileTypes: true });
   const own = entries.map((one) => (one.isFile() ? join(one.parentPath, one.name) : ''));
   const files = own.filter((path) => path && !(skipped && path.startsWith(join(folder, skipped))));
-  const contents = await Promise.all(files.map((path) => readFile(path, 'latin1')));
+  // File tạm lúc app đang ghi có thể biến mất trước khi kịp đọc.
+  const contents = await Promise.all(files.map((path) => readFile(path, 'latin1').catch(() => '')));
   return Buffer.from(contents.join('\n'), 'latin1').toString();
 }
