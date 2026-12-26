@@ -84,6 +84,27 @@ fn an_unusual_content_type_is_written_down() {
 }
 
 #[test]
+fn one_body_under_many_types_is_not_repeated() {
+    let schema =
+        json!({ "schema": { "type": "object", "properties": { "a": { "type": "integer" } } } });
+    let request = body_of(json!({
+        "application/json": schema, "text/json": schema, "application/*+json": schema,
+    }));
+    assert_eq!(request.saved_bodies, []);
+    let request = body_of(json!({
+        "text/csv": { "example": "a,b" }, "application/vnd.a+csv": { "example": "a;b" },
+    }));
+    assert_eq!(request.saved_bodies.len(), 2);
+    let header = &request.headers[0];
+    assert_eq!(header.value.as_deref(), Some("text/csv"));
+    assert!(
+        header.description.contains("application/vnd.a+csv"),
+        "{}",
+        header.description
+    );
+}
+
+#[test]
 fn fields_of_a_form_become_rows() {
     let schema = json!({
         "type": "object",

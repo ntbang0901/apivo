@@ -1,7 +1,12 @@
-use s1post_store::{BodyDoc, BodyKind, SavedBody};
+use s1post_store::{BodyDoc, BodyKind, Field, SavedBody};
 use serde_json::{Value as Json, json};
 
-use super::{Builder, form, param::plain, text::one_line, xml};
+use super::{
+    Builder, form,
+    param::{plain, with_choices},
+    text::one_line,
+    xml,
+};
 use crate::{
     model::{Body, Content, ExampleValue, essence, is_json, is_xml},
     schema::Side,
@@ -14,8 +19,8 @@ pub(super) struct Bodies {
     pub main: BodyDoc,
     /// Mọi body để chọn, gồm cả cái đang dùng: chọn cái khác rồi vẫn quay lại được.
     pub saved: Vec<SavedBody>,
-    /// Kiểu nội dung phải ghi rõ vì khác với kiểu app tự đặt.
-    pub media: Option<String>,
+    /// Header `Content-Type`, khi kiểu nội dung khác với kiểu app tự đặt.
+    pub media: Option<Field>,
 }
 
 /// Một nội dung mẫu: dữ liệu còn phải viết ra theo kiểu nội dung, hoặc chữ đã viết sẵn.
@@ -32,6 +37,11 @@ impl<'a> Builder<'_, 'a> {
         let mut found: Vec<(String, BodyDoc)> = vec![];
         for content in &contents {
             for (name, sample) in self.samples(content, Side::Request) {
+                let body = self.write_body(content, &sample);
+                // `application/json`, `text/json` và `application/*+json` hay được kể cùng lúc.
+                if name.is_empty() && found.iter().any(|(_, known)| *known == body) {
+                    continue;
+                }
                 let label = match name.as_str() {
                     "" => label(content.media),
                     name if contents.len() == 1 => name.to_owned(),
@@ -41,7 +51,6 @@ impl<'a> Builder<'_, 'a> {
                 let name = std::iter::once(label.clone())
                     .chain(numbered)
                     .find(|name| found.iter().all(|(known, _)| known != name));
-                let body = self.write_body(content, &sample);
                 found.push((name.unwrap_or(label), body));
             }
         }
@@ -55,7 +64,14 @@ impl<'a> Builder<'_, 'a> {
         }
         Bodies {
             main: main.clone(),
-            media: contents[0].needs_header(main.kind),
+            media: contents[0].needs_header(main.kind).map(|media| {
+                // Đổi sang body khác thì phải tự sửa header, nên kể ra các kiểu để chọn.
+                let all: Vec<&str> = contents.iter().map(|one| one.media).collect();
+                Field {
+                    description: with_choices("", &all),
+                    ..Field::new("Content-Type", media)
+                }
+            }),
             saved: if found.len() > 1 {
                 let saved = |(name, body)| SavedBody { name, body };
                 found.into_iter().map(saved).collect()

@@ -67,7 +67,7 @@ impl<'a> Builder<'_, 'a> {
             headers.insert(0, Field::new("Accept", media));
         }
         if let Some(media) = body.media {
-            headers.insert(0, Field::new("Content-Type", media));
+            headers.insert(0, media);
         }
 
         // Xếp theo tag thì tên folder đã nói tag đầu tiên.
