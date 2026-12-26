@@ -1,6 +1,6 @@
 import type { FocusedText } from '@/editor/focused';
 import { t } from '@/i18n';
-import { docOf, editDoc, rewrite } from '@/state/docs';
+import { docOf, editDoc, type OpenDoc, rewrite } from '@/state/docs';
 import { toast } from '@/ui/toast';
 import { saveToVariable } from '../parts/SaveValue';
 import { undoable } from '../parts/undo';
@@ -20,26 +20,29 @@ export async function extract(field: FocusedText): Promise<void> {
     others: Math.max(0, same - 1),
   });
   if (!saved) return;
-  if (item !== null && saved.all) replaceAll(item, value, saved.name);
-  else if (field.use?.(saved.name) === false) {
+  const before = item !== null && saved.all ? docOf(item) : undefined;
+  // Chỗ đang chọn có thể chỉ là một phần của giá trị dài hơn, nên nó được thay riêng.
+  const isUsed = field.use?.(saved.name);
+  if (isUsed === false) {
     toast(t('Script được giữ nguyên'), {
       kind: 'warn',
       description: t('Chọn trọn một chuỗi hoặc một số thì app mới thay được bằng biến.'),
     });
   }
+  if (before) replaceOthers(before, value, saved.name, isUsed ? 1 : 0);
 }
 
-function replaceAll(id: string, value: string, name: string): void {
-  const before = docOf(id);
-  if (!before) return;
+/** `before` là request trước khi chỗ đang chọn đổi, để hoàn tác trả lại cả chỗ đó. */
+function replaceOthers(before: OpenDoc, value: string, name: string, replaced: number): void {
+  const { id } = before;
+  const current = docOf(id);
+  if (!current) return;
+  const count = replaced + countSame(current.doc, value);
   editDoc(id, (doc) => replaceSame(doc, value, `{{${name}}}`));
   const after = docOf(id)?.doc;
-  undoable(
-    t('Đã thay {count} chỗ bằng {{{name}}}', { count: countSame(before.doc, value), name }),
-    () => {
-      const now = docOf(id);
-      if (now && now.doc === after) rewrite({ ...now, doc: before.doc });
-      else toast(t('Request đã được sửa tiếp nên không hoàn tác được'), { kind: 'warn' });
-    },
-  );
+  undoable(t('Đã thay {count} chỗ bằng {{{name}}}', { count, name }), () => {
+    const now = docOf(id);
+    if (now && now.doc === after) rewrite({ ...now, doc: before.doc });
+    else toast(t('Request đã được sửa tiếp nên không hoàn tác được'), { kind: 'warn' });
+  });
 }

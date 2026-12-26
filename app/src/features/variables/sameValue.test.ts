@@ -13,7 +13,11 @@ const doc: Doc = {
       blankField({ name: 'abc', value: 'Bearer abc' }),
       blankField({ name: 'X', value: 'khác' }),
     ],
-    body: { ...blankBody(), type: 'json', text: '{"a":"abc","b":"abcabc"}' },
+    body: {
+      ...blankBody(),
+      type: 'json',
+      text: '{"a":"abc","b":"abcabc xabc abc1","c":"abc-abc"}',
+    },
     scripts: { beforeRequest: "'abc'", afterResponse: '' },
   }),
 };
@@ -26,8 +30,20 @@ it('đếm và thay mọi chỗ được gửi đi, chừa tên, mô tả, scrip
     description: 'abc',
     url: 'https://a.test/{{khóa}}?old={{abc}}',
     headers: [{ name: 'abc', value: 'Bearer {{khóa}}' }, { value: 'khác' }],
-    body: { type: 'json', text: '{"a":"{{khóa}}","b":"{{khóa}}{{khóa}}"}' },
+    body: { type: 'json', text: '{"a":"{{khóa}}","b":"abcabc xabc abc1","c":"{{khóa}}-{{khóa}}"}' },
     scripts: { beforeRequest: "'abc'" },
   });
   expect(countSame(next, 'abc')).toBe(0);
+});
+
+it('không đụng tới chữ chỉ chứa giá trị đó như một phần', () => {
+  const url = 'http://127.0.0.1:8181/giang/an?a=1&b=/x/&c=11';
+  const request: Doc = { kind: 'request', ...blankRequest({ url }) };
+  expect(replaceSame(request, 'an', '{{n}}')).toMatchObject({
+    url: 'http://127.0.0.1:8181/giang/{{n}}?a=1&b=/x/&c=11',
+  });
+  expect(replaceSame(request, '1', '{{n}}')).toMatchObject({
+    url: 'http://127.0.0.{{n}}:8181/giang/an?a={{n}}&b=/x/&c=11',
+  });
+  expect(countSame(request, '/x/')).toBe(1);
 });

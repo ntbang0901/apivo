@@ -38,6 +38,9 @@ export const saveToVariable = (props: Props): Promise<SavedValue | undefined> =>
 
 const PREVIEW = 300;
 
+/** Ngắn hơn thì thường chỉ tình cờ giống nhau, như số `1` trong địa chỉ và số `1` của một param. */
+const TELLING = 4;
+
 function SaveValue({
   id,
   name: initial,
@@ -59,7 +62,7 @@ function SaveValue({
   const [typed, setTyped] = useState('');
   const value = given ?? typed;
   const [chosen, setChosen] = useState<boolean | null>(preset || null);
-  const [all, setAll] = useState(true);
+  const [all, setAll] = useState((given?.length ?? 0) >= TELLING);
   const [busy, setBusy] = useState(false);
   const known = useVariables(place, environments.includes(scope) ? scope : null).find(
     (variable) => variable.scope === scope && variable.name === name.trim(),
@@ -128,7 +131,11 @@ function SaveValue({
         )}
         <Switch
           label={t('Là bí mật')}
-          hint={t('Cất trong kho mã hóa của máy này và bị che trên màn hình.')}
+          hint={
+            secret
+              ? t('Cất trong kho mã hóa của máy này và bị che trên màn hình.')
+              : t('Giá trị chỉ lưu trên máy này, không vào file workspace.')
+          }
           checked={secret}
           disabled={isKept}
           onChange={setChosen}
