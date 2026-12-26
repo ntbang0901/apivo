@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use super::{
-    carry::{self, mentions},
+    carry::{self, mentioned},
     transfer::{LeftVariables, left_secrets},
 };
 use crate::{ApiError, ctx::Ctx, domain::workspace::TreeNode, route::Route};
@@ -97,7 +97,7 @@ async fn needs(ctx: Ctx, params: NeedsOf) -> Result<Needs, ApiError> {
     let target = ctx.at(params.to).await?;
     let ids = params.ids.clone();
     let drafts = source.db().drafts(&source.space()?.id)?;
-    let (mut environments, scopes, variables, unsaved) = source
+    let (mut environments, scopes, homes, text, unsaved) = source
         .files(move |files| {
             let mut text = String::new();
             let mut declared = vec![];
@@ -123,17 +123,17 @@ async fn needs(ctx: Ctx, params: NeedsOf) -> Result<Needs, ApiError> {
                     }
                 });
             }
-            let variables = carry::used(files, &ids, &text)?;
             let mut found = vec![];
             for id in files.environments() {
                 let entry = files.get(id)?;
                 let Doc::Environment(doc) = entry.doc.as_ref() else {
                     continue;
                 };
-                let names = doc.variables.iter().map(|variable| &variable.name);
+                let names = doc.variables.iter().map(|variable| variable.name.as_str());
+                let known = mentioned(&text, &names.clone().collect());
                 let uses: Vec<String> = names
-                    .filter(|name| mentions(&text, name))
-                    .cloned()
+                    .filter(|name| known.contains(name))
+                    .map(str::to_owned)
                     .collect();
                 if !ids.contains(id) && (!uses.is_empty() || declared.contains(id)) {
                     found.push(NeededEnvironment {
@@ -146,8 +146,11 @@ async fn needs(ctx: Ctx, params: NeedsOf) -> Result<Needs, ApiError> {
                     });
                 }
             }
-            Ok((found, scopes, variables, unsaved))
+            Ok((found, scopes, carry::homes(files, &ids)?, text, unsaved))
         })
+        .await?;
+    let variables = source
+        .blocking(move |ctx| carry::used(ctx, &homes, &text))
         .await?;
     for one in &mut environments {
         let saved = source.db().secrets(&source.secret_owner(&one.id)?)?;

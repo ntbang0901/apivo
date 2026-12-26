@@ -394,6 +394,56 @@ async fn a_variable_used_only_through_functions_is_not_left_behind() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn a_variable_reached_only_through_quotes_or_a_value_on_this_machine_is_not_left_behind() {
+    let bench = Bench::new().await;
+    let doc = json!({ "kind": "collection", "name": "Cửa hàng", "variables": [
+        { "name": "goc", "value": "http://chung.test" },
+        { "name": "may", "value": "rieng.test" },
+        { "name": "ma", "value": "a-b" },
+        { "name": "thua", "value": "c" },
+    ]});
+    let shop = bench.add(None, doc).await;
+    let params =
+        json!({ "scope": shop, "name": "goc", "value": "http://{{may}}", "secret": false });
+    bench.call("variables.set", params).await;
+    let store = bench
+        .add(None, json!({ "kind": "collection", "name": "Kho" }))
+        .await;
+    let url = r#"{{goc}}/{{ma | date("YYYY")}}"#;
+    let id = bench.add(Some(&shop), request("Xem", url)).await;
+    let needs = bench
+        .call("item.needs", json!({ "ids": [id], "into": store }))
+        .await;
+    let left = json!([{ "name": "Cửa hàng", "variables": ["goc", "may", "ma"] }]);
+    assert_eq!(needs["variables"], left);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn asking_what_a_big_collection_would_lose_is_quick() {
+    let bench = Bench::new().await;
+    let name = |at: usize| format!("bien_{at}");
+    let variables: Vec<Value> = (0..300)
+        .map(|at| json!({ "name": name(at), "value": format!("{{{{{}}}}}", name(at + 1)) }))
+        .collect();
+    let doc = json!({ "kind": "collection", "name": "Lớn", "variables": variables });
+    let shop = bench.add(None, doc).await;
+    let store = bench
+        .add(None, json!({ "kind": "collection", "name": "Kho" }))
+        .await;
+    let mut big = request("Xem", "{{bien_0}}");
+    let words = (0..20_000).map(|at| format!("{{{{khac_{at} | upper}}}}"));
+    big["body"] = json!({ "type": "text", "text": words.collect::<String>() });
+    let id = bench.add(Some(&shop), big).await;
+
+    let from = std::time::Instant::now();
+    let params = json!({ "ids": [id], "into": store });
+    let needs = bench.call("item.needs", params).await;
+    let names = needs["variables"][0]["variables"].as_array().unwrap();
+    assert_eq!(names.len(), 300);
+    assert!(from.elapsed().as_secs() < 5, "{:?}", from.elapsed());
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn a_move_can_bring_the_variables_along_and_be_undone() {
     let bench = Bench::new().await;
     let (shop, store, id) = shop_and_store(&bench).await;
@@ -420,6 +470,22 @@ async fn a_move_can_bring_the_variables_along_and_be_undone() {
         .call("variables.local", json!({ "scope": store }))
         .await;
     assert_eq!(local, json!([]));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_move_that_cannot_be_undone_keeps_the_variables_it_brought() {
+    let bench = Bench::new().await;
+    let (shop, store, id) = shop_and_store(&bench).await;
+    let params = json!({ "ids": [id], "place": { "parent": store }, "bring": true });
+    let moved = bench.call("item.move", params).await;
+    bench.call("item.remove", json!({ "ids": [shop] })).await;
+
+    let params = json!({ "places": moved["undo"], "brought": moved["brought"] });
+    bench.fails("item.putBack", params).await;
+    assert_eq!(bench.node(&store).await["children"], json!([id]));
+    assert_eq!(declared(&bench, &store).await, ["so", "goc", "may", "khoa"]);
+    let params = json!({ "scope": store, "name": "khoa" });
+    assert_eq!(bench.call("variables.reveal", params).await, "bi-mat");
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -477,22 +543,6 @@ async fn a_pasted_copy_takes_what_is_typed_but_not_yet_saved() {
     let params = json!({
         "ids": [id],
         "place": { "parent": shop },
-#[tokio::test(flavor = "multi_thread")]
-async fn a_move_that_cannot_be_undone_keeps_the_variables_it_brought() {
-    let bench = Bench::new().await;
-    let (shop, store, id) = shop_and_store(&bench).await;
-    let params = json!({ "ids": [id], "place": { "parent": store }, "bring": true });
-    let moved = bench.call("item.move", params).await;
-    bench.call("item.remove", json!({ "ids": [shop] })).await;
-
-    let params = json!({ "places": moved["undo"], "brought": moved["brought"] });
-    bench.fails("item.putBack", params).await;
-    assert_eq!(bench.node(&store).await["children"], json!([id]));
-    assert_eq!(declared(&bench, &store).await, ["so", "goc", "may", "khoa"]);
-    let params = json!({ "scope": store, "name": "khoa" });
-    assert_eq!(bench.call("variables.reveal", params).await, "bi-mat");
-}
-
         "environments": [],
         "drafts": [{ "id": id, "doc": doc }],
     });
