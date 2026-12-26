@@ -4,6 +4,7 @@ import { call, errorMessage } from '@/engine/client';
 import { fold } from '@/search/match';
 import { useDocs } from '@/state/docs';
 import { useSession } from '@/state/session';
+import { type Row, toggled } from './rows';
 
 /** Những gì người dùng đang tìm. Đổi bất cứ thứ gì ở đây là phải tìm lại. */
 export interface Wanted {
@@ -96,6 +97,9 @@ export function setNext(next: string | null): void {
   useSearch.setState({ next });
   searchSoon();
 }
+
+export const choose = (row: Row, chosen: boolean): void =>
+  useSearch.setState(({ skipped }) => ({ skipped: toggled(skipped, row, chosen) }));
 
 /** Bỏ mọi thứ đang lọc, giữ chữ đang tìm. */
 export const clearFilters = () => want({ places: [], methods: [], tags: [], within: null });

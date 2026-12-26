@@ -45,6 +45,9 @@ export function skippedPlaces(result: SearchResult, skipped: Record<string, true
   });
 }
 
+export const isOn = ({ item, key }: Row, skipped: Record<string, true>): boolean =>
+  !skipped[item.id] && !skipped[key];
+
 /** Trạng thái ô chọn của cả phần tử. */
 export function choiceOf(item: SearchItem, skipped: Record<string, true>): 'all' | 'some' | 'none' {
   if (skipped[item.id]) return 'none';

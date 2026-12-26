@@ -4,9 +4,11 @@ mod auth;
 mod change;
 mod hit;
 mod places;
+mod problems;
 mod replace;
 mod scan;
 mod settle;
+mod source;
 
 use std::sync::{
     Arc,
@@ -131,7 +133,7 @@ async fn find(ctx: Ctx, params: SearchParams) -> Result<SearchResult, ApiError> 
     let stopped = Arc::new(AtomicBool::new(false));
     let stop = space.begin(&search);
     let places = scope.filter.places.clone();
-    let sources = ctx.files(move |files| scan::sources(files, &scope)).await;
+    let sources = ctx.files(move |files| source::sources(files, &scope)).await;
     let sources = match sources {
         Ok(sources) => sources,
         Err(error) => {

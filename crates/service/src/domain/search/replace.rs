@@ -7,8 +7,9 @@ use ts_rs::TS;
 
 use super::{
     SearchScope,
-    change::{Change, ReplaceProblem, changes, problems},
-    scan,
+    change::{Change, changes},
+    problems::{ReplaceProblem, problems},
+    source,
 };
 use crate::{ApiError, ctx::Ctx};
 
@@ -81,7 +82,7 @@ pub(super) struct Replaced {
 pub(super) async fn plan(ctx: Ctx, params: ReplaceParams) -> Result<ReplacePlan, ApiError> {
     let finder = Finder::new(&params.scope.query.clone().into())?;
     let changes = ctx.files(move |files| {
-        let sources = scan::sources(files, &params.scope)?;
+        let sources = source::sources(files, &params.scope)?;
         Ok(changes(&params, &finder, &sources.list))
     });
     let changes = changes.await??;
@@ -108,7 +109,7 @@ pub(super) async fn replace(ctx: Ctx, params: ReplaceParams) -> Result<Replaced,
     let finder = Finder::new(&params.scope.query.clone().into())?;
     let work = move |files: &mut Workspace| {
         files.reload()?;
-        let sources = scan::sources(files, &params.scope)?;
+        let sources = source::sources(files, &params.scope)?;
         let changes = match changes(&params, &finder, &sources.list) {
             Ok(changes) => changes,
             Err(error) => return Ok(Err(error)),
