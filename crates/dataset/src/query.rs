@@ -172,6 +172,12 @@ impl Opened {
             .map(|(at, name)| names.take(name, at))
             .collect();
         let interrupted = |error: rusqlite::Error| {
+            // Bảng `pragma_…` chỉ bị chặn lúc đọc tới, không phải lúc chuẩn bị câu.
+            if error.to_string().contains("not authorized") {
+                return Trouble::refused(
+                    "dataset chỉ hỏi được các nguồn của nó, không hỏi được thông tin của SQLite",
+                );
+            }
             if error.sqlite_error_code() != Some(ErrorCode::OperationInterrupted) {
                 let message = query.bound.hide(error.to_string());
                 return Trouble::sql(format!("câu SQL không chạy được: {message}"));
@@ -239,68 +245,69 @@ impl Opened {
             .iter()
             .map(|source| source.name.as_str());
         let after = |head: &str| message.strip_prefix(head).map(str::to_owned);
-        let mut trouble =
-            if message.contains("not authorized") || message.starts_with("cannot modify") {
-                Trouble::refused(sql::READ_ONLY)
-            } else if let Some(name) = after("no such column: ") {
-                // Tên trong nháy kép thì SQLite đoán thêm là người dùng muốn viết một chuỗi.
-                let name = name.split(" - should this").next().unwrap_or_default();
-                let name = name.trim_matches('"');
-                let name = name.rsplit_once('.').map_or(name, |(_, column)| column);
-                let used: Vec<&str> = self
-                    .sources
-                    .iter()
-                    .map(|(one, _)| one.name.as_str())
-                    .collect();
-                let place = if used.is_empty() {
-                    String::new()
-                } else {
-                    format!(" trong {}", used.join(", "))
-                };
-                suggest(format!("không có cột {name}{place}"), name, columns)
-            } else if let Some(name) = after("no such table: ") {
-                let lower = name.to_lowercase();
-                let written_wrong = query
-                    .dataset
-                    .sources
-                    .iter()
-                    .any(|source| source.name.to_lowercase() == lower);
-                let mut trouble = if written_wrong {
-                    Trouble::sql(format!(
-                        "tên nguồn không đặt trong nháy đơn, hãy viết {}",
-                        quote_name(&name)
-                    ))
-                } else {
-                    suggest(format!("không có nguồn nào tên {name}"), &name, tables)
-                };
-                trouble.at = find_word(query.typed, &name);
-                return trouble;
-            } else if let Some(name) = after("no such function: ") {
-                Trouble::sql(format!("không có hàm {name}"))
-            } else if let Some(name) = after("ambiguous column name: ") {
-                Trouble::sql(format!(
-                    "cột {name} có ở nhiều nguồn, hãy viết kèm tên nguồn"
-                ))
-            } else if message.contains("incomplete input") {
-                Trouble::sql("câu SQL còn dang dở")
-            } else if let Some(near) = message
-                .strip_suffix(": syntax error")
-                .and_then(|head| head.strip_prefix("near "))
-            {
-                let word = near.trim_matches('"').to_lowercase();
-                let mut named = tables.chain(columns);
-                if sql::reserved(&word) && named.any(|name| name.to_lowercase() == word) {
-                    let word = near.trim_matches('"');
-                    Trouble::sql(format!(
-                        "{word} là từ khóa của SQL, muốn gọi nguồn hay cột tên đó thì viết {}",
-                        quote_name(word)
-                    ))
-                } else {
-                    Trouble::sql(format!("sai cú pháp gần {near}"))
-                }
+        let mut trouble = if let Some(name) = after("not authorized to use function: ") {
+            Trouble::refused(format!("dataset không cho dùng hàm {name}"))
+        } else if message.contains("not authorized") || message.starts_with("cannot modify") {
+            Trouble::refused(sql::READ_ONLY)
+        } else if let Some(name) = after("no such column: ") {
+            // Tên trong nháy kép thì SQLite đoán thêm là người dùng muốn viết một chuỗi.
+            let name = name.split(" - should this").next().unwrap_or_default();
+            let name = name.trim_matches('"');
+            let name = name.rsplit_once('.').map_or(name, |(_, column)| column);
+            let used: Vec<&str> = self
+                .sources
+                .iter()
+                .map(|(one, _)| one.name.as_str())
+                .collect();
+            let place = if used.is_empty() {
+                String::new()
             } else {
-                Trouble::sql(format!("câu SQL không chạy được: {message}"))
+                format!(" trong {}", used.join(", "))
             };
+            suggest(format!("không có cột {name}{place}"), name, columns)
+        } else if let Some(name) = after("no such table: ") {
+            let lower = name.to_lowercase();
+            let written_wrong = query
+                .dataset
+                .sources
+                .iter()
+                .any(|source| source.name.to_lowercase() == lower);
+            let mut trouble = if written_wrong {
+                Trouble::sql(format!(
+                    "tên nguồn không đặt trong nháy đơn, hãy viết {}",
+                    quote_name(&name)
+                ))
+            } else {
+                suggest(format!("không có nguồn nào tên {name}"), &name, tables)
+            };
+            trouble.at = find_word(query.typed, &name);
+            return trouble;
+        } else if let Some(name) = after("no such function: ") {
+            Trouble::sql(format!("không có hàm {name}"))
+        } else if let Some(name) = after("ambiguous column name: ") {
+            Trouble::sql(format!(
+                "cột {name} có ở nhiều nguồn, hãy viết kèm tên nguồn"
+            ))
+        } else if message.contains("incomplete input") {
+            Trouble::sql("câu SQL còn dang dở")
+        } else if let Some(near) = message
+            .strip_suffix(": syntax error")
+            .and_then(|head| head.strip_prefix("near "))
+        {
+            let word = near.trim_matches('"').to_lowercase();
+            let mut named = tables.chain(columns);
+            if sql::reserved(&word) && named.any(|name| name.to_lowercase() == word) {
+                let word = near.trim_matches('"');
+                Trouble::sql(format!(
+                    "{word} là từ khóa của SQL, muốn gọi nguồn hay cột tên đó thì viết {}",
+                    quote_name(word)
+                ))
+            } else {
+                Trouble::sql(format!("sai cú pháp gần {near}"))
+            }
+        } else {
+            Trouble::sql(format!("câu SQL không chạy được: {message}"))
+        };
         trouble.at = offset.map(|at| query.bound.original(at, query.typed));
         trouble
     }

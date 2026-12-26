@@ -219,7 +219,7 @@ fn mistakes_name_what_is_wrong_and_where() {
         ),
         (
             "SELECT load_extension('x')",
-            "dataset chỉ đọc được, câu này sẽ sửa dữ liệu",
+            "dataset không cho dùng hàm load_extension",
             None,
         ),
     ] {
@@ -782,6 +782,16 @@ fn a_column_left_of_the_first_heading_is_not_lost() {
         [["0", "An", "9"], ["1", "Bình", "7"]]
     );
     assert_eq!(bench.rows("SELECT \"cột_1\" FROM s")[1], ["1"]);
+}
+
+#[test]
+fn asking_about_the_database_itself_is_refused_in_plain_words() {
+    let mut bench = Bench::new();
+    bench.add("k", "k.csv", "a\n1\n");
+    let said = |sql: &str| bench.run(sql, &[]).unwrap_err().message;
+    let inside = "dataset chỉ hỏi được các nguồn của nó, không hỏi được thông tin của SQLite";
+    assert_eq!(said("SELECT * FROM pragma_database_list"), inside);
+    assert_eq!(said("SELECT * FROM k, pragma_table_info('k')"), inside);
 }
 
 #[test]
