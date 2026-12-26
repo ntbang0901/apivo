@@ -1,0 +1,144 @@
+import { CodeXml, Plus } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import type { Compose, CurlNote, RequestDoc } from '@/engine/api';
+import { call, errorMessage } from '@/engine/client';
+import { sentence, t } from '@/i18n';
+import { Button } from '@/ui/Button';
+import { Dialog } from '@/ui/Dialog';
+import { openDialog } from '@/ui/dialogs';
+import { Banner, EmptyState } from '@/ui/Notice';
+import { Select } from '@/ui/Select';
+import { attempt } from '../parts/items';
+import { describeNote, openCurl, titleFor } from '../request/curl';
+import styles from './CurlDialog.module.css';
+import { SnippetView } from './SnippetView';
+
+/** Đợi người dùng ngừng gõ. */
+const DELAY = 150;
+
+/** Dán lệnh cURL chép từ nơi khác, nhận mã của ngôn ngữ mình cần. */
+export async function openCurlConverter(text = ''): Promise<void> {
+  await openDialog((close) => <CurlDialog initial={text} close={close} />);
+}
+
+interface Parsed {
+  requests: RequestDoc[];
+  notes: CurlNote[];
+  problem: string | null;
+}
+
+const NOTHING: Parsed = { requests: [], notes: [], problem: null };
+
+/** Lệnh đang gõ dở mà sai thì giữ kết quả của lần đọc được trước, để mã bên cạnh không nháy. */
+function useParsed(text: string): Parsed {
+  const [parsed, setParsed] = useState(NOTHING);
+  useEffect(() => {
+    if (!text.trim()) return setParsed(NOTHING);
+    let stale = false;
+    const read = async () => {
+      try {
+        const found = await call('curl.parse', { text });
+        if (!stale) setParsed({ ...found, problem: null });
+      } catch (error) {
+        const problem = errorMessage(error);
+        if (!stale) setParsed((before) => ({ ...before, problem }));
+      }
+    };
+    const timer = setTimeout(read, DELAY);
+    return () => {
+      stale = true;
+      clearTimeout(timer);
+    };
+  }, [text]);
+  return parsed;
+}
+
+function CurlDialog({ initial, close }: { initial: string; close: () => void }) {
+  const [text, setText] = useState(initial);
+  const [chosen, choose] = useState(0);
+  const { requests, notes, problem } = useParsed(text);
+  const index = Math.min(chosen, requests.length - 1);
+  const doc = requests[index];
+  const request = useMemo((): Compose | null => {
+    if (!doc) return null;
+    // Lời nhắc về cookie app đang giữ là chuyện của app, không phải của lệnh này.
+    return { doc: { ...doc, settings: { ...doc.settings, useCookies: false } } };
+  }, [doc]);
+  const create = async () => {
+    // Chữ vừa gõ có thể mới hơn kết quả đang hiện.
+    const found = await attempt(t('Chưa đọc được lệnh cURL'), () => call('curl.parse', { text }));
+    if (!found) return;
+    close();
+    await openCurl(found.requests, found.notes, text);
+  };
+  return (
+    <Dialog
+      title={t('Đổi lệnh cURL sang mã')}
+      size="lg"
+      flush
+      onClose={close}
+      extra={
+        <Button
+          icon={Plus}
+          disabled={!requests.length || problem !== null}
+          onClick={() => void create()}
+        >
+          {titleFor(requests)}
+        </Button>
+      }
+    >
+      <div className={styles.converter}>
+        <div className={styles.columns}>
+          <div className={styles.source}>
+            <label className={styles.command}>
+              <span className={styles.label}>{t('Lệnh cURL')}</span>
+              <textarea
+                data-first-focus
+                className={styles.text}
+                value={text}
+                spellCheck={false}
+                autoComplete="off"
+                autoCorrect="off"
+                placeholder="curl https://api.example.com/users -H 'Accept: application/json'"
+                onChange={(event) => setText(event.target.value)}
+              />
+            </label>
+            {problem !== null ? (
+              <Banner kind="error">{sentence(problem)}</Banner>
+            ) : (
+              notes.length > 0 && (
+                <Banner kind="warn">
+                  {notes.map(describeNote).map((line) => (
+                    <p key={line}>{line}</p>
+                  ))}
+                </Banner>
+              )
+            )}
+          </div>
+          <div className={styles.result}>
+            {requests.length > 1 && (
+              <div className={styles.which}>
+                <Select
+                  label={t('Lệnh đang xem')}
+                  value={index}
+                  options={requests.map(({ method, url }, value) => ({
+                    value,
+                    label: `${value + 1}. ${method} ${url}`,
+                  }))}
+                  onChange={choose}
+                />
+              </div>
+            )}
+            {request ? (
+              <SnippetView request={request} literal />
+            ) : (
+              <EmptyState icon={CodeXml} title={t('Mã hiện ở đây')}>
+                {t('Dán lệnh cURL chép từ trình duyệt, tài liệu hay cửa sổ dòng lệnh.')}
+              </EmptyState>
+            )}
+          </div>
+        </div>
+      </div>
+    </Dialog>
+  );
+}

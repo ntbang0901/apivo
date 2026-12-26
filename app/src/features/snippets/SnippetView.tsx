@@ -15,13 +15,17 @@ import { useResolve, useStyles, useTarget, useTargets } from './state';
 import { TargetPicker } from './TargetPicker';
 import { useSnippet } from './useSnippet';
 
-/**
- * Chọn ngôn ngữ, cách viết, và code của một request bất kỳ. `request` phải giữ nguyên giữa các lần vẽ
- * khi nội dung không đổi.
- */
-export function SnippetView({ request }: { request: Compose | null }) {
+interface Props {
+  /** Phải giữ nguyên giữa các lần vẽ khi nội dung không đổi. */
+  request: Compose | null;
+  /** Request đọc từ một lệnh vừa dán: mọi giá trị viết ra đúng như trong lệnh, không có gì để giấu. */
+  literal?: boolean;
+}
+
+/** Chọn ngôn ngữ, cách viết, và code của một request bất kỳ. */
+export function SnippetView({ request, literal = false }: Props) {
   const { targets, problem: noTargets, retry: askTargets } = useTargets();
-  const [chosen, choose] = useTarget();
+  const [chosen, choose] = useTarget(literal);
   const [styleOf] = useStyles();
   const [resolve] = useResolve();
   // Cố ý không nhớ lại: mở request khác hay mở lại app là bí mật được giấu như cũ.
@@ -30,8 +34,8 @@ export function SnippetView({ request }: { request: Compose | null }) {
   const { shown, problem, retry, latest } = useSnippet(target ? request : null, {
     target: target?.id ?? chosen,
     options: styleOf[target?.id ?? chosen],
-    resolve,
-    secrets,
+    resolve: resolve && !literal,
+    secrets: secrets || literal,
   });
   if (!target) {
     if (noTargets !== null) return <Failed onRetry={askTargets}>{noTargets}</Failed>;
@@ -46,7 +50,7 @@ export function SnippetView({ request }: { request: Compose | null }) {
     <div className={styles.view}>
       <div className={styles.bar}>
         <TargetPicker targets={targets} value={target.id} onChange={choose} />
-        <StyleMenu target={target} secrets={secrets} onSecrets={setSecrets} />
+        <StyleMenu target={target} secrets={secrets} onSecrets={literal ? null : setSecrets} />
         <IconButton
           label={t('Sao chép mã')}
           icon={Copy}

@@ -104,6 +104,41 @@ test('chép lệnh cURL ngay từ cây, chưa cần mở request', async ({
   expect(copied[0]).toContain("--header 'X-Client: s1post'");
 });
 
+test('đổi lệnh cURL chép từ nơi khác sang mã, rồi mở lệnh đó thành request', async ({
+  openApp,
+  workspace,
+  server,
+}) => {
+  await fillSample(workspace, server.url);
+  const page = await openApp();
+  const line = `curl '${server.url}/echo?ten=an' -H 'Authorization: Bearer abc-123' -d 'x={{y}}'`;
+  await page.keyboard.press('Meta+k');
+  await expect(page.getByRole('combobox', { name: /Tìm request/ })).toBeFocused();
+  await page.keyboard.insertText(line);
+  const rows = page.getByRole('option');
+  await expect(rows.first()).toContainText('Tạo request từ lệnh cURL');
+  await rows.filter({ hasText: 'Đổi lệnh cURL sang mã' }).click();
+
+  const dialog = page.getByRole('dialog', { name: 'Đổi lệnh cURL sang mã' });
+  const command = dialog.getByRole('textbox', { name: 'Lệnh cURL' });
+  await expect(command).toHaveValue(line);
+  await expect(code(page)).toContainText('import requests');
+  await pickLanguage(page, 'JavaScript', 'fetch');
+  await expect(code(page)).toContainText('fetch(');
+  await expect(code(page)).toContainText('Bearer abc-123');
+  await expect(code(page)).toContainText('{{y}}');
+
+  await command.fill("curl 'https://a.test");
+  await expect(dialog.getByRole('alert')).toContainText('dấu nháy');
+  const make = dialog.getByRole('button', { name: 'Tạo request từ lệnh cURL' });
+  await expect(make).toBeDisabled();
+  await command.fill(line);
+  await expect(make).toBeEnabled();
+  await make.click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByRole('combobox', { name: 'Địa chỉ' })).toContainText('/echo');
+});
+
 test('ngôn ngữ nào của phần ruột cũng viết được mã và có màu', async ({
   openApp,
   workspace,

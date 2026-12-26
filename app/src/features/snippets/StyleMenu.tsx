@@ -12,7 +12,8 @@ import { useResolve, useStyles } from './state';
 interface Props {
   target: SnippetTarget;
   secrets: boolean;
-  onSecrets: (secrets: boolean) => void;
+  /** `null` khi mã luôn viết giá trị đúng như trong request, không có gì để chọn. */
+  onSecrets: ((secrets: boolean) => void) | null;
 }
 
 /** Cách viết mã: chọn giá trị nào được đưa vào, rồi tới cách trình bày của riêng đích này. */
@@ -31,19 +32,23 @@ export function StyleMenu({ target, secrets, onSecrets }: Props) {
       trigger={<IconButton label={t('Cách viết mã')} icon={SlidersHorizontal} />}
     >
       <div className={styles.options}>
-        <Switch
-          label={t('Thay biến bằng giá trị')}
-          hint={t('Tắt thì giữ nguyên mọi {{biến}}')}
-          checked={resolve}
-          onChange={setResolve}
-        />
-        <Switch
-          label={t('Kèm giá trị bí mật')}
-          hint={t('Tự tắt khi chuyển sang request khác')}
-          checked={secrets}
-          onChange={onSecrets}
-        />
-        <hr className={styles.line} />
+        {onSecrets && (
+          <>
+            <Switch
+              label={t('Thay biến bằng giá trị')}
+              hint={t('Tắt thì giữ nguyên mọi {{biến}}')}
+              checked={resolve}
+              onChange={setResolve}
+            />
+            <Switch
+              label={t('Kèm giá trị bí mật')}
+              hint={t('Tự tắt khi chuyển sang request khác')}
+              checked={secrets}
+              onChange={onSecrets}
+            />
+            <hr className={styles.line} />
+          </>
+        )}
         <OptionFields
           specs={target.options}
           texts={OPTION_TEXTS}

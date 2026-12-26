@@ -2,8 +2,7 @@ import { Plus, Terminal } from 'lucide-react';
 import { call, errorMessage } from '@/engine/client';
 import { t } from '@/i18n';
 import type { PaletteReader, TypedRow } from '@/shell/registry';
-import { importText } from '../import/open';
-import { isCurl, MOST_TABS, openCurl } from './curl';
+import { isCurl, isTooMany, openCurl, titleFor } from './curl';
 import { startRequest } from './start';
 import { readUrl } from './url';
 
@@ -56,15 +55,13 @@ async function readCurl(text: string): Promise<TypedRow | null> {
     const { requests, notes } = await call('curl.parse', { text });
     const [first] = requests;
     if (!first) return null;
-    const count = requests.length;
-    const detail = `${first.method} ${first.url}`;
-    if (count > MOST_TABS) {
-      const title = t('Nhập {count} request từ lệnh cURL', { count });
-      return { ...row, title, detail, action: t('Nhập'), run: () => importText(text) };
-    }
-    const title =
-      count > 1 ? t('Tạo {count} request từ lệnh cURL', { count }) : t('Tạo request từ lệnh cURL');
-    return { ...row, title, detail, run: () => openCurl(requests, notes) };
+    return {
+      ...row,
+      title: titleFor(requests),
+      detail: `${first.method} ${first.url}`,
+      action: isTooMany(requests) ? t('Nhập') : row.action,
+      run: () => openCurl(requests, notes, text),
+    };
   } catch (error) {
     return { ...row, title: t('Chưa đọc được lệnh cURL'), detail: errorMessage(error) };
   }

@@ -6,6 +6,8 @@ import { docOf } from '@/state/docs';
 import { recall } from '@/state/memory';
 import { activeItem } from '@/state/tabs';
 import { nodeOf } from '@/state/tree';
+import { isCurl } from '../request/curl';
+import { openCurlConverter } from './CurlDialog';
 import { copyAsCurl } from './copyCurl';
 import { english } from './english';
 import { SnippetsPanel } from './SnippetsPanel';
@@ -52,6 +54,30 @@ export const snippets: Feature = {
         const id = activeRequest();
         if (id) return copyAsCurl(id);
       },
+    },
+    {
+      id: 'snippets.convertCurl',
+      title: () => t('Đổi lệnh cURL sang mã…'),
+      icon: CodeXml,
+      menu: ['request', 230],
+      run: () => openCurlConverter(),
+    },
+  ],
+  paletteReaders: [
+    {
+      id: 'curlToCode',
+      order: 30,
+      // Trả lời cùng lúc với dòng tạo request, không thì dòng này hiện trước và nhận mất phím Enter.
+      read: async (text) =>
+        isCurl(text)
+          ? {
+              title: t('Đổi lệnh cURL sang mã'),
+              icon: CodeXml,
+              action: t('Mở'),
+              first: true,
+              run: () => openCurlConverter(text),
+            }
+          : null,
     },
   ],
   itemMenus: [

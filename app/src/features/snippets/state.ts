@@ -9,7 +9,13 @@ type Styles = Record<string, Record<string, JsonValue>>;
 const NO_STYLES: Styles = {};
 export const CURL = 'curl';
 
-export const useTarget = () => useMemory('snippet target', CURL, 'app');
+/** Đổi từ một lệnh cURL thì ngôn ngữ cần là ngôn ngữ khác, nên nhớ riêng. */
+export const useTarget = (fromCurl: boolean) =>
+  useMemory(
+    fromCurl ? 'curl target' : 'snippet target',
+    fromCurl ? 'python-requests' : CURL,
+    'app',
+  );
 export const useStyles = () => useMemory('snippet styles', NO_STYLES, 'app');
 export const useResolve = () => useMemory('snippet resolve', true, 'app');
 

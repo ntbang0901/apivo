@@ -1,0 +1,122 @@
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it } from 'vitest';
+import type { CurlNote, RequestDoc, SnippetTarget } from '@/engine/api';
+import { EngineError } from '@/engine/client';
+import { blankRequest } from '@/state/blank';
+import { useDocs } from '@/state/docs';
+import { fillMemory, recall } from '@/state/memory';
+import { DialogHost } from '@/ui/dialogs';
+import { type FakeEngine, fakeEngine } from '../../../tests/engine';
+import { fillWorld } from '../../../tests/world';
+import { openCurlConverter } from './CurlDialog';
+
+const target = (id: string, language: string, library: string): SnippetTarget => ({
+  id,
+  language,
+  library,
+  highlight: 'text',
+  options: [{ id: 'multiLine', type: 'toggle', default: true }],
+});
+
+let parsed: { requests: RequestDoc[]; notes: CurlNote[] };
+let engine: FakeEngine;
+
+beforeEach(() => {
+  parsed = { requests: [blankRequest({ method: 'POST', url: 'https://a.test/đơn' })], notes: [] };
+  fillWorld();
+  fillMemory({ app: {}, workspace: {} });
+  engine = fakeEngine({
+    'curl.parse': ({ text }) => {
+      if (text.includes('hỏng')) {
+        const message = 'dòng 1, cột 6: dấu nháy chưa đóng';
+        throw new EngineError({ code: 'refused', message, detail: null });
+      }
+      return parsed;
+    },
+    'snippet.targets': () => [
+      target('curl', 'Shell', 'cURL'),
+      target('python-requests', 'Python', 'Requests'),
+      target('go-http', 'Go', 'net/http'),
+    ],
+    'snippet.create': ({ target, request }) => ({
+      code: `${target} gọi ${request.doc.url}`,
+      notes: [],
+      blank: false,
+    }),
+  });
+  render(<DialogHost />);
+});
+
+const command = () => screen.findByRole('textbox', { name: 'Lệnh cURL' });
+const code = () => screen.getByRole('textbox', { name: 'Mã của request' });
+
+async function paste(text: string): Promise<void> {
+  await userEvent.click(await command());
+  await userEvent.paste(text);
+}
+
+describe('đổi lệnh cURL sang mã', () => {
+  it('dán là có mã, giá trị viết đúng như trong lệnh và không lấy gì từ workspace', async () => {
+    void openCurlConverter();
+    await waitFor(async () => expect(await command()).toHaveFocus());
+    expect(screen.getByText('Mã hiện ở đây')).toBeVisible();
+    await paste("curl https://a.test/đơn -H 'Authorization: Bearer abc'");
+    await waitFor(() => expect(code()).toHaveTextContent('python-requests gọi https://a.test/đơn'));
+    const sent = engine.paramsOf('snippet.create').at(-1);
+    expect(sent).toMatchObject({ resolve: false, secrets: true });
+    expect(Object.keys(sent?.request ?? {})).toEqual(['doc']);
+    expect(sent?.request.doc.settings.useCookies).toBe(false);
+
+    expect(screen.queryByText(/Mã này kèm giá trị bí mật/)).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Cách viết mã' }));
+    await screen.findByRole('switch', { name: 'Viết trên nhiều dòng' });
+    expect(screen.queryByRole('switch', { name: 'Kèm giá trị bí mật' })).toBeNull();
+    expect(screen.queryByRole('switch', { name: 'Thay biến bằng giá trị' })).toBeNull();
+  });
+
+  it('nhớ ngôn ngữ riêng, không đổi ngôn ngữ của khung Mã', async () => {
+    void openCurlConverter('curl a.test');
+    await waitFor(() => expect(code()).toHaveTextContent('python-requests'));
+    await userEvent.click(screen.getByRole('combobox', { name: 'Ngôn ngữ của mã' }));
+    await userEvent.click(await screen.findByRole('option', { name: 'net/http' }));
+    await waitFor(() => expect(code()).toHaveTextContent('go-http'));
+    expect(recall('curl target', '', 'app')).toBe('go-http');
+    expect(recall('snippet target', 'chưa đổi', 'app')).toBe('chưa đổi');
+  });
+
+  it('lệnh sai thì nói sai ở đâu, còn mã của lần đọc được trước vẫn để đó', async () => {
+    void openCurlConverter('curl a.test');
+    await waitFor(() => expect(code()).toHaveTextContent('gọi https://a.test/đơn'));
+    await userEvent.type(await command(), ' hỏng');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Dòng 1, cột 6: dấu nháy chưa đóng');
+    expect(code()).toHaveTextContent('gọi https://a.test/đơn');
+    expect(screen.getByRole('button', { name: 'Tạo request từ lệnh cURL' })).toBeDisabled();
+  });
+
+  it('nhiều lệnh thì chọn xem từng lệnh', async () => {
+    parsed.requests = ['một', 'hai'].map((name) => blankRequest({ url: `https://${name}.test` }));
+    void openCurlConverter('curl một.test; curl hai.test');
+    await waitFor(() => expect(code()).toHaveTextContent('gọi https://một.test'));
+    await userEvent.click(screen.getByRole('combobox', { name: 'Lệnh đang xem' }));
+    await userEvent.click(await screen.findByRole('option', { name: '2. GET https://hai.test' }));
+    await waitFor(() => expect(code()).toHaveTextContent('gọi https://hai.test'));
+  });
+
+  it('chỗ không chuyển được hiện ngay cạnh lệnh', async () => {
+    parsed.notes = [{ place: 'lệnh 2', text: 'bỏ qua cờ --proxy' }];
+    void openCurlConverter('curl a.test');
+    expect(await screen.findByRole('status')).toHaveTextContent('Lệnh 2: bỏ qua cờ --proxy');
+  });
+
+  it('tạo được request từ lệnh đang xem rồi đóng hộp', async () => {
+    void openCurlConverter('curl a.test');
+    const dialog = await screen.findByRole('dialog', { name: 'Đổi lệnh cURL sang mã' });
+    const make = within(dialog).getByRole('button', { name: 'Tạo request từ lệnh cURL' });
+    await waitFor(() => expect(make).toBeEnabled());
+    await userEvent.click(make);
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    const [made] = Object.values(useDocs.getState().docs);
+    expect(made?.doc).toMatchObject({ method: 'POST', url: 'https://a.test/đơn' });
+  });
+});

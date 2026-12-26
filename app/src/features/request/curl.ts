@@ -12,7 +12,7 @@ import { NO_AUTH } from '../parts/authKinds';
 import { fillEverything, isBlank } from './fill';
 import { parentForNew } from './start';
 
-export const MOST_TABS = 10;
+const MOST_TABS = 10;
 const MOST_NOTES = 5;
 /** Thời gian đọc, tính theo số chữ. */
 const MS_PER_LETTER = 60;
@@ -48,8 +48,27 @@ export async function pasteCurl(
   }
 }
 
-/** Mở các request đọc được từ lệnh curl thành tab mới, cạnh tab đang mở. */
-export async function openCurl(requests: RequestDoc[], notes: CurlNote[]): Promise<void> {
+/** Mở hết thành tab thì quá nhiều, nên phải đi qua hộp Nhập. */
+export const isTooMany = (requests: RequestDoc[]): boolean => requests.length > MOST_TABS;
+
+/** Tên của việc mở các request đọc được từ lệnh curl. */
+export function titleFor(requests: RequestDoc[]): string {
+  const count = requests.length;
+  if (isTooMany(requests)) return t('Nhập {count} request từ lệnh cURL', { count });
+  if (count > 1) return t('Tạo {count} request từ lệnh cURL', { count });
+  return t('Tạo request từ lệnh cURL');
+}
+
+/**
+ * Mở các request đọc được từ lệnh `text` thành tab mới, cạnh tab đang mở. Nhiều quá thì mời đưa vào
+ * một collection.
+ */
+export async function openCurl(
+  requests: RequestDoc[],
+  notes: CurlNote[],
+  text: string,
+): Promise<void> {
+  if (isTooMany(requests)) return importText(text);
   const before = activeItem();
   const parent = parentForNew();
   const { guarded, lines } = await guard(requests, notes, parent);
@@ -62,13 +81,14 @@ export async function openCurl(requests: RequestDoc[], notes: CurlNote[]): Promi
   );
 }
 
+export const describeNote = ({ place, text }: CurlNote): string =>
+  place ? `${sentence(place)}: ${text}` : sentence(text);
+
 /** Địa chỉ trong lệnh có thể của nơi khác, đừng gửi token của collection tới đó. */
 async function guard(requests: RequestDoc[], notes: CurlNote[], parent: string | null) {
   const levels = parent ? await call('item.lineage', { id: parent }) : [];
   const auth = inheritedAuth(levels);
-  const lines = notes.map(({ place, text }) =>
-    place ? `${sentence(place)}: ${text}` : sentence(text),
-  );
+  const lines = notes.map(describeNote);
   if (!auth || auth.value.type === NO_AUTH || requests.every((request) => request.auth)) {
     return { guarded: requests, lines };
   }

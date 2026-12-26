@@ -9,6 +9,13 @@ export const english: Dictionary = {
     'The request has no address yet, so there is no cURL command to copy',
   'Đã sao chép lệnh cURL': 'cURL command copied',
   'Chỉ request mới viết được thành cURL': 'Only requests can be written as cURL',
+  'Đổi lệnh cURL sang mã': 'Convert a cURL command to code',
+  'Đổi lệnh cURL sang mã…': 'Convert a cURL command to code…',
+  'Lệnh cURL': 'cURL command',
+  'Lệnh đang xem': 'Command shown',
+  'Mã hiện ở đây': 'The code shows up here',
+  'Dán lệnh cURL chép từ trình duyệt, tài liệu hay cửa sổ dòng lệnh.':
+    'Paste a cURL command copied from a browser, some docs or a terminal.',
   'Ngôn ngữ của mã': 'Code language',
   'Tìm ngôn ngữ hoặc thư viện': 'Find a language or library',
   'Không có ngôn ngữ này': 'No such language',
