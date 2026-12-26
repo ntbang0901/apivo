@@ -108,7 +108,7 @@ export function listenForShortcuts(): () => void {
     if (!command || (isDialogOpen() && !command.inDialogs)) return;
     event.preventDefault();
     event.stopPropagation();
-    command.run();
+    if (!(event.repeat && command.once)) command.run();
   };
   window.addEventListener('keydown', handle, { capture: true });
   return () => window.removeEventListener('keydown', handle, { capture: true });

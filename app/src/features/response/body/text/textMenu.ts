@@ -7,6 +7,7 @@ import { keepInVault } from '@/features/parts/keepInVault';
 import { responseRef } from '@/features/parts/responseRef';
 import { saveToVariable } from '@/features/parts/SaveValue';
 import { t } from '@/i18n';
+import { requestOf } from '@/state/send';
 import { nodeOf } from '@/state/tree';
 import { copyText } from '@/ui/copy';
 import type { MenuEntry } from '@/ui/Menu';
@@ -51,7 +52,7 @@ export function pointedAt(view: EditorView, at = view.state.selection.main.head)
 function valueMenu(id: string, body: Body, place: Place): MenuEntry[] {
   const { hasPaths, kind } = body.info;
   // Chỉ request đã nằm trong cây mới gọi tên được từ request khác.
-  const saved = kind === 'json' ? nodeOf(id) : undefined;
+  const saved = kind === 'json' ? nodeOf(requestOf(id)) : undefined;
   const withValue = (run: (value: Value) => unknown) => async () => {
     try {
       const value = await readValue(body.wanted.view, place);
@@ -103,7 +104,7 @@ function valueMenu(id: string, body: Body, place: Place): MenuEntry[] {
     {
       label: t('Lưu vào biến…'),
       onSelect: withValue(({ path, text }) =>
-        saveToVariable({ id, name: lastName(path ?? []), value: text }),
+        saveToVariable({ id: requestOf(id), name: lastName(path ?? []), value: text }),
       ),
     },
     {
@@ -139,7 +140,7 @@ export function textMenu(id: string, body: Body, isJson: boolean, pointed: Point
     },
     selection !== '' && {
       label: t('Lưu đoạn đang chọn vào biến…'),
-      onSelect: withName((name) => saveToVariable({ id, name, value: selection })),
+      onSelect: withName((name) => saveToVariable({ id: requestOf(id), name, value: selection })),
     },
     selection !== '' && {
       label: t('Cất đoạn đang chọn vào két…'),

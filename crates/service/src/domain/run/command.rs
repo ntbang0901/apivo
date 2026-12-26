@@ -1,0 +1,352 @@
+//! Dựng lệnh `s1post run` cho cùng những lựa chọn trên màn hình, để đưa vào CI.
+
+mod shell;
+
+use std::{
+    path::{Path, PathBuf},
+    sync::Arc,
+};
+
+use s1post_model::Collection;
+use s1post_runner::{Selection, places};
+use s1post_store::{
+    Doc, Picked, RunConfig, RunCookies, RunStop, StoreError, Tree, VariableDoc, Workspace,
+    collection_to_model,
+};
+use serde::{Deserialize, Serialize};
+use ts_rs::TS;
+
+use super::course::{Course, Leg};
+use crate::{ApiError, AppSettings, ctx::Ctx, settings::ProxyMode};
+use shell::Line;
+
+#[derive(Deserialize, TS)]
+#[ts(optional_fields)]
+pub(super) struct ShowCommand {
+    targets: Vec<String>,
+    config: RunConfig,
+    environment: Option<String>,
+    /// Ghi thêm báo cáo JUnit cho CI đọc.
+    #[serde(default)]
+    junit: bool,
+}
+
+/// Điều mà lệnh này làm khác với khi chạy trong app.
+#[derive(Debug, Serialize, TS)]
+#[serde(rename_all = "camelCase", tag = "kind")]
+pub(super) enum RunCommandGap {
+    /// Biến bí mật không nằm trong file. Lệnh lấy chúng từ biến môi trường của máy chạy.
+    Secrets {
+        variables: Vec<String>,
+    },
+    /// Biến đang có giá trị riêng trên máy này, dòng lệnh chỉ thấy giá trị trong file.
+    LocalValues {
+        variables: Vec<String>,
+    },
+    /// Chọn chạy cùng lúc theo folder thì chỉ có trong cách chạy đã lưu.
+    Together,
+    /// Mỗi collection một lệnh, nên biến không truyền sang collection sau.
+    Split,
+    /// Cookie đang có trong app không theo sang.
+    Cookies,
+    Proxy,
+    Certificates,
+    /// File dữ liệu nằm ngoài workspace, máy khác sẽ không có.
+    DataOutside,
+}
+
+#[derive(Debug, Serialize, TS)]
+pub(super) struct RunCommand {
+    /// Lệnh phải chạy từ thư mục này.
+    folder: String,
+    command: String,
+    gaps: Vec<RunCommandGap>,
+}
+
+/// Mọi thứ của lần chạy này nằm trong file của workspace.
+struct Found {
+    course: Course,
+    /// Thư mục của từng collection.
+    homes: Vec<PathBuf>,
+    environment: Option<PathBuf>,
+}
+
+impl Found {
+    fn read(files: &Workspace, params: &ShowCommand) -> Result<Self, StoreError> {
+        let environment = match &params.config.environment {
+            Some(own) => Some(own.as_str()).filter(|id| !id.is_empty()),
+            None => params.environment.as_deref(),
+        };
+        let course = Course::read(files, &params.targets, &params.config, environment)?;
+        let path = |id: &str| Ok::<_, StoreError>(files.get(id)?.path.clone());
+        let home = |leg: &Leg| path(&leg.tree.id).map(|file| file.with_file_name(""));
+        Ok(Self {
+            homes: course.legs.iter().map(home).collect::<Result<_, _>>()?,
+            environment: environment.map(path).transpose()?,
+            course,
+        })
+    }
+}
+
+pub(super) async fn show(ctx: Ctx, params: ShowCommand) -> Result<RunCommand, ApiError> {
+    let params = Arc::new(params);
+    let own = params.clone();
+    let found = ctx.files(move |files| Found::read(files, &own)).await?;
+    if found.course.legs.is_empty() {
+        return Err(ApiError::refused("không có request nào để chạy"));
+    }
+    ctx.blocking(move |ctx| build(ctx, &params, &found)).await
+}
+
+fn build(ctx: &Ctx, params: &ShowCommand, found: &Found) -> Result<RunCommand, ApiError> {
+    let ShowCommand {
+        targets, config, ..
+    } = params;
+    let legs = &found.course.legs;
+    let root = &ctx.space()?.root;
+    let place = |path: &Path| {
+        let path = path.strip_prefix(root).unwrap_or(path);
+        path.to_string_lossy().trim_end_matches('/').to_owned()
+    };
+    let settings = ctx.app.settings();
+    let mut gaps = vec![];
+    let secrets = variables(ctx, legs, &mut gaps)?;
+    let saved = saved(legs, params);
+    let as_is = config.order.is_empty() && config.skip.is_empty();
+    let whole = as_is && legs.iter().all(|leg| targets.contains(&leg.tree.id));
+    // Tên request chỉ có nghĩa trong một collection, nên chọn từng phần thì mỗi collection một lệnh.
+    let one_line = whole || saved.is_some() || legs.len() == 1;
+    let size = if one_line { legs.len() } else { 1 };
+    if !one_line {
+        gaps.push(RunCommandGap::Split);
+    }
+    let mut lines = vec![];
+    for (at, group) in legs.chunks(size).enumerate() {
+        let mut line = Line::new("s1post run");
+        let homes = &found.homes[at * size..][..group.len()];
+        homes.iter().for_each(|home| line.value(&place(home)));
+        match saved {
+            Some(name) => line.flag("--run", name),
+            None => {
+                if !whole {
+                    items(&mut line, &group[0], params);
+                }
+                choices(&mut line, config);
+            }
+        }
+        let environment = found.environment.as_ref();
+        if let Some(path) = environment.filter(|_| saved.is_none() || config.environment.is_none())
+        {
+            line.flag("-e", &place(path));
+        }
+        for (name, holder) in &secrets {
+            line.variable(name, holder);
+        }
+        network(&mut line, &settings);
+        if params.junit {
+            let number = if at > 0 {
+                format!("-{}", at + 1)
+            } else {
+                String::new()
+            };
+            line.flag("--report", &format!("junit=s1post-junit{number}.xml"));
+        }
+        lines.push(line.finish());
+    }
+    let beside = !config.together.is_empty() || !config.together_tags.is_empty();
+    let missing = [
+        (beside && saved.is_none(), RunCommandGap::Together),
+        (
+            Path::new(&config.data).is_absolute(),
+            RunCommandGap::DataOutside,
+        ),
+        (
+            config.cookies == RunCookies::Shared && !ctx.space()?.jar.all().is_empty(),
+            RunCommandGap::Cookies,
+        ),
+        (
+            settings.proxy.mode == ProxyMode::Custom,
+            RunCommandGap::Proxy,
+        ),
+        (
+            settings.certificates.iter().any(|one| one.enabled),
+            RunCommandGap::Certificates,
+        ),
+    ];
+    gaps.extend(
+        missing
+            .into_iter()
+            .filter_map(|(is_missing, gap)| is_missing.then_some(gap)),
+    );
+    Ok(RunCommand {
+        folder: root.to_string_lossy().into_owned(),
+        command: lines.join(" &&\n"),
+        gaps,
+    })
+}
+
+/// Biến bí mật đang dùng, kèm tên biến môi trường sẽ chứa giá trị của nó.
+fn variables(
+    ctx: &Ctx,
+    legs: &[Leg],
+    gaps: &mut Vec<RunCommandGap>,
+) -> Result<Vec<(String, String)>, ApiError> {
+    let mut secrets: Vec<(String, String)> = vec![];
+    let mut local = vec![];
+    for leg in legs {
+        let shared = leg.layers.environments.iter().chain([&leg.layers.globals]);
+        for layer in shared.chain(&leg.layers.collection) {
+            let own = ctx.db().local_values(&ctx.space()?.id, &layer.id)?;
+            let differs = |variable: &&VariableDoc| {
+                let own = own.get(&variable.name).and_then(Option::as_ref);
+                own.is_some() && own != variable.value.as_ref()
+            };
+            for variable in layer.variables.iter().filter(|variable| variable.enabled) {
+                let name = &variable.name;
+                if variable.secret && !secrets.iter().any(|(known, _)| known == name) {
+                    secrets.push((name.clone(), shell::holder(name, &secrets)));
+                } else if !variable.secret && differs(&variable) && !local.contains(name) {
+                    local.push(name.clone());
+                }
+            }
+        }
+    }
+    if !secrets.is_empty() {
+        gaps.push(RunCommandGap::Secrets {
+            variables: secrets.iter().map(|(_, holder)| holder.clone()).collect(),
+        });
+    }
+    if !local.is_empty() {
+        gaps.push(RunCommandGap::LocalValues { variables: local });
+    }
+    Ok(secrets)
+}
+
+/// Tên cách chạy đã lưu mà màn hình đang giữ nguyên.
+fn saved<'a>(legs: &'a [Leg], params: &ShowCommand) -> Option<&'a str> {
+    let [leg] = legs else {
+        return None;
+    };
+    let Doc::Collection(doc) = leg.tree.doc.as_ref() else {
+        return None;
+    };
+    let own = doc.runs.iter().find(|run| {
+        let whole = [leg.tree.id.clone()];
+        let items = if run.items.is_empty() {
+            &whole[..]
+        } else {
+            &run.items
+        };
+        let same = RunConfig {
+            items: run.items.clone(),
+            ..params.config.clone()
+        };
+        !run.name.is_empty() && **run == same && items == params.targets
+    });
+    own.map(|run| run.name.as_str())
+}
+
+fn items(line: &mut Line, leg: &Leg, params: &ShowCommand) {
+    let collection = collection_to_model(&leg.tree);
+    let RunConfig { order, skip, .. } = &params.config;
+    if order.is_empty() && skip.is_empty() {
+        for id in params.targets.iter().filter(|id| **id != leg.tree.id) {
+            if let Some(path) = path_to(&leg.tree, id) {
+                line.flag("--folder", &named(&collection, id, &path));
+            }
+        }
+        return;
+    }
+    for Picked { id, name, path, .. } in &leg.picks {
+        let path = [&path[1..], std::slice::from_ref(name)].concat().join("/");
+        line.flag("-i", &named(&collection, id, &path));
+    }
+}
+
+/// Đường dẫn của một folder hay request, chưa kể tên collection.
+fn path_to(tree: &Tree, id: &str) -> Option<String> {
+    tree.children.iter().find_map(|child| {
+        let name = child.doc.name();
+        if child.id == id {
+            return Some(name.to_owned());
+        }
+        path_to(child, id).map(|inside| format!("{name}/{inside}"))
+    })
+}
+
+/// Đường dẫn dễ đọc hơn ID, nhưng chỉ dùng khi nó chỉ đúng một chỗ.
+fn named(collection: &Collection, id: &str, path: &str) -> String {
+    let at = |key: &str| places(collection, &Selection::InOrder(vec![key.to_owned()])).ok();
+    match at(path) == at(id) && !path.starts_with('-') {
+        true => path.to_owned(),
+        false => id.to_owned(),
+    }
+}
+
+fn choices(line: &mut Line, config: &RunConfig) {
+    let millis = |value: u32| match value % 1000 {
+        0 => format!("{}s", value / 1000),
+        _ => format!("{value}ms"),
+    };
+    config.tags.iter().for_each(|tag| line.flag("--tag", tag));
+    config
+        .skip_tags
+        .iter()
+        .for_each(|tag| line.flag("--skip-tag", tag));
+    if !config.data.is_empty() {
+        line.flag("-d", &config.data);
+    }
+    if let Some(count) = config.iterations {
+        line.flag("-n", &count.to_string());
+    }
+    if config.delay_ms > 0 {
+        line.flag("--delay-request", &millis(config.delay_ms));
+    }
+    if config.timeout_ms > 0 {
+        line.flag("--timeout", &millis(config.timeout_ms));
+    }
+    match config.stop {
+        RunStop::Never => {}
+        RunStop::OnFailure => line.flag("--bail", "failure"),
+        RunStop::OnError => line.flag("--bail", "folder"),
+    }
+    if config.retry_times > 0 {
+        line.flag("--retry", &config.retry_times.to_string());
+        line.flag("--retry-delay", &millis(config.retry_wait_ms));
+        if config.retry_on_error_status {
+            line.switch("--retry-on-error-status");
+        }
+    }
+    if config.threads > 1 {
+        line.flag("--threads", &config.threads.to_string());
+        if config.threads_share_cookies {
+            line.switch("--share-cookies");
+        }
+    }
+}
+
+/// Những cài đặt chung của app làm đổi cách gửi mà file của workspace không ghi lại.
+fn network(line: &mut Line, settings: &AppSettings) {
+    let send = &settings.send;
+    if send.verify_tls == Some(false) {
+        line.switch("-k");
+    }
+    if send.follow_redirects == Some(false) {
+        line.switch("--ignore-redirects");
+    }
+    if settings.proxy.mode == ProxyMode::Off {
+        line.switch("--no-proxy");
+    }
+    if send.use_cookies == Some(false) {
+        line.switch("--no-cookies");
+    }
+    if let Some(limit) = send.timeout_ms.filter(|limit| *limit > 0) {
+        line.flag("--timeout-request", &format!("{limit}ms"));
+    }
+    if settings.script_timeout_ms > 0 {
+        line.flag(
+            "--timeout-script",
+            &format!("{}ms", settings.script_timeout_ms),
+        );
+    }
+}

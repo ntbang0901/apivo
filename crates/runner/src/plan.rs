@@ -91,9 +91,10 @@ impl Plan {
     }
 }
 
-/// Số request sẽ chạy trong mỗi vòng. Dùng để báo tên gõ sai trước khi gửi gì.
-pub fn count_requests(collection: &Collection, selection: &Selection) -> Result<usize, PlanError> {
-    select(&Plan::new(collection), selection).map(|(order, _)| order.len())
+/// Vị trí trong [`items`] của những request sẽ chạy trong mỗi vòng. Dùng để báo tên gõ sai trước khi
+/// gửi gì.
+pub fn places(collection: &Collection, selection: &Selection) -> Result<Vec<usize>, PlanError> {
+    select(&Plan::new(collection), selection).map(|(order, _)| order)
 }
 
 /// Mọi request theo thứ tự hiện trong cây.
@@ -244,6 +245,12 @@ pub(crate) fn select(
         return Err(PlanError::Empty);
     }
     Ok((chosen, notes))
+}
+
+/// Mọi request nằm trong những chỗ này. Tên không có thì bỏ qua.
+pub(crate) fn chosen(plan: &Plan, keys: &[String]) -> HashSet<usize> {
+    let found = keys.iter().filter_map(|key| find(plan, key));
+    found.flat_map(|(target, _)| target.steps.clone()).collect()
 }
 
 /// ID thắng tên, tên thắng đường dẫn. Cùng loại thì lấy chỗ đầu tiên, giống Newman. Trả về kèm số

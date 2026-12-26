@@ -12,6 +12,7 @@ import { jump } from './jump';
 import { oauth } from './oauth';
 import { english } from './parts/english';
 import { request } from './request';
+import { runner } from './runner';
 import { search } from './search';
 import { settings } from './settings';
 import { snippets } from './snippets';
@@ -35,6 +36,7 @@ export const FEATURES: Feature[] = [
   environments,
   variables,
   history,
+  runner,
   search,
   cookies,
   oauth,

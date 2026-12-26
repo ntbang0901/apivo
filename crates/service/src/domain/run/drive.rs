@@ -1,0 +1,209 @@
+//! Chạy lần lượt từng collection của một lần chạy, rồi ghi tổng kết.
+
+use std::{
+    collections::HashMap,
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicU32, Ordering},
+        mpsc::sync_channel,
+    },
+    time::{Duration, Instant},
+};
+
+use s1post_core::Scopes;
+use s1post_model::Collection;
+use s1post_runner::{RunEnd, RunOptions, Runner};
+use s1post_store::{RunConfig, RunCookies};
+use tokio::sync::Notify;
+
+use super::{
+    course::Leg,
+    live::{IDLE, Live, Message, Scene},
+    past,
+    result::{RunCounts, RunState},
+    tally::RunSummary,
+    writer::{Batch, Totals, Writer},
+};
+use crate::{
+    ApiError, AppEvent,
+    ctx::Ctx,
+    domain::{
+        history::hide::Hider,
+        request::{keep_variables, plan::redactor, report::millis},
+    },
+};
+
+/// Số request đã xong mà chưa ghi. Đầy thì engine chờ.
+const WAITING: usize = 16;
+
+/// Phần chạy trong một collection.
+pub(super) struct Stage {
+    pub leg: Leg,
+    pub collection: Collection,
+    pub places: HashMap<usize, u32>,
+    pub options: RunOptions,
+}
+
+pub(super) struct Drive {
+    pub ctx: Ctx,
+    pub run: i64,
+    pub runner: Runner,
+    pub stages: Vec<Stage>,
+    pub config: RunConfig,
+    pub counts: RunCounts,
+    pub limit: Option<Duration>,
+    pub stop: Arc<Notify>,
+}
+
+impl Drive {
+    pub async fn go(mut self) {
+        let started = Instant::now();
+        let now = Arc::new(AtomicU32::new(IDLE));
+        let (out, inbox) = sync_channel(WAITING);
+        let writer = Writer {
+            ctx: self.ctx.clone(),
+            run: self.run,
+            inbox,
+            now: now.clone(),
+            started,
+            bodies: self.config.bodies,
+            limits: self.ctx.app.settings().history.clone(),
+            batch: Batch::default(),
+            totals: Totals {
+                counts: self.counts,
+                ..Totals::default()
+            },
+        };
+        let writing = tokio::task::spawn_blocking(move || writer.work());
+        let mut end = Ok(RunState::Completed);
+        for stage in std::mem::take(&mut self.stages) {
+            let left = self.limit.map(|limit| {
+                // Hết giờ rồi thì vẫn đưa vào một chút, vì số 0 nghĩa là không giới hạn.
+                let left = limit.saturating_sub(started.elapsed());
+                left.max(Duration::from_nanos(1))
+            });
+            end = self.stage(stage, left, &now, &out).await;
+            if !matches!(end, Ok(RunState::Completed)) {
+                break;
+            }
+        }
+        let elapsed = millis(started.elapsed());
+        now.store(IDLE, Ordering::Relaxed);
+        // Hàng đợi có thể đang đầy, nên không chờ nó ngay trên luồng của tokio.
+        let _ = tokio::task::spawn_blocking(move || out.send(Message::End)).await;
+        let totals = writing.await.map_err(ApiError::from);
+        self.finish(end, totals, elapsed).await;
+    }
+
+    async fn stage(
+        &self,
+        stage: Stage,
+        left: Option<Duration>,
+        now: &Arc<AtomicU32>,
+        out: &std::sync::mpsc::SyncSender<Message>,
+    ) -> Result<RunState, ApiError> {
+        let Stage {
+            leg,
+            mut collection,
+            places,
+            mut options,
+        } = stage;
+        let ctx = &self.ctx;
+        let variables = match &leg.layers.collection {
+            Some(layer) => ctx.stack(std::slice::from_ref(layer))?,
+            None => Default::default(),
+        };
+        collection.variables = variables.values.clone();
+        // Đọc ngay trước khi chạy, để thấy những gì collection chạy trước vừa đổi.
+        let before = Scopes {
+            environment: ctx.stack(&leg.layers.environments)?,
+            globals: ctx.stack(std::slice::from_ref(&leg.layers.globals))?,
+            collection: variables,
+            ..Scopes::default()
+        };
+        options.environment = before.environment.clone();
+        options.globals = before.globals.clone();
+        options.limits.total = left;
+        let mut known = redactor(&collection, &before);
+        for row in &options.data {
+            known.learn(&Scopes {
+                data: row.clone(),
+                ..Scopes::default()
+            });
+        }
+        let hider = Hider::whole(&collection, leg.docs(), known);
+        let live = Arc::new(Live {
+            scene: Arc::new(Scene::new(collection.clone(), hider)),
+            places,
+            now: now.clone(),
+            out: out.clone(),
+            traces: Mutex::default(),
+            last: Mutex::default(),
+            keeps_last: self.config.keep_variables && self.config.threads <= 1,
+        });
+        let (state, after) = tokio::select! {
+            outcome = self.runner.run(&collection, options, live.clone()) => {
+                let outcome = outcome?;
+                (state(outcome.end), Some(outcome.scopes))
+            }
+            () = self.stop.notified() => (RunState::Stopped, live.take_last()),
+        };
+        if let Some(after) = after.filter(|_| self.config.keep_variables) {
+            keep_variables(ctx, &before, &after)?;
+        }
+        if self.config.cookies == RunCookies::Shared {
+            ctx.space()?.save_cookies(&ctx.app)?;
+        }
+        Ok(state)
+    }
+
+    async fn finish(
+        self,
+        end: Result<RunState, ApiError>,
+        totals: Result<Totals, ApiError>,
+        elapsed: f64,
+    ) {
+        let Self { ctx, run, .. } = self;
+        let (state, stopped_by) = match end {
+            Ok(state) => (state, None),
+            Err(error) => (RunState::Interrupted, Some(error.message)),
+        };
+        let done = ctx
+            .blocking(move |ctx| {
+                let totals = totals.unwrap_or_else(|error| Totals {
+                    error: Some(error.message),
+                    ..Totals::default()
+                });
+                let summary = RunSummary {
+                    bodies_dropped: totals.dropped,
+                    write_error: totals.error,
+                    stopped_by,
+                    ..totals.tally.summary()
+                };
+                let counts = serde_json::to_value(totals.counts)?;
+                let summary = serde_json::to_value(summary)?;
+                let db = ctx.db();
+                db.finish_run(run, state.name(), elapsed, &counts, &summary)?;
+                let entry = past::entry(ctx, run)?;
+                db.trim_runs(&ctx.space()?.id, ctx.app.settings().runs.keep.max(1))?;
+                Ok(entry)
+            })
+            .await;
+        if let Some(space) = &ctx.space {
+            ctx.app.finish_run(run, &space.id);
+        }
+        match done {
+            Ok(entry) => ctx.emit(AppEvent::RunEnded { entry }),
+            // Không ghi được phần kết thì giao diện phải hỏi lại từ đầu.
+            Err(_) => ctx.emit(AppEvent::RunsChanged),
+        }
+    }
+}
+
+fn state(end: RunEnd) -> RunState {
+    match end {
+        RunEnd::Completed => RunState::Completed,
+        RunEnd::StoppedOnFailure => RunState::StoppedOnFailure,
+        RunEnd::TimedOut => RunState::TimedOut,
+    }
+}

@@ -1,0 +1,279 @@
+//! Đọc thẳng collection và environment từ thư mục workspace của app.
+
+use std::{collections::HashSet, path::Path, time::Duration};
+
+use anyhow::{Context, Result, bail};
+use s1post_core::Scope;
+use s1post_model::Collection;
+use s1post_runner::{Selection, items, places};
+use s1post_store::{
+    Doc, Entry, GLOBALS, RunConfig, RunStop, Tree, Workspace, collection_to_model, picks,
+    scope_from_environment,
+};
+
+use crate::{
+    args::{Bail, RunArgs},
+    load,
+};
+
+/// Một collection cùng phần của nó sẽ chạy.
+pub struct Course {
+    pub collection: Collection,
+    pub selection: Selection,
+    /// ID của những request chạy được cùng lúc với request đứng cạnh.
+    pub together: Vec<String>,
+}
+
+/// Tìm các collection nằm trong workspace, và điền vào `args` những gì cách chạy đã lưu chọn sẵn mà
+/// người dùng không gõ. Đường dẫn nào không thuộc workspace thì để trống chỗ của nó.
+pub fn prepare(args: &mut RunArgs) -> Result<Vec<Option<Course>>> {
+    let mut found = vec![];
+    for path in &args.collections {
+        found.push(open(path, args.run.as_deref())?);
+    }
+    let picky = args.run.is_some() || !args.tag.is_empty() || !args.skip_tag.is_empty();
+    if picky && let Some(at) = found.iter().position(Option::is_none) {
+        bail!(
+            "{}: --run, --tag và --skip-tag chỉ dùng được với collection nằm trong workspace của s1post",
+            args.collections[at].display()
+        );
+    }
+    let mut config = RunConfig::default();
+    if let Some(name) = &args.run {
+        let [Some((space, tree))] = &found[..] else {
+            bail!("--run chỉ dùng được khi chạy một collection");
+        };
+        config = saved(tree, name)?;
+        fill(args, &config, space)?;
+    }
+    for (space, _) in found.iter().flatten() {
+        args.network
+            .working_dir
+            .get_or_insert_with(|| space.root().to_owned());
+        let globals = space.get(GLOBALS).ok().map(|entry| &entry.path);
+        if args.variables.globals.is_none() {
+            args.variables.globals = globals.filter(|path| path.is_file()).cloned();
+        }
+    }
+    if !args.tag.is_empty() || !args.skip_tag.is_empty() {
+        config.tags = args.tag.clone();
+        config.skip_tags = args.skip_tag.clone();
+    }
+    let course = |chosen: Option<(Workspace, Tree)>| match chosen {
+        Some((_, tree)) => course(args, &tree, &config).map(Some),
+        None => Ok(None),
+    };
+    found.into_iter().map(course).collect()
+}
+
+/// `path` là thư mục của collection, file mô tả của nó, hoặc chính workspace.
+fn open(path: &Path, run: Option<&str>) -> Result<Option<(Workspace, Tree)>> {
+    let place = path.canonicalize().unwrap_or_else(|_| path.to_owned());
+    let is_yaml = is_yaml(&place);
+    if !place.is_dir() && !is_yaml {
+        return Ok(None);
+    }
+    let Some(root) = root_of(&place) else {
+        bail!(
+            "{}: không phải collection hay workspace của s1post",
+            path.display()
+        );
+    };
+    let space = Workspace::open(root).with_context(|| path.display().to_string())?;
+    let entries = space
+        .collections()
+        .iter()
+        .filter_map(|id| space.get(id).ok());
+    let mut entries: Vec<&Entry> = entries.collect();
+    if place != root {
+        entries.retain(|entry| entry.path == place || entry.path.parent() == Some(&place));
+    } else if let Some(name) = run {
+        entries.retain(|entry| runs(&entry.doc).iter().any(|run| run.name == name));
+    }
+    let id = match &entries[..] {
+        [one] => match &one.problem {
+            Some(problem) => bail!("{}: {}", one.path.display(), problem.message),
+            None => one.id.clone(),
+        },
+        [] => bail!(
+            "{}: không phải collection của workspace này",
+            path.display()
+        ),
+        many => {
+            let folders = many.iter().filter_map(|entry| entry.path.parent());
+            let names: Vec<_> = folders
+                .filter_map(|dir| dir.strip_prefix(root).ok())
+                .map(|dir| dir.display().to_string())
+                .collect();
+            bail!(
+                "có nhiều collection, hãy ghi rõ một cái: {}",
+                names.join(", ")
+            );
+        }
+    };
+    let tree = space.tree(&id)?;
+    Ok(Some((space, tree)))
+}
+
+fn root_of(place: &Path) -> Option<&Path> {
+    place.ancestors().find(|dir| Workspace::is_workspace(dir))
+}
+
+fn is_yaml(path: &Path) -> bool {
+    path.extension()
+        .is_some_and(|end| end == "yaml" || end == "yml")
+}
+
+fn runs(doc: &Doc) -> &[RunConfig] {
+    match doc {
+        Doc::Collection(doc) => &doc.runs,
+        _ => &[],
+    }
+}
+
+fn saved(tree: &Tree, name: &str) -> Result<RunConfig> {
+    let all = runs(&tree.doc);
+    if let Some(config) = all.iter().find(|run| run.name == name) {
+        return Ok(config.clone());
+    }
+    let names: Vec<_> = all.iter().map(|run| format!("\"{}\"", run.name)).collect();
+    match names.is_empty() {
+        true => bail!("collection \"{}\" chưa lưu cách chạy nào", tree.doc.name()),
+        false => bail!("không có cách chạy \"{name}\", chỉ có {}", names.join(", ")),
+    }
+}
+
+/// Cờ người dùng gõ luôn thắng cách chạy đã lưu.
+fn fill(args: &mut RunArgs, config: &RunConfig, space: &Workspace) -> Result<()> {
+    let millis = |value: u32| Duration::from_millis(value.into());
+    if args.variables.environment.is_empty()
+        && let Some(id) = config.environment.as_ref().filter(|id| !id.is_empty())
+    {
+        let entry = space
+            .get(id)
+            .context("cách chạy này dùng một environment không còn nữa")?;
+        args.variables.environment.push(entry.path.clone());
+    }
+    if args.iteration_data.is_none() && !config.data.is_empty() {
+        args.iteration_data = Some(space.root().join(&config.data));
+    }
+    args.iteration_count = args.iteration_count.or(config.iterations);
+    args.threads = args.threads.or(Some(config.threads.max(1)));
+    args.share_cookies |= config.threads_share_cookies;
+    if args.delay_request.is_zero() {
+        args.delay_request = millis(config.delay_ms);
+    }
+    if config.timeout_ms > 0 {
+        args.timeout.get_or_insert(millis(config.timeout_ms));
+    }
+    if args.bail.is_empty() {
+        args.bail.extend(match config.stop {
+            RunStop::Never => None,
+            RunStop::OnFailure => Some(Bail::Failure),
+            RunStop::OnError => Some(Bail::Folder),
+        });
+    }
+    if args.network.retry == 0 {
+        args.network.retry = config.retry_times;
+        args.network.retry_delay = millis(config.retry_wait_ms);
+    }
+    args.retry_on_error_status |= config.retry_on_error_status;
+    Ok(())
+}
+
+fn course(args: &RunArgs, tree: &Tree, config: &RunConfig) -> Result<Course> {
+    let collection = collection_to_model(tree);
+    let named = |names: &[String], selection: Selection| -> Result<Vec<String>> {
+        if names.is_empty() {
+            return Ok(vec![]);
+        }
+        let places = places(&collection, &selection)?;
+        let all = items(&collection);
+        let ids = places.iter().filter_map(|&place| all[place].id.clone());
+        Ok(ids.collect())
+    };
+    let folders = named(&args.folder, Selection::Only(args.folder.clone()))?;
+    let typed = named(&args.item, Selection::InOrder(args.item.clone()))?;
+    let mut wanted: HashSet<&str> = folders.iter().chain(&typed).map(String::as_str).collect();
+    if wanted.is_empty() {
+        wanted.extend(config.items.iter().map(String::as_str));
+    }
+    if wanted.is_empty() {
+        wanted.insert(&tree.id);
+    }
+    let picked = picks(tree, &wanted, config);
+    if picked.is_empty() && !(config.tags.is_empty() && config.skip_tags.is_empty()) {
+        bail!("không có request nào mang nhãn đã chọn");
+    }
+    let together = picked.iter().filter(|pick| pick.beside);
+    let together = together.map(|pick| pick.id.clone()).collect();
+    let mut ids: Vec<String> = picked.into_iter().map(|pick| pick.id).collect();
+    if !typed.is_empty() {
+        // Thứ tự người dùng gõ thắng, và một request ghi hai lần thì chạy hai lần.
+        ids = typed.into_iter().filter(|id| ids.contains(id)).collect();
+    }
+    Ok(Course {
+        collection,
+        selection: Selection::InOrder(ids),
+        together,
+    })
+}
+
+/// Biến của một environment hay của `globals.yaml`, gồm cả biến lấy từ environment khác. `None` là
+/// file này không phải của app.
+pub fn scope(path: &Path) -> Result<Option<Scope>> {
+    if !is_yaml(path) || !path.is_file() {
+        return Ok(None);
+    }
+    let place = path.canonicalize()?;
+    let missing = || format!("{}: không phải environment của workspace", path.display());
+    let root = root_of(&place).with_context(missing)?;
+    let space = Workspace::open(root).with_context(|| path.display().to_string())?;
+    let ids = space.environments().iter().map(String::as_str);
+    let own = ids
+        .chain([GLOBALS])
+        .filter_map(|id| space.get(id).ok())
+        .find(|entry| entry.path == place)
+        .with_context(missing)?;
+    if let Some(problem) = &own.problem {
+        bail!("{}: {}", path.display(), problem.message);
+    }
+    let mut chain: Vec<&Entry> = vec![];
+    let mut next = Some(own);
+    while let Some(entry) = next {
+        // Hai environment lấy biến của nhau thì dừng ở vòng đầu.
+        if chain.iter().any(|known| known.id == entry.id) {
+            break;
+        }
+        chain.push(entry);
+        next = match entry.doc.as_ref() {
+            Doc::Environment(doc) => doc.extends.as_ref().and_then(|id| space.get(id).ok()),
+            _ => None,
+        };
+    }
+    let scopes = chain
+        .into_iter()
+        .rev()
+        .filter_map(|entry| match entry.doc.as_ref() {
+            Doc::Environment(doc) => Some(scope_from_environment(Some(&entry.id), doc)),
+            _ => None,
+        });
+    Ok(Some(load::merge(scopes)))
+}
+
+/// Tên những biến bí mật mà file chỉ nhắc tên, vì giá trị không bao giờ nằm trong file.
+pub fn blank_secrets<'a>(scopes: impl IntoIterator<Item = &'a Scope>) -> Vec<String> {
+    let scopes: Vec<&Scope> = scopes.into_iter().collect();
+    let has_value = |name: &str| {
+        let mut values = scopes.iter().filter_map(|scope| scope.get(name));
+        values.any(|value| value.as_str() != Some(""))
+    };
+    let mut names: Vec<String> = vec![];
+    for variable in scopes.iter().flat_map(|scope| &scope.values) {
+        let is_secret = variable.kind.as_deref() == Some("secret") && !variable.disabled;
+        if is_secret && !has_value(&variable.key) && !names.contains(&variable.key) {
+            names.push(variable.key.clone());
+        }
+    }
+    names
+}

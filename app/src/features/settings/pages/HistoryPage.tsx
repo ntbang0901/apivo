@@ -29,10 +29,12 @@ function useUsage(): HistoryUsage | null {
 
 export function HistoryPage() {
   const history = useSettings((settings) => settings.history);
+  const runs = useSettings((settings) => settings.runs);
   const usage = useUsage();
   const change = (some: Partial<HistorySettings>) =>
     changeSettings({ history: { ...useSettings.getState().history, ...some } });
   const keep = useTypedNumber(history.keep, (keep) => change({ keep }));
+  const keepRuns = useTypedNumber(runs.keep, (keep) => changeSettings({ runs: { keep } }));
   return (
     <>
       <Group>
@@ -68,6 +70,20 @@ export function HistoryPage() {
             min={1}
             placeholder={String(history.keep)}
             {...keep}
+          />
+        </Line>
+      </Group>
+      <Group title={t('Chạy collection')}>
+        <Line
+          of="runs.keep"
+          hint={t('Cũ hơn thì tự xóa. Body của response theo hai mục về body ở trên.')}
+        >
+          <NumberField
+            label={titleOf('runs.keep')}
+            showLabel={false}
+            min={1}
+            placeholder={String(runs.keep)}
+            {...keepRuns}
           />
         </Line>
       </Group>

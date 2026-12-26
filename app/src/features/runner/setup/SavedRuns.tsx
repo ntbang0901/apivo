@@ -1,0 +1,145 @@
+import { Bookmark, FilePlus2, PencilLine, RotateCcw, Save, Trash2 } from 'lucide-react';
+import { useEffect } from 'react';
+import type { RunConfig } from '@/engine/api';
+import { attempt } from '@/features/parts/items';
+import { undoable } from '@/features/parts/undo';
+import { t } from '@/i18n';
+import { amendItem, openDoc, useDoc } from '@/state/docs';
+import { equal } from '@/state/equal';
+import { nodeOf, pathTo } from '@/state/tree';
+import { Button } from '@/ui/Button';
+import { ask } from '@/ui/dialogs';
+import { Menu, type MenuEntry } from '@/ui/Menu';
+import { toast } from '@/ui/toast';
+import { blankConfig } from '../config';
+import { changeTab, type RunState, useRunTab } from '../tab';
+
+/** Collection chứa mọi thứ được chọn. `null` khi chúng nằm ở nhiều collection. */
+function homeOf(targets: string[]): string | null {
+  const roots = new Set(targets.flatMap((id) => pathTo(id)[0]?.id ?? []));
+  const [only] = roots;
+  return roots.size === 1 && nodeOf(only)?.kind === 'collection' ? (only ?? null) : null;
+}
+
+const change = (home: string, work: (runs: RunConfig[]) => RunConfig[]) =>
+  attempt(t('Chưa lưu được cách chạy'), async () => {
+    await amendItem<'collection'>(home, (doc) => ({ ...doc, runs: work(doc.runs) }));
+    return true;
+  });
+
+/** Cấu hình ở dạng cất vào collection: có cả những gì được chọn để chạy. */
+const kept = ({ targets, config }: RunState, home: string, name: string): RunConfig => ({
+  ...config,
+  name,
+  items: targets.length === 1 && targets[0] === home ? [] : targets,
+});
+
+/** Các cách chạy đã đặt tên của collection. Cả đội và dòng lệnh dùng lại được. */
+export function SavedRuns({ tab }: { tab: string }) {
+  const state = useRunTab(tab);
+  const home = homeOf(state.targets);
+  return home ? <Choices key={home} tab={tab} home={home} state={state} /> : null;
+}
+
+function Choices({ tab, home, state }: { tab: string; home: string; state: RunState }) {
+  const { config } = state;
+  useEffect(() => void openDoc(home), [home]);
+  const runs = useDoc<'collection'>(home)?.runs ?? [];
+  const own = runs.find(({ name }) => name === config.name);
+  const isChanged = own !== undefined && !equal(own, kept(state, home, own.name));
+  const use = (run: RunConfig) =>
+    changeTab(tab, { config: run, targets: run.items.length ? run.items : [home] });
+  const named = (name: string) => changeTab(tab, { config: { ...state.config, name } });
+
+  const saveNew = async () => {
+    const name = await ask({
+      title: t('Lưu cách chạy'),
+      label: t('Tên'),
+      placeholder: t('Ví dụ: Kiểm tra nhanh'),
+      submitLabel: t('Lưu'),
+      check: (name) =>
+        runs.some((run) => run.name === name.trim()) ? t('Tên này đã có rồi') : null,
+    });
+    if (!name) return;
+    if (!(await change(home, (list) => [...list, kept(state, home, name)]))) return;
+    named(name);
+    toast(t('Đã lưu “{name}” vào collection', { name }), {
+      kind: 'ok',
+      description: t('Dòng lệnh chạy được bằng --run "{name}".', { name }),
+    });
+  };
+  const update = async (name: string) => {
+    const next = kept(state, home, name);
+    const done = await change(home, (list) => list.map((run) => (run.name === name ? next : run)));
+    if (done) toast(t('Đã lưu “{name}” vào collection', { name }), { kind: 'ok' });
+  };
+  const rename = async (old: string) => {
+    const name = await ask({
+      title: t('Đổi tên cách chạy'),
+      label: t('Tên'),
+      initial: old,
+      check: (name) =>
+        name.trim() !== old && runs.some((run) => run.name === name.trim())
+          ? t('Tên này đã có rồi')
+          : null,
+    });
+    if (!name || name === old) return;
+    const done = await change(home, (list) =>
+      list.map((run) => (run.name === old ? { ...run, name } : run)),
+    );
+    if (done) named(name);
+  };
+  const remove = async (removed: RunConfig) => {
+    const { name } = removed;
+    const at = runs.indexOf(removed);
+    if (!(await change(home, (list) => list.filter((run) => run.name !== name)))) return;
+    named('');
+    undoable(t('Đã xóa cách chạy “{name}”', { name }), async () => {
+      const done = await change(home, (list) =>
+        list.some((run) => run.name === name) ? list : list.toSpliced(at, 0, removed),
+      );
+      if (done) named(name);
+    });
+  };
+
+  const items = (): MenuEntry[] => [
+    ...(runs.length
+      ? [
+          { heading: t('Cách chạy đã lưu') },
+          ...runs.map((run) => ({
+            label: run.name,
+            checked: run.name === own?.name,
+            onSelect: () => use(run),
+          })),
+          '-' as const,
+        ]
+      : []),
+    isChanged && {
+      label: t('Lưu thay đổi vào “{name}”', { name: own.name }),
+      icon: Save,
+      onSelect: () => void update(own.name),
+    },
+    { label: t('Lưu thành cách chạy mới…'), icon: FilePlus2, onSelect: () => void saveNew() },
+    own && { label: t('Đổi tên…'), icon: PencilLine, onSelect: () => void rename(own.name) },
+    {
+      label: t('Về mặc định'),
+      icon: RotateCcw,
+      onSelect: () => changeTab(tab, { config: blankConfig() }),
+    },
+    own && '-',
+    own && {
+      label: t('Xóa “{name}”', { name: own.name }),
+      icon: Trash2,
+      danger: true,
+      onSelect: () => void remove(own),
+    },
+  ];
+  return (
+    <Menu align="end" items={items}>
+      <Button size="sm" icon={Bookmark}>
+        {own ? own.name : t('Cách chạy đã lưu')}
+        {isChanged && ` · ${t('đã sửa')}`}
+      </Button>
+    </Menu>
+  );
+}

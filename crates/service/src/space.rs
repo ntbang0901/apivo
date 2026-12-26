@@ -142,7 +142,15 @@ impl Space {
 
     /// `true` khi không còn ai dùng.
     pub fn leave(&self) -> bool {
-        self.users.fetch_sub(1, Ordering::Relaxed) <= 1
+        let one_less = |users: usize| Some(users.saturating_sub(1));
+        let relaxed = Ordering::Relaxed;
+        self.users
+            .fetch_update(relaxed, relaxed, one_less)
+            .is_ok_and(|before| before <= 1)
+    }
+
+    pub fn is_unused(&self) -> bool {
+        self.users.load(Ordering::Relaxed) == 0
     }
 
     /// Thay chỗ cho workspace cũ, vốn đang mở ở chừng đó cửa sổ.
@@ -203,12 +211,19 @@ impl Space {
         if let Some(runner) = &*kept {
             return Ok(runner.clone());
         }
+        let runner = self.runner_with(app, self.jar.clone())?;
+        *kept = Some(runner.clone());
+        Ok(runner)
+    }
+
+    /// Dùng kho cookie này thay cho kho của workspace.
+    pub fn runner_with(&self, app: &App, jar: Arc<Jar>) -> Result<Runner, ApiError> {
         let settings = app.settings();
         let mut files = FileAccess::new(&self.root);
         files.allow_outside = settings.files.allow_outside;
         let mut config = RunnerConfig::new(files);
         config.client = network::client(app, &settings)?;
-        config.jar = self.jar.clone();
+        config.jar = jar;
         config.tokens = self.tokens.clone();
         config.aws = app.aws().map(|directory| AwsSource {
             directory,
@@ -220,9 +235,7 @@ impl Space {
             0 => None,
             megabytes => Some(u64::from(megabytes) * 1024 * 1024),
         };
-        let runner = Runner::new(config)?;
-        *kept = Some(runner.clone());
-        Ok(runner)
+        Ok(Runner::new(config)?)
     }
 
     /// Lần gửi sau dựng lại theo cài đặt mới. Những lần đang gửi không bị ảnh hưởng.

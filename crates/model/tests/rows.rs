@@ -1,5 +1,7 @@
+use std::path::Path;
+
 use s1post_core::{Scope, value_to_text};
-use s1post_model::{RowFormat, parse_rows};
+use s1post_model::{RowFormat, parse_rows, uneven_lines};
 use serde_json::{Value, json};
 
 fn pairs(rows: &[Scope]) -> Value {
@@ -64,6 +66,14 @@ fn whole_numbers_print_without_a_decimal_point() {
         .map(|v| s1post_core::value_to_text(&v.value))
         .collect();
     assert_eq!(texts, ["5", "1000", "12345678901234567890"]);
+}
+
+#[test]
+fn lines_with_a_wrong_number_of_cells_are_found() {
+    let lines = |text: &str| uneven_lines(text.as_bytes()).unwrap();
+    assert!(lines("a,b\n1,2\n\"3\n4\",5\n").is_empty());
+    assert_eq!(lines("a,b\n1,\"2\n3\"\n4\n\n5,6\n7,8,9"), [4, 5, 7]);
+    assert!(lines("").is_empty());
 }
 
 #[test]
@@ -140,4 +150,19 @@ fn integers_too_long_for_a_number_stay_text() {
             "18446744073709551615"
         ]
     );
+}
+
+#[test]
+fn the_format_follows_the_content_then_the_extension() {
+    for (name, text, format) in [
+        ("a.csv", " [{\"a\": 1}]", RowFormat::Json),
+        ("a.csv", "[a],b\n1,2", RowFormat::Csv),
+        ("a.json", "a,b", RowFormat::Csv),
+        ("a.json", "[{", RowFormat::Json),
+        ("a", "\u{feff} [{}]", RowFormat::Json),
+        ("a.txt", "a,b\n1,2", RowFormat::Csv),
+    ] {
+        let found = RowFormat::guess(Path::new(name), text.as_bytes());
+        assert_eq!(found, format, "{name}");
+    }
 }

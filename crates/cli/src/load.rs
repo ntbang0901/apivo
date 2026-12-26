@@ -7,8 +7,9 @@ use s1post_cookies::Jar;
 use s1post_core::{Body, Headers, Request, Scope, Variable};
 use s1post_http::{CertSource, Client, ClientCert, ClientConfig, SendOptions};
 use s1post_model::{Collection, RowFormat, UrlDef, parse_dotenv, parse_rows, parse_scope};
-use serde::de::IgnoredAny;
 use serde_json::Value;
+
+use crate::workspace;
 
 /// Đọc file trên máy, hoặc tải về khi đường dẫn là URL.
 pub struct Loader {
@@ -60,13 +61,16 @@ impl Loader {
     }
 
     pub async fn scope(&self, source: &Path) -> Result<Scope> {
+        if let Some(scope) = workspace::scope(source)? {
+            return Ok(scope);
+        }
         let text = self.read(source).await?;
         parse_scope(&text).with_context(|| source.display().to_string())
     }
 
     pub async fn rows(&self, source: &Path) -> Result<Vec<Scope>> {
         let text = self.read(source).await?;
-        let rows = parse_rows(&text, row_format(source, &text))
+        let rows = parse_rows(&text, RowFormat::guess(source, &text))
             .with_context(|| source.display().to_string())?;
         if rows.is_empty() {
             bail!("{}: file không có dòng dữ liệu nào", source.display());
@@ -117,20 +121,6 @@ pub fn put(scope: &mut Scope, variable: Variable) {
             known.extra.extend(variable.extra);
         }
         None => scope.values.push(variable),
-    }
-}
-
-/// Nhìn nội dung như Newman, vì file cũ có thể mang nhầm đuôi.
-fn row_format(path: &Path, text: &[u8]) -> RowFormat {
-    let text = text.strip_prefix("\u{feff}".as_bytes()).unwrap_or(text);
-    let is_csv = path
-        .extension()
-        .is_some_and(|e| e.eq_ignore_ascii_case("csv"));
-    let is_json = || serde_json::from_slice::<IgnoredAny>(text).is_ok();
-    match text.trim_ascii_start().first() {
-        // Ô đầu của file CSV cũng có thể bắt đầu như vậy.
-        Some(b'[' | b'{') if !is_csv || is_json() => RowFormat::Json,
-        _ => RowFormat::Csv,
     }
 }
 
@@ -219,24 +209,6 @@ mod tests {
 
         let missing = message(loader().read(Path::new("/không/có.json")).await);
         assert_eq!(missing, "không đọc được /không/có.json: không có file này");
-    }
-
-    #[test]
-    fn row_format_follows_the_content_then_the_extension() {
-        for (name, text, format) in [
-            ("a.csv", " [{\"a\": 1}]", RowFormat::Json),
-            ("a.csv", "[a],b\n1,2", RowFormat::Csv),
-            ("a.json", "a,b", RowFormat::Csv),
-            ("a.json", "[{", RowFormat::Json),
-            ("a", "\u{feff} [{}]", RowFormat::Json),
-            ("a.txt", "a,b\n1,2", RowFormat::Csv),
-        ] {
-            assert_eq!(
-                row_format(Path::new(name), text.as_bytes()),
-                format,
-                "{name}"
-            );
-        }
     }
 
     fn scope(name: &str, values: &[(&str, &str)]) -> Scope {

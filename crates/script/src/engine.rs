@@ -1,6 +1,11 @@
 use std::{
+    io,
     pin::pin,
-    sync::{Arc, Mutex, PoisonError, atomic::AtomicBool, mpsc},
+    sync::{
+        Arc, Mutex, PoisonError,
+        atomic::{AtomicBool, Ordering},
+        mpsc,
+    },
     time::{Duration, Instant},
 };
 
@@ -67,6 +72,7 @@ impl Engine {
             idle_limit: self.idle_limit,
             worker: Mutex::default(),
             rest: Arc::default(),
+            is_closed: AtomicBool::new(false),
         }
     }
 
@@ -85,6 +91,7 @@ pub struct Environment {
     idle_limit: Duration,
     worker: Mutex<Option<Worker>>,
     rest: Arc<Rest>,
+    is_closed: AtomicBool,
 }
 
 /// Còn giữ thì thời hạn của mọi script trong môi trường đứng yên. Xem [`Environment::hold`].
@@ -117,6 +124,19 @@ impl Environment {
     pub fn hold(&self) -> Hold {
         self.rest.begin();
         Hold(Arc::clone(&self.rest))
+    }
+
+    /// Trả lại luồng và bộ nhớ của môi trường. Sau đó script nào cũng báo lỗi.
+    ///
+    /// Hàm còn sót trong môi trường giữ [`Host`] và cả đường gửi tin tới luồng của nó, nên luồng không tự biết
+    /// là đã hết việc. Host nào giữ lại môi trường này thì phải có người gọi hàm này, vì `Drop` không tới.
+    pub fn close(&self) {
+        let mut current = self.worker.lock().unwrap_or_else(PoisonError::into_inner);
+        self.is_closed.store(true, Ordering::Relaxed);
+        if let Some(worker) = current.take() {
+            worker.retire();
+            let _ = worker.sender.send(Message::Wake);
+        }
     }
 
     /// `Err` khi môi trường đang có đã hỏng từ trước nên script chưa chạy.
@@ -164,8 +184,11 @@ impl Environment {
         })
     }
 
-    fn worker(&self) -> std::io::Result<Worker> {
+    fn worker(&self) -> io::Result<Worker> {
         let mut current = self.worker.lock().unwrap_or_else(PoisonError::into_inner);
+        if self.is_closed.load(Ordering::Relaxed) {
+            return Err(io::Error::other("lần chạy đã kết thúc"));
+        }
         if let Some(worker) = current.as_ref().filter(|worker| !worker.is_retired()) {
             return Ok(worker.clone());
         }
@@ -177,6 +200,12 @@ impl Environment {
         worker.start(messages, Arc::clone(&self.config), self.idle_limit)?;
         *current = Some(worker.clone());
         Ok(worker)
+    }
+}
+
+impl Drop for Environment {
+    fn drop(&mut self) {
+        self.close();
     }
 }
 

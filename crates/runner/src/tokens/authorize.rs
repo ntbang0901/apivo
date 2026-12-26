@@ -253,7 +253,8 @@ impl Session {
                 lease: None,
             });
         }
-        if caller.turn.errand.waiting.contains(&login.request) {
+        let is_waiting = caller.turn.errand.waiting.contains(&login.request);
+        if is_waiting || self.logs_in_circles(&login.request) {
             return Err(TokenError::failed(format!(
                 "\"{name}\" lại cần chính nó để đăng nhập nên chạy mãi không xong. Hãy đổi xác thực của nó"
             )));
@@ -280,6 +281,33 @@ impl Session {
         })
     }
 
+    /// Đi theo các request đăng nhập bắt đầu từ `first` có quay lại chỗ cũ không. Phải biết trước khi giữ
+    /// khóa của token nào: hai luồng đi vào vòng đó từ hai đầu thì chờ nhau mãi.
+    fn logs_in_circles(&self, first: &str) -> bool {
+        let mut seen = vec![first.to_owned()];
+        loop {
+            let step = self
+                .steps
+                .iter()
+                .find(|step| seen.last() == Some(&step.info.id));
+            let Some(step) = step else { return false };
+            let own = step.request.auth.as_ref();
+            let auth = own.or(step.inherited_auth.as_ref());
+            let auth = auth.filter(|auth| auth.kind == LOGIN_REQUEST);
+            let Some(Ok(next)) = auth.map(LoginRequest::read) else {
+                return false;
+            };
+            // Nhận xác thực chung trỏ vào chính nó thì gửi không kèm token.
+            if own.is_none() && next.request == step.info.id {
+                return false;
+            }
+            if seen.contains(&next.request) {
+                return true;
+            }
+            seen.push(next.request);
+        }
+    }
+
     async fn log_in(
         self: &Arc<Self>,
         step: Option<&Step>,
@@ -293,6 +321,7 @@ impl Session {
                 "request đăng nhập \"{name}\" không dùng được: {reason}"
             ))
         };
+        caller.turn.errand.may_grow().map_err(because)?;
         let outcome = match step {
             Some(step) => {
                 let mut turn = caller.turn.inside(&step.info);

@@ -7,6 +7,7 @@ mod compact;
 mod convert;
 mod doc;
 mod merge;
+mod pick;
 mod tree;
 mod workspace;
 
@@ -17,9 +18,11 @@ pub use convert::{
 pub use doc::{
     AuthDoc, BodyDoc, BodyKind, CollectionDoc, CompareRules, Doc, EnvironmentDoc, ExampleDoc,
     ExampleRequest, ExampleResponse, Field, FolderDoc, HttpChoice, Kind, LinkDoc, LinkPart,
-    PartDoc, PartKind, RequestDoc, SavedBody, Scripts, SendSettings, VariableDoc,
+    PartDoc, PartKind, RequestDoc, RunBodies, RunConfig, RunCookies, RunStop, SavedBody, Scripts,
+    SendSettings, VariableDoc, picked_by_tags,
 };
 pub use merge::{Merged, merge};
+pub use pick::{Picked, picks};
 pub use tree::{Tree, id_from, new_id};
 pub use workspace::{
     Change, Entry, GLOBALS, Manifest, Place, Placed, Problem, Removed, Save, StoreError, Workspace,

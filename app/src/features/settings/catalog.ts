@@ -45,6 +45,7 @@ const TITLES = {
   'history.saveResponses': () => t('Giữ cả body của response'),
   'history.maxResponseMb': () => t('Body lớn nhất được giữ'),
   'history.keep': () => t('Số lần gửi được giữ'),
+  'runs.keep': () => t('Số lần chạy collection được giữ'),
   'vault.lockAfterMin': () => t('Tự khóa két khi không dùng'),
   'vault.lockOnSleep': () => t('Khóa két khi máy ngủ'),
   'vault.scripts': () => t('Khi script dùng két'),

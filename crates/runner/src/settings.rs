@@ -1,3 +1,5 @@
+use std::time::Duration;
+
 use s1post_http::{SendOptions, TlsVersion, VersionChoice};
 use s1post_model::Settings;
 use serde_json::Value;
@@ -40,6 +42,11 @@ impl RequestSettings {
                 ciphers: list(settings, "tlsCipherSelection")
                     .map(str::to_owned)
                     .collect(),
+                timeout: match number(settings, "requestTimeout") {
+                    Some(0) => None,
+                    Some(millis) => Some(Duration::from_millis(millis.into())),
+                    None => base.timeout,
+                },
                 ..base
             },
             encode_url: !on("disableUrlEncoding"),
@@ -160,6 +167,24 @@ mod tests {
         assert_eq!(send.ciphers, ["AES256-SHA"]);
         assert!(settings.keep_body && !settings.encode_url);
         assert_eq!(send.hidden_headers, ["user-agent"]);
+    }
+
+    #[test]
+    fn a_time_limit_of_its_own_wins_and_zero_means_none() {
+        let limit = |value: serde_json::Value| {
+            let settings = Settings(value.as_object().unwrap().clone());
+            let base = SendOptions {
+                timeout: Some(Duration::from_secs(9)),
+                ..SendOptions::default()
+            };
+            RequestSettings::read(&settings, base).send.timeout
+        };
+        assert_eq!(limit(json!({})), Some(Duration::from_secs(9)));
+        assert_eq!(limit(json!({"requestTimeout": 0})), None);
+        assert_eq!(
+            limit(json!({"requestTimeout": 250})),
+            Some(Duration::from_millis(250))
+        );
     }
 
     #[test]

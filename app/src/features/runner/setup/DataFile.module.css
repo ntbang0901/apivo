@@ -1,0 +1,104 @@
+.file {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+  min-width: 0;
+}
+
+.label,
+.more {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.chosen {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  width: 100%;
+  height: var(--control);
+  padding: 0 2px 0 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.icon {
+  flex: none;
+  color: var(--text-3);
+}
+
+.path {
+  flex: 1;
+  min-width: 0;
+  padding: 0 4px;
+  overflow: hidden;
+  border: 0;
+  background: none;
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.problem,
+.warning {
+  color: var(--error);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+.warning {
+  color: var(--warn);
+}
+
+.more {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-height: var(--control-sm);
+}
+
+.scroll {
+  width: 100%;
+  min-width: 0;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+
+.table th,
+.table td {
+  max-width: 220px;
+  padding: 3px 8px;
+  overflow: hidden;
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.table tr:last-child td {
+  border-bottom: 0;
+}
+
+.table th {
+  position: sticky;
+  top: 0;
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-weight: 600;
+}
+
+.table td:first-child {
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}

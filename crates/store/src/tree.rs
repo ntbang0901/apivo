@@ -1,6 +1,6 @@
 use std::{collections::HashMap, sync::Arc};
 
-use crate::{AuthDoc, Doc, LinkDoc};
+use crate::{AuthDoc, Doc, LinkDoc, RunConfig};
 
 /// Một phần tử cùng mọi thứ bên trong nó, đã tách khỏi thư mục trên đĩa.
 #[derive(Clone, Debug, PartialEq)]
@@ -98,7 +98,8 @@ impl Tree {
             }
             Doc::Environment(doc) => doc.extends.as_ref().is_some_and(is_stale),
             Doc::Collection(doc) => {
-                doc.environments.iter().any(is_stale)
+                !doc.runs.is_empty()
+                    || doc.environments.iter().any(is_stale)
                     || login_request(doc.auth.as_ref()).is_some_and(|id| changed.contains_key(id))
             }
             Doc::Folder(doc) => {
@@ -124,7 +125,8 @@ impl Tree {
                 }
                 Doc::Environment(doc) => doc.extends.iter_mut().for_each(renew),
                 Doc::Collection(doc) => {
-                    doc.environments.iter_mut().for_each(renew);
+                    let runs = doc.runs.iter_mut().flat_map(RunConfig::targets);
+                    doc.environments.iter_mut().chain(runs).for_each(renew);
                     renew_login(doc.auth.as_mut());
                 }
                 Doc::Folder(doc) => renew_login(doc.auth.as_mut()),

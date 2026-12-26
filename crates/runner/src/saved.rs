@@ -16,6 +16,9 @@ pub trait SavedRequests: Send + Sync + fmt::Debug {
     async fn send(&self, request: &str, errand: Errand) -> Result<Arc<ItemReport>, String>;
 }
 
+/// Số request chờ nhau nhiều nhất. Mỗi tầng tốn thêm ngăn xếp, và tràn ngăn xếp thì cả app tắt theo.
+const MAX_WAITING: usize = 10;
+
 /// Vì sao phải gửi thêm một request.
 #[derive(Clone, Debug, Default)]
 pub struct Errand {
@@ -30,5 +33,13 @@ impl Errand {
     pub(crate) fn with(mut self, waiting: &str) -> Self {
         self.waiting.push(waiting.to_owned());
         self
+    }
+
+    /// Lỗi là lý do không được gửi thêm request nào cho chuỗi đang chờ này.
+    pub(crate) fn may_grow(&self) -> Result<(), String> {
+        if self.waiting.len() < MAX_WAITING {
+            return Ok(());
+        }
+        Err(format!("các request chờ nhau quá {MAX_WAITING} tầng"))
     }
 }

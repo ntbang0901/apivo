@@ -3,6 +3,8 @@
 mod auth;
 mod typed;
 
+use s1post_core::Auth;
+use s1post_model::Collection;
 use s1post_runner::{MASK, Redactor};
 use s1post_store::{Field, RequestDoc, Scripts};
 use serde_json::Value;
@@ -14,9 +16,10 @@ use crate::{
         report::{HopView, Pair, SendReport, VisualizerView},
     },
 };
-use auth::{auths, each_secret, hide_param};
+use auth::{auths, each_secret, every_auth, hide_param};
 use typed::{Writing, hide_typed, typed_secrets};
 
+#[derive(Clone)]
 pub(crate) struct Hider {
     known: Redactor,
     /// Biết thêm cả mật khẩu gõ thẳng mà ngắn hay là một từ thông thường. Không dùng cho tên và
@@ -26,33 +29,56 @@ pub(crate) struct Hider {
 
 impl Hider {
     pub fn new(plan: &Plan, doc: &RequestDoc, known: Redactor) -> Self {
+        Self::build(auths(plan), [doc], known)
+    }
+
+    /// Cho cả một collection, khi không biết trước request nào sẽ chạy.
+    pub fn whole<'a>(
+        collection: &Collection,
+        docs: impl IntoIterator<Item = &'a RequestDoc>,
+        known: Redactor,
+    ) -> Self {
+        Self::build(every_auth(collection), docs, known)
+    }
+
+    fn build<'a>(
+        auths: Vec<&Auth>,
+        docs: impl IntoIterator<Item = &'a RequestDoc>,
+        known: Redactor,
+    ) -> Self {
         let mut strict = known.clone();
-        for auth in auths(plan) {
+        for auth in auths {
             for (name, value) in &auth.params {
                 each_secret(&auth.kind, name, value, &mut |secret| strict.hide(secret));
             }
         }
-        // Mật khẩu gõ thẳng trong body hay script còn hiện lại trong lỗi và kết quả kiểm tra. Từ thông
-        // thường thì chỉ che tại chỗ, để những câu đó còn đọc được.
-        let Scripts {
-            before_request,
-            after_response,
-        } = &doc.scripts;
-        let bodies = doc.saved_bodies.iter().map(|saved| &saved.body);
-        let bodies = bodies.chain([&doc.body]);
-        let texts = bodies
-            .flat_map(|body| [&body.text, &body.query, &body.variables])
-            .map(|text| (text, Writing::Body));
-        let scripts = [before_request, after_response].map(|text| (text, Writing::Script));
-        for (text, writing) in texts.chain(scripts) {
-            for spot in typed_secrets(text, writing) {
-                let value = &text[spot];
-                if value.chars().count() >= 8 && value.contains(|c: char| c.is_ascii_digit()) {
-                    strict.hide(value);
-                }
-            }
+        for doc in docs {
+            learn_typed(doc, &mut strict);
         }
         Self { known, strict }
+    }
+
+    /// Biết thêm bí mật trong lúc chạy, ví dụ token vừa đăng nhập được.
+    pub fn learn(&mut self, learn: impl Fn(&mut Redactor)) {
+        learn(&mut self.known);
+        learn(&mut self.strict);
+    }
+
+    pub fn redactor(&self) -> &Redactor {
+        &self.known
+    }
+
+    /// Body của response, trước khi ghi xuống đĩa. Không phải chữ mà có bí mật bên trong thì bỏ hẳn.
+    pub fn response_body(&self, body: &[u8]) -> Option<Vec<u8>> {
+        match std::str::from_utf8(body) {
+            Ok(text) => Some(self.strict.body(text).into_bytes()),
+            Err(_) => (!self.strict.is_in(body)).then(|| body.to_vec()),
+        }
+    }
+
+    pub fn values(&self, values: &[Value]) -> Vec<Value> {
+        let hide = |value: &Value| self.strict.value(value.clone());
+        values.iter().map(hide).collect()
     }
 
     pub fn name(&self, name: &str) -> String {
@@ -235,6 +261,29 @@ impl Hider {
                 named.for_each(|(_, value)| self.strings(value));
             }
             _ => {}
+        }
+    }
+}
+
+/// Mật khẩu gõ thẳng trong body hay script còn hiện lại trong lỗi và kết quả kiểm tra. Từ thông
+/// thường thì chỉ che tại chỗ, để những câu đó còn đọc được.
+fn learn_typed(doc: &RequestDoc, strict: &mut Redactor) {
+    let Scripts {
+        before_request,
+        after_response,
+    } = &doc.scripts;
+    let bodies = doc.saved_bodies.iter().map(|saved| &saved.body);
+    let bodies = bodies.chain([&doc.body]);
+    let texts = bodies
+        .flat_map(|body| [&body.text, &body.query, &body.variables])
+        .map(|text| (text, Writing::Body));
+    let scripts = [before_request, after_response].map(|text| (text, Writing::Script));
+    for (text, writing) in texts.chain(scripts) {
+        for spot in typed_secrets(text, writing) {
+            let value = &text[spot];
+            if value.chars().count() >= 8 && value.contains(|c: char| c.is_ascii_digit()) {
+                strict.hide(value);
+            }
         }
     }
 }

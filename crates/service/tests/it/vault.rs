@@ -1,13 +1,16 @@
 //! Két bí mật nhìn từ phía giao diện.
 
-use std::{fs, path::PathBuf, time::Duration};
+use std::{fs, time::Duration};
 
-use base64::{Engine, prelude::BASE64_STANDARD};
 use s1post_service::{AppEvent, ErrorCode};
 use s1post_testkit::{Reply, Server};
 use serde_json::{Value, json};
 
-use crate::support::{Bench, heard, request};
+use crate::support::{
+    Bench, heard,
+    leaks::{assert_not_on_disk, assert_nowhere},
+    request,
+};
 
 const VALUE: &str = "gia-tri+rat/kin 9f3a";
 
@@ -26,33 +29,6 @@ fn draft(url: impl Into<String>, extra: Value) -> Value {
 
 fn header(value: &str) -> Value {
     json!({ "headers": [{ "name": "X-Khoa", "value": value }] })
-}
-
-/// Mọi cách viết của giá trị mà người lục file có thể đọc ra.
-fn assert_nowhere(text: &[u8], value: &str, place: &str) {
-    let percent: String = url::form_urlencoded::byte_serialize(value.as_bytes()).collect();
-    for form in [value.to_owned(), BASE64_STANDARD.encode(value), percent] {
-        let found = text.windows(form.len()).any(|part| part == form.as_bytes());
-        assert!(!found, "{place} có {form}");
-    }
-}
-
-fn assert_not_on_disk(dir: PathBuf, value: &str) {
-    let mut waiting = vec![dir];
-    while let Some(dir) = waiting.pop() {
-        for entry in fs::read_dir(dir).unwrap() {
-            let path = entry.unwrap().path();
-            if path.is_dir() {
-                waiting.push(path);
-            } else {
-                assert_nowhere(
-                    &fs::read(&path).unwrap(),
-                    value,
-                    &path.display().to_string(),
-                );
-            }
-        }
-    }
 }
 
 #[tokio::test(flavor = "multi_thread")]

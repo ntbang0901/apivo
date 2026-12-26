@@ -10,8 +10,8 @@ use std::{
 use s1post_model::Collection;
 use s1post_oauth::Token;
 use s1post_runner::{
-    Event, ItemOutcome, Listener, RunOptions, Runner, Selection, Source, TokenInfo, TokenStore,
-    Tokens, hops,
+    Event, ItemOutcome, Listener, Parallel, RunOptions, Runner, Selection, Source, TokenInfo,
+    TokenStore, Tokens, hops,
 };
 use s1post_testkit::{Reply, Server};
 use serde_json::{Value, json};
@@ -570,6 +570,72 @@ async fn a_login_that_needs_itself_is_stopped() {
         reason(&ran)
     );
     assert_eq!(server.trail(), "");
+}
+
+/// Hai luồng đi vào vòng đăng nhập từ hai đầu thì mỗi bên giữ đúng khóa mà bên kia đang chờ.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn logins_in_a_circle_do_not_block_requests_side_by_side() {
+    let server = Server::start();
+    let needs = |id: &str| auth("loginRequest", &json!({ "request": id, "path": "$.t" }));
+    let mut all = collection(&[
+        with(get("A", "/a"), needs("l1")),
+        with(get("B", "/b"), needs("l2")),
+        with(get("L1", "/l1"), needs("l2")),
+        with(get("L2", "/l2"), needs("l1")),
+    ]);
+    all["item"][2]["id"] = "l1".into();
+    all["item"][3]["id"] = "l2".into();
+    for _ in 0..200 {
+        let run = RunOptions {
+            parallel: Parallel {
+                threads: 2,
+                together: vec!["A".into(), "B".into()],
+                ..Parallel::default()
+            },
+            ..only(&["A", "B"], &server)
+        };
+        let run = run_with(config(), all.clone(), run);
+        let ran = tokio::time::timeout(Duration::from_secs(3), run).await;
+        let ran = ran.expect("hai luồng chờ nhau mãi");
+        for report in ran.reports() {
+            let why = report.error().unwrap();
+            assert!(why.contains("lại cần chính nó để đăng nhập"), "{why}");
+        }
+    }
+    assert_eq!(server.trail(), "");
+}
+
+#[tokio::test]
+async fn a_long_chain_of_logins_stops_before_it_can_crash() {
+    let needs = |id: &str| auth("loginRequest", &json!({ "request": id, "path": "$.t" }));
+    let chain = |length: usize| -> Vec<Value> {
+        (0..length)
+            .map(|at| {
+                let item = get(&format!("L{at}"), &format!("/{at}"));
+                let next = format!("l{}", at + 1);
+                let mut item = if at + 1 == length {
+                    item
+                } else {
+                    with(item, needs(&next))
+                };
+                item["id"] = format!("l{at}").into();
+                item
+            })
+            .collect()
+    };
+    for (length, is_sent) in [(10, true), (11, false), (200, false)] {
+        let server = Server::start();
+        for at in 0..length {
+            server.reply(&format!("/{at}"), Reply::json(&json!({ "t": at })));
+        }
+        let run = run_with(config(), collection(&chain(length)), only(&["L0"], &server));
+        let ran = run.await;
+        assert_eq!(server.requests().len(), if is_sent { length } else { 0 });
+        if !is_sent {
+            let why = reason(&ran);
+            assert!(why.contains("chờ nhau quá 10 tầng"), "{why}");
+        }
+    }
 }
 
 #[tokio::test]

@@ -5,6 +5,7 @@ import type {
   AuthDoc,
   HistoryEntry,
   Kind,
+  RunConfig,
   SearchHit,
   SearchPlace,
   SendReport,
@@ -34,6 +35,8 @@ export interface Command {
   anywhere?: boolean;
   /** Dùng được cả khi một hộp thoại đang đợi trả lời. */
   inDialogs?: boolean;
+  /** Giữ phím thì vẫn chỉ chạy một lần. */
+  once?: boolean;
   /**
    * Chỗ trên thanh menu của macOS: tên menu rồi tới thứ tự. Hai lệnh khác nhau ở hàng trăm thì có
    * đường kẻ ở giữa.
@@ -60,6 +63,8 @@ export interface TabKind {
   /** Tên bằng chữ, để tìm trong danh sách tab. */
   name?: (tab: TabData) => string;
   menu?: (tab: TabData) => MenuEntry[];
+  /** Hỏi trước khi những tab này đóng lại. Trả về `false` để giữ chúng. */
+  leave?: (tabs: TabData[]) => Promise<boolean>;
 }
 
 /** Khung bên phải nói thêm về thứ đang mở: code, tài liệu, thông tin. */
@@ -271,6 +276,23 @@ export interface PaletteFallback {
   run: (text: string) => unknown;
 }
 
+/** Phần thêm vào khung sửa. Nhận ID của phần tử đang mở. */
+export interface Extra {
+  id: string;
+  order: number;
+  component: ComponentType<{ id: string }>;
+}
+
+/** Một cách chạy nhiều request. Có từ hai cách trở lên thì người dùng chọn ở đầu phần cấu hình. */
+export interface RunWay {
+  id: string;
+  title: Text;
+  order: number;
+  /** Các ô cấu hình riêng của cách này. Nhận ID của tab chạy. */
+  options: ComponentType<{ id: string }>;
+  run: (tab: string, what: { targets: string[]; config: RunConfig }) => unknown;
+}
+
 /** Phần thêm vào bên phải thanh tiêu đề. */
 export interface TitleItem {
   id: string;
@@ -300,6 +322,9 @@ export interface Feature {
   exampleMenus?: ExampleMenu[];
   sendMenus?: SendMenu[];
   partEditors?: PartEditor[];
+  /** Nút nằm cạnh các mục của khung sửa collection và folder. */
+  groupTools?: Extra[];
+  runWays?: RunWay[];
   /** Dải báo nằm trên nội dung response, hiện cả khi chưa có response nào. */
   responseNotices?: ResponsePart[];
   /** Việc làm được khi khung response còn trống. */

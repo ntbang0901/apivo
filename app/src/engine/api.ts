@@ -55,7 +55,15 @@ window: string | null, } | { "type": "workspaceChanged" } | { "type": "workspace
 /**
  * Phần trăm của chặng này.
  */
-percent: number, } | { "type": "valuesChanged", scopes: Array<string>, } | { "type": "cookiesChanged" } | { "type": "tokensChanged" } | { "type": "loginChanged", login: LoginView, } | { "type": "envFilesChanged" } | { "type": "settingsChanged" } | { "type": "historyAdded", entry: HistoryEntry, } | { "type": "historyChanged" } | { "type": "console", entries: Array<ConsoleEntry>, } | { "type": "vaultChanged" } | { "type": "vaultAsked", ask: VaultAsk, } | { "type": "vaultAskClosed", id: number, } | { "type": "resync" };
+percent: number, } | { "type": "valuesChanged", scopes: Array<string>, } | { "type": "cookiesChanged" } | { "type": "tokensChanged" } | { "type": "loginChanged", login: LoginView, } | { "type": "envFilesChanged" } | { "type": "settingsChanged" } | { "type": "historyAdded", entry: HistoryEntry, } | { "type": "historyChanged" } | { "type": "console", entries: Array<ConsoleEntry>, } | { "type": "vaultChanged" } | { "type": "vaultAsked", ask: VaultAsk, } | { "type": "vaultAskClosed", id: number, } | { "type": "runStarted", entry: RunEntry, } | { "type": "runProgress", run: number, rows: Array<RunRow>, counts: RunCounts, 
+/**
+ * Mili giây từ lúc bắt đầu.
+ */
+elapsed: number, 
+/**
+ * Request đang chạy, là vị trí trong danh sách request của lần chạy.
+ */
+now: number | null, } | { "type": "runEnded", entry: RunEntry, } | { "type": "runsChanged" } | { "type": "resync" };
 
 export type AppInfo = { version: string, 
 /**
@@ -122,7 +130,7 @@ caFiles: Array<string>,
 /**
  * Ghi khóa phiên TLS ra file này để Wireshark giải mã được.
  */
-tlsKeyLog: string, history: HistorySettings, vault: VaultSettings, 
+tlsKeyLog: string, history: HistorySettings, runs: RunSettings, vault: VaultSettings, 
 /**
  * Số ngày giữ thứ đã xóa trong thùng rác, 0 là giữ mãi.
  */
@@ -343,7 +351,11 @@ headers: Array<Field>, auth: AuthDoc | null, scripts: Scripts, variables: Array<
 /**
  * ID các environment nên dùng với collection này. Cái đầu tiên tự bật khi mở collection.
  */
-environments: Array<string>, };
+environments: Array<string>, 
+/**
+ * Các cách chạy đã đặt tên, để cả đội và dòng lệnh dùng lại.
+ */
+runs: Array<RunConfig>, };
 
 export type CommandLineInfo = { state: CommandState, 
 /**
@@ -403,6 +415,12 @@ key: string,
  * Khóa của object đổi thứ tự cũng là khác nhau.
  */
 keyOrder: boolean, };
+
+export type CompareRuns = { run: number, 
+/**
+ * Trống là lần gần nhất trước đó chạy cùng những thứ này.
+ */
+other?: number, };
 
 /**
  * Một trong hai bên đem đi so.
@@ -745,6 +763,8 @@ export type ExportCookies = { path: string,
  */
 domain?: string, };
 
+export type ExportRun = { run: number, format: RunFormat, path: string, };
+
 export type ExportVault = { path: string, 
 /**
  * Thiếu là ghi ra file đọc được, chỉ khi `plain`.
@@ -1002,6 +1022,12 @@ export type ImportPlan = { files: Array<ImportFile>,
  * File không nhận ra trong thư mục hay file nén. Chỉ gồm những tên đầu tiên.
  */
 ignored: Array<string>, ignoredCount: number, };
+
+export type ImportRun = { path?: string, 
+/**
+ * Nội dung file, khi người dùng kéo nó vào cửa sổ: lúc đó app không biết đường dẫn.
+ */
+text?: string, };
 
 export type ImportSource = { "type": "path", path: string, } | { "type": "text", text: string, } | { "type": "file", name: string, content: string, };
 
@@ -1272,6 +1298,12 @@ export type OpenedHistory = { request: SentRequest,
  */
 bodySaved: boolean, report: SendReport, };
 
+export type OpenedRun = { entry: RunEntry, setup: RunSetup, items: Array<RunItemInfo>, 
+/**
+ * `null` khi còn đang chạy.
+ */
+summary: RunSummary | null, };
+
 /**
  * Một lựa chọn để giao diện vẽ ra mà không cần biết nó dùng làm gì. Tên hiện cho người dùng do giao
  * diện đặt theo `id`, vì giao diện có nhiều ngôn ngữ.
@@ -1408,6 +1440,12 @@ replaces?: CookieSlot, };
 
 export type ReadBytes = { id: string, from: number, count: number, };
 
+export type ReadData = { 
+/**
+ * Tuyệt đối, hoặc tính từ thư mục workspace.
+ */
+path: string, };
+
 export type ReadEvents = { view: ViewOf, 
 /**
  * Chỉ lấy loại này.
@@ -1427,6 +1465,12 @@ export type ReadResponse = { id: string,
 indent?: string, };
 
 export type ReadRow = { view: ViewOf, index: number, };
+
+export type ReadRows = { run: number, 
+/**
+ * Bắt đầu từ `seq` này.
+ */
+from: number, limit: number, };
 
 export type ReadSettings = { 
 /**
@@ -1772,6 +1816,16 @@ workspace: string,
  */
 left: Array<string>, };
 
+export type RetestParams = { 
+/**
+ * Request đang soạn, với script vừa sửa.
+ */
+request: Compose, 
+/**
+ * Kết quả của lần gửi có response cần kiểm tra.
+ */
+report: SendReport, };
+
 export type Reverted = { 
 /**
  * Số phần tử đã về như cũ.
@@ -1784,11 +1838,311 @@ changed: Array<string>, };
 
 export type RevokeGrant = { workspace: string, owner: string, };
 
+export type RowOutcome = "passed" | "failed" | "error" | "skipped";
+
+/**
+ * Body của response nào được giữ lại để xem.
+ */
+export type RunBodies = "all" | "failed" | "none";
+
+export type RunCertificate = { host: string, subject: string, 
+/**
+ * Mili giây từ 1970.
+ */
+validTo: number, expired: boolean, };
+
+export type RunCommand = { 
+/**
+ * Lệnh phải chạy từ thư mục này.
+ */
+folder: string, command: string, gaps: Array<RunCommandGap>, };
+
+/**
+ * Điều mà lệnh này làm khác với khi chạy trong app.
+ */
+export type RunCommandGap = { "kind": "secrets", variables: Array<string>, } | { "kind": "localValues", variables: Array<string>, } | { "kind": "together" } | { "kind": "split" } | { "kind": "cookies" } | { "kind": "proxy" } | { "kind": "certificates" } | { "kind": "dataOutside" };
+
+export type RunComparison = { 
+/**
+ * Lần chạy được đem ra so.
+ */
+other: RunEntry, 
+/**
+ * Trước đạt, giờ hỏng. Là `seq` trong lần chạy này.
+ */
+broken: Array<number>, 
+/**
+ * Trước hỏng, giờ đạt. Là `seq` trong lần chạy này.
+ */
+fixed: Array<number>, 
+/**
+ * Chậm đi nhiều nhất đứng đầu.
+ */
+slower: Array<SlowerItem>, };
+
+/**
+ * Cách chạy một collection, một folder hay vài request.
+ */
+export type RunConfig = { name: string, 
+/**
+ * ID của folder và request được chạy. Trống là cả collection.
+ */
+items: Array<string>, 
+/**
+ * ID của những request bị bỏ dấu chọn.
+ */
+skip: Array<string>, 
+/**
+ * ID của các request theo thứ tự chạy. Trống là theo thứ tự trong cây.
+ */
+order: Array<string>, 
+/**
+ * Chỉ chạy request mang một trong các nhãn này, hoặc nằm trong folder mang nhãn đó.
+ */
+tags: Array<string>, 
+/**
+ * Bỏ qua request mang một trong các nhãn này.
+ */
+skipTags: Array<string>, 
+/**
+ * `null` là theo môi trường đang bật, chuỗi trống là không dùng môi trường nào.
+ */
+environment: string | null, 
+/**
+ * `null` là theo số dòng của file dữ liệu.
+ */
+iterations: number | null, 
+/**
+ * File CSV hoặc JSON. Nằm trong workspace thì là đường dẫn tính từ thư mục workspace.
+ */
+data: string, 
+/**
+ * Nghỉ giữa hai request.
+ */
+delayMs: number, stop: RunStop, 
+/**
+ * Số lần gửi lại một request bị hỏng.
+ */
+retryTimes: number, retryWaitMs: number, 
+/**
+ * Mã 400 trở lên cũng tính là hỏng và phải gửi lại.
+ */
+retryOnErrorStatus: boolean, 
+/**
+ * Giới hạn cho cả lần chạy, 0 là không giới hạn.
+ */
+timeoutMs: number, 
+/**
+ * Số vòng chạy cùng lúc.
+ */
+threads: number, 
+/**
+ * ID của những folder và request không phụ thuộc nhau, nên chạy cùng lúc được trong một vòng.
+ */
+together: Array<string>, 
+/**
+ * Như `together` nhưng chọn bằng nhãn.
+ */
+togetherTags: Array<string>, cookies: RunCookies, 
+/**
+ * Các vòng chạy cùng lúc dùng chung một kho cookie.
+ */
+threadsShareCookies: boolean, 
+/**
+ * Giữ những gì script đổi trong biến sau khi chạy xong.
+ */
+keepVariables: boolean, bodies: RunBodies, };
+
+export type RunCookies = "shared" | "own";
+
+export type RunCounts = { 
+/**
+ * Số request định chạy, tính cả các vòng. Script đổi đường đi thì số đã xong có thể khác.
+ */
+planned: number, done: number, passed: number, failed: number, 
+/**
+ * Không nhận được response.
+ */
+errors: number, skipped: number, 
+/**
+ * Số request có lời nhắc của engine.
+ */
+warned: number, tests: number, testsFailed: number, };
+
+export type RunData = { 
+/**
+ * Đường dẫn nên ghi nhớ: tính từ thư mục workspace khi file nằm trong đó.
+ */
+path: string, columns: Array<string>, 
+/**
+ * Những dòng đầu, mỗi ô một giá trị theo `columns`. `null` là dòng đó không có ô này.
+ */
+rows: Array<Array<JsonValue | null>>, total: number, 
+/**
+ * Dòng CSV đầu tiên có số ô khác số cột, và có bao nhiêu dòng như vậy.
+ */
+uneven: UnevenLines | null, };
+
+/**
+ * Một lần chạy trong danh sách.
+ */
+export type RunEntry = { id: number, at: number, name: string, 
+/**
+ * ID của collection, folder và request được chọn để chạy.
+ */
+targets: Array<string>, environment: string | null, environmentName: string, source: RunSource, state: RunState, 
+/**
+ * Mili giây.
+ */
+elapsed: number, counts: RunCounts, };
+
+export type RunFormat = "json" | "junit" | "html" | "csv" | "har";
+
+export type RunId = { run: number, };
+
+export type RunIds = { runs: Array<number>, };
+
+export type RunItemId = { run: number, seq: number, };
+
+/**
+ * Một request trong danh sách của lần chạy.
+ */
+export type RunItemInfo = { 
+/**
+ * `null` khi file nhập vào không cho biết.
+ */
+id: string | null, name: string, method: string, 
+/**
+ * Tên collection, rồi tới các folder từ ngoài vào trong.
+ */
+path: Array<string>, };
+
+export type RunItemView = { report: SendReport, lines: Array<RunLine>, 
+/**
+ * `false` khi response có body mà không được giữ, do cách chạy hoặc do quá lớn.
+ */
+bodySaved: boolean, };
+
+/**
+ * Một dòng console của một request trong lần chạy.
+ */
+export type RunLine = { "type": "log", level: Level, values: Array<JsonValue>, } | { "type": "warning", text: string, } | { "type": "sent", source: TrafficSource, method: string, url: string, status: number | null, elapsed: number, error: string | null, } | { "type": "retried", attempt: number, problem: string, } | { "type": "more", count: number, };
+
+/**
+ * Một chỗ cần chạy: request nào, ở vòng nào.
+ */
+export type RunPick = { item: string, iteration: number, };
+
+export type RunProblem = { text: string, count: number, 
+/**
+ * `seq` của dòng gặp lỗi này đầu tiên.
+ */
+first: number, };
+
 export type RunQuestions = { 
 /**
  * Các request, folder hoặc collection sẽ chạy, cùng nằm trong một collection.
  */
 items: Array<string>, environment?: string, };
+
+/**
+ * Một request đã chạy xong trong một vòng, đủ để vẽ một dòng.
+ */
+export type RunRow = { 
+/**
+ * Thứ tự chạy xong, bắt đầu từ 0 và không bỏ số nào.
+ */
+seq: number, 
+/**
+ * Bắt đầu từ 0.
+ */
+iteration: number, 
+/**
+ * Vị trí trong danh sách request của lần chạy.
+ */
+item: number, outcome: RowOutcome, status: number | null, 
+/**
+ * Mili giây chờ server, không tính script.
+ */
+elapsed: number, size: number, 
+/**
+ * Số test đạt. Test bị bỏ qua không tính vào đây và cả vào `tests`.
+ */
+passed: number, tests: number, 
+/**
+ * Lớn hơn 1 khi đã phải gửi lại.
+ */
+attempt: number, warnings: number, 
+/**
+ * Lý do hỏng đầu tiên.
+ */
+problem: string | null, };
+
+export type RunSettings = { 
+/**
+ * Số lần chạy collection được giữ lại.
+ */
+keep: number, };
+
+/**
+ * Cách một lần chạy đã được chạy, đủ để chạy lại y như cũ.
+ */
+export type RunSetup = { config: RunConfig, 
+/**
+ * Chỉ chạy những chỗ này. Trống là chạy hết.
+ */
+only: Array<RunPick>, iterations: number, };
+
+/**
+ * Lần chạy này từ đâu ra.
+ */
+export type RunSource = "app" | "cli" | "newman" | "postman";
+
+export type RunState = "running" | "completed" | "stopped" | "stoppedOnFailure" | "timedOut" | "interrupted";
+
+/**
+ * Khi nào thì thôi chạy tiếp.
+ */
+export type RunStop = "never" | "onFailure" | "onError";
+
+export type RunSummary = { 
+/**
+ * `null` khi không có request nào nhận được response.
+ */
+times: RunTimes | null, buckets: Array<TimeBucket>, 
+/**
+ * `seq` của những dòng chậm nhất, chậm nhất đứng đầu.
+ */
+slowest: Array<number>, 
+/**
+ * Lỗi giống nhau gom làm một, nhiều nhất đứng đầu.
+ */
+problems: Array<RunProblem>, 
+/**
+ * Chứng chỉ của server đã hết hạn hoặc sắp hết.
+ */
+certificates: Array<RunCertificate>, 
+/**
+ * Tổng số byte body đã nhận.
+ */
+received: number, 
+/**
+ * Số body không giữ lại vì quá lớn hoặc đã giữ quá nhiều.
+ */
+bodiesDropped: number, 
+/**
+ * Vì sao một phần kết quả không ghi được xuống đĩa.
+ */
+writeError: string | null, 
+/**
+ * Vì sao lần chạy phải dừng giữa chừng.
+ */
+stoppedBy: string | null, };
+
+/**
+ * Mili giây.
+ */
+export type RunTimes = { min: number, average: number, median: number, p90: number, p95: number, p99: number, max: number, };
 
 export type SameName = { scope: string, name: string, kind: Kind, };
 
@@ -2102,6 +2456,12 @@ export type SetVaultValue = { id: string, value: string, };
 
 export type SettingsPath = { path: string, };
 
+export type ShowCommand = { targets: Array<string>, config: RunConfig, environment?: string, 
+/**
+ * Ghi thêm báo cáo JUnit cho CI đọc.
+ */
+junit: boolean, };
+
 export type ShowExample = { example: ExampleDoc, };
 
 export type ShowInConsole = { on: boolean, };
@@ -2118,6 +2478,16 @@ hits?: Array<HitPlace>, };
 export type SkippedLine = { line: number, reason: string, };
 
 export type SkippedSecret = { name: string, reason: string, };
+
+export type SlowerItem = { 
+/**
+ * Vị trí trong danh sách request của lần chạy này.
+ */
+item: number, 
+/**
+ * Trung bình, tính bằng mili giây.
+ */
+before: number, now: number, };
 
 /**
  * Chỗ code khác với request, hoặc còn thiếu gì đó mới chạy được.
@@ -2156,6 +2526,20 @@ export type Spot = { parent?: string, index?: number, };
 
 export type StarWorkspace = { id: string, starred: boolean, };
 
+export type StartRun = { 
+/**
+ * ID của collection, folder và request sẽ chạy.
+ */
+targets: Array<string>, config: RunConfig, 
+/**
+ * Môi trường đang bật, dùng khi `config` không chọn môi trường riêng.
+ */
+environment?: string, 
+/**
+ * Chỉ chạy những chỗ này, ví dụ những chỗ hỏng của lần trước.
+ */
+only?: Array<RunPick>, };
+
 export type StartTerminal = { cols: number, rows: number, };
 
 export type States = { app: { [key in string]: JsonValue }, 
@@ -2163,6 +2547,8 @@ export type States = { app: { [key in string]: JsonValue },
  * Trống khi chưa mở workspace nào.
  */
 workspace: { [key in string]: JsonValue }, };
+
+export type StopRun = { run: number, };
 
 export type StreamEvent = { 
 /**
@@ -2301,6 +2687,12 @@ ownerId: string | null,
 line: number | null, };
 
 export type ThemeChoice = "system" | "light" | "dark";
+
+export type TimeBucket = { 
+/**
+ * Chậm nhất trong cột này, tính cả nó. `null` là không có giới hạn.
+ */
+to: number | null, count: number, };
 
 /**
  * Mili giây của từng chặng. `null` khi chặng đó không xảy ra, ví dụ dùng lại kết nối.
@@ -2514,6 +2906,8 @@ export type UndoTransfer = { from?: string, to?: string, created: Array<string>,
  * Bản đang sửa sau khi hoàn tác.
  */
 export type UndoneItem = { id: string, draft: Doc | null, doc: Doc | null, revision: string | null, };
+
+export type UnevenLines = { first: number, count: number, };
 
 export type UnlockVault = { 
 /**
@@ -2952,6 +3346,7 @@ export interface Api {
   'request.cancel': { params: CancelSend; result: boolean };
   'request.preview': { params: Compose; result: PreviewView };
   'request.questions': { params: Compose; result: Array<Asked> };
+  'request.retest': { params: RetestParams; result: SendReport };
   'request.runQuestions': { params: RunQuestions; result: Array<Asked> };
   'request.saveFile': { params: SaveEmbedded; result: null };
   'request.send': { params: SendParams; result: SendReport };
@@ -2967,6 +3362,19 @@ export interface Api {
   'response.text': { params: ReadResponse; result: ResponseText };
   'response.value': { params: ReadValue; result: string | null };
   'response.view': { params: ReadView; result: ViewInfo };
+  'run.command': { params: ShowCommand; result: RunCommand };
+  'run.compare': { params: CompareRuns; result: RunComparison | null };
+  'run.data': { params: ReadData; result: RunData };
+  'run.export': { params: ExportRun; result: null };
+  'run.import': { params: ImportRun; result: RunEntry };
+  'run.item': { params: RunItemId; result: RunItemView };
+  'run.list': { params: Nothing; result: Array<RunEntry> };
+  'run.open': { params: RunId; result: OpenedRun };
+  'run.remove': { params: RunIds; result: null };
+  'run.restore': { params: RunIds; result: null };
+  'run.rows': { params: ReadRows; result: Array<RunRow> };
+  'run.start': { params: StartRun; result: RunEntry };
+  'run.stop': { params: StopRun; result: boolean };
   'search.cancel': { params: CancelSearch; result: boolean };
   'search.find': { params: SearchParams; result: SearchResult };
   'search.plan': { params: ReplaceParams; result: ReplacePlan };

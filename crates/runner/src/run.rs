@@ -1,5 +1,9 @@
 use std::{
-    sync::{Arc, Mutex},
+    collections::HashSet,
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicBool, AtomicU32, Ordering},
+    },
     time::{Duration, Instant},
 };
 
@@ -7,17 +11,18 @@ use s1post_core::{Scope, Scopes};
 use s1post_http::{Client, ClientConfig, HttpError};
 use s1post_model::Collection;
 use s1post_script::{Engine, EngineConfig, NextRequest, ScriptError};
-use tokio::{task::yield_now, time::sleep};
+use tokio::{sync::Semaphore, task::yield_now, time::sleep};
 
 use crate::{
     event::{Event, ItemReport, Listener, Reveal},
-    item::{Finished, Turn},
+    item::{Finished, Replay, Retested, Turn},
+    lanes,
     logins::Logins,
     options::{Retry, RunOptions, RunnerConfig},
     plan::{self, ItemInfo, Plan, PlanError},
     reminders::Reminders,
     saved::Errand,
-    session::{Session, Tools},
+    session::{Opened, Session, Tools},
     tokens::Desk,
 };
 
@@ -93,37 +98,86 @@ impl Runner {
         ))
     }
 
+    /// Chạy lại các script sau response của đúng một request, với câu trả lời đã nhận từ trước. Request đó
+    /// không được gửi lại, nhưng `pm.sendRequest` trong script thì có.
+    pub async fn test_again(
+        &self,
+        collection: &Collection,
+        options: RunOptions,
+        replay: Replay,
+        listener: Arc<dyn Listener>,
+    ) -> Result<Retested, PlanError> {
+        let plan = Plan::new(collection);
+        let (order, _) = plan::select(&plan, &options.selection)?;
+        let step = *order.first().ok_or(PlanError::Empty)?;
+        let session = self.session(plan, &options, listener);
+        let step = &session.steps[step];
+        let turn = Turn {
+            position: 0,
+            iteration: 0,
+            iteration_count: 1,
+            attempt: 1,
+            depth: 0,
+            errand: options.errand.clone().with(&step.info.id),
+        };
+        Ok(session
+            .test_again(step, turn, start(collection, options), replay)
+            .await)
+    }
+
+    fn session(&self, plan: Plan, options: &RunOptions, listener: Arc<dyn Listener>) -> Opened {
+        let session = Session {
+            tools: self.tools.clone(),
+            scripts: self.tools.engine.environment(),
+            steps: Arc::new(plan.steps),
+            limits: options.limits,
+            settings: options.settings.clone(),
+            require_variables: options.require_variables,
+            stop_on_failure: options.stop_on_failure,
+            stop_on_error: options.stop_on_error,
+            preview: options.preview,
+            vault: options.vault.clone(),
+            released: Arc::default(),
+            listener,
+            reminders: Arc::new(Reminders::default()),
+            logins: Arc::new(Logins::default()),
+            iteration: AtomicU32::new(0),
+            beside: None,
+            warnings: Mutex::default(),
+            saved_requests: options.saved_requests.clone(),
+            questions: Arc::new(options.answers.clone()),
+            answers: Arc::default(),
+            fetched: Arc::default(),
+        };
+        session.open()
+    }
+
     /// Chạy tới hết, tới chỗ hỏng đầu tiên hoặc tới khi hết giờ. Bỏ future này thì dừng ngay.
     pub async fn run(
         &self,
         collection: &Collection,
-        options: RunOptions,
+        mut options: RunOptions,
         listener: Arc<dyn Listener>,
     ) -> Result<RunOutcome, PlanError> {
         let plan = Plan::new(collection);
         let (order, notes) = plan::select(&plan, &options.selection)?;
         let rows = u32::try_from(options.data.len()).unwrap_or(u32::MAX);
         let iterations = options.iterations.unwrap_or(rows.max(1));
-        let session = Arc::new(Session {
-            tools: self.tools.clone(),
-            scripts: self.tools.engine.environment(),
-            steps: plan.steps,
-            limits: options.limits,
-            settings: options.settings,
-            require_variables: options.require_variables,
-            stop_on_failure: options.stop_on_failure,
-            stop_on_error: options.stop_on_error,
-            preview: options.preview,
-            vault: options.vault,
-            released: Arc::default(),
-            listener,
-            reminders: Reminders::default(),
-            logins: Logins::default(),
-            warnings: Mutex::default(),
-            saved_requests: options.saved_requests,
-            questions: options.answers,
-            answers: Mutex::default(),
-        });
+        let threads = options.parallel.threads.max(1) as usize;
+        let mut together = plan::chosen(&plan, &options.parallel.together);
+        if threads == 1 {
+            together.clear();
+        }
+        let laps = match &options.picks[..] {
+            [] => Laps::All(iterations),
+            picks => Laps::Some(
+                picks
+                    .iter()
+                    .map(|pick| (pick.iteration, plan::chosen(&plan, &pick.items)))
+                    .collect(),
+            ),
+        };
+        let session = self.session(plan, &options, listener);
         session.emit(Event::RunStarted {
             collection: collection.name.clone(),
             iterations,
@@ -132,51 +186,113 @@ impl Runner {
         for text in notes {
             session.emit(Event::Warning { item: None, text });
         }
-        let mut run = Run {
-            session: &session,
+        let limit = options.limits.total;
+        let course = Arc::new(Course {
             order,
             iterations,
-            data: options.data,
+            laps,
+            data: std::mem::take(&mut options.data),
             delay: options.delay,
             retry: options.retry,
-            started: false,
-            errand: options.errand,
-            scopes: Scopes {
-                environment: options.environment,
-                globals: options.globals,
-                collection: Scope {
-                    values: collection.variables.clone(),
-                    ..Scope::default()
-                },
-                ..Scopes::default()
-            },
-        };
+            threads,
+            together,
+            shared_cookies: options.parallel.shared_cookies,
+            permits: Semaphore::new(threads),
+            stopped: AtomicBool::new(false),
+            errand: std::mem::take(&mut options.errand),
+        });
+        let start = start(collection, options);
         let clock = Instant::now();
-        let end = match options.limits.total {
-            Some(limit) => tokio::time::timeout(limit, run.drive())
-                .await
-                .unwrap_or(RunEnd::TimedOut),
-            None => run.drive().await,
+        let (end, scopes) = if threads > 1 && course.laps.len() > 1 {
+            let last = lanes::Last::new(start.clone());
+            let drive = Box::pin(lanes::drive(&session, &course, &start, &last));
+            let end = within(limit, drive).await;
+            (end, last.scopes())
+        } else {
+            let mut run = Run::new(session, course, start);
+            let end = within(limit, Box::pin(run.drive())).await;
+            (end, run.scopes)
         };
         Ok(RunOutcome {
             end,
-            scopes: run.scopes,
+            scopes,
             elapsed: clock.elapsed(),
         })
     }
 }
 
-struct Run<'a> {
-    session: &'a Arc<Session>,
+/// Các biến có trước request đầu tiên.
+fn start(collection: &Collection, options: RunOptions) -> Scopes {
+    Scopes {
+        environment: options.environment,
+        globals: options.globals,
+        collection: Scope {
+            values: collection.variables.clone(),
+            ..Scope::default()
+        },
+        ..Scopes::default()
+    }
+}
+
+async fn within(limit: Option<Duration>, run: impl Future<Output = RunEnd>) -> RunEnd {
+    match limit {
+        Some(limit) => tokio::time::timeout(limit, run)
+            .await
+            .unwrap_or(RunEnd::TimedOut),
+        None => run.await,
+    }
+}
+
+/// Các vòng sẽ chạy. Số vòng có thể là hàng tỉ, nên không liệt kê chúng ra khi vòng nào cũng như nhau.
+pub(crate) enum Laps {
+    All(u32),
+    /// Mỗi vòng chỉ chạy những request trong danh sách của nó.
+    Some(Vec<(u32, HashSet<usize>)>),
+}
+
+impl Laps {
+    pub fn len(&self) -> usize {
+        match self {
+            Self::All(count) => *count as usize,
+            Self::Some(laps) => laps.len(),
+        }
+    }
+
+    /// Số của vòng, kèm những request được chạy khi không phải là tất cả.
+    pub fn at(&self, place: usize) -> (u32, Option<&HashSet<usize>>) {
+        match self {
+            Self::All(_) => (place as u32, None),
+            Self::Some(laps) => (laps[place].0, Some(&laps[place].1)),
+        }
+    }
+}
+
+/// Những gì đã định từ đầu và không đổi trong cả lần chạy.
+pub(crate) struct Course {
     /// Vị trí các request sẽ chạy trong mỗi vòng.
     order: Vec<usize>,
-    iterations: u32,
+    pub iterations: u32,
+    pub laps: Laps,
     data: Vec<Scope>,
     delay: Duration,
-    retry: Option<Retry>,
-    started: bool,
+    pub retry: Option<Retry>,
+    pub threads: usize,
+    together: HashSet<usize>,
+    pub shared_cookies: bool,
+    /// Vòng và nhóm chạy cùng lúc chia nhau số luồng này.
+    pub permits: Semaphore,
+    /// Có chỗ hỏng và lần chạy được yêu cầu dừng, nên các luồng khác cũng thôi.
+    pub stopped: AtomicBool,
     errand: Errand,
-    scopes: Scopes,
+}
+
+pub(crate) struct Run {
+    pub session: Opened,
+    pub course: Arc<Course>,
+    /// Các request của vòng đang chạy.
+    order: Vec<usize>,
+    started: bool,
+    pub scopes: Scopes,
 }
 
 /// Đi đâu sau một request.
@@ -186,42 +302,94 @@ enum Next {
     EndRun,
 }
 
-impl Run<'_> {
+impl Run {
+    pub fn new(session: Opened, course: Arc<Course>, scopes: Scopes) -> Self {
+        Self {
+            session,
+            course,
+            order: vec![],
+            started: false,
+            scopes,
+        }
+    }
+
     async fn drive(&mut self) -> RunEnd {
-        for iteration in 0..self.iterations {
-            self.session.emit(Event::IterationStarted { iteration });
-            let row = self.data.get(iteration as usize).or(self.data.last());
-            self.scopes.data = row.cloned().unwrap_or_default();
-            self.session.listener.reveal(Reveal::Scopes(&self.scopes));
-            let mut at = 0;
-            let mut stopped = false;
-            while at < self.order.len() {
-                match self.step(at, iteration).await {
-                    Next::To(next) => at = next,
-                    Next::EndIteration => break,
-                    Next::EndRun => {
-                        stopped = true;
-                        break;
-                    }
-                }
-            }
-            self.session.emit(Event::IterationFinished { iteration });
-            if stopped {
+        for at in 0..self.course.laps.len() {
+            self.lap(at).await;
+            if self.course.stopped.load(Ordering::Relaxed) {
                 return RunEnd::StoppedOnFailure;
             }
         }
         RunEnd::Completed
     }
 
-    async fn step(&mut self, at: usize, iteration: u32) -> Next {
-        if std::mem::replace(&mut self.started, true) {
-            pause(self.delay).await;
+    /// Chạy trọn một vòng.
+    pub async fn lap(&mut self, at: usize) {
+        let (iteration, only) = self.course.laps.at(at);
+        self.order.clone_from(&self.course.order);
+        if let Some(only) = only {
+            self.order.retain(|step| only.contains(step));
         }
+        self.session.iteration.store(iteration, Ordering::Relaxed);
+        self.session.emit(Event::IterationStarted { iteration });
+        let data = &self.course.data;
+        let row = data.get(iteration as usize).or(data.last());
+        self.scopes.data = row.cloned().unwrap_or_default();
+        self.session.listener.reveal(Reveal::Scopes(&self.scopes));
+        let mut at = 0;
+        while at < self.order.len() && !self.course.stopped.load(Ordering::Relaxed) {
+            let beside = self.beside(at);
+            let next = if beside > 1 {
+                self.step_together(at, beside, iteration).await
+            } else {
+                self.step(at, iteration).await
+            };
+            match next {
+                Next::To(next) => at = next,
+                Next::EndIteration => break,
+                Next::EndRun => self.course.stopped.store(true, Ordering::Relaxed),
+            }
+        }
+        self.session.emit(Event::IterationFinished { iteration });
+    }
+
+    /// Từ chỗ này có mấy request liền nhau được chạy cùng lúc.
+    fn beside(&self, at: usize) -> usize {
+        let free = |step: &&usize| self.course.together.contains(step);
+        self.order[at..].iter().take_while(free).count()
+    }
+
+    async fn step_together(&mut self, at: usize, count: usize, iteration: u32) -> Next {
+        self.rest().await;
+        let places = at..at + count;
+        let Some(scopes) = lanes::together(self, places, iteration).await else {
+            return Next::EndRun;
+        };
+        self.scopes = scopes;
+        Next::To(at + count)
+    }
+
+    async fn rest(&mut self) {
+        if std::mem::replace(&mut self.started, true) {
+            pause(self.course.delay).await;
+        }
+    }
+
+    async fn step(&mut self, at: usize, iteration: u32) -> Next {
+        self.rest().await;
+        // Hết giờ giữa chừng thì người gọi vẫn cần những biến có trước request này, nên chỉ đưa bản chép.
+        let scopes = self.scopes.clone();
+        let place = self.place(at, iteration);
         let Finished {
-            mut report, next, ..
-        } = self.attempt_until_good(at, iteration).await;
-        let failed_test = report.failed_tests().next().is_some();
-        let step = if self.session.stops_at(report.has_error(), failed_test) {
+            mut report,
+            next,
+            scopes,
+        } = attempt_until_good(&self.session, &self.course, place, scopes, |kept| {
+            self.scopes.clone_from(kept);
+        })
+        .await;
+        self.scopes = scopes;
+        let step = if self.session.should_stop(&report) {
             Next::EndRun
         } else {
             self.follow(next, at, &report.item)
@@ -257,34 +425,59 @@ impl Run<'_> {
         Next::To(next)
     }
 
-    async fn attempt_until_good(&mut self, position: usize, iteration: u32) -> Finished {
-        let mut attempt = 1;
-        let step = &self.session.steps[self.order[position]];
-        loop {
-            let turn = Turn {
-                position,
-                iteration,
-                iteration_count: self.iterations,
-                attempt,
-                depth: 0,
-                errand: self.errand.clone().with(&step.info.id),
-            };
-            self.session.emit(Event::ItemStarted {
-                item: step.info.clone(),
-                iteration,
-                attempt,
-            });
-            let finished = self.session.perform(step, turn, self.scopes.clone()).await;
-            self.scopes.clone_from(&finished.scopes);
-            match self.retry {
-                Some(retry) if attempt <= retry.times && needs_retry(&finished.report, retry) => {
-                    let report = Arc::new(finished.report);
-                    self.session.emit(Event::ItemRetried(report));
-                    pause(retry.wait).await;
-                    attempt += 1;
-                }
-                _ => return finished,
+    /// Request ở vị trí này của vòng đang chạy.
+    pub fn place(&self, position: usize, iteration: u32) -> Place {
+        Place {
+            step: self.order[position],
+            position,
+            iteration,
+        }
+    }
+}
+
+#[derive(Clone, Copy)]
+pub(crate) struct Place {
+    step: usize,
+    pub position: usize,
+    iteration: u32,
+}
+
+/// Chạy một request, hỏng thì chạy lại theo `retry`. `kept` nhận các biến sau mỗi lần thử.
+pub(crate) async fn attempt_until_good(
+    session: &Arc<Session>,
+    course: &Course,
+    place: Place,
+    mut scopes: Scopes,
+    mut kept: impl FnMut(&Scopes),
+) -> Finished {
+    let mut attempt = 1;
+    let step = &session.steps[place.step];
+    loop {
+        let turn = Turn {
+            position: place.position,
+            iteration: place.iteration,
+            iteration_count: course.iterations,
+            attempt,
+            depth: 0,
+            errand: course.errand.clone().with(&step.info.id),
+        };
+        session.emit(Event::ItemStarted {
+            item: step.info.clone(),
+            iteration: place.iteration,
+            attempt,
+        });
+        let permit = course.permits.acquire().await;
+        let finished = Box::pin(session.perform(step, turn, scopes)).await;
+        drop(permit);
+        match course.retry {
+            Some(retry) if attempt <= retry.times && needs_retry(&finished.report, retry) => {
+                scopes = finished.scopes;
+                kept(&scopes);
+                session.emit(Event::ItemRetried(Arc::new(finished.report)));
+                pause(retry.wait).await;
+                attempt += 1;
             }
+            _ => return finished,
         }
     }
 }

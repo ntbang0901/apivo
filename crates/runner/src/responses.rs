@@ -2,7 +2,8 @@
 //! đó khi người dùng cho phép.
 
 use std::{
-    sync::{Arc, PoisonError},
+    collections::HashMap,
+    sync::{Arc, Mutex, PoisonError},
     time::{Duration, SystemTime},
 };
 
@@ -87,6 +88,21 @@ impl Answer {
     }
 }
 
+/// Response của những request đã gửi kèm, chung cho mọi luồng của một lần chạy, theo ID.
+#[derive(Default)]
+pub(crate) struct Fetched(Mutex<HashMap<String, Seat>>);
+
+/// Luồng nào đang gửi thì giữ khóa này. Luồng khác cần đúng response đó sẽ chờ rồi dùng chung, thay vì
+/// cùng đăng nhập nhiều lần.
+type Seat = Arc<tokio::sync::Mutex<Option<Answer>>>;
+
+impl Fetched {
+    fn seat(&self, id: &str) -> Seat {
+        let mut seats = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        seats.entry(id.to_owned()).or_default().clone()
+    }
+}
+
 impl Session {
     /// Vị trí trong `steps` của request được gọi tên. `None` khi nó không nằm trong collection này.
     fn named(&self, key: &str) -> Result<Option<usize>, String> {
@@ -132,13 +148,7 @@ impl Session {
         let key = wanted.request.as_str();
         let name = plain_name(key);
         let at = self.named(key)?;
-        let mut latest = at.and_then(|at| self.remembered(at));
-        if latest.is_none()
-            && let Some(saved) = &self.saved_requests
-        {
-            let id = at.map(|at| self.steps[at].info.id.clone());
-            latest = saved.latest(id.as_deref().unwrap_or(key)).await?;
-        }
+        let id = at.map_or(key, |at| self.steps[at].info.id.as_str());
         let is_fresh = |answer: &Answer| match wanted.resend {
             Resend::Never | Resend::Missing => true,
             Resend::Older(seconds) => {
@@ -147,7 +157,27 @@ impl Session {
             }
             Resend::Always => false,
         };
-        if let Some(answer) = latest.filter(is_fresh) {
+        // Response của chính vòng này thắng: đơn hàng vừa tạo ở vòng khác không phải của nó.
+        let own = at.and_then(|at| self.remembered(at));
+        if let Some(answer) = own.filter(is_fresh) {
+            return Ok(answer);
+        }
+        // Chỉ request ngoài cùng mới chờ luồng khác. Request gửi kèm mà cũng chờ thì hai luồng có thể
+        // giữ đúng cái luồng kia đang cần.
+        let can_wait = turn.errand.waiting.len() == 1 && wanted.resend != Resend::Always;
+        let seat = self.fetched.seat(id);
+        let mut seat = match can_wait {
+            true => Some(seat.lock().await),
+            false => None,
+        };
+        let shared = seat.as_deref().cloned().flatten();
+        let mut latest = shared.filter(is_fresh);
+        if latest.is_none()
+            && let Some(saved) = &self.saved_requests
+        {
+            latest = saved.latest(id).await?.filter(is_fresh);
+        }
+        if let Some(answer) = latest {
             return Ok(answer);
         }
         if self.preview {
@@ -162,19 +192,26 @@ impl Session {
                 none_of(name)
             ));
         }
-        let Some(at) = at else {
-            let Some(saved) = &self.saved_requests else {
-                return Err(format!(
-                    "không có request nào tên \"{name}\" trong collection này"
-                ));
-            };
-            let errand = Errand {
-                for_token: false,
-                ..turn.errand.clone()
-            };
-            return answered(&*saved.send(key, errand).await?, name);
+        turn.errand.may_grow()?;
+        let answer = match at {
+            Some(at) => self.fetch(at, turn, scopes, sent).await?,
+            None => self.fetch_elsewhere(key, turn).await?,
         };
+        if let Some(seat) = &mut seat {
+            **seat = Some(answer.clone());
+        }
+        Ok(answer)
+    }
+
+    async fn fetch(
+        self: &Arc<Self>,
+        at: usize,
+        turn: &Turn,
+        scopes: &Scopes,
+        sent: &mut Option<Finished>,
+    ) -> Result<Answer, String> {
         let step = &self.steps[at];
+        let name = &step.info.name;
         if turn.errand.waiting.contains(&step.info.id) {
             return Err(format!(
                 "{name} cần response của chính request đang chờ nó, nên không request nào gửi được trước"
@@ -186,6 +223,21 @@ impl Session {
         let answer = answered(&finished.report, name);
         *sent = Some(finished);
         answer
+    }
+
+    /// Request này không nằm trong collection đang chạy.
+    async fn fetch_elsewhere(&self, key: &str, turn: &Turn) -> Result<Answer, String> {
+        let name = plain_name(key);
+        let Some(saved) = &self.saved_requests else {
+            return Err(format!(
+                "không có request nào tên \"{name}\" trong collection này"
+            ));
+        };
+        let errand = Errand {
+            for_token: false,
+            ..turn.errand.clone()
+        };
+        answered(&*saved.send(key, errand).await?, name)
     }
 }
 

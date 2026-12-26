@@ -269,7 +269,13 @@ export const english: Dictionary = {
   'Tìm theo tên': 'Search by name',
   'Không có phép kiểm tra nào khớp': 'No matching tests',
   'Chèn phép kiểm tra đầu tiên': 'Insert a first test',
-  'Mỗi phép là một lần gọi pm.test trong script Sau khi nhận. Gửi lại để xem kết quả.':
-    'Each test is a pm.test call in the Post-response script. Send again to see the result.',
+  'Mỗi phép là một lần gọi pm.test trong script Sau khi nhận. Gửi lại hoặc bấm Chạy lại test để xem kết quả.':
+    'Each test is a pm.test call in the Post-response script. Send again or rerun the tests to see the result.',
+  'Chạy lại test': 'Rerun tests',
+  'Chưa chạy lại được test': "Couldn't rerun the tests",
+  'Đã chạy lại test: {passed}/{total} đạt': 'Tests rerun: {passed}/{total} passed',
+  'Đã chạy lại script, không có phép kiểm tra nào': 'Script rerun, it has no tests',
+  'Dùng lại response đang hiện, không gửi lại request. Lệnh pm.sendRequest vẫn gửi thật.':
+    'Uses the response shown here without sending the request again. pm.sendRequest calls are still sent.',
   'Điền “{name}” trong két': 'Fill in “{name}” in the vault',
 };

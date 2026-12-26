@@ -89,17 +89,27 @@ impl Plan {
 
     /// Biết mọi bí mật mà request này dùng, tính tới lúc chưa chạy script.
     pub fn redactor(&self) -> Redactor {
-        let mut redactor = Redactor::new();
-        // Phải trước các biến, vì ở đây mới biết biến nào được dùng để đăng nhập.
-        redactor.learn_collection(&self.collection);
-        redactor.learn(&Scopes {
+        redactor(&self.collection, &self.scopes())
+    }
+
+    /// Các biến có trước khi chạy script.
+    pub fn scopes(&self) -> Scopes {
+        Scopes {
             environment: self.environment.clone(),
             globals: self.globals.clone(),
             collection: self.variables.clone(),
             ..Scopes::default()
-        });
-        redactor
+        }
     }
+}
+
+/// Biết mọi bí mật có trong collection và các biến này.
+pub(crate) fn redactor(collection: &Collection, scopes: &Scopes) -> Redactor {
+    let mut redactor = Redactor::new();
+    // Phải trước các biến, vì ở đây mới biết biến nào được dùng để đăng nhập.
+    redactor.learn_collection(collection);
+    redactor.learn(scopes);
+    redactor
 }
 
 impl Source {

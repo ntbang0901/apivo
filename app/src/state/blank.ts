@@ -101,6 +101,7 @@ export const blankCollection = (name: string): CollectionDoc => ({
   status: '',
   variables: [],
   environments: [],
+  runs: [],
 });
 
 export const blankEnvironment = (name: string): EnvironmentDoc => ({

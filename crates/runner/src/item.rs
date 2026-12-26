@@ -79,20 +79,7 @@ impl Session {
         let started_at = SystemTime::now();
         let clock = Instant::now();
         let (position, iteration, attempt) = (turn.position, turn.iteration, turn.attempt);
-        let mut work = Work {
-            session: self,
-            step,
-            turn: turn.clone(),
-            scopes,
-            request: view::request(&step.request, None),
-            next: None,
-            tests: vec![],
-            scripts: ScriptCount::default(),
-            script_errors: vec![],
-            script_requests: 0,
-            send_failures: vec![],
-            visualizer: None,
-        };
+        let mut work = Work::new(self, step, turn, scopes);
         let outcome = work.go().await;
         Finished {
             next: work.next,
@@ -114,6 +101,63 @@ impl Session {
                 // Request ở ngoài cùng nhận mọi lời nhắc khi nó xong, xem `Session::warnings`.
                 warnings: vec![],
             },
+            scopes: work.scopes,
+        }
+    }
+}
+
+/// Kết quả của việc chạy lại các script sau response.
+#[derive(Clone, Debug)]
+pub struct Retested {
+    pub tests: Vec<TestReport>,
+    pub script_errors: Vec<ScriptFailure>,
+    pub send_failures: Vec<SendFailure>,
+    /// Số lượt `pm.sendRequest` đã xong. Khác với request chính, chúng vẫn được gửi thật.
+    pub script_requests: u32,
+    pub visualizer: Option<Visualizer>,
+    pub warnings: Vec<String>,
+    pub scopes: Scopes,
+}
+
+/// Request đã đi và câu trả lời đã nhận, để chạy lại script mà không gửi nữa.
+#[derive(Clone, Debug)]
+pub struct Replay {
+    /// URL và header đúng như lúc đi ra mạng.
+    pub url: WireUrl,
+    pub headers: Headers,
+    pub response: ResponseView,
+}
+
+impl Session {
+    pub async fn test_again(
+        self: &Arc<Self>,
+        step: &Step,
+        turn: Turn,
+        scopes: Scopes,
+        replay: Replay,
+    ) -> Retested {
+        let mut work = Work::new(self, step, turn, scopes);
+        // Không gửi gì nên cũng không mở két và không gửi request khác để lấy response: chỗ nào cần tới
+        // chúng thì script thấy nguyên `{{…}}`.
+        let filled = work
+            .variables(&HashMap::new(), &Taken::new())
+            .fill(&step.request, |_| true);
+        work.reveal(&filled);
+        let Replay {
+            url,
+            headers,
+            response,
+        } = replay;
+        work.show(&filled.def, Some((&url, &headers)));
+        let cookies = work.cookies(&url);
+        work.run_scripts(Phase::Test, Some(response), cookies).await;
+        Retested {
+            tests: work.tests,
+            script_errors: work.script_errors,
+            send_failures: work.send_failures,
+            script_requests: work.script_requests,
+            visualizer: work.visualizer,
+            warnings: self.take_warnings(),
             scopes: work.scopes,
         }
     }
@@ -166,7 +210,24 @@ struct Resolved {
     carried: Vec<Carried>,
 }
 
-impl Work<'_> {
+impl<'a> Work<'a> {
+    fn new(session: &'a Arc<Session>, step: &'a Step, turn: Turn, scopes: Scopes) -> Self {
+        Self {
+            session,
+            step,
+            turn,
+            scopes,
+            request: view::request(&step.request, None),
+            next: None,
+            tests: vec![],
+            scripts: ScriptCount::default(),
+            script_errors: vec![],
+            script_requests: 0,
+            send_failures: vec![],
+            visualizer: None,
+        }
+    }
+
     async fn go(&mut self) -> ItemOutcome {
         let original = self.request.clone();
         let flow = self.run_scripts(Phase::PreRequest, None, vec![]).await;
@@ -181,8 +242,9 @@ impl Work<'_> {
             return ItemOutcome::Skipped;
         }
         let settings = self.session.request_settings(&self.step.settings);
-        match self.build(&original, &settings).await {
-            Ok(built) => self.send(built, settings).await,
+        // Request gửi kèm chạy lồng trong request đang chờ nó, nên những phần lớn không được nằm trên ngăn xếp.
+        match Box::pin(self.build(&original, &settings)).await {
+            Ok(built) => Box::pin(self.send(built, settings)).await,
             Err(reason) => {
                 self.test_without_response(vec![]).await;
                 ItemOutcome::NotSent(reason)
@@ -223,7 +285,9 @@ impl Work<'_> {
         let authorizing = self
             .session
             .authorize(def.auth.clone(), caller, &mut self.scopes);
-        let Authorized { auth, lease } = authorizing.await.map_err(|error| error.to_string())?;
+        let Authorized { auth, lease } = Box::pin(authorizing)
+            .await
+            .map_err(|error| error.to_string())?;
         let mut signer = self.signer(auth.as_ref());
         // Auth của riêng một request thì lần nào cũng bắt đầu lại, giống Postman.
         if inherits_auth {
@@ -519,11 +583,11 @@ impl Work<'_> {
         }
     }
 
-    fn variables<'a>(
-        &'a self,
-        responses: &'a HashMap<ResponseRef, Result<String, String>>,
-        taken: &'a Taken,
-    ) -> Variables<'a> {
+    fn variables<'v>(
+        &'v self,
+        responses: &'v HashMap<ResponseRef, Result<String, String>>,
+        taken: &'v Taken,
+    ) -> Variables<'v> {
         let config = &self.session.tools.config;
         Variables {
             scopes: &self.scopes,

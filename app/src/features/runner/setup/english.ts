@@ -1,0 +1,114 @@
+import type { Dictionary } from '@/i18n';
+
+export const setupEnglish: Dictionary = {
+  'Số vòng': 'Iterations',
+  'File dữ liệu': 'Data file',
+  'Cách chạy': 'Run settings',
+  'Số vòng chạy cùng lúc': 'Iterations at the same time',
+  'Chạy cùng những request này từ dòng lệnh, đọc thẳng file của workspace.':
+    'Runs these same requests from the command line, straight from the workspace files.',
+  'Ghi thêm báo cáo JUnit': 'Also write a JUnit report',
+  'Chạy trong thư mục workspace: {folder}': 'Run it in the workspace folder: {folder}',
+  'Đặt biến môi trường trên máy chạy trước: {names}. Giá trị bí mật không có trong file.':
+    'Set these environment variables on the machine first: {names}. Secret values are not in the files.',
+  'Dòng lệnh dùng giá trị trong file, không thấy giá trị riêng trên máy này của: {names}.':
+    "The command uses the values in the files. It can't see this machine's own values of: {names}.",
+  'Phần chạy cùng lúc trong một vòng chỉ có tác dụng khi lưu thành cách chạy có tên.':
+    'Requests run side by side within an iteration only when the settings are saved under a name.',
+  'Mỗi collection một lệnh, nên biến không truyền từ collection trước sang sau.':
+    "There is one command per collection, so variables don't carry over from one to the next.",
+  'Cookie đang có trong app không theo sang, lệnh bắt đầu với kho cookie trống.':
+    "Cookies in the app don't come along. The command starts with an empty cookie jar.",
+  'Proxy đặt trong app không theo sang. Thêm --proxy nếu máy chạy cần.':
+    "The app's proxy doesn't come along. Add --proxy if the machine needs one.",
+  'Chứng chỉ client đặt trong app không theo sang. Thêm --ssl-client-cert nếu cần.':
+    "The app's client certificates don't come along. Add --ssl-client-cert if needed.",
+  'File dữ liệu nằm ngoài workspace, nên máy khác sẽ không có file đó.':
+    "The data file is outside the workspace, so other machines won't have it.",
+  'Không dùng được file này': "Can't use this file",
+  'Chọn file dữ liệu': 'Choose a data file',
+  'Đọc lại file': 'Read the file again',
+  'Bỏ file dữ liệu': 'Remove the data file',
+  'Chọn file CSV hoặc JSON…': 'Choose a CSV or JSON file…',
+  'Chạy {count} vòng, mỗi vòng một dòng của file.':
+    'Runs {count} {count:iteration|iterations}, one per row of the file.',
+  'Chỉ dùng {count} dòng đầu trong {total} dòng của file.':
+    'Uses only the first {count} of {total} rows.',
+  'File có {total} dòng, các vòng sau đó dùng lại dòng cuối.':
+    'The file has {total} {total:row|rows}, later iterations reuse the last one.',
+  '{rows} dòng, {columns} cột': '{rows} {rows:row|rows}, {columns} {columns:column|columns}',
+  '{count} dòng có số ô khác số cột, đầu tiên là dòng {first}. Ô thừa bị bỏ, ô thiếu thì không có biến.':
+    "{count} {count:line has|lines have} a different number of cells than the header, starting with line {first}. Extra cells are dropped, and missing cells don't become variables.",
+  'Xem cả bảng': 'Show the whole table',
+  '{path}, {count} dòng đầu trong {total} dòng': '{path}, first {count} of {total} rows',
+  'Các dòng của file': 'Rows of the file',
+  Vòng: 'Iteration',
+  'Khi có request hỏng': 'When a request fails',
+  'Lúc đó thì': 'Then',
+  'Chạy tiếp tới hết': 'Keep going to the end',
+  'Dừng khi không gửi được': "Stop when it can't be sent",
+  'Hoặc khi script lỗi. Phép kiểm tra hỏng thì vẫn chạy tiếp.':
+    'Or when a script breaks. Failed tests do not stop the run.',
+  'Dừng ở chỗ hỏng đầu tiên': 'Stop at the first failure',
+  lần: 'times',
+  'Cách nhau': 'Wait between',
+  'Gửi lại tới khi mọi phép kiểm tra đạt, để chờ một việc chạy nền xong.':
+    'Sends again until every test passes, useful when waiting for a background job.',
+  'Mã từ 400 trở lên cũng là hỏng': 'Status 400 and up also counts as failed',
+  'Nhịp chạy': 'Pace',
+  'Nghỉ giữa hai request': 'Delay between requests',
+  'Tối đa cho cả lần chạy': 'Time limit for the run',
+  'Không giới hạn': 'No limit',
+  'Mỗi vòng dùng một bản biến riêng, không thấy vòng khác sửa gì.':
+    "Each iteration has its own copy of the variables and can't see changes from others.",
+  'Nhãn của request chạy cùng lúc trong một vòng': 'Tags of requests that run side by side',
+  'Cookie và biến': 'Cookies and variables',
+  'Dùng chung với các request khác': 'Share with other requests',
+  'Bắt đầu với kho trống': 'Start with an empty jar',
+  'Các vòng chạy cùng lúc dùng chung cookie': 'Parallel iterations share cookies',
+  'Giữ những gì script đổi trong biến': 'Keep variable changes made by scripts',
+  'Giữ kết quả': 'What to keep',
+  'Giữ tất cả': 'Keep all',
+  'Chỉ giữ của request hỏng': 'Only for failed requests',
+  'Không giữ': "Don't keep",
+  'Nhẹ nhất, dành cho lần chạy rất lớn.': 'Lightest, for very large runs.',
+  'Không dùng môi trường nào': 'No environment',
+  'Đang bật: {name}': 'Active: {name}',
+  'Theo app, đang chưa bật cái nào': 'Same as the app, none active now',
+  'Đổi môi trường của app thì lần chạy sau đổi theo.': "Follows the app's active environment.",
+  'Chỉ chạy mục này': 'Run only this',
+  'Đưa lên đầu': 'Move to top',
+  'Đưa xuống cuối': 'Move to bottom',
+  'Chạy cùng lúc với mục đứng cạnh': 'Run side by side with its neighbors',
+  'Request sẽ chạy': 'Requests to run',
+  '{count}/{total} request': '{count}/{total} {total:request|requests}',
+  'Về thứ tự trong cây': 'Back to tree order',
+  'Không request nào mang nhãn đã chọn': 'No request has the chosen tags',
+  'Bỏ bớt nhãn trong ô Nhãn ở trên.': 'Remove some tags in the Tags menu above.',
+  'Thêm request vào collection rồi quay lại đây.':
+    'Add requests to the collection, then come back.',
+  'cùng lúc': 'side by side',
+  'Chưa có nhãn nào': 'No tags yet',
+  'Thêm nhãn cho folder ở mục Tổng quan, cho request ở mục Tài liệu.':
+    'Add tags to folders under Overview and to requests under Docs.',
+  'Chỉ chạy nhãn': 'Run only tags',
+  'Bỏ lọc theo nhãn': 'Clear tag filter',
+  'Chưa lưu được cách chạy': "Couldn't save the run settings",
+  'Lưu cách chạy': 'Save run settings',
+  'Ví dụ: Kiểm tra nhanh': 'Example: Smoke test',
+  'Tên này đã có rồi': 'This name is taken',
+  'Đã lưu “{name}” vào collection': 'Saved “{name}” in the collection',
+  'Dòng lệnh chạy được bằng --run "{name}".': 'The command line runs it with --run "{name}".',
+  'Đổi tên cách chạy': 'Rename run settings',
+  'Đã xóa cách chạy “{name}”': 'Deleted “{name}”',
+  'Cách chạy đã lưu': 'Saved settings',
+  'Lưu thay đổi vào “{name}”': 'Save changes to “{name}”',
+  'Lưu thành cách chạy mới…': 'Save as new…',
+  'Về mặc định': 'Back to defaults',
+  'Xóa “{name}”': 'Delete “{name}”',
+  'đã sửa': 'edited',
+  'Chạy collection dùng nội dung đã lưu trong file.':
+    'Collection runs use what is saved in the files.',
+  'Chưa chạy được': "Couldn't start the run",
+  'Chưa dừng được': "Couldn't stop the run",
+};

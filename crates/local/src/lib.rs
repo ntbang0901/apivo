@@ -7,6 +7,7 @@ mod cookies;
 mod drafts;
 mod env_files;
 mod history;
+mod runs;
 mod seal;
 mod secrets;
 mod state;
@@ -29,6 +30,7 @@ pub use history::{
     HistoryDetail, HistoryEntry, HistoryFilter, HistoryOutcome, HistoryUsage, NewHistory,
     SentAddress, fold,
 };
+pub use runs::{INTERRUPTED, NewRun, NewRunItem, RUNNING, RunDetail, RunPart, RunRecord};
 pub use seal::{FileKey, Key, KeyError, KeySource};
 pub use secrets::{SecretInfo, SecretRow};
 pub use tokens::TokenRow;
@@ -43,7 +45,7 @@ pub use workspaces::{LocalData, WorkspaceRow};
 pub const DATABASE: &str = "s1post.db";
 
 /// Mỗi phần tử đưa dữ liệu lên thêm một phiên bản. Chỉ thêm vào cuối, không sửa cái đã phát hành.
-const MIGRATIONS: [&str; 7] = [
+const MIGRATIONS: [&str; 8] = [
     include_str!("schema/1.sql"),
     include_str!("schema/2.sql"),
     include_str!("schema/3.sql"),
@@ -51,6 +53,7 @@ const MIGRATIONS: [&str; 7] = [
     include_str!("schema/5.sql"),
     include_str!("schema/6.sql"),
     include_str!("schema/7.sql"),
+    include_str!("schema/8.sql"),
 ];
 
 #[derive(Debug, thiserror::Error)]
@@ -87,6 +90,8 @@ impl Db {
         let db = Self::prepare(Connection::open(path)?, key)?;
         // Lần trước app đã tắt trong lúc còn hoàn tác được.
         db.purge_history(i64::MAX)?;
+        db.purge_runs(i64::MAX)?;
+        db.interrupt_runs()?;
         db.purge_vault()?;
         db.seal_old_values()?;
         Ok(db)

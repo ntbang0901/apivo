@@ -1,11 +1,21 @@
 import type { Path } from '@/features/parts/jsonPath';
 import { t } from '@/i18n';
-import { docOf, editDoc } from '@/state/docs';
+import { docOf, editDoc, openDoc } from '@/state/docs';
+import { requestOf } from '@/state/send';
+import { openItem } from '@/state/tabs';
+import { nodeOf } from '@/state/tree';
 import { toast } from '@/ui/toast';
 import { append, checkFor } from './check';
 
 /** Thêm một bước kiểm tra vào script sau response của request. */
-export function addCheck(id: string, path: Path, raw: string): void {
+export async function addCheck(key: string, path: Path, raw: string): Promise<void> {
+  const id = requestOf(key);
+  if (id !== key) {
+    // Response này hiện ở ngoài khung soạn, nên mở request ra để thấy script vừa được thêm gì.
+    if (!nodeOf(id)) return;
+    openItem(id);
+    await openDoc(id);
+  }
   if (docOf(id)?.doc.kind !== 'request') return;
   const { code, onlyKind } = checkFor(path, raw);
   const change = (next: (script: string) => string) =>

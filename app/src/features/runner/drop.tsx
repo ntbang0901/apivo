@@ -1,0 +1,56 @@
+import { FileUp } from 'lucide-react';
+import { call, EngineError } from '@/engine/client';
+import { DropHint } from '@/features/parts/DropHint';
+import { attempt } from '@/features/parts/items';
+import { t } from '@/i18n';
+import { contributions, type FileDrop, runCommand } from '@/shell/registry';
+import { useSession } from '@/state/session';
+import { useTabs } from '@/state/tabs';
+import { isDialogOpen } from '@/ui/dialogs';
+import { LIST, openResult, TYPE } from './tab';
+
+/** Nơi vẫn nhận file thả vào khi không có tab nào của phần chạy. */
+const other = () => contributions('fileDrops').find(({ id, accepts }) => id !== LIST && accepts());
+
+/** Mở các file kết quả vừa thả. File nào không phải kết quả thì đưa cho nơi vẫn nhận nó. */
+async function takeResults(data: DataTransfer): Promise<void> {
+  if ([...data.items].some((item) => item.webkitGetAsEntry?.()?.isDirectory)) {
+    other()?.take(data);
+    return;
+  }
+  const files = [...data.files];
+  const strange = new DataTransfer();
+  const opened: number[] = [];
+  await attempt(t('Chưa mở được file kết quả'), async () => {
+    for (const file of files) {
+      const text = await file.text();
+      const entry = await call('run.import', { text }).catch((error) => {
+        if (error instanceof EngineError && error.code === 'refused') return null;
+        throw error;
+      });
+      if (entry) opened.push(entry.id);
+      else strange.items.add(file);
+    }
+  });
+  const [only, ...more] = opened;
+  if (more.length) runCommand('run.list');
+  else if (only !== undefined) openResult(only);
+  if (strange.files.length) other()?.take(strange);
+}
+
+export const resultDrop: FileDrop = {
+  id: LIST,
+  // Trước hộp nhập, nơi nhận mọi loại file.
+  order: 5,
+  accepts: () => {
+    const { active } = useTabs.getState();
+    const isHere = active?.type === TYPE || active?.type === LIST;
+    return isHere && useSession.getState().phase === 'open' && !isDialogOpen();
+  },
+  overlay: () => (
+    <DropHint icon={FileUp} title={t('Thả file kết quả vào đây để xem lại')}>
+      {t('File khác thì được nhập vào workspace như thường.')}
+    </DropHint>
+  ),
+  take: takeResults,
+};

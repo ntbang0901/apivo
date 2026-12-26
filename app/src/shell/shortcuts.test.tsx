@@ -27,7 +27,8 @@ const find = command('find', 'Mod+F');
 const plain = command('plain');
 const send = { ...command('send', 'Mod+Enter'), run: vi.fn() };
 const open = { ...command('open', 'Mod+O'), anywhere: true, run: vi.fn() };
-register({ id: 'test', commands: [save, find, plain, send, open] });
+const start = { ...command('start', 'Mod+R'), once: true, run: vi.fn() };
+register({ id: 'test', commands: [save, find, plain, send, open, start] });
 
 /** jsdom không phải máy Mac, nên phím chính là Ctrl. */
 const press = (key: string) =>
@@ -95,6 +96,15 @@ describe('phím tắt', () => {
     expect(isBlocked(document.body)).toBe(true);
     expect(isBlocked(input)).toBe(false);
     input.remove();
+    stop();
+  });
+
+  it('giữ phím thì lệnh chỉ nên chạy một lần không chạy thêm', () => {
+    const stop = listenForShortcuts();
+    const hold = { key: 'r', ctrlKey: true, bubbles: true, repeat: true };
+    press('r');
+    document.body.dispatchEvent(new KeyboardEvent('keydown', hold));
+    expect(start.run).toHaveBeenCalledOnce();
     stop();
   });
 

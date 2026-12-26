@@ -1,0 +1,190 @@
+import { FolderOpen, MoreHorizontal, PlugZap, RotateCw, X } from 'lucide-react';
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import type { RunItemView, RunRow, SendReport } from '@/engine/api';
+import { call } from '@/engine/client';
+import { SectionBar } from '@/features/parts/sections';
+import { useLoaded } from '@/features/parts/useLoaded';
+import { Waiting } from '@/features/parts/Waiting';
+import { sentence, t } from '@/i18n';
+import { formatBytes, formatMs } from '@/i18n/units';
+import { contributions, type EditorSection } from '@/shell/registry';
+import { useSection } from '@/state/sections';
+import { clearReport, reportKey, showReportOf, useSends } from '@/state/send';
+import { nodeOf } from '@/state/tree';
+import { IconButton } from '@/ui/Button';
+import { Badge, MethodLabel, StatusBadge } from '@/ui/Labels';
+import { LongText } from '@/ui/LongText';
+import { Menu } from '@/ui/Menu';
+import { Banner, EmptyState } from '@/ui/Notice';
+import { aimAt, resultList } from '../aim';
+import type { Loaded } from '../runs';
+import { canRunAgain, runAgain } from '../start';
+import { TYPE } from '../tab';
+import { outcomeWords } from '../words';
+import styles from './Detail.module.css';
+import { Log } from './Log';
+import { changeLook } from './look';
+import { openRequest, rowMenu } from './rowActions';
+
+interface Props {
+  tab: string;
+  loaded: Loaded;
+  row: RunRow;
+}
+
+/** Mọi thứ về một dòng: đã gửi gì, nhận gì, test nào hỏng, script in ra gì. */
+export function Detail({ tab, loaded, row }: Props) {
+  const { entry, items, setup } = loaded;
+  const { id: run } = entry;
+  const key = reportKey({ type: TYPE, id: tab });
+  const item = items[row.item];
+  const { value, problem } = useLoaded(`${run} ${row.seq}`, () =>
+    call('run.item', { run, seq: row.seq }),
+  );
+  // Đi từng dòng bằng phím thì dòng trước đứng yên tới khi dòng sau đọc xong, thay vì nháy trắng.
+  const last = useRef<{ view: RunItemView; item: string | null } | null>(null);
+  if (value) last.current = { view: value, item: item?.id ?? null };
+  const shown = problem ? null : last.current;
+  useLayoutEffect(() => {
+    if (shown) showReportOf(key, shown.item, shown.view.report);
+  }, [key, shown]);
+  useEffect(() => () => clearReport(key), [key]);
+  const isReady = useSends(({ reports }) => reports[key]?.id === shown?.view.report.id);
+  const { label, tone } = outcomeWords(row.outcome);
+  const { status, elapsed, size, attempt } = row;
+  return (
+    <section className={styles.detail} aria-label={t('Chi tiết dòng đang chọn')}>
+      <header className={styles.head}>
+        <Badge tone={tone}>{label}</Badge>
+        <MethodLabel method={item?.method ?? 'GET'} />
+        <h3 className={styles.name} title={item?.path.join(' / ')}>
+          {item?.name}
+        </h3>
+        <div className={styles.facts}>
+          {setup.iterations > 1 && <span>{t('Vòng {number}', { number: row.iteration + 1 })}</span>}
+          {attempt > 1 && <span>{t('lần {count}', { count: attempt })}</span>}
+          {status !== null && (
+            <>
+              <StatusBadge status={status} />
+              <span className={styles.time}>{formatMs(elapsed)}</span>
+              <span className={styles.size}>{formatBytes(size)}</span>
+            </>
+          )}
+        </div>
+        {nodeOf(item?.id) && (
+          <IconButton
+            label={t('Mở request')}
+            icon={FolderOpen}
+            size="sm"
+            onClick={() => openRequest(items, row)}
+          />
+        )}
+        {canRunAgain(loaded) && (
+          <IconButton
+            label={t('Chạy lại dòng này')}
+            icon={RotateCw}
+            size="sm"
+            shortcut="R"
+            onClick={() => void runAgain(tab, loaded, [row])}
+          />
+        )}
+        <Menu align="end" items={() => rowMenu(tab, loaded, row)}>
+          <IconButton label={t('Việc khác với dòng này')} icon={MoreHorizontal} size="sm" />
+        </Menu>
+        <IconButton
+          label={t('Về trang tổng kết')}
+          icon={X}
+          size="sm"
+          onClick={() => {
+            changeLook(run, { selected: null });
+            aimAt(resultList(run));
+          }}
+        />
+      </header>
+      {problem && <Banner kind="error">{sentence(problem)}</Banner>}
+      {!shown && !problem && <Waiting />}
+      {shown && isReady && <Sections name={key} row={row} view={shown.view} />}
+    </section>
+  );
+}
+
+/** Các mục của khung response, chỉ giữ những mục có gì để xem, và thêm những gì script in ra. */
+function sectionsFor({ report, lines }: RunItemView): EditorSection[] {
+  const has: Record<string, boolean> = {
+    body: report.response !== null,
+    headers: report.hops.length > 0,
+    cookies: report.response !== null,
+    tests: report.tests.length + report.scriptErrors.length > 0,
+    network: report.hops.length > 0,
+  };
+  const log: EditorSection[] = [
+    {
+      id: 'log',
+      title: () => 'Console',
+      order: 45,
+      component: () => <Log lines={lines} />,
+      useMark: () => lines.length,
+    },
+  ];
+  return [
+    ...contributions('responseSections').filter(({ id }) => has[id] ?? true),
+    ...(lines.length ? log : []),
+  ].toSorted((a, b) => a.order - b.order);
+}
+
+function Sections({ name, row, view }: { name: string; row: RunRow; view: RunItemView }) {
+  const { report, bodySaved } = view;
+  const sections = useMemo(() => sectionsFor(view), [view]);
+  const first = report.tests.length && row.outcome === 'failed' ? 'tests' : (sections[0]?.id ?? '');
+  const [wanted, choose] = useSection(TYPE, name, first);
+  const current =
+    sections.find(({ id }) => id === wanted) ?? sections.find(({ id }) => id === first);
+  const isBodyGone = current?.id === 'body' && !bodySaved && Boolean(report.response?.size);
+  return (
+    <>
+      {current && (
+        <SectionBar
+          // Mỗi mục gọi hook riêng, nên danh sách mục khác đi thì phải dựng lại.
+          key={sections.map(({ id }) => id).join(' ')}
+          id={name}
+          label={t('Các mục của kết quả')}
+          sections={sections}
+          current={current.id}
+          onChange={choose}
+        />
+      )}
+      <Problem report={report} />
+      <div className={styles.content}>
+        {!current && (
+          <EmptyState
+            title={
+              report.state === 'skipped'
+                ? t('Script đã bỏ qua request này')
+                : t('Request này không gửi gì đi')
+            }
+          />
+        )}
+        {isBodyGone && (
+          <EmptyState icon={PlugZap} title={t('Body này không được giữ lại')}>
+            {t(
+              'Lần chạy hoặc cài đặt Lịch sử đặt là không giữ, hoặc đã vượt giới hạn dung lượng. Header và kết quả kiểm tra vẫn còn.',
+            )}
+          </EmptyState>
+        )}
+        {current && !isBodyGone && (
+          <current.component key={`${current.id} ${report.id}`} id={name} />
+        )}
+      </div>
+    </>
+  );
+}
+
+function Problem({ report: { response, error } }: { report: SendReport }) {
+  if (response || !error) return null;
+  return (
+    <Banner kind="error">
+      <LongText text={sentence(error.message)} limit={400} />
+      {error.hint && <p className={styles.hint}>{sentence(error.hint)}</p>}
+    </Banner>
+  );
+}

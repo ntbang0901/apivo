@@ -1,4 +1,12 @@
-import { ArrowUpFromLine, Download, Link, Plus, Square, WandSparkles } from 'lucide-react';
+import {
+  ArrowUpFromLine,
+  Download,
+  Link,
+  Plus,
+  RotateCcw,
+  Square,
+  WandSparkles,
+} from 'lucide-react';
 import { t } from '@/i18n';
 import type { Feature } from '@/shell/registry';
 import { blankSettings } from '@/state/blank';
@@ -12,6 +20,7 @@ import { canFormat, format } from '../parts/formatting';
 import { BodySection as ResponseBody } from '../response/body/BodySection';
 import { bodyCommands } from '../response/body/commands';
 import { english as responseEnglish } from '../response/english';
+import { canRetest, retest } from '../response/retest';
 import { CookiesSection, useCookieCount } from '../response/sections/CookiesSection';
 import { HeadersSection as ResponseHeaders } from '../response/sections/HeadersSection';
 import { NetworkSection } from '../response/sections/NetworkSection';
@@ -103,6 +112,17 @@ export const request: Feature = {
       run: () => {
         const id = activeRequest();
         if (id) void cancel(id);
+      },
+    },
+    {
+      id: 'request.retest',
+      title: () => t('Chạy lại test với response đang hiện'),
+      icon: RotateCcw,
+      enabled: () => canRetest(activeRequest() ?? ''),
+      menu: ['request', 130],
+      run: () => {
+        const id = activeRequest();
+        if (id) return retest(id);
       },
     },
     ...bodyCommands,

@@ -1,13 +1,7 @@
 //! Báo cáo HTML gói trong một file, mở được khi không có mạng.
 
-use serde_json::json;
-
 use super::{RunRecord, record};
 use crate::masks::Masks;
-
-const PAGE: &str = include_str!("html/page.html");
-const STYLE: &str = include_str!("html/style.css");
-const SCRIPT: &str = include_str!("html/script.js");
 
 /// Body dài hơn thế này bị cắt, để trình duyệt còn mở nổi file.
 const LONGEST_BODY: usize = 200_000;
@@ -22,11 +16,7 @@ pub fn write(runs: &[RunRecord], masks: &Masks) -> String {
         }));
     }
     let about: Vec<_> = runs.iter().map(|run| record::run(run, masks)).collect();
-    let data = json!({"runs": about, "items": items}).to_string();
-    PAGE.replace("/*STYLE*/", STYLE)
-        .replace("/*SCRIPT*/", SCRIPT)
-        // Dữ liệu vào sau cùng, và không được chứa thẻ đóng của chính thẻ script đang giữ nó.
-        .replace("/*DATA*/", &data.replace('<', "\\u003c"))
+    s1post_report::page(&about, &items)
 }
 
 #[cfg(test)]

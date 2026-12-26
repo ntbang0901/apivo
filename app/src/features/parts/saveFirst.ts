@@ -8,11 +8,16 @@ import { describeItems } from './items';
 
 /**
  * Hỏi rồi lưu chữ chưa lưu trong các phần tử này, cho những việc chỉ đọc nội dung trong file.
- * `false` khi người dùng đổi ý hoặc lưu không được.
+ * `alone` là những phần tử chỉ tính chính nó, không tính thứ bên trong. `false` khi người dùng đổi ý
+ * hoặc lưu không được.
  */
-export async function saveFirst(ids: string[], why: string): Promise<boolean> {
+export async function saveFirst(
+  ids: string[],
+  why: string,
+  alone: string[] = [],
+): Promise<boolean> {
   const inside = ids.flatMap((id) => everythingIn(id).map((node) => node.id));
-  const unsaved = inside.filter((id) => hasUnsaved(docOf(id)));
+  const unsaved = [...new Set([...inside, ...alone])].filter((id) => hasUnsaved(docOf(id)));
   if (!unsaved.length) return true;
   const { name, count } = describeItems(unsaved);
   const isAgreed = await confirm({

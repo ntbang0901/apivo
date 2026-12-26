@@ -1,0 +1,64 @@
+.detail {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  container-type: inline-size;
+}
+
+.head {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 40px;
+  padding: 6px 8px 6px 12px;
+}
+
+.name {
+  flex: 1;
+  min-width: 40px;
+  overflow: hidden;
+  font-size: var(--text-md);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.facts {
+  display: flex;
+  flex: 0 1 auto;
+  gap: 10px;
+  align-items: center;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+/* Danh sách bên cạnh đã có hai số này, còn tên và các nút thì không được mất. */
+@container (max-width: 560px) {
+  .size {
+    display: none;
+  }
+}
+
+@container (max-width: 440px) {
+  .time {
+    display: none;
+  }
+}
+
+.content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.hint {
+  margin-top: 4px;
+  color: var(--text-2);
+}

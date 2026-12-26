@@ -8,6 +8,7 @@ import { Dialog } from '@/ui/Dialog';
 import { openDialog } from '@/ui/dialogs';
 import { toast } from '@/ui/toast';
 import { save } from './saving';
+import { kindOf } from './tabNames';
 
 /**
  * Những phần tử sẽ mất chữ chưa lưu khi đóng các tab này. Còn tab khác đang sửa cùng phần tử thì chữ đó
@@ -29,6 +30,10 @@ const nameIn = (tab: TabData): string => {
 
 /** Đóng tab, hỏi trước nếu có thay đổi chưa lưu. `false` khi người dùng đổi ý. */
 export async function closeTabs(tabs: TabData[]): Promise<boolean> {
+  for (const kind of new Set(tabs.map(kindOf))) {
+    const own = tabs.filter((tab) => kindOf(tab) === kind);
+    if (kind?.leave && !(await kind.leave(own))) return false;
+  }
   const unsaved = endangered(tabs);
   if (unsaved.length && useSettings.getState().confirmClose) {
     const names = unsaved.map(nameIn);

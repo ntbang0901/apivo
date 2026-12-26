@@ -5,6 +5,7 @@ mod example;
 mod group;
 mod link;
 mod request;
+mod run;
 mod settings;
 
 use serde::{Deserialize, Deserializer, Serialize};
@@ -18,6 +19,7 @@ pub use example::{CompareRules, ExampleDoc, ExampleRequest, ExampleResponse};
 pub use group::{CollectionDoc, FolderDoc};
 pub use link::{LinkDoc, LinkPart};
 pub use request::{BodyDoc, BodyKind, PartDoc, PartKind, RequestDoc, SavedBody};
+pub use run::{RunBodies, RunConfig, RunCookies, RunStop, picked_by_tags};
 pub use settings::{HttpChoice, SendSettings};
 
 /// Một phần tử của workspace.

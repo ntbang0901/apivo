@@ -349,6 +349,41 @@ async fn requests_waiting_for_each_other_stop_with_a_reason() {
     }
 }
 
+/// Mỗi tầng chờ nhau tốn thêm ngăn xếp, mà tràn ngăn xếp thì cả app tắt theo.
+#[tokio::test]
+async fn a_long_chain_of_requests_stops_before_it_can_crash() {
+    let chain = |length: usize| -> Vec<Value> {
+        (0..length)
+            .map(|at| {
+                let next = format!("{{{{$response('R{}', '$.v', 'auto')}}}}", at + 1);
+                let item = get(&format!("R{at}"), &format!("/{at}"));
+                if at + 1 == length {
+                    item
+                } else {
+                    with_header(item, &next)
+                }
+            })
+            .collect()
+    };
+    for (length, is_sent) in [(10, true), (11, false), (200, false)] {
+        let server = Server::start();
+        for at in 0..length {
+            server.reply(&format!("/{at}"), Reply::json(&json!({"v": at})));
+        }
+        let mut options = options(&server);
+        options.selection = Selection::Only(vec!["R0".into()]);
+        let ran = run_with(config(), collection(&chain(length)), options).await;
+        assert_eq!(server.requests().len(), if is_sent { length } else { 0 });
+        if !is_sent {
+            assert!(
+                error(&ran).contains("chờ nhau quá 10 tầng"),
+                "{}",
+                error(&ran)
+            );
+        }
+    }
+}
+
 #[tokio::test]
 async fn a_failed_login_explains_itself() {
     let server = Server::start();

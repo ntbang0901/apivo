@@ -27,6 +27,7 @@ mod setup;
 mod text;
 mod usage;
 mod vault;
+mod workspace;
 
 use std::{
     env,

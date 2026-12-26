@@ -3,6 +3,8 @@ import { Check, CircleSlash, X } from 'lucide-react';
 import type { ScriptPhase, ScriptProblem, TestView } from '@/engine/api';
 import { showScript } from '@/features/parts/scriptPlace';
 import { t } from '@/i18n';
+import { requestOf } from '@/state/send';
+import { nodeOf } from '@/state/tree';
 import { Banner } from '@/ui/Notice';
 import { readAssertion } from './assertion';
 import styles from './TestsSection.module.css';
@@ -83,12 +85,15 @@ interface WhereProps {
 
 /** Script nằm ở đâu. Bấm vào là tới đúng dòng. */
 function Where({ id, owner, ownerId, phase, line }: WhereProps) {
-  if (ownerId === null) return <span className={styles.owner}>{owner}</span>;
+  const request = requestOf(id);
+  // Script nằm ở request đã bị xóa thì không còn chỗ nào để tới.
+  const isGone = request !== id && !nodeOf(ownerId) && !nodeOf(request);
+  if (ownerId === null || isGone) return <span className={styles.owner}>{owner}</span>;
   return (
     <button
       type="button"
       className={styles.link}
-      onClick={() => showScript(id, { owner: ownerId, phase, line })}
+      onClick={() => showScript(request, { owner: ownerId, phase, line })}
     >
       {line ? t('{owner}, dòng {line}', { owner, line }) : owner}
     </button>

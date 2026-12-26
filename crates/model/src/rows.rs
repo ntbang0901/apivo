@@ -1,4 +1,7 @@
+use std::path::Path;
+
 use s1post_core::Scope;
+use serde::de::IgnoredAny;
 use serde_json::{Map, Number, Value};
 
 use crate::{
@@ -12,6 +15,22 @@ pub enum RowFormat {
     Json,
 }
 
+impl RowFormat {
+    /// Nhìn nội dung như Newman, vì file cũ có thể mang nhầm đuôi.
+    pub fn guess(path: &Path, text: &[u8]) -> Self {
+        let text = text.strip_prefix("\u{feff}".as_bytes()).unwrap_or(text);
+        let is_csv = path
+            .extension()
+            .is_some_and(|e| e.eq_ignore_ascii_case("csv"));
+        let is_json = || serde_json::from_slice::<IgnoredAny>(text).is_ok();
+        match text.trim_ascii_start().first() {
+            // Ô đầu của file CSV cũng có thể bắt đầu như vậy.
+            Some(b'[' | b'{') if !is_csv || is_json() => Self::Json,
+            _ => Self::Csv,
+        }
+    }
+}
+
 /// Đọc file dữ liệu cho các vòng lặp, mỗi phần tử là một dòng.
 ///
 /// File trống hoặc chỉ có dòng tên cột cho danh sách rỗng.
@@ -21,6 +40,27 @@ pub fn parse_rows(text: &[u8], format: RowFormat) -> Result<Vec<Scope>, ModelErr
         RowFormat::Csv => read_csv(&text),
         RowFormat::Json if text.trim().is_empty() => Ok(vec![]),
         RowFormat::Json => read_json(&json::parse(&text)?),
+    }
+}
+
+/// Số thứ tự của những dòng CSV có số ô khác số cột, thường vì một ô có dấu phẩy mà thiếu nháy.
+/// [`parse_rows`] vẫn đọc chúng như Newman: bỏ ô thừa, và không có biến cho ô thiếu.
+pub fn uneven_lines(text: &[u8]) -> Result<Vec<usize>, ModelError> {
+    let text = decode(text)?;
+    let mut lines = CsvReader {
+        rest: &text,
+        line: 1,
+    };
+    let width = lines.next_row()?.map_or(0, |header| header.len());
+    let mut uneven = vec![];
+    loop {
+        let line = lines.line;
+        let Some(cells) = lines.next_row()? else {
+            return Ok(uneven);
+        };
+        if cells.len() != width {
+            uneven.push(line);
+        }
     }
 }
 

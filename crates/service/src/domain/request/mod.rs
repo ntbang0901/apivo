@@ -1,15 +1,16 @@
 //! Gửi một request đang soạn, kể cả khi chưa lưu.
 
-mod certificate;
+pub(crate) mod certificate;
 mod embedded;
 mod failure;
 pub(crate) mod latest;
-mod owner;
+pub(crate) mod owner;
 pub(crate) mod plan;
 mod questions;
 pub(crate) mod quiet;
 pub(crate) mod recorder;
 pub(crate) mod report;
+mod retest;
 
 use std::{collections::HashMap, sync::Arc};
 
@@ -47,7 +48,10 @@ pub(crate) fn routes() -> Vec<Route> {
         Route::new("request.questions", questions::questions),
         Route::new("request.runQuestions", questions::questions_of_run),
     ];
-    own.into_iter().chain(embedded::routes()).collect()
+    own.into_iter()
+        .chain(embedded::routes())
+        .chain(retest::routes())
+        .collect()
 }
 
 /// Request đang soạn và nơi nó lấy biến, xác thực, script.
@@ -144,32 +148,31 @@ impl Plan {
 
     /// Script có thể đã đổi biến; giữ lại cho lần sau.
     fn absorb(&self, ctx: &Ctx, outcome: &RunOutcome) -> Result<(), ApiError> {
-        let Scopes {
-            environment,
-            globals,
-            collection,
-            ..
-        } = &outcome.scopes;
-        let mut changed = vec![];
-        if let Some(id) = &self.environment.id
-            && ctx.absorb(id, &self.environment, environment)?
-        {
-            changed.push(id.clone());
-        }
-        let globals_id = s1post_store::GLOBALS;
-        if ctx.absorb(globals_id, &self.globals, globals)? {
-            changed.push(globals_id.to_owned());
-        }
-        if let Some(id) = &self.variables.id
-            && ctx.absorb(id, &self.variables, collection)?
-        {
-            changed.push(id.clone());
-        }
-        if !changed.is_empty() {
-            ctx.emit(AppEvent::ValuesChanged { scopes: changed });
-        }
-        Ok(())
+        keep_variables(ctx, &self.scopes(), &outcome.scopes)
     }
+}
+
+/// Giữ những gì script đã đổi trong biến. `before` là biến lúc đầu, còn đủ ID của từng nơi.
+pub(crate) fn keep_variables(ctx: &Ctx, before: &Scopes, after: &Scopes) -> Result<(), ApiError> {
+    let mut changed = vec![];
+    if let Some(id) = &before.environment.id
+        && ctx.absorb(id, &before.environment, &after.environment)?
+    {
+        changed.push(id.clone());
+    }
+    let globals = s1post_store::GLOBALS;
+    if ctx.absorb(globals, &before.globals, &after.globals)? {
+        changed.push(globals.to_owned());
+    }
+    if let Some(id) = &before.collection.id
+        && ctx.absorb(id, &before.collection, &after.collection)?
+    {
+        changed.push(id.clone());
+    }
+    if !changed.is_empty() {
+        ctx.emit(AppEvent::ValuesChanged { scopes: changed });
+    }
+    Ok(())
 }
 
 /// Cách gửi mặc định của app, ở dạng engine đọc.

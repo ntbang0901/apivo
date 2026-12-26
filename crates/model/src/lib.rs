@@ -23,7 +23,7 @@ pub use collection::{Collection, Event, Folder, Item, Listen, Node, Settings};
 pub use dotenv::parse_dotenv;
 pub use param::Param;
 pub use request::RequestDef;
-pub use rows::{RowFormat, parse_rows};
+pub use rows::{RowFormat, parse_rows, uneven_lines};
 pub use scope::{ScopeFile, parse_scope, scope_to_value};
 pub use substitute::{Lookup, substitute, variable_names};
 pub use url::{UrlDef, UrlError};
