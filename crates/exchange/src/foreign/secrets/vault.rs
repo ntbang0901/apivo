@@ -1,4 +1,4 @@
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashMap};
 
 use super::address::is_password;
 use crate::looks_secret;
@@ -10,7 +10,12 @@ const DISTINCT: usize = 8;
 pub(super) struct Vault {
     /// Giá trị và biến giữ nó, dài đứng trước.
     known: Vec<(String, String)>,
+    /// Những bí mật đủ riêng, xếp theo bốn byte đầu, dài đứng trước. File HAR lớn có hàng nghìn cookie và
+    /// hàng nghìn body, tìm từng cookie trong từng body thì mất nhiều giây.
+    starts: HashMap<[u8; 4], Vec<(String, String)>>,
     taken: BTreeSet<String>,
+    /// Số kế tiếp để đặt tên `token2`, `token3`… theo từng gốc.
+    numbers: HashMap<String, usize>,
     added: Vec<(String, String)>,
 }
 
@@ -21,10 +26,16 @@ impl Vault {
 
     pub(super) fn learn(&mut self, value: &str, name: &str) {
         // Dài đứng trước: token nằm trong một token dài hơn mà thay trước thì phần đuôi còn lại trong file.
-        let at = self
-            .known
-            .partition_point(|(known, _)| known.len() >= value.len());
-        self.known.insert(at, (value.to_owned(), name.to_owned()));
+        let insert = |list: &mut Vec<(String, String)>| {
+            let at = list.partition_point(|(known, _)| known.len() >= value.len());
+            list.insert(at, (value.to_owned(), name.to_owned()));
+        };
+        insert(&mut self.known);
+        if is_distinct(value)
+            && let Some(start) = value.as_bytes().first_chunk()
+        {
+            insert(self.starts.entry(*start).or_default());
+        }
     }
 
     pub(super) fn into_added(self) -> Vec<(String, String)> {
@@ -56,10 +67,12 @@ impl Vault {
     }
 
     fn free(&mut self, wanted: &str) -> String {
-        let numbered = (2..).map(|count| format!("{wanted}{count}"));
-        let mut names = std::iter::once(wanted.to_owned()).chain(numbered);
-        let name = names.find(|name| !self.taken.contains(name));
-        let name = name.unwrap_or_else(|| wanted.to_owned());
+        let mut name = wanted.to_owned();
+        let number = self.numbers.entry(name.clone()).or_insert(2);
+        while self.taken.contains(&name) {
+            name = format!("{wanted}{number}");
+            *number += 1;
+        }
         self.taken.insert(name.clone());
         name
     }
@@ -70,27 +83,48 @@ impl Vault {
         }
     }
 
-    /// Những bí mật đủ riêng để thay ở bất cứ đâu gặp lại. Một từ thường như `password` thì không,
-    /// kẻo thay cả tên ô và đường dẫn.
     pub(super) fn distinct(&self) -> impl Iterator<Item = (&str, &str)> {
         self.known
             .iter()
-            .filter(|(value, _)| {
-                let is_word =
-                    value.len() < 2 * DISTINCT && value.chars().all(|c| c.is_ascii_alphabetic());
-                value.len() >= DISTINCT && !is_word
-            })
+            .filter(|(value, _)| is_distinct(value))
             .map(|(value, name)| (value.as_str(), name.as_str()))
     }
 
     /// Thay mọi chỗ còn lại đang chép nguyên một bí mật đã biết.
     pub(super) fn scrub(&self, text: &mut String) {
-        for (value, name) in self.distinct() {
-            if text.contains(value) {
-                *text = text.replace(value, &format!("{{{{{name}}}}}"));
+        if self.starts.is_empty() {
+            return;
+        }
+        let bytes = text.as_bytes();
+        let mut out = String::new();
+        let (mut copied, mut at) = (0, 0);
+        while let Some(start) = bytes.get(at..).and_then(|rest| rest.first_chunk()) {
+            let known = self.starts.get(start).and_then(|list| {
+                list.iter()
+                    .find(|(value, _)| bytes[at..].starts_with(value.as_bytes()))
+            });
+            match known {
+                Some((value, name)) => {
+                    out.push_str(&text[copied..at]);
+                    out.push_str(&format!("{{{{{name}}}}}"));
+                    at += value.len();
+                    copied = at;
+                }
+                None => at += 1,
             }
         }
+        if copied > 0 {
+            out.push_str(&text[copied..]);
+            *text = out;
+        }
     }
+}
+
+/// Đủ riêng để thay ở bất cứ đâu gặp lại. Một từ thường như `password` thì không, kẻo thay cả tên ô và
+/// đường dẫn.
+fn is_distinct(value: &str) -> bool {
+    let is_word = value.len() < 2 * DISTINCT && value.chars().all(|c| c.is_ascii_alphabetic());
+    value.len() >= DISTINCT && !is_word
 }
 
 /// Giá trị viết sẵn đứng cạnh một tên nghe như bí mật có đáng giấu không. Mật khẩu thì ngắn vẫn là mật
