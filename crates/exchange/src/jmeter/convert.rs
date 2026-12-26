@@ -34,7 +34,6 @@ pub struct Converter<'a> {
     disabled: usize,
     /// Đường dẫn tên tới chỗ đang chuyển.
     place: String,
-    delay_ms: u64,
 }
 
 /// Những gì một cấp của cây áp cho mọi request bên trong.
@@ -63,7 +62,6 @@ pub fn convert(plan: &Node, beside: &dyn Beside) -> Bundle {
         notes: vec![],
         disabled: 0,
         place: String::new(),
-        delay_ms: 0,
     };
     let id = id_from(&format!("jmeter {name}"));
     for one in items(
@@ -148,6 +146,7 @@ impl<'a> Converter<'a> {
                 self.controller_note(node);
                 let children = self.level(node, &scope, &id);
                 if !children.is_empty() {
+                    self.suggest_run(parent, node, &id);
                     found.push(folder(id, name, self.about(node), children));
                 }
             } else {
@@ -156,6 +155,25 @@ impl<'a> Converter<'a> {
             self.place = outside;
         }
         found
+    }
+
+    /// Cách chạy theo cấu hình tải của một Thread Group.
+    fn suggest_run(&mut self, plan: &Node, group: &Node, id: &str) {
+        let Some(mut run) = load_plan(group).and_then(|load| load.suggested_run()) else {
+            return;
+        };
+        run.items = vec![id.to_owned()];
+        // Timer đặt thẳng ở Test Plan hay ở nhóm áp cho mọi request của nhóm.
+        run.delay_ms = [plan, group]
+            .iter()
+            .flat_map(|level| &level.children)
+            .filter(|node| node.is_on() && node.kind() == "ConstantTimer")
+            .filter_map(|node| {
+                let delay = prop(node.element, "ConstantTimer.delay");
+                delay.trim().parse::<u32>().ok()
+            })
+            .fold(0, u32::saturating_add);
+        self.runs.push(run);
     }
 
     /// Phần tử không phải sampler hay controller: áp vào phạm vi.
@@ -199,7 +217,6 @@ impl<'a> Converter<'a> {
             kind if kind.ends_with("Assertion") => scope.assertions.push(node),
             "ConstantTimer" => {
                 let delay = prop(element, "ConstantTimer.delay");
-                self.delay_ms += delay.trim().parse::<u64>().unwrap_or(0);
                 self.note_here(format!(
                     "Constant Timer nghỉ {} ms chưa đặt được vào request. Đặt \"Nghỉ giữa hai request\" khi chạy",
                     delay.trim()
@@ -361,9 +378,14 @@ impl<'a> Converter<'a> {
         let mut parts = vec![prop(node.element, "TestPlan.comments").trim().to_owned()];
         if let Some(plan) = load_plan(node) {
             let text = format!("Cấu hình tải trong JMeter: {}.", plan.describe());
-            self.note_here(format!(
-                "{text} App chưa chạy đo tải; khi chạy collection thì đặt số vòng ở phần chạy"
-            ));
+            let how = match plan.suggested_run() {
+                Some(run) => format!(
+                    "chọn cách chạy \"{}\" để chạy đủ số vòng; thời gian tăng dần không chuyển được",
+                    run.name
+                ),
+                None => "khi chạy collection thì đặt số vòng ở phần chạy".into(),
+            };
+            self.note_here(format!("{text} App chưa chạy đo tải, {how}"));
             parts.push(text);
         }
         parts.retain(|part| !part.is_empty());
@@ -457,6 +479,20 @@ impl<'a> Converter<'a> {
         functions::declare_properties(&mut self.found, &mut self.variables);
         for run in &mut self.runs {
             run.items.retain(|item| *item != id);
+        }
+        // Cách chạy gợi ý dùng file dữ liệu của chính nhóm đó, hoặc file đặt ở Test Plan.
+        let data: Vec<(Vec<String>, String)> = self
+            .runs
+            .iter()
+            .filter(|run| !run.data.is_empty())
+            .map(|run| (run.items.clone(), run.data.clone()))
+            .collect();
+        for run in self.runs.iter_mut().filter(|run| run.data.is_empty()) {
+            let own = data.iter().find(|(items, _)| *items == run.items);
+            let shared = data.iter().find(|(items, _)| items.is_empty());
+            if let Some((_, path)) = own.or(shared) {
+                run.data.clone_from(path);
+            }
         }
         let mut variables = std::mem::take(&mut self.addresses.variables);
         variables.retain(|one| !self.variables.has(&one.name));

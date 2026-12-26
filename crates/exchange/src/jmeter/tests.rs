@@ -171,6 +171,29 @@ fn the_csv_file_beside_the_plan_comes_with_a_header() {
 }
 
 #[test]
+fn a_thread_group_suggests_how_to_run_it() {
+    let bundle = read();
+    let Doc::Collection(doc) = bundle.collections[0].doc.as_ref() else {
+        panic!("phải là collection");
+    };
+    let names: Vec<&str> = doc.runs.iter().map(|run| run.name.as_str()).collect();
+    assert_eq!(
+        names,
+        [
+            "Dữ liệu khach.csv",
+            "Theo JMeter: Người mua (5 người dùng × 3 vòng)"
+        ]
+    );
+    let run = &doc.runs[1];
+    assert_eq!(
+        (run.iterations, run.threads, run.delay_ms),
+        (Some(15), 5, 300)
+    );
+    assert_eq!(run.data, "data/khach.csv");
+    assert_eq!(run.items, [bundle.collections[0].children[1].id.clone()]);
+}
+
+#[test]
 fn the_load_settings_can_be_read_on_their_own() {
     let plans = load_plans(PLAN.as_bytes()).unwrap();
     assert_eq!(

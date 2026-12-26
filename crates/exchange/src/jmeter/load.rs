@@ -1,7 +1,12 @@
 //! Cấu hình tải của các Thread Group, cho phần đo hiệu năng.
 
+use s1post_store::RunConfig;
+
 use super::plan::{self, Node, flag, prop};
 use crate::{Unreadable, xml};
+
+/// App không gửi cùng lúc nhiều hơn số này, nên tên cách chạy phải nói đúng như vậy.
+const MOST_TOGETHER: u32 = 100;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ThreadGroupKind {
@@ -79,6 +84,30 @@ fn parse(text: &str) -> Option<u32> {
 }
 
 impl LoadPlan {
+    /// Cách chạy gần nhất mà app làm được: mỗi người dùng một luồng, đủ số vòng. Không có với nhóm
+    /// chuẩn bị, dọn dẹp, và nhóm chỉ chạy một lần.
+    pub fn suggested_run(&self) -> Option<RunConfig> {
+        let users = self.users.max(1);
+        let loops = self.loops.unwrap_or(1).max(1);
+        if self.kind != ThreadGroupKind::Main || (users == 1 && loops == 1) {
+            return None;
+        }
+        let together = users.min(MOST_TOGETHER);
+        let limited = match together < users {
+            true => format!(", cùng lúc {together}"),
+            false => String::new(),
+        };
+        Some(RunConfig {
+            name: format!(
+                "Theo JMeter: {} ({users} người dùng × {loops} vòng{limited})",
+                self.name
+            ),
+            iterations: Some(users.saturating_mul(loops)),
+            threads: together,
+            ..RunConfig::default()
+        })
+    }
+
     /// Một dòng cho người đọc.
     pub fn describe(&self) -> String {
         let mut parts = vec![format!("{} người dùng", self.users)];
