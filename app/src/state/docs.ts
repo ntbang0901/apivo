@@ -18,7 +18,7 @@ export interface OpenDoc {
   /** Nơi request chưa lưu lấy biến và xác thực, cũng là nơi gợi ý khi lưu. */
   parent: string | null;
   dirty: boolean;
-  /** File đã đổi hoặc mất từ bên ngoài trong lúc còn chữ chưa lưu ở đây. */
+  /** File đã đổi hoặc mất trong lúc còn chữ chưa lưu ở đây. */
   outside: 'changed' | 'removed' | null;
   /** Lúc bắt đầu viết, chỉ có ở request chưa lưu. */
   at?: number;
@@ -220,7 +220,12 @@ async function follow(ids: string[]): Promise<void> {
 
 function meet(id: string, fresh: { doc: Doc; revision: string }): void {
   const now = docOf(id);
-  if (!now?.saved || now.saved.revision === fresh.revision) return;
+  if (!now?.saved) return;
+  if (now.saved.revision === fresh.revision) {
+    // File từng đổi hoặc mất, rồi lại về đúng bản cũ, ví dụ sau khi hoàn tác việc xóa.
+    if (now.outside) put({ ...now, outside: null });
+    return;
+  }
   const doc =
     now.dirty && !equal(now.doc, fresh.doc) ? rebase(now.doc, now.saved.doc, fresh.doc) : fresh.doc;
   if (!doc) {
@@ -237,9 +242,9 @@ function lose(id: string): void {
   else if (open) forgetDoc(id);
 }
 
-onEngine('itemsChanged', ({ changed, removed }) => {
+onEngine('itemsChanged', ({ added, changed, removed }) => {
   removed.forEach(lose);
-  void follow(changed);
+  void follow([...added, ...changed]);
 });
 /** File có thể đã đổi trong lúc app tắt, hoặc trong lúc mất liên lạc với phần ruột. */
 export const checkDrafts = (): Promise<void> => follow(Object.keys(useDocs.getState().docs));

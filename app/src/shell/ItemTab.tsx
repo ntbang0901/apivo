@@ -89,7 +89,7 @@ function Removed({ id }: { id: string }) {
         </>
       }
     >
-      {t('File này đã bị xóa ở ngoài app, trong khi ở đây còn thay đổi chưa lưu.')}
+      {t('File này không còn nữa, trong khi ở đây còn thay đổi chưa lưu.')}
     </Banner>
   );
 }

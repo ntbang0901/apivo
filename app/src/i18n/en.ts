@@ -170,7 +170,7 @@ export const en: Dictionary = {
     'This file was just changed outside the app while you have unsaved changes here.',
   'Bỏ đi': 'Discard',
   'Giữ thành request chưa lưu': 'Keep as an unsaved request',
-  'File này đã bị xóa ở ngoài app, trong khi ở đây còn thay đổi chưa lưu.':
+  'File này không còn nữa, trong khi ở đây còn thay đổi chưa lưu.':
     'This file was deleted outside the app while you have unsaved changes here.',
   'Không đọc được file này': "This file can't be read",
   'Hiện file': 'Show file',
