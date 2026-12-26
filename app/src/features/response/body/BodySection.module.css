@@ -8,17 +8,21 @@
 .bar {
   display: flex;
   flex: none;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 4px 8px;
   min-height: 34px;
   padding: 4px 10px;
   border-bottom: 1px solid var(--border);
 }
 
-.mime {
+.kind {
+  min-width: 0;
+  color: var(--text-2);
+}
+
+.kind span {
   overflow: hidden;
-  color: var(--text-3);
-  font-size: var(--text-sm);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -30,32 +34,17 @@
   margin-left: auto;
 }
 
-.code {
+/* Cửa sổ thấp mà mở cả ô tìm lẫn ô lọc thì cả khung cuộn, chứ chữ không bị ép mất hẳn. */
+.text {
+  display: flex;
   flex: 1;
-  min-height: 0;
+  flex-direction: column;
+  min-height: 96px;
 }
 
-/* Trang web luôn được viết cho nền trắng trừ khi tự đặt màu nền. */
-.page {
-  flex: 1;
-  width: 100%;
-  min-height: 0;
-  border: 0;
-  background: #ffffff;
-}
-
-.media {
+.waiting {
   display: grid;
   flex: 1;
   place-items: center;
-  min-height: 0;
-  padding: 16px;
-  overflow: auto;
-}
-
-.image {
-  max-width: 100%;
-  border: 1px solid var(--border);
-  background:
-    repeating-conic-gradient(var(--surface-3) 0 25%, var(--surface) 0 50%) 0 0 / 16px 16px;
+  color: var(--text-3);
 }

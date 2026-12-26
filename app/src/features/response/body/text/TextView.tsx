@@ -1,0 +1,149 @@
+import type { EditorView } from '@codemirror/view';
+import { type RefObject, useEffect, useRef, useState } from 'react';
+import { formatNumber, t } from '@/i18n';
+import { formatBytes } from '@/i18n/units';
+import { Button } from '@/ui/Button';
+import { ContextMenu } from '@/ui/Menu';
+import { Banner } from '@/ui/Notice';
+import { useWrap } from '../BodyBar';
+import styles from '../BodySection.module.css';
+import { isJson, languageOf } from '../kinds';
+import { openLink } from '../openLink';
+import { changeTools, useCalled, useTools } from '../state';
+import type { Body } from '../useBody';
+import { ValueFoot } from '../value/ValueFoot';
+import { FindBar } from './FindBar';
+import { type Place, TextPane } from './TextPane';
+import { type Pointed, pointAt, pointedAt, textMenu } from './textMenu';
+import { useFind } from './useFind';
+import { linkAt } from './viewer';
+
+/** Mỗi phần khoảng 1 MB. Đổ nhiều hơn mức này cùng lúc thì bộ nhớ tăng quá nhanh. */
+const MOST_PARTS = 64;
+/** Trên mức này, tô màu một dòng rất dài có lúc làm giao diện khựng hơn 200 ms. */
+const MOST_COLORED = 20_000_000;
+
+interface Props {
+  id: string;
+  body: Body;
+  view: RefObject<EditorView | null>;
+}
+
+/** Body ở dạng chữ, kèm ô tìm và đường dẫn của giá trị đang đứng. */
+export function TextView({ id, body, view }: Props) {
+  const { text, info, isFromView } = body;
+  const tools = useTools(id);
+  const [wrap] = useWrap();
+  const [shown, setShown] = useState(MOST_PARTS);
+  const [ready, setReady] = useState(0);
+  const [colored, setColored] = useState(text.length <= MOST_COLORED);
+  const [caret, setCaret] = useState<{ place: Place; hasMenu: boolean } | null>(null);
+  const findInput = useCalled(id, 'findOpen');
+  const pointed = useRef<Pointed | null>(null);
+  const query = tools.findOpen ? tools.query : null;
+  const finding = useFind(view, text, shown, ready >= Math.min(shown, text.parts), query);
+  const hasValues = isJson(info.kind) && isFromView;
+  const moveCaret = (place: Place) => {
+    const now = view.current;
+    if (!now) return;
+    const { empty, head } = now.state.selection.main;
+    setCaret({ place, hasMenu: hasValues || !empty || linkAt(now, head) !== undefined });
+  };
+  const caretMenu = () =>
+    view.current ? textMenu(id, body, hasValues, pointedAt(view.current)) : [];
+  const isCut = shown < text.parts;
+  // Đóng ô tìm thì con trỏ về lại chữ, để cuộn tiếp bằng bàn phím.
+  const closeFind = () => {
+    changeTools(id, { findOpen: false });
+    view.current?.focus();
+  };
+  return (
+    <>
+      {tools.findOpen && (
+        <FindBar
+          query={tools.query}
+          finding={finding}
+          input={findInput}
+          onChange={(query) => changeTools(id, { query })}
+          onClose={closeFind}
+        />
+      )}
+      {!colored && languageOf(info.kind) !== 'text' && (
+        <Banner
+          actions={
+            <Button size="sm" onClick={() => setColored(true)}>
+              {t('Vẫn tô màu')}
+            </Button>
+          }
+        >
+          {t('Body dài {size} nên app không tô màu, để cuộn không bị khựng.', {
+            size: formatBytes(text.length),
+          })}
+        </Banner>
+      )}
+      {isCut && (
+        <Banner
+          kind="warn"
+          actions={
+            <Button size="sm" onClick={() => setShown(shown + MOST_PARTS)}>
+              {t('Hiện tiếp')}
+            </Button>
+          }
+        >
+          {t(
+            'Đang hiện khoảng {shown} MB đầu trong {total} MB. Tìm kiếm chỉ chạy trong phần đang hiện; chép và lưu thì vẫn đủ.',
+            { shown: formatNumber(shown), total: formatNumber(text.parts) },
+          )}
+        </Banner>
+      )}
+      <div
+        className={styles.text}
+        onContextMenuCapture={(event) => {
+          pointed.current = pointAt(view.current, event);
+        }}
+      >
+        <ContextMenu
+          items={() => (pointed.current ? textMenu(id, body, hasValues, pointed.current) : [])}
+        >
+          <div className={styles.text}>
+            <TextPane
+              label={t('Body của response')}
+              text={text}
+              shown={shown}
+              language={colored ? languageOf(info.kind) : 'text'}
+              wrap={wrap}
+              onPlace={moveCaret}
+              onLink={(url) => void openLink(id, url)}
+              onReady={() => setReady(shown)}
+              ref={view}
+            />
+          </div>
+        </ContextMenu>
+      </div>
+      <ValueFoot
+        body={body}
+        place={(hasValues && info.hasPaths && caret?.place) || null}
+        menu={caret?.hasMenu ? caretMenu : null}
+        lines={isFromView ? info.lines : null}
+      />
+    </>
+  );
+}
+
+/** Đưa con trỏ tới một dòng và cột, tính từ 1 như trong lời báo lỗi. */
+export function useGoTo(
+  view: RefObject<EditorView | null>,
+): (line: number, column: number) => void {
+  const latest = useRef(view);
+  useEffect(() => {
+    latest.current = view;
+  }, [view]);
+  return (line, column) => {
+    const now = latest.current.current;
+    if (!now || line > now.state.doc.lines) return;
+    const target = now.state.doc.line(line);
+    const before = [...target.text].slice(0, column - 1).join('').length;
+    now.dispatch({ selection: { anchor: target.from + before }, scrollIntoView: true });
+    now.focus();
+  };
+}

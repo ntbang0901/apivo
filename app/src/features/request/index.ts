@@ -9,6 +9,7 @@ import { activeItem, openNewRequest } from '@/state/tabs';
 import { nodeOf } from '@/state/tree';
 import { NO_AUTH } from '../parts/authKinds';
 import { BodySection as ResponseBody } from '../response/body/BodySection';
+import { bodyCommands } from '../response/body/commands';
 import { english as responseEnglish } from '../response/english';
 import { CookiesSection, useCookieCount } from '../response/sections/CookiesSection';
 import { HeadersSection as ResponseHeaders } from '../response/sections/HeadersSection';
@@ -96,6 +97,7 @@ export const request: Feature = {
         if (id) void cancel(id);
       },
     },
+    ...bodyCommands,
   ],
   creators: [
     {

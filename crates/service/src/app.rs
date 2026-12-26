@@ -116,8 +116,7 @@ impl App {
 
     /// Nội dung có tên như `response/<id>`.
     pub fn blob(&self, name: &str) -> Option<Blob> {
-        let id = name.strip_prefix("response/")?;
-        self.responses().get(id).map(|response| response.blob())
+        self.responses().blob(name)
     }
 
     pub(crate) fn downgrade(&self) -> WeakApp {

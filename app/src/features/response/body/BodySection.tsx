@@ -1,193 +1,209 @@
-import { openSearchPanel } from '@codemirror/search';
 import type { EditorView } from '@codemirror/view';
-import { Copy, Download, Search } from 'lucide-react';
-import { useRef, useState } from 'react';
-import { CodeEditor } from '@/editor/CodeEditor';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { indentOf } from '@/editor/indent';
-import type { CodeLanguage } from '@/editor/languages';
-import type { ContentKind, ResponseView, SendReport } from '@/engine/api';
-import { call, responseUrl } from '@/engine/client';
+import type { ResponseView, SendReport, ViewOf } from '@/engine/api';
+import { call } from '@/engine/client';
 import { t } from '@/i18n';
-import { formatBytes } from '@/i18n/units';
-import { platform } from '@/platform';
-import { useMemory } from '@/state/memory';
-import { useResponseText } from '@/state/responses';
 import { useSends } from '@/state/send';
 import { useSettings } from '@/state/settings';
-import { Button, IconButton } from '@/ui/Button';
-import { copyText } from '@/ui/copy';
 import { Banner, EmptyState } from '@/ui/Notice';
-import { Segmented } from '@/ui/Toggle';
-import { toast, toastError } from '@/ui/toast';
-import { fileNameFor } from '../../request/save';
+import { Spinner } from '@/ui/Spinner';
 import { Failed } from '../Failed';
+import { BodyBar } from './BodyBar';
 import styles from './BodySection.module.css';
-import { Media } from './Media';
-import { isMedia, languageOf, type ViewMode, viewsFor } from './views';
+import { FilterBar } from './filter/FilterBar';
+import type { Shape } from './filter/shape';
+import { shapeOf } from './filter/shape';
+import type { FilterLanguage } from './filter/suggest';
+import { parseMarkup } from './filter/xpath';
+import { firstMode, isJson, isText, modesFor } from './kinds';
+import { LoadFailed } from './LoadFailed';
+import { Notices } from './Notices';
+import { BytesView } from './preview/BytesView';
+import { Preview } from './preview/Preview';
+import { useTableCheck, withoutIndent } from './preview/useTableCheck';
+import {
+  changeTools,
+  type Expression,
+  shownBodies,
+  useCalled,
+  useLook,
+  useRecentFilters,
+  useTools,
+} from './state';
+import { TextView, useGoTo } from './text/TextView';
+import { loadBody, MOST_MARKUP, useBody, type Wanted } from './useBody';
 
 export function BodySection({ id }: { id: string }) {
   const report = useSends((state) => state.reports[id]);
   if (!report) return null;
   if (!report.response) return <Failed id={id} report={report} />;
-  return <Body report={report} response={report.response} />;
-}
-
-/** Từ mức này trở lên thì hỏi trước, vì đưa cả body vào khung chữ làm app khựng lại. */
-const LARGE = 20 * 1024 * 1024;
-
-function Body({ report, response }: { report: SendReport; response: ResponseView }) {
-  const { language: kind, size } = response;
-  const modes = viewsFor(kind);
-  const [wanted, setMode] = useMemory<ViewMode>(`response view ${kind}`, modes[0] ?? 'raw', 'app');
-  const mode = modes.includes(wanted) ? wanted : (modes[0] ?? 'raw');
-  const [allowLarge, setAllowLarge] = useState(false);
-  const isText = mode === 'pretty' || mode === 'raw';
-  const isHeld = isText && size > LARGE && !allowLarge;
-  const indent = useSettings((settings) => indentOf(settings.editor));
-  const { text, problem } = useResponseText(
-    isText && !isHeld ? report.id : null,
-    mode === 'pretty' ? indent : null,
-  );
-  const view = useRef<EditorView | null>(null);
-  const names: Record<ViewMode, string> = {
-    pretty: t('Đẹp'),
-    raw: t('Nguyên văn'),
-    page: t('Trang'),
-    media: t('Xem'),
-  };
-  if (!size) {
+  if (!report.response.size) {
     return (
       <EmptyState title={t('Response không có body')}>
         {t('Server chỉ trả về trạng thái và header.')}
       </EmptyState>
     );
   }
+  return <Shown id={id} report={report} response={report.response} />;
+}
+
+interface Props {
+  id: string;
+  report: SendReport;
+  response: ResponseView;
+}
+
+function Shown({ id, report, response }: Props) {
+  const [look, setLook] = useLook(id);
+  const tools = useTools(id);
+  const [recent, addRecent] = useRecentFilters(id);
+  const indent = useSettings((settings) => indentOf(settings.editor));
+  const jsonFirst = useSettings((settings) => settings.response.jsonFirst);
+  const [detected, setDetected] = useState(response.language);
+  const [hasPreview, setHasPreview] = useState(false);
+  const pane = useRef<HTMLDivElement>(null);
+  const view = useRef<EditorView | null>(null);
+  const goTo = useGoTo(view);
+  const filterInput = useCalled(id, 'filterOpen');
+
+  const kind = look.kind ?? detected;
+  const isMarkup = kind === 'html' || kind === 'xml';
+  const modes = modesFor(kind, hasPreview);
+  // Lựa chọn cũ có thể thuộc về loại nội dung khác, còn bảng thì phải đọc xong body mới biết.
+  const mode = look.mode && modes.includes(look.mode) ? look.mode : firstMode(kind);
+  const language: FilterLanguage = isMarkup
+    ? 'xpath'
+    : (tools.language ?? guessLanguage(tools.draft));
+  const filter =
+    tools.filter &&
+    (isMarkup ? 'xpath' : 'json') === familyOf(tools.filter) &&
+    (isMarkup || isJson(kind))
+      ? tools.filter
+      : null;
+
+  const base: ViewOf = useMemo(
+    () => ({
+      id: report.id,
+      contentType: contentTypeOf(response),
+      jsonFirst,
+      ...(look.kind ? { kind: look.kind } : {}),
+      ...(look.charset ? { charset: look.charset } : {}),
+    }),
+    [report.id, response, look.kind, look.charset, jsonFirst],
+  );
+  const wanted: Wanted = {
+    view: {
+      ...base,
+      ...(mode === 'pretty' ? { indent } : {}),
+      ...(filter && filter.language !== 'xpath'
+        ? { filter: { language: filter.language, text: filter.text } }
+        : {}),
+    },
+    xpath: filter?.language === 'xpath' ? filter.text : null,
+  };
+  const { body, problem, isLoading, retry } = useBody(wanted);
+  useEffect(() => {
+    if (body) setDetected(body.info.detected);
+  }, [body]);
+  useTableCheck(body, setHasPreview);
+
+  const table = body && withoutIndent(body.wanted.view);
+  const isBytes = mode === 'raw' && (kind === 'msgpack' || !isText(kind));
+  const isUnread = body !== null && isText(kind) && !body.text.parts && body.info.problem !== null;
+  const showsText = body !== null && mode !== 'preview' && !isBytes && !isUnread;
+  const canFilter = isJson(kind) || isMarkup;
+  useEffect(() => {
+    if (!pane.current) return;
+    shownBodies.set(id, { pane: pane.current, canFind: showsText, canFilter });
+    return () => void shownBodies.delete(id);
+  }, [id, showsText, canFilter]);
+
+  const loadShape = useCallback(() => readShape(base, isMarkup), [base, isMarkup]);
+  const applyFilter = (used: Expression) => {
+    if (problem) retry();
+    addRecent(used);
+    const isPage = isMarkup && mode === 'preview';
+    if (isPage) setLook({ ...look, mode: 'pretty' });
+    changeTools(id, {
+      draft: used.text,
+      filter: used,
+      // Đoán đúng thì cứ để app đoán tiếp khi người dùng viết biểu thức khác.
+      language: isMarkup || used.language === guessLanguage(used.text) ? null : used.language,
+    });
+  };
+  const clearFilter = () => changeTools(id, { filter: null });
+  const filterProblem = filter ? problem : null;
   return (
-    <div className={styles.body}>
-      <div className={styles.bar}>
-        {modes.length > 1 && (
-          <Segmented
-            size="sm"
-            label={t('Cách xem body')}
-            value={mode}
-            options={modes.map((value) => ({ value, label: names[value] }))}
-            onChange={setMode}
-          />
-        )}
-        <span className={styles.mime}>{response.mime || t('Không rõ loại nội dung')}</span>
-        <span className={styles.tools}>
-          {isText && (
-            <>
-              <IconButton
-                label={t('Tìm trong body')}
-                icon={Search}
-                size="sm"
-                disabled={!text?.text}
-                onClick={() => view.current && openSearchPanel(view.current)}
-              />
-              <IconButton
-                label={t('Chép body')}
-                icon={Copy}
-                size="sm"
-                disabled={!text?.text}
-                onClick={() => void copyText(text?.text ?? '')}
-              />
-            </>
-          )}
-          <IconButton
-            label={t('Lưu body thành file…')}
-            icon={Download}
-            size="sm"
-            onClick={() => void saveBody(report)}
-          />
-        </span>
-      </div>
+    <div ref={pane} className={styles.body} data-response-body>
+      <BodyBar
+        id={id}
+        report={report}
+        response={response}
+        body={body}
+        kind={kind}
+        mode={mode}
+        modes={modes}
+        look={look}
+        onLook={setLook}
+        canFind={showsText}
+        canCopy={body !== null && isText(kind) && !isBytes && !isUnread}
+        canFilter={canFilter}
+        view={view}
+      />
+      {tools.filterOpen && canFilter && (
+        <FilterBar
+          isMarkup={isMarkup}
+          draft={tools.draft}
+          language={language}
+          filter={filter}
+          results={filterProblem ? null : (body?.results ?? null)}
+          problem={filterProblem}
+          isLoading={isLoading}
+          recent={recent.filter((one) => familyOf(one) === (isMarkup ? 'xpath' : 'json'))}
+          loadShape={loadShape}
+          input={filterInput}
+          onDraft={(draft) => changeTools(id, { draft, ...(draft ? {} : { language: null }) })}
+          onLanguage={(language) => changeTools(id, { language })}
+          onApply={applyFilter}
+          onClear={clearFilter}
+          onClose={() => {
+            changeTools(id, { filterOpen: false, filter: null });
+            view.current?.focus();
+          }}
+        />
+      )}
       {response.decodeError && <Banner kind="warn">{response.decodeError}</Banner>}
-      {isHeld && (
-        <Large
-          size={size}
-          onShow={() => setAllowLarge(true)}
-          onSave={() => void saveBody(report)}
-        />
+      {problem && !filter && (
+        <LoadFailed message={problem.message} isLoading={isLoading} onRetry={retry} />
       )}
-      {problem && <Banner kind="error">{problem}</Banner>}
-      {isText && !isHeld && text && (
-        <Text key={mode} viewRef={view} id={report.id} kind={kind} text={text.text} />
+      {body && <Notices body={body} isText={showsText} goTo={goTo} />}
+      {!body && !problem && (
+        <div className={styles.waiting}>{isLoading && <Spinner size={18} />}</div>
       )}
-      {mode === 'page' && (
-        <iframe
-          title={t('Trang mà server trả về')}
-          src={responseUrl(report.id)}
-          sandbox=""
-          className={styles.page}
-        />
-      )}
-      {mode === 'media' && (
-        <Media kind={kind} mime={response.mime} url={responseUrl(report.id)} size={size} />
+      {body && showsText && <TextView key={body.text.key} id={id} body={body} view={view} />}
+      {(isBytes || isUnread) && <BytesView id={report.id} size={response.size} />}
+      {body && table && mode === 'preview' && (
+        // Lọc hay đổi cách đọc body thì cột xếp và ô đang chọn cũ không còn đúng.
+        <Preview key={JSON.stringify(table)} view={table} info={body.info} />
       )}
     </div>
   );
 }
 
-interface TextProps {
-  viewRef: React.RefObject<EditorView | null>;
-  id: string;
-  kind: ContentKind;
-  text: string | null;
-}
+/** JSONPath luôn bắt đầu bằng `$`. */
+const guessLanguage = (text: string): FilterLanguage =>
+  /^\s*($|\$)/.test(text) ? 'jsonpath' : 'jq';
 
-function Text({ viewRef, id, kind, text }: TextProps) {
-  if (text === null) {
-    return (
-      <EmptyState title={t('Nội dung này không phải là chữ')}>
-        {isMedia(kind) ? null : t('Hãy lưu thành file để mở bằng chương trình khác.')}
-      </EmptyState>
-    );
-  }
-  return (
-    <CodeEditor
-      ref={viewRef}
-      label={t('Body của response')}
-      value={text}
-      language={languageOf(kind) as CodeLanguage}
-      stateKey={`response ${id}`}
-      className={styles.code}
-    />
-  );
-}
+const familyOf = ({ language }: Expression) => (language === 'xpath' ? 'xpath' : 'json');
 
-function Large({ size, onShow, onSave }: { size: number; onShow: () => void; onSave: () => void }) {
-  return (
-    <EmptyState
-      title={t('Body nặng {size}', { size: formatBytes(size) })}
-      actions={
-        <>
-          <Button icon={Download} onClick={onSave}>
-            {t('Lưu thành file…')}
-          </Button>
-          <Button onClick={onShow}>{t('Vẫn hiện')}</Button>
-        </>
-      }
-    >
-      {t('Hiện cả body lớn có thể làm app chậm lại.')}
-    </EmptyState>
-  );
-}
+const contentTypeOf = ({ headers }: ResponseView) =>
+  headers.find(({ name }) => name.toLowerCase() === 'content-type')?.value ?? '';
 
-async function saveBody(report: SendReport): Promise<void> {
-  try {
-    const path = await platform.pickSavePath({
-      title: t('Lưu response'),
-      name: fileNameFor(report),
-    });
-    if (!path) return;
-    await call('response.save', { id: report.id, path });
-    toast(t('Đã lưu response'), {
-      kind: 'ok',
-      description: path,
-      action: { label: t('Mở thư mục'), run: () => void platform.reveal(path) },
-    });
-  } catch (error) {
-    toastError(t('Chưa lưu được response'), error);
-  }
+/** Khóa để gợi ý luôn lấy từ cả body, không phải từ kết quả đang lọc. */
+async function readShape(view: ViewOf, isMarkup: boolean): Promise<Shape> {
+  if (!isMarkup) return call('response.shape', { view });
+  const { info, text } = await loadBody({ view, xpath: null });
+  if (info.length > MOST_MARKUP) return {};
+  return shapeOf(parseMarkup(await text.whole(), info.kind === 'html'));
 }

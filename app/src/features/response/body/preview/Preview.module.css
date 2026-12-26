@@ -1,0 +1,57 @@
+/* Trang web luôn được viết cho nền trắng trừ khi tự đặt màu nền. */
+.page {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  border: 0;
+  background: #ffffff;
+}
+
+.picture {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px 4px 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.about {
+  flex: 1;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.zoom {
+  min-width: 76px;
+  justify-content: center;
+}
+
+.media {
+  display: grid;
+  flex: 1;
+  grid-template-rows: minmax(0, 1fr);
+  place-items: safe center;
+  min-height: 0;
+  padding: 16px;
+  overflow: auto;
+}
+
+.image,
+.fit {
+  border: 1px solid var(--border);
+  background:
+    repeating-conic-gradient(var(--surface-3) 0 25%, var(--surface) 0 50%) 0 0 / 16px 16px;
+}
+
+.fit {
+  max-width: 100%;
+  max-height: 100%;
+}

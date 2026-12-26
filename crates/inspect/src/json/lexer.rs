@@ -31,6 +31,10 @@ impl<'a> Lexer<'a> {
         Self { text, at: 0 }
     }
 
+    pub fn rewind(&mut self, at: usize) {
+        self.at = at;
+    }
+
     pub fn next(&mut self) -> Result<Option<Token<'a>>, Problem> {
         let bytes = self.text.as_bytes();
         let mut own_line = self.at == 0;
@@ -56,7 +60,7 @@ impl<'a> Lexer<'a> {
             }
             b'/' if bytes.get(start + 1) == Some(&b'*') => {
                 let Some(length) = self.text[start + 2..].find("*/") else {
-                    return Err(problem(self.text, start, "ghi chú này chưa được đóng"));
+                    return Err(Problem::at(self.text, start, "ghi chú này chưa được đóng"));
                 };
                 (Kind::BlockComment, start + 2 + length + 2)
             }
@@ -79,7 +83,7 @@ impl<'a> Lexer<'a> {
                 Some(b'"') => return Ok(at + 1),
                 Some(b'\\') if !matches!(bytes.get(at + 1), None | Some(b'\n')) => at += 2,
                 None | Some(b'\n') => {
-                    return Err(problem(self.text, start, "chuỗi này chưa được đóng"));
+                    return Err(Problem::at(self.text, start, "chuỗi này chưa được đóng"));
                 }
                 Some(_) => at += 1,
             }
@@ -110,21 +114,4 @@ fn scalar(bytes: &[u8], start: usize) -> usize {
         at += 1;
     }
     at
-}
-
-/// Dòng và cột của một vị trí, tính từ 1.
-pub(super) fn position(text: &str, at: usize) -> (usize, usize) {
-    let before = &text[..at];
-    let line = before.matches('\n').count() + 1;
-    let column = before.rsplit('\n').next().unwrap_or(before).chars().count() + 1;
-    (line, column)
-}
-
-pub(super) fn problem(text: &str, at: usize, message: impl Into<String>) -> Problem {
-    let (line, column) = position(text, at);
-    Problem {
-        message: message.into(),
-        line,
-        column,
-    }
 }

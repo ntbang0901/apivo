@@ -1,5 +1,6 @@
 import {
   BadgeCheck,
+  Braces,
   Database,
   Info,
   Keyboard,
@@ -18,6 +19,7 @@ import { DataPage } from './pages/DataPage';
 import { EditorPage } from './pages/EditorPage';
 import { GeneralPage } from './pages/GeneralPage';
 import { ProxyPage } from './pages/ProxyPage';
+import { ResponsePage } from './pages/ResponsePage';
 import { SendPage } from './pages/SendPage';
 import { ShortcutsPage } from './pages/ShortcutsPage';
 import { SettingsLabel, SettingsTab } from './SettingsTab';
@@ -51,6 +53,7 @@ export const settings: Feature = {
       component: EditorPage,
     },
     { id: 'send', title: () => t('Cách gửi'), icon: Send, order: 30, component: SendPage },
+    { id: 'response', title: () => 'Response', icon: Braces, order: 35, component: ResponsePage },
     { id: 'proxy', title: () => 'Proxy', icon: Waypoints, order: 40, component: ProxyPage },
     {
       id: 'certificates',

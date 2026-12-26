@@ -2,10 +2,18 @@
 //! trùng tên không mất, và body còn `{{biến}}` hay ghi chú vẫn làm đẹp được.
 
 mod lexer;
+mod locate;
+mod node;
+mod scan;
 
 use lexer::{Kind, Lexer, Token};
+pub use locate::{Located, Segment, locate};
+pub(crate) use node::{DEEPEST, unquote};
+pub use node::{Node, Value, parse};
+pub use scan::has_many;
+pub(crate) use scan::is_deeper_than;
 
-use crate::Problem;
+use crate::{DEEPEST_INDENT, Problem, position};
 
 pub fn pretty(text: &str, indent: &str) -> Result<String, Problem> {
     let mut writer = Writer::new(text.len(), indent);
@@ -64,7 +72,7 @@ impl<'a> Grammar<'a> {
     }
 
     fn fail<T>(&self, token: &Token<'_>, message: impl Into<String>) -> Result<T, Problem> {
-        Err(lexer::problem(self.text, token.at, message))
+        Err(Problem::at(self.text, token.at, message))
     }
 
     fn accept(&mut self, token: &Token<'a>) -> Result<(), Problem> {
@@ -114,7 +122,7 @@ impl<'a> Grammar<'a> {
         };
         let needed = if open.text == "{" { "}" } else { "]" };
         if token.text != needed {
-            let (line, _) = lexer::position(self.text, open.at);
+            let (line, _) = position(self.text, open.at);
             let message = format!("cần {needed} để đóng dấu {} ở dòng {line}", open.text);
             return self.fail(token, message);
         }
@@ -134,10 +142,6 @@ impl<'a> Grammar<'a> {
         }
     }
 }
-
-/// Từ độ sâu này trở đi thì thôi thụt thêm: một chuỗi vài trăm KB toàn dấu mở ngoặc sẽ phình thành
-/// hàng GB khoảng trắng.
-const DEEPEST_INDENT: usize = 100;
 
 /// Khoảng cách trước mẩu chữ tiếp theo.
 #[derive(Clone, Copy, PartialEq)]

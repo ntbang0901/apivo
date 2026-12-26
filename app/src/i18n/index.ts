@@ -4,8 +4,11 @@ import { en } from './en';
 /** Câu tiếng Việt là khóa, nên đọc code là thấy ngay chữ trên màn hình. */
 export type Dictionary = Record<string, string>;
 
-/** Chỗ điền giá trị, có thể kèm dạng số ít và số nhiều. */
-export const PLACE = /(?<!\{)\{(\w+)(?::([^|}]+)\|([^}]+))?\}/g;
+/**
+ * Chỗ điền giá trị, có thể kèm dạng số ít và số nhiều. Hai ngoặc là cách viết biến của người dùng nên giữ
+ * nguyên, vì vậy tên biến được điền vào `{{{name}}}`.
+ */
+export const PLACE = /(?:(?<!\{)|(?<=\{\{))\{(\w+)(?::([^|}]+)\|([^}]+))?\}/g;
 
 const english: Dictionary = { ...en };
 let language: Language = 'vi';
