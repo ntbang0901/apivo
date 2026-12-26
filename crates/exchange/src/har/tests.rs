@@ -262,3 +262,74 @@ fn addresses_in_page_titles_and_headers_do_not_carry_tokens_into_files() {
     );
     assert!(places(&bundle).iter().any(|one| one.contains("lang=vi")));
 }
+
+fn one(request: &Value, response: &Value) -> Bundle {
+    let entry = json!({ "request": request, "response": response });
+    read_with(
+        &json!({ "log": { "entries": [entry] } }).to_string(),
+        json!({}),
+    )
+}
+
+/// Chrome chép nguyên chữ đã mã hóa vào `params`; lấy ở đó thì lúc gửi lại bị mã hóa hai lần.
+#[test]
+fn a_form_is_read_from_what_was_sent_not_from_the_encoded_table() {
+    let bundle = one(
+        &json!({ "method": "POST", "url": "https://a.test/form", "headers": [], "postData": {
+            "mimeType": "application/x-www-form-urlencoded",
+            "text": "email=an%40shop.test&q=c%C3%A0+ph%C3%AA",
+            "params": [
+                { "name": "email", "value": "an%40shop.test" },
+                { "name": "q", "value": "c%C3%A0+ph%C3%AA" },
+            ],
+        } }),
+        &Value::Null,
+    );
+    let values: Vec<_> = request(&bundle, "/form")
+        .body
+        .form
+        .iter()
+        .map(|field| field.value.clone().unwrap())
+        .collect();
+    assert_eq!(values, ["an@shop.test", "cà phê"]);
+}
+
+/// Body lớn bị cắt nên không còn là JSON đúng, mà token hay nằm ngay đầu.
+#[test]
+fn a_response_cut_in_the_middle_still_hides_its_token() {
+    let body = json!({ "access_token": "gia-tri-bi-cat-91", "items": "x".repeat(1_200_000) });
+    let bundle = one(
+        &json!({ "method": "GET", "url": "https://a.test/big", "headers": [] }),
+        &json!({ "status": 200, "content": { "mimeType": "application/json", "text": body.to_string() } }),
+    );
+    let example = &request(&bundle, "/big").examples[0].response;
+    assert!(example.cut);
+    assert!(!written(&bundle).contains("gia-tri-bi-cat-91"));
+}
+
+#[test]
+fn a_password_equal_to_its_own_field_name_keeps_the_field() {
+    let bundle = one(
+        &json!({ "method": "POST", "url": "https://a.test/login", "headers": [], "postData": {
+            "mimeType": "application/json", "text": r#"{"password":"password","pin":1}"#,
+        } }),
+        &Value::Null,
+    );
+    assert_eq!(
+        request(&bundle, "/login").body.text,
+        r#"{"password":"{{password}}","pin":1}"#
+    );
+}
+
+#[test]
+fn what_is_left_out_is_always_said() {
+    let entry = |url: &str, body: Value| json!({ "request": { "method": "POST", "url": url, "headers": [], "postData": body } });
+    let broken = json!({ "mimeType": "text/plain", "text": "không phải base64", "encoding": "base64" });
+    let file = json!({ "log": { "entries": [
+        entry("wss://a.test/live", Value::Null),
+        entry("https://a.test/up", broken),
+    ] } });
+    let notes = notes(&read_with(&file.to_string(), json!({}))).join("\n");
+    assert!(notes.contains("1 mục không phải HTTP"), "{notes}");
+    assert!(notes.contains("body nhị phân không giữ được"), "{notes}");
+}

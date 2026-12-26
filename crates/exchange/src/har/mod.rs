@@ -113,6 +113,7 @@ fn gather(log: &Value, options: &Chosen, bundle: &mut Bundle) -> Vec<(String, Ve
     let mut groups: Vec<(String, Vec<Tree>)> = vec![];
     let mut seen = std::collections::HashSet::new();
     let (mut statics, mut repeated, mut broken) = (0_usize, 0_usize, 0_usize);
+    let mut others = 0_usize;
     for raw in list_of(log, "entries") {
         let Some(request) = raw.get("request") else {
             broken += 1;
@@ -124,6 +125,7 @@ fn gather(log: &Value, options: &Chosen, bundle: &mut Bundle) -> Vec<(String, Ve
             continue;
         }
         if !url.starts_with("http://") && !url.starts_with("https://") {
+            others += 1;
             continue;
         }
         if options.toggle(API_ONLY) && entry::is_static(raw, &url) {
@@ -179,6 +181,10 @@ fn gather(log: &Value, options: &Chosen, bundle: &mut Bundle) -> Vec<(String, Ve
         ),
         (repeated, "lượt gọi giống hệt lượt trước được gộp làm một"),
         (broken, "mục không có địa chỉ được bỏ qua"),
+        (
+            others,
+            "mục không phải HTTP (WebSocket, data:, blob:, địa chỉ của tiện ích) được bỏ qua",
+        ),
     ] {
         if count > 0 {
             bundle.note("", format!("{count} {text}"));

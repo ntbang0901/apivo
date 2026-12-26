@@ -12,10 +12,10 @@ pub(super) fn read(data: &Value, doc: &mut RequestDoc) -> Option<&'static str> {
     let kind = mime.split(';').next().unwrap_or_default().trim();
     let mut text = field_of(data, "text");
     if field_of(data, "encoding") == "base64" {
-        let bytes = STANDARD.decode(text.trim()).ok()?;
-        match String::from_utf8(bytes) {
-            Ok(decoded) => text = decoded,
-            Err(_) => return Some("body nhị phân không giữ được, hãy chọn lại file"),
+        let bytes = STANDARD.decode(text.trim()).ok();
+        match bytes.and_then(|bytes| String::from_utf8(bytes).ok()) {
+            Some(decoded) => text = decoded,
+            None => return Some("body nhị phân không giữ được, hãy chọn lại file"),
         }
     }
     let params = list_of(data, "params");
@@ -26,9 +26,11 @@ pub(super) fn read(data: &Value, doc: &mut RequestDoc) -> Option<&'static str> {
     let body = if kind.eq_ignore_ascii_case("application/x-www-form-urlencoded") {
         BodyDoc {
             kind: BodyKind::Form,
-            form: match params {
-                [] => foreign::form_pairs(&text),
-                params => params
+            // Chrome chép nguyên chữ đã mã hóa vào `params`, Firefox thì giải mã rồi, còn `text` luôn là
+            // chữ đã gửi đi.
+            form: match text.is_empty() {
+                false => foreign::form_pairs(&text),
+                true => params
                     .iter()
                     .map(|one| Field::new(field_of(one, "name"), field_of(one, "value")))
                     .collect(),
