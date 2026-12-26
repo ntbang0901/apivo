@@ -358,3 +358,23 @@ fn leftovers_the_schema_rejects_are_not_written_back() {
     assert_eq!(written["item"][0].get("variable"), None);
     assert_eq!(written["auth"].get("basic"), None);
 }
+
+#[test]
+fn every_request_that_uses_the_same_vault_item_is_rewritten() {
+    let asked = |id: &str| {
+        let doc = RequestDoc {
+            name: id.into(),
+            url: "http://a.vn/?k={{vault:khóa}}".into(),
+            ..RequestDoc::default()
+        };
+        request(id, doc)
+    };
+    let doc = CollectionDoc {
+        name: "C".into(),
+        ..CollectionDoc::default()
+    };
+    let export = one(collection("c", doc, vec![asked("a"), asked("b")]));
+    let output = write(&Collections, &export, json!({}));
+    let written = text(&output, "C.postman_collection.json");
+    assert!(!written.contains("{{vault:"), "{written}");
+}

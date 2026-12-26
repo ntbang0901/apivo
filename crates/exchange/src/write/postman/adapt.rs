@@ -49,16 +49,15 @@ fn node(tree: &Tree, vault: &mut BTreeSet<String>) -> Tree {
         Doc::Environment(_) => {}
     }
     if let Ok(mut value) = serde_json::to_value(&doc) {
-        let found = vault.len();
         let mut here = BTreeSet::new();
         rewrite(&mut value, &mut here);
-        vault.extend(here);
         // Chỉ dựng lại phần tử khi thật sự có chữ đã đổi.
-        if vault.len() > found
+        if !here.is_empty()
             && let Ok(changed) = serde_json::from_value(value)
         {
             doc = changed;
         }
+        vault.extend(here);
     }
     Tree {
         id: tree.id.clone(),
