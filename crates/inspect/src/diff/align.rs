@@ -104,7 +104,19 @@ fn in_any_order(left: &[&Item<'_>], right: &[&Item<'_>]) -> Vec<Pair> {
     let mut chosen: Vec<Option<usize>> =
         left.iter().map(|item| waiting.take(&item.print)).collect();
     let mut rest = waiting.rest();
-    let lonely: Vec<usize> = (0..left.len()).filter(|&at| chosen[at].is_none()).collect();
+    let mut lonely: Vec<usize> = (0..left.len()).filter(|&at| chosen[at].is_none()).collect();
+    if lonely.len() * rest.len() > MOST_PAIRS {
+        let mut waiting = Waiting::new((0..right.len()).map(|index| {
+            let is_free = rest.binary_search(&index).is_ok();
+            identity(right[index]).filter(|_| is_free)
+        }));
+        for &index in &lonely {
+            chosen[index] = identity(left[index]).and_then(|name| waiting.take(&name));
+        }
+        lonely.retain(|&index| chosen[index].is_none());
+        let taken: HashSet<_> = chosen.iter().flatten().collect();
+        rest.retain(|index| !taken.contains(index));
+    }
     if lonely.len() * rest.len() <= MOST_PAIRS {
         let mut scores = vec![];
         for &a in &lonely {
@@ -223,8 +235,35 @@ fn between(
             a = next_a + 1..a.end;
             b = next_b + 1..b.end;
         }
+    } else if !a.is_empty() && !b.is_empty() {
+        let names = |items: &[&Item<'_>]| -> Vec<(usize, u64)> {
+            // Không nói mình là ai thì chỉ khớp với phần tử giống hệt, mà những cái đó đã ghép xong rồi.
+            let name = |item: &&Item<'_>| identity(item).unwrap_or((IDENTITIES.len(), item.print));
+            items.iter().map(name).collect()
+        };
+        let deadline = Instant::now() + Duration::from_secs(3);
+        let (start_a, start_b) = (a.start, b.start);
+        let found = blocks(&names(&left[a]), &names(&right[b]), deadline);
+        for block in found {
+            match block {
+                Block::Same(a, b) => pairs.push((Some(start_a + a), Some(start_b + b))),
+                Block::Other(a, b) => unrelated(
+                    start_a + a.start..start_a + a.end,
+                    start_b + b.start..start_b + b.end,
+                    pairs,
+                ),
+            }
+        }
+        return;
     }
     unrelated(a, b, pairs);
+}
+
+/// Tên trường và vân tay của trường nói phần tử này là ai.
+fn identity(item: &Item<'_>) -> Option<(usize, u64)> {
+    let mut names = IDENTITIES.iter().enumerate();
+    let (index, field) = names.find_map(|(index, name)| Some((index, item.field(name)?)))?;
+    (!field.is_ignored).then_some((index, field.print))
 }
 
 /// Hai đoạn không có gì chung. Dài bằng nhau thì nhiều khả năng từng phần tử đã đổi tại chỗ.

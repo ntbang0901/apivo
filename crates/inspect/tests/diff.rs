@@ -327,6 +327,21 @@ fn ten_megabytes_finish_in_time() {
 }
 
 #[test]
+fn long_lists_where_every_item_changed_are_paired_by_id() {
+    let left = records(500, |_| "cũ".into());
+    let right = records(501, |_| "mới".into()).replacen(r#""id":0,"#, r#""id":9000,"#, 1);
+    for any_order in [false, true] {
+        let rules = Rules {
+            any_order,
+            ..Rules::default()
+        };
+        // 499 bản ghi đổi một trường, bản ghi đầu bị thay bằng bản ghi khác, cuối có thêm một.
+        let diff = diff_with(&left, &right, &rules);
+        assert!((501..=503).contains(&diff.count), "{}", diff.count);
+    }
+}
+
+#[test]
 fn totally_different_big_lists_finish_in_time() {
     let left = records(60_000, |index| format!("a{index}"));
     let right = records(50_000, |index| format!("b{index}"));
