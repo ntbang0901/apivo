@@ -21,7 +21,7 @@ export const english: Dictionary = {
   'Từ kho cookie': 'From the cookie jar',
   'Từ mục Xác thực': 'From the Auth section',
   'App tự thêm khi gửi': 'Added by the app when sending',
-  'Dán hoặc gõ URL': 'Paste or type a URL',
+  'Gõ URL hoặc dán lệnh cURL': 'Type a URL or paste a cURL command',
   'Đã đọc lệnh cURL': 'cURL command read',
   'Chưa đọc được lệnh cURL': "Couldn't read the cURL command",
   'Đã mở lệnh cURL ở tab mới': 'cURL command opened in a new tab',
@@ -29,6 +29,8 @@ export const english: Dictionary = {
     'Opened {count} {count:request|requests} from cURL commands',
   'Thay vào request đang mở': 'Put into the open request',
   'Đã thay nội dung request': 'Request content replaced',
+  'Request này đã đóng hoặc vừa được lưu nên không hoàn tác được':
+    "This request was closed or just saved, so this can't be undone",
   'Một trong hai request đã đóng nên không thay được':
     "One of the two requests is closed, so the content can't be replaced",
   'Không dùng xác thực của {name} vì lệnh không có.':

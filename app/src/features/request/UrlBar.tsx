@@ -13,7 +13,7 @@ import { Button } from '@/ui/Button';
 import { Menu } from '@/ui/Menu';
 import { toast, toastError } from '@/ui/toast';
 import { useAddressOffers } from './addressOffers';
-import { isCurl, pasteCurl } from './curl';
+import { isCurl, isJustOpened, pasteCurl } from './curl';
 import { undoFill } from './fill';
 import { MethodMenu } from './MethodMenu';
 import { fileNameFor } from './save';
@@ -44,6 +44,7 @@ export function UrlBar({ id }: { id: string }) {
     return true;
   };
   const undo = (event: KeyboardEvent) => {
+    pasted.current = false;
     if (pressedKeys(event.nativeEvent) === 'Mod+Z' && undoFill(id)) event.preventDefault();
   };
   return (
@@ -54,14 +55,14 @@ export function UrlBar({ id }: { id: string }) {
           plain
           size="lg"
           label={t('Địa chỉ')}
-          placeholder={t('Dán hoặc gõ URL')}
+          placeholder={t('Gõ URL hoặc dán lệnh cURL')}
           value={showUrl(doc)}
           onChange={change}
           onPasteText={paste}
           onKeyDown={undo}
           variables={variables}
           offers={offers}
-          autoFocus={!doc.url}
+          autoFocus={!doc.url || isJustOpened(id)}
           onEnter={() => void send(id)}
           className={styles.url}
         />

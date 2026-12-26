@@ -103,13 +103,16 @@ function Row({ method, url, source, wanted }: UrlSuggestion & { wanted: string }
 
 /** Hẹp quá thì cắt phần đầu trước, để chỗ khớp luôn còn thấy. */
 function Address({ url, wanted }: { url: string; wanted: string }) {
-  const at = Math.max(0, url.toLowerCase().indexOf(wanted));
+  // Gõ dạng `%C3%A1` thì địa chỉ khớp nhưng hiện bằng chữ có dấu, không có gì để tô.
+  const found = url.toLowerCase().indexOf(wanted);
+  const at = Math.max(0, found);
+  const end = found < 0 ? 0 : found + wanted.length;
   return (
     <span className={styles.address} title={url}>
       <span className={styles.head}>{url.slice(0, at)}</span>
       <span className={styles.tail}>
-        <mark>{url.slice(at, at + wanted.length)}</mark>
-        {url.slice(at + wanted.length)}
+        <mark>{url.slice(at, end)}</mark>
+        {url.slice(end)}
       </span>
     </span>
   );

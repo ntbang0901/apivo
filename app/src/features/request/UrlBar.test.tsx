@@ -1,10 +1,10 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AuthDoc, CurlNote, RequestDoc, UrlSuggestion } from '@/engine/api';
 import { EngineError } from '@/engine/client';
 import { blankCollection, blankField, blankRequest, blankSettings } from '@/state/blank';
-import { docOf, newRequest, useDocs } from '@/state/docs';
+import { docOf, forgetDoc, newRequest, useDocs } from '@/state/docs';
 import { ToastHost } from '@/ui/toast';
 import { type FakeEngine, fakeEngine } from '../../../tests/engine';
 import { fillWorld } from '../../../tests/world';
@@ -90,6 +90,9 @@ describe('nhận ra lệnh cURL', () => {
     'curl.exe "https://a.test"',
     'PS C:\\Users\\Bưởi> curl.exe a.test',
     'C:\\> curl a.test',
+    'an@may ~/kho % curl a.test',
+    'root@may:/# curl a.test',
+    '➜  kho git:(main) ✗ curl a.test',
     "curl \\\n  'https://a.test'",
   ])('%s', (text) => expect(isCurl(text)).toBe(true));
 
@@ -100,6 +103,7 @@ describe('nhận ra lệnh cURL', () => {
     'curly braces',
     '# curl a.test',
     'dùng curl để gọi',
+    'an@a.test nhờ gọi curl a.test',
   ])('không phải lệnh: %s', (text) => expect(isCurl(text)).toBe(false));
 });
 
@@ -126,6 +130,15 @@ describe('dán lệnh cURL vào ô địa chỉ', () => {
     await userEvent.click(button);
     expect(now(id)).toMatchObject({ method: 'POST', url: read.url });
     expect(docOf(draft)).toBeUndefined();
+  });
+
+  it('bấm Hoàn tác khi request đã đóng thì nói vì sao không làm được', async () => {
+    const id = show();
+    await paste('curl https://a.test/đơn-hàng');
+    const button = await screen.findByRole('button', { name: 'Hoàn tác' });
+    act(() => forgetDoc(id));
+    await userEvent.click(button);
+    expect(await screen.findByText(/nên không hoàn tác được/)).toBeInTheDocument();
   });
 
   it('không gửi xác thực của collection tới địa chỉ trong lệnh', async () => {
@@ -204,6 +217,12 @@ describe('gợi ý địa chỉ', () => {
     expect(first?.querySelector('mark')).toHaveTextContent('sho');
     expect(second).toHaveTextContent('Lịch sử, 2 giờ trước');
     expect(engine.paramsOf('suggest.urls').at(-1)).toEqual({ text: 'sho', limit: 8, except: id });
+  });
+
+  it('gõ dạng đã mã hóa thì không tô nhầm chỗ khác', async () => {
+    show();
+    await userEvent.type(input(), '%C3%A1');
+    expect((await rows())[0]?.querySelector('mark')).toBeEmptyDOMElement();
   });
 
   it('chưa đủ hai chữ sau https:// thì không tìm', async () => {

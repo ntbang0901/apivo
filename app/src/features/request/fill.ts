@@ -1,7 +1,9 @@
 import type { RequestDoc } from '@/engine/api';
+import { t } from '@/i18n';
 import { blankRequest } from '@/state/blank';
 import { docOf, editDoc, moveDraft } from '@/state/docs';
 import { equal } from '@/state/equal';
+import { toast } from '@/ui/toast';
 
 const ADDRESS = ['method', 'url', 'params', 'pathParams'] as const;
 /** Tên, script và tài liệu là của riêng request đang mở nên không bao giờ bị thay. */
@@ -49,6 +51,10 @@ function fill(id: string, doc: RequestDoc, keys: readonly Key[]): () => void {
 
 function undo(id: string, { before, parent }: Fill): void {
   fills.delete(id);
+  if (!docOf(id)) {
+    toast(t('Request này đã đóng hoặc vừa được lưu nên không hoàn tác được'), { kind: 'warn' });
+    return;
+  }
   editDoc<'request'>(id, before);
   moveDraft(id, parent);
 }

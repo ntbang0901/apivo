@@ -46,7 +46,7 @@ export function ToastHost() {
   return (
     <Toast.Provider toastManager={manager} limit={4}>
       <Toast.Portal>
-        <Toast.Viewport className={styles.viewport}>
+        <Toast.Viewport className={styles.viewport} aria-label={t('Thông báo')}>
           <List />
         </Toast.Viewport>
       </Toast.Portal>

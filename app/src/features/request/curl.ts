@@ -17,8 +17,13 @@ const MOST_NOTES = 5;
 const MS_PER_LETTER = 60;
 const IMPORT = 'import.open';
 
-/** Có thể còn dấu nhắc của cửa sổ dòng lệnh đứng trước: `$ `, `% `, `PS C:\>`, `C:\>`. */
-const COMMAND = /^(?:[$%❯]\s+|(?:PS\s|[a-z]:\\)[^>]*>\s*)?curl(?:\.exe)?\s+\S/i;
+/** Có thể còn dấu nhắc của cửa sổ dòng lệnh đứng trước: `$ `, `an@may ~ % `, `PS C:\>`, `C:\>`. */
+const COMMAND =
+  /^(?:(?:[^\s@'"]+@[^'"]*)?[$%#❯]\s+|➜[^'"]*\s|(?:PS\s|[a-z]:\\)[^>]*>\s*)?curl(?:\.exe)?\s+\S/i;
+
+let justOpened = '';
+/** Tab mới mở từ lệnh vừa dán thì ô địa chỉ nhận con trỏ, để bấm Enter là gửi như khi dán tại chỗ. */
+export const isJustOpened = (id: string): boolean => id === justOpened;
 
 /** Dòng đầu tiên, sau các dòng trống và dòng chú thích, là một lệnh curl. */
 export function isCurl(text: string): boolean {
@@ -66,6 +71,7 @@ async function place(id: string, requests: RequestDoc[], notes: CurlNote[]): Pro
     return;
   }
   const opened = guarded.map((request) => openNext(request, parent));
+  justOpened = opened[0] ?? '';
   if (guarded.length === 1) {
     tell(t('Đã mở lệnh cURL ở tab mới'), lines, {
       label: t('Thay vào request đang mở'),
