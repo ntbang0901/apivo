@@ -60,6 +60,7 @@ impl<'a> Converter<'a> {
         let outer = std::mem::take(&mut self.expanded.from_responses);
         let mut called = Case {
             sources: std::mem::take(&mut case.sources),
+            pending: std::mem::take(&mut case.pending),
             ..Case::default()
         };
         self.calls.push((suite, number));
@@ -68,6 +69,7 @@ impl<'a> Converter<'a> {
         self.place = place;
         self.expanded.from_responses = outer;
         case.sources = called.sources;
+        case.pending = called.pending;
         if let Some(first) = called.drafts.first_mut() {
             first.kept.splice(0..0, called.kept);
             let mut before = inputs;

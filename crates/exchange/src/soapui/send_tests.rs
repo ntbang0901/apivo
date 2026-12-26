@@ -301,6 +301,73 @@ fn a_result_the_app_cannot_compute_becomes_a_variable_to_fill_in() {
     );
 }
 
+#[tokio::test]
+async fn a_data_generator_step_makes_values_the_later_requests_share() {
+    let generator = "def generator = { String alphabet, int n ->\n  new Random().with {\n    \
+        (1..n).collect { alphabet[ nextInt( alphabet.length() ) ] }.join()\n  }\n}\n\
+        log.info 'thử'\n'QE_ ' + generator( (('A'..'Z')+('0'..'9')).join(), 9 ) + '@thu.test'";
+    let property = |name: &str, script: &str| {
+        format!(
+            "<con:property type=\"Script\"><con:configuration><script><![CDATA[{script}]]></script></con:configuration>\
+             <con:name>{name}</con:name><con:mode>STEP</con:mode></con:property>"
+        )
+    };
+    let properties = [
+        property("ten", generator),
+        property(
+            "ma",
+            "import static java.util.UUID.randomUUID\n\nuuid = randomUUID() as String\nuuid = uuid.toUpperCase()\nreturn uuid",
+        ),
+        property(
+            "luc",
+            "def sdf = new java.text.SimpleDateFormat(\"yyyy-MM-dd'T'HH:mm:ss.SSS\")\nreturn sdf.format( new Date()) + 'Z'",
+        ),
+        property("la", "return context.expand('x')"),
+    ];
+    let request = |name: &str| {
+        format!(
+            r#"<con:testStep type="httprequest" name="{name}"><con:config method="POST"><con:endpoint>http://a.test/a</con:endpoint>
+<con:request>${{Sinh#ten}}|${{Sinh#ma}}|${{Sinh#luc}}|${{Sinh#la}}</con:request></con:config></con:testStep>"#
+        )
+    };
+    let step = format!(
+        r#"<con:testStep type="datagen" name="Sinh"><con:config>{}</con:config></con:testStep>"#,
+        properties.concat()
+    );
+    let bundle = project("", &[step, request("Một"), request("Hai")].concat());
+    let notes = notes(&bundle);
+    assert!(notes.contains("property \"la\""), "{notes}");
+    assert!(notes.contains("{{Sinh_la}}"), "{notes}");
+    assert!(!notes.contains("{{Sinh_ten}}"), "{notes}");
+    let server = Server::start();
+    server.reply("/a", Reply::new(200));
+    let ran = run(bundle.collections[0].clone(), &server, vec![]).await;
+    assert_eq!(ran.errors, Vec::<String>::new());
+    let sent: Vec<String> = server.requests().iter().map(|one| one.text()).collect();
+    assert_eq!(sent[0], sent[1]);
+    let parts: Vec<&str> = sent[0].split('|').collect();
+    let random = parts[0]
+        .strip_prefix("QE_ ")
+        .and_then(|rest| rest.strip_suffix("@thu.test"))
+        .unwrap_or_else(|| panic!("{sent:?}"));
+    assert!(
+        random.len() == 9
+            && random
+                .chars()
+                .all(|c| c.is_ascii_uppercase() || c.is_ascii_digit()),
+        "{sent:?}"
+    );
+    assert!(
+        parts[1].len() == 36 && parts[1] == parts[1].to_uppercase(),
+        "{sent:?}"
+    );
+    let shape: String = parts[2]
+        .chars()
+        .map(|c| if c.is_ascii_digit() { '9' } else { c })
+        .collect();
+    assert_eq!(shape, "9999-99-99T99:99:99.999Z", "{sent:?}");
+}
+
 const ENVELOPE: &str = r#"<con:interface name="I" type="wsdl" soapVersion="1_1">
 <con:operation name="ping" action="urn:ping"/></con:interface>"#;
 

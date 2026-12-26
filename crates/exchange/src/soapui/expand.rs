@@ -88,6 +88,8 @@ pub struct Scope {
     pub calls: Vec<(String, usize, usize)>,
     /// Bước sinh ra giá trị mà app chưa tính được, như Groovy.
     pub computing: Vec<String>,
+    /// Biến mà bước sinh dữ liệu tính được.
+    pub generated: Vec<String>,
     pub case_name: String,
     /// Đang dựng một request, nên có chỗ đặt code tính trước khi gửi.
     pub in_request: bool,
@@ -219,6 +221,9 @@ fn reference(inside: &str, scope: &Scope, names: &Names, found: &mut Expanded) -
         return braced(&variable);
     }
     let variable = clean(&inside.replace('#', "_"));
+    if scope.generated.contains(&variable) {
+        return braced(&variable);
+    }
     found.notes.insert(format!(
         "${{{inside}}} chưa chuyển được nên thành biến {{{{{variable}}}}} để điền"
     ));

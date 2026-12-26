@@ -106,11 +106,13 @@ impl Converter<'_> {
             } else if scope.computing.contains(&one.source_step) {
                 // Cùng tên với `${bước#tên}`, nên điền một lần là đủ cho cả hai.
                 let variable = clean(&format!("{}_{}", one.source_step, one.source_type));
-                self.note_here(failed(&format!(
-                    "lấy kết quả của bước \"{}\" mà app chưa tính được: điền biến {{{{{variable}}}}}",
-                    one.source_step
-                )));
-                self.expanded.unfilled.insert(variable.clone());
+                if !scope.generated.contains(&variable) {
+                    self.note_here(failed(&format!(
+                        "lấy kết quả của bước \"{}\" mà app chưa tính được: điền biến {{{{{variable}}}}}",
+                        one.source_step
+                    )));
+                    self.expanded.unfilled.insert(variable.clone());
+                }
                 variable
             } else if let Some(from) = owner(&one.source_step) {
                 self.names.of(&from, &one.source_type)

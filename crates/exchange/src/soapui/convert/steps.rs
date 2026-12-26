@@ -5,6 +5,7 @@ use s1post_store::{RequestDoc, Scripts, Tree, id_from};
 use super::{
     Converter,
     data::Source,
+    generators,
     interfaces::{folder, leaf},
 };
 use crate::{
@@ -36,6 +37,8 @@ pub(super) struct Case<'a> {
     pub(super) transfers: Vec<(usize, Transfer)>,
     /// Code đứng trước request đầu tiên.
     pub(super) kept: Vec<String>,
+    /// Giá trị bước sinh dữ liệu chờ đặt trước request kế tiếp: (biến, JavaScript).
+    pub(super) pending: Vec<(String, String)>,
 }
 
 fn groovy(title: &str, code: &str) -> String {
@@ -162,6 +165,7 @@ impl<'a> Converter<'a> {
             sources: of_type(&["datasource"]),
             steps: of_type(&["request", "restrequest", "httprequest"]),
             computing: of_type(&["groovy", "datagen"]),
+            generated: generators::generated(&steps),
             calls: self.called(&steps),
             case_name: node.value("name").to_owned(),
             in_request: false,
@@ -204,8 +208,9 @@ impl<'a> Converter<'a> {
         let kind = step.value("type");
         match kind {
             "request" | "restrequest" | "httprequest" => {
-                let draft = self.request_step(step, config, kind, scope);
-                case.drafts.extend(draft);
+                if let Some(draft) = self.request_step(step, config, kind, scope) {
+                    case.add(draft);
+                }
             }
             "properties" => {}
             "calltestcase" => self.call(step, config, scope, case),
@@ -226,6 +231,7 @@ impl<'a> Converter<'a> {
                 }
                 self.note_here("bước Groovy không chuyển được, code nằm trong mô tả của request đứng cạnh");
             }
+            "datagen" => self.generate(step, case),
             "datasource" => self.data_source(step, config, scope, &mut case.sources),
             "datasourceloop" => self.note_here(
                 "vòng lặp theo data source: chạy với file dữ liệu thì cả test case lặp mỗi dòng một vòng",
