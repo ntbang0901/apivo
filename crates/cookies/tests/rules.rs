@@ -135,21 +135,22 @@ fn cookies_of_one_response_act_in_order() {
     assert_eq!(jar.header_for(&u).unwrap(), "c=1; b=2");
 }
 
-/// Quét cả kho cho từng cookie thì chừng này mất hàng chục giây, và trong lúc đó giới hạn thời
-/// gian của request không chen vào được.
+/// Quét cả kho cho từng cookie thì nhiều cookie làm đứng máy, và trong lúc đó giới hạn thời gian
+/// của request không chen vào được.
 #[test]
 fn a_flood_of_cookies_is_stored_quickly() {
-    let (jar, u) = (Jar::new(), url("http://h.com/"));
-    let list: Vec<String> = (0..64_000).map(|n| format!("c{n}=v")).collect();
-    let start = Instant::now();
-    assert!(jar.store(&u, &list).is_empty());
-    let again = Jar::from_json(&jar.to_json().to_string()).unwrap();
-    assert_eq!(again.all().len(), list.len());
-    assert!(
-        start.elapsed() < Duration::from_secs(5),
-        "{:?}",
+    let time_for = |count: usize| {
+        let (jar, u) = (Jar::new(), url("http://h.com/"));
+        let list: Vec<String> = (0..count).map(|n| format!("c{n}=v")).collect();
+        let start = Instant::now();
+        assert!(jar.store(&u, &list).is_empty());
+        let again = Jar::from_json(&jar.to_json().to_string()).unwrap();
+        assert_eq!(again.all().len(), count);
         start.elapsed()
-    );
+    };
+    // Quét cả kho thì gấp 64 lần. So hai cỡ với nhau để máy chậm hay đang bận không làm hỏng test.
+    let (few, many) = (time_for(2_000), time_for(16_000));
+    assert!(many < few * 24, "{few:?} rồi {many:?}");
 }
 
 #[test]

@@ -451,7 +451,7 @@ fn hand_built_values_survive_a_round_trip() {
 }
 
 #[test]
-fn reads_five_megabytes_quickly() {
+fn reading_time_grows_with_the_size_only() {
     let request = |i: usize| {
         json!({
             "name": format!("Request {i}"), "id": format!("{i}"),
@@ -468,19 +468,21 @@ fn reads_five_megabytes_quickly() {
             "response": [{"name": "ok", "code": 200, "header": [{"key": "a", "value": "b"}], "body": "x".repeat(500)}]
         })
     };
-    let folders: Vec<_> = (0..50)
-        .map(
-            |f| json!({"name": format!("F{f}"), "item": (0..100).map(request).collect::<Vec<_>>()}),
-        )
-        .collect();
-    let text = json!({"info": {"name": "to"}, "item": folders}).to_string();
-    assert!(text.len() > 5 << 20, "{}", text.len());
-    let start = std::time::Instant::now();
-    let collection = Collection::parse(text.as_bytes()).unwrap();
-    let took = start.elapsed();
-    println!("đọc {} byte mất {took:?}", text.len());
-    assert_eq!(collection.nodes.len(), 50);
-    assert!(took.as_millis() < 1000, "{took:?}");
+    let time_for = |folders: usize| {
+        let folder =
+            |f| json!({"name": format!("F{f}"), "item": (0..100).map(request).collect::<Vec<_>>()});
+        let items: Vec<_> = (0..folders).map(folder).collect();
+        let text = json!({"info": {"name": "to"}, "item": items}).to_string();
+        let start = std::time::Instant::now();
+        let collection = Collection::parse(text.as_bytes()).unwrap();
+        let took = start.elapsed();
+        assert_eq!(collection.nodes.len(), folders);
+        (text.len(), took)
+    };
+    let ((_, few), (size, many)) = (time_for(6), time_for(48));
+    assert!(size > 5 << 20, "{size}");
+    // Gấp 8 về cỡ. So hai cỡ với nhau để máy chậm hay đang bận không làm hỏng test.
+    assert!(many < few * 24, "{few:?} rồi {many:?}");
 }
 
 #[test]
