@@ -2,7 +2,7 @@
 
 mod support;
 
-use std::fs;
+use std::{fs, path::PathBuf, process::Command};
 
 use s1post_testkit::{Reply, Server};
 use serde_json::{Value, json};
@@ -23,6 +23,22 @@ const ITEMS: &str = "post:\n\
     \x20 requestBody: { content: { application/json: { schema: { $ref: '../schemas.yaml#/Item' } } } }\n";
 const SCHEMAS: &str =
     "Item: { type: object, properties: { tên: { type: string, example: Bút 🖊 } } }\n";
+
+/// Đặc tả chia thành nhiều file trên đĩa, có một chỗ hỏng.
+fn write_spec(bench: &Bench) -> PathBuf {
+    let dir = bench.data_dir().parent().unwrap().join("đặc tả");
+    for (name, text) in [
+        ("api/openapi.yaml", MAIN),
+        ("api/paths/items.yaml", ITEMS),
+        ("api/schemas.yaml", SCHEMAS),
+        ("đọc.md", "# x"),
+    ] {
+        let path = dir.join(name);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, text).unwrap();
+    }
+    dir
+}
 
 async fn read(bench: &Bench, source: Value) -> Value {
     let params = json!({ "id": "lần", "sources": [source] });
@@ -46,17 +62,7 @@ async fn item(bench: &Bench, tree: &Value, name: &str) -> Value {
 #[tokio::test(flavor = "multi_thread")]
 async fn a_spec_in_many_files_is_imported_from_its_folder() {
     let bench = Bench::new().await;
-    let dir = bench.data_dir().parent().unwrap().join("đặc tả");
-    for (name, text) in [
-        ("api/openapi.yaml", MAIN),
-        ("api/paths/items.yaml", ITEMS),
-        ("api/schemas.yaml", SCHEMAS),
-        ("đọc.md", "# x"),
-    ] {
-        let path = dir.join(name);
-        fs::create_dir_all(path.parent().unwrap()).unwrap();
-        fs::write(path, text).unwrap();
-    }
+    let dir = write_spec(&bench);
     let plan = read(&bench, json!({ "type": "path", "path": dir })).await;
     let files = plan["files"].as_array().unwrap();
     assert_eq!(files.len(), 1, "{plan:#}");
@@ -106,4 +112,24 @@ async fn a_spec_behind_a_link_brings_the_files_it_mentions() {
     assert_eq!(variables[1]["name"], "token");
     assert_eq!(variables[1]["secret"], true);
     assert!(!bench.files().contains("rat-kin"));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_spec_in_a_repository_is_one_item_too() {
+    let bench = Bench::new().await;
+    let dir = write_spec(&bench);
+    for args in [
+        &["init", "-q"][..],
+        &["add", "api"],
+        &["commit", "-q", "-m", "x"],
+    ] {
+        let mut git = Command::new("git");
+        git.args(["-c", "user.name=t", "-c", "user.email=t@example.test"]);
+        assert!(git.args(args).current_dir(&dir).status().unwrap().success());
+    }
+    let link = url::Url::from_directory_path(&dir).unwrap();
+    let plan = read(&bench, json!({ "type": "text", "text": link.as_str() })).await;
+    assert_eq!(plan["files"].as_array().unwrap().len(), 1, "{plan:#}");
+    assert_eq!(plan["files"][0]["formatName"], "OpenAPI");
+    assert_eq!(plan["files"][0]["counts"]["requests"], 2);
 }
