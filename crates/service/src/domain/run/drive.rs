@@ -28,6 +28,7 @@ use crate::{
     ApiError, AppEvent,
     ctx::Ctx,
     domain::{
+        asks::Replies,
         history::hide::Hider,
         request::{keep_variables, plan::redactor, report::millis},
     },
@@ -75,6 +76,7 @@ pub(super) struct Drive {
     pub counts: RunCounts,
     pub limit: Option<Duration>,
     pub stop: Arc<Notify>,
+    pub replies: Replies,
 }
 
 impl Drive {
@@ -159,6 +161,7 @@ impl Drive {
             last: Mutex::default(),
             keeps_last: self.config.keep_variables && in_turn,
         });
+        self.replies.overheard.join(live.clone());
         let (state, after) = tokio::select! {
             outcome = self.runner.run(&collection, options, live.clone()) => {
                 let outcome = outcome?;

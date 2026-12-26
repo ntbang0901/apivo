@@ -1,7 +1,8 @@
 use std::{collections::HashMap, sync::Arc};
 
+use s1post_core::value_to_text;
 use s1post_dynamic::expression::Question;
-use s1post_runner::{Errand, ItemInfo, ItemReport, RunOptions};
+use s1post_runner::{Errand, Event, ItemInfo, ItemReport, Listener, Reveal, RunOptions};
 use s1post_store::{Doc, new_id};
 
 use super::{
@@ -15,7 +16,7 @@ use crate::{
     ApiError,
     ctx::Ctx,
     domain::{
-        asks::{Answer, AskAbout, Replies, ask},
+        asks::{Answer, AskAbout, Overheard, Replies, ask},
         console::{ConsoleBody, Level},
     },
 };
@@ -77,6 +78,12 @@ impl Everywhere {
         };
         ctx.app.console().write(ctx, &send, Some(&about), line);
         let recorder = Arc::new(Recorder::new(ctx.clone(), Some(send), &plan));
+        let overheard = self.replies.overheard.clone();
+        overheard.join(recorder.clone());
+        let listener = Arc::new(Telling {
+            recorder: recorder.clone(),
+            overheard,
+        });
         let options = RunOptions {
             errand,
             // Request gửi kèm tầng sau vẫn dùng kho cookie và cách giữ biến của lần này.
@@ -87,9 +94,7 @@ impl Everywhere {
             Some(jar) => space.runner_with(&ctx.app, jar.clone())?,
             None => space.runner(&ctx.app)?,
         };
-        let outcome = runner
-            .run(&plan.collection, options, recorder.clone())
-            .await?;
+        let outcome = runner.run(&plan.collection, options, listener).await?;
         if self.keeps_variables {
             plan.absorb(ctx, &outcome)?;
         }
@@ -150,5 +155,29 @@ impl Everywhere {
                 "chưa trả lời: {missing}, nên {request} chưa được gửi"
             ))
         })
+    }
+}
+
+/// Nghe một request được gửi kèm, và nói lại bí mật của nó cho mọi request đang chờ.
+struct Telling {
+    recorder: Arc<Recorder>,
+    overheard: Overheard,
+}
+
+impl Listener for Telling {
+    fn on(&self, event: &Event) {
+        self.recorder.on(event);
+    }
+
+    fn reveal(&self, found: Reveal<'_>) {
+        match found {
+            Reveal::Secret(secret) => return self.overheard.tell(secret),
+            // Câu trả lời của ô che tới đây như một biến bí mật.
+            Reveal::Variable(variable) if variable.kind.as_deref() == Some("secret") => {
+                self.overheard.tell(&value_to_text(&variable.value));
+            }
+            _ => {}
+        }
+        self.recorder.reveal(found);
     }
 }

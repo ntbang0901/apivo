@@ -114,6 +114,7 @@ pub(super) async fn start(ctx: Ctx, params: StartRun) -> Result<RunEntry, ApiErr
         config,
         counts,
         limit: (limit > 0).then(|| Duration::from_millis(limit.into())),
+        replies,
     };
     tokio::spawn(drive.go());
     Ok(entry)

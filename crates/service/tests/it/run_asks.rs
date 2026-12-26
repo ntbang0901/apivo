@@ -182,3 +182,45 @@ async fn a_login_request_of_the_same_collection_has_its_question_asked_up_front(
     let asked = bench.call("request.questions", compose).await;
     assert_eq!(asked, json!([]));
 }
+
+/// Câu trả lời che của request đăng nhập mà server nhắc lại trong response của request đang chờ nó.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_masked_answer_the_server_repeats_elsewhere_is_still_hidden() {
+    let server = Server::start();
+    let bench = Bench::new().await;
+    shop(&bench, &server, "{{?*Mã OTP}}", "auto").await;
+    server.reply("/xem", Reply::text("mã của bạn là kin-nhu-bung"));
+    let mut look = request("Nháp", server.url("/xem"));
+    look["headers"] =
+        json!([{ "name": "X", "value": "{{$response('Đăng nhập', '$.token', 'always')}}" }]);
+    look["scripts"] = json!({ "afterResponse": "console.log(pm.response.text())" });
+    look.as_object_mut().unwrap().remove("kind");
+    let mut events = bench.app.events();
+    let params = json!({ "send": "gui", "request": { "doc": look } });
+    let sending = bench
+        .app
+        .call(Some(&bench.workspace), "request.send", params);
+    let answer = async {
+        let ask = asked(&mut events).await;
+        let filled = json!({ "filled": { "Mã OTP": "kin-nhu-bung" } });
+        let answer = json!({ "id": ask["id"], "answer": filled });
+        bench.call("asks.answer", answer).await;
+    };
+    let (report, ()) = tokio::join!(sending, answer);
+    assert_eq!(report.unwrap()["state"], "answered");
+    assert_not_on_disk(bench.dir(), "kin-nhu-bung");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_masked_answer_the_server_repeats_in_a_run_is_still_hidden() {
+    let server = Server::start();
+    let bench = Bench::new().await;
+    let orders = shop(&bench, &server, "{{?*Mã OTP}}", "auto").await;
+    server.reply("/xem", Reply::text("mã của bạn là kin-nhu-bung"));
+    let reply = json!({ "filled": { "Mã OTP": "kin-nhu-bung" } });
+    let (opened, _) = run_and_reply(&bench, &orders, reply).await;
+    let seen = everything(&bench, &opened).await;
+    assert!(seen.contains("mã của bạn là"), "{seen}");
+    assert_nowhere(seen.as_bytes(), "kin-nhu-bung", "kết quả");
+    assert_not_on_disk(bench.dir(), "kin-nhu-bung");
+}

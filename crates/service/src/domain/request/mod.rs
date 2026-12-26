@@ -101,9 +101,12 @@ async fn send(ctx: Ctx, params: SendParams) -> Result<SendReport, ApiError> {
     let scripts = &compose.doc.scripts;
     vault::follow_edit(&ctx, &plan.owner.id, plan.saved_scripts.as_ref(), scripts)?;
     let recorder = Arc::new(Recorder::new(ctx.clone(), send, &plan));
+    let replies = Replies::default();
+    replies.overheard.join(recorder.clone());
+    let options = plan.options_among(&ctx, &replies);
     let stop = space.begin(&params.send);
     let outcome = tokio::select! {
-        outcome = runner.run(&plan.collection, plan.options(&ctx), recorder.clone()) => Some(outcome),
+        outcome = runner.run(&plan.collection, options, recorder.clone()) => Some(outcome),
         () = stop.notified() => None,
     };
     space.finish(&params.send);

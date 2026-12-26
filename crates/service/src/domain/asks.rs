@@ -2,13 +2,14 @@
 //! câu hỏi của một request được gửi kèm.
 
 use std::{
-    collections::{BTreeMap, HashMap},
+    collections::{BTreeMap, BTreeSet, HashMap},
     sync::{
-        Arc, Mutex, OnceLock,
+        Arc, Mutex, OnceLock, Weak,
         atomic::{AtomicU64, Ordering},
     },
 };
 
+use s1post_runner::{Listener, Reveal};
 use serde::{Deserialize, Serialize};
 use tokio::sync::oneshot;
 use ts_rs::TS;
@@ -40,6 +41,46 @@ pub(crate) struct Replies {
     pub vault: VaultReplies,
     /// Câu trả lời cho những request được gửi kèm. `None` là người dùng không chịu trả lời.
     pub filled: Arc<tokio::sync::Mutex<HashMap<String, Option<String>>>>,
+    pub overheard: Overheard,
+}
+
+/// Bí mật mà request được gửi kèm đã dùng. Server có thể nhắc lại chúng trong response của request đang
+/// chờ, nên nơi ghi kết quả của request đó cũng phải biết mà che.
+#[derive(Clone, Default)]
+pub(crate) struct Overheard(Arc<Mutex<Heard>>);
+
+#[derive(Default)]
+struct Heard {
+    secrets: BTreeSet<String>,
+    listeners: Vec<Weak<dyn Listener>>,
+}
+
+impl Overheard {
+    /// Từ đây `listener` nghe mọi bí mật như vậy, kể cả những cái đã có từ trước.
+    pub fn join(&self, listener: Arc<dyn Listener>) {
+        let known = {
+            let mut heard = lock(&self.0);
+            heard.listeners.push(Arc::downgrade(&listener));
+            heard.secrets.clone()
+        };
+        for secret in &known {
+            listener.reveal(Reveal::Secret(secret));
+        }
+    }
+
+    pub fn tell(&self, secret: &str) {
+        let listeners: Vec<_> = {
+            let mut heard = lock(&self.0);
+            if !heard.secrets.insert(secret.to_owned()) {
+                return;
+            }
+            heard.listeners.retain(|one| one.strong_count() > 0);
+            heard.listeners.iter().filter_map(Weak::upgrade).collect()
+        };
+        for listener in listeners {
+            listener.reveal(Reveal::Secret(secret));
+        }
+    }
 }
 
 #[derive(Clone, Debug, Serialize, TS)]
