@@ -1,10 +1,10 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
-import type { GrpcDoc, RequestDoc } from '@/engine/api';
+import type { Doc, GrpcDoc, RequestDoc } from '@/engine/api';
 import { platform } from '@/platform';
 import { register } from '@/shell/registry';
-import { blankRequest } from '@/state/blank';
+import { blankCollection, blankRequest } from '@/state/blank';
 import { docOf, editDoc, newRequest, useDoc } from '@/state/docs';
 import { isUntouched } from '@/state/drafts';
 import { newDraft } from '@/state/tabs';
@@ -17,6 +17,7 @@ import { KindMenu } from './address/KindMenu';
 import { blankGrpc } from './blank';
 import { chooseMessage } from './calls';
 import { DefinitionEditor } from './definition/DefinitionEditor';
+import { DefinitionSection } from './definition/DefinitionSection';
 import { useDefinitions } from './definitions';
 import { grpc } from './index';
 import { fillSample } from './message/sample';
@@ -121,6 +122,50 @@ describe('message mẫu', () => {
       'hai',
       'ba',
     ]);
+  });
+});
+
+describe('dùng định nghĩa cho cả collection', () => {
+  it('hoàn tác được, trả lại định nghĩa collection đang có', async () => {
+    const files = (name: string) => ({
+      definition: { reflection: false, files: [name], importPaths: [] },
+    });
+    const shop = { kind: 'collection' as const, ...blankCollection('Cửa hàng') };
+    const own = files('proto/moi.proto');
+    let saved = { ...shop, grpc: files('proto/cu.proto') } as Doc;
+    fakeEngine({
+      'variables.visible': () => [],
+      'item.lineage': () => [],
+      'item.read': ({ id }) => ({
+        id,
+        kind: saved.kind,
+        path: '',
+        ancestors: [],
+        doc: saved,
+        revision: '1',
+      }),
+      'item.save': ({ doc }) => {
+        saved = doc;
+        return { revision: '1' };
+      },
+      'grpc.definition': () => definitionView(),
+    });
+    fillWorld([
+      { id: 'shop', doc: shop },
+      { id: 'don', doc: blankGrpc(own), parent: 'shop', open: true },
+    ]);
+    render(
+      <>
+        <DefinitionSection id="don" />
+        <ToastHost />
+      </>,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Dùng cho cả collection' }));
+    await waitFor(() => expect(now('don').definition).toBeNull());
+    expect(saved).toMatchObject({ grpc: own });
+    await userEvent.click(await screen.findByRole('button', { name: 'Hoàn tác' }));
+    await waitFor(() => expect(saved).toMatchObject({ grpc: files('proto/cu.proto') }));
+    expect(now('don')).toMatchObject(own);
   });
 });
 

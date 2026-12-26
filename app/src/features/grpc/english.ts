@@ -81,6 +81,7 @@ export const english: Dictionary = {
   'Dùng file của {name}': 'Use the files of {name}',
   'Chưa cấp nào đặt file, nên app hỏi server': 'No level sets files, so the app asks the server',
   'Cả collection đã dùng những file này': 'The whole collection now uses these files',
+  'Định nghĩa collection đang đặt đã được thay.': 'The definition the collection had was replaced.',
   'Chưa đặt được cho collection': 'Could not set it on the collection',
   'Dùng cho cả collection': 'Use for the whole collection',
   'Tải lại định nghĩa': 'Reload definition',

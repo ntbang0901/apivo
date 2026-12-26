@@ -8,7 +8,8 @@ import { openItem } from '@/state/tabs';
 import { pathTo, useTree } from '@/state/tree';
 import { Button } from '@/ui/Button';
 import { Spinner } from '@/ui/Spinner';
-import { toast, toastError } from '@/ui/toast';
+import { toastError } from '@/ui/toast';
+import { undoable } from '../../parts/undo';
 import { readDefinition, useDefinitions } from '../definitions';
 import styles from './Definition.module.css';
 import { DefinitionEditor } from './DefinitionEditor';
@@ -36,13 +37,24 @@ export function DefinitionSection({ id }: { id: string }) {
     void readDefinition(id, { refresh: true });
   };
   const share = async () => {
+    let before: GrpcDefinition | null = null;
+    const give = (definition: GrpcDefinition | null) =>
+      amendItem<'collection'>(collection ?? '', (now) => {
+        before = now.grpc.definition;
+        return { ...now, grpc: { definition } };
+      });
     try {
-      await amendItem<'collection'>(collection ?? '', (now) => ({
-        ...now,
-        grpc: { definition: own },
-      }));
+      await give(own);
+      const old = before;
       editDoc<'grpc'>(id, { definition: null });
-      toast(t('Cả collection đã dùng những file này'), { kind: 'ok' });
+      undoable(
+        t('Cả collection đã dùng những file này'),
+        async () => {
+          await give(old);
+          editDoc<'grpc'>(id, { definition: own });
+        },
+        { description: old ? t('Định nghĩa collection đang đặt đã được thay.') : undefined },
+      );
     } catch (error) {
       toastError(t('Chưa đặt được cho collection'), error);
     }
