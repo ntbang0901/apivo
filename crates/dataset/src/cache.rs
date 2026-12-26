@@ -20,7 +20,7 @@ use crate::{
 };
 
 /// Đổi khi cách dựng bản đệm đổi.
-const VERSION: u32 = 1;
+const VERSION: u32 = 2;
 const BATCH: u64 = 50_000;
 
 /// Số byte đã đọc và cỡ của file.
