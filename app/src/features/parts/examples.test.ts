@@ -1,14 +1,18 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { Doc, RequestDoc } from '@/engine/api';
+import { EngineError } from '@/engine/client';
 import { blankRequest } from '@/state/blank';
 import { docOf, editDoc } from '@/state/docs';
+import { editExample } from '@/state/examples';
 import { fakeEngine } from '../../../tests/engine';
 import { exampleOf } from '../../../tests/examples';
 import { fillWorld } from '../../../tests/world';
 import {
   addExample,
+  amendExample,
   duplicateExamples,
   removeExamples,
+  renameExample,
   setBaseline,
   suggestExampleName,
 } from './examples';
@@ -29,7 +33,10 @@ function start(some: Partial<RequestDoc>) {
       path: '',
       ancestors: [],
     }),
-    'item.save': ({ doc }) => {
+    'item.save': ({ doc, revision: known }) => {
+      if (known !== String(revision)) {
+        throw new EngineError({ code: 'conflict', message: 'file đã đổi', detail: null });
+      }
       file = doc as typeof file;
       revision += 1;
       return { revision: String(revision) };
@@ -78,6 +85,35 @@ describe('việc với danh sách ví dụ', () => {
     await addExample('r', exampleOf('c'));
     await undoLast();
     expect(names()).toEqual(['a', 'b', 'c']);
+  });
+
+  it('xóa ví dụ đang sửa dở rồi hoàn tác thì chữ chưa lưu cũng về, và vẫn là chưa lưu', async () => {
+    editExample('a', { name: 'đang gõ' });
+    await removeExamples('r', ['a']);
+    await undoLast();
+    expect(names()).toEqual(['a', 'b']);
+    const open = docOf('r');
+    expect(open?.doc).toMatchObject({ examples: [{ name: 'đang gõ' }, { name: 'b' }] });
+    expect(open?.dirty).toBe(true);
+  });
+
+  it('bấm liền nhiều việc thì việc nào cũng vào file', async () => {
+    const ignore = (place: string) =>
+      amendExample('r', 'a', ({ rules }) => ({
+        rules: { ...rules, ignored: [...rules.ignored, place] },
+      }));
+    await Promise.all([
+      renameExample('r', 'a', 'Còn hàng'),
+      setBaseline('r', 'a', true),
+      ignore('$.a'),
+      ignore('$.b'),
+      duplicateExamples('r', ['b']),
+    ]);
+    expect(names()).toEqual(['Còn hàng', 'b', 'b (bản sao)']);
+    expect(file.examples[0]).toMatchObject({
+      baseline: true,
+      rules: { ignored: ['$.a', '$.b'] },
+    });
   });
 
   it('request theo bản gốc bắt đầu có ví dụ riêng thì chúng mang ID mới', async () => {

@@ -320,16 +320,35 @@ function withVariable(doc: Doc, from: Doc, name: string): Doc {
   return { ...doc, variables };
 }
 
+const amending = new Map<string, Promise<void>>();
+
 /**
  * Sửa một phần tử ngay trong file mà không cần mở nó, ví dụ xếp lại các ví dụ của request từ trong cây. Nếu nó
  * đang mở thì tab đổi theo, còn chữ chưa lưu ở phần khác vẫn chưa lưu.
  */
-export async function amendItem<K extends Kind>(
+export function amendItem<K extends Kind>(
   id: string,
   change: (doc: DocOf<K>) => DocOf<K>,
 ): Promise<void> {
   const amend = (doc: Doc) => claimChanges(doc, change(doc as DocOf<K>) as Doc);
   const isHere = whileHere();
+  // Bấm liền hai việc thì việc sau đợi việc trước ghi xong, nếu không nó tưởng file bị sửa từ ngoài.
+  const before = amending.get(id) ?? Promise.resolve();
+  const work = before.catch(() => {}).then(() => amendFile(id, amend, isHere));
+  amending.set(id, work);
+  const done = () => {
+    if (amending.get(id) === work) amending.delete(id);
+  };
+  work.then(done, done);
+  return work;
+}
+
+async function amendFile(
+  id: string,
+  amend: (doc: Doc) => Doc,
+  isHere: () => boolean,
+): Promise<void> {
+  if (!isHere()) return;
   saving.add(id);
   try {
     const old = await call('item.read', { id });

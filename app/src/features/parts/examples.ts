@@ -3,7 +3,7 @@ import { call } from '@/engine/client';
 import { t } from '@/i18n';
 import { amendItem, docOf, editDoc } from '@/state/docs';
 import { isDraft } from '@/state/drafts';
-import { EXAMPLE, examplesIn } from '@/state/examples';
+import { EXAMPLE, editExample, examplesIn } from '@/state/examples';
 import { allTabs, removeTab } from '@/state/tabs';
 import { attempt } from './items';
 import { undoable } from './undo';
@@ -130,6 +130,7 @@ export async function duplicateExamples(request: string, ids: string[]): Promise
 export async function removeExamples(request: string, ids: string[]): Promise<void> {
   const own = await ownExamples(request, ids);
   const isGone = ({ id }: { id: string }) => own.includes(id);
+  const typed = examplesIn(docOf(request)).filter(isGone);
   // Chữ chưa lưu của request vẫn giữ, chỉ tab của ví dụ là không còn gì để hiện.
   for (const tab of allTabs()) if (tab.type === EXAMPLE && isGone(tab)) removeTab(tab, true);
   const old = await changeExamples(request, (list) => list.filter((one) => !isGone(one)));
@@ -139,15 +140,17 @@ export async function removeExamples(request: string, ids: string[]): Promise<vo
       ? t('Đã xóa ví dụ “{name}”', { name: old.find(isGone)?.name ?? '' })
       : t('Đã xóa {count} ví dụ', { count: ids.length });
   // Chỉ thêm lại những ví dụ vừa xóa, để không mất ví dụ được lưu thêm trong lúc đó.
-  undoable(title, () =>
-    changeExamples(request, (now) => {
+  undoable(title, async () => {
+    await changeExamples(request, (now) => {
       const next = [...now];
       old.forEach((example, index) => {
         if (isGone(example)) next.splice(Math.min(index, next.length), 0, example);
       });
       return next;
-    }),
-  );
+    });
+    // Lúc xóa còn chữ chưa lưu trong ví dụ thì chữ đó cũng về, và vẫn là chưa lưu.
+    for (const example of typed) editExample(example.id, example);
+  });
 }
 
 /** `index` đếm khi các ví dụ còn đứng ở chỗ cũ, như khi chuyển phần tử của cây. */

@@ -279,3 +279,57 @@ test('request chưa lưu vào collection thì ví dụ đi theo bản nháp, và
   await expect(tab(page, /200 OK/)).toBeVisible();
   await expect(body(page)).toContainText('Vừa kiểm kho');
 });
+
+test('bỏ qua một header thì khung so đứng yên ở mục đang xem, bấm phím tiếp được', async ({
+  openApp,
+  workspace,
+  server,
+}) => {
+  const request = await shop(workspace, server.url, 'Tồn kho', 'stock');
+  const page = await openApp();
+  await send(page, 'Tồn kho');
+  await button(page, 'Lưu làm ví dụ').click();
+  await button(page, 'Đặt làm mốc').click();
+  await expect(button(page, 'Giống mốc')).toBeVisible();
+  const { doc, revision } = await workspace.call('item.read', { id: request });
+  if (doc.kind !== 'request') throw new Error('không phải request');
+  for (const name of ['X-Mot', 'X-Hai']) {
+    doc.examples[0]?.response.headers.push(blankField({ name, value: '1' }));
+  }
+  await workspace.call('item.save', { id: request, doc, revision });
+  await button(page, 'Khác mốc 2 chỗ').click();
+  const list = page.getByRole('list', { name: 'Những chỗ khác nhau' });
+  await list.getByRole('button', { name: /X-Mot/ }).click();
+  const headers = page
+    .getByRole('tablist', { name: 'Phần đem so' })
+    .getByRole('tab', { name: /Headers/ });
+  await expect(headers).toHaveAttribute('aria-selected', 'true');
+  const ignore = list.getByRole('button', { name: 'Bỏ qua chỗ này' });
+  await ignore.first().focus();
+  await page.keyboard.press('Enter');
+  await expect(list.getByRole('listitem')).toHaveCount(1);
+  await expect(headers).toHaveAttribute('aria-selected', 'true');
+  await expect(ignore.first()).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { name: 'Hai bên giống nhau' })).toBeVisible();
+});
+
+test('bấm liền nhiều việc với ví dụ thì việc nào cũng xong, không báo file bị sửa', async ({
+  openApp,
+  workspace,
+  server,
+}) => {
+  const request = await shop(workspace, server.url, 'Tồn kho', 'stock');
+  const page = await openApp();
+  await send(page, 'Tồn kho');
+  await button(page, 'Lưu làm ví dụ').click();
+  await tree(page, /200 OK/).click();
+  for (const key of ['Meta+d', 'Meta+d', 'Meta+Backspace']) await page.keyboard.press(key);
+  await expect
+    .poll(async () => {
+      const { doc } = await workspace.call('item.read', { id: request });
+      return doc.kind === 'request' ? doc.examples.map(({ name }) => name) : [];
+    })
+    .toEqual(['200 OK (bản sao)', '200 OK (bản sao)']);
+  await expect(page.getByText('Chưa sửa được ví dụ')).toHaveCount(0);
+});
