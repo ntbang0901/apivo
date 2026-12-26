@@ -1,5 +1,6 @@
 //! File `.http` cho JetBrains HTTP Client và REST Client của VS Code.
 
+mod body;
 mod omissions;
 mod request;
 mod variables;
@@ -71,6 +72,14 @@ impl Writer for Http {
         }
         Ok(Output { files, omissions })
     }
+}
+
+/// Xuống dòng trong tên hay giá trị sẽ thành một dòng khác của request.
+fn one_line(text: &str) -> String {
+    text.split(['\r', '\n'])
+        .filter(|part| !part.is_empty())
+        .collect::<Vec<_>>()
+        .join(" ")
 }
 
 /// Những request sẽ nằm chung một file.
