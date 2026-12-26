@@ -20,6 +20,24 @@ const token: TokenView = {
   hasRefreshToken: true,
 };
 
+test('làm mới bằng bàn phím xong thì phím vẫn ở nút đó', async () => {
+  fakeEngine({
+    'token.list': () => [token],
+    'token.details': () => ({ token, access: null, idToken: null }),
+    // Trình duyệt thật bỏ focus của nút vừa bị khóa, jsdom thì không.
+    'token.refresh': () => {
+      (document.activeElement as HTMLElement).blur();
+      return token;
+    },
+  });
+  fillWorld();
+  render(<TokensTab />);
+  const refresh = await screen.findByRole('button', { name: 'Làm mới' });
+  refresh.focus();
+  await userEvent.keyboard('{Enter}');
+  await waitFor(() => expect(refresh).toHaveFocus());
+});
+
 test('giá trị đang xem chỉ bị che lại khi chính token đó đổi', async () => {
   let tokens = [token];
   const engine = fakeEngine({

@@ -10,6 +10,7 @@ import { Badge } from '@/ui/Labels';
 import { Banner } from '@/ui/Notice';
 import { toast } from '@/ui/toast';
 import { ValueTree } from '@/ui/ValueTree';
+import { keepFocus } from '../focus';
 import { Life } from '../Life';
 import { sourceOf, titleOf } from '../words';
 import { removeTokens } from './state';
@@ -27,11 +28,13 @@ export function TokenPane({ token }: { token: TokenView }) {
   );
   const title = titleOf(token);
   const refresh = async () => {
+    const returnFocus = keepFocus();
     setBusy(true);
     const renewed = await attempt(t('Chưa làm mới được token'), () =>
       call('token.refresh', { id: token.id }),
     );
     setBusy(false);
+    returnFocus();
     if (renewed) toast(t('Đã làm mới token'), { kind: 'ok' });
   };
   const use = () =>

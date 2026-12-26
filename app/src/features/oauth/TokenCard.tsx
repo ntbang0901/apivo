@@ -10,6 +10,7 @@ import { Menu } from '@/ui/Menu';
 import { Banner } from '@/ui/Notice';
 import { toast } from '@/ui/toast';
 import { needsPerson } from './compose';
+import { keepFocus } from './focus';
 import { Life } from './Life';
 import { logIn } from './login';
 import { cancelLogin } from './logins';
@@ -156,12 +157,14 @@ function InUse({ token }: { token: TokenView }) {
 function Refresh({ token, onStart }: { token: TokenView; onStart: () => void }) {
   const [busy, setBusy] = useState(false);
   const refresh = async () => {
+    const returnFocus = keepFocus();
     setBusy(true);
     onStart();
     const renewed = await attempt(t('Chưa làm mới được token'), () =>
       call('token.refresh', { id: token.id }),
     );
     setBusy(false);
+    returnFocus();
     if (renewed) toast(t('Đã làm mới token'), { kind: 'ok' });
   };
   return (
