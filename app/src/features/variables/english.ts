@@ -5,6 +5,10 @@ export const english: Dictionary = {
   'Giá trị thử': 'Trial value',
   'Giá trị thử nằm trong bộ nhớ, tắt app là mất.':
     'A trial value stays in memory and is gone when the app closes.',
+  'Chỉ đổi trên máy này, file chung giữ nguyên.':
+    'Changes this machine only. The shared file stays as it is.',
+  'Thêm vào thì giá trị chỉ lưu trên máy này, chưa vào file workspace.':
+    'Adding it stores the value on this machine only, not in a workspace file yet.',
   'Dùng thử': 'Try it',
   'Thêm vào': 'Add to',
   'App hỏi giá trị mỗi lần gửi, che đi và không nhớ lại.':

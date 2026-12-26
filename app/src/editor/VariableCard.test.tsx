@@ -52,6 +52,35 @@ it('biến chưa khai báo: giá trị thử chỉ nằm trong bộ nhớ', () =
   expect(onClose).toHaveBeenCalledOnce();
 });
 
+it('đang gõ mà bấm sang chỗ khác thì giá trị được giữ, còn Escape là bỏ', async () => {
+  const typeIn = (label: string, value: string) =>
+    fireEvent.change(screen.getByLabelText(label), { target: { value } });
+  const place = document.body.appendChild(document.createElement('span'));
+  const open = (name: string, variables: VisibleVariable[] = []) =>
+    render(<VariableCard name={name} place={place} variables={variables} onClose={onClose} />);
+  const outside = document.body.appendChild(document.createElement('button'));
+
+  const first = open('mã đơn');
+  typeIn('Giá trị thử', '42');
+  fireEvent.keyDown(screen.getByLabelText('Giá trị thử'), { key: 'Escape' });
+  expect(trials()).toEqual({});
+  fireEvent.pointerDown(outside);
+  expect(trials()).toEqual({ 'mã đơn': '42' });
+  first.unmount();
+
+  const second = open('host', [variable('host')]);
+  fireEvent.pointerDown(outside);
+  expect(engine.paramsOf('variables.set')).toEqual([]);
+  typeIn('Giá trị trên máy này', 'y');
+  fireEvent.keyDown(screen.getByLabelText('Giá trị trên máy này'), { key: 'Enter', metaKey: true });
+  await vi.waitFor(() =>
+    expect(engine.paramsOf('variables.set')).toEqual([
+      { scope: 'env', name: 'host', value: 'y', secret: false },
+    ]),
+  );
+  second.unmount();
+});
+
 it('thêm giá trị đang thử vào một nơi thì thôi thử', async () => {
   setTrial('mã đơn', '42');
   show('mã đơn', [variable('mã đơn', { scope: TRIAL, value: '42' })]);

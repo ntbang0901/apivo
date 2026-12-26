@@ -140,7 +140,8 @@ export function VariableField({
   const keyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if (event.nativeEvent.isComposing) return;
     if (open && navigate(event)) return;
-    if (event.key === 'Enter' && !(multiline && event.shiftKey)) {
+    // Alt+Enter mở thẻ của biến; bấm lệch ra ngoài biến thì không được thành gửi request.
+    if (event.key === 'Enter' && !event.altKey && !(multiline && event.shiftKey)) {
       event.preventDefault();
       close();
       onEnter?.();
@@ -162,7 +163,8 @@ export function VariableField({
     const first = isOffering ? -1 : 0;
     const places = rows.length - first;
     if (step) setPointed(((current - first + step + places) % places) + first);
-    else if ((event.key === 'Enter' || event.key === 'Tab') && chosen) pick(chosen);
+    else if ((event.key === 'Enter' || event.key === 'Tab') && !event.altKey && chosen)
+      pick(chosen);
     else if (event.key === 'Escape') close();
     else return false;
     event.preventDefault();

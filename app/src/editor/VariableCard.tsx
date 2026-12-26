@@ -13,6 +13,9 @@ import { variableTools } from './tools';
 import { ValueForm } from './ValueForm';
 import styles from './VariableCard.module.css';
 
+/** Cất chữ đang gõ dở trong thẻ. `null` khi chưa gõ gì mới. */
+export type Keep = (() => void) | null;
+
 interface Props {
   /** Phần nằm giữa hai cặp ngoặc nhọn. */
   name: string;
@@ -33,7 +36,12 @@ export function VariableCard({ name, place, variables, editNow = false, onClose 
   const own = nameToEdit(name, variables);
   const variable = own === null ? undefined : findVariable(variables, own);
   const hidden = variables.filter((one) => one.name === own && one.shadowed);
-  useLeave([place, box], onClose);
+  const typed = useRef<Keep>(null);
+  const keepAndClose = () => {
+    typed.current?.();
+    onClose();
+  };
+  useLeave([place, box], onClose, keepAndClose);
   const anchor = useAnchor(place);
   return (
     <Floating
@@ -41,10 +49,12 @@ export function VariableCard({ name, place, variables, editNow = false, onClose 
       aria-label={t('Biến {name}', { name })}
       anchor={anchor}
       className={styles.card}
+      data-own-keys="Mod+Enter"
       onKeyDown={(event) => {
         event.stopPropagation();
         if (event.nativeEvent.isComposing) return;
         if (event.key === 'Escape') onClose();
+        else if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) keepAndClose();
         else if (event.key === 'F2' && variable && variable.scope !== TRIAL) {
           event.preventDefault();
           onClose();
@@ -67,7 +77,13 @@ export function VariableCard({ name, place, variables, editNow = false, onClose 
         {expression && <About expression={expression} />}
         {own !== null &&
           (variable && variable.scope !== TRIAL ? (
-            <ValueForm key={own} variable={variable} editNow={editNow} onDone={onClose} />
+            <ValueForm
+              key={own}
+              variable={variable}
+              editNow={editNow}
+              typed={typed}
+              onDone={onClose}
+            />
           ) : (
             <MissingForm
               key={own}
@@ -75,9 +91,13 @@ export function VariableCard({ name, place, variables, editNow = false, onClose 
               trial={variable ? shownValue(variable) : null}
               where={whereOf(variables)}
               editNow={editNow}
+              typed={typed}
               onDone={onClose}
             />
           ))}
+        {variable && variable.scope !== TRIAL && (
+          <p className={styles.about}>{t('Chỉ đổi trên máy này, file chung giữ nguyên.')}</p>
+        )}
         {hidden.map((one) => (
           <p key={one.scope} className={styles.about}>
             {t('Che giá trị ở {scope}: {value}', {

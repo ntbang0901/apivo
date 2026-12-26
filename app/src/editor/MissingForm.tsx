@@ -1,4 +1,4 @@
-import { type FormEvent, useState } from 'react';
+import { type FormEvent, type Ref, useImperativeHandle, useState } from 'react';
 import { t } from '@/i18n';
 import { declareVariable } from '@/state/keepVariable';
 import { GLOBALS, nameOf, nodeOf } from '@/state/tree';
@@ -7,6 +7,7 @@ import type { Where } from '@/state/variables';
 import { Button } from '@/ui/Button';
 import { Checkbox } from '@/ui/Toggle';
 import { toast, toastError } from '@/ui/toast';
+import type { Keep } from './VariableCard';
 import styles from './VariableCard.module.css';
 
 interface Props {
@@ -15,13 +16,18 @@ interface Props {
   trial: string | null;
   where: Where;
   editNow: boolean;
+  /** Bấm Gửi ngay khi vừa gõ xong thì giá trị phải được dùng, không phải bấm "Dùng thử" trước. */
+  typed: Ref<Keep>;
   onDone: () => void;
 }
 
 /** Biến chưa khai báo ở đâu: thử một giá trị ngay, hoặc khai báo nó ở một nơi. */
-export function MissingForm({ name, trial, where, editNow, onDone }: Props) {
+export function MissingForm({ name, trial, where, editNow, typed, onDone }: Props) {
   const [text, setText] = useState(trial ?? '');
   const [secret, setSecret] = useState(false);
+  useImperativeHandle<Keep, Keep>(typed, () =>
+    text && text !== trial ? () => setTrial(name, text) : null,
+  );
   const scopes = [where.environment, where.collection, GLOBALS].filter((id) => id !== null);
   const add = async (scope: string) => {
     try {
@@ -79,6 +85,11 @@ export function MissingForm({ name, trial, where, editNow, onDone }: Props) {
         ))}
         <Checkbox label={t('Giữ bí mật')} checked={secret} onChange={setSecret} />
       </div>
+      <p className={styles.about}>
+        {secret
+          ? t('Giá trị nằm trong kho mã hóa của máy này, file workspace chỉ có tên biến.')
+          : t('Thêm vào thì giá trị chỉ lưu trên máy này, chưa vào file workspace.')}
+      </p>
     </>
   );
 }

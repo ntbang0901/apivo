@@ -1,43 +1,53 @@
 import { Eye } from 'lucide-react';
-import { type FormEvent, useState } from 'react';
+import { type FormEvent, type Ref, useImperativeHandle, useState } from 'react';
 import type { JsonValue, VisibleVariable } from '@/engine/api';
 import { call } from '@/engine/client';
 import { t } from '@/i18n';
 import { Button, IconButton } from '@/ui/Button';
 import { toastError } from '@/ui/toast';
 import { shownValue } from './template';
+import type { Keep } from './VariableCard';
 import styles from './VariableCard.module.css';
 
 interface Props {
   variable: VisibleVariable;
   editNow: boolean;
+  typed: Ref<Keep>;
   onDone: () => void;
 }
 
 /** Đặt giá trị riêng của máy này cho một biến đã khai báo. File chung không đổi. */
-export function ValueForm({ variable, editNow, onDone }: Props) {
+export function ValueForm({ variable, editNow, typed, onDone }: Props) {
   const { scope, name, secret } = variable;
   const initial = secret ? '' : shownValue(variable);
   const [text, setText] = useState(initial);
+  /** Chữ đang có sẵn trong ô, để biết người dùng đã gõ gì mới chưa. */
+  const [before, setBefore] = useState(initial);
   const [seen, setSeen] = useState(!secret);
   const reveal = async () => {
     try {
       const value = await call('variables.reveal', { scope, name });
       setText(value ?? '');
+      setBefore(value ?? '');
       setSeen(true);
     } catch (error) {
       toastError(t('Chưa đọc được giá trị'), error);
     }
   };
+  const save = async () => {
+    try {
+      await call('variables.set', { scope, name, value: likeBefore(text, variable.value), secret });
+      return true;
+    } catch (error) {
+      toastError(t('Chưa đặt được giá trị'), error);
+      return false;
+    }
+  };
+  useImperativeHandle<Keep, Keep>(typed, () => (text === before ? null : () => void save()));
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     event.stopPropagation();
-    try {
-      await call('variables.set', { scope, name, value: likeBefore(text, variable.value), secret });
-      onDone();
-    } catch (error) {
-      toastError(t('Chưa đặt được giá trị'), error);
-    }
+    if (await save()) onDone();
   };
   return (
     <form className={styles.form} onSubmit={(event) => void submit(event)}>
@@ -55,7 +65,7 @@ export function ValueForm({ variable, editNow, onDone }: Props) {
       {!seen && !variable.empty && (
         <IconButton label={t('Hiện giá trị')} icon={Eye} onClick={() => void reveal()} />
       )}
-      <Button type="submit" size="sm" disabled={text === initial}>
+      <Button type="submit" size="sm" disabled={text === before}>
         {t('Đặt')}
       </Button>
     </form>

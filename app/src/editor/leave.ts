@@ -2,13 +2,17 @@ import { useEffect, useRef } from 'react';
 
 const LEAVE_DELAY = 220;
 
-/** Đóng khi chuột rời cả biến lẫn thẻ, trừ lúc người dùng đang gõ trong thẻ. */
+/**
+ * Đóng khi chuột rời cả biến lẫn thẻ, trừ lúc người dùng đang gõ trong thẻ. `onPress` là khi họ bấm
+ * sang chỗ khác.
+ */
 export function useLeave(
   places: (HTMLElement | { current: HTMLElement | null })[],
   onLeave: () => void,
+  onPress = onLeave,
 ) {
-  const latest = useRef({ places, onLeave });
-  latest.current = { places, onLeave };
+  const latest = useRef({ places, onLeave, onPress });
+  latest.current = { places, onLeave, onPress };
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const elements = () =>
@@ -33,7 +37,7 @@ export function useLeave(
       const inside = elements().some((element) =>
         (element?.closest('[popover]') ?? element)?.contains(target as Node),
       );
-      if (!inside) latest.current.onLeave();
+      if (!inside) latest.current.onPress();
     };
     document.addEventListener('pointermove', follow);
     document.addEventListener('pointerdown', press, true);
