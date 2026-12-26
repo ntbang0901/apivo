@@ -7,6 +7,8 @@ use serde_json::{Value, json};
 
 use crate::support::Bench;
 
+mod edges;
+
 const TOKEN: &str = "bi-mat-token-7Qk2";
 const PIN: &str = "bi-mat-pin-93xa";
 

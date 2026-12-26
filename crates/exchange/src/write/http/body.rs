@@ -3,6 +3,7 @@
 use base64::{Engine, engine::general_purpose::STANDARD};
 use percent_encoding::{AsciiSet, NON_ALPHANUMERIC, utf8_percent_encode};
 use s1post_model::{BodyDef, BodyMode, FileSource, FormContent};
+use s1post_store::{BodyDoc, BodyKind};
 use serde_json::Value;
 
 use super::one_line;
@@ -16,6 +17,28 @@ const FORM: &AsciiSet = &NON_ALPHANUMERIC
     .remove(b'.')
     .remove(b'_')
     .remove(b'~');
+
+/// Ô ở `place` của body có được viết ra không: chỉ body đang chọn và những dòng đang bật mới có mặt.
+pub(super) fn writes(body: &BodyDoc, place: &str) -> bool {
+    let mut parts = place.split('/');
+    let part = parts.next().unwrap_or_default();
+    let index = parts.next().and_then(|index| index.parse::<usize>().ok());
+    match body.kind {
+        BodyKind::None | BodyKind::File => false,
+        BodyKind::Form => {
+            let row = index.and_then(|index| body.form.get(index));
+            part == "form" && row.is_none_or(|row| row.enabled)
+        }
+        BodyKind::Multipart => {
+            let row = index.and_then(|index| body.parts.get(index));
+            part == "parts" && row.is_none_or(|row| row.enabled)
+        }
+        BodyKind::GraphQl => part == "query" || part == "variables",
+        BodyKind::Json | BodyKind::Xml | BodyKind::Html | BodyKind::JavaScript | BodyKind::Text => {
+            part == "text"
+        }
+    }
+}
 
 /// Nội dung của file nằm sẵn trong collection dưới dạng base64, khi nó là chữ. File `.http` không chứa
 /// được byte lạ.

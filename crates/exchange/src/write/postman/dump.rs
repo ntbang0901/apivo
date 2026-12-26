@@ -1,5 +1,6 @@
 //! Bản ZIP như Postman xuất toàn bộ dữ liệu: mỗi collection và môi trường một file, kèm mục lục.
 
+use s1post_store::Doc;
 use serde_json::{Map, Value, json};
 
 use super::{Converted, Part, pretty};
@@ -17,6 +18,10 @@ impl Writer for DataDump {
 
     fn is_archive(&self) -> bool {
         true
+    }
+
+    fn holds(&self, doc: &Doc, pointer: &str) -> bool {
+        super::holds(doc, pointer)
     }
 
     fn write(&self, export: &Export, _: &Chosen) -> Result<Output, String> {

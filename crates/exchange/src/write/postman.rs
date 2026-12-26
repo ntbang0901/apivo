@@ -9,7 +9,7 @@ pub use dump::DataDump;
 use std::time::SystemTime;
 
 use s1post_model::{ScopeFile, scope_to_value};
-use s1post_store::{EnvironmentDoc, scope_from_environment};
+use s1post_store::{BodyKind, Doc, EnvironmentDoc, scope_from_environment};
 use serde::Serialize;
 use serde_json::{Value, ser::PrettyFormatter};
 
@@ -21,6 +21,10 @@ pub struct Collections;
 impl Writer for Collections {
     fn id(&self) -> &'static str {
         "postman"
+    }
+
+    fn holds(&self, doc: &Doc, pointer: &str) -> bool {
+        holds(doc, pointer)
     }
 
     fn write(&self, export: &Export, _: &Chosen) -> Result<Output, String> {
@@ -48,6 +52,15 @@ impl Writer for Collections {
             omissions: converted.omissions,
         })
     }
+}
+
+/// Postman giữ cả chữ của những kiểu body không chọn, trừ GraphQL.
+fn holds(doc: &Doc, pointer: &str) -> bool {
+    let Doc::Request(doc) = doc else {
+        return true;
+    };
+    let is_graphql = matches!(pointer, "/body/query" | "/body/variables");
+    !pointer.starts_with("/savedBodies/") && (!is_graphql || doc.body.kind == BodyKind::GraphQl)
 }
 
 struct Part {

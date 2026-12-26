@@ -1,7 +1,8 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Page } from '@playwright/test';
-import { blankCollection, blankFolder, blankRequest } from '../../src/state/blank';
+import type { ExampleDoc } from '../../src/engine/api';
+import { blankBody, blankCollection, blankFolder, blankRequest } from '../../src/state/blank';
 import { expect, type TestWorkspace, test } from './app';
 import type { Bridge } from './bridge';
 
@@ -189,6 +190,52 @@ test('đổi định dạng thì danh sách file đổi theo, một file chữ t
   await expect(dialog.getByText('Cửa hàng 😀.http')).toBeVisible();
   await expect(dialog.getByText('http-client.private.env.json')).toBeVisible();
   await expect(dialog.getByRole('button', { name: 'Sao chép' })).toBeHidden();
+});
+
+test('chỗ viết thẳng mật khẩu nằm trong ví dụ thì dẫn tới đúng ví dụ đó', async ({
+  openApp,
+  workspace,
+}) => {
+  const collection = await workspace.add({ kind: 'collection', ...blankCollection('Kho') });
+  const header = {
+    name: 'X-Api-Key',
+    value: 'mat-khau-trong-vi-du',
+    description: '',
+    enabled: true,
+  };
+  const example: ExampleDoc = {
+    id: 'vd',
+    name: 'Khi có khóa',
+    baseline: false,
+    rules: { ignored: [], anyOrder: false, key: '', keyOrder: false },
+    request: {
+      method: 'GET',
+      url: 'http://a.test',
+      params: [],
+      pathParams: [],
+      headers: [header],
+      body: blankBody(),
+    },
+    response: {
+      status: 200,
+      reason: '',
+      headers: [],
+      body: '',
+      base64: false,
+      cut: false,
+      language: 'json',
+    },
+  };
+  await workspace.add(
+    { kind: 'request', ...blankRequest({ name: 'Xem kho', examples: [example] }) },
+    { parent: collection },
+  );
+  const page = await openApp();
+  await exportFromTree(page, /^Kho/);
+  const plain = page.getByRole('region', { name: 'Bí mật viết thẳng' });
+  await expect(plain.getByRole('listitem')).toHaveCount(1);
+  await plain.getByRole('button', { name: 'Tới chỗ đó' }).click();
+  await expect(page.getByRole('tab', { name: /Khi có khóa/, selected: true })).toBeVisible();
 });
 
 test('chọn nhiều collection rồi xuất một lần thì mỗi collection một file', async ({

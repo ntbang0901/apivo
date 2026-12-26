@@ -125,7 +125,7 @@ export function plainLabel({ part, field }: PlainSecret): string {
     case 'url':
       return t('địa chỉ');
     case 'body':
-      return t('body');
+      return field ? t('body đã lưu “{field}”', { field }) : t('body');
     case 'formField':
       return field ? t('ô của form {field}', { field }) : t('ô của form');
     case 'scriptBefore':

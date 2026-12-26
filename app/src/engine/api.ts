@@ -1439,7 +1439,7 @@ name: string,
  */
 pointer: string, part: PlainPart, 
 /**
- * Tên của header, tham số, biến hay ví dụ; trống khi loại ô đã đủ nói.
+ * Tên của header, tham số, biến, ví dụ hay body đã lưu; trống khi loại ô đã đủ nói.
  */
 field: string, };
 

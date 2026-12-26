@@ -57,7 +57,15 @@ impl Writer for Http {
         let auth = match doc {
             Doc::Collection(doc) => &doc.auth,
             Doc::Folder(doc) => &doc.auth,
-            Doc::Request(doc) => &doc.auth,
+            Doc::Request(doc) => {
+                if let Some(place) = pointer.strip_prefix("/body/") {
+                    return body::writes(&doc.body, place);
+                }
+                if pointer.starts_with("/savedBodies/") {
+                    return false;
+                }
+                &doc.auth
+            }
             Doc::Environment(_) => return true,
         };
         match (pointer.strip_prefix("/auth/"), auth) {

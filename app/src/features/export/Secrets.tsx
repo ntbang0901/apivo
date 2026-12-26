@@ -1,6 +1,7 @@
 import type { ExportPlan } from '@/engine/api';
 import { t } from '@/i18n';
 import { openPlace } from '@/shell/openPlace';
+import { docOf, openDoc } from '@/state/docs';
 import { textAt } from '@/state/reveal';
 import { Banner } from '@/ui/Notice';
 import { Checkbox } from '@/ui/Toggle';
@@ -21,9 +22,15 @@ interface Props {
 export function Secrets({ plan, secrets, localValues, onSecrets, onLocalValues, onLeave }: Props) {
   const count = plan.secrets.length;
   const names = plan.secrets.join(', ');
-  const go = (item: string, pointer: string) => {
+  const go = async (item: string, pointer: string) => {
     onLeave();
-    void openPlace(item, (doc) => ({ pointer, from: 0, to: textAt(doc, pointer).length }));
+    // Body đã lưu không có ô sửa riêng, phải lấy nó ra ở mục Body.
+    if (pointer.startsWith('/savedBodies/')) {
+      return openPlace(item, { pointer: '/body', from: 0, to: 0 });
+    }
+    await openDoc(item);
+    const doc = docOf(item)?.doc;
+    await openPlace(item, { pointer, from: 0, to: doc ? textAt(doc, pointer).length : 0 });
   };
   return (
     <>
@@ -78,7 +85,7 @@ export function Secrets({ plan, secrets, localValues, onSecrets, onLocalValues, 
                 <button
                   type="button"
                   className={`${styles.link} ${styles.go}`}
-                  onClick={() => go(secret.item, secret.pointer)}
+                  onClick={() => void go(secret.item, secret.pointer)}
                 >
                   {t('Tới chỗ đó')}
                 </button>

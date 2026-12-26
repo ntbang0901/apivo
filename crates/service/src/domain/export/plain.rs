@@ -21,7 +21,7 @@ pub(crate) struct PlainSecret {
     /// JSON pointer của ô trong phần tử.
     pointer: String,
     part: PlainPart,
-    /// Tên của header, tham số, biến hay ví dụ; trống khi loại ô đã đủ nói.
+    /// Tên của header, tham số, biến, ví dụ hay body đã lưu; trống khi loại ô đã đủ nói.
     field: String,
 }
 
@@ -95,13 +95,13 @@ impl Finder<'_> {
         match doc {
             Doc::Collection(doc) => {
                 self.auth(doc.auth.as_ref());
-                self.fields("/headers", PlainPart::Header, &doc.headers);
+                self.fields("/headers", PlainPart::Header, &doc.headers, None);
                 self.variables(&doc.variables);
                 self.scripts(&doc.scripts);
             }
             Doc::Folder(doc) => {
                 self.auth(doc.auth.as_ref());
-                self.fields("/headers", PlainPart::Header, &doc.headers);
+                self.fields("/headers", PlainPart::Header, &doc.headers, None);
                 self.scripts(&doc.scripts);
             }
             Doc::Request(doc) => self.request(doc),
@@ -110,12 +110,16 @@ impl Finder<'_> {
     }
 
     fn request(&mut self, doc: &RequestDoc) {
-        self.fields("/headers", PlainPart::Header, &doc.headers);
+        self.fields("/headers", PlainPart::Header, &doc.headers, None);
         self.auth(doc.auth.as_ref());
         self.url("/url".into(), &doc.url, PlainPart::Url, "");
-        self.fields("/params", PlainPart::Param, &doc.params);
-        self.fields("/pathParams", PlainPart::Param, &doc.path_params);
-        self.body("/body", &doc.body);
+        self.fields("/params", PlainPart::Param, &doc.params, None);
+        self.fields("/pathParams", PlainPart::Param, &doc.path_params, None);
+        self.body("/body", &doc.body, None);
+        for (index, saved) in doc.saved_bodies.iter().enumerate() {
+            let at = format!("/savedBodies/{index}/body");
+            self.body(&at, &saved.body, Some((PlainPart::Body, &saved.name)));
+        }
         self.scripts(&doc.scripts);
         for (index, example) in doc.examples.iter().enumerate() {
             self.example(&format!("/examples/{index}"), example);
@@ -126,25 +130,25 @@ impl Finder<'_> {
     fn example(&mut self, at: &str, example: &ExampleDoc) {
         let (part, name) = (PlainPart::Example, example.name.as_str());
         if let Some(request) = &example.request {
-            self.url(format!("{at}/request/url"), &request.url, part, name);
-            for (index, field) in request.headers.iter().enumerate() {
-                if self.is_hidden(field) {
-                    let pointer = format!("{at}/request/headers/{index}/value");
-                    self.tell(pointer, part, name);
-                }
+            let at = format!("{at}/request");
+            self.url(format!("{at}/url"), &request.url, part, name);
+            for (list, fields) in [
+                ("params", &request.params),
+                ("pathParams", &request.path_params),
+                ("headers", &request.headers),
+            ] {
+                self.fields(&format!("{at}/{list}"), part, fields, Some(name));
             }
-            if self.known.body(&request.body.text) != request.body.text {
-                self.tell(format!("{at}/request/body/text"), part, name);
-            }
+            self.body(&format!("{at}/body"), &request.body, Some((part, name)));
         }
-        for (index, field) in example.response.headers.iter().enumerate() {
-            if self.is_hidden(field) {
-                let pointer = format!("{at}/response/headers/{index}/value");
-                self.tell(pointer, part, name);
-            }
-        }
-        let body = &example.response.body;
-        if !example.response.base64 && self.known.body(body) != *body {
+        let response = &example.response;
+        self.fields(
+            &format!("{at}/response/headers"),
+            part,
+            &response.headers,
+            Some(name),
+        );
+        if !response.base64 && self.known.body(&response.body) != response.body {
             self.tell(format!("{at}/response/body"), part, name);
         }
     }
@@ -160,10 +164,12 @@ impl Finder<'_> {
         self.known.field(&field.name, value) != value
     }
 
-    fn fields(&mut self, at: &str, part: PlainPart, fields: &[Field]) {
+    /// `owner` là tên thứ chứa các ô này, khi tên của từng ô chưa đủ để tìm ra chúng.
+    fn fields(&mut self, at: &str, part: PlainPart, fields: &[Field], owner: Option<&str>) {
         for (index, field) in fields.iter().enumerate() {
             if self.is_hidden(field) {
-                self.tell(format!("{at}/{index}/value"), part, &field.name);
+                let pointer = format!("{at}/{index}/value");
+                self.tell(pointer, part, owner.unwrap_or(&field.name));
             }
         }
     }
@@ -185,17 +191,24 @@ impl Finder<'_> {
         }
     }
 
-    fn body(&mut self, at: &str, body: &BodyDoc) {
-        for (part, text) in [("text", &body.text), ("variables", &body.variables)] {
-            if self.known.body(text) != *text {
-                self.tell(format!("{at}/{part}"), PlainPart::Body, "");
+    fn body(&mut self, at: &str, body: &BodyDoc, owner: Option<(PlainPart, &str)>) {
+        let (text_part, text_name) = owner.unwrap_or((PlainPart::Body, ""));
+        let field_part = owner.map_or(PlainPart::FormField, |(part, _)| part);
+        let owner = owner.map(|(_, name)| name);
+        for (name, content) in [
+            ("text", &body.text),
+            ("query", &body.query),
+            ("variables", &body.variables),
+        ] {
+            if self.known.body(content) != *content {
+                self.tell(format!("{at}/{name}"), text_part, text_name);
             }
         }
-        self.fields(&format!("{at}/form"), PlainPart::FormField, &body.form);
+        self.fields(&format!("{at}/form"), field_part, &body.form, owner);
         for (index, part) in body.parts.iter().enumerate() {
             if self.known.field(&part.name, &part.value) != part.value {
                 let pointer = format!("{at}/parts/{index}/value");
-                self.tell(pointer, PlainPart::FormField, &part.name);
+                self.tell(pointer, field_part, owner.unwrap_or(&part.name));
             }
         }
     }
