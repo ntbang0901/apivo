@@ -53,6 +53,12 @@ fn local_value_can_say_the_variable_is_gone() {
     let values = db.local_values("w", "e").unwrap();
     assert_eq!(values["token"], Some(json!({ "a": 1 })));
     assert_eq!(values["cu"], None);
+    assert_eq!(db.local_value("w", "e", "cu").unwrap(), Some(None));
+    assert_eq!(db.local_value("w", "e", "lạ").unwrap(), None);
+    assert_eq!(
+        db.local_value("w", "e", "token").unwrap(),
+        Some(Some(json!({ "a": 1 })))
+    );
     db.forget_local_value("w", "e", "cu").unwrap();
     assert!(!db.local_values("w", "e").unwrap().contains_key("cu"));
 }
@@ -139,6 +145,8 @@ fn secrets_are_unreadable_without_the_key() {
         Some("gia-tri-rat-bi-mat")
     );
     assert_eq!(db.secrets("vault").unwrap()[0].info, info);
+    assert!(db.has_secret("vault", "token").unwrap());
+    assert!(!db.has_secret("vault", "lạ").unwrap());
     let other = Key::random().unwrap();
     assert!(matches!(
         db.secret(&other, "vault", "token"),

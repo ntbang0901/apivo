@@ -274,7 +274,7 @@ impl Desk<'_> {
     fn held(&self, scope: &str, name: &str) -> Result<Held, ApiError> {
         let space = &self.ctx.space()?.id;
         Ok(Held {
-            plain: self.ctx.db().local_values(space, scope)?.remove(name),
+            plain: self.ctx.db().local_value(space, scope, name)?,
             secret: self.ctx.secret(scope, name)?,
         })
     }

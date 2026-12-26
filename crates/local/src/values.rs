@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 
-use rusqlite::params;
+use rusqlite::{OptionalExtension, params};
 use serde_json::Value;
 
 use crate::{Db, DbError};
@@ -26,6 +26,24 @@ impl Db {
             Ok((name, value))
         })
         .collect()
+    }
+
+    /// Giá trị của một biến, đủ để hỏi từng biến mà không đọc lại cả nhóm.
+    pub fn local_value(
+        &self,
+        workspace: &str,
+        scope: &str,
+        name: &str,
+    ) -> Result<Option<Option<Value>>, DbError> {
+        let value: Option<Option<String>> = self
+            .lock()
+            .prepare_cached(
+                "SELECT value FROM local_value WHERE workspace = ?1 AND scope = ?2 AND name = ?3",
+            )?
+            .query_row([workspace, scope, name], |row| row.get(0))
+            .optional()?;
+        let parse = |text: Option<String>| text.map(|text| serde_json::from_str(&text)).transpose();
+        Ok(value.map(parse).transpose()?)
     }
 
     /// `None` ghi nhận là biến đã bị xóa trên máy này.

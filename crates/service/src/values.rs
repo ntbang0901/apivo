@@ -143,8 +143,7 @@ impl Ctx {
 
     pub(crate) fn secret(&self, layer: &str, name: &str) -> Result<Option<String>, ApiError> {
         let owner = self.secret_owner(layer)?;
-        let saved = self.db().secrets(&owner)?;
-        if !saved.iter().any(|row| row.name == name) {
+        if !self.db().has_secret(&owner, name)? {
             return Ok(None);
         }
         Ok(self.db().secret(self.app.key()?, &owner, name)?)
