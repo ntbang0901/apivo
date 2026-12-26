@@ -19,6 +19,7 @@ export const appSettings = (change: Partial<AppSettings> = {}): AppSettings => (
   language: 'vi',
   zoom: 100,
   requestLayout: 'rows',
+  variableColumns: 'one',
   tabIcons: true,
   wrapTabs: false,
   previewTabs: true,

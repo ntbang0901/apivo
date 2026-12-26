@@ -18,6 +18,8 @@ pub struct AppSettings {
     /// Cỡ của cả giao diện, tính bằng phần trăm.
     pub zoom: u16,
     pub request_layout: RequestLayout,
+    /// Bảng biến hiện một cột giá trị, hay hai cột Initial và Current.
+    pub variable_columns: VariableColumns,
     /// Hiện tên method hoặc biểu tượng cạnh tên tab.
     pub tab_icons: bool,
     /// Hết chỗ thì xếp tab thành nhiều hàng thay vì cuộn ngang.
@@ -66,6 +68,7 @@ impl Default for AppSettings {
             language: Language::System,
             zoom: 100,
             request_layout: RequestLayout::Rows,
+            variable_columns: VariableColumns::One,
             tab_icons: true,
             wrap_tabs: false,
             preview_tabs: true,
@@ -163,6 +166,13 @@ pub enum RequestLayout {
     Rows,
     Columns,
     Auto,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub enum VariableColumns {
+    One,
+    Two,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]

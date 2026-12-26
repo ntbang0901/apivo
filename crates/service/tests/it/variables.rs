@@ -46,6 +46,19 @@ async fn values_of_this_machine_win_and_never_reach_the_files() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn a_variable_a_script_unset_can_be_put_back_that_way() {
+    let bench = Bench::new().await;
+    let doc = environment("Thử", json!([{ "name": "base", "value": "chung" }]));
+    let id = bench.add(None, doc).await;
+    let set =
+        json!({ "scope": id, "name": "base", "value": null, "secret": false, "removed": true });
+    bench.call("variables.set", set).await;
+    let local = bench.call("variables.local", json!({ "scope": id })).await;
+    assert_eq!(local[0]["removed"], true);
+    assert_eq!(visible(&bench, json!({ "environment": id })).await, []);
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn a_secret_is_only_shown_when_asked_for() {
     let bench = Bench::new().await;
     let doc = environment("Thật", json!([{ "name": "khoa", "secret": true }]));

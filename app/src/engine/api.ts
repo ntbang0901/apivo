@@ -104,6 +104,10 @@ export type AppSettings = { theme: ThemeChoice, language: Language,
  */
 zoom: number, requestLayout: RequestLayout, 
 /**
+ * Bảng biến hiện một cột giá trị, hay hai cột Initial và Current.
+ */
+variableColumns: VariableColumns, 
+/**
  * Hiện tên method hoặc biểu tượng cạnh tên tab.
  */
 tabIcons: boolean, 
@@ -3530,7 +3534,12 @@ value?: JsonValue,
  */
 app?: boolean, };
 
-export type SetValue = { scope: string, name: string, value: JsonValue, secret: boolean, };
+export type SetValue = { scope: string, name: string, value: JsonValue, secret: boolean, 
+/**
+ * Trả lại trạng thái "script đã xóa biến" khi hoàn tác việc bỏ giá trị riêng; `value` khi đó
+ * không được dùng.
+ */
+removed?: boolean, };
 
 export type SetVaultValue = { id: string, value: string, };
 
@@ -4200,6 +4209,8 @@ export type ValuePlace = {
  * `null` khi giá trị do biểu thức lọc tạo ra, hoặc response gồm nhiều giá trị nối nhau.
  */
 path: Array<PathPart> | null, };
+
+export type VariableColumns = "one" | "two";
 
 export type VariableDoc = { name: string, 
 /**

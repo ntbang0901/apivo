@@ -10,6 +10,7 @@ const TITLES = {
   language: () => t('Ngôn ngữ'),
   zoom: () => t('Cỡ giao diện'),
   requestLayout: () => t('Chỗ hiện response'),
+  variableColumns: () => t('Bảng biến'),
   tabIcons: () => t('Hiện method hoặc biểu tượng cạnh tên tab'),
   wrapTabs: () => t('Hết chỗ thì xếp tab thành nhiều hàng'),
   previewTabs: () => t('Bấm một lần chỉ mở tạm'),
@@ -112,6 +113,7 @@ const NAMES: Partial<Record<string, Record<string, () => string>>> = {
     auto: () => t('Tùy bề ngang'),
   },
   'send.urlRules': Object.fromEntries(URL_RULES.map(({ value, label }) => [value, label])),
+  variableColumns: { one: () => t('Một cột giá trị'), two: () => t('Initial và Current') },
   'vault.scripts': { ask: () => t('Hỏi trước'), never: () => t('Luôn từ chối') },
   'proxy.mode': {
     system: () => t('Theo hệ thống'),

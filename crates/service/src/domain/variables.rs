@@ -217,6 +217,11 @@ struct SetValue {
     name: String,
     value: Value,
     secret: bool,
+    /// Trả lại trạng thái "script đã xóa biến" khi hoàn tác việc bỏ giá trị riêng; `value` khi đó
+    /// không được dùng.
+    #[serde(default)]
+    #[ts(optional)]
+    removed: Option<bool>,
 }
 
 async fn set(ctx: Ctx, params: SetValue) -> Result<(), ApiError> {
@@ -231,7 +236,12 @@ async fn set(ctx: Ctx, params: SetValue) -> Result<(), ApiError> {
         ctx.db()
             .forget_local_value(&ctx.space()?.id, &params.scope, &params.name)?;
     }
-    ctx.set_value(&params.scope, &params.name, &params.value, params.secret)?;
+    if params.removed == Some(true) && !params.secret {
+        ctx.db()
+            .set_local_value(&ctx.space()?.id, &params.scope, &params.name, None)?;
+    } else {
+        ctx.set_value(&params.scope, &params.name, &params.value, params.secret)?;
+    }
     ctx.emit(AppEvent::ValuesChanged {
         scopes: vec![params.scope],
     });
