@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import type { VaultItemView } from '@/engine/api';
 import { t } from '@/i18n';
 import { useMemory } from '@/state/memory';
+import { useTabs } from '@/state/tabs';
 import { readVault, useVault } from '@/state/vault';
 import { useVaultSearch } from '@/state/vaultPage';
 import { Button, IconButton } from '@/ui/Button';
@@ -35,7 +36,11 @@ export function VaultLabel() {
 export function VaultTab() {
   const { state, items, problem } = useVault();
   const view = useVaultView(({ view }) => view);
-  useEffect(() => void readVault(), []);
+  const isShown = useTabs(({ active }) => active?.type === 'vault');
+  // Dùng một mục không làm két đổi, nên lần dùng cuối phải tự đọc lại khi quay về đây.
+  useEffect(() => {
+    if (isShown) void readVault();
+  }, [isShown]);
   return (
     <div className={styles.tab}>
       <LockBar />

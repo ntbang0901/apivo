@@ -70,7 +70,6 @@ export function VaultForm({ name, item, editNow, onDone }: Props) {
             onSeen={(next) => void show(next)}
             autoFocus={editNow}
             placeholder={has ? '••••••' : t('Giá trị')}
-            onEnter={() => isTouched && text && void set()}
           />
         </div>
         <Button type="submit" size="sm" disabled={!isTouched || !text}>

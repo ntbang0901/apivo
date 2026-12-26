@@ -70,6 +70,8 @@ async function answer(request: IncomingMessage, response: ServerResponse, body: 
       );
     case '/redirect':
       return send(302, 'text/plain', '', { location: '/books' });
+    case '/go':
+      return send(302, 'text/plain', '', { location: searchParams.get('to') ?? '/books' });
     case '/page':
       return send(
         200,

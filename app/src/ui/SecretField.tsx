@@ -17,8 +17,6 @@ interface Props {
   placeholder?: string | undefined;
   size?: 'sm' | 'md';
   autoFocus?: boolean;
-  /** Enter không kèm Shift. Thiếu thì Enter xuống dòng như thường. */
-  onEnter?: () => void;
   ref?: Ref<HTMLTextAreaElement>;
 }
 
@@ -27,13 +25,13 @@ const MOST_ROWS = 6;
 /** Ô nhập một bí mật. Nhận nhiều dòng, vì khóa riêng và chứng chỉ mất dấu xuống dòng là hỏng. */
 export function SecretField(props: Props) {
   const { label, showLabel, hint, value, onChange, seen, onSeen, placeholder, size = 'md' } = props;
-  const { autoFocus = false, onEnter, ref } = props;
+  const { autoFocus = false, ref } = props;
   const id = useId();
-  const press = (event: KeyboardEvent) => {
-    if (event.nativeEvent.isComposing || event.key !== 'Enter' || event.shiftKey || !onEnter)
-      return;
+  // Như mọi ô khác trong form: Enter là xong. Xuống dòng thì Shift+Enter, hoặc dán vào.
+  const press = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (event.nativeEvent.isComposing || event.key !== 'Enter' || event.shiftKey) return;
     event.preventDefault();
-    onEnter();
+    event.currentTarget.form?.requestSubmit();
   };
   return (
     <Field id={id} label={label} showLabel={showLabel ?? true} hint={hint}>
