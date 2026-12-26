@@ -73,6 +73,11 @@ pub(super) async fn gather(
                     };
                     found.push((index, one));
                 }
+                (None, None) if is_path(&text) => {
+                    let message = "không có file hay thư mục nào ở đường dẫn này".into();
+                    let name = text.trim().to_owned();
+                    found.push((index, Gathered::Failed { name, message }));
+                }
                 (None, None) => {
                     found.push((index, from_bytes(String::new(), text.into_bytes())));
                 }
@@ -104,6 +109,13 @@ fn typed_path(text: &str) -> Option<PathBuf> {
     }
     let path = home_path(line);
     (path.is_absolute() && path.exists()).then_some(path)
+}
+
+/// Một dòng trông như đường dẫn, dù ở đó có gì hay không.
+fn is_path(text: &str) -> bool {
+    let line = text.trim().trim_matches(['"', '\'']);
+    let is_comment = line.starts_with("//") || line.starts_with("/*");
+    !line.contains('\n') && !is_comment && (line.starts_with('/') || line.starts_with("~/"))
 }
 
 fn home_path(text: &str) -> PathBuf {

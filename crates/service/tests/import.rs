@@ -874,4 +874,9 @@ async fn a_file_address_copied_from_a_browser_is_a_path() {
     let url = url::Url::from_file_path(&path).unwrap();
     let plan = read_text(&bench, url.to_string()).await;
     assert_eq!(file_names(&plan), ["đơn hàng.json"]);
+
+    let gone = place(&bench, "không có");
+    let plan = read_text(&bench, gone.to_str().unwrap()).await;
+    let message = plan["files"][0]["error"]["message"].as_str().unwrap();
+    assert!(message.contains("đường dẫn này"), "{message}");
 }
