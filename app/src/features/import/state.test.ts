@@ -154,6 +154,21 @@ test('thêm file thì giữ lựa chọn cũ, trừ file đã đổi nội dung'
   expect(useImport.getState().choices['0']?.collections).toEqual(['add', 'add']);
 });
 
+test('thêm file thì mở ra file vừa thêm', async () => {
+  const [one] = planOf('Đơn').files;
+  if (!one) throw new Error('thiếu file');
+  let files = [one];
+  fakeEngine({
+    'import.formats': () => [],
+    'import.read': () => ({ files, ignored: [], ignoredCount: 0 }),
+  });
+  begin();
+  await addSources(text('một'));
+  files = [one, { ...one, id: '1' }];
+  await addSources(text('hai'));
+  expect(useImport.getState().current).toBe('1');
+});
+
 test('đổi hai cách đọc liền nhau thì cả hai đều được dùng', async () => {
   const engine = fakeEngine({
     'import.formats': () => [],

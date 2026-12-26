@@ -22,6 +22,10 @@
 }
 
 .list:focus-visible {
+  outline: none;
+}
+
+.list:focus-visible .current {
   outline: 2px solid var(--focus);
   outline-offset: -2px;
 }

@@ -167,7 +167,7 @@ export async function addFiles(data: DataTransfer): Promise<void> {
 }
 
 function show(plan: ImportPlan, sources: ImportSource[]): void {
-  const { choices, place, plan: old } = get();
+  const { choices, place, plan: old, current } = get();
   const { files, ignoredCount } = plan;
   const [first] = files;
   const isText = sources.length === 1 && sources[0]?.type === 'text';
@@ -186,6 +186,8 @@ function show(plan: ImportPlan, sources: ImportSource[]): void {
   const seen = new Map(old?.files.map((file) => [file.id, JSON.stringify(file)]));
   const kept = (file: ImportFile) =>
     seen.get(file.id) === JSON.stringify(file) ? choices[file.id] : undefined;
+  // Vừa thêm file thì người dùng muốn thấy chính nó.
+  const added = files.filter(({ id }) => !seen.has(id));
   set({
     reading: false,
     pending: null,
@@ -195,7 +197,8 @@ function show(plan: ImportPlan, sources: ImportSource[]): void {
     choices: Object.fromEntries(
       files.map((file) => [file.id, kept(file) ?? choiceFor(file, place)]),
     ),
-    current: (files.find((file) => !file.error) ?? first).id,
+    current: (added.find((file) => !file.error) ?? files.find(({ id }) => id === current) ?? first)
+      .id,
   });
 }
 

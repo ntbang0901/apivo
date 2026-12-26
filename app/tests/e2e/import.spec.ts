@@ -1,4 +1,4 @@
-import { readdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Page } from '@playwright/test';
 import { expect, type TestWorkspace, test } from './app';
@@ -213,4 +213,29 @@ test('nhập vào trong một collection đang có thì thành folder ở đó',
   const { nodes } = await workspace.call('workspace.tree');
   const children = nodes[collection]?.children.map((id) => nodes[id]);
   expect(children?.at(-1)).toMatchObject({ kind: 'folder', name: 'Cửa hàng 😀' });
+});
+
+test('chọn file rồi nhập mà chỉ dùng bàn phím', async ({ openApp, bridge, server, workspace }) => {
+  const folder = join(bridge.folder, 'du-lieu');
+  await mkdir(folder);
+  await writeFile(join(folder, 'a.json'), JSON.stringify(shopCollection(server.url)));
+  await writeFile(join(folder, 'b.json'), JSON.stringify(localEnvironment({ host: 'a' })));
+  const page = await openApp();
+  await page.keyboard.press('Meta+o');
+  await page.keyboard.type(folder);
+  // Gõ dở một đường dẫn thì chưa đọc gì, vì nó có thể là cả ổ đĩa.
+  await expect(page.getByRole('button', { name: 'Đọc', exact: true })).toBeVisible();
+  await page.keyboard.press('Enter');
+  const list = page.getByRole('listbox', { name: 'Các file sẽ nhập' });
+  await expect(list).toBeVisible();
+  await page.keyboard.press('Tab');
+  while (!(await list.evaluate((element) => element === document.activeElement))) {
+    await page.keyboard.press('Tab');
+  }
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press(' ');
+  await expect(page.getByRole('button', { name: 'Nhập 1 collection', exact: true })).toBeVisible();
+  await page.keyboard.press('Enter');
+  await expect(tree(page, 'Cửa hàng 😀')).toBeVisible();
+  expect((await workspace.call('workspace.tree')).environments).toEqual([]);
 });

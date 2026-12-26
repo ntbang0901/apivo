@@ -39,6 +39,10 @@ export function FileList({ files, ignored, ignoredCount }: Props) {
       if (!next) return;
       useImport.setState({ current: next.id });
       list.scrollToIndex(at + step);
+    } else if (event.key === 'Enter') {
+      // Chọn file bằng phím xong thì nhập luôn được, khỏi phải Tab tới nút.
+      event.preventDefault();
+      event.currentTarget.closest('form')?.requestSubmit();
     } else if (event.key === ' ' && event.target === event.currentTarget && file && !file.error) {
       event.preventDefault();
       choose(file.id, { on: !choices[file.id]?.on });
