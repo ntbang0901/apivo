@@ -7,6 +7,7 @@ use std::{
     time::Duration,
 };
 
+use s1post_core::{Scope, Scopes, Variable};
 use s1post_dataset::{
     Cache, Cell, Files, Format, Generated, Query, ResultStore, RowReader, RowsOf, SAMPLE_CSV,
     TroubleKind, ask, export, generate, look, page, shape, sql, view_rows,
@@ -144,6 +145,22 @@ fn a_forced_kind_leaves_null_for_what_it_is_not_and_the_preview_agrees() {
         .collect();
     assert_eq!(shown, loaded);
     assert_eq!(seen.columns[0].kind, "number");
+}
+
+#[test]
+fn a_result_held_in_memory_is_read_like_any_other_and_leaves_no_file() {
+    let mut bench = Bench::new();
+    bench.add("khach", "k.csv", "ten\nkín-đáo-lắm\n");
+    let folder = bench.home.path().join("results");
+    bench.results.hold_in_memory("r").unwrap();
+
+    assert_eq!(bench.rows("SELECT ten FROM khach"), [["kín-đáo-lắm"]]);
+    let db = bench.results.path("r");
+    assert_eq!(RowReader::open(&db).unwrap().rows, 1);
+    assert!(!folder.exists() || fs::read_dir(&folder).unwrap().next().is_none());
+
+    bench.results.remove("r");
+    assert!(shape(&db).is_err());
 }
 
 #[test]
@@ -376,6 +393,7 @@ fn a_view_gives_one_data_row_per_line_for_a_run() {
             dataset: &bench.dataset,
             view: "trên",
             params: &params,
+            scopes: &Default::default(),
         };
         view_rows(
             &bench.cache,
@@ -397,6 +415,54 @@ fn a_view_gives_one_data_row_per_line_for_a_run() {
 
     let none = view("100", &variable).unwrap_err();
     assert_eq!(none.message, "view trên không trả về dòng nào");
+}
+
+/// Dữ liệu của một lần chạy nằm suốt cả lần chạy, nên câu mang bí mật không được thành file.
+#[test]
+fn rows_of_a_view_asked_with_a_secret_stay_off_the_disk() {
+    let mut bench = Bench::new();
+    bench.add("k", "k.csv", "ma\n1\n2\n");
+    bench.dataset.views.push(ViewDoc {
+        id: "v".into(),
+        name: "khóa".into(),
+        query: "SELECT ma, ? AS khoa FROM k".into(),
+        ..ViewDoc::default()
+    });
+    let mut secret = Variable::new("khoa", "rat-kin-7");
+    secret.kind = Some("secret".into());
+    let scopes = Scopes {
+        environment: Scope {
+            values: vec![secret],
+            ..Scope::default()
+        },
+        ..Scopes::default()
+    };
+    let params = ["{{khoa}}".to_owned()];
+    let wanted = RowsOf {
+        dataset: &bench.dataset,
+        view: "khóa",
+        params: &params,
+        scopes: &scopes,
+    };
+    let files = Files {
+        root: bench.home.path(),
+        outside: &|_| false,
+    };
+    let variable = |name: &str| (name == "khoa").then(|| "rat-kin-7".to_owned());
+
+    let rows = view_rows(
+        &bench.cache,
+        files,
+        &wanted,
+        &variable,
+        bench.results.clone(),
+        &Arc::default(),
+    )
+    .unwrap();
+
+    assert_eq!(rows.row(1).unwrap().get("khoa"), Some(&"rat-kin-7".into()));
+    let folder = bench.home.path().join("results");
+    assert!(!folder.exists() || fs::read_dir(&folder).unwrap().next().is_none());
 }
 
 #[test]

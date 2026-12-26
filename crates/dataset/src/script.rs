@@ -18,7 +18,7 @@ use s1post_store::{DatasetDoc, new_id};
 use serde_json::{Map, Value};
 
 use crate::{
-    Cache, Cell, Files, Query, ResultStore, RowReader, Trouble, ask, cell_of_json,
+    Cache, Cell, Files, Query, ResultStore, RowReader, Trouble, ask, carries_secret, cell_of_json,
     sql::{self, Bound, Dialect},
     variable, view_sql,
 };
@@ -161,6 +161,9 @@ impl Inner {
             DatasetAsked::View(_) => self.bound(typed, &params, &query.scopes)?,
         };
         let file = new_id();
+        if carries_secret(&query.scopes, &bound) {
+            self.given.store.hold_in_memory(&file)?;
+        }
         let answered = self
             .answer(shown, typed, &bound, &file, stop)
             .and_then(|()| RowReader::open(&self.given.store.path(&file)));

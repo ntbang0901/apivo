@@ -10,7 +10,7 @@ use std::{
 use anyhow::{Context, Result};
 use s1post_core::{Scopes, Variable};
 use s1post_dataset::{
-    Cell, Files, Query, RowReader, Sink, Trouble, ask, cell_of_text, check,
+    Cell, Files, Query, RowReader, Sink, Trouble, ask, carries_secret, cell_of_text, check,
     sql::{self, Dialect},
     view_sql,
 };
@@ -217,6 +217,9 @@ pub(super) async fn answer(
     // Giữ kết quả lại rồi mới in, để câu hỏng giữa chừng không để lại JSON cụt.
     let store = shelf.results();
     let id = new_id();
+    if carries_secret(&scopes, &bound) {
+        store.hold_in_memory(&id)?;
+    }
     let mut writer = store.create(&id, u64::from(u32::MAX), Box::new(|_| {}))?;
     ask(
         &shelf.cache(),

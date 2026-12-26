@@ -2,14 +2,14 @@
 
 use std::sync::{Arc, Mutex, PoisonError, atomic::AtomicBool};
 
-use s1post_core::{Scope, Variable};
+use s1post_core::{Scope, Scopes, Variable};
 use s1post_model::substitute;
 use s1post_runner::DataRows;
 use s1post_store::{DatasetDoc, new_id};
 use serde_json::Value;
 
 use crate::{
-    Cache, Cell, Files, Query, ResultStore, RowReader, Trouble, ask, cell_of_text,
+    Cache, Cell, Files, Query, ResultStore, RowReader, Trouble, ask, carries_secret, cell_of_text,
     sql::{self, Dialect},
     view_sql,
 };
@@ -24,6 +24,8 @@ pub struct RowsOf<'a> {
     pub view: &'a str,
     /// Giá trị cho các `?`, được có biến.
     pub params: &'a [String],
+    /// Biến mà `variable` đọc, để biết câu nào mang giá trị bí mật.
+    pub scopes: &'a Scopes,
 }
 
 /// Giữ file kết quả tới khi lần chạy không cần nữa.
@@ -66,6 +68,9 @@ pub fn view_rows(
         timeout: std::time::Duration::from_secs(60),
     };
     let id = new_id();
+    if carries_secret(wanted.scopes, &bound) {
+        store.hold_in_memory(&id)?;
+    }
     let mut writer = store.create(&id, EVERY, Box::new(|_| {}))?;
     let ran = ask(cache, &query, stop, &mut writer, &mut |_, _, _| {})
         .and_then(|()| writer.finish())

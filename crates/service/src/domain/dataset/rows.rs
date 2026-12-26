@@ -83,6 +83,7 @@ pub(crate) async fn run_rows(
             dataset: &doc,
             view: &view,
             params: &params,
+            scopes: &scopes,
         };
         let variable = |name: &str| resolved(&scopes, name);
         view_rows(&cache, files, &wanted, &variable, store, &Arc::default())

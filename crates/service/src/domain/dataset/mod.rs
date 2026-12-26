@@ -43,6 +43,8 @@ pub(crate) fn routes() -> Vec<Route> {
 /// Những gì app giữ cho dataset ngoài workspace: bản đệm, kết quả và việc đang chạy.
 pub(crate) struct Datasets {
     dir: PathBuf,
+    /// Một kho cho cả app, vì nó còn giữ các kết quả chỉ nằm trong bộ nhớ.
+    results: ResultStore,
     /// Việc hủy được, theo ID do giao diện đặt.
     jobs: Mutex<HashMap<String, Arc<AtomicBool>>>,
     /// Câu đã chạy của từng kết quả, để xuất đủ cả khi kết quả trên màn hình bị cắt.
@@ -51,8 +53,10 @@ pub(crate) struct Datasets {
 
 impl Datasets {
     pub fn new(data_dir: &Path) -> Self {
+        let dir = data_dir.join("datasets");
         let datasets = Self {
-            dir: data_dir.join("datasets"),
+            results: ResultStore::new(dir.join("results")),
+            dir,
             jobs: Mutex::default(),
             kept: Mutex::default(),
         };
@@ -71,7 +75,7 @@ impl Datasets {
     }
 
     pub fn results(&self) -> ResultStore {
-        ResultStore::new(self.dir.join("results"))
+        self.results.clone()
     }
 
     pub fn begin(&self, job: &str) -> Arc<AtomicBool> {

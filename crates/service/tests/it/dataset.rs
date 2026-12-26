@@ -2,7 +2,7 @@ use std::fs;
 
 use serde_json::{Value, json};
 
-use crate::support::{Bench, heard};
+use crate::support::{Bench, heard, leaks::assert_not_on_disk};
 
 /// Tạo dataset `khach` từ file CSV trong workspace.
 async fn customers(bench: &Bench) -> String {
@@ -44,6 +44,40 @@ async fn a_file_is_previewed_with_the_guessed_read_options() {
 
     assert_eq!(look["options"]["csv"]["delimiter"], ";");
     assert_eq!(look["rows"], json!([["007", "An"]]));
+}
+
+#[tokio::test]
+async fn a_result_carrying_a_secret_never_reaches_the_disk() {
+    let bench = Bench::new().await;
+    let id = customers(&bench).await;
+    let environment = json!({
+        "kind": "environment", "name": "Thật",
+        "variables": [{ "name": "khoa", "secret": true }],
+    });
+    let environment = bench.add(None, environment).await;
+    let set = json!({ "scope": environment, "name": "khoa", "value": "kin'lam-9", "secret": true });
+    bench.call("variables.set", set).await;
+
+    let sql = "SELECT {{khoa}} AS k, 'x-{{khoa}}' AS trong, ? AS cho FROM khach";
+    let answer = bench
+        .call(
+            "dataset.query",
+            json!({ "id": id, "what": { "sql": sql }, "params": ["{{khoa}}"],
+                "environment": environment, "job": "j1" }),
+        )
+        .await;
+
+    assert_eq!(answer["done"], true);
+    assert_eq!(texts(&answer)[0], ["kin'lam-9", "x-kin'lam-9", "kin'lam-9"]);
+    let read = json!({ "result": answer["result"], "from": 0, "count": 1 });
+    let page = bench.call("dataset.rows", read.clone()).await;
+    assert_eq!(page["rows"], 3);
+    assert_not_on_disk(bench.data_dir(), "kin'lam-9");
+
+    bench
+        .call("dataset.close", json!({ "result": answer["result"] }))
+        .await;
+    bench.fails("dataset.rows", read).await;
 }
 
 #[tokio::test]

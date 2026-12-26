@@ -2,12 +2,15 @@
 //! collection lấy từng dòng mà không giữ cả triệu dòng trong bộ nhớ.
 
 use std::{
+    collections::HashMap,
     fs,
     path::{Path, PathBuf},
+    sync::{Arc, Mutex, MutexGuard, PoisonError},
     time::Duration,
 };
 
 use rusqlite::{Connection, OpenFlags, functions::FunctionFlags, params, params_from_iter};
+use s1post_store::new_id;
 
 use crate::{Cell, Column, Sink, Trouble, cache};
 
@@ -17,15 +20,54 @@ const BATCH: u64 = 2000;
 #[derive(Clone, Debug)]
 pub struct ResultStore {
     dir: PathBuf,
+    held: Arc<Held>,
+}
+
+/// Kết quả chỉ nằm trong bộ nhớ, mỗi cái sống nhờ một kết nối giữ ở đây.
+#[derive(Debug)]
+struct Held {
+    /// Tên trong bộ nhớ là chung cho cả tiến trình, nên mỗi kho một tiền tố.
+    tag: String,
+    open: Mutex<HashMap<String, Connection>>,
 }
 
 impl ResultStore {
     pub fn new(dir: impl Into<PathBuf>) -> Self {
-        Self { dir: dir.into() }
+        let held = Held {
+            tag: new_id(),
+            open: Mutex::default(),
+        };
+        Self {
+            dir: dir.into(),
+            held: Arc::new(held),
+        }
     }
 
     pub fn path(&self, id: &str) -> PathBuf {
+        if self.open().contains_key(id) {
+            return self.in_memory(id);
+        }
         self.dir.join(format!("{id}.db"))
+    }
+
+    /// Kết quả `id` tạo sau lời gọi này không chạm tới đĩa, dành cho câu mang giá trị bí mật. Người
+    /// đọc chỉ vào được khi đã ghi xong.
+    pub fn hold_in_memory(&self, id: &str) -> Result<(), Trouble> {
+        self.remove(id);
+        let keeper = Connection::open(self.in_memory(id))?;
+        self.open().insert(id.to_owned(), keeper);
+        Ok(())
+    }
+
+    fn in_memory(&self, id: &str) -> PathBuf {
+        format!("file:/s1post-{}-{id}?vfs=memdb", self.held.tag).into()
+    }
+
+    fn open(&self) -> MutexGuard<'_, HashMap<String, Connection>> {
+        self.held
+            .open
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
     }
 
     /// `cap` là số dòng nhiều nhất được giữ. `seen` được gọi mỗi khi người đọc thấy thêm dòng.
@@ -35,11 +77,13 @@ impl ResultStore {
         cap: u64,
         seen: Box<dyn FnMut(u64) + 'a>,
     ) -> Result<Writer<'a>, Trouble> {
-        cache::private_dir(&self.dir)?;
-        let path = self.path(id);
-        self.remove(id);
-        cache::private_file(&path)?;
-        let connection = Connection::open(path)?;
+        let held = self.open().contains_key(id);
+        if !held {
+            cache::private_dir(&self.dir)?;
+            self.remove(id);
+            cache::private_file(&self.path(id))?;
+        }
+        let connection = Connection::open(self.path(id))?;
         connection.execute_batch(
             "PRAGMA journal_mode=WAL; PRAGMA synchronous=OFF; \
              CREATE TABLE columns (at INTEGER PRIMARY KEY, name TEXT, kind TEXT); \
@@ -51,11 +95,13 @@ impl ResultStore {
             rows: 0,
             cap,
             seen,
+            live: !held,
             truncated: false,
         })
     }
 
     pub fn remove(&self, id: &str) {
+        self.open().remove(id);
         for end in ["db", "db-wal", "db-shm"] {
             let _ = fs::remove_file(self.dir.join(format!("{id}.{end}")));
         }
@@ -63,6 +109,7 @@ impl ResultStore {
 
     /// Dọn kết quả còn sót từ lần chạy app trước.
     pub fn clear(&self) {
+        self.open().clear();
         let Ok(entries) = fs::read_dir(&self.dir) else {
             return;
         };
@@ -78,6 +125,8 @@ pub struct Writer<'a> {
     rows: u64,
     cap: u64,
     seen: Box<dyn FnMut(u64) + 'a>,
+    /// Người đọc xem được phần đã ghi trong lúc còn ghi tiếp.
+    live: bool,
     truncated: bool,
 }
 
@@ -111,7 +160,7 @@ impl Sink for Writer<'_> {
             .prepare_cached(&format!("INSERT INTO r VALUES ({marks})"))?
             .execute(params_from_iter(&cells))?;
         self.rows += 1;
-        if self.rows.is_multiple_of(BATCH) || self.rows == 100 {
+        if self.live && (self.rows.is_multiple_of(BATCH) || self.rows == 100) {
             self.connection.execute_batch("COMMIT; BEGIN")?;
             (self.seen)(self.rows);
         }
@@ -145,8 +194,8 @@ pub struct Page {
 
 fn reader(db: &Path) -> Result<Connection, Trouble> {
     let gone = || Trouble::missing("kết quả này không còn, hãy chạy lại câu");
-    let connection =
-        Connection::open_with_flags(db, OpenFlags::SQLITE_OPEN_READ_ONLY).map_err(|_| gone())?;
+    let flags = OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_URI;
+    let connection = Connection::open_with_flags(db, flags).map_err(|_| gone())?;
     connection.busy_timeout(Duration::from_secs(5))?;
     connection.create_scalar_function(
         "fold",

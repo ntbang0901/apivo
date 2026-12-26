@@ -37,6 +37,7 @@ pub fn run_rows(asked: &RowsAsked<'_>, setup: &Setup) -> Result<Rows> {
         dataset: &found.doc,
         view: asked.view,
         params: asked.params,
+        scopes: &scopes,
     };
     let stop = Arc::default();
     let cache = setup.shelf.cache();

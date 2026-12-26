@@ -36,7 +36,7 @@ pub use results::{Page, ResultStore, RowReader, Writer, page, shape};
 pub use rows::{RowsOf, ViewRows, view_rows};
 pub use sample::{SAMPLE_CSV, SAMPLE_FILE};
 pub use script::{Given, ScriptData, Shown};
-pub use variables::{lookup, variable};
+pub use variables::{carries_secret, lookup, variable};
 
 /// Dataset theo ID, không có thì theo tên không kể hoa thường. Lỗi là những cái cùng tên, rỗng là không
 /// có cái nào.

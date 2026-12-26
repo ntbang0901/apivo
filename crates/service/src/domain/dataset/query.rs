@@ -8,7 +8,8 @@ use std::{
 
 use s1post_core::Scopes;
 use s1post_dataset::{
-    Cache, Cell, Column, Files, Query, ResultStore, Sink, Trouble, cell_of_json, cell_of_text,
+    Cache, Cell, Column, Files, Query, ResultStore, Sink, Trouble, carries_secret, cell_of_json,
+    cell_of_text,
     sql::{self, Bound, Dialect},
 };
 use s1post_model::substitute;
@@ -177,6 +178,7 @@ async fn query(ctx: Ctx, params: RunDatasetQuery) -> Result<DatasetAnswer, ApiEr
         .collect();
     let variable = |name: &str| resolved(&scopes, name);
     let bound = sql::bind(&typed, &values, &variable, Dialect::Sqlite)?;
+    let secret = carries_secret(&scopes, &bound);
     let statement = Statement {
         doc,
         bound,
@@ -188,6 +190,9 @@ async fn query(ctx: Ctx, params: RunDatasetQuery) -> Result<DatasetAnswer, ApiEr
     let job = params.job;
     let stop = ctx.app.datasets().begin(&job);
     let store = ctx.app.datasets().results();
+    if secret {
+        store.hold_in_memory(&result)?;
+    }
     let kept = Kept::new(statement.clone());
     lock(&ctx.app.datasets().kept).insert(result.clone(), Arc::new(kept));
     let (answer, first) = oneshot::channel();

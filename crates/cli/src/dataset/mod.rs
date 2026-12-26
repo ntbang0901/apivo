@@ -203,6 +203,7 @@ struct Folders {
     /// Riêng của lệnh này, xóa khi lệnh xong.
     temp: PathBuf,
     cache: OnceLock<PathBuf>,
+    results: OnceLock<ResultStore>,
 }
 
 impl Drop for Folders {
@@ -216,6 +217,7 @@ impl Shelf {
         Self(Arc::new(Folders {
             temp: env::temp_dir().join(format!("s1post-{}", new_id())),
             cache: OnceLock::new(),
+            results: OnceLock::new(),
         }))
     }
 
@@ -231,6 +233,7 @@ impl Shelf {
     }
 
     pub fn results(&self) -> ResultStore {
-        ResultStore::new(self.0.temp.join("results"))
+        let store = || ResultStore::new(self.0.temp.join("results"));
+        self.0.results.get_or_init(store).clone()
     }
 }
