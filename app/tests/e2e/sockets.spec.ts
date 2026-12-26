@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { readdir, readFile } from 'node:fs/promises';
+import { readdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Page } from '@playwright/test';
 import type { WebSocketDoc } from '../../src/engine/api';
@@ -344,6 +344,59 @@ test('token đăng nhập hết hạn lúc nối lại thì nói server từ ch�
   await expect(status(page)).toContainText('Chưa nối được, server trả 401');
   await expect(messages(page)).toContainText('Chưa nối được: server không cho nối (401)');
   expect(sockets.visits).toHaveLength(2);
+});
+
+test('nháp còn nguyên khi mở lại app, và nối được từ nháp', async ({
+  openApp,
+  workspace,
+  sockets,
+}) => {
+  await fill(workspace, {});
+  let page = await openApp();
+  await page.getByRole('button', { name: 'WebSocket', exact: true }).first().click();
+  await expect(address(page)).toBeFocused();
+  await page.keyboard.type(`${sockets.url}/echo`);
+  await composer(page).click();
+  await page.keyboard.type('nháp đây');
+  await page.waitForTimeout(1000);
+  page = await openApp();
+  await expect(composer(page)).toContainText('nháp đây');
+  await shown(page, 'Nối rồi gửi').click();
+  await expect(messages(page).getByRole('option').first()).toContainText('nháp đây');
+});
+
+test('file bị sửa ở ngoài khi đang nối: ghép được thì ghép, trùng chỗ thì cho chọn', async ({
+  openApp,
+  workspace,
+  sockets,
+}) => {
+  const collection = await workspace.add({ kind: 'collection', ...blankCollection('Kết nối') });
+  const message = { type: 'text' as const, text: 'gốc' };
+  const doc = socket({ name: 'Vọng lại', url: `${sockets.url}/echo`, message });
+  const id = await workspace.add(doc, { parent: collection });
+  const { path } = await workspace.call('item.read', { id });
+  const page = await openApp();
+  await openSocket(page, 'Vọng lại');
+  await shown(page, 'Nối').click();
+  await expect(status(page)).toContainText('Đã nối');
+  await composer(page).click();
+  await page.keyboard.press('Meta+ArrowRight');
+  await page.keyboard.type(' của tôi');
+
+  const before = await readFile(path, 'utf8');
+  await writeFile(path, before.replace('/echo', '/headers'));
+  await expect(address(page)).toContainText('/headers');
+  await expect(composer(page)).toContainText('gốc của tôi');
+  await expect(page.getByText('Ngắt và nối lại để áp dụng')).toBeVisible();
+  await expect(status(page)).toContainText('Đã nối');
+
+  await writeFile(path, before.replace('/echo', '/headers').replace('gốc', 'của file'));
+  await page.getByRole('button', { name: 'Xem hai bản và chọn' }).click();
+  const dialog = page.getByRole('dialog', { name: /vừa bị sửa ở ngoài/ });
+  await expect(dialog).toContainText('Hai bên cùng sửa');
+  await dialog.getByRole('button', { name: 'Giữ bản của tôi' }).click();
+  await expect.poll(() => readFile(path, 'utf8')).toContain('gốc của tôi');
+  expect(sockets.visits).toHaveLength(1);
 });
 
 test('phóng chữ to trên cửa sổ hẹp thì tin đã lưu và khung soạn không đè lên nhau', async ({
