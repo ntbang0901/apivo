@@ -59,6 +59,22 @@ test('hủy thì báo cho phần ruột và không coi là lỗi', async () => {
   expect(engine.paramsOf('login.cancel')).toEqual([{ login: 'a' }]);
 });
 
+test('bấm ra ngoài không làm mất lần đăng nhập, đóng xong thì phím về lại nút đã bấm', async () => {
+  const from = document.body.appendChild(document.createElement('button'));
+  from.focus();
+  const done = logIn(request, 'a');
+  // Bấm đúp vào nút lấy token thì cú thứ hai rơi vào nền của hộp thoại.
+  await screen.findByRole('dialog');
+  await userEvent.click(document.body);
+  expect(screen.getByRole('dialog')).toBeVisible();
+  from.disabled = true;
+  await userEvent.keyboard('{Escape}');
+  expect((await done).state).toBe('cancelled');
+  from.disabled = false;
+  await waitFor(() => expect(from).toHaveFocus());
+  from.remove();
+});
+
 test('quá giờ hay nhà cung cấp từ chối thì nói lý do và cho làm lại', async () => {
   const done = logIn(request, 'a');
   await screen.findByRole('dialog');

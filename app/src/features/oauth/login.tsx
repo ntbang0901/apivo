@@ -15,6 +15,7 @@ export async function logIn(
   id: string = crypto.randomUUID(),
 ): Promise<LoginView> {
   follow(id);
+  const from = document.activeElement;
   try {
     const begun = await call('login.begin', { login: id, request, language: currentLanguage() });
     if (begun.state !== 'waiting') return begun;
@@ -29,7 +30,15 @@ export async function logIn(
     return ended(id, 'failed', errorMessage(error));
   } finally {
     forget(id);
+    returnFocus(from);
   }
+}
+
+/** Nút đã mở hộp thoại còn khóa lúc hộp đóng, nên hộp không tự trả phím về đó được. */
+function returnFocus(from: Element | null): void {
+  requestAnimationFrame(() => {
+    if (document.activeElement === document.body && from instanceof HTMLElement) from.focus();
+  });
 }
 
 const ended = (id: string, state: LoginView['state'], error: string | null = null): LoginView => ({

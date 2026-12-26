@@ -88,6 +88,7 @@ function Browser({ step, view, onClose }: StepProps<'browser'>) {
     <Dialog
       title={t('Đăng nhập để lấy token')}
       size="md"
+      steady
       submitLabel={t('Dùng địa chỉ này')}
       submitDisabled={!address.trim()}
       busy={busy}
@@ -139,7 +140,7 @@ function Browser({ step, view, onClose }: StepProps<'browser'>) {
 
 function Device({ step, view, onClose }: StepProps<'device'>) {
   return (
-    <Dialog title={t('Nhập mã để đăng nhập')} size="md" onClose={onClose}>
+    <Dialog title={t('Nhập mã để đăng nhập')} size="md" steady onClose={onClose}>
       <p>
         {t('Mở trang này trên máy nào cũng được, rồi nhập mã bên dưới.')}{' '}
         <span className="selectable mono">{step.page}</span>
