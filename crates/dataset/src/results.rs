@@ -92,6 +92,7 @@ impl ResultStore {
         Ok(Writer {
             connection,
             width: 0,
+            made: false,
             rows: 0,
             cap,
             seen,
@@ -122,6 +123,7 @@ impl ResultStore {
 pub struct Writer<'a> {
     connection: Connection,
     width: usize,
+    made: bool,
     rows: u64,
     cap: u64,
     seen: Box<dyn FnMut(u64) + 'a>,
@@ -136,12 +138,6 @@ impl Sink for Writer<'_> {
             "INSERT INTO columns VALUES (?1, ?2, ?3)",
             params![self.width as i64, column.name, column.kind],
         )?;
-        let sql = if self.width == 0 {
-            "CREATE TABLE r (c0)".to_owned()
-        } else {
-            format!("ALTER TABLE r ADD COLUMN c{}", self.width)
-        };
-        self.connection.execute(&sql, [])?;
         self.width += 1;
         Ok(())
     }
@@ -150,6 +146,7 @@ impl Sink for Writer<'_> {
         if self.width == 0 {
             return Ok(true);
         }
+        self.make_table()?;
         if self.rows >= self.cap {
             self.truncated = true;
             return Ok(false);
@@ -169,8 +166,21 @@ impl Sink for Writer<'_> {
 }
 
 impl Writer<'_> {
+    /// Tạo một lần khi đã biết đủ cột: thêm từng cột thì bảng nghìn cột mất nhiều giây.
+    fn make_table(&mut self) -> Result<(), Trouble> {
+        if self.made || self.width == 0 {
+            return Ok(());
+        }
+        let cells: Vec<String> = (0..self.width).map(|at| format!("c{at}")).collect();
+        let sql = format!("CREATE TABLE r ({})", cells.join(","));
+        self.connection.execute(&sql, [])?;
+        self.made = true;
+        Ok(())
+    }
+
     /// Số dòng đã giữ, và còn dòng nào bị bỏ vì quá trần không.
     pub fn finish(mut self) -> Result<(u64, bool), Trouble> {
+        self.make_table()?;
         if self.truncated {
             self.connection
                 .execute("INSERT INTO cut VALUES (?1)", [self.cap as i64])?;

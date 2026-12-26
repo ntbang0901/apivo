@@ -288,24 +288,43 @@ struct Table<'a> {
     /// Ô là chữ của CSV, phải tự đoán kiểu.
     written: bool,
     rows: u64,
+    /// Số cột mà bảng đang có.
+    made: usize,
     insert: String,
+}
+
+impl Table<'_> {
+    /// Bảng có đủ các cột đã biết. Thêm từng cột thì file nghìn cột mất nhiều giây, nên cột nào biết
+    /// trước dòng đầu tiên thì tạo cùng lúc.
+    fn fit_columns(&mut self) -> Result<(), Trouble> {
+        let wanted = self.columns.len();
+        if self.made == wanted {
+            return Ok(());
+        }
+        let names: Vec<String> = (0..wanted).map(|at| format!("c{at}")).collect();
+        if self.made == 0 {
+            let sql = format!("CREATE TABLE raw ({})", names.join(","));
+            self.connection.execute(&sql, [])?;
+        } else {
+            for name in &names[self.made..] {
+                let sql = format!("ALTER TABLE raw ADD COLUMN {name}");
+                self.connection.execute(&sql, [])?;
+            }
+        }
+        let marks = vec!["?"; wanted].join(",");
+        self.insert = format!("INSERT INTO raw ({}) VALUES ({marks})", names.join(","));
+        self.made = wanted;
+        Ok(())
+    }
 }
 
 impl Sink for Table<'_> {
     fn column(&mut self, column: Column) -> Result<(), Trouble> {
-        let at = self.columns.len();
-        let sql = if at == 0 {
-            "CREATE TABLE raw (c0)".to_owned()
-        } else {
-            format!("ALTER TABLE raw ADD COLUMN c{at}")
-        };
-        self.connection.execute(&sql, [])?;
         let mut seen = Seen::default();
         seen.nested = column.kind == "json";
         self.seen.push(seen);
         self.forced.push(kinds::chosen(self.options, &column.name));
         self.columns.push(column);
-        self.insert.clear();
         Ok(())
     }
 
@@ -323,11 +342,7 @@ impl Sink for Table<'_> {
                 *cell = kinds::forced(std::mem::replace(cell, Cell::Null), *kind);
             }
         }
-        if self.insert.is_empty() {
-            let names: Vec<String> = (0..cells.len()).map(|at| format!("c{at}")).collect();
-            let marks = vec!["?"; cells.len()].join(",");
-            self.insert = format!("INSERT INTO raw ({}) VALUES ({marks})", names.join(","));
-        }
+        self.fit_columns()?;
         self.connection
             .prepare_cached(&self.insert)?
             .execute(params_from_iter(&cells))?;
@@ -360,6 +375,7 @@ fn build(
         seen: vec![],
         written,
         rows: 0,
+        made: 0,
         insert: String::new(),
     };
     let (_, summary) = read::read(file, options, &mut table, watch)?;
@@ -369,6 +385,7 @@ fn build(
             kind: String::new(),
         })?;
     }
+    table.fit_columns()?;
     finish(&connection, &table, summary.ragged)?;
     Ok(())
 }
