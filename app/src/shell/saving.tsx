@@ -7,7 +7,7 @@ import { itemOf } from '@/state/examples';
 import { recall, remember } from '@/state/memory';
 import { showReport, useSends } from '@/state/send';
 import { allTabs, replaceTab } from '@/state/tabs';
-import { isItem, nodeOf } from '@/state/tree';
+import { isItem, nodeOf, useTree } from '@/state/tree';
 import { Dialog } from '@/ui/Dialog';
 import { openDialog } from '@/ui/dialogs';
 import { TextField } from '@/ui/TextField';
@@ -89,7 +89,8 @@ interface SaveDialogProps {
 function SaveDialog({ title, initial, close }: SaveDialogProps) {
   const [name, setName] = useState(initial.name);
   const [chosen, setChosen] = useState(initial.parent);
-  const parent = nodeOf(chosen) ? chosen : null;
+  // Collection vừa tạo ngay trong hộp thoại phải một lúc mới có trong cây, nên phải theo dõi cây.
+  const parent = useTree(({ nodes }) => (chosen && nodes[chosen] ? chosen : null));
   return (
     <Dialog
       title={title}
