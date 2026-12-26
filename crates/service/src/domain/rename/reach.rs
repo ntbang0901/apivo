@@ -54,7 +54,7 @@ fn variables(doc: &Doc) -> &[VariableDoc] {
     match doc {
         Doc::Collection(doc) => &doc.variables,
         Doc::Environment(doc) => &doc.variables,
-        Doc::Folder(_) | Doc::Request(_) | Doc::WebSocket(_) => &[],
+        Doc::Folder(_) | Doc::Request(_) | Doc::WebSocket(_) | Doc::Mock(_) => &[],
     }
 }
 

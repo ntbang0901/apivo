@@ -21,8 +21,8 @@ pub(super) struct Gathered {
     pub secrets: Vec<SecretsOf>,
     pub local_values: u32,
     pub plain: Vec<PlainSecret>,
-    /// File hỏng trong những gì được chọn.
-    pub unreadable: Vec<Omission>,
+    /// Thứ được chọn mà không vào được file.
+    pub left_out: Vec<Omission>,
     pub unsaved: Vec<String>,
     paths: HashMap<String, String>,
     /// Collection chỉ xuất một phần: ID trong file, rồi ID thật trong cây.
@@ -62,11 +62,12 @@ pub(super) async fn gather(
             mut export,
             title,
             paths,
-            unreadable,
+            left_out,
         } = picked;
         let mut values = Values::new(ctx, secrets, local, known);
         let mut unsaved = vec![];
-        let ids = paths.keys();
+        let is_left_out = |id: &String| left_out.iter().any(|one| one.item == *id);
+        let ids = paths.keys().filter(|id| !is_left_out(id));
         for id in ids.filter(|id| drafts.contains_key(*id)) {
             unsaved.push(paths[id].clone());
         }
@@ -101,7 +102,7 @@ pub(super) async fn gather(
             secrets: values.secrets,
             local_values: values.local_values,
             plain: vec![],
-            unreadable,
+            left_out,
             unsaved,
             paths,
             renamed,

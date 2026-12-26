@@ -14,7 +14,8 @@ use serde_json::{Map, Value};
 use ts_rs::TS;
 
 use crate::{
-    Doc, Kind, Manifest, Parsed, Problem, StoreError, id_from, kind_of, new_id, parse_file,
+    Doc, Kind, Manifest, Parsed, Problem, StoreError, Workspace, id_from, kind_of, new_id,
+    parse_file,
     workspace::{is_portable, parse, slug, write_atomically},
 };
 
@@ -95,7 +96,7 @@ pub fn lint(root: &Path, vault: Option<&[String]>) -> Vec<Finding> {
             });
         }
     }
-    for name in ["collections", "environments"] {
+    for name in Workspace::ITEM_PATHS {
         walk(root, name, &mut files);
     }
     let mut items = vec![];
@@ -294,7 +295,7 @@ fn variables(item: &Item, findings: &mut Vec<Finding>) {
     let list = match &item.parsed.doc {
         Doc::Environment(doc) => &doc.variables,
         Doc::Collection(doc) => &doc.variables,
-        Doc::Folder(_) | Doc::Request(_) | Doc::WebSocket(_) => return,
+        Doc::Folder(_) | Doc::Request(_) | Doc::WebSocket(_) | Doc::Mock(_) => return,
     };
     let mut seen = BTreeMap::new();
     for variable in list {

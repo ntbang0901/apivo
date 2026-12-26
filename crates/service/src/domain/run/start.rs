@@ -20,6 +20,7 @@ use super::{
     course::{Course, Leg},
     data,
     drive::{Drive, Stage},
+    mocked::Mocked,
     result::{RunCounts, RunEntry, RunItemInfo, RunPick, RunSetup, RunSource, RunState},
 };
 use crate::{
@@ -69,6 +70,7 @@ pub(super) async fn start(ctx: Ctx, params: StartRun) -> Result<RunEntry, ApiErr
         setup,
         replies,
     } = Ready::new(&ctx, params).await?;
+    let mocked = Mocked::start(&ctx, &setup.config.mocks).await?;
     let space = ctx.space()?.clone();
     let runner = match jar {
         None => space.runner(&ctx.app)?,
@@ -110,6 +112,7 @@ pub(super) async fn start(ctx: Ctx, params: StartRun) -> Result<RunEntry, ApiErr
         ctx,
         runner,
         stages,
+        mocked,
         environment,
         config,
         counts,

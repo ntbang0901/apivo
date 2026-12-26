@@ -55,6 +55,8 @@ impl Format for Own {
                     bundle.environments.push(doc);
                 }
             }
+            // Mock chỉ có nghĩa trong workspace của nó, nên không nhận diện ở `KINDS`.
+            Doc::Mock(_) => {}
             Doc::Collection(_) | Doc::Folder(_) => {
                 let children = children(&beside.list(), beside, &mut bundle);
                 let doc = match file.doc {

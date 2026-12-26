@@ -281,7 +281,7 @@ fn hoist_auth(tree: &mut Tree) -> Option<AuthDoc> {
     match tree.doc.as_ref() {
         Doc::Request(doc) => return doc.auth.clone(),
         Doc::WebSocket(doc) => return doc.auth.clone(),
-        Doc::Collection(_) | Doc::Folder(_) | Doc::Environment(_) => {}
+        Doc::Collection(_) | Doc::Folder(_) | Doc::Environment(_) | Doc::Mock(_) => {}
     }
     let mut auths = tree.children.iter_mut().map(hoist_auth).collect::<Vec<_>>();
     let first = auths.pop().flatten()?;
@@ -301,6 +301,6 @@ fn set_auth(tree: &mut Tree, auth: Option<AuthDoc>) {
         Doc::WebSocket(doc) => doc.auth = auth,
         Doc::Folder(doc) => doc.auth = auth,
         Doc::Collection(doc) => doc.auth = auth,
-        Doc::Environment(_) => {}
+        Doc::Environment(_) | Doc::Mock(_) => {}
     }
 }

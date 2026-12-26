@@ -9,11 +9,17 @@ import {
   Trash2,
   TriangleAlert,
 } from 'lucide-react';
-import type { ChangeAction, HistoryAction, PartChange } from '@/engine/api';
+import type { ChangeAction, HistoryAction, MockMatch, PartChange } from '@/engine/api';
 import { settingTitle } from '@/features/parts/sendSettings';
 import { t } from '@/i18n';
 import { partName } from '@/shell/partNames';
 import { nodeOf } from '@/state/tree';
+
+const MATCHING: Record<keyof MockMatch, () => string> = {
+  body: () => t('So cả body'),
+  headers: () => t('So cả các header này'),
+  loose: () => t('Chấp nhận đường dẫn gõ sai chút ít'),
+};
 
 /** Tên của một mục con như người dùng thấy, hoặc `null` khi nói ra cũng không thêm được gì. */
 function nameIn(part: string, name: string): string | null {
@@ -24,7 +30,10 @@ function nameIn(part: string, name: string): string | null {
       return name === 'beforeRequest' ? t('Trước khi gửi') : t('Sau khi nhận');
     case 'environments':
       return nodeOf(name)?.name ?? null;
+    case 'match':
+      return name in MATCHING ? MATCHING[name as keyof MockMatch]() : name;
     case 'link':
+    case 'address':
       return null;
     default:
       return name;

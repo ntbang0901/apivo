@@ -215,7 +215,7 @@ impl Desk<'_> {
         Ok(match self.files.get(id)?.doc.as_ref() {
             Doc::Environment(doc) => doc.variables.clone(),
             Doc::Collection(doc) => doc.variables.clone(),
-            Doc::Folder(_) | Doc::Request(_) | Doc::WebSocket(_) => vec![],
+            Doc::Folder(_) | Doc::Request(_) | Doc::WebSocket(_) | Doc::Mock(_) => vec![],
         })
     }
 
@@ -274,7 +274,7 @@ impl Desk<'_> {
         match &mut doc {
             Doc::Environment(doc) => doc.variables = variables,
             Doc::Collection(doc) => doc.variables = variables,
-            Doc::Folder(_) | Doc::Request(_) | Doc::WebSocket(_) => {}
+            Doc::Folder(_) | Doc::Request(_) | Doc::WebSocket(_) | Doc::Mock(_) => {}
         }
         self.files.save(id, doc, None)?;
         Ok(())

@@ -49,6 +49,7 @@ pub struct AppSettings {
     pub history: HistorySettings,
     pub runs: RunSettings,
     pub changes: ChangeSettings,
+    pub mocks: MockSettings,
     pub vault: VaultSettings,
     /// Số ngày giữ thứ đã xóa trong thùng rác, 0 là giữ mãi.
     pub trash_days: u32,
@@ -85,6 +86,7 @@ impl Default for AppSettings {
             history: HistorySettings::default(),
             runs: RunSettings::default(),
             changes: ChangeSettings::default(),
+            mocks: MockSettings::default(),
             vault: VaultSettings::default(),
             trash_days: 30,
             shortcuts: BTreeMap::new(),
@@ -303,6 +305,19 @@ impl Default for ChangeSettings {
             keep: 100,
             days: 90,
         }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase", default)]
+pub struct MockSettings {
+    /// Số lần chạy được giữ lại của mỗi mock.
+    pub keep: u32,
+}
+
+impl Default for MockSettings {
+    fn default() -> Self {
+        Self { keep: 20 }
     }
 }
 

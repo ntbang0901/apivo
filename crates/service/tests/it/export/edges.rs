@@ -113,6 +113,31 @@ async fn a_file_is_named_after_everything_in_it() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn a_mock_that_stays_behind_is_reported_only_when_everything_goes_out() {
+    let shop = shop().await;
+    let from = json!({ "from": { "type": "collection", "id": shop.collection } });
+    let mock = shop.bench.call("mock.make", from).await["mock"].clone();
+    let draft = json!({ "id": mock, "draft": { "name": "chưa lưu" } });
+    shop.bench.call("draft.save", draft).await;
+    for format in ["s1post", "postman-dump"] {
+        let plan = json!({ "format": format });
+        let plan = shop.bench.call("export.plan", plan).await;
+        assert_eq!(plan["unsaved"], json!([]), "{format}");
+        let omissions = plan["omissions"].as_array().unwrap();
+        let of_mock: Vec<_> = omissions.iter().filter(|one| one["item"] == mock).collect();
+        assert_eq!(of_mock.len(), 1, "{format}: {plan}");
+        assert_ne!(of_mock[0]["name"], "", "{format}: {plan}");
+        assert_eq!(
+            of_mock[0]["note"],
+            json!({ "code": "itemNotWritten", "kind": "mock" })
+        );
+    }
+    let one = shop.bench.call("export.plan", postman(&[&shop.collection]));
+    let omissions = one.await["omissions"].to_string();
+    assert!(!omissions.contains(mock.as_str().unwrap()), "{omissions}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn asking_for_secrets_where_there_are_none_changes_nothing() {
     let bench = Bench::new().await;
     let collection = json!({ "kind": "collection", "name": "Công khai" });

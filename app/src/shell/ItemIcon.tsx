@@ -1,4 +1,4 @@
-import { Folder, FolderOpen, Globe, Layers, Library, type LucideIcon } from 'lucide-react';
+import { Folder, FolderOpen, Globe, Layers, Library, type LucideIcon, Server } from 'lucide-react';
 import type { Kind, TreeNode } from '@/engine/api';
 import type { OpenDoc } from '@/state/docs';
 import { GLOBALS, isItem } from '@/state/tree';
@@ -9,6 +9,7 @@ const KIND_ICONS: Partial<Record<Kind, LucideIcon>> = {
   collection: Library,
   folder: Folder,
   environment: Layers,
+  mock: Server,
 };
 
 type Shown = Pick<TreeNode, 'id' | 'kind' | 'method' | 'color'>;

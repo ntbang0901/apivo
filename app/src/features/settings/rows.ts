@@ -49,6 +49,7 @@ export const ROWS = {
       'runs.keep',
       'changes.keep',
       'changes.days',
+      'mocks.keep',
     ),
   vault: () => named('vault.lockAfterMin', 'vault.lockOnSleep', 'vault.scripts'),
   data: () => [

@@ -1916,7 +1916,9 @@ checksum = "0b4103e2402359816f712c8d94e2258d6a1af36030e67bdec27448b22526eb0c"
 dependencies = [
  "atomic-waker",
  "bytes",
+ "futures-channel",
  "futures-core",
+ "h2",
  "http",
  "http-body",
  "httparse",
@@ -3952,11 +3954,13 @@ dependencies = [
  "base64 0.22.1",
  "clap",
  "encoding_rs",
+ "notify-debouncer-full",
  "s1post-cookies",
  "s1post-core",
  "s1post-dynamic",
  "s1post-http",
  "s1post-local",
+ "s1post-mock",
  "s1post-model",
  "s1post-report",
  "s1post-runner",
@@ -4104,6 +4108,31 @@ dependencies = [
 ]
 
 [[package]]
+name = "s1post-mock"
+version = "0.1.0"
+dependencies = [
+ "async-trait",
+ "base64 0.22.1",
+ "bytes",
+ "http-body-util",
+ "hyper",
+ "hyper-util",
+ "percent-encoding",
+ "rand",
+ "s1post-core",
+ "s1post-dynamic",
+ "s1post-model",
+ "s1post-store",
+ "serde",
+ "serde_json",
+ "similar",
+ "tempfile",
+ "thiserror 2.0.24",
+ "tokio",
+ "ts-rs",
+]
+
+[[package]]
 name = "s1post-model"
 version = "0.1.0"
 dependencies = [
@@ -4214,6 +4243,7 @@ dependencies = [
  "s1post-http",
  "s1post-inspect",
  "s1post-local",
+ "s1post-mock",
  "s1post-model",
  "s1post-oauth",
  "s1post-report",

@@ -64,7 +64,7 @@ const textOf = (value: unknown) =>
 function isEmpty(doc: Doc): boolean {
   if ('url' in doc || doc.description) return false;
   if ('variables' in doc && doc.variables.length) return false;
-  if (doc.kind === 'environment') return true;
+  if (doc.kind === 'environment' || doc.kind === 'mock') return true;
   const { auth, headers, scripts } = doc;
   return !auth && !headers.length && !scripts.beforeRequest && !scripts.afterResponse;
 }

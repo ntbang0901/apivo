@@ -1,0 +1,73 @@
+.content {
+  min-height: 100%;
+}
+
+.list {
+  list-style: none;
+  padding: 4px;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: var(--row);
+  padding-right: 4px;
+  border-radius: var(--radius);
+}
+
+.row:hover,
+.current {
+  background: var(--surface-3);
+}
+
+/* Chữ phụ nhạt không đủ tương phản trên nền của dòng đang trỏ hay đang mở. */
+.row:hover .port,
+.current .port {
+  color: var(--text-2);
+}
+
+.open {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 100%;
+  padding: 0 4px 0 8px;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  text-align: left;
+}
+
+.name {
+  flex: 1;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.port {
+  color: var(--text-3);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border: 1.5px solid var(--text-3);
+  border-radius: 50%;
+}
+
+.on {
+  border-color: var(--ok);
+  background: var(--ok);
+}
+
+.broken {
+  flex: none;
+  color: var(--warn);
+}

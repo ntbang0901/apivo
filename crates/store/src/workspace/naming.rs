@@ -3,6 +3,8 @@ use std::{collections::HashSet, path::Path};
 /// Tên file của phần mô tả collection và folder, nên không dùng cho request được.
 pub(super) const COLLECTION_FILE: &str = "collection.yaml";
 pub(super) const FOLDER_FILE: &str = "folder.yaml";
+/// Mock là một thư mục, vì ngoài file mô tả còn chứa được file khác.
+pub(super) const MOCK_FILE: &str = "mock.yaml";
 pub(super) const EXTENSION: &str = "yaml";
 
 /// Windows không cho đặt các tên này, mà thư mục có thể được mở trên máy khác qua Git.

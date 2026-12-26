@@ -336,3 +336,39 @@ fn a_copied_id_is_blamed_on_the_file_with_the_longer_name() {
     workspace.reload().unwrap();
     assert!(workspace.get("r1").unwrap().path.ends_with("a/them 2.yaml"));
 }
+
+#[test]
+fn a_mock_is_checked_like_any_other_file() {
+    let dir = workspace();
+    let root = dir.path();
+    put(
+        root,
+        "collections/a/b.yaml",
+        "kind: request\nid: r1\nname: B\nexamples:\n- id: x1\n  name: Có\n",
+    );
+    put(root, "environments/thu.yaml", "id: e1\nname: Thử\n");
+    put(
+        root,
+        "mocks/tot/mock.yaml",
+        "kind: mock\nid: m1\nname: Tốt\ncollection: c1\nenvironment: e1\nport: 4500\nscenarios:\n- name: a\n  pins:\n    r1: x1\n",
+    );
+    assert_eq!(lint(root, None), []);
+    put(
+        root,
+        "mocks/hong/mock.yaml",
+        "kind: mock\nid: m2\nname: Hỏng\ncollection: mat\nenvironment: c1\nport: 4500\nsai: 1\naddress:\n  environment: di\n  name: baseUrl\nscenarios:\n- name: a\n  pins:\n    r1: x9\n    r9: x1\n",
+    );
+    let found = lint(root, None);
+    let at = "mocks/hong/mock.yaml";
+    assert_eq!(
+        told(&found),
+        [
+            (at, FindingCode::MissingReference, Some(4)),
+            (at, FindingCode::MissingReference, Some(5)),
+            (at, FindingCode::UnknownKey, Some(7)),
+            (at, FindingCode::MissingReference, Some(9)),
+            (at, FindingCode::MissingReference, Some(14)),
+            (at, FindingCode::MissingReference, Some(15)),
+        ]
+    );
+}

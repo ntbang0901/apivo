@@ -36,6 +36,13 @@ const PARTS: Record<Part, () => string> = {
   careful: () => t('Đánh dấu môi trường thật'),
   confirmChanges: () => t('Hỏi lại trước khi gửi'),
   extends: () => t('Kế thừa§phần'),
+  collection: () => t('Trả lời bằng ví dụ của'),
+  environment: () => t('Lấy giá trị biến từ môi trường'),
+  port: () => t('Cổng'),
+  cors: () => t('Cho trang web gọi (CORS)'),
+  match: () => t('Chọn ví dụ'),
+  address: () => t('Môi trường trỏ vào mock'),
+  scenarios: () => t('Kịch bản§nhiều'),
   order: () => t('Thứ tự§phần'),
 };
 

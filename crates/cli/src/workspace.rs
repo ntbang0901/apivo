@@ -123,7 +123,7 @@ fn open(path: &Path, run: Option<&str>) -> Result<Option<(Workspace, Tree)>> {
     Ok(Some((space, tree)))
 }
 
-fn root_of(place: &Path) -> Option<&Path> {
+pub(crate) fn root_of(place: &Path) -> Option<&Path> {
     place.ancestors().find(|dir| Workspace::is_workspace(dir))
 }
 
@@ -186,6 +186,7 @@ fn fill(args: &mut RunArgs, config: &RunConfig, space: &Workspace) -> Result<()>
         args.network.retry_delay = millis(config.retry_wait_ms);
     }
     args.retry_on_error_status |= config.retry_on_error_status;
+    args.mocks.clone_from(&config.mocks);
     Ok(())
 }
 

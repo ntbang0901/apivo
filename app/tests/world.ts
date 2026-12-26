@@ -72,6 +72,7 @@ export const appSettings = (change: Partial<AppSettings> = {}): AppSettings => (
   history: { enabled: true, saveResponses: true, maxResponseMb: 5, keep: 1000 },
   runs: { keep: 50 },
   changes: { keep: 100, days: 90 },
+  mocks: { keep: 20 },
   vault: { lockAfterMin: 15, lockOnSleep: true, scripts: 'ask' },
   trashDays: 30,
   shortcuts: {},
@@ -98,7 +99,12 @@ export function fillWorld(items: Item[] = [], settings: Partial<AppSettings> = {
   }
   const roots = (kind: Doc['kind']) =>
     items.filter(({ doc, parent }) => doc.kind === kind && !parent).map(({ id }) => id);
-  fillTree({ collections: roots('collection'), environments: roots('environment'), nodes });
+  fillTree({
+    collections: roots('collection'),
+    environments: roots('environment'),
+    mocks: roots('mock'),
+    nodes,
+  });
   const open = items.filter((item) => item.open);
   useDocs.setState({
     docs: Object.fromEntries(
@@ -134,5 +140,6 @@ function nodeFor({ id, doc, parent }: Item): TreeNode {
       baseline,
     })),
     problem: null,
+    ...(doc.kind === 'mock' ? { mock: { collection: doc.collection, port: doc.port } } : {}),
   };
 }

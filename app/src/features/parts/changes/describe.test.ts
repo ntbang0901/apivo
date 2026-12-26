@@ -42,6 +42,18 @@ describe('mô tả một phần đã đổi', () => {
     );
   });
 
+  it('cài đặt của mock gọi theo tên ở khung soạn', () => {
+    expect(told({ part: 'match', kind: 'added', name: 'body' })).toBe(
+      'Chọn ví dụ: thêm So cả body',
+    );
+    expect(told({ part: 'match', name: 'headers' })).toBe('Chọn ví dụ: đổi So cả các header này');
+    expect(told({ part: 'match', kind: 'removed', name: 'loose' })).toBe(
+      'Chọn ví dụ: bỏ Chấp nhận đường dẫn gõ sai chút ít',
+    );
+    expect(told({ part: 'scenarios', name: 'hết hàng' })).toBe('Kịch bản: đổi hết hàng');
+    expect(told({ part: 'address', name: 'environment' })).toBe('Môi trường trỏ vào mock: đã đổi');
+  });
+
   it('không đưa ID ra màn hình', () => {
     const node = { id: 'e-1', name: 'Chạy thật' } as never;
     useTree.setState({ nodes: { 'e-1': node } });

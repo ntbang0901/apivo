@@ -28,6 +28,7 @@ pub fn kind_of(path: &str) -> Option<Kind> {
         ["collections", _, .., _] if name != "collection" && name != "folder" => {
             Some(Kind::Request)
         }
+        ["mocks", _, "mock.yaml"] => Some(Kind::Mock),
         _ => None,
     }
 }
@@ -62,6 +63,9 @@ mod tests {
             ("collections/c.yaml", None),
             ("environments/thu.yaml", Some(Kind::Environment)),
             ("globals.yaml", Some(Kind::Environment)),
+            ("mocks/don-hang/mock.yaml", Some(Kind::Mock)),
+            ("mocks/don-hang/khac.yaml", None),
+            ("mocks/mock.yaml", None),
             ("s1post.yaml", None),
             ("collections/a/.s1post-1.yaml", None),
             ("collections/a/du-lieu.csv", None),

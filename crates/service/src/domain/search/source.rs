@@ -92,6 +92,7 @@ pub(super) fn sources(files: &Workspace, scope: &SearchScope) -> Result<Sources,
     let within = scope.filter.within.as_deref();
     let mut waiting: Vec<(String, Vec<Arc<str>>, bool)> = vec![];
     let roots = files.collections().iter().chain(files.environments());
+    let roots = roots.chain(files.mocks());
     let roots: Vec<&String> = roots.collect();
     waiting.extend(
         roots

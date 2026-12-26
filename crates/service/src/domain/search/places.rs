@@ -5,7 +5,7 @@ use std::{borrow::Cow, fmt::Write};
 
 use s1post_store::{
     AuthDoc, BodyDoc, BodyKind, CheckDoc, CollectionDoc, Doc, EnvironmentDoc, ExampleDoc, Field,
-    FolderDoc, PartKind, RequestDoc, Scripts, VariableDoc, WebSocketDoc,
+    FolderDoc, MockDoc, PartKind, RequestDoc, Scripts, VariableDoc, WebSocketDoc,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -114,6 +114,7 @@ pub(crate) fn parts_of(doc: &Doc) -> &dyn Searchable {
         Doc::Request(doc) => doc.as_ref(),
         Doc::Environment(doc) => doc,
         Doc::WebSocket(doc) => doc.as_ref(),
+        Doc::Mock(doc) => doc.as_ref(),
     }
 }
 
@@ -326,6 +327,13 @@ impl Searchable for CollectionDoc {
         at(Place::Variables, visit).variables(&self.variables);
         at(Place::Scripts, visit).scripts(&self.scripts);
         at(Place::Checks, visit).checks(&self.checks);
+    }
+}
+
+impl Searchable for MockDoc {
+    fn visit(&self, visit: Visit<'_>) {
+        at(Place::Name, visit).text(ROOT.key("name"), &self.name);
+        at(Place::Docs, visit).text(ROOT.key("description"), &self.description);
     }
 }
 

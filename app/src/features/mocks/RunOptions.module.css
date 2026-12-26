@@ -1,0 +1,14 @@
+.hint {
+  color: var(--text-3);
+  font-size: var(--text-sm);
+}
+
+.base {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.build {
+  justify-self: start;
+}

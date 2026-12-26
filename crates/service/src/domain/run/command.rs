@@ -97,6 +97,8 @@ struct Found {
     homes: Vec<PathBuf>,
     environment: Option<PathBuf>,
     needs: Needs,
+    /// Giá trị của từng cờ `--use-mock`.
+    mocks: Vec<String>,
 }
 
 impl Found {
@@ -112,6 +114,22 @@ impl Found {
             homes: course.legs.iter().map(home).collect::<Result<_, _>>()?,
             environment: environment.map(path).transpose()?,
             needs: Needs::read(files, &course.legs)?,
+            mocks: params
+                .config
+                .mocks
+                .iter()
+                .map(|wanted| {
+                    let name = files.get(&wanted.mock)?.doc.name();
+                    let same = files
+                        .mocks()
+                        .iter()
+                        .filter(|id| files.get(id).is_ok_and(|entry| entry.doc.name() == name));
+                    // Dòng lệnh không chọn được giữa hai mock trùng tên.
+                    let mock = if same.count() > 1 { &wanted.mock } else { name };
+                    let whole = format!("{} {mock} {}", wanted.url.trim(), wanted.scenario.trim());
+                    Ok::<_, StoreError>(whole.trim_end().to_owned())
+                })
+                .collect::<Result<_, _>>()?,
             course,
         })
     }
@@ -163,6 +181,9 @@ fn build(ctx: &Ctx, params: &ShowCommand, found: &Found) -> Result<RunCommand, A
                     items(&mut line, &group[0], params);
                 }
                 choices(&mut line, config);
+                for mock in &found.mocks {
+                    line.flag("--use-mock", mock);
+                }
             }
         }
         let environment = found.environment.as_ref();

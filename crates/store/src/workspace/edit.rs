@@ -9,10 +9,10 @@ use std::{
 };
 
 use super::{
-    COLLECTIONS, ENVIRONMENTS, Entry, GLOBALS, Place, StoreError, Workspace, disk,
+    COLLECTIONS, ENVIRONMENTS, Entry, GLOBALS, MOCKS, Place, StoreError, Workspace, disk,
     link::{Batch, Bonds, adopt_links},
     load,
-    naming::{COLLECTION_FILE, EXTENSION, FOLDER_FILE, free_name, key, slug, taken},
+    naming::{COLLECTION_FILE, EXTENSION, FOLDER_FILE, MOCK_FILE, free_name, key, slug, taken},
 };
 use crate::{Doc, Kind, Tree};
 use serde::{Deserialize, Serialize};
@@ -344,7 +344,7 @@ impl Workspace {
         let order = self.make_room(removed.kind, place, 1, &[])?;
         let dir = self.children_dir(removed.kind, place.parent.as_deref())?;
         let stem = free_name(&removed.name, &taken(&dir));
-        let target = if removed.kind.is_group() {
+        let target = if removed.kind.has_directory() {
             dir.join(stem)
         } else {
             dir.join(stem).with_extension(EXTENSION)
@@ -398,7 +398,7 @@ impl Workspace {
         };
         let fits = matches!(
             (kind, parent),
-            (Kind::Collection | Kind::Environment, None)
+            (Kind::Collection | Kind::Environment | Kind::Mock, None)
                 | (
                     Kind::Folder | Kind::Request | Kind::WebSocket,
                     Some(Kind::Collection | Kind::Folder)
@@ -411,6 +411,7 @@ impl Workspace {
                 match kind {
                     Kind::Collection => "collection chỉ nằm được ở cấp ngoài cùng",
                     Kind::Environment => "environment không nằm được trong collection",
+                    Kind::Mock => "mock không nằm được trong collection",
                     Kind::Folder | Kind::Request | Kind::WebSocket => {
                         "request và folder phải nằm trong một collection"
                     }
@@ -446,6 +447,7 @@ impl Workspace {
         Ok(match parent {
             Some(id) => self.get(id)?.home().to_owned(),
             None if kind == Kind::Environment => self.root.join(ENVIRONMENTS),
+            None if kind == Kind::Mock => self.root.join(MOCKS),
             None => self.root.join(COLLECTIONS),
         })
     }
@@ -529,7 +531,7 @@ impl Workspace {
             return Ok(entry.path.clone());
         };
         let stem = free_name(name, &taken(dir));
-        let target = if entry.kind.is_group() {
+        let target = if entry.kind.has_directory() {
             dir.join(stem)
         } else {
             dir.join(stem).with_extension(EXTENSION)
@@ -547,7 +549,7 @@ impl Entry {
 
     /// Như [`Entry::home`], khi file của phần tử nằm ở `path`.
     pub(super) fn home_at<'a>(&self, path: &'a Path) -> &'a Path {
-        if self.kind.is_group() {
+        if self.kind.has_directory() {
             path.parent().unwrap_or(path)
         } else {
             path
@@ -582,13 +584,14 @@ fn path_in(kind: Kind, home: &Path) -> PathBuf {
     match kind {
         Kind::Collection => home.join(COLLECTION_FILE),
         Kind::Folder => home.join(FOLDER_FILE),
+        Kind::Mock => home.join(MOCK_FILE),
         Kind::Request | Kind::Environment | Kind::WebSocket => home.to_owned(),
     }
 }
 
 fn file_name(name: &str, kind: Kind, taken: &HashSet<String>) -> PathBuf {
     let stem = free_name(name, taken);
-    if kind.is_group() {
+    if kind.has_directory() {
         stem.into()
     } else {
         format!("{stem}.{EXTENSION}").into()
@@ -606,6 +609,7 @@ fn write_tree(
     match tree.doc.kind() {
         Kind::Collection => put(&home.join(COLLECTION_FILE), &text)?,
         Kind::Folder => put(&home.join(FOLDER_FILE), &text)?,
+        Kind::Mock => return put(&home.join(MOCK_FILE), &text),
         Kind::Request | Kind::Environment | Kind::WebSocket => return put(home, &text),
     }
     let mut taken = taken(home);

@@ -12,6 +12,7 @@ const node = (id: string, kind: TreeNode['kind'], change: Partial<TreeNode> = {}
 const inside: TreeView = {
   collections: ['Đơn', 'Hỏng'],
   environments: ['Dev'],
+  mocks: [],
   nodes: {
     Đơn: node('Đơn', 'collection', { children: ['Xem'] }),
     Xem: node('Xem', 'request', { parent: 'Đơn', method: 'GET' }),
@@ -30,7 +31,7 @@ it('xem được bên trong, chọn nhiều thứ, và hỏng thì không chọn
       if (ids.length > 1) throw new Error('Ổ đĩa đầy');
       return { ids, created: ids, trash: [], detached: 0, secrets: [] };
     },
-    'workspace.tree': () => ({ collections: [], environments: [], nodes: {} }),
+    'workspace.tree': () => ({ collections: [], environments: [], mocks: [], nodes: {} }),
   });
   fillKnown([known('dang-mo'), known('nguon'), known('mat', { presence: 'missing' })]);
   render(<TakeDialog close={close} />);

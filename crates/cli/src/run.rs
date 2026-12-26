@@ -23,6 +23,7 @@ use crate::{
     interrupt::{Interrupt, Interrupts},
     ledger::Ledger,
     masks::Masks,
+    mock::ForRun,
     network, output, problem,
     report::{
         RunRecord,
@@ -87,6 +88,7 @@ pub async fn run(mut args: RunArgs, offset: UtcOffset) -> Result<u8> {
             course,
         });
     }
+    let mocks = ForRun::start(&args, &setup.loader).await?;
     let rows = match &args.iteration_data {
         Some(path) => setup.loader.rows(path).await?,
         None => vec![],
@@ -187,6 +189,7 @@ pub async fn run(mut args: RunArgs, offset: UtcOffset) -> Result<u8> {
             vault: Some(setup.vault.clone()),
             answers: answers.clone(),
             saved_requests,
+            detours: mocks.detours(&before)?,
             parallel: Parallel {
                 threads: args.threads.unwrap_or(1),
                 together,

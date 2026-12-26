@@ -9,6 +9,9 @@ struct Known<'a> {
     ids: &'a HashMap<String, Kind>,
     /// Tên mọi request, cho `$response('Tên')`.
     requests: Vec<&'a str>,
+    /// ID ví dụ của từng request. Request theo một request gốc thì không có ở đây, vì ví dụ có thể
+    /// nằm ở request gốc.
+    examples: HashMap<&'a str, Vec<&'a str>>,
 }
 
 impl Known<'_> {
@@ -35,6 +38,7 @@ pub(super) fn check(
             .filter(|item| item.kind == Kind::Request)
             .map(|item| item.parsed.doc.name())
             .collect(),
+        examples: items.iter().filter_map(own_examples).collect(),
     };
     for item in items {
         let mut lost = vec![];
@@ -132,6 +136,33 @@ fn pointers(doc: &Doc, known: &Known, lost: &mut Vec<Lost>) {
         }
         Doc::Folder(doc) => &doc.auth,
         Doc::WebSocket(doc) => &doc.auth,
+        Doc::Mock(doc) => {
+            if let Some(id) = &doc.collection
+                && !known.is(id, Kind::Collection)
+            {
+                gone("collection của mock không còn", id);
+            }
+            if let Some(id) = &doc.environment
+                && !known.is(id, Kind::Environment)
+            {
+                gone("môi trường của mock không còn", id);
+            }
+            if let Some(at) = &doc.address
+                && !known.is(&at.environment, Kind::Environment)
+            {
+                gone("môi trường được trỏ vào mock không còn", &at.environment);
+            }
+            for (request, example) in doc.scenarios.iter().flat_map(|one| &one.pins) {
+                if !known.is(request, Kind::Request) {
+                    gone("kịch bản ghim ví dụ của một request không còn", request);
+                } else if let Some(examples) = known.examples.get(request.as_str())
+                    && !examples.contains(&example.as_str())
+                {
+                    gone("ví dụ được ghim trong kịch bản không còn", example);
+                }
+            }
+            return;
+        }
     };
     if let Some(auth) = auth.as_ref().filter(|auth| auth.kind == "loginRequest")
         && let Some(id) = auth.params.get("request").and_then(|id| id.as_str())
@@ -140,6 +171,15 @@ fn pointers(doc: &Doc, known: &Known, lost: &mut Vec<Lost>) {
     {
         gone("request đăng nhập dùng để lấy token không còn", id);
     }
+}
+
+fn own_examples(item: &Item) -> Option<(&str, Vec<&str>)> {
+    let Doc::Request(doc) = &item.parsed.doc else {
+        return None;
+    };
+    let ids = doc.examples.iter().map(|one| one.id.as_str()).collect();
+    let id = item.parsed.id.as_deref()?;
+    doc.link.is_none().then_some((id, ids))
 }
 
 fn body_files(body: &BodyDoc) -> Vec<&str> {

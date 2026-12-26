@@ -28,6 +28,8 @@ mod item_kinds;
 mod items;
 mod known_workspaces;
 mod links;
+mod mock;
+mod mock_past;
 mod problems;
 mod rename;
 mod report;

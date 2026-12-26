@@ -12,6 +12,7 @@ mod interrupt;
 mod ledger;
 mod load;
 mod masks;
+mod mock;
 mod network;
 mod newman;
 mod open;
@@ -25,6 +26,7 @@ mod sample;
 mod saved;
 mod secret;
 mod send;
+mod serving;
 mod setup;
 mod text;
 mod usage;
@@ -42,7 +44,7 @@ use clap::{Parser, error::ErrorKind};
 use time::UtcOffset;
 use tokio::runtime::Runtime;
 
-use crate::args::{Cli, Command};
+use crate::args::{Cli, Command, MockCommand};
 
 /// Lệnh sai, hoặc có file không đọc hay ghi được.
 const UNUSABLE: u8 = 2;
@@ -97,6 +99,9 @@ fn execute(cli: Cli, offset: UtcOffset) -> Result<u8> {
             Command::Run(args) => run::run(*args, offset).await,
             Command::Send(args) => send::send(*args).await,
             Command::Open(args) => open::open(&args.targets),
+            Command::Mock {
+                command: MockCommand::Run(args),
+            } => mock::run(*args).await,
             Command::Secret { command } => secret::run(command).await,
         }
     });

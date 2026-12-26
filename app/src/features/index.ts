@@ -14,6 +14,7 @@ import { history } from './history';
 import { importing } from './import';
 import { info } from './info';
 import { jump } from './jump';
+import { mocks } from './mocks';
 import { oauth } from './oauth';
 import { english } from './parts/english';
 import { problems } from './problems';
@@ -46,6 +47,7 @@ export const FEATURES: Feature[] = [
   variables,
   history,
   runner,
+  mocks,
   search,
   cookies,
   oauth,

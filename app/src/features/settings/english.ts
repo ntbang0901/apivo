@@ -77,6 +77,9 @@ export const english: Dictionary = {
   'Số lần gửi được giữ': 'Number of sends to keep',
   'Cũ hơn thì tự xóa, trừ những lần đã ghim.': 'Older ones are deleted, except the pinned ones.',
   'Chạy collection': 'Collection runs',
+  'Số lần chạy mock được giữ': 'Mock runs kept',
+  'Tính riêng cho từng mock. Cũ hơn thì xóa cùng log của nó.':
+    'Counted per mock. Older runs are deleted with their logs.',
   'Số lần chạy collection được giữ': 'Number of collection runs to keep',
   'Cũ hơn thì tự xóa. Body của response theo hai mục về body ở trên.':
     'Older ones are deleted. Response bodies follow the two body settings above.',

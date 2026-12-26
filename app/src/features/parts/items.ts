@@ -54,7 +54,7 @@ export async function duplicateItems(ids: string[]): Promise<string[]> {
 
 /** Loại đứng ở cấp ngoài cùng của workspace, không nằm trong phần tử nào. */
 export const standsAlone = (kind: Kind | undefined): boolean =>
-  kind === 'collection' || kind === 'environment';
+  kind === 'collection' || kind === 'environment' || kind === 'mock';
 
 const nodeName = (id: string | null | undefined): string => {
   const node = nodeOf(id);

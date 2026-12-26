@@ -19,6 +19,7 @@ use ts_rs::TS;
 use crate::{
     ApiError, AppEvent,
     ctx::Ctx,
+    domain::mock,
     route::{Nothing, Route},
 };
 
@@ -128,7 +129,17 @@ struct OpenWorkspace {
 
 async fn open(ctx: Ctx, params: OpenWorkspace) -> Result<WorkspaceInfo, ApiError> {
     let files = read(place::expand(&params.path)?).await?;
-    enter(&ctx, files)
+    let info = enter(&ctx, files)?;
+    let opened = Ctx {
+        space: ctx.app.space(&info.id),
+        app: ctx.app.clone(),
+    };
+    // Dọn không được thì vẫn phải mở được workspace.
+    if let Err(error) = mock::forget_stale(&opened).await {
+        let note = format!("không gỡ được địa chỉ cũ của mock: {}", error.message);
+        ctx.app.diary().note(&note);
+    }
+    Ok(info)
 }
 
 /// Cây của một workspace khác, để chọn những gì muốn lấy từ đó.
@@ -264,8 +275,18 @@ pub(crate) struct TreeNode {
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub extends: Option<String>,
+    /// Chỉ có ở mock.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub mock: Option<MockNode>,
     /// Vì sao không đọc được file. Phần tử hỏng vẫn hiện để người dùng sửa.
     pub problem: Option<FileProblem>,
+}
+
+#[derive(Clone, Serialize, TS)]
+pub(crate) struct MockNode {
+    collection: Option<String>,
+    port: u16,
 }
 
 #[derive(Clone, Serialize, TS)]
@@ -312,6 +333,7 @@ impl TreeNode {
             link: None,
             environments: vec![],
             extends: None,
+            mock: None,
             problem: entry.problem.as_ref().map(|problem| FileProblem {
                 message: problem.message.clone(),
                 line: problem.line,
@@ -325,6 +347,12 @@ impl TreeNode {
         }
         node.tags = entry.doc.tags().to_vec();
         match entry.doc.as_ref() {
+            Doc::Mock(doc) => {
+                node.mock = Some(MockNode {
+                    collection: doc.collection.clone(),
+                    port: doc.port,
+                });
+            }
             Doc::Collection(doc) => {
                 node.status = filled(&doc.status);
                 node.environments.clone_from(&doc.environments);
@@ -361,6 +389,7 @@ pub(crate) struct TreeView {
     /// ID theo thứ tự hiện trong sidebar.
     collections: Vec<String>,
     environments: Vec<String>,
+    mocks: Vec<String>,
     nodes: BTreeMap<String, TreeNode>,
 }
 
@@ -371,6 +400,7 @@ impl TreeView {
             .collections()
             .iter()
             .chain(files.environments())
+            .chain(files.mocks())
             .cloned()
             .collect();
         waiting.push(GLOBALS.into());
@@ -382,6 +412,7 @@ impl TreeView {
         Ok(Self {
             collections: files.collections().to_vec(),
             environments: files.environments().to_vec(),
+            mocks: files.mocks().to_vec(),
             nodes,
         })
     }

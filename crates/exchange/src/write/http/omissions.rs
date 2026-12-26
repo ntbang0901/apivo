@@ -41,7 +41,7 @@ fn of_doc(doc: &Doc) -> Vec<OmissionNote> {
                 kind: doc.kind().title().into(),
             }];
         }
-        Doc::Environment(_) => return notes,
+        Doc::Environment(_) | Doc::Mock(_) => return notes,
     };
     if let Some(auth) = auth {
         let kind = auth.kind.as_str();

@@ -18,6 +18,7 @@ use crate::{
         asks::Asks,
         console::Console,
         import::Imports,
+        mock::Mocks,
         response::Responses,
         run::Runs,
         terminal::{Shell, Terminals},
@@ -77,6 +78,7 @@ struct Inner {
     program: Option<PathBuf>,
     bin_dirs: Vec<PathBuf>,
     terminals: Terminals,
+    mocks: Mocks,
     imports: Imports,
     clones: Clones,
     vault: Vaults,
@@ -128,6 +130,7 @@ impl App {
             program: options.program,
             bin_dirs: options.bin_dirs,
             terminals: Terminals::default(),
+            mocks: Mocks::default(),
             imports: Imports::default(),
             clones: Clones::default(),
             vault: Vaults::default(),
@@ -278,6 +281,10 @@ impl App {
         &self.0.terminals
     }
 
+    pub(crate) fn mocks(&self) -> &Mocks {
+        &self.0.mocks
+    }
+
     pub(crate) fn imports(&self) -> &Imports {
         &self.0.imports
     }
@@ -375,6 +382,7 @@ impl App {
         };
         if is_last {
             self.terminals().close_workspace(id);
+            self.mocks().stop_workspace(id);
         }
     }
 
@@ -392,6 +400,7 @@ impl App {
     pub(crate) fn close_space(&self, id: &str) {
         self.spaces().remove(id);
         self.terminals().close_workspace(id);
+        self.mocks().stop_workspace(id);
     }
 
     fn spaces(&self) -> std::sync::MutexGuard<'_, HashMap<String, Arc<Space>>> {

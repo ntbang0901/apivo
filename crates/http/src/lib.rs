@@ -35,6 +35,7 @@ pub use config::{
 };
 pub use error::{HttpError, SendError};
 pub use options::{
-    Barred, ConnectionUse, Guard, Observer, Progress, SendOptions, TlsVersion, VersionChoice,
+    Barred, ConnectionUse, Detour, Guard, Observer, Progress, SendOptions, TlsVersion,
+    VersionChoice,
 };
 pub use upgrade::{Upgrade, Upgraded};

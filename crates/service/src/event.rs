@@ -1,4 +1,5 @@
 use s1post_local::HistoryEntry;
+use s1post_mock::{CallRecord, MockCounts};
 use serde::Serialize;
 use tokio::sync::broadcast::{Receiver, error::RecvError};
 use ts_rs::TS;
@@ -110,6 +111,16 @@ pub enum AppEvent {
         /// Số thứ tự của tin mới nhất, 0 khi đang trống.
         last: u64,
         dropped: u64,
+    },
+    /// Một mock vừa bật, tắt, đổi kịch bản, hoặc lịch sử chạy của mock đã đổi.
+    MocksChanged,
+    /// Những lời gọi mock vừa nhận, gom lại chừng mỗi 100 ms.
+    MockCalls {
+        #[ts(type = "number")]
+        run: i64,
+        /// Trống khi quá nhiều dòng cùng lúc: giao diện đọc lại từ nhật ký.
+        rows: Vec<CallRecord>,
+        counts: MockCounts,
     },
     /// Có sự kiện bị rơi vì nơi nghe quá chậm. Giao diện phải đọc lại mọi thứ.
     Resync,

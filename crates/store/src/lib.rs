@@ -1,6 +1,6 @@
 //! Dữ liệu của người dùng: hình dạng của từng phần tử và cách lưu chúng thành file.
 //!
-//! Mỗi request, folder, collection và environment là một file YAML đọc được bằng mắt. Crate này
+//! Mỗi request, folder, collection, environment và mock là một file YAML đọc được bằng mắt. Crate này
 //! không biết gì về mạng hay giao diện, và là nơi duy nhất ghi vào thư mục của người dùng.
 
 mod compact;
@@ -23,9 +23,10 @@ pub use convert::{
 pub use diff::{PartChange, PartChangeKind, diff};
 pub use doc::{
     AuthDoc, BodyDoc, BodyKind, CheckDoc, CollectionDoc, Common, CommonMut, CompareRules, Doc,
-    EnvironmentDoc, ExampleDoc, ExampleRequest, ExampleResponse, Field, FolderDoc, HttpChoice,
-    Kind, LinkDoc, LinkPart, PartDoc, PartKind, PayloadKind, RequestDoc, RunBodies, RunConfig,
-    RunCookies, RunStop, SavedBody, SavedMessage, Scripts, SendSettings, SocketConnection,
+    EnvironmentDoc, ExampleDoc, ExampleRequest, ExampleResponse, FaultEnd, Field, FolderDoc,
+    HttpChoice, Kind, LinkDoc, LinkPart, MOCK_PORT, MockAddress, MockDoc, MockFaults, MockMatch,
+    MockScenario, PartDoc, PartKind, PayloadKind, RequestDoc, RunBodies, RunConfig, RunCookies,
+    RunMock, RunStop, SavedBody, SavedMessage, Scripts, SendSettings, SocketConnection,
     SocketMessage, VariableDoc, WebSocketDoc, picked_by_tags,
 };
 pub use file::{Parsed, file_text, kind_of, parse_file};

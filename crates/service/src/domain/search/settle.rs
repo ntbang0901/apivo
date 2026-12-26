@@ -9,7 +9,7 @@ pub(super) fn tags(doc: &mut Doc) {
         Doc::Collection(doc) => &mut doc.tags,
         Doc::Folder(doc) => &mut doc.tags,
         Doc::Request(doc) => &mut doc.tags,
-        Doc::Environment(_) => return,
+        Doc::Environment(_) | Doc::Mock(_) => return,
         Doc::WebSocket(doc) => &mut doc.tags,
     };
     let mut kept: Vec<String> = vec![];

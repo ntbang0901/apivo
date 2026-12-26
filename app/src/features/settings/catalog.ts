@@ -48,6 +48,7 @@ const TITLES = {
   'runs.keep': () => t('Số lần chạy collection được giữ'),
   'changes.keep': () => t('Số bản cũ được giữ cho mỗi phần tử'),
   'changes.days': () => t('Giữ bản cũ trong'),
+  'mocks.keep': () => t('Số lần chạy mock được giữ'),
   'vault.lockAfterMin': () => t('Tự khóa két khi không dùng'),
   'vault.lockOnSleep': () => t('Khóa két khi máy ngủ'),
   'vault.scripts': () => t('Khi script dùng két'),

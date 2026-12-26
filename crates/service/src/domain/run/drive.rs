@@ -19,6 +19,7 @@ use tokio::sync::Notify;
 use super::{
     course::Leg,
     live::{IDLE, Live, Message, Scene},
+    mocked::Mocked,
     past,
     result::{RunCounts, RunState},
     tally::RunSummary,
@@ -71,6 +72,7 @@ pub(super) struct Drive {
     pub run: i64,
     pub runner: Runner,
     pub stages: Vec<Stage>,
+    pub mocked: Mocked,
     pub environment: Option<String>,
     pub config: RunConfig,
     pub counts: RunCounts,
@@ -128,6 +130,7 @@ impl Drive {
     ) -> Result<RunState, ApiError> {
         let ctx = &self.ctx;
         let before = stage.fill(ctx)?;
+        stage.options.detours = self.mocked.detours(&before)?;
         let Stage {
             leg,
             collection,
@@ -184,7 +187,10 @@ impl Drive {
         totals: Result<Totals, ApiError>,
         elapsed: f64,
     ) {
-        let Self { ctx, run, .. } = self;
+        let Self {
+            ctx, run, mocked, ..
+        } = self;
+        mocked.stop().await;
         let (state, stopped_by) = match end {
             Ok(state) => (state, None),
             Err(error) => (RunState::Interrupted, Some(error.message)),
