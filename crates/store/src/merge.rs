@@ -20,6 +20,8 @@ pub fn merge(base: &Doc, mine: &Doc, theirs: &Doc) -> Result<Merged, serde_json:
     if theirs.kind() != mine.kind() {
         let (doc, conflicts) = if mine == base {
             (theirs, vec![])
+        } else if theirs == base {
+            (mine, vec![])
         } else {
             (mine, vec!["kind".to_owned()])
         };
