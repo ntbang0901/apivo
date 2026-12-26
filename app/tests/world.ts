@@ -98,7 +98,12 @@ export function fillWorld(items: Item[] = [], settings: Partial<AppSettings> = {
   }
   const roots = (kind: Doc['kind']) =>
     items.filter(({ doc, parent }) => doc.kind === kind && !parent).map(({ id }) => id);
-  fillTree({ collections: roots('collection'), environments: roots('environment'), nodes });
+  fillTree({
+    collections: roots('collection'),
+    environments: roots('environment'),
+    datasets: roots('dataset'),
+    nodes,
+  });
   const open = items.filter((item) => item.open);
   useDocs.setState({
     docs: Object.fromEntries(

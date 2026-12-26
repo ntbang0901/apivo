@@ -5,7 +5,7 @@ use std::{path::Path, sync::Arc};
 use s1post_core::{Variable, value_in_request};
 use s1post_dataset::{Files, RowsOf, view_rows};
 use s1post_runner::{Beyond, Rows};
-use s1post_store::RunRows;
+use s1post_store::{DatasetDoc, RunRows};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -23,6 +23,8 @@ pub(super) fn routes() -> Vec<Route> {
 #[ts(optional_fields)]
 struct PreviewRunRows {
     from: RunRows,
+    /// Bản đang sửa của dataset. Thiếu thì đọc file.
+    doc: Option<DatasetDoc>,
     environment: Option<String>,
 }
 
@@ -35,7 +37,7 @@ struct RunRowsPreview {
 
 /// Đúng những dòng một lần chạy sẽ nhận, kể cả câu báo khi view không cho dòng nào.
 async fn preview(ctx: Ctx, params: PreviewRunRows) -> Result<RunRowsPreview, ApiError> {
-    let rows = run_rows(&ctx, &params.from, params.environment).await?;
+    let rows = run_rows(&ctx, &params.from, params.doc, params.environment).await?;
     let total = rows.len();
     let mut columns = vec![];
     let mut shown = vec![];
@@ -58,10 +60,11 @@ async fn preview(ctx: Ctx, params: PreviewRunRows) -> Result<RunRowsPreview, Api
 pub(crate) async fn run_rows(
     ctx: &Ctx,
     from: &RunRows,
+    draft: Option<DatasetDoc>,
     environment: Option<String>,
 ) -> Result<Rows, ApiError> {
     let doc = ctx
-        .dataset(&from.dataset, None)
+        .dataset(&from.dataset, draft)
         .await
         .map_err(|error| match error.code {
             ErrorCode::NotFound => ApiError::refused("dataset đã chọn để chạy không còn nữa"),

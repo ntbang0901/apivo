@@ -3,7 +3,7 @@ import { useEffect } from 'react';
 import { useShallow } from 'zustand/shallow';
 import type { DatasetDoc, RunConfig, RunRows, RunRowsPreview } from '@/engine/api';
 import { call } from '@/engine/client';
-import { useLoaded } from '@/features/parts/useLoaded';
+import { useRefreshed } from '@/features/parts/useLoaded';
 import { formatNumber, sentence, t } from '@/i18n';
 import { openDoc, useDocs } from '@/state/docs';
 import { useTree } from '@/state/tree';
@@ -24,7 +24,7 @@ interface Props {
 }
 
 /** ID của dataset và của phần được chọn, ghép thành giá trị của một mục. */
-const keyOf = (dataset: string, part: string) => `${dataset} ${part}`;
+const keyOf = (dataset: string, part: string) => JSON.stringify([dataset, part]);
 
 const partOf = (doc: DatasetDoc | undefined, wanted: string) =>
   doc?.views.find(({ id, name }) => id === wanted || name === wanted) ??
@@ -82,7 +82,7 @@ export function DatasetRows({ config, change, onRows }: Props) {
           display={chosen ? undefined : t('Chọn view hoặc nguồn…')}
           options={options}
           onChange={(value) => {
-            const [dataset = '', view = ''] = value.split(' ');
+            const [dataset, view] = JSON.parse(value) as [string, string];
             choose(dataset, view);
           }}
         />
@@ -101,7 +101,7 @@ export function DatasetRows({ config, change, onRows }: Props) {
             }}
           />
         ))}
-      {rows && <Preview key={chosen} rows={rows} query={query} onRows={onRows} />}
+      {rows && <Preview key={chosen} rows={rows} doc={doc} onRows={onRows} />}
       <div className={styles.actions}>
         {rows && doc && (
           <Button
@@ -132,18 +132,24 @@ export function DatasetRows({ config, change, onRows }: Props) {
 
 function Preview({
   rows,
-  query,
+  doc,
   onRows,
 }: {
   rows: RunRows;
-  query: string;
+  /** Bản đang sửa: bấm chạy thì nó được lưu trước, nên đây mới là thứ sẽ chạy. */
+  doc: DatasetDoc | undefined;
   onRows: (rows: number | null) => void;
 }) {
   const environment = useActiveEnvironment();
-  const key = JSON.stringify([rows, query, environment]);
-  const { value, problem } = useLoaded(
+  const key = JSON.stringify([rows, doc, environment]);
+  const { value, problem, isSlow } = useRefreshed(
     key,
-    () => call('dataset.preview', { from: rows, ...(environment ? { environment } : {}) }),
+    () =>
+      call('dataset.preview', {
+        from: rows,
+        ...(doc ? { doc } : {}),
+        ...(environment ? { environment } : {}),
+      }),
     300,
   );
   const total = value?.total ?? null;
@@ -155,7 +161,12 @@ function Preview({
       </p>
     );
   }
-  return value ? <Table data={value} /> : <p className={styles.note}>{t('Đang đọc dữ liệu…')}</p>;
+  return (
+    <>
+      {isSlow && <p className={styles.note}>{t('Đang đọc dữ liệu…')}</p>}
+      {value && <Table data={value} />}
+    </>
+  );
 }
 
 function Table({ data: { columns, rows, total } }: { data: RunRowsPreview }) {

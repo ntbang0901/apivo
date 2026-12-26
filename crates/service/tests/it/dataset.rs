@@ -393,6 +393,27 @@ async fn renaming_a_source_renames_it_in_the_views() {
 }
 
 #[tokio::test]
+async fn the_rows_of_a_run_are_previewed_from_the_text_being_edited() {
+    let bench = Bench::new().await;
+    let id = customers(&bench).await;
+    let from = json!({ "dataset": id, "view": "thu", "params": ["x"] });
+    let doc = json!({
+        "name": "Khách", "description": "",
+        "sources": [{ "id": "s", "name": "khach", "kind": "file", "path": "datasets/files/khach.csv" }],
+        "views": [{ "id": "thu", "name": "Thử", "description": "", "query": "SELECT ? AS cho" }],
+    });
+
+    let ask = json!({ "from": from, "doc": doc });
+    let look = bench.call("dataset.preview", ask).await;
+
+    assert_eq!(look["columns"], json!(["cho"]));
+    assert_eq!(look["rows"], json!([["x"]]));
+    assert_eq!(look["total"], 1);
+    let error = bench.fails("dataset.preview", json!({ "from": from })).await;
+    assert!(error.message.contains("thu"), "{}", error.message);
+}
+
+#[tokio::test]
 async fn generated_data_is_previewed_then_written_with_the_same_rows() {
     let bench = Bench::new().await;
     let columns = json!([

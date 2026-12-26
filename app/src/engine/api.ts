@@ -1562,7 +1562,11 @@ export type PreviewHeader = { name: string, value: string, secret: boolean,
  */
 auto: boolean, };
 
-export type PreviewRunRows = { from: RunRows, environment?: string, };
+export type PreviewRunRows = { from: RunRows, 
+/**
+ * Bản đang sửa của dataset. Thiếu thì đọc file.
+ */
+doc?: DatasetDoc, environment?: string, };
 
 /**
  * Request sẽ được gửi, chưa chạy script.

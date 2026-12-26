@@ -175,7 +175,7 @@ impl Ready {
                 let rows = tokio::task::spawn_blocking(move || data::rows(&root, &path));
                 rows.await??.into()
             }
-            (Some(from), "") => dataset::run_rows(ctx, from, environment.clone()).await?,
+            (Some(from), "") => dataset::run_rows(ctx, from, None, environment.clone()).await?,
             (Some(_), _) => {
                 return Err(ApiError::refused(
                     "chỉ lấy dữ liệu cho các vòng từ một nơi: file hoặc dataset",

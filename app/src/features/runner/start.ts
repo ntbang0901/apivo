@@ -44,7 +44,7 @@ async function begin(tab: string, { targets, config, only, ...rest }: Start): Pr
   const isSaved = await saveFirst(
     outermost(targets),
     t('Chạy collection dùng nội dung đã lưu trong file.'),
-    [...above, ...(environment ? [environment] : [])],
+    [...above, ...[environment, config.rows?.dataset].flatMap((id) => id || [])],
   );
   if (!isSaved) return;
   const work = attempt(t('Chưa chạy được'), () =>
