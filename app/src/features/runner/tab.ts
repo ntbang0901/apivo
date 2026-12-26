@@ -9,6 +9,8 @@ import { blankConfig } from './config';
 import { closeRun, useRuns } from './runs';
 
 export const TYPE = 'run';
+/** Tab danh sách các lần chạy. */
+export const LIST = 'runs';
 const RESULT = 'result:';
 
 /** Tab chạy nhớ những gì. Cấu hình và kết quả nằm chung một tab. */

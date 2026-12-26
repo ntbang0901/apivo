@@ -160,3 +160,43 @@ test('lần đang chạy thì không mời xóa, dừng rồi mới xóa đượ
   await page.getByRole('menuitem', { name: 'Xóa 1 lần chạy' }).click();
   await expect(run).toHaveCount(0);
 });
+
+/** Thả một file vào giữa cửa sổ, như khi kéo nó từ ngoài vào. */
+const drop = (page: Page, name: string, text: string) =>
+  page.evaluate(
+    ([name, text]) => {
+      const dataTransfer = new DataTransfer();
+      dataTransfer.items.add(new File([text ?? ''], name ?? '', { type: 'application/json' }));
+      const target = document.querySelector('main') ?? document.body;
+      for (const type of ['dragover', 'drop']) {
+        const options = { bubbles: true, cancelable: true, dataTransfer };
+        target.dispatchEvent(new DragEvent(type, options));
+      }
+    },
+    [name, text],
+  );
+
+test('kéo file kết quả vào phần chạy thì mở ra xem, file khác thì vào hộp nhập', async ({
+  openApp,
+  workspace,
+  server,
+}) => {
+  const id = await shop(workspace);
+  await put(workspace, id, 'A', `${server.url}/books`);
+  const page = await openApp();
+  await openSetup(page);
+  await button(page, 'Chạy 1 request').click();
+  await expect(again(page)).toBeVisible();
+  const [run] = await workspace.call('run.list');
+  const path = join(workspace.path, 'ket-qua.json');
+  await workspace.call('run.export', { run: run?.id ?? 0, format: 'json', path });
+
+  await drop(page, 'ket-qua.json', await readFile(path, 'utf8'));
+  await expect.poll(async () => (await workspace.call('run.list')).length).toBe(2);
+  await expect(page.getByRole('tab', { name: 'Chạy Kho' })).toHaveCount(2);
+  await expect(results(page).getByRole('option', { name: 'Đạt, A, 200' })).toBeVisible();
+
+  const schema = 'https://schema.getpostman.com/json/collection/v2.1.0/collection.json';
+  await drop(page, 'cu.json', JSON.stringify({ info: { name: 'Cũ', schema }, item: [] }));
+  await expect(page.getByRole('dialog')).toContainText('Cũ');
+});

@@ -6,6 +6,7 @@ import { isInTree, pickedItems } from '@/state/picked';
 import { openTab, useTabs } from '@/state/tabs';
 import { GLOBALS, nodeOf, outermost, useTree } from '@/state/tree';
 import type { MenuEntry } from '@/ui/Menu';
+import { resultDrop } from './drop';
 import { english } from './english';
 import { importRun } from './files';
 import { RunList } from './history/RunList';
@@ -18,9 +19,7 @@ import { goToBad } from './result/look';
 import { type Loaded, useRuns } from './runs';
 import { Options } from './setup/Options';
 import { canRunAgain, runAgain, runNow, runTab, startRun, stopRun } from './start';
-import { changeTab, openSetup, stateOf, TYPE, tabFor } from './tab';
-
-const LIST = 'runs';
+import { changeTab, LIST, openSetup, stateOf, TYPE, tabFor } from './tab';
 
 /** Tab chạy đang mở và kết quả đang hiện trong đó. */
 function activeRun(): { tab: string; run: Loaded | null } | null {
@@ -116,6 +115,7 @@ export const runner: Feature = {
     },
   ],
   itemMenus: [{ id: 'run', order: 5, entries: runEntries }],
+  fileDrops: [resultDrop],
   commands: [
     {
       id: 'run.open',

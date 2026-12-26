@@ -160,4 +160,7 @@ export const english: Dictionary = {
     'This run is still going. Stop it before deleting.',
   'So với lần {when}, ở môi trường {name}': 'Compared with {when}, in the {name} environment',
   'So với lần {when}, khi không dùng môi trường nào': 'Compared with {when}, with no environment',
+  'Thả file kết quả vào đây để xem lại': 'Drop a results file to open it',
+  'File khác thì được nhập vào workspace như thường.':
+    'Other files are imported into the workspace as usual.',
 };
