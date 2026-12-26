@@ -274,9 +274,14 @@ fn headers(headers: &mut [Field], vault: &mut Vault) {
         let Some(value) = &mut header.value else {
             continue;
         };
-        let Some(name) = secret_header(&header.name) else {
+        // Header tự đặt tên như `token` cũng mang khóa thật.
+        let named = secret_header(&header.name).map(str::to_owned);
+        let Some(name) = named
+            .or_else(|| looks_secret(&header.name, value).then(|| variable_name(&header.name)))
+        else {
             continue;
         };
+        let name = name.as_str();
         // `Bearer abc` thì chỉ `abc` là bí mật, giữ chữ đứng trước để request còn đọc được.
         let split = value
             .split_once(' ')
