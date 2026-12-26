@@ -20,29 +20,42 @@ type Answer = 'mine' | 'theirs' | 'both';
  * `false` khi họ đóng hộp thoại mà chưa chọn.
  */
 export async function settleConflict(id: string): Promise<boolean> {
-  const open = docOf(id);
-  if (!open?.saved) return false;
-  const params = { id, base: open.saved.doc, mine: open.doc };
-  const found = await call('item.reconcile', params);
-  const saved = { doc: found.theirs, revision: found.revision };
+  let found = await readBoth(id);
+  let answer: Answer | undefined = 'mine';
   // Trong lúc đó file có thể đã được sửa lại cho hết đụng nhau.
-  const answer = found.conflicts.length
-    ? await openDialog<Answer>((close) => <Conflict found={found} close={close} />)
-    : 'mine';
-  if (!answer) return false;
+  while (found?.conflicts.length) {
+    const shown: Reconciled = found;
+    answer = await openDialog<Answer>((close) => <Conflict found={shown} close={close} />);
+    if (!answer) return false;
+    // Hộp thoại để mở bao lâu cũng được, nên bản vừa chọn có thể không còn là bản trong file.
+    found = await readBoth(id);
+    if (found?.revision === shown.revision) break;
+    toast(t('File vừa bị sửa thêm lần nữa, bạn xem lại hai bản nhé'));
+    answer = 'mine';
+  }
+  if (!found) return false;
+  const saved = { doc: found.theirs, revision: found.revision };
+  const { doc: mine } = found;
   if (answer === 'mine') {
-    settleDoc(id, found.doc, saved);
+    settleDoc(id, mine, saved);
     return (await saveDoc(id)) === 'saved';
   }
-  if (answer === 'both') await saveBeside(id, found.doc);
+  if (answer === 'both') await saveBeside(id, mine);
   settleDoc(id, found.theirs, saved);
   if (answer === 'theirs') {
     toast(t('Đã lấy bản trong file'), {
       kind: 'ok',
-      action: { label: t('Hoàn tác'), run: () => editDoc(id, found.doc) },
+      action: { label: t('Hoàn tác'), run: () => editDoc(id, mine) },
     });
   }
   return true;
+}
+
+/** Bản đang sửa, bản trong file ngay lúc này, và những chỗ hai bên đụng nhau. */
+async function readBoth(id: string): Promise<Reconciled | null> {
+  const open = docOf(id);
+  if (!open?.saved) return null;
+  return call('item.reconcile', { id, base: open.saved.doc, mine: open.doc });
 }
 
 export function openConflict(id: string): void {

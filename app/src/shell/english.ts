@@ -82,4 +82,6 @@ export const english: Dictionary = {
   'Hiện lại các khung khác': 'Show the other panes',
   'Mục trên các thanh': 'Items on the bars',
   'Thanh dưới': 'Status bar',
+  'File vừa bị sửa thêm lần nữa, bạn xem lại hai bản nhé':
+    'The file was changed again. Take another look at both versions.',
 };

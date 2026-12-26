@@ -1,4 +1,4 @@
-import { readFile, writeFile } from 'node:fs/promises';
+import { readFile, rm, writeFile } from 'node:fs/promises';
 import type { Page } from '@playwright/test';
 import type { RequestDoc } from '../../src/engine/api';
 import { expect, type TestWorkspace, test } from './app';
@@ -118,4 +118,43 @@ test('cùng một request mở ở hai cửa sổ: lưu bên này thì bên kia 
   await first.keyboard.press('Meta+s');
   await expect(address(second)).toHaveText('{{host}}/login/cua-so-1');
   await expect(second.getByRole('button', { name: 'Method: PUT' })).toBeVisible();
+});
+
+test('file đổi tiếp trong lúc đang chọn thì xem lại bản mới, không lấy nhầm bản cũ', async ({
+  openApp,
+  workspace,
+  server,
+}) => {
+  const { login } = await fillSample(workspace, server.url);
+  const page = await openApp();
+  const { rewrite } = await setUp(page, workspace, login);
+  await rewrite(edited);
+  await page.getByRole('button', { name: 'Xem hai bản và chọn' }).click();
+  const theirs = page.getByRole('dialog').getByRole('textbox', { name: 'Bản trong file' });
+  await expect(theirs).toContainText('cua-file');
+  await rewrite((text) => text.replace('/cua-file', '/ban-moi-nhat'));
+  await page.getByRole('button', { name: 'Lấy bản trong file' }).click();
+  await expect(theirs).toContainText('ban-moi-nhat');
+  await page.getByRole('button', { name: 'Lấy bản trong file' }).click();
+  await expect(address(page)).toHaveText('{{host}}/login/ban-moi-nhat');
+});
+
+test('file bị xóa trong lúc đang chọn thì chữ của tôi còn nguyên và lưu lại được', async ({
+  openApp,
+  workspace,
+  server,
+}) => {
+  const { login } = await fillSample(workspace, server.url);
+  const page = await openApp();
+  const { path, rewrite } = await setUp(page, workspace, login);
+  await rewrite(edited);
+  await page.getByRole('button', { name: 'Xem hai bản và chọn' }).click();
+  await expect(page.getByRole('dialog')).toContainText('Hai bên cùng sửa: URL');
+  await rm(path);
+  await expect(page.getByRole('treeitem', { name: /Đăng nhập/ })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Giữ bản của tôi' }).click();
+  await expect(address(page)).toHaveText('{{host}}/login/cua-toi');
+  await page.getByRole('button', { name: 'Giữ thành request chưa lưu' }).click();
+  await expect(page.getByText('Đã giữ lại thành request chưa lưu')).toBeVisible();
+  await expect(address(page)).toHaveText('{{host}}/login/cua-toi');
 });
