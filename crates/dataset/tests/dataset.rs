@@ -719,3 +719,20 @@ fn a_named_parameter_is_answered_with_what_to_write_instead() {
         assert_eq!(trouble.at, Some(27));
     }
 }
+
+#[test]
+fn a_copy_never_writes_through_a_link_already_in_the_folder() {
+    let bench = Bench::new();
+    let root = bench.home.path().join("space");
+    fs::create_dir_all(root.join("datasets/files")).unwrap();
+    let outside = bench.home.path().join("ngoai.csv");
+    std::os::unix::fs::symlink(&outside, root.join("datasets/files/k.csv")).unwrap();
+    let from = bench.home.path().join("k.csv");
+    fs::write(&from, "a\n1\n").unwrap();
+
+    let kept = s1post_dataset::keep_copy(&root, &from, "k.csv").unwrap();
+
+    assert!(!outside.exists());
+    assert_eq!(kept, "datasets/files/k-2.csv");
+    assert_eq!(fs::read_to_string(root.join(kept)).unwrap(), "a\n1\n");
+}

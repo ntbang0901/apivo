@@ -46,7 +46,17 @@ pub fn keep_copy(root: &Path, from: &Path, name: &str) -> io::Result<String> {
         if target.exists() {
             return same(from, target);
         }
-        fs::copy(from, target).map(|_| true)
+        let mut into = match File::options().write(true).create_new(true).open(target) {
+            Ok(into) => into,
+            // Một liên kết trỏ tới chỗ chưa có file: ghi qua nó là ghi ra ngoài workspace.
+            Err(error) if error.kind() == io::ErrorKind::AlreadyExists => return Ok(false),
+            Err(error) => return Err(error),
+        };
+        let copied = File::open(from).and_then(|mut from| io::copy(&mut from, &mut into));
+        if copied.is_err() {
+            let _ = fs::remove_file(target);
+        }
+        copied.map(|_| true)
     })
 }
 
