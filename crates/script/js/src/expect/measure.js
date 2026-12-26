@@ -28,7 +28,7 @@ function addMeasures({ Assertion }, { flag, response }) {
       const actual = measured(this, 'responseSize').size().total;
       this.assert(
         arguments.length === 0 ? actual > 0 : actual === expected,
-        'expected response size to equal #{act} but got #{exp}',
+        'expected response size to equal #{exp} but got #{act}',
         'expected response to not have a valid response size but got #{act}',
         expected,
         actual,

@@ -4,6 +4,8 @@ const PATTERN = /\{\{([^{}]*?)\}\}/g;
 const MAX_PASSES = 19;
 
 let dynamic = () => undefined;
+// Phần đọc và tính biểu thức dùng chung với lúc gửi request, nằm ở phía Rust.
+let expressions = { names: () => undefined, value: () => undefined };
 
 // Object ra JSON, vì "[object Object]" không dùng được vào việc gì.
 function text(value) {
@@ -12,14 +14,31 @@ function text(value) {
   return typeof value === 'object' && shown.includes('[object Object]') ? JSON.stringify(value) : shown;
 }
 
-function replaceText(input, find) {
+function look(name, find) {
+  const own = find(name);
+  return own === undefined && name[0] === '$' ? dynamic(name) : own;
+}
+
+// `{{tên | hàm}}`. `undefined` khi không phải biểu thức hoặc chưa tính được, để chỗ đó giữ nguyên.
+function computed(expression, find, depth) {
+  // Biến chứa biểu thức đọc lại chính nó thì dừng ở đây thay vì tràn ngăn xếp.
+  if (depth >= MAX_PASSES || !expression.includes('|')) return undefined;
+  const names = expressions.names(expression);
+  if (!names) return undefined;
+  const values = names.map((name) => {
+    const value = look(name, find);
+    return value === undefined ? undefined : replaceText(text(value), find, depth + 1);
+  });
+  return expressions.value(expression, values) ?? undefined;
+}
+
+function replaceText(input, find, depth = 0) {
   if (typeof input !== 'string') return input;
   let current = input;
   for (let pass = 0; pass < MAX_PASSES && current.includes('{{'); pass += 1) {
     let changed = false;
     current = current.replace(PATTERN, (whole, name) => {
-      const own = find(name);
-      const value = own === undefined && name[0] === '$' ? dynamic(name) : own;
+      const value = look(name, find) ?? computed(name, find, depth);
       if (value === undefined) return whole;
       changed = true;
       return text(value);
@@ -63,5 +82,8 @@ module.exports = {
   replaceDeep,
   setDynamic(lookup) {
     dynamic = lookup;
+  },
+  setExpressions(native) {
+    expressions = native;
   },
 };

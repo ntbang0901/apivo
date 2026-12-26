@@ -9,7 +9,7 @@ use s1post_core::Variable;
 use serde_json::Value;
 
 use crate::{
-    DynamicVariables, LogLevel, ScriptError, TestResult, TestStatus, assets, decode,
+    DynamicVariables, LogLevel, ScriptError, TestResult, TestStatus, assets, decode, expression,
     session::Session, wire, worker::Shared,
 };
 
@@ -39,6 +39,14 @@ pub(crate) fn shared<'js>(
     set(&native, "dynamic", move |name: Coerced<String>| {
         dynamic(&name.0)
     })?;
+    set(&native, "expressionNames", |text: String| {
+        expression::names(&text)
+    })?;
+    set(
+        &native,
+        "expression",
+        |text: String, values: Vec<Option<String>>| expression::value(&text, values),
+    )?;
     let own = Rc::clone(shared);
     set(&native, "isMemoryFull", move || own.memory.is_exhausted())?;
     let own = Rc::clone(shared);

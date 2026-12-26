@@ -9,6 +9,7 @@ mod control;
 mod decode;
 mod engine;
 mod event_loop;
+mod expression;
 mod host;
 mod memory;
 mod native;
