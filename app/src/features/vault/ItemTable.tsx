@@ -77,7 +77,9 @@ export function ItemTable({ items, uses, order, onOrder, picked, onPick }: Props
               />
             </th>
             {heading('name', t('Tên'))}
-            <th scope="col">{t('Giá trị')}</th>
+            <th scope="col" className={styles.secret}>
+              {t('Giá trị')}
+            </th>
             <th scope="col" className={styles.domains}>
               {t('Chỉ gửi tới')}
             </th>

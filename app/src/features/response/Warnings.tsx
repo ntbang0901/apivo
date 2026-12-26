@@ -1,5 +1,6 @@
 import type { SendReport } from '@/engine/api';
 import { sentence, t } from '@/i18n';
+import { vaultItemOf } from '@/state/vault';
 import { Button } from '@/ui/Button';
 import { LongText } from '@/ui/LongText';
 import { Banner } from '@/ui/Notice';
@@ -16,11 +17,16 @@ export function Warnings({ id, report }: { id: string; report: SendReport }) {
   return (
     <Banner
       kind="warn"
-      actions={missingVariables.slice(0, MOST).map((name) => (
-        <Button key={name} size="sm" onClick={() => void declare(id, name)}>
-          {t('Khai báo {name}', { name })}
-        </Button>
-      ))}
+      actions={missingVariables.slice(0, MOST).map((name) => {
+        const item = vaultItemOf(name);
+        return (
+          <Button key={name} size="sm" onClick={() => void declare(id, name)}>
+            {item === null
+              ? t('Khai báo {name}', { name })
+              : t('Điền “{name}” trong két', { name: item })}
+          </Button>
+        );
+      })}
     >
       {[...new Set(warnings)].map((warning) => (
         <div key={warning}>

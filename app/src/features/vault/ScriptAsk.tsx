@@ -56,8 +56,12 @@ export function ScriptAsk({ about, close }: Props) {
             ? t('{place}, phần trước khi gửi', { place })
             : t('{place}, phần sau khi nhận', { place })}
         </dd>
-        <dt>{t('Đang chạy')}</dt>
-        <dd>{request}</dd>
+        {request !== place && (
+          <>
+            <dt>{t('Đang chạy')}</dt>
+            <dd>{request}</dd>
+          </>
+        )}
         {!single && (
           <>
             <dt>Collection</dt>

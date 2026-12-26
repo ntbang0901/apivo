@@ -50,9 +50,11 @@ export function VaultPage() {
           />
         </Line>
       </Group>
-      <Button icon={Vault} onClick={() => openVault()}>
-        {t('Mở két bí mật')}
-      </Button>
+      <div>
+        <Button icon={Vault} onClick={() => openVault()}>
+          {t('Mở két bí mật')}
+        </Button>
+      </div>
     </>
   );
 }

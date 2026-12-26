@@ -6,6 +6,13 @@
   overflow-wrap: anywhere;
 }
 
+.value {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 6px;
+  align-items: center;
+}
+
 .trouble {
   color: var(--error);
 }

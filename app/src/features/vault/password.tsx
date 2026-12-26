@@ -19,8 +19,18 @@ export async function changePassword(code?: string): Promise<void> {
   const made = await openDialog<string>((close) => (
     <PasswordDialog isFirst={isFirst} code={code} close={close} />
   ));
-  if (!made) return;
-  await showCode(made);
+  if (made) await giveCode(made);
+}
+
+/** Lỡ tay đóng mất mã thì nói ngay, chứ không để tới lúc quên mật khẩu mới biết. */
+async function giveCode(code: string): Promise<void> {
+  if (await showCode(code)) return;
+  toast(t('Bạn chưa cất mã khôi phục'), {
+    kind: 'warn',
+    description: t('Quên mật khẩu mà không có mã thì mọi giá trị trong két mất hẳn.'),
+    action: { label: t('Tạo mã khôi phục mới…'), run: () => void renewCode() },
+    timeout: 20_000,
+  });
 }
 
 interface Props {
@@ -123,7 +133,7 @@ export async function renewCode(): Promise<void> {
       onClose={() => close()}
     />
   ));
-  if (code) await showCode(code);
+  if (code) await giveCode(code);
 }
 
 interface ConfirmProps {

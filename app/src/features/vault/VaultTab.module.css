@@ -16,7 +16,12 @@
 }
 
 .bar {
+  flex-wrap: nowrap;
   border-bottom: 1px solid var(--border);
+}
+
+.bar > * {
+  flex-shrink: 0;
 }
 
 .space {
@@ -34,10 +39,22 @@
   font-size: var(--text-sm);
 }
 
-.state {
-  display: inline-flex;
+.bar .state {
+  display: flex;
+  flex: 0 1 auto;
   gap: 6px;
   align-items: center;
+  min-width: 0;
+}
+
+.state svg {
+  flex: none;
+}
+
+.stateText {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .grants {

@@ -271,4 +271,5 @@ export const english: Dictionary = {
   'Mỗi phép là một lần gọi pm.test trong script Sau khi nhận. Gửi lại để xem kết quả.':
     'Each test is a pm.test call in the Post-response script. Send again to see the result.',
   'Cho phép {host} rồi gửi lại': 'Allow {host} and send again',
+  'Điền “{name}” trong két': 'Fill in “{name}” in the vault',
 };

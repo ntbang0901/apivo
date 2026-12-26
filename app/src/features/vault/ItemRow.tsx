@@ -43,7 +43,7 @@ export function ItemRow({ item, uses, picked, onPick }: Props) {
       <td>
         <Value item={item} onFill={edit} />
       </td>
-      <td>
+      <td className={styles.domains}>
         {domains.length ? (
           <span className={clsx(styles.cut, 'mono')} title={domains.join('\n')}>
             {domains.join(', ')}
@@ -55,7 +55,7 @@ export function ItemRow({ item, uses, picked, onPick }: Props) {
       <td>
         <Uses name={name} uses={uses} />
       </td>
-      <td className={styles.when}>
+      <td className={clsx(styles.when, styles.usedAt)}>
         {usedAt === null ? (
           <span className={styles.none}>{t('Chưa dùng')}</span>
         ) : (

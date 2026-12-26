@@ -68,15 +68,17 @@ function ExportDialog({
       onClose={() => close()}
       onSubmit={() => close(isSealed ? { password } : {})}
     >
-      <Segmented
-        label={t('Cách ghi file')}
-        value={kind}
-        options={[
-          { value: 'sealed', label: t('Mã hóa bằng mật khẩu') },
-          { value: 'plain', label: t('Không mã hóa') },
-        ]}
-        onChange={setKind}
-      />
+      <div className={styles.row}>
+        <Segmented
+          label={t('Cách ghi file')}
+          value={kind}
+          options={[
+            { value: 'sealed', label: t('Mã hóa bằng mật khẩu') },
+            { value: 'plain', label: t('Không mã hóa') },
+          ]}
+          onChange={setKind}
+        />
+      </div>
       {isSealed ? (
         <>
           <p className={styles.words}>{t('Máy nhận cần s1post và mật khẩu này để mở file.')}</p>

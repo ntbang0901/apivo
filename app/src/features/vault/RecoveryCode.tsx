@@ -12,12 +12,15 @@ import { toast } from '@/ui/toast';
 import { attempt } from '../parts/items';
 import styles from './dialogs.module.css';
 
-/** Mã chỉ có mặt ở đây, đóng hộp này rồi thì app cũng không biết nó là gì. */
-export async function showCode(code: string): Promise<void> {
-  await openDialog<void>((close) => <RecoveryCode code={code} close={close} />);
+/**
+ * Mã chỉ có mặt ở đây, đóng hộp này rồi thì app cũng không biết nó là gì. `false` khi người dùng
+ * đóng mà chưa nói là đã cất.
+ */
+export async function showCode(code: string): Promise<boolean> {
+  return (await openDialog<true>((close) => <RecoveryCode code={code} close={close} />)) ?? false;
 }
 
-function RecoveryCode({ code, close }: { code: string; close: () => void }) {
+function RecoveryCode({ code, close }: { code: string; close: (kept?: true) => void }) {
   const [kept, setKept] = useState(false);
   const save = () =>
     attempt(t('Chưa lưu được'), async () => {
@@ -36,10 +39,15 @@ function RecoveryCode({ code, close }: { code: string; close: () => void }) {
       description={t(
         'Quên mật khẩu thì chỉ còn mã này mở được két. Cất nó ở chỗ khác ngoài máy này. App không giữ lại và không hiện lại lần nữa.',
       )}
-      submitLabel={t('Xong')}
-      submitDisabled={!kept}
-      onClose={close}
-      onSubmit={close}
+      onClose={() => close(kept || undefined)}
+      extra={
+        // Mật khẩu đã đổi rồi, nên ở đây không có gì để hủy.
+        <div className={styles.answers}>
+          <Button variant="primary" disabled={!kept} onClick={() => close(true)}>
+            {t('Xong')}
+          </Button>
+        </div>
+      }
     >
       <output className={styles.code} aria-label={t('Mã khôi phục')}>
         {code}

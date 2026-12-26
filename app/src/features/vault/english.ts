@@ -206,4 +206,7 @@ export const english: Dictionary = {
   'Cho phép {host}': 'Allow {host}',
   'Script chưa gửi được request tới {host}: “{name}” trong két không được phép tới đó.':
     "A script couldn't send a request to {host}: “{name}” in the vault isn't allowed there.",
+  'Bạn chưa cất mã khôi phục': "You haven't stored the recovery code",
+  'Quên mật khẩu mà không có mã thì mọi giá trị trong két mất hẳn.':
+    'If you forget the password without the code, every value in the vault is lost.',
 };

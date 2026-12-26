@@ -376,8 +376,13 @@ impl SendReport {
 /// Engine chỉ báo biến thiếu bằng một lời nhắc, nên phải đọc lại tên từ đó.
 fn missing_variables(warnings: &[String]) -> Vec<String> {
     let names = |warning: &String| {
-        let list = warning.strip_prefix("biến chưa khai báo: ")?;
-        Some(list.split(", ").map(str::to_owned).collect::<Vec<_>>())
+        if let Some(list) = warning.strip_prefix("biến chưa khai báo: ") {
+            return Some(list.split(", ").map(str::to_owned).collect());
+        }
+        // Tên mục trong két có thể có dấu phẩy, nên tách ở đầu của từng chỗ `vault:tên`.
+        let list = warning.strip_prefix("két không có mục dùng được cho: vault:")?;
+        let names = list.split(", vault:").map(|name| format!("vault:{name}"));
+        Some(names.collect::<Vec<_>>())
     };
     warnings.iter().filter_map(names).flatten().collect()
 }

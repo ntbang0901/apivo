@@ -2,6 +2,7 @@ import {
   KeyRound,
   Lock,
   LockOpen,
+  type LucideIcon,
   RotateCcw,
   Settings,
   ShieldOff,
@@ -49,34 +50,37 @@ export function LockBar() {
 
 function State({ password, locked }: { password: boolean; locked: boolean }) {
   const { lockAfterMin } = useSettings((settings) => settings.vault);
-  if (!password) {
-    return <span className={styles.state}>{t('Chưa đặt mật khẩu, két tự mở cùng app')}</span>;
-  }
+  if (!password) return <StateText text={t('Chưa đặt mật khẩu, két tự mở cùng app')} />;
   if (locked) {
     return (
       <>
-        <span className={styles.state}>
-          <Lock size={13} aria-hidden />
-          {t('Két đang khóa')}
-        </span>
+        <StateText icon={Lock} text={t('Két đang khóa')} />
         <Button size="sm" variant="primary" icon={LockOpen} onClick={() => void askToUnlock()}>
           {t('Mở khóa')}
         </Button>
       </>
     );
   }
+  const text =
+    lockAfterMin > 0
+      ? t('Đang mở, tự khóa sau {count} phút không dùng', { count: lockAfterMin })
+      : t('Đang mở§két');
   return (
     <>
-      <span className={styles.state}>
-        <LockOpen size={13} aria-hidden />
-        {lockAfterMin > 0
-          ? t('Đang mở, tự khóa sau {count} phút không dùng', { count: lockAfterMin })
-          : t('Đang mở§két')}
-      </span>
+      <StateText icon={LockOpen} text={text} />
       <Button size="sm" icon={Lock} onClick={() => void lockVault()}>
         {t('Khóa ngay')}
       </Button>
     </>
+  );
+}
+
+function StateText({ icon: Icon, text }: { icon?: LucideIcon; text: string }) {
+  return (
+    <span className={styles.state} title={text}>
+      {Icon && <Icon size={13} aria-hidden />}
+      <span className={styles.stateText}>{text}</span>
+    </span>
   );
 }
 

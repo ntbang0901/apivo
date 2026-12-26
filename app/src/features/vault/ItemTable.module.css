@@ -3,11 +3,12 @@
   min-height: 0;
   padding: 0 12px 16px;
   overflow: auto;
+  container-type: inline-size;
 }
 
 .table {
   width: 100%;
-  min-width: 780px;
+  min-width: 488px;
   border-collapse: collapse;
   table-layout: fixed;
 }
@@ -55,12 +56,16 @@
   width: 22%;
 }
 
+.secret {
+  width: auto;
+}
+
 .domains {
   width: 19%;
 }
 
 .used {
-  width: 92px;
+  width: 112px;
 }
 
 .usedAt {
@@ -77,6 +82,11 @@
 
 .tick {
   text-align: center;
+}
+
+.tick > *,
+.pick > * {
+  vertical-align: middle;
 }
 
 .sort {
@@ -97,7 +107,7 @@
   color: var(--text);
 }
 
-td .name {
+.table td .name {
   display: block;
   width: 100%;
   overflow: hidden;
@@ -110,7 +120,7 @@ td .name {
   white-space: nowrap;
 }
 
-td .name:hover {
+.table td .name:hover {
   color: var(--accent);
 }
 
@@ -140,6 +150,7 @@ td .name:hover {
 .when,
 .uses {
   font-size: var(--text-sm);
+  white-space: nowrap;
 }
 
 .value {
@@ -182,4 +193,28 @@ td .name:hover {
 .actions {
   display: flex;
   justify-content: flex-end;
+}
+
+/* Chỗ hẹp thì nhường cho giá trị và các nút. Danh sách máy vẫn xem được khi mở mục ra. */
+@container (width < 780px) {
+  .domains,
+  .usedAt {
+    display: none;
+  }
+
+  .name {
+    width: auto;
+  }
+
+  .secret {
+    width: 146px;
+  }
+
+  .used {
+    width: 92px;
+  }
+
+  .buttons {
+    width: 64px;
+  }
 }
