@@ -664,3 +664,43 @@ fn a_number_and_a_text_that_look_the_same_match_whatever_the_column_holds() {
         .collect();
     assert_eq!(kinds, ["integer", "text", "number", "text"]);
 }
+
+#[test]
+fn a_file_with_more_columns_than_a_table_can_hold_is_refused_in_plain_words() {
+    let mut bench = Bench::new();
+    let line = |count: usize| vec!["a"; count].join(",");
+    let path = bench.add("rong", "r.csv", &format!("{0}\n{0}\n", line(2000)));
+    let said = bench.run("SELECT 1 FROM rong", &[]).unwrap_err().message;
+    assert!(said.contains("1.999 cột"), "{said}");
+    let seen = look(&path, &ReadOptions::default(), &AtomicBool::new(false));
+    assert_eq!(seen.unwrap_err().message, said);
+
+    bench.add("vua", "v.csv", &format!("{0}\n{0}\n", line(1999)));
+    assert_eq!(bench.rows("SELECT * FROM vua")[0].len(), 1999);
+    let keys: Vec<String> = (0..2500).map(|at| format!("\"k{at}\":{at}")).collect();
+    bench.add("json", "j.json", &format!("[{{{}}}]", keys.join(",")));
+    assert_eq!(bench.rows("SELECT * FROM json")[0].len(), 1999);
+}
+
+#[test]
+fn a_key_with_a_dot_and_a_nested_key_keep_their_own_columns() {
+    let mut bench = Bench::new();
+    bench.add("a", "a.json", r#"[{"a":{"b":1},"a.b":2}]"#);
+    assert_eq!(bench.rows("SELECT * FROM a"), [["1", "2"]]);
+}
+
+#[test]
+fn a_column_left_of_the_first_heading_is_not_lost() {
+    let mut bench = Bench::new();
+    fs::write(
+        bench.home.path().join("s.xlsx"),
+        include_bytes!("data/unnamed.xlsx"),
+    )
+    .unwrap();
+    bench.source("s", "s.xlsx", ReadOptions::default());
+    assert_eq!(
+        bench.rows("SELECT * FROM s"),
+        [["0", "An", "9"], ["1", "Bình", "7"]]
+    );
+    assert_eq!(bench.rows("SELECT \"cột_1\" FROM s")[1], ["1"]);
+}

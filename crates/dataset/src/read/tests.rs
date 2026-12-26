@@ -135,8 +135,8 @@ fn a_very_wide_object_keeps_the_extra_keys_together() {
     let keys: Vec<String> = (0..2500).map(|at| format!("\"k{at}\":{at}")).collect();
     let text = format!("[{{{}}}]", keys.join(","));
     let look = looked("a.json", text.as_bytes(), &ReadOptions::default()).unwrap();
-    assert_eq!(look.columns.len(), 2000);
-    assert!(look.rows[0][1999].to_text().contains("\"k2499\":2499"));
+    assert_eq!(look.columns.len(), 1999);
+    assert!(look.rows[0][1998].to_text().contains("\"k2499\":2499"));
 }
 
 #[test]

@@ -7,7 +7,7 @@ use encoding_rs::{Encoding, UTF_8, WINDOWS_1258};
 use icu_normalizer::ComposingNormalizerBorrowed;
 use s1post_store::{CsvOptions, ReadOptions};
 
-use super::{Names, Summary, Watch, extension, failed, open};
+use super::{Names, Summary, Watch, extension, failed, open, room};
 use crate::{Cell, Column, Sink, Trouble};
 
 const CHUNK: usize = 1 << 16;
@@ -121,6 +121,7 @@ impl Rows<'_> {
     }
 
     fn add(&mut self, name: &str) -> Result<(), Trouble> {
+        room(self.width)?;
         let name = self.names.take(name, self.width);
         self.width += 1;
         self.sink.column(Column {

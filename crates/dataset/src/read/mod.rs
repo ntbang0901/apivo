@@ -139,6 +139,19 @@ impl Names {
     }
 }
 
+/// SQLite cho 2000 cột một bảng, trừ một cột để đánh số dòng của kết quả.
+const MOST_COLUMNS: usize = 1999;
+
+/// Cột thứ `at` còn chỗ không.
+fn room(at: usize) -> Result<(), Trouble> {
+    if at < MOST_COLUMNS {
+        return Ok(());
+    }
+    Err(Trouble::file(
+        "file có hơn 1.999 cột, một bảng không giữ hết được. Hãy bớt cột rồi thử lại",
+    ))
+}
+
 /// Phần đầu của file và cách đọc đoán được, để người dùng xem và sửa trước khi thêm.
 #[derive(Clone, Debug, Serialize, TS)]
 #[serde(rename_all = "camelCase")]

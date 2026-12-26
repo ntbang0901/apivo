@@ -16,9 +16,11 @@ use serde_json::{Map, Value};
 use super::{Names, Summary, Watch, extension, failed, open};
 use crate::{Cell, Column, Sink, Trouble};
 
-/// SQLite cho tối đa 2000 cột một bảng.
-const MOST_COLUMNS: usize = 1999;
+/// Chừa một cột cho những khóa còn lại.
+const MOST_COLUMNS: usize = super::MOST_COLUMNS - 1;
 const OVERFLOW: &str = "khóa_khác";
+/// Ngăn các khóa lồng nhau, để `{"a": {"b": 1}}` khác với `{"a.b": 1}`. Tên cột vẫn hiện dấu chấm.
+const INTO: char = '\0';
 const WHOLE_FILE: u64 = 200 * 1024 * 1024;
 
 pub(super) fn read(
@@ -130,7 +132,7 @@ impl Rows<'_, '_> {
             let name = if prefix.is_empty() {
                 key
             } else {
-                format!("{prefix}.{key}")
+                format!("{prefix}{INTO}{key}")
             };
             match value {
                 Value::Object(inner) if !inner.is_empty() => {
@@ -152,7 +154,7 @@ impl Rows<'_, '_> {
         let at = match self.columns.get(&name) {
             Some(at) => *at,
             None if self.columns.len() >= MOST_COLUMNS => {
-                overflow.insert(name, value);
+                overflow.insert(name.replace(INTO, "."), value);
                 return Ok(());
             }
             None => {
@@ -178,7 +180,7 @@ impl Rows<'_, '_> {
 
     fn add(&mut self, key: &str, kind: &str) -> Result<usize, Trouble> {
         let at = self.columns.len();
-        let name = self.names.take(key, at);
+        let name = self.names.take(&key.replace(INTO, "."), at);
         self.columns.insert(key.to_owned(), at);
         self.sink.column(Column {
             name,

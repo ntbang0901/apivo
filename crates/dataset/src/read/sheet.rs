@@ -5,7 +5,7 @@ use std::{fs::File, io::BufReader, io::Read as _, path::Path};
 use calamine::{Data, ExcelDateTime, Reader, Sheets, open_workbook_auto};
 use s1post_store::ReadOptions;
 
-use super::{Names, Summary, Watch, extension, failed, open};
+use super::{Names, Summary, Watch, extension, failed, open, room};
 use crate::{Cell, Column, Sink, Trouble};
 
 const WHOLE_FILE: u64 = 200 * 1024 * 1024;
@@ -47,6 +47,7 @@ pub(super) fn read(
         watch,
         skip: options.skip.unwrap_or_default(),
         names: Names::default(),
+        heading: None,
         header: None,
         at: 0,
         current: vec![],
@@ -98,6 +99,7 @@ pub(super) fn read(
         }
     }
     rows.end()?;
+    rows.title(u32::MAX)?;
     Ok(Summary {
         used: ReadOptions {
             sheet: Some(name),
@@ -114,7 +116,9 @@ struct Rows<'a, 'w> {
     watch: &'a mut Watch<'w>,
     skip: u32,
     names: Names,
-    /// Cột đầu và số cột của dòng tên cột.
+    /// Dòng tên cột, chờ dòng dữ liệu đầu tiên mới biết bảng bắt đầu từ cột nào.
+    heading: Option<Vec<(u32, Cell)>>,
+    /// Cột đầu và số cột của bảng.
     header: Option<(u32, usize)>,
     at: u32,
     current: Vec<(u32, Cell)>,
@@ -142,16 +146,12 @@ impl Rows<'_, '_> {
         if cells.is_empty() || self.full {
             return Ok(());
         }
-        let Some((left, width)) = self.header else {
-            let left = cells.first().map_or(0, |(column, _)| *column);
-            let right = cells.last().map_or(0, |(column, _)| *column);
-            let mut texts = vec![String::new(); (right - left) as usize + 1];
-            for (column, value) in cells {
-                texts[(column - left) as usize] = value.to_text();
-            }
-            self.header = Some((left, 0));
-            return self.widen(texts.len(), &texts);
-        };
+        if self.header.is_none() && self.heading.is_none() {
+            self.heading = Some(cells);
+            return Ok(());
+        }
+        self.title(cells.first().map_or(u32::MAX, |(column, _)| *column))?;
+        let (left, width) = self.header.unwrap_or_default();
         let mut row = vec![Cell::Null; width];
         for (column, value) in cells {
             let Some(at) = column.checked_sub(left).map(|at| at as usize) else {
@@ -167,11 +167,28 @@ impl Rows<'_, '_> {
         Ok(())
     }
 
+    /// Đặt tên cột. Cột đứng trước tên đầu tiên mà có dữ liệu, như cột số thứ tự không tên của
+    /// pandas, thì vẫn là một cột.
+    fn title(&mut self, first: u32) -> Result<(), Trouble> {
+        let Some(cells) = self.heading.take() else {
+            return Ok(());
+        };
+        let left = cells.first().map_or(0, |(column, _)| first.min(*column));
+        let right = cells.last().map_or(left, |(column, _)| *column);
+        let mut texts = vec![String::new(); (right - left) as usize + 1];
+        for (column, value) in cells {
+            texts[(column - left) as usize] = value.to_text();
+        }
+        self.header = Some((left, 0));
+        self.widen(texts.len(), &texts)
+    }
+
     fn widen(&mut self, width: usize, texts: &[String]) -> Result<(), Trouble> {
         let Some((left, known)) = self.header else {
             return Ok(());
         };
         for at in known..width {
+            room(at)?;
             let name = self
                 .names
                 .take(texts.get(at).map_or("", String::as_str), at);
