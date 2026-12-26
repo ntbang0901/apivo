@@ -45,6 +45,9 @@ const TITLES = {
   'history.saveResponses': () => t('Giữ cả body của response'),
   'history.maxResponseMb': () => t('Body lớn nhất được giữ'),
   'history.keep': () => t('Số lần gửi được giữ'),
+  'vault.lockAfterMin': () => t('Tự khóa két khi không dùng'),
+  'vault.lockOnSleep': () => t('Khóa két khi máy ngủ'),
+  'vault.scripts': () => t('Khi script dùng két'),
   trashDays: () => t('Giữ thứ đã xóa trong thùng rác'),
   shortcuts: () => t('Bộ phím'),
   shortcutsOn: () => t('Dùng phím tắt'),
@@ -104,6 +107,7 @@ const NAMES: Partial<Record<string, Record<string, () => string>>> = {
     columns: () => t('Bên phải'),
     auto: () => t('Tùy bề ngang'),
   },
+  'vault.scripts': { ask: () => t('Hỏi trước'), never: () => t('Luôn từ chối') },
   'proxy.mode': {
     system: () => t('Theo hệ thống'),
     custom: () => t('Tự đặt'),

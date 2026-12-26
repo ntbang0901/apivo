@@ -1,10 +1,12 @@
-import type { FailureKind, SendReport, SendSettings } from '@/engine/api';
+import type { BarredView, FailureKind, SendReport, SendSettings } from '@/engine/api';
 import { t } from '@/i18n';
 import { docOf, editDoc } from '@/state/docs';
 import { writeNow } from '@/state/later';
 import { showSection } from '@/state/sections';
 import { changeSettings } from '@/state/settings';
 import { openSettings } from '@/state/settingsPage';
+import { openVault } from '@/state/vaultPage';
+import { allowHost } from '../parts/allowHost';
 import { send } from '../request/UrlBar';
 import type { Step } from './advice';
 
@@ -45,6 +47,7 @@ export function fixesFor(id: string, { error }: SendReport): Step[] {
     header: [show(t('Mở Headers'), 'headers')],
     outsideFile: [allowOutside(id)],
     file: [show(t('Mở Body'), 'body')],
+    vaultHost: error.barred ? [allowAndSend(id, error.barred), inVault(error.barred.name)] : [],
   };
   return fixes[error.kind] ?? [];
 }
@@ -60,6 +63,18 @@ function plainHttp(id: string): Step[] {
   };
   return [{ label: t('Đổi sang http:// rồi gửi lại'), run }];
 }
+
+function allowAndSend(id: string, barred: BarredView): Step {
+  const run = async () => {
+    if (await allowHost(barred)) await send(id);
+  };
+  return { label: t('Cho phép {host} rồi gửi lại', { host: barred.host }), run: () => void run() };
+}
+
+const inVault = (name: string): Step => ({
+  label: t('Mở trong két'),
+  run: () => openVault(name),
+});
 
 function allowOutside(id: string): Step {
   const run = async () => {

@@ -50,6 +50,17 @@
   min-width: 0;
 }
 
+.withPick {
+  display: flex;
+  gap: 4px;
+  align-items: flex-start;
+}
+
+.withPick > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+
 .flag {
   padding-left: 162px;
 }

@@ -53,6 +53,39 @@
   text-decoration: underline;
 }
 
+.link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 26px;
+  padding: 0 2px 0 8px;
+  font-size: var(--text-sm);
+}
+
+.linkName {
+  min-width: 0;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.linkName:hover {
+  text-decoration: underline;
+}
+
+.link > button:last-child {
+  margin-left: auto;
+}
+
+.trouble {
+  flex: none;
+  color: var(--error);
+}
+
 .secret {
   display: flex;
   align-items: center;

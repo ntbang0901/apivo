@@ -47,6 +47,7 @@ import { indentOf } from './indent';
 import { type CodeLanguage, loadLanguage, readyLanguage } from './languages';
 import { phrases } from './phrases';
 import { useReveal } from './place';
+import { selectionTooltip } from './selectionTooltip';
 import { editorTheme } from './theme';
 import { variableCompletion, variableMarks } from './variables';
 
@@ -169,6 +170,7 @@ export function CodeEditor(props: Props) {
     view.current?.dispatch({
       effects: variableSupport.reconfigure([
         variables ? variableMarks(variables) : [],
+        variables && latest.current.onChange ? selectionTooltip() : [],
         autocompletion(override.length ? { override, icons: false } : { icons: false }),
       ]),
     });

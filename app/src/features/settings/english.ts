@@ -218,4 +218,18 @@ export const english: Dictionary = {
     'Older items are deleted for good when you open a workspace. 0 keeps them forever.',
   ngày: 'days',
   'Xem và lấy lại những thứ đã xóa': 'See and restore what you deleted',
+  'Tự khóa két khi không dùng': 'Lock the vault when idle',
+  'Khóa két khi máy ngủ': 'Lock the vault when the computer sleeps',
+  'Khi script dùng két': 'When a script uses the vault',
+  'Hỏi trước': 'Ask first',
+  'Luôn từ chối': 'Always deny',
+  'Khóa két': 'Locking the vault',
+  'Chỉ có tác dụng khi két có mật khẩu. Để 0 là không tự khóa.':
+    'Only applies when the vault has a password. 0 means never lock.',
+  'Mở máy ra thì phải gõ mật khẩu của két lại.':
+    "You'll need to type the vault password again after waking the computer.",
+  'Hỏi trước thì bạn chọn cho phép một lần, luôn cho phép với một collection, hoặc từ chối.':
+    'When asked, you can allow once, always allow a collection, or deny.',
+  phút: 'min',
+  Script: 'Scripts',
 };

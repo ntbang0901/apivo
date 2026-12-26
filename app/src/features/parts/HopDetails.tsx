@@ -1,5 +1,5 @@
 import { Copy, Eye, EyeOff } from 'lucide-react';
-import { useState } from 'react';
+import { use, useState } from 'react';
 import type { BodyPreview, HopView } from '@/engine/api';
 import { t } from '@/i18n';
 import { formatBytes, formatMs } from '@/i18n/units';
@@ -9,7 +9,7 @@ import { MethodLabel, StatusBadge } from '@/ui/Labels';
 import { Segmented } from '@/ui/Toggle';
 import { Connection } from './Connection';
 import styles from './HopDetails.module.css';
-import { Masked } from './Masked';
+import { Masked, ShowSecrets } from './Masked';
 import { Pairs } from './Pairs';
 import { hasSecret, rawRequest, rawResponse } from './raw';
 import { Timeline } from './Timeline';
@@ -23,7 +23,7 @@ interface Props {
 /** Một lượt đi về, bấm vào thì mở chi tiết. */
 export function HopRow({ hop, open, withReceivedBody }: Props & { open: boolean }) {
   const { method, response, timings } = hop;
-  const url = hop.maskedUrl ?? hop.url;
+  const url = use(ShowSecrets) ? hop.url : (hop.maskedUrl ?? hop.url);
   return (
     <details open={open} className={styles.hop}>
       <summary className={styles.title}>
@@ -110,7 +110,9 @@ function Body({ title, body }: { title: string; body: BodyPreview }) {
 
 /** Đúng những dòng đã đi trên đường truyền. Chép ra thì cũng chỉ có những gì đang hiện. */
 function Raw({ hop }: { hop: HopView }) {
-  const [open, setOpen] = useState(false);
+  const isUnmasked = use(ShowSecrets);
+  const [isOpen, setOpen] = useState(false);
+  const open = isUnmasked || isOpen;
   const { version, response } = hop;
   const isPacked = response?.headers.some(({ name }) => /^content-encoding$/i.test(name));
   const messages = [
@@ -130,7 +132,7 @@ function Raw({ hop }: { hop: HopView }) {
             <h3 className={styles.heading}>
               {title}
               <span className={styles.tools}>
-                {index === 0 && hasSecret(hop) && (
+                {index === 0 && !isUnmasked && hasSecret(hop) && (
                   <IconButton
                     label={open ? t('Che giá trị') : t('Hiện giá trị')}
                     icon={open ? EyeOff : Eye}

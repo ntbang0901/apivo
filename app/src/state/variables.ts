@@ -2,9 +2,11 @@ import { useEffect } from 'react';
 import { create } from 'zustand';
 import type { VisibleVariable } from '@/engine/api';
 import { call, currentWorkspace } from '@/engine/client';
+import { t } from '@/i18n';
 import { onEngine } from './events';
 import { recall, remember, useMemory } from './memory';
 import { nameOf, nodeOf, pathTo, useTree } from './tree';
+import { VAULT } from './vault';
 
 const KEY = 'environment';
 const NONE: VisibleVariable[] = [];
@@ -33,6 +35,7 @@ const useCache = create<{ lists: Record<string, VisibleVariable[]>; version: num
 
 const refresh = () => useCache.setState(({ version }) => ({ version: version + 1 }));
 onEngine('valuesChanged', refresh);
+onEngine('vaultChanged', refresh);
 onEngine('itemsChanged', refresh);
 onEngine('resync', refresh);
 
@@ -61,7 +64,7 @@ export function useVariables(place: string | null, chosen?: string | null): Visi
 
 /** Tên nơi giữ biến, để hiện cho người dùng. */
 export const originOf = ({ scope, scopeName }: VisibleVariable): string =>
-  nameOf({ id: scope, name: scopeName });
+  scope === VAULT ? t('Két') : nameOf({ id: scope, name: scopeName });
 
 /** Biến sẽ thật sự được dùng khi viết `{{name}}`. */
 export function findVariable(list: VisibleVariable[], name: string): VisibleVariable | undefined {

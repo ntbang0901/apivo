@@ -1,7 +1,10 @@
 import { Eye, EyeOff } from 'lucide-react';
-import { type ReactNode, useState } from 'react';
+import { createContext, type ReactNode, use, useState } from 'react';
 import { t } from '@/i18n';
 import { IconButton } from '@/ui/Button';
+
+/** Người dùng đã tắt che cho cả khung này. */
+export const ShowSecrets = createContext(false);
 
 interface Props<T> {
   value: T;
@@ -13,7 +16,7 @@ interface Props<T> {
 /** Hiện bản đã che, kèm nút xem bản thật, phòng khi đang chia sẻ màn hình. */
 export function Masked<T>({ value, masked, children }: Props<T>) {
   const [open, setOpen] = useState(false);
-  if (masked === null) return children(value);
+  if (use(ShowSecrets) || masked === null) return children(value);
   return (
     <>
       {children(open ? value : masked)}{' '}

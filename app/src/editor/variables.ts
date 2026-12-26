@@ -12,6 +12,8 @@ import {
 import type { VisibleVariable } from '@/engine/api';
 import { t } from '@/i18n';
 import { findVariable, originOf } from '@/state/variables';
+import { askForVaultItem, useVault, vaultItemOf, vaultTrouble } from '@/state/vault';
+import { openVault } from '@/state/vaultPage';
 import type { DynamicVariable } from './dynamic';
 import { endOfPlace, shownValue, typingName, variableState } from './template';
 import styles from './variables.module.css';
@@ -58,10 +60,29 @@ function card(name: string, variables: VisibleVariable[]): HTMLElement {
   const title = dom.appendChild(document.createElement('strong'));
   title.textContent = name;
   const detail = dom.appendChild(document.createElement('div'));
-  if (variable) detail.textContent = `${shownValue(variable)} · ${originOf(variable)}`;
+  const inVault = vaultItemOf(name);
+  const trouble = inVault === null ? null : vaultTrouble(inVault, useVault.getState().items ?? []);
+  if (inVault !== null && trouble) {
+    detail.textContent = trouble;
+    dom.append(fixButton(inVault));
+  } else if (variable) detail.textContent = `${shownValue(variable)} · ${originOf(variable)}`;
   else if (name.startsWith('$')) detail.textContent = t('Giá trị mới ở mỗi lần gửi');
   else detail.textContent = t('Chưa có biến này');
   return dom;
+}
+
+/** Thêm mục còn thiếu, hoặc tới chỗ sửa mục chưa dùng được. */
+function fixButton(name: string): HTMLButtonElement {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = styles.fix ?? '';
+  const isMissing = !useVault.getState().items?.some((item) => item.name === name);
+  button.textContent = isMissing ? t('Thêm vào két') : t('Mở trong két');
+  button.onclick = () => {
+    if (isMissing) void askForVaultItem({ name });
+    else openVault(name);
+  };
+  return button;
 }
 
 /** Gợi ý tên biến sau khi gõ `{{`. */

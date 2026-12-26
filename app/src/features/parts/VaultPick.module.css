@@ -1,0 +1,11 @@
+.value,
+.trouble {
+  margin: 0;
+  color: var(--text-3);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+.trouble {
+  color: var(--error);
+}

@@ -1,3 +1,4 @@
+import clsx from 'clsx';
 import { Eye } from 'lucide-react';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import type { JsonValue, VisibleVariable } from '@/engine/api';
@@ -5,12 +6,14 @@ import { call } from '@/engine/client';
 import { t } from '@/i18n';
 import { GLOBALS, nameOf, nodeOf } from '@/state/tree';
 import { activeEnvironment, findVariable, originOf } from '@/state/variables';
+import { useVaultItems, vaultItemOf, vaultTrouble } from '@/state/vault';
 import { Button, IconButton } from '@/ui/Button';
 import { Floating } from '@/ui/Floating';
 import { toastError } from '@/ui/toast';
 import { useDynamicVariables } from './dynamic';
 import { shownValue } from './template';
 import styles from './VariableCard.module.css';
+import { VaultForm } from './VaultForm';
 
 interface Props {
   name: string;
@@ -29,6 +32,11 @@ export function VariableCard({ name, place, variables, editNow = false, onClose 
   const box = useRef<HTMLDivElement>(null);
   const dynamic = useDynamicVariables().find((one) => one.name === name);
   const variable = findVariable(variables, name);
+  const items = useVaultItems();
+  /** Biến của môi trường cũng có thể lấy giá trị từ két. */
+  const inVault = vaultItemOf(name) ?? variable?.fromVault ?? null;
+  const item = items.find((one) => one.name === inVault);
+  const trouble = inVault === null ? null : vaultTrouble(inVault, items);
   useLeave([place, box], onClose);
   return (
     <Floating
@@ -44,11 +52,25 @@ export function VariableCard({ name, place, variables, editNow = false, onClose 
       <div ref={box} className={styles.content}>
         <div className={styles.head}>
           <strong className="mono selectable">{name}</strong>
-          <span className={styles.origin}>
-            {variable ? originOf(variable) : dynamic ? t('Biến có sẵn') : t('Chưa có biến này')}
+          <span className={clsx(styles.origin, trouble && styles.trouble)}>
+            {trouble ??
+              (variable ? originOf(variable) : dynamic ? t('Biến có sẵn') : t('Chưa có biến này'))}
           </span>
         </div>
-        {dynamic ? (
+        {variable?.fromVault && (
+          <p className={styles.about}>
+            {t('Lấy từ mục “{name}” trong két', { name: variable.fromVault })}
+          </p>
+        )}
+        {inVault !== null ? (
+          <VaultForm
+            key={`${inVault} ${item?.id}`}
+            name={inVault}
+            item={item}
+            editNow={editNow}
+            onDone={onClose}
+          />
+        ) : dynamic ? (
           <p className={styles.about}>{dynamic.about}</p>
         ) : (
           <ValueForm

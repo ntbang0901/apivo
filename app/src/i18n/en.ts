@@ -402,4 +402,18 @@ export const en: Dictionary = {
   'Chuyển sang workspace “{name}”?': 'Switch to workspace “{name}”?',
   'Ở đây còn thay đổi chưa lưu hoặc request đang gửi. Chữ chưa lưu được giữ lại, mở lại workspace này là thấy.':
     'There are unsaved changes or running requests here. Unsaved text is kept and will be back when you reopen this workspace.',
+  'Chưa có trong két': 'Not in the vault',
+  'Đang tắt trong két': 'Turned off in the vault',
+  'Chưa có giá trị trong két': 'No value in the vault',
+  Két: 'Vault',
+  'Két bí mật': 'Vault',
+  'Mở két bí mật': 'Open the vault',
+  'Mở trong két': 'Open in the vault',
+  'Thêm vào két': 'Add to the vault',
+  'Thêm vào két…': 'Add to the vault…',
+  'Két đang trống': 'The vault is empty',
+  'Giá trị trong két': 'Value in the vault',
+  'Bật lại': 'Turn on again',
+  'Lấy từ mục “{name}” trong két': 'Taken from “{name}” in the vault',
+  'Với chữ đang chọn': 'Selected text',
 };

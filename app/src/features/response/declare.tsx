@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { t } from '@/i18n';
 import { docOf, keepValue } from '@/state/docs';
 import { nodeOf } from '@/state/tree';
+import { askForVaultItem, readVault, useVault, vaultItemOf } from '@/state/vault';
+import { openVault } from '@/state/vaultPage';
 import { Dialog } from '@/ui/Dialog';
 import { openDialog } from '@/ui/dialogs';
 import { TextField } from '@/ui/TextField';
@@ -13,6 +15,8 @@ import { send } from '../request/UrlBar';
 
 /** Hỏi giá trị của một biến còn thiếu, cất nó, rồi mời gửi lại. */
 export async function declare(id: string, name: string): Promise<void> {
+  const inVault = vaultItemOf(name);
+  if (inVault !== null) return fillVault(id, inVault);
   const scope = nearestScope(nodeOf(id) ? id : (docOf(id)?.parent ?? null));
   const given = await openDialog<Given>((close) => (
     <DeclareDialog name={name} place={scopeName(scope)} close={close} />
@@ -24,6 +28,17 @@ export async function declare(id: string, name: string): Promise<void> {
   });
   if (!done) return;
   toast(t('Đã khai báo {{{name}}}', { name }), {
+    kind: 'ok',
+    action: { label: t('Gửi lại'), run: () => void send(id) },
+  });
+}
+
+/** Mục đã có mà còn trống hay đang tắt thì sửa ngay trong két. */
+async function fillVault(id: string, name: string): Promise<void> {
+  await readVault();
+  if (useVault.getState().items?.some((item) => item.name === name)) return openVault(name);
+  if (!(await askForVaultItem({ name }))) return;
+  toast(t('Đã khai báo {{{name}}}', { name: `vault:${name}` }), {
     kind: 'ok',
     action: { label: t('Gửi lại'), run: () => void send(id) },
   });

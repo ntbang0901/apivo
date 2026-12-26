@@ -31,4 +31,8 @@ export const english: Dictionary = {
   'Đã lưu console': 'Console saved',
   '{count} lần': '{count}×',
   'Lặp lại {count} lần, lần cuối lúc {time}': 'Repeated {count} times, last at {time}',
+  'Hiện giá trị bí mật': 'Show secret values',
+  'Che lại': 'Hide them',
+  'Console đang hiện giá trị bí mật. Giá trị lấy từ két thì chỉ hiện ở những lần gửi sau khi bật. Mở lại app là che như cũ.':
+    'The console is showing secret values. Values from the vault only show for sends made after this was turned on. They are hidden again when the app restarts.',
 };

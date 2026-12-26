@@ -14,6 +14,7 @@ import { useDynamicVariables } from './dynamic';
 import { type Flaw, hiddenFlaw } from './flaws';
 import { useRevealText } from './place';
 import { replaceText } from './replaceText';
+import { SelectionBar, useSelected } from './SelectionBar';
 import { type Offer, SuggestionRow, Suggestions } from './Suggestions';
 import { type Suggestion, suggestionsAt } from './suggest';
 import { splitTemplate, typingName, variableState } from './template';
@@ -106,6 +107,7 @@ export function VariableField({
   const list = useId();
   useImperativeHandle(ref, () => input.current as HTMLTextAreaElement, []);
   useRevealText(place, input);
+  const { selected, look, hide } = useSelected(input, readOnly);
 
   const found = useMemo(
     () => (caret === null ? [] : suggestionsAt(value, caret, { variables, dynamic, suggestions })),
@@ -136,6 +138,12 @@ export function VariableField({
   const keyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if (event.nativeEvent.isComposing) return;
     if (open && navigate(event)) return;
+    if (selected && event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      hide();
+      return;
+    }
     if (event.key === 'Enter' && !(multiline && event.shiftKey)) {
       event.preventDefault();
       close();
@@ -240,7 +248,11 @@ export function VariableField({
           layer.current.scrollTop = currentTarget.scrollTop;
         }}
         onKeyDown={keyDown}
-        onBlur={close}
+        onSelect={look}
+        onBlur={({ relatedTarget }) => {
+          close();
+          if (!field.current?.contains(relatedTarget)) hide();
+        }}
         onMouseMove={hover}
       />
       {open && (
@@ -252,6 +264,13 @@ export function VariableField({
           anchor={() => (isOffering ? field : mark).current?.getBoundingClientRect()}
           onPoint={isOffering ? undefined : setPointed}
           onPick={pick}
+        />
+      )}
+      {selected && !open && (
+        <SelectionBar
+          selected={selected}
+          anchor={() => field.current?.getBoundingClientRect()}
+          onDone={hide}
         />
       )}
       {hovered && (

@@ -1,4 +1,4 @@
-import { ArrowDownToLine, Clock, Copy, Trash2 } from 'lucide-react';
+import { ArrowDownToLine, Clock, Copy, Eye, Trash2 } from 'lucide-react';
 import type { ConsoleEntry } from '@/engine/api';
 import { call } from '@/engine/client';
 import { attempt } from '@/features/parts/items';
@@ -12,6 +12,7 @@ import { toast } from '@/ui/toast';
 import styles from './ConsoleView.module.css';
 import { TIME } from './EntryRow';
 import { type Filter, textOf } from './entries';
+import { showSecrets, useUnmasked } from './masking';
 import { clearConsole } from './state';
 
 interface Props {
@@ -28,6 +29,7 @@ interface Props {
 
 export function ConsoleBar(props: Props) {
   const { filter, onFilter, query, onQuery, timed, onTimed, shown, isEmpty } = props;
+  const unmasked = useUnmasked();
   return (
     <div className={styles.bar}>
       <Segmented
@@ -54,6 +56,13 @@ export function ConsoleBar(props: Props) {
         size="sm"
         active={timed}
         onClick={() => onTimed(!timed)}
+      />
+      <IconButton
+        label={t('Hiện giá trị bí mật')}
+        icon={Eye}
+        size="sm"
+        active={unmasked}
+        onClick={() => void showSecrets(!unmasked)}
       />
       <IconButton
         label={t('Chép các dòng đang hiện')}

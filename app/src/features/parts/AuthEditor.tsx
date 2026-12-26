@@ -1,4 +1,4 @@
-import { ChevronRight, ShieldAlert } from 'lucide-react';
+import { ChevronRight, ShieldAlert, Vault } from 'lucide-react';
 import { useState } from 'react';
 import { CodeEditor } from '@/editor/CodeEditor';
 import { useRevealWithin } from '@/editor/place';
@@ -7,6 +7,7 @@ import type { AuthDoc, JsonValue, VisibleVariable } from '@/engine/api';
 import { t } from '@/i18n';
 import type { Inherited } from '@/state/inherited';
 import { openItem } from '@/state/tabs';
+import { askForVaultItem, vaultPlace } from '@/state/vault';
 import { Button } from '@/ui/Button';
 import { Banner } from '@/ui/Notice';
 import { Select } from '@/ui/Select';
@@ -14,6 +15,7 @@ import { Checkbox } from '@/ui/Toggle';
 import styles from './AuthEditor.module.css';
 import { AUTH_KINDS, type AuthParam, authName, NO_AUTH } from './authKinds';
 import { moveToSecret } from './secrets';
+import { VaultPick, VaultValue } from './VaultPick';
 
 interface Props {
   auth: AuthDoc | null;
@@ -152,6 +154,13 @@ function Param({ param, auth, variables, place, onChange }: ParamProps) {
   }
   const isCode = kind === 'code' || kind === 'secretCode';
   const isSecret = kind === 'secret' || kind === 'secretCode';
+  const pick = isSecret && (
+    <VaultPick
+      value={text}
+      onPick={(place) => onChange(key, place)}
+      suggestedName={nameFor(auth.type, label)}
+    />
+  );
   return (
     <div className={styles.param}>
       <span className={styles.label}>{label}</span>
@@ -165,30 +174,41 @@ function Param({ param, auth, variables, place, onChange }: ParamProps) {
           />
         )}
         {isCode && (
-          <CodeEditor
-            label={label}
-            value={text}
-            onChange={(next) => onChange(key, next)}
-            language={kind === 'code' ? 'json' : 'text'}
-            place={`/auth/${key}`}
-            variables={variables}
-            fit
-            className={styles.code}
-          />
+          <div className={styles.withPick}>
+            <CodeEditor
+              label={label}
+              value={text}
+              onChange={(next) => onChange(key, next)}
+              language={kind === 'code' ? 'json' : 'text'}
+              place={`/auth/${key}`}
+              variables={variables}
+              fit
+              className={styles.code}
+            />
+            {pick}
+          </div>
         )}
         {(kind === 'text' || kind === 'secret') && (
-          <VariableField
-            label={label}
-            value={text}
-            onChange={(next) => onChange(key, next)}
-            variables={variables}
-            placeholder={placeholder}
-            place={`/auth/${key}`}
-          />
+          <div className={styles.withPick}>
+            <VariableField
+              label={label}
+              value={text}
+              onChange={(next) => onChange(key, next)}
+              variables={variables}
+              placeholder={placeholder}
+              place={`/auth/${key}`}
+            />
+            {pick}
+          </div>
         )}
+        {isSecret && <VaultValue value={text} />}
         {hint && <p className={styles.hint}>{hint()}</p>}
         {isSecret && isPlain(text) && (
           <Exposed
+            onVault={async () => {
+              const name = await askForVaultItem({ name: nameFor(auth.type, label), value: text });
+              if (name) onChange(key, vaultPlace(name));
+            }}
             onMove={async () => {
               const moved = await moveToSecret({ name: `${auth.type}-${key}`, value: text, place });
               if (moved) onChange(key, moved);
@@ -203,14 +223,26 @@ function Param({ param, auth, variables, place, onChange }: ParamProps) {
 /** Gõ thẳng giá trị thật thay vì dùng `{{biến}}`. */
 const isPlain = (text: string) => text.trim() !== '' && !text.includes('{{');
 
-function Exposed({ onMove }: { onMove: () => Promise<void> }) {
+const nameFor = (type: string, label: string) => `${authName({ type })} ${label}`;
+
+interface ExposedProps {
+  onVault: () => Promise<void>;
+  onMove: () => Promise<void>;
+}
+
+function Exposed({ onVault, onMove }: ExposedProps) {
   return (
     <Banner
       kind="warn"
       actions={
-        <Button size="sm" icon={ShieldAlert} onClick={() => void onMove()}>
-          {t('Cất vào biến bí mật')}
-        </Button>
+        <>
+          <Button size="sm" icon={Vault} onClick={() => void onVault()}>
+            {t('Cất vào két')}
+          </Button>
+          <Button size="sm" icon={ShieldAlert} onClick={() => void onMove()}>
+            {t('Cất vào biến bí mật')}
+          </Button>
+        </>
       }
     >
       {t('Giá trị này sẽ nằm trong file của workspace, ai đọc được file là thấy.')}

@@ -1,0 +1,147 @@
+import clsx from 'clsx';
+import { Braces, Copy, Eye, EyeOff, PencilLine, Trash2 } from 'lucide-react';
+import type { VaultItemView, VaultUse } from '@/engine/api';
+import { formatDate, t } from '@/i18n';
+import { formatAgo } from '@/i18n/ago';
+import { nodeOf } from '@/state/tree';
+import { vaultPlace } from '@/state/vault';
+import { Button, IconButton } from '@/ui/Button';
+import { copyText } from '@/ui/copy';
+import { Menu } from '@/ui/Menu';
+import { Checkbox } from '@/ui/Toggle';
+import { useSeen } from '../parts/vaultValue';
+import { copyValue, removeItems, setEnabled } from './actions';
+import { editItem } from './ItemDialog';
+import styles from './ItemTable.module.css';
+import { openUse, placeName } from './uses';
+
+interface Props {
+  item: VaultItemView;
+  uses: VaultUse[];
+  picked: boolean;
+  onPick: (picked: boolean) => void;
+}
+
+export function ItemRow({ item, uses, picked, onPick }: Props) {
+  const { name, note, domains, enabled, usedAt } = item;
+  const edit = () => void editItem(item, uses.length);
+  return (
+    <tr data-row={name} className={clsx(!enabled && styles.off)} aria-selected={picked}>
+      <td className={styles.tick}>
+        <Checkbox hideLabel label={t('Chọn {name}', { name })} checked={picked} onChange={onPick} />
+      </td>
+      <td>
+        <button type="button" className={styles.name} title={name} onClick={edit}>
+          {name}
+        </button>
+        {note && (
+          <div className={styles.note} title={note}>
+            {note}
+          </div>
+        )}
+      </td>
+      <td>
+        <Value item={item} onFill={edit} />
+      </td>
+      <td>
+        {domains.length ? (
+          <span className={clsx(styles.cut, 'mono')} title={domains.join('\n')}>
+            {domains.join(', ')}
+          </span>
+        ) : (
+          <span className={styles.none}>{t('Máy nào cũng được')}</span>
+        )}
+      </td>
+      <td>
+        <Uses name={name} uses={uses} />
+      </td>
+      <td className={styles.when}>
+        {usedAt === null ? (
+          <span className={styles.none}>{t('Chưa dùng')}</span>
+        ) : (
+          <time title={formatDate(usedAt, { dateStyle: 'medium', timeStyle: 'short' })}>
+            {formatAgo(usedAt)}
+          </time>
+        )}
+      </td>
+      <td className={styles.tick}>
+        <Checkbox
+          hideLabel
+          label={enabled ? t('Tắt {name}', { name }) : t('Bật {name}', { name })}
+          checked={enabled}
+          onChange={(on) => void setEnabled(item, on)}
+        />
+      </td>
+      <td>
+        <span className={styles.actions}>
+          <IconButton
+            label={t('Chép {place}', { place: vaultPlace(name) })}
+            icon={Braces}
+            size="sm"
+            onClick={() => void copyText(vaultPlace(name))}
+          />
+          <IconButton
+            label={t('Xóa {name}', { name })}
+            icon={Trash2}
+            size="sm"
+            onClick={() => void removeItems([item])}
+          />
+        </span>
+      </td>
+    </tr>
+  );
+}
+
+function Value({ item, onFill }: { item: VaultItemView; onFill: () => void }) {
+  const { value, toggle } = useSeen(item);
+  const { name } = item;
+  if (!item.hasValue) {
+    return (
+      <Button size="sm" variant="ghost" icon={PencilLine} className={styles.fill} onClick={onFill}>
+        {t('Điền giá trị')}
+      </Button>
+    );
+  }
+  return (
+    <span className={styles.value}>
+      <span className={clsx(styles.cut, 'mono', value !== null && 'selectable')}>
+        {value ?? '••••••••'}
+      </span>
+      <IconButton
+        label={value === null ? t('Hiện giá trị của {name}', { name }) : t('Che giá trị')}
+        icon={value === null ? Eye : EyeOff}
+        size="sm"
+        onClick={() => void toggle()}
+      />
+      <IconButton
+        label={t('Chép giá trị của {name}', { name })}
+        icon={Copy}
+        size="sm"
+        onClick={() => void copyValue(item)}
+      />
+    </span>
+  );
+}
+
+function Uses({ name, uses }: { name: string; uses: VaultUse[] }) {
+  if (!uses.length) return <span className={styles.none}>{t('Chưa chỗ nào')}</span>;
+  const items = () => [
+    { heading: t('Trong workspace này') },
+    ...uses.map((use) => ({
+      label: nodeOf(use.item)?.name ?? (use.label || t('Biến toàn cục')),
+      hint: placeName(use.place),
+      onSelect: () => void openUse(use),
+    })),
+  ];
+  return (
+    <Menu items={items}>
+      <button
+        type="button"
+        className={styles.uses}
+        aria-label={t('Xem {count} chỗ dùng {name}', { count: uses.length, name })}
+      >
+        {t('{count} chỗ', { count: uses.length })}
+      </button>
+    </Menu>
+  );
+}
