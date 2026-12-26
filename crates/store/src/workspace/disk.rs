@@ -124,8 +124,13 @@ fn hint(text: &str, line: Option<u64>) -> Option<String> {
 
 /// Nội dung file: loại, ID và tên đứng đầu cho dễ đọc, phần còn lại theo thứ tự khai báo.
 pub(super) fn encode(id: &str, order: i64, doc: &Doc) -> Result<String, StoreError> {
-    let Value::Object(mut rest) = compact::to_value(&without_secrets(doc)).map_err(unwritable)?
-    else {
+    let mut written = without_secrets(doc);
+    // Code nằm ở các file `.js` cạnh bên.
+    if let Doc::Mock(mock) = &mut written {
+        mock.helpers = None;
+        mock.scenarios.iter_mut().for_each(|one| one.code = None);
+    }
+    let Value::Object(mut rest) = compact::to_value(&written).map_err(unwritable)? else {
         return Err(StoreError::Refused("phần tử không có nội dung".into()));
     };
     if let Doc::Request(doc) = doc

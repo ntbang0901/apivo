@@ -8,6 +8,7 @@ mod disk;
 mod edit;
 mod link;
 mod load;
+mod mock_files;
 mod naming;
 
 pub(crate) use disk::parse;

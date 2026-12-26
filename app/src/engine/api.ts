@@ -1884,6 +1884,11 @@ export type MockAddress = {
 environment: string, name: string, };
 
 /**
+ * Mock trả lời bằng gì.
+ */
+export type MockAnswers = "examples" | "code";
+
+/**
  * Đếm nhanh các lời gọi của một lần chạy.
  */
 export type MockCounts = { total: number, matched: number, unmatched: number, faulted: number, 
@@ -1912,7 +1917,24 @@ cors: boolean, match: MockMatch,
 /**
  * Biến địa chỉ gốc mà app trỏ vào mock này.
  */
-address: MockAddress | null, scenarios: Array<MockScenario>, };
+address: MockAddress | null, answers?: MockAnswers, 
+/**
+ * Body lớn hơn mức này thì code không nhận sẵn trong `req.body`, ví dụ `5mb` hay `unlimited`.
+ */
+maxBody?: string, 
+/**
+ * Mỗi phiên gọi giữ state riêng.
+ */
+sessions?: boolean, 
+/**
+ * Nguồn mà code được sinh ra từ đó.
+ */
+from?: MockFrom, scenarios: Array<MockScenario>, 
+/**
+ * Các file trong `lib/`. Chỉ có ở bản đọc từ thư mục của mock; bản đọc riêng từ YAML để
+ * `null`, và ghi bản đó không đụng tới file nào.
+ */
+helpers?: Array<MockHelper>, };
 
 export type MockEndpoints = { endpoints: Array<EndpointView>, warnings: Array<string>, 
 /**
@@ -1953,6 +1975,29 @@ chaosPercent?: number, end?: FaultEnd,
  */
 only: Array<string>, };
 
+export type MockFrom = { kind: MockSourceKind, 
+/**
+ * ID collection, đường dẫn hay link. Nhiều file dữ liệu thì mỗi dòng một đường dẫn.
+ */
+ref: string, mode: MockMode, 
+/**
+ * Băm của các file đã sinh lần gần nhất.
+ */
+hash: string, 
+/**
+ * Nguồn đổi mà code chưa bị sửa tay thì sinh lại luôn.
+ */
+sync: boolean, };
+
+/**
+ * Một file dùng chung trong `lib/`.
+ */
+export type MockHelper = { 
+/**
+ * Tên file không kèm `.js`.
+ */
+name: string, code: string, };
+
 export type MockId = { mock: string, };
 
 /**
@@ -1971,6 +2016,8 @@ headers: Array<string>,
  * Chấp nhận một đoạn đường dẫn gõ sai chút ít.
  */
 loose: boolean, };
+
+export type MockMode = "static" | "stateful";
 
 export type MockNode = { collection: string | null, port: number, };
 
@@ -2016,13 +2063,19 @@ name: string, default: boolean,
 /**
  * ID request tới ID ví dụ luôn trả về cho request đó.
  */
-pins: { [key in string]: string }, faults: MockFaults, };
+pins: { [key in string]: string }, faults: MockFaults, 
+/**
+ * Nội dung file `<tên>.js`. `null` khi chưa đọc từ thư mục, hoặc kịch bản không có code.
+ */
+code?: string, };
 
 export type MockSettings = { 
 /**
  * Số lần chạy được giữ lại của mỗi mock.
  */
 keep: number, };
+
+export type MockSourceKind = "collection" | "spec" | "rows" | "sample";
 
 export type MockTemplate = "users" | "products" | "orders" | "posts";
 

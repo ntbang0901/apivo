@@ -11,7 +11,7 @@ use std::{
 use super::{
     COLLECTIONS, ENVIRONMENTS, Entry, GLOBALS, MOCKS, Place, StoreError, Workspace, disk,
     link::{Batch, Bonds, adopt_links},
-    load,
+    load, mock_files,
     naming::{COLLECTION_FILE, EXTENSION, FOLDER_FILE, MOCK_FILE, free_name, key, slug, taken},
 };
 use crate::{Doc, Kind, Tree};
@@ -154,9 +154,12 @@ impl Workspace {
         let (entry, text) = self.check_save(id, &doc, expected, &Batch::new())?;
         let unchanged = disk::revision(text.as_bytes()) == entry.file;
         let path = self.rename_file(&entry, doc.name())?;
-        if !unchanged {
+        let home = entry.home_at(&path);
+        mock_files::write(home, &doc)?;
+        if !unchanged && disk::read(&path).map_or(true, |old| old != text.as_bytes()) {
             disk::write(&path, &text)?;
         }
+        mock_files::remove(&mock_files::dropped(home, &entry.doc, &doc));
         self.reload()?;
         Ok(self.get(id)?.revision.clone())
     }
@@ -174,7 +177,10 @@ impl Workspace {
             "" => entry.path.clone(),
             name => self.rename_file(&entry, name)?,
         };
+        let home = entry.home_at(&path);
+        mock_files::write(home, written)?;
         disk::write(&path, &disk::encode(id, entry.order_or(STEP), written)?)?;
+        mock_files::remove(&mock_files::dropped(home, &entry.doc, written));
         self.reload()?;
         Ok(())
     }
@@ -426,11 +432,14 @@ impl Workspace {
         entry: &Entry,
         expected: Option<&str>,
     ) -> Result<(), StoreError> {
-        let on_disk = if entry.path.exists() {
-            disk::revision(&disk::read(&entry.path)?)
-        } else {
-            disk::revision(&[])
+        let mut bytes = match entry.path.exists() {
+            true => disk::read(&entry.path)?,
+            false => vec![],
         };
+        if entry.kind == Kind::Mock {
+            bytes = mock_files::combined(&entry.path, bytes);
+        }
+        let on_disk = disk::revision(&bytes);
         // Chỉ bản gốc đổi thì không sao: phần theo nó không nằm trong file này.
         let stale =
             expected.is_some_and(|expected| expected.split('.').next() != Some(&entry.file));
@@ -609,7 +618,12 @@ fn write_tree(
     match tree.doc.kind() {
         Kind::Collection => put(&home.join(COLLECTION_FILE), &text)?,
         Kind::Folder => put(&home.join(FOLDER_FILE), &text)?,
-        Kind::Mock => return put(&home.join(MOCK_FILE), &text),
+        Kind::Mock => {
+            for (file, code) in mock_files::texts(&tree.doc)? {
+                put(&home.join(file), code)?;
+            }
+            return put(&home.join(MOCK_FILE), &text);
+        }
         Kind::Request | Kind::Environment | Kind::WebSocket => return put(home, &text),
     }
     let mut taken = taken(home);

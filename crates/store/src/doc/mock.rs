@@ -33,7 +33,27 @@ pub struct MockDoc {
     /// Biến địa chỉ gốc mà app trỏ vào mock này.
     #[serde(skip_serializing_if = "compact::none")]
     pub address: Option<MockAddress>,
+    #[serde(skip_serializing_if = "compact::is_default")]
+    #[ts(optional, as = "Option<MockAnswers>")]
+    pub answers: MockAnswers,
+    /// Body lớn hơn mức này thì code không nhận sẵn trong `req.body`, ví dụ `5mb` hay `unlimited`.
+    #[serde(skip_serializing_if = "compact::none")]
+    #[ts(optional)]
+    pub max_body: Option<String>,
+    /// Mỗi phiên gọi giữ state riêng.
+    #[serde(skip_serializing_if = "compact::off")]
+    #[ts(optional, as = "Option<bool>")]
+    pub sessions: bool,
+    /// Nguồn mà code được sinh ra từ đó.
+    #[serde(skip_serializing_if = "compact::none")]
+    #[ts(optional)]
+    pub from: Option<MockFrom>,
     pub scenarios: Vec<MockScenario>,
+    /// Các file trong `lib/`. Chỉ có ở bản đọc từ thư mục của mock; bản đọc riêng từ YAML để
+    /// `null`, và ghi bản đó không đụng tới file nào.
+    #[serde(skip_serializing_if = "compact::none")]
+    #[ts(optional)]
+    pub helpers: Option<Vec<MockHelper>>,
     #[serde(flatten)]
     #[ts(skip)]
     pub extra: Map<String, Value>,
@@ -50,6 +70,11 @@ impl Default for MockDoc {
             cors: true,
             matching: MockMatch::default(),
             address: None,
+            answers: MockAnswers::default(),
+            max_body: None,
+            sessions: false,
+            from: None,
+            helpers: None,
             scenarios: vec![MockScenario {
                 name: "default".into(),
                 default: true,
@@ -106,6 +131,67 @@ pub struct MockScenario {
     pub pins: BTreeMap<String, String>,
     #[serde(skip_serializing_if = "compact::is_default")]
     pub faults: MockFaults,
+    /// Nội dung file `<tên>.js`. `null` khi chưa đọc từ thư mục, hoặc kịch bản không có code.
+    #[serde(skip_serializing_if = "compact::none")]
+    #[ts(optional)]
+    pub code: Option<String>,
+}
+
+/// Mock trả lời bằng gì.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "lowercase")]
+pub enum MockAnswers {
+    #[default]
+    Examples,
+    Code,
+}
+
+/// Một file dùng chung trong `lib/`.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase", default)]
+pub struct MockHelper {
+    /// Tên file không kèm `.js`.
+    pub name: String,
+    pub code: String,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "lowercase")]
+pub enum MockSourceKind {
+    #[default]
+    Collection,
+    /// File hoặc link tới tài liệu mô tả API.
+    Spec,
+    /// Bảng CSV hoặc JSON.
+    Rows,
+    /// Giỏ hàng mẫu.
+    Sample,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "lowercase")]
+pub enum MockMode {
+    /// Mỗi địa chỉ một câu trả lời cố định.
+    #[default]
+    Static,
+    /// Tạo, sửa, xóa được và nhớ dữ liệu.
+    Stateful,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase", default)]
+pub struct MockFrom {
+    pub kind: MockSourceKind,
+    /// ID collection, đường dẫn hay link. Nhiều file dữ liệu thì mỗi dòng một đường dẫn.
+    #[serde(rename = "ref", skip_serializing_if = "compact::blank")]
+    pub source: String,
+    pub mode: MockMode,
+    /// Băm của các file đã sinh lần gần nhất.
+    #[serde(skip_serializing_if = "compact::blank")]
+    pub hash: String,
+    /// Nguồn đổi mà code chưa bị sửa tay thì sinh lại luôn.
+    #[serde(skip_serializing_if = "compact::off")]
+    pub sync: bool,
 }
 
 /// Những điều cố ý làm sai để thử app.

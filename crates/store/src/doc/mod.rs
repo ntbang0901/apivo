@@ -23,7 +23,10 @@ pub use environment::{EnvironmentDoc, VariableDoc};
 pub use example::{CompareRules, ExampleDoc, ExampleRequest, ExampleResponse};
 pub use group::{CollectionDoc, FolderDoc};
 pub use link::{LinkDoc, LinkPart};
-pub use mock::{FaultEnd, MOCK_PORT, MockAddress, MockDoc, MockFaults, MockMatch, MockScenario};
+pub use mock::{
+    FaultEnd, MOCK_PORT, MockAddress, MockAnswers, MockDoc, MockFaults, MockFrom, MockHelper,
+    MockMatch, MockMode, MockScenario, MockSourceKind,
+};
 pub use request::{BodyDoc, BodyKind, PartDoc, PartKind, RequestDoc, SavedBody};
 pub use run::{RunBodies, RunConfig, RunCookies, RunMock, RunStop, picked_by_tags};
 pub use s1post_inspect::payload::PayloadKind;

@@ -24,10 +24,11 @@ pub use diff::{PartChange, PartChangeKind, diff};
 pub use doc::{
     AuthDoc, BodyDoc, BodyKind, CheckDoc, CollectionDoc, Common, CommonMut, CompareRules, Doc,
     EnvironmentDoc, ExampleDoc, ExampleRequest, ExampleResponse, FaultEnd, Field, FolderDoc,
-    HttpChoice, Kind, LinkDoc, LinkPart, MOCK_PORT, MockAddress, MockDoc, MockFaults, MockMatch,
-    MockScenario, PartDoc, PartKind, PayloadKind, RequestDoc, RunBodies, RunConfig, RunCookies,
-    RunMock, RunStop, SavedBody, SavedMessage, Scripts, SendSettings, SocketConnection,
-    SocketMessage, VariableDoc, WebSocketDoc, picked_by_tags,
+    HttpChoice, Kind, LinkDoc, LinkPart, MOCK_PORT, MockAddress, MockAnswers, MockDoc, MockFaults,
+    MockFrom, MockHelper, MockMatch, MockMode, MockScenario, MockSourceKind, PartDoc, PartKind,
+    PayloadKind, RequestDoc, RunBodies, RunConfig, RunCookies, RunMock, RunStop, SavedBody,
+    SavedMessage, Scripts, SendSettings, SocketConnection, SocketMessage, VariableDoc,
+    WebSocketDoc, picked_by_tags,
 };
 pub use file::{Parsed, file_text, kind_of, parse_file};
 pub use find::SplitKey;
