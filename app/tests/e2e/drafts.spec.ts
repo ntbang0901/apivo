@@ -58,3 +58,27 @@ test('xóa nháp thì lấy lại được', async ({ openApp, workspace, server
     'https://a.test/xoa-nham',
   );
 });
+test('gõ thêm sau khi kéo nháp vào folder, rồi hoàn tác thì chữ vừa gõ vẫn còn', async ({
+  openApp,
+  workspace,
+  server,
+}) => {
+  await fillSample(workspace, server.url);
+  const page = await openApp();
+  const row = (name: string | RegExp) => page.getByRole('treeitem', { name });
+  const address = page.getByRole('combobox', { name: 'Địa chỉ' });
+  await page.keyboard.press('Meta+t');
+  await address.click();
+  await page.keyboard.type('https://a.test/nhap');
+  await row(/API cửa hàng/).click();
+  await row('/nhap').dragTo(row('Sách'));
+  await expect(row(/Nháp/)).toHaveCount(0);
+  await address.click();
+  await page.keyboard.press('Meta+ArrowRight');
+  await page.keyboard.type('/go-them');
+  await page.getByRole('button', { name: 'Hoàn tác' }).click();
+  await expect(row(/Nháp/)).toContainText('1');
+  await expect(address).toHaveText('https://a.test/nhap/go-them');
+  // Tên vẫn là tên gợi ý, nên đổi theo URL như trước khi có chỗ trong cây.
+  await expect(row('/nhap/go-them')).toBeVisible();
+});

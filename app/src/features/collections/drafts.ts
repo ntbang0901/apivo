@@ -1,10 +1,10 @@
-import type { Spot } from '@/engine/api';
+import type { Doc, Spot } from '@/engine/api';
 import { call } from '@/engine/client';
 import { attempt } from '@/features/parts/items';
 import { undoable } from '@/features/parts/undo';
 import { t } from '@/i18n';
 import { placeAt } from '@/shell/saving';
-import { editDoc, forgetDoc, keep, newRequest, type OpenDoc, put } from '@/state/docs';
+import { docOf, editDoc, forgetDoc, keep, newRequest, type OpenDoc, put } from '@/state/docs';
 import { draftOf, shownName } from '@/state/drafts';
 import { allTabs, openItem, removeTab, replaceTab } from '@/state/tabs';
 import { nodeOf } from '@/state/tree';
@@ -18,6 +18,14 @@ const hasTab = (id: string) => allTabs().some((tab) => tab.type === 'item' && ta
 function bringBack(draft: OpenDoc): void {
   put(draft);
   keep(draft.id);
+}
+
+/** Nháp mang mọi chữ đã gõ thêm từ lúc nó có chỗ trong cây. */
+async function draftAgain(draft: OpenDoc, id: string): Promise<OpenDoc> {
+  const doc = docOf(id)?.doc ?? (await call('item.read', { id })).doc;
+  // Tên trong cây là tên gợi ý từ URL. Chưa ai đổi thì trả lại tên cũ để nó tiếp tục theo URL.
+  const name = doc.name === shownName(draft) ? draft.doc.name : doc.name;
+  return { ...draft, doc: { ...doc, name } as Doc };
 }
 
 /** Cho các nháp một chỗ trong cây, giữ tên đang hiện. */
@@ -41,7 +49,7 @@ export async function placeDrafts(ids: string[], place: Spot): Promise<void> {
     () =>
       attempt(t('Chưa hoàn tác được'), async () => {
         for (const { draft, id } of placed) {
-          bringBack(draft);
+          bringBack(await draftAgain(draft, id));
           replaceTab(tabOf(id), tabOf(draft.id));
           forgetDoc(id);
         }
