@@ -548,3 +548,22 @@ fn cookies_and_traffic_can_be_kept() {
     let har = place.read_json("a.har");
     assert_eq!(har["log"]["entries"][0]["request"]["url"], url);
 }
+#[cfg(unix)]
+#[test]
+fn a_body_that_does_not_fit_does_not_lose_the_new_session() {
+    let place = Place::new();
+    let reply = Reply::text("x".repeat(20_000)).header("Set-Cookie", "s=1; Path=/");
+    place.server.reply("/a", reply);
+    let url = place.server.url("/a");
+    for (jar, more) in [("a.jar", &[][..]), ("b.jar", &["-o", "body"])] {
+        let mut limited = std::process::Command::new("/bin/sh");
+        limited
+            .args(["-c", "trap '' XFSZ; ulimit -f 4; exec \"$0\" \"$@\" > out"])
+            .arg(env!("CARGO_BIN_EXE_s1post"))
+            .args(["send", &url, "--export-cookie-jar", jar])
+            .args(more)
+            .current_dir(place.dir.path());
+        support::Ran::from(limited.output().unwrap()).exits(2);
+        assert!(place.read(jar).contains("\"s\""), "{jar}");
+    }
+}

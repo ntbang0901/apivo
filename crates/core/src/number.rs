@@ -1,4 +1,10 @@
-use serde_json::Number;
+use std::io::{self, Write};
+
+use serde::Serialize;
+use serde_json::{
+    Number, Value,
+    ser::{Formatter, Serializer},
+};
 
 /// Số viết như JavaScript, vì người dùng so request với Postman. Riêng số nguyên thì giữ đủ mọi chữ
 /// số: JavaScript làm tròn từ 2^53 nên làm sai các id dài.
@@ -15,6 +21,24 @@ pub fn number_to_js(number: &Number) -> String {
     match number.as_i64() {
         Some(integer) if integer.unsigned_abs() <= EXACT => integer.to_string(),
         _ => number.as_f64().map_or("null".into(), float),
+    }
+}
+
+/// JSON mà số viết như [`number_to_text`].
+pub(crate) fn json_text(value: &Value) -> String {
+    let mut out = vec![];
+    let mut writer = Serializer::with_formatter(&mut out, JsNumbers);
+    match value.serialize(&mut writer) {
+        Ok(()) => String::from_utf8_lossy(&out).into_owned(),
+        Err(_) => value.to_string(),
+    }
+}
+
+struct JsNumbers;
+
+impl Formatter for JsNumbers {
+    fn write_f64<W: ?Sized + Write>(&mut self, writer: &mut W, value: f64) -> io::Result<()> {
+        writer.write_all(float(value).as_bytes())
     }
 }
 

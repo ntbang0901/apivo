@@ -10,6 +10,9 @@ use crate::{
     space::lock,
 };
 
+const TOO_MANY_SECRETS: &str = "Có body chứa quá nhiều token nên app chỉ nhớ 10.000 cái đầu. \
+     Script in lại những cái sau thì không che được.";
+
 /// Nghe một lần gửi: đẩy từng dòng ra console ngay khi có, và giữ lại kết quả cuối.
 pub(crate) struct Recorder {
     ctx: Ctx,
@@ -58,11 +61,16 @@ impl Recorder {
         }
     }
 
-    fn views(&self, result: &Delivery) -> Vec<HopView> {
+    /// Kèm theo việc có nhớ hết các bí mật vừa gặp không.
+    fn views(&self, result: &Delivery) -> (Vec<HopView>, bool) {
         let hops = s1post_runner::hops(result);
         let mut redactor = lock(&self.redactor);
-        hops.iter().for_each(|hop| redactor.learn_hop(hop));
-        hops.iter().map(|hop| HopView::of(hop, &redactor)).collect()
+        let mut knows_all = true;
+        for hop in &hops {
+            knows_all &= redactor.learn_hop(hop);
+        }
+        let views = hops.iter().map(|hop| HopView::of(hop, &redactor));
+        (views.collect(), knows_all)
     }
 
     fn write(&self, item: Option<&s1post_runner::ItemInfo>, body: ConsoleBody) {
@@ -103,7 +111,7 @@ impl Listener for Recorder {
                 source,
                 result,
             } => {
-                let hops = self.views(result);
+                let (hops, knows_all) = self.views(result);
                 if TrafficSource::from(*source).is_own() {
                     lock(&self.hops).extend(hops.iter().cloned());
                 }
@@ -115,6 +123,10 @@ impl Listener for Recorder {
                         error: result.as_ref().err().map(|error| Failure::of(error)),
                     },
                 );
+                if !knows_all {
+                    let text = TOO_MANY_SECRETS.to_owned();
+                    self.write(Some(item), ConsoleBody::Warning { text });
+                }
             }
             Event::ItemFinished(report) => {
                 for failure in &report.script_errors {

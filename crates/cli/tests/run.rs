@@ -936,3 +936,94 @@ fn a_closed_pipe_is_not_an_error() {
     assert_eq!(output.status.code(), Some(0));
     assert_eq!(String::from_utf8(output.stderr).unwrap(), "");
 }
+
+/// Biến còn lại trong file sau khi lần chạy bị cắt ngang lúc request đang chờ.
+fn left_after(more: &[&str], signal: Option<&str>, code: i32) -> Value {
+    let place = Place::new();
+    let slow = Reply::text("x").delay(Duration::from_secs(20));
+    place.server.reply("/a", slow);
+    let mut item = get("A", "/a", PASS);
+    let source = "pm.environment.set('refresh_token', 'mới-2');";
+    let before = json!({"listen": "prerequest", "script": {"exec": source}});
+    item["event"].as_array_mut().unwrap().push(before);
+    place.collection(json!([item]));
+    let old = json!([{"key": "refresh_token", "value": "cũ-1"}]);
+    place.file("e.json", json!({"name": "E", "values": old}));
+    let args = [
+        "run",
+        "c.json",
+        "-e",
+        "e.json",
+        "--export-environment",
+        "e.json",
+    ];
+    let child = place
+        .command(&[&args, more].concat())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    if let Some(signal) = signal {
+        while place.server.requests().is_empty() {
+            thread::sleep(Duration::from_millis(10));
+        }
+        let id = child.id().to_string();
+        let sent = Command::new("/bin/kill").args([signal, &id]).status();
+        assert!(sent.unwrap().success());
+    }
+    support::Ran::from(child.wait_with_output().unwrap()).exits(code);
+    place.read_json("e.json")["values"][0]["value"].take()
+}
+
+#[test]
+fn a_run_cut_off_by_time_or_signal_keeps_what_scripts_set() {
+    assert_eq!(left_after(&["--timeout", "2s"], None, 1), "mới-2");
+    assert_eq!(left_after(&[], Some("-TERM"), 143), "mới-2");
+    // Đóng cửa sổ terminal.
+    assert_eq!(left_after(&[], Some("-HUP"), 129), "mới-2");
+}
+
+#[cfg(unix)]
+#[test]
+fn nohup_still_outlives_its_terminal() {
+    let place = Place::new();
+    let slow = Reply::text("x").delay(Duration::from_secs(2));
+    place.server.reply("/a", slow);
+    place.collection(json!([get("A", "/a", PASS)]));
+    let command = "trap '' HUP; exec \"$0\" run c.json";
+    let mut quiet = Command::new("/bin/sh");
+    quiet
+        .args(["-c", command, env!("CARGO_BIN_EXE_s1post")])
+        .current_dir(place.dir.path())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
+    let child = quiet.spawn().unwrap();
+    while place.server.requests().is_empty() {
+        thread::sleep(Duration::from_millis(10));
+    }
+    let id = child.id().to_string();
+    let sent = Command::new("/bin/kill").args(["-HUP", &id]).status();
+    assert!(sent.unwrap().success());
+    support::Ran::from(child.wait_with_output().unwrap()).exits(0);
+}
+
+#[test]
+fn a_script_that_needs_more_memory_can_have_it() {
+    let place = Place::new();
+    let hungry = "const a = []; for (let i = 0; i < 40; i++) a.push('x'.repeat(1e6) + i); pm.test('đủ', () => {});";
+    place.collection(json!([get("A", "/a", hungry)]));
+    place.s1post(&["run", "c.json"]).exits(0);
+    let ran = place
+        .s1post(&["run", "c.json", "--script-memory", "24"])
+        .exits(1);
+    assert!(ran.out.contains("bộ nhớ"), "{}", ran.out);
+    place
+        .s1post(&["run", "c.json", "--script-memory", "1GB"])
+        .exits(0);
+    for (value, reason) in [("0", "ít nhất"), ("x", "dùng MB hoặc GB")] {
+        let ran = place
+            .s1post(&["run", "c.json", "--script-memory", value])
+            .exits(2);
+        assert!(ran.err.contains(reason), "{}", ran.err);
+    }
+}

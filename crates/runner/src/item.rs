@@ -246,7 +246,7 @@ impl Work<'_> {
                     Script {
                         phase,
                         source: script.source.to_string(),
-                        name: format!("{}/{}", script.owner, phase_name(phase)),
+                        name: script_name(script),
                         context,
                         timeout: self.session.limits.script,
                     },
@@ -258,6 +258,7 @@ impl Work<'_> {
             self.script_errors.extend(done.script_errors);
             self.script_requests += done.requests;
             self.send_failures.extend(done.send_failures);
+            self.warn_of_lost(script, &outcome.lost_globals);
             if self.absorb(script, outcome) && phase == Phase::PreRequest {
                 return Flow::Skip;
             }
@@ -324,6 +325,22 @@ impl Work<'_> {
         outcome.skip_request
     }
 
+    fn warn_of_lost(&self, script: &StepScript, globals: &[String]) {
+        const SHOWN: usize = 10;
+        if globals.is_empty() {
+            return;
+        }
+        let more = match globals.len().saturating_sub(SHOWN) {
+            0 => String::new(),
+            count => format!(" và {count} biến khác"),
+        };
+        let names = globals[..globals.len().min(SHOWN)].join(", ");
+        let name = script_name(script);
+        self.warn(format!(
+            "môi trường chạy script phải dựng lại sau {name}, nên các script sau không còn biến toàn cục: {names}{more}"
+        ));
+    }
+
     /// Request sau khi script sửa. Không sửa gì thì dùng bản gốc, khỏi đọc lại từ JSON.
     fn edited_request(&self, original: &Value) -> Result<RequestDef, String> {
         if self.request == *original {
@@ -372,9 +389,10 @@ impl Work<'_> {
     }
 }
 
-fn phase_name(phase: Phase) -> &'static str {
-    match phase {
+fn script_name(script: &StepScript) -> String {
+    let phase = match script.phase {
         Phase::PreRequest => "prerequest",
         Phase::Test => "test",
-    }
+    };
+    format!("{}/{phase}", script.owner)
 }

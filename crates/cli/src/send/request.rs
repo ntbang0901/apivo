@@ -10,7 +10,7 @@ use s1post_model::{
 };
 
 use super::auth::auth;
-use crate::{args::SendArgs, load};
+use crate::{args::SendArgs, load, problem::typed as typed_wrong};
 
 const JSON: &str = "application/json";
 const FORM: &str = "application/x-www-form-urlencoded";
@@ -63,6 +63,7 @@ fn target(args: &SendArgs, has_body: bool) -> Result<(String, String)> {
         [] => bail!("thiếu URL"),
     };
     if let Some(other) = first.filter(|text| !is_method(text)) {
+        let other = typed_wrong(other);
         bail!("\"{other}\" không phải là method. Mỗi lần chỉ gửi được một URL");
     }
     let method = match (first, args.method.as_deref()) {
@@ -96,19 +97,16 @@ fn full_url(url: &str) -> String {
 fn header(text: &str) -> Result<Param> {
     match text.split_once(':') {
         Some((name, value)) if !name.trim().is_empty() => Ok(param(name.trim(), value.trim())),
-        // Phần sau có thể là token nên không chép lại.
-        _ => bail!(
-            "header cần dạng \"Tên: giá trị\", không phải \"{}\"",
-            first_word(text)
-        ),
+        // Hay gặp nhất là gõ mỗi token, nên không chép lại.
+        _ => bail!("header cần dạng \"Tên: giá trị\", có dấu hai chấm sau tên"),
     }
 }
 
 /// Chữ đầu tiên, thêm "…" khi còn nữa.
 fn first_word(text: &str) -> String {
     match text.split_once(|c: char| c.is_whitespace() || ":;,".contains(c)) {
-        Some((word, _)) => format!("{word}…"),
-        None => text.to_owned(),
+        Some((word, _)) => format!("{}…", typed_wrong(word)),
+        None => typed_wrong(text).to_owned(),
     }
 }
 
@@ -355,8 +353,8 @@ mod tests {
             ])
         );
         assert_eq!(
-            refusal(&["a.vn", "-H", "sai"]),
-            "header cần dạng \"Tên: giá trị\", không phải \"sai\""
+            refusal(&["a.vn", "-H", "Zx1Cv2Bn3Mq4 b"]),
+            "header cần dạng \"Tên: giá trị\", có dấu hai chấm sau tên"
         );
     }
 
@@ -444,6 +442,7 @@ mod tests {
             refusal(&["a.vn", "-F", "abc"]),
             "ô của form cần dạng \"tên=giá trị\" hoặc \"tên=@file\", không phải \"abc\""
         );
+        assert!(refusal(&["a.vn", "-F", "Zx1Cv2Bn3Mq4"]).ends_with("\"****\""));
     }
 
     #[test]
@@ -499,6 +498,12 @@ mod tests {
             refusal(&["a.vn", "--auth", "ntlm", "--auth-param", "user=an"]),
             "kiểu ntlm không có tham số \"user\". Có: username, password, domain, workstation"
         );
+    }
+
+    #[test]
+    fn a_key_typed_in_the_wrong_place_is_not_repeated() {
+        let said = refusal(&["a.vn", "--auth", "basic", "--auth-param", "Zx1Cv2Bn3Mq4="]);
+        assert!(said.contains("tham số \"****\""), "{said}");
     }
 
     #[test]

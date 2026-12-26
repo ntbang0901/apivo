@@ -53,6 +53,25 @@ pub fn size(text: &str) -> Result<u64, String> {
     Ok((number * scale) as u64)
 }
 
+/// Số trần là MB như trong câu báo hết bộ nhớ, và cũng như câu đó, 1 MB ở đây là 1024 × 1024 byte.
+pub fn memory(text: &str) -> Result<usize, String> {
+    const LEAST: usize = 16;
+    let (number, unit) = split_unit(text);
+    let scale = match unit.trim().to_ascii_uppercase().as_str() {
+        "" | "MB" => 1.0,
+        "GB" => 1024.0,
+        _ => return Err(format!("không hiểu đơn vị \"{unit}\", dùng MB hoặc GB")),
+    };
+    let number: f64 = number
+        .parse()
+        .map_err(|_| "cần một con số, ví dụ 512".to_owned())?;
+    let megabytes = (number * scale) as usize;
+    if megabytes < LEAST {
+        return Err(format!("script cần ít nhất {LEAST} MB"));
+    }
+    Ok(megabytes.saturating_mul(1024 * 1024))
+}
+
 pub fn count(text: &str) -> Result<u32, String> {
     text.parse()
         .map_err(|_| "cần một số nguyên từ 0 trở lên".to_owned())
@@ -111,6 +130,16 @@ mod tests {
         }
         for text in ["", "MB", "-1", "5 lít", "1e99GB"] {
             assert!(size(text).is_err(), "{text}");
+        }
+    }
+
+    #[test]
+    fn memory_is_in_megabytes() {
+        for (text, megabytes) in [("16", 16), ("512", 512), ("64 mb", 64), ("1.5GB", 1536)] {
+            assert_eq!(memory(text), Ok(megabytes * 1024 * 1024), "{text}");
+        }
+        for text in ["", "0", "15", "-1", "512KB", "abc"] {
+            assert!(memory(text).is_err(), "{text}");
         }
     }
 

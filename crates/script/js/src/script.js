@@ -5,7 +5,7 @@ const { createConsole } = require('#console');
 const { createHost } = require('#host');
 const { createPm, createScopes } = require('#pm');
 const { createTests } = require('#tests');
-const { createTimers } = require('#timers');
+const { createTimers, sharedTimers } = require('#timers');
 const outcome = require('#outcome');
 
 // Chạy ở giữa mã của người dùng, lúc các hàm có sẵn có thể đã bị một script trước đổi.
@@ -34,17 +34,30 @@ function createScript({ native, input, modules, current, isMemoryFull }) {
 
   errors.addSource(input.script);
   const timers = createTimers(native, report);
-  const host = createHost(native, state);
+  const host = createHost(native);
+  const script = { native, host, timers: timers.api, isOver: () => state.isOver };
+  // Hàm mà script để lại (ví dụ `sleep`) làm việc cho script đang gọi nó. Script đang chờ `runRequest` cũng vậy: trong
+  // lúc chờ, timer và trả lời của riêng nó không được xử lý.
+  const worker = () => {
+    const found = current();
+    return found?.isOver() ? undefined : found;
+  };
+  const call = (kind, payload) => {
+    const found = worker();
+    // `runRequest` mang theo biến của `pm` đã xong nên không chuyển được: như Postman, nó không đi đâu và không có trả lời.
+    if (!found || (kind === 'run' && state.isOver)) return new Promise(() => {});
+    return found.host.call(kind, payload);
+  };
   const scopes = createScopes(input, native);
   const tests = createTests(native);
-  const pm = createPm({ input, native, host, current, scopes, state });
+  const pm = createPm({ input, native, host: { call }, current, scopes, state });
 
   // Những tên này không nằm trên globalThis mà do mã bọc đưa vào tầm nhìn của script, để mỗi script có bản của mình.
   const scope = Object.create(null);
   const define = (key, value) => Object.defineProperty(scope, key, { value, writable: true, configurable: true });
   define('pm', pm);
   define('console', console);
-  for (const [name, run] of Object.entries(timers.api)) define(name, run);
+  for (const [name, run] of Object.entries(sharedTimers(worker, timers.api))) define(name, run);
   if (!/^\s*(['"])use sandbox2\1/.test(input.script.source)) {
     require('#legacy').install({ input, pm, modules, state, lazyGlobal: (key, make) => lazyGlobal(scope, key, make) });
   }
@@ -111,16 +124,14 @@ function createScript({ native, input, modules, current, isMemoryFull }) {
     },
   };
 
-  return {
+  return Object.assign(script, {
     hooks,
-    native,
     tests,
-    timers: timers.api,
     onRejection(promise, reason, isHandled) {
       if (isHandled) rejected.delete(promise);
       else rejected.set(promise, reason);
     },
-  };
+  });
 }
 
 module.exports = { createScript };

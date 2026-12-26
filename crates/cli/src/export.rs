@@ -48,9 +48,12 @@ impl<'a> Exports<'a> {
             ),
         ];
         let chosen = all.into_iter().filter_map(|(kind, name, path, inputs)| {
+            let given = path.as_ref()?;
+            let path = output::inside(given, &format!("{stem}-{name}.json"));
             let place = Place {
                 name: format!("--export-{name}"),
-                path: output::inside(path.as_ref()?, &format!("{stem}-{name}.json")),
+                is_ours: path != *given,
+                path,
                 may_replace: inputs.iter().map(PathBuf::as_path).collect(),
             };
             Some((kind, place))
@@ -81,8 +84,14 @@ impl<'a> Exports<'a> {
                 (Kind::Collection, _) => continue,
             };
             // Biến và cookie thường chứa token.
-            let saved = output::save(&place.path, Access::Private, format!("{value:#}\n"));
-            written.add(place.path.clone(), saved);
+            let text = format!("{value:#}\n");
+            written.add(if place.is_ours {
+                output::save_new(&place.path, 1, Access::Private, |out| {
+                    out.write_all(text.as_bytes())
+                })
+            } else {
+                output::save(&place.path, Access::Private, text).map(|()| place.path.clone())
+            });
         }
         written
     }

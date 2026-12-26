@@ -8,7 +8,7 @@ use s1post_model::Settings;
 use s1post_runner::{Limits, Retry};
 use serde_json::{Map, Value};
 
-use crate::{args::NetworkArgs, load};
+use crate::{args::NetworkArgs, load, problem};
 
 pub fn client(args: &NetworkArgs) -> Result<ClientConfig> {
     Ok(ClientConfig {
@@ -83,6 +83,7 @@ fn resolve(text: &str) -> Result<ResolveOverride> {
         })
     };
     read().with_context(|| {
+        let text = problem::typed(text);
         format!(
             "--resolve cần dạng host:cổng:ip, ví dụ api.test:443:127.0.0.1, không phải \"{text}\""
         )

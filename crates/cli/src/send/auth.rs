@@ -3,7 +3,7 @@
 use anyhow::{Result, bail};
 use s1post_core::Auth;
 
-use crate::args::SendArgs;
+use crate::{args::SendArgs, problem};
 
 /// Các kiểu xác thực và tên tham số của chúng, giống trong file collection.
 const AUTH_KINDS: [(&str, &[&str]); 12] = [
@@ -133,6 +133,7 @@ pub fn auth(args: &SendArgs) -> Result<Option<Auth>> {
         .iter()
         .find(|(name, _)| name.eq_ignore_ascii_case(kind));
     let Some((kind, names)) = known else {
+        let kind = problem::typed(kind);
         let kinds: Vec<_> = AUTH_KINDS.iter().map(|(name, _)| *name).collect();
         bail!(
             "không có kiểu xác thực \"{kind}\". Có: {}",
@@ -142,6 +143,7 @@ pub fn auth(args: &SendArgs) -> Result<Option<Auth>> {
     let mut auth = Auth::new(*kind);
     for (name, value) in &args.auth_param {
         if !names.contains(&name.as_str()) {
+            let name = problem::typed(name);
             bail!(
                 "kiểu {kind} không có tham số \"{name}\". Có: {}",
                 names.join(", ")

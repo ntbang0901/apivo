@@ -7,7 +7,7 @@ use std::{
     time::Duration,
 };
 
-use s1post_core::Scopes;
+use s1post_core::{Scopes, value_in_request};
 use serde_json::{Value, json};
 use tokio::{runtime::Handle, task::JoinSet};
 
@@ -66,9 +66,13 @@ impl Session {
         }
     }
 
-    /// Script đã xong. Phần mã còn sót lại của nó không in, không chấm test và không gọi ra ngoài được nữa.
+    /// Script đã xong. Phần mã còn sót lại của nó không in và không chấm test được nữa.
     pub(crate) fn close(&self) {
         self.is_closed.set(true);
+    }
+
+    /// Dừng mọi việc đang nhờ bên ngoài làm.
+    pub(crate) fn drop_calls(&self) {
         self.tasks.replace(JoinSet::new());
     }
 
@@ -90,6 +94,19 @@ impl Session {
             self.host.test(&result);
             self.control.add_test(place, result);
         }
+    }
+
+    /// Chữ sẽ được ghép vào request của một biến mà script chưa đổi. `None` khi không có biến này.
+    pub(crate) fn text_of(&self, scope: &str, key: &str) -> Option<String> {
+        let scopes = self.scopes.borrow();
+        let scope = match scope {
+            "local" => &scopes.local,
+            "data" => &scopes.data,
+            "environment" => &scopes.environment,
+            "collection" => &scopes.collection,
+            _ => &scopes.globals,
+        };
+        scope.get(key).map(value_in_request)
     }
 
     /// Lấy ra các biến sau khi áp những gì script đã đổi.
@@ -136,6 +153,14 @@ impl Session {
             Ok(Reply::Vault(value)) => (true, json!(value)),
         };
         (is_ok, value.to_string())
+    }
+
+    /// Như [`Self::accept`], khi script không còn nhận trả lời.
+    pub(crate) fn accept_quietly(&self, reply: Result<Reply, HostError>) {
+        self.pending.set(self.pending.get().saturating_sub(1));
+        if let Ok(Reply::Run { changes, .. }) = reply {
+            changes.apply(&mut self.scopes.borrow_mut());
+        }
     }
 
     fn show(&self, reply: &SendReply) -> Value {

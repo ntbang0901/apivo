@@ -12,6 +12,8 @@ pub fn explain(error: &Error) -> String {
 fn describe(error: &Error) -> String {
     let arg = text(error, ContextKind::InvalidArg);
     let value = text(error, ContextKind::InvalidValue);
+    let raw = value.as_str();
+    let value = problem::typed(raw);
     match error.kind() {
         ErrorKind::InvalidValue if value.is_empty() => format!("thiếu giá trị cho {arg}"),
         ErrorKind::InvalidValue => format!(
@@ -24,6 +26,16 @@ fn describe(error: &Error) -> String {
                 // Người dùng quên dấu "=" thì phần gõ sai có thể chính là mật khẩu.
                 return format!("{arg} {reason}");
             }
+            // Lý do cũng chép lại một phần của giá trị.
+            let parts = reason.split('"').map(|part| {
+                let is_typed = !part.is_empty() && raw.contains(part);
+                if value != raw && is_typed {
+                    value
+                } else {
+                    part
+                }
+            });
+            let reason = parts.collect::<Vec<_>>().join("\"");
             format!("\"{value}\" không dùng được cho {arg}: {reason}")
         }
         ErrorKind::UnknownArgument => {
@@ -33,6 +45,7 @@ fn describe(error: &Error) -> String {
         ErrorKind::InvalidSubcommand => {
             let name = text(error, ContextKind::InvalidSubcommand);
             let suggestion = text(error, ContextKind::SuggestedSubcommand);
+            let name = problem::typed(&name);
             with_suggestion(format!("không có lệnh \"{name}\""), suggestion)
         }
         ErrorKind::ArgumentConflict => {
@@ -123,6 +136,23 @@ mod tests {
                 "--env-var <TÊN=GIÁ TRỊ> cần dạng TÊN=GIÁ TRỊ",
             ),
             (&["send", "a", "--token=mật-1"], "không có tùy chọn --token"),
+            (
+                &["send", "a", "--retry", "Zx1Cv2Bn3Mq4"],
+                "\"****\" không dùng được cho --retry <SỐ>: cần một số nguyên từ 0 trở lên",
+            ),
+            (
+                &["send", "a", "--timeout-request", "10seconds"],
+                "\"10seconds\" không dùng được cho --timeout-request <THỜI GIAN>: không hiểu đơn vị \"seconds\", dùng ms, s, m hoặc h",
+            ),
+            (
+                &["send", "a", "--timeout-request", "9fA8a7b6c5"],
+                "\"****\" không dùng được cho --timeout-request <THỜI GIAN>: không hiểu đơn vị \"****\", dùng ms, s, m hoặc h",
+            ),
+            (
+                &["run", "c", "--report", "Zx1Cv2Bn3Mq4=a"],
+                "\"****\" không dùng được cho --report <KIỂU=FILE>: không có kiểu báo cáo \"****\"",
+            ),
+            (&["send", "a", "b", "Zx1Cv2Bn3Mq4"], "thừa giá trị \"****\""),
         ] {
             assert_eq!(said(args), expected, "{args:?}");
         }

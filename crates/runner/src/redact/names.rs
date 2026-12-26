@@ -2,7 +2,7 @@
 //! danh sách này.
 
 /// So với phần cuối của tên đã bỏ dấu câu, nên `userPassword` và `x-api-key` đều khớp.
-const ENDINGS: [&str; 33] = [
+const ENDINGS: [&str; 34] = [
     "password",
     "passwd",
     "passphrase",
@@ -20,6 +20,7 @@ const ENDINGS: [&str; 33] = [
     "sessionkey",
     "accesskey",
     "secretaccesskey",
+    "accesskeyid",
     "apikey",
     "authkey",
     "secretkey",
@@ -39,8 +40,8 @@ const ENDINGS: [&str; 33] = [
 ];
 
 /// Quá ngắn để so phần cuối (`bypass`, `spin`), nên phải đứng riêng thành một từ.
-const WORDS: [&str; 11] = [
-    "bearer", "pass", "pwd", "pw", "pin", "otp", "sid", "sig", "cvv", "cvc", "session",
+const WORDS: [&str; 12] = [
+    "bearer", "pass", "pwd", "pw", "pin", "otp", "sid", "sig", "cvv", "cvc", "session", "pat",
 ];
 
 /// Cũng kết thúc bằng "token" nhưng chỉ dùng để lấy trang tiếp theo.
@@ -66,6 +67,35 @@ const TAILS: [&str; 10] = [
     "base64",
 ];
 
+/// Của ai, ở môi trường nào: `token_admin`, `password_staging`. Chỉ tính khi đứng sau một tên trong
+/// [`ENDINGS`], vì `session_user` lại là tên người dùng.
+const OWNERS: [&str; 24] = [
+    "admin",
+    "user",
+    "customer",
+    "client",
+    "guest",
+    "staff",
+    "manager",
+    "owner",
+    "root",
+    "service",
+    "system",
+    "app",
+    "api",
+    "web",
+    "dev",
+    "test",
+    "staging",
+    "uat",
+    "prod",
+    "production",
+    "live",
+    "old",
+    "new",
+    "current",
+];
+
 /// Tên có nghe như ô chứa bí mật không, ví dụ `access_token`, `user[password]`.
 pub(super) fn is_secret(name: &str) -> bool {
     let words = words(name);
@@ -81,11 +111,17 @@ pub(super) fn is_secret(name: &str) -> bool {
     };
     let joined = words.concat();
     let joined = joined.strip_suffix('s').unwrap_or(&joined);
-    let ends_with = |endings: &[&str]| endings.iter().any(|end| joined.ends_with(end));
     let last = last.strip_suffix('s').filter(|word| word.len() > 2);
     WORDS.contains(&words[words.len() - 1].as_str())
         || last.is_some_and(|word| WORDS.contains(&word))
-        || ends_with(&ENDINGS) && !ends_with(&HARMLESS)
+        || is_named_so(joined)
+        // Tên viết liền như `TOKENVALUE` thì không tách được thành từ.
+        || TAILS.iter().chain(&OWNERS).any(|tail| joined.strip_suffix(tail).is_some_and(is_named_so))
+}
+
+fn is_named_so(joined: &str) -> bool {
+    let ends_with = |endings: &[&str]| endings.iter().any(|end| joined.ends_with(end));
+    ends_with(&ENDINGS) && !ends_with(&HARMLESS)
 }
 
 /// Như trên, thêm mọi thứ gọi là "key": tên biến môi trường và tham số đăng nhập hay viết gọn.
@@ -156,6 +192,14 @@ mod tests {
             "hmac",
             "X-Amz-Signature",
             "APIKey",
+            "token_admin",
+            "ADMIN_TOKEN_STAGING",
+            "TOKENVALUE",
+            "PASSWORDCONFIRM",
+            "ACCESSKEYID",
+            "accessKeyId",
+            "PWD",
+            "GH_PAT",
         ] {
             assert!(is_secret(name), "{name}");
         }
@@ -166,8 +210,14 @@ mod tests {
             "nextPageToken",
             "continuation_token",
             "key",
-            "accessKeyId",
             "passenger",
+            "path",
+            "session_user",
+            "nextPageTokenValue",
+            "tokenCount",
+            "password_policy",
+            "secretary",
+            "api_client",
             "passed",
             "bypass",
             "spin",

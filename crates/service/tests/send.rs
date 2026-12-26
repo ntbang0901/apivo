@@ -381,6 +381,27 @@ async fn the_console_tells_everything_that_happened() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn more_tokens_than_can_be_remembered_are_mentioned() {
+    let token = |n: usize| json!({ "token": format!("Kh0a-{n}-xYz") });
+    let tokens: Vec<Value> = (0..10_001).map(token).collect();
+    let server = Server::start();
+    server.reply("/nhieu", Reply::text(json!(tokens).to_string()));
+    server.reply("/it", Reply::text(json!(tokens[1..]).to_string()));
+    let bench = Bench::new().await;
+    for (path, told) in [("/it", 0), ("/nhieu", 1)] {
+        bench
+            .send(json!({ "doc": draft(server.url(path), json!({})) }))
+            .await;
+        let list = bench.call("console.list", json!({})).await;
+        let warnings = list.as_array().unwrap().iter();
+        let count = warnings
+            .filter(|entry| entry["body"]["type"] == "warning")
+            .count();
+        assert_eq!(count, told, "{path}");
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn history_can_be_opened_again_without_keeping_secrets() {
     let replies = json!({ "/don": { "body": "{\"ma\": 7}", "headers": [["Content-Type", "application/json"]] } });
     let server = Server::with_replies(&replies);

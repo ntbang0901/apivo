@@ -47,7 +47,7 @@ rquickjs = "0.15"
 rusqlite = { version = "0.44", features = ["bundled"] }
 serde = { version = "1", features = ["derive"] }
 serde-saphyr = "3.1"
-serde_json = { version = "1", features = ["preserve_order"] }
+serde_json = { version = "1", features = ["float_roundtrip", "preserve_order"] }
 similar = "3.3"
 tempfile = "3"
 thiserror = "2"

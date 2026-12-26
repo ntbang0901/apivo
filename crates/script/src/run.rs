@@ -19,7 +19,7 @@ use crate::{
     native,
     session::Session,
     wire::{self, Finished},
-    worker::{Job, Shared, Unusable},
+    worker::{Job, Message, Shared, Unusable, Wait},
 };
 
 /// Nơi các script của một môi trường chạy.
@@ -58,7 +58,7 @@ impl<'js> Stage<'_, 'js> {
 
         let hooks = self.prepare(&job.script, &session);
         let was_used = id > 1 && control.stop().is_none();
-        let result = match &hooks {
+        let mut result = match &hooks {
             // Script trước đã làm hỏng môi trường tới mức không bắt đầu nổi.
             Err(_) if was_used => Err(Unusable),
             Err(error) => Ok(Ending {
@@ -71,7 +71,19 @@ impl<'js> Stage<'_, 'js> {
         };
         session.close();
         let is_clean = self.flush(&control);
-        let has_left = hooks.is_ok_and(|hooks| {
+        if let Ok(ending) = &mut result
+            && ending.stop == Some(Stop::Skipped)
+        {
+            control.set_deadline(deadline);
+            if self.finish_calls(&session) == Some(Stop::Timeout) {
+                let hint = " khi còn chờ request đã gọi trước skipRequest()";
+                ending.error = Some(timeout_error(&job.script, hint));
+            }
+            control.allow_finish();
+        }
+        session.drop_calls();
+        let hooks = hooks.ok();
+        let has_left = hooks.as_ref().is_some_and(|hooks| {
             let leave = hooks
                 .get("leave")
                 .and_then(|leave: Function| leave.call::<_, ()>(()));
@@ -80,13 +92,21 @@ impl<'js> Stage<'_, 'js> {
         shared.clean(self.ctx, || {
             self.flush(&control);
         });
+        let is_broken = !is_clean
+            || !has_left
+            || !matches!(&result, Ok(ending) if !ending.is_broken)
+            || self.is_full();
+        let lost_globals = if is_broken {
+            self.is_retired.store(true, Ordering::Relaxed);
+            hooks.map_or(vec![], |hooks| self.added_globals(&hooks))
+        } else {
+            vec![]
+        };
         shared.leave();
         shared.memory.leave(below);
-        if !is_clean || !has_left || !matches!(&result, Ok(ending) if !ending.is_broken) {
-            self.is_retired.store(true, Ordering::Relaxed);
-        }
         let outcome = result.map(|ending| Outcome {
             tests: control.take_tests(),
+            lost_globals,
             elapsed: started.elapsed(),
             ..outcome(&job.script, &session, ending)
         });
@@ -127,10 +147,7 @@ impl<'js> Stage<'_, 'js> {
         if stop == Some(Stop::Cancelled) {
             error = Some(engine_error("script bị dừng theo script đang chờ nó"));
         } else if is_exhausted {
-            error = Some(engine_error(&format!(
-                "script dùng quá giới hạn bộ nhớ ({} MB)",
-                self.shared.memory.limit_in_mb()
-            )));
+            error = Some(engine_error(&self.shared.memory.problem()));
         }
         Ending {
             is_broken: is_exhausted
@@ -160,6 +177,41 @@ impl<'js> Stage<'_, 'js> {
             .catch(self.ctx)
             .map_err(|error| broken(&caught(&error).message))?;
         wire::parse(&json).map_err(|error| broken(&error.to_string()))
+    }
+
+    /// Một vùng nhớ lớn bị từ chối thì thường chỉ script đó hỏng, trừ khi biến toàn cục đang giữ gần hết bộ nhớ.
+    fn is_full(self) -> bool {
+        let memory = &self.shared.memory;
+        if memory.is_refused() && memory.is_crowded() {
+            self.ctx.run_gc();
+        }
+        memory.is_refused() && memory.is_crowded()
+    }
+
+    /// Script có thể đã làm hỏng cả chỗ này; lúc đó thì đành không kể được tên.
+    fn added_globals(self, hooks: &Object<'js>) -> Vec<String> {
+        let names = hooks
+            .get("addedGlobals")
+            .and_then(|added: Function| added.call(()));
+        names.catch(self.ctx).unwrap_or_default()
+    }
+
+    /// Đợi những việc script đã nhờ trước khi bỏ request, như ghi log hay dọn dữ liệu.
+    fn finish_calls(self, session: &Session) -> Option<Stop> {
+        while session.has_pending_call() {
+            let stop = self.shared.stop();
+            if stop.is_some() {
+                return stop;
+            }
+            let wait = self.shared.deadline().map_or(Wait::Forever, Wait::Until);
+            match self.shared.receive(session.id, wait) {
+                Some(Message::Reply(answered)) => session.accept_quietly(answered.reply),
+                // Script của request mà `runRequest` đang chạy.
+                Some(Message::Start(job)) => self.run(*job),
+                Some(Message::Wake) | None => {}
+            }
+        }
+        None
     }
 
     /// Chạy nốt các bước Promise còn sót, để chúng không lẫn sang script sau. `false` khi chúng không chịu hết.
@@ -193,6 +245,7 @@ fn outcome(script: &Script, session: &Session, ending: Ending) -> Outcome {
         skip_request: stop == Some(Stop::Skipped),
         visualizer: finished.visualizer(),
         error,
+        lost_globals: vec![],
         elapsed: Duration::ZERO,
     }
 }
@@ -214,6 +267,7 @@ pub(crate) fn broken(script: &Script, started: Instant, error: ScriptError) -> O
         skip_request: false,
         visualizer: None,
         error: Some(error),
+        lost_globals: vec![],
         elapsed: started.elapsed(),
     }
 }

@@ -226,6 +226,10 @@ impl View<'_> {
             let assertions = report.tests.iter().map(assertion).collect();
             results.insert("assertions".to_owned(), assertions);
         }
+        // Newman không có ô này. Thiếu nó thì chỉ người ngồi trước màn hình mới biết.
+        if !report.warnings.is_empty() {
+            results.insert("warnings".to_owned(), report.warnings.clone().into());
+        }
         let results = results.into_iter().map(|(k, v)| (k, self.safe(v)));
         Execution {
             about: self.safe(about),

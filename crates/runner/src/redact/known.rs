@@ -3,7 +3,7 @@
 use std::{
     borrow::Cow,
     collections::{BTreeSet, HashSet},
-    ops::Bound,
+    ops::{Bound, Range},
 };
 
 use percent_encoding::{NON_ALPHANUMERIC, utf8_percent_encode};
@@ -12,6 +12,7 @@ use serde_json::Value;
 use super::{
     SHORTEST,
     fields::{MASKED, Spots},
+    fragments::Fragments,
 };
 
 /// Số byte dùng để loại nhanh những vị trí chắc chắn không phải bí mật.
@@ -26,6 +27,18 @@ pub(super) struct Known {
     /// Để so với chữ đã gỡ mã hóa. Bí mật cũng được gỡ như vậy, nên `%2f`, `%2F`, `\/` và `/` khớp
     /// nhau.
     plain: Set,
+    fragments: Fragments,
+}
+
+/// Biết chắc tới đâu, để quyết định có che cả từng đoạn của bí mật không.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Trust {
+    /// Người dùng nói đây là bí mật.
+    Sure,
+    /// Đoán theo tên của ô chứa nó.
+    Guess,
+    /// Cả một object JSON: tên các ô trong đó không phải bí mật.
+    WholeOnly,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -37,9 +50,18 @@ struct Set {
 }
 
 impl Known {
-    pub fn add(&mut self, secret: &str) {
+    pub fn add(&mut self, secret: &str, trust: Trust) {
+        self.add_exact(secret, trust);
+        // Server và nhiều hàm bỏ khoảng trắng thừa ở hai đầu.
+        self.add_exact(secret.trim(), trust);
+    }
+
+    fn add_exact(&mut self, secret: &str, trust: Trust) {
         if secret.chars().count() < SHORTEST || !self.given.insert(secret.to_owned()) {
             return;
+        }
+        if trust != Trust::WholeOnly {
+            self.fragments.add(secret, trust == Trust::Sure);
         }
         let quoted = Value::from(secret).to_string();
         self.exact.add(secret.into());
@@ -65,11 +87,11 @@ impl Known {
         let mut spots = self.exact.find(bytes, as_is);
         if text.contains(['%', '\\', '&', '+']) {
             spots.extend(self.plain.find(bytes, decode));
+            spots.sort_by_key(|range| range.start);
         }
-        spots
-            .into_iter()
-            .map(|(from, to)| (from..to, Cow::Borrowed(MASKED)))
-            .collect()
+        spots.extend(self.fragments.find(text, &spots));
+        let masked = |range| (range, Cow::Borrowed(MASKED));
+        spots.into_iter().map(masked).collect()
     }
 
     pub fn is_in(&self, bytes: &[u8]) -> bool {
@@ -93,7 +115,7 @@ impl Set {
         &self,
         text: &[u8],
         read: impl Fn(&[u8], usize, &mut Vec<u8>) -> usize,
-    ) -> Vec<(usize, usize)> {
+    ) -> Vec<Range<usize>> {
         let mut found = vec![];
         if self.values.is_empty() {
             return found;
@@ -115,7 +137,7 @@ impl Set {
                 while key.len() < length {
                     end = read(text, end, &mut key);
                 }
-                found.push((at, end));
+                found.push(at..end);
             }
             at = next;
         }
@@ -136,7 +158,17 @@ impl Set {
         if !self.heads.contains(key.first_chunk::<HEAD>()?) {
             return None;
         }
+        // Nhiều token mở đầu giống nhau, nên trùng phần đầu chưa đủ để đọc dài bằng bí mật dài nhất.
+        let mut checked_at = 32;
         while key.len() < self.longest && at < text.len() {
+            if key.len() >= checked_at {
+                let after = (Bound::Included(key.as_slice()), Bound::Unbounded);
+                let mut longer = self.values.range::<[u8], _>(after);
+                if !longer.next().is_some_and(|value| value.starts_with(key)) {
+                    break;
+                }
+                checked_at *= 2;
+            }
             at = read(text, at, key);
         }
         // Giá trị đứng ngay trước `key` trong danh sách đã xếp hoặc là phần đầu của `key`, hoặc cho
@@ -263,7 +295,9 @@ mod tests {
 
     fn find<'a>(secrets: &[&str], text: &'a str) -> Vec<&'a str> {
         let mut known = Known::default();
-        secrets.iter().for_each(|secret| known.add(secret));
+        secrets
+            .iter()
+            .for_each(|secret| known.add(secret, Trust::Sure));
         let mut spots = known.spots(text);
         spots.sort_by_key(|(range, _)| (range.start, range.end));
         spots.dedup();

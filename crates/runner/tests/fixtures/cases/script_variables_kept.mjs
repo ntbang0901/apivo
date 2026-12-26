@@ -23,6 +23,24 @@ export default [
     },
   },
   {
+    name: 'sửa qua danh sách values thì replaceIn trong script đó cũng thấy bản đã sửa',
+    environment: { a: 'cu', b: 'cu', c: 'cu', d: 'cu' },
+    collection: {
+      item: [
+        get(
+          'a',
+          {
+            prerequest: [
+              "const { values } = pm.environment; values.upsert({ key: 'a', value: 'moi' }); values.one('b').value = 'moi'; values.one('c').set('moi');",
+              "console.log(pm.environment.replaceIn('{{a}} {{b}} {{c}} {{d}}'), pm.variables.replaceIn('{{a}} {{d}}'));",
+            ],
+          },
+          '__BASE__/a?a={{a}}&b={{b}}&c={{c}}&d={{d}}',
+        ),
+      ],
+    },
+  },
+  {
     name: 'sửa qua danh sách values thì chỉ script đó thấy, vì chỉ set, unset và clear mới được lưu',
     environment: { x: 'cu', y: 'giu' },
     globals: { g: 'cu' },

@@ -100,39 +100,43 @@ pub async fn send(args: SendArgs) -> Result<u8> {
     let refused = status.is_some_and(|status| !(200..400).contains(&status));
 
     let screen = &attempts.screen;
-    if args.json {
+    let shown = if args.json {
         let mut view = record::item(record, &masks, None);
         if refused {
             view["result"] = "failed".into();
         }
-        print(format!("{view}\n").as_bytes())?;
+        print(format!("{view}\n").as_bytes())
     } else if let ItemOutcome::Preview(_) = record.report.outcome {
         attempts.take().iter().for_each(|event| screen.on(event));
         let style = Style::choose(&args.display, io::stdout().is_terminal());
         let page = Terminal::new(Box::new(io::stdout()), style, false, masks.clone());
         page.finished(&record.report);
+        Ok(())
     } else {
         let events = attempts.take();
-        show(&args, screen, &events, &record.report, answer.as_deref())?;
-    }
+        show(&args, screen, &events, &record.report, answer.as_deref())
+    };
     let save = |path: &Path, access: Access, content: &[u8]| -> Result<()> {
         output::save(path, access, content)?;
         let bytes = size(content.len() as u64);
         screen.print(&format!("Đã ghi {} ({bytes})", path.display()));
         Ok(())
     };
+    let mut done = vec![shown];
     if let (Some(path), Some(exchange)) = (&args.output, &answer) {
-        save(path, Access::Shared, &exchange.response().body)?;
+        done.push(save(path, Access::Shared, &exchange.response().body));
     }
     if let Some(path) = &args.har {
         let har = har::write(slice::from_ref(&run), &masks).to_string();
-        save(path, files::access(&masks), har.as_bytes())?;
+        done.push(save(path, files::access(&masks), har.as_bytes()));
     }
     if let Some(path) = &args.network.export_cookie_jar {
         let jar = format!("{:#}\n", setup.jar.to_json());
-        save(path, Access::Private, jar.as_bytes())?;
+        done.push(save(path, Access::Private, jar.as_bytes()));
     }
     warn();
+    // Ghi hỏng một chỗ thì những chỗ khác vẫn phải có, nhất là cookie của phiên vừa đăng nhập.
+    done.into_iter().collect::<Result<()>>()?;
     Ok(u8::from(refused || !run.passed()))
 }
 
@@ -152,6 +156,7 @@ fn places(args: &SendArgs) -> Vec<Place<'_>> {
         Some(Place {
             name: name.to_owned(),
             path: path.clone()?,
+            is_ours: false,
             may_replace,
         })
     });

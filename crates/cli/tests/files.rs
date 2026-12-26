@@ -199,3 +199,102 @@ fn a_folder_is_a_place_to_write_too() {
     assert!(report.starts_with("C-20") && report.ends_with(".json"));
     assert_eq!(names("mới").len(), 1);
 }
+
+#[test]
+fn runs_at_the_same_moment_keep_their_own_reports() {
+    let place = Place::new();
+    place.collection(json!([get("A", "/a", PASS)]));
+    let args = [
+        "run",
+        "c.json",
+        "-r",
+        "json,ndjson",
+        "--export-globals",
+        "g/",
+    ];
+    let running: Vec<_> = (0..8)
+        .map(|_| {
+            let mut command = place.command(&args);
+            command.stderr(std::process::Stdio::piped());
+            command.stdout(std::process::Stdio::null()).spawn().unwrap()
+        })
+        .collect();
+    let mut named = vec![];
+    for child in running {
+        let ran = support::Ran::from(child.wait_with_output().unwrap()).exits(0);
+        named.extend(ran.err.lines().map(|line| line.trim().to_owned()));
+    }
+    named.sort();
+    named.dedup();
+    let count = |folder: &str| fs::read_dir(place.path(folder)).unwrap().count();
+    assert_eq!((count("s1post-reports"), count("g")), (16, 8), "{named:?}");
+    let kept = named.iter().filter(|name| place.path(name).is_file());
+    assert_eq!(kept.count(), 24, "{named:?}");
+}
+
+#[cfg(unix)]
+#[test]
+fn a_report_cut_short_on_stdout_is_an_error() {
+    let place = Place::new();
+    place.collection(json!([get(&"A".repeat(3000), "/a", PASS)]));
+    for kind in ["json", "ndjson"] {
+        let command = "trap '' XFSZ; ulimit -f 1; exec \"$0\" run c.json --silent --dry-run --report \"$1=-\" > ra";
+        let mut limited = Command::new("/bin/sh");
+        limited
+            .args(["-c", command, env!("CARGO_BIN_EXE_s1post"), kind])
+            .current_dir(place.dir.path());
+        let ran = support::Ran::from(limited.output().unwrap()).exits(2);
+        let said = format!("không ghi được báo cáo {kind}");
+        assert!(ran.err.contains(&said), "{}", ran.err);
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn an_environment_survives_a_full_disk_in_a_folder_that_takes_no_new_files() {
+    use std::os::unix::fs::PermissionsExt;
+    let place = Place::new();
+    place.collection(json!([get(
+        "A",
+        "/a",
+        "pm.environment.set('mới', 'y'.repeat(9000));"
+    )]));
+    fs::create_dir(place.path("ro")).unwrap();
+    place.file("ro/e.json", environment());
+    let lock = |mode| fs::set_permissions(place.path("ro"), fs::Permissions::from_mode(mode));
+    lock(0o555).unwrap();
+    let args = [
+        "run",
+        "c.json",
+        "-e",
+        "ro/e.json",
+        "--export-environment",
+        "ro/e.json",
+    ];
+    let mut limited = Command::new("/bin/sh");
+    limited
+        .args([
+            "-c",
+            "trap '' XFSZ; ulimit -f 20; exec \"$0\" \"$@\"",
+            env!("CARGO_BIN_EXE_s1post"),
+        ])
+        .args(args)
+        .current_dir(place.dir.path());
+    let ran = support::Ran::from(limited.output().unwrap());
+    let kept = place.read("ro/e.json");
+    // Đủ chỗ thì ghi được bản mới, dù bản mới ngắn hơn bản cũ.
+    let saved = place.s1post(&args);
+    let short = place.s1post(&[
+        "run",
+        "c.json",
+        "--dry-run",
+        "--export-environment",
+        "ro/e.json",
+    ]);
+    lock(0o755).unwrap();
+    assert_eq!(ran.code, 2, "{}", ran.err);
+    assert_eq!(serde_json::from_str::<Value>(&kept).unwrap(), environment());
+    saved.exits(0);
+    short.exits(0);
+    assert_eq!(place.read_json("ro/e.json")["values"], json!([]));
+}

@@ -2,9 +2,10 @@
 
 mod support;
 
+use s1post_model::parse_scope;
 use s1post_runner::{Event, ItemOutcome, Source};
 use s1post_testkit::{Reply, Server};
-use serde_json::json;
+use serde_json::{Value, json};
 use support::{after, before, collection, get, item, run, scripted, text};
 
 fn log(text: &str) -> String {
@@ -76,6 +77,49 @@ async fn a_script_can_change_the_request() {
     assert_eq!(sent.text(), r#"{"a":"é"}"#);
 }
 
+/// Script ký body bằng `replaceIn`, nên chữ nó nhận được phải là chữ server nhận được.
+#[tokio::test]
+async fn replace_in_gives_exactly_the_text_that_is_sent() {
+    let variables = r#"[
+        {"key": "dài", "value": 9704229200012345678}, {"key": "dài hơn", "value": 9007199254740993, "type": "number"},
+        {"key": "số 0", "value": "007", "type": "number"}, {"key": "sai", "value": "false", "type": "boolean"},
+        {"key": "đúng", "value": true}, {"key": "thực", "value": 1.0}, {"key": "rỗng", "value": null},
+        {"key": "mảng", "value": [1, [2, null], 9704229200012345678]}, {"key": "mảng chữ", "value": "[1, 2]", "type": "array"},
+        {"key": "object", "value": {"2": 9704229200012345678, "1": [null]}},
+        {"key": "object chữ", "value": "{\"a\": 1}", "type": "object"}, {"key": "chưa có"},
+        {"key": "đổi", "value": "1", "type": "number"}, {"key": "tầng", "value": "<{{dài}}>"}
+    ]"#;
+    let variables: Value = serde_json::from_str(variables).unwrap();
+    let names = variables.as_array().unwrap().iter();
+    let names = names.map(|it| format!("{{{{{}}}}}", it["key"].as_str().unwrap()));
+    let body = names.collect::<Vec<_>>().join("|");
+    let source = "pm.variables.set('đổi', '010'); pm.collectionVariables.set('đổi', '010'); pm.environment.set('đổi', '010');
+        console.log(pm.variables.replaceIn(pm.request.body.raw));
+        console.log(pm.environment.get('số 0'), pm.collectionVariables.get('số 0'), typeof pm.variables.get('dài'));";
+    let request =
+        json!({"method": "POST", "url": "{{base}}/a", "body": {"mode": "raw", "raw": body}});
+    for scope in ["environment", "globals", "collection", "data"] {
+        let server = Server::start();
+        let mut options = support::options(&server);
+        let mut all = collection(&[item("A", request.clone(), json!([before(source)]))]);
+        let parsed = parse_scope(json!({ "values": variables }).to_string().as_bytes()).unwrap();
+        match scope {
+            "environment" => options.environment.values.extend(parsed.values),
+            "globals" => options.globals = parsed,
+            "collection" => all["variable"] = variables.clone(),
+            _ => options.data = vec![parsed],
+        }
+        let ran = support::run_with(support::config(), all, options).await;
+        assert_eq!(ran.script_errors(), [""; 0], "{scope}");
+        let sent = server.requests()[0].text();
+        assert_eq!(ran.console()[0], sent, "{scope}");
+        assert!(
+            sent.contains("9704229200012345678|") && sent.contains("|007|false|"),
+            "{sent}"
+        );
+    }
+}
+
 #[tokio::test]
 async fn skipping_stops_the_remaining_scripts_but_keeps_the_next_request() {
     let server = Server::start();
@@ -93,6 +137,69 @@ async fn skipping_stops_the_remaining_scripts_but_keeps_the_next_request() {
     assert_eq!(ran.console(), ["1"]);
     assert_eq!(ran.names(), ["A", "C"]);
     assert!(matches!(ran.reports()[0].outcome, ItemOutcome::Skipped));
+}
+
+/// Script hay ghi log hoặc dọn dữ liệu rồi mới bỏ request, và không đợi trả lời.
+#[tokio::test]
+async fn work_started_before_skipping_is_finished_and_counted() {
+    let server = Server::with_replies(&json!({
+        "/log": {"delay": 80}, "/c": {"delay": 80}, "/sau": {"status": 200},
+    }));
+    let source =
+        "pm.sendRequest(pm.environment.get('base') + '/log', () => console.log('trả lời'));
+        pm.sendRequest('http://127.0.0.1:1/');
+        pm.execution.runRequest('C').then(() => console.log('xong C'));
+        Promise.resolve().then(() => pm.sendRequest(pm.environment.get('base') + '/lạc'));
+        pm.execution.skipRequest();";
+    let items = [
+        scripted("A", "/a", &[before(source)]),
+        scripted(
+            "B",
+            "/sau?{{từ C}}",
+            &[before("pm.execution.setNextRequest(null);")],
+        ),
+        scripted(
+            "C",
+            "/c",
+            &[after(
+                "console.log('trong C'); pm.environment.set('từ C', 1);",
+            )],
+        ),
+    ];
+    let ran = run(&server, collection(&items)).await;
+    let mut seen: Vec<_> = server
+        .requests()
+        .iter()
+        .map(|it| it.target().to_owned())
+        .collect();
+    assert_eq!(seen.pop().unwrap(), "/sau?1");
+    seen.sort();
+    assert_eq!(seen, ["/c", "/log"]);
+    assert_eq!(ran.console(), ["trong C"]);
+    let report = ran.reports()[0].clone();
+    assert!(matches!(report.outcome, ItemOutcome::Skipped));
+    assert_eq!((report.script_requests, report.send_failures.len()), (2, 1));
+}
+
+/// Script sau báo biến chưa khai báo thì người dùng phải biết biến mất từ đâu.
+#[tokio::test]
+async fn globals_lost_with_a_stopped_script_are_named() {
+    let server = Server::start();
+    let mut options = support::options(&server);
+    options.limits.script = Some(std::time::Duration::from_millis(300));
+    let items = [
+        scripted("A", "/a", &[before("utils = {}; count = 1;")]),
+        scripted("B", "/b", &[after("for (;;);")]),
+        scripted("C", "/c", &[after("console.log(typeof utils); for (;;);")]),
+    ];
+    let ran = support::run_with(support::config(), collection(&items), options).await;
+    assert_eq!(ran.console(), ["undefined"]);
+    assert_eq!(
+        ran.warnings(),
+        [
+            "môi trường chạy script phải dựng lại sau B/test, nên các script sau không còn biến toàn cục: utils, count"
+        ]
+    );
 }
 
 #[tokio::test]

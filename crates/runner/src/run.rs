@@ -36,7 +36,8 @@ pub enum RunnerError {
 #[derive(Clone, Debug)]
 pub struct RunOutcome {
     pub end: RunEnd,
-    /// Biến khi kết thúc, để người gọi quyết định có lưu lại không.
+    /// Biến khi kết thúc, để người gọi quyết định có lưu lại không. Hết giờ thì đây là biến trước request đang
+    /// dở; bản mới hơn nằm ở [`Reveal::Scopes`] cuối cùng.
     pub scopes: Scopes,
     pub elapsed: Duration,
 }

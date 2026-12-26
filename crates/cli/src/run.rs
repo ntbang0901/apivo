@@ -16,7 +16,7 @@ use crate::{
     args::{Bail, ReporterKind, RunArgs},
     clock,
     export::Exports,
-    interrupt::Interrupts,
+    interrupt::{Interrupt, Interrupts},
     ledger::Ledger,
     masks::Masks,
     network, output, problem,
@@ -66,7 +66,7 @@ pub async fn run(args: RunArgs, offset: UtcOffset) -> Result<u8> {
 
     let now = clock::for_file_name(SystemTime::now(), offset);
     let stem = format!("{}-{now}", files::clean_name(&jobs[0].collection.name));
-    let reports = Files::choose(&args, &stem)?;
+    let mut reports = Files::choose(&args, &stem)?;
     let exports = Exports::choose(&args, &stem);
     let mut places = reports.places(jobs.len());
     places.extend(exports.places());
@@ -136,6 +136,11 @@ pub async fn run(args: RunArgs, offset: UtcOffset) -> Result<u8> {
         };
         let results = ledger.take();
         let (end, scopes) = match outcome {
+            // Hết giờ thì `outcome` không có những gì script của request đang dở vừa đặt.
+            Some(outcome) if outcome.end == RunEnd::TimedOut => {
+                let last_seen = results.scopes.clone();
+                (Some(outcome.end), last_seen.unwrap_or(outcome.scopes))
+            }
             Some(outcome) => (Some(outcome.end), outcome.scopes),
             None => (None, results.scopes.clone().unwrap_or(before)),
         };
@@ -162,7 +167,13 @@ pub async fn run(args: RunArgs, offset: UtcOffset) -> Result<u8> {
     }
     // Từ đây chỉ còn ghi file. Đòi dừng lần nữa là muốn thoát ngay.
     tokio::spawn(async move {
-        std::process::exit(interrupts.next().await.code().into());
+        loop {
+            // Đóng terminal thì cả hệ điều hành lẫn shell cùng gửi tín hiệu, không phải là giục.
+            match interrupts.next().await {
+                Interrupt::Hangup => {}
+                interrupt => std::process::exit(interrupt.code().into()),
+            }
+        }
     });
 
     let unrun: Vec<_> = waiting.map(|job| job.collection.name).collect();

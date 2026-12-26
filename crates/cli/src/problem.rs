@@ -3,7 +3,7 @@
 use std::io;
 
 use anyhow::Error;
-use s1post_runner::Redactor;
+use s1post_runner::{MASK, Redactor};
 
 /// Nối các nguyên nhân thành một câu, mỗi điều chỉ nói một lần.
 ///
@@ -33,6 +33,15 @@ pub fn explain(error: &Error) -> String {
 /// Che những gì trông như bí mật, dùng khi chưa có hoặc không còn bộ che của lần chạy.
 pub fn hide(text: &str) -> String {
     Redactor::new().text(text).into_owned()
+}
+
+/// Chép lại thứ vừa gõ sai, trừ khi nó trông như một khóa gõ nhầm chỗ.
+pub fn typed(text: &str) -> &str {
+    if Redactor::looks_like_key(text) {
+        MASK
+    } else {
+        text
+    }
 }
 
 pub fn reason(error: &io::Error) -> String {

@@ -64,6 +64,11 @@ export default [
     },
   },
   {
+    name: 'request gọi bằng pm.sendRequest trước khi bỏ thì vẫn được gửi, nhưng không gọi lại script',
+    replies: { '/log': { body: 'đã ghi', delay: 50 } },
+    collection: { item: [get('A', before("pm.sendRequest('__BASE__/log', () => console.log('trả lời'));", skip)), get('B')] },
+  },
+  {
     name: 'gọi trong script sau khi gửi thì script lỗi',
     collection: { item: [get('A', after("pm.execution.skipRequest(); console.log('còn chạy');")), get('B')] },
   },
