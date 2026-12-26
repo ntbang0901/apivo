@@ -25,7 +25,7 @@ export const BACKGROUNDS = ['surface', 'surface-2', 'surface-3', 'bg'];
 
 /** Độ rực của nền: khung cửa sổ, rồi tới khung soạn. */
 const STRENGTH: Record<Theme, Record<Tint, [frame: number, page: number]>> = {
-  light: { none: [0, 0], soft: [0.02, 0], strong: [0.045, 0.01] },
+  light: { none: [0, 0], soft: [0.02, 0], strong: [0.035, 0.008] },
   dark: { none: [0, 0], soft: [0.022, 0.014], strong: [0.045, 0.03] },
 };
 

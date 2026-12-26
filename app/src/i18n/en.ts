@@ -307,6 +307,8 @@ export const en: Dictionary = {
   'Không thấy thư mục này nữa. Có thể nó đã bị dời đi, đổi tên hoặc xóa.':
     'This folder is missing. It may have been moved, renamed or deleted.',
   'Dùng lần cuối': 'Last used',
+  'Đã lưu trữ': 'Archived',
+  'Xem {count} workspace đã lưu trữ': 'Show {count} archived {count:workspace|workspaces}',
   Collection: 'Collections',
   'Nhánh Git': 'Git branch',
   'File chưa commit': 'Uncommitted files',

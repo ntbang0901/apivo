@@ -26,12 +26,11 @@ export const inUse = (list: KnownWorkspace[]): KnownWorkspace[] =>
     .toSorted((a, b) => Number(b.starred) - Number(a.starred));
 
 /** Số liệu bên trong từng workspace. Phải đọc cả thư mục mới biết nên chỉ hỏi khi có chỗ cần hiện. */
-export const useDetails = create<Record<string, WorkspaceDetails>>(() => ({}));
+export const useDetails = create<Record<string, WorkspaceDetails | null>>(() => ({}));
 
+/** Không đọc được thì là `null`; bản thân danh sách đã nói thư mục có vấn đề gì. */
 export async function loadDetails(id: string): Promise<void> {
-  // Không đọc được thì chỗ hiện số liệu để trống; bản thân danh sách đã nói thư mục có vấn đề gì.
-  const details = await call('workspace.details', { id }).catch(() => null);
-  if (details) useDetails.setState({ [id]: details });
+  useDetails.setState({ [id]: await call('workspace.details', { id }).catch(() => null) });
 }
 
 /** Phần cuối của đường dẫn, để hiện khi chỗ hẹp hoặc gợi ý tên. */

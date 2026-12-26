@@ -7,6 +7,7 @@ import {
   FolderSearch,
   ListX,
   Pencil,
+  SlidersHorizontal,
   Star,
   StarOff,
   Trash2,
@@ -15,12 +16,14 @@ import type { KnownWorkspace } from '@/engine/api';
 import { call } from '@/engine/client';
 import { t } from '@/i18n';
 import { platform } from '@/platform';
+import { writeNow } from '@/state/later';
 import { openWorkspace, useSession } from '@/state/session';
 import { ask, openDialog } from '@/ui/dialogs';
 import type { MenuEntry } from '@/ui/Menu';
 import { toast, toastError } from '@/ui/toast';
 import { MoveWorkspace } from './MoveWorkspace';
 import { RemoveWorkspace } from './RemoveWorkspace';
+import { runCommand } from './registry';
 
 type Known = Pick<KnownWorkspace, 'id' | 'name' | 'path'>;
 
@@ -36,6 +39,12 @@ async function attempt(problem: string, work: () => Promise<unknown>): Promise<b
 
 export const isCurrent = ({ id }: Pick<Known, 'id'>): boolean =>
   useSession.getState().workspace?.id === id;
+
+/** Cửa sổ mới bắt đầu từ những tab đã ghi, nên phải ghi xong cái vừa mở. */
+export async function openApart(path: string): Promise<void> {
+  await writeNow();
+  platform.openWindow?.(path);
+}
 
 export const setStar = ({ id }: Known, starred: boolean): Promise<boolean> =>
   attempt(t('Chưa đổi được'), () => call('workspace.star', { id, starred }));
@@ -79,6 +88,10 @@ export async function locate({ id, name }: Known): Promise<void> {
   await attempt(t('Chưa thấy lại được'), work);
 }
 
+/** Bấm vào một dòng trong danh sách. Thư mục đã mất thì mở không được, chỉ có thể tìm lại. */
+export const visit = (known: KnownWorkspace): Promise<unknown> =>
+  known.presence === 'missing' ? locate(known) : openWorkspace(known.path);
+
 export const startMoving = (known: Known): Promise<unknown> =>
   openDialog((close) => <MoveWorkspace known={known} close={close} />);
 
@@ -89,7 +102,6 @@ export const startRemoving = (known: Known): Promise<unknown> =>
 export function workspaceMenu(known: KnownWorkspace): MenuEntry[] {
   const { path, starred, archivedAt } = known;
   const isMissing = known.presence === 'missing';
-  const { openWindow } = platform;
   return [
     { heading: known.name, detail: path },
     '-',
@@ -100,10 +112,10 @@ export function workspaceMenu(known: KnownWorkspace): MenuEntry[] {
         onSelect: () => void openWorkspace(path),
       },
     !isMissing &&
-      openWindow && {
+      platform.openWindow && {
         label: t('Mở ở cửa sổ mới'),
         icon: ExternalLink,
-        onSelect: () => openWindow(path),
+        onSelect: () => void openApart(path),
       },
     isMissing && {
       label: t('Tìm lại thư mục…'),
@@ -125,6 +137,11 @@ export function workspaceMenu(known: KnownWorkspace): MenuEntry[] {
       label: t('Đổi tên…'),
       icon: Pencil,
       onSelect: () => void renameWorkspace(known),
+    },
+    isCurrent(known) && {
+      label: t('Cài đặt workspace này'),
+      icon: SlidersHorizontal,
+      onSelect: () => runCommand('workspace.settings'),
     },
     !isMissing && {
       label: t('Chuyển sang thư mục khác…'),

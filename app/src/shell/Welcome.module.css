@@ -1,8 +1,6 @@
 .page {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
   height: 100%;
   padding: 24px;
   overflow: auto;
@@ -16,8 +14,15 @@
 
 .card {
   display: grid;
+  flex: none;
   gap: 22px;
   width: min(560px, 100%);
+  /* Căn giữa bằng lề, để danh sách dài hơn cửa sổ vẫn cuộn được tới đầu. */
+  margin: auto;
+}
+
+.archived {
+  justify-self: start;
 }
 
 .header {
@@ -139,9 +144,6 @@
 
 .path {
   grid-area: 2 / 2 / auto / span 2;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .missing {

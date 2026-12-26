@@ -8,15 +8,16 @@ import { t } from '@/i18n';
 import { platform } from '@/platform';
 import { score } from '@/search/match';
 import { lookOf } from '@/state/look';
-import { openWorkspace, useSession } from '@/state/session';
+import { useSession } from '@/state/session';
 import { inUse, useKnown } from '@/state/workspaces';
 import { Button } from '@/ui/Button';
 import { ContextMenu } from '@/ui/Menu';
+import { PathText } from './PathText';
 import { runCommand } from './registry';
 import { WorkspaceMark } from './WorkspaceMark';
 import { WorkspacePreview } from './WorkspacePreview';
 import styles from './WorkspaceSwitcher.module.css';
-import { workspaceMenu } from './workspaceActions';
+import { openApart, visit, workspaceMenu } from './workspaceActions';
 
 /** Mở được cả bằng nút lẫn bằng phím tắt. */
 export const useSwitcher = create<{ open: boolean }>(() => ({ open: false }));
@@ -72,9 +73,9 @@ function Switcher({ input }: { input: React.RefObject<HTMLInputElement | null> }
 
   const choose = (target: KnownWorkspace | undefined, apart: boolean) => {
     if (!target) return;
-    if (apart && platform.openWindow) platform.openWindow(target.path);
-    else void openWorkspace(target.path);
     setOpen(false);
+    if (apart && platform.openWindow && target.presence !== 'missing') void openApart(target.path);
+    else void visit(target);
   };
   const point = (next: number) => setPointed(list[next]?.id ?? null);
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
@@ -198,9 +199,7 @@ function Row({ known, current, pointed, onPoint, onChoose }: RowProps) {
             {starred && <Star size={12} aria-label={t('Có sao')} className={styles.star} />}
             {current && <span className={styles.now}>{t('đang mở')}</span>}
           </span>
-          <span className={styles.path} title={path}>
-            {path}
-          </span>
+          <PathText path={path} className={styles.path} />
         </span>
         {presence === 'missing' ? (
           <TriangleAlert size={14} aria-label={t('Không thấy thư mục')} className={styles.warn} />

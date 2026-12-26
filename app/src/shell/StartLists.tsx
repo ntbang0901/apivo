@@ -4,7 +4,7 @@ import { t } from '@/i18n';
 import { formatAgo } from '@/i18n/ago';
 import { type OpenDoc, useDocs } from '@/state/docs';
 import { useRecentItems } from '@/state/recent';
-import { openWorkspace, useSession } from '@/state/session';
+import { useSession } from '@/state/session';
 import { openItem } from '@/state/tabs';
 import { nameOf, pathTo, useTree } from '@/state/tree';
 import { inUse, lastPart, useKnown } from '@/state/workspaces';
@@ -16,7 +16,7 @@ import { runCommand } from './registry';
 import styles from './StartPage.module.css';
 import { shownName } from './saving';
 import { WorkspaceMark } from './WorkspaceMark';
-import { workspaceMenu } from './workspaceActions';
+import { visit, workspaceMenu } from './workspaceActions';
 
 const RECENT = 10;
 const OTHERS = 5;
@@ -123,11 +123,13 @@ export function OtherWorkspaces() {
                 type="button"
                 className={styles.row}
                 title={known.path}
-                onClick={() => void openWorkspace(known.path)}
+                onClick={() => void visit(known)}
               >
                 <WorkspaceMark name={known.name} look={known.look} />
                 <span className={styles.name}>{known.name}</span>
-                <span className={styles.detail}>{lastPart(known.path)}</span>
+                <span className={styles.detail}>
+                  {known.presence === 'missing' ? t('Không thấy thư mục') : lastPart(known.path)}
+                </span>
               </button>
             </ContextMenu>
           </li>

@@ -31,7 +31,11 @@ export function WorkspacePreview({ known, onOpen, onBack, onLeave }: Props) {
     const timer = setTimeout(() => void loadDetails(id), PAUSE);
     return () => clearTimeout(timer);
   }, [id, isMissing]);
-  const number = (value: number | undefined) => (value === undefined ? '…' : formatNumber(value));
+  const number = (key: 'collections' | 'requests' | 'environments' | 'changes') => {
+    if (details === undefined) return '…';
+    const value = details?.[key] ?? null;
+    return value === null ? '—' : formatNumber(value);
+  };
   return (
     <section
       className={styles.preview}
@@ -50,13 +54,11 @@ export function WorkspacePreview({ known, onOpen, onBack, onLeave }: Props) {
       ) : (
         <dl className={styles.facts}>
           <Fact name={t('Dùng lần cuối')}>{formatAgo(openedAt)}</Fact>
-          <Fact name={t('Collection')}>{number(details?.collections)}</Fact>
-          <Fact name={t('Request')}>{number(details?.requests)}</Fact>
-          <Fact name={t('Môi trường')}>{number(details?.environments)}</Fact>
+          <Fact name={t('Collection')}>{number('collections')}</Fact>
+          <Fact name={t('Request')}>{number('requests')}</Fact>
+          <Fact name={t('Môi trường')}>{number('environments')}</Fact>
           {branch && <Fact name={t('Nhánh Git')}>{branch}</Fact>}
-          {branch && (
-            <Fact name={t('File chưa commit')}>{number(details?.changes ?? undefined)}</Fact>
-          )}
+          {branch && <Fact name={t('File chưa commit')}>{number('changes')}</Fact>}
         </dl>
       )}
       <div className={styles.actions}>

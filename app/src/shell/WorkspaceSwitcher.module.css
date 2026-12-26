@@ -96,6 +96,7 @@
 
 .words {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   flex: 1;
   min-width: 0;
 }
@@ -121,11 +122,8 @@
 }
 
 .path {
-  overflow: hidden;
   color: var(--text-2);
   font-size: var(--text-sm);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .branch {

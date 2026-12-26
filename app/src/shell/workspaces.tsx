@@ -1,5 +1,6 @@
 import { openDialog } from '@/ui/dialogs';
-import { CreateWorkspace, type Source } from './CreateWorkspace';
+import { CreateWorkspace } from './CreateWorkspace';
+import type { Source } from './Sources';
 
 export { pickAndOpen } from '@/state/opening';
 
