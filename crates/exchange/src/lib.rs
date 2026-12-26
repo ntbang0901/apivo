@@ -15,6 +15,7 @@ pub mod snippet;
 #[cfg(test)]
 mod testing;
 mod text;
+pub mod xml;
 mod yaml;
 
 pub use bundle::{Bundle, ENVIRONMENT_ID, Note};

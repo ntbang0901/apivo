@@ -4012,6 +4012,7 @@ name = "s1post-exchange"
 version = "0.1.0"
 dependencies = [
  "base64 0.22.1",
+ "encoding_rs",
  "percent-encoding",
  "quick-xml 0.42.0",
  "s1post-core",
