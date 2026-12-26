@@ -29,9 +29,9 @@ export function ViewingNotice({ id }: { id: string }) {
 
 function Old({ id, viewing }: { id: string; viewing: Viewing }) {
   const { opened, latest, isNewest } = viewing;
-  const { exact } = opened.request;
+  const { entry, exact } = opened.request;
   const differs = useDiffers(id);
-  const moment = momentOf(opened.request.entry.at, useToday());
+  const moment = momentOf(entry.at, useToday());
   return (
     <Banner>
       <div className={styles.line}>
@@ -47,8 +47,12 @@ function Old({ id, viewing }: { id: string; viewing: Viewing }) {
           )}
         </div>
         <div className={styles.actions}>
-          <Step id={id} by={1} />
-          <Step id={id} by={-1} />
+          {entry.item === id && (
+            <>
+              <Step id={id} by={1} />
+              <Step id={id} by={-1} />
+            </>
+          )}
           {(latest || !isNewest) && (
             <Button size="sm" onClick={() => void showNewest(id)}>
               {t('Về bản mới nhất')}
