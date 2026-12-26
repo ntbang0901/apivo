@@ -352,6 +352,7 @@ impl SendReport {
                 report.state = SendState::NotSent;
                 report.error = Some(Failure::not_sent(&redactor.text(reason)));
             }
+            ItemOutcome::Called(answer) => report.elapsed = millis(answer.total),
             ItemOutcome::Skipped | ItemOutcome::Preview { .. } => report.state = SendState::Skipped,
         }
         report

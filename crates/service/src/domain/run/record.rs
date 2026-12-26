@@ -93,7 +93,9 @@ fn outcome(report: &ItemReport) -> RowOutcome {
         ItemOutcome::NotSent(_) | ItemOutcome::Failed(_) => RowOutcome::Error,
         _ if report.failed() => RowOutcome::Failed,
         ItemOutcome::Skipped => RowOutcome::Skipped,
-        ItemOutcome::Answered(_) | ItemOutcome::Preview { .. } => RowOutcome::Passed,
+        ItemOutcome::Answered(_) | ItemOutcome::Called(_) | ItemOutcome::Preview { .. } => {
+            RowOutcome::Passed
+        }
     }
 }
 

@@ -11,12 +11,12 @@ pub use settings::to_model as settings_to_model;
 use std::sync::Arc;
 
 use s1post_core::{Scope, Variable};
-use s1post_model::{Collection, Event, Extra, Folder, Item, Listen, Node};
+use s1post_model::{CallDef, Collection, Event, Extra, Folder, Item, Listen, Node};
 use serde_json::{Map, Value};
 
 use crate::{
-    CollectionDoc, Doc, EnvironmentDoc, Field, FolderDoc, RequestDoc, Scripts, Tree, VariableDoc,
-    tree::new_id,
+    CollectionDoc, Doc, EnvironmentDoc, Field, FolderDoc, GrpcDoc, RequestDoc, Scripts, Tree,
+    VariableDoc, tree::new_id,
 };
 use fields::{auth_from_model, auth_to_model, describe, description, own_headers_over};
 
@@ -72,8 +72,8 @@ fn node(tree: &Tree, inherited: &[Field]) -> Option<Node> {
         }
         Doc::Request(doc) => Some(Node::Item(Box::new(item(&tree.id, doc, inherited)))),
         Doc::Collection(_) | Doc::Environment(_) => None,
-        // Engine chỉ chạy HTTP.
-        Doc::WebSocket(_) | Doc::Grpc(_) => None,
+        Doc::Grpc(doc) => Some(Node::Item(Box::new(call(&tree.id, doc, inherited)))),
+        Doc::WebSocket(_) => None,
     }
 }
 
@@ -94,6 +94,33 @@ fn item(id: &str, doc: &RequestDoc, inherited: &[Field]) -> Item {
         settings: settings::to_model(&doc.settings),
         responses: doc.examples.iter().map(example::to_model).collect(),
         extra,
+        call: None,
+    }
+}
+
+/// Mục gRPC: địa chỉ, metadata và xác thực đi đường của request, phần còn lại nằm trong `CallDef`.
+fn call(id: &str, doc: &GrpcDoc, inherited: &[Field]) -> Item {
+    let carrier = RequestDoc {
+        name: doc.name.clone(),
+        method: "POST".into(),
+        url: doc.url.clone(),
+        headers: doc.metadata.clone(),
+        auth: doc.auth.clone(),
+        settings: doc.settings.clone(),
+        ..RequestDoc::default()
+    };
+    let mut kept = doc.clone();
+    let raw = std::mem::take(&mut kept.messages);
+    // Đã đi đường của request.
+    (kept.url, kept.metadata, kept.auth) = Default::default();
+    (kept.description, kept.tags) = Default::default();
+    Item {
+        call: Some(CallDef {
+            kind: "grpc".into(),
+            doc: serde_json::to_value(kept).unwrap_or_default(),
+            raw: raw.into_iter().map(|message| message.text).collect(),
+        }),
+        ..item(id, &carrier, inherited)
     }
 }
 

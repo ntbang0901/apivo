@@ -93,7 +93,12 @@ fn a_new_grpc_item_writes_only_what_was_filled_in_and_a_folder_shares_definition
         text.contains("grpc:\n  definition:\n    files:\n    - proto\n"),
         "{text}"
     );
-    // Engine chỉ chạy HTTP nên không mang mục gRPC theo.
+    // Engine nhận mục gRPC, còn file JSON của Postman thì không.
     let tree = shop.workspace.tree(&collection).unwrap();
-    assert!(collection_to_model(&tree).nodes.is_empty());
+    let model = collection_to_model(&tree);
+    let Some(s1post_model::Node::Item(item)) = model.nodes.first() else {
+        panic!("thiếu mục gRPC");
+    };
+    assert_eq!(item.call.as_ref().unwrap().kind, "grpc");
+    assert_eq!(model.to_value()["item"], serde_json::json!([]));
 }

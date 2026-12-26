@@ -32,6 +32,8 @@ use crate::{
     view,
 };
 
+mod called;
+
 /// Request này đang chạy ở vòng nào, lần thử thứ mấy.
 #[derive(Clone, Debug)]
 pub(crate) struct Turn {
@@ -261,6 +263,10 @@ impl<'a> Work<'a> {
     }
 
     async fn go(&mut self) -> ItemOutcome {
+        let step = self.step;
+        if let Some(call) = &step.call {
+            return Box::pin(self.call(call)).await;
+        }
         let original = self.request.clone();
         let flow = self.run_scripts(Phase::PreRequest, None, vec![]).await;
         if flow == Flow::Skip {

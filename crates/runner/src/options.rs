@@ -6,6 +6,7 @@ use s1post_http::{ClientConfig, Upgrade};
 use s1post_model::Settings;
 
 use crate::{
+    call::{Caller, Viewer},
     files::FileAccess,
     plan::Selection,
     saved::{Errand, SavedRequests},
@@ -37,6 +38,8 @@ pub struct RunnerConfig {
     pub tokens: Arc<Tokens>,
     /// Nói thêm khi phải có người đăng nhập, vì cách làm tùy nơi đang chạy.
     pub login_hint: Option<&'static str>,
+    /// Ai gọi được các mục không phải HTTP. Không có thì mục đó bị bỏ qua.
+    pub callers: Vec<Arc<dyn Caller>>,
 }
 
 impl RunnerConfig {
@@ -54,6 +57,7 @@ impl RunnerConfig {
             script_memory: None,
             tokens: Arc::new(Tokens::new(MemoryTokens::default())),
             login_hint: None,
+            callers: vec![],
         }
     }
 }
@@ -105,6 +109,8 @@ pub struct RunOptions {
     /// Lần gửi của chính request được chọn xin đổi giao thức. Request do script gửi và lần xin token
     /// vẫn là HTTP thường.
     pub upgrade: Option<Upgrade>,
+    /// Người xem và điều khiển lời gọi không phải HTTP của request được chọn.
+    pub viewer: Option<Viewer>,
 }
 
 /// Vài request của một vòng. Chúng vẫn nhận đúng dòng dữ liệu của vòng đó.

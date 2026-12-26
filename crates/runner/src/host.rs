@@ -231,7 +231,7 @@ impl Host for ScriptHost {
         drop(done);
         RunReply {
             reply: match report.outcome {
-                ItemOutcome::Skipped => Ok(None),
+                ItemOutcome::Skipped | ItemOutcome::Called(_) => Ok(None),
                 ItemOutcome::Answered(exchange) => Ok(Some(self.reply(&exchange))),
                 ItemOutcome::Failed(error) => Err(node_error::from_send(&error)),
                 ItemOutcome::NotSent(reason) => Err(plain(reason)),

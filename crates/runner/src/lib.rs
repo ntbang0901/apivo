@@ -3,6 +3,7 @@
 //! Crate này ghép các crate khác lại và chỉ báo ra ngoài bằng [`Event`]. Dòng lệnh, báo cáo và giao
 //! diện cùng nghe các sự kiện đó nên luôn cho cùng một kết quả.
 
+pub mod call;
 mod comments;
 mod content_type;
 mod draft;
