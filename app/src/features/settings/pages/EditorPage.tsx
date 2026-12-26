@@ -37,6 +37,7 @@ export function EditorPage() {
             label={t('Cỡ chữ')}
             showLabel={false}
             value={editor.fontSize}
+            min={6}
             max={40}
             unit="px"
             onChange={(size) => change({ fontSize: size || 12 })}
