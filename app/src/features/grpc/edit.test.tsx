@@ -97,6 +97,10 @@ describe('bảng metadata', () => {
     expect(screen.getByTitle(/Metadata chỉ nhận chữ không dấu/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Đổi chữ này sang base64' }));
     expect(now(id).metadata[2]?.value).toBe('xJHGoW4=');
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Đổi thành x-ghi-chu-bin dạng base64' }),
+    );
+    expect(now(id).metadata[1]).toMatchObject({ name: 'x-ghi-chu-bin', value: 'xJHGoW4=' });
   });
 });
 

@@ -38,7 +38,8 @@ export function MethodPicker({ id }: { id: string }) {
     <Popover
       title={t('Chọn method')}
       bare
-      align="start"
+      wide
+      align="end"
       open={isOpen}
       onOpenChange={open}
       trigger={
@@ -267,6 +268,6 @@ function sourceOf(view: GrpcDefinitionView | null): string {
     return view.from ? t('Theo file của {name}', { name: view.from }) : t('Theo file .proto');
   }
   return view.fetchedAt
-    ? t('Hỏi server {when}', { when: formatAgo(view.fetchedAt) })
-    : t('Hỏi server');
+    ? t('Từ server, {when}', { when: formatAgo(view.fetchedAt) })
+    : t('Từ server');
 }

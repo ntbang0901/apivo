@@ -30,8 +30,8 @@ export const english: Dictionary = {
     'No method list yet. Enter the address of a server with reflection, or choose a .proto file.',
   'Theo file của {name}': 'From the files of {name}',
   'Theo file .proto': 'From .proto files',
-  'Hỏi server {when}': 'Asked the server {when}',
-  'Hỏi server': 'Ask the server',
+  'Từ server, {when}': 'From the server, {when}',
+  'Từ server': 'From the server',
   'Server không trả tin nào': 'The server returned no message',
   'Chưa gọi được': 'The call could not be made',
   'Lời gọi không có kết quả': 'The call has no result',
@@ -101,6 +101,7 @@ export const english: Dictionary = {
   'Request gRPC': 'gRPC request',
   Message: 'Message',
   Metadata: 'Metadata',
+  '{count} metadata': '{count} metadata',
   'Định nghĩa': 'Definition',
   'Phản hồi': 'Response',
   Trailers: 'Trailers',
@@ -138,6 +139,11 @@ export const english: Dictionary = {
   'Đổi chữ này sang base64': 'Convert this text to base64',
   'Tên tận cùng bằng -bin mang dữ liệu nhị phân, giá trị viết bằng base64.':
     'Names ending in -bin carry binary data, written as base64.',
+  '{name} do gRPC đặt nên dòng này không được gửi.':
+    '{name} is set by gRPC, so this row is not sent.',
+  '{name} có chữ có dấu, metadata chỉ nhận chữ không dấu.':
+    '{name} has non-ASCII characters, and metadata takes plain ASCII only.',
+  'Đổi thành {name} dạng base64': 'Change to {name} with a base64 value',
   'Tên này do gRPC đặt, dòng này không được gửi.':
     'gRPC sets this name itself, this row is not sent.',
   'Metadata chỉ nhận chữ không dấu. Dữ liệu khác thì đặt tên tận cùng -bin.':

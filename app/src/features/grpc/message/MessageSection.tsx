@@ -38,7 +38,7 @@ export function MessageSection({ id }: { id: string }) {
   return (
     <div className={styles.section}>
       <div className={styles.bar}>
-        <span className={styles.type} title={method?.input}>
+        <span className={method ? styles.type : styles.hint} title={method?.input}>
           {method ? method.input : t('Chọn method để biết kiểu message')}
         </span>
         <Button

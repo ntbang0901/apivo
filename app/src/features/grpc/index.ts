@@ -147,7 +147,7 @@ export const grpc: Feature = {
   responseSections: [
     {
       id: 'grpc-stream',
-      title: () => t('Tin'),
+      title: () => t('Các tin'),
       order: 5,
       component: StreamSection,
       accepts: isGrpc,

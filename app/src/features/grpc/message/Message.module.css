@@ -14,15 +14,19 @@
   padding: 4px 12px;
 }
 
-.type {
+.type,
+.hint {
   flex: 1;
   min-width: 80px;
   overflow: hidden;
   color: var(--text-2);
-  font-family: var(--font-mono);
   font-size: var(--text-xs);
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.type {
+  font-family: var(--font-mono);
 }
 
 .body {

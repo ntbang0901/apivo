@@ -74,8 +74,13 @@
   padding: 6px 10px;
 }
 
-.dim .layer {
+.dim .layer,
+.struck .layer {
   color: var(--text-3);
+}
+
+.struck .layer {
+  text-decoration: line-through;
 }
 
 /* Trùng khít với lớp chữ, chỉ để khoanh đúng chỗ. */
@@ -90,6 +95,7 @@
 /* Ký tự vô hình rộng 0 điểm ảnh, nên phải khoanh bằng bóng chứ không gạch chân được. */
 .flaw span {
   border-radius: 1px;
-  background: var(--error-soft);
+  /* Trong suốt, vì lớp này nằm trên chữ. */
+  background: color-mix(in srgb, var(--error) 16%, transparent);
   box-shadow: 0 0 0 1.5px var(--error);
 }

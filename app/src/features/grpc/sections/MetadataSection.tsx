@@ -16,9 +16,7 @@ export function MetadataSection({ id }: { id: string }) {
     editDoc<'grpc'>(id, {
       metadata: metadata.map((row) => ({ ...row, name: row.name.toLowerCase() })),
     });
-  const unencoded = doc.metadata.flatMap((row, index) =>
-    row.enabled && isBinary(row.name) && !isBase64(row.value ?? '') ? [{ row, index }] : [],
-  );
+  const replace = (index: number, row: Field) => change(doc.metadata.with(index, row));
   return (
     <div className={styles.page}>
       <FieldTable
@@ -29,22 +27,8 @@ export function MetadataSection({ id }: { id: string }) {
         variables={variables}
         flawsOf={flawsOf}
       />
-      {unencoded.map(({ row, index }) => (
-        <p key={index} className={styles.note}>
-          {t('{name} mang dữ liệu nhị phân nên giá trị phải là base64.', { name: row.name })}
-          <Button
-            size="sm"
-            onClick={() =>
-              change(
-                doc.metadata.map((one, at) =>
-                  at === index ? { ...one, value: toBase64(one.value ?? '') } : one,
-                ),
-              )
-            }
-          >
-            {t('Đổi chữ này sang base64')}
-          </Button>
-        </p>
+      {doc.metadata.map((row, index) => (
+        <RowNote key={index} row={row} onChange={(next) => replace(index, next)} />
       ))}
       <p className={styles.note}>
         {t('Tên tận cùng bằng -bin mang dữ liệu nhị phân, giá trị viết bằng base64.')}
@@ -53,11 +37,44 @@ export function MetadataSection({ id }: { id: string }) {
   );
 }
 
+/** Nói vì sao một dòng không đi được như đã viết, và sửa hộ khi đoán được ý. */
+function RowNote({ row, onChange }: { row: Field; onChange: (row: Field) => void }) {
+  if (!row.enabled) return null;
+  const { name } = row;
+  const value = row.value ?? '';
+  if (isReserved(name)) {
+    return (
+      <p className={styles.note}>
+        {t('{name} do gRPC đặt nên dòng này không được gửi.', { name })}
+      </p>
+    );
+  }
+  const binary = isBinary(name);
+  if (binary ? isBase64(value) : !hasUnicode(value)) return null;
+  const encoded = { ...row, name: binary ? name : `${name}-bin`, value: toBase64(value) };
+  return (
+    <p className={styles.note}>
+      {binary
+        ? t('{name} mang dữ liệu nhị phân nên giá trị phải là base64.', { name })
+        : t('{name} có chữ có dấu, metadata chỉ nhận chữ không dấu.', { name })}
+      <Button size="sm" onClick={() => onChange(encoded)}>
+        {binary
+          ? t('Đổi chữ này sang base64')
+          : t('Đổi thành {name} dạng base64', { name: encoded.name })}
+      </Button>
+    </p>
+  );
+}
+
 /** Những tên mà phần ruột tự đặt, nên dòng mang tên đó không được gửi. */
 const RESERVED =
   /^(:.*|grpc-.*|content-type|te|host|connection|keep-alive|transfer-encoding|upgrade|proxy-connection)$/;
 
+const isReserved = (name: string) => RESERVED.test(name.trim());
+
 const isBinary = (name: string) => name.endsWith('-bin');
+
+const hasUnicode = (value: string) => !value.includes('{{') && /[^\x20-\x7e]/.test(value);
 
 const isBase64 = (value: string) =>
   value.includes('{{') || /^[A-Za-z0-9+/_-]*={0,2}$/.test(value.trim());
@@ -67,12 +84,12 @@ const toBase64 = (text: string) => btoa(String.fromCharCode(...new TextEncoder()
 function flawsOf({ name, value: given }: Field): RowFlaws {
   const value = given ?? '';
   const mark = (text: string, of: string) => ({ from: 0, to: of.length, text, fixed: null });
+  const unsent = isReserved(name);
   return {
-    name: RESERVED.test(name.trim())
-      ? mark(t('Tên này do gRPC đặt, dòng này không được gửi.'), name)
-      : null,
+    unsent,
+    name: unsent ? mark(t('Tên này do gRPC đặt, dòng này không được gửi.'), name) : null,
     value:
-      !isBinary(name) && !value.includes('{{') && /[^\x20-\x7e]/.test(value)
+      !unsent && !isBinary(name) && hasUnicode(value)
         ? mark(t('Metadata chỉ nhận chữ không dấu. Dữ liệu khác thì đặt tên tận cùng -bin.'), value)
         : null,
   };

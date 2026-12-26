@@ -92,3 +92,11 @@
   flex-direction: column;
   min-height: 0;
 }
+
+.count {
+  flex: none;
+  padding: 1px 6px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-3);
+  color: var(--text-2);
+}
