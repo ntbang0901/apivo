@@ -47,7 +47,7 @@ export const describeItems = (ids: string[]): { name: string; count: number } =>
 });
 
 /** Lời báo khi bản gốc đi mất và các bản theo nó thành request riêng. */
-export const detachedNote = (count: number): string | undefined =>
+const detachedNote = (count: number): string | undefined =>
   count
     ? t('{count} request đang theo bản gốc bị xóa đã tách riêng, nội dung còn nguyên.', { count })
     : undefined;

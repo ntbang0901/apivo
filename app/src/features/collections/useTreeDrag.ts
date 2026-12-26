@@ -10,7 +10,7 @@ const DRAG = 'application/x-s1post-items';
 /** Giữ chuột trên một thư mục đóng chừng này thì nó tự mở, để thả sâu hơn. */
 const OPEN_DELAY = 650;
 
-export interface Drop {
+interface Drop {
   key: string;
   side: DropSide;
   run: (isCopy: boolean) => unknown;

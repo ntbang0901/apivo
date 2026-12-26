@@ -35,7 +35,7 @@ const inOrder = (parts: Iterable<LinkPart>): LinkPart[] => {
   return PARTS.filter((part) => wanted.has(part));
 };
 
-export const addOwn = ({ to, own }: LinkDoc, parts: LinkPart[]): LinkDoc => ({
+const addOwn = ({ to, own }: LinkDoc, parts: LinkPart[]): LinkDoc => ({
   to,
   own: inOrder([...own, ...parts]),
 });

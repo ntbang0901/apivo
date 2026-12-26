@@ -90,7 +90,7 @@ export type CollectionOrder = 'manual' | 'name' | 'recent';
 export const useCollectionOrder = () => useMemory<CollectionOrder>(ORDER, 'manual');
 
 /** Sao và thứ tự xem là chuyện của máy này, nên không nằm trong file. */
-export function useStarred(): Set<string> {
+function useStarred(): Set<string> {
   const [ids] = useMemory<string[]>(STARRED, NONE);
   return useMemo(() => new Set(ids), [ids]);
 }
@@ -105,7 +105,7 @@ export function setStarred(ids: string[], starred: boolean): void {
 
 export const byName = new Intl.Collator('vi', { numeric: true, sensitivity: 'base' }).compare;
 
-export function sortRoots(
+function sortRoots(
   roots: string[],
   order: CollectionOrder,
   starred: Set<string>,

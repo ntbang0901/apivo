@@ -34,7 +34,7 @@ export const english: Dictionary = {
   'Việc này không lấy lại được.': "This can't be undone.",
   'Đã xóa hẳn {count} mục': 'Deleted {count} {count:item|items} forever',
   'Đang chọn {count} mục': '{count} {count:item|items} selected',
-  Loại: 'Kind',
+  Loại: 'Type',
   'Chỗ cũ': 'Old place',
   'Không bao giờ': 'Never',
   'Không còn thấy thư mục của workspace cũ, nên phải chọn workspace khác để khôi phục.':
