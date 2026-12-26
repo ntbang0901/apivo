@@ -9,7 +9,12 @@ use std::{
 use anyhow::{Context, Error, Result, bail};
 use s1post_core::{Scope, Scopes};
 use s1post_dynamic::expression::Question;
-use s1post_runner::{Listener, Ordered, Parallel, RunEnd, RunOptions, Selection, places};
+use s1post_model::Collection;
+use s1post_runner::{
+    Listener, Ordered, Parallel, RunEnd, RunOptions, SavedRequests, Selection, items, places,
+    split_key,
+};
+use s1post_store::{Along, Workspace, collection_to_model};
 use time::UtcOffset;
 
 use crate::{
@@ -26,6 +31,7 @@ use crate::{
         files::{self, Files},
         terminal::{Terminal, Trim},
     },
+    saved::{Neighbours, Shared},
     setup::{Everyone, Setup},
     text::Style,
     workspace::{self, Course},
@@ -72,6 +78,7 @@ pub async fn run(mut args: RunArgs, offset: UtcOffset) -> Result<u8> {
                 collection: setup.loader.collection(path).await?,
                 selection: selection(&args),
                 together: vec![],
+                space: None,
             },
         };
         let places = places(&course.collection, &course.selection)
@@ -110,7 +117,16 @@ pub async fn run(mut args: RunArgs, offset: UtcOffset) -> Result<u8> {
     if let Some(screen) = &screen {
         args.notes.iter().for_each(|note| screen.warning(note));
     }
-    let mut listeners: Vec<Arc<dyn Listener>> = vec![Arc::new(setup.masks.clone())];
+    let shared = Shared::new(
+        setup.runner.clone(),
+        setup.masks.clone(),
+        screen.clone().filter(|_| shows_run(&args)),
+        setup.vault.clone(),
+        answers.clone(),
+        network::limits(&args.network, None),
+        network::settings(&args.network),
+    );
+    let mut listeners: Vec<Arc<dyn Listener>> = vec![Arc::new(setup.masks.clone()), shared.clone()];
     if let Some(screen) = screen.clone().filter(|_| shows_run(&args)) {
         listeners.push(screen);
     }
@@ -128,6 +144,7 @@ pub async fn run(mut args: RunArgs, offset: UtcOffset) -> Result<u8> {
             collection,
             selection,
             together,
+            space,
         } = job.course;
         let ledger = Arc::new(Ledger::new(reports.needs_records()));
         let mut listeners = listeners.clone();
@@ -144,6 +161,10 @@ pub async fn run(mut args: RunArgs, offset: UtcOffset) -> Result<u8> {
         setup.masks.learn_collection(&collection);
         setup.masks.learn(&before);
         warn(&setup.masks, screen.as_deref());
+        let variables = (before.environment.clone(), before.globals.clone());
+        let neighbours = space.map(|space| Neighbours::new(shared.clone(), space, variables));
+        let saved_requests = neighbours.clone();
+        let saved_requests = saved_requests.map(|all| Arc::new(all) as Arc<dyn SavedRequests>);
         // Hết giờ rồi thì vẫn đưa vào một chút, vì số 0 nghĩa là không giới hạn.
         let left = deadline.map(|deadline| {
             let left = deadline.saturating_duration_since(Instant::now());
@@ -165,6 +186,7 @@ pub async fn run(mut args: RunArgs, offset: UtcOffset) -> Result<u8> {
             preview: args.network.dry_run,
             vault: Some(setup.vault.clone()),
             answers: answers.clone(),
+            saved_requests,
             parallel: Parallel {
                 threads: args.threads.unwrap_or(1),
                 together,
@@ -195,8 +217,12 @@ pub async fn run(mut args: RunArgs, offset: UtcOffset) -> Result<u8> {
             Some(outcome) => (Some(outcome.end), outcome.scopes),
             None => (None, results.scopes.clone().unwrap_or(before)),
         };
+        let start = (&setup.environment.clone(), &setup.globals.clone());
         setup.environment = scopes.environment.clone();
         setup.globals = scopes.globals.clone();
+        if let Some(neighbours) = neighbours {
+            neighbours.keep(start, (&mut setup.environment, &mut setup.globals));
+        }
         let run = RunRecord {
             collection,
             scopes,
@@ -264,21 +290,56 @@ pub async fn run(mut args: RunArgs, offset: UtcOffset) -> Result<u8> {
 /// Mọi câu hỏi của các collection sẽ chạy, mỗi tên một lần.
 fn questions(jobs: &[Job], rows: &[Scope], setup: &Setup) -> Result<Vec<Question>> {
     let mut all: Vec<Question> = vec![];
-    for Job { course, .. } in jobs {
+    let mut add = |collection: &Collection, selection: Selection| -> Result<()> {
         let options = RunOptions {
             environment: setup.environment.clone(),
             globals: setup.globals.clone(),
-            selection: course.selection.clone(),
+            selection,
             data: rows.to_vec(),
             ..RunOptions::default()
         };
-        for question in s1post_runner::questions(&course.collection, &options, &setup.files)? {
+        for question in s1post_runner::questions(collection, &options, &setup.files)? {
             if all.iter().all(|known| known.name != question.name) {
                 all.push(question);
             }
         }
+        Ok(())
+    };
+    for Job { course, .. } in jobs {
+        add(&course.collection, course.selection.clone())?;
+        let Some(space) = &course.space else {
+            continue;
+        };
+        for (collection, id) in along(space, course, setup, rows.first())? {
+            add(&collection, Selection::Only(vec![id]))?;
+        }
     }
     Ok(all)
+}
+
+/// Những request sẽ bị gửi kèm, cùng collection chứa chúng.
+fn along(
+    space: &Workspace,
+    course: &Course,
+    setup: &Setup,
+    row: Option<&Scope>,
+) -> Result<Vec<(Collection, String)>> {
+    let all = items(&course.collection);
+    let chosen = places(&course.collection, &course.selection)?;
+    let chosen: Vec<String> = chosen.iter().filter_map(|&at| all[at].id.clone()).collect();
+    let variable = |name: &str| {
+        let scopes = [row, Some(&setup.environment), Some(&setup.globals)];
+        let value = scopes.into_iter().flatten().find_map(|one| one.get(name));
+        value.and_then(|value| value.as_str().map(str::to_owned))
+    };
+    let mut found = vec![];
+    for Along { id, .. } in space.sent_along(&chosen, split_key, &variable) {
+        if let Some(top) = space.lineage(&id).last() {
+            let tree = space.tree(&top.id)?;
+            found.push((collection_to_model(&tree), id));
+        }
+    }
+    Ok(found)
 }
 
 /// Báo những chỗ không che được bí mật.

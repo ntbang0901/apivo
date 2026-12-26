@@ -22,6 +22,7 @@ mod report;
 mod run;
 #[cfg(test)]
 mod sample;
+mod saved;
 mod secret;
 mod send;
 mod setup;

@@ -1,6 +1,6 @@
 //! Đọc thẳng collection và environment từ thư mục workspace của app.
 
-use std::{collections::HashSet, path::Path, time::Duration};
+use std::{collections::HashSet, path::Path, sync::Arc, time::Duration};
 
 use anyhow::{Context, Result, bail};
 use s1post_core::Scope;
@@ -22,6 +22,8 @@ pub struct Course {
     pub selection: Selection,
     /// ID của những request chạy được cùng lúc với request đứng cạnh.
     pub together: Vec<String>,
+    /// Workspace chứa collection, để tới được request ở collection khác.
+    pub space: Option<Arc<Workspace>>,
 }
 
 /// Tìm các collection nằm trong workspace, và điền vào `args` những gì cách chạy đã lưu chọn sẵn mà
@@ -60,7 +62,7 @@ pub fn prepare(args: &mut RunArgs) -> Result<Vec<Option<Course>>> {
         config.skip_tags = args.skip_tag.clone();
     }
     let course = |chosen: Option<(Workspace, Tree)>| match chosen {
-        Some((_, tree)) => course(args, &tree, &config).map(Some),
+        Some((space, tree)) => course(args, space, &tree, &config).map(Some),
         None => Ok(None),
     };
     found.into_iter().map(course).collect()
@@ -181,7 +183,7 @@ fn fill(args: &mut RunArgs, config: &RunConfig, space: &Workspace) -> Result<()>
     Ok(())
 }
 
-fn course(args: &RunArgs, tree: &Tree, config: &RunConfig) -> Result<Course> {
+fn course(args: &RunArgs, space: Workspace, tree: &Tree, config: &RunConfig) -> Result<Course> {
     let collection = collection_to_model(tree);
     let named = |names: &[String], selection: Selection| -> Result<Vec<String>> {
         if names.is_empty() {
@@ -216,6 +218,7 @@ fn course(args: &RunArgs, tree: &Tree, config: &RunConfig) -> Result<Course> {
         collection,
         selection: Selection::InOrder(ids),
         together,
+        space: Some(Arc::new(space)),
     })
 }
 

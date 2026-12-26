@@ -298,6 +298,11 @@ impl Terminal {
         ));
     }
 
+    /// Request được gửi kèm vì request đang chạy cần response của nó.
+    pub fn along(&self, name: &str) {
+        self.line(Tone::Dim, &format!("  Gửi kèm {}", self.safe(name)));
+    }
+
     pub fn warning(&self, text: &str) {
         self.line(Tone::Warn, &format!("! {}", self.safe(text)));
     }

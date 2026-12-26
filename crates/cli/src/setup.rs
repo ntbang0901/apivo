@@ -26,7 +26,8 @@ const LOGIN_HINT: &str = "Dòng lệnh không mở trình duyệt để đăng n
      accessToken của request là {{token}} rồi đưa giá trị của biến token vào bằng --env-var";
 
 pub struct Setup {
-    pub runner: Runner,
+    /// Request gửi kèm chạy trên cùng engine, nên chung cookie và token.
+    pub runner: Arc<Runner>,
     pub loader: Loader,
     pub jar: Arc<Jar>,
     pub masks: Masks,
@@ -89,7 +90,7 @@ impl Setup {
             .filter(|max| *max > 0)
             .map(|max| usize::try_from(max).unwrap_or(usize::MAX));
         Ok(Self {
-            runner: Runner::new(config)?,
+            runner: Arc::new(Runner::new(config)?),
             loader,
             jar,
             masks: Masks::new(redactor),
