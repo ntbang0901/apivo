@@ -6,7 +6,7 @@ use s1post_store::{AuthDoc, Field};
 use serde_json::{Map, Value};
 
 use super::{Builder, variables};
-use crate::model::{Flow, FlowKind, Need, Operation, Place, Scheme, Security};
+use crate::model::{Flow, FlowKind, Need, Operation, Param, Place, Scheme, Security};
 
 /// Phần xác thực chung cho cả collection.
 #[derive(Default)]
@@ -27,7 +27,20 @@ pub(super) struct Access {
     pub params: Vec<Field>,
     /// Tên, giá trị, mô tả.
     pub cookies: Vec<(String, String, String)>,
-    pub covers_authorization: bool,
+    /// Header hay param mà cách xác thực đã điền, nên không điền lần nữa từ danh sách tham số.
+    pub covers: Vec<(Place, String)>,
+}
+
+impl Access {
+    pub(super) fn has(&self, param: &Param) -> bool {
+        self.covers.iter().any(|(place, name)| {
+            *place == param.place
+                && match place {
+                    Place::Header => name.eq_ignore_ascii_case(param.name),
+                    _ => name == param.name,
+                }
+        })
+    }
 }
 
 impl<'a> Builder<'_, 'a> {
@@ -142,16 +155,20 @@ impl<'a> Builder<'_, 'a> {
     fn access(&mut self, security: &Security<'a>, id: &str) -> Access {
         let mut access = Access::default();
         let way = self.pick(security).cloned().unwrap_or_default();
-        let others = security
-            .iter()
-            .filter(|one| **one != way && !one.is_empty());
-        let others: Vec<String> = others.map(|one| names(one).join(" + ")).collect();
+        let chosen = names(&way).join(" + ");
+        // Hai cách chỉ khác nhau phạm vi thì cùng tên, kể ra không giúp người dùng chọn được gì.
+        let mut others: Vec<String> = vec![];
+        for one in security {
+            let one = names(one).join(" + ");
+            if !one.is_empty() && one != chosen && !others.contains(&one) {
+                others.push(one);
+            }
+        }
         if !others.is_empty() && !way.is_empty() {
             self.notes.add(
                 id,
                 format!(
-                    "Có nhiều cách xác thực. Đang dùng {}, ngoài ra còn {}",
-                    names(&way).join(" + "),
+                    "Có nhiều cách xác thực. Đang dùng {chosen}, ngoài ra còn {}",
                     others.join(" hoặc ")
                 ),
             );
@@ -175,11 +192,18 @@ impl<'a> Builder<'_, 'a> {
             .find(|need| !is_key(need))
             .or_else(|| way.iter().find(is_key));
         let main = main.map(|need| need.scheme);
+        let is_oauth = matches!(
+            main.and_then(|name| self.scheme(name)),
+            Some(Scheme::OAuth(_))
+        );
         for need in &way {
             let Some(scheme) = self.scheme(need.scheme).cloned() else {
                 self.unsupported(need, id);
                 continue;
             };
+            if let Scheme::ApiKey { name, place } = scheme {
+                access.covers.push((place, name.to_owned()));
+            }
             if Some(need.scheme) == main {
                 access.auth = Some(self.auth(need.scheme, &scheme, &mut access));
                 continue;
@@ -193,6 +217,8 @@ impl<'a> Builder<'_, 'a> {
                         _ => access.headers.push(field),
                     }
                 }
+                // Google tách hai đường lấy cùng một token thành hai cách phải dùng cùng lúc.
+                Scheme::OAuth(_) if is_oauth => {}
                 _ => self.unsupported(need, id),
             }
         }
@@ -216,7 +242,9 @@ impl<'a> Builder<'_, 'a> {
     }
 
     fn auth(&mut self, name: &'a str, scheme: &Scheme<'a>, access: &mut Access) -> AuthDoc {
-        access.covers_authorization = !matches!(scheme, Scheme::ApiKey { .. });
+        if !matches!(scheme, Scheme::ApiKey { .. }) {
+            access.covers.push((Place::Header, "Authorization".into()));
+        }
         match scheme {
             Scheme::Basic | Scheme::Digest => {
                 let username = self.plain(name, "username");
@@ -245,7 +273,7 @@ impl<'a> Builder<'_, 'a> {
                 self.notes.add(
                     "",
                     format!(
-                        "{name} đăng nhập bằng OpenID Connect, thông tin ở {}. Lấy token rồi điền \
+                        "Cách xác thực {name} dùng OpenID Connect, thông tin ở {}. Lấy token rồi điền \
                          vào biến của collection",
                         self.whole(url)
                     ),
@@ -265,7 +293,6 @@ impl<'a> Builder<'_, 'a> {
                 } else {
                     "header"
                 };
-                access.covers_authorization = key.eq_ignore_ascii_case("authorization");
                 kind(
                     "apikey",
                     [
@@ -311,7 +338,7 @@ impl<'a> Builder<'_, 'a> {
             self.notes.add(
                 "",
                 format!(
-                    "{name} có nhiều cách lấy token. Đang dùng {}, ngoài ra còn {}",
+                    "OAuth 2.0 ({name}) có nhiều cách lấy token. Đang dùng {}, ngoài ra còn {}",
                     flow_name(flow.kind),
                     others.join(", ")
                 ),

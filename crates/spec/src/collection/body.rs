@@ -49,6 +49,10 @@ impl<'a> Builder<'_, 'a> {
         let Some((_, main)) = found.first() else {
             return Bodies::default();
         };
+        // Stripe khai form không có ô nào cho mọi request GET.
+        if found.len() == 1 && main.kind == BodyKind::Form && main.form.is_empty() {
+            return Bodies::default();
+        }
         Bodies {
             main: main.clone(),
             media: contents[0].needs_header(main.kind),

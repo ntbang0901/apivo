@@ -26,10 +26,10 @@ impl<'a> Builder<'_, 'a> {
         let body = body.unwrap_or_default();
 
         let mut headers = vec![];
-        let mut cookies = access.cookies;
+        let mut cookies = access.cookies.clone();
         let mut spare_cookies = vec![];
         let mut accept = None;
-        for one in &operation.params {
+        for one in operation.params.iter().filter(|one| !access.has(one)) {
             match one.place {
                 Place::Path => {}
                 Place::Query => params.extend(self.rows(one, &self.param_value(one))),
@@ -49,7 +49,6 @@ impl<'a> Builder<'_, 'a> {
                 Place::Header => match one.name.to_ascii_lowercase().as_str() {
                     "content-type" => {}
                     "accept" => accept = self.written_accept(one),
-                    "authorization" if access.covers_authorization => {}
                     _ => {
                         let value = param::spread(one, &self.param_value(one));
                         headers.push(Field {

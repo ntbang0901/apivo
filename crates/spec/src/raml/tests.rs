@@ -39,7 +39,7 @@ fn libraries_types_traits_and_resource_types_come_together() {
         notes(&bundle),
         [
             ": Có nhiều cách xác thực. Đang dùng oauth, ngoài ra còn khóa",
-            ": oauth có nhiều cách lấy token. Đang dùng Authorization Code, ngoài ra còn Implicit",
+            ": OAuth 2.0 (oauth) có nhiều cách lấy token. Đang dùng Authorization Code, ngoài ra còn Implicit",
         ]
     );
     assert_eq!(

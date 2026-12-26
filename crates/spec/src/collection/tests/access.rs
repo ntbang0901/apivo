@@ -80,6 +80,45 @@ fn each_kind_of_scheme_is_understood() {
 }
 
 #[test]
+fn a_key_that_is_also_a_parameter_is_sent_once() {
+    let param = |place: &str, name: &str| json!({ "in": place, "name": name, "required": true });
+    let bundle = import_json(
+        json!({
+            "openapi": "3.0.3", "servers": [{ "url": "https://a.vn" }],
+            "components": { "securitySchemes": {
+                "khóa": { "type": "apiKey", "in": "query", "name": "key" },
+                "app": { "type": "apiKey", "in": "header", "name": "X-App" },
+            } },
+            "security": [{ "khóa": [], "app": [] }],
+            "paths": { "/a": { "get": { "parameters": [
+                param("query", "key"), param("query", "Key"), param("header", "x-app"), param("header", "key"),
+            ] } } },
+        }),
+        json!({}),
+    );
+    let request = requests(&bundle)[0];
+    assert_eq!(rows(&request.params), ["Key=string"]);
+    assert_eq!(
+        rows(&request.headers),
+        ["key=string", "X-App={{apiKeyApp}}"]
+    );
+    assert_eq!(auth(&collection(&bundle).auth)["key"], "key");
+}
+
+#[test]
+fn two_flows_of_one_token_are_not_two_keys() {
+    let flow = |flow: &str| {
+        json!({ "type": "oauth2", "flows": { flow: {
+            "authorizationUrl": "https://a.vn/a", "tokenUrl": "https://a.vn/t", "scopes": {},
+        } } })
+    };
+    let schemes = json!({ "a": flow("implicit"), "b": flow("authorizationCode") });
+    let bundle = with_security(schemes, json!([{ "a": [], "b": [] }]), &[Value::Null]);
+    assert_eq!(auth(&collection(&bundle).auth)["type"], "oauth2");
+    assert!(notes(&bundle).is_empty());
+}
+
+#[test]
 fn an_operation_that_differs_keeps_its_own_way() {
     let bundle = with_security(
         json!({
@@ -94,7 +133,7 @@ fn an_operation_that_differs_keeps_its_own_way() {
             json!([]),
             json!([{ "riêng": [] }]),
             json!([{}, { "chung": [], "app": [] }]),
-            json!([{ "chung": [] }, { "riêng": [] }]),
+            json!([{ "chung": [] }, { "riêng": [] }, { "chung": ["đọc"] }]),
             json!([{ "phiên": [] }]),
             json!([{ "lạ": [] }]),
             Value::Null,

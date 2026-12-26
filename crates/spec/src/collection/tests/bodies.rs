@@ -141,6 +141,13 @@ fn fields_of_a_form_become_rows() {
 }
 
 #[test]
+fn a_form_without_fields_is_no_body() {
+    let form = json!({ "schema": { "type": "object", "properties": {} } });
+    let request = body_of(json!({ "application/x-www-form-urlencoded": form }));
+    assert_eq!(request.body.kind, BodyKind::None);
+}
+
+#[test]
 fn xml_uses_the_names_of_the_schema() {
     let request = body_of(json!({ "application/xml": { "schema": {
         "type": "object",
