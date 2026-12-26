@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { type KeyboardEvent, useState } from 'react';
 import type { RepoAddress } from '@/engine/api';
 import { call } from '@/engine/client';
 import { useLoaded } from '@/features/parts/useLoaded';
@@ -18,8 +18,9 @@ interface Props {
 const pick = (change: RepoPick) =>
   useImport.setState(({ picked }) => ({ picked: { ...picked, ...change } }));
 
-const enter = (key: string) => {
-  if (key === 'Enter') void readRepo();
+const enter = ({ key, nativeEvent }: KeyboardEvent) => {
+  // Enter lúc đang gõ dấu là để chốt chữ.
+  if (key === 'Enter' && !nativeEvent.isComposing) void readRepo();
 };
 
 /** Chọn nhánh và thư mục trước khi chép repo về. */
@@ -38,7 +39,7 @@ export function RepoFields({ address, found }: Props) {
         value={folder}
         placeholder={t('cả repo')}
         onChange={(next) => pick({ folder: next })}
-        onKeyDown={(event) => enter(event.key)}
+        onKeyDown={enter}
       />
       <Button variant="primary" onClick={() => void readRepo()}>
         {t('Tải về')}
@@ -83,7 +84,7 @@ function Branch({ address, value }: { address: string; value: string }) {
       placeholder={t('nhánh mặc định')}
       error={problem}
       onChange={(next) => pick({ branch: next })}
-      onKeyDown={(event) => enter(event.key)}
+      onKeyDown={enter}
       action={
         <Button busy={isAsked && !problem} onClick={() => setAsked(address)}>
           {t('Xem các nhánh')}
