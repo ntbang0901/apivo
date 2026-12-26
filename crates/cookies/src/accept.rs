@@ -1,13 +1,13 @@
 use s1post_core::WireUrl;
 
-use crate::cookie::{Cookie, CookieError};
+use crate::cookie::{Cookie, CookieError, Entry};
 use crate::domain;
 use crate::parse::SetCookie;
 
 /// RFC 6265 mục 5.3: cookie này có được phép đặt từ URL này không.
-pub(crate) fn accept(url: &WireUrl, parsed: SetCookie, now: i64) -> Result<Cookie, CookieError> {
+pub(crate) fn accept(url: &WireUrl, parsed: SetCookie, now_ms: i64) -> Result<Entry, CookieError> {
     let host = url.host.to_ascii_lowercase();
-    let has_domain = parsed.domain.is_some();
+    let has_domain = parsed.domain.is_some() && !parsed.host_only;
     let (domain, host_only) = match parsed.domain {
         None => (host, true),
         Some(text) => {
@@ -26,7 +26,8 @@ pub(crate) fn accept(url: &WireUrl, parsed: SetCookie, now: i64) -> Result<Cooki
                     "\"{domain}\" là tên miền dùng chung của nhiều chủ"
                 )));
             }
-            let host_only = shared || domain::is_ip(&domain);
+            let host_only =
+                shared || domain::is_ip(&domain) || (parsed.host_only && host == domain);
             (domain, host_only)
         }
     };
@@ -39,14 +40,15 @@ pub(crate) fn accept(url: &WireUrl, parsed: SetCookie, now: i64) -> Result<Cooki
         },
         name: parsed.name,
         value: parsed.value,
-        expires: parsed.expires,
+        expires: None,
+        max_age: parsed.max_age,
         secure: parsed.secure,
         http_only: parsed.http_only,
         same_site: parsed.same_site,
-        created: now,
+        created: 0,
     };
     check_prefix(url, &cookie, has_domain, parsed.path.as_deref())?;
-    Ok(cookie)
+    Ok(Entry::new(cookie, now_ms, parsed.expires_ms))
 }
 
 /// Tiền tố `__Secure-` và `__Host-` theo RFC 6265bis: tên cookie tự cam kết cách nó được đặt.

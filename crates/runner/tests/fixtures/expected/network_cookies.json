@@ -1,0 +1,935 @@
+[
+ {
+  "name": "giá trị có nháy, dấu bằng, dấu phẩy, dấu cách, JSON",
+  "replies": {
+   "/dat/x/y": {
+    "headers": [
+     ["Set-Cookie","a=1"],
+     ["Set-Cookie","b=\"co nhay\""],
+     ["Set-Cookie","c=x=y=z"],
+     ["Set-Cookie"," d = cach "],
+     ["Set-Cookie","e=1,2"],
+     ["Set-Cookie","f=%20%C4%91"],
+     ["Set-Cookie","g={\"a\":1}"],
+     ["Set-Cookie","h=\" \""],
+     ["Set-Cookie","i=a b"]
+    ],
+    "body": "xong"
+   },
+   "/dat/x/z": {"body":"xong"}
+  },
+  "collection": {
+   "event": [{"listen":"test","script":{"exec":["console.log(pm.info.requestName, pm.cookies.toObject());"]}}],
+   "item": [{"name":"/dat/x/y","request":"__BASE__/dat/x/y"},{"name":"/dat/x/z","request":"__BASE__/dat/x/z"}]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /dat/x/y HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /dat/x/z HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Cookie","a=1; b=\"co nhay\"; c=x=y=z; d=cach; e=1,2; f=%20%C4%91; g={\"a\":1}; h=\" \"; i=a b"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 /dat/x/y","0 /dat/x/z"],
+   "tests": [],
+   "console": [
+    [
+     "log",
+     "/dat/x/y",
+     {"a":"1","b":"\"co nhay\"","c":"x=y=z","d":"cach","e":"1,2","f":" đ","g":"{\"a\":1}","h":"\" \"","i":"a b"}
+    ],
+    [
+     "log",
+     "/dat/x/z",
+     {"a":"1","b":"\"co nhay\"","c":"x=y=z","d":"cach","e":"1,2","f":" đ","g":"{\"a\":1}","h":"\" \"","i":"a b"}
+    ]
+   ],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "giá trị trống",
+  "replies": {"/dat/x/y":{"headers":[["Set-Cookie","a=1"],["Set-Cookie","b="]],"body":"xong"},"/dat/x/z":{"body":"xong"}},
+  "collection": {
+   "event": [{"listen":"test","script":{"exec":["console.log(pm.info.requestName, pm.cookies.toObject());"]}}],
+   "item": [{"name":"/dat/x/y","request":"__BASE__/dat/x/y"},{"name":"/dat/x/z","request":"__BASE__/dat/x/z"}]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /dat/x/y HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /dat/x/z HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Cookie","a=1; b="]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 /dat/x/y","0 /dat/x/z"],
+   "tests": [],
+   "console": [["log","/dat/x/y",{"a":"1","b":""}],["log","/dat/x/z",{"a":"1","b":""}]],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  },
+  "why": "pm.cookies.get của Postman trả về chữ \"undefined\" cho cookie có giá trị trống",
+  "postman": {"console":[["log","/dat/x/y",{"a":"1","b":"undefined"}],["log","/dat/x/z",{"a":"1","b":"undefined"}]]}
+ },
+ {
+  "name": "Path: mặc định là thư mục của request, chỉ khớp nguyên từng đoạn",
+  "replies": {
+   "/dat/x/y": {
+    "headers": [
+     ["Set-Cookie","mac-dinh=1"],
+     ["Set-Cookie","goc=1; Path=/"],
+     ["Set-Cookie","sau=1; Path=/dat/x/y/z"],
+     ["Set-Cookie","dung=1; Path=/dat/x/y"],
+     ["Set-Cookie","khac=1; Path=/khac"],
+     ["Set-Cookie","gach=1; Path=/dat/"],
+     ["Set-Cookie","khong-gach=1; Path=/dat"],
+     ["Set-Cookie","tuong-doi=1; Path=x"],
+     ["Set-Cookie","trong=1; Path="],
+     ["Set-Cookie","hoa=1; PATH=/DAT"]
+    ],
+    "body": "xong"
+   },
+   "/": {"body":"xong"},
+   "/dat": {"body":"xong"},
+   "/dat/": {"body":"xong"},
+   "/dat/x/y/z": {"body":"xong"},
+   "/khac/a": {"body":"xong"},
+   "/datx": {"body":"xong"},
+   "/DAT/x": {"body":"xong"}
+  },
+  "collection": {
+   "event": [{"listen":"test","script":{"exec":["console.log(pm.info.requestName, pm.cookies.toObject());"]}}],
+   "item": [
+    {"name":"/dat/x/y","request":"__BASE__/dat/x/y"},
+    {"name":"/","request":"__BASE__/"},
+    {"name":"/dat","request":"__BASE__/dat"},
+    {"name":"/dat/","request":"__BASE__/dat/"},
+    {"name":"/dat/x/y/z","request":"__BASE__/dat/x/y/z"},
+    {"name":"/khac/a","request":"__BASE__/khac/a"},
+    {"name":"/datx","request":"__BASE__/datx"},
+    {"name":"/DAT/x","request":"__BASE__/DAT/x"}
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /dat/x/y HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET / HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Cookie","goc=1"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /dat HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Cookie","khong-gach=1; goc=1"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /dat/ HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Cookie","gach=1; khong-gach=1; goc=1"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /dat/x/y/z HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Cookie","sau=1; dung=1; mac-dinh=1; tuong-doi=1; trong=1; gach=1; khong-gach=1; goc=1"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /khac/a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Cookie","khac=1; goc=1"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /datx HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Cookie","goc=1"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /DAT/x HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Cookie","hoa=1; goc=1"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 /dat/x/y","0 /","0 /dat","0 /dat/","0 /dat/x/y/z","0 /khac/a","0 /datx","0 /DAT/x"],
+   "tests": [],
+   "console": [
+    ["log","/dat/x/y",{"dung":"1","mac-dinh":"1","tuong-doi":"1","trong":"1","gach":"1","khong-gach":"1","goc":"1"}],
+    ["log","/",{"goc":"1"}],
+    ["log","/dat",{"khong-gach":"1","goc":"1"}],
+    ["log","/dat/",{"gach":"1","khong-gach":"1","goc":"1"}],
+    [
+     "log",
+     "/dat/x/y/z",
+     {"sau":"1","dung":"1","mac-dinh":"1","tuong-doi":"1","trong":"1","gach":"1","khong-gach":"1","goc":"1"}
+    ],
+    ["log","/khac/a",{"khac":"1","goc":"1"}],
+    ["log","/datx",{"goc":"1"}],
+    ["log","/DAT/x",{"hoa":"1","goc":"1"}]
+   ],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "Domain: chỉ nhận đúng host đang gọi",
+  "replies": {
+   "/dat/x/y": {
+    "headers": [
+     ["Set-Cookie","a=1; Domain=127.0.0.1"],
+     ["Set-Cookie","b=1; Domain=.127.0.0.1"],
+     ["Set-Cookie","c=1; Domain=localhost"],
+     ["Set-Cookie","d=1; Domain=example.com"],
+     ["Set-Cookie","e=1; Domain="],
+     ["Set-Cookie","f=1; Domain=0.0.1"]
+    ],
+    "body": "xong"
+   },
+   "/dat/x/z": {"body":"xong"}
+  },
+  "collection": {
+   "event": [{"listen":"test","script":{"exec":["console.log(pm.info.requestName, pm.cookies.toObject());"]}}],
+   "item": [{"name":"/dat/x/y","request":"__BASE__/dat/x/y"},{"name":"/dat/x/z","request":"__BASE__/dat/x/z"}]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /dat/x/y HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /dat/x/z HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Cookie","a=1; b=1; e=1"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 /dat/x/y","0 /dat/x/z"],
+   "tests": [],
+   "console": [["log","/dat/x/y",{"a":"1","b":"1","e":"1"}],["log","/dat/x/z",{"a":"1","b":"1","e":"1"}]],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "Expires và Max-Age",
+  "replies": {
+   "/dat/x/y": {
+    "headers": [
+     ["Set-Cookie","a=1; Expires=Wed, 09 Jun 2100 10:18:14 GMT"],
+     ["Set-Cookie","b=1; Expires=Wed, 09 Jun 2021 10:18:14 GMT"],
+     ["Set-Cookie","c=1; Max-Age=0"],
+     ["Set-Cookie","d=1; Max-Age=-5"],
+     ["Set-Cookie","e=1; Max-Age=100000"],
+     ["Set-Cookie","f=1; Max-Age=abc"],
+     ["Set-Cookie","g=1; Expires=hom qua"],
+     ["Set-Cookie","h=1; Max-Age=100000; Expires=Wed, 09 Jun 2021 10:18:14 GMT"],
+     ["Set-Cookie","i=1; Max-Age=0; Expires=Wed, 09 Jun 2100 10:18:14 GMT"],
+     ["Set-Cookie","j=1; Expires=0"],
+     ["Set-Cookie","k=1; Expires=Wed, 09-Jun-2100 10:18:14 GMT"],
+     ["Set-Cookie","l=1; Max-Age=\"5000\""],
+     ["Set-Cookie","m=1; Max-Age=5000.5"]
+    ],
+    "body": "xong"
+   },
+   "/dat/x/z": {"body":"xong"}
+  },
+  "collection": {
+   "event": [{"listen":"test","script":{"exec":["console.log(pm.info.requestName, pm.cookies.toObject());"]}}],
+   "item": [{"name":"/dat/x/y","request":"__BASE__/dat/x/y"},{"name":"/dat/x/z","request":"__BASE__/dat/x/z"}]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /dat/x/y HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /dat/x/z HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Cookie","a=1; e=1; f=1; g=1; h=1; j=1; k=1; l=1; m=1"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 /dat/x/y","0 /dat/x/z"],
+   "tests": [],
+   "console": [
+    ["log","/dat/x/y",{"a":"1","e":"1","f":"1","g":"1","h":"1","j":"1","k":"1","l":"1","m":"1"}],
+    ["log","/dat/x/z",{"a":"1","e":"1","f":"1","g":"1","h":"1","j":"1","k":"1","l":"1","m":"1"}]
+   ],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "Secure vẫn gửi qua http tới chính máy mình; HttpOnly, SameSite không chặn",
+  "replies": {
+   "/dat/x/y": {
+    "headers": [
+     ["Set-Cookie","a=1; Secure"],
+     ["Set-Cookie","b=1; HttpOnly"],
+     ["Set-Cookie","c=1; SameSite=Strict"],
+     ["Set-Cookie","d=1; SameSite=None"],
+     ["Set-Cookie","e=1; SameSite=None; Secure"],
+     ["Set-Cookie","f=1; secure; httponly; samesite=lax"],
+     ["Set-Cookie","g=1; Partitioned; Priority=High"],
+     ["Set-Cookie","h=1;Path=/;HttpOnly"],
+     ["Set-Cookie","i=1; Secure=false"]
+    ],
+    "body": "xong"
+   },
+   "/dat/x/z": {"body":"xong"}
+  },
+  "collection": {
+   "event": [{"listen":"test","script":{"exec":["console.log(pm.info.requestName, pm.cookies.toObject());"]}}],
+   "item": [{"name":"/dat/x/y","request":"__BASE__/dat/x/y"},{"name":"/dat/x/z","request":"__BASE__/dat/x/z"}]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /dat/x/y HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /dat/x/z HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Cookie","a=1; b=1; c=1; d=1; e=1; f=1; g=1; i=1; h=1"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 /dat/x/y","0 /dat/x/z"],
+   "tests": [],
+   "console": [
+    ["log","/dat/x/y",{"a":"1","b":"1","c":"1","d":"1","e":"1","f":"1","g":"1","i":"1","h":"1"}],
+    ["log","/dat/x/z",{"a":"1","b":"1","c":"1","d":"1","e":"1","f":"1","g":"1","i":"1","h":"1"}]
+   ],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "thứ tự gửi: path dài trước, rồi theo lúc đặt; trùng tên khác path gửi cả hai",
+  "replies": {
+   "/dat/x/y": {
+    "headers": [
+     ["Set-Cookie","z=1; Path=/"],
+     ["Set-Cookie","a=1; Path=/dat"],
+     ["Set-Cookie","m=1; Path=/dat/x"],
+     ["Set-Cookie","b=1; Path=/"],
+     ["Set-Cookie","z=2; Path=/"],
+     ["Set-Cookie","c=1; Path=/dat/x"],
+     ["Set-Cookie","m=2; Path=/dat/x"],
+     ["Set-Cookie","a=goc; Path=/"],
+     ["Set-Cookie","A=hoa; Path=/"]
+    ],
+    "body": "xong"
+   },
+   "/dat/x/z": {"body":"xong"},
+   "/dat": {"body":"xong"},
+   "/z": {"body":"xong"}
+  },
+  "collection": {
+   "event": [{"listen":"test","script":{"exec":["console.log(pm.info.requestName, pm.cookies.toObject());"]}}],
+   "item": [
+    {"name":"/dat/x/y","request":"__BASE__/dat/x/y"},
+    {"name":"/dat/x/z","request":"__BASE__/dat/x/z"},
+    {"name":"/dat","request":"__BASE__/dat"},
+    {"name":"/z","request":"__BASE__/z"}
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /dat/x/y HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /dat/x/z HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Cookie","m=2; c=1; a=1; z=2; b=1; a=goc; A=hoa"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /dat HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Cookie","a=1; z=2; b=1; a=goc; A=hoa"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /z HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Cookie","z=2; b=1; a=goc; A=hoa"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 /dat/x/y","0 /dat/x/z","0 /dat","0 /z"],
+   "tests": [],
+   "console": [
+    ["log","/dat/x/y",{"m":"2","c":"1","a":["1","goc","hoa"],"z":"2","b":"1"}],
+    ["log","/dat/x/z",{"m":"2","c":"1","a":["1","goc","hoa"],"z":"2","b":"1"}],
+    ["log","/dat",{"a":["1","goc","hoa"],"z":"2","b":"1"}],
+    ["log","/z",{"z":"2","b":"1","a":["goc","hoa"]}]
+   ],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "ghi đè và xóa bằng response sau",
+  "replies": {
+   "/1": {"headers":[["Set-Cookie","a=1; Path=/"],["Set-Cookie","b=1; Path=/"],["Set-Cookie","c=1; Path=/"]],"body":"xong"},
+   "/2": {"headers":[["Set-Cookie","b=2; Path=/"]],"body":"xong"},
+   "/3": {"headers":[["Set-Cookie","a=; Path=/; Max-Age=0"],["Set-Cookie","c=x; Path=/khac; Max-Age=0"]],"body":"xong"},
+   "/4": {"headers":[["Set-Cookie","b=3; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT"]],"body":"xong"},
+   "/5": {"headers":[],"body":"xong"}
+  },
+  "collection": {
+   "event": [{"listen":"test","script":{"exec":["console.log(pm.info.requestName, pm.cookies.toObject());"]}}],
+   "item": [
+    {"name":"/1","request":"__BASE__/1"},
+    {"name":"/2","request":"__BASE__/2"},
+    {"name":"/3","request":"__BASE__/3"},
+    {"name":"/4","request":"__BASE__/4"},
+    {"name":"/5","request":"__BASE__/5"}
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /1 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /2 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Cookie","a=1; b=1; c=1"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /3 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Cookie","a=1; b=2; c=1"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /4 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Cookie","b=2; c=1"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /5 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Cookie","c=1"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 /1","0 /2","0 /3","0 /4","0 /5"],
+   "tests": [],
+   "console": [
+    ["log","/1",{"a":"1","b":"1","c":"1"}],
+    ["log","/2",{"a":"1","b":"2","c":"1"}],
+    ["log","/3",{"b":"2","c":"1"}],
+    ["log","/4",{"c":"1"}],
+    ["log","/5",{"c":"1"}]
+   ],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "__Secure- và __Host- sai quy tắc thì không nhận",
+  "replies": {
+   "/dat/x/y": {
+    "headers": [
+     ["Set-Cookie","__Secure-a=1"],
+     ["Set-Cookie","__Host-b=1; Path=/"],
+     ["Set-Cookie","__Host-c=1; Secure; Path=/; Domain=127.0.0.1"],
+     ["Set-Cookie","d=1"]
+    ],
+    "body": "xong"
+   },
+   "/dat/x/z": {"body":"xong"}
+  },
+  "collection": {
+   "event": [{"listen":"test","script":{"exec":["console.log(pm.info.requestName, pm.cookies.toObject());"]}}],
+   "item": [{"name":"/dat/x/y","request":"__BASE__/dat/x/y"},{"name":"/dat/x/z","request":"__BASE__/dat/x/z"}]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /dat/x/y HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /dat/x/z HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Cookie","d=1"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 /dat/x/y","0 /dat/x/z"],
+   "tests": [],
+   "console": [["log","/dat/x/y",{"d":"1"}],["log","/dat/x/z",{"d":"1"}]],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "__Host- thiếu Path thì không nhận",
+  "replies": {"/dat":{"headers":[["Set-Cookie","__Host-a=1; Secure"],["Set-Cookie","b=1"]],"body":"xong"},"/dat/x":{"body":"xong"}},
+  "collection": {
+   "event": [{"listen":"test","script":{"exec":["console.log(pm.info.requestName, pm.cookies.toObject());"]}}],
+   "item": [{"name":"/dat","request":"__BASE__/dat"},{"name":"/dat/x","request":"__BASE__/dat/x"}]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /dat HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /dat/x HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Cookie","b=1"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 /dat","0 /dat/x"],
+   "tests": [],
+   "console": [["log","/dat",{"b":"1"}],["log","/dat/x",{"b":"1"}]],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  },
+  "why": "RFC 6265bis đòi phải viết rõ Path=/. Postman nhận khi thư mục mặc định cũng là /",
+  "postman": {
+   "requests": [
+    {
+     "line": "GET /dat HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /dat/x HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Cookie","__Host-a=1; b=1"]
+     ],
+     "body": ""
+    }
+   ],
+   "console": [["log","/dat",{"__host-a":"1","b":"1"}],["log","/dat/x",{"__host-a":"1","b":"1"}]]
+  }
+ },
+ {
+  "name": "cookie viết thẳng tiếng Việt",
+  "replies": {"/dat/x/y":{"headers":[["Set-Cookie","a=bưởi"]],"body":"xong"},"/dat/x/z":{"body":"xong"}},
+  "collection": {
+   "event": [{"listen":"test","script":{"exec":["console.log(pm.info.requestName, pm.cookies.toObject());"]}}],
+   "item": [{"name":"/dat/x/y","request":"__BASE__/dat/x/y"},{"name":"/dat/x/z","request":"__BASE__/dat/x/z"}]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /dat/x/y HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /dat/x/z HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Cookie","a=bưởi"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 /dat/x/y","0 /dat/x/z"],
+   "tests": [],
+   "console": [["log","/dat/x/y",{"a":"bưởi"}],["log","/dat/x/z",{"a":"bưởi"}]],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  },
+  "why": "Header response đọc theo UTF-8 thay vì Latin-1. Byte gửi lại cho server thì giống nhau",
+  "postman": {"console":[["log","/dat/x/y",{"a":"bÆ°á»i"}],["log","/dat/x/z",{"a":"bÆ°á»i"}]]}
+ },
+ {
+  "name": "Expires là ngày không có thật",
+  "replies": {
+   "/dat/x/y": {"headers":[["Set-Cookie","a=1; Expires=Mon, 31 Feb 2022 10:18:14 GMT"],["Set-Cookie","b=1"]],"body":"xong"},
+   "/dat/x/z": {"body":"xong"}
+  },
+  "collection": {
+   "event": [{"listen":"test","script":{"exec":["console.log(pm.info.requestName, pm.cookies.toObject());"]}}],
+   "item": [{"name":"/dat/x/y","request":"__BASE__/dat/x/y"},{"name":"/dat/x/z","request":"__BASE__/dat/x/z"}]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /dat/x/y HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /dat/x/z HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Cookie","a=1; b=1"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 /dat/x/y","0 /dat/x/z"],
+   "tests": [],
+   "console": [["log","/dat/x/y",{"b":"1","a":"1"}],["log","/dat/x/z",{"b":"1","a":"1"}]],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  },
+  "why": "Postman hiểu 31 Feb là 3 Mar nên coi cookie đã hết hạn. RFC 6265 mục 5.1.1 bắt bỏ qua ngày sai, cookie thành cookie phiên",
+  "postman": {
+   "requests": [
+    {
+     "line": "GET /dat/x/y HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /dat/x/z HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Cookie","b=1"]
+     ],
+     "body": ""
+    }
+   ],
+   "console": [["log","/dat/x/y",{"b":"1"}],["log","/dat/x/z",{"b":"1"}]]
+  }
+ }
+]

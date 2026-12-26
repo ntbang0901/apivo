@@ -1,131 +1,19 @@
 //! Dựng request từ những gì gõ trên dòng lệnh.
 
-use std::io::Read;
+use std::{io::Read, path::Path};
 
 use anyhow::{Context, Result, bail};
 use base64::{Engine, engine::general_purpose::STANDARD};
-use s1post_core::Auth;
 use s1post_model::{
     BodyDef, BodyMode, Collection, Event, FileSource, FormContent, FormPart, Item, Listen, Node,
     Param, RequestDef, Settings, UrlDef,
 };
 
+use super::auth::auth;
 use crate::{args::SendArgs, load};
 
 const JSON: &str = "application/json";
 const FORM: &str = "application/x-www-form-urlencoded";
-
-/// Các kiểu xác thực và tên tham số của chúng, giống trong file collection.
-const AUTH_KINDS: [(&str, &[&str]); 12] = [
-    ("basic", &["username", "password"]),
-    ("bearer", &["token"]),
-    ("apikey", &["key", "value", "in"]),
-    (
-        "oauth2",
-        &["accessToken", "tokenType", "addTokenTo", "headerPrefix"],
-    ),
-    (
-        "digest",
-        &[
-            "username",
-            "password",
-            "realm",
-            "nonce",
-            "algorithm",
-            "qop",
-            "nonceCount",
-            "clientNonce",
-            "opaque",
-        ],
-    ),
-    ("ntlm", &["username", "password", "domain", "workstation"]),
-    (
-        "awsv4",
-        &[
-            "accessKey",
-            "secretKey",
-            "sessionToken",
-            "region",
-            "service",
-            "addAuthDataToQuery",
-        ],
-    ),
-    (
-        "hawk",
-        &[
-            "authId",
-            "authKey",
-            "algorithm",
-            "app",
-            "delegation",
-            "extraData",
-            "nonce",
-            "timestamp",
-            "includePayloadHash",
-        ],
-    ),
-    (
-        "oauth1",
-        &[
-            "consumerKey",
-            "consumerSecret",
-            "token",
-            "tokenSecret",
-            "signatureMethod",
-            "privateKey",
-            "callback",
-            "verifier",
-            "timestamp",
-            "nonce",
-            "version",
-            "realm",
-            "includeBodyHash",
-            "addEmptyParamsToSign",
-            "addParamsToHeader",
-            "disableHeaderEncoding",
-        ],
-    ),
-    (
-        "jwt",
-        &[
-            "algorithm",
-            "secret",
-            "isSecretBase64Encoded",
-            "privateKey",
-            "payload",
-            "header",
-            "addTokenTo",
-            "headerPrefix",
-            "queryParamKey",
-        ],
-    ),
-    (
-        "asap",
-        &[
-            "alg",
-            "kid",
-            "privateKey",
-            "iss",
-            "sub",
-            "aud",
-            "exp",
-            "claims",
-        ],
-    ),
-    (
-        "edgegrid",
-        &[
-            "accessToken",
-            "clientToken",
-            "clientSecret",
-            "headersToSign",
-            "baseURL",
-            "maxBodySize",
-            "nonce",
-            "timestamp",
-        ],
-    ),
-];
 
 /// Collection chỉ có một request, để đi đúng con đường của `s1post run`.
 pub fn build(args: &SendArgs, stdin: impl Read) -> Result<Collection> {
@@ -144,7 +32,7 @@ pub fn build(args: &SendArgs, stdin: impl Read) -> Result<Collection> {
             .insert("disableBodyPruning".to_owned(), true.into());
     }
     let item = Item {
-        name: url.clone(),
+        name: name(&method, &url),
         request: RequestDef {
             method,
             url: UrlDef::parse(&url),
@@ -186,6 +74,16 @@ fn target(args: &SendArgs, has_body: bool) -> Result<(String, String)> {
     Ok((method.to_ascii_uppercase(), full_url(url.trim())))
 }
 
+/// Tên này hiện trong báo cáo và dòng lỗi của script, nên bỏ tham số và phần đăng nhập của URL.
+fn name(method: &str, url: &str) -> String {
+    let address = url.split(['?', '#']).next().unwrap_or_default();
+    let path = match address.split_once("://") {
+        Some((_, rest)) => rest.find('/').map_or("/", |at| &rest[at..]),
+        None => address,
+    };
+    format!("{method} {path}")
+}
+
 /// Viết gọn như HTTPie: ":3000/users" là cổng 3000 trên máy này, ":/users" là cổng mặc định.
 fn full_url(url: &str) -> String {
     match url.strip_prefix(':') {
@@ -198,7 +96,19 @@ fn full_url(url: &str) -> String {
 fn header(text: &str) -> Result<Param> {
     match text.split_once(':') {
         Some((name, value)) if !name.trim().is_empty() => Ok(param(name.trim(), value.trim())),
-        _ => bail!("header cần dạng \"Tên: giá trị\", không phải \"{text}\""),
+        // Phần sau có thể là token nên không chép lại.
+        _ => bail!(
+            "header cần dạng \"Tên: giá trị\", không phải \"{}\"",
+            first_word(text)
+        ),
+    }
+}
+
+/// Chữ đầu tiên, thêm "…" khi còn nữa.
+fn first_word(text: &str) -> String {
+    match text.split_once(|c: char| c.is_whitespace() || ":;,".contains(c)) {
+        Some((word, _)) => format!("{word}…"),
+        None => text.to_owned(),
     }
 }
 
@@ -222,6 +132,16 @@ fn typed(text: &str) -> Typed<'_> {
         Some(path) => Typed::File(path),
         None => Typed::Text(text),
     }
+}
+
+/// Các file người dùng gõ sau `-d` và `-F`.
+pub fn files(args: &SendArgs) -> impl Iterator<Item = &Path> {
+    let form = args.form.iter().filter_map(|cell| cell.split_once('='));
+    let values = form.map(|(_, value)| value).chain(args.body.as_deref());
+    values.filter_map(|value| match typed(value) {
+        Typed::File(path) => Some(Path::new(path)),
+        Typed::Text(_) => None,
+    })
 }
 
 fn body(
@@ -293,7 +213,10 @@ fn form(args: &SendArgs) -> Result<BodyDef> {
     };
     for cell in &args.form {
         let Some((name, value)) = cell.split_once('=').filter(|(name, _)| !name.is_empty()) else {
-            bail!("ô của form cần dạng \"tên=giá trị\" hoặc \"tên=@file\", không phải \"{cell}\"");
+            bail!(
+                "ô của form cần dạng \"tên=giá trị\" hoặc \"tên=@file\", không phải \"{}\"",
+                first_word(cell)
+            );
         };
         let content = match typed(value) {
             Typed::Text(text) if args.urlencoded => {
@@ -316,41 +239,6 @@ fn form(args: &SendArgs) -> Result<BodyDef> {
         });
     }
     Ok(body)
-}
-
-fn auth(args: &SendArgs) -> Result<Option<Auth>> {
-    if let Some(user) = &args.user {
-        let (name, password) = user.split_once(':').unwrap_or((user, ""));
-        let auth = Auth::new("basic").with("username", name);
-        return Ok(Some(auth.with("password", password)));
-    }
-    if let Some(token) = &args.bearer {
-        return Ok(Some(Auth::new("bearer").with("token", token.as_str())));
-    }
-    let Some(kind) = &args.auth else {
-        return Ok(None);
-    };
-    let known = AUTH_KINDS
-        .iter()
-        .find(|(name, _)| name.eq_ignore_ascii_case(kind));
-    let Some((kind, names)) = known else {
-        let kinds: Vec<_> = AUTH_KINDS.iter().map(|(name, _)| *name).collect();
-        bail!(
-            "không có kiểu xác thực \"{kind}\". Có: {}",
-            kinds.join(", ")
-        );
-    };
-    let mut auth = Auth::new(*kind);
-    for (name, value) in &args.auth_param {
-        if !names.contains(&name.as_str()) {
-            bail!(
-                "kiểu {kind} không có tham số \"{name}\". Có: {}",
-                names.join(", ")
-            );
-        }
-        auth = auth.with(name, value.as_str());
-    }
-    Ok(Some(auth))
 }
 
 fn events(args: &SendArgs) -> Result<Vec<Event>> {
@@ -401,7 +289,7 @@ mod tests {
     }
 
     fn refusal(typed: &[&str]) -> String {
-        format!("{:#}", item(typed, "").unwrap_err())
+        crate::problem::explain(&item(typed, "").unwrap_err())
     }
 
     #[test]
@@ -422,6 +310,14 @@ mod tests {
             let request = request(typed);
             let shown = (request["method"].as_str(), request["url"]["raw"].as_str());
             assert_eq!(shown, (Some(method), Some(url)), "{typed:?}");
+        }
+        for (url, name) in [
+            ("http://an:pw@a.vn/b?token=c", "GET /b"),
+            ("a.vn?token=c#d", "GET a.vn"),
+            ("{{base}}/x", "GET {{base}}/x"),
+            ("http://a.vn", "GET /"),
+        ] {
+            assert_eq!(item(&[url], "").unwrap().name, name);
         }
         assert_eq!(
             refusal(&["POST", "http://a.vn", "-X", "PUT"]),

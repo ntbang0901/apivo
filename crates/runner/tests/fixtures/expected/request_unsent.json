@@ -1,0 +1,120 @@
+[
+ {
+  "name": "máy chủ còn {{biến}}: script test vẫn chạy",
+  "environment": [{"key":"base","value":"__BASE__"}],
+  "collection": {
+   "item": [
+    {
+     "name": "hỏng",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "console.log('đã chạy test', typeof pm.response?.code); pm.test('luôn đạt', () => {}); pm.test('có response', () => pm.response.to.have.status(200)); pm.environment.set('done', 1); pm.execution.setNextRequest('cuối');"
+        ]
+       }
+      }
+     ],
+     "request": {"method":"GET","url":"{{chua_khai_bao}}/x"}
+    },
+    {"name":"bị bỏ qua","request":"{{base}}/bo-qua"},
+    {"name":"cuối","request":"{{base}}/cuoi"}
+   ]
+  },
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /cuoi HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 hỏng","0 cuối"],
+   "tests": [
+    {"item":"0 hỏng","name":"luôn đạt","status":"passed","error":null},
+    {
+     "item": "0 hỏng",
+     "name": "có response",
+     "status": "failed",
+     "error": {"name":"AssertionError","message":"expected PostmanResponse{ …(5) } to have property 'code'"}
+    }
+   ],
+   "console": [["log","đã chạy test","undefined"]],
+   "scriptErrors": [],
+   "networkErrors": [{"item":"0 hỏng","code":"URL không hợp lệ: tên máy chủ dùng biến chưa có giá trị: {{chua_khai_bao}}"}],
+   "visualizers": [],
+   "collection": [],
+   "environment": [{"key":"base","value":"http://127.0.0.1:4242"},{"key":"done","value":1}],
+   "globals": []
+  },
+  "why": "s1post báo lỗi ngay khi dựng URL, trước khi thử nối",
+  "postman": {"networkErrors":[{"item":"0 hỏng","code":"ENOTFOUND"}]}
+ },
+ {
+  "name": "URL trống: script test vẫn chạy",
+  "environment": [{"key":"base","value":"__BASE__"}],
+  "collection": {
+   "item": [
+    {
+     "name": "hỏng",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "console.log('đã chạy test', typeof pm.response?.code); pm.test('luôn đạt', () => {}); pm.test('có response', () => pm.response.to.have.status(200)); pm.environment.set('done', 1); pm.execution.setNextRequest('cuối');"
+        ]
+       }
+      }
+     ],
+     "request": {"method":"GET","url":""}
+    },
+    {"name":"bị bỏ qua","request":"{{base}}/bo-qua"},
+    {"name":"cuối","request":"{{base}}/cuoi"}
+   ]
+  },
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /cuoi HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 hỏng","0 cuối"],
+   "tests": [
+    {"item":"0 hỏng","name":"luôn đạt","status":"passed","error":null},
+    {
+     "item": "0 hỏng",
+     "name": "có response",
+     "status": "failed",
+     "error": {"name":"AssertionError","message":"expected PostmanResponse{ …(5) } to have property 'code'"}
+    }
+   ],
+   "console": [["log","đã chạy test","undefined"]],
+   "scriptErrors": [],
+   "networkErrors": [{"item":"0 hỏng","code":"URL trống"}],
+   "visualizers": [],
+   "collection": [],
+   "environment": [{"key":"base","value":"http://127.0.0.1:4242"},{"key":"done","value":1}],
+   "globals": []
+  },
+  "why": "s1post báo lỗi ngay khi dựng URL, trước khi thử nối",
+  "postman": {"networkErrors":[{"item":"0 hỏng","code":null}]}
+ }
+]

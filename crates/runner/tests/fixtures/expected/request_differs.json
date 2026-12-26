@@ -1,0 +1,994 @@
+[
+ {
+  "name": "biến trong method được thay",
+  "environment": [{"key":"m","value":"put"}],
+  "collection": {
+   "item": [
+    {"name":"1","request":{"method":"PUT","url":"__BASE__/a"}},
+    {"name":"2","request":{"method":"{{m}}","url":"__BASE__/a"}}
+   ]
+  },
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "PUT /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","0"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "PUT /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","0"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 1","0 2"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [{"key":"m","value":"put"}],
+   "globals": []
+  },
+  "why": "Postman gửi nguyên {{m}} làm method nên luôn hỏng",
+  "postman": {
+   "requests": [
+    {
+     "line": "PUT /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","0"]
+     ],
+     "body": ""
+    }
+   ],
+   "networkErrors": [{"item":"0 2","code":"ERR_INVALID_HTTP_TOKEN"}]
+  }
+ },
+ {
+  "name": "biến collection có type: request ghép đúng chữ ghi trong file, script vẫn đọc giá trị đã đổi kiểu",
+  "collection": {
+   "variable": [
+    {"key":"n","value":"007","type":"number"},
+    {"key":"f","value":"1.50","type":"number"},
+    {"key":"b","value":"false","type":"boolean"},
+    {"key":"l","value":"[1, 2]","type":"array"}
+   ],
+   "event": [
+    {
+     "listen": "prerequest",
+     "script": {"exec":["console.log(['n', 'f', 'b', 'l'].map((key) => pm.collectionVariables.get(key)));"]}
+    }
+   ],
+   "item": [{"name":"1","request":{"method":"POST","url":"__BASE__/a","body":{"mode":"raw","raw":"{{n}} {{f}} {{b}} {{l}}"}}}]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","text/plain"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","21"]
+     ],
+     "body": "007 1.50 false [1, 2]"
+    }
+   ],
+   "items": ["0 1"],
+   "tests": [],
+   "console": [["log",[7,1.5,true,[1,2]]]],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [{"key":"n","value":"007"},{"key":"f","value":"1.50"},{"key":"b","value":"false"},{"key":"l","value":"[1, 2]"}],
+   "environment": [],
+   "globals": []
+  },
+  "why": "Postman đổi kiểu mỗi lần đọc: \"007\" thành 7, \"1.50\" thành 1.5, \"false\" thành true, \"[1, 2]\" thành 1,2",
+  "postman": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","text/plain"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","14"]
+     ],
+     "body": "7 1.5 true 1,2"
+    }
+   ],
+   "collection": [{"key":"n","value":7},{"key":"f","value":1.5},{"key":"b","value":true},{"key":"l","value":"[1, 2]"}]
+  }
+ },
+ {
+  "name": "biến collection chỉ có id thì id là tên",
+  "collection": {
+   "variable": [{"id":"x","value":"1"}],
+   "item": [{"name":"1","request":{"method":"POST","url":"__BASE__/a","body":{"mode":"raw","raw":"{{x}}"}}}]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","text/plain"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","1"]
+     ],
+     "body": "1"
+    }
+   ],
+   "items": ["0 1"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [{"key":"x","value":"1"}],
+   "environment": [],
+   "globals": []
+  },
+  "why": "Postman bỏ qua biến này và gửi nguyên {{x}}",
+  "postman": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","text/plain"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","5"]
+     ],
+     "body": "{{x}}"
+    }
+   ],
+   "collection": [{"value":"1"}]
+  }
+ },
+ {
+  "name": "mật khẩu trong biến có / ? # hay gạch chéo ngược",
+  "environment": [
+   {"key":"base","value":"__BASE__"},
+   {"key":"slash","value":"a/b"},
+   {"key":"question","value":"a?b"},
+   {"key":"hash","value":"a#b"},
+   {"key":"back","value":"a\\b"}
+  ],
+  "collection": {
+   "event": [{"listen":"prerequest","script":{"exec":["pm.environment.set('port', pm.environment.get('base').split(':')[2]);"]}}],
+   "item": [
+    {"name":"1","request":"http://u:a%2Fb@127.0.0.1:{{port}}/a"},
+    {"name":"2","request":"http://u:{{slash}}@127.0.0.1:{{port}}/a"},
+    {"name":"3","request":"http://u:{{question}}@127.0.0.1:{{port}}/a"},
+    {"name":"4","request":"http://u:{{hash}}@127.0.0.1:{{port}}/a"},
+    {"name":"5","request":"http://u:{{back}}@127.0.0.1:{{port}}/a"}
+   ]
+  },
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Authorization","Basic dTphL2I="]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Authorization","Basic dTphL2I="]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Authorization","Basic dTphP2I="]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Authorization","Basic dTphI2I="]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Authorization","Basic dTphXGI="]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 1","0 2","0 3","0 4","0 5"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [
+    {"key":"base","value":"http://127.0.0.1:4242"},
+    {"key":"slash","value":"a/b"},
+    {"key":"question","value":"a?b"},
+    {"key":"hash","value":"a#b"},
+    {"key":"back","value":"a\\b"},
+    {"key":"port","value":"4242"}
+   ],
+   "globals": []
+  },
+  "why": "Postman hiểu phần sau các ký tự đó không còn là mật khẩu, nên nối sai chỗ",
+  "postman": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Authorization","Basic dTphL2I="]
+     ],
+     "body": ""
+    }
+   ],
+   "networkErrors": [
+    {"item":"0 2","code":"ERR_SOCKET_BAD_PORT"},
+    {"item":"0 3","code":"ERR_SOCKET_BAD_PORT"},
+    {"item":"0 4","code":"ERR_SOCKET_BAD_PORT"},
+    {"item":"0 5","code":"ERR_SOCKET_BAD_PORT"}
+   ]
+  }
+ },
+ {
+  "name": "mật khẩu trong biến có @ hay :",
+  "environment": [{"key":"base","value":"__BASE__"},{"key":"pass","value":"a@b:c"}],
+  "collection": {
+   "event": [{"listen":"prerequest","script":{"exec":["pm.environment.set('port', pm.environment.get('base').split(':')[2]);"]}}],
+   "item": [{"name":"1","request":"http://u:{{pass}}@127.0.0.1:{{port}}/a"}]
+  },
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Authorization","Basic dTphQGI6Yw=="]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 1"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [{"key":"base","value":"http://127.0.0.1:4242"},{"key":"pass","value":"a@b:c"},{"key":"port","value":"4242"}],
+   "globals": []
+  }
+ },
+ {
+  "name": "header tự thêm: tên chương trình khác, không có Postman-Token",
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "const { headers } = pm.response.json(); console.log(headers[0][1].split('/')[0], headers.map(([name]) => name).join(' '));"
+        ]
+       }
+      }
+     ],
+     "request": "__BASE__/a"
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A"],
+   "tests": [],
+   "console": [["log","s1post","User-Agent Accept Cache-Control Host Accept-Encoding Connection"]],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  },
+  "why": "Postman-Token chỉ để theo dõi trong hệ thống của Postman",
+  "postman": {"console":[["log","PostmanRuntime","User-Agent Accept Cache-Control Postman-Token Host Accept-Encoding Connection"]]}
+ },
+ {
+  "name": "hai header khác nhau mỗi chữ hoa chữ thường thì gửi cả hai",
+  "collection": {
+   "item": [
+    {
+     "name": "1",
+     "request": {"method":"GET","url":"__BASE__/a","header":[{"key":"X-A","value":"1"},{"key":"x-a","value":"2"}]}
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["X-A","1"],
+      ["x-a","2"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 1"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  },
+  "why": "Postman bỏ cái đầu mà không báo",
+  "postman": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["x-a","2"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ]
+  }
+ },
+ {
+  "name": "giá trị header có chữ ngoài ASCII gửi dạng UTF-8",
+  "collection": {
+   "item": [
+    {"name":"1","request":{"method":"GET","url":"__BASE__/a","header":[{"key":"X-A","value":"cà phê"}]}},
+    {"name":"2","request":{"method":"GET","url":"__BASE__/a","header":[{"key":"X-A","value":"Đường 😀"}]}}
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["X-A","cà phê"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["X-A","Đường 😀"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 1","0 2"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  },
+  "why": "Postman gửi mỗi chữ Latin-1 thành một byte, còn chữ như Đ hay emoji thì báo lỗi",
+  "postman": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["X-A","c� ph�"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "networkErrors": [{"item":"0 2","code":"ERR_INVALID_CHAR"}]
+  }
+ },
+ {
+  "name": "máy chủ, cổng hay giao thức còn {{biến}} thì báo ngay tên biến",
+  "collection": {
+   "item": [
+    {"name":"1","request":"{{thieu}}/a"},
+    {"name":"2","request":"http://127.0.0.1:{{thieu}}/a"},
+    {"name":"3","request":"{{thieu}}://127.0.0.1/a"}
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [],
+   "items": ["0 1","0 2","0 3"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [
+    {"item":"0 1","code":"URL không hợp lệ: tên máy chủ dùng biến chưa có giá trị: {{thieu}}"},
+    {"item":"0 2","code":"URL không hợp lệ: cổng dùng biến chưa có giá trị: {{thieu}}"},
+    {"item":"0 3","code":"URL không hợp lệ: giao thức dùng biến chưa có giá trị: {{thieu}}"}
+   ],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  },
+  "why": "Postman thử nối rồi mới báo lỗi DNS hoặc lỗi cổng, không cho biết thiếu biến nào",
+  "postman": {
+   "networkErrors": [{"item":"0 1","code":"ENOTFOUND"},{"item":"0 2","code":"ERR_SOCKET_BAD_PORT"},{"item":"0 3","code":null}]
+  }
+ },
+ {
+  "name": "URL object chỉ có raw thì đọc từ raw",
+  "collection": {
+   "item": [
+    {"name":"1","request":"__BASE__/a/7?q=1"},
+    {"name":"2","request":{"method":"GET","url":{"raw":"__BASE__/a/:id?q=1","variable":[{"key":"id","value":"7"}]}}}
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a/7?q=1 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /a/7?q=1 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 1","0 2"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  },
+  "why": "Postman gửi URL trống nên luôn hỏng",
+  "postman": {
+   "requests": [
+    {
+     "line": "GET /a/7?q=1 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "networkErrors": [{"item":"0 2","code":null}]
+  }
+ },
+ {
+  "name": "xuống dòng thừa ở cuối biến địa chỉ được bỏ",
+  "environment": [{"key":"base","value":"__BASE__\n"}],
+  "collection": {"item":[{"name":"1","request":"__BASE__/a"},{"name":"2","request":"{{base}}/a"}]},
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 1","0 2"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [{"key":"base","value":"http://127.0.0.1:4242\n"}],
+   "globals": []
+  },
+  "why": "Postman để dấu xuống dòng lọt vào header Host nên báo ERR_INVALID_CHAR",
+  "postman": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "networkErrors": [{"item":"0 2","code":"ERR_INVALID_CHAR"}]
+  }
+ },
+ {
+  "name": "đoạn path dạng {type, value}",
+  "environment": [{"key":"base","value":"__BASE__"}],
+  "collection": {
+   "item": [
+    {
+     "name": "1",
+     "request": {
+      "method": "GET",
+      "url": {
+       "host": ["{{base}}"],
+       "path": [{"type":"string","value":"x"},{"type":"any","value":":id"}],
+       "variable": [{"key":"id","value":"7"}]
+      }
+     }
+    }
+   ]
+  },
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /x/7 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 1"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [{"key":"base","value":"http://127.0.0.1:4242"}],
+   "globals": []
+  },
+  "why": "Postman ghép thành [object Object]",
+  "postman": {
+   "requests": [
+    {
+     "line": "GET /[object%20Object]/[object%20Object] HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ]
+  }
+ },
+ {
+  "name": "giá trị query và biến path là số, true hay object vẫn được ghép vào",
+  "environment": [{"key":"base","value":"__BASE__"}],
+  "collection": {
+   "item": [
+    {
+     "name": "1",
+     "request": {
+      "method": "GET",
+      "url": {
+       "host": ["{{base}}"],
+       "path": [":n",":t"],
+       "variable": [{"key":"n","value":5},{"key":"t","value":true}],
+       "query": [{"key":"n","value":5},{"key":"z","value":0},{"key":"t","value":false},{"key":"o","value":{"a":1}}]
+      }
+     }
+    }
+   ]
+  },
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /5/true?n=5&z=0&t=false&o={%22a%22:1} HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 1"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [{"key":"base","value":"http://127.0.0.1:4242"}],
+   "globals": []
+  },
+  "why": "Postman bỏ giá trị query, còn biến path thì gửi nguyên :tên",
+  "postman": {
+   "requests": [
+    {
+     "line": "GET /:n/:t?n&z&t&o HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ]
+  }
+ },
+ {
+  "name": "tắt mã hóa URL mà còn dấu cách, tab, chữ có dấu",
+  "collection": {
+   "protocolProfileBehavior": {"disableUrlEncoding":true},
+   "item": [
+    {"name":"1","request":"__BASE__/a b?q=c d"},
+    {"name":"2","request":"__BASE__/a\tb"},
+    {"name":"3","request":"__BASE__/đ?q=😀"},
+    {"name":"4","request":"__BASE__/à?q=à"}
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a%20b?q=c%20d HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /a%09b HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /đ?q=😀 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /à?q=à HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 1","0 2","0 3","0 4"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  },
+  "why": "Postman báo lỗi khi còn dấu cách hay chữ như đ, còn chữ Latin-1 như à thì gửi thành một byte",
+  "postman": {
+   "requests": [
+    {
+     "line": "GET /�?q=� HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "networkErrors": [
+    {"item":"0 1","code":"ERR_UNESCAPED_CHARACTERS"},
+    {"item":"0 2","code":"ERR_UNESCAPED_CHARACTERS"},
+    {"item":"0 3","code":"ERR_UNESCAPED_CHARACTERS"}
+   ]
+  }
+ },
+ {
+  "name": "cổng viết 0 ở đầu thì bỏ số 0",
+  "environment": [{"key":"base","value":"__BASE__"}],
+  "collection": {
+   "event": [{"listen":"prerequest","script":{"exec":["pm.environment.set('port', pm.environment.get('base').split(':')[2]);"]}}],
+   "item": [{"name":"1","request":"http://127.0.0.1:0{{port}}/a"}]
+  },
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 1"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [{"key":"base","value":"http://127.0.0.1:4242"},{"key":"port","value":"4242"}],
+   "globals": []
+  },
+  "why": "Postman chép nguyên vào header Host",
+  "postman": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:04242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ]
+  }
+ },
+ {
+  "name": "tự gõ Transfer-Encoding: chunked thì không gửi Content-Length",
+  "collection": {
+   "item": [
+    {
+     "name": "1",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "body": {"mode":"raw","raw":"xin chào"},
+      "header": [{"key":"Transfer-Encoding","value":"chunked"}]
+     }
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Transfer-Encoding","chunked"],
+      ["Content-Type","text/plain"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": "xin chào"
+    }
+   ],
+   "items": ["0 1"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  },
+  "why": "RFC 9112 cấm gửi cả hai, một số server từ chối",
+  "postman": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Transfer-Encoding","chunked"],
+      ["Content-Type","text/plain"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","9"]
+     ],
+     "body": "xin chào"
+    }
+   ]
+  }
+ }
+]

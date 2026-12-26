@@ -50,10 +50,12 @@ pub(crate) async fn dial(
     let found = lookup(host, port, overrides).await?;
     if found.asked_system {
         trace.with(|c| c.dns = Some(started.elapsed()));
+        trace.touch();
     }
     let started = Instant::now();
     let result = first_reachable(&found.addresses, found.first_limit).await;
     trace.with(|c| c.tcp = Some(started.elapsed()));
+    trace.touch();
     let stream = result.map_err(|(address, source)| HttpError::Connect {
         address: address.map_or_else(|| host.to_owned(), |a| a.to_string()),
         source,

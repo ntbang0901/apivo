@@ -2,7 +2,7 @@
 
 use std::{
     collections::HashSet,
-    sync::{Mutex, PoisonError},
+    sync::{Mutex, MutexGuard, PoisonError},
     time::{SystemTime, UNIX_EPOCH},
 };
 
@@ -20,11 +20,20 @@ pub(crate) struct Reminders {
 }
 
 impl Reminders {
+    /// `true` khi chưa nhắc câu này lần nào.
+    pub fn is_new(&self, text: &str) -> bool {
+        self.lock().insert(text.to_owned())
+    }
+
+    fn lock(&self) -> MutexGuard<'_, HashSet<String>> {
+        self.told.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
     pub fn about(&self, hops: &[&Hop], now: SystemTime) -> Vec<String> {
         let now = now
             .duration_since(UNIX_EPOCH)
             .map_or(0, |since| since.as_secs() as i64);
-        let mut told = self.told.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut told = self.lock();
         let mut texts = vec![];
         for hop in hops {
             let host = hop.request.url.host_header();
@@ -32,6 +41,10 @@ impl Reminders {
                 let text = format!("chứng chỉ của {host} {left}");
                 // Thời gian còn lại giảm dần trong lúc chạy, nên chỉ nhớ host.
                 texts.extend(told.insert(host.clone()).then_some(text));
+            }
+            for warning in &hop.warnings {
+                let text = format!("{host}{}: {warning}", hop.request.url.path);
+                texts.extend(told.insert(text.clone()).then_some(text));
             }
             for cookie in &hop.refused_cookies {
                 let name = match cookie.name.as_str() {
@@ -141,7 +154,21 @@ mod tests {
                 }),
             }),
             refused_cookies: vec![],
+            warnings: vec![],
         }
+    }
+
+    #[test]
+    fn a_repeated_warning_is_shown_once_and_without_the_query() {
+        let reminders = Reminders::default();
+        let hop = Hop {
+            warnings: vec!["body thiếu đuôi".into()],
+            ..hop("https://a.test/x?token=s3cret", cert(1, 89 * DAY))
+        };
+        assert_eq!(
+            reminders.about(&[&hop, &hop], UNIX_EPOCH),
+            ["a.test/x: body thiếu đuôi"]
+        );
     }
 
     #[test]

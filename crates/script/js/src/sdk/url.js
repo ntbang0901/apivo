@@ -46,9 +46,15 @@ class PostmanQueryParam extends PostmanProperty {
 
   static unparseSingle(param) {
     if (!param) return '';
-    const key = param.key ?? '';
-    return param.value === null || param.value === undefined ? String(key) : `${key}=${param.value}`;
+    const key = escapeOutside(/\{\{[^{}]*\}\}|[&#=]/g, param.key ?? '');
+    if (param.value === null || param.value === undefined) return key;
+    return `${key}=${escapeOutside(/\{\{[^{}]*\}\}|[&#]/g, param.value)}`;
   }
+}
+
+// Chỉ mã hóa những dấu làm hỏng cách tách query, như lúc gửi. Tên biến trong {{...}} để nguyên.
+function escapeOutside(marks, text) {
+  return String(text).replace(marks, (found) => (found.length > 1 ? found : encodeURIComponent(found)));
 }
 
 function parsePair(text) {
@@ -57,6 +63,8 @@ function parsePair(text) {
   if (at < 0) return { key: text, value: null };
   return { key: text.slice(0, at), value: text.slice(at + 1) };
 }
+
+const PATH_VARIABLE = /^:([^.]+)(.*)$/s;
 
 class PostmanUrl extends PropertyBase {
   static propertyName = 'url';
@@ -68,6 +76,7 @@ class PostmanUrl extends PropertyBase {
 
   update(options) {
     let source = options ?? {};
+    const isText = typeof (source.href ?? source) === 'string';
     if (typeof source === 'string') source = PostmanUrl.parse(source);
     // Object `URL` chuẩn: `host` của nó đã gồm cả cổng nên không đọc từng phần được.
     else if (typeof source.href === 'string') source = PostmanUrl.parse(source.href);
@@ -82,7 +91,7 @@ class PostmanUrl extends PropertyBase {
     this.hash = source.hash ?? undefined;
     this.host = segments(source.host, '.');
     this.query = new PostmanPropertyList(PostmanQueryParam, this, source.query ?? []);
-    this.variables = new PostmanVariableList(this, source.variable ?? source.variables ?? pathVariables(this.path));
+    this.variables = new PostmanVariableList(this, source.variable ?? source.variables ?? (isText ? pathVariables(this.path) : []));
   }
 
   addQueryParams(params) {
@@ -105,10 +114,12 @@ class PostmanUrl extends PropertyBase {
     return `/${(unresolved ? parts : parts.map((part) => this.resolve(part))).join('/')}`;
   }
 
+  // Cùng quy tắc với lúc gửi: tên dừng ở dấu chấm đầu tiên, biến đang tắt vẫn dùng, giá trị rỗng thì giữ `:ten`.
   resolve(part) {
-    if (typeof part !== 'string' || part[0] !== ':' || part.length < 2) return part;
-    const value = this.variables?.members?.findLast((item) => item.key === part.slice(1) && !item.disabled)?.get();
-    return value === undefined || value === null ? part : String(value);
+    const [, name, rest] = PATH_VARIABLE.exec(part) ?? [];
+    if (name === undefined) return part;
+    const value = this.variables?.members?.findLast((item) => (item.key ?? item.id) === name)?.get();
+    return value === undefined || value === null || value === '' ? part : value + rest;
   }
 
   getQueryString() {
@@ -121,7 +132,7 @@ class PostmanUrl extends PropertyBase {
   }
 
   getRemote(options) {
-    const port = this.port || (options?.forcePort ? (this.protocol === 'https' ? '443' : '80') : '');
+    const port = this.port || (options === true || options?.forcePort ? (this.protocol === 'https' ? '443' : '80') : '');
     return this.getHost() + (port ? `:${port}` : '');
   }
 
@@ -142,7 +153,8 @@ class PostmanUrl extends PropertyBase {
     let out = '';
     if (this.protocol) out += `${this.protocol}://`;
     else if (forceProtocol) out += 'http://';
-    if (this.auth?.user) out += this.auth.user + (this.auth.password ? `:${this.auth.password}` : '') + '@';
+    const password = this.auth?.password ?? undefined;
+    if (this.auth?.user) out += this.auth.user + (password === undefined ? '' : `:${password}`) + '@';
     if (this.host) out += this.getHost();
     if (this.port) out += `:${this.port}`;
     if (this.path) out += this.getPath(unresolved);
@@ -216,7 +228,7 @@ function join(value, mark) {
 }
 
 function pathVariables(path) {
-  const names = (path ?? []).filter((part) => typeof part === 'string' && /^:./.test(part)).map((part) => part.slice(1));
+  const names = (path ?? []).map((part) => PATH_VARIABLE.exec(part)?.[1]).filter(Boolean);
   return [...new Set(names)].map((key) => ({ key }));
 }
 

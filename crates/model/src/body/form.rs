@@ -11,6 +11,8 @@ pub enum FormContent {
     Text(String),
     /// Danh sách đường dẫn, rỗng khi người dùng chưa chọn file.
     Files(Vec<String>),
+    /// Nội dung file ở dạng base64, ghi thẳng trong collection.
+    Inline(String),
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -43,8 +45,14 @@ impl FormPart {
         };
         let mut part = Self::text(String::new(), String::new());
         if is_file {
-            part.content = FormContent::Files(vec![]);
+            let src = map.get("src").filter(|src| !src.is_null());
+            let inline = map.get("value").and_then(scalar);
+            part.content = match (src, inline.filter(|text| !text.is_empty())) {
+                (None, Some(text)) => FormContent::Inline(text),
+                _ => FormContent::Files(src.map(paths).unwrap_or_default()),
+            };
         }
+        let is_inline = matches!(part.content, FormContent::Inline(_));
         for (key, value) in map {
             match key.as_str() {
                 "key" => part.key = optional_text(value).unwrap_or_default(),
@@ -52,7 +60,8 @@ impl FormPart {
                 "value" if !is_file => {
                     part.content = FormContent::Text(optional_text(value).unwrap_or_default());
                 }
-                "src" if is_file => part.content = FormContent::Files(paths(value)),
+                "src" if is_file => {}
+                "value" if is_inline => {}
                 "contentType" => part.content_type = optional_text(value),
                 "fileName" => part.file_name = optional_text(value),
                 "disabled" => part.disabled = truthy(value),
@@ -93,6 +102,7 @@ impl FormPart {
                 [only] => ("file", "src", json!(only)),
                 _ => ("file", "src", json!(paths)),
             },
+            FormContent::Inline(text) => ("file", "value", json!(text)),
         };
         put(&mut map, "type", Some(kind));
         put(&mut map, name, Some(content));
@@ -114,6 +124,7 @@ impl FormPart {
                 FormContent::Files(paths) => {
                     FormContent::Files(paths.iter().map(&mut fill).collect())
                 }
+                FormContent::Inline(text) => FormContent::Inline(fill(text)),
             },
             content_type: self.content_type.as_ref().map(&mut fill),
             file_name: self.file_name.as_ref().map(&mut fill),

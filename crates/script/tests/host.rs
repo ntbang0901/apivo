@@ -90,7 +90,7 @@ async fn nested_request_shares_its_variables_with_the_script() {
 
     let environment = &outcome.scopes.environment;
     let names: Vec<_> = environment.values.iter().map(|v| v.key.as_str()).collect();
-    assert_eq!(names, ["giữ", "trước", "trong lúc chờ", "token"]);
+    assert_eq!(names, ["giữ", "trước", "token", "trong lúc chờ"]);
     assert!(outcome.scopes.local.get("riêng").is_none());
 }
 
@@ -142,24 +142,18 @@ async fn cookie_written_by_a_script_reaches_the_host_whole() {
         await jar.set('http://a.vn/x', { name: 'n', value: 'v w', domain: 'a.vn', path: '/x', secure: true,
           httpOnly: true, expires: new Date(5000), sameSite: 'Lax' });
         await jar.set('http://a.vn/x', 'text=1; Max-Age=60; Path=/p');";
-    let before = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .unwrap()
-        .as_secs() as i64;
     let (outcome, host) = run(source).await;
     assert_eq!(error_of(&outcome), "");
     let jar = host.jar.lock().unwrap();
     assert_eq!(
         serde_json::to_value(&jar[0]).unwrap(),
         json!({ "name": "n", "value": "v w", "domain": "a.vn", "hostOnly": false, "path": "/x",
-            "expires": 5, "secure": true, "httpOnly": true, "sameSite": "Lax" })
+            "expires": 5, "maxAge": null, "secure": true, "httpOnly": true, "sameSite": "Lax" })
     );
     assert_eq!(
-        (&*jar[1].name, &*jar[1].path, jar[1].host_only),
-        ("text", "/p", true)
+        (&*jar[1].name, &*jar[1].path, jar[1].max_age),
+        ("text", "/p", Some(60))
     );
-    let expires = jar[1].expires.unwrap() - before;
-    assert!((60..70).contains(&expires), "{expires}");
 }
 
 #[tokio::test]

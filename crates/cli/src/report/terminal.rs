@@ -1,33 +1,53 @@
 //! In diễn biến và kết quả của lần chạy ra terminal.
 
+mod summary;
+
 use std::{
     io::Write,
-    path::PathBuf,
     sync::{Mutex, PoisonError},
-    time::Duration,
+    time::SystemTime,
 };
 
-use s1post_core::{Body, Exchange, Headers, Hop, Part, Timings};
+use s1post_core::{Exchange, Headers, Hop, Response, Timings};
 use s1post_runner::{
-    Delivery, Event, ItemOutcome, ItemReport, Listener, RunEnd, Source, hops, reason_phrase,
+    Delivery, Event, ItemOutcome, ItemReport, Listener, Source, hops, status_text,
 };
 use s1post_script::{LogLevel, ScriptError, TestResult, TestStatus};
 
-use super::RunRecord;
+use time::UtcOffset;
+
+use super::record::level_name;
 use crate::{
-    ledger::{Results, console_text, phase_name, place},
+    body::{body_text, sent_text},
+    broken::{how_it_failed, how_sending_failed},
+    clock,
+    ledger::{console_text, phase_name, place},
     masks::Masks,
-    text::{Mark, Style, Tone, clean, decode, size, time},
+    text::{Mark, Style, Tone, clean, size, time},
 };
 
 /// Body dài hơn thế này bị cắt khi in kèm --verbose.
 const LONGEST_BODY: usize = 20_000;
+
+/// Những phần người dùng muốn bỏ hay thêm bằng cờ `--reporter-cli-*`.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Trim {
+    pub no_banner: bool,
+    pub no_console: bool,
+    pub no_tests: bool,
+    pub no_passed_tests: bool,
+    pub no_summary: bool,
+    pub no_failures: bool,
+    /// Ghi giờ của máy ở trước mỗi lượt gửi.
+    pub clock: Option<UtcOffset>,
+}
 
 pub struct Terminal {
     out: Mutex<Box<dyn Write + Send>>,
     style: Style,
     verbose: bool,
     masks: Masks,
+    pub trim: Trim,
 }
 
 impl Terminal {
@@ -37,6 +57,7 @@ impl Terminal {
             style,
             verbose,
             masks,
+            trim: Trim::default(),
         }
     }
 
@@ -51,6 +72,11 @@ impl Terminal {
         clean(&self.masks.text(text)).into_owned()
     }
 
+    /// Tên chỉ được nằm trên một dòng, nếu không thì phần sau trông như một dòng kết quả khác.
+    fn name(&self, text: &str) -> String {
+        self.safe(text).replace(['\n', '\t'], " ")
+    }
+
     fn line(&self, tone: Tone, text: &str) {
         self.print(&indented(2, &self.style.paint(tone, text)));
     }
@@ -60,8 +86,11 @@ impl Terminal {
     }
 
     fn started(&self, collection: &str, iterations: u32, requests: usize) {
+        if self.trim.no_banner {
+            return;
+        }
         let mut parts = vec![
-            self.style.paint(Tone::Strong, &self.safe(collection)),
+            self.style.paint(Tone::Strong, &self.name(collection)),
             format!("{requests} request"),
         ];
         if iterations > 1 {
@@ -82,13 +111,19 @@ impl Terminal {
                 Source::Script => self.sub("script gửi "),
                 Source::Nested => self.sub("runRequest "),
             };
-            self.print(&format!("  {label}{}", self.hop(hop)));
+            let now = self.trim.clock.map(|offset| {
+                let now = clock::time_of_day(SystemTime::now(), offset);
+                self.style.paint(Tone::Dim, &format!("[{now}] "))
+            });
+            let now = now.unwrap_or_default();
+            self.print(&format!("  {now}{label}{}", self.hop(hop)));
             if self.verbose {
                 self.messages(hop, answer_elsewhere && index == last);
             }
         }
         if let (Err(error), true) = (result, source != Source::Request) {
-            let text = format!("Không gửi được: {}", self.safe(&error.to_string()));
+            let how = how_sending_failed(error);
+            let text = format!("{how}: {}", self.safe(&error.to_string()));
             self.line(Tone::Warn, &text);
         }
     }
@@ -99,13 +134,13 @@ impl Terminal {
 
     fn hop(&self, hop: &Hop) -> String {
         let request = &hop.request;
-        let url = self.masks.url(&request.url.to_string());
         let mut parts = vec![format!(
-            "{} {url}",
-            self.style.paint(Tone::Strong, &self.safe(&request.method))
+            "{} {}",
+            self.style.paint(Tone::Strong, &self.safe(&request.method)),
+            self.url(&request.url.to_string())
         )];
         if let Some(response) = &hop.response {
-            parts.push(self.status(response.status, &response.reason));
+            parts.push(self.status(response));
         }
         parts.push(time(hop.timings.total));
         if let Some(response) = &hop.response {
@@ -114,34 +149,38 @@ impl Terminal {
         parts.join(&self.dot())
     }
 
-    /// Dòng trạng thái và header của câu trả lời, kèm địa chỉ cuối cùng nếu đã bị chuyển hướng.
-    pub fn head(&self, exchange: &Exchange) {
+    fn url(&self, url: &str) -> String {
+        clean(&self.masks.url(url)).into_owned()
+    }
+
+    /// Dòng trạng thái của câu trả lời, kèm địa chỉ cuối cùng nếu đã bị chuyển hướng.
+    pub fn status_line(&self, exchange: &Exchange) {
         if exchange.hops().count() > 1 {
-            let url = self.masks.url(&exchange.last().request.url.to_string());
+            let url = self.url(&exchange.last().request.url.to_string());
             let text = format!("{} đã chuyển hướng tới {url}", self.style.mark(Mark::Sub));
             self.print(&self.style.paint(Tone::Dim, &text));
         }
         let response = exchange.response();
-        let status = self.status(response.status, &response.reason);
+        let status = self.status(response);
         let parts = [
             format!("{} {status}", response.version),
             time(exchange.total_time()),
             size(response.body_bytes),
         ];
         self.print(&parts.join(&self.dot()));
+    }
+
+    pub fn headers(&self, response: &Response) {
         for header in &response.headers {
-            let name = self.style.paint(Tone::Key, &clean(&header.name));
-            let value = self.masks.header(&header.name, &header.value);
+            let [name, value] = self.masks.header(header);
+            let name = self.style.paint(Tone::Key, &clean(&name));
             self.print(&format!("{name}: {}", clean(&value)));
         }
     }
 
-    fn status(&self, status: u16, reason: &str) -> String {
-        let reason = match reason {
-            // HTTP/2 không gửi phần chữ.
-            "" => reason_phrase(status).to_owned(),
-            reason => self.safe(reason),
-        };
+    fn status(&self, response: &Response) -> String {
+        let status = response.status;
+        let reason = self.safe(status_text(response));
         let tone = match status {
             200..=299 => Tone::Good,
             400.. => Tone::Bad,
@@ -174,8 +213,8 @@ impl Terminal {
     fn message(&self, side: char, start: &str, headers: &Headers, body: &str) {
         let mut lines = vec![self.safe(start)];
         for header in headers {
-            let value = self.masks.header(&header.name, &header.value);
-            lines.push(clean(&format!("{}: {value}", header.name)).into_owned());
+            let line = self.masks.header(header).join(": ");
+            lines.push(clean(&line).into_owned());
         }
         if !body.is_empty() {
             lines.push(String::new());
@@ -208,7 +247,11 @@ impl Terminal {
     }
 
     fn test(&self, result: &TestResult) {
-        let name = self.safe(&result.name);
+        let is_passed = result.status == TestStatus::Passed;
+        if self.trim.no_tests || (is_passed && self.trim.no_passed_tests) {
+            return;
+        }
+        let name = self.name(&result.name);
         match &result.status {
             TestStatus::Passed => {
                 let mark = self.style.paint(Tone::Good, self.style.mark(Mark::Pass));
@@ -237,12 +280,15 @@ impl Terminal {
     }
 
     fn console(&self, level: LogLevel, text: &str) {
-        let (name, tone) = match level {
-            LogLevel::Log => ("log", Tone::Dim),
-            LogLevel::Info => ("info", Tone::Key),
-            LogLevel::Warn => ("warn", Tone::Warn),
-            LogLevel::Error => ("error", Tone::Bad),
-            LogLevel::Debug => ("debug", Tone::Dim),
+        if self.trim.no_console {
+            return;
+        }
+        let name = level_name(level);
+        let tone = match level {
+            LogLevel::Log | LogLevel::Debug => Tone::Dim,
+            LogLevel::Info => Tone::Key,
+            LogLevel::Warn => Tone::Warn,
+            LogLevel::Error => Tone::Bad,
         };
         let text = clean(&self.masks.body(text)).into_owned();
         self.print(&indented(
@@ -251,7 +297,7 @@ impl Terminal {
         ));
     }
 
-    fn warning(&self, text: &str) {
+    pub fn warning(&self, text: &str) {
         self.line(Tone::Warn, &format!("! {}", self.safe(text)));
     }
 
@@ -278,129 +324,15 @@ impl Terminal {
         }
         if let Some(reason) = report.error() {
             let mark = self.style.mark(Mark::Fail);
-            let text = format!("{mark} Không gửi được: {}", self.safe(&reason));
+            let how = how_it_failed(report);
+            let text = format!("{mark} {how}: {}", self.safe(&reason));
             self.line(Tone::Bad, &text);
         }
         for problem in &report.script_errors {
             let phase = phase_name(problem.phase);
-            let owner = self.safe(&problem.owner);
+            let owner = self.name(&problem.owner);
             self.line(Tone::Bad, &format!("! Script {phase} của \"{owner}\" lỗi"));
             self.script_error(&problem.error);
-        }
-    }
-
-    /// `end` là `None` khi người dùng dừng giữa chừng.
-    pub fn summary(&self, results: &Results, end: Option<RunEnd>, elapsed: Duration) {
-        let stats = &results.stats;
-        let passed = results.failures.is_empty() && end == Some(RunEnd::Completed);
-        let verdict = match (passed, stats.previews) {
-            (true, 0) => self.style.paint(Tone::Good, "ĐẠT"),
-            (true, _) => self.style.paint(Tone::Strong, "CHƯA GỬI GÌ"),
-            (false, _) => self.style.paint(Tone::Bad, "HỎNG"),
-        };
-        let mut head = vec![
-            verdict,
-            format!("{} vòng", stats.iterations.total),
-            time(elapsed),
-        ];
-        head.extend(match end {
-            Some(RunEnd::Completed) => None,
-            Some(RunEnd::StoppedOnFailure) => Some("dừng ở chỗ hỏng đầu tiên".to_owned()),
-            Some(RunEnd::TimedOut) => Some("hết giờ nên dừng giữa chừng".to_owned()),
-            None => Some("bạn đã dừng giữa chừng".to_owned()),
-        });
-        self.print("");
-        self.print(&head.join(&self.dot()));
-
-        let row = |name: &str, text: String| self.print(&format!("  {name}  {text}"));
-        let counted = |total: u64, failed: u64, skipped: u64| {
-            let mut text = total.to_string();
-            if failed > 0 {
-                text += &format!(
-                    ", {}",
-                    self.style.paint(Tone::Bad, &format!("hỏng {failed}"))
-                );
-            }
-            if skipped > 0 {
-                text += &format!(", bỏ qua {skipped}");
-            }
-            text
-        };
-        let requests = stats.requests;
-        row(
-            "Request",
-            counted(requests.total, requests.failed, stats.skipped_requests),
-        );
-        if stats.tests.total + stats.skipped_tests > 0 {
-            let tests = stats.tests;
-            row(
-                "Test   ",
-                counted(tests.total, tests.failed, stats.skipped_tests),
-            );
-        }
-        if stats.script_errors > 0 {
-            let text = format!("lỗi {}", stats.script_errors);
-            row("Script ", self.style.paint(Tone::Bad, &text));
-        }
-        if stats.received > 0 {
-            row(
-                "Trả lời",
-                format!(
-                    "trung bình {}, nhanh nhất {}, chậm nhất {}, nhận {}",
-                    time(stats.times.average()),
-                    time(stats.times.min),
-                    time(stats.times.max),
-                    size(stats.received)
-                ),
-            );
-        }
-        self.failures(results);
-    }
-
-    /// Tổng kết khi chạy nhiều collection. `unrun` là tên những collection chưa tới lượt.
-    pub fn totals(&self, runs: &[RunRecord], unrun: &[String]) {
-        if runs.len() + unrun.len() < 2 {
-            return;
-        }
-        let passed = runs.iter().filter(|run| run.passed()).count();
-        self.print("");
-        self.print(&format!(
-            "Tổng cộng {} collection, {passed} đạt, {} hỏng",
-            runs.len(),
-            runs.len() - passed
-        ));
-        if !unrun.is_empty() {
-            let names: Vec<_> = unrun.iter().map(|name| self.safe(name)).collect();
-            self.print(&format!("Chưa chạy: {}", names.join(", ")));
-        }
-    }
-
-    pub fn written(&self, files: &[PathBuf]) {
-        if files.is_empty() {
-            return;
-        }
-        self.print("");
-        self.print("Đã ghi");
-        for file in files {
-            self.print(&format!("  {}", file.display()));
-        }
-    }
-
-    fn failures(&self, results: &Results) {
-        if results.failures.is_empty() {
-            return;
-        }
-        self.print("");
-        self.print(&self.style.paint(Tone::Bad, "Chỗ hỏng"));
-        for (index, failure) in results.failures.iter().enumerate() {
-            let mut title = format!("{}. {}", index + 1, self.safe(&failure.place));
-            if results.stats.iterations.total > 1 {
-                title += &format!("{}vòng {}", self.dot(), failure.iteration + 1);
-            }
-            self.print(&indented(2, &title));
-            self.print(&indented(5, &self.safe(&failure.what)));
-            let detail = self.style.paint(Tone::Dim, &self.safe(&failure.detail));
-            self.print(&indented(5, &detail));
         }
     }
 }
@@ -424,7 +356,7 @@ impl Listener for Terminal {
                     return self.line(Tone::Warn, &text);
                 }
                 let mark = self.style.mark(Mark::Item);
-                let mut title = format!("{mark} {}", self.safe(&place(item)));
+                let mut title = format!("{mark} {}", self.name(&place(item)));
                 if *iteration > 0 {
                     title += &format!("{}vòng {}", self.dot(), iteration + 1);
                 }
@@ -451,36 +383,16 @@ fn shorten(text: &str) -> String {
     if text.len() <= LONGEST_BODY {
         return text.to_owned();
     }
-    let mut end = LONGEST_BODY;
-    while !text.is_char_boundary(end) {
-        end -= 1;
-    }
+    let end = text.floor_char_boundary(LONGEST_BODY);
     let rest = (text.len() - end) as u64;
     format!("{}\n… còn {} nữa", &text[..end], size(rest))
 }
 
-/// Body để in: chữ thì giữ nguyên, dữ liệu nhị phân thì chỉ báo kích thước.
-fn body_text(body: &[u8], content_type: Option<&str>) -> String {
-    match decode(body, content_type) {
-        Some(text) => text.into_owned(),
-        None => format!("(dữ liệu nhị phân, {})", size(body.len() as u64)),
-    }
-}
-
-/// Body của request để in. File chỉ in tên, vì có thể rất lớn.
-pub fn sent_text(body: &Body) -> String {
-    let part = |part: &Part| match part {
-        Part::Bytes(bytes) => body_text(bytes, None),
-        Part::File { path, len } => format!("(file {}, {})", path.display(), size(*len)),
-    };
-    body.parts().iter().map(part).collect()
-}
-
 #[cfg(test)]
 mod tests {
-    use std::sync::Arc;
+    use std::{sync::Arc, time::Duration};
 
-    use s1post_runner::{Listener, Redactor};
+    use s1post_runner::{Listener, Redactor, RunEnd};
 
     use super::*;
     use crate::{
@@ -538,13 +450,13 @@ mod tests {
 
 ▸ Đơn hàng / Xóa đơn
   DELETE http://shop.test/a · 5 ms
-  ✗ Không gửi được: server đóng kết nối trước khi trả lời xong
+  ✗ Không nhận được câu trả lời: server đóng kết nối trước khi trả lời xong
 
 ▸ Dọn
   ○ script bỏ qua request này
 
 HỎNG · 1 vòng · 150 ms
-  Request  3, hỏng 1, bỏ qua 1
+  Request  4, hỏng 1, bỏ qua 1
   Test     2, hỏng 1, bỏ qua 1
   Script   lỗi 1
   Trả lời  trung bình 22 ms, nhanh nhất 22 ms, chậm nhất 22 ms, nhận 290 B
@@ -557,7 +469,7 @@ Chỗ hỏng
      Script test của "Đơn hàng" lỗi
      TypeError: x is not a function
   3. Đơn hàng / Xóa đơn
-     Không gửi được
+     Không nhận được câu trả lời
      server đóng kết nối trước khi trả lời xong
 "#
         );
@@ -622,6 +534,5 @@ Chỗ hỏng
         let long = shorten(&"ă".repeat(LONGEST_BODY));
         assert_eq!(long.lines().last(), Some("… còn 20 KB nữa"));
         assert_eq!(long.lines().map(str::len).max(), Some(LONGEST_BODY));
-        assert_eq!(body_text(b"\x89PNG\0", None), "(dữ liệu nhị phân, 5 B)");
     }
 }

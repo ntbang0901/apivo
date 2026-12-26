@@ -4,20 +4,25 @@ use std::{
     time::{Instant, SystemTime},
 };
 
+use s1post_auth::Signer;
 use s1post_core::{Request, Scopes, WireUrl};
 use s1post_model::RequestDef;
 use s1post_script::{
-    Context, CookieView, NextRequest, Outcome, Phase, ResponseView, Script, Visualizer,
+    Context, CookieView, NextRequest, Outcome, Phase, ResponseView, Script, TestStatus, Visualizer,
 };
 use serde_json::Value;
 
 use crate::{
-    comments::strip_comments,
-    draft::Draft,
-    event::{Event, ItemOutcome, ItemReport, ScriptCount, ScriptFailure, Source, TestReport},
+    comments::strip_json_comments,
+    draft::{Draft, sends_body},
+    event::{
+        ItemOutcome, ItemReport, Reveal, ScriptCount, ScriptFailure, SendFailure, Source,
+        TestReport, hops,
+    },
     host::ScriptHost,
     plan::{Step, StepScript},
     session::Session,
+    settings::RequestSettings,
     variables::{Variables, missing_in_use},
     view,
 };
@@ -44,6 +49,9 @@ impl Turn {
 
 pub(crate) struct Finished {
     pub report: ItemReport,
+    /// Biến sau khi mọi script của request này chạy xong. Không để trong `report`, vì báo cáo giữ
+    /// mọi `report` tới cuối lần chạy.
+    pub scopes: Scopes,
     pub next: Option<NextRequest>,
 }
 
@@ -57,13 +65,14 @@ impl Session {
             step,
             turn,
             scopes,
-            request: step.request.to_value(),
+            request: view::request(&step.request, None),
             next: None,
             tests: vec![],
             scripts: ScriptCount::default(),
             script_errors: vec![],
+            script_requests: 0,
+            send_failures: vec![],
             visualizer: None,
-            warnings: vec![],
         };
         let outcome = work.go().await;
         Finished {
@@ -80,10 +89,13 @@ impl Session {
                 tests: work.tests,
                 scripts: work.scripts,
                 script_errors: work.script_errors,
+                script_requests: work.script_requests,
+                send_failures: work.send_failures,
                 visualizer: work.visualizer,
-                warnings: work.warnings,
-                scopes: Arc::new(work.scopes),
+                // Request ở ngoài cùng nhận mọi lời nhắc khi nó xong, xem `Session::warnings`.
+                warnings: vec![],
             },
+            scopes: work.scopes,
         }
     }
 }
@@ -99,42 +111,88 @@ struct Work<'a> {
     tests: Vec<TestReport>,
     scripts: ScriptCount,
     script_errors: Vec<ScriptFailure>,
+    script_requests: u32,
+    send_failures: Vec<SendFailure>,
     visualizer: Option<Visualizer>,
-    warnings: Vec<String>,
+}
+
+/// Làm gì sau một pha script.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Flow {
+    Continue,
+    /// Script gọi `pm.execution.skipRequest()`.
+    Skip,
+    /// Có chỗ hỏng trong lần chạy được yêu cầu dừng ngay khi hỏng.
+    Stop,
+}
+
+/// Request đã sẵn sàng để ký và gửi.
+struct Built {
+    def: RequestDef,
+    draft: Draft,
+    signer: Option<Signer>,
 }
 
 impl Work<'_> {
     async fn go(&mut self) -> ItemOutcome {
         let original = self.request.clone();
-        if self.run_scripts(Phase::PreRequest, None, vec![]).await {
+        let flow = self.run_scripts(Phase::PreRequest, None, vec![]).await;
+        if flow == Flow::Skip {
             return ItemOutcome::Skipped;
         }
-        let def = match self.edited_request(&original) {
-            Ok(def) => def,
-            Err(reason) => return ItemOutcome::NotSent(reason),
-        };
-        let def = match self.resolve(&def) {
-            Ok(def) => def,
-            Err(reason) => return ItemOutcome::NotSent(reason),
-        };
-        self.request = def.to_value();
+        // Request thường vẫn được gửi khi script trước hỏng, còn request do script gọi thì không,
+        // giống Postman.
+        let nested_failed = self.turn.depth > 0 && !self.script_errors.is_empty();
+        if flow == Flow::Stop || nested_failed {
+            self.warn("script chạy trước đã hỏng nên request không được gửi".to_owned());
+            return ItemOutcome::Skipped;
+        }
         let settings = self.session.request_settings(&self.step.settings);
-        let files = &self.session.tools.config.files;
-        let draft = match Draft::new(&def, &settings, files) {
-            Ok(draft) => draft,
-            Err(error) => return ItemOutcome::NotSent(error.to_string()),
-        };
-        let mut signer = match self.session.signer(def.auth.as_ref()) {
-            Ok(signer) => signer,
-            Err(problem) => {
-                self.warn(problem);
-                None
+        match self.build(&original, &settings) {
+            Ok(built) => self.send(built, settings).await,
+            Err(reason) => {
+                self.test_without_response(vec![]).await;
+                ItemOutcome::NotSent(reason)
             }
-        };
+        }
+    }
+
+    fn build(&mut self, original: &Value, settings: &RequestSettings) -> Result<Built, String> {
+        let mut def = self.edited_request(original)?;
+        let inherits_auth = def.auth.is_none();
+        if inherits_auth {
+            def.auth.clone_from(&self.step.inherited_auth);
+        }
+        let def = self.resolve(&def, settings)?;
+        let files = &self.session.tools.config.files;
+        let mut draft = Draft::new(&def, settings, files).map_err(|error| error.to_string())?;
+        mem::take(&mut draft.notes)
+            .into_iter()
+            .for_each(|note| self.warn(note));
+        let signer = self.session.signer(def.auth.as_ref());
+        let mut signer = signer.unwrap_or_else(|problem| {
+            self.warn(problem);
+            None
+        });
+        // Auth của riêng một request thì lần nào cũng bắt đầu lại, giống Postman.
+        if inherits_auth {
+            let origin = draft.unsigned().url.origin();
+            let known = self.session.logins.at(&self.step.auth_owner, origin);
+            signer = signer.map(|signer| signer.sharing(&known));
+        }
+        Ok(Built { def, draft, signer })
+    }
+
+    async fn send(&mut self, built: Built, settings: RequestSettings) -> ItemOutcome {
+        let Built {
+            def,
+            draft,
+            mut signer,
+        } = built;
         if self.session.preview {
             let (request, problem) = self.session.seal(&draft, signer.as_mut());
             problem.into_iter().for_each(|text| self.warn(text));
-            self.request = view::request(&def, Some(&request.headers));
+            self.request = view::request(&def, Some((&request.url, &request.headers)));
             return ItemOutcome::Preview(Box::new(request));
         }
         let info = &self.step.info;
@@ -142,42 +200,48 @@ impl Work<'_> {
             .session
             .deliver(&draft, signer, settings.send, info, self.turn.source())
             .await;
+        let first = hops(&sent)
+            .first()
+            .map(|hop| (&hop.request.url, &hop.request.headers));
+        self.request = view::request(&def, first);
         match sent {
             Ok(exchange) => {
-                let first = exchange.hops().next().map(|hop| &hop.request.headers);
-                self.request = view::request(&def, first);
                 let cookies = self.cookies(&exchange.last().request.url);
                 self.run_scripts(Phase::Test, Some(view::response(&exchange)), cookies)
                     .await;
                 ItemOutcome::Answered(exchange)
             }
             Err(error) => {
-                let first = error.hops.first().map(|hop| &hop.request.headers);
-                self.request = view::request(&def, first);
                 let Request { url, .. } = draft.unsigned();
-                let cookies = self.cookies(&url);
-                // Postman vẫn chạy script test khi gửi hỏng, và có script dựa vào điều đó để thử lại.
-                self.run_scripts(Phase::Test, None, cookies).await;
+                self.test_without_response(self.cookies(&url)).await;
                 ItemOutcome::Failed(error)
             }
         }
     }
 
-    /// Chạy lần lượt các script của một pha. Trả về `true` khi script bảo bỏ qua request.
+    /// Postman vẫn chạy script test khi request không gửi được, và có script dựa vào điều đó để thử
+    /// lại hay rẽ sang request khác. Request do script gọi thì không: lỗi về thẳng script đã gọi nó.
+    async fn test_without_response(&mut self, cookies: Vec<CookieView>) {
+        let stops = self.session.stops_at(true, false);
+        if self.turn.depth == 0 && !stops && !self.session.preview {
+            self.run_scripts(Phase::Test, None, cookies).await;
+        }
+    }
+
+    /// Chạy lần lượt các script của một pha.
     async fn run_scripts(
         &mut self,
         phase: Phase,
         response: Option<ResponseView>,
         cookies: Vec<CookieView>,
-    ) -> bool {
+    ) -> Flow {
         let step = self.step;
         for script in step.scripts.iter().filter(|script| script.phase == phase) {
             let context = self.context(script, response.clone(), cookies.clone());
             let host = Arc::new(ScriptHost::new(self.session, &step.info, phase, self.turn));
             let outcome = self
                 .session
-                .tools
-                .engine
+                .scripts
                 .run(
                     Script {
                         phase,
@@ -189,15 +253,27 @@ impl Work<'_> {
                     host.clone(),
                 )
                 .await;
-            let nested = host.take_nested();
-            self.tests.extend(nested.tests);
-            self.script_errors.extend(nested.script_errors);
-            // Script lỗi không chặn các script sau nó, giống Postman.
+            let done = host.take_done();
+            self.tests.extend(done.tests);
+            self.script_errors.extend(done.script_errors);
+            self.script_requests += done.requests;
+            self.send_failures.extend(done.send_failures);
             if self.absorb(script, outcome) && phase == Phase::PreRequest {
-                return true;
+                return Flow::Skip;
+            }
+            // Bình thường thì script lỗi không chặn các script sau nó, giống Postman.
+            if self.is_stopped() {
+                return Flow::Stop;
             }
         }
-        false
+        Flow::Continue
+    }
+
+    fn is_stopped(&self) -> bool {
+        let failed = |test: &TestReport| matches!(test.result.status, TestStatus::Failed(_));
+        let has_error = !self.script_errors.is_empty();
+        self.session
+            .stops_at(has_error, self.tests.iter().any(failed))
     }
 
     fn context(
@@ -223,6 +299,7 @@ impl Work<'_> {
 
     fn absorb(&mut self, script: &StepScript, outcome: Outcome) -> bool {
         self.scopes = outcome.scopes;
+        self.session.listener.reveal(Reveal::Scopes(&self.scopes));
         match script.phase {
             Phase::PreRequest => {
                 self.request = outcome.request;
@@ -249,26 +326,30 @@ impl Work<'_> {
 
     /// Request sau khi script sửa. Không sửa gì thì dùng bản gốc, khỏi đọc lại từ JSON.
     fn edited_request(&self, original: &Value) -> Result<RequestDef, String> {
-        let mut def = if self.request == *original {
-            self.step.request.clone()
-        } else {
-            RequestDef::from_value(&self.request)
-                .map_err(|error| format!("script sửa request thành dạng không đọc được: {error}"))?
-        };
-        if def.auth.is_none() {
-            def.auth.clone_from(&self.step.inherited_auth);
+        if self.request == *original {
+            return Ok(self.step.request.clone());
         }
-        Ok(def)
+        RequestDef::from_value(&self.request)
+            .map_err(|error| format!("script sửa request thành dạng không đọc được: {error}"))
     }
 
-    fn resolve(&mut self, def: &RequestDef) -> Result<RequestDef, String> {
+    fn resolve(
+        &mut self,
+        def: &RequestDef,
+        settings: &RequestSettings,
+    ) -> Result<RequestDef, String> {
         let variables = Variables {
             scopes: &self.scopes,
             environment: &self.session.tools.config.environment,
         };
         let mut missing = vec![];
         let mut resolved = def.resolve(&variables, &mut missing);
-        let missing = missing_in_use(&resolved, missing);
+        let sends_body = sends_body(&resolved.method, settings);
+        if sends_body {
+            strip_json_comments(&mut resolved);
+        }
+        self.request = view::request(&resolved, None);
+        let missing = missing_in_use(&resolved, sends_body, missing);
         if !missing.is_empty() {
             let text = format!("biến chưa khai báo: {}", missing.join(", "));
             if self.session.require_variables {
@@ -276,26 +357,18 @@ impl Work<'_> {
             }
             self.warn(text);
         }
-        if let Some(body) = &mut resolved.body
-            && body.language.as_deref() == Some("json")
-            && let Some(raw) = &mut body.raw
-        {
-            *raw = strip_comments(raw).into_owned();
-        }
         Ok(resolved)
     }
 
     fn cookies(&self, url: &WireUrl) -> Vec<CookieView> {
-        let found = self.session.tools.jar().matching(url);
+        let mut found = self.session.tools.jar().matching(url);
+        // Cookie không tên vẫn được gửi, nhưng script của Postman không thấy nó.
+        found.retain(|cookie| !cookie.name.is_empty());
         found.into_iter().map(view::cookie).collect()
     }
 
-    fn warn(&mut self, text: String) {
-        self.session.emit(Event::Warning {
-            item: Some(self.step.info.clone()),
-            text: text.clone(),
-        });
-        self.warnings.push(text);
+    fn warn(&self, text: String) {
+        self.session.warn(&self.step.info, text);
     }
 }
 

@@ -14,6 +14,8 @@ class PostmanVariableScope extends PostmanProperty {
     this.id ??= uuid();
     this.values = new PostmanVariableList(this, source?.values);
     Object.defineProperty(this, 'layers', { value: [layers ?? []].flat(), writable: true });
+    // Tên các biến đã đổi. Chỉ chúng mới được lưu lại khi script xong.
+    Object.defineProperty(this, 'changed', { value: new Set() });
   }
 
   variable(key) {
@@ -39,19 +41,28 @@ class PostmanVariableScope extends PostmanProperty {
       target = new PostmanVariable({ key: name });
       this.values.add(target);
     }
-    if (type) target.type = type;
+    if (type) target.type = type === 'json' ? 'any' : type;
     target.set(value);
-    // Có kiểu thì lưu luôn giá trị đã đổi kiểu, giống Postman.
-    if (type && typeof value !== 'function') target.set(target.get());
+    this.changed.add(name);
+    this.onSet?.(target);
   }
 
   unset(key) {
     const name = String(key);
-    this.values.members = this.values.members.filter((item) => item.key !== name);
+    // Biến bị tắt là của người dùng, script không xóa được.
+    this.values.members = this.values.members.filter((item) => item.key !== name || item.disabled);
+    this.changed.add(name);
   }
 
   clear() {
+    for (const { key } of this.values.members) this.changed.add(String(key));
     this.values.clear();
+  }
+
+  // Nhận phần mà một request khác đã đổi và đã lưu, nên không tính là script này đổi.
+  adopt(key, variables) {
+    const members = this.values.members.filter((item) => item.key !== key || item.disabled);
+    this.values.members = members.concat(variables.map((variable) => new PostmanVariable(variable)));
   }
 
   addLayer(scope) {
@@ -59,7 +70,11 @@ class PostmanVariableScope extends PostmanProperty {
   }
 
   replaceIn(value) {
-    const find = (name) => this.get(name);
+    // Biến có đó mà chưa có giá trị thì thành chuỗi rỗng; không có biến thì giữ nguyên `{{tên}}`.
+    const find = (name) => {
+      const variable = this.variable(name);
+      return variable && (variable.get() === undefined ? '' : variable.get());
+    };
     return typeof value === 'string' ? replaceText(value, find) : replaceDeep(value, find);
   }
 

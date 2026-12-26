@@ -1,0 +1,58 @@
+[
+ {
+  "name": "gán body bằng null hay chuỗi rỗng thì không gửi body",
+  "collection": {
+   "item": [
+    {
+     "name": "null",
+     "event": [{"listen":"prerequest","script":{"exec":["pm.request.body = null;"]}}],
+     "request": {"method":"POST","url":"__BASE__/a","body":{"mode":"raw","raw":"có"}}
+    },
+    {
+     "name": "rỗng",
+     "event": [{"listen":"prerequest","script":{"exec":["pm.request.body = '';"]}}],
+     "request": {"method":"POST","url":"__BASE__/a","body":{"mode":"raw","raw":"có"}}
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","0"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","0"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 null","0 rỗng"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ }
+]

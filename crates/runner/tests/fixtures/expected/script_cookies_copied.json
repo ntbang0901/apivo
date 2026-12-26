@@ -1,0 +1,350 @@
+[
+ {
+  "name": "chép mọi cookie bằng String: request sau vẫn có đủ",
+  "replies": {
+   "/a": {"headers":[["Set-Cookie","s=1; Path=/"],["Set-Cookie","v=a b+c==; Path=/x; Max-Age=3600; HttpOnly"]],"body":""}
+  },
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "\n      const jar = pm.cookies.jar();\n      jar.getAll('__BASE__/x', (error, all) => {\n        all.each((cookie) => {\n          console.log(String(cookie), cookie.maxAge, cookie.expires);\n          jar.set('__BASE__/y/', String(cookie).replace('Path=/x', 'Path=/y'), () => {});\n        });\n      });\n    "
+        ]
+       }
+      }
+     ],
+     "request": "__BASE__/a"
+    },
+    {"name":"B","request":"__BASE__/b"},
+    {"name":"C","request":"__BASE__/y/c"}
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /b HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Cookie","s=1"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /y/c HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Cookie","v=a%20b%2Bc%3D%3D; s=1"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A","0 B","0 C"],
+   "tests": [],
+   "console": [["log","v=a%20b%2Bc%3D%3D; Max-Age=3600; Path=/x; HttpOnly",3600,null],["log","s=1; Path=/",0,null]],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "đọc lại cookie có hạn rồi đặt lại chính object đó",
+  "replies": {"/a":{"headers":[["Set-Cookie","v=1; Path=/; Max-Age=3600"]],"body":""}},
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "\n        pm.cookies.jar().set('__BASE__/', pm.cookies.one('v'), (error, cookie) => console.log(error, cookie.name, cookie.maxAge, cookie.expires > new Date(), pm.cookies.one('v').expires > new Date()));\n      "
+        ]
+       }
+      }
+     ],
+     "request": "__BASE__/a"
+    },
+    {"name":"B","request":"__BASE__/b"}
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /b HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Cookie","v=1"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A","0 B"],
+   "tests": [],
+   "console": [["log",null,"v",3600,true,true]],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "dấu chấm phẩy và dấu bằng trong tên và giá trị không thành thuộc tính",
+  "replies": {},
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "exec": [
+         "\n      const jar = pm.cookies.jar();\n      jar.set('__BASE__/', 'a', 'x=y; Path=/q; Max-Age=0', () => {\n        jar.set('__BASE__/', { name: 'b', value: '1; Domain=khac.test', path: '/' }, () => {\n          jar.get('__BASE__/', 'a', (error, value) => console.log(value));\n        });\n      });\n    "
+        ]
+       }
+      }
+     ],
+     "request": "__BASE__/a"
+    },
+    {"name":"B","request":"__BASE__/b"}
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Cookie","a=x=y; Path=/q; Max-Age=0; b=1; Domain=khac.test"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /b HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Cookie","a=x=y; Path=/q; Max-Age=0; b=1; Domain=khac.test"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A","0 B"],
+   "tests": [],
+   "console": [["log","x=y; Path=/q; Max-Age=0"]],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "maxAge do script đặt: có tuổi thì còn, bằng 0 thì xóa",
+  "replies": {"/a":{"headers":[["Set-Cookie","a=1; Path=/"],["Set-Cookie","b=1; Path=/"],["Set-Cookie","c=1; Path=/"]],"body":""}},
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "\n      const jar = pm.cookies.jar();\n      jar.set('__BASE__/', { name: 'a', value: '2', path: '/', maxAge: 100 }, () => {\n        jar.set('__BASE__/', { name: 'b', value: '2', path: '/', maxAge: 0 }, () => {\n          jar.set('__BASE__/', 'c=2; Path=/; Max-Age=0', () => {});\n        });\n      });\n    "
+        ]
+       }
+      }
+     ],
+     "request": "__BASE__/a"
+    },
+    {"name":"B","request":"__BASE__/b"}
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /b HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Cookie","a=2"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A","0 B"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "đọc cookie của phiên rồi đặt lại chính object đó",
+  "replies": {"/a":{"headers":[["Set-Cookie","s=1; Path=/; HttpOnly"]],"body":""}},
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "\n        pm.cookies.jar().set('__BASE__/', pm.cookies.one('s'), (error, cookie) => console.log(error, cookie.name));\n      "
+        ]
+       }
+      }
+     ],
+     "request": "__BASE__/a"
+    },
+    {"name":"B","request":"__BASE__/b"}
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /b HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Cookie","s=1"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A","0 B"],
+   "tests": [],
+   "console": [["log",null,"s"]],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  },
+  "why": "Postman hiểu maxAge 0 của cookie không có Max-Age là xóa, nên script mang phiên đăng nhập sang chỗ khác lại làm mất nó",
+  "postman": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /b HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ]
+  }
+ }
+]

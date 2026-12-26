@@ -49,15 +49,18 @@ fn kind(payload: &Payload) -> Option<(&str, Place)> {
 #[test]
 fn raw_type_follows_the_language() {
     for (language, expected) in [
-        ("json", "application/json"),
-        ("xml", "application/xml"),
-        ("html", "text/html"),
-        ("javascript", "application/javascript"),
-        ("text", "text/plain"),
-        ("yaml", "text/plain"),
+        ("json", ("application/json", Place::BeforeSignature)),
+        ("xml", ("application/xml", Place::AfterSignature)),
+        ("html", ("text/html", Place::AfterSignature)),
+        (
+            "javascript",
+            ("application/javascript", Place::AfterSignature),
+        ),
+        ("text", ("text/plain", Place::AfterSignature)),
+        ("yaml", ("text/plain", Place::AfterSignature)),
     ] {
         let payload = build(&raw_body("x", Some(language)), None);
-        assert_eq!(kind(&payload), Some((expected, Place::BeforeSignature)));
+        assert_eq!(kind(&payload), Some(expected));
     }
     let plain = build(&raw_body("x", None), None);
     assert_eq!(kind(&plain), Some(("text/plain", Place::AfterSignature)));
@@ -201,7 +204,10 @@ fn file_body_takes_its_type_from_the_extension() {
         ..BodyDef::default()
     };
     let payload = Payload::build(&def("a.json"), None, &files).unwrap();
-    assert_eq!(kind(&payload), Some(("application/json", Place::Last)));
+    assert_eq!(
+        kind(&payload),
+        Some(("application/json", Place::AfterLength))
+    );
     assert_eq!(sent(&payload), "{}");
     assert!(Payload::build(&def("mất.json"), None, &files).is_err());
 }

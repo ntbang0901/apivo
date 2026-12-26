@@ -12,9 +12,10 @@ use crate::{
     h1::{Job, head_bytes},
     h2,
     pool::{Lease, Wire},
-    prepare::{Outgoing, has_token, is_idempotent, outgoing, validate},
+    prepare::{Outgoing, has_token, is_idempotent, outgoing},
     route::Route,
     trace::Trace,
+    validate::validate,
 };
 
 /// Lần đầu, một lần vì kết nối cũ đã chết, một lần vì server đòi HTTP/1.1.
@@ -24,12 +25,13 @@ pub(crate) async fn run(
     inner: &Inner,
     request: &Request,
     options: &SendOptions,
+    order: &[String],
     trace: &Trace,
 ) -> Result<Option<Hop>, HttpError> {
     validate(request)?;
     let cookies = inner.cookies.as_ref().filter(|_| options.use_cookies);
     let cookie = cookies.and_then(|store| store.header_for(&request.url));
-    let outgoing = outgoing(request, options.chunked, cookie);
+    let outgoing = outgoing(request, options, order, cookie);
     trace.begin(SentRequest {
         method: request.method.clone(),
         url: request.url.clone(),
@@ -40,19 +42,8 @@ pub(crate) async fn run(
         body_bytes: 0,
     });
     check_files(&request.body).await?;
-    let result = attempts(inner, request, outgoing, options, trace).await;
-    if let Some(store) = cookies {
-        // Header đã về thì cookie có hiệu lực, dù body sau đó bị đứt.
-        let set: Vec<String> = trace.with(|c| {
-            let headers = c.response.as_ref().map(|r| r.headers.get_all("Set-Cookie"));
-            headers.into_iter().flatten().map(str::to_owned).collect()
-        });
-        if !set.is_empty() {
-            let refused = store.store(&request.url, &set);
-            trace.with(|c| c.refused_cookies = refused);
-        }
-    }
-    result.map(|()| trace.finish())
+    attempts(inner, request, outgoing, options, trace).await?;
+    Ok(trace.finish())
 }
 
 async fn attempts(
@@ -70,7 +61,8 @@ async fn attempts(
     let mut fresh = false;
     let mut attempt = 1;
     loop {
-        let route = Route::plan(inner, &request.url, options, http1_only).await?;
+        let route =
+            Route::plan(inner, &request.url, &outgoing.headers, options, http1_only).await?;
         let lease = match &mut pinned {
             Some(pinned) => match pinned.take(&route.key).filter(|_| !fresh) {
                 Some(lease) => lease,
@@ -159,10 +151,13 @@ async fn exchange(
     let Lease { wire, info } = lease;
     let body = BodyReader::new(&request.body);
     let host = request.url.host.as_str();
+    let mut outgoing = outgoing.clone();
+    if route.keeps_proxy_login() {
+        outgoing.headers.remove("Proxy-Authorization");
+    }
     match wire {
         Wire::H1(conn) => {
             let mut target = request.url.target();
-            let mut outgoing = outgoing.clone();
             if let Some(proxy) = route.forwarder() {
                 target = format!("http://{}{target}", request.url.host_header());
                 if let Some(value) = proxy.authorization()
@@ -196,7 +191,7 @@ async fn exchange(
         }
         Wire::H2(h2) => {
             let (built, headers) =
-                h2::request(request, outgoing).map_err(|error| (Failure::give_up(error), None))?;
+                h2::request(request, &outgoing).map_err(|error| (Failure::give_up(error), None))?;
             trace.with(|c| {
                 c.request.version = HttpVersion::Http2;
                 c.request.header_bytes = h2::size(&headers) as u64;
@@ -204,7 +199,7 @@ async fn exchange(
             });
             let kept = h2.clone();
             let result = h2
-                .exchange(built, body, outgoing, options, host, trace)
+                .exchange(built, body, &outgoing, options, host, trace)
                 .await;
             match result {
                 Ok(()) => Ok(Some(Lease {

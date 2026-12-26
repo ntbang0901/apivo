@@ -79,6 +79,10 @@ impl Cell {
     }
 }
 
+fn is_end(c: char) -> bool {
+    matches!(c, ',' | '\r' | '\n')
+}
+
 struct CsvReader<'a> {
     rest: &'a str,
     line: usize,
@@ -86,7 +90,8 @@ struct CsvReader<'a> {
 
 impl CsvReader<'_> {
     fn next_row(&mut self) -> Result<Option<Vec<Cell>>, ModelError> {
-        if self.rest.is_empty() {
+        // Dòng cuối chỉ có khoảng trắng không phải là một dòng dữ liệu.
+        if self.rest.chars().all(|c| is_space(c) && !is_end(c)) {
             return Ok(None);
         }
         let mut cells = vec![];
@@ -109,7 +114,6 @@ impl CsvReader<'_> {
     fn next_cell(&mut self) -> Result<Cell, ModelError> {
         let line = self.line;
         let error = |reason| ModelError::Shape(format!("file CSV, dòng {line}: {reason}"));
-        let is_end = |c: char| matches!(c, ',' | '\r' | '\n');
         let start = self.rest.trim_start_matches(|c| is_space(c) && !is_end(c));
         let Some(mut quoted) = start.strip_prefix('"') else {
             let end = self.rest.find(is_end).unwrap_or(self.rest.len());

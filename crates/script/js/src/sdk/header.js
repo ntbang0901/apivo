@@ -17,8 +17,8 @@ class PostmanHeader extends PostmanProperty {
   update(options) {
     const source = typeof options === 'string' ? parseLine(options) : options;
     this.key = source?.key ?? '';
-    // Giữ null như Postman: nó đi ra dây thành chữ "null".
     this.value = source?.value === undefined ? '' : source.value;
+    if (source?.disabled !== undefined) this.disabled = Boolean(source.disabled);
   }
 
   valueOf() {

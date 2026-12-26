@@ -127,9 +127,11 @@ fn error(error: &ScriptError) -> Value {
 
 /// Kết quả của ta, cùng dạng với phần `expected` trong fixture.
 fn actual(outcome: &Outcome, host: &FakeHost) -> Value {
-    let tests: Vec<Value> = outcome
-        .tests
-        .iter()
+    // Bộ sinh fixture sắp test theo số thứ tự.
+    let mut tests: Vec<_> = outcome.tests.iter().collect();
+    tests.sort_by_key(|test| test.index);
+    let tests: Vec<Value> = tests
+        .into_iter()
         .map(|test| {
             let (status, failure) = match &test.status {
                 TestStatus::Passed => ("passed", Value::Null),

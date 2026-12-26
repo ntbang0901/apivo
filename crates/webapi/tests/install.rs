@@ -69,8 +69,21 @@ fn install_loads_nothing_until_a_global_is_touched() {
     installed(&context, |ctx| {
         let state = "['URL', 'crypto', 'Buffer', 'ReadableStream'].map(n => typeof Object.getOwnPropertyDescriptor(globalThis, n).get).join()";
         assert_eq!(text(ctx, state), "function,function,function,function");
-        eval(ctx, "new URL('http://a')");
-        assert_eq!(text(ctx, state), "undefined,function,function,function");
+    });
+}
+
+/// Môi trường đặt lại các biến có sẵn cho từng script bằng cách so getter, nên getter phải còn đó sau lần đọc đầu.
+#[test]
+fn a_replaced_global_can_be_put_back() {
+    let context = support::context();
+    installed(&context, |ctx| {
+        eval(
+            ctx,
+            "var original = Object.getOwnPropertyDescriptor(globalThis, 'URL'); URL.note = 'còn'; URL = 1;",
+        );
+        assert_eq!(text(ctx, "String(URL)"), "1");
+        eval(ctx, "Object.defineProperty(globalThis, 'URL', original);");
+        assert_eq!(text(ctx, "URL.note"), "còn");
     });
 }
 

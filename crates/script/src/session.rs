@@ -1,130 +1,79 @@
-//! Trạng thái của một lần chạy, dùng chung giữa vòng lặp sự kiện và các hàm mà JavaScript gọi ra.
+//! Trạng thái của một script, dùng chung giữa vòng lặp sự kiện và các hàm mà JavaScript gọi ra.
 
 use std::{
     cell::{Cell, RefCell},
-    collections::HashMap,
     rc::Rc,
     sync::{Arc, mpsc::Sender},
     time::Duration,
 };
 
-use bytes::Bytes;
 use s1post_core::Scopes;
 use serde_json::{Value, json};
 use tokio::{runtime::Handle, task::JoinSet};
 
 use crate::{
-    CookieView, DynamicVariables, Host, HostError, RunCall, SendReply, TestResult, TestStatus,
+    CookieView, Host, HostError, RunCall, SendReply, TestResult,
     control::Control,
-    memory::Budget,
     timers::Timers,
-    wire::{self, CookiePayload, RunPayload, VaultPayload},
+    wire::{self, ChangedScopes, CookiePayload, RunPayload, VaultPayload},
+    worker::{Answered, Job, Message, Shared},
 };
-
-/// Tin gửi tới vòng lặp sự kiện từ luồng khác.
-pub(crate) enum Message {
-    Reply {
-        id: u32,
-        reply: Result<Reply, HostError>,
-    },
-    /// Chỉ để đánh thức vòng lặp. Lý do dừng nằm trong [`Control`].
-    Cancel,
-}
 
 pub(crate) enum Reply {
     Response(Box<SendReply>),
     Run {
         reply: Result<Option<Box<SendReply>>, HostError>,
         /// Request con có thể đã đổi biến cả khi nó hỏng.
-        changes: Value,
+        changes: ChangedScopes,
     },
     Cookies(Vec<CookieView>),
     Vault(Option<String>),
 }
 
-/// Body còn được giữ ngoài tầm của QuickJS. Nó không biết chúng nặng bao nhiêu nên không tự dọn sớm.
-const MIN_HELD_BYTES: usize = 64 * 1024 * 1024;
-
 pub(crate) struct Session {
+    /// Số thứ tự của script trong môi trường.
+    pub id: u32,
+    pub shared: Rc<Shared>,
+    /// Biến ở phía Rust. Script chỉ gửi về những biến nó đã đổi, nên biến khác còn nguyên từng chữ số.
+    scopes: RefCell<Scopes>,
     pub host: Arc<dyn Host>,
     pub control: Arc<Control>,
-    pub memory: Rc<Budget>,
-    pub dynamic: DynamicVariables,
-    /// Biến lúc script bắt đầu.
-    pub scopes: Scopes,
     pub timers: RefCell<Timers>,
-    pub tests: RefCell<Vec<TestResult>>,
-    bodies: RefCell<Bodies>,
     runtime: Handle,
     sender: Sender<Message>,
     /// Bỏ cái này thì mọi việc đang nhờ bên ngoài làm cũng dừng theo.
     tasks: RefCell<JoinSet<()>>,
     calls: Cell<u32>,
     pending: Cell<u32>,
+    is_closed: Cell<bool>,
 }
 
 impl Session {
-    pub(crate) fn new(
-        host: Arc<dyn Host>,
-        control: Arc<Control>,
-        dynamic: DynamicVariables,
-        scopes: Scopes,
-        runtime: Handle,
-        sender: Sender<Message>,
-    ) -> Self {
+    pub(crate) fn new(id: u32, shared: &Rc<Shared>, job: &Job) -> Self {
         Self {
-            host,
-            control,
-            memory: Rc::default(),
-            dynamic,
-            scopes,
+            id,
+            shared: Rc::clone(shared),
+            scopes: RefCell::new(job.script.context.scopes.clone()),
+            host: Arc::clone(&job.host),
+            control: Arc::clone(&job.control),
             timers: RefCell::default(),
-            tests: RefCell::default(),
-            bodies: RefCell::default(),
-            runtime,
-            sender,
+            runtime: job.runtime.clone(),
+            sender: job.sender.clone(),
             tasks: RefCell::default(),
             calls: Cell::new(0),
             pending: Cell::new(0),
+            is_closed: Cell::new(false),
         }
     }
 
-    pub(crate) fn keep_body(&self, body: Bytes) -> u32 {
-        let mut bodies = self.bodies.borrow_mut();
-        bodies.next += 1;
-        bodies.size += body.len();
-        let id = bodies.next;
-        bodies.kept.insert(id, body);
-        id
+    /// Script đã xong. Phần mã còn sót lại của nó không in, không chấm test và không gọi ra ngoài được nữa.
+    pub(crate) fn close(&self) {
+        self.is_closed.set(true);
+        self.tasks.replace(JoinSet::new());
     }
 
-    pub(crate) fn body(&self, id: u32) -> Bytes {
-        self.bodies
-            .borrow()
-            .kept
-            .get(&id)
-            .cloned()
-            .unwrap_or_default()
-    }
-
-    /// Gọi khi JavaScript không còn response nào dùng body này.
-    pub(crate) fn drop_body(&self, id: u32) {
-        let mut bodies = self.bodies.borrow_mut();
-        if let Some(body) = bodies.kept.remove(&id) {
-            bodies.size -= body.len();
-        }
-    }
-
-    /// Tới lúc phải nhờ QuickJS dọn các response đã bỏ, để body của chúng được trả lại.
-    pub(crate) fn holds_too_much(&self) -> bool {
-        let bodies = self.bodies.borrow();
-        bodies.size > bodies.allowed.max(MIN_HELD_BYTES)
-    }
-
-    /// Phần còn lại sau khi dọn là thứ script đang dùng thật, nên lần dọn sau chờ tới khi nó tăng gấp đôi.
-    pub(crate) fn allow_more_bodies(&self) {
-        let mut bodies = self.bodies.borrow_mut();
-        bodies.allowed = bodies.size.saturating_mul(2);
+    pub(crate) fn is_closed(&self) -> bool {
+        self.is_closed.get()
     }
 
     pub(crate) fn has_pending_call(&self) -> bool {
@@ -136,24 +85,29 @@ impl Session {
         self.timers.borrow_mut().start(id, wait, may_run_forever);
     }
 
-    pub(crate) fn add_test(&self, index: u32, name: String, status: TestStatus) {
-        let result = TestResult {
-            name,
-            index,
-            status,
-        };
-        self.host.test(&result);
-        self.tests.borrow_mut().push(result);
+    pub(crate) fn add_test(&self, place: u32, result: TestResult) {
+        if !self.is_closed() {
+            self.host.test(&result);
+            self.control.add_test(place, result);
+        }
+    }
+
+    /// Lấy ra các biến sau khi áp những gì script đã đổi.
+    pub(crate) fn take_scopes(&self, changes: ChangedScopes) -> Scopes {
+        let mut scopes = self.scopes.take();
+        changes.apply(&mut scopes);
+        scopes
     }
 
     /// Bắt đầu một việc bên ngoài. Kết quả về sau qua [`Message::Reply`] mang cùng số này.
     pub(crate) fn call(&self, kind: &str, payload: &str) -> serde_json::Result<u32> {
-        let call = Call::parse(kind, payload, &self.scopes)?;
+        let call = Call::parse(kind, payload, &mut self.scopes.borrow_mut())?;
         let id = self.calls.get();
         self.calls.set(id + 1);
         self.pending.set(self.pending.get() + 1);
         let host = Arc::clone(&self.host);
         let answer = Answer {
+            script: self.id,
             id,
             sender: self.sender.clone(),
             reply: None,
@@ -174,10 +128,9 @@ impl Session {
             Ok(Reply::Run { reply, changes }) => {
                 let error = reply.as_ref().err().map(wire::host_error);
                 let reply = reply.ok().flatten().map(|reply| self.show(&reply));
-                (
-                    true,
-                    json!({ "reply": reply, "error": error, "changes": changes }),
-                )
+                let shown = json!({ "reply": reply, "error": error, "changes": changes });
+                changes.apply(&mut self.scopes.borrow_mut());
+                (true, shown)
             }
             Ok(Reply::Cookies(cookies)) => (true, json!(cookies)),
             Ok(Reply::Vault(value)) => (true, json!(value)),
@@ -186,22 +139,14 @@ impl Session {
     }
 
     fn show(&self, reply: &SendReply) -> Value {
-        let body = self.keep_body(reply.response.body.clone());
+        let body = self.shared.keep_body(reply.response.body.clone());
         wire::reply(&reply.response, &reply.cookies, body)
     }
 }
 
-#[derive(Default)]
-struct Bodies {
-    kept: HashMap<u32, Bytes>,
-    next: u32,
-    /// Tổng số byte đang giữ.
-    size: usize,
-    allowed: usize,
-}
-
 /// Luôn gửi trả lời khi bị bỏ, nên việc bên ngoài có panic thì script vẫn được báo thay vì chờ mãi.
 struct Answer {
+    script: u32,
     id: u32,
     sender: Sender<Message>,
     reply: Option<Result<Reply, HostError>>,
@@ -219,10 +164,15 @@ impl Drop for Answer {
             Err(HostError {
                 code: None,
                 message: "việc bên ngoài script bị dừng giữa chừng".into(),
+                ..HostError::default()
             })
         });
         // Vòng lặp đã kết thúc thì không còn ai cần kết quả.
-        let _ = self.sender.send(Message::Reply { id: self.id, reply });
+        let _ = self.sender.send(Message::Reply(Box::new(Answered {
+            script: self.script,
+            id: self.id,
+            reply,
+        })));
     }
 }
 
@@ -234,17 +184,16 @@ enum Call {
 }
 
 impl Call {
-    fn parse(kind: &str, payload: &str, scopes: &Scopes) -> serde_json::Result<Self> {
+    fn parse(kind: &str, payload: &str, scopes: &mut Scopes) -> serde_json::Result<Self> {
         Ok(match kind {
             "send" => Self::Send(wire::parse(payload)?),
             "run" => {
                 let payload: RunPayload = wire::parse(payload)?;
-                let mut scopes = scopes.clone();
-                payload.scopes.apply(&mut scopes);
+                payload.scopes.apply(scopes);
                 Self::Run(Box::new(RunCall {
                     name_or_id: payload.request,
                     variables: payload.variables,
-                    scopes,
+                    scopes: scopes.clone(),
                 }))
             }
             "cookies" => Self::Cookies(wire::parse(payload)?),
@@ -259,7 +208,7 @@ impl Call {
                 let before = call.scopes.clone();
                 let after = host.run_request(*call).await;
                 Reply::Run {
-                    changes: wire::scope_changes(&before, &after.scopes),
+                    changes: ChangedScopes::between(&before, &after.scopes),
                     reply: after.reply.map(|reply| reply.map(Box::new)),
                 }
             }

@@ -2,7 +2,12 @@
 
 mod support;
 
-use std::fs;
+use std::{
+    fs,
+    io::{Read, Write},
+    net::TcpListener,
+    thread,
+};
 
 use s1post_testkit::Reply;
 use serde_json::json;
@@ -38,6 +43,12 @@ fn on_a_terminal(place: &Place, args: &[&str]) -> support::Ran {
 fn a_pipe_gets_exactly_the_body() {
     let place = place();
     let ran = place.s1post(&["send", &place.server.url("/json")]).exits(0);
+    assert_eq!(ran.out, ANSWER);
+    assert!(ran.err.starts_with("HTTP/1.1 200 OK · "), "{}", ran.err);
+    assert_eq!(ran.err.lines().count(), 1);
+    let ran = place
+        .s1post(&["send", &place.server.url("/json"), "-b"])
+        .exits(0);
     assert_eq!((ran.out.as_str(), ran.err.as_str()), (ANSWER, ""));
 
     let bytes: Vec<u8> = (0..=255).collect();
@@ -214,10 +225,21 @@ fn files_may_be_anywhere_because_the_user_typed_them() {
 }
 
 #[test]
-fn an_error_status_is_an_answer_but_no_answer_is_a_failure() {
-    let place = Place::with(json!({"/500": {"status": 500, "body": "hỏng"}}));
-    let ran = place.s1post(&["send", &place.server.url("/500")]).exits(0);
+fn an_error_status_or_no_answer_is_a_failure() {
+    let place = Place::with(json!({
+        "/500": {"status": 500, "body": "hỏng"},
+        "/302": {"status": 302, "headers": [["Location", "/500"]]},
+    }));
+    let url = place.server.url("/500");
+    let ran = place.s1post(&["send", &url]).exits(1);
     assert_eq!(ran.out, "hỏng");
+    assert!(ran.err.starts_with("HTTP/1.1 500 "), "{}", ran.err);
+    let ran = place.s1post(&["send", &url, "--json"]).exits(1);
+    assert_eq!(ran.json()["result"], "failed");
+    let moved = place.server.url("/302");
+    place
+        .s1post(&["send", &moved, "--ignore-redirects"])
+        .exits(0);
 
     let ran = place.s1post(&["send", "http://127.0.0.1:1/a"]).exits(1);
     assert_eq!(ran.out, "");
@@ -227,6 +249,65 @@ fn an_error_status_is_an_answer_but_no_answer_is_a_failure() {
         "{}",
         ran.err
     );
+}
+
+#[test]
+fn an_answer_cut_short_is_still_shown() {
+    let place = Place::new();
+    let server = TcpListener::bind("127.0.0.1:0").unwrap();
+    let url = format!("http://{}/a", server.local_addr().unwrap());
+    let answer = thread::spawn(move || {
+        for _ in 0..2 {
+            let (mut client, _) = server.accept().unwrap();
+            let _ = client.read(&mut [0; 4096]).unwrap();
+            client
+                .write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 99\r\n\r\nhalf")
+                .unwrap();
+        }
+    });
+    let ran = place.s1post(&["send", &url]).exits(1);
+    assert_eq!(ran.out, "half");
+    assert!(ran.err.starts_with("HTTP/1.1 200 OK"), "{}", ran.err);
+    assert!(
+        ran.err.contains("✗ Nhận chưa hết câu trả lời"),
+        "{}",
+        ran.err
+    );
+    place.s1post(&["send", &url, "-o", "ra.txt"]).exits(1);
+    assert_eq!(place.read("ra.txt"), "half");
+    answer.join().unwrap();
+}
+
+#[test]
+fn a_script_reads_only_the_files_the_user_typed() {
+    let place = Place::new();
+    fs::create_dir(place.path("trong")).unwrap();
+    place.file("a.txt", "đã gõ");
+    place.file("khác.txt", "không gõ");
+    let url = place.server.url("/a");
+    let send = |file: &str, code: i32| {
+        let source = format!("pm.request.body.update({{mode: 'file', file: {{src: '{file}'}}}});");
+        place.file("trước.js", source);
+        let args = [
+            "send",
+            &url,
+            "-d",
+            "@../a.txt",
+            "--working-dir",
+            "trong",
+            "--script-before",
+            "trước.js",
+        ];
+        place.s1post(&args).exits(code)
+    };
+    send("../a.txt", 0);
+    let ran = send("../khác.txt", 1);
+    assert!(
+        ran.err.contains("nằm ngoài thư mục làm việc"),
+        "{}",
+        ran.err
+    );
+    assert_eq!(place.server.trail(), "/a");
 }
 
 #[test]
@@ -276,7 +357,8 @@ fn scripts_run_and_a_failed_test_is_a_failure() {
     ];
     let ran = place.s1post(&args).exits(0);
     assert_eq!(ran.out, ANSWER);
-    assert_eq!(ran.err, "  log trước\n  ✓ có token\n");
+    let (_, after) = ran.err.split_once('\n').unwrap();
+    assert_eq!(after, "  log trước\n  ✓ có token\n");
 
     place.file(
         "after.js",
@@ -363,11 +445,15 @@ fn secrets_of_the_environment_stay_hidden() {
         "a.js",
     ];
     let ran = place.s1post(&args).exits(0);
-    assert_eq!(ran.err, "  log **** ****\n");
+    assert!(ran.err.ends_with("\n  log **** ****\n"), "{}", ran.err);
     let ran = place
         .s1post(&[&args[..], &["--show-secrets"]].concat())
         .exits(0);
-    assert_eq!(ran.err, "  log bí mật tok-12345\n");
+    assert!(
+        ran.err.ends_with("\n  log bí mật tok-12345\n"),
+        "{}",
+        ran.err
+    );
 
     // Giá trị cũ vẫn là bí mật, dù script đã đổi sang giá trị mới.
     place.file("a.js", "pm.environment.set('khóa', 'mới');");

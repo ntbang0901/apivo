@@ -1,0 +1,1104 @@
+[
+ {
+  "name": "giải nén gzip, deflate, deflate thô, br; identity và kiểu nén lạ thì để nguyên",
+  "replies": {
+   "/gzip": {
+    "headers": [["Content-Type","application/json"],["Content-Encoding","gzip"]],
+    "bodyBase64": "H4sIAAAAAAAAE6tWynm4e26mkpVSRWaeQnLG4QX5SjpKOZnFJUpW0Uo5D3dtL1DIebhrYSZIlMa82FoA9FIhAI4AAAA="
+   },
+   "/hoa": {
+    "headers": [["Content-Type","application/json"],["Content-Encoding","GZIP"]],
+    "bodyBase64": "H4sIAAAAAAAAE6tWynm4e26mkpVSRWaeQnLG4QX5SjpKOZnFJUpW0Uo5D3dtL1DIebhrYSZIlMa82FoA9FIhAI4AAAA="
+   },
+   "/deflate": {
+    "headers": [["Content-Type","application/json"],["Content-Encoding","deflate"]],
+    "bodyBase64": "eJyrVsp5uHtuppKVUkVmnkJyxuEF+Uo6SjmZxSVKVtFKOQ93bS9QyHm4a2EmSJTGvNhaAO4QQj8="
+   },
+   "/deflate-tho": {
+    "headers": [["Content-Type","application/json"],["Content-Encoding","deflate"]],
+    "bodyBase64": "q1bKebh7bqaSlVJFZp5CcsbhBflKOko5mcUlSlbRSjkPd20vUMh5uGthJkiUxrzYWgA="
+   },
+   "/br": {
+    "headers": [["Content-Type","application/json"],["Content-Encoding","br"]],
+    "bodyBase64": "G40A+L0kd7trYBBZvPmQlfAZX73tZRpceIXedieo7q5kG8NLFp2uFNnqK7e5BEELbxARumElCYjxwNx5yFALzOLGgQc="
+   },
+   "/identity": {
+    "headers": [["Content-Type","application/json"],["Content-Encoding","identity"]],
+    "bodyBase64": "eyJs4budaSI6InhpbiBjaMOgbyIsImxpc3QiOlsibOG6t3AgbOG6oWkiLCJs4bq3cCBs4bqhaSIsImzhurdwIGzhuqFpIiwibOG6t3AgbOG6oWkiLCJs4bq3cCBs4bqhaSIsImzhurdwIGzhuqFpIiwibOG6t3AgbOG6oWkiLCJs4bq3cCBs4bqhaSJdfQ=="
+   },
+   "/la": {
+    "headers": [["Content-Type","application/json"],["Content-Encoding","la"]],
+    "bodyBase64": "eyJs4budaSI6InhpbiBjaMOgbyIsImxpc3QiOlsibOG6t3AgbOG6oWkiLCJs4bq3cCBs4bqhaSIsImzhurdwIGzhuqFpIiwibOG6t3AgbOG6oWkiLCJs4bq3cCBs4bqhaSIsImzhurdwIGzhuqFpIiwibOG6t3AgbOG6oWkiLCJs4bq3cCBs4bqhaSJdfQ=="
+   }
+  },
+  "collection": {
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "exec": [
+       "console.log(pm.info.requestName, pm.response.code, pm.response.reason(), pm.response.headers.get('Content-Encoding'), pm.response.text());"
+      ]
+     }
+    }
+   ],
+   "item": [
+    {"name":"gzip","request":{"method":"GET","url":"__BASE__/gzip"}},
+    {"name":"hoa","request":{"method":"GET","url":"__BASE__/hoa"}},
+    {"name":"deflate","request":{"method":"GET","url":"__BASE__/deflate"}},
+    {"name":"deflate-tho","request":{"method":"GET","url":"__BASE__/deflate-tho"}},
+    {"name":"br","request":{"method":"GET","url":"__BASE__/br"}},
+    {"name":"identity","request":{"method":"GET","url":"__BASE__/identity"}},
+    {"name":"la","request":{"method":"GET","url":"__BASE__/la"}}
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /gzip HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /hoa HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /deflate HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /deflate-tho HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /br HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /identity HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /la HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 gzip","0 hoa","0 deflate","0 deflate-tho","0 br","0 identity","0 la"],
+   "tests": [],
+   "console": [
+    [
+     "log",
+     "gzip",
+     200,
+     "OK",
+     "gzip",
+     "{\"lời\":\"xin chào\",\"list\":[\"lặp lại\",\"lặp lại\",\"lặp lại\",\"lặp lại\",\"lặp lại\",\"lặp lại\",\"lặp lại\",\"lặp lại\"]}"
+    ],
+    [
+     "log",
+     "hoa",
+     200,
+     "OK",
+     "GZIP",
+     "{\"lời\":\"xin chào\",\"list\":[\"lặp lại\",\"lặp lại\",\"lặp lại\",\"lặp lại\",\"lặp lại\",\"lặp lại\",\"lặp lại\",\"lặp lại\"]}"
+    ],
+    [
+     "log",
+     "deflate",
+     200,
+     "OK",
+     "deflate",
+     "{\"lời\":\"xin chào\",\"list\":[\"lặp lại\",\"lặp lại\",\"lặp lại\",\"lặp lại\",\"lặp lại\",\"lặp lại\",\"lặp lại\",\"lặp lại\"]}"
+    ],
+    [
+     "log",
+     "deflate-tho",
+     200,
+     "OK",
+     "deflate",
+     "{\"lời\":\"xin chào\",\"list\":[\"lặp lại\",\"lặp lại\",\"lặp lại\",\"lặp lại\",\"lặp lại\",\"lặp lại\",\"lặp lại\",\"lặp lại\"]}"
+    ],
+    [
+     "log",
+     "br",
+     200,
+     "OK",
+     "br",
+     "{\"lời\":\"xin chào\",\"list\":[\"lặp lại\",\"lặp lại\",\"lặp lại\",\"lặp lại\",\"lặp lại\",\"lặp lại\",\"lặp lại\",\"lặp lại\"]}"
+    ],
+    [
+     "log",
+     "identity",
+     200,
+     "OK",
+     "identity",
+     "{\"lời\":\"xin chào\",\"list\":[\"lặp lại\",\"lặp lại\",\"lặp lại\",\"lặp lại\",\"lặp lại\",\"lặp lại\",\"lặp lại\",\"lặp lại\"]}"
+    ],
+    [
+     "log",
+     "la",
+     200,
+     "OK",
+     "la",
+     "{\"lời\":\"xin chào\",\"list\":[\"lặp lại\",\"lặp lại\",\"lặp lại\",\"lặp lại\",\"lặp lại\",\"lặp lại\",\"lặp lại\",\"lặp lại\"]}"
+    ]
+   ],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "giải nén cả x-gzip, zstd và nén nhiều lớp",
+  "replies": {
+   "/x-gzip": {
+    "headers": [["Content-Type","application/json"],["Content-Encoding","x-gzip"]],
+    "bodyBase64": "H4sIAAAAAAAAE6tWynm4e26mkpVSRWaeQnLG4QX5SjpKOZnFJUpW0Uo5D3dtL1DIebhrYSZIlMa82FoA9FIhAI4AAAA="
+   },
+   "/zstd": {
+    "headers": [["Content-Type","application/json"],["Content-Encoding","zstd"]],
+    "bodyBase64": "KLUv/SCOrQEAtAJ7Imzhu51pIjoieGluIGNow6BvIiwibGlzdCI6WyJs4bq3cCBs4bqhaV19AgAcc0DSmmU="
+   },
+   "/hai%20l%E1%BB%9Bp": {
+    "headers": [["Content-Type","application/json"],["Content-Encoding","gzip, br"]],
+    "bodyBase64": "iyGAH4sIAAAAAAAAE6tWynm4e26mkpVSRWaeQnLG4QX5SjpKOZnFJUpW0Uo5D3dtL1DIebhrYSZIlMa82FoA9FIhAI4AAAAD"
+   }
+  },
+  "collection": {
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "exec": [
+       "console.log(pm.info.requestName, pm.response.code, pm.response.reason(), pm.response.headers.get('Content-Encoding'), pm.response.text());"
+      ]
+     }
+    }
+   ],
+   "item": [
+    {"name":"x-gzip","request":{"method":"GET","url":"__BASE__/x-gzip"}},
+    {"name":"zstd","request":{"method":"GET","url":"__BASE__/zstd"}},
+    {"name":"hai lớp","request":{"method":"GET","url":"__BASE__/hai%20l%E1%BB%9Bp"}}
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /x-gzip HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /zstd HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /hai%20l%E1%BB%9Bp HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 x-gzip","0 zstd","0 hai lớp"],
+   "tests": [],
+   "console": [
+    [
+     "log",
+     "x-gzip",
+     200,
+     "OK",
+     "x-gzip",
+     "{\"lời\":\"xin chào\",\"list\":[\"lặp lại\",\"lặp lại\",\"lặp lại\",\"lặp lại\",\"lặp lại\",\"lặp lại\",\"lặp lại\",\"lặp lại\"]}"
+    ],
+    [
+     "log",
+     "zstd",
+     200,
+     "OK",
+     "zstd",
+     "{\"lời\":\"xin chào\",\"list\":[\"lặp lại\",\"lặp lại\",\"lặp lại\",\"lặp lại\",\"lặp lại\",\"lặp lại\",\"lặp lại\",\"lặp lại\"]}"
+    ],
+    [
+     "log",
+     "hai lớp",
+     200,
+     "OK",
+     "gzip, br",
+     "{\"lời\":\"xin chào\",\"list\":[\"lặp lại\",\"lặp lại\",\"lặp lại\",\"lặp lại\",\"lặp lại\",\"lặp lại\",\"lặp lại\",\"lặp lại\"]}"
+    ]
+   ],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  },
+  "why": "Postman trả byte còn nén, script không đọc được gì",
+  "postman": {
+   "console": [
+    [
+     "log",
+     "x-gzip",
+     200,
+     "OK",
+     "x-gzip",
+     "\u001f�\b\u0000\u0000\u0000\u0000\u0000\u0000\u0013�V�y�{n���REf�Br��\u0005�J:J9��%JV�J9\u000fwm/P�y�ka&H�Ƽ�Z\u0000�R!\u0000�\u0000\u0000\u0000"
+    ],
+    [
+     "log",
+     "zstd",
+     200,
+     "OK",
+     "zstd",
+     "(�/� ��\u0001\u0000�\u0002{\"lời\":\"xin chào\",\"list\":[\"lặp lại]}\u0002\u0000\u001cs@Қe"
+    ],
+    [
+     "log",
+     "hai lớp",
+     200,
+     "OK",
+     "gzip, br",
+     "�!�\u001f�\b\u0000\u0000\u0000\u0000\u0000\u0000\u0013�V�y�{n���REf�Br��\u0005�J:J9��%JV�J9\u000fwm/P�y�ka&H�Ƽ�Z\u0000�R!\u0000�\u0000\u0000\u0000\u0003"
+    ]
+   ]
+  }
+ },
+ {
+  "name": "khai là nén nhưng body không nén",
+  "replies": {
+   "/gzip": {
+    "headers": [["Content-Type","application/json"],["Content-Encoding","gzip"]],
+    "bodyBase64": "eyJs4budaSI6InhpbiBjaMOgbyIsImxpc3QiOlsibOG6t3AgbOG6oWkiLCJs4bq3cCBs4bqhaSIsImzhurdwIGzhuqFpIiwibOG6t3AgbOG6oWkiLCJs4bq3cCBs4bqhaSIsImzhurdwIGzhuqFpIiwibOG6t3AgbOG6oWkiLCJs4bq3cCBs4bqhaSJdfQ=="
+   },
+   "/deflate": {
+    "headers": [["Content-Type","application/json"],["Content-Encoding","deflate"]],
+    "bodyBase64": "eyJs4budaSI6InhpbiBjaMOgbyIsImxpc3QiOlsibOG6t3AgbOG6oWkiLCJs4bq3cCBs4bqhaSIsImzhurdwIGzhuqFpIiwibOG6t3AgbOG6oWkiLCJs4bq3cCBs4bqhaSIsImzhurdwIGzhuqFpIiwibOG6t3AgbOG6oWkiLCJs4bq3cCBs4bqhaSJdfQ=="
+   },
+   "/br": {
+    "headers": [["Content-Type","application/json"],["Content-Encoding","br"]],
+    "bodyBase64": "eyJs4budaSI6InhpbiBjaMOgbyIsImxpc3QiOlsibOG6t3AgbOG6oWkiLCJs4bq3cCBs4bqhaSIsImzhurdwIGzhuqFpIiwibOG6t3AgbOG6oWkiLCJs4bq3cCBs4bqhaSIsImzhurdwIGzhuqFpIiwibOG6t3AgbOG6oWkiLCJs4bq3cCBs4bqhaSJdfQ=="
+   }
+  },
+  "collection": {
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "exec": [
+       "console.log(pm.info.requestName, pm.response.code, pm.response.reason(), pm.response.headers.get('Content-Encoding'), pm.response.text());"
+      ]
+     }
+    }
+   ],
+   "item": [
+    {"name":"gzip","request":{"method":"GET","url":"__BASE__/gzip"}},
+    {"name":"deflate","request":{"method":"GET","url":"__BASE__/deflate"}},
+    {"name":"br","request":{"method":"GET","url":"__BASE__/br"}}
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /gzip HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /deflate HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /br HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 gzip","0 deflate","0 br"],
+   "tests": [],
+   "console": [
+    [
+     "log",
+     "gzip",
+     200,
+     "OK",
+     "gzip",
+     "{\"lời\":\"xin chào\",\"list\":[\"lặp lại\",\"lặp lại\",\"lặp lại\",\"lặp lại\",\"lặp lại\",\"lặp lại\",\"lặp lại\",\"lặp lại\"]}"
+    ],
+    [
+     "log",
+     "deflate",
+     200,
+     "OK",
+     "deflate",
+     "{\"lời\":\"xin chào\",\"list\":[\"lặp lại\",\"lặp lại\",\"lặp lại\",\"lặp lại\",\"lặp lại\",\"lặp lại\",\"lặp lại\",\"lặp lại\"]}"
+    ],
+    [
+     "log",
+     "br",
+     200,
+     "OK",
+     "br",
+     "{\"lời\":\"xin chào\",\"list\":[\"lặp lại\",\"lặp lại\",\"lặp lại\",\"lặp lại\",\"lặp lại\",\"lặp lại\",\"lặp lại\",\"lặp lại\"]}"
+    ]
+   ],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  },
+  "why": "Postman bỏ cả response. Trả byte gốc kèm lời báo thì người dùng còn thấy server gửi gì",
+  "postman": {
+   "console": [
+    ["log","gzip","undefined","undefined","undefined","undefined"],
+    ["log","deflate","undefined","undefined","undefined","undefined"],
+    ["log","br","undefined","undefined","undefined","undefined"]
+   ],
+   "networkErrors": [
+    {"item":"0 gzip","code":"Z_DATA_ERROR"},
+    {"item":"0 deflate","code":"Z_DATA_ERROR"},
+    {"item":"0 br","code":"ERR__ERROR_FORMAT_PADDING_2"}
+   ]
+  }
+ },
+ {
+  "name": "gzip với body rỗng",
+  "replies": {
+   "/gzip": {"headers":[["Content-Type","application/json"],["Content-Encoding","gzip"]],"bodyBase64":""},
+   "/deflate": {"headers":[["Content-Type","application/json"],["Content-Encoding","deflate"]],"bodyBase64":""}
+  },
+  "collection": {
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "exec": [
+       "console.log(pm.info.requestName, pm.response.code, pm.response.reason(), pm.response.headers.get('Content-Encoding'), pm.response.text());"
+      ]
+     }
+    }
+   ],
+   "item": [
+    {"name":"gzip","request":{"method":"GET","url":"__BASE__/gzip"}},
+    {"name":"deflate","request":{"method":"GET","url":"__BASE__/deflate"}}
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /gzip HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /deflate HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 gzip","0 deflate"],
+   "tests": [],
+   "console": [["log","gzip",200,"OK","gzip",""],["log","deflate",200,"OK","deflate",""]],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "HEAD: có header, không có body",
+  "replies": {
+   "/a": {
+    "headers": [["Content-Type","application/json"]],
+    "body": "{\"lời\":\"xin chào\",\"list\":[\"lặp lại\",\"lặp lại\",\"lặp lại\",\"lặp lại\",\"lặp lại\",\"lặp lại\",\"lặp lại\",\"lặp lại\"]}"
+   },
+   "/b": {"status":404,"body":"không có"},
+   "/c": {
+    "headers": [["Content-Type","application/json"],["Content-Encoding","gzip"]],
+    "bodyBase64": "H4sIAAAAAAAAE6tWynm4e26mkpVSRWaeQnLG4QX5SjpKOZnFJUpW0Uo5D3dtL1DIebhrYSZIlMa82FoA9FIhAI4AAAA="
+   }
+  },
+  "collection": {
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "exec": [
+       "console.log(pm.info.requestName, pm.response.code, pm.response.reason(), pm.response.headers.get('Content-Encoding'), pm.response.text());"
+      ]
+     }
+    }
+   ],
+   "item": [
+    {"name":"a","request":{"method":"HEAD","url":"__BASE__/a"}},
+    {"name":"b","request":{"method":"HEAD","url":"__BASE__/b"}},
+    {"name":"c","request":{"method":"HEAD","url":"__BASE__/c"}}
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "HEAD /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "HEAD /b HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "HEAD /c HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 a","0 b","0 c"],
+   "tests": [],
+   "console": [["log","a",200,"OK","undefined",""],["log","b",404,"Not Found","undefined",""],["log","c",200,"OK","gzip",""]],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "204, 205, 304 và body rỗng",
+  "replies": {
+   "/204": {"status":204},
+   "/205": {"status":205,"reason":"Reset Content"},
+   "/304": {"status":304,"reason":"Not Modified","headers":[["ETag","\"1\""]]},
+   "/rong": {}
+  },
+  "collection": {
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "exec": [
+       "console.log(pm.info.requestName, pm.response.code, pm.response.reason(), pm.response.headers.get('Content-Encoding'), pm.response.text());"
+      ]
+     }
+    }
+   ],
+   "item": [
+    {"name":"204","request":{"method":"GET","url":"__BASE__/204"}},
+    {"name":"205","request":{"method":"GET","url":"__BASE__/205"}},
+    {"name":"304","request":{"method":"GET","url":"__BASE__/304"}},
+    {"name":"rong","request":{"method":"GET","url":"__BASE__/rong"}}
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /204 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /205 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /304 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /rong HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 204","0 205","0 304","0 rong"],
+   "tests": [],
+   "console": [
+    ["log","204",204,"No Content","undefined",""],
+    ["log","205",205,"Reset Content","undefined",""],
+    ["log","304",304,"Not Modified","undefined",""],
+    ["log","rong",200,"OK","undefined",""]
+   ],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "lý do tự đặt và mã không chuẩn",
+  "replies": {
+   "/a": {"reason":"Rat Tot"},
+   "/b": {"status":400,"body":"{\"loi\":1}","reason":"Khong Duoc"},
+   "/c": {"status":299,"reason":"La"},
+   "/d": {"status":599,"reason":"Qua Xa"},
+   "/e": {"status":799,"reason":"Ngoai Le"}
+  },
+  "collection": {
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "exec": [
+       "console.log(pm.info.requestName, pm.response.code, pm.response.reason(), pm.response.headers.get('Content-Encoding'), pm.response.text());"
+      ]
+     }
+    }
+   ],
+   "item": [
+    {"name":"a","request":{"method":"GET","url":"__BASE__/a"}},
+    {"name":"b","request":{"method":"GET","url":"__BASE__/b"}},
+    {"name":"c","request":{"method":"GET","url":"__BASE__/c"}},
+    {"name":"d","request":{"method":"GET","url":"__BASE__/d"}},
+    {"name":"e","request":{"method":"GET","url":"__BASE__/e"}}
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /b HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /c HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /d HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /e HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 a","0 b","0 c","0 d","0 e"],
+   "tests": [],
+   "console": [
+    ["log","a",200,"Rat Tot","undefined",""],
+    ["log","b",400,"Khong Duoc","undefined","{\"loi\":1}"],
+    ["log","c",299,"La","undefined",""],
+    ["log","d",599,"Qua Xa","undefined",""],
+    ["log","e",799,"Ngoai Le","undefined",""]
+   ],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "server đóng kết nối ngay sau response thì request sau vẫn gửi được",
+  "replies": {"/a":{"body":"xong","close":true},"/b":{"headers":[["Connection","close"]],"body":"xong","close":true}},
+  "collection": {
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "exec": [
+       "console.log(pm.info.requestName, pm.response.code, pm.response.reason(), pm.response.headers.get('Content-Encoding'), pm.response.text());"
+      ]
+     }
+    }
+   ],
+   "item": [
+    {"name":"0 GET","request":{"method":"GET","url":"__BASE__/a","body":{"mode":"raw","raw":"x"}}},
+    {"name":"1 POST","request":{"method":"POST","url":"__BASE__/a","body":{"mode":"raw","raw":"x"}}},
+    {"name":"2 GET","request":{"method":"GET","url":"__BASE__/b","body":{"mode":"raw","raw":"x"}}},
+    {"name":"3 PUT","request":{"method":"PUT","url":"__BASE__/b","body":{"mode":"raw","raw":"x"}}}
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","text/plain"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","1"]
+     ],
+     "body": "x"
+    },
+    {
+     "line": "GET /b HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "PUT /b HTTP/1.1",
+     "headers": [
+      ["Content-Type","text/plain"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","1"]
+     ],
+     "body": "x"
+    }
+   ],
+   "items": ["0 0 GET","0 1 POST","0 2 GET","0 3 PUT"],
+   "tests": [],
+   "console": [
+    ["log","0 GET",200,"OK","undefined","xong"],
+    ["log","1 POST",200,"OK","undefined","xong"],
+    ["log","2 GET",200,"OK","undefined","xong"],
+    ["log","3 PUT",200,"OK","undefined","xong"]
+   ],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "header trùng tên, header trống, header dài",
+  "replies": {
+   "/a": {
+    "headers": [
+     ["X-Lap","1"],
+     ["X-Khac","a"],
+     ["x-lap","2"],
+     ["X-Trong",""],
+     [
+      "X-Dai",
+      "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+     ]
+    ],
+    "body": "x"
+   }
+  },
+  "collection": {
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "exec": [
+       "const { headers } = pm.response;",
+       "console.log(headers.filter((h) => /^x-/i.test(h.key)).map((h) => [h.key, h.value.length]), headers.get('X-Lap'), headers.one('x-lap').value, headers.has('X-Trong'), headers.get('X-Trong'), headers.get('khong'));"
+      ]
+     }
+    }
+   ],
+   "item": [{"name":"a","request":{"method":"GET","url":"__BASE__/a"}}]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 a"],
+   "tests": [],
+   "console": [["log",[["X-Lap",1],["X-Khac",1],["x-lap",1],["X-Trong",0],["X-Dai",9000]],"2","2",true,"","undefined"]],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "header viết thẳng tiếng Việt",
+  "replies": {"/a":{"headers":[["X-Ten","tên tệp.txt"]],"body":"x"}},
+  "collection": {
+   "event": [{"listen":"test","script":{"exec":["console.log(pm.response.headers.get('X-Ten'));"]}}],
+   "item": [{"name":"a","request":{"method":"GET","url":"__BASE__/a"}}]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 a"],
+   "tests": [],
+   "console": [["log","tên tệp.txt"]],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  },
+  "why": "Postman đọc theo Latin-1 nên vỡ chữ",
+  "postman": {"console":[["log","tÃªn tá»p.txt"]]}
+ },
+ {
+  "name": "Content-Length lặp lại, hoặc đi cùng Transfer-Encoding",
+  "replies": {
+   "/lap": {"headers":[["Content-Length","8"]],"body":"xin chao"},
+   "/chunked": {"headers":[["Transfer-Encoding","chunked"]],"body":"3\r\nxin\r\n5\r\n chao\r\n0\r\n\r\n"}
+  },
+  "collection": {
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "exec": [
+       "console.log(pm.info.requestName, pm.response.code, pm.response.reason(), pm.response.headers.get('Content-Encoding'), pm.response.text());"
+      ]
+     }
+    }
+   ],
+   "item": [
+    {"name":"lap","request":{"method":"GET","url":"__BASE__/lap"}},
+    {"name":"chunked","request":{"method":"GET","url":"__BASE__/chunked"}}
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /lap HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /chunked HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 lap","0 chunked"],
+   "tests": [],
+   "console": [["log","lap",200,"OK","undefined","xin chao"],["log","chunked",200,"OK","undefined","xin chao"]],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  },
+  "why": "Postman bỏ cả response. RFC 9112 mục 6.3 cho nhận khi các số giống hệt nhau, và cho Transfer-Encoding thắng",
+  "postman": {
+   "console": [
+    ["log","lap","undefined","undefined","undefined","undefined"],
+    ["log","chunked","undefined","undefined","undefined","undefined"]
+   ],
+   "networkErrors": [{"item":"0 lap","code":"HPE_UNEXPECTED_CONTENT_LENGTH"},{"item":"0 chunked","code":"HPE_INVALID_CONTENT_LENGTH"}]
+  }
+ },
+ {
+  "name": "địa chỉ tuyệt đối trong body dùng được cho request sau",
+  "replies": {"/trang-1":{"headers":[["Content-Type","application/json"]],"body":{"next":"__BASE__/trang-2?x=1"}}},
+  "collection": {
+   "item": [
+    {
+     "name": "trang-1",
+     "event": [
+      {
+       "listen": "test",
+       "script": {"exec":["pm.environment.set('next', pm.response.json().next); console.log(pm.response.json().next);"]}
+      }
+     ],
+     "request": "__BASE__/trang-1"
+    },
+    {"name":"trang-2","request":"{{next}}"}
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /trang-1 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /trang-2?x=1 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 trang-1","0 trang-2"],
+   "tests": [],
+   "console": [["log","http://127.0.0.1:4242/trang-2?x=1"]],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [{"key":"next","value":"http://127.0.0.1:4242/trang-2?x=1"}],
+   "globals": []
+  }
+ }
+]

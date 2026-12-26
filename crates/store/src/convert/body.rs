@@ -90,6 +90,9 @@ fn part_to_model(part: &PartDoc) -> FormPart {
         key: part.name.clone(),
         content: match part.kind {
             PartKind::Text => FormContent::Text(part.value.clone()),
+            PartKind::File if part.files.is_empty() && !part.content.is_empty() => {
+                FormContent::Inline(part.content.clone())
+            }
             PartKind::File => FormContent::Files(part.files.clone()),
         },
         content_type: text(&part.content_type),
@@ -103,18 +106,29 @@ fn part_to_model(part: &PartDoc) -> FormPart {
 }
 
 fn part_from_model(part: &FormPart) -> PartDoc {
-    let (kind, value, files) = match &part.content {
-        FormContent::Text(text) => (PartKind::Text, text.clone(), vec![]),
-        FormContent::Files(files) => (PartKind::File, String::new(), files.clone()),
+    let blank = PartDoc::default();
+    let content = match &part.content {
+        FormContent::Text(text) => PartDoc {
+            value: text.clone(),
+            ..blank
+        },
+        FormContent::Files(files) => PartDoc {
+            kind: PartKind::File,
+            files: files.clone(),
+            ..blank
+        },
+        FormContent::Inline(text) => PartDoc {
+            kind: PartKind::File,
+            content: text.clone(),
+            ..blank
+        },
     };
     PartDoc {
         name: part.key.clone(),
-        kind,
-        value,
-        files,
         content_type: part.content_type.clone().unwrap_or_default(),
         file_name: part.file_name.clone().unwrap_or_default(),
         description: description(part.extra.get("description")),
         enabled: !part.disabled,
+        ..content
     }
 }

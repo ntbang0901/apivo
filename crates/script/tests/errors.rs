@@ -196,6 +196,23 @@ async fn wrong_calls_name_the_function_only_when_sure() {
     }
 }
 
+/// Script gộp vào một dòng rất dài thường thấy khi người dùng dán nguyên một thư viện đã nén.
+#[tokio::test]
+async fn errors_on_a_very_long_line_are_reported_quickly() {
+    let padding = "a".repeat(200_000);
+    let source = format!("const text = '{padding}'; const o = {{}}; o.go();");
+    let (outcome, _) = run(&source).await;
+    assert_eq!(
+        outcome.error.as_ref().unwrap().to_string(),
+        "TypeError: o.go is not a function"
+    );
+    assert!(
+        outcome.elapsed < Duration::from_secs(2),
+        "{:?}",
+        outcome.elapsed
+    );
+}
+
 #[tokio::test]
 async fn uncaught_errors_outside_the_main_body_are_reported() {
     for source in [

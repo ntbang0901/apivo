@@ -141,7 +141,10 @@ async fn line_breaks_never_reach_the_wire() {
         bad(&|r| r.url.query = Some("a\nb".into())),
         bad(&|r| r.url.host = String::new()),
         bad(&|r| r.url.host = "a\r\nb".into()),
+        bad(&|r| r.headers.push("X-Token", "s3cret\u{1}")),
+        bad(&|r| r.headers.push("X-Token", "s3cret\u{7f}")),
         bad(&|r| r.url.scheme = "ftp".into()),
+        bad(&|r| r.url.scheme = "ws".into()),
     ];
     for request in cases {
         let shown = format!("{request:?}");
@@ -357,15 +360,21 @@ async fn wrong_length_is_sent_as_written_but_costs_the_connection() {
     })
     .await;
     let client = client();
-    for (name, value) in [
-        ("Content-Length", "3"),
-        ("Content-Length", "5"),
+    let unsized_body = SendOptions {
+        hidden_headers: vec!["content-length".into()],
+        ..options()
+    };
+    for (header, options) in [
+        (Some(("Content-Length", "3")), &options()),
+        (Some(("Content-Length", "5")), &options()),
         // Không có độ dài nên server coi như không có body.
-        ("Transfer-Encoding", "identity"),
+        (None, &unsized_body),
     ] {
         let mut request = post(&server.url("/"), "hello");
-        request.headers.push(name, value);
-        send(&client, request).await;
+        if let Some((name, value)) = header {
+            request.headers.push(name, value);
+        }
+        send_with(&client, request, options).await.unwrap();
     }
     send(&client, get(&server.url("/"))).await;
     let seen: Vec<_> = server
@@ -384,6 +393,53 @@ async fn wrong_length_is_sent_as_written_but_costs_the_connection() {
         ]
     );
     assert_eq!(server.accepted(), 3);
+}
+
+#[tokio::test]
+async fn automatic_headers_can_be_turned_off() {
+    let server = always(OK).await;
+    let options = SendOptions {
+        hidden_headers: vec!["host".into(), "content-length".into()],
+        ..options()
+    };
+    let client = client();
+    let sent = async |request| {
+        send_with(&client, request, &options).await.unwrap();
+        server.requests().pop().unwrap().text()
+    };
+    let bare = request("POST", &server.url("/"));
+    assert_eq!(sent(bare.clone()).await, "POST / HTTP/1.1\r\n\r\n");
+    let mut typed = bare;
+    typed.headers.push("Host", "a.test");
+    typed.headers.push("Content-Length", "0");
+    assert_eq!(
+        sent(typed).await,
+        "POST / HTTP/1.1\r\nHost: a.test\r\nContent-Length: 0\r\n\r\n"
+    );
+}
+
+#[tokio::test]
+async fn blank_host_means_the_host_of_the_url() {
+    let server = always(OK).await;
+    let mut request = get(&server.url("/"));
+    request.headers.push("X-A", "1");
+    request.headers.push("host", " ");
+    send(&client(), request).await;
+    assert_eq!(
+        server.requests()[0].text(),
+        format!("GET / HTTP/1.1\r\nX-A: 1\r\nhost: {}\r\n\r\n", server.addr)
+    );
+}
+
+#[tokio::test]
+async fn other_transfer_encodings_still_come_with_a_length() {
+    let server = always(OK).await;
+    let mut request = post(&server.url("/"), "hello");
+    request.headers.push("Transfer-Encoding", "identity");
+    send(&client(), request).await;
+    let got = &server.requests()[0];
+    assert_eq!(got.header("content-length").unwrap(), "5");
+    assert_eq!(got.body, b"hello");
 }
 
 #[tokio::test]

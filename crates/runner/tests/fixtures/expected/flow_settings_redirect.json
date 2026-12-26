@@ -1,0 +1,316 @@
+[
+ {
+  "name": "followRedirects tắt ở collection, bật lại ở request",
+  "replies": {"/di":{"status":302,"headers":[["Location","/toi"]]}},
+  "collection": {
+   "protocolProfileBehavior": {"followRedirects":false},
+   "item": [
+    {"name":"A","request":{"method":"GET","url":"__BASE__/di"}},
+    {"name":"B","request":{"method":"GET","url":"__BASE__/di"},"protocolProfileBehavior":{"followRedirects":true}}
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /di HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /di HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /toi HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Referer","http://127.0.0.1:4242/di"],
+      ["Host","127.0.0.1:4242"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A","0 B"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "cài đặt cho cả lần chạy thua cài đặt trong collection",
+  "settings": {"followRedirects":false},
+  "replies": {"/di":{"status":302,"headers":[["Location","/toi"]]}},
+  "collection": {
+   "item": [
+    {"name":"A","request":{"method":"GET","url":"__BASE__/di"}},
+    {
+     "name": "F",
+     "item": [{"name":"B","request":{"method":"GET","url":"__BASE__/di"}}],
+     "protocolProfileBehavior": {"followRedirects":true}
+    },
+    {"name":"C","request":{"method":"GET","url":"__BASE__/di"},"protocolProfileBehavior":{}}
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /di HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /di HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /toi HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Referer","http://127.0.0.1:4242/di"],
+      ["Host","127.0.0.1:4242"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /di HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A","0 B","0 C"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "maxRedirects vừa đủ thì tới nơi, thiếu một lần là lỗi",
+  "replies": {"/1":{"status":302,"headers":[["Location","/2"]]},"/2":{"status":302,"headers":[["Location","/het"]]}},
+  "collection": {
+   "protocolProfileBehavior": {"maxRedirects":1},
+   "item": [
+    {"name":"A","request":{"method":"GET","url":"__BASE__/1"}},
+    {"name":"B","request":{"method":"GET","url":"__BASE__/1"},"protocolProfileBehavior":{"maxRedirects":2}},
+    {"name":"C","request":{"method":"GET","url":"__BASE__/1"},"protocolProfileBehavior":{"maxRedirects":0}}
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /1 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /2 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Referer","http://127.0.0.1:4242/1"],
+      ["Host","127.0.0.1:4242"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /1 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /2 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Referer","http://127.0.0.1:4242/1"],
+      ["Host","127.0.0.1:4242"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /het HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Referer","http://127.0.0.1:4242/2"],
+      ["Host","127.0.0.1:4242"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /1 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A","0 B","0 C"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [{"item":"0 A","code":"ERR_TOO_MANY_REDIRECTS"},{"item":"0 C","code":"ERR_TOO_MANY_REDIRECTS"}],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  },
+  "why": "Postman không đặt mã cho lỗi này",
+  "postman": {"networkErrors":[{"item":"0 A","code":null},{"item":"0 C","code":null}]}
+ },
+ {
+  "name": "followOriginalHttpMethod và removeRefererHeaderOnRedirect đặt ở folder",
+  "replies": {"/a":{"status":302,"headers":[["Location","/toi"]]}},
+  "collection": {
+   "item": [
+    {"name":"A","request":{"method":"POST","url":"__BASE__/a","body":{"mode":"raw","raw":"x"}}},
+    {
+     "name": "F",
+     "item": [{"name":"B","request":{"method":"POST","url":"__BASE__/a","body":{"mode":"raw","raw":"x"}}}],
+     "protocolProfileBehavior": {"followOriginalHttpMethod":true,"removeRefererHeaderOnRedirect":true}
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","text/plain"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","1"]
+     ],
+     "body": "x"
+    },
+    {
+     "line": "GET /toi HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Referer","http://127.0.0.1:4242/a"],
+      ["Host","127.0.0.1:4242"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","text/plain"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","1"]
+     ],
+     "body": "x"
+    },
+    {
+     "line": "POST /toi HTTP/1.1",
+     "headers": [
+      ["Content-Type","text/plain"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","1"],
+      ["Host","127.0.0.1:4242"]
+     ],
+     "body": "x"
+    }
+   ],
+   "items": ["0 A","0 B"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ }
+]

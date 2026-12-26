@@ -1,4 +1,4 @@
-// Chạy một lần cho mỗi script, nên chỉ được đặt getter. Phần nặng nằm sau internal().
+// Chạy trong mọi lần mở môi trường, nên chỉ được đặt getter. Phần nặng nằm sau internal().
 module.exports = (global, load, native, registryName) => {
   const cache = Object.create(null);
   const groups = Object.create(null);
@@ -24,16 +24,18 @@ module.exports = (global, load, native, registryName) => {
   };
 
   const lazy = (name, id, enumerable = false) => {
-    const settle = value => Object.defineProperty(global, name, { value, writable: true, enumerable, configurable: true });
+    let made;
     Object.defineProperty(global, name, {
       configurable: true,
       enumerable,
+      // Getter ở lại sau lần đọc đầu: bên mở môi trường nhận ra bản gốc qua nó khi script đã gán đè.
       get() {
-        const value = internal(id)[name];
-        settle(value);
-        return value;
+        made ??= internal(id)[name];
+        return made;
       },
-      set: settle,
+      set(value) {
+        Object.defineProperty(global, name, { value, writable: true, enumerable, configurable: true });
+      },
     });
   };
 

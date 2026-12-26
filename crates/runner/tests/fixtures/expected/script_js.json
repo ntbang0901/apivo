@@ -1,0 +1,778 @@
+[
+ {
+  "name": "Date.parse: chữ không có múi giờ thì hiểu theo giờ của máy",
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "for (const s of ['2024-01-15T10:30:00', '2024-01-15 10:30', '2024-01-15 10:30:00', '2024-01-15 10:30:00.123', '2024/01/15', '2024/1/5 7:08', '12/25/2023', '12/25/2023 5:30 PM', '12/25/2023, 5:30:15 PM', '25/12/2023', '1/2/2024', 'Mon Jan 15 2024', 'Jan 15, 2024', 'January 15, 2024 10:30:00', '15 Jan 2024', '20240115', '2024-1-5', '', 'abc', 'today', 'T10:30', '10:30', '1700000000000', 'Jan 2024', '3 pm Jan 5 2024']) { const d = new Date(s); console.log(s, d.getFullYear(), d.getMonth() + 1, d.getDate(), d.getHours(), d.getMinutes(), d.getSeconds(), d.getMilliseconds()); }"
+        ]
+       }
+      }
+     ],
+     "request": "__BASE__/a"
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A"],
+   "tests": [],
+   "console": [
+    ["log","2024-01-15T10:30:00",2024,1,15,10,30,0,0],
+    ["log","2024-01-15 10:30",2024,1,15,10,30,0,0],
+    ["log","2024-01-15 10:30:00",2024,1,15,10,30,0,0],
+    ["log","2024-01-15 10:30:00.123",2024,1,15,10,30,0,123],
+    ["log","2024/01/15",2024,1,15,0,0,0,0],
+    ["log","2024/1/5 7:08",2024,1,5,7,8,0,0],
+    ["log","12/25/2023",2023,12,25,0,0,0,0],
+    ["log","12/25/2023 5:30 PM",2023,12,25,17,30,0,0],
+    ["log","12/25/2023, 5:30:15 PM",2023,12,25,17,30,15,0],
+    ["log","25/12/2023","NaN","NaN","NaN","NaN","NaN","NaN","NaN"],
+    ["log","1/2/2024",2024,1,2,0,0,0,0],
+    ["log","Mon Jan 15 2024",2024,1,15,0,0,0,0],
+    ["log","Jan 15, 2024",2024,1,15,0,0,0,0],
+    ["log","January 15, 2024 10:30:00",2024,1,15,10,30,0,0],
+    ["log","15 Jan 2024",2024,1,15,0,0,0,0],
+    ["log","20240115","NaN","NaN","NaN","NaN","NaN","NaN","NaN"],
+    ["log","2024-1-5",2024,1,5,0,0,0,0],
+    ["log","","NaN","NaN","NaN","NaN","NaN","NaN","NaN"],
+    ["log","abc","NaN","NaN","NaN","NaN","NaN","NaN","NaN"],
+    ["log","today","NaN","NaN","NaN","NaN","NaN","NaN","NaN"],
+    ["log","T10:30","NaN","NaN","NaN","NaN","NaN","NaN","NaN"],
+    ["log","10:30","NaN","NaN","NaN","NaN","NaN","NaN","NaN"],
+    ["log","1700000000000","NaN","NaN","NaN","NaN","NaN","NaN","NaN"],
+    ["log","Jan 2024",2024,1,1,0,0,0,0],
+    ["log","3 pm Jan 5 2024","NaN","NaN","NaN","NaN","NaN","NaN","NaN"]
+   ],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "Date thành chữ theo giờ UTC, ngày không hợp lệ",
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "const d = new Date(1705289400123); console.log(d.toUTCString(), d.toGMTString()); console.log(d.toISOString(), d.toJSON()); console.log(String(new Date(NaN)), new Date(NaN).toJSON()); try { new Date(NaN).toISOString(); } catch (e) { console.log(e.name, e.message); }"
+        ]
+       }
+      }
+     ],
+     "request": "__BASE__/a"
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A"],
+   "tests": [],
+   "console": [
+    ["log","Mon, 15 Jan 2024 03:30:00 GMT","Mon, 15 Jan 2024 03:30:00 GMT"],
+    ["log","2024-01-15T03:30:00.123Z","2024-01-15T03:30:00.123Z"],
+    ["log","Invalid Date",null],
+    ["log","RangeError","Date value is NaN"]
+   ],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  },
+  "why": "Câu lỗi của JavaScript là câu của QuickJS",
+  "postman": {
+   "console": [
+    ["log","Mon, 15 Jan 2024 03:30:00 GMT","Mon, 15 Jan 2024 03:30:00 GMT"],
+    ["log","2024-01-15T03:30:00.123Z","2024-01-15T03:30:00.123Z"],
+    ["log","Invalid Date",null],
+    ["log","RangeError","Invalid time value"]
+   ]
+  }
+ },
+ {
+  "name": "Date với tham số",
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "const show = (d) => console.log(d.getFullYear(), d.getMonth() + 1, d.getDate(), d.getHours(), d.getMinutes()); show(new Date(2024, 0, 31, 25, 61)); show(new Date(2024, 0)); show(new Date(99, 0)); show(new Date('2024', '0', '5')); show(new Date('5')); console.log(Date.UTC(2024, 1, 29), new Date(null).getTime(), new Date(undefined).getTime(), new Date(true).getTime()); const d = new Date(2024, 0, 31); d.setMonth(1); show(d); d.setDate(0); show(d); d.setHours(0, 0, 0, 0); show(d); console.log(new Date(d).getTime() === d.getTime());"
+        ]
+       }
+      }
+     ],
+     "request": "__BASE__/a"
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A"],
+   "tests": [],
+   "console": [
+    ["log",2024,2,1,2,1],
+    ["log",2024,1,1,0,0],
+    ["log",1999,1,1,0,0],
+    ["log",2024,1,5,0,0],
+    ["log",2001,5,1,0,0],
+    ["log",1709164800000,0,"NaN",1],
+    ["log",2024,3,2,0,0],
+    ["log",2024,2,29,0,0],
+    ["log",2024,2,29,0,0],
+    ["log",true]
+   ],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "số thành chữ",
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "console.log((1.005).toFixed(2), (0.5).toFixed(0), (1.5).toFixed(0), (2.5).toFixed(0), (-1.5).toFixed(0), (1e21).toFixed(2), (0.000001234).toString(), (1234.5678).toExponential(2), (0.1 + 0.2), (123.456).toPrecision(4), (255).toString(16), (0.1).toString(3).slice(0, 20), (1e21) + '', (1.10) + '', 5e-324, 1.7976931348623157e308, (25).toString(36), (-7.5).toString(2)); console.log(parseInt('08'), parseInt('0x1f'), parseInt('12px'), parseFloat('1.5e3abc'), Number(''), Number(' 12 '), Number('1_000'), Number('0b11'), +[], +{}, +'1,000', Math.round(-0.5), Math.round(2.5), Math.max(), Math.min());"
+        ]
+       }
+      }
+     ],
+     "request": "__BASE__/a"
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A"],
+   "tests": [],
+   "console": [
+    [
+     "log",
+     "1.00",
+     "1",
+     "2",
+     "3",
+     "-2",
+     "1e+21",
+     "0.000001234",
+     "1.23e+3",
+     0.30000000000000004,
+     "123.5",
+     "ff",
+     "0.002200220022002200",
+     "1e+21",
+     "1.1",
+     5e-324,
+     1.7976931348623157e+308,
+     "p",
+     "-111.1"
+    ],
+    ["log",8,31,12,1500,0,12,"NaN",3,0,"NaN","NaN",0,3,"-Infinity","Infinity"]
+   ],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "sắp xếp và mảng",
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "console.log([10, 9, 1, 2].sort(), [3, 1, 2].sort((a, b) => b - a), ['b', undefined, 'a', 'c'].sort(), [1, 2, 3, 4, 5].copyWithin(0, 3), Array.from('đá'), [...'ab'].length, [,1].length, [1, [2, [3, [4]]]].flat(2), Array(3).fill().map((_, i) => i), [1, 2, 3].includes(NaN), [NaN].includes(NaN), [NaN].indexOf(NaN)); const people = [{ n: 'b', a: 1 }, { n: 'a', a: 1 }, { n: 'c', a: 0 }]; console.log(people.sort((x, y) => x.a - y.a).map((p) => p.n)); console.log([5, 25, 100].sort().join(), ['B', 'a', 'C'].sort(), [true, false].sort(), [1, 2, 3].findLast((x) => x < 3), typeof Object.groupBy, typeof [].toSorted);"
+        ]
+       }
+      }
+     ],
+     "request": "__BASE__/a"
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A"],
+   "tests": [],
+   "console": [
+    ["log",[1,10,2,9],[3,2,1],["a","b","c","undefined"],[4,5,3,4,5],["đ","á"],2,2,[1,2,3,[4]],[0,1,2],false,true,-1],
+    ["log",["c","b","a"]],
+    ["log","100,25,5",["B","C","a"],[false,true],2,"function","function"]
+   ],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "chuỗi",
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "console.log('abc'.substr(-2, 1), 'abc'.substring(2, 0), 'abc'.slice(-2), 'a-b-c'.split('-', 2), ' x '.trim() + '|', 'x'.padEnd(3, 'ab') + '|', 'aXbX'.lastIndexOf('X'), 'abc'.charAt(9) === '', 'abc'[9], 'ß'.toUpperCase(), 'I'.toLowerCase(), 'ĐẶNG'.toLowerCase(), 'đặng'.toUpperCase(), 'a\\u0323'.normalize() , 'z'.codePointAt(), String.fromCodePoint(128512), '🎉'.length, encodeURIComponent('a b&c=đ/?\\'()*!~'), encodeURI('http://x/đ ?a=b c#h'), escape('đ a+b'), unescape('%u0111%20'), decodeURIComponent('%C4%91')); console.log('%s', 'x', 'abc'.anchor('q'), 'abc'.bold(), 'abc'.at(-1), 'abc'.localeCompare('abd'), 'a\\tb'.length, 'x'.concat(1, null));"
+        ]
+       }
+      }
+     ],
+     "request": "__BASE__/a"
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A"],
+   "tests": [],
+   "console": [
+    [
+     "log",
+     "b",
+     "ab",
+     "bc",
+     ["a","b"],
+     "x|",
+     "xab|",
+     3,
+     true,
+     "undefined",
+     "SS",
+     "i",
+     "đặng",
+     "ĐẶNG",
+     "ạ",
+     122,
+     "😀",
+     2,
+     "a%20b%26c%3D%C4%91%2F%3F'()*!~",
+     "http://x/%C4%91%20?a=b%20c#h",
+     "%u0111%20a+b",
+     "đ ",
+     "đ"
+    ],
+    ["log","%s","x","<a name=\"q\">abc</a>","<b>abc</b>","c",-1,3,"x1null"]
+   ],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "JSON",
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "console.log(JSON.stringify({ a: undefined, b: () => 1, c: Symbol('x'), d: null, e: NaN, f: new Date(0), g: [undefined, () => 1], h: Infinity, i: 'đ\\u2028\\n\"', j: new Map([[1, 2]]), k: Object(1n) instanceof Object })); console.log(JSON.stringify({ b: 1, a: [1, { c: 2 }] }, null, 2)); console.log(JSON.stringify({ b: 1, a: 2 }, ['a']), JSON.stringify([1, 2], null, '--'), JSON.stringify('x'), JSON.stringify(undefined), JSON.stringify({ toJSON: () => 5 })); console.log(JSON.stringify({ 2: 'b', 1: 'a', z: 1, y: 2 }), JSON.parse('{\"1\":1,\"b\":2,\"0\":3}'), JSON.parse(' [1 , 2 ] '), JSON.parse('\"\\\\u0111\"'), JSON.parse('1e400'), JSON.parse('123456789012345678901234567890')); try { JSON.parse('{a:1}'); } catch (e) { console.log(e.name); } console.log(JSON.stringify({ a: 1.0, b: 1e21, c: 1e-7, d: -0 }), JSON.stringify('\\ud800'));"
+        ]
+       }
+      }
+     ],
+     "request": "__BASE__/a"
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A"],
+   "tests": [],
+   "console": [
+    [
+     "log",
+     "{\"d\":null,\"e\":null,\"f\":\"1970-01-01T00:00:00.000Z\",\"g\":[null,null],\"h\":null,\"i\":\"đ \\n\\\"\",\"j\":{},\"k\":true}"
+    ],
+    ["log","{\n  \"b\": 1,\n  \"a\": [\n    1,\n    {\n      \"c\": 2\n    }\n  ]\n}"],
+    ["log","{\"a\":2}","[\n--1,\n--2\n]","\"x\"","undefined","5"],
+    ["log","{\"1\":\"a\",\"2\":\"b\",\"z\":1,\"y\":2}",{"0":3,"1":1,"b":2},[1,2],"đ","Infinity",1.2345678901234568e+29],
+    ["log","JSONError"],
+    ["log","{\"a\":1,\"b\":1e+21,\"c\":1e-7,\"d\":0}","\"\\ud800\""]
+   ],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "decodeURIComponent với chữ hỏng",
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [
+      {
+       "listen": "test",
+       "script": {"exec":["try { decodeURIComponent('%'); } catch (e) { console.log(e.name, e.message); }"]}
+      }
+     ],
+     "request": "__BASE__/a"
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A"],
+   "tests": [],
+   "console": [["log","URIError","expecting hex digit"]],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  },
+  "why": "Câu lỗi của JavaScript là câu của QuickJS",
+  "postman": {"console":[["log","URIError","URI malformed"]]}
+ },
+ {
+  "name": "đối tượng",
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "const o = { b: 1, a: 2, 1: 'x', [Symbol('s')]: 3, get g() { return 4; } }; console.log(Object.keys(o), Object.entries(o), Object.assign({}, o, null, { c: 1 }), { ...o, a: 9 }, Object.getOwnPropertyNames('ab')); const f = Object.freeze({ a: { b: 1 } }); f.a.b = 2; f.c = 1; console.log(f); console.log(typeof null, typeof undefined, typeof NaN, void 0, null ?? 1, 0 || 2, 0 ?? 2, [] + {}, [] == false, null == undefined, '1' == 1, NaN === NaN, Object.is(-0, 0)); var hoisted = typeof later; var later = 1; console.log(hoisted, delete o.b, 'b' in o, o.hasOwnProperty('a')); label: { break label; } switch (3) { case 1: default: console.log('mặc định'); }"
+        ]
+       }
+      }
+     ],
+     "request": "__BASE__/a"
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A"],
+   "tests": [],
+   "console": [
+    [
+     "log",
+     ["1","b","a","g"],
+     [["1","x"],["b",1],["a",2],["g",4]],
+     {"1":"x","b":1,"a":2,"g":4,"c":1},
+     {"1":"x","b":1,"a":9,"g":4},
+     ["0","1","length"]
+    ],
+    ["log",{"a":{"b":2}}],
+    ["log","object","undefined","number","undefined",1,2,0,"[object Object]",true,true,true,false,false],
+    ["log","undefined",true,false,true],
+    ["log","mặc định"]
+   ],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "toLocaleString kiểu hay dùng để đổi múi giờ",
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "const at = new Date(Date.UTC(2024, 6, 5, 20, 4, 9)); console.log(new Date(at.toLocaleString('en-US', { timeZone: 'Asia/Ho_Chi_Minh' })).getHours()); console.log(at.toLocaleString('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' }));"
+        ]
+       }
+      }
+     ],
+     "request": "__BASE__/a"
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A"],
+   "tests": [],
+   "console": [["log",3],["log","2024-07-06 03:04:09"]],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "hẹn giờ",
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "const order = []; setTimeout(() => order.push('t0'), 0); setTimeout(() => order.push('t10'), 10); setImmediate(() => order.push('im')); Promise.resolve().then(() => order.push('p')); queueMicrotask(() => order.push('mt')); order.push('sync'); setTimeout(() => console.log(order.join(' ')), 40); const h = setTimeout(() => order.push('không'), 5); clearTimeout(h); console.log(typeof h);"
+        ]
+       }
+      }
+     ],
+     "request": "__BASE__/a"
+    }
+   ]
+  },
+  "newman": "Newman 6.2.3 không có queueMicrotask",
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A"],
+   "tests": [],
+   "console": [["log","number"],["log","sync p mt im t0 t10"]],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "đối số thêm của setTimeout",
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [{"listen":"test","script":{"exec":["setTimeout((a, b) => console.log(a, b), 1, 'x', 'y');"]}}],
+     "request": "__BASE__/a"
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A"],
+   "tests": [],
+   "console": [["log","x","y"]],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  },
+  "why": "Postman bỏ mất các đối số này, trình duyệt và Node thì đưa vào hàm",
+  "postman": {"console":[["log","undefined","undefined"]]}
+ },
+ {
+  "name": "lồng hẹn giờ và async",
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "(async () => { for (const n of [1, 2, 3]) { await new Promise((r) => setTimeout(r, 5)); console.log('bước', n); } })(); console.log('ngay'); const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); sleep(30).then(() => pm.test('sau khi ngủ', () => { pm.expect(1).to.equal(1); }));"
+        ]
+       }
+      }
+     ],
+     "request": "__BASE__/a"
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A"],
+   "tests": [{"item":"0 A","name":"sau khi ngủ","status":"passed","error":null}],
+   "console": [["log","ngay"],["log","bước",1],["log","bước",2],["log","bước",3]],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "chặn bằng vòng while",
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": ["const end = Date.now() + 100; while (Date.now() < end); console.log('xong'); pm.test('vẫn chạy', () => {});"]
+       }
+      }
+     ],
+     "request": "__BASE__/a"
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A"],
+   "tests": [{"item":"0 A","name":"vẫn chạy","status":"passed","error":null}],
+   "console": [["log","xong"]],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ }
+]

@@ -4,16 +4,16 @@ use std::mem;
 
 use base64::{Engine, engine::general_purpose::STANDARD};
 use s1post_core::{Body, Connection, Headers, Hop, Part, Response, Timings};
-use s1post_runner::{Delivery, ItemOutcome, RunEnd, Source, hops, reason_phrase};
+use s1post_runner::{Delivery, ItemOutcome, RunEnd, Source, hops, status_text};
 use s1post_script::{LogLevel, Phase, ScriptError, TestStatus};
 use serde_json::{Map, Value, json};
 
 use super::RunRecord;
 use crate::{
+    body::decode,
     clock::{iso, millis},
     ledger::ItemRecord,
     masks::Masks,
-    text::decode,
 };
 
 /// Tổng kết của cả lần chạy.
@@ -21,7 +21,7 @@ pub fn run(run: &RunRecord, masks: &Masks) -> Value {
     let stats = &run.results.stats;
     json!({
         "name": masks.text(&run.collection.name),
-        "environment": run.scopes.environment.name,
+        "environment": run.scopes.environment.name.as_deref().map(|name| masks.text(name)),
         "startedAt": iso(run.started_at),
         "elapsed": millis(run.elapsed),
         "end": match run.end {
@@ -30,6 +30,7 @@ pub fn run(run: &RunRecord, masks: &Masks) -> Value {
             Some(RunEnd::TimedOut) => "timedOut",
             None => "interrupted",
         },
+        "cutOff": run.cut_off().map(|reason| masks.text(&reason)),
         "failures": run.results.failures.len(),
         "requests": stats.requests.total,
         "requestsFailed": stats.requests.failed,
@@ -63,6 +64,14 @@ pub fn item(record: &ItemRecord, masks: &Masks, longest: Option<usize>) -> Value
         view["phase"] = phase(failure.phase).into();
         view
     });
+    let send_failures = report.send_failures.iter().map(|failure| {
+        json!({
+            "request": failure.request,
+            "code": failure.code,
+            "message": failure.reason,
+            "phase": phase(failure.phase),
+        })
+    });
     let console = record
         .console
         .iter()
@@ -84,14 +93,15 @@ pub fn item(record: &ItemRecord, masks: &Masks, longest: Option<usize>) -> Value
         "error": report.error(),
         "tests": tests.collect::<Vec<_>>(),
         "scriptErrors": script_errors.collect::<Vec<_>>(),
+        "sendFailures": send_failures.collect::<Vec<_>>(),
         "warnings": report.warnings,
         "console": console.collect::<Vec<_>>(),
     });
-    view = masks.value(&view);
-    // Các phần dưới đây tự che lấy, vì header đăng nhập phải che theo tên chứ không chỉ theo giá trị.
+    view = masks.value(view);
+    // Các phần dưới đây tự che lấy, vì header và ô của form phải che theo tên của chúng.
     if let ItemOutcome::Preview(request) = &report.outcome {
         view["preview"] = json!({
-            "method": request.method,
+            "method": masks.text(&request.method),
             "url": masks.url(&request.url.to_string()),
             "headers": headers(&request.headers, masks),
             "body": sent_body(&request.body, masks, longest),
@@ -126,7 +136,7 @@ fn hop(hop: &Hop, masks: &Masks, longest: Option<usize>) -> Value {
     let sent = &hop.request;
     json!({
         "request": {
-            "method": sent.method,
+            "method": masks.text(&sent.method),
             "url": masks.url(&sent.url.to_string()),
             "version": sent.version.to_string(),
             "headers": headers(&sent.headers, masks),
@@ -135,18 +145,14 @@ fn hop(hop: &Hop, masks: &Masks, longest: Option<usize>) -> Value {
         },
         "response": hop.response.as_ref().map(|r| response(r, masks, longest)),
         "timings": timings(&hop.timings),
-        "connection": hop.connection.as_ref().map(connection),
+        "connection": hop.connection.as_ref().map(|c| connection(c, masks)),
     })
 }
 
 fn response(response: &Response, masks: &Masks, longest: Option<usize>) -> Value {
-    let reason = match response.reason.as_str() {
-        "" => reason_phrase(response.status),
-        reason => reason,
-    };
     let mut view = json!({
         "status": response.status,
-        "reason": reason,
+        "reason": masks.text(status_text(response)),
         "version": response.version.to_string(),
         "headers": headers(&response.headers, masks),
         "body": content(&response.body, response.headers.get("Content-Type"), masks, longest),
@@ -164,22 +170,21 @@ fn response(response: &Response, masks: &Masks, longest: Option<usize>) -> Value
 pub fn headers(headers: &Headers, masks: &Masks) -> Value {
     headers
         .iter()
-        .map(|header| json!([header.name, masks.header(&header.name, &header.value)]))
+        .map(|header| masks.header(header).to_vec())
         .collect()
 }
 
 /// Chữ thì là `{text}`, dữ liệu nhị phân thì là `{base64}`. Bị cắt thì có thêm `cut` là số byte đã bỏ.
+/// Dữ liệu nhị phân có bí mật thì là `{omitted}`, kèm lý do.
 fn content(body: &[u8], kind: Option<&str>, masks: &Masks, longest: Option<usize>) -> Value {
     let (mut view, cut) = match decode(body, kind) {
         Some(text) => {
             // Che trước khi cắt, nếu không thì nửa đầu của một bí mật nằm ngay chỗ cắt sẽ lộ ra.
             let text = masks.body(&text);
-            let mut end = longest.map_or(text.len(), |longest| longest.min(text.len()));
-            while !text.is_char_boundary(end) {
-                end -= 1;
-            }
+            let end = longest.map_or(text.len(), |longest| text.floor_char_boundary(longest));
             (json!({"text": text[..end]}), text.len() - end)
         }
+        None if !masks.allows(body) => return json!({"omitted": "có bí mật nên không ghi ra"}),
         None => {
             // Bội số của 3 để đoạn base64 bị cắt vẫn giải mã được.
             let end = match longest {
@@ -239,11 +244,11 @@ pub fn timings(timings: &Timings) -> Value {
     Value::Object(view)
 }
 
-fn connection(connection: &Connection) -> Value {
+fn connection(connection: &Connection, masks: &Masks) -> Value {
     json!({
         "remote": connection.remote.map(|address| address.to_string()),
         "reused": connection.reused,
-        "proxy": connection.proxy,
+        "proxy": connection.proxy.as_deref().map(|proxy| masks.text(proxy)),
         "tls": connection.tls,
     })
 }
@@ -259,7 +264,7 @@ fn phase(phase: Phase) -> &'static str {
     }
 }
 
-fn level_name(level: LogLevel) -> &'static str {
+pub fn level_name(level: LogLevel) -> &'static str {
     match level {
         LogLevel::Log => "log",
         LogLevel::Info => "info",
@@ -361,8 +366,9 @@ mod tests {
                 "startedAt": "2025-01-02T03:04:05.000Z",
                 "elapsed": 150.0,
                 "end": "completed",
+                "cutOff": null,
                 "failures": 3,
-                "requests": 3,
+                "requests": 4,
                 "requestsFailed": 1,
                 "requestsSkipped": 1,
                 "tests": 2,

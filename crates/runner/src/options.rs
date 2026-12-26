@@ -24,6 +24,8 @@ pub struct RunnerConfig {
     pub max_body: Option<u64>,
     /// Giới hạn phần header của response.
     pub max_headers: Option<usize>,
+    /// Bộ nhớ cho các script của một lần chạy, tính bằng byte. Script đọc response lớn thì được thêm theo cỡ của nó.
+    pub script_memory: Option<usize>,
 }
 
 impl RunnerConfig {
@@ -38,6 +40,7 @@ impl RunnerConfig {
             aws: None,
             max_body: None,
             max_headers: None,
+            script_memory: None,
         }
     }
 }
@@ -66,6 +69,8 @@ pub struct RunOptions {
     /// Cài đặt gửi cho cả lần chạy. Cài đặt trong collection thắng.
     pub settings: Settings,
     pub stop_on_failure: bool,
+    /// Chỉ dừng khi không gửi được hoặc script lỗi, test hỏng vẫn chạy tiếp.
+    pub stop_on_error: bool,
     /// Không gửi request còn biến chưa khai báo.
     pub require_variables: bool,
     pub retry: Option<Retry>,

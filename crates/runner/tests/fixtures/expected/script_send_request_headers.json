@@ -1,0 +1,229 @@
+[
+ {
+  "name": "header dạng object có giá trị null hay undefined thì không gửi header đó",
+  "environment": [{"key":"base","value":"__BASE__"},{"key":"x","value":"gia-tri"}],
+  "collection": {
+   "item": [
+    {
+     "name": "chinh",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "exec": [
+         "const base = pm.environment.get('base');",
+         "const list = [{ url: base + '/h', header: { 'X-A': '1', 'X-B': undefined, 'X-C': null } }]; const next = () => { if (list.length) pm.sendRequest(list.shift(), next); }; next();"
+        ]
+       }
+      }
+     ],
+     "request": "{{base}}/chinh?t={{token}}"
+    }
+   ]
+  },
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /h HTTP/1.1",
+     "headers": [
+      ["X-A","1"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /chinh?t={{token}} HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 chinh"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [{"key":"base","value":"http://127.0.0.1:4242"},{"key":"x","value":"gia-tri"}],
+   "globals": []
+  }
+ },
+ {
+  "name": "header trùng tên khác chữ hoa thường, giá trị là chữ rỗng và object Header có giá trị null",
+  "environment": [{"key":"base","value":"__BASE__"},{"key":"x","value":"gia-tri"}],
+  "collection": {
+   "item": [
+    {
+     "name": "chinh",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "exec": [
+         "const base = pm.environment.get('base');",
+         "const list = [{ url: base + '/h', header: { 'x-a': '1', 'X-A': '2', 'X-Rong': '' } }, { url: base + '/h', header: [{ key: 'X-Null', value: null }, { key: 'X-Tat', value: '1', disabled: true }] }]; const next = () => { if (list.length) pm.sendRequest(list.shift(), next); }; next();"
+        ]
+       }
+      }
+     ],
+     "request": "{{base}}/chinh?t={{token}}"
+    }
+   ]
+  },
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /h HTTP/1.1",
+     "headers": [
+      ["X-A","2"],
+      ["X-Rong",""],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /h HTTP/1.1",
+     "headers": [
+      ["X-Null","null"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /chinh?t={{token}} HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 chinh"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [{"key":"base","value":"http://127.0.0.1:4242"},{"key":"x","value":"gia-tri"}],
+   "globals": []
+  }
+ },
+ {
+  "name": "gửi lại với header của request vừa gửi: không chép độ dài và host cũ",
+  "environment": [{"key":"base","value":"__BASE__"},{"key":"x","value":"gia-tri"}],
+  "collection": {
+   "item": [
+    {
+     "name": "a",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "const base = pm.environment.get('base');",
+         "pm.sendRequest({ url: base + '/lai', method: 'GET', header: pm.request.headers }, (error, response) => console.log(error, response.code));"
+        ]
+       }
+      }
+     ],
+     "request": {"method":"POST","url":"{{base}}/a","header":[{"key":"X-A","value":"1"}],"body":{"mode":"raw","raw":"nội dung"}}
+    }
+   ]
+  },
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["X-A","1"],
+      ["Content-Type","text/plain"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","10"]
+     ],
+     "body": "nội dung"
+    },
+    {
+     "line": "GET /lai HTTP/1.1",
+     "headers": [
+      ["X-A","1"],
+      ["Content-Type","text/plain"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Host","127.0.0.1:4242"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 a"],
+   "tests": [],
+   "console": [["log",null,200]],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [{"key":"base","value":"http://127.0.0.1:4242"},{"key":"x","value":"gia-tri"}],
+   "globals": []
+  },
+  "why": "Postman bỏ hết header khi header là pm.request.headers; s1post gửi chúng, trừ Content-Length và Host của request cũ",
+  "postman": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["X-A","1"],
+      ["Content-Type","text/plain"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","10"]
+     ],
+     "body": "nội dung"
+    },
+    {
+     "line": "GET /lai HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ]
+  }
+ }
+]

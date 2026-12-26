@@ -236,6 +236,32 @@
    "sent": [],
    "next": null,
    "visualizer": null
+  },
+  "why": "Buffer trong console của Postman thành mảng byte thường, s1post giữ tên Buffer",
+  "postman": {
+   "console": [
+    [
+     "log",
+     "eGluIGNow6Bv",
+     "xin chào",
+     "hi",
+     "ab",
+     2,
+     true
+    ],
+    [
+     "log",
+     {
+      "type": "Uint8Array",
+      "data": [
+       1,
+       2
+      ]
+     },
+     "{\"type\":\"Buffer\",\"data\":[104,105]}",
+     true
+    ]
+   ]
   }
  },
  {

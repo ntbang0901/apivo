@@ -3,19 +3,25 @@ const { withCallback } = require('#host');
 
 const seconds = (date) => Math.floor(date.getTime() / 1000);
 
-function toView(cookie) {
-  const maxAge = Number(cookie.maxAge);
-  let expires = cookie.expires instanceof Date ? seconds(cookie.expires) : undefined;
-  if (cookie.maxAge !== undefined && Number.isFinite(maxAge)) expires = seconds(new Date()) + maxAge;
+// PostmanCookie giữ giá trị đã mã hóa, còn kho phải nhận đúng chữ mà script đưa vào.
+function written(source) {
+  if (typeof source !== 'string') return { name: source.name ?? source.key, value: source.value };
+  const [pair] = source.split(';');
+  const at = pair.indexOf('=');
+  return { name: pair.slice(0, Math.max(at, 0)).trim(), value: pair.slice(at + 1).trim() };
+}
+
+function toView(cookie, { name, value }) {
   return {
-    name: String(cookie.name ?? ''),
-    value: String(cookie.value ?? ''),
-    domain: cookie.domain ?? '',
-    hostOnly: !cookie.domain,
-    path: cookie.path ?? '',
-    expires: expires ?? null,
-    secure: cookie.secure,
-    httpOnly: cookie.httpOnly,
+    name: String(name ?? ''),
+    value: String(value ?? ''),
+    domain: String(cookie.domain ?? ''),
+    hostOnly: cookie.hostOnly === true,
+    path: String(cookie.path ?? ''),
+    expires: cookie.expires instanceof Date ? seconds(cookie.expires) : null,
+    maxAge: PostmanCookie.age(cookie),
+    secure: Boolean(cookie.secure),
+    httpOnly: Boolean(cookie.httpOnly),
     sameSite: cookie.sameSite ?? null,
   };
 }
@@ -33,7 +39,8 @@ class PostmanCookieJar {
         throw new TypeError(`CookieJar.${command}() requires a valid url`);
       }
       const views = await this.#host.call('cookies', { command, url: String(url), ...payload() });
-      return change(views.map(PostmanCookie.fromView));
+      // Cookie lấy từ jar chỉ có hạn khi nó được đặt bằng Expires; Max-Age để nguyên là tuổi.
+      return change(views.map((view) => PostmanCookie.fromView(view.maxAge > 0 ? { ...view, expires: null } : view)));
     };
     return withCallback(run(), callback);
   }
@@ -58,14 +65,17 @@ class PostmanCookieJar {
   set(url, cookie, value, callback) {
     const isPair = typeof cookie === 'string' && value !== undefined && typeof value !== 'function';
     let made;
+    // Kho đổi Max-Age thành hạn; script chỉ thấy hạn do chính nó đặt.
+    const keepExpiry = ([saved]) => (saved ? Object.assign(saved, { expires: made.expires ?? null }) : made);
     const payload = () => {
       if (cookie === undefined || cookie === null || typeof cookie === 'function') {
         throw new TypeError('CookieJar.set() requires a valid set cookie arguments');
       }
-      made = PostmanCookie.isCookie(cookie) ? cookie : new PostmanCookie(isPair ? { name: cookie, value } : cookie);
-      return { cookie: toView(made) };
+      const source = isPair ? { name: cookie, value } : cookie;
+      made = PostmanCookie.isCookie(source) ? source : new PostmanCookie(source);
+      return { cookie: toView(made, written(source)) };
     };
-    return this.#ask('set', url, payload, ([saved]) => saved ?? made, typeof value === 'function' ? value : callback);
+    return this.#ask('set', url, payload, keepExpiry, typeof value === 'function' ? value : callback);
   }
 
   unset(url, name, callback) {

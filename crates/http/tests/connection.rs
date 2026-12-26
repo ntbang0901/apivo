@@ -339,7 +339,7 @@ async fn dropping_the_future_closes_the_connection() {
 }
 
 #[tokio::test]
-async fn timeout_covers_the_whole_send_and_keeps_what_happened() {
+async fn silence_ends_the_send_and_keeps_what_happened() {
     let (silent, _, gone) = silent().await;
     let target = silent.url("/slow");
     let first = always(format!(
@@ -356,9 +356,9 @@ async fn timeout_covers_the_whole_send_and_keeps_what_happened() {
     .await
     .unwrap_err();
     assert!(started.elapsed() >= limit);
-    assert!(matches!(error.error, HttpError::Timeout { limit: l } if l == limit));
+    assert!(matches!(error.error, HttpError::Timeout { limit: l, .. } if l == limit));
     assert_eq!(error.error.code(), "ESOCKETTIMEDOUT");
-    assert_eq!(error.to_string(), "quá 200 mili giây mà chưa xong");
+    assert_eq!(error.to_string(), "server im lặng quá 200 mili giây");
     assert_eq!(error.hops.len(), 2);
     assert_eq!(error.hops[0].response.as_ref().unwrap().status, 302);
     let last = &error.hops[1];
@@ -374,7 +374,7 @@ async fn timeout_covers_the_whole_send_and_keeps_what_happened() {
 }
 
 #[tokio::test]
-async fn timeout_while_the_body_trickles_keeps_the_part_received() {
+async fn silence_in_the_middle_of_a_body_keeps_the_part_received() {
     let server = server(|mut conn| async move {
         conn.request().await;
         conn.send("HTTP/1.1 200 OK\r\nContent-Length: 100\r\n\r\npart")
@@ -388,6 +388,72 @@ async fn timeout_while_the_body_trickles_keeps_the_part_received() {
         .unwrap_err();
     assert!(matches!(error.error, HttpError::Timeout { .. }));
     assert_eq!(error.hops[0].response.as_ref().unwrap().body, "part");
+}
+
+/// Mỗi khoảng lặng đều ngắn hơn giới hạn, còn cả lần gửi thì lâu hơn nhiều.
+#[tokio::test]
+async fn a_slow_but_steady_server_is_not_cut_off() {
+    const PAUSE: Duration = Duration::from_millis(120);
+    let server = server(|mut conn| async move {
+        while let Some(request) = conn.request().await {
+            tokio::time::sleep(PAUSE).await;
+            let hop = match request.line().split(' ').nth(1).unwrap() {
+                "/a" => "/b",
+                "/b" => "/c",
+                _ => {
+                    conn.send("HTTP/1.1 200 OK\r\nContent-Length: 4\r\n\r\n")
+                        .await;
+                    for _ in 0..4 {
+                        tokio::time::sleep(PAUSE).await;
+                        conn.send("x").await;
+                    }
+                    continue;
+                }
+            };
+            conn.send(format!(
+                "HTTP/1.1 302 Found\r\nLocation: {hop}\r\nContent-Length: 0\r\n\r\n"
+            ))
+            .await;
+        }
+    })
+    .await;
+    let options = with(|o| o.timeout = Some(Duration::from_millis(400)));
+    let started = Instant::now();
+    let exchange = send_with(&client(), get(&server.url("/a")), &options)
+        .await
+        .unwrap();
+    assert_eq!(exchange.response().body, "xxxx");
+    assert!(started.elapsed() > Duration::from_millis(600));
+}
+
+#[tokio::test]
+async fn a_long_upload_is_not_silence() {
+    let server = server(|mut conn| async move {
+        conn.head().await;
+        for _ in 0..8 {
+            tokio::time::sleep(Duration::from_millis(80)).await;
+            conn.take(2 << 20).await;
+        }
+        conn.send(OK).await;
+        conn.closed().await;
+    })
+    .await;
+    let options = with(|o| o.timeout = Some(Duration::from_millis(400)));
+    let request = post(&server.url("/"), vec![7; 16 << 20]);
+    let started = Instant::now();
+    send_with(&client(), request, &options).await.unwrap();
+    assert!(started.elapsed() > Duration::from_millis(600));
+}
+
+#[tokio::test]
+async fn timeout_before_anything_was_sent_says_so() {
+    let (mute, _, _) = silent().await;
+    let options = with(|o| o.timeout = Some(Duration::from_millis(150)));
+    // Nối được TCP nhưng server không bắt tay TLS, nên request chưa hề đi.
+    let url = mute.url("/").replace("http:", "https:");
+    let error = fail(&client(), get(&url), &options).await;
+    assert_eq!(error.code(), "ETIMEDOUT");
+    assert_eq!(error.to_string(), "quá 150 mili giây mà chưa kết nối được");
 }
 
 #[tokio::test]

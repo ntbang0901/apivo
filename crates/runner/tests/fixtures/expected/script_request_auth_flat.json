@@ -1,0 +1,85 @@
+[
+ {
+  "name": "authorizeUsing nhận một object có type và thông tin nằm cùng cấp",
+  "collection": {
+   "item": [
+    {
+     "name": "basic",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {"exec":["pm.request.authorizeUsing({ type: 'basic', username: 'u', password: 'p' });"]}
+      }
+     ],
+     "request": {"method":"GET","url":"__BASE__/a"}
+    },
+    {
+     "name": "bearer",
+     "event": [{"listen":"prerequest","script":{"exec":["pm.request.authorizeUsing({ type: 'bearer', token: 't' });"]}}],
+     "request": {"method":"GET","url":"__BASE__/a"}
+    },
+    {
+     "name": "apikey",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {"exec":["pm.request.authorizeUsing({ type: 'apikey', key: 'X-Key', value: 'v', in: 'header' });"]}
+      }
+     ],
+     "request": {"method":"GET","url":"__BASE__/a"}
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Authorization","Basic dTpw"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Authorization","Bearer t"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["X-Key","v"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 basic","0 bearer","0 apikey"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ }
+]

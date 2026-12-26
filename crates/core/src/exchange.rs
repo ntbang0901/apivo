@@ -121,6 +121,8 @@ pub struct Hop {
     pub timings: Timings,
     pub connection: Option<Connection>,
     pub refused_cookies: Vec<RefusedCookie>,
+    /// Điều người dùng nên biết dù lượt này không hỏng, viết thành câu và không chứa bí mật.
+    pub warnings: Vec<String>,
 }
 
 /// Kết quả gửi thành công. Luôn có ít nhất một lượt, và lượt cuối luôn có response.
@@ -209,6 +211,7 @@ mod tests {
             },
             connection: None,
             refused_cookies: vec![],
+            warnings: vec![],
         }
     }
 

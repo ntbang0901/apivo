@@ -99,7 +99,7 @@ fn a_mistake_ends_with_two_before_anything_is_sent() {
         ),
         (
             &["run", "c.json", "--proxy", "ftp://a"],
-            "không hỗ trợ proxy kiểu ftp://",
+            "địa chỉ proxy dùng ftp://",
         ),
     ];
     for (args, reason) in cases {
@@ -773,14 +773,20 @@ fn an_answer_over_the_limit_is_a_failure() {
     let ran = place
         .s1post(&["run", "c.json", "--max-response-size", "2KB"])
         .exits(1);
-    assert!(ran.out.contains("Không gửi được"), "{}", ran.out);
+    assert!(ran.out.contains("Nhận chưa hết câu trả lời"), "{}", ran.out);
     place
         .s1post(&["run", "c.json", "--max-response-size", "3KB"])
         .exits(0);
 }
 
 #[test]
-fn ctrl_c_stops_and_still_saves_what_was_done() {
+fn a_signal_stops_the_run_and_still_saves_what_was_done() {
+    for (signal, code) in [("-INT", 130), ("-TERM", 143)] {
+        stop_with(signal, code);
+    }
+}
+
+fn stop_with(signal: &str, code: i32) {
     let place = Place::new();
     place
         .server
@@ -814,14 +820,14 @@ fn ctrl_c_stops_and_still_saves_what_was_done() {
     let id = child.id().to_string();
     assert!(
         Command::new("/bin/kill")
-            .args(["-INT", &id])
+            .args([signal, &id])
             .status()
             .unwrap()
             .success()
     );
-    let ran = support::Ran::from(child.wait_with_output().unwrap()).exits(130);
+    let ran = support::Ran::from(child.wait_with_output().unwrap()).exits(code);
     assert!(clock.elapsed() < Duration::from_secs(15));
-    assert!(ran.out.contains("bạn đã dừng giữa chừng"), "{}", ran.out);
+    assert!(ran.out.contains("bị dừng giữa chừng"), "{}", ran.out);
     assert_eq!(place.read_json("e.json")["values"][0]["value"], 1);
     assert_eq!(
         place.read_json("r.json")["run"]["executions"]
@@ -830,6 +836,86 @@ fn ctrl_c_stops_and_still_saves_what_was_done() {
             .len(),
         1
     );
+}
+
+#[test]
+fn a_json_report_tells_requests_with_one_id_apart() {
+    let place = Place::new();
+    let twin = |name: &str, path: &str| {
+        let mut item = get(name, path, FAIL);
+        item["id"] = "x".into();
+        item["event"][0]["script"]["name"] = "chung".into();
+        item
+    };
+    place.collection(json!([twin("A", "/a"), twin("B", "/b")]));
+    place
+        .s1post(&["run", "c.json", "--report", "json=r.json"])
+        .exits(1);
+    let run = place.read_json("r.json")["run"].take();
+    for (index, name) in ["A", "B"].into_iter().enumerate() {
+        assert_eq!(run["executions"][index]["item"]["name"], name);
+        assert_eq!(run["failures"][index]["source"]["name"], name);
+    }
+    // Code của script không vào báo cáo, vì có thể chứa khóa viết cứng.
+    let script = &run["executions"][0]["item"]["event"][0]["script"];
+    assert_eq!(script["name"], "chung");
+    assert!(!place.read("r.json").contains("pm.test"));
+}
+
+#[test]
+fn flags_of_newman_trim_what_is_shown() {
+    let place = Place::new();
+    let source = format!("console.log('chữ log'); {PASS} {FAIL}");
+    place.collection(json!([get("A", "/a", &source)]));
+    let shown = |flag: &str| {
+        let ran = place.s1post(&["run", "c.json", flag]).exits(1);
+        assert_eq!(ran.err, "", "{flag}");
+        let marks = [
+            "C · 1",
+            "log chữ log",
+            "✓ được",
+            "✗ sai",
+            "HỎNG",
+            "Chỗ hỏng",
+        ];
+        marks.map(|mark| u8::from(ran.out.contains(mark)))
+    };
+    for (flag, parts) in [
+        ("--verbose", [1, 1, 1, 1, 1, 1]),
+        ("--reporter-cli-silent", [0, 0, 0, 0, 0, 0]),
+        ("--reporter-cli-no-banner", [0, 1, 1, 1, 1, 1]),
+        ("--reporter-cli-no-console", [1, 0, 1, 1, 1, 1]),
+        ("--reporter-cli-no-assertions", [1, 1, 0, 0, 1, 1]),
+        ("--reporter-cli-no-success-assertions", [1, 1, 0, 1, 1, 1]),
+        ("--reporter-cli-no-summary", [1, 1, 1, 1, 0, 1]),
+        ("--reporter-no-failures", [1, 1, 1, 1, 1, 0]),
+    ] {
+        assert_eq!(shown(flag), parts, "{flag}");
+    }
+    let ran = place
+        .s1post(&["run", "c.json", "--reporter-cli-show-timestamps"])
+        .exits(1);
+    let line = ran.out.lines().find(|line| line.contains("GET")).unwrap();
+    assert!(
+        line.starts_with("  [") && line[11..].starts_with("] GET "),
+        "{line}"
+    );
+
+    let args = [
+        "run",
+        "c.json",
+        "-r",
+        "cli,htmlextra",
+        "--reporter-htmlextra-export",
+        "x.html",
+        "--postman-api-key",
+        "khóa-1",
+    ];
+    let ran = place.s1post(&args).exits(1);
+    let ignored =
+        "! bỏ qua báo cáo \"htmlextra\", s1post chỉ có: cli, json, junit, html, har, ndjson";
+    assert!(ran.out.contains(ignored), "{}", ran.out);
+    assert!(!ran.out.contains("khóa-1"));
 }
 
 #[test]

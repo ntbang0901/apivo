@@ -3,17 +3,24 @@
 use std::rc::Rc;
 
 use chrono::{DateTime, Offset};
-use chrono_tz::Tz;
+use chrono_tz::{OffsetName, Tz};
 use rquickjs::{ArrayBuffer, Coerced, Ctx, Exception, Function, Object, function::IntoJsFunc};
+use s1post_core::Variable;
 use serde_json::Value;
 
-use crate::{LogLevel, ScriptError, TestStatus, assets, decode, session::Session, wire};
+use crate::{
+    DynamicVariables, LogLevel, ScriptError, TestResult, TestStatus, assets, decode,
+    session::Session, wire, worker::Shared,
+};
 
-pub(crate) fn object<'js>(ctx: &Ctx<'js>, session: &Rc<Session>) -> rquickjs::Result<Object<'js>> {
+/// Những hàm không phụ thuộc vào script nào đang chạy.
+pub(crate) fn shared<'js>(
+    ctx: &Ctx<'js>,
+    shared: &Rc<Shared>,
+    dynamic: &DynamicVariables,
+) -> rquickjs::Result<Object<'js>> {
     let native = Object::new(ctx.clone())?;
-    install_output(&native, session)?;
-    install_work(&native, session)?;
-    install_bytes(&native, session)?;
+    install_bytes(&native, shared)?;
     set(&native, "load", |ctx: Ctx<'js>, name: String| {
         assets::load(&ctx, &name)?
             .ok_or_else(|| Exception::throw_internal(&ctx, &format!("thiếu file {name}")))
@@ -24,19 +31,49 @@ pub(crate) fn object<'js>(ctx: &Ctx<'js>, session: &Rc<Session>) -> rquickjs::Re
     set(&native, "zoneOffset", |zone: String, time_ms: f64| {
         zone_offset(&zone, time_ms)
     })?;
-    let dynamic = session.dynamic.clone();
+    set(&native, "zoneNames", |zone: String, time_ms: f64| {
+        zone_names(&zone, time_ms)
+    })?;
+    set(&native, "localZone", s1post_dynamic::local_zone)?;
+    let dynamic = dynamic.clone();
     set(&native, "dynamic", move |name: Coerced<String>| {
         dynamic(&name.0)
     })?;
+    let own = Rc::clone(shared);
+    set(&native, "isMemoryFull", move || own.memory.is_exhausted())?;
+    let own = Rc::clone(shared);
+    set(&native, "memoryLimit", move || own.memory.limit_in_mb())?;
+    Ok(native)
+}
+
+/// Những hàm của riêng một script. Script xong rồi thì chúng không làm gì nữa.
+pub(crate) fn script<'js>(ctx: &Ctx<'js>, session: &Rc<Session>) -> rquickjs::Result<Object<'js>> {
+    let native = Object::new(ctx.clone())?;
+    install_output(&native, session)?;
+    install_work(&native, session)?;
     Ok(native)
 }
 
 /// Số giây múi giờ đi trước UTC ở thời điểm đó. `None` khi không có múi giờ này.
 fn zone_offset(zone: &str, time_ms: f64) -> Option<i32> {
+    Some(at(zone, time_ms)?.offset().fix().local_minus_utc())
+}
+
+/// Tên viết tắt như `EST`, hay `+07` khi múi giờ không có tên, rồi tên đầy đủ bằng tiếng Anh.
+fn zone_names(zone: &str, time_ms: f64) -> Option<Vec<String>> {
+    let time = at(zone, time_ms)?;
+    let minutes = time.offset().fix().local_minus_utc() / 60;
+    Some(vec![
+        time.offset().abbreviation().unwrap_or_default().to_owned(),
+        s1post_dynamic::zone_name(zone, minutes),
+    ])
+}
+
+fn at(zone: &str, time_ms: f64) -> Option<DateTime<Tz>> {
     let zone: Tz = zone.parse().ok()?;
     #[allow(clippy::cast_possible_truncation)]
     let time = DateTime::from_timestamp_millis(time_ms as i64)?;
-    Some(time.with_timezone(&zone).offset().fix().local_minus_utc())
+    Some(time.with_timezone(&zone))
 }
 
 fn set<'js, P>(
@@ -50,6 +87,9 @@ fn set<'js, P>(
 fn install_output<'js>(native: &Object<'js>, session: &Rc<Session>) -> rquickjs::Result<()> {
     let own = Rc::clone(session);
     set(native, "console", move |level: String, values: String| {
+        if own.is_closed() {
+            return;
+        }
         let level = match &*level {
             "info" => LogLevel::Info,
             "warn" => LogLevel::Warn,
@@ -61,24 +101,48 @@ fn install_output<'js>(native: &Object<'js>, session: &Rc<Session>) -> rquickjs:
         own.host.console(level, values);
     })?;
     let own = Rc::clone(session);
-    set(native, "clearConsole", move || own.host.console_clear())?;
+    set(native, "clearConsole", move || {
+        if !own.is_closed() {
+            own.host.console_clear();
+        }
+    })?;
+    let own = Rc::clone(session);
+    set(native, "variableSet", move |json: String| {
+        if let Ok([key, value, kind]) = wire::parse::<[String; 3]>(&json) {
+            own.host.variable_set(Variable {
+                kind: Some(kind),
+                ..Variable::new(key, value)
+            });
+        }
+    })?;
     let own = Rc::clone(session);
     set(
         native,
         "test",
-        move |index: u32, name: String, status: String, error: Vec<String>| {
-            let status = match (&*status, <[String; 3]>::try_from(error)) {
-                ("skipped", _) => TestStatus::Skipped,
-                (_, Ok([name, message, stack])) => TestStatus::Failed(ScriptError {
-                    name,
-                    message,
-                    stack: Some(stack),
-                }),
-                _ => TestStatus::Passed,
+        move |place: u32, index: u32, name: String, status: String, error: Vec<String>| {
+            let status = match &*status {
+                "skipped" => TestStatus::Skipped,
+                "passed" => TestStatus::Passed,
+                _ => TestStatus::Failed(failure(error)),
             };
-            own.add_test(index, name, status);
+            let result = TestResult {
+                name,
+                index,
+                status,
+            };
+            own.add_test(place, result);
         },
     )
+}
+
+/// Thiếu phần nào thì cũng vẫn là một test hỏng.
+fn failure(parts: Vec<String>) -> ScriptError {
+    let mut parts = parts.into_iter();
+    ScriptError {
+        name: parts.next().unwrap_or_else(|| "Error".into()),
+        message: parts.next().unwrap_or_default(),
+        stack: parts.next(),
+    }
 }
 
 fn install_work<'js>(native: &Object<'js>, session: &Rc<Session>) -> rquickjs::Result<()> {
@@ -99,8 +163,6 @@ fn install_work<'js>(native: &Object<'js>, session: &Rc<Session>) -> rquickjs::R
         own.timers.borrow_mut().unref(id);
     })?;
     let own = Rc::clone(session);
-    set(native, "isMemoryFull", move || own.memory.is_exhausted())?;
-    let own = Rc::clone(session);
     set(native, "skipRequest", move || own.control.skip())?;
     let own = Rc::clone(session);
     set(
@@ -120,17 +182,19 @@ fn copy(buffer: &ArrayBuffer) -> Vec<u8> {
     bytes.unwrap_or_default().to_vec()
 }
 
-fn install_bytes<'js>(native: &Object<'js>, session: &Rc<Session>) -> rquickjs::Result<()> {
-    let own = Rc::clone(session);
+fn install_bytes<'js>(native: &Object<'js>, shared: &Rc<Shared>) -> rquickjs::Result<()> {
+    let own = Rc::clone(shared);
     set(native, "bodyBytes", move |ctx: Ctx<'js>, id: u32| {
-        ArrayBuffer::new_copy(ctx, own.body(id))
+        ArrayBuffer::new_copy(ctx, own.bodies.borrow().get(id))
     })?;
-    let own = Rc::clone(session);
+    let own = Rc::clone(shared);
     set(native, "bodyText", move |id: u32, charset: String| {
-        decode::text(&own.body(id), &charset)
+        decode::text(&own.bodies.borrow().get(id), &charset)
     })?;
-    let own = Rc::clone(session);
-    set(native, "dropBody", move |id: u32| own.drop_body(id))?;
+    let own = Rc::clone(shared);
+    set(native, "dropBody", move |id: u32| {
+        own.bodies.borrow_mut().drop(id)
+    })?;
     set(
         native,
         "decode",

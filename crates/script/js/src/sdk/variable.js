@@ -7,10 +7,14 @@ const casts = {
   number: Number,
   // Chữ "false" cũng thành true, giống Postman.
   boolean: Boolean,
-  array: fromJson,
-  object: fromJson,
-  json: fromJson,
+  array: (value) => only(Array.isArray, fromJson(value)),
+  object: (value) => only((it) => it !== null && typeof it === 'object' && !Array.isArray(it), fromJson(value)),
 };
+
+// Giá trị không đúng kiểu thì Postman coi như chưa có giá trị.
+function only(fits, value) {
+  return fits(value) ? value : undefined;
+}
 
 function fromJson(value) {
   if (typeof value !== 'string') return value;
@@ -50,7 +54,7 @@ class PostmanVariable extends PostmanProperty {
   get() {
     const value = typeof this.value === 'function' ? this.value() : this.value;
     const cast = Object.hasOwn(casts, this.type) ? casts[this.type] : undefined;
-    return cast && value !== undefined && value !== null ? cast(value) : value;
+    return cast ? cast(value) : value;
   }
 
   set(value) {

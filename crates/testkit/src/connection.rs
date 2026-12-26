@@ -1,6 +1,6 @@
 use std::{
     io::{self, BufRead, BufReader, Read, Write},
-    net::{SocketAddr, TcpStream},
+    net::TcpStream,
     thread,
 };
 
@@ -8,13 +8,13 @@ use serde_json::json;
 
 use crate::{Recorded, Reply, State, lock, reply::reason};
 
-pub(crate) fn serve(stream: &TcpStream, index: usize, address: SocketAddr, state: &State) {
+pub(crate) fn serve(stream: &TcpStream, index: usize, state: &State) {
     let mut reader = BufReader::new(stream);
     while let Ok(Some(request)) = read_request(&mut reader, index) {
         lock(&state.requests).push(request.clone());
         let reply = choose(&request, state);
         thread::sleep(reply.delay);
-        let sent = write_reply(stream, &request, &reply, address);
+        let sent = write_reply(stream, &request, &reply);
         if sent.is_err() || reply.close {
             return;
         }
@@ -26,7 +26,14 @@ fn read_request(reader: &mut impl BufRead, connection: usize) -> io::Result<Opti
         return Ok(None);
     };
     let mut headers = vec![];
-    while let Some(line) = read_line(reader)?.filter(|line| !line.is_empty()) {
+    loop {
+        // Kết nối đóng giữa chừng thì phần đã đọc là rác còn thừa, không phải một request.
+        let Some(line) = read_line(reader)? else {
+            return Ok(None);
+        };
+        if line.is_empty() {
+            break;
+        }
         let (name, value) = line.split_once(':').unwrap_or((&line, ""));
         headers.push((name.to_owned(), value.trim().to_owned()));
     }
@@ -101,16 +108,10 @@ fn choose(request: &Recorded, state: &State) -> Reply {
     }))
 }
 
-fn write_reply(
-    mut stream: &TcpStream,
-    request: &Recorded,
-    reply: &Reply,
-    address: SocketAddr,
-) -> io::Result<()> {
+fn write_reply(mut stream: &TcpStream, request: &Recorded, reply: &Reply) -> io::Result<()> {
     let phrase = reply.reason.as_deref().unwrap_or(reason(reply.status));
     let mut head = format!("HTTP/1.1 {} {phrase}\r\n", reply.status);
     for (name, value) in &reply.headers {
-        let value = value.replace("__BASE__", &format!("http://{address}"));
         head.push_str(&format!("{name}: {value}\r\n"));
     }
     head.push_str(&format!("Content-Length: {}\r\n\r\n", reply.body.len()));

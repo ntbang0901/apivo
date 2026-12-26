@@ -1,5 +1,6 @@
 //! Một lượt request và response trên một stream HTTP/2.
 
+mod reason;
 mod request;
 
 use std::{
@@ -11,21 +12,24 @@ use std::{
 };
 
 use bytes::Bytes;
-use h2::{Reason, SendStream, client};
+use h2::{Reason, RecvStream, SendStream, client};
 use http::HeaderMap;
 use s1post_core::{Headers, HttpVersion, Response};
 use tokio::task::JoinHandle;
 
+use reason::failure;
 pub(crate) use request::{request, size};
 
 use crate::{
     HttpError, Progress, SendOptions,
     body::BodyReader,
-    failure::{Advice, Failure},
+    error::tagged,
+    failure::Failure,
     gate::Gate,
     h1::{end, push, text},
-    net::{BoxIo, read_error},
+    net::BoxIo,
     prepare::{Framing, Outgoing},
+    redirect,
     sink::BodySink,
     trace::Trace,
 };
@@ -64,7 +68,7 @@ impl H2 {
         let (sender, connection) = builder
             .handshake::<_, Bytes>(io)
             .await
-            .map_err(|error| failure(error, host).error)?;
+            .map_err(|error| failure(error, host, false).error)?;
         // Một tác vụ riêng giữ nhịp cho mọi stream. Lỗi của kết nối tới tay từng stream rồi
         // nên ở đây không cần báo lại.
         let driver = tokio::spawn(async move {
@@ -100,7 +104,7 @@ impl H2 {
         host: &str,
         trace: &Trace,
     ) -> Result<(), Failure> {
-        let fail = |error| failure(error, host);
+        let fail = |error| failure(error, host, false);
         let mut sender = self.sender.clone().ready().await.map_err(fail)?;
         trace.with(|c| c.send_from = Some(Instant::now()));
         let has_body = outgoing.framing != Framing::None;
@@ -148,6 +152,7 @@ async fn transmit(
                 let part = piece.split_to(room);
                 trace.with(|c| c.request.body_bytes += part.len() as u64);
                 stream.send_data(part, false).map_err(|_| None)?;
+                trace.touch();
             }
         }
     }
@@ -161,7 +166,7 @@ async fn receive(
     host: &str,
     trace: &Trace,
 ) -> Result<(), Failure> {
-    let fail = |error| failure(error, host);
+    let fail = |error| failure(error, host, false);
     if gate.is_closed() {
         while let Some(interim) = poll_fn(|cx| response.poll_informational(cx)).await {
             if interim.map_err(fail)?.status() == 100 {
@@ -171,6 +176,7 @@ async fn receive(
     }
     let (head, mut body) = response.await.map_err(fail)?.into_parts();
     gate.refuse();
+    trace.touch();
     trace.with(|c| {
         c.heard = true;
         c.first_byte = Some(Instant::now());
@@ -188,24 +194,43 @@ async fn receive(
         let headers = headers.clone();
         observer.on_progress(Progress::Started { status, headers });
     }
-    let sink = BodySink::new(&headers, options.max_body, options.observer.clone());
-    trace.with(|c| {
-        c.sink = Some(sink);
-        c.response = Some(Response {
-            status,
-            reason: String::new(),
-            version: HttpVersion::Http2,
-            headers,
-            trailers: Headers::new(),
-            body: Bytes::new(),
-            header_bytes: header_bytes as u64,
-            body_bytes: 0,
-            decode_error: None,
-        });
-    });
+    let skim = redirect::skim(status, &headers, options);
+    let limit = redirect::body_limit(skim.as_ref(), options);
+    let sink = BodySink::new(&headers, limit, options.observer.clone());
+    let response = Response {
+        status,
+        reason: String::new(),
+        version: HttpVersion::Http2,
+        headers,
+        trailers: Headers::new(),
+        body: Bytes::new(),
+        header_bytes: header_bytes as u64,
+        body_bytes: 0,
+        decode_error: None,
+    };
+    trace.answer(response, sink);
 
+    let reading = read_body(&mut body, host, trace);
+    match skim {
+        None => reading.await,
+        // Bỏ dở thì chỉ stream này bị hủy, kết nối vẫn dùng tiếp được.
+        Some(skim) => {
+            skim.whole(reading).await;
+            Ok(())
+        }
+    }
+}
+
+async fn read_body(body: &mut RecvStream, host: &str, trace: &Trace) -> Result<(), Failure> {
+    let fail = |error: h2::Error| {
+        let wrong_length = (!error.is_remote() && error.reason() == Some(Reason::PROTOCOL_ERROR))
+            .then(|| wrong_length(trace))
+            .flatten();
+        wrong_length.unwrap_or_else(|| failure(error, host, true))
+    };
     while let Some(data) = body.data().await {
         let data = data.map_err(fail)?;
+        trace.touch();
         push(trace, &data).map_err(Failure::give_up)?;
         let _ = body.flow_control().release_capacity(data.len());
     }
@@ -219,38 +244,25 @@ async fn receive(
     end(trace).map_err(Failure::give_up)
 }
 
+/// Thư viện h2 chỉ báo "sai giao thức" khi body không dài đúng như `Content-Length`.
+fn wrong_length(trace: &Trace) -> Option<Failure> {
+    let (declared, received) = trace.with(|c| {
+        let headers = &c.response.as_ref()?.headers;
+        let declared: u64 = headers.get("Content-Length")?.parse().ok()?;
+        Some((declared, c.sink.as_ref()?.received()))
+    })?;
+    (declared != received).then(|| {
+        // Không nêu độ dài thật: thư viện giữ lại đoạn làm lệch nên số đã nhận chưa phải là đủ.
+        let reason = format!("body không dài đúng {declared} byte như Content-Length đã ghi");
+        Failure::give_up(HttpError::Protocol(tagged(
+            &reason,
+            "ERR_HTTP2_STREAM_ERROR",
+        )))
+    })
+}
+
 fn collect(map: &HeaderMap) -> Headers {
     map.iter()
         .map(|(name, value)| (name.as_str(), text(value.as_bytes())))
         .collect()
-}
-
-fn failure(error: h2::Error, host: &str) -> Failure {
-    let advice = match error.reason() {
-        Some(Reason::HTTP_1_1_REQUIRED) if error.is_remote() => Advice::UseHttp1,
-        Some(Reason::REFUSED_STREAM) if error.is_remote() => Advice::NotProcessed,
-        Some(Reason::NO_ERROR) if error.is_go_away() => Advice::NotProcessed,
-        // GOAWAY chỉ làm hỏng những stream mà server ghi là chưa xử lý.
-        _ if error.is_go_away() && error.is_remote() => Advice::Stale,
-        _ if error.is_go_away() || error.is_io() => Advice::Unknown,
-        _ => Advice::GiveUp,
-    };
-    let error = match error.reason() {
-        Some(reason) if error.is_remote() => {
-            let what = if error.is_go_away() {
-                "đóng kết nối"
-            } else {
-                "hủy stream"
-            };
-            HttpError::Protocol(format!("server {what} HTTP/2: {reason}"))
-        }
-        Some(reason) => HttpError::Protocol(format!(
-            "dữ liệu không đúng chuẩn HTTP/2, có thể server chỉ nói HTTP/1.1: {reason}"
-        )),
-        None if error.is_io() => error
-            .into_io()
-            .map_or(HttpError::Closed, |io| read_error(io, host)),
-        None => HttpError::Protocol(format!("lỗi HTTP/2: {error}")),
-    };
-    Failure { error, advice }
 }

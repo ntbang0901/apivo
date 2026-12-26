@@ -57,6 +57,7 @@ export const blankPart = (part: Partial<PartDoc> = {}): PartDoc => ({
   type: 'text',
   value: '',
   files: [],
+  content: '',
   contentType: '',
   fileName: '',
   description: '',

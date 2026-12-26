@@ -1,0 +1,1071 @@
+[
+ {
+  "name": "header gõ tay, cùng host thì giữ hết",
+  "replies": {
+   "/cung": {"status":302,"headers":[["Location","/dich"]]},
+   "/cung307": {"status":307,"headers":[["Location","/dich"]]},
+   "/dich": {"body":"đến nơi"}
+  },
+  "collection": {
+   "event": [
+    {
+     "listen": "prerequest",
+     "script": {
+      "exec": [
+       "pm.variables.set('local', '__BASE__'.replace('127.0.0.1', 'localhost'));",
+       "pm.variables.set('login', '__BASE__'.replace('//', '//u:p%40@'));"
+      ]
+     }
+    }
+   ],
+   "item": [
+    {
+     "name": "/cung cùng host",
+     "request": {
+      "method": "GET",
+      "url": "__BASE__/cung",
+      "header": [
+       {"key":"X-Toi","value":"1"},
+       {"key":"Accept","value":"application/json"},
+       {"key":"Authorization","value":"tay"},
+       {"key":"Cookie","value":"go=tay"},
+       {"key":"If-None-Match","value":"\"1\""},
+       {"key":"Origin","value":"http://goc"}
+      ]
+     }
+    },
+    {
+     "name": "/cung307 cùng host",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/cung307",
+      "header": [
+       {"key":"X-Toi","value":"1"},
+       {"key":"Accept","value":"application/json"},
+       {"key":"Authorization","value":"tay"},
+       {"key":"Cookie","value":"go=tay"},
+       {"key":"If-None-Match","value":"\"1\""},
+       {"key":"Origin","value":"http://goc"}
+      ],
+      "body": {"mode":"raw","raw":"xin chào"}
+     }
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /cung HTTP/1.1",
+     "headers": [
+      ["X-Toi","1"],
+      ["Accept","application/json"],
+      ["Authorization","tay"],
+      ["Cookie","go=tay"],
+      ["If-None-Match","\"1\""],
+      ["Origin","http://goc"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /dich HTTP/1.1",
+     "headers": [
+      ["X-Toi","1"],
+      ["Accept","application/json"],
+      ["Authorization","tay"],
+      ["Cookie","go=tay"],
+      ["If-None-Match","\"1\""],
+      ["Origin","http://goc"],
+      ["Cache-Control","no-cache"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Referer","http://127.0.0.1:4242/cung"],
+      ["Host","127.0.0.1:4242"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "POST /cung307 HTTP/1.1",
+     "headers": [
+      ["X-Toi","1"],
+      ["Accept","application/json"],
+      ["Authorization","tay"],
+      ["Cookie","go=tay"],
+      ["If-None-Match","\"1\""],
+      ["Origin","http://goc"],
+      ["Content-Type","text/plain"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","9"]
+     ],
+     "body": "xin chào"
+    },
+    {
+     "line": "POST /dich HTTP/1.1",
+     "headers": [
+      ["X-Toi","1"],
+      ["Accept","application/json"],
+      ["Authorization","tay"],
+      ["Cookie","go=tay"],
+      ["If-None-Match","\"1\""],
+      ["Origin","http://goc"],
+      ["Content-Type","text/plain"],
+      ["Cache-Control","no-cache"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","9"],
+      ["Referer","http://127.0.0.1:4242/cung307"],
+      ["Host","127.0.0.1:4242"]
+     ],
+     "body": "xin chào"
+    }
+   ],
+   "items": ["0 /cung cùng host","0 /cung307 cùng host"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "header gõ tay, khác host thì bỏ Authorization và Cookie",
+  "newman": "Newman 6.2.3 vẫn gửi Cookie gõ tay sang host khác",
+  "replies": {
+   "/khac": {"status":302,"headers":[["Location","__BASE__/dich"]]},
+   "/khac307": {"status":307,"headers":[["Location","__BASE__/dich"]]},
+   "/dich": {"body":"đến nơi"}
+  },
+  "collection": {
+   "event": [
+    {
+     "listen": "prerequest",
+     "script": {
+      "exec": [
+       "pm.variables.set('local', '__BASE__'.replace('127.0.0.1', 'localhost'));",
+       "pm.variables.set('login', '__BASE__'.replace('//', '//u:p%40@'));"
+      ]
+     }
+    }
+   ],
+   "item": [
+    {
+     "name": "/khac khác host",
+     "request": {
+      "method": "GET",
+      "url": "{{local}}/khac",
+      "header": [
+       {"key":"X-Toi","value":"1"},
+       {"key":"Accept","value":"application/json"},
+       {"key":"Authorization","value":"tay"},
+       {"key":"Cookie","value":"go=tay"},
+       {"key":"If-None-Match","value":"\"1\""},
+       {"key":"Origin","value":"http://goc"}
+      ]
+     }
+    },
+    {
+     "name": "/khac307 khác host",
+     "request": {
+      "method": "POST",
+      "url": "{{local}}/khac307",
+      "header": [
+       {"key":"X-Toi","value":"1"},
+       {"key":"Accept","value":"application/json"},
+       {"key":"Authorization","value":"tay"},
+       {"key":"Cookie","value":"go=tay"},
+       {"key":"If-None-Match","value":"\"1\""},
+       {"key":"Origin","value":"http://goc"}
+      ],
+      "body": {"mode":"raw","raw":"xin chào"}
+     }
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /khac HTTP/1.1",
+     "headers": [
+      ["X-Toi","1"],
+      ["Accept","application/json"],
+      ["Authorization","tay"],
+      ["Cookie","go=tay"],
+      ["If-None-Match","\"1\""],
+      ["Origin","http://goc"],
+      ["Cache-Control","no-cache"],
+      ["Host","localhost:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /dich HTTP/1.1",
+     "headers": [
+      ["X-Toi","1"],
+      ["Accept","application/json"],
+      ["If-None-Match","\"1\""],
+      ["Origin","http://goc"],
+      ["Cache-Control","no-cache"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Referer","http://localhost:4242/khac"],
+      ["Host","127.0.0.1:4242"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "POST /khac307 HTTP/1.1",
+     "headers": [
+      ["X-Toi","1"],
+      ["Accept","application/json"],
+      ["Authorization","tay"],
+      ["Cookie","go=tay"],
+      ["If-None-Match","\"1\""],
+      ["Origin","http://goc"],
+      ["Content-Type","text/plain"],
+      ["Cache-Control","no-cache"],
+      ["Host","localhost:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","9"]
+     ],
+     "body": "xin chào"
+    },
+    {
+     "line": "POST /dich HTTP/1.1",
+     "headers": [
+      ["X-Toi","1"],
+      ["Accept","application/json"],
+      ["If-None-Match","\"1\""],
+      ["Origin","http://goc"],
+      ["Content-Type","text/plain"],
+      ["Cache-Control","no-cache"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","9"],
+      ["Referer","http://localhost:4242/khac307"],
+      ["Host","127.0.0.1:4242"]
+     ],
+     "body": "xin chào"
+    }
+   ],
+   "items": ["0 /khac khác host","0 /khac307 khác host"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "followAuthorizationHeader giữ Authorization khi sang host khác",
+  "replies": {"/khac":{"status":302,"headers":[["Location","__BASE__/dich"]]},"/dich":{"body":"đến nơi"}},
+  "collection": {
+   "event": [
+    {
+     "listen": "prerequest",
+     "script": {
+      "exec": [
+       "pm.variables.set('local', '__BASE__'.replace('127.0.0.1', 'localhost'));",
+       "pm.variables.set('login', '__BASE__'.replace('//', '//u:p%40@'));"
+      ]
+     }
+    }
+   ],
+   "protocolProfileBehavior": {"followAuthorizationHeader":true},
+   "item": [
+    {
+     "name": "/khac khác host",
+     "request": {"method":"GET","url":"{{local}}/khac","header":[{"key":"Authorization","value":"tay"}]}
+    },
+    {
+     "name": "/khac khác host",
+     "request": {
+      "method": "GET",
+      "url": "{{local}}/khac",
+      "auth": {"type":"basic","basic":[{"key":"username","value":"u"},{"key":"password","value":"p"}]}
+     }
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /khac HTTP/1.1",
+     "headers": [
+      ["Authorization","tay"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","localhost:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /dich HTTP/1.1",
+     "headers": [
+      ["Authorization","tay"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Referer","http://localhost:4242/khac"],
+      ["Host","127.0.0.1:4242"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /khac HTTP/1.1",
+     "headers": [
+      ["Authorization","Basic dTpw"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","localhost:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /dich HTTP/1.1",
+     "headers": [
+      ["Authorization","Basic dTpw"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Referer","http://localhost:4242/khac"],
+      ["Host","127.0.0.1:4242"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 /khac khác host","0 /khac khác host"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "auth basic và bearer",
+  "replies": {
+   "/cung": {"status":302,"headers":[["Location","/dich"]]},
+   "/khac": {"status":302,"headers":[["Location","__BASE__/dich"]]},
+   "/dich": {"body":"đến nơi"}
+  },
+  "collection": {
+   "event": [
+    {
+     "listen": "prerequest",
+     "script": {
+      "exec": [
+       "pm.variables.set('local', '__BASE__'.replace('127.0.0.1', 'localhost'));",
+       "pm.variables.set('login', '__BASE__'.replace('//', '//u:p%40@'));"
+      ]
+     }
+    }
+   ],
+   "auth": {"type":"basic","basic":[{"key":"username","value":"u"},{"key":"password","value":"p"}]},
+   "item": [
+    {"name":"/cung cùng host","request":{"method":"GET","url":"__BASE__/cung"}},
+    {"name":"/khac khác host","request":{"method":"GET","url":"{{local}}/khac"}},
+    {
+     "name": "/khac khác host",
+     "request": {"method":"GET","url":"{{local}}/khac","auth":{"type":"bearer","bearer":[{"key":"token","value":"tk"}]}}
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /cung HTTP/1.1",
+     "headers": [
+      ["Authorization","Basic dTpw"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /dich HTTP/1.1",
+     "headers": [
+      ["Authorization","Basic dTpw"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Referer","http://127.0.0.1:4242/cung"],
+      ["Host","127.0.0.1:4242"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /khac HTTP/1.1",
+     "headers": [
+      ["Authorization","Basic dTpw"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","localhost:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /dich HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Referer","http://localhost:4242/khac"],
+      ["Host","127.0.0.1:4242"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /khac HTTP/1.1",
+     "headers": [
+      ["Authorization","Bearer tk"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","localhost:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /dich HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Referer","http://localhost:4242/khac"],
+      ["Host","127.0.0.1:4242"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 /cung cùng host","0 /khac khác host","0 /khac khác host"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "auth apikey: header vẫn sang host khác, query thì không lặp lại",
+  "replies": {
+   "/cung": {"status":302,"headers":[["Location","/dich"]]},
+   "/khac": {"status":302,"headers":[["Location","__BASE__/dich"]]},
+   "/dich": {"body":"đến nơi"}
+  },
+  "collection": {
+   "event": [
+    {
+     "listen": "prerequest",
+     "script": {
+      "exec": [
+       "pm.variables.set('local', '__BASE__'.replace('127.0.0.1', 'localhost'));",
+       "pm.variables.set('login', '__BASE__'.replace('//', '//u:p%40@'));"
+      ]
+     }
+    }
+   ],
+   "item": [
+    {
+     "name": "/khac khác host",
+     "request": {
+      "method": "GET",
+      "url": "{{local}}/khac",
+      "auth": {"type":"apikey","apikey":[{"key":"key","value":"X-Key"},{"key":"value","value":"k"}]}
+     }
+    },
+    {
+     "name": "/cung cùng host",
+     "request": {
+      "method": "GET",
+      "url": "__BASE__/cung?a=1",
+      "auth": {"type":"apikey","apikey":[{"key":"key","value":"k"},{"key":"value","value":"v"},{"key":"in","value":"query"}]}
+     }
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /khac HTTP/1.1",
+     "headers": [
+      ["X-Key","k"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","localhost:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /dich HTTP/1.1",
+     "headers": [
+      ["X-Key","k"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Referer","http://localhost:4242/khac"],
+      ["Host","127.0.0.1:4242"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /cung?a=1&k=v HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /dich HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Referer","http://127.0.0.1:4242/cung?a=1&k=v"],
+      ["Host","127.0.0.1:4242"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 /khac khác host","0 /cung cùng host"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "digest: sang host khác rồi mới bị hỏi thì vẫn trả lời, đã ký rồi mới sang thì không gửi theo",
+  "replies": {
+   "/a": {"status":302,"headers":[["Location","__BASE__/hoi"]]},
+   "/hoi": [{"status":401,"headers":[["WWW-Authenticate","Digest realm=\"r\", nonce=\"n1\""]]},{"body":"đến nơi"}],
+   "/b": [
+    {"status":401,"headers":[["WWW-Authenticate","Digest realm=\"r\", nonce=\"n1\""]]},
+    {"status":302,"headers":[["Location","__BASE__/dich"]]}
+   ],
+   "/dich": {"body":"đến nơi"}
+  },
+  "collection": {
+   "event": [
+    {
+     "listen": "prerequest",
+     "script": {
+      "exec": [
+       "pm.variables.set('local', '__BASE__'.replace('127.0.0.1', 'localhost'));",
+       "pm.variables.set('login', '__BASE__'.replace('//', '//u:p%40@'));"
+      ]
+     }
+    }
+   ],
+   "item": [
+    {
+     "name": "/a khác host",
+     "request": {
+      "method": "GET",
+      "url": "{{local}}/a",
+      "auth": {"type":"digest","digest":[{"key":"username","value":"u"},{"key":"password","value":"p"}]}
+     }
+    },
+    {
+     "name": "/b khác host",
+     "request": {
+      "method": "GET",
+      "url": "{{local}}/b",
+      "auth": {"type":"digest","digest":[{"key":"username","value":"u"},{"key":"password","value":"p"}]}
+     }
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","localhost:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /hoi HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Referer","http://localhost:4242/a"],
+      ["Host","127.0.0.1:4242"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","localhost:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      [
+       "Authorization",
+       "Digest username=\"u\", realm=\"r\", nonce=\"n1\", uri=\"/a\", algorithm=\"MD5\", response=\"fc75c2c23bd81c0757cb57651b2e61ad\""
+      ]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /hoi HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Referer","http://localhost:4242/a"],
+      ["Host","127.0.0.1:4242"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /b HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","localhost:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /b HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","localhost:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      [
+       "Authorization",
+       "Digest username=\"u\", realm=\"r\", nonce=\"n1\", uri=\"/b\", algorithm=\"MD5\", response=\"8c98f0385854f23a1585cd1ce50da8d4\""
+      ]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /dich HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Referer","http://localhost:4242/b"],
+      ["Host","127.0.0.1:4242"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 /a khác host","0 /b khác host"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "sang host khác rồi quay lại thì Authorization đã mất hẳn",
+  "replies": {
+   "/khac": {"status":302,"headers":[["Location","__BASE__/ve"]]},
+   "/ve": {"status":302,"headers":[["Location","/dich"]]},
+   "/dich": {"body":"đến nơi"}
+  },
+  "collection": {
+   "event": [
+    {
+     "listen": "prerequest",
+     "script": {
+      "exec": [
+       "pm.variables.set('local', '__BASE__'.replace('127.0.0.1', 'localhost'));",
+       "pm.variables.set('login', '__BASE__'.replace('//', '//u:p%40@'));"
+      ]
+     }
+    }
+   ],
+   "item": [
+    {
+     "name": "/khac khác host",
+     "request": {
+      "method": "GET",
+      "url": "{{local}}/khac",
+      "header": [{"key":"Authorization","value":"tay"},{"key":"X-Toi","value":"1"}]
+     }
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /khac HTTP/1.1",
+     "headers": [
+      ["Authorization","tay"],
+      ["X-Toi","1"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","localhost:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /ve HTTP/1.1",
+     "headers": [
+      ["X-Toi","1"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Referer","http://localhost:4242/khac"],
+      ["Host","127.0.0.1:4242"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /dich HTTP/1.1",
+     "headers": [
+      ["X-Toi","1"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Referer","http://127.0.0.1:4242/ve"],
+      ["Host","127.0.0.1:4242"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 /khac khác host"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "Host gõ tay",
+  "replies": {
+   "/cung": {"status":302,"headers":[["Location","/dich"]]},
+   "/khac": {"status":302,"headers":[["Location","__BASE__/dich"]]},
+   "/dich": {"body":"đến nơi"}
+  },
+  "collection": {
+   "event": [
+    {
+     "listen": "prerequest",
+     "script": {
+      "exec": [
+       "pm.variables.set('local', '__BASE__'.replace('127.0.0.1', 'localhost'));",
+       "pm.variables.set('login', '__BASE__'.replace('//', '//u:p%40@'));"
+      ]
+     }
+    }
+   ],
+   "item": [
+    {
+     "name": "/cung cùng host",
+     "request": {"method":"GET","url":"__BASE__/cung","header":[{"key":"Host","value":"gia.vn"},{"key":"X-Toi","value":"1"}]}
+    },
+    {
+     "name": "/khac khác host",
+     "request": {"method":"GET","url":"{{local}}/khac","header":[{"key":"Host","value":"gia.vn"}]}
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /cung HTTP/1.1",
+     "headers": [
+      ["Host","gia.vn"],
+      ["X-Toi","1"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /dich HTTP/1.1",
+     "headers": [
+      ["X-Toi","1"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Referer","http://127.0.0.1:4242/cung"],
+      ["Host","127.0.0.1:4242"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /khac HTTP/1.1",
+     "headers": [
+      ["Host","gia.vn"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /dich HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Referer","http://localhost:4242/khac"],
+      ["Host","127.0.0.1:4242"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 /cung cùng host","0 /khac khác host"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "tên và mật khẩu trong URL thành Authorization, đi theo như auth basic",
+  "replies": {
+   "/cung": {"status":302,"headers":[["Location","/dich"]]},
+   "/khac": {"status":302,"headers":[["Location","__BASE__/dich"]]},
+   "/dich": {"body":"đến nơi"}
+  },
+  "collection": {
+   "event": [
+    {
+     "listen": "prerequest",
+     "script": {
+      "exec": [
+       "pm.variables.set('local', '__BASE__'.replace('127.0.0.1', 'localhost'));",
+       "pm.variables.set('login', '__BASE__'.replace('//', '//u:p%40@'));"
+      ]
+     }
+    }
+   ],
+   "item": [
+    {"name":"/cung cùng host","request":{"method":"GET","url":"{{login}}/cung"}},
+    {
+     "name": "khác host",
+     "request": {"method":"GET","url":"{{login}}/khac"},
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {"exec":["pm.variables.set('login', pm.variables.get('login').replace('127.0.0.1', 'localhost'));"]}
+      }
+     ]
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /cung HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Authorization","Basic dTpwQA=="]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /dich HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Authorization","Basic dTpwQA=="],
+      ["Referer","http://127.0.0.1:4242/cung"],
+      ["Host","127.0.0.1:4242"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /khac HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","localhost:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Authorization","Basic dTpwQA=="]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /dich HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Referer","http://localhost:4242/khac"],
+      ["Host","127.0.0.1:4242"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 /cung cùng host","0 khác host"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  },
+  "why": "RFC 9110 mục 10.1.3 cấm Referer mang tên và mật khẩu. Postman gửi cả hai",
+  "postman": {
+   "requests": [
+    {
+     "line": "GET /cung HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Authorization","Basic dTpwQA=="]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /dich HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Authorization","Basic dTpwQA=="],
+      ["Referer","http://u:p%40@127.0.0.1:4242/cung"],
+      ["Host","127.0.0.1:4242"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /khac HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","localhost:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Authorization","Basic dTpwQA=="]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /dich HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Referer","http://u:p%40@localhost:4242/khac"],
+      ["Host","127.0.0.1:4242"]
+     ],
+     "body": ""
+    }
+   ]
+  }
+ }
+]

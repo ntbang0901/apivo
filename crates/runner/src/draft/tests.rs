@@ -139,6 +139,17 @@ fn a_wrong_typed_content_type_is_replaced_in_place() {
 }
 
 #[test]
+fn a_typed_content_type_stays_when_the_automatic_one_is_off() {
+    let typed = vec![header("Content-Type", "x/y")];
+    let sent = finished(
+        &request("POST", typed, body(BodyMode::UrlEncoded)),
+        json!({"disabledSystemHeaders": {"content-type": true}}),
+        &identity(),
+    );
+    assert_eq!(sent.headers.get("Content-Type"), Some("x/y"));
+}
+
+#[test]
 fn get_loses_its_body_unless_asked_to_keep_it() {
     for method in ["GET", "get", "HEAD", "COPY", "PURGE", "UNLOCK", ""] {
         let def = request(method, vec![], body(BodyMode::Raw));

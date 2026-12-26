@@ -1,17 +1,19 @@
 //! Phần chung của `run` và `send`: đọc biến và cookie rồi dựng engine.
 
-use std::{collections::HashMap, env, sync::Arc};
+use std::{collections::HashMap, env, path::PathBuf, sync::Arc};
 
 use anyhow::{Context, Result, bail};
 use s1post_cookies::Jar;
 use s1post_core::{Scope, Variable};
-use s1post_runner::{AwsSource, Event, FileAccess, Listener, Redactor, Runner, RunnerConfig};
+use s1post_runner::{
+    AwsSource, Event, FileAccess, Listener, Redactor, Reveal, Runner, RunnerConfig,
+};
 
 use crate::{
     args::{NetworkArgs, VariableArgs},
     load::{self, Loader},
     masks::Masks,
-    network,
+    network, output,
 };
 
 pub struct Setup {
@@ -24,12 +26,12 @@ pub struct Setup {
 }
 
 impl Setup {
-    /// `any_file` cho request đọc mọi file, dành cho lúc chính người dùng gõ ra tên file.
+    /// `typed_files` là các file người dùng tự gõ tên, được đọc dù nằm ngoài thư mục làm việc.
     pub async fn new(
         variables: &VariableArgs,
         network: &NetworkArgs,
         show_secrets: bool,
-        any_file: bool,
+        typed_files: Vec<PathBuf>,
     ) -> Result<Self> {
         let client = network::client(network)?;
         let loader = Loader::new(client.clone(), !network.insecure);
@@ -60,7 +62,7 @@ impl Setup {
         }
 
         let jar = Arc::new(jar(network)?);
-        let mut config = RunnerConfig::new(files(network, any_file)?);
+        let mut config = RunnerConfig::new(files(network, typed_files)?);
         config.client = client;
         config.jar = jar.clone();
         config.request_id_header = network.request_id_header.clone();
@@ -88,6 +90,10 @@ pub struct Everyone(pub Vec<Arc<dyn Listener>>);
 impl Listener for Everyone {
     fn on(&self, event: &Event) {
         self.0.iter().for_each(|listener| listener.on(event));
+    }
+
+    fn reveal(&self, found: Reveal<'_>) {
+        self.0.iter().for_each(|listener| listener.reveal(found));
     }
 }
 
@@ -120,7 +126,8 @@ fn jar(network: &NetworkArgs) -> Result<Jar> {
         return Ok(Jar::default());
     };
     // Dùng một file cho cả đọc và ghi thì lần chạy đầu tiên chưa có file đó.
-    let first_time = !path.exists() && network.export_cookie_jar.as_ref() == Some(path);
+    let same = |other: &PathBuf| output::real(other) == output::real(path);
+    let first_time = !path.exists() && network.export_cookie_jar.as_ref().is_some_and(same);
     if first_time {
         Ok(Jar::default())
     } else {
@@ -128,14 +135,15 @@ fn jar(network: &NetworkArgs) -> Result<Jar> {
     }
 }
 
-fn files(network: &NetworkArgs, any_file: bool) -> Result<FileAccess> {
+fn files(network: &NetworkArgs, typed_files: Vec<PathBuf>) -> Result<FileAccess> {
     let root = match &network.working_dir {
         Some(dir) if dir.is_dir() => dir.clone(),
         Some(dir) => bail!("không có thư mục {}", dir.display()),
         None => env::current_dir().context("không mở được thư mục hiện tại")?,
     };
     let mut files = FileAccess::new(root);
-    files.allow_outside = any_file || network.allow_outside_files;
+    files.allow_outside = network.allow_outside_files;
+    files.also = typed_files;
     Ok(files)
 }
 

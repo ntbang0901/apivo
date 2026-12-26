@@ -69,3 +69,32 @@ fn head_gets_the_length_without_the_body() {
     let answer = talk(&server, "HEAD /a HTTP/1.1\r\n\r\n");
     assert!(answer.ends_with("Content-Length: 5\r\n\r\n"), "{answer}");
 }
+
+#[test]
+fn base_in_a_reply_is_the_address_of_this_server() {
+    let server = Server::with_replies(&json!({
+        "/a": {"status": 302, "headers": [["Location", "__BASE__/b"]], "body": {"next": "__BASE__/c"}},
+    }));
+    let answer = talk(&server, "GET /a HTTP/1.1\r\n\r\n");
+    let location = format!("Location: {}\r\n", server.url("/b"));
+    assert!(answer.contains(&location), "{answer}");
+    let body = format!(r#"{{"next":"{}"}}"#, server.url("/c"));
+    assert!(answer.ends_with(&body), "{answer}");
+}
+
+#[test]
+fn bytes_left_after_the_last_request_are_not_a_request() {
+    let server = Server::start();
+    talk(&server, "POST /a HTTP/1.1\r\n\r\nx=1");
+    assert_eq!(server.trail(), "/a");
+}
+
+#[test]
+fn a_content_length_that_is_not_a_number_means_no_body() {
+    let server = Server::start();
+    talk(
+        &server,
+        "POST /a HTTP/1.1\r\nContent-Length: abc\r\n\r\nGET /b HTTP/1.1\r\n\r\n",
+    );
+    assert_eq!(server.trail(), "/a /b");
+}

@@ -6,6 +6,7 @@ import { VariableField } from '@/editor/VariableField';
 import type { PartDoc, VisibleVariable } from '@/engine/api';
 import { headerValues } from '@/features/parts/headerNames';
 import { t } from '@/i18n';
+import { formatBytes } from '@/i18n/units';
 import { blankPart } from '@/state/blank';
 import { IconButton } from '@/ui/Button';
 import { Select } from '@/ui/Select';
@@ -123,31 +124,57 @@ function Rows({ parts, onChange, variables }: Props) {
 function Files({ part, onChange }: { part: PartDoc; onChange: (some: Partial<PartDoc>) => void }) {
   const pick = usePickFiles();
   const { files } = part;
+  const content = files.length ? '' : part.content;
   return (
     <div className={styles.files}>
       {files.map((file) => (
-        <span key={file} className={styles.file} title={file}>
-          <FileIcon size={12} aria-hidden />
-          <span className={styles.fileName}>{fileName(file)}</span>
-          <button
-            type="button"
-            aria-label={t('Bỏ file {name}', { name: fileName(file) })}
-            onClick={() => onChange({ files: files.filter((one) => one !== file) })}
-          >
-            <X size={11} aria-hidden />
-          </button>
-        </span>
+        <Chosen
+          key={file}
+          name={fileName(file)}
+          title={file}
+          onRemove={() => onChange({ files: files.filter((one) => one !== file) })}
+        />
       ))}
+      {content && (
+        <Chosen
+          name={part.fileName || t('Không tên')}
+          title={t('Nội dung file nằm ngay trong collection, không đọc từ máy')}
+          size={sizeOfBase64(content)}
+          onRemove={() => onChange({ content: '' })}
+        />
+      )}
       <IconButton
         label={t('Chọn file…')}
         icon={FolderOpen}
         size="sm"
         onClick={async () => {
           const added = await pick(true);
-          if (added.length) onChange({ files: [...new Set([...files, ...added])] });
+          if (added.length) onChange({ files: [...new Set([...files, ...added])], content: '' });
         }}
       />
-      {!files.length && <span className={styles.empty}>{t('Chưa chọn file')}</span>}
+      {!files.length && !content && <span className={styles.empty}>{t('Chưa chọn file')}</span>}
     </div>
+  );
+}
+
+const sizeOfBase64 = (text: string) => Math.floor((text.replace(/[\s=]/g, '').length * 3) / 4);
+
+interface ChosenProps {
+  name: string;
+  title: string;
+  size?: number;
+  onRemove: () => void;
+}
+
+function Chosen({ name, title, size, onRemove }: ChosenProps) {
+  return (
+    <span className={styles.file} title={title}>
+      <FileIcon size={12} aria-hidden />
+      <span className={styles.fileName}>{name}</span>
+      {size !== undefined && <span className={styles.size}>{formatBytes(size)}</span>}
+      <button type="button" aria-label={t('Bỏ file {name}', { name })} onClick={onRemove}>
+        <X size={11} aria-hidden />
+      </button>
+    </span>
   );
 }

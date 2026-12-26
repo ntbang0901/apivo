@@ -1,4 +1,4 @@
-use chrono::{DateTime, Local, SecondsFormat, TimeDelta, TimeZone, Utc};
+use chrono::{DateTime, Local, Offset, SecondsFormat, TimeDelta, TimeZone, Utc};
 
 use crate::dice::Dice;
 
@@ -36,12 +36,17 @@ pub fn recent(dice: &mut Dice) -> String {
 
 fn local(seconds: i64) -> String {
     let at = Local::now() + TimeDelta::seconds(seconds);
+    javascript(&at, &local_zone())
+}
+
+/// Tên múi giờ của máy, như `Asia/Ho_Chi_Minh`. Chuỗi rỗng khi không biết.
+pub fn local_zone() -> String {
     let zone = std::env::var("TZ")
         .ok()
         .filter(|name| !name.is_empty())
         .or_else(|| iana_time_zone::get_timezone().ok())
         .unwrap_or_default();
-    javascript(&at, zone.trim_start_matches(':'))
+    zone.trim_start_matches(':').to_owned()
 }
 
 /// Giống `Date.prototype.toString()`, dạng mà Postman trả về cho các biến ngày.
@@ -49,15 +54,13 @@ fn javascript<Z: TimeZone>(at: &DateTime<Z>, zone: &str) -> String
 where
     Z::Offset: std::fmt::Display,
 {
-    let offset = at.format("%z").to_string();
-    let name = zone_name(zone, &offset);
+    let name = zone_name(zone, at.offset().fix().local_minus_utc() / 60);
     at.format("%a %b %d %Y %H:%M:%S GMT%z").to_string() + &format!(" ({name})")
 }
 
 /// Tên tiếng Anh của múi giờ. Múi giờ không có trong bảng thì ghi độ lệch, như `GMT+06:00`;
-/// phần trong ngoặc chỉ để đọc, `new Date()` bỏ qua nó.
-fn zone_name(zone: &str, offset: &str) -> String {
-    let (hours, minutes) = offset.split_at(3);
+/// phần trong ngoặc chỉ để đọc, `new Date()` bỏ qua nó. `offset` tính bằng phút.
+pub fn zone_name(zone: &str, offset: i32) -> String {
     let found = ZONES.lines().find_map(|line| {
         let mut fields = line.splitn(4, ';');
         let standard_offset: i32 = fields.next()?.parse().ok()?;
@@ -65,15 +68,18 @@ fn zone_name(zone: &str, offset: &str) -> String {
         if !fields.next()?.split(' ').any(|name| name == zone) {
             return None;
         }
-        let sign = if offset.starts_with('-') { -1 } else { 1 };
-        let total = sign * (hours[1..].parse::<i32>().ok()? * 60 + minutes.parse::<i32>().ok()?);
-        Some(if total == standard_offset {
+        Some(if offset == standard_offset {
             standard
         } else {
             summer
         })
     });
-    found.map_or_else(|| format!("GMT{hours}:{minutes}"), str::to_owned)
+    let sign = if offset < 0 { '-' } else { '+' };
+    let minutes = offset.abs();
+    found.map_or_else(
+        || format!("GMT{sign}{:02}:{:02}", minutes / 60, minutes % 60),
+        str::to_owned,
+    )
 }
 
 #[cfg(test)]

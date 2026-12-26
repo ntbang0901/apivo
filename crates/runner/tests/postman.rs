@@ -1,6 +1,10 @@
 //! So cả lần chạy với Postman: request trên dây, test, console, lỗi và biến. Cách sinh lại dữ liệu: xem đầu file
 //! tests/fixtures/generate.mjs.
 
+#[path = "postman/compare.rs"]
+mod compare;
+#[path = "postman/shown.rs"]
+mod shown;
 mod support;
 
 use std::{
@@ -9,17 +13,13 @@ use std::{
     time::Duration,
 };
 
-use base64::{Engine, engine::general_purpose::STANDARD};
-use s1post_core::{Scope, Variable};
+use compare::compare;
+use s1post_core::Scope;
 use s1post_model::{RowFormat, Settings, parse_rows, parse_scope};
-use s1post_runner::{Event, FileAccess, ItemOutcome, Limits, RunOptions, RunnerConfig};
-use s1post_script::{LogLevel, ScriptError, TestStatus};
-use s1post_testkit::{Recorded, Server};
+use s1post_runner::{FileAccess, Limits, RunOptions, RunnerConfig};
+use s1post_testkit::Server;
 use serde_json::{Value, json};
-use support::Ran;
-
-/// Cổng ghi trong fixture, vì mỗi lần chạy server được cấp một cổng khác.
-const PORT: &str = "4242";
+use shown::{shown, without_port};
 
 fn scope(values: &Value) -> Scope {
     parse_scope(json!({ "values": values }).to_string().as_bytes()).unwrap()
@@ -46,119 +46,31 @@ fn options(case: &Value) -> RunOptions {
     }
 }
 
-async fn run(case: &Value) -> Value {
-    let server = Server::with_replies(&case["replies"]);
-    let port = server.host().rsplit(':').next().unwrap().to_owned();
-    let case: Value = serde_json::from_str(&case.to_string().replace(PORT, &port)).unwrap();
+/// Kết quả của ta và các cảnh báo, là thứ Postman không có nên không nằm trong kết quả.
+async fn run(case: &Value) -> (Value, Vec<String>) {
+    let written = case.to_string();
+    // Cổng trùng với một số có sẵn trong ca thì lúc xem kết quả không phân biệt được hai số đó.
+    let (server, port) = loop {
+        let server = Server::with_replies(&case["replies"]);
+        let port = server.host().rsplit(':').next().unwrap().to_owned();
+        if !written.contains(&port) {
+            break (server, port);
+        }
+    };
+    let case: Value = serde_json::from_str(&written.replace("__BASE__", &server.url(""))).unwrap();
     let folder = tempfile::tempdir().unwrap();
     for (name, content) in case["files"].as_object().into_iter().flatten() {
         fs::write(folder.path().join(name), content.as_str().unwrap()).unwrap();
     }
     let config = RunnerConfig::new(FileAccess::new(folder.path().to_owned()));
     let ran = support::run_with(config, case["collection"].clone(), options(&case)).await;
-    let actual = shown(&ran, &server.requests()).to_string();
-    serde_json::from_str(&actual.replace(&port, PORT)).unwrap()
-}
-
-/// Kết quả của ta, cùng dạng với phần `expected` trong fixture.
-fn shown(ran: &Ran, requests: &[Recorded]) -> Value {
-    let mut console = vec![];
-    let (mut items, mut tests, mut script_errors, mut network_errors) =
-        (vec![], vec![], vec![], vec![]);
-    for event in &ran.events {
-        match event {
-            Event::Console { level, values, .. } => {
-                let mut line = vec![json!(level_name(*level))];
-                line.extend(values.iter().cloned());
-                console.push(line);
-            }
-            Event::ItemFinished(report) => {
-                let item = format!("{} {}", report.iteration, report.item.name);
-                for test in &report.tests {
-                    let (status, error) = match &test.result.status {
-                        TestStatus::Passed => ("passed", Value::Null),
-                        TestStatus::Skipped => ("skipped", Value::Null),
-                        TestStatus::Failed(error) => ("failed", failure(error)),
-                    };
-                    tests.push(json!({"item": item, "name": test.result.name, "status": status, "error": error}));
-                }
-                for problem in &report.script_errors {
-                    let mut problem = failure(&problem.error);
-                    problem["item"] = json!(item);
-                    script_errors.push(problem);
-                }
-                match &report.outcome {
-                    ItemOutcome::Failed(error) => {
-                        network_errors.push(json!({"item": item, "code": error.error.code()}));
-                    }
-                    ItemOutcome::NotSent(reason) => {
-                        network_errors.push(json!({"item": item, "code": reason}));
-                    }
-                    _ => {}
-                }
-                items.push(item);
-            }
-            _ => {}
-        }
-    }
-    let scopes = &ran.outcome.scopes;
-    json!({
-        "requests": requests.iter().map(request).collect::<Vec<_>>(),
-        "items": items,
-        "tests": tests,
-        "console": console,
-        "scriptErrors": script_errors,
-        "networkErrors": network_errors,
-        "environment": variables(&scopes.environment),
-        "globals": variables(&scopes.globals),
-        "collection": variables(&scopes.collection),
-    })
-}
-
-fn failure(error: &ScriptError) -> Value {
-    json!({"name": error.name, "message": error.message})
-}
-
-fn level_name(level: LogLevel) -> &'static str {
-    match level {
-        LogLevel::Log => "log",
-        LogLevel::Info => "info",
-        LogLevel::Warn => "warn",
-        LogLevel::Error => "error",
-        LogLevel::Debug => "debug",
-    }
-}
-
-fn variables(scope: &Scope) -> Vec<Value> {
-    let one = |variable: &Variable| {
-        let mut shown = json!({"key": variable.key, "value": variable.value});
-        if variable.disabled {
-            shown["disabled"] = json!(true);
-        }
-        shown
-    };
-    scope.values.iter().map(one).collect()
-}
-
-/// Bỏ những phần ngẫu nhiên hoặc mang tên của từng chương trình.
-fn request(sent: &Recorded) -> Value {
-    let kind = sent.header("content-type").unwrap_or_default();
-    let boundary = kind
-        .split_once("boundary=")
-        .map(|(_, rest)| rest.split(';').next().unwrap_or(rest).trim_matches('"'));
-    let hide = |text: &str| boundary.map_or(text.to_owned(), |it| text.replace(it, "__BOUNDARY__"));
-    let kept = sent.headers.iter().filter(|(name, _)| {
-        let name = name.to_ascii_lowercase();
-        name != "user-agent" && !(boundary.is_some() && name == "content-length")
-    });
-    let headers: Vec<_> = kept
-        .map(|(name, value)| json!([name, hide(value)]))
+    let actual = without_port(&shown(&ran, &server.requests()).to_string(), &port);
+    let warnings = ran
+        .warnings()
+        .iter()
+        .map(|it| without_port(it, &port))
         .collect();
-    let body = match std::str::from_utf8(&sent.body) {
-        Ok(text) => json!(hide(text)),
-        Err(_) => json!({"base64": STANDARD.encode(&sent.body)}),
-    };
-    json!({"line": sent.line, "headers": headers, "body": body})
+    (serde_json::from_str(&actual).unwrap(), warnings)
 }
 
 /// Những chỗ khác nhau trong một file fixture.
@@ -167,9 +79,15 @@ async fn differences(file: &Path) -> Vec<String> {
     assert!(!cases.is_empty());
     let mut found = vec![];
     for case in &cases {
-        let actual = run(case).await;
+        let (actual, warnings) = run(case).await;
         let mut places = vec![];
         compare("", &case["expected"], &actual, &mut places);
+        if let Some(expected) = case.get("warnings") {
+            compare("cảnh báo", expected, &json!(warnings), &mut places);
+        }
+        if !places.is_empty() && !warnings.is_empty() {
+            places.push(format!("s1post có cảnh báo: {warnings:?}"));
+        }
         found.extend(
             places
                 .iter()
@@ -177,28 +95,6 @@ async fn differences(file: &Path) -> Vec<String> {
         );
     }
     found
-}
-
-/// Đi tới tận chỗ khác nhau nhỏ nhất, để không phải tự dò trong hai khối JSON dài.
-fn compare(path: &str, postman: &Value, ours: &Value, found: &mut Vec<String>) {
-    match (postman, ours) {
-        (Value::Array(theirs), Value::Array(mine)) if theirs.len() == mine.len() => {
-            for (at, (theirs, mine)) in theirs.iter().zip(mine).enumerate() {
-                compare(&format!("{path}[{at}]"), theirs, mine, found);
-            }
-        }
-        (Value::Object(theirs), Value::Object(mine))
-            if theirs.len() == mine.len() && theirs.keys().all(|key| mine.contains_key(key)) =>
-        {
-            for (key, value) in theirs {
-                compare(&format!("{path}.{key}"), value, &mine[key], found);
-            }
-        }
-        _ if postman != ours => {
-            found.push(format!("{path}\n  Postman: {postman}\n  ta:      {ours}"));
-        }
-        _ => {}
-    }
 }
 
 /// S1POST_CASES là một file cùng dạng với các file trong expected/, hoặc thư mục chứa nhiều file như vậy. Dùng khi
@@ -255,5 +151,114 @@ macro_rules! groups {
 }
 
 groups! {
+    flow_iterations
+    flow_next
+    flow_next_empty
+    flow_next_reset
+    flow_order
+    flow_settings
+    flow_settings_redirect
+    flow_skip
+    flow_stop
+    flow_stop_at_once
+    network_auth
+    network_auth_digest
+    network_auth_digest_reuse
+    network_auth_signed
+    network_auth_url
+    network_cookie_flow
+    network_cookie_redirect
+    network_cookie_unnamed
+    network_cookies
+    network_errors
+    network_errors_unsent
+    network_location
+    network_location_ignored
+    network_protocol
+    network_redirect
+    network_redirect_host
+    network_redirect_stop
+    network_response
+    network_response_size
+    request_body_file
+    request_comments
+    request_comments_by_type
+    request_differs
+    request_differs_body
+    request_errors
+    request_file_types
+    request_files
+    request_form_fields
+    request_forms
+    request_framing
+    request_graphql
+    request_headers
+    request_methods
+    request_path_query
+    request_raw
+    request_unsent
+    request_url
+    request_variables
+    script_async_errors
+    script_callbacks
+    script_console
+    script_console_plain
+    script_cookies
+    script_cookies_copied
+    script_cookies_encoded
+    script_declarations
+    script_events
+    script_events_nested
+    script_everyday
+    script_everyday_data
+    script_everyday_engine
+    script_everyday_signing
+    script_host
+    script_host_network
+    script_intl
+    script_js
+    script_js_engine
+    script_legacy
+    script_legacy_sugar
+    script_request
+    script_request_auth
+    script_request_auth_flat
+    script_request_body
+    script_request_body_empty
+    script_request_body_lists
+    script_request_cleared
+    script_request_edits
+    script_request_emptied
+    script_request_sent
+    script_request_sent_parts
+    script_request_sent_url
+    script_request_substitute
+    script_request_text
+    script_response
+    script_response_info
+    script_response_reason
+    script_run_request
+    script_run_request_failures
+    script_sandbox
+    script_sandbox_intl
+    script_send_request
+    script_send_request_comments
+    script_send_request_errors
+    script_send_request_headers
+    script_shared_globals
+    script_shared_pm
+    script_tests
+    script_tests_message
+    script_tests_without_content
+    script_values
+    script_values_order
+    script_values_undefined
+    script_variables
+    script_variables_disabled
+    script_variables_kept
+    script_variables_types
+    script_visualizer
+    script_visualizer_edited
     variables
+    variables_typed
 }

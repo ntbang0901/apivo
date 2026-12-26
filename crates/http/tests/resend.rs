@@ -207,7 +207,7 @@ fn goaway(last_stream: u32, code: u32) -> Vec<u8> {
 #[tokio::test]
 async fn http2_follows_what_the_server_says_it_processed() {
     let http2 = SendOptions {
-        version: VersionChoice::Http2,
+        version: VersionChoice::Http2Direct,
         ..options()
     };
     let first = 1;

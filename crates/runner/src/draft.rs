@@ -27,6 +27,8 @@ pub(crate) struct Draft {
     request: Request,
     place: Option<Place>,
     hidden: Vec<String>,
+    /// Lời nhắc phát sinh lúc dựng body.
+    pub notes: Vec<String>,
 }
 
 /// Phần header tự sinh lấy từ cấu hình của app.
@@ -48,17 +50,24 @@ impl Draft {
             method => method.to_ascii_uppercase(),
         };
         let mut headers = typed_headers(def);
-        let has_body = settings.keep_body || !WITHOUT_BODY.contains(&method.as_str());
         let payload = match &def.body {
-            Some(body) if has_body => Payload::build(body, headers.get(CONTENT_TYPE), files)?,
+            Some(body) if sends_body(&method, settings) => {
+                Payload::build(body, headers.get(CONTENT_TYPE), files)?
+            }
             _ => Payload::default(),
         };
-        let hidden = settings.hidden_headers.clone();
+        let hidden = settings.send.hidden_headers.clone();
         let mut place = None;
-        if let Some(kind) = payload.content_type {
-            if headers.contains(CONTENT_TYPE) {
-                headers.set(CONTENT_TYPE, kind.value);
-            } else if !hidden.iter().any(|name| name == "content-type") {
+        // Người dùng tắt header tự thêm chính là để gửi đúng giá trị mình gõ.
+        let wanted = !hidden.iter().any(|name| name == "content-type");
+        if let Some(kind) = payload.content_type.filter(|_| wanted) {
+            let typed = headers
+                .iter()
+                .find(|h| h.name.eq_ignore_ascii_case(CONTENT_TYPE));
+            if let Some(name) = typed.map(|header| header.name.clone()) {
+                // Chỉ thay giá trị: tên header vẫn viết như người dùng đã gõ.
+                headers.set(name, kind.value);
+            } else {
                 // Luôn thêm trước khi ký, vì vài kiểu ký cần biết loại body.
                 headers.push(CONTENT_TYPE, kind.value);
                 place = Some(kind.place);
@@ -73,6 +82,7 @@ impl Draft {
             },
             place,
             hidden,
+            notes: payload.notes,
         })
     }
 
@@ -84,10 +94,8 @@ impl Draft {
     /// Thêm các header tự sinh sau khi ký, theo đúng thứ tự Postman gửi.
     pub fn finish(&self, request: &mut Request, identity: &Identity) {
         let late_type = self.take_late_type(&mut request.headers);
-        let (after_signature, last) = match self.place {
-            Some(Place::Last) => (None, late_type),
-            _ => (late_type, None),
-        };
+        let type_at = |place| late_type.clone().filter(|_| self.place == Some(place));
+        let length = (self.place == Some(Place::AfterLength)).then(|| request.body.len());
         let host = request.url.host_header();
         let from_url = basic_from_url(&request.url);
         let mut add = |name: &str, value: Option<String>| {
@@ -96,7 +104,7 @@ impl Draft {
                 request.headers.push(name, value);
             }
         };
-        add(CONTENT_TYPE, after_signature);
+        add(CONTENT_TYPE, type_at(Place::AfterSignature));
         add("User-Agent", Some(identity.user_agent.clone()));
         add("Accept", Some("*/*".to_owned()));
         add("Cache-Control", Some("no-cache".to_owned()));
@@ -106,18 +114,35 @@ impl Draft {
         add("Host", Some(host));
         add("Accept-Encoding", Some("gzip, deflate, br".to_owned()));
         add("Connection", Some("keep-alive".to_owned()));
+        add(CONTENT_TYPE, type_at(Place::Last));
         add("Authorization", from_url);
-        add(CONTENT_TYPE, last);
+        add("Content-Length", length.map(|length| length.to_string()));
+        add(CONTENT_TYPE, type_at(Place::AfterLength));
+    }
+
+    /// Thứ tự header cho lần gửi lại sau khi ký, tính từ những gì đã gửi. Postman giữ thứ tự cũ,
+    /// chỉ đặt chữ ký mới và `Content-Type` của form xuống cuối.
+    pub fn order_after(&self, sent: &Headers) -> Vec<String> {
+        let moves = |name: &str| {
+            name.eq_ignore_ascii_case("Authorization")
+                || self.place == Some(Place::Last) && name.eq_ignore_ascii_case(CONTENT_TYPE)
+        };
+        let names = sent.iter().map(|header| header.name.clone());
+        names.filter(|name| !moves(name)).collect()
     }
 
     fn take_late_type(&self, headers: &mut Headers) -> Option<String> {
-        if !matches!(self.place, Some(Place::AfterSignature | Place::Last)) {
+        if matches!(self.place, None | Some(Place::BeforeSignature)) {
             return None;
         }
         let value = headers.get(CONTENT_TYPE)?.to_owned();
         headers.remove(CONTENT_TYPE);
         Some(value)
     }
+}
+
+pub(crate) fn sends_body(method: &str, settings: &RequestSettings) -> bool {
+    settings.keep_body || !WITHOUT_BODY.contains(&method)
 }
 
 fn typed_headers(def: &RequestDef) -> Headers {

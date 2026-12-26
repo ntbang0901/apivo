@@ -1,5 +1,5 @@
 use std::{
-    sync::Arc,
+    sync::{Arc, Mutex},
     time::{Duration, Instant},
 };
 
@@ -7,13 +7,14 @@ use s1post_core::{Scope, Scopes};
 use s1post_http::{Client, ClientConfig, HttpError};
 use s1post_model::Collection;
 use s1post_script::{Engine, EngineConfig, NextRequest, ScriptError};
-use tokio::time::sleep;
+use tokio::{task::yield_now, time::sleep};
 
 use crate::{
-    event::{Event, ItemReport, Listener},
+    event::{Event, ItemReport, Listener, Reveal},
     item::{Finished, Turn},
+    logins::Logins,
     options::{Retry, RunOptions, RunnerConfig},
-    plan::{self, PlanError},
+    plan::{self, ItemInfo, Plan, PlanError},
     reminders::Reminders,
     session::{Session, Tools},
 };
@@ -54,10 +55,12 @@ impl Runner {
             cookies: Some(config.jar.clone()),
             ..std::mem::take(&mut config.client)
         })?;
+        let usual = EngineConfig::default();
         let engine = Engine::new(EngineConfig {
+            memory_limit: config.script_memory.unwrap_or(usual.memory_limit),
             dynamic: Arc::new(s1post_dynamic::generate),
             extensions: vec![|ctx| s1post_webapi::install(ctx)],
-            ..EngineConfig::default()
+            ..usual
         })?;
         Ok(Self {
             tools: Arc::new(Tools::new(config, client, engine)),
@@ -71,19 +74,24 @@ impl Runner {
         options: RunOptions,
         listener: Arc<dyn Listener>,
     ) -> Result<RunOutcome, PlanError> {
-        let steps = plan::steps(collection);
-        let (order, notes) = plan::select(&steps, &options.selection)?;
+        let plan = Plan::new(collection);
+        let (order, notes) = plan::select(&plan, &options.selection)?;
         let rows = u32::try_from(options.data.len()).unwrap_or(u32::MAX);
         let iterations = options.iterations.unwrap_or(rows.max(1));
         let session = Arc::new(Session {
             tools: self.tools.clone(),
-            steps,
+            scripts: self.tools.engine.environment(),
+            steps: plan.steps,
             limits: options.limits,
             settings: options.settings,
             require_variables: options.require_variables,
+            stop_on_failure: options.stop_on_failure,
+            stop_on_error: options.stop_on_error,
             preview: options.preview,
             listener,
             reminders: Reminders::default(),
+            logins: Logins::default(),
+            warnings: Mutex::default(),
         });
         session.emit(Event::RunStarted {
             collection: collection.name.clone(),
@@ -100,7 +108,6 @@ impl Runner {
             data: options.data,
             delay: options.delay,
             retry: options.retry,
-            stop_on_failure: options.stop_on_failure,
             started: false,
             scopes: Scopes {
                 environment: options.environment,
@@ -135,13 +142,12 @@ struct Run<'a> {
     data: Vec<Scope>,
     delay: Duration,
     retry: Option<Retry>,
-    stop_on_failure: bool,
     started: bool,
     scopes: Scopes,
 }
 
 /// Đi đâu sau một request.
-enum Step {
+enum Next {
     To(usize),
     EndIteration,
     EndRun,
@@ -153,13 +159,14 @@ impl Run<'_> {
             self.session.emit(Event::IterationStarted { iteration });
             let row = self.data.get(iteration as usize).or(self.data.last());
             self.scopes.data = row.cloned().unwrap_or_default();
+            self.session.listener.reveal(Reveal::Scopes(&self.scopes));
             let mut at = 0;
             let mut stopped = false;
             while at < self.order.len() {
                 match self.step(at, iteration).await {
-                    Step::To(next) => at = next,
-                    Step::EndIteration => break,
-                    Step::EndRun => {
+                    Next::To(next) => at = next,
+                    Next::EndIteration => break,
+                    Next::EndRun => {
                         stopped = true;
                         break;
                     }
@@ -173,35 +180,48 @@ impl Run<'_> {
         RunEnd::Completed
     }
 
-    async fn step(&mut self, at: usize, iteration: u32) -> Step {
+    async fn step(&mut self, at: usize, iteration: u32) -> Next {
         if std::mem::replace(&mut self.started, true) {
-            sleep(self.delay).await;
+            pause(self.delay).await;
         }
-        let Finished { report, next } = self.attempt_until_good(at, iteration).await;
-        let failed = report.failed();
-        let item = report.item.clone();
+        let Finished {
+            mut report, next, ..
+        } = self.attempt_until_good(at, iteration).await;
+        let failed_test = report.failed_tests().next().is_some();
+        let step = if self.session.stops_at(report.has_error(), failed_test) {
+            Next::EndRun
+        } else {
+            self.follow(next, at, &report.item)
+        };
+        report.warnings = self.session.take_warnings();
         self.session.emit(Event::ItemFinished(Arc::new(report)));
-        if failed && self.stop_on_failure {
-            return Step::EndRun;
-        }
-        match next {
-            None => Step::To(at + 1),
-            Some(NextRequest::Stop) => Step::EndIteration,
-            Some(NextRequest::Go(name)) => {
-                match plan::find_next(&self.session.steps, &self.order, &name) {
-                    Some(next) => Step::To(next),
-                    None => {
-                        self.session.emit(Event::Warning {
-                            item: Some(item),
-                            text: format!(
-                                "setNextRequest chỉ tới \"{name}\" nhưng lần chạy này không có request đó, nên vòng lặp dừng ở đây"
-                            ),
-                        });
-                        Step::EndIteration
-                    }
-                }
+        step
+    }
+
+    fn follow(&self, next: Option<NextRequest>, at: usize, item: &Arc<ItemInfo>) -> Next {
+        let name = match next {
+            None => return Next::To(at + 1),
+            Some(NextRequest::Stop) => return Next::EndIteration,
+            Some(NextRequest::Go(name)) if name.is_empty() => return Next::EndIteration,
+            Some(NextRequest::Go(name)) => name,
+        };
+        let steps = &self.session.steps;
+        let Some(next) = plan::find_next(steps, &self.order, &name) else {
+            self.session.warn(item, format!(
+                "setNextRequest chỉ tới \"{name}\" nhưng lần chạy này không có request đó, nên vòng lặp dừng ở đây"
+            ));
+            return Next::EndIteration;
+        };
+        let count = plan::count_named(steps, &self.order, &name);
+        if count > 1 {
+            let text = format!(
+                "có {count} request tên \"{name}\", setNextRequest chọn cái cuối cùng. Dùng ID để chọn request khác"
+            );
+            if self.session.reminders.is_new(&text) {
+                self.session.warn(item, text);
             }
         }
+        Next::To(next)
     }
 
     async fn attempt_until_good(&mut self, position: usize, iteration: u32) -> Finished {
@@ -221,17 +241,27 @@ impl Run<'_> {
                 attempt,
             });
             let finished = self.session.perform(step, turn, self.scopes.clone()).await;
-            self.scopes = Scopes::clone(&finished.report.scopes);
+            self.scopes.clone_from(&finished.scopes);
             match self.retry {
                 Some(retry) if attempt <= retry.times && needs_retry(&finished.report, retry) => {
                     let report = Arc::new(finished.report);
                     self.session.emit(Event::ItemRetried(report));
-                    sleep(retry.wait).await;
+                    pause(retry.wait).await;
                     attempt += 1;
                 }
                 _ => return finished,
             }
         }
+    }
+}
+
+/// `sleep(0)` vẫn chờ tới nhịp đồng hồ kế tiếp, khoảng 1 ms cho mỗi request. Vẫn nhường một lần để
+/// lần chạy không gửi gì cũng dừng được giữa chừng.
+async fn pause(time: Duration) {
+    if time.is_zero() {
+        yield_now().await;
+    } else {
+        sleep(time).await;
     }
 }
 

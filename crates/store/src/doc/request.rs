@@ -146,6 +146,10 @@ pub struct PartDoc {
     pub value: String,
     #[serde(skip_serializing_if = "compact::no_items")]
     pub files: Vec<String>,
+    /// Nội dung file ở dạng base64, khi collection mang sẵn nội dung thay vì đường dẫn.
+    /// Đã chọn file trên máy thì bỏ qua.
+    #[serde(skip_serializing_if = "compact::blank")]
+    pub content: String,
     #[serde(skip_serializing_if = "compact::blank")]
     pub content_type: String,
     #[serde(skip_serializing_if = "compact::blank")]
@@ -163,6 +167,7 @@ impl Default for PartDoc {
             kind: PartKind::Text,
             value: String::new(),
             files: vec![],
+            content: String::new(),
             content_type: String::new(),
             file_name: String::new(),
             description: String::new(),

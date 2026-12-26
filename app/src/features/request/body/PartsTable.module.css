@@ -41,6 +41,11 @@
   white-space: nowrap;
 }
 
+.size {
+  flex: none;
+  color: var(--text-2);
+}
+
 .file button {
   display: grid;
   place-items: center;

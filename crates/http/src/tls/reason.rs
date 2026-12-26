@@ -10,14 +10,20 @@ use openssl::{
 };
 
 use super::info::alt_names;
-use crate::error::tagged;
+use crate::error::{explain, tagged};
 
 /// Lý do chuỗi chứng chỉ không được chấp nhận.
 pub(super) fn from_chain(chain: &X509StoreContextRef, host: &str) -> String {
     let error = chain.error();
     let first = chain.chain().and_then(|list| list.get(0));
     let leaf = first.or_else(|| chain.current_cert());
+    let alone = chain.chain().is_none_or(|list| list.len() < 2);
     let (reason, code) = match error.as_raw() {
+        // Vừa hết hạn vừa không tin được: gia hạn là việc phải làm dù có tin CA hay không.
+        18..=21 if leaf.is_some_and(is_expired) => (
+            format!("{}, và máy cũng không tin nơi đã ký nó", expired(leaf)),
+            "CERT_HAS_EXPIRED",
+        ),
         2 => ("không tìm thấy CA đã ký chứng chỉ".into(), "UNABLE_TO_GET_ISSUER_CERT"),
         7 => ("chữ ký trên chứng chỉ không đúng".into(), "CERT_SIGNATURE_FAILURE"),
         9 => ("chứng chỉ chưa tới ngày có hiệu lực, hoặc đồng hồ máy bị sai".into(), "CERT_NOT_YET_VALID"),
@@ -26,7 +32,8 @@ pub(super) fn from_chain(chain: &X509StoreContextRef, host: &str) -> String {
         19 => ("không tin CA: chuỗi chứng chỉ kết thúc ở một CA lạ".into(), "SELF_SIGNED_CERT_IN_CHAIN"),
         20 => (
             "không tin CA: máy không có CA đã ký chứng chỉ này, hoặc server quên gửi chứng chỉ trung gian".into(),
-            "UNABLE_TO_GET_ISSUER_CERT_LOCALLY",
+            // Node tách hai trường hợp theo việc server có gửi kèm chứng chỉ nào khác không.
+            if alone { "UNABLE_TO_VERIFY_LEAF_SIGNATURE" } else { "UNABLE_TO_GET_ISSUER_CERT_LOCALLY" },
         ),
         21 => ("không tin CA: không kiểm tra được chữ ký của chứng chỉ".into(), "UNABLE_TO_VERIFY_LEAF_SIGNATURE"),
         23 => ("chứng chỉ đã bị thu hồi".into(), "CERT_REVOKED"),
@@ -36,13 +43,15 @@ pub(super) fn from_chain(chain: &X509StoreContextRef, host: &str) -> String {
     tagged(&reason, code)
 }
 
+fn is_expired(cert: &X509Ref) -> bool {
+    let now = Asn1Time::days_from_now(0);
+    now.is_ok_and(|now| cert.not_after().compare(&now).is_ok_and(Ordering::is_lt))
+}
+
 fn expired(leaf: Option<&X509Ref>) -> String {
-    let now = Asn1Time::days_from_now(0).ok();
-    match (leaf, now) {
-        (Some(leaf), Some(now)) if leaf.not_after().compare(&now).is_ok_and(Ordering::is_lt) => {
-            format!("chứng chỉ đã hết hạn từ {}", leaf.not_after())
-        }
-        _ => "một CA trong chuỗi chứng chỉ đã hết hạn".into(),
+    match leaf.filter(|leaf| is_expired(leaf)) {
+        Some(leaf) => format!("chứng chỉ đã hết hạn từ {}", leaf.not_after()),
+        None => "một CA trong chuỗi chứng chỉ đã hết hạn".into(),
     }
 }
 
@@ -60,7 +69,7 @@ pub(super) fn from_handshake(error: &Error) -> String {
     if let Some(io) = error.io_error() {
         return match io.kind() {
             io::ErrorKind::ConnectionReset | io::ErrorKind::UnexpectedEof => cut_off(),
-            _ => io.to_string(),
+            _ => explain(io),
         };
     }
     match error.ssl_error() {
@@ -70,7 +79,8 @@ pub(super) fn from_handshake(error: &Error) -> String {
 }
 
 fn cut_off() -> String {
-    "server đóng kết nối giữa lúc bắt tay; có thể nó không nhận phiên bản TLS hoặc bộ mã nào đang bật".into()
+    let reason = "server đóng kết nối giữa lúc bắt tay; có thể nó không nhận phiên bản TLS hoặc bộ mã nào đang bật";
+    tagged(reason, "ECONNRESET")
 }
 
 pub(super) fn from_stack(stack: &ErrorStack) -> String {
@@ -82,7 +92,7 @@ pub(super) fn from_stack(stack: &ErrorStack) -> String {
     let has = |text: &str| raw.contains(text);
     if has("wrong version number") || has("http request") || has("packet length too long") {
         let reason = "cổng này không nói TLS, hãy thử lại với http://";
-        return tagged(reason, "ERR_SSL_WRONG_VERSION_NUMBER");
+        return tagged(reason, "EPROTO");
     }
     let hint = if has("certificate required") {
         "server đòi chứng chỉ client"

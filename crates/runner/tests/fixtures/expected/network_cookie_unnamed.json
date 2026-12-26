@@ -1,0 +1,51 @@
+[
+ {
+  "name": "cookie không tên: vẫn gửi lại nhưng script không thấy",
+  "replies": {
+   "/dat/x/y": {"headers":[["Set-Cookie","a=1"],["Set-Cookie","c"],["Set-Cookie","=d"]],"body":"xong"},
+   "/dat/x/z": {"body":"xong"}
+  },
+  "collection": {
+   "event": [{"listen":"test","script":{"exec":["console.log(pm.info.requestName, pm.cookies.toObject());"]}}],
+   "item": [{"name":"/dat/x/y","request":"__BASE__/dat/x/y"},{"name":"/dat/x/z","request":"__BASE__/dat/x/z"}]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /dat/x/y HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /dat/x/z HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Cookie","a=1; d"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 /dat/x/y","0 /dat/x/z"],
+   "tests": [],
+   "console": [["log","/dat/x/y",{"a":"1"}],["log","/dat/x/z",{"a":"1"}]],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ }
+]

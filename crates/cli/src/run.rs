@@ -2,36 +2,34 @@
 
 use std::{
     io::{self, IsTerminal, Write},
-    path::PathBuf,
-    pin::pin,
     sync::Arc,
     time::{Duration, Instant, SystemTime},
 };
 
-use anyhow::{Context, Result, bail};
+use anyhow::{Context, Error, Result, bail};
 use s1post_core::{Scope, Scopes};
-use s1post_model::{Collection, ScopeFile, scope_to_value};
+use s1post_model::Collection;
 use s1post_runner::{Listener, RunEnd, RunOptions, Selection, count_requests};
-use serde_json::Value;
 use time::UtcOffset;
-use tokio::signal::ctrl_c;
 
 use crate::{
-    args::{ReporterKind, RunArgs},
+    args::{Bail, ReporterKind, RunArgs},
     clock,
+    export::Exports,
+    interrupt::Interrupts,
     ledger::Ledger,
-    network,
+    masks::Masks,
+    network, output, problem,
     report::{
         RunRecord,
         files::{self, Files},
-        terminal::Terminal,
+        terminal::{Terminal, Trim},
     },
     setup::{Everyone, Setup},
     text::Style,
 };
 
 const FAILED: u8 = 1;
-const INTERRUPTED: u8 = 130;
 
 struct Job {
     collection: Collection,
@@ -47,7 +45,7 @@ pub async fn run(args: RunArgs, offset: UtcOffset) -> Result<u8> {
         &args.variables,
         &args.network,
         args.display.show_secrets,
-        false,
+        vec![],
     )
     .await?;
     let selection = selection(&args);
@@ -69,15 +67,17 @@ pub async fn run(args: RunArgs, offset: UtcOffset) -> Result<u8> {
     let now = clock::for_file_name(SystemTime::now(), offset);
     let stem = format!("{}-{now}", files::clean_name(&jobs[0].collection.name));
     let reports = Files::choose(&args, &stem)?;
-    reports.check()?;
-    exports(&args).try_for_each(|path| files::check(path))?;
+    let exports = Exports::choose(&args, &stem);
+    let mut places = reports.places(jobs.len());
+    places.extend(exports.places());
+    output::check(&places, &args.inputs())?;
 
-    let screen = (!args.silent).then(|| Arc::new(screen(&args, &reports, &setup)));
+    let screen = (!args.silent).then(|| Arc::new(screen(&args, &reports, &setup, offset)));
+    if let Some(screen) = &screen {
+        args.notes.iter().for_each(|note| screen.warning(note));
+    }
     let mut listeners: Vec<Arc<dyn Listener>> = vec![Arc::new(setup.masks.clone())];
-    if let Some(screen) = screen
-        .clone()
-        .filter(|_| args.reporters.contains(&ReporterKind::Cli))
-    {
+    if let Some(screen) = screen.clone().filter(|_| shows_run(&args)) {
         listeners.push(screen);
     }
     let lines = reports.lines(&setup.masks)?;
@@ -85,7 +85,8 @@ pub async fn run(args: RunArgs, offset: UtcOffset) -> Result<u8> {
 
     let total = args.timeout.filter(|limit| !limit.is_zero());
     let deadline = total.map(|limit| Instant::now() + limit);
-    let mut interrupt = pin!(ctrl_c());
+    let mut interrupts = Interrupts::listen().context("không nghe được tín hiệu dừng")?;
+    let mut stopped_by = None;
     let mut runs: Vec<RunRecord> = vec![];
     let mut waiting = jobs.into_iter();
     for job in waiting.by_ref() {
@@ -101,8 +102,9 @@ pub async fn run(args: RunArgs, offset: UtcOffset) -> Result<u8> {
             },
             ..Scopes::default()
         };
-        setup.masks.learn_logins(&job.collection);
+        setup.masks.learn_collection(&job.collection);
         setup.masks.learn(&before);
+        warn(&setup.masks, screen.as_deref());
         // Hết giờ rồi thì vẫn đưa vào một chút, vì số 0 nghĩa là không giới hạn.
         let left = deadline.map(|deadline| {
             let left = deadline.saturating_duration_since(Instant::now());
@@ -117,7 +119,8 @@ pub async fn run(args: RunArgs, offset: UtcOffset) -> Result<u8> {
             delay: args.delay_request,
             limits: network::limits(&args.network, left),
             settings: network::settings(&args.network),
-            stop_on_failure: args.bail.is_some(),
+            stop_on_failure: args.bail.contains(&Bail::Failure),
+            stop_on_error: args.bail.contains(&Bail::Folder),
             require_variables: args.variables.require_variables,
             retry: network::retry(&args.network, false),
             preview: args.network.dry_run,
@@ -126,12 +129,15 @@ pub async fn run(args: RunArgs, offset: UtcOffset) -> Result<u8> {
         let timer = Instant::now();
         let outcome = tokio::select! {
             outcome = setup.runner.run(&job.collection, options, Arc::new(Everyone(listeners))) => Some(outcome?),
-            _ = &mut interrupt => None,
+            interrupt = interrupts.next() => {
+                stopped_by = Some(interrupt);
+                None
+            }
         };
         let results = ledger.take();
         let (end, scopes) = match outcome {
             Some(outcome) => (Some(outcome.end), outcome.scopes),
-            None => (None, results.scopes.as_deref().cloned().unwrap_or(before)),
+            None => (None, results.scopes.clone().unwrap_or(before)),
         };
         setup.environment = scopes.environment.clone();
         setup.globals = scopes.globals.clone();
@@ -145,10 +151,7 @@ pub async fn run(args: RunArgs, offset: UtcOffset) -> Result<u8> {
             end,
             results,
         };
-        if let Some(screen) = screen
-            .as_ref()
-            .filter(|_| args.reporters.contains(&ReporterKind::Cli))
-        {
+        if let Some(screen) = screen.as_ref().filter(|_| shows_run(&args)) {
             screen.summary(&run.results, run.end, run.elapsed);
         }
         lines.iter().for_each(|lines| lines.end(&run));
@@ -157,41 +160,51 @@ pub async fn run(args: RunArgs, offset: UtcOffset) -> Result<u8> {
             break;
         }
     }
-    // Từ đây chỉ còn ghi file. Bấm Ctrl-C lần nữa là muốn thoát ngay.
-    tokio::spawn(async {
-        if ctrl_c().await.is_ok() {
-            std::process::exit(INTERRUPTED.into());
-        }
+    // Từ đây chỉ còn ghi file. Đòi dừng lần nữa là muốn thoát ngay.
+    tokio::spawn(async move {
+        std::process::exit(interrupts.next().await.code().into());
     });
 
     let unrun: Vec<_> = waiting.map(|job| job.collection.name).collect();
-    if let Some(screen) = screen
-        .as_ref()
-        .filter(|_| args.reporters.contains(&ReporterKind::Cli))
-    {
+    if let Some(screen) = screen.as_ref().filter(|_| shows_run(&args)) {
         screen.totals(&runs, &unrun);
     }
-    let mut written = reports.write(&runs, &setup.masks)?;
-    written.extend(export(&args, &setup, &mut runs)?);
-    if let Some(screen) = &screen {
-        screen.written(&written);
-    }
+    // Biến đi trước báo cáo, vì mất token mới thì lần chạy sau hỏng theo.
+    let exported = exports.write(&setup, &runs);
+    let mut written = reports.write(&runs, &setup.masks);
+    written.files.extend(exported.files);
+    written.errors.splice(0..0, exported.errors);
     for lines in &lines {
-        match lines.problem() {
-            Some(error) if error.kind() != io::ErrorKind::BrokenPipe => {
-                return Err(error).context("không ghi được báo cáo ndjson");
-            }
-            _ => {}
+        if let Some(error) = lines.problem()
+            && error.kind() != io::ErrorKind::BrokenPipe
+        {
+            let error = Error::new(error).context("không ghi được báo cáo ndjson");
+            written.errors.push(error);
         }
     }
+    if let Some(screen) = &screen {
+        screen.written(&written.files);
+    }
+    warn(&setup.masks, screen.as_deref());
+    if !written.errors.is_empty() {
+        let errors: Vec<_> = written.errors.iter().map(problem::explain).collect();
+        bail!("{}", errors.join("\nLỗi: "));
+    }
 
-    let interrupted = runs.iter().any(|run| run.end.is_none());
     let passed = runs.iter().all(RunRecord::passed);
-    Ok(match (interrupted, passed || args.suppress_exit_code) {
-        (true, _) => INTERRUPTED,
-        (false, true) => 0,
-        (false, false) => FAILED,
+    Ok(match stopped_by {
+        Some(interrupt) => interrupt.code(),
+        None if passed || args.suppress_exit_code => 0,
+        None => FAILED,
     })
+}
+
+/// Báo những chỗ không che được bí mật.
+fn warn(masks: &Masks, screen: Option<&Terminal>) {
+    let texts = masks.take_warnings();
+    if let Some(screen) = screen {
+        texts.iter().for_each(|text| screen.warning(text));
+    }
 }
 
 fn selection(args: &RunArgs) -> Selection {
@@ -206,51 +219,28 @@ fn selection(args: &RunArgs) -> Selection {
 
 /// Báo cáo in ra stdout thì diễn biến phải sang stderr, để chương trình đọc báo cáo không bị lẫn.
 /// Không có báo cáo cli thì cũng vậy, vì lúc đó chỉ còn in tên các file đã ghi.
-fn screen(args: &RunArgs, reports: &Files, setup: &Setup) -> Terminal {
-    let shows_run = args.reporters.contains(&ReporterKind::Cli);
+fn screen(args: &RunArgs, reports: &Files, setup: &Setup, offset: UtcOffset) -> Terminal {
+    let shows_run = shows_run(args);
     let (out, is_terminal): (Box<dyn Write + Send>, bool) = if reports.uses_stdout() || !shows_run {
         (Box::new(io::stderr()), io::stderr().is_terminal())
     } else {
         (Box::new(io::stdout()), io::stdout().is_terminal())
     };
     let style = Style::choose(&args.display, is_terminal);
-    Terminal::new(out, style, args.verbose, setup.masks.clone())
+    let mut screen = Terminal::new(out, style, args.verbose, setup.masks.clone());
+    let flags = &args.newman_reports;
+    screen.trim = Trim {
+        no_banner: flags.reporter_cli_no_banner,
+        no_console: flags.reporter_cli_no_console,
+        no_tests: flags.reporter_cli_no_assertions,
+        no_passed_tests: flags.reporter_cli_no_success_assertions,
+        no_summary: flags.reporter_cli_no_summary,
+        no_failures: flags.reporter_cli_no_failures,
+        clock: flags.reporter_cli_show_timestamps.then_some(offset),
+    };
+    screen
 }
 
-fn exports(args: &RunArgs) -> impl Iterator<Item = &PathBuf> {
-    [
-        &args.export_environment,
-        &args.export_globals,
-        &args.export_collection,
-        &args.network.export_cookie_jar,
-    ]
-    .into_iter()
-    .flatten()
-}
-
-/// Ghi biến và cookie sau khi chạy, để lần sau dùng tiếp.
-fn export(args: &RunArgs, setup: &Setup, runs: &mut [RunRecord]) -> Result<Vec<PathBuf>> {
-    let now = SystemTime::now();
-    let mut contents: Vec<(&PathBuf, Value)> = vec![];
-    if let Some(path) = &args.export_environment {
-        let value = scope_to_value(&setup.environment, ScopeFile::Environment, now);
-        contents.push((path, value));
-    }
-    if let Some(path) = &args.export_globals {
-        let value = scope_to_value(&setup.globals, ScopeFile::Globals, now);
-        contents.push((path, value));
-    }
-    if let (Some(path), [run]) = (&args.export_collection, &mut *runs) {
-        run.collection.variables = run.scopes.collection.values.clone();
-        contents.push((path, run.collection.to_value()));
-    }
-    if let Some(path) = &args.network.export_cookie_jar {
-        contents.push((path, setup.jar.to_json()));
-    }
-    let mut written = vec![];
-    for (path, value) in contents {
-        files::save(path, format!("{value:#}\n"))?;
-        written.push(path.clone());
-    }
-    Ok(written)
+fn shows_run(args: &RunArgs) -> bool {
+    args.reporters.contains(&ReporterKind::Cli) && !args.newman_reports.reporter_cli_silent
 }

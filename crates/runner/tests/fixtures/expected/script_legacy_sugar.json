@@ -1,0 +1,333 @@
+[
+ {
+  "name": "hàm mà SugarJS gắn sẵn vào mảng, chuỗi, số và ngày",
+  "collection": {
+   "item": [
+    {
+     "name": "json",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "const { items } = JSON.parse(responseBody);",
+         "pm.test('mảng', () => { pm.expect(items.last().gia).to.equal(1); pm.expect(items.first().gia).to.equal(3); pm.expect([1, 1, 2].unique()).to.eql([1, 2]); pm.expect([1, 2].sum()).to.equal(3); });",
+         "pm.test('chuỗi', () => { pm.expect('hoa'.capitalize()).to.equal('Hoa'); pm.expect('  '.isBlank()).to.equal(true); });",
+         "pm.test('số', () => pm.expect((5).pad(3)).to.equal('005'));",
+         "pm.test('ngày', () => { pm.expect(new Date(2020, 0, 31).format('{yyyy}-{MM}-{dd}')).to.equal('2020-01-31'); pm.expect(new Date(2020, 0, 31).addDays(1).getDate()).to.equal(1); });"
+        ]
+       }
+      }
+     ],
+     "request": "__BASE__/json"
+    }
+   ]
+  },
+  "replies": {
+   "/json": {
+    "headers": [["Content-Type","application/json; charset=utf-8"],["X-Id","7"],["Set-Cookie","sid=abc; Path=/"]],
+    "body": "{\"id\":7,\"name\":\"Hoa\",\"items\":[{\"gia\":3},{\"gia\":1}]}"
+   },
+   "/xml": {
+    "status": 404,
+    "reason": "Not Found",
+    "headers": [["Content-Type","text/xml"]],
+    "body": "<r><a x=\"1\">1</a><a>2</a><b/></r>"
+   }
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /json HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 json"],
+   "tests": [
+    {"item":"0 json","name":"mảng","status":"passed","error":null},
+    {"item":"0 json","name":"chuỗi","status":"passed","error":null},
+    {"item":"0 json","name":"số","status":"passed","error":null},
+    {"item":"0 json","name":"ngày","status":"passed","error":null}
+   ],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "hàm của SugarJS nhận tên trường, chữ tả ngày, object và chuỗi trong câu kiểm tra",
+  "collection": {
+   "item": [
+    {
+     "name": "json",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "const { items } = JSON.parse(responseBody);",
+         "console.log(items.sum('gia'), items.min('gia'), items.sortBy('gia'), items.groupBy('gia'), [1, [2]].flatten().add(3));",
+         "console.log(new Date(2020, 0, 31).advance('1 month').format('{d} {Month} {yyyy}'), Date.create('2020-05-06 10:30').format('{12hr}:{mm}{tt}'));",
+         "console.log((1234567.891).format(2), 'xin chào'.truncate(3), '{a}'.assign({ a: 'x' }), Object.merge({ a: 1 }, { b: 2 }), 'hi'.encodeBase64());",
+         "pm.test('to trên chuỗi', () => { pm.response.text().to.exist; });"
+        ]
+       }
+      }
+     ],
+     "request": "__BASE__/json"
+    }
+   ]
+  },
+  "replies": {
+   "/json": {
+    "headers": [["Content-Type","application/json; charset=utf-8"],["X-Id","7"],["Set-Cookie","sid=abc; Path=/"]],
+    "body": "{\"id\":7,\"name\":\"Hoa\",\"items\":[{\"gia\":3},{\"gia\":1}]}"
+   },
+   "/xml": {
+    "status": 404,
+    "reason": "Not Found",
+    "headers": [["Content-Type","text/xml"]],
+    "body": "<r><a x=\"1\">1</a><a>2</a><b/></r>"
+   }
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /json HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 json"],
+   "tests": [{"item":"0 json","name":"to trên chuỗi","status":"passed","error":null}],
+   "console": [
+    ["log",4,{"gia":1},[{"gia":1},{"gia":3}],{"1":[{"gia":1}],"3":[{"gia":3}]},[1,2,3]],
+    ["log","29 February 2020","10:30am"],
+    ["log","1,234,567.89","xin...","x",{"a":1,"b":2},"aGk="]
+   ],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "hàm trùng tên do script tự viết thì được giữ, trước và sau khi SugarJS được dùng",
+  "collection": {
+   "item": [
+    {
+     "name": "json",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "Array.prototype.last = function () { return 'của tôi'; };",
+         "if (!Array.prototype.khac) Array.prototype.khac = () => 'khác';",
+         "const list = [1, 2]; list.first = 'riêng';",
+         "console.log(list.last(), list.khac(), list.first, [3].first(), Object.keys(list), [1, 2].last(), [1, 2].map((x) => x * 2));",
+         "String.prototype.first = () => 'đè sau'; console.log('abc'.first(), 'abc'.last());",
+         "const seen = []; for (const key in [1]) seen.push(key); console.log(seen);"
+        ]
+       }
+      }
+     ],
+     "request": "__BASE__/json"
+    }
+   ]
+  },
+  "replies": {
+   "/json": {
+    "headers": [["Content-Type","application/json; charset=utf-8"],["X-Id","7"],["Set-Cookie","sid=abc; Path=/"]],
+    "body": "{\"id\":7,\"name\":\"Hoa\",\"items\":[{\"gia\":3},{\"gia\":1}]}"
+   },
+   "/xml": {
+    "status": 404,
+    "reason": "Not Found",
+    "headers": [["Content-Type","text/xml"]],
+    "body": "<r><a x=\"1\">1</a><a>2</a><b/></r>"
+   }
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /json HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 json"],
+   "tests": [],
+   "console": [["log","của tôi","khác","riêng",3,["0","1","first"],"của tôi",[2,4]],["log","đè sau","c"],["log",["0","khac"]]],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "script sau thấy hàm SugarJS mà script trước đã đè hoặc đã dùng",
+  "collection": {
+   "item": [
+    {
+     "name": "json",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "exec": ["console.log([1, 2].last()); Array.prototype.first = () => 'đè'; String.prototype.capitalize = () => 'đè';"]
+       }
+      },
+      {
+       "listen": "test",
+       "script": {"exec":["console.log([1, 2].first(), 'hoa'.capitalize(), [1, 2].last(), [3, 1].sortBy(), Object.keys([1]));"]}
+      }
+     ],
+     "request": "__BASE__/json"
+    },
+    {
+     "name": "xml",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": ["console.log([1, 2].first(), 'hoa'.capitalize(), [2, 3].sum(), 'a b'.words(), [1, 2].map((x) => x + 1));"]
+       }
+      }
+     ],
+     "request": "__BASE__/xml"
+    }
+   ]
+  },
+  "replies": {
+   "/json": {
+    "headers": [["Content-Type","application/json; charset=utf-8"],["X-Id","7"],["Set-Cookie","sid=abc; Path=/"]],
+    "body": "{\"id\":7,\"name\":\"Hoa\",\"items\":[{\"gia\":3},{\"gia\":1}]}"
+   },
+   "/xml": {
+    "status": 404,
+    "reason": "Not Found",
+    "headers": [["Content-Type","text/xml"]],
+    "body": "<r><a x=\"1\">1</a><a>2</a><b/></r>"
+   }
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /json HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /xml HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Cookie","sid=abc"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 json","0 xml"],
+   "tests": [],
+   "console": [["log",2],["log","đè","đè",2,[1,3],["0"]],["log","đè","đè",5,["a","b"],[2,3]]],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "gán pm.request.url bằng object có query là mảng rồi thêm tham số bằng add",
+  "collection": {
+   "item": [
+    {
+     "name": "json",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "exec": [
+         "pm.request.url = { protocol: 'http', host: pm.request.url.host, port: pm.request.url.port, path: ['a'], query: [{ key: 'x', value: '1' }] }; pm.request.url.query.add({ key: 'y', value: '2' });"
+        ]
+       }
+      }
+     ],
+     "request": "__BASE__/json"
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a?x=1&y=2 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 json"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ }
+]

@@ -4,12 +4,15 @@
 //! diện cùng nghe các sự kiện đó nên luôn cho cùng một kết quả.
 
 mod comments;
+mod content_type;
 mod draft;
 mod event;
 mod files;
 mod host;
 mod item;
+mod logins;
 mod multipart;
+mod node_error;
 mod options;
 mod payload;
 mod plan;
@@ -23,12 +26,12 @@ mod variables;
 mod view;
 
 pub use event::{
-    Delivery, Event, ItemOutcome, ItemReport, Listener, ScriptCount, ScriptFailure, Source,
-    TestReport, hops,
+    Delivery, Event, ItemOutcome, ItemReport, Listener, Reveal, ScriptCount, ScriptFailure,
+    SendFailure, Source, TestReport, hops,
 };
 pub use files::{FileAccess, FileError};
 pub use options::{AwsSource, Limits, Retry, RunOptions, RunnerConfig};
-pub use plan::{ItemInfo, PlanError, Selection, count_requests, find_item};
+pub use plan::{ItemInfo, PlanError, Selection, count_requests, items};
 pub use redact::{MASK, Redactor};
 pub use run::{RunEnd, RunOutcome, Runner, RunnerError};
-pub use view::reason_phrase;
+pub use view::{reason_phrase, status_text};

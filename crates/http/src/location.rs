@@ -2,12 +2,13 @@
 
 use s1post_core::WireUrl;
 
-use crate::pattern::split_port;
+use crate::{HttpError, pattern::split_port};
 
-pub(crate) fn resolve(base: &WireUrl, location: &str) -> Result<WireUrl, String> {
-    let bad = |why: &str| {
+pub(crate) fn resolve(base: &WireUrl, location: &str) -> Result<WireUrl, HttpError> {
+    let bad = |why: &str, code: &str| {
         let shown = without_login(location).escape_debug().to_string();
-        Err(format!("Location \"{shown}\" {why}"))
+        let reason = format!("Location \"{shown}\" {why}");
+        Err(HttpError::protocol(&reason, code))
     };
     let text = location.trim();
     let (text, fragment) = cut(text, '#');
@@ -20,14 +21,14 @@ pub(crate) fn resolve(base: &WireUrl, location: &str) -> Result<WireUrl, String>
         None => (None, text.as_str()),
     };
     if let Some(scheme) = &scheme
-        && !matches!(scheme.as_str(), "http" | "https" | "ws" | "wss")
+        && !matches!(scheme.as_str(), "http" | "https")
     {
-        return bad("trỏ tới giao thức không hỗ trợ");
+        return bad("trỏ tới giao thức không hỗ trợ", "ERR_INVALID_PROTOCOL");
     }
 
     let mut url = base.clone();
-    url.query = query.map(encode);
-    url.fragment = fragment.map(encode);
+    url.query = query.map(|query| encode(query, IN_QUERY));
+    url.fragment = fragment.map(|fragment| encode(fragment, IN_QUERY));
     match rest.strip_prefix("//") {
         Some(rest) => {
             let (authority, path) = rest.split_at(rest.find('/').unwrap_or(rest.len()));
@@ -38,7 +39,10 @@ pub(crate) fn resolve(base: &WireUrl, location: &str) -> Result<WireUrl, String>
             };
             (url.username, url.password) = match user.map(|u| u.split_once(':').unwrap_or((u, "")))
             {
-                Some((name, password)) => (Some(encode(name)), Some(encode(password))),
+                Some((name, password)) => (
+                    Some(encode(name, IN_LOGIN)),
+                    Some(encode(password, IN_LOGIN)),
+                ),
                 None => (None, None),
             };
             let (host, port) = split_port(address);
@@ -46,30 +50,33 @@ pub(crate) fn resolve(base: &WireUrl, location: &str) -> Result<WireUrl, String>
                 None | Some("") => None,
                 Some(port) => match port.parse() {
                     Ok(port) => Some(port),
-                    Err(_) => return bad("có cổng không hợp lệ"),
+                    Err(_) => return bad("có cổng không hợp lệ", "ERR_SOCKET_BAD_PORT"),
                 },
             };
+            if host.is_empty() {
+                return bad("thiếu tên miền", "ERR_INVALID_URL");
+            }
             url.host = match url::Host::parse(host) {
                 Ok(url::Host::Ipv6(ip)) => ip.to_string(),
                 Ok(host) => host.to_string(),
-                Err(_) => return bad("có tên miền không hợp lệ"),
+                Err(_) => return bad("có tên miền không hợp lệ", "ENOTFOUND"),
             };
             url.path = if path.is_empty() {
                 "/".into()
             } else {
-                encode(path)
+                encode(path, IN_PATH)
             };
         }
-        None if scheme.is_some() => return bad("thiếu tên miền"),
+        None if scheme.is_some() => return bad("thiếu tên miền", "ERR_INVALID_URL"),
         None if rest.is_empty() => {
             if query.is_none() {
                 url.query = base.query.clone();
             }
         }
-        None if rest.starts_with('/') => url.path = remove_dots(&encode(rest)),
+        None if rest.starts_with('/') => url.path = remove_dots(&encode(rest, IN_PATH)),
         None => {
             let folder = base.path.rfind('/').map_or("/", |at| &base.path[..=at]);
-            url.path = remove_dots(&format!("{folder}{}", encode(rest)));
+            url.path = remove_dots(&format!("{folder}{}", encode(rest, IN_PATH)));
         }
     }
     Ok(url)
@@ -106,11 +113,17 @@ fn scheme_of(text: &str) -> Option<usize> {
     valid.then_some(len)
 }
 
-/// Chỉ mã hóa những ký tự không được phép; `%xx` có sẵn và cả `%` lẻ được giữ nguyên.
-fn encode(text: &str) -> String {
+/// Ký tự phải mã hóa ở từng chỗ, ngoài dấu cách, ký tự điều khiển và chữ ngoài ASCII. Lấy theo
+/// Postman, vì server có thể so đường dẫn từng ký tự hoặc ký tên trên URL.
+const IN_PATH: &[u8] = b"\"<>`{}";
+const IN_QUERY: &[u8] = b"\"<>'";
+const IN_LOGIN: &[u8] = b"\"'<>\\^`{|}";
+
+/// `%xx` có sẵn và cả `%` lẻ được giữ nguyên.
+fn encode(text: &str, special: &[u8]) -> String {
     let mut out = String::with_capacity(text.len());
     for byte in text.bytes() {
-        if byte <= b' ' || byte >= 0x7f || b"\"'<>\\^`{|}".contains(&byte) {
+        if byte <= b' ' || byte >= 0x7f || special.contains(&byte) {
             out.push_str(&format!("%{byte:02X}"));
         } else {
             out.push(byte as char);
@@ -176,11 +189,11 @@ mod tests {
     }
 
     fn go(location: &str) -> String {
-        resolve(&base(), location).map_or_else(|e| e, |url| url.to_string())
+        resolve(&base(), location).map_or_else(|e| e.to_string(), |url| url.to_string())
     }
 
-    /// Kết quả đối chiếu với Postman, trừ chữ ngoài ASCII: Postman gửi thẳng byte UTF-8 trong
-    /// dòng đầu, còn ở đây mã hóa đúng chuẩn.
+    /// Giống Postman, trừ hai chỗ. Postman đọc header theo Latin-1 nên chữ ngoài ASCII bị mã hóa
+    /// hai lần và tới sai nơi. Nó cũng gửi nguyên `./` và `../`, còn ở đây gộp theo RFC 3986.
     #[test]
     fn relative_and_absolute_forms() {
         for (location, expected) in [
@@ -201,10 +214,11 @@ mod tests {
             ("/\\t", "http://t/"),
             (
                 "/a b\"<c>|{d}^`'/[e]",
-                "http://h.com:81/a%20b%22%3Cc%3E%7C%7Bd%7D%5E%60%27/[e]",
+                "http://h.com:81/a%20b%22%3Cc%3E|%7Bd%7D^%60'/[e]",
             ),
             ("/%zz/%C4%91", "http://h.com:81/%zz/%C4%91"),
-            ("/t?a=b c&d=\\e", "http://h.com:81/t?a=b%20c&d=%5Ce"),
+            ("/t?a=b c&d=\\e", "http://h.com:81/t?a=b%20c&d=\\e"),
+            ("/t?\"<'>|{d}^`", "http://h.com:81/t?%22%3C%27%3E|{d}^`"),
             ("/đ?x=é", "http://h.com:81/%C4%91?x=%C3%A9"),
             ("/t#a#b", "http://h.com:81/t#a#b"),
             ("/t;p=1?", "http://h.com:81/t;p=1?"),
@@ -218,20 +232,26 @@ mod tests {
 
     #[test]
     fn hopeless_locations_are_errors() {
-        for location in [
-            "http://",
-            "http:/t",
-            "http:t",
-            "http://[bad/t",
-            "http://a:99999/t",
-            "http://a b/",
-            "mailto:a@b",
-            "ftp://h/t",
-            "javascript:1",
+        for (location, code) in [
+            ("http://", "ERR_INVALID_URL"),
+            ("http:/t", "ERR_INVALID_URL"),
+            ("http:t", "ERR_INVALID_URL"),
+            ("http://[bad/t", "ENOTFOUND"),
+            ("http://a b/", "ENOTFOUND"),
+            ("http://a:99999/t", "ERR_SOCKET_BAD_PORT"),
+            ("mailto:a@b", "ERR_INVALID_PROTOCOL"),
+            ("ftp://h/t", "ERR_INVALID_PROTOCOL"),
+            ("ws://h/t", "ERR_INVALID_PROTOCOL"),
+            ("javascript:1", "ERR_INVALID_PROTOCOL"),
         ] {
-            assert!(resolve(&base(), location).is_err(), "{location}");
+            assert_eq!(
+                resolve(&base(), location).unwrap_err().code(),
+                code,
+                "{location}"
+            );
         }
         let error = resolve(&base(), "http://me:s3cret@h:x/a").unwrap_err();
+        let error = error.to_string();
         assert!(
             error.contains("http://h:x/a") && !error.contains("s3cret"),
             "{error}"

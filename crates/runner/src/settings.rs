@@ -8,8 +8,6 @@ pub(crate) struct RequestSettings {
     pub encode_url: bool,
     /// Gửi body cả với các method thường không có body, như GET.
     pub keep_body: bool,
-    /// Tên viết thường của những header không được tự thêm.
-    pub hidden_headers: Vec<String>,
 }
 
 impl RequestSettings {
@@ -21,6 +19,8 @@ impl RequestSettings {
                 version: match text(settings, "protocolVersion") {
                     Some("auto") => VersionChoice::Auto,
                     Some("http2") => VersionChoice::Http2,
+                    // Giá trị riêng của ta, cho cờ --http 2.
+                    Some("http2-direct") => VersionChoice::Http2Direct,
                     // Postman mặc định dùng HTTP/1.1 kể cả khi server nhận HTTP/2.
                     _ => VersionChoice::Http1,
                 },
@@ -33,6 +33,7 @@ impl RequestSettings {
                 send_referer_on_redirect: !on("removeRefererHeaderOnRedirect"),
                 lenient: on("insecureHTTPParser"),
                 use_cookies: !on("disableCookies"),
+                hidden_headers: hidden_headers(settings),
                 disabled_tls: list(settings, "tlsDisabledProtocols")
                     .filter_map(tls_version)
                     .collect(),
@@ -43,7 +44,6 @@ impl RequestSettings {
             },
             encode_url: !on("disableUrlEncoding"),
             keep_body: on("disableBodyPruning"),
-            hidden_headers: hidden_headers(settings),
         }
     }
 }
@@ -127,7 +127,7 @@ mod tests {
         assert!(!settings.send.keep_method_on_redirect && !settings.send.lenient);
         assert_eq!(settings.send.max_redirects, 10);
         assert!(settings.encode_url && !settings.keep_body);
-        assert!(settings.hidden_headers.is_empty());
+        assert!(settings.send.hidden_headers.is_empty());
     }
 
     #[test]
@@ -159,7 +159,7 @@ mod tests {
         assert_eq!(send.disabled_tls, [TlsVersion::Tls10, TlsVersion::Tls11]);
         assert_eq!(send.ciphers, ["AES256-SHA"]);
         assert!(settings.keep_body && !settings.encode_url);
-        assert_eq!(settings.hidden_headers, ["user-agent"]);
+        assert_eq!(send.hidden_headers, ["user-agent"]);
     }
 
     #[test]
@@ -193,6 +193,12 @@ mod tests {
         assert_eq!(
             read(json!({"protocolVersion": "http1"})).send.version,
             VersionChoice::Http1
+        );
+        assert_eq!(
+            read(json!({"protocolVersion": "http2-direct"}))
+                .send
+                .version,
+            VersionChoice::Http2Direct
         );
     }
 }

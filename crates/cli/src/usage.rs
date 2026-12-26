@@ -2,8 +2,14 @@ use std::error::Error as _;
 
 use clap::error::{ContextKind, ContextValue, Error, ErrorKind};
 
+use crate::problem;
+
 /// Lời báo lỗi khi gõ sai lệnh. clap chỉ có lời báo tiếng Anh.
 pub fn explain(error: &Error) -> String {
+    problem::hide(&describe(error))
+}
+
+fn describe(error: &Error) -> String {
     let arg = text(error, ContextKind::InvalidArg);
     let value = text(error, ContextKind::InvalidValue);
     match error.kind() {
@@ -14,6 +20,10 @@ pub fn explain(error: &Error) -> String {
         ),
         ErrorKind::ValueValidation => {
             let reason = error.source().map(ToString::to_string).unwrap_or_default();
+            if arg.ends_with("GIÁ TRỊ>") {
+                // Người dùng quên dấu "=" thì phần gõ sai có thể chính là mật khẩu.
+                return format!("{arg} {reason}");
+            }
             format!("\"{value}\" không dùng được cho {arg}: {reason}")
         }
         ErrorKind::UnknownArgument => {
@@ -27,6 +37,9 @@ pub fn explain(error: &Error) -> String {
         }
         ErrorKind::ArgumentConflict => {
             let other = text(error, ContextKind::PriorArg);
+            if arg == other {
+                return format!("{arg} được ghi hai lần");
+            }
             format!("không dùng {arg} cùng với {other}")
         }
         ErrorKind::MissingRequiredArgument => format!("thiếu {arg}"),
@@ -101,6 +114,15 @@ mod tests {
                 "không dùng --folder <TÊN> cùng với --item <TÊN>",
             ),
             (&["send", "a", "b", "c"], "thừa giá trị \"c\""),
+            (
+                &["send", "a", "-d", "x", "-d", "y"],
+                "--body <BODY> được ghi hai lần",
+            ),
+            (
+                &["run", "c", "--env-var", "password:mật-1"],
+                "--env-var <TÊN=GIÁ TRỊ> cần dạng TÊN=GIÁ TRỊ",
+            ),
+            (&["send", "a", "--token=mật-1"], "không có tùy chọn --token"),
         ] {
             assert_eq!(said(args), expected, "{args:?}");
         }

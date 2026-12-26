@@ -19,24 +19,12 @@ function lazy(target, key, make) {
   });
 }
 
-// Thư viện hay đọc biến toàn cục cùng tên với nó (lodash đọc `_`). Không chặn thì nó tự tải lại chính mình mãi.
-let loading = 0;
-function whileLoading(run) {
-  loading += 1;
-  try {
-    return run();
-  } finally {
-    loading -= 1;
-  }
-}
-
 // Như `lazy` nhưng gán được: biến toàn cục kiểu cũ hay bị script ghi đè.
-function lazyGlobal(key, make) {
-  const keep = (value) => Object.defineProperty(globalThis, key, { value, writable: true, configurable: true });
-  Object.defineProperty(globalThis, key, {
+function lazyGlobal(target, key, make) {
+  const keep = (value) => Object.defineProperty(target, key, { value, writable: true, configurable: true });
+  Object.defineProperty(target, key, {
     configurable: true,
     get() {
-      if (loading) return undefined;
       const value = make();
       keep(value);
       return value;
@@ -45,4 +33,4 @@ function lazyGlobal(key, make) {
   });
 }
 
-module.exports = { constant, lazy, lazyGlobal, whileLoading };
+module.exports = { constant, lazy, lazyGlobal };

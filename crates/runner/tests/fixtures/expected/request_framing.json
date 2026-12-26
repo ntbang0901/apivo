@@ -1,0 +1,198 @@
+[
+ {
+  "name": "header Host gõ tay để trống thì dùng tên máy trong URL",
+  "collection": {"item":[{"name":"A","request":{"method":"GET","url":"__BASE__/a","header":[{"key":"Host","value":""}]}}]},
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Host","127.0.0.1:4242"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "giá trị header có ký tự điều khiển thì báo lỗi",
+  "collection": {"item":[{"name":"A","request":{"method":"GET","url":"__BASE__/a","header":[{"key":"X-A","value":"a\u0001b"}]}}]},
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [],
+   "items": ["0 A"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [{"item":"0 A","code":"ERR_INVALID_CHAR"}],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "tắt header Host tự thêm",
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "protocolProfileBehavior": {"disabledSystemHeaders":{"host":true}},
+     "request": {"method":"GET","url":"__BASE__/a"}
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [["Accept","*/*"],["Cache-Control","no-cache"],["Accept-Encoding","gzip, deflate, br"],["Connection","keep-alive"]],
+     "body": ""
+    }
+   ],
+   "items": ["0 A"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "tắt Content-Length tự thêm khi không có body",
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "protocolProfileBehavior": {"disabledSystemHeaders":{"content-length":true}},
+     "request": {"method":"POST","url":"__BASE__/a"}
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "Transfer-Encoding khác chunked vẫn kèm Content-Length",
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "header": [{"key":"Transfer-Encoding","value":"identity"}],
+      "body": {"mode":"raw","raw":"x=1"}
+     }
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Transfer-Encoding","identity"],
+      ["Content-Type","text/plain"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","3"]
+     ],
+     "body": "x=1"
+    }
+   ],
+   "items": ["0 A"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "giao thức ws trong request HTTP thì báo lỗi",
+  "environment": [{"key":"base","value":"__BASE__"}],
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {"exec":["pm.environment.set('ws', pm.environment.get('base').replace('http', 'ws'));"]}
+      }
+     ],
+     "request": "{{ws}}/a"
+    }
+   ]
+  },
+  "globals": [],
+  "expected": {
+   "requests": [],
+   "items": ["0 A"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [{"item":"0 A","code":"ERR_INVALID_PROTOCOL"}],
+   "visualizers": [],
+   "collection": [],
+   "environment": [{"key":"base","value":"http://127.0.0.1:4242"},{"key":"ws","value":"ws://127.0.0.1:4242"}],
+   "globals": []
+  },
+  "why": "Lỗi này của Postman không có mã. Ta gắn mã để script và báo cáo phân biệt được với lỗi khác",
+  "postman": {"networkErrors":[{"item":"0 A","code":null}]}
+ }
+]

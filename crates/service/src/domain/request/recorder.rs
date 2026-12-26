@@ -1,7 +1,6 @@
 use std::sync::{Arc, Mutex};
 
-use s1post_core::Scopes;
-use s1post_runner::{Event, ItemOutcome, ItemReport, Listener, Redactor};
+use s1post_runner::{Delivery, Event, ItemOutcome, ItemReport, Listener, Redactor, Reveal};
 use s1post_store::new_id;
 
 use super::report::{Failure, HopView, SendReport, SendState, script_problem, test_view};
@@ -16,7 +15,9 @@ pub(crate) struct Recorder {
     ctx: Ctx,
     /// Trống khi chỉ xem trước, lúc đó không có gì để ghi ra console.
     send: Option<String>,
-    redactor: Redactor,
+    /// Học thêm trong lúc chạy, vì script và server có thể đưa ra bí mật mới, ví dụ token vừa đăng
+    /// nhập được.
+    redactor: Mutex<Redactor>,
     last: Mutex<Option<Arc<ItemReport>>>,
     hops: Mutex<Vec<HopView>>,
 }
@@ -26,7 +27,7 @@ impl Recorder {
         Self {
             ctx,
             send,
-            redactor,
+            redactor: Mutex::new(redactor),
             last: Mutex::default(),
             hops: Mutex::default(),
         }
@@ -37,15 +38,16 @@ impl Recorder {
         lock(&self.last).clone()
     }
 
-    pub fn scopes(&self) -> Option<Arc<Scopes>> {
-        self.answer().map(|item| item.scopes.clone())
+    /// Biết mọi bí mật đã gặp tính tới lúc này.
+    pub fn redactor(&self) -> Redactor {
+        lock(&self.redactor).clone()
     }
 
     pub fn finish(&self, at: i64) -> SendReport {
         let id = new_id();
         let hops = std::mem::take(&mut *lock(&self.hops));
         match self.answer() {
-            Some(item) => SendReport::of(id, at, &item, hops, &self.redactor),
+            Some(item) => SendReport::of(id, at, &item, hops, &lock(&self.redactor)),
             None => SendReport {
                 id,
                 at,
@@ -56,6 +58,13 @@ impl Recorder {
         }
     }
 
+    fn views(&self, result: &Delivery) -> Vec<HopView> {
+        let hops = s1post_runner::hops(result);
+        let mut redactor = lock(&self.redactor);
+        hops.iter().for_each(|hop| redactor.learn_hop(hop));
+        hops.iter().map(|hop| HopView::of(hop, &redactor)).collect()
+    }
+
     fn write(&self, item: Option<&s1post_runner::ItemInfo>, body: ConsoleBody) {
         if let Some(send) = &self.send {
             self.ctx.app.console().write(&self.ctx, send, item, body);
@@ -64,6 +73,15 @@ impl Recorder {
 }
 
 impl Listener for Recorder {
+    fn reveal(&self, found: Reveal<'_>) {
+        let mut redactor = lock(&self.redactor);
+        match found {
+            Reveal::Scopes(scopes) => redactor.learn(scopes),
+            Reveal::Variable(variable) => redactor.learn_variable(variable),
+            Reveal::Login(auth) => redactor.learn_auth(auth),
+        }
+    }
+
     fn on(&self, event: &Event) {
         match event {
             Event::Console {
@@ -85,10 +103,7 @@ impl Listener for Recorder {
                 source,
                 result,
             } => {
-                let hops: Vec<HopView> = s1post_runner::hops(result)
-                    .into_iter()
-                    .map(|hop| HopView::of(hop, &self.redactor))
-                    .collect();
+                let hops = self.views(result);
                 if TrafficSource::from(*source).is_own() {
                     lock(&self.hops).extend(hops.iter().cloned());
                 }

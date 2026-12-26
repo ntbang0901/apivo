@@ -1962,7 +1962,7 @@
      "domain": "127.0.0.1",
      "hostOnly": true,
      "path": "/",
-     "expires": 1798212436,
+     "expires": 1798228022,
      "secure": false,
      "httpOnly": false
     }
@@ -4183,7 +4183,7 @@
  {
   "name": "big_numbers_json",
   "phase": "test",
-  "script": "const j = pm.response.json(); console.log(j, j.id, j.x, Object.keys(j)); pm.environment.set('id', j.id); pm.environment.set('all', j);",
+  "script": "const j = pm.response.json(); console.log(j.id, j.f, j.e, j.neg, j.dup, j[''], j.x, Object.keys(j)); pm.environment.set('id', j.id); pm.environment.set('all', j);",
   "context": {
    "scopes": {
     "environment": [],
@@ -4270,15 +4270,12 @@
    "console": [
     [
      "log",
-     {
-      "id": 12345678901234567000,
-      "f": 1.1,
-      "e": 1000,
-      "neg": 0,
-      "dup": 2,
-      "": 0
-     },
      12345678901234567000,
+     1.1,
+     1000,
+     0,
+     2,
+     0,
      "undefined",
      [
       "id",

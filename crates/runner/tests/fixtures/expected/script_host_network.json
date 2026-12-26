@@ -1,0 +1,593 @@
+[
+ {
+  "name": "cookie: đọc sau response",
+  "replies": {
+   "/a": {
+    "headers": [["Content-Type","application/json"],["Set-Cookie","sid=abc%20d; Path=/"],["Set-Cookie","x=\"q v\"; Path=/"]],
+    "body": {}
+   }
+  },
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "console.log(pm.cookies.get('sid'), pm.cookies.has('sid'), pm.cookies.toObject()); const jar = pm.cookies.jar(); jar.get('__BASE__/', 'sid', (e, v) => console.log(e, v)); jar.getAll('__BASE__/', (e, list) => console.log(e, list.map((c) => c.name + '=' + c.value), list.count()));"
+        ]
+       }
+      }
+     ],
+     "request": "__BASE__/a"
+    },
+    {"name":"B","request":"__BASE__/b"}
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /b HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Cookie","sid=abc%20d; x=\"q v\""]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A","0 B"],
+   "tests": [],
+   "console": [
+    ["log","abc d",true,{"sid":"abc d","x":"\"q v\""}],
+    ["log",null,"abc d"],
+    ["log",null,["sid=abc%20d","x=%22q%20v%22"],2]
+   ],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "cookie: giá trị có dấu chấm phẩy",
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [{"listen":"prerequest","script":{"exec":["pm.cookies.jar().set('__BASE__/', 'h', 'a;b', () => {});"]}}],
+     "request": "__BASE__/a"
+    },
+    {"name":"B","request":"__BASE__/b"}
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Cookie","h=a;b"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /b HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Cookie","h=a;b"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A","0 B"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "cookie: chữ của cookie vừa đặt",
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "exec": [
+         "const jar = pm.cookies.jar(); const set = (...a) => new Promise((r) => jar.set('__BASE__/', ...a, (e, c) => { console.log(e && e.message, c && c.toString()); r(); })); await set({ name: 'o', value: 'v1', path: '/', httpOnly: true }); await set({ name: 'p', value: 'v2', expires: new Date(Date.UTC(2090, 0, 1)) }); await set({ name: 'm', value: 'v3', maxAge: 100 }); await set('raw=1; Path=/a; HttpOnly');"
+        ]
+       }
+      }
+     ],
+     "request": "__BASE__/a"
+    },
+    {"name":"B","request":"__BASE__/b"}
+   ]
+  },
+  "newman": "Newman 6.2.3 không cho await ở ngoài cùng của script",
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Cookie","raw=1; o=v1; p=v2; m=v3"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /b HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Cookie","o=v1; p=v2; m=v3"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A","0 B"],
+   "tests": [],
+   "console": [
+    ["log",null,"o=v1; Path=/; HttpOnly"],
+    ["log",null,"p=v2; Expires=Sun, 01 Jan 2090 00:00:00 GMT; Path=/"],
+    ["log",null,"m=v3; Max-Age=100; Path=/"],
+    ["log",null,"raw=1; Path=/a; HttpOnly"]
+   ],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "cookie: giá trị có ký tự đặc biệt",
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "exec": [
+         "const jar = pm.cookies.jar(); const set = (n, v) => new Promise((r) => jar.set('__BASE__/', n, v, (e, c) => { console.log(n, e && e.message, c && c.value); r(); })); await set('a', 'x y'); await set('b', 'x=y'); await set('c', '\"q\"'); await set('e', ''); await set('f', 'a,b'); await set('g', 'a%3Bb'); await new Promise((r) => jar.getAll('__BASE__/', (e, l) => { console.log(l.map((c) => c.name + '=' + c.value)); r(); }));"
+        ]
+       }
+      }
+     ],
+     "request": "__BASE__/a"
+    },
+    {"name":"B","request":"__BASE__/b"}
+   ]
+  },
+  "newman": "Newman 6.2.3 không cho await ở ngoài cùng của script",
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Cookie","a=x y; b=x=y; c=\"q\"; e=; f=a,b; g=a%3Bb"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /b HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Cookie","a=x y; b=x=y; c=\"q\"; e=; f=a,b; g=a%3Bb"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A","0 B"],
+   "tests": [],
+   "console": [
+    ["log","a",null,"x%20y"],
+    ["log","b",null,"x%3Dy"],
+    ["log","c",null,"%22q%22"],
+    ["log","e",null,""],
+    ["log","f",null,"a%2Cb"],
+    ["log","g",null,"a%3Bb"],
+    ["log",["a=x%20y","b=x%3Dy","c=%22q%22","e=","f=a%2Cb","g=a%3Bb"]]
+   ],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  },
+  "why": "Postman hiểu cookie giá trị rỗng là giá trị không tên: jar.set(url, \"e\", \"\") gửi e, không phải e=",
+  "postman": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Cookie","a=x y; b=x=y; c=\"q\"; e; f=a,b; g=a%3Bb"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /b HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Cookie","a=x y; b=x=y; c=\"q\"; e; f=a,b; g=a%3Bb"]
+     ],
+     "body": ""
+    }
+   ],
+   "console": [
+    ["log","a",null,"x%20y"],
+    ["log","b",null,"x%3Dy"],
+    ["log","c",null,"%22q%22"],
+    ["log","e",null,"e"],
+    ["log","f",null,"a%2Cb"],
+    ["log","g",null,"a%3Bb"],
+    ["log",["a=x%20y","b=x%3Dy","c=%22q%22","undefined=e","f=a%2Cb","g=a%3Bb"]]
+   ]
+  }
+ },
+ {
+  "name": "sendRequest: chuỗi URL có biến",
+  "environment": [{"key":"base","value":"__BASE__"},{"key":"v","value":"đ&1"}],
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "exec": [
+         "pm.sendRequest('{{base}}/x?a={{v}}', (e, r) => { console.log(e && e.code, r && r.code); pm.sendRequest(pm.variables.replaceIn('{{base}}/y?a={{v}}'), (e2, r2) => console.log(e2, r2 && r2.code)); });"
+        ]
+       }
+      }
+     ],
+     "request": "__BASE__/a"
+    }
+   ]
+  },
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /y?a=%C4%91&1 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A"],
+   "tests": [],
+   "console": [["log","ENOTFOUND","undefined"],["log",null,200]],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [{"key":"base","value":"http://127.0.0.1:4242"},{"key":"v","value":"đ&1"}],
+   "globals": []
+  }
+ },
+ {
+  "name": "sendRequest: biến trong object",
+  "environment": [{"key":"base","value":"__BASE__"},{"key":"v","value":"giá trị"}],
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "exec": [
+         "pm.sendRequest({ url: '{{base}}/x', method: 'POST', header: { 'X-V': '{{v}}' }, body: { mode: 'raw', raw: '{\"v\":\"{{v}}\"}' } }, (e, r) => console.log(e && e.message, r && r.json().body));"
+        ]
+       }
+      }
+     ],
+     "request": "__BASE__/a"
+    }
+   ]
+  },
+  "newman": "Newman 6.2.3 vẫn đưa cho callback một response rỗng khi lỗi mạng",
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A"],
+   "tests": [],
+   "console": [["log","getaddrinfo ENOTFOUND {{base}}","undefined"]],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [{"key":"base","value":"http://127.0.0.1:4242"},{"key":"v","value":"giá trị"}],
+   "globals": []
+  }
+ },
+ {
+  "name": "sendRequest: lỗi mạng",
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "exec": [
+         "pm.sendRequest('http://127.0.0.1:1/', (e2, r2) => { console.log(e2.name, e2.message, e2.code, e2.errno < 0, e2.syscall, r2, Object.keys(e2).sort().join()); pm.sendRequest('http://khong-co.invalid/', (e3, r3) => { console.log(e3.code, e3.syscall, e3.hostname, r3); }); });"
+        ]
+       }
+      }
+     ],
+     "request": "__BASE__/a"
+    }
+   ]
+  },
+  "newman": "Lỗi mạng của Newman 6.2.3 không có name và message",
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A"],
+   "tests": [],
+   "console": [
+    [
+     "log",
+     "Error",
+     "connect ECONNREFUSED 127.0.0.1:1",
+     "ECONNREFUSED",
+     true,
+     "connect",
+     "undefined",
+     "address,code,errno,message,name,port,syscall"
+    ],
+    ["log","ENOTFOUND","getaddrinfo","khong-co.invalid","undefined"]
+   ],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "sendRequest: promise và await",
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "exec": [
+         "try { const r = await pm.sendRequest('__BASE__/1'); console.log(r.code); await pm.sendRequest('http://127.0.0.1:1/'); } catch (e) { console.log(e.name, e.code, e.message); }"
+        ]
+       }
+      }
+     ],
+     "request": "__BASE__/a"
+    }
+   ]
+  },
+  "newman": "Newman 6.2.3 không cho await ở ngoài cùng của script",
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /1 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A"],
+   "tests": [],
+   "console": [["log",200],["log","Error","ECONNREFUSED","connect ECONNREFUSED 127.0.0.1:1"]],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "pm.request sau khi gửi",
+  "environment": [{"key":"v","value":"val 1&2"}],
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "console.log(pm.request.method, pm.request.url.toString(), pm.request.headers.has('User-Agent'), pm.request.headers.get('X-V'), pm.request.body && pm.request.body.raw, request.headers['X-V'], request.data, request.url, request.method, request.name);"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a b?x={{v}}&y=c d",
+      "header": [{"key":"X-V","value":"{{v}}"}],
+      "body": {"mode":"raw","raw":"{{v}}"}
+     }
+    }
+   ]
+  },
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "POST /a%20b?x=val%201&2&y=c%20d HTTP/1.1",
+     "headers": [
+      ["X-V","val 1&2"],
+      ["Content-Type","text/plain"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","7"]
+     ],
+     "body": "val 1&2"
+    }
+   ],
+   "items": ["0 A"],
+   "tests": [],
+   "console": [
+    [
+     "log",
+     "POST",
+     "http://127.0.0.1:4242/a%20b?x=val%201&2&y=c%20d",
+     true,
+     "val 1&2",
+     "val 1&2",
+     "undefined",
+     "val 1&2",
+     "http://127.0.0.1:4242/a%20b?x=val%201&2&y=c%20d",
+     "POST",
+     "A"
+    ]
+   ],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [{"key":"v","value":"val 1&2"}],
+   "globals": []
+  }
+ }
+]

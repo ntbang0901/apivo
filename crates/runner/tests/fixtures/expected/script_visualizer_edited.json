@@ -1,0 +1,42 @@
+[
+ {
+  "name": "sửa dữ liệu sau khi đã gọi",
+  "collection": {
+   "item": [
+    {
+     "name": "a",
+     "event": [{"listen":"test","script":{"exec":["const shown = { a: 1 }; pm.visualizer.set('một', shown); shown.a = 2;"]}}],
+     "request": "__BASE__/a"
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 a"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [{"item":"0 a","template":"một","data":{"a":1},"options":null}],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  },
+  "why": "Bảng hiện đúng dữ liệu lúc gọi pm.visualizer.set; Postman giữ chính object đó nên sửa sau cũng đổi bảng",
+  "postman": {"visualizers":[{"item":"0 a","template":"một","data":{"a":2},"options":null}]}
+ }
+]

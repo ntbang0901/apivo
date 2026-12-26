@@ -7,14 +7,14 @@ class JSONError extends SyntaxError {
   constructor(problem, text, line, column) {
     super(line === undefined ? problem : `${problem} at ${line}:${column}\n${snippet(text, line, column)}`);
     Object.defineProperty(this, 'name', { value: 'JSONError', configurable: true, writable: true });
-    if (line !== undefined) for (const [key, value] of [['line', line], ['column', column]]) this[key] = value;
+    if (line !== undefined) for (const [key, value] of [['column', column], ['row', line]]) this[key] = value;
   }
 }
 
 function snippet(text, line, column) {
   const content = (text.split('\n')[line - 1] ?? '').replace(/\r$/, '');
   const from = column > SNIPPET ? column - 70 : 0;
-  return `${content.slice(from, from + SNIPPET)}\n${' '.repeat(Math.max(0, column - 1 - from))}^`;
+  return `${content.slice(from, from + SNIPPET)}\n${' '.repeat(Math.max(0, Math.min(column - 1, content.length) - from))}^`;
 }
 
 function parseJson(input, reviver) {
@@ -31,14 +31,16 @@ function parseJson(input, reviver) {
 
 function locate(text, original) {
   let at = 0;
-  const fail = (problem, position = at) => {
+  const fail = (problem, position = at, past = 0) => {
     const before = text.slice(0, position).split('\n');
-    throw new JSONError(problem, text, before.length, before.at(-1).length + 1);
+    throw new JSONError(problem, text, before.length, before.at(-1).length + 1 + past);
   };
-  const unexpected = (position = at) => {
-    if (position >= text.length) fail('Unexpected end of input', text.length);
-    const quoted = JSON.stringify(text[position]).slice(1, -1).replace(/^\\"$/, '"').replace("'", "\\'");
-    fail(`Unexpected token '${quoted}'`, position);
+  // Có chỗ Postman chỉ vào ký tự ngay sau ký tự sai, mà vẫn tính là cùng dòng: khi đó `past` là 1.
+  const unexpected = (position = at, past = 0) => {
+    const token = text[position + past];
+    if (token === undefined) fail('Unexpected end of input', position, past);
+    const quoted = JSON.stringify(token).slice(1, -1).replace(/^\\"$/, '"').replace("'", "\\'");
+    fail(`Unexpected token '${quoted}'`, position, past);
   };
   const space = () => {
     while (at < text.length && ' \t\r\n'.includes(text[at])) at += 1;
@@ -48,7 +50,7 @@ function locate(text, original) {
     while (text[at] !== '"') {
       if (at >= text.length) unexpected();
       const unit = text.charCodeAt(at);
-      if (unit === 10) unexpected(at + 1);
+      if (unit === 10) unexpected(at, 1);
       if (unit < 32) fail('Unexpected control character');
       if (text[at] === '\\') {
         at += 1;
@@ -88,8 +90,7 @@ function locate(text, original) {
         at += 1;
         return;
       }
-      // Trong object, Postman chỉ vào ký tự ngay sau ký tự sai.
-      if (text[at] !== ',') unexpected(close === '}' ? at + 1 : at);
+      if (text[at] !== ',') unexpected(at, close === '}' ? 1 : 0);
       at += 1;
       space();
       if (text[at] === close) fail(`Trailing comma in ${close === '}' ? 'object' : 'array'}`);
@@ -105,17 +106,19 @@ function locate(text, original) {
     at += 1;
     space();
     if (at >= text.length || '},]+'.includes(text[at])) fail(`No value found for key ${key}`);
-    value();
+    value(`No value found for key ${key}`);
   };
-  const element = () => {
+  const element = (missing) => {
     if (text[at] === ',') fail('Elisions are not supported', at + 1);
+    // Đứt ngay sau dấu `[` hay dấu phẩy thì Postman nói là thiếu cái đang chứa mảng này.
+    if (at >= text.length && '[,'.includes(text.at(-1))) fail(missing ?? 'Unexpected end of input');
     value();
   };
-  const value = () => {
+  const value = (missing) => {
     space();
     const first = text[at];
     if (first === '{') container('}', pair);
-    else if (first === '[') container(']', element);
+    else if (first === '[') container(']', () => element(missing));
     else if (first === '"') string();
     else if (first === '-' || first === '.' || (first >= '0' && first <= '9')) number();
     else {
@@ -129,7 +132,7 @@ function locate(text, original) {
     if (text === '') fail('No data, empty input');
     space();
     if (at >= text.length) fail('No data, only a whitespace');
-    value();
+    value('No data, only a whitespace');
     space();
     if (at < text.length) unexpected();
   } catch (error) {

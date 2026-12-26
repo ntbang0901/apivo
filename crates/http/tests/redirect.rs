@@ -2,7 +2,10 @@
 
 mod common;
 
-use std::sync::{Arc, Mutex};
+use std::{
+    sync::{Arc, Mutex},
+    time::{Duration, Instant},
+};
 
 use common::{pki::*, *};
 use s1post_core::{CookieStore, RefusedCookie, WireUrl};
@@ -100,14 +103,9 @@ async fn matrix_matches_postman() {
                 .replace("__OTHER__", &format!("http://{other}"))
                 .replace("__BASE__", &format!("http://{host}"))
         };
-        // Postman đặt Host ở cuối, client này đặt ở đầu, nên chỉ so tập hợp.
-        let sorted = |headers: Vec<(String, String)>| {
-            let mut all: Vec<_> = headers
-                .into_iter()
-                .map(|(n, v)| (n.to_lowercase(), v))
-                .collect();
-            all.sort();
-            all
+        let lower = |headers: Vec<(String, String)>| -> Vec<_> {
+            let lower = headers.into_iter().map(|(n, v)| (n.to_lowercase(), v));
+            lower.collect()
         };
         let expected = case
             .second
@@ -115,7 +113,7 @@ async fn matrix_matches_postman() {
             .iter()
             .map(|(n, v)| (n.clone(), fill(v)))
             .collect();
-        assert_eq!(sorted(seen[1].headers()), sorted(expected), "{label}");
+        assert_eq!(lower(seen[1].headers()), lower(expected), "{label}");
     }
 }
 
@@ -142,6 +140,57 @@ async fn which_answers_are_followed() {
         let exchange = send_with(&client(), get(&server.url("/r")), &options).await.unwrap();
         assert_eq!(exchange.hops().count(), 1, "{reply}");
     }
+}
+
+/// Server cũ hay quên Content-Length ở 302, hoặc hứa một body rồi không gửi.
+#[tokio::test]
+async fn an_unfinished_body_does_not_hold_up_the_redirect() {
+    for head in [
+        "",
+        "Content-Length: 10\r\n",
+        "Transfer-Encoding: chunked\r\n",
+        "Content-Length: 10\r\nContent-Encoding: gzip\r\n",
+    ] {
+        for (part, close) in [("", false), ("3\r\nabc", false), ("zzz", true)] {
+            let server = server(move |mut conn| async move {
+                let Some(request) = conn.request().await else {
+                    return;
+                };
+                if request.line().contains("/t") {
+                    return conn.send(OK).await;
+                }
+                conn.send(format!(
+                    "HTTP/1.1 302 Found\r\nLocation: /t\r\n{head}\r\n{part}"
+                ))
+                .await;
+                if !close {
+                    conn.closed().await;
+                }
+            })
+            .await;
+            let started = Instant::now();
+            let exchange = send(&client(), get(&server.url("/r"))).await;
+            let label = format!("{head:?} {part:?} {close}");
+            assert_eq!(exchange.response().status, 200, "{label}");
+            assert!(started.elapsed() < Duration::from_secs(1), "{label}");
+        }
+    }
+}
+
+#[tokio::test]
+async fn an_unfinished_body_still_counts_when_the_redirect_is_not_followed() {
+    let server = server(|mut conn| async move {
+        conn.request().await;
+        conn.send("HTTP/1.1 302 Found\r\nLocation: /t\r\nContent-Length: 10\r\n\r\nabc")
+            .await;
+    })
+    .await;
+    let options = SendOptions {
+        follow_redirects: false,
+        ..options()
+    };
+    let error = fail(&client(), get(&server.url("/r")), &options).await;
+    assert!(matches!(error, HttpError::Closed), "{error:?}");
 }
 
 #[tokio::test]
@@ -200,8 +249,8 @@ async fn failure_midway_keeps_earlier_hops() {
     drop(listener);
     for (location, code, hops) in [
         (dead.as_str(), "ECONNREFUSED", 2),
-        ("ftp://h/", "HPE_INVALID_CONSTANT", 1),
-        ("http://me:s3cret@h:bad/", "HPE_INVALID_CONSTANT", 1),
+        ("ftp://h/", "ERR_INVALID_PROTOCOL", 1),
+        ("http://me:s3cret@h:bad/", "ERR_SOCKET_BAD_PORT", 1),
     ] {
         let server = redirecting(to(302, location)).await;
         let error = send_with(&client(), get(&server.url("/r")), &options())
@@ -323,6 +372,32 @@ async fn cookies_are_stored_and_sent_hop_by_hop() {
     );
 }
 
+#[tokio::test]
+async fn cookies_count_as_soon_as_the_head_arrives() {
+    let server = server(|mut conn| async move {
+        conn.request().await;
+        conn.send("HTTP/1.1 200 OK\r\nSet-Cookie: sid=1\r\nContent-Length: 9\r\n\r\npart")
+            .await;
+        conn.closed().await;
+    })
+    .await;
+    let client = Client::new(ClientConfig {
+        cookies: Some(Arc::new(Jar::default())),
+        ..ClientConfig::default()
+    })
+    .unwrap();
+    let options = SendOptions {
+        timeout: Some(Duration::from_millis(100)),
+        ..options()
+    };
+    for expected in [None, Some("sid=1".to_owned())] {
+        let error = fail(&client, get(&server.url("/")), &options).await;
+        assert!(matches!(error, HttpError::Timeout { .. }), "{error:?}");
+        let last = server.requests().pop().unwrap();
+        assert_eq!(last.header("cookie"), expected);
+    }
+}
+
 /// Cùng tên miền nhưng sang https hay về http thì vẫn là nơi khác, giống Postman.
 #[tokio::test]
 async fn secrets_stay_home_when_the_scheme_changes() {
@@ -359,7 +434,14 @@ async fn secrets_stay_home_when_the_scheme_changes() {
         request.headers.push("Authorization", "Bearer tok");
         request.headers.push("Cookie", "mine=1");
         request.headers.push("X-Foo", "a");
-        send(&client, request).await;
+        let exchange = send(&client, request).await;
+        let warnings: Vec<_> = exchange.hops().flat_map(|hop| &hop.warnings).collect();
+        assert_eq!(warnings.len(), 1, "{warnings:?}");
+        assert!(
+            warnings[0].contains("Authorization và Cookie"),
+            "{warnings:?}"
+        );
+        assert!(!warnings[0].contains("tok"), "{warnings:?}");
         let headers = ["authorization", "cookie", "x-foo"];
         let seen = |server: &Server| headers.map(|name| server.requests()[0].header(name));
         assert!(seen(first).iter().all(Option::is_some));

@@ -18,11 +18,6 @@ const STEPS = [
   ['download', 'tải'],
 ];
 const SOURCES = { request: '', login: 'Đăng nhập', script: 'Script gửi', nested: 'runRequest' };
-const EARLY_ENDS = {
-  stoppedOnFailure: 'dừng ở chỗ hỏng đầu tiên',
-  timedOut: 'hết giờ nên dừng giữa chừng',
-  interrupted: 'bị dừng giữa chừng',
-};
 
 // Mọi chữ lấy từ collection và server đều vào trang dưới dạng text, không bao giờ thành HTML.
 function el(tag, props, ...children) {
@@ -100,10 +95,20 @@ const total = (item) => {
 };
 const slowest = items.reduce((most, item) => Math.max(most, total(item)), 0) || 1;
 
+// Math.max(...danh sách dài) làm trình duyệt tràn ngăn xếp.
+const larger = (a, b) => (a > b ? a : b);
+const smaller = (a, b) => (a < b ? a : b);
+
+function sendOf(failure) {
+  return (failure.phase === 'test' ? 'Script test' : 'Script trước khi gửi') + ' gửi ' + failure.request;
+}
+
 function reason(item) {
   const test = item.tests.find((one) => one.status === 'failed');
   if (item.error) return item.error;
   if (test) return test.name + ': ' + test.error.message;
+  const send = item.sendFailures[0];
+  if (send) return sendOf(send) + ': ' + send.message;
   const script = item.scriptErrors[0];
   return script ? script.name + ': ' + script.message : null;
 }
@@ -169,6 +174,7 @@ function details(item) {
     { className: 'more' },
     section('Test', item.tests.map((test) => [mark(test.status), ' ' + test.name, test.error ? problem(test.error) : null])),
     section('Script lỗi', item.scriptErrors.map((error) => [(error.phase === 'test' ? 'Script test của ' : 'Script trước khi gửi của ') + error.owner, problem(error)])),
+    section('Script gửi hỏng', item.sendFailures.map((failure) => [sendOf(failure), el('pre', null, failure.message)])),
     section('Lời nhắc', item.warnings.map((text) => [text])),
     section('Console', item.console.map((line) => [el('span', { className: 'level' }, line.level), line.text])),
     item.traffic.flatMap(trip),
@@ -219,6 +225,7 @@ function side(title, headers, body) {
 
 function content(part) {
   if (part.file) return '(file ' + part.file + ', ' + size(part.size) + ')';
+  if (part.omitted) return '(nhị phân, ' + part.omitted + ')';
   const cut = part.cut ? '\n… còn ' + size(part.cut) + ' không đưa vào báo cáo' : '';
   return (part.text != null ? pretty(part.text) : '(nhị phân, base64)\n' + part.base64) + cut;
 }
@@ -264,7 +271,8 @@ function choose(change) {
 
 function options(select, label, names) {
   byId(label).hidden = names.length < 2;
-  byId(select).append(el('option', { value: '' }, 'tất cả'), ...names.map((name, at) => el('option', { value: String(at) }, name)));
+  byId(select).append(el('option', { value: '' }, 'tất cả'));
+  names.forEach((name, at) => byId(select).append(el('option', { value: String(at) }, name)));
   byId(select).addEventListener('change', (event) => choose({ [select]: event.target.value }));
 }
 
@@ -275,14 +283,16 @@ function figure(name, value, note, failed) {
 function start() {
   const sum = (key) => runs.reduce((all, run) => all + run[key], 0);
   const broken = sum('failures');
+  const cutOff = runs.map((run) => run.cutOff).filter(Boolean);
   const names = runs.map((run) => run.name).join(', ');
   document.title = names + ' · s1post';
-  byId('title').append(mark(broken ? 'failed' : 'passed'), ' ' + names);
+  byId('title').append(mark(broken || cutOff.length ? 'failed' : 'passed'), ' ' + names);
   const environments = [...new Set(runs.map((run) => run.environment).filter(Boolean))];
   byId('about').textContent = [
     new Date(runs[0].startedAt).toLocaleString('vi-VN'),
     environments.length ? 'environment ' + environments.join(', ') : '',
-    ...new Set(runs.map((run) => EARLY_ENDS[run.end]).filter(Boolean)),
+    runs.some((run) => run.end === 'stoppedOnFailure') ? 'dừng ở chỗ hỏng đầu tiên' : '',
+    ...cutOff,
   ].filter(Boolean).join(' · ');
 
   const notes = (failed, skipped) =>
@@ -292,10 +302,11 @@ function start() {
   byId('figures').append(
     figure('Request', String(sum('requests')), notes(sum('requestsFailed'), sum('requestsSkipped')), sum('requestsFailed')),
     figure('Test', String(sum('tests')), notes(sum('testsFailed'), sum('testsSkipped')), sum('testsFailed')),
-    figure('Trả lời trung bình', times.length ? time(average) : '–', times.length ? time(Math.min(...times)) + ' đến ' + time(Math.max(...times)) : 'chưa có câu trả lời'),
+    figure('Trả lời trung bình', times.length ? time(average) : '–', times.length ? time(times.reduce(smaller)) + ' đến ' + time(times.reduce(larger)) : 'chưa có câu trả lời'),
     figure('Thời gian chạy', time(sum('elapsed')), 'nhận về ' + size(sum('received'))),
   );
-  options('round', 'round-label', Array.from({ length: Math.max(...items.map((item) => item.iteration + 1), 1) }, (_, at) => String(at + 1)));
+  const rounds = items.map((item) => item.iteration + 1).reduce(larger, 1);
+  options('round', 'round-label', Array.from({ length: rounds }, (_, at) => String(at + 1)));
   options('run', 'run-label', runs.map((run) => run.name));
   byId('search').addEventListener('input', (event) => choose({ text: event.target.value.trim() }));
   byId('filters').addEventListener('submit', (event) => event.preventDefault());

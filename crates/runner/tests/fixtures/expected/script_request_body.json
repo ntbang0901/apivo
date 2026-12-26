@@ -1,0 +1,863 @@
+[
+ {
+  "name": "body raw: sửa tại chỗ, gán chuỗi, gán object, update",
+  "environment": [{"key":"x","value":"giá trị"}],
+  "collection": {
+   "item": [
+    {
+     "name": "sửa JSON",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "exec": [
+         "const body = JSON.parse(pm.request.body.raw); body.them = '{{x}}'; body.luc = [1, null]; pm.request.body.raw = JSON.stringify(body);"
+        ]
+       }
+      }
+     ],
+     "request": {"method":"POST","url":"__BASE__/a","body":{"mode":"raw","raw":"{\"a\":1}","options":{"raw":{"language":"json"}}}}
+    },
+    {
+     "name": "gán chuỗi",
+     "event": [{"listen":"prerequest","script":{"exec":["pm.request.body = 'chuỗi {{x}}';"]}}],
+     "request": {"method":"POST","url":"__BASE__/a","body":{"mode":"raw","raw":"cũ"}}
+    },
+    {
+     "name": "gán object có mode",
+     "event": [{"listen":"prerequest","script":{"exec":["pm.request.body = { mode: 'raw', raw: 'x={{x}}' };"]}}],
+     "request": {"method":"POST","url":"__BASE__/a","body":{"mode":"raw","raw":"cũ","options":{"raw":{"language":"xml"}}}}
+    },
+    {
+     "name": "update bằng chuỗi",
+     "event": [{"listen":"prerequest","script":{"exec":["pm.request.body.update('mới {{x}}');"]}}],
+     "request": {"method":"POST","url":"__BASE__/a","body":{"mode":"raw","raw":"cũ","options":{"raw":{"language":"json"}}}}
+    },
+    {
+     "name": "update bằng object",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {"exec":["pm.request.body.update({ mode: 'raw', raw: '{\"b\":2}', options: { raw: { language: 'json' } } });"]}
+      }
+     ],
+     "request": {"method":"POST","url":"__BASE__/a","body":{"mode":"raw","raw":"cũ"}}
+    },
+    {
+     "name": "raw là object",
+     "event": [{"listen":"prerequest","script":{"exec":["pm.request.body.raw = { a: '{{x}}', b: [1] };"]}}],
+     "request": {"method":"POST","url":"__BASE__/a","body":{"mode":"raw","raw":"cũ","options":{"raw":{"language":"json"}}}}
+    },
+    {
+     "name": "thay ngoặc nhọn",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {"exec":["pm.request.body.raw = pm.request.body.raw.replace('{{y}}', 'thay tay');"]}
+      }
+     ],
+     "request": {"method":"POST","url":"__BASE__/a","body":{"mode":"raw","raw":"{{x}} {{y}}"}}
+    }
+   ]
+  },
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","application/json"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","42"]
+     ],
+     "body": "{\"a\":1,\"them\":\"giá trị\",\"luc\":[1,null]}"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","text/plain"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","18"]
+     ],
+     "body": "chuỗi giá trị"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","text/plain"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","12"]
+     ],
+     "body": "x=giá trị"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","text/plain"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","16"]
+     ],
+     "body": "mới giá trị"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","application/json"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","7"]
+     ],
+     "body": "{\"b\":2}"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","application/json"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","26"]
+     ],
+     "body": "{\"a\":\"giá trị\",\"b\":[1]}"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","text/plain"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","19"]
+     ],
+     "body": "giá trị thay tay"
+    }
+   ],
+   "items": [
+    "0 sửa JSON",
+    "0 gán chuỗi",
+    "0 gán object có mode",
+    "0 update bằng chuỗi",
+    "0 update bằng object",
+    "0 raw là object",
+    "0 thay ngoặc nhọn"
+   ],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [{"key":"x","value":"giá trị"}],
+   "globals": []
+  }
+ },
+ {
+  "name": "request chưa có body thì script thêm được mọi kiểu",
+  "environment": [{"key":"x","value":"giá trị"}],
+  "collection": {
+   "item": [
+    {
+     "name": "raw json",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {"exec":["pm.request.body = { mode: 'raw', raw: '{}', options: { raw: { language: 'json' } } };"]}
+      }
+     ],
+     "request": {"method":"POST","url":"__BASE__/a"}
+    },
+    {
+     "name": "chuỗi",
+     "event": [{"listen":"prerequest","script":{"exec":["pm.request.body = 'chữ';"]}}],
+     "request": {"method":"POST","url":"__BASE__/a"}
+    },
+    {
+     "name": "RequestBody",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "exec": [
+         "const { RequestBody } = require('postman-collection'); pm.request.body = new RequestBody({ mode: 'urlencoded', urlencoded: [{ key: 'a', value: '{{x}}' }] });"
+        ]
+       }
+      }
+     ],
+     "request": {"method":"POST","url":"__BASE__/a"}
+    },
+    {
+     "name": "update của request",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "exec": [
+         "pm.request.update({ url: pm.request.url.toString(), method: 'PUT', body: { mode: 'formdata', formdata: [{ key: 'a', value: '1', type: 'text' }] } });"
+        ]
+       }
+      }
+     ],
+     "request": {"method":"POST","url":"__BASE__/a"}
+    }
+   ]
+  },
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","application/json"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","2"]
+     ],
+     "body": "{}"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","text/plain"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","5"]
+     ],
+     "body": "chữ"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","application/x-www-form-urlencoded"],
+      ["Content-Length","24"]
+     ],
+     "body": "a=gi%C3%A1%20tr%E1%BB%8B"
+    },
+    {
+     "line": "PUT /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"a\"\r\n\r\n1\r\n--__BOUNDARY__--\r\n"
+    }
+   ],
+   "items": ["0 raw json","0 chuỗi","0 RequestBody","0 update của request"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [{"key":"x","value":"giá trị"}],
+   "globals": []
+  }
+ },
+ {
+  "name": "body urlencoded: add, upsert, remove, bật tắt, update bằng chuỗi",
+  "environment": [{"key":"x","value":"giá trị"}],
+  "collection": {
+   "item": [
+    {
+     "name": "từng ô",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "exec": [
+         "const { urlencoded } = pm.request.body; urlencoded.add({ key: 'c', value: '3 {{x}}' }); urlencoded.upsert({ key: 'a', value: 'đổi' }); urlencoded.remove('b'); urlencoded.add({ key: 'off', value: '1', disabled: true });"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "body": {"mode":"urlencoded","urlencoded":[{"key":"a","value":"1"},{"key":"b","value":"2"}]}
+     }
+    },
+    {
+     "name": "đổi value",
+     "event": [{"listen":"prerequest","script":{"exec":["pm.request.body.urlencoded.one('a').value = 'gán thẳng';"]}}],
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "body": {"mode":"urlencoded","urlencoded":[{"key":"a","value":"1"},{"key":"b","value":"2"}]}
+     }
+    },
+    {
+     "name": "update",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {"exec":["pm.request.body.update({ mode: 'urlencoded', urlencoded: 'x=1&y=2' });"]}
+      }
+     ],
+     "request": {"method":"POST","url":"__BASE__/a","body":{"mode":"urlencoded","urlencoded":[{"key":"a","value":"1"}]}}
+    }
+   ]
+  },
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","application/x-www-form-urlencoded"],
+      ["Content-Length","47"]
+     ],
+     "body": "a=%C4%91%E1%BB%95i&c=3%20gi%C3%A1%20tr%E1%BB%8B"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","application/x-www-form-urlencoded"],
+      ["Content-Length","30"]
+     ],
+     "body": "a=g%C3%A1n%20th%E1%BA%B3ng&b=2"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","application/x-www-form-urlencoded"],
+      ["Content-Length","7"]
+     ],
+     "body": "x=1&y=2"
+    }
+   ],
+   "items": ["0 từng ô","0 đổi value","0 update"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [{"key":"x","value":"giá trị"}],
+   "globals": []
+  }
+ },
+ {
+  "name": "body formdata: add, remove, contentType",
+  "environment": [{"key":"x","value":"giá trị"}],
+  "collection": {
+   "item": [
+    {
+     "name": "từng ô",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "exec": [
+         "const { formdata } = pm.request.body;",
+         "formdata.add({ key: 'c', value: '3 {{x}}', type: 'text' }); formdata.remove('b'); formdata.add({ key: 'j', value: '{}', type: 'text', contentType: 'application/json' });"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "body": {"mode":"formdata","formdata":[{"key":"a","value":"1","type":"text"},{"key":"b","value":"2","type":"text"}]}
+     }
+    }
+   ]
+  },
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"a\"\r\n\r\n1\r\n--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"c\"\r\n\r\n3 giá trị\r\n--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"j\"\r\nContent-Type: application/json\r\n\r\n{}\r\n--__BOUNDARY__--\r\n"
+    }
+   ],
+   "items": ["0 từng ô"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [{"key":"x","value":"giá trị"}],
+   "globals": []
+  }
+ },
+ {
+  "name": "file: thêm ô file, đổi file, đổi sang body là file, lấy đường dẫn từ biến",
+  "files": {"a.txt":"nội dung a","b.json":"{\"b\":1}"},
+  "collection": {
+   "item": [
+    {
+     "name": "thêm ô file",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {"exec":["pm.request.body.formdata.add({ key: 'f', type: 'file', src: 'a.txt' });"]}
+      }
+     ],
+     "request": {"method":"POST","url":"__BASE__/a","body":{"mode":"formdata","formdata":[{"key":"x","value":"1","type":"text"}]}}
+    },
+    {
+     "name": "gán cả form",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "exec": ["pm.request.body = { mode: 'formdata', formdata: [{ key: 'f', type: 'file', src: ['a.txt', 'b.json'] }] };"]
+       }
+      }
+     ],
+     "request": {"method":"POST","url":"__BASE__/a"}
+    },
+    {
+     "name": "đổi src",
+     "event": [{"listen":"prerequest","script":{"exec":["pm.request.body.formdata.one('f').src = 'b.json';"]}}],
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "body": {"mode":"formdata","formdata":[{"key":"f","type":"file","src":"a.txt"}]}
+     }
+    },
+    {
+     "name": "src từ biến",
+     "event": [{"listen":"prerequest","script":{"exec":["pm.variables.set('file', 'a.txt');"]}}],
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "body": {"mode":"formdata","formdata":[{"key":"f","type":"file","src":"{{file}}"}]}
+     }
+    },
+    {
+     "name": "body là file",
+     "event": [{"listen":"prerequest","script":{"exec":["pm.request.body = { mode: 'file', file: { src: 'a.txt' } };"]}}],
+     "request": {"method":"POST","url":"__BASE__/a","header":[{"key":"Content-Type","value":"x/y"}]}
+    },
+    {
+     "name": "đổi file của body",
+     "event": [{"listen":"prerequest","script":{"exec":["pm.request.body.file.src = 'b.json';"]}}],
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "header": [{"key":"Content-Type","value":"x/y"}],
+      "body": {"mode":"file","file":{"src":"a.txt"}}
+     }
+    },
+    {
+     "name": "file của body từ biến",
+     "event": [{"listen":"prerequest","script":{"exec":["pm.variables.set('file', 'b.json');"]}}],
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "header": [{"key":"Content-Type","value":"x/y"}],
+      "body": {"mode":"file","file":{"src":"{{file}}"}}
+     }
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"x\"\r\n\r\n1\r\n--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"a.txt\"\r\nContent-Type: text/plain\r\n\r\nnội dung a\r\n--__BOUNDARY__--\r\n"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"a.txt\"\r\nContent-Type: text/plain\r\n\r\nnội dung a\r\n--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"b.json\"\r\nContent-Type: application/json\r\n\r\n{\"b\":1}\r\n--__BOUNDARY__--\r\n"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"b.json\"\r\nContent-Type: application/json\r\n\r\n{\"b\":1}\r\n--__BOUNDARY__--\r\n"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"a.txt\"\r\nContent-Type: text/plain\r\n\r\nnội dung a\r\n--__BOUNDARY__--\r\n"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","x/y"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","12"]
+     ],
+     "body": "nội dung a"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","x/y"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","7"]
+     ],
+     "body": "{\"b\":1}"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","x/y"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","7"]
+     ],
+     "body": "{\"b\":1}"
+    }
+   ],
+   "items": [
+    "0 thêm ô file",
+    "0 gán cả form",
+    "0 đổi src",
+    "0 src từ biến",
+    "0 body là file",
+    "0 đổi file của body",
+    "0 file của body từ biến"
+   ],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "body graphql: sửa query và variables",
+  "environment": [{"key":"x","value":"giá trị"}],
+  "collection": {
+   "item": [
+    {
+     "name": "graphql",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "exec": [
+         "pm.request.body.graphql.query = 'query Q($x: String) { me(x: $x) }'; pm.request.body.graphql.variables = JSON.stringify({ x: '{{x}}' }); pm.request.body.graphql.operationName = 'Q';"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "body": {"mode":"graphql","graphql":{"query":"query { a }","variables":"{\"a\":1}"}}
+     }
+    }
+   ]
+  },
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","application/json"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","96"]
+     ],
+     "body": "{\"query\":\"query Q($x: String) { me(x: $x) }\",\"operationName\":\"Q\",\"variables\":{\"x\":\"giá trị\"}}"
+    }
+   ],
+   "items": ["0 graphql"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [{"key":"x","value":"giá trị"}],
+   "globals": []
+  }
+ },
+ {
+  "name": "đổi kiểu body: Content-Type đi theo kiểu mới, trừ khi đã gõ tay",
+  "environment": [{"key":"x","value":"giá trị"}],
+  "collection": {
+   "item": [
+    {
+     "name": "raw sang urlencoded",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {"exec":["pm.request.body.update({ mode: 'urlencoded', urlencoded: [{ key: 'k', value: 'v' }] });"]}
+      }
+     ],
+     "request": {"method":"POST","url":"__BASE__/a","body":{"mode":"raw","raw":"{}","options":{"raw":{"language":"json"}}}}
+    },
+    {
+     "name": "đã gõ tay",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {"exec":["pm.request.body.update({ mode: 'urlencoded', urlencoded: [{ key: 'k', value: 'v' }] });"]}
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "header": [{"key":"Content-Type","value":"application/json"}],
+      "body": {"mode":"raw","raw":"{}","options":{"raw":{"language":"json"}}}
+     }
+    },
+    {
+     "name": "chỉ đổi mode",
+     "event": [{"listen":"prerequest","script":{"exec":["pm.request.body.mode = 'urlencoded';"]}}],
+     "request": {"method":"POST","url":"__BASE__/a","body":{"mode":"raw","raw":"r","urlencoded":[{"key":"k","value":"v"}]}}
+    },
+    {
+     "name": "đổi language",
+     "event": [{"listen":"prerequest","script":{"exec":["pm.request.body.options = { raw: { language: 'xml' } };"]}}],
+     "request": {"method":"POST","url":"__BASE__/a","body":{"mode":"raw","raw":"<a/>","options":{"raw":{"language":"json"}}}}
+    }
+   ]
+  },
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","application/x-www-form-urlencoded"],
+      ["Content-Length","3"]
+     ],
+     "body": "k=v"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","application/x-www-form-urlencoded"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","3"]
+     ],
+     "body": "k=v"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","application/x-www-form-urlencoded"],
+      ["Content-Length","3"]
+     ],
+     "body": "k=v"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","application/xml"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","4"]
+     ],
+     "body": "<a/>"
+    }
+   ],
+   "items": ["0 raw sang urlencoded","0 đã gõ tay","0 chỉ đổi mode","0 đổi language"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [{"key":"x","value":"giá trị"}],
+   "globals": []
+  }
+ },
+ {
+  "name": "tắt body hay để raw rỗng thì không gửi body, gán undefined thì vẫn gửi",
+  "collection": {
+   "item": [
+    {
+     "name": "disabled",
+     "event": [{"listen":"prerequest","script":{"exec":["pm.request.body.disabled = true;"]}}],
+     "request": {"method":"POST","url":"__BASE__/a","body":{"mode":"raw","raw":"có"}}
+    },
+    {
+     "name": "raw rỗng",
+     "event": [{"listen":"prerequest","script":{"exec":["pm.request.body.raw = '';"]}}],
+     "request": {"method":"POST","url":"__BASE__/a","body":{"mode":"raw","raw":"có","options":{"raw":{"language":"json"}}}}
+    },
+    {
+     "name": "undefined",
+     "event": [{"listen":"prerequest","script":{"exec":["pm.request.body = undefined;"]}}],
+     "request": {"method":"POST","url":"__BASE__/a","body":{"mode":"raw","raw":"có"}}
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","0"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","0"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","text/plain"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","3"]
+     ],
+     "body": "có"
+    }
+   ],
+   "items": ["0 disabled","0 raw rỗng","0 undefined"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ }
+]

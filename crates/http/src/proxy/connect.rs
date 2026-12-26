@@ -1,4 +1,5 @@
 use bytes::BytesMut;
+use s1post_core::Headers;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
 use super::{Proxy, bracketed, socks};
@@ -62,13 +63,29 @@ async fn http_connect(io: &mut BoxIo, proxy: &Proxy, host: &str, port: u16) -> R
     match head.status {
         200..300 if buf.is_empty() => Ok(()),
         200..300 => Err(Fail::Proxy("gửi dữ liệu thừa sau khi mở đường hầm".into())),
-        407 if proxy.username.is_none() => Err(Fail::Proxy("đòi tên và mật khẩu (407)".into())),
-        407 => Err(Fail::Proxy(
-            "không chấp nhận tên và mật khẩu đã nhập (407)".into(),
-        )),
+        407 => Err(Fail::Proxy(login_problem(&head.headers, proxy))),
         status => {
             let reason = format!("không mở đường tới {target}: {status} {}", head.reason);
             Err(Fail::Proxy(reason.trim_end().to_owned()))
         }
+    }
+}
+
+/// Gõ lại mật khẩu mãi cũng vô ích, có khi còn bị khóa tài khoản, nếu proxy đòi kiểu đăng nhập
+/// mà ta chưa biết.
+fn login_problem(headers: &Headers, proxy: &Proxy) -> String {
+    let schemes: Vec<&str> = headers
+        .get_all("Proxy-Authenticate")
+        .filter_map(|value| value.split([' ', ',']).next())
+        .filter(|scheme| !scheme.is_empty())
+        .collect();
+    let has_basic = schemes.iter().any(|s| s.eq_ignore_ascii_case("Basic"));
+    if !schemes.is_empty() && !has_basic {
+        let schemes = schemes.join(", ").escape_debug().to_string();
+        return format!("đòi đăng nhập kiểu {schemes}, hiện chỉ hỗ trợ kiểu Basic (407)");
+    }
+    match proxy.authorization() {
+        None => "đòi tên và mật khẩu (407)".into(),
+        Some(_) => "không chấp nhận tên và mật khẩu đã nhập (407)".into(),
     }
 }

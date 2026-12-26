@@ -64,6 +64,7 @@ pub struct CookieView {
     pub host_only: bool,
     pub path: String,
     pub expires: Option<i64>,
+    pub max_age: Option<i64>,
     pub secure: bool,
     pub http_only: bool,
     pub same_site: Option<String>,

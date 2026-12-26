@@ -1,0 +1,234 @@
+[
+ {
+  "name": "bật và tắt header bằng upsert có disabled",
+  "collection": {
+   "item": [
+    {
+     "name": "tắt",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {"exec":["pm.request.headers.upsert({ key: 'X-One', value: '1', disabled: true });"]}
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "url": "__BASE__/a",
+      "header": [{"key":"X-One","value":"1"},{"key":"X-Two","value":"2"},{"key":"X-Three","value":"3"}]
+     }
+    },
+    {
+     "name": "bật",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {"exec":["pm.request.headers.upsert({ key: 'X-Off', value: '2', disabled: false });"]}
+      }
+     ],
+     "request": {"method":"GET","url":"__BASE__/a","header":[{"key":"X-Off","value":"1","disabled":true}]}
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["X-Two","2"],
+      ["X-Three","3"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["X-Off","2"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 tắt","0 bật"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "danh sách header và query: chèn ở vị trí 0, gán pm.request.header, giá trị null, assimilate bằng chuỗi",
+  "collection": {
+   "item": [
+    {
+     "name": "header insert",
+     "event": [{"listen":"prerequest","script":{"exec":["pm.request.headers.insert({ key: 'X-Dau', value: '0' }, 0);"]}}],
+     "request": {
+      "method": "GET",
+      "url": "__BASE__/a",
+      "header": [{"key":"X-One","value":"1"},{"key":"X-Two","value":"2"},{"key":"X-Three","value":"3"}]
+     }
+    },
+    {
+     "name": "query insert",
+     "event": [{"listen":"prerequest","script":{"exec":["pm.request.url.query.insert({ key: 'dau', value: '0' }, 0);"]}}],
+     "request": "__BASE__/a?a=1&b=2"
+    },
+    {
+     "name": "gán header",
+     "event": [{"listen":"prerequest","script":{"exec":["pm.request.header = [{ key: 'X-Moi', value: '1' }];"]}}],
+     "request": {
+      "method": "GET",
+      "url": "__BASE__/a",
+      "header": [{"key":"X-One","value":"1"},{"key":"X-Two","value":"2"},{"key":"X-Three","value":"3"}]
+     }
+    },
+    {
+     "name": "null",
+     "event": [{"listen":"prerequest","script":{"exec":["pm.request.headers.add({ key: 'X-Null', value: null });"]}}],
+     "request": "__BASE__/a"
+    },
+    {
+     "name": "assimilate",
+     "event": [{"listen":"prerequest","script":{"exec":["pm.request.url.query.assimilate('c=4');"]}}],
+     "request": "__BASE__/a?a=1"
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["X-Dau","0"],
+      ["X-One","1"],
+      ["X-Two","2"],
+      ["X-Three","3"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /a?dau=0&a=1&b=2 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["X-Moi","1"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["X-Null","null"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /a?a=1 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 header insert","0 query insert","0 gán header","0 null","0 assimilate"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "script thêm header trùng tên với header đã gõ nhưng khác chữ hoa chữ thường",
+  "collection": {
+   "item": [
+    {
+     "name": "add",
+     "event": [{"listen":"prerequest","script":{"exec":["pm.request.headers.add({ key: 'x-one', value: 'moi' });"]}}],
+     "request": {
+      "method": "GET",
+      "url": "__BASE__/a",
+      "header": [{"key":"X-One","value":"1"},{"key":"X-Two","value":"2"},{"key":"X-Three","value":"3"}]
+     }
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["x-one","moi"],
+      ["X-Two","2"],
+      ["X-Three","3"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 add"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ }
+]

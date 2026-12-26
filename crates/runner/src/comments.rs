@@ -1,8 +1,36 @@
 use std::borrow::Cow;
 
+use s1post_model::RequestDef;
+
+/// Bỏ chú thích khi body raw là JSON. Postman xem `language` trước, chưa chọn thì xem header
+/// `Content-Type` đầu tiên, kể cả khi dòng đó đang tắt.
+pub(crate) fn strip_json_comments(def: &mut RequestDef) {
+    let mut headers = def.headers.iter();
+    let typed = headers.find(|header| header.key.trim().eq_ignore_ascii_case("content-type"));
+    let Some(body) = def.body.as_mut().filter(|body| !body.disabled) else {
+        return;
+    };
+    let is_json = match body.language.as_deref().unwrap_or_default() {
+        "" => typed.is_some_and(|header| is_json(header.value.as_deref().unwrap_or_default())),
+        language => language == "json",
+    };
+    if let Some(raw) = body.raw.as_mut().filter(|_| is_json)
+        && let Cow::Owned(kept) = strip_comments(raw)
+    {
+        *raw = kept;
+    }
+}
+
+/// So đúng chữ hoa chữ thường và cả khoảng trắng ở đầu, như Postman.
+fn is_json(content_type: &str) -> bool {
+    let kind = content_type.split(';').next().unwrap_or_default();
+    kind.strip_prefix("application/")
+        .is_some_and(|name| name.starts_with("json") || name.contains("+json"))
+}
+
 /// Bỏ chú thích `//` và `/* */` nằm ngoài chuỗi. Phần còn lại giữ nguyên từng ký tự, kể cả khi
 /// nội dung không phải JSON hợp lệ.
-pub(crate) fn strip_comments(text: &str) -> Cow<'_, str> {
+fn strip_comments(text: &str) -> Cow<'_, str> {
     let bytes = text.as_bytes();
     let mut kept = String::new();
     let mut copied = 0;
@@ -43,7 +71,50 @@ fn comment_end(text: &str, start: usize) -> Option<usize> {
 
 #[cfg(test)]
 mod tests {
+    use serde_json::json;
+
     use super::*;
+
+    #[test]
+    fn the_language_or_the_typed_header_tells_what_json_is() {
+        let stripped = |language: Option<&str>, headers: &[(&str, bool)]| {
+            let headers = headers.iter().map(|(value, disabled)| {
+                json!({"key": "content-type", "value": value, "disabled": disabled})
+            });
+            let mut def = RequestDef::from_value(&json!({
+                "url": "h",
+                "header": headers.collect::<Vec<_>>(),
+                "body": {"mode": "raw", "raw": "1//", "options": {"raw": {"language": language}}},
+            }))
+            .unwrap();
+            strip_json_comments(&mut def);
+            def.body.unwrap().raw.unwrap() == "1"
+        };
+        let json = ("application/json", false);
+        let text = ("text/plain", false);
+        for (language, headers, expected) in [
+            (Some("json"), &[text][..], true),
+            (Some("text"), &[json], false),
+            (None, &[], false),
+            (None, &[json], true),
+            (Some(""), &[json], true),
+            (None, &[text, json], false),
+            (None, &[("application/json", true)], true),
+            (None, &[("application/json; charset=utf-8", false)], true),
+            (None, &[("application/json5", false)], true),
+            (None, &[("application/hal+json ;q=1", false)], true),
+            (None, &[("application/a; b=+json", false)], false),
+            (None, &[("APPLICATION/JSON", false)], false),
+            (None, &[(" application/json", false)], false),
+            (None, &[("text/json", false)], false),
+        ] {
+            assert_eq!(
+                stripped(language, headers),
+                expected,
+                "{language:?} {headers:?}"
+            );
+        }
+    }
 
     /// Kết quả mong đợi lấy từ Postman.
     #[test]

@@ -2,8 +2,6 @@ const { PostmanProperty } = require('#sdk/property');
 const { PostmanVariableList } = require('#sdk/variable');
 const { PostmanPropertyList } = require('#sdk/list');
 
-const NOAUTH = 'noauth';
-
 class PostmanRequestAuth extends PostmanProperty {
   static propertyName = 'requestAuth';
 
@@ -16,7 +14,7 @@ class PostmanRequestAuth extends PostmanProperty {
   }
 
   update(params, type = this.type) {
-    if (!type || type === NOAUTH) return;
+    if (!type) return;
     const list = this[type];
     if (list && typeof list.assimilate === 'function') {
       list.assimilate(PostmanPropertyList.isPropertyList(params) || Array.isArray(params) ? params : asList(params));
@@ -28,7 +26,7 @@ class PostmanRequestAuth extends PostmanProperty {
   use(type, params) {
     this.type = type;
     if (params) this.update(params, type);
-    else if (type && type !== NOAUTH && !this[type]) this[type] = new PostmanVariableList(this);
+    else if (type && !this[type]) this[type] = new PostmanVariableList(this);
   }
 
   parameters() {

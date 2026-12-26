@@ -1,9 +1,9 @@
 use std::{
-    sync::{Mutex, MutexGuard},
+    sync::{Arc, Mutex, MutexGuard},
     time::{Duration, Instant, SystemTime},
 };
 
-use s1post_core::{Connection, Hop, RefusedCookie, Response, SentRequest, Timings};
+use s1post_core::{Connection, CookieStore, Hop, RefusedCookie, Response, SentRequest, Timings};
 
 use crate::sink::BodySink;
 
@@ -11,13 +11,16 @@ use crate::sink::BodySink;
 ///
 /// Nằm ngoài future gửi: khi quá giờ, future bị bỏ giữa chừng mà các lượt đã đi vẫn còn để
 /// báo cho người dùng.
-#[derive(Default)]
-pub(crate) struct Trace(Mutex<State>);
+pub(crate) struct Trace {
+    state: Mutex<State>,
+    cookies: Option<Arc<dyn CookieStore>>,
+}
 
-#[derive(Default)]
 struct State {
     done: Vec<Hop>,
     current: Option<Current>,
+    /// Lần cuối có gì đó tiến triển, để biết server đã im lặng bao lâu.
+    active: Instant,
 }
 
 pub(crate) struct Current {
@@ -36,12 +39,27 @@ pub(crate) struct Current {
     pub response: Option<Response>,
     pub sink: Option<BodySink>,
     pub refused_cookies: Vec<RefusedCookie>,
+    pub warnings: Vec<String>,
     started_at: SystemTime,
     started: Instant,
 }
 
 impl Trace {
+    /// `cookies` là nơi cất cookie của các response, `None` là không cất.
+    pub fn new(cookies: Option<Arc<dyn CookieStore>>) -> Self {
+        let state = State {
+            done: vec![],
+            current: None,
+            active: Instant::now(),
+        };
+        Self {
+            state: Mutex::new(state),
+            cookies,
+        }
+    }
+
     pub fn begin(&self, request: SentRequest) {
+        self.touch();
         self.lock().current = Some(Current {
             request,
             connection: None,
@@ -56,6 +74,7 @@ impl Trace {
             response: None,
             sink: None,
             refused_cookies: vec![],
+            warnings: vec![],
             started_at: SystemTime::now(),
             started: Instant::now(),
         });
@@ -77,6 +96,47 @@ impl Trace {
         self.lock().current.as_mut().map(change).unwrap_or_default()
     }
 
+    /// Vừa có tiến triển: nối xong một bước, gửi hoặc nhận thêm được dữ liệu.
+    pub fn touch(&self) {
+        self.lock().active = Instant::now();
+    }
+
+    pub fn last_active(&self) -> Instant {
+        self.lock().active
+    }
+
+    /// Chưa gửi được byte nào của request, nên server chưa hề biết tới nó.
+    pub fn is_connecting(&self) -> bool {
+        self.with(|c| c.send_from.is_none())
+    }
+
+    /// Header của response đã về. Cookie có hiệu lực từ lúc này, dù body sau đó bị đứt hay treo
+    /// tới hết giờ.
+    pub fn answer(&self, response: Response, sink: BodySink) {
+        let set = response.headers.get_all("Set-Cookie").map(str::to_owned);
+        let set: Vec<String> = set.collect();
+        let url = self.with(|c| {
+            (c.response, c.sink) = (Some(response), Some(sink));
+            Some(c.request.url.clone())
+        });
+        if let (Some(store), Some(url)) = (&self.cookies, url)
+            && !set.is_empty()
+        {
+            let refused = store.store(&url, &set);
+            self.with(|c| c.refused_cookies = refused);
+        }
+    }
+
+    /// Gắn lời báo vào lượt đang gửi, hoặc lượt vừa xong.
+    pub fn warn(&self, text: String) {
+        let mut state = self.lock();
+        let State { done, current, .. } = &mut *state;
+        let current = current.as_mut().map(|current| &mut current.warnings);
+        if let Some(warnings) = current.or(done.last_mut().map(|hop| &mut hop.warnings)) {
+            warnings.push(text);
+        }
+    }
+
     /// Chốt lượt hiện tại và trả về bản sao để xét redirect.
     pub fn finish(&self) -> Option<Hop> {
         let mut state = self.lock();
@@ -87,17 +147,19 @@ impl Trace {
 
     pub fn into_hops(self) -> Vec<Hop> {
         self.finish();
-        let state = self.0.into_inner();
+        let state = self.state.into_inner();
         state.unwrap_or_else(|broken| broken.into_inner()).done
     }
 
     fn lock(&self) -> MutexGuard<'_, State> {
-        self.0.lock().unwrap_or_else(|broken| broken.into_inner())
+        self.state
+            .lock()
+            .unwrap_or_else(|broken| broken.into_inner())
     }
 }
 
 impl Current {
-    fn into_hop(self) -> Hop {
+    fn into_hop(mut self) -> Hop {
         let timings = self.timings(Instant::now());
         let mut response = self.response;
         if let (Some(response), Some(sink)) = (&mut response, self.sink) {
@@ -105,6 +167,7 @@ impl Current {
             response.body = outcome.body;
             response.body_bytes = outcome.received;
             response.decode_error = outcome.decode_error;
+            self.warnings.extend(outcome.warning);
         }
         Hop {
             request: self.request,
@@ -112,6 +175,7 @@ impl Current {
             timings,
             connection: self.connection,
             refused_cookies: self.refused_cookies,
+            warnings: self.warnings,
         }
     }
 

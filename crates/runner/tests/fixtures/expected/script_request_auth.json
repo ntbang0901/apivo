@@ -1,0 +1,493 @@
+[
+ {
+  "name": "sửa auth của request: update, use, gán object, authorizeUsing",
+  "environment": [{"key":"x","value":"gia-tri"}],
+  "collection": {
+   "item": [
+    {
+     "name": "update object",
+     "event": [{"listen":"prerequest","script":{"exec":["pm.request.auth.update({ token: 'moi-{{x}}' }, 'bearer');"]}}],
+     "request": {
+      "method": "GET",
+      "url": "__BASE__/a",
+      "auth": {"type":"bearer","bearer":[{"key":"token","value":"cu","type":"string"}]}
+     }
+    },
+    {
+     "name": "update mảng",
+     "event": [{"listen":"prerequest","script":{"exec":["pm.request.auth.update([{ key: 'token', value: 'moi-{{x}}' }]);"]}}],
+     "request": {
+      "method": "GET",
+      "url": "__BASE__/a",
+      "auth": {"type":"bearer","bearer":[{"key":"token","value":"cu","type":"string"}]}
+     }
+    },
+    {
+     "name": "use",
+     "event": [{"listen":"prerequest","script":{"exec":["pm.request.auth.use('basic', { username: 'u', password: 'p' });"]}}],
+     "request": {
+      "method": "GET",
+      "url": "__BASE__/a",
+      "auth": {"type":"bearer","bearer":[{"key":"token","value":"cu","type":"string"}]}
+     }
+    },
+    {
+     "name": "gán object",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {"exec":["pm.request.auth = { type: 'bearer', bearer: [{ key: 'token', value: 't-{{x}}' }] };"]}
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "url": "__BASE__/a",
+      "auth": {"type":"basic","basic":[{"key":"username","value":"a"},{"key":"password","value":"b"}]}
+     }
+    },
+    {
+     "name": "chưa có auth",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {"exec":["pm.request.auth = { type: 'bearer', bearer: [{ key: 'token', value: 't-{{x}}' }] };"]}
+      }
+     ],
+     "request": {"method":"GET","url":"__BASE__/a"}
+    },
+    {
+     "name": "authorizeUsing",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {"exec":["pm.request.authorizeUsing('bearer', [{ key: 'token', value: 'au' }]);"]}
+      }
+     ],
+     "request": {"method":"GET","url":"__BASE__/a"}
+    },
+    {
+     "name": "apikey",
+     "event": [{"listen":"prerequest","script":{"exec":["pm.request.auth.update({ value: 'moi' });"]}}],
+     "request": {
+      "method": "GET",
+      "url": "__BASE__/a",
+      "auth": {
+       "type": "apikey",
+       "apikey": [{"key":"key","value":"X-Key"},{"key":"value","value":"cu"},{"key":"in","value":"query"}]
+      }
+     }
+    }
+   ]
+  },
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Authorization","Bearer moi-gia-tri"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Authorization","Bearer moi-gia-tri"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Authorization","Basic dTpw"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Authorization","Bearer t-gia-tri"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Authorization","Bearer t-gia-tri"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Authorization","Bearer au"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /a?X-Key=moi HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 update object","0 update mảng","0 use","0 gán object","0 chưa có auth","0 authorizeUsing","0 apikey"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [{"key":"x","value":"gia-tri"}],
+   "globals": []
+  }
+ },
+ {
+  "name": "bỏ auth bằng noauth, còn gán null hay undefined thì auth cũ vẫn dùng",
+  "collection": {
+   "item": [
+    {
+     "name": "noauth",
+     "event": [{"listen":"prerequest","script":{"exec":["pm.request.auth.use('noauth');"]}}],
+     "request": {
+      "method": "GET",
+      "url": "__BASE__/a",
+      "auth": {"type":"bearer","bearer":[{"key":"token","value":"cu","type":"string"}]}
+     }
+    },
+    {
+     "name": "gán noauth",
+     "event": [{"listen":"prerequest","script":{"exec":["pm.request.auth = { type: 'noauth' };"]}}],
+     "request": {
+      "method": "GET",
+      "url": "__BASE__/a",
+      "auth": {"type":"bearer","bearer":[{"key":"token","value":"cu","type":"string"}]}
+     }
+    },
+    {
+     "name": "undefined",
+     "event": [{"listen":"prerequest","script":{"exec":["pm.request.auth = undefined;"]}}],
+     "request": {
+      "method": "GET",
+      "url": "__BASE__/a",
+      "auth": {"type":"bearer","bearer":[{"key":"token","value":"cu","type":"string"}]}
+     }
+    },
+    {
+     "name": "null",
+     "event": [{"listen":"prerequest","script":{"exec":["pm.request.auth = null;"]}}],
+     "request": {
+      "method": "GET",
+      "url": "__BASE__/a",
+      "auth": {"type":"bearer","bearer":[{"key":"token","value":"cu","type":"string"}]}
+     }
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Authorization","Bearer cu"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Authorization","Bearer cu"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 noauth","0 gán noauth","0 undefined","0 null"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "auth kế thừa từ collection: script trước khi gửi chưa thấy, ghi đè được, script sau khi gửi thấy",
+  "environment": [{"key":"x","value":"gia-tri"}],
+  "collection": {
+   "auth": {"type":"bearer","bearer":[{"key":"token","value":"chung-{{x}}","type":"string"}]},
+   "event": [
+    {
+     "listen": "test",
+     "script": {"exec":["console.log(pm.info.requestName, pm.request.auth?.type, pm.request.headers.get(\"Authorization\"));"]}
+    }
+   ],
+   "item": [
+    {
+     "name": "kế thừa",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {"exec":["console.log(pm.request.auth?.type, pm.request.headers.has(\"Authorization\"));"]}
+      }
+     ],
+     "request": {"method":"GET","url":"__BASE__/a"}
+    },
+    {
+     "name": "ghi đè",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {"exec":["pm.request.auth = { type: 'bearer', bearer: [{ key: 'token', value: 'rieng' }] };"]}
+      }
+     ],
+     "request": {"method":"GET","url":"__BASE__/a"}
+    },
+    {
+     "name": "authorizeUsing",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {"exec":["pm.request.authorizeUsing('basic', { username: 'u', password: 'p' });"]}
+      }
+     ],
+     "request": {"method":"GET","url":"__BASE__/a"}
+    },
+    {
+     "name": "noauth của request",
+     "event": [{"listen":"prerequest","script":{"exec":["console.log(pm.request.auth.type);"]}}],
+     "request": {"method":"GET","url":"__BASE__/a","auth":{"type":"noauth"}}
+    }
+   ]
+  },
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Authorization","Bearer chung-gia-tri"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Authorization","Bearer rieng"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Authorization","Basic dTpw"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 kế thừa","0 ghi đè","0 authorizeUsing","0 noauth của request"],
+   "tests": [],
+   "console": [
+    ["log","undefined",false],
+    ["log","kế thừa","bearer","Bearer chung-gia-tri"],
+    ["log","ghi đè","bearer","Bearer rieng"],
+    ["log","authorizeUsing","basic","Basic dTpw"],
+    ["log","noauth"],
+    ["log","noauth của request","noauth","undefined"]
+   ],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [{"key":"x","value":"gia-tri"}],
+   "globals": []
+  }
+ },
+ {
+  "name": "tự gõ header Authorization khi request đã có auth",
+  "environment": [{"key":"token","value":"moi"}],
+  "collection": {
+   "item": [
+    {
+     "name": "thêm",
+     "event": [{"listen":"prerequest","script":{"exec":["pm.request.headers.add({ key: 'Authorization', value: 'tay' });"]}}],
+     "request": {
+      "method": "GET",
+      "url": "__BASE__/a",
+      "auth": {"type":"bearer","bearer":[{"key":"token","value":"cu","type":"string"}]}
+     }
+    },
+    {
+     "name": "không có auth",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {"exec":["pm.request.headers.upsert({ key: 'Authorization', value: 'Bearer ' + pm.environment.get('token') });"]}
+      }
+     ],
+     "request": {"method":"GET","url":"__BASE__/a"}
+    },
+    {
+     "name": "có auth basic",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {"exec":["pm.request.headers.upsert({ key: 'authorization', value: 'tay {{token}}' });"]}
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "url": "__BASE__/a",
+      "auth": {"type":"basic","basic":[{"key":"username","value":"u"},{"key":"password","value":"p"}]}
+     }
+    }
+   ]
+  },
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Authorization","Bearer cu"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Authorization","Bearer moi"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Authorization","Basic dTpw"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 thêm","0 không có auth","0 có auth basic"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [{"key":"token","value":"moi"}],
+   "globals": []
+  }
+ }
+]

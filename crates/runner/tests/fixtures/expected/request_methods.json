@@ -1,0 +1,983 @@
+[
+ {
+  "name": "GET, HEAD và vài method khác không gửi body",
+  "collection": {
+   "item": [
+    {"name":"GET","request":{"method":"GET","url":"__BASE__/a","body":{"mode":"raw","raw":"x=1"}}},
+    {"name":"HEAD","request":{"method":"HEAD","url":"__BASE__/a","body":{"mode":"raw","raw":"x=1"}}},
+    {"name":"COPY","request":{"method":"COPY","url":"__BASE__/a","body":{"mode":"raw","raw":"x=1"}}},
+    {"name":"PURGE","request":{"method":"PURGE","url":"__BASE__/a","body":{"mode":"raw","raw":"x=1"}}},
+    {"name":"UNLOCK","request":{"method":"UNLOCK","url":"__BASE__/a","body":{"mode":"raw","raw":"x=1"}}},
+    {"name":"get","request":{"method":"get","url":"__BASE__/a","body":{"mode":"raw","raw":"x=1"}}}
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "HEAD /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "COPY /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","0"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "PURGE /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","0"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "UNLOCK /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","0"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 GET","0 HEAD","0 COPY","0 PURGE","0 UNLOCK","0 get"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "DELETE, OPTIONS và method lạ vẫn gửi body",
+  "collection": {
+   "item": [
+    {"name":"PUT","request":{"method":"PUT","url":"__BASE__/a","body":{"mode":"raw","raw":"x=1"}}},
+    {"name":"PATCH","request":{"method":"PATCH","url":"__BASE__/a","body":{"mode":"raw","raw":"x=1"}}},
+    {"name":"DELETE","request":{"method":"DELETE","url":"__BASE__/a","body":{"mode":"raw","raw":"x=1"}}},
+    {"name":"OPTIONS","request":{"method":"OPTIONS","url":"__BASE__/a","body":{"mode":"raw","raw":"x=1"}}},
+    {"name":"LINK","request":{"method":"LINK","url":"__BASE__/a","body":{"mode":"raw","raw":"x=1"}}},
+    {"name":"PROPFIND","request":{"method":"PROPFIND","url":"__BASE__/a","body":{"mode":"raw","raw":"x=1"}}},
+    {"name":"LOCK","request":{"method":"LOCK","url":"__BASE__/a","body":{"mode":"raw","raw":"x=1"}}},
+    {"name":"VIEW","request":{"method":"VIEW","url":"__BASE__/a","body":{"mode":"raw","raw":"x=1"}}},
+    {"name":"FOO","request":{"method":"FOO","url":"__BASE__/a","body":{"mode":"raw","raw":"x=1"}}},
+    {"name":"M-SEARCH","request":{"method":"M-SEARCH","url":"__BASE__/a","body":{"mode":"raw","raw":"x=1"}}}
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "PUT /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","text/plain"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","3"]
+     ],
+     "body": "x=1"
+    },
+    {
+     "line": "PATCH /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","text/plain"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","3"]
+     ],
+     "body": "x=1"
+    },
+    {
+     "line": "DELETE /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","text/plain"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","3"]
+     ],
+     "body": "x=1"
+    },
+    {
+     "line": "OPTIONS /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","text/plain"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","3"]
+     ],
+     "body": "x=1"
+    },
+    {
+     "line": "LINK /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","text/plain"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","3"]
+     ],
+     "body": "x=1"
+    },
+    {
+     "line": "PROPFIND /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","text/plain"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","3"]
+     ],
+     "body": "x=1"
+    },
+    {
+     "line": "LOCK /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","text/plain"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","3"]
+     ],
+     "body": "x=1"
+    },
+    {
+     "line": "VIEW /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","text/plain"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","3"]
+     ],
+     "body": "x=1"
+    },
+    {
+     "line": "FOO /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","text/plain"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","3"]
+     ],
+     "body": "x=1"
+    },
+    {
+     "line": "M-SEARCH /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","text/plain"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","3"]
+     ],
+     "body": "x=1"
+    }
+   ],
+   "items": ["0 PUT","0 PATCH","0 DELETE","0 OPTIONS","0 LINK","0 PROPFIND","0 LOCK","0 VIEW","0 FOO","0 M-SEARCH"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "không body: method nào có Content-Length 0",
+  "collection": {
+   "item": [
+    {"name":"GET","request":{"method":"GET","url":"__BASE__/a"}},
+    {"name":"POST","request":{"method":"POST","url":"__BASE__/a"}},
+    {"name":"PUT","request":{"method":"PUT","url":"__BASE__/a"}},
+    {"name":"PATCH","request":{"method":"PATCH","url":"__BASE__/a"}},
+    {"name":"DELETE","request":{"method":"DELETE","url":"__BASE__/a"}},
+    {"name":"HEAD","request":{"method":"HEAD","url":"__BASE__/a"}},
+    {"name":"OPTIONS","request":{"method":"OPTIONS","url":"__BASE__/a"}},
+    {"name":"TRACE","request":{"method":"TRACE","url":"__BASE__/a"}},
+    {"name":"PURGE","request":{"method":"PURGE","url":"__BASE__/a"}},
+    {"name":"FOO","request":{"method":"FOO","url":"__BASE__/a"}}
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","0"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "PUT /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","0"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "PATCH /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","0"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "DELETE /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "HEAD /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "OPTIONS /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "TRACE /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "PURGE /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","0"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "FOO /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","0"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 GET","0 POST","0 PUT","0 PATCH","0 DELETE","0 HEAD","0 OPTIONS","0 TRACE","0 PURGE","0 FOO"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "method viết thường, viết lẫn, thiếu, null",
+  "collection": {
+   "item": [
+    {"name":"post","request":{"method":"post","url":"__BASE__/a","body":{"mode":"raw","raw":"x=1"}}},
+    {"name":"Patch","request":{"method":"Patch","url":"__BASE__/a","body":{"mode":"raw","raw":"x=1"}}},
+    {"name":"delete","request":{"method":"delete","url":"__BASE__/a","body":{"mode":"raw","raw":"x=1"}}},
+    {"name":"null","request":{"method":null,"url":"__BASE__/a","body":{"mode":"raw","raw":"x=1"}}},
+    {"name":"undefined","request":{"url":"__BASE__/a","body":{"mode":"raw","raw":"x=1"}}}
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","text/plain"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","3"]
+     ],
+     "body": "x=1"
+    },
+    {
+     "line": "PATCH /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","text/plain"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","3"]
+     ],
+     "body": "x=1"
+    },
+    {
+     "line": "DELETE /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","text/plain"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","3"]
+     ],
+     "body": "x=1"
+    },
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 post","0 Patch","0 delete","0 null","0 undefined"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "disableBodyPruning giữ body của GET và HEAD",
+  "collection": {
+   "item": [
+    {
+     "name": "GET",
+     "protocolProfileBehavior": {"disableBodyPruning":true},
+     "request": {"method":"GET","url":"__BASE__/a","body":{"mode":"raw","raw":"x=1"}}
+    },
+    {
+     "name": "HEAD",
+     "protocolProfileBehavior": {"disableBodyPruning":true},
+     "request": {"method":"HEAD","url":"__BASE__/a","body":{"mode":"raw","raw":"x=1"}}
+    },
+    {
+     "name": "POST",
+     "protocolProfileBehavior": {"disableBodyPruning":true},
+     "request": {"method":"POST","url":"__BASE__/a","body":{"mode":"raw","raw":"x=1"}}
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","text/plain"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","3"]
+     ],
+     "body": "x=1"
+    },
+    {
+     "line": "HEAD /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","text/plain"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","3"]
+     ],
+     "body": "x=1"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","text/plain"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","3"]
+     ],
+     "body": "x=1"
+    }
+   ],
+   "items": ["0 GET","0 HEAD","0 POST"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "disableBodyPruning đặt ở folder, với các kiểu body khác",
+  "collection": {
+   "item": [
+    {
+     "name": "F",
+     "protocolProfileBehavior": {"disableBodyPruning":true},
+     "item": [
+      {
+       "name": "urlencoded",
+       "request": {"method":"GET","url":"__BASE__/a","body":{"mode":"urlencoded","urlencoded":[{"key":"a","value":"1"}]}}
+      },
+      {
+       "name": "formdata",
+       "request": {"method":"GET","url":"__BASE__/a","body":{"mode":"formdata","formdata":[{"key":"a","value":"1"}]}}
+      },
+      {
+       "name": "graphql",
+       "request": {"method":"GET","url":"__BASE__/a","body":{"mode":"graphql","graphql":{"query":"{a}"}}}
+      }
+     ]
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","application/x-www-form-urlencoded"],
+      ["Content-Length","3"]
+     ],
+     "body": "a=1"
+    },
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"a\"\r\n\r\n1\r\n--__BOUNDARY__--\r\n"
+    },
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","application/json"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","15"]
+     ],
+     "body": "{\"query\":\"{a}\"}"
+    }
+   ],
+   "items": ["0 urlencoded","0 formdata","0 graphql"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "disableBodyPruning bật ở collection, tắt lại ở request",
+  "collection": {
+   "protocolProfileBehavior": {"disableBodyPruning":true},
+   "item": [
+    {
+     "name": "GET",
+     "protocolProfileBehavior": {"disableBodyPruning":false},
+     "request": {"method":"GET","url":"__BASE__/a","body":{"mode":"raw","raw":"x=1"}}
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 GET"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "GET bỏ body nhưng giữ Content-Type gõ tay",
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "request": {
+      "method": "GET",
+      "url": "__BASE__/a",
+      "header": [{"key":"Content-Type","value":"application/json"}],
+      "body": {"mode":"raw","raw":"{}","options":{"raw":{"language":"json"}}}
+     }
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","application/json"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "body null, rỗng, thiếu mode, thiếu nội dung, bị tắt",
+  "collection": {
+   "item": [
+    {"name":"1","request":{"method":"POST","url":"__BASE__/a","body":null}},
+    {"name":"2","request":{"method":"POST","url":"__BASE__/a","body":{}}},
+    {"name":"3","request":{"method":"POST","url":"__BASE__/a","body":{"mode":"raw"}}},
+    {"name":"4","request":{"method":"POST","url":"__BASE__/a","body":{"mode":"urlencoded"}}},
+    {"name":"5","request":{"method":"POST","url":"__BASE__/a","body":{"mode":"formdata"}}},
+    {"name":"6","request":{"method":"POST","url":"__BASE__/a","body":{"mode":"file"}}},
+    {"name":"7","request":{"method":"POST","url":"__BASE__/a","body":{"mode":"none"}}},
+    {"name":"8","request":{"method":"POST","url":"__BASE__/a","body":{"mode":"raw","raw":"x=1","disabled":true}}},
+    {
+     "name": "9",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "body": {"mode":"urlencoded","urlencoded":[{"key":"a","value":"1"}],"disabled":true}
+     }
+    },
+    {"name":"10","request":{"method":"POST","url":"__BASE__/a","body":{"mode":"raw","raw":"x=1","disabled":false}}}
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","0"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","0"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","0"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","0"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","0"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","0"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","0"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","0"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","0"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","text/plain"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","3"]
+     ],
+     "body": "x=1"
+    }
+   ],
+   "items": ["0 1","0 2","0 3","0 4","0 5","0 6","0 7","0 8","0 9","0 10"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "chỉ gửi kiểu body đang chọn khi các kiểu khác còn dữ liệu",
+  "collection": {
+   "item": [
+    {
+     "name": "1",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "body": {
+       "mode": "raw",
+       "raw": "x",
+       "urlencoded": [{"key":"a","value":"1"}],
+       "formdata": [{"key":"a","value":"1"}],
+       "graphql": {"query":"{a}"}
+      }
+     }
+    },
+    {
+     "name": "2",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "body": {"mode":"urlencoded","raw":"x","urlencoded":[{"key":"a","value":"1"}],"options":{"raw":{"language":"json"}}}
+     }
+    },
+    {
+     "name": "3",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "body": {"mode":"graphql","graphql":{"query":"{a}"},"raw":"x","options":{"raw":{"language":"text"}}}
+     }
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","text/plain"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","1"]
+     ],
+     "body": "x"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","application/x-www-form-urlencoded"],
+      ["Content-Length","3"]
+     ],
+     "body": "a=1"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","application/json"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","15"]
+     ],
+     "body": "{\"query\":\"{a}\"}"
+    }
+   ],
+   "items": ["0 1","0 2","0 3"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ }
+]

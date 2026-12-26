@@ -7,7 +7,7 @@ use base64::{
 };
 use encoding_rs::{Encoding, UTF_8};
 
-/// Nhận cả chuỗi thiếu dấu `=` ở cuối và chuỗi có bit thừa, như `atob` của trình duyệt.
+/// Nhận cả chuỗi bỏ hẳn dấu `=` ở cuối và chuỗi có bit thừa, như `atob` của trình duyệt.
 const FORGIVING: GeneralPurpose = GeneralPurpose::new(
     &STANDARD,
     GeneralPurposeConfig::new()
@@ -37,6 +37,9 @@ pub(crate) fn btoa(text: &str) -> Option<String> {
 /// Mỗi byte thành một ký tự. `None` khi chuỗi không phải base64.
 pub(crate) fn atob(text: &str) -> Option<String> {
     let compact: String = text.chars().filter(|c| !c.is_ascii_whitespace()).collect();
+    if compact.ends_with('=') && !compact.len().is_multiple_of(4) {
+        return None;
+    }
     let bytes = FORGIVING.decode(compact).ok()?;
     Some(bytes.into_iter().map(char::from).collect())
 }

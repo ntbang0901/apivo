@@ -34,6 +34,7 @@ pub fn info(id: &str, parents: &[&str], name: &str) -> Arc<ItemInfo> {
         id: id.to_owned(),
         name: name.to_owned(),
         parents: parents.into_iter().map(str::to_owned).collect(),
+        index: id[1..].parse::<usize>().map_or(0, |number| number - 1),
     })
 }
 
@@ -101,6 +102,7 @@ pub fn hop(line: &str, sent: &str, status: u16, body: &str, seconds: u64, millis
             tls: None,
         }),
         refused_cookies: vec![],
+        warnings: vec![],
     }
 }
 
@@ -160,9 +162,10 @@ pub fn report(
             test: 1,
         },
         script_errors: vec![],
+        script_requests: 0,
+        send_failures: vec![],
         visualizer: None,
         warnings: vec![],
-        scopes: scopes(),
     }
 }
 
@@ -243,6 +246,7 @@ pub fn events() -> Vec<Event> {
             owner: "Đơn hàng".to_owned(),
             error: error("TypeError", "x is not a function"),
         }],
+        script_requests: 1,
         ..report(
             &show,
             1,

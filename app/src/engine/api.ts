@@ -422,7 +422,12 @@ export type ParentLevel = { id: string, kind: Kind, name: string, headers: Array
 /**
  * Một phần của body `multipart/form-data`.
  */
-export type PartDoc = { name: string, type: PartKind, value: string, files: Array<string>, contentType: string, fileName: string, description: string, enabled: boolean, };
+export type PartDoc = { name: string, type: PartKind, value: string, files: Array<string>, 
+/**
+ * Nội dung file ở dạng base64, khi collection mang sẵn nội dung thay vì đường dẫn.
+ * Đã chọn file trên máy thì bỏ qua.
+ */
+content: string, contentType: string, fileName: string, description: string, enabled: boolean, };
 
 export type PartKind = "text" | "file";
 

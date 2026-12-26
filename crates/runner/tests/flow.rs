@@ -116,8 +116,13 @@ async fn next_request_means_the_last_request_with_that_name() {
         get("B", "/b"),
         get("X", "/x2"),
     ];
-    run(&server, collection(&items)).await;
-    assert_eq!(server.trail(), "/a /x2");
+    let ran = go(&server, &items, |options| options.iterations = Some(2)).await;
+    assert_eq!(server.trail(), "/a /x2 /a /x2");
+    // Nói một lần là đủ, dù vòng nào cũng nhảy.
+    assert_eq!(
+        ran.warnings(),
+        ["có 2 request tên \"X\", setNextRequest chọn cái cuối cùng. Dùng ID để chọn request khác"]
+    );
 }
 
 #[tokio::test]
@@ -167,6 +172,80 @@ async fn stopping_on_failure_ends_the_whole_run() {
         assert_eq!(ran.names(), ["A", "Hỏng", "C"], "{broken}");
         assert_eq!(ran.outcome.end, RunEnd::Completed);
     }
+}
+
+#[tokio::test]
+async fn a_broken_first_script_stops_before_anything_is_sent() {
+    let broken = "pm.test('t', () => { throw new Error('x'); }); console.log('chạy hết');";
+    let events = [
+        before(broken),
+        before("console.log('script sau');"),
+        after("console.log('test');"),
+    ];
+    let items = [scripted("A", "/a", &events), get("B", "/b")];
+    let server = Server::start();
+    let ran = go(&server, &items, |options| options.stop_on_failure = true).await;
+    assert_eq!(server.trail(), "");
+    assert_eq!(ran.console(), ["chạy hết"]);
+    assert_eq!(ran.outcome.end, RunEnd::StoppedOnFailure);
+    let reports = ran.reports();
+    assert!(matches!(reports[0].outcome, ItemOutcome::Skipped));
+    let note = "script chạy trước đã hỏng nên request không được gửi";
+    assert_eq!(reports[0].warnings, [note]);
+    assert_eq!(ran.warnings(), [note]);
+}
+
+/// Báo cáo của CLI và của mọi giao diện khác chỉ đọc `ItemReport`.
+#[tokio::test]
+async fn every_warning_of_a_request_is_in_its_report() {
+    let server = Server::with_replies(&json!({
+        "/a": {"headers": [["Set-Cookie", "a=1; Domain=khac.example"]]},
+        "/zip": {"headers": [["Content-Encoding", "gzip"]], "body": "không phải gzip"},
+    }));
+    let next = |name: &str| format!("pm.execution.setNextRequest('{name}');");
+    let nested = "await pm.execution.runRequest('Con');";
+    let mut unsigned = get("Con", "/zip");
+    unsigned["request"]["header"] = json!([{"key": "H", "value": "{{chưa có}}"}]);
+    unsigned["request"]["auth"] = json!({"type": "lạ", "lạ": []});
+    let items = [
+        scripted("A", "/a", &[after(&next("B"))]),
+        scripted("B", "/b", &[before(nested), after(&next("không có"))]),
+        unsigned,
+    ];
+    let ran = go(&server, &items, |options| options.iterations = Some(2)).await;
+    let reported: Vec<_> = ran
+        .reports()
+        .iter()
+        .flat_map(|report| report.warnings.clone())
+        .collect();
+    assert_eq!(reported, ran.warnings());
+    for part in ["cookie \"a\"", "gzip", "chưa có", "kiểu lạ", "\"không có\""] {
+        let count = reported.iter().filter(|text| text.contains(part)).count();
+        assert!(count >= 1, "{part}: {reported:?}");
+    }
+}
+
+#[tokio::test]
+async fn stopping_on_errors_only_goes_past_a_failed_test() {
+    let server = Server::start();
+    let test = after("pm.test('t', () => { throw new Error('x'); });");
+    let items = [
+        scripted("A", "/a", &[test]),
+        scripted("B", "/b", &[after("không_có();")]),
+        get("C", "/c"),
+    ];
+    let ran = go(&server, &items, |options| options.stop_on_error = true).await;
+    assert_eq!(ran.names(), ["A", "B"]);
+    assert_eq!(ran.outcome.end, RunEnd::StoppedOnFailure);
+}
+
+#[tokio::test]
+async fn stopping_on_errors_only_sends_nothing_after_a_broken_first_script() {
+    let server = Server::start();
+    let items = [scripted("A", "/a", &[before("không_có();"), after("")])];
+    let ran = go(&server, &items, |options| options.stop_on_error = true).await;
+    assert_eq!(server.trail(), "");
+    assert_eq!(ran.outcome.end, RunEnd::StoppedOnFailure);
 }
 
 #[tokio::test]

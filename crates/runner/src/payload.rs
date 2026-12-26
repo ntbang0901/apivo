@@ -1,13 +1,13 @@
 use std::path::Path;
 
-use base64::{Engine, engine::general_purpose::STANDARD};
 use percent_encoding::{AsciiSet, NON_ALPHANUMERIC, utf8_percent_encode};
 use s1post_core::Body;
 use s1post_model::{BodyDef, BodyMode, FileSource, GraphQl, Param};
 use serde_json::Value;
 
 use crate::{
-    files::{FileAccess, FileError, content_type},
+    content_type::content_type,
+    files::{FileAccess, FileError, decode_base64},
     multipart,
 };
 
@@ -16,6 +16,8 @@ use crate::{
 pub(crate) struct Payload {
     pub body: Body,
     pub content_type: Option<ContentType>,
+    /// Những chỗ gửi được nhưng có lẽ không phải điều người dùng muốn.
+    pub notes: Vec<String>,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -33,6 +35,8 @@ pub(crate) enum Place {
     AfterSignature,
     /// Sau mọi header tự thêm.
     Last,
+    /// Sau cả `Content-Length`, chỉ có ở body là file.
+    AfterLength,
 }
 
 impl Payload {
@@ -45,21 +49,26 @@ impl Payload {
         if def.disabled {
             return Ok(Self::default());
         }
-        Ok(match &def.mode {
+        let mut notes = vec![];
+        let built = match &def.mode {
             Some(BodyMode::Raw) => raw(def, typed),
             Some(BodyMode::GraphQl) => def.graphql.as_ref().map(|g| graphql(g, typed)),
             Some(BodyMode::UrlEncoded) => urlencoded(&def.urlencoded, typed),
-            Some(BodyMode::FormData) => form(def, typed, files)?,
-            Some(BodyMode::File) => file(def.file.as_ref(), typed, files)?,
+            Some(BodyMode::FormData) => form(def, typed, files, &mut notes)?,
+            Some(BodyMode::File) => file(def.file.as_ref(), typed, files, &mut notes)?,
             Some(BodyMode::Other(_)) | None => None,
-        }
-        .unwrap_or_default())
+        };
+        Ok(Self {
+            notes,
+            ..built.unwrap_or_default()
+        })
     }
 
     fn new(body: impl Into<Body>, value: Option<String>, place: Place) -> Self {
         Self {
             body: body.into(),
             content_type: value.map(|value| ContentType { value, place }),
+            notes: vec![],
         }
     }
 }
@@ -67,8 +76,9 @@ impl Payload {
 fn raw(def: &BodyDef, typed: Option<&str>) -> Option<Payload> {
     let text = def.raw.clone().filter(|text| !text.is_empty())?;
     let (value, place) = match def.language.as_deref() {
+        Some("json") => ("application/json", Place::BeforeSignature),
+        Some(language) => (language_type(language), Place::AfterSignature),
         None => ("text/plain", Place::AfterSignature),
-        Some(language) => (language_type(language), Place::BeforeSignature),
     };
     let value = typed.is_none().then(|| value.to_owned());
     Some(Payload::new(text, value, place))
@@ -76,7 +86,6 @@ fn raw(def: &BodyDef, typed: Option<&str>) -> Option<Payload> {
 
 fn language_type(language: &str) -> &'static str {
     match language {
-        "json" => "application/json",
         "xml" => "application/xml",
         "html" => "text/html",
         "javascript" => "application/javascript",
@@ -106,7 +115,7 @@ fn graphql(graphql: &GraphQl, typed: Option<&str>) -> Payload {
     Payload::new(
         format!("{{{}}}", fields.join(",")),
         value,
-        Place::BeforeSignature,
+        Place::AfterSignature,
     )
 }
 
@@ -148,6 +157,7 @@ fn form(
     def: &BodyDef,
     typed: Option<&str>,
     files: &FileAccess,
+    notes: &mut Vec<String>,
 ) -> Result<Option<Payload>, FileError> {
     if def.formdata.iter().all(|part| part.disabled) {
         return Ok(None);
@@ -156,21 +166,34 @@ fn form(
     let own_boundary = typed.and_then(boundary_of);
     let boundary = own_boundary.clone().unwrap_or_else(new_boundary);
     let value = own_boundary.is_none().then(|| {
-        let kind = typed.unwrap_or("multipart/form-data");
+        let kind = typed.map_or("multipart/form-data".to_owned(), without_boundary);
         format!("{}; boundary={boundary}", kind.trim_end_matches([';', ' ']))
     });
-    let body = multipart::build(&def.formdata, &boundary, files)?;
+    let body = multipart::build(&def.formdata, &boundary, files, notes)?;
     Ok(Some(Payload::new(body, value, Place::Last)))
 }
 
 fn boundary_of(content_type: &str) -> Option<String> {
     content_type
         .split(';')
-        .skip(1)
-        .filter_map(|param| param.split_once('='))
-        .find(|(name, _)| name.trim().eq_ignore_ascii_case("boundary"))
-        .map(|(_, value)| value.trim().trim_matches('"').to_owned())
+        .find_map(boundary_param)
         .filter(|value| !value.is_empty())
+        .map(str::to_owned)
+}
+
+fn boundary_param(param: &str) -> Option<&str> {
+    let (name, value) = param.split_once('=')?;
+    let is_boundary = name.trim().eq_ignore_ascii_case("boundary");
+    is_boundary.then(|| value.trim().trim_matches('"'))
+}
+
+/// `boundary=` để trống phải bỏ hẳn, vì nhiều server chỉ đọc tham số đầu tiên.
+fn without_boundary(content_type: &str) -> String {
+    let params = content_type.split(';');
+    let kept: Vec<_> = params
+        .filter(|param| boundary_param(param).is_none())
+        .collect();
+    kept.join(";")
 }
 
 fn new_boundary() -> String {
@@ -181,15 +204,20 @@ fn file(
     source: Option<&FileSource>,
     typed: Option<&str>,
     files: &FileAccess,
+    notes: &mut Vec<String>,
 ) -> Result<Option<Payload>, FileError> {
     let path = match source {
-        None => return Ok(None),
-        Some(FileSource::Path(path)) if path.is_empty() => return Ok(None),
-        Some(FileSource::Path(path)) => path,
+        Some(FileSource::Path(path)) if !path.is_empty() => path,
+        Some(FileSource::Path(_)) | None => {
+            notes.push("body là file nhưng chưa chọn file, nên body trống".to_owned());
+            return Ok(None);
+        }
         Some(FileSource::Content(text)) => {
-            let bytes = STANDARD
-                .decode(text)
-                .unwrap_or_else(|_| text.clone().into_bytes());
+            let bytes = decode_base64(text).unwrap_or_else(|| {
+                let note = "nội dung của body file không phải base64 nên được gửi nguyên chữ";
+                notes.push(note.to_owned());
+                text.clone().into_bytes()
+            });
             return Ok(Some(Payload::new(bytes, None, Place::Last)));
         }
     };
@@ -200,7 +228,7 @@ fn file(
             source,
         })?;
     let value = typed.is_none().then(|| content_type(Path::new(path)));
-    Ok(Some(Payload::new(body, value, Place::Last)))
+    Ok(Some(Payload::new(body, value, Place::AfterLength)))
 }
 
 fn starts_with(text: &str, prefix: &str) -> bool {

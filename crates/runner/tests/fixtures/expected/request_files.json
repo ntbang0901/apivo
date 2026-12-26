@@ -1,0 +1,1005 @@
+[
+ {
+  "name": "form-data: Content-Type theo các đuôi file hay gặp",
+  "files": {
+   "f.json": "x",
+   "f.txt": "x",
+   "f.csv": "x",
+   "f.html": "x",
+   "f.css": "x",
+   "f.md": "x",
+   "f.log": "x",
+   "f.sql": "x",
+   "f.pdf": "x",
+   "f.doc": "x",
+   "f.docx": "x",
+   "f.xls": "x",
+   "f.xlsx": "x",
+   "f.ppt": "x",
+   "f.pptx": "x",
+   "f.zip": "x",
+   "f.gz": "x",
+   "f.7z": "x",
+   "f.png": "x",
+   "f.jpg": "x",
+   "f.jpeg": "x",
+   "f.gif": "x",
+   "f.webp": "x",
+   "f.svg": "x",
+   "f.bmp": "x",
+   "f.mp3": "x",
+   "f.mp4": "x",
+   "f.mov": "x",
+   "f.bin": "x",
+   "f.pem": "x",
+   "f.p12": "x"
+  },
+  "collection": {
+   "item": [
+    {
+     "name": "1",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "body": {
+       "mode": "formdata",
+       "formdata": [
+        {"key":"f","type":"file","src":"f.json"},
+        {"key":"f","type":"file","src":"f.txt"},
+        {"key":"f","type":"file","src":"f.csv"},
+        {"key":"f","type":"file","src":"f.html"},
+        {"key":"f","type":"file","src":"f.css"},
+        {"key":"f","type":"file","src":"f.md"},
+        {"key":"f","type":"file","src":"f.log"},
+        {"key":"f","type":"file","src":"f.sql"},
+        {"key":"f","type":"file","src":"f.pdf"},
+        {"key":"f","type":"file","src":"f.doc"},
+        {"key":"f","type":"file","src":"f.docx"},
+        {"key":"f","type":"file","src":"f.xls"},
+        {"key":"f","type":"file","src":"f.xlsx"},
+        {"key":"f","type":"file","src":"f.ppt"},
+        {"key":"f","type":"file","src":"f.pptx"},
+        {"key":"f","type":"file","src":"f.zip"},
+        {"key":"f","type":"file","src":"f.gz"},
+        {"key":"f","type":"file","src":"f.7z"},
+        {"key":"f","type":"file","src":"f.png"},
+        {"key":"f","type":"file","src":"f.jpg"},
+        {"key":"f","type":"file","src":"f.jpeg"},
+        {"key":"f","type":"file","src":"f.gif"},
+        {"key":"f","type":"file","src":"f.webp"},
+        {"key":"f","type":"file","src":"f.svg"},
+        {"key":"f","type":"file","src":"f.bmp"},
+        {"key":"f","type":"file","src":"f.mp3"},
+        {"key":"f","type":"file","src":"f.mp4"},
+        {"key":"f","type":"file","src":"f.mov"},
+        {"key":"f","type":"file","src":"f.bin"},
+        {"key":"f","type":"file","src":"f.pem"},
+        {"key":"f","type":"file","src":"f.p12"}
+       ]
+      }
+     }
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.json\"\r\nContent-Type: application/json\r\n\r\nx\r\n--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.txt\"\r\nContent-Type: text/plain\r\n\r\nx\r\n--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.csv\"\r\nContent-Type: text/csv\r\n\r\nx\r\n--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.html\"\r\nContent-Type: text/html\r\n\r\nx\r\n--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.css\"\r\nContent-Type: text/css\r\n\r\nx\r\n--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.md\"\r\nContent-Type: text/markdown\r\n\r\nx\r\n--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.log\"\r\nContent-Type: text/plain\r\n\r\nx\r\n--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.sql\"\r\nContent-Type: application/x-sql\r\n\r\nx\r\n--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.pdf\"\r\nContent-Type: application/pdf\r\n\r\nx\r\n--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.doc\"\r\nContent-Type: application/msword\r\n\r\nx\r\n--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.docx\"\r\nContent-Type: application/vnd.openxmlformats-officedocument.wordprocessingml.document\r\n\r\nx\r\n--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.xls\"\r\nContent-Type: application/vnd.ms-excel\r\n\r\nx\r\n--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.xlsx\"\r\nContent-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet\r\n\r\nx\r\n--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.ppt\"\r\nContent-Type: application/vnd.ms-powerpoint\r\n\r\nx\r\n--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.pptx\"\r\nContent-Type: application/vnd.openxmlformats-officedocument.presentationml.presentation\r\n\r\nx\r\n--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.zip\"\r\nContent-Type: application/zip\r\n\r\nx\r\n--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.gz\"\r\nContent-Type: application/gzip\r\n\r\nx\r\n--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.7z\"\r\nContent-Type: application/x-7z-compressed\r\n\r\nx\r\n--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.png\"\r\nContent-Type: image/png\r\n\r\nx\r\n--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.jpg\"\r\nContent-Type: image/jpeg\r\n\r\nx\r\n--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.jpeg\"\r\nContent-Type: image/jpeg\r\n\r\nx\r\n--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.gif\"\r\nContent-Type: image/gif\r\n\r\nx\r\n--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.webp\"\r\nContent-Type: image/webp\r\n\r\nx\r\n--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.svg\"\r\nContent-Type: image/svg+xml\r\n\r\nx\r\n--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.bmp\"\r\nContent-Type: image/bmp\r\n\r\nx\r\n--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.mp3\"\r\nContent-Type: audio/mpeg\r\n\r\nx\r\n--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.mp4\"\r\nContent-Type: video/mp4\r\n\r\nx\r\n--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.mov\"\r\nContent-Type: video/quicktime\r\n\r\nx\r\n--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.bin\"\r\nContent-Type: application/octet-stream\r\n\r\nx\r\n--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.pem\"\r\nContent-Type: application/x-x509-ca-cert\r\n\r\nx\r\n--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.p12\"\r\nContent-Type: application/x-pkcs12\r\n\r\nx\r\n--__BOUNDARY__--\r\n"
+    }
+   ],
+   "items": ["0 1"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "form-data: một file, nhiều file, lẫn ô chữ, trùng khóa",
+  "newman": "Newman 6.2.3 chỉ gửi file đầu khi một ô có nhiều file",
+  "files": {
+   "a.txt": "nội dung a",
+   "b.json": "{\"b\":1} // c",
+   "c": "không đuôi",
+   "d.xyzw": "?",
+   "trong.txt": "",
+   "ảnh đẹp.PNG": "PNG",
+   "a'b (1).txt": "P",
+   "a%20b.txt": "%",
+   "a;b=c.txt": ";",
+   ".env": "E"
+  },
+  "collection": {
+   "item": [
+    {
+     "name": "1",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "body": {"mode":"formdata","formdata":[{"key":"f","type":"file","src":"a.txt"}]}
+     }
+    },
+    {
+     "name": "2",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "body": {"mode":"formdata","formdata":[{"key":"f","type":"file","src":["a.txt"]}]}
+     }
+    },
+    {
+     "name": "3",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "body": {
+       "mode": "formdata",
+       "formdata": [
+        {"key":"a","value":"1","type":"text"},
+        {"key":"f","type":"file","src":["a.txt","b.json"]},
+        {"key":"b","value":"2","type":"text"},
+        {"key":"f","type":"file","src":"c"}
+       ]
+      }
+     }
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"a.txt\"\r\nContent-Type: text/plain\r\n\r\nnội dung a\r\n--__BOUNDARY__--\r\n"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"a.txt\"\r\nContent-Type: text/plain\r\n\r\nnội dung a\r\n--__BOUNDARY__--\r\n"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"a\"\r\n\r\n1\r\n--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"a.txt\"\r\nContent-Type: text/plain\r\n\r\nnội dung a\r\n--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"b.json\"\r\nContent-Type: application/json\r\n\r\n{\"b\":1} // c\r\n--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"b\"\r\n\r\n2\r\n--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"c\"\r\nContent-Type: application/octet-stream\r\n\r\nkhông đuôi\r\n--__BOUNDARY__--\r\n"
+    }
+   ],
+   "items": ["0 1","0 2","0 3"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "form-data: file trống, đuôi lạ, file ẩn, đuôi viết hoa",
+  "files": {
+   "a.txt": "nội dung a",
+   "b.json": "{\"b\":1} // c",
+   "c": "không đuôi",
+   "d.xyzw": "?",
+   "trong.txt": "",
+   "ảnh đẹp.PNG": "PNG",
+   "a'b (1).txt": "P",
+   "a%20b.txt": "%",
+   "a;b=c.txt": ";",
+   ".env": "E"
+  },
+  "collection": {
+   "item": [
+    {
+     "name": "1",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "body": {
+       "mode": "formdata",
+       "formdata": [
+        {"key":"a","type":"file","src":"trong.txt"},
+        {"key":"b","type":"file","src":"d.xyzw"},
+        {"key":"c","type":"file","src":".env"}
+       ]
+      }
+     }
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"a\"; filename=\"trong.txt\"\r\nContent-Type: text/plain\r\n\r\n\r\n--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"b\"; filename=\"d.xyzw\"\r\nContent-Type: application/octet-stream\r\n\r\n?\r\n--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"c\"; filename=\".env\"\r\nContent-Type: application/octet-stream\r\n\r\nE\r\n--__BOUNDARY__--\r\n"
+    }
+   ],
+   "items": ["0 1"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "form-data: tên file có dấu, nháy đơn, ngoặc, phần trăm, chấm phẩy",
+  "files": {
+   "a.txt": "nội dung a",
+   "b.json": "{\"b\":1} // c",
+   "c": "không đuôi",
+   "d.xyzw": "?",
+   "trong.txt": "",
+   "ảnh đẹp.PNG": "PNG",
+   "a'b (1).txt": "P",
+   "a%20b.txt": "%",
+   "a;b=c.txt": ";",
+   ".env": "E"
+  },
+  "collection": {
+   "item": [
+    {
+     "name": "1",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "body": {
+       "mode": "formdata",
+       "formdata": [
+        {"key":"a","type":"file","src":"ảnh đẹp.PNG"},
+        {"key":"b","type":"file","src":"a'b (1).txt"},
+        {"key":"c","type":"file","src":"a%20b.txt"},
+        {"key":"d","type":"file","src":"a;b=c.txt"}
+       ]
+      }
+     }
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"a\"; filename=\"ảnh đẹp.PNG\"; filename*=UTF-8''%E1%BA%A3nh%20%C4%91%E1%BA%B9p.PNG\r\nContent-Type: image/png\r\n\r\nPNG\r\n--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"b\"; filename=\"a'b (1).txt\"\r\nContent-Type: text/plain\r\n\r\nP\r\n--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"c\"; filename=\"a%20b.txt\"\r\nContent-Type: text/plain\r\n\r\n%\r\n--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"d\"; filename=\"a;b=c.txt\"\r\nContent-Type: text/plain\r\n\r\n;\r\n--__BOUNDARY__--\r\n"
+    }
+   ],
+   "items": ["0 1"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "form-data: đường dẫn, fileName và contentType lấy từ biến",
+  "newman": "Newman 6.2.3 chỉ gửi file đầu khi một ô có nhiều file",
+  "files": {
+   "a.txt": "nội dung a",
+   "b.json": "{\"b\":1} // c",
+   "c": "không đuôi",
+   "d.xyzw": "?",
+   "trong.txt": "",
+   "ảnh đẹp.PNG": "PNG",
+   "a'b (1).txt": "P",
+   "a%20b.txt": "%",
+   "a;b=c.txt": ";",
+   ".env": "E"
+  },
+  "environment": [{"key":"p","value":"a.txt"},{"key":"q","value":"b.json"},{"key":"n","value":"x.y"},{"key":"c","value":"q/w"}],
+  "collection": {
+   "item": [
+    {
+     "name": "1",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "body": {
+       "mode": "formdata",
+       "formdata": [
+        {"key":"f","type":"file","src":"{{p}}"},
+        {"key":"g","type":"file","src":["{{p}}","./{{q}}"]},
+        {"key":"h","type":"file","src":"a.txt","fileName":"{{n}}","contentType":"{{c}}"}
+       ]
+      }
+     }
+    }
+   ]
+  },
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"a.txt\"\r\nContent-Type: text/plain\r\n\r\nnội dung a\r\n--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"g\"; filename=\"a.txt\"\r\nContent-Type: text/plain\r\n\r\nnội dung a\r\n--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"g\"; filename=\"b.json\"\r\nContent-Type: application/json\r\n\r\n{\"b\":1} // c\r\n--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"h\"; filename=\"x.y\"\r\nContent-Type: q/w\r\n\r\nnội dung a\r\n--__BOUNDARY__--\r\n"
+    }
+   ],
+   "items": ["0 1"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [{"key":"p","value":"a.txt"},{"key":"q","value":"b.json"},{"key":"n","value":"x.y"},{"key":"c","value":"q/w"}],
+   "globals": []
+  }
+ },
+ {
+  "name": "form-data: tự đặt fileName và contentType",
+  "files": {
+   "a.txt": "nội dung a",
+   "b.json": "{\"b\":1} // c",
+   "c": "không đuôi",
+   "d.xyzw": "?",
+   "trong.txt": "",
+   "ảnh đẹp.PNG": "PNG",
+   "a'b (1).txt": "P",
+   "a%20b.txt": "%",
+   "a;b=c.txt": ";",
+   ".env": "E"
+  },
+  "collection": {
+   "item": [
+    {
+     "name": "1",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "body": {
+       "mode": "formdata",
+       "formdata": [
+        {"key":"a","type":"file","src":"a.txt","contentType":"application/x"},
+        {"key":"b","type":"file","src":"a.txt","contentType":null,"fileName":null}
+       ]
+      }
+     }
+    },
+    {
+     "name": "2",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "body": {
+       "mode": "formdata",
+       "formdata": [
+        {"key":"a","type":"file","src":"a.txt","fileName":"khac.pdf"},
+        {"key":"b","type":"file","src":"a.txt","fileName":""}
+       ]
+      }
+     }
+    },
+    {
+     "name": "3",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "body": {
+       "mode": "formdata",
+       "formdata": [{"key":"a","type":"file","src":["a.txt","b.json"],"fileName":"khac.pdf","contentType":"x/y"}]
+      }
+     }
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"a\"; filename=\"a.txt\"\r\nContent-Type: application/x\r\n\r\nnội dung a\r\n--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"b\"; filename=\"a.txt\"\r\nContent-Type: text/plain\r\n\r\nnội dung a\r\n--__BOUNDARY__--\r\n"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"a\"; filename=\"khac.pdf\"\r\nContent-Type: text/plain\r\n\r\nnội dung a\r\n--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"b\"; filename=\"\"\r\nContent-Type: text/plain\r\n\r\nnội dung a\r\n--__BOUNDARY__--\r\n"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"a\"; filename=\"khac.pdf\"\r\nContent-Type: x/y\r\n\r\nnội dung a\r\n--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"a\"; filename=\"khac.pdf\"\r\nContent-Type: x/y\r\n\r\n{\"b\":1} // c\r\n--__BOUNDARY__--\r\n"
+    }
+   ],
+   "items": ["0 1","0 2","0 3"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "form-data: ô file bị tắt thì không đụng tới file",
+  "files": {
+   "a.txt": "nội dung a",
+   "b.json": "{\"b\":1} // c",
+   "c": "không đuôi",
+   "d.xyzw": "?",
+   "trong.txt": "",
+   "ảnh đẹp.PNG": "PNG",
+   "a'b (1).txt": "P",
+   "a%20b.txt": "%",
+   "a;b=c.txt": ";",
+   ".env": "E"
+  },
+  "collection": {
+   "item": [
+    {
+     "name": "1",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "body": {
+       "mode": "formdata",
+       "formdata": [{"key":"a","value":"1","type":"text"},{"key":"f","type":"file","src":"khong.co","disabled":true}]
+      }
+     }
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"a\"\r\n\r\n1\r\n--__BOUNDARY__--\r\n"
+    }
+   ],
+   "items": ["0 1"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "form-data: ô chữ còn src cũ, ô file còn value cũ",
+  "files": {
+   "a.txt": "nội dung a",
+   "b.json": "{\"b\":1} // c",
+   "c": "không đuôi",
+   "d.xyzw": "?",
+   "trong.txt": "",
+   "ảnh đẹp.PNG": "PNG",
+   "a'b (1).txt": "P",
+   "a%20b.txt": "%",
+   "a;b=c.txt": ";",
+   ".env": "E"
+  },
+  "collection": {
+   "item": [
+    {
+     "name": "1",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "body": {
+       "mode": "formdata",
+       "formdata": [
+        {"key":"a","type":"text","src":"a.txt"},
+        {"key":"b","type":"text","value":"1","src":"a.txt"},
+        {"key":"c","type":"file","src":"a.txt","value":null}
+       ]
+      }
+     }
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"a\"\r\n\r\n\r\n--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"b\"\r\n\r\n1\r\n--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"c\"; filename=\"a.txt\"\r\nContent-Type: text/plain\r\n\r\nnội dung a\r\n--__BOUNDARY__--\r\n"
+    }
+   ],
+   "items": ["0 1"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "body là file: đường dẫn gõ tay, dạng chữ, từ biến",
+  "files": {
+   "a.txt": "nội dung a",
+   "b.json": "{\"b\":1} // c",
+   "c": "không đuôi",
+   "d.xyzw": "?",
+   "trong.txt": "",
+   "ảnh đẹp.PNG": "PNG",
+   "a'b (1).txt": "P",
+   "a%20b.txt": "%",
+   "a;b=c.txt": ";",
+   ".env": "E"
+  },
+  "environment": [{"key":"p","value":"a.txt"}],
+  "collection": {
+   "item": [
+    {
+     "name": "1",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "header": [{"key":"Content-Type","value":"x/y"}],
+      "body": {"mode":"file","file":{"src":"a.txt"}}
+     }
+    },
+    {
+     "name": "2",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "header": [{"key":"Content-Type","value":"x/y"}],
+      "body": {"mode":"file","file":"a.txt"}
+     }
+    },
+    {
+     "name": "3",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "header": [{"key":"Content-Type","value":"x/y"}],
+      "body": {"mode":"file","file":{"src":"./{{p}}"}}
+     }
+    },
+    {
+     "name": "4",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "header": [{"key":"Content-Type","value":"x/y"}],
+      "body": {"mode":"file","file":{"src":"ảnh đẹp.PNG"}}
+     }
+    },
+    {
+     "name": "5",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "header": [{"key":"Content-Type","value":"x/y"}],
+      "body": {"mode":"file","file":{"src":"trong.txt"}}
+     }
+    },
+    {
+     "name": "6",
+     "request": {
+      "method": "PUT",
+      "url": "__BASE__/a",
+      "header": [{"key":"Content-Type","value":"x/y"}],
+      "body": {"mode":"file","file":{"src":"a.txt"}}
+     }
+    }
+   ]
+  },
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","x/y"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","12"]
+     ],
+     "body": "nội dung a"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","x/y"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","12"]
+     ],
+     "body": "nội dung a"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","x/y"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","12"]
+     ],
+     "body": "nội dung a"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","x/y"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","3"]
+     ],
+     "body": "PNG"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","x/y"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","0"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "PUT /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","x/y"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","12"]
+     ],
+     "body": "nội dung a"
+    }
+   ],
+   "items": ["0 1","0 2","0 3","0 4","0 5","0 6"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [{"key":"p","value":"a.txt"}],
+   "globals": []
+  }
+ },
+ {
+  "name": "body là file JSON không bị bỏ chú thích",
+  "files": {
+   "a.txt": "nội dung a",
+   "b.json": "{\"b\":1} // c",
+   "c": "không đuôi",
+   "d.xyzw": "?",
+   "trong.txt": "",
+   "ảnh đẹp.PNG": "PNG",
+   "a'b (1).txt": "P",
+   "a%20b.txt": "%",
+   "a;b=c.txt": ";",
+   ".env": "E"
+  },
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "header": [{"key":"Content-Type","value":"x/y"}],
+      "body": {"mode":"file","file":{"src":"b.json"},"options":{"raw":{"language":"json"}}}
+     }
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","x/y"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","12"]
+     ],
+     "body": "{\"b\":1} // c"
+    }
+   ],
+   "items": ["0 A"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "body là file ghi thẳng trong collection",
+  "files": {
+   "a.txt": "nội dung a",
+   "b.json": "{\"b\":1} // c",
+   "c": "không đuôi",
+   "d.xyzw": "?",
+   "trong.txt": "",
+   "ảnh đẹp.PNG": "PNG",
+   "a'b (1).txt": "P",
+   "a%20b.txt": "%",
+   "a;b=c.txt": ";",
+   ".env": "E"
+  },
+  "collection": {
+   "item": [
+    {
+     "name": "1",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "header": [{"key":"Content-Type","value":"x/y"}],
+      "body": {"mode":"file","file":{"content":"eGluIGNow6Bv"}}
+     }
+    },
+    {
+     "name": "2",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "header": [{"key":"Content-Type","value":"x/y"}],
+      "body": {"mode":"file","file":{"src":"a.txt","content":"eA=="}}
+     }
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","x/y"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","9"]
+     ],
+     "body": "xin chào"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","x/y"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","12"]
+     ],
+     "body": "nội dung a"
+    }
+   ],
+   "items": ["0 1","0 2"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "GET bỏ body là file, trừ khi bật giữ lại",
+  "files": {
+   "a.txt": "nội dung a",
+   "b.json": "{\"b\":1} // c",
+   "c": "không đuôi",
+   "d.xyzw": "?",
+   "trong.txt": "",
+   "ảnh đẹp.PNG": "PNG",
+   "a'b (1).txt": "P",
+   "a%20b.txt": "%",
+   "a;b=c.txt": ";",
+   ".env": "E"
+  },
+  "collection": {
+   "item": [
+    {
+     "name": "1",
+     "request": {
+      "method": "GET",
+      "url": "__BASE__/a",
+      "header": [{"key":"Content-Type","value":"x/y"}],
+      "body": {"mode":"file","file":{"src":"a.txt"}}
+     }
+    },
+    {
+     "name": "2",
+     "protocolProfileBehavior": {"disableBodyPruning":true},
+     "request": {
+      "method": "GET",
+      "url": "__BASE__/a",
+      "header": [{"key":"Content-Type","value":"x/y"}],
+      "body": {"mode":"file","file":{"src":"a.txt"}}
+     }
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","x/y"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","x/y"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","12"]
+     ],
+     "body": "nội dung a"
+    }
+   ],
+   "items": ["0 1","0 2"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ }
+]

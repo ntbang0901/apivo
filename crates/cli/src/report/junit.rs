@@ -3,7 +3,7 @@
 use std::{fmt::Write, slice, time::Duration};
 
 use s1post_runner::{ItemOutcome, ItemReport};
-use s1post_script::{ScriptError, TestStatus};
+use s1post_script::{Phase, ScriptError, TestStatus};
 
 use super::RunRecord;
 use crate::{
@@ -15,8 +15,11 @@ use crate::{
 pub fn write(runs: &[RunRecord], masks: &Masks) -> String {
     let suites: Vec<_> = runs
         .iter()
-        .flat_map(|run| &run.results.items)
-        .map(|record| Suite::new(record, masks))
+        .flat_map(|run| {
+            let done = run.results.items.iter();
+            done.map(|record| Suite::new(record, masks))
+                .chain(Suite::cut_off(run, masks))
+        })
         .collect();
     let sum = |count: fn(&Suite) -> usize| suites.iter().map(count).sum::<usize>();
     let elapsed: Duration = runs.iter().map(|run| run.elapsed).sum();
@@ -33,6 +36,8 @@ pub fn write(runs: &[RunRecord], masks: &Masks) -> String {
     xml.push_str("</testsuites>\n");
     xml
 }
+
+const SEND: &str = "Gửi request";
 
 /// Một request trong một vòng lặp.
 struct Suite {
@@ -72,6 +77,32 @@ impl Suite {
             time: report.elapsed.as_secs_f64(),
             cases: cases(report, masks),
         }
+    }
+
+    /// Lần chạy bị cắt ngang phải có một lỗi, nếu không CI thấy mọi test đã chạy đều đạt.
+    fn cut_off(run: &RunRecord, masks: &Masks) -> Option<Self> {
+        let reason = run.cut_off()?;
+        let running = run.results.running.as_ref();
+        let collection = &run.collection.name;
+        let ended_at = run.started_at + run.elapsed;
+        let started_at = running.map_or(ended_at, |running| running.started_at);
+        let class = running.map(|running| {
+            let parents = running.item.parents.join(".");
+            format!("{parents}.{}", running.item.name)
+        });
+        Some(Self {
+            name: masks.text(&running.map_or(collection.clone(), |r| place(&r.item))),
+            class: masks.text(class.as_ref().unwrap_or(collection)),
+            timestamp: iso(started_at),
+            time: ended_at
+                .duration_since(started_at)
+                .unwrap_or_default()
+                .as_secs_f64(),
+            cases: vec![Case {
+                name: SEND.to_owned(),
+                problem: Some(unanswered("Interrupted", &reason, masks)),
+            }],
+        })
     }
 
     fn count(&self, tag: &str) -> usize {
@@ -129,45 +160,61 @@ fn cases(report: &ItemReport, masks: &Masks) -> Vec<Case> {
         detail: masks.text(error.stack.as_deref().unwrap_or_default()),
     };
     let mut cases = vec![];
-    if let Some(reason) = report.error() {
-        let kind = match &report.outcome {
-            ItemOutcome::Failed(error) => error.error.code(),
-            _ => "NotSent",
-        };
-        cases.push(Case {
-            name: "Gửi request".to_owned(),
-            problem: Some(Problem {
-                tag: "error",
-                kind: kind.to_owned(),
-                message: masks.text(&reason),
-                detail: String::new(),
-            }),
-        });
+    for phase in [Phase::PreRequest, Phase::Test] {
+        if phase == Phase::Test
+            && let Some(reason) = report.error()
+        {
+            let kind = match &report.outcome {
+                ItemOutcome::Failed(error) => error.error.code(),
+                _ => "NotSent",
+            };
+            cases.push(Case {
+                name: SEND.to_owned(),
+                problem: Some(unanswered(kind, &reason, masks)),
+            });
+        }
+        let tests = report.tests.iter().filter(|test| test.phase == phase);
+        cases.extend(tests.map(|test| Case {
+            name: masks.text(&test.result.name),
+            problem: match &test.result.status {
+                TestStatus::Passed => None,
+                TestStatus::Failed(error) => Some(problem("failure", error)),
+                TestStatus::Skipped => Some(skipped()),
+            },
+        }));
+        let when = phase_name(phase);
+        let sends = report.send_failures.iter().filter(|f| f.phase == phase);
+        cases.extend(sends.map(|failure| Case {
+            name: masks.text(&format!("Script {when} gửi {}", failure.request)),
+            problem: Some(unanswered(
+                failure.code.unwrap_or("NotSent"),
+                &failure.reason,
+                masks,
+            )),
+        }));
+        let scripts = report.script_errors.iter().filter(|f| f.phase == phase);
+        cases.extend(scripts.map(|failure| Case {
+            name: masks.text(&format!("Script {when} của \"{}\"", failure.owner)),
+            problem: Some(problem("error", &failure.error)),
+        }));
     }
-    cases.extend(report.tests.iter().map(|test| Case {
-        name: masks.text(&test.result.name),
-        problem: match &test.result.status {
-            TestStatus::Passed => None,
-            TestStatus::Failed(error) => Some(problem("failure", error)),
-            TestStatus::Skipped => Some(skipped()),
-        },
-    }));
-    cases.extend(report.script_errors.iter().map(|failure| Case {
-        name: masks.text(&format!(
-            "Script {} của \"{}\"",
-            phase_name(failure.phase),
-            failure.owner
-        )),
-        problem: Some(problem("error", &failure.error)),
-    }));
     if cases.is_empty() {
         // Request không có test vẫn cần một dòng: Jenkins coi file không có test nào là lỗi.
         cases.push(Case {
-            name: "Gửi request".to_owned(),
+            name: SEND.to_owned(),
             problem: matches!(report.outcome, ItemOutcome::Skipped).then(skipped),
         });
     }
     cases
+}
+
+fn unanswered(kind: &str, reason: &str, masks: &Masks) -> Problem {
+    Problem {
+        tag: "error",
+        kind: kind.to_owned(),
+        message: masks.text(reason),
+        detail: String::new(),
+    }
 }
 
 fn skipped() -> Problem {

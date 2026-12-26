@@ -1,4 +1,4 @@
-use std::sync::Arc;
+use std::{collections::HashSet, ops::Range, sync::Arc};
 
 use s1post_core::Auth;
 use s1post_model::{Collection, Event, Folder, Item, Listen, Node, RequestDef, Settings};
@@ -33,6 +33,8 @@ pub struct ItemInfo {
     pub name: String,
     /// Tên collection, rồi tới các folder từ ngoài vào trong.
     pub parents: Vec<String>,
+    /// Chỗ của request trong [`items`]. ID không dùng để tra được, vì file ghép tay có thể trùng ID.
+    pub index: usize,
 }
 
 /// Một request cùng mọi thứ nó nhận từ các cấp cha.
@@ -42,10 +44,11 @@ pub(crate) struct Step {
     pub request: RequestDef,
     /// Chỉ dùng khi request không tự có auth.
     pub inherited_auth: Option<Auth>,
+    /// Vị trí trong cây của nơi khai báo `inherited_auth`.
+    pub auth_owner: String,
     pub settings: Settings,
     /// Script của collection đứng đầu, của chính request đứng cuối.
     pub scripts: Vec<StepScript>,
-    groups: Vec<Group>,
 }
 
 #[derive(Clone, Debug)]
@@ -56,101 +59,123 @@ pub(crate) struct StepScript {
     pub owner: String,
 }
 
-#[derive(Clone, Debug)]
-struct Group {
-    id: Option<String>,
-    /// Vị trí của folder trong cây, để hai folder trùng tên không bị coi là một.
-    position: String,
-    name: String,
+/// Mọi request của collection theo thứ tự hiện trong cây, và những thứ người dùng gọi tên được.
+#[derive(Default)]
+pub(crate) struct Plan {
+    pub steps: Vec<Step>,
+    targets: Vec<Target>,
 }
 
-/// Mọi request của collection theo thứ tự hiện trong cây.
-pub(crate) fn steps(collection: &Collection) -> Vec<Step> {
-    let root = Level {
-        parents: vec![collection.name.clone()],
-        groups: vec![],
-        auth: collection.auth.clone(),
-        settings: collection.settings.clone(),
-        scripts: scripts(&collection.events, &collection.name),
-        position: String::new(),
-    };
-    let mut steps = vec![];
-    root.walk(&collection.nodes, &mut steps);
-    steps
+/// Một folder hoặc request.
+struct Target {
+    id: Option<String>,
+    name: String,
+    path: String,
+    /// Vị trí của các request bên trong. Chúng luôn đứng liền nhau.
+    steps: Range<usize>,
+}
+
+impl Plan {
+    pub fn new(collection: &Collection) -> Self {
+        let root = Level {
+            parents: vec![collection.name.clone()],
+            auth: collection.auth.clone(),
+            auth_owner: String::new(),
+            settings: collection.settings.clone(),
+            scripts: scripts(&collection.events, &collection.name),
+            position: String::new(),
+        };
+        let mut plan = Self::default();
+        root.walk(&collection.nodes, &mut plan);
+        plan
+    }
 }
 
 /// Số request sẽ chạy trong mỗi vòng. Dùng để báo tên gõ sai trước khi gửi gì.
 pub fn count_requests(collection: &Collection, selection: &Selection) -> Result<usize, PlanError> {
-    select(&steps(collection), selection).map(|(order, _)| order.len())
+    select(&Plan::new(collection), selection).map(|(order, _)| order.len())
 }
 
-/// Request trong collection mà `info` nói tới.
-pub fn find_item<'a>(collection: &'a Collection, info: &ItemInfo) -> Option<&'a Item> {
-    fn look<'a>(nodes: &'a [Node], prefix: &str, id: &str) -> Option<&'a Item> {
-        nodes.iter().enumerate().find_map(|(index, node)| {
-            let position = format!("{prefix}/{index}");
+/// Mọi request theo thứ tự hiện trong cây.
+pub fn items(collection: &Collection) -> Vec<&Item> {
+    fn gather<'a>(nodes: &'a [Node], all: &mut Vec<&'a Item>) {
+        for node in nodes {
             match node {
-                Node::Folder(folder) => look(&folder.nodes, &position, id),
-                Node::Item(item) => {
-                    (item.id.as_deref().unwrap_or(&position) == id).then_some(item.as_ref())
-                }
+                Node::Folder(folder) => gather(&folder.nodes, all),
+                Node::Item(item) => all.push(item),
             }
-        })
+        }
     }
-    look(&collection.nodes, "", &info.id)
+    let mut all = vec![];
+    gather(&collection.nodes, &mut all);
+    all
 }
 
 /// Những gì một cấp truyền xuống cho cấp dưới.
 struct Level {
     parents: Vec<String>,
-    groups: Vec<Group>,
     auth: Option<Auth>,
+    auth_owner: String,
     settings: Settings,
     scripts: Vec<StepScript>,
     position: String,
 }
 
 impl Level {
-    fn walk(&self, nodes: &[Node], steps: &mut Vec<Step>) {
+    fn walk(&self, nodes: &[Node], plan: &mut Plan) {
         for (index, node) in nodes.iter().enumerate() {
             let position = format!("{}/{index}", self.position);
+            let at = plan.targets.len();
+            let first = plan.steps.len();
+            let (id, name) = match node {
+                Node::Folder(folder) => (folder.id.clone(), &folder.name),
+                Node::Item(item) => (item.id.clone().or(Some(position.clone())), &item.name),
+            };
+            plan.targets.push(Target {
+                id,
+                name: name.clone(),
+                path: [&self.parents[1..], std::slice::from_ref(name)]
+                    .concat()
+                    .join("/"),
+                steps: first..first,
+            });
             match node {
-                Node::Folder(folder) => self.enter(folder, position).walk(&folder.nodes, steps),
-                Node::Item(item) => steps.push(self.step(item, position)),
+                Node::Folder(folder) => self.enter(folder, position).walk(&folder.nodes, plan),
+                Node::Item(item) => plan.steps.push(self.step(item, position, first)),
             }
+            plan.targets[at].steps.end = plan.steps.len();
         }
     }
 
     fn enter(&self, folder: &Folder, position: String) -> Level {
-        let mut groups = self.groups.clone();
-        groups.push(Group {
-            id: folder.id.clone(),
-            position: position.clone(),
-            name: folder.name.clone(),
-        });
+        let (auth, auth_owner) = match &folder.auth {
+            Some(auth) => (Some(auth.clone()), position.clone()),
+            None => (self.auth.clone(), self.auth_owner.clone()),
+        };
         Level {
             parents: [&self.parents[..], std::slice::from_ref(&folder.name)].concat(),
-            groups,
-            auth: folder.auth.clone().or_else(|| self.auth.clone()),
+            auth,
+            auth_owner,
             settings: folder.settings.over(&self.settings),
             scripts: self.scripts_with(&folder.events, &folder.name),
             position,
         }
     }
 
-    fn step(&self, item: &Item, position: String) -> Step {
+    fn step(&self, item: &Item, position: String, index: usize) -> Step {
         Step {
             info: Arc::new(ItemInfo {
                 // File cũ có thể thiếu ID. Vị trí trong cây thay được vì nó không đổi trong một lần chạy.
                 id: item.id.clone().unwrap_or(position),
                 name: item.name.clone(),
                 parents: self.parents.clone(),
+                index,
             }),
             request: item.request.clone(),
             inherited_auth: self.auth.clone(),
+            auth_owner: self.auth_owner.clone(),
             settings: item.settings.over(&self.settings),
             scripts: self.scripts_with(&item.events, &item.name),
-            groups: self.groups.clone(),
         }
     }
 
@@ -180,28 +205,32 @@ fn scripts(events: &[Event], owner: &str) -> Vec<StepScript> {
         .collect()
 }
 
-/// Các vị trí trong `steps` sẽ chạy, kèm lời nhắc khi một tên khớp nhiều chỗ.
+/// Các vị trí trong `plan.steps` sẽ chạy, kèm lời nhắc khi tên được chọn không như người dùng nghĩ.
 pub(crate) fn select(
-    steps: &[Step],
+    plan: &Plan,
     selection: &Selection,
 ) -> Result<(Vec<usize>, Vec<String>), PlanError> {
     let mut notes = vec![];
     let mut gather = |keys: &[String]| -> Result<Vec<usize>, PlanError> {
         let mut chosen = vec![];
         for key in keys {
-            let found = find(steps, key).ok_or_else(|| PlanError::NotFound(key.clone()))?;
-            if found.others > 0 {
+            let (target, others) =
+                find(plan, key).ok_or_else(|| PlanError::NotFound(key.clone()))?;
+            if others > 0 {
                 notes.push(format!(
-                    "có {} chỗ tên \"{key}\", chỉ chạy chỗ đầu tiên. Ghi cả đường dẫn để chọn chỗ khác",
-                    found.others + 1
+                    "có {} chỗ tên \"{key}\", chỉ chạy chỗ đầu tiên. Ghi cả đường dẫn hoặc ID để chọn chỗ khác",
+                    others + 1
                 ));
             }
-            chosen.extend(found.steps);
+            if target.steps.is_empty() {
+                notes.push(format!("folder \"{key}\" không có request nào"));
+            }
+            chosen.extend(target.steps.clone());
         }
         Ok(chosen)
     };
     let chosen = match selection {
-        Selection::All => (0..steps.len()).collect(),
+        Selection::All => (0..plan.steps.len()).collect(),
         Selection::InOrder(keys) => gather(keys)?,
         Selection::Only(keys) => {
             let mut chosen = gather(keys)?;
@@ -210,88 +239,43 @@ pub(crate) fn select(
             chosen
         }
     };
-    if chosen.is_empty() {
+    // Người dùng chỉ đích danh một folder rỗng thì không phải lỗi, giống Newman.
+    if chosen.is_empty() && notes.is_empty() {
         return Err(PlanError::Empty);
     }
     Ok((chosen, notes))
 }
 
-struct Found {
-    steps: Vec<usize>,
-    /// Số chỗ khác cũng khớp tên này.
-    others: usize,
+/// ID thắng tên, tên thắng đường dẫn. Cùng loại thì lấy chỗ đầu tiên, giống Newman. Trả về kèm số
+/// chỗ khác cũng khớp.
+fn find<'a>(plan: &'a Plan, key: &str) -> Option<(&'a Target, usize)> {
+    let first = |matches: &dyn Fn(&Target) -> bool| {
+        let mut found = plan.targets.iter().filter(|target| matches(target));
+        Some((found.next()?, found.count()))
+    };
+    first(&|target| target.id.as_deref() == Some(key))
+        .or_else(|| first(&|target| target.name == key))
+        .or_else(|| first(&|target| target.path == key))
 }
 
-/// ID thắng tên, tên thắng đường dẫn. Cùng loại thì lấy chỗ đầu tiên, giống Newman.
-fn find(steps: &[Step], key: &str) -> Option<Found> {
-    let by_id = targets(steps, |target| target.id == Some(key));
-    let by_name = targets(steps, |target| target.name == key);
-    let by_path = targets(steps, |target| target.path == key);
-    let mut matches = [by_id, by_name, by_path]
-        .into_iter()
-        .find(|m| !m.is_empty())?;
-    let others = matches.len() - 1;
-    Some(Found {
-        steps: matches.swap_remove(0),
-        others,
-    })
-}
-
-/// Một folder hoặc request, là thứ người dùng gọi tên được.
-struct Target<'a> {
-    id: Option<&'a str>,
-    name: &'a str,
-    path: String,
-}
-
-/// Mỗi phần tử trả về là các request của một folder hoặc của một request khớp điều kiện.
-fn targets(steps: &[Step], matches: impl Fn(&Target<'_>) -> bool) -> Vec<Vec<usize>> {
-    let mut found: Vec<(&str, Vec<usize>)> = vec![];
-    for (index, step) in steps.iter().enumerate() {
-        let mut path = String::new();
-        for group in &step.groups {
-            path = join(&path, &group.name);
-            let target = Target {
-                id: group.id.as_deref(),
-                name: &group.name,
-                path: path.clone(),
-            };
-            if matches(&target) {
-                match found
-                    .iter_mut()
-                    .find(|(position, _)| *position == group.position)
-                {
-                    Some((_, members)) => members.push(index),
-                    None => found.push((&group.position, vec![index])),
-                }
-            }
-        }
-        let target = Target {
-            id: Some(&step.info.id),
-            name: &step.info.name,
-            path: join(&path, &step.info.name),
-        };
-        if matches(&target) {
-            found.push(("", vec![index]));
-        }
-    }
-    found.into_iter().map(|(_, members)| members).collect()
-}
-
-fn join(path: &str, name: &str) -> String {
-    if path.is_empty() {
-        name.to_owned()
-    } else {
-        format!("{path}/{name}")
-    }
-}
-
-/// Request mà `setNextRequest` chỉ tới: theo ID trước, rồi theo tên, trùng tên thì lấy cái cuối.
+/// Request mà script chỉ tới: theo ID trước, rồi theo tên, trùng tên thì lấy cái cuối. Tên rỗng không
+/// chỉ tới request nào, kể cả khi có request không tên.
 pub(crate) fn find_next(steps: &[Step], order: &[usize], key: &str) -> Option<usize> {
+    if key.is_empty() {
+        return None;
+    }
     let last = |matches: &dyn Fn(&ItemInfo) -> bool| {
         order.iter().rposition(|&index| matches(&steps[index].info))
     };
     last(&|info| info.id == key).or_else(|| last(&|info| info.name == key))
+}
+
+/// Số request khác nhau cùng mang tên này.
+pub(crate) fn count_named(steps: &[Step], order: &[usize], name: &str) -> usize {
+    let named = order
+        .iter()
+        .filter(|&&index| steps[index].info.name == name);
+    named.collect::<HashSet<_>>().len()
 }
 
 #[cfg(test)]

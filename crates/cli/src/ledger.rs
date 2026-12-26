@@ -3,13 +3,17 @@
 use std::{
     mem,
     sync::{Arc, Mutex, PoisonError},
-    time::Duration,
+    time::{Duration, SystemTime},
 };
 
 use s1post_core::{Scopes, value_to_text};
-use s1post_runner::{Delivery, Event, ItemInfo, ItemOutcome, ItemReport, Listener, Source, hops};
+use s1post_runner::{
+    Delivery, Event, ItemInfo, ItemOutcome, ItemReport, Listener, Reveal, Source, hops,
+};
 use s1post_script::{LogLevel, Phase, TestStatus};
 use serde_json::Value;
+
+use crate::broken::{Broken, broken, how_it_failed};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Count {
@@ -27,7 +31,7 @@ impl Count {
 #[derive(Clone, Debug, Default)]
 pub struct Stats {
     pub iterations: Count,
-    /// Không tính request bị bỏ qua. Hỏng nghĩa là không có câu trả lời.
+    /// Gồm cả request do script gửi, không tính request bị bỏ qua. Hỏng nghĩa là không có câu trả lời.
     pub requests: Count,
     pub skipped_requests: u64,
     /// Request chỉ dựng ra để xem, không gửi.
@@ -111,8 +115,17 @@ pub struct Results {
     pub failures: Vec<Failure>,
     /// Rỗng khi không báo cáo nào cần tới, vì giữ mọi response rất tốn bộ nhớ.
     pub items: Vec<ItemRecord>,
-    /// Biến sau request cuối cùng đã chạy xong.
-    pub scopes: Option<Arc<Scopes>>,
+    /// Biến lần cuối cùng nhìn thấy, dùng khi lần chạy bị dừng ngang.
+    pub scopes: Option<Scopes>,
+    /// Request còn dở lúc lần chạy dừng.
+    pub running: Option<Running>,
+}
+
+#[derive(Clone, Debug)]
+pub struct Running {
+    pub item: Arc<ItemInfo>,
+    pub iteration: u32,
+    pub started_at: SystemTime,
 }
 
 /// Gom console và các lượt gửi nhận của request đang chạy thành một bản ghi.
@@ -178,13 +191,29 @@ impl Listener for Ledger {
             Event::ItemFinished(report) => {
                 state.iteration_failed |= report.failed();
                 state.results.count(report);
-                state.results.scopes = Some(report.scopes.clone());
+                state.results.running = None;
+            }
+            Event::ItemStarted {
+                item, iteration, ..
+            } => {
+                state.results.running = Some(Running {
+                    item: item.clone(),
+                    iteration: *iteration,
+                    started_at: SystemTime::now(),
+                });
             }
             Event::IterationFinished { .. } => {
                 let failed = mem::take(&mut state.iteration_failed);
                 state.results.stats.iterations.add(failed);
             }
             _ => {}
+        }
+    }
+
+    fn reveal(&self, found: Reveal<'_>) {
+        if let Reveal::Scopes(scopes) = found {
+            let mut state = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+            state.results.scopes = Some(scopes.clone());
         }
     }
 }
@@ -198,6 +227,11 @@ impl Results {
                 outcome,
                 ItemOutcome::NotSent(_) | ItemOutcome::Failed(_)
             )),
+        }
+        for index in 0..report.script_requests {
+            stats
+                .requests
+                .add((index as usize) < report.send_failures.len());
         }
         stats.previews += u64::from(matches!(report.outcome, ItemOutcome::Preview(_)));
         if let Some(exchange) = report.exchange() {
@@ -215,29 +249,30 @@ impl Results {
     }
 }
 
-/// Các chỗ hỏng của một request, theo thứ tự chúng xảy ra.
+/// Các chỗ hỏng của một request, để người dùng đọc.
 fn failures(report: &ItemReport) -> Vec<Failure> {
-    let failure = |what: String, detail: String| Failure {
+    let describe = |problem| match problem {
+        Broken::Test(test, error) => (test.result.name.clone(), error.to_string()),
+        Broken::Script(failure) => {
+            let phase = phase_name(failure.phase);
+            let what = format!("Script {phase} của \"{}\" lỗi", failure.owner);
+            (what, failure.error.to_string())
+        }
+        Broken::Send(failure) => {
+            let phase = phase_name(failure.phase);
+            let what = format!("Script {phase} gửi {} không được", failure.request);
+            (what, failure.reason.clone())
+        }
+        Broken::Request(reason) => (how_it_failed(report).to_owned(), reason),
+    };
+    let all = broken(report).into_iter().map(describe);
+    all.map(|(what, detail)| Failure {
         place: place(&report.item),
         iteration: report.iteration,
         what,
         detail,
-    };
-    let mut all = vec![];
-    if let Some(reason) = report.error() {
-        all.push(failure("Không gửi được".to_owned(), reason));
-    }
-    for test in &report.tests {
-        if let TestStatus::Failed(error) = &test.result.status {
-            all.push(failure(test.result.name.clone(), error.to_string()));
-        }
-    }
-    for problem in &report.script_errors {
-        let phase = phase_name(problem.phase);
-        let what = format!("Script {phase} của \"{}\" lỗi", problem.owner);
-        all.push(failure(what, problem.error.to_string()));
-    }
-    all
+    })
+    .collect()
 }
 
 pub fn phase_name(phase: Phase) -> &'static str {
@@ -297,7 +332,7 @@ mod tests {
         assert_eq!(
             stats.requests,
             Count {
-                total: 3,
+                total: 4,
                 failed: 1
             }
         );
@@ -337,7 +372,7 @@ mod tests {
             ),
             (
                 "Đơn hàng / Xóa đơn",
-                "Không gửi được",
+                "Không nhận được câu trả lời",
                 "server đóng kết nối trước khi trả lời xong",
             ),
         ];

@@ -58,6 +58,8 @@ impl Plan {
     /// Biết mọi bí mật mà request này dùng, tính tới lúc chưa chạy script.
     pub fn redactor(&self) -> Redactor {
         let mut redactor = Redactor::new();
+        // Phải trước các biến, vì ở đây mới biết biến nào được dùng để đăng nhập.
+        redactor.learn_collection(&self.collection);
         redactor.learn(&Scopes {
             environment: self.environment.clone(),
             globals: self.globals.clone(),

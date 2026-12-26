@@ -59,14 +59,14 @@ class PostmanPropertyList extends PropertyBase {
     return at;
   }
 
+  // Không thấy mốc thì `insert` thêm vào cuối, còn `insertAfter` thêm vào đầu. Vị trí bằng số thì chỉ hiểu 0.
   insert(item, before) {
-    const at = this.locate(before);
+    const at = before === 0 ? 0 : this.locate(before);
     this.place(item, at < 0 ? this.members.length : at);
   }
 
   insertAfter(item, after) {
-    const at = this.locate(after);
-    this.place(item, at < 0 ? this.members.length : at + 1);
+    this.place(item, this.locate(after) + 1);
   }
 
   append(item) {
@@ -123,7 +123,8 @@ class PostmanPropertyList extends PropertyBase {
   }
 
   assimilate(source, prune) {
-    const items = PostmanPropertyList.isPropertyList(source) ? source.members : (source ?? []);
+    const items = PostmanPropertyList.isPropertyList(source) ? source.members : source;
+    if (!Array.isArray(items)) return;
     for (const item of items) this.upsert(item);
     if (!prune) return;
     const keep = new Set(items.map((item) => this.keyOf(item)));

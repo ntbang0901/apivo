@@ -1,0 +1,244 @@
+[
+ {
+  "name": "không có đường dẫn",
+  "environment": [{"key":"x","value":"á b"}],
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "const { url } = pm.request;",
+         "console.log(url.toString(), url.getPath(), url.getQueryString(), url.hash, url.query.count(), url.variables.count());",
+         "console.log(url.toJSON());"
+        ]
+       }
+      }
+     ],
+     "request": {"method":"GET","url":"__BASE__"}
+    }
+   ]
+  },
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET / HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A"],
+   "tests": [],
+   "console": [
+    ["log","http://127.0.0.1:4242/","/","","undefined",0,0],
+    ["log",{"protocol":"http","port":"4242","path":[""],"host":["127","0","0","1"],"query":[],"variable":[]}]
+   ],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [{"key":"x","value":"á b"}],
+   "globals": []
+  }
+ },
+ {
+  "name": "chữ có dấu ở đường dẫn, query và sau dấu #",
+  "environment": [{"key":"x","value":"á b"}],
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "const { url } = pm.request;",
+         "console.log(url.toString(), url.getPath(), url.getQueryString(), url.hash, url.query.count(), url.variables.count());",
+         "console.log(url.toJSON());"
+        ]
+       }
+      }
+     ],
+     "request": {"method":"GET","url":"__BASE__/ổ?q=a b&t=%20&r=x+y#c d"}
+    }
+   ]
+  },
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /%E1%BB%95?q=a%20b&t=%20&r=x+y HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A"],
+   "tests": [],
+   "console": [
+    ["log","http://127.0.0.1:4242/%E1%BB%95?q=a%20b&t=%20&r=x+y#c%20d","/%E1%BB%95","q=a%20b&t=%20&r=x+y","c%20d",3,0],
+    [
+     "log",
+     {
+      "protocol": "http",
+      "port": "4242",
+      "path": ["%E1%BB%95"],
+      "hash": "c%20d",
+      "host": ["127","0","0","1"],
+      "query": [{"key":"q","value":"a%20b"},{"key":"t","value":"%20"},{"key":"r","value":"x+y"}],
+      "variable": []
+     }
+    ]
+   ],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [{"key":"x","value":"á b"}],
+   "globals": []
+  }
+ },
+ {
+  "name": "biến đường dẫn và tham số đang tắt",
+  "environment": [{"key":"x","value":"á b"}],
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "const { url } = pm.request;",
+         "console.log(url.toString(), url.getPath(), url.getQueryString(), url.hash, url.query.count(), url.variables.count());",
+         "console.log(url.toJSON());"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "url": {
+       "raw": "__BASE__/:id/b?x={{x}}&tat=1",
+       "host": ["__BASE__"],
+       "path": [":id","b"],
+       "query": [
+        {"key":"x","value":"{{x}}"},
+        {"key":"tat","value":"1","disabled":true},
+        {"key":"rong","value":""},
+        {"key":"khong","value":null}
+       ],
+       "variable": [{"key":"id","value":"{{x}}"}]
+      }
+     }
+    }
+   ]
+  },
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /%C3%A1%20b/b?x=%C3%A1%20b&rong=&khong HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A"],
+   "tests": [],
+   "console": [
+    [
+     "log",
+     "http://127.0.0.1:4242/%C3%A1%20b/b?x=%C3%A1%20b&rong=&khong",
+     "/%C3%A1%20b/b",
+     "x=%C3%A1%20b&rong=&khong",
+     "undefined",
+     3,
+     0
+    ],
+    [
+     "log",
+     {
+      "protocol": "http",
+      "port": "4242",
+      "path": ["%C3%A1%20b","b"],
+      "host": ["127","0","0","1"],
+      "query": [{"key":"x","value":"%C3%A1%20b"},{"key":"rong","value":""},{"key":"khong","value":null}],
+      "variable": []
+     }
+    ]
+   ],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [{"key":"x","value":"á b"}],
+   "globals": []
+  }
+ },
+ {
+  "name": "địa chỉ gõ chữ hoa và không nối được",
+  "environment": [{"key":"x","value":"á b"}],
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "const { url } = pm.request;",
+         "console.log(url.toString(), url.getPath(), url.getQueryString(), url.hash, url.query.count(), url.variables.count());",
+         "console.log(url.toJSON());"
+        ]
+       }
+      }
+     ],
+     "request": {"method":"GET","url":"HTTP://LocalHost:1/A?B"}
+    }
+   ]
+  },
+  "globals": [],
+  "expected": {
+   "requests": [],
+   "items": ["0 A"],
+   "tests": [],
+   "console": [
+    ["log","http://localhost:1/A?B","/A","B","undefined",1,0],
+    [
+     "log",
+     {"protocol":"http","port":"1","path":["A"],"host":["localhost"],"query":[{"key":"B","value":null}],"variable":[]}
+    ]
+   ],
+   "scriptErrors": [],
+   "networkErrors": [{"item":"0 A","code":"ECONNREFUSED"}],
+   "visualizers": [],
+   "collection": [],
+   "environment": [{"key":"x","value":"á b"}],
+   "globals": []
+  }
+ }
+]

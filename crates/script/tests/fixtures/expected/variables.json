@@ -1240,7 +1240,7 @@
     "environment": [
      {
       "key": "n",
-      "value": 5
+      "value": "5"
      }
     ],
     "globals": [],
@@ -1250,20 +1250,6 @@
    "sent": [],
    "next": null,
    "visualizer": null
-  },
-  "why": "Postman đọc ra số 5 trong script nhưng lưu lại chuỗi \"5\"; s1post lưu cùng giá trị mà script đã đọc được",
-  "postman": {
-   "scopes": {
-    "local": [],
-    "environment": [
-     {
-      "key": "n",
-      "value": "5"
-     }
-    ],
-    "globals": [],
-    "collection": []
-   }
   }
  },
  {

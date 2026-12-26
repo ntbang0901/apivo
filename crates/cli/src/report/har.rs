@@ -4,16 +4,16 @@ use std::time::Duration;
 
 use base64::{Engine, engine::general_purpose::STANDARD};
 use s1post_core::{Headers, Hop, Response};
-use s1post_runner::{hops, reason_phrase};
+use s1post_runner::{hops, status_text};
 use serde_json::{Value, json};
 use url::form_urlencoded;
 
-use super::{RunRecord, terminal::sent_text};
+use super::RunRecord;
 use crate::{
+    body::{decode, sent_text},
     clock::{iso, millis},
     ledger::place,
     masks::Masks,
-    text::decode,
 };
 
 pub fn write(runs: &[RunRecord], masks: &Masks) -> Value {
@@ -43,10 +43,11 @@ fn entry(hop: &Hop, error: Option<&str>, masks: &Masks) -> Value {
     let request = &hop.request;
     let url = masks.url(&request.url.to_string());
     let query = request.url.query.as_deref().unwrap_or_default();
-    let pairs = form_urlencoded::parse(query.as_bytes())
-        .map(|(name, value)| json!({"name": name, "value": masks.field(&name, &value)}));
+    let pairs = form_urlencoded::parse(query.as_bytes()).map(
+        |(name, value)| json!({"name": masks.text(&name), "value": masks.field(&name, &value)}),
+    );
     let mut sent = json!({
-        "method": request.method,
+        "method": masks.text(&request.method),
         "url": url,
         "httpVersion": request.version.to_string(),
         "cookies": [],
@@ -57,7 +58,7 @@ fn entry(hop: &Hop, error: Option<&str>, masks: &Masks) -> Value {
     });
     if !request.body.is_empty() {
         sent["postData"] = json!({
-            "mimeType": request.headers.get("Content-Type").unwrap_or_default(),
+            "mimeType": masks.text(request.headers.get("Content-Type").unwrap_or_default()),
             "text": masks.body(&sent_text(&request.body)),
         });
     }
@@ -120,22 +121,21 @@ fn response(response: Option<&Response>, error: Option<&str>, masks: &Masks) -> 
     let kind = response.headers.get("Content-Type");
     let mut content = json!({
         "size": response.body.len(),
-        "mimeType": kind.unwrap_or("application/octet-stream"),
+        "mimeType": masks.text(kind.unwrap_or("application/octet-stream")),
     });
     match decode(&response.body, kind) {
         Some(text) => content["text"] = masks.body(&text).into(),
+        None if !masks.allows(&response.body) => {
+            content["comment"] = "có bí mật nên không ghi ra".into();
+        }
         None => {
             content["text"] = STANDARD.encode(&response.body).into();
             content["encoding"] = "base64".into();
         }
     }
-    let reason = match response.reason.as_str() {
-        "" => reason_phrase(response.status),
-        reason => reason,
-    };
     json!({
         "status": response.status,
-        "statusText": reason,
+        "statusText": masks.text(status_text(response)),
         "httpVersion": response.version.to_string(),
         "cookies": [],
         "headers": headers(&response.headers, masks),
@@ -149,7 +149,10 @@ fn response(response: Option<&Response>, error: Option<&str>, masks: &Masks) -> 
 fn headers(headers: &Headers, masks: &Masks) -> Value {
     headers
         .iter()
-        .map(|header| json!({"name": header.name, "value": masks.header(&header.name, &header.value)}))
+        .map(|header| {
+            let [name, value] = masks.header(header);
+            json!({"name": name, "value": value})
+        })
         .collect()
 }
 

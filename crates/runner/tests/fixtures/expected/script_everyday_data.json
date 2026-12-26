@@ -1,0 +1,807 @@
+[
+ {
+  "name": "SOAP bằng xml2Json",
+  "replies": {
+   "/a": {
+    "headers": [["Content-Type","text/xml; charset=utf-8"]],
+    "body": "<?xml version=\"1.0\" encoding=\"utf-8\"?><soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\"><soap:Body><GetPriceResponse xmlns=\"http://x/\"><Price currency=\"VND\">15000</Price><Item><Name>Táo &amp; Lê</Name></Item><Item><Name>Cam</Name></Item><Empty/></GetPriceResponse></soap:Body></soap:Envelope>"
+   }
+  },
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "\n      const j = xml2Json(responseBody);\n      console.log(JSON.stringify(j));\n      pm.test('giá', () => { pm.expect(j['soap:Envelope']['soap:Body'].GetPriceResponse.Price._).to.eql('15000'); });\n      pm.test('hai món', () => { pm.expect(j['soap:Envelope']['soap:Body'].GetPriceResponse.Item).to.have.lengthOf(2); });\n    "
+        ]
+       }
+      }
+     ],
+     "request": "__BASE__/a"
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A"],
+   "tests": [
+    {"item":"0 A","name":"giá","status":"passed","error":null},
+    {"item":"0 A","name":"hai món","status":"passed","error":null}
+   ],
+   "console": [
+    [
+     "log",
+     "{\"soap:Envelope\":{\"$\":{\"xmlns:soap\":\"http://schemas.xmlsoap.org/soap/envelope/\"},\"soap:Body\":{\"GetPriceResponse\":{\"$\":{\"xmlns\":\"http://x/\"},\"Price\":{\"_\":\"15000\",\"$\":{\"currency\":\"VND\"}},\"Item\":[{\"Name\":\"Táo & Lê\"},{\"Name\":\"Cam\"}],\"Empty\":\"\"}}}}"
+    ]
+   ],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "XML bằng xml2js với callback và tùy chọn",
+  "replies": {
+   "/a": {
+    "headers": [["Content-Type","text/xml; charset=utf-8"]],
+    "body": "<list total=\"2\"><user id=\"1\"><name>An</name></user><user id=\"2\"><name> Bình </name></user><!-- ghi chú --><note><![CDATA[<b>x</b>]]></note></list>"
+   }
+  },
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "\n      const { parseString, Parser, Builder } = require('xml2js');\n      parseString(pm.response.text(), (err, result) => console.log(err, JSON.stringify(result)));\n      parseString(pm.response.text(), { explicitArray: false, mergeAttrs: true, trim: true }, (err, result) => console.log(JSON.stringify(result)));\n      new Parser({ explicitArray: false, ignoreAttrs: true, tagNameProcessors: [(n) => n.toUpperCase()] }).parseString('<a><b>1</b></a>', (e, r) => console.log(JSON.stringify(r)));\n      console.log(new Builder({ headless: true }).buildObject({ root: { $: { id: 1 }, item: ['a', 'b<'] } }));\n      parseString('<a><b></a>', (err) => console.log(err !== null));\n    "
+        ]
+       }
+      }
+     ],
+     "request": "__BASE__/a"
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A"],
+   "tests": [],
+   "console": [
+    [
+     "log",
+     null,
+     "{\"list\":{\"$\":{\"total\":\"2\"},\"user\":[{\"$\":{\"id\":\"1\"},\"name\":[\"An\"]},{\"$\":{\"id\":\"2\"},\"name\":[\" Bình \"]}],\"note\":[\"<b>x</b>\"]}}"
+    ],
+    [
+     "log",
+     "{\"list\":{\"total\":\"2\",\"user\":[{\"id\":\"1\",\"name\":\"An\"},{\"id\":\"2\",\"name\":\"Bình\"}],\"note\":\"<b>x</b>\"}}"
+    ],
+    ["log","{\"A\":{\"B\":\"1\"}}"],
+    ["log","<root id=\"1\">\n  <item>a</item>\n  <item>b&lt;</item>\n</root>"],
+    ["log",true]
+   ],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "lấy token ẩn trong trang HTML bằng cheerio",
+  "replies": {
+   "/a": {
+    "headers": [["Content-Type","text/html; charset=utf-8"]],
+    "body": "<!doctype html><html><head><meta name=\"csrf-token\" content=\"T&amp;1\"><title>Trang</title></head><body><form><input type=\"hidden\" name=\"_token\" value=\"abc\"><input name=\"q\"></form><table id=\"t\"><tr><th>Mã</th><th>Giá</th></tr><tr><td>A1</td><td>10</td></tr><tr><td>B2</td><td>20</td></tr></table><ul><li class=\"x\">1</li><li>2</li></ul></body></html>"
+   }
+  },
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "\n      const $ = cheerio.load(pm.response.text());\n      pm.environment.set('csrf', $('meta[name=\"csrf-token\"]').attr('content'));\n      const rows = $('#t tr').slice(1).map((i, tr) => ({ ma: $(tr).find('td').eq(0).text(), gia: Number($(tr).find('td').eq(1).text()) })).get();\n      console.log($('input[name=_token]').val(), rows, $('title').text(), $('li.x').next().text(), $('li').length, $('ul').html(), $('form').serializeArray());\n      pm.test('có hai dòng', () => pm.expect(rows).to.have.lengthOf(2));\n    "
+        ]
+       }
+      }
+     ],
+     "request": "__BASE__/a"
+    },
+    {"name":"B","request":{"method":"POST","url":"__BASE__/b","header":[{"key":"X-CSRF","value":"{{csrf}}"}]}}
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "POST /b HTTP/1.1",
+     "headers": [
+      ["X-CSRF","T&1"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","0"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A","0 B"],
+   "tests": [{"item":"0 A","name":"có hai dòng","status":"passed","error":null}],
+   "console": [
+    [
+     "log",
+     "abc",
+     [{"ma":"A1","gia":10},{"ma":"B2","gia":20}],
+     "Trang",
+     "2",
+     2,
+     "<li class=\"x\">1</li><li>2</li>",
+     [{"name":"_token","value":"abc"}]
+    ]
+   ],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [{"key":"csrf","value":"T&1"}],
+   "globals": []
+  }
+ },
+ {
+  "name": "lấy giá trị trong HTML bằng biểu thức chính quy",
+  "replies": {
+   "/a": {
+    "headers": [["Content-Type","text/html; charset=utf-8"]],
+    "body": "<input name=\"SAMLResponse\" value=\"PHNhbWw+\" /><a href=\"/go?code=123&amp;state=xyz\">go</a>"
+   }
+  },
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "\n      const saml = pm.response.text().match(/name=\"SAMLResponse\" value=\"(.+?)\"/)[1];\n      const [, code, state] = /code=(\\d+)&amp;state=(\\w+)/.exec(responseBody);\n      pm.collectionVariables.set('saml', saml);\n      console.log(saml, code, state, atob(saml));\n    "
+        ]
+       }
+      }
+     ],
+     "request": "__BASE__/a"
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A"],
+   "tests": [],
+   "console": [["log","PHNhbWw+","123","xyz","<saml>"]],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [{"key":"saml","value":"PHNhbWw+"}],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "id mới nằm trong header Location",
+  "replies": {"/a":{"status":201,"headers":[["Location","http://x/users/42?x=1#y"]],"body":""}},
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "\n      const id = pm.response.headers.get('location').split('/').pop().split('?')[0];\n      pm.environment.set('userId', id);\n      pm.test('201', () => { pm.response.to.have.status(201); pm.response.to.have.header('Location'); pm.expect(pm.response.text()).to.equal(''); });\n      console.log(postman.getResponseHeader('Location'), responseHeaders.Location);\n    "
+        ]
+       }
+      }
+     ],
+     "request": "__BASE__/a"
+    },
+    {"name":"B","request":"__BASE__/users/{{userId}}"}
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /users/42 HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A","0 B"],
+   "tests": [{"item":"0 A","name":"201","status":"passed","error":null}],
+   "console": [["log","http://x/users/42?x=1#y","http://x/users/42?x=1#y"]],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [{"key":"userId","value":"42"}],
+   "globals": []
+  }
+ },
+ {
+  "name": "CSV có tiêu đề, dấu chấm phẩy, nháy kép",
+  "replies": {
+   "/a": {
+    "headers": [["Content-Type","text/csv; charset=utf-8"]],
+    "body": "ma;ten;gia\r\n1;\"Táo; đỏ\";10,5\r\n2;\"Lê \"\"xanh\"\"\";\r\n"
+   }
+  },
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "\n      const parse = require('csv-parse/lib/sync');\n      const rows = parse(pm.response.text(), { columns: true, delimiter: ';', skip_empty_lines: true });\n      console.log(rows, rows.reduce((sum, r) => sum + Number(r.gia.replace(',', '.') || 0), 0));\n      console.log(pm.response.text().split(/\\r?\\n/).filter(Boolean).slice(1).map((l) => l.split(';')[0]));\n    "
+        ]
+       }
+      }
+     ],
+     "request": "__BASE__/a"
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A"],
+   "tests": [],
+   "console": [["log",[{"ma":"1","ten":"Táo; đỏ","gia":"10,5"},{"ma":"2","ten":"Lê \"xanh\"","gia":""}],10.5],["log",["1","2"]]],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "ảnh trong response",
+  "replies": {
+   "/a": {
+    "headers": [["Content-Type","image/png"]],
+    "bodyBase64": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
+   }
+  },
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "\n      const bytes = Buffer.from(pm.response.stream);\n      console.log(bytes.length, bytes.slice(1, 4).toString(), bytes.toString('hex', 0, 8), pm.response.size().body, pm.response.headers.get('Content-Type'));\n      console.log(CryptoJS.MD5(CryptoJS.lib.WordArray.create(new Uint8Array(pm.response.stream))).toString().length);\n    "
+        ]
+       }
+      }
+     ],
+     "request": "__BASE__/a"
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A"],
+   "tests": [],
+   "console": [["log",70,"PNG","89504e470d0a1a0a",70,"image/png"],["log",32]],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "GraphQL: đọc biến và kiểm lỗi",
+  "newman": "Newman 6.2.3 không cho khai báo lại data",
+  "replies": {
+   "/a": {
+    "headers": [["Content-Type","application/json"]],
+    "body": {"data":{"user":null},"errors":[{"message":"không thấy","path":["user"],"extensions":{"code":"NOT_FOUND"}}]}
+   }
+  },
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "\n      const { data, errors } = pm.response.json();\n      console.log(JSON.parse(pm.request.body.graphql.variables).id, pm.request.body.graphql.query.length);\n      pm.test('không có lỗi', () => { pm.expect(errors, JSON.stringify(errors)).to.be.undefined; });\n      pm.test('có mã lỗi', () => { pm.expect(errors[0]).to.have.nested.property('extensions.code', 'NOT_FOUND'); pm.expect(data.user).to.be.null; });\n    "
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "body": {
+       "mode": "graphql",
+       "graphql": {"query":"query ($id: ID!) { user(id: $id) { ten } }","variables":"{ \"id\": \"1\" }"}
+      }
+     }
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","application/json"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","80"]
+     ],
+     "body": "{\"query\":\"query ($id: ID!) { user(id: $id) { ten } }\",\"variables\":{ \"id\": \"1\" }}"
+    }
+   ],
+   "items": ["0 A"],
+   "tests": [
+    {
+     "item": "0 A",
+     "name": "không có lỗi",
+     "status": "failed",
+     "error": {
+      "name": "AssertionError",
+      "message": "[{\"message\":\"không thấy\",\"path\":[\"user\"],\"extensions\":{\"code\":\"NOT_FOUND\"}}]: expected [ { message: 'không thấy', …(2) } ] to be undefined"
+     }
+    },
+    {"item":"0 A","name":"có mã lỗi","status":"passed","error":null}
+   ],
+   "console": [["log","1",42]],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "đọc file dữ liệu trong script",
+  "data": [{"user":"an","tuoi":20,"ok":true},{"user":"bình","tuoi":17,"ok":false}],
+  "replies": {},
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "\n      console.log(data.user, data.tuoi, typeof data.ok, iteration, pm.info.iteration, pm.info.iterationCount, pm.iterationData.toJSON && typeof pm.iterationData.toJSON());\n      pm.test('người thứ ' + (pm.info.iteration + 1) + ': ' + pm.iterationData.get('user'), () => { pm.expect(pm.iterationData.get('tuoi')).to.be.above(18); });\n    "
+        ]
+       }
+      }
+     ],
+     "request": "__BASE__/a?u={{user}}"
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a?u=an HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /a?u=b%C3%ACnh HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A","1 A"],
+   "tests": [
+    {"item":"0 A","name":"người thứ 1: an","status":"passed","error":null},
+    {
+     "item": "1 A",
+     "name": "người thứ 2: bình",
+     "status": "failed",
+     "error": {"name":"AssertionError","message":"expected 17 to be above 18"}
+    }
+   ],
+   "console": [["log","an",20,"boolean",0,0,2,"object"],["log","bình",17,"boolean",1,1,2,"object"]],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "bỏ chú thích trong body JSON trước khi gửi",
+  "environment": [{"key":"n","value":5}],
+  "replies": {},
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "exec": [
+         "\n      const text = pm.request.body.raw.replace(/\\\\\"|\"(?:\\\\\"|[^\"])*\"|(\\/\\/.*|\\/\\*[\\s\\S]*?\\*\\/)/g, (m, g) => (g ? '' : m));\n      const done = pm.variables.replaceIn(text);\n      pm.request.body.update({ mode: 'raw', raw: JSON.stringify(JSON.parse(done)), options: { raw: { language: 'json' } } });\n    "
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "header": [],
+      "body": {"mode":"raw","raw":"{\n  // tên\n  \"url\": \"http://x/y\", /* giữa\n dòng */ \"n\": {{n}}\n}"}
+     }
+    }
+   ]
+  },
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","application/json"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","26"]
+     ],
+     "body": "{\"url\":\"http://x/y\",\"n\":5}"
+    }
+   ],
+   "items": ["0 A"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [{"key":"n","value":5}],
+   "globals": []
+  }
+ },
+ {
+  "name": "bỏ các trường trống khỏi body",
+  "environment": [{"key":"ten","value":"An"},{"key":"email","value":""}],
+  "replies": {},
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "exec": [
+         "\n      const clean = (o) => _.transform(o, (r, v, k) => { const next = _.isPlainObject(v) ? clean(v) : v; if (!(next === '' || next === null || (_.isPlainObject(next) && _.isEmpty(next)))) r[k] = next; });\n      pm.request.body.raw = JSON.stringify(clean(JSON.parse(pm.variables.replaceIn(pm.request.body.raw))));\n    "
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "header": [],
+      "body": {"mode":"raw","raw":"{\"ten\":\"{{ten}}\",\"email\":\"{{email}}\",\"so\":null,\"con\":{\"a\":\"\"}}"}
+     }
+    }
+   ]
+  },
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","text/plain"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","12"]
+     ],
+     "body": "{\"ten\":\"An\"}"
+    }
+   ],
+   "items": ["0 A"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [{"key":"ten","value":"An"},{"key":"email","value":""}],
+   "globals": []
+  }
+ },
+ {
+  "name": "JSON chuẩn hóa: xếp khóa lồng nhau rồi băm",
+  "replies": {},
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "\n      const sort = (v) => (Array.isArray(v) ? v.map(sort) : v && typeof v === 'object' ? Object.keys(v).sort().reduce((o, k) => { o[k] = sort(v[k]); return o; }, {}) : v);\n      const text = JSON.stringify(sort({ b: [3, { z: 1, a: 'é' }], a: null, 10: 'x', 9: 'y' }));\n      console.log(text, CryptoJS.SHA256(text).toString());\n    "
+        ]
+       }
+      }
+     ],
+     "request": "__BASE__/a"
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A"],
+   "tests": [],
+   "console": [
+    [
+     "log",
+     "{\"9\":\"y\",\"10\":\"x\",\"a\":null,\"b\":[3,{\"a\":\"é\",\"z\":1}]}",
+     "828935cbd424249854f6999229ad69cbb9c60df0e0d4b540f01ea1ba60cce53e"
+    ]
+   ],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "biến object: đọc, sửa, ghi lại",
+  "environment": [{"key":"gio","value":"{\"hang\":[{\"id\":1,\"sl\":2}]}"}],
+  "replies": {},
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "\n      const cart = JSON.parse(pm.environment.get('gio'));\n      cart.hang.push({ id: 2, sl: 1 });\n      pm.environment.set('gio', JSON.stringify(cart));\n      pm.environment.set('tong', cart.hang.reduce((s, x) => s + x.sl, 0));\n      Object.entries(pm.environment.toObject()).forEach(([k, v]) => console.log(k, typeof v, v));\n      pm.environment.values.each((v) => console.log(v.key, v.value));\n    "
+        ]
+       }
+      }
+     ],
+     "request": "__BASE__/a"
+    },
+    {
+     "name": "B",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "header": [],
+      "body": {"mode":"raw","raw":"{\"gio\": {{gio}}, \"tong\": {{tong}}}"}
+     }
+    }
+   ]
+  },
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Content-Type","text/plain"],
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Length","62"]
+     ],
+     "body": "{\"gio\": {\"hang\":[{\"id\":1,\"sl\":2},{\"id\":2,\"sl\":1}]}, \"tong\": 3}"
+    }
+   ],
+   "items": ["0 A","0 B"],
+   "tests": [],
+   "console": [
+    ["log","gio","string","{\"hang\":[{\"id\":1,\"sl\":2},{\"id\":2,\"sl\":1}]}"],
+    ["log","tong","number",3],
+    ["log","gio","{\"hang\":[{\"id\":1,\"sl\":2},{\"id\":2,\"sl\":1}]}"],
+    ["log","tong",3]
+   ],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [{"key":"gio","value":"{\"hang\":[{\"id\":1,\"sl\":2},{\"id\":2,\"sl\":1}]}"},{"key":"tong","value":3}],
+   "globals": []
+  }
+ }
+]

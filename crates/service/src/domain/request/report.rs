@@ -72,7 +72,7 @@ impl Pair {
     /// Các header app gửi đi.
     pub fn sent(headers: &Headers, redactor: &Redactor) -> Vec<Self> {
         Self::list(headers, |header| {
-            redactor.header(&header.name, &header.value) != header.value
+            redactor.field(&header.name, &header.value) != header.value
         })
     }
 
@@ -80,7 +80,8 @@ impl Pair {
     /// chính là để xem nó.
     fn received(headers: &Headers, redactor: &Redactor) -> Vec<Self> {
         Self::list(headers, |header| {
-            redactor.text(&header.value) != header.value
+            !header.name.eq_ignore_ascii_case("set-cookie")
+                && redactor.text(&header.value) != header.value
         })
     }
 

@@ -1,5 +1,7 @@
 mod common;
 
+use std::time::{Duration, Instant};
+
 use common::{NOW, url};
 use s1post_cookies::{Cookie, CookieError, Jar};
 use s1post_core::CookieStore;
@@ -29,6 +31,7 @@ fn set_returns_every_field() {
         host_only: false,
         path: "/x".into(),
         expires: Some(NOW + 60),
+        max_age: Some(60),
         secure: true,
         http_only: true,
         same_site: Some("strict".into()),
@@ -39,6 +42,52 @@ fn set_returns_every_field() {
 }
 
 #[test]
+fn a_cookie_given_in_parts_is_not_read_as_text() {
+    let jar = Jar::new();
+    let u = url("http://h.com/a/b");
+    let cookie = |name: &str, value: &str| Cookie {
+        name: name.into(),
+        value: value.into(),
+        domain: String::new(),
+        host_only: false,
+        path: String::new(),
+        expires: None,
+        max_age: None,
+        secure: false,
+        http_only: false,
+        same_site: None,
+        created: 0,
+    };
+    let saved = jar.put(&u, cookie("a", "x;y; Path=/z")).unwrap();
+    assert_eq!((saved.path.as_str(), saved.host_only), ("/a", true));
+    let copied = Cookie {
+        domain: "h.com".into(),
+        host_only: true,
+        max_age: Some(100),
+        ..cookie("b", " 1=2 ")
+    };
+    let saved = jar.put(&u, copied).unwrap();
+    assert!(saved.host_only);
+    assert!(saved.expires.is_some());
+    let sent = jar.header_for(&u).unwrap();
+    assert_eq!(sent, "a=x;y; Path=/z; b= 1=2 ");
+
+    let gone = Cookie {
+        max_age: Some(0),
+        ..cookie("b", "")
+    };
+    jar.put(&u, gone).unwrap();
+    assert_eq!(names(&jar.matching(&u)), ["a"]);
+    for bad in [
+        cookie("a\r\nX", "1"),
+        cookie("a", "1\nX: 1"),
+        cookie("", ""),
+    ] {
+        assert!(jar.put(&u, bad).is_err());
+    }
+}
+
+#[test]
 fn cookie_expires_exactly_at_its_time() {
     let jar = Jar::new();
     let u = url("http://h.com/");
@@ -46,6 +95,61 @@ fn cookie_expires_exactly_at_its_time() {
     assert_eq!(jar.matching_at(&u, NOW + 9).len(), 1);
     assert!(jar.matching_at(&u, NOW + 10).is_empty());
     assert!(jar.all_at(NOW + 10).is_empty());
+}
+
+/// Đồng hồ tính bằng giây tròn thì cookie này mất sớm tới một giây, tùy lúc chạy.
+#[test]
+fn short_lived_cookies_last_their_full_age() {
+    let u = url("http://h.com/");
+    let jars: Vec<Jar> = (0..10)
+        .map(|_| {
+            let jar = Jar::new();
+            jar.set(&u, "a=1; Max-Age=1").unwrap();
+            std::thread::sleep(Duration::from_millis(97));
+            let kept = jar.matching(&u).len();
+            assert_eq!(kept, 1, "mất cookie trước khi hết hạn");
+            jar
+        })
+        .collect();
+    std::thread::sleep(Duration::from_millis(1000));
+    assert!(jars.iter().all(|jar| jar.matching(&u).is_empty()));
+}
+
+/// Cả danh sách được ghi trong một lần, nên phải cho cùng kết quả như ghi từng cái.
+#[test]
+fn cookies_of_one_response_act_in_order() {
+    let (jar, u) = (Jar::new(), url("http://h.com/"));
+    let list = [
+        "a=1",
+        "b=1",
+        "a=2",
+        "b=; Max-Age=0",
+        "c=\u{1}",
+        "c=1",
+        "b=2",
+    ];
+    let refused = jar.store(&u, &list.map(String::from));
+    assert_eq!(refused.len(), 1);
+    assert_eq!(jar.header_for(&u).unwrap(), "a=2; c=1; b=2");
+    assert!(jar.store(&u, &["a=; Max-Age=0".into()]).is_empty());
+    assert_eq!(jar.header_for(&u).unwrap(), "c=1; b=2");
+}
+
+/// Quét cả kho cho từng cookie thì chừng này mất hàng chục giây, và trong lúc đó giới hạn thời
+/// gian của request không chen vào được.
+#[test]
+fn a_flood_of_cookies_is_stored_quickly() {
+    let (jar, u) = (Jar::new(), url("http://h.com/"));
+    let list: Vec<String> = (0..64_000).map(|n| format!("c{n}=v")).collect();
+    let start = Instant::now();
+    assert!(jar.store(&u, &list).is_empty());
+    let again = Jar::from_json(&jar.to_json().to_string()).unwrap();
+    assert_eq!(again.all().len(), list.len());
+    assert!(
+        start.elapsed() < Duration::from_secs(5),
+        "{:?}",
+        start.elapsed()
+    );
 }
 
 #[test]

@@ -12,6 +12,9 @@ use crate::HttpError;
 
 /// Kích thước bộ đệm đầu ra. Bom nén chỉ bung tối đa chừng này trước mỗi lần kiểm tra giới hạn.
 const OUT: usize = 32 * 1024;
+/// Server thật dùng một hoặc hai lớp. Mỗi lớp tốn bộ nhớ và một tầng gọi hàm, nên không chặn thì
+/// một header dài đủ làm sập chương trình.
+const MAX_LAYERS: usize = 8;
 
 pub(crate) enum DecodeFail {
     Corrupt(String),
@@ -40,6 +43,9 @@ impl Decoder {
         let content = codings(headers, "content-encoding");
         // Header ghi theo thứ tự lúc nén, nên lớp cuối cùng phải mở trước.
         for coding in content.chain(transfer) {
+            if layers.len() == MAX_LAYERS && coding != "identity" {
+                return Err(format!("nén quá {MAX_LAYERS} lớp"));
+            }
             layers.push(match coding.as_str() {
                 "identity" => continue,
                 "gzip" | "x-gzip" => Box::new(gzip::Gzip::new()),

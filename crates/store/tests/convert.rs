@@ -105,7 +105,8 @@ fn full_collection() -> Value {
                         "mode": "formdata",
                         "formdata": [
                             { "key": "ten", "value": "a", "type": "text", "contentType": "text/csv" },
-                            { "key": "anh", "type": "file", "src": ["/a.png", "/b.png"], "disabled": true }
+                            { "key": "anh", "type": "file", "src": ["/a.png", "/b.png"], "disabled": true },
+                            { "key": "kem", "type": "file", "value": "eGlu", "fileName": "x.txt" }
                         ]
                     },
                     "url": { "raw": "https://a.test/anh", "protocol": "https", "host": ["a", "test"], "path": ["anh"] }

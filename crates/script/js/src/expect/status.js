@@ -1,26 +1,32 @@
 // Phép kiểm tra mã và lý do của response.
 const CLASSES = { info: 1, success: 2, redirection: 3, clientError: 4, serverError: 5 };
 const REASONS = {
+  ok: { code: 200, reason: 'OK' },
   accepted: { code: 202, reason: 'ACCEPTED' },
+  withoutContent: { code: 204, reason: 'NO CONTENT' },
   badRequest: { code: 400, reason: 'BAD REQUEST' },
   unauthorized: { code: 401, reason: 'UNAUTHORIZED' },
-  // Postman so với chữ này nên phép kiểm tra không bao giờ đạt; giữ vậy để kết quả không đổi.
+  // Postman so `unauthorised` và `notAcceptable` với chữ sai nên hai phép này không bao giờ đạt; giữ vậy để kết quả không đổi.
   unauthorised: { code: 401, reason: 'UNAUTHORISED' },
   forbidden: { code: 403, reason: 'FORBIDDEN' },
   notFound: { code: 404, reason: 'NOT FOUND' },
+  notAcceptable: { code: 406, reason: 'ACCEPTABLE' },
   rateLimited: { code: 429, reason: 'TOO MANY REQUESTS' },
 };
 
 function addStatus({ Assertion }, { flag, isResponse, response }) {
-  function statusCode(expected) {
-    const { code } = response(this, 'code');
-    this.assert(
-      code === Number(expected),
+  function assertCode(assertion, expected, code) {
+    assertion.assert(
+      code === expected,
       'expected response to have status code #{exp} but got #{act}',
       'expected response to not have status code #{exp}',
-      Number(expected),
+      expected,
       code,
     );
+  }
+
+  function statusCode(expected) {
+    assertCode(this, Number(expected), response(this, 'code').code);
   }
 
   function statusReason(expected) {
@@ -34,15 +40,18 @@ function addStatus({ Assertion }, { flag, isResponse, response }) {
     );
   }
 
-  function upperReason(assertion, expected) {
-    const actual = String(response(assertion, 'code').reason()).toUpperCase();
+  // So cả hai, vì server đặt lý do tùy ý: `404 OK` không phải là ok. Không có response thì mã là NaN.
+  function reasonAndCode(assertion, expected) {
+    const target = response(assertion);
+    const reason = String(target.reason()).toUpperCase();
     assertion.assert(
-      actual === expected,
+      reason === expected.reason,
       'expected response to have status reason #{exp} but got #{act}',
       'expected response to not have status reason #{exp}',
-      expected,
-      actual,
+      expected.reason,
+      reason,
     );
+    assertCode(assertion, expected.code, target.code ?? NaN);
   }
 
   function statusCodeClass(expected) {
@@ -67,14 +76,15 @@ function addStatus({ Assertion }, { flag, isResponse, response }) {
       statusCodeClass.call(this, digit);
     });
   }
-  for (const [name, { reason }] of Object.entries(REASONS)) {
+  const { ok, ...others } = REASONS;
+  for (const [name, expected] of Object.entries(others)) {
     Assertion.addProperty(name, function () {
-      upperReason(this, reason);
+      reasonAndCode(this, expected);
     });
   }
   Assertion.overwriteProperty('ok', (original) =>
     function () {
-      if (isResponse(flag(this, 'object'))) upperReason(this, 'OK');
+      if (isResponse(flag(this, 'object'))) reasonAndCode(this, ok);
       else original.call(this);
     },
   );

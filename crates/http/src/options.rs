@@ -9,8 +9,11 @@ pub enum VersionChoice {
     #[default]
     Auto,
     Http1,
-    /// Chỉ HTTP/2. Với `http://` thì gửi thẳng HTTP/2 không hỏi trước.
+    /// Chỉ HTTP/2 với `https://`. Với `http://` thì vẫn là HTTP/1.1, giống Postman: người chọn
+    /// HTTP/2 cho server thật hay đổi URL sang server đang viết trên máy.
     Http2,
+    /// Chỉ HTTP/2. Với `http://` thì gửi thẳng HTTP/2 không hỏi trước.
+    Http2Direct,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -35,7 +38,8 @@ pub enum ConnectionUse {
 #[derive(Clone)]
 pub struct SendOptions {
     pub version: VersionChoice,
-    /// Giới hạn cho cả lần gửi, tính cả redirect. `None` là không giới hạn.
+    /// Server được im lặng nhiều nhất bao lâu, giống Postman. Có thêm dữ liệu hay sang lượt
+    /// redirect mới thì tính lại từ đầu. `None` là không giới hạn.
     pub timeout: Option<Duration>,
     pub follow_redirects: bool,
     pub max_redirects: u32,
@@ -56,6 +60,12 @@ pub struct SendOptions {
     /// Gửi body bằng `Transfer-Encoding: chunked` thay cho `Content-Length`.
     pub chunked: bool,
     pub use_cookies: bool,
+    /// Tên viết thường của những header không được tự thêm. Client xét `host` và
+    /// `content-length`, những tên khác thuộc về bên dựng request.
+    pub hidden_headers: Vec<String>,
+    /// Tên các header theo thứ tự muốn gửi, dùng khi gửi lại cho giống lần trước. Header không
+    /// có tên ở đây đứng cuối. Rỗng là theo thứ tự trong request.
+    pub header_order: Vec<String>,
     pub connection: ConnectionUse,
     pub observer: Option<Arc<dyn Observer>>,
 }
@@ -78,9 +88,19 @@ impl Default for SendOptions {
             max_headers: None,
             chunked: false,
             use_cookies: true,
+            hidden_headers: vec![],
+            header_order: vec![],
             connection: ConnectionUse::Shared,
             observer: None,
         }
+    }
+}
+
+impl SendOptions {
+    /// Người dùng đã tắt việc tự thêm header này.
+    pub fn hides(&self, name: &str) -> bool {
+        let hidden = |other: &String| other.eq_ignore_ascii_case(name);
+        self.hidden_headers.iter().any(hidden)
     }
 }
 

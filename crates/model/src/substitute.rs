@@ -1,4 +1,4 @@
-use std::ops::Range;
+use std::{collections::HashSet, ops::Range};
 
 use serde_json::Value;
 
@@ -49,6 +49,8 @@ fn one_pass(
     let mut out = String::new();
     let mut copied = 0;
     let mut at = 0;
+    // Có body chứa hàng chục nghìn tên lạ, nên không dò tuần tự trong `missing`.
+    let mut known: Option<HashSet<String>> = None;
     while let Some(token) = next_token(text, at) {
         at = token.end;
         let name = &text[token.start + 2..token.end - 2];
@@ -61,8 +63,12 @@ fn one_pass(
                     break;
                 }
             }
-            None if missing.iter().any(|known| known == name) => {}
-            None => missing.push(name.to_owned()),
+            None => {
+                let known = known.get_or_insert_with(|| missing.iter().cloned().collect());
+                if known.insert(name.to_owned()) {
+                    missing.push(name.to_owned());
+                }
+            }
         }
     }
     (copied > 0).then(|| out + &text[copied..])
@@ -86,6 +92,16 @@ pub(crate) fn substitute_value(
             .collect(),
         other => other.clone(),
     }
+}
+
+/// Tên các biến còn nằm trong chuỗi.
+pub fn variable_names(text: &str) -> impl Iterator<Item = &str> {
+    let mut at = 0;
+    std::iter::from_fn(move || {
+        let token = next_token(text, at)?;
+        at = token.end;
+        Some(&text[token.start + 2..token.end - 2])
+    })
 }
 
 /// Vị trí của `{{tên}}` kế tiếp. Tên không chứa dấu ngoặc nhọn nào, nên với biến lồng nhau
@@ -164,5 +180,7 @@ mod tests {
         assert_eq!(token("{{{a}}}"), Some("{{a}}"));
         assert_eq!(token("{{a}b}}{{ c }}"), Some("{{ c }}"));
         assert_eq!(token("{{a}"), None);
+        let names: Vec<_> = variable_names("{{a}}/{{b{{c}}}}/{{a}}").collect();
+        assert_eq!(names, ["a", "c", "a"]);
     }
 }

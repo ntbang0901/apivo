@@ -99,7 +99,7 @@ console.log(atob(''));
 console.log(atob(btoa('\x80\xfe')).charCodeAt(1));
 
 //// base64_beyond_latin1
-//: why: "Postman bỏ mất byte cao mà không báo; s1post báo lỗi như trình duyệt và Node"
+//: why: "Hai bên cùng ném InvalidCharacterError, câu của s1post nói rõ cách sửa"
 //: ours: {"console":[["log","InvalidCharacterError","btoa chỉ nhận ký tự từ 0 đến 255; chữ có dấu thì đổi sang UTF-8 trước"],["log","InvalidCharacterError","chuỗi đưa vào atob không phải base64"]]}
 try { btoa('đ'); } catch (e) { console.log(e.name, e.message); }
 try { atob('%%%'); } catch (e) { console.log(e.name, e.message); }

@@ -3,7 +3,7 @@
 use std::fmt;
 
 use async_trait::async_trait;
-use s1post_core::Scopes;
+use s1post_core::{Scopes, Variable};
 use serde_json::{Map, Value};
 
 use crate::{CookieView, ResponseView, TestResult};
@@ -25,6 +25,9 @@ pub trait Host: Send + Sync {
 
     /// `console.clear()`. Bên gọi không xóa được thì bỏ qua.
     fn console_clear(&self) {}
+
+    /// Gọi ngay khi script đặt một biến, trước mọi thứ script in ra sau đó.
+    fn variable_set(&self, _variable: Variable) {}
 
     /// Gọi ngay khi một test có kết quả.
     fn test(&self, _result: &TestResult) {}
@@ -96,10 +99,12 @@ impl fmt::Debug for VaultCall {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, thiserror::Error)]
 #[error("{message}")]
 pub struct HostError {
     /// Mã kiểu Node như `ECONNREFUSED`, gắn vào `error.code` trong script.
     pub code: Option<String>,
     pub message: String,
+    /// Các trường khác của lỗi kiểu Node, như `syscall` và `hostname`.
+    pub fields: Map<String, Value>,
 }

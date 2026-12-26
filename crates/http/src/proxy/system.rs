@@ -87,6 +87,7 @@ impl Settings {
             username: None,
             password: None,
             tunnel: false,
+            typed: None,
         })
     }
 }

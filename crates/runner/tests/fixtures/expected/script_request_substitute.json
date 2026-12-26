@@ -1,0 +1,284 @@
+[
+ {
+  "name": "values.substitute với url: kết quả vẫn là url",
+  "environment": [{"key":"host","value":"may.test"},{"key":"a","value":"giá trị"},{"key":"b","value":"{{a}}!"}],
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "exec": [
+         "const url = pm.environment.values.substitute(pm.request.url, null, false);",
+         "console.log(url.toString(), url.getPath(), url.getQueryString(), url.query.get(\"q\"), url.query.count());",
+         "console.log(pm.request.url.toString());",
+         "pm.execution.skipRequest();"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "url": {
+       "raw": "http://{{host}}/{{a}}/:id?q={{b}}&tat={{a}}#{{a}}",
+       "protocol": "http",
+       "host": ["{{host}}"],
+       "path": ["{{a}}",":id"],
+       "query": [{"key":"q","value":"{{b}}"},{"key":"tat","value":"{{a}}","disabled":true}],
+       "hash": "{{a}}",
+       "variable": [{"key":"id","value":"{{a}}"}]
+      },
+      "header": [{"key":"X-A","value":"{{a}}"}],
+      "body": {"mode":"raw","raw":"{\"v\":\"{{b}}\"}"}
+     }
+    }
+   ]
+  },
+  "globals": [],
+  "expected": {
+   "requests": [],
+   "items": ["0 A"],
+   "tests": [],
+   "console": [
+    ["log","http://may.test/giá trị/giá trị?q=giá trị!#giá trị","/giá trị/giá trị","q=giá trị!","giá trị!",2],
+    ["log","http://may.test/giá trị/giá trị?q=giá trị!#{{a}}"]
+   ],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [{"key":"host","value":"may.test"},{"key":"a","value":"giá trị"},{"key":"b","value":"{{a}}!"}],
+   "globals": []
+  }
+ },
+ {
+  "name": "replaceIn với url, body, danh sách header và cả request",
+  "environment": [{"key":"host","value":"may.test"},{"key":"a","value":"giá trị"},{"key":"b","value":"{{a}}!"}],
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "exec": [
+         "console.log(pm.variables.replaceIn(pm.request.url).toString());",
+         "const body = pm.variables.replaceIn(pm.request.body);",
+         "console.log(body.toString(), body.isEmpty(), pm.request.body.toString());",
+         "console.log(pm.variables.replaceIn(pm.request.headers).toString(), pm.request.headers.get(\"X-A\"));",
+         "const all = pm.variables.replaceIn(pm.request);",
+         "console.log(all.url.getPathWithQuery(), all.body.raw, all.headers.toObject(), all.method, pm.request.body.raw);",
+         "pm.execution.skipRequest();"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "url": {
+       "raw": "http://{{host}}/{{a}}/:id?q={{b}}&tat={{a}}#{{a}}",
+       "protocol": "http",
+       "host": ["{{host}}"],
+       "path": ["{{a}}",":id"],
+       "query": [{"key":"q","value":"{{b}}"},{"key":"tat","value":"{{a}}","disabled":true}],
+       "hash": "{{a}}",
+       "variable": [{"key":"id","value":"{{a}}"}]
+      },
+      "header": [{"key":"X-A","value":"{{a}}"}],
+      "body": {"mode":"raw","raw":"{\"v\":\"{{b}}\"}"}
+     }
+    }
+   ]
+  },
+  "globals": [],
+  "expected": {
+   "requests": [],
+   "items": ["0 A"],
+   "tests": [],
+   "console": [
+    ["log","http://may.test/giá trị/giá trị?q=giá trị!#giá trị"],
+    ["log","{\"v\":\"giá trị!\"}",false,"{\"v\":\"{{b}}\"}"],
+    ["log","X-A: giá trị\r\n","giá trị"],
+    ["log","/giá trị/giá trị?q=giá trị!","{\"v\":\"giá trị!\"}",{"x-a":"giá trị"},"POST","{\"v\":\"giá trị!\"}"]
+   ],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [{"key":"host","value":"may.test"},{"key":"a","value":"giá trị"},{"key":"b","value":"{{a}}!"}],
+   "globals": []
+  }
+ },
+ {
+  "name": "Property.replaceSubstitutionsIn với object của SDK",
+  "environment": [{"key":"host","value":"may.test"},{"key":"a","value":"giá trị"},{"key":"b","value":"{{a}}!"}],
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "exec": [
+         "const { Property } = require('postman-collection');",
+         "console.log(Property.replaceSubstitutionsIn(pm.request.url, [pm.environment.values]).toString());",
+         "console.log(Property.replaceSubstitutionsIn(pm.request.headers.idx(0), [pm.environment.values]).toString(), pm.request.headers.idx(0).toString());",
+         "pm.execution.skipRequest();"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "url": {
+       "raw": "http://{{host}}/{{a}}/:id?q={{b}}&tat={{a}}#{{a}}",
+       "protocol": "http",
+       "host": ["{{host}}"],
+       "path": ["{{a}}",":id"],
+       "query": [{"key":"q","value":"{{b}}"},{"key":"tat","value":"{{a}}","disabled":true}],
+       "hash": "{{a}}",
+       "variable": [{"key":"id","value":"{{a}}"}]
+      },
+      "header": [{"key":"X-A","value":"{{a}}"}],
+      "body": {"mode":"raw","raw":"{\"v\":\"{{b}}\"}"}
+     }
+    }
+   ]
+  },
+  "globals": [],
+  "expected": {
+   "requests": [],
+   "items": ["0 A"],
+   "tests": [],
+   "console": [["log","http://may.test/giá trị/giá trị?q=giá trị!#giá trị"],["log","X-A: giá trị","X-A: {{a}}"]],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [{"key":"host","value":"may.test"},{"key":"a","value":"giá trị"},{"key":"b","value":"{{a}}!"}],
+   "globals": []
+  }
+ },
+ {
+  "name": "replaceIn với object thường: phần nằm trong bị sửa tại chỗ",
+  "environment": [{"key":"host","value":"may.test"},{"key":"a","value":"giá trị"},{"key":"b","value":"{{a}}!"}],
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "exec": [
+         "const mau = { a: '{{a}}', trong: { b: '{{b}}' }, list: ['{{a}}', { c: '{{b}}' }], ngay: new Date(0), so: 1 };",
+         "console.log(pm.variables.replaceIn(mau));",
+         "console.log(mau);",
+         "pm.execution.skipRequest();"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "url": {
+       "raw": "http://{{host}}/{{a}}/:id?q={{b}}&tat={{a}}#{{a}}",
+       "protocol": "http",
+       "host": ["{{host}}"],
+       "path": ["{{a}}",":id"],
+       "query": [{"key":"q","value":"{{b}}"},{"key":"tat","value":"{{a}}","disabled":true}],
+       "hash": "{{a}}",
+       "variable": [{"key":"id","value":"{{a}}"}]
+      },
+      "header": [{"key":"X-A","value":"{{a}}"}],
+      "body": {"mode":"raw","raw":"{\"v\":\"{{b}}\"}"}
+     }
+    }
+   ]
+  },
+  "globals": [],
+  "expected": {
+   "requests": [],
+   "items": ["0 A"],
+   "tests": [],
+   "console": [
+    [
+     "log",
+     {
+      "a": "giá trị",
+      "trong": {"b":"giá trị!"},
+      "list": ["giá trị",{"c":"giá trị!"}],
+      "ngay": "1970-01-01T00:00:00.000Z",
+      "so": 1
+     }
+    ],
+    [
+     "log",
+     {"a":"{{a}}","trong":{"b":"giá trị!"},"list":["giá trị",{"c":"giá trị!"}],"ngay":"1970-01-01T00:00:00.000Z","so":1}
+    ]
+   ],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [{"key":"host","value":"may.test"},{"key":"a","value":"giá trị"},{"key":"b","value":"{{a}}!"}],
+   "globals": []
+  }
+ },
+ {
+  "name": "replaceIn với biến gọi nhau nhiều tầng và biến đặt là undefined",
+  "environment": [{"key":"host","value":"may.test"},{"key":"a","value":"giá trị"},{"key":"b","value":"{{a}}!"}],
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "exec": [
+         "for (let i = 0; i < 30; i += 1) pm.variables.set(`t${i}`, `${i}.{{t${i + 1}}}`);",
+         "console.log(pm.variables.replaceIn('{{t0}}'));",
+         "pm.variables.set('trong', undefined);",
+         "console.log(pm.variables.replaceIn('[{{trong}}] [{{chua-co}}]'));",
+         "pm.execution.skipRequest();"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "url": {
+       "raw": "http://{{host}}/{{a}}/:id?q={{b}}&tat={{a}}#{{a}}",
+       "protocol": "http",
+       "host": ["{{host}}"],
+       "path": ["{{a}}",":id"],
+       "query": [{"key":"q","value":"{{b}}"},{"key":"tat","value":"{{a}}","disabled":true}],
+       "hash": "{{a}}",
+       "variable": [{"key":"id","value":"{{a}}"}]
+      },
+      "header": [{"key":"X-A","value":"{{a}}"}],
+      "body": {"mode":"raw","raw":"{\"v\":\"{{b}}\"}"}
+     }
+    }
+   ]
+  },
+  "globals": [],
+  "expected": {
+   "requests": [],
+   "items": ["0 A"],
+   "tests": [],
+   "console": [["log","0.1.2.3.4.5.6.7.8.9.10.11.12.13.14.15.16.17.18.{{t19}}"],["log","[] [{{chua-co}}]"]],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [{"key":"host","value":"may.test"},{"key":"a","value":"giá trị"},{"key":"b","value":"{{a}}!"}],
+   "globals": []
+  }
+ }
+]

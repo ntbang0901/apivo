@@ -20,7 +20,6 @@ anyhow = "1"
 base64.workspace = true
 clap = { version = "4", features = ["derive", "wrap_help"] }
 encoding_rs = "0.8"
-percent-encoding = "2"
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true

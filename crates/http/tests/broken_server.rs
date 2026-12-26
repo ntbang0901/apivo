@@ -103,7 +103,12 @@ async fn time_limit_holds_in_every_phase() {
     let cases: Vec<(&str, Client, Request, VersionChoice)> = vec![
         ("header", client(), get(&mute.url("/")), auto),
         ("tls", client(), get(&mute.https("localhost", "/")), auto),
-        ("h2", client(), get(&mute.url("/")), VersionChoice::Http2),
+        (
+            "h2",
+            client(),
+            get(&mute.url("/")),
+            VersionChoice::Http2Direct,
+        ),
         (
             "connect",
             through(ProxyKind::Http, &mute, true),

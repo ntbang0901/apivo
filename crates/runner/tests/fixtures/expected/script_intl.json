@@ -1,0 +1,775 @@
+[
+ {
+  "name": "số, phần trăm và tiền",
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "for (const locale of ['en-US', 'en-GB', 'en-CA', 'en-IN', 'vi-VN', 'vi']) console.log(locale, [1234567.891, -0.5, 1000, 12, NaN, -Infinity, 12345678901234567890n].map((n) => new Intl.NumberFormat(locale).format(n)));",
+         "for (const locale of ['en-US', 'en-GB', 'en-CA', 'en-IN', 'vi-VN', 'vi']) console.log(locale, ['USD', 'VND', 'EUR', 'JPY', 'THB', 'KWD', 'cny'].map((currency) => new Intl.NumberFormat(locale, { style: 'currency', currency }).format(-1234.565)));",
+         "for (const locale of ['de', 'fr', 'it', 'ja', 'sv']) console.log(locale, (1234.5).toLocaleString(locale), (12345.678).toLocaleString(locale), (0.256).toLocaleString(locale, { style: 'percent' }), (99.5).toLocaleString(locale, { style: 'currency', currency: 'EUR' }));",
+         "for (const options of [{ minimumFractionDigits: 2 }, { maximumFractionDigits: 0 }, { minimumIntegerDigits: 6 }, { useGrouping: false }, { maximumSignificantDigits: 3 }, { minimumSignificantDigits: 9 }, { signDisplay: 'always' }, { style: 'currency', currency: 'USD', currencyDisplay: 'code' }, { style: 'currency', currency: 'USD', currencyDisplay: 'narrowSymbol' }]) console.log(options, new Intl.NumberFormat('vi', options).format(1234.5678), new Intl.NumberFormat('en', options).format(1234.5678));",
+         "console.log(new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).formatToParts(1500000)); console.log(new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).resolvedOptions());",
+         "console.log([1, 2, 3].map(Intl.NumberFormat('vi', { minimumFractionDigits: 1 }).format));"
+        ]
+       }
+      }
+     ],
+     "request": "__BASE__/a"
+    }
+   ]
+  },
+  "newman": "Newman 6.2.3 không có Intl",
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A"],
+   "tests": [],
+   "console": [
+    ["log","en-US",["1,234,567.891","-0.5","1,000","12","NaN","-∞","12,345,678,901,234,567,890"]],
+    ["log","en-GB",["1,234,567.891","-0.5","1,000","12","NaN","-∞","12,345,678,901,234,567,890"]],
+    ["log","en-CA",["1,234,567.891","-0.5","1,000","12","NaN","-∞","12,345,678,901,234,567,890"]],
+    ["log","en-IN",["12,34,567.891","-0.5","1,000","12","NaN","-∞","1,23,45,67,89,01,23,45,67,890"]],
+    ["log","vi-VN",["1.234.567,891","-0,5","1.000","12","NaN","-∞","12.345.678.901.234.567.890"]],
+    ["log","vi",["1.234.567,891","-0,5","1.000","12","NaN","-∞","12.345.678.901.234.567.890"]],
+    ["log","en-US",["-$1,234.57","-₫1,235","-€1,234.57","-¥1,235","-THB 1,234.57","-KWD 1,234.565","-CN¥1,234.57"]],
+    ["log","en-GB",["-US$1,234.57","-₫1,235","-€1,234.57","-JP¥1,235","-THB 1,234.57","-KWD 1,234.565","-CN¥1,234.57"]],
+    ["log","en-CA",["-US$1,234.57","-₫1,235","-€1,234.57","-JP¥1,235","-THB 1,234.57","-KWD 1,234.565","-CN¥1,234.57"]],
+    ["log","en-IN",["-$1,234.57","-₫1,235","-€1,234.57","-JP¥1,235","-THB 1,234.57","-KWD 1,234.565","-CN¥1,234.57"]],
+    ["log","vi-VN",["-1.234,57 US$","-1.235 ₫","-1.234,57 €","-1.235 ¥","-1.234,57 ฿","-1.234,565 KWD","-1.234,57 CN¥"]],
+    ["log","vi",["-1.234,57 US$","-1.235 ₫","-1.234,57 €","-1.235 ¥","-1.234,57 ฿","-1.234,565 KWD","-1.234,57 CN¥"]],
+    ["log","de","1.234,5","12.345,678","26 %","99,50 €"],
+    ["log","fr","1 234,5","12 345,678","26 %","99,50 €"],
+    ["log","it","1234,5","12.345,678","26%","99,50 €"],
+    ["log","ja","1,234.5","12,345.678","26%","€99.50"],
+    ["log","sv","1 234,5","12 345,678","26 %","99,50 €"],
+    ["log",{"minimumFractionDigits":2},"1.234,568","1,234.568"],
+    ["log",{"maximumFractionDigits":0},"1.235","1,235"],
+    ["log",{"minimumIntegerDigits":6},"001.234,568","001,234.568"],
+    ["log",{"useGrouping":false},"1234,568","1234.568"],
+    ["log",{"maximumSignificantDigits":3},"1.230","1,230"],
+    ["log",{"minimumSignificantDigits":9},"1.234,56780","1,234.56780"],
+    ["log",{"signDisplay":"always"},"+1.234,568","+1,234.568"],
+    ["log",{"style":"currency","currency":"USD","currencyDisplay":"code"},"1.234,57 USD","USD 1,234.57"],
+    ["log",{"style":"currency","currency":"USD","currencyDisplay":"narrowSymbol"},"1.234,57 $","$1,234.57"],
+    [
+     "log",
+     [
+      {"type":"integer","value":"1"},
+      {"type":"group","value":"."},
+      {"type":"integer","value":"500"},
+      {"type":"group","value":"."},
+      {"type":"integer","value":"000"},
+      {"type":"literal","value":" "},
+      {"type":"currency","value":"₫"}
+     ]
+    ],
+    [
+     "log",
+     {
+      "locale": "vi-VN",
+      "numberingSystem": "latn",
+      "style": "currency",
+      "currency": "VND",
+      "currencyDisplay": "symbol",
+      "currencySign": "standard",
+      "minimumIntegerDigits": 1,
+      "minimumFractionDigits": 0,
+      "maximumFractionDigits": 0,
+      "useGrouping": "auto",
+      "notation": "standard",
+      "signDisplay": "auto",
+      "roundingIncrement": 1,
+      "roundingMode": "halfExpand",
+      "roundingPriority": "auto",
+      "trailingZeroDisplay": "auto"
+     }
+    ],
+    ["log",["1,0","2,0","3,0"]]
+   ],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "ngày và giờ",
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "const at = new Date(Date.UTC(2024, 6, 5, 20, 4, 9, 87)); const early = new Date(Date.UTC(2024, 0, 1, 1, 5, 7));",
+         "for (const locale of ['en-US', 'en-GB', 'en-CA', 'en-IN', 'vi-VN', 'vi']) { const show = (options) => new Intl.DateTimeFormat(locale, { timeZone: 'Asia/Ho_Chi_Minh', ...options }).format(at); console.log(locale, show(), show({ dateStyle: 'full', timeStyle: 'short' }), show({ dateStyle: 'medium' }), show({ dateStyle: 'short', timeStyle: 'medium' }), show({ weekday: 'long' }), show({ weekday: 'short', day: 'numeric', month: 'short' }), show({ month: 'long', year: 'numeric' }), show({ month: 'long' }), show({ month: '2-digit', day: '2-digit' })); }",
+         "for (const locale of [...['en-US', 'en-GB', 'en-CA', 'en-IN', 'vi-VN', 'vi'], 'de-DE', 'fr-FR', 'it-IT', 'ja-JP', 'sv-SE']) { const show = (options) => early.toLocaleString(locale, { timeZone: 'UTC', ...options }); console.log(locale, show(), show({ hour: 'numeric', minute: '2-digit' }), show({ hour: '2-digit', minute: '2-digit', hour12: true }), show({ hour: 'numeric' }), show({ hour: 'numeric', minute: 'numeric', second: 'numeric', hour12: false }), show({ year: '2-digit', month: 'numeric', day: '2-digit' }), show({ year: 'numeric', month: '2-digit' }), show({ dateStyle: 'short' })); }",
+         "console.log(new Intl.DateTimeFormat('vi-VN', { dateStyle: 'long', timeStyle: 'long', timeZone: 'Asia/Ho_Chi_Minh' }).formatToParts(at)); console.log(new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', fractionalSecondDigits: 3, hour12: false }).formatToParts(at).filter((part) => part.type !== 'literal'));",
+         "console.log(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: 'numeric', day: 'numeric' }).resolvedOptions(), new Intl.DateTimeFormat('en', { timeStyle: 'short', timeZone: 'UTC' }).resolvedOptions());"
+        ]
+       }
+      }
+     ],
+     "request": "__BASE__/a"
+    }
+   ]
+  },
+  "newman": "Newman 6.2.3 không có Intl",
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A"],
+   "tests": [],
+   "console": [
+    [
+     "log",
+     "en-US",
+     "7/6/2024",
+     "Saturday, July 6, 2024 at 3:04 AM",
+     "Jul 6, 2024",
+     "7/6/24, 3:04:09 AM",
+     "Saturday",
+     "Sat, Jul 6",
+     "July 2024",
+     "July",
+     "07/06"
+    ],
+    [
+     "log",
+     "en-GB",
+     "06/07/2024",
+     "Saturday, 6 July 2024 at 03:04",
+     "6 Jul 2024",
+     "06/07/2024, 03:04:09",
+     "Saturday",
+     "Sat 6 Jul",
+     "July 2024",
+     "July",
+     "06/07"
+    ],
+    [
+     "log",
+     "en-CA",
+     "2024-07-06",
+     "Saturday, July 6, 2024 at 3:04 a.m.",
+     "Jul 6, 2024",
+     "2024-07-06, 3:04:09 a.m.",
+     "Saturday",
+     "Sat, Jul 6",
+     "July 2024",
+     "July",
+     "07-06"
+    ],
+    [
+     "log",
+     "en-IN",
+     "6/7/2024",
+     "Saturday, 6 July 2024 at 3:04 am",
+     "6 Jul 2024",
+     "06/07/24, 3:04:09 am",
+     "Saturday",
+     "Sat, 6 Jul",
+     "July 2024",
+     "July",
+     "06/07"
+    ],
+    [
+     "log",
+     "vi-VN",
+     "6/7/2024",
+     "lúc 03:04 Thứ Bảy, 6 tháng 7, 2024",
+     "6 thg 7, 2024",
+     "03:04:09 6/7/24",
+     "Thứ Bảy",
+     "Thứ 7, 6 thg 7",
+     "tháng 7 năm 2024",
+     "Tháng 7",
+     "06-07"
+    ],
+    [
+     "log",
+     "vi",
+     "6/7/2024",
+     "lúc 03:04 Thứ Bảy, 6 tháng 7, 2024",
+     "6 thg 7, 2024",
+     "03:04:09 6/7/24",
+     "Thứ Bảy",
+     "Thứ 7, 6 thg 7",
+     "tháng 7 năm 2024",
+     "Tháng 7",
+     "06-07"
+    ],
+    ["log","en-US","1/1/2024, 1:05:07 AM","1:05 AM","01:05 AM","1 AM","01:05:07","1/01/24","01/2024","1/1/24"],
+    ["log","en-GB","01/01/2024, 01:05:07","1:05","01:05 am","01","01:05:07","01/1/24","01/2024","01/01/2024"],
+    [
+     "log",
+     "en-CA",
+     "2024-01-01, 1:05:07 a.m.",
+     "1:05 a.m.",
+     "01:05 a.m.",
+     "1 a.m.",
+     "01:05:07",
+     "24-1-01",
+     "2024-01",
+     "2024-01-01"
+    ],
+    ["log","en-IN","1/1/2024, 1:05:07 am","1:05 am","01:05 am","1 am","01:05:07","01/1/24","01/2024","01/01/24"],
+    ["log","vi-VN","01:05:07 1/1/2024","1:05","01:05 SA","01 giờ","01:05:07","01/1/24","tháng 01, 2024","1/1/24"],
+    ["log","vi","01:05:07 1/1/2024","1:05","01:05 SA","01 giờ","01:05:07","01/1/24","tháng 01, 2024","1/1/24"],
+    ["log","de-DE","1.1.2024, 01:05:07","1:05","01:05 AM","01 Uhr","01:05:07","01.1.24","01/2024","01.01.24"],
+    ["log","fr-FR","01/01/2024 01:05:07","1:05","01:05 AM","01 h","01:05:07","01/1/24","01/2024","01/01/2024"],
+    ["log","it-IT","01/01/2024, 01:05:07","1:05","01:05 AM","1","01:05:07","01/1/24","01/2024","01/01/24"],
+    ["log","ja-JP","2024/1/1 1:05:07","1:05","午前01:05","1時","1:05:07","24/1/01","2024/01","2024/01/01"],
+    ["log","sv-SE","2024-01-01 01:05:07","1:05","01:05 fm","01","01:05:07","24-1-01","2024-01","2024-01-01"],
+    [
+     "log",
+     [
+      {"type":"literal","value":"lúc "},
+      {"type":"hour","value":"03"},
+      {"type":"literal","value":":"},
+      {"type":"minute","value":"04"},
+      {"type":"literal","value":":"},
+      {"type":"second","value":"09"},
+      {"type":"literal","value":" "},
+      {"type":"timeZoneName","value":"GMT+7"},
+      {"type":"literal","value":" "},
+      {"type":"day","value":"6"},
+      {"type":"literal","value":" "},
+      {"type":"month","value":"tháng 7"},
+      {"type":"literal","value":", "},
+      {"type":"year","value":"2024"}
+     ]
+    ],
+    [
+     "log",
+     [
+      {"type":"year","value":"2024"},
+      {"type":"month","value":"07"},
+      {"type":"day","value":"06"},
+      {"type":"hour","value":"03"},
+      {"type":"minute","value":"04"},
+      {"type":"second","value":"09"},
+      {"type":"fractionalSecond","value":"087"}
+     ]
+    ],
+    [
+     "log",
+     {
+      "locale": "en-GB",
+      "calendar": "gregory",
+      "numberingSystem": "latn",
+      "timeZone": "Asia/Saigon",
+      "year": "numeric",
+      "month": "2-digit",
+      "day": "2-digit"
+     },
+     {
+      "locale": "en",
+      "calendar": "gregory",
+      "numberingSystem": "latn",
+      "timeZone": "UTC",
+      "hourCycle": "h12",
+      "hour12": true,
+      "timeStyle": "short"
+     }
+    ]
+   ],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "tên múi giờ",
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "const at = new Date(Date.UTC(2024, 6, 5, 20, 4, 9, 87)); const early = new Date(Date.UTC(2024, 0, 1, 1, 5, 7));",
+         "for (const timeZone of ['UTC', 'Asia/Ho_Chi_Minh', 'America/New_York', 'Europe/London', 'Asia/Kolkata', '+07:00', '-0330']) console.log(timeZone, ['en-US', 'en-GB', 'en-IN', 'vi'].map((locale) => ['short', 'shortOffset', 'longOffset'].map((timeZoneName) => at.toLocaleTimeString(locale, { timeZone, timeZoneName }))), at.toLocaleString('en-US', { timeZone, timeZoneName: 'long' }));",
+         "console.log(at.toLocaleString('vi', { timeZone: 'Asia/Ho_Chi_Minh', timeZoneName: 'long' }), at.toLocaleString('vi', { timeZone: 'UTC', timeZoneName: 'long' }));"
+        ]
+       }
+      }
+     ],
+     "request": "__BASE__/a"
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A"],
+   "tests": [],
+   "console": [
+    [
+     "log",
+     "UTC",
+     [
+      ["8:04:09 PM UTC","8:04:09 PM GMT+0","8:04:09 PM GMT+00:00"],
+      ["20:04:09 UTC","20:04:09 GMT+0","20:04:09 GMT+00:00"],
+      ["8:04:09 pm UTC","8:04:09 pm GMT+0","8:04:09 pm GMT+00:00"],
+      ["20:04:09 UTC","20:04:09 GMT+0","20:04:09 GMT+00:00"]
+     ],
+     "7/5/2024, 8:04:09 PM Coordinated Universal Time"
+    ],
+    [
+     "log",
+     "Asia/Ho_Chi_Minh",
+     [
+      ["3:04:09 AM GMT+7","3:04:09 AM GMT+7","3:04:09 AM GMT+07:00"],
+      ["3:04:09 GMT+7","03:04:09 GMT+7","03:04:09 GMT+07:00"],
+      ["3:04:09 am GMT+7","3:04:09 am GMT+7","3:04:09 am GMT+07:00"],
+      ["3:04:09 GMT+7","03:04:09 GMT+7","03:04:09 GMT+07:00"]
+     ],
+     "7/6/2024, 3:04:09 AM Indochina Time"
+    ],
+    [
+     "log",
+     "America/New_York",
+     [
+      ["4:04:09 PM EDT","4:04:09 PM GMT-4","4:04:09 PM GMT-04:00"],
+      ["16:04:09 GMT-4","16:04:09 GMT-4","16:04:09 GMT-04:00"],
+      ["4:04:09 pm GMT-4","4:04:09 pm GMT-4","4:04:09 pm GMT-04:00"],
+      ["16:04:09 EDT","16:04:09 GMT-4","16:04:09 GMT-04:00"]
+     ],
+     "7/5/2024, 4:04:09 PM Eastern Daylight Time"
+    ],
+    [
+     "log",
+     "Europe/London",
+     [
+      ["9:04:09 PM GMT+1","9:04:09 PM GMT+1","9:04:09 PM GMT+01:00"],
+      ["21:04:09 BST","21:04:09 GMT+1","21:04:09 GMT+01:00"],
+      ["9:04:09 pm GMT+1","9:04:09 pm GMT+1","9:04:09 pm GMT+01:00"],
+      ["21:04:09 GMT+1","21:04:09 GMT+1","21:04:09 GMT+01:00"]
+     ],
+     "7/5/2024, 9:04:09 PM British Summer Time"
+    ],
+    [
+     "log",
+     "Asia/Kolkata",
+     [
+      ["1:34:09 AM GMT+5:30","1:34:09 AM GMT+5:30","1:34:09 AM GMT+05:30"],
+      ["1:34:09 GMT+5:30","01:34:09 GMT+5:30","01:34:09 GMT+05:30"],
+      ["1:34:09 am IST","1:34:09 am GMT+5:30","1:34:09 am GMT+05:30"],
+      ["1:34:09 GMT+5:30","01:34:09 GMT+5:30","01:34:09 GMT+05:30"]
+     ],
+     "7/6/2024, 1:34:09 AM India Standard Time"
+    ],
+    [
+     "log",
+     "+07:00",
+     [
+      ["3:04:09 AM GMT+7","3:04:09 AM GMT+7","3:04:09 AM GMT+07:00"],
+      ["3:04:09 GMT+7","03:04:09 GMT+7","03:04:09 GMT+07:00"],
+      ["3:04:09 am GMT+7","3:04:09 am GMT+7","3:04:09 am GMT+07:00"],
+      ["3:04:09 GMT+7","03:04:09 GMT+7","03:04:09 GMT+07:00"]
+     ],
+     "7/6/2024, 3:04:09 AM GMT+07:00"
+    ],
+    [
+     "log",
+     "-0330",
+     [
+      ["4:34:09 PM GMT-3:30","4:34:09 PM GMT-3:30","4:34:09 PM GMT-03:30"],
+      ["16:34:09 GMT-3:30","16:34:09 GMT-3:30","16:34:09 GMT-03:30"],
+      ["4:34:09 pm GMT-3:30","4:34:09 pm GMT-3:30","4:34:09 pm GMT-03:30"],
+      ["16:34:09 GMT-3:30","16:34:09 GMT-3:30","16:34:09 GMT-03:30"]
+     ],
+     "7/5/2024, 4:34:09 PM GMT-03:30"
+    ],
+    ["log","3:04:09 Giờ Đông Dương 6/7/2024","20:04:09 Giờ Phối hợp Quốc tế 5/7/2024"]
+   ],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "thứ tự chữ tiếng Việt",
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "const words = ['đường', 'dương', 'đuong', 'an', 'ăn', 'ân', 'ấn', 'án', 'ạn', 'ản', 'ãn', 'àn', 'ong', 'ông', 'ơng', 'Ánh', 'anh', 'Anh', 'úc', 'ưc', 'zebra', 'Đà Nẵng', 'Da Nang', 'Hà Nội', 'Hạ Long', 'Hải Phòng'];",
+         "console.log([...words].sort(new Intl.Collator('vi').compare)); console.log([...words].sort((a, b) => a.localeCompare(b, 'vi'))); console.log([...words].sort(new Intl.Collator('en').compare)); console.log([...words].sort((a, b) => a.localeCompare(b)));",
+         "console.log(['file10', 'file9', 'File1'].sort(new Intl.Collator('vi', { numeric: true }).compare), new Intl.Collator('vi', { sensitivity: 'base' }).compare('đa', 'da'), new Intl.Collator('vi', { sensitivity: 'base' }).compare('á', 'A'), new Intl.Collator('en', { sensitivity: 'base' }).compare('á', 'A'), new Intl.Collator('vi').resolvedOptions());"
+        ]
+       }
+      }
+     ],
+     "request": "__BASE__/a"
+    }
+   ]
+  },
+  "newman": "Newman 6.2.3 không có Intl",
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A"],
+   "tests": [],
+   "console": [
+    [
+     "log",
+     [
+      "an",
+      "àn",
+      "ản",
+      "ãn",
+      "án",
+      "ạn",
+      "anh",
+      "Anh",
+      "Ánh",
+      "ăn",
+      "ân",
+      "ấn",
+      "Da Nang",
+      "dương",
+      "Đà Nẵng",
+      "đuong",
+      "đường",
+      "Hạ Long",
+      "Hà Nội",
+      "Hải Phòng",
+      "ong",
+      "ông",
+      "ơng",
+      "úc",
+      "ưc",
+      "zebra"
+     ]
+    ],
+    [
+     "log",
+     [
+      "an",
+      "àn",
+      "ản",
+      "ãn",
+      "án",
+      "ạn",
+      "anh",
+      "Anh",
+      "Ánh",
+      "ăn",
+      "ân",
+      "ấn",
+      "Da Nang",
+      "dương",
+      "Đà Nẵng",
+      "đuong",
+      "đường",
+      "Hạ Long",
+      "Hà Nội",
+      "Hải Phòng",
+      "ong",
+      "ông",
+      "ơng",
+      "úc",
+      "ưc",
+      "zebra"
+     ]
+    ],
+    [
+     "log",
+     [
+      "an",
+      "án",
+      "àn",
+      "ăn",
+      "ân",
+      "ấn",
+      "ãn",
+      "ản",
+      "ạn",
+      "anh",
+      "Anh",
+      "Ánh",
+      "Da Nang",
+      "Đà Nẵng",
+      "dương",
+      "đuong",
+      "đường",
+      "Hạ Long",
+      "Hà Nội",
+      "Hải Phòng",
+      "ong",
+      "ông",
+      "ơng",
+      "úc",
+      "ưc",
+      "zebra"
+     ]
+    ],
+    [
+     "log",
+     [
+      "an",
+      "án",
+      "àn",
+      "ăn",
+      "ân",
+      "ấn",
+      "ãn",
+      "ản",
+      "ạn",
+      "anh",
+      "Anh",
+      "Ánh",
+      "Da Nang",
+      "Đà Nẵng",
+      "dương",
+      "đuong",
+      "đường",
+      "Hạ Long",
+      "Hà Nội",
+      "Hải Phòng",
+      "ong",
+      "ông",
+      "ơng",
+      "úc",
+      "ưc",
+      "zebra"
+     ]
+    ],
+    [
+     "log",
+     ["File1","file9","file10"],
+     1,
+     0,
+     0,
+     {
+      "locale": "vi",
+      "usage": "sort",
+      "sensitivity": "variant",
+      "ignorePunctuation": false,
+      "collation": "default",
+      "numeric": false,
+      "caseFirst": "false"
+     }
+    ]
+   ],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "số nhiều",
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "for (const type of ['cardinal', 'ordinal']) for (const locale of ['en', 'vi']) console.log(type, locale, [0, 1, 2, 3, 4, 11, 12, 13, 21, 22, 23, 1.5, 101, 111].map((n) => new Intl.PluralRules(locale, { type }).select(n))); console.log(new Intl.PluralRules('en', { minimumFractionDigits: 1 }).select(1), new Intl.PluralRules('en').resolvedOptions().pluralCategories.length);"
+        ]
+       }
+      }
+     ],
+     "request": "__BASE__/a"
+    }
+   ]
+  },
+  "newman": "Newman 6.2.3 không có Intl",
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A"],
+   "tests": [],
+   "console": [
+    [
+     "log",
+     "cardinal",
+     "en",
+     ["other","one","other","other","other","other","other","other","other","other","other","other","other","other"]
+    ],
+    [
+     "log",
+     "cardinal",
+     "vi",
+     ["other","other","other","other","other","other","other","other","other","other","other","other","other","other"]
+    ],
+    [
+     "log",
+     "ordinal",
+     "en",
+     ["other","one","two","few","other","other","other","other","one","two","few","other","one","other"]
+    ],
+    [
+     "log",
+     "ordinal",
+     "vi",
+     ["other","one","other","other","other","other","other","other","other","other","other","other","other","other"]
+    ],
+    ["log","other",2]
+   ],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "gọi sai thì báo lỗi như JavaScript",
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "exec": [
+         "for (const run of [() => new Intl.NumberFormat('vi_VN'), () => new Intl.NumberFormat('vi', { style: 'currency' }), () => new Intl.NumberFormat('vi', { style: 'currency', currency: 'dong' }), () => new Intl.NumberFormat('vi', { maximumFractionDigits: 101 }), () => new Intl.NumberFormat('vi', { style: 'tien' }), () => new Intl.DateTimeFormat('vi', { timeZone: 'Asia/Hanoi' }), () => new Intl.DateTimeFormat('vi', { month: 'dai' }), () => new Intl.DateTimeFormat('vi').format(NaN), () => new Intl.DateTimeFormat('vi', { dateStyle: 'short', month: 'long' }), () => new Date(0).toLocaleDateString('vi', { timeStyle: 'short' })]) { try { console.log(run()); } catch (error) { console.log(error.name); } }",
+         "console.log(new Date(NaN).toLocaleString('vi'), Object.prototype.toString.call(Intl), Object.prototype.toString.call(new Intl.NumberFormat()), new Intl.NumberFormat() instanceof Intl.NumberFormat, Intl.DateTimeFormat() instanceof Intl.DateTimeFormat, Intl.NumberFormat.supportedLocalesOf(['vi-VN', 'en']), Intl.getCanonicalLocales('VI-vn'), Object.keys(Intl), typeof Intl.ListFormat);"
+        ]
+       }
+      }
+     ],
+     "request": "__BASE__/a"
+    }
+   ]
+  },
+  "newman": "Newman 6.2.3 không có Intl",
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A"],
+   "tests": [],
+   "console": [
+    ["log","RangeError"],
+    ["log","TypeError"],
+    ["log","RangeError"],
+    ["log","RangeError"],
+    ["log","RangeError"],
+    ["log","RangeError"],
+    ["log","RangeError"],
+    ["log","RangeError"],
+    ["log","TypeError"],
+    ["log","TypeError"],
+    ["log","Invalid Date","[object Intl]","[object Intl.NumberFormat]",true,true,["vi-VN","en"],["vi-VN"],[],"function"]
+   ],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ }
+]

@@ -1,4 +1,4 @@
-//! Cấp phát bộ nhớ cho QuickJS, có giới hạn riêng cho từng script.
+//! Cấp phát bộ nhớ cho QuickJS, có giới hạn riêng cho từng môi trường.
 //!
 //! QuickJS cũng có giới hạn riêng, nhưng hết bộ nhớ tới mức không tạo nổi object lỗi thì nó ném ra `null`,
 //! không phân biệt được với `throw null` của người dùng. Tự giữ giới hạn thì biết được chuyện đó đã xảy ra.
@@ -18,6 +18,19 @@ use rquickjs::allocator::Allocator;
 /// Vùng lớn hơn mức này bị từ chối thì QuickJS vẫn còn chỗ để báo lỗi như thường.
 const SMALL: usize = 64 * 1024;
 
+/// Phần được vượt thêm khi đã chạm giới hạn, chỉ cho vùng nhỏ. Nhiều chỗ trong QuickJS đọc con trỏ null hoặc
+/// gọi abort khi một lần cấp phát nhỏ bị từ chối, nên script được dừng bằng hàm ngắt thay vì bằng con trỏ null.
+const RESERVE: usize = 128 * 1024 * 1024;
+
+/// Bộ nhớ cho thêm khi gom kết quả, để script đã dùng hết phần của nó vẫn báo được lỗi.
+const FINISH_MEMORY: usize = 64 * 1024 * 1024;
+
+/// Đọc một response JSON thành object thì tốn chừng này lần số byte của nó.
+const ROOM_PER_BODY_BYTE: usize = 24;
+
+/// Dưới mức này thì rác của các script trước chưa đáng để dọn sớm.
+const MIN_GARBAGE: usize = 32 * 1024 * 1024;
+
 /// Từ cỡ này trở lên thì xin thẳng hệ điều hành và trả lại ngay khi xong. `malloc` của macOS giữ các vùng lớn
 /// đã trả và ít khi dùng lại được, nên chạy liên tiếp script đọc response vài MB thì tiến trình phình dần tới
 /// hàng trăm MB, có khi vài GB.
@@ -29,33 +42,103 @@ const PAGE: usize = 16 * 1024;
 /// Dài bằng mức căn chỉnh, để phần giao cho QuickJS vẫn thẳng hàng.
 const HEADER: usize = 16;
 
-#[derive(Default)]
 pub(crate) struct Budget {
     used: Cell<usize>,
+    /// Giới hạn trong cấu hình.
+    base: usize,
     limit: Cell<usize>,
-    is_exhausted: Cell<bool>,
+    /// Phần còn dùng sau lần dọn rác gần nhất.
+    kept: Cell<usize>,
+    state: Cell<State>,
+}
+
+/// Phần của riêng script đang chạy.
+#[derive(Clone, Copy, Default)]
+pub(crate) struct State {
+    is_exhausted: bool,
+    must_stop: bool,
+    is_finishing: bool,
 }
 
 impl Budget {
-    pub(crate) fn set_limit(&self, limit: usize) {
-        self.limit.set(limit);
+    pub(crate) fn new(limit: usize) -> Self {
+        Self {
+            used: Cell::new(0),
+            base: limit,
+            limit: Cell::new(limit),
+            kept: Cell::new(0),
+            state: Cell::default(),
+        }
     }
 
-    /// Từng hết sạch bộ nhớ, tới một object nhỏ cũng không tạo được.
+    /// Bắt đầu một script. Trả về trạng thái của script nằm dưới để đưa lại cho [`Self::leave`].
+    pub(crate) fn enter(&self) -> State {
+        self.state.take()
+    }
+
+    pub(crate) fn leave(&self, below: State) {
+        self.state.set(below);
+    }
+
+    /// Đã dùng quá giới hạn.
     pub(crate) fn is_exhausted(&self) -> bool {
-        self.is_exhausted.get()
+        self.state.get().is_exhausted
+    }
+
+    /// Script phải bị ngắt ngay.
+    pub(crate) fn must_stop(&self) -> bool {
+        self.state.get().must_stop
+    }
+
+    /// Script đã dừng, chỉ còn gom kết quả.
+    pub(crate) fn finish(&self) {
+        self.state.set(State {
+            must_stop: false,
+            is_finishing: true,
+            ..self.state.get()
+        });
+    }
+
+    /// Response càng lớn thì script cần càng nhiều chỗ để đọc nó. Không giảm lại, vì script có thể đã cất phần đọc
+    /// được vào biến toàn cục cho script sau.
+    pub(crate) fn make_room(&self, body_bytes: usize) {
+        let room = body_bytes.saturating_mul(ROOM_PER_BODY_BYTE);
+        let limit = self.base.saturating_add(room);
+        self.limit.set(self.limit.get().max(limit));
+    }
+
+    pub(crate) fn limit_in_mb(&self) -> usize {
+        self.limit.get() / (1024 * 1024)
+    }
+
+    /// Phần lớn bộ nhớ đang dùng có thể là rác của các script đã xong.
+    pub(crate) fn is_worth_cleaning(&self) -> bool {
+        self.used.get() > MIN_GARBAGE.max(self.kept.get().saturating_mul(2))
+    }
+
+    pub(crate) fn note_cleaned(&self) {
+        self.kept.set(self.used.get());
     }
 
     fn allows(&self, more: usize) -> bool {
-        let is_allowed = self
-            .used
-            .get()
-            .checked_add(more)
-            .is_some_and(|total| total <= self.limit.get());
-        if !is_allowed && more <= SMALL {
-            self.is_exhausted.set(true);
+        let Some(total) = self.used.get().checked_add(more) else {
+            return false;
+        };
+        let state = self.state.get();
+        let extra = if state.is_finishing { FINISH_MEMORY } else { 0 };
+        let limit = self.limit.get().saturating_add(extra);
+        if total <= limit {
+            return true;
         }
-        is_allowed
+        if more > SMALL {
+            return false;
+        }
+        self.state.set(State {
+            is_exhausted: true,
+            must_stop: !state.is_finishing,
+            ..state
+        });
+        total <= limit.saturating_add(RESERVE)
     }
 
     fn change(&self, before: usize, after: usize) {
@@ -229,9 +312,7 @@ mod tests {
     ];
 
     fn allocator(limit: usize) -> LimitedAllocator {
-        let budget = Rc::<Budget>::default();
-        budget.set_limit(limit);
-        LimitedAllocator(budget)
+        LimitedAllocator(Rc::new(Budget::new(limit)))
     }
 
     #[test]
@@ -258,13 +339,22 @@ mod tests {
     }
 
     #[test]
-    fn only_a_refused_small_block_means_exhausted() {
+    fn small_blocks_past_the_limit_are_given_but_stop_the_script() {
         let mut allocator = allocator(1000);
         assert!(allocator.alloc(10 * LARGE).is_null());
         assert!(allocator.alloc(usize::MAX).is_null());
         assert!(!allocator.0.is_exhausted());
-        assert!(allocator.alloc(1001).is_null());
-        assert!(allocator.0.is_exhausted());
+        let at = allocator.alloc(1001);
+        assert!(!at.is_null());
+        assert!(allocator.0.is_exhausted() && allocator.0.must_stop());
+
+        let below = allocator.0.enter();
+        assert!(!allocator.0.is_exhausted(), "script sau tính lại từ đầu");
+        allocator.0.leave(below);
+        allocator.0.finish();
+        assert!(allocator.0.is_exhausted() && !allocator.0.must_stop());
+        // SAFETY: trả đúng vùng vừa nhận, một lần.
+        unsafe { allocator.dealloc(at) };
         assert_eq!(allocator.0.used.get(), 0);
     }
 }

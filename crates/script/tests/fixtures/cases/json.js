@@ -114,6 +114,10 @@ try { JSON.parse(text); } catch (e) { console.log(e.name, e.message); }
 const text = "{\"a\":";
 try { JSON.parse(text); } catch (e) { console.log(e.name, e.message); }
 
+//// parse_error_of_cut_text
+const cut = ['{"a": 1', '{"a": 1 ', '{"a": 1\n', '{"a": 1\n ', '[1', '[1 ', '{"a"', '{"a":', '{', '[', '[ ', '[\n', '"abc', '{"a": 1,', '{"a": tru', '{"a": "x', '{"a": [1', '{"a": [', '{"a": {"b": 2', '{"a": {"b": 2}', '[{"a": 1', '{"a": null', '[1,', '[1, ', '"a\n', '"a\nb"', '["a\n', '{"a": "x\n', '{"a": [1,', '[[', '{"a": [ ', '{"a": [[', '[{"a": [', '{"a": {"b": [', '{"a": 1\n\n', '{"a": 1]'];
+for (const text of cut) { try { JSON.parse(text); } catch (error) { console.log(text, error.message, error.row, error.column); } }
+
 //// parse_success_and_reviver
 console.log(JSON.parse('{"a":1}'));
 console.log(JSON.parse('\uFEFF{"a":1}'));

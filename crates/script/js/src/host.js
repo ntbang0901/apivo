@@ -1,8 +1,10 @@
 // Lời gọi ra ngoài (mạng, cookie, vault). Rust trả lời sau, theo số thứ tự.
-function createHost(native) {
+function createHost(native, state) {
   const waiting = new Map();
 
   function call(kind, payload) {
+    // Script đã xong mà hàm của nó còn được script sau gọi: như Postman, lời gọi không đi đâu và không có trả lời.
+    if (state.isOver) return new Promise(() => {});
     return new Promise((resolve, reject) => {
       waiting.set(native.call(kind, JSON.stringify(payload)), { resolve, reject });
     });
@@ -20,9 +22,15 @@ function createHost(native) {
   return { call, settle };
 }
 
-function toError({ message, code }) {
-  const error = new Error(message);
-  if (code) error.code = code;
+// Lỗi mạng của Postman liệt kê được cả name lẫn message, nên `JSON.stringify(error)` không ra `{}`.
+function toError({ message, code, fields }) {
+  if (!code) return new Error(message);
+  const Kind = fields?.name === 'RangeError' ? RangeError : Error;
+  const error = new Kind(message);
+  const shown = { ...fields, code, name: Kind.name, message };
+  for (const [key, value] of Object.entries(shown)) {
+    Object.defineProperty(error, key, { value, enumerable: true, writable: true, configurable: true });
+  }
   return error;
 }
 

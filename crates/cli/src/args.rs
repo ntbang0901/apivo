@@ -1,13 +1,34 @@
-use std::{path::PathBuf, time::Duration};
+mod values;
+
+use std::{
+    path::{Path, PathBuf},
+    time::Duration,
+};
 
 use clap::{ArgAction, Args, Parser, Subcommand, ValueEnum};
+
+use values::{at_least_one, count, duration, pair, report_target, size};
 
 const HELP: &str = "\
 {about}
 
 Cách dùng: {usage}
 
-{all-args}";
+{all-args}{after-help}";
+
+const EXIT_CODES: &str = "\
+Mã thoát:
+  0    Mọi thứ đều đạt
+  1    Có test hỏng, script lỗi, không gửi được, hoặc hết giờ
+  2    Lệnh sai, hoặc có file không đọc hay ghi được
+  130  Bấm Ctrl-C
+  143  Bị dừng bằng SIGTERM";
+
+const SEND_EXIT_CODES: &str = "\
+Mã thoát:
+  0  Server trả lời 2xx hoặc 3xx và mọi test đều đạt
+  1  Server trả lời mã khác, không gửi được, có test hỏng hoặc script lỗi
+  2  Lệnh sai, hoặc có file không đọc hay ghi được";
 
 #[derive(Parser, Debug)]
 #[command(
@@ -37,10 +58,10 @@ pub struct Cli {
 #[derive(Subcommand, Debug)]
 pub enum Command {
     /// Chạy một hoặc nhiều collection Postman
-    #[command(help_template = HELP, override_usage = "s1post run <COLLECTION>... [TÙY CHỌN]")]
+    #[command(help_template = HELP, override_usage = "s1post run <COLLECTION>... [TÙY CHỌN]", args_override_self = true, after_help = EXIT_CODES)]
     Run(Box<RunArgs>),
     /// Gửi một request
-    #[command(help_template = HELP, override_usage = "s1post send [METHOD] <URL> [TÙY CHỌN]")]
+    #[command(help_template = HELP, override_usage = "s1post send [METHOD] <URL> [TÙY CHỌN]", after_help = SEND_EXIT_CODES)]
     Send(Box<SendArgs>),
 }
 
@@ -77,9 +98,9 @@ pub struct RunArgs {
     /// Giới hạn cho cả lần chạy
     #[arg(long, value_name = "THỜI GIAN", value_parser = duration, help_heading = "Nhịp chạy")]
     pub timeout: Option<Duration>,
-    /// Dừng ở chỗ hỏng đầu tiên
-    #[arg(long, value_name = "KIỂU", num_args = 0..=1, default_missing_value = "failure", value_parser = ["failure", "folder"], hide_possible_values = true, help_heading = "Nhịp chạy")]
-    pub bail: Option<String>,
+    /// Dừng ở chỗ hỏng đầu tiên. "folder" thì test hỏng vẫn chạy tiếp, chỉ dừng khi không gửi được hoặc script lỗi
+    #[arg(long, value_name = "KIỂU", num_args = 0..=1, default_missing_value = "failure", value_delimiter = ',', hide_possible_values = true, help_heading = "Nhịp chạy")]
+    pub bail: Vec<Bail>,
 
     #[command(flatten)]
     pub network: NetworkArgs,
@@ -111,6 +132,9 @@ pub struct RunArgs {
     pub report: Vec<(ReporterKind, PathBuf)>,
     #[command(flatten)]
     pub newman_reports: NewmanReportArgs,
+    /// Những gì của Newman đã bị bỏ qua.
+    #[arg(skip)]
+    pub notes: Vec<String>,
     /// Không in gì ra màn hình
     #[arg(long, help_heading = "Báo cáo")]
     pub silent: bool,
@@ -138,6 +162,22 @@ pub struct NewmanReportArgs {
     pub reporter_har_export: Option<PathBuf>,
     #[arg(long, value_name = "FILE", hide = true)]
     pub reporter_ndjson_export: Option<PathBuf>,
+    #[arg(long, alias = "reporter-silent", hide = true)]
+    pub reporter_cli_silent: bool,
+    #[arg(long, alias = "reporter-show-timestamps", hide = true)]
+    pub reporter_cli_show_timestamps: bool,
+    #[arg(long, alias = "reporter-no-summary", hide = true)]
+    pub reporter_cli_no_summary: bool,
+    #[arg(long, alias = "reporter-no-failures", hide = true)]
+    pub reporter_cli_no_failures: bool,
+    #[arg(long, alias = "reporter-no-assertions", hide = true)]
+    pub reporter_cli_no_assertions: bool,
+    #[arg(long, alias = "reporter-no-success-assertions", hide = true)]
+    pub reporter_cli_no_success_assertions: bool,
+    #[arg(long, alias = "reporter-no-console", hide = true)]
+    pub reporter_cli_no_console: bool,
+    #[arg(long, alias = "reporter-no-banner", hide = true)]
+    pub reporter_cli_no_banner: bool,
 }
 
 #[derive(Args, Debug)]
@@ -187,7 +227,7 @@ pub struct SendArgs {
         conflicts_with = "auth"
     )]
     pub bearer: Option<String>,
-    /// Kiểu xác thực khác: digest, awsv4, oauth1, jwt, hawk, ntlm, apikey, edgegrid, asap
+    /// Kiểu xác thực khác: oauth2, digest, awsv4, oauth1, jwt, hawk, ntlm, apikey, edgegrid, asap
     #[arg(long, value_name = "KIỂU", help_heading = "Xác thực")]
     pub auth: Option<String>,
     /// Tham số cho --auth, ví dụ accessKey=AK. Dùng được nhiều lần
@@ -261,7 +301,7 @@ pub struct VariableArgs {
 #[derive(Args, Debug)]
 #[command(next_help_heading = "Mạng")]
 pub struct NetworkArgs {
-    /// Giới hạn cho mỗi request
+    /// Server được im lặng nhiều nhất bao lâu
     #[arg(long, value_name = "THỜI GIAN", value_parser = duration)]
     pub timeout_request: Option<Duration>,
     /// Giới hạn cho mỗi script
@@ -375,11 +415,58 @@ pub struct DisplayArgs {
     pub show_secrets: bool,
 }
 
+impl RunArgs {
+    /// Mọi file được đọc, để không báo cáo nào đè lên chúng.
+    pub fn inputs(&self) -> Vec<&Path> {
+        let own = self.collections.iter().chain(&self.iteration_data);
+        let own = own.map(PathBuf::as_path);
+        own.chain(self.variables.inputs())
+            .chain(self.network.inputs())
+            .collect()
+    }
+}
+
+impl SendArgs {
+    pub fn inputs(&self) -> Vec<&Path> {
+        let scripts = self.script_before.iter().chain(&self.script_after);
+        let own = scripts.map(PathBuf::as_path);
+        own.chain(self.variables.inputs())
+            .chain(self.network.inputs())
+            .collect()
+    }
+}
+
+impl VariableArgs {
+    pub fn inputs(&self) -> impl Iterator<Item = &Path> {
+        let files = self.environment.iter().chain(&self.globals);
+        files.chain(&self.env_file).map(PathBuf::as_path)
+    }
+}
+
+impl NetworkArgs {
+    pub fn inputs(&self) -> impl Iterator<Item = &Path> {
+        let files = [
+            &self.cookie_jar,
+            &self.ssl_client_cert,
+            &self.ssl_client_key,
+            &self.ssl_client_cert_list,
+        ];
+        let files = files.into_iter().flatten().chain(&self.ssl_extra_ca_certs);
+        files.map(PathBuf::as_path)
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, ValueEnum)]
 pub enum Color {
     On,
     Off,
     Auto,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, ValueEnum)]
+pub enum Bail {
+    Failure,
+    Folder,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, ValueEnum)]
@@ -392,75 +479,11 @@ pub enum ReporterKind {
     Ndjson,
 }
 
-fn split_unit(text: &str) -> (&str, &str) {
-    let at = text
-        .find(|c: char| !c.is_ascii_digit() && c != '.')
-        .unwrap_or(text.len());
-    text.split_at(at)
-}
-
-/// Số trần là mili giây, giống Newman.
-fn duration(text: &str) -> Result<Duration, String> {
-    let (number, unit) = split_unit(text);
-    let seconds = match unit {
-        "" | "ms" => 0.001,
-        "s" => 1.0,
-        "m" => 60.0,
-        "h" => 3600.0,
-        _ => {
-            return Err(format!(
-                "không hiểu đơn vị \"{unit}\", dùng ms, s, m hoặc h"
-            ));
-        }
-    };
-    let number: f64 = number
-        .parse()
-        .map_err(|_| "cần một con số, ví dụ 500 hoặc 2s".to_owned())?;
-    Duration::try_from_secs_f64(number * seconds).map_err(|_| "số quá lớn".to_owned())
-}
-
-/// Số trần là byte, 1 KB là 1000 byte, giống cách chương trình in kích thước.
-fn size(text: &str) -> Result<u64, String> {
-    let (number, unit) = split_unit(text);
-    let scale = match unit.trim().to_ascii_uppercase().as_str() {
-        "" | "B" => 1.0,
-        "KB" => 1e3,
-        "MB" => 1e6,
-        "GB" => 1e9,
-        _ => {
-            return Err(format!(
-                "không hiểu đơn vị \"{unit}\", dùng B, KB, MB hoặc GB"
-            ));
-        }
-    };
-    let number: f64 = number
-        .parse()
-        .map_err(|_| "cần một con số, ví dụ 50MB".to_owned())?;
-    Ok((number * scale) as u64)
-}
-
-fn count(text: &str) -> Result<u32, String> {
-    text.parse()
-        .map_err(|_| "cần một số nguyên từ 0 trở lên".to_owned())
-}
-
-fn at_least_one(text: &str) -> Result<u32, String> {
-    let count = text.parse().ok().filter(|count| *count > 0);
-    count.ok_or_else(|| "cần một số nguyên từ 1 trở lên".to_owned())
-}
-
-fn pair(text: &str) -> Result<(String, String), String> {
-    match text.split_once('=') {
-        Some((name, value)) if !name.is_empty() => Ok((name.to_owned(), value.to_owned())),
-        _ => Err("cần dạng TÊN=GIÁ TRỊ".to_owned()),
+impl ReporterKind {
+    pub fn name(&self) -> String {
+        let value = self.to_possible_value();
+        value.map_or_else(String::new, |value| value.get_name().to_owned())
     }
-}
-
-fn report_target(text: &str) -> Result<(ReporterKind, PathBuf), String> {
-    let (kind, path) = pair(text).map_err(|_| "cần dạng KIỂU=FILE".to_owned())?;
-    let kind = ReporterKind::from_str(&kind, true)
-        .map_err(|_| format!("không có kiểu báo cáo \"{kind}\""))?;
-    Ok((kind, path.into()))
 }
 
 #[cfg(test)]
@@ -475,49 +498,9 @@ mod tests {
     }
 
     #[test]
-    fn durations_accept_units() {
-        for (text, millis) in [
-            ("250", 250),
-            ("250ms", 250),
-            ("1.5s", 1500),
-            ("2m", 120_000),
-            ("1h", 3_600_000),
-        ] {
-            assert_eq!(duration(text), Ok(Duration::from_millis(millis)), "{text}");
-        }
-        for text in ["", "abc", "5 phút", "1.2.3", "-1", "99999999999999999999h"] {
-            assert!(duration(text).is_err(), "{text}");
-        }
-    }
-
-    #[test]
-    fn sizes_accept_units() {
-        for (text, bytes) in [
-            ("0", 0),
-            ("1500", 1500),
-            ("64KB", 64_000),
-            ("1.5mb", 1_500_000),
-            ("2 GB", 2_000_000_000),
-            ("10B", 10),
-        ] {
-            assert_eq!(size(text), Ok(bytes), "{text}");
-        }
-        for text in ["", "MB", "-1", "5 lít", "1e99GB"] {
-            assert!(size(text).is_err(), "{text}");
-        }
-    }
-
-    #[test]
     fn zero_iterations_would_silently_run_nothing() {
         assert_eq!(run(&["c.json", "-n", "1"]).iteration_count, Some(1));
         assert!(Cli::try_parse_from(["s1post", "run", "c", "-n", "0"]).is_err());
-    }
-
-    #[test]
-    fn a_value_may_contain_equal_signs() {
-        assert_eq!(pair("k=v=w"), Ok(("k".to_owned(), "v=w".to_owned())));
-        assert_eq!(pair("k="), Ok(("k".to_owned(), String::new())));
-        assert!(pair("=v").is_err() && pair("k").is_err());
     }
 
     fn run(args: &[&str]) -> RunArgs {
@@ -604,9 +587,21 @@ mod tests {
     }
 
     #[test]
+    fn the_last_value_of_a_repeated_flag_wins() {
+        let args = run(&[
+            "c.json", "-n", "2", "-k", "-n", "3", "-k", "--folder", "A", "--folder", "B",
+        ]);
+        assert_eq!((args.iteration_count, args.folder.len()), (Some(3), 2));
+        // Body là dữ liệu, bỏ lặng lẽ thì mất.
+        assert!(Cli::try_parse_from(["s1post", "send", "u", "-d", "a", "-d", "b"]).is_err());
+    }
+
+    #[test]
     fn bail_takes_an_optional_value() {
-        assert_eq!(run(&["c.json", "--bail"]).bail.as_deref(), Some("failure"));
-        assert_eq!(run(&["c.json"]).bail, None);
+        assert_eq!(run(&["c.json", "--bail"]).bail, [Bail::Failure]);
+        assert_eq!(run(&["c.json"]).bail, []);
+        let both = run(&["c.json", "--bail", "folder,failure"]).bail;
+        assert_eq!(both, [Bail::Folder, Bail::Failure]);
     }
 
     #[test]

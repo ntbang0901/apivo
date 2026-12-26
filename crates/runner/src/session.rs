@@ -1,6 +1,6 @@
 use std::{
     sync::{
-        Arc,
+        Arc, Mutex, PoisonError,
         atomic::{AtomicU64, Ordering},
     },
     time::SystemTime,
@@ -11,11 +11,12 @@ use s1post_cookies::Jar;
 use s1post_core::{Auth, Request};
 use s1post_http::{Client, ConnectionUse, SendOptions};
 use s1post_model::Settings;
-use s1post_script::Engine;
+use s1post_script::{Engine, Environment};
 
 use crate::{
     draft::{Draft, Identity},
-    event::{Delivery, Event, Listener, Source, hops},
+    event::{Delivery, Event, Listener, Reveal, Source, hops},
+    logins::Logins,
     options::{Limits, RunnerConfig},
     plan::{ItemInfo, Step},
     random,
@@ -52,18 +53,30 @@ impl Tools {
 /// Một lần chạy đang diễn ra.
 pub(crate) struct Session {
     pub tools: Arc<Tools>,
+    /// Môi trường JavaScript chung cho mọi script của lần chạy này.
+    pub scripts: Environment,
     /// Mọi request của collection, kể cả request không được chọn, vì script gọi được chúng.
     pub steps: Vec<Step>,
     pub limits: Limits,
     /// Cài đặt gửi của lần chạy, thua cài đặt trong collection.
     pub settings: Settings,
     pub require_variables: bool,
+    pub stop_on_failure: bool,
+    pub stop_on_error: bool,
     pub preview: bool,
     pub listener: Arc<dyn Listener>,
     pub reminders: Reminders,
+    pub logins: Logins,
+    /// Lời nhắc của request đang chạy, kể cả lời nhắc phát sinh ở request do script của nó gọi.
+    pub warnings: Mutex<Vec<String>>,
 }
 
 impl Session {
+    /// Lần chạy có dừng ở request đang gặp những chỗ hỏng này không.
+    pub fn stops_at(&self, has_error: bool, has_failed_test: bool) -> bool {
+        self.stop_on_failure && (has_error || has_failed_test) || self.stop_on_error && has_error
+    }
+
     pub fn emit(&self, event: Event) {
         self.listener.on(&event);
     }
@@ -104,6 +117,7 @@ impl Session {
     pub fn signer(&self, auth: Option<&Auth>) -> Result<Option<Signer>, String> {
         let Some(auth) = auth else { return Ok(None) };
         let auth = self.with_aws_profile(auth.clone())?;
+        self.listener.reveal(Reveal::Login(&auth));
         Signer::new(&auth)
             .map(Some)
             .map_err(|error| format!("xác thực kiểu {} không dùng được: {error}", auth.kind))
@@ -176,6 +190,9 @@ impl Session {
             if !resend {
                 return result;
             }
+            if let Some(sent) = hops(&result).first() {
+                options.header_order = draft.order_after(&sent.request.headers);
+            }
             replays += 1;
         }
     }
@@ -199,10 +216,19 @@ impl Session {
         }
     }
 
-    fn warn(&self, item: &Arc<ItemInfo>, text: String) {
+    /// Báo ngay cho người đang xem, và giữ lại để đưa vào kết quả của request.
+    pub fn warn(&self, item: &Arc<ItemInfo>, text: String) {
         self.emit(Event::Warning {
             item: Some(item.clone()),
-            text,
+            text: text.clone(),
         });
+        let mut warnings = self.warnings.lock().unwrap_or_else(PoisonError::into_inner);
+        if !warnings.contains(&text) {
+            warnings.push(text);
+        }
+    }
+
+    pub fn take_warnings(&self) -> Vec<String> {
+        std::mem::take(&mut *self.warnings.lock().unwrap_or_else(PoisonError::into_inner))
     }
 }

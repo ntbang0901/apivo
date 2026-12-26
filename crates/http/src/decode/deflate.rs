@@ -24,7 +24,8 @@ pub(super) fn inflate(
         if status == Status::StreamEnd {
             return Ok((used, true));
         }
-        if produced < OUT && (used == data.len() || engine.total_in() == before_in) {
+        // Có lượt chỉ đẩy ra phần còn trong cửa sổ mà chưa đọc thêm byte nào, nên phải xét cả hai.
+        if produced == 0 && engine.total_in() == before_in {
             return Ok((used, false));
         }
     }

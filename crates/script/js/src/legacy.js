@@ -1,5 +1,5 @@
 // Biến toàn cục từ thời trước `pm`. Collection cũ còn dùng nhiều.
-const { lazyGlobal } = require('#define');
+const sugar = require('#sugar');
 const { PostmanRequest } = require('#sdk/request');
 
 function toObject(scope) {
@@ -13,7 +13,7 @@ function legacyRequest(input) {
   const request = new PostmanRequest(input.request);
   const { body } = request;
   let data = {};
-  if (body?.mode === 'raw') data = body.toString();
+  if (body?.mode === 'raw') data = body.toString() || {};
   else if (body?.urlencoded || body?.formdata) data = body[body.mode].toObject(true);
   return {
     id: input.info.requestId,
@@ -26,7 +26,7 @@ function legacyRequest(input) {
   };
 }
 
-function install({ input, pm, modules, state }) {
+function install({ input, pm, modules, state, lazyGlobal }) {
   const environment = toObject(input.scopes.environment);
   const globals = toObject(input.scopes.globals);
   state.legacyTests = {};
@@ -55,6 +55,8 @@ function install({ input, pm, modules, state }) {
     configurable: true,
   });
 
+  sugar.install(modules);
+
   if (input.info.eventName !== 'test') return;
   lazyGlobal('responseBody', () => pm.response.text());
   lazyGlobal('responseCode', () => pm.response.details() ?? {});
@@ -73,8 +75,8 @@ function xml2Json(modules, text) {
 }
 
 function createPostman({ pm, environment, globals }) {
-  // Hàm kiểu cũ luôn lưu chuỗi.
-  const text = (value) => (value === undefined || value === null ? value : String(value));
+  // Hàm kiểu cũ lưu chuỗi, trừ false và 0: chuỗi "false" là đúng trong câu điều kiện.
+  const text = (value) => value && String(value);
   const scopeFunctions = (scope, copy) => ({
     set(key, value) {
       copy[key] = text(value);

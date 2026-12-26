@@ -1,8 +1,8 @@
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use async_trait::async_trait;
-use s1post_core::{Exchange, Scopes, WireUrl};
-use s1post_http::SendError;
+use s1post_cookies::Cookie;
+use s1post_core::{Exchange, Scopes, Variable, WireUrl};
 use s1post_model::{FormContent, RequestDef, Settings, UrlDef};
 use s1post_script::{
     CookieCall, CookieView, Host, HostError, LogLevel, Phase, RunCall, RunReply, SendReply,
@@ -11,9 +11,11 @@ use s1post_script::{
 use serde_json::{Value, json};
 
 use crate::{
+    comments::strip_json_comments,
     draft::Draft,
-    event::{Event, ItemOutcome, ScriptFailure, Source, TestReport},
+    event::{Event, ItemOutcome, Reveal, ScriptFailure, SendFailure, Source, TestReport},
     item::{Finished, Turn},
+    node_error,
     plan::{ItemInfo, find_next},
     session::Session,
     view,
@@ -30,15 +32,17 @@ pub(crate) struct ScriptHost {
     item: Arc<ItemInfo>,
     phase: Phase,
     turn: Turn,
-    nested: Mutex<Nested>,
+    done: Mutex<Done>,
 }
 
-/// Kết quả của các request mà script gọi bằng `pm.execution.runRequest`. Chúng được tính cho
-/// request đang chạy script.
+/// Những gì script đã nhờ gửi. Chúng được tính cho request đang chạy script.
 #[derive(Default)]
-pub(crate) struct Nested {
+pub(crate) struct Done {
+    /// Hai phần này là của các request gọi bằng `pm.execution.runRequest`.
     pub tests: Vec<TestReport>,
     pub script_errors: Vec<ScriptFailure>,
+    pub requests: u32,
+    pub send_failures: Vec<SendFailure>,
 }
 
 impl ScriptHost {
@@ -48,12 +52,26 @@ impl ScriptHost {
             item: item.clone(),
             phase,
             turn,
-            nested: Mutex::default(),
+            done: Mutex::default(),
         }
     }
 
-    pub fn take_nested(&self) -> Nested {
-        std::mem::take(&mut *self.nested.lock().unwrap_or_else(PoisonError::into_inner))
+    pub fn take_done(&self) -> Done {
+        std::mem::take(&mut *self.done())
+    }
+
+    fn done(&self) -> MutexGuard<'_, Done> {
+        self.done.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// `code` là `None` khi request sai nên không gửi.
+    fn send_failed(&self, def: &RequestDef, code: Option<&'static str>, reason: String) {
+        self.done().send_failures.push(SendFailure {
+            phase: self.phase,
+            request: format!("{} {}", def.method, def.url.text()),
+            code,
+            reason,
+        });
     }
 
     fn reply(&self, exchange: &Exchange) -> SendReply {
@@ -73,6 +91,7 @@ impl ScriptHost {
         for (key, value) in &call.variables {
             scopes.local.set(key, value.clone());
         }
+        self.session.listener.reveal(Reveal::Scopes(&scopes));
         let turn = Turn {
             depth: self.turn.depth + 1,
             attempt: 1,
@@ -82,10 +101,7 @@ impl ScriptHost {
     }
 
     fn warn(&self, text: &str) {
-        self.session.emit(Event::Warning {
-            item: Some(self.item.clone()),
-            text: text.to_owned(),
-        });
+        self.session.warn(&self.item, text.to_owned());
     }
 
     /// File trong request do script tạo ra bị bỏ, vì script không được quyền đọc file.
@@ -111,6 +127,10 @@ impl Host for ScriptHost {
         });
     }
 
+    fn variable_set(&self, variable: Variable) {
+        self.session.listener.reveal(Reveal::Variable(&variable));
+    }
+
     fn test(&self, result: &TestResult) {
         self.session.emit(Event::Test {
             item: self.item.clone(),
@@ -126,11 +146,18 @@ impl Host for ScriptHost {
         }
         let mut def = RequestDef::from_value(&request).map_err(plain)?;
         self.without_files(&mut def);
+        strip_json_comments(&mut def);
         // GET từ script vẫn giữ body, khác với request thường.
         let keep_body = json!({"disableBodyPruning": true});
         let own = Settings(keep_body.as_object().cloned().unwrap_or_default());
         let settings = self.session.request_settings(&own);
-        let draft = Draft::new(&def, &settings, &self.session.tools.config.files).map_err(plain)?;
+        self.done().requests += 1;
+        let draft = Draft::new(&def, &settings, &self.session.tools.config.files);
+        let draft = draft.map_err(|error| {
+            self.warn(&format!("script không gửi được request: {error}"));
+            self.send_failed(&def, None, error.to_string());
+            node_error::from_url(&def).unwrap_or_else(|| plain(error))
+        })?;
         let signer = self
             .session
             .signer(def.auth.as_ref())
@@ -144,13 +171,16 @@ impl Host for ScriptHost {
             .await;
         match sent {
             Ok(exchange) => Ok(self.reply(&exchange)),
-            Err(error) => Err(network(&error)),
+            Err(error) => {
+                self.send_failed(&def, Some(error.error.code()), error.to_string());
+                Err(node_error::from_send(&error))
+            }
         }
     }
 
     async fn run_request(&self, call: RunCall) -> RunReply {
-        let report = match self.run_nested(&call).await {
-            Ok(finished) => finished.report,
+        let Finished { report, scopes, .. } = match self.run_nested(&call).await {
+            Ok(finished) => finished,
             Err(error) => {
                 return RunReply {
                     reply: Err(error),
@@ -158,22 +188,24 @@ impl Host for ScriptHost {
                 };
             }
         };
-        let mut nested = self.nested.lock().unwrap_or_else(PoisonError::into_inner);
-        nested.tests.extend(report.tests);
-        nested.script_errors.extend(report.script_errors);
-        drop(nested);
+        let mut done = self.done();
+        done.tests.extend(report.tests);
+        done.script_errors.extend(report.script_errors);
+        done.requests += report.script_requests;
+        done.send_failures.extend(report.send_failures);
+        drop(done);
         RunReply {
             reply: match report.outcome {
                 ItemOutcome::Skipped => Ok(None),
                 ItemOutcome::Answered(exchange) => Ok(Some(self.reply(&exchange))),
-                ItemOutcome::Failed(error) => Err(network(&error)),
+                ItemOutcome::Failed(error) => Err(node_error::from_send(&error)),
                 ItemOutcome::NotSent(reason) => Err(plain(reason)),
                 ItemOutcome::Preview(_) => Err(plain(PREVIEWING)),
             },
             scopes: Scopes {
                 // Biến local của request kia, gồm cả biến truyền riêng cho nó, không lọt ra ngoài.
                 local: call.scopes.local,
-                ..Arc::unwrap_or_clone(report.scopes)
+                ..scopes
             },
         }
     }
@@ -187,8 +219,8 @@ impl Host for ScriptHost {
                 found
             }
             CookieCall::All { url } => jar.matching(&wire(&url)?),
-            CookieCall::Set { url, cookie } => {
-                vec![jar.set(&wire(&url)?, &set_cookie(&cookie)).map_err(plain)?]
+            CookieCall::Set { url, cookie: view } => {
+                vec![jar.put(&wire(&url)?, cookie(view)).map_err(plain)?]
             }
             CookieCall::Unset { url, name } => {
                 jar.remove(&wire(&url)?, &name);
@@ -211,51 +243,25 @@ fn wire(url: &str) -> Result<WireUrl, HostError> {
     UrlDef::parse(url).to_wire(true).map_err(plain)
 }
 
-/// Viết cookie thành cú pháp của header `Set-Cookie`.
-fn set_cookie(cookie: &CookieView) -> String {
-    let mut text = format!("{}={}", cookie.name, cookie.value);
-    let mut add = |name: &str, value: &str| {
-        text.push_str("; ");
-        text.push_str(name);
-        if !value.is_empty() {
-            text.push('=');
-            text.push_str(value);
-        }
-    };
-    if !cookie.host_only && !cookie.domain.is_empty() {
-        add("Domain", &cookie.domain);
+fn cookie(view: CookieView) -> Cookie {
+    Cookie {
+        name: view.name,
+        value: view.value,
+        domain: view.domain,
+        host_only: view.host_only,
+        path: view.path,
+        expires: view.expires,
+        max_age: view.max_age,
+        secure: view.secure,
+        http_only: view.http_only,
+        same_site: view.same_site,
+        created: 0,
     }
-    if !cookie.path.is_empty() {
-        add("Path", &cookie.path);
-    }
-    if let Some(expires) = cookie.expires {
-        let now = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map_or(0, |since| since.as_secs() as i64);
-        add("Max-Age", &(expires - now).to_string());
-    }
-    if cookie.secure {
-        add("Secure", "");
-    }
-    if cookie.http_only {
-        add("HttpOnly", "");
-    }
-    if let Some(same_site) = &cookie.same_site {
-        add("SameSite", same_site);
-    }
-    text
 }
 
 fn plain(reason: impl ToString) -> HostError {
     HostError {
-        code: None,
         message: reason.to_string(),
-    }
-}
-
-fn network(error: &SendError) -> HostError {
-    HostError {
-        code: Some(error.error.code().to_owned()),
-        message: error.to_string(),
+        ..HostError::default()
     }
 }

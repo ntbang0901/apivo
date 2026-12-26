@@ -1,0 +1,1837 @@
+[
+ {
+  "name": "Content-Type theo đuôi file: xml và họ hàng",
+  "files": {"f.xml":"x","f.xsd":"x","f.xsl":"x","f.wsdl":"x"},
+  "collection": {
+   "item": [
+    {
+     "name": "xml",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "body": {"mode":"formdata","formdata":[{"key":"f","type":"file","src":"f.xml"}]}
+     }
+    },
+    {
+     "name": "xsd",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "body": {"mode":"formdata","formdata":[{"key":"f","type":"file","src":"f.xsd"}]}
+     }
+    },
+    {
+     "name": "xsl",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "body": {"mode":"formdata","formdata":[{"key":"f","type":"file","src":"f.xsl"}]}
+     }
+    },
+    {
+     "name": "wsdl",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "body": {"mode":"formdata","formdata":[{"key":"f","type":"file","src":"f.wsdl"}]}
+     }
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.xml\"\r\nContent-Type: application/xml\r\n\r\nx\r\n--__BOUNDARY__--\r\n"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.xsd\"\r\nContent-Type: application/xml\r\n\r\nx\r\n--__BOUNDARY__--\r\n"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.xsl\"\r\nContent-Type: application/xml\r\n\r\nx\r\n--__BOUNDARY__--\r\n"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.wsdl\"\r\nContent-Type: application/wsdl+xml\r\n\r\nx\r\n--__BOUNDARY__--\r\n"
+    }
+   ],
+   "items": ["0 xml","0 xsd","0 xsl","0 wsdl"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "Content-Type theo đuôi file: js, yaml, toml",
+  "files": {"f.js":"x","f.yaml":"x","f.yml":"x","f.toml":"x"},
+  "collection": {
+   "item": [
+    {
+     "name": "js",
+     "request": {"method":"POST","url":"__BASE__/a","body":{"mode":"formdata","formdata":[{"key":"f","type":"file","src":"f.js"}]}}
+    },
+    {
+     "name": "yaml",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "body": {"mode":"formdata","formdata":[{"key":"f","type":"file","src":"f.yaml"}]}
+     }
+    },
+    {
+     "name": "yml",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "body": {"mode":"formdata","formdata":[{"key":"f","type":"file","src":"f.yml"}]}
+     }
+    },
+    {
+     "name": "toml",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "body": {"mode":"formdata","formdata":[{"key":"f","type":"file","src":"f.toml"}]}
+     }
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.js\"\r\nContent-Type: application/javascript\r\n\r\nx\r\n--__BOUNDARY__--\r\n"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.yaml\"\r\nContent-Type: text/yaml\r\n\r\nx\r\n--__BOUNDARY__--\r\n"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.yml\"\r\nContent-Type: text/yaml\r\n\r\nx\r\n--__BOUNDARY__--\r\n"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.toml\"\r\nContent-Type: application/toml\r\n\r\nx\r\n--__BOUNDARY__--\r\n"
+    }
+   ],
+   "items": ["0 js","0 yaml","0 yml","0 toml"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "Content-Type theo đuôi file: ảnh, âm thanh, phông chữ",
+  "files": {"f.ico":"x","f.psd":"x","f.wav":"x","f.m4a":"x","f.aac":"x","f.flac":"x","f.woff":"x","f.otf":"x"},
+  "collection": {
+   "item": [
+    {
+     "name": "ico",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "body": {"mode":"formdata","formdata":[{"key":"f","type":"file","src":"f.ico"}]}
+     }
+    },
+    {
+     "name": "psd",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "body": {"mode":"formdata","formdata":[{"key":"f","type":"file","src":"f.psd"}]}
+     }
+    },
+    {
+     "name": "wav",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "body": {"mode":"formdata","formdata":[{"key":"f","type":"file","src":"f.wav"}]}
+     }
+    },
+    {
+     "name": "m4a",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "body": {"mode":"formdata","formdata":[{"key":"f","type":"file","src":"f.m4a"}]}
+     }
+    },
+    {
+     "name": "aac",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "body": {"mode":"formdata","formdata":[{"key":"f","type":"file","src":"f.aac"}]}
+     }
+    },
+    {
+     "name": "flac",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "body": {"mode":"formdata","formdata":[{"key":"f","type":"file","src":"f.flac"}]}
+     }
+    },
+    {
+     "name": "woff",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "body": {"mode":"formdata","formdata":[{"key":"f","type":"file","src":"f.woff"}]}
+     }
+    },
+    {
+     "name": "otf",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "body": {"mode":"formdata","formdata":[{"key":"f","type":"file","src":"f.otf"}]}
+     }
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.ico\"\r\nContent-Type: image/vnd.microsoft.icon\r\n\r\nx\r\n--__BOUNDARY__--\r\n"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.psd\"\r\nContent-Type: image/vnd.adobe.photoshop\r\n\r\nx\r\n--__BOUNDARY__--\r\n"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.wav\"\r\nContent-Type: audio/wave\r\n\r\nx\r\n--__BOUNDARY__--\r\n"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.m4a\"\r\nContent-Type: audio/mp4\r\n\r\nx\r\n--__BOUNDARY__--\r\n"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.aac\"\r\nContent-Type: audio/x-aac\r\n\r\nx\r\n--__BOUNDARY__--\r\n"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.flac\"\r\nContent-Type: audio/x-flac\r\n\r\nx\r\n--__BOUNDARY__--\r\n"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.woff\"\r\nContent-Type: font/woff\r\n\r\nx\r\n--__BOUNDARY__--\r\n"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.otf\"\r\nContent-Type: font/otf\r\n\r\nx\r\n--__BOUNDARY__--\r\n"
+    }
+   ],
+   "items": ["0 ico","0 psd","0 wav","0 m4a","0 aac","0 flac","0 woff","0 otf"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "Content-Type theo đuôi file: file nén, chứng chỉ",
+  "files": {"f.rar":"x","f.tgz":"x","f.cer":"x"},
+  "collection": {
+   "item": [
+    {
+     "name": "rar",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "body": {"mode":"formdata","formdata":[{"key":"f","type":"file","src":"f.rar"}]}
+     }
+    },
+    {
+     "name": "tgz",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "body": {"mode":"formdata","formdata":[{"key":"f","type":"file","src":"f.tgz"}]}
+     }
+    },
+    {
+     "name": "cer",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "body": {"mode":"formdata","formdata":[{"key":"f","type":"file","src":"f.cer"}]}
+     }
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.rar\"\r\nContent-Type: application/vnd.rar\r\n\r\nx\r\n--__BOUNDARY__--\r\n"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.tgz\"\r\nContent-Type: application/octet-stream\r\n\r\nx\r\n--__BOUNDARY__--\r\n"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.cer\"\r\nContent-Type: application/pkix-cert\r\n\r\nx\r\n--__BOUNDARY__--\r\n"
+    }
+   ],
+   "items": ["0 rar","0 tgz","0 cer"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
+  "name": "Content-Type theo đuôi file: các đuôi ít gặp",
+  "files": {
+   "f.aif": "x",
+   "f.aifc": "x",
+   "f.aiff": "x",
+   "f.amr": "x",
+   "f.asc": "x",
+   "f.asm": "x",
+   "f.c": "x",
+   "f.cab": "x",
+   "f.cc": "x",
+   "f.cfg": "x",
+   "f.cjs": "x",
+   "f.class": "x",
+   "f.cpp": "x",
+   "f.cs": "x",
+   "f.cxx": "x",
+   "f.deb": "x",
+   "f.dmg": "x",
+   "f.dtd": "x",
+   "f.dwg": "x",
+   "f.dxf": "x",
+   "f.emf": "x",
+   "f.es": "x",
+   "f.exe": "x",
+   "f.h": "x",
+   "f.hpp": "x",
+   "f.ipa": "x",
+   "f.iso": "x",
+   "f.java": "x",
+   "f.jfif": "x",
+   "f.jsx": "x",
+   "f.jxl": "x",
+   "f.key": "x",
+   "f.m3u8": "x",
+   "f.map": "x",
+   "f.mdx": "x",
+   "f.mid": "x",
+   "f.midi": "x",
+   "f.msi": "x",
+   "f.obj": "x",
+   "f.owl": "x",
+   "f.parquet": "x",
+   "f.pcx": "x",
+   "f.pfb": "x",
+   "f.py": "x",
+   "f.roff": "x",
+   "f.rpm": "x",
+   "f.rs": "x",
+   "f.s": "x",
+   "f.step": "x",
+   "f.stl": "x",
+   "f.stp": "x",
+   "f.ts": "x",
+   "f.usdz": "x",
+   "f.vb": "x",
+   "f.vcs": "x",
+   "f.wmf": "x",
+   "f.wrl": "x",
+   "f.xlam": "x",
+   "f.xlf": "x",
+   "f.xlsb": "x",
+   "f.xlsm": "x",
+   "f.xslt": "x",
+   "f.z": "x"
+  },
+  "collection": {
+   "item": [
+    {
+     "name": "aif",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "body": {"mode":"formdata","formdata":[{"key":"f","type":"file","src":"f.aif"}]}
+     }
+    },
+    {
+     "name": "aifc",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "body": {"mode":"formdata","formdata":[{"key":"f","type":"file","src":"f.aifc"}]}
+     }
+    },
+    {
+     "name": "aiff",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "body": {"mode":"formdata","formdata":[{"key":"f","type":"file","src":"f.aiff"}]}
+     }
+    },
+    {
+     "name": "amr",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "body": {"mode":"formdata","formdata":[{"key":"f","type":"file","src":"f.amr"}]}
+     }
+    },
+    {
+     "name": "asc",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "body": {"mode":"formdata","formdata":[{"key":"f","type":"file","src":"f.asc"}]}
+     }
+    },
+    {
+     "name": "asm",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "body": {"mode":"formdata","formdata":[{"key":"f","type":"file","src":"f.asm"}]}
+     }
+    },
+    {
+     "name": "c",
+     "request": {"method":"POST","url":"__BASE__/a","body":{"mode":"formdata","formdata":[{"key":"f","type":"file","src":"f.c"}]}}
+    },
+    {
+     "name": "cab",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "body": {"mode":"formdata","formdata":[{"key":"f","type":"file","src":"f.cab"}]}
+     }
+    },
+    {
+     "name": "cc",
+     "request": {"method":"POST","url":"__BASE__/a","body":{"mode":"formdata","formdata":[{"key":"f","type":"file","src":"f.cc"}]}}
+    },
+    {
+     "name": "cfg",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "body": {"mode":"formdata","formdata":[{"key":"f","type":"file","src":"f.cfg"}]}
+     }
+    },
+    {
+     "name": "cjs",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "body": {"mode":"formdata","formdata":[{"key":"f","type":"file","src":"f.cjs"}]}
+     }
+    },
+    {
+     "name": "class",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "body": {"mode":"formdata","formdata":[{"key":"f","type":"file","src":"f.class"}]}
+     }
+    },
+    {
+     "name": "cpp",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "body": {"mode":"formdata","formdata":[{"key":"f","type":"file","src":"f.cpp"}]}
+     }
+    },
+    {
+     "name": "cs",
+     "request": {"method":"POST","url":"__BASE__/a","body":{"mode":"formdata","formdata":[{"key":"f","type":"file","src":"f.cs"}]}}
+    },
+    {
+     "name": "cxx",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "body": {"mode":"formdata","formdata":[{"key":"f","type":"file","src":"f.cxx"}]}
+     }
+    },
+    {
+     "name": "deb",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "body": {"mode":"formdata","formdata":[{"key":"f","type":"file","src":"f.deb"}]}
+     }
+    },
+    {
+     "name": "dmg",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "body": {"mode":"formdata","formdata":[{"key":"f","type":"file","src":"f.dmg"}]}
+     }
+    },
+    {
+     "name": "dtd",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "body": {"mode":"formdata","formdata":[{"key":"f","type":"file","src":"f.dtd"}]}
+     }
+    },
+    {
+     "name": "dwg",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "body": {"mode":"formdata","formdata":[{"key":"f","type":"file","src":"f.dwg"}]}
+     }
+    },
+    {
+     "name": "dxf",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "body": {"mode":"formdata","formdata":[{"key":"f","type":"file","src":"f.dxf"}]}
+     }
+    },
+    {
+     "name": "emf",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "body": {"mode":"formdata","formdata":[{"key":"f","type":"file","src":"f.emf"}]}
+     }
+    },
+    {
+     "name": "es",
+     "request": {"method":"POST","url":"__BASE__/a","body":{"mode":"formdata","formdata":[{"key":"f","type":"file","src":"f.es"}]}}
+    },
+    {
+     "name": "exe",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "body": {"mode":"formdata","formdata":[{"key":"f","type":"file","src":"f.exe"}]}
+     }
+    },
+    {
+     "name": "h",
+     "request": {"method":"POST","url":"__BASE__/a","body":{"mode":"formdata","formdata":[{"key":"f","type":"file","src":"f.h"}]}}
+    },
+    {
+     "name": "hpp",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "body": {"mode":"formdata","formdata":[{"key":"f","type":"file","src":"f.hpp"}]}
+     }
+    },
+    {
+     "name": "ipa",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "body": {"mode":"formdata","formdata":[{"key":"f","type":"file","src":"f.ipa"}]}
+     }
+    },
+    {
+     "name": "iso",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "body": {"mode":"formdata","formdata":[{"key":"f","type":"file","src":"f.iso"}]}
+     }
+    },
+    {
+     "name": "java",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "body": {"mode":"formdata","formdata":[{"key":"f","type":"file","src":"f.java"}]}
+     }
+    },
+    {
+     "name": "jfif",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "body": {"mode":"formdata","formdata":[{"key":"f","type":"file","src":"f.jfif"}]}
+     }
+    },
+    {
+     "name": "jsx",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "body": {"mode":"formdata","formdata":[{"key":"f","type":"file","src":"f.jsx"}]}
+     }
+    },
+    {
+     "name": "jxl",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "body": {"mode":"formdata","formdata":[{"key":"f","type":"file","src":"f.jxl"}]}
+     }
+    },
+    {
+     "name": "key",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "body": {"mode":"formdata","formdata":[{"key":"f","type":"file","src":"f.key"}]}
+     }
+    },
+    {
+     "name": "m3u8",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "body": {"mode":"formdata","formdata":[{"key":"f","type":"file","src":"f.m3u8"}]}
+     }
+    },
+    {
+     "name": "map",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "body": {"mode":"formdata","formdata":[{"key":"f","type":"file","src":"f.map"}]}
+     }
+    },
+    {
+     "name": "mdx",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "body": {"mode":"formdata","formdata":[{"key":"f","type":"file","src":"f.mdx"}]}
+     }
+    },
+    {
+     "name": "mid",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "body": {"mode":"formdata","formdata":[{"key":"f","type":"file","src":"f.mid"}]}
+     }
+    },
+    {
+     "name": "midi",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "body": {"mode":"formdata","formdata":[{"key":"f","type":"file","src":"f.midi"}]}
+     }
+    },
+    {
+     "name": "msi",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "body": {"mode":"formdata","formdata":[{"key":"f","type":"file","src":"f.msi"}]}
+     }
+    },
+    {
+     "name": "obj",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "body": {"mode":"formdata","formdata":[{"key":"f","type":"file","src":"f.obj"}]}
+     }
+    },
+    {
+     "name": "owl",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "body": {"mode":"formdata","formdata":[{"key":"f","type":"file","src":"f.owl"}]}
+     }
+    },
+    {
+     "name": "parquet",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "body": {"mode":"formdata","formdata":[{"key":"f","type":"file","src":"f.parquet"}]}
+     }
+    },
+    {
+     "name": "pcx",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "body": {"mode":"formdata","formdata":[{"key":"f","type":"file","src":"f.pcx"}]}
+     }
+    },
+    {
+     "name": "pfb",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "body": {"mode":"formdata","formdata":[{"key":"f","type":"file","src":"f.pfb"}]}
+     }
+    },
+    {
+     "name": "py",
+     "request": {"method":"POST","url":"__BASE__/a","body":{"mode":"formdata","formdata":[{"key":"f","type":"file","src":"f.py"}]}}
+    },
+    {
+     "name": "roff",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "body": {"mode":"formdata","formdata":[{"key":"f","type":"file","src":"f.roff"}]}
+     }
+    },
+    {
+     "name": "rpm",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "body": {"mode":"formdata","formdata":[{"key":"f","type":"file","src":"f.rpm"}]}
+     }
+    },
+    {
+     "name": "rs",
+     "request": {"method":"POST","url":"__BASE__/a","body":{"mode":"formdata","formdata":[{"key":"f","type":"file","src":"f.rs"}]}}
+    },
+    {
+     "name": "s",
+     "request": {"method":"POST","url":"__BASE__/a","body":{"mode":"formdata","formdata":[{"key":"f","type":"file","src":"f.s"}]}}
+    },
+    {
+     "name": "step",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "body": {"mode":"formdata","formdata":[{"key":"f","type":"file","src":"f.step"}]}
+     }
+    },
+    {
+     "name": "stl",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "body": {"mode":"formdata","formdata":[{"key":"f","type":"file","src":"f.stl"}]}
+     }
+    },
+    {
+     "name": "stp",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "body": {"mode":"formdata","formdata":[{"key":"f","type":"file","src":"f.stp"}]}
+     }
+    },
+    {
+     "name": "ts",
+     "request": {"method":"POST","url":"__BASE__/a","body":{"mode":"formdata","formdata":[{"key":"f","type":"file","src":"f.ts"}]}}
+    },
+    {
+     "name": "usdz",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "body": {"mode":"formdata","formdata":[{"key":"f","type":"file","src":"f.usdz"}]}
+     }
+    },
+    {
+     "name": "vb",
+     "request": {"method":"POST","url":"__BASE__/a","body":{"mode":"formdata","formdata":[{"key":"f","type":"file","src":"f.vb"}]}}
+    },
+    {
+     "name": "vcs",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "body": {"mode":"formdata","formdata":[{"key":"f","type":"file","src":"f.vcs"}]}
+     }
+    },
+    {
+     "name": "wmf",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "body": {"mode":"formdata","formdata":[{"key":"f","type":"file","src":"f.wmf"}]}
+     }
+    },
+    {
+     "name": "wrl",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "body": {"mode":"formdata","formdata":[{"key":"f","type":"file","src":"f.wrl"}]}
+     }
+    },
+    {
+     "name": "xlam",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "body": {"mode":"formdata","formdata":[{"key":"f","type":"file","src":"f.xlam"}]}
+     }
+    },
+    {
+     "name": "xlf",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "body": {"mode":"formdata","formdata":[{"key":"f","type":"file","src":"f.xlf"}]}
+     }
+    },
+    {
+     "name": "xlsb",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "body": {"mode":"formdata","formdata":[{"key":"f","type":"file","src":"f.xlsb"}]}
+     }
+    },
+    {
+     "name": "xlsm",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "body": {"mode":"formdata","formdata":[{"key":"f","type":"file","src":"f.xlsm"}]}
+     }
+    },
+    {
+     "name": "xslt",
+     "request": {
+      "method": "POST",
+      "url": "__BASE__/a",
+      "body": {"mode":"formdata","formdata":[{"key":"f","type":"file","src":"f.xslt"}]}
+     }
+    },
+    {
+     "name": "z",
+     "request": {"method":"POST","url":"__BASE__/a","body":{"mode":"formdata","formdata":[{"key":"f","type":"file","src":"f.z"}]}}
+    }
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.aif\"\r\nContent-Type: audio/x-aiff\r\n\r\nx\r\n--__BOUNDARY__--\r\n"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.aifc\"\r\nContent-Type: audio/x-aiff\r\n\r\nx\r\n--__BOUNDARY__--\r\n"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.aiff\"\r\nContent-Type: audio/x-aiff\r\n\r\nx\r\n--__BOUNDARY__--\r\n"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.amr\"\r\nContent-Type: audio/amr\r\n\r\nx\r\n--__BOUNDARY__--\r\n"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.asc\"\r\nContent-Type: application/pgp-keys\r\n\r\nx\r\n--__BOUNDARY__--\r\n"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.asm\"\r\nContent-Type: text/x-asm\r\n\r\nx\r\n--__BOUNDARY__--\r\n"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.c\"\r\nContent-Type: text/x-c\r\n\r\nx\r\n--__BOUNDARY__--\r\n"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.cab\"\r\nContent-Type: application/vnd.ms-cab-compressed\r\n\r\nx\r\n--__BOUNDARY__--\r\n"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.cc\"\r\nContent-Type: text/x-c\r\n\r\nx\r\n--__BOUNDARY__--\r\n"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.cfg\"\r\nContent-Type: application/octet-stream\r\n\r\nx\r\n--__BOUNDARY__--\r\n"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.cjs\"\r\nContent-Type: application/node\r\n\r\nx\r\n--__BOUNDARY__--\r\n"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.class\"\r\nContent-Type: application/java-vm\r\n\r\nx\r\n--__BOUNDARY__--\r\n"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.cpp\"\r\nContent-Type: text/x-c\r\n\r\nx\r\n--__BOUNDARY__--\r\n"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.cs\"\r\nContent-Type: application/octet-stream\r\n\r\nx\r\n--__BOUNDARY__--\r\n"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.cxx\"\r\nContent-Type: text/x-c\r\n\r\nx\r\n--__BOUNDARY__--\r\n"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.deb\"\r\nContent-Type: application/x-debian-package\r\n\r\nx\r\n--__BOUNDARY__--\r\n"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.dmg\"\r\nContent-Type: application/x-apple-diskimage\r\n\r\nx\r\n--__BOUNDARY__--\r\n"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.dtd\"\r\nContent-Type: application/xml-dtd\r\n\r\nx\r\n--__BOUNDARY__--\r\n"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.dwg\"\r\nContent-Type: image/vnd.dwg\r\n\r\nx\r\n--__BOUNDARY__--\r\n"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.dxf\"\r\nContent-Type: image/vnd.dxf\r\n\r\nx\r\n--__BOUNDARY__--\r\n"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.emf\"\r\nContent-Type: image/emf\r\n\r\nx\r\n--__BOUNDARY__--\r\n"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.es\"\r\nContent-Type: application/ecmascript\r\n\r\nx\r\n--__BOUNDARY__--\r\n"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.exe\"\r\nContent-Type: application/x-msdos-program\r\n\r\nx\r\n--__BOUNDARY__--\r\n"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.h\"\r\nContent-Type: text/x-c\r\n\r\nx\r\n--__BOUNDARY__--\r\n"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.hpp\"\r\nContent-Type: application/octet-stream\r\n\r\nx\r\n--__BOUNDARY__--\r\n"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.ipa\"\r\nContent-Type: application/octet-stream\r\n\r\nx\r\n--__BOUNDARY__--\r\n"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.iso\"\r\nContent-Type: application/x-iso9660-image\r\n\r\nx\r\n--__BOUNDARY__--\r\n"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.java\"\r\nContent-Type: text/x-java-source\r\n\r\nx\r\n--__BOUNDARY__--\r\n"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.jfif\"\r\nContent-Type: application/octet-stream\r\n\r\nx\r\n--__BOUNDARY__--\r\n"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.jsx\"\r\nContent-Type: text/jsx\r\n\r\nx\r\n--__BOUNDARY__--\r\n"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.jxl\"\r\nContent-Type: application/octet-stream\r\n\r\nx\r\n--__BOUNDARY__--\r\n"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.key\"\r\nContent-Type: application/vnd.apple.keynote\r\n\r\nx\r\n--__BOUNDARY__--\r\n"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.m3u8\"\r\nContent-Type: application/vnd.apple.mpegurl\r\n\r\nx\r\n--__BOUNDARY__--\r\n"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.map\"\r\nContent-Type: application/json\r\n\r\nx\r\n--__BOUNDARY__--\r\n"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.mdx\"\r\nContent-Type: text/mdx\r\n\r\nx\r\n--__BOUNDARY__--\r\n"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.mid\"\r\nContent-Type: audio/midi\r\n\r\nx\r\n--__BOUNDARY__--\r\n"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.midi\"\r\nContent-Type: audio/midi\r\n\r\nx\r\n--__BOUNDARY__--\r\n"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.msi\"\r\nContent-Type: application/x-msdownload\r\n\r\nx\r\n--__BOUNDARY__--\r\n"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.obj\"\r\nContent-Type: model/obj\r\n\r\nx\r\n--__BOUNDARY__--\r\n"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.owl\"\r\nContent-Type: application/rdf+xml\r\n\r\nx\r\n--__BOUNDARY__--\r\n"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.parquet\"\r\nContent-Type: application/octet-stream\r\n\r\nx\r\n--__BOUNDARY__--\r\n"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.pcx\"\r\nContent-Type: image/vnd.zbrush.pcx\r\n\r\nx\r\n--__BOUNDARY__--\r\n"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.pfb\"\r\nContent-Type: application/x-font-type1\r\n\r\nx\r\n--__BOUNDARY__--\r\n"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.py\"\r\nContent-Type: application/octet-stream\r\n\r\nx\r\n--__BOUNDARY__--\r\n"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.roff\"\r\nContent-Type: text/troff\r\n\r\nx\r\n--__BOUNDARY__--\r\n"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.rpm\"\r\nContent-Type: application/x-redhat-package-manager\r\n\r\nx\r\n--__BOUNDARY__--\r\n"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.rs\"\r\nContent-Type: application/rls-services+xml\r\n\r\nx\r\n--__BOUNDARY__--\r\n"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.s\"\r\nContent-Type: text/x-asm\r\n\r\nx\r\n--__BOUNDARY__--\r\n"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.step\"\r\nContent-Type: application/octet-stream\r\n\r\nx\r\n--__BOUNDARY__--\r\n"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.stl\"\r\nContent-Type: model/stl\r\n\r\nx\r\n--__BOUNDARY__--\r\n"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.stp\"\r\nContent-Type: application/octet-stream\r\n\r\nx\r\n--__BOUNDARY__--\r\n"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.ts\"\r\nContent-Type: video/mp2t\r\n\r\nx\r\n--__BOUNDARY__--\r\n"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.usdz\"\r\nContent-Type: model/vnd.usdz+zip\r\n\r\nx\r\n--__BOUNDARY__--\r\n"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.vb\"\r\nContent-Type: application/octet-stream\r\n\r\nx\r\n--__BOUNDARY__--\r\n"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.vcs\"\r\nContent-Type: text/x-vcalendar\r\n\r\nx\r\n--__BOUNDARY__--\r\n"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.wmf\"\r\nContent-Type: image/wmf\r\n\r\nx\r\n--__BOUNDARY__--\r\n"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.wrl\"\r\nContent-Type: model/vrml\r\n\r\nx\r\n--__BOUNDARY__--\r\n"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.xlam\"\r\nContent-Type: application/vnd.ms-excel.addin.macroenabled.12\r\n\r\nx\r\n--__BOUNDARY__--\r\n"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.xlf\"\r\nContent-Type: application/xliff+xml\r\n\r\nx\r\n--__BOUNDARY__--\r\n"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.xlsb\"\r\nContent-Type: application/vnd.ms-excel.sheet.binary.macroenabled.12\r\n\r\nx\r\n--__BOUNDARY__--\r\n"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.xlsm\"\r\nContent-Type: application/vnd.ms-excel.sheet.macroenabled.12\r\n\r\nx\r\n--__BOUNDARY__--\r\n"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.xslt\"\r\nContent-Type: application/xslt+xml\r\n\r\nx\r\n--__BOUNDARY__--\r\n"
+    },
+    {
+     "line": "POST /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"],
+      ["Content-Type","multipart/form-data; boundary=__BOUNDARY__"]
+     ],
+     "body": "--__BOUNDARY__\r\nContent-Disposition: form-data; name=\"f\"; filename=\"f.z\"\r\nContent-Type: application/octet-stream\r\n\r\nx\r\n--__BOUNDARY__--\r\n"
+    }
+   ],
+   "items": [
+    "0 aif",
+    "0 aifc",
+    "0 aiff",
+    "0 amr",
+    "0 asc",
+    "0 asm",
+    "0 c",
+    "0 cab",
+    "0 cc",
+    "0 cfg",
+    "0 cjs",
+    "0 class",
+    "0 cpp",
+    "0 cs",
+    "0 cxx",
+    "0 deb",
+    "0 dmg",
+    "0 dtd",
+    "0 dwg",
+    "0 dxf",
+    "0 emf",
+    "0 es",
+    "0 exe",
+    "0 h",
+    "0 hpp",
+    "0 ipa",
+    "0 iso",
+    "0 java",
+    "0 jfif",
+    "0 jsx",
+    "0 jxl",
+    "0 key",
+    "0 m3u8",
+    "0 map",
+    "0 mdx",
+    "0 mid",
+    "0 midi",
+    "0 msi",
+    "0 obj",
+    "0 owl",
+    "0 parquet",
+    "0 pcx",
+    "0 pfb",
+    "0 py",
+    "0 roff",
+    "0 rpm",
+    "0 rs",
+    "0 s",
+    "0 step",
+    "0 stl",
+    "0 stp",
+    "0 ts",
+    "0 usdz",
+    "0 vb",
+    "0 vcs",
+    "0 wmf",
+    "0 wrl",
+    "0 xlam",
+    "0 xlf",
+    "0 xlsb",
+    "0 xlsm",
+    "0 xslt",
+    "0 z"
+   ],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ }
+]

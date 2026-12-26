@@ -9,7 +9,10 @@ use std::{
 };
 
 use common::*;
-use flate2::{Compression, write::GzEncoder};
+use flate2::{
+    Compression,
+    write::{GzEncoder, ZlibEncoder},
+};
 use s1post_http::{HttpError, Observer, Progress, SendOptions};
 use tokio::sync::Notify;
 
@@ -54,13 +57,18 @@ async fn layers_are_undone_and_both_sizes_are_known() {
 
 #[tokio::test]
 async fn lying_about_compression_shows_the_raw_bytes() {
-    let mut cut = gzip(b"hello hello hello");
-    cut.truncate(cut.len() - 9);
+    // Chưa bung ra được chữ nào.
+    let cut = gzip(b"hello hello hello")[..10].to_vec();
     let rar = b"Rar! not a known encoding".to_vec();
     for (encoding, body) in [
         ("gzip", b"{\"plain\":1}".to_vec()),
         ("gzip", cut),
         ("br", b"plain".to_vec()),
+        // Đọc như deflate thô thì bung ra rác cho tới hết mà không gặp lỗi nào.
+        (
+            "deflate",
+            "{\"lời\":\"xin chào\",\"list\":[\"lặp lại\"]}".into(),
+        ),
         ("rar", rar),
     ] {
         let server = always(encoded(encoding, &body)).await;
@@ -73,6 +81,43 @@ async fn lying_about_compression_shows_the_raw_bytes() {
         send(&client, get(&server.url("/"))).await;
         assert_eq!(server.accepted(), 1);
     }
+}
+
+#[tokio::test]
+async fn missing_tail_keeps_what_was_unpacked() {
+    let text = "xin chào ".repeat(1000);
+    let whole = gzip(text.as_bytes());
+    let mut zlib = ZlibEncoder::new(vec![], Compression::best());
+    zlib.write_all(text.as_bytes()).unwrap();
+    let zlib = zlib.finish().unwrap();
+    for (encoding, body) in [
+        ("gzip", &whole[..whole.len() - 4]),
+        ("gzip", &whole[..whole.len() - 8]),
+        ("deflate", &zlib[..zlib.len() - 4]),
+    ] {
+        let server = always(encoded(encoding, body)).await;
+        let exchange = send(&client(), get(&server.url("/"))).await;
+        let response = exchange.response();
+        assert!(response.body == text, "{encoding}");
+        assert_eq!(response.decode_error, None);
+        let warnings = &exchange.last().warnings;
+        assert!(warnings[0].contains(encoding), "{warnings:?}");
+    }
+}
+
+#[tokio::test]
+async fn too_many_layers_are_left_alone() {
+    let list = |count| vec!["gzip"; count].join(", ");
+    let server = always(encoded(&list(20_000), b"hello")).await;
+    let exchange = send(&client(), get(&server.url("/"))).await;
+    assert_eq!(exchange.response().body, "hello");
+    let reason = exchange.response().decode_error.clone().unwrap();
+    assert!(reason.contains("8 lớp"), "{reason}");
+
+    let packed = (0..8).fold(b"hello".to_vec(), |data, _| gzip(&data));
+    let server = always(encoded(&list(8), &packed)).await;
+    let exchange = send(&client(), get(&server.url("/"))).await;
+    assert_eq!(exchange.response().body, "hello");
 }
 
 #[tokio::test]
