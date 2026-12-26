@@ -53,7 +53,7 @@ export function SidePicker({ tab, label, title, choice, choices, sends, onChange
     {
       label: t('Các lần gửi'),
       options: sent
-        .filter(({ id }) => !hasReport || id !== report?.history)
+        .filter((one) => !hasReport || one.id !== report?.history || chosen.includes(one))
         .map((one) => option({ type: 'sent', sent: one }, sentTitle(one, now, tab.id === ANY))),
     },
   ].filter((group) => group.options.length > 0);
