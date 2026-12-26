@@ -45,7 +45,7 @@ export function MessageList(props: Props) {
 function Messages({ log, labels, hidden, tags = plainTags, more = [] }: Props) {
   const [chosen, setChosen] = useState<Chosen>({ text: '', side: null, label: null });
   const [cursor, setCursor] = useState<Cursor | null>(null);
-  const [second, setSecond] = useState<MessageRow | null>(null);
+  const [second, setSecond] = useState<Pick<Cursor, 'position' | 'row'> | null>(null);
   const box = useRef<HTMLDivElement>(null);
   const rowId = useId();
   const { text, side, label } = chosen;
@@ -73,8 +73,14 @@ function Messages({ log, labels, hidden, tags = plainTags, more = [] }: Props) {
   }
 
   const loaded = cursor && messages.at(cursor.position);
-  if (cursor && loaded && loaded !== cursor.row) setCursor({ ...cursor, row: loaded });
+  if (cursor && loaded && loaded !== cursor.row) {
+    // Xóa rồi đưa lại thì vị trí cũ thành chỗ của tin khác, mà tổng số tin không hề giảm.
+    const isSame = !cursor.row || cursor.row.seq === loaded.seq;
+    setCursor(isSame ? { ...cursor, row: loaded } : null);
+    if (!isSame) setSecond(null);
+  }
   const current = loaded ?? cursor?.row ?? null;
+  const compared = second && (messages.at(second.position) ?? second.row);
   const isGone = !!cursor && !!data && cursor.position < data.base;
 
   const rows = useVirtualizer({
@@ -96,11 +102,16 @@ function Messages({ log, labels, hidden, tags = plainTags, more = [] }: Props) {
     messages.onScroll();
   };
 
-  const moveTo = (position: number) => {
+  const moveTo = (position: number, isComparing = false) => {
     if (!data || !count) return;
     const next = Math.max(data.base, Math.min(total - 1, position));
-    setCursor({ position: next, row: messages.at(next) ?? null, isOpen: !!cursor?.isOpen });
-    setSecond(null);
+    const row = messages.at(next) ?? null;
+    if (cursor && isComparing) {
+      setSecond(next === cursor.position ? null : { position: next, row });
+    } else {
+      setCursor({ position: next, row, isOpen: !!cursor?.isOpen });
+      setSecond(null);
+    }
     reveal(next);
   };
 
@@ -120,13 +131,14 @@ function Messages({ log, labels, hidden, tags = plainTags, more = [] }: Props) {
     const end = { Home: total - 1, End: data?.base ?? 0 }[event.key];
     if (step === undefined && end === undefined) return;
     event.preventDefault();
+    const from = (event.shiftKey && second) || cursor;
     // Chưa chỉ vào đâu thì mũi tên đầu tiên chọn tin mới nhất.
-    moveTo(end ?? (cursor ? cursor.position + (step ?? 0) : total - 1));
+    moveTo(end ?? (from ? from.position + (step ?? 0) : total - 1), event.shiftKey);
   };
 
   const click = (position: number, row: MessageRow, isShift: boolean) => {
     if (isShift && current) {
-      setSecond(row);
+      setSecond({ position, row });
       return;
     }
     const isSame = cursor?.position === position && cursor.isOpen;
@@ -167,11 +179,11 @@ function Messages({ log, labels, hidden, tags = plainTags, more = [] }: Props) {
               })}
             </div>
           )}
-          {second && current && (
+          {compared && current && (
             <div className={styles.note} role="status">
               <span>
                 {t('Hai tin cách nhau {time} giây', {
-                  time: seconds(Math.abs(second.at - current.at)),
+                  time: seconds(Math.abs(compared.at - current.at)),
                 })}
               </span>
               <IconButton
@@ -207,8 +219,7 @@ function Messages({ log, labels, hidden, tags = plainTags, more = [] }: Props) {
                 {rows.getVirtualItems().map(({ index, start }) => {
                   const position = total - 1 - index;
                   const row = messages.at(position);
-                  const isChosen =
-                    cursor?.position === position || (!!row && second?.seq === row.seq);
+                  const isChosen = cursor?.position === position || second?.position === position;
                   return (
                     // biome-ignore lint/a11y/useKeyWithClickEvents: phím do cả danh sách nhận
                     <div

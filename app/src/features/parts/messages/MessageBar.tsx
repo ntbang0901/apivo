@@ -106,7 +106,7 @@ export function MessageBar({ log, labels, filter, chosen, onChoose, found, more 
       </span>
       <div className={styles.actions}>
         <IconButton
-          label={t('Xóa các tin')}
+          label={t('Xóa mọi tin')}
           icon={Trash2}
           size="sm"
           disabled={!found && !isFiltered}

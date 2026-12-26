@@ -172,6 +172,45 @@ it('giữ Shift bấm tin thứ hai thì ghi hai tin cách nhau bao lâu', async
   expect(screen.queryByText(/Hai tin cách nhau/)).toBeNull();
 });
 
+it('giữ Shift và mũi tên thì so giờ được bằng phím', async () => {
+  store(4);
+  render(<MessageList log="phiên" />);
+  await waitFor(() => expect(options()).toHaveLength(4));
+  list().focus();
+  await userEvent.keyboard('{ArrowDown}{Shift>}{ArrowDown}{ArrowDown}{/Shift}');
+  expect(screen.getByText('Hai tin cách nhau 2,408 giây')).toBeVisible();
+  const chosen = options().filter((one) => one.getAttribute('aria-selected') === 'true');
+  expect(chosen).toHaveLength(2);
+  // Về lại tin đầu thì không còn gì để so.
+  await userEvent.keyboard('{Shift>}{ArrowUp}{ArrowUp}{/Shift}');
+  expect(screen.queryByText(/Hai tin cách nhau/)).toBeNull();
+});
+
+it('xóa rồi có tin mới ngay thì khung chi tiết không đổi sang tin khác', async () => {
+  const { kept, changed } = store(3);
+  render(<MessageList log="phiên" />);
+  await waitFor(() => expect(options()).toHaveLength(3));
+  await userEvent.click(option('tin số 2'));
+  await waitFor(() => expect(detail()?.textContent).toContain('toàn bộ tin 2'));
+  kept.rows = [4, 5, 6, 7].map((seq) => message(seq));
+  changed();
+  await waitFor(() => expect(texts()[0]).toContain('tin số 7'));
+  expect(detail()).toBeNull();
+});
+
+it('đọc một chỗ mà hàng triệu tin về tiếp thì danh sách vẫn vẽ được', async () => {
+  const { kept, changed } = store(60);
+  render(<MessageList log="phiên" />);
+  await waitFor(() => expect(texts()[0]).toContain('tin số 60'));
+  scrollable()(28 * 40);
+  await waitFor(() => expect(option('tin số 20')).toBeDefined());
+  kept.dropped = 3_000_000;
+  changed();
+  await screen.findByText(/Đã bỏ 3.000.000 tin/);
+  const space = list().firstElementChild as HTMLElement;
+  expect(Number.parseInt(space.style.height, 10)).toBeLessThan(30_000_000);
+});
+
 it('đang ở trên cùng thì tin mới tự hiện, đã cuộn xuống thì đứng yên và báo số tin mới', async () => {
   const { kept, changed } = store(200);
   render(<MessageList log="phiên" />);
@@ -253,7 +292,7 @@ it('xóa thì hoàn tác được, lưu thì ghi đúng các tin đang lọc', a
   );
   expect(pick.mock.lastCall?.[0].name).toBe('tin-nhan.jsonl');
 
-  await userEvent.click(screen.getByRole('button', { name: 'Xóa các tin' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Xóa mọi tin' }));
   kept.rows = [];
   changed();
   await waitFor(() => expect(options()).toHaveLength(0));

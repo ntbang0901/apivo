@@ -50,7 +50,7 @@ export const english: Dictionary = {
   'Mọi nhãn': 'All labels',
   '{count} tin khớp': '{count} matching',
   '{count} tin': '{count} {count:message|messages}',
-  'Xóa các tin': 'Clear messages',
+  'Xóa mọi tin': 'Clear all messages',
   'Việc khác với danh sách tin': 'More actions for the message list',
   'Đã bỏ {count} tin cũ nhất để nhường chỗ': 'Dropped the {count} oldest messages to make room',
   'Hai tin cách nhau {time} giây': '{time} s between the two messages',

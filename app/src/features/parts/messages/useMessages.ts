@@ -7,6 +7,8 @@ export const ROW = 28;
 /** Số dòng đọc dư mỗi phía, để cuộn một đoạn ngắn không phải chờ. */
 const MARGIN = 100;
 const MOST = 1000;
+/** Trình duyệt không vẽ nổi khung cao quá chừng 33 triệu điểm ảnh, tức khoảng 1,2 triệu dòng. */
+const TALLEST = 1_000_000;
 
 export type Page = MessagePage & {
   /** Vị trí của `rows[0]`. */
@@ -113,15 +115,16 @@ export function useMessages(
   }, []);
 
   const total = data?.total ?? 0;
-  const shrunk = useRef(total);
+  /** Số tin của danh sách đang nằm trên màn hình; `latest` có thể đã đi trước một nhịp. */
+  const drawn = useRef(total);
   // biome-ignore lint/correctness/useExhaustiveDependencies: chỉ chạy khi số tin đổi
   useLayoutEffect(() => {
     // Ít đi nghĩa là vừa xóa, vị trí cũ không còn ứng với tin nào.
-    if (total < shrunk.current) toTop();
+    if (total < drawn.current) toTop();
     else if (anchor && box.current) {
       box.current.scrollTop = (total - 1 - anchor.position) * ROW + offset.current;
     }
-    shrunk.current = total;
+    drawn.current = total;
   }, [total]);
 
   const onScroll = () => {
@@ -133,8 +136,8 @@ export function useMessages(
       setAnchor(null);
     } else {
       offset.current = scrolled % ROW;
-      const position = page.total - 1 - Math.floor(scrolled / ROW);
-      const seen = latest.current.anchor?.seen ?? page.total;
+      const position = drawn.current - 1 - Math.floor(scrolled / ROW);
+      const seen = latest.current.anchor?.seen ?? drawn.current;
       latest.current.anchor = { position, seen };
       setAnchor(latest.current.anchor);
     }
@@ -143,7 +146,10 @@ export function useMessages(
 
   // Những dòng đang đọc vẫn có chỗ kể cả khi tin ở đó đã bị bỏ.
   const floor = data
-    ? Math.min(data.base, Math.max(0, (anchor?.position ?? total) - visible()))
+    ? Math.max(
+        total - TALLEST,
+        Math.min(data.base, Math.max(0, (anchor?.position ?? total) - visible())),
+      )
     : 0;
   return {
     data,
