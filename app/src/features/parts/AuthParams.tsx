@@ -1,6 +1,7 @@
 import { ChevronRight, Eye, EyeOff, ShieldAlert, Vault } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 import { CodeEditor } from '@/editor/CodeEditor';
+import { maskText } from '@/editor/maskText';
 import { useRevealWithin } from '@/editor/place';
 import { VariableField } from '@/editor/VariableField';
 import type { AuthDoc, JsonValue, VisibleVariable } from '@/engine/api';
@@ -113,12 +114,20 @@ function Param({ param, auth, variables, place, onChange }: ParamProps) {
   const isCode = kind === 'code' || kind === 'secretCode';
   const isSecret = kind === 'secret' || kind === 'secretCode';
   const suggestedName = `${authName(auth)} ${label}`;
-  const pick = isSecret && (
-    <VaultPick
-      value={text}
-      onPick={(place) => onChange(key, place)}
-      suggestedName={suggestedName}
-    />
+  const controls = isSecret && (
+    <>
+      <IconButton
+        label={seen ? t('Che giá trị') : t('Hiện giá trị')}
+        icon={seen ? EyeOff : Eye}
+        size="sm"
+        onClick={() => setSeen(!seen)}
+      />
+      <VaultPick
+        value={text}
+        onPick={(place) => onChange(key, place)}
+        suggestedName={suggestedName}
+      />
+    </>
   );
   return (
     <AuthRow label={label}>
@@ -143,10 +152,11 @@ function Param({ param, auth, variables, place, onChange }: ParamProps) {
             language={kind === 'code' ? 'json' : 'text'}
             place={`/auth/${key}`}
             variables={variables}
+            extensions={isSecret && !seen ? maskText : undefined}
             fit
             className={styles.code}
           />
-          {pick}
+          {controls}
         </div>
       )}
       {(kind === 'text' || kind === 'secret') && (
@@ -160,15 +170,7 @@ function Param({ param, auth, variables, place, onChange }: ParamProps) {
             place={`/auth/${key}`}
             masked={isSecret && !seen}
           />
-          {isSecret && (
-            <IconButton
-              label={seen ? t('Che giá trị') : t('Hiện giá trị')}
-              icon={seen ? EyeOff : Eye}
-              size="sm"
-              onClick={() => setSeen(!seen)}
-            />
-          )}
-          {pick}
+          {controls}
         </div>
       )}
       {isSecret && <VaultValue value={text} />}

@@ -127,6 +127,38 @@ test('mật khẩu gõ thẳng ở khung xác thực bị che, bấm mắt mới
   expect(await masked()).toBe('');
 });
 
+test('khóa riêng gõ thẳng trong khung nhiều dòng cũng bị che tới khi bấm hiện', async ({
+  openApp,
+  workspace,
+}) => {
+  const shop = await workspace.add({ kind: 'collection', ...blankCollection('API') });
+  const auth = { type: 'jwt', algorithm: 'RS256', privateKey: 'dong-mot\n{{duoi}} dong-hai' };
+  await workspace.add({ kind: 'request', ...blankRequest(), name: 'Ký', auth }, { parent: shop });
+  const page = await openApp();
+  await page.getByRole('treeitem', { name: /API/ }).click();
+  await page.getByRole('treeitem', { name: /Ký/ }).dblclick();
+  await page.getByRole('tab', { name: 'Xác thực' }).click();
+  const field = page.getByRole('textbox', { name: 'Khóa riêng' });
+  /** Những chữ đang đọc được trên màn hình. */
+  const readable = () =>
+    field.evaluate((content) => {
+      const words = document.createTreeWalker(content, NodeFilter.SHOW_TEXT);
+      let seen = '';
+      for (let node = words.nextNode(); node; node = words.nextNode()) {
+        const parent = node.parentElement as HTMLElement;
+        const hidden = getComputedStyle(parent).getPropertyValue('-webkit-text-security');
+        if (hidden !== 'disc') seen += node.textContent;
+      }
+      return seen;
+    });
+  await expect.poll(readable).toBe('{{duoi}}');
+  await field.press('Meta+ArrowDown');
+  await page.keyboard.type(' them');
+  await expect.poll(readable).toBe('{{duoi}}');
+  await page.getByRole('button', { name: 'Hiện giá trị' }).click();
+  await expect.poll(readable).toBe('dong-mot{{duoi}} dong-hai them');
+});
+
 test('trang cài đặt không cuộn ngang dù đường dẫn dài và khung hẹp', async ({ openApp }) => {
   const page = await openApp();
   await page.setViewportSize({ width: 960, height: 640 });
