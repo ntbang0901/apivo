@@ -466,6 +466,24 @@ test('soạn, lưu tin, đổi tên, gửi và nối đều làm được bằng
   await expect(saved).toHaveCount(0);
   await page.getByRole('button', { name: 'Hoàn tác' }).click();
   await expect(saved).toHaveCount(1);
+
+  await composer(page).focus();
+  await page.keyboard.type(' nữa');
+  await shown(page, 'Lưu thành tin mới').click();
+  await expect(name).toBeVisible();
+  await page.keyboard.type('Đứng đầu');
+  await page.keyboard.press('Enter');
+  const rows = page.getByRole('region', { name: 'Tin đã lưu' }).getByRole('listitem');
+  await expect(rows).toContainText([/^Chào hỏi/, /^Đứng đầu/]);
+  const from = await rows.last().locator('span[aria-hidden]').first().boundingBox();
+  const to = await rows.first().boundingBox();
+  if (!from || !to) throw new Error('không thấy dòng tin đã lưu');
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(from.x + from.width / 2, to.y + 2, { steps: 5 });
+  await page.mouse.up();
+  await expect(rows).toContainText([/^Đứng đầu/, /^Chào hỏi/]);
+
   await page.keyboard.press('Meta+.');
   await expect(status(page)).toContainText('Đã ngắt');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(880);
