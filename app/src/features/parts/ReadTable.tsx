@@ -5,8 +5,12 @@ import { useColumns } from '@/editor/columns';
 import { t } from '@/i18n';
 import { IconButton } from '@/ui/Button';
 import { copyText } from '@/ui/copy';
+import { LongText } from '@/ui/LongText';
 import { Checkbox } from '@/ui/Toggle';
 import styles from './ReadTable.module.css';
+
+/** Cookie hay token dài cả nghìn ký tự không được đẩy các dòng khác ra khỏi màn hình. */
+const LONG = 400;
 
 interface TableProps {
   title?: string | undefined;
@@ -65,7 +69,11 @@ export function ReadRow({
         <span className={clsx(styles.name, 'selectable')}>{name}</span>
         <span className={styles.value}>
           <span className={clsx(styles.text, 'selectable')}>
-            {secret && !shown ? <span className={styles.masked}>••••••••</span> : value}
+            {secret && !shown ? (
+              <span className={styles.masked}>••••••••</span>
+            ) : (
+              <LongText text={value} limit={LONG} />
+            )}
           </span>
           {secret && (
             <IconButton
