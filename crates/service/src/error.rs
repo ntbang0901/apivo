@@ -66,6 +66,16 @@ impl ApiError {
     }
 }
 
+impl From<s1post_shared::Error> for ApiError {
+    fn from(error: s1post_shared::Error) -> Self {
+        match error {
+            s1post_shared::Error::Store(error) => error.into(),
+            s1post_shared::Error::Db(error) => error.into(),
+            s1post_shared::Error::Json(error) => error.into(),
+        }
+    }
+}
+
 impl From<StoreError> for ApiError {
     fn from(error: StoreError) -> Self {
         let message = error.to_string();

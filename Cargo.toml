@@ -29,6 +29,7 @@ s1post-report = { path = "crates/report" }
 s1post-runner = { path = "crates/runner" }
 s1post-script = { path = "crates/script" }
 s1post-service = { path = "crates/service" }
+s1post-shared = { path = "crates/shared" }
 s1post-socket = { path = "crates/socket" }
 s1post-spec = { path = "crates/spec" }
 s1post-store = { path = "crates/store" }

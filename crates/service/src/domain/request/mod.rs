@@ -18,6 +18,7 @@ use s1post_core::Scopes;
 use s1post_local::now;
 use s1post_model::{Collection, Event, Node, Settings};
 use s1post_runner::{ItemOutcome, Limits, RunOptions, RunOutcome, Selection, Vault};
+use s1post_shared::values::Values;
 use s1post_socket::Handshake;
 use s1post_store::{Doc, RequestDoc, new_id, settings_to_model};
 use serde::{Deserialize, Deserializer, de::Error};
@@ -189,21 +190,11 @@ impl Plan {
 
 /// Giữ những gì script đã đổi trong biến. `before` là biến lúc đầu, còn đủ ID của từng nơi.
 pub(crate) fn keep_variables(ctx: &Ctx, before: &Scopes, after: &Scopes) -> Result<(), ApiError> {
-    let mut changed = vec![];
-    if let Some(id) = &before.environment.id
-        && ctx.absorb(id, &before.environment, &after.environment)?
-    {
-        changed.push(id.clone());
-    }
-    let globals = s1post_store::GLOBALS;
-    if ctx.absorb(globals, &before.globals, &after.globals)? {
-        changed.push(globals.to_owned());
-    }
-    if let Some(id) = &before.collection.id
-        && ctx.absorb(id, &before.collection, &after.collection)?
-    {
-        changed.push(id.clone());
-    }
+    let values = Values {
+        db: ctx.db(),
+        workspace: &ctx.space()?.id,
+    };
+    let changed = values.keep(before, after)?;
     if !changed.is_empty() {
         ctx.emit(AppEvent::ValuesChanged { scopes: changed });
     }

@@ -4249,6 +4249,7 @@ dependencies = [
  "s1post-report",
  "s1post-runner",
  "s1post-script",
+ "s1post-shared",
  "s1post-socket",
  "s1post-spec",
  "s1post-store",
@@ -4261,6 +4262,19 @@ dependencies = [
  "ts-rs",
  "url",
  "zip",
+]
+
+[[package]]
+name = "s1post-shared"
+version = "0.1.0"
+dependencies = [
+ "s1post-core",
+ "s1post-local",
+ "s1post-store",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.24",
 ]
 
 [[package]]

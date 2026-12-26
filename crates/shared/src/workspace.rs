@@ -1,0 +1,47 @@
+//! Workspace được nhận ra thế nào trên máy này.
+
+use std::{
+    fs,
+    path::{Path, PathBuf},
+};
+
+use s1post_local::{Db, DbError, WorkspaceRow};
+use s1post_store::{Workspace, id_from};
+
+pub fn real(path: &Path) -> PathBuf {
+    fs::canonicalize(path).unwrap_or_else(|_| path.to_owned())
+}
+
+/// ID mà nháp, lịch sử, giá trị riêng và bí mật của workspace này được cất theo.
+///
+/// Thường là ID trong file. Bản chép tay hay một worktree khác của cùng repo mang cùng ID đó, nhưng
+/// phải có nháp, lịch sử và giá trị bí mật riêng.
+pub fn local_id(db: &Db, files: &Workspace) -> Result<String, DbError> {
+    let manifest = &files.manifest().id;
+    let root = real(files.root());
+    let from_path = || id_from(&format!("{manifest}{}", root.display()));
+    let rows = db.workspaces()?;
+    let is_same = |row: &&WorkspaceRow| {
+        (manifest.is_empty() || row.manifest == *manifest) && real(Path::new(&row.path)) == root
+    };
+    if let Some(row) = rows.iter().find(is_same) {
+        return Ok(row.id.clone());
+    }
+    if manifest.is_empty() {
+        return Ok(from_path());
+    }
+    let mut twins = rows.iter().filter(|row| row.manifest == *manifest);
+    if let Some(moved) = twins.find(|row| is_gone(Path::new(&row.path), manifest)) {
+        return Ok(moved.id.clone());
+    }
+    let taken = rows.iter().any(|row| row.id == *manifest);
+    Ok(if taken { from_path() } else { manifest.clone() })
+}
+
+/// Thư mục đó không còn là workspace mang ID này. File còn đó mà không đọc được thì chưa chắc.
+fn is_gone(root: &Path, id: &str) -> bool {
+    if !Workspace::is_workspace(root) {
+        return true;
+    }
+    Workspace::read_manifest(root).is_ok_and(|found| !found.id.is_empty() && found.id != id)
+}
