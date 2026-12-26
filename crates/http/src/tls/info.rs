@@ -19,7 +19,7 @@ pub(super) fn describe(ssl: &SslRef, verify_error: Option<String>) -> TlsInfo {
         verify_error,
         certificates: chain.into_iter().flatten().map(certificate).collect(),
         client: asked(ssl).then(|| ClientAuth {
-            certificate: ssl.certificate().map(certificate),
+            certificate: ssl.certificate().map(|own| Box::new(certificate(own))),
         }),
     }
 }

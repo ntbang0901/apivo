@@ -107,8 +107,8 @@ pub struct TlsInfo {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ClientAuth {
     /// Chứng chỉ đã gửi đi. `None` khi app không có cái nào khớp địa chỉ. Khóa riêng không bao giờ
-    /// nằm ở đây.
-    pub certificate: Option<CertInfo>,
+    /// nằm ở đây. Để trong `Box` vì `Hop` nằm trên ngăn xếp của những request lồng nhau nhiều tầng.
+    pub certificate: Option<Box<CertInfo>>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
