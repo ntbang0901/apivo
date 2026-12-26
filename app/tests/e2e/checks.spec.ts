@@ -1,6 +1,9 @@
+import { execFile } from 'node:child_process';
+import { join } from 'node:path';
 import type { Locator, Page } from '@playwright/test';
 import { blankCollection, blankFolder, blankRequest } from '../../src/state/blank';
 import { expect, test } from './app';
+import { commandLine } from './bridge';
 
 const price = (value: number) => JSON.stringify({ ten: 'Số đỏ', gia: value });
 
@@ -174,4 +177,54 @@ test('dòng có tên bị che vẫn hiện kết quả, và script lỗi thì b�
     page.getByText('Lần gửi cuối chưa chạy tới dòng này vì script sau khi nhận bị lỗi'),
   ).toBeVisible();
   await expect(page.getByRole('img', { name: 'Đạt' })).toHaveCount(0);
+});
+
+test('dòng lệnh và lần chạy collection dùng cùng bảng kiểm tra, kết quả chạy hiện được trang hiển thị', async ({
+  openApp,
+  server,
+  workspace,
+  bridge,
+}) => {
+  server.files.set('/gia', price(45000));
+  const collection = await workspace.add({ kind: 'collection', ...blankCollection('Kho') });
+  const row = { check: 'json', path: '$.gia', is: 'equals', value: '1', name: '', enabled: true };
+  await workspace.add(
+    {
+      kind: 'request',
+      ...blankRequest({ name: 'Xem giá', url: `${server.url}/gia` }),
+      checks: [row],
+      scripts: {
+        beforeRequest: '',
+        afterResponse: "pm.visualizer.set('<h1>{{ten}}</h1>', pm.response.json());",
+      },
+    },
+    { parent: collection },
+  );
+
+  // Server giả chạy cùng tiến trình với test, nên không được chờ dòng lệnh theo kiểu chặn.
+  const printed = await new Promise<{ code: unknown; stdout: string }>((done) => {
+    execFile(
+      commandLine,
+      ['run', workspace.path],
+      { env: { ...process.env, HOME: join(bridge.folder, 'nha') } },
+      (error, stdout) => done({ code: error?.code ?? 0, stdout }),
+    );
+  });
+  expect(printed.stdout).toContain('$.gia bằng 1');
+  expect(printed.stdout).toContain('nhận được 45000');
+  expect(printed.code).toBe(1);
+
+  const page = await openApp();
+  await tree(page, /Kho/).click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Chạy…' }).click();
+  await page.getByRole('button', { name: 'Chạy 1 request' }).filter({ visible: true }).click();
+  await page.getByRole('option', { name: /Xem giá/ }).click();
+  const detail = page.getByRole('region', { name: 'Chi tiết dòng đang chọn' });
+  await detail.getByRole('tab', { name: /Kiểm tra/ }).click();
+  await expect(detail).toContainText('$.gia bằng 1');
+  await expect(detail).toContainText('nhận được 45000');
+  await detail.getByRole('tab', { name: /Hiển thị/ }).click();
+  await expect(
+    detail.locator('iframe[title="Trang hiển thị"]').contentFrame().getByRole('heading'),
+  ).toHaveText('Số đỏ');
 });
