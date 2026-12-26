@@ -201,6 +201,10 @@ async fn a_value_knows_where_it_came_from() {
             json!("{\n  \"id\": 2,\n  \"giá\": 8\n}")
         )
     );
+    // Bấm vào khoảng trống sau dấu phẩy ở cuối dòng: số, rồi dấu đóng của một object.
+    assert_eq!(at(&pretty, 4, 99).await.0, json!(["items", 0, "id"]));
+    assert_eq!(at(&pretty, 6, 6).await.0, json!(["items", 0]));
+    assert_eq!(at(&pretty, 2, 99).await.0, json!(["items"]));
     let filtered = |language: &str, text: &str| {
         with(
             &view,

@@ -170,7 +170,21 @@ async fn value(ctx: Ctx, params: ReadValue) -> Result<Option<String>, ApiError> 
 }
 
 fn find(view: &View, line: usize, column: usize) -> Option<(Option<Vec<Segment>>, &str)> {
-    view.value_at(byte_at(&view.text, line, column)?)
+    let at = byte_at(&view.text, line, column)?;
+    view.value_at(end_of_value(&view.text, at).unwrap_or(at))
+}
+
+/// Bấm vào khoảng trống bên phải một dòng là chỉ giá trị kết thúc ở dòng đó, chứ không phải cả phần
+/// bao quanh. Trả về chữ cuối cùng của giá trị ấy.
+fn end_of_value(text: &str, at: usize) -> Option<usize> {
+    let rest = text[at..].split(['\n', '\r']).next()?;
+    if !rest.trim_start().trim_start_matches(',').trim().is_empty() {
+        return None;
+    }
+    let start = text[..at].rfind(['\n', '\r']).map_or(0, |end| end + 1);
+    let line = text[start..at].trim_end().trim_end_matches(',').trim_end();
+    let (last, _) = line.char_indices().next_back()?;
+    Some(start + last)
 }
 
 /// Dòng kết thúc bằng `\r\n`, `\n` hoặc `\r`, giống khung soạn thảo.
