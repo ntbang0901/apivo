@@ -51,6 +51,8 @@ pub struct SendOptions {
     pub keep_authorization_on_redirect: bool,
     pub send_referer_on_redirect: bool,
     pub verify_tls: bool,
+    /// Tên dùng cho SNI và để kiểm chứng chỉ thay cho máy trong URL.
+    pub server_name: Option<String>,
     pub disabled_tls: Vec<TlsVersion>,
     /// Tên cipher của OpenSSL, gồm cả bộ của TLS 1.3. Rỗng là dùng mặc định.
     pub ciphers: Vec<String>,
@@ -86,6 +88,7 @@ impl Default for SendOptions {
             keep_authorization_on_redirect: false,
             send_referer_on_redirect: true,
             verify_tls: true,
+            server_name: None,
             disabled_tls: vec![],
             ciphers: vec![],
             lenient: false,

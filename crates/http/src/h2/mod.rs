@@ -17,7 +17,7 @@ use http::HeaderMap;
 use s1post_core::{Headers, HttpVersion, Response};
 use tokio::task::JoinHandle;
 
-use reason::failure;
+pub(crate) use reason::failure;
 pub(crate) use request::{request, size};
 
 use crate::{
@@ -93,6 +93,15 @@ impl H2 {
     /// Ngoài bản trong kho còn ai giữ kết nối này không.
     pub fn is_shared(&self) -> bool {
         Arc::strong_count(&self.driver) > 1
+    }
+
+    /// Mở một stream chưa đóng chiều gửi.
+    pub async fn open(
+        &self,
+        request: http::Request<()>,
+    ) -> Result<(client::ResponseFuture, SendStream<Bytes>), h2::Error> {
+        let mut sender = self.sender.clone().ready().await?;
+        sender.send_request(request, false)
     }
 
     pub async fn exchange(
@@ -261,7 +270,7 @@ fn wrong_length(trace: &Trace) -> Option<Failure> {
     })
 }
 
-fn collect(map: &HeaderMap) -> Headers {
+pub(crate) fn collect(map: &HeaderMap) -> Headers {
     map.iter()
         .map(|(name, value)| (name.as_str(), text(value.as_bytes())))
         .collect()
