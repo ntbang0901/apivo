@@ -1,9 +1,10 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Doc, RequestDoc } from '@/engine/api';
 import { EngineError } from '@/engine/client';
 import { blankRequest } from '@/state/blank';
 import { docOf, editDoc } from '@/state/docs';
 import { editExample } from '@/state/examples';
+import * as toasts from '@/ui/toast';
 import { fakeEngine } from '../../../tests/engine';
 import { exampleOf } from '../../../tests/examples';
 import { fillWorld } from '../../../tests/world';
@@ -116,12 +117,32 @@ describe('việc với danh sách ví dụ', () => {
     });
   });
 
+  it('mất liên lạc thì chỉ báo một lần, và không nói là đã làm', async () => {
+    const told = vi.spyOn(toasts, 'toastError');
+    fakeEngine({
+      'item.read': () => {
+        throw new Error('mất liên lạc');
+      },
+    });
+    expect(await duplicateExamples('r', ['a'])).toEqual([]);
+    expect(told).toHaveBeenCalledTimes(1);
+  });
+
   it('request theo bản gốc bắt đầu có ví dụ riêng thì chúng mang ID mới', async () => {
     start({ examples: [exampleOf('a')], link: { to: 'g', own: [] } });
     await addExample('r', exampleOf('c'));
     expect(names()).toEqual(['a', 'c']);
     expect(file.examples.map(({ id }) => id)).not.toContain('a');
     expect(file.link?.own).toContain('examples');
-    expect(engine.paramsOf('item.save').length).toBeGreaterThan(0);
+    expect(engine.paramsOf('item.save')).toHaveLength(1);
+  });
+
+  it('sửa một ví dụ mượn của bản gốc thì đúng ví dụ đó đổi, và hoàn tác được', async () => {
+    start({ examples: [exampleOf('a'), exampleOf('b')], link: { to: 'g', own: [] } });
+    await setBaseline('r', 'b', true);
+    expect(file.examples.map(({ baseline }) => baseline)).toEqual([false, true]);
+    await removeExamples('r', [file.examples[0]?.id ?? '']);
+    await undoLast();
+    expect(names()).toEqual(['a', 'b']);
   });
 });

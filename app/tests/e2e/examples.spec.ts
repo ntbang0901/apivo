@@ -1,7 +1,8 @@
-import { readdir, readFile } from 'node:fs/promises';
+import { copyFile, readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Page } from '@playwright/test';
 import { blankCollection, blankField, blankRequest } from '../../src/state/blank';
+import { exampleOf } from '../examples';
 import { expect, type TestWorkspace, test } from './app';
 
 const shown = { visible: true } as const;
@@ -312,6 +313,36 @@ test('bỏ qua một header thì khung so đứng yên ở mục đang xem, bấ
   await expect(ignore.first()).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { name: 'Hai bên giống nhau' })).toBeVisible();
+});
+
+test('chép tay file của request thì sửa ví dụ ở bản chép không đụng tới bản gốc', async ({
+  openApp,
+  workspace,
+  server,
+}) => {
+  const request = await shop(workspace, server.url, 'Tồn kho', 'stock');
+  const { doc, revision } = await workspace.call('item.read', { id: request });
+  if (doc.kind !== 'request') throw new Error('không phải request');
+  doc.examples.push(exampleOf('vi-du-1', { name: 'Còn hàng' }));
+  await workspace.call('item.save', { id: request, doc, revision });
+  const page = await openApp();
+  await tree(page, 'Kho').click();
+  const folder = join(workspace.path, 'collections/kho');
+  await copyFile(join(folder, 'ton-kho.yaml'), join(folder, 'z-chep.yaml'));
+  await expect(tree(page, /Tồn kho/)).toHaveCount(2);
+  await tree(page, /Tồn kho/)
+    .last()
+    .click();
+  await page.keyboard.press('ArrowRight');
+  await tree(page, /Còn hàng/).dblclick();
+  const name = page.getByRole('textbox', { name: 'Tên ví dụ' });
+  await name.fill('Của bản chép');
+  await name.press('Enter');
+  await page.keyboard.press('Meta+s');
+  await expect
+    .poll(() => readFile(join(folder, 'z-chep.yaml'), 'utf8'))
+    .toContain('name: Của bản chép');
+  expect(await readFile(join(folder, 'ton-kho.yaml'), 'utf8')).toContain('name: Còn hàng');
 });
 
 test('bấm liền nhiều việc với ví dụ thì việc nào cũng xong, không báo file bị sửa', async ({
