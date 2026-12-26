@@ -226,7 +226,11 @@ async fn one_broken_lap_stops_the_others() {
 #[tokio::test]
 async fn billions_of_laps_cost_nothing_until_they_run() {
     let server = Server::start();
-    let broken = scripted("A", "/a", &[after("pm.test('x', () => pm.expect(1).to.eql(2));")]);
+    let broken = scripted(
+        "A",
+        "/a",
+        &[after("pm.test('x', () => pm.expect(1).to.eql(2));")],
+    );
     for count in [1, 3] {
         let run = RunOptions {
             iterations: Some(u32::MAX),
