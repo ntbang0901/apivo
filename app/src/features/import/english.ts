@@ -17,8 +17,8 @@ export const english: Dictionary = {
   'Giá trị bí mật nên không hiện ở đây': 'Secret value, not shown here',
   'Còn {count} chỗ cần xem lại': '{count} {count:thing|things} left to review',
   'Mở lại danh sách': 'Open the list again',
-  'Mọi thứ đã vào workspace. Những chỗ dưới đây nên xem lại vì s1post làm khác với app cũ.':
-    'Everything is in the workspace. Review the items below, s1post handles them differently from the old app.',
+  'Mọi thứ đã vào workspace. Bạn nên xem lại những chỗ dưới đây.':
+    'Everything is in the workspace. Review the items below.',
   'Chữ vừa dán': 'Pasted text',
   'Đưa vào môi trường': 'Put into environment',
   'Tên môi trường mới': 'New environment name',

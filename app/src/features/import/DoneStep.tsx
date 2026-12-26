@@ -24,9 +24,7 @@ export function DoneStep({ notes, onLeave }: Props) {
   return (
     <>
       <p className={styles.about}>
-        {t(
-          'Mọi thứ đã vào workspace. Những chỗ dưới đây nên xem lại vì s1post làm khác với app cũ.',
-        )}
+        {t('Mọi thứ đã vào workspace. Bạn nên xem lại những chỗ dưới đây.')}
       </p>
       {files.map((file) => (
         <section key={file} className={styles.group}>
