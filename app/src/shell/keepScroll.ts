@@ -12,6 +12,9 @@ export function keepScroll(area: HTMLElement): () => void {
     if (!place || element.clientHeight === 0) return;
     if (element.scrollTop !== place.top) element.scrollTop = place.top;
     if (element.scrollLeft !== place.left) element.scrollLeft = place.left;
+    // Cả khi chỗ cuộn đã đúng: danh sách ảo gắn lại lúc khung chưa hiện xong thì đọc ra 0, rồi WebKit tự
+    // đặt lại chỗ cũ mà không báo gì.
+    element.dispatchEvent(new Event('scroll'));
   };
   const shown = new ResizeObserver((entries) => {
     for (const { target } of entries) restore(target);
