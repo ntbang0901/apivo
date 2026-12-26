@@ -174,11 +174,11 @@ fn authorize(auth: &Auth, headers: &mut Vec<(String, String)>, url: &mut String)
             let (user, password) = (text("username"), text("password"));
             // Khoảng trắng làm trình đọc tách sai tên và mật khẩu; biến thì phải để trình đọc tự mã hóa.
             match user.contains("{{") || password.contains("{{") {
-                true => format!("Basic {user} {password}"),
+                true => login("Basic", &user, &password),
                 false => format!("Basic {}", STANDARD.encode(format!("{user}:{password}"))),
             }
         }
-        "digest" => format!("Digest {} {}", text("username"), text("password")),
+        "digest" => login("Digest", &text("username"), &text("password")),
         "awsv4" => {
             let mut value = format!("AWS {} {}", text("accessKey"), text("secretKey"));
             for (name, key) in [
@@ -216,6 +216,12 @@ fn authorize(auth: &Auth, headers: &mut Vec<(String, String)>, url: &mut String)
         _ => return,
     };
     set_header(headers, "Authorization".into(), value);
+}
+
+/// Một từ đứng riêng sau `Basic` được hiểu là chữ đã mã hóa, nên mật khẩu trống phải có dấu hai chấm.
+fn login(scheme: &str, user: &str, password: &str) -> String {
+    let gap = if password.is_empty() { ":" } else { " " };
+    format!("{scheme} {user}{gap}{password}")
 }
 
 /// Xác thực thắng header viết tay cùng tên, như khi app gửi.
