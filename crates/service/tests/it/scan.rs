@@ -391,7 +391,7 @@ async fn every_workspace_is_scanned_and_values_are_grouped_without_being_stored(
     let set = json!({ "scope": scope, "name": "k", "value": "mat-khau-rieng-9", "secret": true });
     bench.call("variables.set", set).await;
     let mut doc = request("Ghi", "https://a.vn");
-    doc["body"] = json!({ "kind": "text", "text": "mat-khau-rieng-9" });
+    doc["body"] = json!({ "type": "text", "text": "mat-khau-rieng-9" });
     add_in(&bench, &other, &films, doc).await;
 
     let mut events = bench.app.events();
@@ -513,7 +513,7 @@ async fn own_patterns_are_tried_first_and_the_bad_ones_refused() {
     let bench = Bench::new().await;
     let group = collection(&bench).await;
     let mut doc = request("Nội bộ", "https://a.vn");
-    doc["body"] = json!({ "kind": "text", "text": "mã ACME-0a1b2c3d4e5f đây" });
+    doc["body"] = json!({ "type": "text", "text": "mã ACME-0a1b2c3d4e5f đây" });
     let id = bench.add(Some(&group), doc).await;
     let pattern =
         json!({ "id": "", "name": "Khóa ACME", "regex": "ACME-[0-9a-f]{12}", "enabled": true });

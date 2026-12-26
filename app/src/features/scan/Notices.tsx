@@ -48,16 +48,17 @@ export function ScanNotices({ id }: { id: string }) {
 }
 
 function Notice({ group }: { group: ScanFinding[] }) {
-  const [busy, setBusy] = useState(false);
+  // Chỉ nút vừa bấm mới quay, để không ai tưởng app đang cất vào biến khi hộp "Cất vào két" mở.
+  const [busy, setBusy] = useState<'variable' | 'other' | null>(null);
   const settings = useScan((scan) => scan.settings);
   const [first] = group;
   if (!first) return null;
-  const run = async (work: () => Promise<unknown>) => {
-    setBusy(true);
+  const run = async (work: () => Promise<unknown>, what: 'variable' | 'other' = 'other') => {
+    setBusy(what);
     try {
       await work();
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   };
   const goTo = () => {
@@ -92,8 +93,9 @@ function Notice({ group }: { group: ScanFinding[] }) {
           size="sm"
           variant="primary"
           icon={KeyRound}
-          busy={busy}
-          onClick={() => void run(() => keepInVariable(group))}
+          busy={busy === 'variable'}
+          disabled={busy !== null}
+          onClick={() => void run(() => keepInVariable(group), 'variable')}
         >
           {t('Cất vào biến bí mật')}
         </Button>
@@ -108,7 +110,7 @@ function Notice({ group }: { group: ScanFinding[] }) {
         >
           <IconButton size="sm" icon={EllipsisVertical} label={t('Cách xử lý khác')} />
         </Menu>
-        <Button size="sm" disabled={busy} onClick={() => void run(() => ignore(group))}>
+        <Button size="sm" disabled={busy !== null} onClick={() => void run(() => ignore(group))}>
           {t('Không phải bí mật')}
         </Button>
         <Button size="sm" variant="ghost" onClick={() => putOff(group)}>

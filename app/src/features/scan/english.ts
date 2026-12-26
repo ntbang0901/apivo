@@ -136,4 +136,5 @@ export const english: Dictionary = {
   'Khớp {count} chỗ trong đoạn chữ': '{count} {count:match|matches} in the text',
   'Không khớp chỗ nào trong đoạn chữ': 'No match in the text',
   '{count} chỗ khớp': '{count} {count:match|matches}',
+  '{place} trong “{name}”': '{place} in “{name}”',
 };

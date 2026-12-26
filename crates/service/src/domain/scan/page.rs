@@ -321,6 +321,15 @@ pub(super) struct ScanValue {
     places: u32,
     /// ID những workspace đang có giá trị này.
     workspaces: Vec<String>,
+    /// Một trong những chỗ đó. Giá trị che hết thì chỉ nhờ chỗ mới phân biệt được.
+    example: Option<ScanExample>,
+}
+
+#[derive(Serialize, TS)]
+pub(super) struct ScanExample {
+    name: String,
+    pointer: String,
+    field: String,
 }
 
 #[derive(Serialize, TS)]
@@ -358,10 +367,11 @@ pub(super) async fn list(ctx: Ctx, _: Nothing) -> Result<ScanReport, ApiError> {
                 }
             })
             .collect();
-        let values = ctx.db().scan_values()?;
-        let values = values
-            .into_iter()
-            .map(|row| ScanValue {
+        let mut values = vec![];
+        for row in ctx.db().scan_values()? {
+            let places = ctx.db().scan_places(&row.key)?;
+            let example = places.into_iter().find(|place| !place.pointer.is_empty());
+            values.push(ScanValue {
                 status: ScanStatus::of(&row),
                 manage: manage_page(&row.rule).map(str::to_owned),
                 confidence: confidence_of(&row.confidence),
@@ -375,8 +385,13 @@ pub(super) async fn list(ctx: Ctx, _: Nothing) -> Result<ScanReport, ApiError> {
                 last_seen: row.last_seen,
                 places: row.places,
                 workspaces: row.workspaces,
-            })
-            .collect();
+                example: example.map(|place| ScanExample {
+                    name: place.name,
+                    pointer: place.pointer,
+                    field: place.field,
+                }),
+            });
+        }
         Ok(ScanReport { values, workspaces })
     })
     .await

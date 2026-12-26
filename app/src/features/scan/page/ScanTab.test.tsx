@@ -26,6 +26,7 @@ const value = (change: Partial<ScanValue>): ScanValue => ({
   lastSeen: 2,
   places: 2,
   workspaces: ['w', 'k'],
+  example: { name: 'Request r', pointer: '/headers/0/value', field: 'Authorization' },
   ...change,
 });
 
@@ -97,7 +98,9 @@ test('chưa quét thì mời quét, quét xong nói đã xem bao nhiêu và ch�
 test('gom theo giá trị, mở ra thấy chỗ, cất vào biến ở từng workspace', async () => {
   const engine = open({ now: { values: [value({})], workspaces: workspaces(1) } });
   const list = await screen.findByRole('list', { name: 'Bí mật bị lộ' });
-  expect(within(list).getByText('2 chỗ · Kho một, Kho hai')).toBeInTheDocument();
+  expect(
+    within(list).getByText('2 chỗ · Kho một, Kho hai · Header Authorization trong “Request r”'),
+  ).toBeInTheDocument();
   expect(within(list).getByText('Khả năng cao')).toBeInTheDocument();
   await userEvent.click(button(/^GitHub token/));
   expect(await screen.findByText('Request s')).toBeInTheDocument();

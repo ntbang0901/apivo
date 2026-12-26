@@ -129,10 +129,16 @@ async function appData(folder: string): Promise<string> {
 
 const OTHER = `ghp_${'M4nB8vC2xZ6lK0jH5gF9dS3aP7oI1uY4tR8eW'}`;
 
-async function addKeys(add: (doc: Doc, place?: Spot) => Promise<string>, group: string, keys: string[]) {
+async function addKeys(
+  add: (doc: Doc, place?: Spot) => Promise<string>,
+  group: string,
+  keys: string[],
+) {
   for (const [index, key] of keys.entries()) {
     const request = blankRequest({ name: `Đơn ${index + 1}`, url: 'https://api.vidu.vn/don' });
-    const headers = [{ name: 'Authorization', value: `token ${key}` }];
+    const headers = [
+      { name: 'Authorization', value: `token ${key}`, description: '', enabled: true },
+    ];
     await add({ kind: 'request', ...request, headers }, { parent: group });
   }
 }
@@ -167,7 +173,10 @@ test('quét mọi workspace, gom theo giá trị và cất một lượt', async
   expect(data).not.toContain(KEY);
   expect(data).not.toContain(OTHER);
 
-  await rows.filter({ hasText: '2 chỗ' }).getByRole('button', { name: 'GitHub personal access token' }).click();
+  await rows
+    .filter({ hasText: '2 chỗ' })
+    .getByRole('button', { name: 'GitHub personal access token' })
+    .click();
   await expect(rows.filter({ hasText: '2 chỗ' })).toContainText('Header Authorization');
   for (const box of await page.getByRole('checkbox', { name: /^Chọn / }).all()) await box.click();
   await page.getByRole('button', { name: 'Cất vào biến bí mật' }).first().click();

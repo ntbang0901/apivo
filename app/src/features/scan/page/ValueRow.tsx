@@ -72,6 +72,15 @@ export function ValueRow({ value, workspaces, picked, onPick }: Props) {
               {value.places ? (
                 <>
                   {t('{count} chỗ', { count: value.places })} · {workspaces}
+                  {value.example && (
+                    <>
+                      {' · '}
+                      {t('{place} trong “{name}”', {
+                        place: placeOfSecret(value.example),
+                        name: value.example.name,
+                      })}
+                    </>
+                  )}
                 </>
               ) : (
                 t('Không còn nằm trong file nào')

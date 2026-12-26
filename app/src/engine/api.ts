@@ -2944,6 +2944,8 @@ problem: string | null, };
  */
 export type ScanConfidence = "low" | "medium" | "high" | "certain";
 
+export type ScanExample = { name: string, pointer: string, field: string, };
+
 /**
  * Một chỗ nghi là bí mật, không kèm giá trị.
  */
@@ -3054,7 +3056,11 @@ manage: string | null, firstSeen: number, lastSeen: number, places: number,
 /**
  * ID những workspace đang có giá trị này.
  */
-workspaces: Array<string>, };
+workspaces: Array<string>, 
+/**
+ * Một trong những chỗ đó. Giá trị che hết thì chỉ nhờ chỗ mới phân biệt được.
+ */
+example: ScanExample | null, };
 
 export type ScanWorkspace = { id: string, root: string, name: string, 
 /**
