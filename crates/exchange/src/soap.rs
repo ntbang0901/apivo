@@ -78,8 +78,24 @@ impl Security {
         };
         let header =
             format!("<wsse:Security xmlns:wsse=\"{WSSE}\"{utility}>{inside}</wsse:Security>");
-        (header, script.join("\n"))
+        (spread(&header), script.join("\n"))
     }
+}
+
+/// Mỗi thẻ một dòng, lùi vào như phong bì mẫu, để người dùng tìm được chỗ sửa.
+fn spread(element: &str) -> String {
+    let mut out = String::new();
+    let mut depth = 2;
+    for (index, part) in element.split("><").enumerate() {
+        let closes = part.starts_with('/');
+        depth -= usize::from(closes);
+        if index > 0 {
+            out += &format!(">\n{}<", "  ".repeat(depth));
+        }
+        out += part;
+        depth += usize::from(!closes && !part.contains("</"));
+    }
+    out
 }
 
 /// Biến trong `header` mà script đặt trước mỗi lần gửi. Khai sẵn thì ô body không tô chúng là biến
@@ -191,4 +207,29 @@ pub(crate) fn set_content(text: &str, element: &Element, content: &str, replace:
         }
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_security_header_is_laid_out_line_by_line() {
+        let security = Security {
+            user: None,
+            timestamp: Some(60),
+        };
+        let (header, _) = security.build();
+        let lines: Vec<&str> = header.lines().skip(1).collect();
+        assert_eq!(
+            lines,
+            [
+                "      <wsu:Timestamp>",
+                "        <wsu:Created>{{wsse_created}}</wsu:Created>",
+                "        <wsu:Expires>{{wsse_expires}}</wsu:Expires>",
+                "      </wsu:Timestamp>",
+                "    </wsse:Security>",
+            ]
+        );
+    }
 }

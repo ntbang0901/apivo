@@ -121,6 +121,7 @@ pub fn split(line: &str, separator: char) -> Vec<String> {
 pub fn data_path(name: &str, taken: &[DataFile]) -> String {
     let words: Vec<&str> = name
         .split(|c: char| !(c.is_alphanumeric() || c == '-'))
+        .map(|word| word.trim_matches('-'))
         .filter(|word| !word.is_empty())
         .collect();
     let stem: String = words.join("_").chars().take(80).collect();
@@ -150,6 +151,10 @@ mod tests {
         assert_eq!(table.hidden, ["token"]);
         let only = Table::new(vec!["token".into()], Ok(vec![vec!["kín".into()]]));
         assert!(only.csv().is_none() && only.rows.is_err());
+        assert_eq!(
+            data_path("Cửa hàng 🛒-Đặt a-b", &[]),
+            "data/Cửa_hàng_Đặt_a-b.csv"
+        );
         assert_eq!(split("1;\"a;\"\"b\";", ';'), ["1", "a;\"b", ""]);
     }
 }
