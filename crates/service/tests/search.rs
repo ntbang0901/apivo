@@ -544,7 +544,7 @@ async fn large_workspaces_are_searched_while_typing() {
 async fn a_slow_search_stops_when_asked() {
     let bench = crowded().await;
     let heavy = json!({ "query": { "regex": true } });
-    let params = json!({ "search": "nang", "scope": scope("((a|n|h|.)*)*!", heavy) });
+    let params = json!({ "search": "nang", "scope": scope(r"((a|n|h|.)*)*\1!!", heavy) });
     let work = bench
         .app
         .call(Some(&bench.workspace), "search.find", params);

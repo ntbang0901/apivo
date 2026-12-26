@@ -13,7 +13,7 @@ use ts_rs::TS;
 
 use super::{
     hit::Ruler,
-    places::{Piece, Place, parts_of, value_text},
+    places::{Piece, Place, value_text},
     replace::{HitPlace, ReplaceParams},
     scan::{self, Scan, Source},
     settle,
@@ -84,9 +84,10 @@ pub(super) fn changes(
             skipped,
             hits: 0,
             renamed: 0,
+            too_hard: false,
             texts: vec![],
         };
-        parts_of(&source.doc).visit(&mut |piece| work.piece(&piece));
+        source.visit(&mut |piece| work.piece(&piece));
         if work.texts.is_empty() {
             continue;
         }
@@ -110,20 +111,24 @@ struct Work<'a> {
     skipped: Option<&'a HashSet<&'a HitPlace>>,
     hits: usize,
     renamed: usize,
+    too_hard: bool,
     /// Chữ mới của từng ô.
     texts: Vec<(String, String)>,
 }
 
 impl Work<'_> {
     fn piece(&mut self, piece: &Piece<'_>) {
-        if piece.secret || !(self.places.is_empty() || self.places.contains(&piece.place)) {
+        let is_wanted = self.places.is_empty() || self.places.contains(&piece.place);
+        if !is_wanted || self.too_hard {
             return;
         }
         let text: &str = &piece.text;
         let Ok(found) = self.finder.find(text) else {
+            // Dừng đúng chỗ lần tìm đã dừng, để không thay những chỗ người dùng chưa được xem.
+            self.too_hard = true;
             return;
         };
-        if found.is_empty() {
+        if piece.secret || found.is_empty() {
             return;
         }
         let pointer = piece.at.pointer();
@@ -159,16 +164,16 @@ impl Work<'_> {
     fn apply(&mut self, doc: &Doc) -> Result<Doc, ApiError> {
         let broken = |error| ApiError::internal(format!("không dựng lại được phần tử: {error}"));
         let mut value = serde_json::to_value(doc).map_err(broken)?;
-        for (pointer, text) in self.texts.drain(..) {
-            let Some(old) = value.pointer_mut(&pointer) else {
-                return Err(ApiError::internal(format!("không thấy ô {pointer}")));
-            };
-            *old = retyped(old, text);
         let is_changed = |prefix: &str| {
             let mut pointers = self.texts.iter().map(|(pointer, _)| pointer);
             pointers.any(|pointer| pointer.starts_with(prefix))
         };
         let (has_new_url, has_new_tags) = (is_changed("/url"), is_changed("/tags/"));
+        for (pointer, text) in self.texts.drain(..) {
+            let Some(old) = value.pointer_mut(&pointer) else {
+                return Err(ApiError::internal(format!("không thấy ô {pointer}")));
+            };
+            *old = retyped(old, text);
         }
         let mut after = serde_json::from_value(value).map_err(broken)?;
         if has_new_tags {

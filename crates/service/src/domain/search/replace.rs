@@ -82,7 +82,7 @@ pub(super) async fn plan(ctx: Ctx, params: ReplaceParams) -> Result<ReplacePlan,
     let finder = Finder::new(&params.scope.query.clone().into())?;
     let changes = ctx.files(move |files| {
         let sources = scan::sources(files, &params.scope)?;
-        Ok(changes(&params, &finder, &sources))
+        Ok(changes(&params, &finder, &sources.list))
     });
     let changes = changes.await??;
     let warnings = changes.iter().flat_map(|change| {
@@ -109,7 +109,7 @@ pub(super) async fn replace(ctx: Ctx, params: ReplaceParams) -> Result<Replaced,
     let work = move |files: &mut Workspace| {
         files.reload()?;
         let sources = scan::sources(files, &params.scope)?;
-        let changes = match changes(&params, &finder, &sources) {
+        let changes = match changes(&params, &finder, &sources.list) {
             Ok(changes) => changes,
             Err(error) => return Ok(Err(error)),
         };
@@ -153,12 +153,12 @@ pub(super) struct RestoreParams {
 pub(super) struct Restored {
     /// Số phần tử đã về như cũ.
     restored: usize,
-    /// Tên những phần tử đã được sửa hay bị xóa sau khi thay, nên không đụng tới.
+    /// ID những phần tử đã được sửa hay bị xóa sau khi thay, nên không đụng tới.
     changed: Vec<String>,
 }
 
 /// Đưa các phần tử về nội dung trước khi thay. Có phần tử đã được sửa tiếp thì không làm gì mà chỉ
-/// kể tên chúng, trừ khi người gọi bảo bỏ qua.
+/// kể ra, trừ khi người gọi bảo bỏ qua.
 pub(super) async fn restore(ctx: Ctx, params: RestoreParams) -> Result<Restored, ApiError> {
     ctx.files(move |files| {
         files.reload()?;
@@ -167,13 +167,7 @@ pub(super) async fn restore(ctx: Ctx, params: RestoreParams) -> Result<Restored,
             Err(_) => false,
         };
         let (same, changed): (Vec<_>, Vec<_>) = params.items.into_iter().partition(is_same);
-        let changed: Vec<String> = changed
-            .iter()
-            .map(|item| match files.get(&item.id) {
-                Ok(entry) => entry.doc.name().to_owned(),
-                Err(_) => item.doc.name().to_owned(),
-            })
-            .collect();
+        let changed: Vec<String> = changed.into_iter().map(|item| item.id).collect();
         if !changed.is_empty() && !params.skip_changed {
             return Ok(Restored {
                 restored: 0,

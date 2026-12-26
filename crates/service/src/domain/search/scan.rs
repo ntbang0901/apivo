@@ -16,7 +16,7 @@ use s1post_store::{Doc, GLOBALS, StoreError, Workspace};
 use super::{
     SearchFilter, SearchItem, SearchResult, SearchScope,
     hit::{Ruler, SearchHit},
-    places::{Piece, Place, parts_of},
+    places::{Piece, Place, Visit, parts_of},
 };
 
 /// Số phần tử mỗi luồng nhận một lượt. Có request rất nặng nên không chia đều từ đầu.
@@ -33,19 +33,40 @@ pub(super) struct Source {
     pub revision: Option<String>,
 }
 
-/// Những phần tử qua được bộ lọc, theo thứ tự trong cây.
-pub(super) fn sources(files: &Workspace, scope: &SearchScope) -> Result<Vec<Source>, StoreError> {
+impl Source {
+    pub fn visit(&self, visit: Visit<'_>) {
+        parts_of(&self.doc).visit(&mut |piece| {
+            // Tên của biến toàn cục do app đặt, người dùng không thấy cũng không đổi được.
+            if self.id != GLOBALS || piece.place != Place::Name {
+                visit(piece);
+            }
+        });
+    }
+}
+
+#[derive(Default)]
+pub(super) struct Sources {
+    /// Những phần tử qua được bộ lọc, theo thứ tự trong cây.
+    pub list: Vec<Source>,
+    /// ID những phần tử có file hỏng, nên không biết bên trong có gì.
+    pub unread: Vec<String>,
+}
+
+pub(super) fn sources(files: &Workspace, scope: &SearchScope) -> Result<Sources, StoreError> {
     let drafts: HashMap<&str, &Doc> = scope
         .drafts
         .iter()
         .map(|draft| (draft.id.as_str(), &draft.doc))
         .collect();
-    let mut found = vec![];
+    let mut found = Sources::default();
     let mut seen = HashSet::new();
     let mut collect = |id: &str, path: &[Arc<str>], inside: bool| -> Option<Arc<str>> {
         let entry = files.get(id).ok()?;
-        if entry.problem.is_some() {
-            // File hỏng vẫn có thể chứa các phần tử đọc được.
+        if entry.problem.is_some() && !drafts.contains_key(id) {
+            if inside {
+                found.unread.push(id.to_owned());
+            }
+            // Folder hỏng vẫn có thể chứa các phần tử đọc được.
             return Some(entry.doc.name().into());
         }
         let draft = drafts.get(id);
@@ -53,7 +74,7 @@ pub(super) fn sources(files: &Workspace, scope: &SearchScope) -> Result<Vec<Sour
         let name: Arc<str> = doc.name().into();
         seen.insert(id.to_owned());
         if inside && scope.filter.allows(&doc) {
-            found.push(Source {
+            found.list.push(Source {
                 id: id.to_owned(),
                 doc,
                 path: path.to_vec(),
@@ -96,7 +117,7 @@ pub(super) fn sources(files: &Workspace, scope: &SearchScope) -> Result<Vec<Sour
         let place = draft.parent.as_ref().and_then(|parent| places.get(parent));
         let (path, inside) = place.cloned().unwrap_or((vec![], within.is_none()));
         if inside && scope.filter.allows(&draft.doc) {
-            found.push(Source {
+            found.list.push(Source {
                 id: draft.id.clone(),
                 doc: Arc::new(draft.doc.clone()),
                 path,
@@ -163,7 +184,7 @@ impl Scan<'_> {
                 let batch = &batch[..batch.len().min(BATCH)];
                 let matches: Vec<Matches> = batch
                     .iter()
-                    .map(|source| self.item(&source.doc, &mut built))
+                    .map(|source| self.item(source, &mut built))
                     .collect();
                 done.push((start, matches));
             }
@@ -183,11 +204,12 @@ impl Scan<'_> {
         done.into_iter().flat_map(|(_, matches)| matches).collect()
     }
 
-    fn item(&self, doc: &Doc, built: &mut usize) -> Matches {
+    fn item(&self, source: &Source, built: &mut usize) -> Matches {
         let mut matches = Matches::default();
-        parts_of(doc).visit(&mut |piece| {
+        source.visit(&mut |piece| {
             let is_wanted = self.places.is_empty() || self.places.contains(&piece.place);
-            if is_wanted && !self.stopped.load(Ordering::Relaxed) {
+            // Mẫu đã quá nặng với một ô thì với các ô sau cũng vậy.
+            if is_wanted && !matches.too_hard && !self.stopped.load(Ordering::Relaxed) {
                 self.piece(&piece, &mut matches, built);
             }
         });
@@ -211,6 +233,9 @@ impl Scan<'_> {
         piece.at.pointer().hash(&mut matches.stamp);
         if !piece.secret {
             piece.text.hash(&mut matches.stamp);
+            for found in &found {
+                found.range.hash(&mut matches.stamp);
+            }
         }
         let mut ruler = Ruler::default();
         for found in &found {
@@ -237,7 +262,8 @@ pub(super) fn stamp(sources: &[Source], matches: &[Matches]) -> String {
     format!("{:016x}", stamp.finish())
 }
 
-pub(super) fn results(sources: &[Source], matches: Vec<Matches>, limit: usize) -> SearchResult {
+pub(super) fn results(found: Sources, matches: Vec<Matches>, limit: usize) -> SearchResult {
+    let sources = &found.list;
     let mut result = SearchResult {
         items: vec![],
         total: matches.iter().map(|matches| matches.total).sum(),
@@ -247,12 +273,13 @@ pub(super) fn results(sources: &[Source], matches: Vec<Matches>, limit: usize) -
             .map(|matches| matches.total - matches.secret)
             .sum(),
         skipped: vec![],
+        unread: found.unread,
         stamp: stamp(sources, &matches),
     };
     let mut left = limit;
     for (source, mut matches) in sources.iter().zip(matches) {
         if matches.too_hard {
-            result.skipped.push(source.doc.name().to_owned());
+            result.skipped.push(source.id.clone());
         }
         matches.hits.truncate(left);
         if matches.hits.is_empty() {

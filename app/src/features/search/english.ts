@@ -36,7 +36,6 @@ export const english: Dictionary = {
   'Biểu thức này phải thử quá nhiều cách nên một phần của {names} chưa được tìm. Hãy viết biểu thức đơn giản hơn.':
     'This expression takes too many steps, so parts of {names} were not searched. Try a simpler expression.',
   'và {count} chỗ khác': 'and {count} more {count:match|matches}',
-  'Chưa đặt tên': 'Untitled',
   'chưa lưu': 'unsaved',
   'Có khớp trong ô bí mật': 'Matches in a secret field',
   'dòng {line}': 'line {line}',
@@ -54,6 +53,15 @@ export const english: Dictionary = {
   'Thay {count} chỗ': 'Replace {count} {count:match|matches}',
   'Thay {hits} chỗ?': 'Replace {hits} {hits:match|matches}?',
   'Vẫn thay': 'Replace anyway',
+  'Thay trong workspace': 'Replace in the workspace',
+  'Thay mọi chỗ đang chọn trong kết quả tìm': 'Replace every chosen search match',
+  '{count} phần tử vừa được gõ thêm nên giữ nguyên.':
+    '{count} {count:item was|items were} edited meanwhile and left alone.',
+  'Không hoàn tác được lần thay này': "Can't undo this replace",
+  'Chỉ lần thay gần nhất mới hoàn tác được.': 'Only the latest replace can be undone.',
+  'Nó ở một workspace khác.': 'It was made in another workspace.',
+  'File của {names} bị hỏng nên chưa được tìm. Mở ra từ cây để xem lỗi.':
+    'The files of {names} are broken, so they were not searched. Open them from the tree to see why.',
   'JSON trong body sẽ sai cú pháp': 'the JSON body will no longer be valid',
   'tên sẽ trống': 'the name will be empty',
   'địa chỉ sẽ trống': 'the address will be empty',

@@ -7,6 +7,7 @@ import { formatNumber, t } from '@/i18n';
 import { ItemIcon } from '@/shell/ItemIcon';
 import { useTree } from '@/state/tree';
 import { Checkbox } from '@/ui/Toggle';
+import { titleOf } from './names';
 import { describe, openRow } from './open';
 import styles from './Results.module.css';
 import { choiceOf, type Row, toggled } from './rows';
@@ -143,11 +144,11 @@ interface ItemProps {
 
 function Item({ row, closed, skipped }: ItemProps) {
   const { item } = row;
-  const { id, kind, name, path, method, unsaved, total } = item;
+  const { id, kind, path, method, unsaved, total } = item;
   const color = useTree(({ nodes }) => nodes[id]?.color ?? null);
   const replacing = useSearch((state) => state.next !== null);
   const choice = choiceOf(item, skipped);
-  const shownName = name || t('Chưa đặt tên');
+  const name = titleOf(item);
   return (
     <>
       <ChevronRight
@@ -157,7 +158,7 @@ function Item({ row, closed, skipped }: ItemProps) {
       />
       {replacing && (
         <Choice
-          label={t('Thay trong {name}', { name: shownName })}
+          label={t('Thay trong {name}', { name })}
           checked={choice === 'all'}
           some={choice === 'some'}
           disabled={item.hits.every(({ secret }) => secret)}
@@ -165,8 +166,8 @@ function Item({ row, closed, skipped }: ItemProps) {
         />
       )}
       <ItemIcon node={{ id, kind, method, color }} />
-      <span className={styles.name} title={[...path, shownName].join(' › ')}>
-        {shownName}
+      <span className={styles.name} title={[...path, name].join(' › ')}>
+        {name}
         <span className={styles.path}>{path.join(' › ')}</span>
       </span>
       {unsaved && <span className={styles.unsaved}>{t('chưa lưu')}</span>}

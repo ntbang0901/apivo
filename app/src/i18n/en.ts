@@ -56,6 +56,7 @@ export const en: Dictionary = {
   '{minutes} phút {seconds} s': '{minutes} min {seconds} s',
   'Chưa lưu được': "Couldn't save",
   'Request mới': 'New request',
+  'Chưa đặt tên': 'Untitled',
   'Lưu request': 'Save request',
   Lưu: 'Save',
   '“{name}” vừa bị sửa ở ngoài app': '“{name}” was just changed outside the app',

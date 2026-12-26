@@ -112,8 +112,10 @@ struct SearchResult {
     total_items: usize,
     /// Số chỗ thay được. Ô bí mật chỉ báo là có khớp chứ không thay.
     replaceable: usize,
-    /// Tên những phần tử có đoạn chữ mà biểu thức chính quy phải thử quá lâu nên bị bỏ qua.
+    /// ID những phần tử có đoạn chữ mà biểu thức chính quy phải thử quá lâu nên bị bỏ qua.
     skipped: Vec<String>,
+    /// ID những phần tử có file hỏng nên không tìm được.
+    unread: Vec<String>,
     /// Gửi lại khi thay, để chắc rằng đang thay đúng những gì người dùng đã xem.
     stamp: String,
 }
@@ -146,8 +148,8 @@ async fn find(ctx: Ctx, params: SearchParams) -> Result<SearchResult, ApiError> 
             stopped: &flag,
             limit: MOST_SHOWN,
         };
-        let matches = scan.run(&sources);
-        scan::results(&sources, matches, MOST_SHOWN)
+        let matches = scan.run(&sources.list);
+        scan::results(sources, matches, MOST_SHOWN)
     });
     let result = tokio::select! {
         result = work => result?,

@@ -8,6 +8,7 @@ import { Button, IconButton } from '@/ui/Button';
 import { Banner, EmptyState } from '@/ui/Notice';
 import { Spinner } from '@/ui/Spinner';
 import { Fields } from './Fields';
+import { listed } from './names';
 import { openRow } from './open';
 import { Results } from './Results';
 import { replaceAll } from './replace';
@@ -137,7 +138,7 @@ function Notes() {
   if (!result) return null;
   const shown = result.items.reduce((sum, { hits }) => sum + hits.length, 0);
   const hidden = result.total - shown;
-  const { skipped } = result;
+  const { skipped, unread } = result;
   return (
     <>
       {hidden > 0 && (
@@ -151,11 +152,12 @@ function Notes() {
           )}
         </Banner>
       )}
+const MOST_NAMED = 3;
       {skipped.length > 0 && (
         <Banner kind="warn">
           {t(
             'Biểu thức này phải thử quá nhiều cách nên một phần của {names} chưa được tìm. Hãy viết biểu thức đơn giản hơn.',
-            { names: skipped.slice(0, 3).join(', ') + (skipped.length > 3 ? '…' : '') },
+            { names: listed(skipped, MOST_NAMED) },
           )}
         </Banner>
       )}
@@ -179,6 +181,13 @@ function Nothing() {
       <p className={styles.hint}>
         {t(
           'Tìm trong tên, địa chỉ, header, body, script, tài liệu, biến và ví dụ. Giá trị của biến bí mật không được tìm, chữ trong ô bí mật không hiện ra.',
+      {unread.length > 0 && (
+        <Banner kind="warn">
+          {t('File của {names} bị hỏng nên chưa được tìm. Mở ra từ cây để xem lỗi.', {
+            names: listed(unread, MOST_NAMED),
+          })}
+        </Banner>
+      )}
         )}
       </p>
     );

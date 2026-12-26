@@ -608,7 +608,7 @@ export type Restored = {
  */
 restored: number, 
 /**
- * Tên những phần tử đã được sửa hay bị xóa sau khi thay, nên không đụng tới.
+ * ID những phần tử đã được sửa hay bị xóa sau khi thay, nên không đụng tới.
  */
 changed: Array<string>, };
 
@@ -723,9 +723,13 @@ export type SearchResult = { items: Array<SearchItem>, total: number, totalItems
  */
 replaceable: number, 
 /**
- * Tên những phần tử có đoạn chữ mà biểu thức chính quy phải thử quá lâu nên bị bỏ qua.
+ * ID những phần tử có đoạn chữ mà biểu thức chính quy phải thử quá lâu nên bị bỏ qua.
  */
 skipped: Array<string>, 
+/**
+ * ID những phần tử có file hỏng nên không tìm được.
+ */
+unread: Array<string>, 
 /**
  * Gửi lại khi thay, để chắc rằng đang thay đúng những gì người dùng đã xem.
  */
