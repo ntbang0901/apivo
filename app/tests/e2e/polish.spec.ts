@@ -121,6 +121,9 @@ test.describe('cửa sổ phóng 150%', () => {
       page.getByRole('button', { name: 'JSON' }).filter({ visible: true }),
     ).toBeVisible();
     expect(await place()).toEqual(before);
+    // Body chưa hiện chữ thì chưa có gì để cuộn, bánh xe sẽ đẩy cả khung.
+    const lines = page.getByRole('region', { name: 'Body của response' }).locator('.cm-line');
+    await expect(lines.first()).toHaveText(/\S/);
     await page.mouse.move((before?.x ?? 0) + 60, (before?.y ?? 0) + 70);
     await page.mouse.wheel(0, 400);
     await page.waitForTimeout(200);
