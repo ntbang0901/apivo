@@ -12,7 +12,8 @@ pub fn explain(error: &Error) -> String {
 fn describe(error: &Error) -> String {
     let arg = text(error, ContextKind::InvalidArg);
     let value = text(error, ContextKind::InvalidValue);
-    let value = problem::typed(&value);
+    let raw = value.as_str();
+    let value = problem::typed(raw);
     match error.kind() {
         ErrorKind::InvalidValue if value.is_empty() => format!("thiếu giá trị cho {arg}"),
         ErrorKind::InvalidValue => format!(
@@ -25,6 +26,16 @@ fn describe(error: &Error) -> String {
                 // Người dùng quên dấu "=" thì phần gõ sai có thể chính là mật khẩu.
                 return format!("{arg} {reason}");
             }
+            // Lý do cũng chép lại một phần của giá trị.
+            let parts = reason.split('"').map(|part| {
+                let is_typed = !part.is_empty() && raw.contains(part);
+                if value != raw && is_typed {
+                    value
+                } else {
+                    part
+                }
+            });
+            let reason = parts.collect::<Vec<_>>().join("\"");
             format!("\"{value}\" không dùng được cho {arg}: {reason}")
         }
         ErrorKind::UnknownArgument => {
@@ -132,6 +143,14 @@ mod tests {
             (
                 &["send", "a", "--timeout-request", "10seconds"],
                 "\"10seconds\" không dùng được cho --timeout-request <THỜI GIAN>: không hiểu đơn vị \"seconds\", dùng ms, s, m hoặc h",
+            ),
+            (
+                &["send", "a", "--timeout-request", "9fA8a7b6c5"],
+                "\"****\" không dùng được cho --timeout-request <THỜI GIAN>: không hiểu đơn vị \"****\", dùng ms, s, m hoặc h",
+            ),
+            (
+                &["run", "c", "--report", "Zx1Cv2Bn3Mq4=a"],
+                "\"****\" không dùng được cho --report <KIỂU=FILE>: không có kiểu báo cáo \"****\"",
             ),
             (&["send", "a", "b", "Zx1Cv2Bn3Mq4"], "thừa giá trị \"****\""),
         ] {

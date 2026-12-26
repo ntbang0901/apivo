@@ -143,6 +143,7 @@ pub fn auth(args: &SendArgs) -> Result<Option<Auth>> {
     let mut auth = Auth::new(*kind);
     for (name, value) in &args.auth_param {
         if !names.contains(&name.as_str()) {
+            let name = problem::typed(name);
             bail!(
                 "kiểu {kind} không có tham số \"{name}\". Có: {}",
                 names.join(", ")

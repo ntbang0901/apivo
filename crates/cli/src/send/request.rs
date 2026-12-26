@@ -501,6 +501,12 @@ mod tests {
     }
 
     #[test]
+    fn a_key_typed_in_the_wrong_place_is_not_repeated() {
+        let said = refusal(&["a.vn", "--auth", "basic", "--auth-param", "Zx1Cv2Bn3Mq4="]);
+        assert!(said.contains("tham số \"****\""), "{said}");
+    }
+
+    #[test]
     fn scripts_come_from_files() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("t.js");
