@@ -4,7 +4,7 @@ const LEAVE_DELAY = 220;
 
 /**
  * Đóng khi chuột rời cả biến lẫn thẻ, trừ lúc người dùng đang gõ trong thẻ. `onPress` là khi họ bấm
- * sang chỗ khác.
+ * sang chỗ khác, hoặc dùng phím Tab đi ra khỏi thẻ.
  */
 export function useLeave(
   places: (HTMLElement | { current: HTMLElement | null })[],
@@ -33,18 +33,24 @@ export function useLeave(
         timer ??= setTimeout(() => latest.current.onLeave(), LEAVE_DELAY);
       }
     };
-    const press = ({ target }: PointerEvent) => {
-      const inside = elements().some((element) =>
-        (element?.closest('[popover]') ?? element)?.contains(target as Node),
+    const isInside = (target: EventTarget | null) =>
+      elements().some((element) =>
+        (element?.closest('[popover]') ?? element)?.contains(target as Node | null),
       );
-      if (!inside) latest.current.onPress();
+    const press = ({ target }: PointerEvent) => {
+      if (!isInside(target)) latest.current.onPress();
+    };
+    const move = ({ target, relatedTarget }: FocusEvent) => {
+      if (relatedTarget && isInside(relatedTarget) && !isInside(target)) latest.current.onPress();
     };
     document.addEventListener('pointermove', follow);
     document.addEventListener('pointerdown', press, true);
+    document.addEventListener('focusin', move);
     return () => {
       clearTimeout(timer);
       document.removeEventListener('pointermove', follow);
       document.removeEventListener('pointerdown', press, true);
+      document.removeEventListener('focusin', move);
     };
   }, []);
 }

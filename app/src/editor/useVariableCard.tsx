@@ -37,7 +37,10 @@ export function useVariableCard(
     setOpened({ name: place.dataset.variable ?? '', place, editNow });
   };
   const close = () => {
-    if (opened?.editNow) before.current?.focus();
+    const at = document.activeElement;
+    // Đi ra bằng phím Tab thì con trỏ đã ở chỗ mới, đừng kéo nó về.
+    const isInside = !at || at === document.body || at.closest('[popover]') !== null;
+    if (opened?.editNow && isInside) before.current?.focus();
     setOpened(null);
   };
   const hover = ({ clientX, clientY, buttons }: MouseEvent) => {

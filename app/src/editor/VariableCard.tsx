@@ -37,11 +37,18 @@ export function VariableCard({ name, place, variables, editNow = false, onClose 
   const variable = own === null ? undefined : findVariable(variables, own);
   const hidden = variables.filter((one) => one.name === own && one.shadowed);
   const typed = useRef<Keep>(null);
-  const keepAndClose = () => {
-    typed.current?.();
+  const isClosed = useRef(false);
+  // Đóng thẻ thì con trỏ về chỗ cũ, và việc đó không được tính là người dùng vừa rời thẻ.
+  const close = () => {
+    if (isClosed.current) return;
+    isClosed.current = true;
     onClose();
   };
-  useLeave([place, box], onClose, keepAndClose);
+  const keepAndClose = () => {
+    if (!isClosed.current) typed.current?.();
+    close();
+  };
+  useLeave([place, box], close, keepAndClose);
   const anchor = useAnchor(place);
   return (
     <Floating
@@ -53,11 +60,11 @@ export function VariableCard({ name, place, variables, editNow = false, onClose 
       onKeyDown={(event) => {
         event.stopPropagation();
         if (event.nativeEvent.isComposing) return;
-        if (event.key === 'Escape') onClose();
+        if (event.key === 'Escape') close();
         else if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) keepAndClose();
         else if (event.key === 'F2' && variable && variable.scope !== TRIAL) {
           event.preventDefault();
-          onClose();
+          keepAndClose();
           void variableTools().rename?.(variable.scope, variable.name);
         }
       }}
@@ -82,7 +89,7 @@ export function VariableCard({ name, place, variables, editNow = false, onClose 
               variable={variable}
               editNow={editNow}
               typed={typed}
-              onDone={onClose}
+              onDone={close}
             />
           ) : (
             <MissingForm
@@ -92,7 +99,7 @@ export function VariableCard({ name, place, variables, editNow = false, onClose 
               where={whereOf(variables)}
               editNow={editNow}
               typed={typed}
-              onDone={onClose}
+              onDone={close}
             />
           ))}
         {variable && variable.scope !== TRIAL && (
@@ -106,7 +113,9 @@ export function VariableCard({ name, place, variables, editNow = false, onClose 
             })}
           </p>
         ))}
-        {variable && variable.scope !== TRIAL && <Links variable={variable} onDone={onClose} />}
+        {variable && variable.scope !== TRIAL && (
+          <Links variable={variable} onDone={keepAndClose} />
+        )}
       </div>
     </Floating>
   );
