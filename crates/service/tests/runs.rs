@@ -6,7 +6,7 @@ use s1post_service::AppEvent;
 use s1post_testkit::{Reply, Server};
 use serde_json::{Value, json};
 
-use support::{Bench, heard, request};
+use support::{Bench, heard, request, secure};
 
 fn tested(name: &str, url: String, script: &str) -> Value {
     json!({
@@ -676,4 +676,27 @@ async fn tens_of_thousands_of_broken_places_start_again_at_once() {
     let mut events = bench.app.events();
     bench.call("run.stop", json!({ "run": entry["id"] })).await;
     ended(&mut events).await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn certificates_about_to_expire_are_named_once() {
+    let (soon, later) = (secure::start(10), secure::start(400));
+    let bench = Bench::new().await;
+    let shop = json!({ "kind": "collection", "name": "Kho", "settings": { "verifyTls": false } });
+    let shop = bench.add(None, shop).await;
+    for (name, url) in [
+        ("Sắp hết", &soon),
+        ("Vẫn sắp hết", &soon),
+        ("Còn lâu", &later),
+    ] {
+        bench.add(Some(&shop), request(name, url)).await;
+    }
+    let opened = run(&bench, json!({ "targets": [shop], "config": {} })).await;
+    assert_eq!(opened["entry"]["counts"]["planned"], 3);
+    assert_eq!(opened["entry"]["counts"]["errors"], 0);
+    let certificates = opened["summary"]["certificates"].as_array().unwrap();
+    assert_eq!(certificates.len(), 1, "{certificates:?}");
+    assert_eq!(certificates[0]["host"], soon.trim_start_matches("https://"));
+    assert_eq!(certificates[0]["subject"], "CN=Máy thử");
+    assert_eq!(certificates[0]["expired"], false);
 }
