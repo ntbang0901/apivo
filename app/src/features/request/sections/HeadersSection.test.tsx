@@ -18,10 +18,19 @@ beforeEach(() => {
     ...blankCollection('Cửa hàng'),
     headers: [blankField({ name: 'X-Client', value: 'web' })],
   };
-  const { name, headers, auth, scripts } = shop;
+  const { name, headers, auth, scripts, checks } = shop;
   fakeEngine({
     'item.lineage': () => [
-      { id: 'shop', kind: 'collection', name, headers, auth, scripts, settings: blankSettings() },
+      {
+        id: 'shop',
+        kind: 'collection',
+        name,
+        headers,
+        auth,
+        scripts,
+        checks,
+        settings: blankSettings(),
+      },
     ],
     'variables.visible': () => [],
     'request.preview': () => ({

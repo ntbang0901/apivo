@@ -31,6 +31,7 @@ export const english: Dictionary = {
   'Hỏi lại trước khi gửi': 'Ask before sending',
   'Kế thừa§phần': 'Extends',
   'Thứ tự§phần': 'Order',
+  'Kiểm tra§bảng': 'Checks',
   'Xem hai bản và chọn': 'Compare and choose',
   'File này vừa bị sửa ở ngoài app, đúng vào chỗ bạn đang sửa.':
     'This file was just changed outside the app, right where you are editing.',

@@ -108,11 +108,20 @@ test('không rõ script của ai thì không vẽ nút', () => {
   expect(screen.queryByRole('button', { name: /Trùng tên/ })).toBeNull();
 });
 
-test('chưa có gì thì chèn được phép đầu tiên, script cũ còn nguyên', async () => {
+test('chưa có gì thì viết được bằng script, script cũ còn nguyên', async () => {
   show();
-  await click('button', 'Chèn phép kiểm tra đầu tiên');
+  await click('button', 'Viết bằng script');
   const doc = docOf('a')?.doc;
   const code = doc?.kind === 'request' ? doc.scripts.afterResponse : '';
   expect(code).toMatch(/^console\.log\('cũ'\);\n\npm\.test\(/);
   expect((await aimed())[2]).toMatch(/^pm\.test\(/);
+});
+
+test('chưa có gì thì thêm được một dòng kiểm tra mã trạng thái đang thấy', async () => {
+  show();
+  await click('button', 'Thêm kiểm tra');
+  const doc = docOf('a')?.doc;
+  expect(doc?.kind === 'request' ? doc.checks : []).toMatchObject([
+    { check: 'status', is: 'equals', value: '200' },
+  ]);
 });

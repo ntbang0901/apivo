@@ -145,7 +145,7 @@ export const english: Dictionary = {
   'Ghi ra bảng điều khiển': 'Print to the console',
   'Dùng một thư viện có sẵn': 'Use a bundled library',
   'Băm và mã hóa': 'Hashing and encryption',
-  'Một phép kiểm tra, hiện ở mục Kiểm tra': 'One test, shown under Tests',
+  'Một phép kiểm tra, hiện ở mục Kết quả test': 'One test, shown under Test results',
   'So sánh một giá trị': 'Check a value',
   'Response vừa nhận. Chỉ có sau khi gửi':
     'The response just received. Only available after sending',
@@ -490,4 +490,9 @@ export const english: Dictionary = {
   'Giá trị trong két:': 'Value in the vault:',
   'Cất vào két': 'Move to the vault',
   'Chưa đổi được danh sách máy': "Couldn't change the host list",
+  'Bảng Kiểm tra đã có dòng này': 'The Checks table already has this row',
+  'Đã thêm {count} dòng vào bảng Kiểm tra': 'Added {count} {count:row|rows} to the Checks table',
+  'Chưa tạo được kiểm tra từ response': "Couldn't create checks from the response",
+  'Tạo kiểm tra từ response': 'Create checks from the response',
+  'Thêm kiểm tra': 'Add a check',
 };

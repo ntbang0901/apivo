@@ -81,6 +81,7 @@ export const blankRequest = (request: Partial<RequestDoc> = {}): RequestDoc => (
   body: blankBody(),
   savedBodies: [],
   scripts: scripts(),
+  checks: [],
   settings: blankSettings(),
   examples: [],
   ...request,
@@ -93,6 +94,7 @@ export const blankFolder = (name: string): FolderDoc => ({
   headers: [],
   auth: null,
   scripts: scripts(),
+  checks: [],
   settings: blankSettings(),
 });
 

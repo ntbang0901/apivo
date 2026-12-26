@@ -67,6 +67,7 @@ describe('lệnh cURL dán vào bảng lệnh', () => {
           headers: [],
           auth: { type: 'bearer', token: '{{token}}' },
           scripts: { beforeRequest: '', afterResponse: '' },
+          checks: [],
           settings: blankSettings(),
         },
       ],

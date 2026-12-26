@@ -109,6 +109,48 @@ async fn nothing_is_given_without_the_token() {
     assert_eq!(bench.ask(request).await.status(), StatusCode::UNAUTHORIZED);
 }
 
+/// Trang hiển thị đọc được địa chỉ của chính nó, nên địa chỉ đó không được cần mã vào cửa.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_visualizer_page_is_the_only_thing_served_without_the_token() {
+    let bench = bench();
+    let theme = json!({
+        "dark": false, "background": "#fff", "surface": "#eee", "text": "#000",
+        "border": "#ccc", "accent": "#06f",
+    });
+    let words = json!({
+        "title": "Trang", "error": "Lỗi", "blocked": "Chặn", "blockedWhy": "vì",
+        "broken": "Hỏng", "line": "Dòng",
+    });
+    let params = json!({
+        "template": "<p>{{a}}</p>", "data": { "a": 1 }, "options": null,
+        "theme": theme, "language": "vi", "words": words,
+    });
+    let built = bench.rpc(Value::Null, "visualizer.page", params).await;
+    let name = built["ok"]["name"].as_str().unwrap().to_owned();
+
+    let reply = bench
+        .ask(get(&format!("/blob/{name}"), "127.0.0.1:1"))
+        .await;
+    assert_eq!(reply.status(), StatusCode::OK);
+    let policy = reply.headers()[header::CONTENT_SECURITY_POLICY]
+        .to_str()
+        .unwrap()
+        .to_owned();
+    assert!(policy.starts_with("sandbox allow-scripts;"), "{policy}");
+    assert!(text(reply).await.contains("s1postRender()"));
+
+    for path in [
+        "/blob/visualizer/khong-co",
+        "/blob/visualizer/..%2Fresponse%2Fx",
+        "/blob/visualizer/%2e%2e/response/x",
+    ] {
+        let reply = bench.ask(get(path, "127.0.0.1:1")).await;
+        assert_eq!(reply.status(), StatusCode::NOT_FOUND, "{path}");
+    }
+    let foreign = bench.ask(get(&format!("/blob/{name}"), "evil.test")).await;
+    assert_eq!(foreign.status(), StatusCode::FORBIDDEN);
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn a_foreign_name_pointing_here_is_refused() {
     let bench = bench();

@@ -116,6 +116,7 @@ function sectionsFor({ report, lines }: RunItemView): EditorSection[] {
     cookies: report.response !== null,
     tests: report.tests.length + report.scriptErrors.length > 0,
     network: report.hops.length > 0,
+    visualize: report.visualizer !== null,
   };
   const log: EditorSection[] = [
     {

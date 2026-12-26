@@ -2,6 +2,7 @@
 
 pub(crate) mod app;
 pub(crate) mod change;
+pub(crate) mod check;
 pub(crate) mod command_line;
 pub(crate) mod compare;
 pub(crate) mod console;
@@ -42,6 +43,7 @@ pub(crate) fn routes() -> Vec<Route> {
     [
         app::routes(),
         change::routes(),
+        check::routes(),
         command_line::routes(),
         compare::routes(),
         console::routes(),
@@ -73,6 +75,7 @@ pub(crate) fn routes() -> Vec<Route> {
         trash::routes(),
         variables::routes(),
         vault::routes(),
+        crate::visualizer::routes(),
         workspace::routes(),
     ]
     .into_iter()

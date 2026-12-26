@@ -40,6 +40,7 @@ pub(super) fn check(
         let mut lost = vec![];
         pointers(&item.parsed.doc, &known, &mut lost);
         files(root, &item.parsed.doc, &mut lost);
+        examples(&item.parsed.doc, &mut lost);
         let text = &item.text;
         for wanted in calls(text, "$response(") {
             let found = match wanted.rsplit_once(" #") {
@@ -163,6 +164,27 @@ fn files(root: &Path, doc: &Doc, lost: &mut Vec<Lost>) {
                 message: format!("file đính kèm \"{file}\" không còn"),
                 before: "",
                 name: file.to_owned(),
+            });
+        }
+    }
+}
+
+/// Dòng kiểm tra so với một ví dụ đã đổi tên hay đã xóa thì lần chạy nào cũng hỏng.
+fn examples(doc: &Doc, lost: &mut Vec<Lost>) {
+    let Doc::Request(doc) = doc else { return };
+    // Ví dụ có thể nằm ở request gốc.
+    if doc.link.is_some() {
+        return;
+    }
+    let wanted = doc.checks.iter().filter(|row| row.check == "example");
+    for name in wanted.map(|row| &row.path).filter(|name| !name.is_empty()) {
+        if !doc.examples.iter().any(|example| example.name == *name) {
+            lost.push(Lost {
+                message: format!(
+                    "dòng kiểm tra so với ví dụ \"{name}\" không còn trong request này"
+                ),
+                before: "path:",
+                name: name.clone(),
             });
         }
     }

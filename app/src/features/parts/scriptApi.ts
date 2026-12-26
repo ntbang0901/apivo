@@ -111,7 +111,7 @@ const API: Record<string, Entry[]> = {
     {
       name: 'test',
       args: "'name', () => {}",
-      about: () => t('Một phép kiểm tra, hiện ở mục Kiểm tra'),
+      about: () => t('Một phép kiểm tra, hiện ở mục Kết quả test'),
     },
     { name: 'expect', args: 'value', about: () => t('So sánh một giá trị') },
     { name: 'response', about: () => t('Response vừa nhận. Chỉ có sau khi gửi') },

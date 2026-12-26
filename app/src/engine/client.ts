@@ -60,9 +60,14 @@ export function listen(handler: (envelope: Envelope) => void): () => void {
   return transport.listen(handler);
 }
 
+/** Địa chỉ mà thẻ `<img>` hay `<iframe>` đọc được một nội dung phần ruột giữ. */
+export function blobUrl(name: string): string {
+  return transport?.blobUrl(name) ?? '';
+}
+
 /** Địa chỉ của body một response, dùng cho ảnh, PDF, âm thanh và trang xem trước. */
 export function responseUrl(id: string): string {
-  return transport?.blobUrl(`response/${id}`) ?? '';
+  return blobUrl(`response/${id}`);
 }
 
 export function errorMessage(error: unknown): string {

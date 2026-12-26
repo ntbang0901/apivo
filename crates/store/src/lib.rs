@@ -15,12 +15,13 @@ mod tree;
 mod workspace;
 
 pub use convert::{
-    collection_from_model, collection_to_model, environment_from_scope, scope_from_environment,
-    settings_to_model,
+    CheckNote, check_reported, check_script, collection_from_model, collection_to_model,
+    describe_check, environment_from_scope, scope_from_environment, settings_to_model,
+    split_checks, split_events,
 };
 pub use diff::{PartChange, PartChangeKind, diff};
 pub use doc::{
-    AuthDoc, BodyDoc, BodyKind, CollectionDoc, Common, CommonMut, CompareRules, Doc,
+    AuthDoc, BodyDoc, BodyKind, CheckDoc, CollectionDoc, Common, CommonMut, CompareRules, Doc,
     EnvironmentDoc, ExampleDoc, ExampleRequest, ExampleResponse, Field, FolderDoc, HttpChoice,
     Kind, LinkDoc, LinkPart, PartDoc, PartKind, PayloadKind, RequestDoc, RunBodies, RunConfig,
     RunCookies, RunStop, SavedBody, SavedMessage, Scripts, SendSettings, SocketConnection,

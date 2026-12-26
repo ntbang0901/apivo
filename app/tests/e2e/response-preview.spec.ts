@@ -4,14 +4,14 @@ import { expect, test } from './app';
 const body = (page: Page) =>
   page.getByRole('textbox', { name: 'Body của response' }).filter({ visible: true });
 
-async function get(page: Page, url: string) {
+async function get(page: Page, url: string, timeout?: number) {
   await page.keyboard.press('Meta+t');
   await expect(
     page.getByRole('combobox', { name: 'Địa chỉ' }).filter({ visible: true }),
   ).toBeFocused();
   await page.keyboard.type(url);
   await page.keyboard.press('Enter');
-  await expect(page.getByText('200 OK').filter({ visible: true })).toBeVisible();
+  await expect(page.getByText('200 OK').filter({ visible: true })).toBeVisible({ timeout });
 }
 
 test('CSV hiện thành bảng: xếp, lọc, cuộn tới dòng cuối và mở một ô', async ({
@@ -113,7 +113,8 @@ test('nội dung không phải chữ hiện từng byte, MsgPack đọc được
 test('response 30 MB vẫn cuộn, tìm được và gõ phím không trễ', async ({ openApp, server }) => {
   test.setTimeout(90_000);
   const page = await openApp();
-  await get(page, `${server.url}/large?mb=30`);
+  // Bản debug trên máy đang bận nhận 30 MB mất hơn mức chờ thường. Ở đây đo độ trễ sau khi đã nhận.
+  await get(page, `${server.url}/large?mb=30`, 30_000);
   await expect(body(page)).toContainText('"title": "Đơn hàng số 0"', { timeout: 20_000 });
   await expect(page.getByRole('button', { name: 'Vẫn tô màu' })).toBeVisible();
 

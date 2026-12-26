@@ -181,15 +181,28 @@ fn tree(file: File, children: Vec<Tree>) -> Tree {
 }
 
 fn outermost(folder: FolderDoc) -> CollectionDoc {
+    // Kể đủ từng trường, để folder có thêm trường mới thì không ai quên chép nó sang.
+    let FolderDoc {
+        name,
+        description,
+        tags,
+        headers,
+        auth,
+        scripts,
+        checks,
+        settings,
+        extra,
+    } = folder;
     CollectionDoc {
-        name: folder.name,
-        description: folder.description,
-        tags: folder.tags,
-        headers: folder.headers,
-        auth: folder.auth,
-        scripts: folder.scripts,
-        settings: folder.settings,
-        extra: folder.extra,
+        name,
+        description,
+        tags,
+        headers,
+        auth,
+        scripts,
+        checks,
+        settings,
+        extra,
         ..CollectionDoc::default()
     }
 }
@@ -280,6 +293,23 @@ mod tests {
         let bundle = read_beside("collection.yaml", &bytes, &dir).unwrap();
         assert_eq!(bundle.notes[0].place, "hong.yaml");
         assert_eq!(bundle.collections[0].children.len(), 3);
+    }
+
+    #[test]
+    fn a_folder_opened_on_its_own_keeps_all_it_shares_with_the_requests_inside() {
+        let file = "kind: folder\nid: f1\nname: Đơn\ndescription: ghi chú\ntags: [a]\n\
+            headers:\n- name: X-A\n  value: '1'\nauth:\n  type: bearer\n  token: '{{t}}'\n\
+            scripts:\n  beforeRequest: a()\nchecks:\n- check: status\n  is: equals\n  value: '200'\n\
+            settings:\n  timeoutMs: 5\nx-cua-toi: 1\n";
+        let bundle = read_beside("folder.yaml", file.as_bytes(), &crate::Alone).unwrap();
+        let read = serde_json::to_value(bundle.collections[0].doc.as_ref()).unwrap();
+        let folder = File::parse(file.as_bytes()).unwrap().doc;
+        let folder = serde_json::to_value(folder).unwrap();
+        for (key, value) in folder.as_object().unwrap() {
+            if key != "kind" {
+                assert_eq!(read[key], *value, "{key}");
+            }
+        }
     }
 
     #[test]

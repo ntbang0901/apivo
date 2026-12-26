@@ -10,7 +10,8 @@ export function partName(part: LinkPart): string {
     auth: () => t('Xác thực'),
     headers: () => t('Headers'),
     body: () => t('Body'),
-    scripts: () => t('Scripts'),
+    // Bảng Kiểm tra đi cùng script, nên lấy lại phần này là lấy lại cả hai.
+    scripts: () => t('Scripts và Kiểm tra'),
     settings: () => t('Cài đặt'),
     docs: () => t('Tài liệu'),
     examples: () => t('Ví dụ'),

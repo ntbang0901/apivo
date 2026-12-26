@@ -234,6 +234,37 @@ fn a_websocket_file_is_checked_but_is_not_a_request() {
 }
 
 #[test]
+fn a_check_against_an_example_that_is_gone_is_pointed_at() {
+    let dir = workspace();
+    let root = dir.path();
+    let rows = "checks:\n- check: example\n  path: Được\n- check: example\n  path: Mất rồi\n- check: json\n  path: $.a\n  is: exists\n";
+    let examples = "examples:\n- id: v\n  name: Được\n  response:\n    status: 200\n";
+    let head = "kind: request\nid: r1\nname: Mất rồi\nurl: u\n";
+    put(
+        root,
+        "collections/a/xem.yaml",
+        &format!("{head}{rows}{examples}"),
+    );
+    // Ví dụ của request theo bản gốc có thể nằm ở bản gốc.
+    put(
+        root,
+        "collections/a/theo.yaml",
+        &format!("kind: request\nid: r2\nname: Theo\nlink:\n  to: r1\n  own: [scripts]\n{rows}"),
+    );
+    let found = lint(root, None);
+    assert_eq!(
+        told(&found),
+        [(
+            "collections/a/xem.yaml",
+            FindingCode::MissingReference,
+            Some(9)
+        )],
+        "{found:#?}"
+    );
+    assert!(found[0].message.contains("Mất rồi"), "{found:#?}");
+}
+
+#[test]
 fn names_other_systems_cannot_use_and_copies_made_by_sync_tools() {
     let dir = workspace();
     let root = dir.path();

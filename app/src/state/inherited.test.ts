@@ -10,6 +10,7 @@ const level = (name: string, extra: Partial<ParentLevel> = {}): ParentLevel => (
   headers: [],
   auth: null,
   scripts: { beforeRequest: '', afterResponse: '' },
+  checks: [],
   settings: blankSettings(),
   ...extra,
 });

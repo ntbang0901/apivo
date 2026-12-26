@@ -19,7 +19,11 @@ ts-rs.workspace = true
 uuid = { version = "1", features = ["v4", "v5"] }
 
 [dev-dependencies]
+s1post-runner.workspace = true
+s1post-script.workspace = true
+s1post-testkit.workspace = true
 tempfile = "3"
+tokio.workspace = true
 
 [lints]
 workspace = true

@@ -21,6 +21,7 @@ const PARTS: Record<Part, () => string> = {
   body: () => 'Body',
   savedBodies: () => t('Các body đã đặt tên'),
   scripts: () => 'Scripts',
+  checks: () => t('Kiểm tra§bảng'),
   settings: () => t('Cài đặt'),
   examples: () => t('Ví dụ'),
   link: () => t('Request gốc'),

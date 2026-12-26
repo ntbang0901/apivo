@@ -1,11 +1,13 @@
-import { Copy } from 'lucide-react';
+import { Copy, ListChecks } from 'lucide-react';
 import { useState } from 'react';
 import type { Pair, SendReport } from '@/engine/api';
+import { addChecks, headerCheck, headerExists } from '@/features/parts/checks';
 import { Pairs } from '@/features/parts/Pairs';
 import { t } from '@/i18n';
 import { useSends } from '@/state/send';
 import { Button } from '@/ui/Button';
 import { copyText } from '@/ui/copy';
+import type { MenuEntry } from '@/ui/Menu';
 import { EmptyState } from '@/ui/Notice';
 import { SearchField } from '@/ui/TextField';
 import { Segmented } from '@/ui/Toggle';
@@ -58,11 +60,39 @@ export function HeadersSection({ id }: { id: string }) {
       {report.hops.length > 1 && side === 'sent' && (
         <p className={styles.note}>{t('Đây là lượt gửi cuối. Các lượt trước nằm ở mục Mạng.')}</p>
       )}
-      <Pairs pairs={shown} />
+      <Pairs
+        pairs={shown}
+        menu={
+          side === 'received'
+            ? (pair) => rowMenu(id, pair, report.response?.headers ?? [])
+            : undefined
+        }
+      />
       <Pairs title={t('Trailer, đến sau body')} pairs={shownTrailers} />
       {!copied.length && <EmptyState title={emptyTitle(query, side)} />}
     </div>
   );
+}
+
+function rowMenu(id: string, pair: Pair, received: Pair[]): MenuEntry[] {
+  const check = headerCheck(pair, received);
+  return [
+    {
+      label: t('Chép giá trị'),
+      icon: Copy,
+      onSelect: () => void copyText(pair.value),
+    },
+    '-',
+    check && {
+      label: t('Kiểm tra giá trị này'),
+      icon: ListChecks,
+      onSelect: () => void addChecks(id, [check]),
+    },
+    {
+      label: t('Kiểm tra header này luôn có'),
+      onSelect: () => void addChecks(id, [headerExists(pair)]),
+    },
+  ];
 }
 
 function emptyTitle(query: string, side: Side): string {

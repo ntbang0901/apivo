@@ -285,6 +285,12 @@ export type BranchView = { name: string, current: boolean,
  */
 remote: boolean, };
 
+export type BuiltPage = { 
+/**
+ * Tên để xin qua cửa blob.
+ */
+name: string, };
+
 export type CancelSearch = { search: string, };
 
 export type CancelSend = { send: string, };
@@ -323,7 +329,46 @@ export type ChangeVaultItem = { id: string, name?: string, note?: string, domain
  */
 export type CharsetSource = "chosen" | "header" | "mark" | "content" | "default";
 
+/**
+ * Một dòng của bảng kiểm tra: xem gì, so thế nào, mong đợi gì.
+ *
+ * `check` và `is` là chữ chứ không phải enum, nên dòng do bản app mới hơn ghi vẫn đọc được và được
+ * giữ nguyên.
+ */
+export type CheckDoc = { 
+/**
+ * `status`, `time`, `size`, `header`, `cookie`, `body`, `json`, `xpath`, `css`, `schema`
+ * hoặc `example`.
+ */
+check: string, 
+/**
+ * Tên header hay cookie, JSONPath, XPath, bộ chọn CSS, hoặc tên ví dụ.
+ */
+path: string, is: string, 
+/**
+ * Giá trị mong đợi, nhận `{{biến}}`. Khoảng viết `200..299`.
+ */
+value: JsonValue | null, 
+/**
+ * Tên test do người dùng đặt. Trống thì app tự đặt.
+ */
+name: string, enabled: boolean, };
+
 export type CheckFile = { path: string, text: string, };
+
+export type CheckLine = { 
+/**
+ * Tên test mà dòng này sinh ra.
+ */
+title: string, 
+/**
+ * Vì sao dòng này chưa chạy được.
+ */
+problem: string | null, 
+/**
+ * Bằng `TestView.row` của kết quả mà dòng này cho ra.
+ */
+key: string, };
 
 export type ChooseOptions = { id: string, file: string, options: Record<string, JsonValue>, };
 
@@ -382,7 +427,11 @@ status: string,
 /**
  * Mọi request bên trong đều gửi các header này, trừ khi request tự ghi header trùng tên.
  */
-headers: Array<Field>, auth: AuthDoc | null, scripts: Scripts, variables: Array<VariableDoc>, settings: SendSettings, 
+headers: Array<Field>, auth: AuthDoc | null, scripts: Scripts, 
+/**
+ * Áp cho mọi request bên trong.
+ */
+checks: Array<CheckDoc>, variables: Array<VariableDoc>, settings: SendSettings, 
 /**
  * ID các environment nên dùng với collection này. Cái đầu tiên tự bật khi mở collection.
  */
@@ -1018,7 +1067,11 @@ export type Fix = { "type": "newId" } | { "type": "rename", to: string, } | { "t
 
 export type FixProblem = { path: string, fix: Fix, };
 
-export type FolderDoc = { name: string, description: string, tags: Array<string>, headers: Array<Field>, auth: AuthDoc | null, scripts: Scripts, settings: SendSettings, };
+export type FolderDoc = { name: string, description: string, tags: Array<string>, headers: Array<Field>, auth: AuthDoc | null, scripts: Scripts, 
+/**
+ * Như `CollectionDoc::checks`.
+ */
+checks: Array<CheckDoc>, settings: SendSettings, };
 
 export type FolderInfo = { 
 /**
@@ -1088,6 +1141,16 @@ export type FoundVariable = { name: string,
  * Chỉ có ở file `.env`, vì chỉ ở đó người dùng sửa được giá trị trước khi nhập.
  */
 value: string | null, secret: boolean, };
+
+export type FromResponse = { id: string, status: number, 
+/**
+ * Mili giây lần gửi đó mất.
+ */
+elapsed: number, 
+/**
+ * Header `Content-Type` của response, trống khi không có.
+ */
+contentType: string, };
 
 /**
  * Việc mà request cần nhưng thư viện không làm được, nên code sinh ra chạy khác request.
@@ -1334,6 +1397,12 @@ revision: string, path: string,
  * ID các cấp chứa phần tử, collection đứng đầu.
  */
 ancestors: Array<string>, };
+
+export type JsonPlace = { path: string, 
+/**
+ * `string`, `number`, `integer`, `boolean`, `object`, `array` hoặc `null`.
+ */
+kind: string, };
 
 export type JsonValue = number | string | boolean | Array<JsonValue> | { [key in string]: JsonValue } | null;
 
@@ -1619,7 +1688,7 @@ export type NodesParams = { ids: Array<string>, };
  */
 export type Nothing = Record<symbol, never>;
 
-export type OmissionNote = { "code": "itemNotWritten", kind: string, } | { "code": "broken", path: string, why: string, } | { "code": "inheritsFrom", base: string, } | { "code": "environmentLook" } | { "code": "environmentDescription" } | { "code": "status", status: string, } | { "code": "savedRuns", names: string, } | { "code": "attachedEnvironments" } | { "code": "sharedHeaders" } | { "code": "tags", names: string, } | { "code": "unknownKeys", names: string, } | { "code": "ownSyntax", names: string, } | { "code": "vaultInText", names: string, } | { "code": "vaultPointers", names: string, } | { "code": "postmanAuth", kind: string, reason: string, } | { "code": "link" } | { "code": "linkOutside" } | { "code": "savedBodies", count: number, } | { "code": "baseline" } | { "code": "attachment", path: string, } | { "code": "authNotWritten", kind: string, } | { "code": "awsNeedsVsCode" } | { "code": "restClientSkipsEnvFiles" } | { "code": "requestScripts" } | { "code": "sharedScripts" } | { "code": "readerMayNotKnow", names: string, } | { "code": "examplesNotWritten" } | { "code": "bodyMarks" } | { "code": "binaryPart", name: string, } | { "code": "loginOutside" } | { "code": "environmentsOutside" };
+export type OmissionNote = { "code": "itemNotWritten", kind: string, } | { "code": "broken", path: string, why: string, } | { "code": "inheritsFrom", base: string, } | { "code": "environmentLook" } | { "code": "environmentDescription" } | { "code": "status", status: string, } | { "code": "savedRuns", names: string, } | { "code": "attachedEnvironments" } | { "code": "sharedHeaders" } | { "code": "tags", names: string, } | { "code": "unknownKeys", names: string, } | { "code": "ownSyntax", names: string, } | { "code": "vaultInText", names: string, } | { "code": "vaultPointers", names: string, } | { "code": "postmanAuth", kind: string, reason: string, } | { "code": "link" } | { "code": "linkOutside" } | { "code": "savedBodies", count: number, } | { "code": "baseline" } | { "code": "attachment", path: string, } | { "code": "authNotWritten", kind: string, } | { "code": "awsNeedsVsCode" } | { "code": "restClientSkipsEnvFiles" } | { "code": "requestScripts" } | { "code": "sharedScripts" } | { "code": "requestChecks" } | { "code": "sharedChecks" } | { "code": "readerMayNotKnow", names: string, } | { "code": "examplesNotWritten" } | { "code": "bodyMarks" } | { "code": "binaryPart", name: string, } | { "code": "loginOutside" } | { "code": "environmentsOutside" };
 
 export type OnTaken = "keep" | "replace";
 
@@ -1678,6 +1747,20 @@ export type OutlineNode = { kind: Kind, name: string,
  */
 method: string | null, children: Array<OutlineNode>, };
 
+/**
+ * Màu của app đang dùng, để trang không lạc lõng.
+ */
+export type PageTheme = { dark: boolean, background: string, surface: string, text: string, border: string, accent: string, };
+
+/**
+ * Chữ của trang theo ngôn ngữ app đang dùng.
+ */
+export type PageWords = { title: string, error: string, blocked: string, blockedWhy: string, broken: string, 
+/**
+ * Đứng trước số dòng của mẫu bị lỗi.
+ */
+line: string, };
+
 export type Pair = { name: string, value: string, 
 /**
  * Giao diện che giá trị này tới khi người dùng bấm xem.
@@ -1687,7 +1770,7 @@ secret: boolean, };
 /**
  * Một cấp chứa request, và những gì request được hưởng từ cấp đó.
  */
-export type ParentLevel = { id: string, kind: Kind, name: string, headers: Array<Field>, auth: AuthDoc | null, scripts: Scripts, settings: SendSettings, };
+export type ParentLevel = { id: string, kind: Kind, name: string, headers: Array<Field>, auth: AuthDoc | null, scripts: Scripts, checks: Array<CheckDoc>, settings: SendSettings, };
 
 export type ParseCurl = { text: string, };
 
@@ -1760,7 +1843,7 @@ order: number | null, };
  */
 export type Places = { collections: Array<string>, nodes: { [key in string]: TreeNode }, };
 
-export type PlainPart = "header" | "param" | "auth" | "url" | "body" | "formField" | "scriptBefore" | "scriptAfter" | "example" | "variable" | "message";
+export type PlainPart = "header" | "param" | "auth" | "url" | "body" | "formField" | "scriptBefore" | "scriptAfter" | "check" | "example" | "variable" | "message";
 
 export type PlainSecret = { item: string, 
 /**
@@ -2159,7 +2242,7 @@ auth: AuthDoc | null, body: BodyDoc,
 /**
  * Các body khác đã đặt tên, để đổi qua lại khi thử nhiều trường hợp.
  */
-savedBodies: Array<SavedBody>, scripts: Scripts, settings: SendSettings, examples: Array<ExampleDoc>, };
+savedBodies: Array<SavedBody>, scripts: Scripts, checks: Array<CheckDoc>, settings: SendSettings, examples: Array<ExampleDoc>, };
 
 /**
  * Response nằm dưới request, nằm bên phải, hay tùy bề ngang còn lại.
@@ -2177,6 +2260,12 @@ choices: { [key in string]: ConflictSide },
  * Lấy cả bản của một bên, kể cả khi bên đó là đã xóa.
  */
 side?: ConflictSide, };
+
+export type ResponseId = { 
+/**
+ * `SendReport.id`.
+ */
+id: string, };
 
 export type ResponseSettings = { 
 /**
@@ -2287,6 +2376,12 @@ changed: Array<string>, };
 export type RevokeGrant = { workspace: string, owner: string, };
 
 export type RowOutcome = "passed" | "failed" | "error" | "skipped";
+
+export type Rows = { rows: Array<CheckDoc>, 
+/**
+ * Ví dụ của request, cho dòng "giống ví dụ đã lưu".
+ */
+examples: Array<ExampleDoc>, };
 
 /**
  * Body của response nào được giữ lại để xem.
@@ -2592,6 +2687,16 @@ export type SampleField = { name: string, value: string, };
 
 export type SampleOf = { request: string, environment?: string, };
 
+export type SampleTable = { 
+/**
+ * `SendReport.id`.
+ */
+id: string, 
+/**
+ * Tiêu đề hai cột khi body không phải danh sách.
+ */
+name: string, value: string, };
+
 /**
  * Mọi giá trị trông như bí mật đã được che, vì chọn chỗ thì chỉ cần tên.
  */
@@ -2661,6 +2766,8 @@ export type SaveTemplate = {
  * Collection sẽ thành mẫu.
  */
 item: string, name: string, about: string, };
+
+export type SaveVisualizer = { name: string, path: string, };
 
 export type Saved = { revision: string, };
 
@@ -2757,7 +2864,7 @@ with?: string, };
 /**
  * Loại chỗ, cũng là thứ người dùng lọc theo.
  */
-export type SearchPlace = "name" | "address" | "params" | "headers" | "body" | "scripts" | "docs" | "tags" | "examples" | "auth" | "variables";
+export type SearchPlace = "name" | "address" | "params" | "headers" | "body" | "scripts" | "docs" | "tags" | "examples" | "auth" | "variables" | "checks";
 
 export type SearchQuery = { text: string, 
 /**
@@ -3207,7 +3314,15 @@ ownerId: string | null,
 /**
  * Dòng làm test hỏng, tính từ 1.
  */
-line: number | null, };
+line: number | null, 
+/**
+ * Do một dòng trong bảng Kiểm tra sinh ra, không phải do người dùng viết.
+ */
+check: boolean, 
+/**
+ * `CheckLine.key` của dòng đó.
+ */
+row: string | null, };
 
 export type ThemeChoice = "system" | "light" | "dark";
 
@@ -3792,6 +3907,12 @@ shadowed: boolean,
  */
 empty: boolean, };
 
+export type VisualizerParams = { template: string, data: JsonValue, options: JsonValue, theme: PageTheme, 
+/**
+ * Để viết số và ngày.
+ */
+language: string, words: PageWords, };
+
 export type VisualizerView = { template: string, data: JsonValue, options: JsonValue, };
 
 export type WatchedEnvFile = { environment: string, path: string, state: EnvFileState, };
@@ -3894,6 +4015,10 @@ export interface Api {
   'change.restore': { params: RestoreVersion; result: null };
   'change.restoreTree': { params: CollectionPoint; result: RestoredCollection };
   'change.show': { params: ShowVersion; result: ShownVersion };
+  'check.describe': { params: Rows; result: Array<CheckLine> };
+  'check.fromResponse': { params: FromResponse; result: Array<CheckDoc> };
+  'check.paths': { params: ResponseId; result: Array<JsonPlace> };
+  'check.script': { params: Rows; result: string };
   'commandLine.info': { params: Nothing; result: CommandLineInfo | null };
   'commandLine.install': { params: Nothing; result: CommandLineInfo | null };
   'commandLine.remove': { params: Nothing; result: CommandLineInfo | null };
@@ -4113,6 +4238,9 @@ export interface Api {
   'vault.state': { params: Nothing; result: VaultState };
   'vault.unlock': { params: UnlockVault; result: null };
   'vault.uses': { params: Nothing; result: Array<VaultUse> };
+  'visualizer.page': { params: VisualizerParams; result: BuiltPage };
+  'visualizer.sample': { params: SampleTable; result: string };
+  'visualizer.save': { params: SaveVisualizer; result: null };
   'workspace.archive': { params: ArchiveWorkspace; result: null };
   'workspace.clone': { params: CloneWorkspace; result: Cloned };
   'workspace.close': { params: Nothing; result: null };

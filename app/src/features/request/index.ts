@@ -257,7 +257,7 @@ export const request: Feature = {
     },
     {
       id: 'tests',
-      title: () => t('Kiểm tra'),
+      title: () => t('Kết quả test'),
       order: 40,
       component: TestsSection,
       useMark: useTestMark,

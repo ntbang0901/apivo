@@ -68,6 +68,8 @@ export const sendReport = (extra: Partial<SendReport> = {}): SendReport => ({
 });
 
 export const testView = (extra: Partial<TestView> = {}): TestView => ({
+  check: false,
+  row: null,
   name: 'Trả về 200',
   state: 'passed',
   message: null,

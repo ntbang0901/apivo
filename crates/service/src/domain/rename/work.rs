@@ -128,12 +128,17 @@ pub(super) fn look(doc: &Doc, spot: &Spot, name: &str, to: Option<&str>, scopes:
     found
 }
 
-/// Tên của ví dụ hay của body đã lưu chỉ để người đọc, không bao giờ được thay biến.
+/// Tên của ví dụ, body đã lưu hay dòng kiểm tra chỉ để người đọc, không bao giờ được thay biến.
 fn is_title(pointer: &str) -> bool {
     let parts: Vec<&str> = pointer.split('/').collect();
     matches!(
         parts[..],
-        ["", "examples" | "savedBodies" | "messages", _, "name"]
+        [
+            "",
+            "examples" | "savedBodies" | "messages" | "checks",
+            _,
+            "name"
+        ]
     )
 }
 

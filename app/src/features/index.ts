@@ -1,6 +1,7 @@
 import { english as shellEnglish } from '@/shell/english';
 import type { Feature } from '@/shell/registry';
 import { changes } from './changes';
+import { checks } from './checks';
 import { collections } from './collections';
 import { console } from './console';
 import { cookies } from './cookies';
@@ -26,6 +27,7 @@ import { terminal } from './terminal';
 import { trash } from './trash';
 import { variables } from './variables';
 import { vault } from './vault';
+import { visualizer } from './visualizer';
 import { workspaces } from './workspaces';
 
 /** Các thành phần nhiều tính năng dùng chung. */
@@ -36,6 +38,8 @@ export const FEATURES: Feature[] = [
   parts,
   request,
   collections,
+  checks,
+  visualizer,
   examples,
   templates,
   environments,

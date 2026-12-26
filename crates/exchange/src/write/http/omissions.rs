@@ -29,12 +29,12 @@ pub(super) fn of_tree(tree: &Tree, found: &mut Vec<Omission>) {
 
 fn of_doc(doc: &Doc) -> Vec<OmissionNote> {
     let mut notes = vec![];
-    let (auth, scripts) = match doc {
-        Doc::Collection(doc) => (&doc.auth, &doc.scripts),
-        Doc::Folder(doc) => (&doc.auth, &doc.scripts),
+    let (auth, scripts, checks) = match doc {
+        Doc::Collection(doc) => (&doc.auth, &doc.scripts, &doc.checks),
+        Doc::Folder(doc) => (&doc.auth, &doc.scripts, &doc.checks),
         Doc::Request(doc) => {
             of_request(doc, &mut notes);
-            (&doc.auth, &doc.scripts)
+            (&doc.auth, &doc.scripts, &doc.checks)
         }
         Doc::WebSocket(_) => {
             return vec![OmissionNote::ItemNotWritten {
@@ -56,6 +56,12 @@ fn of_doc(doc: &Doc) -> Vec<OmissionNote> {
         notes.push(match doc {
             Doc::Request(_) => OmissionNote::RequestScripts,
             _ => OmissionNote::SharedScripts,
+        });
+    }
+    if !checks.is_empty() {
+        notes.push(match doc {
+            Doc::Request(_) => OmissionNote::RequestChecks,
+            _ => OmissionNote::SharedChecks,
         });
     }
     notes.extend(strange_note(&serde_json::to_value(doc).unwrap_or_default()));

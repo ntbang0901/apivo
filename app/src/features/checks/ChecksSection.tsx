@@ -1,0 +1,73 @@
+import type { CheckDoc, ParentLevel } from '@/engine/api';
+import { showChecks } from '@/features/parts/checks';
+import { t } from '@/i18n';
+import { editDoc, useDoc } from '@/state/docs';
+import { useLevels } from '@/state/inherited';
+import { useSends } from '@/state/send';
+import { useVariables } from '@/state/variables';
+import { Button } from '@/ui/Button';
+import styles from './Checks.module.css';
+import { CheckTable } from './CheckTable';
+
+const change = (id: string) => (rows: (now: CheckDoc[]) => CheckDoc[]) =>
+  editDoc<'request'>(id, ({ checks }) => ({ checks: rows(checks) }));
+
+/** Mục Kiểm tra của request. */
+export function RequestChecks({ id }: { id: string }) {
+  const doc = useDoc<'request'>(id);
+  const variables = useVariables(id);
+  const report = useSends((state) => state.reports[id] ?? null);
+  if (!doc) return null;
+  return (
+    <div className={styles.page}>
+      <CheckTable
+        id={id}
+        rows={doc.checks}
+        onChange={change(id)}
+        examples={doc.examples}
+        variables={variables}
+        report={report}
+      />
+      <Inherited id={id} />
+    </div>
+  );
+}
+
+/** Mục Kiểm tra của folder và collection. */
+export function GroupChecks({ id }: { id: string }) {
+  const doc = useDoc<'folder'>(id);
+  const variables = useVariables(id);
+  if (!doc) return null;
+  return (
+    <div className={styles.page}>
+      <p className={styles.hint}>{t('Các dòng ở đây áp cho mọi request bên trong.')}</p>
+      <CheckTable
+        id={id}
+        rows={doc.checks}
+        onChange={change(id)}
+        examples={null}
+        variables={variables}
+        report={null}
+      />
+      <Inherited id={id} />
+    </div>
+  );
+}
+
+/** Những dòng của cấp trên cũng chạy ở đây, nhưng sửa thì sửa ở cấp đó. */
+function Inherited({ id }: { id: string }) {
+  const levels = useLevels(id).filter(({ checks }) => checks.some(({ enabled }) => enabled));
+  return levels.map((level) => <Level key={level.id} level={level} />);
+}
+
+function Level({ level }: { level: ParentLevel }) {
+  const count = level.checks.filter(({ enabled }) => enabled).length;
+  return (
+    <p className={styles.inherited}>
+      {t('Còn {count} dòng kiểm tra từ “{name}”', { count, name: level.name })}
+      <Button size="sm" variant="ghost" onClick={() => showChecks(level.id)}>
+        {t('Mở bảng đó')}
+      </Button>
+    </p>
+  );
+}

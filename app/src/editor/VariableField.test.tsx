@@ -96,3 +96,45 @@ describe('danh sách của nơi gọi trong ô nhập', () => {
     expect(list()).not.toBeInTheDocument();
   });
 });
+
+describe('gợi ý cho cả ô', () => {
+  function Path() {
+    const [value, setValue] = useState('');
+    return (
+      <VariableField
+        label="Đường dẫn"
+        value={value}
+        onChange={setValue}
+        variables={[host]}
+        suggestions={['$.items', '$.items[0]', '$.items[0].id']}
+        onEnter={enter}
+      />
+    );
+  }
+  const path = () => screen.getByRole('combobox', { name: 'Đường dẫn' });
+  beforeEach(() => {
+    render(<Path />);
+  });
+
+  it('gõ dở thì Enter lấy gợi ý đầu, và Enter lần nữa là việc của ô', async () => {
+    await userEvent.type(path(), '$.it{Enter}');
+    expect(path()).toHaveValue('$.items');
+    expect(enter).not.toHaveBeenCalled();
+    await userEvent.keyboard('{Enter}');
+    expect(path()).toHaveValue('$.items');
+    expect(enter).toHaveBeenCalledOnce();
+  });
+
+  it('gõ đủ một gợi ý thì Tab giữ nguyên chữ dù còn gợi ý dài hơn', async () => {
+    await userEvent.type(path(), '$.items');
+    expect(list()).toBeInTheDocument();
+    await userEvent.tab();
+    expect(path()).toHaveValue('$.items');
+    expect(path()).not.toHaveFocus();
+  });
+
+  it('gõ đủ rồi vẫn xuống danh sách chọn gợi ý dài hơn được', async () => {
+    await userEvent.type(path(), '$.items{ArrowDown}{Enter}');
+    expect(path()).toHaveValue('$.items[0]');
+  });
+});

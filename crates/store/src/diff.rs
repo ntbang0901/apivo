@@ -7,7 +7,7 @@ use serde_json::{Map, Value};
 use similar::{ChangeTag, TextDiff};
 use ts_rs::TS;
 
-use crate::Doc;
+use crate::{CheckDoc, Doc, describe_check, doc::same_check};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
@@ -155,6 +155,13 @@ fn changed_lines(old: Option<&Value>, new: Option<&Value>) -> Option<u32> {
     Some(gone.max(came))
 }
 
+/// Tên test của một dòng kiểm tra, thứ người dùng thấy ở kết quả.
+fn check_title(row: &Value) -> String {
+    let row = serde_json::from_value::<CheckDoc>(row.clone());
+    row.map(|row| describe_check(&row, &[]).title)
+        .unwrap_or_default()
+}
+
 /// Một dòng nhận ra bằng ID, không có thì bằng tên. Dòng trùng tên thì tính theo thứ tự xuất hiện.
 fn labelled(list: Option<&Value>) -> Vec<((String, usize), String, &Value)> {
     let mut seen: HashMap<String, usize> = HashMap::new();
@@ -167,11 +174,15 @@ fn labelled(list: Option<&Value>) -> Vec<((String, usize), String, &Value)> {
                     .and_then(Value::as_str)
                     .filter(|text| !text.is_empty())
             };
+            let check = row.as_object().and_then(same_check);
             let label = match row {
                 Value::String(text) => text.clone(),
+                row if check.is_some() => check_title(row),
                 _ => field("name").unwrap_or_default().to_owned(),
             };
-            let key = field("id").map_or_else(|| label.clone(), str::to_owned);
+            let key = check
+                .or_else(|| field("id").map(str::to_owned))
+                .unwrap_or_else(|| label.clone());
             let times = seen.entry(key.clone()).or_default();
             *times += 1;
             ((key, *times), label, row)
@@ -340,6 +351,23 @@ mod tests {
                 line("messages", Added, Some("Thôi"), None),
                 line("connection", Changed, Some("protocols"), None),
                 line("connection", Added, Some("maxMessageMb"), None),
+            ]
+        );
+    }
+
+    #[test]
+    fn check_rows_are_told_by_what_they_check() {
+        let row =
+            |check: &str, is: &str, value: &str| json!({"check": check, "is": is, "value": value});
+        let named = json!({"check": "json", "path": "$.a", "is": "exists", "name": "Có mã đơn"});
+        let old = json!({"checks": [row("status", "equals", "200"), row("time", "less", "500")]});
+        let new = json!({"checks": [row("status", "equals", "201"), named]});
+        assert_eq!(
+            told(old, new),
+            [
+                line("checks", Changed, Some("Mã trạng thái bằng 201"), None),
+                line("checks", Added, Some("Có mã đơn"), None),
+                line("checks", Removed, Some("Thời gian dưới 500 ms"), None),
             ]
         );
     }

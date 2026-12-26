@@ -237,6 +237,12 @@ pub struct TestView {
     pub owner_id: Option<String>,
     /// Dòng làm test hỏng, tính từ 1.
     pub line: Option<u32>,
+    /// Do một dòng trong bảng Kiểm tra sinh ra, không phải do người dùng viết.
+    #[serde(default)]
+    pub check: bool,
+    /// `CheckLine.key` của dòng đó.
+    #[serde(default)]
+    pub row: Option<String>,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -313,14 +319,13 @@ impl SendReport {
         owners: &Owners,
         redactor: &Redactor,
     ) -> Self {
-        let test = |test: &TestReport| TestView::of(test, owners, redactor);
         let problem = |failure: &ScriptFailure| ScriptProblem::of(failure, owners, redactor);
         let hidden = |text: &String| redactor.text(text).into_owned();
         let mut report = Self {
             id,
             at,
             hops,
-            tests: item.tests.iter().map(test).collect(),
+            tests: TestView::list(&item.tests, owners, redactor),
             script_errors: item.script_errors.iter().map(problem).collect(),
             missing_variables: missing_variables(&item.warnings),
             warnings: item.warnings.iter().map(hidden).collect(),
@@ -386,12 +391,18 @@ impl SendReport {
             trailers: clean(response.trailers),
             ..response
         });
-        self.visualizer = self.visualizer.map(|view| VisualizerView {
-            template: vaulted.known(&view.template).into_owned(),
-            data: vaulted.known_value(view.data),
-            options: vaulted.known_value(view.options),
-        });
+        self.visualizer = self.visualizer.map(|view| view.without(vaulted));
         self
+    }
+}
+
+impl VisualizerView {
+    pub fn without(self, hidden: &Redactor) -> Self {
+        Self {
+            template: hidden.known(&self.template).into_owned(),
+            data: hidden.known_value(self.data),
+            options: hidden.known_value(self.options),
+        }
     }
 }
 
@@ -597,6 +608,28 @@ impl TlsView {
 }
 
 impl TestView {
+    /// Như `of` cho cả một lần chạy, và nói mỗi test của bảng Kiểm tra là do dòng nào.
+    pub(crate) fn list(tests: &[TestReport], owners: &Owners, redactor: &Redactor) -> Vec<Self> {
+        let rows = owners.rows_behind(tests.iter().map(|test| {
+            // Bảng chỉ chạy sau response.
+            (test.phase == Phase::Test).then_some((test.owner.as_str(), test.result.name.as_str()))
+        }));
+        tests
+            .iter()
+            .zip(rows)
+            .map(|(test, row)| {
+                let view = Self::of(test, owners, redactor);
+                let Some(row) = row else { return view };
+                Self {
+                    row: Some(row.key().to_owned()),
+                    // Nhiều cấp trùng tên thì tên không nói được là cấp nào, còn dòng thì biết.
+                    owner_id: row.owner_id().map(str::to_owned),
+                    ..view
+                }
+            })
+            .collect()
+    }
+
     pub(crate) fn of(test: &TestReport, owners: &Owners, redactor: &Redactor) -> Self {
         let TestReport {
             phase,
@@ -613,14 +646,19 @@ impl TestView {
             ),
             TestStatus::Skipped => (TestState::Skipped, None, None),
         };
+        let phase = ScriptPhase::from(*phase);
+        let check = phase == ScriptPhase::AfterResponse && owners.is_check(owner, &result.name);
         Self {
             name: hidden(&result.name),
             state,
             message,
-            phase: (*phase).into(),
+            phase,
             owner: owner.clone(),
             owner_id: owners.id(owner),
-            line,
+            // Dòng nằm trong đoạn sinh ra thì không có trong script người dùng nhìn thấy.
+            line: line.filter(|_| !check),
+            check,
+            row: None,
         }
     }
 }

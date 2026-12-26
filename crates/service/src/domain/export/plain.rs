@@ -6,14 +6,15 @@ use std::collections::HashSet;
 use s1post_exchange::{looks_secret, write::Writer};
 use s1post_runner::Redactor;
 use s1post_store::{
-    AuthDoc, BodyDoc, Doc, ExampleDoc, Field, RequestDoc, Scripts, VariableDoc, WebSocketDoc,
+    AuthDoc, BodyDoc, CheckDoc, Doc, ExampleDoc, Field, RequestDoc, Scripts, VariableDoc,
+    WebSocketDoc,
 };
 use serde::Serialize;
 use serde_json::Value;
 use ts_rs::TS;
 
 use super::gather::Gathered;
-use crate::domain::history::hide::{each_secret, is_template};
+use crate::domain::history::hide::{each_secret, hidden_expectation, is_template};
 
 #[derive(Debug, Serialize, TS)]
 pub(crate) struct PlainSecret {
@@ -38,6 +39,8 @@ enum PlainPart {
     FormField,
     ScriptBefore,
     ScriptAfter,
+    /// Giá trị mong đợi trong bảng kiểm tra.
+    Check,
     Example,
     Variable,
     Message,
@@ -101,11 +104,13 @@ impl Finder<'_> {
                 self.fields("/headers", PlainPart::Header, &doc.headers, None);
                 self.variables(&doc.variables);
                 self.scripts(&doc.scripts);
+                self.checks(&doc.checks);
             }
             Doc::Folder(doc) => {
                 self.auth(doc.auth.as_ref());
                 self.fields("/headers", PlainPart::Header, &doc.headers, None);
                 self.scripts(&doc.scripts);
+                self.checks(&doc.checks);
             }
             Doc::Request(doc) => self.request(doc),
             Doc::WebSocket(doc) => self.socket(doc),
@@ -125,6 +130,7 @@ impl Finder<'_> {
             self.body(&at, &saved.body, Some((PlainPart::Body, &saved.name)));
         }
         self.scripts(&doc.scripts);
+        self.checks(&doc.checks);
         for (index, example) in doc.examples.iter().enumerate() {
             self.example(&format!("/examples/{index}"), example);
         }
@@ -250,6 +256,16 @@ impl Finder<'_> {
         ] {
             if self.known.known(source) != *source {
                 self.tell(pointer.into(), part, "");
+            }
+        }
+    }
+
+    fn checks(&mut self, checks: &[CheckDoc]) {
+        for (index, check) in checks.iter().enumerate() {
+            let value = check.expected();
+            if hidden_expectation(check, self.known).is_some() || self.known.text(&value) != value {
+                let pointer = format!("/checks/{index}/value");
+                self.tell(pointer, PlainPart::Check, &check.path);
             }
         }
     }

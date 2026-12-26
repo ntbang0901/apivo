@@ -1,33 +1,30 @@
 import clsx from 'clsx';
 import { Link2, PencilLine } from 'lucide-react';
-import type { LinkPart } from '@/engine/api';
 import { t } from '@/i18n';
 import { type Linked, useLinked, writeHere } from '@/state/linked';
+import { partHolding } from '@/state/requestParts';
 import { Button } from '@/ui/Button';
 import { editThere, reuse } from './actions';
 import styles from './LinkLine.module.css';
 import { partName } from './parts';
 
-/** Những mục của khung soạn mang cùng tên với phần mà nó sửa. */
-const SECTIONS: string[] = [
-  'params',
-  'auth',
-  'headers',
-  'body',
-  'scripts',
-  'settings',
-  'docs',
-] satisfies LinkPart[];
+interface Props {
+  id: string;
+  section: string;
+  /** Các trường của request mà mục này sửa. */
+  holds?: string[] | undefined;
+}
 
 /**
  * Dòng trên đầu mỗi mục của request theo bản gốc: mục này theo ai, và sửa ở đâu. Cao bằng nhau ở mọi
  * trạng thái, để ô đang gõ không nhảy đi khi câu hỏi hiện ra.
  */
-export function LinkLine({ id, section }: { id: string; section: string }) {
+export function LinkLine({ id, section, holds }: Props) {
   const linked = useLinked(id);
   if (!linked?.origin) return null;
   if (linked.undecided.length) return <Question id={id} section={section} linked={linked} />;
-  const part = SECTIONS.includes(section) ? (section as LinkPart) : null;
+  // Mục của tính năng khác nói nó sửa trường nào, còn mục không nói thì mang tên của trường.
+  const part = partHolding(holds?.[0] ?? section);
   if (!part) return null;
   const { name } = linked.origin;
   return linked.own.includes(part) ? (
@@ -49,7 +46,7 @@ export function LinkLine({ id, section }: { id: string; section: string }) {
   );
 }
 
-function Question({ id, section, linked }: { id: string; section: string; linked: Linked }) {
+function Question({ id, section, linked }: Omit<Props, 'holds'> & { linked: Linked }) {
   const { origin, undecided, copies } = linked;
   const values = { parts: undecided.map(partName).join(', '), name: origin?.name ?? '' };
   const text = t('{parts} đang theo “{name}”. Sửa ở đâu?', values);

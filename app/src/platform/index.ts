@@ -90,6 +90,8 @@ export interface Platform {
   reload(): void;
   /** Bật hoặc tắt công cụ kiểm tra trang. Thiếu khi trình duyệt đã có sẵn của nó. */
   inspect?: () => void;
+  /** Mở công cụ kiểm tra để xem khung trang hiển thị. Thiếu thì không có nút đó. */
+  inspectVisualizer?: () => void;
   /** Màn hình đầu tiên đã vẽ xong, giờ mới hiện cửa sổ để người dùng không thấy nó trắng. */
   ready(): void;
   /** Tên của cửa sổ là tên workspace nó đang mở. */

@@ -4,6 +4,7 @@
 mod aws;
 mod bindings;
 mod changes;
+mod checks;
 mod command_line;
 mod compare;
 mod cookies;
@@ -53,5 +54,6 @@ mod variables;
 mod vault;
 mod vault_logins;
 mod vault_scripts;
+mod visualizer;
 mod workspace;
 mod workspace_settings;

@@ -47,11 +47,11 @@ impl Writer for Http {
     }
 
     fn holds(&self, doc: &Doc, pointer: &str) -> bool {
-        // Ví dụ không được ghi, script chung của collection và folder cũng vậy.
+        // Ví dụ không được ghi, script và bảng kiểm tra chung của collection và folder cũng vậy.
         if pointer.starts_with("/examples/") {
             return false;
         }
-        if pointer.starts_with("/scripts/") {
+        if pointer.starts_with("/scripts/") || pointer.starts_with("/checks/") {
             return matches!(doc, Doc::Request(_));
         }
         let auth = match doc {

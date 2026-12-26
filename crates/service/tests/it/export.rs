@@ -347,6 +347,34 @@ async fn passwords_typed_straight_into_a_request_are_pointed_at_without_being_sh
     }
 }
 
+#[tokio::test(flavor = "multi_thread")]
+async fn what_a_check_expects_of_a_secret_field_is_pointed_at_too() {
+    let shop = shop().await;
+    let rows = json!([
+        { "check": "json", "path": "$.token", "is": "equals", "value": "mk-mong-doi" },
+        { "check": "json", "path": "$.token", "is": "type", "value": "string" },
+        { "check": "status", "is": "equals", "value": "200" },
+        { "check": "body", "is": "contains", "value": TOKEN },
+        { "check": "json", "path": "$.token", "is": "equals", "value": "{{token}}" },
+    ]);
+    let login = shop
+        .bench
+        .add(
+            Some(&shop.folder),
+            json!({ "kind": "request", "name": "Đăng nhập", "url": "a.test", "checks": rows }),
+        )
+        .await;
+    let postman = shop.bench.call("export.plan", postman(&[&login])).await;
+    let expected = [
+        (login.as_str(), "/checks/0/value"),
+        (login.as_str(), "/checks/3/value"),
+    ];
+    assert_eq!(pointed(&postman), expected, "{postman}");
+    assert_eq!(postman["plain"][0]["part"], "check");
+    let text = postman.to_string();
+    assert!(!text.contains("mk-") && !text.contains(TOKEN), "{text}");
+}
+
 fn pointed(plan: &Value) -> Vec<(&str, &str)> {
     let list = plan["plain"].as_array().unwrap().iter();
     list.map(|one| {

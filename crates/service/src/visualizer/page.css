@@ -1,0 +1,40 @@
+:where(body) {
+  margin: 0;
+  padding: 12px;
+  background: var(--s1-background);
+  color: var(--s1-text);
+  font:
+    13px/1.5 -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    'Noto Sans',
+    sans-serif;
+}
+:where(table) {
+  width: 100%;
+  border-collapse: collapse;
+}
+:where(th, td) {
+  padding: 4px 8px;
+  border: 1px solid var(--s1-border);
+  text-align: left;
+  vertical-align: top;
+}
+:where(th) {
+  background: var(--s1-surface);
+}
+:where(a) {
+  color: var(--s1-accent);
+}
+:where(pre, code) {
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+}
+.s1post-error {
+  margin: 0 0 8px;
+  padding: 8px;
+  border: 1px solid #c22f2a;
+  border-radius: 6px;
+  background: var(--s1-surface);
+  color: var(--s1-text);
+  white-space: pre-wrap;
+}

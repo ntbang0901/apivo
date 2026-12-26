@@ -1,7 +1,8 @@
 use base64::{Engine, engine::general_purpose::STANDARD};
 use percent_encoding::{AsciiSet, CONTROLS};
 use s1post_core::Auth;
-use s1post_model::{Collection, Event, Folder, Item, Listen, Settings, UrlDef};
+use s1post_model::{Collection, Folder, Item, Settings, UrlDef};
+use s1post_store::{describe_check, split_events};
 use serde_json::Value;
 
 use super::{
@@ -68,7 +69,7 @@ pub(super) fn text(item: &Item, inherited: &Inherited) -> String {
             one_line(value)
         ));
     }
-    lines.extend(scripts(&item.events));
+    lines.extend(scripts(item));
     let mut url = address(&request.url);
     if let Some(auth) = request.auth.as_ref().or(inherited.auth.as_ref()) {
         authorize(auth, &mut headers, &mut url);
@@ -112,18 +113,30 @@ fn directives(settings: &Settings) -> Vec<String> {
     lines
 }
 
-/// Script viết cho `pm.*`, nên chỉ giữ làm chú thích.
-fn scripts(events: &[Event]) -> Vec<String> {
+/// Script viết cho `pm.*` và bảng kiểm tra chỉ giữ làm chú thích. Bảng thì ghi từng điều bằng chữ,
+/// không ghi đoạn code mà nó sinh ra.
+fn scripts(item: &Item) -> Vec<String> {
+    let (scripts, checks) = split_events(&item.events, &item.responses);
     let mut lines = vec![];
-    for event in events {
-        let when = match event.listen {
-            Listen::PreRequest => "trước request",
-            _ => "sau response",
-        };
+    for (when, source) in [
+        ("trước request", scripts.before_request),
+        ("sau response", scripts.after_response),
+    ] {
+        if source.is_empty() {
+            continue;
+        }
         lines.push(format!(
             "# Script chạy {when} viết cho pm.*, file .http không chạy được:"
         ));
-        lines.extend(event.source.lines().map(|line| format!("#   {line}")));
+        lines.extend(source.lines().map(|line| format!("#   {line}")));
+    }
+    if !checks.is_empty() {
+        lines.push("# Kiểm tra sau response, file .http không chạy được:".into());
+    }
+    for row in &checks {
+        let off = if row.enabled { "" } else { "(đang tắt) " };
+        let title = one_line(&describe_check(row, &[]).title);
+        lines.push(format!("#   {off}{title}"));
     }
     lines
 }

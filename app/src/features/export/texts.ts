@@ -101,6 +101,10 @@ export function noteText(note: OmissionNote): string {
       return t('script không chạy được trong file .http, chỉ được ghi thành chú thích');
     case 'sharedScripts':
       return t('script chung ở đây không đi theo vào file .http');
+    case 'requestChecks':
+      return t('bảng kiểm tra không chạy được trong file .http, chỉ được ghi thành chú thích');
+    case 'sharedChecks':
+      return t('bảng kiểm tra chung ở đây không đi theo vào file .http');
     case 'readerMayNotKnow':
       return t('trình đọc file .http có thể không hiểu {names}', { names: note.names });
     case 'examplesNotWritten':
@@ -156,6 +160,8 @@ export function plainLabel({ part, field }: PlainSecret): string {
       return t('script chạy trước');
     case 'scriptAfter':
       return t('script chạy sau');
+    case 'check':
+      return field ? t('dòng kiểm tra {field}', { field }) : t('dòng kiểm tra');
     case 'example':
       return t('ví dụ “{field}”', { field });
     case 'variable':

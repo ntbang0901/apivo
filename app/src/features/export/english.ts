@@ -112,6 +112,10 @@ export const english: Dictionary = {
     'Scripts cannot run in a .http file, they are only written as comments',
   'script chung ở đây không đi theo vào file .http':
     'Shared scripts here are not written to the .http file',
+  'bảng kiểm tra không chạy được trong file .http, chỉ được ghi thành chú thích':
+    'Checks cannot run in a .http file, they are only written as comments',
+  'bảng kiểm tra chung ở đây không đi theo vào file .http':
+    'Shared checks here are not written to the .http file',
   'trình đọc file .http có thể không hiểu {names}':
     'A .http file reader may not understand {names}',
   'ví dụ đã lưu không đi theo vào file .http': 'Saved examples are not written to the .http file',
@@ -132,6 +136,8 @@ export const english: Dictionary = {
   'ô của form': 'form field',
   'script chạy trước': 'pre-request script',
   'script chạy sau': 'post-response script',
+  'dòng kiểm tra {field}': 'check on {field}',
+  'dòng kiểm tra': 'check',
   'ví dụ “{field}”': 'example “{field}”',
   'biến {field}': 'variable {field}',
 };

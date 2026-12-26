@@ -187,7 +187,10 @@ test('script phải hỏi mới được dùng két, cho phép rồi vẫn thu h
   const page = await openApp();
   await openRequest(page);
   const ask = page.getByRole('dialog', { name: 'Cho script dùng két?' });
-  const tests = page.getByRole('tab', { name: /^Kiểm tra/ }).filter({ visible: true });
+  const tests = page
+    .getByRole('tablist', { name: 'Các mục của response' })
+    .getByRole('tab', { name: /^Kết quả test/ })
+    .filter({ visible: true });
 
   await send(page);
   await expect(ask).toContainText('đọc “Khóa ký”');

@@ -64,6 +64,9 @@ pub enum OmissionNote {
     RestClientSkipsEnvFiles,
     RequestScripts,
     SharedScripts,
+    /// Bảng kiểm tra của request, và của collection hay folder.
+    RequestChecks,
+    SharedChecks,
     ReaderMayNotKnow {
         names: String,
     },
@@ -146,6 +149,11 @@ impl OmissionNote {
                 "script không chạy được trong file .http, chỉ được ghi thành chú thích".into()
             }
             Self::SharedScripts => "script chung ở đây không đi theo vào file .http".into(),
+            Self::RequestChecks => {
+                "bảng kiểm tra không chạy được trong file .http, chỉ được ghi thành chú thích"
+                    .into()
+            }
+            Self::SharedChecks => "bảng kiểm tra chung ở đây không đi theo vào file .http".into(),
             Self::ReaderMayNotKnow { names } => {
                 format!("trình đọc file .http có thể không hiểu {names}")
             }

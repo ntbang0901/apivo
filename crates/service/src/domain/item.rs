@@ -4,8 +4,8 @@ mod survey;
 mod transfer;
 
 use s1post_store::{
-    AuthDoc, Doc, Entry, Field, Kind, Place, Placed, Scripts, SendSettings, StoreError, Tree,
-    Workspace,
+    AuthDoc, CheckDoc, Doc, Entry, Field, Kind, Place, Placed, Scripts, SendSettings, StoreError,
+    Tree, Workspace,
 };
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -91,6 +91,7 @@ struct ParentLevel {
     headers: Vec<Field>,
     auth: Option<AuthDoc>,
     scripts: Scripts,
+    checks: Vec<CheckDoc>,
     settings: SendSettings,
 }
 
@@ -105,9 +106,21 @@ async fn lineage(ctx: Ctx, params: ItemId) -> Result<Vec<ParentLevel>, ApiError>
 }
 
 fn level(entry: &Entry) -> Option<ParentLevel> {
-    let (headers, auth, scripts, settings) = match entry.doc.as_ref() {
-        Doc::Collection(doc) => (&doc.headers, &doc.auth, &doc.scripts, &doc.settings),
-        Doc::Folder(doc) => (&doc.headers, &doc.auth, &doc.scripts, &doc.settings),
+    let (headers, auth, scripts, checks, settings) = match entry.doc.as_ref() {
+        Doc::Collection(doc) => (
+            &doc.headers,
+            &doc.auth,
+            &doc.scripts,
+            &doc.checks,
+            &doc.settings,
+        ),
+        Doc::Folder(doc) => (
+            &doc.headers,
+            &doc.auth,
+            &doc.scripts,
+            &doc.checks,
+            &doc.settings,
+        ),
         Doc::Request(_) | Doc::Environment(_) | Doc::WebSocket(_) => return None,
     };
     Some(ParentLevel {
@@ -117,6 +130,7 @@ fn level(entry: &Entry) -> Option<ParentLevel> {
         headers: headers.clone(),
         auth: auth.clone(),
         scripts: scripts.clone(),
+        checks: checks.clone(),
         settings: settings.clone(),
     })
 }

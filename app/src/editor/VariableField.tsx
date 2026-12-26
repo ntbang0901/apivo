@@ -122,7 +122,14 @@ export function VariableField({
         run: () => void fill(one),
       }));
   const open = rows.length > 0;
-  const current = Math.min(pointed ?? (isOffering ? -1 : 0), rows.length - 1);
+  // Ô đã là một lựa chọn trọn vẹn thì Enter và Tab giữ nó, không đổi sang gợi ý dài hơn.
+  const isWhole =
+    caret !== null &&
+    !typingName(value, caret) &&
+    suggestions?.some((one) => one.toLowerCase() === value.trim().toLowerCase());
+  /** Con trỏ có thể đứng ngoài danh sách. */
+  const isFree = isOffering || isWhole;
+  const current = Math.min(pointed ?? (isFree ? -1 : 0), rows.length - 1);
   const flaw = given === undefined && !multiline ? hiddenFlaw(value) : given;
   const close = () => setCaret(null);
 
@@ -167,7 +174,7 @@ export function VariableField({
     const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
     const chosen = rows[current];
     // Đi hết danh sách của nơi gọi thì về lại ô nhập, để Enter lại là `onEnter`.
-    const first = isOffering ? -1 : 0;
+    const first = isFree ? -1 : 0;
     const places = rows.length - first;
     if (step) setPointed(((current - first + step + places) % places) + first);
     else if ((event.key === 'Enter' || event.key === 'Tab') && !event.altKey && chosen)
