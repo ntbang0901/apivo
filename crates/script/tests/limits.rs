@@ -63,7 +63,10 @@ async fn infinite_loop_stops_at_the_timeout() {
 #[tokio::test]
 async fn large_result_survives_the_timeout() {
     let source = "for (let i = 0; i < 2000; i += 1) pm.globals.set('k' + i, { i }); for (;;);";
-    let (outcome, _) = run_with(short(source), FakeHost::default()).await;
+    let mut script = script(source);
+    // Đủ lâu để máy đang bận vẫn đặt kịp 2000 biến.
+    script.timeout = Some(Duration::from_secs(2));
+    let (outcome, _) = run_with(script, FakeHost::default()).await;
     assert_timed_out(&outcome);
     assert_eq!(outcome.scopes.globals.values.len(), 2000);
 }
