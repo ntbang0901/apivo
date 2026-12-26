@@ -66,7 +66,7 @@ pub(super) fn address(text: &str) -> Option<Address> {
         }
         if let Some(tree) = rest.strip_prefix("tree/") {
             let (branch, inside) = tree.split_once('/').unwrap_or((tree, ""));
-            return Some(repo(&at(project), branch, inside));
+            return Some(folder(&at(project), branch, inside));
         }
     }
     if (host == "dev.azure.com" || host.ends_with(".visualstudio.com"))
@@ -83,7 +83,7 @@ pub(super) fn address(text: &str) -> Option<Address> {
             let raw = format!("https://raw.githubusercontent.com/{owner}/{name}/{path}");
             Some(shown_file(raw, &at(&format!("{owner}/{name}")), &path))
         }
-        ("github.com", [owner, name, "tree", branch, inside @ ..]) => Some(repo(
+        ("github.com", [owner, name, "tree", branch, inside @ ..]) => Some(folder(
             &at(&format!("{owner}/{name}")),
             branch,
             &inside.join("/"),
@@ -94,14 +94,16 @@ pub(super) fn address(text: &str) -> Option<Address> {
             // Địa chỉ của thư mục kết thúc bằng dấu gạch chéo.
             if url.path().ends_with('/') {
                 let (branch, inside) = path.split_once('/').unwrap_or((&path, ""));
-                return Some(repo(&project, branch, inside));
+                return Some(folder(&project, branch, inside));
             }
             let raw = at(&format!("{owner}/{name}/raw/{path}"));
             Some(shown_file(raw, &project, &path))
         }
-        ("bitbucket.org", [owner, name, "branch", branch @ ..]) => {
-            Some(repo(&at(&format!("{owner}/{name}")), &branch.join("/"), ""))
-        }
+        ("bitbucket.org", [owner, name, "branch", branch @ ..]) => Some(folder(
+            &at(&format!("{owner}/{name}")),
+            &branch.join("/"),
+            "",
+        )),
         ("gitlab.com", [_, _, ..]) if !path.contains("/-/") => Some(repo(&at(&path), "", "")),
         _ => Some(file_at(text.to_owned())),
     }
@@ -110,7 +112,7 @@ pub(super) fn address(text: &str) -> Option<Address> {
 /// `rest` là phần `nhánh/đường/dẫn` của một trang xem file.
 fn shown_file(raw: String, project: &str, rest: &str) -> Address {
     let (branch, inside) = rest.split_once('/').unwrap_or((rest, ""));
-    let fallback = match repo(project, &decoded(branch), &decoded(inside)) {
+    let fallback = match folder(project, branch, inside) {
         Address::Repo(repo) => Some(repo),
         Address::File { .. } => None,
     };
@@ -148,6 +150,11 @@ fn decoded(text: &str) -> String {
     percent_encoding::percent_decode_str(text)
         .decode_utf8_lossy()
         .into_owned()
+}
+
+/// Nhánh và thư mục lấy từ thanh địa chỉ, nơi chữ có dấu và khoảng trắng đã bị mã hóa.
+fn folder(url: &str, branch: &str, inside: &str) -> Address {
+    repo(url, &decoded(branch), &decoded(inside))
 }
 
 fn repo(url: &str, branch: &str, inside: &str) -> Address {
@@ -315,6 +322,13 @@ mod tests {
             "x".to_owned(),
         );
         assert_eq!(cloned("https://gitlab.com/n/a/-/tree/dev/x"), part);
+        for text in [
+            "https://github.com/a/b/tree/dev/Đơn hàng".replace(' ', "%20"),
+            "https://gitlab.com/a/b/-/tree/dev/%C4%90%C6%A1n%20h%C3%A0ng".to_owned(),
+            "https://bitbucket.org/a/b/src/dev/%C4%90%C6%A1n%20h%C3%A0ng/".to_owned(),
+        ] {
+            assert_eq!(cloned(&text).2, "Đơn hàng", "{text}");
+        }
     }
 
     #[test]
