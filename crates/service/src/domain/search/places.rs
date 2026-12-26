@@ -17,7 +17,7 @@ use super::auth;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(rename = "SearchPlace")]
-pub(super) enum Place {
+pub(crate) enum Place {
     Name,
     Address,
     Params,
@@ -33,7 +33,7 @@ pub(super) enum Place {
 
 /// Đường tới một ô trong tài liệu, viết ra thành JSON pointer.
 #[derive(Clone, Copy)]
-pub(super) struct At<'a> {
+pub(crate) struct At<'a> {
     parent: Option<&'a At<'a>>,
     key: Key<'a>,
 }
@@ -89,7 +89,7 @@ impl<'a> At<'a> {
 }
 
 /// Một đoạn chữ tìm được.
-pub(super) struct Piece<'a> {
+pub(crate) struct Piece<'a> {
     pub place: Place,
     pub at: At<'a>,
     /// Tên của những thứ chứa đoạn chữ này: ví dụ hay body đã lưu, rồi tới dòng trong bảng. Trống
@@ -100,13 +100,13 @@ pub(super) struct Piece<'a> {
     pub secret: bool,
 }
 
-pub(super) type Visit<'v> = &'v mut dyn FnMut(Piece<'_>);
+pub(crate) type Visit<'v> = &'v mut dyn FnMut(Piece<'_>);
 
-pub(super) trait Searchable {
+pub(crate) trait Searchable {
     fn visit(&self, visit: Visit<'_>);
 }
 
-pub(super) fn parts_of(doc: &Doc) -> &dyn Searchable {
+pub(crate) fn parts_of(doc: &Doc) -> &dyn Searchable {
     match doc {
         Doc::Collection(doc) => doc,
         Doc::Folder(doc) => doc,

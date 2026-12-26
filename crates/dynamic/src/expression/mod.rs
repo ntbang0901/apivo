@@ -8,6 +8,8 @@ mod functions;
 mod parse;
 mod question;
 
+use std::ops::Range;
+
 pub use functions::{FUNCTIONS, Function};
 pub use question::Question;
 
@@ -134,6 +136,21 @@ impl Expression {
             Argument::Variable(name) => Some(name.as_str()),
             Argument::Text(_) => None,
         }))
+    }
+}
+
+/// Những chỗ trong phần giữa hai cặp ngoặc đang gọi biến `name`, tính bằng byte: cả đoạn khi đó là tên
+/// thường, hoặc từng tên bên trong một biểu thức.
+pub fn uses_of(text: &str, name: &str) -> Vec<Range<usize>> {
+    if text == name {
+        let whole = 0..text.len();
+        return vec![whole];
+    }
+    match Expression::parse(text) {
+        Some(Ok(expression)) if expression.variables().any(|used| used == name) => {
+            parse::names(text, name)
+        }
+        _ => vec![],
     }
 }
 

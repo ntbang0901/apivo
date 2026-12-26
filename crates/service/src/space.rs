@@ -19,7 +19,7 @@ use tokio::sync::Notify;
 
 use crate::{
     ApiError, App, AppEvent,
-    domain::{import, request::latest::Latest},
+    domain::{import, rename::Renames, request::latest::Latest},
     network,
 };
 
@@ -33,6 +33,7 @@ pub(crate) struct Space {
     pub root: PathBuf,
     pub jar: Arc<Jar>,
     pub latest: Latest,
+    pub renames: Renames,
     /// Giữ trong lúc chép kho cookie xuống đĩa, để hai việc xong cùng lúc không ghi bản cũ đè lên
     /// bản mới.
     saving_cookies: Mutex<()>,
@@ -71,6 +72,7 @@ impl Space {
             root: files.root().to_owned(),
             jar: Arc::new(jar),
             latest: Latest::default(),
+            renames: Renames::default(),
             saving_cookies: Mutex::default(),
             files: Mutex::new(files),
             runner: Mutex::default(),

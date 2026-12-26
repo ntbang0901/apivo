@@ -14,6 +14,12 @@ pub struct EnvironmentDoc {
     /// Màu để nhận ra môi trường đang dùng, ví dụ đỏ cho production.
     #[serde(skip_serializing_if = "compact::blank")]
     pub color: String,
+    /// Môi trường thật, dễ làm hỏng dữ liệu: app nhắc bằng màu ở quanh nút Gửi.
+    #[serde(skip_serializing_if = "compact::off")]
+    pub careful: bool,
+    /// Hỏi lại trước khi gửi request có thể đổi dữ liệu.
+    #[serde(skip_serializing_if = "compact::off")]
+    pub confirm_changes: bool,
     /// ID environment mà environment này lấy biến từ đó trước khi thêm biến của mình.
     #[serde(skip_serializing_if = "compact::none")]
     pub extends: Option<String>,

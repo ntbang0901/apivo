@@ -148,28 +148,30 @@ impl Work<'_> {
     }
 
     fn apply(&mut self, doc: &Doc) -> Result<Doc, ApiError> {
-        let broken = |error| ApiError::internal(format!("không dựng lại được phần tử: {error}"));
-        let mut value = serde_json::to_value(doc).map_err(broken)?;
-        let is_changed = |prefix: &str| {
-            let mut pointers = self.texts.iter().map(|(pointer, _)| pointer);
-            pointers.any(|pointer| pointer.starts_with(prefix))
-        };
-        let (has_new_url, has_new_tags) = (is_changed("/url"), is_changed("/tags/"));
-        for (pointer, text) in self.texts.drain(..) {
-            let Some(old) = value.pointer_mut(&pointer) else {
-                return Err(ApiError::internal(format!("không thấy ô {pointer}")));
-            };
-            *old = retyped(old, text);
-        }
-        let mut after = serde_json::from_value(value).map_err(broken)?;
-        if has_new_tags {
-            settle::tags(&mut after);
-        }
-        if let (true, Doc::Request(before), Doc::Request(after)) = (has_new_url, doc, &mut after) {
-            settle::url(&before.url, after);
-        }
-        Ok(after)
+        rewrite(doc, std::mem::take(&mut self.texts))
     }
+}
+
+/// Tài liệu với chữ mới ở từng ô, mỗi ô được chỉ bằng JSON pointer.
+pub(crate) fn rewrite(doc: &Doc, texts: Vec<(String, String)>) -> Result<Doc, ApiError> {
+    let broken = |error| ApiError::internal(format!("không dựng lại được phần tử: {error}"));
+    let mut value = serde_json::to_value(doc).map_err(broken)?;
+    let is_changed = |prefix: &str| texts.iter().any(|(pointer, _)| pointer.starts_with(prefix));
+    let (has_new_url, has_new_tags) = (is_changed("/url"), is_changed("/tags/"));
+    for (pointer, text) in texts {
+        let Some(old) = value.pointer_mut(&pointer) else {
+            return Err(ApiError::internal(format!("không thấy ô {pointer}")));
+        };
+        *old = retyped(old, text);
+    }
+    let mut after = serde_json::from_value(value).map_err(broken)?;
+    if has_new_tags {
+        settle::tags(&mut after);
+    }
+    if let (true, Doc::Request(before), Doc::Request(after)) = (has_new_url, doc, &mut after) {
+        settle::url(&before.url, after);
+    }
+    Ok(after)
 }
 
 /// Số vẫn là số nếu chữ mới còn đọc được thành số.

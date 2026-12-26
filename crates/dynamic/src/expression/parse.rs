@@ -1,3 +1,5 @@
+use std::ops::Range;
+
 use super::{Argument, Call, Expression, Function, Question, Resend, ResponseRef, Source};
 
 pub(super) fn expression(text: &str) -> Option<Result<Expression, String>> {
@@ -19,6 +21,29 @@ pub(super) fn expression(text: &str) -> Option<Result<Expression, String>> {
     }
     let calls = functions.iter().map(|part| call(part)).collect();
     Some(Result::map(calls, |calls| Expression { source, calls }))
+}
+
+/// Chỗ đứng của mọi tên biến `name` trong một biểu thức đã biết là đúng.
+pub(super) fn names(text: &str, name: &str) -> Vec<Range<usize>> {
+    let place = |part: &str| {
+        let part = part.trim();
+        let start = part.as_ptr() as usize - text.as_ptr() as usize;
+        start..start + part.len()
+    };
+    let parts = split(text, '|');
+    let mut found = vec![];
+    if parts[0].trim() == name {
+        found.push(place(parts[0]));
+    }
+    for part in &parts[1..] {
+        let inside = part.trim().strip_suffix(')').and_then(|call| {
+            let (_, args) = call.split_once('(')?;
+            Some(args)
+        });
+        let args = inside.map(|args| split(args, ',')).unwrap_or_default();
+        found.extend(args.into_iter().filter(|arg| arg.trim() == name).map(place));
+    }
+    found
 }
 
 /// Lựa chọn và hàm cùng dùng dấu `|`. Chỉ những đoạn cuối trùng tên một hàm có thật, đứng sau dấu

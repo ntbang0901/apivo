@@ -4,6 +4,7 @@ use std::collections::HashMap;
 
 use s1post_dynamic::expression::{
     Context, Expression, FUNCTIONS, Outcome, Question, Resend, ResponseRef, Source, is_extended,
+    uses_of,
 };
 
 struct Values(HashMap<&'static str, &'static str>);
@@ -226,4 +227,17 @@ fn every_function_can_be_suggested() {
         assert!(!function.about.is_empty(), "{}", function.name);
         assert!(Expression::parse(&format!("a | {}('x')", function.name)).is_some());
     }
+}
+
+#[test]
+fn finds_every_place_that_names_a_variable() {
+    let marked = |text: &str| {
+        let found = uses_of(text, "khóa").into_iter();
+        found.map(|range| range.start).collect::<Vec<_>>()
+    };
+    assert_eq!(marked("khóa"), [0]);
+    assert_eq!(marked("khóa | hmacSha256( khóa ) | hex"), [0, 20]);
+    assert_eq!(marked("a | hmacSha256('khóa')"), Vec::<usize>::new());
+    assert_eq!(marked("a|khóa"), Vec::<usize>::new());
+    assert_eq!(marked("?khóa"), Vec::<usize>::new());
 }

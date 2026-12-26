@@ -434,6 +434,15 @@ secrets: Array<LeftVariables>, };
  */
 export type DynamicVariable = { name: string, about: string, };
 
+/**
+ * Bản đang sửa của một phần tử, dùng thay cho bản trong file.
+ */
+export type EditedDoc = { id: string, doc: Doc, 
+/**
+ * Chỗ sẽ lưu, khi phần tử chưa có file.
+ */
+parent?: string, };
+
 export type EditorSettings = { 
 /**
  * Trống là font chữ đều nét của hệ điều hành.
@@ -475,6 +484,14 @@ export type EnvironmentDoc = { name: string, description: string,
  * Màu để nhận ra môi trường đang dùng, ví dụ đỏ cho production.
  */
 color: string, 
+/**
+ * Môi trường thật, dễ làm hỏng dữ liệu: app nhắc bằng màu ở quanh nút Gửi.
+ */
+careful: boolean, 
+/**
+ * Hỏi lại trước khi gửi request có thể đổi dữ liệu.
+ */
+confirmChanges: boolean, 
 /**
  * ID environment mà environment này lấy biến từ đó trước khi thêm biến của mình.
  */
@@ -1205,6 +1222,43 @@ detached: number, };
 
 export type RenameItem = { id: string, name: string, };
 
+export type RenameVariable = { 
+/**
+ * Nơi khai báo biến: environment, collection hoặc `globals`.
+ */
+scope: string, name: string, 
+/**
+ * Tên mới. Chưa có thì chỉ tìm nơi dùng.
+ */
+to?: string, 
+/**
+ * Những nơi khác cũng có biến cùng tên mà người dùng chọn đổi luôn.
+ */
+others: Array<string>, drafts: Array<EditedDoc>, };
+
+export type Renamed = { items: Array<RenamedItem>, 
+/**
+ * Số chỗ đã đổi, không tính nơi khai báo.
+ */
+total: number, 
+/**
+ * Gửi lại bằng `variables.undoRename` để hoàn tác.
+ */
+undo: string, };
+
+/**
+ * Một phần tử vừa đổi, để giao diện đưa vào tab đang mở.
+ */
+export type RenamedItem = { id: string, 
+/**
+ * Bản đang sửa sau khi đổi. `null` khi phần tử không có gì chưa lưu.
+ */
+draft: Doc | null, 
+/**
+ * Bản vừa ghi ra file. `null` khi phần tử chưa có file.
+ */
+saved: SavedCopy | null, };
+
 export type ReplaceParams = { scope: SearchScope, with: string, 
 /**
  * Dấu của kết quả người dùng đã xem.
@@ -1379,6 +1433,8 @@ export type RunQuestions = {
  */
 items: Array<string>, environment?: string, };
 
+export type SameName = { scope: string, name: string, kind: Kind, };
+
 export type SaveConsole = { path: string, 
 /**
  * Các dòng đang hiện, ở dạng chữ.
@@ -1425,6 +1481,8 @@ item: string, name: string, about: string, };
 export type Saved = { revision: string, };
 
 export type SavedBody = { name: string, body: BodyDoc, };
+
+export type SavedCopy = { doc: Doc, revision: string, };
 
 export type SavedTemplate = { id: string, 
 /**
@@ -1967,7 +2025,14 @@ export type TreeView = {
  */
 collections: Array<string>, environments: Array<string>, nodes: { [key in string]: TreeNode }, };
 
+export type UndoRename = { undo: string, drafts: Array<EditedDoc>, };
+
 export type UndoTransfer = { from?: string, to?: string, created: Array<string>, trash: Array<string>, };
+
+/**
+ * Bản đang sửa sau khi hoàn tác.
+ */
+export type UndoneItem = { id: string, draft: Doc | null, doc: Doc | null, revision: string | null, };
 
 export type UpdateWorkspace = { 
 /**
@@ -2004,6 +2069,12 @@ name: string,
  */
 values: { [key in string]: string }, language: TemplateLanguage, };
 
+export type UsedItem = { id: string, kind: Kind, name: string, path: Array<string>, method: string | null, 
+/**
+ * Có thay đổi chưa lưu; bản đang sửa cũng được đổi theo.
+ */
+unsaved: boolean, uses: Array<VariableUse>, };
+
 export type ValuePlace = { 
 /**
  * `null` khi giá trị do biểu thức lọc tạo ra, hoặc response gồm nhiều giá trị nối nhau.
@@ -2030,6 +2101,45 @@ export type VariableFunction = { name: string,
 args: string, about: string, };
 
 export type VariableName = { scope: string, name: string, };
+
+/**
+ * Một chỗ dùng biến, đủ để hiện cho người dùng nhận ra.
+ */
+export type VariableUse = { place: SearchPlace, 
+/**
+ * Tên dòng chứa nó, như tên header hoặc tên ví dụ.
+ */
+names: Array<string>, 
+/**
+ * Dòng trong ô, tính từ 1. `null` khi ô chỉ có một dòng.
+ */
+line: number | null, before: string, after: string, };
+
+export type VariableUses = { items: Array<UsedItem>, total: number, 
+/**
+ * Số giá trị trên máy này nhắc tới biến. Chúng không nằm trong file.
+ */
+local: number, 
+/**
+ * Những nơi khác có biến cùng tên và có chung chỗ dùng. Chúng không tự đổi theo.
+ */
+others: Array<SameName>, 
+/**
+ * Tên những nơi đang đổi mà đã có biến mang tên mới. Có thì không đổi được.
+ */
+taken: Array<string>, 
+/**
+ * Tên những nơi khác đã có biến mang tên mới.
+ */
+clashes: Array<string>, 
+/**
+ * Tên những phần tử có script gọi biến bằng tên chỉ biết lúc chạy.
+ */
+unsure: Array<string>, 
+/**
+ * Tên những phần tử có file hỏng nên không tìm được.
+ */
+unread: Array<string>, };
 
 export type ViewInfo = { kind: ContentKind, 
 /**
@@ -2282,8 +2392,11 @@ export interface Api {
   'variables.functions': { params: Nothing; result: Array<VariableFunction> };
   'variables.keep': { params: SetValue; result: null };
   'variables.local': { params: ScopeId; result: Array<LocalValue> };
+  'variables.rename': { params: RenameVariable; result: Renamed };
   'variables.reveal': { params: VariableName; result: string | null };
   'variables.set': { params: SetValue; result: null };
+  'variables.undoRename': { params: UndoRename; result: Array<UndoneItem> };
+  'variables.uses': { params: RenameVariable; result: VariableUses };
   'variables.visible': { params: VisibleParams; result: Array<VisibleVariable> };
   'workspace.archive': { params: ArchiveWorkspace; result: null };
   'workspace.clone': { params: CloneWorkspace; result: Cloned };
