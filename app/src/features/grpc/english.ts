@@ -1,6 +1,7 @@
 import type { Dictionary } from '@/i18n';
 
 export const english: Dictionary = {
+  'Sửa ở {name}': 'Fix it in {name}',
   'Kiểu {type} không dùng được với gRPC, chọn kiểu khác ở mục Xác thực.':
     '{type} auth does not work with gRPC, choose another type in the Auth section.',
   'Máy và cổng của server, ví dụ localhost:50051':

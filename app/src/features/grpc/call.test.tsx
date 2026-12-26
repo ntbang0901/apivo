@@ -169,6 +169,17 @@ describe('gọi', () => {
     expect(button('Gọi')).toBeVisible();
   });
 
+  it('chưa đọc định nghĩa thì đọc trước khi gọi, để biết có gửi thêm tin được không', async () => {
+    const empty = definitionView({ services: [], key: undefined });
+    engine = fakeEngine({
+      'grpc.definition': ({ ask }) => (ask ? view : empty),
+      'grpc.call': () => new Promise<SendReport>(() => {}),
+    });
+    show({ method: 'shop.v1.Orders/Chat' });
+    await userEvent.click(button('Gọi'));
+    expect(await screen.findByRole('button', { name: /^Gửi tin/ })).toBeVisible();
+  });
+
   it('một-một đang chạy chỉ có nút Hủy', async () => {
     show({ method: 'shop.v1.Orders/Create' });
     await screen.findByText('một-một');

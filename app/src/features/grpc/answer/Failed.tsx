@@ -39,7 +39,7 @@ export function Failed({ id, report }: { id: string; report: SendReport }) {
             </Button>
           ))}
           {needsLogin && (
-            <Button onClick={() => showSection('request', id, 'auth')}>{t('Mở Xác thực')}</Button>
+            <Button onClick={() => showSection('grpc', id, 'auth')}>{t('Mở Xác thực')}</Button>
           )}
           <Button icon={RotateCw} onClick={() => void startCall(id)}>
             {t('Gọi lại')}

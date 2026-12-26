@@ -7,7 +7,7 @@ import { passGates } from '@/state/gates';
 import { noteSend, onCarry, outgoingOf, showReport, useSends } from '@/state/send';
 import { allTabs, keepTab, useTabs } from '@/state/tabs';
 import { toastError } from '@/ui/toast';
-import { useDefinitions } from './definitions';
+import { readDefinition, useDefinitions } from './definitions';
 
 export interface Running {
   send: string;
@@ -61,6 +61,8 @@ export async function startCall(id: string): Promise<void> {
   let request: GrpcCompose | null = null;
   try {
     const passed = await passGates(outgoing);
+    // Chưa biết method thuộc kiểu nào thì không biết có gửi thêm tin được không.
+    if (passed && methodKind(id) === null) await readDefinition(id, { ask: true });
     request = passed && isHere() ? composeGrpc(passed) : null;
   } catch (error) {
     toastError(t('Chưa gọi được'), error);

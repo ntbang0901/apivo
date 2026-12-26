@@ -195,7 +195,8 @@ function Picker({ id, chosen, view, loading, failed, onDone }: Props) {
             );
           })}
         </div>
-        {!methods.length && (
+        {/* Đã có câu nói vì sao chưa có danh sách thì không chỉ thêm cách nữa. */}
+        {!methods.length && (loading || !(view?.error ?? failed)) && (
           <Nothing loading={loading} query={query} known={!!view?.services.length} />
         )}
       </div>
@@ -221,7 +222,7 @@ function Picker({ id, chosen, view, loading, failed, onDone }: Props) {
           icon={FileCode}
           onClick={() => {
             onDone();
-            showSection('request', id, 'definition');
+            showSection('grpc', id, 'definition');
           }}
         >
           {t('Chọn file .proto')}

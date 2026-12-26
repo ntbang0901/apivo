@@ -1,5 +1,5 @@
 import type { GrpcDetail, GrpcResult } from '@/engine/api';
-import { sentence, t } from '@/i18n';
+import { sentence } from '@/i18n';
 import { useSends } from '@/state/send';
 import { Banner } from '@/ui/Notice';
 import styles from './Answer.module.css';
@@ -10,7 +10,7 @@ export function Outcome({ id }: { id: string }) {
   const result = report?.response ? report.grpc : null;
   if (!report || !result) return null;
   const notes = report.warnings;
-  if (result.code === 0 && !notes.length && !result.dropped) return null;
+  if (result.code === 0 && !notes.length) return null;
   return (
     <div className={styles.outcome}>
       {notes.map((note) => (
@@ -18,11 +18,6 @@ export function Outcome({ id }: { id: string }) {
           {sentence(note)}
         </Banner>
       ))}
-      {result.dropped > 0 && (
-        <Banner kind="warn">
-          {t('Phản hồi chỉ giữ các tin cuối, đã bỏ {count} tin đầu.', { count: result.dropped })}
-        </Banner>
-      )}
       {result.code !== 0 && <Refusal result={result} />}
     </div>
   );

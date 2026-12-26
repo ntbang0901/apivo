@@ -160,7 +160,8 @@ export function DefinitionEditor({ value, onChange, above, problems }: Props) {
           ))}
         </ul>
       )}
-      {missing.length > 0 && (
+      {/* Chỗ thiếu của file cấp trên thì sửa ở cấp đó, thêm ở đây là đè mất định nghĩa của nó. */}
+      {source === 'files' && missing.length > 0 && (
         <div className={styles.tools}>
           <Button size="sm" variant="primary" onClick={() => void add(pickMissing(missing))}>
             {t('Chọn thư mục chứa {name}', { name: missing[0] ?? '' })}

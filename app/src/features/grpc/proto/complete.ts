@@ -62,7 +62,7 @@ function insert(text: string, caret = text.length) {
 function keys(shape: GrpcShape, slot: Slot | null, used: string[]): Completion[] {
   if (!slot || slot.list || slot.map || slot.value.kind !== 'message') return [];
   if (slot.value.type === 'google.protobuf.Any') {
-    return used.includes('@type') ? [] : [option('@type', 'string', '"@type": ""', 10)];
+    return used.includes('@type') ? [] : [key('@type', 'string', '"@type": ""', 10)];
   }
   if (formOf(slot.value) !== 'object') return [];
   const fields = messageNamed(shape, slot.value.type)?.fields ?? [];
@@ -72,12 +72,7 @@ function keys(shape: GrpcShape, slot: Slot | null, used: string[]): Completion[]
       const own = { value: field.value, list: field.repeated, map: field.mapKey !== null, field };
       const [value, inside] = skeleton(own);
       const text = `${JSON.stringify(field.name)}: ${value}`;
-      const completion = option(
-        field.name,
-        typeText(own),
-        text,
-        text.length - value.length + inside,
-      );
+      const completion = key(field.name, typeText(own), text, text.length - value.length + inside);
       // Giữ thứ tự khai báo trong .proto.
       return { ...completion, boost: -index / 1000, info: field.comment || undefined };
     });
@@ -94,8 +89,10 @@ function skeleton(slot: Slot): [string, number] {
   return ['', 0];
 }
 
-const option = (label: string, detail: string, text: string, caret = text.length): Completion => ({
-  label,
+/** Nhãn có dấu nháy để khớp được cả khi người dùng đã gõ dấu mở, còn dòng gợi ý hiện tên trần. */
+const key = (name: string, detail: string, text: string, caret: number): Completion => ({
+  label: JSON.stringify(name),
+  displayLabel: name,
   detail,
   apply: insert(text, caret),
 });

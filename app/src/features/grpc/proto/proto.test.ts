@@ -17,7 +17,7 @@ function offered(marked: string): string[] {
   const pos = marked.indexOf('|');
   const state = stateOf(marked.replace('|', ''));
   const found = protoCompletion(orderShape)(new CompletionContext(state, pos, true));
-  return (found?.options ?? []).map((option: Completion) => option.label);
+  return (found?.options ?? []).map((option: Completion) => option.displayLabel ?? option.label);
 }
 
 describe('soát message theo kiểu của method', () => {

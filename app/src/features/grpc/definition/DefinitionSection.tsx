@@ -1,7 +1,10 @@
 import { FolderTree, RotateCw } from 'lucide-react';
+import type { GrpcDefinition } from '@/engine/api';
 import { t } from '@/i18n';
 import { amendItem, editDoc, useDoc } from '@/state/docs';
 import { useParent } from '@/state/inherited';
+import { showSection } from '@/state/sections';
+import { openItem } from '@/state/tabs';
 import { pathTo, useTree } from '@/state/tree';
 import { Button } from '@/ui/Button';
 import { Spinner } from '@/ui/Spinner';
@@ -23,6 +26,15 @@ export function DefinitionSection({ id }: { id: string }) {
     ? t('Dùng file của {name}', { name: view.from })
     : t('Chưa cấp nào đặt file, nên app hỏi server');
   const shareable = collection && own && !own.reflection && own.files.length > 0;
+  const holder =
+    !own && view?.problems.length && parent
+      ? pathTo(parent, useTree.getState().nodes).findLast((node) => node.name === view.from)
+      : undefined;
+  const change = (next: GrpcDefinition | null) => {
+    editDoc<'grpc'>(id, { definition: next });
+    // Chép thêm file vào đường import đã có thì định nghĩa không đổi mà kết quả đọc thì đổi.
+    void readDefinition(id, { refresh: true });
+  };
   const share = async () => {
     try {
       await amendItem<'collection'>(collection ?? '', (now) => ({
@@ -39,12 +51,24 @@ export function DefinitionSection({ id }: { id: string }) {
     <div className={styles.section}>
       <DefinitionEditor
         value={own}
-        onChange={(next) => editDoc<'grpc'>(id, { definition: next })}
+        onChange={change}
         above={above}
         // Chỗ hỏng của file cấp trên cũng hiện ở đây, vì request này không gọi được vì nó.
         problems={view?.problems ?? []}
       />
       <div className={styles.tools}>
+        {holder && (
+          <Button
+            size="sm"
+            variant="primary"
+            onClick={() => {
+              openItem(holder.id);
+              showSection('group', holder.id, 'grpc');
+            }}
+          >
+            {t('Sửa ở {name}', { name: holder.name })}
+          </Button>
+        )}
         {shareable && (
           <Button size="sm" icon={FolderTree} onClick={() => void share()}>
             {t('Dùng cho cả collection')}
