@@ -62,6 +62,24 @@ test('xem mã của request bằng nhiều ngôn ngữ mà không lộ bí mật
   await expect(page.getByText(/Mã này kèm giá trị bí mật/)).toBeHidden();
 });
 
+test('gửi xong mà server đặt cookie thì khung Mã nhắc rằng mã không mang theo cookie đó', async ({
+  openApp,
+  workspace,
+  server,
+}) => {
+  await fillSample(workspace, server.url);
+  const page = await openApp();
+  await page.getByRole('treeitem', { name: /API cửa hàng/ }).click();
+  await page.getByRole('treeitem', { name: /Đăng nhập/ }).dblclick();
+  await expect(page.getByRole('combobox', { name: 'Địa chỉ' })).toBeVisible();
+  await page.keyboard.press('Meta+Shift+C');
+  await expect(code(page)).toContainText(`${server.url}/login`);
+  await expect(page.getByText(/tự kèm cookie/)).toBeHidden();
+  await page.getByRole('button', { name: 'Gửi', exact: true }).click();
+  await expect(page.getByText(/tự kèm cookie đã lưu: session, theme\./)).toBeVisible();
+  await expect(code(page)).not.toContainText('s-1');
+});
+
 test('chép lệnh cURL ngay từ cây, chưa cần mở request', async ({
   openApp,
   workspace,
