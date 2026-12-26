@@ -115,7 +115,7 @@ impl Desk {
     /// Token để gửi ngay: lấy trong kho, làm mới, hoặc xin mới. Kiểu cần người đăng nhập mà không còn
     /// cách nào khác thì trả [`TokenError::LoginNeeded`].
     pub async fn obtain(&self, config: &Config, want: Want) -> Result<Token, TokenError> {
-        let info = info(config);
+        let info = TokenInfo::of(config);
         if let Some(token) = self.tokens.load(&info.key)?
             && is_enough(config, &want, &token)
         {
@@ -172,11 +172,14 @@ impl Desk {
             return Ok(old);
         }
         if config.grant.needs_person() {
-            let why = format!(
-                "token đã hết hạn và không làm mới được ({})",
+            let what = match want {
+                Want::Usable => "token đã hết hạn và không làm mới được",
+                Want::OtherThan(_) => "không làm mới được token",
+            };
+            return Err(TokenError::LoginNeeded(format!(
+                "{what} ({})",
                 error.reason()
-            );
-            return Err(TokenError::LoginNeeded(why));
+            )));
         }
         self.fetch(config).await
     }
@@ -216,29 +219,25 @@ pub(super) fn login_needed(config: &Config) -> TokenError {
 
 impl TokenInfo {
     pub fn of(config: &Config) -> Self {
-        info(config)
-    }
-}
-
-fn info(config: &Config) -> TokenInfo {
-    let url = config.token_url.as_ref().or(config.auth_url.as_ref());
-    let host = url.and_then(|url| {
-        let url = url::Url::parse(url).ok()?;
-        Some(match url.port() {
-            Some(port) => format!("{}:{port}", url.host_str()?),
-            None => url.host_str()?.to_owned(),
-        })
-    });
-    let host = host.unwrap_or_default();
-    TokenInfo {
-        key: config.fingerprint(),
-        name: config.token_name.clone().unwrap_or_else(|| host.clone()),
-        origin: TokenOrigin::OAuth {
-            grant: config.grant,
-            host,
-            scope: config.scope.clone(),
-        },
-        config: Some(Box::new(config.clone())),
-        portal: None,
+        let url = config.token_url.as_ref().or(config.auth_url.as_ref());
+        let host = url.and_then(|url| {
+            let url = url::Url::parse(url).ok()?;
+            Some(match url.port() {
+                Some(port) => format!("{}:{port}", url.host_str()?),
+                None => url.host_str()?.to_owned(),
+            })
+        });
+        let host = host.unwrap_or_default();
+        Self {
+            key: config.fingerprint(),
+            name: config.token_name.clone().unwrap_or_else(|| host.clone()),
+            origin: TokenOrigin::OAuth {
+                grant: config.grant,
+                host,
+                scope: config.scope.clone(),
+            },
+            config: Some(Box::new(config.clone())),
+            portal: None,
+        }
     }
 }

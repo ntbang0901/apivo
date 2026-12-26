@@ -331,6 +331,28 @@ async fn a_dead_refresh_token_asks_for_a_login() {
 }
 
 #[tokio::test]
+async fn a_live_token_the_server_refuses_is_not_called_expired() {
+    let server = Server::start();
+    let dead = json!({ "error": "invalid_grant" });
+    server.reply("/token", Reply::json(&dead).status(400));
+    server.reply("/a", status(401));
+    let ran = run_kept(&server, old(None), logged_in(json!({}))).await;
+    let warnings: Vec<_> = ran
+        .events
+        .iter()
+        .filter_map(|event| match event {
+            Event::Warning { text, .. } => Some(text.as_str()),
+            _ => None,
+        })
+        .collect();
+    let [warning] = warnings[..] else {
+        panic!("{warnings:?}")
+    };
+    assert!(warning.contains("không làm mới được token"), "{warning}");
+    assert!(!warning.contains("token đã hết hạn"), "{warning}");
+}
+
+#[tokio::test]
 async fn an_id_token_can_be_sent_instead() {
     let server = Server::start();
     let token = Token {

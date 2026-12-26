@@ -183,9 +183,11 @@ impl Session {
             .await
             .map_err(|error| self.with_hint(error))?;
         let value = token.value(config.uses_id_token).ok_or_else(|| {
-            TokenError::failed(
-                "nhà cung cấp không trả ID token. Thêm openid vào scope rồi lấy token lại, hoặc đổi sang gửi access token",
-            )
+            TokenError::failed(if config.uses_id_token {
+                "nhà cung cấp không trả ID token. Thêm openid vào scope rồi lấy token lại, hoặc đổi sang gửi access token"
+            } else {
+                "nhà cung cấp chỉ trả ID token, không có access token. Đổi sang gửi ID token"
+            })
         })?;
         let can_renew = config.auto_refresh && config.retry_on_401;
         let can_renew = can_renew && (token.refresh.is_some() || !config.grant.needs_person());

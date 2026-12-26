@@ -52,10 +52,17 @@ fn iso(text: &str) -> Option<i64> {
     let second = clock
         .next()
         .map_or(Some(0.0), |part| part.parse::<f64>().ok())?;
+    if !(0..=24).contains(&hour) || !(0..60).contains(&minute) || !(0.0..=60.0).contains(&second) {
+        return None;
+    }
     let offset = match zone.as_bytes().first() {
         Some(sign @ (b'+' | b'-')) => {
             let digits: String = zone[1..].chars().filter(char::is_ascii_digit).collect();
-            let digits: i64 = format!("{digits:0<4}").parse().ok()?;
+            let digits: i64 = match digits.len() {
+                2 => format!("{digits}00").parse().ok()?,
+                4 => digits.parse().ok()?,
+                _ => return None,
+            };
             let minutes = digits / 100 * 60 + digits % 100;
             if *sign == b'-' { -minutes } else { minutes }
         }
@@ -90,7 +97,11 @@ mod tests {
             (json!("2027-01-15T15:00:01.500+07:00"), Some(now + 1500)),
             (json!("2027-01-15 08:00"), Some(now)),
             (json!("2024-02-29T00:00:00Z"), Some(1_709_164_800_000)),
+            (json!("2027-01-15T15:00:00+07"), Some(now)),
             (json!("mai"), None),
+            (json!("2027-01-15T9223372036854775807:00:00Z"), None),
+            (json!("2027-01-15T08:00:1e300Z"), None),
+            (json!("2027-01-15T08:00:00+999999999999999"), None),
             (json!("2027-13-01T00:00:00Z"), None),
             (json!(null), None),
             (json!(-5), None),
