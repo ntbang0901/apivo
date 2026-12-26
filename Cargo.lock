@@ -4082,6 +4082,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "s1post-oauth"
+version = "0.1.0"
+dependencies = [
+ "base64 0.22.1",
+ "openssl",
+ "percent-encoding",
+ "s1post-core",
+ "s1post-model",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.24",
+ "url",
+]
+
+[[package]]
 name = "s1post-runner"
 version = "0.1.0"
 dependencies = [
