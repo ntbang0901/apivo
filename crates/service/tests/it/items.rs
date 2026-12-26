@@ -306,3 +306,100 @@ async fn what_a_request_receives_from_above_is_told_level_by_level() {
         .await;
     assert_eq!(error.code, ErrorCode::NotFound);
 }
+
+/// Hai collection, request nằm ở `Cửa hàng` và dùng biến của nó.
+async fn shop_and_store(bench: &Bench) -> (String, String, String) {
+    let doc = json!({ "kind": "collection", "name": "Cửa hàng", "variables": [
+        { "name": "goc", "value": "{{may}}/api" },
+        { "name": "may", "value": "http://chung.test" },
+        { "name": "khoa", "secret": true },
+        { "name": "so", "value": "1" },
+        { "name": "thua", "value": "2" },
+    ]});
+    let shop = bench.add(None, doc).await;
+    let doc = json!({ "kind": "collection", "name": "Kho", "variables": [{ "name": "so", "value": "9" }] });
+    let store = bench.add(None, doc).await;
+    for (name, value, secret) in [
+        ("may", "http://rieng.test", false),
+        ("khoa", "bi-mat", true),
+    ] {
+        let params = json!({ "scope": shop, "name": name, "value": value, "secret": secret });
+        bench.call("variables.set", params).await;
+    }
+    let doc = request("Xem", "{{goc}}/{{so}}?k={{khoa}}");
+    let id = bench.add(Some(&shop), doc).await;
+    (shop, store, id)
+}
+
+async fn declared(bench: &Bench, id: &str) -> Vec<String> {
+    let view = bench.call("item.read", json!({ "id": id })).await;
+    let variables = view["doc"]["variables"].as_array().cloned();
+    let names = variables.unwrap_or_default().into_iter();
+    names
+        .map(|one| one["name"].as_str().unwrap().into())
+        .collect()
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn moving_to_another_collection_names_the_variables_it_would_lose() {
+    let bench = Bench::new().await;
+    let (shop, store, id) = shop_and_store(&bench).await;
+    let needs = bench
+        .call("item.needs", json!({ "ids": [id], "into": store }))
+        .await;
+    let left = json!([{ "name": "Cửa hàng", "variables": ["goc", "may", "khoa"] }]);
+    assert_eq!(needs["variables"], left);
+    // Chữ chưa lưu cũng tính.
+    let draft = json!({ "kind": "request", "name": "Xem", "url": "{{thua}}" });
+    let params = json!({ "id": id, "draft": draft });
+    bench.call("draft.save", params).await;
+    let needs = bench
+        .call("item.needs", json!({ "ids": [id], "into": store }))
+        .await;
+    let names = json!(["goc", "may", "khoa", "thua"]);
+    assert_eq!(needs["variables"][0]["variables"], names);
+    // Vẫn ở trong collection cũ thì không mất gì.
+    let needs = bench
+        .call("item.needs", json!({ "ids": [id], "into": shop }))
+        .await;
+    assert_eq!(needs["variables"], json!([]));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_move_can_bring_the_variables_along_and_be_undone() {
+    let bench = Bench::new().await;
+    let (shop, store, id) = shop_and_store(&bench).await;
+    let params = json!({ "ids": [id], "place": { "parent": store }, "bring": true });
+    let moved = bench.call("item.move", params).await;
+    let brought = json!({ "scope": store, "names": ["goc", "may", "khoa"] });
+    assert_eq!(moved["brought"], brought);
+    assert_eq!(declared(&bench, &store).await, ["so", "goc", "may", "khoa"]);
+    let visible = bench.call("variables.visible", json!({ "item": id })).await;
+    let value = |name: &str| {
+        let found = visible.as_array().unwrap().iter();
+        found.clone().find(|one| one["name"] == name).unwrap()["value"].clone()
+    };
+    assert_eq!(value("may"), "http://rieng.test");
+    assert_eq!(value("so"), "9");
+    let params = json!({ "scope": store, "name": "khoa" });
+    assert_eq!(bench.call("variables.reveal", params).await, "bi-mat");
+
+    let params = json!({ "places": moved["undo"], "brought": moved["brought"] });
+    bench.call("item.putBack", params).await;
+    assert_eq!(bench.node(&shop).await["children"], json!([id]));
+    assert_eq!(declared(&bench, &store).await, ["so"]);
+    let local = bench
+        .call("variables.local", json!({ "scope": store }))
+        .await;
+    assert_eq!(local, json!([]));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_plain_move_leaves_the_variables_where_they_are() {
+    let bench = Bench::new().await;
+    let (_, store, id) = shop_and_store(&bench).await;
+    let params = json!({ "ids": [id], "place": { "parent": store } });
+    let moved = bench.call("item.move", params).await;
+    assert_eq!(moved["brought"], Value::Null);
+    assert_eq!(declared(&bench, &store).await, ["so"]);
+}

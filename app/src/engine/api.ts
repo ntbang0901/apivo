@@ -267,6 +267,11 @@ masked: string | null, bytes: number,
  */
 truncated: boolean, };
 
+/**
+ * Những biến đã chép sang collection mới, để hoàn tác thì bỏ lại đúng chúng.
+ */
+export type Brought = { scope: string, names: Array<string>, };
+
 export type CancelSearch = { search: string, };
 
 export type CancelSend = { send: string, };
@@ -1260,7 +1265,7 @@ export type Moved = {
 /**
  * Chỗ cũ của mọi phần tử đã đổi chỗ, để hoàn tác bằng `item.putBack`.
  */
-undo: Array<Placed>, };
+undo: Array<Placed>, brought: Brought | null, };
 
 export type NameForFolder = { name: string, };
 
@@ -1291,7 +1296,11 @@ variables: Array<LeftVariables>,
  */
 unsaved: Array<string>, };
 
-export type NeedsOf = { ids: Array<string>, from?: string, to?: string, };
+export type NeedsOf = { ids: Array<string>, from?: string, to?: string, 
+/**
+ * Folder hoặc collection sẽ nhận, khi chuyển trong cùng một workspace.
+ */
+into?: string, };
 
 export type NodesParams = { ids: Array<string>, };
 
@@ -1442,7 +1451,7 @@ tunnel: boolean, };
 
 export type PurgeItems = { ids: Array<string>, };
 
-export type PutBack = { places: Array<Placed>, };
+export type PutBack = { places: Array<Placed>, brought?: Brought, };
 
 export type PutCookie = { cookie: CookieDraft, 
 /**
@@ -1574,6 +1583,12 @@ export type Relink = { id: string,
  * Request sẽ làm bản gốc.
  */
 to: string, };
+
+export type Relocate = { ids: Array<string>, place: Spot, 
+/**
+ * Chép theo những biến của collection cũ mà chỗ mới chưa có.
+ */
+bring?: boolean, };
 
 export type RemovalPlan = { path: string, 
 /**
@@ -3337,7 +3352,7 @@ export interface Api {
   'item.insert': { params: InsertTree; result: Created };
   'item.lineage': { params: ItemId; result: Array<ParentLevel> };
   'item.link': { params: MoveItems; result: CreatedItems };
-  'item.move': { params: MoveItems; result: Moved };
+  'item.move': { params: Relocate; result: Moved };
   'item.moveTo': { params: Transfer; result: Transferred };
   'item.needs': { params: NeedsOf; result: Needs };
   'item.places': { params: WorkspaceAt; result: Places };

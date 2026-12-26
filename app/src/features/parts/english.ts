@@ -166,6 +166,12 @@ export const english: Dictionary = {
   'Chưa hoàn tác được': "Couldn't undo",
   'Không còn gì để hoàn tác': 'Nothing left to undo',
   'Đã chuyển “{name}” vào “{target}”': 'Moved “{name}” to “{target}”',
+  'Chuyển “{name}” vào “{target}”': 'Move “{name}” to “{target}”',
+  'Chuyển {count} mục vào “{target}”': 'Move {count} {count:item|items} to “{target}”',
+  'Biến đang dùng mà “{target}” chưa có: {names}.':
+    'Variables in use that “{target}” doesn’t have: {names}.',
+  'Chép các biến này sang “{target}”': 'Copy these variables to “{target}”',
+  'Biến không đi theo: {names}.': 'Variables left behind: {names}.',
   'Đã chuyển {count} mục vào “{target}”': 'Moved {count} {count:item|items} to “{target}”',
   '{count} request đang theo bản gốc bị xóa đã tách riêng, nội dung còn nguyên.':
     '{count} {count:request that followed the deleted original is|requests that followed the deleted original are} now separate, with all content intact.',

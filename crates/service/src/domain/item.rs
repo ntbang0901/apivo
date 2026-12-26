@@ -1,5 +1,6 @@
 //! Đọc và sửa từng phần tử của cây.
 
+mod carry;
 mod survey;
 mod transfer;
 
@@ -18,6 +19,7 @@ use crate::{
     domain::{rename::EditedDoc, trash, vault},
     route::Route,
 };
+use carry::Brought;
 use transfer::{LeftVariables, carry_values};
 
 pub(crate) fn routes() -> Vec<Route> {
@@ -227,26 +229,61 @@ struct MoveItems {
     place: Spot,
 }
 
+#[derive(Deserialize, TS)]
+#[ts(optional_fields)]
+struct Relocate {
+    ids: Vec<String>,
+    place: Spot,
+    /// Chép theo những biến của collection cũ mà chỗ mới chưa có.
+    bring: Option<bool>,
+}
+
 #[derive(Serialize, TS)]
 struct Moved {
     /// Chỗ cũ của mọi phần tử đã đổi chỗ, để hoàn tác bằng `item.putBack`.
     undo: Vec<Placed>,
+    brought: Option<Brought>,
 }
 
-async fn relocate(ctx: Ctx, params: MoveItems) -> Result<Moved, ApiError> {
-    ctx.files(move |files| {
-        let undo = files.relocate(&params.ids, &params.place.into())?;
-        Ok(Moved { undo })
-    })
-    .await
+async fn relocate(ctx: Ctx, params: Relocate) -> Result<Moved, ApiError> {
+    let Relocate { ids, place, bring } = params;
+    let into = place.parent.clone().filter(|_| bring == Some(true));
+    let mut left = None;
+    if let Some(into) = into {
+        // Phải tính trước khi chuyển, vì sau đó không còn biết chúng từ đâu tới.
+        let used = carry::used_by(&ctx, ids.clone()).await?;
+        left = Some(carry::missing_in(&ctx, &into, used).await?);
+    }
+    let undo = ctx
+        .files(move |files| files.relocate(&ids, &place.into()))
+        .await?;
+    let brought = match left {
+        Some((scope, left)) if !left.is_empty() => {
+            match carry::bring(&ctx, scope, left).await {
+                Ok(brought) => Some(brought),
+                // Không chép được biến thì coi như chưa chuyển, vì request sẽ hỏng ở chỗ mới.
+                Err(error) => {
+                    ctx.files(move |files| files.put_back(&undo)).await?;
+                    return Err(error);
+                }
+            }
+        }
+        _ => None,
+    };
+    Ok(Moved { undo, brought })
 }
 
 #[derive(Deserialize, TS)]
+#[ts(optional_fields)]
 struct PutBack {
     places: Vec<Placed>,
+    brought: Option<Brought>,
 }
 
 async fn put_back(ctx: Ctx, params: PutBack) -> Result<(), ApiError> {
+    if let Some(brought) = params.brought {
+        carry::take_out(&ctx, brought).await?;
+    }
     ctx.files(move |files| files.put_back(&params.places)).await
 }
 

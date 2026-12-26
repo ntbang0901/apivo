@@ -3,8 +3,9 @@ import { call } from '@/engine/client';
 import { t } from '@/i18n';
 import { platform } from '@/platform';
 import { editedDocs, renameItem } from '@/state/docs';
-import { nodeOf, outermost } from '@/state/tree';
+import { nameOf, nodeOf, outermost, pathTo } from '@/state/tree';
 import { toastError } from '@/ui/toast';
+import { askBeforeLeaving } from './LeaveDialog';
 import { variableNames } from './leftBehind';
 import { undoable } from './undo';
 
@@ -55,9 +56,14 @@ export async function duplicateItems(ids: string[]): Promise<string[]> {
 export const standsAlone = (kind: Kind | undefined): boolean =>
   kind === 'collection' || kind === 'environment';
 
+const nodeName = (id: string | null | undefined): string => {
+  const node = nodeOf(id);
+  return node ? nameOf(node) : '';
+};
+
 /** Tên của một phần tử, hoặc số lượng khi có nhiều. */
 export const describeItems = (ids: string[]): { name: string; count: number } => ({
-  name: nodeOf(ids[0])?.name ?? '',
+  name: nodeName(ids[0]),
   count: ids.length,
 });
 
@@ -96,21 +102,58 @@ export async function moveItems(ids: string[], place: Spot, title?: string): Pro
   if (!items.length) return false;
   // Chỉ đổi thứ tự thì kết quả nằm ngay dưới con trỏ, không cần báo thêm.
   const quiet = !title && items.every((id) => nodeOf(id)?.parent === (place.parent ?? null));
+  const { name, count } = describeItems(items);
+  const target = nodeName(place.parent);
+  const variables = await variablesLeft(items, place.parent);
+  if (!variables) return false;
+  let bring: boolean | undefined = false;
+  if (variables.left.length) {
+    bring = await askBeforeLeaving({
+      title:
+        count === 1
+          ? t('Chuyển “{name}” vào “{target}”', { name, target })
+          : t('Chuyển {count} mục vào “{target}”', { count, target }),
+      left: variables.left,
+      target: variables.collection,
+    });
+    if (bring === undefined) return false;
+  }
   const moved = await attempt(t('Chưa chuyển được'), () =>
-    call('item.move', { ids: items, place }),
+    call('item.move', { ids: items, place, ...(bring ? { bring } : {}) }),
   );
   if (!moved) return false;
+  const { undo, brought } = moved;
   const back = async () => {
-    await attempt(t('Chưa hoàn tác được'), () => call('item.putBack', { places: moved.undo }));
+    await attempt(t('Chưa hoàn tác được'), () =>
+      call('item.putBack', { places: undo, ...(brought ? { brought } : {}) }),
+    );
   };
-  const { name, count } = describeItems(items);
-  const target = nodeOf(place.parent)?.name ?? '';
   const words =
     count === 1
       ? t('Đã chuyển “{name}” vào “{target}”', { name, target })
       : t('Đã chuyển {count} mục vào “{target}”', { count, target });
-  undoable(title ?? words, back, { quiet });
+  const description =
+    variables.left.length && !bring
+      ? t('Biến không đi theo: {names}.', { names: variableNames(variables.left) })
+      : undefined;
+  undoable(title ?? words, back, { quiet, description });
   return true;
+}
+
+/** Biến sẽ mất khi phần tử sang collection khác. `null` khi không hỏi được phần ruột. */
+async function variablesLeft(
+  ids: string[],
+  parent: string | undefined,
+): Promise<{ collection: string; left: LeftVariables[] } | null> {
+  const home = (id: string) => pathTo(id)[0];
+  const collection = parent ? home(parent) : undefined;
+  if (!parent || !collection || ids.every((id) => home(id)?.id === collection.id)) {
+    return { collection: '', left: [] };
+  }
+  const needs = await attempt(t('Chưa chuyển được'), () =>
+    call('item.needs', { ids, into: parent }),
+  );
+  return needs && { collection: nameOf(collection), left: needs.variables };
 }
 
 export async function revealFile(id: string): Promise<void> {
