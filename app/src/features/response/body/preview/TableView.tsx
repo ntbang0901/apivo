@@ -1,8 +1,7 @@
 import { useVirtualizer } from '@tanstack/react-virtual';
-import clsx from 'clsx';
-import { ArrowDown, ArrowUp, Copy } from 'lucide-react';
+import { Copy } from 'lucide-react';
 import { type KeyboardEvent, useEffect, useId, useMemo, useRef, useState } from 'react';
-import type { TableCell, TableRow, ViewOf } from '@/engine/api';
+import type { TableRow, ViewOf } from '@/engine/api';
 import { formatNumber, t } from '@/i18n';
 import { copyText } from '@/ui/copy';
 import { ContextMenu } from '@/ui/Menu';
@@ -11,6 +10,7 @@ import { Spinner } from '@/ui/Spinner';
 import { SearchField } from '@/ui/TextField';
 import { LoadFailed } from '../LoadFailed';
 import { showValue } from './OpenedValue';
+import { TableHead, TableLine } from './TableParts';
 import styles from './TableView.module.css';
 import { useTable } from './useTable';
 
@@ -180,68 +180,27 @@ export function TableView({ view }: { view: ViewOf }) {
             className={styles.space}
             style={{ width: cells.getTotalSize() + gutter, height: rows.getTotalSize() + ROW }}
           >
-            {/* biome-ignore lint/a11y/useSemanticElements: như trên */}
-            {/* biome-ignore lint/a11y/useFocusableInteractive: chỉ các nút bên trong nhận phím */}
-            <div role="row" className={styles.head}>
-              <span className={styles.corner} style={{ width: gutter }} />
-              {cells.getVirtualItems().map(({ index, start, size }) => (
-                // biome-ignore lint/a11y/useSemanticElements: như trên
-                // biome-ignore lint/a11y/useFocusableInteractive: nút bên trong nhận phím
-                <div
-                  key={index}
-                  role="columnheader"
-                  aria-colindex={index + 1}
-                  aria-sort={
-                    sort?.column === index ? (sort.descending ? 'descending' : 'ascending') : 'none'
-                  }
-                  className={styles.title}
-                  style={{ left: start + gutter, width: size }}
-                >
-                  <button type="button" onClick={() => turn(index)}>
-                    <span>{columns[index] || t('Cột {number}', { number: index + 1 })}</span>
-                    {sort?.column === index &&
-                      (sort.descending ? <ArrowDown size={12} /> : <ArrowUp size={12} />)}
-                  </button>
-                </div>
-              ))}
-            </div>
-            {seen.map(({ index, start }) => {
-              const row = pages.at(index);
-              return (
-                // biome-ignore lint/a11y/useSemanticElements: như trên
-                // biome-ignore lint/a11y/useFocusableInteractive: cả bảng nhận phím, ô đang chọn đi theo mũi tên
-                <div
-                  key={index}
-                  role="row"
-                  aria-rowindex={index + 2}
-                  className={styles.row}
-                  style={{ transform: `translateY(${start}px)` }}
-                >
-                  <span className={styles.number} style={{ width: gutter }}>
-                    {row ? formatNumber(row.index + 1) : ''}
-                  </span>
-                  {cells.getVirtualItems().map(({ index: column, start, size }) => (
-                    // biome-ignore lint/a11y/useSemanticElements: như trên
-                    // biome-ignore lint/a11y/useFocusableInteractive: như trên
-                    // biome-ignore lint/a11y/useKeyWithClickEvents: mũi tên và Enter do cả bảng nhận
-                    <div
-                      key={column}
-                      id={`${cellId}-${index}-${column}`}
-                      role="gridcell"
-                      data-row={index}
-                      data-column={column}
-                      aria-selected={chosen.row === index && chosen.column === column}
-                      className={clsx(styles.cell, styles[row?.cells[column]?.kind ?? 'missing'])}
-                      style={{ left: start + gutter, width: size }}
-                      onClick={() => setChosen({ row: index, column })}
-                      onDoubleClick={() => void openCell(index, column)}
-                    >
-                      <CellText cell={row?.cells[column]} />
-                    </div>
-                  ))}
-                </div>
-              );
-            })}
+            <TableHead
+              columns={columns}
+              places={cells.getVirtualItems()}
+              gutter={gutter}
+              sort={sort}
+              onTurn={turn}
+            />
+            {seen.map(({ index, start }) => (
+              <TableLine
+                key={index}
+                row={pages.at(index)}
+                index={index}
+                top={start}
+                places={cells.getVirtualItems()}
+                gutter={gutter}
+                chosen={chosen.row === index ? chosen.column : null}
+                idPrefix={cellId}
+                onChoose={(column) => setChosen({ row: index, column })}
+                onOpen={(column) => void openCell(index, column)}
+              />
+            ))}
           </div>
           {info.found === 0 && (
             <div className={styles.none}>
@@ -262,16 +221,6 @@ function Waiting() {
     <div className={styles.waiting}>
       <Spinner size={18} />
     </div>
-  );
-}
-
-function CellText({ cell }: { cell: TableCell | undefined }) {
-  if (!cell) return null;
-  return (
-    <>
-      {cell.text}
-      {cell.cut && '…'}
-    </>
   );
 }
 

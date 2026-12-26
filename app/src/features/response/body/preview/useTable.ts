@@ -5,7 +5,7 @@ import { t } from '@/i18n';
 import { toastError } from '@/ui/toast';
 import { usePages } from './pages';
 
-interface Sort {
+export interface Sort {
   column: number;
   descending: boolean;
 }
