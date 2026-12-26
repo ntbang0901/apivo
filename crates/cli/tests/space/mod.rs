@@ -1,4 +1,5 @@
 //! Workspace thật trên đĩa cho các test lệnh quản lý.
+#![allow(dead_code)]
 
 use s1post_store::{Doc, EnvironmentDoc, Place, VariableDoc, Workspace};
 

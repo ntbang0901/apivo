@@ -1,0 +1,293 @@
+//! `s1post example`: ví dụ request và response đã lưu.
+
+use anyhow::{Result, bail};
+use s1post_store::{Doc, ExampleDoc, ExampleRequest, ExampleResponse, Kind, RequestDoc, new_id};
+use serde_json::{Value, json};
+
+use super::{
+    change::{header, set_field},
+    find,
+    input::Input,
+    items,
+    out::{Out, table},
+    safe,
+    space::Space,
+    view,
+};
+use crate::{
+    args::{ExampleChange, ExampleCommand},
+    fail::{Code, Fail},
+    text::clean,
+};
+
+pub async fn run(command: ExampleCommand, space: &mut Space, out: &Out) -> Result<u8> {
+    match command {
+        ExampleCommand::List { request } => list(space, out, &request)?,
+        ExampleCommand::Get { item, show_secrets } => get(space, out, &item, show_secrets)?,
+        ExampleCommand::Create {
+            request,
+            name,
+            change,
+        } => create(space, out, &request, &name, &change)?,
+        ExampleCommand::Update { item, name, change } => update(space, out, &item, name, &change)?,
+        ExampleCommand::Delete { item } => {
+            let (id, at) = one(space, &item)?;
+            let (mut doc, revision) = request(space, &id)?;
+            let name = doc.examples[at].name.clone();
+            let address = format!("{}/{name}", find::address(&space.files, &id));
+            out.confirm(&format!("Xóa ví dụ \"{address}\"?")).await?;
+            let gone = doc.examples.remove(at);
+            space
+                .files
+                .save(&id, Doc::Request(Box::new(doc)), Some(&revision))?;
+            out.emit(
+                &json!({"deleted": {"id": gone.id, "name": gone.name}}),
+                || format!("Đã xóa ví dụ \"{address}\""),
+            )?;
+        }
+    }
+    Ok(0)
+}
+
+fn request(space: &Space, id: &str) -> Result<(RequestDoc, String)> {
+    match items::open(space, id)? {
+        (Doc::Request(doc), revision) => Ok((*doc, revision)),
+        _ => bail!("đây không phải request"),
+    }
+}
+
+fn request_id(space: &Space, key: &str) -> Result<String> {
+    items::id(space, key, &[Kind::Request], "request")
+}
+
+/// Ví dụ được chỉ bằng `<request>/<tên ví dụ>` hoặc ID của ví dụ. Trả về ID request và chỗ của ví dụ.
+fn one(space: &Space, key: &str) -> Result<(String, usize)> {
+    for entry in space.files.entries() {
+        if let Doc::Request(doc) = entry.doc.as_ref()
+            && let Some(at) = doc.examples.iter().position(|one| one.id == key)
+        {
+            return Ok((entry.id.clone(), at));
+        }
+    }
+    // Tên ví dụ hay tên request đều có thể chứa "/", nên thử từng chỗ cắt.
+    let cuts = key.match_indices('/').map(|(at, _)| at);
+    let mut found = vec![];
+    for cut in cuts {
+        let (request_key, name) = (&key[..cut], find::normal(&key[cut + 1..]));
+        for entry in find::lookup(&space.files, request_key, &[Kind::Request]) {
+            let Doc::Request(doc) = entry.doc.as_ref() else {
+                continue;
+            };
+            let names = doc.examples.iter().enumerate();
+            let names = names.filter(|(_, one)| find::normal(&one.name) == name);
+            found.extend(names.map(|(at, one)| (entry.id.clone(), at, one.id.clone())));
+        }
+    }
+    match found.len() {
+        1 => {
+            let (id, at, _) = found.remove(0);
+            Ok((id, at))
+        }
+        0 => Err(Fail::not_found(format!(
+            "không có ví dụ nào khớp với \"{key}\". Ghi theo dạng <request>/<tên ví dụ>"
+        ))
+        .into()),
+        count => {
+            let lines: Vec<_> = found
+                .iter()
+                .map(|(id, _, example)| {
+                    format!(
+                        "  {}  (ID ví dụ {example})",
+                        find::address(&space.files, id)
+                    )
+                })
+                .collect();
+            let mut fail = Fail::new(
+                Code::Ambiguous,
+                format!(
+                    "có {count} ví dụ khớp với \"{key}\", hãy ghi ID của ví dụ:\n{}",
+                    lines.join("\n")
+                ),
+            );
+            fail.matches = found
+                .iter()
+                .map(|(id, _, example)| {
+                    json!({"id": example, "kind": "example", "path": find::address(&space.files, id)})
+                })
+                .collect();
+            Err(fail.into())
+        }
+    }
+}
+
+fn list(space: &Space, out: &Out, key: &str) -> Result<()> {
+    let id = request_id(space, key)?;
+    let (doc, _) = request(space, &id)?;
+    let all: Vec<Value> = doc
+        .examples
+        .iter()
+        .map(|one| json!({"id": one.id, "name": one.name, "status": one.response.status}))
+        .collect();
+    if all.is_empty() && !out.json {
+        out.note("Request này chưa có ví dụ nào");
+        return Ok(());
+    }
+    let rows: Vec<_> = doc
+        .examples
+        .iter()
+        .map(|one| {
+            vec![
+                one.response.status.to_string(),
+                one.name.clone(),
+                one.id.clone(),
+            ]
+        })
+        .collect();
+    out.emit(&Value::from(all), || table(&rows))
+}
+
+fn get(space: &Space, out: &Out, key: &str, show: bool) -> Result<()> {
+    let (id, at) = one(space, key)?;
+    let (doc, _) = request(space, &id)?;
+    let example = &doc.examples[at];
+    let mask = view::mask(show);
+    let response = &example.response;
+    let request = example.request.as_ref().map(|request| {
+        json!({
+            "method": request.method,
+            "url": mask.url(&request.url),
+            "params": view::fields(&mask, &request.params),
+            "headers": view::fields(&mask, &request.headers),
+            "body": view::body(&mask, &request.body),
+        })
+    });
+    let body = match response.base64 {
+        true => response.body.clone(),
+        false => mask.body(&response.body),
+    };
+    let all = json!({
+        "id": example.id,
+        "name": example.name,
+        "request": request,
+        "response": {
+            "status": response.status,
+            "reason": response.reason,
+            "headers": view::fields(&mask, &response.headers),
+            "body": body,
+            "base64": response.base64,
+        },
+    });
+    out.emit(&all, || {
+        let mut text = format!(
+            "{}/{}\n{} {}\n",
+            clean(&find::address(&space.files, &id)),
+            clean(&example.name),
+            response.status,
+            clean(&response.reason)
+        );
+        for header in response.headers.iter().filter(|one| one.enabled) {
+            let value = header.value.as_deref().unwrap_or_default();
+            let value = mask.field(&header.name, value);
+            text += &format!("{}: {}\n", clean(&header.name), clean(&value));
+        }
+        if !body.is_empty() {
+            text += &format!("\n{}\n", clean(&body));
+        }
+        text
+    })
+}
+
+fn apply(example: &mut ExampleDoc, change: &ExampleChange) -> Result<()> {
+    if let Some(status) = change.status {
+        example.response.status = status;
+        example.response.reason = String::new();
+    }
+    for text in &change.header {
+        let (name, value) = header(text)?;
+        safe::field(&name, &value)?;
+        set_field(&mut example.response.headers, &name, value, true);
+    }
+    if let Some(text) = &change.body {
+        example.response.body = Input::default().read(text)?;
+        example.response.base64 = false;
+        example.response.cut = false;
+    }
+    Ok(())
+}
+
+fn create(
+    space: &mut Space,
+    out: &Out,
+    key: &str,
+    name: &str,
+    change: &ExampleChange,
+) -> Result<()> {
+    let id = request_id(space, key)?;
+    let (mut doc, revision) = request(space, &id)?;
+    let name = find::normal(name);
+    if name.is_empty() {
+        return Err(Fail::usage("tên không được để trống").into());
+    }
+    if doc
+        .examples
+        .iter()
+        .any(|one| find::normal(&one.name) == name)
+    {
+        let message = format!("request này đã có ví dụ tên \"{name}\"");
+        return Err(Fail::new(Code::Conflict, message).into());
+    }
+    let mut example = ExampleDoc {
+        id: new_id(),
+        name,
+        request: Some(ExampleRequest {
+            method: doc.method.clone(),
+            url: doc.url.clone(),
+            params: doc.params.clone(),
+            path_params: doc.path_params.clone(),
+            headers: doc.headers.clone(),
+            body: doc.body.clone(),
+        }),
+        response: ExampleResponse {
+            status: 200,
+            ..ExampleResponse::default()
+        },
+        ..ExampleDoc::default()
+    };
+    apply(&mut example, change)?;
+    let made = json!({"id": example.id, "name": example.name, "status": example.response.status});
+    let address = format!("{}/{}", find::address(&space.files, &id), example.name);
+    doc.examples.push(example);
+    space
+        .files
+        .save(&id, Doc::Request(Box::new(doc)), Some(&revision))?;
+    out.emit(&made, || format!("Đã thêm ví dụ {address}"))
+}
+
+fn update(
+    space: &mut Space,
+    out: &Out,
+    key: &str,
+    name: Option<String>,
+    change: &ExampleChange,
+) -> Result<()> {
+    let (id, at) = one(space, key)?;
+    let (mut doc, revision) = request(space, &id)?;
+    let before = doc.examples[at].clone();
+    if let Some(name) = name {
+        doc.examples[at].name = find::normal(&name);
+    }
+    apply(&mut doc.examples[at], change)?;
+    let changed = before != doc.examples[at];
+    let example = &doc.examples[at];
+    let all = json!({"id": example.id, "name": example.name, "changed": changed});
+    let address = format!("{}/{}", find::address(&space.files, &id), example.name);
+    if changed {
+        space
+            .files
+            .save(&id, Doc::Request(Box::new(doc)), Some(&revision))?;
+    }
+    out.emit(&all, || match changed {
+        true => format!("Đã sửa ví dụ {address}"),
+        false => format!("{address} đã đúng như vậy, không có gì để ghi"),
+    })
+}

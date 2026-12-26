@@ -1,0 +1,317 @@
+//! `s1post collection`, `folder`, `request` và `example`.
+
+mod space;
+mod support;
+
+use serde_json::{Value, json};
+use support::{Place, Ran};
+
+fn run(place: &Place, args: &[&str]) -> Ran {
+    let mut command = place.command(args);
+    command.current_dir(place.path("w"));
+    command.output().unwrap().into()
+}
+
+fn ok(place: &Place, args: &[&str]) -> Value {
+    let mut all = args.to_vec();
+    all.push("--json");
+    run(place, &all).exits(0).json()
+}
+
+fn shop(place: &Place) {
+    space::workspace(place);
+    run(
+        place,
+        &[
+            "collection",
+            "create",
+            "Cửa hàng 🛒",
+            "--description",
+            "API bán hàng",
+        ],
+    )
+    .exits(0);
+    run(place, &["folder", "create", "Cửa hàng 🛒", "Đơn hàng"]).exits(0);
+    run(
+        place,
+        &[
+            "request",
+            "create",
+            "Đơn hàng",
+            "Xem đơn",
+            "--url",
+            "{{base}}/don/:id?đủ=1",
+            "--path-param",
+            "id=7",
+        ],
+    )
+    .exits(0);
+}
+
+const SEE: &str = "Cửa hàng 🛒/Đơn hàng/Xem đơn";
+
+#[test]
+fn a_tree_is_built_listed_and_read() {
+    let place = Place::new();
+    shop(&place);
+    let request = ok(&place, &["request", "get", "Xem đơn"]);
+    assert_eq!(request["path"], SEE);
+    assert_eq!(request["method"], "GET");
+    assert_eq!(request["url"], "{{base}}/don/:id");
+    assert_eq!(
+        request["params"][0],
+        json!({"name": "đủ", "value": "1", "enabled": true, "description": ""})
+    );
+    assert_eq!(request["pathParams"][0]["value"], "7");
+    assert_eq!(request["body"], json!({"type": "none"}));
+    assert_eq!(request["auth"], Value::Null);
+    let file = request["file"].as_str().unwrap();
+    assert_eq!(ok(&place, &["request", "get", file])["id"], request["id"]);
+    assert_eq!(
+        ok(&place, &["request", "get", request["id"].as_str().unwrap()])["path"],
+        SEE
+    );
+
+    let collections = ok(&place, &["collection", "list"]);
+    assert_eq!(collections[0]["requests"], 1);
+    let tree = ok(&place, &["collection", "get", "Cửa hàng 🛒"]);
+    assert_eq!(tree["items"][0]["items"][0]["method"], "GET");
+    let listed = ok(
+        &place,
+        &["request", "list", "Cửa hàng 🛒", "--method", "get"],
+    );
+    assert_eq!(listed[0]["url"], "{{base}}/don/:id");
+    assert_eq!(
+        ok(&place, &["request", "list", "--method", "PUT"]),
+        json!([])
+    );
+    assert_eq!(ok(&place, &["folder", "list"])[0]["name"], "Đơn hàng");
+    let shown = run(&place, &["collection", "get", "Cửa hàng 🛒"]).exits(0);
+    assert!(
+        shown.out.contains("Đơn hàng/") && shown.out.contains("GET Xem đơn"),
+        "{}",
+        shown.out
+    );
+}
+
+#[test]
+fn many_changes_are_written_at_once_and_nothing_changes_without_a_reason() {
+    let place = Place::new();
+    shop(&place);
+    place.file("w/body.json", "{\"mã\": 9007199254740993}");
+    let args = [
+        "request",
+        "update",
+        SEE,
+        "--method",
+        "put",
+        "--header",
+        "Accept: application/json",
+        "--header",
+        "X-Bỏ: 1",
+        "--body",
+        "@body.json",
+        "--param",
+        "trang=2",
+        "--remove-param",
+        "đủ",
+        "--script-after",
+        "pm.test('được', () => {});",
+        "--auth",
+        "bearer",
+        "--bearer",
+        "{{token}}",
+    ];
+    assert_eq!(ok(&place, &args)["changed"], true);
+    let request = ok(&place, &["request", "get", SEE]);
+    assert_eq!(request["method"], "PUT");
+    assert_eq!(
+        request["body"],
+        json!({"type": "json", "text": "{\"mã\": 9007199254740993}"})
+    );
+    assert_eq!(request["params"][0]["name"], "trang");
+    assert_eq!(
+        request["auth"],
+        json!({"type": "bearer", "params": {"token": "{{token}}"}})
+    );
+    assert_eq!(
+        request["scripts"]["afterResponse"],
+        "pm.test('được', () => {});"
+    );
+
+    let file = place.path(&format!("w/{}", request["file"].as_str().unwrap()));
+    let before = std::fs::read(&file).unwrap();
+    assert_eq!(
+        ok(&place, &["request", "update", SEE, "--method", "PUT"])["changed"],
+        false
+    );
+    assert_eq!(std::fs::read(&file).unwrap(), before);
+    ok(
+        &place,
+        &[
+            "request",
+            "update",
+            SEE,
+            "--remove-header",
+            "x-bỏ",
+            "--auth",
+            "inherit",
+        ],
+    );
+    let request = ok(&place, &["request", "get", SEE]);
+    assert_eq!(request["headers"].as_array().unwrap().len(), 1);
+    assert_eq!(request["auth"], Value::Null);
+
+    ok(
+        &place,
+        &[
+            "request",
+            "update",
+            SEE,
+            "--body-type",
+            "none",
+            "--name",
+            "Xem lại",
+        ],
+    );
+    let renamed = ok(&place, &["request", "get", "Xem lại"]);
+    assert!(
+        renamed["file"].as_str().unwrap().ends_with("xem-lai.yaml"),
+        "{renamed}"
+    );
+    ok(
+        &place,
+        &[
+            "request",
+            "update",
+            "Xem lại",
+            "--form",
+            "a=1",
+            "--form",
+            "tệp=@body.json",
+        ],
+    );
+    let form = ok(&place, &["request", "get", "Xem lại"]);
+    assert_eq!(form["body"]["type"], "multipart");
+    assert_eq!(form["body"]["parts"][1]["files"], json!(["body.json"]));
+}
+
+#[test]
+fn a_literal_secret_is_not_written_to_a_file() {
+    let place = Place::new();
+    shop(&place);
+    let value = ["Zx1Cv2Bn3", "Mq4Wp9Lk7"].concat();
+    let bearer = format!("Authorization: Bearer {value}");
+    let password = format!("an:{value}");
+    let url = format!("http://a/?api_key={value}");
+    for args in [
+        vec!["--header", bearer.as_str()],
+        vec!["--bearer", value.as_str()],
+        vec!["--user", password.as_str()],
+        vec!["--url", url.as_str()],
+    ] {
+        let mut all = vec!["request", "update", SEE];
+        all.extend(args);
+        all.push("--json");
+        let refused = run(&place, &all).exits(2);
+        assert_eq!(refused.json()["error"]["code"], "refused");
+        assert!(
+            !refused.out.contains(&value) && !refused.err.contains(&value),
+            "{refused:?}"
+        );
+    }
+    assert!(!space::everything(&place).contains(&value));
+}
+
+#[test]
+fn mistakes_name_the_places_and_touch_nothing() {
+    let place = Place::new();
+    shop(&place);
+    run(&place, &["folder", "create", "Cửa hàng 🛒", "Kho"]).exits(0);
+    run(&place, &["request", "create", "Kho", "Xem đơn"]).exits(0);
+    let many = run(
+        &place,
+        &["request", "update", "Xem đơn", "--method", "PUT", "--json"],
+    )
+    .exits(2);
+    let matches = &many.json()["error"]["matches"];
+    let paths: Vec<_> = matches
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|one| one["path"].clone())
+        .collect();
+    assert_eq!(paths, [SEE, "Cửa hàng 🛒/Kho/Xem đơn"]);
+    assert_eq!(
+        ok(&place, &["request", "get", "Kho/Xem đơn"])["method"],
+        "GET"
+    );
+
+    let none = run(&place, &["request", "get", "Không có", "--json"]).exits(2);
+    assert_eq!(none.json()["error"]["code"], "not_found");
+    let wrong = run(&place, &["folder", "get", SEE]).exits(2);
+    assert!(wrong.err.contains("không có folder"), "{}", wrong.err);
+    let twin = run(&place, &["request", "create", "Kho", "Xem đơn"]).exits(0);
+    assert!(twin.err.contains("đã có mục tên như vậy"), "{}", twin.err);
+}
+
+#[test]
+fn deleting_needs_yes_and_the_trash_keeps_it() {
+    let place = Place::new();
+    shop(&place);
+    let asked = run(&place, &["folder", "delete", "Đơn hàng"]).exits(2);
+    assert!(asked.err.contains("--yes"), "{}", asked.err);
+    let mut command = place.command(&["folder", "rm", "Đơn hàng", "--yes", "--json"]);
+    command
+        .env("S1POST_DATA", place.path("data"))
+        .current_dir(place.path("w"));
+    // Có dữ liệu của app thì thứ đã xóa hiện trong thùng rác của app.
+    let mut secret = place.command(&["secret", "create", "a"]);
+    secret.env("S1POST_DATA", place.path("data"));
+    support::feed(secret, b"giatri123").exits(0);
+    let gone: Ran = command.output().unwrap().into();
+    assert_eq!(gone.exits(0).json()["inside"], 1);
+    let db = s1post_local::Db::open(&place.path("data/s1post.db")).unwrap();
+    let trash = db.trash().unwrap();
+    assert_eq!((trash.len(), trash[0].name.as_str()), (1, "Đơn hàng"));
+    assert_eq!(ok(&place, &["request", "list"]), json!([]));
+}
+
+#[test]
+fn examples_are_added_read_edited_and_removed() {
+    let place = Place::new();
+    shop(&place);
+    let made = ok(
+        &place,
+        &[
+            "example",
+            "create",
+            SEE,
+            "Không thấy/404",
+            "--status",
+            "404",
+            "--body",
+            "{\"lỗi\":true}",
+            "-H",
+            "Content-Type: application/json",
+        ],
+    );
+    let key = format!("{SEE}/Không thấy/404");
+    let read = ok(&place, &["example", "get", &key]);
+    assert_eq!(read["response"]["status"], 404);
+    assert_eq!(read["request"]["url"], "{{base}}/don/:id");
+    let id = made["id"].as_str().unwrap();
+    assert_eq!(
+        ok(&place, &["example", "update", id, "--status", "410"])["changed"],
+        true
+    );
+    assert_eq!(ok(&place, &["example", "list", SEE])[0]["status"], 410);
+    let taken = run(
+        &place,
+        &["example", "create", SEE, "Không thấy/404", "--json"],
+    )
+    .exits(2);
+    assert_eq!(taken.json()["error"]["code"], "conflict");
+    run(&place, &["example", "delete", &key, "--yes"]).exits(0);
+    assert_eq!(ok(&place, &["example", "list", SEE]), json!([]));
+}
