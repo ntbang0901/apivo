@@ -87,6 +87,14 @@ describe('khung Git', () => {
     expect(screen.getByRole('button', { name: /Commit 1 mục/ })).toBeEnabled();
   });
 
+  it('đang ghép dở thì không mời chọn mục để commit', async () => {
+    open(
+      status({ operation: 'merge', changes: [{ ...change('Tạo đơn', true), action: 'conflict' }] }),
+    );
+    expect(await screen.findByRole('button', { name: 'Giải quyết' })).toBeVisible();
+    expect(screen.queryByText('Tích chọn những mục muốn commit.')).toBeNull();
+  });
+
   it('nút vừa bấm biến mất thì con trỏ ở lại khung Git', async () => {
     let isCommitted = false;
     fakeEngine({
