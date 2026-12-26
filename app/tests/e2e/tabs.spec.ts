@@ -179,3 +179,22 @@ test('tab đang xem luôn trong tầm mắt, tên dài không che cả cửa s�
   await expect(about).toBeVisible();
   expect((await about.boundingBox())?.height).toBeLessThan(90);
 });
+
+test('lui và tới giữa những tab đã xem, mở lại app thì bắt đầu lại', async ({
+  openApp,
+  workspace,
+}) => {
+  const page = await openMany(workspace, openApp, ['A1', 'B2', 'C3']);
+  const back = page.getByRole('button', { name: 'Lui về tab đã xem trước đó' });
+  const forward = page.getByRole('button', { name: 'Tới tab vừa lui khỏi' });
+  await expect(forward).toBeDisabled();
+  await back.click();
+  await expect(selected(page)).toHaveText(/B2/);
+  await page.keyboard.press('Meta+Alt+ArrowLeft');
+  await expect(selected(page)).toHaveText(/A1/);
+  await expect(back).toBeDisabled();
+  await page.keyboard.press('Meta+Alt+ArrowRight');
+  await expect(selected(page)).toHaveText(/B2/);
+  await openApp();
+  await expect(back).toBeDisabled();
+});

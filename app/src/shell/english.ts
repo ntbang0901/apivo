@@ -84,4 +84,6 @@ export const english: Dictionary = {
   'Thanh dưới': 'Status bar',
   'File vừa bị sửa thêm lần nữa, bạn xem lại hai bản nhé':
     'The file was changed again. Take another look at both versions.',
+  'Lui về tab đã xem trước đó': 'Go back to the previous tab',
+  'Tới tab vừa lui khỏi': 'Go forward again',
 };

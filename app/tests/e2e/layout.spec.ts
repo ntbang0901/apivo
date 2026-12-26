@@ -219,6 +219,9 @@ test('cửa sổ hẹp và chữ to: thanh bên thu lại, mở ra thì đè lê
   const address = page.getByRole('combobox', { name: 'Địa chỉ' });
   await expect(address).toBeInViewport({ ratio: 1 });
   await expect(page.getByRole('button', { name: 'Gửi', exact: true })).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole('button', { name: 'Cài đặt', exact: true })).toBeInViewport({
+    ratio: 1,
+  });
 
   await page.getByRole('button', { name: 'Collections' }).click();
   await page.getByRole('tree').focus();

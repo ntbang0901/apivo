@@ -6,6 +6,8 @@
   gap: 12px;
   height: 44px;
   padding: 0 8px 0 12px;
+  /* Để các mục góp vào thanh này tự thu lại khi hết chỗ. */
+  container: title / inline-size;
 }
 
 /* Nút đóng của macOS không phóng to theo giao diện, nên chỗ dành cho nó phải tính ngược lại. */

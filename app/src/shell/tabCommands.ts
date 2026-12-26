@@ -1,6 +1,7 @@
-import { Pin, Search, SquareStack } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Pin, Search, SquareStack } from 'lucide-react';
 import { t } from '@/i18n';
 import { reopenClosedTab, selectAt, selectNeighbour, useTabs } from '@/state/tabs';
+import { canStep, stepVisit } from '@/state/visits';
 import type { Command } from './registry';
 import { mac } from './shortcuts';
 import { openTabSearch } from './TabSearch';
@@ -102,6 +103,24 @@ export const tabCommands: Command[] = [
     icon: Search,
     menu: ['window', 90],
     run: openTabSearch,
+  },
+  {
+    id: 'tab.back',
+    title: () => t('Lui về tab đã xem trước đó'),
+    shortcut: 'Mod+Alt+Left',
+    icon: ArrowLeft,
+    enabled: () => canStep(-1),
+    menu: ['window', 92],
+    run: () => stepVisit(-1),
+  },
+  {
+    id: 'tab.forward',
+    title: () => t('Tới tab vừa lui khỏi'),
+    shortcut: 'Mod+Alt+Right',
+    icon: ArrowRight,
+    enabled: () => canStep(1),
+    menu: ['window', 94],
+    run: () => stepVisit(1),
   },
   {
     id: 'tab.recent',

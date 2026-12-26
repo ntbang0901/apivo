@@ -22,6 +22,7 @@ import {
   togglePaneSize,
   useTabs,
 } from './tabs';
+import { stepVisit } from './visits';
 
 const item = (id: string): TabData => ({ type: 'item', id });
 const ids = () => allTabs().map(({ id }) => id);
@@ -86,5 +87,23 @@ describe('các tab', () => {
     expect(covering()).toBeTruthy();
     act(() => goToTab(tabKey(item(hidden))));
     expect(covering()).toBeFalsy();
+  });
+
+  it('lui và tới theo thứ tự đã xem, mở lại cả tab đã đóng', () => {
+    open('a', 'b', 'c');
+    act(() => stepVisit(-1));
+    expect(active()).toBe('b');
+    act(() => removeTab(item('a')));
+    act(() => stepVisit(-1));
+    expect(active()).toBe('a');
+    act(() => stepVisit(1));
+    act(() => stepVisit(1));
+    expect(active()).toBe('c');
+    act(() => stepVisit(1));
+    expect(active()).toBe('c');
+    act(() => stepVisit(-1));
+    open('a');
+    act(() => stepVisit(1));
+    expect(active()).toBe('a');
   });
 });

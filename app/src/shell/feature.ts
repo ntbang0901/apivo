@@ -14,6 +14,7 @@ import { layoutCommands } from './layoutCommands';
 import type { Command, Feature } from './registry';
 import { save, saveAs } from './saving';
 import { tabCommands } from './tabCommands';
+import { VisitButtons } from './VisitButtons';
 import { pickAndOpen, startCreating } from './workspaces';
 
 const ZOOM = { min: 60, max: 200, step: 10 };
@@ -145,6 +146,7 @@ const commands: Command[] = [
 export const shell: Feature = {
   id: 'shell',
   commands,
+  title: [{ id: 'visits', order: 0, component: VisitButtons }],
   status: [
     {
       id: 'globals',

@@ -26,6 +26,13 @@
   white-space: nowrap;
 }
 
+/* Biểu tượng mang màu của môi trường, còn tên thì nằm trong menu. */
+@container title (max-width: 560px) {
+  .name {
+    display: none;
+  }
+}
+
 .arrow {
   flex: none;
   color: var(--text-3);

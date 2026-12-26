@@ -30,6 +30,8 @@ export const KEYBOARD_SETS: KeyboardSet[] = [
       'tab.splitRight': 'Mod+\\',
       'tab.next': 'Mod+Alt+Right',
       'tab.previous': 'Mod+Alt+Left',
+      'tab.back': 'Ctrl+-',
+      'tab.forward': 'Ctrl+Shift+-',
     },
   },
 ];
