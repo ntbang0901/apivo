@@ -4,6 +4,7 @@ import { momentOf, useToday } from '@/features/parts/days';
 import { formatNumber, t } from '@/i18n';
 import { formatMs } from '@/i18n/units';
 import { Button } from '@/ui/Button';
+import { namedOr } from '@/ui/ItemName';
 import type { Loaded } from '../runs';
 import { Block } from './Block';
 import { changeLook } from './look';
@@ -52,7 +53,7 @@ export function Compared({ loaded, comparison }: { loaded: Loaded; comparison: R
           {slower.slice(0, 5).map(({ item, before, now }) => (
             <li key={item} className={styles.slower}>
               <ArrowUpRight size={13} aria-hidden className={styles.worse} />
-              <span className={styles.name}>{items[item]?.name}</span>
+              <span className={styles.name}>{namedOr(items[item]?.name)}</span>
               <span className={styles.number}>
                 {t('chậm đi, {before} thành {now}', {
                   before: formatMs(before),

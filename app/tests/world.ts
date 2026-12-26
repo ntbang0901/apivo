@@ -72,6 +72,8 @@ export const appSettings = (change: Partial<AppSettings> = {}): AppSettings => (
   history: { enabled: true, saveResponses: true, maxResponseMb: 5, keep: 1000 },
   runs: { keep: 50 },
   datasets: { cacheGb: 10 },
+  changes: { keep: 100, days: 90 },
+  mocks: { keep: 20 },
   vault: { lockAfterMin: 15, lockOnSleep: true, scripts: 'ask' },
   trashDays: 30,
   shortcuts: {},
@@ -102,6 +104,7 @@ export function fillWorld(items: Item[] = [], settings: Partial<AppSettings> = {
     collections: roots('collection'),
     environments: roots('environment'),
     datasets: roots('dataset'),
+    mocks: roots('mock'),
     nodes,
   });
   const open = items.filter((item) => item.open);
@@ -139,5 +142,6 @@ function nodeFor({ id, doc, parent }: Item): TreeNode {
       baseline,
     })),
     problem: null,
+    ...(doc.kind === 'mock' ? { mock: { collection: doc.collection, port: doc.port } } : {}),
   };
 }

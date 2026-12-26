@@ -123,3 +123,13 @@ export const SETTING_GROUPS: { title: Text; rows: SettingRow[] }[] = [
     ],
   },
 ];
+
+/** Khóa trong file của những dòng có cách sửa riêng. */
+const OWN_KEYS = { http: 'httpVersion', tls: 'disabledTls', ciphers: 'ciphers' } as const;
+
+/** Tên của một khóa trong `settings`, như ở khung soạn. */
+export function settingTitle(key: string): string | undefined {
+  if (key === 'hiddenHeaders') return t('Header tự thêm đã tắt');
+  const rows = SETTING_GROUPS.flatMap((group) => group.rows);
+  return rows.find((row) => ('key' in row ? row.key : OWN_KEYS[row.kind]) === key)?.title();
+}

@@ -6,6 +6,7 @@ import { fillTree, reloadTree, useTree } from './tree';
 const treeOf = (...collections: string[]): TreeView => ({
   collections,
   environments: [],
+  mocks: [],
   nodes: {},
 });
 

@@ -42,9 +42,9 @@ impl Format for PostmanCollection {
             || is_v1(&keys)
     }
 
-    fn read(&self, source: &Source, _: &Chosen, _: &dyn Beside) -> Result<Bundle, Unreadable> {
+    fn read(&self, source: &Source, _: &Chosen, beside: &dyn Beside) -> Result<Bundle, Unreadable> {
         let mut bundle = Bundle::default();
-        read_collection(&json(source.bytes)?, &mut bundle)?;
+        read_collection(&json(source.bytes)?, beside, &mut bundle)?;
         Ok(bundle)
     }
 }
@@ -61,7 +61,11 @@ fn is_v1(keys: &[&str]) -> bool {
 }
 
 /// Đọc một collection ở đời nào cũng được và cho vào `bundle`.
-fn read_collection(value: &Value, bundle: &mut Bundle) -> Result<(), Unreadable> {
+fn read_collection(
+    value: &Value,
+    beside: &dyn Beside,
+    bundle: &mut Bundle,
+) -> Result<(), Unreadable> {
     let inner = value.get("collection").unwrap_or(value);
     let model = if inner.get("requests").is_some() && inner.get("item").is_none() {
         Collection::from_value(&v1::upgrade(inner))
@@ -70,7 +74,7 @@ fn read_collection(value: &Value, bundle: &mut Bundle) -> Result<(), Unreadable>
     };
     let mut model = model.map_err(unreadable)?;
     settle(&mut model);
-    tokens::hide(&mut model, bundle);
+    tokens::hide(&mut model, beside, bundle);
     review::review(&model, bundle);
     bundle.collections.push(collection_from_model(&model));
     Ok(())

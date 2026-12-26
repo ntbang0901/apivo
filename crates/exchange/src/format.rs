@@ -30,8 +30,20 @@ pub trait Beside {
     /// người dùng đã chọn.
     fn read(&self, reference: &str) -> io::Result<Vec<u8>>;
 
+    /// File `.env` nằm cạnh nguồn. Tách khỏi `read` vì một tham chiếu viết trong tài liệu của người lạ thì
+    /// không được chỉ tới file ẩn.
+    fn dotenv(&self) -> io::Result<Vec<u8>> {
+        self.read(".env")
+    }
+
     /// Đường dẫn tương đối của mọi file nằm cùng thư mục với nguồn hoặc sâu hơn, theo thứ tự tên.
     fn list(&self) -> Vec<String> {
+        vec![]
+    }
+
+    /// Tên các biến môi trường đang có ở nơi sẽ nhập vào. Môi trường thắng collection, nên biến mà phần nhập
+    /// tự đặt cho một bí mật không được trùng các tên này.
+    fn environment_variables(&self) -> Vec<String> {
         vec![]
     }
 

@@ -15,8 +15,9 @@ import { t } from '@/i18n';
 import { SidebarFrame } from '@/shell/SidebarFrame';
 import { docOf, openDoc } from '@/state/docs';
 import { useTabs } from '@/state/tabs';
-import { useTree } from '@/state/tree';
+import { nameOf, useTree } from '@/state/tree';
 import { Button, IconButton } from '@/ui/Button';
+import { ItemName } from '@/ui/ItemName';
 import { ContextMenu, Menu, type MenuEntry } from '@/ui/Menu';
 import { EmptyState } from '@/ui/Notice';
 import { duplicateItems, rename, revealFile } from '../parts/items';
@@ -128,8 +129,8 @@ function Row({ id }: { id: string }) {
             className={styles.fold}
             aria-label={
               unfolded
-                ? t('Thu lại {name}', { name: node.name })
-                : t('Mở ra {name}', { name: node.name })
+                ? t('Thu lại {name}', { name: nameOf(node) })
+                : t('Mở ra {name}', { name: nameOf(node) })
             }
             aria-expanded={unfolded}
             onClick={toggle}
@@ -143,14 +144,16 @@ function Row({ id }: { id: string }) {
             onClick={() => openDataset(id)}
           >
             <Database size={14} aria-hidden />
-            <span>{node.name}</span>
+            <span>
+              <ItemName name={node.name} />
+            </span>
             {(problem || broken || lost) && (
               <TriangleAlert size={13} aria-label={t('Có nguồn hỏng')} className={styles.warn} />
             )}
           </button>
           <Menu align="end" items={menu}>
             <IconButton
-              label={t('Việc khác với {name}', { name: node.name })}
+              label={t('Việc khác với {name}', { name: nameOf(node) })}
               icon={MoreHorizontal}
               size="sm"
               className={styles.more}

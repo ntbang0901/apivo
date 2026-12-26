@@ -9,7 +9,7 @@ use s1post_store::{Doc, collection_from_model};
 use serde_json::{Map, Value, json};
 use std::collections::BTreeMap;
 
-use super::{review, unreadable};
+use super::{review, tokens, unreadable};
 use crate::{
     Beside, Bundle, Chosen, Format, Source, Unreadable,
     yaml::{self, top_value},
@@ -77,7 +77,8 @@ impl Format for FolderCollection {
         map.insert("info".into(), info.into());
         map.insert("variable".into(), variables(&file, &mut bundle).into());
         map.insert("item".into(), dir.items("", beside, &mut bundle).into());
-        let model = Collection::from_value(&map.into()).map_err(unreadable)?;
+        let mut model = Collection::from_value(&map.into()).map_err(unreadable)?;
+        tokens::hide(&mut model, beside, &mut bundle);
         review::review(&model, &mut bundle);
         bundle.collections.push(collection_from_model(&model));
         Ok(bundle)

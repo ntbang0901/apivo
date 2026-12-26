@@ -3,7 +3,7 @@
 
 use std::collections::HashSet;
 
-use crate::{Doc, RunConfig, Tree, picked_by_tags};
+use crate::{Doc, Kind, RunConfig, Tree, picked_by_tags};
 
 /// Một request sẽ chạy.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -19,17 +19,31 @@ pub struct Picked {
 
 /// `wanted` là ID của những phần tử người dùng muốn chạy, kể cả chính `tree`.
 pub fn picks(tree: &Tree, wanted: &HashSet<&str>, config: &RunConfig) -> Vec<Picked> {
-    let level = Level {
-        config,
-        wanted,
-        tags: vec![],
-        path: vec![],
-        inside: false,
-        beside: false,
-    };
-    let mut found = vec![];
-    level.walk(tree, &mut found);
-    in_order(found, &config.order)
+    let mut found = Found::default();
+    Level::top(wanted, config).walk(tree, &mut found);
+    in_order(found.picks, &config.order)
+}
+
+/// Số mục mỗi loại nằm trong phạm vi chạy mà chưa chạy được cả bộ.
+pub fn passed_over(tree: &Tree, wanted: &HashSet<&str>, config: &RunConfig) -> Vec<(Kind, usize)> {
+    let mut found = Found::default();
+    Level::top(wanted, config).walk(tree, &mut found);
+    found.passed
+}
+
+#[derive(Default)]
+struct Found {
+    picks: Vec<Picked>,
+    passed: Vec<(Kind, usize)>,
+}
+
+impl Found {
+    fn pass(&mut self, kind: Kind) {
+        match self.passed.iter_mut().find(|(passed, _)| *passed == kind) {
+            Some((_, count)) => *count += 1,
+            None => self.passed.push((kind, 1)),
+        }
+    }
 }
 
 /// Những gì một cấp truyền xuống cho cấp dưới.
@@ -42,29 +56,42 @@ struct Level<'a> {
     beside: bool,
 }
 
-impl Level<'_> {
-    fn walk(&self, tree: &Tree, found: &mut Vec<Picked>) {
-        let tags = match tree.doc.as_ref() {
-            Doc::Collection(doc) => &doc.tags,
-            Doc::Folder(doc) => &doc.tags,
-            Doc::Request(doc) => &doc.tags,
-            Doc::Environment(_) | Doc::Dataset(_) => return,
-        };
+impl<'a> Level<'a> {
+    fn top(wanted: &'a HashSet<&'a str>, config: &'a RunConfig) -> Self {
+        Self {
+            config,
+            wanted,
+            tags: vec![],
+            path: vec![],
+            inside: false,
+            beside: false,
+        }
+    }
+
+    fn walk(&self, tree: &Tree, found: &mut Found) {
+        let kind = tree.doc.kind();
+        if matches!(kind, Kind::Environment | Kind::Dataset | Kind::Mock) {
+            return;
+        }
         let config = self.config;
-        let tags = [&self.tags[..], tags].concat();
+        let tags = [&self.tags[..], tree.doc.tags()].concat();
         let inside = self.inside || self.wanted.contains(tree.id.as_str());
         let beside = self.beside
             || config.together.contains(&tree.id)
             || config.together_tags.iter().any(|tag| tags.contains(tag));
-        if let Doc::Request(doc) = tree.doc.as_ref() {
+        if kind.is_item() {
             if inside && !config.skip.contains(&tree.id) && picked_by_tags(config, &tags) {
-                found.push(Picked {
-                    id: tree.id.clone(),
-                    name: doc.name.clone(),
-                    method: doc.method.to_ascii_uppercase(),
-                    path: self.path.clone(),
-                    beside,
-                });
+                if let Doc::Request(doc) = tree.doc.as_ref() {
+                    found.picks.push(Picked {
+                        id: tree.id.clone(),
+                        name: doc.name.clone(),
+                        method: doc.method.to_ascii_uppercase(),
+                        path: self.path.clone(),
+                        beside,
+                    });
+                } else {
+                    found.pass(kind);
+                }
             }
             return;
         }

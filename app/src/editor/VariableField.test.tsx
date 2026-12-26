@@ -96,3 +96,80 @@ describe('danh sách của nơi gọi trong ô nhập', () => {
     expect(list()).not.toBeInTheDocument();
   });
 });
+
+describe('gợi ý cho cả ô', () => {
+  function Path() {
+    const [value, setValue] = useState('');
+    return (
+      <VariableField
+        label="Đường dẫn"
+        value={value}
+        onChange={setValue}
+        variables={[host]}
+        suggestions={['$.items', '$.items[0]', '$.items[0].id']}
+        onEnter={enter}
+      />
+    );
+  }
+  const path = () => screen.getByRole('combobox', { name: 'Đường dẫn' });
+  beforeEach(() => {
+    render(<Path />);
+  });
+
+  it('gõ dở thì Enter lấy gợi ý đầu, và Enter lần nữa là việc của ô', async () => {
+    await userEvent.type(path(), '$.it{Enter}');
+    expect(path()).toHaveValue('$.items');
+    expect(enter).not.toHaveBeenCalled();
+    await userEvent.keyboard('{Enter}');
+    expect(path()).toHaveValue('$.items');
+    expect(enter).toHaveBeenCalledOnce();
+  });
+
+  it('gõ đủ một gợi ý thì Tab giữ nguyên chữ dù còn gợi ý dài hơn', async () => {
+    await userEvent.type(path(), '$.items');
+    expect(list()).toBeInTheDocument();
+    await userEvent.tab();
+    expect(path()).toHaveValue('$.items');
+    expect(path()).not.toHaveFocus();
+  });
+
+  it('gõ đủ rồi vẫn xuống danh sách chọn gợi ý dài hơn được', async () => {
+    await userEvent.type(path(), '$.items{ArrowDown}{Enter}');
+    expect(path()).toHaveValue('$.items[0]');
+  });
+});
+
+describe('ô nhập bí mật', () => {
+  const shown = (text: string) => {
+    const { container } = render(
+      <VariableField label="Token" value={text} onChange={() => {}} variables={[host]} masked />,
+    );
+    return [...container.querySelectorAll('[class*="masked"]')].map((one) => one.textContent);
+  };
+
+  it('chữ gõ thẳng bị che, còn tên biến vẫn đọc được', () => {
+    expect(shown('mat khau')).toEqual(['mat khau']);
+    expect(shown('a{{host}}b')).toEqual(['a', 'b']);
+  });
+
+  it('tên biến đang gõ dở thì chưa che, gõ xong đi chỗ khác mà chưa đóng ngoặc thì che', async () => {
+    function Secret() {
+      const [value, setValue] = useState('');
+      return (
+        <VariableField label="Token" value={value} onChange={setValue} variables={[host]} masked />
+      );
+    }
+    const { container } = render(<Secret />);
+    const masked = () =>
+      [...container.querySelectorAll('[class*="masked"]')].map((one) => one.textContent).join('|');
+    const field = screen.getByRole('combobox', { name: 'Token' });
+    await userEvent.type(field, 'x {{{{ho');
+    expect(masked()).toBe('x ');
+    await userEvent.click(document.body);
+    expect(masked()).toBe('x {{ho');
+  });
+
+  it('mật khẩu có hai ngoặc nhọn không đóng vẫn bị che', () => {
+    expect(shown('P{{ssw0rd')).toEqual(['P{{ssw0rd']);
+  });
+});

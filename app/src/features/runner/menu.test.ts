@@ -1,0 +1,27 @@
+import { expect, test } from 'vitest';
+import type { Kind, TreeNode } from '@/engine/api';
+import { itemMenu, register } from '@/shell/registry';
+import { fillTree } from '@/state/tree';
+import { fillWorld } from '../../../tests/world';
+import { runner } from '.';
+
+test('mục chỉ có WebSocket thì không mời chạy, chọn lẫn với request thì vẫn chạy được', () => {
+  fillWorld();
+  register(runner);
+  const node = (id: string, kind: Kind) =>
+    ({ id, kind, name: id, parent: null, children: [] }) as unknown as TreeNode;
+  const nodes = [node('gia', 'websocket'), node('xem', 'request'), node('thu', 'environment')];
+  fillTree({
+    collections: [],
+    environments: [],
+    mocks: [],
+    nodes: Object.fromEntries(nodes.map((one) => [one.id, one])),
+  });
+  const labels = (...ids: string[]) =>
+    itemMenu(nodes.filter(({ id }) => ids.includes(id))).flatMap((entry) =>
+      entry && typeof entry === 'object' && 'label' in entry ? [entry.label] : [],
+    );
+  expect(labels('gia')).toEqual([]);
+  expect(labels('gia', 'xem')).toEqual(['Chạy…', 'Chạy ngay']);
+  expect(labels('xem', 'thu')).toEqual([]);
+});

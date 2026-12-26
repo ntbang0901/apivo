@@ -1,8 +1,9 @@
 import type { PreviewHeader } from '@/engine/api';
+import { editCommon, useCommon } from '@/features/parts/common';
 import { HeadersEditor } from '@/features/parts/HeadersEditor';
 import { ReadRow, ReadTable } from '@/features/parts/ReadTable';
 import { t } from '@/i18n';
-import { editDoc, useDoc } from '@/state/docs';
+import { editDoc, useDoc, useDocs } from '@/state/docs';
 import {
   inheritedHeaders,
   inheritedSetting,
@@ -14,8 +15,22 @@ import { usePreview } from '@/state/preview';
 import { useVariables } from '@/state/variables';
 import styles from './sections.module.css';
 
+/** Những header app luôn đặt khi xin mở WebSocket, dòng người dùng gõ trùng tên không được gửi. */
+const HANDSHAKE: Record<string, () => string> = {
+  connection: () => t('Xin đổi giao thức'),
+  upgrade: () => t('Xin đổi giao thức'),
+  'sec-websocket-key': () => t('Để server chứng minh nó hiểu WebSocket'),
+  'sec-websocket-version': () => t('Phiên bản WebSocket'),
+};
+
+const setByApp = (name: string) =>
+  name.trim().toLowerCase() in HANDSHAKE
+    ? t('App tự đặt header này khi xin mở WebSocket, nên dòng này không được gửi')
+    : null;
+
 export function HeadersSection({ id }: { id: string }) {
-  const doc = useDoc<'request'>(id);
+  const doc = useCommon(id);
+  const isSocket = useDocs(({ docs }) => docs[id]?.doc.kind === 'websocket');
   const variables = useVariables(useParent(id));
   const levels = useLevels(id);
   if (!doc) return null;
@@ -23,9 +38,10 @@ export function HeadersSection({ id }: { id: string }) {
     <div className={styles.page}>
       <HeadersEditor
         rows={doc.headers}
-        onChange={(headers) => editDoc<'request'>(id, { headers })}
+        onChange={(headers) => editCommon(id, { headers })}
         variables={variables}
         inherited={inheritedHeaders(levels, doc.headers)}
+        {...(isSocket && { ignored: setByApp })}
       />
       <AutomaticHeaders id={id} />
     </div>
@@ -45,7 +61,7 @@ const WHY: Record<string, () => string> = {
   authorization: () => t('Từ mục Xác thực'),
 };
 
-/** Những header app tự thêm khi gửi. Tắt được từng cái. */
+/** Những header app tự thêm khi gửi. Tắt được từng cái, trừ những header để bắt tay. */
 function AutomaticHeaders({ id }: { id: string }) {
   const doc = useDoc<'request'>(id);
   const levels = useLevels(id);
@@ -64,6 +80,8 @@ function AutomaticHeaders({ id }: { id: string }) {
   const given = new Set(
     inheritedHeaders(levels, doc.headers).map(({ value }) => value.name.trim().toLowerCase()),
   );
+  const isSocket = preview.headers.some(({ name }) => name.toLowerCase() === 'sec-websocket-key');
+  const handshake = (name: string) => (isSocket ? HANDSHAKE[name.toLowerCase()] : undefined);
   const sent = preview.headers.filter(({ auto, name }) => auto && !given.has(name.toLowerCase()));
   const off = hidden.filter((name) => !sent.some((one) => one.name.toLowerCase() === name));
   if (!sent.length && !off.length) return null;
@@ -76,12 +94,14 @@ function AutomaticHeaders({ id }: { id: string }) {
       name={name}
       {...rest}
       dim={!on}
-      note={WHY[name.toLowerCase()]?.()}
-      toggle={{
-        checked: on,
-        label: on ? t('Tắt {name}', { name }) : t('Bật {name}', { name }),
-        onChange: (next) => toggle(name, next),
-      }}
+      note={(handshake(name) ?? WHY[name.toLowerCase()])?.()}
+      {...(!handshake(name) && {
+        toggle: {
+          checked: on,
+          label: on ? t('Tắt {name}', { name }) : t('Bật {name}', { name }),
+          onChange: (next: boolean) => toggle(name, next),
+        },
+      })}
     />
   );
   return (

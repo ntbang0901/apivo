@@ -9,6 +9,7 @@ import { openDoc, useDocs } from '@/state/docs';
 import { useTree } from '@/state/tree';
 import { useActiveEnvironment } from '@/state/variables';
 import { Button } from '@/ui/Button';
+import { namedOr } from '@/ui/ItemName';
 import { Select } from '@/ui/Select';
 import { TextField } from '@/ui/TextField';
 import { toast } from '@/ui/toast';
@@ -62,11 +63,11 @@ export function DatasetRows({ config, change, onRows }: Props) {
   const options = datasets.flatMap(({ id, doc }) => [
     ...doc.views.map((view) => ({
       value: keyOf(id, view.id),
-      label: `${doc.name} / ${view.name}`,
+      label: `${namedOr(doc.name)} / ${view.name}`,
     })),
     ...doc.sources.map((source) => ({
       value: keyOf(id, source.id),
-      label: t('{name}, mọi dòng', { name: `${doc.name} / ${source.name}` }),
+      label: t('{name}, mọi dòng', { name: `${namedOr(doc.name)} / ${source.name}` }),
     })),
   ]);
   const chosen = rows ? keyOf(rows.dataset, part?.id ?? rows.view) : '';

@@ -8,12 +8,12 @@ import { isUnfinished, shownName } from '@/state/drafts';
 import { useRecentItems } from '@/state/recent';
 import { useSession } from '@/state/session';
 import { openItem } from '@/state/tabs';
-import { nameOf, pathTo, useTree } from '@/state/tree';
+import { isItem, nameOf, pathTo, useTree } from '@/state/tree';
 import { inUse, lastPart, useKnown } from '@/state/workspaces';
 import { Button } from '@/ui/Button';
-import { MethodLabel } from '@/ui/Labels';
 import { ContextMenu } from '@/ui/Menu';
-import { ItemIcon } from './ItemIcon';
+import { ItemIcon, iconNode } from './ItemIcon';
+import { NodeName } from './NodeName';
 import { runCommand } from './registry';
 import styles from './StartPage.module.css';
 import { WorkspaceMark } from './WorkspaceMark';
@@ -24,7 +24,7 @@ const OTHERS = 5;
 
 interface RowProps {
   picture: ReactNode;
-  name: string;
+  name: ReactNode;
   detail: string;
   when?: string;
   onOpen: () => void;
@@ -52,12 +52,7 @@ export function Continue() {
   const recent = items
     .filter(({ id }) => nodes[id] && !drafts.some((draft) => draft.id === id))
     .slice(0, RECENT);
-  const where = (id: string | null) =>
-    id
-      ? pathTo(id, nodes)
-          .map((node) => node.name)
-          .join(' › ')
-      : '';
+  const where = (id: string | null) => (id ? pathTo(id, nodes).map(nameOf).join(' › ') : '');
   return (
     <div className={styles.main}>
       {drafts.length > 0 && (
@@ -68,7 +63,7 @@ export function Continue() {
               <Row
                 key={open.id}
                 picture={<DraftIcon open={open} node={nodes[open.id]} />}
-                name={nameOf({ id: open.id, name: shownName(open) })}
+                name={<NodeName id={open.id} name={shownName(open)} />}
                 detail={where(nodes[open.id]?.parent ?? open.parent)}
                 onOpen={() => openItem(open.id)}
               />
@@ -86,7 +81,7 @@ export function Continue() {
                 <Row
                   key={id}
                   picture={<ItemIcon node={node} column />}
-                  name={nameOf(node)}
+                  name={<NodeName id={id} name={node.name} />}
                   detail={where(node.parent)}
                   when={formatAgo(at)}
                   onOpen={() => openItem(id)}
@@ -105,8 +100,8 @@ export function Continue() {
 }
 
 function DraftIcon({ open, node }: { open: OpenDoc; node: TreeNode | undefined }) {
-  if (open.doc.kind === 'request') return <MethodLabel method={open.doc.method} short column />;
-  return node && <ItemIcon node={node} column />;
+  const shown = isItem(open.doc.kind) ? iconNode(open) : node;
+  return shown && <ItemIcon node={shown} column />;
 }
 
 export function OtherWorkspaces() {

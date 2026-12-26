@@ -1,4 +1,7 @@
-use std::{collections::HashMap, sync::Arc};
+use std::{
+    collections::{BTreeMap, HashMap},
+    sync::Arc,
+};
 
 use crate::{AuthDoc, Doc, LinkDoc, RunConfig};
 
@@ -28,6 +31,17 @@ impl Tree {
     /// Bản sao với ID mới cho mọi phần tử, để đặt cạnh bản gốc.
     pub fn with_new_ids(trees: &[Self]) -> Vec<Self> {
         Self::with_ids(trees, &mut |_| new_id())
+    }
+
+    /// Thay nội dung của những phần tử có trong `edited`. Bản khác loại thì bỏ qua.
+    pub fn overlay(&mut self, edited: &BTreeMap<String, Doc>) {
+        let same_kind = |doc: &&Doc| doc.kind() == self.doc.kind();
+        if let Some(doc) = edited.get(&self.id).filter(same_kind) {
+            self.doc = Arc::new(doc.clone());
+        }
+        for child in &mut self.children {
+            child.overlay(edited);
+        }
     }
 
     /// Bản sao mà mọi request đều theo request tương ứng ở đây.
@@ -106,6 +120,18 @@ impl Tree {
                 login_request(doc.auth.as_ref()).is_some_and(|id| changed.contains_key(id))
             }
             Doc::Dataset(_) => false,
+            Doc::WebSocket(doc) => {
+                login_request(doc.auth.as_ref()).is_some_and(|id| changed.contains_key(id))
+            }
+            Doc::Mock(doc) => {
+                let pins = doc.scenarios.iter().flat_map(|scenario| &scenario.pins);
+                doc.collection.iter().chain(&doc.environment).any(is_stale)
+                    || doc
+                        .address
+                        .as_ref()
+                        .is_some_and(|at| is_stale(&at.environment))
+                    || pins.into_iter().any(|(request, _)| is_stale(request))
+            }
         };
         if must_change {
             let renew = |id: &mut String| {
@@ -132,6 +158,23 @@ impl Tree {
                 }
                 Doc::Folder(doc) => renew_login(doc.auth.as_mut()),
                 Doc::Dataset(_) => {}
+                Doc::WebSocket(doc) => renew_login(doc.auth.as_mut()),
+                Doc::Mock(doc) => {
+                    doc.collection.iter_mut().for_each(renew);
+                    doc.environment.iter_mut().for_each(renew);
+                    doc.address
+                        .iter_mut()
+                        .for_each(|at| renew(&mut at.environment));
+                    for scenario in &mut doc.scenarios {
+                        scenario.pins = std::mem::take(&mut scenario.pins)
+                            .into_iter()
+                            .map(|(mut request, example)| {
+                                renew(&mut request);
+                                (request, example)
+                            })
+                            .collect();
+                    }
+                }
             }
         }
         for child in &mut self.children {
@@ -142,10 +185,18 @@ impl Tree {
 
 const LOGIN_REQUEST_ID: &str = "request";
 
-/// ID của request mà kiểu xác thực "lấy từ request đăng nhập" chạy để có token.
+impl AuthDoc {
+    /// ID của request mà kiểu xác thực "lấy từ request đăng nhập" chạy để có token.
+    pub fn login_request(&self) -> Option<&str> {
+        if self.kind != "loginRequest" {
+            return None;
+        }
+        self.params.get(LOGIN_REQUEST_ID)?.as_str()
+    }
+}
+
 fn login_request(auth: Option<&AuthDoc>) -> Option<&str> {
-    let auth = auth.filter(|auth| auth.kind == "loginRequest")?;
-    auth.params.get(LOGIN_REQUEST_ID)?.as_str()
+    auth?.login_request()
 }
 
 /// ID không đổi khi phần tử được đổi tên hay chuyển chỗ, nên script và các phần khác bám vào nó.

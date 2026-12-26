@@ -8,14 +8,14 @@ import { forgetDoc, openDoc, useDocs } from '@/state/docs';
 import { shownName } from '@/state/drafts';
 import { useSettings } from '@/state/settings';
 import { removeTab, type TabData } from '@/state/tabs';
-import { nameOf, useTree } from '@/state/tree';
+import { isItem, useTree } from '@/state/tree';
 import { Button } from '@/ui/Button';
-import { MethodLabel } from '@/ui/Labels';
 import { Banner, EmptyState } from '@/ui/Notice';
 import { openConflict } from './conflict';
-import { ItemIcon } from './ItemIcon';
+import { ItemIcon, iconNode } from './ItemIcon';
 import styles from './ItemTab.module.css';
-import { editorFor } from './registry';
+import { NodeName } from './NodeName';
+import { editorFor, itemKindOf } from './registry';
 import { keepAsNew } from './saving';
 import { useTwinPlace } from './tabNames';
 
@@ -46,17 +46,15 @@ export function ItemLabel({ tab }: { tab: TabData }) {
   const open = useDocs(({ docs }) => docs[id]);
   const place = useTwinPlace(tab);
   const hasIcon = useSettings(({ tabIcons }) => tabIcons);
-  const request = open?.doc.kind === 'request' ? open.doc : null;
-  const icon = request ? (
-    <MethodLabel method={request.method} short />
-  ) : (
-    node && <ItemIcon node={node} />
-  );
+  const shown = open && isItem(open.doc.kind) ? iconNode(open) : node;
+  const name = open ? shownName(open) : node?.name;
+  const Mark = itemKindOf(shown?.kind)?.tabMark;
   return (
     <>
-      {hasIcon && icon}
+      {hasIcon && shown && <ItemIcon node={shown} />}
+      {Mark && <Mark id={id} />}
       <span className={styles.name}>
-        {nameOf({ id, name: open ? shownName(open) : (node?.name ?? '') })}
+        <NodeName id={id} name={name} />
       </span>
       {place && <span className={styles.place}>{place}</span>}
     </>
@@ -86,7 +84,7 @@ function Changed({ id }: { id: string }) {
 }
 
 function Removed({ id }: { id: string }) {
-  const request = useDocs(({ docs }) => docs[id]?.doc.kind === 'request');
+  const kind = useDocs(({ docs }) => docs[id]?.doc.kind);
   const close = () => {
     forgetDoc(id);
     removeTab({ type: 'item', id });
@@ -99,9 +97,9 @@ function Removed({ id }: { id: string }) {
           <Button size="sm" onClick={close}>
             {t('Bỏ đi')}
           </Button>
-          {request && (
+          {kind && isItem(kind) && (
             <Button size="sm" onClick={() => keepAsNew(id)}>
-              {t('Giữ thành request chưa lưu')}
+              {kind === 'request' ? t('Giữ thành request chưa lưu') : t('Giữ thành mục chưa lưu')}
             </Button>
           )}
         </>

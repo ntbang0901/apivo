@@ -49,10 +49,15 @@ async fn run_and_reply(bench: &Bench, params: Value, reply: Value) -> (Value, us
     let mut events = bench.app.events();
     let entry = bench.call("run.start", params).await;
     let id = asked(&mut events).await;
+    let waiting = bench.call("asks.list", json!({})).await;
+    assert_eq!(
+        waiting[0]["run"], entry["id"],
+        "câu hỏi nói rõ lần chạy đang đợi"
+    );
     match reply.as_str() {
         Some(answer) => {
             let answer = json!({ "id": id, "answer": answer });
-            bench.call("vault.answer", answer).await;
+            bench.call("asks.answer", answer).await;
         }
         None => {
             bench.call("vault.unlock", reply).await;
@@ -60,18 +65,14 @@ async fn run_and_reply(bench: &Bench, params: Value, reply: Value) -> (Value, us
     }
     let mut more = 0;
     loop {
-        let next = |event: &AppEvent| {
-            matches!(
-                event,
-                AppEvent::VaultAsked { .. } | AppEvent::RunEnded { .. }
-            )
-        };
-        let AppEvent::VaultAsked { ask } = heard(&mut events, next).await else {
+        let next =
+            |event: &AppEvent| matches!(event, AppEvent::Asked { .. } | AppEvent::RunEnded { .. });
+        let AppEvent::Asked { ask } = heard(&mut events, next).await else {
             break;
         };
         more += 1;
         let answer = json!({ "id": ask.id, "answer": "deny" });
-        bench.call("vault.answer", answer).await;
+        bench.call("asks.answer", answer).await;
     }
     let opened = bench.call("run.open", json!({ "run": entry["id"] })).await;
     (opened, more)
@@ -79,8 +80,8 @@ async fn run_and_reply(bench: &Bench, params: Value, reply: Value) -> (Value, us
 
 /// ID của câu hỏi về két vừa hiện ra.
 async fn asked(events: &mut Events) -> u64 {
-    let asked = |event: &AppEvent| matches!(event, AppEvent::VaultAsked { .. });
-    let AppEvent::VaultAsked { ask } = heard(events, asked).await else {
+    let asked = |event: &AppEvent| matches!(event, AppEvent::Asked { .. });
+    let AppEvent::Asked { ask } = heard(events, asked).await else {
         unreachable!()
     };
     ask.id
@@ -178,6 +179,26 @@ async fn a_locked_vault_is_asked_about_once_in_a_run() {
     assert_eq!(more, 0);
     assert_eq!(opened["entry"]["counts"]["passed"], 8);
     assert_eq!(sent(&server), [VALUE; 8]);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_result_says_when_its_script_found_the_vault_locked() {
+    let server = Server::start();
+    let bench = Bench::new().await;
+    store(&bench, json!([])).await;
+    let shop = shop(&bench, "Kho").await;
+    let mut doc = request("Xem", server.url("/"));
+    doc["scripts"] = json!({ "afterResponse": "await pm.vault.get('khóa')" });
+    bench.add(Some(&shop), doc).await;
+    let params = json!({ "targets": [shop], "config": {} });
+    let (opened, _) = run_and_reply(&bench, params.clone(), json!("always")).await;
+    let view = item(&bench, &opened, 0).await;
+    assert_eq!(view["report"]["lockedScript"], false);
+    lock(&bench).await;
+    let (opened, _) = run_and_reply(&bench, params, json!("deny")).await;
+    let view = item(&bench, &opened, 0).await;
+    assert_eq!(view["report"]["state"], "answered");
+    assert_eq!(view["report"]["lockedScript"], true);
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -338,6 +359,34 @@ async fn a_request_sent_along_leaves_no_more_behind_than_the_run_itself() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn a_request_two_steps_away_leaves_no_more_behind_than_the_run() {
+    let server = Server::start();
+    server.reply("/sau", Reply::json(&json!({ "token": "bi-mat-rat-dai-9" })));
+    server.reply("/vao", Reply::json(&json!({ "token": "bi-mat-rat-dai-9" })));
+    let bench = Bench::new().await;
+    let accounts = shop(&bench, "Tài khoản").await;
+    let mut first = request("Lấy mã", server.url("/sau"));
+    first["scripts"] = json!({ "afterResponse": "pm.globals.set('ma', 'A1')" });
+    bench.add(Some(&accounts), first).await;
+    let others = shop(&bench, "Kho").await;
+    let mut login = request("Đăng nhập", server.url("/vao"));
+    login["headers"] =
+        json!([{ "name": "X", "value": "{{$response('Lấy mã', '$.token', 'always')}}" }]);
+    bench.add(Some(&others), login).await;
+    let orders = shop(&bench, "Đơn hàng").await;
+    let mut look = request("Xem", server.url("/xem"));
+    look["headers"] =
+        json!([{ "name": "X", "value": "{{$response('Đăng nhập', '$.token', 'always')}}" }]);
+    bench.add(Some(&orders), look).await;
+    let config = json!({ "targets": [orders], "config": { "keepVariables": false } });
+    run(&bench, config).await;
+    assert_eq!(server.trail(), "/sau /vao /xem");
+    let globals = json!({ "scope": "globals" });
+    let globals = bench.call("variables.local", globals).await.to_string();
+    assert!(!globals.contains("A1"), "{globals}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn a_login_made_by_a_run_is_the_one_used_next() {
     let server = Server::start();
     for token in ["token-cu-1", "token-moi-2"] {
@@ -371,5 +420,19 @@ async fn a_run_can_be_stopped_while_the_vault_waits_for_its_password() {
     asked(&mut events).await;
     bench.call("run.stop", json!({ "run": entry["id"] })).await;
     ended(&mut events, &entry["id"]).await;
-    assert_eq!(bench.call("vault.asks", json!({})).await, json!([]));
+    assert_eq!(bench.call("asks.list", json!({})).await, json!([]));
+}
+
+#[tokio::test]
+async fn a_run_says_how_much_it_will_send_before_sending() {
+    let bench = Bench::new().await;
+    let shop = shop(&bench, "Kho").await;
+    let one = bench.add(Some(&shop), request("Một", "http://a.vn")).await;
+    bench.add(Some(&shop), request("Hai", "http://b.vn")).await;
+    let mut params = json!({ "targets": [shop], "config": { "iterations": 3 } });
+    let size = bench.call("run.size", params.clone()).await;
+    assert_eq!(size, json!({ "requests": 6, "iterations": 3 }));
+    params["only"] = json!([{ "item": one, "iteration": 2 }, { "item": one, "iteration": 9 }]);
+    let size = bench.call("run.size", params).await;
+    assert_eq!(size, json!({ "requests": 1, "iterations": 1 }));
 }

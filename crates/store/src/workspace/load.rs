@@ -10,14 +10,15 @@ use std::{
 };
 
 use super::{
-    COLLECTIONS, Change, DATASETS, ENVIRONMENTS, Entry, FORMAT, GLOBALS, MANIFEST, Manifest,
+    COLLECTIONS, Change, DATASETS, ENVIRONMENTS, Entry, FORMAT, GLOBALS, MANIFEST, MOCKS, Manifest,
     Removed, StoreError, Workspace, comments,
     disk::{self, Loaded},
     link,
-    naming::{COLLECTION_FILE, EXTENSION, FOLDER_FILE},
+    naming::{COLLECTION_FILE, EXTENSION, FOLDER_FILE, MOCK_FILE},
 };
 use crate::{
-    CollectionDoc, DatasetDoc, Doc, EnvironmentDoc, FolderDoc, Kind, LinkPart, RequestDoc,
+    CollectionDoc, DatasetDoc, Doc, EnvironmentDoc, FolderDoc, Kind, LinkPart, MockDoc, RequestDoc,
+    WebSocketDoc,
 };
 
 /// File không ghi thứ tự thì đứng sau những file có ghi.
@@ -37,6 +38,7 @@ impl Workspace {
             collections: vec![],
             environments: vec![],
             datasets: vec![],
+            mocks: vec![],
             unseen: Change::default(),
         };
         workspace.reload()?;
@@ -75,12 +77,7 @@ impl Workspace {
             entries: HashMap::new(),
             examples: HashSet::new(),
         };
-        let id = match removed.kind {
-            Kind::Collection | Kind::Folder => scan.group(removed.kind, &removed.path, None)?,
-            Kind::Request | Kind::Environment | Kind::Dataset => {
-                scan.file(removed.kind, &removed.path, None)?
-            }
-        };
+        let id = scan.element(removed.kind, &removed.path, None)?;
         let mut entries = scan.entries;
         link::join(&mut entries);
         let mut workspace = Self {
@@ -90,6 +87,7 @@ impl Workspace {
             collections: vec![id],
             environments: vec![],
             datasets: vec![],
+            mocks: vec![],
             unseen: Change::default(),
         };
         workspace.show_kept(link::Bonds::read(&removed.path));
@@ -111,6 +109,7 @@ impl Workspace {
         let collections = scan.collections()?;
         let environments = scan.environments()?;
         let datasets = scan.datasets()?;
+        let mocks = scan.mocks()?;
         scan.globals()?;
         let mut entries = scan.entries;
         link::join(&mut entries);
@@ -136,7 +135,8 @@ impl Workspace {
             .collect();
         change.moved |= self.collections != collections
             || self.environments != environments
-            || self.datasets != datasets;
+            || self.datasets != datasets
+            || self.mocks != mocks;
         change.added.sort();
         change.changed.sort();
         change.removed.sort();
@@ -144,6 +144,7 @@ impl Workspace {
         self.collections = collections;
         self.environments = environments;
         self.datasets = datasets;
+        self.mocks = mocks;
         self.unseen.add(&change);
         Ok(change)
     }
@@ -166,10 +167,7 @@ impl Workspace {
         };
         let ids = homes
             .iter()
-            .map(|(kind, home)| match kind {
-                Kind::Collection | Kind::Folder => scan.group(*kind, home, parent),
-                Kind::Request | Kind::Environment | Kind::Dataset => scan.file(*kind, home, parent),
-            })
+            .map(|(kind, home)| scan.element(*kind, home, parent))
             .collect::<Result<Vec<_>, _>>()?;
         let mut found = scan.entries;
         if self.is_tangled(&found) {
@@ -251,6 +249,7 @@ impl Workspace {
             }
             None if kind == Kind::Environment => self.environments = ids,
             None if kind == Kind::Dataset => self.datasets = ids,
+            None if kind == Kind::Mock => self.mocks = ids,
             None => self.collections = ids,
         }
     }
@@ -311,6 +310,22 @@ impl Scan<'_> {
         Ok(id)
     }
 
+    /// Đọc một phần tử theo chỗ của nó trên đĩa: thư mục riêng, hoặc chính file của nó.
+    fn element(
+        &mut self,
+        kind: Kind,
+        home: &Path,
+        parent: Option<&str>,
+    ) -> Result<String, StoreError> {
+        match kind {
+            Kind::Collection | Kind::Folder => self.group(kind, home, parent),
+            Kind::Mock => self.file(kind, &home.join(MOCK_FILE), parent),
+            Kind::Request | Kind::Environment | Kind::Dataset | Kind::WebSocket => {
+                self.file(kind, home, parent)
+            }
+        }
+    }
+
     fn environments(&mut self) -> Result<Vec<String>, StoreError> {
         let mut found = vec![];
         for path in list(&self.root.join(ENVIRONMENTS))?.files {
@@ -328,6 +343,14 @@ impl Scan<'_> {
         Ok(sorted(&self.entries, found))
     }
 
+    fn mocks(&mut self) -> Result<Vec<String>, StoreError> {
+        let mut found = vec![];
+        for dir in list(&self.root.join(MOCKS))?.dirs {
+            found.push(self.file(Kind::Mock, &dir.join(MOCK_FILE), None)?);
+        }
+        Ok(sorted(&self.entries, found))
+    }
+
     fn globals(&mut self) -> Result<(), StoreError> {
         let path = self.root.join(GLOBALS).with_extension(EXTENSION);
         let id = self.file(Kind::Environment, &path, None)?;
@@ -338,26 +361,31 @@ impl Scan<'_> {
         Ok(())
     }
 
-    /// Đọc một file, hoặc dùng lại bản đã đọc nếu file chưa đổi. Trả về ID của phần tử.
+    /// Đọc một file, hoặc dùng lại bản đã đọc nếu file chưa đổi. Trả về ID của phần tử. `place` là
+    /// loại suy ra từ chỗ đặt file, như ở [`disk::decode`].
     fn file(
         &mut self,
-        kind: Kind,
+        place: Kind,
         path: &Path,
         parent: Option<&str>,
     ) -> Result<String, StoreError> {
         let stamp = stamp(path);
-        let known = self
-            .old
-            .get(path)
-            .filter(|old| old.kind == kind && old.stamp == stamp && stamp.is_some());
+        // File đang mang ID suy từ đường dẫn có thể là vì trùng ID với file khác, nên đọc lại để nó
+        // lấy lại ID của mình khi hết trùng.
+        let known = self.old.get(path).filter(|old| {
+            fits(place, old.kind)
+                && old.stamp == stamp
+                && stamp.is_some()
+                && old.id != self.id_from(path)
+        });
         let mut entry = match known {
             Some(old) => Entry::clone(old),
-            None => read(kind, path, stamp)?,
+            None => read(place, path, stamp)?,
         };
         // File đang hỏng dở, chẳng hạn còn dấu xung đột của Git, vẫn là phần tử cũ chứ không phải
         // một phần tử đã bị xóa.
         if entry.id.is_empty()
-            && let Some(old) = self.old.get(path).filter(|old| old.kind == kind)
+            && let Some(old) = self.old.get(path).filter(|old| fits(place, old.kind))
         {
             entry.id.clone_from(&old.id);
             if entry.problem.is_some() {
@@ -463,23 +491,32 @@ pub(super) fn read_file(kind: Kind, path: &Path) -> Result<Entry, StoreError> {
     read(kind, path, stamp(path))
 }
 
+/// File nằm ở chỗ của `place` có thể đang giữ phần tử loại `kind`.
+fn fits(place: Kind, kind: Kind) -> bool {
+    place == kind || (place.is_item() && kind.is_item())
+}
+
 /// Thư mục không có file mô tả vẫn là một folder, mang tên của thư mục.
-fn read(kind: Kind, path: &Path, stamp: Stamp) -> Result<Entry, StoreError> {
+fn read(place: Kind, path: &Path, stamp: Stamp) -> Result<Entry, StoreError> {
     let bytes = match stamp {
         Some(_) => disk::read(path)?,
         None => vec![],
     };
-    let shown = match kind {
-        Kind::Collection | Kind::Folder => path.parent().and_then(Path::file_name),
-        Kind::Request | Kind::Environment | Kind::Dataset => path.file_stem(),
+    let shown = if place.has_directory() {
+        path.parent().and_then(Path::file_name)
+    } else {
+        path.file_stem()
     };
     let shown = shown.unwrap_or_default().to_string_lossy().into_owned();
     let (loaded, problem) = if bytes.is_empty() {
-        (empty(kind, shown), None)
+        (empty(place, shown), None)
     } else {
-        match disk::decode(kind, &bytes) {
+        match disk::decode(place, &bytes) {
             Ok(loaded) => (loaded, None),
-            Err(problem) => (empty(kind, shown), Some(problem)),
+            Err(problem) => {
+                let kind = disk::readable_kind(place, &bytes);
+                (empty(kind, shown), Some(problem))
+            }
         }
     };
     let doc = Arc::new(loaded.doc);
@@ -487,7 +524,7 @@ fn read(kind: Kind, path: &Path, stamp: Stamp) -> Result<Entry, StoreError> {
     Ok(Entry {
         id: loaded.id.unwrap_or_default(),
         parent: None,
-        kind,
+        kind: doc.kind(),
         path: path.to_owned(),
         order: loaded.order.unwrap_or(LAST),
         raw: doc.clone(),
@@ -522,6 +559,14 @@ fn empty(kind: Kind, name: String) -> Loaded {
         Kind::Dataset => Doc::Dataset(Box::new(DatasetDoc {
             name,
             ..DatasetDoc::default()
+        })),
+        Kind::WebSocket => Doc::WebSocket(Box::new(WebSocketDoc {
+            name,
+            ..WebSocketDoc::default()
+        })),
+        Kind::Mock => Doc::Mock(Box::new(MockDoc {
+            name,
+            ..MockDoc::default()
         })),
     };
     Loaded {
@@ -567,6 +612,10 @@ fn list(dir: &Path) -> Result<Listing, StoreError> {
         }
     }
     listing.dirs.sort();
-    listing.files.sort();
+    // Hai file trùng ID thì file đọc trước được giữ. Bản chép mang tên dài hơn bản gốc ("x 2",
+    // "x copy"), nên so tên không kèm đuôi: tính cả đuôi thì "x 2.yaml" đứng trước "x.yaml".
+    listing
+        .files
+        .sort_by_cached_key(|path| path.file_stem().map(std::ffi::OsStr::to_owned));
     Ok(listing)
 }

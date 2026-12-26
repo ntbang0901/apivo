@@ -32,6 +32,8 @@ pub(super) struct ImportFile {
     format: Option<&'static str>,
     format_name: Option<&'static str>,
     error: Option<ImportError>,
+    /// Tên collection đã giữ mọi biến của file `.env` này.
+    covered_by: Option<String>,
     options: &'static [OptionSpec],
     #[ts(type = "Record<string, JsonValue>")]
     chosen: Map<String, Value>,
@@ -41,6 +43,8 @@ pub(super) struct ImportFile {
     environments: Vec<FoundEnvironment>,
     globals: Vec<FoundGlobal>,
     notes: Vec<ImportNote>,
+    /// Số lời chú không nằm trong `notes` vì đã quá nhiều.
+    unlisted: usize,
 }
 
 #[derive(Serialize, TS)]
@@ -85,6 +89,7 @@ struct FoundCollection {
 
 #[derive(Serialize, TS)]
 struct OutlineNode {
+    kind: Kind,
     name: String,
     /// Chỉ có ở request.
     method: Option<String>,
@@ -114,8 +119,13 @@ struct FoundGlobal {
 }
 
 pub(super) fn plan(plan: &Plan, files: &Workspace) -> ImportPlan {
+    let names = plan.environment_names();
     ImportPlan {
-        files: plan.rows.iter().map(|row| file(row, files)).collect(),
+        files: plan
+            .rows
+            .iter()
+            .map(|row| file(row, &names[&*row.id], files))
+            .collect(),
         ignored: plan.ignored.iter().take(NAMED_IGNORED).cloned().collect(),
         ignored_count: plan.ignored.len(),
     }
@@ -123,10 +133,10 @@ pub(super) fn plan(plan: &Plan, files: &Workspace) -> ImportPlan {
 
 pub(super) fn one(plan: &Plan, id: &str, files: &Workspace) -> Option<ImportFile> {
     let row = plan.rows.iter().find(|row| row.id == id)?;
-    Some(file(row, files))
+    Some(file(row, &plan.environment_names()[id], files))
 }
 
-fn file(row: &Row, files: &Workspace) -> ImportFile {
+fn file(row: &Row, environment_names: &[String], files: &Workspace) -> ImportFile {
     let empty = Bundle::default();
     let (bundle, error) = match &row.outcome {
         Ok(bundle) => (bundle, None),
@@ -147,6 +157,7 @@ fn file(row: &Row, files: &Workspace) -> ImportFile {
         format: row.format.map(|format| format.id()),
         format_name: row.format.map(|format| format.name()),
         error,
+        covered_by: row.covered_by.clone(),
         options: row
             .format
             .map(|format| format.options())
@@ -158,13 +169,20 @@ fn file(row: &Row, files: &Workspace) -> ImportFile {
             .iter()
             .map(|tree| collection(tree, files))
             .collect(),
-        requests: bundle.requests.iter().take(OUTLINE).map(request).collect(),
+        requests: bundle
+            .requests
+            .iter()
+            .map(request)
+            .chain(bundle.others.iter().map(|doc| other(doc, vec![])))
+            .take(OUTLINE)
+            .collect(),
         environments: bundle
             .environments
             .iter()
-            .map(|doc| FoundEnvironment {
-                name: doc.name.clone(),
-                clash: same_environment(doc, files).map(|id| clash(id, files)),
+            .zip(environment_names)
+            .map(|(doc, name)| FoundEnvironment {
+                name: name.clone(),
+                clash: same_environment(doc, name, files).map(|id| clash(id, files)),
                 variables: doc
                     .variables
                     .iter()
@@ -181,6 +199,7 @@ fn file(row: &Row, files: &Workspace) -> ImportFile {
             })
             .collect(),
         notes: bundle.notes.iter().map(note).collect(),
+        unlisted: bundle.unlisted,
     }
 }
 
@@ -218,15 +237,18 @@ fn count(bundle: &Bundle) -> ImportCounts {
     };
     bundle.requests.iter().for_each(&mut add);
     let mut folders = 0;
+    let mut others = bundle.others.len();
     let mut variables = 0;
     for tree in &bundle.collections {
         tree.visit(&mut |node| match node.doc.as_ref() {
             Doc::Request(doc) => add(doc),
             Doc::Folder(_) => folders += 1,
             Doc::Collection(doc) => variables += doc.variables.len(),
-            Doc::Environment(_) | Doc::Dataset(_) => {}
+            Doc::Environment(_) | Doc::Dataset(_) | Doc::Mock(_) => {}
+            Doc::WebSocket(_) => others += 1,
         });
     }
+    counts.requests += others;
     counts.folders = folders;
     counts.variables += variables;
     counts
@@ -254,18 +276,24 @@ fn outline(trees: &[Tree], room: &mut usize) -> Vec<OutlineNode> {
         *room -= 1;
         nodes.push(match tree.doc.as_ref() {
             Doc::Request(doc) => request(doc),
-            doc => OutlineNode {
-                name: doc.name().to_owned(),
-                method: None,
-                children: outline(&tree.children, room),
-            },
+            doc => other(doc, outline(&tree.children, room)),
         });
     }
     nodes
 }
 
+fn other(doc: &Doc, children: Vec<OutlineNode>) -> OutlineNode {
+    OutlineNode {
+        kind: doc.kind(),
+        name: doc.name().to_owned(),
+        method: None,
+        children,
+    }
+}
+
 fn request(doc: &RequestDoc) -> OutlineNode {
     OutlineNode {
+        kind: Kind::Request,
         name: doc.name.clone(),
         method: Some(doc.method.clone()),
         children: vec![],
@@ -286,13 +314,18 @@ pub(super) fn same_collection(tree: &Tree, files: &Workspace) -> Option<String> 
     (entry.kind == Kind::Collection).then(|| entry.id.clone())
 }
 
-/// Môi trường ít khi có ID, nên cùng tên cũng coi là cùng một môi trường.
-pub(super) fn same_environment(doc: &EnvironmentDoc, files: &Workspace) -> Option<String> {
+/// Môi trường ít khi có ID, nên cùng tên cũng coi là cùng một môi trường. `name` là tên nó sẽ mang trong
+/// workspace.
+pub(super) fn same_environment(
+    doc: &EnvironmentDoc,
+    name: &str,
+    files: &Workspace,
+) -> Option<String> {
     let is_same_id = |id: &&String| Some(id.as_str()) == old_id(doc);
     let is_same_name = |id: &&String| {
         files
             .get(id)
-            .is_ok_and(|entry| entry.doc.name() == doc.name && entry.problem.is_none())
+            .is_ok_and(|entry| entry.doc.name() == name && entry.problem.is_none())
     };
     let known = files.environments();
     known

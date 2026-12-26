@@ -1,8 +1,8 @@
-//! Hỏi một bí mật ở terminal, chỉ hiện dấu sao.
+//! Hỏi người đang ngồi trước terminal. Bí mật thì chỉ hiện dấu sao.
 
 use std::{
     fs::File,
-    io::{self, BufReader, IsTerminal, Read, Write},
+    io::{self, BufRead, BufReader, IsTerminal, Read, Write},
     process::{Command, Stdio},
 };
 
@@ -35,7 +35,29 @@ pub async fn hidden(prompt: &str) -> Answer {
     typed.map_or(Answer::Cancelled, Answer::Typed)
 }
 
-fn show(text: &str) {
+/// Hỏi một dòng chữ không cần che.
+pub async fn line(prompt: &str) -> Answer {
+    if !io::stderr().is_terminal() {
+        return Answer::Nobody;
+    }
+    let Ok(keys) = File::open("/dev/tty") else {
+        return Answer::Nobody;
+    };
+    show(prompt);
+    let typed = tokio::task::spawn_blocking(|| {
+        let mut text = String::new();
+        let read = BufReader::new(keys).read_line(&mut text);
+        read.is_ok_and(|bytes| bytes > 0)
+            .then(|| text.trim_end_matches(['\r', '\n']).to_owned())
+    });
+    typed
+        .await
+        .ok()
+        .flatten()
+        .map_or(Answer::Cancelled, Answer::Typed)
+}
+
+pub fn show(text: &str) {
     let mut out = io::stderr();
     let _ = out.write_all(text.as_bytes()).and_then(|()| out.flush());
 }

@@ -3,7 +3,7 @@ import { t } from '@/i18n';
 import { useMemory } from '@/state/memory';
 import { ask } from '@/ui/dialogs';
 import { MethodLabel } from '@/ui/Labels';
-import { Menu } from '@/ui/Menu';
+import { Menu, type MenuEntry } from '@/ui/Menu';
 import styles from './MethodMenu.module.css';
 
 const COMMON = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'];
@@ -12,10 +12,12 @@ const NONE: string[] = [];
 interface Props {
   method: string;
   onChange: (method: string) => void;
+  /** Đứng cuối menu, đọc lại mỗi lần mở. */
+  more?: () => MenuEntry[];
 }
 
 /** Các method quen thuộc, và cả method người dùng tự đặt. */
-export function MethodMenu({ method, onChange }: Props) {
+export function MethodMenu({ method, onChange, more }: Props) {
   const [own, setOwn] = useMemory<string[]>('methods', NONE, 'app');
   const other = async () => {
     const answer = await ask({
@@ -35,7 +37,7 @@ export function MethodMenu({ method, onChange }: Props) {
   const known = [...COMMON, ...own, ...([...COMMON, ...own].includes(method) ? [] : [method])];
   return (
     <Menu
-      items={[
+      items={() => [
         ...known.map((name) => ({
           label: name,
           checked: name === method,
@@ -43,6 +45,7 @@ export function MethodMenu({ method, onChange }: Props) {
         })),
         '-',
         { label: t('Method khác…'), onSelect: () => void other() },
+        ...(more?.() ?? []),
       ]}
     >
       <button

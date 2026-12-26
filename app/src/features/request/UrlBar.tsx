@@ -11,6 +11,7 @@ import { useParent } from '@/state/inherited';
 import { cancelSend, sendRequest, useSends } from '@/state/send';
 import { useActiveEnvironment, useVariables } from '@/state/variables';
 import { Button } from '@/ui/Button';
+import { namedOr } from '@/ui/ItemName';
 import { Menu } from '@/ui/Menu';
 import { toast, toastError } from '@/ui/toast';
 import { MethodMenu } from '../parts/MethodMenu';
@@ -18,6 +19,7 @@ import { readUrl, showUrl } from '../parts/url';
 import { useAddressOffers } from './addressOffers';
 import { isCurl, isJustOpened, pasteCurl } from './curl';
 import { undoFill } from './fill';
+import { otherKinds } from './otherKinds';
 import { fileNameFor } from './save';
 import styles from './UrlBar.module.css';
 
@@ -50,8 +52,12 @@ export function UrlBar({ id }: { id: string }) {
   };
   return (
     <div className={styles.bar}>
-      <div className={styles.address}>
-        <MethodMenu method={doc.method} onChange={(method) => editDoc<'request'>(id, { method })} />
+      <div className={styles.address} data-address>
+        <MethodMenu
+          method={doc.method}
+          onChange={(method) => editDoc<'request'>(id, { method })}
+          more={() => otherKinds(id)}
+        />
         <VariableField
           plain
           size="lg"
@@ -77,7 +83,7 @@ export function UrlBar({ id }: { id: string }) {
 
 /** Ô địa chỉ của khung đang dùng. */
 export function focusAddress(): void {
-  document.querySelector<HTMLElement>(`[data-tabset-active] .${styles.address} textarea`)?.focus();
+  document.querySelector<HTMLElement>('[data-tabset-active] [data-address] textarea')?.focus();
 }
 
 export async function send(id: string): Promise<void> {
@@ -122,7 +128,9 @@ function Send({ id }: { id: string }) {
       className={styles.send}
       data-careful={real ? true : undefined}
       style={real?.color ? ({ '--careful': real.color } as CSSProperties) : undefined}
-      title={real ? t('Đang dùng môi trường thật: {name}', { name: real.name }) : undefined}
+      title={
+        real ? t('Đang dùng môi trường thật: {name}', { name: namedOr(real.name) }) : undefined
+      }
     >
       <Button variant="primary" icon={SendHorizontal} shortcut={keys} onClick={() => void send(id)}>
         {t('Gửi')}

@@ -4,10 +4,10 @@ import type { SearchHit } from '@/engine/api';
 import { formatNumber, t } from '@/i18n';
 import { ItemIcon } from '@/shell/ItemIcon';
 import { useTree } from '@/state/tree';
+import { ItemName, namedOr } from '@/ui/ItemName';
 import { Checkbox } from '@/ui/Toggle';
 import { describePlace } from '../parts/openHit';
 import { titleOf } from '../parts/titles';
-
 import styles from './Results.module.css';
 import { choiceOf, isOn, type Row } from './rows';
 import { choose, useSearch } from './state';
@@ -59,7 +59,7 @@ export function Item({ row, closed, skipped }: ItemProps) {
       />
       {replacing && (
         <Choice
-          label={t('Thay trong {name}', { name })}
+          label={t('Thay trong {name}', { name: namedOr(name) })}
           checked={choice === 'all'}
           some={choice === 'some'}
           disabled={item.hits.every(({ secret }) => secret)}
@@ -67,9 +67,9 @@ export function Item({ row, closed, skipped }: ItemProps) {
         />
       )}
       <ItemIcon node={{ id, kind, method, color }} />
-      <span className={styles.name} title={[...path, name].join(' › ')}>
-        {name}
-        <span className={styles.path}>{path.join(' › ')}</span>
+      <span className={styles.name} title={[...path, name].map(namedOr).join(' › ')}>
+        <ItemName name={name} />
+        <span className={styles.path}>{path.map(namedOr).join(' › ')}</span>
       </span>
       {unsaved && <span className={styles.unsaved}>{t('chưa lưu')}</span>}
       <span className={styles.count}>{formatNumber(total)}</span>

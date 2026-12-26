@@ -103,7 +103,7 @@ test('phép kiểm tra hỏng dẫn tới đúng dòng script, header tìm đư�
   await expect(page.getByText('x-request-id')).toBeVisible();
   await expect(page.getByText('content-type')).toHaveCount(0);
 
-  await response.getByRole('tab', { name: /Kiểm tra/ }).click();
+  await response.getByRole('tab', { name: /Kết quả test/ }).click();
   await page.getByRole('radio', { name: 'Hỏng 1' }).click();
   await expect(page.getByText('Có ít nhất một cuốn')).toHaveCount(0);
   await expect(page.getByText('45000')).toBeVisible();

@@ -1,0 +1,31 @@
+.form {
+  display: grid;
+  gap: 14px;
+  max-width: 520px;
+  padding: 12px;
+}
+
+.title {
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+.point {
+  display: grid;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+.hint {
+  color: var(--text-3);
+  font-size: var(--text-sm);
+}
+
+.current,
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}

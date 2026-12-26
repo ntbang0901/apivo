@@ -1,0 +1,61 @@
+info:
+  name: Danh sách người dùng
+  type: http
+  seq: 2
+http:
+  method: post
+  url: "{{base_url}}/users"
+  headers:
+    - name: Content-Type
+      value: application/json
+    - name: X-Off
+      value: a
+      disabled: true
+  body:
+    - title: Một
+      body:
+        type: json
+        data: '{"n": 1}'
+    - title: Hai
+      selected: true
+      body:
+        type: json
+        data: '{"n": 2}'
+  auth: inherit
+runtime:
+  scripts:
+    - type: before-request
+      code: bru.setVar('x', 1);
+    - type: tests
+      code: |-
+        test("mã", () => expect(res.status).to.equal(200));
+  assertions:
+    - expression: res.body.n
+      operator: eq
+      value: "2"
+  actions:
+    - type: set-variable
+      phase: after-response
+      selector:
+        expression: res.body
+        method: jsonq
+      variable:
+        name: last
+        scope: environment
+settings:
+  timeout: inherit
+  followRedirects: false
+examples:
+  - name: Mẫu
+    request:
+      url: "{{base_url}}/users"
+      method: POST
+    response:
+      status: 201
+      statusText: Created
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: '{"id": 1}'

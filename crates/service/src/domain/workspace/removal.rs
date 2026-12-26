@@ -1,5 +1,6 @@
 //! Xóa workspace: thư mục vào thùng rác của hệ điều hành, dữ liệu trên máy này bị xóa hẳn.
 
+use s1post_git::Git;
 use std::{
     fs,
     path::{Path, PathBuf},
@@ -65,7 +66,7 @@ pub(super) async fn removal(ctx: Ctx, params: WorkspaceId) -> Result<RemovalPlan
     let (companions, others): (Vec<_>, Vec<_>) = rest
         .into_iter()
         .partition(|name| COMPANIONS.contains(&name.as_str()));
-    let repo = git::repo(&root);
+    let repo = Git::repo_of(&root);
     let only_entries = match precious(&ctx, &root)? {
         Some(reason) => Some(reason),
         None if repo.is_some() && !others.is_empty() => {

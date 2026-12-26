@@ -179,6 +179,10 @@ impl HostGuard {
 }
 
 impl Carried {
+    pub fn secret(&self) -> &VaultSecret {
+        &self.secret
+    }
+
     fn nowhere(secret: VaultSecret) -> Self {
         Self {
             secret,
@@ -206,7 +210,7 @@ impl Carried {
 }
 
 /// Tên máy để hiện, kèm cổng khi URL có ghi.
-fn machine(url: &WireUrl) -> String {
+pub(crate) fn machine(url: &WireUrl) -> String {
     url.host_header()
 }
 

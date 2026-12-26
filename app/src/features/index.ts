@@ -1,27 +1,36 @@
 import { english as shellEnglish } from '@/shell/english';
 import type { Feature } from '@/shell/registry';
+import { changes } from './changes';
+import { checks } from './checks';
 import { collections } from './collections';
 import { console } from './console';
 import { cookies } from './cookies';
 import { datasets } from './datasets';
 import { environments } from './environments';
 import { examples } from './examples';
+import { exporting } from './export';
+import { files } from './files';
+import { git } from './git';
 import { history } from './history';
 import { importing } from './import';
 import { info } from './info';
 import { jump } from './jump';
+import { mocks } from './mocks';
 import { oauth } from './oauth';
 import { english } from './parts/english';
+import { problems } from './problems';
 import { request } from './request';
 import { runner } from './runner';
 import { search } from './search';
 import { settings } from './settings';
 import { snippets } from './snippets';
+import { sockets } from './sockets';
 import { templates } from './templates';
 import { terminal } from './terminal';
 import { trash } from './trash';
 import { variables } from './variables';
 import { vault } from './vault';
+import { visualizer } from './visualizer';
 import { workspaces } from './workspaces';
 
 /** Các thành phần nhiều tính năng dùng chung. */
@@ -31,7 +40,10 @@ const parts: Feature = { id: 'parts', english: { ...english, ...shellEnglish } }
 export const FEATURES: Feature[] = [
   parts,
   request,
+  sockets,
   collections,
+  checks,
+  visualizer,
   examples,
   templates,
   environments,
@@ -39,10 +51,12 @@ export const FEATURES: Feature[] = [
   datasets,
   history,
   runner,
+  mocks,
   search,
   cookies,
   oauth,
   importing,
+  exporting,
   console,
   terminal,
   snippets,
@@ -52,4 +66,8 @@ export const FEATURES: Feature[] = [
   settings,
   workspaces,
   vault,
+  git,
+  changes,
+  problems,
+  files,
 ];

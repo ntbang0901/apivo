@@ -125,7 +125,7 @@ function GenerateDialog({ dataset, close }: { dataset: string | null; close: () 
       submitDisabled={!counted || !name.trim() || problem !== null}
     >
       <div className={own.presets}>
-        <span>{t('Bộ mẫu')}</span>
+        <span>{t('Bộ mẫu§dữ liệu')}</span>
         {presets().map((preset) => (
           <Button
             key={preset.name}

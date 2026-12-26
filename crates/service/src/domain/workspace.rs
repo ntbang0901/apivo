@@ -19,6 +19,7 @@ use ts_rs::TS;
 use crate::{
     ApiError, AppEvent,
     ctx::Ctx,
+    domain::mock,
     route::{Nothing, Route},
 };
 
@@ -128,7 +129,17 @@ struct OpenWorkspace {
 
 async fn open(ctx: Ctx, params: OpenWorkspace) -> Result<WorkspaceInfo, ApiError> {
     let files = read(place::expand(&params.path)?).await?;
-    enter(&ctx, files)
+    let info = enter(&ctx, files)?;
+    let opened = Ctx {
+        space: ctx.app.space(&info.id),
+        app: ctx.app.clone(),
+    };
+    // Dọn không được thì vẫn phải mở được workspace.
+    if let Err(error) = mock::forget_stale(&opened).await {
+        let note = format!("không gỡ được địa chỉ cũ của mock: {}", error.message);
+        ctx.app.diary().note(&note);
+    }
+    Ok(info)
 }
 
 /// Cây của một workspace khác, để chọn những gì muốn lấy từ đó.
@@ -268,6 +279,10 @@ pub(crate) struct TreeNode {
     #[serde(skip_serializing_if = "Vec::is_empty")]
     #[ts(as = "Option<Vec<DatasetPart>>", optional)]
     pub parts: Vec<DatasetPart>,
+    /// Chỉ có ở mock.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub mock: Option<MockNode>,
     /// Vì sao không đọc được file. Phần tử hỏng vẫn hiện để người dùng sửa.
     pub problem: Option<FileProblem>,
 }
@@ -284,6 +299,12 @@ pub(crate) struct DatasetPart {
 pub(crate) enum PartOf {
     Source,
     View,
+}
+
+#[derive(Clone, Serialize, TS)]
+pub(crate) struct MockNode {
+    collection: Option<String>,
+    port: u16,
 }
 
 #[derive(Clone, Serialize, TS)]
@@ -331,6 +352,7 @@ impl TreeNode {
             environments: vec![],
             extends: None,
             parts: vec![],
+            mock: None,
             problem: entry.problem.as_ref().map(|problem| FileProblem {
                 message: problem.message.clone(),
                 line: problem.line,
@@ -339,17 +361,24 @@ impl TreeNode {
             }),
         };
         let filled = |text: &String| Some(text.clone()).filter(|text| !text.is_empty());
+        if let Some(common) = entry.doc.common() {
+            node.url = Some(common.url.to_owned());
+        }
+        node.tags = entry.doc.tags().to_vec();
         match entry.doc.as_ref() {
+            Doc::Mock(doc) => {
+                node.mock = Some(MockNode {
+                    collection: doc.collection.clone(),
+                    port: doc.port,
+                });
+            }
             Doc::Collection(doc) => {
-                node.tags = doc.tags.clone();
                 node.status = filled(&doc.status);
                 node.environments.clone_from(&doc.environments);
             }
-            Doc::Folder(doc) => node.tags = doc.tags.clone(),
+            Doc::Folder(_) | Doc::WebSocket(_) => {}
             Doc::Request(doc) => {
                 node.method = Some(doc.method.clone());
-                node.url = Some(doc.url.clone());
-                node.tags = doc.tags.clone();
                 node.link = doc.link.as_ref().map(|link| LinkNode {
                     to: link.to.clone(),
                     lost: entry.lost_origin,
@@ -399,6 +428,7 @@ pub(crate) struct TreeView {
     #[serde(skip_serializing_if = "Vec::is_empty")]
     #[ts(as = "Option<Vec<String>>", optional)]
     datasets: Vec<String>,
+    mocks: Vec<String>,
     nodes: BTreeMap<String, TreeNode>,
 }
 
@@ -410,6 +440,7 @@ impl TreeView {
             .iter()
             .chain(files.environments())
             .chain(files.datasets())
+            .chain(files.mocks())
             .cloned()
             .collect();
         waiting.push(GLOBALS.into());
@@ -422,6 +453,7 @@ impl TreeView {
             collections: files.collections().to_vec(),
             environments: files.environments().to_vec(),
             datasets: files.datasets().to_vec(),
+            mocks: files.mocks().to_vec(),
             nodes,
         })
     }

@@ -1,0 +1,52 @@
+import { Copy, CopyPlus, FolderOpen, PencilLine, Play, Server, Square, Trash2 } from 'lucide-react';
+import type { TreeNode } from '@/engine/api';
+import { duplicateItems, removeItems, revealFile } from '@/features/parts/items';
+import { t } from '@/i18n';
+import { openItem } from '@/state/tabs';
+import { nameOf, nodeOf } from '@/state/tree';
+import type { MenuEntry } from '@/ui/Menu';
+import { makeMock, mocksOf } from './make';
+import { copyUrl, runningMock, startMock, stopMock, useMocks } from './state';
+
+/** Địa chỉ của mock, đang chạy hay chưa. */
+export const urlOf = (id: string): string =>
+  runningMock(id)?.url ?? `http://localhost:${nodeOf(id)?.mock?.port ?? 4500}`;
+
+/** Menu của một dòng trong thanh bên. */
+export function menuFor(id: string): MenuEntry[] {
+  if (!nodeOf(id)) return [];
+  return [
+    runningMock(id)
+      ? { label: t('Dừng'), icon: Square, onSelect: () => void stopMock(id) }
+      : { label: t('Chạy'), icon: Play, onSelect: () => void startMock(id) },
+    { label: t('Chép URL'), icon: Copy, onSelect: () => void copyUrl(urlOf(id)) },
+    '-',
+    { label: t('Mở'), icon: Server, onSelect: () => openItem(id) },
+    { label: t('Mở thư mục chứa file'), icon: FolderOpen, onSelect: () => void revealFile(id) },
+    {
+      label: t('Đổi tên'),
+      icon: PencilLine,
+      onSelect: () => useMocks.setState({ renaming: id }),
+    },
+    { label: t('Nhân bản'), icon: CopyPlus, onSelect: () => void duplicateItems([id]) },
+    '-',
+    { label: t('Xóa'), icon: Trash2, danger: true, onSelect: () => void removeItems([id]) },
+  ];
+}
+
+/** Mục trong menu của collection: một lần bấm là có mock đang chạy. */
+export function collectionEntries(nodes: TreeNode[]): MenuEntry[] {
+  const [node] = nodes;
+  if (nodes.length !== 1 || node?.kind !== 'collection' || node.problem) return [];
+  const make = () => void makeMock({ type: 'collection', id: node.id });
+  const known = mocksOf(node.id);
+  if (!known.length) return [{ label: t('Dựng mock'), icon: Server, onSelect: make }];
+  return [
+    ...known.map((id) => ({
+      label: t('Mở mock {name}', { name: nameOf(nodeOf(id) ?? { id, name: '' }) }),
+      icon: Server,
+      onSelect: () => openItem(id),
+    })),
+    { label: t('Dựng thêm mock'), icon: CopyPlus, onSelect: make },
+  ];
+}

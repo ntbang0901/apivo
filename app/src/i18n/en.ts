@@ -13,6 +13,8 @@ export const en: Dictionary = {
   Thay: 'Replace',
   'Thay hết': 'Replace all',
   Đóng: 'Close',
+  'Để sau': 'Later',
+  'WebSocket mới': 'New WebSocket',
   'Thông báo': 'Notifications',
   'chỗ khớp hiện tại': 'current match',
   'đã thay $ chỗ': 'replaced $ matches',
@@ -60,6 +62,7 @@ export const en: Dictionary = {
   'Chưa lưu được': "Couldn't save",
   'Request mới': 'New request',
   'Chưa đặt tên': 'Untitled',
+  'Mục khác': 'More sections',
   'Lưu request': 'Save request',
   Lưu: 'Save',
   '“{name}” vừa bị sửa ở ngoài app': '“{name}” was just changed outside the app',
@@ -90,6 +93,7 @@ export const en: Dictionary = {
   'Về cỡ gốc': 'Reset zoom',
   'Tạo workspace': 'Create workspace',
   'Mở thư mục': 'Open folder',
+  'Chuyển từ Postman…': 'Move from Postman…',
   'Đọc lại mọi file của workspace': 'Reload every file in the workspace',
   'Đóng workspace': 'Close workspace',
   'Chọn thư mục': 'Choose a folder',
@@ -139,6 +143,8 @@ export const en: Dictionary = {
   'Tìm request, lệnh, cài đặt': 'Search requests, commands, settings',
   'Không mở được app': "The app couldn't start",
   'Thử lại': 'Try again',
+  'Xuất…': 'Export…',
+  'Xuất toàn bộ dữ liệu': 'Export all data',
   'Xóa ô tìm': 'Clear search',
   Hủy: 'Cancel',
   Xong: 'Done',
@@ -230,7 +236,7 @@ export const en: Dictionary = {
     'This access code is out of date. Open the app with the latest address it printed.',
   'Không liên lạc được với phần ruột của app. Có thể nó đã tắt.':
     "Can't reach the app's engine. It may have stopped.",
-  'Request này không còn mở': 'This request is no longer open',
+  'Mục này không còn mở': 'This item is no longer open',
   'Giới thiệu về s1post': 'About s1post',
   'Dịch vụ§menu của macOS': 'Services',
   'Ẩn s1post': 'Hide s1post',
@@ -261,6 +267,9 @@ export const en: Dictionary = {
   'Học thử': 'Playground',
   'Bảy bài ngắn, gửi được ngay, không cần khóa. Gửi tới jsonplaceholder.typicode.com, dummyjson.com và api.open-meteo.com.':
     'Seven short lessons you can send right away, no key needed. Sends to jsonplaceholder.typicode.com, dummyjson.com and api.open-meteo.com.',
+  'Từ app khác': 'Another app',
+  'Tạo xong thì mở luôn chỗ đưa dữ liệu của app cũ vào workspace này.':
+    'Once created, goes straight to bringing data from your old app into this workspace.',
   'Từ Git': 'From Git',
   'Lấy một repo về bằng Git và tài khoản Git có sẵn trên máy này.':
     'Clone a repository with the Git and Git account already on this computer.',
@@ -279,8 +288,8 @@ export const en: Dictionary = {
   'Collection giữ các request của một API, dùng chung địa chỉ và cách xác thực.':
     'A collection holds the requests of one API, sharing an address and authorization.',
   'Đưa dữ liệu cũ vào': 'Bring in what you have',
-  'Đọc file từ Postman, Insomnia, OpenAPI và lệnh curl.':
-    'Reads files from Postman, Insomnia and OpenAPI, and curl commands.',
+  'Đọc file từ Postman, Insomnia, SoapUI, OpenAPI, WSDL và lệnh curl.':
+    'Reads files from Postman, Insomnia, SoapUI, OpenAPI and WSDL, and curl commands.',
   'Học qua ví dụ': 'Learn from examples',
   'Tạo một workspace có sẵn bảy bài ngắn, gửi được ngay.':
     'Creates a workspace with seven short lessons, ready to send.',
@@ -343,6 +352,8 @@ export const en: Dictionary = {
   'Gắn sao': 'Star',
   'Đổi workspace, đang mở {name}': 'Switch workspace, {name} is open',
   'Đổi workspace': 'Switch workspace',
+  'Bạn đã sang workspace khác trước khi app kịp ghi':
+    'You switched to another workspace before the app could save',
   'Tìm workspace': 'Find a workspace',
   'Tìm theo tên hoặc thư mục': 'Search by name or folder',
   'Workspace§nhiều cái': 'Workspaces',

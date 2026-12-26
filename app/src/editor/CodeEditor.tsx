@@ -85,6 +85,8 @@ interface Props {
   extensions?: Extension;
   /** Cao theo nội dung thay vì lấp đầy khung chứa. */
   fit?: boolean;
+  /** Xuống dòng khi hết chỗ. Thiếu thì theo cài đặt soạn thảo. */
+  wrap?: boolean;
   className?: string;
   ref?: Ref<EditorView | null>;
 }
@@ -109,7 +111,7 @@ const saved = new Map<string, Saved>();
 const KEPT_FIELDS = { history: historyField, folds: foldState };
 
 export function CodeEditor(props: Props) {
-  const { label, value, language: name = 'text', fit, className, ref } = props;
+  const { label, value, language: name = 'text', fit, wrap, className, ref } = props;
   const box = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
   const latest = useRef(props);
@@ -203,10 +205,10 @@ export function CodeEditor(props: Props) {
     view.current?.dispatch({
       effects: [
         modal.reconfigure(settings.vim ? vim({ status: true }) : []),
-        preferences.reconfigure(fromSettings(settings)),
+        preferences.reconfigure(fromSettings({ ...settings, wordWrap: wrap ?? settings.wordWrap })),
       ],
     });
-  }, [settings]);
+  }, [settings, wrap]);
 
   useLayoutEffect(() => {
     let stale = false;

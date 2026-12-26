@@ -3,6 +3,8 @@ use std::{collections::HashSet, path::Path};
 /// Tên file của phần mô tả collection và folder, nên không dùng cho request được.
 pub(super) const COLLECTION_FILE: &str = "collection.yaml";
 pub(super) const FOLDER_FILE: &str = "folder.yaml";
+/// Mock là một thư mục, vì ngoài file mô tả còn chứa được file khác.
+pub(super) const MOCK_FILE: &str = "mock.yaml";
 pub(super) const EXTENSION: &str = "yaml";
 
 /// Windows không cho đặt các tên này, mà thư mục có thể được mở trên máy khác qua Git.
@@ -34,9 +36,20 @@ const RESERVED: [&str; 24] = [
 ];
 const LONGEST: usize = 60;
 
+/// Tên này đặt được trên mọi hệ điều hành, kể cả Windows. `stem` là tên không kèm đuôi.
+pub fn is_portable(name: &str) -> bool {
+    let stem = name.split('.').next().unwrap_or_default().to_lowercase();
+    // "collection" và "folder" chỉ là tên app để dành, hệ điều hành nào cũng đặt được.
+    let is_device = RESERVED.iter().skip(2).any(|reserved| *reserved == stem);
+    !is_device
+        && !name.ends_with([' ', '.'])
+        && !name.contains(['<', '>', ':', '"', '\\', '|', '?', '*'])
+        && !name.chars().any(char::is_control)
+}
+
 /// Tên file không dấu, đọc được, dùng được trên mọi hệ điều hành: "Tạo đơn hàng" thành
 /// `tao-don-hang`.
-pub(super) fn slug(name: &str) -> String {
+pub(crate) fn slug(name: &str) -> String {
     let plain = deunicode::deunicode(name).to_lowercase();
     let mut slug = String::new();
     for part in plain

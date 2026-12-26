@@ -10,6 +10,7 @@ export const english: Dictionary = {
   'Lần chạy collection': 'Collection run',
   'Chạy ngay theo cấu hình lần trước': 'Run now with the last settings',
   'Chạy lại lần đang xem': 'Rerun the run shown here',
+  'Trả lời lần chạy đang chờ': 'Answer the waiting run',
   'Dừng lần chạy collection': 'Stop the collection run',
   'Tới request hỏng kế tiếp': 'Next failed request',
   'Về request hỏng trước đó': 'Previous failed request',
@@ -30,6 +31,7 @@ export const english: Dictionary = {
   'Chạy {name}': 'Run {name}',
   'Đạt hết': 'All passed',
   'Lỗi gửi': 'Send errors',
+  'Lỗi gửi§của một dòng': 'Send error',
   'Đang chạy': 'Running',
   'Đã dừng': 'Stopped',
   'Dừng vì có request hỏng': 'Stopped on a failure',
@@ -80,7 +82,7 @@ export const english: Dictionary = {
   'chậm đi, {before} thành {now}': 'slower, {before} to {now}',
   'Chứng chỉ của server': 'Server certificates',
   '{host}: hết hạn từ {date}': '{host}: expired on {date}',
-  '{host}: hết hạn ngày {date}': '{host}: expires on {date}',
+  '{host}: hết hạn vào {date}': '{host}: expires on {date}',
   'Lỗi giống nhau gom làm một': 'Problems, grouped',
   'Nhanh nhất': 'Fastest',
   'Trung bình': 'Average',
@@ -105,6 +107,12 @@ export const english: Dictionary = {
   'Tiến độ': 'Progress',
   'Không mở được lần chạy này': "Couldn't open this run",
   'Đang chờ request đầu tiên…': 'Waiting for the first request…',
+  'Trả lời rồi chạy lại dòng này': 'Answer and rerun this row',
+  'Đang chờ bạn điền câu hỏi của “{name}”': 'Waiting for you to fill in “{name}”',
+  'Đang chờ bạn mở khóa két': 'Waiting for you to unlock the vault',
+  'Đang chờ bạn cho phép script dùng két': 'Waiting for you to let a script use the vault',
+  'Đang chờ bạn trả lời': 'Waiting for your answer',
+  'Trả lời': 'Answer',
   'Lần này chưa chạy được request nào': 'No request ran this time',
   'Đổi cỡ danh sách và chi tiết': 'Resize list and details',
   'Gập vòng này': 'Collapse this iteration',
@@ -165,4 +173,10 @@ export const english: Dictionary = {
   'Thả file kết quả vào đây để xem lại': 'Drop a results file to open it',
   'File khác thì được nhập vào workspace như thường.':
     'Other files are imported into the workspace as usual.',
+  'Đã dừng khi nhiều vòng đang chạy cùng lúc, nên những gì collection chạy dở đã đổi trong biến không được giữ.':
+    'Stopped while several rounds were running together, so the variable changes of the unfinished collection were not kept.',
+  'Request chưa được gửi, nên phép kiểm tra nào cần response đều hỏng theo.':
+    'The request was never sent, so any test that needs a response failed with it.',
+  'Két đang khóa nên script chưa lấy được giá trị nó cần.':
+    'The vault is locked, so the script could not get the value it needs.',
 };

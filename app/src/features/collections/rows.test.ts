@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Kind, TreeNode } from '@/engine/api';
 import { outermost } from '@/state/tree';
-import { type Filter, NO_FILTER } from './filter';
+import { type Filter, methodOf, NO_FILTER } from './filter';
 import { DRAFTS, dropSpot, type Row, type Source, shiftSpot, visibleRows } from './rows';
 
 const node = (id: string, kind: Kind, parent: string | null, some: Partial<TreeNode> = {}) =>
@@ -155,6 +155,15 @@ describe('lọc', () => {
   it('chọn method thì chỉ còn request dùng method đó', () => {
     expect(found({ methods: ['GET'] })).toEqual(['shop', '  login']);
     expect(found({ methods: ['GET'], query: 'create' })).toEqual([]);
+  });
+
+  it('loại không có method thì lọc theo nhãn của loại', () => {
+    const socket = node('gia', 'websocket', 'shop', { url: 'wss://a.test' });
+    const shop = { ...(nodes.shop as TreeNode), children: ['orders', 'login', 'gia'] };
+    const more = { nodes: { ...nodes, shop, gia: socket } };
+    expect(found({ methods: ['WS'] }, more)).toEqual(['shop', '  gia']);
+    expect(found({ query: 'ws' }, more)).toEqual(['shop', '  gia']);
+    expect(methodOf(shop)).toBeNull();
   });
 
   it('nhãn của thư mục có hiệu lực với mọi thứ bên trong', () => {

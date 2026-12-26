@@ -9,6 +9,17 @@
   width: 360px;
 }
 
+/*
+ * Đang có hộp thoại thì lên góc trên bên trái: đáy là hàng nút của hộp, góc trên bên phải là nút
+ * đóng của nó, và cửa sổ hẹp thì lời báo đứng chỗ nào trong hai chỗ đó cũng che mất nút.
+ */
+:global(body:has([data-dialog])) .viewport {
+  top: 8px;
+  right: auto;
+  bottom: auto;
+  left: 8px;
+}
+
 .toast {
   display: flex;
   align-items: flex-start;

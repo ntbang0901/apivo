@@ -1,0 +1,24 @@
+[
+  {
+    "_id": "e1",
+    "name": "Local",
+    "default": true,
+    "data": [
+      {
+        "name": "base_url",
+        "value": "__BASE__"
+      }
+    ]
+  },
+  {
+    "_id": "e2",
+    "name": "Global Env",
+    "global": true,
+    "data": [
+      {
+        "name": "who",
+        "value": "lan"
+      }
+    ]
+  }
+]

@@ -1,0 +1,28 @@
+<description xmlns="http://www.w3.org/ns/wsdl" xmlns:wsoap="http://www.w3.org/ns/wsdl/soap"
+    xmlns:tns="urn:two" xmlns:xs="http://www.w3.org/2001/XMLSchema" targetNamespace="urn:two">
+  <documentation>Đời hai</documentation>
+  <types>
+    <xs:schema targetNamespace="urn:two" elementFormDefault="qualified">
+      <xs:element name="hoi"><xs:complexType><xs:sequence><xs:element name="ai" type="xs:string"/></xs:sequence></xs:complexType></xs:element>
+      <xs:element name="chao" type="xs:string"/>
+      <xs:element name="sai" type="xs:string"/>
+    </xs:schema>
+  </types>
+  <interface name="Base">
+    <operation name="song" pattern="http://www.w3.org/ns/wsdl/in-out"><input element="tns:hoi"/><output element="tns:chao"/></operation>
+  </interface>
+  <interface name="Chao" extends="tns:Base">
+    <fault name="Loi" element="tns:sai"/>
+    <operation name="chaoHoi" pattern="http://www.w3.org/ns/wsdl/in-out">
+      <input element="tns:hoi"/>
+      <output element="tns:chao"/>
+      <outfault ref="tns:Loi"/>
+    </operation>
+  </interface>
+  <binding name="ChaoSoap" interface="tns:Chao" type="http://www.w3.org/ns/wsdl/soap">
+    <operation ref="tns:chaoHoi" wsoap:action="urn:two/chao"/>
+  </binding>
+  <service name="ChaoService" interface="tns:Chao">
+    <endpoint name="chinh" binding="tns:ChaoSoap" address="https://two.example/soap?v=2"/>
+  </service>
+</description>

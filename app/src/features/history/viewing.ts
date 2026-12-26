@@ -103,9 +103,21 @@ type Content = Omit<RequestDoc, 'name' | 'description' | 'tags' | 'examples'>;
 
 /** Những gì quyết định request được gửi ra sao. Tên, mô tả và mẫu là chuyện của file. */
 function contentOf(doc: RequestDoc): Content {
-  const { method, url, params, pathParams, headers, auth, body, savedBodies, scripts, settings } =
-    doc;
-  return { method, url, params, pathParams, headers, auth, body, savedBodies, scripts, settings };
+  const { method, url, params, pathParams, headers, auth, body, savedBodies } = doc;
+  const { scripts, checks, settings } = doc;
+  return {
+    method,
+    url,
+    params,
+    pathParams,
+    headers,
+    auth,
+    body,
+    savedBodies,
+    scripts,
+    checks,
+    settings,
+  };
 }
 
 const isSame = (doc: RequestDoc, sent: RequestDoc) => equal(contentOf(doc), contentOf(sent));

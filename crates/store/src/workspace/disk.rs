@@ -14,7 +14,8 @@ use serde_json::{Map, Value};
 
 use super::{Problem, StoreError};
 use crate::{
-    CollectionDoc, DatasetDoc, Doc, EnvironmentDoc, FolderDoc, Kind, LinkPart, RequestDoc, compact,
+    CollectionDoc, DatasetDoc, Doc, EnvironmentDoc, FolderDoc, Kind, LinkPart, MockDoc, RequestDoc,
+    WebSocketDoc, compact,
 };
 
 /// Phần đầu file mà cây cần, đọc riêng để không phụ thuộc vào loại phần tử.
@@ -43,21 +44,23 @@ pub(super) fn decode(place: Kind, bytes: &[u8]) -> Result<Loaded, Problem> {
         column: None,
     })?;
     let head: Head = parse(text)?;
-    if let (Kind::Request, Some(kind)) = (place, head.kind.as_deref())
-        && kind != "request"
-    {
-        return Err(Problem {
-            message: format!("bản app này chưa mở được loại \"{kind}\""),
+    let kind = match head.kind.as_deref() {
+        Some(name) if place.is_item() => item_kind(name).ok_or_else(|| Problem {
+            message: format!("bản app này chưa mở được loại \"{name}\""),
             line: None,
             column: None,
-        });
-    }
-    let mut doc = match place {
+        })?,
+        _ if place.is_item() => Kind::Request,
+        _ => place,
+    };
+    let mut doc = match kind {
         Kind::Collection => Doc::Collection(parse::<CollectionDoc>(text)?),
         Kind::Folder => Doc::Folder(parse::<FolderDoc>(text)?),
         Kind::Request => Doc::Request(Box::new(parse::<RequestDoc>(text)?)),
         Kind::Environment => Doc::Environment(parse::<EnvironmentDoc>(text)?),
         Kind::Dataset => Doc::Dataset(Box::new(parse::<DatasetDoc>(text)?)),
+        Kind::WebSocket => Doc::WebSocket(Box::new(parse::<WebSocketDoc>(text)?)),
+        Kind::Mock => Doc::Mock(Box::new(parse::<MockDoc>(text)?)),
     };
     for key in HEAD_KEYS {
         doc.extra_mut().shift_remove(key);
@@ -74,7 +77,25 @@ pub(super) fn decode(place: Kind, bytes: &[u8]) -> Result<Loaded, Problem> {
     })
 }
 
-pub(super) fn parse<T: DeserializeOwned>(text: &str) -> Result<T, Problem> {
+/// Loại của một file lá trong collection theo khóa `kind` của nó.
+fn item_kind(name: &str) -> Option<Kind> {
+    let kind: Option<Kind> = serde_json::from_value(Value::from(name)).ok();
+    kind.filter(|kind| kind.is_item())
+}
+
+/// Loại của một file không đọc được, đoán từ dòng `kind:` còn đọc được. Nhờ vậy file đang hỏng dở,
+/// chẳng hạn còn dấu xung đột của Git, vẫn hiện đúng loại của nó.
+pub(super) fn readable_kind(place: Kind, bytes: &[u8]) -> Kind {
+    if !place.is_item() {
+        return place;
+    }
+    let text = String::from_utf8_lossy(bytes);
+    let written = text.lines().find_map(|line| line.strip_prefix("kind:"));
+    let name = written.map(|name| name.trim().trim_matches(['"', '\'']));
+    name.and_then(item_kind).unwrap_or(Kind::Request)
+}
+
+pub(crate) fn parse<T: DeserializeOwned>(text: &str) -> Result<T, Problem> {
     serde_saphyr::from_str(text).map_err(|error| {
         if let Some(problem) = conflict(text) {
             return problem;
@@ -160,6 +181,20 @@ pub(super) fn encode(id: &str, order: i64, doc: &Doc) -> Result<String, StoreErr
     to_yaml(&map)
 }
 
+/// [`decode`] cho nơi ngoài cây: ID, thứ tự và nội dung.
+pub(crate) fn read_item(
+    place: Kind,
+    bytes: &[u8],
+) -> Result<(Option<String>, Option<i64>, Doc), Problem> {
+    let loaded = decode(place, bytes)?;
+    Ok((loaded.id, loaded.order, loaded.doc))
+}
+
+/// [`encode`] cho nơi ngoài cây.
+pub(crate) fn item_text(id: &str, order: i64, doc: &Doc) -> Result<String, StoreError> {
+    encode(id, order, doc)
+}
+
 /// Nội dung như trong file, bỏ những khóa mà người dùng không tự sửa.
 pub fn as_yaml(doc: &Doc) -> Result<String, StoreError> {
     let Value::Object(mut map) = compact::to_value(&without_secrets(doc)).map_err(unwritable)?
@@ -176,7 +211,9 @@ fn without_secrets(doc: &Doc) -> Doc {
     let variables = match &mut doc {
         Doc::Collection(doc) => &mut doc.variables,
         Doc::Environment(doc) => &mut doc.variables,
-        Doc::Folder(_) | Doc::Request(_) | Doc::Dataset(_) => return doc,
+        Doc::Folder(_) | Doc::Request(_) | Doc::Dataset(_) | Doc::WebSocket(_) | Doc::Mock(_) => {
+            return doc;
+        }
     };
     for variable in variables.iter_mut().filter(|variable| variable.secret) {
         if variable.vault_item().is_none() {
@@ -206,7 +243,7 @@ pub(super) fn draft(dir: &Path) -> PathBuf {
 }
 
 /// Ghi ra file tạm rồi đổi tên, để mất điện giữa chừng không để lại file cụt.
-pub(super) fn write(path: &Path, text: &str) -> Result<(), StoreError> {
+pub fn write(path: &Path, text: &str) -> Result<(), StoreError> {
     let draft = prepare(path, text, Flush::Now)?;
     fs::rename(&draft, path).map_err(|source| {
         let _ = fs::remove_file(&draft);

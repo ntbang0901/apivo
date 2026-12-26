@@ -1,0 +1,22 @@
+meta {
+  name: Tải lên
+  type: http
+  seq: 4
+}
+
+put {
+  url: {{base_url}}/files
+  body: multipartForm
+  auth: basic
+}
+
+auth:basic {
+  username: lan
+  password: {{matkhau}}
+}
+
+body:multipart-form {
+  note: xin chào @contentType(text/plain)
+  file: @file(/tmp/a.png|/tmp/b.png)
+  ~off: 1
+}

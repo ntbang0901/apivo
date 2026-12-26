@@ -1,4 +1,4 @@
-import { FolderOpen, GraduationCap, Plus, Star, X } from 'lucide-react';
+import { FolderInput, FolderOpen, GraduationCap, Plus, Star, X } from 'lucide-react';
 import { useState } from 'react';
 import type { KnownWorkspace } from '@/engine/api';
 import { t } from '@/i18n';
@@ -46,6 +46,9 @@ export function Welcome() {
           </Button>
           <Button icon={FolderOpen} onClick={() => void pickAndOpen()}>
             {t('Mở thư mục')}
+          </Button>
+          <Button icon={FolderInput} onClick={() => void startCreating('import')}>
+            {t('Chuyển từ Postman…')}
           </Button>
           <Button icon={GraduationCap} onClick={() => void startCreating('playground')}>
             {t('Học thử')}

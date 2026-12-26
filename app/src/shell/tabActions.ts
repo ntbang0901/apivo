@@ -1,21 +1,22 @@
 import { t } from '@/i18n';
 import { docOf, revertDoc, rewrite } from '@/state/docs';
+import { shownName } from '@/state/drafts';
 import { openOf } from '@/state/examples';
+import { splitTab } from '@/state/panes';
 import {
   allTabs,
+  newDraft,
   openItem,
   openNewRequest,
-  splitTab,
   type TabData,
   tabKey,
   tabsetOf,
   togglePin,
   useTabs,
 } from '@/state/tabs';
-import { nodeOf } from '@/state/tree';
+import { isItem, nodeOf } from '@/state/tree';
 import { toast } from '@/ui/toast';
 import { closeTabs } from './closing';
-import { tabName } from './tabNames';
 
 /** Các tab trong cùng khung. Khung khác là việc khác, đừng đóng nhầm sang đó. */
 const siblings = (tab: TabData): TabData[] => tabsetOf(tab)?.tabs.map(({ data }) => data) ?? [];
@@ -39,16 +40,20 @@ export const savedTabs = (): TabData[] =>
 
 export const closableTabs = (): TabData[] => loose(allTabs());
 
-export const isRequest = ({ type, id }: TabData): boolean =>
-  type === 'item' && docOf(id)?.doc.kind === 'request';
+export const isItemTab = ({ type, id }: TabData): boolean =>
+  type === 'item' && isItem(docOf(id)?.doc.kind);
 
-/** Bản sao chưa lưu của request, kể cả những gì đang sửa dở. */
+/** Bản sao chưa lưu của một mục, kể cả những gì đang sửa dở. */
 function duplicateTab(tab: TabData): void {
   const open = docOf(tab.id);
-  if (open?.doc.kind !== 'request') return;
-  const { kind: _, ...request } = open.doc;
-  const name = t('{name} (bản sao)', { name: tabName(tab) });
+  if (!open || !isItem(open.doc.kind)) return;
+  const name = t('{name} (bản sao)', { name: shownName(open) }).trim();
   const parent = open.saved ? (nodeOf(tab.id)?.parent ?? null) : open.parent;
+  if (open.doc.kind !== 'request') {
+    newDraft({ ...open.doc, name }, parent, { after: tab });
+    return;
+  }
+  const { kind: _, ...request } = open.doc;
   openNewRequest({ ...request, name }, parent, { after: tab });
 }
 

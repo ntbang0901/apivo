@@ -4,9 +4,13 @@ import type { RunCounts } from '@/engine/api';
 import { momentOf, useToday } from '@/features/parts/days';
 import { formatNumber, sentence, t } from '@/i18n';
 import { formatMs } from '@/i18n/units';
+import { showAsks } from '@/state/asks';
+import { Button } from '@/ui/Button';
+import { namedOr } from '@/ui/ItemName';
 import { Banner } from '@/ui/Notice';
 import { Tooltip } from '@/ui/Tooltip';
 import type { Loaded } from '../runs';
+import { useWaiting, waitingWords } from '../waiting';
 import { stateWords } from '../words';
 import styles from './Progress.module.css';
 
@@ -20,6 +24,8 @@ export function Progress({ loaded }: { loaded: Loaded }) {
   const { label, tone, icon: Icon } = stateWords(entry);
   const speed = elapsed > 0 ? counts.done / (elapsed / 1000) : 0;
   const current = now === null ? undefined : items[now];
+  const waiting = useWaiting([entry.id]);
+  const [asked] = waiting;
   return (
     <>
       <div className={styles.head}>
@@ -41,7 +47,9 @@ export function Progress({ loaded }: { loaded: Loaded }) {
             </span>
           )}
           {isRunning && current && (
-            <span className={styles.now}>{t('Đang chạy {name}', { name: current.name })}</span>
+            <span className={styles.now}>
+              {t('Đang chạy {name}', { name: namedOr(current.name) })}
+            </span>
           )}
           {!isRunning && (
             <span className={styles.now}>
@@ -51,6 +59,25 @@ export function Progress({ loaded }: { loaded: Loaded }) {
         </div>
         <Bar counts={counts} isRunning={isRunning} />
       </div>
+      {asked && (
+        <Banner
+          kind="warn"
+          actions={
+            <Button size="sm" variant="primary" onClick={() => showAsks(waiting)}>
+              {t('Trả lời')}
+            </Button>
+          }
+        >
+          {waitingWords(asked)}
+        </Banner>
+      )}
+      {lostItsVariables(loaded) && (
+        <Banner kind="warn">
+          {t(
+            'Đã dừng khi nhiều vòng đang chạy cùng lúc, nên những gì collection chạy dở đã đổi trong biến không được giữ.',
+          )}
+        </Banner>
+      )}
       {summary?.writeError && (
         <Banner kind="error">
           {t('Một phần kết quả không ghi được xuống đĩa: {why}', { why: summary.writeError })}
@@ -59,6 +86,13 @@ export function Progress({ loaded }: { loaded: Loaded }) {
       {summary?.stoppedBy && <Banner kind="warn">{sentence(summary.stoppedBy)}</Banner>}
     </>
   );
+}
+
+/** Người dùng chọn giữ biến mà phần ruột không giữ được, vì dừng giữa lúc nhiều vòng cùng chạy. */
+function lostItsVariables({ entry, setup }: Loaded): boolean {
+  const { config, only, iterations } = setup;
+  const rounds = new Set(only.map(({ iteration }) => iteration)).size || iterations;
+  return entry.state === 'stopped' && config.keepVariables && config.threads > 1 && rounds > 1;
 }
 
 /** Tin báo tới mỗi 100 ms khi có dòng mới, còn một request chậm thì đồng hồ vẫn phải chạy. */

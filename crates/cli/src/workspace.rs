@@ -1,6 +1,6 @@
 //! Đọc thẳng collection và environment từ thư mục workspace của app.
 
-use std::{collections::HashSet, path::Path, time::Duration};
+use std::{collections::HashSet, path::Path, sync::Arc, time::Duration};
 
 use anyhow::{Context, Result, bail};
 use s1post_core::Scope;
@@ -8,7 +8,7 @@ use s1post_model::Collection;
 use s1post_runner::{Selection, items, places};
 use s1post_store::{
     Doc, Entry, GLOBALS, RunBeyond, RunConfig, RunStop, Tree, Workspace, collection_to_model,
-    picks, scope_from_environment,
+    passed_over, picks, scope_from_environment,
 };
 
 use crate::{
@@ -22,6 +22,10 @@ pub struct Course {
     pub selection: Selection,
     /// ID của những request chạy được cùng lúc với request đứng cạnh.
     pub together: Vec<String>,
+    /// Điều người chạy nên biết về phần không chạy.
+    pub notes: Vec<String>,
+    /// Workspace chứa collection, để tới được request ở collection khác.
+    pub space: Option<Arc<Workspace>>,
 }
 
 /// Tìm các collection nằm trong workspace, và điền vào `args` những gì cách chạy đã lưu chọn sẵn mà
@@ -60,10 +64,14 @@ pub fn prepare(args: &mut RunArgs) -> Result<Vec<Option<Course>>> {
         config.skip_tags = args.skip_tag.clone();
     }
     let course = |chosen: Option<(Workspace, Tree)>| match chosen {
-        Some((_, tree)) => course(args, &tree, &config).map(Some),
+        Some((space, tree)) => course(args, space, &tree, &config).map(Some),
         None => Ok(None),
     };
-    found.into_iter().map(course).collect()
+    let mut courses: Vec<Option<Course>> = found.into_iter().map(course).collect::<Result<_>>()?;
+    for course in courses.iter_mut().flatten() {
+        args.notes.append(&mut course.notes);
+    }
+    Ok(courses)
 }
 
 /// `path` là thư mục của collection, file mô tả của nó, hoặc chính workspace.
@@ -115,7 +123,7 @@ fn open(path: &Path, run: Option<&str>) -> Result<Option<(Workspace, Tree)>> {
     Ok(Some((space, tree)))
 }
 
-fn root_of(place: &Path) -> Option<&Path> {
+pub(crate) fn root_of(place: &Path) -> Option<&Path> {
     place.ancestors().find(|dir| Workspace::is_workspace(dir))
 }
 
@@ -192,10 +200,11 @@ fn fill(args: &mut RunArgs, config: &RunConfig, space: &Workspace) -> Result<()>
         args.network.retry_delay = millis(config.retry_wait_ms);
     }
     args.retry_on_error_status |= config.retry_on_error_status;
+    args.mocks.clone_from(&config.mocks);
     Ok(())
 }
 
-fn course(args: &RunArgs, tree: &Tree, config: &RunConfig) -> Result<Course> {
+fn course(args: &RunArgs, space: Workspace, tree: &Tree, config: &RunConfig) -> Result<Course> {
     let collection = collection_to_model(tree);
     let named = |names: &[String], selection: Selection| -> Result<Vec<String>> {
         if names.is_empty() {
@@ -215,6 +224,13 @@ fn course(args: &RunArgs, tree: &Tree, config: &RunConfig) -> Result<Course> {
     if wanted.is_empty() {
         wanted.insert(&tree.id);
     }
+    let notes = passed_over(tree, &wanted, config)
+        .into_iter()
+        .map(|(kind, count)| {
+            let title = kind.title();
+            format!("Bỏ qua {count} mục {title}, chưa chạy được cả bộ")
+        })
+        .collect();
     let picked = picks(tree, &wanted, config);
     if picked.is_empty() && !(config.tags.is_empty() && config.skip_tags.is_empty()) {
         bail!("không có request nào mang nhãn đã chọn");
@@ -230,6 +246,8 @@ fn course(args: &RunArgs, tree: &Tree, config: &RunConfig) -> Result<Course> {
         collection,
         selection: Selection::InOrder(ids),
         together,
+        notes,
+        space: Some(Arc::new(space)),
     })
 }
 

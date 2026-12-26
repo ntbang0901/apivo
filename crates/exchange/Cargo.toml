@@ -8,11 +8,15 @@ description = "Đổi dữ liệu của app khác và của các ngôn ngữ l�
 
 [dependencies]
 base64.workspace = true
+encoding_rs.workspace = true
 percent-encoding.workspace = true
 quick-xml.workspace = true
+rand = { version = "0.10", default-features = false, features = ["thread_rng"] }
+rquickjs.workspace = true
 s1post-core.workspace = true
 s1post-dynamic.workspace = true
 s1post-model.workspace = true
+s1post-oauth.workspace = true
 s1post-store.workspace = true
 serde.workspace = true
 serde-saphyr.workspace = true
@@ -23,7 +27,11 @@ url.workspace = true
 zip.workspace = true
 
 [dev-dependencies]
+s1post-runner.workspace = true
+s1post-script.workspace = true
+s1post-testkit.workspace = true
 tempfile.workspace = true
+tokio.workspace = true
 
 [lints]
 workspace = true

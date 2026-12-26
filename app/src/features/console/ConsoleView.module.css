@@ -8,15 +8,22 @@
 .bar {
   display: flex;
   flex: none;
+  flex-wrap: wrap;
   align-items: center;
   gap: 4px;
   padding: 4px 8px;
   border-bottom: 1px solid var(--border);
 }
 
+.tools {
+  display: flex;
+  gap: 4px;
+  margin-left: auto;
+}
+
 .search {
   flex: 1;
-  min-width: 60px;
+  min-width: 180px;
   max-width: 320px;
   margin-right: auto;
 }

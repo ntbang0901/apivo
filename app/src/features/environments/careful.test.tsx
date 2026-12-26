@@ -1,0 +1,77 @@
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { expect, it } from 'vitest';
+import type { Api, Asked } from '@/engine/api';
+import { blankEnvironment, blankRequest } from '@/state/blank';
+import { newAsking, passGates } from '@/state/gates';
+import { DialogHost } from '@/ui/dialogs';
+import { fakeEngine } from '../../../tests/engine';
+import { fillWorld } from '../../../tests/world';
+import { blankSocket } from '../sockets/doc';
+import '../variables/questions';
+import './careful';
+
+const run: Api['run.start']['params'] = {
+  targets: ['c'],
+  config: { environment: null } as Api['run.start']['params']['config'],
+  environment: 'that',
+};
+const otp: Asked = { name: 'Mã OTP', default: null, options: [], masked: false };
+
+function start(isCareful: boolean, questions: Asked[] = []) {
+  const doc = { kind: 'environment' as const, ...blankEnvironment('Thật'), careful: isCareful };
+  const engine = fakeEngine({
+    'item.read': () => ({ id: 'that', doc, revision: '1' }) as never,
+    'run.size': () => ({ requests: 1200, iterations: 3 }),
+    'run.questions': () => questions,
+  });
+  fillWorld([{ id: 'that', doc }]);
+  render(<DialogHost />);
+  return engine;
+}
+
+it('chạy trong môi trường thật thì hỏi, nói rõ bao nhiêu request và môi trường nào', async () => {
+  start(true);
+  const passed = passGates({ run });
+  const dialog = await screen.findByRole('dialog', { name: 'Chạy trong Thật?' });
+  expect(dialog).toHaveTextContent('Sắp gửi 1.200 request, số vòng: 3.');
+  await userEvent.click(screen.getByRole('button', { name: 'Hủy' }));
+  expect(await passed).toBeNull();
+});
+
+it('vừa có câu hỏi vừa là môi trường thật thì chỉ một hộp thoại', async () => {
+  start(true, [otp]);
+  const asking = newAsking();
+  const passed = passGates({ run }, asking);
+  const dialog = await screen.findByRole('dialog', { name: 'Chạy trong Thật?' });
+  expect(dialog).toHaveTextContent('Đây là môi trường thật.');
+  await userEvent.type(screen.getByLabelText('Mã OTP'), '123456');
+  await userEvent.click(screen.getByRole('button', { name: 'Vẫn chạy' }));
+  expect(await passed).toEqual({ answers: { 'Mã OTP': '123456' } });
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(asking.isConfirmed).toBe(true);
+});
+
+it('môi trường thường thì chỉ hỏi câu hỏi, với nút ghi đúng việc sắp làm', async () => {
+  const engine = start(false, [otp]);
+  const passed = passGates({ run });
+  await waitFor(() => expect(screen.getByRole('textbox', { name: 'Mã OTP' })).toHaveFocus());
+  await userEvent.keyboard('9{Enter}');
+  expect(await passed).toEqual({ answers: { 'Mã OTP': '9' } });
+  expect(engine.paramsOf('run.size')).toEqual([]);
+});
+
+it('nối WebSocket ở môi trường thật thì không hỏi', async () => {
+  start(true);
+  const doc = { ...blankSocket(), url: 'wss://a.test' };
+  expect(await passGates({ send: { doc, environment: 'that' } })).toEqual({});
+  expect(screen.queryByRole('dialog')).toBeNull();
+});
+
+it('gửi một request chỉ đọc vào môi trường thật thì không hỏi', async () => {
+  start(true);
+  const doc = { kind: 'request' as const, ...blankRequest({ url: 'https://a.test' }) };
+  const send = { doc, environment: 'that' };
+  expect(await passGates({ send })).toEqual({});
+  expect(screen.queryByRole('dialog')).toBeNull();
+});

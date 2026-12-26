@@ -137,6 +137,13 @@ impl H1 {
                 {
                     trace.warn(warning);
                 }
+                let status = trace.with(|c| c.response.as_ref().map(|response| response.status));
+                if status == Some(101)
+                    && let Some(upgrade) = &job.options.upgrade
+                {
+                    upgrade.hand_over(io, buf);
+                    return Ok(None);
+                }
                 let reusable = received.whole
                     && received.keep_alive
                     && keep_alive

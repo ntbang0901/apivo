@@ -10,26 +10,29 @@ use s1post_cookies::Jar;
 use s1post_dynamic::expression::Question;
 use s1post_local::{NewRun, now};
 use s1post_model::Collection;
-use s1post_runner::{
-    Beyond, Datasets, FileAccess, Parallel, Pick, Retry, Rows, RunOptions, Selection,
-};
+use s1post_runner::{Beyond, Datasets, Parallel, Pick, Retry, Rows, RunOptions, Selection};
 use s1post_store::{Doc, Picked, RunBeyond, RunConfig, RunCookies, RunStop, collection_to_model};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use super::{
     course::{Course, Leg},
     data,
     drive::{Drive, Stage},
+    mocked::Mocked,
     result::{RunCounts, RunEntry, RunItemInfo, RunPick, RunSetup, RunSource, RunState},
 };
 use crate::{
     ApiError, AppEvent, ErrorCode,
     ctx::Ctx,
     domain::{
+        asks::Replies,
         dataset,
-        request::{self, Everywhere, questions::Asked},
-        vault::{Owner, RunVault, VaultReplies},
+        request::{
+            self, Everywhere,
+            questions::{self as asked, Asked},
+        },
+        vault::{Owner, RunVault},
     },
     network,
 };
@@ -65,7 +68,9 @@ pub(super) async fn start(ctx: Ctx, params: StartRun) -> Result<RunEntry, ApiErr
         environment_name,
         jar,
         setup,
+        replies,
     } = Ready::new(&ctx, params).await?;
+    let mocked = Mocked::start(&ctx, &setup.config.mocks).await?;
     let space = ctx.space()?.clone();
     let runner = match jar {
         None => space.runner(&ctx.app)?,
@@ -96,6 +101,8 @@ pub(super) async fn start(ctx: Ctx, params: StartRun) -> Result<RunEntry, ApiErr
             super::past::entry(ctx, run)
         })
         .await?;
+    // Từ đây câu hỏi nào của lần chạy này cũng nói rõ nó thuộc lần nào.
+    let _ = replies.run.set(entry.id);
     ctx.emit(AppEvent::RunStarted {
         entry: entry.clone(),
     });
@@ -105,10 +112,12 @@ pub(super) async fn start(ctx: Ctx, params: StartRun) -> Result<RunEntry, ApiErr
         ctx,
         runner,
         stages,
+        mocked,
         environment,
         config,
         counts,
         limit: (limit > 0).then(|| Duration::from_millis(limit.into())),
+        replies,
     };
     tokio::spawn(drive.go());
     Ok(entry)
@@ -117,17 +126,37 @@ pub(super) async fn start(ctx: Ctx, params: StartRun) -> Result<RunEntry, ApiErr
 /// Những câu phải hỏi trước khi chạy. Mỗi câu chỉ hỏi một lần cho cả lần chạy.
 pub(super) async fn questions(ctx: Ctx, params: StartRun) -> Result<Vec<Asked>, ApiError> {
     let ready = Ready::new(&ctx, params).await?;
-    let files = FileAccess::new(&ctx.space()?.root);
     let mut found: Vec<Question> = vec![];
     for mut stage in ready.stages {
         stage.fill(&ctx)?;
-        for question in s1post_runner::questions(&stage.collection, &stage.options, &files)? {
+        for question in asked::wanted(&ctx, &stage.collection, stage.options)? {
             if !found.iter().any(|old| old.name == question.name) {
                 found.push(question);
             }
         }
     }
     Ok(found.into_iter().map(Asked::from).collect())
+}
+
+#[derive(Serialize, TS)]
+pub(super) struct RunSize {
+    /// Số lượt gửi dự tính.
+    requests: u32,
+    iterations: u32,
+}
+
+/// Lần chạy này lớn chừng nào, để hỏi lại người dùng trước khi nó chạm vào môi trường thật.
+pub(super) async fn size(ctx: Ctx, params: StartRun) -> Result<RunSize, ApiError> {
+    let ready = Ready::new(&ctx, params).await?;
+    let only = &ready.setup.only;
+    let rounds: HashSet<u32> = only.iter().map(|pick| pick.iteration).collect();
+    Ok(RunSize {
+        requests: ready.planned,
+        iterations: match only.is_empty() {
+            true => ready.setup.iterations,
+            false => rounds.len() as u32,
+        },
+    })
 }
 
 /// Một lần chạy đã chuẩn bị xong mà chưa gửi gì.
@@ -142,6 +171,7 @@ struct Ready {
     /// Kho cookie riêng của lần chạy. `None` là kho chung của app.
     jar: Option<Arc<Jar>>,
     setup: RunSetup,
+    replies: Replies,
 }
 
 impl Ready {
@@ -195,7 +225,7 @@ impl Ready {
             .collect();
         let jar = (config.cookies == RunCookies::Own).then(|| Arc::new(Jar::new()));
         let answers = answers.unwrap_or_default();
-        let replies = VaultReplies::default();
+        let replies = Replies::default();
         let mut everywhere = Everywhere::new(ctx, environment.clone(), answers, replies.clone());
         everywhere.jar.clone_from(&jar);
         everywhere.keeps_variables = config.keep_variables;
@@ -239,7 +269,9 @@ impl Ready {
                 false => "những request cần chạy lại không còn nữa",
             }));
         }
+        let replies = common.replies;
         Ok(Self {
+            replies,
             stages,
             items,
             planned,
@@ -279,7 +311,7 @@ struct Common<'a> {
     beyond: Beyond,
     iterations: u32,
     everywhere: Everywhere,
-    replies: VaultReplies,
+    replies: Replies,
     datasets: Option<Arc<dyn Datasets>>,
     names: Arc<HashMap<String, String>>,
 }

@@ -2,9 +2,9 @@
 
 use percent_encoding::percent_decode;
 use s1post_runner::MASK;
-use s1post_store::RequestDoc;
+use s1post_store::Common;
 
-pub(super) fn full_url(doc: &RequestDoc) -> String {
+pub(super) fn full_url(doc: &Common) -> String {
     let on = doc.params.iter().filter(|param| param.enabled);
     let query: Vec<_> = on
         .map(|param| match &param.value {
@@ -13,7 +13,7 @@ pub(super) fn full_url(doc: &RequestDoc) -> String {
         })
         .collect();
     if query.is_empty() {
-        return doc.url.clone();
+        return doc.url.to_owned();
     }
     let (address, hash) = doc.url.split_at(doc.url.find('#').unwrap_or(doc.url.len()));
     format!("{address}?{}{hash}", query.join("&"))
@@ -26,7 +26,10 @@ pub(super) fn without_scheme(url: &str) -> &str {
             .eq_ignore_ascii_case(scheme)
             .then(|| &url[scheme.len()..])
     };
-    cut("https://").or_else(|| cut("http://")).unwrap_or(url)
+    ["https://", "http://", "wss://", "ws://"]
+        .into_iter()
+        .find_map(cut)
+        .unwrap_or(url)
 }
 
 /// Địa chỉ đã gửi được mã hóa hết. Đổi `%E1%BA%BF` về lại chữ có dấu và `%20` về dấu cách để người

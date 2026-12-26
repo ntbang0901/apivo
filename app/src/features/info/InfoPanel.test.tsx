@@ -1,12 +1,13 @@
 import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ItemFacts, ParentLevel, TreeNode } from '@/engine/api';
+import type { Doc, ItemFacts, ParentLevel, TreeNode } from '@/engine/api';
 import { platform } from '@/platform';
 import { blankCollection, blankField, blankRequest, blankSettings } from '@/state/blank';
 import { useDocs } from '@/state/docs';
 import { useTree } from '@/state/tree';
 import { fakeEngine } from '../../../tests/engine';
+import { socket } from '../../../tests/kinds';
 import { InfoPanel } from './InfoPanel';
 
 const FACTS: ItemFacts = {
@@ -34,21 +35,26 @@ const level = (some: Partial<ParentLevel>): ParentLevel => ({
   headers: [],
   auth: null,
   scripts: { beforeRequest: '', afterResponse: '' },
+  checks: [],
   settings: blankSettings(),
   ...some,
 });
 
-function open(facts: ItemFacts, levels: ParentLevel[] = [], request = {}) {
+function open(
+  facts: ItemFacts,
+  levels: ParentLevel[] = [],
+  request = {},
+  doc: Doc = { kind: 'request', ...blankRequest({ name: 'Sách', ...request }) },
+) {
   const engine = fakeEngine({ 'item.facts': () => facts, 'item.lineage': () => levels });
   useTree.setState({
     collections: ['api'],
     environments: [],
     nodes: {
       api: node('api', 'API', null, 'collection'),
-      sach: node('sach', 'Sách', 'api', 'request'),
+      sach: node('sach', 'Sách', 'api', doc.kind),
     },
   });
-  const doc = { kind: 'request' as const, ...blankRequest({ name: 'Sách', ...request }) };
   useDocs.setState({
     docs: {
       sach: {
@@ -133,5 +139,18 @@ describe('khung thông tin', () => {
     expect(within(section).queryByText('Accept')).toBeNull();
     expect(within(section).getByText('trước khi gửi')).toBeVisible();
     expect(within(section).getByText('Chờ tối đa')).toBeVisible();
+  });
+
+  it('WebSocket cũng nhận header, xác thực và script chạy trước, không có script sau response', async () => {
+    const above = level({
+      auth: { type: 'bearer', token: 'x' },
+      headers: [blankField({ name: 'X-Client', value: 'a' })],
+      scripts: { beforeRequest: 'pm', afterResponse: 'pm' },
+    });
+    open(FACTS, [above], {}, socket({ name: 'Giá' }));
+    const section = await screen.findByRole('region', { name: 'Nhận từ cấp trên' });
+    expect(within(section).getByText('Bearer Token')).toBeVisible();
+    expect(within(section).getByText('X-Client')).toBeVisible();
+    expect(within(section).getByText('trước khi gửi')).toBeVisible();
   });
 });

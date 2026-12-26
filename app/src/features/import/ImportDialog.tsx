@@ -9,7 +9,7 @@ import styles from './ImportDialog.module.css';
 import { InputStep, pickFiles } from './InputStep';
 import { MigratePage } from './MigratePage';
 import { PreviewStep } from './PreviewStep';
-import { addFiles, addSources, applyImport, end, startOver, undoImport, useImport } from './state';
+import { addFiles, applyImport, end, startOver, takeText, undoImport, useImport } from './state';
 
 interface Props {
   close: () => void;
@@ -124,7 +124,7 @@ function Done({ leave }: { leave: () => void }) {
         </>
       }
     >
-      <DoneStep notes={finished.done.notes} onLeave={leave} />
+      <DoneStep notes={finished.done.notes} unlisted={finished.done.unlisted} onLeave={leave} />
     </Dialog>
   );
 }
@@ -150,8 +150,7 @@ function listenForPaste(): () => void {
     if (isTyping || !text.trim()) return;
     if (page === 'input' && element.matches('[data-import-text]')) return;
     event.preventDefault();
-    if (page !== 'preview') useImport.setState({ text });
-    void addSources([{ type: 'text', text }]);
+    void takeText(text);
   };
   document.addEventListener('paste', paste);
   return () => document.removeEventListener('paste', paste);

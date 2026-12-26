@@ -63,6 +63,12 @@ describe('làm đẹp khung đang soạn', () => {
     expect(textOf(view)).toBe(start.replace(/[«»]/g, ''));
   });
 
+  it('HTML được thụt lại mà không đổi chữ nào', async () => {
+    const view = open('html', '<ul><li>Sách</li><li>Vở</li></ul>');
+    await format('a');
+    expect(textOf(view)).toBe('<ul>\n  <li>Sách</li>\n  <li>Vở</li>\n</ul>');
+  });
+
   it('chọn vài dòng của một object cũng làm được', async () => {
     const view = open('json', '{\n«  "a":1,"b":{"c":2},»\n  "d":3\n}');
     await format('a');
@@ -76,7 +82,20 @@ describe('làm đẹp khung đang soạn', () => {
     expect(view.state.sliceDoc(view.state.selection.main.head)).toBe(' 1\n}');
   });
 
+  it('truy vấn GraphQL làm được cả khung lẫn vài trường được chọn', async () => {
+    const view = open('graphql', 'query{a{b c}}');
+    await format('a');
+    expect(textOf(view)).toBe('query {\n  a {\n    b\n    c\n  }\n}');
+    view.dispatch({
+      changes: { from: 0, to: view.state.doc.length, insert: '{\n  d e\n}' },
+      selection: { anchor: 4, head: 7 },
+    });
+    await format('a');
+    expect(textOf(view)).toBe('{\n  d\n  e\n}');
+  });
+
   it.each([
+    ['graphql', '{ a(x: "y «    z» t") }'],
     ['json', '{ "a": "x «1,  2» y" }'],
     ['javascript', "log('Xin «    chào» bạn')"],
     ['javascript', "log('Xin «    chào');   x»()"],

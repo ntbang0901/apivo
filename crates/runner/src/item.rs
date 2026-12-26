@@ -28,7 +28,7 @@ use crate::{
     settings::RequestSettings,
     tokens::{Authorized, Caller, Lease, without_paste},
     variables::{Filled, Variables},
-    vault::{Carried, LoginSecrets, Taken, Tracer, VAULT_PREFIX},
+    vault::{Carried, LoginSecrets, Taken, Tracer, VAULT_PREFIX, VaultSecret},
     view,
 };
 
@@ -46,6 +46,18 @@ pub(crate) struct Turn {
 }
 
 impl Turn {
+    /// Lượt của một request đứng một mình, ngoài mọi lần chạy.
+    pub fn alone(step: &Step, errand: Errand) -> Self {
+        Self {
+            position: 0,
+            iteration: 0,
+            iteration_count: 1,
+            attempt: 1,
+            depth: 0,
+            errand: errand.with(&step.info.id),
+        }
+    }
+
     /// Lượt của một request mà request đang chạy phải chờ.
     pub fn inside(&self, item: &ItemInfo) -> Self {
         Self {
@@ -103,6 +115,26 @@ impl Session {
             },
             scopes: work.scopes,
         }
+    }
+}
+
+impl Session {
+    /// Thay biến cho `def` theo đúng vòng của request ở `step`. Trả kèm những mục trong két đã đưa giá
+    /// trị vào, kể cả đi vòng qua response của request khác.
+    pub async fn substitute(
+        self: &Arc<Self>,
+        step: &Step,
+        turn: Turn,
+        scopes: Scopes,
+        def: &RequestDef,
+    ) -> Result<(Filled, Vec<VaultSecret>), String> {
+        let settings = self.request_settings(&step.settings);
+        let mut work = Work::new(self, step, turn, scopes);
+        let resolved = work.resolve(def, &settings).await?;
+        let mut items = resolved.login.items;
+        items.extend(resolved.carried.iter().map(|one| one.secret().clone()));
+        items.extend(self.released.found_in(&resolved.filled.def));
+        Ok((resolved.filled, items))
     }
 }
 
@@ -341,9 +373,13 @@ impl<'a> Work<'a> {
         let info = &self.step.info;
         let source = self.turn.source();
         let session = self.session;
-        let options = settings.send.clone();
+        let mut options = settings.send.clone();
+        // Lần xin token làm mới ở dưới đọc `settings`, nên lời xin đổi giao thức chỉ nằm trong bản này.
+        if self.turn.depth == 0 && !self.turn.errand.for_token {
+            options.upgrade.clone_from(&session.upgrade);
+        }
         let mut sent = session
-            .deliver(&draft, signer, options, info, source, &carried)
+            .deliver(&draft, signer, options.clone(), info, source, &carried)
             .await;
         if let Some(lease) = lease.filter(|_| is_refused(&sent)) {
             let typed = typed_auth.as_ref();
@@ -351,7 +387,7 @@ impl<'a> Work<'a> {
             match renewing.await {
                 Ok(signer) => {
                     sent = session
-                        .deliver(&draft, signer, settings.send, info, source, &carried)
+                        .deliver(&draft, signer, options, info, source, &carried)
                         .await;
                 }
                 Err(reason) => self.warn(format!("server từ chối token, và {reason}")),

@@ -21,7 +21,7 @@ const APP: &str = "dev.s1post.desktop";
 pub const PASSWORD: &str = "S1POST_VAULT_PASSWORD";
 const TRIES: usize = 3;
 
-pub fn data_dir() -> Result<PathBuf> {
+pub(crate) fn data_dir() -> Result<PathBuf> {
     if let Some(dir) = env::var_os(DATA).filter(|dir| !dir.is_empty()) {
         return Ok(dir.into());
     }

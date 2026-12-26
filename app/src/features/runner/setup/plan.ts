@@ -1,5 +1,6 @@
-import type { RunConfig, TreeNode } from '@/engine/api';
-import { pathTo } from '@/state/tree';
+import type { Kind, RunConfig, TreeNode } from '@/engine/api';
+import { isItem, pathTo } from '@/state/tree';
+import { namedOr } from '@/ui/ItemName';
 
 type Nodes = Record<string, TreeNode>;
 
@@ -13,8 +14,8 @@ export interface Candidate {
   tags: string[];
 }
 
-/** Mọi request nằm trong những phần tử được chọn, theo thứ tự trong cây. */
-export function candidatesIn(targets: string[], nodes: Nodes): Candidate[] {
+/** Mọi mục lá nằm trong những phần tử được chọn, theo thứ tự trong cây. */
+function itemsIn(targets: string[], nodes: Nodes): Candidate[] {
   const wanted = new Set(targets);
   const roots = new Set(targets.flatMap((id) => pathTo(id, nodes)[0]?.id ?? []));
   const found: Candidate[] = [];
@@ -29,7 +30,7 @@ export function candidatesIn(targets: string[], nodes: Nodes): Candidate[] {
     if (!node) return;
     const isInside = inside || wanted.has(id);
     const all = node.tags.length ? [...tags, ...node.tags] : tags;
-    if (node.kind === 'request') {
+    if (isItem(node.kind)) {
       if (isInside) found.push({ node, root, folders: above, tags: all });
       return;
     }
@@ -38,6 +39,20 @@ export function candidatesIn(targets: string[], nodes: Nodes): Candidate[] {
   };
   for (const root of roots) walk(root, root, [], [], false);
   return found;
+}
+
+/** Mọi request nằm trong những phần tử được chọn, theo thứ tự trong cây. */
+export const candidatesIn = (targets: string[], nodes: Nodes): Candidate[] =>
+  itemsIn(targets, nodes).filter(({ node }) => node.kind === 'request');
+
+/** Số mục theo từng loại mà chạy cả bộ sẽ bỏ qua, vì mới chỉ chạy được request HTTP. */
+export function passedOver(targets: string[], nodes: Nodes, config: RunConfig): [Kind, number][] {
+  const others = itemsIn(targets, nodes).filter(({ node }) => node.kind !== 'request');
+  const counts = new Map<Kind, number>();
+  for (const { node } of planOf(others, config)) {
+    if (!config.skip.includes(node.id)) counts.set(node.kind, (counts.get(node.kind) ?? 0) + 1);
+  }
+  return [...counts];
 }
 
 /**
@@ -89,8 +104,8 @@ export function linesOf(plan: Candidate[], nodes: Nodes): Line[] {
     if (inner !== place) {
       place = inner;
       ids = [];
-      const names = folders.map(({ name }) => name);
-      if (hasRoots) names.unshift(nodes[root]?.name ?? '');
+      const names = folders.map(({ name }) => namedOr(name));
+      if (hasRoots) names.unshift(namedOr(nodes[root]?.name));
       if (inner) lines.push({ type: 'group', key: `${inner} ${at}`, id: inner, names, ids });
     }
     ids.push(node.id);

@@ -40,6 +40,7 @@ function showMenuBar(menus: MenuBarMenu[]): void {
 
 export const tauriPlatform: Platform = {
   hasTrafficLights: onMac,
+  hasSystemDialogs: true,
   pickFolder: ({ title, start }) =>
     open({ title, directory: true, canCreateDirectories: true, ...from(start) }),
   async pickFiles({ title, start, many = false, types = [] }) {
@@ -68,6 +69,8 @@ export const tauriPlatform: Platform = {
   onClosing: (save) => void getCurrentWindow().onCloseRequested(save),
   reload: () => location.reload(),
   inspect: () => void invoke('inspect'),
+  // Công cụ của WebKit mở cho cả cửa sổ, và xem được từng khung, kể cả khung cách ly.
+  inspectVisualizer: () => void invoke('inspect'),
   ready: () => void invoke('ready'),
   setTitle: (workspace) => void getCurrentWindow().setTitle(workspace ?? 's1post'),
   setTheme: (theme) => void getCurrentWindow().setTheme(theme === 'system' ? null : theme),

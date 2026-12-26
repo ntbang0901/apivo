@@ -1,6 +1,9 @@
-.editor {
+.other {
   display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-height: 0;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px 8px;
+  color: var(--text-2);
+  font-size: var(--text-sm);
 }

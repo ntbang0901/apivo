@@ -70,10 +70,17 @@ impl FileSet {
 
     pub fn clone_of(label: String, dir: TempDir, inside: &str, stop: &Stop) -> io::Result<Self> {
         let root = dir.path().join(inside);
+        let set = match (root.parent(), root.file_name()) {
+            // Địa chỉ trỏ thẳng tới một file trong repo.
+            (Some(parent), Some(name)) if root.is_file() => {
+                Self::exact(parent.to_owned(), vec![name.to_string_lossy().into_owned()])
+            }
+            _ => Self::folder(root, stop)?,
+        };
         Ok(Self {
             label,
             keep: Some(dir),
-            ..Self::folder(root, stop)?
+            ..set
         })
     }
 
@@ -103,6 +110,20 @@ impl FileSet {
             skipped: vec![],
             keep: None,
         }
+    }
+
+    /// Địa chỉ trả về một trang web trong khi người dùng đưa địa chỉ của một file.
+    pub fn is_web_page(&self) -> bool {
+        let Place::Web(page) = &self.place else {
+            return false;
+        };
+        let name = page.name().to_lowercase();
+        let start = String::from_utf8_lossy(&page.bytes()[..page.bytes().len().min(256)])
+            .trim_start()
+            .to_lowercase();
+        !name.ends_with(".html")
+            && !name.ends_with(".htm")
+            && (start.starts_with("<!doctype html") || start.starts_with("<html"))
     }
 
     /// Đường dẫn thật trên đĩa, để theo dõi được file. Bản chép tạm thì không có.
@@ -180,11 +201,12 @@ pub(super) struct Near<'a> {
     set: &'a FileSet,
     base: String,
     address: Option<String>,
+    environment_variables: &'a BTreeSet<String>,
     used: RefCell<BTreeSet<String>>,
 }
 
 impl<'a> Near<'a> {
-    pub fn new(set: &'a FileSet, path: &str) -> Self {
+    pub fn new(set: &'a FileSet, path: &str, environment_variables: &'a BTreeSet<String>) -> Self {
         Self {
             set,
             base: base_of(path).to_owned(),
@@ -192,6 +214,7 @@ impl<'a> Near<'a> {
                 Place::Web(page) => Some(page.address()),
                 _ => None,
             },
+            environment_variables,
             used: RefCell::default(),
         }
     }
@@ -221,8 +244,21 @@ impl Beside for Near<'_> {
         Ok(bytes)
     }
 
+    /// Không đánh dấu là đã dùng: file `.env` vẫn nhập được thành môi trường như trước.
+    fn dotenv(&self) -> io::Result<Vec<u8>> {
+        match (&self.set.place, self.base.as_str()) {
+            (Place::Web(_), _) => Err(io::ErrorKind::NotFound.into()),
+            (_, "") => self.set.read(".env"),
+            (_, base) => self.set.read(&format!("{base}/.env")),
+        }
+    }
+
     fn list(&self) -> Vec<String> {
         self.set.list(&self.base)
+    }
+
+    fn environment_variables(&self) -> Vec<String> {
+        self.environment_variables.iter().cloned().collect()
     }
 
     fn address(&self) -> Option<&str> {

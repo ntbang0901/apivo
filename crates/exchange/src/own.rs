@@ -1,6 +1,6 @@
 use std::{collections::BTreeMap, sync::Arc};
 
-use s1post_store::{CollectionDoc, Doc, FolderDoc, GLOBALS, Tree, new_id};
+use s1post_store::{CollectionDoc, Doc, FolderDoc, GLOBALS, Tree, VariableDoc, new_id};
 use serde_json::{Map, Value};
 
 use crate::{
@@ -8,7 +8,13 @@ use crate::{
     yaml::{self, top_value},
 };
 
-const KINDS: [&str; 4] = ["collection", "folder", "request", "environment"];
+const KINDS: [&str; 5] = [
+    "collection",
+    "folder",
+    "request",
+    "environment",
+    "websocket",
+];
 const GROUP_FILES: [&str; 2] = ["collection.yaml", "folder.yaml"];
 /// Phần tử không ghi thứ tự đứng cuối, như khi mở workspace.
 const LAST: i64 = i64::MAX;
@@ -34,6 +40,7 @@ impl Format for Own {
     fn read(&self, source: &Source, _: &Chosen, beside: &dyn Beside) -> Result<Bundle, Unreadable> {
         let mut bundle = Bundle::default();
         let file = File::parse(source.bytes)?;
+        bundle.order = Some(file.order);
         match file.doc {
             Doc::Dataset(_) => {
                 return Err(Unreadable::new(
@@ -41,8 +48,9 @@ impl Format for Own {
                 ));
             }
             Doc::Request(doc) => bundle.requests.push(*doc),
+            Doc::WebSocket(_) => bundle.others.push(file.doc),
             Doc::Environment(mut doc) => {
-                for variable in doc.variables.iter().filter(|one| one.secret) {
+                for variable in doc.variables.iter().filter(|one| lacks_value(one)) {
                     bundle.note(variable.name.clone(), NO_VALUE);
                 }
                 if file.id == GLOBALS {
@@ -52,6 +60,8 @@ impl Format for Own {
                     bundle.environments.push(doc);
                 }
             }
+            // Mock chỉ có nghĩa trong workspace của nó, nên không nhận diện ở `KINDS`.
+            Doc::Mock(_) => {}
             Doc::Collection(_) | Doc::Folder(_) => {
                 let children = children(&beside.list(), beside, &mut bundle);
                 let doc = match file.doc {
@@ -59,7 +69,7 @@ impl Format for Own {
                     doc => doc,
                 };
                 if let Doc::Collection(doc) = &doc {
-                    for variable in doc.variables.iter().filter(|one| one.secret) {
+                    for variable in doc.variables.iter().filter(|one| lacks_value(one)) {
                         bundle.note(variable.name.clone(), NO_VALUE);
                     }
                 }
@@ -72,6 +82,11 @@ impl Format for Own {
         }
         Ok(bundle)
     }
+}
+
+/// File xuất kèm bí mật thì có sẵn giá trị.
+fn lacks_value(variable: &VariableDoc) -> bool {
+    variable.secret && variable.value.is_none()
 }
 
 const NO_VALUE: &str =
@@ -113,7 +128,7 @@ fn children(paths: &[String], beside: &dyn Beside, bundle: &mut Bundle) -> Vec<T
         } else if !GROUP_FILES.contains(&path.as_str())
             && let Some(file) = open(path, beside, bundle)
         {
-            if matches!(file.doc, Doc::Request(_)) {
+            if file.doc.kind().is_item() {
                 found.push((file.order, path.clone(), tree(file, vec![])));
             } else {
                 bundle.note(path.clone(), "file này không phải request nên bị bỏ qua");
@@ -173,15 +188,28 @@ fn tree(file: File, children: Vec<Tree>) -> Tree {
 }
 
 fn outermost(folder: FolderDoc) -> CollectionDoc {
+    // Kể đủ từng trường, để folder có thêm trường mới thì không ai quên chép nó sang.
+    let FolderDoc {
+        name,
+        description,
+        tags,
+        headers,
+        auth,
+        scripts,
+        checks,
+        settings,
+        extra,
+    } = folder;
     CollectionDoc {
-        name: folder.name,
-        description: folder.description,
-        tags: folder.tags,
-        headers: folder.headers,
-        auth: folder.auth,
-        scripts: folder.scripts,
-        settings: folder.settings,
-        extra: folder.extra,
+        name,
+        description,
+        tags,
+        headers,
+        auth,
+        scripts,
+        checks,
+        settings,
+        extra,
         ..CollectionDoc::default()
     }
 }
@@ -202,7 +230,7 @@ impl Beside for Within<'_> {
 mod tests {
     use std::io;
 
-    use s1post_store::{EnvironmentDoc, Place, RequestDoc, VariableDoc, Workspace};
+    use s1post_store::{EnvironmentDoc, Place, RequestDoc, Workspace};
 
     use super::*;
     use crate::testing::read_beside;
@@ -272,6 +300,23 @@ mod tests {
         let bundle = read_beside("collection.yaml", &bytes, &dir).unwrap();
         assert_eq!(bundle.notes[0].place, "hong.yaml");
         assert_eq!(bundle.collections[0].children.len(), 3);
+    }
+
+    #[test]
+    fn a_folder_opened_on_its_own_keeps_all_it_shares_with_the_requests_inside() {
+        let file = "kind: folder\nid: f1\nname: Đơn\ndescription: ghi chú\ntags: [a]\n\
+            headers:\n- name: X-A\n  value: '1'\nauth:\n  type: bearer\n  token: '{{t}}'\n\
+            scripts:\n  beforeRequest: a()\nchecks:\n- check: status\n  is: equals\n  value: '200'\n\
+            settings:\n  timeoutMs: 5\nx-cua-toi: 1\n";
+        let bundle = read_beside("folder.yaml", file.as_bytes(), &crate::Alone).unwrap();
+        let read = serde_json::to_value(bundle.collections[0].doc.as_ref()).unwrap();
+        let folder = File::parse(file.as_bytes()).unwrap().doc;
+        let folder = serde_json::to_value(folder).unwrap();
+        for (key, value) in folder.as_object().unwrap() {
+            if key != "kind" {
+                assert_eq!(read[key], *value, "{key}");
+            }
+        }
     }
 
     #[test]

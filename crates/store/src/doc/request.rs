@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use ts_rs::TS;
 
-use super::{AuthDoc, ExampleDoc, Field, LinkDoc, Scripts, SendSettings};
+use super::{AuthDoc, CheckDoc, ExampleDoc, Field, LinkDoc, Scripts, SendSettings};
 use crate::{
     compact,
     tree::{id_from, new_id},
@@ -46,6 +46,8 @@ pub struct RequestDoc {
     pub saved_bodies: Vec<SavedBody>,
     #[serde(skip_serializing_if = "compact::is_default")]
     pub scripts: Scripts,
+    #[serde(skip_serializing_if = "compact::no_items")]
+    pub checks: Vec<CheckDoc>,
     #[serde(skip_serializing_if = "compact::is_default")]
     pub settings: SendSettings,
     #[serde(skip_serializing_if = "compact::no_items")]
@@ -72,6 +74,7 @@ impl Default for RequestDoc {
             body: BodyDoc::default(),
             saved_bodies: vec![],
             scripts: Scripts::default(),
+            checks: vec![],
             settings: SendSettings::default(),
             examples: vec![],
             extra: Map::new(),

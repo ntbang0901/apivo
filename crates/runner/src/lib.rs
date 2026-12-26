@@ -9,6 +9,7 @@ mod datasets;
 mod draft;
 mod event;
 mod files;
+mod fill;
 mod host;
 mod item;
 mod lanes;
@@ -43,15 +44,17 @@ pub use event::{
     ScriptFailure, SendFailure, Source, TestReport, hops,
 };
 pub use files::{FileAccess, FileError, decode_base64};
+pub use fill::{FilledDoc, Items};
 pub use item::{Replay, Retested};
 pub use options::{AwsSource, Limits, Parallel, Pick, Retry, RunOptions, RunnerConfig};
 pub use ordered::Ordered;
 pub use plan::{ItemInfo, PlanError, Selection, items, places};
-pub use questions::questions;
+pub use questions::{Ahead, Outside, ahead, questions};
 pub use redact::{MASK, Redactor};
 pub use responses::{Answer, plain_name, split_key};
 pub use rows::{Beyond, DataRows, Rows};
 pub use run::{RunEnd, RunOutcome, Runner, RunnerError};
+pub use s1post_http::Detour;
 pub use s1post_script::{DatasetAsked, DatasetQuery};
 pub use saved::{Errand, SavedRequests};
 pub use tokens::{

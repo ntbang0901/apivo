@@ -1,6 +1,6 @@
 import clsx from 'clsx';
 import { ChevronDown, Minimize2, Plus } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   type TabNode,
   type TabRenderProps,
@@ -8,28 +8,24 @@ import {
   type WorkspaceProps,
 } from 'react-resizable-panels';
 import { t } from '@/i18n';
+import { togglePaneSize } from '@/state/panes';
 import { useSettings } from '@/state/settings';
-import {
-  attachTabs,
-  followModel,
-  savedLayout,
-  type TabData,
-  togglePaneSize,
-  useTabs,
-} from '@/state/tabs';
+import { attachTabs, followModel, savedLayout, type TabData, useTabs } from '@/state/tabs';
 import { Button, IconButton } from '@/ui/Button';
 import { Divider } from '@/ui/Divider';
 import { EmptyState } from '@/ui/Notice';
 import { closeTabs } from './closing';
 import styles from './EditorArea.module.css';
+import { keepScroll } from './keepScroll';
 import { Safe } from './Safe';
 import { StartPage } from './StartPage';
 import { useShortcut } from './shortcuts';
 import { NewMenu, TabHandle } from './TabHandle';
+import { TabLabel } from './TabLabel';
 import { openTabSearch } from './TabSearch';
 import { describeMove, TabStripCare } from './TabStrip';
 import { TabSwitcher } from './TabSwitcher';
-import { kindOf, labelOf } from './tabNames';
+import { kindOf } from './tabNames';
 
 type Props = WorkspaceProps<TabData>;
 
@@ -111,6 +107,7 @@ export function EditorArea() {
   const [initial] = useState(savedLayout);
   const area = useRef<HTMLDivElement>(null);
   const wraps = useSettings(({ wrapTabs }) => wrapTabs);
+  useEffect(() => (area.current ? keepScroll(area.current) : undefined), []);
   return (
     <>
       <Workspace<TabData>
@@ -130,7 +127,7 @@ export function EditorArea() {
         renderTabsetToolbar={renderTabsetToolbar}
         renderEmptyTabset={() => <StartPage />}
         renderSeparator={() => <Divider />}
-        renderDragPreview={({ data }) => <Label tab={data} />}
+        renderDragPreview={({ data }) => <TabLabel tab={data} />}
         onBeforeModelChange={onBeforeModelChange}
         onModelChanged={onModelChanged}
       />
@@ -148,9 +145,4 @@ function TabContent({ tab }: { tab: TabData }) {
       <Content tab={tab} />
     </Safe>
   );
-}
-
-function Label({ tab }: { tab: TabData }) {
-  const Content = labelOf(tab);
-  return Content && <Content tab={tab} />;
 }

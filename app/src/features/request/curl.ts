@@ -6,6 +6,7 @@ import { docOf, newRequest } from '@/state/docs';
 import { inheritedAuth } from '@/state/inherited';
 import { activeItem, discardTab, openItem, openTab } from '@/state/tabs';
 import { nodeOf } from '@/state/tree';
+import { namedOr } from '@/ui/ItemName';
 import { toast, toastError } from '@/ui/toast';
 import { importText } from '../import/open';
 import { NO_AUTH } from '../parts/authKinds';
@@ -92,7 +93,9 @@ async function guard(requests: RequestDoc[], notes: CurlNote[], parent: string |
   if (!auth || auth.value.type === NO_AUTH || requests.every((request) => request.auth)) {
     return { guarded: requests, lines };
   }
-  lines.push(t('Không dùng xác thực của {name} vì lệnh không có.', { name: auth.from.name }));
+  lines.push(
+    t('Không dùng xác thực của {name} vì lệnh không có.', { name: namedOr(auth.from.name) }),
+  );
   const none = { type: NO_AUTH };
   return { guarded: requests.map((one) => ({ ...one, auth: one.auth ?? none })), lines };
 }

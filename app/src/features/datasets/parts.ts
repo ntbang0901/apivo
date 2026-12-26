@@ -2,9 +2,8 @@ import type { DatasetDoc } from '@/engine/api';
 import { call } from '@/engine/client';
 import { t } from '@/i18n';
 import { amendItem, docOf, editDoc, openDoc } from '@/state/docs';
-import { nodeOf } from '@/state/tree';
 import { confirm } from '@/ui/dialogs';
-import { attempt, removeItems } from '../parts/items';
+import { attempt, nodeName, removeItems } from '../parts/items';
 import { undoable } from '../parts/undo';
 import { openDataset } from './actions';
 import { adoptRun, type Picked, runKey, writeDraft } from './state';
@@ -135,7 +134,7 @@ export async function removeDataset(id: string): Promise<void> {
   const usage = await call('dataset.usage', { id }).catch(() => null);
   if (usage?.runs.length) {
     const sure = await confirm({
-      title: t('Xóa dataset “{name}”?', { name: nodeOf(id)?.name ?? '' }),
+      title: t('Xóa dataset “{name}”?', { name: nodeName(id) }),
       message: t('Những cách chạy này đang lấy dữ liệu từ nó: {runs}.', {
         runs: usage.runs.join(', '),
       }),

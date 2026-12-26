@@ -20,16 +20,22 @@ interface Props {
   onChange: (settings: SendSettings) => void;
   /** Các cấp phía trên. Thiếu nghĩa là đang sửa cài đặt chung của app. */
   levels?: ParentLevel[];
+  /** Chỉ những ô này, cho loại mục không dùng được hết. */
+  only?: readonly (keyof SendSettings)[];
 }
 
 type Change = (change: Partial<SendSettings>) => void;
 
 /** Cách gửi: của request, folder, collection, hoặc mặc định của cả app. */
-export function SettingsEditor({ settings, onChange, levels }: Props) {
+export function SettingsEditor({ settings, onChange, levels, only }: Props) {
   const change: Change = (some) => onChange({ ...settings, ...some });
+  const groups = SETTING_GROUPS.map(({ title, rows }) => ({
+    title,
+    rows: only ? rows.filter((row) => only.includes(fieldOf(row))) : rows,
+  })).filter(({ rows }) => rows.length);
   return (
     <div className={clsx(styles.editor, !levels && styles.app)}>
-      {SETTING_GROUPS.map(({ title, rows }) => (
+      {groups.map(({ title, rows }) => (
         <SettingSearch key={title()} place={title()}>
           <section className={styles.group}>
             <h3 className={styles.title}>{title()}</h3>

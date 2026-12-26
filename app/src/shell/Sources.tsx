@@ -1,6 +1,7 @@
 import {
   FlaskConical,
   Folder,
+  FolderInput,
   GitBranch,
   GraduationCap,
   type LucideIcon,
@@ -11,7 +12,7 @@ import { t } from '@/i18n';
 import { moveInRadios } from '@/ui/radios';
 import styles from './CreateWorkspace.module.css';
 
-export type Source = 'empty' | Template | 'git';
+export type Source = 'empty' | 'import' | Template | 'git';
 
 const SOURCES: { value: Source; icon: LucideIcon; name: () => string; about: () => string }[] = [
   {
@@ -19,6 +20,12 @@ const SOURCES: { value: Source; icon: LucideIcon; name: () => string; about: () 
     icon: Folder,
     name: () => t('Trống'),
     about: () => t('Bắt đầu từ đầu, chưa có gì bên trong.'),
+  },
+  {
+    value: 'import',
+    icon: FolderInput,
+    name: () => t('Từ app khác'),
+    about: () => t('Tạo xong thì mở luôn chỗ đưa dữ liệu của app cũ vào workspace này.'),
   },
   {
     value: 'project',

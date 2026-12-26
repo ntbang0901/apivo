@@ -1,5 +1,7 @@
 //! Giữ chú thích người dùng tự viết trong file YAML khi app ghi lại file đó.
 
+use std::collections::HashSet;
+
 use super::disk;
 
 /// Một nấc trên đường tới một dòng: khóa của object, hoặc một mục của danh sách.
@@ -31,12 +33,17 @@ struct Scan<'a> {
 }
 
 /// `new` kèm mọi chú thích của `old`. Chú thích đi theo dòng đứng ngay sau nó; dòng đó không còn thì
-/// theo phần tử chứa nó, không còn nữa thì xuống cuối file.
-pub(super) fn carry(old: &str, new: &str) -> String {
+/// theo phần tử chứa nó, không còn nữa thì xuống cuối file. Chú thích `new` đã có thì không chép nữa,
+/// nên gọi lần lượt với bản của hai bên được.
+pub(crate) fn carry(old: &str, new: &str) -> String {
     if !old.contains('#') {
         return new.to_owned();
     }
-    let (from, to) = (scan(old), scan(new));
+    let (mut from, to) = (scan(old), scan(new));
+    let known: HashSet<&str> = to.lines.iter().filter_map(|line| line.comment).collect();
+    for line in &mut from.lines {
+        line.comment = line.comment.filter(|note| !known.contains(note));
+    }
     let mut before: Vec<Vec<&str>> = to.lines.iter().map(|_| vec![]).collect();
     let mut beside: Vec<Option<&str>> = vec![None; to.lines.len()];
     let (mut head, mut tail, mut waiting) = (vec![], vec![], vec![]);
@@ -80,7 +87,11 @@ pub(super) fn carry(old: &str, new: &str) -> String {
             continue;
         };
         match place(&line.path) {
-            Some(at) if to.lines[at].path.len() == line.path.len() && beside[at].is_none() => {
+            Some(at)
+                if to.lines[at].path.len() == line.path.len()
+                    && to.lines[at].comment.is_none()
+                    && beside[at].is_none() =>
+            {
                 beside[at] = Some(comment);
             }
             _ => match above(&line.path) {

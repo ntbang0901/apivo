@@ -6,6 +6,7 @@ import { Waiting } from '@/features/parts/Waiting';
 import { t } from '@/i18n';
 import { useTree } from '@/state/tree';
 import { Button, IconButton } from '@/ui/Button';
+import { namedOr } from '@/ui/ItemName';
 import type { MenuEntry } from '@/ui/Menu';
 import { EmptyState } from '@/ui/Notice';
 import { Checkbox } from '@/ui/Toggle';
@@ -123,7 +124,9 @@ export function RunList({ within }: Props) {
           cursor={cursor}
           aim={HISTORY}
           describe={(entry) => ({
-            label: [entry.name, stateWords(entry).label, momentOf(entry.at, today)].join(', '),
+            label: [namedOr(entry.name), stateWords(entry).label, momentOf(entry.at, today)].join(
+              ', ',
+            ),
             selected: picked.has(entry.id),
             className: picked.has(entry.id) ? styles.picked : undefined,
           })}
@@ -142,7 +145,7 @@ export function RunList({ within }: Props) {
           {(entry) => (
             <>
               <Checkbox
-                label={t('Chọn lần chạy {name}', { name: entry.name })}
+                label={t('Chọn lần chạy {name}', { name: namedOr(entry.name) })}
                 hideLabel
                 skipTab
                 checked={picked.has(entry.id)}

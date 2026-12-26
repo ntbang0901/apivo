@@ -1,27 +1,39 @@
 import { create } from 'zustand';
-import type { TreeNode, TreeView } from '@/engine/api';
+import type { Kind, TreeNode, TreeView } from '@/engine/api';
 import { call } from '@/engine/client';
 import { t } from '@/i18n';
+import { namedOr } from '@/ui/ItemName';
 import { onEngine } from './events';
 
 /** ID của file giữ biến toàn cục. File này luôn có và không đổi tên được. */
 export const GLOBALS = 'globals';
+
+/** Mục lá của collection: đứng trong cây như một request, không chứa gì. */
+const ITEMS: Kind[] = ['request', 'websocket'];
+
+export const isItem = (kind: Kind | undefined): boolean =>
+  kind !== undefined && ITEMS.includes(kind);
+
+export const isGroup = (kind: Kind | undefined): boolean =>
+  kind === 'collection' || kind === 'folder';
 
 /** Cây của workspace, trải phẳng theo ID để sửa một nhánh không phải vẽ lại cả cây. */
 export const useTree = create<{
   collections: string[];
   environments: string[];
   datasets: string[];
+  mocks: string[];
   nodes: Record<string, TreeNode>;
-}>(() => ({ collections: [], environments: [], datasets: [], nodes: {} }));
+}>(() => ({ collections: [], environments: [], datasets: [], mocks: [], nodes: {} }));
 
 /** Số lần cây được thay cả, để biết một câu trả lời đang chờ đã cũ. */
 let fills = 0;
 
-export function fillTree({ collections, environments, datasets = [], nodes }: TreeView): void {
+export function fillTree(tree: TreeView): void {
+  const { collections, environments, datasets = [], mocks, nodes } = tree;
   fills += 1;
   const found = nodes as Record<string, TreeNode>;
-  useTree.setState({ collections, environments, datasets, nodes: found });
+  useTree.setState({ collections, environments, datasets, mocks, nodes: found });
 }
 
 let reading: Promise<void> | null = null;
@@ -68,7 +80,7 @@ export function nodeOf(id: string | null | undefined): TreeNode | undefined {
 }
 
 export const nameOf = ({ id, name }: Pick<TreeNode, 'id' | 'name'>): string =>
-  id === GLOBALS ? t('Biến toàn cục') : name;
+  id === GLOBALS ? t('Biến toàn cục') : namedOr(name);
 
 /** Từ collection xuống tới chính phần tử đó. */
 export function pathTo(id: string, nodes = useTree.getState().nodes): TreeNode[] {

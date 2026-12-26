@@ -1,11 +1,20 @@
+import type { EditorView } from '@codemirror/view';
 import { WandSparkles } from 'lucide-react';
+import type { RefObject } from 'react';
 import { t } from '@/i18n';
 import { useShortcut } from '@/shell/shortcuts';
 import { Button } from '@/ui/Button';
 import { format } from '.';
 
+interface Props {
+  id: string;
+  className?: string | undefined;
+  /** Phần tử có nhiều khung soạn thì nút nằm cạnh khung nào làm đẹp khung đó. */
+  view?: RefObject<EditorView | null>;
+}
+
 /** Làm đẹp khung soạn của phần tử này. */
-export function FormatButton({ id, className }: { id: string; className?: string | undefined }) {
+export function FormatButton({ id, className, view }: Props) {
   return (
     <Button
       size="sm"
@@ -15,7 +24,7 @@ export function FormatButton({ id, className }: { id: string; className?: string
       className={className}
       // Bấm nút không được làm khung soạn mất con trỏ và vùng đang chọn.
       onMouseDown={(event) => event.preventDefault()}
-      onClick={() => void format(id)}
+      onClick={() => void format(id, view)}
     >
       {t('Làm đẹp')}
     </Button>

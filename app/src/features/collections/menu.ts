@@ -26,7 +26,7 @@ import { t } from '@/i18n';
 import { exampleMenu, itemMenu, runCommand } from '@/shell/registry';
 import { saveAs } from '@/shell/saving';
 import { openExample, openItem } from '@/state/tabs';
-import { nodeOf } from '@/state/tree';
+import { isItem, nodeOf } from '@/state/tree';
 import type { MenuEntry } from '@/ui/Menu';
 import { addFolder, addRequest, duplicate, sortChildren } from './actions';
 import type { Chosen } from './chosen';
@@ -76,9 +76,9 @@ function itemsMenu(chosen: Chosen): MenuEntry[] {
   if (!first) return [];
   const { id } = first;
   const isOne = nodes.length === 1;
-  const isGroup = first.kind !== 'request';
+  const holds = !isItem(first.kind);
   return [
-    ...(isOne && isGroup
+    ...(isOne && holds
       ? [
           { label: t('Thêm request'), icon: FilePlus2, onSelect: () => void addRequest(id) },
           { label: t('Thêm folder'), icon: FolderPlus, onSelect: () => void addFolder(id) },

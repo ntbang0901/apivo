@@ -6,7 +6,7 @@ import { type Prepared, prepare } from '@/search/match';
 import { useSession } from '@/state/session';
 import { openSettings } from '@/state/settingsPage';
 import { openItem } from '@/state/tabs';
-import { GLOBALS, nameOf, pathTo, useTree } from '@/state/tree';
+import { GLOBALS, isItem, nameOf, pathTo, useTree } from '@/state/tree';
 import { activeEnvironment, chooseEnvironment } from '@/state/variables';
 import { inUse, useKnown } from '@/state/workspaces';
 import { ItemIcon } from '../ItemIcon';
@@ -29,6 +29,8 @@ export interface Entry {
   run?: () => unknown;
   /** ID trong cây, khi mở được sang khung bên cạnh. */
   item?: string;
+  /** Mở rồi gửi luôn được bằng phím. */
+  sends?: boolean;
   shortcut?: string | undefined;
   /** Đang được dùng, ví dụ môi trường hiện tại. */
   active?: boolean;
@@ -44,6 +46,7 @@ export const GROUPS = {
   container: () => t('Collection và folder'),
   environment: () => t('Môi trường§một cái'),
   dataset: () => t('Dữ liệu'),
+  mock: () => 'Mock',
   workspace: () => 'Workspace',
   command: () => t('Lệnh'),
   setting: () => t('Cài đặt'),
@@ -59,10 +62,11 @@ export function allEntries(): Entry[] {
   const { workspace } = useSession.getState();
   const others = inUse(useKnown.getState().list).filter(({ id }) => id !== workspace?.id);
   return [
-    ...inTree.filter(({ kind }) => kind === 'request'),
-    ...inTree.filter(({ kind }) => kind !== 'request'),
+    ...inTree.filter(({ kind }) => isItem(kind)),
+    ...inTree.filter(({ kind }) => !isItem(kind)),
     ...everyEnvironment(),
     ...datasets.flatMap((id) => nodes[id] ?? []),
+    ...everyMock(),
   ]
     .map((node) => itemEntry(node, nodes))
     .concat(others.map(workspaceEntry), commandEntries());
@@ -71,6 +75,11 @@ export function allEntries(): Entry[] {
 function everyEnvironment(): TreeNode[] {
   const { nodes, environments } = useTree.getState();
   return [...new Set([...environments, GLOBALS])].flatMap((id) => nodes[id] ?? []);
+}
+
+function everyMock(): TreeNode[] {
+  const { nodes, mocks } = useTree.getState();
+  return mocks.flatMap((id) => nodes[id] ?? []);
 }
 
 function under(id: string, nodes: Record<string, TreeNode>): TreeNode[] {
@@ -87,10 +96,12 @@ function under(id: string, nodes: Record<string, TreeNode>): TreeNode[] {
 
 const KINDS = {
   request: 'request',
+  websocket: 'request',
   collection: 'container',
   folder: 'container',
   environment: 'environment',
   dataset: 'dataset',
+  mock: 'mock',
 } as const;
 
 function itemEntry(node: TreeNode, nodes: Record<string, TreeNode>): Entry {
@@ -98,12 +109,13 @@ function itemEntry(node: TreeNode, nodes: Record<string, TreeNode>): Entry {
   return entry({
     key: node.id,
     kind: KINDS[node.kind],
-    title: nameOf(node) || t('Chưa đặt tên'),
-    detail: [...parents.map(({ name }) => name), node.url].filter(Boolean).join(' › '),
+    title: nameOf(node),
+    detail: [...parents.map(nameOf), node.url].filter(Boolean).join(' › '),
     picture: () => <ItemIcon node={node} column />,
     action: t('Mở'),
     run: () => openItem(node.id),
     item: node.id,
+    sends: node.kind === 'request',
     tags: node.tags,
     ...(node.url === null ? {} : { path: pathOf(node.url) }),
   });

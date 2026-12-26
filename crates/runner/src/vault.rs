@@ -6,16 +6,18 @@ mod hosts;
 mod shelf;
 
 use std::{
+    borrow::Cow,
     collections::BTreeMap,
     fmt,
     sync::{Arc, Mutex, MutexGuard, PoisonError},
 };
 
 use async_trait::async_trait;
+use s1post_model::RequestDef;
 use s1post_script::{Phase, VaultCall};
 use serde_json::Value;
 
-pub(crate) use guard::{Carried, HostGuard, Tracer};
+pub(crate) use guard::{Carried, HostGuard, Tracer, machine};
 pub use hosts::{HostRule, allows};
 
 use crate::{plan::ItemInfo, redact::Redactor};
@@ -136,6 +138,20 @@ impl Released {
     /// chính bí mật.
     pub fn hide(&self, computed: &str) {
         self.lock().all.hide_encoded(computed);
+    }
+
+    /// Những mục mà giá trị của nó nằm đâu đó trong header của `def`.
+    pub fn found_in(&self, def: &RequestDef) -> Vec<VaultSecret> {
+        let known = self.lock();
+        let holds = |finder: &Redactor| {
+            let mut texts = def
+                .headers
+                .iter()
+                .filter_map(|header| header.value.as_deref());
+            texts.any(|text| matches!(finder.known(text), Cow::Owned(_)))
+        };
+        let found = known.secrets.iter().filter(|(_, finder)| holds(finder));
+        found.map(|(secret, _)| secret.clone()).collect()
     }
 
     /// JSON của request để script và báo cáo đọc. Script chưa được phép thì không thấy giá trị.

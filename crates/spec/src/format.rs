@@ -38,7 +38,7 @@ const DEPRECATED: OptionSpec = toggle("deprecated", true);
 const EXAMPLES: OptionSpec = toggle("examples", true);
 
 /// Giá trị đầu là mặc định.
-const fn choice(id: &'static str, values: &'static [&'static str]) -> OptionSpec {
+pub(crate) const fn choice(id: &'static str, values: &'static [&'static str]) -> OptionSpec {
     OptionSpec {
         id,
         kind: OptionKind::Choice {
@@ -48,7 +48,7 @@ const fn choice(id: &'static str, values: &'static [&'static str]) -> OptionSpec
     }
 }
 
-const fn toggle(id: &'static str, default: bool) -> OptionSpec {
+pub(crate) const fn toggle(id: &'static str, default: bool) -> OptionSpec {
     OptionSpec {
         id,
         kind: OptionKind::Toggle { default },

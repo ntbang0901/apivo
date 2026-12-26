@@ -62,6 +62,7 @@ pub(super) fn settle(
     let space = Space::open(&ctx.app, id.clone(), files)?;
     if let Some(old) = &old {
         space.take_over(old);
+        old.sockets.close_all();
     }
     ctx.app.add_space(space.clone());
     if old.is_some() {

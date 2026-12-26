@@ -7,17 +7,23 @@ publish.workspace = true
 
 [dependencies]
 s1post-core.workspace = true
+s1post-inspect.workspace = true
 s1post-model.workspace = true
 deunicode = "1.6"
 serde.workspace = true
 serde-saphyr.workspace = true
 serde_json.workspace = true
+similar.workspace = true
 thiserror.workspace = true
 ts-rs.workspace = true
 uuid = { version = "1", features = ["v4", "v5"] }
 
 [dev-dependencies]
+s1post-runner.workspace = true
+s1post-script.workspace = true
+s1post-testkit.workspace = true
 tempfile = "3"
+tokio.workspace = true
 
 [lints]
 workspace = true

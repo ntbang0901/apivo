@@ -24,6 +24,13 @@ pub(super) fn usable_paste(auth: &Auth) -> Option<String> {
     is_usable.then_some(token)
 }
 
+/// Chỉ có token sau khi một người đăng nhập trên trình duyệt.
+pub(crate) fn needs_person(auth: &Auth) -> bool {
+    auth.kind == OAUTH2
+        && usable_paste(auth).is_none()
+        && grant_of(auth).is_some_and(Grant::needs_person)
+}
+
 /// Chỉ giữ những ô cần cho việc gửi request, kể cả việc xin token trước khi gửi.
 pub(crate) fn keep_used(auth: &mut Auth) {
     if auth.kind == OAUTH2 {

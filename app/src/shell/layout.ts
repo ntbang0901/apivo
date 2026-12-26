@@ -1,8 +1,9 @@
 import { create } from 'zustand';
 import { t } from '@/i18n';
 import { recall, recallAll, remember, restoreAll, useMemory } from '@/state/memory';
+import { joinPanes, restoreModel } from '@/state/panes';
 import { changeSettings, useSettings } from '@/state/settings';
-import { joinPanes, restoreModel, useTabs } from '@/state/tabs';
+import { useTabs } from '@/state/tabs';
 import { toast } from '@/ui/toast';
 
 const SWAPPED = 'sides swapped';

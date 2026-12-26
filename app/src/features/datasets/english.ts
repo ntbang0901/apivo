@@ -1,7 +1,6 @@
 import type { Dictionary } from '@/i18n';
 
 export const english: Dictionary = {
-  'Đã bị xóa': 'Deleted',
   'Tất cả dòng': 'All rows',
   'View làm dữ liệu': 'View used as data',
   'Chọn view hoặc nguồn…': 'Choose a view or source…',
@@ -66,14 +65,13 @@ export const english: Dictionary = {
   'Chưa sinh được dữ liệu': "Couldn't generate the data",
   'Sinh dữ liệu thử': 'Generate test data',
   'Sinh {count} dòng': 'Generate {count} {count:row|rows}',
-  'Bộ mẫu': 'Presets',
+  'Bộ mẫu§dữ liệu': 'Presets',
   'Dạng file': 'File format',
   'File nằm trong datasets/files và thành một nguồn.':
     'The file goes into datasets/files and becomes a source.',
   'Câu INSERT để nạp vào CSDL khác, ghi ra file bạn chọn.':
     'INSERT statements for another database, written to a file you choose.',
   'Lưu câu INSERT': 'Save INSERT statements',
-  'Lưu ra file…': 'Save to a file…',
   'Số dòng': 'Rows',
   'Từ 1 tới 1.000.000 dòng': 'Between 1 and 1,000,000 rows',
   'Số khởi đầu': 'Seed',
@@ -129,7 +127,6 @@ export const english: Dictionary = {
     'Removed source “{name}”. The data file is still there.',
   'Đã bỏ view “{name}”': 'Removed view “{name}”',
   'Xuất kết quả': 'Export result',
-  'Chưa xuất được': "Couldn't export",
   'Đã xuất {count} dòng': 'Exported {count} {count:row|rows}',
   'Chưa nhận được file': "Couldn't take the file",
   'Thả file dữ liệu vào đây': 'Drop data files here',

@@ -15,10 +15,11 @@ import { toast } from '@/ui/toast';
 import { blankRequest, type DocOf } from './blank';
 import { equal } from './equal';
 import { onEngine } from './events';
+import { inTurn, mustBeHere } from './inTurn';
 import { isWaiting, writeLater } from './later';
 import { WINDOW } from './own';
 import { claimChanges, claimTyped, onlyOriginChanged, renewExamples } from './requestParts';
-import { nodeOf } from './tree';
+import { isItem, nameOf, nodeOf } from './tree';
 
 /** Một phần tử đang mở để sửa. */
 export interface OpenDoc {
@@ -35,6 +36,8 @@ export interface OpenDoc {
   at?: number;
   /** Mở ra từ lịch sử mà chưa ai sửa gì, nên bỏ đi cũng không mất gì. */
   copied?: boolean;
+  /** Bản trống lúc mới tạo. Request thì so với request trống, không cần giữ. */
+  blank?: Doc;
   /** Các phần mà người dùng đã chọn viết riêng, chỉ có ở request theo một bản gốc. */
   kept?: LinkPart[];
 }
@@ -138,19 +141,44 @@ function unlinked<D extends Partial<RequestDoc>>({ link: _, ...doc }: D): Omit<D
   return doc;
 }
 
-/** Request mới, nằm trong Nháp cho tới khi người dùng lưu. */
+export interface DraftOptions {
+  /** Xem `OpenDoc.copied`. */
+  copied?: boolean;
+  /** `doc` còn trống, nên chưa gõ gì thêm thì đóng tab là bỏ. */
+  blank?: boolean;
+}
+
+/** Một mục chưa có chỗ trong cây, nằm trong Nháp cho tới khi người dùng lưu. */
+export function addDraft(
+  doc: Doc,
+  parent: string | null = null,
+  { copied = false, blank = false }: DraftOptions = {},
+): string {
+  const id = crypto.randomUUID();
+  const draft: OpenDoc = {
+    id,
+    doc,
+    saved: null,
+    parent,
+    dirty: false,
+    outside: null,
+    at: Date.now(),
+    ...(copied && { copied }),
+    ...(blank && { blank: doc }),
+  };
+  typedHere.add(id);
+  put(draft);
+  keep(id);
+  return id;
+}
+
 export function newRequest(
   request: Partial<RequestDoc> = {},
   parent: string | null = null,
-  { copied = false } = {},
+  options?: DraftOptions,
 ): string {
-  const id = crypto.randomUUID();
   const doc: Doc = { kind: 'request', ...blankRequest(unlinked(renewExamples(request))) };
-  const draft = { id, doc, saved: null, parent, dirty: false, outside: null, at: Date.now() };
-  typedHere.add(id);
-  put(copied ? { ...draft, copied } : draft);
-  keep(id);
-  return id;
+  return addDraft(doc, parent, options);
 }
 
 export function editDoc<K extends Kind>(
@@ -184,11 +212,18 @@ export function moveDraft(id: string, parent: string | null): void {
  */
 export type SaveResult = 'saved' | 'conflict' | 'unplaced' | 'left';
 
-export async function saveDoc(id: string): Promise<SaveResult> {
+export function saveDoc(id: string): Promise<SaveResult> {
+  const isHere = whileHere();
+  return inTurn(id, () => saveNow(id, isHere)).catch((error) => {
+    if (!isHere()) return 'left';
+    throw error;
+  });
+}
+
+async function saveNow(id: string, isHere: () => boolean): Promise<SaveResult> {
   const open = docOf(id);
   if (!open) return 'saved';
   if (!open.saved) return 'unplaced';
-  const isHere = whileHere();
   saving.add(id);
   try {
     const { doc, saved } = open;
@@ -197,7 +232,7 @@ export async function saveDoc(id: string): Promise<SaveResult> {
     return 'saved';
   } catch (error) {
     if (!(error instanceof EngineError) || error.code !== 'conflict') throw error;
-    if (isHere() && (await joinDoc(id))) return await saveDoc(id);
+    if (isHere() && (await joinDoc(id))) return await saveNow(id, isHere);
     return isHere() ? 'conflict' : 'left';
   } finally {
     saving.delete(id);
@@ -234,9 +269,12 @@ async function joinDoc(id: string): Promise<boolean> {
     }
     const isJoined = !equal(doc, theirs) && !equal(doc, now.doc);
     if (isJoined && !onlyOriginChanged(open.saved.doc, theirs)) {
-      toast(t('Đã ghép bản mới trong file vào “{name}”', { name: doc.name }), {
-        description: t('File vừa bị sửa ở ngoài app, nhưng ở chỗ khác với chỗ bạn đang sửa.'),
-      });
+      toast(
+        t('Đã ghép bản mới trong file vào “{name}”', { name: nameOf({ id, name: doc.name }) }),
+        {
+          description: t('File vừa bị sửa ở ngoài app, nhưng ở chỗ khác với chỗ bạn đang sửa.'),
+        },
+      );
     }
     settleDoc(id, doc, { doc: theirs, revision });
     return true;
@@ -251,13 +289,13 @@ export function settleDoc(id: string, doc: Doc, saved: { doc: Doc; revision: str
   keep(id);
 }
 
-/** Request chưa lưu vừa có chỗ trong cây; tab của nó đổi sang ID mới. */
+/** Mục chưa lưu vừa có chỗ trong cây; tab của nó đổi sang ID mới. */
 export async function placeDoc(id: string, place: Spot, name: string): Promise<string> {
   const open = docOf(id);
-  if (open?.doc.kind !== 'request') throw new Error(t('Request này không còn mở'));
+  if (!open || !isItem(open.doc.kind)) throw new Error(t('Mục này không còn mở'));
   // Bản đã lưu thì vẫn còn đó, đây là thêm một bản nữa.
-  const own = open.saved ? renewExamples(open.doc) : open.doc;
-  const doc: Doc = { ...unlinked(own), name };
+  const own = open.saved && open.doc.kind === 'request' ? renewExamples(open.doc) : open.doc;
+  const doc: Doc = own.kind === 'request' ? { ...unlinked(own), name } : { ...own, name };
   const created = await call('item.create', { doc, place });
   // Các lần gửi trước lúc lưu vẫn là của request này. Hỏng thì chỉ mất đường tìm lại từ request,
   // còn trong lịch sử chung thì vẫn đủ.
@@ -280,8 +318,10 @@ export function forgetDoc(id: string): void {
 }
 
 /** Đổi tên ngoài cây cũng phải đổi trong tab đang mở, mà không mất chữ chưa lưu. */
-export async function renameItem(id: string, name: string): Promise<void> {
-  const isHere = whileHere();
+export const renameItem = (id: string, name: string): Promise<void> =>
+  inTurn(id, (isHere) => renameFile(id, name, isHere));
+
+async function renameFile(id: string, name: string, isHere: () => boolean): Promise<void> {
   saving.add(id);
   try {
     const { revision } = await call('item.rename', { id, name });
@@ -299,9 +339,11 @@ export async function renameItem(id: string, name: string): Promise<void> {
  * Lưu một giá trị để dùng được ngay bằng `{{tên}}`. Biến bí mật phải có tên trong file, nên nơi chứa
  * nó mà đang được sửa dở thì dòng đó cũng vào bản đang sửa, không thành xung đột.
  */
-export async function keepValue(value: SetValue): Promise<void> {
+export const keepValue = (value: SetValue): Promise<void> =>
+  inTurn(value.scope, (isHere) => keepInFile(value, isHere));
+
+async function keepInFile(value: SetValue, isHere: () => boolean): Promise<void> {
   const { scope, name } = value;
-  const isHere = whileHere();
   saving.add(scope);
   try {
     await call('variables.keep', value);
@@ -332,8 +374,6 @@ function withVariable(doc: Doc, from: Doc, name: string): Doc {
   return { ...doc, variables };
 }
 
-const amending = new Map<string, Promise<void>>();
-
 /**
  * Sửa một phần tử ngay trong file mà không cần mở nó, ví dụ xếp lại các ví dụ của request từ trong cây. Nếu nó
  * đang mở thì tab đổi theo, còn chữ chưa lưu ở phần khác vẫn chưa lưu.
@@ -343,16 +383,7 @@ export function amendItem<K extends Kind>(
   change: (doc: DocOf<K>) => DocOf<K>,
 ): Promise<void> {
   const amend = (doc: Doc) => claimChanges(doc, change(doc as DocOf<K>) as Doc);
-  const isHere = whileHere();
-  // Bấm liền hai việc thì việc sau đợi việc trước ghi xong, nếu không nó tưởng file bị sửa từ ngoài.
-  const before = amending.get(id) ?? Promise.resolve();
-  const work = before.catch(() => {}).then(() => amendFile(id, amend, isHere));
-  amending.set(id, work);
-  const done = () => {
-    if (amending.get(id) === work) amending.delete(id);
-  };
-  work.then(done, done);
-  return work;
+  return inTurn(id, (isHere) => amendFile(id, amend, isHere));
 }
 
 async function amendFile(
@@ -360,11 +391,10 @@ async function amendFile(
   amend: (doc: Doc) => Doc,
   isHere: () => boolean,
 ): Promise<void> {
-  if (!isHere()) return;
   saving.add(id);
   try {
     const old = await call('item.read', { id });
-    if (!isHere()) return;
+    mustBeHere(isHere);
     const doc = amend(old.doc);
     const { revision } = await call('item.save', { id, doc, revision: old.revision });
     const open = docOf(id);
@@ -473,12 +503,13 @@ onEngine('itemsChanged', ({ added, changed, removed }) => {
 export const checkDrafts = (): Promise<void> => follow(Object.keys(useDocs.getState().docs));
 onEngine('resync', () => void checkDrafts());
 
-/** File đã mất nhưng người dùng muốn giữ chữ đang sửa: tab thành request chưa lưu. */
+/** File đã mất nhưng người dùng muốn giữ chữ đang sửa: tab thành mục chưa lưu. */
 export function detachDoc(id: string): void {
   const open = docOf(id);
-  if (open?.doc.kind !== 'request') return;
+  if (!open || !isItem(open.doc.kind)) return;
   const parent = nodeOf(open.parent) ? open.parent : null;
-  rewrite({ ...open, doc: unlinked(open.doc), saved: null, parent, outside: null, at: Date.now() });
+  const doc: Doc = open.doc.kind === 'request' ? unlinked(open.doc) : open.doc;
+  rewrite({ ...open, doc, saved: null, parent, outside: null, at: Date.now() });
 }
 
 export function useDoc<K extends Kind>(id: string): DocOf<K> | undefined {

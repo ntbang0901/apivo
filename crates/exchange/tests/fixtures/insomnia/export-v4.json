@@ -1,0 +1,215 @@
+{
+  "_type": "export",
+  "__export_format": 4,
+  "__export_date": "2026-01-01T00:00:00.000Z",
+  "__export_source": "insomnia.desktop.app:v8",
+  "resources": [
+    {
+      "_id": "wrk_1",
+      "_type": "workspace",
+      "parentId": null,
+      "name": "Cửa hàng 🛒",
+      "description": "API đơn hàng",
+      "scope": "collection"
+    },
+    {
+      "_id": "env_base",
+      "_type": "environment",
+      "parentId": "wrk_1",
+      "name": "Base Environment",
+      "data": {
+        "base_url": "__BASE__",
+        "api": {
+          "version": "v1"
+        },
+        "shared": "chung"
+      }
+    },
+    {
+      "_id": "env_dev",
+      "_type": "environment",
+      "parentId": "env_base",
+      "name": "Thử",
+      "color": "#ff0000",
+      "data": {
+        "token": "tok-moi-truong-thu-92x",
+        "shared": "thử"
+      },
+      "metaSortKey": 1
+    },
+    {
+      "_id": "jar_1",
+      "_type": "cookie_jar",
+      "parentId": "wrk_1",
+      "cookies": [
+        {
+          "key": "a",
+          "value": "b"
+        }
+      ]
+    },
+    {
+      "_id": "fld_1",
+      "_type": "request_group",
+      "parentId": "wrk_1",
+      "name": "Đơn hàng",
+      "metaSortKey": -200,
+      "environment": {
+        "page": 2
+      },
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.token }}"
+      },
+      "headers": [
+        {
+          "name": "X-Folder",
+          "value": "{{ _.shared }}"
+        }
+      ],
+      "preRequestScript": "insomnia.environment.set('from_folder', 'có');"
+    },
+    {
+      "_id": "req_login",
+      "_type": "request",
+      "parentId": "wrk_1",
+      "name": "Đăng nhập",
+      "method": "POST",
+      "url": "{{ _.base_url }}/login",
+      "metaSortKey": -300,
+      "authentication": {
+        "type": "none"
+      },
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\"user\": \"lan\", \"id\": \"{% uuid 'v4' %}\", \"at\": \"{% now 'unix', '' %}\"}"
+      }
+    },
+    {
+      "_id": "req_list",
+      "_type": "request",
+      "parentId": "fld_1",
+      "name": "Danh sách",
+      "method": "get",
+      "url": "{{ _.base_url }}/{{ _.api.version }}/orders?sort=new",
+      "metaSortKey": -100,
+      "parameters": [
+        {
+          "name": "page",
+          "value": "{{ _['page'] }}"
+        },
+        {
+          "name": "off",
+          "value": "x",
+          "disabled": true
+        }
+      ],
+      "headers": [
+        {
+          "name": "X-Session",
+          "value": "{% response 'body', 'req_login', 'b64::JC5zZXNzaW9u::46b', 'no-history', 60 %}"
+        }
+      ],
+      "authentication": {},
+      "afterResponseScript": "insomnia.test('mã 200', () => {\n  insomnia.expect(insomnia.response.code).to.eql(200);\n});\ninsomnia.test('có đơn', () => insomnia.expect(insomnia.response.json().items).to.be.an('array'));"
+    },
+    {
+      "_id": "req_form",
+      "_type": "request",
+      "parentId": "fld_1",
+      "name": "Tải ảnh",
+      "method": "POST",
+      "url": "{{ _.base_url }}/upload/:id",
+      "pathParameters": [
+        {
+          "name": "id",
+          "value": "7"
+        }
+      ],
+      "metaSortKey": -50,
+      "authentication": {
+        "type": "basic",
+        "username": "lan",
+        "password": "mat-khau-kho-doan-55"
+      },
+      "body": {
+        "mimeType": "multipart/form-data",
+        "params": [
+          {
+            "name": "note",
+            "value": "{% prompt 'Ghi chú', '', 'gấp', '', false, true %}"
+          },
+          {
+            "name": "file",
+            "type": "file",
+            "fileName": "/tmp/a.png"
+          }
+        ]
+      },
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "multipart/form-data"
+        }
+      ],
+      "settingFollowRedirects": "off",
+      "settingSendCookies": false
+    },
+    {
+      "_id": "req_gql",
+      "_type": "request",
+      "parentId": "wrk_1",
+      "name": "GraphQL",
+      "method": "POST",
+      "url": "{{ _.base_url }}/graphql",
+      "metaSortKey": -10,
+      "body": {
+        "mimeType": "application/graphql",
+        "text": "{\"query\":\"query { me }\",\"variables\":{\"a\":1}}"
+      },
+      "authentication": {
+        "type": "oauth2",
+        "grantType": "client_credentials",
+        "accessTokenUrl": "{{ _.base_url }}/token",
+        "clientId": "app",
+        "clientSecret": "bi-mat-cua-app-1234"
+      }
+    },
+    {
+      "_id": "req_odd",
+      "_type": "request",
+      "parentId": "wrk_1",
+      "name": "Lạ",
+      "method": "GET",
+      "url": "{% os 'hostname' %}/{{ vault.api }}/{{ _.a | upper }}/{{ _.a + 1 }}",
+      "metaSortKey": 0,
+      "headers": [
+        {
+          "name": "X-Hash",
+          "value": "{% hash 'sha256', 'hex', 'abc' %}|{% base64 'encode', 'normal', _.shared %}"
+        }
+      ],
+      "authentication": {
+        "type": "netrc"
+      }
+    },
+    {
+      "_id": "greq_1",
+      "_type": "grpc_request",
+      "parentId": "wrk_1",
+      "name": "gRPC",
+      "metaSortKey": 5
+    },
+    {
+      "_id": "req_bad",
+      "_type": "request",
+      "parentId": "wrk_1"
+    }
+  ]
+}

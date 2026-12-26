@@ -155,6 +155,11 @@ test('chọn nhãn thì chỉ chạy request mang nhãn, bốn vòng cùng lúc 
   await prepare(workspace, shop, { data: 'nhieu.csv', threads: 4 });
   const page = await openApp();
   await openSetup(page, 'Kho sách');
+  // Khung bao ngoài đã vẽ vòng tiêu điểm, ô gõ bên trong không vẽ thêm vòng thứ hai.
+  const tag = page.getByRole('textbox', { name: 'Thêm nhãn' }).filter({ visible: true });
+  await tag.focus();
+  await expect(tag).toHaveCSS('outline-style', 'none');
+  await expect(tag.locator('..')).toHaveCSS('outline-style', 'solid');
   await button(page, 'Nhãn').click();
   await page
     .getByRole('menuitemcheckbox', { name: /nhanh/ })
@@ -254,9 +259,11 @@ test('sửa test rồi chạy lại với response cũ, không gửi lại reque
   await page.getByRole('treeitem', { name: 'Xem kho' }).dblclick();
   await page.keyboard.press('Meta+Enter');
   await expect(page.getByText('200 OK')).toBeVisible();
-  await page.getByRole('tab', { name: 'Kiểm tra' }).click();
-  await button(page, 'Mở Scripts').click();
+  const response = page.getByRole('tablist', { name: 'Các mục của response' });
+  await response.getByRole('tab', { name: 'Kết quả test' }).click();
+  await button(page, 'Viết bằng script').click();
   await page.locator('.cm-content').filter({ visible: true }).last().click();
+  await page.keyboard.press('Meta+a');
   await page.keyboard.insertText(
     "pm.test('Có 24 cuốn', () => pm.expect(pm.response.json().total).to.eql(24));",
   );

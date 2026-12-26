@@ -1,5 +1,6 @@
 import type { RowOutcome, RunComparison, RunItemInfo, RunRow } from '@/engine/api';
 import { fold } from '@/search/match';
+import { namedOr } from '@/ui/ItemName';
 
 export type Filter = 'all' | RowOutcome | 'warned' | 'broken' | 'fixed';
 
@@ -86,7 +87,12 @@ export function linesOf(
 ): Line[] {
   // Chạy một collection thì tên nó đã nằm ở đầu tab.
   const hasRoots = new Set(items.map(({ path }) => path[0])).size > 1;
-  const places = items.map(({ path }) => path.slice(hasRoots ? 0 : 1).join(' / '));
+  const places = items.map(({ path }) =>
+    path
+      .slice(hasRoots ? 0 : 1)
+      .map(namedOr)
+      .join(' / '),
+  );
   const lines: Line[] = [];
   for (const [iteration, { rows, bad }] of laps) {
     const open = !hasLaps || isOpen(iteration);

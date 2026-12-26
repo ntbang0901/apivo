@@ -1,8 +1,9 @@
 import type { RunConfig, RunPick, RunRow } from '@/engine/api';
-import { call } from '@/engine/client';
+import { call, whileHere } from '@/engine/client';
 import { attempt } from '@/features/parts/items';
 import { saveFirst } from '@/features/parts/saveFirst';
 import { t } from '@/i18n';
+import { passGates } from '@/state/gates';
 import { openTab } from '@/state/tabs';
 import { nodeOf, outermost, pathTo } from '@/state/tree';
 import { activeEnvironment } from '@/state/variables';
@@ -47,14 +48,18 @@ async function begin(tab: string, { targets, config, only, ...rest }: Start): Pr
     [...above, ...[environment, config.rows?.dataset].flatMap((id) => id || [])],
   );
   if (!isSaved) return;
-  const work = attempt(t('Chưa chạy được'), () =>
-    call('run.start', {
-      targets,
-      config,
-      ...(environment ? { environment } : {}),
-      ...(only ? { only } : {}),
-    }),
-  );
+  const params = {
+    targets,
+    config,
+    ...(environment ? { environment } : {}),
+    ...(only ? { only } : {}),
+  };
+  const isHere = whileHere();
+  const work = attempt(t('Chưa chạy được'), async () => {
+    const passed = await passGates({ run: params });
+    // Người dùng có thể đã đổi ý, hoặc đã sang workspace khác trong lúc được hỏi.
+    return passed && isHere() ? call('run.start', { ...params, ...passed }) : null;
+  });
   starting = work.then((entry) => {
     if (!entry) return;
     changeTab(tab, { shown: entry.id, view: 'result' });

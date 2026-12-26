@@ -17,9 +17,14 @@ import { openItem } from '@/state/tabs';
 import { nodeOf, reloadTree } from '@/state/tree';
 import { toast, toastError } from '@/ui/toast';
 import { type Choice, choiceAfter, choiceFor, describeDone, toApply } from './choices';
-import { foldersOf, sourcesFrom } from './sources';
+import { foldersOf, isAddress, sourcesFrom } from './sources';
 
 export type Page = 'input' | 'migrate' | 'preview' | 'done';
+
+export interface RepoPick {
+  branch?: string;
+  folder?: string;
+}
 
 export interface Finished {
   id: string;
@@ -36,6 +41,8 @@ interface ImportState {
   /** Nguồn của lần đọc đang chạy, để thả thêm lúc này không làm mất chúng. */
   pending: ImportSource[] | null;
   text: string;
+  /** Nhánh và thư mục người dùng tự chọn cho địa chỉ repo đang gõ. */
+  picked: RepoPick;
   reading: boolean;
   /** File đang được đọc lại theo cách khác. */
   rereading: string | null;
@@ -55,6 +62,7 @@ const CLOSED: Omit<ImportState, 'formats' | 'finished'> = {
   sources: [],
   pending: null,
   text: '',
+  picked: {},
   reading: false,
   rereading: null,
   applying: false,
@@ -122,11 +130,26 @@ export function stopReading(): void {
 
 /** Bỏ những gì đã đưa vào và quay lại bước đầu, giữ chữ đã gõ. */
 export function startOver(): void {
-  const { id, text, place } = get();
+  const { id, text, picked, place } = get();
   forget();
-  set({ ...CLOSED, id, text, place });
+  set({ ...CLOSED, id, text, picked, place });
   discard(id);
 }
+
+/** Đọc chữ vừa dán. Địa chỉ repo thì dừng lại để còn chọn nhánh và thư mục. */
+export async function takeText(text: string): Promise<void> {
+  const { id, page } = get();
+  if (page !== 'preview') set({ text, picked: {}, page: 'input', problem: null });
+  if (page !== 'preview' && isAddress(text)) {
+    const repo = await call('import.address', { text: text.trim() }).catch(() => null);
+    if (repo || get().id !== id || get().text !== text) return;
+  }
+  await addSources([{ type: 'text', text }]);
+}
+
+/** Đọc địa chỉ repo với nhánh và thư mục đã chọn. */
+export const readRepo = (): Promise<void> =>
+  addSources([{ type: 'text', text: get().text, ...get().picked }]);
 
 export async function addSources(added: ImportSource[]): Promise<void> {
   const { id, applying } = get();
@@ -189,8 +212,9 @@ function show(plan: ImportPlan, sources: ImportSource[]): void {
   const seen = new Map(old?.files.map((file) => [file.id, JSON.stringify(file)]));
   const kept = (file: ImportFile) =>
     seen.get(file.id) === JSON.stringify(file) ? choices[file.id] : undefined;
-  // Vừa thêm file thì người dùng muốn thấy chính nó.
-  const added = files.filter(({ id }) => !seen.has(id));
+  // Vừa thêm file thì người dùng muốn thấy chính nó. File .env đi kèm chỉ là phần phụ của collection.
+  const added = files.filter(({ id, error }) => !seen.has(id) && !error);
+  const main = added.find(({ collections, requests }) => collections.length || requests.length);
   set({
     reading: false,
     pending: null,
@@ -200,8 +224,7 @@ function show(plan: ImportPlan, sources: ImportSource[]): void {
     choices: Object.fromEntries(
       files.map((file) => [file.id, kept(file) ?? choiceFor(file, place)]),
     ),
-    current: (added.find((file) => !file.error) ?? files.find(({ id }) => id === current) ?? first)
-      .id,
+    current: (main ?? added[0] ?? files.find(({ id }) => id === current) ?? first).id,
   });
 }
 

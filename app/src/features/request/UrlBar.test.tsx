@@ -66,6 +66,7 @@ beforeEach(() => {
         headers: [],
         auth: shopAuth,
         scripts: { beforeRequest: '', afterResponse: '' },
+        checks: [],
         settings: blankSettings(),
       },
     ],

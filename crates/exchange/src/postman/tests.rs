@@ -316,6 +316,28 @@ fn a_data_dump_brings_everything_and_reports_the_rest() {
     assert_eq!(places, ["Hỏng", "Bộ chung"]);
 }
 
+/// Môi trường trong cùng file đè lên biến của collection, nên token dán sẵn không được trùng tên với nó.
+#[test]
+fn a_token_in_a_dump_avoids_the_environments_of_the_dump() {
+    let bundle = read_value(
+        "Backup.postman_dump.json",
+        &json!({
+            "version": 1,
+            "collections": [{
+                "info": { "name": "A", "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json" },
+                "item": [],
+                "auth": { "type": "oauth2", "oauth2": [{ "key": "accessToken", "value": "tu-file" }] },
+            }],
+            "environments": [{ "name": "E", "values": [{ "key": "oauth_token", "value": "của tôi" }] }],
+        }),
+    );
+    let Doc::Collection(doc) = bundle.collections[0].doc.as_ref() else {
+        panic!("phải là collection");
+    };
+    let names: Vec<&str> = doc.variables.iter().map(|one| &*one.name).collect();
+    assert_eq!(names, ["oauth_token_2"]);
+}
+
 #[test]
 fn a_folder_of_yaml_files_becomes_one_collection() {
     let files = Files::new(&[
@@ -373,6 +395,25 @@ fn a_folder_of_yaml_files_becomes_one_collection() {
     assert_eq!(request(tree, "Hỏi gì đó").body.query, "{ a }");
     let places: Vec<&str> = notes(&bundle).iter().map(|(place, _)| *place).collect();
     assert_eq!(places, ["token", "Chat", "Hỏng.request.yaml"]);
+}
+
+#[test]
+fn a_token_pasted_into_a_folder_of_yaml_files_does_not_stay_in_the_workspace() {
+    let files = Files::new(&[
+        (
+            ".resources/definition.yaml",
+            "$kind: collection\nname: Người dùng\n",
+        ),
+        (
+            "Xem.request.yaml",
+            "$kind: http-request\nurl: https://a.vn\nauth:\n  type: oauth2\n  credentials:\n    - key: accessToken\n      value: song-cua-toi-77\n",
+        ),
+    ]);
+    let bundle = files
+        .read("definition.yaml", ".resources/definition.yaml")
+        .unwrap();
+    let auth = request(&bundle.collections[0], "Xem").auth.clone().unwrap();
+    assert_eq!(auth.params["accessToken"], "{{oauth_token}}");
 }
 
 #[test]

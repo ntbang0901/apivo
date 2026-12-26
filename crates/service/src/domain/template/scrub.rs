@@ -33,6 +33,13 @@ impl Scrub {
 
     pub fn tree(&mut self, tree: &Tree) -> Branch {
         let mut doc = tree.doc.as_ref().clone();
+        if let Some(common) = doc.common_mut() {
+            self.url(common.url);
+            self.fields(common.params, false);
+            self.fields(common.path_params, false);
+            self.fields(common.headers, true);
+            self.auth(common.auth.as_mut());
+        }
         match &mut doc {
             Doc::Collection(doc) => {
                 // Environment thuộc về workspace, không đi theo mẫu.
@@ -54,7 +61,13 @@ impl Scrub {
                 self.auth(doc.auth.as_mut());
             }
             Doc::Request(doc) => self.request(doc),
-            Doc::Environment(_) | Doc::Dataset(_) => {}
+            Doc::Environment(_) | Doc::Dataset(_) | Doc::Mock(_) => {}
+            Doc::WebSocket(doc) => {
+                self.text(&mut doc.message.text);
+                for message in &mut doc.messages {
+                    self.text(&mut message.text);
+                }
+            }
         }
         let children = tree.children.iter();
         let children = children.map(|one| self.tree(one)).collect();
@@ -67,11 +80,6 @@ impl Scrub {
     fn request(&mut self, doc: &mut RequestDoc) {
         // Mẫu phải tự đủ, không theo request nào trong workspace.
         doc.link = None;
-        self.url(&mut doc.url);
-        self.fields(&mut doc.params, false);
-        self.fields(&mut doc.path_params, false);
-        self.fields(&mut doc.headers, true);
-        self.auth(doc.auth.as_mut());
         self.body(&mut doc.body);
         for saved in &mut doc.saved_bodies {
             self.body(&mut saved.body);

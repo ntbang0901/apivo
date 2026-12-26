@@ -5,7 +5,7 @@ import { useDrafts, useUnsaved } from '@/state/drafts';
 import { EXAMPLE } from '@/state/examples';
 import { useSettings } from '@/state/settings';
 import { openExample, openItem, useTabs } from '@/state/tabs';
-import { useTree } from '@/state/tree';
+import { isItem, useTree } from '@/state/tree';
 import { ContextMenu, type MenuEntry } from '@/ui/Menu';
 import { addRequest } from './actions';
 import { chosenFrom } from './chosen';
@@ -23,8 +23,8 @@ const ROW = 28;
 function activate(row: Row, preview: boolean): void {
   const { type, node, example, open } = row;
   if (type === 'empty') return void addRequest(node.id);
-  const isGroup = type === 'drafts' || (type === 'item' && node.kind !== 'request');
-  if (type === 'drafts' || (isGroup && preview)) setOpen([node.id], !open);
+  const opens = type === 'drafts' || (type === 'item' && !isItem(node.kind));
+  if (type === 'drafts' || (opens && preview)) setOpen([node.id], !open);
   else {
     const options = { preview: preview && useSettings.getState().previewTabs };
     if (example) openExample(example.id, options);

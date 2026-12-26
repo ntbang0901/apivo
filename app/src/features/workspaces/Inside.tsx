@@ -3,6 +3,7 @@ import { useState } from 'react';
 import type { TreeNode, TreeView } from '@/engine/api';
 import { t } from '@/i18n';
 import { ItemIcon } from '@/shell/ItemIcon';
+import { ItemName } from '@/ui/ItemName';
 import { EmptyState } from '@/ui/Notice';
 import { Checkbox } from '@/ui/Toggle';
 import styles from './TakeDialog.module.css';
@@ -97,7 +98,9 @@ function Contents({ tree, id }: { tree: TreeView; id: string }) {
       {lines.slice(0, SHOWN_INSIDE).map(({ node, depth }) => (
         <li key={node.id} style={{ paddingLeft: depth * 16 }}>
           <ItemIcon node={node} />
-          <span>{node.name}</span>
+          <span>
+            <ItemName name={node.name} />
+          </span>
         </li>
       ))}
       {lines.length > SHOWN_INSIDE && (

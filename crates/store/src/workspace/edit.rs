@@ -2,18 +2,18 @@
 //! trong bộ nhớ không lệch với file.
 
 use std::{
-    collections::HashSet,
+    collections::{BTreeMap, HashMap, HashSet},
     path::{Path, PathBuf},
     slice,
     sync::Arc,
 };
 
 use super::{
-    COLLECTIONS, DATASETS, ENVIRONMENTS, Entry, GLOBALS, Place, StoreError, Workspace, comments,
-    disk,
-    link::{Batch, Bonds},
+    COLLECTIONS, DATASETS, ENVIRONMENTS, Entry, GLOBALS, MOCKS, Place, StoreError, Workspace,
+    comments, disk,
+    link::{Batch, Bonds, adopt_links},
     load,
-    naming::{COLLECTION_FILE, EXTENSION, FOLDER_FILE, free_name, key, slug, taken},
+    naming::{COLLECTION_FILE, EXTENSION, FOLDER_FILE, MOCK_FILE, free_name, key, slug, taken},
 };
 use crate::{Doc, Kind, Tree};
 use serde::{Deserialize, Serialize};
@@ -68,7 +68,7 @@ impl Workspace {
             self.check_place(tree.doc.kind(), place)?;
             if top_shelf(tree.doc.kind()) != top_shelf(kind) {
                 return Err(StoreError::Refused(
-                    "collection, environment và dataset không nằm chung một chỗ được".into(),
+                    "collection, environment, dataset và mock không nằm chung một chỗ được".into(),
                 ));
             }
         }
@@ -83,7 +83,7 @@ impl Workspace {
             used.insert(id.clone());
             id
         });
-        let trees = self.adopt_links(trees);
+        let trees = adopt_links(trees, &self.entries);
         let order = self.make_room(kind, place, trees.len(), &[])?;
         let dir = self.children_dir(kind, place.parent.as_deref())?;
         disk::make_dir(&dir)?;
@@ -96,8 +96,8 @@ impl Workspace {
             // Hỏng giữa chừng thì không để lại một nửa collection trong cây.
             let draft = disk::draft(&dir);
             let order = order + index as i64 * STEP;
-            if let Err(error) =
-                write_tree(tree, &draft, order).and_then(|()| disk::relocate(&draft, &home))
+            if let Err(error) = write_tree(tree, &draft, order, &mut disk::write)
+                .and_then(|()| disk::relocate(&draft, &home))
             {
                 for path in homes.iter().map(|(_, home)| home).chain([&draft]) {
                     let _ = disk::discard(path);
@@ -113,6 +113,35 @@ impl Workspace {
                     let _ = disk::discard(home);
                 }
             })
+    }
+
+    /// Những file mà một workspace trống sẽ có sau khi thêm các phần tử này, không đụng tới đĩa. Đường
+    /// dẫn tính từ thư mục workspace, và không có `s1post.yaml`.
+    pub fn files_of(
+        collections: Vec<Tree>,
+        environments: Vec<Tree>,
+        globals: Option<&Doc>,
+    ) -> Result<Vec<(PathBuf, String)>, StoreError> {
+        let mut files = vec![];
+        let mut put = |path: &Path, text: &str| {
+            files.push((path.to_owned(), text.to_owned()));
+            Ok(())
+        };
+        let collections = adopt_links(collections, &HashMap::new());
+        for (dir, trees) in [(COLLECTIONS, collections), (ENVIRONMENTS, environments)] {
+            let mut taken = HashSet::new();
+            for (index, tree) in trees.iter().enumerate() {
+                let name = file_name(tree.doc.name(), tree.doc.kind(), &taken);
+                let home = Path::new(dir).join(&name);
+                write_tree(tree, &home, (index as i64 + 1) * STEP, &mut put)?;
+                taken.insert(key(&name));
+            }
+        }
+        if let Some(doc) = globals {
+            let path = Path::new(GLOBALS).with_extension(EXTENSION);
+            put(&path, &disk::encode(GLOBALS, STEP, doc)?)?;
+        }
+        Ok(files)
     }
 
     /// Ghi đè một phần tử. `expected` là bản mà người dùng đang sửa; bản trên đĩa khác đi thì trả về
@@ -166,6 +195,30 @@ impl Workspace {
         disk::write(&path, text)?;
         self.reload()?;
         Ok(self.get(id)?.revision.clone())
+    }
+
+    /// Thay nội dung file bằng đúng `written`, như nó từng nằm trong file. Khác [`Workspace::save`] ở
+    /// chỗ không suy ra phần nào của bản liên kết là viết riêng, và ghi đè được cả file đang hỏng.
+    pub fn rewrite(&mut self, id: &str, written: &Doc) -> Result<(), StoreError> {
+        let entry = self.get(id)?.clone();
+        if entry.kind != written.kind() {
+            return Err(StoreError::Refused(
+                "không đổi được loại của phần tử".into(),
+            ));
+        }
+        let path = match written.name() {
+            "" => entry.path.clone(),
+            name => self.rename_file(&entry, name)?,
+        };
+        let mut text = disk::encode(id, entry.order_or(STEP), written)?;
+        if entry.kind == Kind::Dataset && entry.problem.is_none() {
+            // File có thể vừa được đổi tên theo tên cũ.
+            let old = disk::read(&path)?;
+            text = comments::carry(&String::from_utf8_lossy(&old), &text);
+        }
+        disk::write(&path, &text)?;
+        self.reload()?;
+        Ok(())
     }
 
     /// Phần tử sẽ bị ghi đè và nội dung file mới của nó, sau khi chắc là ghi được. `batch` là những gì
@@ -267,6 +320,12 @@ impl Workspace {
         Ok(())
     }
 
+    /// Phần tử còn đó mà không nằm trong chỗ đã ghi, vì chỗ ấy đã bị xóa.
+    pub fn is_away_from(&self, place: &Placed) -> bool {
+        self.get(&place.id)
+            .is_ok_and(|entry| entry.parent != place.parent)
+    }
+
     /// Đặt một phần tử vào thư mục của `parent`, với thứ tự cho trước.
     fn carry(&self, id: &str, parent: Option<&str>, order: i64) -> Result<(), StoreError> {
         let entry = self.get(id)?;
@@ -331,11 +390,10 @@ impl Workspace {
         let order = self.make_room(removed.kind, place, 1, &[])?;
         let dir = self.children_dir(removed.kind, place.parent.as_deref())?;
         let stem = free_name(&removed.name, &taken(&dir));
-        let target = match removed.kind {
-            Kind::Collection | Kind::Folder => dir.join(stem),
-            Kind::Request | Kind::Environment | Kind::Dataset => {
-                dir.join(stem).with_extension(EXTENSION)
-            }
+        let target = if removed.kind.has_directory() {
+            dir.join(stem)
+        } else {
+            dir.join(stem).with_extension(EXTENSION)
         };
         disk::relocate(&removed.path, &target)?;
         let mut entry = load::read_file(removed.kind, &path_in(removed.kind, &target))?;
@@ -350,6 +408,16 @@ impl Workspace {
 
     /// Bản sao đứng ngay sau bản gốc.
     pub fn duplicate(&mut self, id: &str, name: &str) -> Result<String, StoreError> {
+        self.duplicate_edited(id, name, &BTreeMap::new())
+    }
+
+    /// Như `duplicate`, nhưng phần tử nào có trong `edited` thì chép bản đó thay cho bản trong file.
+    pub fn duplicate_edited(
+        &mut self,
+        id: &str,
+        name: &str,
+        edited: &BTreeMap<String, Doc>,
+    ) -> Result<String, StoreError> {
         let entry = self.get(id)?;
         let siblings = self.siblings(entry.parent.as_deref(), entry.kind);
         let place = Place {
@@ -359,7 +427,9 @@ impl Workspace {
                 .position(|sibling| sibling == id)
                 .map(|at| at + 1),
         };
-        let mut copies = Tree::with_new_ids(&[self.tree(id)?]);
+        let mut tree = self.tree(id)?;
+        tree.overlay(edited);
+        let mut copies = Tree::with_new_ids(&[tree]);
         for copy in &mut copies {
             Arc::make_mut(&mut copy.doc).set_name(name);
         }
@@ -374,11 +444,13 @@ impl Workspace {
         };
         let fits = matches!(
             (kind, parent),
-            (Kind::Collection | Kind::Environment | Kind::Dataset, None)
-                | (
-                    Kind::Folder | Kind::Request,
-                    Some(Kind::Collection | Kind::Folder)
-                )
+            (
+                Kind::Collection | Kind::Environment | Kind::Dataset | Kind::Mock,
+                None
+            ) | (
+                Kind::Folder | Kind::Request | Kind::WebSocket,
+                Some(Kind::Collection | Kind::Folder)
+            )
         );
         if fits {
             Ok(())
@@ -388,7 +460,8 @@ impl Workspace {
                     Kind::Collection => "collection chỉ nằm được ở cấp ngoài cùng",
                     Kind::Environment => "environment không nằm được trong collection",
                     Kind::Dataset => "dataset không nằm được trong collection",
-                    Kind::Folder | Kind::Request => {
+                    Kind::Mock => "mock không nằm được trong collection",
+                    Kind::Folder | Kind::Request | Kind::WebSocket => {
                         "request và folder phải nằm trong một collection"
                     }
                 }
@@ -424,6 +497,7 @@ impl Workspace {
             Some(id) => self.get(id)?.home().to_owned(),
             None if kind == Kind::Environment => self.root.join(ENVIRONMENTS),
             None if kind == Kind::Dataset => self.root.join(DATASETS),
+            None if kind == Kind::Mock => self.root.join(MOCKS),
             None => self.root.join(COLLECTIONS),
         })
     }
@@ -507,11 +581,10 @@ impl Workspace {
             return Ok(entry.path.clone());
         };
         let stem = free_name(name, &taken(dir));
-        let target = match entry.kind {
-            Kind::Collection | Kind::Folder => dir.join(stem),
-            Kind::Request | Kind::Environment | Kind::Dataset => {
-                dir.join(stem).with_extension(EXTENSION)
-            }
+        let target = if entry.kind.has_directory() {
+            dir.join(stem)
+        } else {
+            dir.join(stem).with_extension(EXTENSION)
         };
         disk::relocate(home, &target)?;
         Ok(entry.path_in(&target))
@@ -526,9 +599,10 @@ impl Entry {
 
     /// Như [`Entry::home`], khi file của phần tử nằm ở `path`.
     pub(super) fn home_at<'a>(&self, path: &'a Path) -> &'a Path {
-        match self.kind {
-            Kind::Collection | Kind::Folder => path.parent().unwrap_or(path),
-            Kind::Request | Kind::Environment | Kind::Dataset => path,
+        if self.kind.has_directory() {
+            path.parent().unwrap_or(path)
+        } else {
+            path
         }
     }
 
@@ -560,38 +634,48 @@ fn path_in(kind: Kind, home: &Path) -> PathBuf {
     match kind {
         Kind::Collection => home.join(COLLECTION_FILE),
         Kind::Folder => home.join(FOLDER_FILE),
-        Kind::Request | Kind::Environment | Kind::Dataset => home.to_owned(),
+        Kind::Mock => home.join(MOCK_FILE),
+        Kind::Request | Kind::Environment | Kind::Dataset | Kind::WebSocket => home.to_owned(),
     }
 }
 
-/// Ba kệ ở cấp ngoài cùng, mỗi kệ một thư mục.
+/// Bốn kệ ở cấp ngoài cùng, mỗi kệ một thư mục.
 fn top_shelf(kind: Kind) -> Kind {
     match kind {
-        Kind::Environment | Kind::Dataset => kind,
-        Kind::Collection | Kind::Folder | Kind::Request => Kind::Collection,
+        Kind::Environment | Kind::Dataset | Kind::Mock => kind,
+        Kind::Collection | Kind::Folder | Kind::Request | Kind::WebSocket => Kind::Collection,
     }
 }
 
 fn file_name(name: &str, kind: Kind, taken: &HashSet<String>) -> PathBuf {
     let stem = free_name(name, taken);
-    match kind {
-        Kind::Collection | Kind::Folder => stem.into(),
-        Kind::Request | Kind::Environment | Kind::Dataset => format!("{stem}.{EXTENSION}").into(),
+    if kind.has_directory() {
+        stem.into()
+    } else {
+        format!("{stem}.{EXTENSION}").into()
     }
 }
 
-/// Ghi một cây vào `home`, là chỗ chưa có gì.
-fn write_tree(tree: &Tree, home: &Path, order: i64) -> Result<(), StoreError> {
+/// Ghi một cây vào `home`, là chỗ chưa có gì. `put` nhận từng file.
+fn write_tree(
+    tree: &Tree,
+    home: &Path,
+    order: i64,
+    put: &mut impl FnMut(&Path, &str) -> Result<(), StoreError>,
+) -> Result<(), StoreError> {
     let text = disk::encode(&tree.id, order, &tree.doc)?;
     match tree.doc.kind() {
-        Kind::Collection => disk::write(&home.join(COLLECTION_FILE), &text)?,
-        Kind::Folder => disk::write(&home.join(FOLDER_FILE), &text)?,
-        Kind::Request | Kind::Environment | Kind::Dataset => return disk::write(home, &text),
+        Kind::Collection => put(&home.join(COLLECTION_FILE), &text)?,
+        Kind::Folder => put(&home.join(FOLDER_FILE), &text)?,
+        Kind::Mock => return put(&home.join(MOCK_FILE), &text),
+        Kind::Request | Kind::Environment | Kind::Dataset | Kind::WebSocket => {
+            return put(home, &text);
+        }
     }
     let mut taken = taken(home);
     for (index, child) in tree.children.iter().enumerate() {
         let name = file_name(child.doc.name(), child.doc.kind(), &taken);
-        write_tree(child, &home.join(&name), (index as i64 + 1) * STEP)?;
+        write_tree(child, &home.join(&name), (index as i64 + 1) * STEP, put)?;
         taken.insert(key(&name));
     }
     Ok(())

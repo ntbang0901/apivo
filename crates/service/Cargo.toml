@@ -19,15 +19,18 @@ s1post-cookies.workspace = true
 s1post-core.workspace = true
 s1post-dataset.workspace = true
 s1post-dynamic.workspace = true
+s1post-git.workspace = true
 s1post-exchange.workspace = true
 s1post-http.workspace = true
 s1post-inspect.workspace = true
 s1post-local.workspace = true
+s1post-mock.workspace = true
 s1post-model.workspace = true
 s1post-oauth.workspace = true
 s1post-report.workspace = true
 s1post-runner.workspace = true
 s1post-script.workspace = true
+s1post-socket.workspace = true
 s1post-spec.workspace = true
 s1post-store.workspace = true
 serde.workspace = true
@@ -43,6 +46,7 @@ zip.workspace = true
 rustix.workspace = true
 
 [dev-dependencies]
+futures-util.workspace = true
 openssl.workspace = true
 rusqlite.workspace = true
 s1post-testkit.workspace = true

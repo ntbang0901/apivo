@@ -71,6 +71,11 @@ export interface Platform {
     /** Báo là có thứ mới để lấy. */
     listen(handler: () => void): void;
   };
+  /**
+   * Hộp chọn file và thư mục là của hệ điều hành: nó tự hỏi trước khi đè file, và `reveal` mở được thư
+   * mục thật. `false` khi người dùng tự gõ đường dẫn.
+   */
+  hasSystemDialogs: boolean;
   /** Mở thư mục chứa file trong Finder hoặc trình quản lý file. */
   reveal(path: string): Promise<void>;
   copy(text: string): Promise<void>;
@@ -85,6 +90,8 @@ export interface Platform {
   reload(): void;
   /** Bật hoặc tắt công cụ kiểm tra trang. Thiếu khi trình duyệt đã có sẵn của nó. */
   inspect?: () => void;
+  /** Mở công cụ kiểm tra để xem khung trang hiển thị. Thiếu thì không có nút đó. */
+  inspectVisualizer?: () => void;
   /** Màn hình đầu tiên đã vẽ xong, giờ mới hiện cửa sổ để người dùng không thấy nó trắng. */
   ready(): void;
   /** Tên của cửa sổ là tên workspace nó đang mở. */

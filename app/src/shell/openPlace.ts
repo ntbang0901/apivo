@@ -4,19 +4,23 @@ import { revealIn, type TextSpot } from '@/state/reveal';
 import { showSection } from '@/state/sections';
 import { useSettings } from '@/state/settings';
 import { openItem } from '@/state/tabs';
-import { nodeOf } from '@/state/tree';
-import { contributions } from './registry';
+import { isItem, nodeOf } from '@/state/tree';
+import { contributions, itemKindOf, sectionsFor } from './registry';
 
 /** Luôn hiện ở đầu khung soạn, không nằm trong mục nào. */
 const ALWAYS_SHOWN = ['name', 'url'];
 
+function sectionsOf(kind: Kind) {
+  // Loại chưa soạn được thì chưa mục nào sửa được nó.
+  if (isItem(kind)) {
+    return kind === 'request' || itemKindOf(kind) ? sectionsFor('requestSections', kind) : [];
+  }
+  return contributions('groupSections').filter(({ accepts }) => accepts?.(kind) ?? true);
+}
+
 function sectionOf(kind: Kind, pointer: string): string | null {
   const [, part = ''] = pointer.split('/');
-  const sections = contributions(kind === 'request' ? 'requestSections' : 'groupSections');
-  const found = sections.find(
-    ({ holds, accepts }) => holds?.includes(part) && (accepts?.(kind) ?? true),
-  );
-  return found?.id ?? null;
+  return sectionsOf(kind).find(({ holds }) => holds?.includes(part))?.id ?? null;
 }
 
 const partEditorOf = (kind: Kind, pointer: string) =>
@@ -27,6 +31,7 @@ export function hasPlace(kind: Kind, pointer: string): boolean {
   const [, part = ''] = pointer.split('/');
   return (
     kind === 'environment' ||
+    kind === 'mock' ||
     ALWAYS_SHOWN.includes(part) ||
     partEditorOf(kind, pointer) !== undefined ||
     sectionOf(kind, pointer) !== null
@@ -58,6 +63,6 @@ export async function openPlace(
   if (!doc) return;
   const spot = typeof where === 'function' ? where(doc) : where;
   const section = sectionOf(doc.kind, spot.pointer);
-  if (section) showSection(doc.kind === 'request' ? 'request' : 'group', id, section);
+  if (section) showSection(isItem(doc.kind) ? doc.kind : 'group', id, section);
   revealIn(doc, { id, focus, ...spot });
 }

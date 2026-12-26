@@ -111,7 +111,7 @@ export async function duplicateExamples(request: string, ids: string[]): Promise
   const changed = await changeExamples(request, (list, own) =>
     list.flatMap((one) => {
       const copy = copies.find(({ of }) => own(of) === one.id);
-      const name = t('{name} (bản sao)', { name: one.name });
+      const name = t('{name} (bản sao)', { name: one.name }).trim();
       return copy ? [one, { ...one, id: copy.id, name, baseline: false }] : [one];
     }),
   );

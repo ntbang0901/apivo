@@ -1,6 +1,7 @@
 import { EditorHead } from '@/features/parts/EditorHead';
 import { t } from '@/i18n';
 import { ItemIcon } from '@/shell/ItemIcon';
+import { Parts } from '@/shell/Parts';
 import { contributions } from '@/shell/registry';
 import { Safe } from '@/shell/Safe';
 import { editDoc, useDoc } from '@/state/docs';
@@ -35,9 +36,7 @@ function Editor({ id, kind }: { id: string; kind: GroupKind }) {
         sections={sections}
         current={current.id}
         onChange={choose}
-        trailing={contributions('groupTools').map(({ id: tool, component: Tool }) => (
-          <Tool key={tool} id={id} />
-        ))}
+        trailing={<Parts of="groupTools" id={id} />}
       />
       <div className={styles.content}>
         <Safe place={`group:${current.id}`}>

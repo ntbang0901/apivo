@@ -3,6 +3,7 @@ import type { UsedItem, VariableUse } from '@/engine/api';
 import { formatNumber, t } from '@/i18n';
 import { ItemIcon } from '@/shell/ItemIcon';
 import { useTree } from '@/state/tree';
+import { ItemName, namedOr } from '@/ui/ItemName';
 import { describePlace } from '../../parts/openHit';
 import { titleOf } from '../../parts/titles';
 import styles from './UseList.module.css';
@@ -69,9 +70,9 @@ function Head({ item }: { item: UsedItem }) {
   return (
     <header className={styles.head}>
       <ItemIcon node={{ id, kind, method, color }} />
-      <span className={styles.name} title={[...path, name].join(' › ')}>
-        {name}
-        <span className={styles.path}>{path.join(' › ')}</span>
+      <span className={styles.name} title={[...path, name].map(namedOr).join(' › ')}>
+        <ItemName name={name} />
+        <span className={styles.path}>{path.map(namedOr).join(' › ')}</span>
       </span>
       {unsaved && <span className={styles.unsaved}>{t('chưa lưu')}</span>}
     </header>

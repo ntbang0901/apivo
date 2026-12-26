@@ -1,10 +1,11 @@
 import { create } from 'zustand';
-import type { Compose, SendReport } from '@/engine/api';
+import type { Compose, Outgoing, SendReport } from '@/engine/api';
 import { call, currentWorkspace, whileHere } from '@/engine/client';
 import { keepApart } from './apart';
 import { docOf } from './docs';
 import { passGates } from './gates';
 import type { TabData } from './tabs';
+import { isItem } from './tree';
 import { trials } from './trials';
 import { activeEnvironment } from './variables';
 
@@ -29,6 +30,11 @@ const change = keepApart(useSends.getState, (sends) => useSends.setState(sends))
 const tabs = new Map<string, string>();
 export const tabOfSend = (send: string): string | undefined => tabs.get(send);
 
+/** Việc không đi qua `sendRequest` mà vẫn ghi ra console, ví dụ một phiên nối. */
+export const noteSend = (send: string, tab: string): void => {
+  tabs.set(send, tab);
+};
+
 /** Request như lúc gửi của kết quả gần nhất ở từng tab, vì người dùng có thể đã sửa tiếp. */
 const sent = new Map<string, { report: string; request: Compose }>();
 
@@ -38,33 +44,49 @@ export function sentRequest(id: string, report: SendReport): Compose | null {
   return last?.report === report.id ? last.request : null;
 }
 
-/** Request đang soạn ở dạng phần ruột cần, kể cả khi chưa lưu. */
-export function composeOf(id: string): Compose | null {
+/** Nơi mục đang mở ở tab này lấy biến, xác thực, script. */
+export function placeOf(id: string): Omit<Outgoing, 'doc'> {
   const open = docOf(id);
-  if (open?.doc.kind !== 'request') return null;
-  const { kind: _, ...doc } = open.doc;
   const environment = activeEnvironment();
   const tried = trials();
   return {
-    doc,
     ...(Object.keys(tried).length ? { trials: tried } : {}),
-    ...(open.saved ? { item: id } : { draft: id }),
-    ...(open.parent ? { parent: open.parent } : {}),
+    ...(open?.saved ? { item: id } : { draft: id }),
+    ...(open?.parent ? { parent: open.parent } : {}),
     ...(environment ? { environment } : {}),
   };
+}
+
+/** Mục đang soạn, loại nào cũng được, kể cả khi chưa lưu. */
+export function outgoingOf(id: string): Outgoing | null {
+  const doc = docOf(id)?.doc;
+  return doc && isItem(doc.kind) ? { doc, ...placeOf(id) } : null;
+}
+
+/** `null` khi đó không phải request HTTP. */
+export function composed({ doc, ...place }: Outgoing): Compose | null {
+  if (doc.kind !== 'request') return null;
+  const { kind: _, ...request } = doc;
+  return { doc: request, ...place };
+}
+
+/** Request đang soạn ở dạng phần ruột cần, kể cả khi chưa lưu. */
+export function composeOf(id: string): Compose | null {
+  const outgoing = outgoingOf(id);
+  return outgoing && composed(outgoing);
 }
 
 /** Đang hỏi người dùng trước khi gửi, nên bấm gửi lần nữa không mở thêm hộp thoại. */
 const asking = new Set<string>();
 
 async function ready(id: string): Promise<Compose | null> {
-  const request = composeOf(id);
-  if (!request || asking.has(id)) return null;
+  const outgoing = outgoingOf(id);
+  if (outgoing?.doc.kind !== 'request' || asking.has(id)) return null;
   const isHere = whileHere();
   asking.add(id);
   try {
-    const passed = await passGates(request);
-    return isHere() ? passed : null;
+    const passed = await passGates({ send: outgoing });
+    return passed && isHere() ? composed({ ...outgoing, ...passed }) : null;
   } finally {
     asking.delete(id);
   }

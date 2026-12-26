@@ -9,6 +9,7 @@ const askPath = (title: string, initial = '') =>
 
 export const browserPlatform: Platform = {
   hasTrafficLights: false,
+  hasSystemDialogs: false,
   pickFolder: ({ title, start }) => askPath(title, start),
   async pickFiles({ title, start }) {
     const path = await askPath(title, start);

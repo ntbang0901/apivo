@@ -6,8 +6,9 @@ import { undoable } from '@/features/parts/undo';
 import { t } from '@/i18n';
 import { showArea } from '@/shell/areas';
 import { blankCollection, blankFolder, blankRequest } from '@/state/blank';
+import { editedDocs } from '@/state/docs';
 import { openItem } from '@/state/tabs';
-import { nodeOf, outermost } from '@/state/tree';
+import { nameOf, nodeOf, outermost } from '@/state/tree';
 import { byName, revealItem, setOpen, useTreeView } from './view';
 
 /** Tạo xong thì cho đặt tên ngay tại chỗ trong cây. */
@@ -42,7 +43,12 @@ export async function move(ids: string[], place: Spot): Promise<void> {
 
 export async function copyInto(ids: string[], place: Spot): Promise<void> {
   const copied = await attempt(t('Chưa dán được'), () =>
-    call('item.copyTo', { ids: outermost(ids), place, environments: [] }),
+    call('item.copyTo', {
+      ids: outermost(ids),
+      place,
+      environments: [],
+      drafts: editedDocs(),
+    }),
   );
   if (!copied) return;
   const title = t('Đã chép {count} mục', { count: copied.ids.length });
@@ -66,8 +72,10 @@ function added(ids: string[], title: string, description?: string): void {
 
 const METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'];
 
+/** Loại mục không có method đứng sau mọi request. */
 const methodRank = ({ method }: TreeNode) => {
-  const known = METHODS.indexOf(method ?? 'GET');
+  if (method === null) return METHODS.length + 1;
+  const known = METHODS.indexOf(method);
   return known < 0 ? METHODS.length : known;
 };
 
@@ -87,8 +95,8 @@ export async function sortChildren(id: string, by: keyof typeof COMPARE): Promis
   if (sorted.every((node, index) => node === children[index])) return;
   const title =
     by === 'name'
-      ? t('Đã sắp “{name}” theo tên', { name: parent.name })
-      : t('Đã sắp “{name}” theo method', { name: parent.name });
+      ? t('Đã sắp “{name}” theo tên', { name: nameOf(parent) })
+      : t('Đã sắp “{name}” theo method', { name: nameOf(parent) });
   await moveItems(
     sorted.map((node) => node.id),
     { parent: id },

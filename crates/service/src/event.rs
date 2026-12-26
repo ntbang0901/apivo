@@ -1,14 +1,16 @@
 use s1post_local::HistoryEntry;
+use s1post_mock::{CallRecord, MockCounts};
 use serde::Serialize;
 use tokio::sync::broadcast::{Receiver, error::RecvError};
 use ts_rs::TS;
 
 use crate::domain::{
+    asks::Ask,
     console::ConsoleEntry,
     dataset::DatasetTrouble,
     login::LoginView,
     run::result::{RunCounts, RunEntry, RunRow},
-    vault::VaultAsk,
+    socket::{SocketClosed, SocketHeartbeat, SocketRetry, SocketState},
     workspace::CloneStage,
 };
 
@@ -76,13 +78,13 @@ pub enum AppEvent {
     },
     /// Mục, khóa hoặc quyền dùng két đã đổi.
     VaultChanged,
-    /// Một lần gửi đang chờ người dùng mở khóa két hoặc cho phép script. Trả lời bằng `vault.unlock`
-    /// hoặc `vault.answer`.
-    VaultAsked {
-        ask: VaultAsk,
+    /// Một lần gửi hay một lần chạy đang đứng đợi người dùng. Trả lời bằng `asks.answer`, hoặc
+    /// `vault.unlock` khi nó đợi két mở.
+    Asked {
+        ask: Ask,
     },
     /// Câu hỏi này đã có trả lời, hoặc lần gửi đã bị hủy.
-    VaultAskClosed {
+    AskClosed {
         id: u64,
     },
     RunStarted {
@@ -123,6 +125,34 @@ pub enum AppEvent {
     },
     /// File dữ liệu trong `datasets/` vừa đổi.
     DataFilesChanged,
+    /// Kho tin của một phiên đã đổi. Gom lại chừng mỗi 100 ms, không mang nội dung.
+    LiveChanged {
+        log: String,
+        /// Số tin đã vào từ lần xóa gần nhất, kể cả những tin đã bị bỏ.
+        total: u64,
+        /// Số thứ tự của tin mới nhất, 0 khi đang trống.
+        last: u64,
+        dropped: u64,
+    },
+    /// Một mock vừa bật, tắt, đổi kịch bản, hoặc lịch sử chạy của mock đã đổi.
+    MocksChanged,
+    /// Những lời gọi mock vừa nhận, gom lại chừng mỗi 100 ms.
+    MockCalls {
+        #[ts(type = "number")]
+        run: i64,
+        /// Trống khi quá nhiều dòng cùng lúc: giao diện đọc lại từ nhật ký.
+        rows: Vec<CallRecord>,
+        counts: MockCounts,
+    },
+    /// Một phiên WebSocket sang trạng thái khác, hoặc server vừa ping.
+    SocketChanged {
+        session: String,
+        state: SocketState,
+        retry: Option<SocketRetry>,
+        closed: Option<SocketClosed>,
+        heartbeat: SocketHeartbeat,
+        step: u64,
+    },
     /// Có sự kiện bị rơi vì nơi nghe quá chậm. Giao diện phải đọc lại mọi thứ.
     Resync,
 }

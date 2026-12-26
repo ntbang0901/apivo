@@ -1,0 +1,23 @@
+[package]
+name = "s1post-socket"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+description = "WebSocket trên một kết nối đã đổi giao thức: bắt tay, gửi và nhận tin"
+
+[dependencies]
+base64.workspace = true
+bytes.workspace = true
+futures-util.workspace = true
+openssl.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tokio-tungstenite.workspace = true
+
+[dev-dependencies]
+s1post-testkit.workspace = true
+tokio = { workspace = true, features = ["time"] }
+
+[lints]
+workspace = true

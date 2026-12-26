@@ -162,3 +162,36 @@ fn a_small_api_becomes_a_collection_ready_to_send() {
     );
     assert_eq!(notes(&bundle), [""; 0]);
 }
+
+#[test]
+fn examples_beyond_the_limit_are_counted() {
+    let responses: Map<String, Value> = (200..235)
+        .map(|status| (status.to_string(), json!({ "description": "x" })))
+        .collect();
+    let bundle = import_paths(json!({ "/a": { "get": { "responses": responses } } }));
+    assert_eq!(requests(&bundle).len(), 1);
+    let found = notes(&bundle);
+    assert!(
+        found
+            .iter()
+            .any(|note| note == "/a: Chỉ giữ 30 ví dụ đầu, bỏ 5 ví dụ"),
+        "{found:?}"
+    );
+}
+
+#[test]
+fn notes_beyond_the_limit_are_counted_apart() {
+    let paths: Map<String, Value> = (0..250)
+        .map(|number| {
+            let schema = json!({ "$ref": format!("#/thiếu{number}") });
+            let content = json!({ "application/json": { "schema": schema } });
+            let operation = json!({ "get": { "requestBody": { "content": content } } });
+            (format!("/a{number}"), operation)
+        })
+        .collect();
+    let servers = json!([{ "url": "https://a.vn" }]);
+    let document = json!({ "openapi": "3.0.3", "servers": servers, "paths": paths });
+    let bundle = import_json(document, json!({}));
+    assert_eq!(bundle.notes.len(), 200);
+    assert_eq!(bundle.unlisted, 50);
+}

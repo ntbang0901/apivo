@@ -19,6 +19,7 @@ use s1post_core::{Exchange, Response, Scopes};
 use s1post_runner::{Event, ItemOutcome, ItemReport, Listener, RunOptions, Source};
 
 use crate::{
+    answers,
     args::SendArgs,
     body::decode,
     broken::answer,
@@ -54,6 +55,15 @@ pub async fn send(args: SendArgs) -> Result<u8> {
     let masks = setup.masks;
     masks.learn_collection(&collection);
     masks.learn(&before);
+    let asked = RunOptions {
+        environment: before.environment.clone(),
+        globals: before.globals.clone(),
+        ..RunOptions::default()
+    };
+    let questions = s1post_runner::questions(&collection, &asked, &setup.files)?;
+    let given = &args.variables.answer;
+    let preview = args.network.dry_run;
+    let answers = answers::collect(&questions, given, preview, &masks).await?;
     let style = Style::choose(&args.display, io::stderr().is_terminal());
     let attempts = Arc::new(Attempts {
         screen: Terminal::new(Box::new(io::stderr()), style, args.verbose, masks.clone()),
@@ -65,6 +75,10 @@ pub async fn send(args: SendArgs) -> Result<u8> {
         }
     };
     warn();
+    for name in answers::unused(&questions, given) {
+        let text = format!("--answer {name}: không request nào hỏi câu này");
+        attempts.screen.warning(&text);
+    }
     let ledger = Arc::new(Ledger::new(true));
     let mut listeners: Vec<Arc<dyn Listener>> = vec![Arc::new(masks.clone()), ledger.clone()];
     if !args.json {
@@ -88,6 +102,7 @@ pub async fn send(args: SendArgs) -> Result<u8> {
         vault: Some(setup.vault),
         datasets: Some(scripted.datasets),
         names: scripted.names,
+        answers,
         ..RunOptions::default()
     };
     let started_at = SystemTime::now();

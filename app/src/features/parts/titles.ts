@@ -5,7 +5,7 @@ import { nameOf, nodeOf } from '@/state/tree';
 /** Tên người dùng đang thấy trên tab và trong cây. */
 export function titleOf({ id, name = '' }: { id: string; name?: string }): string {
   const known = name || docOf(id)?.doc.name || nodeOf(id)?.name || '';
-  return nameOf({ id, name: known }) || t('Chưa đặt tên');
+  return nameOf({ id, name: known });
 }
 
 export function listed(ids: string[], most: number): string {

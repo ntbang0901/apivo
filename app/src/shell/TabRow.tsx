@@ -4,8 +4,9 @@ import { t } from '@/i18n';
 import { useDocs } from '@/state/docs';
 import { itemOf } from '@/state/examples';
 import type { TabData } from '@/state/tabs';
+import { TabLabel } from './TabLabel';
 import styles from './TabRow.module.css';
-import { labelOf, tabName, tabPlace } from './tabNames';
+import { tabName, tabPlace } from './tabNames';
 
 interface Props {
   id: string;
@@ -20,7 +21,6 @@ interface Props {
 /** Một tab trong danh sách dọc: tên, chỗ nằm, và dấu chưa lưu. */
 export function TabRow({ id, tab, current, onPoint, onChoose, onClose }: Props) {
   const dirty = useDocs(({ docs }) => Boolean(docs[itemOf(tab) ?? '']?.dirty));
-  const Label = labelOf(tab);
   return (
     <div className={clsx(styles.row, current && styles.current)} onPointerMove={onPoint}>
       {/* biome-ignore lint/a11y/useKeyWithClickEvents: phím mũi tên và Enter do nơi chứa danh sách nhận */}
@@ -35,7 +35,7 @@ export function TabRow({ id, tab, current, onPoint, onChoose, onClose }: Props) 
         className={styles.option}
         onClick={onChoose}
       >
-        {Label && <Label tab={tab} />}
+        <TabLabel tab={tab} />
         <span className={styles.place}>{tabPlace(tab)}</span>
         {tab.pinned && <Pin size={12} role="img" aria-label={t('Đã ghim')} />}
         {dirty && <span role="img" aria-label={t('Chưa lưu')} className={styles.dot} />}

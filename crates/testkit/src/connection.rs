@@ -21,7 +21,10 @@ pub(crate) fn serve(stream: &TcpStream, index: usize, state: &State) {
     }
 }
 
-fn read_request(reader: &mut impl BufRead, connection: usize) -> io::Result<Option<Recorded>> {
+pub(crate) fn read_request(
+    reader: &mut impl BufRead,
+    connection: usize,
+) -> io::Result<Option<Recorded>> {
     let Some(line) = read_line(reader)? else {
         return Ok(None);
     };

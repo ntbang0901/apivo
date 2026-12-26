@@ -1,13 +1,16 @@
 //! Hình dạng của từng phần tử, dùng chung cho file YAML và cho giao diện.
 
+mod check;
 mod dataset;
 mod environment;
 mod example;
 mod group;
 mod link;
+mod mock;
 mod request;
 mod run;
 mod settings;
+mod socket;
 
 use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::{Map, Value};
@@ -15,6 +18,8 @@ use ts_rs::TS;
 
 use crate::compact;
 
+pub use check::CheckDoc;
+pub(crate) use check::same_check;
 pub use dataset::{
     ColumnKind, CsvOptions, DatasetDoc, JsonOptions, ReadOptions, SourceDoc, SourceKind, ViewDoc,
 };
@@ -22,9 +27,14 @@ pub use environment::{EnvironmentDoc, VariableDoc};
 pub use example::{CompareRules, ExampleDoc, ExampleRequest, ExampleResponse};
 pub use group::{CollectionDoc, FolderDoc};
 pub use link::{LinkDoc, LinkPart};
+pub use mock::{FaultEnd, MOCK_PORT, MockAddress, MockDoc, MockFaults, MockMatch, MockScenario};
 pub use request::{BodyDoc, BodyKind, PartDoc, PartKind, RequestDoc, SavedBody};
-pub use run::{RunBeyond, RunBodies, RunConfig, RunCookies, RunRows, RunStop, picked_by_tags};
+pub use run::{
+    RunBeyond, RunBodies, RunConfig, RunCookies, RunMock, RunRows, RunStop, picked_by_tags,
+};
+pub use s1post_inspect::payload::PayloadKind;
 pub use settings::{HttpChoice, SendSettings};
+pub use socket::{SavedMessage, SocketConnection, SocketMessage, WebSocketDoc};
 
 /// Một phần tử của workspace.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
@@ -35,6 +45,9 @@ pub enum Doc {
     Request(Box<RequestDoc>),
     Environment(EnvironmentDoc),
     Dataset(Box<DatasetDoc>),
+    #[serde(rename = "websocket")]
+    WebSocket(Box<WebSocketDoc>),
+    Mock(Box<MockDoc>),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
@@ -45,6 +58,74 @@ pub enum Kind {
     Request,
     Environment,
     Dataset,
+    #[serde(rename = "websocket")]
+    WebSocket,
+    Mock,
+}
+
+impl Kind {
+    /// Lá nằm trong collection: thứ người dùng gửi đi hay nối tới.
+    pub fn is_item(self) -> bool {
+        match self {
+            Self::Request => true,
+            Self::WebSocket => true,
+            Self::Collection | Self::Folder | Self::Environment | Self::Dataset | Self::Mock => {
+                false
+            }
+        }
+    }
+
+    /// Thư mục trong cây.
+    pub fn is_group(self) -> bool {
+        matches!(self, Self::Collection | Self::Folder)
+    }
+
+    /// Phần tử có thư mục của riêng nó trên đĩa; file của phần tử nằm trong đó với một tên cố định.
+    pub fn has_directory(self) -> bool {
+        match self {
+            Self::Collection | Self::Folder | Self::Mock => true,
+            Self::Request | Self::Environment | Self::Dataset | Self::WebSocket => false,
+        }
+    }
+
+    /// Tên loại như người dùng đọc.
+    pub fn title(self) -> &'static str {
+        match self {
+            Self::Collection => "collection",
+            Self::Folder => "folder",
+            Self::Request => "request",
+            Self::Environment => "environment",
+            Self::Dataset => "dataset",
+            Self::WebSocket => "WebSocket",
+            Self::Mock => "mock",
+        }
+    }
+}
+
+/// Phần mà mọi loại mục có địa chỉ đều mang, để nơi chỉ cần phần này không phải kể tên từng loại.
+#[derive(Clone, Copy, Debug)]
+pub struct Common<'a> {
+    pub url: &'a str,
+    pub params: &'a [Field],
+    pub path_params: &'a [Field],
+    pub headers: &'a [Field],
+    pub auth: Option<&'a AuthDoc>,
+    pub settings: &'a SendSettings,
+    pub tags: &'a [String],
+    pub description: &'a str,
+}
+
+/// Như [`Common`], để sửa.
+#[derive(Debug)]
+pub struct CommonMut<'a> {
+    pub url: &'a mut String,
+    pub params: &'a mut Vec<Field>,
+    pub path_params: &'a mut Vec<Field>,
+    pub headers: &'a mut Vec<Field>,
+    pub auth: &'a mut Option<AuthDoc>,
+    pub settings: &'a mut SendSettings,
+    pub tags: &'a mut Vec<String>,
+    pub description: &'a mut String,
 }
 
 impl Doc {
@@ -55,6 +136,103 @@ impl Doc {
             Self::Request(_) => Kind::Request,
             Self::Environment(_) => Kind::Environment,
             Self::Dataset(_) => Kind::Dataset,
+            Self::WebSocket(_) => Kind::WebSocket,
+            Self::Mock(_) => Kind::Mock,
+        }
+    }
+
+    /// `None` với thứ không có địa chỉ: collection, folder, environment, dataset và mock.
+    pub fn common(&self) -> Option<Common<'_>> {
+        macro_rules! common {
+            ($doc:ident) => {
+                Common {
+                    url: &$doc.url,
+                    params: &$doc.params,
+                    path_params: &$doc.path_params,
+                    headers: &$doc.headers,
+                    auth: $doc.auth.as_ref(),
+                    settings: &$doc.settings,
+                    tags: &$doc.tags,
+                    description: &$doc.description,
+                }
+            };
+        }
+        match self {
+            Self::Request(doc) => Some(common!(doc)),
+            Self::WebSocket(doc) => Some(common!(doc)),
+            Self::Collection(_)
+            | Self::Folder(_)
+            | Self::Environment(_)
+            | Self::Dataset(_)
+            | Self::Mock(_) => None,
+        }
+    }
+
+    pub fn common_mut(&mut self) -> Option<CommonMut<'_>> {
+        macro_rules! common {
+            ($doc:ident) => {
+                CommonMut {
+                    url: &mut $doc.url,
+                    params: &mut $doc.params,
+                    path_params: &mut $doc.path_params,
+                    headers: &mut $doc.headers,
+                    auth: &mut $doc.auth,
+                    settings: &mut $doc.settings,
+                    tags: &mut $doc.tags,
+                    description: &mut $doc.description,
+                }
+            };
+        }
+        match self {
+            Self::Request(doc) => Some(common!(doc)),
+            Self::WebSocket(doc) => Some(common!(doc)),
+            Self::Collection(_)
+            | Self::Folder(_)
+            | Self::Environment(_)
+            | Self::Dataset(_)
+            | Self::Mock(_) => None,
+        }
+    }
+
+    /// Request GET mang phần chung của mục, cho những việc chỉ cần phần đó. Request thì là chính nó.
+    pub fn as_request(&self) -> Option<RequestDoc> {
+        if let Self::Request(doc) = self {
+            return Some(doc.as_ref().clone());
+        }
+        let common = self.common()?;
+        let mut headers = common.headers.to_vec();
+        // Subprotocol khai riêng thay cho header cùng tên, và được thay biến như header.
+        if let Self::WebSocket(doc) = self {
+            const NAME: &str = "Sec-WebSocket-Protocol";
+            let asked = doc.connection.protocols.iter().map(|one| one.trim());
+            let asked: Vec<_> = asked.filter(|one| !one.is_empty()).collect();
+            if !asked.is_empty() {
+                headers.retain(|header| !header.name.trim().eq_ignore_ascii_case(NAME));
+                headers.push(Field::new(NAME, asked.join(", ")));
+            }
+        }
+        Some(RequestDoc {
+            name: self.name().to_owned(),
+            url: common.url.to_owned(),
+            params: common.params.to_vec(),
+            path_params: common.path_params.to_vec(),
+            headers,
+            auth: common.auth.cloned(),
+            settings: common.settings.clone(),
+            tags: common.tags.to_vec(),
+            description: common.description.to_owned(),
+            ..RequestDoc::default()
+        })
+    }
+
+    /// Nhãn của phần tử. Environment, dataset và mock không có nhãn.
+    pub fn tags(&self) -> &[String] {
+        match self {
+            Self::Collection(doc) => &doc.tags,
+            Self::Folder(doc) => &doc.tags,
+            Self::Request(doc) => &doc.tags,
+            Self::Environment(_) | Self::Dataset(_) | Self::Mock(_) => &[],
+            Self::WebSocket(doc) => &doc.tags,
         }
     }
 
@@ -65,6 +243,8 @@ impl Doc {
             Self::Request(doc) => &doc.name,
             Self::Environment(doc) => &doc.name,
             Self::Dataset(doc) => &doc.name,
+            Self::WebSocket(doc) => &doc.name,
+            Self::Mock(doc) => &doc.name,
         }
     }
 
@@ -75,7 +255,21 @@ impl Doc {
             Self::Request(doc) => &mut doc.name,
             Self::Environment(doc) => &mut doc.name,
             Self::Dataset(doc) => &mut doc.name,
+            Self::WebSocket(doc) => &mut doc.name,
+            Self::Mock(doc) => &mut doc.name,
         } = name.into();
+    }
+
+    pub(crate) fn extra(&self) -> &Map<String, Value> {
+        match self {
+            Self::Collection(doc) => &doc.extra,
+            Self::Folder(doc) => &doc.extra,
+            Self::Request(doc) => &doc.extra,
+            Self::Environment(doc) => &doc.extra,
+            Self::WebSocket(doc) => &doc.extra,
+            Self::Mock(doc) => &doc.extra,
+            Self::Dataset(doc) => &doc.extra,
+        }
     }
 
     pub(crate) fn extra_mut(&mut self) -> &mut Map<String, Value> {
@@ -85,6 +279,8 @@ impl Doc {
             Self::Request(doc) => &mut doc.extra,
             Self::Environment(doc) => &mut doc.extra,
             Self::Dataset(doc) => &mut doc.extra,
+            Self::WebSocket(doc) => &mut doc.extra,
+            Self::Mock(doc) => &mut doc.extra,
         }
     }
 }

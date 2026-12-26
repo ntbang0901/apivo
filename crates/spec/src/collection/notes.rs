@@ -29,7 +29,8 @@ impl Notes {
         }
     }
 
-    pub fn finish(&mut self, collection: &Tree) -> Vec<Note> {
+    /// Trả về những lời chú kể ra được, và số lời bị bỏ vì quá nhiều.
+    pub fn finish(&mut self, collection: &Tree) -> (Vec<Note>, usize) {
         let mut places = HashMap::new();
         for child in &collection.children {
             name_places(child, "", &mut places);
@@ -55,15 +56,9 @@ impl Notes {
                 });
             }
         }
-        let more = notes.len().saturating_sub(MOST);
-        if more > 0 {
-            notes.truncate(MOST);
-            notes.push(Note {
-                place: String::new(),
-                text: format!("Còn {more} lời chú nữa không hiện ở đây"),
-            });
-        }
-        notes
+        let unlisted = notes.len().saturating_sub(MOST);
+        notes.truncate(MOST);
+        (notes, unlisted)
     }
 }
 

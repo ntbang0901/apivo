@@ -1,24 +1,48 @@
 .bar {
   display: flex;
   flex: none;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  column-gap: 8px;
   min-height: 34px;
   padding: 0 8px 0 4px;
   border-bottom: 1px solid var(--border);
 }
 
-.list {
+/* Hẹp hơn chừng này thì phần bên phải xuống hàng riêng, để các mục được cả hàng. */
+.room {
+  position: relative;
   display: flex;
-  flex: 1;
+  flex: 1 1 280px;
+  align-items: center;
   align-self: stretch;
   min-width: 0;
-  overflow-x: auto;
-  scrollbar-width: none;
+  min-height: 33px;
+  overflow: hidden;
 }
 
-.list::-webkit-scrollbar {
-  display: none;
+.list {
+  display: flex;
+  align-self: stretch;
+  min-width: 0;
+}
+
+.ruler {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.ruler [data-text]::before {
+  content: attr(data-text);
+}
+
+/* Bằng nút gom. */
+.more {
+  width: var(--control-sm);
 }
 
 .tab {
@@ -69,6 +93,11 @@
 .trailing {
   display: flex;
   flex: none;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
   gap: 4px;
+  max-width: 100%;
+  min-height: 33px;
+  margin-left: auto;
 }

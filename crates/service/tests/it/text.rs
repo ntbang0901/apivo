@@ -29,6 +29,16 @@ async fn text_that_cannot_be_laid_out_says_where() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn a_message_being_typed_says_how_many_bytes_it_will_be() {
+    let bench = Bench::new().await;
+    let params = json!({ "kind": "hex", "text": "0x68 0x69" });
+    assert_eq!(bench.call("text.encode", params).await, 2);
+    let params = json!({ "kind": "base64", "text": "aGk\n!" });
+    let error = bench.fails("text.encode", params).await;
+    assert!(error.message.starts_with("dòng 2:"), "{}", error.message);
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn a_response_can_be_read_laid_out() {
     let server = Server::start();
     let json = |body: &str| {

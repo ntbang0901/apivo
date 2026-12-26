@@ -4,7 +4,7 @@ use std::{borrow::Cow, collections::HashSet};
 
 use serde_json::{Map, Value};
 
-use crate::{Doc, LinkPart};
+use crate::{Doc, LinkPart, doc::same_check};
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Merged {
@@ -16,6 +16,20 @@ pub struct Merged {
 
 /// `base` là bản mà cả hai bên cùng bắt đầu sửa.
 pub fn merge(base: &Doc, mine: &Doc, theirs: &Doc) -> Result<Merged, serde_json::Error> {
+    // Hai loại có những trường khác nhau, trộn vào nhau thì chữ của một bên rơi vào chỗ không ai đọc.
+    if theirs.kind() != mine.kind() {
+        let (doc, conflicts) = if mine == base {
+            (theirs, vec![])
+        } else if theirs == base {
+            (mine, vec![])
+        } else {
+            (mine, vec!["kind".to_owned()])
+        };
+        return Ok(Merged {
+            doc: doc.clone(),
+            conflicts,
+        });
+    }
     let theirs = &*without_replaced_parts(base, mine, theirs);
     let read = |doc: &Doc| match serde_json::to_value(doc)? {
         Value::Object(map) => Ok(map),
@@ -158,10 +172,10 @@ impl<'a> Rows<'a> {
         let name = |row: &Value| match row {
             Value::String(text) => Some(text.clone()),
             // Ví dụ có ID, nên bên này đổi tên còn bên kia sửa nội dung vẫn là cùng một ví dụ.
-            Value::Object(row) => {
+            Value::Object(row) => same_check(row).or_else(|| {
                 let id = row.get("id").filter(|id| **id != "");
                 id.or(row.get("name"))?.as_str().map(str::to_owned)
-            }
+            }),
             _ => None,
         };
         let names: Vec<String> = rows.iter().map(name).collect::<Option<_>>().ok_or(Clash)?;

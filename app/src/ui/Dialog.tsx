@@ -1,15 +1,18 @@
 import { Dialog as Base } from '@base-ui/react/dialog';
 import clsx from 'clsx';
 import { X } from 'lucide-react';
-import { type FormEvent, type ReactNode, useRef } from 'react';
+import { type FormEvent, type ReactNode, useEffect, useRef } from 'react';
 import { t } from '@/i18n';
 import { Button, IconButton } from './Button';
 import styles from './Dialog.module.css';
+import { dismissing } from './dismiss';
 
 interface Props {
   title: string;
   description?: ReactNode;
   onClose: () => void;
+  /** Nút đóng ở góc và phím Escape làm việc này thay vì `onClose`, khi đóng lại chưa hẳn là hủy. */
+  onDismiss?: (() => void) | undefined;
   /** Có `onSubmit` thì cả hộp là một form, Enter là bấm nút chính. */
   onSubmit?: (() => void) | undefined;
   submitLabel?: string;
@@ -47,6 +50,7 @@ export function Dialog({
   title,
   description,
   onClose,
+  onDismiss = onClose,
   onSubmit,
   submitLabel,
   submitDisabled,
@@ -59,6 +63,12 @@ export function Dialog({
   children,
 }: Props) {
   const popup = useRef<HTMLDivElement>(null);
+  // Lúc hộp mở mà nút chính còn mờ thì chưa có gì nhận phím, phải đợi nó bấm được rồi mới đưa tới.
+  useEffect(() => {
+    if (!submitDisabled && popup.current === document.activeElement) {
+      firstFocus(popup.current, danger)?.focus();
+    }
+  }, [submitDisabled, danger]);
   const submit = (event: FormEvent) => {
     event.preventDefault();
     // Hộp thoại nằm trong cây React của nơi mở nó, đừng để form ngoài cũng nhận sự kiện này.
@@ -69,7 +79,7 @@ export function Dialog({
     <>
       <header className={styles.header}>
         <Base.Title className={styles.title}>{title}</Base.Title>
-        <IconButton label={t('Đóng')} icon={X} size="sm" onClick={onClose} />
+        <IconButton label={t('Đóng')} icon={X} size="sm" onClick={onDismiss} />
       </header>
       {description && (
         <Base.Description className={styles.description}>{description}</Base.Description>
@@ -102,10 +112,11 @@ export function Dialog({
     </>
   );
   return (
-    <Base.Root open onOpenChange={(open) => !open && onClose()} disablePointerDismissal={steady}>
+    <Base.Root open onOpenChange={dismissing(onDismiss)} disablePointerDismissal={steady}>
       <Base.Portal>
         <Base.Backdrop className={styles.backdrop} />
         <Base.Popup
+          data-dialog
           ref={popup}
           initialFocus={() => firstFocus(popup.current, danger)}
           className={clsx(styles.popup, styles[size])}

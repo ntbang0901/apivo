@@ -1,7 +1,8 @@
 import { Focus, LayoutPanelLeft } from 'lucide-react';
 import { t } from '@/i18n';
+import { togglePaneSize } from '@/state/panes';
 import { changeSettings, useSettings } from '@/state/settings';
-import { activeItem, tabsets, togglePaneSize, useTabs } from '@/state/tabs';
+import { activeItem, tabsets, useTabs } from '@/state/tabs';
 import { hasSidePanel, toggleArea } from './areas';
 import { resetLayout, swapSides, toggleFocusMode, togglePane } from './layout';
 import { focusRegion } from './regions';

@@ -1,0 +1,118 @@
+import { Play, Plus, Star, Trash2 } from 'lucide-react';
+import { useState } from 'react';
+import type { MockDoc, MockEndpoints, MockScenario } from '@/engine/api';
+import { undoable } from '@/features/parts/undo';
+import { t } from '@/i18n';
+import { editDoc } from '@/state/docs';
+import { Button, IconButton } from '@/ui/Button';
+import { ask } from '@/ui/dialogs';
+import { Badge } from '@/ui/Labels';
+import { activeScenario, scenarioName } from '../scenarios';
+import { useRunningMock, useScenario } from '../state';
+import { Faults } from './Faults';
+import { Pins } from './Pins';
+import styles from './Scenarios.module.css';
+
+interface Props {
+  id: string;
+  doc: MockDoc;
+  found: MockEndpoints | null;
+}
+
+export function Scenarios({ id, doc, found }: Props) {
+  const live = useRunningMock(id);
+  // Mock của chương trình khác thì app không biết nó đang dùng kịch bản nào, cũng không đổi được.
+  const running = live?.run === null ? undefined : live;
+  const inUse = activeScenario(doc, running?.scenario);
+  const [wanted, choose] = useState<string | null>(null);
+  const shown = doc.scenarios.find((one) => one.name === wanted) ?? inUse;
+  const setAll = (scenarios: MockScenario[]) => editDoc<'mock'>(id, { scenarios });
+  const change = (some: Partial<MockScenario>) =>
+    setAll(doc.scenarios.map((one) => (one.name === shown?.name ? { ...one, ...some } : one)));
+  const add = async () => {
+    const typed = await ask({
+      title: t('Kịch bản mới'),
+      label: t('Tên kịch bản'),
+      submitLabel: t('Thêm'),
+    });
+    if (typed === null) return;
+    const name = freeName(doc, scenarioName(typed) || 'kich-ban');
+    setAll([...doc.scenarios, { name, default: false, pins: {}, faults: { only: [] } }]);
+    choose(name);
+  };
+  const remove = (name: string) => {
+    const before = doc.scenarios;
+    const left = before.filter((one) => one.name !== name);
+    if (!left.some((one) => one.default) && left[0]) left[0] = { ...left[0], default: true };
+    setAll(left);
+    undoable(t('Đã xóa kịch bản "{name}"', { name }), () => setAll(before));
+  };
+  return (
+    <div className={styles.layout}>
+      <div className={styles.side}>
+        <ul aria-label={t('Kịch bản§nhiều')}>
+          {doc.scenarios.map((one) => (
+            <li key={one.name}>
+              <button
+                type="button"
+                className={styles.item}
+                aria-current={one.name === shown?.name || undefined}
+                onClick={() => choose(one.name)}
+              >
+                <span className={styles.name}>{one.name}</span>
+                {running && one.name === running.scenario && (
+                  <Badge tone="ok">{t('Đang dùng')}</Badge>
+                )}
+                {one.default && <Badge>{t('Mặc định')}</Badge>}
+              </button>
+            </li>
+          ))}
+        </ul>
+        <Button size="sm" icon={Plus} onClick={() => void add()}>
+          {t('Thêm kịch bản')}
+        </Button>
+      </div>
+      {shown && (
+        <div className={styles.faults}>
+          <div className={styles.actions}>
+            <h3 className={styles.title}>{shown.name}</h3>
+            {running && shown.name !== running.scenario && (
+              <Button size="sm" icon={Play} onClick={() => void useScenario(id, shown.name)}>
+                {t('Dùng ngay')}
+              </Button>
+            )}
+            {!shown.default && (
+              <Button
+                size="sm"
+                icon={Star}
+                onClick={() =>
+                  setAll(doc.scenarios.map((one) => ({ ...one, default: one.name === shown.name })))
+                }
+              >
+                {t('Đặt làm mặc định')}
+              </Button>
+            )}
+            {doc.scenarios.length > 1 && (
+              <IconButton
+                label={t('Xóa kịch bản')}
+                icon={Trash2}
+                size="sm"
+                onClick={() => remove(shown.name)}
+              />
+            )}
+          </div>
+          <Faults faults={shown.faults} onChange={(faults) => change({ faults })} />
+          <Pins scenario={shown} found={found} onChange={(pins) => change({ pins })} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function freeName(doc: MockDoc, name: string): string {
+  const taken = (one: string) => doc.scenarios.some((scenario) => scenario.name === one);
+  if (!taken(name)) return name;
+  let number = 2;
+  while (taken(`${name}-${number}`)) number += 1;
+  return `${name}-${number}`;
+}

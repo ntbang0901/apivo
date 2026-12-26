@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
+import { create } from 'zustand';
 import { call, errorMessage } from '@/engine/client';
 import { t } from '@/i18n';
 import { onEngine } from '@/state/events';
+import { Button } from '@/ui/Button';
 import { Dialog } from '@/ui/Dialog';
 import { openDialog } from '@/ui/dialogs';
 import { TextField } from '@/ui/TextField';
@@ -10,8 +12,11 @@ import styles from './dialogs.module.css';
 import { changePassword } from './password';
 import { resetVault } from './reset';
 
+/** `later` là người dùng cất câu hỏi đi, chưa trả lời. */
+type Unlocked = boolean | 'later';
+
 interface Asking {
-  answer: Promise<boolean>;
+  answer: Promise<Unlocked>;
   close: (opened: boolean) => void;
   /** Chỉ các lần gửi đang chờ, không có việc nào của chính người dùng. */
   forSends: boolean;
@@ -19,14 +24,22 @@ interface Asking {
 
 let asking: Asking | null = null;
 
-/** Dù bao nhiêu nơi cùng cần thì cũng chỉ hỏi mật khẩu một lần. `item` là mục đang cần. */
-export function askToUnlock(item?: string): Promise<boolean> {
+/** Cất đi được khi mọi nơi đang đợi đều có chỗ mở lại câu hỏi. */
+const useWaitable = create(() => ({ canWait: false }));
+
+/**
+ * Dù bao nhiêu nơi cùng cần thì cũng chỉ hỏi mật khẩu một lần. `item` là mục đang cần, `canWait` là
+ * câu hỏi cất đi được vì có chỗ mở lại.
+ */
+export function askToUnlock(item?: string, canWait = false): Promise<Unlocked> {
   if (asking) {
     asking.forSends &&= item !== undefined;
+    if (!canWait) useWaitable.setState({ canWait });
     return asking.answer;
   }
+  useWaitable.setState({ canWait });
   let close: (opened: boolean) => void = () => {};
-  const answer = openDialog<boolean>((done) => {
+  const answer = openDialog<Unlocked>((done) => {
     close = done;
     return <Unlock item={item} close={done} />;
   }).then((opened) => {
@@ -42,7 +55,14 @@ export function stopAsking(): void {
   if (asking?.forSends) asking.close(false);
 }
 
-function Unlock({ item, close }: { item: string | undefined; close: (opened: boolean) => void }) {
+interface Props {
+  item: string | undefined;
+  close: (opened: Unlocked) => void;
+}
+
+function Unlock({ item, close }: Props) {
+  const canWait = useWaitable((state) => state.canWait);
+  const later = canWait ? () => close('later') : undefined;
   const [words, setWords] = useState('');
   const [recovery, setRecovery] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -99,7 +119,16 @@ function Unlock({ item, close }: { item: string | undefined; close: (opened: boo
       submitDisabled={!words.trim()}
       busy={busy}
       onClose={() => close(false)}
+      onDismiss={later}
       onSubmit={() => void submit()}
+      steady={later !== undefined}
+      extra={
+        later && (
+          <Button variant="ghost" onClick={later}>
+            {t('Để sau')}
+          </Button>
+        )
+      }
     >
       {recovery ? (
         <TextField

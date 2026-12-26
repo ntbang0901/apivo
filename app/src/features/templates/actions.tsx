@@ -5,7 +5,7 @@ import { saveFirst } from '@/features/parts/saveFirst';
 import { currentLanguage, t } from '@/i18n';
 import { goTo } from '@/state/links';
 import { useSession } from '@/state/session';
-import { nodeOf, reloadTree } from '@/state/tree';
+import { isItem, nodeOf, reloadTree } from '@/state/tree';
 import { openDialog } from '@/ui/dialogs';
 import { toast } from '@/ui/toast';
 import { SaveTemplateDialog } from './SaveTemplateDialog';
@@ -36,7 +36,7 @@ export async function saveAsTemplate(collection: string): Promise<void> {
 }
 
 const firstRequest = ({ id, doc, children }: ItemTree): string | null => {
-  if (doc.kind === 'request') return id;
+  if (isItem(doc.kind)) return id;
   for (const child of children) {
     const found = firstRequest(child);
     if (found) return found;

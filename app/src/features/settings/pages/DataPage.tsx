@@ -1,4 +1,13 @@
-import { ArrowRightLeft, Download, FolderOpen, RotateCcw, Trash2, Upload } from 'lucide-react';
+import {
+  Archive,
+  ArrowRightLeft,
+  Download,
+  FolderOpen,
+  PackageOpen,
+  RotateCcw,
+  Trash2,
+  Upload,
+} from 'lucide-react';
 import { attempt } from '@/features/parts/items';
 import { t } from '@/i18n';
 import { platform } from '@/platform';
@@ -27,6 +36,28 @@ export function DataPage() {
           </Button>
         </Line>
       </Group>
+      {workspace && (
+        <Group title={t('Xuất toàn bộ dữ liệu')}>
+          <Line
+            title={t('Sao lưu cả workspace')}
+            hint={t(
+              'File ZIP của s1post gồm mọi collection, môi trường và biến toàn cục. Giá trị bí mật, lịch sử, cookie và két không nằm trong file.',
+            )}
+          >
+            <Button icon={Archive} onClick={() => runCommand('export.backup')}>
+              {t('Sao lưu…')}
+            </Button>
+          </Line>
+          <Line
+            title={t('Data dump cho Postman')}
+            hint={t('File ZIP theo cách Postman xuất toàn bộ dữ liệu, để đưa sang Postman.')}
+          >
+            <Button icon={PackageOpen} onClick={() => runCommand('export.dump')}>
+              {t('Xuất…')}
+            </Button>
+          </Line>
+        </Group>
+      )}
       <Group title={t('Cài đặt của app')}>
         <Line
           title={t('Mang sang máy khác')}

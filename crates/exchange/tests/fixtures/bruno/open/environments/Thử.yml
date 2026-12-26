@@ -1,0 +1,11 @@
+name: Thử
+color: "#00ff00"
+variables:
+  - name: base_url
+    value: __BASE__
+  - name: port
+    value:
+      type: number
+      data: "8080"
+  - secret: true
+    name: api_key

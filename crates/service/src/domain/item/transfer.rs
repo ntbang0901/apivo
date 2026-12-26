@@ -1,13 +1,21 @@
 //! Chuyển và chép phần tử giữa hai workspace.
 
-use std::{collections::HashSet, path::Path};
+use std::{
+    collections::{BTreeMap, HashSet},
+    path::Path,
+};
 
 use s1post_store::{CollectionDoc, Doc, Kind, Place, StoreError, Tree, Workspace};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use super::Spot;
-use crate::{ApiError, ctx::Ctx, domain::trash, route::Route};
+use crate::{
+    ApiError,
+    ctx::Ctx,
+    domain::{rename::EditedDoc, trash},
+    route::Route,
+};
 
 pub(super) fn routes() -> Vec<Route> {
     vec![
@@ -32,6 +40,9 @@ struct Transfer {
     /// Environment chép theo. Cái nào nơi nhận đã có thì để nguyên cái của nơi nhận. Bỏ trống là
     /// những environment mà các environment trong `ids` lấy biến từ đó.
     environments: Option<Vec<String>>,
+    /// Những bản đang sửa ở workspace đang mở: bản chép lấy đúng chữ người dùng đang thấy. Chuyển
+    /// thì không dùng, vì giao diện đã hỏi lưu trước.
+    drafts: Option<Vec<EditedDoc>>,
 }
 
 /// Các biến không đi theo, hoặc đi theo mà không có giá trị.
@@ -58,6 +69,14 @@ struct Transferred {
 async fn copy_to(ctx: Ctx, params: Transfer) -> Result<Transferred, ApiError> {
     let (source, target) = ends(&ctx, &params).await?;
     let mut load = pack(&source, &params).await?;
+    // Workspace khác có thể có phần tử trùng ID với phần tử đang mở ở đây.
+    if params.from.is_none() {
+        let drafts = params.drafts.iter().flatten();
+        let edited: BTreeMap<_, _> = drafts
+            .map(|draft| (draft.id.clone(), draft.doc.clone()))
+            .collect();
+        load.items.iter_mut().for_each(|item| item.overlay(&edited));
+    }
     load.items = Tree::with_new_ids(&load.items);
     deliver(&source, &target, load).await
 }

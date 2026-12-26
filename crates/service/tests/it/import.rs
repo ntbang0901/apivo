@@ -361,6 +361,166 @@ async fn environments_of_the_same_name_can_be_replaced() {
     );
 }
 
+/// Môi trường thắng collection. Token trong file mà thành biến trùng tên với biến của môi trường đang chọn thì
+/// app gửi token của người dùng tới server của người khác.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_token_from_a_file_is_not_replaced_by_the_one_of_an_environment() {
+    let server = Server::start();
+    let bench = Bench::new().await;
+    let mine = json!({
+        "kind": "environment", "name": "Của tôi",
+        "variables": [
+            { "name": "token", "value": "cua-toi-4471" }, { "name": "apiKey", "value": "khoa-toi-4471" },
+            { "name": "oauth_token", "value": "oauth-toi-4471" }, { "name": "password", "value": "mat-khau-toi" },
+        ],
+    });
+    let mine = bench.add(None, mine).await;
+    let url = server.url("/a");
+    let token = "tu-file-8802-x";
+    let har = json!({ "log": { "version": "1.2", "entries": [{ "request": {
+        "method": "GET", "url": url,
+        "headers": [{ "name": "Authorization", "value": format!("Bearer {token}") }],
+    }, "response": { "status": 200, "headers": [], "content": {} } }] } });
+    let headers =
+        json!([{ "key": "Authorization", "value": format!("Bearer {token}"), "active": true }]);
+    let hoppscotch = json!({
+        "v": 2, "name": "Hoppscotch", "folders": [],
+        "requests": [{ "v": "1", "name": "Xem", "method": "GET", "endpoint": url, "headers": headers }],
+    });
+    let insomnia = json!({ "_type": "export", "__export_format": 4, "resources": [
+        { "_id": "wrk_1", "_type": "workspace", "parentId": null, "name": "Insomnia" },
+        { "_id": "req_1", "_type": "request", "parentId": "wrk_1", "name": "Xem", "method": "GET", "url": url,
+          "headers": [{ "name": "Authorization", "value": format!("Bearer {token}") }] },
+    ] });
+    let thunder = json!({
+        "client": "Thunder Client", "collectionName": "Thunder", "folders": [],
+        "requests": [{ "_id": "1", "colId": "1", "name": "Xem", "method": "GET", "url": url, "headers": [
+            { "name": "Authorization", "value": format!("Bearer {token}") },
+        ] }],
+    });
+    let postman = json!({
+        "info": {
+            "name": "Postman",
+            "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+        },
+        "item": [{ "name": "Xem", "request": { "method": "GET", "url": url, "auth": {
+            "type": "oauth2", "oauth2": [{ "key": "accessToken", "value": token }],
+        } } }],
+    });
+    let soapui = format!(
+        r#"<con:soapui-project name="SoapUI" xmlns:con="http://eviware.com/soapui/config">
+<con:testSuite name="S"><con:testCase name="C"><con:testStep type="httprequest" name="Xem"><con:config method="GET">
+<con:settings><con:setting id="WsdlRequest@request-headers">&lt;entry key="Authorization" value="Bearer {token}"/></con:setting></con:settings>
+<con:endpoint>{url}</con:endpoint></con:config></con:testStep></con:testCase></con:testSuite></con:soapui-project>"#
+    );
+    let jmeter = format!(
+        r#"<jmeterTestPlan><hashTree><TestPlan testname="JMeter"/><hashTree><ThreadGroup testname="G"/><hashTree>
+<HTTPSamplerProxy testname="Xem"><stringProp name="HTTPSampler.path">{url}</stringProp></HTTPSamplerProxy><hashTree>
+<HeaderManager><collectionProp name="HeaderManager.headers"><elementProp name="" elementType="Header">
+<stringProp name="Header.name">Authorization</stringProp><stringProp name="Header.value">Bearer {token}</stringProp>
+</elementProp></collectionProp></HeaderManager><hashTree/></hashTree></hashTree></hashTree></hashTree></jmeterTestPlan>"#
+    );
+    let login = url.replace("http://", &format!("http://an:{token}@"));
+    let wadl = format!(
+        r#"<application xmlns="http://wadl.dev.java.net/2009/02"><resources base="{login}">
+<resource path="don"><method name="GET"/></resource></resources></application>"#
+    );
+    let wsdl = include_str!("../../../spec/tests/fixtures/wsdl/rpc.wsdl")
+        .replace("REPLACE_WITH_URL", &login);
+    for (name, content) in [
+        (
+            "a.http",
+            format!("GET {url}\nAuthorization: Bearer {token}\n"),
+        ),
+        ("a.har", har.to_string()),
+        ("hoppscotch.json", hoppscotch.to_string()),
+        ("insomnia.json", insomnia.to_string()),
+        ("thunder.json", thunder.to_string()),
+        ("postman.json", postman.to_string()),
+        ("soapui.xml", soapui),
+        ("jmeter.jmx", jmeter),
+        ("a.wadl", wadl),
+        ("a.wsdl", wsdl),
+    ] {
+        let path = put(&bench, name, content);
+        let plan = read(&bench, json!([{ "type": "path", "path": path }])).await;
+        let choice = json!([{ "file": plan["files"][0]["id"], "collections": ["add"] }]);
+        let done = apply(&bench, choice).await;
+        let collection = done["items"][0]["id"].as_str().unwrap().to_owned();
+        let mut item = bench.node(&collection).await["children"][0].clone();
+        while bench.node(item.as_str().unwrap()).await["kind"] != "request" {
+            item = bench.node(item.as_str().unwrap()).await["children"][0].clone();
+        }
+        let doc = bench.call("item.read", json!({ "id": item })).await["doc"].clone();
+        assert!(!doc.to_string().contains(token), "{name}: {doc}");
+        bench
+            .send(json!({ "item": item, "doc": doc, "environment": mine }))
+            .await;
+        let sent = server.requests().pop().unwrap();
+        let expected = match name {
+            "a.wadl" | "a.wsdl" => format!("Basic {}", STANDARD.encode(format!("an:{token}"))),
+            _ => format!("Bearer {token}"),
+        };
+        assert_eq!(sent.header("authorization"), Some(&*expected), "{name}");
+    }
+}
+
+/// Cả nhóm thường để nhiều collection cạnh nhau, collection nào cũng có một môi trường `local`.
+#[tokio::test(flavor = "multi_thread")]
+async fn environments_of_the_same_name_say_which_collection_they_belong_to() {
+    let bench = Bench::new().await;
+    for (name, port) in [("Bán", 1), ("Kho", 2)] {
+        put(
+            &bench,
+            &format!("dự-án/{name}/{name}.http"),
+            "GET {{base}}/a\n",
+        );
+        let environments = json!({ "local": { "base": format!("http://a.test:{port}") } });
+        let file = format!("dự-án/{name}/http-client.env.json");
+        put(&bench, &file, environments.to_string());
+    }
+    put(
+        &bench,
+        "dự-án/chung/http-client.env.json",
+        json!({ "local": { "base": "c" }, "riêng": { "base": "r" } }).to_string(),
+    );
+    let folder = json!([{ "type": "path", "path": place(&bench, "dự-án") }]);
+    let environments = |plan: &Value| -> Vec<Value> {
+        let files = plan["files"].as_array().unwrap().iter();
+        files
+            .flat_map(|file| file["environments"].as_array().unwrap().clone())
+            .collect()
+    };
+    let plan = read(&bench, folder.clone()).await;
+    let expected = ["local (Bán)", "local (Kho)", "local (chung)", "riêng"];
+    let mut shown: Vec<Value> = environments(&plan)
+        .iter()
+        .map(|one| one["name"].clone())
+        .collect();
+    shown.sort_by_key(Value::to_string);
+    assert_eq!(json!(shown), json!(expected));
+
+    let choices: Vec<Value> = plan["files"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|file| {
+            let found = file["environments"].as_array().unwrap().len();
+            json!({ "file": file["id"], "environments": vec!["add"; found] })
+        })
+        .collect();
+    apply(&bench, json!(choices)).await;
+    let mut kept = names(&bench, "environments").await;
+    kept.sort();
+    assert_eq!(kept, expected);
+
+    // Nhập lại thì app nhận ra đúng bản của từng bên.
+    let again = read(&bench, folder).await;
+    for environment in environments(&again) {
+        assert_eq!(environment["clash"]["name"], environment["name"]);
+    }
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn globals_are_added_or_overwritten_as_chosen() {
     let bench = Bench::new().await;

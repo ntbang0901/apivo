@@ -4,6 +4,7 @@ mod support;
 
 use std::fs;
 
+use s1post_testkit::Reply;
 use serde_json::json;
 
 use support::Place;
@@ -307,4 +308,38 @@ pm.test('ID', () => pm.expect(found).to.eql('d1 s1 v1 {{lạ}}'));"#;
     assert!(ran.out.contains("ID"), "{}", ran.out);
     let sent = sent(&place);
     assert!(sent[0].starts_with("/x?d=d1&v=v1&b=http"), "{sent:?}");
+}
+
+#[test]
+fn a_request_sent_along_from_another_collection_sees_the_same_datasets() {
+    let place = workspace();
+    let reply = json!({ "token": "vao-duoc-roi" });
+    place.server.reply("/vao?ma=007", Reply::json(&reply));
+    put(
+        &place,
+        "collections/tai-khoan/collection.yaml",
+        "id: c2\nname: Tài khoản\n",
+    );
+    put(
+        &place,
+        "collections/tai-khoan/vao.yaml",
+        &format!(
+            "id: r9\nname: Vào\nmethod: GET\nurl: '{}/vao?ma={{{{ma}}}}'\nscripts:\n  beforeRequest: |\n    const rows = await (await pm.datasets('Khách hàng').executeView('khach')).toArray();\n    pm.variables.set('ma', rows[0].ma);\n",
+            place.server.url("")
+        ),
+    );
+    put(
+        &place,
+        "collections/don/goi.yaml",
+        "id: r1\nname: Gọi\nmethod: GET\nurl: '{{base}}/khach'\nheaders:\n  - name: X-Token\n    value: \"{{$response('Vào', '$.token', 'auto')}}\"\n",
+    );
+    let ran = place.s1post(&RUN).exits(0);
+    let requests = place.server.requests();
+    let asked = requests.iter().find(|one| one.target() == "/khach");
+    assert_eq!(
+        asked.and_then(|one| one.header("X-Token")),
+        Some("vao-duoc-roi"),
+        "{}",
+        ran.out
+    );
 }

@@ -1,10 +1,10 @@
 import { create } from 'zustand';
-import type { Compose, SendReport, SentRequest } from '@/engine/api';
+import type { Outgoing, SendReport, SentRequest } from '@/engine/api';
 import { call, errorMessage, whileHere } from '@/engine/client';
 import { t } from '@/i18n';
 import { openDoc } from '@/state/docs';
 import { type Asking, newAsking, passGates } from '@/state/gates';
-import { showReport } from '@/state/send';
+import { composed, showReport } from '@/state/send';
 import { useSession } from '@/state/session';
 import { openItem } from '@/state/tabs';
 import { nodeOf } from '@/state/tree';
@@ -30,13 +30,16 @@ let isStopped = false;
 export async function stopResending(): Promise<void> {
   isStopped = true;
   const { now } = useResending.getState();
-  if (now) await call('request.cancel', { send: now.send }).catch(() => {});
+  if (!now) return;
+  await call('request.cancel', { send: now.send }).catch((error) =>
+    toastError(t('Chưa dừng được'), error),
+  );
 }
 
-function composeFor({ entry: { item }, doc, parent }: SentRequest): Compose {
+function outgoingFor({ entry: { item }, doc, parent }: SentRequest): Outgoing {
   const environment = activeEnvironment();
   return {
-    doc,
+    doc: { kind: 'request', ...doc },
     ...(isSaved(item) ? { item } : item ? { draft: item } : {}),
     ...(nodeOf(parent) && parent ? { parent } : {}),
     ...(environment ? { environment } : {}),
@@ -53,7 +56,9 @@ async function sendAgain(
       t('Mật khẩu gõ thẳng trong request không đọc lại được. Mở request ra, điền lại rồi gửi.'),
     );
   }
-  const request = await passGates(composeFor(sent), asking);
+  const outgoing = outgoingFor(sent);
+  const passed = await passGates({ send: outgoing }, asking);
+  const request = passed && composed({ ...outgoing, ...passed });
   if (!request) return null;
   const send = crypto.randomUUID();
   useResending.setState({ now: { done, total, send } });

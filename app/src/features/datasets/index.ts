@@ -10,6 +10,7 @@ import { dataDrop } from './drop';
 import { english } from './english';
 import './follow';
 import { openGenerate } from './GenerateDialog';
+import { isInView, openInView } from './place';
 import { leaveYaml, TEXT_TAB, YamlLabel, YamlTab } from './yaml';
 
 export const datasets: Feature = {
@@ -29,12 +30,13 @@ export const datasets: Feature = {
       id: 'datasets',
       title: () => t('Dữ liệu'),
       icon: Database,
-      order: 25,
+      order: 22,
       component: DatasetsView,
     },
   ],
   tabs: [{ type: TEXT_TAB, component: YamlTab, label: YamlLabel, leave: leaveYaml }],
   fileDrops: [dataDrop],
+  partEditors: [{ id: 'view', holds: isInView, open: openInView }],
   creators: [
     {
       id: 'dataset',
@@ -52,7 +54,7 @@ export const datasets: Feature = {
       id: 'dataset.fromFile',
       title: () => t('Dataset từ file…'),
       icon: FilePlus2,
-      menu: ['file', 130],
+      menu: ['file', 125],
       run: newFromFile,
     },
     {
@@ -71,7 +73,7 @@ export const datasets: Feature = {
       id: 'view.datasets',
       title: () => t('Mở Dữ liệu'),
       icon: Database,
-      menu: ['view', 320],
+      menu: ['view', 322],
       run: () => showArea('sidebar', 'datasets'),
     },
   ],

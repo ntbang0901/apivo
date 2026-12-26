@@ -2,7 +2,7 @@ use std::time::Duration;
 
 use s1post_core::{Headers, Hop, Request};
 
-use crate::{HttpError, SendOptions, location, prepare::is_form};
+use crate::{HttpError, SendOptions, location, prepare::is_form, upgrade};
 
 pub(crate) struct Next {
     pub request: Request,
@@ -63,7 +63,12 @@ pub(crate) fn next(
     let Some(target) = target(response.status, &response.headers) else {
         return Ok(None);
     };
-    let url = location::resolve(&request.url, target)?;
+    // Server WebSocket hay chuyển hướng bằng địa chỉ `ws://`, mà kết nối thì mở như `http://`.
+    let target = match &options.upgrade {
+        Some(_) => upgrade::http_location(target),
+        None => target.into(),
+    };
+    let url = location::resolve(&request.url, &target)?;
 
     let mut next = request.clone();
     let keep = options.keep_method_on_redirect || matches!(response.status, 307 | 308);

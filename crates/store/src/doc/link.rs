@@ -58,7 +58,7 @@ parts! {
     Auth: auth = "auth";
     Headers: headers = "headers";
     Body: body = "body", saved_bodies = "savedBodies";
-    Scripts: scripts = "scripts";
+    Scripts: scripts = "scripts", checks = "checks";
     Settings: settings = "settings";
     Docs: description = "description", tags = "tags";
     Examples: examples = "examples";

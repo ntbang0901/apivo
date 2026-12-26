@@ -7,6 +7,8 @@ use bytes::Bytes;
 pub struct Blob {
     pub mime: String,
     pub bytes: Bytes,
+    /// `Content-Security-Policy` gửi kèm.
+    pub policy: &'static str,
 }
 
 /// Câu trả lời HTTP cho một lần xin [`Blob`].
@@ -19,7 +21,8 @@ pub struct BlobReply {
 
 /// Nội dung này do server lạ gửi về mà lại nằm cùng địa chỉ với giao diện, nên trình duyệt phải coi
 /// nó là trang của một nơi khác và không chạy script nào trong đó.
-const UNTRUSTED: &str = "sandbox; default-src * data: blob: 'unsafe-inline'; script-src 'none'";
+pub(crate) const UNTRUSTED: &str =
+    "sandbox; default-src * data: blob: 'unsafe-inline'; script-src 'none'";
 
 impl Blob {
     /// `range` là header `Range`; trình phát nhạc và phim của WebKit không chạy nếu thiếu.
@@ -31,7 +34,7 @@ impl Blob {
         };
         let mut headers = vec![
             ("content-type", mime.to_owned()),
-            ("content-security-policy", UNTRUSTED.to_owned()),
+            ("content-security-policy", self.policy.to_owned()),
             ("x-content-type-options", "nosniff".to_owned()),
             ("cache-control", "no-store".to_owned()),
             ("accept-ranges", "bytes".to_owned()),
@@ -76,6 +79,7 @@ mod tests {
         let blob = Blob {
             mime: "text/html".into(),
             bytes: Bytes::from_static(b"0123456789"),
+            policy: UNTRUSTED,
         };
         let reply = blob.reply(range);
         let place = reply
@@ -121,6 +125,7 @@ mod tests {
         let blob = Blob {
             mime: "text/html".into(),
             bytes: Bytes::new(),
+            policy: UNTRUSTED,
         };
         let headers = blob.reply(None).headers;
         let policy = headers

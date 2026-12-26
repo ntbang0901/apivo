@@ -26,6 +26,7 @@ export const blankConfig = (change: Partial<RunConfig> = {}): RunConfig => ({
   threadsShareCookies: false,
   keepVariables: true,
   bodies: 'all',
+  mocks: [],
   ...change,
 });
 

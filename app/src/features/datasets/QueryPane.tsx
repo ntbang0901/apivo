@@ -178,6 +178,7 @@ export function QueryPane({ id, doc, part }: Props) {
               ref={editor}
               label={t('Câu SQL')}
               value={sql}
+              place={view && `/views/${doc.views.indexOf(view)}/query`}
               onChange={write}
               language="sql"
               stateKey={`sql ${key}`}

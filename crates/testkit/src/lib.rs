@@ -4,6 +4,7 @@
 
 mod connection;
 mod reply;
+pub mod socket;
 
 use std::{
     collections::HashMap,

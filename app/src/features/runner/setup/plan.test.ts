@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { blankCollection, blankFolder, blankRequest } from '@/state/blank';
 import { useTree } from '@/state/tree';
+import { socket } from '../../../../tests/kinds';
 import { fillWorld } from '../../../../tests/world';
 import { blankConfig } from '../config';
-import { candidatesIn, inOrder, linesOf, moved, planOf } from './plan';
+import { candidatesIn, inOrder, linesOf, moved, passedOver, planOf } from './plan';
 
 const request = (id: string, parent: string, tags: string[] = []) => ({
   id,
@@ -25,6 +26,28 @@ function shop() {
 }
 
 const ids = (list: { node: { id: string } }[]) => list.map(({ node }) => node.id);
+
+describe('mục không chạy được cả bộ', () => {
+  it('được đếm theo loại, bỏ qua những mục đã bỏ chọn hoặc bị lọc theo nhãn', () => {
+    const chat = (id: string, tags: string[] = []) => ({
+      id,
+      parent: 'kho',
+      doc: socket({ name: id, tags }),
+    });
+    fillWorld([
+      { id: 'kho', doc: { kind: 'collection', ...blankCollection('Kho') } },
+      request('a', 'kho'),
+      chat('x'),
+      chat('y', ['bỏ']),
+      chat('z'),
+    ]);
+    const { nodes } = useTree.getState();
+    expect(ids(candidatesIn(['kho'], nodes))).toEqual(['a']);
+    const config = blankConfig({ skip: ['z'], skipTags: ['bỏ'] });
+    expect(passedOver(['kho'], nodes, config)).toEqual([['websocket', 1]]);
+    expect(passedOver(['a'], nodes, config)).toEqual([]);
+  });
+});
 
 describe('chọn request sẽ chạy', () => {
   it('lấy request trong những phần tử được chọn, mỗi request một lần', () => {

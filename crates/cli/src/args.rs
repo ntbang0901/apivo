@@ -89,12 +89,67 @@ pub enum Command {
         #[arg(long, global = true, help_heading = "In kết quả")]
         json: bool,
     },
+    /// Chạy server giả từ ví dụ đã lưu trong workspace
+    #[command(help_template = HELP, override_usage = "s1post mock <LỆNH>", subcommand_help_heading = "Lệnh", arg_required_else_help = true)]
+    Mock {
+        #[command(subcommand)]
+        command: MockCommand,
+    },
     /// Xem và thêm mục trong két bí mật của máy, dùng chung với app
     #[command(help_template = HELP, override_usage = "s1post secret <LỆNH>", after_help = VAULT_NOTES, subcommand_help_heading = "Lệnh", arg_required_else_help = true)]
     Secret {
         #[command(subcommand)]
         command: SecretCommand,
     },
+}
+
+#[derive(Subcommand, Debug)]
+pub enum MockCommand {
+    /// Nghe trên máy này và trả lời bằng ví dụ, tới khi bấm Ctrl-C
+    #[command(help_template = HELP, override_usage = "s1post mock run <MOCK> [TÙY CHỌN]")]
+    Run(Box<MockRunArgs>),
+}
+
+#[derive(Args, Debug)]
+pub struct MockRunArgs {
+    /// Thư mục của mock, file mock.yaml, hoặc tên hay ID trong workspace ở thư mục hiện tại
+    #[arg(value_name = "MOCK", help_heading = "Đối số")]
+    pub mock: String,
+    /// Cổng, hoặc "auto" để lấy cổng nào còn trống. Mặc định là cổng ghi trong file của mock
+    #[arg(short = 'p', long, value_name = "CỔNG", help_heading = "Server")]
+    pub port: Option<String>,
+    /// Kịch bản dùng ngay từ đầu
+    #[arg(long, value_name = "TÊN", help_heading = "Server")]
+    pub scenario: Option<String>,
+    /// Cho máy khác trong mạng gọi. Ai trong mạng cũng gọi được
+    #[arg(long, help_heading = "Server")]
+    pub lan: bool,
+    /// Không ghi lời gọi vào lịch sử của app
+    #[arg(long, help_heading = "Server")]
+    pub no_history: bool,
+
+    #[command(flatten)]
+    pub variables: VariableArgs,
+
+    /// Cách in: auto cho người đọc, ndjson cho chương trình
+    #[arg(
+        long,
+        value_name = "KIỂU",
+        default_value = "auto",
+        hide_default_value = true,
+        hide_possible_values = true,
+        help_heading = "In kết quả"
+    )]
+    pub output: MockOutput,
+    /// In cả header và body của từng lời gọi
+    #[arg(long, help_heading = "In kết quả")]
+    pub verbose: bool,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, ValueEnum)]
+pub enum MockOutput {
+    Auto,
+    Ndjson,
 }
 
 #[derive(Args, Debug)]
@@ -199,6 +254,12 @@ pub struct RunArgs {
     /// Chạy theo cách đã lưu trong collection của workspace. Cờ gõ thêm thì thắng
     #[arg(long, value_name = "TÊN", help_heading = "Chạy gì")]
     pub run: Option<String>,
+    /// Trỏ một địa chỉ gốc vào mock của workspace: "<địa chỉ> <mock> [kịch bản]". Dùng được nhiều lần
+    #[arg(long, value_name = "ĐỊA CHỈ VÀ MOCK", help_heading = "Chạy gì")]
+    pub use_mock: Vec<String>,
+    /// Những mock của cách chạy đã lưu.
+    #[arg(skip)]
+    pub mocks: Vec<s1post_store::RunMock>,
     /// Chỉ chạy request mang nhãn này, hoặc nằm trong folder mang nhãn này. Dùng được nhiều lần
     #[arg(long, value_name = "NHÃN", help_heading = "Chạy gì")]
     pub tag: Vec<String>,
@@ -396,7 +457,7 @@ pub struct SendArgs {
     pub display: DisplayArgs,
 }
 
-#[derive(Args, Debug)]
+#[derive(Args, Debug, Clone)]
 #[command(next_help_heading = "Biến")]
 pub struct VariableArgs {
     /// File environment. Dùng nhiều lần thì file sau đè file trước
@@ -405,6 +466,9 @@ pub struct VariableArgs {
     /// File globals
     #[arg(short = 'g', long, value_name = "FILE")]
     pub globals: Option<PathBuf>,
+    /// Trả lời một câu hỏi dạng {{?Mã OTP}}. Dùng được nhiều lần
+    #[arg(long, value_name = "TÊN=GIÁ TRỊ", value_parser = pair)]
+    pub answer: Vec<(String, String)>,
     /// Đặt một biến environment. Dùng được nhiều lần
     #[arg(long, value_name = "TÊN=GIÁ TRỊ", value_parser = pair)]
     pub env_var: Vec<(String, String)>,
@@ -429,7 +493,7 @@ pub struct VariableArgs {
     pub require_variables: bool,
 }
 
-#[derive(Args, Debug)]
+#[derive(Args, Debug, Default)]
 #[command(next_help_heading = "Mạng")]
 pub struct NetworkArgs {
     /// Server được im lặng nhiều nhất bao lâu

@@ -5,7 +5,7 @@ import { EditorHead } from '@/features/parts/EditorHead';
 import { VariablesEditor } from '@/features/parts/VariablesEditor';
 import { t } from '@/i18n';
 import { ItemIcon } from '@/shell/ItemIcon';
-import { contributions } from '@/shell/registry';
+import { Parts } from '@/shell/Parts';
 import { editDoc, useDoc } from '@/state/docs';
 import { GLOBALS, useTree } from '@/state/tree';
 import { chooseEnvironment, useActiveEnvironment, useVariables } from '@/state/variables';
@@ -44,9 +44,7 @@ export function EnvironmentEditor({ id }: { id: string }) {
         ) : (
           <Facts id={id} doc={doc} />
         )}
-        {contributions('environmentFacts').map(({ id: fact, component: Fact }) => (
-          <Fact key={fact} id={id} />
-        ))}
+        <Parts of="environmentFacts" id={id} />
         <VariablesEditor
           scope={id}
           rows={doc.variables}
@@ -108,11 +106,16 @@ function Facts({ id, doc }: { id: string; doc: EnvironmentDoc }) {
           onChange={(careful) => change(id, { careful })}
         />
         {doc.careful && (
-          <Checkbox
-            label={t('Hỏi lại trước khi gửi request có thể đổi dữ liệu')}
-            checked={doc.confirmChanges}
-            onChange={(confirmChanges) => change(id, { confirmChanges })}
-          />
+          <>
+            <Checkbox
+              label={t('Hỏi lại trước khi gửi request có thể đổi dữ liệu')}
+              checked={doc.confirmChanges}
+              onChange={(confirmChanges) => change(id, { confirmChanges })}
+            />
+            <p className={styles.note}>
+              {t('Chạy cả collection trong môi trường này thì luôn được hỏi lại.')}
+            </p>
+          </>
         )}
       </div>
       <div className={styles.description}>

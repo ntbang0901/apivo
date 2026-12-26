@@ -8,8 +8,8 @@ use std::{
     sync::Arc,
 };
 
-use s1post_exchange::{Bundle, Note};
-use s1post_store::{Doc, Kind, RequestDoc, Tree, VariableDoc};
+use s1post_exchange::{Bundle, DataFile, Note};
+use s1post_store::{Doc, Kind, Tree, VariableDoc};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ts_rs::TS;
@@ -86,6 +86,8 @@ pub(super) struct ImportDone {
     /// Số biến toàn cục đã thêm hoặc sửa.
     globals: usize,
     notes: Vec<DoneNote>,
+    /// Số lời chú không nằm trong `notes` vì đã quá nhiều.
+    unlisted: usize,
 }
 
 #[derive(Serialize, TS)]
@@ -149,6 +151,13 @@ pub(super) async fn undo(ctx: Ctx, params: ImportId) -> Result<(), ApiError> {
     })
 }
 
+/// Những mục đứng một mình trong nguồn, chưa nằm trong collection nào.
+fn lone(bundle: &Bundle) -> Vec<Doc> {
+    let requests = bundle.requests.iter().cloned().map(Box::new);
+    let requests = requests.map(Doc::Request);
+    requests.chain(bundle.others.iter().cloned()).collect()
+}
+
 fn needs_key(plan: &Plan, choices: &[FileChoice]) -> bool {
     choices.iter().any(|choice| {
         let asked = choice
@@ -183,6 +192,8 @@ struct Writer<'d, 'a> {
     landed: Vec<Landed>,
     /// File đang được nhập, `None` khi là collection gom request của nhiều file.
     job: Option<usize>,
+    /// File dữ liệu của file đang nhập phải ghi dưới tên khác: tên trong bản đọc, tên trên đĩa.
+    renamed: HashMap<String, String>,
 }
 
 /// Một phần tử đã nằm trong workspace, và tên của nó lúc còn trong file.
@@ -202,6 +213,7 @@ impl<'d, 'a> Writer<'d, 'a> {
             environments: HashMap::new(),
             landed: vec![],
             job: None,
+            renamed: HashMap::new(),
         }
     }
 
@@ -216,20 +228,22 @@ impl<'d, 'a> Writer<'d, 'a> {
             jobs.push((row, bundle, choice));
         }
         // Collection nhắc tới environment, kể cả environment nằm ở file khác, nên environment vào trước.
-        self.environments(&jobs)?;
-        let mut groups: BTreeMap<&str, Vec<&RequestDoc>> = BTreeMap::new();
+        self.environments(&jobs, &plan.environment_names())?;
+        let mut groups: BTreeMap<&str, Vec<Doc>> = BTreeMap::new();
         for (job, (row, bundle, choice)) in jobs.iter().enumerate() {
             self.job = Some(job);
+            if choice.collections.iter().any(|take| *take != Take::Skip) {
+                self.data_files(&row.name, &bundle.files)?;
+            }
             for (tree, take) in bundle.collections.iter().zip(&choice.collections) {
                 self.collection(tree, *take, choice.place.as_deref(), &row.name)?;
             }
             if choice.requests {
                 match (&choice.place, &choice.group) {
-                    (Some(place), _) => self.requests(&bundle.requests, place)?,
-                    (None, Some(name)) => groups
-                        .entry(name.trim())
-                        .or_default()
-                        .extend(&bundle.requests),
+                    (Some(place), _) => self.items(lone(bundle), place)?,
+                    (None, Some(name)) => {
+                        groups.entry(name.trim()).or_default().extend(lone(bundle));
+                    }
                     (None, None) => {
                         return Err(ApiError::invalid("chưa chọn nơi chứa các request"));
                     }
@@ -246,6 +260,7 @@ impl<'d, 'a> Writer<'d, 'a> {
         }
         for (job, (row, bundle, _)) in jobs.iter().enumerate() {
             self.notes(job, &row.name, &bundle.notes);
+            self.done.unlisted += bundle.unlisted;
         }
         Ok(())
     }
@@ -255,7 +270,24 @@ impl<'d, 'a> Writer<'d, 'a> {
         if let Some(old) = old
             && self.desk.files.get(old)?.doc.name() == name
         {
-            *name = copy_name(self.desk.files, old)?;
+            *name = copy_name(self.desk.files, old, None)?;
+        }
+        Ok(())
+    }
+
+    fn data_files(&mut self, file: &str, data: &[DataFile]) -> Result<(), ApiError> {
+        self.renamed.clear();
+        for one in data {
+            let name = self.desk.add_file(&one.path, &one.text)?;
+            if name != one.path {
+                self.done.notes.push(DoneNote {
+                    file: file.to_owned(),
+                    place: one.path.clone(),
+                    text: format!("workspace đã có file cùng tên nên dữ liệu được ghi vào {name}"),
+                    item: None,
+                });
+                self.renamed.insert(one.path.clone(), name);
+            }
         }
         Ok(())
     }

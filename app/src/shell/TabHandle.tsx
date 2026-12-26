@@ -12,16 +12,17 @@ import { Tooltip } from '@/ui/Tooltip';
 import { contributions, findCommand, runCommand } from './registry';
 import { shortcutOf } from './shortcuts';
 import styles from './TabHandle.module.css';
+import { TabLabel } from './TabLabel';
 import {
   closableTabs,
   dropChanges,
-  isRequest,
+  isItemTab,
   othersOf,
   rightOf,
   savedTabs,
   tabWork,
 } from './tabActions';
-import { kindOf, labelOf, tabAddress, tabName, tabPlace } from './tabNames';
+import { kindOf, tabAddress, tabName, tabPlace } from './tabNames';
 
 interface Props {
   tab: TabData;
@@ -40,7 +41,6 @@ export function TabHandle({ tab, handle }: Props) {
 
 /** Nhận thêm những gì menu chuột phải gắn vào. */
 function Body({ tab, handle, className, ...menu }: Props & ComponentProps<'div'>) {
-  const Label = labelOf(tab);
   return (
     <Tooltip content={<About tab={tab} />} hoverOnly>
       {/* biome-ignore lint/a11y/noStaticElementInteractions: `handle` mang theo role="tab" và bàn phím */}
@@ -56,7 +56,7 @@ function Body({ tab, handle, className, ...menu }: Props & ComponentProps<'div'>
         onAuxClick={(event) => event.button === 1 && void tabWork.close(tab)}
         onDoubleClick={() => keepTab(tab)}
       >
-        {Label && <Label tab={tab} />}
+        <TabLabel tab={tab} />
         <CornerButton tab={tab} />
       </div>
     </Tooltip>
@@ -137,7 +137,7 @@ function tabMenu(tab: TabData, own: MenuEntry[]): MenuEntry[] {
     '-',
     { label: tab.pinned ? t('Bỏ ghim tab') : t('Ghim tab'), onSelect: run(togglePin) },
     tab.preview && { label: t('Giữ tab này'), onSelect: run(keepTab) },
-    isRequest(tab) && { label: t('Nhân đôi tab'), onSelect: run(tabWork.duplicate) },
+    isItemTab(tab) && { label: t('Nhân đôi tab'), onSelect: run(tabWork.duplicate) },
     open &&
       hasUnsaved(open) && {
         label: t('Bỏ thay đổi chưa lưu'),

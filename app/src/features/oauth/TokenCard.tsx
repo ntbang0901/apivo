@@ -8,7 +8,7 @@ import { sentence, t } from '@/i18n';
 import { Button } from '@/ui/Button';
 import { Menu } from '@/ui/Menu';
 import { Banner } from '@/ui/Notice';
-import { toast } from '@/ui/toast';
+import { toast, toastError } from '@/ui/toast';
 import { needsPerson } from './compose';
 import { Life } from './Life';
 import { logIn } from './login';
@@ -99,7 +99,12 @@ export function TokenCard({ auth, request, onToken }: Props) {
             </Button>
           )}
           {login && !isPersonal && (
-            <Button size="sm" onClick={() => void cancelLogin(login)}>
+            <Button
+              size="sm"
+              onClick={() =>
+                void cancelLogin(login).catch((error) => toastError(t('Chưa hủy được'), error))
+              }
+            >
               {t('Hủy')}
             </Button>
           )}

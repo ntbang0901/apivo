@@ -8,6 +8,7 @@ mod drive;
 mod export;
 mod import;
 mod live;
+mod mocked;
 mod past;
 mod record;
 pub(crate) mod result;
@@ -29,6 +30,7 @@ use crate::{ApiError, ctx::Ctx, route::Route, space::lock};
 pub(crate) fn routes() -> Vec<Route> {
     let own = vec![
         Route::new("run.questions", start::questions),
+        Route::new("run.size", start::size),
         Route::new("run.start", start::start),
         Route::new("run.stop", stop),
         Route::new("run.data", data::read),

@@ -9,25 +9,22 @@ use s1post_runner::{MASK, Vault, VaultAsker, VaultSecret};
 use s1post_script::VaultCall;
 use tokio::sync::Mutex;
 
-use super::{
-    LOCKED, VaultScripts,
-    asks::{Answer, VaultAction, VaultAskAbout, ask},
-    grants::Owner,
-    items::check_name,
-    usage::in_script,
+use super::{LOCKED, VaultScripts, grants::Owner, items::check_name, usage::in_script};
+use crate::{
+    ApiError,
+    ctx::Ctx,
+    domain::asks::{Answer, AskAbout, Replies, VaultAction, ask},
 };
-use crate::{ApiError, ctx::Ctx};
 
 pub(crate) struct RunVault {
     ctx: Ctx,
     owner: Owner,
     /// Mọi script của nơi này, để "luôn cho phép" là cho phép đúng những gì đang có.
     scripts: Vec<String>,
-    replies: VaultReplies,
+    replies: Replies,
 }
 
-/// Những gì người dùng đã trả lời trong một lần chạy. Mọi collection của lần chạy đó và mọi request
-/// được gửi kèm dùng chung, để không hỏi lại điều vừa hỏi.
+/// Những gì người dùng đã trả lời về két, nằm trong [`Replies`].
 #[derive(Clone, Default)]
 pub(crate) struct VaultReplies(Arc<Mutex<Said>>);
 
@@ -53,28 +50,28 @@ impl RunVault {
             ctx: ctx.clone(),
             owner,
             scripts: scripts_in(collection),
-            replies: VaultReplies::default(),
+            replies: Replies::default(),
         }
     }
 
-    pub fn sharing(self, replies: VaultReplies) -> Self {
+    pub fn sharing(self, replies: Replies) -> Self {
         Self { replies, ..self }
     }
 
-    fn space(&self) -> Option<String> {
-        self.ctx.space.as_ref().map(|space| space.id.clone())
+    async fn ask(&self, about: AskAbout) -> Answer {
+        let space = self.ctx.space.as_ref().map(|space| space.id.clone());
+        ask(&self.ctx.app, space, &self.replies, about).await
     }
 
     async fn key(&self, name: &str) -> Result<Key, String> {
         // Giữ suốt lúc hỏi, để nhiều nơi cùng cần thì chỉ hiện một câu.
-        let mut before = self.replies.0.lock().await;
+        let mut before = self.replies.vault.0.lock().await;
         loop {
             if let Some(key) = self.ctx.app.vault_key().await.map_err(said)? {
                 return Ok(key);
             }
-            let about = VaultAskAbout::Unlock { name: name.into() };
-            if before.stays_locked || ask(&self.ctx.app, self.space(), about).await == Answer::Deny
-            {
+            let about = AskAbout::Unlock { name: name.into() };
+            if before.stays_locked || self.ask(about).await == Answer::Deny {
                 before.stays_locked = true;
                 return Err(format!(
                     "{LOCKED} nên chưa lấy được \"{name}\". Mở khóa két rồi gửi lại"
@@ -101,7 +98,7 @@ impl RunVault {
             let place = owner.id.clone();
             (place, asker.source.clone(), action, name.to_owned())
         };
-        let mut before = self.replies.0.lock().await;
+        let mut before = self.replies.vault.0.lock().await;
         let known = |before: &Said| before.allowed.contains(&permit(name));
         if known(&before)
             || db
@@ -129,7 +126,7 @@ impl RunVault {
             let mut seen = BTreeSet::new();
             names.retain(|name| seen.insert(name.clone()));
         }
-        let about = VaultAskAbout::Script {
+        let about = AskAbout::Script {
             owner: owner.name.clone(),
             single: owner.single,
             place: asker.owner.clone(),
@@ -140,8 +137,8 @@ impl RunVault {
             names: names.clone(),
             changed: db.has_vault_grant(space, &owner.id).map_err(said)?,
         };
-        match ask(&self.ctx.app, self.space(), about).await {
-            Answer::Deny => {
+        match self.ask(about).await {
+            Answer::Deny | Answer::Filled(_) => {
                 before.denied.extend(names.iter().map(|name| permit(name)));
                 return refused();
             }

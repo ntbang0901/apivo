@@ -1,4 +1,4 @@
-use s1post_store::{EnvironmentDoc, RequestDoc, Tree, VariableDoc};
+use s1post_store::{Doc, EnvironmentDoc, RequestDoc, Tree, VariableDoc};
 
 /// Khóa trong `extra` của môi trường giữ ID cũ của nó. Nơi đặt vào workspace lấy ra để nối lại những
 /// chỗ nhắc tới môi trường, rồi bỏ đi.
@@ -13,10 +13,26 @@ pub struct Bundle {
     pub collections: Vec<Tree>,
     /// Request đứng một mình, ví dụ từ một lệnh cURL.
     pub requests: Vec<RequestDoc>,
+    /// Mục không phải HTTP đứng một mình, ví dụ một file WebSocket của s1post.
+    pub others: Vec<Doc>,
     /// `extends` nhắc tới môi trường khác bằng tên, hoặc bằng ID cũ của nó.
     pub environments: Vec<EnvironmentDoc>,
     pub globals: Vec<VariableDoc>,
     pub notes: Vec<Note>,
+    /// Chỗ đứng ghi trong file của s1post, để những file nhập cùng lúc giữ thứ tự cũ.
+    pub order: Option<i64>,
+    /// Số lời chú không kể ra vì đã quá nhiều.
+    pub unlisted: usize,
+    /// File đi kèm, ví dụ dữ liệu để chạy nhiều vòng.
+    pub files: Vec<DataFile>,
+}
+
+/// Một file được ghi vào workspace cùng với collection dùng nó.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct DataFile {
+    /// Đường dẫn tính từ thư mục workspace, đúng như `RunConfig::data` của collection ghi.
+    pub path: String,
+    pub text: String,
 }
 
 /// Điều người dùng nên biết: chỗ không chuyển được, hoặc được hiểu khác với app cũ.

@@ -17,6 +17,8 @@ const file = (some: Partial<ImportFile>): ImportFile => ({
   environments: [],
   globals: [],
   notes: [],
+  coveredBy: null,
+  unlisted: 0,
   ...some,
 });
 
@@ -40,6 +42,11 @@ test('đặt sẵn là nhập hết và không đụng vào thứ đang có', ()
   const choice = choiceFor(both, null);
   expect(choice).toMatchObject({ on: true, collections: ['add', 'add'], globals: 'skip' });
   expect(choiceFor(file({ error: { message: 'hỏng', line: 1, column: 1 } }), null).on).toBe(false);
+});
+
+test('file .env đã nằm trọn trong collection thì không đặt sẵn là nhập', () => {
+  expect(choiceFor({ ...dotenv, coveredBy: 'Kho' }, null).on).toBe(false);
+  expect(choiceFor(dotenv, null).on).toBe(true);
 });
 
 test('thay hết chỉ áp cho phần trùng mà người dùng chưa bỏ ra', () => {
@@ -70,7 +77,10 @@ test('số đếm trên nút không tính file bị bỏ và biến toàn cục 
 });
 
 test('thiếu tên môi trường hay tên collection mới thì chưa nhập được', () => {
-  const loose = file({ id: 'r', requests: [{ name: 'Xem', method: 'GET', children: [] }] });
+  const loose = file({
+    id: 'r',
+    requests: [{ kind: 'request', name: 'Xem', method: 'GET', children: [] }],
+  });
   const choices = { env: choiceFor(dotenv, null), r: choiceFor(loose, null) };
   expect(blockedBy([dotenv, loose], choices)).toBeNull();
   choices.r.group = ' ';
@@ -95,8 +105,19 @@ test('gửi đi thì bỏ file không chọn và dòng biến không có tên', 
 
 test('nhập một thứ thì lời báo gọi tên nó', () => {
   const item = (name: string) => ({ id: name, kind: 'collection' as const, name });
-  expect(describeDone({ items: [item('Đơn 😀')], globals: 0, notes: [] })).toBe('“Đơn 😀”');
-  expect(describeDone({ items: [item('A'), item('B')], globals: 1, notes: [] })).toBe(
+  expect(describeDone({ items: [item('Đơn 😀')], globals: 0, notes: [], unlisted: 0 })).toBe(
+    '“Đơn 😀”',
+  );
+  expect(describeDone({ items: [item('A'), item('B')], globals: 1, notes: [], unlisted: 0 })).toBe(
     '2 collection, 1 biến toàn cục',
   );
+});
+
+test('lời báo đếm WebSocket cùng với request', () => {
+  const items = (['websocket', 'request', 'websocket'] as const).map((kind, at) => ({
+    id: `${at}`,
+    kind,
+    name: `${at}`,
+  }));
+  expect(describeDone({ items, globals: 0, notes: [], unlisted: 0 })).toBe('3 request');
 });

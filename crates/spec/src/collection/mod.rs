@@ -123,8 +123,10 @@ impl<'s, 'a> Builder<'s, 'a> {
             })),
             children,
         };
+        let (notes, unlisted) = self.notes.finish(&collection);
         Bundle {
-            notes: self.notes.finish(&collection),
+            notes,
+            unlisted,
             collections: vec![collection],
             environments,
             ..Bundle::default()

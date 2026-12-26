@@ -61,6 +61,9 @@ const draftKey = (dataset: string) => `dataset sql ${dataset}`;
 export const usePicked = (dataset: string): Picked | null =>
   useMemory<Picked | null>(pickedKey(dataset), null)[0];
 
+export const pickedOf = (dataset: string): Picked | null =>
+  recall<Picked | null>(pickedKey(dataset), null);
+
 export const pick = (dataset: string, part: Picked): void => remember(pickedKey(dataset), part);
 
 /** Câu chưa thành view cũng là chữ người dùng gõ, nên tải lại app vẫn còn. */

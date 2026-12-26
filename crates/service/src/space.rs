@@ -13,13 +13,23 @@ use std::{
 use notify::{RecommendedWatcher, RecursiveMode};
 use notify_debouncer_full::{DebounceEventResult, Debouncer, RecommendedCache, new_debouncer};
 use s1post_cookies::Jar;
+use s1post_local::ChangeKind;
 use s1post_runner::{AwsSource, FileAccess, Runner, RunnerConfig, Tokens};
 use s1post_store::{Change, StoreError, Workspace};
 use tokio::sync::Notify;
 
 use crate::{
     ApiError, App, AppEvent,
-    domain::{import, login::Logins, rename::Renames, request::latest::Latest, token::SpaceTokens},
+    domain::{
+        change::record::{self, Shadow},
+        import,
+        login::Logins,
+        rename::Renames,
+        request::latest::Latest,
+        socket::Sessions,
+        token::SpaceTokens,
+    },
+    live::Logs,
     network,
 };
 
@@ -35,12 +45,17 @@ pub(crate) struct Space {
     /// Sống lâu hơn `runner`, để hai lần gửi quanh lúc đổi cài đặt vẫn chờ nhau khi làm mới token.
     tokens: Arc<Tokens>,
     pub logins: Logins,
+    pub sockets: Sessions,
+    /// Tin của các kết nối đang mở.
+    pub logs: Logs,
     pub latest: Latest,
     pub renames: Renames,
     /// Giữ trong lúc chép kho cookie xuống đĩa, để hai việc xong cùng lúc không ghi bản cũ đè lên
     /// bản mới.
     saving_cookies: Mutex<()>,
     files: Mutex<Workspace>,
+    /// Bản gần nhất của từng phần tử, để ghi lịch sử thay đổi.
+    shadow: Mutex<Shadow>,
     /// Giữ lại giữa các lần gửi để dùng lại kết nối.
     runner: Mutex<Option<Runner>>,
     /// Các lần gửi đang chạy, để hủy được.
@@ -70,15 +85,19 @@ impl Space {
             Some(text) => Jar::from_json(&text).unwrap_or_default(),
             None => Jar::new(),
         };
+        record::prune(app, &id)?;
         Ok(Arc::new(Self {
             tokens: Arc::new(Tokens::new(SpaceTokens::new(app, &id))),
             logins: Logins::default(),
+            sockets: Sessions::default(),
+            logs: Logs::default(),
             id,
             root: files.root().to_owned(),
             jar: Arc::new(jar),
             latest: Latest::default(),
             renames: Renames::default(),
             saving_cookies: Mutex::default(),
+            shadow: Mutex::new(Shadow::of(&files)),
             files: Mutex::new(files),
             runner: Mutex::default(),
             active: Mutex::default(),
@@ -93,6 +112,16 @@ impl Space {
     pub fn edit<T>(
         &self,
         app: &App,
+        work: impl FnOnce(&mut Workspace) -> Result<T, StoreError>,
+    ) -> Result<T, StoreError> {
+        self.edit_as(app, None, work)
+    }
+
+    /// Như [`Space::edit`], và ghi vào lịch sử rằng những thay đổi này là do `reason`.
+    pub fn edit_as<T>(
+        &self,
+        app: &App,
+        reason: Option<ChangeKind>,
         work: impl FnOnce(&mut Workspace) -> Result<T, StoreError>,
     ) -> Result<T, StoreError> {
         let mut files = lock(&self.files);
@@ -111,6 +140,11 @@ impl Space {
             work(&mut files)
         };
         let change = files.take_change();
+        if !change.is_empty() {
+            // Còn giữ `files` nên các bản được ghi đúng thứ tự đã xảy ra.
+            let versions = lock(&self.shadow).follow(&files, &change, reason);
+            record::save(app, &self.id, &versions);
+        }
         drop(files);
         self.report(app, change);
         result

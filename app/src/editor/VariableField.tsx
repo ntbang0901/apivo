@@ -50,6 +50,8 @@ interface Props {
   flaw?: Flaw | null | undefined;
   readOnly?: boolean;
   dim?: boolean;
+  /** Che như ô mật khẩu, trừ tên các `{{biến}}`. */
+  masked?: boolean;
   /** Nhận con trỏ ngay khi hiện ra. Chỉ dùng khi người dùng vừa bấm một thứ để tới đây gõ. */
   autoFocus?: boolean;
   onEnter?: (() => void) | undefined;
@@ -84,6 +86,7 @@ export function VariableField({
   flaw: given,
   readOnly = false,
   dim = false,
+  masked = false,
   autoFocus = false,
   onEnter,
   onPasteText,
@@ -122,7 +125,14 @@ export function VariableField({
         run: () => void fill(one),
       }));
   const open = rows.length > 0;
-  const current = Math.min(pointed ?? (isOffering ? -1 : 0), rows.length - 1);
+  // Ô đã là một lựa chọn trọn vẹn thì Enter và Tab giữ nó, không đổi sang gợi ý dài hơn.
+  const isWhole =
+    caret !== null &&
+    !typingName(value, caret) &&
+    suggestions?.some((one) => one.toLowerCase() === value.trim().toLowerCase());
+  /** Con trỏ có thể đứng ngoài danh sách. */
+  const isFree = isOffering || isWhole;
+  const current = Math.min(pointed ?? (isFree ? -1 : 0), rows.length - 1);
   const flaw = given === undefined && !multiline ? hiddenFlaw(value) : given;
   const close = () => setCaret(null);
 
@@ -167,7 +177,7 @@ export function VariableField({
     const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
     const chosen = rows[current];
     // Đi hết danh sách của nơi gọi thì về lại ô nhập, để Enter lại là `onEnter`.
-    const first = isOffering ? -1 : 0;
+    const first = isFree ? -1 : 0;
     const places = rows.length - first;
     if (step) setPointed(((current - first + step + places) % places) + first);
     else if ((event.key === 'Enter' || event.key === 'Tab') && !event.altKey && chosen)
@@ -222,7 +232,7 @@ export function VariableField({
       onMouseLeave={leave}
     >
       <div ref={layer} className={styles.layer} aria-hidden>
-        <Marked text={value} variables={variables} caret={caret} mark={mark} />
+        <Marked text={value} variables={variables} caret={caret} mark={mark} masked={masked} />
         {flaw && (
           <div className={styles.flaw}>
             {value.slice(0, flaw.from)}
@@ -308,10 +318,26 @@ interface MarkedProps {
   variables: VisibleVariable[];
   caret: number | null;
   mark: Ref<HTMLSpanElement>;
+  masked: boolean;
 }
 
-function Marked({ text, variables, caret, mark }: MarkedProps) {
+const OPEN_NAME = /\{\{[^{}]*$/;
+
+function Marked({ text, variables, caret, mark, masked }: MarkedProps) {
   const anchor = caret === null ? null : <span ref={mark} key="caret" />;
+  const hide = (part: string, from: number, isTyped = false) => {
+    if (!masked || !part) return part;
+    // Tên biến đang gõ ngay trước con trỏ thì phải đọc được. Lúc khác, hai ngoặc nhọn không đóng
+    // cũng chỉ là vài ký tự của mật khẩu.
+    const open = isTyped ? part.search(OPEN_NAME) : -1;
+    const end = open < 0 ? part.length : open;
+    return [
+      <span key={`che ${from}`} className={styles.masked}>
+        {part.slice(0, end)}
+      </span>,
+      part.slice(end),
+    ];
+  };
   const pieces = splitTemplate(text).flatMap(({ text: part, from, name }) => {
     if (name !== undefined) {
       const inside = caret !== null && caret > from && caret < from + part.length;
@@ -327,8 +353,9 @@ function Marked({ text, variables, caret, mark }: MarkedProps) {
         inside ? anchor : null,
       ];
     }
-    if (caret === null || caret < from || caret > from + part.length) return part;
-    return [part.slice(0, caret - from), anchor, part.slice(caret - from)];
+    if (caret === null || caret < from || caret > from + part.length) return hide(part, from);
+    const before = part.slice(0, caret - from);
+    return [hide(before, from, true), anchor, hide(part.slice(caret - from), caret)];
   });
   return (
     <>

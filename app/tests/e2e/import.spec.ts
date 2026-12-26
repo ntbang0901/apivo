@@ -72,6 +72,29 @@ test('nhập collection của Postman rồi gửi được request trong đó', 
   expect(texts).not.toContain('gia-tri-that');
 });
 
+test('lần đầu mở app: chuyển từ Postman sang rồi gửi được request', async ({
+  bridge,
+  server,
+  page,
+}) => {
+  const file = join(bridge.folder, 'cua-hang.postman_collection.json');
+  await writeFile(file, JSON.stringify(shopCollection(server.url)));
+  await page.goto(bridge.url);
+  await page.getByRole('button', { name: 'Chuyển từ Postman…' }).click();
+  await expect(page.getByRole('radio', { name: 'Từ app khác' })).toBeChecked();
+  await expect(page.getByRole('textbox', { name: 'Tên' })).toBeFocused();
+  await page.keyboard.type('Cửa hàng');
+  await page.keyboard.press('Enter');
+
+  await page.getByRole('button', { name: 'Chọn file của Postman' }).click();
+  await givePath(page, file);
+  await page.getByRole('button', { name: 'Nhập 1 collection' }).click();
+  await tree(page, /^Sách/).click();
+  await tree(page, /Danh sách sách/).dblclick();
+  await page.getByRole('button', { name: 'Gửi', exact: true }).click();
+  await expect(page.getByText('200 OK')).toBeVisible();
+});
+
 test('nhập lại collection đã có: thay bản cũ, rồi hoàn tác', async ({
   openApp,
   bridge,

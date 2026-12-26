@@ -1,4 +1,4 @@
-//! Một thư mục trên đĩa chứa collection và environment.
+//! Một thư mục trên đĩa chứa collection, environment và mock.
 //!
 //! Cây trong bộ nhớ luôn theo đúng những gì đang nằm trên đĩa. Khi lưu, file chỉ bị ghi đè nếu nó
 //! vẫn giống lúc app đọc; khác đi nghĩa là có người sửa từ bên ngoài và phải hỏi người dùng.
@@ -10,6 +10,11 @@ mod edit;
 mod link;
 mod load;
 mod naming;
+
+pub(crate) use disk::parse;
+pub use disk::write as write_atomically;
+pub use naming::is_portable;
+pub(crate) use naming::slug;
 
 use std::{
     collections::{HashMap, HashSet},
@@ -24,7 +29,9 @@ use serde_json::{Map, Value};
 use crate::{Doc, Kind, Tree, tree::new_id};
 
 pub use batch::Save;
+pub(crate) use comments::carry;
 pub use disk::as_yaml;
+pub(crate) use disk::{item_text, read_item};
 pub use edit::{Placed, Removed};
 pub use load::{dataset_file, write_dataset_file};
 
@@ -32,6 +39,7 @@ pub(crate) const MANIFEST: &str = "s1post.yaml";
 pub(crate) const COLLECTIONS: &str = "collections";
 pub(crate) const ENVIRONMENTS: &str = "environments";
 pub(crate) const DATASETS: &str = "datasets";
+pub(crate) const MOCKS: &str = "mocks";
 /// ID cố định của biến toàn cục, vì mỗi workspace chỉ có một.
 pub const GLOBALS: &str = "globals";
 /// Đổi khi cách lưu thay đổi tới mức bản app cũ không đọc được.
@@ -91,6 +99,13 @@ pub struct Entry {
     /// Dấu nhận ra nội dung file, đứng đầu trong `revision`.
     file: String,
     stamp: load::Stamp,
+}
+
+impl Entry {
+    /// Đúng những gì nằm trong file: bản liên kết chỉ có phần viết riêng.
+    pub fn written(&self) -> &Arc<Doc> {
+        &self.raw
+    }
 }
 
 /// Lý do một file không dùng được, kèm chỗ sai để người dùng tự sửa.
@@ -166,6 +181,7 @@ pub struct Workspace {
     collections: Vec<String>,
     environments: Vec<String>,
     datasets: Vec<String>,
+    mocks: Vec<String>,
     /// Khác biệt chưa ai lấy đi.
     unseen: Change,
 }
@@ -192,6 +208,9 @@ impl Workspace {
         Self::open(root)
     }
 
+    /// Những chỗ ở gốc chứa phần tử, để hỏi Git đúng phần thuộc workspace.
+    pub const ITEM_PATHS: [&str; 5] = [COLLECTIONS, ENVIRONMENTS, DATASETS, MOCKS, "globals.yaml"];
+
     pub fn is_workspace(root: &Path) -> bool {
         root.join(MANIFEST).is_file()
     }
@@ -204,6 +223,7 @@ impl Workspace {
             Path::new(COLLECTIONS),
             Path::new(ENVIRONMENTS),
             Path::new(DATASETS),
+            Path::new(MOCKS),
             globals.as_path(),
         ]
         .iter()
@@ -246,12 +266,21 @@ impl Workspace {
         &self.collections
     }
 
+    pub fn mocks(&self) -> &[String] {
+        &self.mocks
+    }
+
     pub fn environments(&self) -> &[String] {
         &self.environments
     }
 
     pub fn datasets(&self) -> &[String] {
         &self.datasets
+    }
+
+    /// Mọi phần tử đang có, không theo thứ tự nào.
+    pub fn entries(&self) -> impl Iterator<Item = &Entry> {
+        self.entries.values()
     }
 
     pub fn get(&self, id: &str) -> Result<&Entry, StoreError> {
@@ -296,6 +325,7 @@ impl Workspace {
                 .unwrap_or_default(),
             None if kind == Kind::Environment => &self.environments,
             None if kind == Kind::Dataset => &self.datasets,
+            None if kind == Kind::Mock => &self.mocks,
             None => &self.collections,
         }
     }

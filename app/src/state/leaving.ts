@@ -1,4 +1,5 @@
 import { platform } from '@/platform';
+import { sayGoodbye } from './farewell';
 import { writeAgain, writeNow } from './later';
 
 /** Quá lâu thì vẫn tắt: không đóng được app còn tệ hơn mất vài chữ cuối. */
@@ -25,7 +26,9 @@ export async function reloadWindow(): Promise<void> {
 
 /** Những gì vừa gõ còn chờ ghi thì được ghi hết trước khi app tắt. */
 export function saveBeforeLeaving(): void {
-  platform.onClosing(saveAll);
+  platform.onClosing(async () => {
+    await Promise.all([saveAll(), sayGoodbye()]);
+  });
   // Tải lại trang hay đóng tab trình duyệt thì không ai đợi app ghi xong.
   window.addEventListener('pagehide', writeAgain);
   // Tắt từ Dock hay tắt máy không báo trước cho app, nên rời cửa sổ là ghi luôn.

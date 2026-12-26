@@ -25,7 +25,7 @@ export const sameSiteOptions = () => [
 /** Các ô gõ chữ. Chúng tự hiện lỗi, còn chữ vừa gõ thì ở lại để sửa tiếp. */
 type Typed = 'name' | 'value' | 'path' | 'expires';
 
-export function CookieRow({ cookie }: { cookie: CookieView }) {
+export function CookieRow({ cookie, index }: { cookie: CookieView; index: number }) {
   const [problems, setProblems] = useState<Partial<Record<Typed, string>>>({});
   const { name } = cookie;
   const change = async (some: Partial<CookieDraft>): Promise<string | null> => {
@@ -49,7 +49,11 @@ export function CookieRow({ cookie }: { cookie: CookieView }) {
   };
   const expired = isExpired(cookie, Date.now());
   return (
-    <tr data-row={keyOf(cookie)} className={clsx(expired && styles.expired)}>
+    <tr
+      data-row={keyOf(cookie)}
+      aria-rowindex={index + 2}
+      className={clsx(expired && styles.expired)}
+    >
       <td>
         <TextCell
           {...cell('name')}

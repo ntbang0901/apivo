@@ -1,9 +1,10 @@
 //! Những workspace máy này đã biết.
 
+use s1post_git::Git;
 use std::{fs, path::Path, path::PathBuf, time::Duration};
 
 use s1post_local::WorkspaceRow;
-use s1post_store::{Kind, Workspace};
+use s1post_store::Workspace;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -75,7 +76,7 @@ impl KnownWorkspace {
                 known
             }
         };
-        known.branch = git::branch(root);
+        known.branch = Git::branch_of(root);
         known
     }
 }
@@ -153,7 +154,7 @@ fn count(length: usize) -> u32 {
 fn requests(files: &Workspace, id: &str) -> u32 {
     let Ok(entry) = files.get(id) else { return 0 };
     let inside: u32 = entry.children.iter().map(|id| requests(files, id)).sum();
-    inside + u32::from(entry.kind == Kind::Request)
+    inside + u32::from(entry.kind.is_item())
 }
 
 fn size(path: &Path) -> u64 {

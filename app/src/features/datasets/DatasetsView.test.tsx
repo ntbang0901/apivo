@@ -27,7 +27,13 @@ const node: TreeNode = {
 function start(answers: Parameters<typeof fakeEngine>[0] = {}) {
   const engine = fakeEngine(answers);
   fillWorld();
-  fillTree({ collections: [], environments: [], datasets: ['d1'], nodes: { d1: node } });
+  fillTree({
+    collections: [],
+    environments: [],
+    datasets: ['d1'],
+    mocks: [],
+    nodes: { d1: node },
+  });
   render(<DatasetsView />);
   return engine;
 }

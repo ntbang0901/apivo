@@ -271,11 +271,11 @@ test('script sau response hỏi dataset bằng giá trị của response, cả k
   await page.getByRole('treeitem', { name: /Hỏi khách/ }).click();
   await button(page, 'Gửi').click();
   await page
-    .getByRole('tab', { name: /^Kiểm tra/ })
+    .getByRole('tab', { name: /^Kết quả test/ })
     .filter({ visible: true })
     .click();
   await expect(
-    page.getByRole('tab', { name: 'Kiểm tra 2/2' }).filter({ visible: true }),
+    page.getByRole('tab', { name: 'Kết quả test 2/2' }).filter({ visible: true }),
   ).toBeVisible();
   await expect(page.getByText('view và câu khớp nhau')).toBeVisible();
   await expect(page.getByText('dừng sớm')).toBeVisible();

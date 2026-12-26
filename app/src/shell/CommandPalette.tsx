@@ -6,6 +6,7 @@ import { openDoc } from '@/state/docs';
 import { sendRequest } from '@/state/send';
 import { openItem } from '@/state/tabs';
 import { openDialog } from '@/ui/dialogs';
+import { dismissing } from '@/ui/dismiss';
 import { toastError } from '@/ui/toast';
 import styles from './CommandPalette.module.css';
 import { allEntries, commandEntries, type Entry, environmentEntries } from './palette/entries';
@@ -26,10 +27,10 @@ export async function openPalette(initial = ''): Promise<void> {
 }
 
 async function follow(entry: Entry, way: Way): Promise<void> {
-  const { item, kind, key, run } = entry;
+  const { item, kind, key, run, sends } = entry;
   if (kind !== 'typed') noteUse(key);
   if (item && way === 'beside') openItem(item, { beside: true });
-  else if (item && way === 'send' && kind === 'request') {
+  else if (item && way === 'send' && sends) {
     openItem(item);
     await openDoc(item);
     await sendRequest(item).catch((error) => toastError(t('Chưa gửi được'), error));
@@ -113,7 +114,7 @@ function CommandPalette({ initial, close }: { initial: string; close: () => void
   };
 
   return (
-    <Base.Root open onOpenChange={(open) => !open && close()}>
+    <Base.Root open onOpenChange={dismissing(close)}>
       <Base.Portal>
         <Base.Backdrop className={styles.backdrop} />
         <Base.Popup

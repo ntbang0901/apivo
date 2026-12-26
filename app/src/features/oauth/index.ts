@@ -3,7 +3,7 @@ import { t } from '@/i18n';
 import type { Feature } from '@/shell/registry';
 import { AwsPanel } from './AwsPanel';
 import { english } from './english';
-import { tokenFixes } from './fixes';
+import { tokenFixes, tokenRowFixes } from './fixes';
 import { InheritedToken } from './InheritedToken';
 import { LoginRequestPanel } from './LoginRequestPanel';
 import { OAuthPanel } from './OAuthPanel';
@@ -18,7 +18,7 @@ export const oauth: Feature = {
     { id: 'loginRequest', order: 20, component: LoginRequestPanel, inherited: InheritedToken },
     { id: 'awsv4', order: 30, component: AwsPanel, inherited: InheritedToken },
   ],
-  sendFixes: [{ id: 'token', order: 10, steps: tokenFixes }],
+  sendFixes: [{ id: 'token', order: 10, steps: tokenFixes, rowSteps: tokenRowFixes }],
   tabs: [
     {
       type: 'tokens',

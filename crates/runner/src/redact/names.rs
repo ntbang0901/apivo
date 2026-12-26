@@ -125,7 +125,14 @@ fn is_named_so(joined: &str) -> bool {
     ends_with(&ENDINGS) && !ends_with(&HARMLESS)
 }
 
-/// Như trên, thêm mọi thứ gọi là "key": tên biến môi trường và tham số đăng nhập hay viết gọn.
+/// Khi là khóa đăng nhập, khi là mã lỗi hay mã sản phẩm, nên phải nhìn cả giá trị.
+pub(super) fn is_vague(name: &str) -> bool {
+    ["key", "code"]
+        .iter()
+        .any(|vague| name.eq_ignore_ascii_case(vague))
+}
+
+/// Như [`is_secret`], thêm mọi thứ gọi là "key": tên biến môi trường và tham số đăng nhập hay viết gọn.
 pub(super) fn is_key(name: &str) -> bool {
     is_secret(name) || words(name).last().is_some_and(|word| word == "key")
 }

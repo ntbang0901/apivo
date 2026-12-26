@@ -1,0 +1,4 @@
+{"_id":"wrk_d","type":"Workspace","name":"Trên máy","scope":"collection"}
+{"_id":"wrk_old","type":"Workspace","name":"Đã xóa","scope":"collection"}
+{"$$deleted":true,"_id":"wrk_old"}
+{"$$indexCreated":{"fieldName":"parentId"}}

@@ -4,11 +4,11 @@ use std::{
     collections::HashMap,
     io,
     net::IpAddr,
-    process::Command,
     sync::{Arc, LazyLock, Mutex},
     time::Duration,
 };
 
+use s1post_mock::port::{bind, holder};
 use tokio::{net::TcpListener, sync::Notify, time::sleep};
 
 use crate::{ApiError, space::lock};
@@ -96,34 +96,6 @@ pub(super) async fn open(
         ),
         _ => format!("không mở được cổng {wanted} để nhận câu trả lời đăng nhập: {last}"),
     }))
-}
-
-async fn bind(addresses: &[IpAddr], wanted: u16) -> io::Result<(u16, Vec<TcpListener>)> {
-    let mut listeners: Vec<TcpListener> = vec![];
-    let mut port = wanted;
-    for address in addresses {
-        match TcpListener::bind((*address, port)).await {
-            Ok(listener) => {
-                port = listener.local_addr()?.port();
-                listeners.push(listener);
-            }
-            // Máy tắt IPv6 thì trình duyệt cũng không dùng nó.
-            Err(error) if !listeners.is_empty() && error.kind() != io::ErrorKind::AddrInUse => {}
-            Err(error) => return Err(error),
-        }
-    }
-    Ok((port, listeners))
-}
-
-/// Tên chương trình đang giữ cổng, để người dùng biết phải tắt cái gì.
-fn holder(port: u16) -> Option<String> {
-    let output = Command::new("lsof")
-        .args(["-nP", &format!("-iTCP:{port}"), "-sTCP:LISTEN", "-Fpc"])
-        .output()
-        .ok()?;
-    let text = String::from_utf8_lossy(&output.stdout);
-    let line = |kind: char| text.lines().find_map(|line| line.strip_prefix(kind));
-    Some(format!("{} (PID {})", line('c')?, line('p')?))
 }
 
 #[cfg(test)]

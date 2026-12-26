@@ -11,11 +11,13 @@ mod diary;
 mod domain;
 mod error;
 mod event;
+mod live;
 mod network;
 mod route;
 mod settings;
 mod space;
 mod values;
+mod visualizer;
 
 pub use app::{App, Options};
 pub use bindings::bindings;

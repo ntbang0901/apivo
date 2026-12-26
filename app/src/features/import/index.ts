@@ -3,6 +3,7 @@ import type { TreeNode } from '@/engine/api';
 import { t } from '@/i18n';
 import type { Feature } from '@/shell/registry';
 import { useSession } from '@/state/session';
+import { isGroup } from '@/state/tree';
 import { isDialogOpen } from '@/ui/dialogs';
 import type { MenuEntry } from '@/ui/Menu';
 import { DropHint } from './DropHint';
@@ -75,7 +76,7 @@ export const importing: Feature = {
 };
 
 function importInto([node, ...others]: TreeNode[]): MenuEntry[] {
-  if (!node || others.length || node.kind === 'request' || node.kind === 'environment') return [];
+  if (!node || others.length || !isGroup(node.kind)) return [];
   return [
     {
       label: t('Nhập vào đây…'),

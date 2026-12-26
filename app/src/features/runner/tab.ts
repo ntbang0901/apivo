@@ -4,6 +4,7 @@ import { contributions, type RunWay } from '@/shell/registry';
 import { recall, remember, useMemory } from '@/state/memory';
 import { allTabs, goToTab, openTab, type TabData, tabKey, useTabs } from '@/state/tabs';
 import { nameOf, nodeOf, pathTo, useTree } from '@/state/tree';
+import { namedOr } from '@/ui/ItemName';
 import { aimAt, resultList, setupList } from './aim';
 import { blankConfig } from './config';
 import { closeRun, useRuns } from './runs';
@@ -123,7 +124,7 @@ export function nameFor(id: string, entry?: RunEntry): string {
     const node = nodeOf(target);
     return node ? [nameOf(node)] : [];
   });
-  if (!first) return entry?.name ?? '';
+  if (!first) return entry ? namedOr(entry.name) : '';
   const names = second ? `${first}, ${second}` : first;
   return more.length ? `${names} +${more.length}` : names;
 }

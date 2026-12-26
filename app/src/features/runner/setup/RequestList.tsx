@@ -3,9 +3,11 @@ import { Folder, FolderOpen, GripVertical, ListRestart, Shuffle } from 'lucide-r
 import { useMemo, useState } from 'react';
 import type { RunConfig } from '@/engine/api';
 import { t } from '@/i18n';
+import { kindTitle } from '@/shell/kinds';
 import { openItem } from '@/state/tabs';
 import { useTree } from '@/state/tree';
 import { Button } from '@/ui/Button';
+import { ItemName, namedOr } from '@/ui/ItemName';
 import { Badge, MethodLabel } from '@/ui/Labels';
 import type { MenuEntry } from '@/ui/Menu';
 import { EmptyState } from '@/ui/Notice';
@@ -13,7 +15,16 @@ import { Checkbox } from '@/ui/Toggle';
 import { setupList } from '../aim';
 import { List, stepTo } from '../List';
 import { changeConfig, useRunTab } from '../tab';
-import { type Candidate, candidatesIn, type Line, linesOf, moved, planOf, toggled } from './plan';
+import {
+  type Candidate,
+  candidatesIn,
+  type Line,
+  linesOf,
+  moved,
+  passedOver,
+  planOf,
+  toggled,
+} from './plan';
 import styles from './RequestList.module.css';
 import { TagsMenu } from './TagsMenu';
 import { useRowDrag } from './useRowDrag';
@@ -32,6 +43,7 @@ export function RequestList({ tab }: { tab: string }) {
   const { targets, config } = useRunTab(tab);
   const nodes = useTree((state) => state.nodes);
   const candidates = useMemo(() => candidatesIn(targets, nodes), [targets, nodes]);
+  const others = passedOver(targets, nodes, config);
   const plan = useMemo(() => planOf(candidates, config), [candidates, config]);
   const lines = useMemo(() => linesOf(plan, nodes), [plan, nodes]);
   const [cursor, setCursor] = useState<string | null>(null);
@@ -143,7 +155,7 @@ export function RequestList({ tab }: { tab: string }) {
             label:
               line.type === 'group'
                 ? line.names.join(' / ')
-                : `${line.candidate.node.method ?? ''} ${line.candidate.node.name}`,
+                : `${line.candidate.node.method ?? ''} ${namedOr(line.candidate.node.name)}`,
             selected: isOn(line),
             className: clsx(
               line.type === 'group' && styles.group,
@@ -163,7 +175,10 @@ export function RequestList({ tab }: { tab: string }) {
               <GripVertical size={13} aria-hidden className={styles.grip} />
               <Checkbox
                 label={t('Chạy {name}', {
-                  name: line.type === 'group' ? line.names.join(' / ') : line.candidate.node.name,
+                  name:
+                    line.type === 'group'
+                      ? line.names.join(' / ')
+                      : namedOr(line.candidate.node.name),
                 })}
                 hideLabel
                 skipTab
@@ -193,6 +208,14 @@ export function RequestList({ tab }: { tab: string }) {
             : t('Thêm request vào collection rồi quay lại đây.')}
         </EmptyState>
       )}
+      {others.map(([kind, skipped]) => (
+        <p key={kind} className={styles.passed}>
+          {t('Bỏ qua {count} mục {name}, chưa chạy được cả bộ.', {
+            count: skipped,
+            name: kindTitle(kind),
+          })}
+        </p>
+      ))}
     </section>
   );
 }
@@ -202,7 +225,7 @@ function Request({ candidate: { node }, beside }: { candidate: Candidate; beside
     <>
       <MethodLabel method={node.method ?? 'GET'} short column />
       <span className={styles.name} title={node.url ?? undefined}>
-        {node.name}
+        <ItemName name={node.name} />
       </span>
       {beside && <Badge title={t('Chạy cùng lúc với mục đứng cạnh')}>{t('cùng lúc')}</Badge>}
       {node.tags.slice(0, 3).map((tag) => (

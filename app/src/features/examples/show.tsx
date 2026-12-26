@@ -7,6 +7,7 @@ import { exampleOf, openOwner, useExample } from '@/state/examples';
 import { clearReport, showReport, useSends } from '@/state/send';
 import { openExample } from '@/state/tabs';
 import { Button, IconButton } from '@/ui/Button';
+import { namedOr } from '@/ui/ItemName';
 import { Menu } from '@/ui/Menu';
 import { Banner } from '@/ui/Notice';
 import { attempt } from '../parts/items';
@@ -48,7 +49,7 @@ export function ShowExample({ id }: { id: string }) {
   if (examples.length === 1) {
     return (
       <Button icon={BookOpen} onClick={() => void showExample(id, first.id)}>
-        {t('Xem ví dụ “{name}”', { name: first.name })}
+        {t('Xem ví dụ “{name}”', { name: namedOr(first.name) })}
       </Button>
     );
   }
@@ -56,7 +57,7 @@ export function ShowExample({ id }: { id: string }) {
     <Menu
       align="center"
       items={examples.map(({ id: example, name }) => ({
-        label: name,
+        label: namedOr(name),
         onSelect: () => void showExample(id, example),
       }))}
     >

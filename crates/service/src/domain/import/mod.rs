@@ -8,6 +8,7 @@ mod archive;
 mod diagnose;
 mod env_file;
 mod files;
+mod find;
 mod gather;
 mod git;
 mod journal;
@@ -18,7 +19,7 @@ mod view;
 mod web;
 
 use std::{
-    collections::HashMap,
+    collections::{BTreeSet, HashMap},
     sync::{
         Arc, Mutex,
         atomic::{AtomicBool, Ordering},
@@ -26,6 +27,7 @@ use std::{
 };
 
 use s1post_exchange::{Format, OptionSpec};
+use s1post_store::{Doc, Workspace};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use tokio::sync::Notify;
@@ -52,9 +54,56 @@ pub(crate) fn routes() -> Vec<Route> {
         Route::new("import.apply", apply::apply),
         Route::new("import.undo", apply::undo),
         Route::new("import.close", close),
+        Route::new("import.find", find::find),
+        Route::new("import.address", address),
+        Route::new("import.branches", branches),
     ];
     routes.extend(env_file::routes());
     routes
+}
+
+#[derive(Deserialize, TS)]
+struct AddressText {
+    text: String,
+}
+
+/// Phần của một địa chỉ repo mà người dùng được đổi trước khi chép.
+#[derive(Serialize, TS)]
+struct RepoAddress {
+    branch: String,
+    folder: String,
+}
+
+/// `null` khi chữ này không phải địa chỉ repo. Chỉ đọc chữ, không gọi mạng.
+async fn address(_: Ctx, params: AddressText) -> Result<Option<RepoAddress>, ApiError> {
+    Ok(match web::address(params.text.trim()) {
+        Some(web::Address::Repo(repo)) => Some(RepoAddress {
+            branch: repo.branch,
+            folder: repo.inside,
+        }),
+        _ => None,
+    })
+}
+
+#[derive(Serialize, TS)]
+struct RepoBranches {
+    /// Nhánh được chép khi không chọn gì.
+    default: Option<String>,
+    branches: Vec<String>,
+}
+
+async fn branches(_: Ctx, params: AddressText) -> Result<RepoBranches, ApiError> {
+    let repo = match web::address(params.text.trim()) {
+        Some(web::Address::Repo(repo)) => repo,
+        _ => return Err(ApiError::invalid("đây không phải địa chỉ repo Git")),
+    };
+    let found = tokio::task::spawn_blocking(move || git::branches(&repo.url, &Stop::default()))
+        .await?
+        .map_err(ApiError::refused)?;
+    Ok(RepoBranches {
+        default: found.default,
+        branches: found.branches,
+    })
 }
 
 /// Các lần nhập đang mở và những lần vừa xong còn hoàn tác được.
@@ -212,8 +261,9 @@ async fn read(ctx: Ctx, params: ReadSources) -> Result<ImportPlan, ApiError> {
     let before = imports.plan(&params.id, &space).ok();
     let work = async {
         let gathered = gather::gather(&ctx, params.sources, &stop).await?;
+        let names = ctx.files(|files| Ok(environment_variables(files))).await?;
         let flag = stop.clone();
-        let read = move || Plan::read(space, gathered, before.as_deref(), &flag);
+        let read = move || Plan::read(space, names, gathered, before.as_deref(), &flag);
         tokio::task::spawn_blocking(read).await?
     };
     let plan = tokio::select! {
@@ -225,6 +275,18 @@ async fn read(ctx: Ctx, params: ReadSources) -> Result<ImportPlan, ApiError> {
     let plan = Arc::new(plan?);
     imports.keep(params.id, plan.clone());
     ctx.files(move |files| Ok(view::plan(&plan, files))).await
+}
+
+fn environment_variables(files: &Workspace) -> BTreeSet<String> {
+    let entries = files
+        .environments()
+        .iter()
+        .filter_map(|id| files.get(id).ok());
+    let variables = entries.filter_map(|entry| match entry.doc.as_ref() {
+        Doc::Environment(doc) => Some(&doc.variables),
+        _ => None,
+    });
+    variables.flatten().map(|one| one.name.clone()).collect()
 }
 
 #[derive(Deserialize, TS)]

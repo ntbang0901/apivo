@@ -1976,7 +1976,9 @@ checksum = "0b4103e2402359816f712c8d94e2258d6a1af36030e67bdec27448b22526eb0c"
 dependencies = [
  "atomic-waker",
  "bytes",
+ "futures-channel",
  "futures-core",
+ "h2",
  "http",
  "http-body",
  "httparse",
@@ -4013,11 +4015,14 @@ dependencies = [
  "base64 0.22.1",
  "clap",
  "encoding_rs",
+ "notify-debouncer-full",
  "s1post-cookies",
  "s1post-core",
  "s1post-dataset",
+ "s1post-dynamic",
  "s1post-http",
  "s1post-local",
+ "s1post-mock",
  "s1post-model",
  "s1post-report",
  "s1post-runner",
@@ -4101,20 +4106,37 @@ name = "s1post-exchange"
 version = "0.1.0"
 dependencies = [
  "base64 0.22.1",
+ "encoding_rs",
  "percent-encoding",
  "quick-xml 0.42.0",
+ "rand",
+ "rquickjs",
  "s1post-core",
  "s1post-dynamic",
  "s1post-model",
+ "s1post-oauth",
+ "s1post-runner",
+ "s1post-script",
  "s1post-store",
+ "s1post-testkit",
  "serde",
  "serde-saphyr",
  "serde_json",
  "tempfile",
  "thiserror 2.0.24",
+ "tokio",
  "ts-rs",
  "url",
  "zip",
+]
+
+[[package]]
+name = "s1post-git"
+version = "0.1.0"
+dependencies = [
+ "tempfile",
+ "thiserror 2.0.24",
+ "url",
 ]
 
 [[package]]
@@ -4143,6 +4165,7 @@ dependencies = [
 name = "s1post-inspect"
 version = "0.1.0"
 dependencies = [
+ "base64 0.22.1",
  "encoding_rs",
  "jaq-core",
  "jaq-json",
@@ -4153,6 +4176,7 @@ dependencies = [
  "serde_json",
  "similar",
  "thiserror 2.0.24",
+ "ts-rs",
 ]
 
 [[package]]
@@ -4169,6 +4193,31 @@ dependencies = [
  "serde_json",
  "tempfile",
  "thiserror 2.0.24",
+ "ts-rs",
+]
+
+[[package]]
+name = "s1post-mock"
+version = "0.1.0"
+dependencies = [
+ "async-trait",
+ "base64 0.22.1",
+ "bytes",
+ "http-body-util",
+ "hyper",
+ "hyper-util",
+ "percent-encoding",
+ "rand",
+ "s1post-core",
+ "s1post-dynamic",
+ "s1post-model",
+ "s1post-store",
+ "serde",
+ "serde_json",
+ "similar",
+ "tempfile",
+ "thiserror 2.0.24",
+ "tokio",
  "ts-rs",
 ]
 
@@ -4266,6 +4315,7 @@ dependencies = [
  "async-trait",
  "base64 0.22.1",
  "bytes",
+ "futures-util",
  "notify",
  "notify-debouncer-full",
  "openssl",
@@ -4279,14 +4329,17 @@ dependencies = [
  "s1post-dataset",
  "s1post-dynamic",
  "s1post-exchange",
+ "s1post-git",
  "s1post-http",
  "s1post-inspect",
  "s1post-local",
+ "s1post-mock",
  "s1post-model",
  "s1post-oauth",
  "s1post-report",
  "s1post-runner",
  "s1post-script",
+ "s1post-socket",
  "s1post-spec",
  "s1post-store",
  "s1post-testkit",
@@ -4298,6 +4351,20 @@ dependencies = [
  "ts-rs",
  "url",
  "zip",
+]
+
+[[package]]
+name = "s1post-socket"
+version = "0.1.0"
+dependencies = [
+ "base64 0.22.1",
+ "bytes",
+ "futures-util",
+ "openssl",
+ "s1post-testkit",
+ "thiserror 2.0.24",
+ "tokio",
+ "tokio-tungstenite",
 ]
 
 [[package]]
@@ -4321,12 +4388,18 @@ version = "0.1.0"
 dependencies = [
  "deunicode",
  "s1post-core",
+ "s1post-inspect",
  "s1post-model",
+ "s1post-runner",
+ "s1post-script",
+ "s1post-testkit",
  "serde",
  "serde-saphyr",
  "serde_json",
+ "similar",
  "tempfile",
  "thiserror 2.0.24",
+ "tokio",
  "ts-rs",
  "uuid",
 ]
@@ -4336,7 +4409,9 @@ name = "s1post-testkit"
 version = "0.1.0"
 dependencies = [
  "base64 0.22.1",
+ "openssl",
  "serde_json",
+ "tungstenite",
 ]
 
 [[package]]
@@ -5523,6 +5598,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "tokio-tungstenite"
+version = "0.30.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "17a073bfed563fa236697a068031408a93cd9522e08abf9933ead3e73411bd71"
+dependencies = [
+ "futures-util",
+ "log",
+ "tokio",
+ "tungstenite",
+]
+
+[[package]]
 name = "tokio-util"
 version = "0.7.20"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5744,6 +5831,18 @@ dependencies = [
  "quote",
  "syn 2.0.119",
  "termcolor",
+]
+
+[[package]]
+name = "tungstenite"
+version = "0.30.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e48ac77174b19c110a50ab2128b24215ac9cb40e0e12e093fb602d175c569d22"
+dependencies = [
+ "bytes",
+ "log",
+ "rand",
+ "thiserror 2.0.24",
 ]
 
 [[package]]
