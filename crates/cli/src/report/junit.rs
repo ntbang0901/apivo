@@ -47,6 +47,7 @@ struct Suite {
     timestamp: String,
     time: f64,
     cases: Vec<Case>,
+    warnings: Vec<String>,
 }
 
 struct Case {
@@ -76,6 +77,7 @@ impl Suite {
             timestamp: iso(report.started_at),
             time: report.elapsed.as_secs_f64(),
             cases: cases(report, masks),
+            warnings: report.warnings.iter().map(|w| masks.text(w)).collect(),
         }
     }
 
@@ -102,6 +104,7 @@ impl Suite {
                 name: SEND.to_owned(),
                 problem: Some(unanswered("Interrupted", &reason, masks)),
             }],
+            warnings: vec![],
         })
     }
 
@@ -147,6 +150,10 @@ impl Suite {
                     );
                 }
             }
+        }
+        if !self.warnings.is_empty() {
+            let text = escape(&self.warnings.join("\n"));
+            let _ = writeln!(xml, "    <system-out>{text}</system-out>");
         }
         xml.push_str("  </testsuite>\n");
     }
@@ -261,6 +268,7 @@ mod tests {
 <testsuites name="s1post" tests="6" failures="1" errors="2" time="0.150">
   <testsuite name="Đăng nhập" timestamp="2025-01-02T03:04:05.000Z" tests="1" failures="0" errors="0" skipped="0" time="0.030">
     <testcase name="có token" classname="Cửa hàng.Đăng nhập" time="0.030"/>
+    <system-out>biến chưa khai báo: page</system-out>
   </testsuite>
   <testsuite name="Đơn hàng / Xem đơn" timestamp="2025-01-02T03:04:06.000Z" tests="3" failures="1" errors="1" skipped="1" time="0.030">
     <testcase name="trả về &lt;200&gt;" classname="Cửa hàng.Đơn hàng.Xem đơn" time="0.030">

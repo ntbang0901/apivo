@@ -103,3 +103,26 @@ fn a_run_that_is_cut_off_says_so_in_every_report() {
     assert!(end.contains(r#""cutOff":"lần chạy hết giờ"#), "{end}");
     assert!(place.read("r.html").contains("lần chạy hết giờ khi"));
 }
+
+#[test]
+fn a_reminder_is_in_the_reports_ci_reads() {
+    let place = Place::new();
+    let mut item = get("A", "/a?x={{chưa_có}}", PASS);
+    item["request"]["header"] = json!([{"key": "X", "value": "{{khóa-bí-mật-1}}"}]);
+    place.collection(json!([item, get("B", "/b", PASS)]));
+    let secret = json!({"key": "s", "value": "khóa-bí-mật-1", "type": "secret"});
+    place.file("e.json", json!({"name": "E", "values": [secret]}));
+    place.s1post(&run(&["-e", "e.json"])).exits(0);
+
+    let executions = place.read_json("r.json")["run"]["executions"].take();
+    let warnings = &executions[0]["warnings"];
+    assert_eq!(warnings.as_array().map(Vec::len), Some(1), "{warnings}");
+    assert!(warnings[0].as_str().unwrap().contains("chưa_có"));
+    assert_eq!(executions[1].get("warnings"), None);
+    let junit = place.read("r.xml");
+    assert_eq!(junit.matches("<system-out>").count(), 1, "{junit}");
+    assert!(
+        junit.contains("chưa_có") && !junit.contains("khóa-bí-mật-1"),
+        "{junit}"
+    );
+}
