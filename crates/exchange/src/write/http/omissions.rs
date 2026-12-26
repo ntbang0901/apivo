@@ -5,7 +5,7 @@ use serde_json::Value;
 
 use crate::{
     own_syntax,
-    write::{Note, Omission, attached},
+    write::{Omission, OmissionNote, attached},
 };
 
 /// Kiểu xác thực viết được thành header mà ít nhất một trình đọc hiểu.
@@ -26,7 +26,7 @@ pub(super) fn of_tree(tree: &Tree, found: &mut Vec<Omission>) {
     });
 }
 
-fn of_doc(doc: &Doc) -> Vec<Note> {
+fn of_doc(doc: &Doc) -> Vec<OmissionNote> {
     let mut notes = vec![];
     let (auth, scripts) = match doc {
         Doc::Collection(doc) => (&doc.auth, &doc.scripts),
@@ -41,15 +41,15 @@ fn of_doc(doc: &Doc) -> Vec<Note> {
         let kind = auth.kind.as_str();
         let token = auth.params.get("accessToken").and_then(Value::as_str);
         if !WRITTEN.contains(&kind) || kind == "oauth2" && token.is_none_or(str::is_empty) {
-            notes.push(Note::AuthNotWritten { kind: kind.into() });
+            notes.push(OmissionNote::AuthNotWritten { kind: kind.into() });
         } else if kind == "awsv4" {
-            notes.push(Note::AwsNeedsVsCode);
+            notes.push(OmissionNote::AwsNeedsVsCode);
         }
     }
     if *scripts != Scripts::default() {
         notes.push(match doc {
-            Doc::Request(_) => Note::RequestScripts,
-            _ => Note::SharedScripts,
+            Doc::Request(_) => OmissionNote::RequestScripts,
+            _ => OmissionNote::SharedScripts,
         });
     }
     notes.extend(strange_note(&serde_json::to_value(doc).unwrap_or_default()));
@@ -65,7 +65,7 @@ pub(super) fn of_scope(item: &str, doc: &EnvironmentDoc, found: &mut Vec<Omissio
     }));
 }
 
-fn strange_note(value: &Value) -> Option<Note> {
+fn strange_note(value: &Value) -> Option<OmissionNote> {
     let mut strange: Vec<String> = own_syntax(value)
         .iter()
         .map(|name| format!("{{{{{name}}}}}"))
@@ -80,24 +80,24 @@ fn strange_note(value: &Value) -> Option<Note> {
     strange.extend(ours);
     strange.sort_unstable();
     strange.dedup();
-    (!strange.is_empty()).then(|| Note::ReaderMayNotKnow {
+    (!strange.is_empty()).then(|| OmissionNote::ReaderMayNotKnow {
         names: strange.join(", "),
     })
 }
 
-fn of_request(doc: &RequestDoc, notes: &mut Vec<Note>) {
+fn of_request(doc: &RequestDoc, notes: &mut Vec<OmissionNote>) {
     if doc.link.is_some() {
-        notes.push(Note::Link);
+        notes.push(OmissionNote::Link);
     }
     if !doc.examples.is_empty() {
-        notes.push(Note::ExamplesNotWritten);
+        notes.push(OmissionNote::ExamplesNotWritten);
     }
     if !doc.saved_bodies.is_empty() {
         let count = doc.saved_bodies.len().try_into().unwrap_or(u32::MAX);
-        notes.push(Note::SavedBodies { count });
+        notes.push(OmissionNote::SavedBodies { count });
     }
     for path in attached(&doc.body) {
-        notes.push(Note::Attachment { path: path.into() });
+        notes.push(OmissionNote::Attachment { path: path.into() });
     }
     let is_mark = |line: &str| {
         ["###", "< ", "> "]
@@ -105,6 +105,6 @@ fn of_request(doc: &RequestDoc, notes: &mut Vec<Note>) {
             .any(|mark| line.starts_with(mark))
     };
     if doc.body.text.lines().any(is_mark) {
-        notes.push(Note::BodyMarks);
+        notes.push(OmissionNote::BodyMarks);
     }
 }

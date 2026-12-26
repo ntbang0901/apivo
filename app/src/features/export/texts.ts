@@ -1,4 +1,4 @@
-import type { Note, PlainSecret } from '@/engine/api';
+import type { OmissionNote, PlainSecret } from '@/engine/api';
 import { t } from '@/i18n';
 import { nameOf } from '@/state/tree';
 
@@ -7,7 +7,7 @@ export const placeName = ({ item, name }: { item: string; name: string }) =>
   nameOf({ id: item, name });
 
 /** Vì sao một thứ không đi theo file, theo mã mà phần ruột đặt. */
-export function noteText(note: Note): string {
+export function noteText(note: OmissionNote): string {
   switch (note.code) {
     case 'broken':
       return t('file đang có lỗi nên không nằm trong file xuất: {path} ({why})', {

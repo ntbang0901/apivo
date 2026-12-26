@@ -6,7 +6,7 @@ use s1post_store::{Doc, GLOBALS, Place, StoreError, Tree, Workspace};
 
 mod secrets;
 
-use super::{Export, Note, Omission, OutFile, Output, Writer};
+use super::{Export, Omission, OmissionNote, OutFile, Output, Writer};
 use crate::Chosen;
 
 pub struct Native;
@@ -72,21 +72,21 @@ impl Writer for Native {
 fn portable(tree: &Tree, inside: &HashSet<String>, omissions: &mut Vec<Omission>) -> Tree {
     let mut doc = tree.doc.clone();
     if let Doc::Request(request) = doc.as_ref() {
-        let mut tell = |note: Note| {
+        let mut tell = |note: OmissionNote| {
             omissions.push(Omission {
                 item: tree.id.clone(),
                 note,
             });
         };
         for path in super::attached(&request.body) {
-            tell(Note::Attachment { path: path.into() });
+            tell(OmissionNote::Attachment { path: path.into() });
         }
         if request
             .link
             .as_ref()
             .is_some_and(|link| !inside.contains(&link.to))
         {
-            tell(Note::LinkOutside);
+            tell(OmissionNote::LinkOutside);
             if let Doc::Request(request) = Arc::make_mut(&mut doc) {
                 request.link = None;
             }

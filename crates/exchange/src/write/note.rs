@@ -6,7 +6,7 @@ use ts_rs::TS;
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, TS)]
 #[serde(tag = "code", rename_all = "camelCase")]
-pub enum Note {
+pub enum OmissionNote {
     Broken {
         path: String,
         why: String,
@@ -66,7 +66,7 @@ pub enum Note {
     BodyMarks,
 }
 
-impl Note {
+impl OmissionNote {
     pub fn text(&self) -> String {
         match self {
             Self::Broken { path, why } => {

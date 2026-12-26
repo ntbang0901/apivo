@@ -777,7 +777,7 @@ export type ExportNote = { item: string,
 /**
  * Đường đi tới phần tử, ví dụ `Cửa hàng / Đơn / Tạo đơn`.
  */
-name: string, note: Note, };
+name: string, note: OmissionNote, };
 
 export type ExportPlan = { files: Array<ExportFile>, 
 /**
@@ -1329,12 +1329,12 @@ export type NeedsOf = { ids: Array<string>, from?: string, to?: string, };
 
 export type NodesParams = { ids: Array<string>, };
 
-export type Note = { "code": "broken", path: string, why: string, } | { "code": "inheritsFrom", base: string, } | { "code": "environmentLook" } | { "code": "environmentDescription" } | { "code": "status", status: string, } | { "code": "savedRuns", names: string, } | { "code": "attachedEnvironments" } | { "code": "sharedHeaders" } | { "code": "tags", names: string, } | { "code": "unknownKeys", names: string, } | { "code": "ownSyntax", names: string, } | { "code": "vaultInText", names: string, } | { "code": "vaultPointers", names: string, } | { "code": "postmanAuth", kind: string, reason: string, } | { "code": "link" } | { "code": "linkOutside" } | { "code": "savedBodies", count: number, } | { "code": "baseline" } | { "code": "attachment", path: string, } | { "code": "authNotWritten", kind: string, } | { "code": "awsNeedsVsCode" } | { "code": "requestScripts" } | { "code": "sharedScripts" } | { "code": "readerMayNotKnow", names: string, } | { "code": "examplesNotWritten" } | { "code": "bodyMarks" };
-
 /**
  * Tham số của phương thức không cần tham số.
  */
 export type Nothing = Record<symbol, never>;
+
+export type OmissionNote = { "code": "broken", path: string, why: string, } | { "code": "inheritsFrom", base: string, } | { "code": "environmentLook" } | { "code": "environmentDescription" } | { "code": "status", status: string, } | { "code": "savedRuns", names: string, } | { "code": "attachedEnvironments" } | { "code": "sharedHeaders" } | { "code": "tags", names: string, } | { "code": "unknownKeys", names: string, } | { "code": "ownSyntax", names: string, } | { "code": "vaultInText", names: string, } | { "code": "vaultPointers", names: string, } | { "code": "postmanAuth", kind: string, reason: string, } | { "code": "link" } | { "code": "linkOutside" } | { "code": "savedBodies", count: number, } | { "code": "baseline" } | { "code": "attachment", path: string, } | { "code": "authNotWritten", kind: string, } | { "code": "awsNeedsVsCode" } | { "code": "requestScripts" } | { "code": "sharedScripts" } | { "code": "readerMayNotKnow", names: string, } | { "code": "examplesNotWritten" } | { "code": "bodyMarks" };
 
 export type OnTaken = "keep" | "replace";
 

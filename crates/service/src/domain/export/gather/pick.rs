@@ -5,7 +5,7 @@ use std::{
     sync::Arc,
 };
 
-use s1post_exchange::write::{Environment, Export, Note, Omission};
+use s1post_exchange::write::{Environment, Export, Omission, OmissionNote};
 use s1post_store::{Doc, GLOBALS, Kind, StoreError, Tree, Workspace, id_from};
 
 pub(super) struct Title {
@@ -210,7 +210,7 @@ fn walk(
 fn broken(id: &str, path: &impl std::fmt::Display, why: &str) -> Omission {
     Omission {
         item: id.to_owned(),
-        note: Note::Broken {
+        note: OmissionNote::Broken {
             path: path.to_string(),
             why: why.to_owned(),
         },
