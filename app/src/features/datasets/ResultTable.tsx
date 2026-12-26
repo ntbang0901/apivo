@@ -1,0 +1,104 @@
+import { Download } from 'lucide-react';
+import { useMemo } from 'react';
+import { call } from '@/engine/client';
+import { formatNumber, t } from '@/i18n';
+import { formatBytes } from '@/i18n/units';
+import { Button } from '@/ui/Button';
+import { Banner } from '@/ui/Notice';
+import { Spinner } from '@/ui/Spinner';
+import { type TableSource, VirtualTable } from '../parts/table/VirtualTable';
+import { exportResult } from './actions';
+import styles from './ResultTable.module.css';
+import { cancelRun } from './run';
+import { markTruncated, type Run } from './state';
+
+const cellText = (value: unknown): string | null =>
+  value === null ? null : typeof value === 'object' ? JSON.stringify(value) : String(value);
+
+function sourceOf(key: string, result: string, columns: { name: string }[]): TableSource {
+  const row = (index: number) => call('dataset.row', { result, index });
+  return {
+    key: result,
+    load: async (from, count, order) => {
+      const page = await call('dataset.rows', { result, from, count, ...order });
+      if (page.truncated) markTruncated(key);
+      return page;
+    },
+    row: async (index) => (await row(index)).map(cellText),
+    json: async (index) => {
+      const cells = await row(index);
+      return JSON.stringify(Object.fromEntries(columns.map(({ name }, at) => [name, cells[at]])));
+    },
+  };
+}
+
+interface Props {
+  runKey: string;
+  run: Run;
+  /** Tên gợi ý của file xuất ra. */
+  name: string;
+}
+
+export function ResultTable({ runKey, run, name }: Props) {
+  const { result, columns, running, trouble, loading } = run;
+  const source = useMemo(
+    () => result && sourceOf(runKey, result, columns),
+    [runKey, result, columns],
+  );
+  return (
+    <div className={styles.result}>
+      <div className={styles.status} role="status">
+        {running ? (
+          <>
+            <Spinner size={14} />
+            <span>
+              {loading
+                ? t('Đang nạp {source}: {done} trên {total}', {
+                    source: loading.source,
+                    done: formatBytes(loading.done),
+                    total: formatBytes(loading.total),
+                  })
+                : run.rows
+                  ? t('Đang chạy, đã có {count} dòng', { count: formatNumber(run.rows) })
+                  : t('Đang chạy…')}
+            </span>
+            <Button size="sm" onClick={() => cancelRun(runKey)}>
+              {t('Dừng')}
+            </Button>
+          </>
+        ) : (
+          result &&
+          run.elapsed !== undefined && (
+            <span>{t('Chạy trong {ms} ms', { ms: formatNumber(Math.round(run.elapsed)) })}</span>
+          )
+        )}
+      </div>
+      {trouble && (
+        <Banner kind={trouble.kind === 'stopped' ? 'info' : 'error'}>
+          {trouble.kind === 'stopped' ? t('Đã dừng câu đang chạy.') : trouble.message}
+          {trouble.hint && <> {t('Có phải {name} không?', { name: trouble.hint })}</>}
+        </Banner>
+      )}
+      {!running && run.truncated && (
+        <Banner kind="info">{t('Bảng chỉ giữ một triệu dòng đầu. Xuất ra file thì đủ.')}</Banner>
+      )}
+      {source && (
+        <VirtualTable
+          key={result}
+          source={source}
+          grown={run.rows}
+          tools={
+            <Button
+              size="sm"
+              icon={Download}
+              disabled={running}
+              onClick={() => result && void exportResult(result, name)}
+            >
+              {t('Xuất…')}
+            </Button>
+          }
+        />
+      )}
+    </div>
+  );
+}

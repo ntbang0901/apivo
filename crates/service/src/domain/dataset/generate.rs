@@ -2,12 +2,12 @@
 
 use std::sync::atomic::AtomicBool;
 
-use s1post_dataset::{Cell, Column, Format, Generated, Sink, Trouble, generate, resolve};
+use s1post_dataset::{Cell, Column, Format, Generated, Sink, Trouble, generate};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ts_rs::TS;
 
-use super::results::write_table;
+use super::{look::keep, results::write_table};
 use crate::{ApiError, ctx::Ctx, route::Route};
 
 const PREVIEW: u64 = 10;
@@ -23,8 +23,8 @@ struct GenerateData {
     rows: u32,
     /// Cùng số này thì ra cùng dữ liệu; bỏ trống thì mỗi lần một khác.
     seed: Option<u32>,
-    /// Bỏ trống là chỉ xem trước. Tương đối thì tính từ thư mục workspace.
-    path: Option<String>,
+    /// Tên file ghi vào `datasets/files`, không ghi đè file đang có. Bỏ trống là chỉ xem trước.
+    name: Option<String>,
 }
 
 #[derive(Serialize, TS)]
@@ -74,8 +74,8 @@ async fn run(ctx: Ctx, params: GenerateData) -> Result<GeneratedData, ApiError> 
         let stop = AtomicBool::new(false);
         let mut preview = vec![];
         let columns = params.columns;
-        let path = params.path.filter(|path| !path.trim().is_empty());
-        let rows = match &path {
+        let given = params.name.filter(|name| !name.trim().is_empty());
+        let (rows, path) = match given {
             None => {
                 let mut peek = Peek {
                     preview: vec![],
@@ -84,20 +84,18 @@ async fn run(ctx: Ctx, params: GenerateData) -> Result<GeneratedData, ApiError> 
                 let count = u64::from(params.rows).min(PREVIEW);
                 generate(&columns, count, seed.into(), &stop, &mut peek)?;
                 preview = peek.preview;
-                params.rows
+                (params.rows, None)
             }
-            Some(path) => {
-                let file = resolve(&root, path);
+            Some(name) => {
+                let path = keep(&root, &name, |target| Ok(!target.exists())).map_err(|error| {
+                    ApiError::refused(format!("không tạo được file: {error}"))
+                })?;
+                let file = root.join(&path);
                 let format = match file.extension().and_then(|end| end.to_str()) {
                     Some(end) if end.eq_ignore_ascii_case("json") => Format::Json,
                     Some(end) if end.eq_ignore_ascii_case("ndjson") => Format::Ndjson,
                     _ => Format::Csv,
                 };
-                if let Some(folder) = file.parent() {
-                    std::fs::create_dir_all(folder).map_err(|error| {
-                        ApiError::refused(format!("không tạo được thư mục: {error}"))
-                    })?;
-                }
                 write_table(&file, format, |out| {
                     let mut peek = Peek {
                         preview: vec![],
@@ -108,7 +106,7 @@ async fn run(ctx: Ctx, params: GenerateData) -> Result<GeneratedData, ApiError> 
                     preview = peek.preview;
                     done
                 })?;
-                params.rows
+                (params.rows, Some(path))
             }
         };
         Ok(GeneratedData {

@@ -52,11 +52,17 @@ impl Datasets {
             kept: Mutex::default(),
         };
         datasets.results().clear();
+        let _ = std::fs::remove_dir_all(datasets.dropped());
         datasets
     }
 
     pub fn cache(&self, limit_gb: u16) -> Cache {
         Cache::new(&self.dir, u64::from(limit_gb) << 30)
+    }
+
+    /// Nơi giữ tạm file được thả vào cửa sổ.
+    pub fn dropped(&self) -> PathBuf {
+        self.dir.join("dropped")
     }
 
     pub fn results(&self) -> ResultStore {

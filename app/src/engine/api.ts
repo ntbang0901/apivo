@@ -1019,9 +1019,9 @@ export type GenerateData = { columns: Array<DatasetGenerated>, rows: number,
  */
 seed?: number, 
 /**
- * Bỏ trống là chỉ xem trước. Tương đối thì tính từ thư mục workspace.
+ * Tên file ghi vào `datasets/files`, không ghi đè file đang có. Bỏ trống là chỉ xem trước.
  */
-path?: string, };
+name?: string, };
 
 export type GeneratedData = { seed: number, rows: number, 
 /**
@@ -3178,6 +3178,16 @@ id?: string, name?: string, description?: string,
  */
 environment?: string, };
 
+export type UploadDataFile = { 
+/**
+ * Cùng ID cho mọi mẩu của một file.
+ */
+id: string, name: string, offset: number, 
+/**
+ * Nội dung mẩu này, dạng base64.
+ */
+data: string, };
+
 /**
  * Nơi lấy ra cả request khi người dùng chọn.
  */
@@ -3567,6 +3577,7 @@ export interface Api {
   'dataset.take': { params: TakeDataFile; result: DatasetTaken };
   'dataset.text': { params: ReadDatasetText; result: DatasetText };
   'dataset.trust': { params: TrustDataFile; result: null };
+  'dataset.upload': { params: UploadDataFile; result: DatasetTaken };
   'dataset.usage': { params: ReadDatasetUsage; result: DatasetUsage };
   'draft.list': { params: Nothing; result: { [key in string]: JsonValue } };
   'draft.read': { params: DraftId; result: JsonValue | null };

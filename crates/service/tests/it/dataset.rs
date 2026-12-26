@@ -47,6 +47,21 @@ async fn a_file_is_previewed_with_the_guessed_read_options() {
 }
 
 #[tokio::test]
+async fn a_dropped_file_arrives_in_pieces_and_stays_under_its_own_folder() {
+    let bench = Bench::new().await;
+    let send = |offset: u64, data: &str| {
+        let params = json!({ "id": "../x", "name": "../../khach.csv", "offset": offset, "data": data });
+        bench.call("dataset.upload", params)
+    };
+
+    send(0, "YSxiCg==").await;
+    let path = send(4, "MSwyCg==").await["path"].as_str().unwrap().to_owned();
+
+    assert!(path.starts_with(bench.data_dir().join("datasets/dropped").to_str().unwrap()), "{path}");
+    assert_eq!(fs::read_to_string(path).unwrap(), "a,b\n1,2\n");
+}
+
+#[tokio::test]
 async fn a_copied_file_never_overwrites_a_different_one() {
     let bench = Bench::new().await;
     let file = bench.dir().join("khach.csv");
@@ -302,12 +317,17 @@ async fn generated_data_is_previewed_then_written_with_the_same_rows() {
         { "name": "stt", "value": "{{$row}}" },
         { "name": "ten", "value": "{{$randomFirstName}}" }
     ]);
-    let ask = |path: Value| json!({ "columns": columns, "rows": 50, "seed": 7, "path": path });
+    let ask = |name: Value| json!({ "columns": columns, "rows": 50, "seed": 7, "name": name });
 
     let preview = bench.call("dataset.generate", ask(Value::Null)).await;
     let written = bench
-        .call("dataset.generate", ask(json!("datasets/files/sinh.csv")))
+        .call("dataset.generate", ask(json!("sinh.csv")))
         .await;
+    let again = bench
+        .call("dataset.generate", ask(json!("sinh.csv")))
+        .await;
+    assert_eq!(written["path"], "datasets/files/sinh.csv");
+    assert_eq!(again["path"], "datasets/files/sinh-2.csv");
 
     assert_eq!(preview["preview"].as_array().unwrap().len(), 10);
     assert_eq!(preview["preview"], written["preview"]);

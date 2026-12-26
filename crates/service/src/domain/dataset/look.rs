@@ -2,12 +2,13 @@
 
 use std::{
     fs::{self, File},
-    io::{self, Read},
+    io::{self, Read, Seek, SeekFrom, Write},
     path::{Path, PathBuf},
     sync::atomic::AtomicBool,
     time::{Duration, Instant, UNIX_EPOCH},
 };
 
+use base64::Engine;
 use s1post_dataset::{
     Cache, Column, Files, Loaded, Look, SAMPLE_CSV, SAMPLE_FILE, TroubleKind, resolve,
 };
@@ -36,6 +37,7 @@ pub(super) fn routes() -> Vec<Route> {
         Route::new("dataset.shape", shape),
         Route::new("dataset.load", load),
         Route::new("dataset.sample", sample),
+        Route::new("dataset.upload", upload),
     ]
 }
 
@@ -131,13 +133,11 @@ async fn take(ctx: Ctx, params: TakeDataFile) -> Result<DatasetTaken, ApiError> 
 }
 
 /// Đặt file vào `datasets/files`. `place` trả về `false` khi tên đó đã thuộc về nội dung khác.
-fn keep(root: &Path, name: &str, place: impl Fn(&Path) -> io::Result<bool>) -> io::Result<String> {
-    let name = name.replace(['/', '\\'], "-");
-    let name = name.trim_start_matches('.');
-    let name = if name.is_empty() { "du-lieu.csv" } else { name };
+pub(super) fn keep(root: &Path, name: &str, place: impl Fn(&Path) -> io::Result<bool>) -> io::Result<String> {
+    let name = safe_name(name);
     let (stem, end) = match name.rsplit_once('.') {
         Some((stem, end)) => (stem, format!(".{end}")),
-        None => (name, String::new()),
+        None => (name.as_str(), String::new()),
     };
     fs::create_dir_all(root.join(KEPT))?;
     let mut number = 1;
@@ -170,6 +170,51 @@ fn same(a: &Path, b: &Path) -> io::Result<bool> {
             return Ok(false);
         }
     }
+}
+
+#[derive(Deserialize, TS)]
+struct UploadDataFile {
+    /// Cùng ID cho mọi mẩu của một file.
+    id: String,
+    name: String,
+    #[ts(type = "number")]
+    offset: u64,
+    /// Nội dung mẩu này, dạng base64.
+    data: String,
+}
+
+/// File thả vào cửa sổ không có đường dẫn, nên giao diện gửi nội dung sang để đọc từ bản tạm.
+async fn upload(ctx: Ctx, params: UploadDataFile) -> Result<DatasetTaken, ApiError> {
+    let folder = ctx.app.datasets().dropped().join(safe_name(&params.id));
+    let bytes = base64::engine::general_purpose::STANDARD
+        .decode(&params.data)
+        .map_err(|_| ApiError::invalid("nội dung file gửi sang bị hỏng"))?;
+    tokio::task::spawn_blocking(move || {
+        let unwritten =
+            |error: io::Error| ApiError::refused(format!("không ghi được file tạm: {error}"));
+        fs::create_dir_all(&folder).map_err(unwritten)?;
+        let path = folder.join(safe_name(&params.name));
+        let mut file = fs::OpenOptions::new()
+            .create(true)
+            .truncate(params.offset == 0)
+            .write(true)
+            .open(&path)
+            .map_err(unwritten)?;
+        file.seek(SeekFrom::Start(params.offset)).map_err(unwritten)?;
+        file.write_all(&bytes).map_err(unwritten)?;
+        Ok(DatasetTaken {
+            path: path.display().to_string(),
+        })
+    })
+    .await?
+}
+
+/// Một tên file trơn, không dẫn được ra khỏi thư mục chứa nó.
+fn safe_name(name: &str) -> String {
+    let name = name.replace(['/', '\\'], "-");
+    let name = name.trim_start_matches('.');
+    let name = if name.is_empty() { "du-lieu.csv" } else { name };
+    name.to_owned()
 }
 
 #[derive(Deserialize, TS)]

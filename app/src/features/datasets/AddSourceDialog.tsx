@@ -1,0 +1,165 @@
+import { useEffect, useState } from 'react';
+import type { ColumnKind, DatasetLook, ReadOptions, SourceDoc } from '@/engine/api';
+import { call, errorMessage } from '@/engine/client';
+import { formatNumber, t } from '@/i18n';
+import { formatBytes } from '@/i18n/units';
+import { useSession } from '@/state/session';
+import { Dialog } from '@/ui/Dialog';
+import { openDialog } from '@/ui/dialogs';
+import { Banner } from '@/ui/Notice';
+import { Spinner } from '@/ui/Spinner';
+import { TextField } from '@/ui/TextField';
+import { Checkbox } from '@/ui/Toggle';
+import { toastError } from '@/ui/toast';
+import styles from './AddSourceDialog.module.css';
+import { change, createDataset, freeSourceName, openDataset } from './actions';
+import { PreviewTable } from './PreviewTable';
+import { ReadOptionFields } from './ReadOptionFields';
+
+/** File lớn hơn thế không tự chép vào workspace: Git giữ mọi phiên bản của nó. */
+const COPIED = 5 * 1024 * 1024;
+
+interface Props {
+  /** File trên máy, hoặc bản tạm của file vừa thả vào. */
+  path: string;
+  /** `null` là tạo dataset mới. */
+  dataset: string | null;
+  /** Nguồn đã có, để tên mới không trùng. */
+  taken: string[];
+  /** File thả vào không có đường dẫn để trỏ tới, nên chỉ chép được. */
+  dropped: boolean;
+  close: () => void;
+}
+
+export const addSource = (props: Omit<Props, 'close'>) =>
+  openDialog<void>((close) => <AddSourceDialog {...props} close={close} />);
+
+const baseName = (path: string) => path.split(/[/\\]/).pop() ?? path;
+
+function AddSourceDialog({ path, dataset, taken, dropped, close }: Props) {
+  const root = useSession(({ workspace }) => workspace?.path ?? '');
+  const inside = path.startsWith(`${root}/`);
+  const [options, setOptions] = useState<ReadOptions>({});
+  const [look, setLook] = useState<DatasetLook | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [name, setName] = useState(() => freeSourceName(baseName(path), taken));
+  const [title, setTitle] = useState(() => baseName(path).replace(/\.[^.]*$/, ''));
+  const [chosen, setChosen] = useState<boolean | null>(null);
+  const [busy, setBusy] = useState(false);
+  const copy = dropped || (!inside && (chosen ?? (look ? look.size < COPIED : true)));
+
+  useEffect(() => {
+    let stale = false;
+    call('dataset.look', { path, options }).then(
+      (found) => {
+        if (stale) return;
+        setLook(found);
+        setProblem(null);
+      },
+      (error) => !stale && setProblem(errorMessage(error)),
+    );
+    return () => {
+      stale = true;
+    };
+  }, [path, options]);
+
+  const clash = taken.some((other) => other.toLowerCase() === name.trim().toLowerCase());
+  const submit = async () => {
+    setBusy(true);
+    try {
+      let stored = path;
+      if (copy) stored = (await call('dataset.take', { path })).path;
+      else if (inside) stored = path.slice(root.length + 1);
+      else await call('dataset.trust', { path });
+      const source: SourceDoc = {
+        id: crypto.randomUUID(),
+        name: name.trim(),
+        kind: 'file',
+        path: stored,
+        ...options,
+      };
+      if (dataset) {
+        if (await change(dataset, (doc) => ({ sources: [...doc.sources, source] }))) {
+          openDataset(dataset, { kind: 'source', id: source.id });
+          close();
+        }
+      } else if (await createDataset(title.trim(), source)) close();
+    } catch (error) {
+      toastError(t('Chưa thêm được nguồn'), error);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const force = (column: string, kind: ColumnKind | null) =>
+    setOptions(({ columns: { [column]: _, ...rest } = {}, ...others }) => ({
+      ...others,
+      columns: kind ? { ...rest, [column]: kind } : rest,
+    }));
+
+  return (
+    <Dialog
+      title={dataset ? t('Thêm nguồn từ file') : t('Dataset mới từ file')}
+      size="lg"
+      steady
+      busy={busy}
+      onClose={() => close()}
+      onSubmit={() => void submit()}
+      submitLabel={dataset ? t('Thêm nguồn') : t('Tạo dataset')}
+      submitDisabled={
+        !look || problem !== null || !name.trim() || clash || (!dataset && !title.trim())
+      }
+    >
+      <p className={styles.file}>
+        <span className="mono selectable">{dropped ? baseName(path) : path}</span>
+        {look && <span>{formatBytes(look.size)}</span>}
+      </p>
+      <div className={styles.names}>
+        {!dataset && <TextField label={t('Tên dataset')} value={title} onChange={setTitle} />}
+        <TextField
+          label={t('Tên bảng trong SQL')}
+          mono
+          value={name}
+          onChange={setName}
+          error={clash ? t('Dataset đã có nguồn tên này') : null}
+          data-first-focus
+        />
+      </div>
+      {look && <ReadOptionFields look={look} options={options} onChange={setOptions} />}
+      {problem && <Banner kind="error">{problem}</Banner>}
+      {look ? (
+        <>
+          <PreviewTable look={look} forced={options.columns ?? {}} onForce={force} />
+          <p className={styles.note}>
+            {t('Xem trước {count} dòng đầu.', { count: formatNumber(look.rows.length) })}{' '}
+            {look.ragged > 0 &&
+              t('{count} dòng có số ô lệch với dòng đầu.', { count: formatNumber(look.ragged) })}
+          </p>
+        </>
+      ) : (
+        !problem && (
+          <div className={styles.waiting}>
+            <Spinner size={18} />
+          </div>
+        )
+      )}
+      {!inside && (
+        <div className={styles.copy}>
+          <Checkbox
+            label={t('Chép file vào workspace')}
+            checked={copy}
+            disabled={dropped}
+            onChange={setChosen}
+          />
+          <p className={styles.note}>
+            {dropped
+              ? t('File thả vào được chép vào datasets/files của workspace.')
+              : !copy
+                ? t('Workspace chỉ ghi đường dẫn, máy khác sẽ không có file này.')
+                : t('Bản chép nằm ở datasets/files và đi cùng workspace.')}{' '}
+            {look && look.size >= COPIED && t('File lớn: Git giữ mọi phiên bản nên kho sẽ phình.')}
+          </p>
+        </div>
+      )}
+    </Dialog>
+  );
+}

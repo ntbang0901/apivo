@@ -46,6 +46,7 @@ export function DataPage() {
         </Line>
       </Group>
       <Trash />
+      <Datasets />
       <Group title={t('Dữ liệu nằm ở đâu')}>
         {workspace && (
           <Line
@@ -79,6 +80,29 @@ export function DataPage() {
         )}
       </Group>
     </>
+  );
+}
+
+function Datasets() {
+  const saved = useSettings((settings) => settings.datasets.cacheGb);
+  const size = useTypedNumber(saved, (cacheGb) => changeSettings({ datasets: { cacheGb } }));
+  return (
+    <Group title="Dataset">
+      <Line
+        of="datasets.cacheGb"
+        hint={t('File dữ liệu được nạp vào đây để hỏi nhanh. Đầy thì bản lâu không dùng bị bỏ.')}
+      >
+        <NumberField
+          label={titleOf('datasets.cacheGb')}
+          showLabel={false}
+          min={1}
+          max={200}
+          unit="GB"
+          placeholder={String(saved)}
+          {...size}
+        />
+      </Line>
+    </Group>
   );
 }
 

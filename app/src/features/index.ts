@@ -3,6 +3,7 @@ import type { Feature } from '@/shell/registry';
 import { collections } from './collections';
 import { console } from './console';
 import { cookies } from './cookies';
+import { datasets } from './datasets';
 import { environments } from './environments';
 import { examples } from './examples';
 import { history } from './history';
@@ -35,6 +36,7 @@ export const FEATURES: Feature[] = [
   templates,
   environments,
   variables,
+  datasets,
   history,
   runner,
   search,
