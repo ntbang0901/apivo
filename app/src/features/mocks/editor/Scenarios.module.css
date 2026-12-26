@@ -33,12 +33,9 @@
   text-align: left;
 }
 
-.item:hover {
-  background: var(--hover);
-}
-
+.item:hover,
 .item[aria-current] {
-  background: var(--selected);
+  background: var(--surface-3);
 }
 
 .name {

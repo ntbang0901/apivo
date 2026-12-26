@@ -24,7 +24,11 @@
 }
 
 .path:hover {
-  background: var(--hover);
+  background: var(--surface-3);
+}
+
+.path:hover .name {
+  color: var(--text-2);
 }
 
 .path code,

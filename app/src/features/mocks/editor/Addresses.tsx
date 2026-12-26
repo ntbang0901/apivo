@@ -80,7 +80,7 @@ export function Addresses({ id, doc, url, found }: Props) {
               <button
                 type="button"
                 className={styles.path}
-                title={one.name}
+                title={`${one.path}\n${one.name}`}
                 onClick={() => openItem(one.request)}
               >
                 <code>{one.path}</code>

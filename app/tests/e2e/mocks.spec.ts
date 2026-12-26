@@ -100,6 +100,8 @@ test('từ collection tới URL gọi được, sửa ví dụ rồi lưu thì m
   const line = page.getByRole('option', { name: /\/orders\/1\/items/ });
   await line.click();
   await expect(page.getByText(/Gần nhất là/).first()).toBeVisible();
+  // Dòng đang chọn phải khác nền, không thì không biết chi tiết bên phải là của lời gọi nào.
+  await expect(line).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
   await button(page, 'Lưu thành ví dụ').click();
   await expect.poll(() => statusOf(request, `${url}/orders/1/items`)).toBe(200);
 });
@@ -237,7 +239,7 @@ test('trang web ở địa chỉ khác đọc được mock, kể cả khi ví d
   await workspace.call('item.save', {
     id,
     doc: { ...view.doc, examples: [saved] } as typeof view.doc,
-    expected: view.revision,
+    revision: view.revision,
   });
   const page = await openApp();
   const url = await build(page, 'Đơn hàng');
@@ -356,6 +358,12 @@ test('dán JSON là có mock, và ba lần gửi trong lịch sử thành một 
   await expect(running).toBeVisible();
   const url = (await urlOn(page).innerText()).trim();
   expect(await (await request.get(`${url}/khach/7`)).json()).toEqual({ ten: 'An 🌷' });
+  // Nút của dòng không mang nền xám mặc định của trình duyệt, chữ cổng mới đọc được.
+  await expect(
+    page
+      .getByRole('list', { name: 'Mock', exact: true })
+      .getByRole('button', { name: /đang chạy/ }),
+  ).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
 
   await page.getByRole('button', { name: 'Collections', exact: true }).click();
   await tree(page, 'Nguồn').click();

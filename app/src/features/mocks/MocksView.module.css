@@ -16,12 +16,15 @@
   border-radius: var(--radius);
 }
 
-.row:hover {
-  background: var(--hover);
+.row:hover,
+.current {
+  background: var(--surface-3);
 }
 
-.current {
-  background: var(--selected);
+/* Chữ phụ nhạt không đủ tương phản trên nền của dòng đang trỏ hay đang mở. */
+.row:hover .port,
+.current .port {
+  color: var(--text-2);
 }
 
 .open {
@@ -32,6 +35,9 @@
   min-width: 0;
   height: 100%;
   padding: 0 4px 0 8px;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
   text-align: left;
 }
 
