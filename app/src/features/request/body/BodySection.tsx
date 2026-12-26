@@ -16,7 +16,7 @@ import sections from '../sections/sections.module.css';
 import styles from './BodySection.module.css';
 import { FileBody } from './FileBody';
 import { GraphqlEditor } from './GraphqlEditor';
-import { jsonLint } from './jsonFlaws';
+import { JsonFlawNote, useJsonFlaws } from './JsonFlawNote';
 import { bodyKinds, isDropped, isText } from './kinds';
 import { OutsideNotice } from './OutsideNotice';
 import { PartsTable } from './PartsTable';
@@ -106,20 +106,25 @@ const formatKindOf = ({ type }: BodyDoc): FormatKind | null =>
 
 function TextBody({ id, body, change, variables }: ContentProps) {
   const view = useRef<EditorView | null>(null);
+  const { extension, found } = useJsonFlaws();
+  const isJson = body.type === 'json';
   useFormatting(id, view, formatKindOf(body));
   return (
-    <CodeEditor
-      ref={view}
-      label={t('Nội dung body')}
-      value={body.text}
-      onChange={(text) => change({ text })}
-      language={isText(body.type) ? body.type : 'text'}
-      variables={variables}
-      extensions={body.type === 'json' ? jsonLint : undefined}
-      stateKey={`${id} body`}
-      placeholder={body.type === 'json' ? '{ "name": "{{name}}" }' : ''}
-      className={styles.code}
-    />
+    <>
+      <CodeEditor
+        ref={view}
+        label={t('Nội dung body')}
+        value={body.text}
+        onChange={(text) => change({ text })}
+        language={isText(body.type) ? body.type : 'text'}
+        variables={variables}
+        extensions={isJson ? extension : undefined}
+        stateKey={`${id} body`}
+        placeholder={isJson ? '{ "name": "{{name}}" }' : ''}
+        className={styles.code}
+      />
+      {isJson && <JsonFlawNote found={found} view={view} />}
+    </>
   );
 }
 

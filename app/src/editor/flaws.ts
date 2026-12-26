@@ -10,9 +10,9 @@ export interface Flaw {
 }
 
 /** Không chiếm chỗ nào trên màn hình. Hai ký tự nối của emoji và chữ Ba Tư không nằm ở đây. */
-const INVISIBLE = '\\u00ad\\u200b\\u2060\\ufeff';
+export const INVISIBLE = '\\u00ad\\u200b\\u2060\\ufeff';
 /** Trông y hệt dấu cách thường. */
-const ODD_SPACE = '\\u00a0\\u1680\\u2000-\\u200a\\u202f\\u205f\\u3000';
+export const ODD_SPACE = '\\u00a0\\u1680\\u2000-\\u200a\\u202f\\u205f\\u3000';
 const CONTROL = '\\u0000-\\u0008\\u000a-\\u001f\\u007f';
 
 const all = (chars: string) => new RegExp(`[${chars}]`, 'g');

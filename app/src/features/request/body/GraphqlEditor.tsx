@@ -8,7 +8,7 @@ import { t } from '@/i18n';
 import { Select } from '@/ui/Select';
 import styles from './BodySection.module.css';
 import { operationNames } from './graphql';
-import { jsonLint } from './jsonFlaws';
+import { JsonFlawNote, useJsonFlaws } from './JsonFlawNote';
 
 interface Props {
   id: string;
@@ -19,6 +19,7 @@ interface Props {
 
 export function GraphqlEditor({ id, body, change, variables }: Props) {
   const variablesView = useRef<EditorView | null>(null);
+  const { extension, found } = useJsonFlaws();
   useFormatting(id, variablesView, 'json');
   const names = operationNames(body.query);
   const chosen = body.operationName;
@@ -65,11 +66,12 @@ export function GraphqlEditor({ id, body, change, variables }: Props) {
           onChange={(text) => change({ variables: text })}
           language="json"
           variables={variables}
-          extensions={jsonLint}
+          extensions={extension}
           stateKey={`${id} graphql variables`}
           placeholder={'{ "id": 1 }'}
           className={styles.code}
         />
+        <JsonFlawNote found={found} view={variablesView} />
       </div>
     </div>
   );

@@ -17,6 +17,15 @@ it('ngoặc kép cong thành ngoặc thẳng, chữ bên trong còn nguyên ngh�
   expect(fixed('{ “tên: 1 }')).toBe('{ "tên: 1 }');
 });
 
+it('ngoặc đơn cong cũng thành ngoặc thẳng, dấu phẩy trên ở giữa chữ còn nguyên', () => {
+  expect(fixed('{ ‘tên’: ‘Bưởi’ }')).toBe('{ "tên": "Bưởi" }');
+  expect(JSON.parse(fixed('[‘it’s, ok’\n]'))).toEqual(['it’s, ok']);
+});
+
+it('khoảng trắng lạ và ký tự vô hình ngoài chuỗi được đổi hoặc bỏ', () => {
+  expect(fixed('\ufeff{\u00a0\u00a0"a\u00a0b":\u200b1 }')).toBe('{ "a\u00a0b":1 }');
+});
+
 it('bỏ dấu phẩy thừa, kể cả khi sau nó là ghi chú', () => {
   expect(JSON.parse(fixed('{ "a": [1, 2, ], }'))).toEqual({ a: [1, 2] });
   expect(fixed('{ "a": 1, // hết\n}')).toBe('{ "a": 1 // hết\n}');

@@ -73,6 +73,10 @@ export const english: Dictionary = {
   'Bỏ dấu phẩy này': 'Remove this comma',
   'JSON chỉ nhận ngoặc kép thẳng, đây là ngoặc cong.':
     'JSON only accepts straight double quotes, these are curly.',
+  'JSON không nhận {what}.': "JSON doesn't accept {what}.",
+  'JSON có {count} chỗ hỏng: ngoặc cong, dấu phẩy thừa hoặc khoảng trắng lạ.':
+    'The JSON has {count} {count:problem|problems}: curly quotes, extra commas or unusual spaces.',
+  'Tới dòng {line}': 'Go to line {line}',
   'Dấu phẩy thừa, ngay sau nó là dấu đóng ngoặc.':
     'Extra comma, a closing bracket comes right after it.',
 };
