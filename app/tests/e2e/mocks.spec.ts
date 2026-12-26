@@ -221,6 +221,45 @@ test('chạy collection với mock thì server thật không bị gọi, dòng l
   expect(server.received).toHaveLength(0);
 });
 
+test('trang web ở địa chỉ khác đọc được mock, kể cả khi ví dụ lưu từ server thật', async ({
+  openApp,
+  workspace,
+  server,
+  context,
+}) => {
+  const { request: id } = await orders(workspace, server.url);
+  const view = await workspace.call('item.read', { id });
+  const saved = answer('co-hang', 200, '{"trangThai":"còn hàng"}', 'Còn hàng');
+  saved.response.headers.push(
+    blankField({ name: 'Access-Control-Allow-Origin', value: 'https://that.example' }),
+    blankField({ name: 'X-Total', value: '7' }),
+  );
+  await workspace.call('item.save', {
+    id,
+    doc: { ...view.doc, examples: [saved] } as typeof view.doc,
+    expected: view.revision,
+  });
+  const page = await openApp();
+  const url = await build(page, 'Đơn hàng');
+
+  const site = await context.newPage();
+  await site.goto(`${server.url}/books`);
+  const read = await site.evaluate(async (address) => {
+    const response = await fetch(address, {
+      credentials: 'include',
+      headers: { 'X-Plan': 'pro' },
+    });
+    return {
+      body: await response.text(),
+      total: response.headers.get('x-total'),
+      mark: response.headers.get('x-s1post-mock'),
+    };
+  }, `${url}/orders/1`);
+  expect(read.body).toContain('còn hàng');
+  expect(read.total).toBe('7');
+  expect(read.mark).toMatch(/^\d+-\d+$/);
+});
+
 /** Mọi chữ trong các file của một thư mục, kể cả SQLite. */
 async function everything(folder: string): Promise<string> {
   const entries = await readdir(folder, { recursive: true, withFileTypes: true });
