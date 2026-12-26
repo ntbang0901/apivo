@@ -217,3 +217,30 @@ async fn what_another_machine_lacks_is_added_to_the_command_and_said() {
     assert!(gap("vaultScripts").is_some(), "{gaps}");
     assert_eq!(gap("aws").unwrap()["profiles"], json!(["ci"]));
 }
+
+#[tokio::test]
+async fn what_the_command_cannot_carry_over_is_still_said() {
+    let bench = Bench::new().await;
+    let orders = json!({ "kind": "collection", "name": "Đơn hàng" });
+    let orders = bench.add(None, orders).await;
+    let mut look = request("Xem", "http://a.vn/xem");
+    look["headers"] = json!([{ "name": "X-Kho", "value": "{{?Kho=HN}}" }]);
+    look["scripts"] = json!({ "afterResponse": "await pm.vault.get('khóa-' + pm.info.iteration)" });
+    bench.add(Some(&orders), look).await;
+
+    let shown = bench
+        .call("run.command", json!({ "targets": [orders], "config": {} }))
+        .await;
+    let gaps = &shown["gaps"];
+    let gap = |kind: &str| {
+        let all = gaps.as_array().unwrap();
+        all.iter().find(|one| one["kind"] == kind).cloned()
+    };
+    // Câu có sẵn giá trị thì máy chạy dùng giá trị đó, không phải cái người dùng vừa gõ trong app.
+    assert_eq!(gap("presets").unwrap()["names"], json!(["Kho"]), "{gaps}");
+    assert_eq!(
+        gap("vault").unwrap(),
+        json!({ "kind": "vault", "names": [], "unlisted": true }),
+        "{gaps}"
+    );
+}

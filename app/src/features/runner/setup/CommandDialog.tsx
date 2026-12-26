@@ -67,6 +67,17 @@ function CommandDialog({ state, onClose }: { state: RunState; onClose: () => voi
   );
 }
 
+function vaultText({ names, unlisted }: Extract<RunCommandGap, { kind: 'vault' }>): string {
+  const listed = names.length
+    ? t(
+        'Máy chạy cần két có các mục: {names}. Thêm bằng s1post secret create, mở bằng biến môi trường S1POST_VAULT_PASSWORD. Không muốn mang két theo thì đổi sang biến bí mật.',
+        { names: names.join(', ') },
+      )
+    : t('Máy chạy cần két của nó, mở bằng biến môi trường S1POST_VAULT_PASSWORD.');
+  if (!unlisted) return listed;
+  return `${listed} ${t('Script còn dùng những mục mà tên chỉ ghép được lúc chạy, nên chưa kể được ở đây.')}`;
+}
+
 function gapText(gap: RunCommandGap): string {
   switch (gap.kind) {
     case 'secrets':
@@ -90,11 +101,13 @@ function gapText(gap: RunCommandGap): string {
           names: gap.variables.map((variable, at) => `${variable} (${gap.names[at]})`).join(', '),
         },
       );
-    case 'vault':
+    case 'presets':
       return t(
-        'Máy chạy cần két có các mục: {names}. Thêm bằng s1post secret create, mở bằng biến môi trường S1POST_VAULT_PASSWORD. Không muốn mang két theo thì đổi sang biến bí mật.',
+        'Câu có sẵn giá trị thì máy chạy dùng giá trị đó, dù trong app bạn đã gõ khác: {names}. Muốn đổi thì thêm --answer vào lệnh.',
         { names: gap.names.join(', ') },
       );
+    case 'vault':
+      return vaultText(gap);
     case 'vaultScripts':
       return t(
         'Cờ --allow-vault-scripts cho mọi script trong lần chạy đọc két. Chỉ giữ nó khi bạn tin các script đó.',

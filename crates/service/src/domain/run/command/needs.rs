@@ -14,7 +14,11 @@ use super::RunCommandGap;
 use crate::{
     ApiError,
     ctx::Ctx,
-    domain::{request::questions::effective_auths, run::course::Leg, vault::items_named_in},
+    domain::{
+        request::questions::effective_auths,
+        run::course::Leg,
+        vault::{builds_names, items_named_in},
+    },
 };
 
 /// Phần của một `Leg` phải đọc: collection của nó và mọi collection có request bị gửi kèm.
@@ -69,7 +73,11 @@ impl Reach {
 pub(super) struct Needs {
     /// Những câu không có sẵn giá trị.
     pub questions: Vec<String>,
+    /// Những câu có sẵn giá trị.
+    presets: BTreeSet<String>,
     vault: BTreeSet<String>,
+    /// Có tên mục chỉ ghép được lúc script chạy, nên `vault` chưa đủ.
+    unlisted: bool,
     pub vault_scripts: bool,
     pub aws: BTreeSet<String>,
 }
@@ -87,8 +95,10 @@ impl Needs {
                 ..RunOptions::default()
             };
             let asked = s1post_runner::questions(&collection, &options, &files)?;
-            for question in asked.into_iter().filter(|one| one.default.is_none()) {
-                if !self.questions.contains(&question.name) {
+            for question in asked {
+                if question.default.is_some() {
+                    self.presets.insert(question.name);
+                } else if !self.questions.contains(&question.name) {
                     self.questions.push(question.name);
                 }
             }
@@ -107,8 +117,12 @@ impl Needs {
         let (names, variables): (Vec<_>, Vec<_>) = answers.into_iter().unzip();
         let found = [
             (!names.is_empty()).then_some(RunCommandGap::Questions { names, variables }),
-            (!self.vault.is_empty()).then(|| RunCommandGap::Vault {
+            (!self.presets.is_empty()).then(|| RunCommandGap::Presets {
+                names: self.presets.iter().cloned().collect(),
+            }),
+            (!self.vault.is_empty() || self.unlisted).then(|| RunCommandGap::Vault {
                 names: self.vault.iter().cloned().collect(),
+                unlisted: self.unlisted,
             }),
             self.vault_scripts.then_some(RunCommandGap::VaultScripts),
             (!self.aws.is_empty()).then(|| RunCommandGap::Aws {
@@ -126,8 +140,12 @@ impl Needs {
             if let Some(fields) = value.as_object_mut() {
                 // Ví dụ là bản chép của lần gửi cũ, không được gửi đi.
                 fields.remove("examples");
-                let scripts = fields.get("scripts").map(Value::to_string);
-                self.vault_scripts |= scripts.is_some_and(|code| code.contains(".vault."));
+                let scripts = fields.get("scripts").and_then(Value::as_object);
+                for code in scripts.into_iter().flat_map(|all| all.values()) {
+                    let code = code.as_str().unwrap_or_default();
+                    self.vault_scripts |= code.contains(".vault.");
+                    self.unlisted |= builds_names(code);
+                }
             }
             sent.push(value);
         }

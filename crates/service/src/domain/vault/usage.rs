@@ -104,25 +104,28 @@ fn references(text: &str) -> Vec<String> {
 
 /// Tên viết thẳng trong các lời gọi `pm.vault`. Tên ghép từ biến thì không biết trước được.
 pub(super) fn in_script(script: &str) -> Vec<String> {
-    let mut found = vec![];
-    for call in script.split(".vault.").skip(1) {
-        let Some((method, rest)) = call.split_once('(') else {
-            continue;
-        };
-        if !matches!(method.trim(), "get" | "set" | "unset") {
-            continue;
-        }
-        let rest = rest.trim_start();
-        let Some(quote) = rest.chars().next().filter(|c| "'\"`".contains(*c)) else {
-            continue;
-        };
-        if let Some((name, _)) = rest[1..].split_once(quote)
-            && !name.contains(['\\', '\n', '$'])
-        {
-            found.push(name.to_owned());
-        }
-    }
-    found
+    asked_names(script).flatten().collect()
+}
+
+/// Script có lời gọi `pm.vault` mà tên mục chỉ biết được lúc chạy.
+pub(crate) fn builds_names(script: &str) -> bool {
+    asked_names(script).any(|name| name.is_none())
+}
+
+/// Mỗi lời gọi một phần tử, `None` khi tên không phải một chuỗi viết thẳng.
+fn asked_names(script: &str) -> impl Iterator<Item = Option<String>> {
+    script.split(".vault.").skip(1).filter_map(|call| {
+        let (method, rest) = call.split_once('(')?;
+        matches!(method.trim(), "get" | "set" | "unset").then(|| literal(rest.trim_start()))
+    })
+}
+
+/// Tham số đầu của lời gọi, khi nó đúng là một chuỗi và không ghép thêm gì.
+fn literal(arguments: &str) -> Option<String> {
+    let quote = arguments.chars().next().filter(|c| "'\"`".contains(*c))?;
+    let (name, after) = arguments[1..].split_once(quote)?;
+    let is_whole = after.trim_start().starts_with([',', ')']);
+    (is_whole && !name.contains(['\\', '\n', '$'])).then(|| name.to_owned())
 }
 
 #[cfg(test)]
@@ -142,5 +145,26 @@ mod tests {
             pm.vault.get(ten); pm.vault.get(`x${1}`); pm.vault.khac('bốn');
         "#;
         assert_eq!(in_script(script), ["khóa một", "hai", "ba"]);
+        assert!(builds_names(script));
+    }
+
+    #[test]
+    fn a_name_put_together_while_running_is_noticed() {
+        for script in [
+            "pm.vault.get(ten)",
+            "pm.vault.get('khóa-' + vùng)",
+            "pm.vault.set(`x${1}`, a)",
+            "pm.vault.unset( env.name )",
+        ] {
+            assert!(builds_names(script), "{script}");
+            assert!(in_script(script).is_empty(), "{script}");
+        }
+        for script in [
+            "pm.vault.get('a')",
+            "pm.vault.set(\"a\", vùng + 1)",
+            "pm.vault.get('a' )",
+        ] {
+            assert!(!builds_names(script), "{script}");
+        }
     }
 }

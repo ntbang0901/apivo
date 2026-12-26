@@ -50,9 +50,15 @@ pub(super) enum RunCommandGap {
         names: Vec<String>,
         variables: Vec<String>,
     },
+    /// Câu có sẵn giá trị. Lệnh không kèm `--answer` cho chúng.
+    Presets {
+        names: Vec<String>,
+    },
     /// Mục trong két. Máy chạy phải có két chứa đúng những tên này.
     Vault {
         names: Vec<String>,
+        /// Script còn đọc những mục mà tên chỉ biết được lúc chạy.
+        unlisted: bool,
     },
     /// Lệnh cho mọi script dùng két.
     VaultScripts,

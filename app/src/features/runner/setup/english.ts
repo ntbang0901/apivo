@@ -121,4 +121,10 @@ export const setupEnglish: Dictionary = {
     '--allow-vault-scripts lets every script in the run read the vault. Keep it only if you trust those scripts.',
   'Máy chạy cần profile AWS trong ~/.aws: {names}.':
     'The machine needs these AWS profiles in ~/.aws: {names}.',
+  'Câu có sẵn giá trị thì máy chạy dùng giá trị đó, dù trong app bạn đã gõ khác: {names}. Muốn đổi thì thêm --answer vào lệnh.':
+    'Questions with a preset use that preset on the other machine, even if you typed something else here: {names}. Add --answer to the command to change one.',
+  'Máy chạy cần két của nó, mở bằng biến môi trường S1POST_VAULT_PASSWORD.':
+    'The machine needs its own vault, unlocked with the S1POST_VAULT_PASSWORD environment variable.',
+  'Script còn dùng những mục mà tên chỉ ghép được lúc chạy, nên chưa kể được ở đây.':
+    'Scripts also use items whose names are only put together while running, so they are not listed here.',
 };

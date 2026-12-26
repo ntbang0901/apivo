@@ -1902,7 +1902,11 @@ folder: string, command: string, gaps: Array<RunCommandGap>, };
 /**
  * Điều mà lệnh này làm khác với khi chạy trong app.
  */
-export type RunCommandGap = { "kind": "secrets", variables: Array<string>, } | { "kind": "localValues", variables: Array<string>, } | { "kind": "questions", names: Array<string>, variables: Array<string>, } | { "kind": "vault", names: Array<string>, } | { "kind": "vaultScripts" } | { "kind": "aws", profiles: Array<string>, } | { "kind": "together" } | { "kind": "split" } | { "kind": "cookies" } | { "kind": "proxy" } | { "kind": "certificates" } | { "kind": "dataOutside" };
+export type RunCommandGap = { "kind": "secrets", variables: Array<string>, } | { "kind": "localValues", variables: Array<string>, } | { "kind": "questions", names: Array<string>, variables: Array<string>, } | { "kind": "presets", names: Array<string>, } | { "kind": "vault", names: Array<string>, 
+/**
+ * Script còn đọc những mục mà tên chỉ biết được lúc chạy.
+ */
+unlisted: boolean, } | { "kind": "vaultScripts" } | { "kind": "aws", profiles: Array<string>, } | { "kind": "together" } | { "kind": "split" } | { "kind": "cookies" } | { "kind": "proxy" } | { "kind": "certificates" } | { "kind": "dataOutside" };
 
 export type RunComparison = { 
 /**

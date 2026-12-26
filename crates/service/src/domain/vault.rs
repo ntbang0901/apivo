@@ -22,7 +22,7 @@ use crate::{ApiError, App, AppEvent, ctx::Ctx, route::Route};
 pub(crate) use access::{QuietVault, RunVault, VaultReplies};
 pub(crate) use grants::{Owner, follow_edit};
 use lock::Open;
-pub(crate) use usage::collect as items_named_in;
+pub(crate) use usage::{builds_names, collect as items_named_in};
 
 /// Câu lỗi khi request cần két mà két vẫn khóa mở đầu bằng chữ này.
 pub(crate) const LOCKED: &str = "két đang khóa";
