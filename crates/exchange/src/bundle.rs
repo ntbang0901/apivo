@@ -17,6 +17,16 @@ pub struct Bundle {
     pub environments: Vec<EnvironmentDoc>,
     pub globals: Vec<VariableDoc>,
     pub notes: Vec<Note>,
+    /// File đi kèm, ví dụ dữ liệu để chạy nhiều vòng.
+    pub files: Vec<DataFile>,
+}
+
+/// Một file được ghi vào workspace cùng với collection dùng nó.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct DataFile {
+    /// Đường dẫn tính từ thư mục workspace, đúng như `RunConfig::data` của collection ghi.
+    pub path: String,
+    pub text: String,
 }
 
 /// Điều người dùng nên biết: chỗ không chuyển được, hoặc được hiểu khác với app cũ.

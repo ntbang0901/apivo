@@ -6,11 +6,8 @@ use super::{
     envelope::Envelopes,
     model::{Api, Operation, Port, Soap},
 };
-use crate::{
-    endpoint::{Addresses, Endpoint},
-    xsd::Schemas,
-};
-use s1post_exchange::Bundle;
+use crate::xsd::Schemas;
+use s1post_exchange::{Addresses, Bundle, Endpoint};
 use s1post_store::{
     BodyDoc, BodyKind, CollectionDoc, Doc, ExampleDoc, ExampleResponse, Field, FolderDoc,
     RequestDoc, Tree, id_from,
@@ -54,7 +51,8 @@ pub fn build(input: &Input, settings: Settings) -> Bundle {
                 _ => port.name.clone(),
             };
             let folder = id_from(&format!("{id} {} {}", port.service, port.name));
-            let url = addresses.of(&port.address, input.from, &mut bundle, &name);
+            let url = addresses.of(&port.address, input.from);
+            note_other_server(&mut bundle, &name, &url, input.from);
             let envelopes = Envelopes {
                 schemas: input.schemas,
                 prefixes: input.prefixes,
@@ -104,6 +102,22 @@ pub fn build(input: &Input, settings: Settings) -> Bundle {
         children: folders,
     });
     bundle
+}
+
+/// WSDL hay được chép từ máy chủ nội bộ sang chỗ khác mà vẫn ghi địa chỉ cũ.
+fn note_other_server(bundle: &mut Bundle, place: &str, endpoint: &Endpoint, from: Option<&str>) {
+    let (Some(origin), Some(from)) = (&endpoint.origin, from) else {
+        return;
+    };
+    if !from.starts_with(origin.as_str()) {
+        bundle.note(
+            place,
+            format!(
+                "WSDL ghi địa chỉ dịch vụ là {origin}, khác máy chủ đã tải WSDL. Gửi không được thì \
+                 đổi biến của địa chỉ này"
+            ),
+        );
+    }
 }
 
 /// Dịch vụ nói cả hai đời SOAP thì chỉ lấy đời người dùng chọn.

@@ -1,0 +1,258 @@
+//! Assertion của SoapUI thành `pm.test`.
+
+use crate::{
+    legacy::{
+        paths::{self, XPathResult},
+        script::{Script, literal},
+    },
+    xml::Element,
+};
+
+/// Phần một request nhận từ các assertion của nó.
+pub struct Checks<'s> {
+    pub script: &'s mut Script,
+    /// Đổi `${…}` thành biến.
+    pub expand: &'s mut dyn FnMut(&str) -> String,
+    pub notes: Vec<String>,
+    /// Code không chuyển được, để giữ trong mô tả của request.
+    pub kept: Vec<String>,
+}
+
+const BODY: &str = "pm.response.text()";
+/// Thẻ `Fault` với tiền tố nào cũng được.
+const FAULT: &str = "/<([\\w.-]+:)?Fault[\\s\\/>]/";
+
+impl Checks<'_> {
+    pub fn add(&mut self, assertion: &Element) {
+        if assertion.value("disabled") == "true" {
+            return;
+        }
+        let kind = assertion.value("type");
+        let named = assertion.value("name");
+        let field = |name: &str| {
+            let found = assertion
+                .child("configuration")
+                .and_then(|one| one.child(name));
+            found.map(|one| one.text()).unwrap_or_default()
+        };
+        let name = |default: String| {
+            if named.is_empty() || named == kind {
+                default
+            } else {
+                named.to_owned()
+            }
+        };
+        match kind {
+            "Valid HTTP Status Codes" | "Invalid HTTP Status Codes" => {
+                let codes = field("codes");
+                let codes: Vec<&str> = codes
+                    .split(|c: char| !c.is_ascii_digit())
+                    .filter(|code| !code.is_empty())
+                    .collect();
+                let list = codes.join(", ");
+                let (title, not) = match kind.starts_with("Valid") {
+                    true => (format!("Mã trạng thái là {list}"), ""),
+                    false => (format!("Mã trạng thái không phải {list}"), "not."),
+                };
+                self.script.test(
+                    &name(title),
+                    &format!("pm.expect(pm.response.code).to.{not}be.oneOf([{list}]);"),
+                );
+            }
+            "Simple Contains" | "Simple NotContains" => {
+                let token = (self.expand)(&field("token"));
+                if token.is_empty() {
+                    return;
+                }
+                let not = if kind.ends_with("NotContains") { "not." } else { "" };
+                let title = format!(
+                    "{} chữ \"{}\"",
+                    if not.is_empty() { "Có" } else { "Không có" },
+                    short(&token)
+                );
+                let ignores_case = field("ignoreCase") == "true";
+                let check = if field("useRegEx") == "true" {
+                    let flags = if ignores_case { "i" } else { "" };
+                    format!(
+                        "pm.expect({BODY}).to.{not}match(new RegExp({}, '{flags}'));",
+                        literal(&token)
+                    )
+                } else if ignores_case {
+                    format!(
+                        "pm.expect({BODY}.toLowerCase()).to.{not}include({}.toLowerCase());",
+                        literal(&token)
+                    )
+                } else {
+                    format!("pm.expect({BODY}).to.{not}include({});", literal(&token))
+                };
+                self.script.test(&name(title), &check);
+            }
+            "JsonPath Match" | "JsonPath Existence Match" | "JsonPath Count"
+            | "JsonPath RegEx Match" => self.json(kind, &field, &name),
+            "XPath Match" => self.xpath(&field("path"), &field("content"), &name),
+            "Response SLA" | "ResponseSLA" => {
+                if let Ok(limit) = field("SLA").trim().parse::<u64>() {
+                    self.script.test(
+                        &name(format!("Trả lời dưới {limit} ms")),
+                        &format!("pm.expect(pm.response.responseTime).to.be.below({limit});"),
+                    );
+                }
+            }
+            "SOAP Response" => self.script.test(
+                &name("Response là phong bì SOAP".into()),
+                &format!("pm.expect({BODY}).to.match(/<([\\w.-]+:)?Envelope[\\s>]/);"),
+            ),
+            "SOAP Fault Assertion" => self.script.test(
+                &name("Response là SOAP Fault".into()),
+                &format!("pm.expect({BODY}).to.match({FAULT});"),
+            ),
+            "Not SOAP Fault Assertion" => self.script.test(
+                &name("Không có SOAP Fault".into()),
+                &format!("pm.expect({BODY}).to.not.match({FAULT});"),
+            ),
+            "HTTP Header Exists" => {
+                let header = field("headerName");
+                self.script.test(
+                    &name(format!("Có header {header}")),
+                    &format!("pm.response.to.have.header({});", literal(&header)),
+                );
+            }
+            "GroovyScriptAssertion" => {
+                let code = field("scriptText");
+                if !code.trim().is_empty() {
+                    let title = name("Script Assertion".into());
+                    self.notes.push(format!(
+                        "assertion Groovy \"{title}\" không chuyển được, code nằm trong mô tả"
+                    ));
+                    self.kept.push(format!("{title}:\n\n```groovy\n{}\n```", code.trim()));
+                }
+            }
+            "Schema Compliance" | "WSDL Schema Compliance" => self.notes.push(
+                "assertion kiểm theo schema chưa chuyển được. Có thể tự viết pm.response.to.have.jsonSchema"
+                    .into(),
+            ),
+            kind => self
+                .notes
+                .push(format!("assertion loại \"{kind}\" chưa chuyển được")),
+        }
+    }
+
+    fn json(
+        &mut self,
+        kind: &str,
+        field: &dyn Fn(&str) -> String,
+        name: &dyn Fn(String) -> String,
+    ) {
+        let written = field("path");
+        let path = (self.expand)(written.trim());
+        let Some(steps) = paths::json_path(&path) else {
+            self.notes.push(format!(
+                "JSONPath \"{path}\" chưa chuyển được, assertion bị bỏ"
+            ));
+            return;
+        };
+        let source = "pm.response.json()";
+        let expected = (self.expand)(field("content").trim());
+        let (title, check) = match kind {
+            "JsonPath Existence Match" => {
+                let found = self.script.json_all(source, &steps);
+                let not = if expected == "false" { "" } else { "not." };
+                (
+                    format!(
+                        "{} {path}",
+                        if expected == "false" {
+                            "Không có"
+                        } else {
+                            "Có"
+                        }
+                    ),
+                    format!("pm.expect({found}).to.{not}be.empty;"),
+                )
+            }
+            "JsonPath Count" => {
+                let found = self.script.json_all(source, &steps);
+                (
+                    format!("{path} có {expected} phần tử"),
+                    format!(
+                        "pm.expect(String({found}.length)).to.eql({});",
+                        literal(&expected)
+                    ),
+                )
+            }
+            "JsonPath RegEx Match" => {
+                let value = self.script.json_value(source, &steps);
+                let value = self.script.as_text(&value);
+                let pattern = (self.expand)(&field("regEx"));
+                (
+                    format!("{path} khớp {}", short(&pattern)),
+                    format!(
+                        "pm.expect({value}).to.match(new RegExp({}));",
+                        literal(&pattern)
+                    ),
+                )
+            }
+            _ => {
+                let value = self.script.json_value(source, &steps);
+                let value = self.script.as_text(&value);
+                // SoapUI so dạng chữ, và viết lại object theo một dòng.
+                let expected = serde_json::from_str::<serde_json::Value>(&expected)
+                    .ok()
+                    .filter(|one| one.is_object() || one.is_array())
+                    .map_or(expected, |one| one.to_string());
+                (
+                    format!("{path} là {}", short(&expected)),
+                    format!("pm.expect({value}).to.eql({});", literal(&expected)),
+                )
+            }
+        };
+        self.script.test(&name(title), &check);
+    }
+
+    fn xpath(&mut self, path: &str, content: &str, name: &dyn Fn(String) -> String) {
+        let path = (self.expand)(path.trim());
+        let expected = (self.expand)(content.trim());
+        // Khai báo không gian tên đứng trước làm tên test dài mà không nói gì thêm.
+        let mut shown = path.as_str();
+        while shown.starts_with("declare ") {
+            shown = shown
+                .split_once(';')
+                .map_or("", |(_, rest)| rest.trim_start());
+        }
+        let shown = shown.trim().to_owned();
+        if shown.is_empty() {
+            return;
+        }
+        let Some(found) = paths::xpath(&path) else {
+            self.notes.push(format!(
+                "XPath \"{shown}\" chưa chuyển được, assertion bị bỏ"
+            ));
+            return;
+        };
+        let title = name(format!("{shown} là {}", short(&expected)));
+        if expected.starts_with('<') && found.result == XPathResult::Values {
+            let (value, wanted) = self.script.xml_shapes(BODY, &found, &expected);
+            self.script
+                .test(&title, &format!("pm.expect({value}).to.eql({wanted});"));
+            return;
+        }
+        let value = self.script.xpath(BODY, &found);
+        let value = match found.result {
+            XPathResult::Values if found.compare.is_none() => format!("({value} ?? '')"),
+            _ => value,
+        };
+        self.script.test(
+            &title,
+            &format!("pm.expect(String({value})).to.eql({});", literal(&expected)),
+        );
+    }
+}
+
+/// Đủ để nhận ra trong tên test.
+pub fn short(text: &str) -> String {
+    let line = text.split_whitespace().collect::<Vec<_>>().join(" ");
+    if line.chars().count() <= 40 {
+        return line;
+    }
+    let start: String = line.chars().take(39).collect();
+    start + "…"
+}

@@ -3,7 +3,6 @@
 mod collection;
 #[cfg(test)]
 mod corpus;
-mod endpoint;
 mod files;
 mod format;
 #[cfg(test)]

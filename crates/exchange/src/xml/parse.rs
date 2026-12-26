@@ -103,7 +103,11 @@ fn build(text: &str) -> Result<Element, (String, usize)> {
                 let scope = open.last().map_or(&top, |parent| &parent.scope);
                 let element = element(start, scope, from).map_err(|error| (error, from))?;
                 if matches!(event, Event::Start(_)) {
-                    open.push(element);
+                    let start = reader.buffer_position() as usize;
+                    open.push(Element {
+                        inside: Some((start, start)),
+                        ..element
+                    });
                 } else {
                     match open.last_mut() {
                         Some(parent) => parent.children.push(Node::Element(element)),
@@ -112,9 +116,12 @@ fn build(text: &str) -> Result<Element, (String, usize)> {
                 }
             }
             Event::End(_) => {
-                let Some(done) = open.pop() else {
+                let Some(mut done) = open.pop() else {
                     return Err(("thẻ đóng không có thẻ mở".into(), from));
                 };
+                if let Some((_, end)) = &mut done.inside {
+                    *end = from;
+                }
                 match open.last_mut() {
                     Some(parent) => parent.children.push(Node::Element(done)),
                     None => return Ok(done),
@@ -204,6 +211,7 @@ fn element(start: &BytesStart, outer: &Arc<Scope>, at: usize) -> Result<Element,
         attributes,
         children: vec![],
         at,
+        inside: None,
         scope,
     })
 }

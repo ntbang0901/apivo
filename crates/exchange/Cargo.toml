@@ -24,7 +24,11 @@ url.workspace = true
 zip.workspace = true
 
 [dev-dependencies]
+s1post-runner.workspace = true
+s1post-script.workspace = true
+s1post-testkit.workspace = true
 tempfile.workspace = true
+tokio.workspace = true
 
 [lints]
 workspace = true

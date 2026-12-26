@@ -7,21 +7,24 @@ mod bundle;
 mod curl;
 mod dotenv;
 mod format;
+mod legacy;
 mod option;
 mod own;
 mod own_syntax;
 mod postman;
 pub mod snippet;
+mod soapui;
 #[cfg(test)]
 mod testing;
 mod text;
 pub mod xml;
 mod yaml;
 
-pub use bundle::{Bundle, ENVIRONMENT_ID, Note};
+pub use bundle::{Bundle, DataFile, ENVIRONMENT_ID, Note};
 pub use curl::{CurlRequests, read_curl};
 pub use dotenv::{DOTENV, looks_secret};
 pub use format::{Alone, Beside, Format, Source, Unreadable};
+pub use legacy::address::{Addresses, Endpoint};
 pub use option::{Chosen, OptionKind, OptionSpec};
 pub use own_syntax::own_syntax;
 pub use text::{decode, top_keys};
@@ -34,6 +37,7 @@ pub fn formats() -> &'static [&'static dyn Format] {
         &postman::FolderCollection,
         &postman::PostmanCollection,
         &postman::PostmanScope,
+        &soapui::SoapUi,
         // Lệnh curl có thể bắt đầu bằng `TOKEN=…` như một file .env.
         &curl::Curl,
         &dotenv::Dotenv,

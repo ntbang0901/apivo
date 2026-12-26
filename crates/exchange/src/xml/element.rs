@@ -32,6 +32,8 @@ pub struct Element {
     pub children: Vec<Node>,
     /// Chỗ bắt đầu thẻ mở, tính bằng byte trong chữ đã giải mã.
     pub at: usize,
+    /// Đoạn chữ nằm giữa thẻ mở và thẻ đóng, `None` với thẻ tự đóng.
+    pub inside: Option<(usize, usize)>,
     pub(super) scope: Arc<Scope>,
 }
 

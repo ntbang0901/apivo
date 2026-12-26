@@ -2,14 +2,11 @@
 
 use std::{collections::HashMap, sync::Arc};
 
-use s1post_exchange::{Bundle, Unreadable, xml::Element};
+use s1post_exchange::{Addresses, Bundle, Endpoint, Unreadable, xml::Element};
 use s1post_store::{CollectionDoc, Doc, Field, FolderDoc, Tree, id_from};
 
 use super::request::{Call, request};
-use crate::{
-    endpoint::{Addresses, Endpoint},
-    xsd::{Schemas, Sources},
-};
+use crate::xsd::{Schemas, Sources};
 
 /// Resource type, method và representation khai một lần ở cấp ngoài rồi được nhắc bằng `href="#id"`.
 pub struct Declarations<'a> {
@@ -89,7 +86,7 @@ pub fn build(
     let mut addresses = Addresses::default();
     let mut children = vec![];
     for resources in root.children_named("resources") {
-        let Endpoint { url, params } = addresses.of(resources.value("base"), from, &mut bundle, "");
+        let Endpoint { url, params, .. } = addresses.of(resources.value("base"), from);
         let base = Path {
             url,
             endpoint_params: params,
