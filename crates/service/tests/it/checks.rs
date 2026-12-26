@@ -2,7 +2,10 @@ use serde_json::{Value, json};
 
 use s1post_testkit::{Reply, Server};
 
-use crate::support::{Bench, request};
+use crate::support::{
+    Bench, request,
+    runs::{item, run},
+};
 
 fn row(check: &str, path: &str, op: &str, value: &str) -> Value {
     json!({ "check": check, "path": path, "is": op, "value": value, "name": "", "enabled": true })
@@ -63,6 +66,30 @@ async fn rows_of_the_folder_and_the_request_are_reported_as_checks() {
     let params = json!({ "report": report, "request": { "doc": doc, "item": id } });
     let again = bench.call("request.retest", params).await;
     assert_eq!(again["tests"][2]["message"], "nhận được 2");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_collection_run_checks_the_rows_of_every_level() {
+    let bench = Bench::new().await;
+    let server = Server::start();
+    let (folder, _, _) = shop(&bench, &server).await;
+    let opened = run(&bench, json!({ "targets": [folder], "config": {} })).await;
+    let view = item(&bench, &opened, 0).await;
+    let seen: Vec<_> = view["report"]["tests"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|test| (test["name"].clone(), test["state"].clone(), test["check"].clone()))
+        .collect();
+    assert_eq!(
+        seen,
+        [
+            (json!("Mã trạng thái bằng 200"), json!("passed"), json!(true)),
+            (json!("tự viết"), json!("failed"), json!(false)),
+            (json!("$.total bằng 3"), json!("failed"), json!(true)),
+        ],
+        "{view}"
+    );
 }
 
 #[tokio::test(flavor = "multi_thread")]
