@@ -47,7 +47,7 @@ pub enum TokenOrigin {
 /// Kho token cùng các khóa để một token chỉ được lấy một lần dù nhiều request cùng cần.
 pub struct Tokens {
     store: Box<dyn TokenStore>,
-    gates: Mutex<HashMap<String, Arc<Gate<LastFailure>>>>,
+    gates: Mutex<HashMap<String, Arc<Gate<Latest>>>>,
     /// Khóa tạm của AWS chỉ sống vài giờ nên không cất đi đâu cả.
     roles: Mutex<HashMap<String, Role>>,
 }
@@ -55,7 +55,8 @@ pub struct Tokens {
 /// Khóa tạm đang có của một role, kèm phiên đã đổi ra nó.
 type Role = Arc<Gate<Option<(String, AwsKeys)>>>;
 
-type LastFailure = Option<(Instant, TokenError)>;
+/// Lần lấy gần nhất xong lúc nào, ra sao.
+type Latest = Option<(Instant, Result<Token, TokenError>)>;
 
 impl Tokens {
     pub fn new(store: impl TokenStore + 'static) -> Self {
@@ -74,8 +75,8 @@ impl Tokens {
         self.store.save(info, token).map_err(TokenError::failed)
     }
 
-    /// Lấy token cho một khóa, mỗi lúc chỉ một nơi. Ai chờ xong mà thấy token vừa có dùng được thì dùng
-    /// luôn; nơi đi trước vừa hỏng thì nhận chính lỗi đó, để 20 request không thử sai mật khẩu 20 lần.
+    /// Lấy token cho một khóa, mỗi lúc chỉ một nơi. Ai phải chờ thì nhận luôn kết quả của nơi đi trước, kể
+    /// cả khi hỏng để 20 request không thử sai mật khẩu 20 lần, và cả khi token đó sắp hết hạn.
     pub(crate) async fn once<F>(
         &self,
         info: &TokenInfo,
@@ -87,26 +88,23 @@ impl Tokens {
     {
         let asked = Instant::now();
         let gate = self.gate(&info.key);
-        let mut last_failure = timeout(PATIENCE, gate.lock())
+        let mut latest = timeout(PATIENCE, gate.lock())
             .await
             .map_err(|_| TokenError::failed("chờ lần lấy token khác quá lâu"))?;
         let saved = self.load(&info.key)?;
         if let Some(token) = saved.as_ref().filter(|token| is_enough(token)) {
             return Ok(token.clone());
         }
-        if let Some((at, error)) = &*last_failure
+        if let Some((at, result)) = &*latest
             && *at > asked
         {
-            return Err(error.clone());
+            return result.clone();
         }
         let result = match make(saved).await {
             Ok(token) => self.save(info, &token).map(|()| token),
             Err(error) => Err(error),
         };
-        *last_failure = result
-            .as_ref()
-            .err()
-            .map(|error| (Instant::now(), error.clone()));
+        *latest = Some((Instant::now(), result.clone()));
         result
     }
 
@@ -115,7 +113,7 @@ impl Tokens {
         roles.entry(key.to_owned()).or_default().clone()
     }
 
-    fn gate(&self, key: &str) -> Arc<Gate<LastFailure>> {
+    fn gate(&self, key: &str) -> Arc<Gate<Latest>> {
         let mut gates = self.gates.lock().unwrap_or_else(PoisonError::into_inner);
         gates.entry(key.to_owned()).or_default().clone()
     }

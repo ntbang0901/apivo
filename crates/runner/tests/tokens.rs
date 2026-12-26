@@ -236,6 +236,24 @@ async fn twenty_requests_refresh_an_expired_token_once() {
 }
 
 #[tokio::test]
+async fn a_short_lived_token_is_still_shared_by_those_who_waited() {
+    let server = Server::start();
+    server.reply("/token", token("ngan", 5).delay(Duration::from_millis(80)));
+    server.reply("/token", token("thua", 5));
+    let runner = Runner::new(config()).unwrap();
+    let all = collection(&[with(get("A", "/a"), client(json!({})))]);
+    let all = Collection::from_value(&all).unwrap();
+    let runs = (0..20).map(|_| {
+        let (runner, all, options) = (runner.clone(), all.clone(), options(&server));
+        tokio::spawn(async move { runner.run(&all, options, Arc::new(Silent)).await.unwrap() })
+    });
+    for run in runs.collect::<Vec<_>>() {
+        run.await.unwrap();
+    }
+    assert_eq!(sent(&server, "/a"), vec!["Bearer ngan"; 20]);
+}
+
+#[tokio::test]
 async fn twenty_requests_share_one_refusal() {
     let server = Server::start();
     let refused = Reply::json(&json!({ "error": "invalid_client" })).status(401);
