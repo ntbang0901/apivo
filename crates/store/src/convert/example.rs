@@ -71,10 +71,17 @@ pub(super) fn to_model(example: &ExampleDoc) -> Value {
             response.language.clone().into(),
         );
     }
-    let headers = response.headers.iter().map(
-        |field| json!({ "key": field.name, "value": field.value.as_deref().unwrap_or_default() }),
-    );
-    map.insert("header".into(), headers.collect());
+    let listed = RequestDef {
+        headers: response.headers.iter().map(fields::param).collect(),
+        ..RequestDef::default()
+    };
+    let mut headers = listed.to_value()["header"].take();
+    for header in headers.as_array_mut().into_iter().flatten() {
+        if header["value"].is_null() {
+            header["value"] = "".into();
+        }
+    }
+    map.insert("header".into(), headers);
     let mut own = Own {
         cut: response.cut,
         baseline: example.baseline,
