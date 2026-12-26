@@ -55,7 +55,7 @@ function Row({ row, settings, change, levels }: RowProps) {
   const props = { label, own, inherited: from?.value ?? null, canInherit: levels !== undefined };
   if (!levels && row.kind === 'flag') {
     return (
-      <div className={styles.flag}>
+      <div className={styles.flag} data-setting={label}>
         <Switch
           label={label}
           hint={row.hint?.()}
@@ -139,7 +139,7 @@ interface LineProps {
 
 function Line({ label, hint, from, reset, children }: LineProps) {
   return (
-    <div className={styles.row}>
+    <div className={styles.row} data-setting={label}>
       <div className={styles.words}>
         <span>{label}</span>
         {hint && <span className={styles.hint}>{hint}</span>}

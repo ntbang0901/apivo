@@ -43,49 +43,6 @@
   font-size: var(--text-lg);
 }
 
-.list {
-  overflow-y: auto;
-  padding: 6px;
-}
-
-.row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  height: 32px;
-  padding: 0 10px;
-  border-radius: var(--radius);
-}
-
-.current {
-  background: var(--accent-soft);
-}
-
-.picture {
-  display: flex;
-  flex: none;
-  justify-content: flex-end;
-  width: 34px;
-  color: var(--text-3);
-}
-
-.title {
-  flex: none;
-  max-width: 60%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.detail {
-  flex: 1;
-  overflow: hidden;
-  color: var(--text-2);
-  font-size: var(--text-sm);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .none {
   padding: 26px;
   color: var(--text-2);

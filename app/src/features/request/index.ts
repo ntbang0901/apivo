@@ -5,8 +5,7 @@ import { blankSettings } from '@/state/blank';
 import { docOf, useDoc } from '@/state/docs';
 import { equal } from '@/state/equal';
 import { useSends } from '@/state/send';
-import { activeItem, openNewRequest } from '@/state/tabs';
-import { nodeOf } from '@/state/tree';
+import { activeItem } from '@/state/tabs';
 import { NO_AUTH } from '../parts/authKinds';
 import { BodySection as ResponseBody } from '../response/body/BodySection';
 import { english as responseEnglish } from '../response/english';
@@ -27,20 +26,14 @@ import {
   ScriptsSection,
   SettingsSection,
 } from './sections/simple';
+import { startRequest } from './start';
+import { paletteReaders } from './typed';
 import { cancel, send } from './UrlBar';
 
 const activeRequest = () => {
   const id = activeItem();
   return id && docOf(id)?.doc.kind === 'request' ? id : null;
 };
-
-/** Request mới nằm cạnh request đang mở, để dùng luôn biến và xác thực của collection đó. */
-function startRequest(): void {
-  const id = activeItem();
-  const node = nodeOf(id);
-  const place = node?.kind === 'request' ? node.parent : (node?.id ?? docOf(id ?? '')?.parent);
-  openNewRequest({}, node?.kind === 'environment' ? null : (place ?? null));
-}
 
 const useRequest = (id: string) => useDoc<'request'>(id);
 const enabled = (rows: { enabled: boolean }[] = []) => rows.filter((row) => row.enabled).length;
@@ -55,7 +48,7 @@ export const request: Feature = {
       shortcut: 'Mod+T',
       icon: Plus,
       menu: ['file', 100],
-      run: startRequest,
+      run: () => startRequest(),
     },
     {
       id: 'request.send',
@@ -104,9 +97,10 @@ export const request: Feature = {
       icon: ArrowUpFromLine,
       order: 10,
       command: 'request.new',
-      run: startRequest,
+      run: () => startRequest(),
     },
   ],
+  paletteReaders,
   editors: { request: RequestEditor },
   requestSections: [
     {

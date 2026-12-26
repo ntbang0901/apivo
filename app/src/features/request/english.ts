@@ -70,4 +70,10 @@ export const english: Dictionary = {
   'Vẫn gửi body': 'Send the body anyway',
   '{method} thường không có body, nên body này sẽ không được gửi.':
     "{method} usually has no body, so this body won't be sent.",
+  'Tạo request {method} {url}': 'Create request {method} {url}',
+  'Tạo request từ lệnh cURL': 'Create a request from the cURL command',
+  'Tạo {count} request từ lệnh cURL': 'Create {count} requests from the cURL command',
+  'Có phần của lệnh cURL chưa đưa vào request được':
+    'Some parts of the cURL command could not be added to the request',
+  'Chưa đọc được lệnh cURL': "Couldn't read the cURL command",
 };

@@ -89,6 +89,11 @@ export interface SettingsPage {
   icon: LucideIcon;
   order: number;
   component: ComponentType;
+  /**
+   * Tên các dòng trong trang, để bảng lệnh tìm tới từng dòng. Dòng trên trang phải mang đúng tên này
+   * trong `data-setting`.
+   */
+  rows?: () => string[];
 }
 
 export interface StatusItem {
@@ -138,7 +143,27 @@ export interface SearchPlaceInfo {
   describe: (hit: SearchHit) => string[];
 }
 
-/** Dòng mà bảng lệnh đưa ra khi không tìm thấy gì khớp. */
+/** Dòng mà bảng lệnh dựng từ chính chữ vừa gõ hay dán. */
+export interface TypedRow {
+  title: string;
+  detail?: string;
+  icon: LucideIcon;
+  /** Việc mà Enter làm, hiện ở chân bảng. */
+  action: string;
+  /** Chắc chắn đây là thứ người dùng muốn, nên đứng trên mọi dòng tìm được. */
+  first: boolean;
+  /** Thiếu khi hiểu ý nhưng chưa làm được, lúc đó `detail` nói lý do. */
+  run?: () => unknown;
+}
+
+/** Nhận ra một kiểu chữ được dán vào bảng lệnh, ví dụ địa chỉ web. Không phải thì trả về `null`. */
+export interface PaletteReader {
+  id: string;
+  order: number;
+  read: (text: string) => TypedRow | null | Promise<TypedRow | null>;
+}
+
+/** Dòng cuối bảng lệnh, cho người chưa tìm thấy thứ mình cần. */
 export interface PaletteFallback {
   id: string;
   order: number;
@@ -174,6 +199,7 @@ export interface Feature {
   itemMenus?: ItemMenu[];
   responseMenus?: ResponseMenu[];
   searchPlaces?: SearchPlaceInfo[];
+  paletteReaders?: PaletteReader[];
   paletteFallbacks?: PaletteFallback[];
   /** Khung sửa cho từng loại phần tử của cây. */
   editors?: Partial<Record<Kind, ComponentType<{ id: string }>>>;

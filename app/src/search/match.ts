@@ -7,32 +7,63 @@ export function fold(text: string): string {
     .toLowerCase();
 }
 
+/** Chữ đã bỏ dấu sẵn, để danh sách dài không phải làm lại việc đó sau mỗi phím gõ. */
+export interface Prepared {
+  name: string;
+  /** Chữ đầu của từng từ trong tên. */
+  initials: string;
+  rest: string;
+}
+
+export function prepare(title: string, detail = ''): Prepared {
+  const name = fold(title);
+  const initials = (name.match(/[a-z0-9]+/g) ?? []).map((word) => word.charAt(0)).join('');
+  return { name, initials, rest: fold(detail) };
+}
+
+export const wordsOf = (query: string): string[] => fold(query).split(/\s+/).filter(Boolean);
+
+/** Dưới mức này cho mỗi từ là chỉ khớp rải rác, thường không phải thứ người dùng muốn. */
+export const CLEAR = 2;
+
 /**
  * Điểm càng cao càng sát, `0` là không khớp. Mọi từ đang tìm đều phải có mặt trong tên hoặc
  * trong phần chi tiết.
  */
 export function score(query: string, title: string, detail = ''): number {
-  const name = fold(title);
-  const rest = fold(detail);
+  return rate(wordsOf(query), prepare(title, detail));
+}
+
+export function rate(words: string[], text: Prepared): number {
   let total = 0;
-  for (const word of fold(query).split(/\s+/).filter(Boolean)) {
-    const points = scoreWord(word, name, rest);
+  for (const word of words) {
+    const points = rateWord(word, text);
     if (points === 0) return 0;
     total += points;
   }
   // Cùng khớp thì tên ngắn hơn đứng trước.
-  return total + 1 / (1 + name.length);
+  return total + 1 / (1 + text.name.length);
 }
 
-function scoreWord(word: string, name: string, rest: string): number {
+function rateWord(word: string, { name, initials, rest }: Prepared): number {
   if (name.startsWith(word)) return 8;
-  if (new RegExp(`[^a-z0-9]${literal(word)}`).test(name)) return 6;
-  if (name.includes(word)) return 4;
-  if (rest.includes(word)) return 2;
+  const at = placeOf(word, name);
+  if (at === 'start') return 6;
+  if (word.length > 1 && initials.includes(word)) return 5;
+  if (at === 'middle') return 4;
+  if (rest.includes(word)) return CLEAR;
   return isSpread(word, name) ? 1 : 0;
 }
 
-const literal = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+/** `word` nằm ở đầu một từ của `text`, hay chỉ nằm giữa từ. */
+function placeOf(word: string, text: string): 'start' | 'middle' | null {
+  let at = text.indexOf(word);
+  if (at < 0) return null;
+  for (; at >= 0; at = text.indexOf(word, at + 1)) {
+    if (!/[a-z0-9]/.test(text.charAt(at - 1))) return 'start';
+  }
+  return 'middle';
+}
 
 /** Các chữ của `word` xuất hiện đúng thứ tự trong `text`, dù cách nhau. */
 function isSpread(word: string, text: string): boolean {

@@ -1,0 +1,41 @@
+.foot {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  padding: 7px 14px;
+  border-top: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.prefixes {
+  display: flex;
+  gap: 2px;
+  margin-left: auto;
+}
+
+.prefixes button {
+  padding: 2px 6px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.prefixes button:hover {
+  background: var(--surface-3);
+}
+
+.prefixes button[aria-pressed='true'] {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.prefixes kbd {
+  color: var(--text);
+  font-family: var(--font-mono);
+}

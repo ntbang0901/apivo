@@ -1,186 +1,160 @@
 import { Dialog as Base } from '@base-ui/react/dialog';
-import clsx from 'clsx';
-import { ChevronRight, Search } from 'lucide-react';
-import { type KeyboardEvent, type ReactNode, useMemo, useState } from 'react';
-import type { TreeNode } from '@/engine/api';
+import { Search } from 'lucide-react';
+import { type ClipboardEvent, type KeyboardEvent, useMemo, useRef, useState } from 'react';
 import { t } from '@/i18n';
-import { score } from '@/search/match';
-import { openSettings } from '@/state/settingsPage';
+import { openDoc } from '@/state/docs';
+import { sendRequest } from '@/state/send';
 import { openItem } from '@/state/tabs';
-import { nameOf, pathTo, useTree } from '@/state/tree';
 import { openDialog } from '@/ui/dialogs';
-import { Kbd } from '@/ui/Kbd';
+import { toastError } from '@/ui/toast';
 import styles from './CommandPalette.module.css';
-import { ItemIcon } from './ItemIcon';
-import { contributions, isUsable } from './registry';
-import { shortcutOf } from './shortcuts';
+import { allEntries, commandEntries, type Entry, environmentEntries } from './palette/entries';
+import { Foot } from './palette/Foot';
+import { find, type Prefix, split } from './palette/find';
+import { List, layOut, type Way } from './palette/List';
+import { noteUse, recentKeys } from './palette/recent';
+import { fallbackEntries, useTyped } from './palette/typed';
 
-interface Entry {
-  key: string;
-  title: string;
-  detail: string;
-  picture: ReactNode;
-  shortcut?: string | undefined;
-  run: (beside: boolean) => void;
-}
+const wayOfKey = ({ metaKey, ctrlKey, altKey }: KeyboardEvent): Way => {
+  if (metaKey || ctrlKey) return 'send';
+  return altKey ? 'beside' : 'open';
+};
 
-const SHOWN = 80;
-
-/** Gõ `>` ở đầu để chỉ tìm lệnh và cài đặt. */
+/** `initial` có thể là một ký tự thu hẹp như `>`, xem `PREFIXES`. */
 export async function openPalette(initial = ''): Promise<void> {
   await openDialog((close) => <CommandPalette initial={initial} close={close} />);
 }
 
+async function follow(entry: Entry, way: Way): Promise<void> {
+  const { item, kind, key, run } = entry;
+  if (kind !== 'typed') noteUse(key);
+  if (item && way === 'beside') openItem(item, { beside: true });
+  else if (item && way === 'send' && kind === 'request') {
+    openItem(item);
+    await openDoc(item);
+    await sendRequest(item).catch((error) => toastError(t('Chưa gửi được'), error));
+  } else await run?.();
+}
+
+/** Ô nhập một dòng nuốt mất dấu xuống dòng, nên giữ riêng bản gốc của lệnh vừa dán. */
+interface Pasted {
+  shown: string;
+  text: string;
+}
+
 function CommandPalette({ initial, close }: { initial: string; close: () => void }) {
   const [query, setQuery] = useState(initial);
-  const [current, setCurrent] = useState(0);
-  const nodes = useTree((state) => state.nodes);
-  const items = useMemo(() => itemEntries(nodes), [nodes]);
-  const commands = useMemo(commandEntries, []);
-  const entries = useMemo(() => find(query, items, commands), [query, items, commands]);
+  const [pasted, setPasted] = useState<Pasted | null>(null);
+  const [chosen, setChosen] = useState<string | null>(null);
+  const input = useRef<HTMLInputElement>(null);
+  const { prefix, text } = split(query);
+  const typed = useTyped(prefix ? '' : pasted?.shown === query ? pasted.text : text);
+  const recent = useMemo(recentKeys, []);
+  const pool = useMemo(() => poolFor(prefix), [prefix]);
+  const { rows, entries } = useMemo(() => {
+    const first = typed.filter((entry) => entry.first);
+    const last = typed.filter((entry) => !entry.first);
+    const rest =
+      text && prefix !== '>' && prefix !== '@'
+        ? fallbackEntries(prefix === '#' ? text : query.trim())
+        : [];
+    return layOut([
+      { title: null, entries: first },
+      ...find(query, pool, recent),
+      { title: null, entries: [...last, ...rest] },
+    ]);
+  }, [query, prefix, text, pool, recent, typed]);
+  const current = Math.max(
+    0,
+    entries.findIndex(({ key }) => key === chosen),
+  );
+  const entry = entries[current];
 
-  const choose = (entry: Entry | undefined, beside = false) => {
-    if (!entry) return;
+  const change = (next: string) => {
+    setQuery(next);
+    setChosen(null);
+  };
+  const choose = (entry: Entry | undefined, way: Way) => {
+    if (!entry?.run) return;
     close();
     // Lệnh có thể mở một hộp thoại khác, nên đợi hộp này đóng xong.
-    setTimeout(() => entry.run(beside));
+    setTimeout(() => void follow(entry, way));
   };
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.nativeEvent.isComposing) return;
-    const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
-    if (step) {
+    const step = { ArrowDown: 1, ArrowUp: -1, PageDown: 10, PageUp: -10 }[event.key];
+    if (step && entries.length) {
       event.preventDefault();
-      setCurrent((entries.length + current + step) % Math.max(entries.length, 1));
+      const to =
+        Math.abs(step) === 1
+          ? (entries.length + current + step) % entries.length
+          : Math.max(0, Math.min(entries.length - 1, current + step));
+      setChosen(entries[to]?.key ?? null);
     } else if (event.key === 'Enter') {
       event.preventDefault();
-      choose(entries[current], event.metaKey || event.ctrlKey);
+      choose(entry, wayOfKey(event));
     }
+  };
+  const onPaste = (event: ClipboardEvent<HTMLInputElement>) => {
+    const text = event.clipboardData.getData('text').trim();
+    const { selectionStart, selectionEnd, value } = event.currentTarget;
+    const isWhole = selectionStart === 0 && selectionEnd === value.length;
+    if (!text.includes('\n') || !isWhole) return;
+    event.preventDefault();
+    const shown = text.replace(/\s*\\?\r?\n\s*/g, ' ');
+    setPasted({ shown, text });
+    change(shown);
   };
 
   return (
     <Base.Root open onOpenChange={(open) => !open && close()}>
       <Base.Portal>
         <Base.Backdrop className={styles.backdrop} />
-        <Base.Popup className={styles.popup} aria-label={t('Tìm nhanh')}>
+        <Base.Popup className={styles.popup} aria-label={t('Tìm nhanh')} initialFocus={input}>
           <div className={styles.search}>
             <Search size={16} aria-hidden />
+            {/* Nhận con trỏ ngay khi hiện ra, vì nhiều người gõ liền sau phím mở. */}
             <input
+              ref={input}
+              // biome-ignore lint/a11y/noAutofocus: người dùng vừa gọi ô này ra
+              autoFocus
               role="combobox"
               aria-expanded
               aria-controls="palette"
-              aria-activedescendant={entries.length ? `palette-${current}` : undefined}
+              aria-activedescendant={entry ? `palette-${current}` : undefined}
               aria-label={t('Tìm request, môi trường, lệnh, cài đặt')}
-              placeholder={t('Tìm request, môi trường, lệnh, cài đặt. Gõ > để chỉ tìm lệnh')}
+              placeholder={t('Tìm request, môi trường, lệnh, cài đặt')}
               value={query}
               autoComplete="off"
+              autoCorrect="off"
               spellCheck={false}
-              onChange={(event) => {
-                setQuery(event.target.value);
-                setCurrent(0);
-              }}
+              onChange={(event) => change(event.target.value)}
+              onPaste={onPaste}
               onKeyDown={onKeyDown}
             />
           </div>
-          <div id="palette" role="listbox" aria-label={t('Kết quả')} className={styles.list}>
-            {entries.map((entry, index) => (
-              <Row
-                key={entry.key}
-                id={`palette-${index}`}
-                entry={entry}
-                current={index === current}
-                onPoint={() => setCurrent(index)}
-                onChoose={(beside) => choose(entry, beside)}
-              />
-            ))}
-            {entries.length === 0 && <p className={styles.none}>{t('Không tìm thấy gì khớp')}</p>}
-          </div>
+          <List
+            rows={rows}
+            current={current}
+            onPoint={(entry) => setChosen(entry.key)}
+            onChoose={choose}
+          />
+          {!entries.length && <p className={styles.none}>{t('Không tìm thấy gì khớp')}</p>}
+          <Foot
+            entry={entry}
+            prefix={prefix}
+            onPrefix={(prefix) => {
+              change(prefix);
+              input.current?.focus();
+            }}
+          />
         </Base.Popup>
       </Base.Portal>
     </Base.Root>
   );
 }
 
-interface RowProps {
-  id: string;
-  entry: Entry;
-  current: boolean;
-  onPoint: () => void;
-  onChoose: (beside: boolean) => void;
-}
-
-function Row({ id, entry, current, onPoint, onChoose }: RowProps) {
-  return (
-    // biome-ignore lint/a11y/useKeyWithClickEvents: phím mũi tên và Enter do ô tìm phía trên nhận
-    <div
-      ref={(row) => {
-        if (current) row?.scrollIntoView({ block: 'nearest' });
-      }}
-      id={id}
-      role="option"
-      tabIndex={-1}
-      aria-selected={current}
-      className={clsx(styles.row, current && styles.current)}
-      onPointerMove={onPoint}
-      onClick={(event) => onChoose(event.metaKey || event.ctrlKey)}
-    >
-      <span className={styles.picture}>{entry.picture}</span>
-      <span className={styles.title}>{entry.title}</span>
-      <span className={styles.detail}>{entry.detail}</span>
-      {entry.shortcut && <Kbd keys={entry.shortcut} />}
-    </div>
-  );
-}
-
-function find(query: string, items: Entry[], commands: Entry[]): Entry[] {
-  const onlyCommands = query.startsWith('>');
-  const words = query.replace(/^>/, '').trim();
-  const pool = onlyCommands ? commands : [...items, ...commands];
-  if (!words) return pool.slice(0, SHOWN);
-  return pool
-    .map((entry) => ({ entry, points: score(words, entry.title, entry.detail) }))
-    .filter(({ points }) => points > 0)
-    .toSorted((a, b) => b.points - a.points)
-    .slice(0, SHOWN)
-    .map(({ entry }) => entry);
-}
-
-function itemEntries(nodes: Record<string, TreeNode>): Entry[] {
-  return Object.values(nodes).map((node) => ({
-    key: node.id,
-    title: nameOf(node),
-    detail: [
-      ...pathTo(node.id, nodes)
-        .slice(0, -1)
-        .map(({ name }) => name),
-      node.url,
-    ]
-      .filter(Boolean)
-      .join(' › '),
-    picture: <ItemIcon node={node} column />,
-    run: (beside) => openItem(node.id, { beside }),
-  }));
-}
-
-function commandEntries(): Entry[] {
-  const commands = contributions('commands')
-    .filter((command) => !command.hidden && isUsable(command))
-    .map((command) => {
-      const Icon = command.icon ?? ChevronRight;
-      return {
-        key: command.id,
-        title: command.title(),
-        detail: t('Lệnh'),
-        picture: <Icon size={14} aria-hidden />,
-        shortcut: shortcutOf(command),
-        run: () => void command.run(),
-      };
-    });
-  const pages = contributions('settings').map(({ id, title, icon: Icon }) => ({
-    key: `settings.${id}`,
-    title: title(),
-    detail: t('Cài đặt'),
-    picture: <Icon size={14} aria-hidden />,
-    run: () => openSettings(id),
-  }));
-  return [...commands, ...pages];
+function poolFor(prefix: Prefix | null): Entry[] {
+  if (prefix === '>') return commandEntries();
+  return prefix === '@' ? environmentEntries() : allEntries();
 }

@@ -20,6 +20,7 @@ import { GeneralPage } from './pages/GeneralPage';
 import { ProxyPage } from './pages/ProxyPage';
 import { SendPage } from './pages/SendPage';
 import { ShortcutsPage } from './pages/ShortcutsPage';
+import { ROWS } from './rows';
 import { SettingsLabel, SettingsTab } from './SettingsTab';
 
 export const settings: Feature = {
@@ -42,6 +43,7 @@ export const settings: Feature = {
       icon: SlidersHorizontal,
       order: 10,
       component: GeneralPage,
+      rows: ROWS.general,
     },
     {
       id: 'editor',
@@ -49,15 +51,31 @@ export const settings: Feature = {
       icon: SquareCode,
       order: 20,
       component: EditorPage,
+      rows: ROWS.editor,
     },
-    { id: 'send', title: () => t('Cách gửi'), icon: Send, order: 30, component: SendPage },
-    { id: 'proxy', title: () => 'Proxy', icon: Waypoints, order: 40, component: ProxyPage },
+    {
+      id: 'send',
+      title: () => t('Cách gửi'),
+      icon: Send,
+      order: 30,
+      component: SendPage,
+      rows: ROWS.send,
+    },
+    {
+      id: 'proxy',
+      title: () => 'Proxy',
+      icon: Waypoints,
+      order: 40,
+      component: ProxyPage,
+      rows: ROWS.proxy,
+    },
     {
       id: 'certificates',
       title: () => t('Chứng chỉ'),
       icon: BadgeCheck,
       order: 50,
       component: CertificatesPage,
+      rows: ROWS.certificates,
     },
     {
       id: 'shortcuts',
@@ -66,7 +84,14 @@ export const settings: Feature = {
       order: 60,
       component: ShortcutsPage,
     },
-    { id: 'data', title: () => t('Dữ liệu'), icon: Database, order: 70, component: DataPage },
+    {
+      id: 'data',
+      title: () => t('Dữ liệu'),
+      icon: Database,
+      order: 70,
+      component: DataPage,
+      rows: ROWS.data,
+    },
     { id: 'about', title: () => t('Giới thiệu'), icon: Info, order: 90, component: AboutPage },
   ],
 };
