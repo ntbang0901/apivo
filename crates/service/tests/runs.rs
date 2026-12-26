@@ -506,3 +506,47 @@ async fn a_run_is_compared_with_the_one_before() {
     assert_eq!(found["broken"], json!([0]));
     assert_eq!(found["fixed"], json!([1]));
 }
+
+/// Bắt đầu chạy rồi chờ tới khi xong `done` request.
+async fn started(bench: &Bench, params: Value, done: u32) -> (Value, s1post_service::Events) {
+    let mut events = bench.app.events();
+    let entry = bench.call("run.start", params).await;
+    heard(
+        &mut events,
+        |event| matches!(event, AppEvent::RunProgress { counts, .. } if counts.done == done),
+    )
+    .await;
+    (entry["id"].clone(), events)
+}
+
+async fn ended(events: &mut s1post_service::Events) {
+    let over = |event: &AppEvent| matches!(event, AppEvent::RunEnded { .. });
+    heard(events, over).await;
+}
+
+/// Một collection có request đầu xong ngay, còn request sau thì không bao giờ xong.
+async fn stuck(bench: &Bench, server: &Server, first: Value) -> String {
+    server.reply("/cham", Reply::text("lâu").delay(Duration::from_secs(30)));
+    let shop = bench
+        .add(None, json!({ "kind": "collection", "name": "Kho" }))
+        .await;
+    bench.add(Some(&shop), first).await;
+    bench
+        .add(Some(&shop), request("Chậm", server.url("/cham")))
+        .await;
+    shop
+}
+
+#[tokio::test]
+async fn a_run_still_going_is_not_removed() {
+    let server = Server::start();
+    let bench = Bench::new().await;
+    let shop = stuck(&bench, &server, request("Nhanh", server.url("/nhanh"))).await;
+    let params = json!({ "targets": [shop], "config": {} });
+    let (run, mut events) = started(&bench, params, 1).await;
+    let error = bench.fails("run.remove", json!({ "runs": [run] })).await;
+    assert!(error.message.contains("dừng"), "{}", error.message);
+    bench.call("run.stop", json!({ "run": run })).await;
+    ended(&mut events).await;
+    bench.call("run.remove", json!({ "runs": [run] })).await;
+}

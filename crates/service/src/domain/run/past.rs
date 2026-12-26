@@ -162,6 +162,11 @@ struct RunIds {
 
 /// Đưa lại được bằng `run.restore` trong một lúc. Lần đang chạy thì phải dừng trước.
 async fn remove(ctx: Ctx, params: RunIds) -> Result<(), ApiError> {
+    if ctx.app.runs().is_any_of(&params.runs) {
+        return Err(ApiError::refused(
+            "có lần đang chạy, hãy dừng nó trước rồi mới xóa",
+        ));
+    }
     ctx.blocking(move |ctx| Ok(ctx.db().remove_runs(&ctx.space()?.id, &params.runs)?))
         .await?;
     ctx.emit(AppEvent::RunsChanged);

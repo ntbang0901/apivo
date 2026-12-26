@@ -64,6 +64,15 @@ impl Runs {
         lock(&self.0).remove(&run);
     }
 
+    fn is_any_of(&self, runs: &[i64]) -> bool {
+        let active = lock(&self.0);
+        runs.iter().any(|run| active.contains_key(run))
+    }
+
+    pub fn is_busy(&self, workspace: &str) -> bool {
+        lock(&self.0).values().any(|one| one.workspace == workspace)
+    }
+
     /// `false` khi nó đã xong từ trước.
     fn stop(&self, run: i64, workspace: &str) -> bool {
         let active = lock(&self.0);
