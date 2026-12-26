@@ -2,12 +2,12 @@ import { replaceText } from '@/editor/replaceText';
 import type { CurlNote, RequestDoc } from '@/engine/api';
 import { call } from '@/engine/client';
 import { sentence, t } from '@/i18n';
-import { findCommand, isUsable, runCommand } from '@/shell/registry';
 import { docOf, editDoc, newRequest } from '@/state/docs';
 import { inheritedAuth } from '@/state/inherited';
 import { openItem, openTab, removeTab } from '@/state/tabs';
 import { nodeOf } from '@/state/tree';
 import { toast, toastError } from '@/ui/toast';
+import { importText } from '../import/open';
 import { NO_AUTH } from '../parts/authKinds';
 import { fillEverything, isBlank } from './fill';
 
@@ -15,7 +15,6 @@ const MOST_TABS = 10;
 const MOST_NOTES = 5;
 /** Thời gian đọc, tính theo số chữ. */
 const MS_PER_LETTER = 60;
-const IMPORT = 'import.open';
 
 /** Có thể còn dấu nhắc của cửa sổ dòng lệnh đứng trước: `$ `, `an@may ~ % `, `PS C:\>`, `C:\>`. */
 const COMMAND =
@@ -40,7 +39,7 @@ export async function pasteCurl(
   const { selectionStart, selectionEnd } = input;
   try {
     const { requests, notes } = await call('curl.parse', { text });
-    if (requests.length > MOST_TABS) return tooMany(requests.length);
+    if (requests.length > MOST_TABS) return tooMany(requests.length, text);
     await place(id, requests, notes);
   } catch (error) {
     if (input.isConnected) replaceText(input, selectionStart, selectionEnd, text.trim());
@@ -119,18 +118,14 @@ function tell(title: string, notes: string[], action?: { label: string; run: () 
   });
 }
 
-function tooMany(count: number): void {
-  const command = findCommand(IMPORT);
-  const canImport = command && isUsable(command);
+function tooMany(count: number, text: string): void {
   toast(
     t('Có {count} lệnh cURL, nhiều hơn {most} tab mở được một lần', { count, most: MOST_TABS }),
     {
       kind: 'warn',
-      description: canImport
-        ? t('Dùng hộp thoại Nhập để đưa tất cả vào một collection.')
-        : t('Dán lại từng phần, mỗi lần nhiều nhất {most} lệnh.', { most: MOST_TABS }),
+      description: t('Dùng hộp thoại Nhập để đưa tất cả vào một collection.'),
       timeout: 12_000,
-      action: canImport ? { label: t('Nhập'), run: () => runCommand(IMPORT) } : undefined,
+      action: { label: t('Nhập'), run: () => importText(text) },
     },
   );
 }

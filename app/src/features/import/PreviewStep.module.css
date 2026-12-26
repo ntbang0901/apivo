@@ -1,0 +1,39 @@
+.step {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.reading {
+  padding: 0 16px 8px;
+}
+
+.clashes {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 16px 8px;
+  color: var(--text-2);
+}
+
+.split,
+.whole {
+  height: min(560px, 62vh);
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+
+.split {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+}
+
+.whole {
+  display: grid;
+}
+
+@media (width < 960px) {
+  .split {
+    grid-template-columns: 232px minmax(0, 1fr);
+  }
+}

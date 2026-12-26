@@ -1,0 +1,198 @@
+//! Môi trường, biến toàn cục và file `.env` của một lần nhập.
+
+use std::collections::{HashMap, HashSet};
+
+use s1post_exchange::{Bundle, ENVIRONMENT_ID};
+use s1post_local::EnvFile;
+use s1post_store::{Doc, EnvironmentDoc, GLOBALS, Place, Tree, VariableDoc, new_id};
+
+use super::{DotenvChoice, Job, Take, TakeGlobals, Writer, take_secrets};
+use crate::{
+    ApiError,
+    domain::import::{
+        env_file::{self, Snapshot},
+        plan::Row,
+        view::{globals, old_id, same_environment},
+    },
+};
+
+impl Writer<'_, '_> {
+    pub(super) fn environments(&mut self, jobs: &[Job]) -> Result<(), ApiError> {
+        struct Planned<'p> {
+            id: String,
+            old: Option<String>,
+            doc: &'p EnvironmentDoc,
+            take: Take,
+            job: usize,
+        }
+        let mut used = HashSet::new();
+        let mut planned: Vec<Planned> = vec![];
+        for (job, (row, bundle, choice)) in jobs.iter().enumerate() {
+            if row.is_dotenv() {
+                continue;
+            }
+            for (doc, take) in bundle.environments.iter().zip(&choice.environments) {
+                if *take == Take::Skip {
+                    continue;
+                }
+                let old = same_environment(doc, self.desk.files).filter(|id| !used.contains(id));
+                let free = |id: &&str| self.desk.files.get(id).is_err() && !used.contains(*id);
+                let id = match &old {
+                    Some(id) if *take == Take::Replace => id.clone(),
+                    _ => old_id(doc).filter(free).map_or_else(new_id, str::to_owned),
+                };
+                used.insert(id.clone());
+                if let Some(old) = old_id(doc) {
+                    self.environments.insert(old.to_owned(), id.clone());
+                }
+                planned.push(Planned {
+                    id,
+                    old,
+                    doc,
+                    take: *take,
+                    job,
+                });
+            }
+        }
+        let by_name: HashMap<(usize, &str), &str> = planned
+            .iter()
+            .map(|one| ((one.job, one.doc.name.as_str()), one.id.as_str()))
+            .collect();
+        for one in &planned {
+            self.job = Some(one.job);
+            let mut doc = one.doc.clone();
+            doc.extra.remove(ENVIRONMENT_ID);
+            doc.extends = doc.extends.and_then(|base| {
+                let named = by_name
+                    .get(&(one.job, base.as_str()))
+                    .map(|id| (*id).to_owned());
+                self.environment_id(&base).or(named)
+            });
+            self.environment(&one.id, one.old.as_deref(), doc, one.take)?;
+        }
+        Ok(())
+    }
+
+    pub(super) fn environment_id(&self, id: &str) -> Option<String> {
+        let imported = self.environments.get(id).cloned();
+        imported.or_else(|| {
+            self.desk
+                .files
+                .environments()
+                .iter()
+                .find(|known| *known == id)
+                .cloned()
+        })
+    }
+
+    fn environment(
+        &mut self,
+        id: &str,
+        old: Option<&str>,
+        mut doc: EnvironmentDoc,
+        take: Take,
+    ) -> Result<(), ApiError> {
+        let name = doc.name.clone();
+        let secrets = take_secrets(&mut doc.variables);
+        let known = old
+            .map(|old| self.desk.files.get(old))
+            .transpose()?
+            .map(|entry| entry.doc.clone());
+        let id = match (take, old, known.as_deref()) {
+            (Take::Replace, Some(old), Some(Doc::Environment(known))) => {
+                // App khác không có những thứ này, nên thiếu trong file không có nghĩa là muốn bỏ.
+                let kept =
+                    |new: String, old: &str| if new.is_empty() { old.to_owned() } else { new };
+                doc.color = kept(doc.color, &known.color);
+                doc.description = kept(doc.description, &known.description);
+                doc.extends = doc.extends.or_else(|| known.extends.clone());
+                self.desk
+                    .replace(old, &with_id(id, Doc::Environment(doc)))?
+            }
+            _ => {
+                self.name_copy(&mut doc.name, old)?;
+                self.desk
+                    .insert(&with_id(id, Doc::Environment(doc)), &Place::default())?
+            }
+        };
+        self.fill_secrets(&id, secrets)?;
+        self.imported(&id, &name)
+    }
+
+    pub(super) fn globals(
+        &mut self,
+        incoming: &[VariableDoc],
+        take: TakeGlobals,
+    ) -> Result<(), ApiError> {
+        if take == TakeGlobals::Skip || incoming.is_empty() {
+            return Ok(());
+        }
+        let mut incoming = incoming.to_vec();
+        let mut known = globals(self.desk.files);
+        if take == TakeGlobals::Missing {
+            incoming.retain(|one| known.iter().all(|known| known.name != one.name));
+        }
+        let secrets = take_secrets(&mut incoming);
+        self.done.globals += incoming.len();
+        for one in incoming {
+            match known.iter_mut().find(|known| known.name == one.name) {
+                Some(known) => {
+                    // Giá trị riêng thắng giá trị trong file, nên để lại thì giá trị mới không được dùng.
+                    self.desk.forget_value(GLOBALS, &one.name)?;
+                    *known = one;
+                }
+                None => known.push(one),
+            }
+        }
+        self.desk.set_variables(GLOBALS, known)?;
+        self.fill_secrets(GLOBALS, secrets)
+    }
+
+    pub(super) fn dotenv(
+        &mut self,
+        row: &Row,
+        bundle: &Bundle,
+        choice: &DotenvChoice,
+    ) -> Result<(), ApiError> {
+        let id = match &choice.into {
+            Some(id) => id.clone(),
+            None => {
+                let name = choice.name.trim();
+                if name.is_empty() {
+                    return Err(ApiError::invalid("môi trường phải có tên"));
+                }
+                let doc = EnvironmentDoc {
+                    name: name.to_owned(),
+                    ..EnvironmentDoc::default()
+                };
+                self.desk
+                    .insert(&Tree::leaf(Doc::Environment(doc)), &Place::default())?
+            }
+        };
+        env_file::fill(self.desk, &id, &choice.variables)?;
+        if choice.watch {
+            let path = row.disk_path();
+            let path =
+                path.ok_or_else(|| ApiError::refused("chỉ theo dõi được file chọn từ máy này"))?;
+            let seen = bundle.environments.first();
+            let snapshot = Snapshot::new(seen.map_or(&[], |one| &one.variables));
+            self.desk.watch(
+                EnvFile {
+                    environment: id.clone(),
+                    path: path.display().to_string(),
+                    // File có thể đã đổi từ lúc xem trước. Để trống thì lần xem đầu tiên sẽ so nội dung.
+                    stamp: String::new(),
+                },
+                &snapshot,
+            )?;
+        }
+        self.imported(&id, &choice.name)
+    }
+}
+
+fn with_id(id: &str, doc: Doc) -> Tree {
+    Tree {
+        id: id.to_owned(),
+        ..Tree::leaf(doc)
+    }
+}

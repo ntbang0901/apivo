@@ -182,6 +182,9 @@ export function Tree() {
     dragged.current = [];
   };
   const finish = (event: DragEvent) => {
+    const { types } = event.dataTransfer;
+    // File kéo từ ngoài vào là việc của cả cửa sổ.
+    if (!types.includes(DRAG) && !types.includes(HISTORY_DRAG)) return;
     event.preventDefault();
     const ids = dragged.current;
     const sends = event.dataTransfer.getData(HISTORY_DRAG);

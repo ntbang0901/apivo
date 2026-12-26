@@ -1,0 +1,259 @@
+//! Tải một file từ địa chỉ web, và nhận ra địa chỉ nào thật ra là một repo Git.
+
+use std::time::Duration;
+
+use s1post_core::{Body, Headers, Request};
+use s1post_http::{Client, SendOptions};
+use s1post_model::UrlDef;
+use url::Url;
+
+use crate::{ApiError, ctx::Ctx, network};
+
+const LIMIT: Duration = Duration::from_secs(60);
+const MOST_BYTES: u64 = 256 * 1024 * 1024;
+
+#[derive(Debug, PartialEq, Eq)]
+pub(super) enum Address {
+    File { url: String, name: String },
+    Repo(Repo),
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub(super) struct Repo {
+    pub url: String,
+    pub name: String,
+    /// Trống là nhánh mặc định.
+    pub branch: String,
+    /// Thư mục trong repo mà địa chỉ trỏ tới.
+    pub inside: String,
+}
+
+/// `None` khi chữ này không phải một địa chỉ.
+pub(super) fn address(text: &str) -> Option<Address> {
+    if text.contains(char::is_whitespace) {
+        return None;
+    }
+    let is_scp = text.starts_with("git@") && text.contains(':');
+    if is_scp || text.starts_with("ssh://") || text.starts_with("file://") {
+        return Some(repo(text, "", ""));
+    }
+    let url = Url::parse(text).ok()?;
+    if !matches!(url.scheme(), "http" | "https") {
+        return None;
+    }
+    let host = url.host_str()?.to_owned();
+    let path = url.path().trim_matches('/').to_owned();
+    let parts: Vec<&str> = path.split('/').collect();
+    let at = |path: &str| {
+        let mut url = url.clone();
+        url.set_path(path);
+        url.set_query(None);
+        url.set_fragment(None);
+        url.to_string()
+    };
+    if path.ends_with(".git") {
+        return Some(repo(text, "", ""));
+    }
+    if let Some((project, rest)) = path.split_once("/-/") {
+        if let Some(file) = rest.strip_prefix("blob/") {
+            return Some(file_at(at(&format!("{project}/-/raw/{file}"))));
+        }
+        if let Some(tree) = rest.strip_prefix("tree/") {
+            let (branch, inside) = tree.split_once('/').unwrap_or((tree, ""));
+            return Some(repo(&at(project), branch, inside));
+        }
+    }
+    match (host.as_str(), parts.as_slice()) {
+        ("github.com" | "bitbucket.org", [owner, name]) => {
+            Some(repo(&at(&format!("{owner}/{name}")), "", ""))
+        }
+        ("github.com", [owner, name, "blob" | "raw", rest @ ..]) => {
+            let path = rest.join("/");
+            Some(file_at(format!(
+                "https://raw.githubusercontent.com/{owner}/{name}/{path}"
+            )))
+        }
+        ("github.com", [owner, name, "tree", branch, inside @ ..]) => Some(repo(
+            &at(&format!("{owner}/{name}")),
+            branch,
+            &inside.join("/"),
+        )),
+        ("bitbucket.org", [owner, name, "src", rest @ ..]) => Some(file_at(at(&format!(
+            "{owner}/{name}/raw/{}",
+            rest.join("/")
+        )))),
+        ("gitlab.com", [_, _, ..]) if !path.contains("/-/") => Some(repo(&at(&path), "", "")),
+        _ => Some(file_at(text.to_owned())),
+    }
+}
+
+fn repo(url: &str, branch: &str, inside: &str) -> Address {
+    let name = url
+        .trim_end_matches('/')
+        .rsplit(['/', ':'])
+        .next()
+        .unwrap_or_default();
+    Address::Repo(Repo {
+        url: url.to_owned(),
+        name: name.trim_end_matches(".git").to_owned(),
+        branch: branch.to_owned(),
+        inside: inside.to_owned(),
+    })
+}
+
+/// Tên lấy từ đường dẫn, không kèm phần sau dấu `?` vì ở đó hay có token.
+fn file_at(url: String) -> Address {
+    let parsed = Url::parse(&url).ok();
+    let last = parsed
+        .as_ref()
+        .and_then(|url| url.path_segments()?.rfind(|part| !part.is_empty()));
+    let host = parsed
+        .as_ref()
+        .and_then(|url| url.host_str())
+        .unwrap_or_default();
+    let name = last.map(|name| {
+        percent_encoding::percent_decode_str(name)
+            .decode_utf8_lossy()
+            .into_owned()
+    });
+    Address::File {
+        name: name.unwrap_or_else(|| host.to_owned()),
+        url,
+    }
+}
+
+/// Lỗi ngoài là app hỏng, lỗi trong là câu nói cho người dùng vì sao không tải được.
+pub(super) async fn download(ctx: &Ctx, url: &str) -> Result<Result<Vec<u8>, String>, ApiError> {
+    let settings = ctx.app.settings();
+    let client = match Client::new(network::client(&ctx.app, &settings)?) {
+        Ok(client) => client,
+        Err(error) => return Ok(Err(error.to_string())),
+    };
+    let url = match UrlDef::parse(url).to_wire(true) {
+        Ok(url) => url,
+        Err(error) => return Ok(Err(error.to_string())),
+    };
+    let mut headers = Headers::new();
+    headers.push("Accept", "*/*");
+    headers.push("User-Agent", "api-client");
+    headers.push("Accept-Encoding", "gzip, deflate, br");
+    let options = SendOptions {
+        timeout: Some(LIMIT),
+        max_body: Some(MOST_BYTES),
+        verify_tls: settings.send.verify_tls.unwrap_or(true),
+        ..SendOptions::default()
+    };
+    let request = Request {
+        method: "GET".into(),
+        url,
+        headers,
+        body: Body::empty(),
+    };
+    Ok(match client.send(request, &options).await {
+        Err(error) => Err(error.to_string()),
+        Ok(exchange) => match exchange.response().status {
+            200..=299 => Ok(exchange.response().body.to_vec()),
+            status @ (401 | 403 | 404) => Err(format!(
+                "địa chỉ này trả về mã {status}. Nếu phải đăng nhập mới xem được thì hãy tải file về máy \
+                 rồi chọn file"
+            )),
+            status => Err(format!("địa chỉ này trả về mã {status}")),
+        },
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn file(text: &str) -> (String, String) {
+        match address(text) {
+            Some(Address::File { url, name }) => (url, name),
+            other => panic!("{text}: {other:?}"),
+        }
+    }
+
+    fn cloned(text: &str) -> (String, String, String) {
+        match address(text) {
+            Some(Address::Repo(repo)) => (repo.url, repo.branch, repo.inside),
+            other => panic!("{text}: {other:?}"),
+        }
+    }
+
+    #[test]
+    fn pages_that_show_a_file_become_the_raw_file() {
+        let raw = "https://raw.githubusercontent.com/a/b/main/x/đơn.json";
+        assert_eq!(
+            file("https://github.com/a/b/blob/main/x/đơn.json").0,
+            raw.replace("đơn", "%C4%91%C6%A1n")
+        );
+        assert_eq!(
+            file("https://github.com/a/b/blob/main/x/%C4%91%C6%A1n.json#L3").1,
+            "đơn.json"
+        );
+        assert_eq!(
+            file("https://git.cong-ty.vn/n/a/b/-/blob/main/x.yaml?ref_type=heads").0,
+            "https://git.cong-ty.vn/n/a/b/-/raw/main/x.yaml"
+        );
+        assert_eq!(
+            file("https://bitbucket.org/a/b/src/main/x.json").0,
+            "https://bitbucket.org/a/b/raw/main/x.json"
+        );
+        assert_eq!(
+            file("https://a.vn/tai?token=abc"),
+            ("https://a.vn/tai?token=abc".into(), "tai".into())
+        );
+        assert_eq!(file("https://a.vn").1, "a.vn");
+    }
+
+    #[test]
+    fn addresses_of_repositories_are_cloned() {
+        let whole = |url: &str| (url.to_owned(), String::new(), String::new());
+        assert_eq!(
+            cloned("https://github.com/a/b"),
+            whole("https://github.com/a/b")
+        );
+        assert_eq!(
+            cloned("https://github.com/a/b/"),
+            whole("https://github.com/a/b")
+        );
+        assert_eq!(
+            cloned("https://git.cong-ty.vn/n/a.git"),
+            whole("https://git.cong-ty.vn/n/a.git")
+        );
+        assert_eq!(
+            cloned("git@github.com:a/b.git"),
+            whole("git@github.com:a/b.git")
+        );
+        assert_eq!(
+            cloned("https://gitlab.com/n/m/a"),
+            whole("https://gitlab.com/n/m/a")
+        );
+        let part = (
+            "https://github.com/a/b".to_owned(),
+            "dev".to_owned(),
+            "x/y".to_owned(),
+        );
+        assert_eq!(cloned("https://github.com/a/b/tree/dev/x/y"), part);
+        let part = (
+            "https://gitlab.com/n/a".to_owned(),
+            "dev".to_owned(),
+            "x".to_owned(),
+        );
+        assert_eq!(cloned("https://gitlab.com/n/a/-/tree/dev/x"), part);
+    }
+
+    #[test]
+    fn other_text_is_not_an_address() {
+        for text in [
+            "",
+            "a.vn",
+            "curl https://a.vn",
+            "{}",
+            "--upload-pack=x",
+            "javascript:alert(1)",
+        ] {
+            assert_eq!(address(text), None, "{text}");
+        }
+    }
+}

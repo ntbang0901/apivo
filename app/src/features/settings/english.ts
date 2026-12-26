@@ -72,6 +72,11 @@ export const english: Dictionary = {
   'Lịch sử của workspace này': "This workspace's history",
   '{count} lần gửi, {kept} lần đã ghim, chiếm {size}':
     '{count} {count:send|sends}, {kept} pinned, {size}',
+  'Dữ liệu từ app khác': 'Data from other apps',
+  'Chuyển từ Postman hay app khác': 'Move from Postman or another app',
+  'Nhận cả file ZIP mà Postman gửi khi bạn xuất toàn bộ dữ liệu.':
+    'Also takes the ZIP file Postman sends when you export all your data.',
+  'Chuyển…': 'Move…',
   'Dữ liệu nằm ở đâu': 'Where your data is',
   'Workspace này': 'This workspace',
   Hiện: 'Show',

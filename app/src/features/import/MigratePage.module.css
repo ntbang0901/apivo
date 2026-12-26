@@ -1,0 +1,34 @@
+.about {
+  margin: 0;
+  color: var(--text-2);
+}
+
+.app {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 16px;
+  align-items: start;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.name {
+  margin: 0;
+  font-weight: 600;
+}
+
+.steps {
+  grid-column: 1;
+  margin: 0;
+  padding-left: 18px;
+  color: var(--text-2);
+}
+
+.steps li + li {
+  margin-top: 4px;
+}
+
+.app button {
+  grid-row: 1 / 3;
+  grid-column: 2;
+}

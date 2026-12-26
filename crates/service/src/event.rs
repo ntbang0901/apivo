@@ -27,6 +27,8 @@ pub enum AppEvent {
         scopes: Vec<String>,
     },
     CookiesChanged,
+    /// Một file `.env` đang theo dõi vừa đổi, hoặc danh sách file theo dõi đã khác.
+    EnvFilesChanged,
     SettingsChanged,
     HistoryAdded {
         entry: HistoryEntry,

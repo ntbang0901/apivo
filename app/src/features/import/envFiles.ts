@@ -1,0 +1,71 @@
+import { create } from 'zustand';
+import type { WatchedEnvFile } from '@/engine/api';
+import { call } from '@/engine/client';
+import { attempt } from '@/features/parts/items';
+import { t } from '@/i18n';
+import { onEngine } from '@/state/events';
+import { useSession } from '@/state/session';
+import { nodeOf } from '@/state/tree';
+import { toast } from '@/ui/toast';
+import { undoImport } from './state';
+
+/** Các file `.env` mà environment của workspace này đang theo dõi. */
+export const useEnvFiles = create<{ files: WatchedEnvFile[] }>(() => ({ files: [] }));
+
+export const fileNameOf = (path: string): string => path.split(/[\\/]/).at(-1) ?? path;
+
+async function load(): Promise<void> {
+  const before = useEnvFiles.getState().files;
+  const files = (await call('envFile.list').catch(() => null)) ?? [];
+  useEnvFiles.setState({ files });
+  for (const file of files) {
+    const old = before.find(({ environment }) => environment === file.environment);
+    // Vừa mở app mà đã thấy khác thì dấu ở thanh dưới là đủ, không cần chen ngang.
+    if (old?.state === 'same' && file.state === 'changed') announce(file);
+  }
+}
+
+function announce({ environment, path }: WatchedEnvFile): void {
+  toast(t('File {file} đã đổi', { file: fileNameOf(path) }), {
+    description: t('Môi trường “{name}” vẫn đang giữ giá trị cũ.', {
+      name: nodeOf(environment)?.name ?? '',
+    }),
+    action: { label: t('Cập nhật'), run: () => void updateFromFile(environment) },
+  });
+}
+
+/** Lấy giá trị mới từ file. Trả về `true` khi xong. */
+export async function updateFromFile(environment: string): Promise<boolean> {
+  const done = await attempt(t('Chưa cập nhật được'), () =>
+    call('envFile.update', { environment }),
+  );
+  if (!done) return false;
+  await load();
+  toast(
+    t('Đã cập nhật {count} biến của “{name}”', {
+      count: done.changes,
+      name: nodeOf(environment)?.name ?? '',
+    }),
+    { kind: 'ok', action: { label: t('Hoàn tác'), run: () => void undoImport(done) } },
+  );
+  return true;
+}
+
+export async function stopWatching(environment: string): Promise<void> {
+  await attempt(t('Chưa thôi theo dõi được'), async () => {
+    await call('envFile.forget', { environment });
+    await load();
+  });
+}
+
+onEngine('envFilesChanged', () => void load());
+onEngine('resync', () => void load());
+// Có ổ đĩa không báo khi file đổi, nên quay lại cửa sổ thì hỏi thêm một lần.
+window.addEventListener('focus', () => {
+  if (useEnvFiles.getState().files.length) void load();
+});
+useSession.subscribe(({ workspace }, before) => {
+  if (workspace?.id === before.workspace?.id) return;
+  useEnvFiles.setState({ files: [] });
+  if (workspace) void load();
+});

@@ -4,6 +4,7 @@ import { console } from './console';
 import { cookies } from './cookies';
 import { environments } from './environments';
 import { history } from './history';
+import { importing } from './import';
 import { english } from './parts/english';
 import { request } from './request';
 import { settings } from './settings';
@@ -20,6 +21,7 @@ export const FEATURES: Feature[] = [
   environments,
   history,
   cookies,
+  importing,
   console,
   terminal,
   settings,

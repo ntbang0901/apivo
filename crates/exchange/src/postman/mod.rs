@@ -1,0 +1,134 @@
+//! Mọi thứ xuất ra từ Postman.
+
+mod dump;
+mod folder;
+mod review;
+mod scope;
+mod v1;
+
+use s1post_model::{Collection, ModelError, Node, UrlDef};
+use s1post_store::collection_from_model;
+use serde_json::Value;
+
+use crate::{
+    Beside, Bundle, Chosen, Format, Source, Unreadable,
+    text::{after_key, decode, top_keys},
+};
+
+pub use dump::DataDump;
+pub use folder::FolderCollection;
+pub use scope::PostmanScope;
+
+/// Collection v2.1, v2.0 và v1, kể cả dạng bọc `{"collection": …}` của Postman API.
+pub struct PostmanCollection;
+
+impl Format for PostmanCollection {
+    fn id(&self) -> &'static str {
+        "postman"
+    }
+
+    fn name(&self) -> &'static str {
+        "Postman"
+    }
+
+    fn recognizes(&self, source: &Source) -> bool {
+        let text = decode(source.bytes);
+        let keys = top_keys(&text);
+        let has = |key: &str| keys.contains(&key);
+        has("item") && !has("openapi")
+            || has("info") && source.head().contains("schema.getpostman.com")
+            || has("collection") && is_wrapped(&text)
+            || is_v1(&keys)
+    }
+
+    fn read(&self, source: &Source, _: &Chosen, _: &dyn Beside) -> Result<Bundle, Unreadable> {
+        let mut bundle = Bundle::default();
+        read_collection(&json(source.bytes)?, &mut bundle)?;
+        Ok(bundle)
+    }
+}
+
+/// `collection` cũng là một khóa hay gặp ở file của app khác, nên phải nhìn thêm vào trong.
+fn is_wrapped(text: &str) -> bool {
+    let keys = top_keys(after_key(text, "collection"));
+    keys.contains(&"info") || keys.contains(&"item") || is_v1(&keys)
+}
+
+fn is_v1(keys: &[&str]) -> bool {
+    let has = |key: &str| keys.contains(&key);
+    has("requests") && (has("order") || has("folders") || has("folders_order"))
+}
+
+/// Đọc một collection ở đời nào cũng được và cho vào `bundle`.
+fn read_collection(value: &Value, bundle: &mut Bundle) -> Result<(), Unreadable> {
+    let inner = value.get("collection").unwrap_or(value);
+    let model = if inner.get("requests").is_some() && inner.get("item").is_none() {
+        Collection::from_value(&v1::upgrade(inner))
+    } else {
+        Collection::from_value(value)
+    };
+    let mut model = model.map_err(unreadable)?;
+    settle(&mut model);
+    review::review(&model, bundle);
+    bundle.collections.push(collection_from_model(&model));
+    Ok(())
+}
+
+/// Vài cách ghi hiếm gặp mà bộ đọc chung không hiểu, bỏ qua thì mất dữ liệu hoặc lộ bí mật.
+fn settle(model: &mut Collection) {
+    for variable in &mut model.variables {
+        // Bản xuất mới đánh dấu biến bí mật bằng khóa này thay vì bằng `type`.
+        if variable.extra.get("secret") == Some(&Value::Bool(true)) {
+            variable.kind = Some("secret".into());
+        }
+    }
+    let mut nodes: Vec<&mut Node> = model.nodes.iter_mut().collect();
+    while let Some(node) = nodes.pop() {
+        match node {
+            Node::Folder(folder) => nodes.extend(&mut folder.nodes),
+            Node::Item(item) => {
+                // Có công cụ tách URL ở dấu `://` nằm trong query, làm mỗi tham số thành hai.
+                let url = &mut item.request.url;
+                if url.protocol.as_ref().is_some_and(|name| name.contains('?')) {
+                    url.query.clear();
+                    *url = UrlDef {
+                        variables: url.variables.clone(),
+                        ..UrlDef::parse(&url.text())
+                    };
+                }
+                for response in &mut item.responses {
+                    let Some(body @ Value::Object(_)) = response.get_mut("body") else {
+                        continue;
+                    };
+                    *body = match body.get("raw") {
+                        Some(raw @ Value::String(_)) => raw.clone(),
+                        _ => format!("{body:#}").into(),
+                    };
+                }
+            }
+        }
+    }
+}
+
+fn json(bytes: &[u8]) -> Result<Value, Unreadable> {
+    serde_json::from_str(&decode(bytes)).map_err(|error| unreadable(error.into()))
+}
+
+fn unreadable(error: ModelError) -> Unreadable {
+    let at = match &error {
+        ModelError::Json(error) => Some((error.line(), error.column())),
+        ModelError::Shape(_) => None,
+    };
+    Unreadable {
+        message: match at {
+            Some(_) => "file không phải JSON hợp lệ, có thể nó bị cắt cụt hoặc sửa tay sai".into(),
+            None => error.to_string(),
+        },
+        at,
+    }
+}
+
+#[cfg(test)]
+mod round_trip;
+#[cfg(test)]
+mod tests;

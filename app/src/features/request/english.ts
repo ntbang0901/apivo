@@ -40,8 +40,6 @@ export const english: Dictionary = {
     '{count} cURL commands, more than the {most} tabs that can open at once',
   'Dùng hộp thoại Nhập để đưa tất cả vào một collection.':
     'Use the Import dialog to put them all in one collection.',
-  'Dán lại từng phần, mỗi lần nhiều nhất {most} lệnh.':
-    'Paste them in parts, at most {most} commands at a time.',
   Nhập: 'Import',
   'Đã điền cả request': 'Whole request filled in',
   'Đã thay method, địa chỉ và params': 'Method, address and params replaced',

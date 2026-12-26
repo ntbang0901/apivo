@@ -1,5 +1,5 @@
-//! Mọi thay đổi người dùng làm từ app. Mỗi việc ghi thẳng ra đĩa rồi đọc lại, nên cây trong bộ nhớ
-//! không bao giờ lệch với file.
+//! Mọi thay đổi người dùng làm từ app. Mỗi việc ghi thẳng ra đĩa rồi đọc lại chỗ vừa ghi, nên cây
+//! trong bộ nhớ không lệch với file.
 
 use std::{
     collections::HashSet,
@@ -35,8 +35,7 @@ impl Workspace {
     pub fn insert(&mut self, tree: &Tree, place: &Place) -> Result<String, StoreError> {
         let kind = tree.doc.kind();
         self.check_place(kind, place)?;
-        let mut used: HashSet<String> = self.entries.keys().cloned().collect();
-        let tree = fresh_ids(tree, &mut used);
+        let tree = self.fresh_ids(tree, &mut HashSet::new());
         let order = self.make_room(kind, place, 1, &[])?;
         let dir = self.children_dir(kind, place.parent.as_deref())?;
         disk::make_dir(&dir)?;
@@ -49,8 +48,10 @@ impl Workspace {
             let _ = disk::discard(&draft);
             return Err(error);
         }
-        self.reload()?;
-        Ok(tree.id)
+        self.graft(kind, &home, place.parent.as_deref())
+            .inspect_err(|_| {
+                let _ = disk::discard(&home);
+            })
     }
 
     /// Ghi đè một phần tử. `expected` là bản mà người dùng đang sửa; bản trên đĩa khác đi thì trả về
@@ -128,7 +129,7 @@ impl Workspace {
         let name = entry.home().file_name().unwrap_or_default();
         let target = trash.join(crate::new_id()).join(name);
         disk::relocate(entry.home(), &target)?;
-        self.reload()?;
+        self.prune(id);
         Ok(Removed {
             id: entry.id.clone(),
             kind: entry.kind,
@@ -149,16 +150,11 @@ impl Workspace {
             Kind::Request | Kind::Environment => dir.join(stem).with_extension(EXTENSION),
         };
         disk::relocate(&removed.path, &target)?;
-        self.reload()?;
-        let entry = self
-            .entries
-            .values()
-            .find(|entry| entry.home() == target)
-            .cloned()
-            .ok_or_else(|| StoreError::NotFound(removed.id.clone()))?;
+        let id = self.graft(removed.kind, &target, place.parent.as_deref())?;
+        let entry = self.get(&id)?.clone();
         self.set_order(&entry, &entry.path, order)?;
-        self.reload()?;
-        Ok(entry.id)
+        self.reread(&id)?;
+        Ok(id)
     }
 
     /// Bản sao đứng ngay sau bản gốc.
@@ -175,6 +171,24 @@ impl Workspace {
         let mut copy = self.tree(id)?.with_new_ids();
         std::sync::Arc::make_mut(&mut copy.doc).set_name(name);
         self.insert(&copy, &place)
+    }
+
+    /// Giữ ID trong cây, trừ ID đã có trong workspace hoặc đã dùng ở một chỗ khác của cây.
+    fn fresh_ids(&self, tree: &Tree, used: &mut HashSet<String>) -> Tree {
+        let is_free =
+            !tree.id.is_empty() && !self.entries.contains_key(&tree.id) && !used.contains(&tree.id);
+        let id = if is_free {
+            tree.id.clone()
+        } else {
+            crate::new_id()
+        };
+        used.insert(id.clone());
+        let children = tree.children.iter();
+        Tree {
+            id,
+            doc: tree.doc.clone(),
+            children: children.map(|child| self.fresh_ids(child, used)).collect(),
+        }
     }
 
     fn check_place(&self, kind: Kind, place: &Place) -> Result<(), StoreError> {
@@ -268,6 +282,7 @@ impl Workspace {
             let shift = if index >= before { count } else { 0 };
             self.set_order(entry, &entry.path, (index as i64 + 1 + shift) * STEP)?;
         }
+        self.reload()?;
         Ok((before as i64 + 1) * STEP)
     }
 
@@ -348,22 +363,4 @@ fn write_tree(tree: &Tree, home: &Path, order: i64) -> Result<(), StoreError> {
         taken.insert(key(&name));
     }
     Ok(())
-}
-
-fn fresh_ids(tree: &Tree, used: &mut HashSet<String>) -> Tree {
-    let id = if tree.id.is_empty() || used.contains(&tree.id) {
-        crate::new_id()
-    } else {
-        tree.id.clone()
-    };
-    used.insert(id.clone());
-    Tree {
-        id,
-        doc: tree.doc.clone(),
-        children: tree
-            .children
-            .iter()
-            .map(|child| fresh_ids(child, used))
-            .collect(),
-    }
 }

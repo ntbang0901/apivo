@@ -5,15 +5,32 @@
 
 mod bundle;
 mod curl;
+mod dotenv;
 mod format;
 mod option;
+mod own;
+mod postman;
+#[cfg(test)]
+mod testing;
+mod text;
+mod yaml;
 
-pub use bundle::{Bundle, Note};
+pub use bundle::{Bundle, ENVIRONMENT_ID, Note};
 pub use curl::{CurlRequests, read_curl};
+pub use dotenv::{DOTENV, looks_secret};
 pub use format::{Alone, Beside, Format, Source, Unreadable};
 pub use option::{Chosen, OptionKind, OptionSpec};
 
 /// Các định dạng đọc được, cái cụ thể đứng trước cái chung chung.
 pub fn formats() -> &'static [&'static dyn Format] {
-    &[&curl::Curl]
+    &[
+        &own::Own,
+        &postman::DataDump,
+        &postman::FolderCollection,
+        &postman::PostmanCollection,
+        &postman::PostmanScope,
+        // Lệnh curl có thể bắt đầu bằng `TOKEN=…` như một file .env.
+        &curl::Curl,
+        &dotenv::Dotenv,
+    ]
 }

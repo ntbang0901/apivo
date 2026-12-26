@@ -1,0 +1,47 @@
+.about {
+  margin: 0;
+  color: var(--text-2);
+}
+
+.group {
+  display: grid;
+}
+
+.file {
+  margin: 0;
+  padding: 4px 0;
+  overflow-wrap: anywhere;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px;
+  border: 0;
+  border-top: 1px solid var(--border);
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+}
+
+button.line:hover {
+  background: var(--surface-2);
+}
+
+.line svg {
+  flex: none;
+  color: var(--text-3);
+}
+
+.words {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

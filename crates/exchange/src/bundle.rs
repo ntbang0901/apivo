@@ -1,5 +1,9 @@
 use s1post_store::{EnvironmentDoc, RequestDoc, Tree, VariableDoc};
 
+/// Khóa trong `extra` của môi trường giữ ID cũ của nó. Nơi đặt vào workspace lấy ra để nối lại những
+/// chỗ nhắc tới môi trường, rồi bỏ đi.
+pub const ENVIRONMENT_ID: &str = "id";
+
 /// Những gì đọc được từ một nguồn, chưa đặt vào workspace nào.
 ///
 /// Biến có `secret` mang giá trị thật trong `value`. Nơi đặt vào workspace phải cất giá trị đó vào
@@ -9,6 +13,7 @@ pub struct Bundle {
     pub collections: Vec<Tree>,
     /// Request đứng một mình, ví dụ từ một lệnh cURL.
     pub requests: Vec<RequestDoc>,
+    /// `extends` nhắc tới môi trường khác bằng tên, hoặc bằng ID cũ của nó.
     pub environments: Vec<EnvironmentDoc>,
     pub globals: Vec<VariableDoc>,
     pub notes: Vec<Note>,

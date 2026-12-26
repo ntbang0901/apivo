@@ -1,6 +1,6 @@
 /** Thay chữ như thể người dùng gõ, để vẫn hoàn tác được bằng ⌘Z. */
 export function replaceText(
-  input: HTMLTextAreaElement,
+  input: HTMLInputElement | HTMLTextAreaElement,
   from: number,
   to: number,
   text: string,

@@ -9,7 +9,7 @@ import { CollectionsView } from './CollectionsView';
 import { english } from './english';
 import { GroupEditor } from './GroupEditor';
 import { groupSections } from './sections';
-import { revealItem } from './view';
+import { revealItem, setOpen } from './view';
 
 export const collections: Feature = {
   id: 'collections',
@@ -42,6 +42,8 @@ export const collections: Feature = {
         if (!id) return;
         showArea('sidebar', 'collections');
         revealItem(id);
+        // Collection hay folder thì mở ra luôn, vì người dùng tìm tới nó để xem bên trong.
+        setOpen([id], true);
       },
     },
   ],

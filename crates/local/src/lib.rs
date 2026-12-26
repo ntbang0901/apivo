@@ -5,6 +5,7 @@
 
 mod cookies;
 mod drafts;
+mod env_files;
 mod history;
 mod seal;
 mod secrets;
@@ -21,6 +22,7 @@ use std::{
 
 use rusqlite::Connection;
 
+pub use env_files::EnvFile;
 pub use history::{
     HistoryDetail, HistoryEntry, HistoryFilter, HistoryOutcome, HistoryUsage, NewHistory,
     SentAddress, fold,
@@ -31,10 +33,11 @@ pub use trash::TrashEntry;
 pub use workspaces::RecentWorkspace;
 
 /// Mỗi phần tử đưa dữ liệu lên thêm một phiên bản. Chỉ thêm vào cuối, không sửa cái đã phát hành.
-const MIGRATIONS: [&str; 3] = [
+const MIGRATIONS: [&str; 4] = [
     include_str!("schema/1.sql"),
     include_str!("schema/2.sql"),
     include_str!("schema/3.sql"),
+    include_str!("schema/4.sql"),
 ];
 
 #[derive(Debug, thiserror::Error)]

@@ -1,5 +1,13 @@
-import { ChevronsDownUp, ChevronsUpDown, Library, MoreHorizontal, Plus } from 'lucide-react';
+import {
+  ChevronsDownUp,
+  ChevronsUpDown,
+  FolderInput,
+  Library,
+  MoreHorizontal,
+  Plus,
+} from 'lucide-react';
 import { t } from '@/i18n';
+import { findCommand, runCommand } from '@/shell/registry';
 import { SidebarFrame } from '@/shell/SidebarFrame';
 import { useTree } from '@/state/tree';
 import { Button, IconButton } from '@/ui/Button';
@@ -60,9 +68,16 @@ export function CollectionsView() {
           icon={Library}
           title={t('Chưa có collection')}
           actions={
-            <Button icon={Plus} onClick={() => void addCollection()}>
-              {t('Tạo collection')}
-            </Button>
+            <>
+              <Button icon={Plus} onClick={() => void addCollection()}>
+                {t('Tạo collection')}
+              </Button>
+              {findCommand('import.open') && (
+                <Button icon={FolderInput} onClick={() => runCommand('import.open')}>
+                  {t('Nhập từ file')}
+                </Button>
+              )}
+            </>
           }
         >
           {t('Collection gom các request của cùng một API, và giữ xác thực, biến dùng chung.')}

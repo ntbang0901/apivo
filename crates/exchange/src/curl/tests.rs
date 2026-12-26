@@ -1,7 +1,7 @@
 use serde_json::{Value, json};
 
 use super::{Curl, read_curl};
-use crate::{Alone, Chosen, Format, Source, Unreadable};
+use crate::{Alone, Chosen, Format, Source, Unreadable, formats};
 
 /// Những mục có nội dung của request, trừ tên.
 fn one(text: &str) -> Value {
@@ -558,9 +558,16 @@ fn the_import_dialog_recognizes_a_command() {
         "curl",
         "{\"curl\": 1}",
         "openapi: 3.0.0\ninfo:\n  title: curl x",
+        "DIR=C:\\data\\\nKEY=1",
     ] {
         assert!(!Curl.recognizes(&source(text)), "{text}");
     }
+    let format = |text: &'static str| {
+        let mut found = formats().iter().filter(|one| one.recognizes(&source(text)));
+        found.next().map(|one| one.id())
+    };
+    assert_eq!(format("TOKEN=abc curl https://a.vn"), Some("curl"));
+    assert_eq!(format("DIR=C:\\data\\\nKEY=1"), Some("dotenv"));
     let values = serde_json::Map::new();
     let bundle = Curl
         .read(

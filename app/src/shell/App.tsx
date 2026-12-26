@@ -10,6 +10,7 @@ import { EmptyState } from '@/ui/Notice';
 import { TooltipProvider } from '@/ui/Tooltip';
 import { closeActions, ToastHost } from '@/ui/toast';
 import styles from './App.module.css';
+import { DropOverlay } from './DropOverlay';
 import { keepDropsInside } from './drops';
 import { keepMenuBar } from './menuBar';
 import { listenForShortcuts } from './shortcuts';
@@ -34,6 +35,7 @@ export function App() {
       <Fragment key={language}>
         <Screen />
         <DialogHost />
+        <DropOverlay />
       </Fragment>
       <ToastHost />
     </TooltipProvider>

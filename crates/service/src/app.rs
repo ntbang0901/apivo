@@ -15,6 +15,7 @@ use crate::{
     domain::{
         self,
         console::Console,
+        import::Imports,
         response::Responses,
         terminal::{Shell, Terminals},
     },
@@ -61,6 +62,7 @@ struct Inner {
     console: Console,
     shell: Shell,
     terminals: Terminals,
+    imports: Imports,
 }
 
 impl App {
@@ -88,6 +90,7 @@ impl App {
             console: Console::default(),
             shell: options.shell,
             terminals: Terminals::default(),
+            imports: Imports::default(),
         })))
     }
 
@@ -163,6 +166,10 @@ impl App {
 
     pub(crate) fn terminals(&self) -> &Terminals {
         &self.0.terminals
+    }
+
+    pub(crate) fn imports(&self) -> &Imports {
+        &self.0.imports
     }
 
     pub(crate) fn settings(&self) -> Arc<AppSettings> {

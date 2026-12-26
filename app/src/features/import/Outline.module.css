@@ -1,0 +1,52 @@
+.outline {
+  padding: 4px 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  height: 24px;
+  padding: 0 8px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+}
+
+button.row:hover {
+  background: var(--surface-2);
+}
+
+.row svg {
+  flex: none;
+  color: var(--text-3);
+}
+
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  justify-self: start;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+}
+
+.more {
+  margin: 0;
+  padding: 4px 8px;
+  color: var(--text-3);
+  font-size: var(--text-sm);
+}

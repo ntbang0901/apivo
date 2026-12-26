@@ -51,6 +51,14 @@ impl Db {
             .transpose()
     }
 
+    /// Có giá trị hay không, hỏi được mà không cần khóa.
+    pub fn has_secret(&self, owner: &str, name: &str) -> Result<bool, DbError> {
+        Ok(self
+            .lock()
+            .prepare_cached("SELECT 1 FROM secret WHERE owner = ?1 AND name = ?2")?
+            .exists([owner, name])?)
+    }
+
     /// Theo thứ tự tên.
     pub fn secrets(&self, owner: &str) -> Result<Vec<SecretRow>, DbError> {
         let connection = self.lock();

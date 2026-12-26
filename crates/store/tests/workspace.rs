@@ -2,7 +2,7 @@
 
 mod support;
 
-use s1post_store::{Doc, EnvironmentDoc, GLOBALS, Place, StoreError, VariableDoc, Workspace};
+use s1post_store::{Doc, EnvironmentDoc, GLOBALS, Place, StoreError, Tree, VariableDoc, Workspace};
 use support::{Shop, collection, folder, request, text_of};
 
 #[test]
@@ -172,6 +172,28 @@ fn changes_made_by_the_app_and_by_others_are_both_reported_once() {
 }
 
 #[test]
+fn an_item_replaced_under_the_same_id_is_changed_rather_than_gone() {
+    let mut shop = Shop::new();
+    let group = shop.add(folder("Nhóm"));
+    let place = shop.inside(&group);
+    let old = shop.workspace.add(request("Cũ"), &place).unwrap();
+    shop.workspace.take_change();
+    let tree = Tree {
+        id: group.clone(),
+        ..Tree::leaf(folder("Nhóm mới"))
+    };
+    let removed = shop.workspace.remove(&group, &shop.trash()).unwrap();
+    shop.workspace.insert(&tree, &removed.place).unwrap();
+    let passing = shop.add(request("Thêm rồi xóa ngay"));
+    shop.workspace.remove(&passing, &shop.trash()).unwrap();
+    let change = shop.workspace.take_change();
+    assert_eq!(change.changed, [group]);
+    assert_eq!(change.removed, [old]);
+    assert!(change.added.is_empty());
+    assert!(change.moved);
+}
+
+#[test]
 fn saving_the_same_content_does_not_touch_the_file() {
     let mut shop = Shop::new();
     let id = shop.add(request("Yên"));
@@ -210,6 +232,68 @@ fn removed_items_come_back_whole() {
     assert_eq!(shop.top(), ["Trước", "Nhóm", "Sau"]);
     assert_eq!(shop.request(&inside).name, "Bên trong");
     assert_eq!(text_of(&shop.dir().join("nhom/ghi-chu.txt")), "file riêng");
+}
+
+#[test]
+fn a_broken_corner_of_the_workspace_does_not_stop_work_elsewhere() {
+    let mut shop = Shop::new();
+    let id = shop.add(request("Còn đây"));
+    // Một file thường nằm ở chỗ của thư mục environments thì không đọc lại được cả workspace.
+    let blocked = shop.workspace.root().join("environments");
+    std::fs::remove_dir_all(&blocked).ok();
+    std::fs::write(&blocked, "").unwrap();
+    assert!(shop.workspace.reload().is_err());
+    let removed = shop.workspace.remove(&id, &shop.trash()).unwrap();
+    assert!(shop.top().is_empty());
+    let back = shop.workspace.restore(&removed, &removed.place).unwrap();
+    assert_eq!(back, id);
+    shop.add(request("Mới"));
+    assert_eq!(shop.top(), ["Còn đây", "Mới"]);
+}
+
+#[test]
+fn the_tree_in_memory_is_what_a_fresh_reading_gives() {
+    let mut shop = Shop::new();
+    let group = shop.add(folder("Nhóm"));
+    let place = shop.inside(&group);
+    for name in ["Hai", "Một", "Hai"] {
+        shop.workspace.add(request(name), &place).unwrap();
+    }
+    let removed = shop.workspace.remove(&group, &shop.trash()).unwrap();
+    shop.add(request("Xen vào"));
+    shop.workspace.restore(&removed, &removed.place).unwrap();
+    let place = Place {
+        index: Some(1),
+        ..shop.inside(&group)
+    };
+    for number in 0..15 {
+        let doc = request(&format!("Chèn {number}"));
+        shop.workspace.add(doc, &place).unwrap();
+    }
+    let environment = Doc::Environment(EnvironmentDoc {
+        name: "Thử".into(),
+        ..EnvironmentDoc::default()
+    });
+    shop.workspace.add(environment, &Place::default()).unwrap();
+    shop.workspace.take_change();
+    let again = shop.workspace.reload().unwrap();
+    assert!(again.is_empty(), "{again:?}");
+}
+
+#[test]
+fn an_item_restored_beside_its_copy_becomes_its_own_item() {
+    let mut shop = Shop::new();
+    let id = shop.add(request("Gốc"));
+    let removed = shop.workspace.remove(&id, &shop.trash()).unwrap();
+    let tree = Tree {
+        id: id.clone(),
+        ..Tree::leaf(request("Nhập lại"))
+    };
+    shop.workspace.insert(&tree, &removed.place).unwrap();
+    let back = shop.workspace.restore(&removed, &removed.place).unwrap();
+    assert_eq!(shop.request(&back).name, "Gốc");
+    assert_eq!(shop.top().len(), 2);
+    assert!(shop.workspace.reload().unwrap().is_empty());
 }
 
 #[test]

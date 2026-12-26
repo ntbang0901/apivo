@@ -115,6 +115,21 @@ test('dán nhiều lệnh thì mỗi lệnh một tab, lệnh hỏng thì vẫn 
   await expect(address(page)).toHaveValue("curl 'https://a.test/quên-đóng");
 });
 
+test('dán quá nhiều lệnh thì đưa hết vào một collection bằng hộp Nhập', async ({ openApp }) => {
+  const page = await openApp();
+  await page.keyboard.press('Meta+t');
+  const commands = Array.from({ length: 11 }, (_, at) => `curl https://a.test/don/${at + 1}`);
+  await paste(address(page), commands.join('\n'));
+  await expect(page.getByText(/^Có 11 lệnh cURL/)).toBeVisible();
+  await page.getByRole('button', { name: 'Nhập', exact: true }).click();
+
+  const preview = page.getByRole('dialog', { name: 'Xem trước khi nhập' });
+  await expect(preview.getByText(/11 request/).first()).toBeVisible();
+  await preview.getByRole('button', { name: /^Nhập / }).click();
+  await expect(preview).toBeHidden();
+  await expect(page.getByRole('treeitem', { name: /don\/11/ })).toBeVisible();
+});
+
 test('đổi tab ngay sau khi dán lệnh hỏng thì chữ không rơi vào tab khác', async ({ openApp }) => {
   const page = await openApp();
   await page.keyboard.press('Meta+t');

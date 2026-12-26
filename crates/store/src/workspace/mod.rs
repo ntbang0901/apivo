@@ -9,7 +9,7 @@ mod load;
 mod naming;
 
 use std::{
-    collections::HashMap,
+    collections::{HashMap, HashSet},
     io,
     path::{Path, PathBuf},
     sync::Arc,
@@ -112,16 +112,36 @@ impl Change {
     }
 
     fn add(&mut self, next: &Self) {
-        for (all, new) in [
-            (&mut self.added, &next.added),
-            (&mut self.changed, &next.changed),
-            (&mut self.removed, &next.removed),
+        // Xóa rồi thêm lại cùng một ID là thay nội dung, không phải mất đi.
+        let (replaced, added) = split(&next.added, &self.removed);
+        let (never_seen, removed) = split(&next.removed, &self.added);
+        self.moved |= next.moved || !replaced.is_empty();
+        for (all, gone) in [
+            (&mut self.removed, &replaced),
+            (&mut self.added, &never_seen),
+            (&mut self.changed, &removed),
         ] {
-            let fresh: Vec<_> = new.iter().filter(|id| !all.contains(id)).cloned().collect();
-            all.extend(fresh);
+            if !gone.is_empty() {
+                *all = split(all, gone).1;
+            }
         }
-        self.moved |= next.moved;
+        self.removed.extend(removed);
+        self.added.extend(added);
+        for ids in [&next.changed, &replaced] {
+            let fresh = split(ids, &self.changed).1;
+            self.changed.extend(fresh);
+        }
     }
+}
+
+/// Những ID có trong `known`, và những ID còn lại.
+fn split(ids: &[String], known: &[String]) -> (Vec<String>, Vec<String>) {
+    // Gom hàng trăm lần thêm vào một thay đổi thì `known` dài dần, nên đừng duyệt nó khi không cần.
+    if ids.is_empty() || known.is_empty() {
+        return (vec![], ids.to_vec());
+    }
+    let known: HashSet<&String> = known.iter().collect();
+    ids.iter().cloned().partition(|id| known.contains(id))
 }
 
 #[derive(Debug)]

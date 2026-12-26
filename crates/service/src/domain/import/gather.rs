@@ -1,0 +1,246 @@
+//! Lấy nội dung từ mọi nơi người dùng đưa vào: đường dẫn, chữ dán, file kéo thả, địa chỉ web, repo Git.
+
+use std::{
+    collections::BTreeMap,
+    path::{Path, PathBuf},
+    sync::Arc,
+};
+
+use base64::{Engine, engine::general_purpose::STANDARD};
+use serde::Deserialize;
+use ts_rs::TS;
+use url::Url;
+
+use super::{
+    Stop, archive,
+    files::{FileSet, Files, TOO_BIG, read_up_to},
+    git,
+    web::{self, Address},
+};
+use crate::{ApiError, ctx::Ctx};
+
+#[derive(Deserialize, TS)]
+#[serde(tag = "type", rename_all = "camelCase")]
+pub(super) enum ImportSource {
+    /// File hoặc thư mục trên máy này.
+    Path { path: String },
+    /// Chữ dán vào: nội dung file, lệnh cURL, địa chỉ web, địa chỉ repo hoặc đường dẫn.
+    Text { text: String },
+    /// File kéo thả. `name` có cả thư mục khi thả cả thư mục, `content` là base64.
+    File { name: String, content: String },
+}
+
+/// Thứ lấy được, kèm số thứ tự của nguồn. Thêm nguồn vào sau không làm đổi số của nguồn cũ, nên một
+/// file giữ nguyên ID qua các lần đọc.
+pub(super) type Found = (usize, Gathered);
+
+/// Một nơi hỏng không được làm hỏng những nơi khác, nên lỗi cũng là một kết quả.
+pub(super) enum Gathered {
+    Set(FileSet),
+    Failed { name: String, message: String },
+}
+
+pub(super) async fn gather(
+    ctx: &Ctx,
+    sources: Vec<ImportSource>,
+    stop: &Arc<Stop>,
+) -> Result<Vec<Found>, ApiError> {
+    let mut found = vec![];
+    let mut paths = vec![];
+    let mut dropped = vec![];
+    for (index, source) in sources.into_iter().enumerate() {
+        match source {
+            ImportSource::Path { path } => paths.push((index, home_path(&path))),
+            ImportSource::File { name, content } => match STANDARD.decode(content) {
+                Ok(bytes) => dropped.push((index, name.trim_start_matches('/').to_owned(), bytes)),
+                Err(_) => return Err(ApiError::invalid("nội dung file gửi lên bị hỏng")),
+            },
+            ImportSource::Text { text } => match (typed_path(&text), web::address(text.trim())) {
+                (Some(path), _) => paths.push((index, path)),
+                (None, Some(Address::Repo(repo))) => {
+                    let stop = stop.clone();
+                    let name = repo.name.clone();
+                    let cloned =
+                        tokio::task::spawn_blocking(move || git::fetch(&repo, &stop)).await?;
+                    let cloned = cloned
+                        .map_or_else(|message| Gathered::Failed { name, message }, Gathered::Set);
+                    found.push((index, cloned));
+                }
+                (None, Some(Address::File { url, name })) => {
+                    let one = match web::download(ctx, &url).await? {
+                        Ok(bytes) => from_bytes(name, bytes),
+                        Err(message) => Gathered::Failed { name, message },
+                    };
+                    found.push((index, one));
+                }
+                (None, None) if is_path(&text) => {
+                    let message = "không có file hay thư mục nào ở đường dẫn này".into();
+                    let name = text.trim().to_owned();
+                    found.push((index, Gathered::Failed { name, message }));
+                }
+                (None, None) => {
+                    found.push((index, from_bytes(String::new(), text.into_bytes())));
+                }
+            },
+        }
+    }
+    let stop = stop.clone();
+    let rest = tokio::task::spawn_blocking(move || {
+        let mut found = from_paths(paths, &stop);
+        found.extend(from_dropped(dropped));
+        found
+    });
+    found.extend(rest.await?);
+    found.sort_by_key(|(index, _)| *index);
+    Ok(found)
+}
+
+/// Người dùng hay dán đường dẫn thay vì mở hộp chọn file.
+fn typed_path(text: &str) -> Option<PathBuf> {
+    let line = text.trim().trim_matches(['"', '\'']);
+    if line.contains('\n') {
+        return None;
+    }
+    if line.starts_with("file://") {
+        // Trình duyệt chép đường dẫn thành dạng này. Repo thì vẫn để git đọc.
+        let path = Url::parse(line).ok()?.to_file_path().ok()?;
+        let is_repo = ["HEAD", ".git"].iter().any(|name| path.join(name).exists());
+        return (path.exists() && !is_repo).then_some(path);
+    }
+    let path = home_path(line);
+    (path.is_absolute() && path.exists()).then_some(path)
+}
+
+/// Một dòng trông như đường dẫn, dù ở đó có gì hay không.
+fn is_path(text: &str) -> bool {
+    let line = text.trim().trim_matches(['"', '\'']);
+    let is_comment = line.starts_with("//") || line.starts_with("/*");
+    !line.contains('\n') && !is_comment && (line.starts_with('/') || line.starts_with("~/"))
+}
+
+fn home_path(text: &str) -> PathBuf {
+    match (text.strip_prefix("~/"), std::env::home_dir()) {
+        (Some(rest), Some(home)) => home.join(rest),
+        _ => PathBuf::from(text),
+    }
+}
+
+fn from_paths(paths: Vec<(usize, PathBuf)>, stop: &Stop) -> Vec<Found> {
+    let mut found = vec![];
+    // Các file cùng thư mục được đọc chung, để file này nhắc tới file kia được.
+    let mut together: Vec<(usize, PathBuf, Vec<String>)> = vec![];
+    for (index, path) in paths {
+        let name = path
+            .file_name()
+            .unwrap_or_default()
+            .to_string_lossy()
+            .into_owned();
+        let failed = |error: std::io::Error| Gathered::Failed {
+            name: name.clone(),
+            message: explain(&error),
+        };
+        if path.is_dir() {
+            let set = FileSet::folder(path, stop);
+            found.push((index, set.map_or_else(failed, Gathered::Set)));
+            continue;
+        }
+        match starts_like_zip(&path) {
+            Err(error) => found.push((index, failed(error))),
+            Ok(true) => {
+                let bytes = read_up_to(&path, TOO_BIG);
+                let one = bytes.map_or_else(failed, |bytes| from_bytes(name.clone(), bytes));
+                found.push((index, one));
+            }
+            Ok(false) => {
+                let dir = path.parent().unwrap_or(Path::new("/")).to_owned();
+                match together.iter_mut().find(|(_, known, _)| *known == dir) {
+                    Some((_, _, names)) if names.contains(&name) => {}
+                    Some((_, _, names)) => names.push(name),
+                    None => together.push((index, dir, vec![name])),
+                }
+            }
+        }
+    }
+    found.extend(
+        together
+            .into_iter()
+            .map(|(index, dir, names)| (index, Gathered::Set(FileSet::exact(dir, names)))),
+    );
+    found
+}
+
+fn starts_like_zip(path: &Path) -> std::io::Result<bool> {
+    let mut head = [0; 4];
+    let mut file = std::fs::File::open(path)?;
+    let is_whole = std::io::Read::read_exact(&mut file, &mut head).is_ok();
+    let name = path.to_string_lossy();
+    Ok(is_whole && archive::is_zip(&name, &head))
+}
+
+/// File trong thư mục được thả có tên thư mục đứng trước, file thả lẻ thì không.
+fn from_dropped(files: Vec<(usize, String, Vec<u8>)>) -> Vec<Found> {
+    let mut found = vec![];
+    let mut sets: [Option<(usize, Files)>; 2] = [None, None];
+    for (index, name, bytes) in files {
+        if archive::is_zip(&name, &bytes) {
+            found.push((index, from_bytes(name, bytes)));
+            continue;
+        }
+        let set = &mut sets[usize::from(name.contains('/'))];
+        let (_, files) = set.get_or_insert_with(|| (index, BTreeMap::new()));
+        add_beside(files, name, bytes);
+    }
+    let [loose, inside] = sets;
+    for (set, is_exact) in [(loose, true), (inside, false)] {
+        found.extend(set.map(|(index, files)| {
+            let set = FileSet::memory(String::new(), files, is_exact);
+            (index, Gathered::Set(set))
+        }));
+    }
+    found
+}
+
+/// Hai file khác nhau thả từ hai chỗ có thể cùng tên. Cùng cả nội dung thì là thả nhầm hai lần.
+fn add_beside(files: &mut Files, name: String, bytes: Vec<u8>) {
+    let start = name.rfind('/').map_or(0, |at| at + 1);
+    let dot = name[start..].rfind('.').filter(|at| *at > 0);
+    let (stem, extension) = name.split_at(dot.map_or(name.len(), |at| start + at));
+    let mut free = name.clone();
+    let mut count = 2;
+    while let Some(known) = files.get(&free) {
+        if *known == bytes {
+            return;
+        }
+        free = format!("{stem} ({count}){extension}");
+        count += 1;
+    }
+    files.insert(free, bytes);
+}
+
+fn from_bytes(name: String, bytes: Vec<u8>) -> Gathered {
+    if bytes.len() as u64 > TOO_BIG {
+        let message = format!("file lớn hơn {} MB", TOO_BIG / 1024 / 1024);
+        return Gathered::Failed { name, message };
+    }
+    if archive::is_zip(&name, &bytes) {
+        return match archive::unpack(&bytes) {
+            Ok(files) => Gathered::Set(FileSet::memory(name, files, false)),
+            Err(message) => Gathered::Failed { name, message },
+        };
+    }
+    Gathered::Set(FileSet::memory(
+        String::new(),
+        BTreeMap::from([(name, bytes)]),
+        true,
+    ))
+}
+
+pub(super) fn explain(error: &std::io::Error) -> String {
+    match error.kind() {
+        std::io::ErrorKind::NotFound => {
+            "không còn file này. Có thể nó vừa bị xóa hoặc đổi tên".into()
+        }
+        std::io::ErrorKind::PermissionDenied => "app chưa được phép đọc file này".into(),
+        _ => format!("không đọc được: {error}"),
+    }
+}

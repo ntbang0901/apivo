@@ -116,13 +116,19 @@ impl Format for Curl {
 
     fn recognizes(&self, source: &Source) -> bool {
         let head = source.head();
-        let mut lines = head.lines().map(str::trim_start);
-        let first = lines.find(|line| !line.is_empty() && !line.starts_with('#'));
-        first.is_some_and(|line| {
-            let mut words = line.split_whitespace();
-            // Trước tên lệnh có thể còn dấu nhắc, ví dụ `PS C:\>`.
-            words.by_ref().take(3).any(is_curl) && words.next().is_some() || line.ends_with('\\')
-        })
+        let lines = head.lines().map(str::trim);
+        let mut words = vec![];
+        for line in lines.skip_while(|line| line.is_empty() || line.starts_with('#')) {
+            // Lệnh dài thường xuống dòng ngay sau tên lệnh.
+            let unfinished = line.strip_suffix('\\');
+            words.extend(unfinished.unwrap_or(line).split_whitespace());
+            if unfinished.is_none() {
+                break;
+            }
+        }
+        // Trước tên lệnh có thể còn dấu nhắc, ví dụ `PS C:\>`.
+        let at = words.iter().take(3).position(|word| is_curl(word));
+        at.is_some_and(|at| at + 1 < words.len())
     }
 
     fn read(&self, source: &Source, _: &Chosen, _: &dyn Beside) -> Result<Bundle, Unreadable> {

@@ -1,6 +1,7 @@
 import clsx from 'clsx';
 import { History, X } from 'lucide-react';
 import { type KeyboardEvent, type RefObject, useEffect, useId, useMemo, useState } from 'react';
+import { replaceText } from '@/editor/replaceText';
 import { SuggestionRow, Suggestions } from '@/editor/Suggestions';
 import type { Suggestion } from '@/editor/suggest';
 import { formatNumber, t } from '@/i18n';
@@ -59,12 +60,9 @@ export function FilterBar(props: Props) {
   const pointed = Math.min(current, found.length - 1);
   const close = () => setCaret(null);
   const pick = ({ from, to, text }: Suggestion) => {
-    onDraft(draft.slice(0, from) + text + draft.slice(to));
+    // Đặt lại chữ rồi mới dời con trỏ thì người gõ nhanh bị chen chữ vào giữa.
+    if (input.current) replaceText(input.current, from, to, text);
     close();
-    requestAnimationFrame(() => {
-      input.current?.focus();
-      input.current?.setSelectionRange(from + text.length, from + text.length);
-    });
   };
   const apply = () => {
     close();

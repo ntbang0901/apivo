@@ -14,12 +14,12 @@ use s1post_runner::{FileAccess, Runner, RunnerConfig};
 use s1post_store::{Change, StoreError, Workspace};
 use tokio::sync::Notify;
 
-use crate::{ApiError, App, AppEvent, network};
+use crate::{ApiError, App, AppEvent, domain::import, network};
 
 /// Git và trình soạn thảo ghi nhiều file liền nhau, nên đợi yên một lúc rồi mới đọc lại một lần.
-const SETTLE: Duration = Duration::from_millis(200);
+pub(crate) const SETTLE: Duration = Duration::from_millis(200);
 
-type Watcher = Debouncer<RecommendedWatcher, RecommendedCache>;
+pub(crate) type Watcher = Debouncer<RecommendedWatcher, RecommendedCache>;
 
 pub(crate) struct Space {
     pub id: String,
@@ -34,6 +34,8 @@ pub(crate) struct Space {
     /// Các lần gửi đang chạy, để hủy được.
     active: Mutex<HashMap<String, Arc<Notify>>>,
     watcher: Mutex<Option<Watcher>>,
+    /// Nghe các file `.env` mà environment lấy giá trị từ đó. Chúng thường nằm ngoài workspace.
+    env_files: Mutex<Option<Watcher>>,
 }
 
 impl Space {
@@ -53,8 +55,10 @@ impl Space {
             runner: Mutex::default(),
             active: Mutex::default(),
             watcher: Mutex::default(),
+            env_files: Mutex::default(),
         });
         space.watch(app);
+        import::watch(app, &space);
         Ok(space)
     }
 
@@ -106,6 +110,10 @@ impl Space {
         if watcher.watch(&self.root, RecursiveMode::Recursive).is_ok() {
             *lock(&self.watcher) = Some(watcher);
         }
+    }
+
+    pub fn watch_env_files(&self, watcher: Option<Watcher>) {
+        *lock(&self.env_files) = watcher;
     }
 
     pub fn runner(&self, app: &App) -> Result<Runner, ApiError> {

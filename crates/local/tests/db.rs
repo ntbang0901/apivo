@@ -1,4 +1,4 @@
-use s1post_local::{Db, DbError, FileKey, Key, KeySource, SecretInfo};
+use s1post_local::{Db, DbError, EnvFile, FileKey, Key, KeySource, SecretInfo};
 use serde_json::json;
 
 #[test]
@@ -34,6 +34,12 @@ fn local_value_can_say_the_variable_is_gone() {
     let values = db.local_values("w", "e").unwrap();
     assert_eq!(values["token"], Some(json!({ "a": 1 })));
     assert_eq!(values["cu"], None);
+    assert_eq!(db.local_value("w", "e", "cu").unwrap(), Some(None));
+    assert_eq!(db.local_value("w", "e", "lạ").unwrap(), None);
+    assert_eq!(
+        db.local_value("w", "e", "token").unwrap(),
+        Some(Some(json!({ "a": 1 })))
+    );
     db.forget_local_value("w", "e", "cu").unwrap();
     assert!(!db.local_values("w", "e").unwrap().contains_key("cu"));
 }
@@ -55,6 +61,8 @@ fn secrets_are_unreadable_without_the_key() {
         Some("gia-tri-rat-bi-mat")
     );
     assert_eq!(db.secrets("vault").unwrap()[0].info, info);
+    assert!(db.has_secret("vault", "token").unwrap());
+    assert!(!db.has_secret("vault", "lạ").unwrap());
     let other = Key::random().unwrap();
     assert!(matches!(
         db.secret(&other, "vault", "token"),
@@ -91,4 +99,37 @@ fn data_from_a_newer_app_is_left_alone() {
     raw.pragma_update(None, "user_version", 99).unwrap();
     drop(raw);
     assert!(matches!(Db::open(&path), Err(DbError::Newer)));
+}
+
+#[test]
+fn a_dotenv_file_is_remembered_for_each_environment() {
+    let db = Db::in_memory().unwrap();
+    let file = |environment: &str, stamp: &str| EnvFile {
+        environment: environment.into(),
+        path: "/dự án/.env".into(),
+        stamp: stamp.into(),
+    };
+    db.save_env_file("w", &file("a", "1")).unwrap();
+    db.save_env_file("w", &file("a", "2")).unwrap();
+    db.save_env_file("w", &file("b", "1")).unwrap();
+    db.save_env_file("khác", &file("a", "1")).unwrap();
+    assert_eq!(db.env_files("w").unwrap(), [file("a", "2"), file("b", "1")]);
+    db.forget_env_file("w", "a").unwrap();
+    assert_eq!(db.env_files("w").unwrap(), [file("b", "1")]);
+}
+
+#[test]
+fn data_of_an_older_app_is_kept_when_tables_are_added() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("s1post.db");
+    let raw = rusqlite::Connection::open(&path).unwrap();
+    raw.execute_batch(include_str!("../src/schema/1.sql"))
+        .unwrap();
+    raw.pragma_update(None, "user_version", 1).unwrap();
+    raw.execute("INSERT INTO state VALUES ('', 'theme', '\"dark\"')", [])
+        .unwrap();
+    drop(raw);
+    let db = Db::open(&path).unwrap();
+    assert_eq!(db.state("", "theme").unwrap(), Some(json!("dark")));
+    assert!(db.env_files("w").unwrap().is_empty());
 }
