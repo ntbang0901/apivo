@@ -39,6 +39,7 @@ const planOf = (name: string): ImportPlan => ({
       environments: [],
       globals: [],
       notes: [],
+      coveredBy: null,
     },
   ],
   ignored: [],

@@ -39,6 +39,14 @@ export function FileDetail({ file, choice }: Props) {
       ) : (
         <p className={styles.counts}>{describeCounts(file.counts) || t('Không có gì để nhập')}</p>
       )}
+      {file.coveredBy && (
+        <p className={styles.counts}>
+          {t(
+            'Mọi biến trong file này đã có trong collection {name}, nên app không đặt sẵn là nhập thêm. Tích file này nếu bạn vẫn muốn có môi trường.',
+            { name: file.coveredBy },
+          )}
+        </p>
+      )}
       {notes.length > 0 && (
         <Section title={t('{count} chỗ cần xem lại', { count: notes.length })} icon>
           <FileNotes notes={notes} />

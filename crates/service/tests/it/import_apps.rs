@@ -136,6 +136,29 @@ async fn values_in_the_env_file_of_a_collection_folder_come_with_it() {
     assert!(!bench.files().contains("bi-mat-trong-dot-env-41"));
 }
 
+/// File `.env` mà biến nào cũng đã vào collection thì không cần thành thêm một môi trường.
+#[tokio::test(flavor = "multi_thread")]
+async fn an_env_file_is_marked_only_when_the_collection_already_holds_all_of_it() {
+    let bench = Bench::new().await;
+    let request = "@a = {{$dotenv API_A}}\n\nGET http://a.test/{{a}}\n";
+    for (folder, env, covered) in [
+        ("đủ", "API_A=một\n", json!("api")),
+        ("thừa", "API_A=một\nDB_URL=hai\n", Value::Null),
+    ] {
+        let dir = bench.dir().join(folder);
+        fs::create_dir_all(&dir).unwrap();
+        fs::write(dir.join("api.http"), request).unwrap();
+        fs::write(dir.join(".env"), env).unwrap();
+        let plan = read(&bench, &[dir]).await;
+        let files = plan["files"].as_array().unwrap();
+        let dotenv = files
+            .iter()
+            .find(|file| file["format"] == "dotenv")
+            .unwrap();
+        assert_eq!(dotenv["coveredBy"], covered, "{folder}: {plan}");
+    }
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn no_secret_of_an_imported_file_reaches_a_workspace_file() {
     let bench = Bench::new().await;

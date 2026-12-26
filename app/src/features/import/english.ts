@@ -20,6 +20,8 @@ export const english: Dictionary = {
   'Mọi thứ đã vào workspace. Bạn nên xem lại những chỗ dưới đây.':
     'Everything is in the workspace. Review the items below.',
   'Chữ vừa dán': 'Pasted text',
+  'Mọi biến trong file này đã có trong collection {name}, nên app không đặt sẵn là nhập thêm. Tích file này nếu bạn vẫn muốn có môi trường.':
+    'Every variable in this file is already in the collection {name}, so it is not selected. Tick the file if you still want the environment.',
   'Đưa vào môi trường': 'Put into environment',
   'Tên môi trường mới': 'New environment name',
   'Giá trị chỉ được lưu trên máy này. File của workspace chỉ ghi tên biến, không ghi giá trị.':

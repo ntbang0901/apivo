@@ -1029,7 +1029,11 @@ name: string,
 /**
  * Đường dẫn trên máy này. Có thì mới theo dõi được file.
  */
-path: string | null, format: string | null, formatName: string | null, error: ImportError | null, options: Array<OptionSpec>, chosen: Record<string, JsonValue>, counts: ImportCounts, collections: Array<FoundCollection>, requests: Array<OutlineNode>, environments: Array<FoundEnvironment>, globals: Array<FoundGlobal>, notes: Array<ImportNote>, };
+path: string | null, format: string | null, formatName: string | null, error: ImportError | null, 
+/**
+ * Tên collection đã giữ mọi biến của file `.env` này.
+ */
+coveredBy: string | null, options: Array<OptionSpec>, chosen: Record<string, JsonValue>, counts: ImportCounts, collections: Array<FoundCollection>, requests: Array<OutlineNode>, environments: Array<FoundEnvironment>, globals: Array<FoundGlobal>, notes: Array<ImportNote>, };
 
 export type ImportId = { id: string, };
 
