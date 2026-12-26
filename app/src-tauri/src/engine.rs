@@ -5,8 +5,10 @@ use std::{
 };
 
 use s1post_local::FileKey;
-use s1post_service::{ApiError, App, Events, Options, Shell};
+use s1post_service::{ApiError, App, AppEvent, Envelope, Events, Options, Shell};
 use tauri::{AppHandle, Emitter, Manager};
+
+use crate::windows::Windows;
 
 /// Chạy app trên một thư mục dữ liệu khác, ví dụ khi thử.
 const DATA: &str = "S1POST_DATA";
@@ -56,6 +58,13 @@ fn data_dir(handle: &AppHandle) -> Result<PathBuf, ApiError> {
 
 async fn forward(mut events: Events, handle: AppHandle) {
     while let Some(envelope) = events.next().await {
+        if let Envelope {
+            workspace: Some(id),
+            event: AppEvent::WorkspaceRemoved,
+        } = &envelope
+        {
+            handle.state::<Windows>().forget(id);
+        }
         // Chỉ hỏng khi cửa sổ đang đóng.
         let _ = handle.emit("engine", envelope);
     }

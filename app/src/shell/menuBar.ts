@@ -54,15 +54,7 @@ function describe(): MenuBarMenu[] {
           system('HideOthers', t('Ẩn các app khác')),
           system('ShowAll', t('Hiện tất cả')),
         ],
-        [
-          {
-            id: 'quit',
-            label: t('Thoát s1post'),
-            shortcut: 'Mod+Q',
-            enabled: true,
-            run: () => platform.quit(),
-          },
-        ],
+        [system('Quit', t('Thoát s1post'))],
       ),
     },
     { id: 'file', title: t('Tệp'), entries: commandsIn('file') },

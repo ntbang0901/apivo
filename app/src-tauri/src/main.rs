@@ -3,53 +3,73 @@
 // Trên Windows, bản phát hành không được kéo theo một cửa sổ dòng lệnh.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod arrivals;
 mod blob;
 mod engine;
+mod frame;
+mod menu;
 #[cfg(feature = "selftest")]
 mod selftest;
+mod windows;
 
-use std::{
-    sync::atomic::{AtomicBool, Ordering},
-    time::Duration,
-};
+use std::{env, time::Duration};
 
 use engine::Engine;
+use menu::MenuBar;
 use s1post_service::ApiError;
 use serde_json::Value;
 use tauri::{
-    AppHandle, Emitter, Manager, State, Url, Window, Wry, plugin::TauriPlugin,
-    webview::PageLoadEvent,
+    AppHandle, Emitter, Manager, RunEvent, State, Url, Window, WindowEvent, Wry,
+    plugin::TauriPlugin, webview::PageLoadEvent,
 };
+use windows::Windows;
 
 /// Quá lâu mà giao diện chưa báo đã vẽ xong thì vẫn hiện cửa sổ, để người dùng còn thấy có gì hỏng.
 const PATIENCE: Duration = Duration::from_secs(3);
 
-/// Cửa sổ đã hiện ra lần đầu chưa.
-#[derive(Default)]
-struct Shown(AtomicBool);
-
 #[tauri::command]
 async fn call(
-    handle: AppHandle,
+    window: Window,
     engine: State<'_, Engine>,
+    windows: State<'_, Windows>,
     workspace: Option<String>,
     method: String,
     params: Value,
 ) -> Result<Value, ApiError> {
-    let app = engine.open(&handle)?;
-    app.call(workspace.as_deref(), &method, params).await
+    let handle = window.app_handle();
+    let app = engine.open(handle)?;
+    let result = app.call(workspace.as_deref(), &method, params).await?;
+    let orphan = windows.note(window.label(), workspace.as_deref(), &method, &result);
+    frame::release(handle, orphan);
+    Ok(result)
 }
 
-/// Màn hình đầu tiên đã vẽ xong. Hiện cửa sổ sớm hơn thì người dùng thấy một khung trắng.
+/// Màn hình đầu tiên của trang đã vẽ xong.
 #[tauri::command]
-fn ready(window: Window, shown: State<'_, Shown>) {
-    show_once(&window, &shown);
+fn ready(window: Window, windows: State<'_, Windows>) {
+    frame::release(window.app_handle(), windows.settle(window.label()));
+    frame::show_first(&window, &windows);
 }
 
-fn show_once(window: &Window, shown: &Shown) {
-    if !shown.0.swap(true, Ordering::Relaxed) && !cfg!(feature = "selftest") {
-        // Không hiện được thì cũng không còn chỗ nào để báo.
-        let _ = window.show();
+/// Người dùng chọn một mục trên thanh menu.
+fn on_menu(handle: &AppHandle, id: &str) {
+    if id == menu::QUIT {
+        return frame::quit(handle);
+    }
+    if let Some(front) = handle.state::<Windows>().front() {
+        let _ = handle.emit_to(front, "menu", id);
+    }
+}
+
+fn on_window(window: &Window, event: &WindowEvent) {
+    let handle = window.app_handle();
+    match event {
+        WindowEvent::Focused(true) => {
+            handle.state::<Windows>().bring_forward(window.label());
+            menu::refresh(handle);
+        }
+        WindowEvent::Destroyed => frame::closed(handle, window.label()),
+        _ => {}
     }
 }
 
@@ -69,28 +89,54 @@ fn is_home(url: &Url, dev: Option<&Url>) -> bool {
         || tauri::is_dev() && dev.is_some_and(|dev| dev.origin() == url.origin())
 }
 
+/// Mở app lần nữa khi nó đang chạy: đưa những gì được gõ kèm tới app đang chạy, hoặc chỉ hiện nó ra.
+#[cfg(not(feature = "selftest"))]
+fn opened_again(handle: &AppHandle, args: &[String], folder: &str) {
+    let given = arrivals::from_args(args.get(1..).unwrap_or_default(), folder.as_ref());
+    if given.is_empty()
+        && let Some(front) = handle.state::<Windows>().front()
+    {
+        frame::show(handle, &front);
+    }
+    arrivals::receive(handle, given);
+}
+
 fn main() {
     let builder = tauri::Builder::default();
     // Plugin này phải đứng đầu: bản mở sau chỉ gọi bản đang chạy rồi tắt.
     #[cfg(not(feature = "selftest"))]
     let builder = builder
-        .plugin(tauri_plugin_single_instance::init(|handle, _, _| {
-            if let Some(window) = handle.get_webview_window("main") {
-                let _ = window.unminimize();
-                let _ = window.show();
-                let _ = window.set_focus();
-            }
-        }))
-        .plugin(tauri_plugin_window_state::Builder::default().build())
-        .invoke_handler(tauri::generate_handler![call, ready]);
+        .plugin(tauri_plugin_single_instance::init(
+            |handle, args, folder| {
+                opened_again(handle, &args, &folder);
+            },
+        ))
+        .plugin(
+            tauri_plugin_window_state::Builder::default()
+                // Cửa sổ mở thêm nằm cạnh cửa sổ đã gọi nó, không về chỗ của lần chạy trước.
+                .with_filter(|label| label == windows::MAIN)
+                .build(),
+        )
+        .invoke_handler(tauri::generate_handler![
+            call,
+            ready,
+            frame::open_window,
+            frame::take_arrivals,
+            frame::set_menu_bar,
+        ]);
     #[cfg(feature = "selftest")]
     let builder = builder
         .plugin(selftest::plugin())
         .invoke_handler(tauri::generate_handler![
             call,
             ready,
+            frame::open_window,
+            frame::take_arrivals,
+            frame::set_menu_bar,
             selftest::press_menu,
-            selftest::report
+            selftest::arrive,
+            selftest::list_windows,
+            selftest::report,
         ]);
 
     let app = builder
@@ -100,7 +146,8 @@ fn main() {
         .plugin(tauri_plugin_opener::init())
         .plugin(stay_home())
         .manage(Engine::default())
-        .manage(Shown::default())
+        .manage(Windows::default())
+        .manage(MenuBar::default())
         .register_asynchronous_uri_scheme_protocol(blob::SCHEME, |context, request, responder| {
             let app = context.app_handle().state::<Engine>().opened();
             // Body có thể nặng hàng trăm MB, đừng chép nó trên luồng vẽ cửa sổ.
@@ -108,20 +155,25 @@ fn main() {
                 responder.respond(blob::answer(app, &request));
             });
         })
-        .on_menu_event(|handle, event| {
-            let _ = handle.emit("menu", event.id().as_ref());
+        .setup(|app| {
+            let args: Vec<String> = env::args().skip(1).collect();
+            let folder = env::current_dir().unwrap_or_default();
+            arrivals::receive(app.handle(), arrivals::from_args(&args, &folder));
+            Ok(())
         })
+        .on_menu_event(|handle, event| on_menu(handle, event.id().as_ref()))
+        .on_window_event(on_window)
         .on_page_load(|webview, payload| {
-            if payload.event() != PageLoadEvent::Finished {
-                return;
-            }
             let window = webview.window();
-            tauri::async_runtime::spawn(async move {
-                tokio::time::sleep(PATIENCE).await;
-                show_once(&window, &window.state::<Shown>());
-            });
+            if payload.event() == PageLoadEvent::Started {
+                return window.state::<Windows>().reload(window.label());
+            }
             #[cfg(feature = "selftest")]
             selftest::start(webview);
+            tauri::async_runtime::spawn(async move {
+                tokio::time::sleep(PATIENCE).await;
+                frame::show_first(&window, &window.state::<Windows>());
+            });
         });
     // Trang chết vì thiếu bộ nhớ thì mở lại: chữ chưa lưu nằm trong bản nháp nên không mất.
     #[cfg(target_os = "macos")]
@@ -135,7 +187,12 @@ fn main() {
         .expect("không mở được cửa sổ");
     #[cfg(all(feature = "selftest", target_os = "macos"))]
     app.set_activation_policy(tauri::ActivationPolicy::Prohibited);
-    app.run(|_, _| {});
+    app.run(|handle, event| {
+        #[cfg(target_os = "macos")]
+        if let RunEvent::Opened { urls } = event {
+            arrivals::receive(handle, arrivals::from_urls(&urls));
+        }
+    });
 }
 
 #[cfg(test)]
