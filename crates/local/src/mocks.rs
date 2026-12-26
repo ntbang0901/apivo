@@ -51,8 +51,8 @@ pub struct MockCallRow {
 pub struct MockCallFilter {
     pub method: String,
     pub kind: String,
-    pub status_from: u16,
-    pub status_to: u16,
+    /// Từ status này tới status kia, 0 là không trả lời.
+    pub status: Option<(u16, u16)>,
     pub since: Option<i64>,
     pub until: Option<i64>,
     /// Chỉ các lời gọi cũ hơn số này.
@@ -194,11 +194,9 @@ impl Db {
         if !filter.kind.is_empty() {
             only("kind = ?", filter.kind.clone().into());
         }
-        if filter.status_from > 0 {
-            only("status >= ?", i64::from(filter.status_from).into());
-        }
-        if filter.status_to > 0 {
-            only("status <= ?", i64::from(filter.status_to).into());
+        if let Some((from, to)) = filter.status {
+            only("status >= ?", i64::from(from).into());
+            only("status <= ?", i64::from(to).into());
         }
         if let Some(since) = filter.since {
             only("at >= ?", since.into());

@@ -51,10 +51,8 @@ fn calls_come_back_newest_first_and_can_be_filtered() {
         filter
     };
     assert_eq!(seqs(filter(|f| f.method = "get".into())), [3, 1]);
-    assert_eq!(
-        seqs(filter(|f| (f.status_from, f.status_to) = (400, 499))),
-        [2]
-    );
+    assert_eq!(seqs(filter(|f| f.status = Some((400, 499)))), [2]);
+    assert!(seqs(filter(|f| f.status = Some((0, 0)))).is_empty());
     assert_eq!(
         seqs(filter(|f| (f.since, f.until) = (Some(20), Some(20)))),
         [2]

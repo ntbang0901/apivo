@@ -2,8 +2,8 @@ import { act, render, renderHook, screen, waitFor } from '@testing-library/react
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { CallRecord, MockDoc, MockEndpoints, MockRunning, SendReport } from '@/engine/api';
-import { blankCollection } from '@/state/blank';
-import { useDocs } from '@/state/docs';
+import { blankCollection, blankRequest } from '@/state/blank';
+import { editDoc, useDocs } from '@/state/docs';
 import { useSends } from '@/state/send';
 import { useSession } from '@/state/session';
 import { fakeEngine } from '../../../tests/engine';
@@ -11,7 +11,8 @@ import { fillWorld } from '../../../tests/world';
 import { blankConfig } from '../runner/config';
 import { mocks } from '.';
 import { MockEditor } from './editor/MockEditor';
-import { NO_FILTER } from './log/Filters';
+import { CallDetail } from './log/CallDetail';
+import { Filters, NO_FILTER } from './log/Filters';
 import { useCalls } from './log/useCalls';
 import { MocksView } from './MocksView';
 import { sendsOfDay } from './make';
@@ -250,6 +251,102 @@ describe('nhật ký đang xem dòng cũ', () => {
     view.rerender({ holding: false });
     await waitFor(() => expect(view.result.current.rows.map(({ seq }) => seq)).toEqual([2, 1]));
     expect(view.result.current.waiting).toBe(0);
+  });
+});
+
+describe('log đang chạy', () => {
+  it('dòng tới trong lúc đang đọc lại vẫn còn, và đứng đúng thứ tự', async () => {
+    let answer = (_: { rows: CallRecord[]; more: boolean }) => {};
+    const engine = fakeEngine({
+      'mock.calls': () =>
+        new Promise<{ rows: CallRecord[]; more: boolean }>((done) => (answer = done)),
+    });
+    const view = renderHook(() => useCalls(1, NO_FILTER, false));
+    act(() => engine.emit({ type: 'mockCalls', run: 1, rows: [line(4)], counts }));
+    // Lời gọi 3 bị giữ chậm nên xong sau lời gọi 4.
+    act(() => engine.emit({ type: 'mockCalls', run: 1, rows: [line(3)], counts }));
+    await act(async () => answer({ rows: [line(2), line(1)], more: false }));
+    expect(view.result.current.rows.map(({ seq }) => seq)).toEqual([4, 3, 2, 1]);
+  });
+
+  it('khoảng thời gian tính ngược từ lúc đọc, ô lọc không tự đổi sang khoảng khác', async () => {
+    const changes: unknown[] = [];
+    const view = render(<Filters value={NO_FILTER} onChange={(one) => changes.push(one)} />);
+    await userEvent.click(screen.getByRole('combobox', { name: 'Thời gian' }));
+    await userEvent.click(await screen.findByRole('option', { name: '5 phút qua' }));
+    expect(changes).toEqual([{ minutes: 5 }]);
+    const engine = fakeEngine({ 'mock.calls': () => ({ rows: [], more: false }) });
+    const filter = { minutes: 5 };
+    renderHook(() => useCalls(1, filter, false));
+    const since = engine.paramsOf('mock.calls')[0]?.filter.since ?? 0;
+    expect(Date.now() - since).toBeLessThan(5 * 60_000 + 5_000);
+    expect(Date.now() - since).toBeGreaterThanOrEqual(5 * 60_000);
+    // Bỏ lọc thì về đúng trạng thái chưa lọc, để log trống nói đúng câu của nó.
+    view.rerender(<Filters value={filter} onChange={(one) => changes.push(one)} />);
+    await userEvent.click(screen.getByRole('combobox', { name: 'Thời gian' }));
+    await userEvent.click(await screen.findByRole('option', { name: 'Mọi lúc' }));
+    expect(changes.at(-1)).toBe(NO_FILTER);
+  });
+});
+
+describe('chi tiết một lời gọi', () => {
+  it('đường dẫn đọc được chữ có dấu, giá trị đã che chỉ hiện khi bấm', async () => {
+    const message = (value: string) => ({
+      headers: [['Authorization', value]],
+      body: '',
+      base64: false,
+      cut: false,
+    });
+    const engine = fakeEngine({
+      'mock.call': ({ open }) =>
+        ({
+          hides: true,
+          mock: 'gia',
+          request: {},
+          call: {
+            ...line(1),
+            method: 'GET',
+            path: '/%C4%91%C6%A1n',
+            detail: {
+              request: message(open ? 'Bearer that' : '••••'),
+              response: message('x'),
+              candidates: [],
+              notes: [],
+            },
+          },
+        }) as never,
+    });
+    render(<CallDetail run={1} seq={1} onClose={() => {}} />);
+    expect(await screen.findByText('GET /đơn')).toBeVisible();
+    expect(screen.queryByText('Bearer that')).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Hiện giá trị đã che' }));
+    expect(await screen.findByText('Bearer that')).toBeVisible();
+    await userEvent.click(screen.getByRole('button', { name: 'Che lại' }));
+    await waitFor(() => expect(screen.queryByText('Bearer that')).toBeNull());
+    expect(engine.paramsOf('mock.call').map(({ open }) => open)).toEqual([false, true, false]);
+  });
+});
+
+describe('bản đang sửa chưa lưu', () => {
+  it('ví dụ sửa dở trong collection của mock cũng được nhắc, lưu ngay được', async () => {
+    const engine = fakeEngine({ 'item.save': () => ({ revision: '2' }) as never });
+    const request = { kind: 'request' as const, ...blankRequest({ name: 'Xem đơn' }) };
+    fillWorld([
+      collection,
+      { ...(withMock[1] as (typeof withMock)[number]), open: true },
+      { id: 'xem', doc: request, parent: 'kho', open: true },
+      { id: 'ngoai', doc: { ...request, name: 'Ngoài' }, open: true },
+    ]);
+    useMocks.setState({ running: [running] });
+    render(<MockEditor id="gia" />);
+    act(() => editDoc<'request'>('ngoai', { url: '/khac' }));
+    expect(screen.queryByText(/chưa lưu/)).toBeNull();
+    act(() => editDoc<'request'>('xem', { url: '/don' }));
+    expect(screen.getByText(/^"Xem đơn" có thay đổi chưa lưu/)).toBeVisible();
+    // Nút đầu tiên là của chính mock, ở đầu trang.
+    await userEvent.click(screen.getAllByRole('button', { name: 'Lưu' }).at(-1) as HTMLElement);
+    expect(engine.paramsOf('item.save').map(({ id }) => id)).toEqual(['xem']);
+    await waitFor(() => expect(screen.queryByText(/chưa lưu/)).toBeNull());
   });
 });
 

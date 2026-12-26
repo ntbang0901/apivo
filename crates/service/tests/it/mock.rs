@@ -708,6 +708,32 @@ async fn the_log_is_searched_by_the_path_as_people_write_it() {
     }
 }
 
+#[tokio::test(flavor = "multi_thread")]
+async fn calls_left_without_an_answer_can_be_filtered() {
+    let shop = Shop::new().await;
+    let mock = shop.make().await;
+    save(&shop.bench, &mock, |doc| {
+        doc["scenarios"][0]["faults"] = json!({ "end": "close", "only": ["GET /orders/1"] });
+    })
+    .await;
+    let (port, run) = start(&shop.bench, &mock).await;
+    http(port, "GET", "/khac", &[], "").await;
+    let mut line = TcpStream::connect(("127.0.0.1", port as u16))
+        .await
+        .unwrap();
+    line.write_all(b"GET /orders/1 HTTP/1.1\r\nHost: localhost\r\n\r\n")
+        .await
+        .unwrap();
+    let _ = line.read_to_end(&mut vec![]).await;
+    rows(&shop.bench, run, 2).await;
+    for (status, wanted) in [(0, "/orders/1"), (4, "/khac")] {
+        let params = json!({ "run": run, "filter": { "status": status } });
+        let page = shop.bench.call("mock.calls", params).await;
+        assert_eq!(page["rows"].as_array().unwrap().len(), 1, "{page}");
+        assert_eq!(page["rows"][0]["path"], wanted);
+    }
+}
+
 /// Giá trị đã che trong đường dẫn mà chép vào ví dụ thì lần gọi sau không bao giờ trùng.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_hidden_parameter_becomes_a_blank_to_fill_in() {

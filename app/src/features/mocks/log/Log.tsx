@@ -1,22 +1,20 @@
 import { useVirtualizer } from '@tanstack/react-virtual';
 import clsx from 'clsx';
 import { ArrowUp, Eraser, ListFilter, ScrollText } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
-import type { CallFilter, CallRecord } from '@/engine/api';
+import { useEffect, useId, useRef, useState } from 'react';
 import { call } from '@/engine/client';
 import { attempt } from '@/features/parts/items';
 import { useRefreshed } from '@/features/parts/useLoaded';
-import { formatDate, sentence, t } from '@/i18n';
-import { formatMs } from '@/i18n/units';
+import { formatDate, t } from '@/i18n';
 import { Button, IconButton } from '@/ui/Button';
 import { confirm } from '@/ui/dialogs';
-import { MethodLabel, StatusBadge } from '@/ui/Labels';
 import { Banner, EmptyState } from '@/ui/Notice';
 import { look, useMocks, useRunningMock } from '../state';
 import { useVersion } from '../useVersion';
 import { CallDetail } from './CallDetail';
-import { Filters, NO_FILTER } from './Filters';
+import { Filters, type LogFilter, NO_FILTER } from './Filters';
 import styles from './Log.module.css';
+import { Row } from './Row';
 import { useCalls } from './useCalls';
 
 const ROW = 28;
@@ -30,7 +28,7 @@ export function Log({ mock }: { mock: string }) {
     call('mock.runs', { mock }),
   );
   const run = looking?.run ?? running?.run ?? runs?.[0]?.id ?? null;
-  const [filter, setFilter] = useState<CallFilter>(NO_FILTER);
+  const [filter, setFilter] = useState<LogFilter>(NO_FILTER);
   const [isFiltering, setFiltering] = useState(false);
   const [isAway, setAway] = useState(false);
   const selected = looking?.seq ?? null;
@@ -46,6 +44,9 @@ export function Log({ mock }: { mock: string }) {
     overscan: 12,
   });
   const items = list.getVirtualItems();
+  const own = useId();
+  const idOf = (seq: number) => `${own}-${seq}`;
+  const isShown = items.some(({ index }) => rows[index]?.seq === selected);
   const lastShown = items.at(-1)?.index ?? 0;
   // biome-ignore lint/correctness/useExhaustiveDependencies: chỉ đọc thêm khi cuộn tới gần cuối
   useEffect(() => {
@@ -130,6 +131,7 @@ export function Log({ mock }: { mock: string }) {
           role="listbox"
           aria-label={t('Log của mock')}
           tabIndex={0}
+          aria-activedescendant={isShown && selected !== null ? idOf(selected) : undefined}
           onKeyDown={move}
           onScroll={({ currentTarget }) => setAway(currentTarget.scrollTop > ROW)}
         >
@@ -147,6 +149,7 @@ export function Log({ mock }: { mock: string }) {
                 row && (
                   <Row
                     key={row.seq}
+                    id={idOf(row.seq)}
                     row={row}
                     top={start}
                     isSelected={row.seq === selected}
@@ -166,43 +169,6 @@ export function Log({ mock }: { mock: string }) {
           />
         )}
       </div>
-    </div>
-  );
-}
-
-interface RowProps {
-  row: CallRecord;
-  top: number;
-  isSelected: boolean;
-  onSelect: () => void;
-}
-
-function Row({ row, top, isSelected, onSelect }: RowProps) {
-  const used =
-    row.example?.name ??
-    (row.note ? sentence(row.note) : null) ??
-    (row.kind === 'system' ? t('Mock tự trả lời') : '');
-  return (
-    // biome-ignore lint/a11y/useKeyWithClickEvents: phím được nhận ở cả danh sách
-    <div
-      role="option"
-      aria-selected={isSelected}
-      tabIndex={-1}
-      className={clsx(styles.row, row.kind === 'system' && styles.system)}
-      style={{ transform: `translateY(${top}px)` }}
-      onClick={onSelect}
-    >
-      <span className={styles.time}>{formatDate(row.at, { timeStyle: 'medium' })}</span>
-      <MethodLabel method={row.method} />
-      <span className={clsx(styles.path, 'mono')} title={row.path}>
-        {row.path}
-      </span>
-      {row.status ? <StatusBadge status={row.status} /> : <span>{t('Không trả lời')}</span>}
-      <span className={styles.used} title={used}>
-        {row.fault ? `${row.fault}. ` : ''}
-        {used}
-      </span>
-      <span className={styles.time}>{formatMs(row.elapsedMs)}</span>
     </div>
   );
 }

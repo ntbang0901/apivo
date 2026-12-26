@@ -24,7 +24,7 @@ pub(super) struct CallFilter {
     method: Option<String>,
     /// `call` hoặc `system`.
     kind: Option<String>,
-    /// Chữ số đầu của status, ví dụ 4 là mọi status 4xx.
+    /// Chữ số đầu của status, ví dụ 4 là mọi status 4xx, 0 là không trả lời.
     status: Option<u16>,
     #[ts(type = "number | null")]
     since: Option<i64>,
@@ -95,15 +95,16 @@ pub(super) async fn calls(ctx: Ctx, params: Calls) -> Result<CallPage, ApiError>
         owned(ctx, params.run)?;
         let limit = params.limit.unwrap_or(PAGE).clamp(1, PAGE);
         let wanted = params.filter;
-        let status = wanted.status.filter(|class| (1..=5).contains(class));
         let header = wanted.header.filter(|name| !name.trim().is_empty());
         let value = wanted.header_value.unwrap_or_default();
         let path = wanted.path.unwrap_or_default().to_lowercase();
         let mut filter = MockCallFilter {
             method: wanted.method.unwrap_or_default(),
             kind: wanted.kind.unwrap_or_default(),
-            status_from: status.map_or(0, |class| class * 100),
-            status_to: status.map_or(0, |class| class * 100 + 99),
+            status: match wanted.status {
+                Some(0) => Some((0, 0)),
+                class => class.map(|class| (class.min(9) * 100, class.min(9) * 100 + 99)),
+            },
             since: wanted.since,
             until: wanted.until,
             before: params.before,

@@ -1,8 +1,9 @@
-import { FilePlus, Send, X } from 'lucide-react';
+import { Eye, EyeOff, FilePlus, Send, X } from 'lucide-react';
+import { useState } from 'react';
 import type { Candidate, Message } from '@/engine/api';
 import { call } from '@/engine/client';
 import { attempt } from '@/features/parts/items';
-import { useLoaded } from '@/features/parts/useLoaded';
+import { useRefreshed } from '@/features/parts/useLoaded';
 import { sentence, t } from '@/i18n';
 import { Safe } from '@/shell/Safe';
 import { openExample, openNewRequest } from '@/state/tabs';
@@ -11,6 +12,7 @@ import { Button, IconButton } from '@/ui/Button';
 import { StatusBadge } from '@/ui/Labels';
 import { Banner } from '@/ui/Notice';
 import styles from './CallDetail.module.css';
+import { shownPath } from './path';
 
 interface Props {
   run: number;
@@ -20,7 +22,10 @@ interface Props {
 
 /** Lời gọi đã nhận gì, trả gì, và vì sao trả như vậy. */
 export function CallDetail({ run, seq, onClose }: Props) {
-  const { value, problem } = useLoaded(`${run} ${seq}`, () => call('mock.call', { run, seq }));
+  const [open, setOpen] = useState(false);
+  const { value, problem } = useRefreshed(`${run} ${seq} ${open}`, () =>
+    call('mock.call', { run, seq, open }),
+  );
   const save = async () => {
     const made = await attempt(t('Chưa lưu được thành ví dụ'), () =>
       call('mock.exampleFrom', { run, seq }),
@@ -35,7 +40,7 @@ export function CallDetail({ run, seq, onClose }: Props) {
     <section className={styles.detail} aria-label={t('Chi tiết lời gọi')}>
       <header className={styles.head}>
         <code className={styles.line} title={record?.path}>
-          {record && `${record.method} ${record.path}`}
+          {record && `${record.method} ${shownPath(record.path)}`}
         </code>
         {record && record.status > 0 && <StatusBadge status={record.status} />}
         <IconButton label={t('Đóng')} icon={X} size="sm" onClick={onClose} />
@@ -50,6 +55,11 @@ export function CallDetail({ run, seq, onClose }: Props) {
             <Button size="sm" icon={Send} onClick={() => openNewRequest(value.request)}>
               {t('Mở thành request')}
             </Button>
+            {value.hides && (
+              <Button size="sm" icon={open ? EyeOff : Eye} onClick={() => setOpen((old) => !old)}>
+                {open ? t('Che lại') : t('Hiện giá trị đã che')}
+              </Button>
+            )}
           </div>
           {record.note && <p className={styles.note}>{sentence(record.note)}</p>}
           {!detail && (

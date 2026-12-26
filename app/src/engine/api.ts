@@ -289,7 +289,7 @@ path?: string, method?: string,
  */
 kind?: string, 
 /**
- * Chữ số đầu của status, ví dụ 4 là mọi status 4xx.
+ * Chữ số đầu của status, ví dụ 4 là mọi status 4xx, 0 là không trả lời.
  */
 status?: number, since: number | null, until: number | null, 
 /**
