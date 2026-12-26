@@ -25,6 +25,8 @@ test('người dùng SoapUI và JMeter được chỉ file cần chọn', () => 
   const soapui = screen.getByRole('region', { name: 'SoapUI' });
   expect(soapui).toHaveTextContent('file .xml');
   expect(soapui).toHaveTextContent('composite');
+  expect(screen.getByRole('button', { name: 'Chọn file của SoapUI' })).toBeVisible();
+  expect(screen.getByRole('button', { name: 'Chọn thư mục của SoapUI' })).toBeVisible();
   expect(screen.getByRole('region', { name: 'JMeter' })).toHaveTextContent('file .jmx');
   expect(screen.getByRole('button', { name: 'Chọn file của JMeter' })).toBeVisible();
 });

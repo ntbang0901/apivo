@@ -91,8 +91,8 @@ export const english: Dictionary = {
     'On a team account only admins can export all data.',
   'SoapUI và ReadyAPI lưu mỗi project thành một file .xml. Chọn thẳng file đó.':
     'SoapUI and ReadyAPI save each project as one .xml file. Choose that file.',
-  'Project lưu dạng thư mục (composite) thì bấm Quay lại rồi chọn cả thư mục.':
-    'For a project saved as a folder (composite), press Back and choose the whole folder.',
+  'Project lưu dạng thư mục (composite) thì chọn cả thư mục.':
+    'For a project saved as a folder (composite), choose the whole folder.',
   'Chọn file .jmx của test plan.': 'Choose the .jmx file of the test plan.',
   'File dữ liệu mà CSV Data Set đọc thì để cạnh file .jmx để app mang theo.':
     'Keep the files read by CSV Data Set next to the .jmx file so the app brings them in.',
