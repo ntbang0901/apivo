@@ -7,6 +7,7 @@ import { enterWorkspace } from '@/engine/client';
 import { contributions, editorFor, register, runCommand } from '@/shell/registry';
 import { docOf, editDoc, newRequest, useDocs } from '@/state/docs';
 import { sayGoodbye } from '@/state/farewell';
+import { reveal } from '@/state/reveal';
 import { showSection } from '@/state/sections';
 import { useSession } from '@/state/session';
 import { useTabs } from '@/state/tabs';
@@ -334,6 +335,14 @@ it('tên gợi ý cho tin đã lưu không cắt đôi emoji', async () => {
   await click('Lưu tin');
   await userEvent.keyboard('{Enter}');
   expect(current().messages[0]?.name).toBe(`${'a'.repeat(39)}😀…`);
+});
+
+it('kết quả tìm trong tin đã lưu đưa con trỏ tới đúng tin', async () => {
+  engine();
+  const saved = (id: string) => ({ id, name: id, type: 'text' as const, text: `tin ${id}` });
+  open(socket({ messages: [saved('một'), saved('hai')] }));
+  act(() => reveal({ id: 'chat', pointer: '/messages/1/text', from: 0, to: 3, focus: true }));
+  expect(screen.getByRole('button', { name: /^hai/ })).toHaveFocus();
 });
 
 it('đóng tab thì ngắt và bỏ luôn phiên', async () => {

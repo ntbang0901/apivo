@@ -1,10 +1,12 @@
 import clsx from 'clsx';
 import { Ellipsis, GripVertical, SendHorizontal } from 'lucide-react';
-import { type KeyboardEvent, useState } from 'react';
+import { type ComponentProps, type KeyboardEvent, useEffect, useRef, useState } from 'react';
+import { flash, useReveal } from '@/editor/place';
 import { useReorder } from '@/editor/reorder';
 import type { SavedMessage } from '@/engine/api';
 import { payloadName } from '@/features/parts/payload/kinds';
 import { t } from '@/i18n';
+import type { Target } from '@/state/reveal';
 import { IconButton } from '@/ui/Button';
 import { Menu } from '@/ui/Menu';
 import { RenameInput } from '@/ui/RenameInput';
@@ -23,6 +25,31 @@ import {
 interface Props {
   id: string;
   messages: SavedMessage[];
+}
+
+interface NameProps extends ComponentProps<'button'> {
+  index: number;
+  isMoved: boolean;
+  onFollowed: () => void;
+}
+
+/** Tên một tin đã lưu, nhận con trỏ khi vừa được xếp lại hay khi kết quả tìm mở tới nó. */
+function NameButton({ index, isMoved, onFollowed, ...rest }: NameProps) {
+  const button = useRef<HTMLButtonElement>(null);
+  const show = ({ focus }: Target) => {
+    if (focus) button.current?.focus();
+    button.current?.scrollIntoView({ block: 'nearest' });
+    if (button.current) flash(button.current);
+  };
+  useReveal(`/messages/${index}/name`, show);
+  useReveal(`/messages/${index}/text`, show);
+  useEffect(() => {
+    // Xếp lại bằng phím thì React dời dòng đi, nên phải đưa con trỏ theo nó.
+    if (!isMoved) return;
+    button.current?.focus();
+    onFollowed();
+  });
+  return <button ref={button} type="button" className={styles.name} {...rest} />;
 }
 
 /** Các tin đã đặt tên: nạp vào khung soạn, gửi ngay, đổi tên, kéo để xếp lại. */
@@ -72,16 +99,10 @@ export function SavedMessages({ id, messages }: Props) {
                 }}
               />
             ) : (
-              <button
-                type="button"
-                // Xếp lại bằng phím thì React dời dòng đi, nên phải đưa con trỏ theo nó.
-                ref={(button) => {
-                  if (button && moved === one.id) {
-                    button.focus();
-                    setMoved(null);
-                  }
-                }}
-                className={styles.name}
+              <NameButton
+                index={index}
+                isMoved={moved === one.id}
+                onFollowed={() => setMoved(null)}
                 aria-current={loaded === one.id}
                 title={one.text.slice(0, 500)}
                 onClick={() => loadSaved(id, one)}
@@ -90,7 +111,7 @@ export function SavedMessages({ id, messages }: Props) {
               >
                 <span className={styles.label}>{one.name}</span>
                 <span className={styles.kind}>{payloadName(one.type)}</span>
-              </button>
+              </NameButton>
             )}
             <IconButton
               size="sm"
