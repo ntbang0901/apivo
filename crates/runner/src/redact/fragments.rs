@@ -47,6 +47,8 @@ struct Secret {
 /// Một đoạn chung của chữ đang xét và một bí mật.
 struct Common<'a> {
     secret: &'a Secret,
+    /// Vị trí của đoạn này trong bí mật.
+    from: usize,
     range: Range<usize>,
 }
 
@@ -130,6 +132,7 @@ impl Fragments {
         let start = text.ceil_char_boundary(start);
         Common {
             secret,
+            from: from + start - at,
             range: start..text.floor_char_boundary(end).max(start),
         }
     }
@@ -141,7 +144,7 @@ impl Common<'_> {
     fn tells(&self, text: &str) -> bool {
         let shown = &text[self.range.clone()];
         let length = shown.chars().count();
-        if length < SHORTEST {
+        if length < SHORTEST || self.is_in_another_value(text) {
             return false;
         }
         let jumps = jumps(shown);
@@ -158,6 +161,19 @@ impl Common<'_> {
             return true;
         }
         length >= 16 && !self.secret.may_be_prose && has_variety(shown)
+    }
+
+    /// Mã sinh theo thời gian, ngày giờ hay email cùng tên miền thì giống nhau cả đoạn dài. Đoạn bị cắt ra
+    /// từ bí mật có ít nhất một đầu là chỗ cắt, còn ở đây thì chữ vẫn viết tiếp mà khác bí mật.
+    fn is_in_another_value(&self, text: &str) -> bool {
+        let (before, rest) = self.secret.text.split_at(self.from);
+        let after = &rest[self.range.len()..];
+        let goes_on = |c: Option<char>| c.is_some_and(char::is_alphanumeric);
+        let starts_apart = goes_on(before.chars().next_back())
+            && goes_on(text[..self.range.start].chars().next_back());
+        let ends_apart =
+            goes_on(after.chars().next()) && goes_on(text[self.range.end..].chars().next());
+        starts_apart && (ends_apart || after.is_empty()) || ends_apart && before.is_empty()
     }
 }
 
@@ -260,6 +276,23 @@ mod tests {
         // Đoán theo tên ô thì có khi nhầm cả một câu.
         let prose = [("The token field is required.", false)];
         assert_eq!(found(&prose, "The user field is required."), [""; 0]);
+    }
+
+    #[test]
+    fn a_similar_value_is_not_a_piece() {
+        // Mã sinh theo thời gian hay ngày giờ thì cái nào cũng mở đầu giống nhau.
+        for (secret, other) in [
+            ("65a1b2c3d4e5f6a7b8c9d0e1", "65a1b2c3d4e5f6a7b8c9d0e2"),
+            ("65a1b2c3d4e5f6a7b8c9d0e1", "65a1b2ffd4e5f6a7b8c9d0ff"),
+            (
+                "0190a1b2-c3d4-7e5f-8a6b-7c8d9e0f1a2b",
+                "0190a1b2-c3d4-7000-9abc-def012345678",
+            ),
+            ("2024-12-26T10:00:00Z", "2024-12-26T10:00:07Z"),
+            ("nguyen.an2024@example.com", "tran.an2024@example.com"),
+        ] {
+            assert_eq!(found(&[(secret, true)], &format!("mã {other}.")), [""; 0]);
+        }
     }
 
     #[test]
