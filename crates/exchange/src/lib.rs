@@ -10,6 +10,7 @@ mod dotenv;
 mod foreign;
 mod format;
 mod har;
+mod hoppscotch;
 mod insomnia;
 mod option;
 mod own;
@@ -38,6 +39,7 @@ pub fn formats() -> &'static [&'static dyn Format] {
         &har::Har,
         &insomnia::Insomnia,
         &bruno::Bruno,
+        &hoppscotch::Hoppscotch,
         &postman::FolderCollection,
         &postman::PostmanCollection,
         &postman::PostmanScope,

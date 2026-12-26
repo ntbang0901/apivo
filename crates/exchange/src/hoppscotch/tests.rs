@@ -1,0 +1,150 @@
+use s1post_store::{BodyKind, Doc, PartKind};
+use s1post_testkit::{Reply, Server};
+use serde_json::json;
+
+use crate::testing::*;
+
+const COLLECTION: &str = include_str!("../../tests/fixtures/hoppscotch/collection.json");
+const GRAPHQL: &str = include_str!("../../tests/fixtures/hoppscotch/graphql.json");
+const ENVIRONMENTS: &str = include_str!("../../tests/fixtures/hoppscotch/environments.json");
+
+#[test]
+fn a_collection_keeps_folders_variables_auth_and_bodies() {
+    assert_eq!(
+        format_of("x.json", COLLECTION.as_bytes()),
+        Some("hoppscotch")
+    );
+    let bundle = read("x.json", COLLECTION.as_bytes()).unwrap();
+    assert_eq!(
+        places(&bundle),
+        [
+            "Cửa hàng Hopp",
+            "Cửa hàng Hopp / Đơn",
+            "Cửa hàng Hopp / Đơn / Chi tiết",
+            "Cửa hàng Hopp / Đăng nhập",
+            "Cửa hàng Hopp / Form",
+            "Cửa hàng Hopp / Tải",
+            "Cửa hàng Hopp / Ký",
+            "Cửa hàng Hopp / Tắt",
+        ]
+    );
+    assert_eq!(
+        collection_variables(&bundle),
+        [
+            "host=__BASE__",
+            "password*=mat-khau-hopp-thu-33",
+            "clientSecret*=bi-mat-oauth-hopp-7",
+        ]
+    );
+    let Doc::Collection(collection) = bundle.collections[0].doc.as_ref() else {
+        panic!("phải là collection")
+    };
+    assert_eq!(
+        collection.auth.as_ref().unwrap().params["token"],
+        "{{token}}"
+    );
+
+    let detail = request(&bundle, "Chi tiết");
+    assert_eq!(detail.url, "{{host}}/orders/:orderId");
+    assert_eq!(detail.path_params[0].value.as_deref(), Some("42"));
+    assert_eq!(detail.params[0].value.as_deref(), Some("{{ver}}"));
+    assert_eq!(detail.params[1].description, "đủ");
+    assert!(!detail.params[2].enabled);
+    assert_eq!(detail.headers[1].value.as_deref(), Some("{{$guid}}"));
+    assert_eq!(detail.auth, None);
+    assert_eq!(
+        detail.scripts.before_request,
+        "pm.variables.set('ver', '2');"
+    );
+    assert!(
+        detail
+            .scripts
+            .after_response
+            .starts_with("pm.test('mã 200'")
+    );
+    assert_eq!(detail.examples[0].name, "Có đơn");
+
+    let form = request(&bundle, "Form");
+    let rows: Vec<_> = form
+        .body
+        .form
+        .iter()
+        .map(|one| {
+            (
+                one.name.as_str(),
+                one.value.as_deref().unwrap(),
+                one.enabled,
+            )
+        })
+        .collect();
+    assert_eq!(
+        rows,
+        [
+            ("a", "1", true),
+            ("b", "2", false),
+            ("c", "{{host}}: x", true)
+        ]
+    );
+    let upload = request(&bundle, "Tải");
+    assert_eq!(upload.body.kind, BodyKind::Multipart);
+    assert_eq!(upload.body.parts[1].kind, PartKind::File);
+    let auth = &upload.auth.as_ref().unwrap().params;
+    assert_eq!(auth["grant_type"], "client_credentials");
+    assert_eq!(auth["client_authentication"], "body");
+    let signed = &request(&bundle, "Ký").auth.as_ref().unwrap().params;
+    assert_eq!(signed["secretKey"], "{{sk}}");
+    assert_eq!(signed["addAuthDataToQuery"], true);
+    assert_eq!(request(&bundle, "Tắt").auth.as_ref().unwrap().kind, "none");
+
+    let notes = notes(&bundle).join("\n");
+    for words in [
+        "Không địa chỉ: request không có địa chỉ",
+        "Tải: Hoppscotch không xuất file đính kèm",
+    ] {
+        assert!(notes.contains(words), "{words}: {notes}");
+    }
+}
+
+#[test]
+fn graphql_collections_and_environments_are_read() {
+    let bundle = read("g.json", GRAPHQL.as_bytes()).unwrap();
+    let me = request(&bundle, "Me");
+    assert_eq!(
+        (me.method.as_str(), me.body.kind),
+        ("POST", BodyKind::GraphQl)
+    );
+
+    assert_eq!(
+        format_of("e.json", ENVIRONMENTS.as_bytes()),
+        Some("hoppscotch")
+    );
+    let bundle = read("e.json", ENVIRONMENTS.as_bytes()).unwrap();
+    assert_eq!(
+        variables(&bundle.environments[0].variables),
+        [
+            "host=__BASE__",
+            "token*=",
+            "url={{host}}/x",
+            "api_key*=khoa-moi-truong-55x",
+        ]
+    );
+    assert_eq!(bundle.environments[1].name, "Đời cũ");
+    assert!(notes(&bundle)[0].contains("Thử: biến bí mật token"));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_imported_requests_run_with_their_tests() {
+    let server = Server::start();
+    server.reply("/login", Reply::json(&json!({ "token": "phien-hopp" })));
+    server.reply("/orders/42", Reply::json(&json!({ "name": "Lan" })));
+    let mut bundle = read("x.json", COLLECTION.as_bytes()).unwrap();
+    bundle.collections[0].children.truncate(2);
+    bundle.collections[0].children.reverse();
+    let results = run(&bundle, &server).await;
+    assert_eq!(results, ["+mã 200", "+tên"]);
+    let sent = &server.requests()[1];
+    assert_eq!(sent.header("Authorization"), Some("Bearer phien-hopp"));
+    assert_eq!(sent.header("X-Folder"), Some("có"));
+    assert_eq!(sent.header("X-App"), Some("hopp"));
+    assert!(sent.line.contains("/orders/42?v=2&full=1"), "{}", sent.line);
+}

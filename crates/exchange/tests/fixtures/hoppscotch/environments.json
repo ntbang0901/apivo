@@ -1,0 +1,42 @@
+[
+  {
+    "v": 2,
+    "id": "e1",
+    "name": "Thử",
+    "variables": [
+      {
+        "key": "host",
+        "initialValue": "__BASE__",
+        "currentValue": "__BASE__",
+        "secret": false
+      },
+      {
+        "key": "token",
+        "initialValue": "",
+        "currentValue": "",
+        "secret": true
+      },
+      {
+        "key": "url",
+        "initialValue": "<<host>>/x",
+        "currentValue": "",
+        "secret": false
+      },
+      {
+        "key": "api_key",
+        "initialValue": "khoa-moi-truong-55x",
+        "currentValue": "",
+        "secret": false
+      }
+    ]
+  },
+  {
+    "name": "Đời cũ",
+    "variables": [
+      {
+        "key": "a",
+        "value": "1"
+      }
+    ]
+  }
+]
