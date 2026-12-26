@@ -123,6 +123,8 @@ export const english: Dictionary = {
   'Để trống rồi điền sau cũng được': 'You can leave this empty and fill it in later',
   'Mỗi dòng một máy, viết như api.example.com hoặc *.example.com, thêm cổng nếu cần. Để trống là gửi tới máy nào cũng được.':
     'One host per line, like api.example.com or *.example.com, with a port if needed. Leave empty to allow any host.',
+  'Ngắn hơn {count} ký tự thì app không che được trong lịch sử, console và kết quả gửi.':
+    "The app can't mask values shorter than {count} characters in history, the console and results.",
   'Ghi chú': 'Note',
   'Lấy ở đâu, của ai, khi nào hết hạn': 'Where it came from, whose it is, when it expires',
   'Cho script dùng két?': 'Let a script use the vault?',
@@ -133,8 +135,12 @@ export const english: Dictionary = {
   'đọc “{name}”': 'read “{name}”',
   'ghi vào “{name}”': 'write to “{name}”',
   'xóa giá trị của “{name}”': 'delete the value of “{name}”',
-  'Script này đã được luôn cho phép, nhưng nội dung vừa đổi ở ngoài app, ví dụ sau khi lấy bản mới từ Git. Xem lại script trước khi cho phép.':
-    'This script was always allowed, but it was changed outside the app, for example by pulling from Git. Review the script before allowing it.',
+  'Request này đã được luôn cho phép, nhưng script bên dưới mới có hoặc bị sửa ở ngoài app, ví dụ khi lấy bản mới từ Git. Hãy đọc nó trước khi cho phép.':
+    'This request is always allowed, but the script below is new or was changed outside the app, for example by pulling from Git. Read it before allowing it.',
+  'Collection này đã được luôn cho phép, nhưng script bên dưới mới có hoặc bị sửa ở ngoài app, ví dụ khi lấy bản mới từ Git. Hãy đọc nó trước khi cho phép.':
+    'This collection is always allowed, but the script below is new or was changed outside the app, for example by pulling from Git. Read it before allowing it.',
+  'Xem script': 'Show script',
+  'Nội dung script': 'Script',
   'Script muốn': 'The script wants to',
   'Nằm ở': 'Located in',
   '{place}, phần trước khi gửi': '{place}, before the request',
@@ -201,7 +207,7 @@ export const english: Dictionary = {
   'Mục trùng tên': 'Items with the same name',
   'Giữ bản trong két': 'Keep the vault version',
   '{count} dòng không nhập được:': "{count} {count:entry|entries} can't be imported:",
-  '“{name}” đã được gửi tới {host}': '“{name}” can now be sent to {host}',
+  '“{name}” được phép gửi tới {host} rồi': '“{name}” can now be sent to {host}',
   'Gửi lại request để script chạy lại.': 'Send the request again to rerun the script.',
   'Cho phép {host}': 'Allow {host}',
   'Script chưa gửi được request tới {host}: “{name}” trong két không được phép tới đó.':

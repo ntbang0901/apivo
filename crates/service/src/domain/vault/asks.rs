@@ -52,14 +52,15 @@ pub enum VaultAskAbout {
         single: bool,
         /// Tên collection, folder hoặc request chứa script.
         place: String,
-        place_id: Option<String>,
+        /// Cả script, để người dùng đọc rồi mới quyết.
+        source: String,
         phase: ScriptPhase,
         /// Request đang chạy.
         request: String,
         action: VaultAction,
         /// Mục đang cần đứng đầu, rồi tới những mục khác mà script này nhắc tới.
         names: Vec<String>,
-        /// Đã được luôn cho phép, nhưng script đã khác so với lúc đó.
+        /// Nơi này đã được luôn cho phép, nhưng lúc đó chưa có script này.
         changed: bool,
     },
 }

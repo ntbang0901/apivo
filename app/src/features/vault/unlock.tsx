@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { call, errorMessage } from '@/engine/client';
 import { t } from '@/i18n';
-import { useVault } from '@/state/vault';
+import { onEngine } from '@/state/events';
 import { Dialog } from '@/ui/Dialog';
 import { openDialog } from '@/ui/dialogs';
 import { TextField } from '@/ui/TextField';
@@ -10,11 +10,21 @@ import styles from './dialogs.module.css';
 import { changePassword } from './password';
 import { resetVault } from './reset';
 
-let asking: { answer: Promise<boolean>; close: (opened: boolean) => void } | null = null;
+interface Asking {
+  answer: Promise<boolean>;
+  close: (opened: boolean) => void;
+  /** Chỉ các lần gửi đang chờ, không có việc nào của chính người dùng. */
+  forSends: boolean;
+}
+
+let asking: Asking | null = null;
 
 /** Dù bao nhiêu nơi cùng cần thì cũng chỉ hỏi mật khẩu một lần. `item` là mục đang cần. */
 export function askToUnlock(item?: string): Promise<boolean> {
-  if (asking) return asking.answer;
+  if (asking) {
+    asking.forSends &&= item !== undefined;
+    return asking.answer;
+  }
   let close: (opened: boolean) => void = () => {};
   const answer = openDialog<boolean>((done) => {
     close = done;
@@ -23,24 +33,37 @@ export function askToUnlock(item?: string): Promise<boolean> {
     asking = null;
     return opened ?? false;
   });
-  asking = { answer, close };
+  asking = { answer, close, forSends: item !== undefined };
   return answer;
 }
 
-/** Nơi đang cần đã thôi cần, ví dụ lần gửi vừa bị hủy. */
-export const stopAsking = (): void => asking?.close(false);
+/** Không còn lần gửi nào chờ. Người dùng tự bấm mở khóa thì hộp vẫn ở lại. */
+export function stopAsking(): void {
+  if (asking?.forSends) asking.close(false);
+}
 
 function Unlock({ item, close }: { item: string | undefined; close: (opened: boolean) => void }) {
   const [words, setWords] = useState('');
   const [recovery, setRecovery] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const isOpen = useVault(({ state }) => state?.locked === false);
-  // Cửa sổ khác vừa mở két thì ở đây không còn gì để hỏi.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: chỉ khi két vừa mở
+  // Cửa sổ khác vừa mở két thì ở đây không còn gì để hỏi. Phải hỏi thẳng phần ruột: câu hỏi có thể
+  // tới trước tin két vừa khóa, và bản đang giữ trong `useVault` lúc đó vẫn ghi là đang mở.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `close` luôn là của hộp này
   useEffect(() => {
-    if (isOpen) close(true);
-  }, [isOpen]);
+    let isGone = false;
+    const look = () =>
+      void call('vault.state').then(
+        ({ locked }) => !isGone && !locked && close(true),
+        () => {},
+      );
+    look();
+    const stops = [onEngine('vaultChanged', look), onEngine('resync', look)];
+    return () => {
+      isGone = true;
+      for (const stop of stops) stop();
+    };
+  }, []);
 
   const submit = async () => {
     setBusy(true);

@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { CodeEditor } from '@/editor/CodeEditor';
 import type { VaultAsk } from '@/engine/api';
 import { t } from '@/i18n';
 import { Button } from '@/ui/Button';
@@ -14,13 +16,14 @@ interface Props {
 
 /** Hỏi có cho script dùng két không. Nút an toàn nhận phím trước, để Enter lỡ tay không cho phép gì. */
 export function ScriptAsk({ about, close }: Props) {
-  const { owner, single, place, phase, request, action, names, changed } = about;
+  const { owner, single, place, source, phase, request, action, names, changed } = about;
   const [name = '', ...others] = names;
   const wants = {
     read: t('đọc “{name}”', { name }),
     write: t('ghi vào “{name}”', { name }),
     remove: t('xóa giá trị của “{name}”', { name }),
   }[action];
+  const [isReading, setIsReading] = useState(changed);
   return (
     <Dialog
       size="md"
@@ -42,9 +45,13 @@ export function ScriptAsk({ about, close }: Props) {
     >
       {changed && (
         <Banner kind="warn">
-          {t(
-            'Script này đã được luôn cho phép, nhưng nội dung vừa đổi ở ngoài app, ví dụ sau khi lấy bản mới từ Git. Xem lại script trước khi cho phép.',
-          )}
+          {single
+            ? t(
+                'Request này đã được luôn cho phép, nhưng script bên dưới mới có hoặc bị sửa ở ngoài app, ví dụ khi lấy bản mới từ Git. Hãy đọc nó trước khi cho phép.',
+              )
+            : t(
+                'Collection này đã được luôn cho phép, nhưng script bên dưới mới có hoặc bị sửa ở ngoài app, ví dụ khi lấy bản mới từ Git. Hãy đọc nó trước khi cho phép.',
+              )}
         </Banner>
       )}
       <dl className={styles.facts}>
@@ -75,6 +82,18 @@ export function ScriptAsk({ about, close }: Props) {
           </>
         )}
       </dl>
+      <details open={isReading} onToggle={({ currentTarget }) => setIsReading(currentTarget.open)}>
+        <summary>{t('Xem script')}</summary>
+        {isReading && (
+          <CodeEditor
+            label={t('Nội dung script')}
+            value={source}
+            language="javascript"
+            fit
+            className={styles.script}
+          />
+        )}
+      </details>
       <p className={styles.words}>
         {t(
           'Script đọc được giá trị thì có thể gửi nó đi. Danh sách máy của mục vẫn có tác dụng, trừ khi script đã biến đổi giá trị.',

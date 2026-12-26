@@ -13,6 +13,9 @@ import { readValue } from '../parts/vaultValue';
 import styles from './dialogs.module.css';
 import { domainsIn } from './rows';
 
+/** Bằng `SHORTEST` trong phần ruột: che một chữ ngắn hơn thế thì che nhầm khắp nơi. */
+const MASKED_FROM = 4;
+
 /** Tên của mục vừa thêm, hoặc `null` khi người dùng đổi ý. */
 export async function addItem(draft: VaultDraft = {}): Promise<string | null> {
   return (await openDialog<string>((close) => <ItemDialog draft={draft} close={close} />)) ?? null;
@@ -122,6 +125,14 @@ function ItemDialog({ item, uses = 0, draft = {}, close }: Props) {
         onChange={(next) => setValue(next)}
         seen={seen}
         onSeen={(next) => void show(next)}
+        hint={
+          value !== null && value.length > 0 && value.length < MASKED_FROM
+            ? t(
+                'Ngắn hơn {count} ký tự thì app không che được trong lịch sử, console và kết quả gửi.',
+                { count: MASKED_FROM },
+              )
+            : undefined
+        }
         autoFocus={Boolean(!item && draft.name && !draft.value)}
         placeholder={
           item?.hasValue && value === null

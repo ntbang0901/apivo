@@ -2113,7 +2113,11 @@ single: boolean,
 /**
  * Tên collection, folder hoặc request chứa script.
  */
-place: string, placeId: string | null, phase: ScriptPhase, 
+place: string, 
+/**
+ * Cả script, để người dùng đọc rồi mới quyết.
+ */
+source: string, phase: ScriptPhase, 
 /**
  * Request đang chạy.
  */
@@ -2123,7 +2127,7 @@ request: string, action: VaultAction,
  */
 names: Array<string>, 
 /**
- * Đã được luôn cho phép, nhưng script đã khác so với lúc đó.
+ * Nơi này đã được luôn cho phép, nhưng lúc đó chưa có script này.
  */
 changed: boolean, };
 

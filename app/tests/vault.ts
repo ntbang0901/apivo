@@ -15,7 +15,7 @@ export const vaultItem = (name: string, change: Partial<VaultItemView> = {}): Va
   ...change,
 });
 
-const OPEN: VaultState = { password: false, recovery: false, locked: false, inConsole: false };
+export const OPEN: VaultState = { password: false, recovery: false, locked: false, inConsole: false };
 
 export const PASSWORD = 'mat khau dung';
 

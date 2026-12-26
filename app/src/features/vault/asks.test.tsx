@@ -2,10 +2,12 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it } from 'vitest';
 import type { VaultAsk } from '@/engine/api';
+import { useVault } from '@/state/vault';
 import { DialogHost } from '@/ui/dialogs';
-import { type FakeVault, fakeVault, PASSWORD, vaultItem } from '../../../tests/vault';
+import { type FakeVault, fakeVault, OPEN, PASSWORD, vaultItem } from '../../../tests/vault';
 import { fillWorld } from '../../../tests/world';
 import { listenForAsks } from './asks';
+import { askToUnlock } from './unlock';
 
 listenForAsks();
 let vault: FakeVault;
@@ -17,7 +19,7 @@ const script = (id: number, change: object = {}): VaultAsk => ({
     owner: 'Thanh toán',
     single: false,
     place: 'Tạo đơn',
-    placeId: 'a',
+    source: "const key = await pm.vault.get('Khóa');",
     phase: 'beforeRequest',
     request: 'Tạo đơn',
     action: 'read',
@@ -28,6 +30,10 @@ const script = (id: number, change: object = {}): VaultAsk => ({
 });
 const ask = (ask: VaultAsk) => act(async () => vault.emit({ type: 'vaultAsked', ask }));
 const answers = () => vault.paramsOf('vault.answer');
+const dismiss = async () => {
+  await userEvent.keyboard('{Escape}');
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+};
 const question = () => screen.findByRole('dialog', { name: 'Cho script dùng két?' });
 
 function start(...args: Parameters<typeof fakeVault>) {
@@ -80,11 +86,25 @@ it('lần gửi đã thôi thì cất câu hỏi đi và không trả lời thay
   expect(answers()).toEqual([]);
 });
 
-it('script vừa bị sửa ở ngoài app thì nói ra', async () => {
+it('đọc được script ngay trong câu hỏi', async () => {
+  start([vaultItem('Khóa')]);
+  await ask(script(11));
+  expect(await question()).not.toHaveTextContent('pm.vault.get');
+  await userEvent.click(screen.getByText('Xem script'));
+  expect(await screen.findByRole('textbox', { name: 'Nội dung script' })).toHaveTextContent(
+    "pm.vault.get('Khóa')",
+  );
+  await dismiss();
+});
+
+it('script mới có hoặc bị sửa ở ngoài app thì nói ra và mở sẵn script', async () => {
   start([vaultItem('Khóa')]);
   await ask(script(6, { changed: true }));
-  expect(await question()).toHaveTextContent('nội dung vừa đổi ở ngoài app');
-  await userEvent.keyboard('{Escape}');
+  expect(await question()).toHaveTextContent('mới có hoặc bị sửa ở ngoài app');
+  expect(await screen.findByRole('textbox', { name: 'Nội dung script' })).toHaveTextContent(
+    'pm.vault.get',
+  );
+  await dismiss();
 });
 
 it('nhiều request cùng đợi két thì chỉ hỏi mật khẩu một lần', async () => {
@@ -94,6 +114,42 @@ it('nhiều request cùng đợi két thì chỉ hỏi mật khẩu một lần'
   await userEvent.type(await screen.findByLabelText('Mật khẩu của két'), `${PASSWORD}{Enter}`);
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   expect(vault.paramsOf('vault.unlock')).toHaveLength(1);
+  await waitFor(() =>
+    expect(answers()).toEqual([
+      { id: 7, answer: 'once' },
+      { id: 8, answer: 'once' },
+    ]),
+  );
+});
+
+it('câu hỏi tới trước tin két vừa khóa thì vẫn hỏi mật khẩu', async () => {
+  start([vaultItem('Khóa')], { password: true, locked: true });
+  act(() => useVault.setState({ state: { ...OPEN, password: true } }));
+  await ask({ id: 12, about: { type: 'unlock', name: 'Khóa' } });
+  await userEvent.type(await screen.findByLabelText('Mật khẩu của két'), `${PASSWORD}{Enter}`);
+  await waitFor(() => expect(answers()).toEqual([{ id: 12, answer: 'once' }]));
+});
+
+it('két mở ra đúng lúc câu hỏi đang tới thì request vẫn được đi tiếp', async () => {
+  start([vaultItem('Khóa')], { password: true, locked: false });
+  await ask({ id: 13, about: { type: 'unlock', name: 'Khóa' } });
+  await waitFor(() => expect(answers()).toEqual([{ id: 13, answer: 'once' }]));
+  expect(screen.queryByRole('dialog')).toBeNull();
+});
+
+it('hủy lần gửi thì hộp mở khóa của nó biến mất, còn hộp người dùng tự mở thì ở lại', async () => {
+  start([vaultItem('Khóa')], { password: true, locked: true });
+  await ask({ id: 14, about: { type: 'unlock', name: 'Khóa' } });
+  await screen.findByLabelText('Mật khẩu của két');
+  await act(async () => vault.emit({ type: 'vaultAskClosed', id: 14 }));
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+
+  act(() => void askToUnlock());
+  await screen.findByLabelText('Mật khẩu của két');
+  await ask({ id: 15, about: { type: 'unlock', name: 'Khóa' } });
+  await act(async () => vault.emit({ type: 'vaultAskClosed', id: 15 }));
+  expect(screen.getByLabelText('Mật khẩu của két')).toBeVisible();
+  await dismiss();
   expect(answers()).toEqual([]);
 });
 

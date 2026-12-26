@@ -16,13 +16,12 @@ use super::{
     items::name_of,
     usage::in_script,
 };
-use crate::{ApiError, ctx::Ctx, domain::request::owner::Owners};
+use crate::{ApiError, ctx::Ctx};
 
 /// Nhớ những gì người dùng đã trả lời trong lần chạy này.
 pub(crate) struct RunVault {
     ctx: Ctx,
     owner: Owner,
-    owners: Owners,
     /// Mọi script của nơi này, để "luôn cho phép" là cho phép đúng những gì đang có.
     scripts: Vec<String>,
     said: Mutex<Said>,
@@ -45,11 +44,10 @@ fn said(error: impl Into<ApiError>) -> String {
 }
 
 impl RunVault {
-    pub fn new(ctx: &Ctx, owner: Owner, owners: Owners, collection: &Collection) -> Self {
+    pub fn new(ctx: &Ctx, owner: Owner, collection: &Collection) -> Self {
         Self {
             ctx: ctx.clone(),
             owner,
-            owners,
             scripts: scripts_in(collection),
             said: Mutex::default(),
         }
@@ -124,7 +122,7 @@ impl RunVault {
             owner: owner.name.clone(),
             single: owner.single,
             place: asker.owner.clone(),
-            place_id: self.owners.id(&asker.owner),
+            source: asker.source.to_string(),
             phase: asker.phase.into(),
             request: asker.item.name.clone(),
             action,

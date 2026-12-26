@@ -3,7 +3,7 @@
 mod certificate;
 mod embedded;
 mod failure;
-pub(crate) mod owner;
+mod owner;
 pub(crate) mod plan;
 pub(crate) mod recorder;
 pub(crate) mod report;
@@ -31,7 +31,6 @@ use crate::{
     values::Layer,
 };
 pub use failure::Failure;
-use owner::Owners;
 use plan::Plan;
 use recorder::Recorder;
 use report::{Pair, PreviewHeader, PreviewView, SendReport, SendState};
@@ -111,8 +110,7 @@ impl Plan {
     pub(crate) fn options(&self, ctx: &Ctx) -> RunOptions {
         let settings = &*ctx.app.settings();
         let mut limits = network::limits(settings);
-        let owners = Owners::of(&self.collection, &self.target);
-        let vault = RunVault::new(ctx, self.owner.clone(), owners, &self.collection);
+        let vault = RunVault::new(ctx, self.owner.clone(), &self.collection);
         if let Some(own) = self.timeout {
             limits.request = own;
         }

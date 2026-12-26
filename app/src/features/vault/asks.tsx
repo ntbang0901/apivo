@@ -28,8 +28,9 @@ async function waitToUnlock(id: number, name: string): Promise<void> {
   if (locked.has(id)) return;
   locked.add(id);
   const opened = await askToUnlock(name);
-  // Mở được thì phần ruột tự cho mọi lần gửi đi tiếp.
-  if (locked.delete(id) && !opened) await answer(id, 'deny');
+  // Thường thì phần ruột đã tự cho đi tiếp. Két mở ra đúng lúc câu hỏi đang trên đường tới đây thì
+  // không ai trả lời thay, nên vẫn phải trả lời.
+  if (locked.delete(id)) await answer(id, opened ? 'once' : 'deny');
 }
 
 function showNext(): void {

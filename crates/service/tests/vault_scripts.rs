@@ -82,7 +82,7 @@ async fn the_question_says_who_asks_for_what() {
         about,
         json!({
             "type": "script", "owner": "Cửa hàng", "single": false, "place": "Xem đơn",
-            "placeId": shop.item, "phase": "afterResponse", "request": "Xem đơn", "action": "read",
+            "source": READ, "phase": "afterResponse", "request": "Xem đơn", "action": "read",
             "names": ["khóa"], "changed": false,
         })
     );

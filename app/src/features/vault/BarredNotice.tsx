@@ -14,7 +14,7 @@ export function BarredNotice({ id }: { id: string }) {
     const { name, host } = barred;
     const allow = async () => {
       if (await allowHost(barred)) {
-        toast(t('“{name}” đã được gửi tới {host}', { name, host }), {
+        toast(t('“{name}” được phép gửi tới {host} rồi', { name, host }), {
           kind: 'ok',
           description: t('Gửi lại request để script chạy lại.'),
         });
