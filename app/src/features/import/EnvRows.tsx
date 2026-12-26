@@ -33,12 +33,14 @@ export function EnvRows({ variables, onChange }: Props) {
       shownAt.includes(index) ? shownAt.filter((at) => at !== index) : [...shownAt, index],
     );
   const [place, setPlace] = useState<{ scroll: Element; margin: number } | null>(null);
+  // Đo lại mỗi lần vẽ: phần đứng trên bảng, như danh sách lời chú, có thể dài ra.
   useLayoutEffect(() => {
     const scroll = top.current?.closest('[data-scroll]');
     if (!top.current || !scroll) return;
     const inside = top.current.getBoundingClientRect().top - scroll.getBoundingClientRect().top;
-    setPlace({ scroll, margin: inside + scroll.scrollTop });
-  }, []);
+    const margin = Math.round(inside + scroll.scrollTop);
+    if (place?.scroll !== scroll || place.margin !== margin) setPlace({ scroll, margin });
+  });
   const rows = useVirtualizer({
     count: variables.length,
     getScrollElement: () => place?.scroll ?? null,

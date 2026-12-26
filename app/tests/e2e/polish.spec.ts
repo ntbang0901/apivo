@@ -222,6 +222,37 @@ test('tên rỗng vẫn đọc được ở khung xác thực, cấu hình chạ
   await expect(page.getByTitle('Chưa đặt tên › Chưa đặt tên › Chưa đặt tên')).toBeVisible();
 });
 
+test('file .env dài: mở hết lời chú phía trên rồi cuộn thì bảng biến không trống', async ({
+  openApp,
+}) => {
+  const page = await openApp();
+  await page.getByRole('button', { name: 'Nhập từ file' }).first().click();
+  const dialog = page.getByRole('dialog');
+  const lines = [
+    ...Array.from({ length: 80 }, (_, at) => `GOC_${at}=\${HOST}/${at}`),
+    ...Array.from({ length: 2000 }, (_, at) => `BIEN_${at}=${at}`),
+  ];
+  await dialog.getByRole('textbox').first().fill(lines.join('\n'));
+  await dialog.getByRole('textbox').first().press('Meta+Enter');
+  await dialog.getByRole('button', { name: /^Xem thêm/ }).click();
+  const table = dialog.getByRole('table', { name: 'Biến trong file' });
+  await table.hover();
+  // Tên biến đang nằm ở giữa khung cuộn sau khi kéo tới nửa danh sách.
+  const middle = () =>
+    table.evaluate(async (element) => {
+      const scroll = element.closest('[data-scroll]') as HTMLElement;
+      scroll.scrollTop = scroll.scrollHeight / 2;
+      await new Promise((done) => setTimeout(done, 100));
+      const box = scroll.getBoundingClientRect();
+      const inputs = [...element.querySelectorAll('input')];
+      return inputs.filter((input) => {
+        const { top, bottom } = input.getBoundingClientRect();
+        return top < box.top + box.height / 2 + 30 && bottom > box.top + box.height / 2 - 30;
+      }).length;
+    });
+  await expect.poll(middle).toBeGreaterThan(0);
+});
+
 test('sửa một request chưa lưu rồi nhân bản: bản sao gửi đúng chữ vừa sửa', async ({
   openApp,
   workspace,
