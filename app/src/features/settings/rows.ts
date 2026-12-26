@@ -47,6 +47,7 @@ export const ROWS = {
       'history.maxResponseMb',
       'history.keep',
       'runs.keep',
+      'mocks.keep',
     ),
   vault: () => named('vault.lockAfterMin', 'vault.lockOnSleep', 'vault.scripts'),
   data: () => [t('Mang sang máy khác'), t('Đưa mọi cài đặt về mặc định'), titleOf('trashDays')],

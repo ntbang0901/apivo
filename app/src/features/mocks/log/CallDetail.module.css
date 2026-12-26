@@ -1,0 +1,76 @@
+.detail {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  min-width: 0;
+  padding: 8px 12px;
+  overflow: auto;
+  border-left: 1px solid var(--border);
+}
+
+.head,
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.line {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.title {
+  margin-top: 8px;
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+.note {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.headers div {
+  display: flex;
+  gap: 8px;
+}
+
+.headers dt {
+  flex: none;
+  color: var(--text-3);
+}
+
+.headers dd {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.body {
+  max-height: calc(var(--vh) * 30);
+  padding: 8px;
+  overflow: auto;
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.why {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+
+.why th,
+.why td {
+  padding: 4px 8px 4px 0;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}

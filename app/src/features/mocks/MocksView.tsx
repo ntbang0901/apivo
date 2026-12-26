@@ -1,0 +1,145 @@
+import clsx from 'clsx';
+import { Play, Plus, Server, Square, TriangleAlert } from 'lucide-react';
+import { useState } from 'react';
+import type { TreeNode } from '@/engine/api';
+import { rename } from '@/features/parts/items';
+import { t } from '@/i18n';
+import { score } from '@/search/match';
+import { SidebarFrame } from '@/shell/SidebarFrame';
+import { useSettings } from '@/state/settings';
+import { openItem, useTabs } from '@/state/tabs';
+import { nameOf, useTree } from '@/state/tree';
+import { Button, IconButton } from '@/ui/Button';
+import { ContextMenu } from '@/ui/Menu';
+import { EmptyState } from '@/ui/Notice';
+import { RenameInput } from '@/ui/RenameInput';
+import { SearchField } from '@/ui/TextField';
+import styles from './MocksView.module.css';
+import { menuFor } from './menu';
+import { newMock } from './NewMock';
+import { startMock, stopMock, useMocks, useRunningMock } from './state';
+
+/** Quá chừng này mới cần ô tìm. */
+const MANY = 10;
+
+const open = (id: string, preview = false) =>
+  openItem(id, { preview: preview && useSettings.getState().previewTabs });
+
+export function MocksView() {
+  const { mocks, nodes } = useTree();
+  const [query, setQuery] = useState('');
+  const shown = mocks
+    .map((id) => nodes[id])
+    .filter((node) => node !== undefined)
+    .filter((node) => !query || score(query, node.name) > 0);
+  return (
+    <SidebarFrame
+      title={t('Mock')}
+      actions={
+        <IconButton label={t('Mock mới')} icon={Plus} size="sm" onClick={() => void newMock()} />
+      }
+      filter={
+        mocks.length > MANY && (
+          <SearchField label={t('Lọc theo tên')} value={query} onChange={setQuery} />
+        )
+      }
+    >
+      <ContextMenu
+        items={(target) => {
+          const id = target.closest<HTMLElement>('[data-id]')?.dataset.id;
+          return id ? menuFor(id) : [];
+        }}
+      >
+        <div className={styles.content}>
+          <ul className={styles.list} aria-label={t('Mock')} onKeyDown={moveInList}>
+            {shown.map((node) => (
+              <Row key={node.id} node={node} />
+            ))}
+          </ul>
+          {mocks.length === 0 && (
+            <EmptyState
+              icon={Server}
+              title={t('Chưa có mock')}
+              actions={
+                <>
+                  <Button icon={Server} onClick={() => void newMock('collection')}>
+                    {t('Dựng từ collection…')}
+                  </Button>
+                  <Button icon={Plus} onClick={() => void newMock()}>
+                    {t('Mock mới…')}
+                  </Button>
+                </>
+              }
+            >
+              {t(
+                'Mock là server giả trên máy này, trả lời bằng ví dụ đã lưu. Dùng khi API thật chưa có, hoặc để thử lúc server chậm và lỗi.',
+              )}
+            </EmptyState>
+          )}
+        </div>
+      </ContextMenu>
+    </SidebarFrame>
+  );
+}
+
+/** Mũi tên đi giữa các dòng, Enter mở. */
+function moveInList(event: React.KeyboardEvent<HTMLUListElement>) {
+  if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+  const rows = [...event.currentTarget.querySelectorAll<HTMLElement>('[data-row]')];
+  const at = rows.indexOf(document.activeElement as HTMLElement);
+  if (at < 0) return;
+  event.preventDefault();
+  rows[at + (event.key === 'ArrowDown' ? 1 : -1)]?.focus();
+}
+
+function Row({ node }: { node: TreeNode }) {
+  const { id } = node;
+  const running = useRunningMock(id);
+  const isRenaming = useMocks((state) => state.renaming === id);
+  const isOpen = useTabs(({ active }) => active?.type === 'item' && active.id === id);
+  const name = nameOf(node);
+  const port = running?.port ?? node.mock?.port;
+  const state = running
+    ? t('đang chạy ở cổng {port}', { port: String(port) })
+    : t('đã dừng, cổng {port}', { port: String(port) });
+  return (
+    <li data-id={id} className={clsx(styles.row, isOpen && styles.current)}>
+      {isRenaming ? (
+        <RenameInput
+          name={node.name}
+          onDone={(next) => {
+            useMocks.setState({ renaming: null });
+            if (next) void rename(id, next);
+          }}
+        />
+      ) : (
+        <>
+          <button
+            type="button"
+            data-row
+            className={styles.open}
+            aria-current={isOpen || undefined}
+            aria-label={`${name}, ${state}`}
+            onClick={() => open(id, true)}
+            onDoubleClick={() => open(id)}
+            onKeyDown={(event) => event.key === 'Enter' && open(id)}
+          >
+            {node.problem ? (
+              <TriangleAlert size={13} aria-label={t('File bị hỏng')} className={styles.broken} />
+            ) : (
+              <span className={clsx(styles.dot, running && styles.on)} aria-hidden />
+            )}
+            <span className={styles.name}>{name}</span>
+            <span className={styles.port}>{running ? `:${port}` : t('dừng')}</span>
+          </button>
+          <IconButton
+            label={running ? t('Dừng {name}', { name }) : t('Chạy {name}', { name })}
+            icon={running ? Square : Play}
+            size="sm"
+            onClick={() => void (running ? stopMock(id) : startMock(id))}
+          />
+        </>
+      )}
+    </li>
+  );
+}

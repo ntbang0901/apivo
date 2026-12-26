@@ -1,0 +1,10 @@
+.group {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.title {
+  font-size: var(--text-md);
+  font-weight: 600;
+}

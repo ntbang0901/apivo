@@ -1,6 +1,7 @@
-import type { ReactNode } from 'react';
+import { OptionGroup as Group } from '@/features/parts/OptionGroup';
 import { TagsField } from '@/features/parts/TagsField';
 import { t } from '@/i18n';
+import { contributions } from '@/shell/registry';
 import { nameOf, nodeOf, useTree } from '@/state/tree';
 import { useActiveEnvironment } from '@/state/variables';
 import { Select } from '@/ui/Select';
@@ -16,7 +17,7 @@ const FOLLOW = 'follow';
 
 /** Chạy thế nào. Mọi ô đều có sẵn giá trị dùng được. */
 export function Options({ id: tab }: { id: string }) {
-  const { config } = useRunTab(tab);
+  const { config, targets } = useRunTab(tab);
   const change = (some: Parameters<typeof changeConfig>[1]) => changeConfig(tab, some);
   const seconds = (ms: number) => (ms ? ms / 1000 : null);
   return (
@@ -151,16 +152,10 @@ export function Options({ id: tab }: { id: string }) {
           onChange={(bodies) => change({ bodies })}
         />
       </Group>
+      {contributions('runOptions').map(({ id, component: Part }) => (
+        <Part key={id} targets={targets} config={config} onChange={change} />
+      ))}
     </>
-  );
-}
-
-function Group({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className={styles.group}>
-      <h3 className={styles.title}>{title}</h3>
-      {children}
-    </section>
   );
 }
 

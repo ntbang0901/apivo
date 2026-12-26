@@ -1,0 +1,130 @@
+import { FilePlus, Send, X } from 'lucide-react';
+import type { Candidate, Message } from '@/engine/api';
+import { call } from '@/engine/client';
+import { attempt } from '@/features/parts/items';
+import { useLoaded } from '@/features/parts/useLoaded';
+import { t } from '@/i18n';
+import { Safe } from '@/shell/Safe';
+import { openExample, openNewRequest } from '@/state/tabs';
+import { reloadTree } from '@/state/tree';
+import { Button, IconButton } from '@/ui/Button';
+import { StatusBadge } from '@/ui/Labels';
+import { Banner } from '@/ui/Notice';
+import styles from './CallDetail.module.css';
+
+interface Props {
+  run: number;
+  seq: number;
+  onClose: () => void;
+}
+
+/** Lời gọi đã nhận gì, trả gì, và vì sao trả như vậy. */
+export function CallDetail({ run, seq, onClose }: Props) {
+  const { value, problem } = useLoaded(`${run} ${seq}`, () => call('mock.call', { run, seq }));
+  const save = async () => {
+    const made = await attempt(t('Chưa lưu được thành ví dụ'), () =>
+      call('mock.exampleFrom', { run, seq }),
+    );
+    if (!made) return;
+    await reloadTree();
+    openExample(made.example);
+  };
+  const record = value?.call;
+  const detail = record?.detail;
+  return (
+    <section className={styles.detail} aria-label={t('Chi tiết lời gọi')}>
+      <header className={styles.head}>
+        <code className={styles.line} title={record?.path}>
+          {record && `${record.method} ${record.path}`}
+        </code>
+        {record && record.status > 0 && <StatusBadge status={record.status} />}
+        <IconButton label={t('Đóng')} icon={X} size="sm" onClick={onClose} />
+      </header>
+      {problem && <Banner kind="error">{problem}</Banner>}
+      {value && record && (
+        <Safe place="mock:call">
+          <div className={styles.actions}>
+            <Button size="sm" icon={FilePlus} onClick={() => void save()}>
+              {t('Lưu thành ví dụ')}
+            </Button>
+            <Button size="sm" icon={Send} onClick={() => openNewRequest(value.request)}>
+              {t('Mở thành request')}
+            </Button>
+          </div>
+          {record.note && <p className={styles.note}>{record.note}</p>}
+          {!detail && (
+            <p className={styles.note}>
+              {t('Lúc đó lời gọi tới quá dồn dập nên phần chi tiết không được giữ.')}
+            </p>
+          )}
+          {detail && (
+            <>
+              <Part title={t('Request nhận được')} message={detail.request} />
+              <Part title={t('Response đã trả')} message={detail.response} />
+              {detail.candidates.length > 0 && <Why candidates={detail.candidates} />}
+              {detail.notes.map((note) => (
+                <p key={note} className={styles.note}>
+                  {note}
+                </p>
+              ))}
+            </>
+          )}
+        </Safe>
+      )}
+    </section>
+  );
+}
+
+function Part({ title, message }: { title: string; message: Message }) {
+  return (
+    <>
+      <h4 className={styles.title}>{title}</h4>
+      <dl className={`${styles.headers} selectable mono`}>
+        {message.headers.map(([name, value], at) => (
+          <div key={at}>
+            <dt>{name}</dt>
+            <dd>{value}</dd>
+          </div>
+        ))}
+      </dl>
+      {message.body ? (
+        <pre className={`${styles.body} selectable mono`}>{message.body}</pre>
+      ) : (
+        <p className={styles.note}>{t('Không có body')}</p>
+      )}
+      {message.base64 && (
+        <p className={styles.note}>{t('Body không phải chữ, hiện dạng base64.')}</p>
+      )}
+      {message.cut && <p className={styles.note}>{t('Body dài, chỉ giữ phần đầu.')}</p>}
+    </>
+  );
+}
+
+function Why({ candidates }: { candidates: Candidate[] }) {
+  return (
+    <>
+      <h4 className={styles.title}>{t('Vì sao chọn ví dụ này')}</h4>
+      <table className={styles.why}>
+        <thead>
+          <tr>
+            <th>{t('Ví dụ')}</th>
+            <th>{t('Điểm')}</th>
+            <th>{t('Khác lời gọi ở đâu')}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {candidates.map((one) => (
+            <tr key={`${one.request} ${one.example}`}>
+              <td>
+                {one.name}
+                <div className="mono">{one.path}</div>
+              </td>
+              <td>{one.score ?? t('Loại')}</td>
+              <td>{one.why.join(', ')}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </>
+  );
+}

@@ -35,6 +35,8 @@ export function HistoryPage() {
     changeSettings({ history: { ...useSettings.getState().history, ...some } });
   const keep = useTypedNumber(history.keep, (keep) => change({ keep }));
   const keepRuns = useTypedNumber(runs.keep, (keep) => changeSettings({ runs: { keep } }));
+  const mocks = useSettings((settings) => settings.mocks);
+  const keepMocks = useTypedNumber(mocks.keep, (keep) => changeSettings({ mocks: { keep } }));
   return (
     <>
       <Group>
@@ -84,6 +86,17 @@ export function HistoryPage() {
             min={1}
             placeholder={String(runs.keep)}
             {...keepRuns}
+          />
+        </Line>
+      </Group>
+      <Group title="Mock">
+        <Line of="mocks.keep" hint={t('Tính riêng cho từng mock. Cũ hơn thì xóa cùng log của nó.')}>
+          <NumberField
+            label={titleOf('mocks.keep')}
+            showLabel={false}
+            min={1}
+            placeholder={String(mocks.keep)}
+            {...keepMocks}
           />
         </Line>
       </Group>

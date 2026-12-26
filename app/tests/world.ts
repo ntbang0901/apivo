@@ -139,5 +139,6 @@ function nodeFor({ id, doc, parent }: Item): TreeNode {
       baseline,
     })),
     problem: null,
+    ...(doc.kind === 'mock' ? { mock: { collection: doc.collection, port: doc.port } } : {}),
   };
 }

@@ -1,0 +1,47 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  container-type: inline-size;
+}
+
+.address {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+}
+
+.url {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--text-lg);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.live,
+.off {
+  flex: none;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-size: var(--text-sm);
+}
+
+.live {
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+
+.off {
+  background: var(--surface-3);
+  color: var(--text-2);
+}
+
+.body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}

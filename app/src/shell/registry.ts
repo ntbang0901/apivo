@@ -283,6 +283,18 @@ export interface Extra {
   component: ComponentType<{ id: string }>;
 }
 
+/** Phần thêm vào cuối cấu hình của một lần chạy nhiều request. */
+export interface RunOption {
+  id: string;
+  order: number;
+  component: ComponentType<{
+    /** ID của những thứ được chạy. */
+    targets: string[];
+    config: RunConfig;
+    onChange: (change: Partial<RunConfig>) => void;
+  }>;
+}
+
 /** Một cách chạy nhiều request. Có từ hai cách trở lên thì người dùng chọn ở đầu phần cấu hình. */
 export interface RunWay {
   id: string;
@@ -325,6 +337,7 @@ export interface Feature {
   /** Nút nằm cạnh các mục của khung sửa collection và folder. */
   groupTools?: Extra[];
   runWays?: RunWay[];
+  runOptions?: RunOption[];
   /** Dải báo nằm trên nội dung response, hiện cả khi chưa có response nào. */
   responseNotices?: ResponsePart[];
   /** Việc làm được khi khung response còn trống. */

@@ -1,0 +1,107 @@
+.log {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px;
+}
+
+.about {
+  flex: 1;
+  color: var(--text-3);
+  font-size: var(--text-sm);
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px;
+  padding: 0 12px 8px;
+}
+
+.waiting {
+  align-self: center;
+}
+
+.panes {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  min-height: 0;
+  border-top: 1px solid var(--border);
+}
+
+.open {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.scroller {
+  overflow: auto;
+}
+
+.none {
+  padding: 16px;
+  color: var(--text-3);
+  text-align: center;
+}
+
+.row {
+  position: absolute;
+  inset: 0 0 auto;
+  display: grid;
+  grid-template-columns: 76px 56px minmax(0, 2fr) auto minmax(0, 1fr) 56px;
+  gap: 8px;
+  align-items: center;
+  height: 28px;
+  padding: 0 12px;
+  white-space: nowrap;
+}
+
+.row:hover {
+  background: var(--hover);
+}
+
+.row[aria-selected='true'] {
+  background: var(--selected);
+}
+
+.system {
+  color: var(--text-3);
+}
+
+.path,
+.used {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.used,
+.time {
+  color: var(--text-3);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+@container (max-width: 720px) {
+  .open {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) minmax(0, 1.4fr);
+  }
+
+  .row {
+    grid-template-columns: 56px minmax(0, 1fr) auto;
+  }
+
+  .row .time,
+  .used {
+    display: none;
+  }
+}

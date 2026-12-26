@@ -1,0 +1,96 @@
+import { Play, Server, Square } from 'lucide-react';
+import { t } from '@/i18n';
+import { showArea } from '@/shell/areas';
+import type { Feature } from '@/shell/registry';
+import { activeItem } from '@/state/tabs';
+import { useTree } from '@/state/tree';
+import { MockEditor } from './editor/MockEditor';
+import { english } from './english';
+import { MocksView } from './MocksView';
+import { makeMock } from './make';
+import { collectionEntries } from './menu';
+import { newMock } from './NewMock';
+import { MockResponse, useFromMock } from './ResponsePart';
+import { RunMocks } from './RunOptions';
+import { MockStatus } from './Status';
+import { stopMock, toggleMock, useMocks } from './state';
+
+/** Mock của tab đang mở. */
+function openedMock(): string | null {
+  const id = activeItem();
+  return id && useTree.getState().mocks.includes(id) ? id : null;
+}
+
+export const mocks: Feature = {
+  id: 'mocks',
+  english,
+  sidebar: [{ id: 'mocks', title: () => 'Mock', icon: Server, order: 25, component: MocksView }],
+  editors: { mock: MockEditor },
+  responseSections: [
+    {
+      id: 'mock',
+      title: () => 'Mock',
+      order: 45,
+      component: MockResponse,
+      useShown: useFromMock,
+    },
+  ],
+  runOptions: [{ id: 'mocks', order: 10, component: RunMocks }],
+  status: [{ id: 'mocks', title: () => 'Mock', side: 'left', order: 20, component: MockStatus }],
+  creators: [
+    {
+      id: 'mock',
+      title: () => 'Mock',
+      icon: Server,
+      order: 35,
+      command: 'mock.new',
+      run: () => void newMock(),
+    },
+  ],
+  itemMenus: [{ id: 'mock', order: 50, entries: collectionEntries }],
+  sendMenus: [
+    {
+      id: 'mock',
+      order: 20,
+      entries: (sends) =>
+        sends.length
+          ? [
+              {
+                label: t('Dựng mock từ những lần gửi này'),
+                icon: Server,
+                onSelect: () => void makeMock({ type: 'sends', ids: sends.map(({ id }) => id) }),
+              },
+            ]
+          : [],
+    },
+  ],
+  commands: [
+    {
+      id: 'mock.new',
+      title: () => t('Mock mới'),
+      icon: Server,
+      menu: ['file', 115],
+      run: () => void newMock(),
+    },
+    {
+      id: 'mock.toggle',
+      title: () => t('Chạy hoặc dừng mock'),
+      shortcut: 'Mod+Shift+M',
+      icon: Play,
+      menu: ['request', 500],
+      // Không đứng ở trang mock nào thì mở danh sách để chọn.
+      run: () => {
+        const id = openedMock();
+        if (id) void toggleMock(id);
+        else showArea('sidebar', 'mocks');
+      },
+    },
+    {
+      id: 'mock.stopAll',
+      title: () => t('Dừng mọi mock'),
+      icon: Square,
+      enabled: () => useMocks.getState().running.length > 0,
+      run: () => Promise.all(useMocks.getState().running.map(({ mock }) => stopMock(mock))),
+    },
+  ],
+};
