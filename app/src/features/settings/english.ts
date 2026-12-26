@@ -61,11 +61,11 @@ export const english: Dictionary = {
   'Chỉ nằm trên máy này. Biến bí mật và mật khẩu trong request được che trước khi ghi.':
     'Stays on this machine. Secret variables and passwords in the request are masked before they are written.',
   'Giữ cả body của response': 'Keep response bodies too',
-  'Body được ghi nguyên văn. Nếu server trả về token hay dữ liệu riêng thì chúng cũng nằm trong lịch sử. Tắt đi thì chỉ giữ mã trạng thái và header.':
-    'Bodies are stored as they are. If the server returns tokens or private data, those are in the history too. Turn this off to keep only the status and headers.',
+  'Body được ghi nguyên văn. Nếu server trả về token hay dữ liệu riêng thì chúng cũng nằm trong lịch sử. Tắt đi thì chỉ giữ mã trạng thái, header và kết quả kiểm tra.':
+    'Bodies are stored as they are. If the server returns tokens or private data, those are in the history too. Turn this off to keep only the status, headers and test results.',
   'Body lớn nhất được giữ': 'Largest body to keep',
-  'Lớn hơn thì chỉ giữ mã trạng thái và header. Để 0 là không giới hạn.':
-    'For anything larger, only the status and headers are kept. 0 means no limit.',
+  'Lớn hơn thì không giữ body. Để 0 là không giới hạn.':
+    'Anything larger is kept without its body. 0 means no limit.',
   'Số lần gửi được giữ': 'Number of sends to keep',
   'Cũ hơn thì tự xóa, trừ những lần đã ghim.': 'Older ones are deleted, except the pinned ones.',
   'Đang giữ': 'Stored now',
