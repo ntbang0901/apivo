@@ -157,7 +157,7 @@ fn oauth2(value: &Value) -> AuthDoc {
             ("password", get("password")),
             ("redirect_uri", get("redirectUrl")),
             ("state", get("state")),
-            ("code_challenge_method", get("pkceMethod")),
+            ("challengeAlgorithm", get("pkceMethod")),
             ("client_authentication", client.to_owned()),
             ("headerPrefix", get("tokenPrefix")),
             ("accessToken", get("accessToken")),

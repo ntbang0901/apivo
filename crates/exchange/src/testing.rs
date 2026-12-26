@@ -44,6 +44,17 @@ pub(crate) fn request<'a>(bundle: &'a Bundle, name: &str) -> &'a RequestDoc {
     found.unwrap_or_else(|| panic!("không có request {name}: {:?}", places(bundle)))
 }
 
+pub(crate) fn request_auth(bundle: &Bundle, name: &str) -> Map<String, Value> {
+    let auth = request(bundle, name).auth.as_ref();
+    let params = &auth
+        .unwrap_or_else(|| panic!("{name} không có xác thực"))
+        .params;
+    params
+        .iter()
+        .map(|(key, value)| (key.clone(), value.clone()))
+        .collect()
+}
+
 /// Biến của collection đầu tiên, dạng `tên=giá trị`, biến bí mật có thêm `*`.
 pub(crate) fn variables(variables: &[VariableDoc]) -> Vec<String> {
     let row = |one: &VariableDoc| {

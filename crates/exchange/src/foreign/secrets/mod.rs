@@ -286,6 +286,11 @@ fn auth(auth: Option<&mut AuthDoc>, vault: &mut Vault) {
     let Some(auth) = auth else { return };
     let is_api_key = auth.kind == "apikey";
     for (name, value) in &mut auth.params {
+        // Tham số thêm cho lời xin token, mỗi dòng một cặp `key`, `value`.
+        if let Value::Array(rows) = value {
+            extras(rows, vault);
+            continue;
+        }
         let Value::String(value) = value else {
             continue;
         };
@@ -297,6 +302,17 @@ fn auth(auth: Option<&mut AuthDoc>, vault: &mut Vault) {
                 name => name,
             };
             vault.replace(value, wanted);
+        }
+    }
+}
+
+fn extras(rows: &mut [Value], vault: &mut Vault) {
+    for row in rows {
+        let key = row["key"].as_str().unwrap_or_default().to_owned();
+        if let Some(Value::String(value)) = row.get_mut("value")
+            && looks_secret(&key, value)
+        {
+            vault.replace(value, &variable_name(&key));
         }
     }
 }

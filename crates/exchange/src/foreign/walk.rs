@@ -82,9 +82,16 @@ fn fields(fields: &mut [Field], change: &mut dyn FnMut(&mut String)) {
 
 fn auth(auth: Option<&mut AuthDoc>, change: &mut dyn FnMut(&mut String)) {
     for value in auth.into_iter().flat_map(|auth| auth.params.values_mut()) {
-        if let Value::String(text) = value {
-            change(text);
-        }
+        strings(value, change);
+    }
+}
+
+fn strings(value: &mut Value, change: &mut dyn FnMut(&mut String)) {
+    match value {
+        Value::String(text) => change(text),
+        Value::Array(list) => list.iter_mut().for_each(|one| strings(one, change)),
+        Value::Object(map) => map.values_mut().for_each(|one| strings(one, change)),
+        _ => {}
     }
 }
 

@@ -255,23 +255,64 @@ fn oauth2(value: &Value, place: &str) -> AuthDoc {
         "IN_BODY" => "body",
         _ => "header",
     };
-    foreign::auth(
+    // Hai cách không cần người đăng nhập gửi thẳng tới `authEndpoint` để lấy token.
+    let direct = matches!(grant, "client_credentials" | "password_credentials");
+    let (login, token) = match direct {
+        true => (String::new(), first(["tokenEndpoint", "authEndpoint"])),
+        false => (
+            first(["authEndpoint", "authURL"]),
+            first(["tokenEndpoint", "accessTokenURL"]),
+        ),
+    };
+    let mut auth = foreign::auth(
         "oauth2",
         [
             ("grant_type", grant.to_owned()),
-            ("authUrl", first(["authEndpoint", "authURL"])),
-            ("accessTokenUrl", first(["tokenEndpoint", "accessTokenURL"])),
+            ("authUrl", login),
+            ("accessTokenUrl", token),
             ("clientId", get("clientID")),
             ("clientSecret", get("clientSecret")),
             ("scope", first(["scopes", "scope"])),
             ("username", get("username")),
             ("password", get("password")),
-            ("code_challenge_method", get("codeVerifierMethod")),
+            ("challengeAlgorithm", get("codeVerifierMethod")),
             ("accessToken", get("token")),
             ("client_authentication", client.to_owned()),
             ("addTokenTo", place.to_owned()),
         ],
-    )
+    );
+    for name in [
+        "authRequestParams",
+        "tokenRequestParams",
+        "refreshRequestParams",
+    ] {
+        let rows: Vec<Value> = list_of(info, name).iter().filter_map(extra).collect();
+        if !rows.is_empty() {
+            auth.params.insert(name.to_owned(), Value::Array(rows));
+        }
+    }
+    auth
+}
+
+/// Một tham số thêm vào lời xin token.
+fn extra(row: &Value) -> Option<Value> {
+    let key = field_of(row, "key");
+    if key.is_empty() {
+        return None;
+    }
+    let mut extra = serde_json::json!({
+        "key": key,
+        "value": field_of(row, "value"),
+        "enabled": row["active"] != Value::Bool(false),
+    });
+    let place = match field_of(row, "sendIn").as_str() {
+        "headers" => "request_header",
+        "url" => "request_url",
+        "body" => "request_body",
+        _ => return Some(extra),
+    };
+    extra["send_as"] = place.into();
+    Some(extra)
 }
 
 fn body(value: &Value, at: &str, bundle: &mut Bundle) -> BodyDoc {

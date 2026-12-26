@@ -203,3 +203,74 @@ async fn requests_written_by_the_first_releases_are_still_read() {
         "Bearer khoa-hopp-doi-dau-1"
     );
 }
+
+/// Tham số thêm cho lời xin token nằm trong một danh sách, mà khóa viết ở đó cũng là khóa thật.
+#[test]
+fn a_secret_in_an_extra_token_parameter_is_not_written() {
+    let file = json!([{"v": 8, "name": "OAuth", "folders": [], "requests": [{
+        "v": "11", "name": "Máy", "method": "GET", "endpoint": "https://api.test",
+        "auth": {"authType": "oauth-2", "authActive": true, "grantTypeInfo": {
+            "grantType": "CLIENT_CREDENTIALS",
+            "authEndpoint": "https://a.test/token",
+            "tokenRequestParams": [
+                {"key": "client_secret", "value": "khoa-them-vao-5512", "active": true},
+            ],
+        }},
+    }]}]);
+    let bundle = read("o.json", file.to_string().as_bytes()).unwrap();
+    let written = written(&bundle);
+    assert!(!written.contains("khoa-them-vao-5512"), "{written}");
+    assert_eq!(
+        request_auth(&bundle, "Máy")["tokenRequestParams"][0]["value"],
+        "{{client_secret}}"
+    );
+}
+
+/// Tên ô phải đúng như chỗ lấy token đọc, không thì bấm "Lấy token" báo thiếu địa chỉ.
+#[test]
+fn oauth_fields_land_where_the_token_request_reads_them() {
+    let request = |name: &str, info: serde_json::Value| {
+        json!({
+            "v": "11", "name": name, "method": "GET", "endpoint": "https://api.test",
+            "auth": {"authType": "oauth-2", "authActive": true, "addTo": "HEADERS", "grantTypeInfo": info},
+        })
+    };
+    let file = json!([{"v": 8, "name": "OAuth", "folders": [], "requests": [
+        request("Máy", json!({
+            "grantType": "CLIENT_CREDENTIALS",
+            "authEndpoint": "https://a.test/token",
+            "clientAuthentication": "IN_BODY",
+            "tokenRequestParams": [
+                {"key": "audience", "value": "kho", "active": true, "sendIn": "body"},
+                {"key": "x-vung", "value": "vn", "active": false, "sendIn": "headers"},
+            ],
+        })),
+        request("Mật khẩu", json!({"grantType": "PASSWORD", "authEndpoint": "https://a.test/pw"})),
+        request("Mã", json!({
+            "grantType": "AUTHORIZATION_CODE",
+            "authEndpoint": "https://a.test/login",
+            "tokenEndpoint": "https://a.test/code",
+            "isPKCE": true,
+            "codeVerifierMethod": "plain",
+            "authRequestParams": [{"key": "prompt", "value": "consent", "active": true}],
+        })),
+    ]}]);
+    let bundle = read("o.json", file.to_string().as_bytes()).unwrap();
+    let params = |name: &str| request_auth(&bundle, name);
+    let machine = params("Máy");
+    assert_eq!(machine["accessTokenUrl"], "https://a.test/token");
+    assert_eq!(machine.get("authUrl"), None);
+    assert_eq!(
+        machine["tokenRequestParams"],
+        json!([
+            {"key": "audience", "value": "kho", "enabled": true, "send_as": "request_body"},
+            {"key": "x-vung", "value": "vn", "enabled": false, "send_as": "request_header"},
+        ])
+    );
+    assert_eq!(params("Mật khẩu")["accessTokenUrl"], "https://a.test/pw");
+    let code = params("Mã");
+    assert_eq!(code["authUrl"], "https://a.test/login");
+    assert_eq!(code["accessTokenUrl"], "https://a.test/code");
+    assert_eq!(code["challengeAlgorithm"], "plain");
+    assert_eq!(code["authRequestParams"][0]["key"], "prompt");
+}

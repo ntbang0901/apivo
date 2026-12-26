@@ -127,7 +127,7 @@ fn oauth2(value: &Value) -> AuthDoc {
             ("password", field_of(owner, "password")),
             ("scope", get("scope")),
             ("state", get("state")),
-            ("code_challenge_method", field_of(pkce, "method")),
+            ("challengeAlgorithm", field_of(pkce, "method")),
             ("headerPrefix", field_of(placement, "header")),
             ("addTokenTo", target.to_owned()),
         ],
