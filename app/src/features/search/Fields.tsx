@@ -135,7 +135,8 @@ function Option(props: { label: string; on: boolean; onClick: () => void; childr
   );
 }
 
-const without = <T,>(list: T[], one: T): T[] =>
+/** Thêm vào danh sách nếu chưa có, bỏ ra nếu đã có. */
+const flip = <T,>(list: T[], one: T): T[] =>
   list.includes(one) ? list.filter((other) => other !== one) : [...list, one];
 
 function Filters() {
@@ -157,7 +158,7 @@ function Filters() {
       label: one,
       checked: chosen.includes(one),
       stay: true,
-      onSelect: () => change(without(chosen, one)),
+      onSelect: () => change(flip(chosen, one)),
     }));
   const any = places.length + methods.length + tags.length > 0 || within !== null;
   return (
@@ -169,7 +170,7 @@ function Filters() {
           label: title(),
           checked: places.includes(id),
           stay: true,
-          onSelect: () => want({ places: without(places, id) }),
+          onSelect: () => want({ places: flip(places, id) }),
         }))}
       />
       <Filter
