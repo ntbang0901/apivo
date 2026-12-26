@@ -84,16 +84,21 @@ function put(target, key, descriptor) {
 // Postman đặt lại các biến toàn cục có sẵn ở đầu mỗi script; chỉ biến do script tự tạo mới sống sang script sau.
 function keepGlobals(except) {
   const originals = [];
-  for (const key of ownKeys(globalThis)) {
+  const known = ownKeys(globalThis);
+  for (const key of known) {
     const descriptor = getOwnPropertyDescriptor(globalThis, key);
     if (descriptor.configurable && !except.includes(key)) originals.push({ key, descriptor });
   }
-  return function restore() {
-    for (let at = 0; at < originals.length; at += 1) {
-      const { key, descriptor } = originals[at];
-      const now = getOwnPropertyDescriptor(globalThis, key);
-      if (now?.value !== descriptor.value || now.get !== descriptor.get) put(globalThis, key, descriptor);
-    }
+  return {
+    restore() {
+      for (let at = 0; at < originals.length; at += 1) {
+        const { key, descriptor } = originals[at];
+        const now = getOwnPropertyDescriptor(globalThis, key);
+        if (now?.value !== descriptor.value || now.get !== descriptor.get) put(globalThis, key, descriptor);
+      }
+    },
+    // Tên các biến do script tạo ra.
+    added: () => ownKeys(globalThis).filter((key) => typeof key === 'string' && !known.includes(key)),
   };
 }
 

@@ -56,6 +56,10 @@ pub(crate) struct Budget {
 #[derive(Clone, Copy, Default)]
 pub(crate) struct State {
     is_exhausted: bool,
+    /// Có một vùng lớn bị từ chối.
+    is_refused: bool,
+    /// Phần đã dùng lúc script bắt đầu.
+    before: usize,
     must_stop: bool,
     is_finishing: bool,
 }
@@ -73,7 +77,10 @@ impl Budget {
 
     /// Bắt đầu một script. Trả về trạng thái của script nằm dưới để đưa lại cho [`Self::leave`].
     pub(crate) fn enter(&self) -> State {
-        self.state.take()
+        self.state.replace(State {
+            before: self.used.get(),
+            ..State::default()
+        })
     }
 
     pub(crate) fn leave(&self, below: State) {
@@ -107,8 +114,28 @@ impl Budget {
         self.limit.set(self.limit.get().max(limit));
     }
 
-    pub(crate) fn limit_in_mb(&self) -> usize {
-        self.limit.get() / (1024 * 1024)
+    /// Câu lỗi khi hết bộ nhớ.
+    pub(crate) fn problem(&self) -> String {
+        let limit = self.limit.get();
+        let is_shared = self.state.get().before > limit / 4;
+        let whose = if is_shared {
+            ", tính cả biến toàn cục các script trước để lại"
+        } else {
+            ""
+        };
+        format!(
+            "script dùng quá giới hạn bộ nhớ ({} MB){whose}",
+            limit / (1024 * 1024)
+        )
+    }
+
+    pub(crate) fn is_refused(&self) -> bool {
+        self.state.get().is_refused
+    }
+
+    /// Phần còn trống ít tới mức script sau dễ hỏng dù nó không dùng gì đáng kể.
+    pub(crate) fn is_crowded(&self) -> bool {
+        self.used.get() > self.limit.get() / 2
     }
 
     /// Phần lớn bộ nhớ đang dùng có thể là rác của các script đã xong.
@@ -131,6 +158,10 @@ impl Budget {
             return true;
         }
         if more > SMALL {
+            self.state.set(State {
+                is_refused: true,
+                ..state
+            });
             return false;
         }
         self.state.set(State {

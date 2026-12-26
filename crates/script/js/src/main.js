@@ -32,7 +32,7 @@ module.exports = function open(native, registryName) {
   for (const [name, run] of Object.entries(timers)) define(name, run);
 
   let pristine;
-  let restoreGlobals;
+  let globals;
   return {
     onRejection(promise, reason, isHandled) {
       current()?.onRejection(promise, reason, isHandled);
@@ -40,10 +40,10 @@ module.exports = function open(native, registryName) {
     // Gọi khi các crate khác đã cài xong phần của họ.
     ready() {
       pristine = require('#pristine');
-      restoreGlobals = pristine.keepGlobals(['require']);
+      globals = pristine.keepGlobals(['require']);
     },
     start(own, inputJson) {
-      restoreGlobals();
+      globals.restore();
       return pristine.withOriginals(() => {
         const script = createScript({ native: own, input: JSON.parse(inputJson), modules, current, isMemoryFull: native.isMemoryFull });
         running.push(script);
@@ -51,6 +51,7 @@ module.exports = function open(native, registryName) {
         return {
           ...script.hooks,
           finish: (stopped, skipped, stack) => pristine.withOriginals(() => finish(stopped, skipped, stack)),
+          addedGlobals: () => pristine.withOriginals(globals.added),
           leave() {
             running.length -= 1;
           },

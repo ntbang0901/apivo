@@ -42,7 +42,7 @@ pub(crate) fn shared<'js>(
     let own = Rc::clone(shared);
     set(&native, "isMemoryFull", move || own.memory.is_exhausted())?;
     let own = Rc::clone(shared);
-    set(&native, "memoryLimit", move || own.memory.limit_in_mb())?;
+    set(&native, "memoryProblem", move || own.memory.problem())?;
     Ok(native)
 }
 

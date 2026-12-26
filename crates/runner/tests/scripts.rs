@@ -181,6 +181,27 @@ async fn work_started_before_skipping_is_finished_and_counted() {
     assert_eq!((report.script_requests, report.send_failures.len()), (2, 1));
 }
 
+/// Script sau báo biến chưa khai báo thì người dùng phải biết biến mất từ đâu.
+#[tokio::test]
+async fn globals_lost_with_a_stopped_script_are_named() {
+    let server = Server::start();
+    let mut options = support::options(&server);
+    options.limits.script = Some(std::time::Duration::from_millis(300));
+    let items = [
+        scripted("A", "/a", &[before("utils = {}; count = 1;")]),
+        scripted("B", "/b", &[after("for (;;);")]),
+        scripted("C", "/c", &[after("console.log(typeof utils); for (;;);")]),
+    ];
+    let ran = support::run_with(support::config(), collection(&items), options).await;
+    assert_eq!(ran.console(), ["undefined"]);
+    assert_eq!(
+        ran.warnings(),
+        [
+            "môi trường chạy script phải dựng lại sau B/test, nên các script sau không còn biến toàn cục: utils, count"
+        ]
+    );
+}
+
 #[tokio::test]
 async fn a_broken_script_stops_nothing_else() {
     let server = Server::start();

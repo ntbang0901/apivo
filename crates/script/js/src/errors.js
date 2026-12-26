@@ -7,7 +7,7 @@ const sources = new Map();
 // Collection vài nghìn request thì không giữ hết được; quá mức này thì bỏ script cũ nhất.
 const MAX_SOURCES = 500;
 let isMemoryFull = () => false;
-let memoryLimit = () => 0;
+let memoryProblem = () => '';
 
 // Dựng sẵn, vì lúc hết bộ nhớ thì cả những hàm có sẵn mà `describe` dùng cũng có thể hỏng.
 const OUT_OF_MEMORY = { name: 'InternalError', message: 'script dùng quá giới hạn bộ nhớ', stack: 'InternalError: script dùng quá giới hạn bộ nhớ' };
@@ -17,7 +17,7 @@ const { get: rawStack, set: keepStack } = Object.getOwnPropertyDescriptor(Error.
 // Cho `error.stack` và `JSON.stringify(error)` giống Postman. QuickJS chỉ ghi các khung vào `stack`, còn script hay
 // in nó ra để xem lỗi gì.
 function install(native) {
-  ({ isMemoryFull, memoryLimit } = native);
+  ({ isMemoryFull, memoryProblem } = native);
   Object.defineProperty(Error.prototype, 'stack', {
     configurable: true,
     get() {
@@ -172,7 +172,7 @@ const rules = {
     [/^'(.*)' is read-only$/, () => 'Assignment to constant variable.'],
   ],
   ReferenceError: [[/^(.*) is not initialized$/, (_, name) => `Cannot access '${name.replace(/'/g, '')}' before initialization`]],
-  InternalError: [[/^out of memory$/, () => `${OUT_OF_MEMORY.message} (${memoryLimit()} MB)`]],
+  InternalError: [[/^out of memory$/, () => memoryProblem()]],
 };
 
 function rewrite(name, message, frame) {

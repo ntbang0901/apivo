@@ -79,8 +79,32 @@ async fn stopped_scripts_leave_a_clean_environment() {
             Some(&json!(1)),
             "{source}"
         );
+        assert_eq!(outcome.lost_globals, ["shared"], "{source}");
         assert_eq!(runs.read("typeof shared").await, "undefined", "{source}");
     }
+}
+
+/// Biến toàn cục giữ gần hết bộ nhớ thì script sau, dù chỉ dùng rất ít, cũng hỏng theo.
+#[tokio::test]
+async fn an_environment_filled_by_globals_is_replaced() {
+    let runs = Runs::new(&small_engine());
+    let fill = "kept = typeof kept === 'undefined' ? [] : kept; kept.push(String(Math.random()).padEnd(6e6, 'ab'));";
+    let mut outcome = runs.run(script(fill)).await;
+    for _ in 0..8 {
+        if outcome.error.is_some() {
+            break;
+        }
+        assert!(outcome.lost_globals.is_empty());
+        outcome = runs.run(script(fill)).await;
+    }
+    assert_eq!(
+        error_of(&outcome),
+        "InternalError: script dùng quá giới hạn bộ nhớ (32 MB), tính cả biến toàn cục các script trước để lại"
+    );
+    assert_eq!(outcome.lost_globals, ["kept"]);
+    let small = "const rows = []; for (let i = 0; i < 20000; i += 1) rows.push({ i });";
+    assert_eq!(error_of(&runs.run(script(small)).await), "");
+    assert_eq!(runs.read("typeof kept").await, "undefined");
 }
 
 /// Một vùng quá lớn bị từ chối thì chỉ script đó hỏng, môi trường còn nguyên.
@@ -92,6 +116,7 @@ async fn a_refused_large_block_does_not_cost_the_environment() {
         error_of(&outcome),
         "InternalError: script dùng quá giới hạn bộ nhớ (32 MB)"
     );
+    assert!(outcome.lost_globals.is_empty());
     assert_eq!(runs.read("typeof shared").await, "number");
 }
 

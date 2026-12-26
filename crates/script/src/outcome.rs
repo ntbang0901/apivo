@@ -18,6 +18,8 @@ pub struct Outcome {
     pub skip_request: bool,
     pub visualizer: Option<Visualizer>,
     pub error: Option<ScriptError>,
+    /// Tên các biến toàn cục mất theo khi script này làm môi trường phải dựng lại.
+    pub lost_globals: Vec<String>,
     pub elapsed: Duration,
 }
 
