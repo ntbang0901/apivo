@@ -73,7 +73,7 @@ impl H2 {
         let (sender, connection) = builder
             .handshake::<_, Bytes>(io)
             .await
-            .map_err(|error| failure(error, host, false).error)?;
+            .map_err(|error| alert::explain(&alert, failure(error, host, false).error, host))?;
         // Một tác vụ riêng giữ nhịp cho mọi stream. Lỗi của kết nối tới tay từng stream rồi
         // nên ở đây không cần báo lại.
         let driver = tokio::spawn(async move {

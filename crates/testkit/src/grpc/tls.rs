@@ -13,6 +13,7 @@ use openssl::{
         extension::{BasicConstraints, SubjectAlternativeName},
     },
 };
+use tokio::io::AsyncReadExt;
 use tokio_openssl::SslStream;
 
 use super::Tcp;
@@ -72,7 +73,13 @@ impl GrpcCertificates {
 pub(super) async fn accept(acceptor: &SslAcceptor, stream: Tcp) -> Option<SslStream<Tcp>> {
     let ssl = Ssl::new(acceptor.context()).ok()?;
     let mut stream = SslStream::new(ssl, stream).ok()?;
-    std::pin::Pin::new(&mut stream).accept().await.ok()?;
+    if std::pin::Pin::new(&mut stream).accept().await.is_err() {
+        // Đóng ngay khi còn byte chưa đọc thì TCP gửi RST, có thể làm client mất cảnh báo TLS vừa gửi.
+        let mut left = [0; 1024];
+        let drain = async { while matches!(stream.get_mut().read(&mut left).await, Ok(1..)) {} };
+        let _ = tokio::time::timeout(std::time::Duration::from_secs(1), drain).await;
+        return None;
+    }
     Some(stream)
 }
 

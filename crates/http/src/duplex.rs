@@ -120,7 +120,10 @@ impl Client {
                     self.inner.pool.forget(&route.key, &h2);
                     fresh = true;
                 }
-                Err(error) => return Err(wire::failure(error, &host, false).error),
+                Err(error) => {
+                    let failed = wire::failure(error, &host, false).error;
+                    return Err(h2.explain(failed, &host));
+                }
             }
         }
     }
