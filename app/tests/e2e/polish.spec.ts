@@ -126,3 +126,30 @@ test('request và folder tên rỗng thấy được và mở được ở cây,
   const { doc } = await workspace.call('item.read', { id: folder });
   expect(doc.name).toBe('');
 });
+
+test('sửa một request chưa lưu rồi nhân bản: bản sao gửi đúng chữ vừa sửa', async ({
+  openApp,
+  workspace,
+  server,
+}) => {
+  const collection = await workspace.add({ kind: 'collection', ...blankCollection('Kho') });
+  await workspace.add(
+    { kind: 'request', ...blankRequest({ name: 'Xem', url: `${server.url}/books` }) },
+    { parent: collection },
+  );
+  const page = await openApp();
+  await page.getByRole('treeitem', { name: /Kho/ }).click();
+  const original = page.getByRole('treeitem', { name: /Xem/ });
+  await original.dblclick();
+  const address = page.getByRole('combobox', { name: 'Địa chỉ' }).filter({ visible: true });
+  await address.press('Meta+ArrowRight');
+  await page.keyboard.type('?vua=sua');
+  await original.click({ button: 'right' });
+  await page.getByRole('menuitem', { name: /^Nhân bản/ }).click();
+  await page.getByRole('treeitem', { name: /Xem \(bản sao\)/ }).dblclick();
+  await expect(address).toHaveText(/books\?vua=sua$/);
+  await page.keyboard.press('Meta+Enter');
+  await expect(page.getByText('200 OK', { exact: true }).filter({ visible: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Lịch sử', exact: true }).click();
+  await expect(page.getByRole('option', { name: /books\?vua=sua/ })).toBeVisible();
+});

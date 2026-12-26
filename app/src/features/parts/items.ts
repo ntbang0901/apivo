@@ -2,7 +2,7 @@ import type { Doc, Kind, LeftVariables, Spot } from '@/engine/api';
 import { call } from '@/engine/client';
 import { t } from '@/i18n';
 import { platform } from '@/platform';
-import { renameItem } from '@/state/docs';
+import { editedDocs, renameItem } from '@/state/docs';
 import { nodeOf, outermost } from '@/state/tree';
 import { toastError } from '@/ui/toast';
 import { variableNames } from './leftBehind';
@@ -34,7 +34,7 @@ export async function duplicateItems(ids: string[]): Promise<string[]> {
   const secrets: LeftVariables[] = [];
   await attempt(t('Chưa nhân bản được'), async () => {
     for (const id of outermost(ids)) {
-      const copy = await call('item.duplicate', { id });
+      const copy = await call('item.duplicate', { id, drafts: editedDocs() });
       copies.push(copy.id);
       secrets.push(...copy.secrets);
     }

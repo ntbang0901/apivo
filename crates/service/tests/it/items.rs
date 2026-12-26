@@ -153,6 +153,40 @@ async fn a_copy_gets_a_name_that_is_still_free() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn a_copy_takes_what_is_typed_but_not_yet_saved() {
+    let bench = Bench::new().await;
+    let shop = shop(&bench).await;
+    let folder = bench
+        .add(Some(&shop), json!({ "kind": "folder", "name": "Đơn" }))
+        .await;
+    let inner = bench
+        .add(Some(&folder), request("Xem", "http://a.test/cũ"))
+        .await;
+    let mut typed = request("Xem đơn", "http://a.test/mới");
+    let drafts = json!([{ "id": inner, "doc": typed }]);
+
+    let params = json!({ "id": inner, "drafts": drafts });
+    let copy = bench.call("item.duplicate", params).await;
+    let copy = copy["id"].as_str().unwrap();
+    let doc = bench.call("item.read", json!({ "id": copy })).await["doc"].clone();
+    assert_eq!(doc["name"], "Xem đơn (bản sao)");
+    assert_eq!(doc["url"], "http://a.test/mới");
+
+    // Nằm trong folder được nhân bản cũng vậy, và tên đã đổi mà chưa lưu vẫn là tên của nó.
+    typed["name"] = json!("Xem lại");
+    let drafts = json!([{ "id": inner, "doc": typed }]);
+    let params = json!({ "id": folder, "drafts": drafts });
+    let copy = bench.call("item.duplicate", params).await;
+    let node = bench.node(copy["id"].as_str().unwrap()).await;
+    let child = node["children"][0].as_str().unwrap();
+    let doc = bench.call("item.read", json!({ "id": child })).await["doc"].clone();
+    assert_eq!((&doc["name"], &doc["url"]), (&typed["name"], &typed["url"]));
+
+    let original = bench.call("item.read", json!({ "id": inner })).await;
+    assert_eq!(original["doc"]["url"], "http://a.test/cũ");
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn a_whole_folder_can_be_copied_and_pasted() {
     let bench = Bench::new().await;
     let shop = shop(&bench).await;

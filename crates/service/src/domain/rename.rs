@@ -31,8 +31,8 @@ pub(crate) fn routes() -> Vec<Route> {
 #[derive(Clone, Deserialize, TS)]
 #[ts(optional_fields)]
 pub(super) struct EditedDoc {
-    id: String,
-    doc: Doc,
+    pub(super) id: String,
+    pub(super) doc: Doc,
     /// Chỗ sẽ lưu, khi phần tử chưa có file.
     parent: Option<String>,
 }

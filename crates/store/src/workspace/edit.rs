@@ -2,7 +2,7 @@
 //! trong bộ nhớ không lệch với file.
 
 use std::{
-    collections::HashSet,
+    collections::{BTreeMap, HashSet},
     path::{Path, PathBuf},
     slice,
     sync::Arc,
@@ -308,6 +308,16 @@ impl Workspace {
 
     /// Bản sao đứng ngay sau bản gốc.
     pub fn duplicate(&mut self, id: &str, name: &str) -> Result<String, StoreError> {
+        self.duplicate_edited(id, name, &BTreeMap::new())
+    }
+
+    /// Như `duplicate`, nhưng phần tử nào có trong `edited` thì chép bản đó thay cho bản trong file.
+    pub fn duplicate_edited(
+        &mut self,
+        id: &str,
+        name: &str,
+        edited: &BTreeMap<String, Doc>,
+    ) -> Result<String, StoreError> {
         let entry = self.get(id)?;
         let siblings = self.siblings(entry.parent.as_deref(), entry.kind);
         let place = Place {
@@ -317,7 +327,9 @@ impl Workspace {
                 .position(|sibling| sibling == id)
                 .map(|at| at + 1),
         };
-        let mut copies = Tree::with_new_ids(&[self.tree(id)?]);
+        let mut tree = self.tree(id)?;
+        tree.overlay(edited);
+        let mut copies = Tree::with_new_ids(&[tree]);
         for copy in &mut copies {
             Arc::make_mut(&mut copy.doc).set_name(name);
         }

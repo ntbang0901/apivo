@@ -255,7 +255,7 @@ impl<'d, 'a> Writer<'d, 'a> {
         if let Some(old) = old
             && self.desk.files.get(old)?.doc.name() == name
         {
-            *name = copy_name(self.desk.files, old)?;
+            *name = copy_name(self.desk.files, old, None)?;
         }
         Ok(())
     }

@@ -630,7 +630,11 @@ name: string, into?: string, variables: Array<EnvValue>, watch: boolean, };
 
 export type DraftId = { id: string, };
 
-export type DuplicateItem = { id: string, name?: string, };
+export type DuplicateItem = { id: string, name?: string, 
+/**
+ * Những bản đang sửa: bản sao lấy đúng chữ người dùng đang thấy thay cho chữ trong file.
+ */
+drafts?: Array<EditedDoc>, };
 
 export type Duplicated = { id: string, 
 /**

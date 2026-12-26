@@ -3,6 +3,8 @@
 mod survey;
 mod transfer;
 
+use std::collections::BTreeMap;
+
 use s1post_store::{
     AuthDoc, Doc, Entry, Field, Kind, Place, Placed, Scripts, SendSettings, StoreError, Tree,
     Workspace,
@@ -13,7 +15,7 @@ use ts_rs::TS;
 use crate::{
     ApiError,
     ctx::Ctx,
-    domain::{trash, vault},
+    domain::{rename::EditedDoc, trash, vault},
     route::Route,
 };
 use transfer::{LeftVariables, carry_values};
@@ -283,6 +285,8 @@ async fn relink(ctx: Ctx, params: Relink) -> Result<(), ApiError> {
 struct DuplicateItem {
     id: String,
     name: Option<String>,
+    /// Những bản đang sửa: bản sao lấy đúng chữ người dùng đang thấy thay cho chữ trong file.
+    drafts: Option<Vec<EditedDoc>>,
 }
 
 #[derive(Serialize, TS)]
@@ -296,11 +300,13 @@ async fn duplicate(ctx: Ctx, params: DuplicateItem) -> Result<Duplicated, ApiErr
     let old = params.id.clone();
     let id = ctx
         .files(move |files| {
+            let drafts = params.drafts.into_iter().flatten();
+            let edited: BTreeMap<_, _> = drafts.map(|draft| (draft.id, draft.doc)).collect();
             let name = match params.name {
                 Some(name) => name,
-                None => copy_name(files, &params.id)?,
+                None => copy_name(files, &params.id, edited.get(&params.id).map(Doc::name))?,
             };
-            files.duplicate(&params.id, &name)
+            files.duplicate_edited(&params.id, &name, &edited)
         })
         .await?;
     let secrets = carry_values(&ctx, &ctx, &[(old, id.clone())]).await?;
@@ -308,9 +314,13 @@ async fn duplicate(ctx: Ctx, params: DuplicateItem) -> Result<Duplicated, ApiErr
 }
 
 /// "Tạo đơn (bản sao)", rồi "Tạo đơn (bản sao 2)".
-pub(crate) fn copy_name(files: &Workspace, id: &str) -> Result<String, StoreError> {
+pub(crate) fn copy_name(
+    files: &Workspace,
+    id: &str,
+    typed: Option<&str>,
+) -> Result<String, StoreError> {
     let entry = files.get(id)?;
-    let name = entry.doc.name();
+    let name = typed.unwrap_or_else(|| entry.doc.name());
     let siblings = match &entry.parent {
         Some(parent) => files.get(parent)?.children.as_slice(),
         None if entry.kind == Kind::Environment => files.environments(),
