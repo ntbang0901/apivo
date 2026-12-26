@@ -439,6 +439,12 @@ pub fn dataset_file(path: &Path) -> Result<DatasetDoc, StoreError> {
     Ok(doc)
 }
 
+/// Ghi một file dataset đứng riêng. Tên file giữ nguyên, kể cả khi tên dataset đổi.
+pub fn write_dataset_file(path: &Path, id: &str, doc: &DatasetDoc) -> Result<(), StoreError> {
+    let doc = Doc::Dataset(Box::new(doc.clone()));
+    disk::write(path, &disk::encode(id, 0, &doc)?)
+}
+
 /// ID của những ví dụ mà chính file này giữ.
 fn example_ids(doc: &Doc) -> impl Iterator<Item = &str> {
     let own = match doc {

@@ -1,8 +1,8 @@
 //! Xem trước file, chép vào workspace, và tình trạng từng nguồn của một dataset.
 
 use std::{
-    fs::{self, File},
-    io::{self, Read, Seek, SeekFrom, Write},
+    fs,
+    io::{self, Seek, SeekFrom, Write},
     path::{Path, PathBuf},
     sync::atomic::AtomicBool,
     time::{Duration, Instant, UNIX_EPOCH},
@@ -10,7 +10,8 @@ use std::{
 
 use base64::Engine;
 use s1post_dataset::{
-    Cache, Column, Files, Loaded, Look, SAMPLE_CSV, SAMPLE_FILE, TroubleKind, resolve,
+    Cache, Column, Files, Loaded, Look, SAMPLE_CSV, SAMPLE_FILE, TroubleKind, keep, keep_copy,
+    resolve, safe_name,
 };
 use s1post_local::Db;
 use s1post_store::{DatasetDoc, Doc, Place, ReadOptions, SourceDoc, ViewDoc, new_id};
@@ -23,8 +24,6 @@ use crate::{
     route::{Nothing, Route},
 };
 
-/// Thư mục trong workspace giữ file dữ liệu được chép vào.
-const KEPT: &str = "datasets/files";
 /// Nguồn chưa nạp mà nhỏ hơn thế thì nạp luôn lúc hỏi tình trạng.
 const SMALL: u64 = 2 * 1024 * 1024;
 const TRUSTED: &str = "datasets.trusted";
@@ -118,62 +117,12 @@ async fn take(ctx: Ctx, params: TakeDataFile) -> Result<DatasetTaken, ApiError> 
                 .map(|name| name.to_string_lossy().into_owned())
                 .unwrap_or_default(),
         };
-        let path = keep(&root, &name, |target| {
-            if target.exists() {
-                return same(&from, target);
-            }
-            fs::copy(&from, target).map(|_| true)
-        })
-        .map_err(|error| {
+        let path = keep_copy(&root, &from, &name).map_err(|error| {
             ApiError::refused(format!("không chép được {}: {error}", from.display()))
         })?;
         Ok(DatasetTaken { path })
     })
     .await?
-}
-
-/// Đặt file vào `datasets/files`. `place` trả về `false` khi tên đó đã thuộc về nội dung khác.
-pub(super) fn keep(
-    root: &Path,
-    name: &str,
-    place: impl Fn(&Path) -> io::Result<bool>,
-) -> io::Result<String> {
-    let name = safe_name(name);
-    let (stem, end) = match name.rsplit_once('.') {
-        Some((stem, end)) => (stem, format!(".{end}")),
-        None => (name.as_str(), String::new()),
-    };
-    fs::create_dir_all(root.join(KEPT))?;
-    let mut number = 1;
-    loop {
-        let name = match number {
-            1 => format!("{stem}{end}"),
-            _ => format!("{stem}-{number}{end}"),
-        };
-        let path = format!("{KEPT}/{name}");
-        if place(&root.join(&path))? {
-            return Ok(path);
-        }
-        number += 1;
-    }
-}
-
-fn same(a: &Path, b: &Path) -> io::Result<bool> {
-    if fs::metadata(a)?.len() != fs::metadata(b)?.len() {
-        return Ok(false);
-    }
-    let (mut a, mut b) = (File::open(a)?, File::open(b)?);
-    let (mut left, mut right) = (vec![0; 1 << 16], vec![0; 1 << 16]);
-    loop {
-        let count = a.read(&mut left)?;
-        if count == 0 {
-            return Ok(true);
-        }
-        b.read_exact(&mut right[..count])?;
-        if left[..count] != right[..count] {
-            return Ok(false);
-        }
-    }
 }
 
 #[derive(Deserialize, TS)]
@@ -212,14 +161,6 @@ async fn upload(ctx: Ctx, params: UploadDataFile) -> Result<DatasetTaken, ApiErr
         })
     })
     .await?
-}
-
-/// Một tên file trơn, không dẫn được ra khỏi thư mục chứa nó.
-fn safe_name(name: &str) -> String {
-    let name = name.replace(['/', '\\'], "-");
-    let name = name.trim_start_matches('.');
-    let name = if name.is_empty() { "du-lieu.csv" } else { name };
-    name.to_owned()
 }
 
 #[derive(Deserialize, TS)]

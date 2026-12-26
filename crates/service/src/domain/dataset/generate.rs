@@ -2,12 +2,12 @@
 
 use std::sync::atomic::AtomicBool;
 
-use s1post_dataset::{Cell, Column, Format, Generated, Sink, Trouble, generate};
+use s1post_dataset::{Cell, Column, Format, Generated, Sink, Trouble, generate, keep};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ts_rs::TS;
 
-use super::{look::keep, results::write_table};
+use super::results::write_table;
 use crate::{ApiError, ctx::Ctx, route::Route};
 
 const PREVIEW: u64 = 10;

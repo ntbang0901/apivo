@@ -79,18 +79,7 @@ struct RenameDatasetSource {
 async fn rename_source(_: Ctx, params: RenameDatasetSource) -> Result<DatasetDoc, ApiError> {
     let mut doc = params.doc;
     let name = params.name.trim().to_owned();
-    let source = doc
-        .sources
-        .iter_mut()
-        .find(|source| source.id == params.source)
-        .ok_or_else(|| ApiError::not_found("dataset không còn nguồn này"))?;
-    let old = std::mem::replace(&mut source.name, name.clone());
-    if let Some(problem) = doc.name_clash() {
-        return Err(ApiError::invalid(problem));
-    }
-    for view in &mut doc.views {
-        view.query = sql::rename(&view.query, &old, &name);
-    }
+    s1post_dataset::rename_source(&mut doc, &params.source, &name).map_err(ApiError::invalid)?;
     Ok(doc)
 }
 

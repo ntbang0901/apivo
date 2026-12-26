@@ -1,7 +1,10 @@
 //! Dataset từ dòng lệnh: tìm file dataset, chỗ đệm, dữ liệu cho các vòng và `pm.datasets`.
 
+mod command;
 mod rows;
 mod scripts;
+mod source;
+mod view;
 
 use std::{
     env,
@@ -10,11 +13,12 @@ use std::{
 };
 
 use anyhow::{Context, Result, bail};
-use s1post_dataset::{Cache, ResultStore, chosen, private_dir};
-use s1post_store::{DatasetDoc, Doc, Entry, Workspace, dataset_file, new_id};
+use s1post_dataset::{Cache, ResultStore, Trouble, chosen, private_dir};
+use s1post_store::{DatasetDoc, Doc, Entry, Workspace, dataset_file, new_id, write_dataset_file};
 
 use crate::vault;
 
+pub use command::command;
 pub use rows::{RowsAsked, run_rows};
 pub use scripts::{ForScripts, for_scripts};
 
@@ -26,6 +30,10 @@ pub struct Found {
     pub doc: DatasetDoc,
     /// Đường dẫn file của các nguồn tính từ đây.
     pub root: PathBuf,
+    /// File của chính dataset.
+    pub path: PathBuf,
+    /// Nằm trong `datasets/` của workspace `root`, nên được ghi qua workspace.
+    listed: bool,
     /// Vì sao file đang hỏng. `doc` khi đó chỉ còn tên.
     pub problem: Option<String>,
 }
@@ -39,7 +47,7 @@ pub fn find(wanted: &str, near: Option<&Path>) -> Result<Found> {
     {
         let place = path
             .canonicalize()
-            .with_context(|| format!("không thấy file {wanted}"))?;
+            .map_err(|_| Trouble::missing(format!("không thấy file {wanted}")))?;
         return read(&place);
     }
     in_workspace(wanted, near)
@@ -55,7 +63,9 @@ fn in_workspace(wanted: &str, near: Option<&Path>) -> Result<Found> {
     let entries = space.datasets().iter().filter_map(|id| space.get(id).ok());
     match chosen(entries, wanted, |entry| (&entry.id, entry.doc.name())) {
         Ok(entry) => of(entry, &root).and_then(working),
-        Err(same) if same.is_empty() => bail!("không có dataset nào tên {wanted}"),
+        Err(same) if same.is_empty() => {
+            Err(Trouble::missing(format!("không có dataset nào tên {wanted}")).into())
+        }
         Err(same) => {
             let files: Vec<_> = same
                 .iter()
@@ -119,6 +129,8 @@ fn read(place: &Path) -> Result<Found> {
     Ok(Found {
         id: id.unwrap_or_default().to_owned(),
         root: place.parent().unwrap_or(Path::new(".")).to_owned(),
+        path: place.to_owned(),
+        listed: false,
         problem: None,
         doc,
     })
@@ -132,11 +144,24 @@ fn of(entry: &Entry, root: &Path) -> Result<Found> {
         id: entry.id.clone(),
         doc: (**doc).clone(),
         root: root.to_owned(),
+        path: entry.path.clone(),
+        listed: true,
         problem: entry
             .problem
             .as_ref()
             .map(|problem| problem.message.clone()),
     })
+}
+
+/// Ghi lại dataset vừa sửa vào đúng file của nó.
+fn save(found: &Found) -> Result<()> {
+    if !found.listed {
+        return Ok(write_dataset_file(&found.path, &found.id, &found.doc)?);
+    }
+    let mut space = Workspace::open(&found.root)?;
+    let doc = Doc::Dataset(Box::new(found.doc.clone()));
+    space.save(&found.id, doc, None)?;
+    Ok(())
 }
 
 /// Chỗ đệm và chỗ giữ kết quả của một lệnh. Chưa dùng tới dataset thì không tạo gì trên đĩa.

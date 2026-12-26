@@ -96,6 +96,7 @@ fn execute(cli: Cli, offset: UtcOffset) -> Result<u8> {
             Command::Run(args) => run::run(*args, offset).await,
             Command::Send(args) => send::send(*args).await,
             Command::Open(args) => open::open(&args.targets),
+            Command::Dataset { command, json } => Ok(dataset::command(command, json).await),
             Command::Secret { command } => secret::run(command).await,
         }
     });

@@ -25,7 +25,7 @@ use crate::{Doc, Kind, Tree, tree::new_id};
 pub use batch::Save;
 pub use disk::as_yaml;
 pub use edit::{Placed, Removed};
-pub use load::dataset_file;
+pub use load::{dataset_file, write_dataset_file};
 
 pub(crate) const MANIFEST: &str = "s1post.yaml";
 pub(crate) const COLLECTIONS: &str = "collections";

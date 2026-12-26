@@ -1,3 +1,4 @@
+mod dataset;
 mod values;
 
 use std::{
@@ -8,6 +9,7 @@ use std::{
 
 use clap::{ArgAction, Args, Parser, Subcommand, ValueEnum};
 
+pub use dataset::*;
 use values::{at_least_one, count, duration, memory, pair, report_target, size};
 
 const HELP: &str = "\
@@ -78,6 +80,15 @@ pub enum Command {
     /// Mở app, kèm thư mục của workspace hoặc link s1post:// nếu có
     #[command(help_template = HELP, override_usage = "s1post open [THƯ MỤC|LINK]...", after_help = OPEN_EXIT_CODES)]
     Open(OpenArgs),
+    /// Tạo và hỏi dataset: file CSV, JSON, bảng tính thành bảng SQL
+    #[command(help_template = HELP, override_usage = "s1post dataset <LỆNH>", subcommand_help_heading = "Lệnh", arg_required_else_help = true)]
+    Dataset {
+        #[command(subcommand)]
+        command: DatasetCommand,
+        /// In ra JSON, cả khi hỏng
+        #[arg(long, global = true, help_heading = "In kết quả")]
+        json: bool,
+    },
     /// Xem và thêm mục trong két bí mật của máy, dùng chung với app
     #[command(help_template = HELP, override_usage = "s1post secret <LỆNH>", after_help = VAULT_NOTES, subcommand_help_heading = "Lệnh", arg_required_else_help = true)]
     Secret {

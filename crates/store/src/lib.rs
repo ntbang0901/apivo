@@ -27,5 +27,5 @@ pub use pick::{Picked, picks};
 pub use tree::{Tree, id_from, new_id};
 pub use workspace::{
     Change, Entry, GLOBALS, Manifest, Place, Placed, Problem, Removed, Save, StoreError, Workspace,
-    as_yaml, dataset_file,
+    as_yaml, dataset_file, write_dataset_file,
 };
