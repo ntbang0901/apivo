@@ -107,6 +107,8 @@ pub struct RunOptions {
     pub vault: Option<Arc<dyn Vault>>,
     /// Nơi `pm.datasets` hỏi. `None` là không có dataset.
     pub datasets: Option<Arc<dyn Datasets>>,
+    /// Giá trị cho `{{tên}}` mà không biến nào có: tên dataset, nguồn, view ra ID của chúng.
+    pub names: Arc<HashMap<String, String>>,
 }
 
 /// Vài request của một vòng. Chúng vẫn nhận đúng dòng dữ liệu của vòng đó.

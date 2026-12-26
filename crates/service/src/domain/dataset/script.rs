@@ -2,11 +2,27 @@
 
 use std::{path::Path, sync::Arc};
 
-use s1post_dataset::{Given, ScriptData, Shown, chosen};
+use s1post_dataset::{Given, Named, ScriptData, Shown, chosen, names};
 use s1post_runner::Datasets;
 use s1post_store::{Doc, Entry};
 
 use crate::ctx::Ctx;
+
+/// Những tên `{{…}}` thay được trong workspace đang mở.
+pub(crate) fn dataset_names(ctx: &Ctx) -> Vec<Named> {
+    let Some(space) = &ctx.space else {
+        return vec![];
+    };
+    let read = space.edit(&ctx.app, |files| {
+        let entries = files.datasets().iter().filter_map(|id| files.get(id).ok());
+        let docs = entries.filter_map(|entry| match entry.doc.as_ref() {
+            Doc::Dataset(doc) if entry.problem.is_none() => Some((entry.id.as_str(), &**doc)),
+            _ => None,
+        });
+        Ok(names(docs))
+    });
+    read.unwrap_or_default()
+}
 
 /// Script hỏi tới đâu thì đọc tới đó, nên dataset vừa sửa cũng thấy ngay.
 pub(crate) fn script_datasets(ctx: &Ctx) -> Option<Arc<dyn Datasets>> {

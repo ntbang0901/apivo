@@ -56,6 +56,7 @@ pub fn questions(
             answers: &options.answers,
             responses: &HashMap::new(),
             vault: None,
+            names: &options.names,
             defaults: false,
             found: RefCell::default(),
             depth: Cell::default(),

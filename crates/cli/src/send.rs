@@ -70,9 +70,9 @@ pub async fn send(args: SendArgs) -> Result<u8> {
     if !args.json {
         listeners.push(attempts.clone());
     }
-    let datasets = dataset::for_scripts(dataset::ForScripts {
+    let scripted = dataset::for_scripts(dataset::ForScripts {
         files: &args.variables.dataset,
-        near: args.network.working_dir.clone(),
+        near: args.network.working_dir.as_deref(),
         allow_outside_files: args.network.allow_outside_files,
         named: setup.named,
         shelf: &setup.shelf,
@@ -86,7 +86,8 @@ pub async fn send(args: SendArgs) -> Result<u8> {
         retry: network::retry(&args.network, true),
         preview: args.network.dry_run,
         vault: Some(setup.vault),
-        datasets: Some(datasets),
+        datasets: Some(scripted.datasets),
+        names: scripted.names,
         ..RunOptions::default()
     };
     let started_at = SystemTime::now();

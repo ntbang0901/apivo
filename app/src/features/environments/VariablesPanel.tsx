@@ -83,35 +83,38 @@ export function VariablesPanel({ tab: { id } }: { tab: TabData }) {
         t('Request này dùng'),
         shown.filter((name) => !isLacking(name)),
       )}
-      {byScope(variables.filter(({ name }) => isShown(name))).map(([first, list]) => (
-        <Group
-          key={first.scope}
-          title={originOf(first)}
-          action={
-            first.scope !== TRIAL && (
-              <IconButton
-                label={t('Mở {name}', { name: originOf(first) })}
-                icon={Pencil}
-                size="sm"
-                onClick={() => {
-                  if (first.scope === VAULT) return openVault();
-                  if (first.origin === 'collection') showSection('group', first.scope, 'variables');
-                  openItem(first.scope);
-                }}
+      {byScope(variables.filter(({ name, origin }) => origin !== 'dataset' && isShown(name))).map(
+        ([first, list]) => (
+          <Group
+            key={first.scope}
+            title={originOf(first)}
+            action={
+              first.scope !== TRIAL && (
+                <IconButton
+                  label={t('Mở {name}', { name: originOf(first) })}
+                  icon={Pencil}
+                  size="sm"
+                  onClick={() => {
+                    if (first.scope === VAULT) return openVault();
+                    if (first.origin === 'collection')
+                      showSection('group', first.scope, 'variables');
+                    openItem(first.scope);
+                  }}
+                />
+              )
+            }
+          >
+            {list.map((variable) => (
+              <Row
+                key={variable.name}
+                name={variable.name}
+                variable={variable}
+                onEdit={edit(variable.name, [{ ...variable, shadowed: false }])}
               />
-            )
-          }
-        >
-          {list.map((variable) => (
-            <Row
-              key={variable.name}
-              name={variable.name}
-              variable={variable}
-              onEdit={edit(variable.name, [{ ...variable, shadowed: false }])}
-            />
-          ))}
-        </Group>
-      ))}
+            ))}
+          </Group>
+        ),
+      )}
       {editing && <VariableCard {...editing} editNow onClose={() => setEditing(null)} />}
     </>
   );

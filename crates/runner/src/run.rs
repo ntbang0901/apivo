@@ -141,6 +141,7 @@ impl Runner {
             preview: options.preview,
             vault: options.vault.clone(),
             datasets: options.datasets.clone(),
+            names: options.names.clone(),
             released: Arc::default(),
             listener,
             reminders: Arc::new(Reminders::default()),

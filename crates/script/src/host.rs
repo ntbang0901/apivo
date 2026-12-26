@@ -26,6 +26,11 @@ pub trait Host: Send + Sync {
     /// `console.clear()`. Bên gọi không xóa được thì bỏ qua.
     fn console_clear(&self) {}
 
+    /// Giá trị cho `{{tên}}` mà không biến nào có, cho `pm.variables.replaceIn`.
+    fn named(&self, _name: &str) -> Option<String> {
+        None
+    }
+
     /// Gọi ngay khi script đặt một biến, trước mọi thứ script in ra sau đó.
     fn variable_set(&self, _variable: Variable) {}
 

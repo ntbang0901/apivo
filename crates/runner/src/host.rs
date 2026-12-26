@@ -140,6 +140,10 @@ impl Host for ScriptHost {
         });
     }
 
+    fn named(&self, name: &str) -> Option<String> {
+        self.session.names.get(name).cloned()
+    }
+
     fn variable_set(&self, variable: Variable) {
         self.session.listener.reveal(Reveal::Variable(&variable));
     }

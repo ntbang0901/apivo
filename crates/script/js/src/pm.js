@@ -114,6 +114,8 @@ function createScopes(input, native) {
       const scope = new PostmanVariableScope({ ...input.scopes[name], values: input.scopes[name].values.map(readVariable) }, layers);
       Object.defineProperty(scope, 'onSet', { value: (variable) => announce(native, variable) });
       Object.defineProperty(scope, 'valueInRequest', { value: (variable) => valueInRequest(native, name, scope, variable) });
+      // Tên dataset, nguồn hay view cũng thay được, sau mọi biến.
+      if (name === 'local') Object.defineProperty(scope, 'named', { value: (key) => native.named(key) });
       made.set(name, scope);
     }
     return made.get(name);

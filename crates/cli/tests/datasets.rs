@@ -277,3 +277,18 @@ pm.test('không thấy', async () => {
     let ran = place.s1post(&args).exits(0);
     assert!(ran.err.contains("không thấy"), "{ran:?}");
 }
+
+#[test]
+fn a_dataset_source_or_view_name_stands_for_its_id() {
+    let place = workspace();
+    let source = r#"const found = pm.variables.replaceIn('{{Khách hàng}} {{khach}} {{Khách hàng/Theo thành phố}} {{lạ}}');
+pm.test('ID', () => pm.expect(found).to.eql('d1 s1 v1 {{lạ}}'));"#;
+    let mut items = script(source);
+    items[0]["request"]["url"] =
+        json!("{{base}}/x?d={{Khách hàng}}&v={{Theo thành phố}}&b={{base}}");
+    place.collection(items);
+    let ran = place.s1post(&["run", "c.json"]).exits(0);
+    assert!(ran.out.contains("ID"), "{}", ran.out);
+    let sent = sent(&place);
+    assert!(sent[0].starts_with("/x?d=d1&v=v1&b=http"), "{sent:?}");
+}

@@ -201,6 +201,7 @@ impl Ready {
         everywhere.keeps_variables = config.keep_variables;
         let common = Common {
             datasets: dataset::script_datasets(ctx),
+            names: Arc::new(s1post_dataset::ids(dataset::dataset_names(ctx))),
             ctx,
             config: &config,
             rows,
@@ -280,6 +281,7 @@ struct Common<'a> {
     everywhere: Everywhere,
     replies: VaultReplies,
     datasets: Option<Arc<dyn Datasets>>,
+    names: Arc<HashMap<String, String>>,
 }
 
 impl Common<'_> {
@@ -324,6 +326,7 @@ impl Common<'_> {
                 saved_requests: Some(Arc::new(self.everywhere.clone())),
                 vault: Some(Arc::new(vault)),
                 datasets: self.datasets.clone(),
+                names: self.names.clone(),
                 ..RunOptions::default()
             },
             collection,

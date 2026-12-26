@@ -1472,7 +1472,7 @@ summary: RunSummary | null, };
  */
 export type OptionSpec = { id: string, } & ({ "type": "toggle", default: boolean, } | { "type": "number", default: number, max: number, } | { "type": "choice", default: string, values: Array<string>, } | { "type": "text", default: string, });
 
-export type Origin = "environment" | "collection" | "globals" | "vault";
+export type Origin = "environment" | "collection" | "globals" | "vault" | "dataset";
 
 export type OutlineNode = { name: string, 
 /**

@@ -9,7 +9,7 @@ use std::{
     sync::{Arc, OnceLock},
 };
 
-use anyhow::{Context, Result, anyhow, bail};
+use anyhow::{Context, Result, bail};
 use s1post_dataset::{Cache, ResultStore, chosen, private_dir};
 use s1post_store::{DatasetDoc, Doc, Entry, Workspace, dataset_file, new_id};
 
@@ -26,6 +26,8 @@ pub struct Found {
     pub doc: DatasetDoc,
     /// Đường dẫn file của các nguồn tính từ đây.
     pub root: PathBuf,
+    /// Vì sao file đang hỏng. `doc` khi đó chỉ còn tên.
+    pub problem: Option<String>,
 }
 
 /// `wanted` là đường dẫn file dataset, hoặc ID hay tên trong workspace.
@@ -46,22 +48,13 @@ pub fn find(wanted: &str, near: Option<&Path>) -> Result<Found> {
 /// Tìm trong workspace chứa thư mục hiện tại, rồi tới workspace chứa `near`. Không bao giờ coi
 /// `wanted` là đường dẫn, vì script cũng gọi vào đây.
 fn in_workspace(wanted: &str, near: Option<&Path>) -> Result<Found> {
-    let here = env::current_dir().context("không mở được thư mục hiện tại")?;
-    let root = [Some(here.as_path()), near]
-        .into_iter()
-        .flatten()
-        .find_map(|start| {
-            let start = start.canonicalize().ok()?;
-            let found = start.ancestors().find(|dir| Workspace::is_workspace(dir))?;
-            Some(found.to_owned())
-        })
-        .ok_or_else(|| {
-            anyhow!("không thấy workspace ở đây, hãy ghi đường dẫn file dataset thay cho {wanted}")
-        })?;
+    let Some(root) = workspace_near(near) else {
+        bail!("không thấy workspace ở đây, hãy ghi đường dẫn file dataset thay cho {wanted}");
+    };
     let space = Workspace::open(&root)?;
     let entries = space.datasets().iter().filter_map(|id| space.get(id).ok());
     match chosen(entries, wanted, |entry| (&entry.id, entry.doc.name())) {
-        Ok(entry) => of(entry, &root),
+        Ok(entry) => of(entry, &root).and_then(working),
         Err(same) if same.is_empty() => bail!("không có dataset nào tên {wanted}"),
         Err(same) => {
             let files: Vec<_> = same
@@ -77,6 +70,39 @@ fn in_workspace(wanted: &str, near: Option<&Path>) -> Result<Found> {
     }
 }
 
+/// Mọi dataset mà script được thấy: các file đưa bằng `--dataset`, không có thì của workspace.
+fn visible(files: &[PathBuf], near: Option<&Path>) -> Result<Vec<Found>> {
+    if !files.is_empty() {
+        let read = |file: &PathBuf| find(&file.to_string_lossy(), None);
+        return files.iter().map(read).collect();
+    }
+    let Some(root) = workspace_near(near) else {
+        return Ok(vec![]);
+    };
+    let space = Workspace::open(&root)?;
+    let entries = space.datasets().iter().filter_map(|id| space.get(id).ok());
+    entries.map(|entry| of(entry, &root)).collect()
+}
+
+fn workspace_near(near: Option<&Path>) -> Option<PathBuf> {
+    let here = env::current_dir().ok();
+    [here.as_deref(), near]
+        .into_iter()
+        .flatten()
+        .find_map(|start| {
+            let start = start.canonicalize().ok()?;
+            let found = start.ancestors().find(|dir| Workspace::is_workspace(dir))?;
+            Some(found.to_owned())
+        })
+}
+
+fn working(found: Found) -> Result<Found> {
+    match found.problem {
+        Some(problem) => bail!("file dataset {} đang hỏng: {problem}", found.doc.name),
+        None => Ok(found),
+    }
+}
+
 /// File trong `datasets/` của một workspace thì đường dẫn nguồn tính từ workspace, file khác thì tính
 /// từ thư mục của nó.
 fn read(place: &Path) -> Result<Found> {
@@ -85,7 +111,7 @@ fn read(place: &Path) -> Result<Found> {
         let space = Workspace::open(root)?;
         let mut entries = space.datasets().iter().filter_map(|id| space.get(id).ok());
         if let Some(entry) = entries.find(|entry| entry.path == place) {
-            return of(entry, root);
+            return of(entry, root).and_then(working);
         }
     }
     let doc = dataset_file(place).with_context(|| place.display().to_string())?;
@@ -93,14 +119,12 @@ fn read(place: &Path) -> Result<Found> {
     Ok(Found {
         id: id.unwrap_or_default().to_owned(),
         root: place.parent().unwrap_or(Path::new(".")).to_owned(),
+        problem: None,
         doc,
     })
 }
 
 fn of(entry: &Entry, root: &Path) -> Result<Found> {
-    if let Some(problem) = &entry.problem {
-        bail!("{}: {}", entry.path.display(), problem.message);
-    }
     let Doc::Dataset(doc) = entry.doc.as_ref() else {
         bail!("{} không phải dataset", entry.path.display());
     };
@@ -108,6 +132,10 @@ fn of(entry: &Entry, root: &Path) -> Result<Found> {
         id: entry.id.clone(),
         doc: (**doc).clone(),
         root: root.to_owned(),
+        problem: entry
+            .problem
+            .as_ref()
+            .map(|problem| problem.message.clone()),
     })
 }
 

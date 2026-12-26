@@ -44,7 +44,9 @@ export function QueryPane({ id, doc, part }: Props) {
       ? saved.views.find((one) => one.id === view.id)?.query
       : undefined;
   });
-  const variables = useVariables(id);
+  const visible = useVariables(id);
+  // SQL chỉ thay biến, không thay tên dataset.
+  const variables = useMemo(() => visible.filter(({ origin }) => origin !== 'dataset'), [visible]);
   const environment = useActiveEnvironment();
   const [params, setParams] = useState<string[]>(run?.params ?? []);
   const wanted = useMemo(() => countPlaceholders(sql), [sql]);

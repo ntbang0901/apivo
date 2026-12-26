@@ -97,9 +97,9 @@ pub async fn run(mut args: RunArgs, offset: UtcOffset) -> Result<u8> {
             None => Rows::default(),
         },
     };
-    let datasets = dataset::for_scripts(dataset::ForScripts {
+    let scripted = dataset::for_scripts(dataset::ForScripts {
         files: &args.variables.dataset,
-        near: args.network.working_dir.clone(),
+        near: args.network.working_dir.as_deref(),
         allow_outside_files: args.network.allow_outside_files,
         named: setup.named.clone(),
         shelf: &setup.shelf,
@@ -181,7 +181,8 @@ pub async fn run(mut args: RunArgs, offset: UtcOffset) -> Result<u8> {
             retry: network::retry(&args.network, args.retry_on_error_status),
             preview: args.network.dry_run,
             vault: Some(setup.vault.clone()),
-            datasets: Some(datasets.clone()),
+            datasets: Some(scripted.datasets.clone()),
+            names: scripted.names.clone(),
             parallel: Parallel {
                 threads: args.threads.unwrap_or(1),
                 together,
