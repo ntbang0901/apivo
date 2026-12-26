@@ -188,8 +188,13 @@ fn record(
             },
         )
         .optional()?;
+    let mut kind = version.action;
     if let Some((id, parent, action, started, known)) = last {
         let action = ChangeKind::read(&action);
+        // Phần tử đã xóa nay lại có: từ thùng rác, từ Git hay được đưa về.
+        if action == ChangeKind::Removed && kind == ChangeKind::Created {
+            kind = ChangeKind::Restored;
+        }
         let is_same = known == hash
             && parent == version.parent
             && (action == ChangeKind::Removed) == (version.action == ChangeKind::Removed);
@@ -216,7 +221,7 @@ fn record(
             version.kind,
             version.name,
             version.parent,
-            version.action.name(),
+            kind.name(),
             at,
             hash,
             pack(&version.text)

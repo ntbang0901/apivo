@@ -6,7 +6,7 @@ use std::{
     sync::Arc,
 };
 
-use s1post_local::{EnvFile, SecretInfo};
+use s1post_local::{ChangeKind, EnvFile, SecretInfo};
 use s1post_store::{Doc, Place, Removed, Tree, VariableDoc, Workspace};
 use serde_json::Value;
 
@@ -129,8 +129,10 @@ async fn at_desk<T: Send + 'static>(
 ) -> Result<(Result<T, ApiError>, Vec<Step>), ApiError> {
     let trash: PathBuf = trash::folder(ctx)?;
     let caller = ctx.clone();
+    // Hoàn tác một lần nhập thì không phải là nhập thêm.
+    let reason = steps.is_empty().then_some(ChangeKind::Imported);
     let (result, steps, touched) = ctx
-        .files(move |files| {
+        .files_as(reason, move |files| {
             let mut desk = Desk {
                 files,
                 ctx: &caller,

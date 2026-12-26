@@ -132,7 +132,7 @@ caFiles: Array<string>,
 /**
  * Ghi khóa phiên TLS ra file này để Wireshark giải mã được.
  */
-tlsKeyLog: string, history: HistorySettings, runs: RunSettings, vault: VaultSettings, 
+tlsKeyLog: string, history: HistorySettings, runs: RunSettings, changes: ChangeSettings, vault: VaultSettings, 
 /**
  * Số ngày giữ thứ đã xóa trong thùng rác, 0 là giữ mãi.
  */
@@ -293,6 +293,19 @@ problems: Array<CertificateProblem>, };
 
 export type ChangeAction = "added" | "changed" | "removed" | "moved" | "conflict";
 
+/**
+ * Lịch sử thay đổi mà app tự giữ trên máy.
+ */
+export type ChangeSettings = { 
+/**
+ * Số bản giữ cho mỗi phần tử, 0 là không giới hạn.
+ */
+keep: number, 
+/**
+ * Số ngày giữ, 0 là giữ mãi.
+ */
+days: number, };
+
 export type ChangeVaultItem = { id: string, name?: string, note?: string, domains?: Array<string>, enabled?: boolean, };
 
 /**
@@ -366,6 +379,12 @@ environments: Array<string>,
  * Các cách chạy đã đặt tên, để cả đội và dòng lệnh dùng lại.
  */
 runs: Array<RunConfig>, };
+
+export type CollectionPoint = { 
+/**
+ * Collection hoặc folder.
+ */
+id: string, reference: string, };
 
 export type CommandLineInfo = { state: CommandState, 
 /**
@@ -1018,6 +1037,8 @@ ignored: boolean,
  */
 secret: boolean, };
 
+export type HistoryAction = "baseline" | "created" | "edited" | "moved" | "removed" | "restored" | "imported";
+
 /**
  * Một lần gửi, đủ để hiện một dòng trong lịch sử.
  */
@@ -1169,6 +1190,8 @@ size: number,
  * Mili giây từ 1970. Ổ đĩa không ghi ngày tạo thì trống.
  */
 created: number | null, modified: number | null, git: GitFacts, };
+
+export type ItemHistory = { id: string, };
 
 export type ItemId = { id: string, };
 
@@ -1961,6 +1984,12 @@ export type RestoreParams = { items: Array<ReplaceUndo>,
  */
 skipChanged: boolean, };
 
+export type RestoreVersion = { item: string, reference: string, 
+/**
+ * Chỉ đưa về những phần này, ví dụ `body`. Bỏ trống là cả phần tử.
+ */
+parts?: Array<string>, };
+
 export type Restored = { id: string, 
 /**
  * ID của cấp trực tiếp chứa nó.
@@ -1974,6 +2003,8 @@ workspace: string,
  * Tên các biến bí mật có giá trị không đi theo sang workspace khác.
  */
 left: Array<string>, };
+
+export type RestoredCollection = { changed: number, };
 
 export type RetestParams = { 
 /**
@@ -2631,7 +2662,26 @@ export type ShowExample = { example: ExampleDoc, };
 
 export type ShowInConsole = { on: boolean, };
 
+export type ShowVersion = { item: string, reference: string, 
+/**
+ * Hiện cả giá trị bí mật gõ thẳng vào request.
+ */
+reveal: boolean, };
+
 export type ShownChange = { change: FileChange, old: string, new: string, yaml: boolean, hidden: boolean, };
+
+/**
+ * Một bản của phần tử, cạnh bản ngay trước nó và bản đang có.
+ */
+export type ShownVersion = { 
+/**
+ * Dạng YAML. `null` khi lúc đó chưa có, hoặc đã bị xóa.
+ */
+before: string | null, after: string | null, current: string | null, 
+/**
+ * Khác gì giữa bản này và bản đang có.
+ */
+since: Array<PartChange>, hidden: boolean, };
 
 export type SkippedItem = { id: string, 
 /**
@@ -3065,6 +3115,14 @@ extends?: string,
  */
 problem: FileProblem | null, };
 
+export type TreeStep = { item: string, name: string, kind: Kind, step: TreeStepKind, 
+/**
+ * Những phần sẽ đổi ở thứ được đưa về bản cũ.
+ */
+parts: Array<PartChange>, };
+
+export type TreeStepKind = "bringBack" | "revert" | "remove";
+
 export type TreeView = { 
 /**
  * ID theo thứ tự hiện trong sidebar.
@@ -3303,6 +3361,33 @@ label: string,
  */
 place: string, };
 
+export type VersionItem = { item: string, name: string, kind: Kind | null, action: HistoryAction, 
+/**
+ * Khác gì so với bản ngay trước.
+ */
+parts: Array<PartChange>, };
+
+/**
+ * Một lần lưu của app, hoặc một commit.
+ */
+export type VersionView = { 
+/**
+ * Để mở hay đưa về bản này: `local:<số>` hoặc `git:<mã commit>`.
+ */
+reference: string, 
+/**
+ * Mili giây từ 1970.
+ */
+at: number, 
+/**
+ * Người commit. `null` là thay đổi trên máy này.
+ */
+author: string | null, 
+/**
+ * Lời nhắn của commit.
+ */
+title: string | null, items: Array<VersionItem>, };
+
 export type ViewInfo = { kind: ContentKind, 
 /**
  * Loại app tự nhận, dù người dùng có chọn loại khác.
@@ -3449,6 +3534,12 @@ export type WriteTerminal = { id: string, data: string, };
 export interface Api {
   'app.info': { params: Nothing; result: AppInfo };
   'app.report': { params: Mishap; result: null };
+  'change.activity': { params: Nothing; result: Array<VersionView> };
+  'change.list': { params: ItemHistory; result: Array<VersionView> };
+  'change.preview': { params: CollectionPoint; result: Array<TreeStep> };
+  'change.restore': { params: RestoreVersion; result: null };
+  'change.restoreTree': { params: CollectionPoint; result: RestoredCollection };
+  'change.show': { params: ShowVersion; result: ShownVersion };
   'commandLine.info': { params: Nothing; result: CommandLineInfo | null };
   'commandLine.install': { params: Nothing; result: CommandLineInfo | null };
   'commandLine.remove': { params: Nothing; result: CommandLineInfo | null };

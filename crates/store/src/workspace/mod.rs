@@ -91,6 +91,13 @@ pub struct Entry {
     stamp: load::Stamp,
 }
 
+impl Entry {
+    /// Đúng những gì nằm trong file: bản liên kết chỉ có phần viết riêng.
+    pub fn written(&self) -> &Arc<Doc> {
+        &self.raw
+    }
+}
+
 /// Lý do một file không dùng được, kèm chỗ sai để người dùng tự sửa.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Problem {

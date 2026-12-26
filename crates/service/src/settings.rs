@@ -48,6 +48,7 @@ pub struct AppSettings {
     pub tls_key_log: String,
     pub history: HistorySettings,
     pub runs: RunSettings,
+    pub changes: ChangeSettings,
     pub vault: VaultSettings,
     /// Số ngày giữ thứ đã xóa trong thùng rác, 0 là giữ mãi.
     pub trash_days: u32,
@@ -83,6 +84,7 @@ impl Default for AppSettings {
             tls_key_log: String::new(),
             history: HistorySettings::default(),
             runs: RunSettings::default(),
+            changes: ChangeSettings::default(),
             vault: VaultSettings::default(),
             trash_days: 30,
             shortcuts: BTreeMap::new(),
@@ -282,6 +284,25 @@ pub struct RunSettings {
 impl Default for RunSettings {
     fn default() -> Self {
         Self { keep: 50 }
+    }
+}
+
+/// Lịch sử thay đổi mà app tự giữ trên máy.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase", default)]
+pub struct ChangeSettings {
+    /// Số bản giữ cho mỗi phần tử, 0 là không giới hạn.
+    pub keep: u32,
+    /// Số ngày giữ, 0 là giữ mãi.
+    pub days: u32,
+}
+
+impl Default for ChangeSettings {
+    fn default() -> Self {
+        Self {
+            keep: 100,
+            days: 90,
+        }
     }
 }
 

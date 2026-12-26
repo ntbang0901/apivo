@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use s1post_local::Db;
+use s1post_local::{ChangeKind, Db};
 use s1post_store::{StoreError, Workspace};
 
 use crate::{ApiError, App, AppEvent, ErrorCode, domain::workspace, space::Space};
@@ -30,9 +30,19 @@ impl Ctx {
         T: Send + 'static,
         F: FnOnce(&mut Workspace) -> Result<T, StoreError> + Send + 'static,
     {
+        self.files_as(None, work).await
+    }
+
+    /// Như [`Ctx::files`], và ghi vào lịch sử thay đổi lý do của những gì đổi.
+    pub async fn files_as<T, F>(&self, reason: Option<ChangeKind>, work: F) -> Result<T, ApiError>
+    where
+        T: Send + 'static,
+        F: FnOnce(&mut Workspace) -> Result<T, StoreError> + Send + 'static,
+    {
         let space = self.space()?.clone();
         let app = self.app.clone();
-        let done = tokio::task::spawn_blocking(move || space.edit(&app, work)).await?;
+        let edit = move || space.edit_as(&app, reason, work);
+        let done = tokio::task::spawn_blocking(edit).await?;
         Ok(done?)
     }
 
