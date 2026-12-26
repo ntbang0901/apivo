@@ -2,6 +2,9 @@
 
 /// Lồng sâu hơn mức này thì dữ liệu gần như chắc chắn là hỏng.
 const DEEPEST: usize = 500;
+/// Khóa là object thì thành một chuỗi JSON. Khóa nằm trong khóa làm dấu thoát tăng gấp đôi sau mỗi cấp,
+/// nên vài chục byte cũng đủ chiếm hết bộ nhớ.
+const DEEPEST_KEY: usize = 4;
 
 /// Các giá trị nối nhau, mỗi giá trị một dòng. Byte thô thành `{"$bytes": "hex"}`, kiểu riêng thành
 /// `{"$type": số, "$bytes": "hex"}`, vì JSON không có chỗ cho chúng.
@@ -9,6 +12,7 @@ pub fn to_json(bytes: &[u8]) -> Result<String, String> {
     let mut reader = Reader {
         bytes,
         at: 0,
+        keys: 0,
         out: String::with_capacity(bytes.len() * 2),
     };
     while reader.at < bytes.len() {
@@ -23,6 +27,8 @@ pub fn to_json(bytes: &[u8]) -> Result<String, String> {
 struct Reader<'a> {
     bytes: &'a [u8],
     at: usize,
+    /// Đang đọc bên trong bao nhiêu khóa.
+    keys: usize,
     out: String,
 }
 
@@ -168,7 +174,12 @@ impl<'a> Reader<'a> {
                 self.out.push(',');
             }
             let start = self.out.len();
+            if self.keys == DEEPEST_KEY {
+                return Err("MsgPack này có khóa lồng nhau quá sâu".into());
+            }
+            self.keys += 1;
             self.value(depth + 1)?;
+            self.keys -= 1;
             // Khóa của MsgPack có thể là số hay cả một object, còn khóa JSON phải là chuỗi.
             if self.out.as_bytes()[start] != b'"' {
                 let key = self.out.split_off(start);

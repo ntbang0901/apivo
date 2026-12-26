@@ -12,6 +12,10 @@ pub mod sse;
 pub mod table;
 pub mod xml;
 
+/// Từ độ sâu này trở đi thì thôi thụt thêm: vài trăm KB toàn dấu mở ngoặc hay thẻ mở sẽ phình thành hàng
+/// GB khoảng trắng.
+const DEEPEST_INDENT: usize = 100;
+
 /// Chỗ đầu tiên không đọc được.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Problem {
@@ -73,6 +77,10 @@ impl BadExpression {
             message: message.into(),
             at: None,
         }
+    }
+
+    fn too_deep() -> Self {
+        Self::new("nội dung này lồng nhau quá sâu nên không lọc được")
     }
 
     fn at(expression: &str, byte: usize, message: impl Into<String>) -> Self {

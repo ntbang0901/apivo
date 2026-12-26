@@ -3,7 +3,7 @@
 
 use quick_xml::{Reader, errors::Error, events::Event};
 
-use crate::Problem;
+use crate::{DEEPEST_INDENT, Problem};
 
 #[derive(Clone, Copy, PartialEq)]
 enum Kind {
@@ -51,7 +51,7 @@ pub fn pretty(text: &str, indent: &str) -> Result<String, Problem> {
         };
         if !out.is_empty() {
             out.push('\n');
-            for _ in 0..depth {
+            for _ in 0..depth.min(DEEPEST_INDENT) {
                 out.push_str(indent);
             }
         }

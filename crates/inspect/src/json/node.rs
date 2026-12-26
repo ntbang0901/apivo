@@ -25,7 +25,7 @@ pub enum Value<'a> {
 }
 
 /// Thứ không ai viết bằng tay, và làm tràn stack khi duyệt đệ quy.
-const DEEPEST: usize = 1000;
+pub(crate) const DEEPEST: usize = 1000;
 
 enum Open<'a> {
     List(Vec<Node<'a>>),

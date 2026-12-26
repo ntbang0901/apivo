@@ -60,6 +60,13 @@ fn problems_point_at_the_place() {
 }
 
 #[test]
+fn deep_nesting_does_not_fill_the_memory_with_spaces() {
+    let depth = 5000;
+    let text = "<a>".repeat(depth) + &"</a>".repeat(depth);
+    assert!(nice(&text).len() < 3_000_000);
+}
+
+#[test]
 fn deep_nesting_does_not_use_the_stack() {
     let depth = 50_000;
     let text = "<a>".repeat(depth) + &"</a>".repeat(depth);

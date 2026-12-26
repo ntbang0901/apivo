@@ -39,6 +39,15 @@ fn bytes_types_and_odd_keys_still_fit_in_json() {
 }
 
 #[test]
+fn objects_used_as_keys_cannot_blow_up_the_text() {
+    // Mỗi cấp là một object có khóa là cấp bên trong, nên dấu thoát tăng gấp đôi sau mỗi cấp.
+    let nested = |depth| [vec![0x81; depth], vec![0xa1, b'"'], vec![0xc0; depth]].concat();
+    assert_eq!(read(&nested(1)), r#"{"\"":null}"#);
+    assert_eq!(read(&nested(2)), r#"{"{\"\\\"\":null}":null}"#);
+    assert!(to_json(&nested(26)).is_err());
+}
+
+#[test]
 fn broken_data_is_refused() {
     for bytes in [
         &b"\xa5abc"[..],

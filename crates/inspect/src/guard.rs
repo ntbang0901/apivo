@@ -32,6 +32,7 @@ struct Limits {
 thread_local! {
     static LIMITS: Cell<Option<Limits>> = const { Cell::new(None) };
     static COUNT: Cell<u32> = const { Cell::new(0) };
+    static MADE: Cell<usize> = const { Cell::new(0) };
 }
 
 fn here() -> usize {
@@ -67,6 +68,16 @@ pub(crate) fn within<T: Send>(
 /// Bung khỏi việc đang chạy. Khác với `panic!` ở chỗ không in gì ra.
 pub(crate) fn stop(why: Stopped) -> ! {
     panic::resume_unwind(Box::new(why))
+}
+
+/// Vừa có thêm một giá trị mới. Một danh sách dài vô tận chiếm hết bộ nhớ trước khi hết giờ.
+pub(crate) fn made(most: usize) {
+    let made = MADE.get() + 1;
+    MADE.set(made);
+    if made > most {
+        stop(Stopped::TooBig);
+    }
+    tick();
 }
 
 pub(crate) fn tick() {

@@ -16,8 +16,14 @@ use crate::{
 pub fn filter(text: &str, expression: &str, limit: Duration) -> Result<Filtered, BadExpression> {
     let query = parse_json_path(expression).map_err(|error| explain(expression, error))?;
     guard::within(limit, || {
+        if json::is_deeper_than(text, json::DEEPEST) {
+            return Err(BadExpression::too_deep());
+        }
         let root = json::parse(text).map_err(|_| {
-            BadExpression::new("nội dung này không phải là JSON nên không lọc được")
+            BadExpression::new(
+                "JSONPath cần đúng một giá trị JSON, còn nội dung này viết sai hoặc gồm nhiều giá trị \
+                 nối nhau; nhiều giá trị thì hãy lọc bằng jq",
+            )
         })?;
         let found = js_path_process(&query, &root)
             .map_err(|_| BadExpression::new("biểu thức này không chọn ra giá trị nào"))?;

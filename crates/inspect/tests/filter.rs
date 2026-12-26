@@ -135,6 +135,86 @@ fn endless_programs_are_stopped() {
 }
 
 #[test]
+fn a_program_cannot_close_the_app() {
+    for program in ["halt", "halt_error", "1, halt(3)"] {
+        let error = jq::filter("{}", program, LIMIT).unwrap_err();
+        assert!(error.message.contains("halt"), "{program}: {error:?}");
+    }
+}
+
+#[test]
+fn values_that_only_grow_are_stopped() {
+    for program in [
+        "\"ab\" * 1000000000000",
+        "1000000000000 * \"ab\"",
+        "def f: \"\\(.)\\(.)\" | f; \"ab\" | f",
+        "\"x\" | until(false; . += .)",
+        "{a: \"x\"} | until(false; .a += .a)",
+        "until(false; [.])",
+        "until(false; {a: 1, b: .})",
+        "until(false; .a = .)",
+        "reduce range(60) as $x (1; [., .])",
+    ] {
+        let start = Instant::now();
+        let error = jq::filter("{}", program, LIMIT).unwrap_err();
+        assert!(error.message.contains("dừng"), "{program}: {error:?}");
+        assert!(start.elapsed() < Duration::from_secs(30), "{program}");
+    }
+}
+
+#[test]
+fn guarded_programs_still_give_what_jq_gives() {
+    assert_eq!(run("[(1, 2) * (3, 4)]").0, "[3,4,6,8]");
+    assert_eq!(run("\"ab\" * 2").0, "\"abab\"");
+    assert_eq!(run("\"ab\" * 0").0, "null");
+    assert_eq!(
+        run("{\"total\"}, {total}").0,
+        "{\"total\":3}\n{\"total\":3}"
+    );
+    assert_eq!(run("{\"n\\(.total)\": 1}").0, "{\"n3\":1}");
+    assert_eq!(run(".total += 1 | .total").0, "4");
+    assert_eq!(run(".total *= (2, 3) | .total").0, "6\n9");
+    assert_eq!(
+        run("[.items[].tags | arrays += [\"mới\"]]").0,
+        "[[\"cũ\",\"mới\"],[\"mới\"],null]"
+    );
+    assert_eq!(
+        run("reduce .items[] as $x ({}; .[$x.title] = $x.price)").1,
+        1
+    );
+}
+
+#[test]
+fn an_error_does_not_repeat_the_whole_response() {
+    let text = format!("[{}1]", "{\"tên\":\"Dế Mèn\"},".repeat(1000));
+    let message = jq::filter(&text, ".foo", LIMIT).unwrap_err().message;
+    assert!(message.chars().count() < 300, "{message}");
+    assert!(message.starts_with("jq báo: cannot index [{\"tên\":\"Dế Mèn\"}"));
+    assert!(
+        message.contains('…') && message.ends_with("with \"foo\""),
+        "{message}"
+    );
+}
+
+#[test]
+fn values_nested_too_deep_are_refused() {
+    let text = "[".repeat(2_000_000) + &"]".repeat(2_000_000);
+    let message = "nội dung này lồng nhau quá sâu nên không lọc được";
+    assert_eq!(jq::filter(&text, ".", LIMIT).unwrap_err().message, message);
+    let error = jsonpath::filter(&text, "$", LIMIT).unwrap_err();
+    assert_eq!(error.message, message);
+}
+
+#[test]
+fn many_values_in_a_row_are_filtered_one_by_one() {
+    let lines = "{\"a\":1}\n{\"a\":\"hai\"}\n\n{\"b\":3}\n";
+    let found = jq::filter(lines, ".a", LIMIT).unwrap();
+    assert_eq!((&*found.text, found.count), ("1\n\"hai\"\nnull", 3));
+    let error = jsonpath::filter(lines, "$.a", LIMIT).unwrap_err();
+    assert!(error.message.contains("jq"), "{error:?}");
+}
+
+#[test]
 fn a_path_that_costs_too_much_is_stopped() {
     let text = format!("[{}1]", "[1,2,3],".repeat(20_000));
     let error = jsonpath::filter(&text, "$..[?$..[?@ > 5]]", Duration::from_millis(300));
