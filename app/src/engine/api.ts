@@ -996,7 +996,11 @@ localValues: number,
 /**
  * Mật khẩu và token viết thẳng, sẽ nằm trong file.
  */
-plain: Array<PlainSecret>, omissions: Array<ExportNote>, 
+plain: Array<PlainSecret>, 
+/**
+ * Workspace đang chặn: còn chỗ viết thẳng thì chưa xuất.
+ */
+blocked: boolean, omissions: Array<ExportNote>, 
 /**
  * Tên những phần tử còn chữ chưa lưu. File xuất lấy bản đã lưu.
  */
@@ -1952,7 +1956,7 @@ order: number | null, };
  */
 export type Places = { collections: Array<string>, nodes: { [key in string]: TreeNode }, };
 
-export type PlainPart = "header" | "param" | "auth" | "url" | "body" | "formField" | "scriptBefore" | "scriptAfter" | "check" | "example" | "variable" | "message";
+export type PlainPart = "header" | "param" | "auth" | "url" | "body" | "formField" | "scriptBefore" | "scriptAfter" | "check" | "example" | "variable" | "message" | "text";
 
 export type PlainSecret = { item: string, 
 /**
@@ -1966,7 +1970,11 @@ pointer: string, part: PlainPart,
 /**
  * Tên của header, tham số, biến, ví dụ hay body đã lưu; trống khi loại ô đã đủ nói.
  */
-field: string, };
+field: string, 
+/**
+ * Chỗ bí mật bắt đầu trong ô, để cất được bằng `scan.move`. Thiếu khi chỉ nhận ra theo tên ô.
+ */
+from?: number, };
 
 export type Presence = "ready" | "missing" | "broken" | "slow";
 

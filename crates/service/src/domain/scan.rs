@@ -21,7 +21,13 @@ use ts_rs::TS;
 
 use crate::{ApiError, ctx::Ctx, route::Route};
 
+pub(crate) use check::Judge;
 pub(crate) use undo::ScanState;
+
+/// Workspace đang chặn những chỗ viết thẳng cho tới khi chúng được xử lý.
+pub(crate) fn blocks(ctx: &Ctx) -> Result<bool, ApiError> {
+    Ok(ctx.scan_settings()?.mode == settings::ScanMode::Block)
+}
 
 pub(crate) fn routes() -> Vec<Route> {
     vec![

@@ -7,7 +7,12 @@ use s1post_store::Doc;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use super::{ScanItem, docs, ignore, page::ScanStatus, settings::ScanMode, spots};
+use super::{
+    ScanItem, docs, ignore,
+    page::ScanStatus,
+    settings::ScanMode,
+    spots::{self, Spot},
+};
 use crate::{ApiError, ctx::Ctx, domain::git::committing};
 
 #[derive(Deserialize, TS)]
@@ -41,8 +46,17 @@ pub(super) struct ScanCheck {
     problem: Option<String>,
 }
 
+/// Một chỗ trong phần tử, và có còn phải nhắc về nó không.
+pub(crate) struct Mark {
+    pub pointer: String,
+    pub field: String,
+    pub from: u32,
+    /// Đã được nói là không phải bí mật, đã chấp nhận hay đã thu hồi.
+    pub muted: bool,
+}
+
 /// Những gì cần để quyết định một chỗ nghi ngờ có còn phải nhắc không.
-struct Judge {
+pub(crate) struct Judge {
     scanner: Scanner,
     ignores: Ignores,
     problem: Option<String>,
@@ -53,7 +67,7 @@ struct Judge {
 }
 
 impl Judge {
-    async fn new(ctx: &Ctx) -> Result<Self, ApiError> {
+    pub(crate) async fn new(ctx: &Ctx) -> Result<Self, ApiError> {
         let (ignores, problem) = match ignore::read(&ctx.space()?.root) {
             Ok(ignores) => (ignores, None),
             Err(error) => (Ignores::default(), Some(error.message)),
@@ -79,14 +93,29 @@ impl Judge {
         })
     }
 
+    fn is_muted(&self, item: &str, spot: &Spot) -> bool {
+        self.ignores.covers(spot.value(), &spot.place(item))
+            || self
+                .handled
+                .contains(&spot.key(&self.salt, &self.workspace, item))
+    }
+
+    pub(crate) fn marks(&self, item: &str, doc: &Doc) -> Result<Vec<Mark>, ApiError> {
+        let spots = spots::spots(&self.scanner, doc)?.into_iter();
+        Ok(spots
+            .map(|spot| Mark {
+                muted: self.is_muted(item, &spot),
+                from: spot.from(),
+                pointer: spot.pointer,
+                field: spot.field,
+            })
+            .collect())
+    }
+
     fn in_doc(&self, item: &str, doc: &Doc) -> Result<Vec<ScanFinding>, ApiError> {
         let mut findings = vec![];
         for spot in spots::spots(&self.scanner, doc)? {
-            if self.ignores.covers(spot.value(), &spot.place(item))
-                || self
-                    .handled
-                    .contains(&spot.key(&self.salt, &self.workspace, item))
-            {
+            if self.is_muted(item, &spot) {
                 continue;
             }
             findings.push(ScanFinding {

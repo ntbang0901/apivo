@@ -654,3 +654,67 @@ async fn a_file_that_is_not_an_item_is_checked_as_text() {
         .await;
     assert_eq!(found["findings"], json!([]));
 }
+
+#[tokio::test]
+async fn export_points_at_leaks_and_stops_when_the_workspace_blocks_them() {
+    let bench = Bench::new().await;
+    let group = collection(&bench).await;
+    let mut doc = with_key("Sách");
+    // Khóa nằm ở chỗ chỉ bộ quét mới để ý: phần mô tả.
+    doc["description"] = json!(format!("gọi thử bằng {}", key()));
+    let id = bench.add(Some(&group), doc).await;
+    let path = bench.dir().join("ra.json");
+    let params = json!({ "format": "postman", "path": path });
+
+    let plan = bench
+        .call("export.plan", json!({ "format": "postman" }))
+        .await;
+    assert!(!plan.to_string().contains(&key()));
+    assert_eq!(plan["blocked"], false);
+    let plain = plan["plain"].as_array().unwrap();
+    let parts: Vec<_> = plain
+        .iter()
+        .map(|one| (&one["part"], &one["pointer"]))
+        .collect();
+    assert_eq!(
+        parts,
+        [
+            (&json!("header"), &json!("/headers/0/value")),
+            (&json!("text"), &json!("/description")),
+        ]
+    );
+    assert!(
+        plain
+            .iter()
+            .all(|one| one["item"] == id.as_str() && one["from"].is_u64())
+    );
+
+    bench.call("scan.setMode", json!({ "mode": "block" })).await;
+    let plan = bench
+        .call("export.plan", json!({ "format": "postman" }))
+        .await;
+    assert_eq!(plan["blocked"], true);
+    let error = bench.fails("export.write", params.clone()).await;
+    assert!(error.message.contains("bí mật"), "{}", error.message);
+    bench
+        .fails("export.text", json!({ "format": "postman" }))
+        .await;
+    assert!(!path.exists());
+
+    let places = json!([at(&id, "/headers/0/value", 6)]);
+    bench
+        .call(
+            "scan.ignore",
+            json!({ "items": [{ "id": id }], "places": places }),
+        )
+        .await;
+    let plan = bench
+        .call("export.plan", json!({ "format": "postman" }))
+        .await;
+    assert_eq!(
+        (&plan["plain"], &plan["blocked"]),
+        (&json!([]), &json!(false))
+    );
+    bench.call("export.write", params).await;
+    assert!(path.exists());
+}

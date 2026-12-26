@@ -10,7 +10,7 @@ use s1post_runner::Redactor;
 use s1post_store::{Doc, GLOBALS};
 
 use super::{SecretsOf, Selection, plain, plain::PlainSecret};
-use crate::{ApiError, ctx::Ctx};
+use crate::{ApiError, ctx::Ctx, domain::scan::Judge};
 use pick::Picked;
 use values::Values;
 
@@ -57,6 +57,7 @@ pub(super) async fn gather(
     // được thì chỉ mất phần dò này, không chặn việc xuất.
     let mut known = Redactor::new();
     let _ = ctx.learn_every_secret(&mut known).await;
+    let judge = Judge::new(ctx).await?;
     ctx.blocking(move |ctx| {
         let Picked {
             mut export,
@@ -106,7 +107,7 @@ pub(super) async fn gather(
             paths,
             renamed,
         };
-        gathered.plain = plain::find(&gathered, &values.known, writer);
+        gathered.plain = plain::find(&gathered, &values.known, &judge, writer)?;
         Ok(gathered)
     })
     .await
