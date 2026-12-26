@@ -116,9 +116,15 @@ impl Change {
         let (replaced, added) = split(&next.added, &self.removed);
         let (never_seen, removed) = split(&next.removed, &self.added);
         self.moved |= next.moved || !replaced.is_empty();
-        self.removed = split(&self.removed, &replaced).1;
-        self.added = split(&self.added, &never_seen).1;
-        self.changed = split(&self.changed, &removed).1;
+        for (all, gone) in [
+            (&mut self.removed, &replaced),
+            (&mut self.added, &never_seen),
+            (&mut self.changed, &removed),
+        ] {
+            if !gone.is_empty() {
+                *all = split(all, gone).1;
+            }
+        }
         self.removed.extend(removed);
         self.added.extend(added);
         for ids in [&next.changed, &replaced] {
@@ -130,6 +136,10 @@ impl Change {
 
 /// Những ID có trong `known`, và những ID còn lại.
 fn split(ids: &[String], known: &[String]) -> (Vec<String>, Vec<String>) {
+    // Gom hàng trăm lần thêm vào một thay đổi thì `known` dài dần, nên đừng duyệt nó khi không cần.
+    if ids.is_empty() || known.is_empty() {
+        return (vec![], ids.to_vec());
+    }
     let known: HashSet<&String> = known.iter().collect();
     ids.iter().cloned().partition(|id| known.contains(id))
 }

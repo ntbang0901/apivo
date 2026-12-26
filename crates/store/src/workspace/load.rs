@@ -92,6 +92,104 @@ impl Workspace {
         self.unseen.add(&change);
         Ok(change)
     }
+
+    /// Nhận một phần tử vừa được đặt ở `home`, chỉ đọc đúng chỗ đó. Đọc lại cả workspace sau mỗi lần
+    /// thêm thì nhập vài trăm collection mất hàng phút.
+    pub(super) fn graft(
+        &mut self,
+        kind: Kind,
+        home: &Path,
+        parent: Option<&str>,
+    ) -> Result<String, StoreError> {
+        let mut scan = Scan {
+            root: self.root.clone(),
+            old: HashMap::new(),
+            entries: HashMap::new(),
+        };
+        let id = match kind {
+            Kind::Collection | Kind::Folder => scan.group(kind, home, parent)?,
+            Kind::Request | Kind::Environment => scan.file(kind, home, parent)?,
+        };
+        let found = scan.entries;
+        // File nào giữ ID khi hai file trùng nhau thì chỉ lần đọc cả workspace mới biết.
+        if found.keys().any(|id| self.entries.contains_key(id)) {
+            self.reload()?;
+            let entry = self.entries.values().find(|entry| entry.home() == home);
+            return Ok(entry.ok_or(StoreError::NotFound(id))?.id.clone());
+        }
+        let mut change = Change {
+            added: found.keys().cloned().collect(),
+            moved: true,
+            ..Change::default()
+        };
+        change.added.sort();
+        self.entries.extend(found);
+        let mut siblings = self.siblings(parent, kind).to_vec();
+        siblings.push(id.clone());
+        self.arrange(parent, kind, siblings);
+        self.unseen.add(&change);
+        Ok(id)
+    }
+
+    /// Bỏ khỏi cây một phần tử vừa rời khỏi đĩa, cùng mọi thứ bên trong.
+    pub(super) fn prune(&mut self, id: &str) {
+        let Some(entry) = self.entries.get(id) else {
+            return;
+        };
+        let (parent, kind) = (entry.parent.clone(), entry.kind);
+        let mut siblings = self.siblings(parent.as_deref(), kind).to_vec();
+        siblings.retain(|sibling| sibling != id);
+        self.arrange(parent.as_deref(), kind, siblings);
+        let mut change = Change {
+            moved: true,
+            ..Change::default()
+        };
+        let mut waiting = vec![id.to_owned()];
+        while let Some(id) = waiting.pop() {
+            if let Some(entry) = self.entries.remove(&id) {
+                waiting.extend(entry.children);
+                change.removed.push(id);
+            }
+        }
+        change.removed.sort();
+        self.unseen.add(&change);
+    }
+
+    /// Đọc lại file của một phần tử vừa được đổi thứ tự.
+    pub(super) fn reread(&mut self, id: &str) -> Result<(), StoreError> {
+        let old = self.get(id)?.clone();
+        let entry = Entry {
+            id: old.id,
+            parent: old.parent.clone(),
+            children: old.children,
+            ..read(old.kind, &old.path, stamp(&old.path))?
+        };
+        self.entries.insert(id.to_owned(), entry);
+        let siblings = self.siblings(old.parent.as_deref(), old.kind).to_vec();
+        self.arrange(old.parent.as_deref(), old.kind, siblings);
+        Ok(())
+    }
+
+    fn arrange(&mut self, parent: Option<&str>, kind: Kind, ids: Vec<String>) {
+        let ids = sorted(&self.entries, ids);
+        match parent {
+            Some(id) => {
+                if let Some(entry) = self.entries.get_mut(id) {
+                    entry.children = ids;
+                }
+            }
+            None if kind == Kind::Environment => self.environments = ids,
+            None => self.collections = ids,
+        }
+    }
+}
+
+fn sorted(entries: &HashMap<String, Entry>, mut ids: Vec<String>) -> Vec<String> {
+    ids.sort_by_key(|id| {
+        let entry = &entries[id];
+        (entry.order, entry.path.clone())
+    });
+    ids
 }
 
 struct Scan<'a> {
@@ -106,7 +204,7 @@ impl Scan<'_> {
         for dir in list(&self.root.join(COLLECTIONS))?.dirs {
             found.push(self.group(Kind::Collection, &dir, None)?);
         }
-        Ok(self.sorted(found))
+        Ok(sorted(&self.entries, found))
     }
 
     /// Collection hoặc folder: một thư mục, mỗi file trong đó là một request.
@@ -132,7 +230,7 @@ impl Scan<'_> {
         for dir in inside.dirs {
             children.push(self.group(Kind::Folder, &dir, Some(&id))?);
         }
-        let children = self.sorted(children);
+        let children = sorted(&self.entries, children);
         if let Some(entry) = self.entries.get_mut(&id) {
             entry.children = children;
         }
@@ -144,7 +242,7 @@ impl Scan<'_> {
         for path in list(&self.root.join(ENVIRONMENTS))?.files {
             found.push(self.file(Kind::Environment, &path, None)?);
         }
-        Ok(self.sorted(found))
+        Ok(sorted(&self.entries, found))
     }
 
     fn globals(&mut self) -> Result<(), StoreError> {
@@ -155,14 +253,6 @@ impl Scan<'_> {
             self.entries.insert(entry.id.clone(), entry);
         }
         Ok(())
-    }
-
-    fn sorted(&self, mut ids: Vec<String>) -> Vec<String> {
-        ids.sort_by_key(|id| {
-            let entry = &self.entries[id];
-            (entry.order, entry.path.clone())
-        });
-        ids
     }
 
     /// Đọc một file, hoặc dùng lại bản đã đọc nếu file chưa đổi. Trả về ID của phần tử.
