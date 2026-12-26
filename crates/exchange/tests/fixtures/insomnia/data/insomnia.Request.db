@@ -1,0 +1,5 @@
+{"_id":"req_d1","type":"Request","parentId":"fld_d","name":"Tên cũ","method":"GET","url":"https://a.test","metaSortKey":2}
+{"_id":"req_d1","type":"Request","parentId":"fld_d","name":"Tên mới","method":"GET","url":"{{ _.base_url }}/ping","metaSortKey":2}
+{"_id":"req_d2","type":"Request","parentId":"wrk_d","name":"Đã bỏ","method":"GET","url":"x"}
+{"$$deleted":true,"_id":"req_d2"}
+{dở dang

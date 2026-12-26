@@ -9,6 +9,7 @@ mod dotenv;
 mod foreign;
 mod format;
 mod har;
+mod insomnia;
 mod option;
 mod own;
 mod own_syntax;
@@ -34,6 +35,7 @@ pub fn formats() -> &'static [&'static dyn Format] {
         &own::Own,
         &postman::DataDump,
         &har::Har,
+        &insomnia::Insomnia,
         &postman::FolderCollection,
         &postman::PostmanCollection,
         &postman::PostmanScope,

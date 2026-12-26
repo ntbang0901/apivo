@@ -44,7 +44,11 @@ pub(crate) fn folder(doc: FolderDoc, children: Vec<Tree>) -> Tree {
     node(Doc::Folder(doc), children)
 }
 
-pub(crate) fn request(doc: RequestDoc) -> Tree {
+pub(crate) fn request(mut doc: RequestDoc) -> Tree {
+    // Dòng trống trong cây thì người dùng không biết đó là gì.
+    if doc.name.trim().is_empty() {
+        "Chưa đặt tên".clone_into(&mut doc.name);
+    }
     node(Doc::Request(Box::new(doc)), vec![])
 }
 
