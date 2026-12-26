@@ -119,7 +119,6 @@ function Param({ param, auth, variables, place, onChange }: ParamProps) {
       <IconButton
         label={seen ? t('Che giá trị') : t('Hiện giá trị')}
         icon={seen ? EyeOff : Eye}
-        size="sm"
         onClick={() => setSeen(!seen)}
       />
       <VaultPick
