@@ -1,5 +1,4 @@
 import { Save, SendHorizontal, X } from 'lucide-react';
-import { useState } from 'react';
 import type { PayloadKind } from '@/engine/api';
 import { allowHost } from '@/features/parts/allowHost';
 import { PayloadEditor } from '@/features/parts/payload/PayloadEditor';
@@ -21,11 +20,10 @@ const KINDS: readonly PayloadKind[] = ['text', 'json', 'xml', 'html', 'base64', 
 export function MessageSection({ id }: { id: string }) {
   const doc = useDoc<'websocket'>(id);
   const variables = useVariables(useParent(id));
-  const [renaming, setRenaming] = useState<string | null>(null);
   if (!doc) return null;
   return (
     <div className={styles.section}>
-      <SavedMessages id={id} messages={doc.messages} renaming={renaming} onRename={setRenaming} />
+      <SavedMessages id={id} messages={doc.messages} />
       <div className={styles.composer}>
         <Held id={id} />
         <PayloadEditor
@@ -36,14 +34,14 @@ export function MessageSection({ id }: { id: string }) {
           onChange={(message) => editDoc<'websocket'>(id, { message })}
           variables={variables}
           place="/message/text"
-          actions={<Actions id={id} onSaved={setRenaming} />}
+          actions={<Actions id={id} />}
         />
       </div>
     </div>
   );
 }
 
-function Actions({ id, onSaved }: { id: string; onSaved: (message: string | null) => void }) {
+function Actions({ id }: { id: string }) {
   const doc = useDoc<'websocket'>(id);
   const open = useSockets((state) => isOpen(state.tabs[id]));
   const loadedId = useLoadedMessage((all) => all[id]);
@@ -51,7 +49,6 @@ function Actions({ id, onSaved }: { id: string; onSaved: (message: string | null
   if (!doc) return null;
   const loaded = doc.messages.find((one) => one.id === loadedId);
   const isSame = loaded && loaded.type === doc.message.type && loaded.text === doc.message.text;
-  const save = () => onSaved(saveComposed(id));
   return (
     <>
       {loaded && !isSame && (
@@ -60,7 +57,7 @@ function Actions({ id, onSaved }: { id: string; onSaved: (message: string | null
         </Button>
       )}
       {!isSame && (
-        <Button size="sm" variant="ghost" icon={Save} onClick={save}>
+        <Button size="sm" variant="ghost" icon={Save} onClick={() => saveComposed(id)}>
           {loaded ? t('Lưu thành tin mới') : t('Lưu tin')}
         </Button>
       )}

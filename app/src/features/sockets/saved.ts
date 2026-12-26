@@ -10,6 +10,11 @@ export const useLoadedMessage = create<Record<string, string>>(() => ({}));
 export const markLoaded = (id: string, message: string): void =>
   useLoadedMessage.setState({ [id]: message });
 
+/** Tin đã lưu đang được đổi tên. */
+export const useRenaming = create<{ message: string | null }>(() => ({ message: null }));
+
+export const rename = (message: string | null): void => useRenaming.setState({ message });
+
 const messagesOf = (id: string): SavedMessage[] => {
   const doc = docOf(id)?.doc;
   return doc?.kind === 'websocket' ? doc.messages : [];
@@ -28,10 +33,10 @@ function nameOf({ text }: SocketMessage, count: number): string {
   return line.length > 40 ? `${line.slice(0, 40)}…` : line;
 }
 
-/** Cất tin đang soạn thành một tin mới, trả về ID của nó. */
-export function saveComposed(id: string): string | null {
+/** Cất tin đang soạn thành một tin mới, rồi mở ô đặt tên cho nó. */
+export function saveComposed(id: string): void {
   const doc = docOf(id)?.doc;
-  if (doc?.kind !== 'websocket') return null;
+  if (doc?.kind !== 'websocket') return;
   const saved = {
     ...doc.message,
     id: crypto.randomUUID(),
@@ -39,7 +44,7 @@ export function saveComposed(id: string): string | null {
   };
   change(id, (messages) => [...messages, saved]);
   markLoaded(id, saved.id);
-  return saved.id;
+  rename(saved.id);
 }
 
 export function updateSaved(id: string, message: string): void {

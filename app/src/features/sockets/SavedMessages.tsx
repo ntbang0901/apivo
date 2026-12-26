@@ -10,18 +10,24 @@ import { Menu } from '@/ui/Menu';
 import { RenameInput } from '@/ui/RenameInput';
 import { send } from './live';
 import styles from './SavedMessages.module.css';
-import { loadSaved, moveSaved, removeSaved, renameSaved, useLoadedMessage } from './saved';
+import {
+  loadSaved,
+  moveSaved,
+  removeSaved,
+  rename,
+  renameSaved,
+  useLoadedMessage,
+  useRenaming,
+} from './saved';
 
 interface Props {
   id: string;
   messages: SavedMessage[];
-  /** Tin đang được đổi tên. */
-  renaming: string | null;
-  onRename: (message: string | null) => void;
 }
 
 /** Các tin đã đặt tên: nạp vào khung soạn, gửi ngay, đổi tên, kéo để xếp lại. */
-export function SavedMessages({ id, messages, renaming, onRename }: Props) {
+export function SavedMessages({ id, messages }: Props) {
+  const renaming = useRenaming((state) => state.message);
   const loaded = useLoadedMessage((all) => all[id]);
   const { dragging, handleProps, dropMark } = useReorder((from, to) => moveSaved(id, from, to));
   const [moved, setMoved] = useState<string | null>(null);
@@ -32,7 +38,7 @@ export function SavedMessages({ id, messages, renaming, onRename }: Props) {
       event.preventDefault();
       setMoved(one.id);
       moveSaved(id, index, index + step);
-    } else if (event.key === 'F2') onRename(one.id);
+    } else if (event.key === 'F2') rename(one.id);
     else if (event.key === 'Delete') removeSaved(id, one.id);
   };
 
@@ -62,7 +68,7 @@ export function SavedMessages({ id, messages, renaming, onRename }: Props) {
                 name={one.name}
                 onDone={(name) => {
                   if (name) renameSaved(id, one.id, name);
-                  onRename(null);
+                  rename(null);
                 }}
               />
             ) : (
@@ -79,7 +85,7 @@ export function SavedMessages({ id, messages, renaming, onRename }: Props) {
                 aria-current={loaded === one.id}
                 title={one.text.slice(0, 500)}
                 onClick={() => loadSaved(id, one)}
-                onDoubleClick={() => onRename(one.id)}
+                onDoubleClick={() => rename(one.id)}
                 onKeyDown={(event) => keys(event, index, one)}
               >
                 <span className={styles.label}>{one.name}</span>
@@ -95,7 +101,7 @@ export function SavedMessages({ id, messages, renaming, onRename }: Props) {
             <Menu
               align="end"
               items={[
-                { label: t('Đổi tên'), shortcut: 'F2', onSelect: () => onRename(one.id) },
+                { label: t('Đổi tên'), shortcut: 'F2', onSelect: () => rename(one.id) },
                 {
                   label: t('Chuyển lên'),
                   disabled: index === 0,

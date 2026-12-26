@@ -3,6 +3,7 @@ import { readUrl } from '@/features/parts/url';
 import { t } from '@/i18n';
 import type { Feature } from '@/shell/registry';
 import { docOf } from '@/state/docs';
+import { showSection } from '@/state/sections';
 import { activeItem, newDraft } from '@/state/tabs';
 import { clearMessages } from '../parts/messages/clear';
 import { parentForNew } from '../request/start';
@@ -43,7 +44,13 @@ export const sockets: Feature = {
       title: () => t('Lưu tin đang soạn'),
       icon: Save,
       enabled: () => activeSocket() !== null,
-      run: () => saveComposed(activeSocket() ?? ''),
+      run: () => {
+        const id = activeSocket();
+        if (!id) return;
+        // Ô đặt tên nằm ở mục Tin.
+        showSection('request', id, 'message');
+        saveComposed(id);
+      },
     },
     {
       id: 'socket.ping',
