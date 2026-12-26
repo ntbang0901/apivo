@@ -8,7 +8,7 @@ use std::{
 
 use s1post_core::Scopes;
 use s1post_dataset::{
-    Cache, Cell, Column, Files, Query, ResultStore, Sink, Trouble, carries_secret, cell_of_json,
+    Arranged, Cache, Cell, Column, Files, Order, Query, ResultStore, Sink, Trouble, carries_secret, cell_of_json,
     cell_of_text,
     sql::{self, Bound, Dialect},
 };
@@ -218,8 +218,10 @@ async fn query(ctx: Ctx, params: RunDatasetQuery) -> Result<DatasetAnswer, ApiEr
     let store = ctx.app.datasets().results();
     let db = store.path(&result);
     let page =
-        tokio::task::spawn_blocking(move || s1post_dataset::page(&db, 0, FIRST_PAGE, None, ""))
-            .await??;
+        tokio::task::spawn_blocking(move || {
+        s1post_dataset::page(&db, 0, FIRST_PAGE, &Order::default(), &Arranged::default())
+    })
+    .await??;
     Ok(DatasetAnswer {
         result,
         page: page

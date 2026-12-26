@@ -2,7 +2,7 @@
 
 use std::{path::PathBuf, sync::Arc};
 
-use s1post_dataset::{Cell, Column, Format, RowReader, Sink, Trouble, export};
+use s1post_dataset::{Arranged, Cell, Column, Format, Order, RowReader, Sink, Trouble, export};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ts_rs::TS;
@@ -30,11 +30,15 @@ pub(super) fn routes() -> Vec<Route> {
 /// Câu đã tạo ra một kết quả.
 pub(crate) struct Kept {
     statement: Statement,
+    arranged: Arranged,
 }
 
 impl Kept {
     pub fn new(statement: Statement) -> Self {
-        Self { statement }
+        Self {
+            statement,
+            arranged: Arranged::default(),
+        }
     }
 }
 
@@ -96,11 +100,14 @@ struct DatasetRowPage {
 }
 
 async fn rows(ctx: Ctx, params: ReadDatasetRows) -> Result<DatasetRowPage, ApiError> {
-    let (_, db) = known(&ctx, &params.result)?;
-    let sort = params.sort.map(|column| (column, params.descending));
-    let count = params.count.min(MOST_ROWS);
+    let (kept, db) = known(&ctx, &params.result)?;
+    let order = Order {
+        sort: params.sort.map(|column| (column, params.descending)),
+        filter: params.filter,
+    };
+    let (from, count) = (params.from as u64, params.count.min(MOST_ROWS) as u64);
     let page = tokio::task::spawn_blocking(move || {
-        s1post_dataset::page(&db, params.from as u64, count as u64, sort, &params.filter)
+        s1post_dataset::page(&db, from, count, &order, &kept.arranged)
     })
     .await??;
     let (columns, kinds) = page
@@ -182,7 +189,7 @@ async fn save(ctx: Ctx, params: ExportDataset) -> Result<DatasetExported, ApiErr
     let format = params.format;
     let rows = tokio::task::spawn_blocking(move || {
         write_table(&path, format, |out| {
-            let cut = s1post_dataset::page(&db, 0, 0, None, "")?.truncated;
+            let cut = s1post_dataset::page(&db, 0, 0, &Order::default(), &kept.arranged)?.truncated;
             if cut {
                 kept.statement
                     .run(&cache, &Arc::default(), out, &mut |_, _, _| {})

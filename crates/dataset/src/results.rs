@@ -181,18 +181,7 @@ impl Writer<'_> {
     }
 }
 
-#[derive(Clone, Debug)]
-pub struct Page {
-    pub columns: Vec<Column>,
-    /// Số dòng khi chưa lọc.
-    pub rows: u64,
-    pub found: u64,
-    /// Số thứ tự trong kết quả, tính từ 0, và các ô.
-    pub page: Vec<(u64, Vec<Cell>)>,
-    pub truncated: bool,
-}
-
-fn reader(db: &Path) -> Result<Connection, Trouble> {
+pub(crate) fn reader(db: &Path) -> Result<Connection, Trouble> {
     let gone = || Trouble::missing("kết quả này không còn, hãy chạy lại câu");
     let flags = OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_URI;
     let connection = Connection::open_with_flags(db, flags).map_err(|_| gone())?;
@@ -206,7 +195,7 @@ fn reader(db: &Path) -> Result<Connection, Trouble> {
     Ok(connection)
 }
 
-fn columns(connection: &Connection) -> Result<Vec<Column>, Trouble> {
+pub(crate) fn columns(connection: &Connection) -> Result<Vec<Column>, Trouble> {
     let mut statement = connection.prepare("SELECT name, kind FROM columns ORDER BY at")?;
     let columns = statement.query_map([], |row| {
         Ok(Column {
@@ -217,7 +206,7 @@ fn columns(connection: &Connection) -> Result<Vec<Column>, Trouble> {
     Ok(columns.collect::<Result<_, _>>()?)
 }
 
-fn cells(row: &rusqlite::Row<'_>, columns: &[Column]) -> rusqlite::Result<Vec<Cell>> {
+pub(crate) fn cells(row: &rusqlite::Row<'_>, columns: &[Column]) -> rusqlite::Result<Vec<Cell>> {
     columns
         .iter()
         .enumerate()
@@ -242,91 +231,9 @@ pub fn shape(db: &Path) -> Result<(Vec<Column>, u64), Trouble> {
     Ok((columns, rows))
 }
 
-fn count(connection: &Connection) -> rusqlite::Result<u64> {
+pub(crate) fn count(connection: &Connection) -> rusqlite::Result<u64> {
     connection.query_row("SELECT coalesce(max(rowid), 0) FROM r", [], |row| {
         row.get::<_, i64>(0).map(i64::unsigned_abs)
-    })
-}
-
-/// Một trang, có xếp và lọc. `sort` là số thứ tự cột và có xếp giảm dần không.
-pub fn page(
-    db: &Path,
-    from: u64,
-    count_wanted: u64,
-    sort: Option<(usize, bool)>,
-    filter: &str,
-) -> Result<Page, Trouble> {
-    let connection = reader(db)?;
-    let columns = columns(&connection)?;
-    let truncated =
-        connection.query_row("SELECT count(*) FROM cut", [], |row| row.get::<_, i64>(0))? > 0;
-    if columns.is_empty() {
-        return Ok(Page {
-            columns,
-            rows: 0,
-            found: 0,
-            page: vec![],
-            truncated,
-        });
-    }
-    let rows = count(&connection)?;
-    let filter = filter.to_lowercase();
-    // Lọc theo đúng chữ bảng đang hiện: cột đúng sai được giữ dạng 1, 0.
-    let matches: Vec<String> = (columns.iter().enumerate())
-        .map(|(at, column)| {
-            let shown = match column.kind.as_str() {
-                "boolean" => {
-                    format!("CASE c{at} WHEN 1 THEN 'true' WHEN 0 THEN 'false' ELSE c{at} END")
-                }
-                _ => format!("c{at}"),
-            };
-            format!("instr(fold({shown}), ?1) > 0")
-        })
-        .collect();
-    // Không lọc thì tham số vẫn phải có chỗ dùng.
-    let wanted = if filter.is_empty() {
-        "?1 = ''".to_owned()
-    } else {
-        format!("({})", matches.join(" OR "))
-    };
-    let found = if filter.is_empty() {
-        rows
-    } else {
-        connection.query_row(
-            &format!("SELECT count(*) FROM r WHERE {wanted}"),
-            [&filter],
-            |row| row.get::<_, i64>(0).map(i64::unsigned_abs),
-        )?
-    };
-    let order = match sort.filter(|(column, _)| *column < columns.len()) {
-        Some((column, descending)) => {
-            let way = if descending { "DESC" } else { "ASC" };
-            format!("c{column} IS NULL, c{column} {way}, rowid")
-        }
-        None => "rowid".into(),
-    };
-    // Cuộn tới cuối một bảng không xếp, không lọc thì nhảy thẳng tới dòng đó.
-    let (wanted, offset) = if sort.is_none() && filter.is_empty() {
-        (format!("{wanted} AND rowid > {from}"), 0)
-    } else {
-        (wanted, from)
-    };
-    let sql = format!(
-        "SELECT rowid, * FROM r WHERE {wanted} ORDER BY {order} LIMIT {count_wanted} OFFSET {offset}"
-    );
-    let mut statement = connection.prepare(&sql)?;
-    let page = statement
-        .query_map([&filter], |row| {
-            let at = row.get::<_, i64>(0)?.unsigned_abs() - 1;
-            Ok((at, cells(row, &columns)?))
-        })?
-        .collect::<Result<_, _>>()?;
-    Ok(Page {
-        columns,
-        rows,
-        found,
-        page,
-        truncated,
     })
 }
 

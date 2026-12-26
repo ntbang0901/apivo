@@ -9,7 +9,7 @@ use std::{
 
 use s1post_core::{Scope, Scopes, Variable};
 use s1post_dataset::{
-    Cache, Cell, Files, Format, Generated, Given, Query, ResultStore, RowReader, RowsOf,
+    Arranged, Cache, Cell, Files, Format, Generated, Given, Order, Page, Query, ResultStore, RowReader, RowsOf,
     SAMPLE_CSV, ScriptData, Shown, TroubleKind, ask, export, generate, look, page, shape, sql,
     view_rows,
 };
@@ -71,9 +71,17 @@ impl Bench {
         writer.finish()
     }
 
+    fn page(&self, sort: Option<(usize, bool)>, filter: &str) -> Page {
+        let order = Order {
+            sort,
+            filter: filter.into(),
+        };
+        page(&self.results.path("r"), 0, 1000, &order, &Arranged::default()).unwrap()
+    }
+
     fn rows(&self, sql: &str) -> Vec<Vec<String>> {
         self.run(sql, &[]).unwrap();
-        let page = page(&self.results.path("r"), 0, 1000, None, "").unwrap();
+        let page = self.page(None, "");
         (page.page.into_iter())
             .map(|(_, cells)| cells.iter().map(Cell::to_text).collect())
             .collect()
@@ -313,12 +321,11 @@ fn pages_sort_filter_and_export_what_was_asked() {
     bench.add("khach", "k.csv", "ten,so\nHÀ,2\n\"a,\"\"b\",10\n\"\",\n");
     assert_eq!(bench.run("SELECT * FROM khach", &[]).unwrap(), (3, false));
     let db = bench.results.path("r");
-    let sorted = page(&db, 0, 10, Some((1, true)), "").unwrap();
+    let sorted = bench.page(Some((1, true)), "");
     let order: Vec<u64> = sorted.page.iter().map(|(at, _)| *at).collect();
     assert_eq!(order, [1, 0, 2]);
-    let found = page(&db, 0, 10, None, "hà").unwrap();
+    let found = bench.page(None, "hà");
     assert_eq!((found.rows, found.found, found.page[0].0), (3, 1, 0));
-    assert_eq!(page(&db, 2, 10, None, "").unwrap().page[0].0, 2);
 
     let rows = RowReader::open(&db).unwrap();
     assert_eq!(
@@ -510,13 +517,40 @@ fn a_spreadsheet_is_read_sheet_by_sheet() {
 }
 
 #[test]
+fn pages_read_one_after_another_follow_the_order_being_asked_for() {
+    let mut bench = Bench::new();
+    bench.add("k", "k.csv", "so,chu\n30,a\n10,a\n,a\n21,a\n20,a\n");
+    bench.run("SELECT * FROM k", &[]).unwrap();
+    let db = bench.results.path("r");
+    let arranged = Arranged::default();
+    let read = |sort, filter: &str| -> Vec<String> {
+        let order = Order {
+            sort,
+            filter: filter.into(),
+        };
+        let part = |from| page(&db, from, 2, &order, &arranged).unwrap().page;
+        [0, 2, 4]
+            .into_iter()
+            .flat_map(part)
+            .map(|(_, cells)| cells[0].to_text())
+            .collect()
+    };
+    let all = ["30", "10", "", "21", "20"];
+    assert_eq!(read(None, ""), all);
+    assert_eq!(read(Some((0, false)), ""), ["10", "20", "21", "30", ""]);
+    assert_eq!(read(Some((0, true)), ""), ["30", "21", "20", "10", ""]);
+    assert_eq!(read(Some((0, true)), "2"), ["21", "20"]);
+    assert_eq!(read(None, "2"), ["21", "20"]);
+    assert_eq!(read(None, ""), all);
+}
+
+#[test]
 fn a_filter_on_a_yes_no_column_matches_what_the_table_shows() {
     let mut bench = Bench::new();
     bench.add("k", "k.csv", "ten,hoat_dong\nAn,true\nBình,false\nChi,\n");
     bench.run("SELECT * FROM k", &[]).unwrap();
     let found = |filter: &str| -> Vec<String> {
-        let page = page(&bench.results.path("r"), 0, 10, None, filter).unwrap();
-        page.page
+        (bench.page(None, filter).page)
             .iter()
             .map(|(_, cells)| cells[0].to_text())
             .collect()
