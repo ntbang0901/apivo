@@ -13,7 +13,7 @@ use ts_rs::TS;
 use super::{
     entry::{holds, real, require, settle},
     known::{self, row},
-    read,
+    read, scratch,
 };
 use crate::{ApiError, AppEvent, ctx::Ctx, space::Space};
 
@@ -163,7 +163,7 @@ pub(super) fn children(dir: &Path) -> Vec<PathBuf> {
 }
 
 /// Ghi chỗ mới và cho những cửa sổ đang mở workspace này sang đó.
-async fn settle_at(ctx: &Ctx, id: &str, root: PathBuf) -> Result<String, ApiError> {
+pub(super) async fn settle_at(ctx: &Ctx, id: &str, root: PathBuf) -> Result<String, ApiError> {
     let path = root.display().to_string();
     if ctx.app.space(id).is_some() {
         settle(ctx, id.to_owned(), read(root).await?)?;
@@ -176,6 +176,7 @@ async fn settle_at(ctx: &Ctx, id: &str, root: PathBuf) -> Result<String, ApiErro
 /// Chuyển cả thư mục sang chỗ mới.
 pub(super) async fn relocate(ctx: Ctx, params: PlaceWorkspace) -> Result<String, ApiError> {
     let row = known::row(&ctx, &params.id)?;
+    scratch::refuse(&ctx, &row.path)?;
     let from = PathBuf::from(&row.path);
     let to = expand(&params.path)?;
     require(&from, &row.manifest)?;
@@ -195,30 +196,36 @@ fn carry(space: Option<&Arc<Space>>, from: &Path, to: &Path) -> Result<(), ApiEr
             to.display()
         )));
     }
-    let parent = to.parent().unwrap_or(to);
-    let failed = |error: io::Error| match error.kind() {
-        io::ErrorKind::CrossesDevices => ApiError::refused(
-            "chỗ mới nằm ở ổ đĩa khác nên không chuyển thẳng được. Hãy tự chép thư mục sang đó rồi \
-             bấm \"Tìm lại thư mục\"",
-        ),
-        _ => ApiError::refused(format!("không chuyển được thư mục: {error}")),
-    };
     // Kiểm trước khi tạo thư mục mẹ, để không để lại thư mục thừa bên trong chính workspace.
+    let parent = to.parent().unwrap_or(to);
     let ancestor = parent.ancestors().find(|dir| dir.exists());
     if ancestor.is_some_and(|dir| real(dir).starts_with(real(from))) {
         return Err(ApiError::refused(
             "không chuyển được vào bên trong chính thư mục này",
         ));
     }
-    fs::create_dir_all(parent).map_err(failed)?;
+    move_folder(space, from, to).map_err(|error| not_moved(&error))
+}
+
+/// Đổi tên thư mục sang một chỗ còn trống hoặc chưa có.
+pub(super) fn move_folder(space: Option<&Arc<Space>>, from: &Path, to: &Path) -> io::Result<()> {
+    fs::create_dir_all(to.parent().unwrap_or(to))?;
     if to.exists() {
-        fs::remove_dir(to).map_err(failed)?;
+        fs::remove_dir(to)?;
     }
     match space {
         Some(space) => space.hold(|| fs::rename(from, to)),
         None => fs::rename(from, to),
     }
-    .map_err(failed)
+}
+
+pub(super) fn not_moved(error: &io::Error) -> ApiError {
+    ApiError::refused(match error.kind() {
+        io::ErrorKind::CrossesDevices => "chỗ mới nằm ở ổ đĩa khác nên không chuyển thẳng được. \
+             Hãy tự chép thư mục sang đó rồi bấm \"Tìm lại thư mục\""
+            .to_owned(),
+        _ => format!("không chuyển được thư mục: {error}"),
+    })
 }
 
 /// Vì sao không được đụng tới cả thư mục này: nó còn chứa thứ khác quan trọng của người dùng.

@@ -768,6 +768,52 @@ async fn a_data_dump_is_read_straight_from_its_zip() {
     assert!(!bench.files().contains("kin-lam"));
 }
 
+/// Một file duy nhất như bản xuất dữ liệu của Postman khi chưa đăng nhập, collection còn ở dạng cũ.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_data_export_of_postman_brings_everything_in() {
+    let bench = Bench::new().await;
+    let dump = json!({
+        "version": 1,
+        "collections": [{
+            "id": "c1", "name": "Nháp của tôi", "order": ["r1"], "folders": [], "folders_order": [],
+            "requests": [{
+                "id": "r1", "name": "Xem đơn", "method": "POST", "url": "{{goc}}/don",
+                "headers": "X-App: s1\n", "dataMode": "raw", "rawModeData": "{\"so\":1}",
+            }],
+        }],
+        "environments": [{
+            "id": "e1", "name": "Máy mình",
+            "values": [{ "key": "goc", "value": "http://a.test", "enabled": true }],
+        }],
+        "globals": [{ "key": "chung", "value": "1", "enabled": true }],
+        "headerPresets": [{ "id": "h1", "name": "Bộ header", "headers": [] }],
+    });
+    let plan = read_text(&bench, dump.to_string()).await;
+    let file = &plan["files"][0];
+    assert_eq!(file["format"], "postman-dump");
+    assert!(file.to_string().contains("bộ header mẫu chưa có chỗ chứa"));
+    let choices = json!([{
+        "file": file["id"], "collections": ["add"], "environments": ["add"], "globals": "missing",
+    }]);
+    apply(&bench, choices).await;
+
+    assert_eq!(names(&bench, "collections").await, ["Nháp của tôi"]);
+    assert_eq!(names(&bench, "environments").await, ["Máy mình"]);
+    let tree = bench.call("workspace.tree", json!({})).await;
+    let collection = tree["collections"][0].as_str().unwrap();
+    let request = &tree["nodes"][collection]["children"][0];
+    let doc = bench.call("item.read", json!({ "id": request })).await["doc"].clone();
+    assert_eq!(
+        (&doc["name"], &doc["method"]),
+        (&json!("Xem đơn"), &json!("POST"))
+    );
+    assert_eq!(doc["url"], "{{goc}}/don");
+    assert_eq!(doc["headers"][0]["name"], "X-App");
+    assert_eq!(doc["body"]["text"], "{\"so\":1}");
+    let globals = bench.call("item.read", json!({ "id": "globals" })).await;
+    assert_eq!(globals["doc"]["variables"][0]["name"], "chung");
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn an_address_is_downloaded_with_the_settings_of_the_app() {
     let bench = Bench::new().await;

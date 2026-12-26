@@ -40,6 +40,7 @@ mod run_command;
 mod run_files;
 mod run_needs;
 mod runs;
+mod scratch;
 mod search;
 mod send;
 mod settings;

@@ -1,5 +1,17 @@
 // Sinh tự động từ crates/service. Đừng sửa tay: chạy `pnpm bindings`.
 
+export type Absorb = { 
+/**
+ * Thư mục của workspace nhận.
+ */
+to: string, collections: boolean, environments: boolean, history: boolean, drafts: boolean, };
+
+export type Absorbed = { receipt: Receipt, 
+/**
+ * Biến toàn cục trùng tên khác giá trị: workspace nhận giữ giá trị của nó.
+ */
+keptGlobals: Array<string>, };
+
 export type AddRemote = { url: string, };
 
 export type AddVaultItem = { name: string, 
@@ -30,6 +42,8 @@ from: string,
  * ID của request vừa lưu.
  */
 to: string, };
+
+export type AdoptScratch = { path: string, name: string, };
 
 export type AllowHost = { 
 /**
@@ -2038,6 +2052,11 @@ export type Moved = {
  */
 undo: Array<Placed>, brought: Brought | null, };
 
+/**
+ * Một lần chuyển phần tử, đủ để đưa về.
+ */
+export type MovedItems = { created: Array<string>, trash: Array<string>, };
+
 export type NameForFolder = { name: string, };
 
 /**
@@ -2474,6 +2493,27 @@ column: number, };
 export type ReadVaultFile = { path: string, password?: string, };
 
 export type ReadView = { view: ViewOf, };
+
+/**
+ * Những gì đã chuyển. Giao diện giữ lại để hoàn tác.
+ */
+export type Receipt = { 
+/**
+ * Thư mục của khu nháp và của workspace nhận.
+ */
+from: string, to: string, items: Array<MovedItems>, history: Array<number>, runs: Array<number>, drafts: Array<string>, 
+/**
+ * Nháp mất collection định lưu vào vì collection ở lại: ID nháp và ID collection.
+ */
+orphaned: Array<[string, string]>, environments: Array<string>, 
+/**
+ * Tên chủ của giá trị bí mật trước và sau khi chuyển.
+ */
+owners: Array<[string, string]>, 
+/**
+ * Biến toàn cục đã thêm vào workspace nhận.
+ */
+globals: Array<string>, cookies: Array<CookieSlot>, };
 
 export type Reconcile = { id: string, 
 /**
@@ -3269,6 +3309,23 @@ export type SavedTemplate = { id: string,
 blanked: Array<string>, };
 
 export type ScopeId = { scope: string, };
+
+/**
+ * Những gì sẽ đi theo nếu tạo workspace từ khu nháp.
+ */
+export type ScratchContents = { 
+/**
+ * `null` khi chưa có khu nháp.
+ */
+path: string | null, collections: number, 
+/**
+ * Gồm cả những request chưa lưu đã có địa chỉ.
+ */
+requests: number, environments: number, sends: number, 
+/**
+ * Có thứ người dùng tự tạo ra, đáng để giữ.
+ */
+something: boolean, };
 
 export type ScriptPhase = "beforeRequest" | "afterResponse";
 
@@ -4137,6 +4194,8 @@ export type TreeView = {
  */
 collections: Array<string>, environments: Array<string>, mocks: Array<string>, nodes: { [key in string]: TreeNode }, };
 
+export type Unabsorb = { receipt: Receipt, };
+
 export type UndoRename = { undo: string, drafts: Array<EditedDoc>, };
 
 export type UndoTransfer = { from?: string, to?: string, created: Array<string>, trash: Array<string>, };
@@ -4534,7 +4593,11 @@ sharedLook: Look | null,
 /**
  * Màu chỉ dùng trên máy này, thắng màu chung.
  */
-ownLook: Look | null, };
+ownLook: Look | null, 
+/**
+ * Khu nháp: giao diện tự đặt tên theo ngôn ngữ và mời chuyển sang một workspace thật.
+ */
+scratch: boolean, };
 
 export type WriteExport = { 
 /**
@@ -4828,6 +4891,8 @@ export interface Api {
   'visualizer.page': { params: VisualizerParams; result: BuiltPage };
   'visualizer.sample': { params: SampleTable; result: string };
   'visualizer.save': { params: SaveVisualizer; result: null };
+  'workspace.absorb': { params: Absorb; result: Absorbed };
+  'workspace.adopt': { params: AdoptScratch; result: WorkspaceInfo };
   'workspace.archive': { params: ArchiveWorkspace; result: null };
   'workspace.clone': { params: CloneWorkspace; result: Cloned };
   'workspace.close': { params: Nothing; result: null };
@@ -4845,10 +4910,13 @@ export interface Api {
   'workspace.reload': { params: Nothing; result: null };
   'workspace.removal': { params: WorkspaceId; result: RemovalPlan };
   'workspace.remove': { params: RemoveWorkspace; result: null };
+  'workspace.scratch': { params: Nothing; result: WorkspaceInfo };
+  'workspace.scratchContents': { params: Nothing; result: ScratchContents };
   'workspace.setLook': { params: SetLook; result: WorkspaceInfo };
   'workspace.star': { params: StarWorkspace; result: null };
   'workspace.stopClone': { params: CloneJob; result: null };
   'workspace.suggest': { params: NameForFolder; result: string };
   'workspace.tree': { params: Nothing; result: TreeView };
+  'workspace.unabsorb': { params: Unabsorb; result: null };
   'workspace.update': { params: UpdateWorkspace; result: WorkspaceInfo };
 }
