@@ -21,7 +21,11 @@ mod setup;
 mod text;
 mod usage;
 
-use std::{env, process::ExitCode};
+use std::{
+    env,
+    io::{self, Write},
+    process::ExitCode,
+};
 
 use anyhow::{Context, Result};
 use clap::{Parser, error::ErrorKind};
@@ -47,7 +51,7 @@ fn main() -> ExitCode {
     match execute(cli, offset) {
         Ok(code) => code.into(),
         Err(error) => {
-            eprintln!("Lỗi: {}", problem::explain(&error));
+            complain(&problem::explain(&error));
             UNUSABLE.into()
         }
     }
@@ -65,9 +69,14 @@ fn usage_error(error: &clap::Error) -> ExitCode {
         let _ = error.print();
         return ExitCode::from(error.exit_code() as u8);
     }
-    eprintln!("Lỗi: {}", usage::explain(error));
-    eprintln!("Thêm --help để xem cách dùng.");
+    let reason = usage::explain(error);
+    complain(&format!("{reason}\nThêm --help để xem cách dùng."));
     UNUSABLE.into()
+}
+
+/// `eprintln!` làm chương trình chết với mã 101 khi terminal đã đóng hay ổ đĩa chứa log đã đầy.
+fn complain(text: &str) {
+    let _ = writeln!(io::stderr(), "Lỗi: {text}");
 }
 
 fn execute(cli: Cli, offset: UtcOffset) -> Result<u8> {

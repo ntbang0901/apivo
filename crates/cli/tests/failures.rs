@@ -126,3 +126,13 @@ fn a_reminder_is_in_the_reports_ci_reads() {
         "{junit}"
     );
 }
+#[test]
+fn a_closed_stderr_does_not_change_the_exit_code() {
+    let place = Place::new();
+    for args in [&["run", "không-có.json"][..], &["run", "--sai"]] {
+        let (reader, writer) = std::io::pipe().unwrap();
+        drop(reader);
+        let status = place.command(args).stderr(writer).status().unwrap();
+        assert_eq!(status.code(), Some(2), "{args:?}");
+    }
+}
