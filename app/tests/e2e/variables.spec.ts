@@ -303,3 +303,42 @@ test('đổi tên biến ở mọi nơi dùng, kể cả script và chữ chưa 
   };
   expect(variables.map((one) => one.name)).toEqual(['host', 'page']);
 });
+
+test('khung Biến: gom biến cần điền, đổi môi trường, thêm biến, rồi ghi giá trị vào file chung', async ({
+  openApp,
+  workspace,
+  server,
+}) => {
+  const { local } = await fillSample(workspace, server.url);
+  const page = await openApp();
+  await openRequest(page, /Đăng nhập/);
+  await address(page).fill('{{host}}/login?a={{mã | base64}}&b={{?Mã OTP}}');
+  if (!(await page.getByRole('combobox', { name: 'Môi trường đang dùng' }).isVisible())) {
+    await page.getByRole('button', { name: 'Biến', exact: true }).last().click();
+  }
+  const lacking = page.getByRole('region', { name: 'Cần điền' });
+  await expect(lacking.getByRole('button')).toHaveCount(2);
+  await expect(lacking.getByText('token')).toBeVisible();
+  await page.getByRole('combobox', { name: 'Môi trường đang dùng' }).click();
+  await page.getByRole('option', { name: 'Máy tôi' }).click();
+  await expect(lacking.getByRole('button')).toHaveCount(1);
+  await expect(lacking.getByText('mã', { exact: true })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Thêm biến hoặc bí mật' }).click();
+  await page.getByRole('menuitem', { name: 'Thêm biến' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Thêm biến' });
+  await dialog.getByRole('textbox', { name: 'Tên biến' }).fill('mã');
+  await dialog.getByRole('textbox', { name: 'Giá trị' }).fill('A42');
+  await page.keyboard.press('Enter');
+  await expect(lacking).toBeHidden();
+  const read = async () => (await workspace.call('item.read', { id: local })).doc;
+  expect(JSON.stringify(await read())).not.toContain('A42');
+
+  await page.getByRole('button', { name: 'Mở Máy tôi' }).click();
+  const own = page.getByRole('region', { name: 'Chỉ có trên máy này' });
+  await expect(own.getByText('A42')).toBeVisible();
+  await own.getByRole('button', { name: 'Ghi vào file' }).click();
+  await expect(own).toBeHidden();
+  await page.keyboard.press('Meta+s');
+  await expect.poll(async () => JSON.stringify(await read())).toContain('A42');
+});

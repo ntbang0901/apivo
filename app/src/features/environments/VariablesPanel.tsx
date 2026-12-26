@@ -1,7 +1,7 @@
 import clsx from 'clsx';
 import { Braces, Lock, Pencil, Plus } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
-import { shownValue } from '@/editor/template';
+import { shownValue, variableState } from '@/editor/template';
 import { VariableCard } from '@/editor/VariableCard';
 import type { VisibleVariable } from '@/engine/api';
 import { t } from '@/i18n';
@@ -11,10 +11,20 @@ import { inheritedAuth, inheritedHeaders, useLevels, useParent } from '@/state/i
 import { showSection } from '@/state/sections';
 import { openItem, type TabData } from '@/state/tabs';
 import { GLOBALS, useTree } from '@/state/tree';
-import { findVariable, originOf, useVariables } from '@/state/variables';
+import { TRIAL } from '@/state/trials';
+import {
+  chooseEnvironment,
+  findVariable,
+  originOf,
+  useActiveEnvironment,
+  useVariables,
+} from '@/state/variables';
 import { Button, IconButton } from '@/ui/Button';
+import { Menu } from '@/ui/Menu';
 import { EmptyState } from '@/ui/Notice';
+import { Select } from '@/ui/Select';
 import { SearchField } from '@/ui/TextField';
+import { saveToVariable } from '../parts/SaveValue';
 import { addEnvironment } from './actions';
 import { usedNames } from './used';
 import styles from './VariablesPanel.module.css';
@@ -32,46 +42,61 @@ export function VariablesPanel({ tab: { id } }: { tab: TabData }) {
   const isEnvironment = node?.kind === 'environment';
   const place = isEnvironment ? null : node ? id : parent;
   const variables = useVariables(place, isEnvironment && id !== GLOBALS ? id : undefined);
-  const used = useUsed(id);
+  const used = useUsed(id, variables);
   const [query, setQuery] = useState('');
   const [editing, setEditing] = useState<Editing | null>(null);
   const isShown = (name: string) => !query || score(query, name) > 0;
   const edit = (name: string, from: VisibleVariable[]) => (element: HTMLElement) =>
     setEditing({ name, place: element, variables: from });
 
-  if (!variables.length && !used.length) return <Nothing />;
+  const shown = used.filter(isShown);
+  const isLacking = (name: string) => ['unknown', 'empty'].includes(variableState(name, variables));
+  const usedGroup = (title: string, names: string[]) =>
+    names.length > 0 && (
+      <Group title={title}>
+        {names.map((name) => (
+          <Row
+            key={name}
+            name={name}
+            variable={findVariable(variables, name)}
+            onEdit={edit(name, variables)}
+            showOrigin
+          />
+        ))}
+      </Group>
+    );
+
   return (
     <>
-      <div className={styles.filter}>
-        <SearchField label={t('Tìm biến')} value={query} onChange={setQuery} />
-      </div>
-      {used.some(isShown) && (
-        <Group title={t('Request này dùng')}>
-          {used.filter(isShown).map((name) => (
-            <Row
-              key={name}
-              name={name}
-              variable={findVariable(variables, name)}
-              onEdit={edit(name, variables)}
-              showOrigin
-            />
-          ))}
-        </Group>
+      {!isEnvironment && <Tools id={id} />}
+      {variables.length > 0 || used.length > 0 ? (
+        <div className={styles.filter}>
+          <SearchField label={t('Tìm biến')} value={query} onChange={setQuery} />
+        </div>
+      ) : (
+        <Nothing />
+      )}
+      {usedGroup(t('Cần điền'), shown.filter(isLacking))}
+      {usedGroup(
+        t('Request này dùng'),
+        shown.filter((name) => !isLacking(name)),
       )}
       {byScope(variables.filter(({ name }) => isShown(name))).map(([first, list]) => (
         <Group
           key={first.scope}
           title={originOf(first)}
           action={
-            <IconButton
-              label={t('Mở {name}', { name: originOf(first) })}
-              icon={Pencil}
-              size="sm"
-              onClick={() => {
-                if (first.origin === 'collection') showSection('group', first.scope, 'variables');
-                openItem(first.scope);
-              }}
-            />
+            first.scope !== TRIAL && (
+              <IconButton
+                label={t('Mở {name}', { name: originOf(first) })}
+                icon={Pencil}
+                size="sm"
+                onClick={() => {
+                  if (first.origin === 'collection') showSection('group', first.scope, 'variables');
+                  openItem(first.scope);
+                }}
+              />
+            )
           }
         >
           {list.map((variable) => (
@@ -89,12 +114,41 @@ export function VariablesPanel({ tab: { id } }: { tab: TabData }) {
   );
 }
 
-function useUsed(id: string): string[] {
+function useUsed(id: string, variables: VisibleVariable[]): string[] {
   const doc = useDoc(id);
   const levels = useLevels(id);
   if (doc?.kind !== 'request') return [];
   const headers = inheritedHeaders(levels, doc.headers).map(({ value }) => value);
-  return usedNames(doc, [headers, doc.auth ? null : inheritedAuth(levels)?.value]);
+  return usedNames(doc, [headers, doc.auth ? null : inheritedAuth(levels)?.value], variables);
+}
+
+/** Đổi môi trường và thêm biến ngay ở đây, không phải rời request đang soạn. */
+function Tools({ id }: { id: string }) {
+  const { environments, nodes } = useTree();
+  const active = useActiveEnvironment();
+  const add = (secret: boolean) => void saveToVariable({ id, name: '', secret });
+  return (
+    <div className={styles.tools}>
+      <Select<string | null>
+        label={t('Môi trường đang dùng')}
+        value={active}
+        options={[
+          { value: null, label: t('Không dùng môi trường') },
+          ...environments.map((one) => ({ value: one, label: nodes[one]?.name ?? one })),
+        ]}
+        onChange={chooseEnvironment}
+      />
+      <Menu
+        align="end"
+        items={[
+          { label: t('Thêm biến'), icon: Braces, onSelect: () => add(false) },
+          { label: t('Thêm bí mật'), icon: Lock, onSelect: () => add(true) },
+        ]}
+      >
+        <IconButton label={t('Thêm biến hoặc bí mật')} icon={Plus} />
+      </Menu>
+    </div>
+  );
 }
 
 /** Danh sách đã theo thứ tự ưu tiên, nên các biến cùng nơi luôn đứng cạnh nhau. */
@@ -148,7 +202,11 @@ function Row({ name, variable, showOrigin = false, onEdit }: RowProps) {
       {variable ? (
         <span className={styles.value}>
           {variable.secret && <Lock size={11} aria-label={t('Bí mật')} />}
-          {shownValue(variable) || <em>{t('trống')}</em>}
+          {variable.empty ? (
+            <em>{variable.secret ? t('Chưa có trên máy này') : t('trống')}</em>
+          ) : (
+            shownValue(variable)
+          )}
         </span>
       ) : (
         <span className={styles.missing}>{t('Chưa có biến này')}</span>

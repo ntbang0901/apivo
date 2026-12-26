@@ -1,3 +1,15 @@
+.tools {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 10px 0;
+}
+
+.tools > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+
 .filter {
   padding: 8px 10px 4px;
 }

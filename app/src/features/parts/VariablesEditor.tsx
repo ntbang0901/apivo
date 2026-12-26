@@ -14,6 +14,7 @@ import { IconButton } from '@/ui/Button';
 import { confirm } from '@/ui/dialogs';
 import { toast } from '@/ui/toast';
 import { attempt } from './items';
+import { LocalOnly } from './LocalOnly';
 import styles from './VariablesEditor.module.css';
 
 interface Props {
@@ -166,6 +167,7 @@ export function VariablesEditor({ scope, rows, onChange, variables, tools }: Pro
           </TableRow>
         ))}
       </Table>
+      <LocalOnly scope={scope} rows={rows} onAdd={(row) => onChange([...rows, row])} />
     </section>
   );
 }

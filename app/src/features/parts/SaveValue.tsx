@@ -18,7 +18,10 @@ interface Props {
   /** Request có response này, hoặc phần tử đang sửa. `null` khi chữ không thuộc phần tử nào. */
   id: string | null;
   name: string;
-  value: string;
+  /** Thiếu thì hộp thoại có ô để gõ giá trị. */
+  value?: string;
+  /** Bật sẵn "Là bí mật". */
+  secret?: boolean;
   /** Số chỗ khác có đúng giá trị này, để mời thay luôn. */
   others?: number;
 }
@@ -38,7 +41,8 @@ const PREVIEW = 300;
 function SaveValue({
   id,
   name: initial,
-  value,
+  value: given,
+  secret: preset = false,
   others = 0,
   close,
 }: Props & { close: (saved?: SavedValue) => void }) {
@@ -52,7 +56,9 @@ function SaveValue({
   ];
   const [name, setName] = useState(initial.replace(/[{}|\s]+/g, '_'));
   const [scope, setScope] = useState(scopes[0] ?? GLOBALS);
-  const [chosen, setChosen] = useState<boolean | null>(null);
+  const [typed, setTyped] = useState('');
+  const value = given ?? typed;
+  const [chosen, setChosen] = useState<boolean | null>(preset || null);
   const [all, setAll] = useState(true);
   const [busy, setBusy] = useState(false);
   const known = useVariables(place, environments.includes(scope) ? scope : null).find(
@@ -78,8 +84,8 @@ function SaveValue({
   };
   return (
     <Dialog
-      title={t('Lưu vào biến')}
-      submitLabel={t('Lưu')}
+      title={given === undefined ? t('Thêm biến') : t('Lưu vào biến')}
+      submitLabel={given === undefined ? t('Thêm') : t('Lưu')}
       submitDisabled={!name.trim() || problem !== null}
       busy={busy}
       onClose={() => close()}
@@ -104,12 +110,22 @@ function SaveValue({
             onChange={setScope}
           />
         </div>
-        <div className={styles.field}>
-          <span>{t('Giá trị')}</span>
-          <code className={styles.preview}>
-            {secret ? '••••••••' : value.slice(0, PREVIEW) + (value.length > PREVIEW ? '…' : '')}
-          </code>
-        </div>
+        {given === undefined ? (
+          <TextField
+            label={t('Giá trị')}
+            type={secret ? 'password' : 'text'}
+            value={typed}
+            onChange={setTyped}
+            mono
+          />
+        ) : (
+          <div className={styles.field}>
+            <span>{t('Giá trị')}</span>
+            <code className={styles.preview}>
+              {secret ? '••••••••' : value.slice(0, PREVIEW) + (value.length > PREVIEW ? '…' : '')}
+            </code>
+          </div>
+        )}
         <Switch
           label={t('Là bí mật')}
           hint={t('Cất trong kho mã hóa của máy này và bị che trên màn hình.')}

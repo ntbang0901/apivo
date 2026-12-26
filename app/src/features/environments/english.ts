@@ -58,6 +58,10 @@ export const english: Dictionary = {
   'Ví dụ: server thử nghiệm, dữ liệu xóa mỗi đêm':
     'For example: staging server, data is wiped every night',
   'Tìm môi trường': 'Find an environment',
+  'Cần điền': 'Needs a value',
+  'Môi trường đang dùng': 'Active environment',
+  'Thêm bí mật': 'Add secret',
+  'Thêm biến hoặc bí mật': 'Add variable or secret',
   'Ghim vào {name}': 'Pin to {name}',
   'Bỏ ghim khỏi {name}': 'Unpin from {name}',
   'Đặt làm mặc định của {name}': 'Make default for {name}',

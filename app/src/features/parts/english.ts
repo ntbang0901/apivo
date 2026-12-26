@@ -393,6 +393,10 @@ export const english: Dictionary = {
   '“{name}” còn thay đổi chưa lưu': '“{name}” has unsaved changes',
   '{count} mục còn thay đổi chưa lưu': '{count} {count:item has|items have} unsaved changes',
   'Lưu rồi tiếp tục': 'Save and continue',
+  'Chỉ có trên máy này': 'Only on this machine',
+  'File chưa khai báo các biến này. Ai lấy workspace qua Git thì không có chúng.':
+    "The file doesn't declare these. Anyone who gets the workspace through Git won't have them.",
+  'Khai báo tên trong file': 'Declare the name in the file',
   'Môi trường nên dùng': 'Recommended environments',
   'Đặt {name} làm mặc định': 'Make {name} the default',
   'Bỏ ghim {name}': 'Unpin {name}',

@@ -2,6 +2,10 @@
   display: grid;
 }
 
+.section > section {
+  margin-top: 14px;
+}
+
 .header {
   display: flex;
   align-items: center;

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { VisibleVariable } from '@/engine/api';
 import { blankBody, blankField, blankPart, blankRequest } from '@/state/blank';
 import { usedNames } from './used';
 
@@ -42,6 +43,31 @@ describe('tên biến mà một request dùng', () => {
     expect(names('multipart')).toEqual(['part', 'folder']);
     expect(names('file')).toEqual(['file']);
     expect(names('graphql')).toEqual(['gql', 'id']);
+  });
+
+  it('lấy tên biến bên trong hàm, còn câu hỏi lúc gửi thì không phải là biến', () => {
+    const url =
+      "{{host}}/{{ mã | hmacSha256(khóa, 'x') | hex }}?otp={{?Mã OTP}}&f={{$file('a.txt')}}";
+    expect(usedNames(blankRequest({ url }))).toEqual(['host', 'mã', 'khóa']);
+  });
+
+  it('đi tiếp vào giá trị của biến, kể cả khi chúng nhắc tới nhau', () => {
+    const variable = (name: string, value: string): VisibleVariable => ({
+      name,
+      value,
+      secret: false,
+      origin: 'globals',
+      scope: 'globals',
+      scopeName: '',
+      shadowed: false,
+      empty: false,
+    });
+    const variables = [variable('host', '{{cổng}}{{nhánh}}'), variable('cổng', '{{host}}')];
+    expect(usedNames(blankRequest({ url: '{{host}}' }), null, variables)).toEqual([
+      'host',
+      'cổng',
+      'nhánh',
+    ]);
   });
 
   it('tính cả header và xác thực nhận từ cấp trên', () => {
