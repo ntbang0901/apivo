@@ -999,7 +999,11 @@ items: Array<ImportedItem>,
 /**
  * Số biến toàn cục đã thêm hoặc sửa.
  */
-globals: number, notes: Array<DoneNote>, };
+globals: number, notes: Array<DoneNote>, 
+/**
+ * Số lời chú không nằm trong `notes` vì đã quá nhiều.
+ */
+unlisted: number, };
 
 export type ImportError = { message: string, line: number | null, column: number | null, };
 
@@ -1011,7 +1015,11 @@ name: string,
 /**
  * Đường dẫn trên máy này. Có thì mới theo dõi được file.
  */
-path: string | null, format: string | null, formatName: string | null, error: ImportError | null, options: Array<OptionSpec>, chosen: Record<string, JsonValue>, counts: ImportCounts, collections: Array<FoundCollection>, requests: Array<OutlineNode>, environments: Array<FoundEnvironment>, globals: Array<FoundGlobal>, notes: Array<ImportNote>, };
+path: string | null, format: string | null, formatName: string | null, error: ImportError | null, options: Array<OptionSpec>, chosen: Record<string, JsonValue>, counts: ImportCounts, collections: Array<FoundCollection>, requests: Array<OutlineNode>, environments: Array<FoundEnvironment>, globals: Array<FoundGlobal>, notes: Array<ImportNote>, 
+/**
+ * Số lời chú không nằm trong `notes` vì đã quá nhiều.
+ */
+unlisted: number, };
 
 export type ImportId = { id: string, };
 

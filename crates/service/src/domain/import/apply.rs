@@ -86,6 +86,8 @@ pub(super) struct ImportDone {
     /// Số biến toàn cục đã thêm hoặc sửa.
     globals: usize,
     notes: Vec<DoneNote>,
+    /// Số lời chú không nằm trong `notes` vì đã quá nhiều.
+    unlisted: usize,
 }
 
 #[derive(Serialize, TS)]
@@ -246,6 +248,7 @@ impl<'d, 'a> Writer<'d, 'a> {
         }
         for (job, (row, bundle, _)) in jobs.iter().enumerate() {
             self.notes(job, &row.name, &bundle.notes);
+            self.done.unlisted += bundle.unlisted;
         }
         Ok(())
     }

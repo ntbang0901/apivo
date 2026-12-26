@@ -22,7 +22,7 @@ interface Props {
 }
 
 export function FileDetail({ file, choice }: Props) {
-  const { id, collections, environments, requests, globals, options, notes } = file;
+  const { id, collections, environments, requests, globals, options, notes, unlisted } = file;
   const change = (some: Partial<Choice>) => choose(id, some);
   const isRereading = useImport(({ rereading }) => rereading === id);
   const isMany = collections.length + environments.length > 1;
@@ -40,8 +40,8 @@ export function FileDetail({ file, choice }: Props) {
         <p className={styles.counts}>{describeCounts(file.counts) || t('Không có gì để nhập')}</p>
       )}
       {notes.length > 0 && (
-        <Section title={t('{count} chỗ cần xem lại', { count: notes.length })} icon>
-          <FileNotes notes={notes} />
+        <Section title={t('{count} chỗ cần xem lại', { count: notes.length + unlisted })} icon>
+          <FileNotes notes={notes} unlisted={unlisted} />
         </Section>
       )}
       {(collections.length > 0 || requests.length > 0) && (

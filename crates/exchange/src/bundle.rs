@@ -17,6 +17,8 @@ pub struct Bundle {
     pub environments: Vec<EnvironmentDoc>,
     pub globals: Vec<VariableDoc>,
     pub notes: Vec<Note>,
+    /// Số lời chú không kể ra vì đã quá nhiều.
+    pub unlisted: usize,
 }
 
 /// Điều người dùng nên biết: chỗ không chuyển được, hoặc được hiểu khác với app cũ.

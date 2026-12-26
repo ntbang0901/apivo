@@ -121,6 +121,7 @@ export const english: Dictionary = {
   'Tạo bản sao hết': 'Copy all',
   'Cách xử lý {count} mục đã có': 'What to do with {count} existing {count:item|items}',
   'Xem thêm {count} chỗ': 'Show {count} more',
+  'Còn {count} lời chú nữa không hiện ở đây': '{count} more {count:note|notes} not listed here',
   'Ở dòng {line}': 'On line {line}',
   'Ở dòng {line}, cột {column}': 'On line {line}, column {column}',
   'Đang đọc…': 'Reading…',

@@ -41,6 +41,8 @@ pub(super) struct ImportFile {
     environments: Vec<FoundEnvironment>,
     globals: Vec<FoundGlobal>,
     notes: Vec<ImportNote>,
+    /// Số lời chú không nằm trong `notes` vì đã quá nhiều.
+    unlisted: usize,
 }
 
 #[derive(Serialize, TS)]
@@ -181,6 +183,7 @@ fn file(row: &Row, files: &Workspace) -> ImportFile {
             })
             .collect(),
         notes: bundle.notes.iter().map(note).collect(),
+        unlisted: bundle.unlisted,
     }
 }
 

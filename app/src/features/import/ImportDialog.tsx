@@ -124,7 +124,7 @@ function Done({ leave }: { leave: () => void }) {
         </>
       }
     >
-      <DoneStep notes={finished.done.notes} onLeave={leave} />
+      <DoneStep notes={finished.done.notes} unlisted={finished.done.unlisted} onLeave={leave} />
     </Dialog>
   );
 }
