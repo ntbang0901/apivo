@@ -9,6 +9,7 @@ import { nodeOf } from '@/state/tree';
 import { activeEnvironment } from '@/state/variables';
 import { toast, toastError } from '@/ui/toast';
 import { isSaved, tabFor } from './open';
+import { setOwner } from './owners';
 import { holdsNow, view } from './viewing';
 
 interface Resending {
@@ -33,7 +34,7 @@ function composeFor({ entry: { item }, doc, parent }: SentRequest): Compose {
   const environment = activeEnvironment();
   return {
     doc,
-    ...(isSaved(item) ? { item } : {}),
+    ...(isSaved(item) ? { item } : item ? { draft: item } : {}),
     ...(nodeOf(parent) && parent ? { parent } : {}),
     ...(environment ? { environment } : {}),
   };
@@ -83,6 +84,7 @@ async function showResult(sent: SentRequest, report: SendReport): Promise<void> 
   const { item } = sent.entry;
   if (isSaved(item)) await openDoc(item);
   const id = isSaved(item) ? item : tabFor(sent);
+  if (item && item !== id) setOwner(report.id, item);
   if (holdsNow(id, sent.doc)) showReport(id, report);
   else view(id, { request: sent, bodySaved: true, report }, true);
   openItem(id, { preview: true });

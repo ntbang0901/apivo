@@ -30,8 +30,9 @@ export function ViewingNotice({ id }: { id: string }) {
 function Old({ id, viewing }: { id: string; viewing: Viewing }) {
   const { opened, latest, isNewest } = viewing;
   const { entry, exact } = opened.request;
+  const { at } = opened.report;
   const differs = useDiffers(id);
-  const moment = momentOf(entry.at, useToday());
+  const moment = momentOf(at, useToday());
   return (
     <Banner>
       <div className={styles.line}>
@@ -47,7 +48,7 @@ function Old({ id, viewing }: { id: string; viewing: Viewing }) {
           )}
         </div>
         <div className={styles.actions}>
-          {entry.item === id && (
+          {entry.item && (
             <>
               <Step id={id} by={1} />
               <Step id={id} by={-1} />

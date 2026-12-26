@@ -9,6 +9,7 @@ import { showReport, useSends } from '@/state/send';
 import { toast } from '@/ui/toast';
 import { attempt } from '../parts/items';
 import { closeFeed, feedOf, openFeed, readMore } from './feeds';
+import { ownerOf, setOwner } from './owners';
 
 /** Khung response đang hiện một lần gửi cũ. */
 export interface Viewing {
@@ -42,6 +43,8 @@ export const shownEntry = (id: string): number | null =>
 export function view(id: string, opened: OpenedHistory, isNewest: boolean): void {
   const before = viewingOf(id);
   const latest = before ? before.latest : (useSends.getState().reports[id] ?? null);
+  const { item } = opened.request.entry;
+  if (item && item !== id) setOwner(opened.report.id, item);
   useViewings.setState({ [id]: { opened, latest, isNewest } });
   showReport(id, opened.report);
 }
@@ -54,7 +57,10 @@ export async function showSend(id: string, entry: number): Promise<void> {
   if (shownEntry(id) === entry) return;
   const latest = viewingOf(id)?.latest;
   if (latest?.history === entry) return showReport(id, latest);
-  const [opened, newest] = await Promise.all([call('history.open', { id: entry }), newestOf(id)]);
+  const [opened, newest] = await Promise.all([
+    call('history.open', { id: entry }),
+    newestOf(ownerOf(id)),
+  ]);
   view(id, opened, newest === entry);
 }
 
@@ -64,7 +70,7 @@ export const showSendOrSay = (id: string, entry: number): Promise<unknown> =>
 export async function showNewest(id: string): Promise<void> {
   await attempt(t('Chưa mở được lần gửi này'), async () => {
     const latest = viewingOf(id)?.latest;
-    const newest = await newestOf(id);
+    const newest = await newestOf(ownerOf(id));
     // Lịch sử đang tắt thì kết quả trong bộ nhớ không có dòng nào, nhưng vẫn là bản mới nhất.
     if (latest && (latest.history ?? newest ?? 0) >= (newest ?? 0)) showReport(id, latest);
     else if (newest !== null) await showSend(id, newest);
@@ -74,10 +80,12 @@ export async function showNewest(id: string): Promise<void> {
 /** Sang lần gửi cũ hơn (`1`) hoặc mới hơn (`-1`) của cùng request. */
 export async function stepSend(id: string, by: 1 | -1): Promise<void> {
   await attempt(t('Chưa mở được lần gửi này'), async () => {
-    await openFeed(id, { item: id });
-    const place = () => feedOf(id)?.entries.findIndex((entry) => entry.id === shownEntry(id)) ?? -1;
-    if (place() === (feedOf(id)?.entries.length ?? 0) - 1) await readMore(id);
-    const next = feedOf(id)?.entries[place() + by];
+    const owner = ownerOf(id);
+    await openFeed(owner, { item: owner });
+    const entries = () => feedOf(owner)?.entries ?? [];
+    const place = () => entries().findIndex((entry) => entry.id === shownEntry(id));
+    if (place() === entries().length - 1) await readMore(owner);
+    const next = entries()[place() + by];
     if (next) await showSend(id, next.id);
     else toast(by > 0 ? t('Không còn lần gửi nào cũ hơn') : t('Đây là lần gửi mới nhất'));
   });
@@ -121,12 +129,17 @@ export function restoreRequest(id: string): void {
 }
 
 onEngine('historyAdded', ({ entry: { item } }) => {
-  const viewing = item ? useViewings.getState()[item] : undefined;
-  if (item && viewing?.isNewest) useViewings.setState({ [item]: { ...viewing, isNewest: false } });
+  if (!item) return;
+  for (const [id, viewing] of Object.entries(useViewings.getState())) {
+    if (viewing.isNewest && viewing.opened.request.entry.item === item)
+      useViewings.setState({ [id]: { ...viewing, isNewest: false } });
+  }
 });
 useDocs.subscribe(({ docs }, before) => {
   if (docs === before.docs) return;
   const left = Object.entries(useViewings.getState()).filter(([id]) => docs[id]);
   useViewings.setState(Object.fromEntries(left), true);
-  for (const id of Object.keys(before.docs)) if (!docs[id]) closeFeed(id);
+  const used = new Set(Object.keys(docs).flatMap((id) => [id, ownerOf(id)]));
+  const closed = Object.keys(before.docs).filter((id) => !docs[id]);
+  for (const key of closed.flatMap((id) => [id, ownerOf(id)])) if (!used.has(key)) closeFeed(key);
 });

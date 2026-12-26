@@ -3,13 +3,12 @@ import type { HistoryEntry } from '@/engine/api';
 import { blankCollection, blankRequest } from '@/state/blank';
 import { docOf, editDoc, useDocs } from '@/state/docs';
 import { showReport, useSends } from '@/state/send';
-import { useTree } from '@/state/tree';
 import { type FakeEngine, fakeEngine } from '../../../tests/engine';
 import { entryOf, reportOf, sentOf } from '../../../tests/history';
 import { fillWorld } from '../../../tests/world';
 import { useFeeds } from './feeds';
 import { openEntry } from './open';
-import { resend } from './resend';
+import { ownerOf } from './owners';
 import {
   restoreRequest,
   showNewest,
@@ -21,7 +20,9 @@ import {
 } from './viewing';
 
 const SAVED = 'da-luu';
-const history: HistoryEntry[] = [3, 2, 1].map((id) => entryOf(id, { item: SAVED }));
+/** Bản nháp đã đóng mà chưa lưu. */
+const CLOSED = 'nhap-da-dong';
+let history: HistoryEntry[];
 const url = (id: string) => {
   const doc = docOf(id)?.doc;
   return doc?.kind === 'request' ? doc.url : undefined;
@@ -29,21 +30,23 @@ const url = (id: string) => {
 let engine: FakeEngine;
 
 beforeEach(() => {
-  let reports = 0;
+  history = [3, 2, 1].map((id) => entryOf(id, { item: SAVED }));
   useFeeds.setState({}, true);
   useViewings.setState({}, true);
   useSends.setState({ sending: {}, reports: {} });
-  const find = (id: number) => history.find((entry) => entry.id === id) ?? entryOf(id);
+  const drafts = [12, 11].map((id) => entryOf(id, { item: CLOSED }));
+  const find = (id: number) =>
+    [...history, ...drafts].find((entry) => entry.id === id) ?? entryOf(id);
   engine = fakeEngine({
     'history.list': ({ item, limit, before = 99 }) =>
-      history.filter((one) => one.item === item && one.id < before).slice(0, limit),
+      [...history, ...drafts].filter((one) => one.item === item && one.id < before).slice(0, limit),
     'history.open': ({ id }) => ({
       request: sentOf(find(id)),
       bodySaved: true,
-      report: reportOf(`mo-lai-${++reports}`, id),
+      report: reportOf(crypto.randomUUID(), id),
     }),
+    'history.remove': () => null,
     'history.request': ({ id }) => sentOf(find(id)),
-    'request.send': () => reportOf('gui-lai', 9),
   });
   fillWorld([
     { id: 'c', doc: { kind: 'collection', ...blankCollection('API') } },
@@ -112,30 +115,24 @@ describe('xem lần gửi cũ', () => {
     expect(viewingOf(SAVED)).toBeNull();
   });
 
+  it('của bản nháp đã đóng: lần trước, lần sau là của chính bản nháp đó', async () => {
+    await openEntry(entryOf(12, { item: CLOSED }));
+    const [tab = ''] = Object.keys(useDocs.getState().docs).filter((id) => id !== SAVED);
+    expect(ownerOf(tab)).toBe(CLOSED);
+    expect(viewingOf(tab)?.isNewest).toBe(true);
+    await stepSend(tab, 1);
+    expect(shownEntry(tab)).toBe(11);
+    await showNewest(tab);
+    expect(shownEntry(tab)).toBe(12);
+    showReport(tab, reportOf('gui-moi', 19));
+    expect(ownerOf(tab)).toBe(tab);
+  });
+
   it('khôi phục request giữ tên trong file và bật cờ chưa lưu', async () => {
     await showSend(SAVED, 1);
     restoreRequest(SAVED);
     expect(url(SAVED)).toBe('https://a.test/1');
     expect(docOf(SAVED)?.doc.name).toBe('Đơn hàng');
     expect(docOf(SAVED)?.dirty).toBe(true);
-  });
-});
-
-describe('gửi lại', () => {
-  it('lần lượt theo thứ tự đã gửi, bằng đúng nội dung cũ', async () => {
-    await resend([3, 1, 2]);
-    const sent = engine.paramsOf('request.send');
-    expect(sent.map(({ request }) => request.doc.url)).toEqual([
-      'https://a.test/1',
-      'https://a.test/2',
-      'https://a.test/3',
-    ]);
-    expect(sent[0]?.request.item).toBe(SAVED);
-  });
-
-  it('request đã xóa khỏi cây thì vẫn gửi lại được', async () => {
-    useTree.setState({ nodes: {} });
-    await resend([1, 2]);
-    expect(engine.paramsOf('request.send')[0]?.request.item).toBeUndefined();
   });
 });
