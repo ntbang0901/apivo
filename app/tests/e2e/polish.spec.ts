@@ -97,6 +97,36 @@ test.describe('thông báo ở cửa sổ hẹp', () => {
   });
 });
 
+test('mật khẩu gõ thẳng ở khung xác thực bị che, bấm mắt mới thấy', async ({
+  openApp,
+  workspace,
+}) => {
+  const shop = await workspace.add({ kind: 'collection', ...blankCollection('API') });
+  const request = blankRequest();
+  await workspace.add(
+    { kind: 'request', ...request, name: 'Đăng nhập', auth: { type: 'basic' } },
+    { parent: shop },
+  );
+  const page = await openApp();
+  await page.getByRole('treeitem', { name: /API/ }).click();
+  await page.getByRole('treeitem', { name: /Đăng nhập/ }).dblclick();
+  await page.getByRole('tab', { name: 'Xác thực' }).click();
+  const field = page.getByRole('combobox', { name: 'Mật khẩu', exact: true });
+  await field.fill('mo-khoa-{{ma}}');
+  const masked = () =>
+    field.evaluate((input) =>
+      [...(input.parentElement?.querySelectorAll('[aria-hidden] span') ?? [])]
+        .filter(
+          (part) => getComputedStyle(part).getPropertyValue('-webkit-text-security') === 'disc',
+        )
+        .map((part) => part.textContent)
+        .join(''),
+    );
+  expect(await masked()).toBe('mo-khoa-');
+  await page.getByRole('button', { name: 'Hiện giá trị' }).click();
+  expect(await masked()).toBe('');
+});
+
 test('trang cài đặt không cuộn ngang dù đường dẫn dài và khung hẹp', async ({ openApp }) => {
   const page = await openApp();
   await page.setViewportSize({ width: 960, height: 640 });

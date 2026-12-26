@@ -96,3 +96,21 @@ describe('danh sách của nơi gọi trong ô nhập', () => {
     expect(list()).not.toBeInTheDocument();
   });
 });
+
+describe('ô nhập bí mật', () => {
+  const shown = (text: string) => {
+    const { container } = render(
+      <VariableField label="Token" value={text} onChange={() => {}} variables={[host]} masked />,
+    );
+    return [...container.querySelectorAll('[class*="masked"]')].map((one) => one.textContent);
+  };
+
+  it('chữ gõ thẳng bị che, còn tên biến vẫn đọc được', () => {
+    expect(shown('mat khau')).toEqual(['mat khau']);
+    expect(shown('a{{host}}b')).toEqual(['a', 'b']);
+  });
+
+  it('tên biến đang gõ dở thì chưa che', () => {
+    expect(shown('x {{ho')).toEqual(['x ']);
+  });
+});

@@ -1,4 +1,4 @@
-import { ChevronRight, ShieldAlert, Vault } from 'lucide-react';
+import { ChevronRight, Eye, EyeOff, ShieldAlert, Vault } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 import { CodeEditor } from '@/editor/CodeEditor';
 import { useRevealWithin } from '@/editor/place';
@@ -6,7 +6,7 @@ import { VariableField } from '@/editor/VariableField';
 import type { AuthDoc, JsonValue, VisibleVariable } from '@/engine/api';
 import { t } from '@/i18n';
 import { askForVaultItem, vaultPlace } from '@/state/vault';
-import { Button } from '@/ui/Button';
+import { Button, IconButton } from '@/ui/Button';
 import { Banner } from '@/ui/Notice';
 import { Select } from '@/ui/Select';
 import { Checkbox } from '@/ui/Toggle';
@@ -83,6 +83,7 @@ interface ParamProps extends Omit<ParamsProps, 'params' | 'children'> {
 function Param({ param, auth, variables, place, onChange }: ParamProps) {
   const { key, kind = 'text', hint, placeholder, choices = [], initial } = param;
   const label = param.label();
+  const [seen, setSeen] = useState(false);
   const value = auth[key] ?? initial ?? '';
   const text = typeof value === 'string' ? value : JSON.stringify(value);
   if (kind === 'flag') {
@@ -157,7 +158,16 @@ function Param({ param, auth, variables, place, onChange }: ParamProps) {
             variables={variables}
             placeholder={placeholder}
             place={`/auth/${key}`}
+            masked={isSecret && !seen}
           />
+          {isSecret && (
+            <IconButton
+              label={seen ? t('Che giá trị') : t('Hiện giá trị')}
+              icon={seen ? EyeOff : Eye}
+              size="sm"
+              onClick={() => setSeen(!seen)}
+            />
+          )}
           {pick}
         </div>
       )}
