@@ -3,7 +3,11 @@ use serde::Serialize;
 use tokio::sync::broadcast::{Receiver, error::RecvError};
 use ts_rs::TS;
 
-use crate::domain::{console::ConsoleEntry, workspace::CloneStage};
+use crate::domain::{
+    console::ConsoleEntry,
+    run::result::{RunCounts, RunEntry, RunRow},
+    workspace::CloneStage,
+};
 
 /// Tin báo cho mọi cửa sổ khi có gì đổi mà không phải do chính cửa sổ đó vừa làm.
 #[derive(Clone, Debug, Serialize, TS)]
@@ -61,6 +65,24 @@ pub enum AppEvent {
     Console {
         entries: Vec<ConsoleEntry>,
     },
+    RunStarted {
+        entry: RunEntry,
+    },
+    /// Những request vừa xong, gom lại chừng mỗi 100 ms.
+    RunProgress {
+        run: i64,
+        rows: Vec<RunRow>,
+        counts: RunCounts,
+        /// Mili giây từ lúc bắt đầu.
+        elapsed: f64,
+        /// Request đang chạy, là vị trí trong danh sách request của lần chạy.
+        now: Option<u32>,
+    },
+    RunEnded {
+        entry: RunEntry,
+    },
+    /// Danh sách các lần chạy đã đổi: xóa, đưa lại hoặc nhập vào.
+    RunsChanged,
     /// Có sự kiện bị rơi vì nơi nghe quá chậm. Giao diện phải đọc lại mọi thứ.
     Resync,
 }

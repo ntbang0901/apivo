@@ -17,6 +17,7 @@ use crate::{
         console::Console,
         import::Imports,
         response::Responses,
+        run::Runs,
         terminal::{Shell, Terminals},
         workspace::{Clones, real},
     },
@@ -67,6 +68,7 @@ struct Inner {
     terminals: Terminals,
     imports: Imports,
     clones: Clones,
+    runs: Runs,
     /// Thư mục dùng thay thùng rác của hệ điều hành.
     trash: OnceLock<PathBuf>,
 }
@@ -98,6 +100,7 @@ impl App {
             terminals: Terminals::default(),
             imports: Imports::default(),
             clones: Clones::default(),
+            runs: Runs::default(),
             trash: std::env::var_os(TRASH)
                 .map_or_else(OnceLock::new, |dir| OnceLock::from(PathBuf::from(dir))),
         })))
@@ -188,6 +191,10 @@ impl App {
 
     pub(crate) fn clones(&self) -> &Clones {
         &self.0.clones
+    }
+
+    pub(crate) fn runs(&self) -> &Runs {
+        &self.0.runs
     }
 
     pub(crate) fn trash(&self) -> Option<&PathBuf> {

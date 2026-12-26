@@ -1,5 +1,5 @@
 use s1post_core::Auth;
-use s1post_model::Node;
+use s1post_model::{Collection, Node};
 use s1post_runner::{MASK, Redactor};
 use serde_json::{Map, Value};
 
@@ -23,6 +23,24 @@ pub fn auths(plan: &Plan) -> Vec<&Auth> {
     }
     let mut found = find(&plan.collection.nodes, &plan.target).unwrap_or_default();
     found.extend(&plan.collection.auth);
+    found
+}
+
+/// Xác thực ở mọi nơi trong collection.
+pub fn every_auth(collection: &Collection) -> Vec<&Auth> {
+    fn gather<'a>(nodes: &'a [Node], found: &mut Vec<&'a Auth>) {
+        for node in nodes {
+            match node {
+                Node::Item(item) => found.extend(&item.request.auth),
+                Node::Folder(folder) => {
+                    found.extend(&folder.auth);
+                    gather(&folder.nodes, found);
+                }
+            }
+        }
+    }
+    let mut found = collection.auth.iter().collect();
+    gather(&collection.nodes, &mut found);
     found
 }
 

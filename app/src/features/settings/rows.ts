@@ -41,6 +41,12 @@ export const ROWS = {
   certificates: () => named('certificates', 'caFiles', 'tlsKeyLog'),
   shortcuts: () => named('shortcutsOn', 'shortcuts'),
   history: () =>
-    named('history.enabled', 'history.saveResponses', 'history.maxResponseMb', 'history.keep'),
+    named(
+      'history.enabled',
+      'history.saveResponses',
+      'history.maxResponseMb',
+      'history.keep',
+      'runs.keep',
+    ),
   data: () => [t('Mang sang máy khác'), t('Đưa mọi cài đặt về mặc định'), titleOf('trashDays')],
 };

@@ -1,4 +1,4 @@
-mod hide;
+pub(crate) mod hide;
 
 use std::time::Duration;
 
@@ -25,7 +25,7 @@ use crate::{
 use hide::Hider;
 
 /// Lâu hơn hẳn thời gian nút "Hoàn tác" còn trên màn hình.
-const UNDO: Duration = Duration::from_secs(120);
+pub(crate) const UNDO: Duration = Duration::from_secs(120);
 
 pub(crate) fn routes() -> Vec<Route> {
     vec![
@@ -128,9 +128,8 @@ impl Ctx {
         T: Send + 'static,
         F: FnOnce(&Ctx, &Db, &str) -> Result<T, ApiError> + Send + 'static,
     {
-        let space = self.space()?.id.clone();
-        let ctx = self.clone();
-        tokio::task::spawn_blocking(move || work(&ctx, ctx.db(), &space)).await?
+        self.blocking(move |ctx| work(ctx, ctx.db(), &ctx.space()?.id))
+            .await
     }
 }
 

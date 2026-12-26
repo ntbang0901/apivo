@@ -1,3 +1,5 @@
+use std::path::Path;
+
 use s1post_core::{Scope, value_to_text};
 use s1post_model::{RowFormat, parse_rows};
 use serde_json::{Value, json};
@@ -140,4 +142,19 @@ fn integers_too_long_for_a_number_stay_text() {
             "18446744073709551615"
         ]
     );
+}
+
+#[test]
+fn the_format_follows_the_content_then_the_extension() {
+    for (name, text, format) in [
+        ("a.csv", " [{\"a\": 1}]", RowFormat::Json),
+        ("a.csv", "[a],b\n1,2", RowFormat::Csv),
+        ("a.json", "a,b", RowFormat::Csv),
+        ("a.json", "[{", RowFormat::Json),
+        ("a", "\u{feff} [{}]", RowFormat::Json),
+        ("a.txt", "a,b\n1,2", RowFormat::Csv),
+    ] {
+        let found = RowFormat::guess(Path::new(name), text.as_bytes());
+        assert_eq!(found, format, "{name}");
+    }
 }

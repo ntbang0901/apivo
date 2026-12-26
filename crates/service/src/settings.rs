@@ -47,6 +47,7 @@ pub struct AppSettings {
     /// Ghi khóa phiên TLS ra file này để Wireshark giải mã được.
     pub tls_key_log: String,
     pub history: HistorySettings,
+    pub runs: RunSettings,
     /// Số ngày giữ thứ đã xóa trong thùng rác, 0 là giữ mãi.
     pub trash_days: u32,
     /// Phím tắt người dùng đổi: tên lệnh sang tổ hợp phím. Chuỗi trống là tắt phím tắt đó.
@@ -80,6 +81,7 @@ impl Default for AppSettings {
             ca_files: vec![],
             tls_key_log: String::new(),
             history: HistorySettings::default(),
+            runs: RunSettings::default(),
             trash_days: 30,
             shortcuts: BTreeMap::new(),
             shortcuts_on: true,
@@ -265,6 +267,19 @@ impl Default for HistorySettings {
             max_response_mb: 5,
             keep: 1000,
         }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase", default)]
+pub struct RunSettings {
+    /// Số lần chạy collection được giữ lại.
+    pub keep: u32,
+}
+
+impl Default for RunSettings {
+    fn default() -> Self {
+        Self { keep: 50 }
     }
 }
 

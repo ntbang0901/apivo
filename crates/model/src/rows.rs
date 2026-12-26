@@ -1,4 +1,7 @@
+use std::path::Path;
+
 use s1post_core::Scope;
+use serde::de::IgnoredAny;
 use serde_json::{Map, Number, Value};
 
 use crate::{
@@ -10,6 +13,22 @@ use crate::{
 pub enum RowFormat {
     Csv,
     Json,
+}
+
+impl RowFormat {
+    /// Nhìn nội dung như Newman, vì file cũ có thể mang nhầm đuôi.
+    pub fn guess(path: &Path, text: &[u8]) -> Self {
+        let text = text.strip_prefix("\u{feff}".as_bytes()).unwrap_or(text);
+        let is_csv = path
+            .extension()
+            .is_some_and(|e| e.eq_ignore_ascii_case("csv"));
+        let is_json = || serde_json::from_slice::<IgnoredAny>(text).is_ok();
+        match text.trim_ascii_start().first() {
+            // Ô đầu của file CSV cũng có thể bắt đầu như vậy.
+            Some(b'[' | b'{') if !is_csv || is_json() => Self::Json,
+            _ => Self::Csv,
+        }
+    }
 }
 
 /// Đọc file dữ liệu cho các vòng lặp, mỗi phần tử là một dòng.

@@ -72,7 +72,7 @@ pub enum ConsoleBody {
     },
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, TS)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub enum Level {
     Log,
@@ -95,7 +95,7 @@ impl From<LogLevel> for Level {
 }
 
 /// Ai gây ra lượt gửi.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, TS)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub enum TrafficSource {
     /// Chính request.

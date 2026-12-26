@@ -12,6 +12,7 @@ pub(crate) mod item;
 pub(crate) mod preferences;
 pub(crate) mod request;
 pub(crate) mod response;
+pub(crate) mod run;
 pub(crate) mod search;
 pub(crate) mod snippet;
 pub(crate) mod suggest;
@@ -38,6 +39,7 @@ pub(crate) fn routes() -> Vec<Route> {
         preferences::routes(),
         request::routes(),
         response::routes(),
+        run::routes(),
         search::routes(),
         snippet::routes(),
         suggest::routes(),

@@ -69,6 +69,10 @@ export const english: Dictionary = {
     'Anything larger is kept without its body. 0 means no limit.',
   'Số lần gửi được giữ': 'Number of sends to keep',
   'Cũ hơn thì tự xóa, trừ những lần đã ghim.': 'Older ones are deleted, except the pinned ones.',
+  'Chạy collection': 'Collection runs',
+  'Số lần chạy collection được giữ': 'Number of collection runs to keep',
+  'Cũ hơn thì tự xóa. Body của response theo hai mục về body ở trên.':
+    'Older ones are deleted. Response bodies follow the two body settings above.',
   'Đang giữ': 'Stored now',
   'Lịch sử của workspace này': "This workspace's history",
   '{count} lần gửi, {kept} lần đã ghim, chiếm {size}':

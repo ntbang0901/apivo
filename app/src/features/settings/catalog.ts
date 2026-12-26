@@ -45,6 +45,7 @@ const TITLES = {
   'history.saveResponses': () => t('Giữ cả body của response'),
   'history.maxResponseMb': () => t('Body lớn nhất được giữ'),
   'history.keep': () => t('Số lần gửi được giữ'),
+  'runs.keep': () => t('Số lần chạy collection được giữ'),
   trashDays: () => t('Giữ thứ đã xóa trong thùng rác'),
   shortcuts: () => t('Bộ phím'),
   shortcutsOn: () => t('Dùng phím tắt'),

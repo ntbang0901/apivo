@@ -36,6 +36,16 @@ impl Ctx {
         Ok(done?)
     }
 
+    /// Làm việc với cơ sở dữ liệu ở luồng riêng, vì dữ liệu có thể rất dài.
+    pub async fn blocking<T, F>(&self, work: F) -> Result<T, ApiError>
+    where
+        T: Send + 'static,
+        F: FnOnce(&Ctx) -> Result<T, ApiError> + Send + 'static,
+    {
+        let ctx = self.clone();
+        tokio::task::spawn_blocking(move || work(&ctx)).await?
+    }
+
     /// Để làm việc với workspace ở thư mục này. `None` là workspace đang mở.
     pub async fn at(&self, root: Option<String>) -> Result<Self, ApiError> {
         match root {
