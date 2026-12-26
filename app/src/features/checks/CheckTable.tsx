@@ -1,5 +1,6 @@
 import { Code, ListChecks, Plus, Sparkles } from 'lucide-react';
-import { useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import type { CheckDoc, ExampleDoc, SendReport, VisibleVariable } from '@/engine/api';
 import { call } from '@/engine/client';
 import { blankCheck, checksFromResponse, jsonCheck } from '@/features/parts/checks';
@@ -10,7 +11,7 @@ import { Button } from '@/ui/Button';
 import { ask } from '@/ui/dialogs';
 import type { MenuEntry } from '@/ui/Menu';
 import { EmptyState } from '@/ui/Notice';
-import { CheckRow } from './CheckRow';
+import { CheckRow, type RowActions } from './CheckRow';
 import styles from './Checks.module.css';
 import { isForeign } from './options';
 import { useResults, useStopped } from './results';
@@ -27,12 +28,23 @@ interface Props {
   report: SendReport | null;
 }
 
-const NO_EXAMPLES: ExampleDoc[] = [];
+/**
+ * Những ví dụ mà bảng so tới. Lời nhận xét về dòng không đọc body, mà body có thể nặng nhiều MB và
+ * câu hỏi này được gửi sau mỗi phím gõ.
+ */
+function compared(rows: CheckDoc[], examples: ExampleDoc[]): ExampleDoc[] {
+  const names = new Set(rows.filter(({ check }) => check === 'example').map(({ path }) => path));
+  return examples
+    .filter(({ name }) => names.has(name))
+    .map((one) => ({ ...one, request: null, response: { ...one.response, body: '' } }));
+}
 
 export function CheckTable({ id, rows, onChange, examples, variables, report }: Props) {
   /** Dòng vừa thêm bằng tay thì nhận con trỏ. */
   const [added, setAdded] = useState<number | null>(null);
-  const known = examples ?? NO_EXAMPLES;
+  const table = useRef<HTMLDivElement>(null);
+  const names = useMemo(() => examples?.map(({ name }) => name) ?? null, [examples]);
+  const known = compared(rows, examples ?? []);
   const described = useRefreshed(JSON.stringify([rows, known]), () =>
     call('check.describe', { rows, examples: known }),
   ).value;
@@ -53,14 +65,15 @@ export function CheckTable({ id, rows, onChange, examples, variables, report }: 
     const gone = rows[index];
     if (!gone) return;
     setAdded(null);
-    onChange((now) => now.filter((_, at) => at !== index));
+    flushSync(() => onChange((now) => now.filter((_, at) => at !== index)));
+    focusAfterRemoval(table.current, index);
     undoable(t('Đã xóa một dòng kiểm tra'), () =>
       onChange((now) => [...now.slice(0, index), gone, ...now.slice(index)]),
     );
   };
   const replace = (index: number, row: CheckDoc) =>
     onChange((now) => now.map((one, at) => (at === index ? row : one)));
-  const rowMenu = (row: CheckDoc, index: number) => (): MenuEntry[] => [
+  const rowMenu = (row: CheckDoc, index: number): MenuEntry[] => [
     !isForeign(row) && {
       label: t('Đặt tên cho test…'),
       onSelect: () =>
@@ -81,6 +94,18 @@ export function CheckTable({ id, rows, onChange, examples, variables, report }: 
       onSelect: () => void toScript(id, [index]),
     },
   ];
+  const act = useActions({
+    change: replace,
+    add: (index) => {
+      const row = rows[index];
+      if (row) add(blankCheck({ ...row, path: '', name: '' }), index);
+    },
+    remove,
+    menu: (index) => {
+      const row = rows[index];
+      return row ? rowMenu(row, index) : [];
+    },
+  });
   const templates = (
     <>
       <Button size="sm" onClick={() => add(blankCheck({ value: status }))}>
@@ -104,30 +129,32 @@ export function CheckTable({ id, rows, onChange, examples, variables, report }: 
   );
   if (!rows.length) {
     return (
-      <EmptyState
-        icon={ListChecks}
-        title={t('Chưa có kiểm tra nào')}
-        actions={
-          <>
-            <Button
-              variant="primary"
-              icon={Plus}
-              onClick={() => add(blankCheck({ value: status }))}
-            >
-              {t('Thêm kiểm tra')}
-            </Button>
-            {templates}
-          </>
-        }
-      >
-        {t(
-          'Mỗi dòng là một điều phải đúng sau khi nhận response. App, dòng lệnh và Postman đều chạy được, không phải viết JavaScript.',
-        )}
-      </EmptyState>
+      <div ref={table}>
+        <EmptyState
+          icon={ListChecks}
+          title={t('Chưa có kiểm tra nào')}
+          actions={
+            <>
+              <Button
+                variant="primary"
+                icon={Plus}
+                onClick={() => add(blankCheck({ value: status }))}
+              >
+                {t('Thêm kiểm tra')}
+              </Button>
+              {templates}
+            </>
+          }
+        >
+          {t(
+            'Mỗi dòng là một điều phải đúng sau khi nhận response. App, dòng lệnh và Postman đều chạy được, không phải viết JavaScript.',
+          )}
+        </EmptyState>
+      </div>
     );
   }
   return (
-    <>
+    <div ref={table} className={styles.table}>
       <ul className={styles.rows} aria-label={t('Các dòng kiểm tra')}>
         {rows.map((row, index) => (
           <CheckRow
@@ -141,13 +168,10 @@ export function CheckTable({ id, rows, onChange, examples, variables, report }: 
             isMissed={isStopped && row.enabled && !results[index]}
             variables={variables}
             offered={offered}
-            examples={examples?.map(({ name }) => name) ?? null}
+            examples={names}
             status={status}
             autoFocus={added === index}
-            onChange={(next) => replace(index, next)}
-            onAdd={() => add(blankCheck({ ...row, path: '', name: '' }), index)}
-            onRemove={() => remove(index)}
-            menu={rowMenu(row, index)}
+            act={act}
           />
         ))}
       </ul>
@@ -160,8 +184,28 @@ export function CheckTable({ id, rows, onChange, examples, variables, report }: 
           {t('Đổi thành script…')}
         </Button>
       </div>
-    </>
+    </div>
   );
+}
+
+/** Luôn là cùng những hàm đó, mỗi hàm gọi bản mới nhất. */
+function useActions(now: RowActions): RowActions {
+  const latest = useRef(now);
+  latest.current = now;
+  const [act] = useState<RowActions>(() => ({
+    change: (index, row) => latest.current.change(index, row),
+    add: (index) => latest.current.add(index),
+    remove: (index) => latest.current.remove(index),
+    menu: (index) => latest.current.menu(index),
+  }));
+  return act;
+}
+
+/** Nút vừa bấm mất theo dòng của nó, nên con trỏ sang nút xóa của dòng kế, hết dòng thì tới nút thêm. */
+function focusAfterRemoval(table: HTMLElement | null, index: number): void {
+  const buttons = [...(table?.querySelectorAll<HTMLElement>('[data-remove]') ?? [])];
+  const next = buttons[Math.min(index, buttons.length - 1)];
+  (next ?? table?.querySelector<HTMLElement>('button'))?.focus();
 }
 
 const NONE: readonly string[] = [];
@@ -172,12 +216,15 @@ function useOffered(report: SendReport | null): (check: string) => readonly stri
   const id = response ? report.id : null;
   // Body đã bị bỏ khỏi bộ nhớ thì không có gợi ý, gõ tay vẫn được.
   const paths = useLoaded(id, () => call('check.paths', { id: id as string })).value;
-  return (check) => {
-    if (check === 'json' || check === 'schema') return paths?.map(({ path }) => path) ?? NONE;
-    const headers = response?.headers ?? [];
-    if (check === 'header') return [...new Set(headers.map(({ name }) => name))];
-    if (check !== 'cookie') return NONE;
-    const cookies = headers.filter(({ name }) => name.toLowerCase() === 'set-cookie');
-    return [...new Set(cookies.map(({ value }) => value.split('=')[0]?.trim() ?? ''))];
-  };
+  return useCallback(
+    (check: string) => {
+      if (check === 'json' || check === 'schema') return paths?.map(({ path }) => path) ?? NONE;
+      const headers = response?.headers ?? [];
+      if (check === 'header') return [...new Set(headers.map(({ name }) => name))];
+      if (check !== 'cookie') return NONE;
+      const cookies = headers.filter(({ name }) => name.toLowerCase() === 'set-cookie');
+      return [...new Set(cookies.map(({ value }) => value.split('=')[0]?.trim() ?? ''))];
+    },
+    [paths, response],
+  );
 }

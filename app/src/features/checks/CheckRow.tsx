@@ -1,5 +1,6 @@
 import clsx from 'clsx';
 import { Check, CircleSlash, MoreHorizontal, Trash2, X } from 'lucide-react';
+import { memo } from 'react';
 import { VariableField } from '@/editor/VariableField';
 import type { CheckDoc, TestView, VisibleVariable } from '@/engine/api';
 import { sentence, t } from '@/i18n';
@@ -21,6 +22,15 @@ import {
   withSubject,
 } from './options';
 
+/** Việc làm với một dòng, theo vị trí của nó. Không đổi qua các lần vẽ, để gõ một dòng chỉ vẽ lại dòng đó. */
+export interface RowActions {
+  change: (index: number, row: CheckDoc) => void;
+  /** Thêm một dòng cùng kiểu ngay bên dưới. */
+  add: (index: number) => void;
+  remove: (index: number) => void;
+  menu: (index: number) => MenuEntry[];
+}
+
 export interface RowProps {
   row: CheckDoc;
   index: number;
@@ -35,18 +45,15 @@ export interface RowProps {
   /** Tên header, đường dẫn JSON… có thật trong response gần nhất. */
   offered: (check: string) => readonly string[];
   /** Tên các ví dụ đã lưu; `null` ở folder và collection, nơi không có ví dụ để so. */
-  examples: string[] | null;
+  examples: readonly string[] | null;
   /** Mã trạng thái của response gần nhất. */
   status: string;
   autoFocus: boolean;
-  onChange: (row: CheckDoc) => void;
-  onAdd: () => void;
-  onRemove: () => void;
-  menu: () => MenuEntry[];
+  act: RowActions;
 }
 
-export function CheckRow(props: RowProps) {
-  const { row, index, onChange, onRemove, menu } = props;
+export const CheckRow = memo(function CheckRow(props: RowProps) {
+  const { row, index, act } = props;
   const number = index + 1;
   const foreign = isForeign(row);
   return (
@@ -55,7 +62,7 @@ export function CheckRow(props: RowProps) {
         hideLabel
         label={t('Bật dòng {number}', { number })}
         checked={row.enabled}
-        onChange={(enabled) => onChange({ ...row, enabled })}
+        onChange={(enabled) => act.change(index, { ...row, enabled })}
       />
       {foreign ? (
         <p className={styles.foreign}>
@@ -68,7 +75,7 @@ export function CheckRow(props: RowProps) {
       )}
       <Result result={props.result} />
       <span className={styles.actions}>
-        <Menu align="end" items={menu}>
+        <Menu align="end" items={() => act.menu(index)}>
           <IconButton
             label={t('Việc khác với dòng {number}', { number })}
             icon={MoreHorizontal}
@@ -76,19 +83,21 @@ export function CheckRow(props: RowProps) {
           />
         </Menu>
         <IconButton
+          data-remove
           label={t('Xóa dòng {number}', { number })}
           icon={Trash2}
           size="sm"
-          onClick={onRemove}
+          onClick={() => act.remove(index)}
         />
       </span>
       <Notes {...props} />
     </li>
   );
-}
+});
 
 function Cells(props: RowProps) {
-  const { row, index, variables, examples, status, autoFocus, onChange, onAdd, offered } = props;
+  const { row, index, variables, examples, status, autoFocus, act, offered } = props;
+  const onChange = (next: CheckDoc) => act.change(index, next);
   const number = index + 1;
   const subject = isSubject(row.check) ? row.check : 'status';
   const hasPath = needsPath(row.check);
@@ -97,7 +106,6 @@ function Cells(props: RowProps) {
       <div className={styles.what}>
         <Select
           label={t('Xem gì ở dòng {number}', { number })}
-          size="sm"
           className={styles.subject}
           value={subject}
           options={subjectOptions(examples !== null)}
@@ -108,19 +116,19 @@ function Cells(props: RowProps) {
             label={t('Chỗ cần xem của dòng {number}', { number })}
             value={row.path}
             onChange={(path) => onChange({ ...row, path })}
-            variables={variables}
+            // Hai loại đường dẫn này được đọc lúc soạn, trước khi biến có giá trị.
+            variables={['json', 'schema', 'xpath'].includes(row.check) ? [] : variables}
             suggestions={offered(row.check)}
             placeholder={placeholderOf(row.check)}
             place={`/checks/${index}/path`}
             className={styles.path}
             autoFocus={autoFocus}
-            onEnter={onAdd}
+            onEnter={() => act.add(index)}
           />
         )}
         {row.check === 'example' && (
           <Select
             label={t('Ví dụ để so ở dòng {number}', { number })}
-            size="sm"
             className={styles.path}
             value={row.path}
             options={[...new Set([row.path, ...(examples ?? [])])].map((name) => ({
@@ -136,7 +144,6 @@ function Cells(props: RowProps) {
       ) : (
         <Select
           label={t('So thế nào ở dòng {number}', { number })}
-          size="sm"
           value={row.is}
           options={opOptions(subject)}
           onChange={(is) => onChange(withOp(row, is))}
@@ -156,15 +163,15 @@ const placeholderOf = (check: string): string => {
 };
 
 /** Ô giá trị mong đợi, tùy phép so. */
-function Expected({ row, index, variables, autoFocus, onChange, onAdd }: RowProps) {
+function Expected({ row, index, variables, autoFocus, act }: RowProps) {
   const number = index + 1;
   const label = t('Giá trị mong đợi của dòng {number}', { number });
   const value = valueText(row);
-  const set = (next: string) => onChange({ ...row, value: next });
+  const set = (next: string) => act.change(index, { ...row, value: next });
   const field = {
     variables,
     autoFocus,
-    onEnter: onAdd,
+    onEnter: () => act.add(index),
     place: `/checks/${index}/value`,
     className: styles.value,
   };
@@ -183,7 +190,7 @@ function Expected({ row, index, variables, autoFocus, onChange, onAdd }: RowProp
     );
   }
   if (row.is === 'type') {
-    return <Select label={label} size="sm" value={value} options={typeOptions()} onChange={set} />;
+    return <Select label={label} value={value} options={typeOptions()} onChange={set} />;
   }
   if (row.is === 'between') {
     const [from = '', ...rest] = value.split('..');
@@ -241,7 +248,8 @@ function Notes({ row, title, problem, result, isMissed }: RowProps) {
     : broken
       ? t('Biểu thức chính quy không hợp lệ')
       : problem && sentence(problem);
-  const failed = result?.state === 'failed' ? result.message : null;
+  // Dòng viết sai thì hỏng cũng vì lý do vừa nói ở trên.
+  const failed = result?.state === 'failed' && !warning ? result.message : null;
   return (
     <>
       {row.name && <p className={styles.note}>{t('Tên test: {name}', { name: title })}</p>}

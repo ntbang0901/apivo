@@ -1,3 +1,5 @@
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { beforeEach, expect, test } from 'vitest';
 import type { CheckDoc, ExampleDoc } from '@/engine/api';
 import { blankCheck, checksFromResponse, jsonCheck } from '@/features/parts/checks';
@@ -5,10 +7,11 @@ import { undoLast } from '@/features/parts/undo';
 import { blankRequest } from '@/state/blank';
 import { docOf, editDoc } from '@/state/docs';
 import { useSends } from '@/state/send';
-import { fakeEngine } from '../../../tests/engine';
+import { type FakeEngine, fakeEngine } from '../../../tests/engine';
 import { sendReport } from '../../../tests/report';
 import { moveTo } from '../../../tests/workspaces';
 import { fillWorld, type Item } from '../../../tests/world';
+import { RequestChecks } from './ChecksSection';
 import { toScript } from './ToScript';
 
 const status = blankCheck();
@@ -48,8 +51,9 @@ const rowsOf = (id: string): CheckDoc[] => {
   return doc?.kind === 'request' ? doc.checks : [];
 };
 
+let engine: FakeEngine;
 beforeEach(() => {
-  fakeEngine({
+  engine = fakeEngine({
     'check.describe': ({ rows }) =>
       rows.map((_, at) => ({ title: `dòng ${at}`, problem: null, key: String(at) })),
     'check.script': () => 'pm.test("x", () => {});',
@@ -57,6 +61,24 @@ beforeEach(() => {
   });
   fillWorld([request('xem', [status, same, price])]);
   useSends.setState({ reports: { xem: sendReport() } });
+});
+
+test('hỏi về các dòng mà không gửi kèm body của ví dụ', async () => {
+  render(<RequestChecks id="xem" />);
+  await screen.findByRole('button', { name: 'Xóa dòng 3' });
+  const [asked] = engine.paramsOf('check.describe');
+  expect(asked?.examples.map(({ name, response }) => [name, response.body])).toEqual([['Đủ', '']]);
+});
+
+test('xóa một dòng thì con trỏ sang nút xóa của dòng kế, hết dòng thì tới nút thêm', async () => {
+  render(<RequestChecks id="xem" />);
+  await userEvent.click(await screen.findByRole('button', { name: 'Xóa dòng 2' }));
+  expect(screen.getByRole('button', { name: 'Xóa dòng 2' })).toHaveFocus();
+  await userEvent.keyboard('{Enter}');
+  expect(screen.getByRole('button', { name: 'Xóa dòng 1' })).toHaveFocus();
+  await userEvent.keyboard('{Enter}');
+  expect(rowsOf('xem')).toEqual([]);
+  expect(screen.getByRole('button', { name: 'Thêm kiểm tra' })).toHaveFocus();
 });
 
 test('hoàn tác việc đổi thành script thì dòng về đúng chỗ cũ', async () => {
