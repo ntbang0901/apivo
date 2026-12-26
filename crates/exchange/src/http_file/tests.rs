@@ -226,3 +226,22 @@ fn a_random_range_outside_a_request_is_left_for_the_user() {
     .unwrap();
     assert!(notes(&bundle).join("\n").contains("{{$randomInt 1 3}}"));
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn every_value_of_a_repeated_header_can_still_be_read() {
+    let server = Server::start();
+    server.reply(
+        "/c",
+        Reply::new(200)
+            .header("X-Thu", "mot")
+            .header("x-thu", "hai"),
+    );
+    let text = format!(
+        "GET {}\n\n> {{%\nclient.test(\"hai giá trị\", () => client.assert(\n  \
+         response.headers.valuesOf(\"X-THU\").join() === \"mot,hai\"));\n%}}\n",
+        server.url("/c")
+    );
+    let bundle = read("x.http", text.as_bytes()).unwrap();
+    assert_eq!(notes(&bundle), Vec::<String>::new());
+    assert_eq!(run(&bundle, &server).await, ["+hai giá trị"]);
+}

@@ -253,6 +253,23 @@ const HOPPSCOTCH: Rules = &[
         "hopp.request.setHeader(",
         To::Call("pm.request.headers.upsert({ key: $1, value: $2 })"),
     ),
+    (
+        "hopp.request.removeHeader(",
+        To::Name("pm.request.headers.remove"),
+    ),
+    ("hopp.request.setUrl(", To::Name("pm.request.url.update")),
+    (
+        "hopp.request.setMethod(",
+        To::Call("pm.request.method = $1"),
+    ),
+    (
+        "hopp.request.setParam(",
+        To::Call("pm.request.url.query.upsert({ key: $1, value: $2 })"),
+    ),
+    (
+        "hopp.request.removeParam(",
+        To::Name("pm.request.url.query.remove"),
+    ),
 ];
 
 const THUNDER: Rules = &[
@@ -327,6 +344,12 @@ const JETBRAINS: Rules = &[
     (
         "response.headers.valueOf(",
         To::Name("pm.response.headers.get"),
+    ),
+    (
+        "response.headers.valuesOf(",
+        To::Call(
+            "pm.response.headers.filter((each) => each.key.toLowerCase() === String($1).toLowerCase()).map((each) => each.value)",
+        ),
     ),
     (
         "response.contentType.mimeType",

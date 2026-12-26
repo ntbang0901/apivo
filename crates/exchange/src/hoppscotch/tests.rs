@@ -274,3 +274,27 @@ fn oauth_fields_land_where_the_token_request_reads_them() {
     assert_eq!(code["challengeAlgorithm"], "plain");
     assert_eq!(code["authRequestParams"][0]["key"], "prompt");
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_script_that_rewrites_its_own_request_still_does() {
+    let server = Server::start();
+    server.reply("/sau", Reply::json(&json!({ "ok": true })));
+    let script = format!(
+        "hopp.request.setUrl('{}?bo=1&giu=2'); hopp.request.setMethod('PUT'); \
+         hopp.request.setParam('moi', 'a b'); hopp.request.removeParam('bo'); \
+         hopp.request.removeHeader('X-Bo');",
+        server.url("/sau")
+    );
+    let file = json!([{"v": 8, "name": "Sửa", "folders": [], "requests": [{
+        "v": "11", "name": "Đổi", "method": "GET", "endpoint": server.url("/truoc"),
+        "headers": [{"key": "X-Bo", "value": "1", "active": true}],
+        "preRequestScript": script, "testScript": "",
+    }]}]);
+    let bundle = read("s.json", file.to_string().as_bytes()).unwrap();
+    assert_eq!(notes(&bundle), Vec::<String>::new());
+    assert_eq!(run(&bundle, &server).await, Vec::<String>::new());
+    let sent = &server.requests()[0];
+    assert_eq!(sent.method(), "PUT");
+    assert_eq!(sent.target(), "/sau?giu=2&moi=a%20b");
+    assert_eq!(sent.header("X-Bo"), None);
+}
