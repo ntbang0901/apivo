@@ -18,6 +18,7 @@ const file = (some: Partial<ImportFile>): ImportFile => ({
   globals: [],
   notes: [],
   coveredBy: null,
+  unlisted: 0,
   ...some,
 });
 
@@ -104,8 +105,10 @@ test('gửi đi thì bỏ file không chọn và dòng biến không có tên', 
 
 test('nhập một thứ thì lời báo gọi tên nó', () => {
   const item = (name: string) => ({ id: name, kind: 'collection' as const, name });
-  expect(describeDone({ items: [item('Đơn 😀')], globals: 0, notes: [] })).toBe('“Đơn 😀”');
-  expect(describeDone({ items: [item('A'), item('B')], globals: 1, notes: [] })).toBe(
+  expect(describeDone({ items: [item('Đơn 😀')], globals: 0, notes: [], unlisted: 0 })).toBe(
+    '“Đơn 😀”',
+  );
+  expect(describeDone({ items: [item('A'), item('B')], globals: 1, notes: [], unlisted: 0 })).toBe(
     '2 collection, 1 biến toàn cục',
   );
 });
@@ -116,5 +119,5 @@ test('lời báo đếm WebSocket cùng với request', () => {
     kind,
     name: `${at}`,
   }));
-  expect(describeDone({ items, globals: 0, notes: [] })).toBe('3 request');
+  expect(describeDone({ items, globals: 0, notes: [], unlisted: 0 })).toBe('3 request');
 });

@@ -1,0 +1,15 @@
+import { expect, test } from 'vitest';
+import type { MenuEntry } from '@/ui/Menu';
+import { exampleEntries } from './menus';
+
+const labels = (entries: MenuEntry[]) =>
+  entries.flatMap((entry) =>
+    entry && typeof entry === 'object' && 'onSelect' in entry ? [entry.label] : [],
+  );
+
+test('chỗ đã có nút Dùng thử thì menu của ví dụ không nhắc lại', () => {
+  expect(labels(exampleEntries('yeu-cau', ['vi-du']))).toEqual(['Dùng thử', 'Đặt làm mốc']);
+  expect(labels(exampleEntries('yeu-cau', ['vi-du'], { hasTryButton: true }))).toEqual([
+    'Đặt làm mốc',
+  ]);
+});

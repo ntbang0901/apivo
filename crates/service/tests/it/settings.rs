@@ -73,6 +73,27 @@ async fn settings_travel_in_a_file_without_any_password() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn changing_one_thing_leaves_what_another_window_changed() {
+    let bench = Bench::new().await;
+    let zoom = json!({ "change": { "zoom": 130 } });
+    let theme = json!({ "change": { "theme": "dark" } });
+    let shortcuts = json!({ "change": { "shortcuts": { "tab.close": "" } } });
+    tokio::join!(
+        bench.call("settings.change", zoom),
+        bench.call("settings.change", theme),
+        bench.call("settings.change", shortcuts),
+    );
+    let saved = bench.call("settings.get", json!({})).await;
+    assert_eq!(saved["zoom"], 130);
+    assert_eq!(saved["theme"], "dark");
+    assert_eq!(saved["shortcuts"], json!({ "tab.close": "" }));
+    let wrong = json!({ "change": { "theme": "tím", "zoom": 70 } });
+    bench.fails("settings.change", wrong).await;
+    let kept = bench.call("settings.get", json!({})).await;
+    assert_eq!(kept["zoom"], 130);
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn a_new_app_speaks_the_language_of_the_system() {
     let bench = Bench::new().await;
     let settings = bench.call("settings.get", json!({})).await;

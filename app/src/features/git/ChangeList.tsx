@@ -8,6 +8,7 @@ import { t } from '@/i18n';
 import { ItemIcon } from '@/shell/ItemIcon';
 import { useTabs } from '@/state/tabs';
 import { IconButton } from '@/ui/Button';
+import { ItemName, namedOr } from '@/ui/ItemName';
 import { discard, openConflicts, openDiff } from './actions';
 import styles from './git.module.css';
 import { type Group, grouped, pathIn } from './groups';
@@ -91,11 +92,12 @@ export function ChangeList({ changes }: { changes: FileChange[] }) {
           }
           const { change } = row;
           const conflict = change.action === 'conflict';
+          const name = namedOr(change.name);
           return (
             <li key={key} className={styles.row} style={style} data-open={open === change.key}>
               <input
                 type="checkbox"
-                aria-label={t('Đưa {name} vào commit', { name: change.name })}
+                aria-label={t('Đưa {name} vào commit', { name })}
                 disabled={conflict}
                 checked={isPicked(change, toggled)}
                 onChange={() => flip([change.key])}
@@ -103,7 +105,7 @@ export function ChangeList({ changes }: { changes: FileChange[] }) {
               <button
                 type="button"
                 className={styles.change}
-                title={[change.name, detail(change)].filter(Boolean).join('\n')}
+                title={[name, detail(change)].filter(Boolean).join('\n')}
                 onClick={() => (conflict ? openConflicts() : openDiff(change.key))}
               >
                 <ActionMark action={change.action} />
@@ -120,13 +122,15 @@ export function ChangeList({ changes }: { changes: FileChange[] }) {
                   <FileText size={14} aria-hidden />
                 )}
                 <span className={styles.words}>
-                  <span className={styles.name}>{change.name}</span>
+                  <span className={styles.name}>
+                    <ItemName name={change.name} />
+                  </span>
                   <span className={styles.detail}>{detail(change)}</span>
                 </span>
               </button>
               {change.item && !conflict && (
                 <IconButton
-                  label={t('Bỏ thay đổi của {name}', { name: change.name })}
+                  label={t('Bỏ thay đổi của {name}', { name })}
                   icon={RotateCcw}
                   size="sm"
                   className={styles.discard}

@@ -1,6 +1,7 @@
 import type { Ask } from '@/engine/api';
 import { t } from '@/i18n';
 import { showAsks, useAsks } from '@/state/asks';
+import { namedOr } from '@/ui/ItemName';
 import { useRuns } from './runs';
 import { showRun } from './tab';
 
@@ -29,7 +30,9 @@ export function answerWaiting(): void {
 export function waitingWords({ about }: Ask): string {
   switch (about.type) {
     case 'questions':
-      return t('Đang chờ bạn điền câu hỏi của “{name}”', { name: about.request });
+      return t('Đang chờ bạn điền câu hỏi của “{name}”', {
+        name: namedOr(about.request),
+      });
     case 'unlock':
       return t('Đang chờ bạn mở khóa két');
     case 'script':

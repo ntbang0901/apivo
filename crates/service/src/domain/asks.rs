@@ -7,6 +7,7 @@ use std::{
         Arc, Mutex, OnceLock, Weak,
         atomic::{AtomicU64, Ordering},
     },
+    time::{Duration, Instant},
 };
 
 use s1post_runner::{Listener, Reveal};
@@ -147,10 +148,16 @@ pub(crate) enum Answer {
     Filled(HashMap<String, String>),
 }
 
+/// Đủ để tải lại trang hoặc mở lại cửa sổ vừa đóng nhầm mà câu hỏi vẫn còn.
+const PATIENCE: Duration = Duration::from_secs(5);
+
 #[derive(Default)]
 pub(crate) struct Asks {
     last: AtomicU64,
     waiting: Mutex<BTreeMap<u64, Waiting>>,
+    /// Lúc thấy một workspace không còn cửa sổ nào mở. Câu hỏi sau không phải đợi lại từ đầu, vì một
+    /// lần chạy collection có thể hỏi cả trăm lần.
+    alone_since: Mutex<BTreeMap<Option<String>, Instant>>,
 }
 
 struct Waiting {
@@ -171,6 +178,23 @@ impl Asks {
             if let Some(one) = waiting.remove(&id) {
                 let _ = one.reply.send(Answer::Once);
             }
+        }
+    }
+
+    /// Xong khi không còn ai để trả lời.
+    async fn abandoned(&self, app: &App, workspace: &Option<String>) {
+        loop {
+            if app.is_watched(workspace.as_deref()) {
+                lock(&self.alone_since).remove(workspace);
+            } else {
+                let since = *lock(&self.alone_since)
+                    .entry(workspace.clone())
+                    .or_insert_with(Instant::now);
+                if since.elapsed() >= PATIENCE {
+                    return;
+                }
+            }
+            tokio::time::sleep(Duration::from_millis(250)).await;
         }
     }
 
@@ -197,7 +221,8 @@ impl Drop for Pending<'_> {
     }
 }
 
-/// Hỏi các cửa sổ đang mở workspace này. Không có ai nghe thì coi như từ chối.
+/// Hỏi các cửa sổ đang mở workspace này. Không có ai nghe, hoặc cửa sổ cuối cùng đã đóng, thì coi
+/// như từ chối.
 pub(crate) async fn ask(
     app: &App,
     workspace: Option<String>,
@@ -223,14 +248,20 @@ pub(crate) async fn ask(
         workspace: workspace.clone(),
         id,
     };
-    app.emit(workspace, AppEvent::Asked { ask });
-    answered.await.unwrap_or(Answer::Deny)
+    app.emit(workspace.clone(), AppEvent::Asked { ask });
+    tokio::select! {
+        answer = answered => answer.unwrap_or(Answer::Deny),
+        () = asks.abandoned(app, &workspace) => Answer::Deny,
+    }
 }
 
 /// Các câu còn chờ, cho cửa sổ vừa mở hoặc vừa tải lại.
 async fn waiting(ctx: Ctx, _: Nothing) -> Result<Vec<Ask>, ApiError> {
     let here = ctx.space.as_ref().map(|space| &space.id);
-    let waiting = lock(&ctx.app.asks().waiting);
+    let asks = ctx.app.asks();
+    // Cửa sổ này vừa mở: đóng nó lần nữa thì được đợi lại từ đầu.
+    lock(&asks.alone_since).remove(&here.cloned());
+    let waiting = lock(&asks.waiting);
     let mine = waiting
         .values()
         .filter(|one| one.workspace.as_ref() == here);

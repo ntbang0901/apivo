@@ -61,7 +61,8 @@ function TransferDialog({ ids, close }: { ids: string[]; close: () => void }) {
     if (isHere) {
       const place = { parent: parent ?? '' };
       if (!isMove) await copyInto(ids, place);
-      else if (await moveItems(ids, place)) revealItem(ids[0] ?? '');
+      else if (!(await moveItems(ids, place))) return false;
+      else revealItem(ids[0] ?? '');
       return true;
     }
     const why = t('Workspace kia chỉ nhận nội dung đã lưu.');

@@ -125,3 +125,11 @@ test('chưa có gì thì thêm được một dòng kiểm tra mã trạng thái
     { check: 'status', is: 'equals', value: '200' },
   ]);
 });
+
+test('hàng nghìn phép kiểm tra thì chỉ vẽ những dòng gần chỗ đang xem', async () => {
+  show(...Array.from({ length: 5000 }, (_, index) => ({ name: `phép ${index}` })));
+  expect(names().length).toBeLessThan(100);
+  expect(screen.getByRole('radio', { name: 'Tất cả 5000' })).toBeVisible();
+  await userEvent.type(screen.getByRole('searchbox'), 'phép 4999');
+  expect(names()).toEqual([expect.stringContaining('phép 4999')]);
+});

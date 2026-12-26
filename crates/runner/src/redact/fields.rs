@@ -7,6 +7,8 @@ use std::{borrow::Cow, collections::HashMap, ops::Range};
 
 use percent_encoding::percent_decode_str;
 
+use super::names;
+
 pub(super) const MASKED: &str = "****";
 
 /// Tên dài hơn thế này thì không phải tên của một ô.
@@ -498,7 +500,10 @@ fn in_pairs(text: &str, mut at: usize, is_secret: IsSecret, spots: &mut Spots) {
         if let Some((name, value)) = pair.split_once('=') {
             let name = name.replace('+', " ");
             let decoded = percent_decode_str(&name).decode_utf8_lossy();
-            if is_secret(&decoded) && worth_hiding(value) {
+            let is_hidden = is_secret(&decoded)
+                || names::is_vague(&decoded)
+                    && looks_like_key(&percent_decode_str(value).decode_utf8_lossy());
+            if is_hidden && worth_hiding(value) {
                 let end = at + pair.len();
                 spots.push((end - value.len()..end, MASKED.into()));
             }

@@ -67,7 +67,7 @@ export async function tryExample(request: string, id: string): Promise<void> {
   const { kind: _, savedBodies: __, ...doc } = open.doc;
   const filled = example.request ?? requestPart(doc);
   openNewRequest(
-    { ...doc, ...filled, name: `${doc.name} – ${example.name}`, examples: [] },
+    { ...doc, ...filled, name: [doc.name, example.name].filter(Boolean).join(' – '), examples: [] },
     nodeOf(request)?.parent ?? open.parent,
   );
   if (JSON.stringify(filled).includes('****')) {

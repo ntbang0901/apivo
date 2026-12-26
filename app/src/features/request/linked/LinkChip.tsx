@@ -6,6 +6,7 @@ import { useLinked } from '@/state/linked';
 import { openItem } from '@/state/tabs';
 import { useTree } from '@/state/tree';
 import { Button } from '@/ui/Button';
+import { namedOr } from '@/ui/ItemName';
 import { Menu, type MenuEntry } from '@/ui/Menu';
 import { reuse } from './actions';
 import styles from './LinkChip.module.css';
@@ -21,7 +22,7 @@ export function LinkChip({ id }: { id: string }) {
     <>
       {linked?.origin && (
         <Chip
-          text={t('Theo “{name}”', { name: linked.origin.name })}
+          text={t('Theo “{name}”', { name: namedOr(linked.origin.name) })}
           items={() => [
             ...linkMenu(node),
             ...(linked.own.length ? ['-' as const, { heading: t('Đang viết riêng') }] : []),
@@ -45,7 +46,7 @@ function Copies({ copies }: { copies: TreeNode[] }) {
       items={() => [
         { heading: t('Đổi ở đây là đổi cả ở') },
         ...copies.map((copy) => ({
-          label: copy.name,
+          label: namedOr(copy.name),
           icon: Link2,
           onSelect: () => openItem(copy.id),
         })),

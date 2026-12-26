@@ -5,6 +5,7 @@ import { type FormEvent, type ReactNode, useEffect, useRef } from 'react';
 import { t } from '@/i18n';
 import { Button, IconButton } from './Button';
 import styles from './Dialog.module.css';
+import { dismissing } from './dismiss';
 
 interface Props {
   title: string;
@@ -111,10 +112,11 @@ export function Dialog({
     </>
   );
   return (
-    <Base.Root open onOpenChange={(open) => !open && onDismiss()} disablePointerDismissal={steady}>
+    <Base.Root open onOpenChange={dismissing(onDismiss)} disablePointerDismissal={steady}>
       <Base.Portal>
         <Base.Backdrop className={styles.backdrop} />
         <Base.Popup
+          data-dialog
           ref={popup}
           initialFocus={() => firstFocus(popup.current, danger)}
           className={clsx(styles.popup, styles[size])}

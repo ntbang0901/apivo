@@ -86,6 +86,8 @@ pub(super) struct ImportDone {
     /// Số biến toàn cục đã thêm hoặc sửa.
     globals: usize,
     notes: Vec<DoneNote>,
+    /// Số lời chú không nằm trong `notes` vì đã quá nhiều.
+    unlisted: usize,
 }
 
 #[derive(Serialize, TS)]
@@ -252,6 +254,7 @@ impl<'d, 'a> Writer<'d, 'a> {
         }
         for (job, (row, bundle, _)) in jobs.iter().enumerate() {
             self.notes(job, &row.name, &bundle.notes);
+            self.done.unlisted += bundle.unlisted;
         }
         Ok(())
     }
@@ -261,7 +264,7 @@ impl<'d, 'a> Writer<'d, 'a> {
         if let Some(old) = old
             && self.desk.files.get(old)?.doc.name() == name
         {
-            *name = copy_name(self.desk.files, old)?;
+            *name = copy_name(self.desk.files, old, None)?;
         }
         Ok(())
     }

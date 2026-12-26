@@ -102,3 +102,11 @@ opt-level = 3
 # Nhập một file HAR vài chục MB không tối ưu mất cả nửa phút.
 [profile.dev.package.s1post-exchange]
 opt-level = 2
+
+# Che bí mật giải mã cả body nhận về. Hai crate này không tối ưu thì response nhị phân vài MB mất
+# nhiều giây mới hiện.
+[profile.dev.package.encoding_rs]
+opt-level = 3
+
+[profile.dev.package.simdutf8]
+opt-level = 3

@@ -80,6 +80,18 @@ describe('khung Git', () => {
     expect(engine.paramsOf('git.commit')).toEqual([{ keys: ['Tạo đơn'], message: 'Sửa Tạo đơn' }]);
   });
 
+  it('mục chưa đặt tên vẫn chỉ ra được ở danh sách, ở câu hỏi và ở lời commit', async () => {
+    const engine = open(status({ changes: [{ ...change('', true), key: 'r', item: 'r' }] }));
+    expect(await screen.findByText('Chưa đặt tên')).toBeVisible();
+    await userEvent.click(screen.getByRole('button', { name: 'Bỏ thay đổi của Chưa đặt tên' }));
+    expect(
+      await screen.findByRole('dialog', { name: 'Bỏ thay đổi của “Chưa đặt tên”?' }),
+    ).toBeVisible();
+    await userEvent.click(screen.getByRole('button', { name: 'Hủy' }));
+    await userEvent.click(screen.getByRole('button', { name: /Commit 1 mục/ }));
+    expect(engine.paramsOf('git.commit')).toEqual([{ keys: ['r'], message: 'Sửa Chưa đặt tên' }]);
+  });
+
   it('chỉ có file chưa chọn thì nói phải chọn gì', async () => {
     open(status({ changes: [change('ghi-chu.txt', false)] }));
     expect(await screen.findByText('Tích chọn những mục muốn commit.')).toBeVisible();

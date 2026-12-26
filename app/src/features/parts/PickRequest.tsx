@@ -2,9 +2,10 @@ import { useId, useMemo, useState } from 'react';
 import type { TreeNode } from '@/engine/api';
 import { t } from '@/i18n';
 import { score } from '@/search/match';
-import { pathTo, useTree } from '@/state/tree';
+import { nameOf, pathTo, useTree } from '@/state/tree';
 import { Dialog } from '@/ui/Dialog';
 import { openDialog } from '@/ui/dialogs';
+import { ItemName } from '@/ui/ItemName';
 import { MethodLabel } from '@/ui/Labels';
 import { SearchField } from '@/ui/TextField';
 import styles from './PickRequest.module.css';
@@ -41,11 +42,7 @@ function PickRequest({
   const [chosen, setChosen] = useState<string | null>(null);
   const group = useId();
   const found = useMemo(() => {
-    const trail = (id: string) =>
-      pathTo(id, nodes)
-        .slice(0, -1)
-        .map(({ name }) => name)
-        .join(' › ');
+    const trail = (id: string) => pathTo(id, nodes).slice(0, -1).map(nameOf).join(' › ');
     const all = Object.values(nodes).filter(
       (one) => one.kind === 'request' && !one.problem && accepts(one),
     );
@@ -79,7 +76,9 @@ function PickRequest({
               onChange={() => setChosen(one.id)}
             />
             <MethodLabel method={one.method ?? 'GET'} short column />
-            <span className={styles.name}>{one.name}</span>
+            <span className={styles.name}>
+              <ItemName name={one.name} />
+            </span>
             <span className={styles.trail}>{trail}</span>
           </label>
         ))}

@@ -1,4 +1,7 @@
-use std::{collections::HashMap, sync::Arc};
+use std::{
+    collections::{BTreeMap, HashMap},
+    sync::Arc,
+};
 
 use crate::{AuthDoc, Doc, LinkDoc, RunConfig};
 
@@ -28,6 +31,17 @@ impl Tree {
     /// Bản sao với ID mới cho mọi phần tử, để đặt cạnh bản gốc.
     pub fn with_new_ids(trees: &[Self]) -> Vec<Self> {
         Self::with_ids(trees, &mut |_| new_id())
+    }
+
+    /// Thay nội dung của những phần tử có trong `edited`. Bản khác loại thì bỏ qua.
+    pub fn overlay(&mut self, edited: &BTreeMap<String, Doc>) {
+        let same_kind = |doc: &&Doc| doc.kind() == self.doc.kind();
+        if let Some(doc) = edited.get(&self.id).filter(same_kind) {
+            self.doc = Arc::new(doc.clone());
+        }
+        for child in &mut self.children {
+            child.overlay(edited);
+        }
     }
 
     /// Bản sao mà mọi request đều theo request tương ứng ở đây.

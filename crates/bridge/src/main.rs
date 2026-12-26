@@ -1,4 +1,4 @@
-use std::{error::Error, io::Write, net::Ipv4Addr, path::PathBuf, sync::Arc};
+use std::{error::Error, io::Write, net::Ipv4Addr, path::PathBuf, sync::Arc, time::Duration};
 
 use clap::Parser;
 use s1post_bridge::{Bridge, new_token, router};
@@ -33,9 +33,16 @@ struct Args {
     stop_with_stdin: bool,
 }
 
-#[tokio::main]
-async fn main() -> Result<(), Box<dyn Error>> {
-    let args = Args::parse();
+fn main() -> Result<(), Box<dyn Error>> {
+    let runtime = tokio::runtime::Runtime::new()?;
+    let served = runtime.block_on(serve(Args::parse()));
+    // Thả runtime là đứng đợi mọi việc đang chạy ở luồng riêng, mà đọc stdin hay ghi vào terminal
+    // có shell không chịu đọc thì không bao giờ xong. Chừa một lúc cho việc đang ghi file.
+    runtime.shutdown_timeout(Duration::from_secs(2));
+    served
+}
+
+async fn serve(args: Args) -> Result<(), Box<dyn Error>> {
     let app = App::start(Options {
         key: Arc::new(FileKey(args.data.join("key"))),
         data_dir: args.data,

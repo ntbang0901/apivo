@@ -1,12 +1,13 @@
 import { t } from '@/i18n';
 import { docOf, revertDoc, rewrite } from '@/state/docs';
+import { shownName } from '@/state/drafts';
 import { openOf } from '@/state/examples';
+import { splitTab } from '@/state/panes';
 import {
   allTabs,
   newDraft,
   openItem,
   openNewRequest,
-  splitTab,
   type TabData,
   tabKey,
   tabsetOf,
@@ -16,7 +17,6 @@ import {
 import { isItem, nodeOf } from '@/state/tree';
 import { toast } from '@/ui/toast';
 import { closeTabs } from './closing';
-import { tabName } from './tabNames';
 
 /** Các tab trong cùng khung. Khung khác là việc khác, đừng đóng nhầm sang đó. */
 const siblings = (tab: TabData): TabData[] => tabsetOf(tab)?.tabs.map(({ data }) => data) ?? [];
@@ -47,7 +47,7 @@ export const isItemTab = ({ type, id }: TabData): boolean =>
 function duplicateTab(tab: TabData): void {
   const open = docOf(tab.id);
   if (!open || !isItem(open.doc.kind)) return;
-  const name = t('{name} (bản sao)', { name: tabName(tab) });
+  const name = t('{name} (bản sao)', { name: shownName(open) }).trim();
   const parent = open.saved ? (nodeOf(tab.id)?.parent ?? null) : open.parent;
   if (open.doc.kind !== 'request') {
     newDraft({ ...open.doc, name }, parent, { after: tab });

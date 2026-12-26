@@ -2,7 +2,7 @@
 //! trong bộ nhớ không lệch với file.
 
 use std::{
-    collections::{HashMap, HashSet},
+    collections::{BTreeMap, HashMap, HashSet},
     path::{Path, PathBuf},
     slice,
     sync::Arc,
@@ -274,6 +274,12 @@ impl Workspace {
         Ok(())
     }
 
+    /// Phần tử còn đó mà không nằm trong chỗ đã ghi, vì chỗ ấy đã bị xóa.
+    pub fn is_away_from(&self, place: &Placed) -> bool {
+        self.get(&place.id)
+            .is_ok_and(|entry| entry.parent != place.parent)
+    }
+
     /// Đặt một phần tử vào thư mục của `parent`, với thứ tự cho trước.
     fn carry(&self, id: &str, parent: Option<&str>, order: i64) -> Result<(), StoreError> {
         let entry = self.get(id)?;
@@ -356,6 +362,16 @@ impl Workspace {
 
     /// Bản sao đứng ngay sau bản gốc.
     pub fn duplicate(&mut self, id: &str, name: &str) -> Result<String, StoreError> {
+        self.duplicate_edited(id, name, &BTreeMap::new())
+    }
+
+    /// Như `duplicate`, nhưng phần tử nào có trong `edited` thì chép bản đó thay cho bản trong file.
+    pub fn duplicate_edited(
+        &mut self,
+        id: &str,
+        name: &str,
+        edited: &BTreeMap<String, Doc>,
+    ) -> Result<String, StoreError> {
         let entry = self.get(id)?;
         let siblings = self.siblings(entry.parent.as_deref(), entry.kind);
         let place = Place {
@@ -365,7 +381,9 @@ impl Workspace {
                 .position(|sibling| sibling == id)
                 .map(|at| at + 1),
         };
-        let mut copies = Tree::with_new_ids(&[self.tree(id)?]);
+        let mut tree = self.tree(id)?;
+        tree.overlay(edited);
+        let mut copies = Tree::with_new_ids(&[tree]);
         for copy in &mut copies {
             Arc::make_mut(&mut copy.doc).set_name(name);
         }

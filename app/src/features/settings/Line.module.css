@@ -29,11 +29,13 @@
 
 .words {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .hint {
   color: var(--text-3);
   font-size: var(--text-sm);
+  overflow-wrap: anywhere;
 }
 
 .control {

@@ -5,8 +5,11 @@ import styles from './FileNotes.module.css';
 
 const SHOWN_NOTES = 5;
 
+export const unlistedWords = (count: number) =>
+  t('Còn {count} lời chú nữa không hiện ở đây', { count });
+
 /** Vài trăm lời chú mà hiện hết thì đẩy mọi lựa chọn bên dưới ra khỏi màn hình. */
-export function FileNotes({ notes }: { notes: ImportNote[] }) {
+export function FileNotes({ notes, unlisted }: { notes: ImportNote[]; unlisted: number }) {
   const [isAll, setIsAll] = useState(false);
   // Giấu đúng một dòng thì nút mở ra còn dài bằng chính dòng đó.
   const shown = isAll || notes.length <= SHOWN_NOTES + 1 ? notes : notes.slice(0, SHOWN_NOTES);
@@ -21,6 +24,7 @@ export function FileNotes({ notes }: { notes: ImportNote[] }) {
             {place ? text : sentence(text)}
           </li>
         ))}
+        {unlisted > 0 && more === 0 && <li>{unlistedWords(unlisted)}</li>}
       </ul>
       {more > 0 && (
         <button type="button" className={styles.more} onClick={() => setIsAll(true)}>

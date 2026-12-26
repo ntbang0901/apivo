@@ -10,7 +10,7 @@ const MOST: usize = 30;
 
 impl<'a> Builder<'_, 'a> {
     /// Mỗi response một mẫu, hoặc mỗi ví dụ có tên một mẫu.
-    pub(super) fn examples(&self, operation: &Operation<'a>, id: &str) -> Vec<ExampleDoc> {
+    pub(super) fn examples(&mut self, operation: &Operation<'a>, id: &str) -> Vec<ExampleDoc> {
         let mut found: Vec<ExampleDoc> = vec![];
         let has_success = operation
             .responses
@@ -46,7 +46,12 @@ impl<'a> Builder<'_, 'a> {
                 });
             }
         }
-        found.truncate(MOST);
+        let dropped = found.len().saturating_sub(MOST);
+        if dropped > 0 {
+            found.truncate(MOST);
+            let text = format!("Chỉ giữ {MOST} ví dụ đầu, bỏ {dropped} ví dụ");
+            self.notes.add(id, text);
+        }
         found
     }
 

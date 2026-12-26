@@ -1,4 +1,4 @@
-import type { Doc, ExampleDoc } from '@/engine/api';
+import type { Doc, ExampleDoc, TreeNode } from '@/engine/api';
 import { docOf, editDoc, type OpenDoc, openDoc, useDocs } from './docs';
 import type { TabData } from './tabs';
 import { useTree } from './tree';
@@ -22,10 +22,23 @@ export function ownerOf(example: string): string | null {
     ({ doc }) => isOwn(doc) && doc.examples.some(isIt),
   );
   if (open) return open.id;
-  const holders = Object.values(useTree.getState().nodes).filter(({ examples }) =>
-    examples.some(isIt),
-  );
-  return (holders.find(({ link }) => !link) ?? holders[0])?.id ?? null;
+  return holdersIn(useTree.getState().nodes).get(example) ?? null;
+}
+
+/** Tính một lần cho mỗi bản của cây, vì `ownerOf` chạy mỗi lần vẽ và mỗi lần gõ. */
+const holders = new WeakMap<object, Map<string, string>>();
+
+function holdersIn(nodes: Record<string, TreeNode>): Map<string, string> {
+  let found = holders.get(nodes);
+  if (found) return found;
+  found = new Map();
+  // Bản gốc đứng trước, vì ví dụ của một request theo nó là của nó.
+  const ordered = Object.values(nodes).toSorted((a, b) => Number(!!a.link) - Number(!!b.link));
+  for (const { id, examples } of ordered) {
+    for (const one of examples) if (!found.has(one.id)) found.set(one.id, id);
+  }
+  holders.set(nodes, found);
+  return found;
 }
 
 /** Phần tử mà tab này đang sửa. `null` khi tab không sửa phần tử nào. */

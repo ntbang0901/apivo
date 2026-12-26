@@ -15,6 +15,7 @@ import { rename } from '@/features/parts/items';
 import { t } from '@/i18n';
 import { ItemIcon } from '@/shell/ItemIcon';
 import { IconButton } from '@/ui/Button';
+import { ItemName, namedOr } from '@/ui/ItemName';
 import { StatusBadge } from '@/ui/Labels';
 import { Menu, type MenuEntry } from '@/ui/Menu';
 import { RenameInput } from '@/ui/RenameInput';
@@ -68,9 +69,11 @@ export function TreeRow({ row, top, selected, current, renaming, drop, menu, ...
         <>
           <Icon row={row} />
           {renaming ? (
-            <RenameInput name={nameOf(row)} onDone={(name) => finishRename(row, name)} />
+            <RenameInput name={rawName(row)} onDone={(name) => finishRename(row, name)} />
           ) : (
-            <span className={styles.name}>{nameOf(row)}</span>
+            <span className={styles.name}>
+              <ItemName name={rawName(row)} />
+            </span>
           )}
           {type === 'drafts' && <span className={styles.count}>{row.node.children.length}</span>}
           {type === 'item' && <Marks node={row.node} {...marks} />}
@@ -79,14 +82,14 @@ export function TreeRow({ row, top, selected, current, renaming, drop, menu, ...
               <Flag size={12} role="img" aria-label={t('Mốc')} className={styles.mark} />
             </Tooltip>
           )}
-          {!renaming && <More name={nameOf(row)} items={() => menu(row)} />}
+          {!renaming && <More name={namedOr(rawName(row))} items={() => menu(row)} />}
         </>
       )}
     </div>
   );
 }
 
-const nameOf = ({ type, node, example }: Row): string =>
+const rawName = ({ type, node, example }: Row): string =>
   type === 'drafts' ? t('Nháp') : (example?.name ?? node.name);
 
 function Icon({ row: { type, node, example, open } }: { row: Row }) {

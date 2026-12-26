@@ -6,6 +6,7 @@ import { describePart, LOOKS } from '@/features/parts/changes/describe';
 import { ShowMore, useFirst } from '@/features/parts/ShowMore';
 import { t } from '@/i18n';
 import { Button } from '@/ui/Button';
+import { ItemName } from '@/ui/ItemName';
 import styles from './changes.module.css';
 import { VersionHead } from './VersionHead';
 
@@ -77,7 +78,11 @@ function Items({
                 onClick={() => onOpen(version, item)}
               >
                 <ActionMark action={item.action} />
-                {!isCurrent && <span className={styles.name}>{item.name}</span>}
+                {!isCurrent && (
+                  <span className={styles.name}>
+                    <ItemName name={item.name} />
+                  </span>
+                )}
                 <span className={styles.quiet}>{parts}</span>
               </button>
             </li>

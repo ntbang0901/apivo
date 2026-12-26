@@ -25,7 +25,8 @@ export async function logIn(
     const ending = await openDialog<Ending>((close) => <LoginDialog id={id} close={close} />);
     if (ending === 'again') return logIn(request);
     if (ending) return ending;
-    await cancelLogin(id);
+    // Hộp đã đóng nên không cần báo: quá giờ thì phần ruột cũng tự thôi.
+    await cancelLogin(id).catch(() => {});
     return ended(id, 'cancelled');
   } catch (error) {
     return ended(id, 'failed', errorMessage(error));

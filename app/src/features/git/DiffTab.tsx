@@ -8,6 +8,7 @@ import { t } from '@/i18n';
 import { Safe } from '@/shell/Safe';
 import { openItem, type TabData } from '@/state/tabs';
 import { Button } from '@/ui/Button';
+import { ItemName, namedOr } from '@/ui/ItemName';
 import { Banner, EmptyState } from '@/ui/Notice';
 import { discard } from './actions';
 import styles from './git.module.css';
@@ -33,7 +34,9 @@ export function DiffTab({ tab }: { tab: TabData }) {
   return (
     <div className={styles.tab}>
       <div className={styles.tabHead}>
-        <h2 className={styles.title}>{change.name}</h2>
+        <h2 className={styles.title}>
+          <ItemName name={change.name} />
+        </h2>
         <span className={styles.path}>{change.paths.join(' ← ')}</span>
         <div className={styles.tabActions}>
           {value?.hidden || reveal ? (
@@ -82,7 +85,7 @@ export function DiffLabel({ tab }: { tab: TabData }) {
   return (
     <>
       <GitCompare size={14} aria-hidden />
-      <span className={styles.tabName}>{name ?? t('Thay đổi')}</span>
+      <span className={styles.tabName}>{name === undefined ? t('Thay đổi') : namedOr(name)}</span>
     </>
   );
 }

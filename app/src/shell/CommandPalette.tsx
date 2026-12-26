@@ -6,6 +6,7 @@ import { openDoc } from '@/state/docs';
 import { sendRequest } from '@/state/send';
 import { openItem } from '@/state/tabs';
 import { openDialog } from '@/ui/dialogs';
+import { dismissing } from '@/ui/dismiss';
 import { toastError } from '@/ui/toast';
 import styles from './CommandPalette.module.css';
 import { allEntries, commandEntries, type Entry, environmentEntries } from './palette/entries';
@@ -113,7 +114,7 @@ function CommandPalette({ initial, close }: { initial: string; close: () => void
   };
 
   return (
-    <Base.Root open onOpenChange={(open) => !open && close()}>
+    <Base.Root open onOpenChange={dismissing(close)}>
       <Base.Portal>
         <Base.Backdrop className={styles.backdrop} />
         <Base.Popup

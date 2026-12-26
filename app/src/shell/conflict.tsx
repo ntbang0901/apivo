@@ -5,7 +5,7 @@ import { call, currentWorkspace } from '@/engine/client';
 import { t } from '@/i18n';
 import { docOf, editDoc, saveDoc, settleDoc } from '@/state/docs';
 import { openItem } from '@/state/tabs';
-import { isItem, nodeOf } from '@/state/tree';
+import { isItem, nameOf, nodeOf } from '@/state/tree';
 import { Button } from '@/ui/Button';
 import { Dialog } from '@/ui/Dialog';
 import { openDialog } from '@/ui/dialogs';
@@ -27,7 +27,7 @@ export async function settleConflict(id: string): Promise<boolean> {
   // Trong lúc đó file có thể đã được sửa lại cho hết đụng nhau.
   while (found?.conflicts.length) {
     const shown: Reconciled = found;
-    answer = await openDialog<Answer>((close) => <Conflict found={shown} close={close} />);
+    answer = await openDialog<Answer>((close) => <Conflict id={id} found={shown} close={close} />);
     if (!answer || workspace !== currentWorkspace()) return false;
     // Hộp thoại để mở bao lâu cũng được, nên bản vừa chọn có thể không còn là bản trong file.
     found = await readBoth(id);
@@ -68,17 +68,18 @@ export function openConflict(id: string): void {
 async function saveBeside(id: string, mine: Doc): Promise<void> {
   const parent = nodeOf(id)?.parent;
   const place = parent ? { parent, index: (nodeOf(parent)?.children.indexOf(id) ?? 0) + 1 } : {};
-  const doc: Doc = { ...mine, name: t('{name} (bản của tôi)', { name: mine.name }) };
+  const doc: Doc = { ...mine, name: t('{name} (bản của tôi)', { name: mine.name }).trim() };
   const created = await call('item.create', { doc, place });
   openItem(created.id);
 }
 
 interface Props {
+  id: string;
   found: Reconciled;
   close: (answer?: Answer) => void;
 }
 
-function Conflict({ found: { doc, theirs, conflicts }, close }: Props) {
+function Conflict({ id, found: { doc, theirs, conflicts }, close }: Props) {
   const [reveal, setReveal] = useState(false);
   const [sides, setSides] = useState<{ mine: Side; theirs: Side; hidden: boolean } | null>(null);
   useEffect(() => {
@@ -100,7 +101,7 @@ function Conflict({ found: { doc, theirs, conflicts }, close }: Props) {
   }, [doc, theirs, reveal]);
   return (
     <Dialog
-      title={t('“{name}” vừa bị sửa ở ngoài app', { name: doc.name })}
+      title={t('“{name}” vừa bị sửa ở ngoài app', { name: nameOf({ id, name: doc.name }) })}
       description={t(
         'Hai bên cùng sửa: {parts}. Những chỗ khác đã được ghép sẵn vào bản của bạn. Bản bạn chọn sẽ nằm trong file.',
         { parts: conflicts.map(partName).join(', ') },

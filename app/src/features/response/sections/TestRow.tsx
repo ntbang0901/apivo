@@ -1,5 +1,6 @@
 import clsx from 'clsx';
 import { Check, CircleSlash, X } from 'lucide-react';
+import type { Ref } from 'react';
 import type { ScriptPhase, ScriptProblem, TestView } from '@/engine/api';
 import { showChecks } from '@/features/parts/checks';
 import { showScript } from '@/features/parts/scriptPlace';
@@ -17,14 +18,24 @@ interface RowProps {
   test: TestView;
   /** Tên của trạng thái, cho trình đọc màn hình. */
   label: string;
+  /** Chỗ của dòng trong cả danh sách, vì các dòng ở xa không được vẽ. */
+  index: number;
+  count: number;
+  ref: Ref<HTMLLIElement>;
 }
 
-export function TestRow({ id, test, label }: RowProps) {
+export function TestRow({ id, test, label, index, count, ref }: RowProps) {
   const { state, name, message, owner, ownerId, phase, line, check } = test;
   const Icon = ICONS[state];
   const compared = message ? readAssertion(message) : null;
   return (
-    <li className={styles.row}>
+    <li
+      ref={ref}
+      data-index={index}
+      aria-posinset={index + 1}
+      aria-setsize={count}
+      className={styles.row}
+    >
       <Icon size={14} aria-label={label} className={clsx(styles.icon, styles[state])} />
       <div className={clsx(styles.body, 'selectable')}>
         <div>{name}</div>

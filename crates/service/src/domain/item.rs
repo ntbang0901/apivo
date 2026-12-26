@@ -1,7 +1,11 @@
 //! Đọc và sửa từng phần tử của cây.
 
+mod carry;
+mod left;
 mod survey;
 mod transfer;
+
+use std::collections::BTreeMap;
 
 use s1post_store::{
     AuthDoc, CheckDoc, Doc, Entry, Field, Kind, Place, Placed, Scripts, SendSettings, StoreError,
@@ -13,9 +17,10 @@ use ts_rs::TS;
 use crate::{
     ApiError,
     ctx::Ctx,
-    domain::{trash, vault},
+    domain::{rename::EditedDoc, trash, vault},
     route::Route,
 };
+use carry::Brought;
 use transfer::{LeftVariables, carry_values};
 
 pub(crate) fn routes() -> Vec<Route> {
@@ -240,27 +245,75 @@ struct MoveItems {
     place: Spot,
 }
 
+#[derive(Deserialize, TS)]
+#[ts(optional_fields)]
+struct Relocate {
+    ids: Vec<String>,
+    place: Spot,
+    /// Chép theo những biến của collection cũ mà chỗ mới chưa có.
+    bring: Option<bool>,
+}
+
 #[derive(Serialize, TS)]
 struct Moved {
     /// Chỗ cũ của mọi phần tử đã đổi chỗ, để hoàn tác bằng `item.putBack`.
     undo: Vec<Placed>,
+    brought: Option<Brought>,
 }
 
-async fn relocate(ctx: Ctx, params: MoveItems) -> Result<Moved, ApiError> {
-    ctx.files(move |files| {
-        let undo = files.relocate(&params.ids, &params.place.into())?;
-        Ok(Moved { undo })
-    })
-    .await
+async fn relocate(ctx: Ctx, params: Relocate) -> Result<Moved, ApiError> {
+    let Relocate { ids, place, bring } = params;
+    let into = place.parent.clone().filter(|_| bring == Some(true));
+    let mut left = None;
+    if let Some(into) = into {
+        // Phải tính trước khi chuyển, vì sau đó không còn biết chúng từ đâu tới.
+        let used = left::used_by(&ctx, ids.clone()).await?;
+        left = Some(left::missing_in(&ctx, &into, used).await?);
+    }
+    let undo = ctx
+        .files(move |files| files.relocate(&ids, &place.into()))
+        .await?;
+    let brought = match left {
+        Some((scope, left)) if !left.is_empty() => {
+            match carry::bring(&ctx, scope, left).await {
+                Ok(brought) => Some(brought),
+                // Không chép được biến thì coi như chưa chuyển, vì request sẽ hỏng ở chỗ mới.
+                Err(error) => {
+                    ctx.files(move |files| files.put_back(&undo)).await?;
+                    return Err(error);
+                }
+            }
+        }
+        _ => None,
+    };
+    Ok(Moved { undo, brought })
 }
 
 #[derive(Deserialize, TS)]
+#[ts(optional_fields)]
 struct PutBack {
     places: Vec<Placed>,
+    brought: Option<Brought>,
 }
 
 async fn put_back(ctx: Ctx, params: PutBack) -> Result<(), ApiError> {
-    ctx.files(move |files| files.put_back(&params.places)).await
+    let is_back = ctx
+        .files(move |files| {
+            files.put_back(&params.places)?;
+            let mut places = params.places.iter();
+            Ok(!places.any(|place| files.is_away_from(place)))
+        })
+        .await?;
+    if !is_back {
+        // Biến đã chép theo cũng ở lại, vì request còn cần chúng ở đây.
+        return Err(ApiError::refused(
+            "chỗ cũ không còn nữa, nên phần tử vẫn nằm ở chỗ mới",
+        ));
+    }
+    match params.brought {
+        Some(brought) => carry::take_out(&ctx, brought).await,
+        None => Ok(()),
+    }
 }
 
 #[derive(Serialize, TS)]
@@ -298,6 +351,8 @@ async fn relink(ctx: Ctx, params: Relink) -> Result<(), ApiError> {
 struct DuplicateItem {
     id: String,
     name: Option<String>,
+    /// Những bản đang sửa: bản sao lấy đúng chữ người dùng đang thấy thay cho chữ trong file.
+    drafts: Option<Vec<EditedDoc>>,
 }
 
 #[derive(Serialize, TS)]
@@ -311,11 +366,13 @@ async fn duplicate(ctx: Ctx, params: DuplicateItem) -> Result<Duplicated, ApiErr
     let old = params.id.clone();
     let id = ctx
         .files(move |files| {
+            let drafts = params.drafts.into_iter().flatten();
+            let edited: BTreeMap<_, _> = drafts.map(|draft| (draft.id, draft.doc)).collect();
             let name = match params.name {
                 Some(name) => name,
-                None => copy_name(files, &params.id)?,
+                None => copy_name(files, &params.id, edited.get(&params.id).map(Doc::name))?,
             };
-            files.duplicate(&params.id, &name)
+            files.duplicate_edited(&params.id, &name, &edited)
         })
         .await?;
     let secrets = carry_values(&ctx, &ctx, &[(old, id.clone())]).await?;
@@ -323,9 +380,13 @@ async fn duplicate(ctx: Ctx, params: DuplicateItem) -> Result<Duplicated, ApiErr
 }
 
 /// "Tạo đơn (bản sao)", rồi "Tạo đơn (bản sao 2)".
-pub(crate) fn copy_name(files: &Workspace, id: &str) -> Result<String, StoreError> {
+pub(crate) fn copy_name(
+    files: &Workspace,
+    id: &str,
+    typed: Option<&str>,
+) -> Result<String, StoreError> {
     let entry = files.get(id)?;
-    let name = entry.doc.name();
+    let name = typed.unwrap_or_else(|| entry.doc.name());
     let siblings = match &entry.parent {
         Some(parent) => files.get(parent)?.children.as_slice(),
         None if entry.kind == Kind::Environment => files.environments(),
@@ -335,12 +396,13 @@ pub(crate) fn copy_name(files: &Workspace, id: &str) -> Result<String, StoreErro
         let mut others = siblings.iter().filter_map(|id| files.get(id).ok());
         others.any(|entry| entry.doc.name() == name)
     };
-    let first = format!("{name} (bản sao)");
+    // Bản gốc chưa đặt tên thì không để dấu cách đứng đầu.
+    let first = format!("{name} (bản sao)").trim_start().to_owned();
     if !taken(&first) {
         return Ok(first);
     }
     Ok((2..)
-        .map(|number| format!("{name} (bản sao {number})"))
+        .map(|number| format!("{name} (bản sao {number})").trim_start().to_owned())
         .find(|name| !taken(name))
         .unwrap_or(first))
 }

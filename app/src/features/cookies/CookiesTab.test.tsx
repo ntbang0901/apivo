@@ -56,6 +56,13 @@ beforeEach(() => {
 const value = (name: string) => screen.findByRole('textbox', { name: `Giá trị của ${name}` });
 
 describe('kho cookie', () => {
+  it('kho có hàng nghìn cookie thì chỉ vẽ những dòng gần chỗ đang xem', async () => {
+    jar = Array.from({ length: 2000 }, (_, index) => cookieOf('a.test', `c${index}`));
+    open();
+    await value('c0');
+    expect(screen.getAllByRole('row').length).toBeLessThan(100);
+  });
+
   it('giá trị sai thì báo ngay tại ô và giữ chữ vừa gõ, Esc trả về giá trị cũ', async () => {
     open();
     const cell = await value('sid');

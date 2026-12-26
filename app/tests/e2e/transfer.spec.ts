@@ -54,7 +54,8 @@ test('chọn ba request rồi chuyển sang workspace khác, chuyển nhầm th�
 
   await page.getByRole('button', { name: 'Hoàn tác' }).click();
   await expect(row('Thêm sách')).toBeVisible();
-  expect(await other.inside(other.collection)).toEqual([]);
+  // Hoàn tác đưa về trước rồi mới bỏ ở nơi nhận, nên cây thấy lại chưa phải là đã xong.
+  await expect.poll(() => other.inside(other.collection)).toEqual([]);
   const { nodes } = await workspace.call('workspace.tree', {});
   expect(nodes[books]?.children).toHaveLength(5);
 });

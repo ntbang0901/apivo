@@ -28,7 +28,7 @@ export function tabPlace(tab: TabData): string {
   if (!id) return '';
   // Ví dụ nằm trong request nên tên request cũng là một cấp.
   const inside = pathTo(id).slice(0, tab.type === 'item' ? -1 : undefined);
-  if (inside.length) return inside.map(({ name }) => name).join(' › ');
+  if (inside.length) return inside.map(nameOf).join(' › ');
   return docOf(id)?.saved === null ? t('Chưa lưu vào collection nào') : '';
 }
 
@@ -51,7 +51,7 @@ function twinPlace(tab: TabData): string {
     (other) => other.type === 'item' && other.id !== tab.id && tabName(other) === name,
   );
   const [parent] = pathTo(tab.id).slice(-2, -1);
-  return hasTwin ? (parent?.name ?? '') : '';
+  return hasTwin && parent ? nameOf(parent) : '';
 }
 
 export function useTwinPlace(tab: TabData): string {

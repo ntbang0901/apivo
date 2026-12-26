@@ -5,8 +5,9 @@ import { t } from '@/i18n';
 import { save } from '@/shell/saving';
 import { useShortcut } from '@/shell/shortcuts';
 import { useDocs } from '@/state/docs';
-import { nameOf } from '@/state/tree';
+import { GLOBALS, nameOf } from '@/state/tree';
 import { Button } from '@/ui/Button';
+import { namedOr } from '@/ui/ItemName';
 import styles from './EditorHead.module.css';
 
 interface Props {
@@ -25,7 +26,7 @@ export function EditorHead({ id, icon, label, onRename, children }: Props) {
   const [text, setText] = useState<string | null>(null);
   const keys = useShortcut('file.save');
   if (!open) return null;
-  const name = nameOf({ id, name: open.doc.name });
+  const name = id === GLOBALS ? nameOf({ id, name: '' }) : open.doc.name;
   const done = () => {
     if (text?.trim() && text !== name) onRename?.(text.trim());
     setText(null);
@@ -39,6 +40,7 @@ export function EditorHead({ id, icon, label, onRename, children }: Props) {
         className={styles.name}
         readOnly={!onRename}
         value={text ?? name}
+        placeholder={namedOr('')}
         spellCheck={false}
         autoComplete="off"
         onChange={(event) => setText(event.target.value)}

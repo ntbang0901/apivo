@@ -38,20 +38,31 @@ export function useFormatting(
   }, [item, view, kind]);
 }
 
-/** Khung đang có con trỏ, không thì khung duy nhất của tab đang mở. */
-function composerOf(item: string | null): { view: EditorView; kind: FormatKind } | undefined {
+/** Khung được chỉ tới, không thì khung đang có con trỏ, không thì khung đầu tiên có chữ. */
+function composerOf(
+  item: string | null,
+  wanted?: RefObject<EditorView | null>,
+): { view: EditorView; kind: FormatKind } | undefined {
   const own = [...composers].flatMap(({ item: owner, view: { current: view }, kind }) =>
     owner === item && view ? [{ view, kind }] : [],
   );
-  return own.find(({ view }) => view.hasFocus) ?? own[0];
+  if (wanted) return own.find(({ view }) => view === wanted.current);
+  return (
+    own.find(({ view }) => view.hasFocus) ??
+    own.find(({ view }) => view.state.doc.toString().trim()) ??
+    own[0]
+  );
 }
 
 export const canFormat = (): boolean =>
   Boolean(composerOf(activeItem())?.view.state.doc.toString().trim());
 
 /** Làm đẹp phần đang chọn, không chọn gì thì cả khung. Sai cú pháp thì đưa con trỏ tới chỗ sai. */
-export async function format(item = activeItem()): Promise<void> {
-  const composer = composerOf(item);
+export async function format(
+  item = activeItem(),
+  wanted?: RefObject<EditorView | null>,
+): Promise<void> {
+  const composer = composerOf(item, wanted);
   if (!composer) return;
   const { view, kind } = composer;
   const { state } = view;
@@ -93,7 +104,7 @@ function chosenPart(state: EditorState): { from: number; to: number; isWhole: bo
 }
 
 /** Khoảng trắng bên trong những thứ này là nội dung chứ không phải cách trình bày. */
-const LITERAL = /String$|Comment$|^(RegExp|PropertyName|AttributeValue|Cdata)$/;
+const LITERAL = /String(Value)?$|Comment$|^(RegExp|PropertyName|AttributeValue|Cdata)$/;
 
 /** Đầu hay cuối vùng chọn cắt ngang một chuỗi thì phần còn lại đọc ra nghĩa khác hẳn. */
 function cutsLiteral(state: EditorState, { from, to }: { from: number; to: number }): boolean {

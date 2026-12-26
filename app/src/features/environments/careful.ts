@@ -2,6 +2,7 @@ import { call } from '@/engine/client';
 import { formatNumber, t } from '@/i18n';
 import { readEnvironment } from '@/state/environments';
 import { type Asking, addGate, type Departure, type Warning } from '@/state/gates';
+import { namedOr } from '@/ui/ItemName';
 
 /** Những method mà theo chuẩn HTTP không đổi gì ở server. */
 const SAFE = new Set(['GET', 'HEAD', 'OPTIONS', 'TRACE']);
@@ -23,7 +24,7 @@ async function beforeSend(
   const environment = await readEnvironment(send.environment);
   if (!environment?.careful || !environment.confirmChanges) return null;
   return {
-    title: t('Gửi {method} trong {name}?', { method, name: environment.name }),
+    title: t('Gửi {method} trong {name}?', { method, name: namedOr(environment.name) }),
     message: t('Đây là môi trường thật, và {method} có thể đổi dữ liệu ở server.', { method }),
     confirmLabel: t('Vẫn gửi'),
   };
@@ -40,7 +41,7 @@ async function beforeRun(
   if (!environment?.careful) return null;
   const { requests, iterations } = await call('run.size', run);
   return {
-    title: t('Chạy trong {name}?', { name: environment.name }),
+    title: t('Chạy trong {name}?', { name: namedOr(environment.name) }),
     message: t('Đây là môi trường thật. Sắp gửi {requests} request, số vòng: {iterations}.', {
       requests: formatNumber(requests),
       iterations: formatNumber(iterations),

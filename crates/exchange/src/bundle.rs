@@ -21,6 +21,8 @@ pub struct Bundle {
     pub notes: Vec<Note>,
     /// Chỗ đứng ghi trong file của s1post, để những file nhập cùng lúc giữ thứ tự cũ.
     pub order: Option<i64>,
+    /// Số lời chú không kể ra vì đã quá nhiều.
+    pub unlisted: usize,
 }
 
 /// Điều người dùng nên biết: chỗ không chuyển được, hoặc được hiểu khác với app cũ.

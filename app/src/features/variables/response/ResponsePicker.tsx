@@ -10,6 +10,7 @@ import { everythingIn, nodeOf, pathTo, useTree } from '@/state/tree';
 import { Button } from '@/ui/Button';
 import { Dialog } from '@/ui/Dialog';
 import { openDialog } from '@/ui/dialogs';
+import { ItemName, namedOr } from '@/ui/ItemName';
 import { Badge, MethodLabel, statusTone } from '@/ui/Labels';
 import { type OptionGroup, SearchSelect } from '@/ui/SearchSelect';
 import { Select } from '@/ui/Select';
@@ -84,7 +85,7 @@ function ResponsePicker({ close }: { close: (text?: string) => void }) {
           display={
             node ? (
               <>
-                <MethodLabel method={node.method ?? ''} short /> {node.name}
+                <MethodLabel method={node.method ?? ''} short /> <ItemName name={node.name} />
               </>
             ) : (
               t('Chọn một request')
@@ -204,14 +205,14 @@ function groupsOf(collections: string[]): OptionGroup<string>[] {
   return collections
     .toSorted((a, b) => Number(b === here?.id) - Number(a === here?.id))
     .map((id) => ({
-      label: nodeOf(id)?.name ?? '',
+      label: namedOr(nodeOf(id)?.name),
       options: everythingIn(id)
         .filter((node) => node.kind === 'request' && node.id !== active)
         .map((node) => ({
           value: node.id,
           label: pathTo(node.id)
             .slice(1)
-            .map(({ name }) => name)
+            .map(({ name }) => namedOr(name))
             .join(' / '),
           keywords: `${node.method} ${node.url}`,
         })),

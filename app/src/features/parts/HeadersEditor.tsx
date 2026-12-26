@@ -4,6 +4,7 @@ import type { Field, VisibleVariable } from '@/engine/api';
 import { t } from '@/i18n';
 import type { Inherited } from '@/state/inherited';
 import { openItem } from '@/state/tabs';
+import { namedOr } from '@/ui/ItemName';
 import { FlawNote } from './FlawNote';
 import { HEADER_NAMES, headerValues } from './headerNames';
 import { ReadRow, ReadTable } from './ReadTable';
@@ -41,7 +42,7 @@ export function HeadersEditor({ rows, onChange, variables, inherited }: Props) {
               value={value.value ?? ''}
               note={
                 <button type="button" onClick={() => openItem(from.id)}>
-                  {from.name}
+                  {namedOr(from.name)}
                 </button>
               }
             />

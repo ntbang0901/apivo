@@ -1,6 +1,7 @@
 import { CircleHelp, Play } from 'lucide-react';
 import { formatNumber, t } from '@/i18n';
 import { StatusButton } from '@/shell/StatusButton';
+import { namedOr } from '@/ui/ItemName';
 import { Menu } from '@/ui/Menu';
 import styles from './RunTab.module.css';
 import { useRuns } from './runs';
@@ -26,7 +27,7 @@ export function RunStatus() {
   const button = (
     <StatusButton
       icon={Play}
-      title={t('Đang chạy {name}', { name: first.name })}
+      title={t('Đang chạy {name}', { name: namedOr(first.name) })}
       onClick={() => active.length === 1 && showRun(first.id)}
     >
       {active.length > 1

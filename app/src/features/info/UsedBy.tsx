@@ -3,6 +3,7 @@ import { ItemIcon } from '@/shell/ItemIcon';
 import { useSession } from '@/state/session';
 import { openItem } from '@/state/tabs';
 import { useTree } from '@/state/tree';
+import { ItemName } from '@/ui/ItemName';
 import { Group } from './InfoPanel';
 import styles from './InfoPanel.module.css';
 
@@ -35,7 +36,7 @@ export function UsedBy({ id }: { id: string }) {
                   <button type="button" className={styles.level} onClick={() => openItem(user.id)}>
                     <ItemIcon node={node} />
                     <span>
-                      {node.name} <small>{user.note}</small>
+                      <ItemName name={node.name} /> <small>{user.note}</small>
                     </span>
                   </button>
                 </li>

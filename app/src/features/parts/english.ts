@@ -72,6 +72,8 @@ export const english: Dictionary = {
   'Bản app này chưa soạn được {name}.': "This version of the app can't edit {name} yet.",
   'Xem thêm {count} mục': 'Show {count} more',
   'Che giá trị': 'Hide value',
+  'dòng {line}, cột {column}: ngoặc hoặc chuỗi không đóng đúng chỗ':
+    'line {line}, column {column}: a bracket or string is not closed correctly',
   'Chép giá trị': 'Copy value',
   'Cất vào biến bí mật': 'Move to a secret variable',
   'Tên biến trong {scope}': 'Variable name in {scope}',
@@ -229,6 +231,12 @@ export const english: Dictionary = {
   'Chưa hoàn tác được': "Couldn't undo",
   'Không còn gì để hoàn tác': 'Nothing left to undo',
   'Đã chuyển “{name}” vào “{target}”': 'Moved “{name}” to “{target}”',
+  'Chuyển “{name}” vào “{target}”': 'Move “{name}” to “{target}”',
+  'Chuyển {count} mục vào “{target}”': 'Move {count} {count:item|items} to “{target}”',
+  'Biến đang dùng mà “{target}” chưa có: {names}.':
+    'Variables in use that “{target}” doesn’t have: {names}.',
+  'Chép các biến này sang “{target}”': 'Copy these variables to “{target}”',
+  'Biến không đi theo: {names}.': 'Variables left behind: {names}.',
   'Đã chuyển {count} mục vào “{target}”': 'Moved {count} {count:item|items} to “{target}”',
   '{count} request đang theo bản gốc bị xóa đã tách riêng, nội dung còn nguyên.':
     '{count} {count:request that followed the deleted original is|requests that followed the deleted original are} now separate, with all content intact.',

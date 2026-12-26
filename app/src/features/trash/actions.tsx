@@ -7,6 +7,7 @@ import { t } from '@/i18n';
 import { goTo } from '@/state/links';
 import { useSession } from '@/state/session';
 import { confirm, openDialog } from '@/ui/dialogs';
+import { namedOr } from '@/ui/ItemName';
 import { toast, toastError } from '@/ui/toast';
 import { RestoreDialog } from './RestoreDialog';
 
@@ -97,7 +98,7 @@ export async function purge(items: TrashItem[]): Promise<void> {
   const isAgreed = await confirm({
     title:
       count === 1
-        ? t('Xóa hẳn “{name}”?', { name: first.name })
+        ? t('Xóa hẳn “{name}”?', { name: namedOr(first.name) })
         : t('Xóa hẳn {count} mục?', { count }),
     message: inside
       ? t('Mất cả {count} phần tử nằm bên trong, và không lấy lại được.', { count: inside })

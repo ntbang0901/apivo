@@ -1,5 +1,6 @@
 import type { ChangeAction, FileChange } from '@/engine/api';
 import { t } from '@/i18n';
+import { namedOr } from '@/ui/ItemName';
 
 const ONE: Record<ChangeAction, (name: string) => string> = {
   added: (name) => t('Thêm {name}', { name }),
@@ -21,7 +22,7 @@ const MANY: Record<ChangeAction, (count: number) => string> = {
 export function suggestion(changes: FileChange[]): string {
   const [first] = changes;
   if (!first) return '';
-  if (changes.length === 1) return ONE[first.action](first.name);
+  if (changes.length === 1) return ONE[first.action](namedOr(first.name));
   const same = changes.every(({ action }) => action === first.action);
   const text = same
     ? MANY[first.action](changes.length)

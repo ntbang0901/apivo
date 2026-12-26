@@ -3,6 +3,7 @@ import type { TabData } from '@/state/tabs';
 import { Button } from '@/ui/Button';
 import { Dialog } from '@/ui/Dialog';
 import { openDialog } from '@/ui/dialogs';
+import { namedOr } from '@/ui/ItemName';
 import { useRuns } from './runs';
 import { stopRun } from './start';
 import { isShowing } from './tab';
@@ -14,7 +15,7 @@ export async function leaveRuns(tabs: TabData[]): Promise<boolean> {
   const runs = useRuns.getState().active.filter(({ id }) => tabs.some((tab) => isShowing(tab, id)));
   if (!runs.length) return true;
   const answer = await openDialog<Answer>((close) => (
-    <StillRunning name={runs[0]?.name ?? ''} count={runs.length} close={close} />
+    <StillRunning name={namedOr(runs[0]?.name)} count={runs.length} close={close} />
   ));
   if (!answer) return false;
   if (answer === 'stop') for (const { id } of runs) await stopRun(id);

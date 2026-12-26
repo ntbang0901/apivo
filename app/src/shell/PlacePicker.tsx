@@ -7,6 +7,7 @@ import { score } from '@/search/match';
 import { blankCollection, blankFolder } from '@/state/blank';
 import { isGroup, useTree } from '@/state/tree';
 import { Button } from '@/ui/Button';
+import { ItemName } from '@/ui/ItemName';
 import { SearchField } from '@/ui/TextField';
 import { toastError } from '@/ui/toast';
 import styles from './PlacePicker.module.css';
@@ -88,7 +89,7 @@ export function PlacePicker({ value, onChange, label, without = [], elsewhere }:
             isChosen={value === node.id}
             onChoose={() => onChange(node.id)}
           >
-            {node.name}
+            <ItemName name={node.name} />
           </PlaceRow>
         ))}
         {all.length > 0 && shown.length === 0 && (

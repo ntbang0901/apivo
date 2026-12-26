@@ -9,10 +9,12 @@ import { Waiting } from '@/features/parts/Waiting';
 import { sentence, t } from '@/i18n';
 import { formatBytes, formatMs } from '@/i18n/units';
 import { contributions, type EditorSection, type FixStep } from '@/shell/registry';
+import { Safe } from '@/shell/Safe';
 import { useSection } from '@/state/sections';
 import { clearReport, reportKey, showReportOf, useSends } from '@/state/send';
 import { nodeOf } from '@/state/tree';
 import { Button, IconButton } from '@/ui/Button';
+import { ItemName } from '@/ui/ItemName';
 import { Badge, MethodLabel, StatusBadge } from '@/ui/Labels';
 import { LongText } from '@/ui/LongText';
 import { Menu } from '@/ui/Menu';
@@ -60,7 +62,7 @@ export function Detail({ tab, loaded, row }: Props) {
         <Badge tone={tone}>{label}</Badge>
         <MethodLabel method={item?.method ?? 'GET'} />
         <h3 className={styles.name} title={item?.path.join(' / ')}>
-          {item?.name}
+          {item && <ItemName name={item.name} />}
         </h3>
         <div className={styles.facts}>
           {setup.iterations > 1 && <span>{t('Vòng {number}', { number: row.iteration + 1 })}</span>}
@@ -192,7 +194,9 @@ function Sections({ name, row, view, fixes }: SectionsProps) {
           </EmptyState>
         )}
         {current && !isBodyGone && (
-          <current.component key={`${current.id} ${report.id}`} id={name} />
+          <Safe place={`run:${current.id}`} of={report.id}>
+            <current.component key={`${current.id} ${report.id}`} id={name} />
+          </Safe>
         )}
       </div>
     </>

@@ -5,6 +5,7 @@ import type { TrashItem } from '@/engine/api';
 import { standsAlone } from '@/features/parts/items';
 import { t } from '@/i18n';
 import { ItemIcon } from '@/shell/ItemIcon';
+import { ItemName } from '@/ui/ItemName';
 import { ContextMenu, type MenuEntry, openContextMenu } from '@/ui/Menu';
 import { purge, restore, restoreElsewhere } from './actions';
 import { type Picked, type PickMode, pick } from './pick';
@@ -173,7 +174,9 @@ function TrashRow({ item }: { item: TrashItem }) {
         <TrashIcon item={item} />
       </span>
       <span className={styles.words}>
-        <span className={styles.name}>{item.name}</span>
+        <span className={styles.name}>
+          <ItemName name={item.name} />
+        </span>
         <span className={styles.place} title={place}>
           {place}
         </span>

@@ -4,6 +4,7 @@ import { formatNumber, t } from '@/i18n';
 import { useDoc, useDocs } from '@/state/docs';
 import { useSends } from '@/state/send';
 import { Button } from '@/ui/Button';
+import { namedOr } from '@/ui/ItemName';
 import { Spinner } from '@/ui/Spinner';
 import { useRefreshed } from '../../parts/useLoaded';
 import { useShown } from '../show';
@@ -50,7 +51,10 @@ export function BaselineTool({ id }: { id: string }) {
       variant="ghost"
       icon={state === 'different' ? FlagTriangleRight : Flag}
       className={styles[state]}
-      title={problem ?? t('Mốc là ví dụ “{name}”. Bấm để xem từng chỗ.', { name: baseline.name })}
+      title={
+        problem ??
+        t('Mốc là ví dụ “{name}”. Bấm để xem từng chỗ.', { name: namedOr(baseline.name) })
+      }
       aria-label={words}
       onClick={() =>
         openCompare(id, {

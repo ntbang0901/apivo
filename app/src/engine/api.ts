@@ -327,6 +327,11 @@ export type BranchView = { name: string, current: boolean,
  */
 remote: boolean, };
 
+/**
+ * Những biến đã chép sang collection mới, để hoàn tác thì bỏ lại đúng chúng.
+ */
+export type Brought = { scope: string, names: Array<string>, };
+
 export type BuiltPage = { 
 /**
  * Tên để xin qua cửa blob.
@@ -796,7 +801,11 @@ name: string, into?: string, variables: Array<EnvValue>, watch: boolean, };
 
 export type DraftId = { id: string, };
 
-export type DuplicateItem = { id: string, name?: string, };
+export type DuplicateItem = { id: string, name?: string, 
+/**
+ * Những bản đang sửa: bản sao lấy đúng chữ người dùng đang thấy thay cho chữ trong file.
+ */
+drafts?: Array<EditedDoc>, };
 
 export type Duplicated = { id: string, 
 /**
@@ -1351,7 +1360,11 @@ items: Array<ImportedItem>,
 /**
  * Số biến toàn cục đã thêm hoặc sửa.
  */
-globals: number, notes: Array<DoneNote>, };
+globals: number, notes: Array<DoneNote>, 
+/**
+ * Số lời chú không nằm trong `notes` vì đã quá nhiều.
+ */
+unlisted: number, };
 
 export type ImportError = { message: string, line: number | null, column: number | null, };
 
@@ -1367,7 +1380,11 @@ path: string | null, format: string | null, formatName: string | null, error: Im
 /**
  * Tên collection đã giữ mọi biến của file `.env` này.
  */
-coveredBy: string | null, options: Array<OptionSpec>, chosen: Record<string, JsonValue>, counts: ImportCounts, collections: Array<FoundCollection>, requests: Array<OutlineNode>, environments: Array<FoundEnvironment>, globals: Array<FoundGlobal>, notes: Array<ImportNote>, };
+coveredBy: string | null, options: Array<OptionSpec>, chosen: Record<string, JsonValue>, counts: ImportCounts, collections: Array<FoundCollection>, requests: Array<OutlineNode>, environments: Array<FoundEnvironment>, globals: Array<FoundGlobal>, notes: Array<ImportNote>, 
+/**
+ * Số lời chú không nằm trong `notes` vì đã quá nhiều.
+ */
+unlisted: number, };
 
 export type ImportId = { id: string, };
 
@@ -1690,7 +1707,7 @@ export type Moved = {
 /**
  * Chỗ cũ của mọi phần tử đã đổi chỗ, để hoàn tác bằng `item.putBack`.
  */
-undo: Array<Placed>, };
+undo: Array<Placed>, brought: Brought | null, };
 
 export type NameForFolder = { name: string, };
 
@@ -1721,7 +1738,11 @@ variables: Array<LeftVariables>,
  */
 unsaved: Array<string>, };
 
-export type NeedsOf = { ids: Array<string>, from?: string, to?: string, };
+export type NeedsOf = { ids: Array<string>, from?: string, to?: string, 
+/**
+ * Folder hoặc collection sẽ nhận, khi chuyển trong cùng một workspace.
+ */
+into?: string, };
 
 export type NodesParams = { ids: Array<string>, };
 
@@ -1968,7 +1989,7 @@ export type PurgeItems = { ids: Array<string>, };
 
 export type Pushed = { branch: string, remote: string, };
 
-export type PutBack = { places: Array<Placed>, };
+export type PutBack = { places: Array<Placed>, brought?: Brought, };
 
 export type PutCookie = { cookie: CookieDraft, 
 /**
@@ -2104,6 +2125,12 @@ export type Relink = { id: string,
  * Request sẽ làm bản gốc.
  */
 to: string, };
+
+export type Relocate = { ids: Array<string>, place: Spot, 
+/**
+ * Chép theo những biến của collection cũ mà chỗ mới chưa có.
+ */
+bring?: boolean, };
 
 export type RemoteView = { name: string, url: string, };
 
@@ -3091,6 +3118,12 @@ export type SetValue = { scope: string, name: string, value: JsonValue, secret: 
 
 export type SetVaultValue = { id: string, value: string, };
 
+export type SettingsChange = { 
+/**
+ * Chỉ những mục người dùng vừa đổi, để không đè lên mục mà cửa sổ khác vừa đổi.
+ */
+change: Partial<AppSettings>, };
+
 export type SettingsPath = { path: string, };
 
 export type ShowChange = { key: string, 
@@ -3501,7 +3534,12 @@ newCollection?: string,
  * Environment chép theo. Cái nào nơi nhận đã có thì để nguyên cái của nơi nhận. Bỏ trống là
  * những environment mà các environment trong `ids` lấy biến từ đó.
  */
-environments?: Array<string>, };
+environments?: Array<string>, 
+/**
+ * Những bản đang sửa ở workspace đang mở: bản chép lấy đúng chữ người dùng đang thấy. Chuyển
+ * thì không dùng, vì giao diện đã hỏi lưu trước.
+ */
+drafts?: Array<EditedDoc>, };
 
 export type Transferred = { 
 /**
@@ -4121,7 +4159,7 @@ export interface Api {
   'item.insert': { params: InsertTree; result: Created };
   'item.lineage': { params: ItemId; result: Array<ParentLevel> };
   'item.link': { params: MoveItems; result: CreatedItems };
-  'item.move': { params: MoveItems; result: Moved };
+  'item.move': { params: Relocate; result: Moved };
   'item.moveTo': { params: Transfer; result: Transferred };
   'item.needs': { params: NeedsOf; result: Needs };
   'item.places': { params: WorkspaceAt; result: Places };
@@ -4184,6 +4222,7 @@ export interface Api {
   'search.plan': { params: ReplaceParams; result: ReplacePlan };
   'search.replace': { params: ReplaceParams; result: Replaced };
   'search.restore': { params: RestoreParams; result: Reverted };
+  'settings.change': { params: SettingsChange; result: null };
   'settings.defaults': { params: Nothing; result: AppSettings };
   'settings.export': { params: SettingsPath; result: null };
   'settings.get': { params: Nothing; result: AppSettings };

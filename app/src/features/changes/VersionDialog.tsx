@@ -12,6 +12,7 @@ import { nodeOf, useTree } from '@/state/tree';
 import { Button, IconButton } from '@/ui/Button';
 import { Dialog } from '@/ui/Dialog';
 import { openDialog } from '@/ui/dialogs';
+import { namedOr } from '@/ui/ItemName';
 import { Banner } from '@/ui/Notice';
 import { restoreItem } from './actions';
 import styles from './changes.module.css';
@@ -58,7 +59,7 @@ function VersionDialog({
   };
   return (
     <Dialog
-      title={t('{name}, {when}', { name, when: momentOf(at) })}
+      title={t('{name}, {when}', { name: namedOr(name), when: momentOf(at) })}
       size="full"
       flush
       onClose={close}

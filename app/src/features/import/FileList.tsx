@@ -116,7 +116,8 @@ interface RowProps {
 
 function FileRow({ id, file, top, on, isCurrent }: RowProps) {
   const name = file.name || t('Chữ vừa dán');
-  const { error, notes } = file;
+  const { error } = file;
+  const noted = file.notes.length + file.unlisted;
   const start = name.lastIndexOf('/') + 1;
   return (
     // biome-ignore lint/a11y/useKeyWithClickEvents: phím được nghe ở cả danh sách
@@ -151,13 +152,10 @@ function FileRow({ id, file, top, on, isCurrent }: RowProps) {
       {error ? (
         <CircleAlert size={14} aria-hidden className={styles.broken} />
       ) : (
-        notes.length > 0 && (
-          <span
-            className={styles.noted}
-            title={t('{count} chỗ cần xem lại', { count: notes.length })}
-          >
+        noted > 0 && (
+          <span className={styles.noted} title={t('{count} chỗ cần xem lại', { count: noted })}>
             <TriangleAlert size={13} aria-hidden />
-            {notes.length}
+            {noted}
           </span>
         )
       )}

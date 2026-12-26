@@ -7,6 +7,7 @@ import { platform } from '@/platform';
 import { contributions } from '@/shell/registry';
 import { openTab } from '@/state/tabs';
 import { confirm } from '@/ui/dialogs';
+import { namedOr } from '@/ui/ItemName';
 import { toast, toastError } from '@/ui/toast';
 import { isPassing, pickedChanges, problemOf, refresh, type Step, useGit } from './state';
 import { suggestion } from './suggestion';
@@ -172,7 +173,7 @@ export async function discard(changes: FileChange[]): Promise<void> {
   const isAgreed = await confirm({
     title:
       changes.length === 1
-        ? t('Bỏ thay đổi của “{name}”?', { name: first?.name ?? '' })
+        ? t('Bỏ thay đổi của “{name}”?', { name: namedOr(first?.name) })
         : t('Bỏ thay đổi của {count} mục?', { count: changes.length }),
     message: t(
       'Nội dung trở về như ở commit gần nhất. Bản đang có còn lấy lại được từ thùng rác hoặc lịch sử thay đổi.',

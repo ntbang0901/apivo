@@ -6,6 +6,7 @@ import { useLevels } from '@/state/inherited';
 import { useSends } from '@/state/send';
 import { useVariables } from '@/state/variables';
 import { Button } from '@/ui/Button';
+import { namedOr } from '@/ui/ItemName';
 import styles from './Checks.module.css';
 import { CheckTable } from './CheckTable';
 
@@ -64,7 +65,10 @@ function Level({ level }: { level: ParentLevel }) {
   const count = level.checks.filter(({ enabled }) => enabled).length;
   return (
     <p className={styles.inherited}>
-      {t('Còn {count} dòng kiểm tra từ “{name}”', { count, name: level.name })}
+      {t('Còn {count} dòng kiểm tra từ “{name}”', {
+        count,
+        name: namedOr(level.name),
+      })}
       <Button size="sm" variant="ghost" onClick={() => showChecks(level.id)}>
         {t('Mở bảng đó')}
       </Button>

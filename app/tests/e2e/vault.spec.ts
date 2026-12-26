@@ -382,6 +382,108 @@ test('cất token đang gõ vào két, thêm mục còn thiếu, đều ngay t�
   ]);
 });
 
+test('cất vào két chuỗi viết sẵn trong script, và giá trị đọc được trong response', async ({
+  openApp,
+  workspace,
+  bridge,
+  server,
+}) => {
+  await addRequest(workspace, {
+    url: `${server.url}/login`,
+    scripts: {
+      beforeRequest: '',
+      afterResponse: "pm.variables.set('khoa', 'khoa-viet-trong-script');",
+    },
+  });
+  const page = await openApp();
+  await openRequest(page);
+  const dialog = page.getByRole('dialog', { name: 'Thêm vào két' });
+
+  await visible(page, 'tab', /^Scripts/).click();
+  await page.getByRole('tab', { name: 'Sau khi nhận' }).click();
+  const script = page.getByRole('region', { name: 'Sau khi nhận' }).locator('.cm-content');
+  await script.click();
+  await page.keyboard.press('End');
+  for (let step = 0; step < "');".length; step++) await page.keyboard.press('ArrowLeft');
+  for (let step = 0; step < 'khoa-viet-trong-script'.length; step++) {
+    await page.keyboard.press('Shift+ArrowLeft');
+  }
+  await script.getByText("'khoa-viet-trong-script'").click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Cất vào két…' }).click();
+  await dialog.getByRole('textbox', { name: 'Tên' }).fill('Khóa script');
+  await dialog.getByRole('button', { name: 'Thêm', exact: true }).click();
+  await expect(script).toHaveText('pm.variables.set(\'khoa\', await pm.vault.get("Khóa script"));');
+
+  await send(page);
+  await page.getByRole('button', { name: 'Cho phép lần này' }).click();
+  await expect(status(page)).toBeVisible();
+  const token = page
+    .getByRole('region', { name: 'Body của response' })
+    .getByText('"abc123"')
+    .filter({ visible: true });
+  await token.click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Cất vào két…' }).click();
+  await expect(dialog.getByRole('textbox', { name: 'Tên' })).toHaveValue('token');
+  await dialog.getByRole('button', { name: 'Thêm', exact: true }).click();
+  await expect(page.getByText('Đã cất “token” vào két').first()).toBeVisible();
+  const items = await bridge.call('vault.list');
+  expect(items.map(({ name }) => name).toSorted()).toEqual(['Khóa script', 'token']);
+});
+
+test('bôi chọn chữ trong ô thì có nút tạo biến và nút cất vào két', async ({
+  openApp,
+  workspace,
+  server,
+}) => {
+  await addRequest(workspace, {
+    url: `${server.url}/echo`,
+    headers: [blankField({ name: 'X-Khoa', value: 'Khoa abc-123-def' })],
+  });
+  const page = await openApp();
+  await openRequest(page);
+  await visible(page, 'tab', /^Headers/).click();
+  const header = visible(page, 'combobox', 'Giá trị, dòng 1');
+  await header.click();
+  await page.keyboard.press('End');
+  for (let step = 0; step < 'abc-123-def'.length; step++) {
+    await page.keyboard.press('Shift+ArrowLeft');
+  }
+  const bar = page.getByRole('toolbar', { name: 'Với chữ đang chọn' });
+  await expect(bar.getByRole('button')).toHaveText(['Lưu vào biến…', 'Cất vào két…']);
+  await bar.getByRole('button', { name: 'Lưu vào biến…' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Lưu vào biến' });
+  await dialog.getByRole('textbox', { name: 'Tên biến' }).fill('duôi');
+  await dialog.getByRole('button', { name: 'Lưu', exact: true }).click();
+  await expect(header).toHaveValue('Khoa {{duôi}}');
+});
+
+test('biến lấy từ két nằm trong biểu thức vẫn mở được thẻ để xem và thêm giá trị', async ({
+  openApp,
+  workspace,
+  server,
+}) => {
+  await addRequest(workspace, {
+    url: `${server.url}/echo`,
+    headers: [blankField({ name: 'X-Khoa', value: '{{vault:Khóa gói | base64}}' })],
+  });
+  const page = await openApp();
+  await openRequest(page);
+  await visible(page, 'tab', /^Headers/).click();
+  await page
+    .getByText('{{vault:Khóa gói | base64}}')
+    .filter({ visible: true })
+    .first()
+    .hover({ force: true });
+  const card = page.getByRole('dialog', { name: 'Biến vault:Khóa gói | base64' });
+  await expect(card).toContainText('Rồi đưa qua: base64');
+  await expect(card).toContainText('Chưa có trong két');
+  await card.getByRole('textbox', { name: 'Giá trị trong két' }).fill('mo-khoa');
+  await card.getByRole('button', { name: 'Thêm vào két' }).click();
+  await send(page);
+  await expect(status(page)).toBeVisible();
+  expect(server.received.at(-1)?.headers['x-khoa']).toBe(Buffer.from('mo-khoa').toString('base64'));
+});
+
 test('biến môi trường lấy từ két, và console chỉ hiện giá trị khi được bảo', async ({
   openApp,
   workspace,

@@ -21,8 +21,10 @@ interface Props {
 export function GraphqlEditor({ id, body, change, variables }: Props) {
   const heading = useRef<HTMLDivElement>(null);
   useRevealMark('/body/operationName', heading);
+  const queryView = useRef<EditorView | null>(null);
   const variablesView = useRef<EditorView | null>(null);
   const { extension, found } = useJsonFlaws();
+  useFormatting(id, queryView, 'graphql');
   useFormatting(id, variablesView, 'json');
   const names = operationNames(body.query);
   const chosen = body.operationName;
@@ -45,8 +47,10 @@ export function GraphqlEditor({ id, body, change, variables }: Props) {
               onChange={(operationName) => change({ operationName })}
             />
           )}
+          {body.query.trim() && <FormatButton id={id} view={queryView} />}
         </div>
         <CodeEditor
+          ref={queryView}
           label={t('Truy vấn GraphQL')}
           value={body.query}
           onChange={(query) => change({ query })}
@@ -61,7 +65,7 @@ export function GraphqlEditor({ id, body, change, variables }: Props) {
       <div className={styles.pane}>
         <div className={styles.heading}>
           {t('Biến của truy vấn')}
-          {body.variables.trim() && <FormatButton id={id} />}
+          {body.variables.trim() && <FormatButton id={id} view={variablesView} />}
         </div>
         <CodeEditor
           ref={variablesView}

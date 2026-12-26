@@ -6,7 +6,7 @@ use std::{
 };
 
 use s1post_local::{DATABASE, Db, Key, KeySource};
-use serde_json::Value;
+use serde_json::{Map, Value};
 use tokio::sync::broadcast;
 
 use crate::{
@@ -235,6 +235,12 @@ impl App {
         self.0.events.receiver_count() > 0
     }
 
+    /// Có cửa sổ nào đang mở workspace này không. `None` là cửa sổ nào cũng được.
+    pub(crate) fn is_watched(&self, workspace: Option<&str>) -> bool {
+        let is_open = |id| self.space(id).is_some_and(|space| !space.is_unused());
+        self.is_heard() && workspace.is_none_or(is_open)
+    }
+
     pub(crate) fn db(&self) -> &Db {
         &self.0.db
     }
@@ -305,13 +311,34 @@ impl App {
     }
 
     pub(crate) fn set_settings(&self, settings: AppSettings) -> Result<(), ApiError> {
-        let settings = settings.complete();
-        settings.save(self.db())?;
-        *self
+        self.rewrite_settings(|_| Ok(settings))
+    }
+
+    /// Thay những mục có trong `change`, giữ nguyên các mục còn lại.
+    pub(crate) fn change_settings(&self, change: Map<String, Value>) -> Result<(), ApiError> {
+        self.rewrite_settings(|now| {
+            let mut merged = serde_json::to_value(now)?;
+            if let Value::Object(fields) = &mut merged {
+                fields.extend(change);
+            }
+            Ok(serde_json::from_value(merged)?)
+        })
+    }
+
+    fn rewrite_settings(
+        &self,
+        next: impl FnOnce(&AppSettings) -> Result<AppSettings, ApiError>,
+    ) -> Result<(), ApiError> {
+        // Giữ khóa từ lúc đọc tới lúc ghi, không thì hai lần đổi cùng lúc làm mất một.
+        let mut current = self
             .0
             .settings
             .write()
-            .unwrap_or_else(PoisonError::into_inner) = Arc::new(settings);
+            .unwrap_or_else(PoisonError::into_inner);
+        let settings = next(&current)?.complete();
+        settings.save(self.db())?;
+        *current = Arc::new(settings);
+        drop(current);
         for space in self.spaces().values() {
             space.forget_runner();
         }

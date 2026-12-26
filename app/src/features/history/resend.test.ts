@@ -1,3 +1,5 @@
+import { act, render, screen, waitFor } from '@testing-library/react';
+import { createElement } from 'react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { HistoryEntry } from '@/engine/api';
 import { blankCollection, blankRequest } from '@/state/blank';
@@ -5,12 +7,13 @@ import { useDocs } from '@/state/docs';
 import { useSends } from '@/state/send';
 import { useSession } from '@/state/session';
 import { useTree } from '@/state/tree';
+import { ToastHost } from '@/ui/toast';
 import { type FakeEngine, fakeEngine } from '../../../tests/engine';
 import { entryOf, reportOf, sentOf } from '../../../tests/history';
 import { moveTo } from '../../../tests/workspaces';
 import { fillWorld, type Item } from '../../../tests/world';
 import { ownerOf } from './owners';
-import { resend, useResending } from './resend';
+import { resend, stopResending, useResending } from './resend';
 import { useViewings } from './viewing';
 
 const SAVED = 'da-luu';
@@ -69,6 +72,22 @@ describe('gửi lại', () => {
     await resend([1, 2, 3]);
     expect(sent()).toHaveLength(1);
     expect(useResending.getState().now).toBeNull();
+  });
+
+  it('bấm dừng mà không liên lạc được với phần ruột thì nói ra', async () => {
+    render(createElement(ToastHost));
+    engine = fakeEngine({
+      'history.request': ({ id }) => sentOf(find(id)),
+      'request.send': () => new Promise<never>(() => {}),
+      'request.cancel': () => {
+        throw new Error('không liên lạc được với phần ruột của app');
+      },
+    });
+    void resend([1]);
+    await waitFor(() => expect(useResending.getState().now?.send).toBeTruthy());
+    await act(stopResending);
+    expect((await screen.findAllByText('Chưa dừng được'))[0]).toBeVisible();
+    useResending.setState({ now: null });
   });
 
   it('trả lời tới khi đã sang workspace khác thì không mở ra ở đó', async () => {

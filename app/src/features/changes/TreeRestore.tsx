@@ -10,6 +10,7 @@ import { t } from '@/i18n';
 import { ItemIcon } from '@/shell/ItemIcon';
 import { Dialog } from '@/ui/Dialog';
 import { openDialog } from '@/ui/dialogs';
+import { ItemName, namedOr } from '@/ui/ItemName';
 import { Banner } from '@/ui/Notice';
 import { toast } from '@/ui/toast';
 import styles from './changes.module.css';
@@ -55,7 +56,7 @@ function TreeRestore({ id, name, reference, at, close }: Props & { close: () => 
   };
   return (
     <Dialog
-      title={t('Đưa “{name}” về lúc {when}', { name, when: momentOf(at) })}
+      title={t('Đưa “{name}” về lúc {when}', { name: namedOr(name), when: momentOf(at) })}
       description={t(
         'Mọi thứ bên trong trở về như lúc đó. Thứ tạo sau đó vào thùng rác, và bản đang có vẫn nằm trong lịch sử.',
       )}
@@ -83,7 +84,9 @@ function Steps({ steps }: { steps: TreeStep[] }) {
               {STEPS[step.step]()}
             </span>
             <ItemIcon node={{ id: step.item, kind: step.kind, method: step.method, color: null }} />
-            <span className={styles.name}>{step.name}</span>
+            <span className={styles.name}>
+              <ItemName name={step.name} />
+            </span>
             {step.parts.length > 0 && (
               <span className={styles.quiet}>{step.parts.map(describePart).join(', ')}</span>
             )}

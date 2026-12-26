@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import type { Kind, TreeNode, TreeView } from '@/engine/api';
 import { call } from '@/engine/client';
 import { t } from '@/i18n';
+import { namedOr } from '@/ui/ItemName';
 import { onEngine } from './events';
 
 /** ID của file giữ biến toàn cục. File này luôn có và không đổi tên được. */
@@ -75,7 +76,7 @@ export function nodeOf(id: string | null | undefined): TreeNode | undefined {
 }
 
 export const nameOf = ({ id, name }: Pick<TreeNode, 'id' | 'name'>): string =>
-  id === GLOBALS ? t('Biến toàn cục') : name;
+  id === GLOBALS ? t('Biến toàn cục') : namedOr(name);
 
 /** Từ collection xuống tới chính phần tử đó. */
 export function pathTo(id: string, nodes = useTree.getState().nodes): TreeNode[] {
