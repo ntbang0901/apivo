@@ -508,4 +508,18 @@ export const english: Dictionary = {
   'Chứng chỉ client đã gửi': 'Client certificate sent',
   'Server có hỏi nhưng không có chứng chỉ nào khớp địa chỉ này':
     'The server asked, and no certificate matches this address',
+  'Từ chối': 'Deny',
+  'Luôn cho phép với request này': 'Always allow for this request',
+  'Luôn cho phép với collection này': 'Always allow for this collection',
+  'Cho phép lần này': 'Allow this time',
+  'Request này đã được luôn cho phép, nhưng script bên dưới mới có hoặc bị sửa ở ngoài app, ví dụ khi lấy bản mới từ Git. Hãy đọc nó trước khi cho phép.':
+    'This request is always allowed, but the script below is new or was changed outside the app, for example by pulling from Git. Read it before allowing it.',
+  'Collection này đã được luôn cho phép, nhưng script bên dưới mới có hoặc bị sửa ở ngoài app, ví dụ khi lấy bản mới từ Git. Hãy đọc nó trước khi cho phép.':
+    'This collection is always allowed, but the script below is new or was changed outside the app, for example by pulling from Git. Read it before allowing it.',
+  'Xem script': 'Show script',
+  'Nội dung script': 'Script',
+  'Script muốn': 'The script wants to',
+  '{place}, phần trước khi gửi': '{place}, before the request',
+  '{place}, phần sau khi nhận': '{place}, after the response',
+  'Đang chạy': 'Running',
 };

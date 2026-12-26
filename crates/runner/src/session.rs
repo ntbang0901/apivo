@@ -16,6 +16,7 @@ use s1post_model::Settings;
 use s1post_script::{Engine, Environment};
 
 use crate::{
+    CookieGate,
     draft::{Draft, Identity},
     event::{Delivery, Event, ItemReport, Lane, Listener, Reveal, Source, hops},
     follow::Relay,
@@ -119,6 +120,7 @@ pub(crate) struct Session {
     pub stop_on_error: bool,
     pub preview: bool,
     pub vault: Option<Arc<dyn Vault>>,
+    pub cookie_gate: Option<Arc<dyn CookieGate>>,
     /// Chỉ request ở lượt ngoài cùng mang theo, xem [`crate::RunOptions::upgrade`].
     pub upgrade: Option<Upgrade>,
     pub released: Arc<Released>,
@@ -191,6 +193,7 @@ impl Session {
             stop_on_error: self.stop_on_error,
             preview: self.preview,
             vault: self.vault.clone(),
+            cookie_gate: self.cookie_gate.clone(),
             upgrade: None,
             released: self.released.clone(),
             listener: self.listener.clone(),

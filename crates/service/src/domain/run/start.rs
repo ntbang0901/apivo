@@ -27,6 +27,7 @@ use crate::{
     ctx::Ctx,
     domain::{
         asks::Replies,
+        cookies::RunCookieGate,
         request::{
             self, Everywhere,
             questions::{self as asked, Asked},
@@ -309,7 +310,8 @@ impl Common<'_> {
             name: leg.tree.doc.name().to_owned(),
             single: matches!(leg.tree.doc.as_ref(), Doc::Request(_)),
         };
-        let vault = RunVault::new(ctx, owner, &collection).sharing(self.replies.clone());
+        let vault = RunVault::new(ctx, owner.clone(), &collection).sharing(self.replies.clone());
+        let gate = RunCookieGate::new(ctx, owner, &collection, self.replies.clone());
         Stage {
             places: places(&collection, &leg, first),
             options: RunOptions {
@@ -335,6 +337,7 @@ impl Common<'_> {
                 answers: self.everywhere.answers.clone(),
                 saved_requests: Some(Arc::new(self.everywhere.clone())),
                 vault: Some(Arc::new(vault)),
+                cookie_gate: Some(Arc::new(gate)),
                 ..RunOptions::default()
             },
             collection,

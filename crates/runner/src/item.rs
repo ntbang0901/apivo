@@ -16,6 +16,7 @@ use s1post_script::{
 use serde_json::Value;
 
 use crate::{
+    cookie_gate::saved_host,
     draft::{Draft, sends_body},
     event::{
         Delivery, ItemOutcome, ItemReport, Reveal, ScriptCount, ScriptFailure, SendFailure, Source,
@@ -200,6 +201,8 @@ struct Work<'a> {
     step: &'a Step,
     turn: Turn,
     scopes: Scopes,
+    /// Máy mà request này gửi tới: theo URL đã lưu, rồi những máy đã thật sự nhận nó.
+    hosts: Vec<String>,
     /// Request dạng JSON v2.1, là thứ script đọc và sửa.
     request: Value,
     next: Option<NextRequest>,
@@ -248,6 +251,9 @@ impl<'a> Work<'a> {
             session,
             step,
             turn,
+            hosts: saved_host(&step.request.url.text(), &scopes)
+                .into_iter()
+                .collect(),
             scopes,
             request: view::request(&step.request, None),
             next: None,
@@ -397,6 +403,10 @@ impl<'a> Work<'a> {
             .first()
             .map(|hop| (&hop.request.url, &hop.request.headers));
         self.show(&def, first);
+        let reached = hops(&sent)
+            .into_iter()
+            .map(|hop| hop.request.url.host.clone());
+        self.hosts.extend(reached);
         match sent {
             Ok(exchange) => {
                 self.session.remember(self.step, &exchange);
@@ -467,7 +477,14 @@ impl<'a> Work<'a> {
         for script in step.scripts.iter().filter(|script| script.phase == phase) {
             let context = self.context(script, response.clone(), cookies.clone());
             let turn = self.turn.clone();
-            let host = Arc::new(ScriptHost::new(self.session, &step.info, script, turn));
+            let hosts = self.hosts.clone();
+            let host = Arc::new(ScriptHost::new(
+                self.session,
+                &step.info,
+                script,
+                turn,
+                hosts,
+            ));
             let outcome = self
                 .session
                 .scripts

@@ -5,6 +5,7 @@
 
 mod comments;
 mod content_type;
+mod cookie_gate;
 mod draft;
 mod event;
 mod files;
@@ -37,6 +38,7 @@ mod view;
 /// Để viết [`SavedRequests`] mà không phải thêm phụ thuộc.
 pub use async_trait::async_trait;
 pub use content_type::content_type;
+pub use cookie_gate::CookieGate;
 pub use event::{
     Delivery, Event, ItemOutcome, ItemReport, Lane, Listener, Reveal, ScriptCount, ScriptFailure,
     SendFailure, Source, TestReport, hops,
@@ -57,5 +59,5 @@ pub use tokens::{
     AWS_V4, CliSession, Desk, LOGIN_NEEDED, LOGIN_REQUEST, MemoryTokens, NO_KEYS, NO_TOKEN,
     TokenError, TokenInfo, TokenOrigin, TokenStore, Tokens, Want, aws_profile_of,
 };
-pub use vault::{HostRule, LoginSecrets, VAULT_PREFIX, Vault, VaultAsker, VaultSecret, allows};
+pub use vault::{HostRule, LoginSecrets, ScriptAsker, VAULT_PREFIX, Vault, VaultSecret, allows};
 pub use view::{reason_phrase, status_text};

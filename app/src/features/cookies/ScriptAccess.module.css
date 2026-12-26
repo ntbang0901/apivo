@@ -1,0 +1,40 @@
+.access {
+  flex: none;
+  max-height: 40%;
+  overflow: auto;
+  padding: 4px 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.access summary {
+  min-height: 28px;
+  line-height: 28px;
+  color: var(--text-2);
+}
+
+.access ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.access li {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  min-height: 32px;
+}
+
+.words {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 0 8px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.when {
+  color: var(--text-3);
+  font-size: var(--text-sm);
+}

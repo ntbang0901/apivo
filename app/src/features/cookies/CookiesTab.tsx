@@ -12,6 +12,7 @@ import styles from './CookiesTab.module.css';
 import { DomainList } from './DomainList';
 import { DomainPane } from './DomainPane';
 import { domainFor, domainsOf } from './domains';
+import { ScriptAccess } from './ScriptAccess';
 import { exportCookies, importCookies, readJar, removeCookies, useJar } from './state';
 
 export function CookiesLabel() {
@@ -30,6 +31,7 @@ export function CookiesTab() {
   return (
     <div className={styles.tab}>
       <Toolbar />
+      <ScriptAccess />
       {cookies ? (
         <Jar />
       ) : problem ? (

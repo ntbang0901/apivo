@@ -210,7 +210,7 @@ names: Array<string>,
 /**
  * Nơi này đã được luôn cho phép, nhưng lúc đó chưa có script này.
  */
-changed: boolean, };
+changed: boolean, } | { "type": "cookies", owner: string, single: boolean, place: string, source: string, phase: ScriptPhase, request: string, host: string, changed: boolean, };
 
 export type AskAnswer = "once" | "always" | "deny" | { "filled": { [key in string]: string } };
 
@@ -732,6 +732,11 @@ sameSite: string | null, };
 export type CookieField = "name" | "value" | "domain" | "path" | "expires" | "text";
 
 export type CookieFile = { path: string, };
+
+/**
+ * Một máy mà script của một nơi được đọc cookie không cần hỏi.
+ */
+export type CookieGrantView = { owner: string, name: string, host: string, at: number, };
 
 export type CookieProblem = { field: CookieField, message: string, };
 
@@ -2489,6 +2494,8 @@ restored: number,
  */
 changed: Array<string>, };
 
+export type RevokeCookies = { owner: string, host: string, };
+
 export type RevokeGrant = { workspace: string, owner: string, };
 
 export type RowOutcome = "passed" | "failed" | "error" | "skipped";
@@ -4147,12 +4154,14 @@ export interface Api {
   'console.list': { params: Nothing; result: Array<ConsoleEntry> };
   'console.save': { params: SaveConsole; result: null };
   'cookies.export': { params: ExportCookies; result: number };
+  'cookies.grants': { params: Nothing; result: Array<CookieGrantView> };
   'cookies.import': { params: CookieFile; result: AddedCookies };
   'cookies.list': { params: Nothing; result: Array<CookieView> };
   'cookies.paste': { params: PasteCookies; result: PastedCookies };
   'cookies.put': { params: PutCookie; result: CookieProblem | null };
   'cookies.remove': { params: RemoveCookies; result: Array<CookieView> };
   'cookies.restore': { params: RestoreCookies; result: null };
+  'cookies.revoke': { params: RevokeCookies; result: null };
   'curl.parse': { params: ParseCurl; result: ParsedCurl };
   'draft.list': { params: Nothing; result: { [key in string]: JsonValue } };
   'draft.read': { params: DraftId; result: JsonValue | null };

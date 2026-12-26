@@ -29,6 +29,7 @@ use crate::{
     ctx::Ctx,
     domain::{
         asks::Replies,
+        cookies::{self, RunCookieGate},
         history,
         vault::{self, QuietVault, RunVault},
     },
@@ -127,6 +128,7 @@ async fn send(ctx: Ctx, params: SendParams) -> Result<SendReport, ApiError> {
     let send = Some(params.send.clone());
     let scripts = &compose.doc.scripts;
     vault::follow_edit(&ctx, &plan.owner.id, plan.saved_scripts.as_ref(), scripts)?;
+    cookies::follow_edit(&ctx, &plan.owner.id, plan.saved_scripts.as_ref(), scripts)?;
     let live = Arc::new(Live::new(new_id(), params.send.clone()));
     let recorder = Arc::new(Recorder::new(ctx.clone(), send, &plan).following(live.clone()));
     let replies = Replies::default();
@@ -190,6 +192,7 @@ impl Plan {
         let everywhere = Everywhere::new(ctx, self.chosen.clone(), answers, replies.clone());
         let vault = RunVault::new(ctx, self.owner.clone(), &self.collection);
         let vault = vault.sharing(replies.clone());
+        let gate = RunCookieGate::new(ctx, self.owner.clone(), &self.collection, replies.clone());
         RunOptions {
             environment: self.environment.clone(),
             globals: self.globals.clone(),
@@ -199,6 +202,7 @@ impl Plan {
             answers: self.answers.clone(),
             saved_requests: Some(Arc::new(everywhere)),
             vault: Some(Arc::new(vault)),
+            cookie_gate: Some(Arc::new(gate)),
             ..RunOptions::default()
         }
     }

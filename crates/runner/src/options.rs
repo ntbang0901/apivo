@@ -6,6 +6,7 @@ use s1post_http::{ClientConfig, Upgrade};
 use s1post_model::Settings;
 
 use crate::{
+    CookieGate,
     files::FileAccess,
     plan::Selection,
     saved::{Errand, SavedRequests},
@@ -102,6 +103,8 @@ pub struct RunOptions {
     pub errand: Errand,
     /// Nơi lấy `{{vault:tên}}` và `pm.vault`. `None` là không có két.
     pub vault: Option<Arc<dyn Vault>>,
+    /// Ai cho phép script đọc cookie của máy khác. `None` là đọc được hết.
+    pub cookie_gate: Option<Arc<dyn CookieGate>>,
     /// Lần gửi của chính request được chọn xin đổi giao thức. Request do script gửi và lần xin token
     /// vẫn là HTTP thường.
     pub upgrade: Option<Upgrade>,

@@ -7,6 +7,7 @@ mod changes;
 mod checks;
 mod command_line;
 mod compare;
+mod cookie_scripts;
 mod cookies;
 mod curl;
 mod diary;
