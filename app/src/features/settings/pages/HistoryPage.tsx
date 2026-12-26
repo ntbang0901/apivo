@@ -35,6 +35,13 @@ export function HistoryPage() {
     changeSettings({ history: { ...useSettings.getState().history, ...some } });
   const keep = useTypedNumber(history.keep, (keep) => change({ keep }));
   const keepRuns = useTypedNumber(runs.keep, (keep) => changeSettings({ runs: { keep } }));
+  const changes = useSettings((settings) => settings.changes);
+  const keepChanges = useTypedNumber(changes.keep, (keep) =>
+    changeSettings({ changes: { ...useSettings.getState().changes, keep } }),
+  );
+  const keepDays = useTypedNumber(changes.days, (days) =>
+    changeSettings({ changes: { ...useSettings.getState().changes, days } }),
+  );
   return (
     <>
       <Group>
@@ -84,6 +91,25 @@ export function HistoryPage() {
             min={1}
             placeholder={String(runs.keep)}
             {...keepRuns}
+          />
+        </Line>
+      </Group>
+      <Group title={t('Lịch sử thay đổi')}>
+        <Line of="changes.keep" hint={t('Bản app tự giữ trên máy này. Để 0 là không giới hạn.')}>
+          <NumberField
+            label={titleOf('changes.keep')}
+            showLabel={false}
+            placeholder={String(changes.keep)}
+            {...keepChanges}
+          />
+        </Line>
+        <Line of="changes.days" hint={t('Cũ hơn thì tự xóa khi mở workspace. Để 0 là giữ mãi.')}>
+          <NumberField
+            label={titleOf('changes.days')}
+            showLabel={false}
+            placeholder={String(changes.days)}
+            unit={t('ngày')}
+            {...keepDays}
           />
         </Line>
       </Group>

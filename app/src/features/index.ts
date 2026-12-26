@@ -1,5 +1,6 @@
 import { english as shellEnglish } from '@/shell/english';
 import type { Feature } from '@/shell/registry';
+import { changes } from './changes';
 import { collections } from './collections';
 import { console } from './console';
 import { cookies } from './cookies';
@@ -52,6 +53,7 @@ export const FEATURES: Feature[] = [
   settings,
   workspaces,
   vault,
+  changes,
   problems,
   files,
 ];
