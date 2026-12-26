@@ -5,6 +5,7 @@ import type { FolderInfo } from '@/engine/api';
 import * as session from '@/state/session';
 import { type FakeEngine, fakeEngine } from '../../tests/engine';
 import { CreateWorkspace } from './CreateWorkspace';
+import * as registry from './registry';
 
 let create: MockInstance<typeof session.createWorkspace>;
 let open: MockInstance<typeof session.openWorkspace>;
@@ -71,14 +72,26 @@ describe('hộp tạo workspace', () => {
     expect(create).not.toHaveBeenCalled();
   });
 
+  it('chuyển từ app khác: tạo xong thì mở luôn chỗ nhập', async () => {
+    const run = vi.spyOn(registry, 'runCommand').mockReturnValue(undefined);
+    render(<CreateWorkspace initial="import" close={close} />);
+    await userEvent.type(field('Tên'), 'kho');
+    await userEvent.click(screen.getByRole('button', { name: 'Tạo' }));
+    await vi.waitFor(() => expect(run).toHaveBeenCalledWith('import.migrate'));
+    expect(create).toHaveBeenCalledWith('/nha/s1post/kho', 'kho', undefined);
+    expect(close.mock.invocationCallOrder[0]).toBeLessThan(run.mock.invocationCallOrder[0] ?? 0);
+  });
+
   it('tạo hỏng thì nói vì sao và giữ nguyên chữ đã gõ', async () => {
     create.mockRejectedValueOnce(new Error('Ổ đĩa đầy'));
-    render(<CreateWorkspace initial="empty" close={close} />);
+    const run = vi.spyOn(registry, 'runCommand').mockReturnValue(undefined);
+    render(<CreateWorkspace initial="import" close={close} />);
     await userEvent.type(field('Tên'), 'kho');
     await userEvent.click(screen.getByRole('button', { name: 'Tạo' }));
     expect(await screen.findByText(/Ổ đĩa đầy/)).toBeInTheDocument();
     expect(field('Tên')).toHaveValue('kho');
     expect(close).not.toHaveBeenCalled();
+    expect(run).not.toHaveBeenCalled();
     await userEvent.type(field('Tên'), ' 2');
     expect(screen.queryByText(/Ổ đĩa đầy/)).not.toBeInTheDocument();
   });

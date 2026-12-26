@@ -10,6 +10,7 @@ import { Dialog } from '@/ui/Dialog';
 import { Banner } from '@/ui/Notice';
 import { TextField } from '@/ui/TextField';
 import { CloneProgress, cloneInto, useClone } from './cloning';
+import { runCommand } from './registry';
 import { type Source, Sources } from './Sources';
 
 /** `git@host:nhom/kho.git` thành `kho`. */
@@ -58,8 +59,9 @@ export function CreateWorkspace({ initial, close }: Props) {
       const target = chosen ?? (await suggest(title));
       if (isGit) await cloneInto(url.trim(), target, clone.begin());
       else if (opens) await openWorkspace(target);
-      else await createWorkspace(target, title, source === 'empty' ? undefined : source);
+      else await createWorkspace(target, title, templateOf(source));
       close();
+      if (source === 'import') runCommand('import.migrate');
     } catch (error) {
       if (!clone.isStopped()) setProblem(errorMessage(error));
       setBusy(false);
@@ -129,6 +131,10 @@ export function CreateWorkspace({ initial, close }: Props) {
     </Dialog>
   );
 }
+
+/** Workspace trống và workspace sắp nhận dữ liệu từ app khác đều không có mẫu nào. */
+const templateOf = (source: Source) =>
+  source === 'project' || source === 'testing' || source === 'playground' ? source : undefined;
 
 function submitLabel(isGit: boolean, opens: boolean): string {
   if (isGit) return t('Lấy về');
