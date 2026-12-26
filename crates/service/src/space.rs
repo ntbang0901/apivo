@@ -129,7 +129,15 @@ impl Space {
 
     /// `true` khi không còn ai dùng.
     pub fn leave(&self) -> bool {
-        self.users.fetch_sub(1, Ordering::Relaxed) <= 1
+        let one_less = |users: usize| Some(users.saturating_sub(1));
+        let relaxed = Ordering::Relaxed;
+        self.users
+            .fetch_update(relaxed, relaxed, one_less)
+            .is_ok_and(|before| before <= 1)
+    }
+
+    pub fn is_unused(&self) -> bool {
+        self.users.load(Ordering::Relaxed) == 0
     }
 
     /// Thay chỗ cho workspace cũ, vốn đang mở ở chừng đó cửa sổ.

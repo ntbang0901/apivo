@@ -60,7 +60,7 @@ impl Runs {
         stop
     }
 
-    fn finish(&self, run: i64) {
+    pub fn finish(&self, run: i64) {
         lock(&self.0).remove(&run);
     }
 

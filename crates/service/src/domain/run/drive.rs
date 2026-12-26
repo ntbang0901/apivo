@@ -189,7 +189,9 @@ impl Drive {
                 Ok(entry)
             })
             .await;
-        ctx.app.runs().finish(run);
+        if let Some(space) = &ctx.space {
+            ctx.app.finish_run(run, &space.id);
+        }
         match done {
             Ok(entry) => ctx.emit(AppEvent::RunEnded { entry }),
             // Không ghi được phần kết thì giao diện phải hỏi lại từ đầu.

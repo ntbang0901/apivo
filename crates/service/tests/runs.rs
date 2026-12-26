@@ -561,6 +561,28 @@ async fn a_stopped_run_keeps_the_login_it_made() {
 }
 
 #[tokio::test]
+async fn cookies_are_not_lost_when_the_window_comes_back_during_a_run() {
+    let server = Server::start();
+    let bench = Bench::new().await;
+    server.reply("/khac", Reply::text("ok").header("Set-Cookie", "sau=1"));
+    let shop = stuck(&bench, &server, request("Vào", server.url("/vao"))).await;
+    let params = json!({ "targets": [shop], "config": {} });
+    let (run, mut events) = started(&bench, params, 1).await;
+
+    bench.call("workspace.close", json!({})).await;
+    let place = json!({ "path": bench.root() });
+    bench.app.call(None, "workspace.open", place).await.unwrap();
+    let doc = request("Khác", server.url("/khac"));
+    bench.send(json!({ "doc": doc })).await;
+    bench.call("run.stop", json!({ "run": run })).await;
+    ended(&mut events).await;
+
+    let bench = bench.restart().await;
+    let cookies = bench.call("cookies.list", json!({})).await;
+    assert!(cookies.to_string().contains("sau"), "{cookies}");
+}
+
+#[tokio::test]
 async fn a_run_still_going_is_not_removed() {
     let server = Server::start();
     let bench = Bench::new().await;
