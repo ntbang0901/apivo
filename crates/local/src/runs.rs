@@ -25,6 +25,12 @@ pub struct NewRun {
     pub config: Value,
     pub items: Value,
     pub counts: Value,
+    /// ID monitor đã chạy lần này.
+    pub monitor: Option<String>,
+    /// Vì sao monitor chạy.
+    pub trigger: Option<String>,
+    /// Mốc giờ theo lịch mà lần chạy này phục vụ.
+    pub slot: Option<i64>,
 }
 
 /// Một lần chạy, chưa kèm kết quả của từng request.
@@ -41,6 +47,8 @@ pub struct RunRecord {
     /// Mili giây.
     pub elapsed: f64,
     pub counts: Value,
+    pub monitor: Option<String>,
+    pub trigger: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -61,16 +69,16 @@ pub struct NewRunItem {
     pub body: Option<Vec<u8>>,
 }
 
-const COLUMNS: &str =
-    "id, at, name, targets, environment, environment_name, source, state, elapsed, counts";
+pub(crate) const COLUMNS: &str = "id, at, name, targets, environment, environment_name, source,
+    state, elapsed, counts, monitor, \"trigger\"";
 
 impl Db {
     pub fn start_run(&self, workspace: &str, new: &NewRun) -> Result<i64, DbError> {
         let connection = self.lock();
         connection.execute(
             "INSERT INTO run (workspace, at, name, targets, environment, environment_name, source,
-                              state, config, items, counts)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
+                              state, config, items, counts, monitor, \"trigger\", slot)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)",
             params![
                 workspace,
                 new.at,
@@ -83,6 +91,9 @@ impl Db {
                 new.config.to_string(),
                 new.items.to_string(),
                 new.counts.to_string(),
+                new.monitor,
+                new.trigger,
+                new.slot,
             ],
         )?;
         Ok(connection.last_insert_rowid())
@@ -137,11 +148,13 @@ impl Db {
         Ok(())
     }
 
-    /// Mới chạy đứng trước.
+    /// Mới chạy đứng trước. Lần chạy của monitor không nằm trong danh sách này.
     pub fn runs(&self, workspace: &str) -> Result<Vec<RunRecord>, DbError> {
         let connection = self.lock();
         let mut query = connection.prepare_cached(&format!(
-            "SELECT {COLUMNS} FROM run WHERE workspace = ?1 AND removed_at IS NULL ORDER BY at DESC, id DESC"
+            "SELECT {COLUMNS} FROM run
+             WHERE workspace = ?1 AND removed_at IS NULL AND monitor IS NULL
+             ORDER BY at DESC, id DESC"
         ))?;
         let rows = query.query_map([workspace], read)?;
         Ok(rows.collect::<Result<_, _>>()?)
@@ -157,9 +170,9 @@ impl Db {
             .query_row(params![id, workspace], |row| {
                 Ok((
                     read(row)?,
-                    row.get::<_, String>(10)?,
-                    row.get::<_, String>(11)?,
-                    row.get::<_, Option<String>>(12)?,
+                    row.get::<_, String>(12)?,
+                    row.get::<_, String>(13)?,
+                    row.get::<_, Option<String>>(14)?,
                 ))
             })
             .optional()?;
@@ -218,7 +231,7 @@ impl Db {
     ) -> Result<usize, DbError> {
         Ok(self.lock().execute(
             "UPDATE run SET removed_at = ?3
-             WHERE workspace = ?1 AND state <> 'running'
+             WHERE workspace = ?1 AND state <> 'running' AND monitor IS NULL
                AND id IN (SELECT value FROM json_each(?2))",
             params![workspace, serde_json::to_string(ids)?, removed_at],
         )?)
@@ -226,8 +239,10 @@ impl Db {
 
     /// Xóa hẳn những lần chạy người dùng đã xóa trước `before`.
     pub fn purge_runs(&self, before: i64) -> Result<(), DbError> {
-        self.lock()
-            .execute("DELETE FROM run WHERE removed_at <= ?1", [before])?;
+        self.lock().execute(
+            "DELETE FROM run WHERE removed_at <= ?1 AND monitor IS NULL",
+            [before],
+        )?;
         Ok(())
     }
 
@@ -236,19 +251,37 @@ impl Db {
     pub fn trim_runs(&self, workspace: &str, keep: u32) -> Result<usize, DbError> {
         Ok(self.lock().execute(
             "DELETE FROM run WHERE workspace = ?1 AND state <> 'running' AND id IN (
-                 SELECT id FROM run WHERE workspace = ?1 AND removed_at IS NULL
+                 SELECT id FROM run WHERE workspace = ?1 AND removed_at IS NULL AND monitor IS NULL
                  ORDER BY id DESC LIMIT -1 OFFSET ?2)",
             params![workspace, keep],
         )?)
     }
 
-    /// Lúc mở app thì không còn lần chạy nào đang diễn ra cả.
+    /// Lúc mở app thì không còn lần chạy nào của app đang diễn ra cả. Lần chạy của monitor thì có thể
+    /// đang chạy ở tiến trình nền, nên nó được xét riêng qua khóa của monitor.
     pub(crate) fn interrupt_runs(&self) -> Result<(), DbError> {
         self.lock().execute(
-            "UPDATE run SET state = ?1 WHERE state = ?2",
+            "UPDATE run SET state = ?1 WHERE state = ?2 AND monitor IS NULL",
             [INTERRUPTED, RUNNING],
         )?;
         Ok(())
+    }
+
+    /// Lần chạy của một monitor đã chết giữa chừng. Trả về ID những lần vừa đóng lại.
+    pub fn interrupt_monitor_runs(
+        &self,
+        workspace: &str,
+        monitor: &str,
+    ) -> Result<Vec<i64>, DbError> {
+        let connection = self.lock();
+        let mut query = connection.prepare_cached(
+            "UPDATE run SET state = ?3 WHERE workspace = ?1 AND monitor = ?2 AND state = ?4
+             RETURNING id",
+        )?;
+        let ids = query.query_map(params![workspace, monitor, INTERRUPTED, RUNNING], |row| {
+            row.get(0)
+        })?;
+        Ok(ids.collect::<Result<_, _>>()?)
     }
 }
 
@@ -274,7 +307,7 @@ fn unpack(bytes: &[u8]) -> Result<Vec<u8>, DbError> {
     Ok(found)
 }
 
-fn read(row: &Row<'_>) -> rusqlite::Result<RunRecord> {
+pub(crate) fn read(row: &Row<'_>) -> rusqlite::Result<RunRecord> {
     let json = |at: usize| row.get::<_, String>(at);
     Ok(RunRecord {
         id: row.get(0)?,
@@ -287,5 +320,7 @@ fn read(row: &Row<'_>) -> rusqlite::Result<RunRecord> {
         state: row.get(7)?,
         elapsed: row.get(8)?,
         counts: serde_json::from_str(&json(9)?).unwrap_or_default(),
+        monitor: row.get(10)?,
+        trigger: row.get(11)?,
     })
 }

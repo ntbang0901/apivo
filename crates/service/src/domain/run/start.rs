@@ -91,6 +91,7 @@ pub(super) async fn start(ctx: Ctx, params: StartRun) -> Result<RunEntry, ApiErr
         config: serde_json::to_value(setup)?,
         items: serde_json::to_value(&items)?,
         counts: serde_json::to_value(counts)?,
+        ..NewRun::default()
     };
     let entry = ctx
         .blocking(move |ctx| {
