@@ -35,11 +35,13 @@ pub fn check_scripts(collection: &Tree) -> Vec<Note> {
 
 /// Thêm vào `bundle` những gì cần soát của collection vừa chuyển.
 pub fn add(bundle: &mut Bundle, variables: &Variables) {
-    let names: Vec<String> = variables
-        .secrets
-        .iter()
-        .map(|(_, name)| format!("{{{{{name}}}}}"))
-        .collect();
+    let mut names: Vec<String> = vec![];
+    for (_, name) in &variables.secrets {
+        let name = format!("{{{{{name}}}}}");
+        if !names.contains(&name) {
+            names.push(name);
+        }
+    }
     let mut notes = vec![];
     for collection in &bundle.collections {
         let mut places = vec![];

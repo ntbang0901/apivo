@@ -339,6 +339,12 @@ fn environments_of_readyapi_become_environments_of_the_app() {
         "{}",
         sent.body.text
     );
+    let notes_text = notes(&bundle);
+    // Hai môi trường cùng một tên biến thì chỉ kể một lần.
+    assert!(
+        !notes_text.contains("{{clientsecret}}, {{clientsecret}}"),
+        "{notes_text}"
+    );
     assert!(
         notes(&bundle).contains("môi trường \"qa\""),
         "{}",
