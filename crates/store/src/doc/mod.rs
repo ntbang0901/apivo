@@ -1,5 +1,6 @@
 //! Hình dạng của từng phần tử, dùng chung cho file YAML và cho giao diện.
 
+mod check;
 mod environment;
 mod example;
 mod group;
@@ -14,6 +15,7 @@ use ts_rs::TS;
 
 use crate::compact;
 
+pub use check::CheckDoc;
 pub use environment::{EnvironmentDoc, VariableDoc};
 pub use example::{CompareRules, ExampleDoc, ExampleRequest, ExampleResponse};
 pub use group::{CollectionDoc, FolderDoc};

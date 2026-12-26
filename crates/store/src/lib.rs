@@ -12,14 +12,15 @@ mod tree;
 mod workspace;
 
 pub use convert::{
-    collection_from_model, collection_to_model, environment_from_scope, scope_from_environment,
-    settings_to_model,
+    CheckNote, check_script, check_titles, collection_from_model, collection_to_model,
+    describe_check, environment_from_scope, scope_from_environment, settings_to_model,
+    split_checks,
 };
 pub use doc::{
-    AuthDoc, BodyDoc, BodyKind, CollectionDoc, CompareRules, Doc, EnvironmentDoc, ExampleDoc,
-    ExampleRequest, ExampleResponse, Field, FolderDoc, HttpChoice, Kind, LinkDoc, LinkPart,
-    PartDoc, PartKind, RequestDoc, RunBodies, RunConfig, RunCookies, RunStop, SavedBody, Scripts,
-    SendSettings, VariableDoc, picked_by_tags,
+    AuthDoc, BodyDoc, BodyKind, CheckDoc, CollectionDoc, CompareRules, Doc, EnvironmentDoc,
+    ExampleDoc, ExampleRequest, ExampleResponse, Field, FolderDoc, HttpChoice, Kind, LinkDoc,
+    LinkPart, PartDoc, PartKind, RequestDoc, RunBodies, RunConfig, RunCookies, RunStop, SavedBody,
+    Scripts, SendSettings, VariableDoc, picked_by_tags,
 };
 pub use merge::{Merged, merge};
 pub use pick::{Picked, picks};

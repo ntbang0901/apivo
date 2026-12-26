@@ -227,6 +227,11 @@ impl Hider {
                 part.value = self.strict.field(&part.name, &part.value);
             }
         }
+        for check in &mut doc.checks {
+            if let Some(value) = check.value.as_ref().and_then(Value::as_str) {
+                check.value = Some(self.strict.field(&check.path, value).into());
+            }
+        }
         let Scripts {
             before_request,
             after_response,

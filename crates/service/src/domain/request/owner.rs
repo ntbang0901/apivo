@@ -1,49 +1,78 @@
 //! Script nằm ở đâu, để bấm vào lỗi là tới đúng dòng.
 
-use s1post_model::{Collection, Node};
+use s1post_model::{Collection, Event, Listen, Node};
 use s1post_script::ScriptError;
+use s1post_store::check_titles;
 
 /// Tên và ID của những nơi có script chạy cùng một request, từ collection xuống.
 ///
 /// Engine chỉ nói tên của nơi chứa script, mà folder và request được phép trùng tên.
 #[derive(Clone, Debug, Default)]
-pub(crate) struct Owners(Vec<(String, String)>);
+pub(crate) struct Owners {
+    names: Vec<(String, String)>,
+    /// Tên nơi chứa và tên test do bảng Kiểm tra của nơi đó sinh ra.
+    checks: Vec<(String, String)>,
+}
 
 impl Owners {
     pub fn of(collection: &Collection, target: &str) -> Self {
         let mut path = vec![];
         find(&collection.nodes, target, &mut path);
-        let root = (collection.name.clone(), collection.id.clone());
-        path.push(root);
-        let known = |(name, id): (String, Option<String>)| Some((name, id?));
-        Self(path.into_iter().filter_map(known).collect())
+        path.push((
+            collection.name.clone(),
+            collection.id.clone(),
+            &collection.events[..],
+        ));
+        let checks = path.iter().flat_map(|(name, _, events)| {
+            let after = events.iter().filter(|event| event.listen == Listen::Test);
+            let titles = after.flat_map(|event| check_titles(&event.source));
+            titles.map(move |title| (name.clone(), title))
+        });
+        Self {
+            checks: checks.collect(),
+            names: path
+                .into_iter()
+                .filter_map(|(name, id, _)| Some((name, id?)))
+                .collect(),
+        }
     }
 
     pub fn only(name: &str, id: &str) -> Self {
-        Self(vec![(name.to_owned(), id.to_owned())])
+        Self {
+            names: vec![(name.to_owned(), id.to_owned())],
+            checks: vec![],
+        }
+    }
+
+    /// Test này có do một dòng trong bảng Kiểm tra sinh ra không.
+    pub fn is_check(&self, owner: &str, test: &str) -> bool {
+        let mut checks = self.checks.iter();
+        checks.any(|(name, title)| name == owner && title == test)
     }
 
     /// `None` khi không rõ là nơi nào.
     pub fn id(&self, name: &str) -> Option<String> {
-        let mut found = self.0.iter().filter(|(own, _)| own == name);
+        let mut found = self.names.iter().filter(|(own, _)| own == name);
         let (_, id) = found.next()?;
         found.all(|(_, other)| other == id).then(|| id.clone())
     }
 }
 
-fn find(nodes: &[Node], target: &str, path: &mut Vec<(String, Option<String>)>) -> bool {
+type Step<'a> = (String, Option<String>, &'a [Event]);
+
+fn find<'a>(nodes: &'a [Node], target: &str, path: &mut Vec<Step<'a>>) -> bool {
     nodes.iter().any(|node| match node {
         Node::Folder(folder) => {
             let inside = find(&folder.nodes, target, path);
             if inside {
-                path.push((folder.name.clone(), folder.id.clone()));
+                path.push((folder.name.clone(), folder.id.clone(), &folder.events));
             }
             inside
         }
         Node::Item(item) => {
             let found = item.id.as_deref() == Some(target);
             if found {
-                path.push((item.name.clone(), item.id.clone()));
+                path.push((item.name.clone(), item.id.clone(), &item.events));
             }
             found
         }

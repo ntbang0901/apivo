@@ -1,0 +1,148 @@
+use serde_json::{Value, json};
+
+use s1post_testkit::{Reply, Server};
+
+use crate::support::{Bench, request};
+
+fn row(check: &str, path: &str, op: &str, value: &str) -> Value {
+    json!({ "check": check, "path": path, "is": op, "value": value, "name": "", "enabled": true })
+}
+
+/// Server trả một danh sách sách, và request có bảng kiểm tra nằm trong một folder cũng có bảng.
+async fn shop(bench: &Bench, server: &Server) -> (String, String, Value) {
+    server.reply(
+        "/sach",
+        Reply::json(&json!({ "total": 2, "items": [{ "id": 1, "tên": "Số đỏ" }] })),
+    );
+    let collection = bench
+        .add(None, json!({ "kind": "collection", "name": "Cửa hàng" }))
+        .await;
+    let folder = json!({
+        "kind": "folder", "name": "Đơn",
+        "checks": [row("status", "", "equals", "200")],
+    });
+    let folder = bench.add(Some(&collection), folder).await;
+    let mut doc = request("Xem", server.url("/sach"));
+    doc["checks"] = json!([row("json", "$.total", "equals", "3")]);
+    doc["scripts"] =
+        json!({ "afterResponse": "pm.test('tự viết', () => pm.expect(1).to.eql(2));" });
+    let id = bench.add(Some(&folder), doc.clone()).await;
+    (folder, id, doc)
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn rows_of_the_folder_and_the_request_are_reported_as_checks() {
+    let bench = Bench::new().await;
+    let server = Server::start();
+    let (folder, id, doc) = shop(&bench, &server).await;
+    let report = bench.send(json!({ "doc": doc, "item": id })).await;
+    let tests = report["tests"].as_array().unwrap();
+    let seen: Vec<_> = tests
+        .iter()
+        .map(|test| {
+            (
+                test["name"].as_str().unwrap(),
+                test["state"].as_str().unwrap(),
+                test["check"] == true,
+            )
+        })
+        .collect();
+    assert_eq!(
+        seen,
+        [
+            ("Mã trạng thái bằng 200", "passed", true),
+            ("tự viết", "failed", false),
+            ("$.total bằng 3", "failed", true),
+        ]
+    );
+    assert_eq!(tests[0]["ownerId"], json!(folder));
+    assert_eq!(tests[2]["message"], "nhận được 2");
+    assert_eq!(tests[2]["line"], Value::Null);
+    assert_ne!(tests[1]["line"], Value::Null);
+
+    let params = json!({ "report": report, "request": { "doc": doc, "item": id } });
+    let again = bench.call("request.retest", params).await;
+    assert_eq!(again["tests"][2]["message"], "nhận được 2");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_row_is_found_and_replaced_by_the_search() {
+    let bench = Bench::new().await;
+    let server = Server::start();
+    let (_, id, _) = shop(&bench, &server).await;
+    let query =
+        json!({ "text": "$.total", "case": false, "marks": false, "word": false, "regex": false });
+    let params =
+        json!({ "search": "tim", "scope": { "query": query, "filter": {}, "drafts": [] } });
+    let found = bench.call("search.find", params).await;
+    let text = found.to_string();
+    assert!(text.contains("/checks/0/path"), "{text}");
+    assert!(text.contains(&id));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_response_offers_paths_and_a_ready_table() {
+    let bench = Bench::new().await;
+    let server = Server::start();
+    let (_, id, doc) = shop(&bench, &server).await;
+    let report = bench.send(json!({ "doc": doc, "item": id })).await;
+    let paths = bench
+        .call("check.paths", json!({ "id": report["id"] }))
+        .await;
+    let paths: Vec<_> = paths
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|one| {
+            format!(
+                "{}:{}",
+                one["path"].as_str().unwrap(),
+                one["kind"].as_str().unwrap()
+            )
+        })
+        .collect();
+    assert_eq!(
+        paths,
+        [
+            "$:object",
+            "$.total:integer",
+            "$.items:array",
+            "$.items[0]:object",
+            "$.items[0].id:integer",
+            "$.items[0].tên:string",
+        ]
+    );
+    let params = json!({
+        "id": report["id"], "status": 200, "elapsed": 12.0,
+        "contentType": "application/json; charset=utf-8",
+    });
+    let rows = bench.call("check.fromResponse", params).await;
+    let described = bench
+        .call("check.describe", json!({ "rows": rows, "examples": [] }))
+        .await;
+    let titles: Vec<_> = described
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|line| line["title"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        titles,
+        [
+            "Mã trạng thái bằng 200",
+            "Thời gian dưới 500 ms",
+            "Header Content-Type chứa application/json",
+            "$.total là số nguyên",
+            "$.items là mảng",
+        ]
+    );
+    let script = bench
+        .call("check.script", json!({ "rows": rows, "examples": [] }))
+        .await;
+    let script = script.as_str().unwrap();
+    assert!(
+        script.contains("pm.test(\"Mã trạng thái bằng 200\""),
+        "{script}"
+    );
+    assert!(!script.contains("s1post:checks"));
+}

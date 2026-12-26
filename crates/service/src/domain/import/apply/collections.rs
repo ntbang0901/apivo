@@ -107,6 +107,7 @@ impl Writer<'_, '_> {
                 })
             }),
             scripts: doc.scripts,
+            checks: doc.checks,
             settings: doc.settings,
             extra: doc.extra,
         };

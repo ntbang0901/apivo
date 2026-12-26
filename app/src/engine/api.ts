@@ -290,6 +290,41 @@ export type ChangeVaultItem = { id: string, name?: string, note?: string, domain
  */
 export type CharsetSource = "chosen" | "header" | "mark" | "content" | "default";
 
+/**
+ * Một dòng của bảng kiểm tra: xem gì, so thế nào, mong đợi gì.
+ *
+ * `check` và `is` là chữ chứ không phải enum, nên dòng do bản app mới hơn ghi vẫn đọc được và được
+ * giữ nguyên.
+ */
+export type CheckDoc = { 
+/**
+ * `status`, `time`, `size`, `header`, `cookie`, `body`, `json`, `xpath`, `css`, `schema`
+ * hoặc `example`.
+ */
+check: string, 
+/**
+ * Tên header hay cookie, JSONPath, XPath, bộ chọn CSS, hoặc tên ví dụ.
+ */
+path: string, is: string, 
+/**
+ * Giá trị mong đợi, nhận `{{biến}}`. Khoảng viết `200..299`.
+ */
+value: JsonValue | null, 
+/**
+ * Tên test do người dùng đặt. Trống thì app tự đặt.
+ */
+name: string, enabled: boolean, };
+
+export type CheckLine = { 
+/**
+ * Tên test mà dòng này sinh ra.
+ */
+title: string, 
+/**
+ * Vì sao dòng này chưa chạy được.
+ */
+problem: string | null, };
+
 export type ChooseOptions = { id: string, file: string, options: Record<string, JsonValue>, };
 
 /**
@@ -347,7 +382,11 @@ status: string,
 /**
  * Mọi request bên trong đều gửi các header này, trừ khi request tự ghi header trùng tên.
  */
-headers: Array<Field>, auth: AuthDoc | null, scripts: Scripts, variables: Array<VariableDoc>, settings: SendSettings, 
+headers: Array<Field>, auth: AuthDoc | null, scripts: Scripts, 
+/**
+ * Áp cho mọi request bên trong.
+ */
+checks: Array<CheckDoc>, variables: Array<VariableDoc>, settings: SendSettings, 
 /**
  * ID các environment nên dùng với collection này. Cái đầu tiên tự bật khi mở collection.
  */
@@ -833,7 +872,11 @@ export type Filter = { language: FilterLanguage, text: string, };
 
 export type FilterLanguage = "jsonpath" | "jq";
 
-export type FolderDoc = { name: string, description: string, tags: Array<string>, headers: Array<Field>, auth: AuthDoc | null, scripts: Scripts, settings: SendSettings, };
+export type FolderDoc = { name: string, description: string, tags: Array<string>, headers: Array<Field>, auth: AuthDoc | null, scripts: Scripts, 
+/**
+ * Như `CollectionDoc::checks`.
+ */
+checks: Array<CheckDoc>, settings: SendSettings, };
 
 export type FolderInfo = { 
 /**
@@ -887,6 +930,16 @@ export type FoundVariable = { name: string,
  * Chỉ có ở file `.env`, vì chỉ ở đó người dùng sửa được giá trị trước khi nhập.
  */
 value: string | null, secret: boolean, };
+
+export type FromResponse = { id: string, status: number, 
+/**
+ * Mili giây lần gửi đó mất.
+ */
+elapsed: number, 
+/**
+ * Header `Content-Type` của response, trống khi không có.
+ */
+contentType: string, };
 
 /**
  * Việc mà request cần nhưng thư viện không làm được, nên code sinh ra chạy khác request.
@@ -1073,6 +1126,12 @@ revision: string, path: string,
  * ID các cấp chứa phần tử, collection đứng đầu.
  */
 ancestors: Array<string>, };
+
+export type JsonPlace = { path: string, 
+/**
+ * `string`, `number`, `integer`, `boolean`, `object`, `array` hoặc `null`.
+ */
+kind: string, };
 
 export type JsonValue = number | string | boolean | Array<JsonValue> | { [key in string]: JsonValue } | null;
 
@@ -1327,7 +1386,7 @@ secret: boolean, };
 /**
  * Một cấp chứa request, và những gì request được hưởng từ cấp đó.
  */
-export type ParentLevel = { id: string, kind: Kind, name: string, headers: Array<Field>, auth: AuthDoc | null, scripts: Scripts, settings: SendSettings, };
+export type ParentLevel = { id: string, kind: Kind, name: string, headers: Array<Field>, auth: AuthDoc | null, scripts: Scripts, checks: Array<CheckDoc>, settings: SendSettings, };
 
 export type ParseCurl = { text: string, };
 
@@ -1729,7 +1788,7 @@ auth: AuthDoc | null, body: BodyDoc,
 /**
  * Các body khác đã đặt tên, để đổi qua lại khi thử nhiều trường hợp.
  */
-savedBodies: Array<SavedBody>, scripts: Scripts, settings: SendSettings, examples: Array<ExampleDoc>, };
+savedBodies: Array<SavedBody>, scripts: Scripts, checks: Array<CheckDoc>, settings: SendSettings, examples: Array<ExampleDoc>, };
 
 /**
  * Response nằm dưới request, nằm bên phải, hay tùy bề ngang còn lại.
@@ -1737,6 +1796,12 @@ savedBodies: Array<SavedBody>, scripts: Scripts, settings: SendSettings, example
 export type RequestLayout = "rows" | "columns" | "auto";
 
 export type ResizeTerminal = { id: string, cols: number, rows: number, };
+
+export type ResponseId = { 
+/**
+ * `SendReport.id`.
+ */
+id: string, };
 
 export type ResponseSettings = { 
 /**
@@ -1839,6 +1904,12 @@ changed: Array<string>, };
 export type RevokeGrant = { workspace: string, owner: string, };
 
 export type RowOutcome = "passed" | "failed" | "error" | "skipped";
+
+export type Rows = { rows: Array<CheckDoc>, 
+/**
+ * Ví dụ của request, cho dòng "giống ví dụ đã lưu".
+ */
+examples: Array<ExampleDoc>, };
 
 /**
  * Body của response nào được giữ lại để xem.
@@ -2303,7 +2374,7 @@ with?: string, };
 /**
  * Loại chỗ, cũng là thứ người dùng lọc theo.
  */
-export type SearchPlace = "name" | "address" | "params" | "headers" | "body" | "scripts" | "docs" | "tags" | "examples" | "auth" | "variables";
+export type SearchPlace = "name" | "address" | "params" | "headers" | "body" | "scripts" | "docs" | "tags" | "examples" | "auth" | "variables" | "checks";
 
 export type SearchQuery = { text: string, 
 /**
@@ -2684,7 +2755,11 @@ ownerId: string | null,
 /**
  * Dòng làm test hỏng, tính từ 1.
  */
-line: number | null, };
+line: number | null, 
+/**
+ * Do một dòng trong bảng Kiểm tra sinh ra, không phải do người dùng viết.
+ */
+check: boolean, };
 
 export type ThemeChoice = "system" | "light" | "dark";
 
@@ -3276,6 +3351,10 @@ export type WriteTerminal = { id: string, data: string, };
 export interface Api {
   'app.info': { params: Nothing; result: AppInfo };
   'app.report': { params: Mishap; result: null };
+  'check.describe': { params: Rows; result: Array<CheckLine> };
+  'check.fromResponse': { params: FromResponse; result: Array<CheckDoc> };
+  'check.paths': { params: ResponseId; result: Array<JsonPlace> };
+  'check.script': { params: Rows; result: string };
   'commandLine.info': { params: Nothing; result: CommandLineInfo | null };
   'commandLine.install': { params: Nothing; result: CommandLineInfo | null };
   'commandLine.remove': { params: Nothing; result: CommandLineInfo | null };

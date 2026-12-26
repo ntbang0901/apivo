@@ -235,3 +235,21 @@ fn different_parts_of_one_body_are_joined() {
         (&json!("moi"), &json!("{ me }"))
     );
 }
+
+#[test]
+fn two_sides_editing_different_check_rows_are_joined() {
+    let status = json!({ "check": "status", "is": "equals", "value": "200" });
+    let time = json!({ "check": "time", "is": "less", "value": "500" });
+    let named = |value: &str| json!({ "check": "json", "path": "$.a", "is": "equals", "value": value, "name": "trùng tên" });
+    let base = doc(json!({ "checks": [status, time, named("1")] }));
+    let with = |status_value: &str, third: &str| {
+        let mut status = status.clone();
+        status["value"] = status_value.into();
+        doc(json!({ "checks": [status, time, named(third)] }))
+    };
+    let result = merge(&base, &with("201", "1"), &with("200", "2")).unwrap();
+    assert!(result.conflicts.is_empty());
+    assert_eq!(result.doc, with("201", "2"));
+    let clash = merge(&base, &with("201", "1"), &with("202", "1")).unwrap();
+    assert_eq!(clash.conflicts, ["checks"]);
+}

@@ -157,6 +157,11 @@ impl<'a> Rows<'a> {
     fn of(rows: &'a [Value]) -> Result<Self, Clash> {
         let name = |row: &Value| match row {
             Value::String(text) => Some(text.clone()),
+            // Dòng kiểm tra không có tên riêng: hai dòng là một khi xem cùng một chỗ theo cùng một cách.
+            Value::Object(row) if row.contains_key("check") => {
+                let part = |key| row.get(key).and_then(Value::as_str).unwrap_or_default();
+                Some([part("check"), part("path"), part("is")].join("\n"))
+            }
             // Ví dụ có ID, nên bên này đổi tên còn bên kia sửa nội dung vẫn là cùng một ví dụ.
             Value::Object(row) => {
                 let id = row.get("id").filter(|id| **id != "");

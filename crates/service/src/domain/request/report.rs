@@ -237,6 +237,9 @@ pub struct TestView {
     pub owner_id: Option<String>,
     /// Dòng làm test hỏng, tính từ 1.
     pub line: Option<u32>,
+    /// Do một dòng trong bảng Kiểm tra sinh ra, không phải do người dùng viết.
+    #[serde(default)]
+    pub check: bool,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -602,14 +605,18 @@ impl TestView {
             ),
             TestStatus::Skipped => (TestState::Skipped, None, None),
         };
+        let phase = ScriptPhase::from(*phase);
+        let check = phase == ScriptPhase::AfterResponse && owners.is_check(owner, &result.name);
         Self {
             name: hidden(&result.name),
             state,
             message,
-            phase: (*phase).into(),
+            phase,
             owner: owner.clone(),
             owner_id: owners.id(owner),
-            line,
+            // Dòng nằm trong đoạn sinh ra thì không có trong script người dùng nhìn thấy.
+            line: line.filter(|_| !check),
+            check,
         }
     }
 }

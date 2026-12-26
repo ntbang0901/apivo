@@ -3,6 +3,7 @@
 
 mod aws;
 mod bindings;
+mod checks;
 mod command_line;
 mod compare;
 mod cookies;
