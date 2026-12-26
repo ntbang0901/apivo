@@ -80,6 +80,32 @@ async fn a_broken_file_is_listed_edited_raw_and_becomes_usable_again() {
     assert_eq!(fs::read_to_string(&full).unwrap(), good);
 }
 
+#[tokio::test(flavor = "multi_thread")]
+async fn of_two_windows_saving_the_same_file_only_one_wins() {
+    let bench = Bench::new().await;
+    fs::write(bench.root().join("ghi-chu.txt"), "cũ").unwrap();
+    for _ in 0..20 {
+        let read = bench
+            .call("file.read", json!({ "path": "ghi-chu.txt" }))
+            .await;
+        let texts = ["một", "hai", "ba"].map(|text| format!("{text} {}", read["revision"]));
+        let saves = texts.clone().map(|text| {
+            let params =
+                json!({ "path": "ghi-chu.txt", "text": text, "revision": read["revision"] });
+            let (app, workspace) = (bench.app.clone(), bench.workspace.clone());
+            tokio::spawn(async move { app.call(Some(&workspace), "file.save", params).await })
+        });
+        let mut kept = vec![];
+        for (save, text) in saves.into_iter().zip(texts) {
+            if save.await.unwrap().is_ok() {
+                kept.push(text);
+            }
+        }
+        let now = fs::read_to_string(bench.root().join("ghi-chu.txt")).unwrap();
+        assert_eq!(kept, [now]);
+    }
+}
+
 #[tokio::test]
 async fn one_click_fixes_only_what_the_check_offers() {
     let bench = Bench::new().await;

@@ -6,7 +6,7 @@ use std::{
     path::{Component, Path, PathBuf},
 };
 
-use s1post_store::{Finding, FindingCode, kind_of, lint_text, write_atomically};
+use s1post_store::{Finding, FindingCode, Workspace, kind_of, lint_text, write_atomically};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -150,40 +150,36 @@ fn leaked(path: &str, old: &str, new: &str) -> Option<String> {
 }
 
 async fn save(ctx: Ctx, params: SaveFile) -> Result<SavedFile, ApiError> {
-    let space = ctx.space()?.clone();
-    // Giữ file trong lúc so và ghi, để app không lưu chen vào giữa.
-    let checked = ctx.clone();
-    let (full, text) = checked
-        .blocking(move |_| {
-            let full = inside(&space.root, &params.path)?;
-            let old = text_of(&full, &params.path)?;
-            if revision(old.as_bytes()) != params.revision {
-                return Err(ApiError::new(
-                    ErrorCode::Conflict,
-                    "file đã đổi trên đĩa từ lúc mở",
-                ));
-            }
-            let windows = old.contains("\r\n") && !params.text.contains('\r');
-            let text = if windows {
-                params.text.replace('\n', "\r\n")
-            } else {
-                params.text
-            };
-            if let Some(message) = leaked(&params.path, &old, &text) {
-                return Err(ApiError::refused(format!("chưa lưu: {message}")));
-            }
-            Ok((full, text))
-        })
-        .await?;
-    let revision = revision(text.as_bytes());
-    ctx.files(move |files| {
-        write_atomically(&full, &text)?;
-        files.reload()?;
-        files.reload_manifest()?;
-        Ok(())
+    let root = ctx.space()?.root.clone();
+    // So và ghi trong cùng một lần giữ workspace, để app không lưu chen vào giữa.
+    ctx.files(move |files| Ok(replace(files, &root, params)))
+        .await?
+}
+
+fn replace(files: &mut Workspace, root: &Path, params: SaveFile) -> Result<SavedFile, ApiError> {
+    let full = inside(root, &params.path)?;
+    let old = text_of(&full, &params.path)?;
+    if revision(old.as_bytes()) != params.revision {
+        return Err(ApiError::new(
+            ErrorCode::Conflict,
+            "file đã đổi trên đĩa từ lúc mở",
+        ));
+    }
+    let windows = old.contains("\r\n") && !params.text.contains('\r');
+    let text = if windows {
+        params.text.replace('\n', "\r\n")
+    } else {
+        params.text
+    };
+    if let Some(message) = leaked(&params.path, &old, &text) {
+        return Err(ApiError::refused(format!("chưa lưu: {message}")));
+    }
+    write_atomically(&full, &text)?;
+    files.reload()?;
+    files.reload_manifest()?;
+    Ok(SavedFile {
+        revision: revision(text.as_bytes()),
     })
-    .await?;
-    Ok(SavedFile { revision })
 }
 
 #[derive(Deserialize, TS)]
