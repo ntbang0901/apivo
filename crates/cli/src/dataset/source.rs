@@ -40,13 +40,15 @@ fn add(args: AddSourceArgs, shelf: &Shelf, out: &Out) -> Result<()> {
         read: read_options(&args.read, false, ReadOptions::default())?,
         ..SourceDoc::default()
     };
-    // Nạp thử trước khi chép và ghi, để file không đọc được thì không có gì đổi.
+    // Tên trùng và file không đọc được đều phải bị từ chối trước khi chép, để không sót bản sao.
+    let mut named = found.doc.clone();
+    named.sources.push(source.clone());
+    if let Some(problem) = named.name_clash() {
+        return Err(Trouble::refused(problem).into());
+    }
     let loaded = load(shelf, &found.root, &source)?;
     source.path = kept(&found.root, &from, args.ref_only)?;
     found.doc.sources.push(source.clone());
-    if let Some(problem) = found.doc.name_clash() {
-        return Err(Trouble::refused(problem).into());
-    }
     save(&found)?;
     let data = json!({
         "id": source.id,

@@ -325,6 +325,33 @@ fn failures_say_what_and_where_and_change_nothing() {
 }
 
 #[test]
+fn a_refused_source_leaves_no_copy_behind() {
+    let place = loaded();
+    put(&place, "khac/khach.csv", "ma\n1\n");
+    let outside = tempfile::tempdir().unwrap();
+    let csv = outside.path().join("khach.csv");
+    fs::write(&csv, "ma\n2\n").unwrap();
+    let clash = failed(
+        &place,
+        &[
+            "source",
+            "add",
+            "Khách",
+            "--file",
+            csv.to_str().unwrap(),
+            "--name",
+            "KHACH",
+        ],
+    );
+    assert_eq!(clash["code"], "refused");
+    let files: Vec<_> = fs::read_dir(place.path("datasets/files"))
+        .unwrap()
+        .map(|file| file.unwrap().file_name())
+        .collect();
+    assert_eq!(files, ["khach.csv"]);
+}
+
+#[test]
 fn deleting_needs_a_yes_and_keeps_the_data_files() {
     let place = loaded();
     let refused = failed(&place, &["delete", "Khách"]);
