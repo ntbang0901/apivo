@@ -1040,7 +1040,11 @@ name?: string,
  * Đường dẫn đầy đủ của file ghi ra ngoài workspace, thay cho `name`. Thiếu cả hai là chỉ xem
  * trước.
  */
-to?: string, };
+to?: string, 
+/**
+ * ID để hủy giữa chừng bằng `dataset.cancel`.
+ */
+job?: string, };
 
 export type GeneratedData = { seed: number, rows: number, 
 /**

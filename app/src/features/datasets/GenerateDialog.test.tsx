@@ -7,14 +7,17 @@ import { fakeEngine } from '../../../tests/engine';
 import { fillWorld } from '../../../tests/world';
 import { openGenerate } from './GenerateDialog';
 
-function start() {
+function start(finished: Promise<void> = Promise.resolve()) {
   const engine = fakeEngine({
-    'dataset.generate': ({ name, rows }) => ({
-      seed: 1,
-      rows,
-      preview: [['KH1']],
-      path: name ? `datasets/files/${name}` : null,
-    }),
+    'dataset.generate': async ({ name, rows }) => {
+      if (name) await finished;
+      return {
+        seed: 1,
+        rows,
+        preview: [['KH1']],
+        path: name ? `datasets/files/${name}` : null,
+      };
+    },
     'item.create': () => ({ id: 'd1' }) as never,
   });
   fillWorld();
@@ -51,5 +54,23 @@ test('câu INSERT ghi ra file người dùng chọn chứ không thành nguồn'
   await userEvent.click(screen.getByRole('button', { name: 'Lưu ra file…' }));
 
   await vi.waitFor(() => expect(written()).toMatchObject([{ to: '/tmp/khach.sql' }]));
+  expect(engine.paramsOf('item.create')).toHaveLength(0);
+});
+
+test('hủy khi đang sinh thì phần ruột dừng, và không có dataset nào mở ra sau đó', async () => {
+  let finish = () => {};
+  const { engine, written } = start(
+    new Promise((done) => {
+      finish = done;
+    }),
+  );
+  await userEvent.click(await screen.findByRole('button', { name: 'Sinh 1.000 dòng' }));
+  await vi.waitFor(() => expect(written()).toHaveLength(1));
+
+  await userEvent.click(screen.getByRole('button', { name: 'Hủy' }));
+  expect(engine.paramsOf('dataset.cancel')).toEqual([{ job: written()[0]?.job }]);
+  finish();
+  await new Promise((done) => setTimeout(done));
+
   expect(engine.paramsOf('item.create')).toHaveLength(0);
 });

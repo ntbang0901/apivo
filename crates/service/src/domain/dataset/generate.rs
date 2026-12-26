@@ -1,6 +1,6 @@
 //! Sinh dữ liệu thử: xem trước vài dòng, hoặc ghi ra file.
 
-use std::sync::atomic::AtomicBool;
+use std::sync::Arc;
 
 use s1post_dataset::{Cell, Column, Format, Generated, Sink, Trouble, generate, keep};
 use serde::{Deserialize, Serialize};
@@ -28,6 +28,8 @@ struct GenerateData {
     /// Đường dẫn đầy đủ của file ghi ra ngoài workspace, thay cho `name`. Thiếu cả hai là chỉ xem
     /// trước.
     to: Option<String>,
+    /// ID để hủy giữa chừng bằng `dataset.cancel`.
+    job: Option<String>,
 }
 
 #[derive(Serialize, TS)]
@@ -73,8 +75,12 @@ async fn run(ctx: Ctx, params: GenerateData) -> Result<GeneratedData, ApiError> 
             .subsec_nanos()
     });
     let root = ctx.space()?.root.clone();
-    tokio::task::spawn_blocking(move || {
-        let stop = AtomicBool::new(false);
+    let job = params.job;
+    let stop = match &job {
+        Some(job) => ctx.app.datasets().begin(job),
+        None => Arc::default(),
+    };
+    let made = tokio::task::spawn_blocking(move || {
         let mut preview = vec![];
         let columns = params.columns;
         let kept = |name: String| {
@@ -119,5 +125,9 @@ async fn run(ctx: Ctx, params: GenerateData) -> Result<GeneratedData, ApiError> 
             path,
         })
     })
-    .await?
+    .await;
+    if let Some(job) = job {
+        ctx.app.datasets().finish(&job);
+    }
+    made?
 }

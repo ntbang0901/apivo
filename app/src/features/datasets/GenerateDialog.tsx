@@ -1,5 +1,5 @@
 import { Plus, X } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { DatasetFormat, DatasetGenerated, GeneratedData, SourceDoc } from '@/engine/api';
 import { call, errorMessage } from '@/engine/client';
 import { formatNumber, t } from '@/i18n';
@@ -35,6 +35,9 @@ function GenerateDialog({ dataset, close }: { dataset: string | null; close: () 
   const [problem, setProblem] = useState<string | null>(null);
   const [format, setFormat] = useState<DatasetFormat>('csv');
   const [busy, setBusy] = useState(false);
+  /** Để hủy được khi đang sinh dở cả triệu dòng. */
+  const [job] = useState(() => crypto.randomUUID());
+  const cancelled = useRef(false);
   const count = Number(rows);
   const counted = Number.isInteger(count) && count > 0 && count <= MOST;
   const request = { columns, rows: counted ? count : 1, seed: Number(seed) >>> 0 };
@@ -58,6 +61,11 @@ function GenerateDialog({ dataset, close }: { dataset: string | null; close: () 
     };
   }, [asked]);
 
+  const cancel = () => {
+    cancelled.current = true;
+    if (busy) void call('dataset.cancel', { job }).catch(() => {});
+    close();
+  };
   /** Câu INSERT là để nạp vào CSDL khác, nên thành file ở ngoài chứ không thành nguồn. */
   const saveSql = async () => {
     const to = await platform.pickSavePath({
@@ -65,7 +73,8 @@ function GenerateDialog({ dataset, close }: { dataset: string | null; close: () 
       name: `${name.trim()}.sql`,
     });
     if (!to) return;
-    const made = await call('dataset.generate', { ...request, to });
+    const made = await call('dataset.generate', { ...request, to, job });
+    if (cancelled.current) return;
     tellWritten(made.rows, to);
     close();
   };
@@ -74,7 +83,8 @@ function GenerateDialog({ dataset, close }: { dataset: string | null; close: () 
     try {
       if (format === 'sql') return await saveSql();
       const wanted = `${name.trim()}.${format}`;
-      const made = await call('dataset.generate', { ...request, name: wanted });
+      const made = await call('dataset.generate', { ...request, name: wanted, job });
+      if (cancelled.current) return;
       if (dataset) await openDoc(dataset);
       const doc = dataset ? docOf(dataset)?.doc : undefined;
       const taken = doc?.kind === 'dataset' ? namesIn(doc) : [];
@@ -91,7 +101,7 @@ function GenerateDialog({ dataset, close }: { dataset: string | null; close: () 
         close();
       }
     } catch (error) {
-      toastError(t('Chưa sinh được dữ liệu'), error);
+      if (!cancelled.current) toastError(t('Chưa sinh được dữ liệu'), error);
     } finally {
       setBusy(false);
     }
@@ -105,7 +115,7 @@ function GenerateDialog({ dataset, close }: { dataset: string | null; close: () 
       size="lg"
       steady
       busy={busy}
-      onClose={close}
+      onClose={cancel}
       onSubmit={() => void submit()}
       submitLabel={
         format === 'sql'

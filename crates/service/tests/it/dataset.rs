@@ -435,6 +435,25 @@ async fn generated_data_is_previewed_then_written_with_the_same_rows() {
 }
 
 #[tokio::test]
+async fn cancelled_generation_leaves_no_file_behind() {
+    let bench = Bench::new().await;
+    let columns = json!([{ "name": "ten", "value": "{{$randomFullName}}" }]);
+    let ask = json!({ "columns": columns, "rows": 1_000_000, "name": "sinh.csv", "job": "j" });
+
+    let cancel = async {
+        while fs::read_dir(bench.root().join("datasets/files")).is_err() {
+            tokio::time::sleep(std::time::Duration::from_millis(5)).await;
+        }
+        bench.call("dataset.cancel", json!({ "job": "j" })).await
+    };
+    let (error, _) = tokio::join!(bench.fails("dataset.generate", ask), cancel);
+
+    assert_eq!(error.message, "đã hủy");
+    let left = fs::read_dir(bench.root().join("datasets/files")).unwrap();
+    assert_eq!(left.count(), 0);
+}
+
+#[tokio::test]
 async fn generated_rows_can_be_saved_outside_as_sql_for_a_database() {
     let bench = Bench::new().await;
     let columns = json!([
