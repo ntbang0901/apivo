@@ -77,3 +77,23 @@ async fn java_patterns_keep_their_meaning() {
     assert_eq!(ran.tests.len(), 5);
 }
 
+#[tokio::test]
+async fn status_codes_and_limits_may_come_from_properties() {
+    let properties = "<con:properties><con:property><con:name>ma</con:name><con:value>200,201</con:value></con:property>\
+        <con:property><con:name>cham</con:name><con:value>60000</con:value></con:property></con:properties>";
+    let checks = [
+        check(
+            "Valid HTTP Status Codes",
+            "<codes>${#Project#ma}, 204</codes>",
+        ),
+        check("Invalid HTTP Status Codes", "<codes>${#Project#ma}</codes>"),
+        check("Response SLA", "<SLA>${#Project#cham}</SLA>"),
+    ];
+    let bundle = project(properties, &get("A", "/a", &checks.concat()));
+    let server = Server::start();
+    server.reply("/a", Reply::new(201));
+    let ran = run(bundle.collections[0].clone(), &server, vec![]).await;
+    let passed: Vec<bool> = ran.tests.iter().map(|one| one.starts_with('+')).collect();
+    assert_eq!(passed, [true, false, true], "{:?}", ran.tests);
+}
+

@@ -48,20 +48,7 @@ impl Checks<'_> {
         };
         match kind {
             "Valid HTTP Status Codes" | "Invalid HTTP Status Codes" => {
-                let codes = field("codes");
-                let codes: Vec<&str> = codes
-                    .split(|c: char| !c.is_ascii_digit())
-                    .filter(|code| !code.is_empty())
-                    .collect();
-                let list = codes.join(", ");
-                let (title, not) = match kind.starts_with("Valid") {
-                    true => (format!("Mã trạng thái là {list}"), ""),
-                    false => (format!("Mã trạng thái không phải {list}"), "not."),
-                };
-                self.script.test(
-                    &name(title),
-                    &format!("pm.expect(pm.response.code).to.{not}be.oneOf([{list}]);"),
-                );
+                self.status(kind.starts_with("Valid"), &field("codes"), &name);
             }
             "Simple Contains" | "Simple NotContains" => {
                 let token = (self.expand)(&field("token"));
@@ -99,12 +86,20 @@ impl Checks<'_> {
                 self.xpath(&field("path"), &field("content"), wildcards, &name);
             }
             "Response SLA" | "ResponseSLA" | "Response SLA Assertion" => {
-                if let Ok(limit) = field("SLA").trim().parse::<u64>() {
-                    self.script.test(
-                        &name(format!("Trả lời dưới {limit} ms")),
-                        &format!("pm.expect(pm.response.responseTime).to.be.below({limit});"),
-                    );
-                }
+                let limit = (self.expand)(field("SLA").trim());
+                let number = match limit.parse::<u64>() {
+                    Ok(limit) => limit.to_string(),
+                    Err(_) if limit.contains("{{") => format!("Number({})", literal(&limit)),
+                    Err(_) => {
+                        self.notes
+                            .push(format!("Response SLA \"{limit}\" không phải số nên bị bỏ"));
+                        return;
+                    }
+                };
+                self.script.test(
+                    &name(format!("Trả lời dưới {limit} ms")),
+                    &format!("pm.expect(pm.response.responseTime).to.be.below({number});"),
+                );
             }
             "SOAP Response" => self.script.test(
                 &name("Response là phong bì SOAP".into()),
@@ -144,6 +139,28 @@ impl Checks<'_> {
                 .notes
                 .push(format!("assertion loại \"{kind}\" chưa chuyển được")),
         }
+    }
+
+    fn status(&mut self, wanted: bool, codes: &str, name: &dyn Fn(String) -> String) {
+        let codes = (self.expand)(codes);
+        let (list, check) = if codes.contains("{{") {
+            let list = format!("{}.split(',').map(Number)", literal(&codes));
+            (short(&codes), list)
+        } else {
+            let codes: Vec<&str> = codes
+                .split(|c: char| !c.is_ascii_digit())
+                .filter(|code| !code.is_empty())
+                .collect();
+            (codes.join(", "), format!("[{}]", codes.join(", ")))
+        };
+        let (title, not) = match wanted {
+            true => (format!("Mã trạng thái là {list}"), ""),
+            false => (format!("Mã trạng thái không phải {list}"), "not."),
+        };
+        self.script.test(
+            &name(title),
+            &format!("pm.expect(pm.response.code).to.{not}be.oneOf({check});"),
+        );
     }
 
     fn header_equals(&mut self, field: &dyn Fn(&str) -> String, name: &dyn Fn(String) -> String) {
