@@ -151,10 +151,13 @@ async fn plan(ctx: Ctx, params: Selection) -> Result<ExportPlan, ApiError> {
         .unreadable
         .iter()
         .chain(&output.omissions)
-        .map(|one| ExportNote {
-            item: one.item.clone(),
-            name: gathered.path_of(&one.item),
-            text: one.text.clone(),
+        .map(|one| {
+            let item = gathered.original(&one.item);
+            ExportNote {
+                name: gathered.path_of(item),
+                item: item.to_owned(),
+                text: one.text.clone(),
+            }
         })
         .collect();
     Ok(ExportPlan {

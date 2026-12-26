@@ -25,11 +25,18 @@ pub(super) struct Gathered {
     pub unreadable: Vec<Omission>,
     pub unsaved: Vec<String>,
     paths: HashMap<String, String>,
+    /// Collection chỉ xuất một phần: ID trong file, rồi ID thật trong cây.
+    renamed: HashMap<String, String>,
 }
 
 impl Gathered {
     pub fn path_of(&self, id: &str) -> String {
         self.paths.get(id).cloned().unwrap_or_default()
+    }
+
+    /// ID trong cây của một phần tử trong file.
+    pub fn original<'a>(&'a self, id: &'a str) -> &'a str {
+        self.renamed.get(id).map_or(id, String::as_str)
     }
 }
 
@@ -55,7 +62,11 @@ pub(super) async fn gather(ctx: &Ctx, selection: Selection) -> Result<Gathered, 
             unsaved.push(paths[id].clone());
         }
         unsaved.sort();
+        let mut renamed = HashMap::new();
         for (tree, layer) in export.collections.iter_mut().zip(&title.layers) {
+            if tree.id != *layer {
+                renamed.insert(tree.id.clone(), layer.clone());
+            }
             if let Doc::Collection(doc) = Arc::make_mut(&mut tree.doc) {
                 values.apply(layer, &mut doc.variables)?;
             }
@@ -66,17 +77,19 @@ pub(super) async fn gather(ctx: &Ctx, selection: Selection) -> Result<Gathered, 
         if let Some(globals) = &mut export.globals {
             values.apply(GLOBALS, &mut globals.variables)?;
         }
-        let plain = plain::find(&export, &paths, &values.known);
-        Ok(Gathered {
+        let mut gathered = Gathered {
             export,
             title: title.name,
             secrets: values.secrets,
             local_values: values.local_values,
-            plain,
+            plain: vec![],
             unreadable,
             unsaved,
             paths,
-        })
+            renamed,
+        };
+        gathered.plain = plain::find(&gathered, &values.known);
+        Ok(gathered)
     })
     .await
 }

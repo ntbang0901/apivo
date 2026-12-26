@@ -1,15 +1,16 @@
 //! Mật khẩu và token viết thẳng trong phần tử: chúng nằm sẵn trong file nên sẽ đi theo. Chỉ nêu chỗ,
 //! không bao giờ trả giá trị ra.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 
-use s1post_exchange::{looks_secret, write::Export};
+use s1post_exchange::looks_secret;
 use s1post_runner::Redactor;
 use s1post_store::{AuthDoc, BodyDoc, Doc, Field, RequestDoc, Scripts, VariableDoc};
 use serde::Serialize;
 use serde_json::Value;
 use ts_rs::TS;
 
+use super::gather::Gathered;
 use crate::domain::history::hide::{each_secret, is_template};
 
 #[derive(Debug, Serialize, TS)]
@@ -23,13 +24,10 @@ pub(crate) struct PlainSecret {
     what: String,
 }
 
-pub(super) fn find(
-    export: &Export,
-    paths: &HashMap<String, String>,
-    known: &Redactor,
-) -> Vec<PlainSecret> {
+pub(super) fn find(gathered: &Gathered, known: &Redactor) -> Vec<PlainSecret> {
+    let export = &gathered.export;
     let mut finder = Finder {
-        paths,
+        gathered,
         known,
         seen: HashSet::new(),
         found: vec![],
@@ -37,8 +35,7 @@ pub(super) fn find(
     };
     for tree in &export.collections {
         tree.visit(&mut |one| {
-            // Collection chỉ xuất một phần mang ID riêng, không mở được.
-            finder.item = one.id.clone();
+            finder.item = gathered.original(&one.id).to_owned();
             finder.doc(&one.doc);
         });
     }
@@ -54,7 +51,7 @@ pub(super) fn find(
 }
 
 struct Finder<'a> {
-    paths: &'a HashMap<String, String>,
+    gathered: &'a Gathered,
     known: &'a Redactor,
     seen: HashSet<(String, String)>,
     found: Vec<PlainSecret>,
@@ -63,13 +60,10 @@ struct Finder<'a> {
 
 impl Finder<'_> {
     fn tell(&mut self, pointer: String, what: String) {
-        let Some(name) = self.paths.get(&self.item) else {
-            return;
-        };
         if self.seen.insert((self.item.clone(), pointer.clone())) {
             self.found.push(PlainSecret {
                 item: self.item.clone(),
-                name: name.clone(),
+                name: self.gathered.path_of(&self.item),
                 pointer,
                 what,
             });

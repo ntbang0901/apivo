@@ -255,6 +255,26 @@ async fn one_request_takes_along_what_it_inherits() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn a_part_of_a_collection_still_points_at_the_real_one() {
+    let shop = shop().await;
+    let params = json!({ "id": shop.collection });
+    let mut doc = shop.bench.call("item.read", params).await["doc"].clone();
+    doc["headers"] = json!([{ "name": "Authorization", "value": "Bearer viet-thang-9999" }]);
+    let save = json!({ "id": shop.collection, "doc": doc });
+    shop.bench.call("item.save", save).await;
+    let plan = shop
+        .bench
+        .call("export.plan", postman(&[&shop.folder]))
+        .await;
+    let collection = json!(shop.collection);
+    for list in ["omissions", "plain"] {
+        let first = &plan[list][0];
+        assert_eq!(first["item"], collection, "{plan}");
+        assert_eq!(first["name"], "Cửa hàng 😀", "{plan}");
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn passwords_typed_straight_into_a_request_are_pointed_at_without_being_shown() {
     let shop = shop().await;
     let login = shop
