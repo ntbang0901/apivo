@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use s1post_exchange::Note;
 use s1post_store::Tree;
@@ -14,6 +14,8 @@ const MOST: usize = 200;
 #[derive(Default)]
 pub(super) struct Notes {
     all: Vec<(String, String)>,
+    /// Lời chú, rồi những nơi đã nói nó.
+    said: HashMap<String, HashSet<String>>,
 }
 
 impl Notes {
@@ -21,9 +23,8 @@ impl Notes {
     pub fn add(&mut self, id: &str, text: impl Into<String>) {
         let text = text.into();
         // Điều đã nói về cả collection thì không nhắc lại ở từng request.
-        let is_known =
-            |(place, known): &(String, String)| *known == text && (place.is_empty() || place == id);
-        if !self.all.iter().any(is_known) {
+        let places = self.said.entry(text.clone()).or_default();
+        if !places.contains("") && places.insert(id.to_owned()) {
             self.all.push((id.to_owned(), text));
         }
     }

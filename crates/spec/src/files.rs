@@ -1,6 +1,6 @@
 //! Các file của một đặc tả.
 
-use std::collections::HashMap;
+use std::{cell::OnceCell, collections::HashMap};
 
 use percent_encoding::percent_decode_str;
 use s1post_exchange::{Beside, Unreadable, decode};
@@ -39,9 +39,24 @@ struct File {
     /// Trống với file chính.
     path: String,
     text: String,
+    /// Nơi bắt đầu của từng dòng, tính khi có lời chú đầu tiên.
+    lines: OnceCell<Vec<usize>>,
     root: Node,
     /// Chữ nằm trong một file khác, ví dụ JSON Schema viết trong chuỗi, thì báo lỗi ở chỗ chứa nó.
     within: Option<At>,
+}
+
+impl File {
+    fn line_and_column(&self, offset: usize) -> (usize, usize) {
+        let lines = self.lines.get_or_init(|| {
+            let ends = self.text.match_indices('\n').map(|(at, _)| at + 1);
+            std::iter::once(0).chain(ends).collect()
+        });
+        let line = lines.partition_point(|start| *start <= offset);
+        let start = lines[line - 1];
+        let (_, column) = line_and_column(&self.text[start..], offset - start);
+        (line, column)
+    }
 }
 
 impl Files {
@@ -108,6 +123,7 @@ impl Files {
         self.files.push(File {
             path,
             text,
+            lines: OnceCell::new(),
             root,
             within: None,
         });
@@ -176,7 +192,7 @@ impl Files {
         if let Some(within) = file.within {
             return self.describe(within);
         }
-        let (line, column) = line_and_column(&file.text, at.offset as usize);
+        let (line, column) = file.line_and_column(at.offset as usize);
         // Cả file nằm trên một dòng thì số dòng không giúp được gì.
         let place = if line == 1 && !file.text.trim_end().contains('\n') {
             format!("cột {column}")
