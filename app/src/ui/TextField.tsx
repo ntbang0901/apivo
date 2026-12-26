@@ -131,6 +131,7 @@ interface NumberProps extends FieldProps {
   /** Đơn vị hiện sau ô, ví dụ `ms`. */
   unit?: string;
   placeholder?: string;
+  onBlur?: () => void;
 }
 
 /** Ô trống là `null`, nghĩa là dùng giá trị mặc định. */
@@ -141,6 +142,7 @@ export function NumberField({
   max,
   unit,
   placeholder,
+  onBlur,
   ...field
 }: NumberProps) {
   const id = useId();
@@ -158,6 +160,7 @@ export function NumberField({
           value={value ?? ''}
           placeholder={placeholder}
           onChange={(event) => change(event.target.value)}
+          onBlur={onBlur}
           autoComplete="off"
           className={styles.input}
         />

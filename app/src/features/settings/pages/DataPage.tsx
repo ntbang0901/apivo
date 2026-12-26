@@ -126,6 +126,7 @@ function Trash() {
             min={1}
             max={3650}
             unit={t('ngày')}
+            onBlur={() => setBlank(false)}
             onChange={(days) => {
               setBlank(days === null);
               if (days) changeSettings({ trashDays: days });
