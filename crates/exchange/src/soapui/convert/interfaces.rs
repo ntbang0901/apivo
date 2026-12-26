@@ -2,7 +2,7 @@
 
 use std::{collections::HashMap, sync::Arc};
 
-use s1post_store::{Doc, FolderDoc, RequestDoc, Tree, id_from};
+use s1post_store::{Doc, FolderDoc, RequestDoc, Tree};
 
 use super::Converter;
 
@@ -22,7 +22,7 @@ impl<'a> Converter<'a> {
             .into_iter()
             .filter_map(|interface| {
                 let name = interface.value("name").to_owned();
-                let id = id_from(&format!("{owner} interface {name}"));
+                let id = self.id(&format!("{owner} interface {name}"));
                 let is_rest = interface.child("resource").is_some()
                     || interface.value("type").eq_ignore_ascii_case("rest");
                 let mut children = vec![];
@@ -48,6 +48,14 @@ impl<'a> Converter<'a> {
             .collect()
     }
 
+    pub(super) fn leaf(&mut self, owner: &str, doc: RequestDoc) -> Tree {
+        Tree {
+            id: self.id(&format!("{owner} {}", doc.name)),
+            doc: Arc::new(Doc::Request(Box::new(doc))),
+            children: vec![],
+        }
+    }
+
     fn operation_calls(
         &mut self,
         interface: &'a Element,
@@ -56,7 +64,7 @@ impl<'a> Converter<'a> {
     ) -> Vec<Tree> {
         let name = operation.value("name");
         let calls: Vec<&Element> = operation.children_named("call").collect();
-        let id = id_from(&format!("{owner} {name}"));
+        let id = self.id(&format!("{owner} {name}"));
         let is_alone = calls.len() == 1;
         let children = calls
             .into_iter()
@@ -73,7 +81,7 @@ impl<'a> Converter<'a> {
                     format!("{name} – {}", call.value("name"))
                 };
                 doc.description = call.child_text("description").trim().to_owned();
-                leaf(&id, doc)
+                self.leaf(&id, doc)
             })
             .collect::<Vec<_>>();
         match is_alone {
@@ -94,7 +102,7 @@ impl<'a> Converter<'a> {
     ) {
         let path = join(parent, resource.value("path"));
         let name = resource.value("name");
-        let id = id_from(&format!("{owner} {path}"));
+        let id = self.id(&format!("{owner} {path}"));
         chain.push(resource);
         let mut children = vec![];
         let mut taken: HashMap<String, usize> = HashMap::new();
@@ -123,7 +131,7 @@ impl<'a> Converter<'a> {
                     count => format!("{label} {count}"),
                 };
                 doc.description = method.child_text("description").trim().to_owned();
-                children.push(leaf(&id, doc));
+                children.push(self.leaf(&id, doc));
             }
             chain.pop();
         }
@@ -139,14 +147,6 @@ impl<'a> Converter<'a> {
                 children,
             ));
         }
-    }
-}
-
-pub(super) fn leaf(owner: &str, doc: RequestDoc) -> Tree {
-    Tree {
-        id: id_from(&format!("{owner} {}", doc.name)),
-        doc: Arc::new(Doc::Request(Box::new(doc))),
-        children: vec![],
     }
 }
 

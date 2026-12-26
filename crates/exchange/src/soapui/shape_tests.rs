@@ -125,3 +125,23 @@ async fn templates_inside_a_segment_and_matrix_parameters_reach_the_server() {
         assert!(body.contains(expected), "{media}: {body}");
     }
 }
+
+/// Nhiều phần tử trùng tên vẫn là nhiều phần tử, mỗi cái một ID.
+#[test]
+fn repeated_names_do_not_share_an_id() {
+    fn ids(tree: &Tree, into: &mut Vec<String>) {
+        into.push(tree.id.clone());
+        tree.children.iter().for_each(|child| ids(child, into));
+    }
+    let steps = get("A", "/a", "") + &get("A", "/b", "");
+    let case = format!(r#"<con:testCase name="C">{steps}</con:testCase>"#);
+    let again = format!(r#"</con:testSuite><con:testSuite name="S">{case}"#);
+    let bundle = suites("", &(case.clone() + &case + &again));
+    let mut all = vec![];
+    ids(&bundle.collections[0], &mut all);
+    let count = all.len();
+    all.sort();
+    all.dedup();
+    assert_eq!(all.len(), count);
+    assert_eq!(requests(&bundle.collections[0]).len(), 6);
+}

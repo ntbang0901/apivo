@@ -1,12 +1,12 @@
 //! Test suite, test case và từng bước theo đúng thứ tự chạy.
 
-use s1post_store::{RequestDoc, Scripts, Tree, id_from};
+use s1post_store::{RequestDoc, Scripts, Tree};
 
 use super::{
     Converter,
     data::Source,
     generators,
-    interfaces::{folder, leaf},
+    interfaces::folder,
 };
 use crate::{
     legacy::{script::Script, secrets, variables::Variables},
@@ -76,7 +76,7 @@ impl<'a> Converter<'a> {
                 continue;
             }
             let name = node.value("name");
-            let id = id_from(&format!("{owner} suite {name}"));
+            let id = self.id(&format!("{owner} suite {name}"));
             let mut children = vec![];
             for (number, case) in cases.into_iter().enumerate() {
                 if case.value("disabled") == "true" {
@@ -106,7 +106,7 @@ impl<'a> Converter<'a> {
         node: &'a Element,
     ) -> Tree {
         let name = node.value("name");
-        let id = id_from(&format!("{owner} case {name}"));
+        let id = self.id(&format!("{owner} case {name}"));
         let place = format!("{suite_name} / {name}");
         let mut case = Case::default();
         self.expanded.from_responses.clear();
@@ -136,7 +136,7 @@ impl<'a> Converter<'a> {
                     before_request: draft.before.finish(),
                     after_response: draft.after.finish(),
                 };
-                leaf(&id, doc)
+                self.leaf(&id, doc)
             })
             .collect();
         folder(id.clone(), name, description, children)

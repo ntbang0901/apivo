@@ -8,7 +8,10 @@ mod interfaces;
 mod steps;
 mod transfers;
 
-use std::{collections::BTreeMap, sync::Arc};
+use std::{
+    collections::{BTreeMap, HashSet},
+    sync::Arc,
+};
 
 use s1post_store::{AuthDoc, CollectionDoc, Doc, FolderDoc, RunConfig, Tree, id_from};
 
@@ -36,6 +39,7 @@ pub struct Converter<'a> {
     pub files: Vec<DataFile>,
     pub runs: Vec<RunConfig>,
     notes: Vec<(String, String)>,
+    ids: HashSet<String>,
     /// Những thứ bỏ qua, đếm chung cho cả project.
     skipped: BTreeMap<&'static str, usize>,
     /// Chỗ đang chuyển, để gắn vào lời chú.
@@ -66,6 +70,7 @@ pub fn convert(project: &Project, beside: &dyn Beside) -> Bundle {
         files: vec![],
         runs: vec![],
         notes: vec![],
+        ids: HashSet::new(),
         skipped: BTreeMap::new(),
         calls: vec![],
         place: String::new(),
@@ -83,6 +88,18 @@ pub fn convert(project: &Project, beside: &dyn Beside) -> Bundle {
 impl Converter<'_> {
     pub fn expand(&mut self, text: &str, scope: &Scope) -> String {
         expand(text, scope, &self.names, &mut self.expanded)
+    }
+
+    /// ID suy ra từ tên. SoapUI cho phép nhiều phần tử trùng tên, còn cách chạy đã lưu cần chỉ đúng
+    /// từng phần tử.
+    fn id(&mut self, text: &str) -> String {
+        let mut id = id_from(text);
+        let mut number = 2;
+        while !self.ids.insert(id.clone()) {
+            id = id_from(&format!("{text} {number}"));
+            number += 1;
+        }
+        id
     }
 
     /// Lời chú về chỗ đang chuyển.
