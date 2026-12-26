@@ -1,0 +1,138 @@
+//! Dataset: nạp file CSV, JSON, bảng tính thành bảng SQLite rồi hỏi bằng SQL. App, dòng lệnh và
+//! lần chạy collection dùng chung crate này; nó không biết giao diện hay cách tìm biến.
+
+mod cache;
+mod cell;
+mod export;
+mod generate;
+mod kinds;
+mod query;
+mod read;
+mod results;
+mod sample;
+pub mod sql;
+
+use std::time::Duration;
+
+use s1post_store::SourceDoc;
+use serde::{Deserialize, Serialize};
+use ts_rs::TS;
+
+pub use cache::{Cache, Loaded, Progress, resolve};
+pub use cell::Cell;
+pub use export::{Format, export};
+pub use generate::{Generated, MOST_GENERATED, generate};
+pub use query::{Query, ask, check};
+pub use read::{Look, look};
+pub use results::{Page, ResultStore, RowReader, Writer, page, shape};
+pub use sample::{SAMPLE_CSV, SAMPLE_FILE};
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+pub struct Column {
+    pub name: String,
+    /// Để hiện: `integer`, `number`, `text`, `boolean`, `json`, hoặc kiểu của CSDL.
+    pub kind: String,
+}
+
+/// Nơi nhận các dòng của một file hay của một câu hỏi. Cột mới luôn được thêm ở cuối, trước dòng
+/// đầu tiên dùng tới nó.
+pub trait Sink {
+    fn column(&mut self, column: Column) -> Result<(), Trouble>;
+    /// Ít ô hơn số cột là những cột cuối không có giá trị. `false` là đủ rồi, đừng đọc tiếp.
+    fn row(&mut self, cells: Vec<Cell>) -> Result<bool, Trouble>;
+}
+
+/// Câu hỏi gửi thẳng tới một CSDL.
+pub struct Ask {
+    pub sql: String,
+    pub params: Vec<Cell>,
+    pub limit: Option<u64>,
+    pub timeout: Option<Duration>,
+    pub write: bool,
+}
+
+pub struct Answer {
+    pub columns: Vec<Column>,
+    /// Mỗi phần tối đa 500 dòng. Bỏ đầu nhận là việc đọc phải dừng.
+    pub rows: tokio::sync::mpsc::Receiver<Result<Vec<Vec<Cell>>, Trouble>>,
+    /// Số dòng bị sửa, chỉ có khi câu lệnh ghi.
+    pub changed: Option<u64>,
+}
+
+/// Nguồn nằm ở CSDL. Chưa có loại nguồn nào như vậy.
+#[async_trait::async_trait]
+pub trait Live: Send + Sync {
+    async fn ask(&self, source: &SourceDoc, ask: Ask) -> Result<Answer, Trouble>;
+    /// Cả bảng, để nạp vào đệm.
+    async fn table(&self, source: &SourceDoc) -> Result<Answer, Trouble>;
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
+#[error("{message}")]
+pub struct Trouble {
+    pub kind: TroubleKind,
+    pub message: String,
+    pub code: Option<String>,
+    /// Vị trí ký tự trong câu người dùng gõ.
+    pub at: Option<usize>,
+    pub hint: Option<String>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub enum TroubleKind {
+    Missing,
+    File,
+    Sql,
+    Refused,
+    Connect,
+    Login,
+    Tls,
+    Tunnel,
+    Timeout,
+    Stopped,
+    TooBig,
+    Other,
+}
+
+impl Trouble {
+    pub fn new(kind: TroubleKind, message: impl Into<String>) -> Self {
+        Self {
+            kind,
+            message: message.into(),
+            code: None,
+            at: None,
+            hint: None,
+        }
+    }
+
+    pub fn missing(message: impl Into<String>) -> Self {
+        Self::new(TroubleKind::Missing, message)
+    }
+
+    pub fn file(message: impl Into<String>) -> Self {
+        Self::new(TroubleKind::File, message)
+    }
+
+    pub fn sql(message: impl Into<String>) -> Self {
+        Self::new(TroubleKind::Sql, message)
+    }
+
+    pub fn refused(message: impl Into<String>) -> Self {
+        Self::new(TroubleKind::Refused, message)
+    }
+
+    pub fn stopped() -> Self {
+        Self::new(TroubleKind::Stopped, "đã hủy")
+    }
+
+    pub fn other(error: impl std::fmt::Display) -> Self {
+        Self::new(TroubleKind::Other, error.to_string())
+    }
+}
+
+impl From<rusqlite::Error> for Trouble {
+    fn from(error: rusqlite::Error) -> Self {
+        Self::other(format!("lỗi của bản đệm dữ liệu: {error}"))
+    }
+}

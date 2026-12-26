@@ -1,0 +1,35 @@
+[package]
+name = "s1post-dataset"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+description = "Bộ dữ liệu truy vấn được bằng SQL, từ file CSV, JSON và bảng tính"
+
+[dependencies]
+async-trait.workspace = true
+base64.workspace = true
+calamine.workspace = true
+encoding_rs.workspace = true
+icu_normalizer.workspace = true
+jsonpath-rust.workspace = true
+openssl.workspace = true
+rusqlite.workspace = true
+s1post-core.workspace = true
+s1post-dynamic.workspace = true
+s1post-store.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sqlformat.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+ts-rs.workspace = true
+
+[target.'cfg(unix)'.dependencies]
+rustix.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

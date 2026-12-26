@@ -1,0 +1,173 @@
+use super::*;
+use crate::{Cell, TroubleKind};
+
+fn bound(sql: &str, params: &[Cell]) -> Bound {
+    let variable = |name: &str| match name {
+        "city" => Some("Huế".to_owned()),
+        "evil" => Some("'; DROP TABLE x --".to_owned()),
+        "code" => Some("007".to_owned()),
+        "n" => Some("42".to_owned()),
+        "table" => Some("a\"b".to_owned()),
+        _ => None,
+    };
+    bind(sql, params, &variable, Dialect::Sqlite).unwrap()
+}
+
+#[test]
+fn a_variable_outside_quotes_becomes_a_parameter_and_inside_quotes_is_escaped() {
+    for (sql, expected, params) in [
+        (
+            "SELECT {{city}}",
+            "SELECT ?1",
+            vec![Cell::Text("Huế".into())],
+        ),
+        ("SELECT {{ n }}", "SELECT ?1", vec![Cell::Int(42)]),
+        (
+            "SELECT {{code}}",
+            "SELECT ?1",
+            vec![Cell::Text("007".into())],
+        ),
+        (
+            "SELECT {{evil}}",
+            "SELECT ?1",
+            vec![Cell::Text("'; DROP TABLE x --".into())],
+        ),
+        ("SELECT '{{evil}}'", "SELECT '''; DROP TABLE x --'", vec![]),
+        ("SELECT 'a {{n}} b {{city}}'", "SELECT 'a 42 b Huế'", vec![]),
+        (
+            "SELECT * FROM \"{{table}}\"",
+            "SELECT * FROM \"a\"\"b\"",
+            vec![],
+        ),
+        ("SELECT 1 -- {{nobody}}", "SELECT 1 -- {{nobody}}", vec![]),
+        (
+            "SELECT 1 /* {{nobody}} ? */",
+            "SELECT 1 /* {{nobody}} ? */",
+            vec![],
+        ),
+    ] {
+        let bound = bound(sql, &[]);
+        assert_eq!(
+            (bound.sql.as_str(), bound.params),
+            (expected, params),
+            "{sql}"
+        );
+    }
+}
+
+#[test]
+fn placeholders_are_numbered_and_must_match_what_was_given() {
+    let one = Cell::Int(1);
+    let two = Cell::Int(2);
+    let filled = bound("SELECT ?, '?', ? WHERE {{n}}", &[one.clone(), two.clone()]);
+    assert_eq!(filled.sql, "SELECT ?1, '?', ?2 WHERE ?3");
+    assert_eq!(
+        bound("SELECT $2, $1, $2", &[one.clone(), two.clone()]).sql,
+        "SELECT ?2, ?1, ?2"
+    );
+    let none = |_: &str| None;
+    for (sql, params, message) in [
+        (
+            "SELECT ?, ?",
+            vec![one.clone()],
+            "câu này cần 2 tham số, mới có 1",
+        ),
+        (
+            "SELECT 1",
+            vec![one.clone()],
+            "câu này cần 0 tham số, mà đưa tới 1",
+        ),
+        (
+            "SELECT ?, $1",
+            vec![one],
+            "một câu chỉ dùng một kiểu tham số: `?` hoặc `$1`",
+        ),
+        ("SELECT {{ai}}", vec![], "không có biến nào tên ai"),
+    ] {
+        let trouble = bind(sql, &params, &none, Dialect::Sqlite).unwrap_err();
+        assert_eq!(trouble.message, message, "{sql}");
+    }
+}
+
+#[test]
+fn positions_point_back_into_what_was_typed() {
+    let typed = "SELECT {{city}}, tên FROM a";
+    let bound = bound(typed, &[]);
+    let at = bound.sql.find("tên").unwrap();
+    assert_eq!(
+        bound.original(at, typed),
+        typed[..typed.find("tên").unwrap()].chars().count()
+    );
+}
+
+#[test]
+fn each_dialect_hides_semicolons_in_its_own_quotes_and_comments() {
+    for (dialect, sql) in [
+        (Dialect::Sqlite, "SELECT ';' AS \";\", [;] -- ;\n /* ; */"),
+        (
+            Dialect::Postgres,
+            "SELECT $tag$ ; $tag$, $$;$$ /* /* ; */ ; */",
+        ),
+        (Dialect::MySql, "SELECT 'a\\';', `;` # ;"),
+        (Dialect::SqlServer, "SELECT [a]];b]"),
+    ] {
+        let found = scan(sql, dialect)
+            .into_iter()
+            .filter(|token| token.kind == TokenKind::Semicolon)
+            .count();
+        assert_eq!(found, 0, "{dialect:?} {sql}");
+    }
+    // Chỉ PostgreSQL có chú thích lồng nhau.
+    let nested = "/* /* */ ; */";
+    assert!(
+        scan(nested, Dialect::Sqlite)
+            .iter()
+            .any(|t| t.kind == TokenKind::Semicolon)
+    );
+}
+
+#[test]
+fn only_one_reading_statement_is_allowed() {
+    for sql in [
+        "SELECT 1",
+        "  -- ghi chú\n WITH a AS (SELECT 1) SELECT * FROM a;",
+        "VALUES (1)",
+        "SELECT ';';",
+    ] {
+        assert!(only_reads(sql).is_ok(), "{sql}");
+    }
+    for sql in [
+        "DELETE FROM a",
+        "attach 'x' as y",
+        "PRAGMA user_version",
+        "drop table a",
+        "EXPLAIN SELECT 1",
+    ] {
+        assert_eq!(only_reads(sql).unwrap_err().message, READ_ONLY, "{sql}");
+    }
+    let two = only_reads("SELECT 1; SELECT 2").unwrap_err();
+    assert_eq!((two.kind, two.at), (TroubleKind::Refused, Some(10)));
+    assert_eq!(only_reads("  ").unwrap_err().kind, TroubleKind::Sql);
+}
+
+#[test]
+fn renaming_a_table_leaves_columns_of_the_same_name_alone() {
+    let sql = "SELECT khach, khach.ten, 'khach' FROM khach JOIN don ON don.khach = khach.id, Khach";
+    assert_eq!(
+        rename(sql, "khach", "khách mới"),
+        "SELECT khach, \"khách mới\".ten, 'khach' FROM \"khách mới\" JOIN don ON don.khach = \"khách mới\".id, \"khách mới\""
+    );
+    assert_eq!(
+        rename("SELECT * FROM \"A b\" WHERE x = 1", "a b", "b"),
+        "SELECT * FROM b WHERE x = 1"
+    );
+}
+
+#[test]
+fn formatting_keeps_every_placeholder() {
+    let laid_out = format("select a,b from t where id={{userId}} and n='{{ten}}' and c=? and d=$2");
+    for kept in ["{{userId}}", "'{{ten}}'", "c = ?", "d = $2"] {
+        assert!(laid_out.contains(kept), "{laid_out}");
+    }
+    assert!(laid_out.lines().count() > 3);
+}

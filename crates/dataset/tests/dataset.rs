@@ -1,0 +1,343 @@
+//! Từ file tới kết quả: nạp, hỏi, đọc trang, xuất.
+
+use std::{
+    fs,
+    path::PathBuf,
+    sync::{Arc, atomic::AtomicBool},
+    time::Duration,
+};
+
+use s1post_dataset::{
+    Cache, Cell, Format, Generated, Query, ResultStore, RowReader, SAMPLE_CSV, TroubleKind, ask,
+    export, generate, page, shape, sql,
+};
+use s1post_store::{ColumnKind, DatasetDoc, ReadOptions, SourceDoc};
+use tempfile::TempDir;
+
+struct Bench {
+    home: TempDir,
+    cache: Cache,
+    results: ResultStore,
+    dataset: DatasetDoc,
+}
+
+impl Bench {
+    fn new() -> Self {
+        let home = tempfile::tempdir().unwrap();
+        Self {
+            cache: Cache::new(home.path().join("cache"), 1 << 30),
+            results: ResultStore::new(home.path().join("results")),
+            dataset: DatasetDoc::default(),
+            home,
+        }
+    }
+
+    fn add(&mut self, name: &str, file: &str, text: &str) -> PathBuf {
+        let path = self.home.path().join(file);
+        fs::write(&path, text).unwrap();
+        self.source(name, file, ReadOptions::default());
+        path
+    }
+
+    fn source(&mut self, name: &str, file: &str, read: ReadOptions) {
+        self.dataset.sources.push(SourceDoc {
+            id: name.into(),
+            name: name.into(),
+            path: file.into(),
+            read,
+            ..SourceDoc::default()
+        });
+    }
+
+    fn run(&self, sql: &str, params: &[Cell]) -> Result<(u64, bool), s1post_dataset::Trouble> {
+        let variable = |name: &str| (name == "city").then(|| "Huế".to_owned());
+        let bound = sql::bind(sql, params, &variable, sql::Dialect::Sqlite)?;
+        let query = Query {
+            dataset: &self.dataset,
+            root: self.home.path(),
+            bound: &bound,
+            typed: sql,
+            timeout: Duration::from_secs(20),
+        };
+        let stop = Arc::new(AtomicBool::new(false));
+        let mut writer = self.results.create("r", 1_000_000, Box::new(|_| {}))?;
+        ask(&self.cache, &query, &stop, &mut writer, &mut |_, _, _| {})?;
+        writer.finish()
+    }
+
+    fn rows(&self, sql: &str) -> Vec<Vec<String>> {
+        self.run(sql, &[]).unwrap();
+        let page = page(&self.results.path("r"), 0, 1000, None, "").unwrap();
+        (page.page.into_iter())
+            .map(|(_, cells)| cells.iter().map(Cell::to_text).collect())
+            .collect()
+    }
+}
+
+#[test]
+fn files_join_by_name_with_their_types_and_vietnamese_column_names() {
+    let mut bench = Bench::new();
+    bench.add(
+        "khách",
+        "k.csv",
+        "mã,thành phố,hoạt động,điểm\n007,Huế,true,9\n008,Đà Nẵng,false,10\n",
+    );
+    bench.add(
+        "don",
+        "d.json",
+        r#"[{"khach":"007","tien":1500},{"khach":"007","tien":500}]"#,
+    );
+    let rows = bench.rows(
+        "SELECT k.\"mã\", \"hoạt động\", sum(tien) AS tong FROM \"khách\" k JOIN don ON don.khach = k.\"mã\" \
+         WHERE \"thành phố\" = {{city}} AND \"hoạt động\" GROUP BY 1, 2",
+    );
+    assert_eq!(rows, [["007", "true", "2000"]]);
+    let kinds: Vec<String> = (shape(&bench.results.path("r")).unwrap().0.into_iter())
+        .map(|column| column.kind)
+        .collect();
+    assert_eq!(kinds, ["text", "boolean", "integer"]);
+    // Số so như số, không như chữ.
+    assert_eq!(
+        bench.rows("SELECT \"mã\" FROM \"khách\" ORDER BY \"điểm\" DESC")[0],
+        ["008"]
+    );
+}
+
+#[test]
+fn mistakes_name_what_is_wrong_and_where() {
+    let mut bench = Bench::new();
+    bench.add("khach", "k.csv", "tuoi,ten\n1,a\n");
+    for (sql, message, at) in [
+        (
+            "SELECT tuoy FROM khach",
+            "không có cột tuoy trong khach. Có phải tuoi không?",
+            Some(7),
+        ),
+        (
+            "SELECT \"Tên\" FROM khach",
+            "không có cột Tên trong khach. Có phải ten không?",
+            Some(7),
+        ),
+        (
+            "SELECT * FROM khachs",
+            "không có nguồn nào tên khachs. Có phải khach không?",
+            Some(14),
+        ),
+        ("SELECT * FROM khach WHERE", "câu SQL còn dang dở", None),
+        (
+            "DELETE FROM khach",
+            "dataset chỉ đọc được, câu này sẽ sửa dữ liệu",
+            None,
+        ),
+        (
+            "WITH a AS (SELECT 1) DELETE FROM khach",
+            "dataset chỉ đọc được, câu này sẽ sửa dữ liệu",
+            None,
+        ),
+        (
+            "SELECT load_extension('x')",
+            "dataset chỉ đọc được, câu này sẽ sửa dữ liệu",
+            None,
+        ),
+    ] {
+        let trouble = bench.run(sql, &[]).unwrap_err();
+        assert_eq!(trouble.message, message, "{sql}");
+        if at.is_some() {
+            assert_eq!(trouble.at, at, "{sql}");
+        }
+    }
+    assert_eq!(bench.rows("SELECT count(*) FROM khach"), [["1"]]);
+}
+
+#[test]
+fn a_query_runs_over_at_most_ten_sources() {
+    let mut bench = Bench::new();
+    for at in 0..11 {
+        bench.add(&format!("s{at}"), &format!("{at}.csv"), "a\n1\n");
+    }
+    let names: Vec<String> = (0..11).map(|at| format!("SELECT a FROM s{at}")).collect();
+    let trouble = bench.run(&names.join(" UNION "), &[]).unwrap_err();
+    assert!(trouble.message.contains("10 nguồn"), "{trouble}");
+    assert_eq!(bench.rows(&names[..10].join(" UNION ALL ")).len(), 10);
+}
+
+#[test]
+fn a_changed_or_missing_file_and_a_removed_cache_are_noticed() {
+    let mut bench = Bench::new();
+    let path = bench.add("a", "a.csv", "n\n1\n");
+    assert_eq!(bench.rows("SELECT n FROM a"), [["1"]]);
+    fs::write(&path, "n\n1\n22\n").unwrap();
+    assert_eq!(bench.rows("SELECT n FROM a"), [["1"], ["22"]]);
+    fs::remove_dir_all(bench.home.path().join("cache")).unwrap();
+    assert_eq!(bench.rows("SELECT n FROM a").len(), 2);
+    fs::remove_file(&path).unwrap();
+    let trouble = bench.run("SELECT n FROM a", &[]).unwrap_err();
+    assert_eq!(trouble.kind, TroubleKind::Missing);
+    assert!(trouble.message.starts_with("không thấy file"), "{trouble}");
+}
+
+#[test]
+fn two_loads_of_one_file_at_once_give_one_copy() {
+    let mut bench = Bench::new();
+    let text: String = std::iter::once("n\n".to_owned())
+        .chain((0..200_000).map(|at| format!("{at}\n")))
+        .collect();
+    let path = bench.add("a", "a.csv", &text);
+    let loads = std::thread::scope(|scope| {
+        let load = || {
+            let stop = AtomicBool::new(false);
+            bench
+                .cache
+                .load(&path, &ReadOptions::default(), &stop, &mut |_, _| {})
+                .unwrap()
+        };
+        let first = scope.spawn(load);
+        let second = scope.spawn(load);
+        [first.join().unwrap(), second.join().unwrap()]
+    });
+    assert_eq!(loads[0].rows, 200_000);
+    assert_eq!(loads[0].db, loads[1].db);
+    let kept = fs::read_dir(bench.home.path().join("cache")).unwrap();
+    let databases = kept
+        .filter(|entry| {
+            let path = entry.as_ref().unwrap().path();
+            path.extension()
+                .is_some_and(|end| end == "db" || end == "tmp")
+        })
+        .count();
+    assert_eq!(databases, 1);
+    bench.cache.forget(&path, &ReadOptions::default());
+    let trouble = bench
+        .cache
+        .load(
+            &path,
+            &ReadOptions::default(),
+            &AtomicBool::new(true),
+            &mut |_, _| {},
+        )
+        .unwrap_err();
+    assert_eq!(trouble.kind, TroubleKind::Stopped);
+}
+
+#[test]
+fn a_chosen_column_type_replaces_the_guess() {
+    let mut bench = Bench::new();
+    bench.add("a", "a.csv", "ma,so\n007,1\n,x\n");
+    bench.dataset.sources[0].read.columns = [
+        ("ma".to_owned(), ColumnKind::Number),
+        ("so".to_owned(), ColumnKind::Number),
+    ]
+    .into();
+    assert_eq!(
+        bench.rows("SELECT ma, so, ma + 1 FROM a"),
+        [["7", "1", "8"], ["", "", ""]]
+    );
+}
+
+#[test]
+fn pages_sort_filter_and_export_what_was_asked() {
+    let mut bench = Bench::new();
+    bench.add("khach", "k.csv", "ten,so\nHÀ,2\n\"a,\"\"b\",10\n\"\",\n");
+    assert_eq!(bench.run("SELECT * FROM khach", &[]).unwrap(), (3, false));
+    let db = bench.results.path("r");
+    let sorted = page(&db, 0, 10, Some((1, true)), "").unwrap();
+    let order: Vec<u64> = sorted.page.iter().map(|(at, _)| *at).collect();
+    assert_eq!(order, [1, 0, 2]);
+    let found = page(&db, 0, 10, None, "hà").unwrap();
+    assert_eq!((found.rows, found.found, found.page[0].0), (3, 1, 0));
+    assert_eq!(page(&db, 2, 10, None, "").unwrap().page[0].0, 2);
+
+    let rows = RowReader::open(&db).unwrap();
+    assert_eq!(
+        rows.row(1).unwrap(),
+        [Cell::Text("a,\"b".into()), Cell::Int(10)]
+    );
+    let written = |format| {
+        let out = bench.home.path().join("out");
+        let mut exporter = export(&out, format, "khach").unwrap();
+        rows.replay(&mut exporter).unwrap();
+        assert_eq!(exporter.finish().unwrap(), 3);
+        fs::read_to_string(&out).unwrap()
+    };
+    assert_eq!(
+        written(Format::Csv),
+        "\u{feff}ten,so\r\nHÀ,2\r\n\"a,\"\"b\",10\r\n\"\",\r\n"
+    );
+    assert_eq!(
+        written(Format::Ndjson).lines().last(),
+        Some(r#"{"ten":"","so":null}"#)
+    );
+    assert!(
+        written(Format::Sql).starts_with(r#"INSERT INTO "khach" ("ten", "so") VALUES ('HÀ', 2);"#)
+    );
+    assert!(written(Format::Json).starts_with("[\n  {"));
+}
+
+#[test]
+fn the_same_seed_makes_the_same_data() {
+    let bench = Bench::new();
+    let column = |name: &str, value: &str| Generated {
+        name: name.into(),
+        value: value.into(),
+    };
+    let columns = [
+        column("id", "{{$row}}"),
+        column("ten", "{{$randomFullName}}"),
+        column("ma", "KH-{{$row}}"),
+    ];
+    let made = |columns: &[Generated], seed: u64| {
+        let out = bench.home.path().join("g.ndjson");
+        let mut exporter = export(&out, Format::Ndjson, "g").unwrap();
+        generate(columns, 20, seed, &AtomicBool::new(false), &mut exporter)?;
+        exporter.finish()?;
+        Ok::<_, s1post_dataset::Trouble>(fs::read_to_string(out).unwrap())
+    };
+    let first = made(&columns, 3).unwrap();
+    assert_eq!(first, made(&columns, 3).unwrap());
+    assert_ne!(first, made(&columns, 4).unwrap());
+    assert!(first.starts_with(r#"{"id":1,"ten":""#), "{first}");
+    assert!(first.contains(r#""ma":"KH-20""#), "{first}");
+    let trouble = made(&[column("a", "{{token}}")], 0).unwrap_err();
+    assert!(trouble.message.contains("{{token}}"), "{trouble}");
+}
+
+#[test]
+fn the_sample_has_a_hundred_customers() {
+    let mut bench = Bench::new();
+    bench.add("khach", "khach-mau.csv", SAMPLE_CSV);
+    assert_eq!(
+        bench.rows("SELECT count(*), count(DISTINCT id) FROM khach"),
+        [["100", "100"]]
+    );
+    assert!(bench.rows("SELECT dien_thoai FROM khach LIMIT 1")[0][0].starts_with("09"));
+}
+
+#[test]
+fn a_spreadsheet_is_read_sheet_by_sheet() {
+    let mut bench = Bench::new();
+    fs::write(
+        bench.home.path().join("s.xlsx"),
+        include_bytes!("data/sales.xlsx"),
+    )
+    .unwrap();
+    bench.source("s", "s.xlsx", ReadOptions::default());
+    assert_eq!(
+        bench.rows("SELECT \"mã\", tien, ngay FROM s"),
+        [
+            ["007", "1500", "2026-03-01"],
+            ["008", "2.5", "2026-03-02 08:30:00"]
+        ]
+    );
+    bench.source(
+        "hang",
+        "s.xlsx",
+        ReadOptions {
+            sheet: Some("Hạng".into()),
+            ..ReadOptions::default()
+        },
+    );
+    assert_eq!(
+        bench.rows("SELECT hang FROM s JOIN hang ON hang.khach = s.\"mã\""),
+        [["vàng"], ["bạc"]]
+    );
+}

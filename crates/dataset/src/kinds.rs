@@ -1,0 +1,119 @@
+//! Kiểu của một cột suy từ mọi ô của nó.
+
+use crate::Cell;
+
+/// Đọc một ô chữ thành số, trừ những chữ mà đổi thành số là mất thông tin: `007`, số điện thoại
+/// `0912…` hay `+84…`, mã dài hơn 15 chữ số.
+pub(crate) fn number(text: &str) -> Option<Cell> {
+    let digits = text.strip_prefix('-').unwrap_or(text);
+    if !digits.starts_with(|first: char| first.is_ascii_digit()) || keeps_text(text) {
+        return None;
+    }
+    if let Ok(value) = text.parse::<i64>() {
+        return Some(Cell::Int(value));
+    }
+    if digits.bytes().all(|byte| byte.is_ascii_digit()) {
+        return None;
+    }
+    let value = text.parse::<f64>().ok()?;
+    value.is_finite().then_some(Cell::Real(value))
+}
+
+fn keeps_text(text: &str) -> bool {
+    let digits = text.strip_prefix(['-', '+']).unwrap_or(text);
+    let mut bytes = digits.bytes();
+    let leading_zero =
+        bytes.next() == Some(b'0') && bytes.next().is_some_and(|b| b.is_ascii_digit());
+    let numeric = !digits.is_empty() && digits.bytes().all(|byte| byte.is_ascii_digit());
+    let long = digits.bytes().take_while(u8::is_ascii_digit).count() > 15;
+    (leading_zero || long || (text.starts_with('+') && numeric))
+        && digits.starts_with(|c: char| c.is_ascii_digit())
+}
+
+pub(crate) fn boolean(text: &str) -> Option<bool> {
+    match text {
+        _ if text.eq_ignore_ascii_case("true") => Some(true),
+        _ if text.eq_ignore_ascii_case("false") => Some(false),
+        _ => None,
+    }
+}
+
+/// Những gì đã thấy trong một cột.
+#[derive(Clone, Debug, Default)]
+pub(crate) struct Seen {
+    integers: bool,
+    reals: bool,
+    booleans: bool,
+    texts: bool,
+    pub nested: bool,
+}
+
+impl Seen {
+    /// Ô đã có kiểu, từ JSON hay bảng tính.
+    pub fn typed(&mut self, cell: &Cell) {
+        match cell {
+            Cell::Null => {}
+            Cell::Bool(_) => self.booleans = true,
+            Cell::Int(_) => self.integers = true,
+            Cell::Real(_) => self.reals = true,
+            Cell::Text(_) | Cell::Bytes(_) => self.texts = true,
+        }
+    }
+
+    /// Ô chữ của CSV. Ô trống không nói gì về kiểu.
+    pub fn written(&mut self, text: &str) {
+        if text.is_empty() {
+        } else if boolean(text).is_some() {
+            self.booleans = true;
+        } else {
+            match number(text) {
+                Some(Cell::Int(_)) => self.integers = true,
+                Some(_) => self.reals = true,
+                None => self.texts = true,
+            }
+        }
+    }
+
+    pub fn kind(&self) -> &'static str {
+        let numbers = self.integers || self.reals;
+        if self.nested {
+            "json"
+        } else if self.texts || (self.booleans && numbers) {
+            "text"
+        } else if self.booleans {
+            "boolean"
+        } else if self.reals {
+            "number"
+        } else if self.integers {
+            "integer"
+        } else {
+            "text"
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn kind_of(cells: &[&str]) -> &'static str {
+        let mut seen = Seen::default();
+        cells.iter().for_each(|cell| seen.written(cell));
+        seen.kind()
+    }
+
+    #[test]
+    fn a_column_is_a_number_only_when_no_digit_would_be_lost() {
+        assert_eq!(kind_of(&["1", "-20", ""]), "integer");
+        assert_eq!(kind_of(&["1", "2.5", "1e3", "0.5", "0"]), "number");
+        assert_eq!(kind_of(&["true", "FALSE"]), "boolean");
+        for lossy in ["007", "0912345678", "+84912", "1234567890123456", "-007"] {
+            assert_eq!(kind_of(&["1", lossy]), "text", "{lossy}");
+        }
+        for word in ["NaN", "inf", " 1", "1,5", "12a", "99999999999999999999"] {
+            assert_eq!(kind_of(&[word]), "text", "{word}");
+        }
+        assert_eq!(kind_of(&["true", "1"]), "text");
+        assert_eq!(kind_of(&[""]), "text");
+    }
+}

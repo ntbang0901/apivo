@@ -2,20 +2,47 @@ use rand::RngExt;
 use rand::rngs::ThreadRng;
 
 /// Nguồn ngẫu nhiên. Mỗi luồng có bộ sinh riêng, nên gọi cùng lúc từ nhiều luồng không cần khóa.
-pub struct Dice(ThreadRng);
+pub struct Dice(Source);
+
+enum Source {
+    Thread(ThreadRng),
+    /// SplitMix64: cùng hạt giống thì ra cùng dãy số, trên mọi máy và mọi bản app.
+    Seeded(u64),
+}
 
 impl Dice {
     pub fn new() -> Self {
-        Self(rand::rng())
+        Self(Source::Thread(rand::rng()))
+    }
+
+    pub fn seeded(seed: u64) -> Self {
+        Self(Source::Seeded(seed))
+    }
+
+    fn bits(&mut self) -> u64 {
+        match &mut self.0 {
+            Source::Thread(rng) => rng.random(),
+            Source::Seeded(state) => {
+                *state = state.wrapping_add(0x9e37_79b9_7f4a_7c15);
+                let mut mixed = *state;
+                mixed = (mixed ^ (mixed >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
+                mixed = (mixed ^ (mixed >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
+                mixed ^ (mixed >> 31)
+            }
+        }
     }
 
     /// Gồm cả hai đầu.
     pub fn int(&mut self, low: u64, high: u64) -> u64 {
-        self.0.random_range(low..=high)
+        if let Source::Thread(rng) = &mut self.0 {
+            return rng.random_range(low..=high);
+        }
+        let span = u128::from(high - low) + 1;
+        low + ((u128::from(self.bits()) * span) >> 64) as u64
     }
 
     pub fn coin(&mut self) -> bool {
-        self.0.random()
+        self.bits() & 1 == 1
     }
 
     /// Một mục trong danh sách của module `words`.
@@ -57,7 +84,7 @@ impl Dice {
     }
 
     pub fn uuid(&mut self) -> String {
-        let bits: u128 = self.0.random();
+        let bits = u128::from(self.bits()) << 64 | u128::from(self.bits());
         // Bốn bit phiên bản (4) và hai bit biến thể (10) có vị trí cố định trong RFC 9562.
         let bits = bits & !(0xf << 76) & !(0b11 << 62) | (4 << 76) | (0b10 << 62);
         let hex = format!("{bits:032x}");
