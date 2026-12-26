@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { VisibleVariable } from '@/engine/api';
 import { blankBody, blankField, blankPart, blankRequest } from '@/state/blank';
+import { socket } from '../../../tests/kinds';
 import { usedNames } from './used';
 
 describe('tên biến mà một request dùng', () => {
@@ -13,6 +14,14 @@ describe('tên biến mà một request dùng', () => {
       auth: { type: 'bearer', token: '{{token}}' },
     });
     expect(usedNames(request)).toEqual(['host', 'page', 'user', 'header', 'token']);
+  });
+
+  it('WebSocket: cả biến trong tin đang soạn', () => {
+    const doc = socket({
+      url: 'wss://{{host}}/gia',
+      message: { type: 'json', text: '{"ma": "{{ma}}"}' },
+    });
+    expect(usedNames(doc)).toEqual(['host', 'ma']);
   });
 
   it('bỏ qua dòng đã tắt và biến có sẵn', () => {

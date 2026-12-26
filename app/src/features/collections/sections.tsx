@@ -1,4 +1,3 @@
-import type { Kind } from '@/engine/api';
 import { AuthEditor } from '@/features/parts/AuthEditor';
 import { DocsEditor } from '@/features/parts/DocsEditor';
 import { HeadersEditor } from '@/features/parts/HeadersEditor';
@@ -13,7 +12,7 @@ import { blankSettings } from '@/state/blank';
 import { editDoc, useDoc } from '@/state/docs';
 import { equal } from '@/state/equal';
 import { inheritedAuth, inheritedHeaders, useLevels, useParent } from '@/state/inherited';
-import { everythingIn, useTree } from '@/state/tree';
+import { everythingIn, isItem, useTree } from '@/state/tree';
 import { useVariables } from '@/state/variables';
 import { TextField } from '@/ui/TextField';
 import styles from './GroupEditor.module.css';
@@ -66,12 +65,12 @@ function Overview({ id }: Props) {
 function Contents({ id }: Props) {
   const nodes = useTree((state) => state.nodes);
   const inside = everythingIn(id, nodes).slice(1);
-  const count = (kind: Kind) => inside.filter((node) => node.kind === kind).length;
+  const requests = inside.filter(({ kind }) => isItem(kind)).length;
   return (
     <p>
       {t('{requests} request, {folders} folder', {
-        requests: count('request'),
-        folders: count('folder'),
+        requests,
+        folders: inside.length - requests,
       })}
     </p>
   );

@@ -10,7 +10,7 @@ import { ItemIcon } from '@/shell/ItemIcon';
 import { save } from '@/shell/saving';
 import { useDocs } from '@/state/docs';
 import { openItem, type TabData } from '@/state/tabs';
-import { GLOBALS, nameOf, pathTo, useTree } from '@/state/tree';
+import { GLOBALS, isItem, nameOf, pathTo, useTree } from '@/state/tree';
 import { Button, IconButton } from '@/ui/Button';
 import { copyText } from '@/ui/copy';
 import { Banner, EmptyState } from '@/ui/Notice';
@@ -28,7 +28,7 @@ export function InfoPanel({ tab: { id } }: { tab: TabData }) {
       <>
         <Place id={id} />
         <OnDisk id={id} />
-        {(node.kind === 'request' || node.kind === 'folder') && <Received id={id} />}
+        {(isItem(node.kind) || node.kind === 'folder') && <Received id={id} />}
         {node.kind === 'environment' && id !== GLOBALS && <UsedBy id={id} />}
       </>
     );

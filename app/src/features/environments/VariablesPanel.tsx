@@ -120,7 +120,7 @@ export function VariablesPanel({ tab: { id } }: { tab: TabData }) {
 function useUsed(id: string, variables: VisibleVariable[]): string[] {
   const doc = useDoc(id);
   const levels = useLevels(id);
-  if (doc?.kind !== 'request') return [];
+  if (!doc || !('url' in doc)) return [];
   const headers = inheritedHeaders(levels, doc.headers).map(({ value }) => value);
   return usedNames(doc, [headers, doc.auth ? null : inheritedAuth(levels)?.value], variables);
 }

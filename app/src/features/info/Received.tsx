@@ -18,14 +18,15 @@ const isSet = (value: unknown) => value !== null && !equal(value, []);
 
 /** Request này gửi đi kèm những gì mà chính nó không ghi, và phải sửa ở đâu. */
 export function Received({ id }: { id: string }) {
-  const doc = useDoc<'request' | 'folder'>(id);
+  const doc = useDoc(id);
   const levels = useLevels(id);
   if (!doc || !('auth' in doc) || levels.length === 0) return null;
 
   const auth = doc.auth ? null : inheritedAuth(levels);
   const headers = inheritedHeaders(levels, doc.headers);
   // Script của cấp ngoài cùng chạy trước.
-  const scripts = levels
+  const runsScripts = doc.kind === 'request' || doc.kind === 'folder';
+  const scripts = (runsScripts ? levels : [])
     .filter(({ scripts }) => scripts.beforeRequest.trim() || scripts.afterResponse.trim())
     .toReversed();
   const settings = SETTING_GROUPS.flatMap(({ rows }) => rows).flatMap((row) => {
