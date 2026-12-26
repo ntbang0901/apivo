@@ -72,6 +72,38 @@ test.describe('cửa sổ 880 px phóng 150%', () => {
       await page.keyboard.press('Enter');
       await page.keyboard.press('End');
       await page.keyboard.press('Enter');
+test.describe('cửa sổ phóng 150%', () => {
+  test.use({ viewport: { width: 1440, height: 900 } });
+
+  test('khung response thấp: đổi mục và cuộn body thì hàng tên mục đứng yên', async ({
+    openApp,
+    workspace,
+    server,
+  }) => {
+    await fillSample(workspace, server.url);
+    const settings = await workspace.call('settings.get', {});
+    await workspace.call('settings.set', { settings: { ...settings, zoom: 150 } });
+    const page = await openApp();
+    await page.getByRole('treeitem', { name: /API cửa hàng/ }).click();
+    await page.getByRole('treeitem', { name: /Sách/ }).click();
+    await page.getByRole('treeitem', { name: /Danh sách sách/ }).dblclick();
+    await page.keyboard.press('Meta+Enter');
+    const bar = page.getByRole('tablist', { name: 'Các mục của response' });
+    await bar.getByRole('tab', { name: 'Headers' }).click();
+    const place = () => bar.locator('../..').boundingBox();
+    const before = await place();
+    await bar.getByRole('tab', { name: 'Body' }).click();
+    await expect(
+      page.getByRole('button', { name: 'JSON' }).filter({ visible: true }),
+    ).toBeVisible();
+    expect(await place()).toEqual(before);
+    await page.mouse.move((before?.x ?? 0) + 60, (before?.y ?? 0) + 70);
+    await page.mouse.wheel(0, 400);
+    await page.waitForTimeout(200);
+    expect(await place()).toEqual(before);
+  });
+});
+
       await expect(bar.getByRole('tab', { selected: true })).toBeInViewport({ ratio: 1 });
       await expect(first).toHaveAttribute('aria-selected', 'false');
     }
