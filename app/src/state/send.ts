@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import type { Compose, SendReport } from '@/engine/api';
-import { call } from '@/engine/client';
+import { call, currentWorkspace } from '@/engine/client';
+import { keepApart } from './apart';
 import { docOf } from './docs';
 import { activeEnvironment } from './variables';
 
@@ -10,11 +11,16 @@ interface Sending {
   startedAt: number;
 }
 
-/** Lần gửi đang chạy và kết quả gần nhất của từng request đang mở. */
-export const useSends = create<{
+interface Sends {
   sending: Record<string, Sending>;
   reports: Record<string, SendReport>;
-}>(() => ({ sending: {}, reports: {} }));
+}
+
+/** Lần gửi đang chạy và kết quả gần nhất của từng request đang mở. */
+export const useSends = create<Sends>(() => ({ sending: {}, reports: {} }));
+
+/** Người dùng có thể đã sang workspace khác trong lúc đợi trả lời. */
+const change = keepApart(useSends.getState, (sends) => useSends.setState(sends));
 
 /** Request đang soạn ở dạng phần ruột cần, kể cả khi chưa lưu. */
 export function composeOf(id: string): Compose | null {
@@ -36,18 +42,23 @@ export async function sendRequest(id: string): Promise<SendReport | null> {
   // Bấm gửi lần nữa là bỏ lần đang chạy.
   await cancelSend(id);
   const send = crypto.randomUUID();
+  const workspace = currentWorkspace();
   useSends.setState(({ sending }) => ({
     sending: { ...sending, [id]: { send, startedAt: Date.now() } },
   }));
   try {
     const report = await call('request.send', { send, request });
-    if (useSends.getState().sending[id]?.send === send) showReport(id, report);
+    change(workspace, (sends) =>
+      sends.sending[id]?.send === send
+        ? { ...sends, reports: { ...sends.reports, [id]: report } }
+        : sends,
+    );
     return report;
   } finally {
-    useSends.setState(({ sending }) => {
-      if (sending[id]?.send !== send) return {};
-      const { [id]: _, ...rest } = sending;
-      return { sending: rest };
+    change(workspace, (sends) => {
+      if (sends.sending[id]?.send !== send) return sends;
+      const { [id]: _, ...sending } = sends.sending;
+      return { ...sends, sending };
     });
   }
 }

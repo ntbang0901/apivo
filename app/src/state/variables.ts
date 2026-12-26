@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { create } from 'zustand';
 import type { VisibleVariable } from '@/engine/api';
-import { call } from '@/engine/client';
+import { call, currentWorkspace } from '@/engine/client';
 import { onEngine } from './events';
 import { recall, remember, useMemory } from './memory';
 import { nameOf, nodeOf, pathTo, useTree } from './tree';
@@ -44,7 +44,7 @@ export function useVariables(place: string | null, chosen?: string | null): Visi
   const active = useActiveEnvironment();
   const environment = chosen === undefined ? active : chosen;
   const root = useTree(({ nodes }) => (place ? (pathTo(place, nodes)[0]?.id ?? null) : null));
-  const key = `${root ?? ''} ${environment ?? ''}`;
+  const key = `${currentWorkspace()} ${root ?? ''} ${environment ?? ''}`;
   const version = useCache((state) => state.version);
   // biome-ignore lint/correctness/useExhaustiveDependencies: `version` đổi nghĩa là phải đọc lại
   useEffect(() => {

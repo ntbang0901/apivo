@@ -1,0 +1,66 @@
+import { beforeEach, expect, test } from 'vitest';
+import type { SendReport } from '@/engine/api';
+import { enterWorkspace } from '@/engine/client';
+import { fakeEngine } from '../../tests/engine';
+import { fillKnown, known } from '../../tests/workspaces';
+import { fillWorld } from '../../tests/world';
+import { blankRequest } from './blank';
+import { docOf, openDoc } from './docs';
+import { sendRequest, useSends } from './send';
+
+const doc = { kind: 'request' as const, ...blankRequest({ name: 'Xem' }) };
+const reportOf = (id: string) => ({ id, state: 'answered' }) as SendReport;
+const shown = () => useSends.getState().reports.xem?.id;
+
+function goTo(id: string): void {
+  enterWorkspace(id);
+  fillKnown([known(id)]);
+  fillWorld([{ id: 'xem', doc, open: true }]);
+}
+
+/** Lần gửi chỉ có trả lời khi test cho phép. */
+function slowEngine() {
+  const answers: ((report: SendReport) => void)[] = [];
+  fakeEngine({ 'request.send': () => new Promise((done) => answers.push(done)) });
+  return answers;
+}
+
+beforeEach(() => goTo('chung'));
+
+test('response không hiện ở request cùng ID của workspace khác, và còn đó khi quay lại', async () => {
+  const answers = slowEngine();
+  goTo('a');
+  const sent = sendRequest('xem');
+  await expect.poll(() => answers.length).toBe(1);
+  answers[0]?.(reportOf('của a'));
+  await sent;
+  expect(shown()).toBe('của a');
+  goTo('b');
+  expect(shown()).toBeUndefined();
+  goTo('a');
+  expect(shown()).toBe('của a');
+});
+
+test('trả lời tới trong lúc đang ở workspace khác thì vẫn nằm đúng chỗ', async () => {
+  const answers = slowEngine();
+  goTo('c');
+  const sent = sendRequest('xem');
+  await expect.poll(() => answers.length).toBe(1);
+  goTo('d');
+  answers[0]?.(reportOf('của c'));
+  await sent;
+  expect(shown()).toBeUndefined();
+  goTo('c');
+  expect(shown()).toBe('của c');
+  expect(useSends.getState().sending).toEqual({});
+});
+
+test('phần tử đọc xong sau khi đã đổi workspace thì bị bỏ', async () => {
+  let answer: (found: unknown) => void = () => {};
+  fakeEngine({ 'item.read': () => new Promise((done) => (answer = done as never)) });
+  const reading = openDoc('khac');
+  goTo('b');
+  answer({ doc, revision: '1' });
+  await reading;
+  expect(docOf('khac')).toBeUndefined();
+});

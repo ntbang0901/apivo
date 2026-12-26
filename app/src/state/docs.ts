@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import type { Doc, JsonValue, Kind, RequestDoc } from '@/engine/api';
-import { call, EngineError, errorMessage } from '@/engine/client';
+import { call, currentWorkspace, EngineError, errorMessage } from '@/engine/client';
 import { t } from '@/i18n';
 import { blankRequest, type DocOf } from './blank';
 import { equal } from './equal';
@@ -66,9 +66,10 @@ export const isTypedElsewhere = (id: string): boolean => !typedHere.has(id);
  */
 export async function followDraft(id: string): Promise<'gone' | undefined> {
   if (isWaiting(draftKey(id))) return;
+  const workspace = currentWorkspace();
   const draft = (await call('draft.read', { id })) as unknown as OpenDoc | null;
-  // Người dùng có thể vừa gõ tiếp ở đây trong lúc đợi.
-  if (isWaiting(draftKey(id))) return;
+  // Người dùng có thể vừa gõ tiếp ở đây, hoặc sang workspace khác, trong lúc đợi.
+  if (isWaiting(draftKey(id)) || workspace !== currentWorkspace()) return;
   if (draft) {
     typedHere.delete(id);
     put(draft);
@@ -85,6 +86,7 @@ export async function followDraft(id: string): Promise<'gone' | undefined> {
 export function fillDrafts(drafts: Record<string, JsonValue>): void {
   const docs = Object.values(drafts) as unknown as OpenDoc[];
   typedHere.clear();
+  loading.clear();
   useDocs.setState({ docs: Object.fromEntries(docs.map((doc) => [doc.id, doc])), problems: {} });
 }
 
@@ -92,14 +94,19 @@ export function fillDrafts(drafts: Record<string, JsonValue>): void {
 export function openDoc(id: string): Promise<void> {
   const known = loading.get(id);
   if (known || docOf(id)) return known ?? Promise.resolve();
-  const work = readDoc(id).finally(() => loading.delete(id));
+  const work = readDoc(id).finally(() => {
+    if (loading.get(id) === work) loading.delete(id);
+  });
   loading.set(id, work);
   return work;
 }
 
 async function readDoc(id: string): Promise<void> {
+  const workspace = currentWorkspace();
   try {
     const { doc, revision } = await call('item.read', { id });
+    // Workspace khác có thể có phần tử cùng ID.
+    if (workspace !== currentWorkspace()) return;
     put({ id, doc, saved: { doc, revision }, parent: null, dirty: false, outside: null });
   } catch (error) {
     useDocs.setState(({ problems }) => ({ problems: { ...problems, [id]: errorMessage(error) } }));
@@ -140,15 +147,17 @@ export async function saveDoc(id: string, force = false): Promise<SaveResult> {
   const open = docOf(id);
   if (!open) return 'saved';
   if (!open.saved) return 'unplaced';
+  const workspace = currentWorkspace();
   saving.add(id);
   try {
     const { doc, saved } = open;
     const params = force ? { id, doc } : { id, doc, revision: saved.revision };
     const { revision } = await call('item.save', params);
-    settle(id, doc, revision);
+    if (workspace === currentWorkspace()) settle(id, doc, revision);
     return 'saved';
   } catch (error) {
     if (!(error instanceof EngineError) || error.code !== 'conflict') throw error;
+    if (workspace !== currentWorkspace()) return 'conflict';
     const now = docOf(id);
     if (now) put({ ...now, outside: 'changed' });
     return 'conflict';
@@ -205,11 +214,16 @@ export async function renameItem(id: string, name: string): Promise<void> {
 
 /** So những phần tử đang mở với file của chúng. */
 async function follow(ids: string[]): Promise<void> {
+  const workspace = currentWorkspace();
+  const isHere = () => workspace === currentWorkspace();
   for (const id of ids) {
+    if (!isHere()) return;
     if (!docOf(id)?.saved || saving.has(id)) continue;
     try {
-      meet(id, await call('item.read', { id }));
+      const fresh = await call('item.read', { id });
+      if (isHere()) meet(id, fresh);
     } catch (error) {
+      if (!isHere()) return;
       if (error instanceof EngineError && error.code === 'notFound') lose(id);
     }
   }

@@ -6,7 +6,7 @@ import { blankRequest } from './blank';
 import { docOf, editDoc, useDocs } from './docs';
 import { writeNow } from './later';
 import { recall, remember } from './memory';
-import { closeWorkspace, openWorkspace, start, useSession } from './session';
+import { closeWorkspace, createWorkspace, openWorkspace, start, useSession } from './session';
 import { activeEnvironment, chooseEnvironment } from './variables';
 
 const info = (path: string, change: Partial<WorkspaceInfo> = {}): WorkspaceInfo => ({
@@ -80,6 +80,32 @@ test('đổi workspace thì chữ vừa gõ được ghi vào workspace cũ trư
   const closed = engine.calls.findIndex(({ method }) => method === 'workspace.close');
   const saved = engine.calls.findIndex(({ method }) => method === 'draft.save');
   expect(saved).toBeLessThan(closed);
+});
+
+test('bấm liền hai workspace thì ở lại cái bấm sau, không trộn dữ liệu của cả hai', async () => {
+  const engine = onDisk({ '/cu': info('/cu'), '/a': info('/a'), '/b': info('/b') });
+  await openWorkspace('/cu');
+  engine.calls.length = 0;
+  await Promise.all([openWorkspace('/a'), openWorkspace('/b')]);
+  expect(now().workspace?.path).toBe('/b');
+  const asked = engine.calls.filter(({ method }) => method === 'workspace.tree');
+  expect(asked.map(({ workspace }) => workspace)).toEqual(['/a', '/b']);
+  const firstOfB = engine.calls.findIndex(({ workspace }) => workspace === '/b');
+  expect(engine.calls.findLastIndex(({ workspace }) => workspace === '/a')).toBeLessThan(firstOfB);
+});
+
+test('đọc workspace mới hỏng giữa chừng thì về màn hình chào, không để cửa sổ trắng', async () => {
+  fakeEngine({
+    'workspace.create': () => info('/a'),
+    'workspace.tree': () => {
+      throw new Error('hỏng ổ đĩa');
+    },
+    'workspace.list': () => {
+      throw new Error('hỏng ổ đĩa');
+    },
+  });
+  await expect(createWorkspace('/a', 'A')).rejects.toThrow('hỏng');
+  expect(now()).toMatchObject({ phase: 'welcome', problem: 'Hỏng ổ đĩa' });
 });
 
 test('workspace mới không mở được thì ở lại chỗ cũ, chữ đang gõ còn nguyên', async () => {

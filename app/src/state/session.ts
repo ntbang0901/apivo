@@ -47,35 +47,54 @@ export async function start(asked: string | null = null): Promise<void> {
   }
 }
 
+/**
+ * Bấm liền hai workspace thì cái sau đợi cái trước mở xong, nếu không cửa sổ có thể hiện cây của cái
+ * này cùng bản nháp của cái kia.
+ */
+function inTurn<T>(work: () => Promise<T>): Promise<T> {
+  const mine = turn.then(work);
+  turn = mine.catch(() => {});
+  return mine;
+}
+let turn: Promise<unknown> = Promise.resolve();
+
 async function welcome(problem: string | null = null): Promise<void> {
-  await loadKnown();
+  // Không hỏi được danh sách thì vẫn phải có màn hình để làm việc khác.
+  await loadKnown().catch(() => {});
   useSession.setState({ phase: 'welcome', workspace: null, lost: false, problem });
 }
 
 /** Mở một thư mục. Hỏng thì ở lại chỗ đang làm và cho biết vì sao. */
-export async function openWorkspace(path: string): Promise<boolean> {
-  const before = useSession.getState().workspace;
-  if (before?.path === path && !useSession.getState().lost) return true;
+export const openWorkspace = (path: string): Promise<boolean> =>
+  inTurn(async () => {
+    const { workspace, lost } = useSession.getState();
+    if (workspace?.path === path && !lost) return true;
+    try {
+      await enter(await call('workspace.open', { path }));
+      return true;
+    } catch (error) {
+      if (useSession.getState().phase === 'open') toastError(t('Chưa mở được workspace'), error);
+      else await welcome(errorMessage(error));
+      return false;
+    }
+  });
+
+export const createWorkspace = (path: string, name: string, template?: Template): Promise<void> =>
+  inTurn(async () => {
+    const params = template ? { path, name, template } : { path, name };
+    await enter(await call('workspace.create', params));
+  });
+
+async function enter(workspace: WorkspaceInfo): Promise<void> {
   try {
-    await enter(await call('workspace.open', { path }));
-    return true;
+    await fill(workspace);
   } catch (error) {
-    if (useSession.getState().phase === 'open') toastError(t('Chưa mở được workspace'), error);
-    else await welcome(errorMessage(error));
-    return false;
+    await welcome(errorMessage(error));
+    throw error;
   }
 }
 
-export async function createWorkspace(
-  path: string,
-  name: string,
-  template?: Template,
-): Promise<void> {
-  const params = template ? { path, name, template } : { path, name };
-  await enter(await call('workspace.create', params));
-}
-
-async function enter(workspace: WorkspaceInfo): Promise<void> {
+async function fill(workspace: WorkspaceInfo): Promise<void> {
   await writeNow();
   // Bỏ cây cũ xuống trước, để không khung nào vẽ dữ liệu của workspace này bằng tab của workspace kia.
   const left = useSession.getState().workspace;
@@ -98,11 +117,12 @@ async function enter(workspace: WorkspaceInfo): Promise<void> {
   void checkDrafts();
 }
 
-export async function closeWorkspace(): Promise<void> {
-  await writeNow();
-  await call('workspace.close');
-  await leave();
-}
+export const closeWorkspace = (): Promise<void> =>
+  inTurn(async () => {
+    await writeNow();
+    await call('workspace.close');
+    await leave();
+  });
 
 async function leave(problem: string | null = null): Promise<void> {
   remember(LAST, null, 'app');
@@ -137,26 +157,35 @@ export async function paintWorkspace(look: Look | null, shared: boolean): Promis
   show(await call('workspace.setLook', { look, shared }));
 }
 
-/** Người dùng hay dời thư mục ở Finder rồi quay lại app. */
+/** Người dùng hay dời thư mục ở Finder, hoặc đổi nhánh Git, rồi quay lại app. */
 function lookAround(): void {
   if (useSession.getState().phase === 'open') refresh().catch(() => {});
+  loadKnown().catch(() => {});
 }
 
 onEngine('workspaceChanged', () => void refresh().catch(() => {}));
 onEngine('workspaceLost', () => useSession.setState({ lost: true }));
-onEngine('workspaceMoved', async ({ path }) => {
-  try {
-    await enter(await call('workspace.open', { path }));
-  } catch (error) {
-    toastError(t('Chưa mở được workspace'), error);
-  }
+onEngine('workspaceMoved', ({ path }) => {
+  const { id } = useSession.getState().workspace ?? {};
+  void inTurn(async () => {
+    // Trong lúc đợi tới lượt, người dùng có thể đã sang workspace khác.
+    if (useSession.getState().workspace?.id !== id) return;
+    try {
+      await enter(await call('workspace.open', { path }));
+    } catch (error) {
+      toastError(t('Chưa mở được workspace'), error);
+    }
+  });
 });
-onEngine('workspaceRemoved', async () => {
-  const name = useSession.getState().workspace?.name ?? '';
-  // Workspace đã mất nên những gì còn chờ ghi không còn chỗ để ghi nữa.
-  await writeNow();
-  await leave();
-  toast(t('Đã xóa workspace {name}', { name }));
+onEngine('workspaceRemoved', () => {
+  const { id, name = '' } = useSession.getState().workspace ?? {};
+  void inTurn(async () => {
+    if (useSession.getState().workspace?.id !== id) return;
+    // Workspace đã mất nên những gì còn chờ ghi không còn chỗ để ghi nữa.
+    await writeNow();
+    await leave();
+    toast(t('Đã xóa workspace {name}', { name }));
+  });
 });
 onEngine('resync', async () => {
   const { workspace } = useSession.getState();

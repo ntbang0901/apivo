@@ -38,6 +38,9 @@ export function enterWorkspace(id: string | null): void {
   workspace = id;
 }
 
+/** ID trong cây có thể trùng giữa hai workspace, ví dụ tạo từ cùng một mẫu, nên bộ nhớ đệm phải kèm nó. */
+export const currentWorkspace = (): string | null => workspace;
+
 export async function call<M extends Method>(
   method: M,
   ...[params]: Params<M>

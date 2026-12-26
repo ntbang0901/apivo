@@ -75,6 +75,42 @@ test('đổi qua lại hai workspace đang gõ dở, không mất gì', async ({
   await expect(address(page)).toHaveText('https://b.test/ghi-chú');
 });
 
+test('hai workspace từ cùng một mẫu không lẫn response và giá trị biến của nhau', async ({
+  bridge,
+  server,
+  page,
+}) => {
+  for (const [name, code] of [
+    ['Công ty', 'cong-ty'],
+    ['Việc riêng', 'viec-rieng'],
+  ] as const) {
+    const path = join(bridge.folder, code);
+    const { id } = await bridge.call('workspace.create', { path, name, template: 'project' });
+    const value = `${server.url}/${code}`;
+    await bridge.call('variables.set', { scope: 'dev', name: 'baseUrl', value, secret: false }, id);
+  }
+  await page.goto(bridge.url.replace('#', `#workspace=${join(bridge.folder, 'cong-ty')}&`));
+  const openCheck = async () => {
+    await page.getByRole('treeitem', { name: 'API', exact: true }).click();
+    await page.getByRole('treeitem', { name: /Kiểm tra server/ }).dblclick();
+    await expect(address(page)).toBeVisible();
+  };
+  const status = page.getByText('404 Not Found').filter({ visible: true });
+  await openCheck();
+  await address(page).click();
+  await page.keyboard.press('Meta+Enter');
+  await expect(status.first()).toBeVisible();
+
+  await switchTo(page, 'Việc riêng');
+  await openCheck();
+  await expect(status).toHaveCount(0);
+  await address(page).click();
+  await page.keyboard.press('Meta+Enter');
+  await expect.poll(() => server.received.at(-1)?.path).toBe('/viec-rieng/health');
+  await switchTo(page, 'Công ty');
+  await expect(status.first()).toBeVisible();
+});
+
 test('lưu trữ thì biến khỏi các danh sách, và tìm lại được', async ({ bridge, openApp }) => {
   const path = join(bridge.folder, 'cu');
   await bridge.call('workspace.create', { path, name: 'Dự án cũ' });
