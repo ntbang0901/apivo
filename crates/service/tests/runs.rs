@@ -538,6 +538,29 @@ async fn stuck(bench: &Bench, server: &Server, first: Value) -> String {
 }
 
 #[tokio::test]
+async fn a_stopped_run_keeps_the_login_it_made() {
+    let server = Server::start();
+    server.reply("/vao", Reply::text("ok").header("Set-Cookie", "phien=1"));
+    let bench = Bench::new().await;
+    let login = tested("Vào", server.url("/vao"), "pm.globals.set('ma', 'A1')");
+    let shop = stuck(&bench, &server, login).await;
+    for keep in [false, true] {
+        let config = json!({ "keepVariables": keep });
+        let params = json!({ "targets": [shop], "config": config });
+        let (run, mut events) = started(&bench, params, 1).await;
+        bench.call("run.stop", json!({ "run": run })).await;
+        ended(&mut events).await;
+        let globals = bench
+            .call("variables.local", json!({ "scope": "globals" }))
+            .await;
+        assert_eq!(globals.to_string().contains("A1"), keep, "{globals}");
+    }
+    let bench = bench.restart().await;
+    let cookies = bench.call("cookies.list", json!({})).await;
+    assert!(cookies.to_string().contains("phien"), "{cookies}");
+}
+
+#[tokio::test]
 async fn a_run_still_going_is_not_removed() {
     let server = Server::start();
     let bench = Bench::new().await;

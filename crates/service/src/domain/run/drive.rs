@@ -138,22 +138,23 @@ impl Drive {
             now: now.clone(),
             out: out.clone(),
             traces: Mutex::default(),
+            last: Mutex::default(),
+            keeps_last: self.config.keep_variables && self.config.threads <= 1,
         });
-        let outcome = tokio::select! {
-            outcome = self.runner.run(&collection, options, live) => outcome?,
-            () = self.stop.notified() => return Ok(RunState::Stopped),
+        let (state, after) = tokio::select! {
+            outcome = self.runner.run(&collection, options, live.clone()) => {
+                let outcome = outcome?;
+                (state(outcome.end), Some(outcome.scopes))
+            }
+            () = self.stop.notified() => (RunState::Stopped, live.take_last()),
         };
-        if self.config.keep_variables {
-            keep_variables(ctx, &before, &outcome.scopes)?;
+        if let Some(after) = after.filter(|_| self.config.keep_variables) {
+            keep_variables(ctx, &before, &after)?;
         }
         if self.config.cookies == RunCookies::Shared {
             ctx.space()?.save_cookies(&ctx.app)?;
         }
-        Ok(match outcome.end {
-            RunEnd::Completed => RunState::Completed,
-            RunEnd::StoppedOnFailure => RunState::StoppedOnFailure,
-            RunEnd::TimedOut => RunState::TimedOut,
-        })
+        Ok(state)
     }
 
     async fn finish(
@@ -194,5 +195,13 @@ impl Drive {
             // Không ghi được phần kết thì giao diện phải hỏi lại từ đầu.
             Err(_) => ctx.emit(AppEvent::RunsChanged),
         }
+    }
+}
+
+fn state(end: RunEnd) -> RunState {
+    match end {
+        RunEnd::Completed => RunState::Completed,
+        RunEnd::StoppedOnFailure => RunState::StoppedOnFailure,
+        RunEnd::TimedOut => RunState::TimedOut,
     }
 }

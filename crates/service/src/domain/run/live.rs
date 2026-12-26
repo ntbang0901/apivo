@@ -2,7 +2,6 @@
 
 use std::{
     collections::HashMap,
-    mem,
     sync::{
         Arc, Mutex,
         atomic::{AtomicU32, Ordering},
@@ -10,6 +9,7 @@ use std::{
     },
 };
 
+use s1post_core::Scopes;
 use s1post_model::Collection;
 use s1post_runner::{Delivery, Event, ItemReport, Lane, Listener, Redactor, Reveal, Source};
 use s1post_script::LogLevel;
@@ -95,9 +95,17 @@ pub(super) struct Live {
     pub now: Arc<AtomicU32>,
     pub out: SyncSender<Message>,
     pub traces: Mutex<HashMap<Lane, Trace>>,
+    /// Biến sau script gần nhất, để người dùng bấm dừng thì vẫn giữ được.
+    pub last: Mutex<Option<Scopes>>,
+    /// Nhiều vòng cùng chạy thì không có bản nào là cuối cùng.
+    pub keeps_last: bool,
 }
 
 impl Live {
+    pub fn take_last(&self) -> Option<Scopes> {
+        lock(&self.last).take()
+    }
+
     fn learn(&self, learn: impl Fn(&mut Redactor)) {
         lock(&self.scene.hider).learn(learn);
     }
@@ -145,7 +153,7 @@ impl Listener for Live {
                 trace.add(Line::Retried(report.clone()));
             }
             Event::ItemFinished(report) => {
-                let trace = lock(&self.traces).get_mut(&lane).map(mem::take);
+                let trace = lock(&self.traces).remove(&lane);
                 let Some(item) = self.places.get(&report.item.index) else {
                     return;
                 };
@@ -166,6 +174,11 @@ impl Listener for Live {
     }
 
     fn reveal(&self, found: Reveal<'_>) {
+        if let Reveal::Scopes(scopes) = found
+            && self.keeps_last
+        {
+            *lock(&self.last) = Some(scopes.clone());
+        }
         self.learn(|redactor| match found {
             Reveal::Scopes(scopes) => redactor.learn(scopes),
             Reveal::Variable(variable) => redactor.learn_variable(variable),
