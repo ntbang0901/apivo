@@ -523,6 +523,23 @@ async fn a_stopped_run_keeps_the_login_it_made() {
     assert!(cookies.to_string().contains("phien"), "{cookies}");
 }
 
+/// Chỉ có một vòng thì xin nhiều luồng cũng vẫn chạy lần lượt.
+#[tokio::test]
+async fn a_stopped_run_of_one_round_keeps_its_variables_whatever_the_threads() {
+    let server = Server::start();
+    let bench = Bench::new().await;
+    let login = tested("Vào", server.url("/vao"), "pm.globals.set('ma', 'A1')");
+    let shop = stuck(&bench, &server, login).await;
+    let config = json!({ "threads": 4 });
+    let params = json!({ "targets": [shop], "config": config });
+    let (run, mut events) = started(&bench, params, 1).await;
+    bench.call("run.stop", json!({ "run": run })).await;
+    ended(&mut events, &run).await;
+    let globals = json!({ "scope": "globals" });
+    let globals = bench.call("variables.local", globals).await.to_string();
+    assert!(globals.contains("A1"), "{globals}");
+}
+
 #[tokio::test]
 async fn cookies_are_not_lost_when_the_window_comes_back_during_a_run() {
     let server = Server::start();
