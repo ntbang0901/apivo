@@ -36,6 +36,8 @@ export async function openPalette(initial = ''): Promise<void> {
 function CommandPalette({ initial, close }: { initial: string; close: () => void }) {
   const [query, setQuery] = useState(initial);
   const [current, setCurrent] = useState(0);
+  // Ô tìm tự nhận con trỏ sớm hơn lúc Base UI ghi lại chỗ cũ, nên phải tự nhớ chỗ để quay về.
+  const [before] = useState(() => document.activeElement);
   const nodes = useTree((state) => state.nodes);
   const items = useMemo(() => itemEntries(nodes), [nodes]);
   const commands = useMemo(commandEntries, []);
@@ -63,10 +65,16 @@ function CommandPalette({ initial, close }: { initial: string; close: () => void
     <Base.Root open onOpenChange={(open) => !open && close()}>
       <Base.Portal>
         <Base.Backdrop className={styles.backdrop} />
-        <Base.Popup className={styles.popup} aria-label={t('Tìm nhanh')}>
+        <Base.Popup
+          className={styles.popup}
+          aria-label={t('Tìm nhanh')}
+          finalFocus={() => (before instanceof HTMLElement && before.isConnected ? before : true)}
+        >
           <div className={styles.search}>
             <Search size={16} aria-hidden />
             <input
+              // biome-ignore lint/a11y/noAutofocus: chữ gõ liền sau phím tắt phải vào đây, không rơi vào cây phía sau
+              autoFocus
               role="combobox"
               aria-expanded
               aria-controls="palette"
