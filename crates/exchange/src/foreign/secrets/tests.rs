@@ -129,3 +129,21 @@ fn a_secret_that_starts_another_secret_does_not_leave_its_tail_behind() {
         "{written}"
     );
 }
+
+/// Bản ghi của trình duyệt có thể có cả nghìn cookie khác nhau, kể hết tên thì lấp mất phần xem trước.
+#[test]
+fn the_note_names_only_a_few_of_many_hidden_secrets() {
+    let file: String = (1..=30)
+        .map(|at| {
+            format!("### {at}\nGET https://a.test/{at}\nCookie: sid=phien-lam-viec-{at}-xyz\n\n")
+        })
+        .collect();
+    let bundle = read("nhieu.http", file.as_bytes()).unwrap();
+    let note = bundle
+        .notes
+        .iter()
+        .find(|note| note.text.contains("30 giá trị bí mật"));
+    let text = &note.expect("có lời chú").text;
+    assert!(text.contains("cookie8 và 22 biến nữa."), "{text}");
+    assert!(!text.contains("cookie9"), "{text}");
+}

@@ -23,6 +23,9 @@ use crate::{Bundle, looks_secret};
 /// Đứng thay một bí mật chỉ thấy trong response đã lưu, thứ không cần biến nào.
 const HIDDEN: &str = "[đã giấu]";
 
+/// Lời chú chỉ kể từng này tên biến.
+const NAMED_IN_NOTE: usize = 8;
+
 /// Cách ghi đứng trước phần bí mật của `Authorization`.
 const SCHEMES: [&str; 5] = ["Bearer", "Basic", "Token", "ApiKey", "Digest"];
 
@@ -106,13 +109,18 @@ fn add_to_collection(tree: &mut Tree, bundle: &mut Bundle, vault: Vault) {
         return;
     }
     let names: Vec<&str> = added.iter().map(|(name, _)| name.as_str()).collect();
+    // Bản ghi của trình duyệt có thể có cả nghìn cookie khác nhau.
+    let shown = names[..names.len().min(NAMED_IN_NOTE)].join(", ");
+    let more = match names.len().saturating_sub(NAMED_IN_NOTE) {
+        0 => String::new(),
+        more => format!(" và {more} biến nữa"),
+    };
     bundle.note(
         tree.doc.name(),
         format!(
             "{} giá trị bí mật viết thẳng (token, cookie, mật khẩu) đã chuyển vào biến bí mật của \
-             collection: {}. File của workspace không chứa chúng",
-            names.len(),
-            names.join(", ")
+             collection: {shown}{more}. File của workspace không chứa chúng",
+            names.len()
         ),
     );
     if let Doc::Collection(doc) = std::sync::Arc::make_mut(&mut tree.doc) {
