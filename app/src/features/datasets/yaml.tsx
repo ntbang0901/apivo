@@ -4,9 +4,11 @@ import { FileCode2, Save } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { create } from 'zustand';
 import { CodeEditor } from '@/editor/CodeEditor';
-import { call, errorMessage } from '@/engine/client';
+import { call, errorMessage, whileHere } from '@/engine/client';
 import { t } from '@/i18n';
+import { keepApart } from '@/state/apart';
 import { onEngine } from '@/state/events';
+import { recall, remember } from '@/state/memory';
 import { openTab, type TabData } from '@/state/tabs';
 import { useTree } from '@/state/tree';
 import { Button } from '@/ui/Button';
@@ -19,37 +21,70 @@ export const TEXT_TAB = 'datasetText';
 
 export const openYaml = (id: string) => openTab({ type: TEXT_TAB, id });
 
+interface Typed {
+  text: string;
+  saved: string;
+  revision: string;
+}
+
 /** Chữ đang sửa dở của từng file, để chuyển tab không mất. */
-const useTexts = create<Record<string, { text: string; saved: string; revision: string }>>(
-  () => ({}),
+const useTexts = create<Record<string, Typed>>(() => ({}));
+
+// Hai workspace chép từ nhau có cùng ID.
+keepApart(
+  () => useTexts.getState(),
+  (texts) => useTexts.setState(texts, true),
 );
 
+const keptKey = (id: string): string => `dataset yaml text ${id}`;
+
+const fileOf = (texts: Record<string, Typed>, id: string): Typed | undefined =>
+  texts[id] ?? recall<Typed | null>(keptKey(id), null) ?? undefined;
+
+const isDirty = (id: string): boolean => {
+  const file = fileOf(useTexts.getState(), id);
+  return file !== undefined && file.text !== file.saved;
+};
+
+/** Chữ chưa lưu được ghi lại, để tải lại hay tắt app không mất. */
+function put(id: string, file: Typed | undefined): void {
+  useTexts.setState({ [id]: file as Typed });
+  const dirty = file !== undefined && file.text !== file.saved;
+  if (dirty || recall(keptKey(id), null)) remember(keptKey(id), dirty ? file : null);
+}
+
 async function read(id: string): Promise<void> {
+  const isHere = whileHere();
   const { text, revision } = await call('dataset.text', { id });
-  useTexts.setState({ [id]: { text, saved: text, revision } });
+  if (isHere()) put(id, { text, saved: text, revision });
 }
 
 export function YamlTab({ tab: { id } }: { tab: TabData }) {
   const file = useTexts((texts) => texts[id]);
   const [problem, setProblem] = useState<string | null>(null);
   useEffect(() => {
-    if (!useTexts.getState()[id]) read(id).catch((error) => setProblem(errorMessage(error)));
-    // Đóng rồi mở lại phải thấy đúng file, trừ khi còn chữ chưa lưu.
-    else if (!isDirty(id)) void read(id).catch(() => {});
+    const kept = fileOf(useTexts.getState(), id);
+    if (!kept) read(id).catch((error) => setProblem(errorMessage(error)));
+    else {
+      useTexts.setState({ [id]: kept });
+      // Đóng rồi mở lại phải thấy đúng file, trừ khi còn chữ chưa lưu.
+      if (!isDirty(id)) void read(id).catch(() => {});
+    }
   }, [id]);
 
   const save = async () => {
     const now = useTexts.getState()[id];
     if (!now) return;
+    const isHere = whileHere();
     try {
       const { revision } = await call('dataset.saveText', {
         id,
         text: now.text,
         revision: now.revision,
       });
-      useTexts.setState(({ [id]: typed }) => ({
-        [id]: { text: typed?.text ?? now.text, saved: now.text, revision },
-      }));
+      if (!isHere()) return;
+      const typed = useTexts.getState()[id];
+      put(id, { text: typed?.text ?? now.text, saved: now.text, revision });
       setProblem(null);
       toast(t('Đã lưu'));
     } catch (error) {
@@ -104,7 +139,7 @@ export function YamlTab({ tab: { id } }: { tab: TabData }) {
           value={file.text}
           stateKey={`dataset yaml ${id}`}
           extensions={keys}
-          onChange={(text) => useTexts.setState({ [id]: { ...file, text } })}
+          onChange={(text) => put(id, { ...file, text })}
           className={styles.editor}
         />
       )}
@@ -112,14 +147,10 @@ export function YamlTab({ tab: { id } }: { tab: TabData }) {
   );
 }
 
-const isDirty = (id: string): boolean => {
-  const file = useTexts.getState()[id];
-  return file !== undefined && file.text !== file.saved;
-};
-
 export function YamlLabel({ tab: { id } }: { tab: TabData }) {
   const name = useTree(({ nodes }) => nodes[id]?.name ?? '');
-  const dirty = useTexts((texts) => texts[id] && texts[id].text !== texts[id].saved);
+  const file = useTexts((texts) => fileOf(texts, id));
+  const dirty = file !== undefined && file.text !== file.saved;
   return (
     <>
       <FileCode2 size={13} aria-hidden />
@@ -136,7 +167,7 @@ export async function leaveYaml(tabs: TabData[]): Promise<boolean> {
     confirmLabel: t('Bỏ đi'),
     danger: true,
   });
-  if (sure) for (const { id } of tabs) useTexts.setState({ [id]: undefined as never });
+  if (sure) for (const { id } of tabs) put(id, undefined);
   return sure;
 }
 
