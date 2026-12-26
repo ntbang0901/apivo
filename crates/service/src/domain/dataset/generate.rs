@@ -84,8 +84,10 @@ async fn run(ctx: Ctx, params: GenerateData) -> Result<GeneratedData, ApiError> 
         let mut preview = vec![];
         let columns = params.columns;
         let kept = |name: String| {
-            keep(&root, &name, |target| Ok(target.symlink_metadata().is_err()))
-                .map_err(|error| ApiError::refused(format!("không tạo được file: {error}")))
+            keep(&root, &name, |target| {
+                Ok(target.symlink_metadata().is_err())
+            })
+            .map_err(|error| ApiError::refused(format!("không tạo được file: {error}")))
         };
         let name = params.name.filter(|name| !name.trim().is_empty());
         let given = match params.to {

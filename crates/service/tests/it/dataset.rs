@@ -392,6 +392,23 @@ async fn renaming_a_source_renames_it_in_the_views() {
     );
 }
 
+/// View có thể đến từ workspace của người khác, và script của họ gửi được kết quả của nó đi.
+#[tokio::test]
+async fn a_view_cannot_read_the_environment_of_this_machine() {
+    let bench = Bench::new().await;
+    let id = customers(&bench).await;
+
+    let sql = "SELECT {{env:PATH}} AS duong_dan";
+    let error = bench
+        .fails(
+            "dataset.query",
+            json!({ "id": id, "what": { "sql": sql }, "params": [], "job": "j" }),
+        )
+        .await;
+
+    assert_eq!(error.message, "không có biến nào tên env:PATH");
+}
+
 #[tokio::test]
 async fn the_rows_of_a_run_are_previewed_from_the_text_being_edited() {
     let bench = Bench::new().await;
@@ -409,7 +426,9 @@ async fn the_rows_of_a_run_are_previewed_from_the_text_being_edited() {
     assert_eq!(look["columns"], json!(["cho"]));
     assert_eq!(look["rows"], json!([["x"]]));
     assert_eq!(look["total"], 1);
-    let error = bench.fails("dataset.preview", json!({ "from": from })).await;
+    let error = bench
+        .fails("dataset.preview", json!({ "from": from }))
+        .await;
     assert!(error.message.contains("thu"), "{}", error.message);
 }
 

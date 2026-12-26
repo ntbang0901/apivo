@@ -12,15 +12,14 @@ use std::{
 };
 
 use async_trait::async_trait;
-use s1post_core::Scopes;
 use s1post_runner::{Batch, Cursor, DatasetAsked, DatasetQuery, Datasets, Opened};
 use s1post_store::{DatasetDoc, new_id};
 use serde_json::{Map, Value};
 
 use crate::{
-    Cache, Cell, Files, Query, ResultStore, RowReader, Trouble, ask, carries_secret, cell_of_json,
+    Cache, Cell, Files, Known, Query, ResultStore, RowReader, Trouble, ask, cell_of_json,
     sql::{self, Bound, Dialect},
-    variable, view_sql,
+    view_sql,
 };
 
 /// Số dòng mỗi lần script lấy.
@@ -36,7 +35,6 @@ pub struct Shown {
 }
 
 type Find = dyn Fn(&str) -> Result<Shown, String> + Send + Sync;
-type Text = dyn Fn(&str) -> Option<String> + Send + Sync;
 
 /// Phần của app hay dòng lệnh mà `pm.datasets` cần.
 pub struct Given {
@@ -47,8 +45,8 @@ pub struct Given {
     pub store: ResultStore,
     /// File nằm ngoài `root` có được đọc không.
     pub outside: Box<dyn Fn(&Path) -> bool + Send + Sync>,
-    /// Giá trị của `{{env:TÊN}}`.
-    pub env: Box<Text>,
+    /// Những gì view đọc được qua `{{env:TÊN}}`.
+    pub named: HashMap<String, String>,
 }
 
 pub struct ScriptData(Arc<Inner>);
@@ -152,16 +150,19 @@ impl Inner {
         stop: &Arc<AtomicBool>,
     ) -> Result<Cursor, Trouble> {
         let params = params(&query.params)?;
+        let known = Known::with_named(&query.scopes, &self.given.named);
         let bound = match &query.what {
             DatasetAsked::Sql {
                 source: Some(source),
                 ..
             } => return Err(direct(&shown.doc, source)),
             DatasetAsked::Sql { .. } => sql::bind_as_written(typed, &params, Dialect::Sqlite)?,
-            DatasetAsked::View(_) => self.bound(typed, &params, &query.scopes)?,
+            DatasetAsked::View(_) => {
+                sql::bind(typed, &params, &|name| known.value(name), Dialect::Sqlite)?
+            }
         };
         let file = new_id();
-        if carries_secret(&query.scopes, &bound) {
+        if known.put_secret_in(&bound) {
             self.given.store.hold_in_memory(&file)?;
         }
         let answered = self
@@ -192,12 +193,6 @@ impl Inner {
             rows,
             first,
         })
-    }
-
-    fn bound(&self, typed: &str, params: &[Cell], scopes: &Scopes) -> Result<Bound, Trouble> {
-        let env = |name: &str| (self.given.env)(name);
-        let known = |name: &str| variable(scopes, &env, name);
-        sql::bind(typed, params, &known, Dialect::Sqlite)
     }
 
     fn answer(

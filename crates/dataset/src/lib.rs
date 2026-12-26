@@ -8,9 +8,9 @@ mod generate;
 mod keep;
 mod kinds;
 mod names;
+mod pages;
 mod query;
 mod read;
-mod pages;
 mod results;
 mod rows;
 mod sample;
@@ -31,14 +31,14 @@ pub use generate::{Generated, MOST_GENERATED, generate};
 pub use keep::{keep, keep_copy, rename_source, safe_name};
 pub use kinds::{cell_of_json, cell_of_text};
 pub use names::{NameKind, Named, ids, names};
+pub use pages::{Arranged, Order, Page, page};
 pub use query::{Query, ask, check};
 pub use read::{Look, look};
-pub use pages::{Arranged, Order, Page, page};
 pub use results::{ResultStore, RowReader, Writer, shape};
 pub use rows::{RowsOf, ViewRows, view_rows};
 pub use sample::{SAMPLE_CSV, SAMPLE_FILE};
 pub use script::{Given, ScriptData, Shown};
-pub use variables::{carries_secret, lookup, variable};
+pub use variables::Known;
 
 /// Dataset theo ID, không có thì theo tên không kể hoa thường. Lỗi là những cái cùng tên, rỗng là không
 /// có cái nào.

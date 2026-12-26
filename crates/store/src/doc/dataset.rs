@@ -160,7 +160,9 @@ impl DatasetDoc {
                     sources.any(|source| source.name.trim().to_lowercase() == lower)
                 };
                 let name = views.clone().find(same)?.trim();
-                Some(format!("view {name} trùng tên với một nguồn, hãy đổi một bên"))
+                Some(format!(
+                    "view {name} trùng tên với một nguồn, hãy đổi một bên"
+                ))
             })
     }
 }

@@ -1,6 +1,7 @@
 //! Từ file tới kết quả: nạp, hỏi, đọc trang, xuất.
 
 use std::{
+    collections::HashMap,
     fs,
     path::PathBuf,
     sync::{Arc, atomic::AtomicBool},
@@ -9,9 +10,9 @@ use std::{
 
 use s1post_core::{Scope, Scopes, Variable};
 use s1post_dataset::{
-    Arranged, Cache, Cell, Files, Format, Generated, Given, Order, Page, Query, ResultStore, RowReader, RowsOf,
-    SAMPLE_CSV, ScriptData, Shown, TroubleKind, ask, export, generate, look, page, shape, sql,
-    view_rows,
+    Arranged, Cache, Cell, Files, Format, Generated, Given, Known, Order, Page, Query, ResultStore,
+    RowReader, RowsOf, SAMPLE_CSV, ScriptData, Shown, TroubleKind, ask, export, generate, look,
+    page, shape, sql, view_rows,
 };
 use s1post_runner::{DataRows, DatasetAsked, DatasetQuery, Datasets};
 use s1post_store::{ColumnKind, DatasetDoc, ReadOptions, SourceDoc, ViewDoc};
@@ -76,7 +77,14 @@ impl Bench {
             sort,
             filter: filter.into(),
         };
-        page(&self.results.path("r"), 0, 1000, &order, &Arranged::default()).unwrap()
+        page(
+            &self.results.path("r"),
+            0,
+            1000,
+            &order,
+            &Arranged::default(),
+        )
+        .unwrap()
     }
 
     fn rows(&self, sql: &str) -> Vec<Vec<String>> {
@@ -393,7 +401,14 @@ fn a_view_gives_one_data_row_per_line_for_a_run() {
         query: "SELECT * FROM k WHERE diem > ? ORDER BY ma".into(),
         ..ViewDoc::default()
     });
-    let view = |above: &str, variable: &dyn Fn(&str) -> Option<String>| {
+    let scopes = Scopes {
+        globals: Scope {
+            values: vec![Variable::new("muc", "8")],
+            ..Scope::default()
+        },
+        ..Scopes::default()
+    };
+    let view = |above: &str| {
         let params = [above.to_owned()];
         let files = Files {
             root: bench.home.path(),
@@ -403,27 +418,25 @@ fn a_view_gives_one_data_row_per_line_for_a_run() {
             dataset: &bench.dataset,
             view: "trên",
             params: &params,
-            scopes: &Default::default(),
         };
         view_rows(
             &bench.cache,
             files,
             &wanted,
-            variable,
+            &Known::new(&scopes),
             bench.results.clone(),
             &Arc::default(),
         )
     };
-    let variable = |name: &str| (name == "muc").then(|| "8".to_owned());
 
-    let rows = view("{{muc}}", &variable).unwrap();
+    let rows = view("{{muc}}").unwrap();
     assert_eq!(rows.len(), 2);
     let first = rows.row(0).unwrap();
     assert_eq!(first.get("ma"), Some(&"007".into()));
     assert_eq!(first.get("ghi_chu"), Some(&"".into()));
     assert_eq!(first.get("diem"), Some(&9.into()));
 
-    let none = view("100", &variable).unwrap_err();
+    let none = view("100").unwrap_err();
     assert_eq!(none.message, "view trên không trả về dòng nào");
 }
 
@@ -447,32 +460,32 @@ fn rows_of_a_view_asked_with_a_secret_stay_off_the_disk() {
         },
         ..Scopes::default()
     };
-    let params = ["{{khoa}}".to_owned()];
-    let wanted = RowsOf {
-        dataset: &bench.dataset,
-        view: "khóa",
-        params: &params,
-        scopes: &scopes,
-    };
-    let files = Files {
-        root: bench.home.path(),
-        outside: &|_| false,
-    };
-    let variable = |name: &str| (name == "khoa").then(|| "rat-kin-7".to_owned());
+    let named = HashMap::from([("KHOA".to_owned(), "rat-kin-8".to_owned())]);
+    for (param, value) in [("{{khoa}}", "rat-kin-7"), ("{{env:KHOA}}", "rat-kin-8")] {
+        let wanted = RowsOf {
+            dataset: &bench.dataset,
+            view: "khóa",
+            params: &[param.to_owned()],
+        };
+        let files = Files {
+            root: bench.home.path(),
+            outside: &|_| false,
+        };
 
-    let rows = view_rows(
-        &bench.cache,
-        files,
-        &wanted,
-        &variable,
-        bench.results.clone(),
-        &Arc::default(),
-    )
-    .unwrap();
+        let rows = view_rows(
+            &bench.cache,
+            files,
+            &wanted,
+            &Known::with_named(&scopes, &named),
+            bench.results.clone(),
+            &Arc::default(),
+        )
+        .unwrap();
 
-    assert_eq!(rows.row(1).unwrap().get("khoa"), Some(&"rat-kin-7".into()));
-    let folder = bench.home.path().join("results");
-    assert!(!folder.exists() || fs::read_dir(&folder).unwrap().next().is_none());
+        assert_eq!(rows.row(1).unwrap().get("khoa"), Some(&value.into()));
+        let folder = bench.home.path().join("results");
+        assert!(!folder.exists() || fs::read_dir(&folder).unwrap().next().is_none());
+    }
 }
 
 #[test]
@@ -623,7 +636,7 @@ async fn a_script_asking_with_a_secret_keeps_its_rows_off_the_disk() {
         },
         store: bench.results.clone(),
         outside: Box::new(|_| false),
-        env: Box::new(|_| None),
+        named: HashMap::new(),
     });
     let mut secret = Variable::new("khoa", "rat-kin-7");
     secret.kind = Some("secret".into());

@@ -4,7 +4,7 @@ use std::{path::Path, sync::Arc};
 
 use anyhow::{Context, Result};
 use s1post_core::Scopes;
-use s1post_dataset::{Files, RowsOf, variable, view_rows};
+use s1post_dataset::{Files, Known, RowsOf, view_rows};
 use s1post_runner::Rows;
 
 use super::find;
@@ -26,8 +26,7 @@ pub fn run_rows(asked: &RowsAsked<'_>, setup: &Setup) -> Result<Rows> {
         globals: setup.globals.clone(),
         ..Scopes::default()
     };
-    let env = |name: &str| setup.named.get(name).cloned();
-    let known = |name: &str| variable(&scopes, &env, name);
+    let known = Known::with_named(&scopes, &setup.named);
     let outside = |_: &Path| asked.allow_outside_files;
     let files = Files {
         root: &found.root,
@@ -37,7 +36,6 @@ pub fn run_rows(asked: &RowsAsked<'_>, setup: &Setup) -> Result<Rows> {
         dataset: &found.doc,
         view: asked.view,
         params: asked.params,
-        scopes: &scopes,
     };
     let stop = Arc::default();
     let cache = setup.shelf.cache();

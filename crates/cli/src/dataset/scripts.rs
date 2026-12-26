@@ -51,14 +51,13 @@ pub fn for_scripts(asked: ForScripts<'_>) -> Result<Scripted> {
         })
     };
     let (cache, allow) = (asked.shelf.clone(), asked.allow_outside_files);
-    let named = asked.named;
     Ok(Scripted {
         datasets: Arc::new(ScriptData::new(Given {
             find: Box::new(find),
             cache: Box::new(move || cache.cache()),
             store: asked.shelf.results(),
             outside: Box::new(move |_: &Path| allow),
-            env: Box::new(move |name| named.get(name).cloned()),
+            named: asked.named,
         })),
         names: Arc::new(table),
     })

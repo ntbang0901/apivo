@@ -70,7 +70,10 @@ pub fn generate(
     let mut names = HashSet::new();
     let twice = |column: &&Generated| !names.insert(column.name.trim().to_lowercase());
     if let Some(column) = columns.iter().find(twice) {
-        return Err(Trouble::file(format!("có hai cột cùng tên {}", column.name.trim())));
+        return Err(Trouble::file(format!(
+            "có hai cột cùng tên {}",
+            column.name.trim()
+        )));
     }
     if rows > MOST_GENERATED {
         return Err(Trouble::file("sinh được tối đa 1.000.000 dòng một lần"));

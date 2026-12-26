@@ -10,12 +10,11 @@ use std::{
 use anyhow::{Context, Result};
 use s1post_core::{Scopes, Variable};
 use s1post_dataset::{
-    Cell, Files, Query, RowReader, Sink, Trouble, ask, carries_secret, cell_of_text, check,
+    Cell, Files, Known, Query, RowReader, Sink, Trouble, ask, check,
     sql::{self, Dialect},
     view_sql,
 };
 use s1post_http::ClientConfig;
-use s1post_model::substitute;
 use s1post_store::{ViewDoc, new_id};
 use serde_json::{Value, json};
 
@@ -200,13 +199,9 @@ pub(super) async fn answer(
     out: &Out,
 ) -> Result<()> {
     let scopes = variables(values).await?;
-    let known = |name: &str| s1post_dataset::variable(&scopes, &|_| None, name);
-    let params: Vec<Cell> = values
-        .params
-        .iter()
-        .map(|one| cell_of_text(&substitute(one, &known, &mut vec![])))
-        .collect();
-    let bound = sql::bind(typed, &params, &known, Dialect::Sqlite)?;
+    let known = Known::new(&scopes);
+    let params: Vec<Cell> = values.params.iter().map(|one| known.param(one)).collect();
+    let bound = sql::bind(typed, &params, &|name| known.value(name), Dialect::Sqlite)?;
     let query = Query {
         dataset: &found.doc,
         files: files(&found.root),
@@ -217,7 +212,7 @@ pub(super) async fn answer(
     // Giữ kết quả lại rồi mới in, để câu hỏng giữa chừng không để lại JSON cụt.
     let store = shelf.results();
     let id = new_id();
-    if carries_secret(&scopes, &bound) {
+    if known.put_secret_in(&bound) {
         store.hold_in_memory(&id)?;
     }
     let mut writer = store.create(&id, u64::from(u32::MAX), Box::new(|_| {}))?;

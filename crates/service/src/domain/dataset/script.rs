@@ -1,6 +1,6 @@
 //! Dataset của workspace đang mở, cho `pm.datasets`.
 
-use std::{path::Path, sync::Arc};
+use std::{collections::HashMap, path::Path, sync::Arc};
 
 use s1post_dataset::{Given, Named, ScriptData, Shown, chosen, names};
 use s1post_runner::Datasets;
@@ -51,7 +51,7 @@ pub(crate) fn script_datasets(ctx: &Ctx) -> Option<Arc<dyn Datasets>> {
                 .trusted_files()
                 .is_ok_and(|trusted| trusted.allows(file))
         }),
-        env: Box::new(|name| std::env::var(name).ok()),
+        named: HashMap::new(),
     })))
 }
 

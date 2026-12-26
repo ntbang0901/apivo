@@ -2,14 +2,13 @@
 
 use std::sync::{Arc, Mutex, PoisonError, atomic::AtomicBool};
 
-use s1post_core::{Scope, Scopes, Variable};
-use s1post_model::substitute;
+use s1post_core::{Scope, Variable};
 use s1post_runner::DataRows;
 use s1post_store::{DatasetDoc, new_id};
 use serde_json::Value;
 
 use crate::{
-    Cache, Cell, Files, Query, ResultStore, RowReader, Trouble, ask, carries_secret, cell_of_text,
+    Cache, Cell, Files, Known, Query, ResultStore, RowReader, Trouble, ask,
     sql::{self, Dialect},
     view_sql,
 };
@@ -24,8 +23,6 @@ pub struct RowsOf<'a> {
     pub view: &'a str,
     /// Giá trị cho các `?`, được có biến.
     pub params: &'a [String],
-    /// Biến mà `variable` đọc, để biết câu nào mang giá trị bí mật.
-    pub scopes: &'a Scopes,
 }
 
 /// Giữ file kết quả tới khi lần chạy không cần nữa.
@@ -43,23 +40,18 @@ impl Drop for ViewRows {
     }
 }
 
-/// Chạy view một lần. `variable` cho giá trị của `{{tên}}` trong câu và trong tham số.
+/// Chạy view một lần.
 pub fn view_rows(
     cache: &Cache,
     files: Files<'_>,
     wanted: &RowsOf<'_>,
-    variable: &dyn Fn(&str) -> Option<String>,
+    known: &Known<'_>,
     store: ResultStore,
     stop: &Arc<AtomicBool>,
 ) -> Result<ViewRows, Trouble> {
     let typed = view_sql(wanted.dataset, wanted.view)?;
-    let known = |name: &str| variable(name);
-    let params: Vec<Cell> = wanted
-        .params
-        .iter()
-        .map(|text| cell_of_text(&substitute(text, &known, &mut vec![])))
-        .collect();
-    let bound = sql::bind(&typed, &params, variable, Dialect::Sqlite)?;
+    let params: Vec<Cell> = wanted.params.iter().map(|text| known.param(text)).collect();
+    let bound = sql::bind(&typed, &params, &|name| known.value(name), Dialect::Sqlite)?;
     let query = Query {
         dataset: wanted.dataset,
         files,
@@ -68,7 +60,7 @@ pub fn view_rows(
         timeout: std::time::Duration::from_secs(60),
     };
     let id = new_id();
-    if carries_secret(wanted.scopes, &bound) {
+    if known.put_secret_in(&bound) {
         store.hold_in_memory(&id)?;
     }
     let mut writer = store.create(&id, EVERY, Box::new(|_| {}))?;

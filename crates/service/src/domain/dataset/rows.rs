@@ -3,13 +3,12 @@
 use std::{path::Path, sync::Arc};
 
 use s1post_core::{Variable, value_in_request};
-use s1post_dataset::{Files, RowsOf, view_rows};
+use s1post_dataset::{Files, Known, RowsOf, view_rows};
 use s1post_runner::{Beyond, Rows};
 use s1post_store::{DatasetDoc, RunRows};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use super::query::resolved;
 use crate::{ApiError, ErrorCode, ctx::Ctx, route::Route};
 
 /// Số dòng cho xem trước ở màn hình cấu hình.
@@ -86,10 +85,9 @@ pub(crate) async fn run_rows(
             dataset: &doc,
             view: &view,
             params: &params,
-            scopes: &scopes,
         };
-        let variable = |name: &str| resolved(&scopes, name);
-        view_rows(&cache, files, &wanted, &variable, store, &Arc::default())
+        let known = Known::new(&scopes);
+        view_rows(&cache, files, &wanted, &known, store, &Arc::default())
     })
     .await??;
     Ok(Rows::Read(Arc::new(rows)))

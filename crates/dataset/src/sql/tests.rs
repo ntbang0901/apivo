@@ -99,7 +99,10 @@ fn a_vault_item_is_refused_however_it_gets_into_the_statement() {
         ("SELECT ?", vec![Cell::Text("{{vault:khoa}}".into())]),
     ] {
         let trouble = bind(sql, &params, &variable, Dialect::Sqlite).unwrap_err();
-        assert!(trouble.message.contains("không đọc được từ két"), "{sql}: {trouble}");
+        assert!(
+            trouble.message.contains("không đọc được từ két"),
+            "{sql}: {trouble}"
+        );
     }
 }
 

@@ -8,11 +8,10 @@ use std::{
 
 use s1post_core::Scopes;
 use s1post_dataset::{
-    Arranged, Cache, Cell, Column, Files, Order, Query, ResultStore, Sink, Trouble, carries_secret, cell_of_json,
-    cell_of_text,
+    Arranged, Cache, Cell, Column, Files, Known, Order, Query, ResultStore, Sink, Trouble,
+    cell_of_json,
     sql::{self, Bound, Dialect},
 };
-use s1post_model::substitute;
 use s1post_store::{DatasetDoc, new_id};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -100,26 +99,6 @@ impl Ctx {
     }
 }
 
-fn machine(name: &str) -> Option<String> {
-    std::env::var(name).ok()
-}
-
-/// Giá trị của biến, đã thay cả biến lồng trong nó.
-pub(super) fn resolved(scopes: &Scopes, name: &str) -> Option<String> {
-    s1post_dataset::variable(scopes, &machine, name)
-}
-
-/// Ô nhập thử của `?`: chữ được thay biến rồi trông như số thì là số.
-fn param(scopes: &Scopes, value: &Value) -> Cell {
-    match value {
-        Value::String(text) => {
-            let known = |name: &str| s1post_dataset::lookup(scopes, &machine, name);
-            cell_of_text(&substitute(text, &known, &mut vec![]))
-        }
-        other => cell_of_json(other),
-    }
-}
-
 #[derive(Deserialize, TS)]
 #[serde(untagged)]
 enum DatasetWhat {
@@ -171,14 +150,17 @@ async fn query(ctx: Ctx, params: RunDatasetQuery) -> Result<DatasetAnswer, ApiEr
         }
     };
     let scopes = ctx.sql_variables(params.environment).await?;
-    let values: Vec<Cell> = params
-        .params
-        .iter()
-        .map(|one| param(&scopes, one))
-        .collect();
-    let variable = |name: &str| resolved(&scopes, name);
-    let bound = sql::bind(&typed, &values, &variable, Dialect::Sqlite)?;
-    let secret = carries_secret(&scopes, &bound);
+    let (bound, secret) = {
+        let known = Known::new(&scopes);
+        let param = |value: &Value| match value {
+            Value::String(text) => known.param(text),
+            other => cell_of_json(other),
+        };
+        let values: Vec<Cell> = params.params.iter().map(param).collect();
+        let bound = sql::bind(&typed, &values, &|name| known.value(name), Dialect::Sqlite)?;
+        let secret = known.put_secret_in(&bound);
+        (bound, secret)
+    };
     let statement = Statement {
         doc,
         bound,
@@ -217,8 +199,7 @@ async fn query(ctx: Ctx, params: RunDatasetQuery) -> Result<DatasetAnswer, ApiEr
     };
     let store = ctx.app.datasets().results();
     let db = store.path(&result);
-    let page =
-        tokio::task::spawn_blocking(move || {
+    let page = tokio::task::spawn_blocking(move || {
         s1post_dataset::page(&db, 0, FIRST_PAGE, &Order::default(), &Arranged::default())
     })
     .await??;
@@ -333,13 +314,13 @@ async fn check(ctx: Ctx, params: CheckDatasetSql) -> Result<Option<DatasetTroubl
         Ok(wanted) => wanted,
         Err(trouble) => return Ok(Some(trouble.into())),
     };
-    let variable = |name: &str| resolved(&scopes, name);
-    let bound = match sql::bind(
+    let bound = sql::bind(
         &typed,
         &vec![Cell::Null; wanted],
-        &variable,
+        &|name| Known::new(&scopes).value(name),
         Dialect::Sqlite,
-    ) {
+    );
+    let bound = match bound {
         Ok(bound) => bound,
         Err(trouble) => return Ok(Some(trouble.into())),
     };

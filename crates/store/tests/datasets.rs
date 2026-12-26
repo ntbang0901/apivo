@@ -88,7 +88,10 @@ fn a_view_cannot_take_the_name_of_a_source() {
     doc.views[0].name = "KHACH".into();
     let refused = workspace.add(Doc::Dataset(doc), &Place::default());
     let said = refused.unwrap_err().to_string();
-    assert!(said.contains("view KHACH trùng tên với một nguồn"), "{said}");
+    assert!(
+        said.contains("view KHACH trùng tên với một nguồn"),
+        "{said}"
+    );
 }
 
 #[test]
