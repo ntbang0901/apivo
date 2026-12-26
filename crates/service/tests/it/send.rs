@@ -471,7 +471,11 @@ async fn the_old_url_processor_reaches_the_send_the_preview_and_the_code() {
 
     let own = json!({ "settings": { "urlRules": "new" } });
     bench.send(json!({ "doc": draft(typed, own) })).await;
-    let targets: Vec<String> = server.requests().iter().map(|one| one.target().to_owned()).collect();
+    let targets: Vec<String> = server
+        .requests()
+        .iter()
+        .map(|one| one.target().to_owned())
+        .collect();
     assert_eq!(targets, ["/?q=a%28b%29%2Ac%25zz", "/?q=a(b)*c%zz"]);
 }
 
