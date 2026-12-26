@@ -23,7 +23,7 @@
   color: var(--text-2);
 }
 
-.source:hover:not(:disabled) {
+.source:hover:not(:disabled, [aria-checked='true']) {
   border-color: var(--border-strong);
   background: var(--surface-2);
 }

@@ -3,6 +3,7 @@ import { Switch as BaseSwitch } from '@base-ui/react/switch';
 import clsx from 'clsx';
 import { Check, type LucideIcon, Minus } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { moveInRadios } from './radios';
 import styles from './Toggle.module.css';
 import { Tooltip } from './Tooltip';
 
@@ -94,7 +95,12 @@ export function Segmented<T extends string>({
   size = 'sm',
 }: SegmentedProps<T>) {
   return (
-    <div role="radiogroup" aria-label={label} className={clsx(styles.segmented, styles[size])}>
+    <div
+      role="radiogroup"
+      aria-label={label}
+      className={clsx(styles.segmented, styles[size])}
+      onKeyDown={moveInRadios}
+    >
       {options.map(({ value: own, label, icon: Icon, hideLabel }) => {
         const segment = (
           // biome-ignore lint/a11y/useSemanticElements: nút gạt nhiều ngăn không vẽ được bằng input radio
@@ -103,6 +109,7 @@ export function Segmented<T extends string>({
             type="button"
             role="radio"
             aria-checked={own === value}
+            tabIndex={own === value ? 0 : -1}
             aria-label={hideLabel ? label : undefined}
             className={styles.segment}
             onClick={() => onChange(own)}

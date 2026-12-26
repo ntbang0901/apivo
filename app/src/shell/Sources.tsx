@@ -6,9 +6,9 @@ import {
   type LucideIcon,
   ServerCog,
 } from 'lucide-react';
-import { useRef } from 'react';
 import type { Template } from '@/engine/api';
 import { t } from '@/i18n';
+import { moveInRadios } from '@/ui/radios';
 import styles from './CreateWorkspace.module.css';
 
 export type Source = 'empty' | Template | 'git';
@@ -60,28 +60,13 @@ interface SourcesProps {
 }
 
 export function Sources({ value, disabled, onChange }: SourcesProps) {
-  const row = useRef<HTMLDivElement>(null);
-  const current = SOURCES.findIndex((source) => source.value === value);
-  const move = (step: number) => {
-    const next = (current + step + SOURCES.length) % SOURCES.length;
-    const source = SOURCES[next];
-    if (!source) return;
-    onChange(source.value);
-    row.current?.querySelectorAll('button')[next]?.focus();
-  };
   return (
     <div className={styles.sources}>
       <div
-        ref={row}
         role="radiogroup"
         aria-label={t('Bắt đầu từ')}
         className={styles.row}
-        onKeyDown={(event) => {
-          const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
-          if (!step) return;
-          event.preventDefault();
-          move(step);
-        }}
+        onKeyDown={moveInRadios}
       >
         {SOURCES.map(({ value: own, icon: Icon, name }) => (
           // biome-ignore lint/a11y/useSemanticElements: ô chọn có hình không vẽ được bằng input radio
@@ -100,7 +85,7 @@ export function Sources({ value, disabled, onChange }: SourcesProps) {
           </button>
         ))}
       </div>
-      <p className={styles.about}>{SOURCES[current]?.about()}</p>
+      <p className={styles.about}>{SOURCES.find((source) => source.value === value)?.about()}</p>
     </div>
   );
 }

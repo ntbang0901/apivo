@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { t } from '@/i18n';
 import { ACCENTS } from '@/styles/accents';
 import { inkOn } from '@/styles/look';
+import { moveInRadios } from '@/ui/radios';
 import { TextField } from '@/ui/TextField';
 import { Tooltip } from '@/ui/Tooltip';
 import styles from './LookPicker.module.css';
@@ -18,14 +19,20 @@ export function Swatches({ accent, onChoose }: SwatchesProps) {
   const all = [{ value: '', name: () => t('Màu của app') }, ...ACCENTS];
   return (
     <div className={styles.colors}>
-      <div role="radiogroup" aria-label={t('Màu nhấn')} className={styles.swatches}>
-        {all.map(({ value, name }) => (
+      <div
+        role="radiogroup"
+        aria-label={t('Màu nhấn')}
+        className={styles.swatches}
+        onKeyDown={moveInRadios}
+      >
+        {all.map(({ value, name }, index) => (
           <Tooltip key={value} content={name()}>
             {/* biome-ignore lint/a11y/useSemanticElements: ô màu không vẽ được bằng input radio */}
             <button
               type="button"
               role="radio"
               aria-checked={value === accent}
+              tabIndex={value === accent || (isCustom && index === 0) ? 0 : -1}
               aria-label={name()}
               className={styles.swatch}
               style={value ? { background: value, color: inkOn(value) } : undefined}
