@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use super::{
-    body::{self, Likeness, is_open},
+    body::{self, Likeness, same_text},
     book::{Endpoint, Example},
     path::{Called, Fit, Path},
 };
@@ -111,8 +111,9 @@ fn params(example: &Example, sent: &[(String, String)]) -> (i32, Vec<String>) {
     for (name, value) in &example.params {
         total += 1;
         let value = value.as_deref().unwrap_or_default();
-        let same = |sent: &str| sent == value || (is_open(value) && !sent.is_empty());
-        let exact = left.iter().position(|(n, v)| n == name && same(v));
+        let exact = left
+            .iter()
+            .position(|(n, sent)| n == name && same_text(value, sent));
         if let Some(at) = exact {
             matched += 1;
             left.swap_remove(at);
@@ -180,7 +181,9 @@ fn consider<'a>(
         let mine = mine.map(|(_, value)| value.as_str());
         let theirs = call.header(&name);
         let same = match (mine, theirs) {
-            (Some(mine), Some(theirs)) => is_open(mine) || mine.eq_ignore_ascii_case(theirs),
+            (Some(mine), Some(theirs)) => {
+                same_text(&mine.to_ascii_lowercase(), &theirs.to_ascii_lowercase())
+            }
             (mine, theirs) => mine.is_none() && theirs.is_none(),
         };
         if !same {
@@ -319,9 +322,9 @@ pub(crate) fn choose<'a>(
         };
     }
 
-    if let Some(found) = pinned(plan, &method, &called, scenario, &fits_code) {
+    if let Some(one) = scenario.and_then(|scenario| pinned(&considered, scenario)) {
         return Search {
-            found: Ok(found),
+            found: Ok(direct(one, None, true)),
             candidates,
             is_bare: false,
         };
@@ -345,6 +348,8 @@ pub(crate) fn choose<'a>(
         let asked = format!("{} {}", call.method, call.path);
         if is_bare {
             format!("{asked} có trong collection nhưng request này chưa có ví dụ nào")
+        } else if let Some(code) = code.filter(|_| considered.is_empty()) {
+            format!("không có ví dụ nào trả status {code}")
         } else {
             format!("không ví dụ nào khớp {asked}")
         }
@@ -356,34 +361,21 @@ pub(crate) fn choose<'a>(
     }
 }
 
-/// Request khớp đường dẫn mà kịch bản đã ghim ví dụ thì trả đúng ví dụ đó.
-fn pinned<'a>(
-    plan: &'a Plan,
-    method: &str,
-    called: &Called,
-    scenario: Option<&MockScenario>,
-    fits_code: &dyn Fn(&Example) -> bool,
-) -> Option<Found<'a>> {
-    let pins = &scenario?.pins;
-    if pins.is_empty() {
-        return None;
-    }
-    let endpoints = plan.book.endpoints.iter();
-    let found = endpoints.filter_map(|endpoint| {
-        let wanted = pins.get(&endpoint.request)?;
-        let example = endpoint.examples.iter().find(|one| one.id == *wanted)?;
-        if example.method != method || !fits_code(example) {
-            return None;
-        }
-        let fit = best(&example.paths, called, plan.matching.loose).ok()?;
-        Some((endpoint, example, fit))
-    });
-    let (endpoint, example, fit) = found.max_by_key(|(_, _, fit)| fit.score)?;
-    Some(Found {
-        endpoint,
-        example,
-        captured: fit.captured,
-        score: None,
-        pinned: true,
+/// Ví dụ mà kịch bản ghim cho request đang được gọi. Request được gọi là request có đường dẫn khớp
+/// nhất, nên ghim ở `/orders/:id` không chiếm `/orders/stats` của request khác.
+fn pinned<'a, 'b>(
+    considered: &'b [Considered<'a>],
+    scenario: &MockScenario,
+) -> Option<&'b Considered<'a>> {
+    let fit = |one: &Considered| Some(one.fit.as_ref()?.score);
+    let called = considered.iter().filter_map(fit).max()?;
+    considered.iter().find(|one| {
+        let request = &one.endpoint.request;
+        let own = considered
+            .iter()
+            .filter(|other| other.endpoint.request == *request);
+        scenario.pins.get(request) == Some(&one.example.id)
+            && one.fit.is_some()
+            && own.filter_map(fit).max() == Some(called)
     })
 }

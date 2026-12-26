@@ -3,6 +3,8 @@
 use percent_encoding::percent_decode_str;
 use similar::TextDiff;
 
+use super::body::same_text;
+
 /// Đoạn gõ sai tối đa chừng này thì chế độ chấp nhận lệch nhỏ vẫn coi là trùng.
 const CLOSE_ENOUGH: f32 = 0.8;
 
@@ -15,7 +17,10 @@ pub(crate) enum Segment {
         value: Option<String>,
     },
     /// Còn `{{biến}}` chưa biết giá trị. Có tên khi cả đoạn là một biến.
-    Open(Option<String>),
+    Open {
+        text: String,
+        name: Option<String>,
+    },
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -79,7 +84,10 @@ impl Path {
                         .strip_prefix("{{")
                         .and_then(|rest| rest.strip_suffix("}}"));
                     let name = name.filter(|name| !name.contains(['{', '}']));
-                    Segment::Open(name.map(str::to_owned))
+                    Segment::Open {
+                        text: decode(text),
+                        name: name.map(str::to_owned),
+                    }
                 } else {
                     Segment::Exact(decode(text))
                 }
@@ -99,8 +107,7 @@ impl Path {
                     out.push(':');
                     out.push_str(name);
                 }
-                Segment::Open(Some(name)) => out.extend(["{{", name, "}}"]),
-                Segment::Open(None) => out.push('*'),
+                Segment::Open { text, .. } => out.push_str(text),
             }
         }
         if self.trailing || out.is_empty() {
@@ -143,7 +150,10 @@ impl Path {
                     }
                     fit.captured.push((name.clone(), theirs.clone()));
                 }
-                Segment::Open(name) => {
+                Segment::Open { text, .. } if !same_text(text, theirs) => {
+                    return Err(format!("đoạn \"{theirs}\" không phải \"{text}\""));
+                }
+                Segment::Open { name, .. } => {
                     penalty += 20;
                     if let Some(name) = name {
                         fit.captured.push((name.clone(), theirs.clone()));

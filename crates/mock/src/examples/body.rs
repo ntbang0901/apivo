@@ -4,7 +4,7 @@ use percent_encoding::percent_decode_str;
 use s1post_store::{BodyDoc, BodyKind, PartKind};
 use serde_json::Value;
 
-use crate::{answer::Incoming, plan::Variables};
+use crate::{answer::Incoming, json_text::each_variable, plan::Variables};
 
 /// Giống nhau tới đâu.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -84,9 +84,9 @@ pub(crate) fn compare(example: &BodyDoc, call: &Incoming, variables: &Variables)
         BodyKind::None => same(call.body.is_empty()),
         BodyKind::Json | BodyKind::JavaScript | BodyKind::Xml | BodyKind::Html | BodyKind::Text => {
             let mine = variables.fill(&example.text);
-            same(match (parse(&mine), parse(&text)) {
+            same(match (parse_open(&mine), parse(&text)) {
                 (Some(mine), Some(theirs)) => json_matches(&mine, &theirs),
-                _ => mine.trim() == text.trim(),
+                _ => same_text(mine.trim(), text.trim()),
             })
         }
         BodyKind::Form => {
@@ -122,7 +122,7 @@ fn graphql(example: &BodyDoc, text: &str, variables: &Variables) -> Likeness {
     }
     let empty = || Value::Object(serde_json::Map::new());
     let mine = variables.fill(&example.variables);
-    let mine = parse(&mine)
+    let mine = parse_open(&mine)
         .filter(|value| !value.is_null())
         .unwrap_or_else(empty);
     let theirs = Some(sent["variables"].clone())
@@ -173,14 +173,69 @@ fn parse(text: &str) -> Option<Value> {
     serde_json::from_str(text.trim()).ok()
 }
 
-/// Chữ còn là `{{biến}}` chưa biết giá trị.
-pub(crate) fn is_open(text: &str) -> bool {
-    text.len() > 4 && text.starts_with("{{") && text.ends_with("}}")
+/// Như [`parse`], với `{{biến}}` chưa biết giá trị đứng ở chỗ của một số hay một object.
+fn parse_open(text: &str) -> Option<Value> {
+    parse(text).or_else(|| {
+        parse(&each_variable(text, |variable, is_quoted| {
+            if is_quoted {
+                variable.to_owned()
+            } else {
+                Value::from(variable).to_string()
+            }
+        }))
+    })
+}
+
+/// Cả chữ là một `{{biến}}` chưa biết giá trị.
+fn is_open(text: &str) -> bool {
+    let name = text
+        .strip_prefix("{{")
+        .and_then(|rest| rest.strip_suffix("}}"));
+    name.is_some_and(|name| !name.is_empty() && !name.contains("{{"))
+}
+
+/// Hai chữ giống nhau, với mỗi `{{biến}}` chưa biết giá trị thay cho một đoạn chữ không rỗng.
+pub(crate) fn same_text(mine: &str, theirs: &str) -> bool {
+    let mut left = mine;
+    let mut rest = theirs;
+    let mut is_after_variable = false;
+    loop {
+        let variable = left.find("{{").and_then(|start| {
+            let end = left[start..].find("}}")? + start + 2;
+            Some((start, end))
+        });
+        let piece = variable.map_or(left, |(start, _)| &left[..start]);
+        rest = if !is_after_variable {
+            match rest.strip_prefix(piece) {
+                Some(after) => after,
+                None => return false,
+            }
+        } else {
+            // Bỏ qua ít nhất một chữ cho biến đứng trước.
+            let Some(first) = rest.chars().next() else {
+                return false;
+            };
+            let after = &rest[first.len_utf8()..];
+            if variable.is_none() {
+                return after.ends_with(piece);
+            }
+            match after.find(piece) {
+                Some(at) => &after[at + piece.len()..],
+                None => return false,
+            }
+        };
+        match variable {
+            Some((_, end)) => left = &left[end..],
+            None => return rest.is_empty(),
+        }
+        is_after_variable = true;
+    }
 }
 
 fn json_matches(mine: &Value, theirs: &Value) -> bool {
     match (mine, theirs) {
         (Value::String(text), _) if is_open(text) => !theirs.is_null(),
+        (Value::String(mine), Value::String(theirs)) => same_text(mine, theirs),
         (Value::Object(mine), Value::Object(theirs)) => {
             mine.len() == theirs.len()
                 && mine.iter().all(|(key, value)| {
@@ -207,9 +262,9 @@ fn same_pairs<'a>(
 ) -> bool {
     for (name, value) in mine {
         let (name, value) = (variables.fill(name), variables.fill(value));
-        let found = theirs.iter().position(|(other, sent)| {
-            *other == name && (*sent == value || (is_open(&value) && !sent.is_empty()))
-        });
+        let found = theirs
+            .iter()
+            .position(|(other, sent)| *other == name && same_text(&value, sent));
         match found {
             Some(at) => theirs.swap_remove(at),
             None => return false,

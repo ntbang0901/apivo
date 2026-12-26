@@ -337,3 +337,74 @@ async fn two_thousand_examples_are_searched_quickly() {
     // Bản debug trên máy đang bận chậm hơn bản phát hành nhiều lần; chỉ bắt cách dò làm chậm hẳn.
     assert!(each.as_millis() < 500, "{each:?}");
 }
+
+/// Ghim cho `/orders/:id` không được chiếm luôn `/orders/stats`, vốn là một request khác.
+#[tokio::test]
+async fn a_pinned_example_answers_only_for_its_own_request() {
+    let mut open = request("GET", "/orders/:id", vec![example("mot", 200, "1")]);
+    open.examples.push(example("het", 409, "hết"));
+    let mut shop = Shop::new(vec![
+        open,
+        request("GET", "/orders/stats", vec![example("tk", 200, "tk")]),
+    ]);
+    let pinned = shop.plan().endpoints()[0].request.clone();
+    shop.set(|mock| {
+        mock.scenarios[0].pins = [(pinned, "het".to_owned())].into();
+    });
+    assert_eq!(got(&shop, "GET /orders/7").await, (409, "hết".into()));
+    assert_eq!(got(&shop, "GET /orders/stats").await, (200, "tk".into()));
+}
+
+#[tokio::test]
+async fn a_variable_stands_for_only_its_part_of_the_text() {
+    let shop = orders();
+    assert_eq!(got(&shop, "GET /files/bao-cao.json").await.0, 200);
+    assert_eq!(got(&shop, "GET /files/bao-cao.pdf").await.0, 404);
+    assert_eq!(got(&shop, "GET /files/.json").await.0, 404);
+
+    let mut saved = example("a", 200, "a");
+    saved.request = Some(ExampleRequest {
+        method: "POST".into(),
+        url: "/a".into(),
+        params: vec![Field::new("loc", "tu-{{ngay}}")],
+        headers: vec![header("Authorization", "Bearer {{token}}")],
+        body: BodyDoc {
+            kind: BodyKind::Json,
+            text: r#"{"ma": "DH-{{so}}", "gia": {{gia}}}"#.into(),
+            ..BodyDoc::default()
+        },
+        ..ExampleRequest::default()
+    });
+    let mut shop = Shop::new(vec![request("POST", "/a", vec![saved])]).secret("token", "x");
+    shop.set(|mock| {
+        mock.matching.headers = vec!["Authorization".into()];
+        mock.matching.body = true;
+    });
+    let ask = |target: &'static str, login: &'static str, body: &'static str| {
+        let shop = &shop;
+        async move { reply(shop, target, &[("authorization", login)], body).await }
+    };
+    let body = r#"{"ma":"DH-12","gia":9.5}"#;
+    let found = ask("POST /a?loc=tu-thu-hai", "Bearer abc", body).await;
+    assert_eq!(
+        (found.status, found.why.score),
+        (200, Some(110)),
+        "{:?}",
+        found.why
+    );
+    assert_eq!(ask("POST /a", "Basic abc", body).await.status, 404);
+    assert_eq!(
+        ask("POST /a", "Bearer abc", r#"{"ma":"SP-1","gia":1}"#)
+            .await
+            .status,
+        404
+    );
+}
+
+#[tokio::test]
+async fn a_status_no_example_has_is_named() {
+    let shop = orders();
+    let lost = reply(&shop, "GET /orders", &[("x-mock-response-code", "418")], "").await;
+    let note = lost.why.note.unwrap();
+    assert!(note.contains("418"), "{note}");
+}
