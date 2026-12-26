@@ -1,6 +1,7 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { deflateSync } from 'node:zlib';
+import { bodyAt } from './bodies';
 
 export interface TestServer {
   url: string;
@@ -82,8 +83,11 @@ async function answer(request: IncomingMessage, response: ServerResponse, body: 
       return json(200, { slow: true });
     case '/error':
       return json(500, { message: 'Hết hàng' });
-    default:
+    default: {
+      const body = bodyAt(pathname, searchParams, `http://${request.headers.host}`);
+      if (body) return send(200, body.type, body.content, body.headers);
       return json(404, { message: 'Không có đường dẫn này' });
+    }
   }
 }
 
