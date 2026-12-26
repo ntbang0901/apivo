@@ -24,7 +24,7 @@ pub fn read(config: &Element, beside: &dyn Beside) -> Table {
     let configuration = source.and_then(|one| one.child("configuration"));
     let rows = match (kind.to_ascii_lowercase().as_str(), configuration) {
         ("grid", Some(configuration)) => grid(configuration, &columns),
-        ("file", Some(configuration)) => file(configuration, columns.len(), beside),
+        ("file", Some(configuration)) => file(configuration, beside),
         (_, _) => Err(match kind {
             "" => "data source này không ghi loại".to_owned(),
             kind => format!("data source loại {kind} chưa đọc được"),
@@ -78,11 +78,7 @@ fn grid(configuration: &Element, columns: &[String]) -> Result<Vec<Vec<String>>,
 
 /// File chữ ngăn bằng dấu phẩy, không có dòng tiêu đề. Đường dẫn trong project là của máy người tạo,
 /// nên chỉ tìm file cùng tên nằm cạnh project.
-fn file(
-    configuration: &Element,
-    columns: usize,
-    beside: &dyn Beside,
-) -> Result<Vec<Vec<String>>, String> {
+fn file(configuration: &Element, beside: &dyn Beside) -> Result<Vec<Vec<String>>, String> {
     let path = configuration.child_text("file");
     let name = path.trim().rsplit(['/', '\\']).next().unwrap_or_default();
     if name.is_empty() {
@@ -98,8 +94,8 @@ fn file(
         .filter(|line| !line.trim().is_empty())
         .map(|line| split(line, separator))
         .collect();
-    match rows.iter().any(|row| row.len() >= columns.min(1)) {
-        true => Ok(rows),
-        false => Err(format!("file {name} không có dòng dữ liệu nào")),
+    match rows.is_empty() {
+        true => Err(format!("file {name} không có dòng dữ liệu nào")),
+        false => Ok(rows),
     }
 }

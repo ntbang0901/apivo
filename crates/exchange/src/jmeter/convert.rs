@@ -5,22 +5,18 @@ use std::{collections::BTreeMap, sync::Arc};
 
 use s1post_store::{CollectionDoc, Doc, FolderDoc, RunConfig, Scripts, Tree, id_from};
 
+mod data;
+mod groups;
+
 use super::{
-    elements::Checks,
+    checks::Checks,
     functions::{self, Found, expand},
-    load::load_plan,
     plan::{Node, items, prop},
     sampler::{self, Defaults, Inherited, Login},
 };
 use crate::{
     Beside, Bundle, DataFile,
-    legacy::{
-        address::Addresses,
-        script::Script,
-        secrets,
-        table::{Table, data_path, split},
-        variables::Variables,
-    },
+    legacy::{address::Addresses, script::Script, secrets, variables::Variables},
 };
 
 pub struct Converter<'a> {
@@ -155,25 +151,6 @@ impl<'a> Converter<'a> {
             self.place = outside;
         }
         found
-    }
-
-    /// Cách chạy theo cấu hình tải của một Thread Group.
-    fn suggest_run(&mut self, plan: &Node, group: &Node, id: &str) {
-        let Some(mut run) = load_plan(group).and_then(|load| load.suggested_run()) else {
-            return;
-        };
-        run.items = vec![id.to_owned()];
-        // Timer đặt thẳng ở Test Plan hay ở nhóm áp cho mọi request của nhóm.
-        run.delay_ms = [plan, group]
-            .iter()
-            .flat_map(|level| &level.children)
-            .filter(|node| node.is_on() && node.kind() == "ConstantTimer")
-            .filter_map(|node| {
-                let delay = prop(node.element, "ConstantTimer.delay");
-                delay.trim().parse::<u32>().ok()
-            })
-            .fold(0, u32::saturating_add);
-        self.runs.push(run);
     }
 
     /// Phần tử không phải sampler hay controller: áp vào phạm vi.
@@ -311,53 +288,6 @@ impl<'a> Converter<'a> {
         }
     }
 
-    fn controller_note(&mut self, node: &Node) {
-        let element = node.element;
-        let text = match node.kind() {
-            "LoopController" => {
-                let loops = prop(element, "LoopController.loops");
-                if loops.trim() == "1" {
-                    return;
-                }
-                format!(
-                    "Loop Controller lặp {} lần: app chưa lặp riêng một folder",
-                    loops.trim()
-                )
-            }
-            "IfController" => format!(
-                "điều kiện của If Controller chưa chuyển được, request trong folder luôn chạy: {}",
-                prop(element, "IfController.condition").trim()
-            ),
-            "WhileController" => format!(
-                "điều kiện của While Controller chưa chuyển được, request trong folder chạy một lần: {}",
-                prop(element, "WhileController.condition").trim()
-            ),
-            "ForeachController" => {
-                "ForEach Controller chưa chuyển được, request trong folder chạy một lần".into()
-            }
-            "OnceOnlyController" => "Once Only Controller: app chạy folder này ở mọi vòng".into(),
-            "RandomController"
-            | "RandomOrderController"
-            | "ThroughputController"
-            | "InterleaveControl"
-            | "SwitchController"
-            | "CriticalSectionController" => format!(
-                "{} chọn hoặc đổi thứ tự request; app chạy lần lượt mọi request",
-                node.kind()
-            ),
-            "ModuleController" | "IncludeController" => format!(
-                "{} gọi phần test ở chỗ khác, app chưa chuyển được",
-                node.kind()
-            ),
-            "TestFragmentController" => {
-                "Test Fragment: JMeter chỉ chạy nó khi được gọi tới, còn app chạy như một folder"
-                    .into()
-            }
-            _ => return,
-        };
-        self.note_here(text);
-    }
-
     /// Sampler khác HTTP và những thứ không chạy được.
     fn other(&mut self, node: &Node) {
         let kind = node.kind();
@@ -371,102 +301,6 @@ impl<'a> Converter<'a> {
             }
             _ => {}
         }
-    }
-
-    /// Mô tả folder: lời chú và cấu hình tải.
-    fn about(&mut self, node: &Node) -> String {
-        let mut parts = vec![prop(node.element, "TestPlan.comments").trim().to_owned()];
-        if let Some(plan) = load_plan(node) {
-            let text = format!("Cấu hình tải trong JMeter: {}.", plan.describe());
-            let how = match plan.suggested_run() {
-                Some(run) => format!(
-                    "chọn \"{}\" trong \"Cách chạy đã lưu\" để chạy đủ số vòng; thời gian tăng dần không chuyển được",
-                    run.name
-                ),
-                None => "khi chạy collection thì đặt số vòng ở phần chạy".into(),
-            };
-            self.note_here(format!("{text} App chưa chạy đo tải, {how}"));
-            parts.push(text);
-        }
-        parts.retain(|part| !part.is_empty());
-        parts.join("\n\n")
-    }
-
-    /// CSV Data Set: đọc được file cạnh test plan thì chép vào workspace kèm dòng tiêu đề.
-    fn csv(&mut self, node: &Node, owner: &str) {
-        let element = node.element;
-        let written = prop(element, "filename");
-        let written = written.trim();
-        let file = written
-            .rsplit(['/', '\\'])
-            .next()
-            .unwrap_or_default()
-            .to_owned();
-        let names: Vec<String> = prop(element, "variableNames")
-            .split(',')
-            .map(|name| name.trim().to_owned())
-            .filter(|name| !name.is_empty())
-            .collect();
-        let delimiter = match prop(element, "delimiter").as_str() {
-            "\\t" => '\t',
-            text => text.chars().next().unwrap_or(','),
-        };
-        let columns = if names.is_empty() {
-            "cột ghi ở dòng đầu của file".to_owned()
-        } else {
-            format!("các cột {}", names.join(", "))
-        };
-        let read = (!file.is_empty() && !file.contains("${"))
-            .then(|| self.beside.read(&file).ok())
-            .flatten();
-        let Some(bytes) = read else {
-            let header = if names.is_empty() {
-                String::new()
-            } else {
-                format!(". File cần có dòng đầu là {}", names.join(","))
-            };
-            self.note_here(format!(
-                "CSV Data Set đọc file {written}: chọn file này khi chạy collection ({columns}){header}"
-            ));
-            return;
-        };
-        let text = crate::decode(&bytes).into_owned();
-        let mut lines = text.lines().filter(|line| !line.is_empty());
-        let skips_first = prop(element, "ignoreFirstLine") == "true";
-        let header = match (names.is_empty(), skips_first) {
-            (true, _) => lines
-                .next()
-                .map(|line| split(line, delimiter))
-                .unwrap_or_default(),
-            (false, true) => {
-                lines.next();
-                names
-            }
-            (false, false) => names,
-        };
-        let rows = lines.map(|line| split(line, delimiter)).collect();
-        let table = Table::new(header, Ok(rows));
-        let Some(csv) = table.csv() else {
-            let reason = table.rows.err().unwrap_or_default();
-            self.note_here(format!("CSV Data Set đọc file {file}: {reason}"));
-            return;
-        };
-        let path = data_path(file.trim_end_matches(".csv"), &self.files);
-        self.note_here(format!(
-            "dữ liệu của {file} được chép vào {path}. Để chạy với dữ liệu đó, chọn \"Dữ liệu {file}\" trong \"Cách chạy đã lưu\""
-        ));
-        if !table.hidden.is_empty() {
-            table.declare_hidden(&mut self.variables);
-            self.note_here(table.hidden_note());
-        }
-        self.runs.push(RunConfig {
-            name: format!("Dữ liệu {file}"),
-            // Đặt ở cấp Test Plan thì dùng cho cả collection.
-            items: vec![owner.to_owned()],
-            data: path.clone(),
-            ..RunConfig::default()
-        });
-        self.files.push(DataFile { path, text: csv });
     }
 
     fn finish(
