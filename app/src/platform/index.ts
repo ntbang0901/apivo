@@ -57,6 +57,8 @@ export interface Platform {
   /** Mở thư mục chứa file trong Finder hoặc trình quản lý file. */
   reveal(path: string): Promise<void>;
   copy(text: string): Promise<void>;
+  /** Chữ đang có trong bộ nhớ tạm. */
+  paste(): Promise<string>;
   /** Phóng to thu nhỏ cả giao diện, `1` là cỡ gốc. */
   setZoom(scale: number): void;
   notify(title: string, body: string): Promise<void>;

@@ -22,6 +22,7 @@ export const browserPlatform: Platform = {
     toast(t('Đường dẫn của file'), { description: path });
   },
   copy: (text) => navigator.clipboard.writeText(text),
+  paste: () => navigator.clipboard.readText(),
   setZoom: (scale) => document.documentElement.style.setProperty('zoom', String(scale)),
   async notify(title, body) {
     toast(title, { description: body });

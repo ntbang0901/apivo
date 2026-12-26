@@ -1,7 +1,7 @@
 import { invoke } from '@tauri-apps/api/core';
 import { getCurrentWebview } from '@tauri-apps/api/webview';
 import { getCurrentWindow } from '@tauri-apps/api/window';
-import { writeText } from '@tauri-apps/plugin-clipboard-manager';
+import { readText, writeText } from '@tauri-apps/plugin-clipboard-manager';
 import { open, save } from '@tauri-apps/plugin-dialog';
 import {
   isPermissionGranted,
@@ -35,6 +35,8 @@ export const tauriPlatform: Platform = {
   openExternal: (url) => openUrl(url),
   reveal: (path) => revealItemInDir(path),
   copy: (text) => writeText(text),
+  // Bộ nhớ tạm đang giữ ảnh hay file thì không có chữ nào để dán.
+  paste: () => readText().catch(() => ''),
   setZoom: (scale) => void getCurrentWebview().setZoom(scale),
   async notify(title, body) {
     const allowed = (await isPermissionGranted()) || (await requestPermission()) === 'granted';

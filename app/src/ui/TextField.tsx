@@ -1,6 +1,6 @@
 import clsx from 'clsx';
 import { Search, X } from 'lucide-react';
-import { type ComponentProps, type ReactNode, useId } from 'react';
+import { type ComponentProps, type ReactNode, type Ref, useId } from 'react';
 import { t } from '@/i18n';
 import { IconButton } from './Button';
 import styles from './TextField.module.css';
@@ -100,6 +100,7 @@ interface SearchProps {
   className?: string | undefined;
   autoFocus?: boolean;
   onKeyDown?: ComponentProps<'input'>['onKeyDown'];
+  ref?: Ref<HTMLInputElement>;
 }
 
 export function SearchField({ label, value, onChange, className, ...rest }: SearchProps) {

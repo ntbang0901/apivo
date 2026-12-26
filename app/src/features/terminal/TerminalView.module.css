@@ -1,0 +1,56 @@
+.terminal {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+.tabs {
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.search {
+  flex: 0 1 260px;
+  min-width: 80px;
+}
+
+.none {
+  flex: 1;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+
+.screen {
+  flex: 1;
+  min-height: 0;
+  padding: 6px 0 0 10px;
+  overflow: hidden;
+}
+
+.screen > div {
+  height: 100%;
+}
+
+/* xterm tự vẽ thanh cuộn, sửa cho giống các thanh cuộn khác trong app. */
+.screen :global(.xterm .xterm-scrollable-element > .scrollbar > .slider) {
+  border: 3px solid transparent;
+  border-left-width: 6px;
+  border-radius: 9px 6px 6px 9px / 6px;
+  background: var(--border-strong) content-box;
+}
+
+.screen :global(.xterm .xterm-scrollable-element > .scrollbar > .slider:hover),
+.screen :global(.xterm .xterm-scrollable-element > .scrollbar > .slider.active) {
+  background: var(--text-3) content-box;
+}
