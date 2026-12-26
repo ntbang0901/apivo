@@ -41,7 +41,7 @@ export const isRequest = ({ type, id }: TabData): boolean =>
   type === 'item' && docOf(id)?.doc.kind === 'request';
 
 /** Bản sao chưa lưu của request, kể cả những gì đang sửa dở. */
-export function duplicateTab(tab: TabData): void {
+function duplicateTab(tab: TabData): void {
   const open = docOf(tab.id);
   if (open?.doc.kind !== 'request') return;
   const { kind: _, ...request } = open.doc;

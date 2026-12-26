@@ -11,7 +11,7 @@ interface Arrangement {
   order: string[];
 }
 
-export interface BarItem {
+interface BarItem {
   id: string;
   title: string;
 }
@@ -33,10 +33,10 @@ export function arrange<T extends { id: string }>(items: T[], order: string[]): 
 const change = (bar: BarId, some: Partial<Arrangement>) =>
   remember(keyOf(bar), { ...recall(keyOf(bar), PLAIN, 'app'), ...some }, 'app');
 
-export const resetBar = (bar: BarId): void => remember(keyOf(bar), null, 'app');
+const resetBar = (bar: BarId): void => remember(keyOf(bar), null, 'app');
 
 /** Mọi mục có thể nằm trên thanh, theo thứ tự app sắp sẵn. */
-export function barItems(bar: BarId): BarItem[] {
+function barItems(bar: BarId): BarItem[] {
   if (bar === 'status') {
     return contributions('status').map(({ id, title }) => ({ id, title: title?.() ?? id }));
   }
@@ -44,14 +44,14 @@ export function barItems(bar: BarId): BarItem[] {
   return all.map(({ id, title }) => ({ id, title: title() }));
 }
 
-export function toggleItem(bar: BarId, id: string): void {
+function toggleItem(bar: BarId, id: string): void {
   const { hidden } = recall(keyOf(bar), PLAIN, 'app');
   change(bar, {
     hidden: hidden.includes(id) ? hidden.filter((other) => other !== id) : [...hidden, id],
   });
 }
 
-export function moveItem(bar: BarId, id: string, step: 1 | -1): void {
+function moveItem(bar: BarId, id: string, step: 1 | -1): void {
   const { order } = recall(keyOf(bar), PLAIN, 'app');
   const ids = arrange(barItems(bar), order).map((item) => item.id);
   const from = ids.indexOf(id);
@@ -60,7 +60,7 @@ export function moveItem(bar: BarId, id: string, step: 1 | -1): void {
   change(bar, { order: ids.toSpliced(from, 1).toSpliced(to, 0, id) });
 }
 
-export const useArrangement = (bar: BarId): Arrangement => useMemory(keyOf(bar), PLAIN, 'app')[0];
+const useArrangement = (bar: BarId): Arrangement => useMemory(keyOf(bar), PLAIN, 'app')[0];
 
 /** Những mục đang hiện, theo thứ tự người dùng xếp. */
 export function useBar<T extends { id: string }>(bar: BarId, items: T[]): T[] {
