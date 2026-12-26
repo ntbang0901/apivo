@@ -34,6 +34,8 @@ s1post-spec = { path = "crates/spec" }
 s1post-store = { path = "crates/store" }
 s1post-testkit = { path = "crates/testkit" }
 s1post-webapi = { path = "crates/webapi" }
+s1post-wire = { path = "crates/wire" }
+s1post-access = { path = "crates/access" }
 
 async-trait = "0.1"
 base64 = "0.22"
@@ -58,9 +60,11 @@ quick-xml = "0.42"
 rquickjs = "0.15"
 rusqlite = { version = "0.44", features = ["bundled"] }
 rustix = { version = "1.1", default-features = false, features = ["fs", "std"] }
+schemars = "1.2.3"
 serde = { version = "1", features = ["derive"] }
 serde-saphyr = "3.1"
 serde_json = { version = "1", features = ["float_roundtrip", "preserve_order"] }
+sha2 = "0.11.3"
 similar = "3.3"
 tempfile = "3"
 thiserror = "2"
