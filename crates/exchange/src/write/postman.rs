@@ -130,4 +130,6 @@ fn pretty(value: &Value) -> Result<Vec<u8>, String> {
 }
 
 #[cfg(test)]
+mod real;
+#[cfg(test)]
 mod tests;

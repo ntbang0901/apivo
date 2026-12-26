@@ -1,6 +1,6 @@
 use s1post_store::{
-    BodyDoc, BodyKind, CollectionDoc, Doc, EnvironmentDoc, ExampleDoc, Field, FolderDoc, LinkDoc,
-    RequestDoc, RunConfig, SavedBody, Scripts, Tree, VariableDoc,
+    BodyDoc, BodyKind, CollectionDoc, Doc, EnvironmentDoc, ExampleDoc, ExampleResponse, Field,
+    FolderDoc, LinkDoc, RequestDoc, RunConfig, SavedBody, Scripts, Tree, VariableDoc,
 };
 use serde_json::{Value, json};
 
@@ -272,4 +272,89 @@ fn what_postman_cannot_hold_is_named_item_by_item() {
         written["variable"],
         json!([{ "key": "vault-Khóa Stripe", "value": "", "secret": true }])
     );
+}
+
+#[test]
+fn headers_of_saved_responses_keep_their_description() {
+    let header = Field {
+        description: "Máy chủ cho giữ bao lâu".into(),
+        ..Field::new("Cache-Control", "no-store")
+    };
+    let asked = RequestDoc {
+        name: "Xem".into(),
+        url: "http://a.vn/x".into(),
+        examples: vec![ExampleDoc {
+            id: "v".into(),
+            name: "Được".into(),
+            response: ExampleResponse {
+                status: 200,
+                headers: vec![header.clone()],
+                ..ExampleResponse::default()
+            },
+            ..ExampleDoc::default()
+        }],
+        ..RequestDoc::default()
+    };
+    let export = one(collection(
+        "c",
+        CollectionDoc {
+            name: "C".into(),
+            ..CollectionDoc::default()
+        },
+        vec![request("r", asked)],
+    ));
+    let output = write(&Collections, &export, json!({}));
+    let back = read_back(&text(&output, "C.postman_collection.json"));
+    let Doc::Request(asked) = back.collections[0].children[0].doc.as_ref() else {
+        panic!("mất request");
+    };
+    assert_eq!(asked.examples[0].response.headers, [header]);
+}
+
+#[test]
+fn a_vault_mark_that_is_never_sent_stays_as_written() {
+    let script = "// Viết {{vault:...}} trong ô cần khóa";
+    let asked = RequestDoc {
+        name: "Xem".into(),
+        url: "http://a.vn/x".into(),
+        description: "Khóa ở {{vault:khóa}}".into(),
+        scripts: Scripts {
+            before_request: script.into(),
+            after_response: String::new(),
+        },
+        ..RequestDoc::default()
+    };
+    let export = one(collection(
+        "c",
+        CollectionDoc {
+            name: "C".into(),
+            ..CollectionDoc::default()
+        },
+        vec![request("r", asked)],
+    ));
+    let output = write(&Collections, &export, json!({}));
+    let written = text(&output, "C.postman_collection.json");
+    assert!(written.contains(script) && written.contains("Khóa ở {{vault:khóa}}"));
+    assert!(!written.contains("vault-"), "{written}");
+    assert_eq!(output.omissions, []);
+}
+
+#[test]
+fn leftovers_the_schema_rejects_are_not_written_back() {
+    let source = json!({
+        "info": {
+            "name": "Cũ",
+            "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+            "version": null
+        },
+        "auth": { "type": "bearer", "bearer": [], "basic": null },
+        "item": [{ "name": "F", "item": [], "variable": null, "protocolProfileBehavior": [] }]
+    });
+    let read = read_back(&source.to_string());
+    let output = write(&Collections, &one(read.collections[0].clone()), json!({}));
+    let written = json_of(&output, "Cũ.postman_collection.json");
+    assert_eq!(written["info"].get("version"), None);
+    assert_eq!(written["item"][0].get("protocolProfileBehavior"), None);
+    assert_eq!(written["item"][0].get("variable"), None);
+    assert_eq!(written["auth"].get("basic"), None);
 }

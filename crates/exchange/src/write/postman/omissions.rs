@@ -5,6 +5,7 @@ use s1post_oauth::missing_in_postman;
 use s1post_store::{AuthDoc, Doc, RequestDoc, Tree};
 use serde_json::{Map, Value};
 
+use super::adapt::vault_names;
 use crate::{
     own_syntax,
     write::{Environment, Omission, attached},
@@ -140,14 +141,7 @@ fn syntax_note(doc: &Value) -> Option<String> {
 }
 
 fn vault_note(doc: &Value) -> Option<String> {
-    let text = doc.to_string();
-    let mut names: Vec<&str> = text
-        .split("{{vault:")
-        .skip(1)
-        .filter_map(|rest| Some(rest.split_once("}}")?.0))
-        .collect();
-    names.sort_unstable();
-    names.dedup();
+    let names: Vec<String> = vault_names(doc).into_iter().collect();
     (!names.is_empty()).then(|| {
         format!(
             "Postman không đọc được két của s1post: {} thành biến bí mật để trống, tên bắt đầu bằng \

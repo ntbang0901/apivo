@@ -8,6 +8,8 @@ use serde_json::{Map, Value};
 const VAULT: &str = "{{vault:";
 /// Tên biến thay cho mục trong két. Postman dành `{{vault:…}}` cho két của riêng nó.
 const VAULT_VARIABLE: &str = "vault-";
+/// Những khóa chứa chữ không bao giờ được thay biến khi gửi, nên `{{vault:…}}` ở đó chỉ là chữ.
+const NEVER_SENT: [&str; 3] = ["scripts", "description", "examples"];
 
 pub(super) fn collection(tree: &Tree) -> Value {
     let mut vault = BTreeSet::new();
@@ -18,6 +20,7 @@ pub(super) fn collection(tree: &Tree) -> Value {
     let mut value = collection_to_model(&tree).to_value();
     fill_headers(&mut value);
     mark_secrets(&mut value);
+    drop_invalid(&mut value);
     value
 }
 
@@ -105,9 +108,19 @@ fn rewrite(value: &mut Value, vault: &mut BTreeSet<String>) {
             *text = text.replace(VAULT, &format!("{{{{{VAULT_VARIABLE}"));
         }
         Value::Array(items) => items.iter_mut().for_each(|item| rewrite(item, vault)),
-        Value::Object(map) => map.values_mut().for_each(|value| rewrite(value, vault)),
+        Value::Object(map) => map
+            .iter_mut()
+            .filter(|(key, _)| !NEVER_SENT.contains(&key.as_str()))
+            .for_each(|(_, value)| rewrite(value, vault)),
         _ => {}
     }
+}
+
+/// Tên những mục trong két mà phần tử này dùng khi gửi.
+pub(super) fn vault_names(doc: &Value) -> BTreeSet<String> {
+    let mut names = BTreeSet::new();
+    rewrite(&mut doc.clone(), &mut names);
+    names
 }
 
 fn add_vault(variables: &mut Vec<VariableDoc>, vault: BTreeSet<String>) {
@@ -120,6 +133,33 @@ fn add_vault(variables: &mut Vec<VariableDoc>, vault: BTreeSet<String>) {
                 ..VariableDoc::new(name, "")
             });
         }
+    }
+}
+
+/// Vài công cụ hay file v1 để lại `"version": null`, `"variable": null` hay
+/// `"protocolProfileBehavior": []`. Những thứ đó không mang gì và schema không nhận.
+fn drop_invalid(value: &mut Value) {
+    match value {
+        Value::Array(items) => items.iter_mut().for_each(drop_invalid),
+        Value::Object(map) => {
+            for key in ["version", "variable"] {
+                if map.get(key).is_some_and(Value::is_null) {
+                    map.shift_remove(key);
+                }
+            }
+            if map
+                .get("protocolProfileBehavior")
+                .is_some_and(|settings| !settings.is_object())
+            {
+                map.shift_remove("protocolProfileBehavior");
+            }
+            // `"basic": null` cạnh kiểu đang dùng.
+            if let Some(Value::Object(auth)) = map.get_mut("auth") {
+                auth.retain(|_, params| !params.is_null());
+            }
+            map.values_mut().for_each(drop_invalid);
+        }
+        _ => {}
     }
 }
 
