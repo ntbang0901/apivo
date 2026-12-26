@@ -29,6 +29,7 @@ export function Rail() {
             onClick={() => choose(current === id ? null : id)}
             onDragEnter={(event) => openLater(event, id)}
             onDragLeave={() => clearTimeout(waiting.current)}
+            onDrop={() => clearTimeout(waiting.current)}
           >
             <Icon size={19} strokeWidth={1.75} aria-hidden />
           </button>

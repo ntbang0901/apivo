@@ -38,3 +38,8 @@
   color: var(--accent);
   box-shadow: var(--shadow-1);
 }
+
+/* Hình bên trong không nhận chuột, để kéo ngang qua nút chỉ tính là một lần vào và một lần ra. */
+.item svg {
+  pointer-events: none;
+}

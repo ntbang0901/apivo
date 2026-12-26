@@ -186,6 +186,33 @@ test('kéo một lần gửi qua biểu tượng Collections rồi thả vào fo
   expect(nodes[nodes[books]?.children.at(-1) ?? '']?.name).toBe('/login');
 });
 
+test('kéo ngang qua một biểu tượng rồi đi tiếp thì mục đó không tự mở', async ({
+  openApp,
+  workspace,
+  server,
+}) => {
+  await fillSample(workspace, server.url);
+  const page = await openApp();
+  await sendNew(page, `${server.url}/login`, '200 OK');
+  await page.keyboard.press('Meta+Shift+h');
+  await sent(page, /login/).hover();
+  await page.mouse.down();
+  const rail = page.getByRole('navigation', { name: 'Các mục chính' });
+  const icon = await rail.getByRole('button', { name: 'Môi trường' }).boundingBox();
+  if (!icon) throw new Error('không thấy biểu tượng Môi trường');
+  const middle = icon.y + icon.height / 2;
+  await page.mouse.move(icon.x + 2, middle);
+  await page.mouse.move(icon.x + icon.width / 2, middle, { steps: 3 });
+  await page.mouse.move(icon.x + 300, middle + 200, { steps: 3 });
+  // Lâu hơn thời gian phải giữ yên trên biểu tượng.
+  await page.waitForTimeout(700);
+  await page.mouse.up();
+  await expect(rail.getByRole('button', { name: 'Lịch sử' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+});
+
 test('gửi rồi lưu thẳng response thành file bằng phím tắt', async ({
   openApp,
   workspace,
