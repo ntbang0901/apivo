@@ -21,7 +21,7 @@ use crate::{
     },
     output::print,
     problem,
-    text::clean,
+    text::{clean, table},
 };
 
 /// Trả về mã thoát: hỏng là 1, gõ sai đã bị chặn từ trước với mã 2.
@@ -214,17 +214,17 @@ fn list(args: &ListDatasetsArgs, out: &Out) -> Result<()> {
                 .to_vec(),
         ];
         rows.extend(all.iter().map(|one| {
-            let file = text(&one["file"]);
+            let file = plain(&one["file"]);
             let file = match one["error"].as_str() {
                 Some(problem) => format!("{file} (hỏng: {problem})"),
                 None => file,
             };
             vec![
-                text(&one["name"]),
-                text(&one["sources"]),
-                text(&one["views"]),
+                plain(&one["name"]),
+                plain(&one["sources"]),
+                plain(&one["views"]),
                 file,
-                text(&one["id"]),
+                plain(&one["id"]),
             ]
         }));
         table(&rows)
@@ -262,8 +262,8 @@ fn get(args: &GetDatasetArgs, shelf: &Shelf, out: &Out) -> Result<()> {
         for source in &sources {
             said += &format!(
                 "\nNguồn {}: {}\n",
-                text(&source["name"]),
-                text(&source["path"])
+                plain(&source["name"]),
+                plain(&source["path"])
             );
             if let Some(problem) = source["error"].as_str() {
                 said += &format!("  lỗi: {problem}\n");
@@ -273,18 +273,18 @@ fn get(args: &GetDatasetArgs, shelf: &Shelf, out: &Out) -> Result<()> {
                 said += "  chưa nạp\n";
                 continue;
             };
-            said += &format!("  {} dòng\n", text(&source["rows"]));
+            said += &format!("  {} dòng\n", plain(&source["rows"]));
             for column in columns {
                 said += &format!(
                     "  - {} ({})\n",
-                    text(&column["name"]),
-                    text(&column["kind"])
+                    plain(&column["name"]),
+                    plain(&column["kind"])
                 );
             }
         }
         for view in &views {
-            said += &format!("\nView {}:\n", text(&view["name"]));
-            for line in text(&view["query"]).lines() {
+            said += &format!("\nView {}:\n", plain(&view["name"]));
+            for line in plain(&view["query"]).lines() {
                 said += &format!("  {line}\n");
             }
         }
@@ -353,36 +353,10 @@ fn confirmed(question: &str) -> Result<bool> {
 }
 
 /// Một giá trị JSON như người đọc: chuỗi thì không kèm nháy.
-pub(super) fn text(value: &Value) -> String {
+pub(super) fn plain(value: &Value) -> String {
     value
         .as_str()
         .map_or_else(|| value.to_string(), str::to_owned)
-}
-
-/// Bảng chữ, cột cuối không đệm khoảng trắng.
-pub(super) fn table(rows: &[Vec<String>]) -> String {
-    let mut widths = vec![];
-    for row in rows {
-        widen(&mut widths, row);
-    }
-    rows.iter().map(|row| line(&widths, row)).collect()
-}
-
-pub(super) fn widen(widths: &mut Vec<usize>, row: &[String]) {
-    widths.resize(widths.len().max(row.len()), 0);
-    for (width, cell) in widths.iter_mut().zip(row) {
-        *width = (*width).max(cell.chars().count());
-    }
-}
-
-pub(super) fn line(widths: &[usize], row: &[String]) -> String {
-    let mut said = String::new();
-    for (width, cell) in widths.iter().zip(row) {
-        said += &format!("{cell:width$}  ");
-    }
-    said.truncate(said.trim_end().len());
-    said.push('\n');
-    said
 }
 
 /// Đường dẫn có khoảng trắng thì chép lại vào terminal phải có nháy.

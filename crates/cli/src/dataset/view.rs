@@ -21,13 +21,13 @@ use serde_json::{Value, json};
 
 use super::{
     Found, Shelf,
-    command::{Out, line, table, text, widen},
+    command::{Out, plain},
     find, save,
 };
 use crate::{
     args::{CreateViewArgs, ParamArgs, UpdateViewArgs, ViewArgs, ViewCommand},
     load::{self, Loader},
-    text::clean,
+    text::{clean, line, table, widen},
 };
 
 /// Câu gõ ở dòng lệnh chạy lâu nhất chừng này.
@@ -67,7 +67,7 @@ fn list(found: &Found, out: &Out) -> Result<()> {
                 .unwrap_or("")
                 .split_whitespace()
                 .collect();
-            vec![text(&one["name"]), query.join(" "), text(&one["id"])]
+            vec![plain(&one["name"]), query.join(" "), plain(&one["id"])]
         }));
         table(&rows)
     })

@@ -3,16 +3,19 @@
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
-use s1post_dataset::{Trouble, keep_copy, rename_source, resolve, sql};
+use s1post_dataset::{Trouble, keep_copy, rename_source, sql};
 use s1post_store::{CsvOptions, JsonOptions, ReadOptions, SourceDoc, new_id};
 use serde_json::{Value, json};
 
 use super::{
     Found, Shelf,
-    command::{Out, load, table, text},
+    command::{Out, load, plain},
     find, save,
 };
-use crate::args::{AddSourceArgs, ReadArgs, SourceArgs, SourceCommand, UpdateSourceArgs};
+use crate::{
+    args::{AddSourceArgs, ReadArgs, SourceArgs, SourceCommand, UpdateSourceArgs},
+    text::table,
+};
 
 pub(super) fn command(command: SourceCommand, shelf: &Shelf, out: &Out) -> Result<()> {
     match command {
@@ -88,7 +91,7 @@ fn list(found: &Found, out: &Out) -> Result<()> {
         rows.extend(
             sources
                 .iter()
-                .map(|one| vec![text(&one["name"]), text(&one["path"]), text(&one["id"])]),
+                .map(|one| vec![plain(&one["name"]), plain(&one["path"]), plain(&one["id"])]),
         );
         table(&rows)
     })
@@ -185,8 +188,7 @@ fn kept(root: &Path, from: &Path, ref_only: bool) -> Result<String> {
         return Ok(from.display().to_string());
     }
     let name = from.file_name().unwrap_or_default().to_string_lossy();
-    keep_copy(&resolve(root, "."), from, &name)
-        .with_context(|| format!("không chép được {}", from.display()))
+    keep_copy(root, from, &name).with_context(|| format!("không chép được {}", from.display()))
 }
 
 /// Tên bảng theo tên file, viết được trong SQL mà không cần nháy, và chưa ai dùng.
