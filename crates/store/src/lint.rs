@@ -212,6 +212,36 @@ fn line_of(text: &str, needle: &str) -> Option<u64> {
     u64::try_from(at + 1).ok()
 }
 
+/// Những cách viết một khóa ở đầu dòng.
+fn heads(key: &str) -> [String; 3] {
+    [
+        format!("{key}:"),
+        format!("\"{key}\":"),
+        format!("'{key}':"),
+    ]
+}
+
+/// Dòng của một khóa ở cấp ngoài cùng, đếm từ 1.
+fn line_of_key(text: &str, key: &str) -> Option<u64> {
+    let heads = heads(key);
+    let is_key = |line: &str| heads.iter().any(|head| line.starts_with(head));
+    u64::try_from(text.lines().position(is_key)? + 1).ok()
+}
+
+/// Dòng khai báo biến tên `name` lần thứ `nth`, đếm từ 0. Tên biến còn có thể nằm trong giá trị
+/// hay mô tả của biến khác nên phải đúng chỗ ghi tên.
+fn line_of_variable(text: &str, name: &str, nth: usize) -> Option<u64> {
+    let is_name = |line: &str| {
+        // Không thụt vào thì là tên của chính môi trường hay collection.
+        let line = line.strip_prefix([' ', '-']).unwrap_or_default();
+        let line = line.trim_start_matches([' ', '-']);
+        let value = line.strip_prefix("name:").map(str::trim);
+        value.is_some_and(|value| value.trim_matches(['"', '\'']) == name)
+    };
+    let mut found = text.lines().enumerate().filter(|(_, line)| is_name(line));
+    u64::try_from(found.nth(nth)?.0 + 1).ok()
+}
+
 fn broken(path: &str, bytes: &[u8], problem: Problem) -> Finding {
     let text = String::from_utf8_lossy(bytes);
     let marker = text.lines().position(|line| line.starts_with("<<<<<<<"));
@@ -254,7 +284,7 @@ fn unknown_keys(
         }
         let message = format!("khóa \"{key}\" app không hiểu, có thể gõ sai");
         findings.push(Finding {
-            line: line_of(text, &format!("{key}:")),
+            line: line_of_key(text, key),
             fix: Some(Fix::DropKey { key: key.clone() }),
             ..finding(path, FindingCode::UnknownKey, message)
         });
@@ -281,7 +311,7 @@ fn variables(item: &Item, findings: &mut Vec<Finding>) {
                 variable.name
             );
             findings.push(Finding {
-                line: line_of(&item.text, &variable.name),
+                line: line_of_variable(&item.text, &variable.name, 0),
                 ..finding(&item.path, FindingCode::SecretInFile, message)
             });
         }
@@ -295,7 +325,7 @@ fn variables(item: &Item, findings: &mut Vec<Finding>) {
     {
         let message = format!("biến \"{name}\" khai báo {times} lần, chỉ một dòng có tác dụng");
         findings.push(Finding {
-            line: line_of(&item.text, name),
+            line: line_of_variable(&item.text, name, 1),
             ..finding(&item.path, FindingCode::DuplicateVariable, message)
         });
     }
@@ -328,7 +358,7 @@ fn duplicates(items: &[Item], findings: &mut Vec<Finding>) -> HashMap<String, Ki
                     other.path
                 );
                 findings.push(Finding {
-                    line: line_of(&item.text, "id:"),
+                    line: line_of_key(&item.text, "id"),
                     fix: Some(Fix::NewId),
                     ..finding(&item.path, FindingCode::DuplicateId, message)
                 });
@@ -457,11 +487,7 @@ fn with_id(text: &str, id: &str) -> String {
 
 /// Bỏ một khóa ở cấp ngoài cùng cùng mọi dòng thuộc về nó.
 fn without_key(text: &str, key: &str) -> String {
-    let heads = [
-        format!("{key}:"),
-        format!("\"{key}\":"),
-        format!("'{key}':"),
-    ];
+    let heads = heads(key);
     let mut inside = false;
     text.split_inclusive('\n')
         .filter(|line| {

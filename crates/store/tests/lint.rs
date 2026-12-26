@@ -111,6 +111,40 @@ fn copied_ids_and_unknown_keys_are_fixed_without_losing_anything() {
 }
 
 #[test]
+fn problems_point_at_their_own_line_and_not_at_text_that_looks_alike() {
+    let dir = workspace();
+    let root = dir.path();
+    put(
+        root,
+        "collections/a/b.yaml",
+        "kind: request\nid: r1\nname: B\n",
+    );
+    put(
+        root,
+        "collections/a/c.yaml",
+        "kind: request\nname: \"paid: x\"\nid: r1\nheaders:\n- name: \"x-header: a\"\n  value: b\nheader: 1\n",
+    );
+    put(
+        root,
+        "environments/e.yaml",
+        "name: khoa\nid: e1\nvariables:\n- name: host\n  value: khoa.test\n- name: khoa\n- name: khoa\n- name: 'pw'\n  secret: true\n  value: lo\n",
+    );
+    assert_eq!(
+        told(&lint(root, None)),
+        [
+            ("collections/a/c.yaml", FindingCode::DuplicateId, Some(3)),
+            ("collections/a/c.yaml", FindingCode::UnknownKey, Some(7)),
+            (
+                "environments/e.yaml",
+                FindingCode::DuplicateVariable,
+                Some(7)
+            ),
+            ("environments/e.yaml", FindingCode::SecretInFile, Some(8)),
+        ]
+    );
+}
+
+#[test]
 fn references_to_things_that_are_gone() {
     let dir = workspace();
     let root = dir.path();
