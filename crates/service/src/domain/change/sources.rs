@@ -1,11 +1,11 @@
 //! Đọc các bản cũ từ hai nguồn: cơ sở dữ liệu trên máy và Git.
 
 use std::{
-    collections::{HashMap, HashSet},
+    collections::{BTreeSet, HashMap, HashSet},
     path::PathBuf,
 };
 
-use s1post_git::Git;
+use s1post_git::{Commit, Git};
 use s1post_local::{ChangeKind, ChangeRow};
 use s1post_store::{Doc, Kind, Parsed, diff, kind_of, parse_file};
 
@@ -71,6 +71,24 @@ pub(super) struct Now {
 struct Repo {
     git: Git,
     prefix: String,
+}
+
+impl Repo {
+    /// Commit của mọi thứ trong một collection hay folder mà `file` mô tả. Đổi tên nó là đổi tên
+    /// thư mục, nên phải hỏi cả những thư mục cũ, không thì mọi thứ bên trong trông như mới tạo.
+    fn group_log(&self, file: &str) -> Result<Vec<Commit>, s1post_git::Error> {
+        fn dir(path: &str) -> &str {
+            path.rsplit_once('/').map_or("", |(dir, _)| dir)
+        }
+        let renames = self.git.log(&[file], COMMITS, true)?;
+        let former = renames
+            .iter()
+            .flat_map(|commit| &commit.files)
+            .filter_map(|touched| touched.from.as_deref()?.strip_prefix(&self.prefix));
+        let dirs: BTreeSet<&str> = former.chain([file]).map(dir).collect();
+        let dirs: Vec<&str> = dirs.into_iter().collect();
+        self.git.log(&dirs, COMMITS, false)
+    }
 }
 
 pub(super) struct History<'a> {
@@ -237,10 +255,7 @@ impl<'a> History<'a> {
                     return Ok(vec![]);
                 };
                 match now.kind {
-                    Kind::Collection | Kind::Folder => {
-                        let dir = now.path.rsplit_once('/').map_or("", |(dir, _)| dir);
-                        repo.git.log(&[dir], COMMITS, false)
-                    }
+                    Kind::Collection | Kind::Folder => repo.group_log(&now.path),
                     Kind::Request | Kind::Environment => repo.git.log(&[&now.path], COMMITS, true),
                 }
             }

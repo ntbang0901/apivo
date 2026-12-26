@@ -247,6 +247,38 @@ async fn a_collection_goes_back_to_how_it_was_after_a_change() {
 }
 
 #[tokio::test]
+async fn the_history_of_a_folder_follows_it_through_a_rename() {
+    let kit = Kit::new().await;
+    let (collection, _) = kit.committed().await;
+    let folder = kit
+        .bench
+        .add(
+            Some(&collection),
+            json!({ "kind": "folder", "name": "Kho" }),
+        )
+        .await;
+    kit.bench
+        .add(Some(&folder), request("Tồn kho", "https://b.test"))
+        .await;
+    kit.commit("Thêm kho").await;
+    kit.bench
+        .call("item.rename", json!({ "id": folder, "name": "Nhà kho" }))
+        .await;
+    kit.commit("Đổi tên folder").await;
+
+    let commits: Vec<Value> = list(&kit.bench, &folder)
+        .await
+        .into_iter()
+        .filter(|version| !version["title"].is_null())
+        .collect();
+    let titles: Vec<&Value> = commits.iter().map(|version| &version["title"]).collect();
+    assert_eq!(titles, ["Đổi tên folder", "Thêm kho"]);
+    // Request bên trong chỉ đổi chỗ theo folder, không phải mới tạo.
+    let renamed = told(&commits[..1]).remove(0);
+    assert!(renamed.contains("moved Tồn kho"), "{renamed}");
+}
+
+#[tokio::test]
 async fn git_commits_are_part_of_the_history_and_follow_a_rename() {
     let kit = Kit::new().await;
     let (collection, item) = kit.committed().await;
