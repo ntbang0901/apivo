@@ -140,6 +140,39 @@ int main(void) {
   }
   return 0;
 }
+=== quotes in a file name
+#import <Foundation/Foundation.h>
+
+int main(void) {
+  @autoreleasepool {
+    NSURL *url = [NSURL URLWithString:@"https://api.example.com/t%C3%ACm?q=a%20b&x%5B%5D=1&t=%F0%9F%99%82"];
+    NSMutableURLRequest *request = [NSMutableURLRequest requestWithURL:url];
+    request.HTTPMethod = @"POST";
+    [request setValue:@"multipart/form-data; boundary=----s1postForm8fK2pQx7Lz" forHTTPHeaderField:@"Content-Type"];
+
+    NSMutableData *body = [NSMutableData data];
+    [body appendData:[@"------s1postForm8fK2pQx7Lz\r\n"
+      "Content-Disposition: form-data; name=\"file\"; filename=\"%22a%22.png\"\r\n"
+      "Content-Type: image/png\r\n"
+      "\r\n" dataUsingEncoding:NSUTF8StringEncoding]];
+    [body appendData:[NSData dataWithContentsOfFile:@"a.png"]];
+    [body appendData:[@"\r\n"
+      "------s1postForm8fK2pQx7Lz--\r\n" dataUsingEncoding:NSUTF8StringEncoding]];
+    request.HTTPBody = body;
+
+    dispatch_semaphore_t done = dispatch_semaphore_create(0);
+    [[NSURLSession.sharedSession dataTaskWithRequest:request completionHandler:^(NSData *data, NSURLResponse *response, NSError *error) {
+      if (error) {
+        NSLog(@"%@", error);
+      } else {
+        NSLog(@"%@", [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding]);
+      }
+      dispatch_semaphore_signal(done);
+    }] resume];
+    dispatch_semaphore_wait(done, DISPATCH_TIME_FOREVER);
+  }
+  return 0;
+}
 === file
 #import <Foundation/Foundation.h>
 

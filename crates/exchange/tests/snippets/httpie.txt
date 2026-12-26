@@ -24,6 +24,10 @@ http --follow --multipart POST 'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t
   'json={"a": 1}' \
   'ảnh@ảnh/con mèo.png;type=image/png'
 --- PartDetails
+=== quotes in a file name
+http --follow --multipart POST 'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82' \
+  'file@a.png;type=image/png'
+--- PartDetails
 === file
 http --follow PUT 'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82' \
   'Content-Type:application/octet-stream' \

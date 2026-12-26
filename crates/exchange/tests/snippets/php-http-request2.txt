@@ -86,6 +86,26 @@ $request->setBody("------s1postForm8fK2pQx7Lz\r\n" .
 
 $response = $request->send();
 echo $response->getBody();
+=== quotes in a file name
+<?php
+
+require_once 'HTTP/Request2.php';
+
+$request = new HTTP_Request2('https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82', 'POST');
+$request->setConfig([
+    'follow_redirects' => true
+]);
+$request->setHeader('Content-Type', 'multipart/form-data; boundary=----s1postForm8fK2pQx7Lz');
+$request->setBody("------s1postForm8fK2pQx7Lz\r\n" .
+    "Content-Disposition: form-data; name=\"file\"; filename=\"%22a%22.png\"\r\n" .
+    "Content-Type: image/png\r\n" .
+    "\r\n" .
+    file_get_contents('a.png') .
+    "\r\n" .
+    "------s1postForm8fK2pQx7Lz--\r\n");
+
+$response = $request->send();
+echo $response->getBody();
 === file
 <?php
 

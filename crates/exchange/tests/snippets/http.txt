@@ -45,6 +45,17 @@ Content-Type: image/png
 
 < ảnh/con mèo.png
 ------s1postForm8fK2pQx7Lz--
+=== quotes in a file name
+POST /t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82 HTTP/1.1
+Host: api.example.com
+Content-Type: multipart/form-data; boundary=----s1postForm8fK2pQx7Lz
+
+------s1postForm8fK2pQx7Lz
+Content-Disposition: form-data; name="file"; filename="%22a%22.png"
+Content-Type: image/png
+
+< a.png
+------s1postForm8fK2pQx7Lz--
 === file
 PUT /t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82 HTTP/1.1
 Host: api.example.com

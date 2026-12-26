@@ -69,6 +69,23 @@ $.ajax({
   .fail((request, status, error) => console.error(status, error));
 --- PickFile
 --- PartDetails
+=== quotes in a file name
+const { files } = document.querySelector('input[type="file"]');
+const form = new FormData();
+form.append('file', files[0], '"a".png');
+
+$.ajax({
+  url: 'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82',
+  method: 'POST',
+  dataType: 'text',
+  contentType: false,
+  data: form,
+  processData: false
+})
+  .done((text) => console.log(text))
+  .fail((request, status, error) => console.error(status, error));
+--- PickFile
+--- PartDetails
 === file
 const { files } = document.querySelector('input[type="file"]');
 

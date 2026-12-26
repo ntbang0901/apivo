@@ -70,6 +70,19 @@ $response = $client->request('POST', 'https://api.example.com/t%C3%ACm?q=a%20b&x
     'http_errors' => false,
 ]);
 echo $response->getBody();
+=== quotes in a file name
+<?php
+
+require 'vendor/autoload.php';
+
+$client = new \GuzzleHttp\Client();
+$response = $client->request('POST', 'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82', [
+    'multipart' => [
+        ['name' => 'file', 'contents' => fopen('a.png', 'r'), 'filename' => '"a".png', 'headers' => ['Content-Type' => 'image/png']]
+    ],
+    'http_errors' => false,
+]);
+echo $response->getBody();
 === file
 <?php
 

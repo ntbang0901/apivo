@@ -6,6 +6,7 @@ pub(super) mod unirest;
 
 use super::{
     code::Code,
+    form::quoted,
     quote::js,
     request::{Login, PartContent, SnippetPart},
 };
@@ -29,7 +30,7 @@ fn form_package(parts: &[SnippetPart], code: &mut Code) {
             PartContent::File {
                 path, name: file, ..
             } => {
-                let mut options = format!("filename: {}", js(file));
+                let mut options = file_name(file);
                 if let Some(kind) = kind {
                     options += &format!(", {kind}");
                 }
@@ -40,6 +41,11 @@ fn form_package(parts: &[SnippetPart], code: &mut Code) {
             }
         });
     }
+}
+
+/// Gói `form-data` bản cũ ghi thẳng tên file vào header, nên dấu nháy trong tên làm tên bị cắt cụt.
+fn file_name(name: &str) -> String {
+    format!("filename: {}", js(&quoted(name)))
 }
 
 /// Tham số `auth` kiểu `user`, `pass` của request và unirest.

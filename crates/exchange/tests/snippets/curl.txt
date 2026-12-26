@@ -25,6 +25,9 @@ curl --location --globoff 'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%
   --form-string 'tên=Nguyễn; "An"' \
   --form 'json="{\"a\": 1}";type=application/json' \
   --form 'ảnh=@"ảnh/con mèo.png";type=image/png'
+=== quotes in a file name
+curl --location --globoff 'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82' \
+  --form 'file=@"a.png";type=image/png;filename="\"a\".png"'
 === file
 curl --location --request PUT --globoff 'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82' \
   --header 'Content-Type: application/octet-stream' \

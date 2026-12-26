@@ -64,9 +64,24 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let client = reqwest::Client::new();
     let form = reqwest::multipart::Form::new()
+        .percent_encode_noop()
         .text("tên", r#"Nguyễn; "An""#)
         .part("json", reqwest::multipart::Part::text(r#"{"a": 1}"#).mime_str("application/json")?)
         .part("ảnh", reqwest::multipart::Part::bytes(std::fs::read("ảnh/con mèo.png")?).file_name("con mèo.png").mime_str("image/png")?);
+    let response = client
+        .request(reqwest::Method::POST, "https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82")
+        .multipart(form)
+        .send()
+        .await?;
+    println!("{}", response.text().await?);
+    Ok(())
+}
+=== quotes in a file name
+#[tokio::main]
+async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let client = reqwest::Client::new();
+    let form = reqwest::multipart::Form::new()
+        .part("file", reqwest::multipart::Part::bytes(std::fs::read("a.png")?).file_name(r#""a".png"#).mime_str("image/png")?);
     let response = client
         .request(reqwest::Method::POST, "https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82")
         .multipart(form)

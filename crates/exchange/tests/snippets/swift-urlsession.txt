@@ -72,6 +72,25 @@ request.httpBody = body
 
 let (data, _) = try await URLSession.shared.data(for: request)
 print(String(decoding: data, as: UTF8.self))
+=== quotes in a file name
+import Foundation
+
+var request = URLRequest(url: URL(string: "https://api.example.com/t%C3%ACm?q=a%20b&x%5B%5D=1&t=%F0%9F%99%82")!)
+request.httpMethod = "POST"
+request.setValue("multipart/form-data; boundary=----s1postForm8fK2pQx7Lz", forHTTPHeaderField: "Content-Type")
+
+var body = Data()
+body.append(Data("------s1postForm8fK2pQx7Lz\r\n".utf8))
+body.append(Data("Content-Disposition: form-data; name=\"file\"; filename=\"%22a%22.png\"\r\n".utf8))
+body.append(Data("Content-Type: image/png\r\n".utf8))
+body.append(Data("\r\n".utf8))
+body.append(try Data(contentsOf: URL(fileURLWithPath: "a.png")))
+body.append(Data("\r\n".utf8))
+body.append(Data("------s1postForm8fK2pQx7Lz--\r\n".utf8))
+request.httpBody = body
+
+let (data, _) = try await URLSession.shared.data(for: request)
+print(String(decoding: data, as: UTF8.self))
 === file
 import Foundation
 

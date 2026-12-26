@@ -71,6 +71,22 @@ response <- postForm(
 )
 cat(response)
 --- PartDetails
+=== quotes in a file name
+library(RCurl)
+
+response <- postForm(
+  "https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82",
+  .params = list(
+    "file" = fileUpload(filename = "a.png", contentType = "image/png")
+  ),
+  style = "HTTPPOST",
+  .opts = list(
+    customrequest = "POST",
+    followlocation = TRUE
+  )
+)
+cat(response)
+--- PartDetails
 === file
 library(RCurl)
 

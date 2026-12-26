@@ -83,6 +83,7 @@ class Program
 === multipart
 using System;
 using System.IO;
+using System.Text;
 using System.Threading.Tasks;
 using RestSharp;
 
@@ -94,16 +95,60 @@ class Program
         using var client = new RestClient(options);
 
         var request = new RestRequest("", Method.Post);
-        request.AlwaysMultipartFormData = true;
-        request.AddParameter("tên", "Nguyễn; \"An\"");
-        request.AddParameter("json", "{\"a\": 1}");
-        request.AddFile("ảnh", File.ReadAllBytes("ảnh/con mèo.png"), "con mèo.png", "image/png");
+
+        var form = new MemoryStream();
+        form.Write(Encoding.UTF8.GetBytes("------s1postForm8fK2pQx7Lz\r\n" +
+            "Content-Disposition: form-data; name=\"tên\"\r\n" +
+            "\r\n" +
+            "Nguyễn; \"An\"\r\n" +
+            "------s1postForm8fK2pQx7Lz\r\n" +
+            "Content-Disposition: form-data; name=\"json\"\r\n" +
+            "Content-Type: application/json\r\n" +
+            "\r\n" +
+            "{\"a\": 1}\r\n" +
+            "------s1postForm8fK2pQx7Lz\r\n" +
+            "Content-Disposition: form-data; name=\"ảnh\"; filename=\"con mèo.png\"\r\n" +
+            "Content-Type: image/png\r\n" +
+            "\r\n"));
+        form.Write(File.ReadAllBytes("ảnh/con mèo.png"));
+        form.Write(Encoding.UTF8.GetBytes("\r\n" +
+            "------s1postForm8fK2pQx7Lz--\r\n"));
+        request.AddBody(form.ToArray(), "multipart/form-data; boundary=----s1postForm8fK2pQx7Lz");
 
         var response = await client.ExecuteAsync(request);
         Console.WriteLine(response.Content);
     }
 }
---- TextPartType
+=== quotes in a file name
+using System;
+using System.IO;
+using System.Text;
+using System.Threading.Tasks;
+using RestSharp;
+
+class Program
+{
+    static async Task Main()
+    {
+        var options = new RestClientOptions("https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82");
+        using var client = new RestClient(options);
+
+        var request = new RestRequest("", Method.Post);
+
+        var form = new MemoryStream();
+        form.Write(Encoding.UTF8.GetBytes("------s1postForm8fK2pQx7Lz\r\n" +
+            "Content-Disposition: form-data; name=\"file\"; filename=\"%22a%22.png\"\r\n" +
+            "Content-Type: image/png\r\n" +
+            "\r\n"));
+        form.Write(File.ReadAllBytes("a.png"));
+        form.Write(Encoding.UTF8.GetBytes("\r\n" +
+            "------s1postForm8fK2pQx7Lz--\r\n"));
+        request.AddBody(form.ToArray(), "multipart/form-data; boundary=----s1postForm8fK2pQx7Lz");
+
+        var response = await client.ExecuteAsync(request);
+        Console.WriteLine(response.Content);
+    }
+}
 === file
 using System;
 using System.IO;

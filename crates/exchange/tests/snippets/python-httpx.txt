@@ -73,6 +73,19 @@ response = httpx.request(
     timeout=None
 )
 print(response.text)
+=== quotes in a file name
+import httpx
+
+response = httpx.request(
+    'POST',
+    'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82',
+    files=[
+        ('file', ('"a".png', open('a.png', 'rb'), 'image/png'))
+    ],
+    follow_redirects=True,
+    timeout=None
+)
+print(response.text)
 === file
 import httpx
 

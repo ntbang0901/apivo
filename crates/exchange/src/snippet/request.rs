@@ -135,6 +135,19 @@ impl SnippetPart {
     pub(super) fn is_file(&self) -> bool {
         matches!(self.content, PartContent::File { .. })
     }
+
+    /// Tên ô, và tên file khi có.
+    pub(super) fn names(&self) -> impl Iterator<Item = &str> {
+        let file = match &self.content {
+            PartContent::File { name, .. } => Some(name.as_str()),
+            PartContent::Text(_) => None,
+        };
+        std::iter::once(self.name.as_str()).chain(file)
+    }
+
+    pub(super) fn has_ascii_names(&self) -> bool {
+        self.names().all(str::is_ascii)
+    }
 }
 
 pub(super) fn file_name(path: &str) -> &str {

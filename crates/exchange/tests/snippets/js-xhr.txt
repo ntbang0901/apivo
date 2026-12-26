@@ -52,6 +52,18 @@ request.onerror = () => console.error('network error');
 request.send(form);
 --- PickFile
 --- PartDetails
+=== quotes in a file name
+const { files } = document.querySelector('input[type="file"]');
+const form = new FormData();
+form.append('file', files[0], '"a".png');
+
+const request = new XMLHttpRequest();
+request.open('POST', 'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82');
+request.onload = () => console.log(request.responseText);
+request.onerror = () => console.error('network error');
+request.send(form);
+--- PickFile
+--- PartDetails
 === file
 const { files } = document.querySelector('input[type="file"]');
 

@@ -1,4 +1,4 @@
-use super::{super::*, auth, require};
+use super::{super::*, auth, file_name, require};
 use crate::snippet::{
     form,
     javascript::{Place, headers},
@@ -13,7 +13,7 @@ pub(in crate::snippet) static TARGET: Target = Target {
     highlight: "javascript",
     options: &[SPACES, INDENT_2, FOLLOW, TIMEOUT, TRIM],
     logins: &["basic", "digest"],
-    lacks: &[Gap::HeaderLetters, Gap::Http2],
+    lacks: &[Gap::HeaderLetters, Gap::Http2, Gap::TextPartType],
     types_forms: false,
     joins_headers: true,
     write,
@@ -66,17 +66,13 @@ fn steps(request: &SnippetRequest, code: &mut Code) {
 fn part(part: &SnippetPart, code: &mut Code) {
     let name = js(&part.name);
     let kind = part.content_type.as_deref();
-    let kind = kind.map(|kind| format!("contentType: {}", js(kind)));
     code.line(match &part.content {
-        PartContent::Text(value) => {
-            let options = kind.map_or(String::new(), |kind| format!(", {{ {kind} }}"));
-            format!(".field({name}, {}{options})", js(value))
-        }
+        PartContent::Text(value) => format!(".field({name}, {})", js(value)),
         PartContent::File {
             path, name: file, ..
         } => {
-            let mut options = vec![format!("filename: {}", js(file))];
-            options.extend(kind);
+            let mut options = vec![file_name(file)];
+            options.extend(kind.map(|kind| format!("contentType: {}", js(kind))));
             let options = options.join(", ");
             format!(".attach({name}, {}, {{ {options} }})", js(path))
         }

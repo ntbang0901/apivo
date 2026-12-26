@@ -194,6 +194,58 @@ func main() {
 	}
 	fmt.Println(string(data))
 }
+=== quotes in a file name
+package main
+
+import (
+	"bytes"
+	"fmt"
+	"io"
+	"log"
+	"mime/multipart"
+	"net/http"
+	"net/textproto"
+	"os"
+)
+
+func main() {
+	body := &bytes.Buffer{}
+	form := multipart.NewWriter(body)
+	{
+		part, err := form.CreatePart(textproto.MIMEHeader{
+			"Content-Disposition": {"form-data; name=\"file\"; filename=\"%22a%22.png\""},
+			"Content-Type": {"image/png"},
+		})
+		if err != nil {
+			log.Fatal(err)
+		}
+		file, err := os.ReadFile("a.png")
+		if err != nil {
+			log.Fatal(err)
+		}
+		part.Write(file)
+	}
+	form.Close()
+
+	request, err := http.NewRequest("POST", "https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82", body)
+	if err != nil {
+		log.Fatal(err)
+	}
+	request.Header.Set("Content-Type", form.FormDataContentType())
+
+	client := &http.Client{}
+	response, err := client.Do(request)
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer response.Body.Close()
+
+	data, err := io.ReadAll(response.Body)
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Println(string(data))
+}
 === file
 package main
 

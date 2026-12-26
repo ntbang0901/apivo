@@ -95,6 +95,7 @@ using System;
 using System.IO;
 using System.Net.Http;
 using System.Net.Http.Headers;
+using System.Text;
 using System.Threading.Tasks;
 
 class Program
@@ -105,10 +106,57 @@ class Program
 
         using var request = new HttpRequestMessage(new HttpMethod("POST"), "https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82");
 
-        var content = new MultipartFormDataContent();
-        content.Add(new StringContent("Nguyễn; \"An\"") { Headers = { ContentType = null } }, "tên");
-        content.Add(new StringContent("{\"a\": 1}") { Headers = { ContentType = MediaTypeHeaderValue.Parse("application/json") } }, "json");
-        content.Add(new ByteArrayContent(File.ReadAllBytes("ảnh/con mèo.png")) { Headers = { ContentType = MediaTypeHeaderValue.Parse("image/png") } }, "ảnh", "con mèo.png");
+        var form = new MemoryStream();
+        form.Write(Encoding.UTF8.GetBytes("------s1postForm8fK2pQx7Lz\r\n" +
+            "Content-Disposition: form-data; name=\"tên\"\r\n" +
+            "\r\n" +
+            "Nguyễn; \"An\"\r\n" +
+            "------s1postForm8fK2pQx7Lz\r\n" +
+            "Content-Disposition: form-data; name=\"json\"\r\n" +
+            "Content-Type: application/json\r\n" +
+            "\r\n" +
+            "{\"a\": 1}\r\n" +
+            "------s1postForm8fK2pQx7Lz\r\n" +
+            "Content-Disposition: form-data; name=\"ảnh\"; filename=\"con mèo.png\"\r\n" +
+            "Content-Type: image/png\r\n" +
+            "\r\n"));
+        form.Write(File.ReadAllBytes("ảnh/con mèo.png"));
+        form.Write(Encoding.UTF8.GetBytes("\r\n" +
+            "------s1postForm8fK2pQx7Lz--\r\n"));
+        var content = new ByteArrayContent(form.ToArray());
+        content.Headers.ContentType = MediaTypeHeaderValue.Parse("multipart/form-data; boundary=----s1postForm8fK2pQx7Lz");
+        request.Content = content;
+
+        using var response = await client.SendAsync(request);
+        Console.WriteLine(await response.Content.ReadAsStringAsync());
+    }
+}
+=== quotes in a file name
+using System;
+using System.IO;
+using System.Net.Http;
+using System.Net.Http.Headers;
+using System.Text;
+using System.Threading.Tasks;
+
+class Program
+{
+    static async Task Main()
+    {
+        using var client = new HttpClient();
+
+        using var request = new HttpRequestMessage(new HttpMethod("POST"), "https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82");
+
+        var form = new MemoryStream();
+        form.Write(Encoding.UTF8.GetBytes("------s1postForm8fK2pQx7Lz\r\n" +
+            "Content-Disposition: form-data; name=\"file\"; filename=\"%22a%22.png\"\r\n" +
+            "Content-Type: image/png\r\n" +
+            "\r\n"));
+        form.Write(File.ReadAllBytes("a.png"));
+        form.Write(Encoding.UTF8.GetBytes("\r\n" +
+            "------s1postForm8fK2pQx7Lz--\r\n"));
+        var content = new ByteArrayContent(form.ToArray());
+        content.Headers.ContentType = MediaTypeHeaderValue.Parse("multipart/form-data; boundary=----s1postForm8fK2pQx7Lz");
         request.Content = content;
 
         using var response = await client.SendAsync(request);

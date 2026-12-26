@@ -1,4 +1,4 @@
-use super::{super::*, initializer, program};
+use super::{super::*, initializer, is_plain, joined, program};
 use crate::snippet::{
     option::{FOLLOW, FRAME, INDENT_4, SPACES, TIMEOUT, TRIM},
     quote::{csharp_text, java as text},
@@ -22,6 +22,7 @@ fn write(request: &SnippetRequest, chosen: &Chosen, code: &mut Code) {
         ("System", ""),
         ("System.Collections.Generic", "KeyValuePair<"),
         ("System.IO", "File."),
+        ("System.IO", "MemoryStream("),
         ("System.Net", "NetworkCredential("),
         ("System.Net", "HttpVersion."),
         ("System.Net.Http", ""),
@@ -128,14 +129,24 @@ fn content(request: &SnippetRequest, code: &mut Code) {
             });
             String::new()
         }
-        SnippetBody::Multipart(_) => "new MultipartFormDataContent()".to_owned(),
+        SnippetBody::Multipart(parts) if !parts.iter().all(is_plain) => {
+            let kind = joined(parts, code);
+            code.line("var content = new ByteArrayContent(form.ToArray());");
+            code.line(format!("content.Headers.ContentType = {};", media(&kind)));
+            String::new()
+        }
+        SnippetBody::Multipart(parts) => {
+            code.blank();
+            code.line("var content = new MultipartFormDataContent();");
+            for part in parts {
+                code.line(format!("content.Add({});", multipart(part)));
+            }
+            String::new()
+        }
     };
     if !value.is_empty() {
         code.blank();
         code.line(format!("var content = {value};"));
-    }
-    for part in request.parts() {
-        code.line(format!("content.Add({});", multipart(part)));
     }
     if matches!(request.body, SnippetBody::Text(_)) && request.header("content-type").is_none() {
         code.line("content.Headers.ContentType = null;");

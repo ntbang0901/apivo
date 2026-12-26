@@ -103,6 +103,27 @@ public class Main {
         }
     }
 }
+=== quotes in a file name
+import java.io.File;
+import okhttp3.*;
+
+public class Main {
+    public static void main(String[] args) throws Exception {
+        OkHttpClient client = new OkHttpClient();
+        RequestBody body = new MultipartBody.Builder()
+            .setType(MultipartBody.FORM)
+            .addFormDataPart("file", "\"a\".png", RequestBody.create(new File("a.png"), MediaType.parse("image/png")))
+            .build();
+        Request request = new Request.Builder()
+            .url("https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82")
+            .method("POST", body)
+            .build();
+
+        try (Response response = client.newCall(request).execute()) {
+            System.out.println(response.body().string());
+        }
+    }
+}
 === file
 import java.io.File;
 import okhttp3.*;

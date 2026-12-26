@@ -53,8 +53,18 @@ const unirest = require('unirest');
 
 unirest('POST', 'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82')
   .field('tên', 'Nguyễn; "An"')
-  .field('json', '{"a": 1}', { contentType: 'application/json' })
+  .field('json', '{"a": 1}')
   .attach('ảnh', 'ảnh/con mèo.png', { filename: 'con mèo.png', contentType: 'image/png' })
+  .end((response) => {
+    if (response.error) throw response.error;
+    console.log(response.raw_body);
+  });
+--- TextPartType
+=== quotes in a file name
+const unirest = require('unirest');
+
+unirest('POST', 'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82')
+  .attach('file', 'a.png', { filename: '%22a%22.png', contentType: 'image/png' })
   .end((response) => {
     if (response.error) throw response.error;
     console.log(response.raw_body);

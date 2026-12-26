@@ -1,4 +1,4 @@
-use super::{super::*, initializer, program};
+use super::{super::*, initializer, is_plain, joined, program};
 use crate::snippet::{
     form,
     option::{FOLLOW, FRAME, INDENT_4, SPACES, TIMEOUT, TRIM},
@@ -12,12 +12,7 @@ pub(in crate::snippet) static TARGET: Target = Target {
     highlight: "csharp",
     options: &[FRAME, SPACES, INDENT_4, FOLLOW, TIMEOUT, TRIM],
     logins: &["basic"],
-    lacks: &[
-        Gap::HeaderLetters,
-        Gap::Http2,
-        Gap::Method,
-        Gap::TextPartType,
-    ],
+    lacks: &[Gap::HeaderLetters, Gap::Http2, Gap::Method],
     types_forms: false,
     joins_headers: true,
     write,
@@ -27,6 +22,8 @@ fn write(request: &SnippetRequest, chosen: &Chosen, code: &mut Code) {
     let usings = [
         ("System", ""),
         ("System.IO", "File."),
+        ("System.IO", "MemoryStream("),
+        ("System.Text", "Encoding."),
         ("System.Threading.Tasks", ""),
         ("RestSharp", ""),
         ("RestSharp.Authenticators", "HttpBasicAuthenticator("),
@@ -38,11 +35,13 @@ fn write(request: &SnippetRequest, chosen: &Chosen, code: &mut Code) {
             "var request = new RestRequest(\"\", Method.{});",
             method(&request.method)
         ));
-        let is_plain = matches!(request.body, SnippetBody::Text(_) | SnippetBody::File(_))
-            || matches!(request.body, SnippetBody::Form(_));
+        let is_typed = matches!(
+            request.body,
+            SnippetBody::Text(_) | SnippetBody::File(_) | SnippetBody::Form(_)
+        );
         for (name, value) in &request.headers {
             // Kiểu nội dung đi cùng body.
-            if is_plain && name.eq_ignore_ascii_case("content-type") {
+            if is_typed && name.eq_ignore_ascii_case("content-type") {
                 continue;
             }
             code.line(format!(
@@ -97,25 +96,30 @@ fn client(request: &SnippetRequest, code: &mut Code) {
 }
 
 fn body(request: &SnippetRequest, code: &mut Code) {
-    let kind = request.header("content-type").map(text);
-    let kind = kind.unwrap_or_else(|| "null".to_owned());
+    let kind = request.header("content-type");
+    // `AddStringBody` báo lỗi khi kiểu nội dung có tham số như `charset`.
+    let is_short = kind.is_none_or(|kind| !kind.contains(';'));
+    let kind = kind.map_or_else(|| "null".to_owned(), text);
+    let mut add = |body: String| {
+        code.line(if is_short {
+            format!("request.AddStringBody({body}, {kind});")
+        } else {
+            format!("request.AddBody(Encoding.UTF8.GetBytes({body}), {kind});")
+        });
+    };
     match &request.body {
         SnippetBody::None => {}
-        SnippetBody::Text(body) => {
-            code.line(format!(
-                "request.AddStringBody({}, {kind});",
-                csharp_text(body)
-            ));
-        }
-        SnippetBody::Form(fields) => {
-            let body = text(&form::encoded(fields));
-            code.line(format!("request.AddStringBody({body}, {kind});"));
-        }
+        SnippetBody::Text(body) => add(csharp_text(body)),
+        SnippetBody::Form(fields) => add(text(&form::encoded(fields))),
         SnippetBody::File(path) => {
             code.line(format!(
                 "request.AddBody(File.ReadAllBytes({}), {kind});",
                 text(path)
             ));
+        }
+        SnippetBody::Multipart(parts) if !parts.iter().all(is_simple) => {
+            let kind = text(&joined(parts, code));
+            code.line(format!("request.AddBody(form.ToArray(), {kind});"));
         }
         SnippetBody::Multipart(parts) => {
             code.line("request.AlwaysMultipartFormData = true;");
@@ -124,6 +128,11 @@ fn body(request: &SnippetRequest, code: &mut Code) {
             }
         }
     }
+}
+
+/// `AddParameter` không nhận kiểu nội dung cho ô chữ.
+fn is_simple(part: &SnippetPart) -> bool {
+    is_plain(part) && (part.is_file() || part.content_type.is_none())
 }
 
 fn multipart(part: &SnippetPart) -> String {

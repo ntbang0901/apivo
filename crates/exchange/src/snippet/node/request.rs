@@ -1,4 +1,4 @@
-use super::{super::*, auth, require};
+use super::{super::*, auth, file_name, require};
 use crate::snippet::{
     javascript::{Place, body, headers},
     option::{FOLLOW, INDENT_2, SPACES, TIMEOUT, TRIM},
@@ -100,7 +100,7 @@ fn form_value(part: &SnippetPart) -> String {
             None => js(value),
         },
         PartContent::File { path, name, .. } => {
-            let mut options = vec![format!("filename: {}", js(name))];
+            let mut options = vec![file_name(name)];
             options.extend(kind);
             format!(
                 "{{ value: fs.createReadStream({}), options: {{ {} }} }}",

@@ -77,6 +77,20 @@ request({
   if (error) throw error;
   console.log(body);
 });
+=== quotes in a file name
+const request = require('request');
+const fs = require('fs');
+
+request({
+  method: 'POST',
+  url: 'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82',
+  formData: {
+    'file': { value: fs.createReadStream('a.png'), options: { filename: '%22a%22.png', contentType: 'image/png' } }
+  }
+}, (error, response, body) => {
+  if (error) throw error;
+  console.log(body);
+});
 === file
 const request = require('request');
 const fs = require('fs');

@@ -68,6 +68,19 @@ public class Main {
         System.out.println(response.getBody());
     }
 }
+=== quotes in a file name
+import java.io.FileInputStream;
+import kong.unirest.core.*;
+
+public class Main {
+    public static void main(String[] args) throws Exception {
+        HttpResponse<String> response = Unirest.request("POST", "https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82")
+            .multiPartContent()
+            .field("file", new FileInputStream("a.png"), ContentType.create("image/png"), "\"a\".png")
+            .asString();
+        System.out.println(response.getBody());
+    }
+}
 === file
 import java.nio.file.Files;
 import java.nio.file.Path;

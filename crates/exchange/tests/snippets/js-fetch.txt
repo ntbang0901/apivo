@@ -72,6 +72,22 @@ async function main() {
 main().catch(console.error);
 --- PickFile
 --- PartDetails
+=== quotes in a file name
+const { files } = document.querySelector('input[type="file"]');
+const form = new FormData();
+form.append('file', files[0], '"a".png');
+
+async function main() {
+  const response = await fetch('https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82', {
+    method: 'POST',
+    body: form
+  });
+  console.log(await response.text());
+}
+
+main().catch(console.error);
+--- PickFile
+--- PartDetails
 === file
 const { files } = document.querySelector('input[type="file"]');
 

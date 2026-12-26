@@ -93,6 +93,23 @@ Future<void> main() async {
   print(response.data);
 }
 --- TextPartType
+=== quotes in a file name
+import 'package:dio/dio.dart';
+
+Future<void> main() async {
+  final dio = Dio();
+  final form = FormData();
+  form.files.add(MapEntry('file', await MultipartFile.fromFile('a.png', filename: '"a".png', contentType: DioMediaType.parse('image/png'))));
+  final response = await dio.request<String>(
+    'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82',
+    data: form,
+    options: Options(
+      method: 'POST',
+      responseType: ResponseType.plain
+    )
+  );
+  print(response.data);
+}
 === file
 import 'dart:io';
 import 'package:dio/dio.dart';

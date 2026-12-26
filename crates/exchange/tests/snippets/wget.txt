@@ -29,6 +29,13 @@ wget --quiet --output-document=- --content-on-error \
   --body-data=$'------s1postForm8fK2pQx7Lz\r\nContent-Disposition: form-data; name="tên"\r\n\r\nNguyễn; "An"\r\n------s1postForm8fK2pQx7Lz\r\nContent-Disposition: form-data; name="json"\r\nContent-Type: application/json\r\n\r\n{"a": 1}\r\n------s1postForm8fK2pQx7Lz--\r\n' \
   'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82'
 --- FormFiles
+=== quotes in a file name
+wget --quiet --output-document=- --content-on-error \
+  --method=POST \
+  --header='Content-Type: multipart/form-data; boundary=----s1postForm8fK2pQx7Lz' \
+  --body-data=$'------s1postForm8fK2pQx7Lz--\r\n' \
+  'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82'
+--- FormFiles
 === file
 wget --quiet --output-document=- --content-on-error \
   --method=PUT \

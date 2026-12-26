@@ -101,6 +101,22 @@ fn cases() -> Vec<(&'static str, SnippetRequest)> {
             },
         ),
         (
+            "quotes in a file name",
+            SnippetRequest {
+                method: "POST".into(),
+                body: SnippetBody::Multipart(vec![SnippetPart {
+                    name: "file".into(),
+                    content: PartContent::File {
+                        path: "a.png".into(),
+                        name: "\"a\".png".into(),
+                        guessed: false,
+                    },
+                    content_type: Some("image/png".into()),
+                }]),
+                ..base()
+            },
+        ),
+        (
             "file",
             SnippetRequest {
                 method: "PUT".into(),

@@ -100,6 +100,31 @@ request.end(Buffer.concat([
     '------s1postForm8fK2pQx7Lz--\r\n')
 ]));
 --- Redirects
+=== quotes in a file name
+const https = require('https');
+const fs = require('fs');
+
+const request = https.request('https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82', {
+  method: 'POST',
+  headers: {
+    'Content-Type': 'multipart/form-data; boundary=----s1postForm8fK2pQx7Lz'
+  }
+}, (response) => {
+  const chunks = [];
+  response.on('data', (chunk) => chunks.push(chunk));
+  response.on('end', () => console.log(Buffer.concat(chunks).toString()));
+});
+request.on('error', console.error);
+request.end(Buffer.concat([
+  Buffer.from('------s1postForm8fK2pQx7Lz\r\n' +
+    'Content-Disposition: form-data; name="file"; filename="%22a%22.png"\r\n' +
+    'Content-Type: image/png\r\n' +
+    '\r\n'),
+  fs.readFileSync('a.png'),
+  Buffer.from('\r\n' +
+    '------s1postForm8fK2pQx7Lz--\r\n')
+]));
+--- Redirects
 === file
 const https = require('https');
 const fs = require('fs');

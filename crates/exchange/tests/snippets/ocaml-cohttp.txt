@@ -81,6 +81,26 @@ let main () =
 
 let () = Lwt_main.run (main ())
 --- Redirects
+=== quotes in a file name
+open Lwt.Syntax
+
+let main () =
+  let uri = Uri.of_string "https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82" in
+  let headers = Cohttp.Header.of_list [
+    ("Content-Type", "multipart/form-data; boundary=----s1postForm8fK2pQx7Lz");
+  ] in
+  let content = String.concat "" [
+    "------s1postForm8fK2pQx7Lz\r\nContent-Disposition: form-data; name=\"file\"; filename=\"%22a%22.png\"\r\nContent-Type: image/png\r\n\r\n";
+    In_channel.with_open_bin "a.png" In_channel.input_all;
+    "\r\n------s1postForm8fK2pQx7Lz--\r\n";
+  ] in
+  let body = Cohttp_lwt.Body.of_string content in
+  let* _, reply = Cohttp_lwt_unix.Client.call ~headers ~body `POST uri in
+  let* text = Cohttp_lwt.Body.to_string reply in
+  Lwt_io.printl text
+
+let () = Lwt_main.run (main ())
+--- Redirects
 === file
 open Lwt.Syntax
 

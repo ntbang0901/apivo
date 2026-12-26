@@ -24,6 +24,10 @@ s1post send POST 'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82'
   --form 'json={"a": 1}' \
   --form 'ảnh=@ảnh/con mèo.png'
 --- PartDetails
+=== quotes in a file name
+s1post send POST 'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82' \
+  --form 'file=@a.png'
+--- PartDetails
 === file
 s1post send PUT 'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82' \
   --header 'Content-Type: application/octet-stream' \

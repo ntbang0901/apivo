@@ -80,6 +80,21 @@ response = http.request(request)
 puts response.body
 --- Redirects
 --- TextPartType
+=== quotes in a file name
+require 'net/http'
+
+uri = URI('https://api.example.com/t%C3%ACm?q=a%20b&x%5B%5D=1&t=%F0%9F%99%82')
+http = Net::HTTP.new(uri.host, uri.port)
+http.use_ssl = uri.scheme == 'https'
+
+request = Net::HTTP::Post.new(uri)
+request.set_form([
+  ['file', File.open('a.png', 'rb'), { filename: '"a".png', content_type: 'image/png' }]
+], 'multipart/form-data')
+
+response = http.request(request)
+puts response.body
+--- Redirects
 === file
 require 'net/http'
 
