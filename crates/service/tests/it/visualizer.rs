@@ -65,6 +65,25 @@ async fn the_sample_table_runs_and_shows_the_response() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn a_body_with_nothing_to_tabulate_is_refused() {
+    let bench = Bench::new().await;
+    let server = Server::start();
+    for (at, body) in [json!(5), json!("chữ"), json!([]), json!({}), json!(null)]
+        .iter()
+        .enumerate()
+    {
+        let path = format!("/{at}");
+        server.reply(&path, Reply::json(body));
+        let report = bench
+            .send(json!({ "doc": request("Xem", server.url(&path)) }))
+            .await;
+        let params = json!({ "id": report["id"], "name": "Tên", "value": "Giá trị" });
+        let error = bench.fails("visualizer.sample", params).await;
+        assert!(error.message.contains("bảng"), "{body}: {}", error.message);
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn secret_values_stay_out_of_the_page() {
     let bench = Bench::new().await;
     let server = Server::start();

@@ -195,8 +195,18 @@ struct SampleTable {
 async fn sample(ctx: Ctx, params: SampleTable) -> Result<String, ApiError> {
     let body = ctx.response(&params.id)?.body.clone();
     let body = body.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(&body);
-    let body = serde_json::from_slice(body)
+    let body: Value = serde_json::from_slice(body)
         .map_err(|_| ApiError::refused("chỉ dựng được bảng mẫu từ body JSON"))?;
+    let is_empty = match &body {
+        Value::Object(fields) => fields.is_empty(),
+        Value::Array(items) => items.is_empty(),
+        _ => true,
+    };
+    if is_empty {
+        return Err(ApiError::refused(
+            "body không có trường hay phần tử nào để xếp thành bảng",
+        ));
+    }
     Ok(table_of(&body, [&params.name, &params.value]))
 }
 
@@ -226,7 +236,8 @@ fn table_of(body: &Value, headers: [&str; 2]) -> String {
     for item in items {
         for (name, value) in item.as_object().into_iter().flatten() {
             nested |= value.is_object() || value.is_array();
-            let is_writable = !name.contains([']', '`', '\n', '$', '\\']);
+            // Ngoặc nhọn ở tiêu đề cột sẽ bị Handlebars đọc như một chỗ điền.
+            let is_writable = !name.contains([']', '`', '\n', '$', '\\', '{', '}']);
             if is_writable && !columns.contains(&name.as_str()) && columns.len() < COLUMNS {
                 columns.push(name);
             }
@@ -364,6 +375,9 @@ mod tests {
             "{script}"
         );
         assert!(table_of(&json!([{ "a": 1 }])).contains("const rows = pm.response.json();"));
+        // Ngoặc nhọn trong tên cột sẽ bị Handlebars đọc như một chỗ điền.
+        let braces = table_of(&json!([{ "{{a}}": 1, "b": 2 }]));
+        assert!(!braces.contains("{{a}}"), "{braces}");
         assert!(table_of(&json!({ "a": 1 })).contains("Object.entries(pm.response.json())"));
     }
 }
