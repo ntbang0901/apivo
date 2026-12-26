@@ -28,6 +28,11 @@ impl Writer<'_, '_> {
             return Err(ApiError::internal("bản nhập không phải collection"));
         };
         let secrets = take_secrets(&mut doc.variables);
+        for run in &mut doc.runs {
+            if let Some(name) = self.renamed.get(&run.data) {
+                run.data.clone_from(name);
+            }
+        }
         doc.environments = doc
             .environments
             .iter()

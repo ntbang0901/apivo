@@ -1,0 +1,198 @@
+//! Nhập project SoapUI, test plan JMeter và WSDL rồi gửi, chạy thật tới server thử.
+
+use std::{fs, path::PathBuf};
+
+use s1post_testkit::{Reply, Server};
+use serde_json::{Value, json};
+
+use crate::support::{Bench, runs::run};
+
+const SOAPUI: &str =
+    include_str!("../../../exchange/tests/fixtures/soapui/shop-soapui-project.xml");
+const JMETER: &str = include_str!("../../../exchange/tests/fixtures/jmeter/kho.jmx");
+const CUSTOMERS: &str = include_str!("../../../exchange/tests/fixtures/jmeter/khach.csv");
+const WSDL: &str = include_str!("../../../spec/tests/fixtures/wsdl/kho.wsdl");
+const TYPES: &str = include_str!("../../../spec/tests/fixtures/wsdl/xsd/types.xsd");
+const CODES: &str = include_str!("../../../spec/tests/fixtures/wsdl/xsd/ma.xsd");
+
+fn write_file(bench: &Bench, name: &str, text: &str) -> PathBuf {
+    let dir = bench.data_dir().parent().unwrap().join("dự án cũ");
+    fs::create_dir_all(&dir).unwrap();
+    let path = dir.join(name);
+    fs::write(&path, text).unwrap();
+    path
+}
+
+/// Đọc một nguồn và nhập collection đầu tiên. Trả về bản kế hoạch.
+async fn import(bench: &Bench, source: Value) -> Value {
+    let params = json!({ "id": "lần", "sources": [source] });
+    let plan = bench.call("import.read", params).await;
+    let choice = json!({ "file": plan["files"][0]["id"], "collections": ["add"] });
+    let params = json!({ "id": "lần", "choices": [choice] });
+    bench.call("import.apply", params).await;
+    plan
+}
+
+async fn id_of(bench: &Bench, name: &str) -> String {
+    let tree = bench.call("workspace.tree", json!({})).await;
+    let nodes = tree["nodes"].as_object().unwrap();
+    let found = nodes.iter().find(|(_, node)| node["name"] == name);
+    found
+        .unwrap_or_else(|| panic!("không có {name}: {tree:#}"))
+        .0
+        .clone()
+}
+
+async fn doc(bench: &Bench, name: &str) -> Value {
+    let id = id_of(bench, name).await;
+    bench.call("item.read", json!({ "id": id })).await["doc"].clone()
+}
+
+/// Gửi một request đã lưu, như bấm Gửi trên tab của nó.
+async fn send(bench: &Bench, name: &str) -> Value {
+    let id = id_of(bench, name).await;
+    let mut doc = bench.call("item.read", json!({ "id": id })).await["doc"].clone();
+    doc.as_object_mut().unwrap().remove("kind");
+    bench.send(json!({ "doc": doc, "item": id })).await
+}
+
+/// Chạy đợt đã lưu có file dữ liệu của collection.
+async fn run_saved_data(bench: &Bench, collection: &str) -> Value {
+    let id = id_of(bench, collection).await;
+    let saved = doc(bench, collection).await["runs"].clone();
+    let mut runs = saved.as_array().unwrap().iter();
+    let config = runs.find(|run| run["data"].as_str().is_some_and(|path| !path.is_empty()));
+    let config = config.unwrap_or_else(|| panic!("{saved:#}"));
+    // Đợt chạy đã lưu không kê phần tử nào thì chạy cả collection.
+    let targets = match config["items"].as_array() {
+        Some(items) if !items.is_empty() => items.clone(),
+        _ => vec![json!(id)],
+    };
+    run(bench, json!({ "targets": targets, "config": config })).await
+}
+
+fn assert_passed(report: &Value) {
+    let tests = report["tests"].as_array().unwrap();
+    assert!(!tests.is_empty(), "{report:#}");
+    assert!(
+        tests.iter().all(|test| test["state"] == "passed"),
+        "{report:#}"
+    );
+}
+
+fn assert_not_written(bench: &Bench, secrets: &[&str]) {
+    let files = bench.files();
+    for secret in secrets {
+        assert!(!files.contains(secret), "{secret} nằm trong file: {files}");
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_wsdl_link_brings_its_schema_and_sends_a_soap_call() {
+    let bench = Bench::new().await;
+    let server = Server::start();
+    let wsdl = WSDL.replace("http://kho.example:8080", &server.url(""));
+    server.reply("/ws/kho.wsdl", Reply::new(200).body(wsdl));
+    server.reply("/ws/xsd/types.xsd", Reply::new(200).body(TYPES));
+    server.reply("/ws/xsd/ma.xsd", Reply::new(200).body(CODES));
+    let answer = "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\">\
+        <soapenv:Body><ok/></soapenv:Body></soapenv:Envelope>";
+    let xml = Reply::new(200)
+        .header("Content-Type", "text/xml")
+        .body(answer);
+    server.reply("/ws/kho", xml);
+    let link = server.url("/ws/kho.wsdl");
+    import(&bench, json!({ "type": "text", "text": link })).await;
+
+    let report = send(&bench, "TraCuu").await;
+    assert_eq!(report["response"]["status"], 200, "{report:#}");
+    assert_eq!(report["response"]["language"], "xml");
+    let sent = server.requests().pop().unwrap();
+    assert_eq!(sent.target(), "/ws/kho");
+    assert_eq!(sent.header("soapaction"), Some("\"urn:kho/TraCuu\""));
+    assert_eq!(sent.header("content-type"), Some("text/xml; charset=utf-8"));
+    assert!(sent.text().contains("<soapenv:Body>"), "{}", sent.text());
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_soapui_project_passes_values_between_requests() {
+    let bench = Bench::new().await;
+    let server = Server::start();
+    let login = "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\">\
+        <soapenv:Body><s:loginResponse xmlns:s=\"urn:shop\"><s:token>tk-bí-mật</s:token>\
+        </s:loginResponse></soapenv:Body></soapenv:Envelope>";
+    let xml = Reply::new(200)
+        .header("Content-Type", "text/xml")
+        .body(login);
+    server.reply("/soap", xml);
+    let order = r#"{"orderId":7,"status":"mới"}"#;
+    server.reply("/api/orders", Reply::new(201).body(order));
+    server.reply("/api/orders/7", Reply::new(200).body(order));
+    let project = SOAPUI.replace("http://shop.test:8088", &server.url(""));
+    let path = write_file(&bench, "shop.xml", &project);
+    import(&bench, json!({ "type": "path", "path": path })).await;
+    assert_not_written(&bench, &["Mật-khẩu-1", "bí mật"]);
+
+    assert_passed(&send(&bench, "Đăng nhập").await);
+    assert_passed(&send(&bench, "Tạo đơn").await);
+    let sent = server.requests();
+    assert!(sent[0].text().contains("<password>Mật-khẩu-1</password>"));
+    assert!(sent[1].text().contains("tk-bí-mật"), "{}", sent[1].text());
+    assert_not_written(&bench, &["tk-bí-mật"]);
+
+    let opened = run_saved_data(&bench, "Cửa hàng 🛒").await;
+    assert_eq!(opened["entry"]["counts"]["failed"], 0, "{opened:#}");
+    let sent = server.requests();
+    let bodies: Vec<String> = sent.iter().map(|one| one.text()).collect();
+    assert!(
+        bodies.iter().any(|body| body.contains("B,2")),
+        "{bodies:#?}"
+    );
+    // Cột mật khẩu của data source không được đè lên mật khẩu của project.
+    let logins = bodies.iter().filter(|body| body.contains("<login>"));
+    for body in logins {
+        assert!(body.contains("<password>Mật-khẩu-1</password>"), "{body}");
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_jmeter_plan_runs_with_its_data_file() {
+    let bench = Bench::new().await;
+    let server = Server::start();
+    server.reply("/login", Reply::new(200).body(r#"{"token":"tk-9"}"#));
+    let order = r#"{"status":"mới","orderId": 41,"customer":"an"}"#;
+    server.reply("/orders", Reply::new(200).body(order));
+    let url = server.url("");
+    let (host, port) = url.trim_start_matches("http://").split_once(':').unwrap();
+    let plan = JMETER.replace("shop.test", host).replace("8088", port);
+    let path = write_file(&bench, "kho.jmx", &plan);
+    write_file(&bench, "khach.csv", CUSTOMERS);
+    import(&bench, json!({ "type": "path", "path": path })).await;
+    assert_not_written(&bench, &["Mật-khẩu-1", "bí-mật-1"]);
+
+    assert_passed(&send(&bench, "Đăng nhập").await);
+    assert_passed(&send(&bench, "Tạo đơn").await);
+
+    let opened = run_saved_data(&bench, "Kho hàng 📦").await;
+    assert_eq!(opened["entry"]["counts"]["errors"], 0, "{opened:#}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_data_file_never_replaces_one_already_there() {
+    let bench = Bench::new().await;
+    let theirs = bench.root().join("data/khach.csv");
+    fs::create_dir_all(theirs.parent().unwrap()).unwrap();
+    fs::write(&theirs, "của tôi\n1\n").unwrap();
+    let path = write_file(&bench, "kho.jmx", JMETER);
+    write_file(&bench, "khach.csv", CUSTOMERS);
+    let plan = import(&bench, json!({ "type": "path", "path": path })).await;
+    assert_eq!(fs::read_to_string(&theirs).unwrap(), "của tôi\n1\n");
+    let ours = bench.root().join("data/khach-2.csv");
+    assert!(ours.exists(), "{plan:#}");
+    let saved = doc(&bench, "Kho hàng 📦").await["runs"].to_string();
+    assert!(saved.contains("data/khach-2.csv"), "{saved}");
+
+    bench.call("import.undo", json!({ "id": "lần" })).await;
+    assert!(!ours.exists());
+    assert!(theirs.exists());
+}

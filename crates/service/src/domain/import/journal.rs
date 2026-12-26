@@ -1,5 +1,7 @@
 //! Mọi thay đổi của một lần nhập đi qua đây, để hỏng giữa chừng hay hoàn tác đều về lại như cũ.
 
+mod data;
+
 use std::{
     collections::BTreeSet,
     path::{Path, PathBuf},
@@ -54,6 +56,10 @@ enum Step {
         environment: String,
         before: Option<(EnvFile, Snapshot)>,
         after: (String, Snapshot),
+    },
+    Written {
+        place: PathBuf,
+        text: String,
     },
 }
 
@@ -314,6 +320,19 @@ impl Desk<'_> {
         Ok(())
     }
 
+    /// Thêm một file dữ liệu vào workspace. Trả về đường dẫn tính từ gốc workspace, có thể khác `path`.
+    pub fn add_file(&mut self, path: &str, text: &str) -> Result<String, ApiError> {
+        let (name, created) = data::add(self.files.root(), path, text)
+            .map_err(|error| ApiError::refused(format!("không ghi được file {path}: {error}")))?;
+        if let Some(place) = created {
+            self.steps.push(Step::Written {
+                place,
+                text: text.to_owned(),
+            });
+        }
+        Ok(name)
+    }
+
     /// Nhớ file `.env` mà environment này lấy giá trị từ đó.
     pub fn watch(&mut self, file: EnvFile, snapshot: &Snapshot) -> Result<(), ApiError> {
         self.steps.push(Step::Watched {
@@ -384,6 +403,9 @@ impl Desk<'_> {
                 }
                 self.touched.env_files = true;
             }
+            Step::Written { place, text } => data::remove(place, text).map_err(|error| {
+                ApiError::refused(format!("không xóa được file {}: {error}", place.display()))
+            })?,
         }
         Ok(())
     }

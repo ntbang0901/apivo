@@ -8,7 +8,7 @@ use std::{
     sync::Arc,
 };
 
-use s1post_exchange::{Bundle, Note};
+use s1post_exchange::{Bundle, DataFile, Note};
 use s1post_store::{Doc, Kind, RequestDoc, Tree, VariableDoc};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -183,6 +183,8 @@ struct Writer<'d, 'a> {
     landed: Vec<Landed>,
     /// File đang được nhập, `None` khi là collection gom request của nhiều file.
     job: Option<usize>,
+    /// File dữ liệu của file đang nhập phải ghi dưới tên khác: tên trong bản đọc, tên trên đĩa.
+    renamed: HashMap<String, String>,
 }
 
 /// Một phần tử đã nằm trong workspace, và tên của nó lúc còn trong file.
@@ -202,6 +204,7 @@ impl<'d, 'a> Writer<'d, 'a> {
             environments: HashMap::new(),
             landed: vec![],
             job: None,
+            renamed: HashMap::new(),
         }
     }
 
@@ -220,6 +223,9 @@ impl<'d, 'a> Writer<'d, 'a> {
         let mut groups: BTreeMap<&str, Vec<&RequestDoc>> = BTreeMap::new();
         for (job, (row, bundle, choice)) in jobs.iter().enumerate() {
             self.job = Some(job);
+            if choice.collections.iter().any(|take| *take != Take::Skip) {
+                self.data_files(&row.name, &bundle.files)?;
+            }
             for (tree, take) in bundle.collections.iter().zip(&choice.collections) {
                 self.collection(tree, *take, choice.place.as_deref(), &row.name)?;
             }
@@ -256,6 +262,23 @@ impl<'d, 'a> Writer<'d, 'a> {
             && self.desk.files.get(old)?.doc.name() == name
         {
             *name = copy_name(self.desk.files, old)?;
+        }
+        Ok(())
+    }
+
+    fn data_files(&mut self, file: &str, data: &[DataFile]) -> Result<(), ApiError> {
+        self.renamed.clear();
+        for one in data {
+            let name = self.desk.add_file(&one.path, &one.text)?;
+            if name != one.path {
+                self.done.notes.push(DoneNote {
+                    file: file.to_owned(),
+                    place: one.path.clone(),
+                    text: format!("workspace đã có file cùng tên nên dữ liệu được ghi vào {name}"),
+                    item: None,
+                });
+                self.renamed.insert(one.path.clone(), name);
+            }
         }
         Ok(())
     }
