@@ -13,7 +13,7 @@ use crate::{
         assertions::Checks,
         datasource,
         expand::{Owner, Scope, expand},
-        requests::find_method,
+        rest::find_method,
         transfer::{self, Transfer},
     },
     xml::Element,

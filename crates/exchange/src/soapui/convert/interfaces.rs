@@ -9,7 +9,8 @@ use super::Converter;
 use crate::{
     soapui::{
         expand::Scope,
-        requests::{Operation, Parameter, join, parameters},
+        requests::Operation,
+        rest::{Parameter, join, parameters},
     },
     xml::Element,
 };

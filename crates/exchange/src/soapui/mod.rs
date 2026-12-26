@@ -7,6 +7,7 @@ mod datasource;
 mod expand;
 mod project;
 mod requests;
+mod rest;
 #[cfg(test)]
 mod tests;
 mod transfer;
