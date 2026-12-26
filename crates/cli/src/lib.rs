@@ -1,6 +1,7 @@
 //! Lệnh `s1post`. Là thư viện để app kèm luôn được lệnh này mà không phải mang theo một chương trình
 //! thứ hai.
 
+mod answers;
 mod args;
 mod ask;
 mod body;

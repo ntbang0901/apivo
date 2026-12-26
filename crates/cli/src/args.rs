@@ -359,6 +359,9 @@ pub struct VariableArgs {
     /// File globals
     #[arg(short = 'g', long, value_name = "FILE")]
     pub globals: Option<PathBuf>,
+    /// Trả lời một câu hỏi dạng {{?Mã OTP}}. Dùng được nhiều lần
+    #[arg(long, value_name = "TÊN=GIÁ TRỊ", value_parser = pair)]
+    pub answer: Vec<(String, String)>,
     /// Đặt một biến environment. Dùng được nhiều lần
     #[arg(long, value_name = "TÊN=GIÁ TRỊ", value_parser = pair)]
     pub env_var: Vec<(String, String)>,

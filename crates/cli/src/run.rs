@@ -8,10 +8,12 @@ use std::{
 
 use anyhow::{Context, Error, Result, bail};
 use s1post_core::{Scope, Scopes};
+use s1post_dynamic::expression::Question;
 use s1post_runner::{Listener, Ordered, Parallel, RunEnd, RunOptions, Selection, places};
 use time::UtcOffset;
 
 use crate::{
+    answers,
     args::{Bail, ReporterKind, RunArgs},
     clock,
     export::Exports,
@@ -83,6 +85,15 @@ pub async fn run(mut args: RunArgs, offset: UtcOffset) -> Result<u8> {
         Some(path) => setup.loader.rows(path).await?,
         None => vec![],
     };
+    let questions = questions(&jobs, &rows, &setup)?;
+    let preview = args.network.dry_run;
+    let given = &args.variables.answer;
+    let answers = answers::collect(&questions, given, preview, &setup.masks).await?;
+    let unused = answers::unused(&questions, given).into_iter();
+    let unused: Vec<_> = unused
+        .map(|name| format!("--answer {name}: không request nào hỏi câu này"))
+        .collect();
+    args.notes.extend(unused);
 
     let now = clock::for_file_name(SystemTime::now(), offset);
     let stem = format!(
@@ -153,6 +164,7 @@ pub async fn run(mut args: RunArgs, offset: UtcOffset) -> Result<u8> {
             retry: network::retry(&args.network, args.retry_on_error_status),
             preview: args.network.dry_run,
             vault: Some(setup.vault.clone()),
+            answers: answers.clone(),
             parallel: Parallel {
                 threads: args.threads.unwrap_or(1),
                 together,
@@ -247,6 +259,26 @@ pub async fn run(mut args: RunArgs, offset: UtcOffset) -> Result<u8> {
         None if passed || args.suppress_exit_code => 0,
         None => FAILED,
     })
+}
+
+/// Mọi câu hỏi của các collection sẽ chạy, mỗi tên một lần.
+fn questions(jobs: &[Job], rows: &[Scope], setup: &Setup) -> Result<Vec<Question>> {
+    let mut all: Vec<Question> = vec![];
+    for Job { course, .. } in jobs {
+        let options = RunOptions {
+            environment: setup.environment.clone(),
+            globals: setup.globals.clone(),
+            selection: course.selection.clone(),
+            data: rows.to_vec(),
+            ..RunOptions::default()
+        };
+        for question in s1post_runner::questions(&course.collection, &options, &setup.files)? {
+            if all.iter().all(|known| known.name != question.name) {
+                all.push(question);
+            }
+        }
+    }
+    Ok(all)
 }
 
 /// Báo những chỗ không che được bí mật.

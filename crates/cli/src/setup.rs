@@ -31,6 +31,8 @@ pub struct Setup {
     pub jar: Arc<Jar>,
     pub masks: Masks,
     pub vault: Arc<dyn Vault>,
+    /// Để đọc câu hỏi nằm trong file mà request gửi đi.
+    pub files: FileAccess,
     pub environment: Scope,
     pub globals: Scope,
 }
@@ -72,7 +74,8 @@ impl Setup {
         }
 
         let jar = Arc::new(jar(network)?);
-        let mut config = RunnerConfig::new(files(network, typed_files)?);
+        let files = file_access(network, typed_files)?;
+        let mut config = RunnerConfig::new(files.clone());
         config.client = client;
         config.jar = jar.clone();
         config.request_id_header = network.request_id_header.clone();
@@ -91,6 +94,7 @@ impl Setup {
             jar,
             masks: Masks::new(redactor),
             vault: Arc::new(MachineVault::new(variables.allow_vault_scripts)),
+            files,
             environment,
             globals,
         })
@@ -151,7 +155,7 @@ fn jar(network: &NetworkArgs) -> Result<Jar> {
     }
 }
 
-fn files(network: &NetworkArgs, typed_files: Vec<PathBuf>) -> Result<FileAccess> {
+fn file_access(network: &NetworkArgs, typed_files: Vec<PathBuf>) -> Result<FileAccess> {
     let root = match &network.working_dir {
         Some(dir) if dir.is_dir() => dir.clone(),
         Some(dir) => bail!("không có thư mục {}", dir.display()),
