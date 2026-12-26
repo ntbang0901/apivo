@@ -13,7 +13,13 @@ use crate::support::{Bench, heard, leaks::assert_not_on_disk, request, runs};
 const SECRET: &str = "chuoi-rat-kin-cua-mock";
 
 /// Gọi mock như một chương trình khác trên máy.
-pub(crate) async fn http(port: u64, method: &str, path: &str, headers: &[&str], body: &str) -> (u16, String) {
+pub(crate) async fn http(
+    port: u64,
+    method: &str,
+    path: &str,
+    headers: &[&str],
+    body: &str,
+) -> (u16, String) {
     let mut stream = TcpStream::connect(("127.0.0.1", port as u16))
         .await
         .unwrap();

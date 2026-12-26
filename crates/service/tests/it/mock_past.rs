@@ -59,14 +59,16 @@ async fn a_first_example_comes_from_the_last_send_or_starts_blank() {
     let server = Server::start();
     server.reply("/a", Reply::json(&json!({ "ten": "bản cũ" })));
     server.reply("/a", Reply::json(&json!({ "ten": "bản mới" })));
-    let mut doc = request("Xem", &server.url("/a"));
+    let mut doc = request("Xem", server.url("/a"));
     doc["headers"] = json!([{ "name": "Authorization", "value": "Bearer khoa-khong-duoc-chep" }]);
     let collection = json!({ "kind": "collection", "name": "Thử" });
     let collection = bench.add(None, collection).await;
     let sent = bench.add(Some(&collection), doc).await;
     for _ in 0..2 {
         let view = bench.call("item.read", json!({ "id": sent })).await;
-        bench.send(json!({ "doc": view["doc"], "item": sent })).await;
+        bench
+            .send(json!({ "doc": view["doc"], "item": sent }))
+            .await;
     }
     bench.call("mock.example", json!({ "request": sent })).await;
     let made = examples_of(&bench, &sent).await;
@@ -76,7 +78,9 @@ async fn a_first_example_comes_from_the_last_send_or_starts_blank() {
 
     let never = request("Chưa gửi", "{{baseUrl}}/b");
     let never = bench.add(Some(&collection), never).await;
-    bench.call("mock.example", json!({ "request": never })).await;
+    bench
+        .call("mock.example", json!({ "request": never }))
+        .await;
     let made = examples_of(&bench, &never).await;
     assert_eq!(made[0]["response"]["status"], 200);
     assert_eq!(made[0]["response"]["body"], "{}");
@@ -112,9 +116,13 @@ async fn past_runs_can_be_cleared_removed_brought_back_and_are_limited() {
         200
     );
 
-    bench.call("mock.removeRuns", json!({ "ids": [first] })).await;
+    bench
+        .call("mock.removeRuns", json!({ "ids": [first] }))
+        .await;
     assert_eq!(runs(bench, &mock).await.len(), 1);
-    bench.call("mock.restoreRuns", json!({ "ids": [first] })).await;
+    bench
+        .call("mock.restoreRuns", json!({ "ids": [first] }))
+        .await;
     assert_eq!(runs(bench, &mock).await.len(), 2);
 
     let mut settings = bench.call("settings.get", json!({})).await;
@@ -191,6 +199,10 @@ async fn a_mock_run_by_another_program_is_shown_and_can_be_stopped() {
     let heard = tokio::time::timeout(Duration::from_secs(5), asked.recv()).await;
     assert!(heard.is_ok(), "chương trình kia phải được xin dừng");
     live.stop().await;
-    assert!(TcpStream::connect(("127.0.0.1", live.port())).await.is_err());
+    assert!(
+        TcpStream::connect(("127.0.0.1", live.port()))
+            .await
+            .is_err()
+    );
     assert_eq!(shop.bench.call("mock.state", json!({})).await, json!([]));
 }
