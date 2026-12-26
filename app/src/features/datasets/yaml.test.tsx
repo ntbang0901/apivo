@@ -1,7 +1,9 @@
 import { EditorView } from '@codemirror/view';
 import { act, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { expect, test, vi } from 'vitest';
 import { fillMemory } from '@/state/memory';
+import { DialogHost } from '@/ui/dialogs';
 import { fakeEngine } from '../../../tests/engine';
 import { moveTo } from '../../../tests/workspaces';
 import { YamlTab } from './yaml';
@@ -68,4 +70,21 @@ test('hai workspace có cùng ID không lẫn chữ của nhau', async () => {
 
   await vi.waitFor(async () => expect((await shown()).state.doc.toString()).toBe('name: của b'));
   expect(save()).toBeDisabled();
+});
+
+test('đọc lại từ file khi còn chữ chưa lưu thì hỏi trước', async () => {
+  engineWith(() => 'name: cũ');
+  moveTo('c');
+  fillMemory({ app: {}, workspace: {} }, 'c');
+  open('d4');
+  render(<DialogHost onBroken={() => {}} />);
+  const editor = await shown();
+  act(() => editor.dispatch({ changes: { from: 0, insert: '# đang gõ\n' } }));
+
+  await userEvent.click(screen.getByRole('button', { name: 'Đọc lại từ file' }));
+  expect(await screen.findByText('Bỏ chữ chưa lưu?')).toBeInTheDocument();
+  expect(editor.state.doc.toString()).toContain('# đang gõ');
+  await userEvent.click(screen.getByRole('button', { name: 'Bỏ đi' }));
+
+  await vi.waitFor(async () => expect((await shown()).state.doc.toString()).toBe('name: cũ'));
 });

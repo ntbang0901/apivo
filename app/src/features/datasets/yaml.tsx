@@ -1,11 +1,10 @@
-import { Prec } from '@codemirror/state';
-import { keymap } from '@codemirror/view';
 import { FileCode2, Save } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { create } from 'zustand';
 import { CodeEditor } from '@/editor/CodeEditor';
 import { call, errorMessage, whileHere } from '@/engine/client';
 import { t } from '@/i18n';
+import { pressedKeys, useShortcut } from '@/shell/shortcuts';
 import { keepApart } from '@/state/apart';
 import { forgetClosed } from '@/state/closedTabs';
 import { onEngine } from '@/state/events';
@@ -92,40 +91,34 @@ export function YamlTab({ tab: { id } }: { tab: TabData }) {
       setProblem(errorMessage(error));
     }
   };
-  const latest = useRef(save);
-  latest.current = save;
-  const keys = useMemo(
-    () =>
-      Prec.highest(
-        keymap.of([
-          {
-            key: 'Mod-s',
-            run: () => {
-              void latest.current();
-              return true;
-            },
-          },
-        ]),
-      ),
-    [],
-  );
-  const reload = () => {
+  const saveKeys = useShortcut('file.save');
+  const reload = async () => {
+    if (!(await leaveYaml([{ type: TEXT_TAB, id }]))) return;
     setProblem(null);
     read(id).catch((error) => setProblem(errorMessage(error)));
   };
 
   return (
-    <div className={styles.text} data-own-keys="Mod+S">
+    // biome-ignore lint/a11y/noStaticElementInteractions: phím lưu có tác dụng ở mọi chỗ trong tab
+    <div
+      className={styles.text}
+      data-own-keys={saveKeys}
+      onKeyDown={(event) => {
+        if (!saveKeys || pressedKeys(event) !== saveKeys) return;
+        event.preventDefault();
+        void save();
+      }}
+    >
       <header className={styles.head}>
         <FileCode2 size={16} aria-hidden />
         <span className={styles.name}>{t('File của dataset')}</span>
-        <Button size="sm" onClick={reload}>
+        <Button size="sm" onClick={() => void reload()}>
           {t('Đọc lại từ file')}
         </Button>
         <Button
           size="sm"
           icon={Save}
-          shortcut="Mod+S"
+          shortcut={saveKeys}
           disabled={!file || file.text === file.saved}
           onClick={() => void save()}
         >
@@ -139,7 +132,6 @@ export function YamlTab({ tab: { id } }: { tab: TabData }) {
           language="yaml"
           value={file.text}
           stateKey={`dataset yaml ${id}`}
-          extensions={keys}
           onChange={(text) => put(id, { ...file, text })}
           className={styles.editor}
         />
