@@ -1,10 +1,12 @@
 import { t } from '@/i18n';
+import { docOf } from '@/state/docs';
+import { hasUnsaved } from '@/state/drafts';
 import { recall, remember } from '@/state/memory';
 import { useSession } from '@/state/session';
 import { isDialogOpen } from '@/ui/dialogs';
 import { toast } from '@/ui/toast';
 import { fetchRemote, sync } from './actions';
-import { useGit } from './state';
+import { pickedChanges, useGit } from './state';
 
 /** Lựa chọn tự làm của workspace này, mọi thứ tắt khi chưa bật. */
 export interface Auto {
@@ -39,15 +41,16 @@ export async function run(now: number): Promise<void> {
   const { status, busy } = useGit.getState();
   if (useSession.getState().phase !== 'open' || busy || isDialogOpen()) return;
   if (status?.state !== 'ready' || !status.remotes.length || status.operation) return;
+  // Đang sửa dở thứ sắp commit thì đợi: tự dưng bật hộp đòi lưu là làm phiền.
+  if (auto.sync && pickedChanges().some(({ item }) => item && hasUnsaved(docOf(item)))) return;
   last = now;
   if (!auto.sync) {
     await fetchRemote();
     return;
   }
-  await sync();
-  // Hỏng hay có xung đột thì dừng hẳn, không để máy tự thử lại mãi.
-  const after = useGit.getState();
-  if (after.problem || after.status?.operation) {
+  // Hỏng hay có xung đột thì dừng hẳn, không để máy tự thử lại mãi. Hỏi kết quả của chính lần này,
+  // vì trạng thái đọc lại sau đó có thể chưa tới.
+  if (!(await sync())) {
     turnOffSync();
     toast(t('Đã tắt tự đồng bộ'), {
       kind: 'warn',

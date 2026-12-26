@@ -100,14 +100,15 @@ export async function fetchRemote(): Promise<boolean> {
 
 const hasRemote = (status: GitStatus | null) => Boolean(status?.remotes.length);
 
-/** Commit, lấy về rồi đẩy lên. Dừng ở bước đầu tiên không xong. */
-export async function sync(): Promise<void> {
-  if (pickedChanges().length && !(await commit())) return;
+/** Commit, lấy về rồi đẩy lên. Dừng ở bước đầu tiên không xong và trả về `false`. */
+export async function sync(): Promise<boolean> {
+  if (pickedChanges().length && !(await commit())) return false;
   await refresh();
   const { status } = useGit.getState();
-  if (!hasRemote(status) || status?.operation) return;
-  if (status?.upstream && !(await pull())) return;
-  await push();
+  if (status?.operation) return false;
+  if (!hasRemote(status)) return true;
+  if (status?.upstream && !(await pull())) return false;
+  return push();
 }
 
 export async function discard(changes: FileChange[]): Promise<void> {
