@@ -121,6 +121,7 @@ export const english: Dictionary = {
   'Vừa khung': 'Fit',
   Chép: 'Copy',
   Trống: 'Empty',
+  'Chưa đọc được dòng này': "Couldn't read this row",
   'Chưa đọc được bảng': "Couldn't read the table",
   'Nội dung này không có dạng bảng': "This content isn't a table",
   'Bảng cần một danh sách các object, hoặc CSV có dưới 500 cột.':

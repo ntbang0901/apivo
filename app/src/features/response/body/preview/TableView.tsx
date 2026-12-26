@@ -3,32 +3,16 @@ import clsx from 'clsx';
 import { ArrowDown, ArrowUp, Copy } from 'lucide-react';
 import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from 'react';
 import type { TableCell, TableRow, ViewOf } from '@/engine/api';
-import { call } from '@/engine/client';
 import { formatNumber, t } from '@/i18n';
 import { copyText } from '@/ui/copy';
 import { ContextMenu } from '@/ui/Menu';
 import { EmptyState } from '@/ui/Notice';
 import { Spinner } from '@/ui/Spinner';
 import { SearchField } from '@/ui/TextField';
-import { toastError } from '@/ui/toast';
 import { showValue } from './OpenedValue';
-import { usePages } from './pages';
 import styles from './TableView.module.css';
+import { useTable } from './useTable';
 
-interface Sort {
-  column: number;
-  descending: boolean;
-}
-
-interface Info {
-  columns: string[];
-  rows: number;
-  found: number;
-  /** Vài dòng đầu, để đoán bề ngang của từng cột. */
-  sample: TableRow[];
-}
-
-const PAGE = 100;
 const ROW = 28;
 /** WebKit không cuộn được khung cao hơn khoảng 33 triệu điểm ảnh. */
 const MOST_ROWS = 1_000_000;
@@ -37,44 +21,16 @@ const TYPING = 150;
 /** Bảng dựng từ JSON là mảng object, CSV hoặc TSV. */
 export function TableView({ view }: { view: ViewOf }) {
   const box = useRef<HTMLDivElement>(null);
-  const [info, setInfo] = useState<Info | null>(null);
-  const [isTable, setIsTable] = useState(true);
-  const [sort, setSort] = useState<Sort | null>(null);
   const [typed, setTyped] = useState('');
   const [filter, setFilter] = useState('');
+  const { info, isTable, sort, turn, key, pages, readRow } = useTable(view, filter, () =>
+    box.current?.scrollTo({ top: 0 }),
+  );
   const [chosen, setChosen] = useState({ row: 0, column: 0 });
   useEffect(() => {
     const timer = setTimeout(() => setFilter(typed.trim()), TYPING);
     return () => clearTimeout(timer);
   }, [typed]);
-
-  const order = {
-    view,
-    filter,
-    descending: sort?.descending ?? false,
-    ...(sort ? { sort: sort.column } : {}),
-  };
-  const key = JSON.stringify(order);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `key` là toàn bộ những gì đã hỏi
-  useEffect(() => {
-    let stale = false;
-    call('response.table', { ...order, from: 0, count: PAGE }).then(
-      (page) => {
-        if (stale) return;
-        setIsTable(page !== null);
-        if (page) setInfo({ ...page, sample: page.page });
-        box.current?.scrollTo({ top: 0 });
-      },
-      (error) => !stale && toastError(t('Chưa đọc được bảng'), error),
-    );
-    return () => {
-      stale = true;
-    };
-  }, [key]);
-  const pages = usePages(key, PAGE, async (from, count) => {
-    const page = await call('response.table', { ...order, from, count });
-    return page?.page ?? [];
-  });
 
   const columns = info?.columns ?? NO_COLUMNS;
   const count = Math.min(info?.found ?? 0, MOST_ROWS);
@@ -110,10 +66,6 @@ export function TableView({ view }: { view: ViewOf }) {
   }
   if (!info) return <Waiting />;
 
-  const readRow = async (index: number) => {
-    const row = pages.at(index);
-    return row ? await call('response.row', { view, index: row.index }) : null;
-  };
   const copyCell = async (row: number, column: number) => {
     const all = await readRow(row);
     if (all) await copyText(all[column] ?? '');
@@ -154,12 +106,6 @@ export function TableView({ view }: { view: ViewOf }) {
     } else return;
     event.preventDefault();
   };
-  const turn = (column: number) =>
-    setSort((old) => {
-      if (old?.column !== column) return { column, descending: false };
-      return old.descending ? null : { column, descending: true };
-    });
-
   const gutter = 24 + String(info.rows).length * 8;
   return (
     <div className={styles.table}>

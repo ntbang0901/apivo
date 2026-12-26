@@ -6,7 +6,6 @@ import { call } from '@/engine/client';
 import { t } from '@/i18n';
 import { useSends } from '@/state/send';
 import { useSettings } from '@/state/settings';
-import { Button } from '@/ui/Button';
 import { Banner, EmptyState } from '@/ui/Notice';
 import { Spinner } from '@/ui/Spinner';
 import { Failed } from '../Failed';
@@ -18,8 +17,10 @@ import { shapeOf } from './filter/shape';
 import type { FilterLanguage } from './filter/suggest';
 import { parseMarkup } from './filter/xpath';
 import { firstMode, isJson, isText, modesFor } from './kinds';
+import { Notices } from './Notices';
 import { BytesView } from './preview/BytesView';
 import { Preview } from './preview/Preview';
+import { useTableCheck, withoutIndent } from './preview/useTableCheck';
 import {
   changeTools,
   type Expression,
@@ -29,7 +30,7 @@ import {
   useTools,
 } from './state';
 import { TextView, useGoTo } from './text/TextView';
-import { type Body, loadBody, MOST_MARKUP, useBody, type Wanted } from './useBody';
+import { loadBody, MOST_MARKUP, useBody, type Wanted } from './useBody';
 
 export function BodySection({ id }: { id: string }) {
   const report = useSends((state) => state.reports[id]);
@@ -190,85 +191,10 @@ const familyOf = ({ language }: Expression) => (language === 'xpath' ? 'xpath' :
 const contentTypeOf = ({ headers }: ResponseView) =>
   headers.find(({ name }) => name.toLowerCase() === 'content-type')?.value ?? '';
 
-/** Giá trị trong bảng hiện trên một dòng, nên lấy từ bản chưa thụt vào. */
-const withoutIndent = ({ indent: _, ...view }: ViewOf): ViewOf => view;
-
-/** Đọc cả body thành bảng thì tốn, nên chỉ thử khi nó chưa quá lớn. */
-const MOST_TABLE = 60 * 1024 * 1024;
-
-/** JSON và SVG chỉ xem trước được khi nội dung cụ thể cho phép. */
-function useTableCheck(body: Body | null, onCheck: (hasPreview: boolean) => void): void {
-  useEffect(() => {
-    if (!body) return;
-    const { info, wanted } = body;
-    if (!isJson(info.kind)) return onCheck(info.svg);
-    if (info.length > MOST_TABLE) return onCheck(false);
-    let stale = false;
-    call('response.table', {
-      view: withoutIndent(wanted.view),
-      descending: false,
-      filter: '',
-      from: 0,
-      count: 0,
-    }).then(
-      (table) => !stale && onCheck(table !== null),
-      () => {},
-    );
-    return () => {
-      stale = true;
-    };
-  }, [body, onCheck]);
-}
-
 /** Khóa để gợi ý luôn lấy từ cả body, không phải từ kết quả đang lọc. */
 async function readShape(view: ViewOf, isMarkup: boolean): Promise<Shape> {
   if (!isMarkup) return call('response.shape', { view });
   const { info, text } = await loadBody({ view, xpath: null });
   if (info.length > MOST_MARKUP) return {};
   return shapeOf(parseMarkup(await text.whole(), info.kind === 'html'));
-}
-
-interface NoticesProps {
-  body: Body;
-  isText: boolean;
-  goTo: (line: number, column: number) => void;
-}
-
-function Notices({ body: { info, isPlain, wanted }, isText, goTo }: NoticesProps) {
-  const { problem, charset, broken } = info;
-  const isAsked = wanted.view.indent !== undefined;
-  return (
-    <>
-      {broken && isText && (
-        <Banner kind="warn">
-          {t(
-            'Có chỗ không đọc được theo bộ mã {charset}. Hãy chọn bộ mã khác ở nút cạnh tên loại nội dung.',
-            {
-              charset,
-            },
-          )}
-        </Banner>
-      )}
-      {problem && info.parts === 0 && <Banner kind="warn">{problem.message}</Banner>}
-      {problem && isAsked && info.parts > 0 && (
-        <Banner
-          kind="warn"
-          actions={
-            <Button size="sm" onClick={() => goTo(problem.line, problem.column)}>
-              {t('Tới chỗ đó')}
-            </Button>
-          }
-        >
-          {t('Chưa làm đẹp được, đang hiện bản gốc. Dòng {line}, cột {column}: {message}', {
-            line: problem.line,
-            column: problem.column,
-            message: problem.message,
-          })}
-        </Banner>
-      )}
-      {isPlain && !problem && isText && (
-        <Banner>{t('Body này quá dài để làm đẹp, đang hiện bản gốc.')}</Banner>
-      )}
-    </>
-  );
 }
