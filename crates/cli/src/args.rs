@@ -1,6 +1,7 @@
 mod values;
 
 use std::{
+    ffi::OsString,
     path::{Path, PathBuf},
     time::Duration,
 };
@@ -24,6 +25,11 @@ Mã thoát:
   129  Đóng cửa sổ terminal
   130  Bấm Ctrl-C
   143  Bị dừng bằng SIGTERM";
+
+const OPEN_EXIT_CODES: &str = "\
+Mã thoát:
+  0  App đã được gọi
+  2  Không có thư mục đó, link sai, hoặc không tìm thấy app";
 
 const SEND_EXIT_CODES: &str = "\
 Mã thoát:
@@ -64,6 +70,16 @@ pub enum Command {
     /// Gửi một request
     #[command(help_template = HELP, override_usage = "s1post send [METHOD] <URL> [TÙY CHỌN]", after_help = SEND_EXIT_CODES)]
     Send(Box<SendArgs>),
+    /// Mở app, kèm thư mục của workspace hoặc link s1post:// nếu có
+    #[command(help_template = HELP, override_usage = "s1post open [THƯ MỤC|LINK]...", after_help = OPEN_EXIT_CODES)]
+    Open(OpenArgs),
+}
+
+#[derive(Args, Debug)]
+pub struct OpenArgs {
+    /// Thư mục của workspace, hoặc link chép từ app. Gõ tắt được là "s1post ."
+    #[arg(value_name = "THƯ MỤC|LINK", help_heading = "Đối số")]
+    pub targets: Vec<OsString>,
 }
 
 #[derive(Args, Debug)]
@@ -511,7 +527,7 @@ mod tests {
         let all = ["s1post", "run"].iter().chain(args);
         match Cli::try_parse_from(all).unwrap().command {
             Command::Run(args) => *args,
-            Command::Send(_) => unreachable!(),
+            _ => unreachable!(),
         }
     }
 
