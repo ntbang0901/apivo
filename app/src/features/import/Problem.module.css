@@ -1,4 +1,5 @@
 .problem {
+  flex: none;
   overflow: hidden;
   border-radius: var(--radius);
 }

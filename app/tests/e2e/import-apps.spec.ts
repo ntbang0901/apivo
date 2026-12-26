@@ -252,3 +252,23 @@ test('tìm dữ liệu Insomnia trên máy rồi nhập', async ({ openApp, brid
   await page.getByRole('button', { name: 'Xong', exact: true }).click();
   await expect(page.getByRole('treeitem', { name: /Trên máy/ })).toBeVisible();
 });
+
+test('cửa sổ thấp vẫn đọc được trọn lý do một file bị hỏng', async ({ openApp, bridge }) => {
+  const folder = join(bridge.folder, 'ban-ghi');
+  await copyFixtures(['har/shop.har'], folder, 'https://shop.test');
+  await writeFile(join(folder, 'hong.har'), '{"log":{"entries":[{"request":');
+  const page = await openApp();
+  await page.setViewportSize({ width: 880, height: 300 });
+  await page.keyboard.press('Meta+o');
+  await page.getByRole('button', { name: 'Chọn thư mục', exact: true }).click();
+  await givePath(page, folder);
+  await page.getByText('hong.har').click();
+  const reason = page.getByText('Ở dòng 1, cột 30');
+  await reason.waitFor();
+  // Chữ bị khung cắt mất vẫn có kích thước, nên phải hỏi đúng điểm đó đang vẽ gì.
+  const isDrawn = await reason.evaluate((element) => {
+    const { x, y, width, height } = element.getBoundingClientRect();
+    return element.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+  });
+  expect(isDrawn).toBe(true);
+});
