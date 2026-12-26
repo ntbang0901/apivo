@@ -250,6 +250,27 @@ fn schemas_that_repeat_each_other_are_checked_in_time() {
 }
 
 #[test]
+fn required_fields_that_repeat_each_other_do_not_grow_without_end() {
+    let next = |at: usize| json!({ "$ref": format!("#/s/S{}", at % 60) });
+    let schemas: serde_json::Map<_, _> = (0..60)
+        .map(|at| {
+            let schema = json!({ "type": "object", "required": ["a", "b"], "properties": {
+                "a": { "oneOf": [next(at + 1), next(at + 7)] },
+                "b": { "anyOf": [next(at + 3), { "type": "integer" }] },
+            } });
+            (format!("S{at}"), schema)
+        })
+        .collect();
+    let document = json!({ "root": next(0), "s": schemas }).to_string();
+    let folder = Folder::new(&[("a.json", &document)]);
+    let files = Files::load(folder.bytes("a.json"), &folder).unwrap();
+    let schemas = Schemas::new(Refs::new(&files));
+    let root = files.root().get("root").unwrap();
+    let value = Sampler::new(&schemas, Side::Request, false).sample(root);
+    assert!(value["b"].is_object() || value["b"].is_number(), "{value}");
+}
+
+#[test]
 fn a_schema_that_doubles_at_every_step_stays_small() {
     let mut schemas = serde_json::Map::new();
     for level in 0..60 {

@@ -10,11 +10,15 @@ use crate::{read::Node, refs::reference};
 
 /// Số giá trị trong một mẫu. Đủ để thấy hình dạng, chưa tới mức body dài hàng nghìn dòng.
 const ROOM: usize = 300;
+/// Tính cả những giá trị dựng thử rồi bỏ. Các trường bắt buộc nhắc lẫn nhau đủ nở ra hàng tỉ giá trị.
+const MOST_BUILT: usize = 5_000;
 /// Quá mức này thì chỉ còn những trường bắt buộc.
 const DEEPEST_OPTIONAL: usize = 7;
 const DEEPEST: usize = 32;
 /// Số lần được dựng thử để chọn nhánh của `oneOf`, cho cả mẫu.
 const MOST_TRIES: usize = 400;
+/// Số bước kiểm các giá trị dựng thử. Quá mức này thì lấy luôn nhánh đầu, không thử nữa.
+const MOST_CHECKED: usize = 500_000;
 /// `minItems` lớn hơn thế này thì mẫu chấp nhận thiếu phần tử.
 const MOST_ITEMS: usize = 200;
 
@@ -26,7 +30,9 @@ pub struct Sampler<'s, 'a> {
     /// Các schema đang dựng dở, để schema nhắc lại chính nó không nở ra mãi.
     open: Vec<*const Node>,
     room: usize,
+    built: usize,
     tries: usize,
+    checked: usize,
     turn: usize,
     depth: usize,
     /// Giá trị vừa dựng thiếu phần bắt buộc vì schema quay lại chính nó. Trường không bắt buộc nào chứa
@@ -45,7 +51,9 @@ impl<'s, 'a> Sampler<'s, 'a> {
             names_types,
             open: vec![],
             room: ROOM,
+            built: 0,
             tries: MOST_TRIES,
+            checked: 0,
             turn: 0,
             depth: 0,
             is_cut: false,
@@ -54,7 +62,9 @@ impl<'s, 'a> Sampler<'s, 'a> {
 
     pub fn sample(&mut self, node: &'a Node) -> Json {
         self.room = ROOM;
+        self.built = 0;
         self.tries = MOST_TRIES;
+        self.checked = 0;
         self.is_cut = false;
         self.value(&[node], true).unwrap_or(Json::Null)
     }
@@ -62,11 +72,13 @@ impl<'s, 'a> Sampler<'s, 'a> {
     /// `None` là bỏ trống trường này được và nên bỏ. `must` là bằng mọi giá phải có một giá trị.
     fn value(&mut self, nodes: &[&'a Node], must: bool) -> Option<Json> {
         self.room = self.room.saturating_sub(1);
+        self.built += 1;
         let shape = self.schemas.shape(nodes);
         let is_open = self.is_open(&shape);
         // Có nhiều nhánh thì còn cơ hội tìm được nhánh không quay lại đây.
         let has_way_out = must && !shape.groups.is_empty();
-        if self.depth > DEEPEST || is_open && !has_way_out {
+        let is_too_far = self.depth > DEEPEST || self.built > MOST_BUILT;
+        if is_too_far || is_open && !has_way_out {
             if !must {
                 return None;
             }
@@ -104,11 +116,13 @@ impl<'s, 'a> Sampler<'s, 'a> {
             next.name = reference(branch).map(last_name).or(next.name);
             self.schemas.gather(branch, &mut next, 0);
             let value = self.build(next, nodes, tag);
-            if self.names_types || self.tries == 0 {
+            if self.names_types || self.tries == 0 || self.checked > MOST_CHECKED {
                 return value;
             }
             self.tries -= 1;
-            if self.schemas.is_valid(&value, nodes, self.side) {
+            let is_valid = self.schemas.is_valid(&value, nodes, self.side);
+            self.checked += self.schemas.steps.get();
+            if is_valid {
                 return value;
             }
             first.get_or_insert(value);
