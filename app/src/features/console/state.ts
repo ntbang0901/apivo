@@ -33,9 +33,12 @@ function show(): void {
   const fresh = arrived;
   arrived = [];
   useConsole.setState(({ entries }) => {
-    // Danh sách vừa tải có thể đã gồm vài dòng của tin này.
+    // Dòng đã có mà tới lần nữa là vì app vừa biết thêm bí mật và che lại dòng đó.
+    const latest = new Map(fresh.map((entry) => [entry.id, entry]));
     const last = entries.at(-1)?.id ?? -1;
-    return { entries: [...entries, ...fresh.filter(({ id }) => id > last)].slice(-MOST) };
+    const known = entries.map((entry) => latest.get(entry.id) ?? entry);
+    const added = [...latest.values()].filter(({ id }) => id > last);
+    return { entries: [...known, ...added].slice(-MOST) };
   });
 }
 

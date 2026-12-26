@@ -58,6 +58,7 @@ impl Plan {
     /// Biết mọi bí mật mà request này dùng, tính tới lúc chưa chạy script.
     pub fn redactor(&self) -> Redactor {
         let mut redactor = Redactor::new();
+        redactor.learn_logins(&self.collection);
         redactor.learn(&Scopes {
             environment: self.environment.clone(),
             globals: self.globals.clone(),

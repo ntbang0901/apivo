@@ -21,7 +21,7 @@ use crate::{
 };
 
 /// Số dòng được giữ. Dòng cũ hơn bị bỏ để app chạy cả ngày không phình bộ nhớ.
-const KEEP: usize = 5000;
+pub(crate) const KEEP: usize = 5000;
 
 pub(crate) fn routes() -> Vec<Route> {
     vec![
@@ -138,10 +138,15 @@ struct Lines {
 }
 
 impl Console {
-    pub fn write(&self, ctx: &Ctx, send: &str, item: Option<&ItemInfo>, body: ConsoleBody) {
-        let Some(space) = &ctx.space else {
-            return;
-        };
+    /// Trả về ID của dòng vừa ghi.
+    pub fn write(
+        &self,
+        ctx: &Ctx,
+        send: &str,
+        item: Option<&ItemInfo>,
+        body: ConsoleBody,
+    ) -> Option<u64> {
+        let space = ctx.space.as_ref()?;
         let entry = {
             let mut lines = lock(&self.0);
             lines.next += 1;
@@ -159,9 +164,29 @@ impl Console {
             }
             entry
         };
+        let id = entry.id;
         ctx.emit(AppEvent::Console {
             entries: vec![entry],
         });
+        Some(id)
+    }
+
+    /// Thay nội dung của các dòng đã ghi. `bodies` xếp theo ID tăng dần; dòng đã bị bỏ thì thôi.
+    pub fn rewrite(&self, ctx: &Ctx, bodies: Vec<(u64, ConsoleBody)>) {
+        let mut entries = vec![];
+        {
+            let mut lines = lock(&self.0);
+            for (id, body) in bodies {
+                if let Ok(place) = lines.list.binary_search_by_key(&id, |(_, entry)| entry.id) {
+                    let (_, entry) = &mut lines.list[place];
+                    entry.body = body;
+                    entries.push(entry.clone());
+                }
+            }
+        }
+        if !entries.is_empty() {
+            ctx.emit(AppEvent::Console { entries });
+        }
     }
 }
 

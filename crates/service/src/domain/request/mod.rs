@@ -177,6 +177,8 @@ async fn preview(ctx: Ctx, params: Compose) -> Result<PreviewView, ApiError> {
     let item = recorder
         .answer()
         .ok_or_else(|| ApiError::internal("không xem trước được request"))?;
+    let hidden = |text: &String| redactor.text(text).into_owned();
+    let warnings = item.warnings.iter().map(hidden).collect();
     let typed = |name: &str| {
         let mut rows = params.doc.headers.iter().filter(|row| row.enabled);
         rows.any(|row| row.name.trim().eq_ignore_ascii_case(name))
@@ -193,12 +195,12 @@ async fn preview(ctx: Ctx, params: Compose) -> Result<PreviewView, ApiError> {
                 })
                 .collect(),
             body: report::BodyPreview::of(&request.body, report::PREVIEW),
-            warnings: item.warnings.clone(),
+            warnings,
             error: None,
         },
         _ => PreviewView {
-            error: item.error(),
-            warnings: item.warnings.clone(),
+            error: item.error().map(|error| hidden(&error)),
+            warnings,
             ..PreviewView::default()
         },
     })

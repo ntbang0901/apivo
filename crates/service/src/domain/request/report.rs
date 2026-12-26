@@ -482,7 +482,7 @@ impl HopView {
                 header_bytes: response.header_bytes,
                 body_bytes: response.body_bytes,
                 body: BodyPreview::cut(&response.body, response.body.len() as u64, PREVIEW)
-                    .hide(|text| redactor.text(text).into_owned()),
+                    .hide(|text| redactor.body(text)),
             }),
             timings: TimingsView::of(&hop.timings),
             connection: hop

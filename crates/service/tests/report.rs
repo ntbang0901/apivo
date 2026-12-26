@@ -226,6 +226,95 @@ async fn secrets_never_reach_the_console_unmasked() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn a_secret_made_by_a_script_is_masked_everywhere() {
+    let server = Server::start();
+    let bench = Bench::new().await;
+    let made = "tu-script-mot-hai-3";
+    let before = format!(
+        "console.log('sắp đặt', '{made}'); \
+         pm.collectionVariables.set('khoa', '{made}'); \
+         console.log('đã đặt', pm.collectionVariables.get('khoa'));"
+    );
+    let after = "const k = pm.collectionVariables.get('khoa'); \
+                 pm.test('khóa ' + k, () => pm.expect(k).to.equal('x')); \
+                 throw new Error('hỏng ' + k);";
+    let doc = draft(
+        server.url("/xem?ma={{khoa}}"),
+        json!({
+            "method": "POST",
+            "headers": [{ "name": "X-Ma", "value": "{{khoa}}" }],
+            "body": { "type": "text", "text": "ma {{khoa}}" },
+            "scripts": { "beforeRequest": before, "afterResponse": after },
+        }),
+    );
+    let report = with_secret(&bench, doc).await;
+
+    let hop = &report["hops"][0];
+    let masked = hop["maskedUrl"].as_str().unwrap();
+    assert!(masked.ends_with("/xem?ma=****"), "{masked}");
+    assert_eq!(hop["body"]["masked"], "ma ****");
+    let headers = hop["headers"].as_array().unwrap();
+    let mine = headers.iter().find(|row| row["name"] == "X-Ma").unwrap();
+    assert_eq!(mine["secret"], true);
+    for part in ["tests", "scriptErrors"] {
+        assert!(!report[part].to_string().contains(made), "{part}");
+    }
+
+    let console = bench.call("console.list", json!({})).await;
+    let of = |kind: &str| {
+        let rows = console.as_array().unwrap().iter();
+        let found = rows.filter(|row| row["body"]["type"] == kind);
+        found.map(|row| row["body"].clone()).collect::<Vec<_>>()
+    };
+    let logs = of("log");
+    assert_eq!(logs[0]["masked"], json!(["sắp đặt", "****"]));
+    assert_eq!(logs[1]["masked"], json!(["đã đặt", "****"]));
+    assert_eq!(of("traffic")[0]["hops"][0]["maskedUrl"], *masked);
+    for kind in ["testFailed", "scriptError"] {
+        let rows = of(kind);
+        assert_eq!(rows.len(), 1);
+        assert!(!rows[0].to_string().contains(made), "{}", rows[0]);
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_token_in_a_received_body_is_masked_in_the_console() {
+    let server = Server::with_replies(&json!({
+        "/dang-nhap": { "status": 200, "body": "{\"access_token\": \"vua-cap-1234\", \"loai\": \"x\"}" },
+    }));
+    let bench = Bench::new().await;
+    let doc = draft(server.url("/dang-nhap"), json!({}));
+    let report = bench.send(json!({ "doc": doc })).await;
+    let body = &report["hops"][0]["response"]["body"];
+    assert_eq!(
+        body["masked"],
+        "{\"access_token\": \"****\", \"loai\": \"x\"}"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_key_typed_into_auth_is_masked_wherever_it_goes() {
+    let server = Server::start();
+    let bench = Bench::new().await;
+    let auth = json!({ "type": "apikey", "key": "ma", "value": "khoa-go-thang-77", "in": "query" });
+    let extra = json!({
+        "auth": auth,
+        "scripts": { "afterResponse": "console.log(pm.request.url.toString())" },
+    });
+    bench
+        .send(json!({ "doc": draft(server.url("/xem"), extra) }))
+        .await;
+    let console = bench.call("console.list", json!({})).await;
+    let rows = console.as_array().unwrap();
+    let traffic = rows
+        .iter()
+        .find(|row| row["body"]["type"] == "traffic")
+        .unwrap();
+    let url = traffic["body"]["hops"][0]["maskedUrl"].as_str().unwrap();
+    assert!(url.ends_with("?ma=****"), "{url}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn the_console_can_be_saved() {
     let bench = Bench::new().await;
     let path = bench.data_dir().join("nhật ký.txt");
