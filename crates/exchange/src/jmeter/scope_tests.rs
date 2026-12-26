@@ -157,3 +157,22 @@ fn groups_run_in_order_even_when_they_share_a_name() {
         .collect();
     assert_eq!(names, ["Chuẩn bị", "Chính", "Dọn"]);
 }
+
+/// Lý do không nhập được là loại sampler, không phải vòng lặp hay điều kiện bọc ngoài nó.
+#[test]
+fn a_plan_without_http_says_which_sampler_it_uses() {
+    let inside = r#"<LoopController testname="Lặp"><stringProp name="LoopController.loops">5</stringProp></LoopController>
+<hashTree><IfController testname="Nếu"/><hashTree><JDBCSampler testname="Câu SQL"/><hashTree/></hashTree></hashTree>"#;
+    let error = testing::read("p.jmx", plan("", "", inside).as_bytes()).unwrap_err();
+    assert!(error.message.contains("JDBCSampler"), "{}", error.message);
+}
+
+/// Nhóm mặc định của JMeter không để lại lời chú nào phải đọc.
+#[test]
+fn a_group_that_runs_once_needs_no_note() {
+    let group = r#"<stringProp name="ThreadGroup.num_threads">1</stringProp><stringProp name="ThreadGroup.ramp_time">1</stringProp>
+<elementProp name="ThreadGroup.main_controller"><stringProp name="LoopController.loops">1</stringProp></elementProp>"#;
+    let text = plan("", group, &sampler("A", "/a", ""));
+    let bundle = testing::read("p.jmx", text.as_bytes()).unwrap();
+    assert_eq!(bundle.notes, vec![]);
+}

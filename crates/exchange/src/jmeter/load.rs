@@ -160,6 +160,13 @@ impl LoadPlan {
         })
     }
 
+    /// Khác với chạy mỗi request một lần.
+    pub fn is_special(&self) -> bool {
+        let is_known = self.users_text.is_none() && self.loops_text.is_none();
+        let is_once = self.users == 1 && self.loops == Some(1);
+        !(is_known && is_once) || self.duration_secs.is_some() || self.delay_secs > 0
+    }
+
     /// Một dòng cho người đọc.
     pub fn describe(&self) -> String {
         let mut parts = vec![match &self.users_text {

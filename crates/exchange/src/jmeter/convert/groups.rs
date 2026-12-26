@@ -2,7 +2,7 @@
 
 use super::Converter;
 use crate::jmeter::{
-    load::load_plan,
+    load::{LoadPlan, load_plan},
     plan::{Node, prop},
 };
 
@@ -57,7 +57,8 @@ impl Converter<'_> {
     /// Mô tả folder: lời chú và cấu hình tải.
     pub(super) fn about(&mut self, node: &Node) -> String {
         let mut parts = vec![prop(node.element, "TestPlan.comments").trim().to_owned()];
-        if let Some(plan) = load_plan(node, &self.values) {
+        // Một người dùng chạy một vòng thì app chạy đúng như vậy, không có gì phải nói.
+        if let Some(plan) = load_plan(node, &self.values).filter(LoadPlan::is_special) {
             let text = format!("Cấu hình tải trong JMeter: {}.", plan.describe());
             let how = match plan.suggested_run() {
                 Some(run) => format!(

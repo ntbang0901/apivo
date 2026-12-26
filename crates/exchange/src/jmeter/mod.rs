@@ -42,7 +42,12 @@ impl Format for JMeter {
             .iter()
             .all(|tree| tree.children.is_empty())
         {
-            let reason = bundle.notes.iter().find(|note| !note.place.is_empty());
+            // Lời chú về vòng lặp hay điều kiện không phải lý do thiếu request.
+            let reason = bundle.notes.iter().find(|note| {
+                !note.place.is_empty()
+                    && note.text.contains("chuyển được")
+                    && !note.text.contains("trong folder")
+            });
             return Err(Unreadable::new(match reason {
                 Some(note) => format!(
                     "test plan này không có HTTP Request nào. {}: {}",
