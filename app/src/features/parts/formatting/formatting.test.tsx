@@ -1,8 +1,9 @@
 import { undo } from '@codemirror/commands';
+import { syntaxTree } from '@codemirror/language';
 import { EditorView } from '@codemirror/view';
 import { render, screen } from '@testing-library/react';
 import { useRef, useState } from 'react';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CodeEditor } from '@/editor/CodeEditor';
 import { EngineError } from '@/engine/client';
 import { fakeEngine } from '../../../../tests/engine';
@@ -13,7 +14,9 @@ function Composer({ kind, initial }: { kind: FormatKind; initial: string }) {
   const [text, setText] = useState(initial);
   const view = useRef<EditorView | null>(null);
   useFormatting('a', view, kind);
-  return <CodeEditor ref={view} label="Đang soạn" value={text} onChange={setText} />;
+  return (
+    <CodeEditor ref={view} label="Đang soạn" value={text} onChange={setText} language={kind} />
+  );
 }
 
 beforeEach(() => {
@@ -71,6 +74,27 @@ describe('làm đẹp khung đang soạn', () => {
     await format('a');
     expect(textOf(view)).toBe('{\n"🙂" 1\n}');
     expect(view.state.sliceDoc(view.state.selection.main.head)).toBe(' 1\n}');
+  });
+
+  it.each([
+    ['json', '{ "a": "x «1,  2» y" }'],
+    ['javascript', "log('Xin «    chào» bạn')"],
+    ['javascript', "log('Xin «    chào');   x»()"],
+    ['javascript', '// ghi  «chú   này»\nx()'],
+    ['javascript', 'const a = /x «  y»/'],
+    ['javascript', 'const a = `x «  y»`'],
+  ] as const)('chọn một phần của chuỗi hay ghi chú thì không đụng: %s %s', async (kind, marked) => {
+    const view = open(kind, marked);
+    await vi.waitFor(() => expect(syntaxTree(view.state).topNode.firstChild).not.toBeNull());
+    await format('a');
+    expect(textOf(view)).toBe(marked.replace(/[«»]/g, ''));
+  });
+
+  it('code bên trong chuỗi mẫu vẫn làm đẹp được', async () => {
+    const view = open('javascript', `const s = \`x  \${«a   +   b»}\``);
+    await vi.waitFor(() => expect(syntaxTree(view.state).topNode.firstChild).not.toBeNull());
+    await format('a');
+    expect(textOf(view)).toBe(`const s = \`x  \${a + b}\``);
   });
 
   it('script giữ nguyên mọi chữ, chỉ đổi cách trình bày', async () => {

@@ -318,6 +318,8 @@ export const english: Dictionary = {
   'Chưa làm đẹp được': "Couldn't format it",
   'Chưa làm đẹp được phần đang chọn': "Couldn't format the selection",
   'Phần này đã gọn sẵn': 'Already formatted',
+  'Phần đang chọn nằm trong một chuỗi hoặc ghi chú, nên chữ được giữ nguyên':
+    'The selection cuts through a string or comment, so the text was left as is',
   'Làm đẹp ở đây sẽ đổi cả nội dung, nên chữ được giữ nguyên':
     'Formatting this would change its content, so the text was kept as it is',
   'Sửa hộ': 'Fix it',

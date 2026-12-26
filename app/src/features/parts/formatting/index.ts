@@ -1,6 +1,8 @@
 import { isolateHistory } from '@codemirror/commands';
+import { ensureSyntaxTree, syntaxTree } from '@codemirror/language';
 import { EditorSelection, type EditorState, type TransactionSpec } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
+import type { SyntaxNode } from '@lezer/common';
 import { type RefObject, useEffect } from 'react';
 import { indentOf } from '@/editor/indent';
 import { EngineError, errorMessage } from '@/engine/client';
@@ -54,6 +56,10 @@ export async function format(item = activeItem()): Promise<void> {
   const { view, kind } = composer;
   const { state } = view;
   const part = chosenPart(state);
+  if (!part.isWhole && cutsLiteral(state, part)) {
+    toast(t('Phần đang chọn nằm trong một chuỗi hoặc ghi chú, nên chữ được giữ nguyên'));
+    return;
+  }
   const text = state.sliceDoc(part.from, part.to);
   const indent = indentOf(useSettings.getState().editor);
   let next: string;
@@ -84,6 +90,23 @@ function chosenPart(state: EditorState): { from: number; to: number; isWhole: bo
   if (!text.trim()) return { from: 0, to: state.doc.length, isWhole: true };
   const start = from + text.length - text.trimStart().length;
   return { from: start, to: start + text.trim().length, isWhole: false };
+}
+
+/** Khoảng trắng bên trong những thứ này là nội dung chứ không phải cách trình bày. */
+const LITERAL = /String$|Comment$|^(RegExp|PropertyName|AttributeValue|Cdata)$/;
+
+/** Đầu hay cuối vùng chọn cắt ngang một chuỗi thì phần còn lại đọc ra nghĩa khác hẳn. */
+function cutsLiteral(state: EditorState, { from, to }: { from: number; to: number }): boolean {
+  const tree = ensureSyntaxTree(state, to, 500) ?? syntaxTree(state);
+  return [from, to].some((at) => {
+    for (let node: SyntaxNode | null = tree.resolveInner(at); node; node = node.parent) {
+      // Bên trong `${…}` của chuỗi mẫu lại là code.
+      if (node.name === 'Interpolation') return false;
+      const isCut = node.from < at && at < node.to;
+      if (isCut && LITERAL.test(node.name)) return /\s/.test(state.sliceDoc(node.from, node.to));
+    }
+    return false;
+  });
 }
 
 /** Các dòng sau thụt vào theo dòng chứa đầu phần được chọn. */
