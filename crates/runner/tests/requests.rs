@@ -330,7 +330,7 @@ async fn a_blank_aws_key_comes_from_the_profile() {
     let aws = |profile: &str| {
         Some(AwsSource {
             directory: home.clone(),
-            profile: profile.to_owned(),
+            profile: Some(profile.to_owned()),
         })
     };
     let own = RunnerConfig {
@@ -362,7 +362,13 @@ async fn a_blank_aws_key_comes_from_the_profile() {
         ..config()
     };
     let ran = run_with(own, collection(&items[..1]), options(&server)).await;
-    assert!(ran.warnings()[0].contains("gõ sai"), "{:?}", ran.warnings());
+    match &ran.reports()[0].outcome {
+        ItemOutcome::NotSent(reason) => assert!(
+            reason.starts_with("không lấy được khóa AWS: không có profile AWS \"gõ sai\""),
+            "{reason}"
+        ),
+        other => panic!("{other:?}"),
+    }
     fs::remove_dir_all(home).unwrap();
 }
 

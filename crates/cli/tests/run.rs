@@ -751,14 +751,17 @@ fn aws_keys_come_from_the_chosen_profile() {
     let keys = |id: &str| format!("aws_access_key_id = {id}\naws_secret_access_key = bí-mật-aws\n");
     let profiles = format!("[default]\n{}[khác]\n{}", keys("AKMOT"), keys("AKHAI"));
     place.file(".aws/credentials", profiles);
-    let auth = json!({"type": "awsv4", "awsv4": [
-        {"key": "region", "value": "us-east-1"}, {"key": "service", "value": "s3"}
-    ]});
-    place.collection(json!([{"name": "A", "request": {"url": "{{base}}/a", "auth": auth}}]));
-    for (flags, id) in [
-        (&["--aws-profile"][..], "AKMOT"),
-        (&["--aws-profile", "khác"], "AKHAI"),
+    let blank = json!({"region": "us-east-1", "service": "s3"});
+    let named =
+        json!({"region": "us-east-1", "service": "s3", "profile": "khác", "accessKey": "AKCU"});
+    for (params, flags, id) in [
+        (&blank, &["--aws-profile"][..], "AKMOT"),
+        (&blank, &["--aws-profile", "khác"], "AKHAI"),
+        (&named, &[], "AKHAI"),
+        (&named, &["--aws-profile", "default"], "AKMOT"),
     ] {
+        let auth = json!({"type": "awsv4", "awsv4": params});
+        place.collection(json!([{"name": "A", "request": {"url": "{{base}}/a", "auth": auth}}]));
         place.s1post(&[&["run", "c.json"], flags].concat()).exits(0);
         let signed = place.server.requests().pop().unwrap();
         let header = signed.header("authorization").unwrap();

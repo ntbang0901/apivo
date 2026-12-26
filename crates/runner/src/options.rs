@@ -55,12 +55,14 @@ impl RunnerConfig {
     }
 }
 
-/// Lấy khóa AWS từ profile khi request dùng `awsv4` mà để trống khóa.
+/// Nơi đọc profile của AWS CLI.
 #[derive(Clone, Debug)]
 pub struct AwsSource {
     /// Thường là `~/.aws`.
     pub directory: PathBuf,
-    pub profile: String,
+    /// Profile cho mọi request để trống khóa, thắng profile ghi trong request. `None` là theo từng
+    /// request.
+    pub profile: Option<String>,
 }
 
 /// Cài đặt cho một lần chạy.

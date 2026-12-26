@@ -8,6 +8,7 @@ use s1post_oauth::{Config, Jwt, KIND as OAUTH2, Token};
 
 use super::{
     Desk, TokenError, TokenInfo, Want,
+    aws::KIND as AWS_V4,
     desk::{is_enough, login_needed},
     login_request::{KIND as LOGIN_REQUEST, LoginRequest},
     moment::now,
@@ -95,8 +96,38 @@ impl Session {
                 self.with_login(auth, &login, Want::Usable, &caller, scopes)
                     .await
             }
+            AWS_V4 => {
+                let desk = self.desk(caller.options, caller.item);
+                let Some(profile) = desk.aws_profile(&auth) else {
+                    return plain(Some(auth));
+                };
+                plain(self.with_aws(&desk, auth, &profile, &caller).await?)
+            }
             _ => plain(Some(auth)),
         }
+    }
+
+    async fn with_aws(
+        &self,
+        desk: &Desk,
+        auth: Auth,
+        profile: &str,
+        caller: &Caller<'_>,
+    ) -> Result<Option<Auth>, TokenError> {
+        let filled = desk.with_aws(auth, profile, self.preview).await;
+        if !self.preview {
+            return filled.map_err(|error| match (error, self.tools.config.login_hint) {
+                (TokenError::LoginNeeded(why), Some(_)) => TokenError::LoginNeeded(format!(
+                    "{why}. Chạy `aws sso login --profile {profile}` rồi thử lại"
+                )),
+                (error, _) => error,
+            });
+        }
+        // Bản xem trước thì cứ hiện request chưa ký, kèm lý do.
+        Ok(filled.unwrap_or_else(|error| {
+            self.warn(caller.item, error.to_string());
+            None
+        }))
     }
 
     /// Lấy token khác sau khi server từ chối token vừa gửi.

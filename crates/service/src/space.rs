@@ -13,7 +13,7 @@ use std::{
 use notify::{RecommendedWatcher, RecursiveMode};
 use notify_debouncer_full::{DebounceEventResult, Debouncer, RecommendedCache, new_debouncer};
 use s1post_cookies::Jar;
-use s1post_runner::{FileAccess, Runner, RunnerConfig, Tokens};
+use s1post_runner::{AwsSource, FileAccess, Runner, RunnerConfig, Tokens};
 use s1post_store::{Change, StoreError, Workspace};
 use tokio::sync::Notify;
 
@@ -206,6 +206,10 @@ impl Space {
         config.client = network::client(app, &settings)?;
         config.jar = self.jar.clone();
         config.tokens = self.tokens.clone();
+        config.aws = app.aws().map(|directory| AwsSource {
+            directory,
+            profile: None,
+        });
         config.request_id_header =
             Some(settings.request_id_header.clone()).filter(|name| !name.is_empty());
         config.max_body = match settings.max_response_mb {

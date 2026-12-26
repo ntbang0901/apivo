@@ -13,6 +13,7 @@ notify.workspace = true
 notify-debouncer-full.workspace = true
 percent-encoding.workspace = true
 portable-pty.workspace = true
+s1post-auth.workspace = true
 s1post-cookies.workspace = true
 s1post-core.workspace = true
 s1post-dynamic.workspace = true

@@ -1,9 +1,10 @@
 use std::{sync::Arc, time::Duration};
 
+use s1post_auth::AwsSso;
 use s1post_core::Auth;
 use s1post_local::now;
-use s1post_oauth::{DeviceCode, Poll};
-use s1post_runner::{Listener, Reveal};
+use s1post_oauth::{AwsPortal, Config, DeviceCode, OAuthError, Poll, Registration};
+use s1post_runner::{Desk, Listener, Reveal, TokenError, TokenInfo};
 use tokio::{sync::Notify, time::sleep};
 
 use super::{Attempt, LoginState, LoginStep, LoginView, quiet_polls::QuietPolls, refused};
@@ -14,17 +15,62 @@ const USUAL_LIFE: i64 = 15 * 60 * 1000;
 /// Rớt mạng một lúc thì chưa nên bắt người dùng làm lại từ đầu.
 const MOST_BREAKS: u32 = 3;
 
+/// Mã đang chờ người dùng xác nhận, và cách hỏi server xem đã xong chưa.
+pub(super) struct Ask {
+    code: DeviceCode,
+    from: From,
+}
+
+enum From {
+    OAuth(Box<Config>),
+    Aws(AwsPortal, Registration),
+}
+
+impl Ask {
+    pub async fn oauth(desk: &Desk, config: Box<Config>) -> Result<Self, ApiError> {
+        let invalid = |error: OAuthError| ApiError::refused(error.to_string());
+        let request = config.device_request().map_err(invalid)?;
+        let exchange = desk.send(request, &[]).await.map_err(refused)?;
+        Ok(Self {
+            code: DeviceCode::read(exchange.response(), now()).map_err(invalid)?,
+            from: From::OAuth(config),
+        })
+    }
+
+    pub async fn aws(desk: &Desk, sso: &AwsSso) -> Result<Self, ApiError> {
+        let portal = TokenInfo::of_aws(sso).portal;
+        let portal = portal.ok_or_else(|| ApiError::internal("thiếu cổng đăng nhập AWS"))?;
+        let (client, code) = desk.aws_device(&portal).await.map_err(refused)?;
+        Ok(Self {
+            code,
+            from: From::Aws(portal, client),
+        })
+    }
+
+    /// Lỗi ở ngoài là không nói chuyện được với server, lỗi ở trong là server từ chối.
+    async fn again(
+        &self,
+        desk: &Desk,
+        interval: u64,
+    ) -> Result<Result<Poll, OAuthError>, TokenError> {
+        let config = match &self.from {
+            From::Aws(portal, client) => {
+                return desk.aws_poll(portal, client, &self.code, interval).await;
+            }
+            From::OAuth(config) => config,
+        };
+        let request = match config.poll_request(&self.code) {
+            Ok(request) => request,
+            Err(error) => return Ok(Err(error)),
+        };
+        let exchange = desk.send(request, &[&self.code.device_code]).await?;
+        Ok(DeviceCode::poll(exchange.response(), interval, now()))
+    }
+}
+
 impl Attempt {
-    pub(super) async fn device(self, stop: Arc<Notify>) -> Result<LoginView, ApiError> {
-        let invalid = |error: s1post_oauth::OAuthError| ApiError::refused(error.to_string());
-        let request = self.config.device_request().map_err(invalid)?;
-        let exchange = self
-            .prepared
-            .desk
-            .send(request, &[])
-            .await
-            .map_err(refused)?;
-        let code = DeviceCode::read(exchange.response(), now()).map_err(invalid)?;
+    pub(super) async fn device(self, ask: Ask, stop: Arc<Notify>) -> Result<LoginView, ApiError> {
+        let code = &ask.code;
         let hidden = Auth::new("bearer").with("token", code.device_code.as_str());
         self.prepared.recorder.reveal(Reveal::Login(&hidden));
         let until = code.expires_at.unwrap_or_else(|| now() + USUAL_LIFE);
@@ -40,7 +86,7 @@ impl Attempt {
         let life = Duration::from_millis(until.saturating_sub(now()).max(0).unsigned_abs());
         tokio::spawn(async move {
             let last = tokio::select! {
-                last = self.poll(&code) => last.unwrap_or_else(|reason| self.failed(reason)),
+                last = self.poll(&ask) => last.unwrap_or_else(|reason| self.failed(reason)),
                 () = stop.notified() => LoginView::new(&self.id, LoginState::Cancelled),
                 () = sleep(life) => self.failed("mã đã hết hạn trước khi đăng nhập xong. Hãy lấy mã mới"),
             };
@@ -49,17 +95,15 @@ impl Attempt {
         Ok(view)
     }
 
-    async fn poll(&self, code: &DeviceCode) -> Result<LoginView, String> {
+    async fn poll(&self, ask: &Ask) -> Result<LoginView, String> {
         let quiet = Arc::new(QuietPolls(self.prepared.recorder.clone()));
         let desk = self.prepared.desk.heard_by(quiet);
-        let mut interval = code.interval;
+        let mut interval = ask.code.interval;
         let mut breaks = 0;
         loop {
             sleep(Duration::from_secs(interval)).await;
-            let request = self.config.poll_request(code);
-            let request = request.map_err(|error| error.to_string())?;
-            let exchange = match desk.send(request, &[&code.device_code]).await {
-                Ok(exchange) => exchange,
+            let answer = match ask.again(&desk, interval).await {
+                Ok(answer) => answer,
                 Err(_) if breaks < MOST_BREAKS => {
                     breaks += 1;
                     continue;
@@ -67,7 +111,6 @@ impl Attempt {
                 Err(error) => return Err(error.to_string()),
             };
             breaks = 0;
-            let answer = DeviceCode::poll(exchange.response(), interval, now());
             match answer.map_err(|error| error.to_string())? {
                 Poll::Done(token) => return self.done(&token).map_err(|error| error.message),
                 Poll::Wait(next) => interval = next,

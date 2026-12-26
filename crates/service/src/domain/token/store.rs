@@ -1,7 +1,7 @@
 //! Token của một workspace: giá trị nằm trong kho mã hóa, phần đọc được nằm trong danh sách.
 
 use s1post_local::TokenRow;
-use s1post_oauth::{Config, Token};
+use s1post_oauth::{AwsPortal, Config, Token};
 use s1post_runner::{TokenInfo, TokenOrigin, TokenStore};
 use s1post_store::new_id;
 use serde::{Deserialize, Serialize};
@@ -51,6 +51,8 @@ pub enum TokenFrom {
     },
     /// Lấy từ response của một request.
     Request { request: String },
+    /// Phiên đăng nhập AWS, dùng để đổi lấy khóa tạm.
+    Aws { host: String },
     #[default]
     Unknown,
 }
@@ -79,6 +81,7 @@ impl TokenFacts {
                 },
                 None,
             ),
+            TokenOrigin::AwsSso { host } => (TokenFrom::Aws { host: host.clone() }, None),
         };
         let config = info.config.as_deref();
         Self {
@@ -88,8 +91,10 @@ impl TokenFacts {
             scope: token.scope.clone().or(asked),
             obtained_at: token.obtained_at,
             expires_at: token.expiry(config.is_some_and(|config| config.uses_id_token)),
-            can_refresh: config
-                .is_some_and(|config| token.refresh.is_some() || !config.grant.needs_person()),
+            can_refresh: match config {
+                Some(config) => token.refresh.is_some() || !config.grant.needs_person(),
+                None => info.portal.is_some() && token.refresh.is_some(),
+            },
             has_id_token: token.id.is_some(),
         }
     }
@@ -100,6 +105,8 @@ impl TokenFacts {
 pub(super) struct Sealed {
     pub token: Token,
     pub config: Option<Box<Config>>,
+    #[serde(default)]
+    pub portal: Option<AwsPortal>,
 }
 
 /// Cách engine đọc và ghi token của một workspace.
@@ -160,6 +167,7 @@ pub(super) fn put(
     let sealed = Sealed {
         token: token.clone(),
         config: info.config.clone(),
+        portal: info.portal.clone(),
     };
     app.db().put_token(
         app.key()?,

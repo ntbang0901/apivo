@@ -60,6 +60,11 @@ impl Bench {
         self.dir.path().to_owned()
     }
 
+    /// Thư mục đóng vai `~/.aws`.
+    pub fn aws(&self) -> PathBuf {
+        self.dir.path().join("aws")
+    }
+
     pub fn data_dir(&self) -> PathBuf {
         self.dir.path().join("may-nay")
     }
@@ -118,6 +123,7 @@ fn start(dir: &TempDir, shell: Shell) -> App {
     })
     .unwrap();
     app.use_trash(dir.path().join("thung-rac"));
+    app.use_aws(dir.path().join("aws"));
     app
 }
 

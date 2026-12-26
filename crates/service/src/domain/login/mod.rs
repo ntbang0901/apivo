@@ -6,6 +6,7 @@ mod listen;
 mod page;
 mod port;
 mod prepare;
+mod profiles;
 mod quiet_polls;
 mod sample;
 
@@ -14,7 +15,7 @@ use std::{
     sync::{Arc, Mutex},
 };
 
-use s1post_oauth::{Config, Grant, Token};
+use s1post_oauth::{Grant, Token};
 use s1post_runner::{TokenError, TokenInfo};
 use serde::{Deserialize, Serialize};
 use tokio::sync::{Notify, mpsc, oneshot};
@@ -25,8 +26,9 @@ use super::{
     token::{TokenView, add},
 };
 use crate::{ApiError, AppEvent, ctx::Ctx, route::Route, space::lock};
-use prepare::Prepared;
+use device::Ask;
 pub(super) use prepare::prepare;
+use prepare::{Prepared, Way};
 
 pub(crate) fn routes() -> Vec<Route> {
     vec![
@@ -34,6 +36,7 @@ pub(crate) fn routes() -> Vec<Route> {
         Route::new("login.answer", answer),
         Route::new("login.cancel", cancel),
         Route::new("login.sample", sample::sample),
+        Route::new("login.profiles", profiles::profiles),
     ]
 }
 
@@ -142,7 +145,8 @@ struct BeginLogin {
 struct Attempt {
     ctx: Ctx,
     id: String,
-    config: Config,
+    /// Token sắp có là của ai.
+    info: TokenInfo,
     prepared: Arc<Prepared>,
     english: bool,
 }
@@ -157,7 +161,7 @@ async fn begin(ctx: Ctx, params: BeginLogin) -> Result<LoginView, ApiError> {
         language,
     } = params;
     let prepared = Arc::new(prepare(&ctx, &request, &id).await?);
-    let config = prepared.ready()?.clone();
+    let way = prepared.way()?;
     let (answers, returned) = mpsc::channel(4);
     let stop = Arc::new(Notify::new());
     let waiting = Waiting {
@@ -169,36 +173,35 @@ async fn begin(ctx: Ctx, params: BeginLogin) -> Result<LoginView, ApiError> {
         ctx,
         id: id.clone(),
         english: language.is_some_and(|language| language.starts_with("en")),
-        config: config.clone(),
+        info: way.info(),
         prepared: prepared.clone(),
     };
-    let begun = if config.grant.needs_person() {
-        let begin = async {
-            match config.grant {
-                Grant::DeviceCode => attempt.clone().device(stop.clone()).await,
-                _ => {
-                    attempt
-                        .clone()
-                        .browser(answers, returned, stop.clone())
-                        .await
-                }
+    let own = attempt.clone();
+    let begin = async {
+        match way {
+            Way::Aws(sso) => {
+                let ask = Ask::aws(&own.prepared.desk, &sso).await?;
+                own.device(ask, stop.clone()).await
             }
-        };
-        stoppable(begin, &stop, &id).await
-    } else {
-        let fetch = async {
-            let token = prepared.desk.fetch(&config).await.map_err(refused)?;
-            attempt.done(&token)
-        };
-        let result = stoppable(fetch, &stop, &id).await;
-        attempt.forget();
-        result
+            Way::OAuth(config) if config.grant == Grant::DeviceCode => {
+                let ask = Ask::oauth(&own.prepared.desk, config).await?;
+                own.device(ask, stop.clone()).await
+            }
+            Way::OAuth(config) if config.grant.needs_person() => {
+                own.browser(config, (answers, returned), stop.clone()).await
+            }
+            Way::OAuth(config) => {
+                let token = own.prepared.desk.fetch(&config).await.map_err(refused)?;
+                own.done(&token)
+            }
+        }
     };
+    let begun = stoppable(begin, &stop, &id).await;
     if begun
         .as_ref()
         .map_or(true, |view| view.state != LoginState::Waiting)
     {
-        lock(&space.logins.0).remove(&id);
+        attempt.forget();
     }
     begun
 }
@@ -222,7 +225,7 @@ impl Attempt {
     /// Cất token rồi trả về bước cuối.
     fn done(&self, token: &Token) -> Result<LoginView, ApiError> {
         let space = &self.ctx.space()?.id;
-        let token = add(&self.ctx.app, space, &TokenInfo::of(&self.config), token)?;
+        let token = add(&self.ctx.app, space, &self.info, token)?;
         Ok(LoginView {
             token: Some(token),
             ..LoginView::new(&self.id, LoginState::Done)

@@ -4,7 +4,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use s1post_oauth::{Config, Grant, Token};
+use s1post_oauth::{AwsKeys, AwsPortal, Config, Grant, Token};
 use tokio::{sync::Mutex as Gate, time::timeout};
 
 use super::TokenError;
@@ -27,6 +27,8 @@ pub struct TokenInfo {
     pub origin: TokenOrigin,
     /// Đủ để làm mới token mà không cần request nào. Có client secret và mật khẩu ở dạng đọc được.
     pub config: Option<Box<Config>>,
+    /// Như `config`, cho phiên đăng nhập AWS.
+    pub portal: Option<AwsPortal>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -38,13 +40,20 @@ pub enum TokenOrigin {
     },
     /// ID của request đăng nhập.
     Request(String),
+    /// Phiên đăng nhập AWS IAM Identity Center.
+    AwsSso { host: String },
 }
 
 /// Kho token cùng các khóa để một token chỉ được lấy một lần dù nhiều request cùng cần.
 pub struct Tokens {
     store: Box<dyn TokenStore>,
     gates: Mutex<HashMap<String, Arc<Gate<LastFailure>>>>,
+    /// Khóa tạm của AWS chỉ sống vài giờ nên không cất đi đâu cả.
+    roles: Mutex<HashMap<String, Role>>,
 }
+
+/// Khóa tạm đang có của một role, kèm phiên đã đổi ra nó.
+type Role = Arc<Gate<Option<(String, AwsKeys)>>>;
 
 type LastFailure = Option<(Instant, TokenError)>;
 
@@ -53,6 +62,7 @@ impl Tokens {
         Self {
             store: Box::new(store),
             gates: Mutex::default(),
+            roles: Mutex::default(),
         }
     }
 
@@ -98,6 +108,11 @@ impl Tokens {
             .err()
             .map(|error| (Instant::now(), error.clone()));
         result
+    }
+
+    pub(super) fn role(&self, key: &str) -> Role {
+        let mut roles = self.roles.lock().unwrap_or_else(PoisonError::into_inner);
+        roles.entry(key.to_owned()).or_default().clone()
     }
 
     fn gate(&self, key: &str) -> Arc<Gate<LastFailure>> {

@@ -1,7 +1,7 @@
 //! Ô nào của phần xác thực có chữ do người dùng gõ, và ô nào phải che.
 
 /// Tham số chọn từ danh sách có sẵn. Người dùng không gõ chữ vào đó nên cũng không tìm hay thay.
-const CHOICES: [&str; 16] = [
+const CHOICES: [&str; 15] = [
     "in",
     "addTokenTo",
     "signatureMethod",
@@ -16,7 +16,6 @@ const CHOICES: [&str; 16] = [
     "tokenType",
     "source",
     "lifetime",
-    "profile",
     // ID của request đăng nhập, người dùng chỉ thấy tên.
     "request",
 ];
@@ -105,6 +104,7 @@ const PARAMS: [(&str, &[&str]); 13] = [
     (
         "awsv4",
         &[
+            "profile",
             "accessKey",
             "secretKey",
             "region",

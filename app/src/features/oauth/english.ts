@@ -128,4 +128,23 @@ export const english: Dictionary = {
   'Từ một request đã xóa': 'From a deleted request',
   'Không rõ nguồn': 'Unknown source',
   Token: 'Token',
+  'Lấy khóa từ': 'Keys from',
+  'Khóa điền ở đây': 'Keys entered here',
+  'Access key và secret key, nên để trong biến bí mật.':
+    'Access key and secret key, best kept in secret variables.',
+  'Profile trên máy này': 'A profile on this computer',
+  'Đọc ~/.aws như AWS CLI, đăng nhập được bằng AWS SSO.':
+    'Reads ~/.aws the way the AWS CLI does. Works with AWS SSO.',
+  'Để trống thì dùng vùng ghi trong profile.': 'Leave empty to use the region in the profile.',
+  'Chọn profile': 'Choose a profile',
+  'Chưa dùng được': 'Not usable',
+  'Đọc lại ~/.aws': 'Read ~/.aws again',
+  'Chưa đăng nhập AWS.': 'Not signed in to AWS.',
+  'Đăng nhập AWS': 'Sign in to AWS',
+  'Đang đăng nhập': 'Signing in',
+  'Đã đăng nhập AWS': 'Signed in to AWS',
+  'Phiên đăng nhập của AWS CLI': 'AWS CLI session',
+  'Khóa AWS': 'AWS keys',
+  'Khóa ghi sẵn trong profile này, không cần đăng nhập.':
+    'This profile has its own keys, so no sign-in is needed.',
 };

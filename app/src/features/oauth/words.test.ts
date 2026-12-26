@@ -47,4 +47,6 @@ it('gọi token bằng tài khoản, rồi tới tên, rồi tới nơi cấp', 
 it('request đăng nhập đã bị xóa thì nói rõ', () => {
   expect(sourceOf({ from: { type: 'request', request: 'mất' } })).toBe('Từ một request đã xóa');
   expect(sourceOf(token({}))).toBe('Client Credentials · login.example.com');
+  const from = { type: 'aws', host: 'cong-ty.awsapps.com' } as const;
+  expect(sourceOf({ from })).toBe('AWS SSO · cong-ty.awsapps.com');
 });

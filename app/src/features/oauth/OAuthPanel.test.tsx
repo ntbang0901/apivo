@@ -9,7 +9,7 @@ import { type FakeEngine, fakeEngine } from '../../../tests/engine';
 import { fillWorld } from '../../../tests/world';
 import { OAuthPanel } from './OAuthPanel';
 
-const EMPTY: TokenStatus = { tokens: [], problem: null, missing: [], listens: true };
+const EMPTY: TokenStatus = { tokens: [], problem: null, missing: [], listens: true, profile: null };
 const token = (more: Partial<TokenView> = {}): TokenView => ({
   id: 't1',
   active: true,

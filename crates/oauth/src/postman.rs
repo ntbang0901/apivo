@@ -15,11 +15,7 @@ pub fn missing_in_postman(auth: &Auth) -> Option<&'static str> {
         KIND if is("grant_type", "device_code") => {
             Some("Postman không có cách lấy token bằng mã thiết bị. Hãy chọn cách lấy khác")
         }
-        "awsv4"
-            if auth
-                .text("profile")
-                .is_some_and(|name| !name.trim().is_empty()) =>
-        {
+        "awsv4" if auth.text("profile").is_some() => {
             Some("Postman không đọc được khóa từ profile AWS trên máy. Hãy điền khóa vào biến")
         }
         _ => None,
@@ -33,7 +29,7 @@ mod tests {
     #[test]
     fn only_our_own_ways_are_named() {
         let device = Auth::new(KIND).with("grant_type", "device_code");
-        let profile = Auth::new("awsv4").with("profile", "công ty");
+        let profile = Auth::new("awsv4").with("profile", "");
         for auth in [Auth::new("loginRequest"), device, profile] {
             assert!(missing_in_postman(&auth).is_some(), "{auth:?}");
         }
@@ -41,7 +37,7 @@ mod tests {
         for auth in [
             Auth::new("bearer"),
             password,
-            Auth::new("awsv4").with("profile", ""),
+            Auth::new("awsv4").with("accessKey", "AK"),
         ] {
             assert_eq!(missing_in_postman(&auth), None);
         }

@@ -69,6 +69,8 @@ struct Inner {
     clones: Clones,
     /// Thư mục dùng thay thùng rác của hệ điều hành.
     trash: OnceLock<PathBuf>,
+    /// Thư mục dùng thay `~/.aws`.
+    aws: OnceLock<PathBuf>,
 }
 
 impl App {
@@ -100,12 +102,24 @@ impl App {
             clones: Clones::default(),
             trash: std::env::var_os(TRASH)
                 .map_or_else(OnceLock::new, |dir| OnceLock::from(PathBuf::from(dir))),
+            aws: OnceLock::new(),
         })))
     }
 
     /// Để test không đụng tới thùng rác thật của máy. Chỉ có tác dụng ở lần gọi đầu.
     pub fn use_trash(&self, dir: PathBuf) {
         let _ = self.0.trash.set(dir);
+    }
+
+    /// Để test không đọc khóa AWS thật của máy. Chỉ có tác dụng ở lần gọi đầu.
+    pub fn use_aws(&self, dir: PathBuf) {
+        let _ = self.0.aws.set(dir);
+    }
+
+    /// Thư mục cấu hình của AWS CLI.
+    pub(crate) fn aws(&self) -> Option<PathBuf> {
+        let own = self.0.aws.get().cloned();
+        own.or_else(|| Some(std::env::home_dir()?.join(".aws")))
     }
 
     /// Gọi một phương thức. `workspace` là ID workspace mà cửa sổ gọi đang mở.

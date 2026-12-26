@@ -4,6 +4,7 @@
 //! đặt TLS áp dụng cho bước lấy token y như cho request thường.
 
 mod authorize;
+mod aws;
 mod config;
 mod device;
 mod discovery;
@@ -18,6 +19,7 @@ mod request;
 mod token;
 
 pub use authorize::{Answer, Authorization, Redirect};
+pub use aws::{AwsKeys, AwsPortal, Registration};
 pub use config::{ClientAuth, Config, ExtraParam, Grant, Place};
 pub use device::{DeviceCode, Poll};
 pub use discovery::{Provider, discovery_url};

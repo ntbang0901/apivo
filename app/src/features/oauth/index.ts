@@ -1,6 +1,7 @@
 import { KeyRound } from 'lucide-react';
 import { t } from '@/i18n';
 import type { Feature } from '@/shell/registry';
+import { AwsPanel } from './AwsPanel';
 import { english } from './english';
 import { tokenFixes } from './fixes';
 import { InheritedToken } from './InheritedToken';
@@ -15,6 +16,7 @@ export const oauth: Feature = {
   authPanels: [
     { id: 'oauth2', order: 10, component: OAuthPanel, inherited: InheritedToken },
     { id: 'loginRequest', order: 20, component: LoginRequestPanel },
+    { id: 'awsv4', order: 30, component: AwsPanel, inherited: InheritedToken },
   ],
   sendFixes: [{ id: 'token', order: 10, steps: tokenFixes }],
   tabs: [

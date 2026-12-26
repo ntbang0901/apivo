@@ -44,6 +44,8 @@ export function sourceOf({ from }: Pick<TokenView, 'from'>): string {
       const node = nodeOf(from.request);
       return node ? t('Từ request “{name}”', { name: nameOf(node) }) : t('Từ một request đã xóa');
     }
+    case 'aws':
+      return `AWS SSO · ${from.host}`;
     case 'unknown':
       return t('Không rõ nguồn');
   }

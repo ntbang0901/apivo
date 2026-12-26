@@ -4159,6 +4159,7 @@ dependencies = [
  "openssl",
  "percent-encoding",
  "portable-pty",
+ "s1post-auth",
  "s1post-cookies",
  "s1post-core",
  "s1post-dynamic",

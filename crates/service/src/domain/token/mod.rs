@@ -4,10 +4,12 @@ mod store;
 
 use std::sync::Arc;
 
-use s1post_core::Scope;
+use s1post_auth::AwsLogin;
+use s1post_core::{Auth, Scope};
+use s1post_local::TokenRow;
 use s1post_model::{Collection, Item, Node};
-use s1post_oauth::{Jwt, KIND, Provider, Redirect};
-use s1post_runner::{LOGIN_REQUEST, RunOptions, TokenInfo, Want};
+use s1post_oauth::{Jwt, KIND, Provider, Redirect, Token};
+use s1post_runner::{AWS_V4, Desk, LOGIN_REQUEST, RunOptions, TokenError, TokenInfo, Want};
 use s1post_store::{AuthDoc, new_id};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -56,6 +58,18 @@ struct TokenStatus {
     missing: Vec<String>,
     /// App tự nghe được câu trả lời ở địa chỉ callback đang điền.
     listens: bool,
+    /// Có khi khóa AWS lấy từ một profile trên máy.
+    profile: Option<ProfileStatus>,
+}
+
+#[derive(Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+struct ProfileStatus {
+    /// Khóa phải đổi từ một phiên đăng nhập, chứ không ghi sẵn trong file.
+    needs_login: bool,
+    region: Option<String>,
+    /// Phiên AWS CLI đã đăng nhập sẵn sống tới lúc nào.
+    cli_until: Option<i64>,
 }
 
 async fn status(ctx: Ctx, params: TokenFor) -> Result<TokenStatus, ApiError> {
@@ -87,6 +101,17 @@ async fn status(ctx: Ctx, params: TokenFor) -> Result<TokenStatus, ApiError> {
                 }
             }
         }
+        (None, AWS_V4) => match aws_status(&prepared.desk, &prepared.auth) {
+            Ok(None) => None,
+            Ok(Some((profile, info))) => {
+                status.profile = Some(profile);
+                info
+            }
+            Err(reason) => {
+                status.problem = Some(reason);
+                None
+            }
+        },
         _ => None,
     };
     if let Some(info) = info {
@@ -96,6 +121,35 @@ async fn status(ctx: Ctx, params: TokenFor) -> Result<TokenStatus, ApiError> {
     }
     status.missing = prepared.missing;
     Ok(status)
+}
+
+/// `None` khi khóa được gõ tay.
+fn aws_status(
+    desk: &Desk,
+    auth: &Auth,
+) -> Result<Option<(ProfileStatus, Option<TokenInfo>)>, String> {
+    let Some(name) = desk.aws_profile(auth) else {
+        return Ok(None);
+    };
+    let reason = |error: TokenError| error.reason().to_owned();
+    Ok(Some(match desk.aws_login(&name).map_err(reason)? {
+        AwsLogin::Keys(keys) => {
+            let status = ProfileStatus {
+                needs_login: false,
+                region: keys.region,
+                cli_until: None,
+            };
+            (status, None)
+        }
+        AwsLogin::Sso(sso) => {
+            let status = ProfileStatus {
+                needs_login: true,
+                cli_until: desk.cli_session(&sso).map(|session| session.expires_at),
+                region: sso.region.clone(),
+            };
+            (status, Some(TokenInfo::of_aws(&sso)))
+        }
+    }))
 }
 
 async fn list(ctx: Ctx, _: Nothing) -> Result<Vec<TokenView>, ApiError> {
@@ -194,11 +248,13 @@ async fn refresh(ctx: Ctx, params: TokenOf) -> Result<TokenView, ApiError> {
     let space = ctx.space()?.id.clone();
     let row = ctx.db().token(&space, &params.id)?;
     let (view, sealed) = find(&ctx, &params.id)?;
-    let (Some(row), Some(config)) = (row, sealed.config) else {
-        return Err(ApiError::refused(
+    let from_request = || {
+        ApiError::refused(
             "token này lấy từ request đăng nhập. Xóa nó đi thì lần gửi sau app tự chạy lại request đó",
-        ));
+        )
     };
+    let has_way = sealed.config.is_some() || sealed.portal.is_some();
+    let row = row.filter(|_| has_way).ok_or_else(from_request)?;
     if !view.facts.can_refresh {
         return Err(ApiError::refused(
             "nhà cung cấp không đưa refresh token nên không làm mới được. Hãy đăng nhập lại",
@@ -216,7 +272,13 @@ async fn refresh(ctx: Ctx, params: TokenOf) -> Result<TokenView, ApiError> {
     let desk = runner
         .desk(&plan.collection, &plan.target, &options, recorder)
         .ok_or_else(|| ApiError::internal("không dựng được nơi lấy token"))?;
-    let refused = |error: s1post_runner::TokenError| ApiError::refused(error.to_string());
+    let refused = |error: TokenError| ApiError::refused(error.to_string());
+    if let Some(portal) = sealed.portal {
+        let token = desk.aws_refresh(&portal, &sealed.token).await;
+        let info = TokenInfo::of_portal(portal);
+        return renew(&ctx, &row, &view.facts.name, info, &token.map_err(refused)?);
+    }
+    let config = sealed.config.ok_or_else(from_request)?;
     if view.active {
         let old = sealed.token.value(config.uses_id_token).unwrap_or_default();
         let want = Want::OtherThan(old.to_owned());
@@ -227,22 +289,29 @@ async fn refresh(ctx: Ctx, params: TokenOf) -> Result<TokenView, ApiError> {
         Some(_) => desk.refresh(&config, &sealed.token).await,
         None => desk.fetch(&config).await,
     };
+    let info = TokenInfo::of(&config);
+    renew(&ctx, &row, &view.facts.name, info, &token.map_err(refused)?)
+}
+
+/// Ghi token vừa làm mới vào đúng dòng cũ.
+fn renew(
+    ctx: &Ctx,
+    row: &TokenRow,
+    name: &str,
+    info: TokenInfo,
+    token: &Token,
+) -> Result<TokenView, ApiError> {
+    let space = &ctx.space()?.id;
     let info = TokenInfo {
-        name: view.facts.name,
-        ..TokenInfo::of(&config)
+        name: name.to_owned(),
+        ..info
     };
-    let used = ctx.db().active_token(&space, &row.config)?;
-    let mut renewed = put(
-        &ctx.app,
-        &space,
-        Some(row.id),
-        &info,
-        &token.map_err(refused)?,
-    )?;
+    let used = ctx.db().active_token(space, &row.config)?;
+    let mut renewed = put(&ctx.app, space, Some(row.id.clone()), &info, token)?;
     // Làm mới một token để dành thì không được đổi token đang dùng.
     if let Some(used) = used {
-        ctx.db().use_token(&space, &used.id)?;
-        renewed.active = false;
+        ctx.db().use_token(space, &used.id)?;
+        renewed.active = used.id == row.id;
     }
     Ok(renewed)
 }

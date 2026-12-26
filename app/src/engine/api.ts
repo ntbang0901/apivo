@@ -129,6 +129,19 @@ export type AuthDoc = {
  */
 type: string, } & ({ [key in string]: number | string | boolean | Array<JsonValue> | { [key in string]: JsonValue } | null });
 
+/**
+ * Không kèm khóa nào.
+ */
+export type AwsProfileView = { name: string, region: string | null, 
+/**
+ * Phải đăng nhập trên trình duyệt mới có khóa.
+ */
+needsLogin: boolean, 
+/**
+ * Vì sao profile này không dùng được.
+ */
+problem: string | null, };
+
 export type BeginLogin = { 
 /**
  * Tên do giao diện đặt, để theo dõi và hủy.
@@ -1061,6 +1074,16 @@ export type PreviewView = { method: string, url: string, headers: Array<PreviewH
  */
 error: string | null, };
 
+export type ProfileStatus = { 
+/**
+ * Khóa phải đổi từ một phiên đăng nhập, chứ không ghi sẵn trong file.
+ */
+needsLogin: boolean, region: string | null, 
+/**
+ * Phiên AWS CLI đã đăng nhập sẵn sống tới lúc nào.
+ */
+cliUntil: number | null, };
+
 export type ProviderView = { authUrl: string | null, tokenUrl: string | null, deviceUrl: string | null, scopes: Array<string>, wantsClientInBody: boolean, };
 
 export type ProxyMode = "system" | "custom" | "off";
@@ -1938,7 +1961,7 @@ export type TokenFrom = { "type": "provider",
 /**
  * Tên cách lấy như trong file.
  */
-grant: string, host: string, } | { "type": "request", request: string, } | { "type": "unknown" };
+grant: string, host: string, } | { "type": "request", request: string, } | { "type": "aws", host: string, } | { "type": "unknown" };
 
 export type TokenOf = { id: string, };
 
@@ -1961,7 +1984,11 @@ missing: Array<string>,
 /**
  * App tự nghe được câu trả lời ở địa chỉ callback đang điền.
  */
-listens: boolean, };
+listens: boolean, 
+/**
+ * Có khi khóa AWS lấy từ một profile trên máy.
+ */
+profile: ProfileStatus | null, };
 
 /**
  * Giá trị thật, chỉ xin khi người dùng bấm hiện hoặc sao chép.
@@ -2349,6 +2376,7 @@ export interface Api {
   'login.answer': { params: LoginAnswer; result: null };
   'login.begin': { params: BeginLogin; result: LoginView };
   'login.cancel': { params: LoginOf; result: boolean };
+  'login.profiles': { params: Nothing; result: Array<AwsProfileView> };
   'login.sample': { params: SampleOf; result: SampleView };
   'request.cancel': { params: CancelSend; result: boolean };
   'request.preview': { params: Compose; result: PreviewView };

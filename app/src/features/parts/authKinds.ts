@@ -1,6 +1,7 @@
 import type { AuthDoc } from '@/engine/api';
 import { t } from '@/i18n';
 import { type AuthKind, own, password, placeParam, sameAll, username } from './authTypes';
+import { awsv4 } from './oauth/aws';
 import { loginRequest, oauth2 } from './oauth/kinds';
 
 const automatic = () => t('Để trống thì app tự tạo');
@@ -198,24 +199,7 @@ export const AUTH_KINDS: AuthKind[] = [
       },
     ],
   },
-  {
-    type: 'awsv4',
-    name: () => 'AWS Signature',
-    about: () => t('Ký request theo cách của AWS, phiên bản 4.'),
-    params: [
-      { key: 'accessKey', label: () => 'Access key' },
-      { key: 'secretKey', label: () => 'Secret key', kind: 'secret' },
-      { key: 'region', label: () => t('Vùng'), placeholder: 'us-east-1' },
-      { key: 'service', label: () => t('Dịch vụ'), placeholder: 'execute-api' },
-      { key: 'sessionToken', label: () => 'Session token', kind: 'secret' },
-      {
-        key: 'addAuthDataToQuery',
-        label: () => t('Đặt chữ ký vào URL thay vì vào header'),
-        kind: 'flag',
-        advanced: true,
-      },
-    ],
-  },
+  awsv4,
   {
     type: 'hawk',
     name: () => 'Hawk',

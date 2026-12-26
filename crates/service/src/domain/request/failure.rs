@@ -1,7 +1,7 @@
 //! Vì sao không nhận được response, và người dùng nên làm gì tiếp.
 
 use s1post_http::{HttpError, SendError};
-use s1post_runner::{LOGIN_NEEDED, NO_TOKEN, Redactor};
+use s1post_runner::{LOGIN_NEEDED, NO_KEYS, NO_TOKEN, Redactor};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -77,7 +77,7 @@ impl Failure {
                     "Chuyển file vào thư mục của workspace, hoặc cho phép gửi file nằm ngoài."
                         .into(),
                 ),
-                FailureKind::Token => {
+                FailureKind::Token if reason.starts_with(NO_TOKEN) => {
                     Some("Request và response của bước lấy token nằm trong console.".into())
                 }
                 _ => None,
@@ -137,7 +137,7 @@ fn kind_of_reason(reason: &str) -> FailureKind {
     // Hỏi trước, vì lý do có thể kèm chữ của nhà cung cấp.
     if reason.starts_with(LOGIN_NEEDED) {
         FailureKind::LoginNeeded
-    } else if reason.starts_with(NO_TOKEN) {
+    } else if reason.starts_with(NO_TOKEN) || reason.starts_with(NO_KEYS) {
         FailureKind::Token
     } else if reason.contains(" nằm ngoài thư mục làm việc ") {
         FailureKind::OutsideFile

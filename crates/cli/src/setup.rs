@@ -7,7 +7,7 @@ use std::{
     sync::Arc,
 };
 
-use anyhow::{Context, Result, bail};
+use anyhow::{Context, Result, bail, ensure};
 use s1post_cookies::Jar;
 use s1post_core::{Scope, Variable};
 use s1post_runner::{
@@ -159,10 +159,14 @@ fn files(network: &NetworkArgs, typed_files: Vec<PathBuf>) -> Result<FileAccess>
 }
 
 fn aws(network: &NetworkArgs) -> Result<Option<AwsSource>> {
-    let Some(profile) = network.aws_profile.clone() else {
+    let profile = network.aws_profile.clone();
+    let Some(home) = env::home_dir() else {
+        ensure!(
+            profile.is_none(),
+            "không tìm thấy thư mục nhà để đọc ~/.aws"
+        );
         return Ok(None);
     };
-    let home = env::home_dir().context("không tìm thấy thư mục nhà để đọc ~/.aws")?;
     Ok(Some(AwsSource {
         directory: home.join(".aws"),
         profile,

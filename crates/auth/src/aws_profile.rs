@@ -1,8 +1,12 @@
 use std::{fmt, path::Path};
 
-use crate::AuthError;
+use crate::{
+    AuthError,
+    aws_files::{AwsFiles, Section},
+    aws_sso::AwsSso,
+};
 
-/// Lấy khóa AWS từ một thư mục kiểu `~/.aws` (file `credentials` và `config`).
+/// Khóa AWS lấy từ một thư mục kiểu `~/.aws`.
 #[derive(Clone, PartialEq, Eq)]
 pub struct AwsProfile {
     pub access_key: String,
@@ -23,70 +27,74 @@ impl fmt::Debug for AwsProfile {
     }
 }
 
-struct Section {
-    name: String,
-    /// Tên viết thường.
-    values: Vec<(String, String)>,
+/// Một profile có khóa bằng cách nào.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum AwsLogin {
+    /// Khóa ghi sẵn trong file.
+    Keys(AwsProfile),
+    /// Phải đăng nhập AWS IAM Identity Center rồi đổi lấy khóa tạm.
+    Sso(AwsSso),
 }
 
-impl Section {
-    fn get(&self, key: &str) -> Option<&str> {
-        let found = self.values.iter().rfind(|(known, _)| known == key);
-        found
-            .map(|(_, value)| value.as_str())
-            .filter(|value| !value.is_empty())
-    }
+/// Một dòng để chọn profile. Không kèm khóa nào.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct AwsProfileInfo {
+    pub name: String,
+    pub region: Option<String>,
+    pub needs_login: bool,
+    /// Vì sao profile này không dùng được.
+    pub problem: Option<String>,
 }
 
-/// Cách lấy khóa phải gọi mạng, chạy lệnh ngoài hoặc mở trình duyệt.
-const INDIRECT: [&str; 6] = [
-    "sso_session",
-    "sso_start_url",
-    "sso_account_id",
+/// Cách lấy khóa phải chạy lệnh ngoài hoặc gọi dịch vụ khác.
+const UNSUPPORTED: [&str; 3] = [
     "credential_process",
     "web_identity_token_file",
     "login_session",
 ];
 
-pub fn load_aws_profile(directory: &Path, profile: &str) -> Result<AwsProfile, AuthError> {
+pub fn load_aws_profile(directory: &Path, profile: &str) -> Result<AwsLogin, AuthError> {
     let profile = match profile.trim() {
         "" => "default",
         name => name,
     };
-    let credentials = read(directory, "credentials", |name| Some(name.to_string()))?;
-    let config = read(directory, "config", |name| {
-        match name.split_once(char::is_whitespace) {
-            Some(("profile", name)) => Some(name.trim().trim_matches(['"', '\'']).to_string()),
-            // Trong file config chỉ `default` được viết không có chữ `profile`.
-            _ => (name == "default").then(|| name.to_string()),
+    login(&AwsFiles::read(directory)?, profile)
+}
+
+pub fn list_aws_profiles(directory: &Path) -> Result<Vec<AwsProfileInfo>, AuthError> {
+    let files = AwsFiles::read(directory)?;
+    let info = |name: &str| {
+        let login = login(&files, name);
+        AwsProfileInfo {
+            name: name.to_owned(),
+            region: get(&files.profile(name), "region"),
+            needs_login: matches!(login, Ok(AwsLogin::Sso(_))),
+            problem: login.err().map(|error| error.to_string()),
         }
-    })?;
-    if credentials.is_none() && config.is_none() {
-        return Err(AuthError::Invalid(format!(
-            "không có file credentials hay config trong {}",
-            directory.display()
-        )));
-    }
-    let all: Vec<Section> = credentials.into_iter().chain(config).flatten().collect();
-    let sections: Vec<&Section> = all.iter().filter(|s| s.name == profile).collect();
+    };
+    Ok(files.names().into_iter().map(info).collect())
+}
+
+fn login(files: &AwsFiles, profile: &str) -> Result<AwsLogin, AuthError> {
+    let sections = files.profile(profile);
     if sections.is_empty() {
-        let mut names: Vec<&str> = all.iter().map(|s| s.name.as_str()).collect();
-        names.sort_unstable();
-        names.dedup();
         return Err(AuthError::Invalid(format!(
             "không có profile AWS \"{profile}\"; đang có: {}",
-            names.join(", ")
+            files.names().join(", ")
         )));
     }
-    let get = |key: &str| sections.iter().find_map(|section| section.get(key));
     let unsupported = |key: &str| {
         AuthError::Invalid(format!(
             "profile AWS \"{profile}\" lấy khóa bằng {key}, cách này chưa hỗ trợ"
         ))
     };
     // AWS CLI ưu tiên role hơn khóa ghi sẵn, nên dùng khóa đó sẽ sai quyền mà không báo gì.
-    if get("role_arn").is_some() {
+    if get(&sections, "role_arn").is_some() {
         return Err(unsupported("role_arn"));
+    }
+    // AWS CLI cũng để SSO thắng khóa ghi sẵn.
+    if let Some(sso) = AwsSso::read(files, profile, &sections)? {
+        return Ok(AwsLogin::Sso(sso));
     }
     // Hai khóa phải lấy từ cùng một nơi, nếu không sẽ ghép khóa của hai tài khoản.
     let keys = sections.iter().find_map(|section| {
@@ -95,86 +103,23 @@ pub fn load_aws_profile(directory: &Path, profile: &str) -> Result<AwsProfile, A
         Some((access_key, secret_key, section.get("aws_session_token")))
     });
     let Some((access_key, secret_key, session_token)) = keys else {
-        return Err(match INDIRECT.into_iter().find(|key| get(key).is_some()) {
+        let known = |key: &&str| get(&sections, key).is_some();
+        return Err(match UNSUPPORTED.into_iter().find(known) {
             Some(key) => unsupported(key),
             None => AuthError::Invalid(format!(
                 "profile AWS \"{profile}\" không có đủ aws_access_key_id và aws_secret_access_key"
             )),
         });
     };
-    Ok(AwsProfile {
+    Ok(AwsLogin::Keys(AwsProfile {
         access_key,
         secret_key,
         session_token: session_token.map(str::to_string),
-        region: get("region").map(str::to_string),
-    })
+        region: get(&sections, "region"),
+    }))
 }
 
-/// `None` khi không có file. `name` đổi tên trong ngoặc vuông thành tên profile, `None` thì bỏ qua.
-fn read(
-    directory: &Path,
-    file: &str,
-    name: impl Fn(&str) -> Option<String>,
-) -> Result<Option<Vec<Section>>, AuthError> {
-    let path = directory.join(file);
-    let bytes = match std::fs::read(&path) {
-        Ok(bytes) => bytes,
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
-        Err(error) => {
-            return Err(AuthError::Invalid(format!(
-                "không đọc được {}: {error}",
-                path.display()
-            )));
-        }
-    };
-    let text = String::from_utf8_lossy(&bytes);
-    Ok(Some(parse(text.trim_start_matches('\u{feff}'), name)))
-}
-
-fn parse(text: &str, name: impl Fn(&str) -> Option<String>) -> Vec<Section> {
-    let mut sections: Vec<Section> = vec![];
-    let mut skipping = true;
-    let mut nested = false;
-    for line in text.lines() {
-        let trimmed = line.trim();
-        if trimmed.is_empty() || trimmed.starts_with(['#', ';']) {
-            continue;
-        }
-        if let Some(rest) = trimmed.strip_prefix('[') {
-            let inside = rest.split(']').next().unwrap_or(rest).trim();
-            let found = name(inside);
-            skipping = found.is_none();
-            nested = false;
-            sections.extend(found.map(|name| Section {
-                name,
-                values: vec![],
-            }));
-            continue;
-        }
-        let (Some((key, value)), Some(section), false) =
-            (trimmed.split_once('='), sections.last_mut(), skipping)
-        else {
-            continue;
-        };
-        // Dòng thụt vào sau `s3 =` là cài đặt con của s3, không phải của profile.
-        if nested && line.starts_with([' ', '\t']) {
-            continue;
-        }
-        let value = without_comment(value).trim().to_string();
-        nested = value.is_empty();
-        section.values.push((key.trim().to_lowercase(), value));
-    }
-    sections
-}
-
-/// Chú thích cuối dòng phải có khoảng trắng đứng trước, vì secret key có thể chứa `#`.
-fn without_comment(value: &str) -> &str {
-    let mut after_space = false;
-    for (at, letter) in value.char_indices() {
-        if after_space && matches!(letter, '#' | ';') {
-            return &value[..at];
-        }
-        after_space = letter.is_whitespace();
-    }
-    value
+pub(crate) fn get(sections: &[&Section], key: &str) -> Option<String> {
+    let found = sections.iter().find_map(|section| section.get(key));
+    found.map(str::to_string)
 }

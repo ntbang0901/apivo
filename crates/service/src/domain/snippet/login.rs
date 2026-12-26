@@ -4,7 +4,7 @@ use s1post_core::{Auth, value_to_text};
 use s1post_exchange::snippet::{Login, Target};
 use s1post_model::{Param, RequestDef, substitute};
 use s1post_oauth::KIND as OAUTH2;
-use s1post_runner::{LOGIN_REQUEST, MASK};
+use s1post_runner::{LOGIN_REQUEST, MASK, aws_profile_of};
 
 use super::{SnippetNote, marks::Marks};
 
@@ -110,6 +110,7 @@ pub(super) fn settle(
         }
         return (None, Some(SnippetNote::LoginFetched { login }));
     }
+    let is_from_profile = aws_profile_of(auth).is_some();
     let params = auth.params.iter().filter(|(_, value)| !value.is_null());
     let login = Login {
         kind: auth.kind.clone(),
@@ -118,6 +119,11 @@ pub(super) fn settle(
             .collect(),
     };
     let kind = login.kind.clone();
+    if is_from_profile {
+        // Khóa nằm trên máy này, không nằm trong request, nên không mã nào ký được.
+        stand_in(def, &login, "AWS4-HMAC-SHA256");
+        return (None, Some(SnippetNote::LoginFetched { login: kind }));
+    }
     if target.logs_in(&login) {
         def.auth = None;
         // Engine cũng để phần xác thực thắng header tự gõ.

@@ -1,7 +1,7 @@
 use std::{sync::Arc, time::Duration};
 
 use s1post_local::now;
-use s1post_oauth::{Answer, Authorization, OAuthError, Redirect};
+use s1post_oauth::{Answer, Authorization, Config, OAuthError, Redirect};
 use s1post_runner::TokenError;
 use tokio::{
     sync::{Notify, mpsc},
@@ -17,12 +17,12 @@ const PATIENCE: Duration = Duration::from_secs(5 * 60);
 impl Attempt {
     pub(super) async fn browser(
         self,
-        answers: mpsc::Sender<Returned>,
-        returned: mpsc::Receiver<Returned>,
+        config: Box<Config>,
+        (answers, returned): (mpsc::Sender<Returned>, mpsc::Receiver<Returned>),
         stop: Arc<Notify>,
     ) -> Result<LoginView, ApiError> {
         let invalid = |error: OAuthError| ApiError::refused(error.to_string());
-        let redirect = Redirect::read(self.config.redirect_uri.as_deref()).map_err(invalid)?;
+        let redirect = Redirect::read(config.redirect_uri.as_deref()).map_err(invalid)?;
         let door = match &redirect {
             Redirect::Local { host, port, path } => {
                 Some((port::open(host, *port).await?, path.clone()))
@@ -30,8 +30,7 @@ impl Attempt {
             Redirect::Remote(_) => None,
         };
         let port = door.as_ref().map_or(0, |(door, _)| door.port);
-        let authorization =
-            Authorization::new(&self.config, redirect.uri(port)).map_err(invalid)?;
+        let authorization = Authorization::new(&config, redirect.uri(port)).map_err(invalid)?;
         let view = LoginView {
             step: Some(LoginStep::Browser {
                 url: authorization.url.clone(),
@@ -50,7 +49,7 @@ impl Attempt {
                 }
             };
             let last = tokio::select! {
-                last = self.hear(&authorization, returned, &shown) => last,
+                last = self.hear(&config, &authorization, returned, &shown) => last,
                 () = listening => self.failed("app không nghe được câu trả lời nữa. Hãy lấy token lại"),
                 () = stop.notified() => LoginView::new(&self.id, LoginState::Cancelled),
                 () = sleep(PATIENCE) => self.failed("đã chờ 5 phút mà chưa thấy đăng nhập xong"),
@@ -63,6 +62,7 @@ impl Attempt {
     /// Chờ tới khi có câu trả lời dùng được.
     async fn hear(
         &self,
+        config: &Config,
         authorization: &Authorization,
         mut returned: mpsc::Receiver<Returned>,
         view: &LoginView,
@@ -89,7 +89,7 @@ impl Attempt {
             };
             self.tell(LoginView::new(&self.id, LoginState::Exchanging));
             let last = self
-                .redeem(authorization, answer)
+                .redeem(config, authorization, answer)
                 .await
                 .unwrap_or_else(|reason| self.failed(reason));
             let _ = reply.send(match &last.error {
@@ -106,6 +106,7 @@ impl Attempt {
 
     async fn redeem(
         &self,
+        config: &Config,
         authorization: &Authorization,
         answer: Answer,
     ) -> Result<LoginView, String> {
@@ -115,7 +116,7 @@ impl Attempt {
                 .prepared
                 .desk
                 .redeem(
-                    &self.config,
+                    config,
                     &code,
                     &authorization.redirect_uri,
                     authorization.verifier(),

@@ -7,12 +7,13 @@ use s1post_oauth::{Config, Grant, OAuthError, Token};
 use super::{TokenError, TokenInfo, TokenOrigin, Tokens, moment::now};
 use crate::{
     event::{Delivery, Event, Listener, Reveal, Source},
+    options::AwsSource,
     plan::ItemInfo,
     session::Tools,
 };
 
 /// Token còn ít hơn chừng này thì làm mới trước khi gửi, để nó không hết hạn giữa đường. Mili giây.
-const MARGIN: i64 = 30_000;
+pub(super) const MARGIN: i64 = 30_000;
 
 /// Nơi nói chuyện với nhà cung cấp: gửi các bước lấy token bằng chính client của engine và báo từng lượt
 /// ra ngoài như mọi lượt gửi khác.
@@ -21,9 +22,10 @@ pub struct Desk {
     client: Client,
     user_agent: String,
     options: SendOptions,
-    listener: Arc<dyn Listener>,
-    item: Arc<ItemInfo>,
-    tokens: Arc<Tokens>,
+    pub(super) listener: Arc<dyn Listener>,
+    pub(super) item: Arc<ItemInfo>,
+    pub(super) tokens: Arc<Tokens>,
+    pub(super) aws: Option<AwsSource>,
 }
 
 /// Cần token thế nào.
@@ -49,6 +51,7 @@ impl Desk {
             listener,
             item,
             tokens: tools.config.tokens.clone(),
+            aws: tools.config.aws.clone(),
         }
     }
 
@@ -163,18 +166,15 @@ impl Desk {
         if matches!(want, Want::Usable) && old.is_fresh(config.uses_id_token, now()) {
             let text = format!(
                 "chưa làm mới được token nên dùng tạm token sắp hết hạn: {}",
-                reason(&error)
+                error.reason()
             );
-            self.listener.on(&Event::Warning {
-                item: Some(self.item.clone()),
-                text,
-            });
+            self.warn(text);
             return Ok(old);
         }
         if config.grant.needs_person() {
             let why = format!(
                 "token đã hết hạn và không làm mới được ({})",
-                reason(&error)
+                error.reason()
             );
             return Err(TokenError::LoginNeeded(why));
         }
@@ -184,13 +184,6 @@ impl Desk {
     async fn token(&self, request: Request, secrets: &[&str]) -> Result<Token, TokenError> {
         let exchange = self.send(request, secrets).await?;
         Token::read(exchange.response(), now()).map_err(TokenError::failed)
-    }
-}
-
-/// Lý do không kèm phần mở đầu chung.
-fn reason(error: &TokenError) -> &str {
-    match error {
-        TokenError::LoginNeeded(reason) | TokenError::Failed(reason) => reason,
     }
 }
 
@@ -246,5 +239,6 @@ fn info(config: &Config) -> TokenInfo {
             scope: config.scope.clone(),
         },
         config: Some(Box::new(config.clone())),
+        portal: None,
     }
 }

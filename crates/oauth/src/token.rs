@@ -4,7 +4,7 @@ use s1post_core::Response;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
-use crate::{Jwt, OAuthError, ProviderError, form, jwt::seconds};
+use crate::{Jwt, OAuthError, ProviderError, Registration, form, jwt::seconds};
 
 /// Token vừa nhận hoặc đang cất. Thời điểm tính bằng mili giây từ 1970.
 #[derive(Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -20,6 +20,9 @@ pub struct Token {
     pub obtained_at: i64,
     /// `None` là không rõ.
     pub expires_at: Option<i64>,
+    /// Chỉ có ở phiên đăng nhập AWS.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub registration: Option<Registration>,
 }
 
 impl Token {
@@ -60,6 +63,7 @@ impl Token {
             scope: text("scope"),
             obtained_at: now,
             expires_at,
+            registration: None,
             access,
         }
     }
@@ -93,6 +97,7 @@ impl Token {
             refresh: new.refresh.or_else(|| self.refresh.clone()),
             kind: new.kind.or_else(|| self.kind.clone()),
             scope: new.scope.or_else(|| self.scope.clone()),
+            registration: new.registration.or_else(|| self.registration.clone()),
             ..new
         }
     }

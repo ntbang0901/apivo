@@ -119,6 +119,7 @@ impl LoginRequest {
             name: name.to_owned(),
             origin: TokenOrigin::Request(self.request.clone()),
             config: None,
+            portal: None,
         }
     }
 

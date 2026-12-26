@@ -2,10 +2,11 @@
 
 use std::sync::Arc;
 
+use s1post_auth::{AwsLogin, AwsSso};
 use s1post_core::{Auth, value_to_text};
 use s1post_model::substitute;
 use s1post_oauth::{Config, KIND};
-use s1post_runner::{Desk, ItemOutcome, Listener, Reveal};
+use s1post_runner::{Desk, ItemOutcome, Listener, Reveal, TokenInfo};
 use s1post_store::RequestDoc;
 use serde_json::Value;
 
@@ -96,21 +97,45 @@ fn find_names(value: &Value, names: &mut Vec<String>) {
     }
 }
 
+/// Cách lấy token cho lần đăng nhập này.
+pub(super) enum Way {
+    OAuth(Box<Config>),
+    Aws(AwsSso),
+}
+
+impl Way {
+    pub fn info(&self) -> TokenInfo {
+        match self {
+            Self::OAuth(config) => TokenInfo::of(config),
+            Self::Aws(sso) => TokenInfo::of_aws(sso),
+        }
+    }
+}
+
 impl Prepared {
     /// Cách lấy token, khi đã điền đủ để bắt đầu.
-    pub fn ready(&self) -> Result<&Config, ApiError> {
-        let config = self.config.as_ref().ok_or_else(|| {
-            ApiError::refused("request này không dùng OAuth 2.0, hoặc chưa chọn cách lấy token")
-        })?;
+    pub(super) fn way(&self) -> Result<Way, ApiError> {
         if !self.missing.is_empty() {
             return Err(ApiError::refused(format!(
                 "biến chưa có giá trị: {}. Kiểm tra môi trường đang chọn",
                 self.missing.join(", ")
             )));
         }
+        if let Some(profile) = self.desk.aws_profile(&self.auth) {
+            let login = self.desk.aws_login(&profile);
+            return match login.map_err(|error| ApiError::refused(error.reason()))? {
+                AwsLogin::Sso(sso) => Ok(Way::Aws(sso)),
+                AwsLogin::Keys(_) => Err(ApiError::refused(
+                    "profile này có khóa ghi sẵn nên không cần đăng nhập",
+                )),
+            };
+        }
+        let config = self.config.clone().ok_or_else(|| {
+            ApiError::refused("request này không dùng OAuth 2.0, hoặc chưa chọn cách lấy token")
+        })?;
         config
             .check()
             .map_err(|error| ApiError::refused(error.to_string()))?;
-        Ok(config)
+        Ok(Way::OAuth(Box::new(config)))
     }
 }
