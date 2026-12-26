@@ -9,7 +9,7 @@ use s1post_store::{BodyDoc, Doc, ExampleDoc, ExampleRequest, Field, RequestDoc, 
 use serde::Serialize;
 use ts_rs::TS;
 
-use super::path::Path;
+use super::path::{Called, Path};
 use crate::plan::Variables;
 
 /// Một request của collection.
@@ -111,6 +111,21 @@ impl Book {
             }
         }
         self.warnings.dedup();
+    }
+
+    pub fn request_for(&self, method: &str, path: &str) -> Option<&str> {
+        let called = Called::new(path.split('?').next().unwrap_or(path));
+        let fits = self
+            .endpoints
+            .iter()
+            .filter(|endpoint| endpoint.method.eq_ignore_ascii_case(method))
+            .filter_map(|endpoint| {
+                let fits = endpoint.paths.iter();
+                let score = fits.filter_map(|one| one.fit(&called, false).ok());
+                Some((score.map(|fit| fit.score).max()?, endpoint))
+            });
+        let best = fits.max_by_key(|(score, _)| *score);
+        best.map(|(_, endpoint)| endpoint.request.as_str())
     }
 
     pub fn views(&self) -> Vec<EndpointView> {

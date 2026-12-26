@@ -1,0 +1,371 @@
+//! Những mock app đang chạy.
+
+use std::{
+    collections::HashMap,
+    net::{IpAddr, Ipv4Addr, UdpSocket},
+    sync::{Arc, Mutex, MutexGuard, PoisonError, RwLock},
+    time::Duration,
+};
+
+use s1post_local::NewMockRun;
+use s1post_mock::{Live, Options, Plan, PortChoice, running};
+use s1post_store::MockFaults;
+use serde::Deserialize;
+use tokio::task::JoinHandle;
+use ts_rs::TS;
+
+use super::{
+    MockId, MockRunning, PortBusy, plan, point,
+    record::{self, Hidden, MockCounts},
+};
+use crate::{ApiError, AppEvent, app::WeakApp, ctx::Ctx};
+
+struct Running {
+    live: Live,
+    run: i64,
+    lan: bool,
+    counts: Arc<Mutex<MockCounts>>,
+    mask: Arc<Hidden>,
+    follow: Mutex<Option<JoinHandle<()>>>,
+    /// Mất theo mock: chương trình khác thôi thấy nó.
+    _listed: Option<running::Listed>,
+}
+
+impl Drop for Running {
+    fn drop(&mut self) {
+        if let Some(follow) = lock(&self.follow).take() {
+            follow.abort();
+        }
+    }
+}
+
+/// Khóa là workspace và ID mock.
+#[derive(Default)]
+pub(crate) struct Mocks {
+    running: Mutex<HashMap<(String, String), Arc<Running>>>,
+    /// Hai lần bấm chạy liền nhau thì chỉ mở một cổng.
+    starting: tokio::sync::Mutex<()>,
+}
+
+fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+    mutex.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+impl Mocks {
+    fn get(&self, workspace: &str, mock: &str) -> Option<Arc<Running>> {
+        let key = (workspace.to_owned(), mock.to_owned());
+        lock(&self.running).get(&key).cloned()
+    }
+
+    /// Cổng mock đang chạy trong app.
+    pub fn port(&self, workspace: &str, mock: &str) -> Option<u16> {
+        self.get(workspace, mock).map(|running| running.live.port())
+    }
+
+    fn remove(&self, workspace: &str, mock: &str) -> Option<Arc<Running>> {
+        let key = (workspace.to_owned(), mock.to_owned());
+        lock(&self.running).remove(&key)
+    }
+
+    /// Đóng workspace thì mock của nó cũng dừng.
+    pub fn stop_workspace(&self, workspace: &str) {
+        lock(&self.running).retain(|(one, _), _| one != workspace);
+    }
+}
+
+fn view(mock: &str, running: &Running) -> MockRunning {
+    let port = running.live.port();
+    let (scenario, faults) = running.live.scenario();
+    let lan_url = running
+        .lan
+        .then(lan_address)
+        .flatten()
+        .map(|address| format!("http://{address}:{port}"));
+    MockRunning {
+        mock: mock.to_owned(),
+        run: Some(running.run),
+        port,
+        url: url(port),
+        lan_url,
+        scenario,
+        faults,
+        busy: running.live.busy().map(|busy| PortBusy {
+            port: busy.port,
+            holder: busy.holder.clone(),
+        }),
+        counts: lock(&running.counts).clone(),
+    }
+}
+
+pub(super) fn url(port: u16) -> String {
+    format!("http://localhost:{port}")
+}
+
+/// Địa chỉ của máy này trong mạng. Không gói tin nào được gửi đi.
+fn lan_address() -> Option<IpAddr> {
+    let socket = UdpSocket::bind((Ipv4Addr::UNSPECIFIED, 0)).ok()?;
+    socket.connect((Ipv4Addr::new(192, 0, 2, 1), 9)).ok()?;
+    Some(socket.local_addr().ok()?.ip())
+}
+
+/// Mock của workspace này đang chạy, kể cả ở chương trình khác.
+pub(super) async fn all(ctx: &Ctx) -> Result<Vec<MockRunning>, ApiError> {
+    let space = ctx.space()?;
+    let own: Vec<(String, Arc<Running>)> = lock(&ctx.app.mocks().running)
+        .iter()
+        .filter(|((workspace, _), _)| *workspace == space.id)
+        .map(|((_, mock), running)| (mock.clone(), running.clone()))
+        .collect();
+    let mut list: Vec<MockRunning> = own.iter().map(|(mock, one)| view(mock, one)).collect();
+    for other in running::all(ctx.app.data_dir()).await {
+        let is_here = other.workspace == space.root && other.pid != std::process::id();
+        if is_here && !list.iter().any(|one| one.mock == other.mock) {
+            list.push(MockRunning {
+                mock: other.mock,
+                run: None,
+                port: other.port,
+                url: url(other.port),
+                lan_url: None,
+                scenario: String::new(),
+                faults: None,
+                busy: None,
+                counts: MockCounts::default(),
+            });
+        }
+    }
+    list.sort_by(|a, b| a.mock.cmp(&b.mock));
+    Ok(list)
+}
+
+#[derive(Deserialize, TS)]
+#[ts(optional_fields)]
+pub(super) struct Start {
+    mock: String,
+    /// Cho máy khác trong mạng gọi, chỉ cho lần chạy này.
+    lan: Option<bool>,
+}
+
+pub(super) async fn start(ctx: Ctx, params: Start) -> Result<MockRunning, ApiError> {
+    let space = ctx.space()?.clone();
+    let mocks = ctx.app.mocks();
+    let _one_at_a_time = mocks.starting.lock().await;
+    if let Some(running) = mocks.get(&space.id, &params.mock) {
+        return Ok(view(&params.mock, &running));
+    }
+    let lan = params.lan.unwrap_or(false);
+    let (plan, redactor) = plan::build(&ctx, &params.mock).await?;
+    let (name, wanted) = (plan.name.clone(), plan.port);
+    let run = ctx.db().start_mock_run(
+        &space.id,
+        &NewMockRun {
+            kind: "mock".into(),
+            owner: params.mock.clone(),
+            name: name.clone(),
+            source: "app".into(),
+            port: wanted,
+        },
+    )?;
+    let keep = ctx.app.settings().mocks.keep;
+    ctx.db().trim_mock_runs(&space.id, &params.mock, keep)?;
+    let mask = Arc::new(Hidden(RwLock::new(redactor)));
+    let weak = ctx.app.downgrade();
+    let recorder = record::start(
+        weak.clone(),
+        space.id.clone(),
+        run,
+        Box::new(stopper(weak.clone(), space.id.clone(), params.mock.clone())),
+    );
+    let counts = recorder.counts.clone();
+    let token = running::new_token();
+    let options = Options {
+        run: u64::try_from(run).unwrap_or_default(),
+        lan,
+        token: token.clone(),
+    };
+    let choice = PortChoice::Wanted(wanted);
+    let live = Live::start(plan, choice, options, Arc::new(recorder), mask.clone())
+        .await
+        .map_err(|error| refused(wanted, &error))?;
+    let listed = running::list_in(
+        ctx.app.data_dir(),
+        &running::Running {
+            mock: params.mock.clone(),
+            name,
+            workspace: space.root.clone(),
+            port: live.port(),
+            token,
+            pid: std::process::id(),
+        },
+    )
+    .ok();
+    let running = Arc::new(Running {
+        live,
+        run,
+        lan,
+        counts,
+        mask,
+        follow: Mutex::default(),
+        _listed: listed,
+    });
+    let key = (space.id.clone(), params.mock.clone());
+    lock(&mocks.running).insert(key, running.clone());
+    let follow = follow(weak, space.id.clone(), params.mock.clone(), &ctx);
+    *lock(&running.follow) = Some(tokio::spawn(follow));
+    point::follow_port(&ctx, &params.mock, Some(running.live.port())).await?;
+    ctx.emit(AppEvent::MocksChanged);
+    Ok(view(&params.mock, &running))
+}
+
+fn refused(port: u16, error: &std::io::Error) -> ApiError {
+    ApiError::refused(match error.kind() {
+        std::io::ErrorKind::PermissionDenied => {
+            format!("máy không cho app nghe ở cổng {port}. Đổi mock sang cổng từ 1024 trở lên")
+        }
+        _ => format!("không mở được cổng cho mock: {error}"),
+    })
+}
+
+/// Chương trình khác xin dừng mock này.
+fn stopper(app: WeakApp, workspace: String, mock: String) -> impl Fn() + Send + Sync {
+    move || {
+        if let Some(app) = app.upgrade()
+            && app.mocks().remove(&workspace, &mock).is_some()
+        {
+            app.emit(Some(workspace.clone()), AppEvent::MocksChanged);
+        }
+    }
+}
+
+/// Đọc lại kế hoạch mỗi khi collection, biến hay mock đổi, mà không đóng cổng.
+fn follow(
+    app: WeakApp,
+    workspace: String,
+    mock: String,
+    ctx: &Ctx,
+) -> impl Future<Output = ()> + use<> {
+    let mut events = ctx.app.events();
+    async move {
+        while let Some(envelope) = events.next().await {
+            let ours = envelope
+                .workspace
+                .as_deref()
+                .is_none_or(|id| id == workspace);
+            let matters = matches!(
+                envelope.event,
+                AppEvent::ItemsChanged { .. }
+                    | AppEvent::ValuesChanged { .. }
+                    | AppEvent::VaultChanged
+                    | AppEvent::Resync
+            );
+            if !ours || !matters {
+                continue;
+            }
+            // Một lần lưu thường kéo theo vài sự kiện.
+            tokio::time::sleep(Duration::from_millis(50)).await;
+            let Some(app) = app.upgrade() else { return };
+            let Some(running) = app.mocks().get(&workspace, &mock) else {
+                return;
+            };
+            let ctx = Ctx {
+                space: app.space(&workspace),
+                app: app.clone(),
+            };
+            match plan::build(&ctx, &mock).await {
+                Ok((plan, redactor)) => {
+                    swap(&running, plan);
+                    *running
+                        .mask
+                        .0
+                        .write()
+                        .unwrap_or_else(PoisonError::into_inner) = redactor;
+                }
+                Err(_) if is_gone(&ctx, &mock).await => {
+                    app.mocks().remove(&workspace, &mock);
+                    app.emit(Some(workspace.clone()), AppEvent::MocksChanged);
+                    return;
+                }
+                // File đang viết dở thì giữ kế hoạch cũ.
+                Err(_) => {}
+            }
+        }
+    }
+}
+
+fn swap(running: &Running, plan: Plan) {
+    running.live.swap(plan);
+}
+
+/// Mock hoặc collection của nó không còn, nên không còn gì để trả lời.
+async fn is_gone(ctx: &Ctx, mock: &str) -> bool {
+    let id = mock.to_owned();
+    let gone = ctx.files(move |files| {
+        Ok(match Plan::doc(files, &id) {
+            Ok(doc) => doc
+                .collection
+                .as_deref()
+                .is_none_or(|collection| files.get(collection).is_err()),
+            Err(s1post_mock::MockError::NotFound) => true,
+            Err(_) => false,
+        })
+    });
+    gone.await.unwrap_or(true)
+}
+
+pub(super) async fn stop(ctx: Ctx, params: MockId) -> Result<(), ApiError> {
+    let space = ctx.space()?.clone();
+    match ctx.app.mocks().remove(&space.id, &params.mock) {
+        Some(running) => {
+            running.live.stop().await;
+            drop(running);
+            point::follow_port(&ctx, &params.mock, None).await?;
+        }
+        None => {
+            let others = running::all(ctx.app.data_dir()).await;
+            let mine =
+                |one: &&running::Running| one.mock == params.mock && one.workspace == space.root;
+            let Some(other) = others.iter().find(mine) else {
+                return Ok(());
+            };
+            if !running::ask_to_stop(other).await {
+                return Err(ApiError::refused(
+                    "không dừng được mock của chương trình khác. Hãy dừng nó ở nơi đã chạy",
+                ));
+            }
+        }
+    }
+    ctx.emit(AppEvent::MocksChanged);
+    Ok(())
+}
+
+#[derive(Deserialize, TS)]
+#[ts(optional_fields)]
+pub(super) struct Switch {
+    mock: String,
+    scenario: String,
+    /// Chỉ cho lần chạy này, không ghi vào file.
+    faults: Option<MockFaults>,
+}
+
+pub(super) async fn switch(ctx: Ctx, params: Switch) -> Result<MockRunning, ApiError> {
+    let space = ctx.space()?.clone();
+    let running = ctx
+        .app
+        .mocks()
+        .get(&space.id, &params.mock)
+        .ok_or_else(|| ApiError::refused("mock không còn chạy. Bấm Chạy rồi đổi lại"))?;
+    // Kịch bản có thể vừa được lưu, mock chưa kịp đọc lại.
+    if !running.live.plan().has_scenario(&params.scenario)
+        && let Ok((plan, _)) = plan::build(&ctx, &params.mock).await
+    {
+        swap(&running, plan);
+    }
+    if !running.live.plan().has_scenario(&params.scenario) {
+        return Err(ApiError::refused(format!(
+            "mock không có kịch bản \"{}\"",
+            params.scenario
+        )));
+    }
+    running.live.use_scenario(&params.scenario, params.faults);
+    ctx.emit(AppEvent::MocksChanged);
+    Ok(view(&params.mock, &running))
+}

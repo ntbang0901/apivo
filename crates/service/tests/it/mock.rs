@@ -1,0 +1,402 @@
+use std::time::Duration;
+
+use s1post_service::AppEvent;
+use serde_json::{Value, json};
+use tokio::{
+    io::{AsyncReadExt, AsyncWriteExt},
+    net::TcpStream,
+};
+
+use crate::support::{Bench, heard, leaks::assert_not_on_disk, request};
+
+const SECRET: &str = "chuoi-rat-kin-cua-mock";
+
+/// Gọi mock như một chương trình khác trên máy.
+async fn http(port: u64, method: &str, path: &str, headers: &[&str], body: &str) -> (u16, String) {
+    let mut stream = TcpStream::connect(("127.0.0.1", port as u16))
+        .await
+        .unwrap();
+    let mut head = format!("{method} {path} HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n");
+    for header in headers {
+        head += header;
+        head += "\r\n";
+    }
+    head += &format!("Content-Length: {}\r\n\r\n{body}", body.len());
+    stream.write_all(head.as_bytes()).await.unwrap();
+    let mut answer = vec![];
+    stream.read_to_end(&mut answer).await.unwrap();
+    let text = String::from_utf8_lossy(&answer).into_owned();
+    let status = text.split_whitespace().nth(1).unwrap().parse().unwrap();
+    (status, text)
+}
+
+fn example(name: &str, status: u16, body: &str) -> Value {
+    json!({ "id": format!("vd-{name}"), "name": name,
+        "response": { "status": status, "body": body } })
+}
+
+struct Shop {
+    bench: Bench,
+    collection: String,
+    orders: String,
+}
+
+impl Shop {
+    async fn new() -> Self {
+        let bench = Bench::new().await;
+        let shop = json!({ "kind": "collection", "name": "Đơn hàng",
+            "variables": [
+                { "name": "ten", "value": "Cửa hàng 🐸" },
+                { "name": "token", "secret": true },
+            ] });
+        let collection = bench.add(None, shop).await;
+        let set = json!({ "scope": collection, "name": "token", "value": SECRET, "secret": true });
+        bench.call("variables.set", set).await;
+        let mut doc = request("Xem đơn", "{{baseUrl}}/orders/:id");
+        doc["examples"] = json!([example(
+            "200 OK",
+            200,
+            r#"{"ten":"{{ten}}","ma":"{{id}}","khoa":"{{token}}"}"#
+        )]);
+        let orders = bench.add(Some(&collection), doc).await;
+        Self {
+            bench,
+            collection,
+            orders,
+        }
+    }
+
+    async fn make(&self) -> String {
+        let from = json!({ "from": { "type": "collection", "id": self.collection } });
+        let made = self.bench.call("mock.make", from).await;
+        made["mock"].as_str().unwrap().into()
+    }
+}
+
+async fn start(bench: &Bench, mock: &str) -> (u64, i64) {
+    let running = bench.call("mock.start", json!({ "mock": mock })).await;
+    (
+        running["port"].as_u64().unwrap(),
+        running["run"].as_i64().unwrap(),
+    )
+}
+
+/// Dòng nhật ký được ghi sau khi đã trả lời, nên đợi tới khi đủ.
+async fn rows(bench: &Bench, run: i64, count: usize) -> Vec<Value> {
+    for _ in 0..200 {
+        let page = bench
+            .call(
+                "mock.calls",
+                json!({ "run": run, "filter": {}, "limit": 100 }),
+            )
+            .await;
+        let rows = page["rows"].as_array().unwrap().clone();
+        if rows.len() >= count {
+            return rows;
+        }
+        tokio::time::sleep(Duration::from_millis(25)).await;
+    }
+    panic!("nhật ký không đủ {count} dòng");
+}
+
+/// Mock đọc lại file ngay sau khi có thay đổi, nhưng không trong chính lời gọi lưu.
+async fn until(port: u64, path: &str, wanted: &str) {
+    for _ in 0..200 {
+        if http(port, "GET", path, &[], "").await.1.contains(wanted) {
+            return;
+        }
+        tokio::time::sleep(Duration::from_millis(25)).await;
+    }
+    panic!("mock không đổi sang {wanted}");
+}
+
+async fn save(bench: &Bench, id: &str, change: impl FnOnce(&mut Value)) {
+    let view = bench.call("item.read", json!({ "id": id })).await;
+    let mut doc = view["doc"].clone();
+    change(&mut doc);
+    let params = json!({ "id": id, "doc": doc, "expected": view["revision"] });
+    bench.call("item.save", params).await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_collection_becomes_a_server_that_answers_with_its_examples() {
+    let shop = Shop::new().await;
+    let mock = shop.make().await;
+    let (port, run) = start(&shop.bench, &mock).await;
+    let (status, answer) = http(
+        port,
+        "GET",
+        "/orders/7",
+        &["Authorization: Bearer abc-123456789"],
+        "",
+    )
+    .await;
+    assert_eq!(status, 200, "{answer}");
+    assert!(
+        answer.contains(r#"{"ten":"Cửa hàng 🐸","ma":"7","khoa":"{{token}}"}"#),
+        "{answer}"
+    );
+    assert!(!answer.contains(SECRET));
+    let (status, _) = http(port, "GET", "/khong-co", &[], "").await;
+    assert_eq!(status, 404);
+
+    let log = rows(&shop.bench, run, 2).await;
+    assert_eq!(log[0]["status"], 404);
+    assert_eq!(log[1]["example"]["name"], "200 OK");
+    let one = shop
+        .bench
+        .call("mock.call", json!({ "run": run, "seq": log[1]["seq"] }))
+        .await;
+    let shown = one.to_string();
+    assert!(
+        !shown.contains(SECRET) && !shown.contains("abc-123456789"),
+        "{shown}"
+    );
+    assert!(
+        shop.bench
+            .call("mock.endpoints", json!({ "mock": mock }))
+            .await["warnings"]
+            .to_string()
+            .contains("token")
+    );
+
+    let state = shop.bench.call("mock.state", json!({})).await;
+    assert_eq!(state[0]["counts"]["total"], 2);
+    assert_eq!(state[0]["counts"]["unmatched"], 1);
+
+    shop.bench.call("mock.stop", json!({ "mock": mock })).await;
+    assert!(
+        TcpStream::connect(("127.0.0.1", port as u16))
+            .await
+            .is_err()
+    );
+    assert_not_on_disk(shop.bench.dir(), SECRET);
+    assert_not_on_disk(shop.bench.dir(), "abc-123456789");
+
+    let bench = shop.bench.restart().await;
+    let runs = bench.call("mock.runs", json!({ "mock": mock })).await;
+    assert_eq!(runs[0]["state"], "stopped", "{runs}");
+    assert_eq!(runs[0]["counts"]["total"], 2);
+    assert_eq!(rows(&bench, run, 2).await.len(), 2);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn saved_edits_reach_a_running_mock_on_the_same_port() {
+    let shop = Shop::new().await;
+    let mock = shop.make().await;
+    let (port, _) = start(&shop.bench, &mock).await;
+    save(&shop.bench, &shop.orders, |doc| {
+        doc["examples"][0]["response"]["body"] = json!("đã sửa");
+        doc["examples"]
+            .as_array_mut()
+            .unwrap()
+            .push(example("404", 404, "không có đơn này"));
+    })
+    .await;
+    until(port, "/orders/1", "đã sửa").await;
+
+    save(&shop.bench, &mock, |doc| {
+        let mut slow = json!({ "name": "het-hang" });
+        slow["pins"] = json!({ shop.orders.clone(): "vd-404" });
+        doc["scenarios"].as_array_mut().unwrap().push(slow);
+    })
+    .await;
+    let running = shop
+        .bench
+        .call("mock.use", json!({ "mock": mock, "scenario": "het-hang" }))
+        .await;
+    assert_eq!(running["scenario"], "het-hang");
+    until(port, "/orders/1", "không có đơn này").await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_missing_address_can_be_turned_into_an_example() {
+    let shop = Shop::new().await;
+    let mock = shop.make().await;
+    let (port, run) = start(&shop.bench, &mock).await;
+    let (status, _) = http(
+        port,
+        "POST",
+        "/khach?moi=1",
+        &["Content-Type: application/json"],
+        r#"{"ten":"An"}"#,
+    )
+    .await;
+    assert_eq!(status, 404);
+    let seq = rows(&shop.bench, run, 1).await[0]["seq"].clone();
+    let made = shop
+        .bench
+        .call("mock.exampleFrom", json!({ "run": run, "seq": seq }))
+        .await;
+    let view = shop
+        .bench
+        .call("item.read", json!({ "id": made["item"] }))
+        .await;
+    assert_eq!(view["doc"]["method"], "POST");
+    assert_eq!(view["doc"]["url"], "{{baseUrl}}/khach");
+    assert_eq!(view["doc"]["params"][0]["name"], "moi", "{view}");
+    assert_eq!(view["doc"]["examples"][0]["id"], made["example"]);
+    for _ in 0..200 {
+        if http(port, "POST", "/khach?moi=1", &[], "").await.0 == 200 {
+            return;
+        }
+        tokio::time::sleep(Duration::from_millis(25)).await;
+    }
+    panic!("ví dụ mới phải được mock dùng");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn mocks_can_be_built_without_a_collection() {
+    let bench = Bench::new().await;
+    let spec = "openapi: 3.0.0\ninfo: {title: Thú cưng, version: '1'}\npaths:\n  /pets:\n    get:\n      responses:\n        '200':\n          description: ok\n          content:\n            application/json:\n              example: [{name: Mực}]\n";
+    let sources = [
+        (
+            json!({ "type": "json", "method": "get", "path": "xin-chao", "status": 201, "body": "{\"loi\":\"chào\"}" }),
+            "/xin-chao",
+            "chào",
+        ),
+        (
+            json!({ "type": "template", "template": "products" }),
+            "/products",
+            "price",
+        ),
+        (
+            json!({ "type": "spec", "source": { "type": "text", "text": spec } }),
+            "/pets",
+            "Mực",
+        ),
+    ];
+    let mut ports = vec![];
+    for (from, path, wanted) in sources {
+        let made = bench.call("mock.make", json!({ "from": from })).await;
+        let mock = made["mock"].as_str().unwrap();
+        let view = bench.call("item.read", json!({ "id": mock })).await;
+        ports.push(view["doc"]["port"].as_u64().unwrap_or(4500));
+        let (port, _) = start(&bench, mock).await;
+        let (_, answer) = http(port, "GET", path, &[], "").await;
+        assert!(answer.contains(wanted), "{path}: {answer}");
+    }
+    assert_eq!(ports, [4500, 4501, 4502]);
+
+    let bad = json!({ "from": { "type": "json", "method": "GET", "path": "/a", "status": 200, "body": "{\"a\":" } });
+    assert!(
+        bench
+            .fails("mock.make", bad)
+            .await
+            .message
+            .contains("dòng 1")
+    );
+    let nothing = json!({ "from": { "type": "spec", "source": { "type": "text", "text": "chẳng phải tài liệu" } } });
+    assert!(!bench.fails("mock.make", nothing).await.message.is_empty());
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn history_sends_become_examples_without_their_secrets() {
+    let shop = Shop::new().await;
+    let mock = shop.make().await;
+    let (port, _) = start(&shop.bench, &mock).await;
+    for number in ["1", "2"] {
+        let doc = json!({ "method": "GET", "url": format!("http://localhost:{port}/orders/{number}"),
+            "headers": [{ "name": "Authorization", "value": format!("Bearer {SECRET}") }] });
+        shop.bench.send(json!({ "doc": doc })).await;
+    }
+    let history = shop
+        .bench
+        .call("history.list", json!({ "filter": {} }))
+        .await;
+    let ids: Vec<Value> = history["entries"]
+        .as_array()
+        .unwrap_or_else(|| history.as_array().unwrap())
+        .iter()
+        .map(|entry| entry["id"].clone())
+        .collect();
+    let made = shop
+        .bench
+        .call(
+            "mock.make",
+            json!({ "from": { "type": "sends", "ids": ids } }),
+        )
+        .await;
+    let tree = shop.bench.call("workspace.tree", json!({})).await;
+    let collection = made["collection"].as_str().unwrap();
+    assert_eq!(
+        tree["nodes"][collection]["children"]
+            .as_array()
+            .unwrap()
+            .len(),
+        2,
+        "{tree}"
+    );
+    assert!(!shop.bench.files().contains(SECRET));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn pointing_an_environment_leaves_the_real_one_alone() {
+    let shop = Shop::new().await;
+    let real = json!({ "kind": "environment", "name": "Thật",
+        "variables": [{ "name": "baseUrl", "value": "https://api.that.vn" }] });
+    let real = shop.bench.add(None, real).await;
+    let mock = shop.make().await;
+    let bases = shop
+        .bench
+        .call("run.bases", json!({ "targets": [shop.collection] }))
+        .await;
+    assert_eq!(bases[0]["name"], "{{baseUrl}}", "{bases}");
+    let found = shop
+        .bench
+        .call("mock.addresses", json!({ "mock": mock }))
+        .await;
+    assert_eq!(found[0]["name"], "baseUrl", "{found}");
+    let pointed = shop
+        .bench
+        .call(
+            "mock.point",
+            json!({ "mock": mock, "variable": "baseUrl", "base": real }),
+        )
+        .await;
+    assert_eq!(pointed["name"], "Đơn hàng (mock)");
+    let view = shop
+        .bench
+        .call("item.read", json!({ "id": pointed["environment"] }))
+        .await;
+    assert!(
+        view["doc"]["variables"][0]["value"]
+            .as_str()
+            .unwrap()
+            .starts_with("http://localhost:")
+    );
+    let old = shop.bench.call("item.read", json!({ "id": real })).await;
+    assert_eq!(old["doc"]["variables"][0]["value"], "https://api.that.vn");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_busy_port_is_reported_and_closing_the_workspace_stops_the_mock() {
+    let shop = Shop::new().await;
+    let mock = shop.make().await;
+    let taken = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let wanted = taken.local_addr().unwrap().port();
+    save(&shop.bench, &mock, |doc| doc["port"] = json!(wanted)).await;
+    let mut events = shop.bench.app.events();
+    let running = shop.bench.call("mock.start", json!({ "mock": mock })).await;
+    assert_eq!(running["busy"]["port"], wanted);
+    let port = running["port"].as_u64().unwrap();
+    assert_ne!(port, u64::from(wanted));
+    heard(&mut events, |event| matches!(event, AppEvent::MocksChanged)).await;
+    http(port, "GET", "/orders/1", &[], "").await;
+    heard(&mut events, |event| {
+        matches!(event, AppEvent::MockCalls { .. })
+    })
+    .await;
+
+    shop.bench.call("workspace.close", json!({})).await;
+    for _ in 0..200 {
+        if TcpStream::connect(("127.0.0.1", port as u16))
+            .await
+            .is_err()
+        {
+            return;
+        }
+        tokio::time::sleep(Duration::from_millis(25)).await;
+    }
+    panic!("đóng workspace thì mock phải tắt");
+}

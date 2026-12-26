@@ -142,6 +142,11 @@ impl Plan {
         self.scenario(name).is_some()
     }
 
+    /// Request của collection có đường dẫn khớp lời gọi nhất, kể cả request chưa có ví dụ.
+    pub fn request_for(&self, method: &str, path: &str) -> Option<&str> {
+        self.book.request_for(method, path)
+    }
+
     pub fn endpoints(&self) -> Vec<EndpointView> {
         self.book.views()
     }

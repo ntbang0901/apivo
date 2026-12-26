@@ -154,7 +154,7 @@ pub(super) async fn make(ctx: Ctx, params: MakeExample) -> Result<MadeExample, A
 impl Ctx {
     /// Biết giá trị bí mật ở mọi environment và collection. Người dùng có thể đã đổi environment từ lúc
     /// gửi, nên chỉ biết của environment đang chọn thì chưa đủ.
-    async fn learn_every_secret(&self, redactor: &mut Redactor) -> Result<(), ApiError> {
+    pub(crate) async fn learn_every_secret(&self, redactor: &mut Redactor) -> Result<(), ApiError> {
         let read = |files: &mut Workspace| {
             let ids = files.environments().iter().chain(files.collections());
             let layers = ids.filter_map(|id| Layer::read(files, id));

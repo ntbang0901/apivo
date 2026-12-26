@@ -63,7 +63,11 @@ elapsed: number,
 /**
  * Request đang chạy, là vị trí trong danh sách request của lần chạy.
  */
-now: number | null, } | { "type": "runEnded", entry: RunEntry, } | { "type": "runsChanged" } | { "type": "resync" };
+now: number | null, } | { "type": "runEnded", entry: RunEntry, } | { "type": "runsChanged" } | { "type": "mocksChanged" } | { "type": "mockCalls", run: number, 
+/**
+ * Trống khi quá nhiều dòng cùng lúc: giao diện đọc lại từ nhật ký.
+ */
+rows: Array<CallRecord>, counts: MockCounts, } | { "type": "resync" };
 
 export type AppInfo = { version: string, 
 /**
@@ -130,7 +134,7 @@ caFiles: Array<string>,
 /**
  * Ghi khóa phiên TLS ra file này để Wireshark giải mã được.
  */
-tlsKeyLog: string, history: HistorySettings, runs: RunSettings, vault: VaultSettings, 
+tlsKeyLog: string, history: HistorySettings, runs: RunSettings, mocks: MockSettings, vault: VaultSettings, 
 /**
  * Số ngày giữ thứ đã xóa trong thùng rác, 0 là giữ mãi.
  */
@@ -201,6 +205,12 @@ host: string,
  */
 redirected: boolean, };
 
+export type BaseAddress = { 
+/**
+ * Địa chỉ, hoặc tên biến ở đầu địa chỉ.
+ */
+name: string, count: number, };
+
 export type BeginLogin = { 
 /**
  * Tên do giao diện đặt, để theo dõi và hủy.
@@ -267,9 +277,96 @@ masked: string | null, bytes: number,
  */
 truncated: boolean, };
 
+export type CallDetail = { request: Message, response: Message, candidates: Array<Candidate>, notes: Array<string>, };
+
+export type CallFilter = { 
+/**
+ * Một đoạn chữ trong đường dẫn.
+ */
+path?: string, method?: string, 
+/**
+ * `call` hoặc `system`.
+ */
+kind?: string, 
+/**
+ * Chữ số đầu của status, ví dụ 4 là mọi status 4xx.
+ */
+status?: number, since: number | null, until: number | null, 
+/**
+ * Tên một header của request, và đoạn chữ trong giá trị của nó.
+ */
+header?: string, headerValue?: string, };
+
+export type CallKind = "call" | "system";
+
+export type CallPage = { 
+/**
+ * Mới nhất đứng trước, không kèm phần chi tiết.
+ */
+rows: Array<CallRecord>, 
+/**
+ * Còn dòng cũ hơn.
+ */
+more: boolean, };
+
+export type CallRecord = { seq: number, 
+/**
+ * Mili giây từ 1970.
+ */
+at: number, kind: CallKind, method: string, 
+/**
+ * Kèm phần sau dấu `?`.
+ */
+path: string, 
+/**
+ * 0 khi không trả lời.
+ */
+status: number, elapsedMs: number, example: ExampleRef | null, scenario: string, 
+/**
+ * Lỗi giả đã áp.
+ */
+fault: string | null, 
+/**
+ * Một câu nói vì sao kết quả như vậy.
+ */
+note: string | null, score: number | null, 
+/**
+ * Bỏ trống khi lời gọi tới dồn dập quá mức ghi kịp.
+ */
+detail: CallDetail | null, };
+
+export type CallView = { call: CallRecord, 
+/**
+ * Lời gọi dựng lại thành request để gửi từ app. Header bị che đã được bỏ.
+ */
+request: RequestDoc, mock: string, };
+
+export type Calls = { run: number, filter: CallFilter, 
+/**
+ * Chỉ các lời gọi cũ hơn số này.
+ */
+before: number | null, limit?: number, };
+
 export type CancelSearch = { search: string, };
 
 export type CancelSend = { send: string, };
+
+/**
+ * Ví dụ đã được xét cho một lời gọi.
+ */
+export type Candidate = { request: string, example: string, 
+/**
+ * Tên request và tên ví dụ.
+ */
+name: string, path: string, 
+/**
+ * `null` khi bị loại.
+ */
+score: number | null, 
+/**
+ * Vì sao bị loại hoặc khác lời gọi ở đâu.
+ */
+why: Array<string>, };
 
 export type CertificateProblem = "selfSigned" | "expired" | "notYetValid" | "expiresSoon" | "wrongHost";
 
@@ -659,6 +756,11 @@ export type EditorSettings = {
 fontFamily: string, fontSize: number, indent: number, useTabs: boolean, wordWrap: boolean, lineNumbers: boolean, closeBrackets: boolean, closeQuotes: boolean, vim: boolean, };
 
 /**
+ * Một địa chỉ mà mock trả lời được, hoặc sẽ trả lời được khi có ví dụ.
+ */
+export type EndpointView = { request: string, name: string, method: string, path: string, examples: Array<ExampleView>, };
+
+/**
  * Một dòng khác giữa lần đọc trước và file bây giờ.
  */
 export type EnvChange = { name: string, kind: EnvChangeKind, secret: boolean, 
@@ -737,6 +839,11 @@ export type ExampleNode = { id: string, name: string, status: number,
  */
 baseline: boolean, };
 
+/**
+ * Ví dụ đã được dùng để trả lời.
+ */
+export type ExampleRef = { request: string, example: string, name: string, };
+
 export type ExampleRequest = { method: string, url: string, params: Array<Field>, pathParams: Array<Field>, headers: Array<Field>, body: BodyDoc, };
 
 export type ExampleResponse = { 
@@ -756,6 +863,8 @@ cut: boolean,
  * `json`, `xml`, `html`, `text`. Trống là tự đoán theo header.
  */
 language: string, };
+
+export type ExampleView = { id: string, name: string, status: number, };
 
 export type ExportCookies = { path: string, 
 /**
@@ -856,6 +965,8 @@ inside: string | null, };
 
 export type FolderPath = { path: string, };
 
+export type ForRequest = { request: string, };
+
 export type ForgetWorkspace = { id: string, 
 /**
  * `false` là đưa lại vào danh sách.
@@ -892,6 +1003,8 @@ export type FoundVariable = { name: string,
  * Chỉ có ở file `.env`, vì chỉ ở đó người dùng sửa được giá trị trước khi nhập.
  */
 value: string | null, secret: boolean, };
+
+export type FromCall = { run: number, seq: number, };
 
 /**
  * Việc mà request cần nhưng thư viện không làm được, nên code sinh ra chạy khác request.
@@ -1224,6 +1337,18 @@ masked: number,
  */
 bodyDropped: boolean, large: LargeBody | null, };
 
+export type MadeFromCall = { item: string, example: string, };
+
+export type MadeMock = { mock: string, 
+/**
+ * Collection mà mock dùng.
+ */
+collection: string, 
+/**
+ * `true` khi collection vừa được tạo cùng mock.
+ */
+created: boolean, };
+
 export type MakeExample = { 
 /**
  * `SendReport::id` của response còn trong bộ nhớ.
@@ -1237,6 +1362,24 @@ request: Compose, name: string,
  * Câu trả lời khi body quá lớn.
  */
 keep?: KeepBody, };
+
+export type MakeFrom = { "type": "collection", id: string, } | { "type": "spec", source: ImportSource, } | { "type": "json", method: string, path: string, status: number, body: string, } | { "type": "template", template: MockTemplate, } | { "type": "sends", ids: number[], };
+
+export type MakeMock = { from: MakeFrom, 
+/**
+ * Môi trường cung cấp biến cho mẫu trả lời.
+ */
+environment?: string, };
+
+export type Message = { headers: Array<[string, string]>, body: string, 
+/**
+ * `body` là base64 vì không phải chữ.
+ */
+base64: boolean, 
+/**
+ * Chỉ giữ phần đầu.
+ */
+cut: boolean, };
 
 /**
  * Một lỗi của giao diện mà không nơi nào đón.
@@ -1252,6 +1395,16 @@ export type MockAddress = {
  * ID môi trường chứa biến.
  */
 environment: string, name: string, };
+
+export type MockCounts = { total: number, matched: number, unmatched: number, faulted: number, 
+/**
+ * Số lời gọi không ghi kịp.
+ */
+dropped: number, 
+/**
+ * Số lần gọi của từng request.
+ */
+requests: { [key in string]: number }, };
 
 export type MockDoc = { name: string, description: string, 
 /**
@@ -1270,6 +1423,12 @@ cors: boolean, match: MockMatch,
  * Biến địa chỉ gốc mà app trỏ vào mock này.
  */
 address: MockAddress | null, scenarios: Array<MockScenario>, };
+
+export type MockEndpoints = { endpoints: Array<EndpointView>, warnings: Array<string>, 
+/**
+ * Vì sao mock chưa chạy được.
+ */
+problem: string | null, };
 
 /**
  * Những điều cố ý làm sai để thử app.
@@ -1304,6 +1463,8 @@ chaosPercent?: number, end?: FaultEnd,
  */
 only: Array<string>, };
 
+export type MockId = { mock: string, };
+
 /**
  * Cách chọn ví dụ ngoài method và đường dẫn.
  */
@@ -1321,6 +1482,40 @@ headers: Array<string>,
  */
 loose: boolean, };
 
+export type MockRunId = { run: number, };
+
+export type MockRunIds = { ids: number[], };
+
+export type MockRunView = { id: number, mock: string, name: string, 
+/**
+ * `app`, `cli` hoặc `run`.
+ */
+source: string, at: number, endedAt: number | null, 
+/**
+ * `running`, `stopped` hoặc `interrupted`.
+ */
+state: string, port: number, counts: MockCounts, };
+
+export type MockRunning = { mock: string, 
+/**
+ * `null` khi một chương trình khác trên máy đang chạy mock này, ví dụ lệnh `s1post mock run`.
+ */
+run: number | null, port: number, url: string, 
+/**
+ * Địa chỉ cho máy khác trong mạng, khi lần chạy này cho phép.
+ */
+lanUrl: string | null, scenario: string, 
+/**
+ * Lỗi giả chỉnh riêng cho lần chạy này.
+ */
+faults: MockFaults | null, busy: PortBusy | null, counts: MockCounts, };
+
+export type MockRuns = { 
+/**
+ * Bỏ trống là của mọi mock.
+ */
+mock?: string, };
+
 export type MockScenario = { 
 /**
  * Chữ thường, số, `-` và `_`, vì tên đi được trong header.
@@ -1330,6 +1525,14 @@ name: string, default: boolean,
  * ID request tới ID ví dụ luôn trả về cho request đó.
  */
 pins: { [key in string]: string }, faults: MockFaults, };
+
+export type MockSettings = { 
+/**
+ * Số lần chạy được giữ lại của mỗi mock.
+ */
+keep: number, };
+
+export type MockTemplate = "users" | "products" | "orders" | "posts";
 
 export type MoveItems = { ids: Array<string>, place: Spot, };
 
@@ -1378,6 +1581,8 @@ export type NodesParams = { ids: Array<string>, };
 export type Nothing = Record<symbol, never>;
 
 export type OnTaken = "keep" | "replace";
+
+export type OneCall = { run: number, seq: number, };
 
 export type OpenWorkspace = { path: string, };
 
@@ -1467,6 +1672,27 @@ order: number | null, };
  * Những chỗ đặt được phần tử trong một workspace: collection và folder.
  */
 export type Places = { collections: Array<string>, nodes: { [key in string]: TreeNode }, };
+
+export type Point = { mock: string, 
+/**
+ * Biến địa chỉ gốc mà request dùng.
+ */
+variable: string, 
+/**
+ * Môi trường đang dùng, để môi trường mới vẫn có các biến khác của nó.
+ */
+base?: string, };
+
+export type Pointed = { environment: string, name: string, };
+
+/**
+ * Cổng muốn dùng đang bị chương trình khác giữ.
+ */
+export type PortBusy = { port: number, 
+/**
+ * `null` khi không biết chương trình nào.
+ */
+holder: string | null, };
 
 export type Presence = "ready" | "missing" | "broken" | "slow";
 
@@ -2609,6 +2835,12 @@ export type Spot = { parent?: string, index?: number, };
 
 export type StarWorkspace = { id: string, starred: boolean, };
 
+export type Start = { mock: string, 
+/**
+ * Cho máy khác trong mạng gọi, chỉ cho lần chạy này.
+ */
+lan?: boolean, };
+
 export type StartRun = { 
 /**
  * ID của collection, folder và request sẽ chạy.
@@ -2671,6 +2903,12 @@ doc: RequestDoc,
  */
 parent: string | null, };
 
+export type Switch = { mock: string, scenario: string, 
+/**
+ * Chỉ cho lần chạy này, không ghi vào file.
+ */
+faults?: MockFaults, };
+
 export type TableCell = { kind: TableCellKind, text: string, 
 /**
  * `text` chỉ là phần đầu.
@@ -2700,6 +2938,8 @@ export type Take = "skip" | "add" | "replace";
 export type TakeGlobals = "skip" | "missing" | "overwrite";
 
 export type TakeSuggestion = { source: UrlSource, };
+
+export type Targets = { targets: Array<string>, };
 
 export type Template = "project" | "testing" | "playground";
 
@@ -3430,6 +3670,22 @@ export interface Api {
   'login.cancel': { params: LoginOf; result: boolean };
   'login.profiles': { params: Nothing; result: Array<AwsProfileView> };
   'login.sample': { params: SampleOf; result: SampleView };
+  'mock.addresses': { params: MockId; result: Array<BaseAddress> };
+  'mock.call': { params: OneCall; result: CallView };
+  'mock.calls': { params: Calls; result: CallPage };
+  'mock.clear': { params: MockRunId; result: null };
+  'mock.endpoints': { params: MockId; result: MockEndpoints };
+  'mock.example': { params: ForRequest; result: MadeFromCall };
+  'mock.exampleFrom': { params: FromCall; result: MadeFromCall };
+  'mock.make': { params: MakeMock; result: MadeMock };
+  'mock.point': { params: Point; result: Pointed };
+  'mock.removeRuns': { params: MockRunIds; result: null };
+  'mock.restoreRuns': { params: MockRunIds; result: null };
+  'mock.runs': { params: MockRuns; result: Array<MockRunView> };
+  'mock.start': { params: Start; result: MockRunning };
+  'mock.state': { params: Nothing; result: Array<MockRunning> };
+  'mock.stop': { params: MockId; result: null };
+  'mock.use': { params: Switch; result: MockRunning };
   'request.cancel': { params: CancelSend; result: boolean };
   'request.preview': { params: Compose; result: PreviewView };
   'request.questions': { params: Compose; result: Array<Asked> };
@@ -3448,6 +3704,7 @@ export interface Api {
   'response.text': { params: ReadResponse; result: ResponseText };
   'response.value': { params: ReadValue; result: string | null };
   'response.view': { params: ReadView; result: ViewInfo };
+  'run.bases': { params: Targets; result: Array<BaseAddress> };
   'run.command': { params: ShowCommand; result: RunCommand };
   'run.compare': { params: CompareRuns; result: RunComparison | null };
   'run.data': { params: ReadData; result: RunData };

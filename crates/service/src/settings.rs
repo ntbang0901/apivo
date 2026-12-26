@@ -48,6 +48,7 @@ pub struct AppSettings {
     pub tls_key_log: String,
     pub history: HistorySettings,
     pub runs: RunSettings,
+    pub mocks: MockSettings,
     pub vault: VaultSettings,
     /// Số ngày giữ thứ đã xóa trong thùng rác, 0 là giữ mãi.
     pub trash_days: u32,
@@ -83,6 +84,7 @@ impl Default for AppSettings {
             tls_key_log: String::new(),
             history: HistorySettings::default(),
             runs: RunSettings::default(),
+            mocks: MockSettings::default(),
             vault: VaultSettings::default(),
             trash_days: 30,
             shortcuts: BTreeMap::new(),
@@ -282,6 +284,19 @@ pub struct RunSettings {
 impl Default for RunSettings {
     fn default() -> Self {
         Self { keep: 50 }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase", default)]
+pub struct MockSettings {
+    /// Số lần chạy được giữ lại của mỗi mock.
+    pub keep: u32,
+}
+
+impl Default for MockSettings {
+    fn default() -> Self {
+        Self { keep: 20 }
     }
 }
 
