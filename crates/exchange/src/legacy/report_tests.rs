@@ -45,6 +45,25 @@ fn every_place_that_had_a_credential_written_in_is_named() {
 }
 
 #[test]
+fn a_plan_with_many_tokens_gets_a_note_short_enough_to_read() {
+    let steps: String = (0..40)
+        .map(|at| {
+            step(
+                &format!("Bước {at}"),
+                &format!("Bearer tok-en-{at}"),
+                "{}",
+                "",
+            )
+        })
+        .collect();
+    let bundle = project(&steps);
+    let note = bundle.notes.iter().find(|note| note.place.is_empty());
+    let text = &note.unwrap().text;
+    assert!(text.contains("{{token_10}} và 30 tên khác"), "{text}");
+    assert!(!text.contains("{{token_11}}"), "{text}");
+}
+
+#[test]
 fn a_script_that_cannot_work_is_flagged_where_it_is() {
     let assertion = r#"<con:assertion type="Simple Contains"><con:configuration><token>${=new Date()}</token></con:configuration></con:assertion>"#;
     let bundle = project(&step("Một", "", "{}", assertion));

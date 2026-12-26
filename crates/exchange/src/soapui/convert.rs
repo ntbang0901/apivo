@@ -194,7 +194,7 @@ impl Converter<'_> {
             let names: Vec<&str> = self.names.renamed.iter().map(String::as_str).collect();
             self.note(format!(
                 "property {} có ở nhiều cấp nên biến của cấp dưới mang tên cấp đó ở đầu",
-                names.join(", ")
+                report::listed(&names)
             ));
         }
         for note in std::mem::take(&mut self.expanded.notes) {

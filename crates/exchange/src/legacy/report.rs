@@ -9,6 +9,19 @@ use crate::{Bundle, Note};
 /// Kể quá số này thì danh sách ghi chú chỉ còn làm rối.
 const MOST_PLACES: usize = 30;
 
+/// Một câu nêu nhiều tên hơn thế này thì không ai đọc hết.
+const MOST_NAMES: usize = 10;
+
+/// Các tên nối bằng dấu phẩy; danh sách dài chỉ nêu phần đầu và số còn lại.
+pub fn listed<S: AsRef<str>>(names: &[S]) -> String {
+    let shown: Vec<&str> = names.iter().take(MOST_NAMES).map(AsRef::as_ref).collect();
+    let shown = shown.join(", ");
+    match names.len().saturating_sub(MOST_NAMES) {
+        0 => shown,
+        more => format!("{shown} và {more} tên khác"),
+    }
+}
+
 /// Script sai cú pháp, hay còn `${=…}`, `${__…}` mà chỉ công cụ cũ hiểu. Chỗ ghi là đường dẫn tên trong
 /// collection.
 pub fn check_scripts(collection: &Tree) -> Vec<Note> {
@@ -69,7 +82,7 @@ pub fn add(bundle: &mut Bundle, variables: &Variables) {
             "",
             format!(
                 "Giá trị viết thẳng trong file cũ đã thành biến bí mật {}; file của workspace không giữ giá trị",
-                names.join(", ")
+                listed(&names)
             ),
         );
     }
@@ -126,7 +139,7 @@ fn written_in(doc: &RequestDoc, names: &[String]) -> Option<String> {
     Some(format!(
         "{} dùng biến bí mật {}, tạo từ giá trị viết thẳng trong file cũ",
         places.join(", "),
-        used.join(", ")
+        listed(&used)
     ))
 }
 
