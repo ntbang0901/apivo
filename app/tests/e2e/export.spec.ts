@@ -192,6 +192,22 @@ test('đổi định dạng thì danh sách file đổi theo, một file chữ t
   await expect(dialog.getByRole('button', { name: 'Sao chép' })).toBeHidden();
 });
 
+test('xuất được mà không chạm chuột', async ({ openApp, workspace, bridge, server }) => {
+  await fillShop(workspace, server.url);
+  const page = await openApp();
+  await tree(page, /Cửa hàng/).dblclick();
+  await page.keyboard.press('ControlOrMeta+Shift+P');
+  await page.getByRole('dialog', { name: 'Tìm nhanh' }).getByRole('combobox').fill('> Xuất…');
+  await page.keyboard.press('Enter');
+  const dialog = page.getByRole('dialog', { name: 'Xuất “Cửa hàng 😀”' });
+  await expect(dialog.getByRole('button', { name: 'Xuất', exact: true })).toBeFocused();
+  await page.keyboard.press('Enter');
+  const file = target(bridge, 'ban-phim.json');
+  await givePath(page, file);
+  await expect(dialog).toBeHidden();
+  expect(await readFile(file, 'utf8')).toContain('{{host}}/echo');
+});
+
 test('chỗ viết thẳng mật khẩu nằm trong ví dụ thì dẫn tới đúng ví dụ đó', async ({
   openApp,
   workspace,

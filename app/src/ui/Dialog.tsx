@@ -1,7 +1,7 @@
 import { Dialog as Base } from '@base-ui/react/dialog';
 import clsx from 'clsx';
 import { X } from 'lucide-react';
-import { type FormEvent, type ReactNode, useRef } from 'react';
+import { type FormEvent, type ReactNode, useEffect, useRef } from 'react';
 import { t } from '@/i18n';
 import { Button, IconButton } from './Button';
 import styles from './Dialog.module.css';
@@ -59,6 +59,12 @@ export function Dialog({
   children,
 }: Props) {
   const popup = useRef<HTMLDivElement>(null);
+  // Lúc hộp mở mà nút chính còn mờ thì chưa có gì nhận phím, phải đợi nó bấm được rồi mới đưa tới.
+  useEffect(() => {
+    if (!submitDisabled && popup.current === document.activeElement) {
+      firstFocus(popup.current, danger)?.focus();
+    }
+  }, [submitDisabled, danger]);
   const submit = (event: FormEvent) => {
     event.preventDefault();
     // Hộp thoại nằm trong cây React của nơi mở nó, đừng để form ngoài cũng nhận sự kiện này.

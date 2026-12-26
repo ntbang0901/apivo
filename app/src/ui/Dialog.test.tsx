@@ -53,6 +53,23 @@ describe('con trỏ khi hộp thoại vừa mở', () => {
     await focused(screen.getByRole('dialog'));
   });
 
+  it('tới nút chính khi nút đó vừa bấm được, nếu người dùng chưa đi đâu', async () => {
+    const box = (submitDisabled: boolean) => (
+      <Dialog title="Xuất" onClose={nothing} onSubmit={nothing} submitDisabled={submitDisabled}>
+        <button type="button">Khác</button>
+      </Dialog>
+    );
+    const { rerender } = render(box(true));
+    await focused(screen.getByRole('dialog'));
+    rerender(box(false));
+    expect(screen.getByRole('button', { name: 'Xong' })).toHaveFocus();
+
+    screen.getByRole('button', { name: 'Khác' }).focus();
+    rerender(box(true));
+    rerender(box(false));
+    expect(screen.getByRole('button', { name: 'Khác' })).toHaveFocus();
+  });
+
   it('nằm ở nút chính, trừ khi nút đó làm mất dữ liệu', async () => {
     const { unmount } = render(<Dialog title="Hỏi" onClose={nothing} onSubmit={nothing} />);
     await focused(screen.getByRole('button', { name: 'Xong' }));
