@@ -23,11 +23,21 @@
   white-space: nowrap;
 }
 
+/* Khung hẹp thì các nút xuống dòng, vì câu hỏi bị cắt thì không biết đang được hỏi gì. */
 .question {
+  flex-wrap: wrap;
+  height: auto;
+  min-height: 32px;
+  padding-block: 3px;
   background: var(--warn-soft);
   color: var(--text);
 }
 
 .question > svg {
   color: var(--warn);
+}
+
+.question .words {
+  flex: 1 1 220px;
+  white-space: normal;
 }

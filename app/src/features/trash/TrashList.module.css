@@ -17,6 +17,12 @@
   font-size: var(--text-sm);
 }
 
+.head > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .list {
   min-width: 0;
   min-height: 0;
@@ -52,6 +58,22 @@
 
 .list:focus-visible .row[aria-selected='true'] {
   background: var(--accent-soft);
+}
+
+/* Hẹp quá thì nhường chỗ cho tên. Ngày xóa còn ở phần chi tiết. */
+@container (width < 420px) {
+  .head {
+    grid-template-columns: minmax(0, 1fr) 96px;
+  }
+
+  .row {
+    grid-template-columns: 34px minmax(0, 1fr) 96px;
+  }
+
+  .head > :nth-child(2),
+  .row > :nth-child(3) {
+    display: none;
+  }
 }
 
 .icon {
