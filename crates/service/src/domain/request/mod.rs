@@ -162,7 +162,7 @@ impl Plan {
 
     /// `replies` là những gì người dùng đã trả lời ở phần khác của cùng lần gửi hay lần chạy.
     fn options_among(&self, ctx: &Ctx, replies: &Replies) -> RunOptions {
-        let settings = ctx.app.settings();
+        let settings = ctx.settings();
         let answers = self.answers.clone();
         let everywhere = Everywhere::new(ctx, self.chosen.clone(), answers, replies.clone());
         let vault = RunVault::new(ctx, self.owner.clone(), &self.collection);

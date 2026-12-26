@@ -30,6 +30,13 @@ pub struct MonitorEntry {
     pub problem: Option<Problem>,
 }
 
+/// Đọc chữ của một monitor đã xóa. Chữ hỏng thì ra một monitor trống.
+pub fn parse_monitor(text: &str) -> MonitorDoc {
+    let mut doc = disk::parse::<MonitorDoc>(text).unwrap_or_default();
+    doc.extra.remove("id");
+    doc
+}
+
 /// Chỉ đọc `monitors/`, cho đồng hồ: nó xem lại lịch liên tục mà không cần cả workspace.
 pub fn read_monitors(root: &Path) -> Result<Vec<MonitorEntry>, StoreError> {
     let mut found: Vec<MonitorEntry> = vec![];

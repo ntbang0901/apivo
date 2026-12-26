@@ -89,7 +89,11 @@ mod tests {
             bin_dirs: vec![],
         })
         .unwrap();
-        let ctx = Ctx { app, space: None };
+        let ctx = Ctx {
+            app,
+            space: None,
+            monitor: None,
+        };
         let route = Route::new("thu", |_: Ctx, _: Nothing| async {
             tokio::task::yield_now().await;
             Ok("không phải số".parse::<u32>().unwrap())

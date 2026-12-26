@@ -5,7 +5,7 @@ use std::{
     sync::{Arc, Mutex, OnceLock, PoisonError, RwLock, Weak},
 };
 
-use s1post_local::{DATABASE, Db, Key, KeySource};
+use s1post_local::{DATABASE, Db, DbError, Key, KeySource};
 use serde_json::{Map, Value};
 use tokio::sync::broadcast;
 
@@ -18,6 +18,7 @@ use crate::{
         asks::Asks,
         console::Console,
         import::Imports,
+        monitor::Clock,
         response::Responses,
         run::Runs,
         terminal::{Shell, Terminals},
@@ -82,6 +83,7 @@ struct Inner {
     vault: Vaults,
     runs: Runs,
     asks: Asks,
+    clock: Clock,
     /// Thư mục dùng thay thùng rác của hệ điều hành.
     trash: OnceLock<PathBuf>,
     /// Thư mục dùng thay `~/.aws`.
@@ -98,16 +100,41 @@ impl App {
         let version = env!("CARGO_PKG_VERSION");
         let system = (std::env::consts::OS, std::env::consts::ARCH);
         diary.note(&format!("mở app {version}, {} {}", system.0, system.1));
-        Self::open(options, diary.clone())
+        Self::open(options, diary.clone(), Db::open_with)
             .inspect_err(|error| diary.note(&format!("không mở được: {}", scrub(&error.message))))
     }
 
-    fn open(options: Options, diary: Diary) -> Result<Self, ApiError> {
+    /// Mở cạnh một app có thể đang chạy, cho dòng lệnh: không xóa hẳn những gì app kia còn hoàn tác
+    /// được, cũng không coi lần chạy của nó là đã đứt.
+    pub fn start_beside(options: Options) -> Result<Self, ApiError> {
+        let diary = Diary::new(&options.data_dir);
+        Self::open(options, diary, Db::open_beside)
+    }
+
+    /// Mở workspace ở thư mục này để gọi các phương thức của nó, không theo dõi thay đổi. Trả về ID.
+    pub async fn attach(&self, path: &Path) -> Result<String, ApiError> {
+        let ctx = Ctx {
+            space: None,
+            app: self.clone(),
+            monitor: None,
+        };
+        let found = ctx.at(Some(path.display().to_string())).await?;
+        let space = found.space()?.clone();
+        let id = space.id.clone();
+        self.add_space(space);
+        Ok(id)
+    }
+
+    fn open(
+        options: Options,
+        diary: Diary,
+        database: fn(&Path, Arc<dyn KeySource>) -> Result<Db, DbError>,
+    ) -> Result<Self, ApiError> {
         prepare(&options.data_dir).map_err(|error| {
             let place = options.data_dir.display();
             ApiError::refused(format!("không dùng được thư mục dữ liệu {place}: {error}"))
         })?;
-        let db = Db::open_with(&options.data_dir.join(DATABASE), options.key)?;
+        let db = database(&options.data_dir.join(DATABASE), options.key)?;
         let settings = AppSettings::load(&db)?;
         let routes = domain::routes();
         Ok(Self(Arc::new(Inner {
@@ -133,6 +160,7 @@ impl App {
             vault: Vaults::default(),
             runs: Runs::default(),
             asks: Asks::default(),
+            clock: Clock::default(),
             trash: std::env::var_os(TRASH)
                 .map_or_else(OnceLock::new, |dir| OnceLock::from(PathBuf::from(dir))),
             aws: OnceLock::new(),
@@ -192,6 +220,7 @@ impl App {
         let ctx = Ctx {
             space: workspace.and_then(|id| self.space(id)),
             app: self.clone(),
+            monitor: None,
         };
         let result = route.call(ctx, params).await;
         if let Err(error) = &result
@@ -296,6 +325,10 @@ impl App {
 
     pub(crate) fn runs(&self) -> &Runs {
         &self.0.runs
+    }
+
+    pub(crate) fn clock(&self) -> &Clock {
+        &self.0.clock
     }
 
     pub(crate) fn trash(&self) -> Option<&PathBuf> {

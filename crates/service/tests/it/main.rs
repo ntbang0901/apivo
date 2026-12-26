@@ -28,6 +28,7 @@ mod item_kinds;
 mod items;
 mod known_workspaces;
 mod links;
+mod monitors;
 mod problems;
 mod rename;
 mod report;

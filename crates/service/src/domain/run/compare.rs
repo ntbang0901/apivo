@@ -75,7 +75,13 @@ pub(super) async fn compare(
 /// không tính: những dòng nó không chạy sẽ không bao giờ hiện ra là mới hỏng.
 fn before(ctx: &Ctx, current: &RunEntry) -> Result<Option<i64>, ApiError> {
     let mut elsewhere = None;
-    for record in ctx.db().runs(&ctx.space()?.id)? {
+    let space = &ctx.space()?.id;
+    // Lần chạy của monitor so với lần trước của chính monitor đó, không lẫn với lần chạy tay.
+    let records = match &current.monitor {
+        Some(monitor) => ctx.db().monitor_runs(space, monitor, u32::MAX)?,
+        None => ctx.db().runs(space)?,
+    };
+    for record in records {
         let entry = RunEntry::read(record)?;
         let earlier = (entry.at, entry.id) < (current.at, current.id);
         let same = match current.targets.is_empty() {

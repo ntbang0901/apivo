@@ -48,6 +48,7 @@ pub struct AppSettings {
     pub tls_key_log: String,
     pub history: HistorySettings,
     pub runs: RunSettings,
+    pub monitors: MonitorSettings,
     pub changes: ChangeSettings,
     pub vault: VaultSettings,
     /// Số ngày giữ thứ đã xóa trong thùng rác, 0 là giữ mãi.
@@ -84,6 +85,7 @@ impl Default for AppSettings {
             tls_key_log: String::new(),
             history: HistorySettings::default(),
             runs: RunSettings::default(),
+            monitors: MonitorSettings::default(),
             changes: ChangeSettings::default(),
             vault: VaultSettings::default(),
             trash_days: 30,
@@ -284,6 +286,28 @@ pub struct RunSettings {
 impl Default for RunSettings {
     fn default() -> Self {
         Self { keep: 50 }
+    }
+}
+
+/// Giữ lại bao nhiêu từ những lượt của mỗi monitor.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase", default)]
+pub struct MonitorSettings {
+    /// Số lần chạy gần nhất còn xem được chi tiết.
+    pub keep_runs: u32,
+    /// Số lần chạy hỏng gần nhất còn xem được chi tiết.
+    pub keep_bad: u32,
+    /// Số ngày giữ kết quả từng lượt.
+    pub keep_days: u32,
+}
+
+impl Default for MonitorSettings {
+    fn default() -> Self {
+        Self {
+            keep_runs: 50,
+            keep_bad: 200,
+            keep_days: 90,
+        }
     }
 }
 

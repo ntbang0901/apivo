@@ -18,7 +18,7 @@ use crate::{
 
 pub(crate) use restore::bring_back;
 
-const DAY: i64 = 24 * 60 * 60 * 1000;
+pub(crate) const DAY: i64 = 24 * 60 * 60 * 1000;
 
 pub(crate) fn routes() -> Vec<Route> {
     let mut routes = vec![
@@ -305,6 +305,8 @@ pub(crate) fn sweep(app: &App) {
     let app = app.clone();
     tokio::task::spawn_blocking(move || {
         let oldest = now() - days * DAY;
+        // Monitor đã xóa theo cùng hạn với thùng rác.
+        let _ = app.db().purge_monitors(oldest);
         let entries = app.db().trash().unwrap_or_default();
         let old = entries.iter().filter(|entry| entry.removed_at < oldest);
         let gone = old.filter(|entry| discard(&app, &entry.id).is_ok()).count();

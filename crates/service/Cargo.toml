@@ -23,6 +23,7 @@ s1post-exchange.workspace = true
 s1post-http.workspace = true
 s1post-inspect.workspace = true
 s1post-local.workspace = true
+s1post-monitor.workspace = true
 s1post-model.workspace = true
 s1post-oauth.workspace = true
 s1post-report.workspace = true

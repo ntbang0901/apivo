@@ -36,5 +36,5 @@ pub use pick::{Picked, passed_over, picks};
 pub use tree::{Tree, id_from, new_id};
 pub use workspace::{
     Change, Entry, GLOBALS, Manifest, MonitorEntry, Place, Placed, Problem, Removed, Save,
-    StoreError, Workspace, as_yaml, is_portable, read_monitors, write_atomically,
+    StoreError, Workspace, as_yaml, is_portable, parse_monitor, read_monitors, write_atomically,
 };

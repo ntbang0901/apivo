@@ -4,7 +4,7 @@ use s1post_core::Auth;
 use s1post_dynamic::expression::Question;
 use s1post_local::now;
 use s1post_model::Collection;
-use s1post_runner::{FileAccess, Outside, RunOptions, TokenInfo, TokenStore, ahead};
+use s1post_runner::{Ahead, FileAccess, Outside, RunOptions, TokenInfo, TokenStore, ahead};
 use serde::Serialize;
 use ts_rs::TS;
 
@@ -50,6 +50,15 @@ pub(crate) fn wanted(
     collection: &Collection,
     options: RunOptions,
 ) -> Result<Vec<Question>, ApiError> {
+    Ok(beforehand(ctx, collection, options)?.questions)
+}
+
+/// Mọi điều biết được về một lần chạy khi chưa gửi gì.
+pub(crate) fn beforehand(
+    ctx: &Ctx,
+    collection: &Collection,
+    options: RunOptions,
+) -> Result<Ahead, ApiError> {
     let space = ctx.space()?;
     let tokens = SpaceTokens::new(&ctx.app, &space.id);
     let is_logged_in = |auth: &Auth| {
@@ -63,5 +72,5 @@ pub(crate) fn wanted(
         is_logged_in: &is_logged_in,
         find: &|_| None,
     };
-    Ok(ahead(collection, &options, &outside)?.questions)
+    Ok(ahead(collection, &options, &outside)?)
 }

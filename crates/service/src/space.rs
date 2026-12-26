@@ -191,7 +191,14 @@ impl Space {
     }
 
     fn report(&self, app: &App, change: Change) {
-        if change.is_empty() {
+        if change.monitors {
+            app.emit(Some(self.id.clone()), AppEvent::MonitorsChanged);
+        }
+        let monitors_only = Change {
+            monitors: change.monitors,
+            ..Change::default()
+        };
+        if change == monitors_only {
             return;
         }
         let event = AppEvent::ItemsChanged {

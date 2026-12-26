@@ -15,6 +15,10 @@ mod start;
 pub(crate) mod tally;
 mod writer;
 
+pub(crate) use data::rows as data_rows;
+pub(crate) use past::{detail, each_row};
+pub(crate) use start::{By, Planned, StartRun, launch, preview};
+
 use std::{
     collections::HashMap,
     sync::{Arc, Mutex},

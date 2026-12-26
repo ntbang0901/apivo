@@ -7,20 +7,23 @@ use std::{
 };
 
 use s1post_cookies::Jar;
-use s1post_core::Scope;
+use s1post_core::{Scope, Scopes};
 use s1post_dynamic::expression::Question;
 use s1post_local::{NewRun, now};
 use s1post_model::Collection;
-use s1post_runner::{Parallel, Pick, Retry, RunOptions, Selection};
+use s1post_runner::{Ahead, Parallel, Pick, Retry, RunOptions, Selection};
 use s1post_store::{Doc, Picked, RunConfig, RunCookies, RunStop, collection_to_model};
 use serde::{Deserialize, Serialize};
+use tokio::sync::oneshot;
 use ts_rs::TS;
 
 use super::{
     course::{Course, Leg},
     data,
     drive::{Drive, Stage},
-    result::{RunCounts, RunEntry, RunItemInfo, RunPick, RunSetup, RunSource, RunState},
+    result::{
+        RunCounts, RunEntry, RunItemInfo, RunPick, RunSetup, RunSource, RunState, RunTrigger,
+    },
 };
 use crate::{
     ApiError, AppEvent, ErrorCode,
@@ -43,7 +46,7 @@ const NAMED: usize = 2;
 
 #[derive(Deserialize, TS)]
 #[ts(optional_fields)]
-pub(super) struct StartRun {
+pub(crate) struct StartRun {
     /// ID của collection, folder và request sẽ chạy.
     targets: Vec<String>,
     config: RunConfig,
@@ -55,8 +58,39 @@ pub(super) struct StartRun {
     answers: Option<HashMap<String, String>>,
 }
 
+impl StartRun {
+    /// Chạy đúng những gì monitor ghi: không theo môi trường đang bật và không hỏi trước câu nào.
+    pub fn of_monitor(targets: Vec<String>, config: RunConfig) -> Self {
+        Self {
+            targets,
+            config,
+            environment: None,
+            only: None,
+            answers: None,
+        }
+    }
+}
+
+/// Lượt chạy này là của một monitor.
+pub(crate) struct By {
+    pub monitor: String,
+    pub trigger: RunTrigger,
+    pub slot: Option<i64>,
+}
+
 /// Trả về ngay khi bắt đầu. Kết quả tới dần qua sự kiện.
 pub(super) async fn start(ctx: Ctx, params: StartRun) -> Result<RunEntry, ApiError> {
+    let (entry, _) = launch(ctx, params, None).await?;
+    Ok(entry)
+}
+
+/// Bắt đầu một lần chạy. Nơi gọi cần biết lúc nó xong thì đợi ở đầu nhận, đầu này hỏng khi không ghi
+/// được phần kết.
+pub(crate) async fn launch(
+    ctx: Ctx,
+    params: StartRun,
+    by: Option<By>,
+) -> Result<(RunEntry, oneshot::Receiver<RunEntry>), ApiError> {
     let targets = params.targets.clone();
     let Ready {
         stages,
@@ -91,7 +125,9 @@ pub(super) async fn start(ctx: Ctx, params: StartRun) -> Result<RunEntry, ApiErr
         config: serde_json::to_value(setup)?,
         items: serde_json::to_value(&items)?,
         counts: serde_json::to_value(counts)?,
-        ..NewRun::default()
+        trigger: by.as_ref().map(|by| by.trigger.name().to_owned()),
+        slot: by.as_ref().and_then(|by| by.slot),
+        monitor: by.map(|by| by.monitor),
     };
     let entry = ctx
         .blocking(move |ctx| {
@@ -105,7 +141,9 @@ pub(super) async fn start(ctx: Ctx, params: StartRun) -> Result<RunEntry, ApiErr
     ctx.emit(AppEvent::RunStarted {
         entry: entry.clone(),
     });
+    let (done, finished) = oneshot::channel();
     let drive = Drive {
+        done,
         stop: ctx.app.runs().begin(entry.id, &space.id),
         run: entry.id,
         ctx,
@@ -118,7 +156,41 @@ pub(super) async fn start(ctx: Ctx, params: StartRun) -> Result<RunEntry, ApiErr
         replies,
     };
     tokio::spawn(drive.go());
-    Ok(entry)
+    Ok((entry, finished))
+}
+
+/// Phần của một lần chạy trong một collection, đã đọc biến mà chưa gửi gì.
+pub(crate) struct Planned {
+    /// ID collection, hoặc ID request đứng riêng.
+    pub owner: String,
+    pub collection: Collection,
+    pub scopes: Scopes,
+    pub data: Vec<Scope>,
+    /// ID những request được chọn.
+    pub chosen: HashSet<String>,
+    pub ahead: Ahead,
+}
+
+/// Lần chạy này sẽ cần gì.
+pub(crate) async fn preview(ctx: &Ctx, params: StartRun) -> Result<Vec<Planned>, ApiError> {
+    let ready = Ready::new(ctx, params).await?;
+    let mut found = vec![];
+    for mut stage in ready.stages {
+        let scopes = stage.fill(ctx)?;
+        let owner = stage.leg.tree.id.clone();
+        let chosen = stage.leg.picks.iter().map(|pick| pick.id.clone()).collect();
+        let data = stage.options.data.clone();
+        let ahead = asked::beforehand(ctx, &stage.collection, stage.options)?;
+        found.push(Planned {
+            owner,
+            collection: stage.collection,
+            scopes,
+            data,
+            chosen,
+            ahead,
+        });
+    }
+    Ok(found)
 }
 
 /// Những câu phải hỏi trước khi chạy. Mỗi câu chỉ hỏi một lần cho cả lần chạy.
@@ -300,7 +372,7 @@ impl Common<'_> {
     fn stage(&self, leg: Leg, picks: Vec<Pick>, first: u32) -> Stage {
         let Self { ctx, config, .. } = self;
         let collection = collection_to_model(&leg.tree);
-        let settings = ctx.app.settings();
+        let settings = ctx.settings();
         let ids = |picked: &dyn Fn(&&Picked) -> bool| {
             let chosen = leg.picks.iter().filter(picked);
             chosen.map(|pick| pick.id.clone()).collect::<Vec<_>>()

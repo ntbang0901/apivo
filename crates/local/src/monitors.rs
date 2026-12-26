@@ -328,6 +328,17 @@ impl Db {
         Ok(rows.collect::<Result<_, _>>()?)
     }
 
+    /// Những monitor còn lần chạy ghi là đang chạy, theo cặp workspace và monitor.
+    pub fn running_monitors(&self) -> Result<Vec<(String, String)>, DbError> {
+        let connection = self.lock();
+        let mut query = connection.prepare_cached(
+            "SELECT DISTINCT workspace, monitor FROM run
+             WHERE state = 'running' AND monitor IS NOT NULL",
+        )?;
+        let rows = query.query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?;
+        Ok(rows.collect::<Result<_, _>>()?)
+    }
+
     /// Đổi khi một tiến trình khác vừa ghi vào cơ sở dữ liệu.
     pub fn data_version(&self) -> Result<i64, DbError> {
         Ok(self

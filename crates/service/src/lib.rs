@@ -23,7 +23,12 @@ pub use app::{App, Options};
 pub use bindings::bindings;
 pub use blob::{Blob, BlobReply};
 pub use diary::Diary;
-pub use domain::{command_line::usual_bin_dirs, terminal::Shell};
+pub use domain::{
+    command_line::usual_bin_dirs,
+    monitor::{MonitorPoint, PointItem, PointOutcome},
+    run::result::RunTrigger,
+    terminal::Shell,
+};
 pub use error::{ApiError, ErrorCode};
 pub use event::{AppEvent, Envelope, Events};
 pub use settings::AppSettings;

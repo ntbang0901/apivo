@@ -91,6 +91,17 @@ impl Db {
         Ok(())
     }
 
+    /// Mọi giá trị đã chép từ két cho monitor, theo cặp nơi giữ và tên.
+    pub fn monitor_copies(&self) -> Result<Vec<(String, String)>, DbError> {
+        let connection = self.lock();
+        let mut query = connection.prepare_cached(
+            // '0' đứng ngay sau '/', nên đây là mọi nơi giữ bắt đầu bằng "monitor/".
+            "SELECT owner, name FROM secret WHERE owner >= 'monitor/' AND owner < 'monitor0'",
+        )?;
+        let rows = query.query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?;
+        Ok(rows.collect::<Result<_, _>>()?)
+    }
+
     /// Bỏ mọi giá trị bí mật của một nơi dùng.
     pub fn remove_secrets(&self, owner: &str) -> Result<(), DbError> {
         self.lock()

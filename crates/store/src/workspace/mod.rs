@@ -32,7 +32,7 @@ pub use batch::Save;
 pub use disk::as_yaml;
 pub(crate) use disk::{item_text, read_item};
 pub use edit::{Placed, Removed};
-pub use monitor::{MonitorEntry, read_monitors};
+pub use monitor::{MonitorEntry, parse_monitor, read_monitors};
 
 pub(crate) const MANIFEST: &str = "s1post.yaml";
 pub(crate) const COLLECTIONS: &str = "collections";
