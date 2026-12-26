@@ -6,6 +6,7 @@ mod hit;
 mod places;
 mod replace;
 mod scan;
+mod settle;
 
 use std::sync::{
     Arc,

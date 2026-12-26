@@ -53,7 +53,7 @@ fn replace_params(found: &Value, text: &str, more: Value, with: &str, skip: Valu
     })
 }
 
-async fn doc(bench: &Bench, id: &str) -> Value {
+async fn doc_of(bench: &Bench, id: &str) -> Value {
     bench.call("item.read", json!({ "id": id })).await["doc"].clone()
 }
 
@@ -294,7 +294,7 @@ async fn drafts_are_searched_instead_of_files() {
     let done = bench.call("search.replace", params).await;
     assert_eq!(done["drafts"][0]["doc"]["url"], "/hon");
     assert_eq!(done["undo"], json!([]));
-    assert_eq!(doc(&bench, &id).await["url"], "/cu");
+    assert_eq!(doc_of(&bench, &id).await["url"], "/cu");
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -312,7 +312,7 @@ async fn wrong_patterns_point_at_the_mistake() {
 async fn replacing_can_be_undone_in_one_step() {
     let bench = Bench::new().await;
     let (_, _, list) = shop(&bench).await;
-    let before = doc(&bench, &list).await;
+    let before = doc_of(&bench, &list).await;
     let all = json!({ "query": { "regex": true } });
     let found = find(&bench, "/v(\\d)/", all.clone()).await;
     let items = found["items"].as_array().unwrap();
@@ -326,17 +326,91 @@ async fn replacing_can_be_undone_in_one_step() {
     assert_eq!(plan["warnings"], json!([]));
     let done = bench.call("search.replace", params).await;
     assert_eq!(done["hits"], 6);
-    let after = doc(&bench, &list).await;
+    let after = doc_of(&bench, &list).await;
     assert_eq!(after["url"], "{{base}}/v1.0/books/:id");
     assert_eq!(after["body"]["text"], "{\n  \"to\": \"/v1.0/x\"\n}");
     assert_eq!(after["examples"][0]["request"]["url"], "/v1/books");
     let back = json!({ "items": done["undo"], "skipChanged": false });
     let restored = bench.call("search.restore", back.clone()).await;
     assert_eq!(restored, json!({ "restored": 1, "changed": [] }));
-    assert_eq!(doc(&bench, &list).await, before);
+    assert_eq!(doc_of(&bench, &list).await, before);
     // Hoàn tác lần nữa thì phần tử đã khác bản vừa thay.
     let again = bench.call("search.restore", back).await;
-    assert_eq!(again, json!({ "restored": 0, "changed": ["Danh sách"] }));
+    assert_eq!(again, json!({ "restored": 0, "changed": [list] }));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn rows_that_belong_to_the_address_follow_it() {
+    let bench = Bench::new().await;
+    let shop = bench
+        .add(
+            None,
+            json!({ "kind": "collection", "name": "Kho", "tags": ["v1", "v2"] }),
+        )
+        .await;
+    let doc = json!({
+        "kind": "request", "name": "A", "method": "GET", "url": "http://a.test/:shop/books/:id#cuoi",
+        "params": [{ "name": "page", "value": "1" }],
+        "pathParams": [{ "name": "shop", "value": "hn" }, { "name": "id", "value": "7", "description": "mã" }],
+    });
+    let id = bench.add(Some(&shop), doc).await;
+    let swap = async |text: &str, with: &str| {
+        let more = json!({ "filter": { "places": ["address", "tags"] } });
+        let found = find(&bench, text, more.clone()).await;
+        let params = replace_params(&found, text, more, with, json!([]));
+        bench.call("search.replace", params).await
+    };
+    swap(":id", ":bookId").await;
+    let after = doc_of(&bench, &id).await;
+    assert_eq!(after["url"], "http://a.test/:shop/books/:bookId#cuoi");
+    let rows = after["pathParams"].as_array().unwrap();
+    let rows: Vec<_> = rows
+        .iter()
+        .map(|row| (&row["name"], &row["value"]))
+        .collect();
+    assert_eq!(
+        rows,
+        [
+            (&json!("shop"), &json!("hn")),
+            (&json!("bookId"), &json!("7"))
+        ]
+    );
+    swap("/:shop", "").await;
+    let after = doc_of(&bench, &id).await;
+    assert_eq!(after["pathParams"].as_array().unwrap().len(), 1);
+    assert_eq!(after["pathParams"][0]["description"], "mã");
+    // Phần sau dấu ? của địa chỉ nằm ở bảng param, như khi gõ vào ô địa chỉ.
+    swap("/:bookId", "?sort={{a?b}}&all").await;
+    let after = doc_of(&bench, &id).await;
+    assert_eq!(after["url"], "http://a.test/books#cuoi");
+    let names: Vec<_> = after["params"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|row| &row["name"])
+        .collect();
+    assert_eq!(names, ["sort", "all", "page"]);
+    assert_eq!(after["pathParams"], json!([]));
+    swap("v1", "v2").await;
+    assert_eq!(doc_of(&bench, &shop).await["tags"], json!(["v2"]));
+    swap("v2", "").await;
+    assert_eq!(doc_of(&bench, &shop).await["tags"], json!([]));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_result_seen_with_other_options_cannot_be_replaced() {
+    let bench = Bench::new().await;
+    bench
+        .add(None, json!({ "kind": "collection", "name": "Kho kho" }))
+        .await;
+    let found = find(&bench, "kho", json!({})).await;
+    assert_eq!(found["total"], 2);
+    let case = json!({ "query": { "case": true } });
+    let params = replace_params(&found, "kho", case, "nhà", json!([]));
+    assert_eq!(
+        bench.fails("search.replace", params).await.code,
+        ErrorCode::Conflict
+    );
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -354,13 +428,13 @@ async fn undo_leaves_later_edits_alone() {
     bench.call("item.save", save).await;
     let mut back = json!({ "items": done["undo"], "skipChanged": false });
     let result = bench.call("search.restore", back.clone()).await;
-    assert_eq!(result, json!({ "restored": 0, "changed": ["A"] }));
-    assert_eq!(doc(&bench, &second).await["url"], "/moi");
+    assert_eq!(result, json!({ "restored": 0, "changed": [first] }));
+    assert_eq!(doc_of(&bench, &second).await["url"], "/moi");
     back["skipChanged"] = json!(true);
     let result = bench.call("search.restore", back).await;
-    assert_eq!(result, json!({ "restored": 1, "changed": ["A"] }));
-    assert_eq!(doc(&bench, &first).await["url"], "/sua-tiep");
-    assert_eq!(doc(&bench, &second).await["url"], "/cu");
+    assert_eq!(result, json!({ "restored": 1, "changed": [first] }));
+    assert_eq!(doc_of(&bench, &first).await["url"], "/sua-tiep");
+    assert_eq!(doc_of(&bench, &second).await["url"], "/cu");
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -406,7 +480,7 @@ async fn damage_is_announced_before_it_happens() {
         let found = find(&bench, text, json!({})).await;
         let params = replace_params(&found, text, json!({}), with, json!([]));
         bench.call("search.replace", params).await;
-        assert_eq!(doc(&bench, &shop).await["variables"][1]["value"], wanted);
+        assert_eq!(doc_of(&bench, &shop).await["variables"][1]["value"], wanted);
     }
 }
 

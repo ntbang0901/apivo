@@ -16,6 +16,7 @@ use super::{
     places::{Piece, Place, parts_of, value_text},
     replace::{HitPlace, ReplaceParams},
     scan::{self, Scan, Source},
+    settle,
 };
 use crate::{ApiError, ErrorCode};
 
@@ -163,8 +164,20 @@ impl Work<'_> {
                 return Err(ApiError::internal(format!("không thấy ô {pointer}")));
             };
             *old = retyped(old, text);
+        let is_changed = |prefix: &str| {
+            let mut pointers = self.texts.iter().map(|(pointer, _)| pointer);
+            pointers.any(|pointer| pointer.starts_with(prefix))
+        };
+        let (has_new_url, has_new_tags) = (is_changed("/url"), is_changed("/tags/"));
         }
-        serde_json::from_value(value).map_err(broken)
+        let mut after = serde_json::from_value(value).map_err(broken)?;
+        if has_new_tags {
+            settle::tags(&mut after);
+        }
+        if let (true, Doc::Request(before), Doc::Request(after)) = (has_new_url, doc, &mut after) {
+            settle::url(&before.url, after);
+        }
+        Ok(after)
     }
 }
 

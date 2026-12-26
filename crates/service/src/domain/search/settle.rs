@@ -1,0 +1,64 @@
+//! Những phần của tài liệu phải đổi theo sau khi thay chữ, như khi người dùng tự gõ trong khung soạn.
+
+use s1post_model::UrlDef;
+use s1post_store::{Doc, Field, RequestDoc};
+
+/// Bỏ nhãn trống và nhãn trùng.
+pub(super) fn tags(doc: &mut Doc) {
+    let tags = match doc {
+        Doc::Collection(doc) => &mut doc.tags,
+        Doc::Folder(doc) => &mut doc.tags,
+        Doc::Request(doc) => &mut doc.tags,
+        Doc::Environment(_) => return,
+    };
+    let mut kept: Vec<String> = vec![];
+    for tag in tags.drain(..) {
+        let tag = tag.trim();
+        if !tag.is_empty() && !kept.iter().any(|one| one == tag) {
+            kept.push(tag.to_owned());
+        }
+    }
+    *tags = kept;
+}
+
+/// `before` là URL trước khi thay. Phần sau dấu `?` về bảng param, giá trị của đoạn `:ten` đi theo tên mới.
+pub(super) fn url(before: &str, doc: &mut RequestDoc) {
+    let (before, mut after) = (UrlDef::parse(before), UrlDef::parse(&doc.url));
+    if before.query.is_empty() && !after.query.is_empty() {
+        let added = std::mem::take(&mut after.query)
+            .into_iter()
+            .map(|param| Field {
+                name: param.key,
+                value: param.value,
+                ..Field::default()
+            });
+        doc.params.splice(..0, added);
+        doc.url = after.text();
+    }
+    let names = |url: &UrlDef| -> Vec<String> {
+        let names = url.variables.iter();
+        names.map(|variable| variable.key.clone()).collect()
+    };
+    let names_after = names(&after);
+    if names(&before) != names_after {
+        doc.path_params = follow(&names_after, &doc.path_params);
+    }
+}
+
+fn follow(names: &[String], old: &[Field]) -> Vec<Field> {
+    let place = |index: usize| {
+        let is_renamed = |field: &&Field| names.len() == old.len() && !names.contains(&field.name);
+        old.get(index).filter(is_renamed)
+    };
+    let row = |(index, name): (usize, &String)| {
+        let known = old.iter().find(|field| field.name == *name);
+        Field {
+            name: name.clone(),
+            ..known
+                .or(place(index))
+                .cloned()
+                .unwrap_or_else(|| Field::new("", ""))
+        }
+    };
+    names.iter().enumerate().map(row).collect()
+}
