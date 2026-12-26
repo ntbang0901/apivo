@@ -24,7 +24,7 @@ pub(super) fn read(root: &Path) -> Result<Ignores, ApiError> {
 
 /// Chỉ ra một chỗ tìm được mà không cần nhắc lại giá trị.
 #[derive(Clone, Deserialize, TS)]
-pub(super) struct SpotRef {
+pub(super) struct ScanSpotRef {
     pub item: String,
     pub pointer: String,
     pub from: u32,
@@ -33,7 +33,7 @@ pub(super) struct SpotRef {
 /// Chỗ đó trong bản hiện tại của phần tử. Nội dung đã đổi thì báo lỗi, không đoán.
 pub(super) fn at<'a>(
     spots: &'a [(String, spots::Spot)],
-    place: &SpotRef,
+    place: &ScanSpotRef,
 ) -> Result<&'a spots::Spot, ApiError> {
     let found = spots.iter().find(|(item, spot)| {
         item == &place.item && spot.pointer == place.pointer && spot.from() == place.from
@@ -47,7 +47,7 @@ pub(super) fn at<'a>(
 #[ts(optional_fields)]
 pub(super) struct IgnoreParams {
     items: Vec<ScanItem>,
-    places: Vec<SpotRef>,
+    places: Vec<ScanSpotRef>,
     reason: Option<String>,
 }
 

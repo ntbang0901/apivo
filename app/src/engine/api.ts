@@ -1352,7 +1352,7 @@ response: HopResponse | null, timings: TimingsView, connection: ConnectionView |
 
 export type HttpChoice = "1.1" | "2" | "auto";
 
-export type IgnoreParams = { items: Array<ScanItem>, places: Array<SpotRef>, reason?: string, };
+export type IgnoreParams = { items: Array<ScanItem>, places: Array<ScanSpotRef>, reason?: string, };
 
 export type ImportCounts = { collections: number, folders: number, requests: number, examples: number, environments: number, variables: number, };
 
@@ -1707,11 +1707,29 @@ place: string, name: string, message: string, stack: string, };
 
 export type MoveItems = { ids: Array<string>, place: Spot, };
 
+export type MoveParams = { 
+/**
+ * Bản đang sửa của mọi phần tử khác với file.
+ */
+drafts: Array<ScanItem>, places: Array<ScanSpotRef>, target: MoveTarget, };
+
+export type MoveTarget = { "kind": "variable" } | { "kind": "vault", name: string, domains: Array<string>, };
+
 export type Moved = { 
 /**
  * Chỗ cũ của mọi phần tử đã đổi chỗ, để hoàn tác bằng `item.putBack`.
  */
 undo: Array<Placed>, brought: Brought | null, };
+
+export type MovedSecret = { 
+/**
+ * Tên biến hoặc tên mục trong két đang giữ giá trị.
+ */
+name: string, 
+/**
+ * Số chỗ đã thay.
+ */
+places: number, };
 
 export type NameForFolder = { name: string, };
 
@@ -2868,6 +2886,11 @@ export type SavedTemplate = { id: string,
  */
 blanked: Array<string>, };
 
+/**
+ * Một phần tử vừa được đổi, để giao diện đưa vào tab đang mở.
+ */
+export type ScanChange = { id: string, draft: Doc | null, saved: ScanSavedDoc | null, };
+
 export type ScanCheck = { findings: Array<ScanFinding>, 
 /**
  * Vì sao danh sách bỏ qua của workspace không đọc được.
@@ -2907,15 +2930,44 @@ export type ScanItem = { id: string,
 /**
  * Bản đang sửa, dùng thay cho bản trong file.
  */
-doc?: Doc, };
+doc?: Doc, 
+/**
+ * Chỗ sẽ lưu, khi phần tử chưa có file.
+ */
+parent?: string, };
+
+export type ScanLeft = { item: string, name: string, pointer: string, };
 
 export type ScanMode = "auto" | "warn" | "block" | "off";
+
+export type ScanMoved = { moved: Array<MovedSecret>, items: Array<ScanChange>, 
+/**
+ * Những chỗ còn giữ giá trị, người dùng phải tự sửa.
+ */
+left: Array<ScanLeft>, 
+/**
+ * Đưa lại bằng `scan.undo`.
+ */
+undo: string, };
+
+export type ScanSavedDoc = { doc: Doc, revision: string, };
 
 export type ScanSettings = { mode: ScanMode, inGit: boolean, 
 /**
  * Có xét mỗi khi lưu không.
  */
 active: boolean, };
+
+/**
+ * Chỉ ra một chỗ tìm được mà không cần nhắc lại giá trị.
+ */
+export type ScanSpotRef = { item: string, pointer: string, from: number, };
+
+export type ScanUndone = { items: Array<ScanChange>, 
+/**
+ * ID những phần tử đã được sửa tiếp nên để nguyên.
+ */
+changed: Array<string>, };
 
 export type ScopeId = { scope: string, };
 
@@ -3143,13 +3195,13 @@ look: Look | null,
  */
 shared: boolean, };
 
-export type SetMode = { mode: ScanMode, };
-
 export type SetPassword = { password: string, 
 /**
  * Mật khẩu đang dùng hoặc mã khôi phục, khi két đã có mật khẩu.
  */
 current?: string, };
+
+export type SetScanMode = { mode: ScanMode, };
 
 export type SetSecret = { name: string, 
 /**
@@ -3283,11 +3335,6 @@ export type SocketMessage = { type: PayloadKind, text: string, };
  * Chỗ đặt phần tử. Thiếu `index` là cuối danh sách, thiếu `parent` là cấp ngoài cùng.
  */
 export type Spot = { parent?: string, index?: number, };
-
-/**
- * Chỉ ra một chỗ tìm được mà không cần nhắc lại giá trị.
- */
-export type SpotRef = { item: string, pointer: string, from: number, };
 
 export type StarWorkspace = { id: string, starred: boolean, };
 
@@ -3697,6 +3744,12 @@ export type TreeView = {
  * ID theo thứ tự hiện trong sidebar.
  */
 collections: Array<string>, environments: Array<string>, nodes: { [key in string]: TreeNode }, };
+
+export type UndoParams = { token: string, 
+/**
+ * Bản đang sửa của mọi phần tử khác với file.
+ */
+drafts: Array<ScanItem>, };
 
 export type UndoRename = { undo: string, drafts: Array<EditedDoc>, };
 
@@ -4279,8 +4332,10 @@ export interface Api {
   'run.stop': { params: StopRun; result: boolean };
   'scan.check': { params: CheckParams; result: ScanCheck };
   'scan.ignore': { params: IgnoreParams; result: null };
-  'scan.setMode': { params: SetMode; result: ScanSettings };
+  'scan.move': { params: MoveParams; result: ScanMoved };
+  'scan.setMode': { params: SetScanMode; result: ScanSettings };
   'scan.settings': { params: Nothing; result: ScanSettings };
+  'scan.undo': { params: UndoParams; result: ScanUndone };
   'search.cancel': { params: CancelSearch; result: boolean };
   'search.find': { params: SearchParams; result: SearchResult };
   'search.plan': { params: ReplaceParams; result: ReplacePlan };

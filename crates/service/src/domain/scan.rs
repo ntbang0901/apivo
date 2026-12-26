@@ -4,9 +4,14 @@
 //! lại chỗ đó khi muốn làm gì với giá trị.
 
 mod check;
+mod chosen;
+mod fix;
 mod ignore;
+mod replace;
 mod settings;
+mod sources;
 mod spots;
+mod undo;
 
 use s1post_store::Doc;
 use serde::Deserialize;
@@ -14,12 +19,16 @@ use ts_rs::TS;
 
 use crate::{ApiError, ctx::Ctx, route::Route};
 
+pub(crate) use undo::ScanState;
+
 pub(crate) fn routes() -> Vec<Route> {
     vec![
         Route::new("scan.settings", settings::read),
         Route::new("scan.setMode", settings::set_mode),
         Route::new("scan.check", check::check),
         Route::new("scan.ignore", ignore::ignore),
+        Route::new("scan.move", fix::keep),
+        Route::new("scan.undo", undo::undo),
     ]
 }
 
@@ -30,6 +39,8 @@ struct ScanItem {
     id: String,
     /// Bản đang sửa, dùng thay cho bản trong file.
     doc: Option<Doc>,
+    /// Chỗ sẽ lưu, khi phần tử chưa có file.
+    parent: Option<String>,
 }
 
 /// Nội dung của từng phần tử được nhắc tới. Phần tử không có bản đang sửa thì đọc từ file, không còn

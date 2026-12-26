@@ -1,0 +1,196 @@
+//! Đưa lại như trước khi cất. Bản cũ có giá trị nên chỉ nằm trong bộ nhớ của phần ruột.
+
+use std::{
+    collections::{BTreeSet, HashMap},
+    sync::{
+        Mutex, PoisonError,
+        atomic::{AtomicU64, Ordering},
+    },
+};
+
+use s1post_store::{Doc, Save, StoreError, Workspace};
+use serde::{Deserialize, Serialize};
+use ts_rs::TS;
+
+use super::ScanItem;
+use crate::{ApiError, AppEvent, ctx::Ctx};
+
+/// Phần của việc quét chỉ sống cùng app.
+#[derive(Default)]
+pub(crate) struct ScanState {
+    undos: Mutex<HashMap<String, Undo>>,
+    next: AtomicU64,
+}
+
+impl ScanState {
+    pub(super) fn keep_undo(&self, undo: Undo) -> String {
+        let token = self.next.fetch_add(1, Ordering::Relaxed).to_string();
+        self.undos().insert(token.clone(), undo);
+        token
+    }
+
+    fn undos(&self) -> std::sync::MutexGuard<'_, HashMap<String, Undo>> {
+        self.undos.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+}
+
+pub(super) struct Undo {
+    workspace: String,
+    /// ID, nội dung cũ và bản vừa ghi của từng file đã đổi.
+    pub files: Vec<(String, Doc, String)>,
+    /// ID, bản đang sửa trước và sau.
+    pub drafts: Vec<(String, Doc, Doc)>,
+    /// Những giá trị bí mật mới được tạo, theo chủ và tên.
+    pub secrets: Vec<(String, String)>,
+    /// Những nơi giữ biến có giá trị đổi.
+    pub scopes: BTreeSet<String>,
+    /// ID mục mới thêm vào két.
+    pub vault: Option<String>,
+}
+
+impl Undo {
+    pub fn new(workspace: String) -> Self {
+        Self {
+            workspace,
+            files: vec![],
+            drafts: vec![],
+            secrets: vec![],
+            scopes: BTreeSet::new(),
+            vault: None,
+        }
+    }
+}
+
+#[derive(Serialize, TS)]
+pub(super) struct ScanSavedDoc {
+    doc: Doc,
+    revision: String,
+}
+
+/// Một phần tử vừa được đổi, để giao diện đưa vào tab đang mở.
+#[derive(Serialize, TS)]
+pub(super) struct ScanChange {
+    pub id: String,
+    pub draft: Option<Doc>,
+    pub saved: Option<ScanSavedDoc>,
+}
+
+impl ScanChange {
+    pub fn file(files: &Workspace, id: &str) -> Result<ScanSavedDoc, StoreError> {
+        let entry = files.get(id)?;
+        Ok(ScanSavedDoc {
+            doc: entry.doc.as_ref().clone(),
+            revision: entry.revision.clone(),
+        })
+    }
+}
+
+#[derive(Deserialize, TS)]
+pub(super) struct UndoParams {
+    token: String,
+    /// Bản đang sửa của mọi phần tử khác với file.
+    drafts: Vec<ScanItem>,
+}
+
+#[derive(Serialize, TS)]
+pub(super) struct ScanUndone {
+    items: Vec<ScanChange>,
+    /// ID những phần tử đã được sửa tiếp nên để nguyên.
+    changed: Vec<String>,
+}
+
+/// Đưa về những phần tử chưa ai sửa thêm. Còn phần tử nào dùng tên biến thì giá trị đã cất được giữ.
+pub(super) async fn undo(ctx: Ctx, params: UndoParams) -> Result<ScanUndone, ApiError> {
+    let gone = || ApiError::refused("không còn hoàn tác được việc cất này");
+    let space = ctx.space()?.id.clone();
+    let undo = {
+        let mut undos = ctx.app.scan().undos();
+        let undo = undos.remove(&params.token).ok_or_else(gone)?;
+        if undo.workspace != space {
+            undos.insert(params.token.clone(), undo);
+            return Err(gone());
+        }
+        undo
+    };
+    let (files_before, drafts_before) = (undo.files, undo.drafts);
+    let drafts = params.drafts;
+    let done = ctx
+        .files(move |files| revert(files, files_before, drafts_before, drafts))
+        .await?;
+    if done.changed.is_empty() {
+        for (owner, name) in &undo.secrets {
+            ctx.db().remove_secret(owner, name)?;
+        }
+        if let Some(id) = undo.vault {
+            ctx.db().remove_vault_items(&[id])?;
+            ctx.app.emit(None, AppEvent::VaultChanged);
+        }
+    }
+    let scopes = undo.scopes.into_iter().collect();
+    ctx.emit(AppEvent::ValuesChanged { scopes });
+    ctx.emit(AppEvent::ScanChanged);
+    Ok(done)
+}
+
+fn revert(
+    files: &mut Workspace,
+    before: Vec<(String, Doc, String)>,
+    drafts: Vec<(String, Doc, Doc)>,
+    now: Vec<ScanItem>,
+) -> Result<ScanUndone, StoreError> {
+    files.reload()?;
+    let typed_since = |id: &str, after: &Doc| {
+        let current = now.iter().find(|item| item.id == id);
+        current
+            .and_then(|item| item.doc.as_ref())
+            .is_some_and(|doc| doc != after)
+    };
+    let mut changed = BTreeSet::new();
+    for (id, _, after) in &drafts {
+        if typed_since(id, after) {
+            changed.insert(id.clone());
+        }
+    }
+    let mut saves = vec![];
+    for (id, doc, revision) in before {
+        let is_same = files
+            .get(&id)
+            .is_ok_and(|entry| entry.problem.is_none() && entry.revision == revision);
+        if !is_same {
+            changed.insert(id);
+        } else if !changed.contains(&id) {
+            saves.push(Save {
+                id,
+                doc,
+                expected: Some(revision),
+            });
+        }
+    }
+    let ids: Vec<String> = saves.iter().map(|save| save.id.clone()).collect();
+    files.save_all(saves)?;
+    let mut items = vec![];
+    for id in &ids {
+        items.push(ScanChange {
+            id: id.clone(),
+            draft: None,
+            saved: Some(ScanChange::file(files, id)?),
+        });
+    }
+    for (id, doc, _) in drafts {
+        if changed.contains(&id) {
+            continue;
+        }
+        match items.iter_mut().find(|item| item.id == id) {
+            Some(item) => item.draft = Some(doc),
+            None => items.push(ScanChange {
+                id,
+                draft: Some(doc),
+                saved: None,
+            }),
+        }
+    }
+    Ok(ScanUndone {
+        items,
+        changed: changed.into_iter().collect(),
+    })
+}

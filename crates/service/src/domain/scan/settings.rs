@@ -57,11 +57,11 @@ pub(super) async fn read(ctx: Ctx, _: Nothing) -> Result<ScanSettings, ApiError>
 }
 
 #[derive(Deserialize, TS)]
-pub(super) struct SetMode {
+pub(super) struct SetScanMode {
     mode: ScanMode,
 }
 
-pub(super) async fn set_mode(ctx: Ctx, params: SetMode) -> Result<ScanSettings, ApiError> {
+pub(super) async fn set_mode(ctx: Ctx, params: SetScanMode) -> Result<ScanSettings, ApiError> {
     let value = (params.mode != ScanMode::Auto)
         .then(|| serde_json::to_value(params.mode).unwrap_or(Value::Null));
     ctx.db().set_state(&ctx.space()?.id, MODE, value.as_ref())?;
