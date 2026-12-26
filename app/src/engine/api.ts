@@ -63,7 +63,15 @@ elapsed: number,
 /**
  * Request đang chạy, là vị trí trong danh sách request của lần chạy.
  */
-now: number | null, } | { "type": "runEnded", entry: RunEntry, } | { "type": "runsChanged" } | { "type": "resync" };
+now: number | null, } | { "type": "runEnded", entry: RunEntry, } | { "type": "runsChanged" } | { "type": "liveChanged", log: string, 
+/**
+ * Số tin đã vào từ lần xóa gần nhất, kể cả những tin đã bị bỏ.
+ */
+total: number, 
+/**
+ * Số thứ tự của tin mới nhất, 0 khi đang trống.
+ */
+last: number, dropped: number, } | { "type": "resync" };
 
 export type AppInfo = { version: string, 
 /**
@@ -1156,6 +1164,8 @@ export type LocalValue = { name: string,
  */
 value: JsonValue | null, secret: boolean, removed: boolean, };
 
+export type LogName = { log: string, };
+
 export type LoginAnswer = { login: string, 
 /**
  * Cả địa chỉ trên thanh trình duyệt sau khi đăng nhập xong.
@@ -1234,6 +1244,68 @@ request: Compose, name: string,
  * Câu trả lời khi body quá lớn.
  */
 keep?: KeepBody, };
+
+export type MessageFilter = { side?: MessageSide, 
+/**
+ * Chỉ những nhãn này.
+ */
+labels?: Array<string>, hiddenLabels?: Array<string>, 
+/**
+ * Tìm trong nhãn, thẻ và nội dung, không phân biệt hoa thường.
+ */
+text?: string, };
+
+/**
+ * Vị trí đếm từ tin khớp đầu tiên của phiên, tin cũ nhất là 0. Nhờ vậy vị trí của một tin không đổi
+ * khi có tin mới hay tin cũ bị bỏ.
+ */
+export type MessagePage = { 
+/**
+ * Những tin còn giữ trong đoạn vị trí đã xin, theo thứ tự vị trí.
+ */
+rows: Array<MessageRow>, 
+/**
+ * Vị trí ngay sau tin khớp mới nhất.
+ */
+total: number, 
+/**
+ * Số tin khớp đã bị bỏ, cũng là vị trí của tin khớp cũ nhất còn giữ.
+ */
+base: number, 
+/**
+ * Số tin của phiên đã bị bỏ, khớp hay không.
+ */
+dropped: number, 
+/**
+ * Số thứ tự của tin cũ nhất còn giữ.
+ */
+oldest: number | null, };
+
+export type MessageRow = { seq: number, 
+/**
+ * Mili giây từ 1970.
+ */
+at: number, side: MessageSide, label: string, tags: Array<[string, string]>, kind: PayloadKind, preview: string, 
+/**
+ * Số byte của cả nội dung.
+ */
+size: number, state: string, pair: number | null, };
+
+export type MessageSide = "received" | "sent" | "other";
+
+export type MessageText = { 
+/**
+ * Mili giây từ tin ngay trước đó trong phiên.
+ */
+sincePrevious: number | null, kind: PayloadKind, text: string, 
+/**
+ * Chữ chỉ là phần đầu của nội dung.
+ */
+cut: boolean, 
+/**
+ * Số byte của cả nội dung.
+ */
+size: number, };
 
 /**
  * Một lỗi của giao diện mà không nơi nào đón.
@@ -1487,6 +1559,10 @@ kind?: string,
  * Chỉ lấy sự kiện có chứa chữ này trong loại, id hoặc dữ liệu.
  */
 filter: string, from: number, count: number, };
+
+export type ReadLog = { log: string, filter?: MessageFilter, from: number, count: number, };
+
+export type ReadMessage = { log: string, seq: number, limit?: number, };
 
 export type ReadPart = { view: ViewOf, index: number, };
 
@@ -2208,6 +2284,12 @@ export type SaveItem = { id: string, doc: Doc,
  * Bản đang sửa. Bỏ trống là ghi đè dù file đã đổi.
  */
 revision?: string, };
+
+export type SaveLog = { log: string, 
+/**
+ * Trống là mọi tin khớp `filter`.
+ */
+seq?: number, filter?: MessageFilter, path: string, };
 
 export type SaveRecoveryCode = { path: string, 
 /**
@@ -3399,6 +3481,11 @@ export interface Api {
   'item.save': { params: SaveItem; result: Saved };
   'item.tree': { params: ItemId; result: ItemTree };
   'item.undoTransfer': { params: UndoTransfer; result: null };
+  'live.clear': { params: LogName; result: null };
+  'live.message': { params: ReadMessage; result: MessageText };
+  'live.page': { params: ReadLog; result: MessagePage };
+  'live.restore': { params: LogName; result: boolean };
+  'live.save': { params: SaveLog; result: null };
   'login.answer': { params: LoginAnswer; result: null };
   'login.begin': { params: BeginLogin; result: LoginView };
   'login.cancel': { params: LoginOf; result: boolean };

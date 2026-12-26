@@ -11,6 +11,7 @@ mod diary;
 mod domain;
 mod error;
 mod event;
+mod live;
 mod network;
 mod route;
 mod settings;
