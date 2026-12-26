@@ -21,6 +21,7 @@ Mã thoát:
   0    Mọi thứ đều đạt
   1    Có test hỏng, script lỗi, không gửi được, hoặc hết giờ
   2    Lệnh sai, hoặc có file không đọc hay ghi được
+  129  Đóng cửa sổ terminal
   130  Bấm Ctrl-C
   143  Bị dừng bằng SIGTERM";
 
