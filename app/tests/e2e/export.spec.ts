@@ -207,6 +207,49 @@ test('chọn nhiều collection rồi xuất một lần thì mỗi collection m
   await expect(dialog.getByText('Cửa hàng 😀.postman_collection.json')).toBeVisible();
 });
 
+test('xuất một môi trường từ menu của nó, giá trị bí mật ở lại máy', async ({
+  openApp,
+  workspace,
+  bridge,
+}) => {
+  const environment = await workspace.add({
+    kind: 'environment',
+    name: 'Máy thật',
+    description: '',
+    color: '',
+    careful: false,
+    confirmChanges: false,
+    extends: null,
+    variables: [
+      { name: 'host', value: 'http://a.vn', description: '', secret: false, enabled: true },
+      { name: 'khoa', value: null, description: '', secret: true, enabled: true },
+    ],
+  });
+  await workspace.call('variables.set', {
+    scope: environment,
+    name: 'khoa',
+    value: SECRET,
+    secret: true,
+  });
+  const page = await openApp();
+  await page.getByRole('navigation').getByRole('button', { name: 'Môi trường' }).click();
+  await page.getByRole('button', { name: 'Máy thật', exact: true }).first().click({
+    button: 'right',
+  });
+  await page.getByRole('menuitem', { name: 'Xuất…' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Xuất “Máy thật”' });
+  await expect(dialog.getByText('Máy thật.postman_environment.json')).toBeVisible();
+  const file = target(bridge, 'moi-truong.json');
+  await dialog.getByRole('button', { name: 'Xuất', exact: true }).click();
+  await givePath(page, file);
+  await expect(dialog).toBeHidden();
+  const written = JSON.parse(await readFile(file, 'utf8'));
+  expect(written.values).toEqual([
+    expect.objectContaining({ key: 'host', value: 'http://a.vn' }),
+    expect.objectContaining({ key: 'khoa', value: '', type: 'secret' }),
+  ]);
+});
+
 /** Nhập file vào một workspace trống rồi so số phần tử với workspace gốc. */
 async function expectSameCounts(bridge: Bridge, path: string, name: string): Promise<void> {
   const { id } = await bridge.call('workspace.create', {
