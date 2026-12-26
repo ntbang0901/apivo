@@ -61,8 +61,9 @@ pub fn load(bytes: &[u8], beside: &dyn Beside) -> Result<Sources, Unreadable> {
             ));
             break;
         }
-        match read(&path, beside) {
-            Ok(document) => {
+        match read(&path, bytes, beside) {
+            Ok(None) => {}
+            Ok(Some(document)) => {
                 let loaded = Loaded {
                     document,
                     inherited,
@@ -109,7 +110,8 @@ impl Sources {
     }
 }
 
-fn read(path: &str, beside: &dyn Beside) -> Result<Document, String> {
+/// `None` khi đó lại là file gốc `root`: hai file nhắc lẫn nhau thì không đọc nó lần nữa.
+fn read(path: &str, root: &[u8], beside: &dyn Beside) -> Result<Option<Document>, String> {
     if path.contains("://") && beside.address().is_none() {
         return Err(format!(
             "Chưa đọc {path} vì nó ở trên mạng. Dán địa chỉ của file mô tả vào để app tải được cả file này"
@@ -118,7 +120,10 @@ fn read(path: &str, beside: &dyn Beside) -> Result<Document, String> {
     let bytes = beside
         .read(path)
         .map_err(|error| format!("Không đọc được {path}: {error}"))?;
-    xml::parse(&bytes).map_err(|error| {
+    if bytes == root {
+        return Ok(None);
+    }
+    xml::parse(&bytes).map(Some).map_err(|error| {
         let line = error.at.map_or(0, |(line, _)| line);
         format!("Không đọc được {path}, dòng {line}: {error}")
     })

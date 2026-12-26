@@ -328,6 +328,21 @@ fn a_missing_schema_is_a_note_and_the_rest_is_still_imported() {
 }
 
 #[test]
+fn files_that_import_each_other_are_read_once() {
+    let back = r#"<wsdl:definitions xmlns:wsdl="http://schemas.xmlsoap.org/wsdl/"><wsdl:import namespace="urn:x" location="rpc.wsdl"/></wsdl:definitions>"#;
+    let import_back = r#"<import namespace="urn:x" location="back.wsdl"/><types>"#;
+    let text = RPC.replace("<types>", import_back);
+    let alone = import(&Folder::new(&[("rpc.wsdl", RPC)]), "rpc.wsdl", json!({}));
+    let folder = Folder::new(&[("rpc.wsdl", &text), ("back.wsdl", back)]);
+    let bundle = import(&folder, "rpc.wsdl", json!({}));
+    assert_eq!(notes(&bundle), notes(&alone));
+    assert_eq!(
+        requests(&bundle.collections[0]).len(),
+        requests(&alone.collections[0]).len()
+    );
+}
+
+#[test]
 fn pasted_text_that_mentions_web_files_says_how_to_get_them() {
     let text = KHO.replace("xsd/types.xsd", "http://kho.example/types.xsd");
     let folder = Folder::new(&[("kho.wsdl", &text)]);
