@@ -279,6 +279,28 @@ async fn a_star_means_anything_only_when_the_assertion_allows_wildcards() {
     assert!(failed[0].contains("là *"), "{failed:?}");
 }
 
+#[test]
+fn a_result_the_app_cannot_compute_becomes_a_variable_to_fill_in() {
+    let steps = [
+        r#"<con:testStep type="groovy" name="Sinh mã"><con:config><script>return "x"</script></con:config></con:testStep>"#.to_owned(),
+        r#"<con:testStep type="transfer" name="T"><con:config><con:transfers><con:sourceType>result</con:sourceType>
+<con:sourceStep>Sinh mã</con:sourceStep><con:targetType>ma</con:targetType><con:targetStep>#TestCase#</con:targetStep>
+</con:transfers></con:config></con:testStep>"#
+            .to_owned(),
+        get("Gửi", "/a/${Sinh mã#result}/${#TestCase#ma}", ""),
+    ];
+    let bundle = project("", &steps.concat());
+    let notes = notes(&bundle);
+    assert!(notes.contains("{{Sinh mã_result}}"), "{notes}");
+    assert!(!notes.contains("chưa lấy được"), "{notes}");
+    let written = format!("{:?}", bundle.collections);
+    assert!(written.contains("name: \"Sinh mã_result\""), "{written}");
+    assert!(
+        written.contains("pm.variables.get(\\\"Sinh mã_result\\\")"),
+        "{written}"
+    );
+}
+
 const ENVELOPE: &str = r#"<con:interface name="I" type="wsdl" soapVersion="1_1">
 <con:operation name="ping" action="urn:ping"/></con:interface>"#;
 

@@ -86,6 +86,8 @@ pub struct Scope {
     pub steps: Vec<String>,
     /// Bước "Run TestCase": (tên bước, suite, thứ tự của test case được gọi).
     pub calls: Vec<(String, usize, usize)>,
+    /// Bước sinh ra giá trị mà app chưa tính được, như Groovy.
+    pub computing: Vec<String>,
     pub case_name: String,
     /// Đang dựng một request, nên có chỗ đặt code tính trước khi gửi.
     pub in_request: bool,
@@ -106,6 +108,8 @@ pub struct Expanded {
     pub serial: usize,
     /// Biến phải tính trước khi gửi request đang dựng: (tên, biểu thức JavaScript).
     pub computed: Vec<(String, String)>,
+    /// Biến thay cho những kết quả app chưa tính được, khai sẵn để người dùng điền.
+    pub unfilled: BTreeSet<String>,
     pub notes: BTreeSet<String>,
 }
 
@@ -214,10 +218,12 @@ fn reference(inside: &str, scope: &Scope, names: &Names, found: &mut Expanded) -
         };
         return braced(&variable);
     }
+    let variable = clean(&inside.replace('#', "_"));
     found.notes.insert(format!(
-        "${{{inside}}} chưa chuyển được nên thành biến để điền"
+        "${{{inside}}} chưa chuyển được nên thành biến {{{{{variable}}}}} để điền"
     ));
-    braced(&clean(&inside.replace('#', "_")))
+    found.unfilled.insert(variable.clone());
+    braced(&variable)
 }
 
 /// `${tên}`: property của test case, rồi test suite, rồi project.

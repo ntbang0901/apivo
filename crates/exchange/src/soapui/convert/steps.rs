@@ -161,6 +161,7 @@ impl<'a> Converter<'a> {
             properties: of_type(&["properties"]),
             sources: of_type(&["datasource"]),
             steps: of_type(&["request", "restrequest", "httprequest"]),
+            computing: of_type(&["groovy", "datagen"]),
             calls: self.called(&steps),
             case_name: node.value("name").to_owned(),
             in_request: false,
@@ -408,6 +409,15 @@ impl<'a> Converter<'a> {
             // Cột của data source có sẵn dưới tên của nó khi chạy với file dữ liệu.
             let source = if scope.sources.contains(&one.source_step) {
                 clean(&one.source_type)
+            } else if scope.computing.contains(&one.source_step) {
+                // Cùng tên với `${bước#tên}`, nên điền một lần là đủ cho cả hai.
+                let variable = clean(&format!("{}_{}", one.source_step, one.source_type));
+                self.note_here(failed(&format!(
+                    "lấy kết quả của bước \"{}\" mà app chưa tính được: điền biến {{{{{variable}}}}}",
+                    one.source_step
+                )));
+                self.expanded.unfilled.insert(variable.clone());
+                variable
             } else if let Some(from) = owner(&one.source_step) {
                 self.names.of(&from, &one.source_type)
             } else {

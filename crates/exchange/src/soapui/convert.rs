@@ -144,6 +144,11 @@ impl Converter<'_> {
 
     fn finish(mut self, id: String, name: &str, children: Vec<Tree>) -> Bundle {
         let environments = self.environments();
+        for name in std::mem::take(&mut self.expanded.unfilled) {
+            if !self.variables.has(&name) {
+                self.variables.add(&name, "");
+            }
+        }
         let project = self.project.root;
         for (what, tag) in [("load test", "loadTest"), ("security test", "securityTest")] {
             let count = std::iter::once(&project)
