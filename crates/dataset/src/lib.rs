@@ -88,10 +88,8 @@ pub trait Live: Send + Sync {
 pub struct Trouble {
     pub kind: TroubleKind,
     pub message: String,
-    pub code: Option<String>,
     /// Vị trí ký tự trong câu người dùng gõ.
     pub at: Option<usize>,
-    pub hint: Option<String>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, TS)]
@@ -116,9 +114,7 @@ impl Trouble {
         Self {
             kind,
             message: message.into(),
-            code: None,
             at: None,
-            hint: None,
         }
     }
 

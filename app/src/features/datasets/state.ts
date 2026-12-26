@@ -9,6 +9,8 @@ export interface Run {
   job: string;
   what: DatasetWhat;
   params: string[];
+  /** Cấu hình của nguồn lúc chạy, để biết khi nào phải chạy lại. */
+  read?: string | undefined;
   running: boolean;
   /** Kết quả đang đọc được, thiếu khi câu chưa có dòng nào. */
   result?: string | undefined;

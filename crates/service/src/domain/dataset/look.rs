@@ -133,7 +133,11 @@ async fn take(ctx: Ctx, params: TakeDataFile) -> Result<DatasetTaken, ApiError> 
 }
 
 /// Đặt file vào `datasets/files`. `place` trả về `false` khi tên đó đã thuộc về nội dung khác.
-pub(super) fn keep(root: &Path, name: &str, place: impl Fn(&Path) -> io::Result<bool>) -> io::Result<String> {
+pub(super) fn keep(
+    root: &Path,
+    name: &str,
+    place: impl Fn(&Path) -> io::Result<bool>,
+) -> io::Result<String> {
     let name = safe_name(name);
     let (stem, end) = match name.rsplit_once('.') {
         Some((stem, end)) => (stem, format!(".{end}")),
@@ -200,7 +204,8 @@ async fn upload(ctx: Ctx, params: UploadDataFile) -> Result<DatasetTaken, ApiErr
             .write(true)
             .open(&path)
             .map_err(unwritten)?;
-        file.seek(SeekFrom::Start(params.offset)).map_err(unwritten)?;
+        file.seek(SeekFrom::Start(params.offset))
+            .map_err(unwritten)?;
         file.write_all(&bytes).map_err(unwritten)?;
         Ok(DatasetTaken {
             path: path.display().to_string(),

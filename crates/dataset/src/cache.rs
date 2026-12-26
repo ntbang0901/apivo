@@ -63,7 +63,8 @@ pub struct Files<'a> {
 impl Files<'_> {
     pub fn open(&self, path: &str) -> Result<PathBuf, Trouble> {
         let file = resolve(self.root, path);
-        let real = fs::canonicalize(&file).map_err(|error| read::failed(&file, error))?;
+        // Câu lỗi nói đường dẫn như ghi trong dataset, là chỗ người dùng tìm file.
+        let real = fs::canonicalize(&file).map_err(|error| read::failed(Path::new(path), error))?;
         let inside = fs::canonicalize(self.root).is_ok_and(|root| real.starts_with(root));
         if inside || (self.outside)(&real) {
             return Ok(file);

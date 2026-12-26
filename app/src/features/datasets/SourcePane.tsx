@@ -37,8 +37,8 @@ export function SourcePane({ id, doc, source }: Props) {
   // biome-ignore lint/correctness/useExhaustiveDependencies: nạp lại khi cách đọc hay file đổi
   useEffect(() => {
     const known = useDatasets.getState().runs[key];
-    if (usable && (!known || known.params[0] !== read)) {
-      void runQuery(id, key, { view: source.id }, [read]);
+    if (usable && (!known || known.read !== read)) {
+      void runQuery(id, key, { view: source.id }, [], read);
     }
   }, [key, read, usable]);
 
@@ -47,7 +47,7 @@ export function SourcePane({ id, doc, source }: Props) {
     try {
       const job = crypto.randomUUID();
       fillSource(id, await call('dataset.load', { id, doc, source: source.id, fresh: true, job }));
-      await runQuery(id, key, { view: source.id }, [read]);
+      await runQuery(id, key, { view: source.id }, [], read);
     } catch (error) {
       toastError(t('Chưa nạp lại được'), errorMessage(error));
     } finally {
@@ -137,7 +137,7 @@ export function SourcePane({ id, doc, source }: Props) {
 function Facts({ shape }: { shape: SourceShape }) {
   return (
     <>
-      <span>{formatBytes(shape.size)}</span>
+      {shape.status !== 'missing' && <span>{formatBytes(shape.size)}</span>}
       {shape.rows !== null && <span>{rowCount(shape.rows)}</span>}
       {shape.columns.length > 0 && (
         <span>{t('{count} cột', { count: formatNumber(shape.columns.length) })}</span>

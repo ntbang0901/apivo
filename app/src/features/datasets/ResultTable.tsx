@@ -76,7 +76,6 @@ export function ResultTable({ runKey, run, name }: Props) {
       {trouble && (
         <Banner kind={trouble.kind === 'stopped' ? 'info' : 'error'}>
           {trouble.kind === 'stopped' ? t('Đã dừng câu đang chạy.') : trouble.message}
-          {trouble.hint && <> {t('Có phải {name} không?', { name: trouble.hint })}</>}
         </Banner>
       )}
       {!running && run.truncated && (

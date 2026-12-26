@@ -50,14 +50,21 @@ async fn a_file_is_previewed_with_the_guessed_read_options() {
 async fn a_dropped_file_arrives_in_pieces_and_stays_under_its_own_folder() {
     let bench = Bench::new().await;
     let send = |offset: u64, data: &str| {
-        let params = json!({ "id": "../x", "name": "../../khach.csv", "offset": offset, "data": data });
+        let params =
+            json!({ "id": "../x", "name": "../../khach.csv", "offset": offset, "data": data });
         bench.call("dataset.upload", params)
     };
 
     send(0, "YSxiCg==").await;
-    let path = send(4, "MSwyCg==").await["path"].as_str().unwrap().to_owned();
+    let path = send(4, "MSwyCg==").await["path"]
+        .as_str()
+        .unwrap()
+        .to_owned();
 
-    assert!(path.starts_with(bench.data_dir().join("datasets/dropped").to_str().unwrap()), "{path}");
+    assert!(
+        path.starts_with(bench.data_dir().join("datasets/dropped").to_str().unwrap()),
+        "{path}"
+    );
     assert_eq!(fs::read_to_string(path).unwrap(), "a,b\n1,2\n");
 }
 
@@ -170,7 +177,11 @@ async fn a_statement_that_writes_is_refused_and_a_typo_is_located() {
     let typo = run("SELECT tenn FROM khach").await;
     let trouble = &typo.detail.unwrap()["trouble"];
     assert_eq!(trouble["at"], 7);
-    assert_eq!(trouble["hint"], "ten");
+    assert!(
+        typo.message.ends_with("Có phải ten không?"),
+        "{}",
+        typo.message
+    );
 
     bench.call("dataset.shape", json!({ "id": id })).await;
     let checked = bench
@@ -320,12 +331,8 @@ async fn generated_data_is_previewed_then_written_with_the_same_rows() {
     let ask = |name: Value| json!({ "columns": columns, "rows": 50, "seed": 7, "name": name });
 
     let preview = bench.call("dataset.generate", ask(Value::Null)).await;
-    let written = bench
-        .call("dataset.generate", ask(json!("sinh.csv")))
-        .await;
-    let again = bench
-        .call("dataset.generate", ask(json!("sinh.csv")))
-        .await;
+    let written = bench.call("dataset.generate", ask(json!("sinh.csv"))).await;
+    let again = bench.call("dataset.generate", ask(json!("sinh.csv"))).await;
     assert_eq!(written["path"], "datasets/files/sinh.csv");
     assert_eq!(again["path"], "datasets/files/sinh-2.csv");
 

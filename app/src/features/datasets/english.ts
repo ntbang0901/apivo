@@ -83,7 +83,6 @@ export const english: Dictionary = {
   'Đang chạy…': 'Running…',
   'Chạy trong {ms} ms': 'Ran in {ms} ms',
   'Đã dừng câu đang chạy.': 'The query was stopped.',
-  'Có phải {name} không?': 'Did you mean {name}?',
   'Bảng chỉ giữ một triệu dòng đầu. Xuất ra file thì đủ.':
     'The table keeps only the first million rows. Exporting writes all of them.',
   'Chưa nạp lại được': "Couldn't reload",

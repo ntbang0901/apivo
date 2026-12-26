@@ -34,11 +34,12 @@ export async function runQuery(
   key: string,
   what: DatasetWhat,
   params: string[] = [],
+  read?: string,
 ): Promise<void> {
   const before = useDatasets.getState().runs[key];
   if (before?.running) void call('dataset.cancel', { job: before.job }).catch(() => {});
   const job = crypto.randomUUID();
-  const run: Run = { job, what, params, running: true, columns: [], rows: 0 };
+  const run: Run = { job, what, params, read, running: true, columns: [], rows: 0 };
   useDatasets.setState(({ runs }) => ({ runs: { ...runs, [key]: run } }));
   const isHere = whileHere();
   const doc = draftOfDataset(id);

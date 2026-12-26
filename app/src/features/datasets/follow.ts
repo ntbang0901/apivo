@@ -25,7 +25,7 @@ export async function readShape(id: string): Promise<void> {
 /** Chạy lại những câu đang có kết quả trên màn hình của một dataset. */
 function rerun(id: string): void {
   for (const [key, run] of Object.entries(useDatasets.getState().runs)) {
-    if (key.startsWith(`${id}/`)) void runQuery(id, key, run.what, run.params);
+    if (key.startsWith(`${id}/`)) void runQuery(id, key, run.what, run.params, run.read);
   }
 }
 

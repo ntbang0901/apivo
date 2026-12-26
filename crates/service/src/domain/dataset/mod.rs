@@ -123,10 +123,6 @@ pub struct DatasetTrouble {
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     at: Option<u32>,
-    /// Tên đúng có lẽ là ý người dùng.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    #[ts(optional)]
-    hint: Option<String>,
 }
 
 impl From<Trouble> for DatasetTrouble {
@@ -135,7 +131,6 @@ impl From<Trouble> for DatasetTrouble {
             kind: trouble.kind,
             message: trouble.message,
             at: trouble.at.and_then(|at| u32::try_from(at).ok()),
-            hint: trouble.hint,
         }
     }
 }

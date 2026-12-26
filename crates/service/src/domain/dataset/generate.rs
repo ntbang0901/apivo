@@ -87,9 +87,8 @@ async fn run(ctx: Ctx, params: GenerateData) -> Result<GeneratedData, ApiError> 
                 (params.rows, None)
             }
             Some(name) => {
-                let path = keep(&root, &name, |target| Ok(!target.exists())).map_err(|error| {
-                    ApiError::refused(format!("không tạo được file: {error}"))
-                })?;
+                let path = keep(&root, &name, |target| Ok(!target.exists()))
+                    .map_err(|error| ApiError::refused(format!("không tạo được file: {error}")))?;
                 let file = root.join(&path);
                 let format = match file.extension().and_then(|end| end.to_str()) {
                     Some(end) if end.eq_ignore_ascii_case("json") => Format::Json,

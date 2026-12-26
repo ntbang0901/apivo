@@ -329,7 +329,6 @@ fn suggest<'a>(message: String, wrong: &str, known: impl Iterator<Item = &'a str
         .min_by_key(|(far, _)| *far);
     let mut trouble = Trouble::sql(message);
     if let Some((_, name)) = close {
-        trouble.hint = Some(name.to_owned());
         trouble.message = format!("{}. Có phải {name} không?", trouble.message);
     }
     trouble

@@ -700,11 +700,7 @@ export type DatasetTrouble = { kind: TroubleKind, message: string,
 /**
  * Số ký tự từ đầu câu.
  */
-at?: number, 
-/**
- * Tên đúng có lẽ là ý người dùng.
- */
-hint?: string, };
+at?: number, };
 
 export type DatasetUsage = { 
 /**
