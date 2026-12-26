@@ -61,3 +61,10 @@ test('người dùng tự dừng thì không cần báo', async () => {
   await settled();
   expect(toast).not.toHaveBeenCalled();
 });
+
+test('monitor chạy theo giờ không báo "Chạy xong" mỗi lượt', async () => {
+  useTabs.setState({ active: null });
+  fakeEngine().emit({ type: 'runEnded', entry: runEntry(10, { monitor: 'm1' }) });
+  await settled();
+  expect(toast).not.toHaveBeenCalled();
+});

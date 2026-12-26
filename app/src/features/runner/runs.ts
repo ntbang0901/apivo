@@ -135,12 +135,14 @@ const isListed = () => useRuns.getState().list !== null;
 const update = (list: RunEntry[], entry: RunEntry) =>
   list.map((one) => (one.id === entry.id ? entry : one));
 
-onEngine('runStarted', ({ entry }) =>
+onEngine('runStarted', ({ entry }) => {
+  // Lần chạy của monitor xem ở monitor của nó, không lẫn vào những lần người dùng tự chạy.
+  if (entry.monitor) return;
   useRuns.setState(({ active, list }) => ({
     active: [...active.filter(({ id }) => id !== entry.id), entry],
     list: list && [entry, ...list.filter(({ id }) => id !== entry.id)],
-  })),
-);
+  }));
+});
 
 onEngine('runProgress', ({ run, rows, counts, elapsed, now }) => {
   early.get(run)?.push(...rows);
