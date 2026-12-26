@@ -68,6 +68,7 @@ pub(crate) async fn remember(
     let body = ctx.app.responses().get(&report.id);
     let body = body.filter(|response| settings.saves(response.body.len()));
     let mut kept = hider.report(report);
+    kept.environment.clone_from(&compose.environment);
     if body.is_none() {
         // Phần xem trước do script dựng từ body, nên không giữ body thì cũng không giữ nó.
         kept.visualizer = None;
@@ -123,20 +124,32 @@ pub(crate) async fn remember(
     Ok(())
 }
 
-/// Response mới nhất còn trong lịch sử của một request. `None` khi chưa có, hoặc khi body đã không được lưu.
-pub(crate) async fn latest(ctx: &Ctx, item: &str) -> Result<Option<Answer>, ApiError> {
+/// Response mới nhất còn trong lịch sử của một request khi dùng environment đó. `None` khi chưa có, hoặc
+/// khi body đã không được lưu.
+pub(crate) async fn latest(
+    ctx: &Ctx,
+    item: &str,
+    environment: Option<String>,
+) -> Result<Option<Answer>, ApiError> {
     let filter = HistoryFilter {
         item: Some(item.to_owned()),
-        limit: Some(20),
+        limit: Some(50),
         ..HistoryFilter::default()
     };
     ctx.history(move |_, db, space| {
         let list = db.history(space, &filter)?;
-        let Some(entry) = list.into_iter().find(|entry| entry.status.is_some()) else {
+        let mut found = None;
+        for entry in list.into_iter().filter(|entry| entry.status.is_some()) {
+            let detail = detail(db, space, entry.id)?;
+            let report: SendReport = serde_json::from_value(detail.report)?;
+            if report.environment == environment {
+                found = Some((entry, report));
+                break;
+            }
+        }
+        let Some((entry, report)) = found else {
             return Ok(None);
         };
-        let detail = detail(db, space, entry.id)?;
-        let report: SendReport = serde_json::from_value(detail.report)?;
         let Some(response) = report.response else {
             return Ok(None);
         };

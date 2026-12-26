@@ -163,13 +163,14 @@ impl Session {
         }
         if self.preview {
             return Err(match wanted.resend {
-                Resend::Never => format!("chưa có response nào của {name}"),
+                Resend::Never => none_of(name),
                 _ => format!("lúc gửi thật app sẽ gửi {name} trước để lấy giá trị này"),
             });
         }
         if wanted.resend == Resend::Never {
             return Err(format!(
-                "chưa có response nào của {name}. Gửi request đó trước, hoặc thêm 'auto' vào cuối $response để app tự gửi"
+                "{}. Gửi request đó trước, hoặc thêm 'auto' vào cuối $response để app tự gửi",
+                none_of(name)
             ));
         }
         let Some(at) = at else {
@@ -215,6 +216,10 @@ pub fn split_key(key: &str) -> Option<(&str, &str)> {
     let (name, id) = key.rsplit_once(" #")?;
     let is_id = id.len() >= 6 && id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-');
     is_id.then_some((name, id))
+}
+
+fn none_of(name: &str) -> String {
+    format!("chưa có response nào của {name} trong môi trường đang dùng")
 }
 
 /// ID thắng tên, vì tên đổi được. Trùng tên thì không đoán: lấy nhầm token của request khác khó thấy

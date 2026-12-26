@@ -290,6 +290,58 @@ async fn an_old_response_is_read_back_from_history() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn a_token_never_crosses_to_another_environment() {
+    let server = Server::start();
+    for name in ["thu", "that"] {
+        server.reply(
+            &format!("/{name}/login"),
+            Reply::json(&json!({ "token": format!("tok-{name}") })),
+        );
+    }
+    let bench = Bench::new().await;
+    let shop = shop(&bench, "Kho", json!([])).await;
+    let mut environments = vec![];
+    for name in ["thu", "that"] {
+        let base = json!([{ "name": "base", "value": server.url(&format!("/{name}")) }]);
+        let doc = json!({ "kind": "environment", "name": name, "variables": base });
+        environments.push(bench.add(None, doc).await);
+    }
+    let login = json!({ "name": "Đăng nhập", "method": "GET", "url": "{{base}}/login" });
+    let mut saved = login.clone();
+    saved["kind"] = "request".into();
+    let id = bench.add(Some(&shop), saved).await;
+    let compose = |environment: &str, token: &str| {
+        json!({
+            "doc": draft(server.url("/a"), token), "parent": shop, "environment": environment,
+        })
+    };
+    let [first, second] = &environments[..] else {
+        unreachable!()
+    };
+    let plain = "{{$response('Đăng nhập', '$.token')}}";
+    bench
+        .send(json!({ "doc": login, "item": id, "environment": first }))
+        .await;
+
+    // Trong bộ nhớ rồi tới lịch sử, sau khi mở lại app.
+    let restarted = async |bench: Bench, again: bool| {
+        if again { bench.restart().await } else { bench }
+    };
+    let mut bench = bench;
+    for again in [false, true] {
+        bench = restarted(bench, again).await;
+        let report = bench.send(compose(second, plain)).await;
+        assert_eq!(report["state"], "notSent", "{report}");
+        let report = bench.send(compose(first, plain)).await;
+        assert_eq!(report["state"], "answered", "{report}");
+        assert_eq!(sent(&server).last().unwrap(), "tok-thu");
+    }
+    let auto = "{{$response('Đăng nhập', '$.token', 'auto')}}";
+    bench.send(compose(second, auto)).await;
+    assert_eq!(sent(&server).last().unwrap(), "tok-that");
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn collections_waiting_for_each_other_stop() {
     let server = Server::start();
     let bench = Bench::new().await;

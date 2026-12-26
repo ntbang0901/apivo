@@ -42,6 +42,7 @@ pub(crate) struct Recorder {
     learned: AtomicBool,
     owners: Owners,
     target: String,
+    environment: Option<String>,
     last: Mutex<Option<Arc<ItemReport>>>,
     /// Những lượt đi ra mạng của chính request.
     own: Mutex<Vec<Delivery>>,
@@ -58,6 +59,7 @@ impl Recorder {
             learned: AtomicBool::default(),
             owners: Owners::of(&plan.collection, &plan.target),
             target: plan.target.clone(),
+            environment: plan.chosen.clone(),
             last: Mutex::default(),
             own: Mutex::default(),
             written: Mutex::default(),
@@ -221,7 +223,9 @@ impl Listener for Recorder {
         } = event
             && let Ok(space) = self.ctx.space()
         {
-            space.latest.put(&item.id, exchange);
+            space
+                .latest
+                .put(&item.id, self.environment.as_deref(), exchange);
         }
         if let Event::Traffic { source, result, .. } = event {
             knows_all = self.learn_traffic(result);
