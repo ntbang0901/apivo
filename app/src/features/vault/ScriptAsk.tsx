@@ -32,6 +32,7 @@ export function ScriptAsk({ about, close, later }: Props) {
       size="md"
       title={t('Cho script dùng két?')}
       onClose={() => close('deny')}
+      onDismiss={later}
       // Đang chạy cả collection thì bấm lỡ ra ngoài không được thành lời từ chối.
       steady={later !== undefined}
       extra={

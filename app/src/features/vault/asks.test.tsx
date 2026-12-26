@@ -183,6 +183,27 @@ it('câu của một lần chạy thì cất đi được mà chưa trả lời,
   await waitFor(() => expect(answers()).toEqual([{ id: 20, answer: 'once' }]));
 });
 
+it('lần gửi lẻ cũng đợi két cùng lần chạy thì hộp không cất đi được nữa', async () => {
+  start([vaultItem('Khóa')], { password: true, locked: true });
+  await ask({ id: 22, run: 7, about: { type: 'unlock', name: 'Khóa' } });
+  await screen.findByRole('button', { name: 'Để sau' });
+  await ask({ id: 23, run: null, about: { type: 'unlock', name: 'Khóa' } });
+  expect(screen.queryByRole('button', { name: 'Để sau' })).toBeNull();
+  await dismiss();
+  await waitFor(() => expect(answers()).toHaveLength(2));
+});
+
+it('đang chạy cả collection thì phím Escape chỉ cất câu hỏi đi', async () => {
+  start([vaultItem('Khóa')], { password: true, locked: true });
+  await ask({ id: 24, run: 7, about: { type: 'unlock', name: 'Khóa' } });
+  await screen.findByLabelText('Mật khẩu của két');
+  await dismiss();
+  await ask({ ...script(25), run: 7 });
+  await question();
+  await dismiss();
+  expect(answers()).toEqual([]);
+});
+
 it('câu của một lần gửi không có nút cất đi, vì không có chỗ mở lại', async () => {
   start([vaultItem('Khóa')]);
   await ask(script(21));

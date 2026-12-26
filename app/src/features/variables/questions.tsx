@@ -108,6 +108,7 @@ export function Questions(props: Props) {
         )
       }
       onClose={() => close()}
+      onDismiss={later}
       onSubmit={() => close(answers)}
     >
       <div className={styles.list} onKeyDownCapture={sendOnEnter}>

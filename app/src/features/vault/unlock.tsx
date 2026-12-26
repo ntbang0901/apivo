@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { create } from 'zustand';
 import { call, errorMessage } from '@/engine/client';
 import { t } from '@/i18n';
 import { onEngine } from '@/state/events';
@@ -23,6 +24,9 @@ interface Asking {
 
 let asking: Asking | null = null;
 
+/** Cất đi được khi mọi nơi đang đợi đều có chỗ mở lại câu hỏi. */
+const useWaitable = create(() => ({ canWait: false }));
+
 /**
  * Dù bao nhiêu nơi cùng cần thì cũng chỉ hỏi mật khẩu một lần. `item` là mục đang cần, `canWait` là
  * câu hỏi cất đi được vì có chỗ mở lại.
@@ -30,13 +34,14 @@ let asking: Asking | null = null;
 export function askToUnlock(item?: string, canWait = false): Promise<Unlocked> {
   if (asking) {
     asking.forSends &&= item !== undefined;
+    if (!canWait) useWaitable.setState({ canWait });
     return asking.answer;
   }
+  useWaitable.setState({ canWait });
   let close: (opened: boolean) => void = () => {};
   const answer = openDialog<Unlocked>((done) => {
     close = done;
-    const later = canWait ? () => done('later') : undefined;
-    return <Unlock item={item} close={done} later={later} />;
+    return <Unlock item={item} close={done} />;
   }).then((opened) => {
     asking = null;
     return opened ?? false;
@@ -52,11 +57,12 @@ export function stopAsking(): void {
 
 interface Props {
   item: string | undefined;
-  close: (opened: boolean) => void;
-  later: (() => void) | undefined;
+  close: (opened: Unlocked) => void;
 }
 
-function Unlock({ item, close, later }: Props) {
+function Unlock({ item, close }: Props) {
+  const canWait = useWaitable((state) => state.canWait);
+  const later = canWait ? () => close('later') : undefined;
   const [words, setWords] = useState('');
   const [recovery, setRecovery] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -113,6 +119,7 @@ function Unlock({ item, close, later }: Props) {
       submitDisabled={!words.trim()}
       busy={busy}
       onClose={() => close(false)}
+      onDismiss={later}
       onSubmit={() => void submit()}
       steady={later !== undefined}
       extra={
