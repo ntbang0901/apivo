@@ -79,7 +79,11 @@ function serve(stream: ServerHttp2Stream, call: GrpcCall, reflection: boolean): 
   stream.on('close', () => {
     if (stream.rstCode === h2.NGHTTP2_CANCEL) call.cancelled = true;
   });
-  if (isReflection ? !reflection : !['Echo', 'Collect', 'Chat', 'Spread', 'Wait', 'Refuse'].includes(method)) {
+  if (
+    isReflection
+      ? !reflection
+      : !['Echo', 'Collect', 'Chat', 'Spread', 'Wait', 'Refuse'].includes(method)
+  ) {
     refuse(stream, { 'grpc-status': '12' });
     return;
   }

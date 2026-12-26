@@ -2,7 +2,7 @@ import { copyFile, mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path';
 import type { Locator, Page } from '@playwright/test';
 import { blankGrpc } from '../../src/features/grpc/blank';
-import { blankCollection, blankField, blankRequest } from '../../src/state/blank';
+import { blankCollection, blankEnvironment, blankField, blankRequest } from '../../src/state/blank';
 import { expect, type TestWorkspace, test } from './app';
 import { startGrpc } from './grpcServer';
 
@@ -241,6 +241,50 @@ test('quá hạn chờ thì giữ tin đã gửi; TLS sai thì có nút thử l�
   await code(page, '0 OK');
   plain.stop();
   secure.stop();
+});
+
+test('trước khi gọi: hỏi câu hỏi nằm trong tin, rồi xác nhận ở môi trường thật', async ({
+  openApp,
+  workspace,
+}) => {
+  const server = await startGrpc();
+  await workspace.add({
+    kind: 'environment',
+    ...blankEnvironment('Đang chạy thật'),
+    careful: true,
+    confirmChanges: true,
+  });
+  const page = await openSaved(
+    { workspace, openApp },
+    {
+      name: 'Đặt thật',
+      url: server.host,
+      method: 'shop.v1.Orders/Echo',
+      messages: [{ name: '', text: '{"customer_name": "{{?Tên khách}}"}' }],
+    },
+  );
+  await page.getByRole('button', { name: /^Môi trường:/ }).click();
+  await page
+    .getByRole('dialog', { name: 'Chọn môi trường' })
+    .getByRole('button', { name: /Đang chạy thật/ })
+    .first()
+    .click();
+
+  await invoke(page);
+  const confirm = page.getByRole('dialog', { name: 'Gọi Echo trong Đang chạy thật?' });
+  await confirm.getByRole('button', { name: 'Hủy' }).click();
+  await expect(confirm).toHaveCount(0);
+  expect(server.of('Echo')).toHaveLength(0);
+
+  await invoke(page);
+  await confirm.getByRole('button', { name: 'Vẫn gọi' }).click();
+  const asked = page.getByRole('dialog', { name: 'Điền trước khi gửi' });
+  await asked.getByRole('textbox', { name: 'Tên khách' }).fill('Lan');
+  await asked.getByRole('button', { name: 'Gửi' }).click();
+  await code(page, '0 OK');
+  expect(server.of('Echo')).toHaveLength(1);
+  expect(server.of('Echo')[0]?.messages[0]?.includes('Lan')).toBe(true);
+  server.stop();
 });
 
 const VALUE = 'khoa-ket-grpc/rat+bi mat=2026';
