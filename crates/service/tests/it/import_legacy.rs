@@ -250,6 +250,48 @@ async fn a_jmeter_plan_runs_with_its_data_file() {
     assert_eq!(opened["entry"]["counts"]["errors"], 0, "{opened:#}");
 }
 
+/// ReadyAPI lưu project dạng thư mục: người dùng chọn cả thư mục, không chọn từng file.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_split_soapui_project_is_imported_from_its_folder() {
+    let bench = Bench::new().await;
+    let server = Server::start();
+    server.reply("/s", Reply::new(200));
+    let dir = bench.data_dir().parent().unwrap().join("dự án tách");
+    let space = r#"xmlns:con="http://eviware.com/soapui/config""#;
+    let files = [
+        (
+            "settings.xml",
+            format!(r#"<con:soapui-project name="Tách" {space}/>"#),
+        ),
+        (
+            "I.xml",
+            format!(
+                r#"<con:interface name="I" type="wsdl" {space}><con:endpoints><con:endpoint>{}</con:endpoint></con:endpoints><con:operation name="ping" action="urn:ping"/></con:interface>"#,
+                server.url("/s")
+            ),
+        ),
+        (
+            "Bo/settings.xml",
+            format!(r#"<con:testSuite name="Bộ" {space}/>"#),
+        ),
+        (
+            "Bo/Mot.xml",
+            format!(
+                r#"<con:testCase name="Một" {space}><con:testStep type="request" name="Gọi một"><con:config><con:interface>I</con:interface><con:operation>ping</con:operation><con:request name="r"><con:request>&lt;a/&gt;</con:request></con:request></con:config></con:testStep></con:testCase>"#
+            ),
+        ),
+    ];
+    for (name, text) in files {
+        let path = dir.join(name);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, text).unwrap();
+    }
+    let plan = import(&bench, json!({ "type": "path", "path": dir })).await;
+    assert_eq!(plan["files"].as_array().unwrap().len(), 1, "{plan:#}");
+    send(&bench, "Gọi một").await;
+    assert_eq!(server.requests().pop().unwrap().text(), "<a/>");
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn a_data_file_never_replaces_one_already_there() {
     let bench = Bench::new().await;

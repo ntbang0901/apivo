@@ -133,9 +133,9 @@ impl Converter<'_> {
     fn finish(mut self, id: String, name: &str, children: Vec<Tree>) -> Bundle {
         let project = self.project.root;
         for (what, tag) in [("load test", "loadTest"), ("security test", "securityTest")] {
-            let count = project
-                .descendants()
-                .iter()
+            let count = std::iter::once(&project)
+                .chain(&self.project.loose)
+                .flat_map(|one| std::iter::once(*one).chain(one.descendants()))
                 .filter(|one| one.name == tag)
                 .count();
             if count > 0 {

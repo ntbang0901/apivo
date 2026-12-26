@@ -201,42 +201,65 @@ fn a_data_source_becomes_a_file_and_a_way_to_run_it() {
     assert!(order.body.text.contains("{{sku}}"), "{}", order.body.text);
 }
 
+/// Bố cục của ReadyAPI: mỗi operation, resource và test case một file riêng.
 #[test]
 fn a_composite_project_is_read_from_its_folder() {
-    let root = r#"<con:soapui-project name="Tách" xmlns:con="http://eviware.com/soapui/config"/>"#;
-    let interface = r#"<con:interface name="I" type="wsdl" soapVersion="1_2" xmlns:con="http://eviware.com/soapui/config">
-  <con:endpoints><con:endpoint>http://a.test/s</con:endpoint></con:endpoints>
-  <con:operation name="ping" action="urn:ping"><con:call name="Request 1"><con:request>&lt;a/&gt;</con:request></con:call></con:operation>
-</con:interface>"#;
-    let suite = r#"<con:testSuite name="Bộ" xmlns:con="http://eviware.com/soapui/config"/>"#;
+    let space = r#"xmlns:con="http://eviware.com/soapui/config""#;
+    let root = format!(r#"<con:soapui-project name="Tách" {space}/>"#);
+    let soap = format!(
+        r#"<con:interface name="I" type="wsdl" soapVersion="1_2" {space}>
+  <con:endpoints><con:endpoint>http://a.test/s</con:endpoint></con:endpoints></con:interface>"#
+    );
+    let ping = format!(
+        r#"<con:operation name="ping" action="urn:ping" {space}><con:call name="Request 1"><con:request>&lt;a/&gt;</con:request></con:call></con:operation>"#
+    );
+    let rest = format!(r#"<con:interface name="R" type="rest" {space}/>"#);
+    let books = format!(
+        r#"<con:resource name="Sách" path="/sach/{{ma}}" {space}>
+  <con:parameters><con:parameter><con:name>ma</con:name><con:value>7</con:value><con:style>TEMPLATE</con:style></con:parameter></con:parameters>
+  <con:method name="Thêm" method="POST"><con:request name="Request 1"><con:endpoint>http://a.test</con:endpoint></con:request></con:method></con:resource>"#
+    );
+    let suite = format!(r#"<con:testSuite name="Bộ" {space}/>"#);
     let case = |name: &str| {
         format!(
-            r#"<con:testCase name="{name}" xmlns:con="http://eviware.com/soapui/config">
+            r#"<con:testCase name="{name}" {space}>
   <con:testStep type="request" name="Gọi {name}"><con:config><con:interface>I</con:interface><con:operation>ping</con:operation>
   <con:request name="r"><con:request>&lt;a/&gt;</con:request></con:request></con:config></con:testStep>
+  <con:testStep type="restrequest" name="Thêm {name}"><con:config service="R" resourcePath="/sach/{{ma}}" methodName="Thêm">
+  <con:restRequest name="r"><con:endpoint>http://a.test</con:endpoint></con:restRequest></con:config></con:testStep>
 </con:testCase>"#
         )
     };
     let (first, second) = (case("Một"), case("Hai"));
     let files = testing::Files::new(&[
-        ("settings.xml", root),
-        ("I.xml", interface),
-        ("Bo/settings.xml", suite),
+        ("settings.xml", root.leak()),
+        ("I/settings.xml", soap.leak()),
+        ("I/ping.xml", ping.leak()),
+        ("R/settings.xml", rest.leak()),
+        ("R/sach.xml", books.leak()),
+        ("Bo/settings.xml", suite.leak()),
         ("Bo/Hai.xml", second.leak()),
         ("Bo/Mot.xml", first.leak()),
-        ("Bo/element.order", "Một\nHai\n"),
+        ("Bo/element.order", "Mot.xml\nHai.xml\n"),
+        (
+            "Bo/Tai.xml",
+            r#"<con:loadTest name="Tải" xmlns:con="http://eviware.com/soapui/config"/>"#,
+        ),
     ]);
     let bundle = files.read("settings.xml", "settings.xml").unwrap();
     let collection = &bundle.collections[0];
     assert_eq!(names(find(collection, &["Bộ"])), ["Một", "Hai"]);
     let call = request(&bundle, &["Bộ", "Một", "Gọi Một"]);
-    assert!(
-        call.headers[0]
-            .value
-            .as_deref()
-            .unwrap()
-            .contains("urn:ping")
-    );
+    let action = call.headers[0].value.as_deref().unwrap();
+    assert!(action.contains("urn:ping"), "{action}");
+    // Method của bước REST nằm trong file resource.
+    let step = request(&bundle, &["Bộ", "Một", "Thêm Một"]);
+    assert_eq!(step.method, "POST", "{}", notes(&bundle));
+    assert_eq!(step.path_params[0].value.as_deref(), Some("7"));
+    // Request mẫu của interface cũng phải có.
+    request(&bundle, &["Interface", "I", "ping"]);
+    request(&bundle, &["Interface", "R", "Sách", "Thêm"]);
+    assert!(notes(&bundle).contains("1 load test"), "{}", notes(&bundle));
 }
 
 #[test]

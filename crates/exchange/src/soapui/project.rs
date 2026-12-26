@@ -2,7 +2,7 @@
 
 use crate::{
     Beside, Source, Unreadable,
-    xml::{self, Document, Element},
+    xml::{self, Document, Element, Node},
 };
 
 pub struct Files {
@@ -17,6 +17,8 @@ pub struct Project<'a> {
     pub root: &'a Element,
     pub interfaces: Vec<&'a Element>,
     pub suites: Vec<Suite<'a>>,
+    /// Phần còn lại của composite project, như load test.
+    pub loose: Vec<&'a Element>,
     pub broken: &'a [String],
 }
 
@@ -56,8 +58,28 @@ pub fn load(source: &Source, beside: &dyn Beside) -> Result<Files, Unreadable> {
         }
         // `element.order` ghi thứ tự của các phần trong từng thư mục.
         order(&mut files.parts, beside);
+        join_interfaces(&mut files.parts);
     }
     Ok(files)
+}
+
+/// Composite project tách mỗi resource, operation của một interface ra một file riêng.
+fn join_interfaces(parts: &mut Vec<(String, Document)>) {
+    fn folder(path: &str) -> &str {
+        path.rsplit_once('/').map_or("", |(dir, _)| dir)
+    }
+    let (calls, mut rest): (Vec<_>, Vec<_>) = std::mem::take(parts)
+        .into_iter()
+        .partition(|(_, one)| matches!(one.root.name.as_str(), "resource" | "operation"));
+    for (path, call) in calls {
+        let owner = rest
+            .iter_mut()
+            .find(|(other, one)| one.root.name == "interface" && folder(other) == folder(&path));
+        if let Some((_, owner)) = owner {
+            owner.root.children.push(Node::Element(call.root));
+        }
+    }
+    *parts = rest;
 }
 
 /// Xếp các file theo `element.order` của thư mục chứa nó, file không được kể thì theo tên.
@@ -101,6 +123,7 @@ impl Files {
                     cases: node.children_named("testCase").collect(),
                 })
                 .collect(),
+            loose: vec![],
             broken: &self.broken,
         };
         for (path, document) in &self.parts {
@@ -122,7 +145,8 @@ impl Files {
                         .collect();
                     project.suites.push(Suite { node, cases });
                 }
-                _ => {}
+                "testCase" => {}
+                _ => project.loose.push(node),
             }
         }
         if project.interfaces.is_empty() && project.suites.is_empty() {
