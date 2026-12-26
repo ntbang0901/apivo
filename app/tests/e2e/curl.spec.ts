@@ -84,6 +84,8 @@ test('dán lệnh cURL vào request đang có nội dung thì mở tab mới, re
   await paste(address(page), `curl ${server.url}/echo -d 'tên=Bưởi'`);
   await expect(tabs(page)).toHaveText([/Đăng nhập/, /echo/, /Danh sách sách/]);
   await expect(address(page)).toHaveValue(`${server.url}/echo`);
+  await page.keyboard.press('Enter');
+  await expect.poll(() => server.received.at(-1)?.body).toBe('t%C3%AAn=B%C6%B0%E1%BB%9Fi');
   // Collection có token, nhưng lệnh không có thì app không tự thêm vào.
   await expect(page.getByText(/Không dùng xác thực của API cửa hàng/)).toBeVisible();
 
@@ -111,4 +113,27 @@ test('dán nhiều lệnh thì mỗi lệnh một tab, lệnh hỏng thì vẫn 
   await paste(address(page), "curl 'https://a.test/quên-đóng");
   await expect(page.getByText('Chưa đọc được lệnh cURL').first()).toBeVisible();
   await expect(address(page)).toHaveValue("curl 'https://a.test/quên-đóng");
+});
+
+test('đổi tab ngay sau khi dán lệnh hỏng thì chữ không rơi vào tab khác', async ({ openApp }) => {
+  const page = await openApp();
+  await page.keyboard.press('Meta+t');
+  await address(page).fill('https://a.test/giữ-nguyên');
+  await page.keyboard.press('Meta+t');
+  let answer = () => {};
+  const wait = new Promise<void>((done) => {
+    answer = done;
+  });
+  await page.route('**/rpc', async (route) => {
+    if (route.request().postData()?.includes('curl.parse')) await wait;
+    await route.continue();
+  });
+  await paste(address(page), "curl 'https://a.test/hỏng");
+  await tabs(page).first().click();
+  await address(page).focus();
+  answer();
+  await expect(page.getByText('Chưa đọc được lệnh cURL').first()).toBeVisible();
+  await expect(address(page)).toHaveValue('https://a.test/giữ-nguyên');
+  await tabs(page).last().click();
+  await expect(address(page)).toHaveValue("curl 'https://a.test/hỏng");
 });
