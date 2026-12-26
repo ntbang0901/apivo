@@ -1,0 +1,308 @@
+import { execFile } from 'node:child_process';
+import { readdir, readFile } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
+import { promisify } from 'node:util';
+import type { Page } from '@playwright/test';
+import { blankConfig } from '../../src/features/runner/config';
+import { blankCollection, blankEnvironment, blankField, blankRequest } from '../../src/state/blank';
+import { expect, type TestWorkspace, test } from './app';
+import type { Bridge } from './bridge';
+import { startSelfSigned } from './secure';
+
+/** Những gì một lần chạy cần tới người dùng: câu hỏi, két, môi trường thật. */
+
+const VALUE = 'gia-tri/rat+bi mat=2026';
+const PASSWORD = 'mat khau dai';
+const program = join(
+  dirname(process.env.S1POST_BRIDGE_BIN ?? join(import.meta.dirname, '../../../target/debug/x')),
+  's1post',
+);
+
+const button = (page: Page, name: string | RegExp) =>
+  page.getByRole('button', { name, exact: typeof name === 'string' }).filter({ visible: true });
+const results = (page: Page) => page.getByRole('listbox', { name: 'Kết quả từng request' });
+const detail = (page: Page) => page.getByRole('region', { name: 'Chi tiết dòng đang chọn' });
+const dialog = (page: Page, name: string) => page.getByRole('dialog', { name });
+const ended = (page: Page) => expect(button(page, 'Chạy lại')).toBeVisible({ timeout: 30_000 });
+
+type Parts = Parameters<typeof blankRequest>[0];
+
+const collection = ({ add }: TestWorkspace, name: string) =>
+  add({ kind: 'collection', ...blankCollection(name) });
+const put = ({ add }: TestWorkspace, parent: string, request: Parts) =>
+  add({ kind: 'request', ...blankRequest(request) }, { parent });
+
+const prepare = (
+  { call }: TestWorkspace,
+  id: string,
+  change: Parameters<typeof blankConfig>[0] = {},
+) =>
+  call('state.set', {
+    key: `run ${id}`,
+    value: { targets: [id], config: blankConfig(change), shown: null, view: 'setup' },
+    app: false,
+  });
+
+async function openSetup(page: Page, name: string): Promise<void> {
+  await page.getByRole('treeitem', { name, exact: true }).click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Chạy…' }).click();
+  await expect(page.getByRole('region', { name: 'Request sẽ chạy' })).toBeVisible();
+}
+
+/** Két có mật khẩu và đang khóa, như sau khi mở lại máy. */
+async function lockedVault(bridge: Bridge, domains: string[] = []): Promise<void> {
+  await bridge.call('vault.add', { name: 'Khóa', value: VALUE, domains });
+  await bridge.call('vault.setPassword', { password: PASSWORD });
+  await bridge.call('vault.lock');
+}
+
+async function unlock(page: Page): Promise<void> {
+  const ask = dialog(page, 'Mở khóa két');
+  await ask.getByLabel('Mật khẩu của két').fill(PASSWORD);
+  await page.keyboard.press('Enter');
+  await expect(ask).toHaveCount(0);
+}
+
+const sentValue = (header: unknown) => Buffer.from(String(header), 'latin1').toString();
+
+async function filesContaining(folder: string, text: string): Promise<string[]> {
+  const entries = await readdir(folder, { recursive: true, withFileTypes: true });
+  const found: string[] = [];
+  for (const entry of entries.filter((one) => one.isFile())) {
+    const path = join(entry.parentPath, entry.name);
+    if ((await readFile(path)).includes(text)) found.push(path);
+  }
+  return found;
+}
+
+test('ba vòng hai luồng: câu hỏi và két mỗi thứ hỏi một lần, chạy lại thì điền sẵn câu cũ', async ({
+  openApp,
+  workspace,
+  bridge,
+  server,
+}) => {
+  await lockedVault(bridge);
+  const shop = await collection(workspace, 'Kho');
+  const fails = "pm.test('vòng giữa hỏng', () => pm.expect(pm.info.iteration).to.not.eql(1));";
+  await put(workspace, shop, {
+    name: 'Đặt',
+    url: `${server.url}/books`,
+    headers: [
+      blankField({ name: 'X-Ma', value: '{{?Mã OTP}}' }),
+      blankField({ name: 'X-Khoa', value: '{{vault:Khóa}}' }),
+    ],
+    scripts: { beforeRequest: '', afterResponse: fails },
+  });
+  await prepare(workspace, shop, { iterations: 3, threads: 2 });
+  const page = await openApp();
+  await openSetup(page, 'Kho');
+
+  await button(page, 'Chạy 1 request').click();
+  const ask = dialog(page, 'Điền trước khi chạy');
+  await ask.getByRole('textbox', { name: 'Mã OTP' }).fill('482913');
+  expect(server.received).toHaveLength(0);
+  await ask.getByRole('button', { name: 'Chạy' }).click();
+  await unlock(page);
+  await ended(page);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByText('3/3 request')).toBeVisible();
+  expect(server.received.map(({ headers }) => headers['x-ma'])).toEqual(Array(3).fill('482913'));
+  expect(server.received.map(({ headers }) => sentValue(headers['x-khoa']))).toEqual(
+    Array(3).fill(VALUE),
+  );
+
+  await button(page, 'Chạy lại 1 cái hỏng').click();
+  await expect(ask.getByRole('textbox', { name: 'Mã OTP' })).toHaveValue('482913');
+  await ask.getByRole('button', { name: 'Chạy' }).click();
+  await expect(page.getByText('1/1 request')).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  expect(server.received).toHaveLength(4);
+
+  await page.keyboard.press('F8');
+  for (const tab of await detail(page).getByRole('tab').all()) {
+    await tab.click();
+    expect(await page.content()).not.toContain(VALUE);
+  }
+  await detail(page).getByRole('tab', { name: 'Mạng' }).click();
+
+  const [latest] = await workspace.call('run.list');
+  if (!latest) throw new Error('chưa có lần chạy nào');
+  for (const format of ['json', 'junit', 'html'] as const) {
+    const path = join(workspace.path, `ket-qua.${format}`);
+    await workspace.call('run.export', { run: latest.id, format, path });
+  }
+  // Mã OTP không phải ô che, nên nằm trong request đã gửi là đúng. Giá trị trong két thì không.
+  expect(await filesContaining(bridge.folder, VALUE)).toEqual([]);
+});
+
+test('request đăng nhập ở collection khác có câu hỏi: ba vòng hỏi đúng một lần, ngay lúc cần', async ({
+  openApp,
+  workspace,
+  server,
+}) => {
+  server.files.set('/dang-nhap', '{"token":"tk-1"}');
+  const accounts = await collection(workspace, 'Tài khoản');
+  const login = await put(workspace, accounts, {
+    name: 'Đăng nhập',
+    url: `${server.url}/dang-nhap`,
+    headers: [blankField({ name: 'X-Otp', value: '{{?Mã OTP}}' })],
+  });
+  const shop = await collection(workspace, 'Kho');
+  await put(workspace, shop, {
+    name: 'Xem',
+    url: `${server.url}/books`,
+    auth: { type: 'loginRequest', request: login, path: '$.token' },
+  });
+  await prepare(workspace, shop, { iterations: 3 });
+  const page = await openApp();
+  await openSetup(page, 'Kho');
+
+  await button(page, 'Chạy 1 request').click();
+  const ask = dialog(page, 'Điền cho “Đăng nhập”');
+  await ask.getByRole('textbox', { name: 'Mã OTP' }).fill('112233');
+  expect(server.received).toHaveLength(0);
+  await ask.getByRole('button', { name: 'Gửi' }).click();
+  await ended(page);
+  await expect(page.getByText('3/3 request')).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  const logins = server.received.filter(({ path }) => path === '/dang-nhap');
+  expect(logins.map(({ headers }) => headers['x-otp'])).toEqual(['112233']);
+  const sent = server.received.filter(({ path }) => path === '/books');
+  expect(sent.map(({ headers }) => headers.authorization)).toEqual(Array(3).fill('Bearer tk-1'));
+});
+
+test('môi trường thật: thôi ở hộp xác nhận thì server không nhận gì', async ({
+  openApp,
+  workspace,
+  server,
+}) => {
+  const live = await workspace.add({
+    kind: 'environment',
+    ...blankEnvironment('Thật'),
+    careful: true,
+  });
+  const shop = await collection(workspace, 'Kho');
+  await put(workspace, shop, { name: 'Xem', url: `${server.url}/books?ma={{?Mã}}` });
+  await prepare(workspace, shop, { environment: live, iterations: 2 });
+  const page = await openApp();
+  await openSetup(page, 'Kho');
+
+  await button(page, 'Chạy 1 request').click();
+  const ask = dialog(page, 'Chạy trong Thật?');
+  await expect(ask).toContainText('Sắp gửi 2 request, số vòng: 2.');
+  await expect(ask.getByRole('textbox', { name: 'Mã' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.waitForTimeout(300);
+  expect(server.received).toHaveLength(0);
+  expect(await workspace.call('run.list')).toHaveLength(0);
+});
+
+test('két chặn máy chưa ghi: cho phép ngay ở dòng lỗi rồi dòng đó đạt', async ({
+  openApp,
+  workspace,
+  bridge,
+  server,
+}) => {
+  await bridge.call('vault.add', { name: 'Khóa', value: VALUE, domains: ['api.example.com'] });
+  const shop = await collection(workspace, 'Kho');
+  await put(workspace, shop, {
+    name: 'Xem',
+    url: `${server.url}/books`,
+    headers: [blankField({ name: 'X-Khoa', value: '{{vault:Khóa}}' })],
+  });
+  await prepare(workspace, shop);
+  const page = await openApp();
+  await openSetup(page, 'Kho');
+  await button(page, 'Chạy 1 request').click();
+  await ended(page);
+  expect(server.received).toHaveLength(0);
+
+  await results(page).getByRole('option').first().click();
+  const { host } = new URL(server.url);
+  await expect(detail(page).getByRole('button', { name: 'Mở trong két' })).toBeVisible();
+  await detail(page)
+    .getByRole('button', { name: `Cho phép ${host} rồi chạy lại dòng này` })
+    .click();
+  await expect(results(page).getByRole('option', { name: /^Đạt|200/ })).toBeVisible();
+  expect(sentValue(server.received.at(-1)?.headers['x-khoa'])).toBe(VALUE);
+  const [item] = await bridge.call('vault.list');
+  expect(item?.domains).toEqual(['api.example.com', host]);
+});
+
+test('lệnh cho CI chạy được bằng s1post thật với đúng những biến môi trường nó kể', async ({
+  openApp,
+  workspace,
+  bridge,
+  server,
+}) => {
+  await lockedVault(bridge);
+  const shop = await collection(workspace, 'Kho');
+  await put(workspace, shop, {
+    name: 'Đặt',
+    url: `${server.url}/books`,
+    headers: [
+      blankField({ name: 'X-Ma', value: '{{?Mã OTP}}' }),
+      blankField({ name: 'X-Khoa', value: '{{vault:Khóa}}' }),
+    ],
+    scripts: {
+      beforeRequest: '',
+      afterResponse: "pm.test('két', async () => pm.expect(await pm.vault.get('Khóa')).to.be.ok);",
+    },
+  });
+  await prepare(workspace, shop);
+  const page = await openApp();
+  await openSetup(page, 'Kho');
+  await button(page, 'Lệnh cho CI').click();
+  const shown = dialog(page, 'Lệnh cho CI');
+  const command = (await shown.locator('pre').textContent()) ?? '';
+  await expect(shown).toContainText('M__OTP (Mã OTP)');
+  await expect(shown).toContainText('Máy chạy cần két có các mục: Khóa.');
+  await expect(shown).toContainText('--allow-vault-scripts');
+  expect(command).not.toContain(VALUE);
+
+  const { stdout } = await promisify(execFile)(
+    '/bin/sh',
+    ['-c', `s1post() { "${program}" "$@"; }; ${command}`],
+    {
+      cwd: workspace.path,
+      env: {
+        PATH: process.env.PATH,
+        HOME: join(bridge.folder, 'nha'),
+        S1POST_DATA: join(bridge.folder, 'data'),
+        S1POST_VAULT_PASSWORD: PASSWORD,
+        M__OTP: '775533',
+      },
+    },
+  );
+  expect(stdout).not.toContain(VALUE);
+  const [got] = server.received;
+  expect(got?.headers['x-ma']).toBe('775533');
+  expect(sentValue(got?.headers['x-khoa'])).toBe(VALUE);
+});
+
+test('chứng chỉ sắp hết hạn của server có trong trang tổng kết', async ({
+  openApp,
+  workspace,
+  bridge,
+}) => {
+  const secure = await startSelfSigned(bridge.folder);
+  try {
+    const shop = await collection(workspace, 'Kho');
+    await put(workspace, shop, { name: 'Xem', url: secure.url });
+    const settings = await workspace.call('settings.get');
+    const send = { ...settings.send, verifyTls: false };
+    await workspace.call('settings.set', { settings: { ...settings, send } });
+    await prepare(workspace, shop);
+    const page = await openApp();
+    await openSetup(page, 'Kho');
+    await button(page, 'Chạy 1 request').click();
+    await ended(page);
+    const summary = page.getByRole('region', { name: 'Tổng kết' });
+    await expect(summary.getByText('Chứng chỉ của server')).toBeVisible();
+    await expect(summary).toContainText('127.0.0.1');
+    await expect(summary).toContainText('hết hạn ngày');
+  } finally {
+    secure.stop();
+  }
+});
