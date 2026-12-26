@@ -348,8 +348,26 @@ fn variable_name(name: &str) -> String {
 
 /// Thay giá trị của mọi khóa có tên giống bí mật trong một đoạn JSON, không viết lại phần còn lại.
 fn json_text(text: &mut String, change: &mut dyn FnMut(&str, &str) -> Option<String>) {
+    // Dựng cả cây JSON của một body lớn chỉ để thấy không có gì thì quá chậm. Tên bí mật nào mà
+    // `looks_secret` nhận cũng chứa một trong những mảnh này.
+    const PIECES: [&str; 14] = [
+        "oken",
+        "OKEN",
+        "ecret",
+        "ECRET",
+        "ey",
+        "EY",
+        "ass",
+        "ASS",
+        "wd",
+        "WD",
+        "redential",
+        "REDENTIAL",
+        "wt",
+        "WT",
+    ];
     let trimmed = text.trim_start();
-    if !trimmed.starts_with(['{', '[']) {
+    if !trimmed.starts_with(['{', '[']) || !PIECES.iter().any(|piece| trimmed.contains(piece)) {
         return;
     }
     let Ok(value) = serde_json::from_str::<Value>(trimmed) else {
