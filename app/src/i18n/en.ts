@@ -424,4 +424,6 @@ export const en: Dictionary = {
   'Bật lại': 'Turn on again',
   'Lấy từ mục “{name}” trong két': 'Taken from “{name}” in the vault',
   'Với chữ đang chọn': 'Selected text',
+  'Còn bí mật viết thẳng nên chưa ghi vào file. Xử lý ở dải báo trong khung soạn rồi lưu lại.':
+    'Not written to the file because a secret is still in plain text. Handle it in the notice in the editor, then save again.',
 };

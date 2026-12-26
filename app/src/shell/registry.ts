@@ -367,6 +367,8 @@ export interface Feature {
   exampleMenus?: ExampleMenu[];
   sendMenus?: SendMenu[];
   partEditors?: PartEditor[];
+  /** Dải nhắc nằm ngay trên nội dung đang soạn. */
+  editorNotices?: Extra[];
   /** Nút nằm cạnh các mục của khung sửa collection và folder. */
   groupTools?: Extra[];
   runWays?: RunWay[];

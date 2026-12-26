@@ -19,6 +19,7 @@ import { inTurn, mustBeHere } from './inTurn';
 import { isWaiting, writeLater } from './later';
 import { WINDOW } from './own';
 import { claimChanges, claimTyped, onlyOriginChanged, renewExamples } from './requestParts';
+import { mayWrite } from './saveGuards';
 import { isItem, nameOf, nodeOf } from './tree';
 
 /** Một phần tử đang mở để sửa. */
@@ -209,8 +210,9 @@ export function moveDraft(id: string, parent: string | null): void {
 /**
  * `unplaced` là request chưa có chỗ trong cây, nơi gọi phải hỏi người dùng lưu vào đâu. `left` là
  * người dùng đã sang workspace khác khi chưa lưu xong, chữ của họ vẫn còn trong nháp ở workspace cũ.
+ * `blocked` là bản đang sửa chưa được phép ghi vào file, chữ vẫn còn trong nháp.
  */
-export type SaveResult = 'saved' | 'conflict' | 'unplaced' | 'left';
+export type SaveResult = 'saved' | 'conflict' | 'unplaced' | 'left' | 'blocked';
 
 export function saveDoc(id: string): Promise<SaveResult> {
   const isHere = whileHere();
@@ -227,6 +229,7 @@ async function saveNow(id: string, isHere: () => boolean): Promise<SaveResult> {
   saving.add(id);
   try {
     const { doc, saved } = open;
+    if (!(await mayWrite(id, doc))) return 'blocked';
     const { revision } = await call('item.save', { id, doc, revision: saved.revision });
     if (isHere()) settle(id, doc, revision);
     return 'saved';
@@ -289,6 +292,9 @@ export function settleDoc(id: string, doc: Doc, saved: { doc: Doc; revision: str
   keep(id);
 }
 
+export const blockedSave = (): string =>
+  t('Còn bí mật viết thẳng nên chưa ghi vào file. Xử lý ở dải báo trong khung soạn rồi lưu lại.');
+
 /** Mục chưa lưu vừa có chỗ trong cây; tab của nó đổi sang ID mới. */
 export async function placeDoc(id: string, place: Spot, name: string): Promise<string> {
   const open = docOf(id);
@@ -296,6 +302,7 @@ export async function placeDoc(id: string, place: Spot, name: string): Promise<s
   // Bản đã lưu thì vẫn còn đó, đây là thêm một bản nữa.
   const own = open.saved && open.doc.kind === 'request' ? renewExamples(open.doc) : open.doc;
   const doc: Doc = own.kind === 'request' ? { ...unlinked(own), name } : { ...own, name };
+  if (!(await mayWrite(id, doc))) throw new Error(blockedSave());
   const created = await call('item.create', { doc, place });
   // Các lần gửi trước lúc lưu vẫn là của request này. Hỏng thì chỉ mất đường tìm lại từ request,
   // còn trong lịch sử chung thì vẫn đủ.

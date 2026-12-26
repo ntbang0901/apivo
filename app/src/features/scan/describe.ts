@@ -1,0 +1,61 @@
+import type { ScanFinding } from '@/engine/api';
+import { t } from '@/i18n';
+
+/** Loại bí mật, nói bằng chữ người dùng hiểu. */
+export function kindOfSecret({ rule, label }: Pick<ScanFinding, 'rule' | 'label'>): string {
+  switch (rule) {
+    case 'field':
+      return t('một giá trị viết thẳng');
+    case 'known':
+      return t('giá trị đang cất trong biến bí mật hoặc két');
+    case 'random':
+      return t('một chuỗi trông như khóa');
+    case 'private-key':
+      return t('khóa riêng');
+    case 'jwt':
+      return t('một JWT');
+    case 'connection':
+      return t('mật khẩu trong chuỗi kết nối');
+    case 'url-password':
+      return t('mật khẩu trong địa chỉ');
+    default:
+      return label;
+  }
+}
+
+/** Ô nào của phần tử, ví dụ `Header Authorization`. */
+export function placeOfSecret({ pointer, field }: Pick<ScanFinding, 'pointer' | 'field'>): string {
+  const [, part = ''] = pointer.split('/');
+  const name = field;
+  switch (part) {
+    case 'headers':
+      return name ? t('Header {name}', { name }) : t('Header');
+    case 'params':
+    case 'pathParams':
+      return name ? t('Tham số {name}', { name }) : t('Tham số');
+    case 'auth':
+      return name ? t('Ô xác thực {name}', { name }) : t('Ô xác thực');
+    case 'variables':
+      return name ? t('Biến {name}', { name }) : t('Biến');
+    case 'url':
+      return t('Địa chỉ');
+    case 'body':
+    case 'savedBodies':
+      return name ? t('Ô {name} trong body', { name }) : t('Body');
+    case 'scripts':
+      return t('Script');
+    case 'checks':
+      return t('Bảng kiểm tra');
+    case 'examples':
+      return t('Ví dụ đã lưu');
+    case 'message':
+    case 'messages':
+      return t('Tin nhắn');
+    case 'description':
+      return t('Tài liệu');
+    case 'name':
+      return t('Tên');
+    default:
+      return t('Một ô');
+  }
+}

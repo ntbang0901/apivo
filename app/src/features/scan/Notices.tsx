@@ -1,0 +1,123 @@
+import { EllipsisVertical, KeyRound } from 'lucide-react';
+import { useState } from 'react';
+import type { ScanFinding } from '@/engine/api';
+import { t } from '@/i18n';
+import { openPlace } from '@/shell/openPlace';
+import { docOf } from '@/state/docs';
+import { Button, IconButton } from '@/ui/Button';
+import { Menu } from '@/ui/Menu';
+import { Banner } from '@/ui/Notice';
+import { ignore, ignoreWithReason, keepInVariable, keepInVault } from './actions';
+import { kindOfSecret, placeOfSecret } from './describe';
+import styles from './Notices.module.css';
+import { laterKey, putOff, useScan } from './state';
+
+/** Nhiều hơn thì dải nhắc che mất thứ đang soạn. */
+const SHOWN = 2;
+
+/** Cùng một bản che của cùng một loại là cùng một giá trị, trừ khi bản che giấu hết. */
+function grouped(findings: ScanFinding[]): ScanFinding[][] {
+  const groups = new Map<string, ScanFinding[]>();
+  for (const one of findings) {
+    const shows = /[^•]/.test(one.masked);
+    const key = shows ? `${one.rule}|${one.masked}` : laterKey(one);
+    groups.set(key, [...(groups.get(key) ?? []), one]);
+  }
+  return [...groups.values()];
+}
+
+/** Dải nhắc trên khung soạn khi phần tử còn bí mật viết thẳng. */
+export function ScanNotices({ id }: { id: string }) {
+  const findings = useScan((scan) => scan.found[id]);
+  const later = useScan((scan) => scan.later);
+  const groups = grouped((findings ?? []).filter((one) => !later.has(laterKey(one))));
+  if (!groups.length) return null;
+  const hidden = groups.length - SHOWN;
+  return (
+    <div className={styles.notices}>
+      {groups.slice(0, SHOWN).map((group) => (
+        <Notice key={laterKey(group[0] as ScanFinding)} group={group} />
+      ))}
+      {hidden > 0 && (
+        <p className={styles.more}>
+          {t('Còn {count} chỗ khác, hiện ra khi xử lý xong những chỗ trên.', { count: hidden })}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function Notice({ group }: { group: ScanFinding[] }) {
+  const [busy, setBusy] = useState(false);
+  const settings = useScan((scan) => scan.settings);
+  const [first] = group;
+  if (!first) return null;
+  const run = async (work: () => Promise<unknown>) => {
+    setBusy(true);
+    try {
+      await work();
+    } finally {
+      setBusy(false);
+    }
+  };
+  const goTo = () => {
+    const { item, pointer, from, to } = first;
+    // Body đã lưu không có ô sửa riêng, phải lấy nó ra ở mục Body.
+    const spot = pointer.startsWith('/savedBodies/')
+      ? { pointer: '/body', from: 0, to: 0 }
+      : { pointer, from, to };
+    if (docOf(item)) void openPlace(item, spot);
+  };
+  const why =
+    settings?.mode === 'block'
+      ? t('Chưa ghi vào file cho tới khi xử lý xong.')
+      : settings?.inGit
+        ? t('File này vào Git, nên ai lấy repo cũng đọc được.')
+        : t('Nó đang nằm nguyên văn trong file của workspace.');
+  return (
+    <Banner kind="warn">
+      <div className={styles.title}>
+        <strong>
+          {t('{place} đang chứa {kind}', {
+            place: placeOfSecret(first),
+            kind: kindOfSecret(first),
+          })}
+        </strong>
+        <code className={styles.value}>{first.masked}</code>
+        {group.length > 1 && <span>{t('ở {count} chỗ', { count: group.length })}</span>}
+      </div>
+      <div className={styles.why}>{why}</div>
+      <div className={styles.actions}>
+        <Button
+          size="sm"
+          variant="primary"
+          icon={KeyRound}
+          busy={busy}
+          onClick={() => void run(() => keepInVariable(group))}
+        >
+          {t('Cất vào biến bí mật')}
+        </Button>
+        <Menu
+          items={() => [
+            { label: t('Cất vào két…'), onSelect: () => void run(() => keepInVault(first)) },
+            {
+              label: t('Không phải bí mật, ghi lý do…'),
+              onSelect: () => void run(() => ignoreWithReason(group)),
+            },
+          ]}
+        >
+          <IconButton size="sm" icon={EllipsisVertical} label={t('Cách xử lý khác')} />
+        </Menu>
+        <Button size="sm" disabled={busy} onClick={() => void run(() => ignore(group))}>
+          {t('Không phải bí mật')}
+        </Button>
+        <Button size="sm" variant="ghost" onClick={() => putOff(group)}>
+          {t('Để sau')}
+        </Button>
+        <Button size="sm" variant="ghost" onClick={goTo}>
+          {t('Tới ô')}
+        </Button>
+      </div>
+    </Banner>
+  );
+}

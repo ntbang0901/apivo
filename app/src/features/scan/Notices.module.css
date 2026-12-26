@@ -1,0 +1,37 @@
+.notices {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  max-height: calc(var(--vh) * 40);
+  overflow: auto;
+}
+
+.title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+}
+
+.value {
+  font-family: var(--font-mono);
+}
+
+.why {
+  color: var(--text-2);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  margin-top: 6px;
+}
+
+.more {
+  margin: 0;
+  padding: 4px 12px;
+  color: var(--text-3);
+  border-bottom: 1px solid var(--border);
+}
