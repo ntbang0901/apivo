@@ -12,6 +12,7 @@ pub fn explain(error: &Error) -> String {
 fn describe(error: &Error) -> String {
     let arg = text(error, ContextKind::InvalidArg);
     let value = text(error, ContextKind::InvalidValue);
+    let value = problem::typed(&value);
     match error.kind() {
         ErrorKind::InvalidValue if value.is_empty() => format!("thiếu giá trị cho {arg}"),
         ErrorKind::InvalidValue => format!(
@@ -33,6 +34,7 @@ fn describe(error: &Error) -> String {
         ErrorKind::InvalidSubcommand => {
             let name = text(error, ContextKind::InvalidSubcommand);
             let suggestion = text(error, ContextKind::SuggestedSubcommand);
+            let name = problem::typed(&name);
             with_suggestion(format!("không có lệnh \"{name}\""), suggestion)
         }
         ErrorKind::ArgumentConflict => {
@@ -123,6 +125,15 @@ mod tests {
                 "--env-var <TÊN=GIÁ TRỊ> cần dạng TÊN=GIÁ TRỊ",
             ),
             (&["send", "a", "--token=mật-1"], "không có tùy chọn --token"),
+            (
+                &["send", "a", "--retry", "Zx1Cv2Bn3Mq4"],
+                "\"****\" không dùng được cho --retry <SỐ>: cần một số nguyên từ 0 trở lên",
+            ),
+            (
+                &["send", "a", "--timeout-request", "10seconds"],
+                "\"10seconds\" không dùng được cho --timeout-request <THỜI GIAN>: không hiểu đơn vị \"seconds\", dùng ms, s, m hoặc h",
+            ),
+            (&["send", "a", "b", "Zx1Cv2Bn3Mq4"], "thừa giá trị \"****\""),
         ] {
             assert_eq!(said(args), expected, "{args:?}");
         }
