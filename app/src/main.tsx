@@ -11,7 +11,7 @@ import { shell } from './shell/feature';
 import { register } from './shell/registry';
 import { startAutosave } from './state/autosave';
 import { saveBeforeLeaving } from './state/leaving';
-import { start } from './state/session';
+import { startAt } from './state/opening';
 import './state/look';
 import './state/recent';
 import './state/windows';
@@ -43,7 +43,7 @@ register(shell, ...FEATURES);
 await joinEngine();
 saveBeforeLeaving();
 startAutosave();
-void start(asked.get('workspace'));
+void startAt(asked.get('workspace'));
 const root = document.getElementById('root');
 if (root) {
   createRoot(root).render(

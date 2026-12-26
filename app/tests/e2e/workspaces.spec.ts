@@ -267,6 +267,19 @@ test('lấy repo từ Git về rồi mở workspace nằm bên trong', async ({ 
   expect(paths).toContain(join(bridge.folder, 'nha/s1post/kho/api'));
 });
 
+test('mở app ở một repo chưa có workspace thì hỏi rồi tạo ngay trong đó', async ({
+  bridge,
+  page,
+}) => {
+  const repo = join(bridge.folder, 'repo');
+  await mkdir(repo);
+  await writeFile(join(repo, 'README.md'), 'Cửa hàng');
+  await page.goto(bridge.url.replace('#', `#workspace=${encodeURIComponent(repo)}&`));
+  await page.getByRole('dialog').getByRole('button', { name: 'Tạo workspace' }).click();
+  await expect(switcher(page)).toHaveAccessibleName('Đổi workspace, đang mở repo');
+  expect(await readFile(join(repo, 'README.md'), 'utf8')).toBe('Cửa hàng');
+});
+
 test('lấy collection từ workspace khác, hoàn tác được', async ({ bridge, openApp }) => {
   const path = join(bridge.folder, 'nguon');
   const { id } = await bridge.call('workspace.create', { path, name: 'Nguồn' });

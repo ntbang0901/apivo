@@ -3,7 +3,7 @@ import { t } from '@/i18n';
 import { platform } from '@/platform';
 import { confirm } from '@/ui/dialogs';
 import { toastError } from '@/ui/toast';
-import { createWorkspace, openWorkspace } from './session';
+import { createWorkspace, openWorkspace, start } from './session';
 import { lastPart } from './workspaces';
 
 /**
@@ -36,6 +36,18 @@ export async function openPath(given: string): Promise<boolean> {
     toastError(t('Chưa mở được thư mục'), error);
     return false;
   }
+}
+
+/**
+ * Mở app, có thể kèm thư mục mà người dùng đưa tới. Thư mục chưa phải workspace thì vẫn mở app như
+ * thường rồi mới hỏi, thay vì chỉ báo là không mở được.
+ */
+export async function startAt(given: string | null): Promise<void> {
+  const place = given ? await call('workspace.inspect', { path: given }).catch(() => null) : null;
+  if (!given || !place?.exists || place.isWorkspace) return start(given);
+  if (place.inside) return start(place.inside);
+  await start();
+  await openPath(given);
 }
 
 export async function pickAndOpen(): Promise<void> {

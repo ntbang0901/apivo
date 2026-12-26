@@ -1,10 +1,11 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, expect, test } from 'vitest';
+import { beforeEach, expect, test, vi } from 'vitest';
 import type { Api } from '@/engine/api';
 import { DialogHost } from '@/ui/dialogs';
 import { fakeEngine } from '../../tests/engine';
-import { openPath } from './opening';
+import { appSettings } from '../../tests/world';
+import { openPath, startAt } from './opening';
 import { useSession } from './session';
 
 type Seen = Omit<Api['workspace.inspect']['result'], 'path'>;
@@ -19,12 +20,16 @@ function folder(change: Partial<Seen>) {
     'state.all': () => ({ app: {}, workspace: {} }),
     'draft.list': () => ({}),
     'workspace.list': () => [],
+    'settings.get': () => appSettings(),
   });
 }
 
 const path = '/du-an/cửa hàng';
 
-beforeEach(() => useSession.setState({ phase: 'welcome', workspace: null }));
+beforeEach(() => {
+  sessionStorage.clear();
+  useSession.setState({ phase: 'welcome', workspace: null, problem: null });
+});
 
 test('thư mục đã là workspace thì mở luôn', async () => {
   folder({ isWorkspace: true });
@@ -51,6 +56,16 @@ test('chưa phải workspace thì hỏi, và chỉ tạo khi người dùng đ�
   await userEvent.click(await screen.findByRole('button', { name: 'Tạo workspace' }));
   expect(await agreed).toBe(true);
   expect(engine.paramsOf('workspace.create')).toEqual([{ path, name: 'cửa hàng' }]);
+});
+
+test('app được mở ở thư mục chưa phải workspace thì hỏi, không báo lỗi', async () => {
+  const engine = folder({ hasFiles: true });
+  render(<DialogHost />);
+  void startAt(path);
+  await userEvent.click(await screen.findByRole('button', { name: 'Tạo workspace' }));
+  await vi.waitFor(() => expect(useSession.getState().workspace?.path).toBe(path));
+  expect(useSession.getState().problem).toBeNull();
+  expect(engine.paramsOf('workspace.open')).toEqual([]);
 });
 
 test('thư mục không có thì không tạo gì', async () => {
