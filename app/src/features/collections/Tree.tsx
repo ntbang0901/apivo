@@ -179,6 +179,8 @@ export function Tree() {
     dragged.current = [];
   };
   const finish = (event: DragEvent) => {
+    // File kéo từ ngoài vào là việc của cả cửa sổ.
+    if (!event.dataTransfer.types.includes(DRAG)) return;
     event.preventDefault();
     const ids = dragged.current;
     if (drop && ids.length) void (event.altKey ? copyInto(ids, drop.spot) : move(ids, drop.spot));

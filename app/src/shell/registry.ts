@@ -123,6 +123,25 @@ export interface ResponseMenu {
   entries: (id: string, report: SendReport) => MenuEntry[];
 }
 
+/** Nhận file kéo từ ngoài vào bất cứ đâu trong cửa sổ, khi chỗ dưới con trỏ không tự nhận. */
+export interface FileDrop {
+  id: string;
+  order: number;
+  /** Lúc này có nhận không, ví dụ không nhận khi một hộp thoại khác đang chờ trả lời. */
+  accepts: () => boolean;
+  /** Lời phủ lên cửa sổ trong lúc đang kéo. */
+  overlay: ComponentType;
+  /** `DataTransfer` chỉ đọc được ngay trong lúc gọi, nên phải lấy các file ra trước khi chờ gì khác. */
+  take: (data: DataTransfer) => unknown;
+}
+
+/** Một dòng trong phần thông tin ở đầu khung sửa môi trường. */
+export interface EnvironmentFact {
+  id: string;
+  order: number;
+  component: ComponentType<{ id: string }>;
+}
+
 /** Phần thêm vào bên phải thanh tiêu đề. */
 export interface TitleItem {
   id: string;
@@ -149,6 +168,8 @@ export interface Feature {
   creators?: Creator[];
   itemMenus?: ItemMenu[];
   responseMenus?: ResponseMenu[];
+  fileDrops?: FileDrop[];
+  environmentFacts?: EnvironmentFact[];
   /** Khung sửa cho từng loại phần tử của cây. */
   editors?: Partial<Record<Kind, ComponentType<{ id: string }>>>;
 }

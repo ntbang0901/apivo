@@ -215,7 +215,7 @@ const commands: Command[] = [
   {
     id: 'workspace.open',
     title: () => t('Mở thư mục'),
-    shortcut: 'Mod+O',
+    shortcut: 'Mod+Shift+O',
     icon: FolderOpen,
     anywhere: true,
     menu: ['file', 210],
