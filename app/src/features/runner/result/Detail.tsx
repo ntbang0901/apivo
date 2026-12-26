@@ -2,16 +2,17 @@ import { FolderOpen, MoreHorizontal, PlugZap, RotateCw, X } from 'lucide-react';
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import type { RunItemView, RunRow, SendReport } from '@/engine/api';
 import { call } from '@/engine/client';
+import { barredWords } from '@/features/parts/allowHost';
 import { SectionBar } from '@/features/parts/sections';
 import { useLoaded } from '@/features/parts/useLoaded';
 import { Waiting } from '@/features/parts/Waiting';
 import { sentence, t } from '@/i18n';
 import { formatBytes, formatMs } from '@/i18n/units';
-import { contributions, type EditorSection } from '@/shell/registry';
+import { contributions, type EditorSection, type FixStep } from '@/shell/registry';
 import { useSection } from '@/state/sections';
 import { clearReport, reportKey, showReportOf, useSends } from '@/state/send';
 import { nodeOf } from '@/state/tree';
-import { IconButton } from '@/ui/Button';
+import { Button, IconButton } from '@/ui/Button';
 import { Badge, MethodLabel, StatusBadge } from '@/ui/Labels';
 import { LongText } from '@/ui/LongText';
 import { Menu } from '@/ui/Menu';
@@ -25,6 +26,7 @@ import styles from './Detail.module.css';
 import { Log } from './Log';
 import { changeLook } from './look';
 import { openRequest, rowMenu } from './rowActions';
+import { rowFixes } from './rowFixes';
 
 interface Props {
   tab: string;
@@ -103,7 +105,14 @@ export function Detail({ tab, loaded, row }: Props) {
       </header>
       {problem && <Banner kind="error">{sentence(problem)}</Banner>}
       {!shown && !problem && <Waiting />}
-      {shown && isReady && <Sections name={key} row={row} view={shown.view} />}
+      {shown && isReady && (
+        <Sections
+          name={key}
+          row={row}
+          view={shown.view}
+          fixes={rowFixes(tab, loaded, row, shown.view.report)}
+        />
+      )}
     </section>
   );
 }
@@ -132,7 +141,14 @@ function sectionsFor({ report, lines }: RunItemView): EditorSection[] {
   ].toSorted((a, b) => a.order - b.order);
 }
 
-function Sections({ name, row, view }: { name: string; row: RunRow; view: RunItemView }) {
+interface SectionsProps {
+  name: string;
+  row: RunRow;
+  view: RunItemView;
+  fixes: FixStep[];
+}
+
+function Sections({ name, row, view, fixes }: SectionsProps) {
   const { report, bodySaved } = view;
   const sections = useMemo(() => sectionsFor(view), [view]);
   const first = report.tests.length && row.outcome === 'failed' ? 'tests' : (sections[0]?.id ?? '');
@@ -153,7 +169,7 @@ function Sections({ name, row, view }: { name: string; row: RunRow; view: RunIte
           onChange={choose}
         />
       )}
-      <Problem report={report} />
+      <Problem report={report} fixes={fixes} />
       <div className={styles.content}>
         {!current && (
           <EmptyState
@@ -179,12 +195,29 @@ function Sections({ name, row, view }: { name: string; row: RunRow; view: RunIte
   );
 }
 
-function Problem({ report: { response, error } }: { report: SendReport }) {
-  if (response || !error) return null;
+/** Vì sao dòng này hỏng và làm gì tiếp được. Đã có response thì chỉ còn việc két chặn script. */
+function Problem({ report, fixes }: { report: SendReport; fixes: FixStep[] }) {
+  const { response, error, barred } = report;
+  const failure = response ? null : error;
+  if (!failure && !barred.length) return null;
   return (
-    <Banner kind="error">
-      <LongText text={sentence(error.message)} limit={400} />
-      {error.hint && <p className={styles.hint}>{sentence(error.hint)}</p>}
+    <Banner kind={failure ? 'error' : 'warn'}>
+      {failure ? (
+        <>
+          <LongText text={sentence(failure.message)} limit={400} />
+          {failure.hint && <p className={styles.hint}>{sentence(failure.hint)}</p>}
+        </>
+      ) : (
+        barred.map((one) => <p key={`${one.name} ${one.host}`}>{barredWords(one)}</p>)
+      )}
+      {/* Nút nằm cùng cột với chữ để xuống dòng được khi khung hẹp. */}
+      <div className={styles.fixes}>
+        {fixes.map(({ label, primary, run }) => (
+          <Button key={label} size="sm" variant={primary ? 'primary' : 'default'} onClick={run}>
+            {label}
+          </Button>
+        ))}
+      </div>
     </Banner>
   );
 }

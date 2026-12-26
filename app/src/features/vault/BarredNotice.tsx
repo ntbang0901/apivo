@@ -3,7 +3,7 @@ import { useSends } from '@/state/send';
 import { Button } from '@/ui/Button';
 import { Banner } from '@/ui/Notice';
 import { toast } from '@/ui/toast';
-import { allowHost } from '../parts/allowHost';
+import { allowHost, barredWords } from '../parts/allowHost';
 
 /** Request do script gửi bị giữ lại vì két. Chính request này bị giữ thì khung lỗi đã nói rồi. */
 export function BarredNotice({ id }: { id: string }) {
@@ -30,10 +30,7 @@ export function BarredNotice({ id }: { id: string }) {
           </Button>
         }
       >
-        {t('Script chưa gửi được request tới {host}: “{name}” trong két không được phép tới đó.', {
-          name,
-          host,
-        })}
+        {barredWords(barred)}
       </Banner>
     );
   });

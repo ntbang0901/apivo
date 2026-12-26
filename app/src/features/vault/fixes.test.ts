@@ -4,7 +4,7 @@ import { blankRequest } from '@/state/blank';
 import { fakeEngine } from '../../../tests/engine';
 import { sendReport } from '../../../tests/report';
 import { fillWorld } from '../../../tests/world';
-import { barredFixes } from './fixes';
+import { barredFixes, barredRowFixes } from './fixes';
 
 const barred = { name: 'Khóa', host: 'a.test:81', redirected: false };
 const report = (extra: object = {}) =>
@@ -37,4 +37,36 @@ it('chưa đổi được danh sách thì không gửi, và lỗi khác thì kh�
   await new Promise((done) => setTimeout(done));
   expect(engine.paramsOf('request.send')).toEqual([]);
   expect(barredFixes('a', report({ kind: 'token', barred: null }))).toEqual([]);
+});
+
+const row = () => {
+  let reruns = 0;
+  return {
+    run: async () => void reruns++,
+    compose: async () => ({}) as never,
+    count: () => reruns,
+  };
+};
+
+it('dòng bị chặn thì cho phép từng máy xong mới chạy lại đúng dòng đó', async () => {
+  const engine = fakeEngine();
+  fillWorld();
+  const redo = row();
+  const other = { name: 'Token', host: 'b.test', redirected: false };
+  const steps = barredRowFixes({ ...report(), barred: [barred, other] }, redo);
+  expect(steps.map(({ label }) => label)).toEqual([
+    'Cho phép a.test:81 rồi chạy lại dòng này',
+    'Cho phép b.test rồi chạy lại dòng này',
+    'Mở trong két',
+  ]);
+  steps[1]?.run();
+  await expect.poll(redo.count).toBe(1);
+  expect(engine.paramsOf('vault.allow')).toEqual([{ name: 'Token', host: 'b.test' }]);
+});
+
+it('két khóa thì mở khóa rồi chạy lại, lỗi khác không mời gì', async () => {
+  const locked = report({ kind: 'vaultLocked', barred: null });
+  const [unlock] = barredRowFixes(locked, row());
+  expect(unlock?.label).toBe('Mở khóa két rồi chạy lại dòng này');
+  expect(barredRowFixes(report({ kind: 'token', barred: null }), row())).toEqual([]);
 });

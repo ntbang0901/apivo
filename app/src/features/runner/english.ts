@@ -105,6 +105,7 @@ export const english: Dictionary = {
   'Tiến độ': 'Progress',
   'Không mở được lần chạy này': "Couldn't open this run",
   'Đang chờ request đầu tiên…': 'Waiting for the first request…',
+  'Trả lời rồi chạy lại dòng này': 'Answer and rerun this row',
   'Đang chờ bạn điền câu hỏi của “{name}”': 'Waiting for you to fill in “{name}”',
   'Đang chờ bạn mở khóa két': 'Waiting for you to unlock the vault',
   'Đang chờ bạn cho phép script dùng két': 'Waiting for you to let a script use the vault',

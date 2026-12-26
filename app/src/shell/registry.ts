@@ -3,6 +3,7 @@ import type { ComponentType } from 'react';
 import { addTextActions, type TextAction } from '@/editor/textActions';
 import type {
   AuthDoc,
+  Compose,
   HistoryEntry,
   Kind,
   RunConfig,
@@ -182,19 +183,26 @@ export interface PartEditor {
 }
 
 /** Cách sửa ngay được khi một lần gửi hỏng, hiện thành nút dưới lời báo lỗi. */
+export interface FixStep {
+  label: string;
+  /** Đây là việc phải làm, gửi lại suông thì vẫn hỏng. */
+  primary?: boolean;
+  run: () => void;
+}
+
+/** Một dòng lỗi của lần chạy collection, sửa xong thì chạy lại đúng dòng đó. */
+export interface RowRedo {
+  run: () => Promise<unknown>;
+  /** Request của dòng này, trong môi trường của lần chạy. */
+  compose: () => Promise<Compose>;
+}
+
 export interface SendFix {
   id: string;
   order: number;
   /** Trả về danh sách trống khi không giúp được với lỗi này. */
-  steps: (
-    id: string,
-    report: SendReport,
-  ) => {
-    label: string;
-    /** Đây là việc phải làm, gửi lại suông thì vẫn hỏng. */
-    primary?: boolean;
-    run: () => void;
-  }[];
+  steps: (id: string, report: SendReport) => FixStep[];
+  rowSteps?: (report: SendReport, row: RowRedo) => FixStep[];
 }
 
 export interface AuthPanelProps {
