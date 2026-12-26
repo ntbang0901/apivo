@@ -105,7 +105,7 @@ fn conflict(text: &str) -> Option<Problem> {
     let start = marked("<<<<<<< ")?;
     marked(">>>>>>> ")?;
     Some(Problem {
-        message: "file đang xung đột Git: giữ một bản rồi xóa các dòng <<<<<<<, =======, >>>>>>>"
+        message: "file đang xung đột Git: giữ một bản rồi xóa các dòng đánh dấu (<<<<<<<, =======, >>>>>>>)"
             .into(),
         line: u64::try_from(start + 1).ok(),
         column: Some(1),

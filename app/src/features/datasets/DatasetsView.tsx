@@ -171,7 +171,7 @@ function Row({ id }: { id: string }) {
               </button>
             </li>
           ))}
-          {!node.parts?.length && <li className={styles.none}>{t('Chưa có nguồn')}</li>}
+          {!problem && !node.parts?.length && <li className={styles.none}>{t('Chưa có nguồn')}</li>}
         </ul>
       )}
     </li>
