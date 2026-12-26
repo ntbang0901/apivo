@@ -164,6 +164,36 @@ async fn notes_lead_to_the_item_they_talk_about() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn notes_still_lead_there_when_the_copy_got_another_name() {
+    let bench = Bench::new().await;
+    let mut doc = shop("Cửa hàng", "http://a.test");
+    doc["auth"] = json!({ "type": "bearer", "bearer": [{ "key": "token", "value": "chu-that" }] });
+    let mut done = Value::Null;
+    for _ in 0..2 {
+        let sources = json!([
+            { "type": "text", "text": doc.to_string() },
+            { "type": "text", "text": "HOST=a.test\nURL=${HOST}/x" },
+        ]);
+        let plan = read(&bench, sources).await;
+        let dotenv = json!({ "name": "thử", "variables": [], "watch": false });
+        let choices = json!([
+            { "file": plan["files"][0]["id"], "collections": ["add"] },
+            { "file": plan["files"][1]["id"], "dotenv": dotenv },
+        ]);
+        done = apply(&bench, choices).await;
+    }
+    let lead = |place: &str| {
+        let notes = done["notes"].as_array().unwrap();
+        let note = notes.iter().find(|note| note["place"] == place).unwrap();
+        note["item"].as_str().unwrap_or_default().to_owned()
+    };
+    let copy = bench.node(&lead("Cửa hàng")).await;
+    assert_eq!(copy["name"], "Cửa hàng (bản sao)");
+    let environment = bench.node(&lead("URL")).await;
+    assert_eq!(environment["kind"], "environment");
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn replacing_keeps_identity_and_undo_brings_the_old_one_back() {
     let bench = Bench::new().await;
     let plan = read_text(&bench, shop("Cửa hàng", "http://cu.test").to_string()).await;
@@ -664,6 +694,29 @@ async fn closing_stops_a_reading_that_is_still_waiting() {
         .await
         .unwrap();
     assert_eq!(result.unwrap().unwrap_err().code, ErrorCode::Refused);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn an_older_import_cannot_be_undone_under_a_newer_one() {
+    let bench = Bench::new().await;
+    for (id, take) in [("trước", "add"), ("sau", "replace")] {
+        let text = shop("Cửa hàng", take).to_string();
+        let sources = json!([{ "type": "text", "text": text }]);
+        let plan = bench
+            .call("import.read", json!({ "id": id, "sources": sources }))
+            .await;
+        let choices = json!([{ "file": plan["files"][0]["id"], "collections": [take] }]);
+        bench
+            .call("import.apply", json!({ "id": id, "choices": choices }))
+            .await;
+    }
+    let error = bench.fails("import.undo", json!({ "id": "trước" })).await;
+    assert!(error.message.contains("lần nhập sau"), "{}", error.message);
+    assert!(bench.files().contains("replace"));
+    for id in ["sau", "trước"] {
+        bench.call("import.undo", json!({ "id": id })).await;
+    }
+    assert!(names(&bench, "collections").await.is_empty());
 }
 
 #[tokio::test(flavor = "multi_thread")]

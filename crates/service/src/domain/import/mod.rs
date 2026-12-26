@@ -88,12 +88,19 @@ impl Imports {
         lock(&self.plans).remove(id);
     }
 
-    fn take_done(&self, id: &str, space: &str) -> Option<Done> {
+    fn take_done(&self, id: &str, space: &str) -> Result<Done, ApiError> {
         let mut all = lock(&self.done);
         let at = all
             .iter()
-            .position(|(known, done)| known == id && done.space == space)?;
-        Some(all.remove(at).1)
+            .position(|(known, done)| known == id && done.space == space)
+            .ok_or_else(|| ApiError::not_found("không còn gì để hoàn tác cho lần nhập này"))?;
+        let (_, done) = &all[at];
+        if all[at + 1..].iter().any(|(_, later)| later.replaced(done)) {
+            return Err(ApiError::refused(
+                "lần nhập sau đã thay những gì lần này nhập vào. Hãy hoàn tác lần nhập sau trước",
+            ));
+        }
+        Ok(all.remove(at).1)
     }
 
     /// Mở lại với cùng `id` thì lần đọc trước bị bỏ, vì người dùng đã đổi ý.

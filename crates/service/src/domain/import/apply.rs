@@ -127,9 +127,7 @@ pub(super) async fn apply(ctx: Ctx, params: ApplyImport) -> Result<ImportDone, A
 
 pub(super) async fn undo(ctx: Ctx, params: ImportId) -> Result<(), ApiError> {
     let imports = ctx.app.imports();
-    let done = imports
-        .take_done(&params.id, &ctx.space()?.id)
-        .ok_or_else(|| ApiError::not_found("không còn gì để hoàn tác cho lần nhập này"))?;
+    let done = imports.take_done(&params.id, &ctx.space()?.id)?;
     journal::undo(&ctx, done).await.map_err(|(error, rest)| {
         if let Some(rest) = rest {
             imports.remember(params.id, rest);
@@ -169,6 +167,16 @@ struct Writer<'d, 'a> {
     done: ImportDone,
     /// ID mới của các environment vừa nhập, theo ID cũ và theo tên trong từng file.
     environments: HashMap<String, String>,
+    landed: Vec<Landed>,
+    /// File đang được nhập, `None` khi là collection gom request của nhiều file.
+    job: Option<usize>,
+}
+
+/// Một phần tử đã nằm trong workspace, và tên của nó lúc còn trong file.
+struct Landed {
+    id: String,
+    name: String,
+    job: Option<usize>,
 }
 
 type Job<'p> = (&'p Row, &'p Bundle, &'p FileChoice);
@@ -179,6 +187,8 @@ impl<'d, 'a> Writer<'d, 'a> {
             desk,
             done: ImportDone::default(),
             environments: HashMap::new(),
+            landed: vec![],
+            job: None,
         }
     }
 
@@ -195,8 +205,8 @@ impl<'d, 'a> Writer<'d, 'a> {
         // Collection nhắc tới environment, kể cả environment nằm ở file khác, nên environment vào trước.
         self.environments(&jobs)?;
         let mut groups: BTreeMap<&str, Vec<&RequestDoc>> = BTreeMap::new();
-        for (row, bundle, choice) in &jobs {
-            let first = self.done.items.len();
+        for (job, (row, bundle, choice)) in jobs.iter().enumerate() {
+            self.job = Some(job);
             for (tree, take) in bundle.collections.iter().zip(&choice.collections) {
                 self.collection(tree, *take, choice.place.as_deref(), &row.name)?;
             }
@@ -216,10 +226,13 @@ impl<'d, 'a> Writer<'d, 'a> {
             if let Some(dotenv) = &choice.dotenv {
                 self.dotenv(row, dotenv)?;
             }
-            self.notes(&row.name, &bundle.notes, first);
         }
+        self.job = None;
         for (name, requests) in groups {
             self.group(name, requests)?;
+        }
+        for (job, (row, bundle, _)) in jobs.iter().enumerate() {
+            self.notes(job, &row.name, &bundle.notes);
         }
         Ok(())
     }
@@ -266,6 +279,7 @@ impl<'d, 'a> Writer<'d, 'a> {
             .map(|one| ((one.job, one.doc.name.as_str()), one.id.as_str()))
             .collect();
         for one in &planned {
+            self.job = Some(one.job);
             let mut doc = one.doc.clone();
             doc.extra.remove(ENVIRONMENT_ID);
             doc.extends = doc.extends.and_then(|base| {
@@ -298,6 +312,7 @@ impl<'d, 'a> Writer<'d, 'a> {
         mut doc: EnvironmentDoc,
         take: Take,
     ) -> Result<(), ApiError> {
+        let name = doc.name.clone();
         let secrets = take_secrets(&mut doc.variables);
         let known = old
             .map(|old| self.desk.files.get(old))
@@ -321,7 +336,7 @@ impl<'d, 'a> Writer<'d, 'a> {
             }
         };
         self.fill_secrets(&id, secrets)?;
-        self.imported(&id)
+        self.imported(&id, &name)
     }
 
     /// Bản sao cùng tên với bản đang có thì thêm "(bản sao)" để còn phân biệt được.
@@ -344,6 +359,7 @@ impl<'d, 'a> Writer<'d, 'a> {
         if take == Take::Skip {
             return Ok(());
         }
+        let name = tree.doc.name();
         let mut tree = tree.clone();
         let Doc::Collection(doc) = doc_mut(&mut tree) else {
             return Err(ApiError::internal("bản nhập không phải collection"));
@@ -362,9 +378,9 @@ impl<'d, 'a> Writer<'d, 'a> {
         let id = match old {
             Some(old) if take == Take::Replace => self.desk.replace(&old, &tree)?,
             old => {
-                let mut name = tree.doc.name().to_owned();
-                self.name_copy(&mut name, old.as_deref())?;
-                doc_mut(&mut tree).set_name(name);
+                let mut copy = name.to_owned();
+                self.name_copy(&mut copy, old.as_deref())?;
+                doc_mut(&mut tree).set_name(copy);
                 let tree = if old.is_some() {
                     tree.with_new_ids()
                 } else {
@@ -374,7 +390,7 @@ impl<'d, 'a> Writer<'d, 'a> {
             }
         };
         self.fill_secrets(&id, secrets)?;
-        self.imported(&id)
+        self.imported(&id, name)
     }
 
     /// Cả một collection thành một folder trong `place`. Folder không có biến, nên biến của nó chuyển
@@ -438,7 +454,7 @@ impl<'d, 'a> Writer<'d, 'a> {
             children: tree.children.clone(),
         };
         let id = self.desk.insert(&tree, &inside(place))?;
-        self.imported(&id)
+        self.imported(&id, tree.doc.name())
     }
 
     fn requests(&mut self, requests: &[RequestDoc], place: &str) -> Result<(), ApiError> {
@@ -447,7 +463,7 @@ impl<'d, 'a> Writer<'d, 'a> {
                 &Tree::leaf(Doc::Request(Box::new(doc.clone()))),
                 &inside(place),
             )?;
-            self.imported(&id)?;
+            self.imported(&id, &doc.name)?;
         }
         Ok(())
     }
@@ -465,7 +481,7 @@ impl<'d, 'a> Writer<'d, 'a> {
             }))
         };
         let id = self.desk.insert(&tree, &Place::default())?;
-        self.imported(&id)
+        self.imported(&id, name)
     }
 
     fn globals(&mut self, incoming: &[VariableDoc], take: TakeGlobals) -> Result<(), ApiError> {
@@ -525,7 +541,7 @@ impl<'d, 'a> Writer<'d, 'a> {
                 &snapshot,
             )?;
         }
-        self.imported(&id)
+        self.imported(&id, &choice.name)
     }
 
     fn fill_secrets(&mut self, scope: &str, secrets: Vec<(String, Value)>) -> Result<(), ApiError> {
@@ -535,8 +551,14 @@ impl<'d, 'a> Writer<'d, 'a> {
         Ok(())
     }
 
-    fn imported(&mut self, id: &str) -> Result<(), ApiError> {
+    /// `name` là tên trong file, có thể khác tên trong workspace khi là bản sao.
+    fn imported(&mut self, id: &str, name: &str) -> Result<(), ApiError> {
         let entry = self.desk.files.get(id)?;
+        self.landed.push(Landed {
+            id: id.to_owned(),
+            name: name.to_owned(),
+            job: self.job,
+        });
         self.done.items.push(ImportedItem {
             id: entry.id.clone(),
             kind: entry.kind,
@@ -545,19 +567,30 @@ impl<'d, 'a> Writer<'d, 'a> {
         Ok(())
     }
 
-    fn notes(&mut self, file: &str, notes: &[Note], first: usize) {
+    fn notes(&mut self, job: usize, file: &str, notes: &[Note]) {
         if notes.is_empty() {
             return;
         }
+        let is_mine = |one: &&Landed| one.job.is_none_or(|from| from == job);
+        let landed: Vec<&Landed> = self.landed.iter().filter(is_mine).collect();
         let mut places = Places::default();
-        for item in &self.done.items[first..] {
-            places.add(&item.id, self.desk.files);
+        for one in &landed {
+            places.add(&one.id, &one.name, self.desk.files);
         }
-        self.done.notes.extend(notes.iter().map(|note| DoneNote {
-            file: file.to_owned(),
-            place: note.place.clone(),
-            text: note.text.clone(),
-            item: places.find(&note.place),
+        // Lời chú có thể nói về một biến, thứ chỉ thấy được khi mở phần tử chứa nó.
+        let only = match landed[..] {
+            [one] => Some(&one.id),
+            _ => None,
+        };
+        self.done.notes.extend(notes.iter().map(|note| {
+            DoneNote {
+                file: file.to_owned(),
+                place: note.place.clone(),
+                text: note.text.clone(),
+                item: places
+                    .find(&note.place)
+                    .or_else(|| only.filter(|_| !note.place.is_empty()).cloned()),
+            }
         }));
     }
 }

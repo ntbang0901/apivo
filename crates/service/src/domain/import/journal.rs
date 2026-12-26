@@ -19,6 +19,20 @@ pub(super) struct Done {
     steps: Vec<Step>,
 }
 
+impl Done {
+    /// Lần nhập này đã thay một phần tử mà `earlier` đưa vào.
+    pub fn replaced(&self, earlier: &Self) -> bool {
+        self.space == earlier.space
+            && self.steps.iter().any(|step| match step {
+                Step::Removed { item, .. } => earlier
+                    .steps
+                    .iter()
+                    .any(|step| matches!(step, Step::Added(id) if *id == item.id)),
+                _ => false,
+            })
+    }
+}
+
 enum Step {
     Added(String),
     Removed {

@@ -10,21 +10,22 @@ pub(super) struct Places {
 }
 
 impl Places {
-    pub fn add(&mut self, id: &str, files: &Workspace) {
+    /// `name` là tên của phần tử lúc còn trong file, vì lời chú gọi nó bằng tên đó.
+    pub fn add(&mut self, id: &str, name: &str, files: &Workspace) {
         if let Ok(tree) = files.tree(id) {
-            self.node(&tree, &mut vec![]);
+            self.node(&tree, name, &mut vec![]);
         }
     }
 
-    fn node(&mut self, tree: &Tree, path: &mut Vec<String>) {
-        path.push(tree.doc.name().to_owned());
+    fn node(&mut self, tree: &Tree, name: &str, path: &mut Vec<String>) {
+        path.push(name.to_owned());
         // Nơi viết lời chú có khi kể tên collection ở đầu, có khi không.
         for from in 0..path.len().min(2) {
             note(&mut self.paths, path[from..].join(" / "), &tree.id);
         }
-        note(&mut self.names, tree.doc.name().to_owned(), &tree.id);
+        note(&mut self.names, name.to_owned(), &tree.id);
         for child in &tree.children {
-            self.node(child, path);
+            self.node(child, child.doc.name(), path);
         }
         path.pop();
     }
@@ -83,7 +84,7 @@ mod tests {
         };
         let id = files.insert(&shop, &Place::default()).unwrap();
         let mut places = Places::default();
-        places.add(&id, &files);
+        places.add(&id, "Cửa hàng", &files);
         let name = |place: &str| {
             let entry = files.get(&places.find(place)?).ok()?;
             let parent = entry
