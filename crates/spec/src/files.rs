@@ -361,6 +361,14 @@ pub fn join(base: &str, reference: &str) -> String {
         return whole.map_or_else(|_| reference.to_owned(), Into::into);
     }
     let reference = percent_decode_str(reference).decode_utf8_lossy();
+    // Đường dẫn tính từ gốc của máy chủ, chỉ có nghĩa khi đặc tả được tải từ web.
+    let from_root = reference.starts_with('/');
+    let base = if from_root { "" } else { base };
+    let start = if from_root || base.starts_with('/') {
+        "/"
+    } else {
+        ""
+    };
     let dir = base.rsplit_once('/').map_or("", |(dir, _)| dir);
     let mut parts: Vec<&str> = vec![];
     for part in dir.split('/').chain(reference.split(['/', '\\'])) {
@@ -372,7 +380,7 @@ pub fn join(base: &str, reference: &str) -> String {
             part => parts.push(part),
         }
     }
-    parts.join("/")
+    format!("{start}{}", parts.join("/"))
 }
 
 #[cfg(test)]
@@ -431,6 +439,21 @@ mod tests {
             cut.starts_with("không đọc được c.yaml: dòng 2 của file đó, "),
             "{cut}"
         );
+    }
+
+    #[test]
+    fn paths_are_joined_like_links() {
+        for (base, reference, expected) in [
+            ("", "./a.yaml", "a.yaml"),
+            ("x/y.yaml", "../z/a%20b.yaml", "z/a b.yaml"),
+            ("x/y.yaml", "../../a.yaml", "../a.yaml"),
+            ("x/y.yaml", "/z/a.yaml", "/z/a.yaml"),
+            ("/z/a.yaml", "b.yaml", "/z/b.yaml"),
+            ("https://a.vn/x/y.yaml", "../b.yaml", "https://a.vn/b.yaml"),
+            ("x.yaml", "https://a.vn/b.yaml", "https://a.vn/b.yaml"),
+        ] {
+            assert_eq!(join(base, reference), expected, "{base} {reference}");
+        }
     }
 
     #[test]

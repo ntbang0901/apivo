@@ -12,6 +12,7 @@ mod gather;
 mod git;
 mod journal;
 mod note;
+mod page;
 mod plan;
 mod view;
 mod web;

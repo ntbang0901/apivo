@@ -10,7 +10,7 @@ use std::{
 use s1post_exchange::Beside;
 use tempfile::TempDir;
 
-use super::Stop;
+use super::{Stop, page::Page};
 
 /// File lớn hơn mức này trong một thư mục hầu như không phải thứ người dùng muốn nhập.
 const BIG: u64 = 64 * 1024 * 1024;
@@ -40,6 +40,7 @@ pub(super) struct FileSet {
 enum Place {
     Disk(PathBuf),
     Memory(Files),
+    Web(Box<Page>),
 }
 
 impl FileSet {
@@ -92,6 +93,18 @@ impl FileSet {
         }
     }
 
+    /// Một file từ địa chỉ web.
+    pub fn page(page: Page) -> Self {
+        Self {
+            picked: vec![page.name().to_owned()],
+            place: Place::Web(Box::new(page)),
+            is_exact: true,
+            label: String::new(),
+            skipped: vec![],
+            keep: None,
+        }
+    }
+
     /// Đường dẫn thật trên đĩa, để theo dõi được file. Bản chép tạm thì không có.
     pub fn disk_path(&self, path: &str) -> Option<PathBuf> {
         match &self.place {
@@ -105,12 +118,13 @@ impl FileSet {
         match (path.rsplit_once('/'), &self.place) {
             (Some((dir, _)), _) => dir.rsplit('/').next().unwrap_or_default().to_owned(),
             (None, Place::Disk(root)) => name_of(root),
-            (None, Place::Memory(_)) => self.label.clone(),
+            (None, Place::Memory(_) | Place::Web(_)) => self.label.clone(),
         }
     }
 
     pub fn read(&self, path: &str) -> io::Result<Vec<u8>> {
         match &self.place {
+            Place::Web(page) => Ok(page.bytes().to_vec()),
             Place::Memory(files) => {
                 let missing =
                     || io::Error::new(io::ErrorKind::NotFound, format!("không có file {path}"));
@@ -130,6 +144,7 @@ impl FileSet {
     /// Mọi file nằm trong thư mục con `base`, đường dẫn tính từ `base`.
     fn list(&self, base: &str) -> Vec<String> {
         match &self.place {
+            Place::Web(_) => vec![],
             Place::Memory(files) => files
                 .keys()
                 .filter_map(|path| match base {
@@ -157,6 +172,7 @@ pub(super) fn read_up_to(path: &Path, limit: u64) -> io::Result<Vec<u8>> {
 pub(super) struct Near<'a> {
     set: &'a FileSet,
     base: String,
+    address: Option<String>,
     used: RefCell<BTreeSet<String>>,
 }
 
@@ -165,6 +181,10 @@ impl<'a> Near<'a> {
         Self {
             set,
             base: base_of(path).to_owned(),
+            address: match &set.place {
+                Place::Web(page) => Some(page.address()),
+                _ => None,
+            },
             used: RefCell::default(),
         }
     }
@@ -185,6 +205,9 @@ pub(super) fn base_of(path: &str) -> &str {
 
 impl Beside for Near<'_> {
     fn read(&self, reference: &str) -> io::Result<Vec<u8>> {
+        if let Place::Web(page) = &self.set.place {
+            return page.open(reference);
+        }
         let path = resolve(&self.base, reference)?;
         let bytes = self.set.read(&path)?;
         self.used.borrow_mut().insert(path);
@@ -193,6 +216,10 @@ impl Beside for Near<'_> {
 
     fn list(&self) -> Vec<String> {
         self.set.list(&self.base)
+    }
+
+    fn address(&self) -> Option<&str> {
+        self.address.as_deref()
     }
 }
 

@@ -15,40 +15,44 @@ pub struct Raml;
 
 /// Mọi đặc tả đều đi qua cùng một mô hình nên có chung các lựa chọn.
 const OPTIONS: &[OptionSpec] = &[
-    OptionSpec {
-        id: "names",
-        kind: OptionKind::Choice {
-            default: "summary",
-            values: &["summary", "operationId", "address"],
-        },
-    },
-    OptionSpec {
-        id: "folders",
-        kind: OptionKind::Choice {
-            default: "tags",
-            values: &["tags", "paths", "none"],
-        },
-    },
-    OptionSpec {
-        id: "samples",
-        kind: OptionKind::Choice {
-            default: "examples",
-            values: &["examples", "types"],
-        },
-    },
-    OptionSpec {
-        id: "optionalParams",
-        kind: OptionKind::Toggle { default: false },
-    },
-    OptionSpec {
-        id: "deprecated",
-        kind: OptionKind::Toggle { default: true },
-    },
-    OptionSpec {
-        id: "examples",
-        kind: OptionKind::Toggle { default: true },
-    },
+    choice("names", &["summary", "operationId", "address"]),
+    choice("folders", &["tags", "paths", "none"]),
+    SAMPLES,
+    OPTIONAL,
+    DEPRECATED,
+    EXAMPLES,
 ];
+/// RAML không có tag và `operationId`.
+const RAML_OPTIONS: &[OptionSpec] = &[
+    choice("names", &["summary", "address"]),
+    choice("folders", &["paths", "none"]),
+    SAMPLES,
+    OPTIONAL,
+    DEPRECATED,
+    EXAMPLES,
+];
+const SAMPLES: OptionSpec = choice("samples", &["examples", "types"]);
+const OPTIONAL: OptionSpec = toggle("optionalParams", false);
+const DEPRECATED: OptionSpec = toggle("deprecated", true);
+const EXAMPLES: OptionSpec = toggle("examples", true);
+
+/// Giá trị đầu là mặc định.
+const fn choice(id: &'static str, values: &'static [&'static str]) -> OptionSpec {
+    OptionSpec {
+        id,
+        kind: OptionKind::Choice {
+            default: values[0],
+            values,
+        },
+    }
+}
+
+const fn toggle(id: &'static str, default: bool) -> OptionSpec {
+    OptionSpec {
+        id,
+        kind: OptionKind::Toggle { default },
+    }
+}
 
 impl Format for OpenApi {
     fn id(&self) -> &'static str {
@@ -128,7 +132,7 @@ impl Format for Raml {
     }
 
     fn options(&self) -> &'static [OptionSpec] {
-        OPTIONS
+        RAML_OPTIONS
     }
 
     /// Các mảnh như `#%RAML 1.0 DataType` không tự đứng được, nên không nhận là một API.

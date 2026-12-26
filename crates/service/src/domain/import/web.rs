@@ -122,44 +122,50 @@ fn file_at(url: String) -> Address {
     }
 }
 
-/// Lỗi ngoài là app hỏng, lỗi trong là câu nói cho người dùng vì sao không tải được.
-pub(super) async fn download(ctx: &Ctx, url: &str) -> Result<Result<Vec<u8>, String>, ApiError> {
-    let settings = ctx.app.settings();
-    let client = match Client::new(network::client(&ctx.app, &settings)?) {
-        Ok(client) => client,
-        Err(error) => return Ok(Err(error.to_string())),
-    };
-    let url = match UrlDef::parse(url).to_wire(true) {
-        Ok(url) => url,
-        Err(error) => return Ok(Err(error.to_string())),
-    };
-    let mut headers = Headers::new();
-    headers.push("Accept", "*/*");
-    headers.push("User-Agent", "api-client");
-    headers.push("Accept-Encoding", "gzip, deflate, br");
-    let options = SendOptions {
-        timeout: Some(LIMIT),
-        max_body: Some(MOST_BYTES),
-        verify_tls: settings.send.verify_tls.unwrap_or(true),
-        ..SendOptions::default()
-    };
-    let request = Request {
-        method: "GET".into(),
-        url,
-        headers,
-        body: Body::empty(),
-    };
-    Ok(match client.send(request, &options).await {
-        Err(error) => Err(error.to_string()),
-        Ok(exchange) => match exchange.response().status {
+/// Tải nhiều file bằng cùng một kết nối. Câu lỗi là cho người dùng.
+pub(super) struct Downloader {
+    client: Client,
+    options: SendOptions,
+}
+
+impl Downloader {
+    /// Lỗi ngoài là app hỏng, lỗi trong là cài đặt mạng của người dùng chưa dùng được.
+    pub fn new(ctx: &Ctx) -> Result<Result<Self, String>, ApiError> {
+        let settings = ctx.app.settings();
+        let options = SendOptions {
+            timeout: Some(LIMIT),
+            max_body: Some(MOST_BYTES),
+            verify_tls: settings.send.verify_tls.unwrap_or(true),
+            ..SendOptions::default()
+        };
+        let client = Client::new(network::client(&ctx.app, &settings)?);
+        let client = client.map_err(|error| error.to_string());
+        Ok(client.map(|client| Self { client, options }))
+    }
+
+    pub async fn get(&self, url: &str) -> Result<Vec<u8>, String> {
+        let url = UrlDef::parse(url).to_wire(true);
+        let mut headers = Headers::new();
+        headers.push("Accept", "*/*");
+        headers.push("User-Agent", "api-client");
+        headers.push("Accept-Encoding", "gzip, deflate, br");
+        let request = Request {
+            method: "GET".into(),
+            url: url.map_err(|error| error.to_string())?,
+            headers,
+            body: Body::empty(),
+        };
+        let exchange = self.client.send(request, &self.options).await;
+        let exchange = exchange.map_err(|error| error.to_string())?;
+        match exchange.response().status {
             200..=299 => Ok(exchange.response().body.to_vec()),
             status @ (401 | 403 | 404) => Err(format!(
                 "địa chỉ này trả về mã {status}. Nếu phải đăng nhập mới xem được thì hãy tải file về máy \
                  rồi chọn file"
             )),
             status => Err(format!("địa chỉ này trả về mã {status}")),
-        },
-    })
+        }
+    }
 }
 
 #[cfg(test)]
