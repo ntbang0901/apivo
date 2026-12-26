@@ -78,7 +78,7 @@ export function ContextMenu({ items, children }: ContextMenuProps) {
     <BaseContextMenu.Root>
       <BaseContextMenu.Trigger
         render={children as ReactElement<Record<string, unknown>>}
-        onContextMenuCapture={prepare}
+        onContextMenu={prepare}
       />
       {shown && (
         <Base.Portal>
