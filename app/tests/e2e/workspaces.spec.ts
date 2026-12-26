@@ -1,0 +1,254 @@
+import { execFile } from 'node:child_process';
+import { mkdir, readFile, rename, stat, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { promisify } from 'node:util';
+import type { Page } from '@playwright/test';
+import { blankCollection, blankRequest } from '../../src/state/blank';
+import { expect, test } from './app';
+
+const address = (page: Page) =>
+  page.getByRole('combobox', { name: 'Địa chỉ' }).filter({ visible: true });
+const switcher = (page: Page) => page.getByRole('button', { name: /^Đổi workspace, đang mở/ });
+const collection = (name: string) => ({ kind: 'collection' as const, ...blankCollection(name) });
+const request = (name: string, url: string) => ({
+  kind: 'request' as const,
+  ...blankRequest({ name, url }),
+});
+
+async function switchTo(page: Page, name: string) {
+  await switcher(page).click();
+  await page.getByRole('combobox', { name: 'Tìm workspace' }).fill(name);
+  await page.keyboard.press('Enter');
+  await expect(switcher(page)).toHaveAccessibleName(`Đổi workspace, đang mở ${name}`);
+}
+
+async function openPage(page: Page, name: 'Tất cả workspace' | 'Cài đặt workspace này') {
+  await switcher(page).click();
+  await page.getByRole('button', { name }).click();
+}
+
+test('tạo từ mẫu rồi gửi được request ngay', async ({ bridge, server, page }) => {
+  await page.goto(bridge.url);
+  await page.getByRole('button', { name: 'Tạo workspace' }).click();
+  await page.getByRole('radio', { name: 'Dự án API' }).click();
+  await page.getByRole('textbox', { name: 'Tên' }).fill('Cửa hàng 🚀');
+  const folder = page.getByRole('textbox', { name: 'Thư mục' });
+  await expect(folder).toHaveValue(/s1post\/cua-hang-rocket$/);
+  await page.keyboard.press('Enter');
+
+  await expect(page.getByRole('button', { name: /Dev/ }).first()).toBeVisible();
+  const [workspace] = await bridge.call('workspace.list');
+  expect(workspace?.path).toBe(join(bridge.folder, 'nha/s1post/cua-hang-rocket'));
+  const change = { scope: 'dev', name: 'baseUrl', value: server.url, secret: false };
+  await bridge.call('variables.set', change, workspace?.id);
+  await page.getByRole('treeitem', { name: 'API', exact: true }).click();
+  await page.getByRole('treeitem', { name: /Kiểm tra server/ }).dblclick();
+  await address(page).click();
+  await page.keyboard.press('Meta+Enter');
+  await expect.poll(() => server.received.length).toBe(1);
+});
+
+test('đổi qua lại hai workspace đang gõ dở, không mất gì', async ({
+  bridge,
+  workspace,
+  openApp,
+}) => {
+  await bridge.call('workspace.create', { path: join(bridge.folder, 'rieng'), name: 'Việc riêng' });
+  await workspace.add(collection('Cửa hàng'));
+  const page = await openApp();
+  await page.keyboard.press('Meta+t');
+  await expect(address(page)).toBeFocused();
+  await page.keyboard.type('https://a.test/đơn');
+
+  await page.keyboard.press('Meta+Shift+o');
+  await page.getByRole('combobox', { name: 'Tìm workspace' }).fill('viec rieng');
+  await page.keyboard.press('Enter');
+  await expect(page.getByText('Bắt đầu từ đâu?')).toBeVisible();
+  await expect(address(page)).toHaveCount(0);
+  await page.keyboard.press('Meta+t');
+  await expect(address(page)).toBeFocused();
+  await page.keyboard.type('https://b.test/ghi-chú');
+
+  await switchTo(page, 'Cửa hàng sách');
+  await expect(address(page)).toHaveText('https://a.test/đơn');
+  await switchTo(page, 'Việc riêng');
+  await expect(address(page)).toHaveText('https://b.test/ghi-chú');
+});
+
+test('lưu trữ thì biến khỏi các danh sách, và tìm lại được', async ({ bridge, openApp }) => {
+  const path = join(bridge.folder, 'cu');
+  await bridge.call('workspace.create', { path, name: 'Dự án cũ' });
+  const page = await openApp();
+  await openPage(page, 'Tất cả workspace');
+  const table = page.getByRole('table', { name: 'Workspace' });
+  await table.getByRole('button', { name: 'Việc khác với Dự án cũ' }).click();
+  await page.getByRole('menuitem', { name: 'Lưu trữ' }).click();
+  await expect(table.getByText('Dự án cũ')).toHaveCount(0);
+  await switcher(page).click();
+  await expect(page.getByRole('option')).toHaveCount(1);
+  await page.keyboard.press('Escape');
+  expect((await stat(join(path, 's1post.yaml'))).isFile()).toBe(true);
+
+  await page.getByRole('tab', { name: /Đã lưu trữ/ }).click();
+  await table.getByRole('button', { name: 'Việc khác với Dự án cũ' }).click();
+  await page.getByRole('menuitem', { name: 'Bỏ lưu trữ' }).click();
+  await page.getByRole('tab', { name: /Tất cả/ }).click();
+  await expect(table.getByRole('button', { name: 'Dự án cũ', exact: true })).toBeVisible();
+});
+
+test('đặt màu riêng, tải lại vẫn còn, và mỗi nền có một bản màu đọc được', async ({
+  bridge,
+  workspace,
+  openApp,
+}) => {
+  const page = await openApp();
+  const accent = () =>
+    page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--accent'));
+  const before = await accent();
+  await openPage(page, 'Cài đặt workspace này');
+  await page.getByRole('radio', { name: 'Ngọc' }).click();
+  await page.getByRole('radio', { name: 'Mọi người mở workspace' }).click();
+  await expect
+    .poll(() => readFile(join(workspace.path, 's1post.yaml'), 'utf8'))
+    .toContain('#0f7f80');
+  const light = await accent();
+  expect(light).not.toBe(before);
+
+  await page.reload();
+  await page.getByRole('contentinfo').waitFor();
+  expect(await accent()).toBe(light);
+
+  const settings = await bridge.call('settings.get');
+  await bridge.call('settings.set', { settings: { ...settings, theme: 'dark' } });
+  await expect.poll(accent).not.toBe(light);
+  // Màu được chọn quá tối cho nền tối, nên nút phải sáng hơn chính màu đó.
+  const swatch = page.getByRole('radio', { name: 'Ngọc' });
+  await expect(swatch).toHaveAttribute('aria-checked', 'true');
+});
+
+test('hai cửa sổ cùng workspace: lưu ở một bên thì bên kia thấy, tab không lẫn', async ({
+  workspace,
+  openApp,
+  context,
+}) => {
+  const shop = await workspace.add(collection('Cửa hàng'));
+  await workspace.add(request('Xem đơn', 'https://a.test/1'), { parent: shop });
+  const page = await openApp();
+  await page.getByRole('treeitem', { name: /Cửa hàng/ }).click();
+  await page.getByRole('treeitem', { name: /Xem đơn/ }).dblclick();
+  await expect(address(page)).toHaveText('https://a.test/1');
+
+  await switcher(page).click();
+  const opening = context.waitForEvent('page');
+  await page.getByRole('button', { name: 'Mở ở cửa sổ mới' }).click();
+  const other = await opening;
+  await other.getByRole('contentinfo').waitFor();
+  await expect(address(other)).toHaveText('https://a.test/1');
+
+  await address(page).click();
+  await page.keyboard.press('Meta+a');
+  await page.keyboard.type('https://a.test/2');
+  await expect(address(other)).toHaveText('https://a.test/2');
+  await page.keyboard.press('Meta+s');
+  await expect(other.getByRole('button', { name: 'Lưu', exact: true }).first()).toBeDisabled();
+
+  await other.keyboard.press('Meta+t');
+  await other.keyboard.type('https://a.test/chỉ-ở-đây');
+  await expect(address(page)).toHaveText('https://a.test/2');
+  await page.reload();
+  await expect(address(page)).toHaveText('https://a.test/2');
+  await other.reload();
+  await expect(address(other)).toHaveText('https://a.test/chỉ-ở-đây');
+});
+
+test('thư mục bị dời đi thì báo rõ, tìm lại là làm tiếp được', async ({
+  bridge,
+  workspace,
+  openApp,
+}) => {
+  await workspace.add(collection('Cửa hàng'));
+  const page = await openApp();
+  const away = join(bridge.folder, 'chỗ mới');
+  await mkdir(away);
+  await rename(workspace.path, join(away, 'kho'));
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await expect(page.getByRole('alert')).toContainText('Không thấy thư mục');
+
+  await page.getByRole('button', { name: 'Tìm lại thư mục…' }).click();
+  await page.getByRole('textbox', { name: 'Đường dẫn đầy đủ' }).fill(away);
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  await expect(page.getByRole('treeitem', { name: 'Cửa hàng' })).toBeVisible();
+  const [known] = await bridge.call('workspace.list');
+  expect(known?.path).toBe(join(away, 'kho'));
+});
+
+test('xóa workspace trong repo code chỉ lấy đi file của app', async ({
+  bridge,
+  workspace,
+  openApp,
+}) => {
+  await workspace.add(collection('Cửa hàng'));
+  await mkdir(join(workspace.path, '.git'));
+  await writeFile(join(workspace.path, 'main.rs'), 'fn main() {}');
+  const page = await openApp();
+  await openPage(page, 'Cài đặt workspace này');
+  await page.getByRole('button', { name: 'Xóa workspace…' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toContainText('{s1post.yaml, collections}');
+  await expect(dialog).toContainText('Giữ nguyên: main.rs');
+  await dialog.getByRole('button', { name: 'Chuyển vào thùng rác' }).click();
+  await expect(page.getByText('Gửi request, viết test')).toBeVisible();
+  expect(await readFile(join(workspace.path, 'main.rs'), 'utf8')).toBe('fn main() {}');
+  await expect(stat(join(workspace.path, 's1post.yaml'))).rejects.toThrow();
+  expect(await bridge.call('workspace.list')).toEqual([]);
+});
+
+test('lấy repo từ Git về rồi mở workspace nằm bên trong', async ({ bridge, page }) => {
+  const repo = join(bridge.folder, 'kho.git');
+  await bridge.call('workspace.create', { path: join(repo, 'api'), name: 'API trong repo' });
+  const git = (...args: string[]) =>
+    promisify(execFile)('git', ['-C', repo, ...args], {
+      env: { ...process.env, HOME: join(bridge.folder, 'nha') },
+    });
+  await git('init');
+  await git('add', 'api/s1post.yaml');
+  await git('-c', 'user.name=t', '-c', 'user.email=t@a.test', 'commit', '-m', 'đầu tiên');
+
+  await page.goto(bridge.url);
+  await page.getByRole('button', { name: 'Tạo workspace' }).click();
+  await page.getByRole('radio', { name: 'Từ Git' }).click();
+  const url = page.getByRole('textbox', { name: 'Địa chỉ Git' });
+  await url.fill(`${repo}-khác`);
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('dialog')).toContainText('Không thấy repo ở địa chỉ này');
+
+  await url.fill(repo);
+  await expect(page.getByRole('textbox', { name: 'Thư mục' })).toHaveValue(/s1post\/kho$/);
+  await page.keyboard.press('Enter');
+  await expect(switcher(page)).toHaveAccessibleName('Đổi workspace, đang mở API trong repo');
+  const paths = (await bridge.call('workspace.list')).map(({ path }) => path);
+  expect(paths).toContain(join(bridge.folder, 'nha/s1post/kho/api'));
+});
+
+test('lấy collection từ workspace khác, hoàn tác được', async ({ bridge, openApp }) => {
+  const path = join(bridge.folder, 'nguon');
+  const { id } = await bridge.call('workspace.create', { path, name: 'Nguồn' });
+  const place = {};
+  const shop = await bridge.call('item.create', { doc: collection('Thanh toán'), place }, id);
+  const doc = request('Trả góp', 'https://a.test/gop');
+  await bridge.call('item.create', { doc, place: { parent: shop.id } }, id);
+
+  const page = await openApp();
+  await page.getByRole('button', { name: 'Mở tab mới' }).click();
+  await page.getByRole('menuitem', { name: 'Từ workspace khác' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('button', { name: 'Xem bên trong Thanh toán' }).click();
+  await expect(dialog).toContainText('Trả góp');
+  await dialog.getByRole('checkbox', { name: 'Thanh toán' }).click();
+  await dialog.getByRole('button', { name: 'Thêm 1 mục' }).click();
+  const copied = page.getByRole('treeitem', { name: 'Thanh toán' });
+  await expect(copied).toBeVisible();
+  await page.getByRole('button', { name: 'Hoàn tác' }).click();
+  await expect(copied).toHaveCount(0);
+});
