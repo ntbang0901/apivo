@@ -31,13 +31,16 @@ export function rowsOf(entries: HistoryEntry[], now: number): Row[] {
   return rows;
 }
 
+/** Dài hơn nữa thì không dòng nào hiện hết, mà WebKit lại để trống cả dòng. */
+const LONGEST = 300;
+
 /** Địa chỉ để đọc lướt: bỏ `https://`, và hiện chữ có dấu thay vì `%C3%A1`. */
 export function shownAddress(url: string): string {
   const text = url.replace(/^https?:\/\//i, '');
   try {
-    return decodeURI(text);
+    return decodeURI(text).slice(0, LONGEST);
   } catch {
-    return text;
+    return text.slice(0, LONGEST);
   }
 }
 

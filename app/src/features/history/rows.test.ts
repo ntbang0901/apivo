@@ -57,6 +57,10 @@ describe('địa chỉ', () => {
     expect(shownAddress('https://a.test/100%')).toBe('a.test/100%');
   });
 
+  it('cắt địa chỉ quá dài', () => {
+    expect(shownAddress(`https://a.test/${'x'.repeat(5000)}`)).toHaveLength(300);
+  });
+
   it('tách ở đoạn cuối của đường dẫn, dấu gạch chéo trong query không tính', () => {
     expect(splitAddress('a.test/v1/orders?next=/a/b')).toEqual(['a.test/v1', '/orders?next=/a/b']);
     expect(splitAddress('a.test/v1/orders/')).toEqual(['a.test/v1', '/orders/']);

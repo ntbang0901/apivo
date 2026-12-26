@@ -94,14 +94,19 @@
   text-overflow: ellipsis;
 }
 
-/* Phần đầu co hết mức rồi mới tới phần đuôi. */
+/*
+ * Phần đầu co trước, tới mức còn nhận ra server thì phần đuôi mới co. Mức đó là số nhỏ hơn giữa
+ * `width` và bề rộng của chữ, và chỉ được tính khi `overflow` không phải là `hidden`.
+ */
 .head {
-  min-width: 24px;
+  flex: 0 1000 max-content;
+  width: 40%;
+  min-width: auto;
+  overflow: clip;
 }
 
 .tail {
-  flex: none;
-  max-width: calc(100% - 24px);
+  min-width: 0;
 }
 
 .name {
