@@ -1414,6 +1414,17 @@ export type RunCertificate = { host: string, subject: string,
  */
 validTo: number, expired: boolean, };
 
+export type RunCommand = { 
+/**
+ * Lệnh phải chạy từ thư mục này.
+ */
+folder: string, command: string, gaps: Array<RunCommandGap>, };
+
+/**
+ * Điều mà lệnh này làm khác với khi chạy trong app.
+ */
+export type RunCommandGap = { "kind": "secrets", variables: Array<string>, } | { "kind": "localValues", variables: Array<string>, } | { "kind": "together" } | { "kind": "split" } | { "kind": "cookies" } | { "kind": "proxy" } | { "kind": "certificates" } | { "kind": "dataOutside" };
+
 export type RunComparison = { 
 /**
  * Lần chạy được đem ra so.
@@ -1958,6 +1969,12 @@ app?: boolean, };
 export type SetValue = { scope: string, name: string, value: JsonValue, secret: boolean, };
 
 export type SettingsPath = { path: string, };
+
+export type ShowCommand = { targets: Array<string>, config: RunConfig, environment?: string, 
+/**
+ * Ghi thêm báo cáo JUnit cho CI đọc.
+ */
+junit: boolean, };
 
 export type SkippedItem = { id: string, 
 /**
@@ -2571,6 +2588,7 @@ export interface Api {
   'response.text': { params: ReadResponse; result: ResponseText };
   'response.value': { params: ReadValue; result: string | null };
   'response.view': { params: ReadView; result: ViewInfo };
+  'run.command': { params: ShowCommand; result: RunCommand };
   'run.compare': { params: CompareRuns; result: RunComparison | null };
   'run.data': { params: ReadData; result: RunData };
   'run.export': { params: ExportRun; result: null };

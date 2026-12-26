@@ -8,8 +8,7 @@ use std::{
 
 use anyhow::{Context, Error, Result, bail};
 use s1post_core::{Scope, Scopes};
-use s1post_model::Collection;
-use s1post_runner::{Listener, RunEnd, RunOptions, Selection, count_requests};
+use s1post_runner::{Listener, Ordered, Parallel, RunEnd, RunOptions, Selection, places};
 use time::UtcOffset;
 
 use crate::{
@@ -27,20 +26,22 @@ use crate::{
     },
     setup::{Everyone, Setup},
     text::Style,
+    workspace::{self, Course},
 };
 
 const FAILED: u8 = 1;
 
 struct Job {
-    collection: Collection,
+    course: Course,
     requests: usize,
 }
 
 /// Trả về mã thoát. Lỗi trả về là lỗi của chính lệnh, ví dụ file không đọc được.
-pub async fn run(args: RunArgs, offset: UtcOffset) -> Result<u8> {
+pub async fn run(mut args: RunArgs, offset: UtcOffset) -> Result<u8> {
     if args.export_collection.is_some() && args.collections.len() > 1 {
         bail!("--export-collection chỉ dùng được khi chạy một collection");
     }
+    let courses = workspace::prepare(&mut args)?;
     let mut setup = Setup::new(
         &args.variables,
         &args.network,
@@ -48,15 +49,34 @@ pub async fn run(args: RunArgs, offset: UtcOffset) -> Result<u8> {
         vec![],
     )
     .await?;
-    let selection = selection(&args);
     let mut jobs = vec![];
-    for path in &args.collections {
-        let collection = setup.loader.collection(path).await?;
-        let requests =
-            count_requests(&collection, &selection).with_context(|| path.display().to_string())?;
+    for (path, course) in args.collections.iter().zip(courses) {
+        let course = match course {
+            Some(course) => {
+                let own = Scope {
+                    values: course.collection.variables.clone(),
+                    ..Scope::default()
+                };
+                let scopes = [&setup.environment, &own, &setup.globals];
+                args.notes
+                    .extend(workspace::blank_secrets(scopes).iter().map(|name| {
+                        format!(
+                            "biến bí mật \"{name}\" chưa có giá trị, thêm --env-var {name}=GIÁ_TRỊ"
+                        )
+                    }));
+                course
+            }
+            None => Course {
+                collection: setup.loader.collection(path).await?,
+                selection: selection(&args),
+                together: vec![],
+            },
+        };
+        let places = places(&course.collection, &course.selection)
+            .with_context(|| path.display().to_string())?;
         jobs.push(Job {
-            collection,
-            requests,
+            requests: places.len(),
+            course,
         });
     }
     let rows = match &args.iteration_data {
@@ -65,7 +85,10 @@ pub async fn run(args: RunArgs, offset: UtcOffset) -> Result<u8> {
     };
 
     let now = clock::for_file_name(SystemTime::now(), offset);
-    let stem = format!("{}-{now}", files::clean_name(&jobs[0].collection.name));
+    let stem = format!(
+        "{}-{now}",
+        files::clean_name(&jobs[0].course.collection.name)
+    );
     let mut reports = Files::choose(&args, &stem)?;
     let exports = Exports::choose(&args, &stem);
     let mut places = reports.places(jobs.len());
@@ -90,6 +113,11 @@ pub async fn run(args: RunArgs, offset: UtcOffset) -> Result<u8> {
     let mut runs: Vec<RunRecord> = vec![];
     let mut waiting = jobs.into_iter();
     for job in waiting.by_ref() {
+        let Course {
+            collection,
+            selection,
+            together,
+        } = job.course;
         let ledger = Arc::new(Ledger::new(reports.needs_records()));
         let mut listeners = listeners.clone();
         listeners.push(ledger.clone());
@@ -97,12 +125,12 @@ pub async fn run(args: RunArgs, offset: UtcOffset) -> Result<u8> {
             environment: setup.environment.clone(),
             globals: setup.globals.clone(),
             collection: Scope {
-                values: job.collection.variables.clone(),
+                values: collection.variables.clone(),
                 ..Scope::default()
             },
             ..Scopes::default()
         };
-        setup.masks.learn_collection(&job.collection);
+        setup.masks.learn_collection(&collection);
         setup.masks.learn(&before);
         warn(&setup.masks, screen.as_deref());
         // Hết giờ rồi thì vẫn đưa vào một chút, vì số 0 nghĩa là không giới hạn.
@@ -113,7 +141,7 @@ pub async fn run(args: RunArgs, offset: UtcOffset) -> Result<u8> {
         let options = RunOptions {
             environment: before.environment.clone(),
             globals: before.globals.clone(),
-            selection: selection.clone(),
+            selection,
             data: rows.clone(),
             iterations: args.iteration_count,
             delay: args.delay_request,
@@ -122,19 +150,28 @@ pub async fn run(args: RunArgs, offset: UtcOffset) -> Result<u8> {
             stop_on_failure: args.bail.contains(&Bail::Failure),
             stop_on_error: args.bail.contains(&Bail::Folder),
             require_variables: args.variables.require_variables,
-            retry: network::retry(&args.network, false),
+            retry: network::retry(&args.network, args.retry_on_error_status),
             preview: args.network.dry_run,
+            parallel: Parallel {
+                threads: args.threads.unwrap_or(1),
+                together,
+                shared_cookies: args.share_cookies,
+            },
             ..RunOptions::default()
         };
+        let iterations = args.iteration_count.unwrap_or(rows.len().max(1) as u32);
+        // Các vòng xen vào nhau thì màn hình và báo cáo đều không đọc được.
+        let ordered = Arc::new(Ordered::new(Arc::new(Everyone(listeners)), 0..iterations));
         let started_at = SystemTime::now();
         let timer = Instant::now();
         let outcome = tokio::select! {
-            outcome = setup.runner.run(&job.collection, options, Arc::new(Everyone(listeners))) => Some(outcome?),
+            outcome = setup.runner.run(&collection, options, ordered.clone()) => Some(outcome?),
             interrupt = interrupts.next() => {
                 stopped_by = Some(interrupt);
                 None
             }
         };
+        ordered.finish();
         let results = ledger.take();
         let (end, scopes) = match outcome {
             // Hết giờ thì `outcome` không có những gì script của request đang dở vừa đặt.
@@ -148,11 +185,11 @@ pub async fn run(args: RunArgs, offset: UtcOffset) -> Result<u8> {
         setup.environment = scopes.environment.clone();
         setup.globals = scopes.globals.clone();
         let run = RunRecord {
-            collection: job.collection,
+            collection,
             scopes,
             started_at,
             elapsed: timer.elapsed(),
-            iterations: args.iteration_count.unwrap_or(rows.len().max(1) as u32),
+            iterations,
             requests: job.requests,
             end,
             results,
@@ -177,7 +214,7 @@ pub async fn run(args: RunArgs, offset: UtcOffset) -> Result<u8> {
         }
     });
 
-    let unrun: Vec<_> = waiting.map(|job| job.collection.name).collect();
+    let unrun: Vec<_> = waiting.map(|job| job.course.collection.name).collect();
     if let Some(screen) = screen.as_ref().filter(|_| shows_run(&args)) {
         screen.totals(&runs, &unrun);
     }

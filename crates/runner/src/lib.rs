@@ -36,7 +36,7 @@ pub use files::{FileAccess, FileError, decode_base64};
 pub use item::{Answer, Retested};
 pub use options::{AwsSource, Limits, Parallel, Pick, Retry, RunOptions, RunnerConfig};
 pub use ordered::Ordered;
-pub use plan::{ItemInfo, PlanError, Selection, count_requests, items};
+pub use plan::{ItemInfo, PlanError, Selection, items, places};
 pub use redact::{MASK, Redactor};
 pub use run::{RunEnd, RunOutcome, Runner, RunnerError};
 pub use view::{reason_phrase, status_text};

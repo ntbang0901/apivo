@@ -235,7 +235,7 @@ fn an_empty_name_never_means_a_nameless_request() {
 
 #[test]
 fn tells_how_many_requests_will_run() {
-    let count = |selection| count_requests(&sample(), &selection);
+    let count = |selection| places(&sample(), &selection).map(|places| places.len());
     assert_eq!(count(Selection::All), Ok(4));
     assert_eq!(count(only(&["G"])), Ok(1));
     assert_eq!(

@@ -1,5 +1,6 @@
 //! Chạy cả collection: nhiều request, nhiều vòng, và xem lại các lần đã chạy.
 
+mod command;
 mod compare;
 mod course;
 mod data;
@@ -30,6 +31,7 @@ pub(crate) fn routes() -> Vec<Route> {
         Route::new("run.start", start::start),
         Route::new("run.stop", stop),
         Route::new("run.data", data::read),
+        Route::new("run.command", command::show),
         Route::new("run.compare", compare::compare),
         Route::new("run.export", export::export),
         Route::new("run.import", import::import),

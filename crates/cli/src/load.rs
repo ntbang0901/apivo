@@ -9,6 +9,8 @@ use s1post_http::{CertSource, Client, ClientCert, ClientConfig, SendOptions};
 use s1post_model::{Collection, RowFormat, UrlDef, parse_dotenv, parse_rows, parse_scope};
 use serde_json::Value;
 
+use crate::workspace;
+
 /// Đọc file trên máy, hoặc tải về khi đường dẫn là URL.
 pub struct Loader {
     client: ClientConfig,
@@ -59,6 +61,9 @@ impl Loader {
     }
 
     pub async fn scope(&self, source: &Path) -> Result<Scope> {
+        if let Some(scope) = workspace::scope(source)? {
+            return Ok(scope);
+        }
         let text = self.read(source).await?;
         parse_scope(&text).with_context(|| source.display().to_string())
     }

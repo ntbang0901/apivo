@@ -91,9 +91,10 @@ impl Plan {
     }
 }
 
-/// Số request sẽ chạy trong mỗi vòng. Dùng để báo tên gõ sai trước khi gửi gì.
-pub fn count_requests(collection: &Collection, selection: &Selection) -> Result<usize, PlanError> {
-    select(&Plan::new(collection), selection).map(|(order, _)| order.len())
+/// Vị trí trong [`items`] của những request sẽ chạy trong mỗi vòng. Dùng để báo tên gõ sai trước khi
+/// gửi gì.
+pub fn places(collection: &Collection, selection: &Selection) -> Result<Vec<usize>, PlanError> {
+    select(&Plan::new(collection), selection).map(|(order, _)| order)
 }
 
 /// Mọi request theo thứ tự hiện trong cây.

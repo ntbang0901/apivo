@@ -20,6 +20,7 @@ mod send;
 mod setup;
 mod text;
 mod usage;
+mod workspace;
 
 use std::{
     env,

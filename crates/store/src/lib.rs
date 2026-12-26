@@ -7,6 +7,7 @@ mod compact;
 mod convert;
 mod doc;
 mod merge;
+mod pick;
 mod tree;
 mod workspace;
 
@@ -21,6 +22,7 @@ pub use doc::{
     VariableDoc, picked_by_tags,
 };
 pub use merge::{Merged, merge};
+pub use pick::{Picked, picks};
 pub use tree::{Tree, id_from, new_id};
 pub use workspace::{
     Change, Entry, GLOBALS, Manifest, Place, Placed, Problem, Removed, Save, StoreError, Workspace,

@@ -7,7 +7,7 @@ use s1post_core::Scope;
 use s1post_local::{NewRun, now};
 use s1post_model::Collection;
 use s1post_runner::{Parallel, Pick, Retry, RunOptions, Selection};
-use s1post_store::{RunConfig, RunCookies, RunStop, collection_to_model};
+use s1post_store::{Picked, RunConfig, RunCookies, RunStop, collection_to_model};
 use serde::Deserialize;
 use ts_rs::TS;
 
@@ -88,7 +88,12 @@ pub(super) async fn start(ctx: Ctx, params: StartRun) -> Result<RunEntry, ApiErr
         };
         planned += laps as u32;
         let first = items.len() as u32;
-        items.extend(leg.picks.iter().map(|pick| pick.info.clone()));
+        items.extend(leg.picks.iter().map(|pick| RunItemInfo {
+            id: Some(pick.id.clone()),
+            name: pick.name.clone(),
+            method: pick.method.clone(),
+            path: pick.path.clone(),
+        }));
         stages.push(stage(&ctx, leg, picks, first, &config, &rows, iterations));
     }
     if stages.is_empty() {
@@ -178,7 +183,7 @@ fn stage(
 ) -> Stage {
     let collection = collection_to_model(&leg.tree);
     let settings = ctx.app.settings();
-    let ids = |picked: &dyn Fn(&&super::course::Picked) -> bool| {
+    let ids = |picked: &dyn Fn(&&Picked) -> bool| {
         let chosen = leg.picks.iter().filter(picked);
         chosen.map(|pick| pick.id.clone()).collect::<Vec<_>>()
     };

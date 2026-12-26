@@ -58,7 +58,7 @@ pub struct Cli {
 
 #[derive(Subcommand, Debug)]
 pub enum Command {
-    /// Chạy một hoặc nhiều collection Postman
+    /// Chạy một hoặc nhiều collection
     #[command(help_template = HELP, override_usage = "s1post run <COLLECTION>... [TÙY CHỌN]", args_override_self = true, after_help = EXIT_CODES)]
     Run(Box<RunArgs>),
     /// Gửi một request
@@ -68,7 +68,8 @@ pub enum Command {
 
 #[derive(Args, Debug)]
 pub struct RunArgs {
-    /// File collection v2.1 hoặc v2.0. Nhiều file thì chạy lần lượt, biến được giữ sang file sau
+    /// File collection v2.1 hoặc v2.0, hoặc thư mục collection trong workspace. Nhiều collection thì
+    /// chạy lần lượt, biến được giữ sang collection sau
     #[arg(required = true, value_name = "COLLECTION", help_heading = "Đối số")]
     pub collections: Vec<PathBuf>,
 
@@ -92,6 +93,15 @@ pub struct RunArgs {
     /// Chỉ chạy các mục này, theo đúng thứ tự đã ghi. Nhận tên, ID hoặc "Folder/Request"
     #[arg(short = 'i', long, value_name = "TÊN", help_heading = "Chạy gì")]
     pub item: Vec<String>,
+    /// Chạy theo cách đã lưu trong collection của workspace. Cờ gõ thêm thì thắng
+    #[arg(long, value_name = "TÊN", help_heading = "Chạy gì")]
+    pub run: Option<String>,
+    /// Chỉ chạy request mang nhãn này, hoặc nằm trong folder mang nhãn này. Dùng được nhiều lần
+    #[arg(long, value_name = "NHÃN", help_heading = "Chạy gì")]
+    pub tag: Vec<String>,
+    /// Bỏ qua request mang nhãn này. Dùng được nhiều lần
+    #[arg(long, value_name = "NHÃN", help_heading = "Chạy gì")]
+    pub skip_tag: Vec<String>,
 
     /// Nghỉ giữa hai request, ví dụ 200, 200ms, 2s
     #[arg(long, value_name = "THỜI GIAN", value_parser = duration, default_value = "0", hide_default_value = true, help_heading = "Nhịp chạy")]
@@ -102,6 +112,15 @@ pub struct RunArgs {
     /// Dừng ở chỗ hỏng đầu tiên. "folder" thì test hỏng vẫn chạy tiếp, chỉ dừng khi không gửi được hoặc script lỗi
     #[arg(long, value_name = "KIỂU", num_args = 0..=1, default_missing_value = "failure", value_delimiter = ',', hide_possible_values = true, help_heading = "Nhịp chạy")]
     pub bail: Vec<Bail>,
+    /// Số vòng chạy cùng lúc. Mỗi vòng dùng một bản biến và cookie riêng
+    #[arg(long, value_name = "SỐ", value_parser = at_least_one, help_heading = "Nhịp chạy")]
+    pub threads: Option<u32>,
+    /// Các vòng chạy cùng lúc dùng chung cookie
+    #[arg(long, help_heading = "Nhịp chạy")]
+    pub share_cookies: bool,
+    /// Với --retry, mã từ 400 trở lên cũng là hỏng
+    #[arg(long, help_heading = "Nhịp chạy")]
+    pub retry_on_error_status: bool,
 
     #[command(flatten)]
     pub network: NetworkArgs,
