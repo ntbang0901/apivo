@@ -1,11 +1,14 @@
 use s1post_model::{Param, RequestDef};
+use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 
 use super::{body, fields, request};
-use crate::{ExampleDoc, ExampleRequest, ExampleResponse, Field, RequestDoc, tree::new_id};
+use crate::{
+    CompareRules, ExampleDoc, ExampleRequest, ExampleResponse, Field, RequestDoc, tree::new_id,
+};
 
 /// Các khóa đã có chỗ riêng trong `ExampleDoc`.
-const KNOWN: [&str; 8] = [
+const KNOWN: [&str; 9] = [
     "id",
     "name",
     "originalRequest",
@@ -14,7 +17,32 @@ const KNOWN: [&str; 8] = [
     "header",
     "body",
     "_postman_previewlanguage",
+    OWN,
 ];
+
+/// Postman không có chỗ cho những thứ này nhưng giữ nguyên khóa lạ, nên nhập lại không mất gì.
+const OWN: &str = "x-s1post";
+
+#[derive(Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+struct Own {
+    /// Body nhị phân ở dạng base64.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    body: Option<String>,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    cut: bool,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    baseline: bool,
+    #[serde(skip_serializing_if = "is_default")]
+    rules: CompareRules,
+}
+
+fn is_default(rules: &CompareRules) -> bool {
+    *rules == CompareRules::default()
+}
+
+/// Đứng thay body nhị phân trong file của Postman.
+const BINARY: &str = "Body này là dữ liệu nhị phân, Postman không giữ được trong ví dụ.";
 
 pub(super) fn to_model(example: &ExampleDoc) -> Value {
     let mut map = Map::new();
@@ -47,7 +75,21 @@ pub(super) fn to_model(example: &ExampleDoc) -> Value {
         |field| json!({ "key": field.name, "value": field.value.as_deref().unwrap_or_default() }),
     );
     map.insert("header".into(), headers.collect());
-    map.insert("body".into(), response.body.clone().into());
+    let mut own = Own {
+        cut: response.cut,
+        baseline: example.baseline,
+        rules: example.rules.clone(),
+        ..Own::default()
+    };
+    if response.base64 {
+        map.insert("body".into(), BINARY.into());
+        own.body = Some(response.body.clone());
+    } else {
+        map.insert("body".into(), response.body.clone().into());
+    }
+    if own != Own::default() {
+        map.insert(OWN.into(), json!(own));
+    }
     for (key, value) in &example.other {
         map.entry(key.clone()).or_insert_with(|| value.clone());
     }
@@ -62,6 +104,13 @@ pub(super) fn from_model(value: &Value) -> ExampleDoc {
             .filter(|value| value.is_string() || value.is_number())
             .map(s1post_core::value_to_text)
     };
+    let own: Own = map
+        .get(OWN)
+        .and_then(|own| Own::deserialize(own).ok())
+        .unwrap_or_default();
+    let body = text("body").unwrap_or_default();
+    // Người dùng đã viết body khác trong Postman thì bản nhị phân cũ không còn đúng.
+    let bytes = own.body.filter(|_| body == BINARY);
     ExampleDoc {
         id: text("id")
             .or_else(|| text("_postman_id"))
@@ -89,9 +138,13 @@ pub(super) fn from_model(value: &Value) -> ExampleDoc {
                 .unwrap_or_default(),
             reason: text("status").unwrap_or_default(),
             headers: headers(map.get("header")),
-            body: text("body").unwrap_or_default(),
+            base64: bytes.is_some(),
+            cut: own.cut,
+            body: bytes.unwrap_or(body),
             language: text("_postman_previewlanguage").unwrap_or_default(),
         },
+        baseline: own.baseline,
+        rules: own.rules,
         other: map
             .iter()
             .filter(|(key, _)| !KNOWN.contains(&key.as_str()))

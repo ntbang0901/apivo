@@ -273,6 +273,8 @@ pub(crate) struct ExampleNode {
     id: String,
     name: String,
     status: u16,
+    /// Được so với response sau mỗi lần gửi.
+    baseline: bool,
 }
 
 #[derive(Clone, Serialize, TS)]
@@ -329,6 +331,7 @@ impl TreeNode {
                         id: example.id.clone(),
                         name: example.name.clone(),
                         status: example.response.status,
+                        baseline: example.baseline,
                     })
                     .collect();
             }

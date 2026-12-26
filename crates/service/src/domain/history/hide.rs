@@ -17,7 +17,7 @@ use crate::{
 use auth::{auths, each_secret, hide_param};
 use typed::{Writing, hide_typed, typed_secrets};
 
-pub(super) struct Hider {
+pub(crate) struct Hider {
     known: Redactor,
     /// Biết thêm cả mật khẩu gõ thẳng mà ngắn hay là một từ thông thường. Không dùng cho tên và
     /// tên miền, vì che nhầm ở đó thì không nhận ra lần gửi nào nữa.
@@ -63,6 +63,15 @@ impl Hider {
         self.strict.text(text).into_owned()
     }
 
+    /// Body của một response.
+    pub fn body(&self, text: &str) -> String {
+        self.typed(text)
+    }
+
+    pub fn is_in(&self, bytes: &[u8]) -> bool {
+        self.strict.is_in(bytes)
+    }
+
     fn typed(&self, text: &str) -> String {
         hide_typed(&self.strict.body(text), Writing::Body)
     }
@@ -90,7 +99,7 @@ impl Hider {
         }
     }
 
-    fn header(&self, name: &str, value: &str) -> String {
+    pub fn header(&self, name: &str, value: &str) -> String {
         if name.eq_ignore_ascii_case("set-cookie") {
             // Tên và thuộc tính của cookie giúp hiểu server đã làm gì, chỉ giá trị mới là bí mật.
             let (pair, rest) = value.split_at(value.find(';').unwrap_or(value.len()));

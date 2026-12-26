@@ -6,9 +6,9 @@ use std::{collections::BTreeMap, sync::Arc};
 
 use s1post_model::{Collection, Item, Listen, Node, parse_scope};
 use s1post_store::{
-    AuthDoc, BodyKind, CollectionDoc, Doc, Field, FolderDoc, HttpChoice, Place, RequestDoc,
-    SendSettings, Tree, Workspace, collection_from_model, collection_to_model,
-    environment_from_scope, scope_from_environment,
+    AuthDoc, BodyKind, CollectionDoc, CompareRules, Doc, ExampleDoc, ExampleResponse, Field,
+    FolderDoc, HttpChoice, Place, RequestDoc, SendSettings, Tree, Workspace, collection_from_model,
+    collection_to_model, environment_from_scope, scope_from_environment,
 };
 use serde_json::{Value, json};
 
@@ -202,6 +202,67 @@ fn documents_show_what_the_user_sees_in_postman() {
     assert_eq!(settings.max_redirects, Some(3));
     assert_eq!(settings.hidden_headers, ["accept"]);
     assert_eq!(settings.other["khoaLa"], json!({ "a": 1 }));
+}
+
+fn collection_with(example: ExampleDoc) -> Tree {
+    Tree {
+        children: vec![Tree::leaf(Doc::Request(Box::new(RequestDoc {
+            examples: vec![example],
+            ..RequestDoc::default()
+        })))],
+        ..Tree::leaf(Doc::Collection(CollectionDoc::default()))
+    }
+}
+
+fn only_example(tree: &Tree) -> ExampleDoc {
+    let Doc::Request(request) = tree.children[0].doc.as_ref() else {
+        panic!("không phải request");
+    };
+    request.examples[0].clone()
+}
+
+#[test]
+fn what_postman_has_no_place_for_survives_the_trip() {
+    let example = ExampleDoc {
+        id: "e-1".into(),
+        name: "Ảnh đại diện 🐸".into(),
+        response: ExampleResponse {
+            status: 200,
+            body: "iVBORw0KGgo=".into(),
+            base64: true,
+            cut: true,
+            ..ExampleResponse::default()
+        },
+        baseline: true,
+        rules: CompareRules {
+            ignored: vec!["$.time".into()],
+            key: "id".into(),
+            ..CompareRules::default()
+        },
+        ..ExampleDoc::default()
+    };
+    let mut sent = collection_to_model(&collection_with(example.clone())).to_value();
+    let shown = &mut sent["item"][0]["response"][0];
+    assert!(shown["body"].as_str().unwrap().contains("nhị phân"));
+    let again = |sent: &Value| only_example(&collection_from_model(&read(sent)));
+    assert_eq!(again(&sent), example);
+
+    sent["item"][0]["response"][0]["body"] = "viết lại trong Postman".into();
+    let changed = again(&sent).response;
+    assert_eq!(
+        (changed.body.as_str(), changed.base64),
+        ("viết lại trong Postman", false)
+    );
+}
+
+#[test]
+fn an_ordinary_example_gets_no_extra_key() {
+    let example = ExampleDoc {
+        id: "e-1".into(),
+        ..ExampleDoc::default()
+    };
+    let sent = collection_to_model(&collection_with(example)).to_value();
+    assert_eq!(sent["item"][0]["response"][0].get("x-s1post"), None);
 }
 
 #[test]

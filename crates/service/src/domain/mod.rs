@@ -5,6 +5,7 @@ pub(crate) mod compare;
 pub(crate) mod console;
 pub(crate) mod cookies;
 pub(crate) mod curl;
+pub(crate) mod example;
 pub(crate) mod facts;
 pub(crate) mod history;
 pub(crate) mod import;
@@ -31,6 +32,7 @@ pub(crate) fn routes() -> Vec<Route> {
         console::routes(),
         cookies::routes(),
         curl::routes(),
+        example::routes(),
         facts::routes(),
         history::routes(),
         import::routes(),

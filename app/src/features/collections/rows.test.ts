@@ -29,7 +29,7 @@ const list = [
     method: 'POST',
     url: '/don-hang',
     tags: ['nhanh'],
-    examples: [{ id: 'ok', name: 'Thành công', status: 201 }],
+    examples: [{ id: 'ok', name: 'Thành công', status: 201, baseline: false }],
   }),
   node('empty', 'folder', 'orders'),
   node('login', 'request', 'shop', { method: 'GET', url: '{{host}}/login' }),

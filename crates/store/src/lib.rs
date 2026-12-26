@@ -15,9 +15,9 @@ pub use convert::{
     settings_to_model,
 };
 pub use doc::{
-    AuthDoc, BodyDoc, BodyKind, CollectionDoc, Doc, EnvironmentDoc, ExampleDoc, ExampleRequest,
-    ExampleResponse, Field, FolderDoc, HttpChoice, Kind, LinkDoc, LinkPart, PartDoc, PartKind,
-    RequestDoc, SavedBody, Scripts, SendSettings, VariableDoc,
+    AuthDoc, BodyDoc, BodyKind, CollectionDoc, CompareRules, Doc, EnvironmentDoc, ExampleDoc,
+    ExampleRequest, ExampleResponse, Field, FolderDoc, HttpChoice, Kind, LinkDoc, LinkPart,
+    PartDoc, PartKind, RequestDoc, SavedBody, Scripts, SendSettings, VariableDoc,
 };
 pub use merge::{Merged, merge};
 pub use tree::{Tree, id_from, new_id};
