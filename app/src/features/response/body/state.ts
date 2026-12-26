@@ -1,3 +1,4 @@
+import { type RefObject, useEffect, useRef } from 'react';
 import { create } from 'zustand';
 import type { ContentKind } from '@/engine/api';
 import { useMemory } from '@/state/memory';
@@ -32,6 +33,8 @@ export function useRecentFilters(id: string): [Expression[], (used: Expression) 
   return [list, add];
 }
 
+type Tool = 'findOpen' | 'filterOpen';
+
 interface Tools {
   findOpen: boolean;
   query: Query;
@@ -40,8 +43,8 @@ interface Tools {
   /** Người dùng chọn ngôn ngữ thay cho app. */
   language: FilterLanguage | null;
   filter: Expression | null;
-  /** Tăng lên mỗi lần người dùng gọi ô tìm hay ô lọc, để ô đó nhận con trỏ. */
-  calls: number;
+  /** Ô người dùng vừa gọi và chưa nhận con trỏ. */
+  called: Tool | null;
 }
 
 const NOTHING: Tools = {
@@ -51,7 +54,7 @@ const NOTHING: Tools = {
   draft: '',
   language: null,
   filter: null,
-  calls: 0,
+  called: null,
 };
 
 /** Ô tìm và ô lọc của từng request. Gửi lại thì cả hai còn nguyên. */
@@ -63,9 +66,23 @@ export function changeTools(id: string, change: Partial<Tools>): void {
   useAll.setState((all) => ({ [id]: { ...(all[id] ?? NOTHING), ...change } }));
 }
 
-export function openTool(id: string, tool: 'findOpen' | 'filterOpen'): void {
-  const { calls } = useAll.getState()[id] ?? NOTHING;
-  changeTools(id, { [tool]: true, calls: calls + 1 });
+export const openTool = (id: string, tool: Tool): void =>
+  changeTools(id, { [tool]: true, called: tool });
+
+/**
+ * Ô vừa được gọi nhận con trỏ đúng một lần. Response mới về dựng lại cả khung, lúc đó con trỏ phải ở
+ * yên chỗ người dùng đang gõ.
+ */
+export function useCalled(id: string, tool: Tool): RefObject<HTMLInputElement | null> {
+  const input = useRef<HTMLInputElement>(null);
+  const isCalled = useTools(id).called === tool;
+  useEffect(() => {
+    if (!isCalled || !input.current) return;
+    input.current.focus();
+    input.current.select();
+    changeTools(id, { called: null });
+  }, [id, isCalled]);
+  return input;
 }
 
 interface Controls {

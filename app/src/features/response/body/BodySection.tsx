@@ -26,6 +26,7 @@ import {
   type Expression,
   shownBodies,
   useLook,
+  useCalled,
   useRecentFilters,
   useTools,
 } from './state';
@@ -64,6 +65,7 @@ function Shown({ id, report, response }: Props) {
   const view = useRef<EditorView | null>(null);
   const goTo = useGoTo(view);
 
+  const filterInput = useCalled(id, 'filterOpen');
   const kind = look.kind ?? detected;
   const isMarkup = kind === 'html' || kind === 'xml';
   const modes = modesFor(kind, hasPreview);
@@ -156,7 +158,7 @@ function Shown({ id, report, response }: Props) {
           isLoading={isLoading}
           recent={recent.filter((one) => familyOf(one) === (isMarkup ? 'xpath' : 'json'))}
           loadShape={loadShape}
-          calls={tools.calls}
+          input={filterInput}
           onDraft={(draft) => changeTools(id, { draft, ...(draft ? {} : { language: null }) })}
           onLanguage={(language) => changeTools(id, { language })}
           onApply={applyFilter}

@@ -265,3 +265,31 @@ test('chữ ở bộ mã Windows-1258 đọc đúng tiếng Việt, đổi bộ 
   await page.keyboard.press('Meta+Enter');
   await expect(page.getByRole('button', { name: /windows-1252/ })).toBeVisible();
 });
+
+test('gửi lại khi đang mở ô tìm thì con trỏ ở yên ô địa chỉ, gọi ô nào thì ô đó nhận con trỏ', async ({
+  openApp,
+  server,
+}) => {
+  const page = await openApp();
+  await get(page, `${server.url}/books`);
+  await body(page).click();
+  await page.keyboard.press('Meta+f');
+  await page.keyboard.type('dế mèn');
+  await page.keyboard.press('Meta+Alt+f');
+  const filter = page.getByRole('combobox', { name: 'Biểu thức lọc' });
+  await expect(filter).toBeFocused();
+  await page.keyboard.type('$.page');
+  await page.keyboard.press('Meta+f');
+  await expect(page.getByRole('textbox', { name: 'Chữ cần tìm' })).toBeFocused();
+
+  await address(page).click();
+  await page.keyboard.press('End');
+  await page.keyboard.type('?page=2');
+  const before = server.received.length;
+  await page.keyboard.press('Enter');
+  await expect.poll(() => server.received.length).toBe(before + 1);
+  await expect(page.getByRole('search', { name: 'Tìm trong body' }).getByRole('status')).toHaveText(
+    /^\d+\/\d+$/,
+  );
+  await expect(address(page)).toBeFocused();
+});

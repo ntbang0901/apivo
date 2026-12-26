@@ -9,7 +9,7 @@ import { useWrap } from '../BodyBar';
 import styles from '../BodySection.module.css';
 import { isJson, languageOf } from '../kinds';
 import { openLink } from '../openLink';
-import { changeTools, useTools } from '../state';
+import { changeTools, useCalled, useTools } from '../state';
 import type { Body } from '../useBody';
 import { ValueFoot } from '../value/ValueFoot';
 import { FindBar } from './FindBar';
@@ -37,6 +37,7 @@ export function TextView({ id, body, view }: Props) {
   const [ready, setReady] = useState(0);
   const [colored, setColored] = useState(text.length <= MOST_COLORED);
   const [place, setPlace] = useState<Place | null>(null);
+  const findInput = useCalled(id, 'findOpen');
   const pointed = useRef<Pointed | null>(null);
   const query = tools.findOpen ? tools.query : null;
   const finding = useFind(view, text, shown, ready >= Math.min(shown, text.parts), query);
@@ -53,7 +54,7 @@ export function TextView({ id, body, view }: Props) {
         <FindBar
           query={tools.query}
           finding={finding}
-          calls={tools.calls}
+          input={findInput}
           onChange={(query) => changeTools(id, { query })}
           onClose={closeFind}
         />

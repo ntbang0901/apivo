@@ -1,6 +1,6 @@
 import clsx from 'clsx';
 import { History, X } from 'lucide-react';
-import { type KeyboardEvent, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { type KeyboardEvent, type RefObject, useEffect, useId, useMemo, useState } from 'react';
 import { Suggestions } from '@/editor/Suggestions';
 import type { Suggestion } from '@/editor/suggest';
 import { formatNumber, t } from '@/i18n';
@@ -24,8 +24,7 @@ interface Props {
   isLoading: boolean;
   recent: Expression[];
   loadShape: () => Promise<Shape>;
-  /** Đổi giá trị là nhận con trỏ. */
-  calls: number;
+  input: RefObject<HTMLInputElement | null>;
   onDraft: (draft: string) => void;
   onLanguage: (language: FilterLanguage) => void;
   onApply: (expression: Expression) => void;
@@ -34,15 +33,12 @@ interface Props {
 }
 
 export function FilterBar(props: Props) {
-  const { isMarkup, draft, language, filter, results, problem, isLoading, recent, calls } = props;
+  const { isMarkup, draft, language, filter, results, problem, isLoading, recent, input } = props;
   const { loadShape, onDraft, onLanguage, onApply, onClear, onClose } = props;
-  const input = useRef<HTMLInputElement>(null);
   const list = useId();
   const [shape, setShape] = useState<Shape>({});
   const [caret, setCaret] = useState<number | null>(null);
   const [current, setCurrent] = useState(0);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `calls` đổi là người dùng vừa gọi ô này
-  useEffect(() => input.current?.select(), [calls]);
   useEffect(() => {
     let stale = false;
     loadShape().then(

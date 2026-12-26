@@ -1,6 +1,6 @@
 import clsx from 'clsx';
 import { CaseSensitive, ChevronDown, ChevronUp, Regex, WholeWord, X } from 'lucide-react';
-import { useEffect, useRef } from 'react';
+import type { RefObject } from 'react';
 import { formatNumber, t } from '@/i18n';
 import { IconButton } from '@/ui/Button';
 import styles from '../bars.module.css';
@@ -10,16 +10,12 @@ import type { Finding } from './useFind';
 interface Props {
   query: Query;
   finding: Finding;
-  /** Đổi giá trị là nhận con trỏ. */
-  calls: number;
+  input: RefObject<HTMLInputElement | null>;
   onChange: (query: Query) => void;
   onClose: () => void;
 }
 
-export function FindBar({ query, finding, calls, onChange, onClose }: Props) {
-  const input = useRef<HTMLInputElement>(null);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `calls` đổi là người dùng vừa gọi ô này
-  useEffect(() => input.current?.select(), [calls]);
+export function FindBar({ query, finding, input, onChange, onClose }: Props) {
   const { found, current, problem, go } = finding;
   const count = found?.starts.length ?? 0;
   const total = `${formatNumber(count)}${found?.more ? '+' : ''}`;
