@@ -1,6 +1,7 @@
 import { type Completion, CompletionContext } from '@codemirror/autocomplete';
 import { json } from '@codemirror/lang-json';
 import { EditorState } from '@codemirror/state';
+import { EditorView } from '@codemirror/view';
 import { describe, expect, it } from 'vitest';
 import { orderShape } from '../../../../tests/grpc';
 import { protoCompletion } from './complete';
@@ -49,6 +50,19 @@ describe('gợi ý trong message', () => {
 
   it('gợi ý trường của message lồng trong danh sách', () => {
     expect(offered('{"items": [{|}]}')).toEqual(['sku', 'quantity']);
+  });
+
+  it('giữa cặp nháy tự đóng thì chỉ lọc theo phần đã gõ, và chọn xong không thừa dấu nháy', () => {
+    const state = stateOf('{""}');
+    const found = protoCompletion(orderShape)(new CompletionContext(state, 2, false));
+    const chosen = found?.options[0];
+    // CodeMirror lọc gợi ý theo đoạn từ `from` tới `to`, nên đoạn đó không được gồm dấu đóng.
+    expect([found?.from, found?.to ?? 2]).toEqual([1, 2]);
+    const view = new EditorView({ state });
+    if (typeof chosen?.apply !== 'function') throw new Error('gợi ý không tự chèn');
+    chosen.apply(view, chosen, 1, 2);
+    expect(view.state.doc.toString()).toBe('{"order_id": ""}');
+    view.destroy();
   });
 
   it('gợi ý giá trị enum và true/false', () => {

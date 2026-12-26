@@ -16,43 +16,40 @@ export function protoCompletion(shape: GrpcShape) {
     if (!context.explicit && !typed && last !== '"') return null;
     const container = containerAt(state, from);
     if (!container) return null;
-    const end = closing(state.sliceDoc(pos, pos + 1), word?.text ?? '');
-    const to = pos + end;
     const path = pathTo(state, container);
     if (container.name === 'Object' && (last === '{' || last === ',')) {
       const used = container.getChildren('Property').map((one) => nameOfProperty(state, one));
       const options = keys(shape, slotAt(shape, path), used);
-      return options.length ? { from, to, options, filter: true } : null;
+      return options.length ? { from, options } : null;
     }
     let slot: Slot | null = null;
     if (last === ':') {
       const key = /"((?:[^"\\]|\\.)*)"\s*:\s*$/.exec(before)?.[1];
       if (key !== undefined) slot = slotAt(shape, [...path, key]);
-      if (slot?.list) return single(from, pos, '[]');
+      if (slot?.list) return single(from, '[]');
     } else if (container.name === 'Array' && (last === '[' || last === ',')) {
       slot = slotAt(shape, [...path, null]);
     }
     if (!slot) return null;
     const options = values(shape, slot);
-    return options.length ? { from, to, options, filter: true } : null;
+    return options.length ? { from, options } : null;
   };
 }
 
-/** Đang đứng trong cặp nháy vừa tự đóng thì dấu đóng cũng bị thay. */
-const closing = (next: string, word: string): number =>
-  word.startsWith('"') && next === '"' ? 1 : 0;
-
-const single = (from: number, to: number, label: string): CompletionResult => ({
+const single = (from: number, label: string): CompletionResult => ({
   from,
-  to,
   options: [{ label, apply: insert(label, 1) }],
 });
 
 /** Chèn chữ rồi đặt con trỏ cách đầu đoạn vừa chèn `caret` ký tự. */
 function insert(text: string, caret = text.length) {
   return (view: EditorView, _: Completion, from: number, to: number) => {
+    const at = (position: number) => view.state.sliceDoc(position, position + 1);
+    // Gõ trong cặp nháy vừa tự đóng thì dấu đóng cũng bị thay. Không đưa nó vào đoạn của kết
+    // quả, vì CodeMirror lọc gợi ý theo đúng đoạn đó.
+    const closing = to > from && at(from) === '"' && at(to) === '"' ? 1 : 0;
     view.dispatch({
-      changes: { from, to, insert: text },
+      changes: { from, to: to + closing, insert: text },
       selection: { anchor: from + caret },
       userEvent: 'input.complete',
     });
