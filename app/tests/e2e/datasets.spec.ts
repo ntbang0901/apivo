@@ -384,7 +384,12 @@ test('file 200.000 dòng hiện ngay, cuộn được tới dòng cuối, và h�
     return spent;
   };
   const cell = (name: string) => grid(page).getByRole('gridcell', { name, exact: true });
-  await timed('200.000 dòng, lần đầu', () => openDataset(page, 'Lớn'), cell('Khách 1'));
+  const early = page.getByRole('cell', { name: 'Khách 1', exact: true });
+  await timed(
+    '200.000 dòng, lần đầu',
+    () => openDataset(page, 'Lớn'),
+    early.or(cell('Khách 1')).first(),
+  );
   await expect(page.getByText('200.000 dòng', { exact: true })).toBeVisible({ timeout: 30_000 });
   await cell('Khách 1').click();
   await timed('tới dòng cuối', () => page.keyboard.press('End'), cell('Khách 200000'));

@@ -15,7 +15,7 @@ import { ReadOptionFields } from './ReadOptionFields';
 export const editReading = (id: string, source: SourceDoc) =>
   openDialog<void>((close) => <ReadDialog id={id} source={source} close={close} />);
 
-const optionsOf = ({ csv, json, sheet, skip, columns }: SourceDoc): ReadOptions => ({
+export const readOptionsOf = ({ csv, json, sheet, skip, columns }: SourceDoc): ReadOptions => ({
   ...(csv ? { csv } : {}),
   ...(json ? { json } : {}),
   ...(sheet ? { sheet } : {}),
@@ -24,7 +24,7 @@ const optionsOf = ({ csv, json, sheet, skip, columns }: SourceDoc): ReadOptions 
 });
 
 function ReadDialog({ id, source, close }: { id: string; source: SourceDoc; close: () => void }) {
-  const [options, setOptions] = useState<ReadOptions>(() => optionsOf(source));
+  const [options, setOptions] = useState<ReadOptions>(() => readOptionsOf(source));
   const [look, setLook] = useState<DatasetLook | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   useEffect(() => {

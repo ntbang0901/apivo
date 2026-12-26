@@ -9,6 +9,7 @@ import { Banner } from '@/ui/Notice';
 import { toastError } from '@/ui/toast';
 import { attempt } from '../parts/items';
 import { change, pickDataFile, removePart, renamePart } from './actions';
+import { EarlyRows } from './EarlyRows';
 import { readShape } from './follow';
 import { InlineName } from './InlineName';
 import { editReading } from './ReadDialog';
@@ -130,6 +131,7 @@ export function SourcePane({ id, doc, source }: Props) {
         </Banner>
       )}
       {usable && run && <ResultTable runKey={key} run={run} name={source.name} />}
+      {usable && run?.loading && !run.result && <EarlyRows source={source} />}
     </div>
   );
 }
