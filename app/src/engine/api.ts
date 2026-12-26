@@ -758,7 +758,7 @@ export type SentRequest = { entry: HistoryEntry,
  */
 doc: RequestDoc, 
 /**
- * Folder hoặc collection mà request chưa lưu nằm trong đó lúc gửi.
+ * Folder hoặc collection chứa request lúc gửi.
  */
 parent: string | null, 
 /**
