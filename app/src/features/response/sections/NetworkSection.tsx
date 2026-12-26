@@ -6,12 +6,19 @@ import styles from './sections.module.css';
 
 /** Chuyện gì đã xảy ra trên đường truyền, từng lượt đi về một. */
 export function NetworkSection({ id }: { id: string }) {
-  const hops = useSends((state) => state.reports[id]?.hops);
-  if (!hops?.length) return <EmptyState title={t('Chưa có gì được gửi qua mạng')} />;
+  const report = useSends((state) => state.reports[id]);
+  if (!report?.hops.length) return <EmptyState title={t('Chưa có gì được gửi qua mạng')} />;
+  const { hops, response } = report;
   return (
     <div className={styles.list}>
       {hops.map((hop, index) => (
-        <HopRow key={index} hop={hop} open={index === hops.length - 1} />
+        <HopRow
+          key={index}
+          hop={hop}
+          open={index === hops.length - 1}
+          // Response không trọn vẹn thì mục body không có gì để xem.
+          withReceivedBody={!response}
+        />
       ))}
     </div>
   );

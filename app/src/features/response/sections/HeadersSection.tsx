@@ -60,13 +60,14 @@ export function HeadersSection({ id }: { id: string }) {
       )}
       <Pairs pairs={shown} />
       <Pairs title={t('Trailer, đến sau body')} pairs={shownTrailers} />
-      {!copied.length && (
-        <EmptyState
-          title={query ? t('Không có header nào khớp') : t('Server không gửi header nào')}
-        />
-      )}
+      {!copied.length && <EmptyState title={emptyTitle(query, side)} />}
     </div>
   );
+}
+
+function emptyTitle(query: string, side: Side): string {
+  if (query) return t('Không có header nào khớp');
+  return side === 'sent' ? t('Request không có header nào') : t('Server không gửi header nào');
 }
 
 const headersOf = ({ response, hops }: SendReport) => ({

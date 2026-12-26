@@ -1,10 +1,13 @@
 import { SendHorizontal } from 'lucide-react';
-import { t } from '@/i18n';
+import type { SendReport } from '@/engine/api';
+import { sentence, t } from '@/i18n';
 import { contributions } from '@/shell/registry';
 import { useShortcut } from '@/shell/shortcuts';
 import { useSends } from '@/state/send';
+import { Button } from '@/ui/Button';
 import { Kbd } from '@/ui/Kbd';
-import { EmptyState } from '@/ui/Notice';
+import { LongText } from '@/ui/LongText';
+import { Banner, EmptyState } from '@/ui/Notice';
 import { SectionBar, useOpenSection } from '../parts/sections';
 import styles from './ResponsePane.module.css';
 import { Summary } from './Summary';
@@ -29,10 +32,28 @@ export function ResponsePane({ id }: { id: string }) {
         trailing={<Summary id={id} onNetwork={() => choose('network')} />}
       />
       <Warnings id={id} report={report} />
+      {/* Mục body đã nói đủ, còn ở mục khác thì không ai biết vì sao nó trống. */}
+      {current.id !== 'body' && <Problem report={report} onFix={() => choose('body')} />}
       <div className={styles.content}>
         <Current key={`${current.id} ${report.id}`} id={id} />
       </div>
     </div>
+  );
+}
+
+function Problem({ report, onFix }: { report: SendReport; onFix: () => void }) {
+  if (report.response || !report.error) return null;
+  return (
+    <Banner
+      kind="error"
+      actions={
+        <Button size="sm" onClick={onFix}>
+          {t('Xem cách sửa')}
+        </Button>
+      }
+    >
+      <LongText text={sentence(report.error.message)} limit={240} />
+    </Banner>
   );
 }
 

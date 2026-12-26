@@ -1,6 +1,7 @@
 import { Ban, CircleSlash, FileWarning, PlugZap, RotateCw } from 'lucide-react';
 import type { SendReport, SendState } from '@/engine/api';
 import { sentence, t } from '@/i18n';
+import { showSection } from '@/state/sections';
 import { Button } from '@/ui/Button';
 import { Badge } from '@/ui/Labels';
 import { EmptyState } from '@/ui/Notice';
@@ -26,7 +27,7 @@ const titles = (): Record<SendState, string> => ({
 
 /** Vì sao không có response, và cách sửa ngay tại chỗ. */
 export function Failed({ id, report }: { id: string; report: SendReport }) {
-  const { error, state } = report;
+  const { error, state, hops } = report;
   return (
     <EmptyState
       icon={ICONS[state]}
@@ -36,6 +37,12 @@ export function Failed({ id, report }: { id: string; report: SendReport }) {
           <Button icon={RotateCw} onClick={() => void send(id)}>
             {t('Gửi lại')}
           </Button>
+          {/* Header đã về rồi mới hỏng thì phần nhận được nằm ở mục Mạng. */}
+          {hops.at(-1)?.response && (
+            <Button onClick={() => showSection('response', id, 'network')}>
+              {t('Xem mục Mạng')}
+            </Button>
+          )}
           {fixesFor(id, report).map(({ label, run }) => (
             <Button key={label} onClick={run}>
               {label}
