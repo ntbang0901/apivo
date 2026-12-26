@@ -344,3 +344,22 @@ test('giá trị không có đường dẫn thì chép và lưu được, còn v
   await body(page).click();
   await check();
 });
+
+test('cửa sổ nhỏ mở cả ô lọc lẫn ô tìm thì không nút nào tràn ra ngoài và vẫn đọc được chữ', async ({
+  openApp,
+  server,
+}) => {
+  const page = await openApp();
+  await page.setViewportSize({ width: 800, height: 540 });
+  await get(page, `${server.url}/books`);
+  await page.getByRole('button', { name: 'Tìm trong body' }).click();
+  await page.getByRole('button', { name: 'Lọc body' }).click();
+  await page.keyboard.type('$.items[*].id');
+  await page.keyboard.press('Enter');
+  const filter = page.getByRole('search', { name: 'Lọc body' });
+  await expect(filter.getByRole('button', { name: 'Bỏ lọc' })).toBeVisible();
+  const isWithin = await filter.evaluate((bar) => bar.scrollWidth <= bar.clientWidth);
+  expect(isWithin).toBe(true);
+  const shown = await page.getByRole('region', { name: 'Body của response' }).boundingBox();
+  expect(shown?.height).toBeGreaterThan(80);
+});

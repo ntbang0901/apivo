@@ -1,6 +1,7 @@
 .bar {
   display: flex;
   flex: none;
+  flex-wrap: wrap;
   align-items: center;
   gap: 4px;
   padding: 4px 8px;
@@ -23,6 +24,7 @@
 }
 
 .wide {
+  flex-basis: 130px;
   max-width: none;
 }
 

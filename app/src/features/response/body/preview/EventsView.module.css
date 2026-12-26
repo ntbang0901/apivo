@@ -25,7 +25,7 @@
 
 .list {
   flex: 1 1 55%;
-  min-height: 0;
+  min-height: 84px;
   overflow: auto;
   outline: none;
 }
@@ -96,7 +96,7 @@
   display: flex;
   flex: 1 1 45%;
   flex-direction: column;
-  min-height: 0;
+  min-height: 110px;
   border-top: 1px solid var(--border-strong);
 }
 
