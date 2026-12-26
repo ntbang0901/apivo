@@ -40,6 +40,24 @@ describe('hộp tạo workspace', () => {
     await vi.waitFor(() => expect(close).toHaveBeenCalled());
   });
 
+  it('gõ tên rồi Enter ngay thì thư mục vẫn đúng theo tên vừa gõ', async () => {
+    let answer: (path: string) => void = () => {};
+    engine = fakeEngine({
+      'workspace.suggest': ({ name }) =>
+        name === 'workspace' ? `/nha/s1post/${name}` : new Promise((done) => (answer = done)),
+    });
+    render(<CreateWorkspace initial="empty" close={close} />);
+    await vi.waitFor(() => expect(field('Thư mục')).toHaveValue('/nha/s1post/workspace'));
+    await userEvent.click(field('Tên'));
+    await userEvent.paste('kho');
+    await userEvent.keyboard('{Enter}');
+    expect(create).not.toHaveBeenCalled();
+    answer('/nha/s1post/kho');
+    await vi.waitFor(() =>
+      expect(create).toHaveBeenCalledWith('/nha/s1post/kho', 'kho', undefined),
+    );
+  });
+
   it('chưa có tên thì chưa tạo được', () => {
     render(<CreateWorkspace initial="empty" close={close} />);
     expect(screen.getByRole('button', { name: 'Tạo' })).toBeDisabled();
@@ -61,6 +79,8 @@ describe('hộp tạo workspace', () => {
     expect(await screen.findByText(/Ổ đĩa đầy/)).toBeInTheDocument();
     expect(field('Tên')).toHaveValue('kho');
     expect(close).not.toHaveBeenCalled();
+    await userEvent.type(field('Tên'), ' 2');
+    expect(screen.queryByText(/Ổ đĩa đầy/)).not.toBeInTheDocument();
   });
 
   it('lấy từ Git: thấy tiến độ, và bấm Dừng là dừng đúng lần đang chạy', async () => {

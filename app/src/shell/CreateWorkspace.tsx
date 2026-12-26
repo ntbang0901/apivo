@@ -7,6 +7,7 @@ import { createWorkspace, openWorkspace } from '@/state/session';
 import { lastPart } from '@/state/workspaces';
 import { Button } from '@/ui/Button';
 import { Dialog } from '@/ui/Dialog';
+import { Banner } from '@/ui/Notice';
 import { TextField } from '@/ui/TextField';
 import { CloneProgress, cloneInto, useClone } from './cloning';
 import { type Source, Sources } from './Sources';
@@ -26,7 +27,7 @@ interface Props {
 }
 
 export function CreateWorkspace({ initial, close }: Props) {
-  const [source, setSource] = useState(initial);
+  const [source, choose] = useState(initial);
   const [name, setName] = useState('');
   const [url, setUrl] = useState('');
   const [chosen, setChosen] = useState<string | null>(null);
@@ -39,14 +40,25 @@ export function CreateWorkspace({ initial, close }: Props) {
   const path = chosen ?? suggested;
   const folder = useFolder(path);
   const opens = !isGit && folder?.isWorkspace === true;
+  const isPlaced = chosen === null || chosen.trim() !== '';
+  /** Lỗi của lần trước không còn đúng khi người dùng đã sửa gì đó. */
+  const afresh =
+    <T,>(set: (value: T) => void) =>
+    (value: T) => {
+      setProblem(null);
+      set(value);
+    };
+  const setSource = afresh(choose);
 
   const submit = async () => {
     setBusy(true);
     setProblem(null);
     try {
-      if (isGit) await cloneInto(url.trim(), path, clone.begin());
-      else if (opens) await openWorkspace(path);
-      else await createWorkspace(path, title, source === 'empty' ? undefined : source);
+      // Gõ tên rồi bấm Enter ngay thì gợi ý đang hiện vẫn là của những chữ trước đó.
+      const target = chosen ?? (await suggest(title));
+      if (isGit) await cloneInto(url.trim(), target, clone.begin());
+      else if (opens) await openWorkspace(target);
+      else await createWorkspace(target, title, source === 'empty' ? undefined : source);
       close();
     } catch (error) {
       if (!clone.isStopped()) setProblem(errorMessage(error));
@@ -56,7 +68,7 @@ export function CreateWorkspace({ initial, close }: Props) {
   };
   const pick = async () => {
     const picked = await platform.pickFolder({ title: t('Chọn thư mục') });
-    if (picked) setChosen(picked);
+    if (picked) afresh(setChosen)(picked);
   };
   const leave = () => {
     // Đang lấy từ Git thì đóng hộp là dừng, không để nó chạy tiếp mà không ai thấy.
@@ -70,7 +82,7 @@ export function CreateWorkspace({ initial, close }: Props) {
       description={t('Mỗi workspace là một thư mục chứa các file đọc được, đưa vào Git được.')}
       size="md"
       submitLabel={submitLabel(isGit, opens)}
-      submitDisabled={!path || (!opens && !title)}
+      submitDisabled={!isPlaced || (!opens && !title)}
       busy={busy}
       onClose={leave}
       onSubmit={() => void submit()}
@@ -81,7 +93,7 @@ export function CreateWorkspace({ initial, close }: Props) {
           key="url"
           label={t('Địa chỉ Git')}
           value={url}
-          onChange={setUrl}
+          onChange={afresh(setUrl)}
           mono
           disabled={busy}
           placeholder="https://github.com/nhom/kho.git"
@@ -92,7 +104,7 @@ export function CreateWorkspace({ initial, close }: Props) {
           key="name"
           label={t('Tên')}
           value={name}
-          onChange={setName}
+          onChange={afresh(setName)}
           disabled={busy}
           placeholder={t('Ví dụ: Dự án thanh toán')}
           data-first-focus
@@ -101,10 +113,10 @@ export function CreateWorkspace({ initial, close }: Props) {
       <TextField
         label={t('Thư mục')}
         value={path}
-        onChange={setChosen}
+        onChange={afresh(setChosen)}
         mono
         disabled={busy}
-        error={problem}
+        error={isGit ? null : problem}
         hint={hintFor(folder, isGit)}
         action={
           <Button disabled={busy} onClick={() => void pick()}>
@@ -112,6 +124,7 @@ export function CreateWorkspace({ initial, close }: Props) {
           </Button>
         }
       />
+      {isGit && problem && <Banner kind="error">{problem}</Banner>}
       {clone.job && <CloneProgress job={clone.job} onStop={clone.stop} />}
     </Dialog>
   );
@@ -123,11 +136,13 @@ function submitLabel(isGit: boolean, opens: boolean): string {
 }
 
 /** Thư mục còn trống trong `~/s1post`, đặt theo tên. */
+const suggest = (name: string) => call('workspace.suggest', { name: name || 'workspace' });
+
 function useSuggestion(name: string): string {
   const [path, setPath] = useState('');
   useEffect(() => {
     let stale = false;
-    call('workspace.suggest', { name: name || 'workspace' })
+    suggest(name)
       .then((next) => !stale && setPath(next))
       .catch(() => {});
     return () => {
