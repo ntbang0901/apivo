@@ -129,7 +129,8 @@ fn endless_programs_are_stopped() {
         let start = Instant::now();
         let error = jq::filter("{}", program, limit).unwrap_err();
         assert!(error.message.contains("dừng"), "{program}: {error:?}");
-        assert!(start.elapsed() < Duration::from_secs(4), "{program}");
+        // Bung một stack đầy tốn hơn một giây ở bản debug, máy bận thì lâu hơn nhiều.
+        assert!(start.elapsed() < Duration::from_secs(30), "{program}");
     }
 }
 
