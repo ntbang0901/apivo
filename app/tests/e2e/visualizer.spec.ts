@@ -166,6 +166,7 @@ const probe = `
 <ul></ul>
 <form action="{{{server}}}/form"><button>Gửi form</button></form>
 <button type="button" id="leave">Đi chỗ khác</button>
+<button type="button" id="rewrite">Tự viết lại trang</button>
 <script>
 const say = (name, value) => {
   const line = document.createElement('li');
@@ -176,6 +177,11 @@ const attempt = async (name, run) => {
   try { say(name, 'LỌT ' + (await run())); } catch { say(name, 'chặn'); }
 };
 document.getElementById('leave').onclick = () => { location.href = '{{{server}}}/leave'; };
+// Trang mới dựng từ chính nó không mang theo luật của trang này thì gọi mạng được.
+document.getElementById('rewrite').onclick = () => {
+  const next = '<p>trang mới</p><scr' + 'ipt>fetch("{{{server}}}/rewritten", { mode: "no-cors" })</scr' + 'ipt>';
+  location.href = 'data:text/html;charset=utf-8,' + encodeURIComponent(next);
+};
 (async () => {
   await attempt('parent', () => parent.document.body.innerText);
   await attempt('localStorage', () => localStorage.length);
@@ -234,8 +240,10 @@ test('trang hiển thị không ra được khỏi khung của nó', async ({ op
 
   await inside(page).getByRole('button', { name: 'Gửi form' }).click();
   await inside(page).getByRole('button', { name: 'Đi chỗ khác' }).click();
+  await page.getByRole('button', { name: 'Tải lại trang' }).click();
+  await inside(page).getByRole('button', { name: 'Tự viết lại trang' }).click();
   // Chờ đủ lâu cho một request lọt ra kịp tới server.
-  await page.waitForTimeout(500);
+  await page.waitForTimeout(1000);
   expect(server.received.map(({ path }) => path)).toEqual(['/books']);
   expect(page.url()).toBe(address);
   expect(page.context().pages()).toHaveLength(1);
