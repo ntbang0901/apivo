@@ -65,6 +65,7 @@ const SLOW = 200;
 
 let timer: ReturnType<typeof setTimeout> | undefined;
 let latest = 0;
+let current: Promise<void> = Promise.resolve();
 let running: string | null = null;
 
 export const usesMarks = ({ marks, text }: Wanted): boolean =>
@@ -132,15 +133,24 @@ export function searchSoon(delay = TYPING): void {
   timer = setTimeout(() => void searchNow(), delay);
 }
 
+/** Đợi tới khi kết quả đúng với chữ vừa gõ. */
+export const settled = (): Promise<void> => (timer === undefined ? current : searchNow());
+
 function stop(): void {
   clearTimeout(timer);
+  timer = undefined;
   latest++;
   if (running) void call('search.cancel', { search: running }).catch(() => {});
   running = null;
   useSearch.setState({ busy: false });
 }
 
-export async function searchNow(): Promise<void> {
+export function searchNow(): Promise<void> {
+  current = search();
+  return current;
+}
+
+async function search(): Promise<void> {
   stop();
   const { wanted, next } = useSearch.getState();
   if (!wanted.text) {
@@ -148,11 +158,11 @@ export async function searchNow(): Promise<void> {
     return;
   }
   const turn = latest;
-  const search = crypto.randomUUID();
-  running = search;
+  const id = crypto.randomUUID();
+  running = id;
   const slow = setTimeout(() => turn === latest && useSearch.setState({ busy: true }), SLOW);
   try {
-    const params = { search, scope: scopeOf(wanted), ...(next === null ? {} : { with: next }) };
+    const params = { search: id, scope: scopeOf(wanted), ...(next === null ? {} : { with: next }) };
     const result = await call('search.find', params);
     if (turn === latest) useSearch.setState({ result, problem: null });
   } catch (error) {

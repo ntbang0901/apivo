@@ -11,10 +11,10 @@ import { Fields } from './Fields';
 import { listed } from './names';
 import { openRow } from './open';
 import { Results } from './Results';
-import { replaceAll } from './replace';
+import { replaceAll, useIsReplacing } from './replace';
 import { countChosen, rowsOf } from './rows';
 import styles from './SearchView.module.css';
-import { resetSearch, searchNow, searchSoon, useSearch } from './state';
+import { askSearch, resetSearch, searchNow, searchSoon, settled, useSearch } from './state';
 
 /** Tìm chữ trong mọi phần tử của workspace, và thay hàng loạt. */
 export function SearchView() {
@@ -24,6 +24,7 @@ export function SearchView() {
   const [cursor, setCursor] = useState<string | null>(null);
   const at = rows.findIndex(({ key }) => key === cursor);
   const chosen = countChosen(result, skipped);
+  const isReplacing = useIsReplacing();
 
   /** Con trỏ ở lại ô tìm, chỉ dòng đang chọn trong danh sách là đổi. */
   const walk = (event: KeyboardEvent): void => {
@@ -34,8 +35,8 @@ export function SearchView() {
       const to =
         at < 0 && step > 0 ? firstHit() : Math.max(0, Math.min(rows.length - 1, at + step));
       setCursor(rows[to]?.key ?? null);
-    } else if (event.key === 'Enter' && row) {
-      void openRow(row, false);
+    } else if (event.key === 'Enter') {
+      void (row ? openRow(row, false) : openFirst(setCursor));
     } else return;
     event.preventDefault();
   };
@@ -65,7 +66,15 @@ export function SearchView() {
             />
           )}
           {wanted.text && (
-            <IconButton label={t('Tìm lại từ đầu')} icon={Eraser} size="sm" onClick={resetSearch} />
+            <IconButton
+              label={t('Tìm lại từ đầu')}
+              icon={Eraser}
+              size="sm"
+              onClick={() => {
+                resetSearch();
+                askSearch();
+              }}
+            />
           )}
         </>
       }
@@ -89,6 +98,7 @@ export function SearchView() {
                 <Button
                   size="sm"
                   variant="primary"
+                  busy={isReplacing}
                   disabled={!chosen || busy}
                   onClick={() => void replaceAll()}
                 >
@@ -108,6 +118,16 @@ export function SearchView() {
       )}
     </SidebarFrame>
   );
+}
+
+/** Gõ xong rồi Enter ngay, chưa chọn dòng nào, thì mở chỗ khớp đầu tiên. */
+async function openFirst(choose: (key: string) => void): Promise<void> {
+  await settled();
+  const { result, folded } = useSearch.getState();
+  const first = rowsOf(result, folded).find(({ type }) => type === 'hit');
+  if (!first) return;
+  choose(first.key);
+  await openRow(first, false);
 }
 
 /** Tìm lại khi file hoặc bản đang sửa đổi, vì người dùng có thể sửa ngay cạnh danh sách này. */
@@ -132,6 +152,7 @@ function useFollow(): void {
 }
 
 const EDITING = 250;
+const MOST_NAMED = 3;
 
 function Notes() {
   const result = useSearch((state) => state.result);
@@ -152,13 +173,19 @@ function Notes() {
           )}
         </Banner>
       )}
-const MOST_NAMED = 3;
       {skipped.length > 0 && (
         <Banner kind="warn">
           {t(
             'Biểu thức này phải thử quá nhiều cách nên một phần của {names} chưa được tìm. Hãy viết biểu thức đơn giản hơn.',
             { names: listed(skipped, MOST_NAMED) },
           )}
+        </Banner>
+      )}
+      {unread.length > 0 && (
+        <Banner kind="warn">
+          {t('File của {names} bị hỏng nên chưa được tìm. Mở ra từ cây để xem lỗi.', {
+            names: listed(unread, MOST_NAMED),
+          })}
         </Banner>
       )}
     </>
@@ -181,13 +208,6 @@ function Nothing() {
       <p className={styles.hint}>
         {t(
           'Tìm trong tên, địa chỉ, header, body, script, tài liệu, biến và ví dụ. Giá trị của biến bí mật không được tìm, chữ trong ô bí mật không hiện ra.',
-      {unread.length > 0 && (
-        <Banner kind="warn">
-          {t('File của {names} bị hỏng nên chưa được tìm. Mở ra từ cây để xem lỗi.', {
-            names: listed(unread, MOST_NAMED),
-          })}
-        </Banner>
-      )}
         )}
       </p>
     );

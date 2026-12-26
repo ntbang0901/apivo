@@ -7,8 +7,9 @@ import { equal } from '@/state/equal';
 import { useSession } from '@/state/session';
 import { confirm } from '@/ui/dialogs';
 import { toast, toastError } from '@/ui/toast';
+import { listed, titleOf } from './names';
 import styles from './replace.module.css';
-import { skippedPlaces } from './rows';
+import { countChosen, skippedPlaces } from './rows';
 import { scopeOf, searchNow, useSearch } from './state';
 
 interface Done {
@@ -19,12 +20,33 @@ interface Done {
   drafts: { id: string; before: Doc; after: Doc }[];
 }
 
-const useLast = create<{ done: Done | null }>(() => ({ done: null }));
+const useReplace = create<{ done: Done | null; working: boolean }>(() => ({
+  done: null,
+  working: false,
+}));
 const workspaceNow = () => useSession.getState().workspace?.id;
 
+export const useIsReplacing = (): boolean => useReplace(({ working }) => working);
+
+/** Bấm liên tiếp cũng chỉ làm một lần. */
+async function once(work: () => Promise<void>): Promise<void> {
+  if (useReplace.getState().working) return;
+  useReplace.setState({ working: true });
+  try {
+    await work();
+  } finally {
+    useReplace.setState({ working: false });
+  }
+}
+
+export const canReplace = (): boolean => {
+  const { result, next, skipped } = useSearch.getState();
+  return next !== null && countChosen(result, skipped) > 0 && !useReplace.getState().working;
+};
+
 export const canUndo = (): boolean => {
-  const { done } = useLast.getState();
-  return done !== null && done.workspace === workspaceNow();
+  const { done, working } = useReplace.getState();
+  return !working && done !== null && done.workspace === workspaceNow();
 };
 
 const PROBLEMS: Record<ReplaceProblem, () => string> = {
@@ -51,7 +73,7 @@ async function agreed({ hits, warnings, renamed }: ReplacePlan, unseen: number):
           <ul>
             {warnings.slice(0, MOST_LISTED).map(({ id, name, problem }) => (
               <li key={`${id} ${problem}`}>
-                <strong>{name}</strong>: {PROBLEMS[problem]()}
+                <strong>{titleOf({ id, name })}</strong>: {PROBLEMS[problem]()}
               </li>
             ))}
             {more > 0 && <li>{t('và {count} cảnh báo khác', { count: formatNumber(more) })}</li>}
@@ -77,7 +99,15 @@ async function agreed({ hits, warnings, renamed }: ReplacePlan, unseen: number):
   });
 }
 
+/** Thay xong trước cú bấm thứ hai của một lần bấm đúp thì cú đó không phải là muốn thay nữa. */
+const DOUBLE_CLICK = 500;
+let finished = Number.NEGATIVE_INFINITY;
+
 export async function replaceAll(): Promise<void> {
+  if (performance.now() - finished > DOUBLE_CLICK) await once(replace);
+}
+
+async function replace(): Promise<void> {
   const { wanted, next, result, skipped } = useSearch.getState();
   if (!result || next === null) return;
   const { stamp, total, items } = result;
@@ -91,18 +121,22 @@ export async function replaceAll(): Promise<void> {
   try {
     const plan = await call('search.plan', params);
     if (!plan.hits || !(await agreed(plan, total - shown))) return;
-    const { hits, drafts, undo } = await call('search.replace', params);
+    const { hits, drafts, undo: files } = await call('search.replace', params);
+    const sent = new Map(params.scope.drafts?.map(({ id, doc }) => [id, doc]));
     const edited = drafts.flatMap(({ id, doc: after }) => {
       const before = docOf(id)?.doc;
-      return before ? [{ id, before, after }] : [];
+      // Người dùng gõ tiếp trong lúc đang thay thì giữ chữ của họ.
+      return before && before === sent.get(id) ? [{ id, before, after }] : [];
     });
     for (const { id, after } of edited) editDoc(id, after);
-    useLast.setState({ done: { workspace: workspaceNow(), files: undo, drafts: edited } });
+    const done = { workspace: workspaceNow(), files, drafts: edited };
+    useReplace.setState({ done });
     useSearch.setState({ skipped: {} });
+    finished = performance.now();
     toast(t('Đã thay {hits} chỗ', { hits: formatNumber(hits) }), {
       kind: 'ok',
-      description: outcome(undo.length, edited.length),
-      action: { label: t('Hoàn tác'), run: () => void undoReplace() },
+      description: outcome(files.length, edited.length, drafts.length - edited.length),
+      action: { label: t('Hoàn tác'), run: () => void undoReplace(done) },
     });
   } catch (error) {
     toastError(t('Chưa thay gì'), error);
@@ -110,23 +144,44 @@ export async function replaceAll(): Promise<void> {
   void searchNow();
 }
 
-function outcome(files: number, drafts: number): string {
+function outcome(files: number, drafts: number, missed: number): string {
   const saved = t('{count} phần tử đã ghi vào file.', { count: formatNumber(files) });
   const open = t('{count} phần tử đang có thay đổi chưa lưu, hãy tự lưu khi xong.', {
     count: formatNumber(drafts),
   });
-  return [files > 0 && saved, drafts > 0 && open].filter(Boolean).join(' ');
+  const typed = t('{count} phần tử vừa được gõ thêm nên giữ nguyên.', {
+    count: formatNumber(missed),
+  });
+  return [files > 0 && saved, drafts > 0 && open, missed > 0 && typed].filter(Boolean).join(' ');
 }
 
-/** Đưa mọi thứ về trước lần thay gần nhất. */
-export async function undoReplace(): Promise<void> {
-  const { done } = useLast.getState();
-  if (!done || !canUndo()) return;
+/** Đưa mọi thứ về trước lần thay `wanted`, không nói lần nào thì là lần gần nhất. */
+export const undoReplace = (wanted = useReplace.getState().done): Promise<void> =>
+  once(async () => {
+    const reason = whyNot(wanted);
+    if (reason) toast(t('Không hoàn tác được lần thay này'), { description: reason });
+    else if (wanted) await undo(wanted);
+  });
+
+/** Thông báo "Đã thay" còn nằm đó khi người dùng đã sang việc khác. */
+function whyNot(wanted: Done | null): string | null {
+  const { done } = useReplace.getState();
+  if (!wanted || wanted !== done) return t('Chỉ lần thay gần nhất mới hoàn tác được.');
+  if (wanted.workspace !== workspaceNow()) return t('Nó ở một workspace khác.');
+  return null;
+}
+
+async function undo(done: Done): Promise<void> {
   const isSame = ({ id, after }: Done['drafts'][number]) => equal(docOf(id)?.doc, after);
+  // Chữ đang sửa nằm trên bản đã thay, đưa file về như cũ thì hai bên lệch nhau.
+  const isUntouched = ({ id }: ReplaceUndo) => !docOf(id)?.dirty;
   const drafts = done.drafts.filter(isSame);
-  let changed = done.drafts.filter((one) => !isSame(one)).map(({ after }) => after.name);
-  const restore = (skipChanged: boolean) =>
-    call('search.restore', { items: done.files, skipChanged });
+  const items = done.files.filter(isUntouched);
+  let changed = [
+    ...done.drafts.filter((one) => !isSame(one)),
+    ...done.files.filter((one) => !isUntouched(one)),
+  ].map(({ id }) => id);
+  const restore = (skipChanged: boolean) => call('search.restore', { items, skipChanged });
   try {
     let result = changed.length ? null : await restore(false);
     changed = [...changed, ...(result?.changed ?? [])];
@@ -134,7 +189,7 @@ export async function undoReplace(): Promise<void> {
       const ok = await confirm({
         title: t('Có phần tử đã được sửa tiếp sau khi thay'),
         message: t('{names} sẽ giữ nguyên như bây giờ. Phần còn lại trở về trước khi thay.', {
-          names: listed(changed),
+          names: listed(changed, MOST_LISTED),
         }),
         confirmLabel: t('Hoàn tác phần còn lại'),
       });
@@ -142,7 +197,7 @@ export async function undoReplace(): Promise<void> {
       result = await restore(true);
     }
     for (const { id, before } of drafts) editDoc(id, before);
-    useLast.setState({ done: null });
+    useReplace.setState({ done: null });
     toast(t('Đã hoàn tác lần thay'), {
       kind: 'ok',
       description: t('{count} phần tử trở về như cũ.', {
@@ -152,10 +207,4 @@ export async function undoReplace(): Promise<void> {
   } catch (error) {
     toastError(t('Chưa hoàn tác được'), error);
   }
-}
-
-function listed(names: string[]): string {
-  const some = names.slice(0, MOST_LISTED).join(', ');
-  const more = names.length - MOST_LISTED;
-  return more > 0 ? t('{names} và {count} phần tử khác', { names: some, count: more }) : some;
 }

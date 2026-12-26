@@ -2,6 +2,7 @@ import { ChevronRight, Folder, Library, ListFilter, X } from 'lucide-react';
 import {
   type ComponentProps,
   type KeyboardEvent,
+  type MouseEvent,
   type ReactNode,
   useEffect,
   useMemo,
@@ -48,7 +49,11 @@ export function Fields({ problem, current, onKeyDown }: Props) {
           size="sm"
           aria-expanded={replacing}
           className={replacing ? styles.open : styles.closed}
-          onClick={() => setNext(replacing ? null : '')}
+          onMouseDown={keepFocus}
+          onClick={() => {
+            setNext(replacing ? null : '');
+            if (replacing) input.current?.focus();
+          }}
         />
         <div className={styles.lines}>
           <PlainField
@@ -63,6 +68,7 @@ export function Fields({ problem, current, onKeyDown }: Props) {
           />
           {replacing && (
             <PlainField
+              autoFocus={wanted.text !== ''}
               label={t('Thay bằng')}
               value={next}
               onChange={setNext}
@@ -114,6 +120,9 @@ export function Fields({ problem, current, onKeyDown }: Props) {
   );
 }
 
+/** Bấm một nút cạnh ô tìm thì vẫn gõ tiếp được vào ô đó. */
+const keepFocus = (event: MouseEvent) => event.preventDefault();
+
 function PlainField(props: ComponentProps<typeof TextField>) {
   return <TextField size="sm" showLabel={false} placeholder={props.label} {...props} />;
 }
@@ -127,6 +136,7 @@ function Option(props: { label: string; on: boolean; onClick: () => void; childr
         aria-label={label}
         aria-pressed={on}
         className={styles.option}
+        onMouseDown={keepFocus}
         onClick={onClick}
       >
         {children}

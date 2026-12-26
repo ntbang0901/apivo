@@ -1,12 +1,15 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { SearchResult } from '@/engine/api';
+import type { ReplaceUndo, SearchResult, WorkspaceInfo } from '@/engine/api';
 import { register } from '@/shell/registry';
 import { blankRequest } from '@/state/blank';
 import { docOf, editDoc } from '@/state/docs';
 import { useTarget } from '@/state/reveal';
+import { useSession } from '@/state/session';
+import { GLOBALS } from '@/state/tree';
 import { DialogHost } from '@/ui/dialogs';
+import { ToastHost } from '@/ui/toast';
 import { type FakeEngine, fakeEngine } from '../../../tests/engine';
 import { fillWorld } from '../../../tests/world';
 import { searchPlaces } from './places';
@@ -51,34 +54,49 @@ const found: SearchResult = {
   totalItems: 1,
   replaceable: 1,
   skipped: [],
+  unread: [],
   stamp: 's',
 };
 let engine: FakeEngine;
+/** Mỗi test cách test trước đủ lâu để không bị coi là bấm đúp. */
+let time = 0;
 let warnings: { id: string; name: string; problem: 'brokenJson' }[];
+/** Phần tử đã ghi vào file ở lần thay sắp tới. */
+let written: ReplaceUndo[];
+/** Việc người dùng làm trong lúc phần ruột đang thay. */
+let meanwhile: () => void;
 
 beforeEach(() => {
+  time += 10_000;
+  vi.spyOn(performance, 'now').mockReturnValue(time);
   warnings = [];
+  written = [];
+  meanwhile = () => {};
   open.mockReset();
   engine = fakeEngine({
     'search.find': ({ scope }) => {
       if (scope.query.text === '(') throw new Error('thiếu dấu đóng ngoặc');
+      if (scope.query.text === 'hỏng') return { ...found, unread: ['books', GLOBALS] };
       return found;
     },
     'search.plan': () => ({ hits: 1, saved: 0, unsaved: 1, warnings, renamed: 0 }),
-    'search.replace': () => ({
-      hits: 1,
-      drafts: [{ id: 'books', doc: doc('/v2/books') }],
-      undo: [],
-    }),
+    'search.replace': () => {
+      meanwhile();
+      return { hits: 1, drafts: [{ id: 'books', doc: doc('/v2/books') }], undo: written };
+    },
     'search.restore': () => ({ restored: 0, changed: [] }),
   });
   resetSearch();
-  fillWorld([{ id: 'books', open: true, doc: doc('/') }]);
+  fillWorld([
+    { id: 'books', open: true, doc: doc('/') },
+    { id: 'authors', open: true, doc: { ...doc('/v2/authors'), name: 'Tác giả' } },
+  ]);
   editDoc('books', doc('/v1/books'));
   render(
     <>
       <SearchView />
       <DialogHost />
+      <ToastHost />
     </>,
   );
 });
@@ -111,6 +129,32 @@ describe('khung tìm trong workspace', () => {
     expect(box()).toHaveFocus();
   });
 
+  it('gõ xong Enter luôn thì mở chỗ khớp đầu tiên của chữ vừa gõ', async () => {
+    await userEvent.type(box(), 'v1{Enter}');
+    await vi.waitFor(() =>
+      expect(open).toHaveBeenCalledWith('books', found.items[0]?.hits[0], false),
+    );
+    expect(engine.paramsOf('search.find').at(-1)?.scope.query.text).toBe('v1');
+  });
+
+  it('bấm các nút quanh ô tìm thì con trỏ vẫn ở chỗ gõ tiếp được', async () => {
+    await userEvent.type(box(), 'v1');
+    await userEvent.click(screen.getByRole('button', { name: 'Cả từ' }));
+    expect(box()).toHaveFocus();
+    await userEvent.click(screen.getByRole('button', { name: 'Mở ô thay' }));
+    expect(screen.getByRole('textbox', { name: 'Thay bằng' })).toHaveFocus();
+    await userEvent.click(screen.getByRole('button', { name: 'Đóng ô thay' }));
+    expect(box()).toHaveFocus();
+    await userEvent.click(screen.getByRole('button', { name: 'Tìm lại từ đầu' }));
+    expect(box()).toHaveFocus();
+    expect(box()).toHaveValue('');
+  });
+
+  it('file hỏng thì nói tên, vì chữ cần tìm có thể nằm trong đó', async () => {
+    await userEvent.type(box(), 'hỏng');
+    expect(await screen.findByText(/^File của Sách, Biến toàn cục bị hỏng/)).toBeVisible();
+  });
+
   it('mẫu sai thì nói ngay dưới ô', async () => {
     await userEvent.type(box(), '(');
     expect(await screen.findByText('Thiếu dấu đóng ngoặc')).toBeVisible();
@@ -138,5 +182,49 @@ describe('khung tìm trong workspace', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Hủy' }));
     expect(engine.paramsOf('search.replace')).toEqual([]);
     expect(useTarget.getState().target).toBeNull();
+  });
+
+  /** Tìm `v1`, mở ô thay rồi trả về nút thay. */
+  async function readyToReplace() {
+    await userEvent.type(box(), 'v1');
+    await userEvent.click(screen.getByRole('button', { name: 'Mở ô thay' }));
+    return screen.findByRole('button', { name: 'Thay 1 chỗ' });
+  }
+
+  it('bấm đúp nút thay cũng chỉ thay một lần', async () => {
+    await userEvent.dblClick(await readyToReplace());
+    await vi.waitFor(() => expect(canUndo()).toBe(true));
+    expect(engine.paramsOf('search.replace')).toHaveLength(1);
+  });
+
+  it('chữ gõ thêm trong lúc đang thay không bị ghi đè', async () => {
+    meanwhile = () => editDoc('books', { url: '/v1/books?gõ-thêm' });
+    await userEvent.click(await readyToReplace());
+    await screen.findByText(/1 phần tử vừa được gõ thêm nên giữ nguyên/);
+    expect(docOf('books')?.doc).toMatchObject({ url: '/v1/books?gõ-thêm' });
+  });
+
+  it('phần tử đang sửa dở sau khi thay thì hoàn tác không đụng tới', async () => {
+    const before = { ...doc('/v1/authors'), name: 'Tác giả' };
+    written = [{ id: 'authors', revision: '1', doc: before }];
+    await userEvent.click(await readyToReplace());
+    await vi.waitFor(() => expect(canUndo()).toBe(true));
+    editDoc('authors', { method: 'POST' });
+    void undoReplace();
+    expect(await screen.findByText(/^Tác giả sẽ giữ nguyên như bây giờ/)).toBeVisible();
+    await userEvent.click(screen.getByRole('button', { name: 'Hoàn tác phần còn lại' }));
+    await vi.waitFor(() => expect(docOf('books')?.doc).toMatchObject({ url: '/v1/books' }));
+    expect(engine.paramsOf('search.restore')).toEqual([{ items: [], skipChanged: true }]);
+  });
+
+  it('thông báo còn lại từ workspace khác thì nói vì sao không hoàn tác được', async () => {
+    await userEvent.click(await readyToReplace());
+    const undo = await screen.findByRole('button', { name: 'Hoàn tác' });
+    const workspace = { id: 'khac', name: 'Khác', path: '/khac' } as WorkspaceInfo;
+    useSession.setState({ workspace });
+    await userEvent.click(undo);
+    expect(await screen.findByText('Nó ở một workspace khác.')).toBeVisible();
+    expect(engine.paramsOf('search.restore')).toEqual([]);
+    useSession.setState({ workspace: null });
   });
 });

@@ -1,13 +1,13 @@
-import { Search, Undo2 } from 'lucide-react';
+import { Replace, ReplaceAll, Search, Undo2 } from 'lucide-react';
 import { t } from '@/i18n';
 import { showArea } from '@/shell/areas';
 import type { Feature } from '@/shell/registry';
 import type { MenuEntry } from '@/ui/Menu';
 import { english } from './english';
 import { searchPlaces } from './places';
-import { canUndo, undoReplace } from './replace';
+import { canReplace, canUndo, replaceAll, undoReplace } from './replace';
 import { SearchView } from './SearchView';
-import { askSearch, type Wanted } from './state';
+import { askSearch, setNext, useSearch, type Wanted } from './state';
 
 function openSearch(change: Partial<Wanted> = {}): void {
   showArea('sidebar', 'search');
@@ -44,6 +44,28 @@ export const search: Feature = {
       run: () => {
         const text = selected();
         openSearch(text ? { text } : {});
+      },
+    },
+    {
+      id: 'search.replace',
+      title: () => t('Thay trong workspace'),
+      shortcut: 'Mod+Shift+H',
+      icon: Replace,
+      menu: ['view', 121],
+      run: () => {
+        const text = selected();
+        openSearch(text ? { text } : {});
+        setNext(useSearch.getState().next ?? '');
+      },
+    },
+    {
+      id: 'search.replaceAll',
+      title: () => t('Thay mọi chỗ đang chọn trong kết quả tìm'),
+      icon: ReplaceAll,
+      enabled: canReplace,
+      run: () => {
+        showArea('sidebar', 'search');
+        return replaceAll();
       },
     },
     {
