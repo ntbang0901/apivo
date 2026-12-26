@@ -301,8 +301,12 @@ async fn datasets_with_a_lost_or_blocked_file_are_listed_without_opening_them() 
             { "id": "s1", "name": "a", "kind": "file", "path": path }
         ] })
     };
-    let lost = bench.add(None, doc("Mất", "datasets/files/khong-co.csv")).await;
-    let blocked = bench.add(None, doc("Ngoài", outside.to_str().unwrap())).await;
+    let lost = bench
+        .add(None, doc("Mất", "datasets/files/khong-co.csv"))
+        .await;
+    let blocked = bench
+        .add(None, doc("Ngoài", outside.to_str().unwrap()))
+        .await;
 
     let broken = bench.call("dataset.broken", json!({})).await;
 
@@ -310,7 +314,12 @@ async fn datasets_with_a_lost_or_blocked_file_are_listed_without_opening_them() 
         .as_array()
         .unwrap()
         .iter()
-        .map(|one| (one["id"].as_str().unwrap(), one["message"].as_str().unwrap()))
+        .map(|one| {
+            (
+                one["id"].as_str().unwrap(),
+                one["message"].as_str().unwrap(),
+            )
+        })
         .collect();
     assert_eq!(told.len(), 2, "{told:?}");
     let said = |id: &str| told.iter().find(|one| one.0 == id).unwrap().1;
