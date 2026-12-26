@@ -8,6 +8,7 @@ import { docOf, editDoc, forgetDoc, newRequest, type OpenDoc, rewrite } from '@/
 import { draftOf, shownName } from '@/state/drafts';
 import { allTabs, discardTab, openItem, replaceTab } from '@/state/tabs';
 import { nodeOf } from '@/state/tree';
+import { namedOr } from '@/ui/ItemName';
 import { revealItem } from './view';
 
 const present = (ids: string[]): OpenDoc[] => ids.flatMap((id) => draftOf(id) ?? []);
@@ -36,7 +37,7 @@ export async function placeDrafts(ids: string[], place: Spot): Promise<void> {
   const [first] = placed;
   if (!first) return;
   revealItem(placed.at(-1)?.id ?? first.id);
-  const target = nodeOf(place.parent)?.name ?? '';
+  const target = namedOr(nodeOf(place.parent)?.name);
   undoable(
     placed.length === 1
       ? t('Đã lưu “{name}” vào “{target}”', { name: shownName(first.draft), target })

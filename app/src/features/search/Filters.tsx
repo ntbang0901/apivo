@@ -4,6 +4,7 @@ import { t } from '@/i18n';
 import { contributions } from '@/shell/registry';
 import { useTree } from '@/state/tree';
 import { Button, IconButton } from '@/ui/Button';
+import { namedOr } from '@/ui/ItemName';
 import { Menu, type MenuEntry } from '@/ui/Menu';
 import styles from './Fields.module.css';
 import { clearFilters, useSearch, want } from './state';
@@ -91,7 +92,7 @@ export function Within() {
   const node = useTree(({ nodes }) => (within ? nodes[within] : undefined));
   if (!within) return null;
   const Icon = node?.kind === 'collection' ? Library : Folder;
-  const name = node?.name ?? t('nơi đã bị xóa');
+  const name = node ? namedOr(node.name) : t('nơi đã bị xóa');
   return (
     <div className={styles.within}>
       <Icon size={13} aria-hidden />

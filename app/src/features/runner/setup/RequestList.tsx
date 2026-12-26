@@ -6,7 +6,7 @@ import { t } from '@/i18n';
 import { openItem } from '@/state/tabs';
 import { useTree } from '@/state/tree';
 import { Button } from '@/ui/Button';
-import { ItemName } from '@/ui/ItemName';
+import { ItemName, namedOr } from '@/ui/ItemName';
 import { Badge, MethodLabel } from '@/ui/Labels';
 import type { MenuEntry } from '@/ui/Menu';
 import { EmptyState } from '@/ui/Notice';
@@ -144,7 +144,7 @@ export function RequestList({ tab }: { tab: string }) {
             label:
               line.type === 'group'
                 ? line.names.join(' / ')
-                : `${line.candidate.node.method ?? ''} ${line.candidate.node.name}`,
+                : `${line.candidate.node.method ?? ''} ${namedOr(line.candidate.node.name)}`,
             selected: isOn(line),
             className: clsx(
               line.type === 'group' && styles.group,
@@ -164,7 +164,10 @@ export function RequestList({ tab }: { tab: string }) {
               <GripVertical size={13} aria-hidden className={styles.grip} />
               <Checkbox
                 label={t('Chạy {name}', {
-                  name: line.type === 'group' ? line.names.join(' / ') : line.candidate.node.name,
+                  name:
+                    line.type === 'group'
+                      ? line.names.join(' / ')
+                      : namedOr(line.candidate.node.name),
                 })}
                 hideLabel
                 skipTab

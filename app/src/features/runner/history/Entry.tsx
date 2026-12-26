@@ -4,6 +4,7 @@ import { momentOf } from '@/features/parts/days';
 import { formatNumber, t } from '@/i18n';
 import { formatMs } from '@/i18n/units';
 import { useTree } from '@/state/tree';
+import { namedOr } from '@/ui/ItemName';
 import { Badge } from '@/ui/Labels';
 import { badOf, sourceName, stateWords } from '../words';
 import styles from './RunList.module.css';
@@ -31,7 +32,7 @@ export function Entry({ entry, today, inside }: EntryProps) {
     <>
       <Icon size={16} role="img" aria-label={label} className={clsx(styles.icon, styles[tone])} />
       <span className={styles.main}>
-        <span className={styles.name}>{name}</span>
+        <span className={styles.name}>{namedOr(name)}</span>
         <span className={styles.about}>{about.filter(Boolean).join(' · ')}</span>
       </span>
       {state !== 'completed' && <Badge tone={tone}>{label}</Badge>}

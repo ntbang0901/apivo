@@ -182,6 +182,46 @@ test('request và folder tên rỗng thấy được và mở được ở cây,
   expect(doc.name).toBe('');
 });
 
+test('tên rỗng vẫn đọc được ở khung xác thực, cấu hình chạy, kết quả chạy và chỗ tìm', async ({
+  openApp,
+  workspace,
+  server,
+}) => {
+  const collection = await workspace.add({
+    kind: 'collection',
+    ...blankCollection(''),
+    auth: { type: 'bearer', token: 'abc' },
+  });
+  const folder = await workspace.add(
+    { kind: 'folder', ...blankFolder('') },
+    { parent: collection },
+  );
+  await workspace.add(
+    { kind: 'request', ...blankRequest({ name: '', url: `${server.url}/books` }) },
+    { parent: folder },
+  );
+  const page = await openApp();
+  const tree = page.getByRole('tree');
+  await tree.getByRole('treeitem').first().click();
+  await tree.getByRole('treeitem').nth(1).click();
+  await tree.getByRole('treeitem').nth(2).dblclick();
+  await page.getByRole('tab', { name: 'Xác thực' }).click();
+  const from = page.getByRole('paragraph').filter({ hasText: 'đặt ở' }).getByRole('button');
+  await expect(from).toHaveText('Chưa đặt tên');
+
+  await tree.getByRole('treeitem').first().click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Chạy…' }).click();
+  const planned = page.getByRole('listbox', { name: 'Request sẽ chạy' }).getByRole('option');
+  await expect(planned).toHaveText([/Chưa đặt tên/, /Chưa đặt tên/]);
+  await page.getByRole('button', { name: 'Chạy 1 request' }).click();
+  const results = page.getByRole('listbox', { name: 'Kết quả từng request' }).getByRole('option');
+  await expect(results).toHaveText([/Chưa đặt tên/, /Chưa đặt tên/]);
+
+  await page.keyboard.press('Meta+Shift+f');
+  await page.keyboard.type('books');
+  await expect(page.getByTitle('Chưa đặt tên › Chưa đặt tên › Chưa đặt tên')).toBeVisible();
+});
+
 test('sửa một request chưa lưu rồi nhân bản: bản sao gửi đúng chữ vừa sửa', async ({
   openApp,
   workspace,

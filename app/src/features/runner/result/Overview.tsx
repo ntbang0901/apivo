@@ -2,6 +2,7 @@ import type { RunCertificate, RunRow, RunSummary } from '@/engine/api';
 import { formatDate, formatNumber, t } from '@/i18n';
 import { formatBytes, formatMs } from '@/i18n/units';
 import { useTree } from '@/state/tree';
+import { namedOr } from '@/ui/ItemName';
 import { MethodLabel } from '@/ui/Labels';
 import { Banner } from '@/ui/Notice';
 import type { Loaded } from '../runs';
@@ -63,7 +64,7 @@ function Problems({ loaded, summary }: { loaded: Loaded; summary: RunSummary }) 
                 <span className={styles.text}>
                   {row ? problemText({ outcome: row.outcome, problem: text }) : text}
                 </span>
-                <span className={styles.where}>{row && items[row.item]?.name}</span>
+                <span className={styles.where}>{row && namedOr(items[row.item]?.name)}</span>
               </button>
             </li>
           );
@@ -114,7 +115,7 @@ function Slowest({ loaded, seqs }: { loaded: Loaded; seqs: number[] }) {
           <li key={row.seq}>
             <button type="button" className={styles.slow} onClick={() => select(entry.id, row)}>
               <MethodLabel method={items[row.item]?.method ?? 'GET'} short column />
-              <span className={styles.name}>{items[row.item]?.name}</span>
+              <span className={styles.name}>{namedOr(items[row.item]?.name)}</span>
               {setup.iterations > 1 && (
                 <span className={styles.where}>
                   {t('Vòng {number}', { number: row.iteration + 1 })}

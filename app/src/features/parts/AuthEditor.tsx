@@ -4,6 +4,7 @@ import { contributions } from '@/shell/registry';
 import { Safe } from '@/shell/Safe';
 import type { Inherited } from '@/state/inherited';
 import { openItem } from '@/state/tabs';
+import { ItemName } from '@/ui/ItemName';
 import { Select } from '@/ui/Select';
 import styles from './AuthEditor.module.css';
 import { AuthParams } from './AuthParams';
@@ -98,7 +99,7 @@ function FromAbove({ inherited, place }: FromAboveProps) {
       <p className={styles.about}>
         {t('Đang dùng {kind} đặt ở', { kind: authName(value) })}{' '}
         <button type="button" className={styles.link} onClick={() => openItem(from.id)}>
-          {from.name}
+          <ItemName name={from.name} />
         </button>
       </p>
       {More && (

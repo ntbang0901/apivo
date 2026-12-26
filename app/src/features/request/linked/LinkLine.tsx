@@ -4,6 +4,7 @@ import type { LinkPart } from '@/engine/api';
 import { t } from '@/i18n';
 import { type Linked, useLinked, writeHere } from '@/state/linked';
 import { Button } from '@/ui/Button';
+import { namedOr } from '@/ui/ItemName';
 import { editThere, reuse } from './actions';
 import styles from './LinkLine.module.css';
 import { partName } from './parts';
@@ -51,7 +52,7 @@ export function LinkLine({ id, section }: { id: string; section: string }) {
 
 function Question({ id, section, linked }: { id: string; section: string; linked: Linked }) {
   const { origin, undecided, copies } = linked;
-  const values = { parts: undecided.map(partName).join(', '), name: origin?.name ?? '' };
+  const values = { parts: undecided.map(partName).join(', '), name: namedOr(origin?.name) };
   const text = t('{parts} đang theo “{name}”. Sửa ở đâu?', values);
   return (
     <div role="status" className={clsx(styles.line, styles.question)}>

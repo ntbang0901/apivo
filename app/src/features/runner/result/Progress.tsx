@@ -4,6 +4,7 @@ import type { RunCounts } from '@/engine/api';
 import { momentOf, useToday } from '@/features/parts/days';
 import { formatNumber, sentence, t } from '@/i18n';
 import { formatMs } from '@/i18n/units';
+import { namedOr } from '@/ui/ItemName';
 import { Banner } from '@/ui/Notice';
 import { Tooltip } from '@/ui/Tooltip';
 import type { Loaded } from '../runs';
@@ -41,7 +42,9 @@ export function Progress({ loaded }: { loaded: Loaded }) {
             </span>
           )}
           {isRunning && current && (
-            <span className={styles.now}>{t('Đang chạy {name}', { name: current.name })}</span>
+            <span className={styles.now}>
+              {t('Đang chạy {name}', { name: namedOr(current.name) })}
+            </span>
           )}
           {!isRunning && (
             <span className={styles.now}>
