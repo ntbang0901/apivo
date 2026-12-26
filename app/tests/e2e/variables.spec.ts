@@ -58,6 +58,36 @@ test('gõ giá trị thử cho biến chưa khai báo, gửi được, rồi th�
   await expect(card.getByText('Máy tôi')).toBeVisible();
 });
 
+test('gõ giá trị trong thẻ biến rồi bấm Gửi luôn thì giá trị đó được gửi đi', async ({
+  openApp,
+  workspace,
+  server,
+}) => {
+  await fillSample(workspace, server.url);
+  const page = await openApp();
+  await openRequest(page, /Đăng nhập/);
+  await address(page).fill('{{host}}/login?a={{lạ}}');
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('Alt+Enter');
+  await expect(page.getByRole('dialog', { name: 'Biến lạ' })).toBeVisible();
+  await page.keyboard.type('abc');
+  await send(page).click();
+  await expect.poll(() => server.received.at(-1)?.path).toBe('/login?a=abc');
+
+  await page.getByText('200 OK').waitFor();
+  await address(page).fill('http://127.0.0.1:8181/login?a=1');
+  await page.keyboard.press('Shift+ArrowLeft');
+  await page.keyboard.press('Meta+Alt+e');
+  const dialog = page.getByRole('dialog', { name: 'Lưu vào biến' });
+  await dialog.getByRole('textbox', { name: 'Tên biến' }).fill('một');
+  await expect(dialog.getByRole('checkbox', { name: /Thay cả 1 chỗ/ })).not.toBeChecked();
+  await dialog.getByRole('checkbox', { name: /Thay cả 1 chỗ/ }).click();
+  await dialog.getByRole('button', { name: 'Lưu' }).click();
+  await expect(address(page)).toHaveValue('http://127.0.0.{{một}}:8181/login?a={{một}}');
+  await page.getByRole('button', { name: 'Hoàn tác' }).click();
+  await expect(address(page)).toHaveValue('http://127.0.0.1:8181/login?a=1');
+});
+
 test('cất token chọn trong response vào biến bí mật rồi dùng ở request khác', async ({
   openApp,
   workspace,

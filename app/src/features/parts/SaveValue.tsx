@@ -112,6 +112,7 @@ function SaveValue({
             options={scopes.map((value) => ({ value, label: scopeName(value) }))}
             onChange={setScope}
           />
+          <span>{t('Giá trị chỉ lưu trên máy này, không vào file workspace.')}</span>
         </div>
         {given === undefined ? (
           <TextField
@@ -131,11 +132,7 @@ function SaveValue({
         )}
         <Switch
           label={t('Là bí mật')}
-          hint={
-            secret
-              ? t('Cất trong kho mã hóa của máy này và bị che trên màn hình.')
-              : t('Giá trị chỉ lưu trên máy này, không vào file workspace.')
-          }
+          hint={t('Cất trong kho mã hóa của máy này và bị che trên màn hình.')}
           checked={secret}
           disabled={isKept}
           onChange={setChosen}
