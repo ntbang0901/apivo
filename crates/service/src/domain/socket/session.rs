@@ -2,6 +2,7 @@
 
 use std::{
     collections::HashMap,
+    mem,
     sync::{Arc, Mutex},
     time::{Duration, Instant},
 };
@@ -216,6 +217,14 @@ impl Session {
         let link = {
             let mut state = lock(&self.state);
             if state.view.state == SocketState::Closed {
+    /// Kết nối đã đứt thì ping còn chờ sẽ không bao giờ được đáp.
+    pub fn drop_pings(&self) {
+        let pings = mem::take(&mut lock(&self.state).pings);
+        for (seq, _) in pings.into_values() {
+            self.log.mark(seq, "server không đáp");
+        }
+    }
+
                 return Ok(());
             }
             state.goodbye = Some((code, reason.clone()));

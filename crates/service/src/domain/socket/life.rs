@@ -277,6 +277,7 @@ async fn relay(
     say(ctx, session, &redactor, &row);
     let reason = session.vaulted().known(&closed.reason).into_owned();
     let mut state = lock(&session.state);
+    session.drop_pings();
     state.link = None;
     state.view.closed = Some(SocketClosed { reason, ..closed });
     again

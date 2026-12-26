@@ -313,6 +313,16 @@ async fn a_refused_retry_is_told_as_the_reason_it_stopped() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn a_ping_does_not_wait_past_the_end_of_its_connection() {
+    let server = SocketServer::start();
+    let bench = Bench::new().await;
+    connect(&bench, "a", doc(server.url("/mute"))).await;
+    bench.call("socket.ping", json!({ "session": "a" })).await;
+    state(&bench, "a", "closed").await;
+    line_with(&bench, "a", "Ping [server không đáp]").await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn waiting_can_be_skipped_or_abandoned() {
     let server = SocketServer::start();
     let bench = Bench::new().await;
