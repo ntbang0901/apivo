@@ -704,3 +704,18 @@ fn a_column_left_of_the_first_heading_is_not_lost() {
     );
     assert_eq!(bench.rows("SELECT \"cột_1\" FROM s")[1], ["1"]);
 }
+
+#[test]
+fn a_named_parameter_is_answered_with_what_to_write_instead() {
+    let mut bench = Bench::new();
+    bench.add("k", "k.csv", "ma\n1\n");
+    for name in [":ma", "@ma", "$ma"] {
+        let sql = format!("SELECT * FROM k WHERE ma = {name}");
+        let trouble = bench.run(&sql, &[]).unwrap_err();
+        assert_eq!(
+            trouble.message,
+            format!("chưa dùng được tham số {name}, hãy viết ?, $1 hoặc biến {{{{ma}}}}")
+        );
+        assert_eq!(trouble.at, Some(27));
+    }
+}

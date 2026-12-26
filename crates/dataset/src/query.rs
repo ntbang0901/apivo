@@ -10,7 +10,7 @@ use std::{
 };
 
 use rusqlite::{
-    Connection, ErrorCode, OpenFlags,
+    Connection, ErrorCode, OpenFlags, Statement,
     config::DbConfig,
     hooks::{AuthAction, AuthContext, Authorization},
     params_from_iter,
@@ -51,11 +51,7 @@ pub fn ask(
 /// Chỉ chuẩn bị câu, để gạch chân chỗ sai trong lúc soạn.
 pub fn check(cache: &Cache, query: &Query<'_>, stop: &Arc<AtomicBool>) -> Result<(), Trouble> {
     let opened = Opened::new(cache, query, stop, &mut |_, _, _| {})?;
-    opened
-        .connection
-        .prepare(&query.bound.sql)
-        .map(drop)
-        .map_err(|error| opened.explain(query, error))
+    opened.prepare(query).map(drop)
 }
 
 struct Opened {
@@ -130,6 +126,24 @@ impl Opened {
         })
     }
 
+    fn prepare(&self, query: &Query<'_>) -> Result<Statement<'_>, Trouble> {
+        let prepared = self.connection.prepare(&query.bound.sql);
+        let statement = prepared.map_err(|error| self.explain(query, error))?;
+        // SQLite nhận cả `:tên`, nhưng không ai đưa giá trị cho nó.
+        let named = (1..=statement.parameter_count())
+            .filter_map(|at| statement.parameter_name(at))
+            .find(|name| !name.starts_with('?'));
+        if let Some(name) = named {
+            let mut trouble = Trouble::sql(format!(
+                "chưa dùng được tham số {name}, hãy viết ?, $1 hoặc biến {{{{{}}}}}",
+                &name[1..]
+            ));
+            trouble.at = find_word(query.typed, name);
+            return Err(trouble);
+        }
+        Ok(statement)
+    }
+
     fn run(
         &mut self,
         query: &Query<'_>,
@@ -143,10 +157,7 @@ impl Opened {
             Some(move || watched.load(Ordering::Relaxed) || Instant::now() >= deadline),
         )?;
         let sources = &self.sources;
-        let mut statement = self
-            .connection
-            .prepare(&query.bound.sql)
-            .map_err(|error| self.explain(query, error))?;
+        let mut statement = self.prepare(query)?;
         if !statement.readonly() {
             return Err(Trouble::refused(sql::READ_ONLY));
         }
