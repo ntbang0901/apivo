@@ -41,7 +41,11 @@ async function open(
 const visualize = (page: Page) => tab(page, 'Các mục của response', /Hiển thị/).click();
 
 const table = `
+<link rel="stylesheet" href="https://cdn.example.test/kieu.css">
+<script src="https://cdn.example.test/thu-vien.js"></script>
 <h1>Sách</h1>
+<p id="lib"></p>
+<script>document.getElementById('lib').textContent = window.library;</script>
 <table>{{#each items}}<tr><td>{{name}}</td><td>{{currency price}}</td></tr>{{/each}}</table>
 <p id="count"></p>
 <a href="https://example.com/sach">Xem thêm</a>
@@ -56,11 +60,28 @@ test('dựng bảng bằng pm.visualizer, mở link ra ngoài, mở tab riêng v
   server,
   workspace,
   bridge,
+  page,
 }) => {
   server.files.set('/books', BOOKS);
   const script = `pm.visualizer.set(${JSON.stringify(table)}, pm.response.json());`;
-  const page = await open(openApp, workspace, `${server.url}/books`, script);
+  // Thư viện ngoài qua https, trả lời ngay trong test nên không cần mạng.
+  await page
+    .context()
+    .route('https://cdn.example.test/**', (route) =>
+      route.request().url().endsWith('.js')
+        ? route.fulfill({
+            contentType: 'text/javascript',
+            body: "window.library = 'thư viện ngoài';",
+          })
+        : route.fulfill({ contentType: 'text/css', body: 'h1 { text-transform: uppercase; }' }),
+    );
+  await open(openApp, workspace, `${server.url}/books`, script);
   await visualize(page);
+  await expect(inside(page).getByText('thư viện ngoài')).toBeVisible();
+  await expect(inside(page).getByRole('heading', { name: 'Sách' })).toHaveCSS(
+    'text-transform',
+    'uppercase',
+  );
   await expect(inside(page).getByRole('cell', { name: 'Số đỏ' })).toBeVisible();
   await expect(inside(page).getByRole('cell', { name: /90\.000/ })).toBeVisible();
   await expect(inside(page).getByText('2 cuốn')).toBeVisible();
