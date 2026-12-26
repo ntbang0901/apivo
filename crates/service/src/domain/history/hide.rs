@@ -53,7 +53,7 @@ impl Hider {
         } = &doc.scripts;
         let bodies = doc.saved_bodies.iter().map(|saved| &saved.body);
         let bodies = bodies.chain([&doc.body]);
-        let texts = bodies.flat_map(|body| [&body.text, &body.variables]);
+        let texts = bodies.flat_map(|body| [&body.text, &body.query, &body.variables]);
         for text in texts.chain([before_request, after_response]) {
             for value in typed_secrets(text).into_iter().map(|spot| &text[spot]) {
                 if value.chars().count() >= 8 && value.contains(|c: char| c.is_ascii_digit()) {
@@ -190,6 +190,7 @@ impl Hider {
         let saved = doc.saved_bodies.iter_mut().map(|saved| &mut saved.body);
         for body in saved.chain([&mut doc.body]) {
             body.text = self.typed(&body.text);
+            body.query = self.typed(&body.query);
             body.variables = self.typed(&body.variables);
             self.fields(&mut body.form);
             for part in &mut body.parts {

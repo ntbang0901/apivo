@@ -192,7 +192,7 @@ async fn passwords_typed_into_any_kind_of_body_or_script_are_not_readable_on_dis
     let mut reports = vec![];
     for body in [
         json!({ "type": "xml", "text": xml }),
-        json!({ "type": "graphql", "text": graphql, "variables": "{\"token\": \"trong-bien-55\"}" }),
+        json!({ "type": "graphql", "query": graphql, "variables": "{\"token\": \"trong-bien-55\"}" }),
         json!({ "type": "form", "form": form }),
         json!({ "type": "text", "text": "matkhau: trong-yaml-66" }),
     ] {
