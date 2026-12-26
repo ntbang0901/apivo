@@ -22,6 +22,7 @@ mod reminders;
 mod run;
 mod session;
 mod settings;
+mod tokens;
 mod variables;
 mod view;
 
@@ -35,4 +36,8 @@ pub use options::{AwsSource, Limits, Retry, RunOptions, RunnerConfig};
 pub use plan::{ItemInfo, PlanError, Selection, count_requests, items};
 pub use redact::{MASK, Redactor};
 pub use run::{RunEnd, RunOutcome, Runner, RunnerError};
+pub use tokens::{
+    Desk, LOGIN_NEEDED, LOGIN_REQUEST, MemoryTokens, NO_TOKEN, SavedRequests, TokenError,
+    TokenInfo, TokenOrigin, TokenStore, Tokens, Want,
+};
 pub use view::{reason_phrase, status_text};

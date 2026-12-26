@@ -12,6 +12,7 @@ s1post-core.workspace = true
 s1post-dynamic.workspace = true
 s1post-http.workspace = true
 s1post-model.workspace = true
+s1post-oauth.workspace = true
 s1post-script.workspace = true
 s1post-webapi.workspace = true
 async-trait.workspace = true
@@ -19,6 +20,7 @@ base64.workspace = true
 bytes.workspace = true
 getrandom = "0.3"
 http = "1"
+jsonpath-rust.workspace = true
 mime_guess = { version = "2", default-features = false }
 percent-encoding = "2"
 serde_json.workspace = true

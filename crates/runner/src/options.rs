@@ -5,7 +5,11 @@ use s1post_core::Scope;
 use s1post_http::ClientConfig;
 use s1post_model::Settings;
 
-use crate::{files::FileAccess, plan::Selection};
+use crate::{
+    files::FileAccess,
+    plan::Selection,
+    tokens::{MemoryTokens, SavedRequests, Tokens},
+};
 
 /// Phần dựng một lần rồi dùng cho nhiều lần chạy.
 pub struct RunnerConfig {
@@ -26,6 +30,10 @@ pub struct RunnerConfig {
     pub max_headers: Option<usize>,
     /// Bộ nhớ cho các script của một lần chạy, tính bằng byte. Script đọc response lớn thì được thêm theo cỡ của nó.
     pub script_memory: Option<usize>,
+    /// Token đã lấy. Mặc định chỉ giữ trong bộ nhớ.
+    pub tokens: Arc<Tokens>,
+    /// Nói thêm khi phải có người đăng nhập, vì cách làm tùy nơi đang chạy.
+    pub login_hint: Option<&'static str>,
 }
 
 impl RunnerConfig {
@@ -41,6 +49,8 @@ impl RunnerConfig {
             max_body: None,
             max_headers: None,
             script_memory: None,
+            tokens: Arc::new(Tokens::new(MemoryTokens::default())),
+            login_hint: None,
         }
     }
 }
@@ -76,6 +86,10 @@ pub struct RunOptions {
     pub retry: Option<Retry>,
     /// Dựng và ký request nhưng không gửi gì, kể cả từ script.
     pub preview: bool,
+    /// Nơi tìm request đăng nhập nằm ngoài collection này.
+    pub saved_requests: Option<Arc<dyn SavedRequests>>,
+    /// ID các request đăng nhập đang chờ lần chạy này.
+    pub logins: Vec<String>,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]

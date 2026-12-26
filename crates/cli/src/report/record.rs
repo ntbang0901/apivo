@@ -121,6 +121,7 @@ fn traffic(source: Source, result: &Delivery, masks: &Masks, longest: Option<usi
         Source::Login => "login",
         Source::Script => "script",
         Source::Nested => "nested",
+        Source::Token => "token",
     };
     let error = result.as_ref().err().map(
         |error| json!({"code": error.error.code(), "message": masks.text(&error.to_string())}),

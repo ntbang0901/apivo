@@ -5,7 +5,7 @@ use std::{
 };
 
 use s1post_auth::Signer;
-use s1post_core::{Request, Scopes, WireUrl};
+use s1post_core::{Auth, Request, Scopes, WireUrl};
 use s1post_model::RequestDef;
 use s1post_script::{
     Context, CookieView, NextRequest, Outcome, Phase, ResponseView, Script, TestStatus, Visualizer,
@@ -16,19 +16,20 @@ use crate::{
     comments::strip_json_comments,
     draft::{Draft, sends_body},
     event::{
-        ItemOutcome, ItemReport, Reveal, ScriptCount, ScriptFailure, SendFailure, Source,
+        Delivery, ItemOutcome, ItemReport, Reveal, ScriptCount, ScriptFailure, SendFailure, Source,
         TestReport, hops,
     },
     host::ScriptHost,
     plan::{Step, StepScript},
     session::Session,
     settings::RequestSettings,
+    tokens::{Authorized, Caller, Lease},
     variables::{Variables, missing_in_use},
     view,
 };
 
 /// Request này đang chạy ở vòng nào, lần thử thứ mấy.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Debug)]
 pub(crate) struct Turn {
     pub position: usize,
     pub iteration: u32,
@@ -36,11 +37,14 @@ pub(crate) struct Turn {
     pub attempt: u32,
     /// Lớn hơn 0 khi request này do script của request khác gọi chạy.
     pub depth: u32,
+    /// ID các request đăng nhập đang chờ request này xong, cái ngoài cùng đứng đầu.
+    pub logins: Arc<[String]>,
 }
 
 impl Turn {
-    fn source(self) -> Source {
+    fn source(&self) -> Source {
         match self.depth {
+            _ if !self.logins.is_empty() => Source::Token,
             0 => Source::Request,
             _ => Source::Nested,
         }
@@ -63,7 +67,7 @@ impl Session {
         let mut work = Work {
             session: self,
             step,
-            turn,
+            turn: turn.clone(),
             scopes,
             request: view::request(&step.request, None),
             next: None,
@@ -131,6 +135,8 @@ struct Built {
     def: RequestDef,
     draft: Draft,
     signer: Option<Signer>,
+    lease: Option<Lease>,
+    inherits_auth: bool,
 }
 
 impl Work<'_> {
@@ -148,7 +154,7 @@ impl Work<'_> {
             return ItemOutcome::Skipped;
         }
         let settings = self.session.request_settings(&self.step.settings);
-        match self.build(&original, &settings) {
+        match self.build(&original, &settings).await {
             Ok(built) => self.send(built, settings).await,
             Err(reason) => {
                 self.test_without_response(vec![]).await;
@@ -157,7 +163,11 @@ impl Work<'_> {
         }
     }
 
-    fn build(&mut self, original: &Value, settings: &RequestSettings) -> Result<Built, String> {
+    async fn build(
+        &mut self,
+        original: &Value,
+        settings: &RequestSettings,
+    ) -> Result<Built, String> {
         let mut def = self.edited_request(original)?;
         let inherits_auth = def.auth.is_none();
         if inherits_auth {
@@ -169,18 +179,38 @@ impl Work<'_> {
         mem::take(&mut draft.notes)
             .into_iter()
             .for_each(|note| self.warn(note));
-        let signer = self.session.signer(def.auth.as_ref());
-        let mut signer = signer.unwrap_or_else(|problem| {
-            self.warn(problem);
-            None
-        });
+        let caller = Caller {
+            item: &self.step.info,
+            turn: &self.turn,
+            options: &settings.send,
+            inherits: inherits_auth,
+        };
+        let authorizing = self
+            .session
+            .authorize(def.auth.clone(), caller, &mut self.scopes);
+        let Authorized { auth, lease } = authorizing.await.map_err(|error| error.to_string())?;
+        let mut signer = self.signer(auth.as_ref());
         // Auth của riêng một request thì lần nào cũng bắt đầu lại, giống Postman.
         if inherits_auth {
             let origin = draft.unsigned().url.origin();
             let known = self.session.logins.at(&self.step.auth_owner, origin);
             signer = signer.map(|signer| signer.sharing(&known));
         }
-        Ok(Built { def, draft, signer })
+        Ok(Built {
+            def,
+            draft,
+            signer,
+            lease,
+            inherits_auth,
+        })
+    }
+
+    fn signer(&self, auth: Option<&Auth>) -> Option<Signer> {
+        let signer = self.session.signer(auth);
+        signer.unwrap_or_else(|problem| {
+            self.warn(problem);
+            None
+        })
     }
 
     async fn send(&mut self, built: Built, settings: RequestSettings) -> ItemOutcome {
@@ -188,6 +218,8 @@ impl Work<'_> {
             def,
             draft,
             mut signer,
+            lease,
+            inherits_auth,
         } = built;
         if self.session.preview {
             let (request, problem) = self.session.seal(&draft, signer.as_mut());
@@ -199,10 +231,27 @@ impl Work<'_> {
             };
         }
         let info = &self.step.info;
-        let sent = self
-            .session
-            .deliver(&draft, signer, settings.send, info, self.turn.source())
+        let source = self.turn.source();
+        let session = self.session;
+        let options = settings.send;
+        let mut sent = session
+            .deliver(&draft, signer, options.clone(), info, source)
             .await;
+        if let Some(lease) = lease.filter(|_| is_refused(&sent)) {
+            let caller = Caller {
+                item: info,
+                turn: &self.turn,
+                options: &options,
+                inherits: inherits_auth,
+            };
+            match session.renew(lease, caller, &mut self.scopes).await {
+                Ok(renewed) => {
+                    let signer = self.signer(renewed.auth.as_ref());
+                    sent = session.deliver(&draft, signer, options, info, source).await;
+                }
+                Err(error) => self.warn(format!("server từ chối token, và {error}")),
+            }
+        }
         let first = hops(&sent)
             .first()
             .map(|hop| (&hop.request.url, &hop.request.headers));
@@ -241,7 +290,8 @@ impl Work<'_> {
         let step = self.step;
         for script in step.scripts.iter().filter(|script| script.phase == phase) {
             let context = self.context(script, response.clone(), cookies.clone());
-            let host = Arc::new(ScriptHost::new(self.session, &step.info, phase, self.turn));
+            let turn = self.turn.clone();
+            let host = Arc::new(ScriptHost::new(self.session, &step.info, phase, turn));
             let outcome = self
                 .session
                 .scripts
@@ -390,6 +440,15 @@ impl Work<'_> {
     fn warn(&self, text: String) {
         self.session.warn(&self.step.info, text);
     }
+}
+
+/// Server không nhận token. Đã đi qua chuyển hướng thì 401 là của trang khác, và request có thể đã được
+/// xử lý.
+fn is_refused(sent: &Delivery) -> bool {
+    let answered = sent
+        .as_ref()
+        .is_ok_and(|exchange| exchange.response().status == 401);
+    answered && hops(sent).len() == 1
 }
 
 fn script_name(script: &StepScript) -> String {

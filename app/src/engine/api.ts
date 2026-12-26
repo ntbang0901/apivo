@@ -1837,7 +1837,7 @@ certificates: Array<CertificateView>, };
 /**
  * Ai gây ra lượt gửi.
  */
-export type TrafficSource = "request" | "login" | "script" | "nested";
+export type TrafficSource = "request" | "login" | "script" | "nested" | "token";
 
 export type Transfer = { ids: Array<string>, 
 /**

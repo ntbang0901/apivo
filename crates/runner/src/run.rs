@@ -93,6 +93,7 @@ impl Runner {
             reminders: Reminders::default(),
             logins: Logins::default(),
             warnings: Mutex::default(),
+            saved_requests: options.saved_requests,
         });
         session.emit(Event::RunStarted {
             collection: collection.name.clone(),
@@ -110,6 +111,7 @@ impl Runner {
             delay: options.delay,
             retry: options.retry,
             started: false,
+            logins: options.logins.into(),
             scopes: Scopes {
                 environment: options.environment,
                 globals: options.globals,
@@ -144,6 +146,7 @@ struct Run<'a> {
     delay: Duration,
     retry: Option<Retry>,
     started: bool,
+    logins: Arc<[String]>,
     scopes: Scopes,
 }
 
@@ -234,6 +237,7 @@ impl Run<'_> {
                 iteration_count: self.iterations,
                 attempt,
                 depth: 0,
+                logins: self.logins.clone(),
             };
             let step = &self.session.steps[self.order[position]];
             self.session.emit(Event::ItemStarted {

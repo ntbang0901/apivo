@@ -94,6 +94,8 @@ pub enum Source {
     Script,
     /// Request đã lưu, do script gọi bằng `pm.execution.runRequest`.
     Nested,
+    /// Bước lấy hoặc làm mới token trước khi gửi request.
+    Token,
 }
 
 /// Mọi thứ đã xảy ra với một request trong một vòng lặp.

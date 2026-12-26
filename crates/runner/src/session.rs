@@ -22,6 +22,7 @@ use crate::{
     random,
     reminders::Reminders,
     settings::RequestSettings,
+    tokens::SavedRequests,
 };
 
 /// Số lần ký rồi gửi lại nhiều nhất cho một request.
@@ -69,6 +70,7 @@ pub(crate) struct Session {
     pub logins: Logins,
     /// Lời nhắc của request đang chạy, kể cả lời nhắc phát sinh ở request do script của nó gọi.
     pub warnings: Mutex<Vec<String>>,
+    pub saved_requests: Option<Arc<dyn SavedRequests>>,
 }
 
 impl Session {

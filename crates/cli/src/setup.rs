@@ -21,6 +21,9 @@ use crate::{
     network, output,
 };
 
+const LOGIN_HINT: &str = "Dòng lệnh không mở trình duyệt để đăng nhập. Hãy lấy token ở nơi khác, ghi \
+     accessToken của request là {{token}} rồi đưa giá trị của biến token vào bằng --env-var";
+
 pub struct Setup {
     pub runner: Runner,
     pub loader: Loader,
@@ -73,6 +76,7 @@ impl Setup {
         config.request_id_header = network.request_id_header.clone();
         config.environment = named_values(variables, &mut redactor)?;
         config.aws = aws(network)?;
+        config.login_hint = Some(LOGIN_HINT);
         config.max_body = network.max_response_size.filter(|max| *max > 0);
         config.script_memory = network.script_memory;
         config.max_headers = network

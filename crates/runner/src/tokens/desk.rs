@@ -1,0 +1,223 @@
+use std::sync::Arc;
+
+use s1post_core::{Auth, Exchange, Request};
+use s1post_http::{Client, ConnectionUse, SendOptions};
+use s1post_oauth::{Config, Grant, OAuthError, Token};
+
+use super::{TokenError, TokenInfo, TokenOrigin, Tokens, moment::now};
+use crate::{
+    event::{Delivery, Event, Listener, Reveal, Source},
+    plan::ItemInfo,
+};
+
+/// Token còn ít hơn chừng này thì làm mới trước khi gửi, để nó không hết hạn giữa đường. Mili giây.
+const MARGIN: i64 = 30_000;
+
+/// Nơi nói chuyện với nhà cung cấp: gửi các bước lấy token bằng chính client của engine và báo từng lượt
+/// ra ngoài như mọi lượt gửi khác.
+#[derive(Clone)]
+pub struct Desk {
+    pub(crate) client: Client,
+    pub(crate) user_agent: String,
+    pub(crate) options: SendOptions,
+    pub(crate) listener: Arc<dyn Listener>,
+    pub(crate) item: Arc<ItemInfo>,
+    pub(crate) tokens: Arc<Tokens>,
+}
+
+/// Cần token thế nào.
+#[derive(Clone, Debug)]
+pub enum Want {
+    /// Token nào còn dùng được cũng được.
+    Usable,
+    /// Khác với giá trị này, vì server vừa từ chối nó.
+    OtherThan(String),
+}
+
+impl Desk {
+    /// Gửi một bước. `secrets` là những giá trị trong request mà tên ô không cho biết là bí mật.
+    pub async fn send(
+        &self,
+        mut request: Request,
+        secrets: &[&str],
+    ) -> Result<Arc<Exchange>, TokenError> {
+        for secret in secrets {
+            let shown = Auth::new("bearer").with("token", *secret);
+            self.listener.reveal(Reveal::Login(&shown));
+        }
+        if !request.headers.contains("User-Agent") {
+            request.headers.push("User-Agent", self.user_agent.as_str());
+        }
+        let options = SendOptions {
+            // Cookie của trang web không được lẫn vào việc lấy token.
+            use_cookies: false,
+            hidden_headers: vec![],
+            chunked: false,
+            connection: ConnectionUse::Shared,
+            ..self.options.clone()
+        };
+        let result: Delivery = match self.client.send(request, &options).await {
+            Ok(exchange) => Ok(Arc::new(exchange)),
+            Err(error) => Err(Arc::from(error)),
+        };
+        self.listener.on(&Event::Traffic {
+            item: self.item.clone(),
+            source: Source::Token,
+            result: result.clone(),
+        });
+        result.map_err(|error| TokenError::failed(&error.error))
+    }
+
+    /// Đổi mã nhận từ trang đăng nhập lấy token.
+    pub async fn redeem(
+        &self,
+        config: &Config,
+        code: &str,
+        redirect_uri: &str,
+        verifier: Option<&str>,
+    ) -> Result<Token, TokenError> {
+        let request = config
+            .code_request(code, redirect_uri, verifier)
+            .map_err(TokenError::failed)?;
+        let secrets: Vec<&str> = [code].into_iter().chain(verifier).collect();
+        self.token(request, &secrets).await
+    }
+
+    /// Token để gửi ngay: lấy trong kho, làm mới, hoặc xin mới. Kiểu cần người đăng nhập mà không còn
+    /// cách nào khác thì trả [`TokenError::LoginNeeded`].
+    pub async fn obtain(&self, config: &Config, want: Want) -> Result<Token, TokenError> {
+        let info = info(config);
+        if let Some(token) = self.tokens.load(&info.key)?
+            && is_enough(config, &want, &token)
+        {
+            return Ok(token);
+        }
+        // Chạy tách ra: người dùng hủy giữa lúc làm mới thì refresh token mới vẫn phải được cất, vì cái cũ
+        // đã mất hiệu lực.
+        let (desk, config) = (self.clone(), config.clone());
+        tokio::spawn(async move {
+            let tokens = desk.tokens.clone();
+            let enough = |token: &Token| is_enough(&config, &want, token);
+            tokens
+                .once(&info, enough, |saved| desk.renew(&config, &want, saved))
+                .await
+        })
+        .await
+        .map_err(|_| TokenError::failed("việc lấy token bị ngắt"))?
+    }
+
+    /// Xin token mới dù token đang có còn dùng được.
+    pub async fn fetch(&self, config: &Config) -> Result<Token, TokenError> {
+        let request = config.direct_request().map_err(|error| match error {
+            OAuthError::NeedsLogin => login_needed(config),
+            error => TokenError::failed(error),
+        })?;
+        self.token(request, &[]).await
+    }
+
+    pub async fn refresh(&self, config: &Config, token: &Token) -> Result<Token, TokenError> {
+        let request = config.refresh_request(token).map_err(TokenError::failed)?;
+        let secret = token.refresh.as_deref().unwrap_or_default();
+        Ok(token.renewed(self.token(request, &[secret]).await?))
+    }
+
+    async fn renew(
+        &self,
+        config: &Config,
+        want: &Want,
+        saved: Option<Token>,
+    ) -> Result<Token, TokenError> {
+        let Some(old) = saved.filter(|token| token.refresh.is_some()) else {
+            return self.fetch(config).await;
+        };
+        let error = match self.refresh(config, &old).await {
+            Ok(token) => return Ok(token),
+            Err(error) => error,
+        };
+        if matches!(want, Want::Usable) && old.is_fresh(config.uses_id_token, now()) {
+            let text = format!(
+                "chưa làm mới được token nên dùng tạm token sắp hết hạn: {}",
+                reason(&error)
+            );
+            self.listener.on(&Event::Warning {
+                item: Some(self.item.clone()),
+                text,
+            });
+            return Ok(old);
+        }
+        if config.grant.needs_person() {
+            let why = format!(
+                "token đã hết hạn và không làm mới được ({})",
+                reason(&error)
+            );
+            return Err(TokenError::LoginNeeded(why));
+        }
+        self.fetch(config).await
+    }
+
+    async fn token(&self, request: Request, secrets: &[&str]) -> Result<Token, TokenError> {
+        let exchange = self.send(request, secrets).await?;
+        Token::read(exchange.response(), now()).map_err(TokenError::failed)
+    }
+}
+
+/// Lý do không kèm phần mở đầu chung.
+fn reason(error: &TokenError) -> &str {
+    match error {
+        TokenError::LoginNeeded(reason) | TokenError::Failed(reason) => reason,
+    }
+}
+
+pub(super) fn is_enough(config: &Config, want: &Want, token: &Token) -> bool {
+    let uses_id = config.uses_id_token;
+    match want {
+        Want::OtherThan(refused) => token.value(uses_id).is_some_and(|value| value != refused),
+        Want::Usable if !config.auto_refresh => true,
+        Want::Usable => {
+            // Không làm mới được thì dùng tới lúc hết hạn hẳn.
+            let is_last = config.grant.needs_person() && token.refresh.is_none();
+            let margin = if is_last { 0 } else { MARGIN };
+            token.is_fresh(uses_id, now() + margin)
+        }
+    }
+}
+
+pub(super) fn login_needed(config: &Config) -> TokenError {
+    let name = match config.grant {
+        Grant::AuthorizationCode => "Authorization Code",
+        Grant::AuthorizationCodePkce => "Authorization Code kèm PKCE",
+        Grant::Implicit => "Implicit",
+        Grant::DeviceCode => "Device Code",
+        Grant::Password | Grant::ClientCredentials => "OAuth 2.0",
+    };
+    TokenError::LoginNeeded(format!(
+        "kiểu {name} phải đăng nhập trên trình duyệt trước khi gửi"
+    ))
+}
+
+impl TokenInfo {
+    pub fn of(config: &Config) -> Self {
+        info(config)
+    }
+}
+
+fn info(config: &Config) -> TokenInfo {
+    let url = config.token_url.as_ref().or(config.auth_url.as_ref());
+    let host = url.and_then(|url| {
+        let url = url::Url::parse(url).ok()?;
+        Some(match url.port() {
+            Some(port) => format!("{}:{port}", url.host_str()?),
+            None => url.host_str()?.to_owned(),
+        })
+    });
+    let host = host.unwrap_or_default();
+    TokenInfo {
+        key: config.fingerprint(),
+        name: config.token_name.clone().unwrap_or_else(|| host.clone()),
+        origin: TokenOrigin::OAuth {
+            grant: config.grant,
+            host,
+            scope: config.scope.clone(),
+        },
+    }
+}
