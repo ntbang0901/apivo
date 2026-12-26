@@ -148,7 +148,8 @@ impl App {
         *lock(&self.clock().extra) = also.into_iter().map(|key| (key, from)).collect();
     }
 
-    fn own_clock(&self) -> Result<bool, ApiError> {
+    /// Tiến trình này có đang giữ giờ không. Chưa ai giữ thì giữ luôn.
+    pub fn own_clock(&self) -> Result<bool, ApiError> {
         let mut held = lock(&self.clock().held);
         if held.is_none() {
             *held = locks::try_take(&self.data_dir().join("monitor.lock"))?;

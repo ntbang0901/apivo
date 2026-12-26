@@ -4040,6 +4040,7 @@ dependencies = [
  "s1post-report",
  "s1post-runner",
  "s1post-script",
+ "s1post-service",
  "s1post-store",
  "s1post-testkit",
  "serde",
