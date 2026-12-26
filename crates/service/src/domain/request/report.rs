@@ -677,7 +677,7 @@ impl From<Phase> for ScriptPhase {
     fn from(phase: Phase) -> Self {
         match phase {
             Phase::PreRequest => Self::BeforeRequest,
-            Phase::Test => Self::AfterResponse,
+            Phase::Test | Phase::Mock => Self::AfterResponse,
         }
     }
 }

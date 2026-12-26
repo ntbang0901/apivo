@@ -3,6 +3,7 @@
 use std::fmt;
 
 use async_trait::async_trait;
+use bytes::Bytes;
 use s1post_core::{Scopes, Variable};
 use serde_json::{Map, Value};
 
@@ -42,6 +43,24 @@ pub trait Host: Send + Sync {
 
     /// Trả về giá trị secret với `Get`, `None` với hai lệnh còn lại hoặc khi không có secret.
     async fn vault(&self, call: VaultCall) -> Result<Option<String>, HostError>;
+
+    /// [`crate::Phase::Mock`] chờ request kế tiếp: mô tả của nó và body.
+    async fn mock_wait(&self) -> Result<(Value, Option<Bytes>), HostError> {
+        Err(not_a_mock())
+    }
+
+    /// Việc code của mock làm ngay, như gửi câu trả lời hay đọc state. `bytes` là phần dữ liệu không
+    /// phải chữ đi kèm.
+    fn mock(&self, _operation: Value, _bytes: Option<Bytes>) -> Result<Value, HostError> {
+        Err(not_a_mock())
+    }
+}
+
+fn not_a_mock() -> HostError {
+    HostError {
+        message: "chỉ code của mock mới dùng được việc này".into(),
+        ..HostError::default()
+    }
 }
 
 #[derive(Clone, Debug, PartialEq)]

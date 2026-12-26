@@ -2,9 +2,14 @@
 
 use std::rc::Rc;
 
+use bytes::Bytes;
 use chrono::{DateTime, Offset};
 use chrono_tz::{OffsetName, Tz};
-use rquickjs::{ArrayBuffer, Coerced, Ctx, Exception, Function, Object, function::IntoJsFunc};
+use rquickjs::{
+    ArrayBuffer, Coerced, Ctx, Exception, Function, Object,
+    context::EvalOptions,
+    function::{IntoJsFunc, Opt},
+};
 use s1post_core::Variable;
 use serde_json::Value;
 
@@ -51,7 +56,39 @@ pub(crate) fn script<'js>(ctx: &Ctx<'js>, session: &Rc<Session>) -> rquickjs::Re
     let native = Object::new(ctx.clone())?;
     install_output(&native, session)?;
     install_work(&native, session)?;
+    install_mock(&native, session)?;
     Ok(native)
+}
+
+/// Hai hàm mà code của mock cần: việc làm ngay, và biên dịch một file được `require`.
+fn install_mock<'js>(native: &Object<'js>, session: &Rc<Session>) -> rquickjs::Result<()> {
+    let own = Rc::clone(session);
+    set(
+        native,
+        "mock",
+        move |ctx: Ctx<'js>, operation: String, bytes: Opt<ArrayBuffer<'js>>| {
+            if own.is_closed() {
+                return Ok("{}".to_owned());
+            }
+            let operation = wire::parse(&operation)
+                .map_err(|error| Exception::throw_type(&ctx, &error.to_string()))?;
+            let bytes = bytes.0.as_ref().map(|buffer| Bytes::from(copy(buffer)));
+            match own.host.mock(operation, bytes) {
+                Ok(value) => Ok(value.to_string()),
+                Err(error) => Err(Exception::throw_message(&ctx, &error.message)),
+            }
+        },
+    )?;
+    set(
+        native,
+        "compile",
+        |ctx: Ctx<'js>, file: String, code: String| {
+            let mut options = EvalOptions::default();
+            options.strict = false;
+            options.filename = Some(file);
+            ctx.eval_with_options::<Function<'js>, _>(code, options)
+        },
+    )
 }
 
 /// Số giây múi giờ đi trước UTC ở thời điểm đó. `None` khi không có múi giờ này.
