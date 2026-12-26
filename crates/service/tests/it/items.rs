@@ -403,3 +403,35 @@ async fn a_plain_move_leaves_the_variables_where_they_are() {
     assert_eq!(moved["brought"], Value::Null);
     assert_eq!(declared(&bench, &store).await, ["so"]);
 }
+
+#[cfg(unix)]
+#[tokio::test(flavor = "multi_thread")]
+async fn a_move_that_cannot_copy_the_variables_leaves_nothing_behind() {
+    use std::os::unix::fs::PermissionsExt as _;
+
+    let bench = Bench::new().await;
+    let (shop, store, id) = shop_and_store(&bench).await;
+    let folder = json!({ "kind": "folder", "name": "Trong" });
+    let inside = bench.add(Some(&store), folder).await;
+    let view = bench.call("item.read", json!({ "id": store })).await;
+    let file = std::path::PathBuf::from(view["path"].as_str().unwrap());
+    let home = if file.is_dir() {
+        file
+    } else {
+        file.parent().unwrap().into()
+    };
+    let mode = |mode| fs::set_permissions(&home, fs::Permissions::from_mode(mode)).unwrap();
+
+    // Folder bên trong vẫn nhận được file, chỉ file của collection là không ghi lại được.
+    mode(0o555);
+    let params = json!({ "ids": [id], "place": { "parent": inside }, "bring": true });
+    bench.fails("item.move", params).await;
+    mode(0o755);
+
+    assert_eq!(bench.node(&shop).await["children"], json!([id]));
+    assert_eq!(declared(&bench, &store).await, ["so"]);
+    let params = json!({ "scope": store });
+    assert_eq!(bench.call("variables.local", params).await, json!([]));
+    let params = json!({ "scope": store, "name": "khoa" });
+    assert_eq!(bench.call("variables.reveal", params).await, Value::Null);
+}

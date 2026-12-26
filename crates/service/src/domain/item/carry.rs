@@ -134,8 +134,25 @@ pub(super) async fn missing_in(
     Ok((scope, left))
 }
 
-/// Chép khai báo cùng giá trị riêng của máy này sang `scope`.
+/// Chép khai báo cùng giá trị riêng của máy này sang `scope`. Hỏng thì không để lại gì ở đó.
 pub(super) async fn bring(ctx: &Ctx, scope: String, left: Vec<Left>) -> Result<Brought, ApiError> {
+    let names: Vec<String> = left
+        .iter()
+        .flat_map(|one| one.variables.iter().map(|variable| variable.name.clone()))
+        .collect();
+    if let Err(error) = write(ctx, &scope, left).await {
+        // Chưa chỗ nào ở nơi nhận có những tên này, nên bỏ hết là trả nó về như cũ.
+        forget_values(ctx, &scope, &names)?;
+        return Err(error);
+    }
+    ctx.emit(AppEvent::ValuesChanged {
+        scopes: vec![scope.clone()],
+    });
+    Ok(Brought { scope, names })
+}
+
+/// Khai báo ghi sau cùng, nên hỏng ở đâu thì file của collection cũng còn nguyên.
+async fn write(ctx: &Ctx, scope: &str, left: Vec<Left>) -> Result<(), ApiError> {
     let space = ctx.space()?.id.clone();
     for one in &left {
         let values = ctx.db().local_values(&space, &one.id)?;
@@ -145,18 +162,17 @@ pub(super) async fn bring(ctx: &Ctx, scope: String, left: Vec<Left>) -> Result<B
             let name = &variable.name;
             if let Some((_, value)) = values.iter().find(|(known, _)| *known == name) {
                 ctx.db()
-                    .set_local_value(&space, &scope, name, value.as_ref())?;
+                    .set_local_value(&space, scope, name, value.as_ref())?;
             }
             if secrets.iter().any(|row| row.name == *name)
                 && let Some(value) = ctx.db().secret(ctx.app.key()?, &owner, name)?
             {
-                ctx.set_value(&scope, name, &Value::String(value), true)?;
+                ctx.set_value(scope, name, &Value::String(value), true)?;
             }
         }
     }
     let added: Vec<VariableDoc> = left.into_iter().flat_map(|one| one.variables).collect();
-    let names = added.iter().map(|one| one.name.clone()).collect();
-    let target = scope.clone();
+    let target = scope.to_owned();
     ctx.files(move |files| {
         let mut doc = files.get(&target)?.doc.as_ref().clone();
         if let Doc::Collection(collection) = &mut doc {
@@ -165,22 +181,23 @@ pub(super) async fn bring(ctx: &Ctx, scope: String, left: Vec<Left>) -> Result<B
         }
         Ok(())
     })
-    .await?;
-    ctx.emit(AppEvent::ValuesChanged {
-        scopes: vec![scope.clone()],
-    });
-    Ok(Brought { scope, names })
+    .await
+}
+
+fn forget_values(ctx: &Ctx, scope: &str, names: &[String]) -> Result<(), ApiError> {
+    let space = ctx.space()?.id.clone();
+    let owner = ctx.secret_owner(scope)?;
+    for name in names {
+        ctx.db().forget_local_value(&space, scope, name)?;
+        ctx.db().remove_secret(&owner, name)?;
+    }
+    Ok(())
 }
 
 /// Bỏ những biến đã chép sang khi hoàn tác việc chuyển.
 pub(super) async fn take_out(ctx: &Ctx, brought: Brought) -> Result<(), ApiError> {
     let Brought { scope, names } = brought;
-    let space = ctx.space()?.id.clone();
-    let owner = ctx.secret_owner(&scope)?;
-    for name in &names {
-        ctx.db().forget_local_value(&space, &scope, name)?;
-        ctx.db().remove_secret(&owner, name)?;
-    }
+    forget_values(ctx, &scope, &names)?;
     let target = scope.clone();
     ctx.files(move |files| {
         // Collection đã bị xóa sau khi chuyển thì không còn gì để bỏ.
