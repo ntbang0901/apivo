@@ -30,6 +30,7 @@ interface Props {
   look: Look;
   onLook: (look: Look) => void;
   canFind: boolean;
+  canCopy: boolean;
   canFilter: boolean;
   view: RefObject<EditorView | null>;
 }
@@ -42,7 +43,7 @@ export function useWrap(): [boolean, (wrap: boolean) => void] {
 
 export function BodyBar(props: Props) {
   const { id, report, response, body, kind, mode, modes, look, onLook } = props;
-  const { canFind, canFilter, view } = props;
+  const { canFind, canCopy, canFilter, view } = props;
   const [wrap, setWrap] = useWrap();
   const find = useShortcut('response.find');
   const filter = useShortcut('response.filter');
@@ -94,21 +95,21 @@ export function BodyBar(props: Props) {
           />
         )}
         {canFind && (
-          <>
-            <IconButton
-              label={t('Tìm trong body')}
-              icon={Search}
-              size="sm"
-              shortcut={find}
-              onClick={() => openTool(id, 'findOpen')}
-            />
-            <IconButton
-              label={t('Chép body')}
-              icon={Copy}
-              size="sm"
-              onClick={() => void copyBody()}
-            />
-          </>
+          <IconButton
+            label={t('Tìm trong body')}
+            icon={Search}
+            size="sm"
+            shortcut={find}
+            onClick={() => openTool(id, 'findOpen')}
+          />
+        )}
+        {canCopy && (
+          <IconButton
+            label={t('Chép body')}
+            icon={Copy}
+            size="sm"
+            onClick={() => void copyBody()}
+          />
         )}
         <Menu align="end" items={() => saveMenu(report, response, body)}>
           <IconButton label={t('Lưu body thành file…')} icon={Download} size="sm" />

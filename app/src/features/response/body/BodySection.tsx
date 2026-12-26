@@ -147,6 +147,7 @@ function Shown({ id, report, response }: Props) {
         look={look}
         onLook={setLook}
         canFind={showsText}
+        canCopy={body !== null && isText(kind) && !isBytes && !isUnread}
         canFilter={canFilter}
         view={view}
       />

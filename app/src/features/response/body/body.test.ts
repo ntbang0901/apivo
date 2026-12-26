@@ -1,9 +1,10 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { expect, test } from 'vitest';
-import type { ResponseView } from '@/engine/api';
+import { expect, test, vi } from 'vitest';
+import type { ResponseView, SendReport, ViewInfo } from '@/engine/api';
+import { platform } from '@/platform';
 import { fakeEngine } from '../../../../tests/engine';
 import { BodyText } from './bodyText';
-import { headOf } from './save';
+import { headOf, saveMenu } from './save';
 import { useBody, type Wanted } from './useBody';
 
 test('chữ dài được chia phần mà không tách đôi emoji hay dấu xuống dòng của Windows', async () => {
@@ -101,4 +102,36 @@ test('đọc hỏng thì thử lại được mà không phải đổi gì', asy
   act(() => result.current.retry());
   await waitFor(() => expect(result.current.body).not.toBeNull());
   expect(result.current.problem).toBeNull();
+});
+
+test('nhiều kết quả jq được lưu mỗi kết quả một dòng, một kết quả thì lưu như đang thấy', async () => {
+  const engine = fakeEngine();
+  const pick = vi.spyOn(platform, 'pickSavePath').mockResolvedValue('/tmp/x');
+  const report = { id: 'r', hops: [{ url: 'http://a.vn/sach' }] } as unknown as SendReport;
+  const view = {
+    id: 'r',
+    contentType: '',
+    jsonFirst: false,
+    indent: '  ',
+    filter: { language: 'jq' as const, text: '.[]' },
+  };
+  const saved = async (results: number) => {
+    const body = {
+      wanted: { view, xpath: null },
+      info: { pretty: true } as ViewInfo,
+      text: BodyText.of('k', ''),
+      results,
+      isFromView: true,
+      isPlain: false,
+    };
+    const item = saveMenu(report, { headers: [] } as unknown as ResponseView, body)[1];
+    if (item && typeof item === 'object' && 'onSelect' in item) item.onSelect();
+    await waitFor(() => expect(engine.paramsOf('response.save').length).toBe(results));
+    return {
+      name: pick.mock.lastCall?.[0].name?.split('.').at(-1),
+      indent: engine.paramsOf('response.save').at(-1)?.view?.indent,
+    };
+  };
+  expect(await saved(1)).toEqual({ name: 'json', indent: '  ' });
+  expect(await saved(2)).toEqual({ name: 'jsonl', indent: undefined });
 });

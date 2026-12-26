@@ -5,6 +5,7 @@ import { platform } from '@/platform';
 import type { MenuEntry } from '@/ui/Menu';
 import { toast, toastError } from '@/ui/toast';
 import { fileNameFor } from '../../request/save';
+import { withoutIndent } from './preview/useTableCheck';
 import type { Body } from './useBody';
 
 interface Extra {
@@ -35,7 +36,7 @@ async function save(
 
 export const saveRaw = (report: SendReport) => save(report, fileNameFor(report), () => ({}));
 
-const ENDINGS = { jsonpath: 'json', jq: 'jsonl', xpath: 'txt' };
+const ENDINGS = { jsonpath: 'json', jq: 'json', xpath: 'txt' };
 
 export function saveMenu(
   report: SendReport,
@@ -44,18 +45,23 @@ export function saveMenu(
 ): MenuEntry[] {
   const name = fileNameFor(report);
   const base = name.replace(/\.[^.]*$/, '');
-  const shown = (): Promise<Extra> | Extra =>
-    body?.isFromView || !body
-      ? { ...(body ? { view: body.wanted.view } : {}) }
-      : body.text.whole().then((text) => ({ text }));
-  const isPretty = body?.info.pretty || (body && !body.isFromView);
   const language = body?.wanted.xpath !== null ? 'xpath' : body?.wanted.view.filter?.language;
+  // Nhiều kết quả jq nối nhau chỉ thành file đọc được khi mỗi kết quả nằm trên một dòng.
+  const isLines = language === 'jq' && body?.results !== 1;
+  const shown = (): Promise<Extra> | Extra => {
+    if (!body) return {};
+    const { view } = body.wanted;
+    if (body.isFromView) return { view: isLines ? withoutIndent(view) : view };
+    return body.text.whole().then((text) => ({ text }));
+  };
+  const isPretty = body?.info.pretty || (body && !body.isFromView);
   return [
     { label: t('Body gốc…'), onSelect: () => void saveRaw(report) },
     body?.results != null && language
       ? {
           label: t('Kết quả đang lọc…'),
-          onSelect: () => void save(report, `${base}-loc.${ENDINGS[language]}`, shown),
+          onSelect: () =>
+            void save(report, `${base}-loc.${isLines ? 'jsonl' : ENDINGS[language]}`, shown),
         }
       : isPretty && {
           label: t('Body đã làm đẹp…'),
