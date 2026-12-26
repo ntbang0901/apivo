@@ -1,6 +1,8 @@
 //! Biến của collection đang dựng. Giá trị trông như mật khẩu hay token thành biến bí mật, để không
 //! nằm trong file của workspace.
 
+use std::collections::HashMap;
+
 use s1post_store::VariableDoc;
 
 use crate::looks_secret;
@@ -10,6 +12,8 @@ pub struct Variables {
     pub list: Vec<VariableDoc>,
     /// Giá trị bí mật và tên biến giữ nó, để xóa những chỗ khác còn chép nguyên giá trị.
     pub secrets: Vec<(String, String)>,
+    /// Số lớn nhất đã gắn sau mỗi tên.
+    numbers: HashMap<String, usize>,
 }
 
 /// Bỏ những ký tự làm hỏng `{{tên}}`.
@@ -51,24 +55,34 @@ impl Variables {
 
     fn insert(&mut self, name: &str, value: &str, secret: bool) -> String {
         let name = clean(name);
-        let numbered = (2..).map(|number| format!("{name}_{number}"));
-        let free = std::iter::once(name.clone())
-            .chain(numbered)
-            .find(|candidate| {
-                self.find(candidate).is_none_or(|one| {
-                    one.secret == secret
-                        && one.value.as_ref().and_then(|v| v.as_str()) == Some(value)
-                })
-            })
-            .unwrap_or_default();
-        if !self.has(&free) {
-            self.list.push(VariableDoc {
-                secret,
-                ..VariableDoc::new(&free, value)
-            });
-            if secret && !value.is_empty() {
-                self.secrets.push((value.to_owned(), free.clone()));
-            }
+        let is_numbered = |one: &str| {
+            let number = one
+                .strip_prefix(&name)
+                .and_then(|rest| rest.strip_prefix('_'));
+            number.is_some_and(|number| number.parse::<usize>().is_ok())
+        };
+        let same = self.list.iter().find(|one| {
+            one.secret == secret
+                && one.value.as_ref().and_then(|value| value.as_str()) == Some(value)
+                && (one.name == name || is_numbered(&one.name))
+        });
+        if let Some(same) = same {
+            return same.name.clone();
+        }
+        let mut free = name.clone();
+        // Đếm tiếp từ số đã dùng: test plan lớn có hàng nghìn giá trị cùng tên.
+        let mut number = self.numbers.get(&name).copied().unwrap_or(1);
+        while self.has(&free) {
+            number += 1;
+            free = format!("{name}_{number}");
+        }
+        self.numbers.insert(name, number);
+        self.list.push(VariableDoc {
+            secret,
+            ..VariableDoc::new(&free, value)
+        });
+        if secret && !value.is_empty() {
+            self.secrets.push((value.to_owned(), free.clone()));
         }
         free
     }
@@ -93,11 +107,13 @@ mod tests {
         assert_eq!(variables.add("id", "1"), "id");
         assert_eq!(variables.add("id", "1"), "id");
         assert_eq!(variables.add("id", "2"), "id_2");
+        assert_eq!(variables.add("id", "3"), "id_3");
+        assert_eq!(variables.add("id", "2"), "id_2");
         assert_eq!(variables.hide("password", "s3cr3t"), "{{password}}");
         assert_eq!(variables.hide("pwd", "s3cr3t"), "{{password}}");
         assert_eq!(variables.hide("password", "{{x}}"), "{{x}}");
         assert_eq!(variables.hide("name", "s3cr3t"), "s3cr3t");
-        assert!(variables.list[2].secret);
+        assert!(variables.list[3].secret);
         assert_eq!(clean("${a|b}"), "_a_b_");
     }
 }
