@@ -1,3 +1,5 @@
+use std::collections::HashSet;
+
 use s1post_store::{BodyKind, Doc, Tree};
 use serde_json::json;
 
@@ -152,4 +154,18 @@ fn credentials_in_the_base_address_become_secret_variables() {
     let secrets = collection.variables.iter().filter(|one| one.secret);
     assert_eq!(secrets.count(), 2, "{:?}", collection.variables);
     assert!(!format!("{:?}", bundle.notes).contains("k-91"));
+}
+
+#[test]
+fn resources_that_share_a_path_keep_their_own_ids() {
+    let text = r#"<application xmlns="http://wadl.dev.java.net/2009/02">
+<resources base="http://a.test/"><resource path="don"><method name="GET"/></resource><resource path="don"><method name="GET"/></resource></resources>
+<resources base="http://b.test/"><resource path="don"><method name="GET"/></resource></resources></application>"#;
+    let bundle = import_with(&Folder::new(&[("a.wadl", text)]), "a.wadl", json!({}));
+    let ids: HashSet<&String> = bundle.collections[0]
+        .children
+        .iter()
+        .map(|child| &child.id)
+        .collect();
+    assert_eq!(ids.len(), 3);
 }

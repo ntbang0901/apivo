@@ -92,7 +92,7 @@ pub fn build(
     let mut addresses = Addresses::default();
     let mut hidden = Variables::default();
     let mut children = vec![];
-    for resources in root.children_named("resources") {
+    for (index, resources) in root.children_named("resources").enumerate() {
         let Endpoint {
             url, params, login, ..
         } = addresses.without_secrets(resources.value("base"), from, &mut hidden);
@@ -102,9 +102,11 @@ pub fn build(
             login,
             ..Path::default()
         };
-        for resource in resources.children_named("resource") {
-            children.extend(builder.resource(resource, &base, &id, 0));
-        }
+        let owner = match index {
+            0 => id.clone(),
+            _ => id_from(&format!("{id} {index}")),
+        };
+        children.extend(builder.resources(resources, &base, &owner, 0));
     }
     if children.is_empty() {
         return Err(Unreadable::new("WADL này không khai method nào"));
@@ -136,6 +138,28 @@ pub fn build(
 const DEEPEST: usize = 32;
 
 impl<'a> Builder<'_, 'a> {
+    /// Hai resource cùng cấp được phép trùng đường dẫn, nhưng mỗi cái phải có ID riêng.
+    fn resources(
+        &self,
+        parent: &'a Element,
+        path: &Path<'a>,
+        owner: &str,
+        depth: usize,
+    ) -> Vec<Tree> {
+        let mut taken: HashMap<&str, usize> = HashMap::new();
+        let mut found = vec![];
+        for resource in parent.children_named("resource") {
+            let count = taken.entry(resource.value("path")).or_default();
+            *count += 1;
+            let owner = match *count {
+                1 => owner.to_owned(),
+                count => id_from(&format!("{owner} {count}")),
+            };
+            found.extend(self.resource(resource, path, &owner, depth));
+        }
+        found
+    }
+
     /// Folder cho resource có nhiều thứ bên trong, còn resource chỉ có một method thì là một request.
     fn resource(
         &self,
@@ -164,7 +188,7 @@ impl<'a> Builder<'_, 'a> {
             }
         }
         let id = id_from(&format!("{owner} {segment}"));
-        let subfolders: Vec<&Element> = resource.children_named("resource").collect();
+        let is_leaf = resource.children_named("resource").next().is_none();
         let mut taken: HashMap<String, usize> = HashMap::new();
         let mut children: Vec<Tree> = methods
             .into_iter()
@@ -187,10 +211,8 @@ impl<'a> Builder<'_, 'a> {
                 }
             })
             .collect();
-        for child in &subfolders {
-            children.extend(self.resource(child, &here, &id, depth + 1));
-        }
-        if children.is_empty() || (subfolders.is_empty() && children.len() == 1) {
+        children.extend(self.resources(resource, &here, &id, depth + 1));
+        if children.is_empty() || (is_leaf && children.len() == 1) {
             return children;
         }
         vec![Tree {
