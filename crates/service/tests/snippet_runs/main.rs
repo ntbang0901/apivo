@@ -1,0 +1,137 @@
+//! Chạy thật code sinh ra rồi so với thứ chính app gửi cho cùng request.
+//!
+//! Ngôn ngữ nào máy này không có thì bỏ qua và in tên ra.
+
+mod cases;
+mod compare;
+mod languages;
+#[path = "../support/mod.rs"]
+mod support;
+
+use std::{fs, path::Path};
+
+use cases::Case;
+use compare::Meaning;
+use languages::Language;
+use s1post_testkit::{Reply, Server};
+use serde_json::json;
+use support::Bench;
+
+fn server() -> Server {
+    let server = Server::start();
+    let challenge = "Digest realm=\"kho\", nonce=\"abc\", qop=\"auth\", algorithm=MD5";
+    server.reply(
+        "/digest",
+        Reply::new(401).header("WWW-Authenticate", challenge),
+    );
+    server.reply("/digest", Reply::new(200));
+    server.reply("/chuyen", Reply::new(302).header("Location", "/toi"));
+    server
+}
+
+/// Request cuối cùng mà server nhận được khi app gửi.
+async fn sent_by_app(case: &Case) -> Meaning {
+    let server = server();
+    let bench = Bench::new().await;
+    cases::write_files(&bench.root());
+    let report = bench.send(case.request(&server.url(""))).await;
+    assert_eq!(report["state"], "answered", "{}: {report}", case.name);
+    Meaning::of(server.requests().last().unwrap())
+}
+
+async fn sent_by_code(
+    case: &Case,
+    language: &Language,
+    work: &Path,
+) -> Result<Option<Meaning>, String> {
+    let server = server();
+    let bench = Bench::new().await;
+    cases::write_files(&bench.root());
+    let params = json!({
+        "request": case.request(&server.url("")),
+        "target": language.id, "resolve": true, "secrets": true,
+    });
+    let view = bench.call("snippet.create", params).await;
+    let code = view["code"].as_str().unwrap();
+    fs::create_dir_all(work).unwrap();
+    // Không tự đi theo chuyển hướng thì chỉ sai khi server có chuyển hướng.
+    let is_warned = |note: &&serde_json::Value| match note["gap"].as_str() {
+        Some("redirects") => case.name == "follow",
+        Some(_) => true,
+        None => note["kind"] == "loginUnsupported",
+    };
+    if let Some(note) = view["notes"].as_array().unwrap().iter().find(is_warned) {
+        println!(
+            "{} không gửi được \"{}\", app có báo: {note}",
+            language.id, case.name
+        );
+        return Ok(None);
+    }
+    language
+        .run(code, work, &bench.root())
+        .map_err(|error| format!("{error}\n{code}"))?;
+    let requests = server.requests();
+    let last = requests
+        .last()
+        .ok_or_else(|| format!("không gửi gì\n{code}"))?;
+    Ok(Some(Meaning::of(last)))
+}
+
+async fn check(id: &str) {
+    let language = languages::find(id);
+    let work = tempfile::tempdir().unwrap();
+    if !language.is_here(work.path()) {
+        println!(
+            "bỏ qua {id}: máy này không có {} hoặc thư viện của nó",
+            language.tool
+        );
+        return;
+    }
+    let mut wrong = vec![];
+    for case in cases::all() {
+        if language.cannot.contains(&case.name) {
+            continue;
+        }
+        let expected = sent_by_app(&case).await;
+        match sent_by_code(&case, &language, &work.path().join(id)).await {
+            Ok(None) => {}
+            Ok(Some(got)) if got == expected => {}
+            Ok(Some(got)) => wrong.push(format!(
+                "{}:\n  app  {expected:?}\n  code {got:?}",
+                case.name
+            )),
+            Err(error) => wrong.push(format!("{}: {error}", case.name)),
+        }
+    }
+    assert!(wrong.is_empty(), "{id}\n{}", wrong.join("\n\n"));
+}
+
+macro_rules! languages {
+    ($($name:ident $id:literal)*) => {$(
+        #[tokio::test(flavor = "multi_thread")]
+        async fn $name() {
+            check($id).await;
+        }
+    )*};
+}
+
+languages! {
+    curl "curl"
+    httpie "httpie"
+    wget "wget"
+    s1post "s1post"
+    c_libcurl "c-libcurl"
+    go "go"
+    java_net_http "java-net-http"
+    javascript_fetch "js-fetch"
+    node_fetch "node-fetch"
+    node_https "node-https"
+    objective_c "objc-nsurlsession"
+    php_curl "php-curl"
+    powershell "powershell"
+    python_http_client "python-http-client"
+    python_httpx "python-httpx"
+    python_requests "python-requests"
+    ruby "ruby-net-http"
+    swift "swift-urlsession"
+}

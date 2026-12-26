@@ -285,6 +285,11 @@ export type FormatText = { text: string, kind: ContentKind,
 indent: string, };
 
 /**
+ * Việc mà request cần nhưng thư viện không làm được, nên code sinh ra chạy khác request.
+ */
+export type Gap = "redirects" | "alwaysRedirects" | "timeout" | "insecure" | "http2" | "pickFile" | "formFiles" | "partDetails" | "textPartType" | "method" | "headerLetters" | "bodyOfGet";
+
+/**
  * Một lần gửi, đủ để hiện một dòng trong lịch sử.
  */
 export type HistoryEntry = { id: number, at: number, 
@@ -646,6 +651,36 @@ app?: boolean, };
 export type SetValue = { scope: string, name: string, value: JsonValue, secret: boolean, };
 
 /**
+ * Chỗ code khác với request, hoặc còn thiếu gì đó mới chạy được.
+ */
+export type SnippetNote = { "kind": "problem", text: string, } | { "kind": "missing", names: Array<string>, } | { "kind": "secrets", names: Array<string>, } | { "kind": "masked" } | { "kind": "loginMasked", login: string, } | { "kind": "loginUnfilled", login: string, } | { "kind": "loginUnsupported", login: string, } | { "kind": "loginExpires", login: string, } | { "kind": "scripts" } | { "kind": "gap", gap: Gap, };
+
+export type SnippetParams = { request: Compose, target: string, options?: { [key in string]: JsonValue }, 
+/**
+ * Thay biến bằng giá trị. Tắt thì mọi `{{biến}}` để nguyên.
+ */
+resolve: boolean, 
+/**
+ * Cho giá trị bí mật vào code.
+ */
+secrets: boolean, };
+
+/**
+ * Một ngôn ngữ cùng thư viện của nó.
+ */
+export type SnippetTarget = { id: string, language: string, library: string, 
+/**
+ * Tên bộ tô màu của khung soạn.
+ */
+highlight: string, options: Array<OptionSpec>, };
+
+export type SnippetView = { code: string, notes: Array<SnippetNote>, 
+/**
+ * Vì sao không viết được gì. Khi đó `code` trống.
+ */
+error: string | null, };
+
+/**
  * Chỗ đặt phần tử. Thiếu `index` là cuối danh sách, thiếu `parent` là cấp ngoài cùng.
  */
 export type Spot = { parent?: string, index?: number, };
@@ -780,6 +815,8 @@ export interface Api {
   'settings.secrets': { params: Nothing; result: Array<string> };
   'settings.set': { params: SetSettings; result: null };
   'settings.setSecret': { params: SetSecret; result: null };
+  'snippet.create': { params: SnippetParams; result: SnippetView };
+  'snippet.targets': { params: Nothing; result: Array<SnippetTarget> };
   'state.all': { params: Nothing; result: States };
   'state.set': { params: SetState; result: null };
   'text.format': { params: FormatText; result: string };
