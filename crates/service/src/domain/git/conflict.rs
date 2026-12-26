@@ -3,7 +3,6 @@
 use std::{
     collections::{BTreeMap, HashMap},
     fs,
-    path::Path,
 };
 
 use s1post_git::{Limit, Unfinished};
@@ -15,7 +14,7 @@ use ts_rs::TS;
 use super::{
     Repo,
     changes::{self, Version},
-    with_repo,
+    free_path, with_repo,
 };
 use crate::{ApiError, ctx::Ctx, domain::compare, route::Nothing, route::Route};
 
@@ -227,14 +226,6 @@ fn part_twins(repo: &Repo, all: &[Unmerged]) -> Result<u32, ApiError> {
         parted += 1;
     }
     Ok(parted)
-}
-
-fn free_path(root: &Path, path: &str) -> String {
-    let (stem, end) = path.rsplit_once('.').unwrap_or((path, "yaml"));
-    (2..)
-        .map(|number| format!("{stem}-{number}.{end}"))
-        .find(|path| !root.join(path).exists())
-        .unwrap_or_else(|| path.to_owned())
 }
 
 /// Tự ghép những gì ghép được, rồi hoàn tất nếu không còn gì phải hỏi. Trả về số phần tử đã ghép và

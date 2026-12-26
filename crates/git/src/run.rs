@@ -98,10 +98,15 @@ impl Git {
         Ok(String::from_utf8_lossy(&out).into_owned())
     }
 
-    pub(crate) fn run_fed(&self, args: &[&str], input: Vec<u8>) -> Result<Vec<u8>, Error> {
+    pub(crate) fn run_fed(
+        &self,
+        args: &[&str],
+        input: Vec<u8>,
+        limit: Limit<'_>,
+    ) -> Result<Vec<u8>, Error> {
         let mut command = self.command();
         command.args(args);
-        run(command, Some(input), self.local())
+        run(command, Some(input), limit)
     }
 }
 

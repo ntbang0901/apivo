@@ -14,6 +14,7 @@ mod examples;
 mod expressions;
 mod facts;
 mod git;
+mod git_paths;
 mod history;
 mod import;
 mod import_repo;

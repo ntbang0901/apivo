@@ -7,6 +7,7 @@ mod changes;
 mod commit;
 mod company;
 mod conflict;
+mod discard;
 mod setup;
 mod sync;
 
@@ -22,12 +23,13 @@ use crate::{
     route::{Nothing, Route},
 };
 
-pub(crate) use changes::{FileChange, method_of};
+pub(crate) use changes::{FileChange, group_file, homes, method_of};
 
 pub(crate) fn routes() -> Vec<Route> {
     let mut routes = vec![Route::new("git.status", status)];
     routes.extend(changes::routes());
     routes.extend(commit::routes());
+    routes.extend(discard::routes());
     routes.extend(sync::routes());
     routes.extend(conflict::routes());
     routes.extend(setup::routes());
@@ -76,6 +78,15 @@ fn is_own(path: &str) -> bool {
         || path == "globals.yaml"
         || path.starts_with("collections/")
         || path.starts_with("environments/")
+}
+
+/// Tên file chưa ai dùng, đứng cạnh `path`.
+fn free_path(root: &Path, path: &str) -> String {
+    let (stem, end) = path.rsplit_once('.').unwrap_or((path, "yaml"));
+    (2..)
+        .map(|number| format!("{stem}-{number}.{end}"))
+        .find(|path| !root.join(path).exists())
+        .unwrap_or_else(|| path.to_owned())
 }
 
 /// Chạy một việc với repo ở luồng riêng, vì git có thể chậm.

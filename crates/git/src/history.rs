@@ -68,7 +68,7 @@ impl Git {
             .iter()
             .map(|spec| format!("{}\n", spec.replace('\n', " ")))
             .collect();
-        let out = self.run_fed(&["cat-file", "--batch"], input.into_bytes())?;
+        let out = self.run_fed(&["cat-file", "--batch"], input.into_bytes(), self.local())?;
         let mut rest = out.as_slice();
         let mut found = vec![];
         for _ in specs {

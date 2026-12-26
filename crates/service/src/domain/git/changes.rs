@@ -292,7 +292,7 @@ fn parts(old: Option<&Version>, new: Option<&Version>) -> Vec<PartChange> {
 }
 
 /// Thư mục của các collection và folder chứa một file, ngoài cùng đứng đầu.
-pub(super) fn homes(path: &str) -> Vec<String> {
+pub(crate) fn homes(path: &str) -> Vec<String> {
     let mut parts: Vec<&str> = path.split('/').collect();
     let name = parts.pop().unwrap_or_default();
     // File mô tả nằm trong chính thư mục của phần tử nó mô tả.
@@ -307,7 +307,7 @@ pub(super) fn homes(path: &str) -> Vec<String> {
         .collect()
 }
 
-pub(super) fn group_file(home: &str) -> String {
+pub(crate) fn group_file(home: &str) -> String {
     let file = match home.split('/').count() {
         2 => "collection.yaml",
         _ => "folder.yaml",

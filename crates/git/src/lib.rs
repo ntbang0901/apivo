@@ -4,6 +4,7 @@
 //! cấu hình nằm trong repo chỉ tới.
 
 mod error;
+mod files;
 mod history;
 mod refs;
 mod run;
