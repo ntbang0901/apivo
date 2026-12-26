@@ -66,7 +66,7 @@ pub async fn run(args: RunArgs, offset: UtcOffset) -> Result<u8> {
 
     let now = clock::for_file_name(SystemTime::now(), offset);
     let stem = format!("{}-{now}", files::clean_name(&jobs[0].collection.name));
-    let reports = Files::choose(&args, &stem)?;
+    let mut reports = Files::choose(&args, &stem)?;
     let exports = Exports::choose(&args, &stem);
     let mut places = reports.places(jobs.len());
     places.extend(exports.places());

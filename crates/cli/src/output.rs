@@ -3,7 +3,7 @@
 use std::{
     ffi::OsStr,
     fs::{self, File, OpenOptions},
-    io::{self, BufWriter, ErrorKind, Write},
+    io::{self, BufWriter, ErrorKind, Read, Seek, SeekFrom, Write},
     path::{self, Path, PathBuf},
     process,
     time::SystemTime,
@@ -17,6 +17,8 @@ pub struct Place<'a> {
     /// Tên cờ hoặc tên báo cáo, để nói trong câu lỗi.
     pub name: String,
     pub path: PathBuf,
+    /// Chương trình tự đặt tên file, nên trùng thì chọn tên khác thay vì ghi đè.
+    pub is_ours: bool,
     /// File đầu vào mà người dùng thường ghi đè để lần sau chạy tiếp.
     pub may_replace: Vec<&'a Path>,
 }
@@ -37,9 +39,9 @@ pub struct Written {
 }
 
 impl Written {
-    pub fn add(&mut self, path: PathBuf, result: Result<()>) {
+    pub fn add(&mut self, result: Result<PathBuf>) {
         match result {
-            Ok(()) => self.files.push(path),
+            Ok(path) => self.files.push(path),
             Err(error) => self.errors.push(error),
         }
     }
@@ -113,6 +115,38 @@ pub fn save_with(
     replaced.with_context(|| cannot_write(path))
 }
 
+/// Như [`save_with`], nhưng chọn tên chưa ai dùng, bắt đầu từ `numbered(path, first)`.
+pub fn save_new(
+    path: &Path,
+    first: usize,
+    access: Access,
+    fill: impl FnOnce(&mut dyn Write) -> io::Result<()>,
+) -> Result<PathBuf> {
+    let path = reserve(path, first, access)?;
+    let saved = save_with(&path, access, fill);
+    if saved.is_err() {
+        let _ = fs::remove_file(&path);
+    }
+    saved.map(|()| path)
+}
+
+/// Giữ chỗ bằng một file rỗng, vì lần chạy khác bắt đầu cùng giây cũng chọn đúng tên này. Chỉ xem file đã
+/// có chưa thì cả hai cùng thấy là chưa.
+pub fn reserve(path: &Path, first: usize, access: Access) -> Result<PathBuf> {
+    prepare(path)?;
+    for number in first.. {
+        let candidate = numbered(path, number);
+        match create_new(&candidate, access) {
+            Err(error) if error.kind() == ErrorKind::AlreadyExists => {}
+            created => {
+                created.with_context(|| cannot_write(&candidate))?;
+                return Ok(candidate);
+            }
+        }
+    }
+    bail!(cannot_write(path))
+}
+
 /// Mở một file để ghi dần trong lúc chạy.
 pub fn create(path: &Path, access: Access) -> Result<File> {
     prepare(path)?;
@@ -133,14 +167,16 @@ fn replace(
     let since = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH);
     let unique = since.unwrap_or_default().as_nanos();
     let temporary = target.with_file_name(format!(".s1post-{}-{unique}.tmp", process::id()));
-    let created = match (&old, access) {
-        (None, Access::Shared) => File::create_new(&temporary),
-        _ => private(&temporary),
+    let access = if old.is_some() {
+        Access::Private
+    } else {
+        access
     };
+    let created = create_new(&temporary, access);
     let file = match created {
         // Thư mục cấm tạo file mới nhưng file cũ vẫn cho ghi.
         Err(error) if error.kind() == ErrorKind::PermissionDenied && old.is_some() => {
-            return put(open(target)?, fill);
+            return overwrite(target, fill);
         }
         created => created?,
     };
@@ -151,7 +187,8 @@ fn replace(
         }
         // File được gắn riêng vào container thì không đổi tên đè lên được.
         fs::rename(&temporary, target).or_else(|_| {
-            fs::copy(&temporary, target)?;
+            let mut content = File::open(&temporary)?;
+            overwrite(target, |out| io::copy(&mut content, out).map(drop))?;
             fs::remove_file(&temporary)
         })
     };
@@ -160,6 +197,32 @@ fn replace(
         let _ = fs::remove_file(&temporary);
     }
     finished
+}
+
+/// Ghi thẳng vào file đang có. Bản mới được viết nối vào sau bản cũ rồi mới dời lên đầu, nên hết chỗ giữa
+/// chừng thì bản cũ vẫn nguyên.
+fn overwrite(target: &Path, fill: impl FnOnce(&mut dyn Write) -> io::Result<()>) -> io::Result<()> {
+    let mut file = OpenOptions::new().read(true).write(true).open(target)?;
+    let old = file.seek(SeekFrom::End(0))?;
+    let added = put(file.try_clone()?, fill).and_then(|()| file.stream_position());
+    let end = match added {
+        Ok(end) => end,
+        Err(error) => {
+            file.set_len(old)?;
+            return Err(error);
+        }
+    };
+    let mut chunk = vec![0; 64 * 1024];
+    let mut done = 0;
+    while old + done < end {
+        file.seek(SeekFrom::Start(old + done))?;
+        let read = file.read(&mut chunk)?;
+        file.seek(SeekFrom::Start(done))?;
+        file.write_all(&chunk[..read])?;
+        done += read as u64;
+    }
+    file.set_len(end - old)?;
+    file.sync_all()
 }
 
 fn put(file: File, fill: impl FnOnce(&mut dyn Write) -> io::Result<()>) -> io::Result<()> {
@@ -176,6 +239,13 @@ fn open(path: &Path) -> io::Result<File> {
     options.write(true).create(true).truncate(true).open(path)
 }
 
+fn create_new(path: &Path, access: Access) -> io::Result<File> {
+    match access {
+        Access::Shared => File::create_new(path),
+        Access::Private => private(path),
+    }
+}
+
 fn private(path: &Path) -> io::Result<File> {
     let mut options = OpenOptions::new();
     options.write(true).create_new(true);
@@ -190,12 +260,18 @@ fn try_out(path: &Path) -> Result<()> {
     if is_stream(path) {
         return Ok(());
     }
-    let tried = if path.exists() {
-        OpenOptions::new().append(true).open(path).map(drop)
-    } else {
-        // Xóa file vừa tạo ở đích, không xóa symlink trỏ tới nó.
-        let target = follow(path);
-        File::create_new(&target).and_then(|_| fs::remove_file(&target))
+    // Tạo và xóa ở đích, không đụng tới symlink trỏ tới nó.
+    let target = follow(path);
+    let tried = match File::create_new(&target) {
+        Ok(_) => fs::remove_file(&target),
+        Err(error) if error.kind() == ErrorKind::AlreadyExists => {
+            match OpenOptions::new().append(true).open(&target) {
+                // Lần chạy khác cũng vừa thử ở đây rồi xóa đi.
+                Err(error) if error.kind() == ErrorKind::NotFound => Ok(()),
+                opened => opened.map(drop),
+            }
+        }
+        Err(error) => Err(error),
     };
     tried.with_context(|| cannot_write(path))
 }
@@ -269,6 +345,7 @@ mod tests {
         Place {
             name: name.to_owned(),
             path,
+            is_ours: false,
             may_replace: vec![],
         }
     }
@@ -285,6 +362,45 @@ mod tests {
         assert!(failed.is_err());
         assert_eq!(fs::read_to_string(&path).unwrap(), "cũ");
         assert_eq!(names(&folder), ["a"]);
+    }
+
+    #[test]
+    fn writing_over_a_file_keeps_one_whole_version() {
+        let folder = folder();
+        let path = folder.path().join("a");
+        fs::write(&path, "bản cũ").unwrap();
+        for new in ["x".repeat(200_000), "ngắn".to_owned(), String::new()] {
+            overwrite(&path, |out| out.write_all(new.as_bytes())).unwrap();
+            assert_eq!(fs::read_to_string(&path).unwrap(), new);
+        }
+        fs::write(&path, "bản cũ").unwrap();
+        let failed = overwrite(&path, |out| {
+            out.write_all(&[b'x'; 100_000])?;
+            Err(ErrorKind::StorageFull.into())
+        });
+        assert!(failed.is_err());
+        assert_eq!(fs::read_to_string(&path).unwrap(), "bản cũ");
+    }
+
+    #[test]
+    fn a_name_chosen_by_us_is_never_taken_twice() {
+        let folder = folder();
+        let path = folder.path().join("a.json");
+        let save = |first, content: &'static str| {
+            let saved = save_new(&path, first, Access::Shared, |out| {
+                out.write_all(content.as_bytes())
+            });
+            saved.unwrap().file_name().unwrap().to_owned()
+        };
+        assert_eq!(save(1, "một"), "a.json");
+        assert_eq!(save(1, "hai"), "a-2.json");
+        assert_eq!(save(2, "ba"), "a-3.json");
+        assert_eq!(fs::read_to_string(&path).unwrap(), "một");
+        let failed = save_new(&path, 1, Access::Private, |_| {
+            Err(ErrorKind::StorageFull.into())
+        });
+        assert!(failed.is_err());
+        assert_eq!(names(&folder).len(), 3);
     }
 
     #[cfg(unix)]

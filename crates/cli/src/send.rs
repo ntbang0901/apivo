@@ -152,6 +152,7 @@ fn places(args: &SendArgs) -> Vec<Place<'_>> {
         Some(Place {
             name: name.to_owned(),
             path: path.clone()?,
+            is_ours: false,
             may_replace,
         })
     });

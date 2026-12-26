@@ -6,7 +6,7 @@ use std::{
     sync::Arc,
 };
 
-use anyhow::{Result, bail};
+use anyhow::{Error, Result, bail};
 
 use super::{RunRecord, har, html, json, junit, ndjson::Lines};
 use crate::{
@@ -28,6 +28,8 @@ pub struct Files(Vec<Target>);
 struct Target {
     kind: ReporterKind,
     path: PathBuf,
+    /// Tên file do chương trình đặt.
+    is_ours: bool,
 }
 
 impl Target {
@@ -52,9 +54,13 @@ impl Files {
             .filter_map(|(kind, path)| Some((kind, path.clone()?)));
         let named = args.report.iter().cloned().chain(exported);
         let mut targets: Vec<_> = named
-            .map(|(kind, path)| Target {
-                kind,
-                path: output::inside(&path, &format!("{stem}.{}", extension(kind))),
+            .map(|(kind, given)| {
+                let path = output::inside(&given, &format!("{stem}.{}", extension(kind)));
+                Target {
+                    kind,
+                    is_ours: path != given,
+                    path,
+                }
             })
             .collect();
         for &kind in &args.reporters {
@@ -62,7 +68,8 @@ impl Files {
                 let path = Path::new(FOLDER).join(format!("{stem}.{}", extension(kind)));
                 targets.push(Target {
                     kind,
-                    path: unused(path),
+                    path,
+                    is_ours: true,
                 });
             }
         }
@@ -101,6 +108,7 @@ impl Files {
             (1..=count).map(|number| Place {
                 name: format!("báo cáo {}", target.kind.name()),
                 path: numbered(&target.path, number),
+                is_ours: target.is_ours,
                 may_replace: vec![],
             })
         });
@@ -108,13 +116,16 @@ impl Files {
     }
 
     /// Mở các báo cáo ghi dần trong lúc chạy.
-    pub fn lines(&self, masks: &Masks) -> Result<Vec<Arc<Lines>>> {
+    pub fn lines(&mut self, masks: &Masks) -> Result<Vec<Arc<Lines>>> {
         let targets = self
             .0
-            .iter()
+            .iter_mut()
             .filter(|target| target.kind == ReporterKind::Ndjson);
         targets
             .map(|target| {
+                if target.is_ours {
+                    target.path = output::reserve(&target.path, 1, access(masks))?;
+                }
                 let out: Box<dyn Write + Send> = if target.is_stdout() {
                     Box::new(io::stdout())
                 } else {
@@ -144,7 +155,7 @@ impl Files {
                 ReporterKind::Cli => vec![],
                 ReporterKind::Ndjson => {
                     if !target.is_stdout() {
-                        written.add(target.path.clone(), Ok(()));
+                        written.add(Ok(target.path.clone()));
                     }
                     continue;
                 }
@@ -152,15 +163,26 @@ impl Files {
             for (index, fill) in contents.into_iter().enumerate() {
                 if target.is_stdout() {
                     let mut out = BufWriter::new(io::stdout());
-                    // Chương trình đọc có thể đã đóng ống, ví dụ khi nối với head.
-                    let _ = fill(&mut out)
+                    let printed = fill(&mut out)
                         .and_then(|()| writeln!(out))
                         .and_then(|()| out.flush());
+                    // Chương trình đọc có thể đã đóng ống, ví dụ khi nối với head.
+                    if let Err(error) = printed
+                        && error.kind() != io::ErrorKind::BrokenPipe
+                    {
+                        let what =
+                            format!("không ghi được báo cáo {} ra stdout", target.kind.name());
+                        written.errors.push(Error::new(error).context(what));
+                    }
                     continue;
                 }
-                let path = numbered(&target.path, index + 1);
-                let saved = output::save_with(&path, access(masks), fill);
-                written.add(path, saved);
+                let access = access(masks);
+                written.add(if target.is_ours {
+                    output::save_new(&target.path, index + 1, access, fill)
+                } else {
+                    let path = numbered(&target.path, index + 1);
+                    output::save_with(&path, access, fill).map(|()| path)
+                });
             }
         }
         written
@@ -192,14 +214,6 @@ pub fn access(masks: &Masks) -> Access {
     } else {
         Access::Shared
     }
-}
-
-/// Hai lần chạy trong cùng một giây không được đè báo cáo của nhau.
-fn unused(path: PathBuf) -> PathBuf {
-    let mut candidates = (1..).map(|number| numbered(&path, number));
-    candidates
-        .find(|path| !path.exists())
-        .unwrap_or(path.clone())
 }
 
 /// Tên collection sau khi bỏ những ký tự không hợp với tên file.
@@ -343,7 +357,7 @@ mod tests {
         })
         .collect();
         let flags: Vec<_> = flags.iter().map(String::as_str).collect();
-        let files = Files::choose(&args(&flags), "x").unwrap();
+        let mut files = Files::choose(&args(&flags), "x").unwrap();
         assert!(files.needs_records() && !files.uses_stdout());
         output::check(&files.places(2), &[]).unwrap();
 
