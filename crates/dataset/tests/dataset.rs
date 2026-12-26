@@ -9,7 +9,7 @@ use std::{
 
 use s1post_dataset::{
     Cache, Cell, Files, Format, Generated, Query, ResultStore, RowReader, RowsOf, SAMPLE_CSV,
-    TroubleKind, ask, export, generate, page, shape, sql, view_rows,
+    TroubleKind, ask, export, generate, look, page, shape, sql, view_rows,
 };
 use s1post_runner::DataRows;
 use s1post_store::{ColumnKind, DatasetDoc, ReadOptions, SourceDoc, ViewDoc};
@@ -105,6 +105,45 @@ fn files_join_by_name_with_their_types_and_vietnamese_column_names() {
         bench.rows("SELECT \"mã\" FROM \"khách\" ORDER BY \"điểm\" DESC")[0],
         ["008"]
     );
+}
+
+#[test]
+fn a_forced_kind_leaves_null_for_what_it_is_not_and_the_preview_agrees() {
+    let mut bench = Bench::new();
+    let path = bench.home.path().join("e.csv");
+    fs::write(
+        &path,
+        "tien,co\n\"1,5\",true\n2024-01-05,có\n1.2.3,0\n007,FALSE\n-2.5,1\n",
+    )
+    .unwrap();
+    let read = ReadOptions {
+        columns: [
+            ("Tien".to_owned(), ColumnKind::Number),
+            ("co".to_owned(), ColumnKind::Boolean),
+        ]
+        .into_iter()
+        .collect(),
+        ..ReadOptions::default()
+    };
+    bench.source("e", "e.csv", read.clone());
+
+    let loaded = bench.rows("SELECT tien, co FROM e");
+    assert_eq!(
+        loaded,
+        [
+            ["", "true"],
+            ["", ""],
+            ["", "false"],
+            ["7", "false"],
+            ["-2.5", "true"],
+        ]
+    );
+    let seen = look(&path, &read, &AtomicBool::new(false)).unwrap();
+    let shown: Vec<Vec<String>> = (seen.rows.iter())
+        .map(|row| row.iter().map(Cell::to_text).collect())
+        .collect();
+    assert_eq!(shown, loaded);
+    assert_eq!(seen.columns[0].kind, "number");
 }
 
 #[test]

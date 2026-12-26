@@ -15,7 +15,10 @@ use s1post_store::ReadOptions;
 use serde::Serialize;
 use ts_rs::TS;
 
-use crate::{Cell, Column, Sink, Trouble, kinds::Seen};
+use crate::{
+    Cell, Column, Sink, Trouble,
+    kinds::{self, Seen},
+};
 
 /// Số dòng của bản xem trước.
 const PREVIEW: usize = 100;
@@ -189,18 +192,24 @@ pub fn look(path: &Path, options: &ReadOptions, stop: &AtomicBool) -> Result<Loo
         mut seen,
         mut rows,
     } = preview;
+    let forced: Vec<_> = (columns.iter())
+        .map(|column| kinds::chosen(options, &column.name))
+        .collect();
     for row in &mut rows {
         row.resize(columns.len(), Cell::Null);
-        for (cell, seen) in row.iter().zip(&mut seen) {
-            match cell {
+        for ((cell, seen), forced) in row.iter_mut().zip(&mut seen).zip(&forced) {
+            match &*cell {
                 Cell::Text(text) if kind == FileKind::Csv => seen.written(text),
                 cell => seen.typed(cell),
             }
+            if let Some(kind) = forced {
+                *cell = kinds::forced(std::mem::replace(cell, Cell::Null), *kind);
+            }
         }
     }
-    for (column, seen) in columns.iter_mut().zip(&seen) {
+    for ((column, seen), forced) in columns.iter_mut().zip(&seen).zip(forced) {
         // Kiểu người dùng đã ép, hoặc kiểu nguồn khai sẵn, thắng kiểu đoán.
-        if let Some(chosen) = options.columns.get(&column.name) {
+        if let Some(chosen) = forced {
             column.kind = format!("{chosen:?}").to_lowercase();
         } else if column.kind.is_empty() {
             column.kind = seen.kind().to_owned();

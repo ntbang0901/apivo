@@ -1,5 +1,7 @@
 //! Kiểu của một cột suy từ mọi ô của nó.
 
+use s1post_store::{ColumnKind, ReadOptions};
+
 use crate::Cell;
 
 /// Đọc một ô chữ thành số, trừ những chữ mà đổi thành số là mất thông tin: `007`, số điện thoại
@@ -28,6 +30,44 @@ fn keeps_text(text: &str) -> bool {
     let long = digits.bytes().take_while(u8::is_ascii_digit).count() > 15;
     (leading_zero || long || (text.starts_with('+') && numeric))
         && digits.starts_with(|c: char| c.is_ascii_digit())
+}
+
+/// Ô của cột bị ép kiểu. Thứ không đọc được thành kiểu đó là NULL, không phải 0 hay sai.
+pub(crate) fn forced(cell: Cell, kind: ColumnKind) -> Cell {
+    match (kind, cell) {
+        (ColumnKind::Number, Cell::Text(text)) => match text.parse::<i64>() {
+            Ok(value) => Cell::Int(value),
+            Err(_) => (text.parse::<f64>().ok().filter(|value| value.is_finite()))
+                .map_or(Cell::Null, Cell::Real),
+        },
+        (ColumnKind::Number, Cell::Bool(value)) => Cell::Int(value.into()),
+        (ColumnKind::Boolean, Cell::Text(text)) => (boolean(&text))
+            .or(match text.as_str() {
+                "1" => Some(true),
+                "0" => Some(false),
+                _ => None,
+            })
+            .map_or(Cell::Null, Cell::Bool),
+        (ColumnKind::Boolean, Cell::Int(value @ (0 | 1))) => Cell::Bool(value == 1),
+        (ColumnKind::Boolean, Cell::Real(value)) if value == 0.0 || value == 1.0 => {
+            Cell::Bool(value == 1.0)
+        }
+        (ColumnKind::Boolean, Cell::Int(_) | Cell::Real(_)) => Cell::Null,
+        (ColumnKind::Text, Cell::Bool(value)) => Cell::Text(value.to_string()),
+        (ColumnKind::Text, Cell::Int(value)) => Cell::Text(value.to_string()),
+        (ColumnKind::Text, Cell::Real(value)) => {
+            Cell::Text(serde_json::Value::from(value).to_string())
+        }
+        (_, cell) => cell,
+    }
+}
+
+/// Cách người dùng ép kiểu cho cột tên `name`, không kể hoa thường.
+pub(crate) fn chosen(options: &ReadOptions, name: &str) -> Option<ColumnKind> {
+    let name = name.to_lowercase();
+    (options.columns.iter())
+        .find(|(one, _)| one.to_lowercase() == name)
+        .map(|(_, kind)| *kind)
 }
 
 /// Chữ người dùng gõ hay giá trị của biến: trông như số thì so như số.

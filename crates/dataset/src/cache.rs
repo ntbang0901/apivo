@@ -14,7 +14,7 @@ use s1post_store::{ColumnKind, ReadOptions};
 
 use crate::{
     Cell, Column, Sink, Trouble, TroubleKind,
-    kinds::Seen,
+    kinds::{self, Seen},
     read::{self, FileKind, Watch},
     sql::quote_name,
 };
@@ -261,7 +261,10 @@ fn open(db: &Path) -> Option<Loaded> {
 
 struct Table<'a> {
     connection: &'a Connection,
+    options: &'a ReadOptions,
     columns: Vec<Column>,
+    /// Kiểu bị ép của từng cột.
+    forced: Vec<Option<ColumnKind>>,
     seen: Vec<Seen>,
     /// Ô là chữ của CSV, phải tự đoán kiểu.
     written: bool,
@@ -281,6 +284,7 @@ impl Sink for Table<'_> {
         let mut seen = Seen::default();
         seen.nested = column.kind == "json";
         self.seen.push(seen);
+        self.forced.push(kinds::chosen(self.options, &column.name));
         self.columns.push(column);
         self.insert.clear();
         Ok(())
@@ -291,10 +295,13 @@ impl Sink for Table<'_> {
             return Ok(true);
         }
         cells.resize(self.columns.len(), Cell::Null);
-        for (cell, seen) in cells.iter().zip(&mut self.seen) {
-            match cell {
+        for ((cell, seen), forced) in cells.iter_mut().zip(&mut self.seen).zip(&self.forced) {
+            match &*cell {
                 Cell::Text(text) if self.written => seen.written(text),
                 cell => seen.typed(cell),
+            }
+            if let Some(kind) = forced {
+                *cell = kinds::forced(std::mem::replace(cell, Cell::Null), *kind);
             }
         }
         if self.insert.is_empty() {
@@ -328,7 +335,9 @@ fn build(
     let written = read::kind_of(file)? == FileKind::Csv;
     let mut table = Table {
         connection: &connection,
+        options,
         columns: vec![],
+        forced: vec![],
         seen: vec![],
         written,
         rows: 0,
@@ -341,27 +350,18 @@ fn build(
             kind: String::new(),
         })?;
     }
-    finish(&connection, &table, options, summary.ragged)?;
+    finish(&connection, &table, summary.ragged)?;
     Ok(())
 }
 
-fn finish(
-    connection: &Connection,
-    table: &Table<'_>,
-    options: &ReadOptions,
-    ragged: u64,
-) -> Result<(), Trouble> {
+fn finish(connection: &Connection, table: &Table<'_>, ragged: u64) -> Result<(), Trouble> {
     connection.execute_batch(
         "CREATE TABLE kinds (at INTEGER PRIMARY KEY, name TEXT, kind TEXT); \
          CREATE TABLE meta (rows INTEGER, ragged INTEGER, loaded INTEGER)",
     )?;
     let mut shown = vec![];
     for (at, (column, seen)) in table.columns.iter().zip(&table.seen).enumerate() {
-        let chosen = options
-            .columns
-            .iter()
-            .find(|(name, _)| name.to_lowercase() == column.name.to_lowercase())
-            .map(|(_, kind)| *kind);
+        let chosen = table.forced[at];
         let kind = match chosen {
             Some(ColumnKind::Text) => "text",
             Some(ColumnKind::Number) => "number",
@@ -370,13 +370,8 @@ fn finish(
         };
         let raw = format!("c{at}");
         let value = match (kind, chosen) {
-            // Ô không phải số trong cột bị ép thành số là NULL, không phải 0.
-            (_, Some(ColumnKind::Number)) => format!(
-                "CASE WHEN typeof({raw}) <> 'text' THEN {raw} \
-                 WHEN {raw} GLOB '*[0-9]*' AND {raw} NOT GLOB '*[^0-9.eE+-]*' \
-                 THEN CAST({raw} AS NUMERIC) END"
-            ),
-            (_, Some(ColumnKind::Text)) => format!("CAST({raw} AS TEXT)"),
+            // Cột bị ép kiểu đã đổi từng ô lúc nạp.
+            (_, Some(_)) => raw.clone(),
             ("integer", _) if table.written => format!("CAST(NULLIF({raw}, '') AS INTEGER)"),
             ("number", _) if table.written => format!("CAST(NULLIF({raw}, '') AS REAL)"),
             ("boolean", _) => {
