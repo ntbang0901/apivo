@@ -1,5 +1,6 @@
 //! Những workspace máy này đã biết.
 
+use s1post_git::Git;
 use std::{fs, path::Path, path::PathBuf, time::Duration};
 
 use s1post_local::WorkspaceRow;
@@ -75,7 +76,7 @@ impl KnownWorkspace {
                 known
             }
         };
-        known.branch = git::branch(root);
+        known.branch = Git::branch_of(root);
         known
     }
 }

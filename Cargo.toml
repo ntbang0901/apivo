@@ -18,6 +18,7 @@ s1post-cookies = { path = "crates/cookies" }
 s1post-core = { path = "crates/core" }
 s1post-dynamic = { path = "crates/dynamic" }
 s1post-exchange = { path = "crates/exchange" }
+s1post-git = { path = "crates/git" }
 s1post-http = { path = "crates/http" }
 s1post-inspect = { path = "crates/inspect" }
 s1post-local = { path = "crates/local" }

@@ -1,6 +1,6 @@
 use std::{
     io::Read,
-    process::{Command, Stdio},
+    process::Stdio,
     time::{Duration, Instant},
 };
 
@@ -17,23 +17,10 @@ pub(super) fn fetch(repo: &Repo, stop: &Stop) -> Result<FileSet, String> {
     }
     let failed = |error: std::io::Error| format!("không chép được repo về máy: {error}");
     let dir = tempfile::tempdir().map_err(failed)?;
-    let mut command = Command::new("git");
+    let mut command = s1post_git::command();
     command
-        // Repo của người lạ không được chạy gì trên máy này lúc chép về.
-        .args([
-            "-c",
-            "core.hooksPath=/dev/null",
-            "-c",
-            "core.fsmonitor=false",
-        ])
-        .args([
-            "-c",
-            "core.symlinks=false",
-            "-c",
-            "core.askPass=",
-            "-c",
-            "protocol.ext.allow=never",
-        ])
+        // Repo của người lạ không được đặt link trỏ ra ngoài, cũng không được gọi trình hỏi mật khẩu.
+        .args(["-c", "core.symlinks=false", "-c", "core.askPass="])
         .args([
             "clone",
             "--quiet",
@@ -51,9 +38,7 @@ pub(super) fn fetch(repo: &Repo, stop: &Stop) -> Result<FileSet, String> {
         .arg("--")
         .arg(&repo.url)
         .arg(dir.path())
-        .env("GIT_TERMINAL_PROMPT", "0")
         .env("GIT_LFS_SKIP_SMUDGE", "1")
-        .env("GCM_INTERACTIVE", "never")
         .env("SSH_ASKPASS_REQUIRE", "never")
         .env_remove("GIT_ASKPASS")
         .env_remove("SSH_ASKPASS")

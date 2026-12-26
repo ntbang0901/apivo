@@ -14,11 +14,12 @@ use std::{
     time::Duration,
 };
 
+use s1post_git::hide_passwords;
 use s1post_store::Workspace;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use super::{git, place};
+use super::place;
 use crate::{ApiError, App, AppEvent, ctx::Ctx, space::lock};
 
 const TICK: Duration = Duration::from_millis(40);
@@ -127,7 +128,7 @@ impl Drop for Draft {
 }
 
 fn run(app: &App, job: &str, url: &str, to: &Path, stop: &AtomicBool) -> Result<(), ApiError> {
-    let mut child = git::command()
+    let mut child = s1post_git::command()
         .args(["clone", "--progress", "--", url])
         .arg(to)
         .stdout(Stdio::null())
@@ -252,23 +253,6 @@ fn explain(said: &str) -> String {
     }
 }
 
-/// Git in lại địa chỉ, mà địa chỉ có thể kèm `tên:mật khẩu@`.
-fn hide_passwords(text: &str) -> String {
-    let mut parts = text.split("://");
-    let mut out = parts.next().unwrap_or_default().to_owned();
-    for part in parts {
-        out.push_str("://");
-        let end = part
-            .find(|c: char| c.is_whitespace() || matches!(c, '/' | '\'' | '"'))
-            .unwrap_or(part.len());
-        out.push_str(match part[..end].rfind('@') {
-            Some(at) => &part[at + 1..],
-            None => part,
-        });
-    }
-    out
-}
-
 fn search(dir: &Path, depth: usize, found: &mut Vec<String>) {
     if Workspace::is_workspace(dir) {
         found.push(dir.display().to_string());
@@ -299,7 +283,5 @@ mod tests {
         let text = explain(said);
         assert!(!text.contains("khau"), "{text}");
         assert!(text.contains("https://git.test/kho.git/"), "{text}");
-        assert_eq!(hide_passwords("git@git.test:kho"), "git@git.test:kho");
-        assert_eq!(hide_passwords("https://đ@@é"), "https://é");
     }
 }
