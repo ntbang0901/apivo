@@ -259,8 +259,14 @@ fn example_of(name: String, status: u16, body: String, kind: &str) -> ExampleDoc
     }
 }
 
+/// Đường dẫn bắt đầu bằng `/`. Người dùng hay dán cả địa chỉ, nên bỏ phần đứng trước đường dẫn.
 fn normal_path(path: &str) -> String {
     let path = path.trim();
+    let path = if path.contains("://") || path.starts_with("{{") {
+        recorded::path_of(path)
+    } else {
+        path
+    };
     if path.starts_with('/') {
         path.to_owned()
     } else {

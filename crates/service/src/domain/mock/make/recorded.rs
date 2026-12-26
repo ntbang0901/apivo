@@ -85,7 +85,7 @@ fn request_part(request: &RequestDoc) -> ExampleRequest {
 }
 
 /// Đường dẫn sau địa chỉ gốc.
-fn path_of(address: &str) -> &str {
+pub(super) fn path_of(address: &str) -> &str {
     let base = bases_of(address).map_or(0, str::len);
     let path = &address.trim()[base..];
     if path.is_empty() { "/" } else { path }
