@@ -21,7 +21,7 @@ use crate::{
     options::{Retry, RunOptions, RunnerConfig},
     plan::{self, ItemInfo, Plan, PlanError},
     reminders::Reminders,
-    session::{Session, Tools},
+    session::{Opened, Session, Tools},
 };
 
 /// Chạy collection. Dựng một lần rồi dùng lại, để giữ kết nối và cookie giữa các lần chạy.
@@ -99,13 +99,8 @@ impl Runner {
             .await)
     }
 
-    fn session(
-        &self,
-        plan: Plan,
-        options: &RunOptions,
-        listener: Arc<dyn Listener>,
-    ) -> Arc<Session> {
-        Arc::new(Session {
+    fn session(&self, plan: Plan, options: &RunOptions, listener: Arc<dyn Listener>) -> Opened {
+        let session = Session {
             tools: self.tools.clone(),
             scripts: self.tools.engine.environment(),
             steps: Arc::new(plan.steps),
@@ -121,7 +116,8 @@ impl Runner {
             iteration: AtomicU32::new(0),
             beside: None,
             warnings: Mutex::default(),
-        })
+        };
+        session.open()
     }
 
     /// Chạy tới hết, tới chỗ hỏng đầu tiên hoặc tới khi hết giờ. Bỏ future này thì dừng ngay.
@@ -231,7 +227,7 @@ pub(crate) struct Course {
 }
 
 pub(crate) struct Run {
-    pub session: Arc<Session>,
+    pub session: Opened,
     pub course: Arc<Course>,
     /// Các request của vòng đang chạy.
     order: Vec<usize>,
@@ -247,7 +243,7 @@ enum Next {
 }
 
 impl Run {
-    pub fn new(session: Arc<Session>, course: Arc<Course>, scopes: Scopes) -> Self {
+    pub fn new(session: Opened, course: Arc<Course>, scopes: Scopes) -> Self {
         Self {
             session,
             course,

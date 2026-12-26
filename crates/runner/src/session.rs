@@ -1,4 +1,5 @@
 use std::{
+    ops::Deref,
     sync::{
         Arc, Mutex, PoisonError,
         atomic::{AtomicU32, AtomicU64, Ordering},
@@ -90,7 +91,29 @@ pub(crate) struct Session {
     pub warnings: Mutex<Vec<String>>,
 }
 
+/// Phiên của người mở ra nó. Bỏ cái này thì môi trường script đóng lại, dù hàm còn sót trong đó vẫn giữ
+/// ngược về phiên.
+pub(crate) struct Opened(Arc<Session>);
+
+impl Deref for Opened {
+    type Target = Arc<Session>;
+
+    fn deref(&self) -> &Arc<Session> {
+        &self.0
+    }
+}
+
+impl Drop for Opened {
+    fn drop(&mut self) {
+        self.0.scripts.close();
+    }
+}
+
 impl Session {
+    pub fn open(self) -> Opened {
+        Opened(Arc::new(self))
+    }
+
     /// Lần chạy có dừng ở request đang gặp những chỗ hỏng này không.
     pub fn stops_at(&self, has_error: bool, has_failed_test: bool) -> bool {
         self.stop_on_failure && (has_error || has_failed_test) || self.stop_on_error && has_error
@@ -110,8 +133,8 @@ impl Session {
     }
 
     /// Phiên riêng cho một phần chạy cùng lúc với phần khác: script và lời nhắc không lẫn vào nhau.
-    pub fn fork(&self, tools: &Arc<Tools>, iteration: u32, beside: Option<usize>) -> Arc<Self> {
-        Arc::new(Self {
+    pub fn fork(&self, tools: &Arc<Tools>, iteration: u32, beside: Option<usize>) -> Opened {
+        let own = Self {
             tools: tools.clone(),
             scripts: tools.engine.environment(),
             steps: self.steps.clone(),
@@ -127,7 +150,8 @@ impl Session {
             iteration: AtomicU32::new(iteration),
             beside,
             warnings: Mutex::default(),
-        })
+        };
+        own.open()
     }
 
     pub fn request_settings(&self, own: &Settings) -> RequestSettings {

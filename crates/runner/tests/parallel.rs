@@ -85,6 +85,42 @@ async fn go(
     runner.run(&collection, options, listener).await.unwrap()
 }
 
+/// Script để lại hàm trong môi trường của nó, và hàm đó giữ mọi thứ của lần chạy.
+#[tokio::test]
+async fn a_run_holds_nothing_after_it_ends() {
+    let server = Server::start();
+    server.reply("/slow", Reply::text("ok").delay(Duration::from_secs(30)));
+    let keep = after("later = () => pm.test('sau', () => {});");
+    let quick = [scripted("A", "/a", std::slice::from_ref(&keep))];
+    let slow = [quick[0].clone(), get("B", "/slow")];
+    let together = Parallel {
+        together: vec!["A".into(), "B".into()],
+        ..threads(4)
+    };
+    for (items, parallel) in [
+        (&quick[..], threads(1)),
+        (&quick[..], threads(4)),
+        (&slow[..], threads(1)),
+        (&slow[..], threads(4)),
+        (&slow[..], together),
+    ] {
+        let listener = Arc::new(Plain::default());
+        let left = Arc::downgrade(&listener);
+        let run = RunOptions {
+            iterations: Some(4),
+            parallel,
+            ..options(&server)
+        };
+        let run = go(items, run, listener);
+        let _ = tokio::time::timeout(Duration::from_millis(300), run).await;
+        let waited = Instant::now();
+        while left.strong_count() > 0 {
+            assert!(waited.elapsed() < Duration::from_secs(3), "vẫn còn giữ");
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+    }
+}
+
 #[tokio::test]
 async fn laps_side_by_side_do_not_see_each_other() {
     let server = Server::start();

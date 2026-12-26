@@ -1,5 +1,10 @@
 use std::{
-    sync::{Arc, Mutex, PoisonError, atomic::AtomicBool, mpsc},
+    io,
+    sync::{
+        Arc, Mutex, PoisonError,
+        atomic::{AtomicBool, Ordering},
+        mpsc,
+    },
     time::{Duration, Instant},
 };
 
@@ -65,6 +70,7 @@ impl Engine {
             config: Arc::clone(&self.config),
             idle_limit: self.idle_limit,
             worker: Mutex::default(),
+            is_closed: AtomicBool::new(false),
         }
     }
 
@@ -82,6 +88,7 @@ pub struct Environment {
     config: Arc<EngineConfig>,
     idle_limit: Duration,
     worker: Mutex<Option<Worker>>,
+    is_closed: AtomicBool,
 }
 
 impl Environment {
@@ -99,6 +106,19 @@ impl Environment {
         }
         let error = run::engine_error("không dựng được môi trường chạy script");
         run::broken(&script, Instant::now(), error)
+    }
+
+    /// Trả lại luồng và bộ nhớ của môi trường. Sau đó script nào cũng báo lỗi.
+    ///
+    /// Hàm còn sót trong môi trường giữ [`Host`] và cả đường gửi tin tới luồng của nó, nên luồng không tự biết
+    /// là đã hết việc. Host nào giữ lại môi trường này thì phải có người gọi hàm này, vì `Drop` không tới.
+    pub fn close(&self) {
+        let mut current = self.worker.lock().unwrap_or_else(PoisonError::into_inner);
+        self.is_closed.store(true, Ordering::Relaxed);
+        if let Some(worker) = current.take() {
+            worker.retire();
+            let _ = worker.sender.send(Message::Wake);
+        }
     }
 
     /// `Err` khi môi trường đang có đã hỏng từ trước nên script chưa chạy.
@@ -146,8 +166,11 @@ impl Environment {
         })
     }
 
-    fn worker(&self) -> std::io::Result<Worker> {
+    fn worker(&self) -> io::Result<Worker> {
         let mut current = self.worker.lock().unwrap_or_else(PoisonError::into_inner);
+        if self.is_closed.load(Ordering::Relaxed) {
+            return Err(io::Error::other("lần chạy đã kết thúc"));
+        }
         if let Some(worker) = current.as_ref().filter(|worker| !worker.is_retired()) {
             return Ok(worker.clone());
         }
@@ -163,16 +186,8 @@ impl Environment {
 }
 
 impl Drop for Environment {
-    /// Hàm còn sót trong môi trường tự giữ đường gửi tin tới luồng của nó, nên luồng không tự biết là hết việc.
     fn drop(&mut self) {
-        let worker = self
-            .worker
-            .get_mut()
-            .unwrap_or_else(PoisonError::into_inner);
-        if let Some(worker) = worker {
-            worker.retire();
-            let _ = worker.sender.send(Message::Wake);
-        }
+        self.close();
     }
 }
 
