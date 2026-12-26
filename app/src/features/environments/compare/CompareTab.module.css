@@ -138,6 +138,10 @@
   white-space: nowrap;
 }
 
+.table td small.exposed {
+  color: var(--warn);
+}
+
 .table td.missing {
   background: var(--error-soft);
 }

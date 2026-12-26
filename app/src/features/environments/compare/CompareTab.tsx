@@ -32,8 +32,8 @@ export function CompareTab() {
   // Cột đang ẩn vẫn có thể là nơi mà cột đang hiện lấy thêm biến.
   const docs = useEnvironments(environments);
   const columns = environments.filter((id) => !hidden.includes(id));
-  const localOf = useAllLocalValues(columns);
-  const rows = compareRows(columns, docs, added);
+  const localOf = useAllLocalValues(environments);
+  const rows = compareRows(columns, docs, localOf, added);
   const missing = rows.filter(({ isMissing }) => isMissing).length;
   const shown = rows.filter(
     (row) => (!onlyMissing || row.isMissing) && (!query || score(query, row.name) > 0),
@@ -132,16 +132,20 @@ export function CompareTab() {
                 <th scope="row" className="mono">
                   {row.name}
                 </th>
-                {columns.map((id, index) => (
-                  <CompareCell
-                    key={id}
-                    id={id}
-                    name={row.name}
-                    secret={row.secret}
-                    cell={row.cells[index] ?? { state: 'missing' }}
-                    local={localOf(id).find((one) => one.name === row.name)}
-                  />
-                ))}
+                {columns.map((id, index) => {
+                  const cell = row.cells[index] ?? { state: 'missing' };
+                  const from = cell.state === 'inherited' ? cell.from : id;
+                  return (
+                    <CompareCell
+                      key={id}
+                      id={id}
+                      name={row.name}
+                      secret={row.secret}
+                      cell={cell}
+                      local={localOf(from).find((one) => one.name === row.name)}
+                    />
+                  );
+                })}
               </tr>
             ))}
           </tbody>

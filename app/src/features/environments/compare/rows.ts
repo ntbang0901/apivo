@@ -1,12 +1,15 @@
 import { likeBefore } from '@/editor/ValueForm';
-import type { EnvironmentDoc, VariableDoc } from '@/engine/api';
+import type { EnvironmentDoc, LocalValue, VariableDoc } from '@/engine/api';
 
 export type Docs = Record<string, EnvironmentDoc | undefined>;
+export type LocalOf = (id: string) => LocalValue[];
 
 export type Cell =
   | { state: 'own'; row: VariableDoc }
   /** Lấy từ môi trường khác. */
   | { state: 'inherited'; row: VariableDoc; from: string }
+  /** Máy này có giá trị nhưng file chưa khai báo, nên máy khác thì thiếu. */
+  | { state: 'local'; row: VariableDoc }
   /** Có dòng nhưng đang tắt, nên coi như chưa có. */
   | { state: 'off'; row: VariableDoc }
   | { state: 'missing' };
@@ -24,33 +27,57 @@ export interface CompareRow {
 const rowIn = (doc: EnvironmentDoc | undefined, name: string, enabled = true) =>
   doc?.variables.findLast((one) => one.name === name && one.enabled === enabled);
 
-function cellOf(id: string, name: string, docs: Docs): Cell {
+/** Chưa có giá trị nào dùng được. */
+export const lacks = (state: Cell['state']) => state === 'missing' || state === 'off';
+
+const isKept = (one: LocalValue) => !one.removed;
+
+/** Biến chưa có trong file mà máy này đã có giá trị. */
+function localRow(name: string, locals: LocalValue[]): VariableDoc | undefined {
+  const { value, secret } = locals.find((one) => one.name === name && isKept(one)) ?? {};
+  if (value === undefined || secret === undefined) return;
+  return { name, value, secret, description: '', enabled: true };
+}
+
+function cellOf(id: string, name: string, docs: Docs, localOf: LocalOf): Cell {
   const own = rowIn(docs[id], name);
   if (own) return { state: 'own', row: own };
+  const off = rowIn(docs[id], name, false);
+  const local = off ? undefined : localRow(name, localOf(id));
+  if (local) return { state: 'local', row: local };
   const seen = new Set([id]);
   for (let at = docs[id]?.extends; at && !seen.has(at); at = docs[at]?.extends) {
     seen.add(at);
-    const row = rowIn(docs[at], name);
+    const row = rowIn(docs[at], name) ?? localRow(name, localOf(at));
     if (row) return { state: 'inherited', row, from: at };
   }
-  const off = rowIn(docs[id], name, false);
   return off ? { state: 'off', row: off } : { state: 'missing' };
 }
 
 /** `more` là những tên vừa thêm mà chưa môi trường nào có giá trị. */
-export function compareRows(ids: string[], docs: Docs, more: string[] = []): CompareRow[] {
+export function compareRows(
+  ids: string[],
+  docs: Docs,
+  localOf: LocalOf,
+  more: string[] = [],
+): CompareRow[] {
   const names = new Set([
     ...ids.flatMap((id) => docs[id]?.variables.map(({ name }) => name) ?? []),
+    ...ids.flatMap((id) =>
+      localOf(id)
+        .filter(isKept)
+        .map(({ name }) => name),
+    ),
     ...more,
   ]);
   names.delete('');
   return [...names].map((name) => {
-    const cells = ids.map((id) => cellOf(id, name, docs));
+    const cells = ids.map((id) => cellOf(id, name, docs, localOf));
     return {
       name,
       secret: cells.some((cell) => cell.state !== 'missing' && cell.row.secret),
       cells,
-      isMissing: cells.some(({ state }) => state === 'missing' || state === 'off'),
+      isMissing: cells.some(({ state }) => lacks(state)),
     };
   });
 }

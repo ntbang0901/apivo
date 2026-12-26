@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import type { EnvironmentDoc, VariableDoc } from '@/engine/api';
+import type { EnvironmentDoc, LocalValue, VariableDoc } from '@/engine/api';
 import { blankEnvironment } from '@/state/blank';
 import { compareRows, withValue } from './rows';
 
@@ -16,6 +16,15 @@ const environment = (
   change: Partial<EnvironmentDoc> = {},
 ): EnvironmentDoc => ({ ...blankEnvironment('Máy tôi'), variables, ...change });
 
+const none = () => [];
+const local = (name: string, change: Partial<LocalValue> = {}): LocalValue => ({
+  name,
+  value: 'máy này',
+  secret: false,
+  removed: false,
+  ...change,
+});
+
 const docs = {
   thử: environment([variable('host'), variable('mã 🚚'), variable('')]),
   chung: environment([variable('token', { secret: true, value: null })]),
@@ -26,7 +35,7 @@ const docs = {
 };
 
 it('mỗi môi trường có gì, lấy từ đâu và thiếu gì', () => {
-  const rows = compareRows(['thử', 'thật'], docs, ['mới']);
+  const rows = compareRows(['thử', 'thật'], docs, none, ['mới']);
   expect(rows.map(({ name }) => name)).toEqual(['host', 'mã 🚚', 'mới']);
   const [host, code] = rows;
   expect(host).toMatchObject({ isMissing: false, secret: false });
@@ -37,7 +46,7 @@ it('mỗi môi trường có gì, lấy từ đâu và thiếu gì', () => {
 });
 
 it('biến lấy từ môi trường khác không phải là thiếu, và bí mật thì bí mật ở mọi cột', () => {
-  const [, , token] = compareRows(['thử', 'chung', 'thật'], docs);
+  const [, , token] = compareRows(['thử', 'chung', 'thật'], docs, none);
   expect(token).toMatchObject({ name: 'token', secret: true, isMissing: true });
   expect(token?.cells).toMatchObject([
     { state: 'missing' },
@@ -46,9 +55,27 @@ it('biến lấy từ môi trường khác không phải là thiếu, và bí m�
   ]);
 });
 
+it('biến chỉ có trên máy này vẫn hiện, và máy này không bị coi là thiếu', () => {
+  const locals: Record<string, LocalValue[]> = {
+    thử: [local('riêng'), local('đã xóa', { value: null, removed: true })],
+    chung: [local('riêng', { value: null, secret: true })],
+  };
+  const rows = compareRows(['thử', 'chung', 'thật'], docs, (id) => locals[id] ?? []);
+  expect(rows.map(({ name }) => name)).not.toContain('đã xóa');
+  expect(rows.find(({ name }) => name === 'riêng')).toMatchObject({
+    secret: true,
+    isMissing: false,
+    cells: [
+      { state: 'local', row: { value: 'máy này' } },
+      { state: 'local' },
+      { state: 'inherited', from: 'chung' },
+    ],
+  });
+});
+
 it('hai môi trường lấy biến của nhau không làm treo app', () => {
   const loop = { a: environment([], { extends: 'b' }), b: environment([], { extends: 'a' }) };
-  expect(compareRows(['a', 'b'], loop, ['x'])).toHaveLength(1);
+  expect(compareRows(['a', 'b'], loop, none, ['x'])).toHaveLength(1);
 });
 
 it('đặt giá trị: sửa đúng dòng đang dùng, bật dòng đang tắt, hoặc thêm dòng', () => {

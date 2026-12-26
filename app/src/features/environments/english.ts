@@ -28,6 +28,7 @@ export const english: Dictionary = {
   'Có biến cùng tên ở nơi được ưu tiên hơn': 'A variable with the same name takes priority',
   'Bí mật': 'Secret',
   trống: 'empty',
+  'Đang là chữ thường trong file': 'Plain text in the file',
   'Chưa có biến nào': 'No variables yet',
   'Viết {place} trong URL, header hoặc body, rồi đặt giá trị cho nó ở đây.':
     'Write {place} in the URL, a header or the body, then set its value here.',
