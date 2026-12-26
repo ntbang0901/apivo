@@ -72,9 +72,20 @@ impl Client {
         let cookies = self.inner.cookies.clone().filter(|_| options.use_cookies);
         let trace = Trace::new(cookies);
         let sending = self.follow(request, options, &trace);
-        let result = match options.timeout {
+        let sending = async {
+            match options.timeout {
+                None => sending.await,
+                Some(limit) => unless_silent(limit, &trace, sending).await,
+            }
+        };
+        let result = match &options.halt {
             None => sending.await,
-            Some(limit) => unless_silent(limit, &trace, sending).await,
+            Some(halt) => tokio::select! {
+                // Đã nhận xong đúng lúc bấm dừng thì vẫn là trọn vẹn.
+                biased;
+                result = sending => result,
+                () = halt.stopped() => Err(HttpError::Stopped),
+            },
         };
         let hops = trace.into_hops();
         let error = match result {

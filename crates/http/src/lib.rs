@@ -13,6 +13,7 @@ mod failure;
 mod gate;
 mod h1;
 mod h2;
+mod halt;
 mod hop;
 mod location;
 mod net;
@@ -34,6 +35,7 @@ pub use config::{
     CertSource, ClientCert, ClientConfig, ProxyConfig, ProxyKind, ProxyRule, ResolveOverride,
 };
 pub use error::{HttpError, SendError};
+pub use halt::Halt;
 pub use options::{
     Barred, ConnectionUse, Guard, Observer, Progress, SendOptions, TlsVersion, VersionChoice,
 };

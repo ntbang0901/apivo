@@ -3,7 +3,7 @@ use std::{sync::Arc, time::Duration};
 use bytes::Bytes;
 use s1post_core::{Headers, Request};
 
-use crate::Upgrade;
+use crate::{Halt, Upgrade};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum VersionChoice {
@@ -70,6 +70,8 @@ pub struct SendOptions {
     pub header_order: Vec<String>,
     pub connection: ConnectionUse,
     pub observer: Option<Arc<dyn Observer>>,
+    /// Bấm thì lần gửi kết thúc bằng [`HttpError::Stopped`](crate::HttpError::Stopped).
+    pub halt: Option<Arc<Halt>>,
     pub guard: Option<Arc<dyn Guard>>,
     /// Xin đổi giao thức trên chính kết nối này, như WebSocket.
     pub upgrade: Option<Upgrade>,
@@ -97,6 +99,7 @@ impl Default for SendOptions {
             header_order: vec![],
             connection: ConnectionUse::Shared,
             observer: None,
+            halt: None,
             guard: None,
             upgrade: None,
         }

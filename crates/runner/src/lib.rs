@@ -9,6 +9,7 @@ mod draft;
 mod event;
 mod files;
 mod fill;
+mod follow;
 mod host;
 mod item;
 mod lanes;
@@ -42,6 +43,7 @@ pub use event::{
 };
 pub use files::{FileAccess, FileError, decode_base64};
 pub use fill::{FilledDoc, Items};
+pub use follow::{Follower, Head};
 pub use item::{Replay, Retested};
 pub use options::{AwsSource, Limits, Parallel, Pick, Retry, RunOptions, RunnerConfig};
 pub use ordered::Ordered;

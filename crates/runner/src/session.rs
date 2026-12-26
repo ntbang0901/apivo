@@ -18,6 +18,7 @@ use s1post_script::{Engine, Environment};
 use crate::{
     draft::{Draft, Identity},
     event::{Delivery, Event, ItemReport, Lane, Listener, Reveal, Source, hops},
+    follow::Relay,
     logins::Logins,
     options::{Limits, RunnerConfig},
     plan::{ItemInfo, Step},
@@ -292,6 +293,10 @@ impl Session {
             let pin = self.tools.pins.fetch_add(1, Ordering::Relaxed);
             options.connection = ConnectionUse::Pinned(pin);
         }
+        let follower = match source {
+            Source::Request if options.upgrade.is_none() => self.listener.follower(),
+            _ => None,
+        };
         let mut replays = 0;
         loop {
             let Sealed {
@@ -310,14 +315,26 @@ impl Session {
                 self.warn(item, text);
                 signer = None;
             }
+            let relay = follower.clone().map(|follower| {
+                options.halt = Some(follower.halt());
+                let relay = Arc::new(Relay::new(follower, options.follow_redirects));
+                options.observer = Some(relay.clone());
+                relay
+            });
             let sending = self.tools.client.send(request.clone(), &options);
             let result = Box::pin(sending).await;
+            let result = match relay {
+                Some(relay) => result.or_else(|error| relay.salvage(error)),
+                None => result,
+            };
             let result: Delivery = match result {
                 Ok(exchange) => Ok(Arc::new(exchange)),
                 Err(error) => Err(Arc::from(error)),
             };
-            let resend =
-                replays < MAX_REPLAYS && self.wants_resend(&request, &result, &mut signer, item);
+            let stopped = options.halt.as_ref().is_some_and(|halt| halt.is_stopped());
+            let resend = !stopped
+                && replays < MAX_REPLAYS
+                && self.wants_resend(&request, &result, &mut signer, item);
             self.emit(Event::Traffic {
                 item: item.clone(),
                 source: if resend { Source::Login } else { source },
