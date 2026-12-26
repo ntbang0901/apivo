@@ -3,7 +3,7 @@ use serde::Serialize;
 use tokio::sync::broadcast::{Receiver, error::RecvError};
 use ts_rs::TS;
 
-use crate::domain::{console::ConsoleEntry, workspace::CloneStage};
+use crate::domain::{console::ConsoleEntry, vault::VaultAsk, workspace::CloneStage};
 
 /// Tin báo cho mọi cửa sổ khi có gì đổi mà không phải do chính cửa sổ đó vừa làm.
 #[derive(Clone, Debug, Serialize, TS)]
@@ -60,6 +60,17 @@ pub enum AppEvent {
     HistoryChanged,
     Console {
         entries: Vec<ConsoleEntry>,
+    },
+    /// Mục, khóa hoặc quyền dùng két đã đổi.
+    VaultChanged,
+    /// Một lần gửi đang chờ người dùng mở khóa két hoặc cho phép script. Trả lời bằng `vault.unlock`
+    /// hoặc `vault.answer`.
+    VaultAsked {
+        ask: VaultAsk,
+    },
+    /// Câu hỏi này đã có trả lời, hoặc lần gửi đã bị hủy.
+    VaultAskClosed {
+        id: u64,
     },
     /// Có sự kiện bị rơi vì nơi nghe quá chậm. Giao diện phải đọc lại mọi thứ.
     Resync,

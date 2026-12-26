@@ -199,7 +199,7 @@ fn transport(ctx: &Ctx, stage: &Stage) -> SnippetRequest {
         Some(Value::String(text)) => text != "false",
         _ => true,
     };
-    let limit = stage.plan.options(&app).limits.request;
+    let limit = stage.plan.options(ctx).limits.request;
     let millis = limit.map_or(0, |limit| limit.as_millis());
     SnippetRequest {
         follow_redirects: flag("followRedirects"),

@@ -62,6 +62,7 @@ export const appSettings = (change: Partial<AppSettings> = {}): AppSettings => (
   tlsKeyLog: '',
   response: { jsonFirst: false, keepLinkHeaders: false },
   history: { enabled: true, saveResponses: true, maxResponseMb: 5, keep: 1000 },
+  vault: { lockAfterMin: 15, lockOnSleep: true, scripts: 'ask' },
   trashDays: 30,
   shortcuts: {},
   shortcutsOn: true,

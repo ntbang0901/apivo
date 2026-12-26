@@ -2,7 +2,7 @@ use std::{collections::HashSet, sync::Arc};
 
 use s1post_core::{Auth, Scope, Scopes, value_to_text};
 use s1post_model::{Collection, Item, Listen, Node, RequestDef, Settings, substitute};
-use s1post_runner::{ItemOutcome, ItemReport, MASK, Redactor};
+use s1post_runner::{ItemOutcome, ItemReport, MASK, Redactor, VAULT_PREFIX};
 use serde_json::Value;
 
 use super::{
@@ -130,8 +130,8 @@ impl Stage {
                 .iter()
                 .any(|scope| scope.values.iter().any(|variable| variable.key == name));
             if !is_known {
-                plan.globals
-                    .set(&name, marks.variable(&name, self.unfilled));
+                let why = why(&name, self.unfilled);
+                plan.globals.set(&name, marks.variable(&name, why));
             }
         }
     }
@@ -139,7 +139,8 @@ impl Stage {
     /// Dựng `def` bằng engine, không gửi đi đâu.
     pub async fn run(&mut self, ctx: &Ctx, def: RequestDef) -> Result<Arc<ItemReport>, ApiError> {
         self.plan.collection = self.collection(def);
-        rehearse(ctx, &self.plan).await
+        // Giá trị trong két không bao giờ nằm trong code, nên ở đây không có két.
+        rehearse(ctx, &self.plan, None).await?.rehearsed()
     }
 
     fn collection(&self, request: RequestDef) -> Collection {
@@ -157,14 +158,26 @@ impl Stage {
         }
     }
 
+    fn why(&self, name: &str) -> Why {
+        why(name, self.unfilled)
+    }
+
     /// `false` khi `def` không còn biến nào.
     fn mark_unfilled(&mut self, def: &RequestDef, marks: &mut Marks) -> bool {
         let names = variables_in(def);
         for name in &names {
-            let code = marks.variable(name, self.unfilled);
+            let code = marks.variable(name, self.why(name));
             self.plan.globals.set(name, code);
         }
         !names.is_empty()
+    }
+}
+
+/// Mục trong két không có trong các biến, nhưng nó là bí mật chứ không phải biến bị thiếu.
+fn why(name: &str, unfilled: Why) -> Why {
+    match unfilled {
+        Why::Missing if name.starts_with(VAULT_PREFIX) => Why::Secret,
+        unfilled => unfilled,
     }
 }
 

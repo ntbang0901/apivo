@@ -61,4 +61,32 @@ impl VariableDoc {
             ..Self::default()
         }
     }
+
+    /// Tên mục trong két khi giá trị đúng là `{{vault:tên}}`. Đó là lời chỉ đường chứ không phải bí mật,
+    /// nên được nằm trong file.
+    pub fn vault_item(&self) -> Option<&str> {
+        let text = self.value.as_ref()?.as_str()?.trim();
+        let name = text.strip_prefix("{{vault:")?.strip_suffix("}}")?;
+        (!name.is_empty() && !name.contains(['{', '}'])).then_some(name)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_a_whole_reference_points_into_the_vault() {
+        for (value, name) in [
+            ("{{vault:Khóa Stripe}}", Some("Khóa Stripe")),
+            (" {{vault:a}} ", Some("a")),
+            ("Bearer {{vault:a}}", None),
+            ("{{vault:}}", None),
+            ("{{vault:a}}s3cr3t{{vault:b}}", None),
+            ("{{token}}", None),
+            ("", None),
+        ] {
+            assert_eq!(VariableDoc::new("x", value).vault_item(), name, "{value}");
+        }
+    }
 }

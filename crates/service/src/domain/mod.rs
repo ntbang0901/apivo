@@ -20,6 +20,7 @@ pub(crate) mod terminal;
 pub(crate) mod text;
 pub(crate) mod trash;
 pub(crate) mod variables;
+pub(crate) mod vault;
 pub(crate) mod workspace;
 
 use crate::route::Route;
@@ -46,6 +47,7 @@ pub(crate) fn routes() -> Vec<Route> {
         text::routes(),
         trash::routes(),
         variables::routes(),
+        vault::routes(),
         workspace::routes(),
     ]
     .into_iter()

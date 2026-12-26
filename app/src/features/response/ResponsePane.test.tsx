@@ -13,6 +13,7 @@ const error = {
   code: 'ECONNREFUSED',
   message: 'server không nhận kết nối',
   hint: null,
+  barred: null,
 };
 
 register({

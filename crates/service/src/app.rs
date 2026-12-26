@@ -18,6 +18,7 @@ use crate::{
         import::Imports,
         response::Responses,
         terminal::{Shell, Terminals},
+        vault::Vaults,
         workspace::{Clones, real},
     },
     route::Route,
@@ -65,6 +66,7 @@ struct Inner {
     terminals: Terminals,
     imports: Imports,
     clones: Clones,
+    vault: Vaults,
     /// Thư mục dùng thay thùng rác của hệ điều hành.
     trash: OnceLock<PathBuf>,
 }
@@ -94,6 +96,7 @@ impl App {
             terminals: Terminals::default(),
             imports: Imports::default(),
             clones: Clones::default(),
+            vault: Vaults::default(),
             trash: std::env::var_os(TRASH)
                 .map_or_else(OnceLock::new, |dir| OnceLock::from(PathBuf::from(dir))),
         })))
@@ -141,6 +144,11 @@ impl App {
         let _ = self.0.events.send(Envelope { workspace, event });
     }
 
+    /// Có cửa sổ nào đang nghe để trả lời câu hỏi không.
+    pub(crate) fn is_heard(&self) -> bool {
+        self.0.events.receiver_count() > 0
+    }
+
     pub(crate) fn db(&self) -> &Db {
         &self.0.db
     }
@@ -176,6 +184,10 @@ impl App {
 
     pub(crate) fn clones(&self) -> &Clones {
         &self.0.clones
+    }
+
+    pub(crate) fn vault(&self) -> &Vaults {
+        &self.0.vault
     }
 
     pub(crate) fn trash(&self) -> Option<&PathBuf> {

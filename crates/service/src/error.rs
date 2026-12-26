@@ -19,6 +19,8 @@ pub enum ErrorCode {
     NoWorkspace,
     /// Chưa mở được phần giữ giá trị bí mật.
     Locked,
+    /// Két bí mật đang chờ mật khẩu.
+    VaultLocked,
     Internal,
 }
 

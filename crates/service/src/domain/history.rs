@@ -3,7 +3,7 @@ mod hide;
 use std::time::Duration;
 
 use s1post_local::{Db, HistoryDetail, HistoryEntry, HistoryFilter, HistoryUsage, NewHistory, now};
-use s1post_runner::MASK;
+use s1post_runner::{MASK, Redactor};
 use s1post_store::{RequestDoc, Tree, new_id};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -65,6 +65,7 @@ pub(crate) async fn remember(
     let response = report.response.as_ref();
     let body = ctx.app.responses().get(&report.id);
     let body = body.filter(|response| settings.saves(response.body.len()));
+    let vaulted = recorder.vaulted();
     let mut kept = hider.report(report);
     if body.is_none() {
         // Phần xem trước do script dựng từ body, nên không giữ body thì cũng không giữ nó.
@@ -99,7 +100,7 @@ pub(crate) async fn remember(
             .map(|error| hider.text(&error.message)),
         source: "send".into(),
         report: serde_json::to_value(kept)?,
-        body: body.map_or(vec![], |response| response.body.to_vec()),
+        body: body.map_or(vec![], |response| without_vaulted(&response.body, &vaulted)),
         request: shown,
     };
     let entry = ctx
@@ -119,6 +120,15 @@ pub(crate) async fn remember(
         ctx.emit(AppEvent::HistoryAdded { entry });
     }
     Ok(())
+}
+
+/// Server có thể trả lại đúng giá trị vừa nhận, mà body nằm trên đĩa ở dạng đọc được.
+fn without_vaulted(body: &[u8], vaulted: &Redactor) -> Vec<u8> {
+    match std::str::from_utf8(body) {
+        Ok(text) => vaulted.known(text).into_owned().into_bytes(),
+        Err(_) if vaulted.is_in(body) => vec![],
+        Err(_) => body.to_vec(),
+    }
 }
 
 impl Ctx {

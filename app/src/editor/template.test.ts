@@ -10,6 +10,7 @@ const variable = (name: string, extra: Partial<VisibleVariable> = {}): VisibleVa
   scope: 'e1',
   scopeName: 'Dev',
   shadowed: false,
+  fromVault: null,
   ...extra,
 });
 

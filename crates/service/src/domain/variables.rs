@@ -1,6 +1,7 @@
 //! Biến: giá trị nào đang được dùng, đến từ đâu, và sửa giá trị riêng của máy này.
 
 use s1post_core::Variable;
+use s1post_runner::VAULT_PREFIX;
 use s1post_store::{CollectionDoc, Doc, EnvironmentDoc, Kind, StoreError, VariableDoc, Workspace};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -48,6 +49,8 @@ enum Origin {
     Environment,
     Collection,
     Globals,
+    /// Mục trong két, dùng bằng `{{vault:tên}}`.
+    Vault,
 }
 
 /// Một biến dùng được ở chỗ đang soạn.
@@ -62,6 +65,8 @@ struct VisibleVariable {
     /// Scope chứa biến, và tên để hiện cho người dùng.
     scope: String,
     scope_name: String,
+    /// Tên mục trong két mà biến bí mật này lấy giá trị từ đó.
+    from_vault: Option<String>,
     /// Có biến cùng tên ở nơi được ưu tiên hơn, nên biến này không được dùng.
     shadowed: bool,
 }
@@ -115,14 +120,28 @@ async fn visible(ctx: Ctx, params: VisibleParams) -> Result<Vec<VisibleVariable>
         here.reverse();
         found.extend(here);
     }
+    let items = ctx.db().vault_items()?.into_iter();
+    let usable = items.filter(|item| item.enabled && item.has_value);
+    found.extend(usable.map(|item| VisibleVariable {
+        name: format!("{VAULT_PREFIX}{}", item.name),
+        value: None,
+        secret: true,
+        origin: Origin::Vault,
+        scope: "vault".into(),
+        scope_name: String::new(),
+        from_vault: None,
+        shadowed: false,
+    }));
     Ok(found)
 }
 
 fn show(variable: Variable, origin: Origin, layer: &Layer, shadowed: bool) -> VisibleVariable {
     let secret = variable.kind.as_deref() == Some("secret");
+    let pointer = VariableDoc::new("", variable.value.clone());
     VisibleVariable {
         name: variable.key,
         value: (!secret).then_some(variable.value),
+        from_vault: pointer.vault_item().filter(|_| secret).map(str::to_owned),
         secret,
         origin,
         scope: layer.id.clone(),
