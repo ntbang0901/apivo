@@ -104,6 +104,9 @@ impl Fragments {
         }
         let bytes = text.as_bytes();
         let mut known = known.iter().peekable();
+        // Những đoạn chung đã bị loại mà chưa đọc qua hết. Đo lại ở từng mẩu của nó thì chậm theo bình
+        // phương độ dài.
+        let mut rejected: Vec<((usize, usize), usize)> = vec![];
         let mut at = 0;
         while let Some(gram) = bytes.get(at..).and_then(|rest| rest.first_chunk::<GRAM>()) {
             let (word, bit) = sieve_place(*gram);
@@ -116,15 +119,26 @@ impl Fragments {
                 at = range.end;
                 continue;
             }
-            let holders = self.grams.get(gram).into_iter().flatten();
-            let common = holders.map(|&(holder, from)| self.common(holder, from, text, at));
-            let telling = common.filter(|common| common.tells(text));
-            match telling.max_by_key(|common| common.range.len()) {
-                Some(common) => {
-                    at = common.range.end;
-                    found.push(common.range);
+            rejected.retain(|(_, end)| *end > at);
+            let mut longest = 0..0;
+            for &(holder, from) in self.grams.get(gram).into_iter().flatten() {
+                // Cùng bí mật và cùng độ lệch thì là cùng một đoạn.
+                let shift = (holder, at.wrapping_sub(from));
+                if rejected.iter().any(|(known, _)| *known == shift) {
+                    continue;
                 }
-                None => at += STEP,
+                let common = self.common(holder, from, text, at);
+                if !common.tells(text) {
+                    rejected.push((shift, common.range.end));
+                } else if common.range.len() > longest.len() {
+                    longest = common.range;
+                }
+            }
+            if longest.is_empty() {
+                at += STEP;
+            } else {
+                at = longest.end;
+                found.push(longest);
             }
         }
         found

@@ -584,6 +584,8 @@ mod tests {
             let text = piece.repeat(200_000);
             redactor.body(&text);
         }
+        // Giá trị khác mà giống bí mật tới tám nghìn chữ đầu.
+        redactor.body(&format!("{}x", &long[..8000]).repeat(200));
         // Đọc lại từ đầu ở mỗi chỗ tìm thấy thì mất nhiều phút.
         assert!(started.elapsed().as_secs() < 30);
     }
