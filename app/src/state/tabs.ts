@@ -6,12 +6,11 @@ import type {
 import { normalizeWorkspaceModel } from 'react-resizable-panels';
 import { create } from 'zustand';
 import type { RequestDoc } from '@/engine/api';
-import { forgetClosed, lastClosed, rememberClosed } from './closedTabs';
+import { forgetClosed, isAlive, lastClosed, rememberClosed } from './closedTabs';
 import { docOf, forgetDoc, newRequest, openDoc, useDocs } from './docs';
 import { onEngine } from './events';
 import { recall, remember } from './memory';
 import { useSends } from './send';
-import { nodeOf } from './tree';
 
 /** Nội dung của một tab. `type` chọn thành phần vẽ nó, `id` là thứ được mở. */
 export interface TabData {
@@ -50,10 +49,6 @@ export function savedLayout(): TabsModel {
     mapTab: (tab) => (isAlive(tab.data) ? tab : null),
   });
   return saved ?? EMPTY;
-}
-
-function isAlive({ type, id }: TabData): boolean {
-  return type !== 'item' || Boolean(nodeOf(id) || docOf(id));
 }
 
 export function followModel(model: TabsModel): void {
@@ -127,12 +122,12 @@ export function openTab(
   const key = tabKey(data);
   const set = currentSet();
   const known = allTabs().find((tab) => tabKey(tab) === key);
-  if (beside) handle.restoreTabset();
   if (known) {
     if (!preview && known.preview) keepTab(known);
     selectTab(key);
     return;
   }
+  if (beside) handle.restoreTabset();
   const old = preview ? set?.tabs.find(({ data }) => data.preview && !docOf(data.id)?.dirty) : null;
   const place = old && set ? { index: set.tabs.indexOf(old) } : after ? placeAfter(after) : {};
   const target = beside && set ? { target: { tabsetId: set.id, region: 'right' as const } } : place;
@@ -143,6 +138,11 @@ export function openTab(
   // Người dùng chỉ lướt qua chứ không đóng nó, nên không kể vào những tab vừa đóng.
   if (old) {
     handle.closeTab(old.id);
+    forgetDoc(old.data.id);
+  }
+  if (beside) goToTab(key);
+}
+
 /** Tab nằm ở khung đang bị che thì phải mở khung đó ra. */
 function selectTab(key: string): void {
   if (!handle) return;
@@ -150,11 +150,6 @@ function selectTab(key: string): void {
   const set = tabsets(root).find(({ tabs }) => tabs.some(({ id }) => id === key));
   if (maximizedTabsetId && set?.id !== maximizedTabsetId) handle.restoreTabset();
   handle.selectTab(key);
-}
-
-    forgetDoc(old.data.id);
-  }
-  if (beside) goToTab(key);
 }
 
 function currentSet(): Tabset | undefined {
@@ -238,12 +233,12 @@ export function replaceTab(tab: TabData, next: TabData): void {
   handle.addTab({ id: tabKey(next), data }, { tabsetId: set.id, index, select: true });
   handle.closeTab(tabKey(tab));
 }
-  handle?.restoreTabset();
 
 /** Chuyển tab sang một khung mới ở cạnh khung hiện tại. */
 export function splitTab(tab: TabData, region: 'right' | 'bottom'): void {
   const set = tabsetOf(tab);
   if (!set) return;
+  handle?.restoreTabset();
   handle?.moveTab(tabKey(tab), { tabsetId: set.id, region });
   goToTab(tabKey(tab));
 }
@@ -269,6 +264,10 @@ export function joinPanes(): void {
   });
 }
 
+/**
+ * Chia khung như trong `model`. Từ lúc đó tới giờ người dùng có thể đã mở và đóng thêm: tab đang mở vẫn
+ * mở, tab đã đóng vẫn đóng.
+ */
 export function restoreModel(model: TabsModel): void {
   if (!handle) return;
   const open = new Map(allTabs(handle.getModel()).map((tab) => [tabKey(tab), tab]));
@@ -290,10 +289,6 @@ export function togglePaneSize(): void {
   if (!handle || !set) return;
   if (handle.getModel().maximizedTabsetId) handle.restoreTabset();
   else handle.maximizeTabset(set.id);
-/**
- * Chia khung như trong `model`. Từ lúc đó tới giờ người dùng có thể đã mở và đóng thêm: tab đang mở vẫn
- * mở, tab đã đóng vẫn đóng.
- */
 }
 
 export function selectNeighbour(step: 1 | -1): void {

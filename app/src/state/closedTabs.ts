@@ -10,7 +10,8 @@ const NONE: TabData[] = [];
 const same = (a: TabData, b: TabData) => a.type === b.type && a.id === b.id;
 
 /** Thứ nằm trong tab vẫn còn mở được. */
-const isAlive = ({ type, id }: TabData) => type !== 'item' || Boolean(nodeOf(id) || docOf(id));
+export const isAlive = ({ type, id }: TabData) =>
+  type !== 'item' || Boolean(nodeOf(id) || docOf(id));
 
 /** Danh sách này là đường duy nhất để quay lại chữ chưa lưu của một tab đã đóng. */
 const hasDraft = ({ type, id }: TabData) => type === 'item' && docOf(id) !== undefined;

@@ -6,7 +6,8 @@ import { nameOf, nodeOf, pathTo, useTree } from '@/state/tree';
 import { contributions } from './registry';
 import { shownName } from './saving';
 
-const kindOf = ({ type }: TabData) => contributions('tabs').find((kind) => kind.type === type);
+export const kindOf = ({ type }: TabData) =>
+  contributions('tabs').find((kind) => kind.type === type);
 
 /** Biểu tượng và tên như trên tab. */
 export const labelOf = (tab: TabData): ComponentType<{ tab: TabData }> | undefined =>

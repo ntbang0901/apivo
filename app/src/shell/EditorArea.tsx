@@ -22,14 +22,13 @@ import { Divider } from '@/ui/Divider';
 import { EmptyState } from '@/ui/Notice';
 import { closeTabs } from './closing';
 import styles from './EditorArea.module.css';
-import { contributions } from './registry';
 import { StartPage } from './StartPage';
 import { useShortcut } from './shortcuts';
 import { NewMenu, TabHandle } from './TabHandle';
 import { openTabSearch } from './TabSearch';
 import { describeMove, TabStripCare } from './TabStrip';
 import { TabSwitcher } from './TabSwitcher';
-import { labelOf } from './tabNames';
+import { kindOf, labelOf } from './tabNames';
 
 type Props = WorkspaceProps<TabData>;
 
@@ -71,18 +70,18 @@ const renderTabContent = (tab: TabNode<TabData>) => {
 const renderTabsetToolbar: Props['renderTabsetToolbar'] = ({ id }) => <Toolbar tabset={id} />;
 
 function Toolbar({ tabset }: { tabset: string }) {
-  const isCovering = useTabs(({ model }) => model.maximizedTabsetId === tabset);
   const search = useShortcut('tab.search');
+  const isCovering = useTabs(({ model }) => model.maximizedTabsetId === tabset);
   return (
     <>
       <NewMenu>
         <IconButton label={t('Mở tab mới')} icon={Plus} size="sm" />
+      </NewMenu>
       {isCovering && (
         <Button size="sm" variant="ghost" icon={Minimize2} onClick={togglePaneSize}>
           {t('Hiện lại các khung khác')}
         </Button>
       )}
-      </NewMenu>
       <IconButton
         label={t('Tìm trong các tab')}
         icon={ChevronDown}
@@ -139,8 +138,6 @@ export function EditorArea() {
     </>
   );
 }
-
-const kindOf = ({ type }: TabData) => contributions('tabs').find((kind) => kind.type === type);
 
 function TabContent({ tab }: { tab: TabData }) {
   const Content = kindOf(tab)?.component;

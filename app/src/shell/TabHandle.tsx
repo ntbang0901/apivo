@@ -19,7 +19,7 @@ import {
   savedTabs,
   tabWork,
 } from './tabActions';
-import { labelOf, tabAddress, tabName, tabPlace } from './tabNames';
+import { kindOf, labelOf, tabAddress, tabName, tabPlace } from './tabNames';
 
 interface Props {
   tab: TabData;
@@ -27,7 +27,7 @@ interface Props {
 }
 
 export function TabHandle({ tab, handle }: Props) {
-  const kind = contributions('tabs').find(({ type }) => type === tab.type);
+  const kind = kindOf(tab);
   if (!kind) return <div {...handle} />;
   return (
     <ContextMenu items={() => tabMenu(tab, kind.menu?.(tab) ?? [])}>
