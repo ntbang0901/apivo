@@ -17,14 +17,19 @@ import styles from './TestsSection.module.css';
 type Filter = TestState | 'all';
 const STATES: TestState[] = ['failed', 'skipped', 'passed'];
 
-/** `3/4` là ba phép kiểm tra đạt trong bốn. */
+/** `3/4` là ba phép kiểm tra đạt trong bốn. Có thêm chữ khi script bị lỗi. */
 export function useTestMark(id: string): string | boolean {
   return useSends((state) => {
     const report = state.reports[id];
     if (!report) return false;
     const { tests, scriptErrors } = report;
-    if (!tests.length) return scriptErrors.length > 0;
-    return `${tests.filter((test) => test.state === 'passed').length}/${tests.length}`;
+    const passed = tests.filter((test) => test.state === 'passed').length;
+    const marks = [
+      tests.length > 0 && `${passed}/${tests.length}`,
+      // Mọi phép đều đạt mà script gãy giữa chừng thì những phép sau đó chưa hề chạy.
+      scriptErrors.length > 0 && t('lỗi script'),
+    ];
+    return marks.filter(Boolean).join(', ') || false;
   });
 }
 

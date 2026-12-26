@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, renderHook, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, expect, test } from 'vitest';
 import { blankCollection, blankRequest } from '@/state/blank';
@@ -9,7 +9,7 @@ import { fakeEngine } from '../../../../tests/engine';
 import { sendReport, testView } from '../../../../tests/report';
 import { fillWorld } from '../../../../tests/world';
 import { useScriptPlace } from '../../parts/scriptPlace';
-import { TestsSection } from './TestsSection';
+import { TestsSection, useTestMark } from './TestsSection';
 
 beforeEach(() => {
   fakeEngine();
@@ -62,6 +62,26 @@ test('request chưa lưu có ID lạ thì vẫn mở đúng tab của nó', asyn
   show({ owner: 'Nháp', ownerId: 'phần ruột tự đặt', line: 2 });
   await click('button', 'Nháp, dòng 2');
   expect(useScriptPlace.getState().place?.id).toBe('a');
+});
+
+test('mọi phép đều đạt mà script lỗi thì tên mục vẫn báo', () => {
+  const problem = {
+    phase: 'afterResponse' as const,
+    owner: 'Nháp',
+    ownerId: 'a',
+    line: 9,
+    name: 'TypeError',
+    message: 'x',
+    stack: null,
+  };
+  const markOf = (extra: Parameters<typeof sendReport>[0]) => {
+    showReport('a', sendReport(extra));
+    return renderHook(() => useTestMark('a')).result.current;
+  };
+  expect(markOf({})).toBe(false);
+  expect(markOf({ tests: [testView()] })).toBe('1/1');
+  expect(markOf({ tests: [testView()], scriptErrors: [problem] })).toBe('1/1, lỗi script');
+  expect(markOf({ scriptErrors: [problem] })).toBe('lỗi script');
 });
 
 test('không rõ script của ai thì không vẽ nút', () => {
