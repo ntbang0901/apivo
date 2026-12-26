@@ -70,7 +70,9 @@ fn in_workspace(wanted: &str, near: Option<&Path>) -> Result<Found> {
     let entries = space.datasets().iter().filter_map(|id| space.get(id).ok());
     match chosen(entries, wanted, |entry| (&entry.id, entry.doc.name())) {
         Ok(entry) => of(entry, &root),
-        Err(same) if same.is_empty() => Err(Trouble::missing(unknown(&space, &root, wanted)).into()),
+        Err(same) if same.is_empty() => {
+            Err(Trouble::missing(unknown(&space, &root, wanted)).into())
+        }
         Err(same) => {
             let files: Vec<_> = same
                 .iter()

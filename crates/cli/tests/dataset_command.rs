@@ -366,7 +366,10 @@ fn a_broken_dataset_is_named_and_can_still_be_deleted() {
     let error = listed["datasets"][0]["error"].as_str().unwrap();
     assert!(error.starts_with("dòng 2: "), "{listed}");
     let read = failed(&place, &["get", "khach"]);
-    assert!(read["message"].as_str().unwrap().contains("dòng 2"), "{read}");
+    assert!(
+        read["message"].as_str().unwrap().contains("dòng 2"),
+        "{read}"
+    );
 
     done(&place, &["delete", "datasets/khach.yaml", "-y"]);
     assert!(!place.path("datasets/khach.yaml").exists());
