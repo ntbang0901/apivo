@@ -36,7 +36,9 @@ fn workspace() -> (tempfile::TempDir, Workspace) {
 #[test]
 fn a_dataset_is_saved_beside_collections_and_comes_back_after_reopening() {
     let (dir, mut workspace) = workspace();
-    let id = workspace.add(dataset("Khách hàng"), &Place::default()).unwrap();
+    let id = workspace
+        .add(dataset("Khách hàng"), &Place::default())
+        .unwrap();
     let text = fs::read_to_string(dir.path().join("datasets/khach-hang.yaml")).unwrap();
     assert!(text.starts_with("kind: dataset\n"), "{text}");
     assert!(!text.contains("csv:"), "{text}");

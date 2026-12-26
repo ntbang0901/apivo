@@ -71,6 +71,7 @@ export const appSettings = (change: Partial<AppSettings> = {}): AppSettings => (
   response: { jsonFirst: false, keepLinkHeaders: false },
   history: { enabled: true, saveResponses: true, maxResponseMb: 5, keep: 1000 },
   runs: { keep: 50 },
+  datasets: { cacheGb: 10 },
   vault: { lockAfterMin: 15, lockOnSleep: true, scripts: 'ask' },
   trashDays: 30,
   shortcuts: {},

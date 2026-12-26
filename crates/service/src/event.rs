@@ -5,6 +5,7 @@ use ts_rs::TS;
 
 use crate::domain::{
     console::ConsoleEntry,
+    dataset::DatasetTrouble,
     login::LoginView,
     run::result::{RunCounts, RunEntry, RunRow},
     vault::VaultAsk,
@@ -102,6 +103,26 @@ pub enum AppEvent {
     },
     /// Danh sách các lần chạy đã đổi: xóa, đưa lại hoặc nhập vào.
     RunsChanged,
+    /// Một nguồn đang được nạp: đã đọc `done` trên `total` byte của file.
+    DataProgress {
+        job: String,
+        source: String,
+        done: f64,
+        total: f64,
+    },
+    DataReady {
+        dataset: String,
+        source: String,
+    },
+    /// Câu đang chạy đã có thêm dòng. `done` là đã chạy xong, kể cả khi hỏng giữa chừng.
+    QueryProgress {
+        job: String,
+        rows: f64,
+        done: bool,
+        trouble: Option<DatasetTrouble>,
+    },
+    /// File dữ liệu trong `datasets/` vừa đổi.
+    DataFilesChanged,
     /// Có sự kiện bị rơi vì nơi nghe quá chậm. Giao diện phải đọc lại mọi thứ.
     Resync,
 }

@@ -63,7 +63,7 @@ elapsed: number,
 /**
  * Request đang chạy, là vị trí trong danh sách request của lần chạy.
  */
-now: number | null, } | { "type": "runEnded", entry: RunEntry, } | { "type": "runsChanged" } | { "type": "resync" };
+now: number | null, } | { "type": "runEnded", entry: RunEntry, } | { "type": "runsChanged" } | { "type": "dataProgress", job: string, source: string, done: number, total: number, } | { "type": "dataReady", dataset: string, source: string, } | { "type": "queryProgress", job: string, rows: number, done: boolean, trouble: DatasetTrouble | null, } | { "type": "dataFilesChanged" } | { "type": "resync" };
 
 export type AppInfo = { version: string, 
 /**
@@ -130,7 +130,7 @@ caFiles: Array<string>,
 /**
  * Ghi khóa phiên TLS ra file này để Wireshark giải mã được.
  */
-tlsKeyLog: string, history: HistorySettings, runs: RunSettings, vault: VaultSettings, 
+tlsKeyLog: string, history: HistorySettings, runs: RunSettings, datasets: DatasetSettings, vault: VaultSettings, 
 /**
  * Số ngày giữ thứ đã xóa trong thùng rác, 0 là giữ mãi.
  */
@@ -267,6 +267,8 @@ masked: string | null, bytes: number,
  */
 truncated: boolean, };
 
+export type CancelDatasetJob = { job: string, };
+
 export type CancelSearch = { search: string, };
 
 export type CancelSend = { send: string, };
@@ -289,6 +291,8 @@ export type ChangeVaultItem = { id: string, name?: string, note?: string, domain
  * Vì sao chọn bộ mã này.
  */
 export type CharsetSource = "chosen" | "header" | "mark" | "content" | "default";
+
+export type CheckDatasetSql = { id: string, doc?: DatasetDoc, sql: string, environment?: string, };
 
 export type ChooseOptions = { id: string, file: string, options: Record<string, JsonValue>, };
 
@@ -325,6 +329,8 @@ export type Cloned = { path: string,
  * Đường dẫn các workspace tìm thấy bên trong. Trống là repo chưa có workspace nào.
  */
 workspaces: Array<string>, };
+
+export type CloseDataset = { result: string, };
 
 export type CloseTerminal = { id: string, 
 /**
@@ -612,12 +618,105 @@ place: string, text: string, };
 
 export type CurrentPassword = { current: string, };
 
+export type DataFileKind = "csv" | "json" | "sheet";
+
+export type DatasetAnswer = { result: string, columns: Array<DatasetColumn>, 
+/**
+ * Số dòng đã có.
+ */
+rows: number, done: boolean, page: Array<TableRow>, elapsedMs: number, };
+
+export type DatasetColumn = { name: string, 
+/**
+ * Để hiện: `integer`, `number`, `text`, `boolean`, `json`, hoặc kiểu của CSDL.
+ */
+kind: string, };
+
 /**
  * Bộ dữ liệu truy vấn được bằng SQL: nguồn là bảng, view là câu hỏi đã lưu.
  */
 export type DatasetDoc = { name: string, description: string, sources: Array<SourceDoc>, views: Array<ViewDoc>, };
 
+export type DatasetExport = "csv" | "json" | "ndjson" | "sql";
+
+export type DatasetExported = { rows: number, };
+
+export type DatasetGenerated = { name: string, 
+/**
+ * Chữ, `{{$randomFullName}}` và các biến động khác, `{{$row}}` là số thứ tự dòng.
+ */
+value: string, };
+
+/**
+ * Phần đầu của file và cách đọc đoán được, để người dùng xem và sửa trước khi thêm.
+ */
+export type DatasetLook = { kind: DataFileKind, 
+/**
+ * Đủ cả những gì app tự đoán.
+ */
+options: ReadOptions, sheets: Array<string>, columns: Array<DatasetColumn>, rows: unknown[][], 
+/**
+ * Số dòng lệch ô trong phần đã xem.
+ */
+ragged: number, size: number, };
+
 export type DatasetPart = { id: string, name: string, kind: PartOf, };
+
+/**
+ * Cùng hình dạng với `response.table`, thêm kiểu cột và việc kết quả bị cắt.
+ */
+export type DatasetRowPage = { columns: Array<string>, kinds: Array<string>, rows: number, found: number, page: Array<TableRow>, 
+/**
+ * Câu còn dòng nữa nhưng màn hình chỉ giữ `rows` dòng.
+ */
+truncated: boolean, };
+
+export type DatasetSampled = { id: string, };
+
+export type DatasetSettings = { 
+/**
+ * Tổng cỡ nhiều nhất của các bản đệm file dữ liệu, tính bằng GB.
+ */
+cacheGb: number, };
+
+export type DatasetShape = { sources: Array<SourceShape>, };
+
+export type DatasetSql = { sql: string, };
+
+export type DatasetTaken = { 
+/**
+ * Đường dẫn để ghi vào dataset.
+ */
+path: string, };
+
+export type DatasetText = { text: string, revision: string, };
+
+export type DatasetTextSaved = { revision: string, };
+
+/**
+ * Vì sao một câu hay một nguồn không dùng được, kèm chỗ sai trong câu.
+ */
+export type DatasetTrouble = { kind: TroubleKind, message: string, 
+/**
+ * Số ký tự từ đầu câu.
+ */
+at?: number, 
+/**
+ * Tên đúng có lẽ là ý người dùng.
+ */
+hint?: string, };
+
+export type DatasetUsage = { 
+/**
+ * Tên các view đang đọc nguồn này.
+ */
+views: Array<string>, };
+
+export type DatasetWhat = { view: string, } | { sql: string, 
+/**
+ * Hỏi thẳng CSDL của nguồn này.
+ */
+source?: string, };
 
 export type DifferenceKind = "added" | "removed" | "changed" | "order";
 
@@ -782,6 +881,8 @@ export type ExportCookies = { path: string,
  */
 domain?: string, };
 
+export type ExportDataset = { result: string, path: string, format: DatasetExport, };
+
 export type ExportRun = { run: number, format: RunFormat, path: string, };
 
 export type ExportVault = { path: string, 
@@ -911,6 +1012,22 @@ value: string | null, secret: boolean, };
  * Việc mà request cần nhưng thư viện không làm được, nên code sinh ra chạy khác request.
  */
 export type Gap = "redirects" | "alwaysRedirects" | "timeout" | "insecure" | "http2" | "pickFile" | "formFiles" | "partDetails" | "textPartType" | "method" | "headerLetters" | "emptyHeader" | "browserHeader" | "bodyOfGet";
+
+export type GenerateData = { columns: Array<DatasetGenerated>, rows: number, 
+/**
+ * Cùng số này thì ra cùng dữ liệu; bỏ trống thì mỗi lần một khác.
+ */
+seed?: number, 
+/**
+ * Bỏ trống là chỉ xem trước. Tương đối thì tính từ thư mục workspace.
+ */
+path?: string, };
+
+export type GeneratedData = { seed: number, rows: number, 
+/**
+ * Vài dòng đầu.
+ */
+preview: unknown[][], path: string | null, };
 
 export type GitFacts = { "state": "outside" } | { "state": "unknown" } | { "state": "new" } | { "state": "tracked", created: Commit, changed: Commit, commits: number, };
 
@@ -1165,6 +1282,12 @@ export type LinkPart = "name" | "address" | "params" | "auth" | "headers" | "bod
 
 export type ListTemplates = { language: TemplateLanguage, };
 
+export type LoadDatasetSource = { id: string, doc?: DatasetDoc, source: string, 
+/**
+ * Đọc lại file dù đã có bản đệm.
+ */
+fresh?: boolean, job: string, };
+
 /**
  * Những gì máy này giữ cho một workspace mà thư mục của nó không có.
  */
@@ -1229,6 +1352,12 @@ export type Look = {
  * Dạng `#rrggbb`. Trống là dùng màu của app.
  */
 accent: string, tint: Tint, };
+
+export type LookAtFile = { 
+/**
+ * Tuyệt đối, hoặc tính từ thư mục workspace.
+ */
+path: string, options?: ReadOptions, };
 
 export type MadeExample = { 
 /**
@@ -1473,6 +1602,28 @@ export type ReadData = {
  */
 path: string, };
 
+export type ReadDatasetRow = { result: string, index: number, };
+
+export type ReadDatasetRows = { result: string, 
+/**
+ * Số thứ tự của cột dùng để xếp.
+ */
+sort?: number, descending: boolean, 
+/**
+ * Chỉ giữ những dòng có chứa chữ này.
+ */
+filter: string, from: number, count: number, };
+
+export type ReadDatasetShape = { id: string, doc?: DatasetDoc, };
+
+export type ReadDatasetText = { id: string, };
+
+export type ReadDatasetUsage = { id: string, doc?: DatasetDoc, 
+/**
+ * ID của một nguồn hoặc một view; bỏ trống là cả dataset.
+ */
+part?: string, };
+
 export type ReadEvents = { view: ViewOf, 
 /**
  * Chỉ lấy loại này.
@@ -1482,6 +1633,19 @@ kind?: string,
  * Chỉ lấy sự kiện có chứa chữ này trong loại, id hoặc dữ liệu.
  */
 filter: string, from: number, count: number, };
+
+/**
+ * Cách đọc file, chỉ ghi những gì khác với cái app tự đoán.
+ */
+export type ReadOptions = { csv?: CsvOptions, json?: JsonOptions, sheet?: string, 
+/**
+ * Số dòng đầu sheet bỏ qua trước dòng tên cột.
+ */
+skip?: number, 
+/**
+ * Ép kiểu của cột thay cho kiểu đoán được.
+ */
+columns?: { [key in string]: ColumnKind }, };
 
 export type ReadPart = { view: ViewOf, index: number, };
 
@@ -1643,6 +1807,8 @@ trash: Array<string>,
  * Số bản liên kết ở nơi khác đã được tách ra thành request riêng.
  */
 detached: number, };
+
+export type RenameDatasetSource = { doc: DatasetDoc, source: string, name: string, };
 
 export type RenameItem = { id: string, name: string, };
 
@@ -2010,6 +2176,8 @@ rows: Array<Array<JsonValue | null>>, total: number,
  */
 uneven: UnevenLines | null, };
 
+export type RunDatasetQuery = { id: string, doc?: DatasetDoc, what: DatasetWhat, params: Array<unknown>, environment?: string, job: string, };
+
 /**
  * Một lần chạy trong danh sách.
  */
@@ -2189,6 +2357,8 @@ export type SaveConsole = { path: string,
  * Các dòng đang hiện, ở dạng chữ.
  */
 text: string, };
+
+export type SaveDatasetText = { id: string, text: string, revision: string, };
 
 export type SaveDraft = { id: string, draft: JsonValue, window?: string, };
 
@@ -2560,6 +2730,30 @@ columns?: { [key in string]: ColumnKind }, };
 
 export type SourceKind = "file";
 
+export type SourceShape = { id: string, status: SourceStatus, message: string | null, columns: Array<DatasetColumn>, 
+/**
+ * `null` khi chưa nạp.
+ */
+rows: number | null, 
+/**
+ * Số dòng lệch ô.
+ */
+ragged: number, size: number, 
+/**
+ * File nằm trong workspace, nên máy khác cũng có.
+ */
+inside: boolean, 
+/**
+ * Đường dẫn đầy đủ trên máy này.
+ */
+file: string, 
+/**
+ * Lúc nạp, tính bằng mili giây từ 1970.
+ */
+loadedAt: number | null, };
+
+export type SourceStatus = "ready" | "notLoaded" | "missing" | "broken" | "untrusted";
+
 /**
  * Chỗ đặt phần tử. Thiếu `index` là cuối danh sách, thiếu `parent` là cấp ngoài cùng.
  */
@@ -2654,6 +2848,12 @@ export type TableRow = {
 index: number, cells: Array<TableCell>, };
 
 export type Take = "skip" | "add" | "replace";
+
+export type TakeDataFile = { path: string, 
+/**
+ * Tên file trong workspace, mặc định là tên đang có.
+ */
+name?: string, };
 
 export type TakeGlobals = "skip" | "missing" | "overwrite";
 
@@ -2946,6 +3146,10 @@ export type TreeView = {
  * ID theo thứ tự hiện trong sidebar.
  */
 collections: Array<string>, environments: Array<string>, datasets?: Array<string>, nodes: { [key in string]: TreeNode }, };
+
+export type TroubleKind = "missing" | "file" | "sql" | "refused" | "connect" | "login" | "tls" | "tunnel" | "timeout" | "stopped" | "tooBig" | "other";
+
+export type TrustDataFile = { path: string, };
 
 export type UndoRename = { undo: string, drafts: Array<EditedDoc>, };
 
@@ -3345,6 +3549,25 @@ export interface Api {
   'cookies.remove': { params: RemoveCookies; result: Array<CookieView> };
   'cookies.restore': { params: RestoreCookies; result: null };
   'curl.parse': { params: ParseCurl; result: ParsedCurl };
+  'dataset.cancel': { params: CancelDatasetJob; result: null };
+  'dataset.check': { params: CheckDatasetSql; result: DatasetTrouble | null };
+  'dataset.close': { params: CloseDataset; result: null };
+  'dataset.format': { params: DatasetSql; result: DatasetSql };
+  'dataset.generate': { params: GenerateData; result: GeneratedData };
+  'dataset.load': { params: LoadDatasetSource; result: SourceShape };
+  'dataset.look': { params: LookAtFile; result: DatasetLook };
+  'dataset.query': { params: RunDatasetQuery; result: DatasetAnswer };
+  'dataset.renameSource': { params: RenameDatasetSource; result: DatasetDoc };
+  'dataset.row': { params: ReadDatasetRow; result: Array<JsonValue> };
+  'dataset.rows': { params: ReadDatasetRows; result: DatasetRowPage };
+  'dataset.sample': { params: Nothing; result: DatasetSampled };
+  'dataset.save': { params: ExportDataset; result: DatasetExported };
+  'dataset.saveText': { params: SaveDatasetText; result: DatasetTextSaved };
+  'dataset.shape': { params: ReadDatasetShape; result: DatasetShape };
+  'dataset.take': { params: TakeDataFile; result: DatasetTaken };
+  'dataset.text': { params: ReadDatasetText; result: DatasetText };
+  'dataset.trust': { params: TrustDataFile; result: null };
+  'dataset.usage': { params: ReadDatasetUsage; result: DatasetUsage };
   'draft.list': { params: Nothing; result: { [key in string]: JsonValue } };
   'draft.read': { params: DraftId; result: JsonValue | null };
   'draft.remove': { params: RemoveDraft; result: null };

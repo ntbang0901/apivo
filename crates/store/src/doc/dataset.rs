@@ -146,6 +146,27 @@ impl DatasetDoc {
     pub fn view(&self, wanted: &str) -> Option<&ViewDoc> {
         find(&self.views, wanted, |part| (&part.id, &part.name))
     }
+
+    /// Hai nguồn hay hai view cùng tên thì câu SQL không biết gọi cái nào.
+    pub fn name_clash(&self) -> Option<String> {
+        let sources = self.sources.iter().map(|part| part.name.as_str());
+        let views = self.views.iter().map(|part| part.name.as_str());
+        twice(sources, "nguồn").or_else(|| twice(views, "view"))
+    }
+}
+
+fn twice<'a>(names: impl Iterator<Item = &'a str>, what: &str) -> Option<String> {
+    let mut seen = std::collections::HashSet::new();
+    for name in names {
+        let name = name.trim();
+        if name.is_empty() {
+            return Some(format!("còn một {what} chưa có tên"));
+        }
+        if !seen.insert(name.to_lowercase()) {
+            return Some(format!("có hai {what} cùng tên {name}"));
+        }
+    }
+    None
 }
 
 fn find<'a, T>(

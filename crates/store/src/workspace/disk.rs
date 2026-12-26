@@ -84,6 +84,10 @@ pub(super) fn parse<T: DeserializeOwned>(text: &str) -> Result<T, Problem> {
             .strip_prefix("error: line ")
             .and_then(|rest| rest.split_once(": "))
             .map_or(first, |(_, reason)| reason);
+        // Lời khuyên cho người viết code, không phải cho người sửa file.
+        let reason = reason
+            .split_once(", set DuplicateKeyPolicy")
+            .map_or(reason, |(reason, _)| reason);
         Problem {
             message: hint(text, place.map(|at| at.line())).unwrap_or_else(|| reason.to_owned()),
             line: place.map(|at| at.line()),
@@ -102,8 +106,18 @@ fn hint(text: &str, line: Option<u64>) -> Option<String> {
         .then(|| "giá trị bắt đầu bằng {{ phải đặt trong dấu nháy".into())
 }
 
+/// Chữ YAML của một file dataset, hoặc chỗ sai của nó.
+pub(super) fn dataset_in(text: &str) -> Result<DatasetDoc, Problem> {
+    parse(text)
+}
+
 /// Nội dung file: loại, ID và tên đứng đầu cho dễ đọc, phần còn lại theo thứ tự khai báo.
 pub(super) fn encode(id: &str, order: i64, doc: &Doc) -> Result<String, StoreError> {
+    if let Doc::Dataset(doc) = doc
+        && let Some(problem) = doc.name_clash()
+    {
+        return Err(StoreError::Refused(problem));
+    }
     let Value::Object(mut rest) = compact::to_value(&without_secrets(doc)).map_err(unwritable)?
     else {
         return Err(StoreError::Refused("phần tử không có nội dung".into()));

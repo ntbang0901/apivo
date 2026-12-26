@@ -370,8 +370,14 @@ impl TreeNode {
                 node.extends.clone_from(&doc.extends);
             }
             Doc::Dataset(doc) => {
-                let sources = doc.sources.iter().map(|one| (&one.id, &one.name, PartOf::Source));
-                let views = doc.views.iter().map(|one| (&one.id, &one.name, PartOf::View));
+                let sources = doc
+                    .sources
+                    .iter()
+                    .map(|one| (&one.id, &one.name, PartOf::Source));
+                let views = doc
+                    .views
+                    .iter()
+                    .map(|one| (&one.id, &one.name, PartOf::View));
                 node.parts = (sources.chain(views))
                     .map(|(id, name, kind)| DatasetPart {
                         id: id.clone(),

@@ -14,7 +14,7 @@ pub mod sql;
 
 use std::time::Duration;
 
-use s1post_store::SourceDoc;
+use s1post_store::{DatasetDoc, SourceDoc};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -22,12 +22,28 @@ pub use cache::{Cache, Files, Loaded, Progress, resolve};
 pub use cell::Cell;
 pub use export::{Format, export};
 pub use generate::{Generated, MOST_GENERATED, generate};
+pub use kinds::{cell_of_json, cell_of_text};
 pub use query::{Query, ask, check};
 pub use read::{Look, look};
 pub use results::{Page, ResultStore, RowReader, Writer, page, shape};
 pub use sample::{SAMPLE_CSV, SAMPLE_FILE};
 
+/// Câu SQL của một view, tìm theo ID hoặc tên. Tên hay ID của nguồn thì là mọi dòng của nguồn đó.
+pub fn view_sql(dataset: &DatasetDoc, wanted: &str) -> Result<String, Trouble> {
+    if let Some(view) = dataset.view(wanted) {
+        return Ok(view.query.clone());
+    }
+    if let Some(source) = dataset.source(wanted) {
+        return Ok(format!("SELECT * FROM {}", sql::quote_name(&source.name)));
+    }
+    Err(Trouble::missing(format!(
+        "dataset {} không có view nào tên {wanted}",
+        dataset.name
+    )))
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(rename = "DatasetColumn")]
 pub struct Column {
     pub name: String,
     /// Để hiện: `integer`, `number`, `text`, `boolean`, `json`, hoặc kiểu của CSDL.

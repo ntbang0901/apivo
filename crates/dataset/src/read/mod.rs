@@ -22,6 +22,7 @@ const PREVIEW: usize = 100;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
+#[ts(rename = "DataFileKind")]
 pub enum FileKind {
     Csv,
     Json,
@@ -138,6 +139,7 @@ impl Names {
 /// Phần đầu của file và cách đọc đoán được, để người dùng xem và sửa trước khi thêm.
 #[derive(Clone, Debug, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
+#[ts(rename = "DatasetLook")]
 pub struct Look {
     pub kind: FileKind,
     /// Đủ cả những gì app tự đoán.

@@ -10,6 +10,12 @@ enum Source {
     Seeded(u64),
 }
 
+impl Default for Dice {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl Dice {
     pub fn new() -> Self {
         Self(Source::Thread(rand::rng()))

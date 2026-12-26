@@ -55,7 +55,13 @@ pub(super) fn changes(root: &Path) -> Option<u32> {
         .args(["-c", "core.fsmonitor=false", "-C"])
         .arg(root)
         .args(["status", "--porcelain", "--untracked-files=all", "--"])
-        .args(["s1post.yaml", "collections", "environments", "datasets", "globals.yaml"])
+        .args([
+            "s1post.yaml",
+            "collections",
+            "environments",
+            "datasets",
+            "globals.yaml",
+        ])
         // Chỉ hỏi thôi, đừng khóa kho của người dùng đang chạy lệnh Git khác.
         .env("GIT_OPTIONAL_LOCKS", "0")
         .stdout(Stdio::piped())

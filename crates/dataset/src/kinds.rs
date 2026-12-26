@@ -30,6 +30,26 @@ fn keeps_text(text: &str) -> bool {
         && digits.starts_with(|c: char| c.is_ascii_digit())
 }
 
+/// Chữ người dùng gõ hay giá trị của biến: trông như số thì so như số.
+pub fn cell_of_text(text: &str) -> Cell {
+    number(text).unwrap_or_else(|| Cell::Text(text.to_owned()))
+}
+
+/// Tham số của câu hỏi: chữ, số, đúng sai hoặc `null`; thứ khác thành chữ JSON.
+pub fn cell_of_json(value: &serde_json::Value) -> Cell {
+    match value {
+        serde_json::Value::Null => Cell::Null,
+        serde_json::Value::Bool(value) => Cell::Bool(*value),
+        serde_json::Value::Number(value) => match value.as_i64() {
+            Some(value) => Cell::Int(value),
+            None if value.is_u64() => Cell::Text(value.to_string()),
+            None => value.as_f64().map_or(Cell::Null, Cell::Real),
+        },
+        serde_json::Value::String(value) => Cell::Text(value.clone()),
+        other => Cell::Text(other.to_string()),
+    }
+}
+
 pub(crate) fn boolean(text: &str) -> Option<bool> {
     match text {
         _ if text.eq_ignore_ascii_case("true") => Some(true),

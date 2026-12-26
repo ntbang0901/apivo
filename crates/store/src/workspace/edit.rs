@@ -132,6 +132,41 @@ impl Workspace {
         Ok(self.get(id)?.revision.clone())
     }
 
+    /// Ghi đè file của một dataset bằng đúng chữ người dùng gõ, giữ chú thích và cách trình bày.
+    /// File đang hỏng cũng ghi được, vì đây là chỗ sửa nó.
+    pub fn save_dataset_text(
+        &mut self,
+        id: &str,
+        text: &str,
+        expected: &str,
+    ) -> Result<String, StoreError> {
+        let entry = self.get(id)?.clone();
+        if entry.kind != Kind::Dataset {
+            return Err(StoreError::Refused("phần tử này không phải dataset".into()));
+        }
+        self.check_unchanged(&entry, Some(expected))?;
+        let doc = disk::dataset_in(text).map_err(|problem| {
+            StoreError::Refused(match problem.line {
+                Some(line) => format!("dòng {line}: {}", problem.message),
+                None => problem.message,
+            })
+        })?;
+        if let Some(problem) = doc.name_clash() {
+            return Err(StoreError::Refused(problem));
+        }
+        let old = String::from_utf8_lossy(&disk::read(&entry.path)?).into_owned();
+        let had = old.lines().any(|line| line.trim() == format!("id: {id}"));
+        let given = doc.extra.get("id").and_then(serde_json::Value::as_str);
+        // Đổi ID thì tab đang mở và các chỗ trỏ tới dataset này đứt hết.
+        if given.map_or(had, |given| given != id) {
+            return Err(StoreError::Refused(format!("giữ nguyên dòng `id: {id}`")));
+        }
+        let path = self.rename_file(&entry, &doc.name)?;
+        disk::write(&path, text)?;
+        self.reload()?;
+        Ok(self.get(id)?.revision.clone())
+    }
+
     /// Phần tử sẽ bị ghi đè và nội dung file mới của nó, sau khi chắc là ghi được. `batch` là những gì
     /// được ghi cùng lượt.
     pub(super) fn check_save(

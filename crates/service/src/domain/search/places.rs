@@ -4,8 +4,8 @@
 use std::{borrow::Cow, fmt::Write};
 
 use s1post_store::{
-    AuthDoc, BodyDoc, BodyKind, CollectionDoc, DatasetDoc, Doc, EnvironmentDoc, ExampleDoc, Field, FolderDoc,
-    PartKind, RequestDoc, Scripts, VariableDoc,
+    AuthDoc, BodyDoc, BodyKind, CollectionDoc, DatasetDoc, Doc, EnvironmentDoc, ExampleDoc, Field,
+    FolderDoc, PartKind, RequestDoc, Scripts, VariableDoc,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;

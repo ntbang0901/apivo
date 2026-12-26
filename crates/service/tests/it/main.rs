@@ -7,6 +7,7 @@ mod command_line;
 mod compare;
 mod cookies;
 mod curl;
+mod dataset;
 mod diary;
 mod env_file;
 mod examples;
