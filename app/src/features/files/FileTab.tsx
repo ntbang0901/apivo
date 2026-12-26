@@ -48,9 +48,10 @@ export function FileTab({ tab }: { tab: TabData }) {
   const isRead = file !== undefined && file.revision !== '';
   useEffect(() => void load(path), [path]);
   useEffect(() => {
-    if (!isRead || asked.path !== path || asked.line === null || !view.current) return;
-    goTo(view.current, asked.line);
-    useFilePlace.setState({ line: null });
+    if (!isRead || asked.path !== path || !view.current) return;
+    if (asked.line === null) view.current.focus();
+    else goTo(view.current, asked.line);
+    useFilePlace.setState({ path: null, line: null });
   }, [isRead, asked, path]);
   const checked = useRefreshed(
     isRead ? `${path}\n${text}` : null,

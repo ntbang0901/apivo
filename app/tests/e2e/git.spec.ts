@@ -203,6 +203,42 @@ test('không có Git vẫn xem lại lịch sử, đưa về bản đầu rồi 
   await expect.poll(() => server.received.at(-1)?.body).toBe('bản một');
 });
 
+test('tạo file dữ liệu cạnh workspace chỉ bằng bàn phím, chữ chưa lưu qua được lần tải lại', async ({
+  openApp,
+  workspace,
+  bridge,
+}) => {
+  const git = await gitIn(bridge);
+  git(workspace.path, 'init', '--quiet');
+  const page = await openApp();
+  await page.keyboard.press('Meta+Shift+G');
+  await expect(page.getByRole('button', { name: /^Commit \d+ mục$/ })).toBeVisible();
+  await page.keyboard.press('Meta+Shift+P');
+  await page.keyboard.type('Sửa file khác');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('searchbox', { name: /Tìm file/ })).toBeFocused();
+  await page.keyboard.type('du-lieu/khách hàng.csv');
+  await page.keyboard.press('Enter');
+  const editor = page.getByRole('textbox', { name: 'du-lieu/khách hàng.csv' });
+  await expect(editor).toBeFocused();
+  await expect(
+    page.getByRole('list', { name: 'Thay đổi' }).getByText('du-lieu/khách hàng.csv'),
+  ).toBeVisible();
+
+  await page.keyboard.type('ten,diem');
+  await expect(page.getByText('Chưa lưu').first()).toBeVisible();
+  // Chữ được soát rồi mới nhớ lại, và chỗ nhớ ghi trễ một nhịp.
+  await expect
+    .poll(async () => JSON.stringify(await workspace.call('state.all')))
+    .toContain('ten,diem');
+  await openApp();
+  await expect(editor).toContainText('ten,diem');
+  await editor.click();
+  await page.keyboard.press('Meta+s');
+  await expect(page.getByText('Đã lưu file')).toBeVisible();
+  expect(await readFile(join(workspace.path, 'du-lieu/khách hàng.csv'), 'utf8')).toBe('ten,diem');
+});
+
 test('file YAML hỏng hiện ở Vấn đề, sửa ngay trong app là dùng lại được', async ({
   openApp,
   workspace,

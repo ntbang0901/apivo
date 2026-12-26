@@ -139,6 +139,7 @@ export const english: Dictionary = {
   'App không sửa file ngoài workspace. Sửa chúng bằng công cụ khác rồi chạy git add, sau đó quay lại đây để hoàn tất.':
     'The app does not change files outside the workspace. Fix them with another tool and run git add, then come back here to finish.',
   'Lời commit': 'Commit message',
+  'Tích chọn những mục muốn commit.': 'Select what to commit.',
   'Để trống thì commit với lời gợi ý trong ô.': 'Leave empty to commit with the suggested message.',
   'Commit {count} mục': 'Commit {count} {count:item|items}',
   'Hỏi remote có gì mới (fetch)': 'Fetch from the remote',

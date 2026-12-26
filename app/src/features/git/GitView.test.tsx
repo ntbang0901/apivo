@@ -80,6 +80,31 @@ describe('khung Git', () => {
     expect(engine.paramsOf('git.commit')).toEqual([{ keys: ['Tạo đơn'], message: 'Sửa Tạo đơn' }]);
   });
 
+  it('chỉ có file chưa chọn thì nói phải chọn gì', async () => {
+    open(status({ changes: [change('ghi-chu.txt', false)] }));
+    expect(await screen.findByText('Tích chọn những mục muốn commit.')).toBeVisible();
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Đưa ghi-chu.txt vào commit' }));
+    expect(screen.getByRole('button', { name: /Commit 1 mục/ })).toBeEnabled();
+  });
+
+  it('nút vừa bấm biến mất thì con trỏ ở lại khung Git', async () => {
+    let isCommitted = false;
+    fakeEngine({
+      'git.status': () => status({ changes: isCommitted ? [] : [change('Tạo đơn', true)] }),
+      'git.commit': () => {
+        isCommitted = true;
+        return { items: 1, id: 'def5678' };
+      },
+    });
+    fillWorld([]);
+    render(<GitView />);
+    (await screen.findByRole('textbox', { name: 'Lời commit' })).focus();
+    await userEvent.keyboard('xong{Meta>}{Enter}{/Meta}');
+    const empty = await screen.findByText('Không có gì thay đổi');
+    expect(document.activeElement).not.toBe(document.body);
+    expect(document.activeElement).toContainElement(empty);
+  });
+
   it('đang hủy việc ghép thì không nói là đang lấy về', async () => {
     const engine = fakeEngine({
       'git.status': () => status({ operation: 'merge' }),

@@ -35,7 +35,11 @@ export function CommitBox() {
         onKeyDown={key}
       />
       <p id={note} className={styles.hint}>
-        {!message.trim() && suggested ? t('Để trống thì commit với lời gợi ý trong ô.') : ''}
+        {!picked.length
+          ? t('Tích chọn những mục muốn commit.')
+          : !message.trim() && suggested
+            ? t('Để trống thì commit với lời gợi ý trong ô.')
+            : ''}
       </p>
       <Button
         variant="primary"

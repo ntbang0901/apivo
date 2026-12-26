@@ -14,7 +14,7 @@ it('gõ tên chưa có rồi Enter thì tạo file và mở ra sửa', async () 
   });
   fillWorld([]);
   render(<DialogHost />);
-  chooseFile();
+  void chooseFile();
   await screen.findByRole('button', { name: '.gitignore' });
   await userEvent.keyboard('khách.csv{Enter}');
   expect(engine.paramsOf('file.create')).toEqual([{ path: 'khách.csv' }]);

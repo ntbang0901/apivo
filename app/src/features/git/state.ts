@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import type { FileChange, GitStatus } from '@/engine/api';
 import { call, EngineError, errorMessage, whileHere } from '@/engine/client';
+import { useFileStamp } from '@/features/parts/fileStamp';
 import { t } from '@/i18n';
 import { onEngine } from '@/state/events';
 import { useSession } from '@/state/session';
@@ -131,6 +132,7 @@ export function watchGit(): void {
   started = true;
   onEngine('itemsChanged', refreshSoon);
   onEngine('workspaceChanged', refreshSoon);
+  useFileStamp.subscribe(refreshSoon);
   window.addEventListener('focus', refreshSoon);
   useSession.subscribe(({ workspace, phase }, before) => {
     if (workspace?.id !== before.workspace?.id) useGit.setState({ ...CLEAR });

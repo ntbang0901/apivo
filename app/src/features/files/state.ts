@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { call, EngineError, errorMessage, whileHere } from '@/engine/client';
+import { fileWritten } from '@/features/parts/fileStamp';
 import { t } from '@/i18n';
 import { onEngine } from '@/state/events';
 import { recall, remember } from '@/state/memory';
@@ -105,6 +106,7 @@ export async function save(path: string, over = false): Promise<void> {
     if (!here()) return;
     put(path, { saved: text, revision: saved.revision, outside: false, saving: false });
     keep(path, null);
+    fileWritten();
     toast(t('Đã lưu file'), { kind: 'ok' });
   } catch (error) {
     if (!here()) return;

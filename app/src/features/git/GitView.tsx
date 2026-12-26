@@ -14,6 +14,7 @@ import { ChangeList } from './ChangeList';
 import { CommitBox } from './CommitBox';
 import { addRemote, setIdentity } from './dialogs';
 import styles from './git.module.css';
+import { useKeptFocus } from './keepFocus';
 import { RemoteBar } from './RemoteBar';
 import { type Problem, refresh, type Step, useGit } from './state';
 
@@ -122,6 +123,7 @@ export function GitView() {
   const { status, problem, busy, job } = useGit();
   useEffect(() => void refresh(), []);
   const next = problem && nextStep(problem);
+  const kept = useKeptFocus();
   return (
     <SidebarFrame
       title="Git"
@@ -134,7 +136,7 @@ export function GitView() {
         />
       }
     >
-      <div className={styles.view}>
+      <div className={styles.view} {...kept}>
         {busy && (
           <div className={styles.busy} role="status">
             <Spinner size={13} />

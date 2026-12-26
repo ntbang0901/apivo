@@ -1,6 +1,7 @@
 import { FilePlus, FileText } from 'lucide-react';
 import { useState } from 'react';
 import { call } from '@/engine/client';
+import { fileWritten } from '@/features/parts/fileStamp';
 import { attempt } from '@/features/parts/items';
 import { openFile } from '@/features/parts/openFile';
 import { useLoaded } from '@/features/parts/useLoaded';
@@ -12,33 +13,32 @@ import { openDialog } from '@/ui/dialogs';
 import { SearchField } from '@/ui/TextField';
 import styles from './files.module.css';
 
-export function chooseFile(): void {
-  void openDialog((close) => <OtherFiles close={() => close()} />);
+export async function chooseFile(): Promise<void> {
+  const path = await openDialog<string>((close) => <OtherFiles close={close} />);
+  if (path) openFile(path);
 }
 
 /** File trong thư mục workspace mà không phải phần tử: `.gitignore`, dữ liệu CSV… */
-function OtherFiles({ close }: { close: () => void }) {
+function OtherFiles({ close }: { close: (path?: string) => void }) {
   const [query, setQuery] = useState('');
   const { value, problem } = useLoaded('files', () => call('file.list'));
   const shown = (value ?? []).filter((path) => !query || score(query, path) > 0);
-  const open = (path: string) => {
-    close();
-    openFile(path);
-  };
   const wanted = query.trim();
   const canCreate = value !== null && wanted !== '' && !value.includes(wanted);
   const create = async () => {
     const made = await attempt(t('Chưa tạo được file'), () =>
       call('file.create', { path: wanted }),
     );
-    if (made) open(made.path);
+    if (!made) return;
+    fileWritten();
+    close(made.path);
   };
   return (
     <Dialog
       title={t('Sửa file khác trong workspace')}
       size="md"
-      onClose={close}
-      onSubmit={() => (shown[0] ? open(shown[0]) : void create())}
+      onClose={() => close()}
+      onSubmit={() => (shown[0] ? close(shown[0]) : void create())}
       submitLabel={shown.length || !canCreate ? t('Mở§nút') : t('Tạo file')}
       submitDisabled={!shown.length && !canCreate}
     >
@@ -53,7 +53,7 @@ function OtherFiles({ close }: { close: () => void }) {
       <ul className={styles.choices}>
         {shown.map((path) => (
           <li key={path}>
-            <Button variant="ghost" icon={FileText} onClick={() => open(path)}>
+            <Button variant="ghost" icon={FileText} onClick={() => close(path)}>
               {path}
             </Button>
           </li>

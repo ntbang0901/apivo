@@ -5,6 +5,10 @@
   height: 100%;
 }
 
+.view:focus {
+  outline: none;
+}
+
 .ready {
   display: flex;
   flex: 1;
