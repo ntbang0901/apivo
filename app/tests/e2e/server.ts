@@ -7,6 +7,8 @@ export interface TestServer {
   url: string;
   /** Các request đã nhận, theo thứ tự. */
   received: { method: string; path: string; headers: Record<string, unknown>; body: string }[];
+  /** File phục vụ thêm, theo đường dẫn. */
+  files: Map<string, string>;
   stop(): Promise<void>;
 }
 
@@ -22,18 +24,22 @@ const BOOKS = Array.from({ length: 24 }, (_, index) => ({
 /** Server HTTP nhỏ để app gửi request thật tới. */
 export async function startServer(): Promise<TestServer> {
   const received: TestServer['received'] = [];
+  const files: TestServer['files'] = new Map();
   const server = createServer(async (request, response) => {
     const chunks: Buffer[] = [];
     for await (const chunk of request) chunks.push(chunk as Buffer);
     const body = Buffer.concat(chunks).toString();
     const { method = '', url = '/', headers } = request;
     received.push({ method, path: url, headers, body });
+    const file = files.get(url);
+    if (file !== undefined) return void response.end(file);
     await answer(request, response, body);
   });
   await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
   return {
     url: `http://127.0.0.1:${(server.address() as AddressInfo).port}`,
     received,
+    files,
     stop: () =>
       new Promise((done) => {
         server.close(() => done());
