@@ -8,7 +8,10 @@ use super::{
     functions::expand,
     plan::{flag, items, prop},
 };
-use crate::{legacy::secrets, xml::Element};
+use crate::{
+    legacy::{address::take_login, secrets},
+    xml::Element,
+};
 
 mod body;
 
@@ -128,6 +131,7 @@ impl Converter<'_> {
             change(&path),
         );
         let address = address(&protocol, &domain, &port, &path);
+        let (address, own_login) = take_login(address, &mut self.variables);
         let mut arguments = arguments(element);
         arguments.extend(defaults.arguments.iter().cloned());
         for argument in &mut arguments {
@@ -138,7 +142,7 @@ impl Converter<'_> {
         for (_, value) in &mut headers {
             *value = change(value);
         }
-        let auth = self.login(&address, inherited.logins);
+        let auth = self.login(&address, inherited.logins).or(own_login);
         let mut doc = RequestDoc {
             method,
             auth,

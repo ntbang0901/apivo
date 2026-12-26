@@ -1,7 +1,10 @@
 //! Địa chỉ dịch vụ ghi trong file: máy chủ thành biến, để đổi môi trường chỉ phải đổi biến.
 
-use s1post_store::{Field, VariableDoc};
+use percent_encoding::percent_decode_str;
+use s1post_store::{AuthDoc, Field, VariableDoc};
 use url::Url;
+
+use super::variables::Variables;
 
 /// Các máy chủ đã gặp, mỗi cái một biến: `baseUrl`, `baseUrl2`…
 #[derive(Default)]
@@ -16,6 +19,32 @@ pub struct Endpoint {
     pub params: Vec<Field>,
     /// Máy chủ trong địa chỉ, khi địa chỉ là một địa chỉ web đọc được.
     pub origin: Option<String>,
+}
+
+/// Tách `tài khoản:mật khẩu@` khỏi địa chỉ thành xác thực Basic, mật khẩu nằm trong biến bí mật.
+pub fn take_login(address: String, variables: &mut Variables) -> (String, Option<AuthDoc>) {
+    let Some((scheme, rest)) = address.split_once("://") else {
+        return (address, None);
+    };
+    let (authority, path) = rest.split_at(rest.find(['/', '?']).unwrap_or(rest.len()));
+    let Some((login, host)) = authority.rsplit_once('@') else {
+        return (address, None);
+    };
+    let read = |text: &str| percent_decode_str(text).decode_utf8_lossy().into_owned();
+    let (username, password) = login.split_once(':').unwrap_or((login, ""));
+    let mut password = read(password);
+    if !password.is_empty() && !password.contains("{{") {
+        password = format!("{{{{{}}}}}", variables.secret("password", &password));
+    }
+    let params = [("username", read(username)), ("password", password)];
+    let auth = AuthDoc {
+        kind: "basic".into(),
+        params: params
+            .into_iter()
+            .map(|(key, value)| (key.to_owned(), value.into()))
+            .collect(),
+    };
+    (format!("{scheme}://{host}{path}"), Some(auth))
 }
 
 impl Addresses {
@@ -91,6 +120,18 @@ impl Addresses {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_login_leaves_the_address() {
+        let mut variables = Variables::default();
+        let mut take = |address: &str| take_login(address.to_owned(), &mut variables);
+        let (address, auth) = take("http://an%40b:{{mk}}@{{host}}/x@y");
+        assert_eq!(address, "http://{{host}}/x@y");
+        let auth = auth.unwrap();
+        assert_eq!(auth.params["username"], "an@b");
+        assert_eq!(auth.params["password"], "{{mk}}");
+        assert_eq!(take("http://a.test/x@y"), ("http://a.test/x@y".into(), None));
+    }
 
     #[test]
     fn hosts_become_variables_and_paths_stay() {

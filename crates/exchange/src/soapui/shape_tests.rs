@@ -145,3 +145,16 @@ fn repeated_names_do_not_share_an_id() {
     assert_eq!(all.len(), count);
     assert_eq!(requests(&bundle.collections[0]).len(), 6);
 }
+
+/// Tài khoản viết trong địa chỉ thành xác thực của request.
+#[test]
+fn a_login_inside_the_address_becomes_basic_auth() {
+    let steps = r#"<con:testStep type="httprequest" name="A"><con:config method="GET">
+<con:endpoint>http://an:K%C3%ADn-1a2b@a.test/a</con:endpoint></con:config></con:testStep>"#;
+    let bundle = project("", steps);
+    let text = format!("{:?}", bundle.collections[0]);
+    assert!(
+        text.contains("basic") && text.contains("Kín-1a2b"),
+        "{text}"
+    );
+}

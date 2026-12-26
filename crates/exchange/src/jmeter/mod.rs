@@ -8,6 +8,8 @@ mod load;
 mod plan;
 mod sampler;
 #[cfg(test)]
+mod scope_tests;
+#[cfg(test)]
 mod send_tests;
 #[cfg(test)]
 mod tests;

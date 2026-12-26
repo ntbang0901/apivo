@@ -4,7 +4,7 @@ use s1post_store::{BodyDoc, BodyKind, Field, RequestDoc};
 
 use super::{auth, convert::Converter, expand::Scope};
 use crate::{
-    legacy::secrets,
+    legacy::{address, secrets},
     xml::{self, Element},
 };
 
@@ -106,10 +106,12 @@ impl<'a> Converter<'a> {
                 path.trim_start_matches('/')
             ),
         };
+        let (joined, login) = address::take_login(joined, &mut self.variables);
         let found = self.addresses.of(&joined, self.from);
         let mut doc = RequestDoc {
             url: found.url,
             params: found.params,
+            auth: login,
             ..RequestDoc::default()
         };
         secrets::hide_params(&mut self.variables, &mut doc.params);
@@ -121,7 +123,8 @@ impl<'a> Converter<'a> {
         if let Some(credentials) = call.child("credentials") {
             let (project, names, found) = (self.project.root, &self.names, &mut self.expanded);
             let mut expand = |text: &str| super::expand::expand(text, scope, names, found);
-            doc.auth = auth::credentials(credentials, project, &mut expand, &mut self.variables);
+            doc.auth = auth::credentials(credentials, project, &mut expand, &mut self.variables)
+                .or(doc.auth);
         }
         if call.children_named("attachment").next().is_some() {
             self.note_here("có file đính kèm (attachment) chưa chuyển được");
