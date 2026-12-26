@@ -18,6 +18,9 @@ pub struct Candidate {
     pub example: String,
     /// Tên request và tên ví dụ.
     pub name: String,
+    /// Bỏ trống ở nhật ký ghi từ trước.
+    #[serde(default)]
+    pub method: String,
     pub path: String,
     /// `null` khi bị loại.
     pub score: Option<i32>,
@@ -227,6 +230,7 @@ fn candidate(one: &Considered) -> Candidate {
         request: one.endpoint.request.clone(),
         example: one.example.id.clone(),
         name: label(one.endpoint, one.example),
+        method: one.example.method.clone(),
         path: one
             .example
             .paths

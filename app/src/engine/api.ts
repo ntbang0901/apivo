@@ -358,7 +358,11 @@ export type Candidate = { request: string, example: string,
 /**
  * Tên request và tên ví dụ.
  */
-name: string, path: string, 
+name: string, 
+/**
+ * Bỏ trống ở nhật ký ghi từ trước.
+ */
+method: string, path: string, 
 /**
  * `null` khi bị loại.
  */

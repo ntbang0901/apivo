@@ -69,6 +69,12 @@ async fn a_path_that_matches_nothing_says_what_is_closest() {
     assert_eq!(body["error"]["nearest"].as_array().unwrap().len(), 3);
     let (_, body) = got(&shop, "DELETE /orders").await;
     assert!(body.contains("method là GET"), "{body}");
+    assert!(body.contains(r#""method":"GET""#), "{body}");
+    let lost = reply(&shop, "GET /ordres", &[], "").await;
+    assert_eq!(
+        lost.why.note.as_deref(),
+        Some("gần nhất là GET /orders, đoạn \"ordres\" không phải \"orders\"")
+    );
 }
 
 #[tokio::test]

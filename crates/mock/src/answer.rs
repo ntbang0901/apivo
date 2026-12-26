@@ -139,7 +139,14 @@ fn respond(plan: &Plan, call: &Incoming, ask: &Ask<'_>) -> Reply {
                     .candidates
                     .iter()
                     .take(3)
-                    .map(|one| json!({"example": one.name, "path": one.path, "why": one.why.join(", ")}))
+                    .map(|one| {
+                        json!({
+                            "example": one.name,
+                            "method": one.method,
+                            "path": one.path,
+                            "why": one.why.join(", "),
+                        })
+                    })
                     .collect();
                 let body = json!({"error": {
                     "name": "mockRequestNotFoundError",
@@ -149,7 +156,8 @@ fn respond(plan: &Plan, call: &Incoming, ask: &Ask<'_>) -> Reply {
                 let mut reply = json_reply(404, &body);
                 reply.why.note = Some(match search.candidates.first() {
                     Some(one) if !one.why.is_empty() => {
-                        format!("gần nhất là {}, {}", one.path, one.why.join(", "))
+                        let why = one.why.join(", ");
+                        format!("gần nhất là {} {}, {why}", one.method, one.path)
                     }
                     _ => message,
                 });
