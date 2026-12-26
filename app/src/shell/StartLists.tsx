@@ -4,6 +4,7 @@ import type { TreeNode } from '@/engine/api';
 import { t } from '@/i18n';
 import { formatAgo } from '@/i18n/ago';
 import { type OpenDoc, useDocs } from '@/state/docs';
+import { isUnfinished, shownName } from '@/state/drafts';
 import { useRecentItems } from '@/state/recent';
 import { useSession } from '@/state/session';
 import { openItem } from '@/state/tabs';
@@ -15,7 +16,6 @@ import { ContextMenu } from '@/ui/Menu';
 import { ItemIcon } from './ItemIcon';
 import { runCommand } from './registry';
 import styles from './StartPage.module.css';
-import { shownName } from './saving';
 import { WorkspaceMark } from './WorkspaceMark';
 import { troubleOf, visit, workspaceMenu } from './workspaceActions';
 
@@ -48,7 +48,7 @@ export function Continue() {
   const docs = useDocs((state) => state.docs);
   const nodes = useTree((state) => state.nodes);
   const items = useRecentItems();
-  const drafts = Object.values(docs).filter(({ dirty, saved }) => dirty || !saved);
+  const drafts = Object.values(docs).filter(isUnfinished);
   const recent = items
     .filter(({ id }) => nodes[id] && !drafts.some((draft) => draft.id === id))
     .slice(0, RECENT);

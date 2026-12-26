@@ -6,7 +6,7 @@ use std::{fs, path::Path, process::Command};
 
 use s1post_service::{AppEvent, ErrorCode};
 use serde_json::{Value, json};
-use support::{Bench, heard, request};
+use support::{Bench, heard};
 
 const GREEN: &str = "#2a9957";
 
@@ -122,60 +122,6 @@ async fn a_template_gives_a_workspace_ready_to_use() {
     let details = bench.call("workspace.details", json!({ "id": id })).await;
     assert_eq!(details["environments"], 3);
     assert_eq!(details["requests"], 7);
-}
-
-#[tokio::test(flavor = "multi_thread")]
-async fn items_are_taken_from_another_workspace_without_secrets() {
-    let bench = Bench::new().await;
-    let shop = bench
-        .add(None, json!({ "kind": "collection", "name": "Cửa hàng" }))
-        .await;
-    bench
-        .add(Some(&shop), request("Xem", "http://a.test"))
-        .await;
-    let secret = json!([{ "name": "khoa", "secret": true }]);
-    let base = json!({ "kind": "environment", "name": "Gốc", "variables": secret });
-    let base = bench.add(None, base).await;
-    let real = json!({ "kind": "environment", "name": "Thật", "extends": base });
-    let real = bench.add(None, real).await;
-    let value = json!({ "scope": base, "name": "khoa", "value": "mật-9", "secret": true });
-    bench.call("variables.set", value).await;
-
-    let path = bench.dir().join("khac");
-    let params = json!({ "path": path, "name": "Khác" });
-    let other = bench.call("workspace.create", params).await;
-    let other = other["id"].as_str().unwrap();
-    let peek = bench
-        .call("workspace.peek", json!({ "path": bench.root() }))
-        .await;
-    assert_eq!(peek["collections"], json!([shop]));
-    let params = json!({ "path": bench.root(), "ids": [real, shop] });
-    let taken = bench
-        .app
-        .call(Some(other), "workspace.take", params.clone())
-        .await
-        .unwrap();
-    assert_eq!(taken["ids"].as_array().unwrap().len(), 3);
-    let again = bench.app.call(Some(other), "workspace.take", params).await;
-    let again = again.unwrap();
-    let tree = bench
-        .app
-        .call(Some(other), "workspace.tree", json!({}))
-        .await;
-    let tree = tree.unwrap();
-    assert_eq!(tree["collections"].as_array().unwrap().len(), 2);
-    // Bản chép thứ hai dựa vào chính môi trường gốc đi cùng nó.
-    let copy = again["ids"][1].clone();
-    let view = bench
-        .app
-        .call(Some(other), "item.read", json!({ "id": copy }))
-        .await
-        .unwrap();
-    assert_eq!(view["doc"]["name"], "Thật");
-    assert_eq!(view["doc"]["extends"], again["ids"][0]);
-    let asked = json!({ "scope": taken["ids"][0], "name": "khoa" });
-    let revealed = bench.app.call(Some(other), "variables.reveal", asked).await;
-    assert_eq!(revealed.unwrap(), Value::Null);
 }
 
 fn git(dir: &Path, words: &[&str]) {

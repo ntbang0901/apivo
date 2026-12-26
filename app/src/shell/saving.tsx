@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import type { RequestDoc } from '@/engine/api';
+import type { Spot } from '@/engine/api';
 import { t } from '@/i18n';
-import { isUnnamed } from '@/state/blank';
-import { detachDoc, docOf, type OpenDoc, placeDoc, saveDoc } from '@/state/docs';
+import { detachDoc, docOf, forgetDoc, placeDoc, saveDoc } from '@/state/docs';
+import { shownName } from '@/state/drafts';
 import { recall, remember } from '@/state/memory';
 import { showReport, useSends } from '@/state/send';
 import { replaceTab } from '@/state/tabs';
@@ -42,11 +42,8 @@ export async function saveAs(id: string): Promise<string | null> {
   const answer = await openDialog<Place>((close) => <SaveDialog initial={initial} close={close} />);
   if (!answer) return null;
   try {
-    const placed = await placeDoc(id, answer.parent, answer.name);
+    const placed = await placeAt(id, { parent: answer.parent }, answer.name);
     remember(LAST_PLACE, answer.parent);
-    const report = useSends.getState().reports[id];
-    if (report) showReport(placed, report);
-    replaceTab({ type: 'item', id }, { type: 'item', id: placed });
     return placed;
   } catch (error) {
     toastError(t('Chưa lưu được'), error);
@@ -54,17 +51,18 @@ export async function saveAs(id: string): Promise<string | null> {
   }
 }
 
-/** Tên hiện cho người dùng ở mọi nơi: trên tab, đầu trang và trong hộp thoại. */
-export const shownName = ({ doc, saved }: OpenDoc): string =>
-  doc.kind === 'request' && !saved ? suggestName(doc) : doc.name;
+/** Đặt request vào cây. Tab và response đang xem của nó, nếu có, đi theo sang bản vừa lưu. */
+export async function placeAt(id: string, place: Spot, name: string): Promise<string> {
+  const placed = await placeDoc(id, place, name);
+  carryReport(id, placed);
+  if (!replaceTab({ type: 'item', id }, { type: 'item', id: placed })) forgetDoc(placed);
+  return placed;
+}
 
-/** Request chưa đặt tên thì lấy phần đường dẫn của URL làm tên. */
-export function suggestName({ name, url }: RequestDoc): string {
-  if (!isUnnamed(name)) return name;
-  const address = url.trim().replace(/^[a-z][\w+.-]*:\/\//i, '');
-  const slash = address.indexOf('/');
-  const path = slash < 0 ? '' : address.slice(slash).replace(/\/+$/, '');
-  return path || address || t('Request mới');
+/** Request vừa mang ID khác, còn response đang xem thì vẫn là của nó. */
+export function carryReport(from: string, to: string): void {
+  const report = useSends.getState().reports[from];
+  if (report) showReport(to, report);
 }
 
 interface Place {

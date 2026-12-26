@@ -47,6 +47,8 @@ pub struct AppSettings {
     /// Ghi khóa phiên TLS ra file này để Wireshark giải mã được.
     pub tls_key_log: String,
     pub history: HistorySettings,
+    /// Số ngày giữ thứ đã xóa trong thùng rác, 0 là giữ mãi.
+    pub trash_days: u32,
     /// Phím tắt người dùng đổi: tên lệnh sang tổ hợp phím. Chuỗi trống là tắt phím tắt đó.
     pub shortcuts: BTreeMap<String, String>,
     /// Tắt hết phím tắt của app. Menu và bảng lệnh vẫn dùng được.
@@ -78,6 +80,7 @@ impl Default for AppSettings {
             ca_files: vec![],
             tls_key_log: String::new(),
             history: HistorySettings::default(),
+            trash_days: 30,
             shortcuts: BTreeMap::new(),
             shortcuts_on: true,
         }

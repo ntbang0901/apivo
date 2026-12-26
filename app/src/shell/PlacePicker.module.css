@@ -16,7 +16,7 @@
 }
 
 .list {
-  height: 220px;
+  height: min(220px, 30vh);
   overflow-y: auto;
   padding: 4px;
   border: 1px solid var(--border);
@@ -30,6 +30,13 @@
   height: var(--row);
   border-radius: var(--radius-sm);
   color: var(--text);
+}
+
+.place {
+  overflow: hidden;
+  min-width: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .row svg {

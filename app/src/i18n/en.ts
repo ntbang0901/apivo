@@ -192,7 +192,7 @@ export const en: Dictionary = {
   Mạng: 'Network',
   'Bỏ đi': 'Discard',
   'Giữ thành request chưa lưu': 'Keep as an unsaved request',
-  'File này đã bị xóa ở ngoài app, trong khi ở đây còn thay đổi chưa lưu.':
+  'File này không còn nữa, trong khi ở đây còn thay đổi chưa lưu.':
     'This file was deleted outside the app while you have unsaved changes here.',
   'Không đọc được file này': "This file can't be read",
   'Hiện file': 'Show file',
@@ -390,4 +390,16 @@ export const en: Dictionary = {
   Chàm: 'Indigo',
   'Cam đất': 'Terracotta',
   'Vàng nâu': 'Ochre',
+  '{name} (sẽ được tạo)': '{name} (will be created)',
+  'Mở “{name}”': 'Open “{name}”',
+  'Mở link này': 'Open this link',
+  'Link này không đúng dạng của app': "This isn't a valid app link",
+  'Không còn thấy thứ mà link này chỉ tới': "Can't find what this link points to",
+  'Có thể nó đã bị xóa hoặc chuyển đi.': 'It may have been deleted or moved.',
+  'Chưa từng mở workspace này trên máy này': 'This workspace has never been opened on this machine',
+  'Mở thư mục của workspace đó một lần rồi dùng lại link.':
+    "Open that workspace's folder once, then use the link again.",
+  'Chuyển sang workspace “{name}”?': 'Switch to workspace “{name}”?',
+  'Ở đây còn thay đổi chưa lưu hoặc request đang gửi. Chữ chưa lưu được giữ lại, mở lại workspace này là thấy.':
+    'There are unsaved changes or running requests here. Unsaved text is kept and will be back when you reopen this workspace.',
 };

@@ -1,0 +1,43 @@
+.line {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 10px 0 14px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.line > svg {
+  flex: none;
+}
+
+.words {
+  flex: 1;
+  overflow: hidden;
+  min-width: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Khung hẹp thì các nút xuống dòng, vì câu hỏi bị cắt thì không biết đang được hỏi gì. */
+.question {
+  flex-wrap: wrap;
+  height: auto;
+  min-height: 32px;
+  padding-block: 3px;
+  background: var(--warn-soft);
+  color: var(--text);
+}
+
+.question > svg {
+  color: var(--warn);
+}
+
+.question .words {
+  flex: 1 1 220px;
+  white-space: normal;
+}

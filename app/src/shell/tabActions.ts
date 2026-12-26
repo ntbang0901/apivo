@@ -1,7 +1,8 @@
 import { t } from '@/i18n';
-import { docOf, editDoc, revertDoc } from '@/state/docs';
+import { docOf, revertDoc, rewrite } from '@/state/docs';
 import {
   allTabs,
+  openItem,
   openNewRequest,
   splitTab,
   type TabData,
@@ -45,10 +46,9 @@ function duplicateTab(tab: TabData): void {
   const open = docOf(tab.id);
   if (open?.doc.kind !== 'request') return;
   const { kind: _, ...request } = open.doc;
+  const name = t('{name} (bản sao)', { name: tabName(tab) });
   const parent = open.saved ? (nodeOf(tab.id)?.parent ?? null) : open.parent;
-  const id = openNewRequest(request, parent, { after: tab });
-  // Sửa tên sau khi tạo để tab được tính là có thứ chưa lưu.
-  editDoc<'request'>(id, { name: t('{name} (bản sao)', { name: tabName(tab) }) });
+  openNewRequest({ ...request, name }, parent, { after: tab });
 }
 
 /** Bỏ những gì chưa lưu, có đường quay lại. */
@@ -56,9 +56,12 @@ export async function dropChanges(id: string): Promise<void> {
   const open = docOf(id);
   if (!open?.saved) return;
   await revertDoc(id);
-  toast(t('Đã bỏ thay đổi chưa lưu'), {
-    action: { label: t('Hoàn tác'), run: () => editDoc(id, open.doc) },
-  });
+  const undo = () => {
+    // File có thể vừa đổi, nên so với bản mới nhất đang biết.
+    rewrite({ ...open, saved: docOf(id)?.saved ?? open.saved });
+    openItem(id);
+  };
+  toast(t('Đã bỏ thay đổi chưa lưu'), { action: { label: t('Hoàn tác'), run: undo } });
 }
 
 /** Lệnh dùng cho tab đang làm việc. */

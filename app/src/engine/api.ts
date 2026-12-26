@@ -104,6 +104,10 @@ caFiles: Array<string>,
  */
 tlsKeyLog: string, history: HistorySettings, 
 /**
+ * Số ngày giữ thứ đã xóa trong thùng rác, 0 là giữ mãi.
+ */
+trashDays: number, 
+/**
  * Phím tắt người dùng đổi: tên lệnh sang tổ hợp phím. Chuỗi trống là tắt phím tắt đó.
  */
 shortcuts: { [key in string]: string }, 
@@ -124,6 +128,11 @@ export type AuthDoc = {
  * `none` là cố ý không xác thực. Muốn lấy của cấp cha thì để cả mục này trống.
  */
 type: string, } & ({ [key in string]: number | string | boolean | Array<JsonValue> | { [key in string]: JsonValue } | null });
+
+/**
+ * Một chỗ người dùng điền trước khi tạo collection.
+ */
+export type Blank = { name: string, label: string, value: string, secret: boolean, };
 
 /**
  * Body của request. Chỉ phần ứng với `type` được gửi đi; các phần khác được giữ để người dùng
@@ -357,6 +366,8 @@ template?: Template, };
 
 export type Created = { id: string, };
 
+export type CreatedItems = { ids: Array<string>, };
+
 /**
  * Chỗ không chuyển được, hoặc người dùng phải tự làm nốt.
  */
@@ -389,6 +400,12 @@ name: string, into?: string, variables: Array<EnvValue>, watch: boolean, };
 export type DraftId = { id: string, };
 
 export type DuplicateItem = { id: string, name?: string, };
+
+export type Duplicated = { id: string, 
+/**
+ * Những bí mật mà bản sao chưa có giá trị.
+ */
+secrets: Array<LeftVariables>, };
 
 /**
  * Biến có sẵn, mỗi lần dùng là một giá trị mới, ví dụ `$guid`.
@@ -768,7 +785,43 @@ branch: string | null, look: Look | null, };
 
 export type Language = "system" | "vi" | "en";
 
+/**
+ * Các biến không đi theo, hoặc đi theo mà không có giá trị.
+ */
+export type LeftVariables = { 
+/**
+ * Tên collection hoặc environment chứa chúng.
+ */
+name: string, variables: Array<string>, };
+
 export type Level = "log" | "info" | "warn" | "error" | "debug";
+
+/**
+ * Cho biết request này lấy nội dung từ một request khác.
+ */
+export type LinkDoc = { 
+/**
+ * ID của bản gốc.
+ */
+to: string, 
+/**
+ * Những phần viết riêng. Phần không có ở đây thì đọc từ bản gốc, và không nằm trong file này.
+ */
+own: Array<LinkPart>, };
+
+export type LinkNode = { to: string, 
+/**
+ * Không còn thấy bản gốc trong workspace.
+ */
+lost: boolean, };
+
+/**
+ * Một phần của request theo bản gốc hoặc viết riêng được. Mỗi phần ứng với một mục người dùng
+ * thấy trong khung soạn.
+ */
+export type LinkPart = "name" | "address" | "params" | "auth" | "headers" | "body" | "scripts" | "settings" | "docs" | "examples";
+
+export type ListTemplates = { language: TemplateLanguage, };
 
 /**
  * Những gì máy này giữ cho một workspace mà thư mục của nó không có.
@@ -792,7 +845,42 @@ accent: string, tint: Tint, };
 
 export type MoveItems = { ids: Array<string>, place: Spot, };
 
+export type Moved = { 
+/**
+ * Chỗ cũ của mọi phần tử đã đổi chỗ, để hoàn tác bằng `item.putBack`.
+ */
+undo: Array<Placed>, };
+
 export type NameForFolder = { name: string, };
+
+/**
+ * Một environment có biến mà các phần tử sắp chuyển đang dùng.
+ */
+export type NeededEnvironment = { id: string, name: string, color: string, 
+/**
+ * Tên các biến được dùng tới.
+ */
+uses: Array<string>, 
+/**
+ * Tên các biến bí mật có giá trị trên máy này. Giá trị của chúng sẽ không đi theo.
+ */
+secrets: Array<string>, 
+/**
+ * Nơi nhận đã có environment này.
+ */
+exists: boolean, };
+
+export type Needs = { environments: Array<NeededEnvironment>, secrets: Array<LeftVariables>, 
+/**
+ * Các biến được dùng tới nhưng nằm ở collection không chuyển theo.
+ */
+variables: Array<LeftVariables>, 
+/**
+ * Tên những phần tử còn chữ chưa lưu. Chữ đó không nằm trong file nên không đi theo.
+ */
+unsaved: Array<string>, };
+
+export type NeedsOf = { ids: Array<string>, from?: string, to?: string, };
 
 export type NodesParams = { ids: Array<string>, };
 
@@ -870,6 +958,20 @@ export type PathPart = string | number;
 
 export type PlaceWorkspace = { id: string, path: string, };
 
+/**
+ * Chỗ đứng cũ của một phần tử, để hoàn tác một lần chuyển hay sắp xếp.
+ */
+export type Placed = { id: string, parent: string | null, 
+/**
+ * `null` khi file không ghi thứ tự, nên phần tử đứng cuối.
+ */
+order: number | null, };
+
+/**
+ * Những chỗ đặt được phần tử trong một workspace: collection và folder.
+ */
+export type Places = { collections: Array<string>, nodes: { [key in string]: TreeNode }, };
+
 export type Presence = "ready" | "missing" | "broken" | "slow";
 
 export type PreviewHeader = { name: string, value: string, secret: boolean, 
@@ -908,6 +1010,8 @@ bypass: Array<string>,
 tunnel: boolean, };
 
 export type PurgeItems = { ids: Array<string>, };
+
+export type PutBack = { places: Array<Placed>, };
 
 export type PutCookie = { cookie: CookieDraft, 
 /**
@@ -963,11 +1067,19 @@ sort?: number, descending: boolean,
  */
 filter: string, from: number, count: number, };
 
+export type ReadTemplate = { id: string, language: TemplateLanguage, };
+
 export type ReadTerminals = { 
 /**
  * Số `next` nhận được lần trước của từng terminal. Terminal không có ở đây được gửi lại từ đầu.
  */
 seen: { [key in string]: number }, };
+
+export type ReadTrash = { id: string, 
+/**
+ * Phần tử nằm trong đó.
+ */
+item: string, };
 
 /**
  * Một chỗ trong chữ của cách nhìn, như trong khung soạn thảo.
@@ -1005,6 +1117,12 @@ conflicts: Array<string>,
 theirs: Doc, revision: string, };
 
 export type RefusedCookieView = { name: string, reason: string, };
+
+export type Relink = { id: string, 
+/**
+ * Request sẽ làm bản gốc.
+ */
+to: string, };
 
 export type RemovalPlan = { path: string, 
 /**
@@ -1052,7 +1170,11 @@ export type RemovedItems = {
 /**
  * ID trong thùng rác, để hoàn tác.
  */
-trash: Array<string>, };
+trash: Array<string>, 
+/**
+ * Số bản liên kết ở nơi khác đã được tách ra thành request riêng.
+ */
+detached: number, };
 
 export type RenameItem = { id: string, name: string, };
 
@@ -1104,6 +1226,10 @@ export type ReplacedItem = { id: string, doc: Doc, };
  * Một HTTP request như người dùng soạn, còn nguyên `{{biến}}`.
  */
 export type RequestDoc = { name: string, 
+/**
+ * Có thì nội dung ở đây đã được ghép từ bản gốc.
+ */
+link?: LinkDoc | null, 
 /**
  * Markdown.
  */
@@ -1180,7 +1306,15 @@ export type RestoreItem = { id: string,
 /**
  * Bỏ trống là về chỗ cũ.
  */
-place?: Spot, };
+place?: Spot, 
+/**
+ * Tạo một collection tên này ở nơi nhận rồi đặt vào đó, thay cho `place`.
+ */
+newCollection?: string, 
+/**
+ * Thư mục của workspace nhận. Bỏ trống là workspace cũ.
+ */
+workspace?: string, };
 
 export type RestoreParams = { items: Array<ReplaceUndo>, 
 /**
@@ -1188,7 +1322,21 @@ export type RestoreParams = { items: Array<ReplaceUndo>,
  */
 skipChanged: boolean, };
 
-export type Restored = { 
+export type Restored = { id: string, 
+/**
+ * ID của cấp trực tiếp chứa nó.
+ */
+parent: string | null, 
+/**
+ * ID của workspace đang chứa nó.
+ */
+workspace: string, 
+/**
+ * Tên các biến bí mật có giá trị không đi theo sang workspace khác.
+ */
+left: Array<string>, };
+
+export type Reverted = { 
 /**
  * Số phần tử đã về như cũ.
  */
@@ -1229,9 +1377,21 @@ text?: string,
  */
 head?: string, };
 
+export type SaveTemplate = { 
+/**
+ * Collection sẽ thành mẫu.
+ */
+item: string, name: string, about: string, };
+
 export type Saved = { revision: string, };
 
 export type SavedBody = { name: string, body: BodyDoc, };
+
+export type SavedTemplate = { id: string, 
+/**
+ * Tên những chỗ đã được bỏ trống vì trông như bí mật.
+ */
+blanked: Array<string>, };
 
 export type ScopeId = { scope: string, };
 
@@ -1541,25 +1701,33 @@ export type Take = "skip" | "add" | "replace";
 
 export type TakeGlobals = "skip" | "missing" | "overwrite";
 
-export type TakeItems = { 
-/**
- * Thư mục của workspace kia.
- */
-path: string, 
-/**
- * Collection và môi trường muốn lấy.
- */
-ids: Array<string>, };
-
 export type TakeSuggestion = { source: UrlSource, };
 
-export type TakenItems = { 
-/**
- * ID các bản chép, để hoàn tác.
- */
-ids: Array<string>, };
-
 export type Template = "project" | "testing" | "playground";
+
+export type TemplateId = { id: string, };
+
+export type TemplateInfo = { id: string, name: string, about: string, 
+/**
+ * Do người dùng lưu, nên xóa được.
+ */
+mine: boolean, 
+/**
+ * Số request bên trong.
+ */
+requests: number, 
+/**
+ * Vì sao không dùng được mẫu này.
+ */
+problem: string | null, };
+
+/**
+ * Thứ tiếng của mẫu có sẵn. Chỉ giao diện biết nó đang hiện tiếng nào, vì người dùng có thể chọn theo
+ * hệ điều hành.
+ */
+export type TemplateLanguage = "vi" | "en";
+
+export type TemplateView = { name: string, about: string, ask: Array<Blank>, tree: ItemTree, };
 
 export type TerminalInfo = { id: string, 
 /**
@@ -1630,10 +1798,82 @@ certificates: Array<CertificateView>, };
  */
 export type TrafficSource = "request" | "login" | "script" | "nested";
 
+export type Transfer = { ids: Array<string>, 
 /**
- * Một phần tử đang nằm trong thùng rác.
+ * Thư mục của workspace đang chứa chúng. Bỏ trống là workspace đang mở.
  */
-export type TrashEntry = { id: string, removedAt: number, kind: string, name: string, };
+from?: string, 
+/**
+ * Thư mục của workspace nhận. Bỏ trống là workspace đang mở.
+ */
+to?: string, place: Spot, 
+/**
+ * Tạo collection mang tên này ở nơi nhận rồi đặt vào đó, thay cho `place`.
+ */
+newCollection?: string, 
+/**
+ * Environment chép theo. Cái nào nơi nhận đã có thì để nguyên cái của nơi nhận. Bỏ trống là
+ * những environment mà các environment trong `ids` lấy biến từ đó.
+ */
+environments?: Array<string>, };
+
+export type Transferred = { 
+/**
+ * ID ở nơi nhận, cùng thứ tự với `ids` đã gửi.
+ */
+ids: Array<string>, 
+/**
+ * Mọi thứ đã thêm vào nơi nhận, gồm cả environment.
+ */
+created: Array<string>, 
+/**
+ * ID trong thùng rác của những gì đã rời workspace cũ.
+ */
+trash: Array<string>, 
+/**
+ * Số bản liên kết ở lại, đã được tách ra thành request riêng.
+ */
+detached: number, secrets: Array<LeftVariables>, };
+
+/**
+ * Những gì nằm trong một thứ đã xóa, để xem trước khi đưa về.
+ */
+export type TrashContent = { 
+/**
+ * ID của phần tử ngoài cùng.
+ */
+root: string, nodes: Array<TreeNode>, };
+
+export type TrashId = { id: string, };
+
+/**
+ * Một thứ đã xóa.
+ */
+export type TrashItem = { id: string, kind: Kind, name: string, 
+/**
+ * Chỉ có ở request.
+ */
+method: string | null, removedAt: number, 
+/**
+ * Lúc tự xóa hẳn. `null` khi được giữ mãi.
+ */
+expiresAt: number | null, 
+/**
+ * Số phần tử nằm bên trong.
+ */
+inside: number, 
+/**
+ * Tên các cấp từng chứa nó, collection đứng đầu.
+ */
+trail: Array<string>, 
+/**
+ * ID của cấp trực tiếp chứa nó.
+ */
+parent: string | null, workspace: string, workspaceName: string, 
+/**
+ * `null` khi không còn thấy thư mục của workspace đó.
+ */
+workspacePath: string | null, };
 
 /**
  * Một phần tử trong cây, chỉ gồm những gì sidebar cần hiện.
@@ -1644,6 +1884,10 @@ export type TreeNode = { id: string, kind: Kind, name: string, parent: string | 
  */
 method: string | null, url: string | null, tags: Array<string>, status: string | null, color: string | null, examples: Array<ExampleNode>, 
 /**
+ * Bản gốc mà request này theo.
+ */
+link?: LinkNode | null, 
+/**
  * Vì sao không đọc được file. Phần tử hỏng vẫn hiện để người dùng sửa.
  */
 problem: FileProblem | null, };
@@ -1653,6 +1897,8 @@ export type TreeView = {
  * ID theo thứ tự hiện trong sidebar.
  */
 collections: Array<string>, environments: Array<string>, nodes: { [key in string]: TreeNode }, };
+
+export type UndoTransfer = { from?: string, to?: string, created: Array<string>, trash: Array<string>, };
 
 export type UpdateWorkspace = { 
 /**
@@ -1678,6 +1924,16 @@ export type UrlSuggestion = { method: string,
  * Địa chỉ để hiện, đã che những giá trị giống bí mật.
  */
 url: string, source: UrlSource, };
+
+export type UseTemplate = { id: string, 
+/**
+ * Tên của collection mới.
+ */
+name: string, 
+/**
+ * Giá trị cho các biến mà mẫu hỏi.
+ */
+values: { [key in string]: string }, language: TemplateLanguage, };
 
 export type ValuePlace = { 
 /**
@@ -1793,6 +2049,12 @@ export type VisualizerView = { template: string, data: JsonValue, options: JsonV
 
 export type WatchedEnvFile = { environment: string, path: string, state: EnvFileState, };
 
+export type WorkspaceAt = { 
+/**
+ * Thư mục của workspace.
+ */
+path: string, };
+
 export type WorkspaceDetails = { collections: number, environments: number, requests: number, 
 /**
  * Số file chưa commit. `null` khi không nằm trong Git hoặc không hỏi được Git.
@@ -1863,19 +2125,27 @@ export interface Api {
   'import.read': { params: ReadSources; result: ImportPlan };
   'import.undo': { params: ImportId; result: null };
   'item.compare': { params: Compare; result: Compared };
+  'item.copyTo': { params: Transfer; result: Transferred };
   'item.create': { params: CreateItem; result: Created };
-  'item.duplicate': { params: DuplicateItem; result: Created };
+  'item.duplicate': { params: DuplicateItem; result: Duplicated };
   'item.edit': { params: FileOf; result: null };
   'item.facts': { params: FileOf; result: ItemFacts };
   'item.insert': { params: InsertTree; result: Created };
   'item.lineage': { params: ItemId; result: Array<ParentLevel> };
-  'item.move': { params: MoveItems; result: null };
+  'item.link': { params: MoveItems; result: CreatedItems };
+  'item.move': { params: MoveItems; result: Moved };
+  'item.moveTo': { params: Transfer; result: Transferred };
+  'item.needs': { params: NeedsOf; result: Needs };
+  'item.places': { params: WorkspaceAt; result: Places };
+  'item.putBack': { params: PutBack; result: null };
   'item.read': { params: ItemId; result: ItemView };
   'item.reconcile': { params: Reconcile; result: Reconciled };
+  'item.relink': { params: Relink; result: null };
   'item.remove': { params: RemoveItems; result: RemovedItems };
   'item.rename': { params: RenameItem; result: Saved };
   'item.save': { params: SaveItem; result: Saved };
   'item.tree': { params: ItemId; result: ItemTree };
+  'item.undoTransfer': { params: UndoTransfer; result: null };
   'request.cancel': { params: CancelSend; result: boolean };
   'request.preview': { params: Compose; result: PreviewView };
   'request.send': { params: SendParams; result: SendReport };
@@ -1895,7 +2165,7 @@ export interface Api {
   'search.find': { params: SearchParams; result: SearchResult };
   'search.plan': { params: ReplaceParams; result: ReplacePlan };
   'search.replace': { params: ReplaceParams; result: Replaced };
-  'search.restore': { params: RestoreParams; result: Restored };
+  'search.restore': { params: RestoreParams; result: Reverted };
   'settings.defaults': { params: Nothing; result: AppSettings };
   'settings.export': { params: SettingsPath; result: null };
   'settings.get': { params: Nothing; result: AppSettings };
@@ -1907,6 +2177,11 @@ export interface Api {
   'state.set': { params: SetState; result: null };
   'suggest.request': { params: TakeSuggestion; result: SuggestedRequest };
   'suggest.urls': { params: SuggestUrls; result: Array<UrlSuggestion> };
+  'template.list': { params: ListTemplates; result: Array<TemplateInfo> };
+  'template.read': { params: ReadTemplate; result: TemplateView };
+  'template.remove': { params: TemplateId; result: null };
+  'template.save': { params: SaveTemplate; result: SavedTemplate };
+  'template.use': { params: UseTemplate; result: Created };
   'terminal.close': { params: CloseTerminal; result: boolean };
   'terminal.list': { params: Nothing; result: Array<TerminalInfo> };
   'terminal.read': { params: ReadTerminals; result: TerminalNews };
@@ -1914,10 +2189,11 @@ export interface Api {
   'terminal.start': { params: StartTerminal; result: TerminalInfo };
   'terminal.write': { params: WriteTerminal; result: null };
   'text.format': { params: FormatText; result: string };
-  'trash.empty': { params: Nothing; result: null };
-  'trash.list': { params: Nothing; result: Array<TrashEntry> };
+  'trash.list': { params: Nothing; result: Array<TrashItem> };
+  'trash.peek': { params: TrashId; result: TrashContent };
   'trash.purge': { params: PurgeItems; result: null };
-  'trash.restore': { params: RestoreItem; result: Created };
+  'trash.read': { params: ReadTrash; result: Doc };
+  'trash.restore': { params: RestoreItem; result: Restored };
   'variables.dynamic': { params: Nothing; result: Array<DynamicVariable> };
   'variables.forget': { params: VariableName; result: null };
   'variables.keep': { params: SetValue; result: null };
@@ -1946,7 +2222,6 @@ export interface Api {
   'workspace.star': { params: StarWorkspace; result: null };
   'workspace.stopClone': { params: CloneJob; result: null };
   'workspace.suggest': { params: NameForFolder; result: string };
-  'workspace.take': { params: TakeItems; result: TakenItems };
   'workspace.tree': { params: Nothing; result: TreeView };
   'workspace.update': { params: UpdateWorkspace; result: WorkspaceInfo };
 }

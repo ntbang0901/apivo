@@ -69,6 +69,8 @@ function CommandPalette({ initial, close }: { initial: string; close: () => void
     entries.findIndex(({ key }) => key === chosen),
   );
   const entry = entries[current];
+  // Ô tìm tự nhận con trỏ sớm hơn lúc Base UI ghi lại chỗ cũ, nên phải tự nhớ chỗ để quay về.
+  const [before] = useState(() => document.activeElement);
 
   const change = (next: string) => {
     setQuery(next);
@@ -110,13 +112,18 @@ function CommandPalette({ initial, close }: { initial: string; close: () => void
     <Base.Root open onOpenChange={(open) => !open && close()}>
       <Base.Portal>
         <Base.Backdrop className={styles.backdrop} />
-        <Base.Popup className={styles.popup} aria-label={t('Tìm nhanh')} initialFocus={input}>
+        <Base.Popup
+          className={styles.popup}
+          aria-label={t('Tìm nhanh')}
+          initialFocus={input}
+          finalFocus={() => (before instanceof HTMLElement && before.isConnected ? before : true)}
+        >
           <div className={styles.search}>
             <Search size={16} aria-hidden />
             {/* Nhận con trỏ ngay khi hiện ra, vì nhiều người gõ liền sau phím mở. */}
             <input
               ref={input}
-              // biome-ignore lint/a11y/noAutofocus: người dùng vừa gọi ô này ra
+              // biome-ignore lint/a11y/noAutofocus: chữ gõ liền sau phím tắt phải vào đây, không rơi vào cây phía sau
               autoFocus
               role="combobox"
               aria-expanded

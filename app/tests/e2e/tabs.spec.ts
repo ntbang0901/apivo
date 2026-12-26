@@ -113,7 +113,7 @@ test('Ctrl+Tab đi theo thứ tự vừa xem, giữ phím thì đi tiếp', asyn
   await expect(selected(page)).toHaveText(/A1/);
 });
 
-test('hai tab trùng tên thì mang thêm tên folder; nhân đôi tab thì đóng là hỏi lưu', async ({
+test('hai tab trùng tên thì mang thêm tên folder; bản nhân đôi đóng tab rồi vẫn còn trong Nháp', async ({
   openApp,
   workspace,
 }) => {
@@ -136,7 +136,8 @@ test('hai tab trùng tên thì mang thêm tên folder; nhân đôi tab thì đó
   await page.getByRole('menuitem', { name: 'Nhân đôi tab' }).click();
   await expect(selected(page)).toHaveText(/Xem \(bản sao\)/);
   await page.keyboard.press('Meta+w');
-  await expect(page.getByRole('dialog')).toContainText('Xem (bản sao)');
+  await expect(tabs(page)).toHaveText(['GETXemCũ', 'GETXemMới']);
+  await expect(row(page, 'Xem (bản sao)')).toBeVisible();
 });
 
 test('không hỏi khi đóng thì giữ bản nháp, mở lại tab là thấy tiếp', async ({

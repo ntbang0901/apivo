@@ -2,10 +2,10 @@ import { FolderOpen, Folders } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { TreeView } from '@/engine/api';
 import { call, errorMessage } from '@/engine/client';
+import { useOtherWorkspaces } from '@/features/parts/otherWorkspaces';
 import { t } from '@/i18n';
 import { platform } from '@/platform';
-import { useSession } from '@/state/session';
-import { inUse, lastPart, useKnown } from '@/state/workspaces';
+import { lastPart } from '@/state/workspaces';
 import { Button } from '@/ui/Button';
 import { Dialog } from '@/ui/Dialog';
 import { Banner, EmptyState } from '@/ui/Notice';
@@ -17,7 +17,7 @@ import { nodesIn, type Source, take } from './taking';
 
 /** Chọn workspace, xem bên trong có gì, rồi chép collection hoặc môi trường sang workspace đang mở. */
 export function TakeDialog({ close }: { close: () => void }) {
-  const sources = useSources();
+  const sources: Source[] = useOtherWorkspaces();
   const [other, setOther] = useState<Source | null>(null);
   const [path, setPath] = useState(sources[0]?.path ?? '');
   const all = other ? [...sources, other] : sources;
@@ -58,7 +58,7 @@ export function TakeDialog({ close }: { close: () => void }) {
     <Dialog
       title={t('Thêm từ workspace khác')}
       description={t(
-        'Bản chép tách riêng với bản gốc. Giá trị bí mật và giá trị riêng của máy không đi theo.',
+        'Bản chép tách riêng với bản gốc. Giá trị bí mật không đi theo, phải nhập lại ở đây.',
       )}
       size="md"
       submitLabel={chosen.length > 0 ? t('Thêm {count} mục', { count: chosen.length }) : t('Thêm')}
@@ -102,13 +102,6 @@ export function TakeDialog({ close }: { close: () => void }) {
       </div>
     </Dialog>
   );
-}
-
-/** Những workspace khác đang có mặt trên máy. */
-function useSources(): Source[] {
-  const current = useSession((state) => state.workspace?.id);
-  const list = useKnown((state) => state.list);
-  return inUse(list).filter(({ id, presence }) => id !== current && presence !== 'missing');
 }
 
 function useInside(path: string) {

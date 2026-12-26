@@ -1,0 +1,10 @@
+.full {
+  height: 100%;
+}
+
+/* Mới chỉ có nháp: cây cao vừa đủ, chừa chỗ cho lời mời tạo collection. */
+.few {
+  flex: 0 1 auto;
+  height: 45%;
+  border-bottom: 1px solid var(--border);
+}

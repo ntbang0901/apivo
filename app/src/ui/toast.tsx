@@ -25,11 +25,14 @@ interface Options {
   timeout?: number | undefined;
 }
 
-/** Báo ngắn ở góc màn hình. Việc gì cần người dùng quyết định thì dùng hộp thoại. */
+/**
+ * Báo ngắn ở góc màn hình. Việc gì cần người dùng quyết định thì dùng hộp thoại. Trả về hàm cất lời
+ * báo đi.
+ */
 export function toast(
   title: string,
   { description, kind = 'info', action, timeout }: Options = {},
-): void {
+): () => void {
   const id = manager.add({
     title,
     description,
@@ -39,6 +42,7 @@ export function toast(
     data: { kind, action },
   });
   if (action) acting.add(id);
+  return () => manager.close(id);
 }
 
 /** Đóng những thông báo có nút, khi việc sau nút đó không còn đúng chỗ. */

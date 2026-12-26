@@ -8,6 +8,7 @@ import { create } from 'zustand';
 import type { RequestDoc } from '@/engine/api';
 import { forgetClosed, isAlive, lastClosed, rememberClosed } from './closedTabs';
 import { docOf, forgetDoc, newRequest, openDoc, useDocs } from './docs';
+import { hasUnsaved, isDraft, isUntouched } from './drafts';
 import { onEngine } from './events';
 import { recall, remember } from './memory';
 import { useSends } from './send';
@@ -39,10 +40,19 @@ let handle: Handle | null = null;
 
 export const tabKey = ({ type, id }: TabData): string => `${type}:${id}`;
 
+let waiting: (() => void)[] = [];
+
 export function attachTabs(next: Handle | null): void {
   handle = next;
-  if (next) followModel(next.getModel());
+  if (!next) return;
+  followModel(next.getModel());
+  for (const go of waiting) go();
+  waiting = [];
 }
+
+/** Vừa mở workspace xong thì khung tab còn phải đợi trang vẽ ra. */
+export const whenTabsReady = (): Promise<void> =>
+  handle ? Promise.resolve() : new Promise((done) => waiting.push(done));
 
 export function savedLayout(): TabsModel {
   const saved = normalizeWorkspaceModel<TabData>(recall('layout', EMPTY), {
@@ -128,7 +138,9 @@ export function openTab(
     return;
   }
   if (beside) handle.restoreTabset();
-  const old = preview ? set?.tabs.find(({ data }) => data.preview && !docOf(data.id)?.dirty) : null;
+  const old = preview
+    ? set?.tabs.find(({ data }) => data.preview && !hasUnsaved(docOf(data.id)))
+    : null;
   const place = old && set ? { index: set.tabs.indexOf(old) } : after ? placeAfter(after) : {};
   const target = beside && set ? { target: { tabsetId: set.id, region: 'right' as const } } : place;
   handle.addTab(
@@ -138,7 +150,7 @@ export function openTab(
   // Người dùng chỉ lướt qua chứ không đóng nó, nên không kể vào những tab vừa đóng.
   if (old) {
     handle.closeTab(old.id);
-    forgetDoc(old.data.id);
+    letGo(old.data);
   }
   if (beside) goToTab(key);
 }
@@ -205,15 +217,28 @@ export function openNewRequest(
 }
 
 /**
- * Đóng ngay, không hỏi. Hỏi lưu là việc của nơi gọi. `keepDraft` giữ lại những gì chưa lưu, để mở lại
- * tab là thấy tiếp.
+ * Đóng ngay, không hỏi. Hỏi lưu là việc của nơi gọi. `keepUnsaved` giữ lại những gì chưa lưu, để mở
+ * lại tab là thấy tiếp.
  */
-export function removeTab(tab: TabData, keepDraft = false): void {
+export function removeTab(tab: TabData, keepUnsaved = false): void {
   handle?.closeTab(tabKey(tab));
-  const open = tab.type === 'item' ? docOf(tab.id) : undefined;
-  const isDraft = open !== undefined && (open.dirty || !open.saved);
-  if (!open || open.saved || keepDraft) rememberClosed(tab);
-  if (open && !(isDraft && keepDraft)) forgetDoc(tab.id);
+  if (letGo(tab, keepUnsaved)) rememberClosed(tab);
+}
+
+/** Đóng tab và bỏ luôn nội dung của nó, kể cả khi đó là nháp. */
+export function discardTab(id: string): void {
+  handle?.closeTab(tabKey({ type: 'item', id }));
+  forgetDoc(id);
+}
+
+/** Bỏ nội dung đã đọc cho một tab vừa đóng. `false` khi không còn gì để mở lại. */
+function letGo({ type, id }: TabData, keepUnsaved = false): boolean {
+  const open = type === 'item' ? docOf(id) : undefined;
+  if (!open) return true;
+  // Request chưa có chỗ trong cây thì vẫn nằm trong Nháp, trừ khi chưa ai gõ gì.
+  const isKept = isDraft(open) ? !isUntouched(open) : keepUnsaved && hasUnsaved(open);
+  if (!isKept) forgetDoc(id);
+  return isKept || !isDraft(open);
 }
 
 /** Mở lại tab đã đóng, mặc định là tab vừa đóng sau cùng. */
@@ -224,14 +249,18 @@ export function reopenClosedTab(tab = lastClosed()): void {
   openTab(tab);
 }
 
-/** Đổi thứ được mở trong một tab mà giữ nguyên chỗ, dùng khi request mới vừa được lưu. */
-export function replaceTab(tab: TabData, next: TabData): void {
+/**
+ * Đổi thứ được mở trong một tab mà giữ nguyên chỗ, dùng khi request mới vừa được lưu. `false` khi
+ * không có tab nào như vậy.
+ */
+export function replaceTab(tab: TabData, next: TabData): boolean {
   const set = tabsetOf(tab);
-  if (!handle || !set) return;
+  if (!handle || !set) return false;
   const index = set.tabs.findIndex(({ id }) => id === tabKey(tab));
   const data = set.tabs[index]?.data.pinned ? { ...next, pinned: true } : next;
   handle.addTab({ id: tabKey(next), data }, { tabsetId: set.id, index, select: true });
   handle.closeTab(tabKey(tab));
+  return true;
 }
 
 /** Chuyển tab sang một khung mới ở cạnh khung hiện tại. */
@@ -313,9 +342,13 @@ onEngine('itemsChanged', ({ removed }) => {
 });
 
 // Đã sửa thì không còn là mở tạm nữa.
-useDocs.subscribe(({ docs }) => {
+useDocs.subscribe(({ docs }, { docs: before }) => {
   for (const tab of allTabs()) {
-    if (tab.preview && docs[tab.id]?.dirty) keepTab(tab);
+    if (!tab.preview) continue;
+    const now = docs[tab.id];
+    const old = before[tab.id];
+    // Nháp lúc nào cũng khác file, vì nó chưa có file: chỉ tính là sửa khi chữ vừa đổi.
+    if (hasUnsaved(now) || (isDraft(now) && old && old.doc !== now.doc)) keepTab(tab);
   }
 });
 

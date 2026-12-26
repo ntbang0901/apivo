@@ -64,15 +64,15 @@ export const english: Dictionary = {
   'Liên kết': 'Link',
   'Nền sáng': 'Light background',
   'Nền tối': 'Dark background',
-  'Đã thêm {count} mục từ {name}': 'Added {count:item|items} from {name}',
+  'Đã thêm {count} mục từ {name}': 'Added {count} {count:item|items} from {name}',
   'Chưa hoàn tác được': "Couldn't undo",
   'Chọn thư mục của workspace': "Choose the workspace's folder",
   'Thêm từ workspace khác': 'Add from another workspace',
   'Thêm từ workspace khác…': 'Add from another workspace…',
   'Từ workspace khác': 'From another workspace',
-  'Bản chép tách riêng với bản gốc. Giá trị bí mật và giá trị riêng của máy không đi theo.':
-    'Copies are separate from the originals. Secret values and values kept on this computer are not copied.',
-  'Thêm {count} mục': 'Add {count:item|items}',
+  'Bản chép tách riêng với bản gốc. Giá trị bí mật không đi theo, phải nhập lại ở đây.':
+    'Copies are separate from the originals. Secret values are not copied and must be entered again here.',
+  'Thêm {count} mục': 'Add {count} {count:item|items}',
   Thêm: 'Add',
   'Lấy từ workspace': 'Take from workspace',
   'Thư mục khác…': 'Another folder…',
@@ -83,6 +83,6 @@ export const english: Dictionary = {
   'Chưa có collection hay môi trường nào để lấy.': 'No collections or environments to take.',
   'Xem bên trong {name}': 'Show what is in {name}',
   'File bị hỏng nên chưa lấy được': "The file is broken, so it can't be taken yet",
-  '{count} request': '{count:request|requests}',
+  '{count} request': '{count} {count:request|requests}',
   'và {count} mục nữa': 'and {count} more',
 };

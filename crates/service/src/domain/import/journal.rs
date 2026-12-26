@@ -7,7 +7,7 @@ use std::{
 };
 
 use s1post_local::{EnvFile, SecretInfo};
-use s1post_store::{Doc, Place, Removed, StoreError, Tree, VariableDoc, Workspace};
+use s1post_store::{Doc, Place, Removed, Tree, VariableDoc, Workspace};
 use serde_json::Value;
 
 use super::env_file::{self, Snapshot};
@@ -147,7 +147,7 @@ async fn at_desk<T: Send + 'static>(
         ctx.emit(AppEvent::ValuesChanged { scopes });
     }
     if touched.trash {
-        ctx.emit(AppEvent::TrashChanged);
+        trash::announce(&ctx.app);
     }
     if touched.env_files {
         env_file::watch(&ctx.app, ctx.space()?);
@@ -166,23 +166,35 @@ impl Desk<'_> {
     /// Thay một phần tử bằng bản mới. Bản mới giữ ID và chỗ đứng của bản cũ, nên tab đang mở, lịch sử
     /// và giá trị riêng vẫn khớp.
     pub fn replace(&mut self, id: &str, tree: &Tree) -> Result<String, ApiError> {
-        let item = self.files.remove(id, self.trash)?;
+        let (item, trash) = self.throw(id)?;
         let place = item.place.clone();
-        let trash = match trash::remember(self.ctx, &item) {
-            Ok(trash) => trash,
-            // Không ghi nhận được thì thùng rác không hiện nó, nên phải đưa về ngay.
-            Err(error) => {
-                self.files.restore(&item, &place)?;
-                return Err(error);
-            }
-        };
         self.steps.push(Step::Removed { item, trash });
-        self.touched.trash = true;
         let tree = Tree {
             id: id.to_owned(),
             ..tree.clone()
         };
         self.insert(&tree, &place)
+    }
+
+    /// Chuyển một phần tử vào thùng rác của app. Trả về cả ID của nó ở đó.
+    fn throw(&mut self, id: &str) -> Result<(Removed, String), ApiError> {
+        let (mut thrown, failure) = trash::throw(self.files, &[id.to_owned()], self.trash);
+        if let Some(error) = failure {
+            return Err(error.into());
+        }
+        let recorded = trash::record(self.ctx, &thrown);
+        let item = thrown.remove(0).removed;
+        match recorded {
+            Ok(mut ids) => {
+                self.touched.trash = true;
+                Ok((item, ids.remove(0)))
+            }
+            // Không ghi nhận được thì thùng rác không hiện nó, nên phải đưa về ngay.
+            Err(error) => {
+                self.files.restore(&item, &item.place)?;
+                Err(error)
+            }
+        }
     }
 
     /// Biến khai báo trong một environment hoặc collection.
@@ -327,18 +339,13 @@ impl Desk<'_> {
 
     fn revert_step(&mut self, step: &Step, discard: bool) -> Result<(), ApiError> {
         match step {
-            Step::Added(id) => match self.files.remove(id, self.trash) {
-                // Người dùng đã tự xóa nó rồi.
-                Err(StoreError::NotFound(_)) => {}
-                Err(error) => return Err(error.into()),
-                Ok(item) if discard => {
-                    let _ = std::fs::remove_dir_all(item.path.parent().unwrap_or(&item.path));
-                }
-                Ok(item) => {
-                    trash::remember(self.ctx, &item)?;
-                    self.touched.trash = true;
-                }
-            },
+            // Người dùng đã tự xóa nó rồi.
+            Step::Added(id) if self.files.get(id).is_err() => {}
+            Step::Added(id) if discard => {
+                let item = self.files.remove(id, self.trash)?;
+                let _ = std::fs::remove_dir_all(item.path.parent().unwrap_or(&item.path));
+            }
+            Step::Added(id) => drop(self.throw(id)?),
             Step::Removed { item, trash } => {
                 self.files.restore(item, &item.place)?;
                 self.ctx.db().remove_trash(trash)?;

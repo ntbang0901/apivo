@@ -197,8 +197,8 @@ async function undo(done: Done): Promise<void> {
       if (!ok) return;
       result = await restore(true);
     }
-    for (const { id, before } of drafts) editDoc(id, before);
     useReplace.setState({ done: null });
+    if (done.workspace === workspaceNow()) for (const { id, before } of drafts) editDoc(id, before);
     toast(t('Đã hoàn tác lần thay'), {
       kind: 'ok',
       description: t('{count} phần tử trở về như cũ.', {

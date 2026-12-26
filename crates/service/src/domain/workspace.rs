@@ -7,7 +7,6 @@ mod known;
 mod look;
 mod place;
 mod removal;
-mod take;
 mod template;
 
 use std::{collections::BTreeMap, path::PathBuf};
@@ -26,6 +25,7 @@ use crate::{
 pub use clone::CloneStage;
 pub(crate) use clone::Clones;
 use entry::enter;
+pub(crate) use entry::{real, visit};
 use look::Look;
 
 pub(crate) fn routes() -> Vec<Route> {
@@ -43,10 +43,9 @@ pub(crate) fn routes() -> Vec<Route> {
         Route::new("workspace.remove", removal::remove),
         Route::new("workspace.clone", clone::clone),
         Route::new("workspace.stopClone", clone::stop),
-        Route::new("workspace.peek", take::peek),
-        Route::new("workspace.take", take::take),
         Route::new("workspace.create", create),
         Route::new("workspace.open", open),
+        Route::new("workspace.peek", peek),
         Route::new("workspace.close", close),
         Route::new("workspace.info", info),
         Route::new("workspace.update", update),
@@ -130,6 +129,12 @@ struct OpenWorkspace {
 async fn open(ctx: Ctx, params: OpenWorkspace) -> Result<WorkspaceInfo, ApiError> {
     let files = read(place::expand(&params.path)?).await?;
     enter(&ctx, files)
+}
+
+/// Cây của một workspace khác, để chọn những gì muốn lấy từ đó.
+async fn peek(_: Ctx, params: place::FolderPath) -> Result<TreeView, ApiError> {
+    let files = read(place::expand(&params.path)?).await?;
+    Ok(TreeView::of(&files)?)
 }
 
 /// Đọc cả một workspace, đang mở hay không.
@@ -248,8 +253,18 @@ pub(crate) struct TreeNode {
     pub status: Option<String>,
     pub color: Option<String>,
     pub examples: Vec<ExampleNode>,
+    /// Bản gốc mà request này theo.
+    #[ts(optional = nullable)]
+    pub link: Option<LinkNode>,
     /// Vì sao không đọc được file. Phần tử hỏng vẫn hiện để người dùng sửa.
     pub problem: Option<FileProblem>,
+}
+
+#[derive(Clone, Serialize, TS)]
+pub(crate) struct LinkNode {
+    to: String,
+    /// Không còn thấy bản gốc trong workspace.
+    lost: bool,
 }
 
 #[derive(Clone, Serialize, TS)]
@@ -284,6 +299,7 @@ impl TreeNode {
             status: None,
             color: None,
             examples: vec![],
+            link: None,
             problem: entry.problem.as_ref().map(|problem| FileProblem {
                 message: problem.message.clone(),
                 line: problem.line,
@@ -302,6 +318,10 @@ impl TreeNode {
                 node.method = Some(doc.method.clone());
                 node.url = Some(doc.url.clone());
                 node.tags = doc.tags.clone();
+                node.link = doc.link.as_ref().map(|link| LinkNode {
+                    to: link.to.clone(),
+                    lost: entry.lost_origin,
+                });
                 node.examples = doc
                     .examples
                     .iter()

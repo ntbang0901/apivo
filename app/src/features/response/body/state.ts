@@ -1,6 +1,7 @@
 import { type RefObject, useEffect, useRef } from 'react';
 import { create } from 'zustand';
 import type { ContentKind } from '@/engine/api';
+import { keepApart } from '@/state/apart';
 import { useMemory } from '@/state/memory';
 import type { FilterLanguage } from './filter/suggest';
 import type { Mode } from './kinds';
@@ -59,6 +60,7 @@ const NOTHING: Tools = {
 
 /** Ô tìm và ô lọc của từng request. Gửi lại thì cả hai còn nguyên. */
 const useAll = create<Record<string, Tools>>(() => ({}));
+keepApart(useAll.getState, (all) => useAll.setState(all, true));
 
 export const useTools = (id: string): Tools => useAll((all) => all[id] ?? NOTHING);
 

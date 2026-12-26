@@ -1,6 +1,8 @@
 import type { KnownWorkspace, WorkspaceInfo } from '@/engine/api';
+import { enterWorkspace } from '@/engine/client';
 import { useSession } from '@/state/session';
 import { useDetails, useKnown } from '@/state/workspaces';
+import { fillWorld, type Item } from './world';
 
 export const known = (id: string, change: Partial<KnownWorkspace> = {}): KnownWorkspace => ({
   id,
@@ -38,4 +40,12 @@ export function fillKnown(list: KnownWorkspace[], change: Partial<WorkspaceInfo>
     phase: 'open',
     workspace: opened(id, { name, path, ...change }),
   });
+}
+
+/** Sang workspace khác theo đúng thứ tự của app: rời chỗ cũ, nạp cây và nháp, rồi mới báo đã mở. */
+export function moveTo(id: string, items: Item[] = []): void {
+  useSession.setState({ phase: 'starting', workspace: null });
+  enterWorkspace(id);
+  fillWorld(items);
+  fillKnown([known(id)]);
 }

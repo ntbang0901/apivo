@@ -20,16 +20,31 @@ pub(super) struct Source {
     pub unsaved: bool,
     /// Bản trên đĩa. `None` khi chưa có file.
     pub revision: Option<String>,
+    /// Bản gốc của request này cũng được tìm, nên chữ lấy từ đó chỉ kể một lần, ở bản gốc.
+    follows: bool,
 }
 
 impl Source {
     pub fn visit(&self, visit: Visit<'_>) {
+        let copy = match self.doc.as_ref() {
+            Doc::Request(doc) if self.follows => Some(doc),
+            _ => None,
+        };
         parts_of(&self.doc).visit(&mut |piece| {
             // Tên của biến toàn cục do app đặt, người dùng không thấy cũng không đổi được.
-            if self.id != GLOBALS || piece.place != Place::Name {
+            let is_fixed = self.id == GLOBALS && piece.place == Place::Name;
+            let is_elsewhere = copy.is_some_and(|doc| !doc.owns(piece.at.field()));
+            if !is_fixed && !is_elsewhere {
                 visit(piece);
             }
         });
+    }
+
+    fn origin(&self) -> Option<&str> {
+        match self.doc.as_ref() {
+            Doc::Request(doc) => doc.link.as_ref().map(|link| link.to.as_str()),
+            _ => None,
+        }
     }
 }
 
@@ -69,6 +84,7 @@ pub(super) fn sources(files: &Workspace, scope: &SearchScope) -> Result<Sources,
                 path: path.to_vec(),
                 unsaved: draft.is_some(),
                 revision: Some(entry.revision.clone()),
+                follows: false,
             });
         }
         Some(name)
@@ -112,8 +128,13 @@ pub(super) fn sources(files: &Workspace, scope: &SearchScope) -> Result<Sources,
                 path,
                 unsaved: true,
                 revision: None,
+                follows: false,
             });
         }
+    }
+    let listed: HashSet<String> = found.list.iter().map(|one| one.id.clone()).collect();
+    for source in &mut found.list {
+        source.follows = source.origin().is_some_and(|id| listed.contains(id));
     }
     Ok(found)
 }

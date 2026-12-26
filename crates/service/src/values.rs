@@ -70,10 +70,14 @@ impl Layer {
     }
 }
 
+pub(crate) fn secret_owner(workspace: &str, layer: &str) -> String {
+    format!("values/{workspace}/{layer}")
+}
+
 impl Ctx {
     /// Nơi giữ giá trị bí mật của một layer.
     pub(crate) fn secret_owner(&self, layer: &str) -> Result<String, ApiError> {
-        Ok(format!("values/{}/{layer}", self.space()?.id))
+        Ok(secret_owner(&self.space()?.id, layer))
     }
 
     pub(crate) fn merge(&self, layer: &Layer) -> Result<Merged, ApiError> {

@@ -7,7 +7,8 @@ import { useSession } from '@/state/session';
 import { useTree } from '@/state/tree';
 import { type FakeEngine, fakeEngine } from '../../../tests/engine';
 import { entryOf, reportOf, sentOf } from '../../../tests/history';
-import { fillWorld } from '../../../tests/world';
+import { moveTo } from '../../../tests/workspaces';
+import { fillWorld, type Item } from '../../../tests/world';
 import { ownerOf } from './owners';
 import { resend, useResending } from './resend';
 import { useViewings } from './viewing';
@@ -15,6 +16,10 @@ import { useViewings } from './viewing';
 const SAVED = 'da-luu';
 const history: HistoryEntry[] = [3, 2, 1].map((id) => entryOf(id, { item: SAVED }));
 const find = (id: number) => history.find((one) => one.id === id) ?? entryOf(id, { item: 'nhap' });
+const world: Item[] = [
+  { id: 'c', doc: { kind: 'collection', ...blankCollection('API') } },
+  { id: SAVED, parent: 'c', doc: { kind: 'request', ...blankRequest() } },
+];
 let engine: FakeEngine;
 let whileSending: () => void;
 
@@ -29,10 +34,7 @@ beforeEach(() => {
       return reportOf('gui-lai', 9);
     },
   });
-  fillWorld([
-    { id: 'c', doc: { kind: 'collection', ...blankCollection('API') } },
-    { id: SAVED, parent: 'c', doc: { kind: 'request', ...blankRequest() } },
-  ]);
+  fillWorld(world);
 });
 
 const sent = () => engine.paramsOf('request.send').map(({ request }) => request);
@@ -67,5 +69,14 @@ describe('gửi lại', () => {
     await resend([1, 2, 3]);
     expect(sent()).toHaveLength(1);
     expect(useResending.getState().now).toBeNull();
+  });
+
+  it('trả lời tới khi đã sang workspace khác thì không mở ra ở đó', async () => {
+    whileSending = () => moveTo('khac', world);
+    await resend([8]);
+    expect(useDocs.getState().docs).toEqual({});
+    whileSending = () => moveTo('khac nua', world);
+    await resend([1]);
+    expect(useSends.getState().reports).toEqual({});
   });
 });

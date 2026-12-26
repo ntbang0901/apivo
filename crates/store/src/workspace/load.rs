@@ -9,9 +9,10 @@ use std::{
 };
 
 use super::{
-    COLLECTIONS, Change, ENVIRONMENTS, Entry, FORMAT, GLOBALS, MANIFEST, Manifest, StoreError,
-    Workspace,
+    COLLECTIONS, Change, ENVIRONMENTS, Entry, FORMAT, GLOBALS, MANIFEST, Manifest, Removed,
+    StoreError, Workspace,
     disk::{self, Loaded},
+    link,
     naming::{COLLECTION_FILE, EXTENSION, FOLDER_FILE},
 };
 use crate::{CollectionDoc, Doc, EnvironmentDoc, FolderDoc, Kind, RequestDoc};
@@ -61,6 +62,32 @@ impl Workspace {
         Ok(changed)
     }
 
+    /// Xem một phần tử trong thùng rác như một workspace chỉ có nó, mà không đưa nó về.
+    pub fn peek(removed: &Removed) -> Result<Self, StoreError> {
+        let root = removed.path.parent().unwrap_or(&removed.path).to_owned();
+        let mut scan = Scan {
+            root: root.clone(),
+            old: HashMap::new(),
+            entries: HashMap::new(),
+        };
+        let id = match removed.kind {
+            Kind::Collection | Kind::Folder => scan.group(removed.kind, &removed.path, None)?,
+            Kind::Request | Kind::Environment => scan.file(removed.kind, &removed.path, None)?,
+        };
+        let mut entries = scan.entries;
+        link::join(&mut entries);
+        let mut workspace = Self {
+            root,
+            manifest: Manifest::default(),
+            entries,
+            collections: vec![id],
+            environments: vec![],
+            unseen: Change::default(),
+        };
+        workspace.show_kept(link::Bonds::read(&removed.path));
+        Ok(workspace)
+    }
+
     /// Đọc lại những file đã đổi trên đĩa và cho biết cái gì khác trước.
     pub fn reload(&mut self) -> Result<Change, StoreError> {
         let mut scan = Scan {
@@ -75,7 +102,8 @@ impl Workspace {
         let collections = scan.collections()?;
         let environments = scan.environments()?;
         scan.globals()?;
-        let entries = scan.entries;
+        let mut entries = scan.entries;
+        link::join(&mut entries);
 
         let mut change = Change::default();
         for (id, entry) in &entries {
@@ -107,30 +135,42 @@ impl Workspace {
         Ok(change)
     }
 
-    /// Nhận một phần tử vừa được đặt ở `home`, chỉ đọc đúng chỗ đó. Đọc lại cả workspace sau mỗi lần
-    /// thêm thì nhập vài trăm collection mất hàng phút.
+    /// Nhận những phần tử vừa được đặt ở `homes`, chỉ đọc đúng những chỗ đó. Đọc lại cả workspace
+    /// sau mỗi lần thêm thì nhập vài trăm collection mất hàng phút.
     pub(super) fn graft(
         &mut self,
-        kind: Kind,
-        home: &Path,
+        homes: &[(Kind, PathBuf)],
         parent: Option<&str>,
-    ) -> Result<String, StoreError> {
+    ) -> Result<Vec<String>, StoreError> {
+        let Some((kind, _)) = homes.first() else {
+            return Ok(vec![]);
+        };
         let mut scan = Scan {
             root: self.root.clone(),
             old: HashMap::new(),
             entries: HashMap::new(),
         };
-        let id = match kind {
-            Kind::Collection | Kind::Folder => scan.group(kind, home, parent)?,
-            Kind::Request | Kind::Environment => scan.file(kind, home, parent)?,
-        };
-        let found = scan.entries;
-        // File nào giữ ID khi hai file trùng nhau thì chỉ lần đọc cả workspace mới biết.
-        if found.keys().any(|id| self.entries.contains_key(id)) {
+        let ids = homes
+            .iter()
+            .map(|(kind, home)| match kind {
+                Kind::Collection | Kind::Folder => scan.group(*kind, home, parent),
+                Kind::Request | Kind::Environment => scan.file(*kind, home, parent),
+            })
+            .collect::<Result<Vec<_>, _>>()?;
+        let mut found = scan.entries;
+        if self.is_tangled(&found) {
             self.reload()?;
-            let entry = self.entries.values().find(|entry| entry.home() == home);
-            return Ok(entry.ok_or(StoreError::NotFound(id))?.id.clone());
+            let id_at = |home: &Path| {
+                let entry = self.entries.values().find(|entry| entry.home() == home);
+                entry.map(|entry| entry.id.clone())
+            };
+            return homes
+                .iter()
+                .zip(ids)
+                .map(|((_, home), id)| id_at(home).ok_or(StoreError::NotFound(id)))
+                .collect();
         }
+        link::join(&mut found);
         let mut change = Change {
             added: found.keys().cloned().collect(),
             moved: true,
@@ -138,11 +178,23 @@ impl Workspace {
         };
         change.added.sort();
         self.entries.extend(found);
-        let mut siblings = self.siblings(parent, kind).to_vec();
-        siblings.push(id.clone());
-        self.arrange(parent, kind, siblings);
+        let mut siblings = self.siblings(parent, *kind).to_vec();
+        siblings.extend(ids.iter().cloned());
+        self.arrange(parent, *kind, siblings);
         self.unseen.add(&change);
-        Ok(id)
+        Ok(ids)
+    }
+
+    /// Những phần tử vừa đọc có dính tới phần tử đang có không. File nào giữ ID khi hai file trùng
+    /// nhau, và bản liên kết nào đổi theo, thì chỉ lần đọc cả workspace mới biết.
+    fn is_tangled(&self, found: &HashMap<String, Entry>) -> bool {
+        let origin = |entry: &Entry| link::link_of(&entry.raw).map(|link| link.to.clone());
+        let follows_new = |entry: &Entry| origin(entry).is_some_and(|to| found.contains_key(&to));
+        found.keys().any(|id| self.entries.contains_key(id))
+            || found
+                .values()
+                .any(|entry| origin(entry).is_some() && !follows_new(entry))
+            || self.entries.values().any(follows_new)
     }
 
     /// Bỏ khỏi cây một phần tử vừa rời khỏi đĩa, cùng mọi thứ bên trong.
@@ -167,21 +219,6 @@ impl Workspace {
         }
         change.removed.sort();
         self.unseen.add(&change);
-    }
-
-    /// Đọc lại file của một phần tử vừa được đổi thứ tự.
-    pub(super) fn reread(&mut self, id: &str) -> Result<(), StoreError> {
-        let old = self.get(id)?.clone();
-        let entry = Entry {
-            id: old.id,
-            parent: old.parent.clone(),
-            children: old.children,
-            ..read(old.kind, &old.path, stamp(&old.path))?
-        };
-        self.entries.insert(id.to_owned(), entry);
-        let siblings = self.siblings(old.parent.as_deref(), old.kind).to_vec();
-        self.arrange(old.parent.as_deref(), old.kind, siblings);
-        Ok(())
     }
 
     fn arrange(&mut self, parent: Option<&str>, kind: Kind, ids: Vec<String>) {
@@ -302,6 +339,9 @@ impl Scan<'_> {
         }
         entry.parent = parent.map(str::to_owned);
         entry.children = vec![];
+        entry.doc = entry.raw.clone();
+        entry.revision.clone_from(&entry.file);
+        entry.lost_origin = false;
         let id = entry.id.clone();
         self.entries.insert(id.clone(), entry);
         Ok(id)
@@ -311,6 +351,11 @@ impl Scan<'_> {
         let relative = path.strip_prefix(&self.root).unwrap_or(path);
         crate::id_from(&relative.to_string_lossy())
     }
+}
+
+/// Đọc riêng một file, chưa đặt vào cây nên `id` trống khi file không ghi ID.
+pub(super) fn read_file(kind: Kind, path: &Path) -> Result<Entry, StoreError> {
+    read(kind, path, stamp(path))
 }
 
 /// Thư mục không có file mô tả vẫn là một folder, mang tên của thư mục.
@@ -332,16 +377,21 @@ fn read(kind: Kind, path: &Path, stamp: Stamp) -> Result<Entry, StoreError> {
             Err(problem) => (empty(kind, shown), Some(problem)),
         }
     };
+    let doc = Arc::new(loaded.doc);
+    let file = disk::revision(&bytes);
     Ok(Entry {
         id: loaded.id.unwrap_or_default(),
         parent: None,
         kind,
         path: path.to_owned(),
         order: loaded.order.unwrap_or(LAST),
-        doc: Arc::new(loaded.doc),
-        revision: disk::revision(&bytes),
+        raw: doc.clone(),
+        doc,
+        revision: file.clone(),
+        file,
         children: vec![],
         problem,
+        lost_origin: false,
         stamp,
     })
 }

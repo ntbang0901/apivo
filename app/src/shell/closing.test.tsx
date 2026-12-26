@@ -20,12 +20,25 @@ describe('closeTabs', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it('gọi request chưa đặt tên bằng đúng tên đang hiện trên tab', async () => {
+  it('nháp thì không hỏi gì, và vẫn còn nguyên sau khi đóng', async () => {
     const id = newRequest();
     editDoc<'request'>(id, { url: 'https://a.test/books' });
-    const closed = closeTabs([{ type: 'item', id }]);
+    expect(await closeTabs([{ type: 'item', id }])).toBe(true);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(useDocs.getState().docs[id]?.doc).toMatchObject({ url: 'https://a.test/books' });
+  });
+
+  it('nháp chưa gõ gì thì đóng là hết', async () => {
+    const id = newRequest();
+    await closeTabs([{ type: 'item', id }]);
+    expect(useDocs.getState().docs[id]).toBeUndefined();
+  });
+
+  it('nói đúng tên của request còn thay đổi chưa lưu', async () => {
+    editDoc<'request'>('saved', { name: 'Danh sách sách' });
+    const closed = closeTabs([{ type: 'item', id: 'saved' }]);
     expect(
-      await screen.findByRole('dialog', { name: 'Lưu “/books” trước khi đóng?' }),
+      await screen.findByRole('dialog', { name: 'Lưu “Danh sách sách” trước khi đóng?' }),
     ).toBeVisible();
     await userEvent.click(screen.getByRole('button', { name: 'Không lưu' }));
     expect(await closed).toBe(true);

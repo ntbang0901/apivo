@@ -5,6 +5,7 @@ import { call } from '@/engine/client';
 import { t } from '@/i18n';
 import { platform } from '@/platform';
 import { forgetDoc, openDoc, useDocs } from '@/state/docs';
+import { shownName } from '@/state/drafts';
 import { useSettings } from '@/state/settings';
 import { removeTab, type TabData } from '@/state/tabs';
 import { nameOf, useTree } from '@/state/tree';
@@ -15,7 +16,7 @@ import { openConflict } from './conflict';
 import { ItemIcon } from './ItemIcon';
 import styles from './ItemTab.module.css';
 import { editorFor } from './registry';
-import { keepAsNew, shownName } from './saving';
+import { keepAsNew } from './saving';
 import { useTwinPlace } from './tabNames';
 
 /** Tab của một phần tử trong cây, hoặc của request chưa lưu. */
@@ -100,7 +101,7 @@ function Removed({ id }: { id: string }) {
         </>
       }
     >
-      {t('File này đã bị xóa ở ngoài app, trong khi ở đây còn thay đổi chưa lưu.')}
+      {t('File này không còn nữa, trong khi ở đây còn thay đổi chưa lưu.')}
     </Banner>
   );
 }

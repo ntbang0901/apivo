@@ -29,6 +29,7 @@ function onDisk(
 ) {
   return fakeEngine({
     'workspace.nodes': () => [],
+    'workspace.tree': () => ({ collections: [], environments: [], nodes: {} }),
     'item.read': ({ id }) => {
       const found = files[id];
       if (found) return found as never;
@@ -68,6 +69,16 @@ test('tab không có gì chưa lưu thì theo luôn bản mới trong file', asy
   emit({ type: 'itemsChanged', added: [], changed: ['a'], removed: [], moved: false });
   await vi.waitFor(() => expect(docOf('a')?.saved?.revision).toBe('2'));
   expect(docOf('a')).toMatchObject({ dirty: false, doc: { url: 'https://a.test/moi' } });
+});
+
+test('file bị xóa rồi lấy lại thì tab thôi báo là file đã mất', async () => {
+  const { emit } = onDisk({ a: { doc: request('https://a.test/cu'), revision: '1' } });
+  fillDrafts({ a: leftover('a', 'x') } as never);
+  emit({ type: 'itemsChanged', added: [], changed: [], removed: ['a'], moved: false });
+  expect(docOf('a')).toMatchObject({ outside: 'removed', doc: { url: 'x' } });
+  emit({ type: 'itemsChanged', added: ['a'], changed: [], removed: [], moved: false });
+  await vi.waitFor(() => expect(docOf('a')?.outside).toBeNull());
+  expect(docOf('a')).toMatchObject({ dirty: true, doc: { url: 'x' } });
 });
 
 test('phần ruột không trả lời được thì không coi là file đã mất', async () => {

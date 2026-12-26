@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import type { WatchedEnvFile } from '@/engine/api';
-import { call } from '@/engine/client';
+import { call, whileHere } from '@/engine/client';
 import { attempt } from '@/features/parts/items';
 import { t } from '@/i18n';
 import { onEngine } from '@/state/events';
@@ -15,8 +15,10 @@ export const useEnvFiles = create<{ files: WatchedEnvFile[] }>(() => ({ files: [
 export const fileNameOf = (path: string): string => path.split(/[\\/]/).at(-1) ?? path;
 
 async function load(): Promise<void> {
+  const isHere = whileHere();
   const before = useEnvFiles.getState().files;
   const files = (await call('envFile.list').catch(() => null)) ?? [];
+  if (!isHere()) return;
   useEnvFiles.setState({ files });
   for (const file of files) {
     const old = before.find(({ environment }) => environment === file.environment);

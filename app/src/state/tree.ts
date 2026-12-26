@@ -14,17 +14,47 @@ export const useTree = create<{
   nodes: Record<string, TreeNode>;
 }>(() => ({ collections: [], environments: [], nodes: {} }));
 
+/** Số lần cây được thay cả, để biết một câu trả lời đang chờ đã cũ. */
+let fills = 0;
+
 export function fillTree({ collections, environments, nodes }: TreeView): void {
+  fills += 1;
   useTree.setState({ collections, environments, nodes: nodes as Record<string, TreeNode> });
 }
 
-export async function reloadTree(): Promise<void> {
-  fillTree(await call('workspace.tree'));
+let reading: Promise<void> | null = null;
+let waiting: Promise<void> | null = null;
+
+/**
+ * Đọc lại cả cây. Gọi lúc đang đọc thì chờ đọc thêm đúng một lượt nữa, vì lượt đang đọc có thể chưa
+ * thấy thay đổi vừa rồi.
+ */
+export function reloadTree(): Promise<void> {
+  if (reading) {
+    waiting ??= reading
+      .catch(() => {})
+      .then(() => {
+        waiting = null;
+        return reloadTree();
+      });
+    return waiting;
+  }
+  reading = readTree().finally(() => {
+    reading = null;
+  });
+  return reading;
+}
+
+async function readTree(): Promise<void> {
+  const before = fills;
+  const tree = await call('workspace.tree');
+  // Trong lúc chờ, một workspace khác đã được mở và mang theo cây của nó.
+  if (fills === before) fillTree(tree);
 }
 
 onEngine('resync', () => void reloadTree());
 onEngine('itemsChanged', async ({ added, changed, removed, moved }) => {
-  if (added.length || removed.length || moved) return reloadTree();
+  if (added.length || removed.length || moved || reading) return reloadTree();
   const list = await call('workspace.nodes', { ids: changed });
   useTree.setState(({ nodes }) => ({
     nodes: { ...nodes, ...Object.fromEntries(list.map((node) => [node.id, node])) },
@@ -49,6 +79,15 @@ export function pathTo(id: string, nodes = useTree.getState().nodes): TreeNode[]
 
 export function isInside(id: string, container: string): boolean {
   return pathTo(id).some((node) => node.id === container);
+}
+
+/** Bỏ những phần tử đã nằm trong một phần tử khác cũng được chọn. */
+export function outermost(ids: string[], nodes = useTree.getState().nodes): string[] {
+  const chosen = new Set(ids);
+  return ids.filter((id) => {
+    for (let at = nodes[id]?.parent; at; at = nodes[at]?.parent) if (chosen.has(at)) return false;
+    return true;
+  });
 }
 
 /** Phần tử và mọi thứ bên trong, theo thứ tự hiện trong cây. */

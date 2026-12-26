@@ -1,0 +1,75 @@
+import { useMemo } from 'react';
+import type { RequestDoc, TreeNode } from '@/engine/api';
+import { t } from '@/i18n';
+import { blankRequest, isUnnamed } from './blank';
+import { docOf, type OpenDoc, useDocs } from './docs';
+import { equal } from './equal';
+
+/** Request chưa có chỗ trong cây. Nó tự được giữ lại, nên đóng tab không làm mất gì. */
+export const isDraft = (open: OpenDoc | undefined): open is OpenDoc => open?.saved === null;
+
+/** Chưa ai gõ gì vào, nên đóng tab là bỏ luôn. */
+export const isUntouched = ({ doc, copied = false }: OpenDoc): boolean =>
+  copied ||
+  (isUnnamed(doc.name) && equal(doc, { kind: 'request', ...blankRequest({ name: doc.name }) }));
+
+/** Phần tử có chỗ trong cây mà còn chữ chưa ghi vào file. Đóng lại mà không lưu là mất. */
+export const hasUnsaved = (open: OpenDoc | undefined): boolean =>
+  open?.dirty === true && open.saved !== null;
+
+/** Có chữ mà người dùng còn phải quay lại: nháp, hoặc phần tử sửa dở. */
+export const isUnfinished = (open: OpenDoc): boolean =>
+  isDraft(open) ? !isUntouched(open) : hasUnsaved(open);
+
+/** Tên hiện cho người dùng ở mọi nơi: trên tab, đầu trang và trong hộp thoại. */
+export const shownName = ({ doc, saved }: OpenDoc): string =>
+  doc.kind === 'request' && !saved ? suggestName(doc) : doc.name;
+
+/** Request chưa đặt tên thì lấy phần đường dẫn của URL làm tên. */
+export function suggestName({ name, url }: RequestDoc): string {
+  if (!isUnnamed(name)) return name;
+  const address = url.trim().replace(/^[a-z][\w+.-]*:\/\//i, '');
+  const slash = address.indexOf('/');
+  const path = slash < 0 ? '' : address.slice(slash).replace(/\/+$/, '');
+  return path || address || t('Request mới');
+}
+
+type Shown = Pick<TreeNode, 'id' | 'name' | 'method' | 'url' | 'tags'>;
+
+function describe(docs: Record<string, OpenDoc>): string {
+  const drafts = Object.values(docs)
+    .filter((open) => isDraft(open) && !isUntouched(open))
+    .toSorted((a, b) => (b.at ?? 0) - (a.at ?? 0));
+  const shown = drafts.map((open): Shown => {
+    const { method, url, tags } = open.doc as RequestDoc;
+    return { id: open.id, name: shownName(open), method, url, tags };
+  });
+  return JSON.stringify(shown);
+}
+
+/** Mọi nháp có chữ, mới nhất đứng đầu, ở dạng cây vẽ được. */
+export function useDrafts(): TreeNode[] {
+  // Gõ một chữ là mọi phần tử đang mở đổi theo, còn cây chỉ cần vẽ lại khi những gì nó hiện đổi.
+  const shown = useDocs(({ docs }) => describe(docs));
+  return useMemo(() => {
+    const rest = { kind: 'request' as const, parent: null, children: [], revision: '' };
+    const none = { status: null, color: null, examples: [], problem: null };
+    return (JSON.parse(shown) as Shown[]).map((draft) => ({ ...draft, ...rest, ...none }));
+  }, [shown]);
+}
+
+/** Đổi khi có thêm hoặc bớt một phần tử còn chữ chưa lưu. */
+export function useUnsaved(): Set<string> {
+  const ids = useDocs(({ docs }) =>
+    Object.values(docs)
+      .filter(hasUnsaved)
+      .map(({ id }) => id)
+      .join(' '),
+  );
+  return useMemo(() => new Set(ids.split(' ').filter(Boolean)), [ids]);
+}
+
+export const draftOf = (id: string): OpenDoc | undefined => {
+  const open = docOf(id);
+  return isDraft(open) ? open : undefined;
+};

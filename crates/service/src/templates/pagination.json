@@ -1,0 +1,125 @@
+{
+  "name": "[[Phân trang||Pagination]]",
+  "about": "[[Ba cách phân trang hay gặp: số trang, vị trí bắt đầu, và con trỏ. Con trỏ của trang kế được nhớ lại.||The three usual styles: page number, offset and cursor. The next cursor is remembered for you.]]",
+  "ask": [
+    "base",
+    "path",
+    "pageSize"
+  ],
+  "tree": {
+    "doc": {
+      "kind": "collection",
+      "name": "[[Phân trang||Pagination]]",
+      "description": "[[Giữ lại cách mà API của bạn dùng, xóa hai cách còn lại.||Keep the style your API uses and delete the other two.]]",
+      "variables": [
+        {
+          "name": "base",
+          "value": "http://localhost:3000",
+          "description": "[[Địa chỉ API||API address]]"
+        },
+        {
+          "name": "path",
+          "value": "items",
+          "description": "[[Đường dẫn của danh sách||Path of the list]]"
+        },
+        {
+          "name": "pageSize",
+          "value": "20",
+          "description": "[[Số bản ghi mỗi trang||Records per page]]"
+        },
+        {
+          "name": "page",
+          "value": "1",
+          "description": "[[Trang đang xem||Current page]]"
+        },
+        {
+          "name": "nextCursor",
+          "value": "",
+          "description": "[[Con trỏ của trang kế, tự có sau mỗi lần gửi||Cursor of the next page, filled in after each send]]"
+        }
+      ],
+      "scripts": {
+        "afterResponse": [
+          "pm.test('[[Trả về mã 2xx||Returns a 2xx status]]', () => {",
+          "  pm.expect(pm.response.code).to.be.within(200, 299);",
+          "});",
+          "const body = pm.response.json();",
+          "const rows = Array.isArray(body) ? body : body.items ?? body.data ?? body.results;",
+          "pm.test('[[Không quá số bản ghi mỗi trang||No more records than asked for]]', () => {",
+          "  pm.expect(rows, '[[không thấy danh sách trong response||no list in the response]]').to.be.an('array');",
+          "  pm.expect(rows.length).to.be.at.most(Number(pm.variables.get('pageSize')));",
+          "});"
+        ]
+      }
+    },
+    "children": [
+      {
+        "doc": {
+          "kind": "request",
+          "name": "[[Theo số trang||By page number]]",
+          "method": "GET",
+          "url": "{{base}}/{{path}}",
+          "params": [
+            {
+              "name": "page",
+              "value": "{{page}}"
+            },
+            {
+              "name": "limit",
+              "value": "{{pageSize}}"
+            }
+          ]
+        }
+      },
+      {
+        "doc": {
+          "kind": "request",
+          "name": "[[Theo vị trí||By offset]]",
+          "method": "GET",
+          "url": "{{base}}/{{path}}",
+          "params": [
+            {
+              "name": "offset",
+              "value": "0"
+            },
+            {
+              "name": "limit",
+              "value": "{{pageSize}}"
+            }
+          ]
+        }
+      },
+      {
+        "doc": {
+          "kind": "request",
+          "name": "[[Theo con trỏ||By cursor]]",
+          "method": "GET",
+          "url": "{{base}}/{{path}}",
+          "description": "[[Lần gửi đầu lấy trang đầu, mỗi lần gửi sau lấy trang kế tiếp. Hết trang thì quay về đầu.||The first send gets the first page and each later send the next one. After the last page it starts over.]]",
+          "params": [
+            {
+              "name": "cursor",
+              "value": "{{nextCursor}}"
+            },
+            {
+              "name": "limit",
+              "value": "{{pageSize}}"
+            }
+          ],
+          "scripts": {
+            "beforeRequest": [
+              "// [[Trang đầu chưa có con trỏ nên không gửi tham số này.||The first page has no cursor, so leave the parameter out.]]",
+              "if (!pm.collectionVariables.get('nextCursor')) pm.request.url.query.remove('cursor');"
+            ],
+            "afterResponse": [
+              "const page = pm.response.json();",
+              "const next = page.nextCursor ?? page.next_cursor ?? page.meta?.nextCursor ?? '';",
+              "pm.collectionVariables.set('nextCursor', next);",
+              "console.log(next ? `[[Trang kế||Next page]]: ${next}` : '[[Đã hết trang||No more pages]]');"
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

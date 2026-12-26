@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Page } from '@playwright/test';
+import { blankRequest } from '../../src/state/blank';
 import { expect, test } from './app';
 import { fillSample } from './sample';
 
@@ -43,11 +44,15 @@ test('tìm lần gửi bằng chữ không dấu, mở lại đúng như lúc g�
   await send(page, 'Đăng nhập');
   await send(page, 'Danh sách sách');
   await sendNew(page, `${server.url}/echo?ma=42`, '200 OK');
+  await address(page).press('Meta+ArrowRight');
+  await page.keyboard.press('Backspace');
+  await page.keyboard.type('3');
+  await page.keyboard.press('Enter');
+  await expect.poll(() => server.received.at(-1)?.path).toBe('/echo?ma=43');
   await page.keyboard.press('Meta+w');
-  await page.getByRole('button', { name: 'Không lưu' }).click();
 
   await page.keyboard.press('Meta+Shift+y');
-  await expect(sent(page, /./)).toHaveCount(3);
+  await expect(sent(page, /./)).toHaveCount(4);
   await page.getByRole('searchbox', { name: 'Tìm theo tên, địa chỉ' }).fill('dang NHAP');
   await expect(sent(page, /./)).toHaveCount(1);
   await expect(sent(page, /Đăng nhập/)).toBeVisible();
@@ -64,6 +69,37 @@ test('tìm lần gửi bằng chữ không dấu, mở lại đúng như lúc g�
   expect(server.received).toHaveLength(before + 1);
   expect(server.received.at(-1)?.path).toBe('/echo?ma=42');
   await expect(page.getByText(/Bạn đang xem lần gửi lúc/)).toHaveCount(0);
+});
+
+test('lướt qua các lần gửi chưa lưu không để lại nháp, sửa rồi mới thành nháp', async ({
+  openApp,
+  workspace,
+  server,
+}) => {
+  for (const path of ['login', 'books', 'echo']) {
+    const request = { doc: blankRequest({ url: `${server.url}/${path}` }) };
+    await workspace.call('request.send', { send: path, request });
+  }
+  const page = await openApp();
+  const tabs = page.getByRole('tablist', { name: 'Các tab' }).getByRole('tab');
+  await page.keyboard.press('Meta+Shift+y');
+  for (const path of ['login', 'books', 'echo']) {
+    await sent(page, new RegExp(path)).click();
+    await expect(address(page)).toHaveText(`${server.url}/${path}`);
+  }
+  await expect(tabs).toHaveCount(1);
+  const drafts = page.getByRole('treeitem', { name: /Nháp/ });
+  const showTree = () => page.getByRole('button', { name: 'Collections', exact: true }).click();
+  await showTree();
+  await expect(page.getByText('Chưa có collection', { exact: true })).toBeVisible();
+  await expect(drafts).toHaveCount(0);
+
+  await address(page).press('Meta+ArrowRight');
+  await page.keyboard.type('?moi=1');
+  await expect(drafts).toContainText('1');
+  await page.keyboard.press('Meta+w');
+  await expect(tabs).toHaveCount(0);
+  await expect(page.getByRole('treeitem', { name: /echo/ })).toBeVisible();
 });
 
 test('chọn ba lần gửi rồi lưu vào collection, theo đúng thứ tự đã gửi', async ({

@@ -48,12 +48,20 @@ pub(crate) struct Space {
 impl Space {
     /// `id` là khóa của dữ liệu trên máy này, có thể khác ID trong file.
     pub fn open(app: &App, id: String, files: Workspace) -> Result<Arc<Self>, ApiError> {
+        let space = Self::quiet(app, id, files)?;
+        space.watch(app);
+        import::watch(app, &space);
+        Ok(space)
+    }
+
+    /// Như [`Space::open`] nhưng không nghe những gì đổi từ bên ngoài, dành cho một việc rồi bỏ.
+    pub fn quiet(app: &App, id: String, files: Workspace) -> Result<Arc<Self>, ApiError> {
         let jar = match app.db().cookies(&id)? {
             // Kho cookie hỏng thì bắt đầu lại với kho trống, còn hơn không mở được workspace.
             Some(text) => Jar::from_json(&text).unwrap_or_default(),
             None => Jar::new(),
         };
-        let space = Arc::new(Self {
+        Ok(Arc::new(Self {
             id,
             root: files.root().to_owned(),
             jar: Arc::new(jar),
@@ -65,10 +73,7 @@ impl Space {
             env_files: Mutex::default(),
             users: AtomicUsize::new(0),
             lost: AtomicBool::new(false),
-        });
-        space.watch(app);
-        import::watch(app, &space);
-        Ok(space)
+        }))
     }
 
     /// Làm việc với file rồi báo những gì đã đổi, kể cả khi việc đó hỏng giữa chừng.

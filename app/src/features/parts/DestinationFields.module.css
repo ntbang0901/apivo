@@ -1,0 +1,6 @@
+.waiting {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: min(220px, 30vh);
+}

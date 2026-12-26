@@ -1,4 +1,4 @@
-use s1post_local::{Db, Key, LocalData, NewHistory, SecretInfo};
+use s1post_local::{Db, Key, LocalData, NewHistory, SecretInfo, TrashEntry};
 use serde_json::json;
 
 fn known(db: &Db) -> Vec<String> {
@@ -48,8 +48,15 @@ fn erasing_leaves_nothing_of_one_workspace_and_everything_of_the_others() {
         db.set_local_value(id, "e", "token", Some(&json!("x")))
             .unwrap();
         db.save_cookies(id, &json!([])).unwrap();
-        db.add_trash(id, &format!("rac-{id}"), "request", "R", &json!({}))
-            .unwrap();
+        db.add_trash(&TrashEntry {
+            id: format!("rac-{id}"),
+            workspace: id.into(),
+            removed_at: 1,
+            kind: "request".into(),
+            name: "R".into(),
+            origin: json!({}),
+        })
+        .unwrap();
         db.add_history(id, &NewHistory::default()).unwrap();
         let owner = format!("values/{id}/e");
         db.put_secret(&key, &owner, "token", "gia-tri", &SecretInfo::default())

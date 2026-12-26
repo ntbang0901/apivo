@@ -17,6 +17,21 @@ describe('con trỏ khi hộp thoại vừa mở', () => {
     await focused(screen.getByRole('textbox', { name: 'Tên' }));
   });
 
+  it('bỏ qua ô ẩn mà các ô chọn đặt kèm', async () => {
+    render(
+      <Dialog title="Chuyển" onClose={nothing} onSubmit={nothing}>
+        <Select
+          label="Workspace"
+          value="a"
+          options={[{ value: 'a', label: 'A' }]}
+          onChange={nothing}
+        />
+        <TextField label="Tên" value="" onChange={nothing} />
+      </Dialog>,
+    );
+    await focused(screen.getByRole('textbox', { name: 'Tên' }));
+  });
+
   it('nằm ở nơi nội dung chỉ định', async () => {
     render(
       <Dialog title="Phím tắt" onClose={nothing} onSubmit={nothing}>

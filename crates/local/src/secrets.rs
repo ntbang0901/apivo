@@ -90,6 +90,13 @@ impl Db {
         )?;
         Ok(())
     }
+
+    /// Bỏ mọi giá trị bí mật của một nơi dùng.
+    pub fn remove_secrets(&self, owner: &str) -> Result<(), DbError> {
+        self.lock()
+            .execute("DELETE FROM secret WHERE owner = ?1", [owner])?;
+        Ok(())
+    }
 }
 
 fn place(owner: &str, name: &str) -> String {

@@ -3,7 +3,7 @@ use std::sync::Arc;
 use s1post_local::Db;
 use s1post_store::{StoreError, Workspace};
 
-use crate::{ApiError, App, AppEvent, ErrorCode, space::Space};
+use crate::{ApiError, App, AppEvent, ErrorCode, domain::workspace, space::Space};
 
 /// Ai đang gọi: app, và workspace mà cửa sổ gọi đang mở.
 #[derive(Clone)]
@@ -34,6 +34,14 @@ impl Ctx {
         let app = self.app.clone();
         let done = tokio::task::spawn_blocking(move || space.edit(&app, work)).await?;
         Ok(done?)
+    }
+
+    /// Để làm việc với workspace ở thư mục này. `None` là workspace đang mở.
+    pub async fn at(&self, root: Option<String>) -> Result<Self, ApiError> {
+        match root {
+            Some(root) => workspace::visit(self, &root).await,
+            None => Ok(self.clone()),
+        }
     }
 
     /// Báo cho mọi cửa sổ đang mở workspace này.

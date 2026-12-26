@@ -1,0 +1,91 @@
+import { create } from 'zustand';
+import { t } from '@/i18n';
+import { confirm } from '@/ui/dialogs';
+import { toast } from '@/ui/toast';
+import { docOf, useDocs } from './docs';
+import { hasUnsaved } from './drafts';
+import { useSends } from './send';
+import { openWorkspace, useSession } from './session';
+import { openItem, whenTabsReady } from './tabs';
+import { nodeOf } from './tree';
+import { useKnown } from './workspaces';
+
+/** Chỉ thẳng tới một phần tử trong app trên máy này. */
+export interface Link {
+  workspace: string;
+  item: string;
+  /** Mẫu response nằm trong `item`. */
+  example: string | null;
+}
+
+/** Phần tử vừa được mở bằng link, để cây hiện nó ra. */
+export const useOpenedLink = create<{ link: Link | null }>(() => ({ link: null }));
+
+const START = 's1post://open?';
+/** Trình duyệt thêm gạch chéo sau `open`, còn ứng dụng soạn thảo bọc link trong `<…>`. */
+const LINK = /^<?s1post:\/\/open\/?\?([^>]*)>?$/i;
+
+/** `null` khi chưa mở workspace nào. */
+export function linkTo(item: string, example?: string): string | null {
+  const { workspace } = useSession.getState();
+  if (!workspace) return null;
+  const parts = { workspace: workspace.id, item, ...(example && { example }) };
+  return START + new URLSearchParams(parts);
+}
+
+export function parseLink(text: string): Link | null {
+  const query = LINK.exec(text.trim())?.[1];
+  const parts = new URLSearchParams(query);
+  const workspace = parts.get('workspace');
+  const item = parts.get('item');
+  return workspace && item ? { workspace, item, example: parts.get('example') } : null;
+}
+
+export async function openLink(text: string): Promise<boolean> {
+  const link = parseLink(text);
+  return link ? goTo(link) : refuse(t('Link này không đúng dạng của app'));
+}
+
+/** Mở đúng chỗ mà link chỉ tới, kể cả khi nó ở workspace khác. `false` khi không mở được. */
+export async function goTo(link: Link): Promise<boolean> {
+  if (useSession.getState().workspace?.id !== link.workspace && !(await enter(link))) return false;
+  if (!nodeOf(link.item)) {
+    return refuse(
+      t('Không còn thấy thứ mà link này chỉ tới'),
+      t('Có thể nó đã bị xóa hoặc chuyển đi.'),
+    );
+  }
+  openItem(link.item);
+  useOpenedLink.setState({ link });
+  return true;
+}
+
+function refuse(title: string, description?: string): false {
+  toast(title, { kind: 'error', description });
+  return false;
+}
+
+async function enter({ workspace }: Link): Promise<boolean> {
+  const target = useKnown.getState().list.find(({ id }) => id === workspace);
+  if (!target) {
+    return refuse(
+      t('Chưa từng mở workspace này trên máy này'),
+      t('Mở thư mục của workspace đó một lần rồi dùng lại link.'),
+    );
+  }
+  const isBusy =
+    Object.keys(useSends.getState().sending).length > 0 ||
+    Object.keys(useDocs.getState().docs).some((id) => hasUnsaved(docOf(id)));
+  const isAgreed =
+    !isBusy ||
+    (await confirm({
+      title: t('Chuyển sang workspace “{name}”?', { name: target.name }),
+      message: t(
+        'Ở đây còn thay đổi chưa lưu hoặc request đang gửi. Chữ chưa lưu được giữ lại, mở lại workspace này là thấy.',
+      ),
+      confirmLabel: t('Chuyển sang'),
+    }));
+  if (!isAgreed || !(await openWorkspace(target.path))) return false;
+  await whenTabsReady();
+  return true;
+}

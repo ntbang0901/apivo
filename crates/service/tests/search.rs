@@ -238,7 +238,7 @@ async fn the_file_of_global_variables_has_no_name_to_replace() {
 #[tokio::test(flavor = "multi_thread")]
 async fn unreadable_files_are_named_instead_of_ignored() {
     let bench = Bench::new().await;
-    let (_, folder, list) = shop(&bench).await;
+    let (_, _, list) = shop(&bench).await;
     let mut waiting = vec![bench.root()];
     while let Some(path) = waiting.pop() {
         if path.is_dir() {
@@ -352,6 +352,47 @@ async fn replacing_can_be_undone_in_one_step() {
     // Hoàn tác lần nữa thì phần tử đã khác bản vừa thay.
     let again = bench.call("search.restore", back).await;
     assert_eq!(again, json!({ "restored": 0, "changed": [list] }));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn text_a_request_takes_from_its_origin_is_replaced_at_the_origin() {
+    let bench = Bench::new().await;
+    let group = |name: &str| json!({ "kind": "collection", "name": name });
+    let shop = bench.add(None, group("Cửa hàng")).await;
+    let store = bench.add(None, group("Kho")).await;
+    let doc = request("Gốc", "http://cu.test/a");
+    let origin = bench.add(Some(&shop), doc).await;
+    let params = json!({ "ids": [origin], "place": { "parent": store } });
+    let copy = bench.call("item.link", params).await["ids"][0].clone();
+    let copy = copy.as_str().unwrap();
+    let before = doc_of(&bench, copy).await;
+    assert_eq!(before["link"], json!({ "to": origin, "own": [] }));
+
+    let found = find(&bench, "cu.test", json!({})).await;
+    assert_eq!(found["total"], 1);
+    assert_eq!(found["items"][0]["id"], json!(origin));
+    let params = replace_params(&found, "cu.test", json!({}), "moi.test", json!([]));
+    let done = bench.call("search.replace", params).await;
+    let after = doc_of(&bench, copy).await;
+    assert_eq!(after["url"], "http://moi.test/a");
+    assert_eq!(after["link"], before["link"]);
+    let back = json!({ "items": done["undo"], "skipChanged": false });
+    bench.call("search.restore", back).await;
+    assert_eq!(doc_of(&bench, copy).await, before);
+
+    // Bản gốc nằm ngoài nơi đang tìm thì chữ đó phải hiện ở bản liên kết, và thay ở đó là viết riêng.
+    let within = json!({ "filter": { "within": store } });
+    let found = find(&bench, "cu.test", within.clone()).await;
+    assert_eq!(found["items"][0]["id"], copy);
+    let params = replace_params(&found, "cu.test", within, "rieng.test", json!([]));
+    let done = bench.call("search.replace", params).await;
+    assert_eq!(doc_of(&bench, &origin).await["url"], "http://cu.test/a");
+    let after = doc_of(&bench, copy).await;
+    assert_eq!(after["url"], "http://rieng.test/a");
+    assert_eq!(after["link"]["own"], json!(["address"]));
+    let back = json!({ "items": done["undo"], "skipChanged": false });
+    bench.call("search.restore", back).await;
+    assert_eq!(doc_of(&bench, copy).await, before);
 }
 
 #[tokio::test(flavor = "multi_thread")]

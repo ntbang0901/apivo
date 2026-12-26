@@ -1,12 +1,14 @@
-import type { Doc, Spot } from '@/engine/api';
+import type { Doc, Spot, TreeNode } from '@/engine/api';
 import { call } from '@/engine/client';
-import { attempt, createItem, duplicateItems, moveItems, outermost } from '@/features/parts/items';
+import { attempt, createItem, duplicateItems, moveItems } from '@/features/parts/items';
+import { leftBehind } from '@/features/parts/leftBehind';
+import { undoable } from '@/features/parts/undo';
 import { t } from '@/i18n';
 import { showArea } from '@/shell/areas';
 import { blankCollection, blankFolder, blankRequest } from '@/state/blank';
 import { openItem } from '@/state/tabs';
-import { nodeOf, useTree } from '@/state/tree';
-import { revealItem, setOpen, useTreeView } from './view';
+import { nodeOf, outermost } from '@/state/tree';
+import { byName, revealItem, setOpen, useTreeView } from './view';
 
 /** Tạo xong thì cho đặt tên ngay tại chỗ trong cây. */
 async function createAndName(doc: Doc, place: Spot): Promise<void> {
@@ -35,70 +37,61 @@ export async function duplicate(ids: string[]): Promise<void> {
 }
 
 export async function move(ids: string[], place: Spot): Promise<void> {
-  await moveItems(ids, place);
-  if (place.parent) setOpen([place.parent], true);
+  if ((await moveItems(ids, place)) && place.parent) setOpen([place.parent], true);
 }
 
 export async function copyInto(ids: string[], place: Spot): Promise<void> {
-  await attempt(t('Chưa dán được'), async () => {
-    let { index } = place;
-    for (const id of outermost(ids)) {
-      const tree = await call('item.tree', { id });
-      const spot = index === undefined ? place : { ...place, index: index++ };
-      const { id: copy } = await call('item.insert', { tree, place: spot });
-      revealItem(copy);
-    }
-  });
+  const copied = await attempt(t('Chưa dán được'), () =>
+    call('item.copyTo', { ids: outermost(ids), place, environments: [] }),
+  );
+  if (!copied) return;
+  const title = t('Đã chép {count} mục', { count: copied.ids.length });
+  added(copied.ids, title, leftBehind(copied.secrets));
 }
 
-/** Chuyển cả danh sách con về cuối theo thứ tự tên, trong một lần ghi. */
-export async function sortByName(id: string): Promise<void> {
-  const { nodes } = useTree.getState();
-  const children = nodes[id]?.children ?? [];
-  const rank = (child: string) => (nodes[child]?.kind === 'folder' ? 0 : 1);
-  const name = (child: string) => nodes[child]?.name ?? '';
-  const compare = new Intl.Collator('vi', { numeric: true, sensitivity: 'base' }).compare;
-  const ids = children.toSorted((a, b) => rank(a) - rank(b) || compare(name(a), name(b)));
-  await move(ids, { parent: id });
+export async function linkInto(ids: string[], place: Spot): Promise<void> {
+  const linked = await attempt(t('Chưa dán được'), () =>
+    call('item.link', { ids: outermost(ids), place }),
+  );
+  const count = linked?.ids.length ?? 0;
+  added(linked?.ids ?? [], t('Đã dán {count} bản theo bản gốc', { count }));
 }
 
-interface Clipboard {
-  ids: string[];
-  isCut: boolean;
+function added(ids: string[], title: string, description?: string): void {
+  if (!ids.length) return;
+  for (const id of ids) revealItem(id);
+  const undo = () => attempt(t('Chưa hoàn tác được'), () => call('item.remove', { ids }));
+  undoable(title, undo, { description });
 }
 
-let clipboard: Clipboard | null = null;
+const METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'];
 
-export function copyItems(ids: string[], isCut = false): void {
-  clipboard = { ids: outermost(ids), isCut };
-}
+const methodRank = ({ method }: TreeNode) => {
+  const known = METHODS.indexOf(method ?? 'GET');
+  return known < 0 ? METHODS.length : known;
+};
 
-const known = (ids: string[]) => ids.filter((id) => nodeOf(id));
+const COMPARE = {
+  name: (a: TreeNode, b: TreeNode) => byName(a.name, b.name),
+  method: (a: TreeNode, b: TreeNode) =>
+    methodRank(a) - methodRank(b) || byName(a.method ?? '', b.method ?? ''),
+};
 
-export function canPaste(target: string): boolean {
-  const node = nodeOf(target);
-  const ids = known(clipboard?.ids ?? []);
-  if (!node || !ids.length) return false;
-  const areRoots = ids.some((id) => nodeOf(id)?.kind === 'collection');
-  return areRoots ? node.kind === 'collection' : true;
-}
-
-/** Dán vào trong thư mục đang chọn, hoặc ngay dưới request đang chọn. */
-export async function paste(target: string): Promise<void> {
-  const node = nodeOf(target);
-  if (!clipboard || !node || !canPaste(target)) return;
-  const { ids, isCut } = clipboard;
-  const areRoots = known(ids).some((id) => nodeOf(id)?.kind === 'collection');
-  const siblings = node.parent ? (nodeOf(node.parent)?.children ?? []) : [];
-  const place: Spot = areRoots
-    ? { index: useTree.getState().collections.indexOf(target) + 1 }
-    : node.kind === 'request' && node.parent
-      ? { parent: node.parent, index: siblings.indexOf(target) + 1 }
-      : { parent: target };
-  if (isCut) {
-    clipboard = null;
-    await move(known(ids), place);
-  } else {
-    await copyInto(known(ids), place);
-  }
+/** Xếp những gì nằm ngay trong một thư mục, folder đứng trước. Làm một lần, không tự xếp về sau. */
+export async function sortChildren(id: string, by: keyof typeof COMPARE): Promise<void> {
+  const parent = nodeOf(id);
+  if (!parent) return;
+  const children = parent.children.flatMap((child) => nodeOf(child) ?? []);
+  const rank = ({ kind }: TreeNode) => (kind === 'folder' ? 0 : 1);
+  const sorted = children.toSorted((a, b) => rank(a) - rank(b) || COMPARE[by](a, b));
+  if (sorted.every((node, index) => node === children[index])) return;
+  const title =
+    by === 'name'
+      ? t('Đã sắp “{name}” theo tên', { name: parent.name })
+      : t('Đã sắp “{name}” theo method', { name: parent.name });
+  await moveItems(
+    sorted.map((node) => node.id),
+    { parent: id },
+    title,
+  );
 }

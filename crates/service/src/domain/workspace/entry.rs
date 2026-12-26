@@ -7,11 +7,11 @@ use std::{
 
 use s1post_store::{Manifest, StoreError, Workspace, id_from};
 
-use super::WorkspaceInfo;
-use crate::{ApiError, AppEvent, ctx::Ctx, space::Space};
+use super::{WorkspaceInfo, place, read};
+use crate::{ApiError, AppEvent, ctx::Ctx, domain::trash, space::Space};
 
 /// Đường dẫn thật, để hai cách viết cùng một thư mục không bị coi là hai nơi.
-pub(super) fn real(path: &Path) -> PathBuf {
+pub(crate) fn real(path: &Path) -> PathBuf {
     fs::canonicalize(path).unwrap_or_else(|_| path.to_owned())
 }
 
@@ -24,7 +24,25 @@ pub(super) fn enter(ctx: &Ctx, files: Workspace) -> Result<WorkspaceInfo, ApiErr
     ctx.db()
         .remember_workspace(&info.id, &manifest, &info.path, &info.name)?;
     ctx.app.emit(None, AppEvent::WorkspacesChanged);
+    trash::sweep(&ctx.app);
     info.with_own_look(ctx)
+}
+
+/// Để làm một việc với workspace ở thư mục khác. Nó đang mở thì dùng chung, chưa mở thì chỉ mở cho
+/// việc này.
+pub(crate) async fn visit(ctx: &Ctx, path: &str) -> Result<Ctx, ApiError> {
+    let root = place::expand(path)?;
+    let space = match ctx.app.space_at(&root) {
+        Some(space) => space,
+        None => {
+            let files = read(root).await?;
+            Space::quiet(&ctx.app, local_id(ctx, &files)?, files)?
+        }
+    };
+    Ok(Ctx {
+        app: ctx.app.clone(),
+        space: Some(space),
+    })
 }
 
 /// Chỗ dùng chung của mọi cửa sổ mở thư mục này. Thư mục vừa sang chỗ khác thì các cửa sổ đang mở

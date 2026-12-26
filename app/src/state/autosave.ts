@@ -2,13 +2,18 @@ import { t } from '@/i18n';
 import { toastError } from '@/ui/toast';
 import { docOf, isTypedElsewhere, type OpenDoc, saveDoc, useDocs } from './docs';
 import { writeLater } from './later';
+import { undecidedParts } from './linked';
 import { useSettings } from './settings';
 
 /** Ngừng gõ chừng này thì lưu. */
 const DELAY = 1000;
 
-/** Request chưa có chỗ trong cây, hay file vừa bị sửa từ ngoài, thì phải để người dùng quyết. */
-const canSave = ({ dirty, saved, outside }: OpenDoc) => dirty && saved !== null && outside === null;
+/**
+ * Request chưa có chỗ trong cây, file vừa bị sửa từ ngoài, hay đang hỏi sửa bản gốc hoặc sửa riêng,
+ * thì phải để người dùng quyết.
+ */
+const canSave = (open: OpenDoc) =>
+  open.dirty && open.saved !== null && open.outside === null && !undecidedParts(open).length;
 
 async function save(id: string): Promise<void> {
   const open = docOf(id);

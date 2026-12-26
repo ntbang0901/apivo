@@ -2,14 +2,17 @@ import { ChevronRight, MoreHorizontal, Save } from 'lucide-react';
 import { useState } from 'react';
 import { PlacedInput } from '@/editor/place';
 import { t } from '@/i18n';
-import { save, saveAs, shownName } from '@/shell/saving';
+import { itemMenu } from '@/shell/registry';
+import { save, saveAs } from '@/shell/saving';
 import { useShortcut } from '@/shell/shortcuts';
 import { editDoc, useDocs } from '@/state/docs';
+import { shownName } from '@/state/drafts';
 import { useParent } from '@/state/inherited';
 import { openItem } from '@/state/tabs';
 import { pathTo, useTree } from '@/state/tree';
 import { Button, IconButton } from '@/ui/Button';
 import { Menu } from '@/ui/Menu';
+import { LinkChip } from './linked/LinkChip';
 import styles from './RequestHeader.module.css';
 
 /** Đường dẫn trong cây, tên sửa được tại chỗ, và nút lưu. */
@@ -33,6 +36,7 @@ export function RequestHeader({ id }: { id: string }) {
           </span>
         ))}
         <Name value={shownName(open)} onChange={(name) => editDoc<'request'>(id, { name })} />
+        <LinkChip id={id} />
       </nav>
       <Button
         size="sm"
@@ -45,13 +49,14 @@ export function RequestHeader({ id }: { id: string }) {
       </Button>
       <Menu
         align="end"
-        items={[
+        items={() => [
           { label: t('Lưu'), shortcut: saveKeys, onSelect: () => void save(id) },
           {
             label: t('Lưu thành request khác…'),
             shortcut: saveAsKeys,
             onSelect: () => void saveAs(id),
           },
+          ...(nodes[id] ? itemMenu([nodes[id]]) : []),
         ]}
       >
         <IconButton label={t('Việc khác với request này')} icon={MoreHorizontal} size="sm" />

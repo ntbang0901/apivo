@@ -44,12 +44,11 @@ impl Writer<'_, '_> {
                 let mut copy = name.to_owned();
                 self.name_copy(&mut copy, old.as_deref())?;
                 doc_mut(&mut tree).set_name(copy);
-                let tree = if old.is_some() {
-                    tree.with_new_ids()
-                } else {
-                    tree
+                let copies = match old {
+                    Some(_) => Tree::with_new_ids(&[tree]),
+                    None => vec![tree],
                 };
-                self.desk.insert(&tree, &Place::default())?
+                self.desk.insert(&copies[0], &Place::default())?
             }
         };
         self.fill_secrets(&id, secrets)?;

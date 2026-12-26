@@ -1,7 +1,7 @@
 import type { Spot } from '@/engine/api';
 import { call } from '@/engine/client';
 import { t } from '@/i18n';
-import { suggestName } from '@/shell/saving';
+import { suggestName } from '@/state/drafts';
 import { nodeOf } from '@/state/tree';
 import { confirm } from '@/ui/dialogs';
 import { toast } from '@/ui/toast';

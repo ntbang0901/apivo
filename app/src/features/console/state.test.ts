@@ -1,6 +1,7 @@
 import { expect, test, vi } from 'vitest';
 import type { ConsoleEntry } from '@/engine/api';
 import { fakeEngine } from '../../../tests/engine';
+import { moveTo } from '../../../tests/workspaces';
 import { textOf } from './entries';
 import { useConsole } from './state';
 
@@ -22,4 +23,17 @@ test('dòng đã hiện mà app gửi lại thì thay đúng chỗ, không thêm
   const masked = [printed(2, 'rat-kin', '****'), printed(3, 'rat-kin', '****')];
   engine.emit({ type: 'console', entries: masked });
   await vi.waitFor(() => expect(shown()).toEqual(['một', '****', '****']));
+});
+
+test('dòng của workspace cũ về muộn thì bị bỏ', async () => {
+  const answers: ((entries: ConsoleEntry[]) => void)[] = [];
+  fakeEngine({ 'console.list': () => new Promise((done) => answers.push(done)) });
+  moveTo('a');
+  moveTo('b');
+  await vi.waitFor(() => expect(answers).toHaveLength(2));
+  answers[1]?.([printed(2, 'của b')]);
+  await vi.waitFor(() => expect(shown()).toEqual(['của b']));
+  answers[0]?.([printed(1, 'của a')]);
+  await new Promise((done) => setTimeout(done));
+  expect(shown()).toEqual(['của b']);
 });

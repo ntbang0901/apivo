@@ -78,6 +78,18 @@ beforeEach(async () => {
 });
 
 describe('bảng tìm nhanh', () => {
+  it('nhận chữ ngay lúc hiện ra, đóng lại thì con trỏ về chỗ cũ', async () => {
+    await userEvent.keyboard('{Escape}');
+    render(<button type="button">Cây</button>);
+    const tree = screen.getByRole('button', { name: 'Cây' });
+    tree.focus();
+    act(() => void openPalette());
+    // Không đợi: chữ gõ trong lúc đợi sẽ rơi vào cây.
+    expect(screen.getByRole('combobox')).toHaveFocus();
+    await userEvent.keyboard('{Escape}');
+    await vi.waitFor(() => expect(tree).toHaveFocus());
+  });
+
   it('tìm được cả request, lệnh và trang cài đặt, gõ không dấu cũng được', async () => {
     await type('gui');
     expect(names()).toEqual([

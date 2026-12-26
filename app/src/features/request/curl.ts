@@ -2,9 +2,9 @@ import { replaceText } from '@/editor/replaceText';
 import type { CurlNote, RequestDoc } from '@/engine/api';
 import { call } from '@/engine/client';
 import { sentence, t } from '@/i18n';
-import { docOf, editDoc, newRequest } from '@/state/docs';
+import { docOf, newRequest } from '@/state/docs';
 import { inheritedAuth } from '@/state/inherited';
-import { activeItem, openItem, openTab, removeTab } from '@/state/tabs';
+import { activeItem, discardTab, openItem, openTab } from '@/state/tabs';
 import { nodeOf } from '@/state/tree';
 import { toast, toastError } from '@/ui/toast';
 import { importText } from '../import/open';
@@ -97,7 +97,7 @@ async function place(id: string, requests: RequestDoc[], notes: CurlNote[]): Pro
     });
     return;
   }
-  if (isFree && !docOf(id)?.saved) removeTab({ type: 'item', id });
+  if (isFree && !docOf(id)?.saved) discardTab(id);
   openItem(first);
   tell(t('Đã mở {count} request từ lệnh cURL', { count: guarded.length }), lines);
 }
@@ -107,9 +107,7 @@ function openAll(before: string | null, requests: RequestDoc[], parent: string |
   const opened: string[] = [];
   for (const { name: _, ...request } of requests) {
     // Tên lấy theo địa chỉ như mọi request chưa đặt tên, nên sửa địa chỉ thì tên đổi theo.
-    const id = newRequest({}, parent);
-    // Sửa sau khi tạo thì tab mang dấu chưa lưu, và đóng tab sẽ hỏi trước khi bỏ.
-    editDoc<'request'>(id, request);
+    const id = newRequest(request, parent);
     const after = opened.at(-1) ?? before;
     openTab({ type: 'item', id }, after ? { after: { type: 'item', id: after } } : {});
     opened.push(id);
@@ -126,7 +124,7 @@ function replace(id: string, draft: string): void {
     return;
   }
   const undo = fillEverything(id, doc);
-  removeTab({ type: 'item', id: draft });
+  discardTab(draft);
   openItem(id);
   tell(t('Đã thay nội dung request'), [], { label: t('Hoàn tác'), run: undo });
 }

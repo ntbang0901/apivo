@@ -1,11 +1,11 @@
 import { create } from 'zustand';
 import type { OpenedHistory, RequestDoc, SendReport } from '@/engine/api';
-import { call } from '@/engine/client';
+import { call, currentWorkspace, whileHere } from '@/engine/client';
 import { t } from '@/i18n';
 import { docOf, editDoc, useDocs } from '@/state/docs';
 import { equal } from '@/state/equal';
 import { onEngine } from '@/state/events';
-import { showReport, useSends } from '@/state/send';
+import { clearReport, showReport, useSends } from '@/state/send';
 import { toast } from '@/ui/toast';
 import { attempt } from '../parts/items';
 import { closeFeed, feedOf, openFeed, readMore } from './feeds';
@@ -57,11 +57,12 @@ export async function showSend(id: string, entry: number): Promise<void> {
   if (shownEntry(id) === entry) return;
   const latest = viewingOf(id)?.latest;
   if (latest?.history === entry) return showReport(id, latest);
+  const isHere = whileHere();
   const [opened, newest] = await Promise.all([
     call('history.open', { id: entry }),
     newestOf(ownerOf(id)),
   ]);
-  view(id, opened, newest === entry);
+  if (isHere()) view(id, opened, newest === entry);
 }
 
 export const showSendOrSay = (id: string, entry: number): Promise<unknown> =>
@@ -142,10 +143,24 @@ onEngine('historyAdded', ({ entry: { item } }) => {
       useViewings.setState({ [id]: { ...viewing, isNewest: false } });
   }
 });
+
+/** Về bản mới nhất, để lần sau mở lại tab không thấy lần cũ hiện ra như vừa gửi xong. */
+function leave(id: string): void {
+  const viewing = viewingOf(id);
+  if (viewing?.latest) showReport(id, viewing.latest);
+  else if (viewing) clearReport(id);
+}
+
+let place = currentWorkspace();
 useDocs.subscribe(({ docs }, before) => {
   if (docs === before.docs) return;
-  const left = Object.entries(useViewings.getState()).filter(([id]) => docs[id]);
-  useViewings.setState(Object.fromEntries(left), true);
+  // Workspace vừa mở có thể có request cùng ID, nhưng lần gửi đang xem không phải của nó.
+  const isHere = place === currentWorkspace();
+  place = currentWorkspace();
+  const viewings = Object.entries(useViewings.getState());
+  const isOpen = (id: string) => isHere && docs[id] !== undefined;
+  for (const [id] of viewings) if (!isOpen(id)) leave(id);
+  useViewings.setState(Object.fromEntries(viewings.filter(([id]) => isOpen(id))), true);
   const used = new Set(Object.keys(docs).flatMap((id) => [id, ownerOf(id)]));
   const closed = Object.keys(before.docs).filter((id) => !docs[id]);
   for (const key of closed.flatMap((id) => [id, ownerOf(id)])) if (!used.has(key)) closeFeed(key);

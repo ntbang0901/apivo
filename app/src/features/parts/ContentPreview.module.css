@@ -1,0 +1,61 @@
+.nodes {
+  flex: none;
+  max-height: 40%;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.space {
+  position: relative;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.space li {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+}
+
+.space button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  height: 26px;
+  padding-right: 8px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+}
+
+.space button:hover {
+  background: var(--surface-2);
+}
+
+.space button[aria-current] {
+  background: var(--accent-soft);
+}
+
+.space button:focus-visible {
+  outline-offset: -2px;
+}
+
+.space span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.doc {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  overflow: auto;
+}

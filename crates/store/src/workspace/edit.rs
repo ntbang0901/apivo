@@ -4,14 +4,22 @@
 use std::{
     collections::HashSet,
     path::{Path, PathBuf},
+    slice,
+    sync::Arc,
 };
 
 use super::{
     COLLECTIONS, ENVIRONMENTS, Entry, GLOBALS, Place, StoreError, Workspace, disk,
+    link::{Batch, Bonds},
+    load,
     naming::{COLLECTION_FILE, EXTENSION, FOLDER_FILE, free_name, key, slug, taken},
 };
 use crate::{Doc, Kind, Tree};
+use serde::{Deserialize, Serialize};
+use ts_rs::TS;
 
+/// Thứ tự ghi lại cho phần tử vốn không có thứ tự. Đứng sau mọi phần tử khác mà JSON vẫn giữ đúng.
+const LAST: i64 = 1 << 52;
 /// Khoảng cách giữa hai phần tử liền nhau, để chèn vào giữa mà không phải sửa các file khác.
 const STEP: i64 = 1000;
 
@@ -24,6 +32,18 @@ pub struct Removed {
     pub place: Place,
     /// File hoặc thư mục đang nằm trong thùng rác.
     pub path: PathBuf,
+    /// Số bản liên kết đã được tách ra vì bản gốc của chúng bị xóa.
+    pub detached: usize,
+}
+
+/// Chỗ đứng cũ của một phần tử, để hoàn tác một lần chuyển hay sắp xếp.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+pub struct Placed {
+    id: String,
+    parent: Option<String>,
+    /// `null` khi file không ghi thứ tự, nên phần tử đứng cuối.
+    #[ts(type = "number | null")]
+    order: Option<i64>,
 }
 
 impl Workspace {
@@ -33,24 +53,64 @@ impl Workspace {
 
     /// Thêm một phần tử cùng mọi thứ bên trong. Giữ nguyên ID, trừ ID đã có trong workspace.
     pub fn insert(&mut self, tree: &Tree, place: &Place) -> Result<String, StoreError> {
-        let kind = tree.doc.kind();
-        self.check_place(kind, place)?;
-        let tree = self.fresh_ids(tree, &mut HashSet::new());
-        let order = self.make_room(kind, place, 1, &[])?;
+        let ids = self.insert_all(slice::from_ref(tree), place)?;
+        Ok(ids.into_iter().next().unwrap_or_default())
+    }
+
+    /// Thêm nhiều phần tử đứng liền nhau. Hỏng ở một phần tử thì không phần tử nào được thêm.
+    pub fn insert_all(&mut self, trees: &[Tree], place: &Place) -> Result<Vec<String>, StoreError> {
+        let Some(first) = trees.first() else {
+            return Ok(vec![]);
+        };
+        let kind = first.doc.kind();
+        for tree in trees {
+            self.check_place(tree.doc.kind(), place)?;
+            if (tree.doc.kind() == Kind::Environment) != (kind == Kind::Environment) {
+                return Err(StoreError::Refused(
+                    "collection và environment không nằm chung một chỗ được".into(),
+                ));
+            }
+        }
+        let mut used: HashSet<String> = self.entries.keys().cloned().collect();
+        let trees = Tree::with_ids(trees, &mut |id| {
+            let is_free = !id.is_empty() && !used.contains(id);
+            let id = if is_free {
+                id.to_owned()
+            } else {
+                crate::new_id()
+            };
+            used.insert(id.clone());
+            id
+        });
+        let trees = self.adopt_links(trees);
+        let order = self.make_room(kind, place, trees.len(), &[])?;
         let dir = self.children_dir(kind, place.parent.as_deref())?;
         disk::make_dir(&dir)?;
-        let home = dir.join(file_name(&tree.doc, kind, &taken(&dir)));
-        // Hỏng giữa chừng thì không để lại một nửa collection trong cây.
-        let draft = disk::draft(&dir);
-        if let Err(error) =
-            write_tree(&tree, &draft, order).and_then(|()| disk::relocate(&draft, &home))
-        {
-            let _ = disk::discard(&draft);
-            return Err(error);
+        let mut taken = taken(&dir);
+        let mut homes = vec![];
+        for (index, tree) in trees.iter().enumerate() {
+            let kind = tree.doc.kind();
+            let name = file_name(tree.doc.name(), kind, &taken);
+            let home = dir.join(&name);
+            // Hỏng giữa chừng thì không để lại một nửa collection trong cây.
+            let draft = disk::draft(&dir);
+            let order = order + index as i64 * STEP;
+            if let Err(error) =
+                write_tree(tree, &draft, order).and_then(|()| disk::relocate(&draft, &home))
+            {
+                for path in homes.iter().map(|(_, home)| home).chain([&draft]) {
+                    let _ = disk::discard(path);
+                }
+                return Err(error);
+            }
+            taken.insert(key(&name));
+            homes.push((kind, home));
         }
-        self.graft(kind, &home, place.parent.as_deref())
+        self.graft(&homes, place.parent.as_deref())
             .inspect_err(|_| {
-                let _ = disk::discard(&home);
+                for (_, home) in &homes {
+                    let _ = disk::discard(home);
+                }
             })
     }
 
@@ -62,8 +122,8 @@ impl Workspace {
         doc: Doc,
         expected: Option<&str>,
     ) -> Result<String, StoreError> {
-        let (entry, text) = self.check_save(id, &doc, expected)?;
-        let unchanged = disk::revision(text.as_bytes()) == entry.revision;
+        let (entry, text) = self.check_save(id, &doc, expected, &Batch::new())?;
+        let unchanged = disk::revision(text.as_bytes()) == entry.file;
         let path = self.rename_file(&entry, doc.name())?;
         if !unchanged {
             disk::write(&path, &text)?;
@@ -72,12 +132,14 @@ impl Workspace {
         Ok(self.get(id)?.revision.clone())
     }
 
-    /// Phần tử sẽ bị ghi đè và nội dung file mới của nó, sau khi chắc là ghi được.
+    /// Phần tử sẽ bị ghi đè và nội dung file mới của nó, sau khi chắc là ghi được. `batch` là những gì
+    /// được ghi cùng lượt.
     pub(super) fn check_save(
         &self,
         id: &str,
         doc: &Doc,
         expected: Option<&str>,
+        batch: &Batch<'_>,
     ) -> Result<(Entry, String), StoreError> {
         let entry = self.get(id)?.clone();
         if entry.kind != doc.kind() {
@@ -89,14 +151,17 @@ impl Workspace {
             return Err(StoreError::Broken(problem.message.clone()));
         }
         self.check_unchanged(&entry, expected)?;
-        let text = disk::encode(id, entry.order_or(STEP), doc)?;
+        let is_fresh = expected.is_none_or(|expected| expected == entry.revision);
+        let own = self.own_part(id, doc.clone(), is_fresh, batch)?;
+        let text = disk::encode(id, entry.order_or(STEP), &own)?;
         Ok((entry, text))
     }
 
-    /// Chuyển nhiều phần tử tới một chỗ, giữ thứ tự như trong `ids`.
-    pub fn relocate(&mut self, ids: &[String], place: &Place) -> Result<(), StoreError> {
+    /// Chuyển nhiều phần tử tới một chỗ, giữ thứ tự như trong `ids`. Trả về chỗ cũ của mọi phần tử
+    /// đã đổi chỗ, để hoàn tác bằng [`Workspace::put_back`].
+    pub fn relocate(&mut self, ids: &[String], place: &Place) -> Result<Vec<Placed>, StoreError> {
         let Some(first) = ids.first() else {
-            return Ok(());
+            return Ok(vec![]);
         };
         let kind = self.get(first)?.kind;
         for id in ids {
@@ -109,21 +174,71 @@ impl Workspace {
                 ));
             }
         }
+        let siblings = self.siblings(place.parent.as_deref(), kind);
+        let before: Vec<Placed> = siblings
+            .iter()
+            .chain(ids.iter().filter(|id| !siblings.contains(id)))
+            .map(|id| Placed::of(&self.entries[id]))
+            .collect();
         let order = self.make_room(kind, place, ids.len(), ids)?;
-        for (index, id) in ids.iter().enumerate() {
-            let entry = self.get(id)?.clone();
-            let dir = self.children_dir(entry.kind, place.parent.as_deref())?;
-            let path = if entry.home().parent() == Some(dir.as_path()) {
-                entry.path.clone()
-            } else {
-                let target = dir.join(file_name(&entry.doc, entry.kind, &taken(&dir)));
-                disk::relocate(entry.home(), &target)?;
-                entry.path_in(&target)
+        let moved = ids.iter().enumerate().try_for_each(|(index, id)| {
+            let order = order + index as i64 * STEP;
+            self.carry(id, place.parent.as_deref(), order)
+        });
+        self.reload()?;
+        if let Err(error) = moved {
+            // Chuyển được một nửa thì người dùng không biết cái nào đã đi, nên đưa về hết.
+            self.put_back(&before)?;
+            return Err(error);
+        }
+        Ok(before
+            .into_iter()
+            .filter(|old| self.get(&old.id).is_ok_and(|now| Placed::of(now) != *old))
+            .collect())
+    }
+
+    /// Đưa các phần tử về chỗ cũ. Phần tử hoặc chỗ cũ không còn thì bỏ qua.
+    pub fn put_back(&mut self, places: &[Placed]) -> Result<(), StoreError> {
+        for place in places {
+            let Ok(entry) = self.get(&place.id) else {
+                continue;
             };
-            self.set_order(&entry, &path, order + index as i64 * STEP)?;
+            let kind = entry.kind;
+            let target = Place {
+                parent: place.parent.clone(),
+                index: None,
+            };
+            let line = place.parent.as_deref().map(|id| self.lineage(id));
+            let is_inside = line.is_some_and(|line| line.iter().any(|up| up.id == place.id));
+            if is_inside || self.check_place(kind, &target).is_err() {
+                continue;
+            }
+            self.carry(
+                &place.id,
+                place.parent.as_deref(),
+                place.order.unwrap_or(LAST),
+            )?;
+            // Folder chứa phần tử kế tiếp có thể vừa đổi chỗ, nên phải biết đường dẫn mới.
+            if kind == Kind::Folder {
+                self.reload()?;
+            }
         }
         self.reload()?;
         Ok(())
+    }
+
+    /// Đặt một phần tử vào thư mục của `parent`, với thứ tự cho trước.
+    fn carry(&self, id: &str, parent: Option<&str>, order: i64) -> Result<(), StoreError> {
+        let entry = self.get(id)?;
+        let dir = self.children_dir(entry.kind, parent)?;
+        let path = if entry.home().parent() == Some(dir.as_path()) {
+            entry.path.clone()
+        } else {
+            let target = dir.join(file_name(entry.doc.name(), entry.kind, &taken(&dir)));
+            disk::relocate(entry.home(), &target)?;
+            entry.path_in(&target)
+        };
+        self.set_order(entry, &path, order)
     }
 
     /// Chuyển vào thùng rác, cả những file app không đọc được nằm bên trong.
@@ -139,20 +254,40 @@ impl Workspace {
         };
         let name = entry.home().file_name().unwrap_or_default();
         let target = trash.join(crate::new_id()).join(name);
-        disk::relocate(entry.home(), &target)?;
-        self.prune(id);
+        let gone: HashSet<String> = self.ids_in(id).into_iter().collect();
+        let copies = self.copies_outside(&gone);
+        self.bonds(&gone, &copies).write(&target)?;
+        // Tách trước rồi mới xóa: dừng giữa chừng thì các bản liên kết vẫn đủ chữ.
+        let moved = copies
+            .iter()
+            .try_for_each(|copy| self.cut_loose(copy))
+            .and_then(|()| disk::relocate(entry.home(), &target));
+        if let Err(error) = moved {
+            for copy in &copies {
+                let _ = self.write_raw(copy, &copy.raw);
+            }
+            self.reload()?;
+            return Err(error);
+        }
+        if copies.is_empty() {
+            self.prune(id);
+        } else {
+            self.reload()?;
+        }
         Ok(Removed {
             id: entry.id.clone(),
             kind: entry.kind,
             name: entry.doc.name().to_owned(),
             place,
             path: target,
+            detached: copies.len(),
         })
     }
 
     /// Đưa một phần tử từ thùng rác về. Chỗ cũ không còn thì nơi gọi phải chọn chỗ khác.
     pub fn restore(&mut self, removed: &Removed, place: &Place) -> Result<String, StoreError> {
         self.check_place(removed.kind, place)?;
+        let bonds = Bonds::read(&removed.path);
         let order = self.make_room(removed.kind, place, 1, &[])?;
         let dir = self.children_dir(removed.kind, place.parent.as_deref())?;
         let stem = free_name(&removed.name, &taken(&dir));
@@ -161,11 +296,14 @@ impl Workspace {
             Kind::Request | Kind::Environment => dir.join(stem).with_extension(EXTENSION),
         };
         disk::relocate(&removed.path, &target)?;
-        let id = self.graft(removed.kind, &target, place.parent.as_deref())?;
-        let entry = self.get(&id)?.clone();
+        let mut entry = load::read_file(removed.kind, &path_in(removed.kind, &target))?;
+        if entry.id.is_empty() {
+            entry.id.clone_from(&removed.id);
+        }
         self.set_order(&entry, &entry.path, order)?;
-        self.reread(&id)?;
-        Ok(id)
+        let ids = self.graft(&[(removed.kind, target)], place.parent.as_deref())?;
+        self.mend(&bonds)?;
+        Ok(ids.into_iter().next().unwrap_or_default())
     }
 
     /// Bản sao đứng ngay sau bản gốc.
@@ -179,27 +317,12 @@ impl Workspace {
                 .position(|sibling| sibling == id)
                 .map(|at| at + 1),
         };
-        let mut copy = self.tree(id)?.with_new_ids();
-        std::sync::Arc::make_mut(&mut copy.doc).set_name(name);
-        self.insert(&copy, &place)
-    }
-
-    /// Giữ ID trong cây, trừ ID đã có trong workspace hoặc đã dùng ở một chỗ khác của cây.
-    fn fresh_ids(&self, tree: &Tree, used: &mut HashSet<String>) -> Tree {
-        let is_free =
-            !tree.id.is_empty() && !self.entries.contains_key(&tree.id) && !used.contains(&tree.id);
-        let id = if is_free {
-            tree.id.clone()
-        } else {
-            crate::new_id()
-        };
-        used.insert(id.clone());
-        let children = tree.children.iter();
-        Tree {
-            id,
-            doc: tree.doc.clone(),
-            children: children.map(|child| self.fresh_ids(child, used)).collect(),
+        let mut copies = Tree::with_new_ids(&[self.tree(id)?]);
+        for copy in &mut copies {
+            Arc::make_mut(&mut copy.doc).set_name(name);
         }
+        let ids = self.insert_all(&copies, &place)?;
+        Ok(ids.into_iter().next().unwrap_or_default())
     }
 
     fn check_place(&self, kind: Kind, place: &Place) -> Result<(), StoreError> {
@@ -231,14 +354,20 @@ impl Workspace {
         }
     }
 
-    fn check_unchanged(&self, entry: &Entry, expected: Option<&str>) -> Result<(), StoreError> {
+    pub(super) fn check_unchanged(
+        &self,
+        entry: &Entry,
+        expected: Option<&str>,
+    ) -> Result<(), StoreError> {
         let on_disk = if entry.path.exists() {
             disk::revision(&disk::read(&entry.path)?)
         } else {
             disk::revision(&[])
         };
-        let stale = expected.is_some_and(|expected| expected != entry.revision);
-        if stale || on_disk != entry.revision {
+        // Chỉ bản gốc đổi thì không sao: phần theo nó không nằm trong file này.
+        let stale =
+            expected.is_some_and(|expected| expected.split('.').next() != Some(&entry.file));
+        if stale || on_disk != entry.file {
             return Err(StoreError::Conflict {
                 id: entry.id.clone(),
             });
@@ -264,6 +393,7 @@ impl Workspace {
         count: usize,
         moving: &[String],
     ) -> Result<i64, StoreError> {
+        let moving: HashSet<&String> = moving.iter().collect();
         let all = self.siblings(place.parent.as_deref(), kind);
         let at = place.index.unwrap_or(all.len()).min(all.len());
         // `index` tính trên danh sách người dùng đang thấy, còn các phần tử sắp chuyển thì không ở lại.
@@ -273,6 +403,7 @@ impl Workspace {
             .filter(|id| !moving.contains(id))
             .map(|id| self.entries[id].clone())
             .collect();
+        drop(moving);
         let count = count as i64;
         let previous = before.checked_sub(1).map_or(0, |at| staying[at].order);
         let next = staying.get(before).map(|entry| entry.order);
@@ -302,7 +433,24 @@ impl Workspace {
         if entry.problem.is_some() || (entry.order == order && entry.path == path) {
             return Ok(());
         }
-        disk::write(path, &disk::encode(&entry.id, order, &entry.doc)?)
+        disk::write(path, &disk::encode(&entry.id, order, &entry.raw)?)
+    }
+
+    /// Thay nội dung file mà giữ ID và thứ tự.
+    pub(super) fn write_raw(&self, entry: &Entry, raw: &Doc) -> Result<(), StoreError> {
+        let text = disk::encode(&entry.id, entry.order_or(STEP), raw)?;
+        disk::write(&entry.path, &text)
+    }
+
+    fn ids_in(&self, id: &str) -> Vec<String> {
+        let mut found = vec![id.to_owned()];
+        let mut at = 0;
+        while let Some(id) = found.get(at) {
+            let children = self.entries.get(id).map(|entry| entry.children.clone());
+            found.extend(children.unwrap_or_default());
+            at += 1;
+        }
+        found
     }
 
     /// Đổi tên file cho khớp với tên mới của phần tử. Trả về đường dẫn sau khi đổi.
@@ -340,11 +488,7 @@ impl Entry {
 
     /// File của phần tử khi `home` của nó nằm ở chỗ khác.
     fn path_in(&self, home: &Path) -> PathBuf {
-        match self.kind {
-            Kind::Collection => home.join(COLLECTION_FILE),
-            Kind::Folder => home.join(FOLDER_FILE),
-            Kind::Request | Kind::Environment => home.to_owned(),
-        }
+        path_in(self.kind, home)
     }
 
     fn order_or(&self, fallback: i64) -> i64 {
@@ -356,8 +500,26 @@ impl Entry {
     }
 }
 
-fn file_name(doc: &Doc, kind: Kind, taken: &HashSet<String>) -> PathBuf {
-    let stem = free_name(doc.name(), taken);
+impl Placed {
+    fn of(entry: &Entry) -> Self {
+        Self {
+            id: entry.id.clone(),
+            parent: entry.parent.clone(),
+            order: Some(entry.order).filter(|order| *order != i64::MAX),
+        }
+    }
+}
+
+fn path_in(kind: Kind, home: &Path) -> PathBuf {
+    match kind {
+        Kind::Collection => home.join(COLLECTION_FILE),
+        Kind::Folder => home.join(FOLDER_FILE),
+        Kind::Request | Kind::Environment => home.to_owned(),
+    }
+}
+
+fn file_name(name: &str, kind: Kind, taken: &HashSet<String>) -> PathBuf {
+    let stem = free_name(name, taken);
     match kind {
         Kind::Collection | Kind::Folder => stem.into(),
         Kind::Request | Kind::Environment => format!("{stem}.{EXTENSION}").into(),
@@ -374,7 +536,7 @@ fn write_tree(tree: &Tree, home: &Path, order: i64) -> Result<(), StoreError> {
     }
     let mut taken = taken(home);
     for (index, child) in tree.children.iter().enumerate() {
-        let name = file_name(&child.doc, child.doc.kind(), &taken);
+        let name = file_name(child.doc.name(), child.doc.kind(), &taken);
         write_tree(child, &home.join(&name), (index as i64 + 1) * STEP)?;
         taken.insert(key(&name));
     }

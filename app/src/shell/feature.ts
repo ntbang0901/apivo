@@ -1,7 +1,8 @@
 import { FolderOpen, FolderSync, House, Search, Settings, SquarePlus } from 'lucide-react';
 import { call } from '@/engine/client';
 import { t } from '@/i18n';
-import { useDocs } from '@/state/docs';
+import { docOf } from '@/state/docs';
+import { hasUnsaved } from '@/state/drafts';
 import { closeWorkspace } from '@/state/session';
 import { changeSettings, useSettings } from '@/state/settings';
 import { openSettings } from '@/state/settingsPage';
@@ -34,7 +35,7 @@ const hasItem = () => activeItem() !== null;
 
 async function saveAll(): Promise<void> {
   for (const { type, id } of allTabs()) {
-    if (type === 'item' && useDocs.getState().docs[id]?.dirty && !(await save(id))) return;
+    if (type === 'item' && hasUnsaved(docOf(id)) && !(await save(id))) return;
   }
 }
 

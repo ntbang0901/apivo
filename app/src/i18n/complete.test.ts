@@ -43,9 +43,11 @@ function readTexts(path: string, source: string) {
 
 const read = Object.entries(sources).map(([path, source]) => readTexts(path, source));
 const keys = [...new Set(read.flatMap(({ translated }) => translated))];
-const placeholders = (text: string) => [
-  ...new Set([...text.matchAll(PLACE)].map(([, name]) => name)),
-];
+/** Những giá trị hiện ra thật. `{count:tab|tabs}` chỉ chọn chữ, không cho người đọc biết là mấy. */
+const shown = (text: string) => {
+  const names = [...text.matchAll(PLACE)].flatMap(([, name, one]) => (one ? [] : name));
+  return String([...new Set(names)].toSorted());
+};
 
 register(...FEATURES);
 
@@ -56,12 +58,7 @@ describe('bản tiếng Anh', () => {
   });
 
   it('giữ nguyên các chỗ điền giá trị', () => {
-    const wrong = keys.filter(
-      (key) =>
-        String(placeholders(englishOf(key) ?? key).toSorted()) !==
-        String(placeholders(key).toSorted()),
-    );
-    expect(wrong).toEqual([]);
+    expect(keys.filter((key) => shown(englishOf(key) ?? key) !== shown(key))).toEqual([]);
   });
 
   it('không sót chữ tiếng Việt nào nằm ngoài t(), và t() luôn nhận câu viết thẳng', () => {

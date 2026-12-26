@@ -10,7 +10,7 @@ import type {
   Scripts,
   SendSettings,
 } from '@/engine/api';
-import { englishOf, t } from '@/i18n';
+import { isSaying, t } from '@/i18n';
 
 const scripts = (): Scripts => ({ beforeRequest: '', afterResponse: '' });
 
@@ -65,10 +65,8 @@ export const blankPart = (part: Partial<PartDoc> = {}): PartDoc => ({
   ...part,
 });
 
-const UNNAMED = 'New request';
-
-/** Người dùng chưa đặt tên. Tên mặc định theo ngôn ngữ lúc tạo, và ngôn ngữ có thể đã đổi từ đó. */
-export const isUnnamed = (name: string): boolean => name === UNNAMED || englishOf(name) === UNNAMED;
+/** Người dùng chưa đặt tên. */
+export const isUnnamed = (name: string): boolean => isSaying(name, () => t('Request mới'));
 
 export const blankRequest = (request: Partial<RequestDoc> = {}): RequestDoc => ({
   name: t('Request mới'),

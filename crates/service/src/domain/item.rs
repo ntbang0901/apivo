@@ -1,27 +1,37 @@
 //! Đọc và sửa từng phần tử của cây.
 
+mod survey;
+mod transfer;
+
 use s1post_store::{
-    AuthDoc, Doc, Entry, Field, Kind, Place, Removed, Scripts, SendSettings, StoreError, Tree,
+    AuthDoc, Doc, Entry, Field, Kind, Place, Placed, Scripts, SendSettings, StoreError, Tree,
     Workspace,
 };
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::{ApiError, AppEvent, ctx::Ctx, domain::trash, route::Route};
+use crate::{ApiError, ctx::Ctx, domain::trash, route::Route};
+use transfer::{LeftVariables, carry_values};
 
 pub(crate) fn routes() -> Vec<Route> {
-    vec![
+    let mut routes = vec![
         Route::new("item.read", read),
         Route::new("item.lineage", lineage),
         Route::new("item.save", save),
         Route::new("item.create", create),
         Route::new("item.rename", rename),
         Route::new("item.move", relocate),
+        Route::new("item.putBack", put_back),
+        Route::new("item.link", link),
+        Route::new("item.relink", relink),
         Route::new("item.duplicate", duplicate),
         Route::new("item.remove", remove),
         Route::new("item.tree", tree),
         Route::new("item.insert", insert),
-    ]
+    ];
+    routes.extend(survey::routes());
+    routes.extend(transfer::routes());
+    routes
 }
 
 #[derive(Deserialize, TS)]
@@ -190,8 +200,56 @@ struct MoveItems {
     place: Spot,
 }
 
-async fn relocate(ctx: Ctx, params: MoveItems) -> Result<(), ApiError> {
-    ctx.files(move |files| files.relocate(&params.ids, &params.place.into()))
+#[derive(Serialize, TS)]
+struct Moved {
+    /// Chỗ cũ của mọi phần tử đã đổi chỗ, để hoàn tác bằng `item.putBack`.
+    undo: Vec<Placed>,
+}
+
+async fn relocate(ctx: Ctx, params: MoveItems) -> Result<Moved, ApiError> {
+    ctx.files(move |files| {
+        let undo = files.relocate(&params.ids, &params.place.into())?;
+        Ok(Moved { undo })
+    })
+    .await
+}
+
+#[derive(Deserialize, TS)]
+struct PutBack {
+    places: Vec<Placed>,
+}
+
+async fn put_back(ctx: Ctx, params: PutBack) -> Result<(), ApiError> {
+    ctx.files(move |files| files.put_back(&params.places)).await
+}
+
+#[derive(Serialize, TS)]
+struct CreatedItems {
+    ids: Vec<String>,
+}
+
+/// Thêm bản liên kết của các phần tử này: mỗi request mới đi theo request gốc của nó.
+async fn link(ctx: Ctx, params: MoveItems) -> Result<CreatedItems, ApiError> {
+    ctx.files(move |files| {
+        let ids = params.ids.iter();
+        let copies: Result<Vec<Tree>, StoreError> = ids
+            .map(|id| files.tree(id).map(|tree| tree.as_links()))
+            .collect();
+        let ids = files.insert_all(&copies?, &params.place.into())?;
+        Ok(CreatedItems { ids })
+    })
+    .await
+}
+
+#[derive(Deserialize, TS)]
+struct Relink {
+    id: String,
+    /// Request sẽ làm bản gốc.
+    to: String,
+}
+
+async fn relink(ctx: Ctx, params: Relink) -> Result<(), ApiError> {
+    ctx.files(move |files| files.relink(&params.id, &params.to))
         .await
 }
 
@@ -202,16 +260,26 @@ struct DuplicateItem {
     name: Option<String>,
 }
 
-async fn duplicate(ctx: Ctx, params: DuplicateItem) -> Result<Created, ApiError> {
-    ctx.files(move |files| {
-        let name = match params.name {
-            Some(name) => name,
-            None => copy_name(files, &params.id)?,
-        };
-        let id = files.duplicate(&params.id, &name)?;
-        Ok(Created { id })
-    })
-    .await
+#[derive(Serialize, TS)]
+struct Duplicated {
+    id: String,
+    /// Những bí mật mà bản sao chưa có giá trị.
+    secrets: Vec<LeftVariables>,
+}
+
+async fn duplicate(ctx: Ctx, params: DuplicateItem) -> Result<Duplicated, ApiError> {
+    let old = params.id.clone();
+    let id = ctx
+        .files(move |files| {
+            let name = match params.name {
+                Some(name) => name,
+                None => copy_name(files, &params.id)?,
+            };
+            files.duplicate(&params.id, &name)
+        })
+        .await?;
+    let secrets = carry_values(&ctx, &ctx, &[(old, id.clone())]).await?;
+    Ok(Duplicated { id, secrets })
 }
 
 /// "Tạo đơn (bản sao)", rồi "Tạo đơn (bản sao 2)".
@@ -246,33 +314,23 @@ struct RemoveItems {
 struct RemovedItems {
     /// ID trong thùng rác, để hoàn tác.
     trash: Vec<String>,
+    /// Số bản liên kết ở nơi khác đã được tách ra thành request riêng.
+    detached: usize,
 }
 
 async fn remove(ctx: Ctx, params: RemoveItems) -> Result<RemovedItems, ApiError> {
     let folder = trash::folder(&ctx)?;
-    let (removed, failure): (Vec<Removed>, _) = ctx
-        .files(move |files| {
-            let mut removed = vec![];
-            for id in &params.ids {
-                match files.remove(id, &folder) {
-                    Ok(item) => removed.push(item),
-                    // Phần tử nằm trong một folder vừa bị xóa thì đã đi cùng folder đó.
-                    Err(StoreError::NotFound(_)) if !removed.is_empty() => {}
-                    Err(error) => return Ok((removed, Some(error))),
-                }
-            }
-            Ok((removed, None))
-        })
+    let (thrown, failure) = ctx
+        .files(move |files| Ok(trash::throw(files, &params.ids, &folder)))
         .await?;
     // Hỏng giữa chừng thì những gì đã xóa vẫn phải nằm trong thùng rác để lấy lại được.
-    let trash = removed
-        .iter()
-        .map(|item| trash::remember(&ctx, item))
-        .collect::<Result<_, _>>()?;
-    ctx.emit(AppEvent::TrashChanged);
+    let trash = trash::remember(&ctx, &thrown)?;
     match failure {
         Some(error) => Err(error.into()),
-        None => Ok(RemovedItems { trash }),
+        None => Ok(RemovedItems {
+            trash,
+            detached: thrown.iter().map(|one| one.removed.detached).sum(),
+        }),
     }
 }
 

@@ -2,7 +2,9 @@
 
 mod support;
 
-use s1post_store::{Doc, EnvironmentDoc, GLOBALS, Place, StoreError, Tree, VariableDoc, Workspace};
+use s1post_store::{
+    CollectionDoc, Doc, EnvironmentDoc, GLOBALS, Place, StoreError, Tree, VariableDoc, Workspace,
+};
 use support::{Shop, collection, folder, request, text_of};
 
 #[test]
@@ -408,4 +410,93 @@ fn only_files_made_by_the_app_count_as_its_own() {
     std::fs::write(root.join("main.rs"), "").unwrap();
     let own = Workspace::own_paths(root);
     assert_eq!(own, [root.join("s1post.yaml"), root.join("collections")]);
+}
+
+#[test]
+fn copies_made_together_point_at_each_other() {
+    let environment = |extends: Option<&Tree>| {
+        Tree::leaf(Doc::Environment(EnvironmentDoc {
+            extends: extends.map(|base| base.id.clone()),
+            ..EnvironmentDoc::default()
+        }))
+    };
+    let base = environment(None);
+    let real = environment(Some(&base));
+    let shop = Tree::leaf(Doc::Collection(CollectionDoc {
+        environments: vec![real.id.clone(), "ở nơi khác".into()],
+        ..CollectionDoc::default()
+    }));
+    let copies = Tree::with_new_ids(&[real, base, shop]);
+    let Doc::Environment(real) = copies[0].doc.as_ref() else {
+        panic!("không phải environment")
+    };
+    assert_eq!(real.extends.as_ref(), Some(&copies[1].id));
+    let Doc::Collection(shop) = copies[2].doc.as_ref() else {
+        panic!("không phải collection")
+    };
+    let expected = [copies[0].id.clone(), "ở nơi khác".into()];
+    assert_eq!(shop.environments, expected);
+}
+
+#[test]
+fn many_items_added_at_once_stand_together_or_not_at_all() {
+    let mut shop = Shop::new();
+    shop.add(request("đầu"));
+    shop.add(request("cuối"));
+    let root = shop.collection().to_owned();
+    let place = shop.at(&root, 1);
+    let trees = ["A", "A", "B"].map(|name| s1post_store::Tree::leaf(request(name)));
+    let ids = shop.workspace.insert_all(&trees, &place).unwrap();
+    assert_eq!(ids.len(), 3);
+    assert_eq!(shop.top(), ["đầu", "A", "A", "B", "cuối"]);
+    assert!(shop.dir().join("a-2.yaml").is_file());
+
+    let mixed = [request("C"), collection("lạc chỗ")].map(s1post_store::Tree::leaf);
+    let refused = shop.workspace.insert_all(&mixed, &shop.root());
+    assert!(matches!(refused, Err(StoreError::Refused(_))));
+    assert_eq!(shop.top().len(), 5);
+}
+
+#[test]
+fn a_move_that_fails_halfway_leaves_everything_in_place() {
+    let mut shop = Shop::new();
+    let ids = ["A", "B", "C"].map(|name| shop.add(request(name)));
+    let group = shop.add(folder("Nhóm"));
+    std::fs::remove_file(&shop.workspace.get(&ids[1]).unwrap().path).unwrap();
+    let place = shop.inside(&group);
+    shop.workspace.relocate(&ids, &place).unwrap_err();
+    assert_eq!(shop.top(), ["A", "C", "Nhóm"]);
+    assert!(shop.names(&group).is_empty());
+}
+
+#[test]
+fn the_tree_after_removals_matches_the_files() {
+    let mut shop = Shop::new();
+    let group = shop.add(folder("Nhóm"));
+    let place = shop.inside(&group);
+    let inside = shop.workspace.add(request("Trong"), &place).unwrap();
+    let ids = ["A", "B"].map(|name| shop.add(request(name)));
+    shop.workspace.take_change();
+    let trash = shop.trash();
+    let first = shop.workspace.remove(&ids[0], &trash).unwrap();
+    let second = shop.workspace.remove(&group, &trash).unwrap();
+    let mut gone = vec![ids[0].clone(), group.clone(), inside];
+    gone.sort();
+    let mut change = shop.workspace.take_change();
+    change.removed.sort();
+    assert_eq!(change.removed, gone);
+    assert!(change.moved);
+    assert!(shop.workspace.reload().unwrap().is_empty());
+    assert_eq!(shop.top(), ["B"]);
+
+    for removed in [&second, &first] {
+        let place = removed.place.clone();
+        shop.workspace.restore(removed, &place).unwrap();
+    }
+    assert_eq!(shop.top(), ["Nhóm", "A", "B"]);
+    assert_eq!(shop.names(&group), ["Trong"]);
+    let mut change = shop.workspace.take_change();
+    change.added.sort();
+    assert_eq!(change.added, gone);
+    assert!(shop.workspace.reload().unwrap().is_empty());
 }

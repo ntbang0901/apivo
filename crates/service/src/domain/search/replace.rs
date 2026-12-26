@@ -151,7 +151,7 @@ pub(super) struct RestoreParams {
 }
 
 #[derive(Serialize, TS)]
-pub(super) struct Restored {
+pub(super) struct Reverted {
     /// Số phần tử đã về như cũ.
     restored: usize,
     /// ID những phần tử đã được sửa hay bị xóa sau khi thay, nên không đụng tới.
@@ -160,7 +160,7 @@ pub(super) struct Restored {
 
 /// Đưa các phần tử về nội dung trước khi thay. Có phần tử đã được sửa tiếp thì không làm gì mà chỉ
 /// kể ra, trừ khi người gọi bảo bỏ qua.
-pub(super) async fn restore(ctx: Ctx, params: RestoreParams) -> Result<Restored, ApiError> {
+pub(super) async fn restore(ctx: Ctx, params: RestoreParams) -> Result<Reverted, ApiError> {
     ctx.files(move |files| {
         files.reload()?;
         let is_same = |item: &ReplaceUndo| match files.get(&item.id) {
@@ -170,7 +170,7 @@ pub(super) async fn restore(ctx: Ctx, params: RestoreParams) -> Result<Restored,
         let (same, changed): (Vec<_>, Vec<_>) = params.items.into_iter().partition(is_same);
         let changed: Vec<String> = changed.into_iter().map(|item| item.id).collect();
         if !changed.is_empty() && !params.skip_changed {
-            return Ok(Restored {
+            return Ok(Reverted {
                 restored: 0,
                 changed,
             });
@@ -181,7 +181,7 @@ pub(super) async fn restore(ctx: Ctx, params: RestoreParams) -> Result<Restored,
             expected: Some(item.revision),
         });
         let restored = files.save_all(saves.collect())?.len();
-        Ok::<_, StoreError>(Restored { restored, changed })
+        Ok::<_, StoreError>(Reverted { restored, changed })
     })
     .await
 }

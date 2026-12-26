@@ -1,22 +1,16 @@
 import { beforeEach, expect, test } from 'vitest';
 import type { SendReport } from '@/engine/api';
-import { enterWorkspace } from '@/engine/client';
 import { fakeEngine } from '../../tests/engine';
-import { fillKnown, known } from '../../tests/workspaces';
-import { fillWorld } from '../../tests/world';
+import { moveTo } from '../../tests/workspaces';
 import { blankRequest } from './blank';
-import { docOf, openDoc } from './docs';
+import { docOf, openDoc, useDocs } from './docs';
 import { sendRequest, useSends } from './send';
 
 const doc = { kind: 'request' as const, ...blankRequest({ name: 'Xem' }) };
 const reportOf = (id: string) => ({ id, state: 'answered' }) as SendReport;
 const shown = () => useSends.getState().reports.xem?.id;
 
-function goTo(id: string): void {
-  enterWorkspace(id);
-  fillKnown([known(id)]);
-  fillWorld([{ id: 'xem', doc, open: true }]);
-}
+const goTo = (id: string) => moveTo(id, [{ id: 'xem', doc, open: true }]);
 
 /** Lần gửi chỉ có trả lời khi test cho phép. */
 function slowEngine() {
@@ -63,4 +57,14 @@ test('phần tử đọc xong sau khi đã đổi workspace thì bị bỏ', asy
   answer({ doc, revision: '1' });
   await reading;
   expect(docOf('khac')).toBeUndefined();
+});
+
+test('đọc hỏng sau khi đã đổi workspace thì không báo ở phần tử cùng ID', async () => {
+  let refuse: (why: Error) => void = () => {};
+  fakeEngine({ 'item.read': () => new Promise((_, fail) => (refuse = fail)) });
+  const reading = openDoc('khac');
+  goTo('b');
+  refuse(new Error('không đọc được'));
+  await reading;
+  expect(useDocs.getState().problems).toEqual({});
 });

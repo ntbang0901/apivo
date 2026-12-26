@@ -1,11 +1,12 @@
 import type { TreeNode, TreeView } from '@/engine/api';
 import { call } from '@/engine/client';
 import { attempt } from '@/features/parts/items';
+import { leftBehind } from '@/features/parts/leftBehind';
+import { undoable } from '@/features/parts/undo';
 import { t } from '@/i18n';
 import { showArea } from '@/shell/areas';
 import { openItem } from '@/state/tabs';
 import { reloadTree } from '@/state/tree';
-import { toast } from '@/ui/toast';
 
 export interface Source {
   name: string;
@@ -25,17 +26,22 @@ export function requestsIn(tree: TreeView, id: string): number {
 
 /** Chép sang workspace đang mở rồi cho người dùng thấy ngay chỗ của chúng. */
 export async function take({ name, path }: Source, wanted: TreeNode[]): Promise<void> {
-  const { ids } = await call('workspace.take', { path, ids: wanted.map(({ id }) => id) });
+  const { ids, created, secrets } = await call('item.copyTo', {
+    ids: wanted.map(({ id }) => id),
+    from: path,
+    place: {},
+  });
   await reloadTree();
   const hasCollection = wanted.some(({ kind }) => kind === 'collection');
   showArea('sidebar', hasCollection ? 'collections' : 'environments');
   const [only] = ids;
   if (only && ids.length === 1) openItem(only);
-  toast(t('Đã thêm {count} mục từ {name}', { count: ids.length, name }), {
-    kind: 'ok',
-    action: {
-      label: t('Hoàn tác'),
-      run: () => void attempt(t('Chưa hoàn tác được'), () => call('item.remove', { ids })),
-    },
-  });
+  undoable(
+    t('Đã thêm {count} mục từ {name}', { count: ids.length, name }),
+    () =>
+      attempt(t('Chưa hoàn tác được'), () =>
+        call('item.undoTransfer', { from: path, created, trash: [] }),
+      ),
+    { description: leftBehind(secrets) },
+  );
 }

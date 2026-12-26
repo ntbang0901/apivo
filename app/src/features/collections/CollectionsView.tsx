@@ -1,26 +1,38 @@
 import {
   ChevronsDownUp,
   ChevronsUpDown,
+  ClipboardPaste,
   FolderInput,
+  LayoutTemplate,
   Library,
   MoreHorizontal,
   Plus,
+  Trash2,
 } from 'lucide-react';
 import { t } from '@/i18n';
-import { findCommand, runCommand } from '@/shell/registry';
+import { runCommand } from '@/shell/registry';
 import { SidebarFrame } from '@/shell/SidebarFrame';
+import { useDrafts } from '@/state/drafts';
 import { useTree } from '@/state/tree';
 import { Button, IconButton } from '@/ui/Button';
-import { Menu } from '@/ui/Menu';
+import { Menu, type MenuEntry } from '@/ui/Menu';
 import { EmptyState } from '@/ui/Notice';
-import { SearchField } from '@/ui/TextField';
 import { addCollection } from './actions';
+import styles from './CollectionsView.module.css';
+import { canPaste, paste } from './clipboard';
+import { FilterBar } from './FilterBar';
 import { Tree } from './Tree';
-import { openEverything, setOpen, useTreeView } from './view';
+import { type CollectionOrder, closeEverything, openEverything, useCollectionOrder } from './view';
 
 export function CollectionsView() {
-  const roots = useTree((state) => state.collections);
-  const query = useTreeView((state) => state.query);
+  const isEmpty = useTree((state) => state.collections.length === 0);
+  const hasDrafts = useDrafts().length > 0;
+  const [order, setOrder] = useCollectionOrder();
+  const view = (value: CollectionOrder, label: string): MenuEntry => ({
+    label,
+    checked: order === value,
+    onSelect: () => setOrder(value),
+  });
   return (
     <SidebarFrame
       title="Collections"
@@ -36,34 +48,40 @@ export function CollectionsView() {
             align="end"
             items={() => [
               {
-                label: t('Mở hết'),
-                icon: ChevronsUpDown,
-                onSelect: () => openEverything(roots),
+                label: t('Tạo từ mẫu…'),
+                icon: LayoutTemplate,
+                onSelect: () => runCommand('template.use'),
               },
-              {
-                label: t('Thu gọn hết'),
-                icon: ChevronsDownUp,
-                onSelect: () => setOpen(Object.keys(useTree.getState().nodes), false),
+              '-',
+              { label: t('Mở hết'), icon: ChevronsUpDown, onSelect: openEverything },
+              { label: t('Thu gọn hết'), icon: ChevronsDownUp, onSelect: closeEverything },
+              canPaste(null) && '-',
+              canPaste(null) && {
+                label: t('Dán'),
+                icon: ClipboardPaste,
+                onSelect: () => void paste(null),
               },
+              '-',
+              { heading: t('Thứ tự các collection') },
+              view('manual', t('Tự sắp')),
+              view('name', t('Theo tên')),
+              view('recent', t('Mới dùng trước')),
+              '-',
+              { label: t('Thùng rác'), icon: Trash2, onSelect: () => runCommand('trash.open') },
             ]}
           >
             <IconButton label={t('Việc khác với cây')} icon={MoreHorizontal} size="sm" />
           </Menu>
         </>
       }
-      filter={
-        roots.length > 0 && (
-          <SearchField
-            label={t('Lọc theo tên, URL, method, nhãn')}
-            value={query}
-            onChange={(next) => useTreeView.setState({ query: next })}
-          />
-        )
-      }
+      filter={(!isEmpty || hasDrafts) && <FilterBar />}
     >
-      {roots.length ? (
-        <Tree />
-      ) : (
+      {(!isEmpty || hasDrafts) && (
+        <div className={isEmpty ? styles.few : styles.full}>
+          <Tree />
+        </div>
+      )}
+      {isEmpty && (
         <EmptyState
           icon={Library}
           title={t('Chưa có collection')}
@@ -72,11 +90,12 @@ export function CollectionsView() {
               <Button icon={Plus} onClick={() => void addCollection()}>
                 {t('Tạo collection')}
               </Button>
-              {findCommand('import.open') && (
-                <Button icon={FolderInput} onClick={() => runCommand('import.open')}>
-                  {t('Nhập từ file')}
-                </Button>
-              )}
+              <Button icon={LayoutTemplate} onClick={() => runCommand('template.use')}>
+                {t('Tạo từ mẫu…')}
+              </Button>
+              <Button icon={FolderInput} onClick={() => runCommand('import.open')}>
+                {t('Nhập từ file')}
+              </Button>
             </>
           }
         >

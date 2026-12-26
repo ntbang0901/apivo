@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import type { Compose, SendReport, SentRequest } from '@/engine/api';
-import { call, errorMessage } from '@/engine/client';
+import { call, errorMessage, whileHere } from '@/engine/client';
 import { t } from '@/i18n';
 import { openDoc } from '@/state/docs';
 import { showReport } from '@/state/send';
@@ -56,6 +56,7 @@ async function sendAgain(sent: SentRequest, done: number, total: number): Promis
 export async function resend(ids: number[]): Promise<void> {
   if (useResending.getState().now || !ids.length) return;
   isStopped = false;
+  const isHere = whileHere();
   const total = ids.length;
   let answered = 0;
   let sent = 0;
@@ -68,7 +69,7 @@ export async function resend(ids: number[]): Promise<void> {
         const report = await sendAgain(request, index, total);
         sent++;
         if (report.response) answered++;
-        if (total === 1) await showResult(request, report);
+        if (total === 1 && isHere()) await showResult(request, report);
       } catch (error) {
         if (total === 1) toastError(t('Chưa gửi lại được'), error);
         problem ??= errorMessage(error);
@@ -82,8 +83,10 @@ export async function resend(ids: number[]): Promise<void> {
 
 /** Gửi lại một cái thì người dùng muốn thấy ngay response của nó. */
 async function showResult(sent: SentRequest, report: SendReport): Promise<void> {
+  const isHere = whileHere();
   const { item } = sent.entry;
   if (isSaved(item)) await openDoc(item);
+  if (!isHere()) return;
   const id = isSaved(item) ? item : tabFor(sent);
   if (item && item !== id) setOwner(report.id, item);
   if (holdsNow(id, sent.doc)) showReport(id, report);

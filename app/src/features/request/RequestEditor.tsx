@@ -2,6 +2,7 @@ import { urlFlaw } from '@/editor/flaws';
 import { editDoc, useDoc } from '@/state/docs';
 import { FlawNote } from '../parts/FlawNote';
 import { Halves } from './Halves';
+import { LostOrigin } from './linked/LostOrigin';
 import styles from './RequestEditor.module.css';
 import { RequestHeader } from './RequestHeader';
 import { UrlBar } from './UrlBar';
@@ -11,6 +12,7 @@ import { readUrl, showUrl } from './url';
 export function RequestEditor({ id }: { id: string }) {
   return (
     <div className={styles.editor}>
+      <LostOrigin id={id} />
       <RequestHeader id={id} />
       <UrlBar id={id} />
       <UrlFlaw id={id} />

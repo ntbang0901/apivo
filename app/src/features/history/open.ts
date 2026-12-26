@@ -1,5 +1,5 @@
 import type { HistoryEntry, SentRequest } from '@/engine/api';
-import { call } from '@/engine/client';
+import { call, whileHere } from '@/engine/client';
 import { t } from '@/i18n';
 import { newRequest, openDoc } from '@/state/docs';
 import { openItem } from '@/state/tabs';
@@ -30,17 +30,19 @@ export async function openEntry(
 
 function prepare(entry: HistoryEntry): Promise<string | null> {
   return attempt(t('Chưa mở được lần gửi này'), async () => {
+    const isHere = whileHere();
     const { item } = entry;
     if (isSaved(item)) {
       await openDoc(item);
-      await showSend(item, entry.id);
-      return item;
+      if (isHere()) await showSend(item, entry.id);
+      return isHere() ? item : null;
     }
     const opened = await call('history.open', { id: entry.id });
+    if (!isHere()) return null;
     const id = tabFor(opened.request);
     if (id === item) await showSend(id, entry.id);
     else if (shownEntry(id) !== entry.id) view(id, opened, true);
-    return id;
+    return isHere() ? id : null;
   });
 }
 
@@ -48,7 +50,7 @@ function prepare(entry: HistoryEntry): Promise<string | null> {
 export function tabFor({ entry, doc, parent }: SentRequest): string {
   const known = [entry.item, reopened.get(entry.id)].find((id) => id && holdsNow(id, doc));
   if (known) return known;
-  const id = newRequest(doc, nodeOf(parent) ? parent : null);
+  const id = newRequest(doc, nodeOf(parent) ? parent : null, { copied: true });
   reopened.set(entry.id, id);
   return id;
 }

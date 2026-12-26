@@ -25,6 +25,8 @@ const NOT_LISTED = [
   'Lịch sử của workspace này',
   'Workspace này',
   'Lịch sử, cookie, giá trị riêng và cài đặt',
+  'Chuyển từ Postman hay app khác',
+  'Xem và lấy lại những thứ đã xóa',
   ...(settings.commands ?? []).map(({ title }) => title()),
 ];
 

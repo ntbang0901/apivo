@@ -1,30 +1,32 @@
-import { ArrowRightLeft, Download, FolderOpen, RotateCcw, Upload } from 'lucide-react';
+import { ArrowRightLeft, Download, FolderOpen, RotateCcw, Trash2, Upload } from 'lucide-react';
 import { attempt } from '@/features/parts/items';
 import { t } from '@/i18n';
 import { platform } from '@/platform';
-import { findCommand, runCommand } from '@/shell/registry';
+import { runCommand } from '@/shell/registry';
 import { useSession } from '@/state/session';
+import { changeSettings, useSettings } from '@/state/settings';
 import { Button } from '@/ui/Button';
+import { NumberField } from '@/ui/TextField';
+import { titleOf } from '../catalog';
 import { Group, Line } from '../Line';
 import { exportSettings, importSettings, resetSettings } from '../transfer';
+import { useTypedNumber } from '../useTypedNumber';
 
 export function DataPage() {
   const { app, workspace } = useSession();
   const open = (path: string) => attempt(t('Chưa mở được thư mục'), () => platform.reveal(path));
   return (
     <>
-      {findCommand('import.migrate') && (
-        <Group title={t('Dữ liệu từ app khác')}>
-          <Line
-            title={t('Chuyển từ Postman hay app khác')}
-            hint={t('Nhận cả file ZIP mà Postman gửi khi bạn xuất toàn bộ dữ liệu.')}
-          >
-            <Button icon={ArrowRightLeft} onClick={() => runCommand('import.migrate')}>
-              {t('Chuyển…')}
-            </Button>
-          </Line>
-        </Group>
-      )}
+      <Group title={t('Dữ liệu từ app khác')}>
+        <Line
+          title={t('Chuyển từ Postman hay app khác')}
+          hint={t('Nhận cả file ZIP mà Postman gửi khi bạn xuất toàn bộ dữ liệu.')}
+        >
+          <Button icon={ArrowRightLeft} onClick={() => runCommand('import.migrate')}>
+            {t('Chuyển…')}
+          </Button>
+        </Line>
+      </Group>
       <Group title={t('Cài đặt của app')}>
         <Line
           title={t('Mang sang máy khác')}
@@ -43,6 +45,7 @@ export function DataPage() {
           </Button>
         </Line>
       </Group>
+      <Trash />
       <Group title={t('Dữ liệu nằm ở đâu')}>
         {workspace && (
           <Line
@@ -66,5 +69,35 @@ export function DataPage() {
         )}
       </Group>
     </>
+  );
+}
+
+function Trash() {
+  const { workspace } = useSession();
+  const saved = useSettings((settings) => settings.trashDays);
+  const days = useTypedNumber(saved, (trashDays) => changeSettings({ trashDays }));
+  return (
+    <Group title={t('Thùng rác')}>
+      <Line
+        of="trashDays"
+        hint={t('Quá hạn thì bị xóa hẳn khi bạn mở một workspace. 0 là giữ mãi.')}
+      >
+        <NumberField
+          label={titleOf('trashDays')}
+          showLabel={false}
+          max={3650}
+          unit={t('ngày')}
+          placeholder={String(saved)}
+          {...days}
+        />
+      </Line>
+      {workspace && (
+        <Line title={t('Xem và lấy lại những thứ đã xóa')}>
+          <Button icon={Trash2} onClick={() => runCommand('trash.open')}>
+            {t('Mở thùng rác')}
+          </Button>
+        </Line>
+      )}
+    </Group>
   );
 }

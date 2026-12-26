@@ -1,0 +1,145 @@
+import { Trash2 } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { TrashItem } from '@/engine/api';
+import { t } from '@/i18n';
+import { score } from '@/search/match';
+import { Button } from '@/ui/Button';
+import { Banner, EmptyState } from '@/ui/Notice';
+import { Select } from '@/ui/Select';
+import { SearchField } from '@/ui/TextField';
+import { purge } from './actions';
+import { keepPicked, NOTHING, type Picked } from './pick';
+import { useTrash } from './state';
+import { TrashList } from './TrashList';
+import { TrashPreview } from './TrashPreview';
+import styles from './TrashView.module.css';
+
+/** Mọi thứ đã xóa trên máy này, của mọi workspace. */
+export function TrashView() {
+  const { items, problem, reload } = useTrash();
+  const [query, setQuery] = useState('');
+  const [workspace, setWorkspace] = useState<string | null>(null);
+  const all = items ?? [];
+  const workspaces = new Map(all.map((item) => [item.workspace, item.workspaceName]));
+  // Khôi phục hết đồ của một workspace thì nó rời khỏi ô chọn, và điều kiện lọc cũng hết theo.
+  const only = workspace && workspaces.has(workspace) ? workspace : null;
+  const shown = useMemo(
+    () =>
+      (items ?? []).filter(
+        (item) => (!only || item.workspace === only) && (!query || score(query, item.name) > 0),
+      ),
+    [items, only, query],
+  );
+  const [picked, setPicked] = usePicked(shown);
+  const chosen = shown.filter(({ id }) => picked.ids.includes(id));
+  // Danh sách hiện lại sau khi lọc thì con trỏ phải ở yên trong ô tìm.
+  const isJustOpened = useRef(true);
+  useEffect(() => {
+    if (items) isJustOpened.current = false;
+  }, [items]);
+
+  if (problem) {
+    return (
+      <Banner
+        kind="error"
+        actions={
+          <Button size="sm" onClick={reload}>
+            {t('Thử lại')}
+          </Button>
+        }
+      >
+        {problem}
+      </Banner>
+    );
+  }
+  if (!items) return null;
+  if (!items.length) {
+    return (
+      <div className={styles.trash}>
+        <EmptyState icon={Trash2} title={t('Thùng rác trống')}>
+          {t('Request, folder, collection và môi trường bạn xóa sẽ nằm ở đây để lấy lại được.')}
+        </EmptyState>
+      </div>
+    );
+  }
+  return (
+    <div className={styles.trash}>
+      <div className={styles.bar}>
+        <SearchField
+          label={t('Tìm theo tên')}
+          value={query}
+          onChange={setQuery}
+          className={styles.search}
+        />
+        {workspaces.size > 1 && (
+          <Select<string | null>
+            label="Workspace"
+            value={only}
+            options={[
+              { value: null, label: t('Mọi workspace') },
+              ...[...workspaces].map(([value, label]) => ({ value, label })),
+            ]}
+            onChange={setWorkspace}
+          />
+        )}
+        <Button
+          icon={Trash2}
+          className={styles.last}
+          disabled={!shown.length}
+          onClick={() => void purge(shown)}
+        >
+          {!shown.length || shown.length === items.length
+            ? t('Dọn hết…')
+            : t('Xóa hẳn {count} mục đang hiện…', { count: shown.length })}
+        </Button>
+      </div>
+      {shown.length ? (
+        <div className={styles.panes}>
+          <TrashList
+            items={shown}
+            picked={picked}
+            onPick={setPicked}
+            takesFocus={isJustOpened.current}
+          />
+          <TrashPreview items={chosen} />
+        </div>
+      ) : (
+        <EmptyState
+          title={t('Không có gì khớp')}
+          actions={
+            <Button
+              onClick={() => {
+                setQuery('');
+                setWorkspace(null);
+              }}
+            >
+              {t('Bỏ lọc')}
+            </Button>
+          }
+        />
+      )}
+    </div>
+  );
+}
+
+/** Lựa chọn luôn nằm trong những gì đang hiện, dù danh sách vừa đổi. */
+function usePicked(shown: TrashItem[]) {
+  const [picked, setPicked] = useState<Picked>(NOTHING);
+  const before = useRef<string[]>([]);
+  const order = useMemo(() => shown.map(({ id }) => id), [shown]);
+  const kept = useMemo(() => keepPicked(before.current, order, picked), [order, picked]);
+  const choose = (next: Picked) => {
+    before.current = order;
+    setPicked(next);
+  };
+  return [kept, choose] as const;
+}
+
+export function TrashLabel() {
+  return (
+    <>
+      <Trash2 size={14} aria-hidden />
+      <span>{t('Thùng rác')}</span>
+    </>
+  );
+}

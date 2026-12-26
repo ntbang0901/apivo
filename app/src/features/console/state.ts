@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import type { ConsoleEntry } from '@/engine/api';
-import { call } from '@/engine/client';
+import { call, whileHere } from '@/engine/client';
 import { onEngine } from '@/state/events';
 import { useSession } from '@/state/session';
 
@@ -14,12 +14,15 @@ let arrived: ConsoleEntry[] = [];
 export const useConsole = create<{ entries: ConsoleEntry[] }>(() => ({ entries: [] }));
 
 async function load(): Promise<void> {
+  const isHere = whileHere();
   const entries = await call('console.list').catch(() => []);
-  useConsole.setState({ entries });
+  if (isHere()) useConsole.setState({ entries });
 }
 
 export async function clearConsole(): Promise<void> {
+  const isHere = whileHere();
   await call('console.clear');
+  if (!isHere()) return;
   arrived = [];
   useConsole.setState({ entries: [] });
 }

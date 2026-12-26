@@ -1,11 +1,13 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { HistoryEntry } from '@/engine/api';
 import { blankCollection, blankRequest } from '@/state/blank';
-import { docOf, editDoc, useDocs } from '@/state/docs';
+import { docOf, editDoc, forgetDoc, useDocs } from '@/state/docs';
 import { showReport, useSends } from '@/state/send';
+import { removeTab } from '@/state/tabs';
 import { type FakeEngine, fakeEngine } from '../../../tests/engine';
 import { entryOf, reportOf, sentOf } from '../../../tests/history';
-import { fillWorld } from '../../../tests/world';
+import { moveTo } from '../../../tests/workspaces';
+import { fillWorld, type Item } from '../../../tests/world';
 import { removeSendOf } from './actions';
 import { useFeeds } from './feeds';
 import { openEntry } from './open';
@@ -28,6 +30,20 @@ const url = (id: string) => {
   const doc = docOf(id)?.doc;
   return doc?.kind === 'request' ? doc.url : undefined;
 };
+const shown = () => useSends.getState().reports[SAVED];
+const draftIds = () =>
+  Object.values(useDocs.getState().docs)
+    .filter(({ saved }) => !saved)
+    .map(({ id }) => id);
+const world: Item[] = [
+  { id: 'c', doc: { kind: 'collection', ...blankCollection('API') } },
+  {
+    id: SAVED,
+    parent: 'c',
+    open: true,
+    doc: { kind: 'request', ...blankRequest({ name: 'Đơn hàng', url: 'https://a.test/file' }) },
+  },
+];
 let engine: FakeEngine;
 
 beforeEach(() => {
@@ -49,15 +65,7 @@ beforeEach(() => {
     'history.remove': () => null,
     'history.request': ({ id }) => sentOf(find(id)),
   });
-  fillWorld([
-    { id: 'c', doc: { kind: 'collection', ...blankCollection('API') } },
-    {
-      id: SAVED,
-      parent: 'c',
-      open: true,
-      doc: { kind: 'request', ...blankRequest({ name: 'Đơn hàng', url: 'https://a.test/file' }) },
-    },
-  ]);
+  fillWorld(world);
 });
 
 describe('mở một lần gửi', () => {
@@ -86,6 +94,65 @@ describe('mở một lần gửi', () => {
     await openEntry(entry);
     const drafts = Object.values(useDocs.getState().docs).filter(({ saved }) => !saved);
     expect(drafts.map(({ id }) => url(id))).toEqual(['https://a.test/sua', 'https://a.test/8']);
+  });
+});
+
+describe('bản mở ra từ một lần gửi chưa lưu', () => {
+  it('chưa sửa gì thì đóng tab là bỏ, đã sửa thì còn trong Nháp', async () => {
+    await openEntry(entryOf(8));
+    removeTab({ type: 'item', id: draftIds()[0] ?? '' });
+    expect(draftIds()).toEqual([]);
+
+    await openEntry(entryOf(8));
+    const [id = ''] = draftIds();
+    editDoc<'request'>(id, { url: 'https://a.test/sua' });
+    removeTab({ type: 'item', id });
+    expect(draftIds()).toEqual([id]);
+  });
+
+  it('đọc xong khi người dùng đã sang workspace khác thì không mở gì ở đó', async () => {
+    let answer = () => {};
+    const sent = { request: sentOf(entryOf(8)), bodySaved: true, report: reportOf('cu', 8) };
+    fakeEngine({
+      'history.open': () => new Promise((done) => (answer = () => done(sent))),
+    });
+    moveTo('a', world);
+    const opening = openEntry(entryOf(8));
+    moveTo('b', world);
+    answer();
+    await opening;
+    expect(draftIds()).toEqual([]);
+  });
+});
+
+describe('rời đi lúc đang xem lần gửi cũ', () => {
+  it('đóng tab rồi mở lại thì thấy bản mới nhất', async () => {
+    const live = reportOf('vua-gui', 3);
+    showReport(SAVED, live);
+    await showSend(SAVED, 1);
+    forgetDoc(SAVED);
+    expect(shown()).toBe(live);
+  });
+
+  it('chưa có bản mới nhất trong bộ nhớ thì để trống', async () => {
+    await showSend(SAVED, 1);
+    forgetDoc(SAVED);
+    expect(shown()).toBeUndefined();
+  });
+
+  it('sang workspace khác có request cùng ID thì không lẫn, quay lại thì thấy bản mới nhất', async () => {
+    const live = reportOf('cua-a', 3);
+    moveTo('a', world);
+    showReport(SAVED, live);
+    await showSend(SAVED, 1);
+    moveTo('b', world);
+    expect(shown()).toBeUndefined();
+    const other = reportOf('cua-b', 4);
+    showReport(SAVED, other);
+    moveTo('a', world);
+    expect(shown()).toBe(live);
+    moveTo('b', world);
+    expect(shown()).toBe(other);
   });
 });
 

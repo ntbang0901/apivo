@@ -299,6 +299,8 @@ async fn removing_says_what_goes_and_puts_the_folder_in_the_trash() {
         matches!(event, AppEvent::WorkspaceRemoved)
     })
     .await;
+    // Những gì từng xóa trong workspace này cũng mất theo.
+    heard(&mut events, |event| matches!(event, AppEvent::TrashChanged)).await;
     assert!(!bench.root().exists());
     let bin = fs::read_dir(bench.dir().join("thung-rac")).unwrap().next();
     assert!(

@@ -1,0 +1,80 @@
+{
+  "name": "[[Kiểm tra sức khỏe||Health check]]",
+  "about": "[[Server còn sống, sẵn sàng nhận việc, trả lời đủ nhanh, và báo 404 đúng cách.||The server is up, ready, fast enough, and answers 404 properly.]]",
+  "ask": [
+    "base",
+    "maxMs"
+  ],
+  "tree": {
+    "doc": {
+      "kind": "collection",
+      "name": "[[Kiểm tra sức khỏe||Health check]]",
+      "description": "[[Chạy sau mỗi lần triển khai. Sửa đường dẫn cho khớp với server của bạn.||Run it after each deployment. Adjust the paths to match your server.]]",
+      "variables": [
+        {
+          "name": "base",
+          "value": "http://localhost:3000",
+          "description": "[[Địa chỉ server||Server address]]"
+        },
+        {
+          "name": "maxMs",
+          "value": "500",
+          "description": "[[Chậm nhất được phép, mili giây||Slowest allowed response, in milliseconds]]"
+        }
+      ],
+      "scripts": {
+        "afterResponse": [
+          "pm.test('[[Trả lời đủ nhanh||Answers fast enough]]', () => {",
+          "  pm.expect(pm.response.responseTime).to.be.below(Number(pm.variables.get('maxMs')));",
+          "});"
+        ]
+      }
+    },
+    "children": [
+      {
+        "doc": {
+          "kind": "request",
+          "name": "[[Còn sống||Alive]]",
+          "method": "GET",
+          "url": "{{base}}/health",
+          "scripts": {
+            "afterResponse": [
+              "pm.test('[[Trả về mã 2xx||Returns a 2xx status]]', () => {",
+              "  pm.expect(pm.response.code).to.be.within(200, 299);",
+              "});"
+            ]
+          }
+        }
+      },
+      {
+        "doc": {
+          "kind": "request",
+          "name": "[[Sẵn sàng||Ready]]",
+          "method": "GET",
+          "url": "{{base}}/ready",
+          "description": "[[Khác với “Còn sống”: server chỉ sẵn sàng khi đã nối được cơ sở dữ liệu và các dịch vụ khác.||Unlike “Alive”, a server is ready only once it reaches its database and other services.]]",
+          "scripts": {
+            "afterResponse": [
+              "pm.test('[[Trả về mã 2xx||Returns a 2xx status]]', () => {",
+              "  pm.expect(pm.response.code).to.be.within(200, 299);",
+              "});"
+            ]
+          }
+        }
+      },
+      {
+        "doc": {
+          "kind": "request",
+          "name": "[[Đường dẫn không có thì báo 404||An unknown path gives 404]]",
+          "method": "GET",
+          "url": "{{base}}/[[khong-co||not-here]]",
+          "scripts": {
+            "afterResponse": [
+              "pm.test('[[Báo 404||Answers 404]]', () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

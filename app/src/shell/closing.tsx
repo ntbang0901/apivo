@@ -1,37 +1,32 @@
 import { t } from '@/i18n';
 import { docOf } from '@/state/docs';
+import { hasUnsaved, shownName } from '@/state/drafts';
 import { useSettings } from '@/state/settings';
 import { removeTab, reopenClosedTab, type TabData } from '@/state/tabs';
 import { Button } from '@/ui/Button';
 import { Dialog } from '@/ui/Dialog';
 import { openDialog } from '@/ui/dialogs';
 import { toast } from '@/ui/toast';
-import { save, shownName } from './saving';
+import { save } from './saving';
 
 const unsavedName = ({ type, id }: TabData) => {
   const open = type === 'item' ? docOf(id) : undefined;
-  return open?.dirty ? shownName(open) : null;
+  return open && hasUnsaved(open) ? shownName(open) : null;
 };
 
 /** Đóng tab, hỏi trước nếu có thay đổi chưa lưu. `false` khi người dùng đổi ý. */
 export async function closeTabs(tabs: TabData[]): Promise<boolean> {
   const unsaved = tabs.filter((tab) => unsavedName(tab) !== null);
-  const closing = new Set(tabs);
   if (unsaved.length && useSettings.getState().confirmClose) {
     const names = unsaved.map((tab) => unsavedName(tab) ?? '');
     const answer = await openDialog<Answer>((close) => <Unsaved names={names} close={close} />);
     if (!answer) return false;
     if (answer === 'save') {
-      for (const { id } of unsaved) {
-        const place = await save(id);
-        if (!place) return false;
-        // Request vừa có chỗ trong cây thì tab của nó đã đổi sang ID mới.
-        closing.add({ type: 'item', id: place });
-      }
+      for (const { id } of unsaved) if (!(await save(id))) return false;
     }
   }
   const keeps = !useSettings.getState().confirmClose;
-  for (const tab of closing) removeTab(tab, keeps);
+  for (const tab of tabs) removeTab(tab, keeps);
   if (keeps && unsaved.length) {
     toast(t('Đã giữ lại thay đổi chưa lưu của {count} tab', { count: unsaved.length }), {
       description: t('Mở lại tab là thấy tiếp.'),

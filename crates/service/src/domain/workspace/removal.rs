@@ -17,7 +17,7 @@ use super::{
     known::{WorkspaceId, row},
     place::precious,
 };
-use crate::{ApiError, AppEvent, ctx::Ctx};
+use crate::{ApiError, AppEvent, ctx::Ctx, domain::trash};
 
 /// Những file thường đi kèm một workspace đứng riêng, không phải là việc khác của người dùng.
 const COMPANIONS: [&str; 4] = [".gitattributes", ".gitignore", "LICENSE", "README.md"];
@@ -132,6 +132,7 @@ pub(super) async fn remove(ctx: Ctx, params: RemoveWorkspace) -> Result<(), ApiE
     let _ = fs::remove_dir_all(ctx.app.data_dir().join("trash").join(&params.id));
     ctx.app.emit(Some(params.id), AppEvent::WorkspaceRemoved);
     ctx.app.emit(None, AppEvent::WorkspacesChanged);
+    trash::announce(&ctx.app);
     Ok(())
 }
 

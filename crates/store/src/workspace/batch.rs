@@ -9,6 +9,7 @@ use std::{
 use super::{
     Entry, StoreError, Workspace,
     disk::{self, Flush},
+    link::Batch,
 };
 use crate::Doc;
 
@@ -41,10 +42,15 @@ enum Done {
 impl Workspace {
     /// Ghi đè nhiều phần tử cùng lúc và trả về bản mới của từng phần tử, đúng thứ tự.
     pub fn save_all(&mut self, saves: Vec<Save>) -> Result<Vec<String>, StoreError> {
+        let batch: Batch<'_> = saves
+            .iter()
+            .map(|save| (save.id.as_str(), &save.doc))
+            .collect();
         let mut jobs = vec![];
         for save in &saves {
-            let (entry, text) = self.check_save(&save.id, &save.doc, save.expected.as_deref())?;
-            if disk::revision(text.as_bytes()) == entry.revision {
+            let expected = save.expected.as_deref();
+            let (entry, text) = self.check_save(&save.id, &save.doc, expected, &batch)?;
+            if disk::revision(text.as_bytes()) == entry.file {
                 continue;
             }
             let old = match entry.path.exists() {

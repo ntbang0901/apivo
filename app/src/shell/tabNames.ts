@@ -1,10 +1,10 @@
 import type { ComponentType } from 'react';
 import { t } from '@/i18n';
 import { docOf, useDocs } from '@/state/docs';
+import { shownName } from '@/state/drafts';
 import { allTabs, type TabData, useTabs } from '@/state/tabs';
 import { nameOf, nodeOf, pathTo, useTree } from '@/state/tree';
 import { contributions } from './registry';
-import { shownName } from './saving';
 
 export const kindOf = ({ type }: TabData) =>
   contributions('tabs').find((kind) => kind.type === type);

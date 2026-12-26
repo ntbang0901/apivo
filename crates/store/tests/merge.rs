@@ -70,6 +70,47 @@ fn the_same_change_on_both_sides_is_no_conflict() {
     assert!(conflicts.is_empty());
 }
 
+/// Một bản liên kết: `own` là những phần nó viết riêng.
+fn copy(own: Value, mut change: Value) -> Value {
+    change["link"] = json!({ "to": "goc", "own": own });
+    change
+}
+
+#[test]
+fn a_part_just_written_here_no_longer_follows_the_origin() {
+    let base = doc(copy(json!([]), json!({ "url": "{{host}}/cu" })));
+    let theirs = doc(copy(
+        json!([]),
+        json!({ "url": "{{host}}/goc-moi", "method": "PUT", "headers": [] }),
+    ));
+    let mine = doc(copy(json!(["address"]), json!({ "url": "{{host}}/rieng" })));
+    let result = merge(&base, &mine, &theirs).unwrap();
+    assert!(result.conflicts.is_empty(), "{:?}", result.conflicts);
+    // Method nằm cùng phần với URL nên cũng là của riêng, còn header thì vẫn theo bản gốc.
+    let wanted = copy(
+        json!(["address"]),
+        json!({ "url": "{{host}}/rieng", "headers": [] }),
+    );
+    assert_eq!(result.doc, doc(wanted));
+
+    // Đã chọn viết riêng thì chữ còn giống bản gốc cũng được giữ.
+    let same = doc(copy(json!(["address"]), json!({ "url": "{{host}}/cu" })));
+    let result = merge(&base, &same, &theirs).unwrap();
+    assert!(result.conflicts.is_empty(), "{:?}", result.conflicts);
+    let whole = serde_json::to_value(result.doc).unwrap();
+    assert_eq!(whole["url"], "{{host}}/cu");
+    assert_eq!(whole["link"]["own"], json!(["address"]));
+}
+
+#[test]
+fn a_part_written_here_and_in_the_file_is_still_a_conflict() {
+    let base = doc(copy(json!([]), json!({})));
+    let mine = doc(copy(json!(["address"]), json!({ "url": "{{host}}/a" })));
+    let theirs = doc(copy(json!(["address"]), json!({ "url": "{{host}}/b" })));
+    let result = merge(&base, &mine, &theirs).unwrap();
+    assert_eq!(result.conflicts, ["url"]);
+}
+
 #[test]
 fn rows_are_matched_by_name() {
     let mine = json!({ "headers": [

@@ -13,15 +13,9 @@ const same = (a: TabData, b: TabData) => a.type === b.type && a.id === b.id;
 export const isAlive = ({ type, id }: TabData) =>
   type !== 'item' || Boolean(nodeOf(id) || docOf(id));
 
-/** Danh sách này là đường duy nhất để quay lại chữ chưa lưu của một tab đã đóng. */
-const hasDraft = ({ type, id }: TabData) => type === 'item' && docOf(id) !== undefined;
-
 export function rememberClosed({ preview: _, ...tab }: TabData): void {
   const list = [tab, ...recall(KEY, NONE).filter((other) => !same(other, tab))];
-  remember(
-    KEY,
-    list.filter((one, index) => index < KEPT || hasDraft(one)),
-  );
+  remember(KEY, list.slice(0, KEPT));
 }
 
 export function forgetClosed(tab: TabData): void {

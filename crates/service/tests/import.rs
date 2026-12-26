@@ -730,7 +730,14 @@ async fn undo_refuses_when_the_old_copy_is_gone_for_good() {
         )
         .await;
     }
-    bench.call("trash.empty", json!({})).await;
+    let list = bench.call("trash.list", json!({})).await;
+    let ids: Vec<&Value> = list
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|one| &one["id"])
+        .collect();
+    bench.call("trash.purge", json!({ "ids": ids })).await;
     let error = bench.fails("import.undo", json!({ "id": "lần" })).await;
     assert!(error.message.contains("thùng rác"));
     assert_eq!(names(&bench, "collections").await, ["Cửa hàng"]);

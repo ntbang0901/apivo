@@ -1,10 +1,10 @@
 //! Ghép hai bản sửa khác nhau của cùng một phần tử.
 
-use std::collections::HashSet;
+use std::{borrow::Cow, collections::HashSet};
 
 use serde_json::{Map, Value};
 
-use crate::Doc;
+use crate::{Doc, LinkPart};
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Merged {
@@ -16,6 +16,7 @@ pub struct Merged {
 
 /// `base` là bản mà cả hai bên cùng bắt đầu sửa.
 pub fn merge(base: &Doc, mine: &Doc, theirs: &Doc) -> Result<Merged, serde_json::Error> {
+    let theirs = &*without_replaced_parts(base, mine, theirs);
     let read = |doc: &Doc| match serde_json::to_value(doc)? {
         Value::Object(map) => Ok(map),
         _ => Ok::<_, serde_json::Error>(Map::new()),
@@ -29,6 +30,25 @@ pub fn merge(base: &Doc, mine: &Doc, theirs: &Doc) -> Result<Merged, serde_json:
         doc: serde_json::from_value(Value::Object(doc))?,
         conflicts,
     })
+}
+
+/// Phần của bản liên kết vừa được viết riêng ở `mine` thì thôi theo bản gốc. Bản gốc đổi phần đó thế
+/// nào cũng không phải là hai bên cùng sửa.
+fn without_replaced_parts<'a>(base: &Doc, mine: &Doc, theirs: &'a Doc) -> Cow<'a, Doc> {
+    let (Doc::Request(base), Doc::Request(mine), Doc::Request(file)) = (base, mine, theirs) else {
+        return Cow::Borrowed(theirs);
+    };
+    if [base, mine, file].iter().any(|doc| doc.link.is_none()) {
+        return Cow::Borrowed(theirs);
+    }
+    let mut file = file.clone();
+    for part in LinkPart::ALL {
+        let is_replaced = mine.writes(*part) && !base.writes(*part) && !file.writes(*part);
+        if is_replaced {
+            part.copy(base, &mut file);
+        }
+    }
+    Cow::Owned(Doc::Request(file))
 }
 
 /// Hai bên sửa cùng một chỗ theo hai cách khác nhau.

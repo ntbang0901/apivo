@@ -1,5 +1,5 @@
 import { Trash2 } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { HistorySettings, HistoryUsage } from '@/engine/api';
 import { call } from '@/engine/client';
 import { clearHistory } from '@/features/parts/history';
@@ -11,6 +11,7 @@ import { Button } from '@/ui/Button';
 import { NumberField } from '@/ui/TextField';
 import { titleOf } from '../catalog';
 import { FlagLine, Group, Line } from '../Line';
+import { useTypedNumber } from '../useTypedNumber';
 
 /** Số lần gửi đang giữ và dung lượng của chúng, luôn khớp với lúc đang xem. */
 function useUsage(): HistoryUsage | null {
@@ -26,31 +27,12 @@ function useUsage(): HistoryUsage | null {
   return usage;
 }
 
-/**
- * Số đang gõ chỉ có tác dụng khi gõ xong. Muốn đổi 1000 thành 500 thì phải đi qua số 5, mà một lần gửi
- * lúc đó là xóa gần hết lịch sử.
- */
-function useKeep(saved: number, save: (keep: number) => void) {
-  const [typed, setTyped] = useState<number | null | undefined>();
-  const done = () => {
-    if (typed && typed !== saved) save(typed);
-    setTyped(undefined);
-  };
-  const last = useRef(done);
-  useEffect(() => {
-    last.current = done;
-  });
-  // Đóng tab bằng phím tắt thì ô mất đi mà không kịp báo là đã rời ô.
-  useEffect(() => () => last.current(), []);
-  return { value: typed === undefined ? saved : typed, onChange: setTyped, onDone: done };
-}
-
 export function HistoryPage() {
   const history = useSettings((settings) => settings.history);
   const usage = useUsage();
   const change = (some: Partial<HistorySettings>) =>
     changeSettings({ history: { ...useSettings.getState().history, ...some } });
-  const keep = useKeep(history.keep, (keep) => change({ keep }));
+  const keep = useTypedNumber(history.keep, (keep) => change({ keep }));
   return (
     <>
       <Group>

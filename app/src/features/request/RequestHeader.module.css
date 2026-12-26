@@ -64,7 +64,9 @@
 
 .name input {
   grid-area: 1 / 1;
-  min-width: 0;
+  /* Bề ngang tự có của ô nhập không được đẩy rộng khung quanh chữ. */
+  width: 0;
+  min-width: 100%;
   height: 22px;
   padding: 0 4px;
   border: 0;

@@ -76,17 +76,22 @@ interface ContextMenuProps {
   children: ReactElement;
 }
 
+/** Mở menu chuột phải của một phần tử, như khi bấm chuột vào nó. */
+export function openContextMenu(target: Element | null): void {
+  if (!target) return;
+  const { left, bottom, width } = target.getBoundingClientRect();
+  const place = { clientX: left + Math.min(40, width / 2), clientY: bottom };
+  target.dispatchEvent(
+    new window.MouseEvent('contextmenu', { bubbles: true, cancelable: true, ...place }),
+  );
+}
+
 /** WebKit trên macOS không tự mở menu chuột phải bằng phím nào cả. */
 function openByKey(event: KeyboardEvent): void {
   // Menu nằm trong menu khác thì chỉ mở một lần.
   if (event.key !== 'F10' || !event.shiftKey || event.defaultPrevented) return;
   event.preventDefault();
-  const target = event.target as Element;
-  const { left, bottom } = target.getBoundingClientRect();
-  const place = { clientX: left + 8, clientY: bottom - 4 };
-  target.dispatchEvent(
-    new window.MouseEvent('contextmenu', { bubbles: true, cancelable: true, ...place }),
-  );
+  openContextMenu(event.target as Element);
 }
 
 export function ContextMenu({ items, children }: ContextMenuProps) {

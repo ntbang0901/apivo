@@ -12,7 +12,9 @@ import { english } from './parts/english';
 import { request } from './request';
 import { search } from './search';
 import { settings } from './settings';
+import { templates } from './templates';
 import { terminal } from './terminal';
+import { trash } from './trash';
 import { workspaces } from './workspaces';
 
 /** Các thành phần nhiều tính năng dùng chung. */
@@ -23,6 +25,7 @@ export const FEATURES: Feature[] = [
   parts,
   request,
   collections,
+  templates,
   environments,
   history,
   search,
@@ -32,6 +35,7 @@ export const FEATURES: Feature[] = [
   terminal,
   info,
   jump,
+  trash,
   settings,
   workspaces,
 ];

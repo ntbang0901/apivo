@@ -42,5 +42,5 @@ export const ROWS = {
   shortcuts: () => named('shortcutsOn', 'shortcuts'),
   history: () =>
     named('history.enabled', 'history.saveResponses', 'history.maxResponseMb', 'history.keep'),
-  data: () => [t('Mang sang máy khác'), t('Đưa mọi cài đặt về mặc định')],
+  data: () => [t('Mang sang máy khác'), t('Đưa mọi cài đặt về mặc định'), titleOf('trashDays')],
 };

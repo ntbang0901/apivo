@@ -1,0 +1,91 @@
+{
+  "name": "[[API có khóa||API with a key]]",
+  "about": "[[Gọi API bằng khóa đặt trong header, kiểm tra server từ chối khi thiếu khóa, và xem còn được gọi bao nhiêu lần.||Call an API with a key in a header, check it is refused without one, and see how many calls are left.]]",
+  "ask": [
+    "base",
+    "path",
+    "apiKey"
+  ],
+  "tree": {
+    "doc": {
+      "kind": "collection",
+      "name": "[[API có khóa||API with a key]]",
+      "description": "[[Khóa nằm ở tab Auth của collection nên mọi request bên trong tự gửi kèm.||The key is set in the collection’s Auth tab, so every request inside sends it.]]",
+      "auth": {
+        "type": "apikey",
+        "key": "X-Api-Key",
+        "value": "{{apiKey}}",
+        "in": "header"
+      },
+      "variables": [
+        {
+          "name": "base",
+          "value": "http://localhost:3000",
+          "description": "[[Địa chỉ API||API address]]"
+        },
+        {
+          "name": "path",
+          "value": "items",
+          "description": "[[Đường dẫn muốn gọi||Path to call]]"
+        },
+        {
+          "name": "apiKey",
+          "description": "[[Khóa API||API key]]",
+          "secret": true
+        }
+      ]
+    },
+    "children": [
+      {
+        "doc": {
+          "kind": "request",
+          "name": "[[Gọi có khóa||Call with the key]]",
+          "method": "GET",
+          "url": "{{base}}/{{path}}",
+          "scripts": {
+            "afterResponse": [
+              "pm.test('[[Trả về mã 2xx||Returns a 2xx status]]', () => {",
+              "  pm.expect(pm.response.code).to.be.within(200, 299);",
+              "});"
+            ]
+          }
+        }
+      },
+      {
+        "doc": {
+          "kind": "request",
+          "name": "[[Thiếu khóa thì bị từ chối||Refused without the key]]",
+          "method": "GET",
+          "url": "{{base}}/{{path}}",
+          "auth": {
+            "type": "none"
+          },
+          "scripts": {
+            "afterResponse": [
+              "pm.test('[[Server từ chối||The server refuses]]', () => {",
+              "  pm.expect(pm.response.code).to.be.oneOf([401, 403]);",
+              "});"
+            ]
+          }
+        }
+      },
+      {
+        "doc": {
+          "kind": "request",
+          "name": "[[Còn được gọi bao nhiêu lần||How many calls are left]]",
+          "method": "GET",
+          "url": "{{base}}/{{path}}",
+          "scripts": {
+            "afterResponse": [
+              "pm.test('[[Trả về mã 2xx||Returns a 2xx status]]', () => {",
+              "  pm.expect(pm.response.code).to.be.within(200, 299);",
+              "});",
+              "const left = pm.response.headers.get('RateLimit-Remaining') ?? pm.response.headers.get('X-RateLimit-Remaining');",
+              "console.log(left === undefined || left === null ? '[[Server không cho biết giới hạn||The server does not tell its limit]]' : `[[Còn lại||Left]]: ${left}`);"
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

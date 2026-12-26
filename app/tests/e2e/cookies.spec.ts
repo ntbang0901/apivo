@@ -65,7 +65,6 @@ test('xóa một cookie, xóa cả kho, rồi hoàn tác', async ({ openApp, ser
   await sendNew(page, `${server.url}/echo`);
   expect(server.received.at(-1)?.headers.cookie).toBeUndefined();
   await page.keyboard.press('Meta+w');
-  await page.getByRole('button', { name: 'Không lưu' }).click();
   await page.getByRole('button', { name: 'Hoàn tác' }).last().click();
   await expect(value(page, 'session')).toHaveValue('s-1');
   await expect(row(page, 'session').getByRole('checkbox', { name: /HttpOnly/ })).toBeChecked();

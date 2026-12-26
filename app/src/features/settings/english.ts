@@ -213,4 +213,9 @@ export const english: Dictionary = {
   'Bản app này không hiểu, nên bỏ qua: {names}':
     "This version of the app doesn't understand these, so they are skipped: {names}",
   thành: 'to',
+  'Giữ thứ đã xóa trong thùng rác': 'Keep deleted items in the trash',
+  'Quá hạn thì bị xóa hẳn khi bạn mở một workspace. 0 là giữ mãi.':
+    'Older items are deleted for good when you open a workspace. 0 keeps them forever.',
+  ngày: 'days',
+  'Xem và lấy lại những thứ đã xóa': 'See and restore what you deleted',
 };

@@ -16,11 +16,12 @@ pub use convert::{
 };
 pub use doc::{
     AuthDoc, BodyDoc, BodyKind, CollectionDoc, Doc, EnvironmentDoc, ExampleDoc, ExampleRequest,
-    ExampleResponse, Field, FolderDoc, HttpChoice, Kind, PartDoc, PartKind, RequestDoc, SavedBody,
-    Scripts, SendSettings, VariableDoc,
+    ExampleResponse, Field, FolderDoc, HttpChoice, Kind, LinkDoc, LinkPart, PartDoc, PartKind,
+    RequestDoc, SavedBody, Scripts, SendSettings, VariableDoc,
 };
 pub use merge::{Merged, merge};
 pub use tree::{Tree, id_from, new_id};
 pub use workspace::{
-    Change, Entry, GLOBALS, Manifest, Place, Problem, Removed, Save, StoreError, Workspace, as_yaml,
+    Change, Entry, GLOBALS, Manifest, Place, Placed, Problem, Removed, Save, StoreError, Workspace,
+    as_yaml,
 };

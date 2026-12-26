@@ -222,6 +222,7 @@ test('chọn file rồi nhập mà chỉ dùng bàn phím', async ({ openApp, br
   await writeFile(join(folder, 'b.json'), JSON.stringify(localEnvironment({ host: 'a' })));
   const page = await openApp();
   await page.keyboard.press('Meta+o');
+  await expect(page.getByRole('textbox', { name: /Hoặc dán/ })).toBeFocused();
   await page.keyboard.type(folder);
   // Gõ dở một đường dẫn thì chưa đọc gì, vì nó có thể là cả ổ đĩa.
   await expect(page.getByRole('button', { name: 'Đọc', exact: true })).toBeVisible();

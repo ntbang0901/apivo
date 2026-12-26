@@ -11,6 +11,7 @@ import { GLOBALS } from '@/state/tree';
 import { DialogHost } from '@/ui/dialogs';
 import { ToastHost } from '@/ui/toast';
 import { type FakeEngine, fakeEngine } from '../../../tests/engine';
+import { moveTo } from '../../../tests/workspaces';
 import { fillWorld } from '../../../tests/world';
 import { searchPlaces } from './places';
 import { canUndo, undoReplace } from './replace';
@@ -63,7 +64,7 @@ let time = 0;
 let warnings: { id: string; name: string; problem: 'brokenJson' }[];
 /** Phần tử đã ghi vào file ở lần thay sắp tới. */
 let written: ReplaceUndo[];
-/** Việc người dùng làm trong lúc phần ruột đang thay. */
+/** Việc người dùng làm trong lúc phần ruột đang thay, hay đang hoàn tác. */
 let meanwhile: () => void;
 
 beforeEach(() => {
@@ -84,7 +85,10 @@ beforeEach(() => {
       meanwhile();
       return { hits: 1, drafts: [{ id: 'books', doc: doc('/v2/books') }], undo: written };
     },
-    'search.restore': () => ({ restored: 0, changed: [] }),
+    'search.restore': () => {
+      meanwhile();
+      return { restored: 0, changed: [] };
+    },
   });
   resetSearch();
   fillWorld([
@@ -226,6 +230,16 @@ describe('khung tìm trong workspace', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Hoàn tác' }));
     expect(await screen.findByText('Nó ở một workspace khác.')).toBeVisible();
     expect(engine.paramsOf('search.restore')).toEqual([]);
+    useSession.setState({ workspace: null });
+  });
+
+  it('sang workspace khác đúng lúc đang hoàn tác thì phần tử cùng ID ở đó giữ nguyên', async () => {
+    await userEvent.click(await readyToReplace());
+    await vi.waitFor(() => expect(canUndo()).toBe(true));
+    const twin = { id: 'books', open: true, doc: doc('/cua-ban-sao') };
+    meanwhile = () => moveTo('ban-sao', [twin]);
+    await undoReplace();
+    expect(docOf('books')?.doc).toMatchObject({ url: '/cua-ban-sao' });
     useSession.setState({ workspace: null });
   });
 

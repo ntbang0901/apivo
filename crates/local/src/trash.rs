@@ -1,59 +1,53 @@
 use rusqlite::{OptionalExtension, Row, params};
-use serde::Serialize;
 use serde_json::Value;
-use ts_rs::TS;
 
-use crate::{Db, DbError, now};
+use crate::{Db, DbError};
 
 /// Một phần tử đang nằm trong thùng rác.
-#[derive(Clone, Debug, PartialEq, Serialize, TS)]
-#[serde(rename_all = "camelCase")]
+#[derive(Clone, Debug, PartialEq)]
 pub struct TrashEntry {
     pub id: String,
+    pub workspace: String,
     pub removed_at: i64,
     pub kind: String,
     pub name: String,
     /// Chỗ cũ và chỗ đang để file, chỉ phần lưu file mới cần đọc.
-    #[serde(skip)]
-    #[ts(skip)]
     pub origin: Value,
 }
 
-const COLUMNS: &str = "id, removed_at, kind, name, origin";
+const COLUMNS: &str = "id, workspace, removed_at, kind, name, origin";
 
 impl Db {
-    pub fn add_trash(
-        &self,
-        workspace: &str,
-        id: &str,
-        kind: &str,
-        name: &str,
-        origin: &Value,
-    ) -> Result<(), DbError> {
+    pub fn add_trash(&self, entry: &TrashEntry) -> Result<(), DbError> {
         self.lock().execute(
             "INSERT OR REPLACE INTO trash (id, workspace, removed_at, kind, name, origin)
              VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
-            params![id, workspace, now(), kind, name, origin.to_string()],
+            params![
+                entry.id,
+                entry.workspace,
+                entry.removed_at,
+                entry.kind,
+                entry.name,
+                entry.origin.to_string()
+            ],
         )?;
         Ok(())
     }
 
-    /// Mới xóa đứng trước.
-    pub fn trash(&self, workspace: &str) -> Result<Vec<TrashEntry>, DbError> {
+    /// Của mọi workspace, mới xóa đứng trước.
+    pub fn trash(&self) -> Result<Vec<TrashEntry>, DbError> {
         let connection = self.lock();
         let mut query = connection.prepare_cached(&format!(
-            "SELECT {COLUMNS} FROM trash WHERE workspace = ?1 ORDER BY removed_at DESC, rowid DESC"
+            "SELECT {COLUMNS} FROM trash ORDER BY removed_at DESC, rowid DESC"
         ))?;
-        let rows = query.query_map([workspace], read)?;
+        let rows = query.query_map([], read)?;
         rows.map(|row| finish(row?)).collect()
     }
 
-    pub fn trash_entry(&self, workspace: &str, id: &str) -> Result<Option<TrashEntry>, DbError> {
+    pub fn trash_entry(&self, id: &str) -> Result<Option<TrashEntry>, DbError> {
         self.lock()
-            .prepare_cached(&format!(
-                "SELECT {COLUMNS} FROM trash WHERE workspace = ?1 AND id = ?2"
-            ))?
-            .query_row([workspace, id], read)
+            .prepare_cached(&format!("SELECT {COLUMNS} FROM trash WHERE id = ?1"))?
+            .query_row([id], read)
             .optional()?
             .map(finish)
             .transpose()
@@ -71,12 +65,13 @@ type Raw = (TrashEntry, String);
 fn read(row: &Row<'_>) -> rusqlite::Result<Raw> {
     let entry = TrashEntry {
         id: row.get(0)?,
-        removed_at: row.get(1)?,
-        kind: row.get(2)?,
-        name: row.get(3)?,
+        workspace: row.get(1)?,
+        removed_at: row.get(2)?,
+        kind: row.get(3)?,
+        name: row.get(4)?,
         origin: Value::Null,
     };
-    Ok((entry, row.get(4)?))
+    Ok((entry, row.get(5)?))
 }
 
 fn finish((entry, origin): Raw) -> Result<TrashEntry, DbError> {

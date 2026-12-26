@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use ts_rs::TS;
 
-use super::{AuthDoc, ExampleDoc, Field, Scripts, SendSettings};
+use super::{AuthDoc, ExampleDoc, Field, LinkDoc, Scripts, SendSettings};
 use crate::compact;
 
 /// Một HTTP request như người dùng soạn, còn nguyên `{{biến}}`.
@@ -11,6 +11,10 @@ use crate::compact;
 pub struct RequestDoc {
     #[serde(deserialize_with = "super::text")]
     pub name: String,
+    /// Có thì nội dung ở đây đã được ghép từ bản gốc.
+    #[serde(skip_serializing_if = "compact::none")]
+    #[ts(optional = nullable)]
+    pub link: Option<LinkDoc>,
     /// Markdown.
     #[serde(skip_serializing_if = "compact::blank")]
     pub description: String,
@@ -51,6 +55,7 @@ impl Default for RequestDoc {
     fn default() -> Self {
         Self {
             name: String::new(),
+            link: None,
             description: String::new(),
             tags: vec![],
             method: "GET".into(),

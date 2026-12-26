@@ -21,6 +21,9 @@ export function setLanguage(next: Language): void {
 /** App chỉ có hai thứ tiếng, nên máy dùng tiếng nào khác tiếng Việt thì đọc tiếng Anh. */
 const systemLanguage = () => (/^vi\b/i.test(navigator.language) ? 'vi' : 'en');
 
+/** Tiếng đang hiện, cho những chữ mà phần ruột phải viết sẵn, ví dụ tên các request trong một mẫu. */
+export const currentLanguage = () => language;
+
 /** Mỗi tính năng mang theo bản tiếng Anh của mình. */
 export function addEnglish(entries: Dictionary): void {
   Object.assign(english, entries);
@@ -42,6 +45,17 @@ export function t(text: string, values?: Record<string, string | number>): strin
     if (one === undefined) return String(value);
     return Number(value) === 1 ? one : String(many);
   });
+}
+
+/** Câu đã nằm trong dữ liệu thì theo ngôn ngữ lúc nó được ghi, nên so với mọi bản mới nhận ra. */
+export function isSaying(text: string, say: () => string): boolean {
+  const current = language;
+  const versions = (['vi', 'en'] satisfies Language[]).map((one) => {
+    language = one;
+    return say();
+  });
+  language = current;
+  return versions.includes(text);
 }
 
 /**

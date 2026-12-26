@@ -65,6 +65,15 @@ impl<'a> At<'a> {
         }
     }
 
+    /// Tên trường ngoài cùng, ví dụ `headers` với một ô nằm trong bảng header.
+    pub fn field(&self) -> &str {
+        match (self.parent, self.key) {
+            (Some(At { parent: None, .. }), Key::Name(name)) => name,
+            (Some(parent), _) => parent.field(),
+            (None, _) => "",
+        }
+    }
+
     pub fn pointer(&self) -> String {
         let Some(parent) = self.parent else {
             return String::new();

@@ -62,6 +62,15 @@ impl Db {
         Ok(())
     }
 
+    /// Bỏ mọi giá trị riêng của một scope đã bị xóa hẳn.
+    pub fn forget_scope(&self, workspace: &str, scope: &str) -> Result<(), DbError> {
+        self.lock().execute(
+            "DELETE FROM local_value WHERE workspace = ?1 AND scope = ?2",
+            [workspace, scope],
+        )?;
+        Ok(())
+    }
+
     /// Quay về dùng giá trị chung trong file.
     pub fn forget_local_value(
         &self,

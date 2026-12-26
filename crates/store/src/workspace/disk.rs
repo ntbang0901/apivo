@@ -13,7 +13,7 @@ use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use serde_json::{Map, Value};
 
 use super::{Problem, StoreError};
-use crate::{CollectionDoc, Doc, EnvironmentDoc, FolderDoc, Kind, RequestDoc, compact};
+use crate::{CollectionDoc, Doc, EnvironmentDoc, FolderDoc, Kind, LinkPart, RequestDoc, compact};
 
 /// Phần đầu file mà cây cần, đọc riêng để không phụ thuộc vào loại phần tử.
 #[derive(Debug, Default, Deserialize)]
@@ -59,6 +59,11 @@ pub(super) fn decode(place: Kind, bytes: &[u8]) -> Result<Loaded, Problem> {
     for key in HEAD_KEYS {
         doc.extra_mut().shift_remove(key);
     }
+    if let Doc::Request(doc) = &mut doc {
+        // Phần nào người dùng tự ghi vào file thì là viết riêng, dù quên khai trong `own`.
+        doc.claim_differences(&[&RequestDoc::default()]);
+        doc.link = doc.link.take().filter(|link| !link.to.trim().is_empty());
+    }
     Ok(Loaded {
         id: head.id.filter(|id| !id.trim().is_empty()),
         order: head.order,
@@ -100,6 +105,14 @@ pub(super) fn encode(id: &str, order: i64, doc: &Doc) -> Result<String, StoreErr
     else {
         return Err(StoreError::Refused("phần tử không có nội dung".into()));
     };
+    if let Doc::Request(doc) = doc
+        && let Some(link) = &doc.link
+    {
+        let followed = LinkPart::ALL.iter().filter(|part| !link.own.contains(part));
+        for key in followed.flat_map(|part| part.keys()) {
+            rest.shift_remove(*key);
+        }
+    }
     let mut map = Map::new();
     for key in ["kind", "name"] {
         if let Some(value) = rest.shift_remove(key) {
@@ -142,7 +155,7 @@ pub(super) fn to_yaml<T: Serialize>(value: &T) -> Result<String, StoreError> {
     serde_saphyr::to_string(value).map_err(unwritable)
 }
 
-fn unwritable(error: impl std::fmt::Display) -> StoreError {
+pub(super) fn unwritable(error: impl std::fmt::Display) -> StoreError {
     StoreError::Refused(format!("không ghi được dạng YAML: {error}"))
 }
 

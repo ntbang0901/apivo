@@ -26,9 +26,9 @@ it('xem được bên trong, chọn nhiều thứ, và hỏng thì không chọn
   const close = vi.fn();
   const engine = fakeEngine({
     'workspace.peek': () => inside,
-    'workspace.take': ({ ids }) => {
+    'item.copyTo': ({ ids }) => {
       if (ids.length > 1) throw new Error('Ổ đĩa đầy');
-      return { ids };
+      return { ids, created: ids, trash: [], detached: 0, secrets: [] };
     },
     'workspace.tree': () => ({ collections: [], environments: [], nodes: {} }),
   });
@@ -50,5 +50,9 @@ it('xem được bên trong, chọn nhiều thứ, và hỏng thì không chọn
   await userEvent.click(screen.getByRole('checkbox', { name: 'Dev' }));
   await userEvent.click(screen.getByRole('button', { name: 'Thêm 1 mục' }));
   await vi.waitFor(() => expect(close).toHaveBeenCalled());
-  expect(engine.paramsOf('workspace.take').at(-1)).toEqual({ path: '/du-an/nguon', ids: ['Đơn'] });
+  expect(engine.paramsOf('item.copyTo').at(-1)).toEqual({
+    ids: ['Đơn'],
+    from: '/du-an/nguon',
+    place: {},
+  });
 });
