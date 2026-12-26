@@ -220,22 +220,28 @@ impl Workspace {
         Ok(())
     }
 
-    /// Chuẩn bị một cây sắp được thêm vào: bản gốc không có ở đây thì tách ra thành request thường.
-    pub(super) fn adopt_links(&self, tree: Tree) -> Tree {
+    /// Chuẩn bị những cây sắp được thêm cùng lúc: bản gốc không nằm trong số đó và cũng không có ở
+    /// đây thì bản liên kết tách ra thành request thường.
+    pub(super) fn adopt_links(&self, trees: Vec<Tree>) -> Vec<Tree> {
         let mut wanted = HashSet::new();
-        tree.visit(&mut |one| wanted.extend(link_of(&one.doc).map(|link| link.to.clone())));
+        for tree in &trees {
+            tree.visit(&mut |one| wanted.extend(link_of(&one.doc).map(|link| link.to.clone())));
+        }
         if wanted.is_empty() {
-            return tree;
+            return trees;
         }
         let mut inside = HashMap::new();
-        tree.visit(&mut |one| {
-            if let Doc::Request(doc) = one.doc.as_ref()
-                && wanted.contains(&one.id)
-            {
-                inside.insert(one.id.clone(), RequestDoc::clone(doc));
-            }
-        });
-        self.adopt(tree, &inside)
+        for tree in &trees {
+            tree.visit(&mut |one| {
+                if let Doc::Request(doc) = one.doc.as_ref()
+                    && wanted.contains(&one.id)
+                {
+                    inside.insert(one.id.clone(), RequestDoc::clone(doc));
+                }
+            });
+        }
+        let trees = trees.into_iter();
+        trees.map(|tree| self.adopt(tree, &inside)).collect()
     }
 
     fn adopt(&self, tree: Tree, inside: &HashMap<String, RequestDoc>) -> Tree {

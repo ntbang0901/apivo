@@ -287,3 +287,61 @@ fn an_existing_folder_with_other_files_can_become_a_workspace() {
     assert!(Workspace::is_workspace(dir.path()));
     assert!(Workspace::create(dir.path(), "Lần hai").is_err());
 }
+#[test]
+fn many_items_added_at_once_stand_together_or_not_at_all() {
+    let mut shop = Shop::new();
+    shop.add(request("đầu"));
+    shop.add(request("cuối"));
+    let root = shop.collection().to_owned();
+    let place = shop.at(&root, 1);
+    let trees = ["A", "A", "B"].map(|name| s1post_store::Tree::leaf(request(name)));
+    let ids = shop.workspace.insert_all(&trees, &place).unwrap();
+    assert_eq!(ids.len(), 3);
+    assert_eq!(shop.top(), ["đầu", "A", "A", "B", "cuối"]);
+    assert!(shop.dir().join("a-2.yaml").is_file());
+
+    let mixed = [request("C"), collection("lạc chỗ")].map(s1post_store::Tree::leaf);
+    let refused = shop.workspace.insert_all(&mixed, &shop.root());
+    assert!(matches!(refused, Err(StoreError::Refused(_))));
+    assert_eq!(shop.top().len(), 5);
+}
+
+#[test]
+fn a_move_that_fails_halfway_leaves_everything_in_place() {
+    let mut shop = Shop::new();
+    let ids = ["A", "B", "C"].map(|name| shop.add(request(name)));
+    let group = shop.add(folder("Nhóm"));
+    std::fs::remove_file(&shop.workspace.get(&ids[1]).unwrap().path).unwrap();
+    let place = shop.inside(&group);
+    shop.workspace.relocate(&ids, &place).unwrap_err();
+    assert_eq!(shop.top(), ["A", "C", "Nhóm"]);
+    assert!(shop.names(&group).is_empty());
+}
+
+#[test]
+fn the_tree_after_removals_matches_the_files() {
+    let mut shop = Shop::new();
+    let group = shop.add(folder("Nhóm"));
+    let place = shop.inside(&group);
+    let inside = shop.workspace.add(request("Trong"), &place).unwrap();
+    let ids = ["A", "B"].map(|name| shop.add(request(name)));
+    shop.workspace.take_change();
+    let trash = shop.trash();
+    let first = shop.workspace.remove(&ids[0], &trash).unwrap();
+    let second = shop.workspace.remove(&group, &trash).unwrap();
+    let mut gone = vec![ids[0].clone(), group.clone(), inside];
+    gone.sort();
+    let mut change = shop.workspace.take_change();
+    change.removed.sort();
+    assert_eq!(change.removed, gone);
+    assert!(change.moved);
+    assert!(shop.workspace.reload().unwrap().is_empty());
+    assert_eq!(shop.top(), ["B"]);
+
+    for removed in [&second, &first] {
+        let place = removed.place.clone();
+        shop.workspace.restore(removed, &place).unwrap();
+    }
+    assert_eq!(shop.top(), ["Nhóm", "A", "B"]);
+    assert!(shop.workspace.reload().unwrap().is_empty());
+}

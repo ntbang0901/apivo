@@ -230,13 +230,11 @@ struct CreatedItems {
 /// Thêm bản liên kết của các phần tử này: mỗi request mới đi theo request gốc của nó.
 async fn link(ctx: Ctx, params: MoveItems) -> Result<CreatedItems, ApiError> {
     ctx.files(move |files| {
-        let mut place: Place = params.place.into();
-        let mut ids = vec![];
-        for id in &params.ids {
-            let copy = files.tree(id)?.as_links();
-            ids.push(files.insert(&copy, &place)?);
-            place.index = place.index.map(|index| index + 1);
-        }
+        let ids = params.ids.iter();
+        let copies: Result<Vec<Tree>, StoreError> = ids
+            .map(|id| files.tree(id).map(|tree| tree.as_links()))
+            .collect();
+        let ids = files.insert_all(&copies?, &params.place.into())?;
         Ok(CreatedItems { ids })
     })
     .await

@@ -247,6 +247,23 @@ fn copying_a_folder_keeps_links_inside_it() {
 }
 
 #[test]
+fn a_copy_and_its_origin_added_together_stay_linked_in_any_order() {
+    let mut shop = Shop::new();
+    let origin = shop.add(doc(login()));
+    let copy = paste_link(&mut shop, &origin);
+    let trees = [&copy, &origin].map(|id| shop.workspace.tree(id).unwrap());
+    let mut other = Shop::new();
+    let place = other.root();
+    let ids = other.workspace.insert_all(&trees, &place).unwrap();
+    assert_eq!(ids, [copy.clone(), origin.clone()]);
+    assert_eq!(other.request(&copy).link.unwrap().to, origin);
+    // Chép lần nữa vào cùng chỗ: ID đổi, mối liên kết đi theo ID mới.
+    let place = shop.root();
+    let twins = shop.workspace.insert_all(&trees, &place).unwrap();
+    assert_eq!(shop.request(&twins[0]).link.unwrap().to, twins[1]);
+}
+
+#[test]
 fn a_copy_taken_to_another_workspace_becomes_a_plain_request() {
     let mut shop = Shop::new();
     let origin = shop.add(doc(login()));

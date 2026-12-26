@@ -26,8 +26,8 @@ impl Tree {
     }
 
     /// Bản sao với ID mới cho mọi phần tử, để đặt cạnh bản gốc.
-    pub fn with_new_ids(&self) -> Self {
-        self.with_ids(&mut |_| new_id())
+    pub fn with_new_ids(trees: &[Self]) -> Vec<Self> {
+        Self::with_ids(trees, &mut |_| new_id())
     }
 
     /// Bản sao mà mọi request đều theo request tương ứng ở đây.
@@ -46,12 +46,15 @@ impl Tree {
         }
     }
 
-    /// Đặt lại ID. Hai request theo nhau trong cùng cây này thì vẫn theo nhau sau khi đổi.
-    pub(crate) fn with_ids(&self, choose: &mut impl FnMut(&str) -> String) -> Self {
+    /// Đặt lại ID. Hai request theo nhau trong những cây này thì vẫn theo nhau sau khi đổi.
+    pub(crate) fn with_ids(trees: &[Self], choose: &mut impl FnMut(&str) -> String) -> Vec<Self> {
         let mut changed = HashMap::new();
-        let mut tree = self.relabel(choose, &mut changed);
-        tree.retarget(&changed);
-        tree
+        let mut trees: Vec<Self> = trees
+            .iter()
+            .map(|tree| tree.relabel(choose, &mut changed))
+            .collect();
+        trees.iter_mut().for_each(|tree| tree.retarget(&changed));
+        trees
     }
 
     fn relabel(

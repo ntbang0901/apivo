@@ -57,7 +57,7 @@ struct Transferred {
 async fn copy_to(ctx: Ctx, params: Transfer) -> Result<Transferred, ApiError> {
     let (source, target) = ends(&ctx, &params).await?;
     let mut load = pack(&source, &params).await?;
-    load.items = load.items.iter().map(Tree::with_new_ids).collect();
+    load.items = Tree::with_new_ids(&load.items);
     deliver(&source, &target, load).await
 }
 
@@ -211,12 +211,14 @@ struct Added {
 impl Added {
     fn fill(&mut self, files: &mut Workspace, load: Load) -> Result<(), StoreError> {
         let mut place = load.place;
-        for tree in &load.environments {
-            if files.get(&tree.id).is_err() {
-                let id = files.insert(tree, &Place::default())?;
-                self.scopes.push((tree.id.clone(), id.clone()));
-                self.created.push(id);
-            }
+        let is_missing = |tree: &Tree| files.get(&tree.id).is_err();
+        let missing: Vec<Tree> = load.environments.into_iter().filter(is_missing).collect();
+        for (tree, id) in missing
+            .iter()
+            .zip(files.insert_all(&missing, &Place::default())?)
+        {
+            self.scopes.push((tree.id.clone(), id.clone()));
+            self.created.push(id);
         }
         if let Some(name) = load.new_collection {
             let doc = Doc::Collection(CollectionDoc {
@@ -230,15 +232,16 @@ impl Added {
                 index: None,
             };
         }
-        for (old, tree) in load.old.iter().zip(&load.items) {
-            let tree = with_known_environments(files, tree);
-            let id = files.insert(&tree, &place)?;
-            place.index = place.index.map(|index| index + 1);
+        let items = load.items.iter();
+        let items: Vec<Tree> = items
+            .map(|tree| with_known_environments(files, tree))
+            .collect();
+        self.ids = files.insert_all(&items, &place)?;
+        self.created.extend_from_slice(&self.ids);
+        for ((old, tree), id) in load.old.iter().zip(&items).zip(&self.ids) {
             if matches!(tree.doc.kind(), Kind::Collection | Kind::Environment) {
                 self.scopes.push((old.clone(), id.clone()));
             }
-            self.ids.push(id.clone());
-            self.created.push(id);
         }
         Ok(())
     }
@@ -266,7 +269,7 @@ fn with_known_environments(files: &Workspace, tree: &Tree) -> Tree {
 }
 
 /// Giá trị riêng của máy này đi theo, trừ giá trị bí mật. Trả về những bí mật bị để lại.
-async fn carry_values(
+pub(super) async fn carry_values(
     source: &Ctx,
     target: &Ctx,
     scopes: &[(String, String)],

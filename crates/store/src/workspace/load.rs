@@ -231,6 +231,11 @@ impl Scan<'_> {
     }
 }
 
+/// Đọc riêng một file, chưa đặt vào cây nên `id` trống khi file không ghi ID.
+pub(super) fn read_file(kind: Kind, path: &Path) -> Result<Entry, StoreError> {
+    read(kind, path, stamp(path))
+}
+
 /// Thư mục không có file mô tả vẫn là một folder, mang tên của thư mục.
 fn read(kind: Kind, path: &Path, stamp: Stamp) -> Result<Entry, StoreError> {
     let bytes = match stamp {

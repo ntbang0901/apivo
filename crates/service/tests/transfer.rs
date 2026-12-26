@@ -208,6 +208,28 @@ async fn an_environment_moves_alone_and_comes_back_with_its_secret() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn a_request_and_the_one_it_follows_stay_linked_when_moved_together() {
+    let bench = Bench::new().await;
+    let other = other(&bench).await;
+    let store = other.add(&bench, collection("Kho")).await;
+    let shop = bench.add(None, collection("Cửa hàng")).await;
+    let origin = bench
+        .add(Some(&shop), request("Gốc", "http://a.test"))
+        .await;
+    let params = json!({ "ids": [origin], "place": { "parent": shop, "index": 0 } });
+    let copy = bench.call("item.link", params).await["ids"][0].clone();
+    for method in ["item.copyTo", "item.moveTo"] {
+        let params = json!({
+            "ids": [copy, origin], "to": other.path, "place": { "parent": store }, "environments": [],
+        });
+        let done = bench.call(method, params).await;
+        let params = json!({ "id": done["ids"][0] });
+        let view = other.call(&bench, "item.read", params).await;
+        assert_eq!(view["doc"]["link"]["to"], done["ids"][1], "{method}");
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn nothing_moves_when_the_other_side_cannot_take_it() {
     let bench = Bench::new().await;
     let other = other(&bench).await;

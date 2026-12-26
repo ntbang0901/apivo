@@ -4,11 +4,14 @@
 use std::{
     collections::HashSet,
     path::{Path, PathBuf},
+    slice,
+    sync::Arc,
 };
 
 use super::{
-    COLLECTIONS, ENVIRONMENTS, Entry, GLOBALS, Place, StoreError, Workspace, disk,
+    COLLECTIONS, Change, ENVIRONMENTS, Entry, GLOBALS, Place, StoreError, Workspace, disk,
     link::Bonds,
+    load,
     naming::{COLLECTION_FILE, EXTENSION, FOLDER_FILE, free_name, key, slug, taken},
 };
 use crate::{Doc, Kind, Tree};
@@ -50,10 +53,26 @@ impl Workspace {
 
     /// Thêm một phần tử cùng mọi thứ bên trong. Giữ nguyên ID, trừ ID đã có trong workspace.
     pub fn insert(&mut self, tree: &Tree, place: &Place) -> Result<String, StoreError> {
-        let kind = tree.doc.kind();
-        self.check_place(kind, place)?;
+        let ids = self.insert_all(slice::from_ref(tree), place)?;
+        Ok(ids.into_iter().next().unwrap_or_default())
+    }
+
+    /// Thêm nhiều phần tử đứng liền nhau. Hỏng ở một phần tử thì không phần tử nào được thêm.
+    pub fn insert_all(&mut self, trees: &[Tree], place: &Place) -> Result<Vec<String>, StoreError> {
+        let Some(first) = trees.first() else {
+            return Ok(vec![]);
+        };
+        let kind = first.doc.kind();
+        for tree in trees {
+            self.check_place(tree.doc.kind(), place)?;
+            if (tree.doc.kind() == Kind::Environment) != (kind == Kind::Environment) {
+                return Err(StoreError::Refused(
+                    "collection và environment không nằm chung một chỗ được".into(),
+                ));
+            }
+        }
         let mut used: HashSet<String> = self.entries.keys().cloned().collect();
-        let tree = tree.with_ids(&mut |id| {
+        let trees = Tree::with_ids(trees, &mut |id| {
             let is_free = !id.is_empty() && !used.contains(id);
             let id = if is_free {
                 id.to_owned()
@@ -63,21 +82,31 @@ impl Workspace {
             used.insert(id.clone());
             id
         });
-        let tree = self.adopt_links(tree);
-        let order = self.make_room(kind, place, 1, &[])?;
+        let trees = self.adopt_links(trees);
+        let order = self.make_room(kind, place, trees.len(), &[])?;
         let dir = self.children_dir(kind, place.parent.as_deref())?;
         disk::make_dir(&dir)?;
-        let home = dir.join(file_name(tree.doc.name(), kind, &taken(&dir)));
-        // Hỏng giữa chừng thì không để lại một nửa collection trong cây.
-        let draft = disk::draft(&dir);
-        if let Err(error) =
-            write_tree(&tree, &draft, order).and_then(|()| disk::relocate(&draft, &home))
-        {
-            let _ = disk::discard(&draft);
-            return Err(error);
+        let mut taken = taken(&dir);
+        let mut homes = vec![];
+        for (index, tree) in trees.iter().enumerate() {
+            let name = file_name(tree.doc.name(), tree.doc.kind(), &taken);
+            let home = dir.join(&name);
+            // Hỏng giữa chừng thì không để lại một nửa collection trong cây.
+            let draft = disk::draft(&dir);
+            let order = order + index as i64 * STEP;
+            if let Err(error) =
+                write_tree(tree, &draft, order).and_then(|()| disk::relocate(&draft, &home))
+            {
+                for path in homes.iter().chain([&draft]) {
+                    let _ = disk::discard(path);
+                }
+                return Err(error);
+            }
+            taken.insert(key(&name));
+            homes.push(home);
         }
         self.reload()?;
-        Ok(tree.id)
+        Ok(trees.into_iter().map(|tree| tree.id).collect())
     }
 
     /// Ghi đè một phần tử. `expected` là bản mà người dùng đang sửa; bản trên đĩa khác đi thì trả về
@@ -135,11 +164,16 @@ impl Workspace {
             .map(|id| Placed::of(&self.entries[id]))
             .collect();
         let order = self.make_room(kind, place, ids.len(), ids)?;
-        for (index, id) in ids.iter().enumerate() {
+        let moved = ids.iter().enumerate().try_for_each(|(index, id)| {
             let order = order + index as i64 * STEP;
-            self.carry(id, place.parent.as_deref(), order)?;
-        }
+            self.carry(id, place.parent.as_deref(), order)
+        });
         self.reload()?;
+        if let Err(error) = moved {
+            // Chuyển được một nửa thì người dùng không biết cái nào đã đi, nên đưa về hết.
+            self.put_back(&before)?;
+            return Err(error);
+        }
         Ok(before
             .into_iter()
             .filter(|old| self.get(&old.id).is_ok_and(|now| Placed::of(now) != *old))
@@ -218,7 +252,11 @@ impl Workspace {
             self.reload()?;
             return Err(error);
         }
-        self.reload()?;
+        if copies.is_empty() {
+            self.forget(&entry, gone);
+        } else {
+            self.reload()?;
+        }
         Ok(Removed {
             id: entry.id.clone(),
             kind: entry.kind,
@@ -227,6 +265,27 @@ impl Workspace {
             path: target,
             detached: copies.len(),
         })
+    }
+
+    /// Bỏ khỏi cây những phần tử vừa rời khỏi đĩa mà không ai ở lại theo chúng. Đọc lại cả workspace
+    /// cũng ra như vậy, nhưng xóa vài chục thứ trong một workspace lớn thì phải chờ mấy giây.
+    fn forget(&mut self, entry: &Entry, gone: HashSet<String>) {
+        self.entries.retain(|id, _| !gone.contains(id));
+        let siblings = match &entry.parent {
+            Some(parent) => self.entries.get_mut(parent).map(|one| &mut one.children),
+            None if entry.kind == Kind::Environment => Some(&mut self.environments),
+            None => Some(&mut self.collections),
+        };
+        if let Some(siblings) = siblings {
+            siblings.retain(|id| *id != entry.id);
+        }
+        let mut removed: Vec<String> = gone.into_iter().collect();
+        removed.sort();
+        self.unseen.add(&Change {
+            removed,
+            moved: true,
+            ..Change::default()
+        });
     }
 
     /// Đưa một phần tử từ thùng rác về. Chỗ cũ không còn thì nơi gọi phải chọn chỗ khác.
@@ -241,6 +300,13 @@ impl Workspace {
             Kind::Request | Kind::Environment => dir.join(stem).with_extension(EXTENSION),
         };
         disk::relocate(&removed.path, &target)?;
+        // Ghi thứ tự mới trước khi đọc, để chỉ phải đọc cả workspace một lần. File không ghi ID, hoặc
+        // ID đã có người dùng, thì phải đọc xong mới biết ID của nó.
+        let path = path_in(removed.kind, &target);
+        let fresh = load::read_file(removed.kind, &path)?;
+        if !fresh.id.is_empty() && !self.entries.contains_key(&fresh.id) {
+            self.set_order(&fresh, &path, order)?;
+        }
         self.reload()?;
         let entry = self
             .entries
@@ -248,8 +314,10 @@ impl Workspace {
             .find(|entry| entry.home() == target)
             .cloned()
             .ok_or_else(|| StoreError::NotFound(removed.id.clone()))?;
-        self.set_order(&entry, &entry.path, order)?;
-        self.reload()?;
+        if entry.order != order && entry.problem.is_none() {
+            self.set_order(&entry, &entry.path, order)?;
+            self.reload()?;
+        }
         self.mend(&bonds)?;
         Ok(entry.id)
     }
@@ -265,9 +333,12 @@ impl Workspace {
                 .position(|sibling| sibling == id)
                 .map(|at| at + 1),
         };
-        let mut copy = self.tree(id)?.with_new_ids();
-        std::sync::Arc::make_mut(&mut copy.doc).set_name(name);
-        self.insert(&copy, &place)
+        let mut copies = Tree::with_new_ids(&[self.tree(id)?]);
+        for copy in &mut copies {
+            Arc::make_mut(&mut copy.doc).set_name(name);
+        }
+        let ids = self.insert_all(&copies, &place)?;
+        Ok(ids.into_iter().next().unwrap_or_default())
     }
 
     fn check_place(&self, kind: Kind, place: &Place) -> Result<(), StoreError> {
@@ -427,11 +498,7 @@ impl Entry {
 
     /// File của phần tử khi `home` của nó nằm ở chỗ khác.
     fn path_in(&self, home: &Path) -> PathBuf {
-        match self.kind {
-            Kind::Collection => home.join(COLLECTION_FILE),
-            Kind::Folder => home.join(FOLDER_FILE),
-            Kind::Request | Kind::Environment => home.to_owned(),
-        }
+        path_in(self.kind, home)
     }
 
     fn order_or(&self, fallback: i64) -> i64 {
@@ -450,6 +517,14 @@ impl Placed {
             parent: entry.parent.clone(),
             order: Some(entry.order).filter(|order| *order != i64::MAX),
         }
+    }
+}
+
+fn path_in(kind: Kind, home: &Path) -> PathBuf {
+    match kind {
+        Kind::Collection => home.join(COLLECTION_FILE),
+        Kind::Folder => home.join(FOLDER_FILE),
+        Kind::Request | Kind::Environment => home.to_owned(),
     }
 }
 
