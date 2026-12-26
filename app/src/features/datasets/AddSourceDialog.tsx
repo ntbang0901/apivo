@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { ColumnKind, DatasetLook, ReadOptions, SourceDoc } from '@/engine/api';
+import type { ColumnKind, DatasetLook, ReadOptions, SourceDoc, ViewDoc } from '@/engine/api';
 import { call, errorMessage } from '@/engine/client';
 import { formatNumber, t } from '@/i18n';
 import { formatBytes } from '@/i18n/units';
@@ -12,7 +12,7 @@ import { TextField } from '@/ui/TextField';
 import { Checkbox } from '@/ui/Toggle';
 import { toastError } from '@/ui/toast';
 import styles from './AddSourceDialog.module.css';
-import { change, createDataset, freeSourceName, openDataset } from './actions';
+import { change, createDataset, freeSourceName, freeViewName, openDataset } from './actions';
 import { PreviewTable } from './PreviewTable';
 import { ReadOptionFields } from './ReadOptionFields';
 import { sqlName } from './sql';
@@ -29,7 +29,7 @@ interface Props {
   taken: string[];
   /** File thả vào không có đường dẫn để trỏ tới, nên chỉ chép được. */
   dropped: boolean;
-  /** Ở lại chỗ đang đứng thay vì mở dataset, và kèm view lấy mọi dòng cho dataset mới. */
+  /** Ở lại chỗ đang đứng thay vì mở dataset, và thêm một view lấy mọi dòng của nguồn mới. */
   stay?: boolean;
   close: (added?: Added) => void;
 }
@@ -87,21 +87,29 @@ function AddSourceDialog({ path, dataset, taken, dropped, stay = false, close }:
         path: stored,
         ...options,
       };
+      const allRows = (name: string): ViewDoc => ({
+        id: crypto.randomUUID(),
+        name,
+        description: '',
+        query: `SELECT * FROM ${sqlName(source.name)}`,
+      });
       if (dataset) {
-        if (await change(dataset, (doc) => ({ sources: [...doc.sources, source] }))) {
+        let part = source.id;
+        const added = await change(dataset, (doc) => {
+          const sources = [...doc.sources, source];
+          if (!stay) return { sources };
+          const taken = doc.views.map((view) => view.name);
+          const view = allRows(freeViewName(source.name, taken));
+          part = view.id;
+          return { sources, views: [...doc.views, view] };
+        });
+        if (added) {
           if (!stay) openDataset(dataset, { kind: 'source', id: source.id });
-          close({ dataset, part: source.id });
+          close({ dataset, part });
         }
         return;
       }
-      const all = stay
-        ? {
-            id: crypto.randomUUID(),
-            name: t('Tất cả dòng'),
-            description: '',
-            query: `SELECT * FROM ${sqlName(source.name)}`,
-          }
-        : null;
+      const all = stay ? allRows(t('Tất cả dòng')) : null;
       const made = await createDataset(title.trim(), source, all ? [all] : [], !stay);
       if (made) close({ dataset: made, part: all?.id ?? source.id });
     } catch (error) {

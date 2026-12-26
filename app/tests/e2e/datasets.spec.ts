@@ -188,6 +188,16 @@ test('mỗi vòng một dòng của view, hết dòng theo đúng cách đã ch�
   await dialog(page).getByRole('textbox').press('Enter');
   await dialog(page).getByRole('button', { name: 'Tạo dataset' }).click();
   await expect(page.getByRole('region', { name: 'Vài dòng đầu của view' })).toContainText('009');
+  const them = join(workspace.path, '..', 'them.csv');
+  await writeFile(them, 'ma,ten\n101,Dũng\n');
+  await button(page, 'Thêm file vào dataset này').click();
+  await dialog(page).getByRole('textbox').fill(them);
+  await dialog(page).getByRole('textbox').press('Enter');
+  await dialog(page).getByRole('button', { name: 'Thêm nguồn' }).click();
+  const view = page.getByRole('combobox', { name: 'View làm dữ liệu' });
+  await expect(view).toContainText('ba khach / them');
+  await view.click();
+  await page.getByRole('option', { name: 'ba khach / Tất cả dòng' }).click();
   await page.getByRole('textbox', { name: 'Số vòng', exact: true }).fill('5');
 
   /** Mã khách mà mỗi vòng đã gửi, theo thứ tự vòng. */
