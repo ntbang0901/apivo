@@ -13,8 +13,8 @@ use std::{
 use async_trait::async_trait;
 use bytes::Bytes;
 use s1post_script::{
-    CookieCall, CookieView, Engine, EngineConfig, Host, HostError, LogLevel, Outcome, RunCall,
-    RunReply, Script, SendReply, TestStatus, VaultCall,
+    CookieCall, CookieView, Engine, EngineConfig, Host, HostError, LogLevel, Outcome, Phase,
+    RunCall, RunReply, Script, SendReply, TestStatus, VaultCall,
 };
 use serde_json::{Value, json};
 use support::{BASE, FakeHost, engine, error_of, response, run, run_with, script};
@@ -475,6 +475,24 @@ impl Host for SlowHost {
 
     async fn vault(&self, _: VaultCall) -> Result<Option<String>, HostError> {
         Ok(None)
+    }
+}
+
+#[tokio::test]
+async fn work_started_before_skipping_is_waited_for_until_the_timeout() {
+    let source = "pm.sendRequest('http://a/'); pm.execution.skipRequest();";
+    for (delay, error) in [
+        (Some(Duration::from_millis(50)), ""),
+        (
+            None,
+            "TimeoutError: script \"Đăng nhập\" chạy quá 300ms nên bị dừng khi còn chờ request đã gọi trước skipRequest()",
+        ),
+    ] {
+        let mut script = short(source);
+        script.phase = Phase::PreRequest;
+        let outcome = engine().run(script, Arc::new(SlowHost::new(delay))).await;
+        assert!(outcome.skip_request);
+        assert_eq!(error_of(&outcome), error);
     }
 }
 

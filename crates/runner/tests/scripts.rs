@@ -139,6 +139,48 @@ async fn skipping_stops_the_remaining_scripts_but_keeps_the_next_request() {
     assert!(matches!(ran.reports()[0].outcome, ItemOutcome::Skipped));
 }
 
+/// Script hay ghi log hoặc dọn dữ liệu rồi mới bỏ request, và không đợi trả lời.
+#[tokio::test]
+async fn work_started_before_skipping_is_finished_and_counted() {
+    let server = Server::with_replies(&json!({
+        "/log": {"delay": 80}, "/c": {"delay": 80}, "/sau": {"status": 200},
+    }));
+    let source =
+        "pm.sendRequest(pm.environment.get('base') + '/log', () => console.log('trả lời'));
+        pm.sendRequest('http://127.0.0.1:1/');
+        pm.execution.runRequest('C').then(() => console.log('xong C'));
+        Promise.resolve().then(() => pm.sendRequest(pm.environment.get('base') + '/lạc'));
+        pm.execution.skipRequest();";
+    let items = [
+        scripted("A", "/a", &[before(source)]),
+        scripted(
+            "B",
+            "/sau?{{từ C}}",
+            &[before("pm.execution.setNextRequest(null);")],
+        ),
+        scripted(
+            "C",
+            "/c",
+            &[after(
+                "console.log('trong C'); pm.environment.set('từ C', 1);",
+            )],
+        ),
+    ];
+    let ran = run(&server, collection(&items)).await;
+    let mut seen: Vec<_> = server
+        .requests()
+        .iter()
+        .map(|it| it.target().to_owned())
+        .collect();
+    assert_eq!(seen.pop().unwrap(), "/sau?1");
+    seen.sort();
+    assert_eq!(seen, ["/c", "/log"]);
+    assert_eq!(ran.console(), ["trong C"]);
+    let report = ran.reports()[0].clone();
+    assert!(matches!(report.outcome, ItemOutcome::Skipped));
+    assert_eq!((report.script_requests, report.send_failures.len()), (2, 1));
+}
+
 #[tokio::test]
 async fn a_broken_script_stops_nothing_else() {
     let server = Server::start();

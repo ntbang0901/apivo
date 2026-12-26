@@ -84,7 +84,57 @@
   }
  },
  {
-  "name": "bỏ qua request, hẹn giờ và gửi request qua pm cũ thì không có gì xảy ra",
+  "name": "bỏ qua request qua pm cũ thì không có gì xảy ra",
+  "environment": [{"key":"old","value":1}],
+  "globals": [{"key":"old","value":1}],
+  "collection": {
+   "item": [
+    {
+     "name": "a",
+     "event": [{"listen":"prerequest","script":{"exec":["skip = () => { pm.execution.skipRequest(); return 'chạy tiếp'; };"]}}],
+     "request": "__BASE__/a"
+    },
+    {"name":"b","event":[{"listen":"prerequest","script":{"exec":["console.log(skip());"]}}],"request":"__BASE__/b"}
+   ]
+  },
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /b HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 a","0 b"],
+   "tests": [],
+   "console": [["log","chạy tiếp"]],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [{"key":"old","value":1}],
+   "globals": [{"key":"old","value":1}]
+  }
+ },
+ {
+  "name": "hẹn giờ và gửi request trong hàm của script trước thì thuộc về script đang chạy",
   "environment": [{"key":"old","value":1}],
   "globals": [{"key":"old","value":1}],
   "collection": {
@@ -96,7 +146,7 @@
        "listen": "prerequest",
        "script": {
         "exec": [
-         "skip = () => { pm.execution.skipRequest(); return 'chạy tiếp'; }; later = () => setTimeout(() => console.log('timer'), 1); send = () => pm.sendRequest('__BASE__/x', () => console.log('trả lời'));"
+         "sleep = (ms) => new Promise((done) => setTimeout(done, ms)); send = (then) => pm.sendRequest('__BASE__/x', then);"
         ]
        }
       }
@@ -108,7 +158,109 @@
      "event": [
       {
        "listen": "prerequest",
-       "script": {"exec":["console.log(skip()); later(); send(); setTimeout(() => console.log('timer của b'), 20);"]}
+       "script": {
+        "exec": [
+         "sleep(1).then(() => { console.log('đã ngủ'); send((error, response) => console.log('trả lời', response.code)); });"
+        ]
+       }
+      }
+     ],
+     "request": "__BASE__/b"
+    }
+   ]
+  },
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /x HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /b HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 a","0 b"],
+   "tests": [],
+   "console": [["log","đã ngủ"],["log","trả lời",200]],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [{"key":"old","value":1}],
+   "globals": [{"key":"old","value":1}]
+  },
+  "why": "hàm dùng chung như sleep phải chạy được ở script sau. Ở Postman thì Promise của nó không bao giờ xong mà không báo gì",
+  "postman": {
+   "requests": [
+    {
+     "line": "GET /a HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /b HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "console": []
+  }
+ },
+ {
+  "name": "số hiệu timer cũ không xóa nhầm timer của script sau",
+  "environment": [{"key":"old","value":1}],
+  "globals": [{"key":"old","value":1}],
+  "collection": {
+   "item": [
+    {
+     "name": "a",
+     "event": [{"listen":"prerequest","script":{"exec":["old = setInterval(() => {}, 1); clearInterval(old);"]}}],
+     "request": "__BASE__/a"
+    },
+    {
+     "name": "b",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {"exec":["const mine = setInterval(() => { console.log('còn'); clearInterval(mine); }, 5); clearInterval(old);"]}
       }
      ],
      "request": "__BASE__/b"
@@ -142,14 +294,16 @@
    ],
    "items": ["0 a","0 b"],
    "tests": [],
-   "console": [["log","chạy tiếp"],["log","timer của b"]],
+   "console": [["log","còn"]],
    "scriptErrors": [],
    "networkErrors": [],
    "visualizers": [],
    "collection": [],
    "environment": [{"key":"old","value":1}],
    "globals": [{"key":"old","value":1}]
-  }
+  },
+  "why": "Postman đếm lại số hiệu ở mỗi script, nên clearInterval(old) xóa mất timer không liên quan",
+  "postman": {"console":[]}
  },
  {
   "name": "console và pm.test cũ thì ghi cho script đang chạy",

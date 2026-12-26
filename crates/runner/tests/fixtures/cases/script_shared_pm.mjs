@@ -17,10 +17,32 @@ export default [
     get('c', {}),
   ),
   flow(
-    'bỏ qua request, hẹn giờ và gửi request qua pm cũ thì không có gì xảy ra',
-    get('a', { prerequest: "skip = () => { pm.execution.skipRequest(); return 'chạy tiếp'; }; later = () => setTimeout(() => console.log('timer'), 1); send = () => pm.sendRequest('__BASE__/x', () => console.log('trả lời'));" }),
-    get('b', { prerequest: "console.log(skip()); later(); send(); setTimeout(() => console.log('timer của b'), 20);" }),
+    'bỏ qua request qua pm cũ thì không có gì xảy ra',
+    get('a', { prerequest: "skip = () => { pm.execution.skipRequest(); return 'chạy tiếp'; };" }),
+    get('b', { prerequest: "console.log(skip());" }),
   ),
+  {
+    ...flow(
+      'hẹn giờ và gửi request trong hàm của script trước thì thuộc về script đang chạy',
+      get('a', { prerequest: "sleep = (ms) => new Promise((done) => setTimeout(done, ms)); send = (then) => pm.sendRequest('__BASE__/x', then);" }),
+      get('b', { prerequest: "sleep(1).then(() => { console.log('đã ngủ'); send((error, response) => console.log('trả lời', response.code)); });" }),
+    ),
+    why: 'hàm dùng chung như sleep phải chạy được ở script sau. Ở Postman thì Promise của nó không bao giờ xong mà không báo gì',
+    ours: ({ console, requests }) => {
+      console.push(['log', 'đã ngủ'], ['log', 'trả lời', 200]);
+      const [, b] = requests;
+      requests.splice(1, 0, { ...b, line: 'GET /x HTTP/1.1' });
+    },
+  },
+  {
+    ...flow(
+      'số hiệu timer cũ không xóa nhầm timer của script sau',
+      get('a', { prerequest: "old = setInterval(() => {}, 1); clearInterval(old);" }),
+      get('b', { prerequest: "const mine = setInterval(() => { console.log('còn'); clearInterval(mine); }, 5); clearInterval(old);" }),
+    ),
+    why: 'Postman đếm lại số hiệu ở mỗi script, nên clearInterval(old) xóa mất timer không liên quan',
+    ours: ({ console }) => console.push(['log', 'còn']),
+  },
   flow(
     'console và pm.test cũ thì ghi cho script đang chạy',
     get('a', { prerequest: "report = (text) => { console.log(text); pm.test('kiểm ' + text, () => { throw new Error(text); }); pm.test.skip('bỏ ' + text); };" }),

@@ -1,9 +1,11 @@
+// Đếm liền qua mọi script của môi trường: số hiệu cũ còn trong biến toàn cục không được trùng timer của script sau.
+let next = 1;
+
 const atLeastOne = (delay) => (delay >= 1 ? delay : 1);
 
 // setTimeout và họ hàng. Rust giữ đồng hồ và gọi `fire` khi tới giờ.
 function createTimers(native, report) {
   const timers = new Map();
-  let next = 1;
   let firing = false;
 
   function start(run, delay, args, repeat) {
@@ -52,7 +54,7 @@ function createTimers(native, report) {
   return { api, fire };
 }
 
-// Bản nằm trên globalThis, cho thư viện và cho mã lấy hàm qua `globalThis`: việc hẹn giờ thuộc về script đang chạy.
+// Các hàm hẹn giờ mà mỗi lần gọi mới biết việc thuộc về script nào.
 function sharedTimers(current) {
   const api = {};
   for (const name of ['setTimeout', 'setInterval', 'setImmediate', 'clearTimeout', 'clearInterval', 'clearImmediate']) {

@@ -19,7 +19,7 @@ use crate::{
     native,
     session::Session,
     wire::{self, Finished},
-    worker::{Job, Shared, Unusable},
+    worker::{Job, Message, Shared, Unusable, Wait},
 };
 
 /// Nơi các script của một môi trường chạy.
@@ -58,7 +58,7 @@ impl<'js> Stage<'_, 'js> {
 
         let hooks = self.prepare(&job.script, &session);
         let was_used = id > 1 && control.stop().is_none();
-        let result = match &hooks {
+        let mut result = match &hooks {
             // Script trước đã làm hỏng môi trường tới mức không bắt đầu nổi.
             Err(_) if was_used => Err(Unusable),
             Err(error) => Ok(Ending {
@@ -71,6 +71,17 @@ impl<'js> Stage<'_, 'js> {
         };
         session.close();
         let is_clean = self.flush(&control);
+        if let Ok(ending) = &mut result
+            && ending.stop == Some(Stop::Skipped)
+        {
+            control.set_deadline(deadline);
+            if self.finish_calls(&session) == Some(Stop::Timeout) {
+                let hint = " khi còn chờ request đã gọi trước skipRequest()";
+                ending.error = Some(timeout_error(&job.script, hint));
+            }
+            control.allow_finish();
+        }
+        session.drop_calls();
         let has_left = hooks.is_ok_and(|hooks| {
             let leave = hooks
                 .get("leave")
@@ -160,6 +171,24 @@ impl<'js> Stage<'_, 'js> {
             .catch(self.ctx)
             .map_err(|error| broken(&caught(&error).message))?;
         wire::parse(&json).map_err(|error| broken(&error.to_string()))
+    }
+
+    /// Đợi những việc script đã nhờ trước khi bỏ request, như ghi log hay dọn dữ liệu.
+    fn finish_calls(self, session: &Session) -> Option<Stop> {
+        while session.has_pending_call() {
+            let stop = self.shared.stop();
+            if stop.is_some() {
+                return stop;
+            }
+            let wait = self.shared.deadline().map_or(Wait::Forever, Wait::Until);
+            match self.shared.receive(session.id, wait) {
+                Some(Message::Reply(answered)) => session.accept_quietly(answered.reply),
+                // Script của request mà `runRequest` đang chạy.
+                Some(Message::Start(job)) => self.run(*job),
+                Some(Message::Wake) | None => {}
+            }
+        }
+        None
     }
 
     /// Chạy nốt các bước Promise còn sót, để chúng không lẫn sang script sau. `false` khi chúng không chịu hết.

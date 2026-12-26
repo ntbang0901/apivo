@@ -170,6 +170,24 @@ async fn work_left_by_a_skipped_script_never_runs() {
     assert_eq!(runs.host.printed(), "xong");
 }
 
+/// Hàm dùng chung định nghĩa ở script trước phải làm việc được cho script đang gọi nó.
+#[tokio::test]
+async fn functions_of_an_earlier_script_work_for_the_one_that_calls_them() {
+    let runs = Runs::new(&engine());
+    let shared = "sleep = (ms) => new Promise((done) => setTimeout(done, ms));
+        every = (count) => new Promise((done) => { const id = setInterval(() => { count -= 1; if (!count) { clearInterval(id); done(); } }, 1); });
+        send = async () => (await pm.sendRequest('http://127.0.0.1:4242/x')).code;
+        cookie = () => pm.cookies.jar().getAll('http://a/');";
+    runs.run(script(shared)).await;
+    let source = "pm.test('dùng', async () => {
+            await sleep(5); await every(3); console.log(await send(), (await cookie()).count());
+        });";
+    let outcome = runs.run(script(source)).await;
+    assert_eq!(error_of(&outcome), "");
+    assert_eq!(outcome.tests[0].status, TestStatus::Passed);
+    assert_eq!(runs.host.printed(), "404 0");
+}
+
 /// 2^53 trở lên thì JavaScript làm tròn, nên chỉ biến mà script tự đặt mới được đi qua nó.
 #[tokio::test]
 async fn long_integers_keep_every_digit_unless_the_script_sets_them() {

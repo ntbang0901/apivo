@@ -66,9 +66,13 @@ impl Session {
         }
     }
 
-    /// Script đã xong. Phần mã còn sót lại của nó không in, không chấm test và không gọi ra ngoài được nữa.
+    /// Script đã xong. Phần mã còn sót lại của nó không in và không chấm test được nữa.
     pub(crate) fn close(&self) {
         self.is_closed.set(true);
+    }
+
+    /// Dừng mọi việc đang nhờ bên ngoài làm.
+    pub(crate) fn drop_calls(&self) {
         self.tasks.replace(JoinSet::new());
     }
 
@@ -149,6 +153,14 @@ impl Session {
             Ok(Reply::Vault(value)) => (true, json!(value)),
         };
         (is_ok, value.to_string())
+    }
+
+    /// Như [`Self::accept`], khi script không còn nhận trả lời.
+    pub(crate) fn accept_quietly(&self, reply: Result<Reply, HostError>) {
+        self.pending.set(self.pending.get().saturating_sub(1));
+        if let Ok(Reply::Run { changes, .. }) = reply {
+            changes.apply(&mut self.scopes.borrow_mut());
+        }
     }
 
     fn show(&self, reply: &SendReply) -> Value {

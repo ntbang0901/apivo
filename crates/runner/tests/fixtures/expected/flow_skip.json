@@ -409,6 +409,62 @@
   }
  },
  {
+  "name": "request gọi bằng pm.sendRequest trước khi bỏ thì vẫn được gửi, nhưng không gọi lại script",
+  "replies": {"/log":{"body":"đã ghi","delay":50}},
+  "collection": {
+   "item": [
+    {
+     "name": "A",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {"exec":["pm.sendRequest('__BASE__/log', () => console.log('trả lời'));","pm.execution.skipRequest();"]}
+      }
+     ],
+     "request": {"method":"GET","url":"__BASE__/A"}
+    },
+    {"name":"B","event":[],"request":{"method":"GET","url":"__BASE__/B"}}
+   ]
+  },
+  "environment": [],
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /log HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    },
+    {
+     "line": "GET /B HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 A","0 B"],
+   "tests": [],
+   "console": [],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [],
+   "globals": []
+  }
+ },
+ {
   "name": "gọi trong script sau khi gửi thì script lỗi",
   "collection": {
    "item": [

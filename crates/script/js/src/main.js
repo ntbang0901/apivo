@@ -12,6 +12,7 @@ module.exports = function open(native, registryName) {
   const running = [];
   const current = () => running[running.length - 1];
   const console = createConsole(current);
+  // Bản nằm trên globalThis, cho thư viện và cho mã lấy hàm qua `globalThis`.
   const timers = sharedTimers(current);
 
   json.install();
