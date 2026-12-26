@@ -13,6 +13,7 @@ import styles from './App.module.css';
 import { DropOverlay } from './DropOverlay';
 import { keepDropsInside } from './drops';
 import { keepMenuBar } from './menuBar';
+import { Opening } from './Opening';
 import { listenForShortcuts } from './shortcuts';
 import { Welcome } from './Welcome';
 import { Window } from './Window';
@@ -46,7 +47,13 @@ function Screen() {
   const { phase, problem } = useSession();
   if (phase === 'open') return <Window />;
   if (phase === 'welcome') return <Welcome />;
-  if (phase === 'starting') return <div className={styles.blank} />;
+  if (phase === 'starting') {
+    return (
+      <div className={styles.waiting}>
+        <Opening />
+      </div>
+    );
+  }
   return (
     <div className={styles.blank}>
       <EmptyState

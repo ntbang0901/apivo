@@ -1,11 +1,12 @@
 import { create } from 'zustand';
 import type { Doc, JsonValue, Kind, RequestDoc, SetValue } from '@/engine/api';
-import { call, EngineError, errorMessage } from '@/engine/client';
+import { call, currentWorkspace, EngineError, errorMessage } from '@/engine/client';
 import { t } from '@/i18n';
 import { blankRequest, type DocOf } from './blank';
 import { equal } from './equal';
 import { onEngine } from './events';
-import { writeLater } from './later';
+import { isWaiting, writeLater } from './later';
+import { WINDOW } from './own';
 import { nodeOf } from './tree';
 
 /** Một phần tử đang mở để sửa. */
@@ -32,6 +33,8 @@ export const useDocs = create<DocsState>(() => ({ docs: {}, problems: {} }));
 const SAVE_DELAY = 400;
 const loading = new Map<string, Promise<void>>();
 const saving = new Set<string>();
+/** Những phần tử mà chữ đang hiện là do gõ ở chính cửa sổ này. */
+const typedHere = new Set<string>();
 
 export const docOf = (id: string): OpenDoc | undefined => useDocs.getState().docs[id];
 
@@ -42,18 +45,48 @@ function put(doc: OpenDoc): void {
   }));
 }
 
+const draftKey = (id: string) => `draft ${id}`;
+
 /** Bản nháp được giữ qua những lần tắt app, kể cả khi máy tắt đột ngột. */
 function keep(id: string): void {
-  writeLater(`draft ${id}`, SAVE_DELAY, () => {
+  writeLater(draftKey(id), SAVE_DELAY, () => {
     const open = docOf(id);
     return open && (open.dirty || !open.saved)
-      ? call('draft.save', { id, draft: open as unknown as JsonValue })
-      : call('draft.remove', { id });
+      ? call('draft.save', { id, draft: open as unknown as JsonValue, window: WINDOW })
+      : call('draft.remove', { id, window: WINDOW });
   });
+}
+
+/** Chữ này được gõ ở cửa sổ khác, nên việc tự lưu cũng là của cửa sổ đó. */
+export const isTypedElsewhere = (id: string): boolean => !typedHere.has(id);
+
+/**
+ * Cửa sổ khác vừa ghi hoặc bỏ nháp. Trả về `gone` khi request chưa lưu đã bị bỏ ở đó, để nơi gọi đóng
+ * tab của nó.
+ */
+export async function followDraft(id: string): Promise<'gone' | undefined> {
+  if (isWaiting(draftKey(id))) return;
+  const workspace = currentWorkspace();
+  const draft = (await call('draft.read', { id })) as unknown as OpenDoc | null;
+  // Người dùng có thể vừa gõ tiếp ở đây, hoặc sang workspace khác, trong lúc đợi.
+  if (isWaiting(draftKey(id)) || workspace !== currentWorkspace()) return;
+  if (draft) {
+    typedHere.delete(id);
+    put(draft);
+    return;
+  }
+  const mine = docOf(id);
+  if (!mine || (mine.saved && !mine.dirty)) return;
+  // Chữ gõ ở đây thì cửa sổ khác không bỏ thay được.
+  if (typedHere.has(id)) keep(id);
+  else if (mine.saved) await readDoc(id);
+  else return 'gone';
 }
 
 export function fillDrafts(drafts: Record<string, JsonValue>): void {
   const docs = Object.values(drafts) as unknown as OpenDoc[];
+  typedHere.clear();
+  loading.clear();
   useDocs.setState({ docs: Object.fromEntries(docs.map((doc) => [doc.id, doc])), problems: {} });
 }
 
@@ -61,14 +94,19 @@ export function fillDrafts(drafts: Record<string, JsonValue>): void {
 export function openDoc(id: string): Promise<void> {
   const known = loading.get(id);
   if (known || docOf(id)) return known ?? Promise.resolve();
-  const work = readDoc(id).finally(() => loading.delete(id));
+  const work = readDoc(id).finally(() => {
+    if (loading.get(id) === work) loading.delete(id);
+  });
   loading.set(id, work);
   return work;
 }
 
 async function readDoc(id: string): Promise<void> {
+  const workspace = currentWorkspace();
   try {
     const { doc, revision } = await call('item.read', { id });
+    // Workspace khác có thể có phần tử cùng ID.
+    if (workspace !== currentWorkspace()) return;
     put({ id, doc, saved: { doc, revision }, parent: null, dirty: false, outside: null });
   } catch (error) {
     useDocs.setState(({ problems }) => ({ problems: { ...problems, [id]: errorMessage(error) } }));
@@ -82,6 +120,7 @@ export function newRequest(
 ): string {
   const id = crypto.randomUUID();
   const doc: Doc = { kind: 'request', ...blankRequest(request) };
+  typedHere.add(id);
   put({ id, doc, saved: null, parent, dirty: false, outside: null });
   keep(id);
   return id;
@@ -96,6 +135,7 @@ export function editDoc<K extends Kind>(
   const patch = typeof change === 'function' ? change(open.doc as DocOf<K>) : change;
   const doc = { ...open.doc, ...patch } as Doc;
   if (equal(doc, open.doc)) return;
+  typedHere.add(id);
   put({ ...open, doc, dirty: !equal(doc, open.saved?.doc) });
   keep(id);
 }
@@ -115,15 +155,17 @@ export async function saveDoc(id: string, force = false): Promise<SaveResult> {
   const open = docOf(id);
   if (!open) return 'saved';
   if (!open.saved) return 'unplaced';
+  const workspace = currentWorkspace();
   saving.add(id);
   try {
     const { doc, saved } = open;
     const params = force ? { id, doc } : { id, doc, revision: saved.revision };
     const { revision } = await call('item.save', params);
-    settle(id, doc, revision);
+    if (workspace === currentWorkspace()) settle(id, doc, revision);
     return 'saved';
   } catch (error) {
     if (!(error instanceof EngineError) || error.code !== 'conflict') throw error;
+    if (workspace !== currentWorkspace()) return 'conflict';
     const now = docOf(id);
     if (now) put({ ...now, outside: 'changed' });
     return 'conflict';
@@ -218,11 +260,16 @@ function withVariable(doc: Doc, from: Doc, name: string): Doc {
 
 /** So những phần tử đang mở với file của chúng. */
 async function follow(ids: string[]): Promise<void> {
+  const workspace = currentWorkspace();
+  const isHere = () => workspace === currentWorkspace();
   for (const id of ids) {
+    if (!isHere()) return;
     if (!docOf(id)?.saved || saving.has(id)) continue;
     try {
-      meet(id, await call('item.read', { id }));
+      const fresh = await call('item.read', { id });
+      if (isHere()) meet(id, fresh);
     } catch (error) {
+      if (!isHere()) return;
       if (error instanceof EngineError && error.code === 'notFound') lose(id);
     }
   }
@@ -258,6 +305,7 @@ export function detachDoc(id: string): void {
   const open = docOf(id);
   if (!open) return;
   const parent = nodeOf(open.parent) ? open.parent : null;
+  typedHere.add(id);
   put({ ...open, saved: null, parent, dirty: true, outside: null });
   keep(id);
 }

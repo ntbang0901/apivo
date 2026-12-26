@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { create } from 'zustand';
 import type { VisibleVariable } from '@/engine/api';
-import { call } from '@/engine/client';
+import { call, currentWorkspace } from '@/engine/client';
 import { onEngine } from './events';
 import { recall, remember, useMemory } from './memory';
 import { nameOf, nodeOf, pathTo, useTree } from './tree';
@@ -19,9 +19,12 @@ export function useActiveEnvironment(): string | null {
   return useTree((state) => (id && state.nodes[id] ? id : null));
 }
 
+/** Chọn "không dùng môi trường nào" cũng là đã chọn, nên được ghi khác với chưa chọn bao giờ. */
 export function chooseEnvironment(id: string | null): void {
-  remember(KEY, id);
+  remember(KEY, id ?? '');
 }
+
+export const hasChosenEnvironment = (): boolean => recall<string | null>(KEY, null) !== null;
 
 const useCache = create<{ lists: Record<string, VisibleVariable[]>; version: number }>(() => ({
   lists: {},
@@ -41,7 +44,7 @@ export function useVariables(place: string | null, chosen?: string | null): Visi
   const active = useActiveEnvironment();
   const environment = chosen === undefined ? active : chosen;
   const root = useTree(({ nodes }) => (place ? (pathTo(place, nodes)[0]?.id ?? null) : null));
-  const key = `${root ?? ''} ${environment ?? ''}`;
+  const key = `${currentWorkspace()} ${root ?? ''} ${environment ?? ''}`;
   const version = useCache((state) => state.version);
   // biome-ignore lint/correctness/useExhaustiveDependencies: `version` đổi nghĩa là phải đọc lại
   useEffect(() => {

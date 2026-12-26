@@ -1,0 +1,15 @@
+kind: request
+id: them-tham-so
+name: 2. Thêm tham số
+order: 2000
+description: Đổi chữ ở tham số `q` rồi gửi lại. Bỏ dấu chọn của `limit` để lấy nhiều hơn.
+method: GET
+url: https://dummyjson.com/products/search
+params:
+- name: q
+  value: phone
+  description: Chữ cần tìm
+- name: limit
+  value: "5"
+- name: select
+  value: title,price

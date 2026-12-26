@@ -1,0 +1,12 @@
+kind: request
+id: kiem-tra-server
+name: Kiểm tra server
+order: 1000
+description: Gửi trước tiên để biết server có đang chạy không.
+method: GET
+url: "{{baseUrl}}/health"
+auth:
+  type: none
+scripts:
+  afterResponse: |-
+    pm.test('Server đang chạy', () => pm.response.to.have.status(200));

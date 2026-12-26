@@ -18,7 +18,7 @@ pub use doc::{
     ExampleResponse, Field, FolderDoc, HttpChoice, Kind, PartDoc, PartKind, RequestDoc, SavedBody,
     Scripts, SendSettings, VariableDoc,
 };
-pub use tree::{Tree, new_id};
+pub use tree::{Tree, id_from, new_id};
 pub use workspace::{
     Change, Entry, GLOBALS, Manifest, Place, Problem, Removed, StoreError, Workspace,
 };

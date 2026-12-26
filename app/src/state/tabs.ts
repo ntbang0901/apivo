@@ -5,6 +5,7 @@ import type {
 } from 'react-resizable-panels';
 import { normalizeWorkspaceModel } from 'react-resizable-panels';
 import { create } from 'zustand';
+import { keepApart } from './apart';
 import { docOf, forgetDoc, newRequest, openDoc, useDocs } from './docs';
 import { onEngine } from './events';
 import { recall, remember } from './memory';
@@ -31,6 +32,11 @@ export const useTabs = create<{
   active: TabData | null;
   closed: TabData[];
 }>(() => ({ model: EMPTY, active: null, closed: [] }));
+
+keepApart(
+  () => useTabs.getState().closed,
+  (closed) => useTabs.setState({ closed }),
+);
 
 let handle: Handle | null = null;
 

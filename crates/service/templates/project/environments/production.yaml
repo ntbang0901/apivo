@@ -1,0 +1,15 @@
+kind: environment
+id: production
+name: Production
+order: 3000
+description: Dữ liệu thật của khách hàng. Xem kỹ trước khi gửi request sửa hoặc xóa.
+color: "#e5484d"
+variables:
+- name: baseUrl
+  value: https://api.example.com
+- name: username
+  value: ""
+- name: password
+  secret: true
+- name: token
+  secret: true

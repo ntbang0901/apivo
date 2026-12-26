@@ -1,0 +1,68 @@
+import { ArrowUpFromLine, GraduationCap, Library, type LucideIcon } from 'lucide-react';
+import { t } from '@/i18n';
+import { contributions } from './registry';
+import styles from './StartPage.module.css';
+import { startCreating } from './workspaces';
+
+interface Step {
+  id: string;
+  icon: LucideIcon;
+  title: string;
+  about: string;
+  run: () => unknown;
+}
+
+/** Workspace còn trống thì chỉ có ba việc để bắt đầu. */
+export function FirstSteps() {
+  return (
+    <section className={styles.first} aria-label={t('Bắt đầu')}>
+      <h2 className={styles.welcome}>{t('Bắt đầu từ đâu?')}</h2>
+      <div className={styles.steps}>
+        {firstSteps().map(({ id, icon: Icon, title, about, run }) => (
+          <button key={id} type="button" className={styles.step} onClick={() => void run()}>
+            <Icon size={22} strokeWidth={1.6} aria-hidden />
+            <span className={styles.stepTitle}>{title}</span>
+            <span className={styles.stepAbout}>{about}</span>
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function firstSteps(): Step[] {
+  const creators = contributions('creators');
+  const run = (id: string) => () => creators.find((creator) => creator.id === id)?.run();
+  const importer = creators.find(({ id }) => id === 'import');
+  return [
+    {
+      id: 'request',
+      icon: ArrowUpFromLine,
+      title: t('Gửi một request'),
+      about: t('Dán địa chỉ rồi gửi. Lưu lại sau cũng được.'),
+      run: run('request'),
+    },
+    {
+      id: 'collection',
+      icon: Library,
+      title: t('Gom request theo nhóm'),
+      about: t('Collection giữ các request của một API, dùng chung địa chỉ và cách xác thực.'),
+      run: run('collection'),
+    },
+    importer
+      ? {
+          id: 'import',
+          icon: importer.icon,
+          title: t('Đưa dữ liệu cũ vào'),
+          about: t('Đọc file từ Postman, Insomnia, OpenAPI và lệnh curl.'),
+          run: importer.run,
+        }
+      : {
+          id: 'playground',
+          icon: GraduationCap,
+          title: t('Học qua ví dụ'),
+          about: t('Tạo một workspace có sẵn bảy bài ngắn, gửi được ngay.'),
+          run: () => startCreating('playground'),
+        },
+  ];
+}

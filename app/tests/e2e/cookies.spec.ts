@@ -82,9 +82,11 @@ test('chuyển workspace thì không còn nút hoàn tác việc của workspace
   await page.getByRole('button', { name: 'Cookie', exact: true }).click();
   await page.getByRole('button', { name: 'Xóa theme' }).click();
   await expect(page.getByRole('button', { name: 'Hoàn tác' })).toBeVisible();
-  await page.getByRole('button', { name: 'Cửa hàng sách' }).click();
-  await page.getByRole('menuitem', { name: /Kho khác/ }).click();
-  await expect(page.getByRole('button', { name: 'Kho khác' })).toBeVisible();
+  const switcher = page.getByRole('button', { name: /^Đổi workspace, đang mở/ });
+  await switcher.click();
+  await page.getByRole('combobox', { name: 'Tìm workspace' }).fill('Kho khác');
+  await page.keyboard.press('Enter');
+  await expect(switcher).toHaveAccessibleName('Đổi workspace, đang mở Kho khác');
   await expect(page.getByRole('button', { name: 'Hoàn tác' })).toHaveCount(0);
 });
 

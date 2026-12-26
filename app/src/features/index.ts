@@ -9,6 +9,7 @@ import { english } from './parts/english';
 import { request } from './request';
 import { settings } from './settings';
 import { terminal } from './terminal';
+import { workspaces } from './workspaces';
 
 /** Các thành phần nhiều tính năng dùng chung. */
 const parts: Feature = { id: 'parts', english };
@@ -25,4 +26,5 @@ export const FEATURES: Feature[] = [
   console,
   terminal,
   settings,
+  workspaces,
 ];

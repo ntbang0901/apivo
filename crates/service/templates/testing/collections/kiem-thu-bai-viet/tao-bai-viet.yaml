@@ -1,0 +1,23 @@
+kind: request
+id: tao-bai-viet
+name: Tạo bài viết
+order: 1000
+method: POST
+url: "{{baseUrl}}/posts"
+body:
+  type: json
+  text: |-
+    {
+      "title": "{{title}}",
+      "body": "{{body}}",
+      "userId": {{userId}}
+    }
+scripts:
+  afterResponse: |-
+    pm.test('Tạo được', () => pm.response.to.have.status(201));
+
+    pm.test('Trả về đúng những gì đã gửi', () => {
+      const post = pm.response.json();
+      pm.expect(post.id).to.be.a('number');
+      pm.expect(post.title).to.eql(pm.variables.get('title'));
+    });

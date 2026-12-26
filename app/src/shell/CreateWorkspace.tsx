@@ -1,0 +1,182 @@
+import { useEffect, useState } from 'react';
+import type { FolderInfo } from '@/engine/api';
+import { call, errorMessage } from '@/engine/client';
+import { t } from '@/i18n';
+import { platform } from '@/platform';
+import { createWorkspace, openWorkspace } from '@/state/session';
+import { lastPart } from '@/state/workspaces';
+import { Button } from '@/ui/Button';
+import { Dialog } from '@/ui/Dialog';
+import { Banner } from '@/ui/Notice';
+import { TextField } from '@/ui/TextField';
+import { CloneProgress, cloneInto, useClone } from './cloning';
+import { type Source, Sources } from './Sources';
+
+/** `git@host:nhom/kho.git` thành `kho`. */
+const repoName = (url: string) =>
+  url
+    .trim()
+    .replace(/[\\/]+$/, '')
+    .split(/[\\/:]/)
+    .at(-1)
+    ?.replace(/\.git$/, '') ?? '';
+
+interface Props {
+  initial: Source;
+  close: () => void;
+}
+
+export function CreateWorkspace({ initial, close }: Props) {
+  const [source, choose] = useState(initial);
+  const [name, setName] = useState('');
+  const [url, setUrl] = useState('');
+  const [chosen, setChosen] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const clone = useClone();
+  const isGit = source === 'git';
+  const title = isGit ? repoName(url) : name.trim();
+  const suggested = useSuggestion(title);
+  const path = chosen ?? suggested;
+  const folder = useFolder(path);
+  const opens = !isGit && folder?.isWorkspace === true;
+  const isPlaced = chosen === null || chosen.trim() !== '';
+  /** Lỗi của lần trước không còn đúng khi người dùng đã sửa gì đó. */
+  const afresh =
+    <T,>(set: (value: T) => void) =>
+    (value: T) => {
+      setProblem(null);
+      set(value);
+    };
+  const setSource = afresh(choose);
+
+  const submit = async () => {
+    setBusy(true);
+    setProblem(null);
+    try {
+      // Gõ tên rồi bấm Enter ngay thì gợi ý đang hiện vẫn là của những chữ trước đó.
+      const target = chosen ?? (await suggest(title));
+      if (isGit) await cloneInto(url.trim(), target, clone.begin());
+      else if (opens) await openWorkspace(target);
+      else await createWorkspace(target, title, source === 'empty' ? undefined : source);
+      close();
+    } catch (error) {
+      if (!clone.isStopped()) setProblem(errorMessage(error));
+      setBusy(false);
+      clone.end();
+    }
+  };
+  const pick = async () => {
+    const picked = await platform.pickFolder({ title: t('Chọn thư mục') });
+    if (picked) afresh(setChosen)(picked);
+  };
+  const leave = () => {
+    // Đang lấy từ Git thì đóng hộp là dừng, không để nó chạy tiếp mà không ai thấy.
+    clone.stop();
+    close();
+  };
+
+  return (
+    <Dialog
+      title={t('Tạo workspace')}
+      description={t('Mỗi workspace là một thư mục chứa các file đọc được, đưa vào Git được.')}
+      size="md"
+      submitLabel={submitLabel(isGit, opens)}
+      submitDisabled={!isPlaced || (!opens && !title)}
+      busy={busy}
+      onClose={leave}
+      onSubmit={() => void submit()}
+    >
+      <Sources value={source} disabled={busy} onChange={setSource} />
+      {isGit ? (
+        <TextField
+          key="url"
+          label={t('Địa chỉ Git')}
+          value={url}
+          onChange={afresh(setUrl)}
+          mono
+          disabled={busy}
+          placeholder="https://github.com/nhom/kho.git"
+          data-first-focus
+        />
+      ) : (
+        <TextField
+          key="name"
+          label={t('Tên')}
+          value={name}
+          onChange={afresh(setName)}
+          disabled={busy}
+          placeholder={t('Ví dụ: Dự án thanh toán')}
+          data-first-focus
+        />
+      )}
+      <TextField
+        label={t('Thư mục')}
+        value={path}
+        onChange={afresh(setChosen)}
+        mono
+        disabled={busy}
+        error={isGit ? null : problem}
+        hint={hintFor(folder, isGit)}
+        action={
+          <Button disabled={busy} onClick={() => void pick()}>
+            {t('Chọn…')}
+          </Button>
+        }
+      />
+      {isGit && problem && <Banner kind="error">{problem}</Banner>}
+      {clone.job && <CloneProgress job={clone.job} onStop={clone.stop} />}
+    </Dialog>
+  );
+}
+
+function submitLabel(isGit: boolean, opens: boolean): string {
+  if (isGit) return t('Lấy về');
+  return opens ? t('Mở') : t('Tạo');
+}
+
+/** Thư mục còn trống trong `~/s1post`, đặt theo tên. */
+const suggest = (name: string) => call('workspace.suggest', { name: name || 'workspace' });
+
+function useSuggestion(name: string): string {
+  const [path, setPath] = useState('');
+  useEffect(() => {
+    let stale = false;
+    suggest(name)
+      .then((next) => !stale && setPath(next))
+      .catch(() => {});
+    return () => {
+      stale = true;
+    };
+  }, [name]);
+  return path;
+}
+
+function useFolder(path: string): FolderInfo | null {
+  const [folder, setFolder] = useState<FolderInfo | null>(null);
+  useEffect(() => {
+    let stale = false;
+    if (!path) return;
+    call('workspace.inspect', { path })
+      .then((info) => !stale && setFolder(info))
+      // Đường dẫn đang gõ dở thì chưa nói được gì về nó.
+      .catch(() => !stale && setFolder(null));
+    return () => {
+      stale = true;
+    };
+  }, [path]);
+  return folder;
+}
+
+function hintFor(folder: FolderInfo | null, isGit: boolean): string {
+  if (isGit) return t('Thư mục này phải trống hoặc chưa có.');
+  if (folder?.isWorkspace) return t('Thư mục này đã là một workspace, bấm Mở để dùng tiếp.');
+  if (folder?.inside) {
+    return t('Thư mục này nằm trong workspace {name}. Hai workspace vẫn tách riêng nhau.', {
+      name: lastPart(folder.inside),
+    });
+  }
+  if (folder?.hasFiles)
+    return t('Thư mục đang có file khác. App chỉ thêm file của mình, không đụng vào chúng.');
+  return t('Thư mục sẽ được tạo nếu chưa có.');
+}

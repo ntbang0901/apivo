@@ -2,9 +2,9 @@ mod support;
 
 use std::fs;
 
-use s1post_service::ErrorCode;
+use s1post_service::{AppEvent, ErrorCode};
 use serde_json::{Value, json};
-use support::{Bench, request};
+use support::{Bench, heard, request};
 
 async fn shop(bench: &Bench) -> String {
     let doc = json!({ "kind": "collection", "name": "Cửa hàng" });
@@ -198,7 +198,15 @@ async fn unsaved_edits_survive_a_restart() {
     let bench = Bench::new().await;
     let draft = json!({ "doc": { "url": "http://nhap.test" } });
     let params = json!({ "id": "t1", "draft": draft });
+    let mut events = bench.app.events();
     bench.call("draft.save", params).await;
+    heard(
+        &mut events,
+        |event| matches!(event, AppEvent::DraftChanged { id, .. } if id == "t1"),
+    )
+    .await;
+    let read = bench.call("draft.read", json!({ "id": "t1" })).await;
+    assert_eq!(read, draft);
     let bench = bench.restart().await;
     let drafts = bench.call("draft.list", json!({})).await;
     assert_eq!(drafts, json!({ "t1": draft }));

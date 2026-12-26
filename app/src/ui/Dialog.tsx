@@ -24,7 +24,8 @@ interface Props {
   children?: ReactNode;
 }
 
-const FIELD = 'input:not([type="checkbox"]), textarea';
+// Hộp chọn của Base UI có kèm một ô nhập ẩn, đưa phím vào đó là phím rơi ra ngoài hộp.
+const FIELD = 'input:not([type="checkbox"], [aria-hidden]), textarea';
 
 /**
  * Nơi nhận phím đầu tiên khi hộp vừa mở: chỗ mang `data-first-focus`, ô nhập đầu tiên, rồi tới nút

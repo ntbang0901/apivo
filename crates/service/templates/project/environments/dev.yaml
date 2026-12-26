@@ -1,0 +1,15 @@
+kind: environment
+id: dev
+name: Dev
+order: 1000
+description: Server chạy trên máy của bạn.
+color: "#2a9957"
+variables:
+- name: baseUrl
+  value: http://localhost:3000
+- name: username
+  value: ""
+- name: password
+  secret: true
+- name: token
+  secret: true

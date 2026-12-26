@@ -8,7 +8,7 @@ use serde_json::Value;
 use ts_rs::TS;
 
 use crate::{
-    ApiError, AppSettings,
+    ApiError, AppEvent, AppSettings,
     ctx::Ctx,
     network,
     route::{Nothing, Route},
@@ -24,6 +24,7 @@ pub(crate) fn routes() -> Vec<Route> {
         Route::new("state.all", states),
         Route::new("state.set", set_state),
         Route::new("draft.list", drafts),
+        Route::new("draft.read", read_draft),
         Route::new("draft.save", save_draft),
         Route::new("draft.remove", remove_draft),
     ]
@@ -134,22 +135,45 @@ async fn drafts(ctx: Ctx, _: Nothing) -> Result<BTreeMap<String, Value>, ApiErro
 }
 
 #[derive(Deserialize, TS)]
-struct SaveDraft {
+struct DraftId {
     id: String,
-    draft: Value,
 }
 
-async fn save_draft(ctx: Ctx, params: SaveDraft) -> Result<(), ApiError> {
-    Ok(ctx
-        .db()
-        .save_draft(&ctx.space()?.id, &params.id, &params.draft)?)
+/// `null` khi không có nháp.
+async fn read_draft(ctx: Ctx, params: DraftId) -> Result<Option<Value>, ApiError> {
+    Ok(ctx.db().drafts(&ctx.space()?.id)?.remove(&params.id))
 }
 
 #[derive(Deserialize, TS)]
+#[ts(optional_fields)]
+struct SaveDraft {
+    id: String,
+    draft: Value,
+    window: Option<String>,
+}
+
+async fn save_draft(ctx: Ctx, params: SaveDraft) -> Result<(), ApiError> {
+    ctx.db()
+        .save_draft(&ctx.space()?.id, &params.id, &params.draft)?;
+    ctx.emit(AppEvent::DraftChanged {
+        id: params.id,
+        window: params.window,
+    });
+    Ok(())
+}
+
+#[derive(Deserialize, TS)]
+#[ts(optional_fields)]
 struct RemoveDraft {
     id: String,
+    window: Option<String>,
 }
 
 async fn remove_draft(ctx: Ctx, params: RemoveDraft) -> Result<(), ApiError> {
-    Ok(ctx.db().remove_draft(&ctx.space()?.id, &params.id)?)
+    ctx.db().remove_draft(&ctx.space()?.id, &params.id)?;
+    ctx.emit(AppEvent::DraftChanged {
+        id: params.id,
+        window: params.window,
+    });
+    Ok(())
 }

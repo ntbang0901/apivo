@@ -23,5 +23,7 @@ export default defineConfig({
     include: ['src/**/*.test.{ts,tsx}'],
     setupFiles: ['tests/setup.ts'],
     restoreMocks: true,
+    // Vitest thay file CSS bằng chuỗi trống, mà `styles/look.ts` tính màu từ chính file này.
+    css: { include: [/tokens\.css/] },
   },
 });

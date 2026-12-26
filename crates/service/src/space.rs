@@ -3,7 +3,10 @@
 use std::{
     collections::HashMap,
     path::{Path, PathBuf},
-    sync::{Arc, Mutex, MutexGuard, PoisonError, Weak},
+    sync::{
+        Arc, Mutex, MutexGuard, PoisonError, Weak,
+        atomic::{AtomicBool, AtomicUsize, Ordering},
+    },
     time::Duration,
 };
 
@@ -36,11 +39,15 @@ pub(crate) struct Space {
     watcher: Mutex<Option<Watcher>>,
     /// Nghe các file `.env` mà environment lấy giá trị từ đó. Chúng thường nằm ngoài workspace.
     env_files: Mutex<Option<Watcher>>,
+    /// Số lần đã mở. Tải lại trang tính thêm một lần, nên số này có thể nhiều hơn số cửa sổ thật.
+    users: AtomicUsize,
+    /// Thư mục không còn ở chỗ cũ.
+    lost: AtomicBool,
 }
 
 impl Space {
-    pub fn open(app: &App, files: Workspace) -> Result<Arc<Self>, ApiError> {
-        let id = files.manifest().id.clone();
+    /// `id` là khóa của dữ liệu trên máy này, có thể khác ID trong file.
+    pub fn open(app: &App, id: String, files: Workspace) -> Result<Arc<Self>, ApiError> {
         let jar = match app.db().cookies(&id)? {
             // Kho cookie hỏng thì bắt đầu lại với kho trống, còn hơn không mở được workspace.
             Some(text) => Jar::from_json(&text).unwrap_or_default(),
@@ -56,6 +63,8 @@ impl Space {
             active: Mutex::default(),
             watcher: Mutex::default(),
             env_files: Mutex::default(),
+            users: AtomicUsize::new(0),
+            lost: AtomicBool::new(false),
         });
         space.watch(app);
         import::watch(app, &space);
@@ -69,11 +78,59 @@ impl Space {
         work: impl FnOnce(&mut Workspace) -> Result<T, StoreError>,
     ) -> Result<T, StoreError> {
         let mut files = lock(&self.files);
-        let result = work(&mut files);
+        // Thư mục đã dời đi mà vẫn đọc thì cây thành trống, còn ghi thì dựng lại một thư mục ma ở
+        // chỗ cũ.
+        let was_lost = self.lost.load(Ordering::Relaxed);
+        if !self.is_here(app) {
+            return Err(StoreError::Refused(format!(
+                "không thấy thư mục {}. Nó đã bị dời đi, đổi tên hoặc xóa",
+                self.root.display()
+            )));
+        }
+        let result = if was_lost {
+            files.reload().and_then(|_| work(&mut files))
+        } else {
+            work(&mut files)
+        };
         let change = files.take_change();
         drop(files);
         self.report(app, change);
         result
+    }
+
+    /// Mất hay thấy lại thì báo cho các cửa sổ đúng một lần.
+    fn is_here(&self, app: &App) -> bool {
+        let here = Workspace::is_workspace(&self.root);
+        if self.lost.swap(!here, Ordering::Relaxed) == here {
+            let event = if here {
+                AppEvent::WorkspaceChanged
+            } else {
+                AppEvent::WorkspaceLost
+            };
+            app.emit(Some(self.id.clone()), event);
+        }
+        here
+    }
+
+    /// Giữ yên file trong lúc làm việc với cả thư mục, ví dụ chuyển nó đi.
+    pub fn hold<T>(&self, work: impl FnOnce() -> T) -> T {
+        let _files = lock(&self.files);
+        work()
+    }
+
+    pub fn join(&self) {
+        self.users.fetch_add(1, Ordering::Relaxed);
+    }
+
+    /// `true` khi không còn ai dùng.
+    pub fn leave(&self) -> bool {
+        self.users.fetch_sub(1, Ordering::Relaxed) <= 1
+    }
+
+    /// Thay chỗ cho workspace cũ, vốn đang mở ở chừng đó cửa sổ.
+    pub fn take_over(&self, old: &Self) {
+        let users = old.users.load(Ordering::Relaxed);
+        self.users.store(users, Ordering::Relaxed);
     }
 
     fn report(&self, app: &App, change: Change) {
@@ -101,7 +158,14 @@ impl Space {
             };
             let ours = |path: &PathBuf| !is_hidden(path, &space.root);
             if events.iter().any(|event| event.paths.iter().any(ours)) {
-                let _ = space.edit(&app, Workspace::reload);
+                let manifest = space.edit(&app, |files| {
+                    files.reload()?;
+                    files.reload_manifest()
+                });
+                if manifest.unwrap_or(false) {
+                    app.emit(Some(space.id.clone()), AppEvent::WorkspaceChanged);
+                    app.emit(None, AppEvent::WorkspacesChanged);
+                }
             }
         };
         let Ok(mut watcher) = new_debouncer(SETTLE, None, heard) else {

@@ -1,0 +1,21 @@
+kind: collection
+id: hoc-thu
+name: Học thử
+order: 1000
+description: |-
+  Bảy request nhỏ, làm lần lượt từ trên xuống. Mỗi request có phần ghi chú nói nó dạy điều gì.
+
+  Các request này gửi tới ba server công khai, không cần khóa:
+
+  - `jsonplaceholder.typicode.com`
+  - `dummyjson.com`
+  - `api.open-meteo.com`
+
+  Đừng gõ thông tin thật của bạn vào đây.
+variables:
+- name: base
+  value: https://jsonplaceholder.typicode.com
+- name: nguoiDung
+  value: "1"
+- name: maSanPham
+  value: "1"

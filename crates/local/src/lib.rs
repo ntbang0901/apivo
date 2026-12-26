@@ -30,14 +30,15 @@ pub use history::{
 pub use seal::{FileKey, Key, KeyError, KeySource};
 pub use secrets::{SecretInfo, SecretRow};
 pub use trash::TrashEntry;
-pub use workspaces::RecentWorkspace;
+pub use workspaces::{LocalData, WorkspaceRow};
 
 /// Mỗi phần tử đưa dữ liệu lên thêm một phiên bản. Chỉ thêm vào cuối, không sửa cái đã phát hành.
-const MIGRATIONS: [&str; 4] = [
+const MIGRATIONS: [&str; 5] = [
     include_str!("schema/1.sql"),
     include_str!("schema/2.sql"),
     include_str!("schema/3.sql"),
     include_str!("schema/4.sql"),
+    include_str!("schema/5.sql"),
 ];
 
 #[derive(Debug, thiserror::Error)]

@@ -1,6 +1,6 @@
 import { t } from '@/i18n';
 import { toastError } from '@/ui/toast';
-import { docOf, type OpenDoc, saveDoc, useDocs } from './docs';
+import { docOf, isTypedElsewhere, type OpenDoc, saveDoc, useDocs } from './docs';
 import { writeLater } from './later';
 import { useSettings } from './settings';
 
@@ -29,7 +29,8 @@ export function startAutosave(): () => void {
   const stopDocs = useDocs.subscribe(({ docs }, before) => {
     if (!useSettings.getState().autoSave) return;
     for (const open of Object.values(docs)) {
-      if (open.doc !== before.docs[open.id]?.doc) schedule(open);
+      const changed = open.doc !== before.docs[open.id]?.doc;
+      if (changed && !isTypedElsewhere(open.id)) schedule(open);
     }
   });
   const stopSettings = useSettings.subscribe(({ autoSave }, before) => {

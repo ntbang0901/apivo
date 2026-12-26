@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { create } from 'zustand';
 import type { AuthDoc, Field, ParentLevel, SendSettings } from '@/engine/api';
-import { call } from '@/engine/client';
+import { call, currentWorkspace } from '@/engine/client';
 import { useDocs } from './docs';
 import { onEngine } from './events';
 import { useSettings } from './settings';
@@ -30,17 +30,16 @@ export function useParent(id: string): string | null {
 /** Các cấp mà phần tử này được hưởng header, xác thực, script và cài đặt. Cấp gần nhất đứng đầu. */
 export function useLevels(id: string): ParentLevel[] {
   const parent = useParent(id);
+  const key = `${currentWorkspace()} ${parent}`;
   const version = useCache((state) => state.version);
   // biome-ignore lint/correctness/useExhaustiveDependencies: `version` đổi nghĩa là phải đọc lại
   useEffect(() => {
     if (!parent) return;
     call('item.lineage', { id: parent })
-      .then((list) =>
-        useCache.setState(({ levels }) => ({ levels: { ...levels, [parent]: list } })),
-      )
+      .then((list) => useCache.setState(({ levels }) => ({ levels: { ...levels, [key]: list } })))
       .catch(() => {});
-  }, [parent, version]);
-  return useCache((state) => (parent ? state.levels[parent] : undefined)) ?? NONE;
+  }, [parent, key, version]);
+  return useCache((state) => state.levels[key]) ?? NONE;
 }
 
 export interface Inherited<T> {

@@ -4,6 +4,7 @@ import { typeInTerminal } from '@/features/parts/typeInTerminal';
 import { recall } from '@/state/memory';
 import { useSession } from '@/state/session';
 import { fakeEngine } from '../../../tests/engine';
+import { opened } from '../../../tests/workspaces';
 import { fillWorld } from '../../../tests/world';
 import { closeTerminal, openTerminals, startTerminal, useTerminals } from './sessions';
 
@@ -81,7 +82,7 @@ const ids = () => useTerminals.getState().sessions.map(({ id }) => id);
 beforeEach(() => {
   fillWorld();
   useSession.setState({ workspace: null });
-  useSession.setState({ workspace: { id: 'w', name: 'Kho', path: '/kho', description: '' } });
+  useSession.setState({ workspace: opened('w') });
   drawn.length = 0;
   confirm.mockClear();
 });
@@ -177,7 +178,7 @@ test('đóng terminal đang chạy lệnh thì hỏi trước', async () => {
 test('sang workspace khác thì bỏ các màn hình cũ', async () => {
   world();
   await openTerminals();
-  useSession.setState({ workspace: { id: 'khac', name: 'Khác', path: '/khac', description: '' } });
+  useSession.setState({ workspace: opened('khac') });
   expect(ids()).toEqual([]);
   expect(drawn[0]?.did).toEqual(['bỏ']);
 });

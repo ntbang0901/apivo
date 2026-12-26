@@ -181,6 +181,26 @@ impl Workspace {
         root.join(MANIFEST).is_file()
     }
 
+    /// Những file và thư mục ở gốc mà app tạo ra và đang có trên đĩa. Mọi thứ khác là của người dùng.
+    pub fn own_paths(root: &Path) -> Vec<PathBuf> {
+        let globals = PathBuf::from(GLOBALS).with_extension(naming::EXTENSION);
+        [
+            Path::new(MANIFEST),
+            Path::new(COLLECTIONS),
+            Path::new(ENVIRONMENTS),
+            globals.as_path(),
+        ]
+        .iter()
+        .map(|name| root.join(name))
+        .filter(|path| path.exists())
+        .collect()
+    }
+
+    /// Tên thư mục không dấu, dùng được trên mọi hệ điều hành, cho một workspace có tên này.
+    pub fn folder_name(name: &str) -> String {
+        naming::slug(name)
+    }
+
     pub fn root(&self) -> &Path {
         &self.root
     }

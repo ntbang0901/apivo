@@ -7,11 +7,11 @@ fn data_survives_closing_the_app() {
     let path = dir.path().join("s1post.db");
     let db = Db::open(&path).unwrap();
     db.set_state("", "theme", Some(&json!("dark"))).unwrap();
-    db.remember_workspace("w", "/a", "A").unwrap();
+    db.remember_workspace("w", "w", "/a", "A").unwrap();
     drop(db);
     let db = Db::open(&path).unwrap();
     assert_eq!(db.state("", "theme").unwrap(), Some(json!("dark")));
-    assert_eq!(db.recent_workspaces().unwrap()[0].name, "A");
+    assert_eq!(db.workspaces().unwrap()[0].name, "A");
     db.set_state("", "theme", None).unwrap();
     assert_eq!(db.state("", "theme").unwrap(), None);
 }

@@ -1,0 +1,54 @@
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { expect, it, vi } from 'vitest';
+import type { TreeNode, TreeView } from '@/engine/api';
+import { fakeEngine } from '../../../tests/engine';
+import { fillKnown, known } from '../../../tests/workspaces';
+import { TakeDialog } from './TakeDialog';
+
+const node = (id: string, kind: TreeNode['kind'], change: Partial<TreeNode> = {}) =>
+  ({ id, kind, name: id, parent: null, children: [], problem: null, ...change }) as TreeNode;
+
+const inside: TreeView = {
+  collections: ['Đơn', 'Hỏng'],
+  environments: ['Dev'],
+  nodes: {
+    Đơn: node('Đơn', 'collection', { children: ['Xem'] }),
+    Xem: node('Xem', 'request', { parent: 'Đơn', method: 'GET' }),
+    Hỏng: node('Hỏng', 'collection', {
+      problem: { message: 'sai thụt dòng', line: 3, column: null, path: '' },
+    }),
+    Dev: node('Dev', 'environment'),
+  },
+};
+
+it('xem được bên trong, chọn nhiều thứ, và hỏng thì không chọn được', async () => {
+  const close = vi.fn();
+  const engine = fakeEngine({
+    'workspace.peek': () => inside,
+    'workspace.take': ({ ids }) => {
+      if (ids.length > 1) throw new Error('Ổ đĩa đầy');
+      return { ids };
+    },
+    'workspace.tree': () => ({ collections: [], environments: [], nodes: {} }),
+  });
+  fillKnown([known('dang-mo'), known('nguon'), known('mat', { presence: 'missing' })]);
+  render(<TakeDialog close={close} />);
+
+  await userEvent.click(await screen.findByRole('button', { name: 'Xem bên trong Đơn' }));
+  expect(screen.getByText('Xem')).toBeInTheDocument();
+  expect(screen.getByText('1 request')).toBeInTheDocument();
+  expect(screen.getByRole('checkbox', { name: 'Hỏng' })).toHaveAttribute('aria-disabled', 'true');
+  expect(screen.getByRole('button', { name: 'Thêm' })).toBeDisabled();
+
+  await userEvent.click(screen.getByRole('checkbox', { name: 'Đơn' }));
+  await userEvent.click(screen.getByRole('checkbox', { name: 'Dev' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Thêm 2 mục' }));
+  expect(await screen.findByText(/Ổ đĩa đầy/)).toBeInTheDocument();
+  expect(close).not.toHaveBeenCalled();
+
+  await userEvent.click(screen.getByRole('checkbox', { name: 'Dev' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Thêm 1 mục' }));
+  await vi.waitFor(() => expect(close).toHaveBeenCalled());
+  expect(engine.paramsOf('workspace.take').at(-1)).toEqual({ path: '/du-an/nguon', ids: ['Đơn'] });
+});

@@ -55,6 +55,11 @@ impl Bench {
         self.dir.path().join("kho")
     }
 
+    /// Thư mục tạm chứa mọi thứ của lần thử này.
+    pub fn dir(&self) -> PathBuf {
+        self.dir.path().to_owned()
+    }
+
     pub fn data_dir(&self) -> PathBuf {
         self.dir.path().join("may-nay")
     }
@@ -106,12 +111,14 @@ impl Bench {
 
 fn start(dir: &TempDir, shell: Shell) -> App {
     let data_dir = dir.path().join("may-nay");
-    App::start(Options {
+    let app = App::start(Options {
         key: Arc::new(FileKey(data_dir.join("key"))),
         data_dir,
         shell,
     })
-    .unwrap()
+    .unwrap();
+    app.use_trash(dir.path().join("thung-rac"));
+    app
 }
 
 /// Đợi sự kiện đầu tiên khớp `wanted`.

@@ -1,0 +1,55 @@
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { blankCollection } from '@/state/blank';
+import { fakeEngine } from '../../tests/engine';
+import { fillKnown, known } from '../../tests/workspaces';
+import { fillWorld } from '../../tests/world';
+import { shell } from './feature';
+import * as registry from './registry';
+import { StartPage } from './StartPage';
+
+registry.register(shell);
+const shop = { kind: 'collection' as const, ...blankCollection('Cửa hàng') };
+
+beforeEach(() => {
+  fakeEngine();
+  fillKnown([known('dang-mo')]);
+  fillWorld([{ id: 'shop', doc: shop }]);
+});
+
+describe('trang chủ', () => {
+  it('workspace trống thì chỉ có ba việc để bắt đầu', () => {
+    fillWorld();
+    render(<StartPage />);
+    const steps = screen.getByRole('region', { name: 'Bắt đầu' });
+    expect(within(steps).getAllByRole('button')).toHaveLength(3);
+    expect(screen.queryByText('Phím tắt hay dùng')).not.toBeInTheDocument();
+  });
+
+  it('chưa có workspace nào khác vẫn mở được thư mục và tạo mới từ đây', async () => {
+    const run = vi.spyOn(registry, 'runCommand').mockReturnValue(undefined);
+    render(<StartPage />);
+    await userEvent.click(screen.getByRole('button', { name: 'Mở thư mục…' }));
+    expect(run).toHaveBeenCalledWith('workspace.open');
+    expect(screen.queryByRole('list', { name: 'Workspace khác' })).not.toBeInTheDocument();
+  });
+
+  it('workspace gắn sao đứng đầu và có dấu sao; cái có vấn đề thì nói rõ', () => {
+    fillKnown([
+      known('dang-mo'),
+      known('kho'),
+      known('hong', { presence: 'broken', problem: 'dòng 3' }),
+      known('cong-ty', { starred: true }),
+    ]);
+    render(<StartPage />);
+    const list = screen.getByRole('list', { name: 'Workspace khác' });
+    const rows = within(list).getAllByRole('button');
+    expect(rows.map((row) => row.textContent)).toEqual([
+      'Ccong-tycong-ty',
+      'Kkhokho',
+      'HhongKhông đọc được s1post.yaml',
+    ]);
+    expect(within(rows[0] as HTMLElement).getByLabelText('Có sao')).toBeInTheDocument();
+  });
+});

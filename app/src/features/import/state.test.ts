@@ -2,6 +2,7 @@ import { beforeEach, expect, test, vi } from 'vitest';
 import type { ImportDone, ImportPlan } from '@/engine/api';
 import { useSession } from '@/state/session';
 import { fakeEngine } from '../../../tests/engine';
+import { opened } from '../../../tests/workspaces';
 import {
   addFiles,
   addSources,
@@ -207,7 +208,7 @@ test('bấm Nhập hai lần liền nhau chỉ nhập một lần', async () => 
 test('sang workspace khác thì không còn mời xem lại lần nhập cũ', () => {
   const done: ImportDone = { items: [], globals: 0, notes: [] };
   useImport.setState({ finished: { id: 'a', done } });
-  useSession.setState({ workspace: { id: 'khác', name: 'Khác', path: '/khác', description: '' } });
+  useSession.setState({ workspace: opened('khác') });
   expect(useImport.getState().finished).toBeNull();
   useSession.setState({ workspace: null });
 });

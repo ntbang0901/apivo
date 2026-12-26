@@ -39,6 +39,7 @@ import { vim } from '@replit/codemirror-vim';
 import clsx from 'clsx';
 import { type CSSProperties, type Ref, useImperativeHandle, useLayoutEffect, useRef } from 'react';
 import type { EditorSettings, VisibleVariable } from '@/engine/api';
+import { currentWorkspace } from '@/engine/client';
 import { useSettings } from '@/state/settings';
 import styles from './CodeEditor.module.css';
 import { useDynamicVariables } from './dynamic';
@@ -106,7 +107,8 @@ export function CodeEditor(props: Props) {
   // biome-ignore lint/correctness/useExhaustiveDependencies: giá trị mới nhất đọc qua `latest`
   useLayoutEffect(() => {
     if (!box.current) return;
-    const { stateKey } = latest.current;
+    const { stateKey: own } = latest.current;
+    const stateKey = own && `${currentWorkspace()} ${own}`;
     const old = stateKey ? saved.get(stateKey) : undefined;
     const next = new EditorView({
       parent: box.current,

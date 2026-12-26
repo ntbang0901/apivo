@@ -11,13 +11,17 @@ import { shell } from './shell/feature';
 import { register } from './shell/registry';
 import { startAutosave } from './state/autosave';
 import { saveBeforeLeaving } from './state/leaving';
-import { start } from './state/session';
+import { startAt } from './state/opening';
+import './state/look';
+import './state/recent';
+import './state/windows';
 
 const TOKEN = 'token';
+const asked = new URLSearchParams(location.hash.slice(1));
 
 /** Mã vào cửa của `s1post-bridge` nằm trong địa chỉ lần đầu, rồi được giấu khỏi thanh địa chỉ. */
 function takeToken(): string {
-  const given = new URLSearchParams(location.hash.slice(1)).get(TOKEN);
+  const given = asked.get(TOKEN);
   if (given) {
     sessionStorage.setItem(TOKEN, given);
     history.replaceState(null, '', location.pathname);
@@ -39,7 +43,7 @@ register(shell, ...FEATURES);
 await joinEngine();
 saveBeforeLeaving();
 startAutosave();
-void start();
+void startAt(asked.get('workspace'));
 const root = document.getElementById('root');
 if (root) {
   createRoot(root).render(

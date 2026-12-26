@@ -1,15 +1,26 @@
-import { FolderOpen, Plus, X } from 'lucide-react';
-import { call } from '@/engine/client';
-import { formatDate, t } from '@/i18n';
+import { FolderOpen, GraduationCap, Plus, Star, X } from 'lucide-react';
+import { useState } from 'react';
+import type { KnownWorkspace } from '@/engine/api';
+import { t } from '@/i18n';
+import { formatAgo } from '@/i18n/ago';
 import { platform } from '@/platform';
-import { openWorkspace, useSession } from '@/state/session';
+import { useSession } from '@/state/session';
+import { inUse, useKnown } from '@/state/workspaces';
 import { Button, IconButton } from '@/ui/Button';
+import { ContextMenu } from '@/ui/Menu';
 import { Banner } from '@/ui/Notice';
+import { Opening } from './Opening';
+import { PathText } from './PathText';
 import styles from './Welcome.module.css';
+import { WorkspaceMark } from './WorkspaceMark';
+import { forget, troubleOf, visit, workspaceMenu } from './workspaceActions';
 import { pickAndOpen, startCreating } from './workspaces';
 
 export function Welcome() {
-  const { recent, problem } = useSession();
+  const problem = useSession((state) => state.problem);
+  const known = useKnown((state) => state.list);
+  const list = inUse(known);
+  const archived = known.filter(({ archivedAt }) => archivedAt !== null);
   return (
     <main className={styles.page}>
       <div
@@ -36,41 +47,65 @@ export function Welcome() {
           <Button icon={FolderOpen} onClick={() => void pickAndOpen()}>
             {t('Mở thư mục')}
           </Button>
+          <Button icon={GraduationCap} onClick={() => void startCreating('playground')}>
+            {t('Học thử')}
+          </Button>
         </div>
-        {recent.length > 0 && <Recent />}
+        <Opening />
+        {list.length > 0 && <Listed title={t('Mở gần đây')} list={list} />}
+        {archived.length > 0 && <Archived list={archived} />}
       </div>
     </main>
   );
 }
 
-function Recent() {
-  const recent = useSession((state) => state.recent);
-  const forget = async (id: string) => {
-    await call('workspace.forget', { id });
-    useSession.setState({ recent: recent.filter((workspace) => workspace.id !== id) });
-  };
+function Archived({ list }: { list: KnownWorkspace[] }) {
+  const [open, setOpen] = useState(false);
+  if (open) return <Listed title={t('Đã lưu trữ')} list={list} />;
   return (
-    <section aria-labelledby="recent">
-      <h2 id="recent" className={styles.heading}>
-        {t('Mở gần đây')}
-      </h2>
+    <Button variant="ghost" className={styles.archived} onClick={() => setOpen(true)}>
+      {t('Xem {count} workspace đã lưu trữ', { count: list.length })}
+    </Button>
+  );
+}
+
+function Listed({ title, list }: { title: string; list: KnownWorkspace[] }) {
+  return (
+    <section aria-label={title}>
+      <h2 className={styles.heading}>{title}</h2>
       <ul className={styles.list}>
-        {recent.map(({ id, name, path, openedAt }) => (
-          <li key={id} className={styles.item}>
-            <button type="button" className={styles.open} onClick={() => void openWorkspace(path)}>
-              <span className={styles.title}>{name}</span>
-              <span className={styles.path}>{path}</span>
-              <span className={styles.when}>{formatDate(openedAt, { dateStyle: 'medium' })}</span>
-            </button>
-            <IconButton
-              label={t('Bỏ khỏi danh sách, không xóa file')}
-              icon={X}
-              size="sm"
-              onClick={() => void forget(id)}
-            />
-          </li>
+        {list.map((known) => (
+          <Item key={known.id} known={known} />
         ))}
       </ul>
     </section>
+  );
+}
+
+function Item({ known }: { known: KnownWorkspace }) {
+  const { name, path, openedAt, starred, look, presence } = known;
+  const trouble = presence === 'missing' ? t('Không thấy, bấm để tìm lại') : troubleOf(known);
+  return (
+    <ContextMenu items={() => workspaceMenu(known)}>
+      <li className={styles.item}>
+        <button type="button" className={styles.open} onClick={() => void visit(known)}>
+          <WorkspaceMark name={name} look={look} />
+          <span className={styles.title}>
+            <span>{name}</span>
+            {starred && <Star size={12} aria-label={t('Có sao')} />}
+          </span>
+          <PathText path={path} className={styles.path} />
+          <span className={styles.when}>
+            {trouble ? <span className={styles.missing}>{trouble}</span> : formatAgo(openedAt)}
+          </span>
+        </button>
+        <IconButton
+          label={t('Bỏ khỏi danh sách, không xóa file')}
+          icon={X}
+          size="sm"
+          onClick={() => void forget(known)}
+        />
+      </li>
+    </ContextMenu>
   );
 }
