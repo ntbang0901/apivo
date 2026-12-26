@@ -79,12 +79,22 @@ async fn a_collection_run_checks_the_rows_of_every_level() {
         .as_array()
         .unwrap()
         .iter()
-        .map(|test| (test["name"].clone(), test["state"].clone(), test["check"].clone()))
+        .map(|test| {
+            (
+                test["name"].clone(),
+                test["state"].clone(),
+                test["check"].clone(),
+            )
+        })
         .collect();
     assert_eq!(
         seen,
         [
-            (json!("Mã trạng thái bằng 200"), json!("passed"), json!(true)),
+            (
+                json!("Mã trạng thái bằng 200"),
+                json!("passed"),
+                json!(true)
+            ),
             (json!("tự viết"), json!("failed"), json!(false)),
             (json!("$.total bằng 3"), json!("failed"), json!(true)),
         ],
