@@ -12,14 +12,18 @@ import { TextField } from '@/ui/TextField';
 import { Checkbox } from '@/ui/Toggle';
 import { toastError } from '@/ui/toast';
 import styles from './AddSourceDialog.module.css';
-import { change, createDataset, freeSourceName, freeViewName, openDataset } from './actions';
+import {
+  COPIED,
+  change,
+  createDataset,
+  freeSourceName,
+  freeViewName,
+  openDataset,
+} from './actions';
 import { PreviewTable } from './PreviewTable';
 import { inWorkspace } from './paths';
 import { ReadOptionFields } from './ReadOptionFields';
 import { sqlName } from './sql';
-
-/** File lớn hơn thế không tự chép vào workspace: Git giữ mọi phiên bản của nó. */
-const COPIED = 5 * 1024 * 1024;
 
 interface Props {
   /** File trên máy, hoặc bản tạm của file vừa thả vào. */

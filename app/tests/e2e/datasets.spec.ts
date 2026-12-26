@@ -328,6 +328,26 @@ test('file dữ liệu sửa, mất, YAML hỏng và đổi tên nguồn đều 
   await expect(grid(page)).toContainText('Cục tẩy');
 });
 
+test('thay file của một nguồn đang đọc tốt, file ở ngoài được chép vào workspace', async ({
+  openApp,
+  workspace,
+}) => {
+  const id = await dataset(workspace, 'Kho', 'kho.csv', 'ten\nBút bi\n');
+  const outside = join(workspace.path, '..', 'kho moi.csv');
+  await writeFile(outside, 'ten\nCục tẩy\n');
+  const page = await openApp();
+  await openDataset(page, 'Kho');
+  await expect(grid(page)).toContainText('Bút bi');
+
+  await button(page, 'Thay file…').click();
+  const asked = dialog(page).getByRole('textbox').first();
+  await asked.fill(outside);
+  await asked.press('Enter');
+
+  await expect(grid(page)).toContainText('Cục tẩy');
+  expect((await read(workspace, id)).doc.sources[0]?.path).toBe('datasets/files/kho moi.csv');
+});
+
 test('câu sửa dữ liệu bị từ chối, còn giá trị của biến chỉ là giá trị', async ({
   openApp,
   workspace,

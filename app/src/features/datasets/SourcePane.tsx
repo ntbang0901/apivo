@@ -1,14 +1,15 @@
-import { FileCode2, RefreshCw, Settings2, Trash2 } from 'lucide-react';
+import { FileCode2, FileInput, RefreshCw, Settings2, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { DatasetDoc, SourceDoc, SourceShape } from '@/engine/api';
 import { call, errorMessage } from '@/engine/client';
 import { formatNumber, t } from '@/i18n';
 import { formatBytes } from '@/i18n/units';
+import { useSession } from '@/state/session';
 import { Button } from '@/ui/Button';
 import { Banner } from '@/ui/Notice';
 import { toastError } from '@/ui/toast';
 import { attempt } from '../parts/items';
-import { change, pickDataFile, removePart, renamePart } from './actions';
+import { change, keptPath, pickDataFile, removePart, renamePart } from './actions';
 import { EarlyRows } from './EarlyRows';
 import { readShape } from './follow';
 import { InlineName } from './InlineName';
@@ -64,10 +65,11 @@ export function SourcePane({ id, doc, source }: Props) {
   const replace = async () => {
     const path = await pickDataFile();
     if (!path) return;
-    const taken = await attempt(t('Chưa chép được file'), () => call('dataset.take', { path }));
-    if (!taken) return;
+    const root = useSession.getState().workspace?.path ?? '';
+    const kept = await attempt(t('Chưa thay được file'), () => keptPath(root, path));
+    if (kept === null) return;
     await change(id, ({ sources }) => ({
-      sources: sources.map((one) => (one.id === source.id ? { ...one, path: taken.path } : one)),
+      sources: sources.map((one) => (one.id === source.id ? { ...one, path: kept } : one)),
     }));
     await readShape(id);
   };
@@ -89,6 +91,9 @@ export function SourcePane({ id, doc, source }: Props) {
         </Button>
         <Button size="sm" icon={RefreshCw} busy={reloading} onClick={() => void reload()}>
           {t('Nạp lại')}
+        </Button>
+        <Button size="sm" icon={FileInput} onClick={() => void replace()}>
+          {t('Thay file…')}
         </Button>
         <Button size="sm" icon={Settings2} onClick={() => void editReading(id, source)}>
           {t('Cách đọc…')}

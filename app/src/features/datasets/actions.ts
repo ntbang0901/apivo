@@ -10,6 +10,7 @@ import { toast } from '@/ui/toast';
 import { attempt, createItem } from '../parts/items';
 import { undoable } from '../parts/undo';
 import { addSource } from './AddSourceDialog';
+import { inWorkspace } from './paths';
 import { adoptRun, type Picked, pick, runKey, useDatasets } from './state';
 
 export const DATA_FILES = {
@@ -28,6 +29,19 @@ export const DATA_FILES = {
     'ods',
   ],
 };
+
+/** File lớn hơn thế không tự chép vào workspace: Git giữ mọi phiên bản của nó. */
+export const COPIED = 5 * 1024 * 1024;
+
+/** Đường dẫn để ghi vào dataset cho file vừa chọn: file nhỏ ở ngoài thì chép vào workspace. */
+export async function keptPath(root: string, path: string): Promise<string> {
+  const inside = inWorkspace(root, path);
+  if (inside !== null) return inside;
+  const { size } = await call('dataset.look', { path, options: {} });
+  if (size < COPIED) return (await call('dataset.take', { path })).path;
+  await call('dataset.trust', { path });
+  return path;
+}
 
 export function openDataset(id: string, part?: Picked): void {
   if (part) pick(id, part);
