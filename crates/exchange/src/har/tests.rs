@@ -110,6 +110,27 @@ fn secrets_never_stay_in_what_is_written_to_files() {
 }
 
 #[test]
+fn a_secret_written_with_json_escapes_is_hidden_too() {
+    let body = r#"{"token": "ab\/cd-1234567", "password": "m\u1eadt-kh\u1ea9u", "note": "a\"b"}"#;
+    let entry = json!({ "request": {
+        "method": "POST", "url": "https://a.test/login",
+        "headers": [{ "name": "Content-Type", "value": "application/json" }],
+        "postData": { "mimeType": "application/json", "text": body },
+    } });
+    let bundle = read(
+        "x.har",
+        json!({ "log": { "entries": [entry] } })
+            .to_string()
+            .as_bytes(),
+    );
+    let bundle = bundle.unwrap();
+    assert_eq!(
+        request(&bundle, "/login").body.text,
+        r#"{"token": "{{token}}", "password": "{{password}}", "note": "a\"b"}"#
+    );
+}
+
+#[test]
 fn the_options_keep_everything_group_by_page_or_drop_responses() {
     let all = read_with(&shop(), json!({ "apiOnly": false, "responses": false }));
     assert_eq!(places(&all).len(), 1 + 9);

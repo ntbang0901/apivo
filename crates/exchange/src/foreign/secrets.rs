@@ -1,7 +1,7 @@
 //! File của workspace có thể lên Git, còn traffic bắt được hay lệnh viết tay thì hay mang token thật.
 //! Giá trị bí mật chuyển thành biến bí mật của collection, chỗ cũ chỉ còn tên biến.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashMap};
 
 use s1post_store::{AuthDoc, Doc, ExampleDoc, Field, RequestDoc, Tree, VariableDoc};
 use serde_json::Value;
@@ -199,9 +199,11 @@ fn request(doc: &mut RequestDoc, vault: &mut Vault) {
             named(&mut sent.params, vault);
             named(&mut sent.body.form, vault);
             url_password(&mut sent.url, vault);
-            json_text(&mut sent.body.text, &mut |key, value| {
-                vault.keep(value, &variable_name(key))
-            });
+            for text in [&mut sent.body.text, &mut sent.body.variables] {
+                json_text(text, &mut |key, value| {
+                    vault.keep(value, &variable_name(key))
+                });
+            }
         }
     }
 }
@@ -227,6 +229,7 @@ fn scrub_example(example: &mut ExampleDoc, vault: &Vault) {
     if let Some(sent) = &mut example.request {
         vault.scrub(&mut sent.url);
         vault.scrub(&mut sent.body.text);
+        vault.scrub(&mut sent.body.variables);
         let fields = sent.headers.iter_mut().chain(&mut sent.params);
         for field in fields.chain(&mut sent.body.form) {
             if let Some(value) = &mut field.value {
@@ -391,6 +394,7 @@ fn json_text(text: &mut String, change: &mut dyn FnMut(&str, &str) -> Option<Str
             _ => {}
         }
     }
+    let mut changes = HashMap::new();
     for (key, secret) in found {
         // `token_type: "Bearer"` có chữ `token` trong tên mà không phải bí mật. Mật khẩu thì ngắn vẫn là
         // mật khẩu.
@@ -400,9 +404,42 @@ fn json_text(text: &mut String, change: &mut dyn FnMut(&str, &str) -> Option<Str
         if secret.is_empty() || secret.len() < DISTINCT && !is_password || secret.contains("{{") {
             continue;
         }
-        let written = Value::String(secret.clone()).to_string();
         if let Some(new) = change(&key, &secret) {
-            *text = text.replace(&written, &Value::String(new).to_string());
+            changes.insert(secret, Value::String(new).to_string());
         }
     }
+    if !changes.is_empty() {
+        replace_strings(text, &changes);
+    }
+}
+
+/// Thay những chuỗi của một đoạn JSON đúng cú pháp theo giá trị sau khi giải mã, vì `\/` hay `\u…` làm
+/// chữ trong file khác với giá trị.
+fn replace_strings(text: &mut String, changes: &HashMap<String, String>) {
+    let bytes = text.as_bytes();
+    let mut out = String::with_capacity(text.len());
+    let (mut copied, mut at) = (0, 0);
+    while let Some(open) = text[at..].find('"').map(|found| at + found) {
+        let mut close = open + 1;
+        while close < bytes.len() && bytes[close] != b'"' {
+            close += if bytes[close] == b'\\' { 2 } else { 1 };
+        }
+        let Some(literal) = text.get(open..=close) else {
+            break;
+        };
+        let new = match literal.contains('\\') {
+            true => serde_json::from_str::<String>(literal)
+                .ok()
+                .and_then(|value| changes.get(&value)),
+            false => changes.get(&literal[1..literal.len() - 1]),
+        };
+        if let Some(new) = new {
+            out.push_str(&text[copied..open]);
+            out.push_str(new);
+            copied = close + 1;
+        }
+        at = close + 1;
+    }
+    out.push_str(&text[copied..]);
+    *text = out;
 }
