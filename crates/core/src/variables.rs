@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
-use crate::number::number_to_text;
+use crate::number::{json_text, number_to_text};
 
 /// Một biến. `disabled` là biến bị bỏ dấu chọn: vẫn nằm trong file nhưng không dùng tới.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -114,7 +114,7 @@ pub fn value_to_text(value: &Value) -> String {
         Value::String(text) => text.clone(),
         Value::Null => String::new(),
         Value::Number(number) => number_to_text(number),
-        other => other.to_string(),
+        other => json_text(other),
     }
 }
 
@@ -231,6 +231,12 @@ mod tests {
         assert_eq!(value_to_text(&json!(true)), "true");
         assert_eq!(value_to_text(&json!(null)), "");
         assert_eq!(value_to_text(&json!({"a": [1]})), r#"{"a":[1]}"#);
+        // Script ký bằng JSON.stringify nên số bên trong cũng phải viết như JavaScript.
+        let numbers = json!({"a": [1.0, 0.000_001, 1e20, 9_007_199_254_740_993_u64]});
+        assert_eq!(
+            value_to_text(&numbers),
+            r#"{"a":[1,0.000001,100000000000000000000,9007199254740993]}"#
+        );
     }
 
     #[test]
