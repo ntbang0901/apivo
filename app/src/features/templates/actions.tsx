@@ -1,0 +1,62 @@
+import type { ItemTree } from '@/engine/api';
+import { call } from '@/engine/client';
+import { attempt } from '@/features/parts/items';
+import { saveFirst } from '@/features/parts/saveFirst';
+import { t } from '@/i18n';
+import { goTo } from '@/state/links';
+import { useSession } from '@/state/session';
+import { nodeOf, reloadTree } from '@/state/tree';
+import { openDialog } from '@/ui/dialogs';
+import { toast } from '@/ui/toast';
+import { SaveTemplateDialog } from './SaveTemplateDialog';
+import { TemplateDialog } from './TemplateDialog';
+
+export async function chooseTemplate(first?: string): Promise<void> {
+  await openDialog((close) => <TemplateDialog first={first ?? null} close={close} />);
+}
+
+export async function saveAsTemplate(collection: string): Promise<void> {
+  if (!(await saveFirst([collection], t('Mẫu chỉ lấy nội dung đã lưu.')))) return;
+  const name = nodeOf(collection)?.name ?? '';
+  const words = await openDialog<{ name: string; about: string }>((close) => (
+    <SaveTemplateDialog initial={name} close={close} />
+  ));
+  if (!words) return;
+  const saved = await attempt(t('Chưa lưu được mẫu'), () =>
+    call('template.save', { item: collection, ...words }),
+  );
+  if (!saved) return;
+  toast(t('Đã lưu mẫu “{name}”', { name: words.name }), {
+    kind: 'ok',
+    description: saved.blanked.length
+      ? t('Đã bỏ trống những chỗ trông như bí mật: {names}.', { names: saved.blanked.join(', ') })
+      : undefined,
+    action: { label: t('Xem mẫu'), run: () => void chooseTemplate(saved.id) },
+  });
+}
+
+const firstRequest = ({ id, doc, children }: ItemTree): string | null => {
+  if (doc.kind === 'request') return id;
+  for (const child of children) {
+    const found = firstRequest(child);
+    if (found) return found;
+  }
+  return null;
+};
+
+/** Tạo xong thì mở luôn request đầu tiên, vì việc kế tiếp của người dùng là gửi thử. */
+export async function createFrom(
+  template: string,
+  name: string,
+  values: Record<string, string>,
+): Promise<boolean> {
+  const done = await attempt(t('Chưa tạo được'), async () => {
+    const { id } = await call('template.use', { id: template, name, values });
+    const tree = await call('item.tree', { id });
+    await reloadTree();
+    const workspace = useSession.getState().workspace?.id ?? '';
+    await goTo({ workspace, item: firstRequest(tree) ?? id, example: null });
+    return true;
+  });
+  return done !== null;
+}

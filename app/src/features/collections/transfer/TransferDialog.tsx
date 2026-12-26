@@ -8,6 +8,7 @@ import {
   refreshWorkspaces,
 } from '@/features/parts/DestinationFields';
 import { describeItems, moveItems, standsAlone } from '@/features/parts/items';
+import { saveFirst } from '@/features/parts/saveFirst';
 import { useLoaded } from '@/features/parts/useLoaded';
 import { t } from '@/i18n';
 import { useSession } from '@/state/session';
@@ -18,7 +19,7 @@ import { Segmented } from '@/ui/Toggle';
 import { copyInto } from '../actions';
 import { revealItem } from '../view';
 import { Environments, missingEnvironments } from './Environments';
-import { savedForTransfer, transfer } from './run';
+import { transfer } from './run';
 
 export async function moveTo(ids: string[]): Promise<void> {
   const items = outermost(ids);
@@ -68,7 +69,8 @@ function TransferDialog({ ids, close }: { ids: string[]; close: () => void }) {
       else if (await moveItems(ids, place)) revealItem(ids[0] ?? '');
       return true;
     }
-    if (!path || !(await savedForTransfer(ids))) return false;
+    const why = t('Workspace kia chỉ nhận nội dung đã lưu.');
+    if (!path || !(await saveFirst(ids, why))) return false;
     const move = { ids, to: path, place: {}, environments, isMove, ...placeOf(destination) };
     return (await transfer(move, target)) !== null;
   };

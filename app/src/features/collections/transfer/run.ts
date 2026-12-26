@@ -3,33 +3,9 @@ import { call } from '@/engine/client';
 import { attempt, describeItems } from '@/features/parts/items';
 import { undoable } from '@/features/parts/undo';
 import { t } from '@/i18n';
-import { save } from '@/shell/saving';
-import { docOf } from '@/state/docs';
-import { hasUnsaved } from '@/state/drafts';
-import { everythingIn } from '@/state/tree';
-import { confirm } from '@/ui/dialogs';
 
 export interface Move extends Transfer {
   isMove: boolean;
-}
-
-/** Workspace kia chỉ nhận những gì có trong file, nên chữ chưa lưu phải được lưu trước. */
-export async function savedForTransfer(ids: string[]): Promise<boolean> {
-  const inside = ids.flatMap((id) => everythingIn(id).map((node) => node.id));
-  const unsaved = inside.filter((id) => hasUnsaved(docOf(id)));
-  if (!unsaved.length) return true;
-  const { name, count } = describeItems(unsaved);
-  const isAgreed = await confirm({
-    title:
-      count === 1
-        ? t('“{name}” còn thay đổi chưa lưu', { name })
-        : t('{count} mục còn thay đổi chưa lưu', { count }),
-    message: t('Workspace kia chỉ nhận nội dung đã lưu.'),
-    confirmLabel: t('Lưu rồi tiếp tục'),
-  });
-  if (!isAgreed) return false;
-  for (const id of unsaved) if (!(await save(id))) return false;
-  return true;
 }
 
 /** Chuyển hoặc chép sang workspace khác. Trả về ID ở nơi nhận, hoặc `null` khi không được. */

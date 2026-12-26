@@ -5,6 +5,7 @@ import { environments } from './environments';
 import { english } from './parts/english';
 import { request } from './request';
 import { settings } from './settings';
+import { templates } from './templates';
 import { trash } from './trash';
 
 /** Các thành phần nhiều tính năng dùng chung. */
@@ -15,6 +16,7 @@ export const FEATURES: Feature[] = [
   parts,
   request,
   collections,
+  templates,
   environments,
   console,
   trash,

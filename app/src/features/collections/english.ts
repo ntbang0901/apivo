@@ -2,7 +2,6 @@ import type { Dictionary } from '@/i18n';
 
 export const english: Dictionary = {
   'Hiện phần tử đang mở trong cây': 'Show the open item in the tree',
-  'Tên collection': 'Collection name',
   'Tên folder': 'Folder name',
   'Các mục của collection': 'Collection sections',
   'Các mục của folder': 'Folder sections',
@@ -11,7 +10,6 @@ export const english: Dictionary = {
   'Việc khác với cây': 'More actions for the tree',
   'Lọc theo tên, URL, method, nhãn': 'Filter by name, URL, method, tag',
   'Chưa có collection': 'No collections yet',
-  'Tạo collection': 'Create collection',
   'Collection gom các request của cùng một API, và giữ xác thực, biến dùng chung.':
     'A collection groups the requests of one API and holds their shared auth and variables.',
   'Trạng thái': 'Status',
@@ -65,10 +63,7 @@ export const english: Dictionary = {
   'Sao chép link': 'Copy link',
   'Chuyển phần tử đang mở tới…': 'Move the open item to…',
   'Sao chép link tới phần tử đang mở': 'Copy a link to the open item',
-  '“{name}” còn thay đổi chưa lưu': '“{name}” has unsaved changes',
-  '{count} mục còn thay đổi chưa lưu': '{count} {count:item has|items have} unsaved changes',
   'Workspace kia chỉ nhận nội dung đã lưu.': 'The other workspace only gets what has been saved.',
-  'Lưu rồi tiếp tục': 'Save and continue',
   'Chưa chuyển được': "Couldn't move",
   'Chưa chép được': "Couldn't copy",
   'Đã chuyển “{name}” sang “{target}”': 'Moved “{name}” to “{target}”',
@@ -92,4 +87,5 @@ export const english: Dictionary = {
   'Biến của collection không đi theo: {names}.': "Collection variables don't come along: {names}.",
   'Chép “{name}”': 'Copy “{name}”',
   'Chép {count} mục': 'Copy {count} {count:item|items}',
+  'Tạo từ mẫu…': 'Create from a template…',
 };

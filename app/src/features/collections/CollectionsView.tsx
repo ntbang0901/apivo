@@ -2,6 +2,7 @@ import {
   ChevronsDownUp,
   ChevronsUpDown,
   ClipboardPaste,
+  LayoutTemplate,
   Library,
   MoreHorizontal,
   Plus,
@@ -45,6 +46,12 @@ export function CollectionsView() {
           <Menu
             align="end"
             items={() => [
+              {
+                label: t('Tạo từ mẫu…'),
+                icon: LayoutTemplate,
+                onSelect: () => runCommand('template.use'),
+              },
+              '-',
               { label: t('Mở hết'), icon: ChevronsUpDown, onSelect: openEverything },
               { label: t('Thu gọn hết'), icon: ChevronsDownUp, onSelect: closeEverything },
               canPaste(null) && '-',
@@ -78,9 +85,14 @@ export function CollectionsView() {
           icon={Library}
           title={t('Chưa có collection')}
           actions={
-            <Button icon={Plus} onClick={() => void addCollection()}>
-              {t('Tạo collection')}
-            </Button>
+            <>
+              <Button icon={Plus} onClick={() => void addCollection()}>
+                {t('Tạo collection')}
+              </Button>
+              <Button icon={LayoutTemplate} onClick={() => runCommand('template.use')}>
+                {t('Tạo từ mẫu…')}
+              </Button>
+            </>
           }
         >
           {t('Collection gom các request của cùng một API, và giữ xác thực, biến dùng chung.')}

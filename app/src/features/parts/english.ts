@@ -325,4 +325,9 @@ export const english: Dictionary = {
   'Chưa có nội dung gì': 'Nothing in here yet',
   'Biến của GraphQL': 'GraphQL variables',
   'Xem trước': 'Preview',
+  '“{name}” còn thay đổi chưa lưu': '“{name}” has unsaved changes',
+  '{count} mục còn thay đổi chưa lưu': '{count} {count:item has|items have} unsaved changes',
+  'Lưu rồi tiếp tục': 'Save and continue',
+  'Tên collection': 'Collection name',
+  'Tạo collection': 'Create collection',
 };
