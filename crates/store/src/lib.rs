@@ -27,7 +27,7 @@ pub use doc::{
     HttpChoice, Kind, LinkDoc, LinkPart, MOCK_PORT, MockAddress, MockDoc, MockFaults, MockMatch,
     MockScenario, PartDoc, PartKind, PayloadKind, RequestDoc, RunBodies, RunConfig, RunCookies,
     RunMock, RunStop, SavedBody, SavedMessage, Scripts, SendSettings, SocketConnection,
-    SocketMessage, VariableDoc, WebSocketDoc, picked_by_tags,
+    SocketMessage, UrlRules, VariableDoc, WebSocketDoc, picked_by_tags,
 };
 pub use file::{Parsed, file_text, kind_of, parse_file};
 pub use find::SplitKey;

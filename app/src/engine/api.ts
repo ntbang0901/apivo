@@ -2078,7 +2078,7 @@ export type NodesParams = { ids: Array<string>, };
  */
 export type Nothing = Record<symbol, never>;
 
-export type OmissionNote = { "code": "itemNotWritten", kind: string, } | { "code": "broken", path: string, why: string, } | { "code": "inheritsFrom", base: string, } | { "code": "environmentLook" } | { "code": "environmentDescription" } | { "code": "status", status: string, } | { "code": "savedRuns", names: string, } | { "code": "attachedEnvironments" } | { "code": "sharedHeaders" } | { "code": "tags", names: string, } | { "code": "unknownKeys", names: string, } | { "code": "ownSyntax", names: string, } | { "code": "vaultInText", names: string, } | { "code": "vaultPointers", names: string, } | { "code": "postmanAuth", kind: string, reason: string, } | { "code": "link" } | { "code": "linkOutside" } | { "code": "savedBodies", count: number, } | { "code": "baseline" } | { "code": "attachment", path: string, } | { "code": "authNotWritten", kind: string, } | { "code": "awsNeedsVsCode" } | { "code": "restClientSkipsEnvFiles" } | { "code": "requestScripts" } | { "code": "sharedScripts" } | { "code": "requestChecks" } | { "code": "sharedChecks" } | { "code": "readerMayNotKnow", names: string, } | { "code": "examplesNotWritten" } | { "code": "bodyMarks" } | { "code": "binaryPart", name: string, } | { "code": "loginOutside" } | { "code": "environmentsOutside" };
+export type OmissionNote = { "code": "itemNotWritten", kind: string, } | { "code": "broken", path: string, why: string, } | { "code": "inheritsFrom", base: string, } | { "code": "environmentLook" } | { "code": "environmentDescription" } | { "code": "status", status: string, } | { "code": "savedRuns", names: string, } | { "code": "attachedEnvironments" } | { "code": "sharedHeaders" } | { "code": "tags", names: string, } | { "code": "unknownKeys", names: string, } | { "code": "ownSyntax", names: string, } | { "code": "vaultInText", names: string, } | { "code": "vaultPointers", names: string, } | { "code": "postmanAuth", kind: string, reason: string, } | { "code": "link" } | { "code": "linkOutside" } | { "code": "savedBodies", count: number, } | { "code": "baseline" } | { "code": "oldUrlRules" } | { "code": "attachment", path: string, } | { "code": "authNotWritten", kind: string, } | { "code": "awsNeedsVsCode" } | { "code": "restClientSkipsEnvFiles" } | { "code": "requestScripts" } | { "code": "sharedScripts" } | { "code": "requestChecks" } | { "code": "sharedChecks" } | { "code": "readerMayNotKnow", names: string, } | { "code": "examplesNotWritten" } | { "code": "bodyMarks" } | { "code": "binaryPart", name: string, } | { "code": "loginOutside" } | { "code": "environmentsOutside" };
 
 export type OnTaken = "keep" | "replace";
 
@@ -3442,7 +3442,7 @@ keepMethod: boolean | null,
 /**
  * Vẫn gửi `Authorization` khi được chuyển sang máy chủ khác.
  */
-keepAuthorization: boolean | null, sendReferer: boolean | null, encodeUrl: boolean | null, useCookies: boolean | null, 
+keepAuthorization: boolean | null, sendReferer: boolean | null, urlRules: UrlRules | null, encodeUrl: boolean | null, useCookies: boolean | null, 
 /**
  * Gửi body cả với GET, HEAD và các method thường không có body.
  */
@@ -4154,6 +4154,11 @@ id?: string, name?: string, description?: string,
  * Chuỗi trống là không chọn sẵn môi trường nào.
  */
 environment?: string, };
+
+/**
+ * Bộ xử lý URL của Postman mà request được gửi theo.
+ */
+export type UrlRules = "new" | "old";
 
 /**
  * Nơi lấy ra cả request khi người dùng chọn.

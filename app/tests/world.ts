@@ -44,6 +44,7 @@ export const appSettings = (change: Partial<AppSettings> = {}): AppSettings => (
     keepMethod: false,
     keepAuthorization: false,
     sendReferer: true,
+    urlRules: 'new',
     encodeUrl: true,
     useCookies: true,
     alwaysSendBody: false,

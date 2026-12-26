@@ -491,6 +491,9 @@ pub struct NetworkArgs {
     /// Không lưu và không gửi cookie
     #[arg(long)]
     pub no_cookies: bool,
+    /// Cách mã hóa URL: new như Postman hiện nay, old như các bản Postman trước đây
+    #[arg(long, value_name = "CÁCH", value_parser = ["new", "old"], hide_possible_values = true)]
+    pub url_rules: Option<String>,
     /// Đọc cookie từ file trước khi chạy
     #[arg(long, value_name = "FILE")]
     pub cookie_jar: Option<PathBuf>,

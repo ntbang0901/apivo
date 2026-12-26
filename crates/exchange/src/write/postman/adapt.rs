@@ -39,6 +39,9 @@ pub(super) fn environment(doc: &EnvironmentDoc) -> EnvironmentDoc {
 
 fn node(tree: &Tree, vault: &mut BTreeSet<String>) -> Tree {
     let mut doc = (*tree.doc).clone();
+    if let Some(common) = doc.common_mut() {
+        common.settings.url_rules = None;
+    }
     match &mut doc {
         Doc::Collection(doc) => {
             replace_auth(&mut doc.auth);

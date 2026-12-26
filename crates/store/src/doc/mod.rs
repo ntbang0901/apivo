@@ -27,7 +27,7 @@ pub use mock::{FaultEnd, MOCK_PORT, MockAddress, MockDoc, MockFaults, MockMatch,
 pub use request::{BodyDoc, BodyKind, PartDoc, PartKind, RequestDoc, SavedBody};
 pub use run::{RunBodies, RunConfig, RunCookies, RunMock, RunStop, picked_by_tags};
 pub use s1post_inspect::payload::PayloadKind;
-pub use settings::{HttpChoice, SendSettings};
+pub use settings::{HttpChoice, SendSettings, UrlRules};
 pub use socket::{SavedMessage, SocketConnection, SocketMessage, WebSocketDoc};
 
 /// Một phần tử của workspace.

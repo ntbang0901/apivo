@@ -1,7 +1,7 @@
 use std::collections::BTreeMap;
 
 use s1post_local::Db;
-use s1post_store::{HttpChoice, SendSettings};
+use s1post_store::{HttpChoice, SendSettings, UrlRules};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -106,6 +106,7 @@ fn standard_send() -> SendSettings {
         keep_method: Some(false),
         keep_authorization: Some(false),
         send_referer: Some(true),
+        url_rules: Some(UrlRules::New),
         encode_url: Some(true),
         use_cookies: Some(true),
         always_send_body: Some(false),
@@ -127,6 +128,7 @@ fn complete(send: SendSettings) -> SendSettings {
         keep_method: send.keep_method.or(standard.keep_method),
         keep_authorization: send.keep_authorization.or(standard.keep_authorization),
         send_referer: send.send_referer.or(standard.send_referer),
+        url_rules: send.url_rules.or(standard.url_rules),
         encode_url: send.encode_url.or(standard.encode_url),
         use_cookies: send.use_cookies.or(standard.use_cookies),
         always_send_body: send.always_send_body.or(standard.always_send_body),

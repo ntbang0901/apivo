@@ -1,6 +1,6 @@
 import type { AppSettings, ClientCertificate } from '@/engine/api';
 import { fieldOf } from '@/features/parts/SettingsEditor';
-import { SETTING_GROUPS } from '@/features/parts/sendSettings';
+import { SETTING_GROUPS, URL_RULES } from '@/features/parts/sendSettings';
 import { formatNumber, t } from '@/i18n';
 import { equal } from '@/state/equal';
 
@@ -111,6 +111,7 @@ const NAMES: Partial<Record<string, Record<string, () => string>>> = {
     columns: () => t('Bên phải'),
     auto: () => t('Tùy bề ngang'),
   },
+  'send.urlRules': Object.fromEntries(URL_RULES.map(({ value, label }) => [value, label])),
   'vault.scripts': { ask: () => t('Hỏi trước'), never: () => t('Luôn từ chối') },
   'proxy.mode': {
     system: () => t('Theo hệ thống'),

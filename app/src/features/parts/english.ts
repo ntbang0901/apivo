@@ -360,6 +360,10 @@ export const english: Dictionary = {
   'Gửi header Referer khi chuyển hướng': 'Send the Referer header on redirects',
   'Nội dung': 'Content',
   'Tự mã hóa ký tự đặc biệt trong URL': 'Encode special characters in the URL',
+  'Cách mã hóa URL': 'URL encoding rules',
+  'Mới, như Postman hiện nay': 'New, as Postman does now',
+  'Cũ, như các bản Postman trước đây': 'Old, as earlier Postman versions did',
+  'Cách cũ luôn mã hóa': 'The old rules always encode',
   'Dùng kho cookie': 'Use the cookie jar',
   'Gửi cookie đã lưu, và cất cookie mà response đặt.':
     'Sends stored cookies and stores the ones the response sets.',
