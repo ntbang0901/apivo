@@ -65,7 +65,7 @@ const isFolding = ({ transactions }: ViewUpdate) =>
   transactions.some(({ effects }) => effects.some((effect) => effect.is(setOutline)));
 
 /** Khung chỉ để đọc: không có lịch sử, tự đóng ngoặc hay gợi ý, để vài triệu dòng vẫn nhẹ. */
-export function viewerExtensions(label: string): Extension {
+export function viewerExtensions(label: string, look: Extension): Extension {
   return [
     highlightSpecialChars(),
     drawSelection(),
@@ -83,7 +83,7 @@ export function viewerExtensions(label: string): Extension {
     EditorState.readOnly.of(true),
     keymap.of([...defaultKeymap, ...foldKeymap]),
     language.of([]),
-    preferences.of([]),
+    preferences.of(look),
     callbacks.of([]),
   ];
 }

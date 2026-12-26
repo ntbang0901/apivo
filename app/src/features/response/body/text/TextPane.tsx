@@ -69,7 +69,8 @@ export function TextPane(props: Props) {
     const first = old ? null : text.part(0);
     poured.current = old?.poured ?? (typeof first === 'string' ? 1 : 0);
     const extensions = [
-      viewerExtensions(label),
+      // Bật xuống dòng sau khi đã dựng xong thì một dòng vài MB phải xếp lại từ đầu.
+      viewerExtensions(label, reading(wrap, lineNumbers)),
       old ? foldState.init(() => old.folds as never) : [],
     ];
     const state = EditorState.create({
@@ -112,7 +113,12 @@ export function TextPane(props: Props) {
     };
   }, [text, shown]);
 
+  const isFirst = useRef(true);
   useLayoutEffect(() => {
+    if (isFirst.current) {
+      isFirst.current = false;
+      return;
+    }
     view.current?.dispatch({ effects: preferences.reconfigure(reading(wrap, lineNumbers)) });
   }, [wrap, lineNumbers]);
 
