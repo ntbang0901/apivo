@@ -35,7 +35,15 @@ function ReadDialog({ id, source, close }: { id: string; source: SourceDoc; clos
         setLook(found);
         setProblem(null);
       },
-      (error) => !stale && setProblem(errorMessage(error)),
+      async (error) => {
+        if (stale) return;
+        setProblem(errorMessage(error));
+        // Cách đọc đã lưu không còn hợp với file: vẫn cần các ô để chọn lại.
+        const guessed = await call('dataset.look', { path: source.path, options: {} }).catch(
+          () => null,
+        );
+        if (!stale && guessed) setLook((current) => current ?? guessed);
+      },
     );
     return () => {
       stale = true;
