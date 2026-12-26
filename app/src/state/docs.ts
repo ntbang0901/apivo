@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { Doc, JsonValue, Kind, RequestDoc } from '@/engine/api';
+import type { Doc, JsonValue, Kind, RequestDoc, SetValue } from '@/engine/api';
 import { call, EngineError, errorMessage } from '@/engine/client';
 import { t } from '@/i18n';
 import { blankRequest, type DocOf } from './blank';
@@ -168,6 +168,41 @@ export async function renameItem(id: string, name: string): Promise<void> {
   } finally {
     saving.delete(id);
   }
+}
+
+/**
+ * Lưu một giá trị để dùng được ngay bằng `{{tên}}`. Biến bí mật phải có tên trong file, nên nơi chứa
+ * nó mà đang được sửa dở thì dòng đó cũng vào bản đang sửa, không thành xung đột.
+ */
+export async function keepValue(value: SetValue): Promise<void> {
+  const { scope, name } = value;
+  saving.add(scope);
+  try {
+    await call('variables.keep', value);
+    const open = docOf(scope);
+    if (!open?.saved || open.outside) return;
+    const fresh = await call('item.read', { id: scope });
+    if (fresh.revision === open.saved.revision) return;
+    const doc = open.dirty ? withVariable(open.doc, fresh.doc, name) : fresh.doc;
+    put({
+      ...open,
+      doc,
+      saved: { doc: fresh.doc, revision: fresh.revision },
+      dirty: !equal(doc, fresh.doc),
+    });
+    keep(scope);
+  } finally {
+    saving.delete(scope);
+  }
+}
+
+function withVariable(doc: Doc, from: Doc, name: string): Doc {
+  if (!('variables' in doc && 'variables' in from)) return doc;
+  const added = from.variables.findLast((one) => one.name === name && one.enabled);
+  if (!added) return doc;
+  const place = doc.variables.findLastIndex((one) => one.name === name);
+  const variables = place < 0 ? [...doc.variables, added] : doc.variables.with(place, added);
+  return { ...doc, variables };
 }
 
 /** So những phần tử đang mở với file của chúng. */

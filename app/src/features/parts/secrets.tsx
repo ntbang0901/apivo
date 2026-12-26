@@ -1,5 +1,5 @@
-import { call } from '@/engine/client';
 import { t } from '@/i18n';
+import { keepValue } from '@/state/docs';
 import { nodeOf, pathTo } from '@/state/tree';
 import { activeEnvironment } from '@/state/variables';
 import { ask } from '@/ui/dialogs';
@@ -36,7 +36,7 @@ export async function moveToSecret({ name, value, place }: Move): Promise<string
   });
   if (!chosen) return null;
   try {
-    await call('variables.set', { scope, name: chosen, value, secret: true });
+    await keepValue({ scope, name: chosen, value, secret: true });
     toast(t('Đã cất vào {{{name}}}', { name: chosen }), { kind: 'ok' });
     return `{{${chosen}}}`;
   } catch (error) {

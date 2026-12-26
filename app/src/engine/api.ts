@@ -835,6 +835,7 @@ export interface Api {
   'trash.restore': { params: RestoreItem; result: Created };
   'variables.dynamic': { params: Nothing; result: Array<DynamicVariable> };
   'variables.forget': { params: VariableName; result: null };
+  'variables.keep': { params: SetValue; result: null };
   'variables.local': { params: ScopeId; result: Array<LocalValue> };
   'variables.reveal': { params: VariableName; result: string | null };
   'variables.set': { params: SetValue; result: null };
