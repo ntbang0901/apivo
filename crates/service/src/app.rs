@@ -18,7 +18,7 @@ use crate::{
         asks::Asks,
         console::Console,
         import::Imports,
-        monitor::Clock,
+        monitor::{Clock, background},
         response::Responses,
         run::Runs,
         terminal::{Shell, Terminals},
@@ -84,6 +84,8 @@ struct Inner {
     runs: Runs,
     asks: Asks,
     clock: Clock,
+    /// Đóng vai bộ lập lịch của hệ điều hành khi thử.
+    background: OnceLock<background::Fake>,
     /// Thư mục dùng thay thùng rác của hệ điều hành.
     trash: OnceLock<PathBuf>,
     /// Thư mục dùng thay `~/.aws`.
@@ -161,6 +163,7 @@ impl App {
             runs: Runs::default(),
             asks: Asks::default(),
             clock: Clock::default(),
+            background: background::Fake::from_env().map_or_else(OnceLock::new, OnceLock::from),
             trash: std::env::var_os(TRASH)
                 .map_or_else(OnceLock::new, |dir| OnceLock::from(PathBuf::from(dir))),
             aws: OnceLock::new(),
@@ -325,6 +328,19 @@ impl App {
 
     pub(crate) fn runs(&self) -> &Runs {
         &self.0.runs
+    }
+
+    /// Để test không gọi `launchctl`, `systemctl` hay `crontab` thật: `dir` đóng vai thư mục nhà.
+    /// Chỉ có tác dụng ở lần gọi đầu.
+    pub fn use_background(&self, dir: PathBuf) {
+        let _ = self.0.background.set(background::Fake {
+            dir,
+            confirm: Some(std::time::Duration::from_secs(1)),
+        });
+    }
+
+    pub(crate) fn fake_background(&self) -> Option<&background::Fake> {
+        self.0.background.get()
     }
 
     pub(crate) fn clock(&self) -> &Clock {

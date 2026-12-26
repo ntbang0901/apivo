@@ -16,6 +16,7 @@ use tokio::{sync::Semaphore, task::JoinHandle};
 
 use super::{
     after::after,
+    background,
     edit::signature,
     locks,
     points::{MonitorPoint, PointOutcome},
@@ -88,6 +89,11 @@ impl App {
     /// Giữ giờ cho tới khi app tắt. Phải gọi bên trong tokio.
     pub fn keep_time(&self) {
         self.hear_others();
+        // `monitor watch` giới hạn workspace không phải là app, nên không được trỏ việc chạy nền về nó.
+        if lock(&self.clock().only).is_none() {
+            let installed = self.clone();
+            tokio::task::spawn_blocking(move || background::repoint(&installed));
+        }
         let app = self.downgrade();
         tokio::spawn(async move {
             let mut ready: Option<Awake> = None;

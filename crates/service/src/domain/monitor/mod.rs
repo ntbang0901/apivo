@@ -2,6 +2,7 @@
 //! gì; máy này giữ việc có chạy hay không và những gì đã xảy ra.
 
 mod after;
+pub(crate) mod background;
 mod check;
 pub(crate) mod clock;
 mod context;
@@ -33,6 +34,9 @@ pub(crate) fn routes() -> Vec<Route> {
         Route::new("monitor.metrics", points::metrics),
         Route::new("monitor.allowVault", vault::allow),
         Route::new("monitor.forgetVault", vault::forget),
+        Route::new("background.status", background::status),
+        Route::new("background.on", background::on),
+        Route::new("background.off", background::off),
     ]
 }
 

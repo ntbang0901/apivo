@@ -321,6 +321,54 @@ async fn a_folder_that_cannot_be_read_is_reported_once_per_missed_time() {
     );
 }
 
+#[tokio::test(flavor = "multi_thread")]
+async fn running_in_the_background_is_only_reported_once_the_system_calls() {
+    let home = tempfile::tempdir().unwrap();
+    let bench = Bench::with(|_, options| {
+        options.program = Some("/Applications/s1post & thử.app/s1post".into());
+    })
+    .await;
+    bench.app.use_background(home.path().to_owned());
+    let off = bench.call("background.status", json!({})).await;
+    assert_eq!(
+        (&off["supported"], &off["on"]),
+        (&json!(true), &json!(false))
+    );
+
+    let silent = bench.call("background.on", json!({})).await;
+    assert_eq!(
+        (&silent["on"], &silent["running"]),
+        (&json!(true), &json!(false))
+    );
+    assert!(silent["note"].is_string(), "{silent}");
+
+    let app = bench.app.clone();
+    let calling = tokio::spawn(async move {
+        tokio::time::sleep(Duration::from_millis(200)).await;
+        app.tick(now()).await.unwrap();
+    });
+    let running = bench.call("background.on", json!({})).await;
+    calling.await.unwrap();
+    assert_eq!(running["running"], true, "{running}");
+
+    let file = running["file"].as_str().unwrap();
+    let written = fs::read_to_string(file).unwrap();
+    assert!(written.contains("s1post"), "{written}");
+    if cfg!(target_os = "macos") {
+        assert!(written.contains("s1post &amp; thử.app"), "{written}");
+        let lint = std::process::Command::new("plutil")
+            .args(["-lint", file])
+            .status()
+            .unwrap();
+        assert!(lint.success());
+    }
+    let after = bench.call("background.off", json!({})).await;
+    assert_eq!(
+        (&after["on"], Path::new(file).exists()),
+        (&json!(false), false)
+    );
+}
+
 /// Mọi byte trong thư mục dữ liệu, để biết giá trị bí mật không nằm trần ở đâu.
 fn everything_in(dir: &Path, wanted: &str) -> bool {
     fs::read_dir(dir).unwrap().flatten().any(|entry| {

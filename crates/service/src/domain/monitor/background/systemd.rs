@@ -1,0 +1,98 @@
+//! Timer của systemd cho người dùng.
+
+use std::{fs, path::PathBuf};
+
+use super::{Call, System};
+
+const NAME: &str = "s1post-monitor";
+
+pub(super) const LINGER: &str = "Lịch chỉ chạy khi bạn đang đăng nhập. Muốn chạy cả khi chưa đăng nhập, chạy lệnh: loginctl enable-linger";
+
+fn dir(system: &System) -> PathBuf {
+    let given = std::env::var_os("XDG_CONFIG_HOME").filter(|_| !system.record);
+    given
+        .map_or_else(|| system.home.join(".config"), PathBuf::from)
+        .join("systemd/user")
+}
+
+pub(super) fn timer(system: &System) -> PathBuf {
+    dir(system).join(format!("{NAME}.timer"))
+}
+
+/// `%` mở đầu một ký hiệu của systemd, còn `"` và `\` phải thoát trong chuỗi.
+fn quoted(text: &str) -> String {
+    let text = text
+        .replace('\\', "\\\\")
+        .replace('"', "\\\"")
+        .replace('%', "%%");
+    format!("\"{text}\"")
+}
+
+fn service(call: &Call<'_>) -> String {
+    let data = quoted(&format!("S1POST_DATA={}", call.data.display()));
+    let program = quoted(&call.program.to_string_lossy());
+    // `@` đặt tên gọi của chương trình, để app biết mình đang là lệnh `s1post`.
+    format!(
+        "[Unit]\nDescription=Monitor của s1post\n\n[Service]\nType=oneshot\nEnvironment={data}\nExecStart=@{program} s1post monitor tick\n"
+    )
+}
+
+fn timing() -> String {
+    "[Unit]\nDescription=Monitor của s1post\n\n[Timer]\nOnCalendar=*:0/1\nPersistent=true\nAccuracySec=5s\n\n[Install]\nWantedBy=timers.target\n".to_owned()
+}
+
+pub(super) fn install(system: &System, call: &Call<'_>) -> Result<(), String> {
+    let dir = dir(system);
+    let failed = |error: std::io::Error| format!("không ghi được vào {}: {error}", dir.display());
+    fs::create_dir_all(&dir).map_err(failed)?;
+    fs::write(dir.join(format!("{NAME}.service")), service(call)).map_err(failed)?;
+    fs::write(timer(system), timing()).map_err(failed)?;
+    system.run("systemctl", &["--user", "daemon-reload"])?;
+    let timer = format!("{NAME}.timer");
+    system.run("systemctl", &["--user", "enable", "--now", &timer])?;
+    system.run(
+        "systemctl",
+        &["--user", "start", &format!("{NAME}.service")],
+    )
+}
+
+pub(super) fn uninstall(system: &System) -> Result<(), String> {
+    if !timer(system).is_file() {
+        return Ok(());
+    }
+    let timer_name = format!("{NAME}.timer");
+    system.run("systemctl", &["--user", "disable", "--now", &timer_name])?;
+    for name in [timer(system), dir(system).join(format!("{NAME}.service"))] {
+        let _ = fs::remove_file(name);
+    }
+    system.run("systemctl", &["--user", "daemon-reload"])
+}
+
+pub(super) fn is_stale(system: &System, call: &Call<'_>) -> bool {
+    let path = dir(system).join(format!("{NAME}.service"));
+    fs::read_to_string(path).is_ok_and(|written| written != service(call))
+}
+
+#[cfg(test)]
+mod tests {
+    use std::path::Path;
+
+    use super::*;
+
+    #[test]
+    fn paths_with_spaces_and_percent_signs_survive_the_unit_file() {
+        let call = Call {
+            program: Path::new("/opt/S 1 100%/s1post"),
+            data: Path::new("/home/a \"b\""),
+        };
+        let unit = service(&call);
+        assert!(
+            unit.contains("ExecStart=@\"/opt/S 1 100%%/s1post\" s1post monitor tick\n"),
+            "{unit}"
+        );
+        assert!(
+            unit.contains("Environment=\"S1POST_DATA=/home/a \\\"b\\\"\"\n"),
+            "{unit}"
+        );
+    }
+}

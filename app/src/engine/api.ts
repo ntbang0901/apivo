@@ -265,6 +265,24 @@ needsLogin: boolean,
  */
 problem: string | null, };
 
+export type BackgroundStatus = { 
+/**
+ * Hệ điều hành này và bản app này chạy nền được.
+ */
+supported: boolean, on: boolean, 
+/**
+ * Hệ điều hành đã thật sự gọi trong vài phút gần đây.
+ */
+running: boolean, 
+/**
+ * File đã cài.
+ */
+file: string | null, 
+/**
+ * Điều người dùng cần biết hay cần làm thêm.
+ */
+note: string | null, };
+
 /**
  * Một mục trong két bị chặn lại vì máy nhận không có trong danh sách được phép của nó.
  */
@@ -4369,6 +4387,9 @@ export interface Api {
   'app.report': { params: Mishap; result: null };
   'asks.answer': { params: AnswerAsk; result: null };
   'asks.list': { params: Nothing; result: Array<Ask> };
+  'background.off': { params: Nothing; result: BackgroundStatus };
+  'background.on': { params: Nothing; result: BackgroundStatus };
+  'background.status': { params: Nothing; result: BackgroundStatus };
   'change.activity': { params: Nothing; result: Array<VersionView> };
   'change.list': { params: ItemHistory; result: Array<VersionView> };
   'change.preview': { params: CollectionPoint; result: Array<TreeStep> };
