@@ -42,6 +42,8 @@ pub enum Trouble {
     Conflict,
     /// Một lệnh git khác đang giữ kho.
     Locked,
+    /// Chẳng còn gì để commit, thường vì nơi khác vừa commit xong.
+    Nothing,
     /// Đợi quá lâu, thường vì mạng.
     Slow,
     /// Người dùng tự dừng.
@@ -92,6 +94,12 @@ impl Trouble {
             Self::HostKey
         } else if has(&["index.lock", "another git process"]) {
             Self::Locked
+        } else if has(&[
+            "nothing to commit",
+            "nothing added to commit",
+            "no changes added to commit",
+        ]) {
+            Self::Nothing
         } else if has(&["non-fast-forward", "fetch first", "[rejected]"]) {
             Self::Behind
         } else if has(&[
@@ -148,7 +156,12 @@ impl Trouble {
             Self::Dirty => "có file đang sửa dở sẽ bị ghi đè. Hãy commit chúng trước rồi thử lại",
             Self::Identity => "Git chưa biết tên và email của bạn để ghi vào commit",
             Self::Conflict => "đang có chỗ xung đột chưa giải quyết",
-            Self::Locked => "một lệnh git khác đang chạy trong repo này. Đợi nó xong rồi thử lại",
+            Self::Locked => {
+                "một lệnh git khác đang chạy trong repo này. Đợi nó xong rồi thử lại. Chắc chắn không còn lệnh nào đang chạy thì xóa file index.lock trong thư mục .git"
+            }
+            Self::Nothing => {
+                "không còn gì để commit, có thể nơi khác vừa commit những thay đổi này"
+            }
             Self::Slow | Self::Stopped | Self::Other => "git không làm được việc này",
         };
         let reason = said
@@ -213,6 +226,16 @@ mod tests {
             Trouble::Dirty
         );
         assert_eq!(of("git@x: Permission denied (publickey)."), Trouble::Auth);
+        assert_eq!(
+            of("On branch main\nnothing to commit, working tree clean"),
+            Trouble::Nothing
+        );
+        assert_eq!(
+            of(
+                "On branch main\nUntracked files:\n\tnothing added to commit but untracked files present"
+            ),
+            Trouble::Nothing
+        );
         assert_eq!(
             of(
                 "ssh: connect to host git.test port 22: Operation timed out\nfatal: Could not read from remote repository."
