@@ -99,6 +99,15 @@ async fn a_dropped_connection_and_a_message_too_big_say_why() {
         panic!("phải báo sai chuẩn");
     };
     assert!(why.contains("UTF-8"), "{why}");
+
+    // Server biết mã vì sao app bỏ kết nối: tin quá lớn, chữ hỏng.
+    for _ in 0..500 {
+        if server.closes().len() == 2 {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(10)).await;
+    }
+    assert_eq!(server.closes(), [1009, 1007]);
 }
 
 #[tokio::test]

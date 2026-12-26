@@ -176,7 +176,14 @@ where
     let cut = Arc::new(Notify::new());
     let farewell = Farewell::default();
     let writer = tokio::spawn(write(sink, waiting, farewell.clone(), cut.clone()));
-    let reading = read(source, notices, writer, farewell.clone(), cut.clone());
+    let reading = read(
+        source,
+        notices,
+        commands.downgrade(),
+        writer,
+        farewell.clone(),
+        cut.clone(),
+    );
     tokio::spawn(reading);
     let handle = Handle {
         commands,
@@ -209,7 +216,8 @@ async fn write<S>(
 async fn read<S>(
     mut source: SplitStream<S>,
     notices: mpsc::Sender<Notice>,
-    writer: JoinHandle<()>,
+    commands: mpsc::WeakSender<Message>,
+    mut writer: JoinHandle<()>,
     farewell: Farewell,
     cut: Arc<Notify>,
 ) where
@@ -252,7 +260,7 @@ async fn read<S>(
                 }
                 Some(Ok(Message::Frame(_))) => continue,
                 Some(Err(Error::ConnectionClosed | Error::AlreadyClosed)) | None => break None,
-                Some(Err(error)) => break Some(why(&error)),
+                Some(Err(error)) => break Some(error),
             };
             if notices.send(notice).await.is_err() {
                 break None;
@@ -263,7 +271,23 @@ async fn read<S>(
         failed = listening => failed,
         () = cut.notified() => None,
     };
+    // RFC 6455 mục 7.1.7: bỏ kết nối vì bên kia sai thì nên nói mã, để server ghi lại được vì sao.
+    if theirs.is_none()
+        && let Some(code) = failed.as_ref().and_then(complaint)
+        && let Some(commands) = commands.upgrade()
+    {
+        let frame = CloseFrame {
+            code,
+            reason: "".into(),
+        };
+        let told = async {
+            let _ = commands.send(Message::Close(Some(frame))).await;
+            let _ = (&mut writer).await;
+        };
+        let _ = tokio::time::timeout(PARTING, told).await;
+    }
     writer.abort();
+    let failed = failed.as_ref().map(why);
     // Đã chào thì đứt ngang sau đó cũng là đóng xong.
     let last = theirs
         .or_else(|| {
@@ -277,6 +301,17 @@ async fn read<S>(
         })
         .unwrap_or_else(|| failed.unwrap_or_else(|| Notice::Lost(DROPPED.into())));
     let _ = notices.send(last).await;
+}
+
+/// Mã nói với server rằng nó gửi sai. `None` khi kết nối đã đứt.
+fn complaint(error: &Error) -> Option<CloseCode> {
+    match error {
+        Error::Capacity(CapacityError::MessageTooLong { .. }) => Some(CloseCode::Size),
+        Error::Utf8(_) => Some(CloseCode::Invalid),
+        Error::Protocol(ProtocolError::ResetWithoutClosingHandshake) => None,
+        Error::Protocol(_) => Some(CloseCode::Protocol),
+        _ => None,
+    }
 }
 
 const DROPPED: &str = "server không nói lý do";
