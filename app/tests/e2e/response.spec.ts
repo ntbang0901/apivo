@@ -160,3 +160,18 @@ test('chọn một phần JSON rồi làm đẹp đúng phần đó, hoàn tác 
   await page.keyboard.press('Meta+z');
   expect(await lines()).toEqual(text.split('\n'));
 });
+
+// Phần ruột ở đây chưa trình bày lại được XML. Bật lại khi route `text.format` nhận loại `xml`.
+test.skip('body XML làm đẹp được', async ({ openApp, workspace, server }) => {
+  const parent = await workspace.add({ kind: 'collection', ...blankCollection('Kho') });
+  const body = { ...blankBody(), type: 'xml' as const, text: '<kho><sách tên="Bưởi"/></kho>' };
+  const request = blankRequest({ name: 'Thêm', method: 'POST', url: server.url, body });
+  await workspace.add({ kind: 'request', ...request }, { parent });
+  const page = await openApp();
+  await page.getByRole('treeitem', { name: /Kho/ }).click();
+  await page.getByRole('treeitem', { name: /Thêm/ }).dblclick();
+  await page.getByRole('tab', { name: 'Body' }).first().click();
+  await button(page, 'Làm đẹp').click();
+  const lines = page.getByRole('region', { name: 'Nội dung body' }).locator('.cm-line');
+  await expect(lines).toHaveText(['<kho>', '  <sách tên="Bưởi"/>', '</kho>']);
+});
