@@ -30,7 +30,7 @@ pub enum CertificateProblem {
     SelfSigned,
     Expired,
     NotYetValid,
-    /// Còn dưới 30 ngày.
+    /// Còn dưới 30 ngày, hoặc dưới một phần ba thời hạn với chứng chỉ ngắn ngày.
     ExpiresSoon,
     /// Không cấp cho địa chỉ đang gửi tới.
     WrongHost,

@@ -262,7 +262,7 @@ hint: string | null, };
 /**
  * Loại lỗi, để giao diện biết nên đưa ra nút nào.
  */
-export type FailureKind = "dns" | "connect" | "certificate" | "notTls" | "tls" | "clientCertificate" | "proxy" | "timeout" | "redirects" | "protocol" | "closed" | "bodyTooLarge" | "headersTooLarge" | "url" | "invalid" | "outsideFile" | "file" | "certificateFile" | "other";
+export type FailureKind = "dns" | "connect" | "certificate" | "notTls" | "tls" | "clientCertificate" | "proxy" | "timeout" | "redirects" | "protocol" | "closed" | "bodyTooLarge" | "headersTooLarge" | "url" | "header" | "invalid" | "outsideFile" | "file" | "certificateFile" | "other";
 
 /**
  * Một dòng trong bảng: param, header hoặc trường của form.

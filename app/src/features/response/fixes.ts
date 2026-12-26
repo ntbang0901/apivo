@@ -42,6 +42,7 @@ export function fixesFor(id: string, { error }: SendReport): Step[] {
     redirects: [set(t('Tắt tự chuyển hướng rồi gửi lại'), { followRedirects: false }), settings],
     protocol: [set(t('Chấp nhận response sai chuẩn rồi gửi lại'), { lenientParsing: true })],
     bodyTooLarge: [page(t('Mở cài đặt cách gửi'), 'send')],
+    header: [show(t('Mở Headers'), 'headers')],
     outsideFile: [allowOutside(id)],
     file: [show(t('Mở Body'), 'body')],
   };

@@ -46,7 +46,10 @@ export function Failed({ id, report }: { id: string; report: SendReport }) {
     >
       {error && (
         <div className={styles.why}>
-          <p className="selectable">{sentence(error.message)}</p>
+          <p className="selectable">
+            {/* Mã đã có nhãn riêng ở dưới. */}
+            {sentence(error.message.replace(` (${error.code})`, ''))}
+          </p>
           {error.hint && <p className={styles.hint}>{sentence(error.hint)}</p>}
           {error.code && <Badge>{error.code}</Badge>}
         </div>

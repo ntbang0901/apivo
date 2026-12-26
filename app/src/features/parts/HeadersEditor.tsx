@@ -57,21 +57,23 @@ const flawsOf = ({ name, value }: Field): RowFlaws => ({
 });
 
 function Flaws({ rows, onChange }: Pick<Props, 'rows' | 'onChange'>) {
-  return rows.map((row, index) => {
-    if (!row.enabled) return null;
+  const notes = rows.flatMap((row, index) => {
+    if (!row.enabled) return [];
     const flaws = flawsOf(row);
-    return (['name', 'value'] as const).map((field) => {
+    return (['name', 'value'] as const).flatMap((field) => {
       const flaw = flaws[field];
-      return (
-        flaw && (
-          <FlawNote
-            key={`${index} ${field}`}
-            place={t('Dòng {row}', { row: index + 1 })}
-            flaw={flaw}
-            onFix={(fixed) => onChange(rows.with(index, { ...row, [field]: fixed }))}
-          />
-        )
-      );
+      return flaw
+        ? [
+            <FlawNote
+              key={`${index} ${field}`}
+              place={t('Dòng {row}', { row: index + 1 })}
+              flaw={flaw}
+              onFix={(fixed) => onChange(rows.with(index, { ...row, [field]: fixed }))}
+            />,
+          ]
+        : [];
     });
   });
+  // Gom vào một khối để các dòng nhắc đứng liền nhau, dù nơi chứa giãn cách các bảng.
+  return notes.length > 0 && <div>{notes}</div>;
 }

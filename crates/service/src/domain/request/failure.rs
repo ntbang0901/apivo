@@ -27,6 +27,8 @@ pub enum FailureKind {
     HeadersTooLarge,
     /// URL còn sai nên chưa gửi.
     Url,
+    /// Tên hoặc giá trị của một header có ký tự không gửi được.
+    Header,
     /// Request còn sai ở chỗ khác nên chưa gửi.
     Invalid,
     /// File nằm ngoài thư mục của workspace.
@@ -107,9 +109,13 @@ fn kind(error: &HttpError) -> FailureKind {
         HttpError::Closed => FailureKind::Closed,
         HttpError::BodyTooLarge { .. } => FailureKind::BodyTooLarge,
         HttpError::HeadersTooLarge { .. } => FailureKind::HeadersTooLarge,
-        HttpError::InvalidRequest(_) => match code {
+        HttpError::InvalidRequest(reason) => match code {
             "ERR_INVALID_URL" | "ERR_INVALID_PROTOCOL" | "ERR_UNESCAPED_CHARACTERS" => {
                 FailureKind::Url
+            }
+            // Method sai cũng mang mã này, nên phải đọc cả câu.
+            "ERR_INVALID_HTTP_TOKEN" | "ERR_INVALID_CHAR" if reason.contains("header") => {
+                FailureKind::Header
             }
             _ => FailureKind::Invalid,
         },
@@ -230,8 +236,9 @@ mod tests {
             (invalid("URL thiếu tên miền (ERR_INVALID_URL)"), K::Url),
             (
                 invalid("tên header sai (ERR_INVALID_HTTP_TOKEN)"),
-                K::Invalid,
+                K::Header,
             ),
+            (invalid("method sai (ERR_INVALID_HTTP_TOKEN)"), K::Invalid),
             (file, K::File),
             (HttpError::Io(io::ErrorKind::Other.into()), K::Other),
         ] {
