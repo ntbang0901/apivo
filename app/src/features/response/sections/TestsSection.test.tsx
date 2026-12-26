@@ -116,3 +116,11 @@ test('chưa có gì thì chèn được phép đầu tiên, script cũ còn nguy
   expect(code).toMatch(/^console\.log\('cũ'\);\n\npm\.test\(/);
   expect((await aimed())[2]).toMatch(/^pm\.test\(/);
 });
+
+test('hàng nghìn phép kiểm tra thì chỉ vẽ những dòng gần chỗ đang xem', async () => {
+  show(...Array.from({ length: 5000 }, (_, index) => ({ name: `phép ${index}` })));
+  expect(names().length).toBeLessThan(100);
+  expect(screen.getByRole('radio', { name: 'Tất cả 5000' })).toBeVisible();
+  await userEvent.type(screen.getByRole('searchbox'), 'phép 4999');
+  expect(names()).toEqual([expect.stringContaining('phép 4999')]);
+});

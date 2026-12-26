@@ -20,17 +20,16 @@
   max-width: 280px;
 }
 
+/* Cao bằng cả danh sách dù chỉ vẽ một đoạn, nên không được co lại trong cột. */
 .list {
-  margin: 0;
-  padding: 4px 0;
+  flex: none;
+  margin: 4px 0;
+  padding: 0;
   list-style: none;
 }
 
-/* Script chạy vòng lặp có thể sinh ra hàng nghìn phép, chỉ dàn trang những dòng nhìn thấy. */
 .row {
   display: grid;
-  content-visibility: auto;
-  contain-intrinsic-size: auto 29px;
   grid-template-columns: 16px minmax(0, 1fr) auto;
   gap: 8px;
   padding: 5px 12px;
