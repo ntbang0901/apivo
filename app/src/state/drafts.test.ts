@@ -1,6 +1,7 @@
 import { renderHook } from '@testing-library/react';
 import { act } from 'react';
 import { beforeEach, expect, test } from 'vitest';
+import { setLanguage } from '@/i18n';
 import { fakeEngine } from '../../tests/engine';
 import { fillWorld } from '../../tests/world';
 import { blankRequest } from './blank';
@@ -19,6 +20,25 @@ test('danh sách nháp chỉ có bản đã gõ gì đó, lấy tên theo địa
   expect(result.current).toEqual([]);
   act(() => editDoc<'request'>(id, { url: 'https://a.test/books', method: 'POST' }));
   expect(result.current).toMatchObject([{ id, name: '/books', method: 'POST' }]);
+});
+
+test('đổi ngôn ngữ thì nháp chưa đặt tên vẫn là chưa đặt tên', () => {
+  fakeEngine();
+  const { result } = renderHook(() => useDrafts());
+  let id = '';
+  act(() => {
+    id = newRequest();
+  });
+  setLanguage('en');
+  try {
+    // Gõ rồi xóa để danh sách được tính lại sau khi đổi ngôn ngữ.
+    act(() => editDoc<'request'>(id, { url: 'https://a.test/books' }));
+    expect(result.current).toMatchObject([{ id, name: '/books' }]);
+    act(() => editDoc<'request'>(id, { url: '' }));
+    expect(result.current).toEqual([]);
+  } finally {
+    setLanguage('vi');
+  }
 });
 
 test('gõ vào chỗ khác của nháp thì danh sách không phải vẽ lại', () => {

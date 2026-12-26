@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import type { RequestDoc, TreeNode } from '@/engine/api';
-import { t } from '@/i18n';
+import { isSaying, t } from '@/i18n';
 import { blankRequest } from './blank';
 import { docOf, type OpenDoc, useDocs } from './docs';
 import { equal } from './equal';
@@ -8,9 +8,11 @@ import { equal } from './equal';
 /** Request chưa có chỗ trong cây. Nó tự được giữ lại, nên đóng tab không làm mất gì. */
 export const isDraft = (open: OpenDoc | undefined): open is OpenDoc => open?.saved === null;
 
+const isUntitled = (name: string): boolean => isSaying(name, () => t('Request mới'));
+
 /** Chưa ai gõ gì vào, nên đóng tab là bỏ luôn. */
 export const isBlank = ({ doc }: OpenDoc): boolean =>
-  equal(doc, { kind: 'request', ...blankRequest() });
+  isUntitled(doc.name) && equal(doc, { kind: 'request', ...blankRequest({ name: doc.name }) });
 
 /** Phần tử có chỗ trong cây mà còn chữ chưa ghi vào file. Đóng lại mà không lưu là mất. */
 export const hasUnsaved = (open: OpenDoc | undefined): boolean =>
@@ -22,7 +24,7 @@ export const shownName = ({ doc, saved }: OpenDoc): string =>
 
 /** Request chưa đặt tên thì lấy phần đường dẫn của URL làm tên. */
 function suggestName({ name, url }: RequestDoc): string {
-  if (name !== t('Request mới')) return name;
+  if (!isUntitled(name)) return name;
   const address = url.trim().replace(/^[a-z][\w+.-]*:\/\//i, '');
   const slash = address.indexOf('/');
   const path = slash < 0 ? '' : address.slice(slash).replace(/\/+$/, '');

@@ -38,6 +38,17 @@ export function t(text: string, values?: Record<string, string | number>): strin
   });
 }
 
+/** Câu đã nằm trong dữ liệu thì theo ngôn ngữ lúc nó được ghi, nên so với mọi bản mới nhận ra. */
+export function isSaying(text: string, say: () => string): boolean {
+  const current = language;
+  const versions = (['vi', 'en'] satisfies Language[]).map((one) => {
+    language = one;
+    return say();
+  });
+  language = current;
+  return versions.includes(text);
+}
+
 /**
  * Phần ruột viết câu báo bằng chữ thường để ghép được vào câu khác. Đứng một mình thì chữ đầu phải viết
  * hoa, trừ khi câu mở đầu bằng tên riêng của máy như đường dẫn hay tên trường.
