@@ -55,10 +55,14 @@ function createTimers(native, report) {
 }
 
 // Các hàm hẹn giờ mà mỗi lần gọi mới biết việc thuộc về script nào.
-function sharedTimers(current) {
+function sharedTimers(current, own) {
   const api = {};
-  for (const name of ['setTimeout', 'setInterval', 'setImmediate', 'clearTimeout', 'clearInterval', 'clearImmediate']) {
-    api[name] = (...args) => current()?.timers[name](...args);
+  for (const name of ['setTimeout', 'setInterval', 'setImmediate']) api[name] = (...args) => current()?.timers[name](...args);
+  for (const name of ['clearTimeout', 'clearInterval', 'clearImmediate']) {
+    api[name] = (id) => {
+      own?.[name](id);
+      current()?.timers[name](id);
+    };
   }
   Object.defineProperty(api.setTimeout, 'unref', { value: (id) => current()?.timers.setTimeout.unref(id) });
   return api;

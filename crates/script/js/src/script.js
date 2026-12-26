@@ -36,15 +36,16 @@ function createScript({ native, input, modules, current, isMemoryFull }) {
   const timers = createTimers(native, report);
   const host = createHost(native);
   const script = { native, host, timers: timers.api, isOver: () => state.isOver };
-  // Hàm mà script để lại cho script sau (ví dụ `sleep`) làm việc cho script đang gọi nó.
+  // Hàm mà script để lại (ví dụ `sleep`) làm việc cho script đang gọi nó. Script đang chờ `runRequest` cũng vậy: trong
+  // lúc chờ, timer và trả lời của riêng nó không được xử lý.
   const worker = () => {
-    const found = state.isOver ? current() : script;
+    const found = current();
     return found?.isOver() ? undefined : found;
   };
   const call = (kind, payload) => {
     const found = worker();
-    // `runRequest` mang theo biến của `pm` cũ nên không chuyển được: như Postman, nó không đi đâu và không có trả lời.
-    if (!found || (kind === 'run' && found !== script)) return new Promise(() => {});
+    // `runRequest` mang theo biến của `pm` đã xong nên không chuyển được: như Postman, nó không đi đâu và không có trả lời.
+    if (!found || (kind === 'run' && state.isOver)) return new Promise(() => {});
     return found.host.call(kind, payload);
   };
   const scopes = createScopes(input, native);
@@ -56,7 +57,7 @@ function createScript({ native, input, modules, current, isMemoryFull }) {
   const define = (key, value) => Object.defineProperty(scope, key, { value, writable: true, configurable: true });
   define('pm', pm);
   define('console', console);
-  for (const [name, run] of Object.entries(sharedTimers(worker))) define(name, run);
+  for (const [name, run] of Object.entries(sharedTimers(worker, timers.api))) define(name, run);
   if (!/^\s*(['"])use sandbox2\1/.test(input.script.source)) {
     require('#legacy').install({ input, pm, modules, state, lazyGlobal: (key, make) => lazyGlobal(scope, key, make) });
   }
