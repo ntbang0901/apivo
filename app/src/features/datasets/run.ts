@@ -2,6 +2,7 @@ import type { DatasetDoc, DatasetTrouble, DatasetWhat } from '@/engine/api';
 import { call, EngineError, errorMessage, whileHere } from '@/engine/client';
 import { docOf } from '@/state/docs';
 import { onEngine } from '@/state/events';
+import { beforeLeaving } from '@/state/leaving';
 import { useSession } from '@/state/session';
 import { activeEnvironment } from '@/state/variables';
 import { type Run, useDatasets } from './state';
@@ -25,9 +26,15 @@ const draftOfDataset = (id: string): DatasetDoc | undefined => {
   return doc?.kind === 'dataset' ? doc : undefined;
 };
 
-const close = (result: string | undefined) => {
-  if (result) void call('dataset.close', { result }).catch(() => {});
+const close = async (result: string | undefined) => {
+  if (result) await call('dataset.close', { result }).catch(() => {});
 };
+
+// Kết quả là file tạm trên đĩa, nên tắt app hay tải lại cửa sổ thì bỏ luôn.
+beforeLeaving(() => {
+  const runs = Object.values(useDatasets.getState().runs);
+  return Promise.all(runs.map(({ result }) => close(result)));
+});
 
 export async function runQuery(
   id: string,
@@ -53,11 +60,11 @@ export async function runQuery(
       ...(doc ? { doc } : {}),
       ...(environment ? { environment } : {}),
     });
-    close(before?.result);
+    void close(before?.result);
     // Phần còn lại có thể đã đếm xong trước khi câu trả lời đầu tiên về tới.
     const now = useDatasets.getState().runs[key];
     const kept = isHere() && now?.job === job;
-    if (!kept) return close(answer.result);
+    if (!kept) return void close(answer.result);
     change(key, job, {
       result: answer.result,
       columns: answer.columns,
@@ -67,7 +74,7 @@ export async function runQuery(
       loading: undefined,
     });
   } catch (error) {
-    close(before?.result);
+    void close(before?.result);
     change(key, job, { running: false, loading: undefined, trouble: troubleOf(error) });
   }
 }
@@ -83,7 +90,7 @@ export function dropRuns(open: Set<string>): void {
   const kept = Object.entries(runs).filter(([key, run]) => {
     if (open.has(key.split('/')[0] ?? '')) return true;
     if (run.running) void call('dataset.cancel', { job: run.job }).catch(() => {});
-    close(run.result);
+    void close(run.result);
     return false;
   });
   if (kept.length < Object.keys(runs).length) {
