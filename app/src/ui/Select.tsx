@@ -24,6 +24,8 @@ interface Props<T> {
   disabled?: boolean;
   className?: string;
   id?: string;
+  /** Nhận phím đầu tiên khi hộp thoại chứa nó vừa mở. */
+  firstFocus?: boolean;
   /** Thay cách hiện giá trị đang chọn. */
   display?: ReactNode;
 }
@@ -38,6 +40,7 @@ export function Select<T extends string | number | boolean | null>({
   disabled = false,
   className,
   id,
+  firstFocus = false,
   display,
 }: Props<T>) {
   const current = options.find((option) => option.value === value);
@@ -50,6 +53,7 @@ export function Select<T extends string | number | boolean | null>({
     >
       <Base.Trigger
         id={id}
+        data-first-focus={firstFocus || undefined}
         aria-label={label}
         className={clsx(
           styles.trigger,

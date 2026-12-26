@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it } from 'vitest';
 import type { Asked, Compose } from '@/engine/api';
@@ -51,6 +51,25 @@ it('hỏi một lần cho mọi giá trị, nhớ lại lần sau trừ mật kh
   expect(screen.getByLabelText('PIN')).toHaveValue('');
   await userEvent.keyboard('{Escape}');
   expect(await second).toBeNull();
+});
+
+it('câu đầu là danh sách chọn thì con trỏ đứng ở đó, chọn bằng phím rồi Enter là gửi', async () => {
+  fillWorld();
+  render(<DialogHost />);
+  const sent = start([
+    question('Miền', { options: ['Bắc', 'Nam'] }),
+    question('Khóa', { masked: true }),
+  ]);
+  const first = await screen.findByRole('combobox', { name: 'Miền' });
+  await waitFor(() => expect(first).toHaveFocus());
+  await userEvent.keyboard('{ArrowDown}');
+  await screen.findByRole('option', { name: 'Nam' });
+  await userEvent.keyboard('{ArrowDown}{Enter}');
+  await waitFor(() => expect(first).toHaveTextContent('Nam'));
+  await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
+  first.focus();
+  await userEvent.keyboard('{Enter}');
+  expect((await sent)?.answers).toEqual({ Miền: 'Nam', Khóa: '' });
 });
 
 it('gửi lại nhiều request thì mỗi tên chỉ hỏi một lần', async () => {

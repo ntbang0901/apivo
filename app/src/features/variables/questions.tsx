@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { type KeyboardEvent, useState } from 'react';
 import type { Asked } from '@/engine/api';
 import { call, currentWorkspace } from '@/engine/client';
 import { t } from '@/i18n';
@@ -44,6 +44,15 @@ addGate('questions', async (request, asking) => {
   return asked.length ? { ...request, answers: { ...asking.answers } } : request;
 });
 
+/** Enter là gửi, kể cả khi đang đứng ở ô chọn. Mở danh sách của ô chọn thì có phím cách và mũi tên. */
+function sendOnEnter(event: KeyboardEvent<HTMLElement>): void {
+  const field = event.target as HTMLElement;
+  if (event.key !== 'Enter' || field.getAttribute('aria-expanded') !== 'false') return;
+  event.preventDefault();
+  event.stopPropagation();
+  field.closest('form')?.requestSubmit();
+}
+
 interface Props {
   questions: Asked[];
   close: (answers?: Answers) => void;
@@ -61,12 +70,13 @@ function Questions({ questions, close }: Props) {
       onClose={() => close()}
       onSubmit={() => close(answers)}
     >
-      <div className={styles.list}>
-        {questions.map(({ name, options, masked }) =>
+      <div className={styles.list} onKeyDownCapture={sendOnEnter}>
+        {questions.map(({ name, options, masked }, index) =>
           options.length ? (
             <Field key={name} id={`ask-${name}`} label={name}>
               <Select
                 label={name}
+                firstFocus={index === 0}
                 value={answers[name] ?? ''}
                 options={options.map((value) => ({ value, label: value }))}
                 onChange={put(name)}
