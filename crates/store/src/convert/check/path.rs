@@ -84,11 +84,13 @@ pub(super) struct XPath {
 }
 
 /// Chỉ nhận phần hay dùng để kiểm tra: `/a/b`, `//b`, `*`, `[2]`, `[last()]`, `[@k]`, `[@k='v']`,
-/// `[tên='v']`, `@thuộc_tính` và `text()` ở cuối.
+/// `[tên='v']`, `[.='v']`, `[text()='v']`, `contains(…)`, `starts-with(…)`, `@thuộc_tính` và `text()`
+/// ở cuối.
 pub(super) fn xpath(path: &str) -> Result<XPath, String> {
     let wrong = || {
         format!(
-            "XPath {path} dùng cú pháp chưa được hỗ trợ; viết như //item[1]/name hoặc //a/@href"
+            "XPath {path} dùng cú pháp chưa được hỗ trợ; viết như //item[1]/name, //a/@href hoặc \
+             //li[contains(., 'chữ')]"
         )
     };
     let mut rest = path.trim();
@@ -156,7 +158,8 @@ fn closing(text: &str) -> Option<usize> {
     None
 }
 
-/// Số là vị trí tính từ 1, 0 là phần tử cuối; mảng là tên cần có, kèm giá trị nếu có.
+/// Số là vị trí tính từ 1, 0 là phần tử cuối; mảng là thứ cần có, kèm chữ phải khớp và cách khớp nếu
+/// không phải là bằng đúng chữ đó.
 fn condition(text: &str) -> Option<Value> {
     if text == "last()" {
         return Some(0.into());
@@ -164,22 +167,35 @@ fn condition(text: &str) -> Option<Value> {
     if let Ok(position) = text.parse::<u32>() {
         return (position > 0).then(|| position.into());
     }
-    let (name, value) = match text.split_once('=') {
-        Some((name, value)) => {
-            let value = value.trim();
-            let quote = value.chars().next().filter(|c| matches!(c, '\'' | '"'))?;
-            let value = value.strip_prefix(quote)?.strip_suffix(quote)?;
-            (name.trim(), Some(value))
+    for how in ["contains", "starts-with"] {
+        let call = text.strip_prefix(how).map(str::trim_start);
+        if let Some(inside) = call.and_then(|rest| rest.strip_prefix('(')) {
+            let (name, value) = inside.strip_suffix(')')?.split_once(',')?;
+            return Some(json!([subject(name)?, literal(value)?, how]));
         }
-        None => (text, None),
-    };
-    if !is_name(name.strip_prefix('@').unwrap_or(name)) {
-        return None;
     }
-    Some(match value {
-        Some(value) => json!([name, value]),
-        None => json!([name]),
-    })
+    if let Some((name, value)) = text.split_once('=') {
+        return Some(json!([subject(name)?, literal(value)?]));
+    }
+    // Đứng một mình thì phải là tên: `.` hay `text()` không nói phải thế nào.
+    let name = subject(text).filter(|name| !matches!(*name, "." | "text()"))?;
+    Some(json!([name]))
+}
+
+/// Thứ được so trong một điều kiện: chính nút đó, chữ của nó, một thuộc tính hay một phần tử con.
+fn subject(text: &str) -> Option<&str> {
+    let text = text.trim();
+    let is_known =
+        matches!(text, "." | "text()") || is_name(text.strip_prefix('@').unwrap_or(text));
+    is_known.then_some(text)
+}
+
+/// Chuỗi trong một cặp nháy. XPath không có cách thoát nháy, nên nháy cùng loại nằm giữa là viết sai.
+fn literal(text: &str) -> Option<&str> {
+    let text = text.trim();
+    let quote = text.chars().next().filter(|c| matches!(c, '\'' | '"'))?;
+    let inside = text.strip_prefix(quote)?.strip_suffix(quote)?;
+    (!inside.contains(quote)).then_some(inside)
 }
 
 #[cfg(test)]
@@ -219,10 +235,29 @@ mod tests {
     }
 
     #[test]
+    fn text_conditions_keep_how_to_compare() {
+        let found = xpath("//a[contains(@x, 'y, z')][starts-with(., 'a')][text()='b']").unwrap();
+        assert_eq!(
+            found.steps[0][2],
+            json!([
+                ["@x", "y, z", "contains"],
+                [".", "a", "starts-with"],
+                ["text()", "b"]
+            ])
+        );
+    }
+
+    #[test]
     fn an_unsupported_xpath_is_refused() {
         for path in [
             "a/b",
-            "//a[contains(@x,'y')]",
+            "//a[contains(@x)]",
+            "//a[contains(@x, y)]",
+            "//a[contains(@x,'y') and @z]",
+            "//a[@x='1' and @y='2']",
+            "//a[ends-with(@x,'y')]",
+            "//a[.]",
+            "//a[text()]",
             "count(//a)",
             "//",
             "//a[0]",

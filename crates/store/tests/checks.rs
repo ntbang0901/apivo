@@ -287,9 +287,58 @@ async fn xml_and_html_are_read_with_xpath_and_css() {
             (row("css", "li", "length", "2"), ""),
             (row("css", "li[", "exists", ""), "không đọc được"),
             (row("xpath", "//UL/li", "length", "2"), ""),
+            (row("xpath", "//a[contains(.,'M')]", "exists", ""), ""),
+            (row("xpath", "count(//a)", "exists", ""), "chưa được hỗ trợ"),
+        ],
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn xpath_picks_nodes_by_part_of_their_text_or_attributes() {
+    let xml = Reply::new(200)
+        .header("Content-Type", "application/xml")
+        .body(
+            r#"<Books><Book code="vh-01"><Name>Số đỏ</Name></Book><Book code="tn-02"><Name>Tắt đèn, tập 1</Name></Book></Books>"#,
+        );
+    assert_results(
+        xml,
+        vec![
             (
-                row("xpath", "//a[contains(.,'M')]", "exists", ""),
-                "chưa được hỗ trợ",
+                row(
+                    "xpath",
+                    "//Book[contains(@code,'vh')]/Name",
+                    "equals",
+                    "Số đỏ",
+                ),
+                "",
+            ),
+            (
+                row(
+                    "xpath",
+                    "//Book[starts-with(Name, 'Tắt')]/@code",
+                    "equals",
+                    "tn-02",
+                ),
+                "",
+            ),
+            (
+                row("xpath", "//Name[contains(., 'đèn, tập')]", "length", "1"),
+                "",
+            ),
+            (row("xpath", "//Name[text()='Số đỏ']", "exists", ""), ""),
+            (row("xpath", "//Name[.='Số đỏ']", "exists", ""), ""),
+            (
+                row("xpath", "//Name[starts-with(text(), \"Số\")]", "exists", ""),
+                "",
+            ),
+            (
+                row("xpath", "//Book[contains(@code,'zz')]", "exists", ""),
+                "không có",
+            ),
+            (
+                row("xpath", "//Book[contains(@missing,'')]", "exists", ""),
+                "không có",
             ),
         ],
     )

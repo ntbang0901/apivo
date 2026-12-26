@@ -207,12 +207,21 @@ function xpath(path, steps, attribute) {
   const named = (node, name) =>
     name === '*' || fold(node.name) === fold(name) || (!name.includes(':') && fold(node.name.split(':').pop()) === fold(name));
   const below = (node) => [node, ...elements(node).flatMap(below)];
-  const meets = (node, key, value) => {
+  const meets = (node, key, value, how) => {
+    const fitting = (text) => {
+      if (value === undefined) return true;
+      if (how === 'contains') return text.includes(value);
+      return how === 'starts-with' ? text.startsWith(value) : text === value;
+    };
     if (key.startsWith('@')) {
       const found = node.attribs[key.slice(1)];
-      return found !== undefined && (value === undefined || found === value);
+      return found !== undefined && fitting(found);
     }
-    return elements(node).some((child) => named(child, key) && (value === undefined || $(child).text() === value));
+    if (key === '.') return fitting($(node).text());
+    if (key === 'text()') {
+      return node.children.some((child) => (child.type === 'text' || child.type === 'cdata') && fitting($(child).text()));
+    }
+    return elements(node).some((child) => named(child, key) && fitting($(child).text()));
   };
   let nodes = [$.root()[0]];
   for (const [deep, name, conditions] of steps) {
@@ -222,7 +231,7 @@ function xpath(path, steps, attribute) {
       for (const condition of conditions) {
         if (condition === 0) found = found.slice(-1);
         else if (typeof condition === 'number') found = found.slice(condition - 1, condition);
-        else found = found.filter((node) => meets(node, condition[0], condition[1]));
+        else found = found.filter((node) => meets(node, ...condition));
       }
       found.forEach((node) => next.add(node));
     }
