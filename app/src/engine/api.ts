@@ -120,6 +120,20 @@ export type ApplyImport = { id: string, choices: Array<FileChoice>, };
 
 export type ArchiveWorkspace = { id: string, archived: boolean, };
 
+export type Asked = { name: string, 
+/**
+ * Giá trị điền sẵn.
+ */
+default: string | null, 
+/**
+ * Chỉ chọn một trong số này. Trống là gõ gì cũng được.
+ */
+options: Array<string>, 
+/**
+ * Không hiện chữ đang gõ và không nhớ cho lần sau.
+ */
+masked: boolean, };
+
 /**
  * Kiểu xác thực và các tham số của kiểu đó, đặt tên như Postman.
  */
@@ -285,7 +299,15 @@ parent?: string, environment?: string,
 /**
  * ID của bản nháp khi request chưa lưu, để lịch sử biết các lần gửi nào là của cùng một tab.
  */
-draft?: string, };
+draft?: string, 
+/**
+ * Giá trị gõ thử cho biến chưa khai báo ở đâu. Chỉ dùng cho lần gửi này, không ghi lại.
+ */
+trials?: { [key in string]: string }, 
+/**
+ * Câu trả lời cho các biến dạng `{{?Mã OTP}}`. Không ghi lại.
+ */
+answers?: { [key in string]: string }, };
 
 export type ConnectionView = { local: string | null, remote: string | null, reused: boolean, proxy: string | null, tls: TlsView | null, };
 
@@ -1351,6 +1373,12 @@ restored: number,
  */
 changed: Array<string>, };
 
+export type RunQuestions = { 
+/**
+ * Các request, folder hoặc collection sẽ chạy, cùng nằm trong một collection.
+ */
+items: Array<string>, environment?: string, };
+
 export type SaveConsole = { path: string, 
 /**
  * Các dòng đang hiện, ở dạng chữ.
@@ -1992,6 +2020,15 @@ value: JsonValue | null, description: string,
  */
 secret: boolean, enabled: boolean, };
 
+/**
+ * Hàm dùng sau dấu `|` trong `{{tên | base64}}`.
+ */
+export type VariableFunction = { name: string, 
+/**
+ * Những gì viết trong ngoặc, trống khi không nhận gì. Phần có dấu `?` ở cuối không bắt buộc.
+ */
+args: string, about: string, };
+
 export type VariableName = { scope: string, name: string, };
 
 export type ViewInfo = { kind: ContentKind, 
@@ -2189,6 +2226,8 @@ export interface Api {
   'item.undoTransfer': { params: UndoTransfer; result: null };
   'request.cancel': { params: CancelSend; result: boolean };
   'request.preview': { params: Compose; result: PreviewView };
+  'request.questions': { params: Compose; result: Array<Asked> };
+  'request.runQuestions': { params: RunQuestions; result: Array<Asked> };
   'request.saveFile': { params: SaveEmbedded; result: null };
   'request.send': { params: SendParams; result: SendReport };
   'response.at': { params: ReadValue; result: ValuePlace | null };
@@ -2240,6 +2279,7 @@ export interface Api {
   'trash.restore': { params: RestoreItem; result: Restored };
   'variables.dynamic': { params: Nothing; result: Array<DynamicVariable> };
   'variables.forget': { params: VariableName; result: null };
+  'variables.functions': { params: Nothing; result: Array<VariableFunction> };
   'variables.keep': { params: SetValue; result: null };
   'variables.local': { params: ScopeId; result: Array<LocalValue> };
   'variables.reveal': { params: VariableName; result: string | null };

@@ -8,7 +8,8 @@ use std::{
 
 use s1post_core::{Scopes, value_to_text};
 use s1post_runner::{
-    Delivery, Event, ItemInfo, ItemOutcome, ItemReport, Listener, Redactor, Reveal, TestReport,
+    Delivery, Event, ItemInfo, ItemOutcome, ItemReport, Listener, Redactor, Reveal, Source,
+    TestReport,
 };
 use s1post_script::TestStatus;
 use s1post_store::new_id;
@@ -213,6 +214,15 @@ impl Listener for Recorder {
 
     fn on(&self, event: &Event) {
         let mut knows_all = true;
+        if let Event::Traffic {
+            source: Source::Request | Source::Nested,
+            item,
+            result: Ok(exchange),
+        } = event
+            && let Ok(space) = self.ctx.space()
+        {
+            space.latest.put(&item.id, exchange);
+        }
         if let Event::Traffic { source, result, .. } = event {
             knows_all = self.learn_traffic(result);
             if TrafficSource::from(*source).is_own() {

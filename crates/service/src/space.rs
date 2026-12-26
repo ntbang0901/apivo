@@ -17,7 +17,11 @@ use s1post_runner::{FileAccess, Runner, RunnerConfig};
 use s1post_store::{Change, StoreError, Workspace};
 use tokio::sync::Notify;
 
-use crate::{ApiError, App, AppEvent, domain::import, network};
+use crate::{
+    ApiError, App, AppEvent,
+    domain::{import, request::latest::Latest},
+    network,
+};
 
 /// Git và trình soạn thảo ghi nhiều file liền nhau, nên đợi yên một lúc rồi mới đọc lại một lần.
 pub(crate) const SETTLE: Duration = Duration::from_millis(200);
@@ -28,6 +32,7 @@ pub(crate) struct Space {
     pub id: String,
     pub root: PathBuf,
     pub jar: Arc<Jar>,
+    pub latest: Latest,
     /// Giữ trong lúc chép kho cookie xuống đĩa, để hai việc xong cùng lúc không ghi bản cũ đè lên
     /// bản mới.
     saving_cookies: Mutex<()>,
@@ -65,6 +70,7 @@ impl Space {
             id,
             root: files.root().to_owned(),
             jar: Arc::new(jar),
+            latest: Latest::default(),
             saving_cookies: Mutex::default(),
             files: Mutex::new(files),
             runner: Mutex::default(),

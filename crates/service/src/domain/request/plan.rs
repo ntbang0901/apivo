@@ -1,6 +1,6 @@
-use std::{sync::Arc, time::Duration};
+use std::{collections::HashMap, sync::Arc, time::Duration};
 
-use s1post_core::{Scope, Scopes};
+use s1post_core::{Scope, Scopes, Variable};
 use s1post_model::Collection;
 use s1post_runner::Redactor;
 use s1post_store::{Doc, StoreError, Tree, Workspace, collection_to_model, new_id};
@@ -23,6 +23,9 @@ pub(crate) struct Plan {
     pub variables: Scope,
     /// Giới hạn thời gian đặt riêng ở request hoặc cấp cha. `Some(None)` là không giới hạn.
     pub timeout: Option<Option<Duration>>,
+    pub answers: HashMap<String, String>,
+    /// ID của environment đang chọn.
+    pub chosen: Option<String>,
 }
 
 struct Source {
@@ -42,16 +45,26 @@ impl Plan {
             None => Scope::default(),
         };
         collection.variables = variables.values.clone();
+        let environment = ctx.stack(&source.layers.environments)?;
+        let mut globals = ctx.stack(std::slice::from_ref(&source.layers.globals))?;
+        for (name, value) in compose.trials.iter().flatten() {
+            let scopes = [&environment, &variables, &globals];
+            if scopes.iter().all(|scope| scope.find(name).is_none()) {
+                globals.values.push(Variable::new(name, value.as_str()));
+            }
+        }
         Ok(Self {
             collection,
             target: source.target,
             name: compose.doc.name.clone(),
-            environment: ctx.stack(&source.layers.environments)?,
-            globals: ctx.stack(std::slice::from_ref(&source.layers.globals))?,
+            environment,
+            globals,
             variables,
             timeout: source
                 .timeout
                 .map(|millis| (millis > 0).then(|| Duration::from_millis(millis.into()))),
+            answers: compose.answers.clone().unwrap_or_default(),
+            chosen: compose.environment.clone(),
         })
     }
 

@@ -1,9 +1,11 @@
 mod hide;
 
-use std::time::Duration;
+use std::time::{Duration, SystemTime};
 
+use s1post_core::{Headers, charset};
 use s1post_local::{Db, HistoryDetail, HistoryEntry, HistoryFilter, HistoryUsage, NewHistory, now};
-use s1post_runner::MASK;
+use s1post_runner::{Answer, MASK};
+use s1post_script::decode_text;
 use s1post_store::{RequestDoc, Tree, new_id};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -119,6 +121,43 @@ pub(crate) async fn remember(
         ctx.emit(AppEvent::HistoryAdded { entry });
     }
     Ok(())
+}
+
+/// Response mới nhất còn trong lịch sử của một request. `None` khi chưa có, hoặc khi body đã không được lưu.
+pub(crate) async fn latest(ctx: &Ctx, item: &str) -> Result<Option<Answer>, ApiError> {
+    let filter = HistoryFilter {
+        item: Some(item.to_owned()),
+        limit: Some(20),
+        ..HistoryFilter::default()
+    };
+    ctx.history(move |_, db, space| {
+        let list = db.history(space, &filter)?;
+        let Some(entry) = list.into_iter().find(|entry| entry.status.is_some()) else {
+            return Ok(None);
+        };
+        let detail = detail(db, space, entry.id)?;
+        let report: SendReport = serde_json::from_value(detail.report)?;
+        let Some(response) = report.response else {
+            return Ok(None);
+        };
+        let body = db.history_body(entry.id)?;
+        if body.is_none() && response.size > 0 {
+            return Ok(None);
+        }
+        // Header nhạy cảm chỉ còn là dấu che trong lịch sử, không được đem đi gửi.
+        let headers = response.headers.into_iter();
+        let headers = headers.filter(|pair| !pair.value.contains(MASK));
+        let headers: Headers = headers.map(|pair| (pair.name, pair.value)).collect();
+        let kind = headers.get("content-type").and_then(charset);
+        let at = Duration::from_millis(entry.at.max(0).unsigned_abs());
+        Ok(Some(Answer {
+            at: SystemTime::UNIX_EPOCH + at,
+            status: response.status,
+            body: decode_text(&body.unwrap_or_default(), kind.unwrap_or_default()).into_owned(),
+            headers,
+        }))
+    })
+    .await
 }
 
 impl Ctx {

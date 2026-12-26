@@ -1,6 +1,7 @@
 //! Biến: giá trị nào đang được dùng, đến từ đâu, và sửa giá trị riêng của máy này.
 
 use s1post_core::Variable;
+use s1post_dynamic::expression::FUNCTIONS;
 use s1post_store::{CollectionDoc, Doc, EnvironmentDoc, Kind, StoreError, VariableDoc, Workspace};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -22,6 +23,7 @@ pub(crate) fn routes() -> Vec<Route> {
         Route::new("variables.forget", forget),
         Route::new("variables.reveal", reveal),
         Route::new("variables.dynamic", dynamic),
+        Route::new("variables.functions", functions),
     ]
 }
 
@@ -37,6 +39,26 @@ async fn dynamic(_: Ctx, _: Nothing) -> Result<Vec<DynamicVariable>, ApiError> {
     Ok(known
         .map(|one| DynamicVariable {
             name: one.name,
+            about: one.about,
+        })
+        .collect())
+}
+
+/// Hàm dùng sau dấu `|` trong `{{tên | base64}}`.
+#[derive(Clone, Copy, Debug, Serialize, TS)]
+struct VariableFunction {
+    name: &'static str,
+    /// Những gì viết trong ngoặc, trống khi không nhận gì. Phần có dấu `?` ở cuối không bắt buộc.
+    args: &'static str,
+    about: &'static str,
+}
+
+async fn functions(_: Ctx, _: Nothing) -> Result<Vec<VariableFunction>, ApiError> {
+    let known = FUNCTIONS.iter();
+    Ok(known
+        .map(|one| VariableFunction {
+            name: one.name,
+            args: one.args,
             about: one.about,
         })
         .collect())
