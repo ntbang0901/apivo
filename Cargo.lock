@@ -4169,6 +4169,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "s1post-scan"
+version = "0.1.0"
+dependencies = [
+ "base64 0.22.1",
+ "openssl",
+ "s1post-inspect",
+ "s1post-runner",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "s1post-script"
 version = "0.1.0"
 dependencies = [

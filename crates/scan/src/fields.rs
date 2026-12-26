@@ -1,0 +1,348 @@
+//! Bí mật nhận ra nhờ chỗ nó đứng: ô có tên nhạy cảm, cặp tên và giá trị trong chữ tự do, mật
+//! khẩu trong địa chỉ.
+
+use std::ops::Range;
+
+use crate::{
+    Candidate, Confidence, Context, benign, random,
+    rule::{CONNECTION, FIELD, RANDOM, URL_PASSWORD},
+};
+
+type IsSecret<'a> = &'a dyn Fn(&str) -> bool;
+
+/// Từ đứng trước khóa trong header xác thực.
+const SCHEMES: [&str; 6] = ["basic", "bearer", "token", "apikey", "oauth", "ntlm"];
+const COOKIE_ATTRIBUTES: [&str; 6] = [
+    "path", "domain", "expires", "max-age", "samesite", "priority",
+];
+/// Chuỗi trong dấu nháy dài hơn thì không phải một giá trị điền tay.
+const LONGEST_LITERAL: usize = 4096;
+const SHORTEST_TYPED: usize = 4;
+const SHORTEST_COOKIE: usize = 8;
+
+pub fn find(text: &str, context: Context<'_>, is_secret: IsSecret<'_>, found: &mut Vec<Candidate>) {
+    url_passwords(text, found);
+    let mut reader = Reader {
+        text,
+        is_secret,
+        found,
+    };
+    match context {
+        Context::Field(name) => {
+            reader.field(name, 0..text.len());
+            // Một biến có thể giữ cả một đoạn JSON hay một chuỗi kết nối.
+            reader.quoted_pairs(false);
+            reader.bare_pairs(Bare::Equals);
+        }
+        Context::Url => reader.bare_pairs(Bare::Equals),
+        Context::Text => {
+            reader.quoted_pairs(false);
+            reader.bare_pairs(Bare::Both);
+            reader.elements();
+        }
+        Context::Code => {
+            reader.quoted_pairs(true);
+            reader.bare_pairs(Bare::Quoted);
+        }
+    }
+}
+
+#[derive(Clone, Copy, PartialEq)]
+enum Bare {
+    /// Chỉ `tên=giá trị`.
+    Equals,
+    /// Thêm `Tên: giá trị` ở đầu dòng.
+    Both,
+    /// Mã nguồn: giá trị phải nằm trong dấu nháy, `token = getToken()` thì không tính.
+    Quoted,
+}
+
+struct Reader<'t, 'a> {
+    text: &'t str,
+    is_secret: IsSecret<'a>,
+    found: &'a mut Vec<Candidate>,
+}
+
+impl<'t> Reader<'t, '_> {
+    /// Một ô tên `name` có giá trị nằm ở `at`.
+    fn field(&mut self, name: &str, at: Range<usize>) {
+        let value = &self.text[at.clone()];
+        let lower = name.to_ascii_lowercase();
+        if lower == "cookie" || lower == "set-cookie" {
+            self.cookies(at);
+            return;
+        }
+        let range = secret_part(value);
+        let secret = &value[range.clone()];
+        let range = at.start + range.start..at.start + range.end;
+        if (self.is_secret)(name) {
+            if is_typed_secret(name, secret) {
+                self.found
+                    .push(Candidate::new(FIELD, Confidence::Medium, range));
+            }
+        } else if random::is_random(secret) {
+            self.found
+                .push(Candidate::new(RANDOM, Confidence::Low, range));
+        }
+    }
+
+    fn cookies(&mut self, at: Range<usize>) {
+        let mut start = at.start;
+        for pair in self.text[at].split(';') {
+            if let Some((name, value)) = pair.split_once('=') {
+                let from = start + name.len() + 1;
+                let is_cookie = !COOKIE_ATTRIBUTES
+                    .iter()
+                    .any(|word| name.trim().eq_ignore_ascii_case(word));
+                if is_cookie && value.len() >= SHORTEST_COOKIE && !benign::is_benign(value) {
+                    let range = from..from + value.len();
+                    self.found
+                        .push(Candidate::new(FIELD, Confidence::Medium, range));
+                }
+            }
+            start += pair.len() + 1;
+        }
+    }
+
+    /// `"tên": "giá trị"`, và trong mã nguồn thêm `set("tên", "giá trị")`.
+    fn quoted_pairs(&mut self, is_code: bool) {
+        let bytes = self.text.as_bytes();
+        let mut at = 0;
+        while at < bytes.len() {
+            let Some(name) = literal(self.text, at) else {
+                at += 1;
+                continue;
+            };
+            at = name.end + 1;
+            let after = skip_blank(self.text, at);
+            let joins = bytes
+                .get(after)
+                .is_some_and(|byte| *byte == b':' || *byte == b'=' || is_code && *byte == b',');
+            if !joins {
+                continue;
+            }
+            let start = skip_blank(self.text, after + 1);
+            let Some(value) = literal(self.text, start) else {
+                continue;
+            };
+            if (self.is_secret)(&self.text[name.clone()]) {
+                self.field(&self.text[name], value.clone());
+                at = value.end + 1;
+            }
+        }
+    }
+
+    /// `tên=giá trị` trong form, chuỗi kết nối, file cấu hình; `Tên: giá trị` ở đầu dòng.
+    fn bare_pairs(&mut self, bare: Bare) {
+        let bytes = self.text.as_bytes();
+        for (at, byte) in bytes.iter().enumerate() {
+            let is_equals = *byte == b'=';
+            if !(is_equals || *byte == b':' && bare == Bare::Both) {
+                continue;
+            }
+            let next = bytes.get(at + 1);
+            let is_compare =
+                is_equals && (next == Some(&b'=') || at > 0 && b"=!<>".contains(&bytes[at - 1]));
+            if is_compare || !is_equals && next == Some(&b'/') {
+                continue;
+            }
+            let Some(name) = name_before(self.text, at) else {
+                continue;
+            };
+            if !is_equals && !starts_line(self.text, name.start) {
+                continue;
+            }
+            if !(self.is_secret)(&self.text[name.clone()]) {
+                continue;
+            }
+            let start = skip_blank(self.text, at + 1);
+            let value = match literal(self.text, start) {
+                Some(value) => value,
+                None if bare == Bare::Quoted => continue,
+                None if is_equals => start..start + bare_length(&self.text[start..]),
+                None => line_value(self.text, start),
+            };
+            self.field(&self.text[name], value);
+        }
+    }
+
+    /// `<tên>giá trị</tên>`.
+    fn elements(&mut self) {
+        let mut from = 0;
+        while let Some(open) = self.text[from..].find('<').map(|at| from + at) {
+            from = open + 1;
+            let Some(length) = self.text[from..].find(['>', '<']) else {
+                return;
+            };
+            let close = from + length;
+            let tag = self.text[from..close].split_whitespace().next();
+            let Some(tag) = tag.filter(|tag| !tag.starts_with(['/', '!', '?'])) else {
+                continue;
+            };
+            let Some(length) = self.text[close + 1..].find('<') else {
+                return;
+            };
+            let value = close + 1..close + 1 + length;
+            let name = tag.rsplit(':').next().unwrap_or(tag);
+            if self.text[value.end + 1..].starts_with('/') && (self.is_secret)(name) {
+                self.field(name, value);
+            }
+        }
+    }
+}
+
+/// Phần của giá trị là khóa: bỏ khoảng trắng và chữ như `Bearer` đứng trước.
+fn secret_part(value: &str) -> Range<usize> {
+    let start = value.len() - value.trim_start().len();
+    let trimmed = value.trim();
+    let scheme = trimmed.split_once(' ').filter(|(scheme, _)| {
+        SCHEMES
+            .iter()
+            .any(|known| scheme.eq_ignore_ascii_case(known))
+    });
+    let skipped = scheme.map_or(0, |(scheme, rest)| {
+        scheme.len() + 1 + rest.len() - rest.trim_start().len()
+    });
+    start + skipped..start + trimmed.len()
+}
+
+/// Một ô có tên nhạy cảm thì chữ viết thẳng nào cũng đáng nhắc, trừ những thứ rõ là không phải khóa.
+fn is_typed_secret(name: &str, value: &str) -> bool {
+    let is_code = value.chars().all(|c| c.is_ascii_digit()) && value.len() <= 6;
+    let name = name.to_lowercase();
+    let holds_codes = ["pass", "pin", "pwd", "otp", "mật"]
+        .iter()
+        .any(|word| name.contains(word));
+    let is_sentence = value.contains(char::is_whitespace)
+        && (!value.contains(|c: char| c.is_ascii_digit()) || value.split_whitespace().count() > 3);
+    let is_place = ["http://", "https://", "./", "../", "/", "~/"]
+        .iter()
+        .any(|start| value.starts_with(start));
+    let is_scheme = SCHEMES
+        .iter()
+        .any(|scheme| value.eq_ignore_ascii_case(scheme));
+    let plain_number = is_code && !holds_codes;
+    let written_out = value.chars().count() >= SHORTEST_TYPED && !benign::is_benign(value);
+    written_out && !(plain_number || is_sentence || is_place || is_scheme)
+}
+
+/// Đoạn bên trong dấu nháy bắt đầu ở `at`, trên cùng một dòng.
+fn literal(text: &str, at: usize) -> Option<Range<usize>> {
+    let bytes = text.as_bytes();
+    let quote = *bytes.get(at).filter(|byte| b"\"'`".contains(byte))?;
+    let mut end = at + 1;
+    let limit = bytes.len().min(at + LONGEST_LITERAL);
+    while end < limit {
+        match bytes[end] {
+            b'\\' => end += 1,
+            b'\n' => return None,
+            byte if byte == quote => return Some(at + 1..end),
+            _ => {}
+        }
+        end += 1;
+    }
+    None
+}
+
+fn skip_blank(text: &str, at: usize) -> usize {
+    let rest = text.get(at..).unwrap_or_default();
+    at + rest.len() - rest.trim_start_matches([' ', '\t']).len()
+}
+
+/// Tên đứng ngay trước dấu nối ở `at`.
+fn name_before(text: &str, at: usize) -> Option<Range<usize>> {
+    let head = text[..at].trim_end_matches([' ', '\t']);
+    let is_name = |c: char| c.is_alphanumeric() || "_-.[]".contains(c);
+    let start = head.trim_end_matches(is_name).len();
+    (start < head.len()).then_some(start..head.len())
+}
+
+fn starts_line(text: &str, at: usize) -> bool {
+    let head = text[..at].trim_end_matches([' ', '\t', '-']);
+    head.is_empty() || head.ends_with('\n')
+}
+
+/// Giá trị không có nháy sau `=`: tới hết từ.
+fn bare_length(text: &str) -> usize {
+    let ends = |c: char| c.is_whitespace() || "&;,\"'<>)}".contains(c);
+    text.find(ends).unwrap_or(text.len())
+}
+
+/// Phần còn lại của dòng sau `Tên:`.
+fn line_value(text: &str, start: usize) -> Range<usize> {
+    let rest = &text[start..];
+    let line = rest.split(['\n', '\r']).next().unwrap_or(rest);
+    let line = line.trim_end().trim_end_matches([',', '"', '\'']);
+    start..start + line.len()
+}
+
+/// Giao thức mà mật khẩu trong địa chỉ là mật khẩu của một dịch vụ, không phải của một trang web.
+const SERVICES: [&str; 16] = [
+    "postgres",
+    "postgresql",
+    "mysql",
+    "mariadb",
+    "mongodb",
+    "mongodb+srv",
+    "redis",
+    "rediss",
+    "amqp",
+    "amqps",
+    "sqlserver",
+    "clickhouse",
+    "ldap",
+    "ldaps",
+    "smtp",
+    "smtps",
+];
+/// Mật khẩu mặc định của dịch vụ chạy trên chính máy này.
+const LOCAL_DEFAULTS: [&str; 5] = ["postgres", "root", "admin", "guest", "123456"];
+
+fn url_passwords(text: &str, found: &mut Vec<Candidate>) {
+    let mut from = 0;
+    while let Some(at) = text[from..].find("://").map(|at| from + at) {
+        let start = at + 3;
+        from = start;
+        let is_scheme = |c: char| c.is_ascii_alphanumeric() || "+.-".contains(c);
+        let scheme = &text[text[..at].trim_end_matches(is_scheme).len()..at];
+        let ends = |c: char| c.is_whitespace() || "/?#\"'<>`\\".contains(c);
+        let rest = &text[start..];
+        let authority = &rest[..rest.find(ends).unwrap_or(rest.len())];
+        let Some((login, host)) = authority.rsplit_once('@') else {
+            continue;
+        };
+        let is_web = scheme.eq_ignore_ascii_case("http") || scheme.eq_ignore_ascii_case("https");
+        let secret = match login.split_once(':') {
+            Some((user, password)) => Some((start + user.len() + 1, password)),
+            // `https://<token>@host`.
+            None if is_web && looks_like_token(login) => Some((start, login)),
+            None => None,
+        };
+        let Some((at, secret)) = secret else {
+            continue;
+        };
+        let is_local = host.starts_with("localhost") || host.starts_with("127.0.0.1");
+        if secret.is_empty()
+            || benign::is_benign(secret)
+            || is_local && LOCAL_DEFAULTS.contains(&secret)
+        {
+            continue;
+        }
+        let rule = if SERVICES.contains(&scheme) {
+            CONNECTION
+        } else {
+            URL_PASSWORD
+        };
+        found.push(Candidate::new(
+            rule,
+            Confidence::High,
+            at..at + secret.len(),
+        ));
+    }
+}
+
+fn looks_like_token(login: &str) -> bool {
+    login.len() >= 16
+        && login.contains(|c: char| c.is_ascii_digit())
+        && login.contains(|c: char| c.is_ascii_alphabetic())
+}
