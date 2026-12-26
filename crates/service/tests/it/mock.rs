@@ -13,7 +13,7 @@ use crate::support::{Bench, heard, leaks::assert_not_on_disk, request, runs};
 const SECRET: &str = "chuoi-rat-kin-cua-mock";
 
 /// Gọi mock như một chương trình khác trên máy.
-async fn http(port: u64, method: &str, path: &str, headers: &[&str], body: &str) -> (u16, String) {
+pub(crate) async fn http(port: u64, method: &str, path: &str, headers: &[&str], body: &str) -> (u16, String) {
     let mut stream = TcpStream::connect(("127.0.0.1", port as u16))
         .await
         .unwrap();
@@ -36,14 +36,14 @@ fn example(name: &str, status: u16, body: &str) -> Value {
         "response": { "status": status, "body": body } })
 }
 
-struct Shop {
-    bench: Bench,
-    collection: String,
-    orders: String,
+pub(crate) struct Shop {
+    pub bench: Bench,
+    pub collection: String,
+    pub orders: String,
 }
 
 impl Shop {
-    async fn new() -> Self {
+    pub async fn new() -> Self {
         let bench = Bench::new().await;
         let shop = json!({ "kind": "collection", "name": "Đơn hàng",
             "variables": [
@@ -67,14 +67,14 @@ impl Shop {
         }
     }
 
-    async fn make(&self) -> String {
+    pub async fn make(&self) -> String {
         let from = json!({ "from": { "type": "collection", "id": self.collection } });
         let made = self.bench.call("mock.make", from).await;
         made["mock"].as_str().unwrap().into()
     }
 }
 
-async fn start(bench: &Bench, mock: &str) -> (u64, i64) {
+pub(crate) async fn start(bench: &Bench, mock: &str) -> (u64, i64) {
     let running = bench.call("mock.start", json!({ "mock": mock })).await;
     (
         running["port"].as_u64().unwrap(),
@@ -83,7 +83,7 @@ async fn start(bench: &Bench, mock: &str) -> (u64, i64) {
 }
 
 /// Dòng nhật ký được ghi sau khi đã trả lời, nên đợi tới khi đủ.
-async fn rows(bench: &Bench, run: i64, count: usize) -> Vec<Value> {
+pub(crate) async fn rows(bench: &Bench, run: i64, count: usize) -> Vec<Value> {
     for _ in 0..200 {
         let page = bench
             .call(
@@ -111,7 +111,7 @@ async fn until(port: u64, path: &str, wanted: &str) {
     panic!("mock không đổi sang {wanted}");
 }
 
-async fn save(bench: &Bench, id: &str, change: impl FnOnce(&mut Value)) {
+pub(crate) async fn save(bench: &Bench, id: &str, change: impl FnOnce(&mut Value)) {
     let view = bench.call("item.read", json!({ "id": id })).await;
     let mut doc = view["doc"].clone();
     change(&mut doc);
