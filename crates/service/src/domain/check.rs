@@ -36,12 +36,22 @@ struct CheckLine {
     title: String,
     /// Vì sao dòng này chưa chạy được.
     problem: Option<String>,
+    /// Bằng `TestView.row` của kết quả mà dòng này cho ra.
+    key: String,
 }
 
 async fn describe(_: Ctx, params: Rows) -> Result<Vec<CheckLine>, ApiError> {
     let line = |row: &CheckDoc| {
-        let CheckNote { title, problem } = describe_check(row, &params.examples);
-        CheckLine { title, problem }
+        let CheckNote {
+            title,
+            problem,
+            key,
+        } = describe_check(row, &params.examples);
+        CheckLine {
+            title,
+            problem,
+            key,
+        }
     };
     Ok(params.rows.iter().map(line).collect())
 }

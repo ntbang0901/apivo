@@ -12,7 +12,7 @@ mod tree;
 mod workspace;
 
 pub use convert::{
-    CheckNote, check_script, check_titles, collection_from_model, collection_to_model,
+    CheckNote, check_reported, check_script, collection_from_model, collection_to_model,
     describe_check, environment_from_scope, scope_from_environment, settings_to_model,
     split_checks,
 };

@@ -1,35 +1,40 @@
 import type { CheckDoc, SendReport, TestView } from '@/engine/api';
-import { equal } from '@/state/equal';
-import { sentRequest, useSends } from '@/state/send';
+import { useSends } from '@/state/send';
 import { nodeOf } from '@/state/tree';
+
+/** Request chưa lưu được phần ruột đặt cho một ID riêng, không có trong cây. */
+const isOwn = (id: string, owner: string | null) => owner === id || !nodeOf(owner);
 
 /** Test do bảng của chính request này sinh ra, không tính của folder và collection chứa nó. */
 const ownTests = (id: string, report: SendReport): TestView[] =>
-  report.tests.filter(
-    // Request chưa lưu được phần ruột đặt cho một ID riêng, không có trong cây.
-    (test) => test.check && (test.ownerId === id || !nodeOf(test.ownerId)),
-  );
+  report.tests.filter((test) => test.check && isOwn(id, test.ownerId));
 
 /**
  * Kết quả lần gửi cuối của từng dòng. Dòng vừa sửa sau lần gửi đó thì chưa có kết quả.
- * `titles` là tên test mà từng dòng sinh ra.
+ * `keys` là khóa của từng dòng, trống khi chưa đọc xong.
  */
-export function useResults(
-  id: string,
-  rows: CheckDoc[],
-  titles: string[],
-): (TestView | undefined)[] {
+export function useResults(id: string, rows: CheckDoc[], keys: string[]): (TestView | undefined)[] {
   const report = useSends((state) => state.reports[id]);
   if (!report) return [];
-  const sent = sentRequest(id, report)?.doc.checks;
   const waiting = ownTests(id, report);
   return rows.map((row, index) => {
-    const wasSent = sent?.some((one) => equal(one, row)) ?? true;
-    if (!row.enabled || !wasSent) return undefined;
-    const at = waiting.findIndex((test) => test.name === titles[index]);
+    if (!row.enabled) return undefined;
+    const at = waiting.findIndex((test) => test.row === keys[index]);
     return at < 0 ? undefined : waiting.splice(at, 1)[0];
   });
 }
+
+/** Lần gửi cuối có response mà script của request lỗi giữa chừng, nên bảng có thể chưa được chạy. */
+export const useStopped = (id: string): boolean =>
+  useSends((state) => {
+    const report = state.reports[id];
+    return Boolean(
+      report?.response &&
+        report.scriptErrors.some(
+          (problem) => problem.phase === 'afterResponse' && isOwn(id, problem.ownerId),
+        ),
+    );
+  });
 
 /** `2/3` dòng đạt ở lần gửi cuối, hoặc số dòng khi chưa gửi. */
 export function useCheckMark(id: string, count: number): string | number {

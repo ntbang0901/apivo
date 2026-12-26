@@ -240,6 +240,9 @@ pub struct TestView {
     /// Do một dòng trong bảng Kiểm tra sinh ra, không phải do người dùng viết.
     #[serde(default)]
     pub check: bool,
+    /// `CheckLine.key` của dòng đó.
+    #[serde(default)]
+    pub row: Option<String>,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -316,14 +319,13 @@ impl SendReport {
         owners: &Owners,
         redactor: &Redactor,
     ) -> Self {
-        let test = |test: &TestReport| TestView::of(test, owners, redactor);
         let problem = |failure: &ScriptFailure| ScriptProblem::of(failure, owners, redactor);
         let hidden = |text: &String| redactor.text(text).into_owned();
         let mut report = Self {
             id,
             at,
             hops,
-            tests: item.tests.iter().map(test).collect(),
+            tests: TestView::list(&item.tests, owners, redactor),
             script_errors: item.script_errors.iter().map(problem).collect(),
             missing_variables: missing_variables(&item.warnings),
             warnings: item.warnings.iter().map(hidden).collect(),
@@ -606,6 +608,21 @@ impl TlsView {
 }
 
 impl TestView {
+    /// Như `of` cho cả một lần chạy, và nói mỗi test của bảng Kiểm tra là do dòng nào.
+    pub(crate) fn list(tests: &[TestReport], owners: &Owners, redactor: &Redactor) -> Vec<Self> {
+        let rows = owners.rows_behind(tests.iter().map(|test| {
+            // Bảng chỉ chạy sau response.
+            (test.phase == Phase::Test).then_some((test.owner.as_str(), test.result.name.as_str()))
+        }));
+        let views = tests.iter().zip(rows);
+        views
+            .map(|(test, row)| Self {
+                row,
+                ..Self::of(test, owners, redactor)
+            })
+            .collect()
+    }
+
     pub(crate) fn of(test: &TestReport, owners: &Owners, redactor: &Redactor) -> Self {
         let TestReport {
             phase,
@@ -634,6 +651,7 @@ impl TestView {
             // Dòng nằm trong đoạn sinh ra thì không có trong script người dùng nhìn thấy.
             line: line.filter(|_| !check),
             check,
+            row: None,
         }
     }
 }

@@ -73,7 +73,8 @@ async fn secret_values_stay_out_of_the_page() {
         { "name": "thuong", "value": "ai-cung-xem" },
     ] });
     let environment = bench.add(None, environment).await;
-    let set = json!({ "scope": environment, "name": "kin", "value": "chuoi-rat-kin-91", "secret": true });
+    let set =
+        json!({ "scope": environment, "name": "kin", "value": "chuoi-rat-kin-91", "secret": true });
     bench.call("variables.set", set).await;
     let script = "pm.visualizer.set('<p>{{a}} ' + pm.environment.get('kin') + '</p>', {
         a: pm.environment.get('kin'),
@@ -105,7 +106,8 @@ async fn what_the_server_sent_is_shown_as_it_is() {
         Reply::json(&json!({ "access_token": "phien-moi-7c1d9e" })),
     );
     let mut doc = request("Đăng nhập", server.url("/dang-nhap"));
-    doc["scripts"] = json!({ "afterResponse": "pm.visualizer.set('{{access_token}}', pm.response.json())" });
+    doc["scripts"] =
+        json!({ "afterResponse": "pm.visualizer.set('{{access_token}}', pm.response.json())" });
     let report = bench.send(json!({ "doc": doc })).await;
     let data = &report["visualizer"]["data"];
     assert_eq!(data["access_token"], "phien-moi-7c1d9e", "{report}");

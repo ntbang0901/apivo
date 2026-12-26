@@ -58,8 +58,8 @@ fn block(rows: &[CheckDoc], examples: &[ExampleDoc]) -> String {
     format!("{BEGIN}\n{ABOUT}\n{ROWS}{kept}\n{code}\n{END}")
 }
 
-/// Tên các test mà đoạn do bảng sinh ra trong `source` sẽ báo.
-pub fn titles(source: &str) -> Vec<String> {
+/// Tên các test mà đoạn do bảng sinh ra trong `source` sẽ báo, mỗi tên kèm khóa của dòng.
+pub fn reported(source: &str) -> Vec<(String, String)> {
     if !source.contains(BEGIN) {
         return vec![];
     }
@@ -71,7 +71,7 @@ pub fn titles(source: &str) -> Vec<String> {
         .and_then(|kept| serde_json::from_str(kept).ok())
         .unwrap_or_default();
     let enabled = rows.iter().filter(|row| row.enabled);
-    enabled.map(|row| row::describe(row, &[]).title).collect()
+    enabled.map(|row| row::reported(row, &[])).collect()
 }
 
 /// Tách đoạn do bảng sinh ra khỏi script. `None` khi không có đoạn nào, hoặc đoạn đó đã bị sửa tay

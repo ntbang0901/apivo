@@ -329,7 +329,11 @@ title: string,
 /**
  * Vì sao dòng này chưa chạy được.
  */
-problem: string | null, };
+problem: string | null, 
+/**
+ * Bằng `TestView.row` của kết quả mà dòng này cho ra.
+ */
+key: string, };
 
 export type ChooseOptions = { id: string, file: string, options: Record<string, JsonValue>, };
 
@@ -2789,7 +2793,11 @@ line: number | null,
 /**
  * Do một dòng trong bảng Kiểm tra sinh ra, không phải do người dùng viết.
  */
-check: boolean, };
+check: boolean, 
+/**
+ * `CheckLine.key` của dòng đó.
+ */
+row: string | null, };
 
 export type ThemeChoice = "system" | "light" | "dark";
 

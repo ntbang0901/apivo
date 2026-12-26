@@ -73,4 +73,6 @@ export const english = {
   'Các dòng ở đây áp cho mọi request bên trong.': 'These rows apply to every request inside.',
   'Còn {count} dòng kiểm tra từ “{name}”': '{count} more {count:check|checks} from “{name}”',
   'Mở bảng đó': 'Open that table',
+  'Lần gửi cuối chưa chạy tới dòng này vì script sau khi nhận bị lỗi':
+    'The last send never reached this row because the After response script failed',
 };

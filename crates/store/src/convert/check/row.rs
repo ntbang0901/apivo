@@ -1,15 +1,20 @@
 //! Một dòng của bảng thành một `pm.test`: tên bằng chữ và lời gọi tới `runtime.js`.
 
+use std::hash::{DefaultHasher, Hash, Hasher};
+
 use serde_json::{Value, json};
 
 use super::{one_line, path};
-use crate::{CheckDoc, ExampleDoc};
+use crate::{CheckDoc, ExampleDoc, compact};
 
 /// Tên test mà một dòng sẽ sinh ra, và lý do nó chưa chạy được.
 #[derive(Clone, Debug, PartialEq)]
 pub struct CheckNote {
     pub title: String,
     pub problem: Option<String>,
+    /// Nhận ra dòng này trong kết quả mà không cần tên test: tên đi qua bộ che bí mật, và hai dòng có
+    /// thể trùng tên. Đổi bất cứ ô nào của dòng thì khóa đổi theo.
+    pub key: String,
 }
 
 /// Vì sao một dòng chưa chạy được.
@@ -35,12 +40,36 @@ pub fn describe(row: &CheckDoc, examples: &[ExampleDoc]) -> CheckNote {
             Problem::Broken(why) => why,
             Problem::Unknown => UNKNOWN.to_owned(),
         }),
+        key: key(row),
     }
+}
+
+fn key(row: &CheckDoc) -> String {
+    let mut hasher = DefaultHasher::new();
+    let text = compact::to_value(row).map(|row| row.to_string());
+    text.unwrap_or_default().hash(&mut hasher);
+    format!("{:016x}", hasher.finish())
+}
+
+/// Tên mà test của dòng này báo khi chạy, và khóa của dòng.
+pub(super) fn reported(row: &CheckDoc, examples: &[ExampleDoc]) -> (String, String) {
+    let title = title(row);
+    let name = match call(row, examples) {
+        Err(Problem::Unfinished(why)) => skipped_name(&title, why),
+        Err(Problem::Unknown) => skipped_name(&title, UNKNOWN),
+        _ => title,
+    };
+    (name, key(row))
+}
+
+/// Dòng chưa chạy được thì test bị bỏ qua, và tên nói vì sao.
+fn skipped_name(title: &str, why: &str) -> String {
+    format!("{title} ({why})")
 }
 
 pub(super) fn test(row: &CheckDoc, examples: &[ExampleDoc]) -> String {
     let title = title(row);
-    let skipped = |why: &str| format!("pm.test.skip({});", quoted(&format!("{title} ({why})")));
+    let skipped = |why| format!("pm.test.skip({});", quoted(&skipped_name(&title, why)));
     match call(row, examples) {
         Ok(call) => format!("pm.test({}, () => {call});", quoted(&title)),
         Err(Problem::Unfinished(why)) => skipped(why),

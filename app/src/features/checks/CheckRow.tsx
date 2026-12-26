@@ -29,6 +29,8 @@ export interface RowProps {
   /** Vì sao dòng này chưa chạy được. */
   problem: string | null;
   result: TestView | undefined;
+  /** Script lỗi nên lần gửi cuối không chạy tới dòng này. */
+  isMissed: boolean;
   variables: VisibleVariable[];
   /** Tên header, đường dẫn JSON… có thật trong response gần nhất. */
   offered: (check: string) => readonly string[];
@@ -232,7 +234,7 @@ function Result({ result }: { result: TestView | undefined }) {
   );
 }
 
-function Notes({ row, title, problem, result }: RowProps) {
+function Notes({ row, title, problem, result, isMissed }: RowProps) {
   const broken = row.is === 'matches' && row.check !== 'schema' && badPattern(valueText(row));
   const warning = isForeign(row)
     ? null
@@ -244,6 +246,11 @@ function Notes({ row, title, problem, result }: RowProps) {
     <>
       {row.name && <p className={styles.note}>{t('Tên test: {name}', { name: title })}</p>}
       {warning && <p className={clsx(styles.note, styles.warning)}>{warning}</p>}
+      {isMissed && !warning && (
+        <p className={clsx(styles.note, styles.warning)}>
+          {t('Lần gửi cuối chưa chạy tới dòng này vì script sau khi nhận bị lỗi')}
+        </p>
+      )}
       {failed && (
         <p className={clsx(styles.note, styles.failed, 'selectable')}>
           {t('Lần gửi cuối: {message}', { message: failed })}

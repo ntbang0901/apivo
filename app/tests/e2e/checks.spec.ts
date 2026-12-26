@@ -129,3 +129,49 @@ test('tạo bộ kiểm tra từ response, sửa bằng bàn phím và lưu vào
     })
     .toEqual(['status 200', 'header application/json', 'json integer', 'json array', 'status 201']);
 });
+
+test('dòng có tên bị che vẫn hiện kết quả, và script lỗi thì bảng nói vì sao chưa chạy', async ({
+  openApp,
+  server,
+  workspace,
+}) => {
+  server.files.set('/gia', price(45000));
+  const collection = await workspace.add({ kind: 'collection', ...blankCollection('Kho') });
+  // Chữ giống mật khẩu nằm trong tên test nên tên đó bị che trong kết quả.
+  const secret = 'password=hunter2-rat-kin';
+  const row = {
+    check: 'body',
+    path: '',
+    is: 'notContains',
+    value: secret,
+    name: '',
+    enabled: true,
+  };
+  await workspace.add(
+    {
+      kind: 'request',
+      ...blankRequest({ name: 'Xem giá', url: `${server.url}/gia` }),
+      checks: [row],
+    },
+    { parent: collection },
+  );
+  const page = await openApp();
+  await tree(page, /Kho/).click();
+  await page.keyboard.press('ArrowRight');
+  await tree(page, /Xem giá/).dblclick();
+  const received = () => server.received.length;
+  await send(page, 1, received);
+  await tab(page, 'Các mục của request', /Kiểm tra/).click();
+  await expect(page.getByRole('img', { name: 'Đạt' })).toBeVisible();
+
+  await tab(page, 'Các mục của request', /Scripts/).click();
+  await tab(page, 'Lúc chạy script', /Sau khi nhận/).click();
+  await page.locator('.cm-content').filter({ visible: true }).first().click();
+  await page.keyboard.insertText("throw new Error('hỏng rồi');");
+  await send(page, 2, received);
+  await tab(page, 'Các mục của request', /Kiểm tra/).click();
+  await expect(
+    page.getByText('Lần gửi cuối chưa chạy tới dòng này vì script sau khi nhận bị lỗi'),
+  ).toBeVisible();
+  await expect(page.getByRole('img', { name: 'Đạt' })).toHaveCount(0);
+});

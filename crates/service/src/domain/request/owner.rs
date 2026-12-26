@@ -2,7 +2,7 @@
 
 use s1post_model::{Collection, Event, Listen, Node};
 use s1post_script::ScriptError;
-use s1post_store::check_titles;
+use s1post_store::check_reported;
 
 /// Tên và ID của những nơi có script chạy cùng một request, từ collection xuống.
 ///
@@ -10,8 +10,17 @@ use s1post_store::check_titles;
 #[derive(Clone, Debug, Default)]
 pub(crate) struct Owners {
     names: Vec<(String, String)>,
-    /// Tên nơi chứa và tên test do bảng Kiểm tra của nơi đó sinh ra.
-    checks: Vec<(String, String)>,
+    /// Test do bảng Kiểm tra sinh ra.
+    checks: Vec<Row>,
+}
+
+/// Một dòng đang bật của bảng Kiểm tra.
+#[derive(Clone, Debug)]
+pub(crate) struct Row {
+    owner: String,
+    test: String,
+    /// Như `CheckNote::key`.
+    key: String,
 }
 
 impl Owners {
@@ -25,8 +34,12 @@ impl Owners {
         ));
         let checks = path.iter().flat_map(|(name, _, events)| {
             let after = events.iter().filter(|event| event.listen == Listen::Test);
-            let titles = after.flat_map(|event| check_titles(&event.source));
-            titles.map(move |title| (name.clone(), title))
+            let rows = after.flat_map(|event| check_reported(&event.source));
+            rows.map(move |(test, key)| Row {
+                owner: name.clone(),
+                test,
+                key,
+            })
         });
         Self {
             checks: checks.collect(),
@@ -46,8 +59,26 @@ impl Owners {
 
     /// Test này có do một dòng trong bảng Kiểm tra sinh ra không.
     pub fn is_check(&self, owner: &str, test: &str) -> bool {
-        let mut checks = self.checks.iter();
-        checks.any(|(name, title)| name == owner && title == test)
+        self.checks.iter().any(|row| row.made(owner, test))
+    }
+
+    /// Khóa của dòng đã sinh ra từng test trong `tests`, mỗi test là nơi chứa và tên. Test người dùng
+    /// tự viết mà trùng tên với một dòng thì chạy trước bảng, nên gán từ cuối lên.
+    pub fn rows_behind<'a>(
+        &self,
+        tests: impl DoubleEndedIterator<Item = Option<(&'a str, &'a str)>>,
+    ) -> Vec<Option<String>> {
+        let mut left: Vec<&Row> = self.checks.iter().collect();
+        let mut keys: Vec<_> = tests
+            .rev()
+            .map(|test| {
+                let (owner, name) = test?;
+                let at = left.iter().rposition(|row| row.made(owner, name))?;
+                Some(left.remove(at).key.clone())
+            })
+            .collect();
+        keys.reverse();
+        keys
     }
 
     /// `None` khi không rõ là nơi nào.
@@ -55,6 +86,12 @@ impl Owners {
         let mut found = self.names.iter().filter(|(own, _)| own == name);
         let (_, id) = found.next()?;
         found.all(|(_, other)| other == id).then(|| id.clone())
+    }
+}
+
+impl Row {
+    fn made(&self, owner: &str, test: &str) -> bool {
+        self.owner == owner && self.test == test
     }
 }
 

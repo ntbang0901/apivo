@@ -69,6 +69,51 @@ async fn rows_of_the_folder_and_the_request_are_reported_as_checks() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn each_result_says_which_row_it_came_from() {
+    let bench = Bench::new().await;
+    let server = Server::start();
+    server.reply("/", Reply::json(&json!({ "a": 1 })));
+    let environment = json!({ "kind": "environment", "name": "Thử", "variables": [
+        { "name": "kin", "value": "chuoi-rat-kin-91", "secret": true },
+    ] });
+    let environment = bench.add(None, environment).await;
+    let set =
+        json!({ "scope": environment, "name": "kin", "value": "chuoi-rat-kin-91", "secret": true });
+    bench.call("variables.set", set).await;
+    let long = "x".repeat(70);
+    let rows = json!([
+        // Tên test chứa giá trị bí mật nên bị che, không còn so tên được.
+        row("body", "", "contains", "chuoi-rat-kin-91"),
+        // Hai dòng trùng tên vì giá trị dài bị cắt.
+        row("json", "$.a", "notEquals", &format!("{long}1")),
+        row("json", "$.a", "equals", &format!("{long}2")),
+        // Dòng đang soạn dở chạy thành test bỏ qua.
+        row("header", "", "exists", ""),
+    ]);
+    let mut doc = request("Xem", server.url("/"));
+    doc["checks"] = rows.clone();
+    let described = bench
+        .call("check.describe", json!({ "rows": rows, "examples": [] }))
+        .await;
+    let keys: Vec<_> = (0..4).map(|at| described[at]["key"].clone()).collect();
+    assert!(keys.iter().all(|key| key.is_string()), "{described}");
+
+    let request = json!({ "doc": doc, "environment": environment });
+    let sent = bench.send(request.clone()).await;
+    let params = json!({ "request": request, "report": sent });
+    let again = bench.call("request.retest", params).await;
+    for report in [sent, again] {
+        let tests = report["tests"].as_array().unwrap();
+        let found: Vec<_> = tests.iter().map(|test| test["row"].clone()).collect();
+        assert_eq!(found, keys, "{report}");
+        assert!(tests.iter().all(|test| test["check"] == true), "{report}");
+        let states: Vec<_> = tests.iter().map(|test| test["state"].clone()).collect();
+        assert_eq!(states, ["failed", "passed", "failed", "skipped"]);
+        assert!(!tests[0]["name"].to_string().contains("chuoi-rat-kin-91"));
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn a_collection_run_checks_the_rows_of_every_level() {
     let bench = Bench::new().await;
     let server = Server::start();

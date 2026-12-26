@@ -13,7 +13,7 @@ import { EmptyState } from '@/ui/Notice';
 import { CheckRow } from './CheckRow';
 import styles from './Checks.module.css';
 import { isForeign } from './options';
-import { useResults } from './results';
+import { useResults, useStopped } from './results';
 import { toScript } from './ToScript';
 
 interface Props {
@@ -37,7 +37,12 @@ export function CheckTable({ id, rows, onChange, examples, variables, report }: 
     call('check.describe', { rows, examples: known }),
   ).value;
   const titles = (described ?? []).map(({ title }) => title);
-  const results = useResults(id, rows, titles);
+  const results = useResults(
+    id,
+    rows,
+    (described ?? []).map(({ key }) => key),
+  );
+  const isStopped = useStopped(id);
   const offered = useOffered(report);
   const status = String(report?.response?.status ?? 200);
   const add = (row: CheckDoc, after = rows.length - 1) => {
@@ -133,6 +138,7 @@ export function CheckTable({ id, rows, onChange, examples, variables, report }: 
             title={titles[index] ?? ''}
             problem={described?.[index]?.problem ?? null}
             result={results[index]}
+            isMissed={isStopped && row.enabled && !results[index]}
             variables={variables}
             offered={offered}
             examples={examples?.map(({ name }) => name) ?? null}

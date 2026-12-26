@@ -8,8 +8,8 @@ mod request;
 mod settings;
 
 pub use check::{
-    CheckNote, describe as describe_check, script as check_script, split as split_checks,
-    titles as check_titles,
+    CheckNote, describe as describe_check, reported as check_reported, script as check_script,
+    split as split_checks,
 };
 pub use settings::to_model as settings_to_model;
 
