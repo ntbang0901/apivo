@@ -49,9 +49,11 @@ export async function startBridge(kept?: string): Promise<Bridge> {
       },
     },
   );
+  // Nghe từ đầu: bị ngắt giữa chừng thì phần ruột nhận Ctrl C và tắt trước khi `stop` được gọi.
+  const ended = new Promise((done) => child.once('exit', done));
   const url = await new Promise<string>((done, fail) => {
     child.once('error', fail);
-    child.once('exit', () => fail(new Error('phần ruột tắt trước khi kịp mở cổng')));
+    ended.then(() => fail(new Error('phần ruột tắt trước khi kịp mở cổng')));
     createInterface(child.stdout).once('line', done);
   });
   const { origin, hash } = new URL(url);
@@ -70,7 +72,6 @@ export async function startBridge(kept?: string): Promise<Bridge> {
       return answer.ok;
     },
     async stop() {
-      const ended = new Promise((done) => child.once('exit', done));
       child.stdin.end();
       await ended;
       if (!kept) await rm(folder, { recursive: true, force: true });
