@@ -1,0 +1,208 @@
+use std::{fs, path::Path};
+
+use s1post_store::{Finding, FindingCode, Fix, apply_fix, lint};
+
+fn put(root: &Path, path: &str, text: &str) {
+    let full = root.join(path);
+    fs::create_dir_all(full.parent().unwrap()).unwrap();
+    fs::write(full, text).unwrap();
+}
+
+fn workspace() -> tempfile::TempDir {
+    let dir = tempfile::tempdir().unwrap();
+    put(
+        dir.path(),
+        "s1post.yaml",
+        "s1post: 1\nid: w\nname: Kho\nenvironment: e1\n",
+    );
+    put(
+        dir.path(),
+        "collections/a/collection.yaml",
+        "kind: collection\nid: c1\nname: A\n",
+    );
+    dir
+}
+
+fn told(findings: &[Finding]) -> Vec<(&str, FindingCode, Option<u64>)> {
+    findings
+        .iter()
+        .map(|one| (one.path.as_str(), one.code, one.line))
+        .collect()
+}
+
+#[test]
+fn a_healthy_workspace_has_nothing_to_report() {
+    let dir = workspace();
+    put(
+        dir.path(),
+        "collections/a/b.yaml",
+        "kind: request\nid: r1\nname: B\nurl: u\nx-ghi-chu: của tôi\n",
+    );
+    assert_eq!(lint(dir.path(), Some(&[])), []);
+}
+
+#[test]
+fn broken_files_say_where_and_why() {
+    let dir = workspace();
+    let root = dir.path();
+    put(
+        root,
+        "collections/a/sai.yaml",
+        "kind: request\nname: x\nurl: {{host}}\n",
+    );
+    put(
+        root,
+        "collections/a/ghep.yaml",
+        "kind: request\n<<<<<<< HEAD\nname: x\n=======\nname: y\n>>>>>>> b\n",
+    );
+    put(root, "environments/moi.yaml", "name: [\n");
+    let found = lint(root, None);
+    assert_eq!(
+        told(&found),
+        [
+            (
+                "collections/a/ghep.yaml",
+                FindingCode::ConflictMarkers,
+                Some(2)
+            ),
+            ("collections/a/sai.yaml", FindingCode::Broken, Some(3)),
+            ("environments/moi.yaml", FindingCode::Broken, found[2].line),
+        ]
+    );
+    assert!(
+        found[1].message.contains("dấu nháy"),
+        "{}",
+        found[1].message
+    );
+}
+
+#[test]
+fn copied_ids_and_unknown_keys_are_fixed_without_losing_anything() {
+    let dir = workspace();
+    let root = dir.path();
+    put(
+        root,
+        "collections/a/b.yaml",
+        "kind: request\nid: r1\nname: B\n",
+    );
+    put(
+        root,
+        "collections/a/c.yaml",
+        "# ghi chú giữ lại\nkind: request\nid: r1\nname: C\nheader:\n- name: a\n  value: b\nurl: u\n",
+    );
+    let found = lint(root, None);
+    assert_eq!(
+        told(&found),
+        [
+            ("collections/a/c.yaml", FindingCode::DuplicateId, Some(3)),
+            ("collections/a/c.yaml", FindingCode::UnknownKey, Some(5)),
+        ]
+    );
+    for one in &found {
+        apply_fix(root, &one.path, one.fix.as_ref().unwrap()).unwrap();
+    }
+    assert_eq!(lint(root, None), []);
+    let text = fs::read_to_string(root.join("collections/a/c.yaml")).unwrap();
+    assert!(text.starts_with("# ghi chú giữ lại\n"), "{text}");
+    assert!(
+        text.contains("url: u") && !text.contains("value: b"),
+        "{text}"
+    );
+}
+
+#[test]
+fn references_to_things_that_are_gone() {
+    let dir = workspace();
+    let root = dir.path();
+    put(
+        root,
+        "collections/a/b.yaml",
+        "kind: request\nid: r1\nname: B\nlink:\n  to: mat-roi\n  own: []\nurl: \"{{$response('Đăng nhập')}}\"\nbody:\n  type: file\n  file: du-lieu.csv\nheaders:\n- name: k\n  value: \"{{vault:Khóa}}\"\n",
+    );
+    put(
+        root,
+        "environments/e.yaml",
+        "name: E\nid: e1\nextends: khong-con\n",
+    );
+    put(
+        root,
+        "environments/f.yaml",
+        "name: F\nid: e2\nvariables:\n- name: a\n- name: a\n- name: mk\n  secret: true\n  value: lo\n",
+    );
+    let found = lint(root, Some(&["khác".to_owned()]));
+    let codes: Vec<(&str, FindingCode)> = found
+        .iter()
+        .map(|one| (one.path.as_str(), one.code))
+        .collect();
+    assert_eq!(
+        codes
+            .iter()
+            .filter(|(path, _)| *path == "collections/a/b.yaml")
+            .count(),
+        4,
+        "{found:#?}"
+    );
+    assert!(codes.contains(&("environments/e.yaml", FindingCode::MissingReference)));
+    assert!(codes.contains(&("environments/f.yaml", FindingCode::DuplicateVariable)));
+    assert!(codes.contains(&("environments/f.yaml", FindingCode::SecretInFile)));
+    assert!(found.iter().all(|one| !one.message.contains("lo\n")));
+    // Có đủ thứ được nhắc tới thì không còn gì.
+    put(root, "du-lieu.csv", "a\n");
+    put(
+        root,
+        "collections/a/login.yaml",
+        "kind: request\nid: mat-roi\nname: Đăng nhập\n",
+    );
+    let found = lint(root, Some(&["Khóa".to_owned()]));
+    assert!(
+        found.iter().all(|one| one.path != "collections/a/b.yaml"),
+        "{found:#?}"
+    );
+}
+
+#[test]
+fn names_other_systems_cannot_use_and_copies_made_by_sync_tools() {
+    let dir = workspace();
+    let root = dir.path();
+    put(
+        root,
+        "collections/a/con.yaml",
+        "kind: request\nid: r1\nname: Con\n",
+    );
+    put(
+        root,
+        "collections/a/don.yaml",
+        "kind: request\nid: r2\nname: Đơn\n",
+    );
+    put(
+        root,
+        "collections/a/don 2.yaml",
+        "kind: request\nid: r3\nname: Đơn\n",
+    );
+    put(
+        root,
+        "environments/thu (An's conflicted copy).yaml",
+        "name: T\n",
+    );
+    let found = lint(root, None);
+    assert_eq!(
+        told(&found),
+        [
+            ("collections/a/con.yaml", FindingCode::BadFileName, None),
+            ("collections/a/don 2.yaml", FindingCode::SyncCopy, None),
+            (
+                "environments/thu (An's conflicted copy).yaml",
+                FindingCode::SyncCopy,
+                None
+            ),
+        ]
+    );
+    assert_eq!(
+        found[0].fix,
+        Some(Fix::Rename {
+            to: "con-2.yaml".into()
+        })
+    );
+    apply_fix(root, &found[0].path, found[0].fix.as_ref().unwrap()).unwrap();
+    assert!(root.join("collections/a/con-2.yaml").is_file());
+}

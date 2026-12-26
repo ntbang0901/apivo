@@ -71,7 +71,7 @@ pub(super) fn decode(place: Kind, bytes: &[u8]) -> Result<Loaded, Problem> {
     })
 }
 
-pub(super) fn parse<T: DeserializeOwned>(text: &str) -> Result<T, Problem> {
+pub(crate) fn parse<T: DeserializeOwned>(text: &str) -> Result<T, Problem> {
     serde_saphyr::from_str(text).map_err(|error| {
         let place = error.location();
         let whole = error.to_string();
@@ -187,7 +187,7 @@ pub(super) fn draft(dir: &Path) -> PathBuf {
 }
 
 /// Ghi ra file tạm rồi đổi tên, để mất điện giữa chừng không để lại file cụt.
-pub(super) fn write(path: &Path, text: &str) -> Result<(), StoreError> {
+pub(crate) fn write(path: &Path, text: &str) -> Result<(), StoreError> {
     let draft = prepare(path, text, Flush::Now)?;
     fs::rename(&draft, path).map_err(|source| {
         let _ = fs::remove_file(&draft);

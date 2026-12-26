@@ -10,6 +10,9 @@ mod link;
 mod load;
 mod naming;
 
+pub(crate) use disk::{parse, write as write_atomically};
+pub(crate) use naming::{is_portable, slug};
+
 use std::{
     collections::{HashMap, HashSet},
     io,

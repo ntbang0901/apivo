@@ -69,6 +69,15 @@ impl Doc {
         } = name.into();
     }
 
+    pub(crate) fn extra(&self) -> &Map<String, Value> {
+        match self {
+            Self::Collection(doc) => &doc.extra,
+            Self::Folder(doc) => &doc.extra,
+            Self::Request(doc) => &doc.extra,
+            Self::Environment(doc) => &doc.extra,
+        }
+    }
+
     pub(crate) fn extra_mut(&mut self) -> &mut Map<String, Value> {
         match self {
             Self::Collection(doc) => &mut doc.extra,
