@@ -93,6 +93,9 @@ impl Runner {
             reminders: Reminders::default(),
             logins: Logins::default(),
             warnings: Mutex::default(),
+            questions: options.answers,
+            answers: Mutex::default(),
+            responses: options.responses,
         });
         session.emit(Event::RunStarted {
             collection: collection.name.clone(),
@@ -234,6 +237,7 @@ impl Run<'_> {
                 iteration_count: self.iterations,
                 attempt,
                 depth: 0,
+                asking: Arc::new([self.order[position]]),
             };
             let step = &self.session.steps[self.order[position]];
             self.session.emit(Event::ItemStarted {

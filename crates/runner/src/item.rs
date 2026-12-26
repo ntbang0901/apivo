@@ -1,4 +1,6 @@
 use std::{
+    cell::{Cell, RefCell},
+    collections::HashMap,
     mem,
     sync::Arc,
     time::{Instant, SystemTime},
@@ -6,6 +8,7 @@ use std::{
 
 use s1post_auth::Signer;
 use s1post_core::{Request, Scopes, WireUrl};
+use s1post_dynamic::expression::ResponseRef;
 use s1post_model::RequestDef;
 use s1post_script::{
     Context, CookieView, NextRequest, Outcome, Phase, ResponseView, Script, TestStatus, Visualizer,
@@ -13,7 +16,6 @@ use s1post_script::{
 use serde_json::Value;
 
 use crate::{
-    comments::strip_json_comments,
     draft::{Draft, sends_body},
     event::{
         ItemOutcome, ItemReport, Reveal, ScriptCount, ScriptFailure, SendFailure, Source,
@@ -23,12 +25,12 @@ use crate::{
     plan::{Step, StepScript},
     session::Session,
     settings::RequestSettings,
-    variables::{Variables, missing_in_use},
+    variables::{Filled, Variables},
     view,
 };
 
 /// Request này đang chạy ở vòng nào, lần thử thứ mấy.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Debug)]
 pub(crate) struct Turn {
     pub position: usize,
     pub iteration: u32,
@@ -36,10 +38,12 @@ pub(crate) struct Turn {
     pub attempt: u32,
     /// Lớn hơn 0 khi request này do script của request khác gọi chạy.
     pub depth: u32,
+    /// Những request đang chờ response của nhau, theo vị trí trong `Session::steps`.
+    pub asking: Arc<[usize]>,
 }
 
 impl Turn {
-    fn source(self) -> Source {
+    fn source(&self) -> Source {
         match self.depth {
             0 => Source::Request,
             _ => Source::Nested,
@@ -60,6 +64,7 @@ impl Session {
     pub async fn perform(self: &Arc<Self>, step: &Step, turn: Turn, scopes: Scopes) -> Finished {
         let started_at = SystemTime::now();
         let clock = Instant::now();
+        let (position, iteration, attempt) = (turn.position, turn.iteration, turn.attempt);
         let mut work = Work {
             session: self,
             step,
@@ -79,9 +84,9 @@ impl Session {
             next: work.next,
             report: ItemReport {
                 item: step.info.clone(),
-                position: turn.position,
-                iteration: turn.iteration,
-                attempt: turn.attempt,
+                position,
+                iteration,
+                attempt,
                 started_at,
                 elapsed: clock.elapsed(),
                 request: work.request,
@@ -148,7 +153,7 @@ impl Work<'_> {
             return ItemOutcome::Skipped;
         }
         let settings = self.session.request_settings(&self.step.settings);
-        match self.build(&original, &settings) {
+        match self.build(&original, &settings).await {
             Ok(built) => self.send(built, settings).await,
             Err(reason) => {
                 self.test_without_response(vec![]).await;
@@ -157,13 +162,17 @@ impl Work<'_> {
         }
     }
 
-    fn build(&mut self, original: &Value, settings: &RequestSettings) -> Result<Built, String> {
+    async fn build(
+        &mut self,
+        original: &Value,
+        settings: &RequestSettings,
+    ) -> Result<Built, String> {
         let mut def = self.edited_request(original)?;
         let inherits_auth = def.auth.is_none();
         if inherits_auth {
             def.auth.clone_from(&self.step.inherited_auth);
         }
-        let def = self.resolve(&def, settings)?;
+        let def = self.resolve(&def, settings).await?;
         let files = &self.session.tools.config.files;
         let mut draft = Draft::new(&def, settings, files).map_err(|error| error.to_string())?;
         mem::take(&mut draft.notes)
@@ -209,6 +218,7 @@ impl Work<'_> {
         self.request = view::request(&def, first);
         match sent {
             Ok(exchange) => {
+                self.session.remember(self.step, &exchange);
                 let cookies = self.cookies(&exchange.last().request.url);
                 self.run_scripts(Phase::Test, Some(view::response(&exchange)), cookies)
                     .await;
@@ -241,7 +251,12 @@ impl Work<'_> {
         let step = self.step;
         for script in step.scripts.iter().filter(|script| script.phase == phase) {
             let context = self.context(script, response.clone(), cookies.clone());
-            let host = Arc::new(ScriptHost::new(self.session, &step.info, phase, self.turn));
+            let host = Arc::new(ScriptHost::new(
+                self.session,
+                &step.info,
+                phase,
+                self.turn.clone(),
+            ));
             let outcome = self
                 .session
                 .scripts
@@ -353,31 +368,86 @@ impl Work<'_> {
             .map_err(|error| format!("script sửa request thành dạng không đọc được: {error}"))
     }
 
-    fn resolve(
+    async fn resolve(
         &mut self,
         def: &RequestDef,
         settings: &RequestSettings,
     ) -> Result<RequestDef, String> {
+        let mut responses = HashMap::new();
+        loop {
+            let filled = self.fill(def, settings, &responses);
+            let Some(wanted) = filled.wanted.first() else {
+                self.request = view::request(&filled.def, None);
+                return self.accept(filled);
+            };
+            let value = self.respond(wanted).await;
+            responses.insert(wanted.clone(), value);
+        }
+    }
+
+    fn fill(
+        &self,
+        def: &RequestDef,
+        settings: &RequestSettings,
+        responses: &HashMap<ResponseRef, Result<String, String>>,
+    ) -> Filled {
+        let config = &self.session.tools.config;
         let variables = Variables {
             scopes: &self.scopes,
-            environment: &self.session.tools.config.environment,
+            environment: &config.environment,
+            files: &config.files,
+            answers: &self.session.questions,
+            responses,
+            defaults: !self.session.preview,
+            found: RefCell::default(),
+            depth: Cell::default(),
+            touched: Cell::default(),
         };
-        let mut missing = vec![];
-        let mut resolved = def.resolve(&variables, &mut missing);
-        let sends_body = sends_body(&resolved.method, settings);
-        if sends_body {
-            strip_json_comments(&mut resolved);
+        variables.fill(def, |method| sends_body(method, settings))
+    }
+
+    /// Phần của response một request khác, có thể phải gửi request đó trước.
+    async fn respond(&mut self, wanted: &ResponseRef) -> Result<String, String> {
+        let (value, sent) = self.session.respond(wanted, &self.turn, &self.scopes).await;
+        if let Some(Finished { report, scopes, .. }) = sent {
+            self.tests.extend(report.tests);
+            self.script_errors.extend(report.script_errors);
+            self.script_requests += report.script_requests;
+            self.send_failures.extend(report.send_failures);
+            self.scopes = Scopes {
+                local: mem::take(&mut self.scopes.local),
+                ..scopes
+            };
         }
-        self.request = view::request(&resolved, None);
-        let missing = missing_in_use(&resolved, sends_body, missing);
-        if !missing.is_empty() {
-            let text = format!("biến chưa khai báo: {}", missing.join(", "));
+        value
+    }
+
+    fn accept(&self, filled: Filled) -> Result<RequestDef, String> {
+        for variable in &filled.derived {
+            self.session.listener.reveal(Reveal::Variable(variable));
+        }
+        if !filled.failed.is_empty() {
+            let text = filled.failed.join("\n");
+            if !self.session.preview {
+                return Err(text);
+            }
+            self.warn(text);
+        }
+        let texts = [
+            ("biến chưa khai báo", &filled.missing),
+            ("chưa trả lời", &filled.unanswered),
+        ];
+        for (what, names) in texts {
+            if names.is_empty() {
+                continue;
+            }
+            let text = format!("{what}: {}", names.join(", "));
             if self.session.require_variables {
                 return Err(text);
             }
             self.warn(text);
         }
-        Ok(resolved)
+        Ok(filled.def)
     }
 
     fn cookies(&self, url: &WireUrl) -> Vec<CookieView> {

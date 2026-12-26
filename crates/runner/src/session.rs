@@ -1,4 +1,5 @@
 use std::{
+    collections::HashMap,
     sync::{
         Arc, Mutex, PoisonError,
         atomic::{AtomicU64, Ordering},
@@ -8,7 +9,7 @@ use std::{
 
 use s1post_auth::{SignContext, Signer, Verdict, load_aws_profile};
 use s1post_cookies::Jar;
-use s1post_core::{Auth, Request};
+use s1post_core::{Auth, Exchange, Request};
 use s1post_http::{Client, ConnectionUse, SendOptions};
 use s1post_model::Settings;
 use s1post_script::{Engine, Environment};
@@ -21,6 +22,7 @@ use crate::{
     plan::{ItemInfo, Step},
     random,
     reminders::Reminders,
+    responses::Responses,
     settings::RequestSettings,
 };
 
@@ -69,6 +71,10 @@ pub(crate) struct Session {
     pub logins: Logins,
     /// Lời nhắc của request đang chạy, kể cả lời nhắc phát sinh ở request do script của nó gọi.
     pub warnings: Mutex<Vec<String>>,
+    pub questions: HashMap<String, String>,
+    /// Response mới nhất của mỗi request trong lần chạy này, theo vị trí trong `steps`.
+    pub answers: Mutex<HashMap<usize, (SystemTime, Arc<Exchange>)>>,
+    pub responses: Option<Arc<dyn Responses>>,
 }
 
 impl Session {

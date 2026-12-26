@@ -95,7 +95,7 @@ impl ScriptHost {
         let turn = Turn {
             depth: self.turn.depth + 1,
             attempt: 1,
-            ..self.turn
+            ..self.turn.clone()
         };
         Ok(Box::pin(self.session.perform(&steps[at], turn, scopes)).await)
     }

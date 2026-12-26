@@ -5,7 +5,7 @@ use s1post_core::Scope;
 use s1post_http::ClientConfig;
 use s1post_model::Settings;
 
-use crate::{files::FileAccess, plan::Selection};
+use crate::{files::FileAccess, plan::Selection, responses::Responses};
 
 /// Phần dựng một lần rồi dùng cho nhiều lần chạy.
 pub struct RunnerConfig {
@@ -76,6 +76,10 @@ pub struct RunOptions {
     pub retry: Option<Retry>,
     /// Dựng và ký request nhưng không gửi gì, kể cả từ script.
     pub preview: bool,
+    /// Câu trả lời cho các biến dạng `{{?Mã OTP}}`, theo tên câu hỏi.
+    pub answers: HashMap<String, String>,
+    /// Response của những lần gửi trước, cho `{{$response(…)}}`. `None` là chỉ biết lần chạy này.
+    pub responses: Option<Arc<dyn Responses>>,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
