@@ -1,7 +1,7 @@
 //! Biến: giá trị nào đang được dùng, đến từ đâu, và sửa giá trị riêng của máy này.
 
 use s1post_core::Variable;
-use s1post_store::{Kind, StoreError};
+use s1post_store::{CollectionDoc, Doc, EnvironmentDoc, Kind, StoreError, VariableDoc, Workspace};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ts_rs::TS;
@@ -18,6 +18,7 @@ pub(crate) fn routes() -> Vec<Route> {
         Route::new("variables.visible", visible),
         Route::new("variables.local", local),
         Route::new("variables.set", set),
+        Route::new("variables.keep", keep),
         Route::new("variables.forget", forget),
         Route::new("variables.reveal", reveal),
         Route::new("variables.dynamic", dynamic),
@@ -177,9 +178,7 @@ async fn set(ctx: Ctx, params: SetValue) -> Result<(), ApiError> {
     let scope = params.scope.clone();
     ctx.files(move |files| match files.get(&scope)?.kind {
         Kind::Environment | Kind::Collection => Ok(()),
-        Kind::Folder | Kind::Request => {
-            Err(StoreError::Refused("phần tử này không có biến".into()))
-        }
+        Kind::Folder | Kind::Request => Err(no_variables()),
     })
     .await?;
     if params.secret {
@@ -192,6 +191,76 @@ async fn set(ctx: Ctx, params: SetValue) -> Result<(), ApiError> {
         scopes: vec![params.scope],
     });
     Ok(())
+}
+
+/// Như `variables.set`, và khai biến trong file khi thiếu dòng đó thì `{{tên}}` chưa dùng được. Biến
+/// đang là bí mật thì vẫn là bí mật.
+async fn keep(ctx: Ctx, mut params: SetValue) -> Result<(), ApiError> {
+    let (scope, name) = (params.scope.clone(), params.name.clone());
+    let declared = ctx
+        .files(move |files| Ok(variables_of(files, &scope)?.1))
+        .await?;
+    let old = place_of(&declared, &name).map(|place| &declared[place]);
+    params.secret |= old.is_some_and(|variable| variable.secret);
+    let secret = params.secret;
+    let scope = params.scope.clone();
+    let is_ready = match old {
+        Some(old) => old.enabled && old.secret == secret,
+        // Giá trị riêng của máy này thì không cần có tên trong file.
+        None => !secret,
+    };
+    // Cất xong giá trị rồi mới sửa file, vì file có thể đang giữ bản duy nhất của giá trị cũ.
+    set(ctx.clone(), params).await?;
+    if is_ready {
+        return Ok(());
+    }
+    ctx.files(move |files| {
+        let (mut doc, mut list) = variables_of(files, &scope)?;
+        let place = place_of(&list, &name).unwrap_or_else(|| {
+            list.push(VariableDoc {
+                name,
+                ..VariableDoc::default()
+            });
+            list.len() - 1
+        });
+        let variable = &mut list[place];
+        variable.enabled = true;
+        variable.secret = secret;
+        if secret {
+            variable.value = None;
+        }
+        if let Doc::Environment(EnvironmentDoc { variables, .. })
+        | Doc::Collection(CollectionDoc { variables, .. }) = &mut doc
+        {
+            *variables = list;
+        }
+        files.save(&scope, doc, None)?;
+        Ok(())
+    })
+    .await
+}
+
+fn variables_of(files: &Workspace, scope: &str) -> Result<(Doc, Vec<VariableDoc>), StoreError> {
+    let doc = files.get(scope)?.doc.as_ref().clone();
+    let variables = match &doc {
+        Doc::Environment(doc) => doc.variables.clone(),
+        Doc::Collection(doc) => doc.variables.clone(),
+        Doc::Folder(_) | Doc::Request(_) => return Err(no_variables()),
+    };
+    Ok((doc, variables))
+}
+
+fn no_variables() -> StoreError {
+    StoreError::Refused("phần tử này không có biến".into())
+}
+
+/// Dòng đang có hiệu lực trong các dòng cùng tên, tức dòng cuối cùng không bị tắt.
+fn place_of(list: &[VariableDoc], name: &str) -> Option<usize> {
+    let last = |accepts: fn(&VariableDoc) -> bool| {
+        list.iter()
+            .rposition(|variable| variable.name == name && accepts(variable))
+    };
+    last(|variable| variable.enabled).or_else(|| last(|_| true))
 }
 
 #[derive(Deserialize, TS)]

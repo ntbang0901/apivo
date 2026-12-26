@@ -94,6 +94,47 @@ async fn turning_a_variable_into_a_secret_drops_its_plain_value() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn a_kept_value_is_usable_at_once() {
+    let bench = Bench::new().await;
+    let doc = environment(
+        "Thật",
+        json!([
+            { "name": "khoa", "value": "lo-trong-file" },
+            { "name": "tat", "value": "cu", "enabled": false },
+        ]),
+    );
+    let id = bench.add(None, doc).await;
+    let keep = |scope: &str, name: &str, secret: bool| json!({ "scope": scope, "name": name, "value": "rat-kin", "secret": secret });
+    for scope in [id.as_str(), "globals"] {
+        bench
+            .call("variables.keep", keep(scope, "khoa", true))
+            .await;
+        bench.call("variables.keep", keep(scope, "moi", true)).await;
+        // Đang là bí mật thì vẫn là bí mật, dù nơi gọi không nói vậy.
+        bench
+            .call("variables.keep", keep(scope, "moi", false))
+            .await;
+        bench
+            .call("variables.keep", keep(scope, "tat", false))
+            .await;
+    }
+    for params in [json!({ "environment": id }), json!({})] {
+        let list = bench.call("variables.visible", params).await;
+        let find = |name: &str| {
+            let mut all = list.as_array().unwrap().iter();
+            all.find(|one| one["name"] == name).unwrap().clone()
+        };
+        assert_eq!(find("khoa")["secret"], true);
+        assert_eq!(find("moi")["secret"], true);
+        assert_eq!(find("tat")["value"], "rat-kin");
+    }
+    let name = json!({ "scope": id, "name": "khoa" });
+    assert_eq!(bench.call("variables.reveal", name).await, "rat-kin");
+    assert!(!bench.files().contains("rat-kin"));
+    assert!(!bench.files().contains("lo-trong-file"));
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn visible_variables_come_in_order_of_priority() {
     let bench = Bench::new().await;
     let doc = json!({
