@@ -147,7 +147,7 @@ const CASES: Case[] = [
       '/login': { token: 'phien-thunder' },
       '/orders': { items: [{ id: 3, name: 'Cà phê' }] },
     },
-    passed: 6,
+    passed: 11,
     headers: { authorization: 'Bearer phien-thunder', 'x-folder': 'có' },
     secrets: ['mat-khau-thunder-66', 'mat-khau-db-thunder-9'],
   },
