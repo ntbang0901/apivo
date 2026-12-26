@@ -174,7 +174,9 @@ fn number_length(text: &str) -> Option<usize> {
     let end = text
         .find(|c: char| !c.is_ascii_digit() && !"+-.eE".contains(c))
         .unwrap_or(text.len());
-    text[..end].contains(|c: char| c.is_ascii_digit()).then_some(end)
+    text[..end]
+        .contains(|c: char| c.is_ascii_digit())
+        .then_some(end)
 }
 
 /// Chữ thật của phần ruột một chuỗi, vì `\/` hay `\u…` làm chữ trong file khác với giá trị.
@@ -202,7 +204,10 @@ mod tests {
                 r#"{"items":[1],"access_token":"abcd-1234","next":{"a":"#,
                 r#"{"items":[1],"access_token":"***","next":{"a":"#,
             ),
-            (r#"{"access_token":"abcd-1234-bị-cắt"#, r#"{"access_token":"***"#),
+            (
+                r#"{"access_token":"abcd-1234-bị-cắt"#,
+                r#"{"access_token":"***"#,
+            ),
             (
                 "{\"token\": \"abcd-1234\"}\n{\"token\": \"efgh-5678\"}",
                 "{\"token\": \"***\"}\n{\"token\": \"***\"}",
@@ -227,14 +232,23 @@ mod tests {
     #[test]
     fn only_the_value_changes_not_a_key_or_field_with_the_same_text() {
         assert_eq!(
-            hidden(r#"{"password":"password","kind":"password","pass":123456,"token_id":123456789}"#),
+            hidden(
+                r#"{"password":"password","kind":"password","pass":123456,"token_id":123456789}"#
+            ),
             r#"{"password":"***","kind":"password","pass":"***","token_id":123456789}"#
         );
     }
 
     #[test]
     fn broken_text_ends_without_trouble() {
-        for text in ["\"token\":", "\"token\":\"", "\"token\":\"\\", "\"token\":\"\\é", "\"", "\"\\"] {
+        for text in [
+            "\"token\":",
+            "\"token\":\"",
+            "\"token\":\"\\",
+            "\"token\":\"\\é",
+            "\"",
+            "\"\\",
+        ] {
             hidden(text);
         }
     }

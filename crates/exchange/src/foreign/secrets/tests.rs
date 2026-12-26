@@ -124,5 +124,8 @@ fn a_secret_that_starts_another_secret_does_not_leave_its_tail_behind() {
     let bundle = read("a.http", file.as_bytes()).unwrap();
     let written = written(&bundle);
     assert!(!written.contains("phan-duoi-rieng"), "{written}");
-    assert!(written.contains("ghi: {{apiKey}} và {{token}}"), "{written}");
+    assert!(
+        written.contains("ghi: {{apiKey}} và {{token}}"),
+        "{written}"
+    );
 }

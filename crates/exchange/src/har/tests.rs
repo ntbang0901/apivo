@@ -324,7 +324,8 @@ fn a_password_equal_to_its_own_field_name_keeps_the_field() {
 #[test]
 fn what_is_left_out_is_always_said() {
     let entry = |url: &str, body: Value| json!({ "request": { "method": "POST", "url": url, "headers": [], "postData": body } });
-    let broken = json!({ "mimeType": "text/plain", "text": "không phải base64", "encoding": "base64" });
+    let broken =
+        json!({ "mimeType": "text/plain", "text": "không phải base64", "encoding": "base64" });
     let file = json!({ "log": { "entries": [
         entry("wss://a.test/live", Value::Null),
         entry("https://a.test/up", broken),

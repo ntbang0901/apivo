@@ -21,7 +21,9 @@ impl Vault {
 
     pub(super) fn learn(&mut self, value: &str, name: &str) {
         // Dài đứng trước: token nằm trong một token dài hơn mà thay trước thì phần đuôi còn lại trong file.
-        let at = self.known.partition_point(|(known, _)| known.len() >= value.len());
+        let at = self
+            .known
+            .partition_point(|(known, _)| known.len() >= value.len());
         self.known.insert(at, (value.to_owned(), name.to_owned()));
     }
 
