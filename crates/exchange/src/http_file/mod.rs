@@ -197,6 +197,7 @@ fn convert(tree: &mut Tree, names: &mut Names, block: &parse::Block, bundle: &mu
         return;
     };
     let mut doc_of = Doc::Request(std::mem::take(doc));
+    names.setup = Some(vec![]);
     foreign::each_text(&mut doc_of, &mut |text| {
         for (name, question) in &prompts {
             *text = text.replace(&format!("{{{{{name}}}}}"), question);
@@ -205,6 +206,13 @@ fn convert(tree: &mut Tree, names: &mut Names, block: &parse::Block, bundle: &mu
     });
     if let Doc::Request(converted) = doc_of {
         *doc = converted;
+    }
+    let mut lines = names.setup.take().unwrap_or_default();
+    if !lines.is_empty() {
+        if !doc.scripts.before_request.is_empty() {
+            lines.push(std::mem::take(&mut doc.scripts.before_request));
+        }
+        doc.scripts.before_request = lines.join("\n");
     }
     for lost in std::mem::take(&mut names.lost) {
         bundle.note(

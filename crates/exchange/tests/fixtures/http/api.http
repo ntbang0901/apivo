@@ -84,7 +84,7 @@ query Stock {
 ###
 GET /health HTTP/1.1
 Host: kho.test
-X-Odd: {{$randomInt 1 10}} {{login.response.body.//token}}
+X-Odd: {{$aadToken}} {{login.response.body.//token}}
 
 ###
 GRPC localhost:5000

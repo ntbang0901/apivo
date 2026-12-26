@@ -15,6 +15,9 @@ pub(super) struct Names {
     pub outside: Vec<String>,
     /// Chỗ không chuyển được, chờ ghi thành lời chú.
     pub lost: Vec<String>,
+    /// Lệnh đặt biến mà script trước khi gửi của request đang đọc phải chạy. `None` khi chữ đang đổi
+    /// không thuộc request nào, nên không có script để đặt.
+    pub setup: Option<Vec<String>>,
 }
 
 pub(super) fn id_of(file: &str, name: &str) -> String {
@@ -88,11 +91,31 @@ impl Names {
             ("guid" | "uuid" | "random.uuid", "") => Some("{{$guid}}".to_owned()),
             ("random.email", "") => Some("{{$randomEmail}}".to_owned()),
             ("datetime", "iso8601") => Some("{{$isoTimestamp}}".to_owned()),
+            ("localDatetime", "iso8601") => {
+                Some("{{$isoTimestamp | date('YYYY-MM-DDTHH:mm:ssZ')}}".to_owned())
+            }
+            ("randomInt", range) if !range.is_empty() => self.random(range),
             (name, "") => {
                 let name = format!("${name}");
                 s1post_dynamic::generate(&name).map(|_| format!("{{{{{name}}}}}"))
             }
             _ => None,
         }
+    }
+
+    /// `{{$randomInt 1 10}}` của REST Client lấy số từ 1 tới 9, còn biến động cùng tên không nhận khoảng.
+    fn random(&mut self, range: &str) -> Option<String> {
+        let mut bounds = range.split_whitespace().map(str::parse::<i32>);
+        let (Some(Ok(low)), Some(Ok(high)), None) = (bounds.next(), bounds.next(), bounds.next())
+        else {
+            return None;
+        };
+        let width = i64::from(high) - i64::from(low);
+        let setup = self.setup.as_mut().filter(|_| width > 0)?;
+        let name = format!("randomInt_{}", setup.len() + 1);
+        setup.push(format!(
+            "pm.variables.set('{name}', Math.floor(Math.random() * {width}) + ({low}));"
+        ));
+        Some(format!("{{{{{name}}}}}"))
     }
 }

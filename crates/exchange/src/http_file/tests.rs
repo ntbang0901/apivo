@@ -106,7 +106,7 @@ fn requests_variables_and_environments_come_from_the_files() {
     let notes = notes(&bundle).join("\n");
     for words in [
         "GRPC localhost:5000: request WebSocket và gRPC",
-        "{{$randomInt 1 10}}",
+        "{{$aadToken}}",
         "{{login.response.body.//token}}",
         "dòng >> ghi response ra file",
         "dev: mục Security không phải biến",
@@ -153,4 +153,32 @@ fn pasted_requests_and_lone_environment_files_are_recognized() {
             .message
             .contains("request nào")
     );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn rest_client_random_ranges_and_local_dates_are_sent_like_before() {
+    let server = Server::start();
+    let text = format!(
+        "@host = {}\n\nGET {{{{host}}}}/dice?a={{{{$randomInt 5 6}}}}&b={{{{$randomInt -3 -2}}}}\n\
+         X-At: {{{{$localDatetime iso8601}}}}\n\n\
+         > {{%\nclient.test(\"ok\", () => client.assert(true));\n%}}\n",
+        server.url("")
+    );
+    let bundle = read("x.http", text.as_bytes()).unwrap();
+    assert_eq!(notes(&bundle), Vec::<String>::new());
+    assert_eq!(run(&bundle, &server).await, ["+ok"]);
+    let sent = &server.requests()[0];
+    assert_eq!(sent.target(), "/dice?a=5&b=-3");
+    let at = sent.header("X-At").unwrap();
+    assert!(at.len() == 25 && at.as_bytes()[10] == b'T', "{at}");
+}
+
+#[test]
+fn a_random_range_outside_a_request_is_left_for_the_user() {
+    let bundle = read(
+        "x.http",
+        b"@n = {{$randomInt 1 3}}\n\nGET http://a.test/{{n}}\n",
+    )
+    .unwrap();
+    assert!(notes(&bundle).join("\n").contains("{{$randomInt 1 3}}"));
 }
