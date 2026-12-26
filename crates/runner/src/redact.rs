@@ -252,6 +252,15 @@ impl Redactor {
     pub fn is_in(&self, bytes: &[u8]) -> bool {
         !self.off && self.known.is_in(bytes)
     }
+
+    /// Đoạn chữ dài nhất, tính bằng byte, có thể bị che vì là một giá trị đã biết. Ai che chữ đang về
+    /// từng đoạn thì phải giữ lại chừng này ở đuôi.
+    pub fn longest(&self) -> usize {
+        match self.off {
+            true => 0,
+            false => self.known.longest(),
+        }
+    }
 }
 
 #[cfg(test)]

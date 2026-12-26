@@ -81,7 +81,7 @@ pub(crate) async fn open(
     let Some(item) = recorder.answer() else {
         return Err(report);
     };
-    ctx.app.responses().add(&report.id, &item);
+    ctx.app.responses().add(&report.id, &item, &[]);
     if let Err(error) = space.save_cookies(&ctx.app) {
         report.warnings.push(error.message);
     }

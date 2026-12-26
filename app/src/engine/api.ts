@@ -55,7 +55,19 @@ moved: boolean, } | { "type": "trashChanged" } | { "type": "draftChanged", id: s
 /**
  * Cửa sổ vừa ghi, để nó khỏi nghe lại chính mình.
  */
-window: string | null, } | { "type": "workspaceChanged" } | { "type": "workspacesChanged" } | { "type": "workspaceMoved", path: string, } | { "type": "workspaceLost" } | { "type": "workspaceRemoved" } | { "type": "cloneProgress", job: string, stage: CloneStage, 
+window: string | null, } | { "type": "workspaceChanged" } | { "type": "workspacesChanged" } | { "type": "workspaceMoved", path: string, } | { "type": "workspaceLost" } | { "type": "workspaceRemoved" } | { "type": "receiving", send: string, 
+/**
+ * Tên của response trong bộ nhớ.
+ */
+id: string, 
+/**
+ * Tăng khi server được hỏi lại, ví dụ Digest: phần đã đọc trước đó bỏ đi.
+ */
+turn: number, status: number, bytes: number, 
+/**
+ * Số sự kiện SSE đã trọn.
+ */
+events: number, } | { "type": "cloneProgress", job: string, stage: CloneStage, 
 /**
  * Phần trăm của chặng này.
  */
@@ -763,6 +775,13 @@ place: string, text: string, };
 
 export type CurrentPassword = { current: string, };
 
+/**
+ * Vì sao phần thân không trọn.
+ */
+export type CutBy = "stopped" | "broken" | "timeout" | "tooLarge";
+
+export type CutView = { by: CutBy, reason: string, };
+
 export type DifferenceKind = "added" | "removed" | "changed" | "order";
 
 export type DiscardChanges = { keys: Array<string>, };
@@ -1422,6 +1441,16 @@ export type ImportedSecret = { name: string, hasValue: boolean, domains: Array<s
  */
 taken: boolean, };
 
+export type IncomingView = { turn: number, 
+/**
+ * Mili giây từ lúc gửi tới lúc có header.
+ */
+waited: number, events: number, 
+/**
+ * Phần thân là chữ, đọc được bằng `response.tail`.
+ */
+textual: boolean, response: ResponseView, };
+
 export type InsertTree = { tree: ItemTree, place: Spot, };
 
 export type ItemFacts = { path: string, 
@@ -2015,6 +2044,8 @@ kind?: string,
  */
 filter: string, from: number, count: number, };
 
+export type ReadIncoming = { id: string, };
+
 export type ReadLog = { log: string, filter?: MessageFilter, from: number, count: number, };
 
 export type ReadMessage = { log: string, seq: number, limit?: number, };
@@ -2060,6 +2091,12 @@ sort?: number, descending: boolean,
  * Chỉ giữ những dòng có chứa chữ này.
  */
 filter: string, from: number, count: number, };
+
+export type ReadTail = { id: string, 
+/**
+ * Byte đầu tiên muốn đọc, lấy từ `next` của lần trước.
+ */
+from: number, };
 
 export type ReadTemplate = { id: string, language: TemplateLanguage, };
 
@@ -2372,7 +2409,11 @@ headerBytes: number, bodyBytes: number,
 /**
  * Vì sao không giải nén được. Lúc đó body là byte thô.
  */
-decodeError: string | null, };
+decodeError: string | null, 
+/**
+ * Có khi body không trọn.
+ */
+cut: CutView | null, };
 
 export type RestoreCookies = { 
 /**
@@ -3257,6 +3298,8 @@ export type States = { app: { [key in string]: JsonValue },
  */
 workspace: { [key in string]: JsonValue }, };
 
+export type Stop = { send: string, };
+
 export type StopRun = { run: number, };
 
 export type StreamEvent = { 
@@ -3275,7 +3318,11 @@ retry: number | null,
 /**
  * Kết nối đóng khi sự kiện này chưa gửi xong.
  */
-unfinished: boolean, };
+unfinished: boolean, 
+/**
+ * Về sau header bao nhiêu mili giây. `null` khi không biết.
+ */
+at: number | null, };
 
 export type SuggestUrls = { text: string, limit: number, 
 /**
@@ -3326,6 +3373,12 @@ export type TableRow = {
  * Dòng thứ mấy trong bản gốc, tính từ 0.
  */
 index: number, cells: Array<TableCell>, };
+
+export type Tail = { turn: number, text: string, next: number, 
+/**
+ * Còn chữ chưa đọc.
+ */
+more: boolean, };
 
 export type Take = "skip" | "add" | "replace";
 
@@ -4190,15 +4243,18 @@ export interface Api {
   'request.retest': { params: RetestParams; result: SendReport };
   'request.saveFile': { params: SaveEmbedded; result: null };
   'request.send': { params: SendParams; result: SendReport };
+  'request.stop': { params: Stop; result: boolean };
   'response.at': { params: ReadValue; result: ValuePlace | null };
   'response.bytes': { params: ReadBytes; result: string };
   'response.event': { params: ReadRow; result: string };
   'response.events': { params: ReadEvents; result: EventPage };
+  'response.incoming': { params: ReadIncoming; result: IncomingView | null };
   'response.part': { params: ReadPart; result: string };
   'response.row': { params: ReadRow; result: Array<string> };
   'response.save': { params: SaveResponse; result: null };
   'response.shape': { params: ReadView; result: { [key in string]: Array<string> } };
   'response.table': { params: ReadTable; result: TablePage | null };
+  'response.tail': { params: ReadTail; result: Tail | null };
   'response.text': { params: ReadResponse; result: ResponseText };
   'response.value': { params: ReadValue; result: string | null };
   'response.view': { params: ReadView; result: ViewInfo };

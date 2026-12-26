@@ -11,6 +11,7 @@ pub(crate) mod quiet;
 pub(crate) mod recorder;
 pub(crate) mod report;
 mod retest;
+pub(crate) mod stream;
 
 use std::{collections::HashMap, sync::Arc};
 
@@ -41,6 +42,7 @@ pub(crate) use latest::Everywhere;
 use plan::Plan;
 use recorder::Recorder;
 use report::{Pair, PreviewHeader, PreviewView, SendReport, SendState};
+use stream::Live;
 
 pub(crate) fn routes() -> Vec<Route> {
     let own = vec![
@@ -52,6 +54,7 @@ pub(crate) fn routes() -> Vec<Route> {
     own.into_iter()
         .chain(embedded::routes())
         .chain(retest::routes())
+        .chain(stream::routes())
         .collect()
 }
 
@@ -124,23 +127,43 @@ async fn send(ctx: Ctx, params: SendParams) -> Result<SendReport, ApiError> {
     let send = Some(params.send.clone());
     let scripts = &compose.doc.scripts;
     vault::follow_edit(&ctx, &plan.owner.id, plan.saved_scripts.as_ref(), scripts)?;
-    let recorder = Arc::new(Recorder::new(ctx.clone(), send, &plan));
+    let live = Arc::new(Live::new(new_id(), params.send.clone()));
+    let recorder = Arc::new(Recorder::new(ctx.clone(), send, &plan).following(live.clone()));
     let replies = Replies::default();
     replies.overheard.join(recorder.clone());
     let options = plan.options_among(&ctx, &replies);
     let stop = space.begin(&params.send);
-    let outcome = tokio::select! {
-        outcome = runner.run(&plan.collection, options, recorder.clone()) => Some(outcome),
-        () = stop.notified() => None,
+    ctx.app.responses().begin(live.clone());
+    let mut running = std::pin::pin!(runner.run(&plan.collection, options, recorder.clone()));
+    let mut tick = tokio::time::interval(stream::EVERY);
+    let outcome = loop {
+        tokio::select! {
+            outcome = &mut running => break Some(outcome),
+            () = stop.notified() => break None,
+            _ = tick.tick() => ctx.report_incoming(&live),
+        }
     };
     space.finish(&params.send);
+    let (arrivals, cut) = live.end();
     let mut report = recorder.finish(at);
+    report.id.clone_from(&live.id);
+    if let Some(response) = &mut report.response {
+        response.cut = cut;
+    }
     match outcome {
-        Some(outcome) => plan.absorb(&ctx, &outcome?)?,
+        Some(Ok(outcome)) => plan.absorb(&ctx, &outcome)?,
+        Some(Err(error)) => {
+            ctx.app.responses().end(&live.id);
+            return Err(error.into());
+        }
         None => report.state = SendState::Cancelled,
     }
     if let Some(item) = recorder.answer() {
-        ctx.app.responses().add(&report.id, &item);
+        ctx.app.responses().add(&report.id, &item, &arrivals);
+    }
+    ctx.app.responses().end(&live.id);
+    report.arrivals = arrivals;
+    if recorder.answer().is_some() {
         space.save_cookies(&ctx.app)?;
     }
     history::remember(&ctx, &compose, &plan, &mut report, &recorder).await?;

@@ -55,6 +55,7 @@ export const sendReport = (extra: Partial<SendReport> = {}): SendReport => ({
     headerBytes: 100,
     bodyBytes: 5,
     decodeError: null,
+    cut: null,
   },
   hops: [hop()],
   tests: [],

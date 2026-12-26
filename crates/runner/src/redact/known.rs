@@ -147,6 +147,11 @@ impl Known {
     pub fn is_in(&self, bytes: &[u8]) -> bool {
         !self.exact.find(bytes, as_is).is_empty()
     }
+
+    /// Dạng mã hóa dài nhất là `\u00e9` hay `%C3%A9`, gấp ba số byte.
+    pub fn longest(&self) -> usize {
+        self.exact.longest.max(self.plain.longest.saturating_mul(3))
+    }
 }
 
 impl Set {

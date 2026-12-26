@@ -15,6 +15,7 @@ use super::{
     certificate::{CertificateView, chain},
     failure::{Barred, BarredView, Failure, FailureKind},
     owner::{self, Owners},
+    stream::CutView,
 };
 use crate::domain::{response::kind::ContentKind, vault};
 
@@ -60,6 +61,10 @@ pub struct SendReport {
     pub locked_script: bool,
     /// Mili giây từ lúc gửi tới lúc nhận xong, không tính thời gian chạy script.
     pub elapsed: f64,
+    /// Lúc về của từng sự kiện SSE, chỉ để mở lại từ lịch sử vẫn còn.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    #[ts(skip)]
+    pub arrivals: Vec<u32>,
     /// Environment đang chọn lúc gửi, chỉ ghi trong lịch sử.
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(skip)]
@@ -85,7 +90,7 @@ impl Pair {
 
     /// Các header server trả về. `Set-Cookie` không tính là bí mật, vì người dùng mở response ra
     /// chính là để xem nó. Địa chỉ chuyển hướng thì có: OAuth trả token về trong đó.
-    fn received(headers: &Headers, redactor: &Redactor) -> Vec<Self> {
+    pub(super) fn received(headers: &Headers, redactor: &Redactor) -> Vec<Self> {
         Self::list(headers, |header| {
             let shown = match header.name.to_ascii_lowercase().as_str() {
                 "set-cookie" => return false,
@@ -130,6 +135,8 @@ pub struct ResponseView {
     pub body_bytes: u64,
     /// Vì sao không giải nén được. Lúc đó body là byte thô.
     pub decode_error: Option<String>,
+    /// Có khi body không trọn.
+    pub cut: Option<CutView>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, TS)]
@@ -443,6 +450,7 @@ impl ResponseView {
             header_bytes: response.header_bytes,
             body_bytes: response.body_bytes,
             decode_error: response.decode_error.clone(),
+            cut: None,
         }
     }
 }
