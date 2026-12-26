@@ -81,6 +81,22 @@ pub(crate) fn request_to(name: &str, method: &str, url: &str) -> RequestDoc {
     }
 }
 
+/// Các cặp `tên=giá trị` của body form đã mã hóa kiểu URL, giải mã ra chữ thường.
+pub(crate) fn form_pairs(text: &str) -> Vec<Field> {
+    let plain = |part: &str| {
+        let spaced = part.replace('+', " ");
+        let bytes: Vec<u8> = percent_encoding::percent_decode_str(&spaced).collect();
+        decode(&bytes).into_owned()
+    };
+    text.split('&')
+        .filter(|pair| !pair.is_empty())
+        .map(|pair| {
+            let (name, value) = pair.split_once('=').unwrap_or((pair, ""));
+            Field::new(plain(name), plain(value))
+        })
+        .collect()
+}
+
 /// Biến thường, hoặc biến bí mật khi tên hay giá trị cho thấy vậy.
 pub(crate) fn variable(name: &str, value: impl Into<Value>) -> VariableDoc {
     let value = value.into();

@@ -1,0 +1,90 @@
+# Bộ thử của kho
+@base = {{host}}/api
+@trace = 7
+
+### Đăng nhập
+# @name login
+# @no-redirect
+# @timeout 30
+POST {{base}}/login HTTP/1.1
+Content-Type: application/json
+X-Request-Id: {{$uuid}}
+
+{
+  "user": "{{$processEnv API_USER}}",
+  "password": "{{password}}"
+}
+
+> {%
+  client.test("mã 200", function () {
+    client.assert(response.status === 200, "sai mã");
+  });
+  client.global.set("saved", response.body.token);
+%}
+
+###
+// @name orders
+< {%
+  request.variables.set("page", "2");
+%}
+GET {{base}}/orders
+    ?page={{page}}
+    &trace={{trace}}
+Authorization: Bearer {{login.response.body.$.token}}
+X-Api-Key: khoa-viet-thang-trong-file-23
+X-Saved: {{saved}}
+# chú thích giữa header
+
+<> 2026-01-01.200.json
+
+> ./check.js
+
+###
+# @no-cookie-jar
+# @prompt code
+POST {{base}}/form
+Content-Type: application/x-www-form-urlencoded
+
+name=c%C3%A0+ph%C3%AA
+&code={{code}}
+
+>> out.txt
+
+### Nhiều phần
+POST {{base}}/upload
+Content-Type: multipart/form-data; boundary=ranh
+
+--ranh
+Content-Disposition: form-data; name="note"
+
+dòng một
+dòng hai
+--ranh
+Content-Disposition: form-data; name="file"; filename="a.png"
+Content-Type: image/png
+
+< ./a.png
+--ranh--
+
+### Từ file
+POST {{base}}/import
+Content-Type: application/json
+
+< ./body.json
+
+###
+GRAPHQL {{base}}/graphql
+
+query Stock {
+  stock
+}
+
+{"a": 1}
+
+###
+GET /health HTTP/1.1
+Host: kho.test
+X-Odd: {{$randomInt 1 10}} {{login.response.body.//token}}
+
+###
+GRPC localhost:5000

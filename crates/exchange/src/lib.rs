@@ -11,6 +11,7 @@ mod foreign;
 mod format;
 mod har;
 mod hoppscotch;
+mod http_file;
 mod insomnia;
 mod option;
 mod own;
@@ -42,6 +43,7 @@ pub fn formats() -> &'static [&'static dyn Format] {
         &bruno::Bruno,
         &thunder::ThunderClient,
         &hoppscotch::Hoppscotch,
+        &http_file::HttpFile,
         &postman::FolderCollection,
         &postman::PostmanCollection,
         &postman::PostmanScope,

@@ -4,10 +4,7 @@ use base64::{Engine, engine::general_purpose::STANDARD};
 use s1post_store::{BodyDoc, BodyKind, Field, PartDoc, PartKind, RequestDoc};
 use serde_json::Value;
 
-use crate::{
-    foreign::{self, field_of, list_of},
-    text::decode,
-};
+use crate::foreign::{self, field_of, list_of};
 
 /// Lời chú khi có phần không giữ được.
 pub(super) fn read(data: &Value, doc: &mut RequestDoc) -> Option<&'static str> {
@@ -30,7 +27,7 @@ pub(super) fn read(data: &Value, doc: &mut RequestDoc) -> Option<&'static str> {
         BodyDoc {
             kind: BodyKind::Form,
             form: match params {
-                [] => pairs(&text),
+                [] => foreign::form_pairs(&text),
                 params => params
                     .iter()
                     .map(|one| Field::new(field_of(one, "name"), field_of(one, "value")))
@@ -67,20 +64,6 @@ pub(super) fn read(data: &Value, doc: &mut RequestDoc) -> Option<&'static str> {
     }
     doc.body = body;
     lost
-}
-
-fn pairs(text: &str) -> Vec<Field> {
-    let plain = |part: &str| {
-        let spaced = part.replace('+', " ");
-        decode(&percent_encoding::percent_decode_str(&spaced).collect::<Vec<u8>>()).into_owned()
-    };
-    text.split('&')
-        .filter(|pair| !pair.is_empty())
-        .map(|pair| {
-            let (name, value) = pair.split_once('=').unwrap_or((pair, ""));
-            Field::new(plain(name), plain(value))
-        })
-        .collect()
 }
 
 fn part(param: &Value) -> PartDoc {
