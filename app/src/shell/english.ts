@@ -79,4 +79,5 @@ export const english: Dictionary = {
   'Chỉ response': 'Response only',
   'Chế độ tập trung': 'Focus mode',
   'Bố cục': 'Layout',
+  'Hiện lại các khung khác': 'Show the other panes',
 };

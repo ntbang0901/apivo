@@ -11,17 +11,22 @@ import {
   attachTabs,
   EMPTY,
   followModel,
+  goToTab,
   joinPanes,
   openTab,
   removeTab,
   restoreModel,
   splitTab,
   type TabData,
+  tabKey,
+  togglePaneSize,
   useTabs,
 } from './tabs';
 
 const item = (id: string): TabData => ({ type: 'item', id });
 const ids = () => allTabs().map(({ id }) => id);
+const covering = () => useTabs.getState().model.maximizedTabsetId;
+const active = () => useTabs.getState().active?.id;
 
 let closed: TabData[] = [];
 function Closed() {
@@ -69,5 +74,17 @@ describe('các tab', () => {
     expect(closed).toEqual([]);
     act(() => removeTab(item('b')));
     expect(closed).toEqual([item('b')]);
+  });
+
+  it('tới tab ở khung đang bị che thì khung đó phải hiện ra', () => {
+    open('a', 'b');
+    act(() => splitTab(item('b'), 'right'));
+    act(togglePaneSize);
+    expect(covering()).toBeTruthy();
+    const hidden = active() === 'a' ? 'b' : 'a';
+    act(() => goToTab(tabKey(item(active() ?? ''))));
+    expect(covering()).toBeTruthy();
+    act(() => goToTab(tabKey(item(hidden))));
+    expect(covering()).toBeFalsy();
   });
 });

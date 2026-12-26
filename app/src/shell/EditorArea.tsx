@@ -1,5 +1,5 @@
 import clsx from 'clsx';
-import { ChevronDown, Plus } from 'lucide-react';
+import { ChevronDown, Minimize2, Plus } from 'lucide-react';
 import { useRef, useState } from 'react';
 import {
   type TabNode,
@@ -9,8 +9,15 @@ import {
 } from 'react-resizable-panels';
 import { t } from '@/i18n';
 import { useSettings } from '@/state/settings';
-import { attachTabs, followModel, savedLayout, type TabData } from '@/state/tabs';
-import { IconButton } from '@/ui/Button';
+import {
+  attachTabs,
+  followModel,
+  savedLayout,
+  type TabData,
+  togglePaneSize,
+  useTabs,
+} from '@/state/tabs';
+import { Button, IconButton } from '@/ui/Button';
 import { Divider } from '@/ui/Divider';
 import { EmptyState } from '@/ui/Notice';
 import { closeTabs } from './closing';
@@ -61,14 +68,20 @@ const renderTabContent = (tab: TabNode<TabData>) => {
   return <TabContent tab={tab.data} />;
 };
 
-const renderTabsetToolbar = () => <Toolbar />;
+const renderTabsetToolbar: Props['renderTabsetToolbar'] = ({ id }) => <Toolbar tabset={id} />;
 
-function Toolbar() {
+function Toolbar({ tabset }: { tabset: string }) {
+  const isCovering = useTabs(({ model }) => model.maximizedTabsetId === tabset);
   const search = useShortcut('tab.search');
   return (
     <>
       <NewMenu>
         <IconButton label={t('Mở tab mới')} icon={Plus} size="sm" />
+      {isCovering && (
+        <Button size="sm" variant="ghost" icon={Minimize2} onClick={togglePaneSize}>
+          {t('Hiện lại các khung khác')}
+        </Button>
+      )}
       </NewMenu>
       <IconButton
         label={t('Tìm trong các tab')}

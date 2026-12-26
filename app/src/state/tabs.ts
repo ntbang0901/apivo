@@ -127,9 +127,10 @@ export function openTab(
   const key = tabKey(data);
   const set = currentSet();
   const known = allTabs().find((tab) => tabKey(tab) === key);
+  if (beside) handle.restoreTabset();
   if (known) {
     if (!preview && known.preview) keepTab(known);
-    handle.selectTab(key);
+    selectTab(key);
     return;
   }
   const old = preview ? set?.tabs.find(({ data }) => data.preview && !docOf(data.id)?.dirty) : null;
@@ -142,6 +143,15 @@ export function openTab(
   // Người dùng chỉ lướt qua chứ không đóng nó, nên không kể vào những tab vừa đóng.
   if (old) {
     handle.closeTab(old.id);
+/** Tab nằm ở khung đang bị che thì phải mở khung đó ra. */
+function selectTab(key: string): void {
+  if (!handle) return;
+  const { root, maximizedTabsetId } = handle.getModel();
+  const set = tabsets(root).find(({ tabs }) => tabs.some(({ id }) => id === key));
+  if (maximizedTabsetId && set?.id !== maximizedTabsetId) handle.restoreTabset();
+  handle.selectTab(key);
+}
+
     forgetDoc(old.data.id);
   }
   if (beside) goToTab(key);
@@ -228,6 +238,7 @@ export function replaceTab(tab: TabData, next: TabData): void {
   handle.addTab({ id: tabKey(next), data }, { tabsetId: set.id, index, select: true });
   handle.closeTab(tabKey(tab));
 }
+  handle?.restoreTabset();
 
 /** Chuyển tab sang một khung mới ở cạnh khung hiện tại. */
 export function splitTab(tab: TabData, region: 'right' | 'bottom'): void {
@@ -239,7 +250,7 @@ export function splitTab(tab: TabData, region: 'right' | 'bottom'): void {
 
 /** Tới một tab ở bất cứ khung nào, và làm việc tiếp ở khung đó. */
 export function goToTab(key: string): void {
-  handle?.selectTab(key);
+  selectTab(key);
   requestAnimationFrame(() => {
     document.querySelector<HTMLElement>(`[data-tab-id="${CSS.escape(key)}"]`)?.focus();
     followFocus();

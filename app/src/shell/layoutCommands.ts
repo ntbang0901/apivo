@@ -62,7 +62,10 @@ export const layoutCommands: Command[] = [
   },
   {
     id: 'view.maximizePane',
-    title: () => t('Phóng to khung tab đang dùng'),
+    title: () =>
+      useTabs.getState().model.maximizedTabsetId
+        ? t('Hiện lại các khung khác')
+        : t('Phóng to khung tab đang dùng'),
     enabled: () => tabsets(useTabs.getState().model.root).length > 1,
     menu: ['view', 320],
     run: togglePaneSize,
