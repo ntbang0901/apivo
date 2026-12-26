@@ -78,7 +78,10 @@ struct Branch {
 }
 
 impl Branch {
-    fn plant(self) -> Tree {
+    fn plant(mut self) -> Tree {
+        if let Doc::Request(request) = &mut self.doc {
+            request.renew_examples();
+        }
         Tree {
             id: new_id(),
             doc: self.doc.into(),

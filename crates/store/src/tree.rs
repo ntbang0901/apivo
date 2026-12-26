@@ -68,9 +68,19 @@ impl Tree {
         if id != self.id {
             changed.insert(self.id.clone(), id.clone());
         }
+        let mut doc = self.doc.clone();
+        if id != self.id
+            && let Doc::Request(request) = doc.as_ref()
+            && !request.examples.is_empty()
+        {
+            // Ví dụ được tìm theo ID trong cả workspace, nên hai bản sao không được trùng.
+            if let Doc::Request(request) = Arc::make_mut(&mut doc) {
+                request.renew_examples();
+            }
+        }
         Self {
             id,
-            doc: self.doc.clone(),
+            doc,
             children: self
                 .children
                 .iter()

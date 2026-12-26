@@ -3,7 +3,7 @@ use serde_json::{Map, Value};
 use ts_rs::TS;
 
 use super::{AuthDoc, ExampleDoc, Field, LinkDoc, Scripts, SendSettings};
-use crate::compact;
+use crate::{compact, tree::new_id};
 
 /// Một HTTP request như người dùng soạn, còn nguyên `{{biến}}`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
@@ -177,6 +177,15 @@ impl Default for PartDoc {
             file_name: String::new(),
             description: String::new(),
             enabled: true,
+        }
+    }
+}
+
+impl RequestDoc {
+    /// Đặt ID mới cho mọi ví dụ, dùng khi request này là bản sao của một request vẫn còn đó.
+    pub fn renew_examples(&mut self) {
+        for example in &mut self.examples {
+            example.id = new_id();
         }
     }
 }

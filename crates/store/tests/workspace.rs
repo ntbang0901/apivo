@@ -3,7 +3,8 @@
 mod support;
 
 use s1post_store::{
-    CollectionDoc, Doc, EnvironmentDoc, GLOBALS, Place, StoreError, Tree, VariableDoc, Workspace,
+    CollectionDoc, Doc, EnvironmentDoc, ExampleDoc, GLOBALS, Place, RequestDoc, StoreError, Tree,
+    VariableDoc, Workspace,
 };
 use support::{Shop, collection, folder, request, text_of};
 
@@ -310,6 +311,31 @@ fn duplicates_stand_next_to_the_original_with_new_ids() {
     assert_eq!(shop.names(&copy), ["Một"]);
     let ids = |id: &str| shop.workspace.get(id).unwrap().children.clone();
     assert_ne!(ids(&copy), ids(&group));
+}
+
+#[test]
+fn a_copy_gets_its_own_examples() {
+    let mut shop = Shop::new();
+    let example = |id: &str| ExampleDoc {
+        id: id.into(),
+        ..ExampleDoc::default()
+    };
+    let id = shop.add(Doc::Request(Box::new(RequestDoc {
+        name: "Xem".into(),
+        examples: vec![example("a"), example("b")],
+        ..RequestDoc::default()
+    })));
+    let copy = shop.workspace.duplicate(&id, "Xem (bản sao)").unwrap();
+    let ids = |shop: &Shop, id: &str| -> Vec<String> {
+        let Doc::Request(doc) = shop.workspace.get(id).unwrap().doc.as_ref().clone() else {
+            panic!("không phải request");
+        };
+        doc.examples.into_iter().map(|one| one.id).collect()
+    };
+    assert_eq!(ids(&shop, &id), ["a", "b"]);
+    let copied = ids(&shop, &copy);
+    assert_eq!(copied.len(), 2);
+    assert!(!copied.contains(&"a".into()) && copied[0] != copied[1]);
 }
 
 #[test]
