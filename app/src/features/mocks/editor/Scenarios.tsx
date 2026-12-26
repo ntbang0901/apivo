@@ -8,7 +8,7 @@ import { Button, IconButton } from '@/ui/Button';
 import { ask } from '@/ui/dialogs';
 import { Badge } from '@/ui/Labels';
 import { Select } from '@/ui/Select';
-import { NumberField } from '@/ui/TextField';
+import { Field, NumberField } from '@/ui/TextField';
 import { activeScenario, scenarioName } from '../scenarios';
 import { useRunningMock, useScenario } from '../state';
 import styles from './Scenarios.module.css';
@@ -146,20 +146,23 @@ function Faults({ faults, onChange }: FaultsProps) {
       {number('perMinute', t('Giới hạn mỗi phút'), t('Quá số này thì trả 429.'), 100_000)}
       {number('chaosPercent', t('Lỗi ngẫu nhiên'), t('Phần trăm lần gọi bị lỗi 5xx.'), 100, '%')}
       <div className={styles.wide}>
-        <Select
-          label={t('Cách làm đứt kết nối')}
-          value={faults.end ?? ''}
-          options={[
-            { value: '', label: t('Không làm đứt') },
-            { value: 'close', label: t('Đóng ngay, không trả gì') },
-            { value: 'hang', label: t('Im lặng, để bên gọi hết giờ') },
-            { value: 'cut', label: t('Trả nửa chừng rồi đứt') },
-          ]}
-          onChange={(end) => {
-            const { end: _, ...others } = faults;
-            onChange(end === '' ? others : { ...others, end });
-          }}
-        />
+        <Field id="mock-end" label={t('Cách làm đứt kết nối')}>
+          <Select
+            id="mock-end"
+            label={t('Cách làm đứt kết nối')}
+            value={faults.end ?? ''}
+            options={[
+              { value: '', label: t('Không làm đứt') },
+              { value: 'close', label: t('Đóng ngay, không trả gì') },
+              { value: 'hang', label: t('Im lặng, để bên gọi hết giờ') },
+              { value: 'cut', label: t('Trả nửa chừng rồi đứt') },
+            ]}
+            onChange={(end) => {
+              const { end: _, ...others } = faults;
+              onChange(end === '' ? others : { ...others, end });
+            }}
+          />
+        </Field>
       </div>
       <label className={styles.wide}>
         <span className={styles.label}>{t('Chỉ áp cho các địa chỉ này, mỗi dòng một cái')}</span>

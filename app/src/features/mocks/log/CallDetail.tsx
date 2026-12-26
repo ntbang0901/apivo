@@ -117,7 +117,7 @@ function Why({ candidates }: { candidates: Candidate[] }) {
             <tr key={`${one.request} ${one.example}`}>
               <td>
                 {one.name}
-                <div className="mono">{one.path}</div>
+                <div className="mono">{`${one.method} ${one.path}`}</div>
               </td>
               <td>{one.score ?? t('Loại')}</td>
               <td>{one.why.join(', ')}</td>
