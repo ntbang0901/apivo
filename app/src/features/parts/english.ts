@@ -38,6 +38,8 @@ export const english: Dictionary = {
   'Sau tin trước {time} giây': '{time} s after the previous message',
   'Đóng chi tiết': 'Close details',
   'Tin này đã bị bỏ để nhường chỗ': 'This message was dropped to make room',
+  'Shift+bấm một tin khác, hoặc Shift+mũi tên, để xem hai tin cách nhau bao lâu.':
+    'Shift+click another message, or use Shift+arrows, to see the time between two messages.',
   'Đã xóa các tin': 'Messages cleared',
   'Không còn đưa lại được các tin đã xóa': "The cleared messages can't be brought back anymore",
   'Chưa xóa được các tin': "Couldn't clear the messages",

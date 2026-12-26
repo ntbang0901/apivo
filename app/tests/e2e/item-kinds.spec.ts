@@ -34,9 +34,8 @@ test('file WebSocket mở được, kéo thả, nhân đôi, xóa rồi lấy l�
   const page = await openApp();
   await row(page, /API cửa hàng/).click();
   await row(page, NAME).click();
-  await expect(page.getByText('Bản app này chưa soạn được WebSocket.')).toBeVisible();
-  await expect(page.getByRole('textbox', { name: 'Địa chỉ' })).toHaveValue('{{host}}/gia');
-  await expect(page.getByRole('button', { name: 'Hiện file' })).toBeVisible();
+  await expect(page.getByRole('combobox', { name: 'Địa chỉ' })).toContainText('/gia');
+  await expect(page.getByRole('button', { name: 'Nối', exact: true })).toBeVisible();
 
   await row(page, NAME).dragTo(page.getByRole('treeitem', { name: /^Sách/ }));
   await expect.poll(() => parentOf(workspace, id)).toBe(books);
@@ -98,11 +97,14 @@ test('tìm và thay, đổi tên biến, sửa ngoài app đều tới file WebS
 
   await page.getByRole('button', { name: 'Collections', exact: true }).click();
   await row(page, NAME).click();
-  const address = page.getByRole('textbox', { name: 'Địa chỉ' });
-  await expect(address).toHaveValue('{{may}}/bang-gia');
+  const address = page.getByRole('combobox', { name: 'Địa chỉ' }).filter({ visible: true });
+  await expect(address).toContainText('{{may}}/bang-gia');
+  // Đang gõ dở một tin thì file bị sửa ở ngoài: cả hai thay đổi đều phải còn.
+  await page.getByRole('textbox', { name: 'Nội dung tin' }).fill('đang gõ dở');
   const text = await readFile(path, 'utf8');
   await writeFile(path, text.replace('/bang-gia', '/sua-ngoai-app'));
-  await expect(address).toHaveValue('{{may}}/sua-ngoai-app');
+  await expect(address).toContainText('{{may}}/sua-ngoai-app');
+  await expect(page.getByRole('textbox', { name: 'Nội dung tin' })).toContainText('đang gõ dở');
   expect(await readFile(stranger, 'utf8')).toBe(written);
 });
 

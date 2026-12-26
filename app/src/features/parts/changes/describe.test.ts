@@ -42,6 +42,19 @@ describe('mô tả một phần đã đổi', () => {
     );
   });
 
+  it('kết nối WebSocket gọi theo tên ở khung soạn', () => {
+    expect(told({ part: 'connection', kind: 'added', name: 'protocols' })).toBe(
+      'Kết nối: thêm Subprotocol',
+    );
+    expect(told({ part: 'connection', name: 'reconnectAttempts' })).toBe(
+      'Kết nối: đổi Số lần nối lại khi đứt',
+    );
+    expect(told({ part: 'connection', name: 'reconnectIntervalMs' })).toBe(
+      'Kết nối: đổi Đợi giữa hai lần',
+    );
+    expect(told({ part: 'connection', name: 'maxMessageMb' })).toBe('Kết nối: đổi Cỡ tin lớn nhất');
+  });
+
   it('cài đặt của mock gọi theo tên ở khung soạn', () => {
     expect(told({ part: 'match', kind: 'added', name: 'body' })).toBe(
       'Chọn ví dụ: thêm So cả body',

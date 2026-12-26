@@ -9,17 +9,34 @@ import {
   Trash2,
   TriangleAlert,
 } from 'lucide-react';
-import type { ChangeAction, HistoryAction, MockMatch, PartChange } from '@/engine/api';
+import type {
+  ChangeAction,
+  HistoryAction,
+  MockMatch,
+  PartChange,
+  SocketConnection,
+} from '@/engine/api';
 import { settingTitle } from '@/features/parts/sendSettings';
 import { t } from '@/i18n';
 import { partName } from '@/shell/partNames';
 import { nodeOf } from '@/state/tree';
+
+const CONNECTION: Record<keyof SocketConnection, () => string> = {
+  protocols: () => 'Subprotocol',
+  reconnectAttempts: () => t('Số lần nối lại khi đứt'),
+  reconnectIntervalMs: () => t('Đợi giữa hai lần'),
+  maxMessageMb: () => t('Cỡ tin lớn nhất'),
+};
 
 const MATCHING: Record<keyof MockMatch, () => string> = {
   body: () => t('So cả body'),
   headers: () => t('So cả các header này'),
   loose: () => t('Chấp nhận đường dẫn gõ sai chút ít'),
 };
+
+/** Khóa app không biết thì giữ nguyên. */
+const own = (names: Partial<Record<string, () => string>>, name: string): string =>
+  names[name]?.() ?? name;
 
 /** Tên của một mục con như người dùng thấy, hoặc `null` khi nói ra cũng không thêm được gì. */
 function nameIn(part: string, name: string): string | null {
@@ -30,8 +47,10 @@ function nameIn(part: string, name: string): string | null {
       return name === 'beforeRequest' ? t('Trước khi gửi') : t('Sau khi nhận');
     case 'environments':
       return nodeOf(name)?.name ?? null;
+    case 'connection':
+      return own(CONNECTION, name);
     case 'match':
-      return name in MATCHING ? MATCHING[name as keyof MockMatch]() : name;
+      return own(MATCHING, name);
     case 'link':
     case 'address':
       return null;

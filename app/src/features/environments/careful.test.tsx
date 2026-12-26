@@ -7,6 +7,7 @@ import { newAsking, passGates } from '@/state/gates';
 import { DialogHost } from '@/ui/dialogs';
 import { fakeEngine } from '../../../tests/engine';
 import { fillWorld } from '../../../tests/world';
+import { blankSocket } from '../sockets/doc';
 import '../variables/questions';
 import './careful';
 
@@ -58,6 +59,13 @@ it('môi trường thường thì chỉ hỏi câu hỏi, với nút ghi đúng 
   await userEvent.keyboard('9{Enter}');
   expect(await passed).toEqual({ answers: { 'Mã OTP': '9' } });
   expect(engine.paramsOf('run.size')).toEqual([]);
+});
+
+it('nối WebSocket ở môi trường thật thì không hỏi', async () => {
+  start(true);
+  const doc = { ...blankSocket(), url: 'wss://a.test' };
+  expect(await passGates({ send: { doc, environment: 'that' } })).toEqual({});
+  expect(screen.queryByRole('dialog')).toBeNull();
 });
 
 it('gửi một request chỉ đọc vào môi trường thật thì không hỏi', async () => {

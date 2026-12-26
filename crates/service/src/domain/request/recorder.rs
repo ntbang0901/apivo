@@ -76,6 +76,14 @@ impl Recorder {
         }
     }
 
+    /// Che thêm những giá trị két mà các lượt trước của cùng một kết nối đã dùng.
+    pub fn seeded(self, vaulted: Redactor) -> Self {
+        Self {
+            vaulted: Mutex::new(vaulted),
+            ..self
+        }
+    }
+
     /// Kết quả của chính request, không tính các request do script gửi.
     pub fn answer(&self) -> Option<Arc<ItemReport>> {
         lock(&self.last).clone()

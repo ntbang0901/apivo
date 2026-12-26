@@ -31,8 +31,12 @@ export const useMocks = create<{
 export async function refresh(): Promise<void> {
   if (!useSession.getState().workspace) return;
   const isHere = whileHere();
-  const running = await call('mock.state', {});
-  if (isHere()) useMocks.setState({ running });
+  try {
+    const running = await call('mock.state', {});
+    if (isHere()) useMocks.setState({ running });
+  } catch {
+    // Danh sách đang có vẫn dùng được, và lần báo sau hay lần nhìn lại cửa sổ sẽ hỏi lại.
+  }
 }
 
 export const useRunningMock = (mock: string): MockRunning | undefined =>

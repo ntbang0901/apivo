@@ -85,13 +85,29 @@ async fn a_dropped_connection_and_a_message_too_big_say_why() {
     let Notice::Lost(why) = next(&mut notices).await else {
         panic!("phải báo đứt");
     };
-    assert!(why.contains("không chào"), "{why}");
+    assert!(why.contains("không nói lý do"), "{why}");
 
     let (_handle, mut notices) = open(&server, "/flood?n=1&size=200", 100).await;
-    let Notice::Lost(why) = next(&mut notices).await else {
-        panic!("phải báo quá cỡ");
+    let too_big = Notice::TooBig {
+        size: 200,
+        max: 100,
     };
-    assert!(why.contains("200") && why.contains("100"), "{why}");
+    assert_eq!(next(&mut notices).await, too_big);
+
+    let (_handle, mut notices) = open(&server, "/broken", 0).await;
+    let Notice::Broken(why) = next(&mut notices).await else {
+        panic!("phải báo sai chuẩn");
+    };
+    assert!(why.contains("UTF-8"), "{why}");
+
+    // Server biết mã vì sao app bỏ kết nối: tin quá lớn, chữ hỏng.
+    for _ in 0..500 {
+        if server.closes().len() == 2 {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(10)).await;
+    }
+    assert_eq!(server.closes(), [1009, 1007]);
 }
 
 #[tokio::test]

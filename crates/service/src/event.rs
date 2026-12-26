@@ -9,6 +9,7 @@ use crate::domain::{
     console::ConsoleEntry,
     login::LoginView,
     run::result::{RunCounts, RunEntry, RunRow},
+    socket::{SocketClosed, SocketHeartbeat, SocketRetry, SocketState},
     workspace::CloneStage,
 };
 
@@ -121,6 +122,15 @@ pub enum AppEvent {
         /// Trống khi quá nhiều dòng cùng lúc: giao diện đọc lại từ nhật ký.
         rows: Vec<CallRecord>,
         counts: MockCounts,
+    },
+    /// Một phiên WebSocket sang trạng thái khác, hoặc server vừa ping.
+    SocketChanged {
+        session: String,
+        state: SocketState,
+        retry: Option<SocketRetry>,
+        closed: Option<SocketClosed>,
+        heartbeat: SocketHeartbeat,
+        step: u64,
     },
     /// Có sự kiện bị rơi vì nơi nghe quá chậm. Giao diện phải đọc lại mọi thứ.
     Resync,

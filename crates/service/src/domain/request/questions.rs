@@ -5,6 +5,7 @@ use s1post_dynamic::expression::Question;
 use s1post_local::now;
 use s1post_model::Collection;
 use s1post_runner::{FileAccess, Outside, RunOptions, TokenInfo, TokenStore, ahead};
+use s1post_store::{BodyDoc, BodyKind, Doc};
 use serde::Serialize;
 use ts_rs::TS;
 
@@ -33,9 +34,26 @@ impl From<Question> for Asked {
     }
 }
 
+/// Với WebSocket thì tin đang gửi cũng được hỏi, như body của request.
 pub(super) async fn questions(ctx: Ctx, params: Outgoing) -> Result<Vec<Asked>, ApiError> {
-    let plan = Plan::of(&ctx, params.doc, &params.place).await?;
+    let plan = Plan::of(&ctx, with_message(params.doc), &params.place).await?;
     Ok(of(&ctx, &plan)?.into_iter().map(Asked::from).collect())
+}
+
+fn with_message(doc: Doc) -> Doc {
+    let Doc::WebSocket(socket) = &doc else {
+        return doc;
+    };
+    let text = socket.message.text.clone();
+    let Some(mut request) = doc.as_request() else {
+        return doc;
+    };
+    request.body = BodyDoc {
+        kind: BodyKind::Text,
+        text,
+        ..BodyDoc::default()
+    };
+    Doc::Request(Box::new(request))
 }
 
 pub(super) fn of(ctx: &Ctx, plan: &Plan) -> Result<Vec<Question>, ApiError> {

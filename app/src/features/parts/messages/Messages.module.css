@@ -131,6 +131,12 @@
   background: var(--accent-soft);
 }
 
+/* Chữ mờ trên nền của dòng đang chọn thì không đủ tương phản. */
+.row.chosen .time,
+.row.chosen .size {
+  color: var(--text-2);
+}
+
 .side {
   display: flex;
   flex: none;
@@ -230,4 +236,11 @@
 
 .facts b {
   color: var(--text);
+}
+
+.hint {
+  margin: 0;
+  padding: 2px 12px;
+  color: var(--text-2);
+  font-size: var(--text-sm);
 }

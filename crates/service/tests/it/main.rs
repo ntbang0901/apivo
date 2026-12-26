@@ -46,6 +46,7 @@ mod settings;
 mod snippet;
 mod snippet_leaks;
 mod snippet_runs;
+mod socket;
 mod suggest;
 mod support;
 mod template;

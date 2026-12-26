@@ -5,6 +5,7 @@ import { setLanguage, t } from '@/i18n';
 import { toast, toastError } from '@/ui/toast';
 import { checkDrafts, fillDrafts } from './docs';
 import { dispatch, onEngine } from './events';
+import { sayGoodbye } from './farewell';
 import { writeNow } from './later';
 import { fillMemory, recall, remember } from './memory';
 import { readOwn, writeOwn } from './own';
@@ -113,7 +114,10 @@ async function fill(workspace: WorkspaceInfo): Promise<void> {
   // Bỏ cây cũ xuống trước, để không khung nào vẽ dữ liệu của workspace này bằng tab của workspace kia.
   const left = useSession.getState().workspace;
   useSession.setState({ phase: 'starting', workspace: null, lost: false });
-  if (left) await call('workspace.close').catch(() => {});
+  if (left) {
+    await sayGoodbye();
+    await call('workspace.close').catch(() => {});
+  }
   enterWorkspace(workspace.id);
   const [tree, states, drafts] = await Promise.all([
     call('workspace.tree'),
@@ -134,6 +138,7 @@ async function fill(workspace: WorkspaceInfo): Promise<void> {
 export const closeWorkspace = (): Promise<void> =>
   inTurn(async () => {
     await writeNow();
+    await sayGoodbye();
     await call('workspace.close');
     await leave();
   });

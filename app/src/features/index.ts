@@ -23,6 +23,7 @@ import { runner } from './runner';
 import { search } from './search';
 import { settings } from './settings';
 import { snippets } from './snippets';
+import { sockets } from './sockets';
 import { templates } from './templates';
 import { terminal } from './terminal';
 import { trash } from './trash';
@@ -38,6 +39,7 @@ const parts: Feature = { id: 'parts', english: { ...english, ...shellEnglish } }
 export const FEATURES: Feature[] = [
   parts,
   request,
+  sockets,
   collections,
   checks,
   visualizer,
