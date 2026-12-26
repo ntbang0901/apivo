@@ -1,6 +1,7 @@
 //! Đọc và sửa từng phần tử của cây.
 
 mod carry;
+mod left;
 mod survey;
 mod transfer;
 
@@ -251,8 +252,8 @@ async fn relocate(ctx: Ctx, params: Relocate) -> Result<Moved, ApiError> {
     let mut left = None;
     if let Some(into) = into {
         // Phải tính trước khi chuyển, vì sau đó không còn biết chúng từ đâu tới.
-        let used = carry::used_by(&ctx, ids.clone()).await?;
-        left = Some(carry::missing_in(&ctx, &into, used).await?);
+        let used = left::used_by(&ctx, ids.clone()).await?;
+        left = Some(left::missing_in(&ctx, &into, used).await?);
     }
     let undo = ctx
         .files(move |files| files.relocate(&ids, &place.into()))
