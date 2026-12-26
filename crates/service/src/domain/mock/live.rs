@@ -17,7 +17,7 @@ use super::{
     MockId, MockRunning, PortBusy, plan, point,
     record::{self, Hidden},
 };
-use crate::{ApiError, AppEvent, app::WeakApp, ctx::Ctx};
+use crate::{ApiError, AppEvent, app::WeakApp, ctx::Ctx, domain::workspace::real};
 
 struct Running {
     live: Live,
@@ -127,8 +127,9 @@ pub(super) async fn all(ctx: &Ctx) -> Result<Vec<MockRunning>, ApiError> {
         .map(|((_, mock), running)| (mock.clone(), running.clone()))
         .collect();
     let mut list: Vec<MockRunning> = own.iter().map(|(mock, one)| view(mock, one)).collect();
+    let root = real(&space.root);
     for other in running::all(ctx.app.data_dir()).await {
-        let is_here = other.workspace == space.root && other.pid != std::process::id();
+        let is_here = real(&other.workspace) == root && other.pid != std::process::id();
         if is_here && !list.iter().any(|one| one.mock == other.mock) {
             list.push(MockRunning {
                 mock: other.mock,
@@ -395,8 +396,9 @@ pub(super) async fn stop(ctx: Ctx, params: MockId) -> Result<(), ApiError> {
         }
         None => {
             let others = running::all(ctx.app.data_dir()).await;
+            let root = real(&space.root);
             let mine =
-                |one: &&running::Running| one.mock == params.mock && one.workspace == space.root;
+                |one: &&running::Running| one.mock == params.mock && real(&one.workspace) == root;
             let Some(other) = others.iter().find(mine) else {
                 return Ok(());
             };

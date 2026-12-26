@@ -181,10 +181,15 @@ async fn a_mock_run_by_another_program_is_shown_and_can_be_stopped() {
     let live = Live::start(plan, PortChoice::Any, options, other.clone(), other)
         .await
         .unwrap();
+    // Dòng lệnh ghi đường dẫn thật, còn app giữ đường dẫn người dùng đã chọn, có thể đi qua
+    // một lối tắt. Hai cách viết đó vẫn là một workspace.
+    let elsewhere = tempfile::tempdir().unwrap();
+    let shortcut = elsewhere.path().join("loi-tat");
+    std::os::unix::fs::symlink(files.root(), &shortcut).unwrap();
     let entry = running::Running {
         mock: mock.clone(),
         name: "Đơn hàng".into(),
-        workspace: files.root().to_owned(),
+        workspace: shortcut,
         port: live.port(),
         token: "ma-cua-chuong-trinh-khac".into(),
         pid: std::process::id() + 1,
