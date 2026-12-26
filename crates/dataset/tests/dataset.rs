@@ -627,3 +627,15 @@ async fn a_script_asking_with_a_secret_keeps_its_rows_off_the_disk() {
     assert!(files() > 0);
     data.close(open.id);
 }
+
+#[test]
+fn a_copied_file_gets_a_name_every_system_can_check_out() {
+    assert_eq!(s1post_dataset::safe_name("a/b: c?.csv"), "a-b- c-.csv");
+    assert_eq!(
+        s1post_dataset::safe_name("<x>|\"y\"*.json"),
+        "-x---y--.json"
+    );
+    assert_eq!(s1post_dataset::safe_name("bảng điểm . "), "bảng điểm");
+    assert_eq!(s1post_dataset::safe_name("Con.csv"), "_Con.csv");
+    assert_eq!(s1post_dataset::safe_name(".."), "du-lieu.csv");
+}

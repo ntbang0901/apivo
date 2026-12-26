@@ -50,12 +50,29 @@ pub fn keep_copy(root: &Path, from: &Path, name: &str) -> io::Result<String> {
     })
 }
 
-/// Một tên file trơn, không dẫn được ra khỏi thư mục chứa nó.
+/// Một tên file trơn, không dẫn được ra khỏi thư mục chứa nó. Workspace đi qua Git sang máy khác,
+/// nên tên phải mở được cả trên Windows.
 pub fn safe_name(name: &str) -> String {
-    let name = name.replace(['/', '\\'], "-");
-    let name = name.trim_start_matches('.');
-    let name = if name.is_empty() { "du-lieu.csv" } else { name };
-    name.to_owned()
+    let barred = |one: char| one.is_control() || "<>:\"/\\|?*".contains(one);
+    let name = name.replace(barred, "-");
+    let name = name.trim_start_matches('.').trim_end_matches(['.', ' ']);
+    if name.is_empty() {
+        return "du-lieu.csv".to_owned();
+    }
+    let stem = name.split('.').next().unwrap_or_default();
+    // Windows giữ những tên này cho thiết bị, có đuôi file cũng vậy.
+    let device = ["con", "prn", "aux", "nul"]
+        .iter()
+        .any(|one| stem.eq_ignore_ascii_case(one))
+        || matches!(
+            stem.to_ascii_lowercase().as_bytes(),
+            [b'c', b'o', b'm', b'1'..=b'9'] | [b'l', b'p', b't', b'1'..=b'9']
+        );
+    if device {
+        format!("_{name}")
+    } else {
+        name.to_owned()
+    }
 }
 
 fn same(a: &Path, b: &Path) -> io::Result<bool> {
