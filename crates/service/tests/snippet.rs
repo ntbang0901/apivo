@@ -187,6 +187,36 @@ async fn a_method_can_be_a_variable_too() {
     assert!(code(&view).starts_with("{{cach_goi}} /don-hang"), "{view}");
 }
 
+/// Biến thường nhưng nằm trong ô mật khẩu: để tên thì người đọc còn biết điền gì vào.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_variable_in_a_password_field_keeps_its_name_in_every_kind_of_body() {
+    let bench = Bench::new().await;
+    let variables = json!([
+        { "name": "mat_khau", "value": "tên-chó-nhà-tôi" }, { "name": "ma_pin", "value": "778899" },
+        { "name": "ten", "value": "An" },
+    ]);
+    let shop = shop(&bench, json!({ "variables": variables })).await;
+    let text = r#"{"password": "{{mat_khau}}", "secret": {{ma_pin}}, "tên": "{{ten}}"}"#;
+    let part = |name: &str, value: &str| json!({ "name": name, "value": value });
+    let fields = json!([part("password", "{{mat_khau}}"), part("tên", "{{ten}}")]);
+    let graphql = json!({ "type": "graphql", "query": "{ a }", "variables": text });
+    for (body, pin) in [
+        (json!({ "type": "json", "text": text }), true),
+        (graphql, true),
+        (json!({ "type": "form", "form": fields }), false),
+        (json!({ "type": "multipart", "parts": fields }), false),
+    ] {
+        let request = compose(&shop, json!({ "method": "POST", "body": body }));
+        let view = create(&bench, "curl", &request).await;
+        assert!(code(&view).contains("{{mat_khau}}"), "{view}");
+        assert!(!code(&view).contains("{{ten}}"), "{view}");
+        assert!(!code(&view).contains("****"), "{view}");
+        assert!(!view.to_string().contains("tên-chó-nhà-tôi"), "{view}");
+        assert_eq!(code(&view).contains("{{ma_pin}}"), pin, "{view}");
+        assert!(!view.to_string().contains("778899"), "{view}");
+    }
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn a_broken_part_does_not_take_the_rest_with_it() {
     let bench = Bench::new().await;

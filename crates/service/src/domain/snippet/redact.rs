@@ -1,7 +1,8 @@
 use std::collections::HashSet;
 
+use s1post_core::value_to_text;
 use s1post_exchange::snippet::{PartContent, SnippetBody, SnippetPart, SnippetRequest};
-use s1post_model::{Param, RequestDef, substitute};
+use s1post_model::{FormContent, Param, RequestDef, substitute};
 use s1post_runner::{MASK, Redactor};
 
 use super::marks::Marks;
@@ -13,12 +14,11 @@ const PROBE: &str = "chu thu";
 /// `api_key`. Giữ tên của chúng thì người đọc còn biết điền gì vào.
 pub(super) fn sensitive_variables(def: &RequestDef, names: &mut HashSet<String>) {
     let rules = Redactor::new();
+    let mut found = vec![];
     let mut take = |params: &[Param], hides: &dyn Fn(&str) -> bool| {
         for param in params.iter().filter(|param| hides(&param.key)) {
-            let mut found = vec![];
             let value = param.value.as_deref().unwrap_or_default();
             substitute(value, &|_: &str| None, &mut found);
-            names.extend(found);
         }
     };
     let field = |name: &str| rules.field(name, PROBE) == MASK;
@@ -26,9 +26,36 @@ pub(super) fn sensitive_variables(def: &RequestDef, names: &mut HashSet<String>)
         rules.header(name, PROBE).contains(MASK)
     });
     take(&def.url.query, &field);
-    if let Some(body) = &def.body {
-        take(&body.urlencoded, &field);
+    let Some(body) = &def.body else {
+        names.extend(found);
+        return;
+    };
+    take(&body.urlencoded, &field);
+    for part in &body.formdata {
+        if let FormContent::Text(value) = &part.content
+            && field(&part.key)
+        {
+            substitute(value, &|_: &str| None, &mut found);
+        }
     }
+    let variables = body.graphql.as_ref().and_then(|own| own.variables.as_ref());
+    for text in body.raw.iter().cloned().chain(variables.map(value_to_text)) {
+        sensitive_in_text(&text, &rules, &mut found);
+    }
+    names.extend(found);
+}
+
+/// Đặt vào mỗi biến một dãy số riêng rồi che thử: dãy nào mất bớt thì biến đó nằm trong ô bí mật.
+fn sensitive_in_text(text: &str, rules: &Redactor, found: &mut Vec<String>) {
+    let mut names = vec![];
+    substitute(text, &|_: &str| None, &mut names);
+    let number = |at: usize| format!("7040{at:05}1");
+    let place = |name: &str| names.iter().position(|own| own == name).map(number);
+    let filled = substitute(text, &place, &mut vec![]);
+    let cleaned = rules.body(&filled);
+    let count = |text: &str, at: usize| text.matches(&number(at)).count();
+    let hidden = (0..names.len()).filter(|at| count(&cleaned, *at) < count(&filled, *at));
+    found.extend(hidden.map(|at| names[at].clone()));
 }
 
 /// Bước cuối trước khi viết code: đổi mã tạm thành `{{tên}}`, và che những giá trị nhạy cảm gõ thẳng.
