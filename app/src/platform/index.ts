@@ -71,6 +71,11 @@ export interface Platform {
     /** Báo là có thứ mới để lấy. */
     listen(handler: () => void): void;
   };
+  /**
+   * Hộp chọn file và thư mục là của hệ điều hành: nó tự hỏi trước khi đè file, và `reveal` mở được thư
+   * mục thật. `false` khi người dùng tự gõ đường dẫn.
+   */
+  hasSystemDialogs: boolean;
   /** Mở thư mục chứa file trong Finder hoặc trình quản lý file. */
   reveal(path: string): Promise<void>;
   copy(text: string): Promise<void>;

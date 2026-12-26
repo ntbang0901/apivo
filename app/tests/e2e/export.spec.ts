@@ -1,0 +1,177 @@
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import type { Page } from '@playwright/test';
+import { blankCollection, blankFolder, blankRequest } from '../../src/state/blank';
+import { expect, type TestWorkspace, test } from './app';
+import type { Bridge } from './bridge';
+
+const SECRET = 'khoa-that-cua-cua-hang';
+
+async function fillShop({ add, call }: TestWorkspace, server: string): Promise<string> {
+  const collection = await add({
+    kind: 'collection',
+    ...blankCollection('Cửa hàng 😀'),
+    variables: [
+      { name: 'host', value: server, description: '', secret: false, enabled: true },
+      { name: 'khoa', value: null, description: '', secret: true, enabled: true },
+    ],
+  });
+  const folder = await add({ kind: 'folder', ...blankFolder('Đơn') }, { parent: collection });
+  await add(
+    {
+      kind: 'request',
+      ...blankRequest({
+        name: 'Xem đơn',
+        url: '{{host}}/echo',
+        headers: [{ name: 'X-Khoa', value: '{{khoa}}', description: '', enabled: true }],
+        scripts: {
+          beforeRequest: '',
+          afterResponse: "pm.test('Trả về 200', () => pm.response.to.have.status(200));",
+        },
+      }),
+    },
+    { parent: folder },
+  );
+  await call('variables.set', { scope: collection, name: 'khoa', value: SECRET, secret: true });
+  return collection;
+}
+
+const tree = (page: Page, name: string | RegExp) => page.getByRole('treeitem', { name });
+
+/** Trả lời hộp hỏi đường dẫn, thứ thay cho hộp lưu file khi app chạy trong trình duyệt. */
+async function givePath(page: Page, path: string): Promise<void> {
+  const field = page.getByRole('textbox', { name: 'Đường dẫn đầy đủ' });
+  await field.fill(path);
+  await field.press('Enter');
+}
+
+async function exportFromTree(page: Page, name: RegExp): Promise<void> {
+  await tree(page, name).first().click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Xuất…' }).click();
+}
+
+const target = (bridge: Bridge, name: string) => join(bridge.folder, name);
+
+async function importFile(page: Page, path: string): Promise<void> {
+  await page.keyboard.press('Meta+o');
+  await page.getByRole('button', { name: 'Chọn file', exact: true }).click();
+  await givePath(page, path);
+}
+
+test('xuất collection sau hai lần bấm, không kèm bí mật, nhập lại thành bản sao và gửi được', async ({
+  openApp,
+  workspace,
+  bridge,
+  server,
+}) => {
+  await fillShop(workspace, server.url);
+  const page = await openApp();
+  await exportFromTree(page, /Cửa hàng/);
+
+  const dialog = page.getByRole('dialog', { name: 'Xuất “Cửa hàng 😀”' });
+  await expect(dialog.getByText('1 giá trị bí mật không nằm trong file: khoa.')).toBeVisible();
+  await expect(dialog.getByText('Cửa hàng 😀.postman_collection.json')).toBeVisible();
+  const file = target(bridge, 'cua-hang.json');
+  await dialog.getByRole('button', { name: 'Xuất', exact: true }).click();
+  await givePath(page, file);
+  await expect(page.getByText('Đã xuất')).toBeVisible();
+  await expect(dialog).toBeHidden();
+  const written = await readFile(file, 'utf8');
+  expect(written).toContain('{{host}}/echo');
+  expect(written).not.toContain(SECRET);
+
+  await importFile(page, file);
+  await page.getByRole('radio', { name: 'Tạo bản sao', exact: true }).check();
+  await page.getByRole('button', { name: 'Nhập 1 collection' }).click();
+  await expect(tree(page, /Cửa hàng/)).toHaveCount(2);
+  // Chỉ mở bản sao, để request gửi đi chắc chắn là của bản vừa nhập.
+  await tree(page, /Cửa hàng 😀 \(/).press('ArrowRight');
+  await tree(page, /^Đơn/).press('ArrowRight');
+  await tree(page, /Xem đơn/).dblclick();
+  await page.getByRole('button', { name: 'Gửi', exact: true }).click();
+  await expect(page.getByText('200 OK')).toBeVisible();
+  expect(server.received.at(-1)?.path).toBe('/echo');
+});
+
+test('bật ghi cả giá trị bí mật thì nút đổi chữ và file có giá trị', async ({
+  openApp,
+  workspace,
+  bridge,
+  server,
+}) => {
+  await fillShop(workspace, server.url);
+  const page = await openApp();
+  await exportFromTree(page, /Cửa hàng/);
+  const dialog = page.getByRole('dialog', { name: 'Xuất “Cửa hàng 😀”' });
+  await dialog.getByRole('checkbox', { name: 'Ghi cả giá trị bí mật' }).check();
+  await expect(dialog.getByText('Ai có file là dùng được.')).toBeVisible();
+  await dialog.getByRole('button', { name: 'Xuất kèm bí mật' }).click();
+  const file = target(bridge, 'co-bi-mat.json');
+  await givePath(page, file);
+  await expect(page.getByText('Đã xuất')).toBeVisible();
+  expect(await readFile(file, 'utf8')).toContain(SECRET);
+});
+
+test('xuất toàn bộ dữ liệu từ Cài đặt rồi nhập vào workspace mới thì đủ số phần tử', async ({
+  openApp,
+  workspace,
+  bridge,
+  server,
+}) => {
+  await fillShop(workspace, server.url);
+  await workspace.add({
+    kind: 'environment',
+    name: 'Thử',
+    description: '',
+    color: '',
+    careful: false,
+    confirmChanges: false,
+    extends: null,
+    variables: [{ name: 'a', value: '1', description: '', secret: false, enabled: true }],
+  });
+  const page = await openApp();
+  await page.keyboard.press('Meta+Comma');
+  await page.getByRole('button', { name: 'Dữ liệu', exact: true }).click();
+
+  for (const [button, name] of [
+    ['Sao lưu…', 'sao-luu.zip'],
+    ['Xuất…', 'dump.zip'],
+  ] as const) {
+    await page.getByRole('button', { name: button, exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: 'Xuất toàn bộ dữ liệu' });
+    await dialog.getByRole('button', { name: 'Xuất', exact: true }).click();
+    await givePath(page, target(bridge, name));
+    await expect(dialog).toBeHidden();
+    await expectSameCounts(bridge, target(bridge, name), name);
+  }
+});
+
+/** Nhập file vào một workspace trống rồi so số phần tử với workspace gốc. */
+async function expectSameCounts(bridge: Bridge, path: string, name: string): Promise<void> {
+  const { id } = await bridge.call('workspace.create', {
+    path: join(bridge.folder, `moi-${name}`),
+    name,
+  });
+  const plan = await bridge.call(
+    'import.read',
+    { id: name, sources: [{ type: 'path', path }] },
+    id,
+  );
+  const choices = plan.files.map((file) => ({
+    file: file.id,
+    collections: file.collections.map(() => 'add' as const),
+    environments: file.environments.map(() => 'add' as const),
+    requests: false,
+    globals: 'missing' as const,
+  }));
+  await bridge.call('import.apply', { id: name, choices }, id);
+  const tree = await bridge.call('workspace.tree', {}, id);
+  const kinds = Object.values(tree.nodes).map((node) => node?.kind);
+  const count = (kind: string) => kinds.filter((one) => one === kind).length;
+  expect([
+    count('collection'),
+    count('folder'),
+    count('request'),
+    tree.environments.length,
+  ]).toEqual([1, 1, 1, 1]);
+}

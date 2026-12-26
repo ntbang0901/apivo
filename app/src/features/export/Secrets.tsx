@@ -1,0 +1,86 @@
+import type { ExportPlan } from '@/engine/api';
+import { t } from '@/i18n';
+import { openPlace } from '@/shell/openPlace';
+import { textAt } from '@/state/reveal';
+import { Banner } from '@/ui/Notice';
+import { Checkbox } from '@/ui/Toggle';
+import styles from './ExportDialog.module.css';
+import { Folded } from './Folded';
+
+interface Props {
+  plan: ExportPlan;
+  secrets: boolean;
+  localValues: boolean;
+  onSecrets: (on: boolean) => void;
+  onLocalValues: (on: boolean) => void;
+  /** Đóng hộp thoại để đi tới một chỗ. */
+  onLeave: () => void;
+}
+
+export function Secrets({ plan, secrets, localValues, onSecrets, onLocalValues, onLeave }: Props) {
+  const count = plan.secrets.length;
+  const names = plan.secrets.join(', ');
+  const go = (item: string, pointer: string) => {
+    onLeave();
+    void openPlace(item, (doc) => ({ pointer, from: 0, to: textAt(doc, pointer).length }));
+  };
+  return (
+    <>
+      {count > 0 && (
+        <section className={styles.part}>
+          {secrets ? (
+            <Banner kind="warn">
+              {t(
+                '{count} giá trị bí mật sẽ nằm trong file ở dạng đọc được: {names}. Ai có file là dùng được.',
+                { count, names },
+              )}
+            </Banner>
+          ) : (
+            <p>
+              {t(
+                '{count} giá trị bí mật không nằm trong file: {names}. Biến vẫn có mặt, để trống.',
+                { count, names },
+              )}
+            </p>
+          )}
+          <Checkbox label={t('Ghi cả giá trị bí mật')} checked={secrets} onChange={onSecrets} />
+        </section>
+      )}
+      {plan.localValues > 0 && (
+        <section className={styles.part}>
+          <Checkbox
+            label={t('Ghi giá trị riêng của máy này ({count} biến)', { count: plan.localValues })}
+            checked={localValues}
+            onChange={onLocalValues}
+          />
+          <p className={styles.hint}>
+            {t('Không chọn thì file ghi giá trị chung mà mọi người cùng thấy.')}
+          </p>
+        </section>
+      )}
+      {plan.plain.length > 0 && (
+        <section className={styles.part} aria-label={t('Bí mật viết thẳng')}>
+          <Banner kind="warn">
+            {t(
+              '{count} chỗ viết thẳng mật khẩu hay token, chúng sẽ nằm trong file. Muốn giữ lại thì cất vào biến bí mật trước.',
+              { count: plan.plain.length },
+            )}
+          </Banner>
+          <Folded
+            entries={plan.plain}
+            render={({ item, name, pointer, what }) => (
+              <li key={`${item}${pointer}`}>
+                <span>
+                  {name} <span className={styles.hint}>· {what}</span>
+                </span>
+                <button type="button" className={styles.link} onClick={() => go(item, pointer)}>
+                  {t('Tới chỗ đó')}
+                </button>
+              </li>
+            )}
+          />
+        </section>
+      )}
+    </>
+  );
+}
