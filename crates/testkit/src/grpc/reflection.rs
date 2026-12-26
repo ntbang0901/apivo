@@ -1,6 +1,6 @@
 //! Service reflection, đọc câu hỏi và trả lời bằng đúng định nghĩa công bố của gRPC.
 
-use prost_reflect::{DynamicMessage, Value, prost::Message};
+use prost_reflect::{DynamicMessage, MessageDescriptor, Value, prost::Message};
 use prost_types::{
     FileDescriptorProto, FileDescriptorSet, MethodDescriptorProto, ServiceDescriptorProto,
 };
@@ -53,53 +53,33 @@ fn editions() -> FileDescriptorProto {
     }
 }
 
-pub(super) fn answer(state: &State, question: &[u8]) -> Vec<u8> {
-    let types = Schema::compile(&Published, &["reflection.proto".to_owned()], &[])
-        .expect("reflection.proto biên dịch được");
-    let kind = |name: &str| {
+/// Các kiểu trong `reflection.proto` công bố.
+struct Types(Schema);
+
+impl Types {
+    fn new() -> Self {
+        let files = ["reflection.proto".to_owned()];
+        Self(Schema::compile(&Published, &files, &[]).expect("reflection.proto biên dịch được"))
+    }
+
+    fn kind(&self, name: &str) -> MessageDescriptor {
         let name = format!("grpc.reflection.v1.{name}");
-        types.message(&name).expect("kiểu của reflection")
-    };
-    let make = |name: &str, field: &str, value: Value| {
-        let mut message = DynamicMessage::new(kind(name));
+        self.0.message(&name).expect("kiểu của reflection")
+    }
+
+    fn make(&self, name: &str, field: &str, value: Value) -> DynamicMessage {
+        let mut message = DynamicMessage::new(self.kind(name));
         message.set_field_by_name(field, value);
         message
-    };
-    let asked = DynamicMessage::decode(kind("ServerReflectionRequest"), question)
-        .expect("câu hỏi đọc được");
-    let text = |field: &str| {
-        let value = asked
-            .has_field_by_name(field)
-            .then(|| asked.get_field_by_name(field))?;
-        value?.as_str().map(str::to_owned)
-    };
-    let set = state.schema.to_set();
-    let mut files = FileDescriptorSet::decode(set.as_slice())
-        .expect("mô tả đọc được")
-        .file;
-    if state.setup.reflect == Reflect::Editions {
-        files.push(editions());
     }
-    let found = |file: Option<&FileDescriptorProto>| match file {
-        Some(file) => {
-            let data = Value::Bytes(file.encode_to_vec().into());
-            let listed = make(
-                "FileDescriptorResponse",
-                "file_descriptor_proto",
-                Value::List(vec![data]),
-            );
-            ("file_descriptor_response", Value::Message(listed))
-        }
-        None => {
-            let error = make(
-                "ErrorResponse",
-                "error_message",
-                Value::String("không có".into()),
-            );
-            ("error_response", Value::Message(error))
-        }
-    };
-    let (field, value) = if text("list_services").is_some() {
+
+    /// Một `ServerReflectionResponse` chỉ có trường `field`.
+    fn response(&self, field: &str, value: DynamicMessage) -> Vec<u8> {
+        self.make("ServerReflectionResponse", field, Value::Message(value))
+            .encode_to_vec()
+    }
+
+    fn services(&self, files: &[FileDescriptorProto]) -> Vec<u8> {
         let services = files.iter().flat_map(|file| {
             let package = file.package();
             file.service
@@ -108,10 +88,63 @@ pub(super) fn answer(state: &State, question: &[u8]) -> Vec<u8> {
         });
         let listed = services
             .chain(["grpc.reflection.v1.ServerReflection".to_owned()])
-            .map(|name| Value::Message(make("ServiceResponse", "name", Value::String(name))))
+            .map(|name| Value::Message(self.make("ServiceResponse", "name", Value::String(name))))
             .collect();
-        let listed = make("ListServiceResponse", "service", Value::List(listed));
-        ("list_services_response", Value::Message(listed))
+        let listed = self.make("ListServiceResponse", "service", Value::List(listed));
+        self.response("list_services_response", listed)
+    }
+
+    fn files<'a>(&self, files: impl IntoIterator<Item = &'a FileDescriptorProto>) -> Vec<u8> {
+        let data = files
+            .into_iter()
+            .map(|file| Value::Bytes(file.encode_to_vec().into()))
+            .collect();
+        let listed = self.make(
+            "FileDescriptorResponse",
+            "file_descriptor_proto",
+            Value::List(data),
+        );
+        self.response("file_descriptor_response", listed)
+    }
+}
+
+fn descriptors(schema: &Schema) -> Vec<FileDescriptorProto> {
+    let set = schema.to_set();
+    FileDescriptorSet::decode(set.as_slice())
+        .expect("mô tả đọc được")
+        .file
+}
+
+/// Câu trả lời cho câu hỏi về danh sách service, và một câu trả lời mang mọi file một lượt.
+pub(super) fn everything(schema: &Schema) -> (Vec<u8>, Vec<u8>) {
+    let (types, files) = (Types::new(), descriptors(schema));
+    (types.services(&files), types.files(&files))
+}
+
+pub(super) fn answer(state: &State, question: &[u8]) -> Vec<u8> {
+    let types = Types::new();
+    let asked = DynamicMessage::decode(types.kind("ServerReflectionRequest"), question)
+        .expect("câu hỏi đọc được");
+    let text = |field: &str| {
+        let value = asked
+            .has_field_by_name(field)
+            .then(|| asked.get_field_by_name(field))?;
+        value?.as_str().map(str::to_owned)
+    };
+    let mut files = descriptors(&state.schema);
+    if state.setup.reflect == Reflect::Editions {
+        files.push(editions());
+    }
+    let found = |file: Option<&FileDescriptorProto>| match file {
+        Some(file) => types.files([file]),
+        None => {
+            let message = Value::String("không có".into());
+            let error = types.make("ErrorResponse", "error_message", message);
+            types.response("error_response", error)
+        }
+    };
+    if text("list_services").is_some() {
+        types.services(&files)
     } else if let Some(symbol) = text("file_containing_symbol") {
         found(files.iter().find(|file| {
             let package = file.package();
@@ -121,6 +154,5 @@ pub(super) fn answer(state: &State, question: &[u8]) -> Vec<u8> {
     } else {
         let name = text("file_by_filename").unwrap_or_default();
         found(files.iter().find(|file| file.name() == name))
-    };
-    make("ServerReflectionResponse", field, value).encode_to_vec()
+    }
 }

@@ -4,6 +4,7 @@
 //! Request điều khiển cách trả lời bằng metadata: `x-gzip` nén tin, `x-split` gửi từng byte,
 //! `x-pause-ms` nghỉ giữa các tin của `Spread`.
 
+mod fixtures;
 mod orders;
 mod reflection;
 mod tls;
@@ -18,6 +19,7 @@ use bytes::Bytes;
 use s1post_grpc::{Schema, Sources};
 use tokio::{net::TcpStream, sync::oneshot};
 
+pub use fixtures::e2e_fixtures;
 pub use tls::GrpcCertificates;
 
 /// File định nghĩa của server, đường dẫn tương đối như trong một workspace.

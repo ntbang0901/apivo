@@ -281,7 +281,7 @@ impl Sources for Errors {
 }
 
 /// Lỗi kèm `google.rpc.Status` có `BadRequest` và `ErrorInfo`.
-fn refusal_with_details() -> HeaderMap {
+pub(super) fn refusal_with_details() -> HeaderMap {
     let files = ["errors.proto".to_owned()];
     let types = Schema::compile(&Errors, &files, &[]).expect("proto lỗi chuẩn");
     let make = |name: &str, fields: &[(&str, Value)]| {
