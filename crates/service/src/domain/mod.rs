@@ -13,6 +13,7 @@ pub(crate) mod import;
 pub(crate) mod item;
 pub(crate) mod login;
 pub(crate) mod preferences;
+pub(crate) mod rename;
 pub(crate) mod request;
 pub(crate) mod response;
 pub(crate) mod search;
@@ -43,6 +44,7 @@ pub(crate) fn routes() -> Vec<Route> {
         item::routes(),
         login::routes(),
         preferences::routes(),
+        rename::routes(),
         request::routes(),
         response::routes(),
         search::routes(),

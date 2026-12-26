@@ -93,12 +93,9 @@ impl ScriptHost {
             scopes.local.set(key, value.clone());
         }
         self.session.listener.reveal(Reveal::Scopes(&scopes));
-        let turn = Turn {
-            depth: self.turn.depth + 1,
-            attempt: 1,
-            ..self.turn.clone()
-        };
-        Ok(Box::pin(self.session.perform(&steps[at], turn, scopes)).await)
+        let step = &steps[at];
+        let turn = self.turn.inside(&step.info);
+        Ok(Box::pin(self.session.perform(step, turn, scopes)).await)
     }
 
     fn warn(&self, text: &str) {

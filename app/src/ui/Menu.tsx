@@ -119,6 +119,41 @@ export function ContextMenu({ items, children }: ContextMenuProps) {
   );
 }
 
+export interface Point {
+  x: number;
+  y: number;
+}
+
+interface MenuAtProps {
+  items: MenuEntry[];
+  /** Chỗ vừa bấm chuột phải. */
+  at: Point;
+  onClose: () => void;
+}
+
+/**
+ * Menu mở sẵn ở một chỗ, cho nơi chỉ thỉnh thoảng mới thay menu của hệ điều hành. `ContextMenu` thì
+ * luôn chặn menu đó, kể cả khi không có mục nào để hiện.
+ */
+export function MenuAt({ items, at, onClose }: MenuAtProps) {
+  const anchor = { getBoundingClientRect: () => new DOMRect(at.x, at.y, 0, 0) };
+  return (
+    <Base.Root open onOpenChange={(open) => !open && onClose()}>
+      <Base.Portal>
+        <Base.Positioner
+          className={styles.positioner}
+          anchor={anchor}
+          align="start"
+          side="bottom"
+          sideOffset={2}
+        >
+          <Popup items={items} />
+        </Base.Positioner>
+      </Base.Portal>
+    </Base.Root>
+  );
+}
+
 function Popup({ items }: { items: MenuEntry[] | (() => MenuEntry[]) }) {
   return (
     <Base.Popup className={styles.popup}>

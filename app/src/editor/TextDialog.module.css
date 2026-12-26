@@ -1,0 +1,40 @@
+.text {
+  overflow: auto;
+  max-height: 320px;
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+  user-select: text;
+  white-space: pre-wrap;
+}
+
+.jwt {
+  display: grid;
+  gap: 8px;
+}
+
+.jwt h3 {
+  margin: 4px 0 0;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.time {
+  display: flex;
+  gap: 12px;
+}
+
+.time > :first-child {
+  width: 110px;
+  color: var(--text-2);
+}
+
+.expired {
+  color: var(--error);
+}

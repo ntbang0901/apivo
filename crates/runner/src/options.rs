@@ -8,7 +8,8 @@ use s1post_model::Settings;
 use crate::{
     files::FileAccess,
     plan::Selection,
-    tokens::{MemoryTokens, SavedRequests, Tokens},
+    saved::{Errand, SavedRequests},
+    tokens::{MemoryTokens, Tokens},
 };
 
 /// Phần dựng một lần rồi dùng cho nhiều lần chạy.
@@ -88,10 +89,12 @@ pub struct RunOptions {
     pub retry: Option<Retry>,
     /// Dựng và ký request nhưng không gửi gì, kể cả từ script.
     pub preview: bool,
-    /// Nơi tìm request đăng nhập nằm ngoài collection này.
+    /// Câu trả lời cho các biến dạng `{{?Mã OTP}}`, theo tên câu hỏi.
+    pub answers: HashMap<String, String>,
+    /// Nơi tìm request và response nằm ngoài lần chạy này. `None` là chỉ biết collection đang chạy.
     pub saved_requests: Option<Arc<dyn SavedRequests>>,
-    /// ID các request đăng nhập đang chờ lần chạy này.
-    pub logins: Vec<String>,
+    /// Lần chạy này có phải do request khác đang chờ nó không.
+    pub errand: Errand,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]

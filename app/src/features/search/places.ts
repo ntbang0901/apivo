@@ -1,7 +1,8 @@
-import type { SearchHit } from '@/engine/api';
 import { AUTH_KINDS } from '@/features/parts/authKinds';
 import { t } from '@/i18n';
 import type { SearchPlaceInfo } from '@/shell/registry';
+
+type Hit = Parameters<SearchPlaceInfo['describe']>[0];
 
 /** Ô nào của một dòng trong bảng. Giá trị là chỗ hay gặp nhất nên không cần nói. */
 function cell(pointer: string): string[] {
@@ -16,9 +17,9 @@ function cell(pointer: string): string[] {
   return name ? [name] : [];
 }
 
-const lineOf = ({ line }: SearchHit) => (line === null ? [] : [t('dòng {line}', { line })]);
+const lineOf = ({ line }: Hit) => (line === null ? [] : [t('dòng {line}', { line })]);
 
-function body(hit: SearchHit): string[] {
+function body(hit: Hit): string[] {
   const [, part] = hit.pointer.split('/');
   if (part === 'savedBodies') {
     return [t('Body đã lưu'), ...hit.names, ...cell(hit.pointer), ...lineOf(hit)];
@@ -27,7 +28,7 @@ function body(hit: SearchHit): string[] {
   return ['Body', ...hit.names, ...cell(hit.pointer), ...lineOf(hit)];
 }
 
-function example(hit: SearchHit): string[] {
+function example(hit: Hit): string[] {
   const [, , , side, part, , inner] = hit.pointer.split('/');
   const head = [t('Ví dụ'), ...hit.names];
   if (!part) return [...head, ...cell(hit.pointer)];
@@ -42,7 +43,7 @@ function example(hit: SearchHit): string[] {
   return [...head, ...(about ? [about] : []), ...(inner ? cell(hit.pointer) : []), ...lineOf(hit)];
 }
 
-function authParam({ pointer, names }: SearchHit): string[] {
+function authParam({ pointer, names }: Hit): string[] {
   const key = pointer.split('/')[2];
   const known = AUTH_KINDS.flatMap(({ params }) => params).find((param) => param.key === key);
   return known ? [known.label()] : names;

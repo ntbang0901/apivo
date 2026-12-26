@@ -1,8 +1,10 @@
 import { create } from 'zustand';
 import type { Compose, SendReport } from '@/engine/api';
-import { call, currentWorkspace } from '@/engine/client';
+import { call, currentWorkspace, whileHere } from '@/engine/client';
 import { keepApart } from './apart';
 import { docOf } from './docs';
+import { passGates } from './gates';
+import { trials } from './trials';
 import { activeEnvironment } from './variables';
 
 interface Sending {
@@ -41,16 +43,35 @@ export function composeOf(id: string): Compose | null {
   if (open?.doc.kind !== 'request') return null;
   const { kind: _, ...doc } = open.doc;
   const environment = activeEnvironment();
+  const tried = trials();
   return {
     doc,
+    ...(Object.keys(tried).length ? { trials: tried } : {}),
     ...(open.saved ? { item: id } : { draft: id }),
     ...(open.parent ? { parent: open.parent } : {}),
     ...(environment ? { environment } : {}),
   };
 }
 
-export async function sendRequest(id: string): Promise<SendReport | null> {
+/** Đang hỏi người dùng trước khi gửi, nên bấm gửi lần nữa không mở thêm hộp thoại. */
+const asking = new Set<string>();
+
+async function ready(id: string): Promise<Compose | null> {
   const request = composeOf(id);
+  if (!request || asking.has(id)) return null;
+  const isHere = whileHere();
+  asking.add(id);
+  try {
+    const passed = await passGates(request);
+    return isHere() ? passed : null;
+  } finally {
+    asking.delete(id);
+  }
+}
+
+/** `null` khi không có gì được gửi: tab không phải request, hoặc người dùng đổi ý lúc được hỏi. */
+export async function sendRequest(id: string): Promise<SendReport | null> {
+  const request = await ready(id);
   if (!request) return null;
   // Bấm gửi lần nữa là bỏ lần đang chạy.
   await cancelSend(id);

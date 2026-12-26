@@ -11,6 +11,7 @@ s1post-cookies.workspace = true
 s1post-core.workspace = true
 s1post-dynamic.workspace = true
 s1post-http.workspace = true
+s1post-inspect.workspace = true
 s1post-model.workspace = true
 s1post-oauth.workspace = true
 s1post-script.workspace = true
@@ -23,6 +24,7 @@ http = "1"
 jsonpath-rust.workspace = true
 mime_guess = { version = "2", default-features = false }
 percent-encoding = "2"
+serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
 tokio.workspace = true

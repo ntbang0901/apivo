@@ -13,7 +13,6 @@ export const english: Dictionary = {
   'Tên biến trong {scope}': 'Variable name in {scope}',
   'biến toàn cục': 'globals',
   Cất: 'Store',
-  'Tên không được có dấu cách hay dấu ngoặc nhọn': "The name can't contain spaces or braces",
   'Đã cất vào {{{name}}}': 'Stored in {{{name}}}',
   'Chưa cất được': "Couldn't store it",
   'Header đã gửi': 'Headers sent',
@@ -401,6 +400,18 @@ export const english: Dictionary = {
   '“{name}” còn thay đổi chưa lưu': '“{name}” has unsaved changes',
   '{count} mục còn thay đổi chưa lưu': '{count} {count:item has|items have} unsaved changes',
   'Lưu rồi tiếp tục': 'Save and continue',
+  'Chỉ có trên máy này': 'Only on this machine',
+  'File chưa khai báo các biến này. Ai lấy workspace qua Git thì không có chúng.':
+    "The file doesn't declare these. Anyone who gets the workspace through Git won't have them.",
+  'Khai báo tên trong file': 'Declare the name in the file',
+  'Môi trường nên dùng': 'Recommended environments',
+  'Đặt {name} làm mặc định': 'Make {name} the default',
+  'Bỏ ghim {name}': 'Unpin {name}',
+  'Chưa đổi được môi trường được ghim': "Couldn't change the pinned environments",
+  'Ghim một môi trường thì app tự bật nó khi bạn chuyển sang collection này.':
+    'Pin an environment and the app switches to it when you move to this collection.',
+  'Workspace chưa có môi trường nào.': 'This workspace has no environments yet.',
+  'Ghim môi trường': 'Pin an environment',
   'Tên collection': 'Collection name',
   'Tạo collection': 'Create collection',
 };

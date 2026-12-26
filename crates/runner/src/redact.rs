@@ -17,6 +17,11 @@ pub const MASK: &str = fields::MASKED;
 /// Giá trị ngắn hơn thế này trùng với chữ thường quá nhiều, che đi thì không đọc được báo cáo nữa.
 const SHORTEST: usize = 4;
 
+/// Tên có nghe như của một bí mật không: `matKhau` thì không, `password`, `x-api-key` thì có.
+pub(crate) fn is_secret_name(name: &str) -> bool {
+    names::is_key(name)
+}
+
 /// Che giá trị bí mật trước khi in ra màn hình hay ghi vào báo cáo.
 ///
 /// Có hai cách nhận ra bí mật: giá trị đã biết thì che ở mọi nơi, còn ô có tên như `password` thì

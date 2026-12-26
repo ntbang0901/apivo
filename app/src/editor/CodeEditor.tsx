@@ -37,18 +37,29 @@ import {
 } from '@codemirror/view';
 import { vim } from '@replit/codemirror-vim';
 import clsx from 'clsx';
-import { type CSSProperties, type Ref, useImperativeHandle, useLayoutEffect, useRef } from 'react';
+import {
+  type CSSProperties,
+  type Ref,
+  useContext,
+  useImperativeHandle,
+  useLayoutEffect,
+  useRef,
+} from 'react';
 import type { EditorSettings, VisibleVariable } from '@/engine/api';
 import { currentWorkspace } from '@/engine/client';
 import { useSettings } from '@/state/settings';
 import styles from './CodeEditor.module.css';
-import { useDynamicVariables } from './dynamic';
+import { useDynamicVariables, useVariableFunctions } from './dynamic';
+import { type FocusedText, fieldBefore, focusText } from './focused';
 import { indentOf } from './indent';
 import { type CodeLanguage, loadLanguage, readyLanguage } from './languages';
 import { phrases } from './phrases';
-import { useReveal } from './place';
+import { ItemContext, useReveal } from './place';
+import { literalAround, readsVariable } from './scriptValue';
 import { editorTheme } from './theme';
-import { variableCompletion, variableMarks } from './variables';
+import { useSelectionMenu } from './useSelectionMenu';
+import { useVariableCard } from './useVariableCard';
+import { variableAtCaret, variableCompletion, variableMarks } from './variables';
 
 interface Props {
   /** Tên của khung, cho trình đọc màn hình. */
@@ -104,7 +115,50 @@ export function CodeEditor(props: Props) {
   latest.current = props;
   const settings = useSettings((state) => state.editor);
   const dynamic = useDynamicVariables();
+  const functions = useVariableFunctions();
   const { variables, completions, extensions } = props;
+  const item = useContext(ItemContext);
+  const { hover, leave, open: openCard, card } = useVariableCard(() => box.current, variables);
+  const read = (): FocusedText | null => {
+    const now = view.current;
+    if (!now) return null;
+    const { onChange, language: kind } = latest.current;
+    const range = () => now.state.selection.main;
+    const put = (from: number, to: number, insert: string) => {
+      now.dispatch({
+        changes: { from, to, insert },
+        selection: { anchor: from, head: from + insert.length },
+        userEvent: 'input',
+      });
+      now.focus();
+    };
+    const replace = (text: string) => put(range().from, range().to, text);
+    // Script không thay `{{biến}}`, nên cả chuỗi phải đổi thành một lời gọi.
+    const useInScript = (name: string) => {
+      const literal = literalAround(now.state.doc.toString(), range().from, range().to);
+      if (literal) put(literal.from, literal.to, readsVariable(name));
+      return literal !== null;
+    };
+    const use = variables
+      ? (name: string) => {
+          replace(`{{${name}}}`);
+          return true;
+        }
+      : kind === 'javascript'
+        ? useInScript
+        : undefined;
+    return {
+      element: now.contentDOM,
+      item,
+      selected: () => now.state.sliceDoc(range().from, range().to),
+      hint: () => fieldBefore(now.state.sliceDoc(Math.max(0, range().from - 200), range().from)),
+      replace: onChange ? replace : undefined,
+      use: onChange ? use : undefined,
+      variable: () => variableAtCaret(now),
+      openCard: (place) => openCard(place, true),
+    };
+  };
+  const { openMenu, menu } = useSelectionMenu(read);
 
   // Dựng một lần. Những gì đổi sau đó được đưa vào qua các hiệu ứng phía dưới.
   // biome-ignore lint/correctness/useExhaustiveDependencies: giá trị mới nhất đọc qua `latest`
@@ -164,7 +218,7 @@ export function CodeEditor(props: Props) {
   }, [name]);
 
   useLayoutEffect(() => {
-    const sources = [completions, variables && variableCompletion(variables, dynamic)];
+    const sources = [completions, variables && variableCompletion(variables, dynamic, functions)];
     const override = sources.filter((source) => source !== undefined);
     view.current?.dispatch({
       effects: variableSupport.reconfigure([
@@ -172,7 +226,7 @@ export function CodeEditor(props: Props) {
         autocompletion(override.length ? { override, icons: false } : { icons: false }),
       ]),
     });
-  }, [variables, completions, dynamic]);
+  }, [variables, completions, dynamic, functions]);
 
   useLayoutEffect(() => {
     view.current?.dispatch({ effects: extra.reconfigure(extensions ?? []) });
@@ -197,12 +251,23 @@ export function CodeEditor(props: Props) {
       : 'var(--font-mono)',
   } as CSSProperties;
   return (
-    <section
-      ref={box}
-      aria-label={label}
-      className={clsx(styles.editor, fit && styles.fit, className)}
-      style={look}
-    />
+    <>
+      <section
+        ref={box}
+        aria-label={label}
+        className={clsx(styles.editor, fit && styles.fit, className)}
+        style={look}
+        onFocus={() => {
+          const text = read();
+          if (text) focusText(text);
+        }}
+        onContextMenu={openMenu}
+        onMouseMove={hover}
+        onMouseLeave={leave}
+      />
+      {card}
+      {menu}
+    </>
   );
 }
 

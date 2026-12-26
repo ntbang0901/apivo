@@ -1,14 +1,15 @@
 import { ChevronDown, Download, SendHorizontal, Square } from 'lucide-react';
-import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
+import { type CSSProperties, type KeyboardEvent, useEffect, useRef, useState } from 'react';
 import { VariableField } from '@/editor/VariableField';
 import { call } from '@/engine/client';
 import { formatNumber, t } from '@/i18n';
 import { platform } from '@/platform';
 import { pressedKeys, useShortcut } from '@/shell/shortcuts';
 import { editDoc, useDoc } from '@/state/docs';
+import { useEnvironment } from '@/state/environments';
 import { useParent } from '@/state/inherited';
 import { cancelSend, sendRequest, useSends } from '@/state/send';
-import { useVariables } from '@/state/variables';
+import { useActiveEnvironment, useVariables } from '@/state/variables';
 import { Button } from '@/ui/Button';
 import { Menu } from '@/ui/Menu';
 import { toast, toastError } from '@/ui/toast';
@@ -114,8 +115,15 @@ export async function sendAndSave(id: string): Promise<void> {
 function Send({ id }: { id: string }) {
   const keys = useShortcut('request.send');
   const saveKeys = useShortcut('request.sendAndSave');
+  const environment = useEnvironment(useActiveEnvironment());
+  const real = environment?.careful ? environment : null;
   return (
-    <div className={styles.send}>
+    <div
+      className={styles.send}
+      data-careful={real ? true : undefined}
+      style={real?.color ? ({ '--careful': real.color } as CSSProperties) : undefined}
+      title={real ? t('Đang dùng môi trường thật: {name}', { name: real.name }) : undefined}
+    >
       <Button variant="primary" icon={SendHorizontal} shortcut={keys} onClick={() => void send(id)}>
         {t('Gửi')}
       </Button>

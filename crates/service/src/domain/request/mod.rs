@@ -3,18 +3,20 @@
 mod certificate;
 mod embedded;
 mod failure;
+pub(crate) mod latest;
 mod owner;
 pub(crate) mod plan;
+mod questions;
 pub(crate) mod quiet;
 pub(crate) mod recorder;
 pub(crate) mod report;
 
-use std::sync::Arc;
+use std::{collections::HashMap, sync::Arc};
 
 use s1post_core::Scopes;
 use s1post_local::now;
 use s1post_model::{Collection, Node, Settings};
-use s1post_runner::{ItemOutcome, ItemReport, RunOptions, RunOutcome, Selection};
+use s1post_runner::{ItemOutcome, ItemReport, Limits, Redactor, RunOptions, RunOutcome, Selection};
 use s1post_store::{RequestDoc, new_id, settings_to_model};
 use serde::Deserialize;
 use ts_rs::TS;
@@ -24,6 +26,7 @@ use crate::{
     settings::AppSettings, values::Layer,
 };
 pub use failure::Failure;
+use latest::Everywhere;
 use plan::Plan;
 use recorder::Recorder;
 use report::{Pair, PreviewHeader, PreviewView, SendReport, SendState};
@@ -33,12 +36,14 @@ pub(crate) fn routes() -> Vec<Route> {
         Route::new("request.send", send),
         Route::new("request.cancel", cancel),
         Route::new("request.preview", preview),
+        Route::new("request.questions", questions::questions),
+        Route::new("request.runQuestions", questions::questions_of_run),
     ];
     own.into_iter().chain(embedded::routes()).collect()
 }
 
 /// Request đang soạn và nơi nó lấy biến, xác thực, script.
-#[derive(Clone, Deserialize, TS)]
+#[derive(Clone, Default, Deserialize, TS)]
 #[ts(optional_fields)]
 pub(crate) struct Compose {
     pub doc: RequestDoc,
@@ -49,6 +54,10 @@ pub(crate) struct Compose {
     pub environment: Option<String>,
     /// ID của bản nháp khi request chưa lưu, để lịch sử biết các lần gửi nào là của cùng một tab.
     pub draft: Option<String>,
+    /// Giá trị gõ thử cho biến chưa khai báo ở đâu. Chỉ dùng cho lần gửi này, không ghi lại.
+    pub trials: Option<HashMap<String, String>>,
+    /// Câu trả lời cho các biến dạng `{{?Mã OTP}}`. Không ghi lại.
+    pub answers: Option<HashMap<String, String>>,
 }
 
 #[derive(Deserialize, TS)]
@@ -60,7 +69,6 @@ struct SendParams {
 
 async fn send(ctx: Ctx, params: SendParams) -> Result<SendReport, ApiError> {
     let space = ctx.space()?.clone();
-    let settings = ctx.app.settings();
     let compose = params.request;
     let plan = Plan::new(&ctx, &compose).await?;
     let at = now();
@@ -81,7 +89,7 @@ async fn send(ctx: Ctx, params: SendParams) -> Result<SendReport, ApiError> {
     let recorder = Arc::new(Recorder::new(ctx.clone(), send, &plan));
     let stop = space.begin(&params.send);
     let outcome = tokio::select! {
-        outcome = runner.run(&plan.collection, plan.options(&settings), recorder.clone()) => Some(outcome),
+        outcome = runner.run(&plan.collection, plan.options(&ctx), recorder.clone()) => Some(outcome),
         () = stop.notified() => None,
     };
     space.finish(&params.send);
@@ -99,18 +107,25 @@ async fn send(ctx: Ctx, params: SendParams) -> Result<SendReport, ApiError> {
 }
 
 impl Plan {
-    pub(crate) fn options(&self, settings: &AppSettings) -> RunOptions {
+    pub(crate) fn limits(&self, settings: &AppSettings) -> Limits {
         let mut limits = network::limits(settings);
         if let Some(own) = self.timeout {
             limits.request = own;
         }
+        limits
+    }
+
+    pub(crate) fn options(&self, ctx: &Ctx) -> RunOptions {
+        let settings = ctx.app.settings();
+        let everywhere = Everywhere::new(ctx, self.chosen.clone(), self.answers.clone());
         RunOptions {
             environment: self.environment.clone(),
             globals: self.globals.clone(),
             selection: Selection::Only(vec![self.target.clone()]),
-            limits,
-            settings: defaults(settings),
-            saved_requests: Some(self.saved_requests.clone()),
+            limits: self.limits(&settings),
+            settings: defaults(&settings),
+            answers: self.answers.clone(),
+            saved_requests: Some(Arc::new(everywhere)),
             ..RunOptions::default()
         }
     }
@@ -169,8 +184,7 @@ async fn cancel(ctx: Ctx, params: CancelSend) -> Result<bool, ApiError> {
 async fn preview(ctx: Ctx, params: Compose) -> Result<PreviewView, ApiError> {
     let mut plan = Plan::new(&ctx, &params).await?;
     without_scripts(&mut plan.collection);
-    let redactor = plan.redactor();
-    let item = rehearse(&ctx, &plan).await?;
+    let (item, redactor) = rehearse(&ctx, &plan).await?;
     let hidden = |text: &String| redactor.text(text).into_owned();
     let warnings = item.warnings.iter().map(hidden).collect();
     let typed = |name: &str| {
@@ -200,20 +214,25 @@ async fn preview(ctx: Ctx, params: Compose) -> Result<PreviewView, ApiError> {
     })
 }
 
-/// Dựng và ký request của `plan` nhưng không gửi. Script trong đó, nếu còn, vẫn chạy.
-pub(crate) async fn rehearse(ctx: &Ctx, plan: &Plan) -> Result<Arc<ItemReport>, ApiError> {
+/// Dựng và ký request của `plan` nhưng không gửi. Script trong đó, nếu còn, vẫn chạy. Kèm theo là mọi
+/// bí mật đã biết, gồm cả giá trị do hàm trong biến tính ra.
+pub(crate) async fn rehearse(
+    ctx: &Ctx,
+    plan: &Plan,
+) -> Result<(Arc<ItemReport>, Redactor), ApiError> {
     let recorder = Arc::new(Recorder::new(ctx.clone(), None, plan));
     let options = RunOptions {
         preview: true,
-        ..plan.options(&ctx.app.settings())
+        ..plan.options(ctx)
     };
     let runner = ctx.space()?.runner(&ctx.app)?;
     runner
         .run(&plan.collection, options, recorder.clone())
         .await?;
-    recorder
+    let item = recorder
         .answer()
-        .ok_or_else(|| ApiError::internal("không xem trước được request"))
+        .ok_or_else(|| ApiError::internal("không xem trước được request"))?;
+    Ok((item, recorder.redactor()))
 }
 
 pub(crate) fn without_scripts(collection: &mut Collection) {

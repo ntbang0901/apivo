@@ -1,69 +1,79 @@
-//! Gửi một request đã lưu để lấy kết quả của nó cho việc khác. Console vẫn ghi, còn lịch sử và response
-//! đang mở thì không đổi.
+use std::{collections::HashMap, sync::Arc};
 
-use std::{fmt, sync::Arc};
+use s1post_runner::{Errand, ItemInfo, ItemReport, RunOptions};
+use s1post_store::{Doc, new_id};
 
-use s1post_runner::{ItemReport, RunOptions, SavedRequests, async_trait};
-use s1post_store::{Doc, RequestDoc, new_id};
-
-use super::{Compose, plan::Plan, recorder::Recorder};
+use super::{Compose, plan::Plan, questions, recorder::Recorder};
 use crate::{
     ApiError,
     ctx::Ctx,
     domain::console::{ConsoleBody, Level},
 };
 
+/// Chạy một request đã lưu vì việc khác cần kết quả của nó: script vẫn chạy, biến vẫn được giữ lại, và
+/// mọi thứ hiện ở console. Không vào lịch sử và không đổi khung response đang mở.
 pub(crate) async fn send_quietly(
     ctx: &Ctx,
     request: &str,
     environment: Option<&str>,
 ) -> Result<Arc<ItemReport>, ApiError> {
-    send_in_chain(ctx, request, environment, vec![]).await
+    send_for(ctx, request, environment, HashMap::new(), Errand::default()).await
 }
 
-/// `chain` là các request đang chờ request này.
-async fn send_in_chain(
+/// `answers` là những câu đã hỏi cho request đang chờ, vì mỗi câu chỉ hỏi một lần.
+pub(super) async fn send_for(
     ctx: &Ctx,
     request: &str,
     environment: Option<&str>,
-    chain: Vec<String>,
+    answers: HashMap<String, String>,
+    errand: Errand,
 ) -> Result<Arc<ItemReport>, ApiError> {
     let id = request.to_owned();
-    let doc: Option<RequestDoc> = ctx
-        .files(move |files| {
-            let entry = files.get(&id).ok();
-            Ok(entry.and_then(|entry| match entry.doc.as_ref() {
-                Doc::Request(doc) => Some(doc.as_ref().clone()),
-                _ => None,
-            }))
-        })
-        .await?;
-    let doc = doc.ok_or_else(|| ApiError::not_found("request này không còn trong workspace"))?;
+    let doc = ctx
+        .files(move |files| Ok(files.get(&id).ok().map(|entry| entry.doc.clone())))
+        .await?
+        .ok_or_else(|| ApiError::not_found("request này không còn trong workspace"))?;
+    let Doc::Request(doc) = doc.as_ref() else {
+        return Err(ApiError::invalid("chỉ gửi được một request"));
+    };
+    let name = doc.name.clone();
     let compose = Compose {
-        doc,
+        doc: doc.as_ref().clone(),
         item: Some(request.to_owned()),
-        parent: None,
         environment: environment.map(str::to_owned),
-        draft: None,
+        answers: Some(answers),
+        ..Compose::default()
     };
     let plan = Plan::new(ctx, &compose).await?;
+    let asked = questions::of(ctx, &plan)?;
+    let unanswered = asked.iter().filter(|question| question.default.is_none());
+    let unanswered: Vec<_> = unanswered.map(|question| question.name.as_str()).collect();
+    if !unanswered.is_empty() {
+        return Err(ApiError::refused(format!(
+            "{name} hỏi {} lúc gửi, nên phải tự mở nó ra gửi một lần",
+            unanswered.join(", ")
+        )));
+    }
+    let space = ctx.space()?;
     let send = new_id();
-    let why = format!(
-        "App gửi \"{}\" vì request khác cần kết quả của nó",
-        plan.name
-    );
+    let about = ItemInfo {
+        id: request.to_owned(),
+        name,
+        parents: vec![],
+        index: 0,
+    };
+    let why = "App tự gửi request này vì việc khác đang cần kết quả của nó.";
     let line = ConsoleBody::Log {
         level: Level::Info,
         values: vec![why.into()],
         masked: None,
     };
-    ctx.app.console().write(ctx, &send, None, line);
+    ctx.app.console().write(ctx, &send, Some(&about), line);
     let recorder = Arc::new(Recorder::new(ctx.clone(), Some(send), &plan));
     let options = RunOptions {
-        logins: chain,
-        ..plan.options(&ctx.app.settings())
+        errand,
+        ..plan.options(ctx)
     };
-    let space = ctx.space()?;
     let runner = space.runner(&ctx.app)?;
     let outcome = runner
         .run(&plan.collection, options, recorder.clone())
@@ -72,34 +82,5 @@ async fn send_in_chain(
     space.save_cookies(&ctx.app)?;
     recorder
         .answer()
-        .ok_or_else(|| ApiError::internal("request không cho kết quả nào"))
-}
-
-/// Cho engine tìm request đăng nhập nằm ngoài collection đang chạy.
-pub(crate) fn saved_requests(ctx: &Ctx, environment: Option<&str>) -> Arc<dyn SavedRequests> {
-    Arc::new(Workspace {
-        ctx: ctx.clone(),
-        environment: environment.map(str::to_owned),
-    })
-}
-
-struct Workspace {
-    ctx: Ctx,
-    environment: Option<String>,
-}
-
-impl fmt::Debug for Workspace {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_struct("Workspace")
-            .field("environment", &self.environment)
-            .finish_non_exhaustive()
-    }
-}
-
-#[async_trait]
-impl SavedRequests for Workspace {
-    async fn run(&self, id: &str, chain: Vec<String>) -> Result<Arc<ItemReport>, String> {
-        let sent = send_in_chain(&self.ctx, id, self.environment.as_deref(), chain).await;
-        sent.map_err(|error| error.message)
-    }
+        .ok_or_else(|| ApiError::internal("request chạy xong mà không có kết quả"))
 }

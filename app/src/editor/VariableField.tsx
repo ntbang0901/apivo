@@ -1,8 +1,8 @@
 import clsx from 'clsx';
 import {
   type KeyboardEvent,
-  type MouseEvent,
   type Ref,
+  useContext,
   useId,
   useImperativeHandle,
   useMemo,
@@ -10,14 +10,17 @@ import {
   useState,
 } from 'react';
 import type { VisibleVariable } from '@/engine/api';
-import { useDynamicVariables } from './dynamic';
+import { useDynamicVariables, useVariableFunctions } from './dynamic';
 import { type Flaw, hiddenFlaw } from './flaws';
-import { useRevealText } from './place';
+import { type FocusedText, fieldBefore, focusText } from './focused';
+import { ItemContext, useRevealText } from './place';
 import { replaceText } from './replaceText';
 import { type Offer, SuggestionRow, Suggestions } from './Suggestions';
 import { type Suggestion, suggestionsAt } from './suggest';
-import { splitTemplate, typingName, variableState } from './template';
-import { VariableCard } from './VariableCard';
+import { pieceAt, splitTemplate, typingName, variableState } from './template';
+import { variableTools } from './tools';
+import { useSelectionMenu } from './useSelectionMenu';
+import { useVariableCard } from './useVariableCard';
 import styles from './VariableField.module.css';
 import marks from './variables.module.css';
 
@@ -57,13 +60,7 @@ interface Props {
 }
 
 const MOST_ROWS = 8;
-const HOVER_DELAY = 350;
 const NO_OFFERS: readonly Offer[] = [];
-
-interface Hovered {
-  name: string;
-  place: HTMLElement;
-}
 
 /**
  * Ô nhập một dòng có tô màu và gợi ý `{{biến}}`.
@@ -97,19 +94,23 @@ export function VariableField({
   const input = useRef<HTMLTextAreaElement>(null);
   const layer = useRef<HTMLDivElement>(null);
   const mark = useRef<HTMLSpanElement>(null);
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const [caret, setCaret] = useState<number | null>(null);
   /** `null` khi người dùng chưa đi vào danh sách. */
   const [pointed, setPointed] = useState<number | null>(null);
-  const [hovered, setHovered] = useState<Hovered | null>(null);
+  const item = useContext(ItemContext);
+  const { hover, leave, open: openCard, card } = useVariableCard(() => layer.current, variables);
   const dynamic = useDynamicVariables();
+  const functions = useVariableFunctions();
   const list = useId();
   useImperativeHandle(ref, () => input.current as HTMLTextAreaElement, []);
   useRevealText(place, input);
 
   const found = useMemo(
-    () => (caret === null ? [] : suggestionsAt(value, caret, { variables, dynamic, suggestions })),
-    [caret, value, variables, dynamic, suggestions],
+    () =>
+      caret === null
+        ? []
+        : suggestionsAt(value, caret, { variables, dynamic, functions, suggestions }),
+    [caret, value, variables, dynamic, functions, suggestions],
   );
   const isOffering = caret !== null && !found.length && !typingName(value, caret);
   const rows: readonly Offer[] = isOffering
@@ -117,15 +118,18 @@ export function VariableField({
     : found.map((one) => ({
         key: one.label,
         content: <SuggestionRow {...one} />,
-        run: () => fill(one),
+        run: () => void fill(one),
       }));
   const open = rows.length > 0;
   const current = Math.min(pointed ?? (isOffering ? -1 : 0), rows.length - 1);
   const flaw = given === undefined && !multiline ? hiddenFlaw(value) : given;
   const close = () => setCaret(null);
 
-  const fill = ({ from, to, text }: Suggestion) => {
-    if (input.current) replaceText(input.current, from, to, text);
+  const fill = async ({ from, to, text, select, picker }: Suggestion) => {
+    const chosen = picker ? await variableTools().pickResponse?.() : text;
+    if (!input.current || !chosen) return;
+    replaceText(input.current, from, to, chosen);
+    if (select) input.current.setSelectionRange(from + select[0], from + select[1]);
   };
 
   const pick = ({ run }: Offer) => {
@@ -136,7 +140,8 @@ export function VariableField({
   const keyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if (event.nativeEvent.isComposing) return;
     if (open && navigate(event)) return;
-    if (event.key === 'Enter' && !(multiline && event.shiftKey)) {
+    // Alt+Enter mở thẻ của biến; bấm lệch ra ngoài biến thì không được thành gửi request.
+    if (event.key === 'Enter' && !event.altKey && !(multiline && event.shiftKey)) {
       event.preventDefault();
       close();
       onEnter?.();
@@ -158,7 +163,8 @@ export function VariableField({
     const first = isOffering ? -1 : 0;
     const places = rows.length - first;
     if (step) setPointed(((current - first + step + places) % places) + first);
-    else if ((event.key === 'Enter' || event.key === 'Tab') && chosen) pick(chosen);
+    else if ((event.key === 'Enter' || event.key === 'Tab') && !event.altKey && chosen)
+      pick(chosen);
     else if (event.key === 'Escape') close();
     else return false;
     event.preventDefault();
@@ -166,23 +172,36 @@ export function VariableField({
     return true;
   };
 
-  /** Lớp chữ màu nằm dưới ô nhập nên phải tự dò xem chuột đang ở trên biến nào. */
-  const hover = ({ clientX, clientY, buttons }: MouseEvent) => {
-    clearTimeout(timer.current);
-    if (buttons) return;
-    timer.current = setTimeout(() => {
-      const place = document
-        .elementsFromPoint?.(clientX, clientY)
-        .find((one): one is HTMLElement => one instanceof HTMLElement && 'variable' in one.dataset);
-      if (place && layer.current?.contains(place)) {
-        setHovered({ name: place.dataset.variable ?? '', place });
-      }
-    }, HOVER_DELAY);
+  const read = (): FocusedText | null => {
+    const element = input.current;
+    if (!element) return null;
+    const replace = (text: string) =>
+      replaceText(element, element.selectionStart, element.selectionEnd, text);
+    return {
+      element,
+      item,
+      selected: () => element.value.slice(element.selectionStart, element.selectionEnd),
+      replace: readOnly ? undefined : replace,
+      use: readOnly
+        ? undefined
+        : (name) => {
+            replace(`{{${name}}}`);
+            return true;
+          },
+      hint: () =>
+        fieldBefore(element.value.slice(0, element.selectionStart)) || nameBeside(element),
+      variable: () => {
+        const at = pieceAt(element.value, element.selectionStart)?.from;
+        return layer.current?.querySelector<HTMLElement>(`[data-from="${at}"]`) ?? null;
+      },
+      openCard: (place) => openCard(place, true),
+    };
   };
+  const { openMenu, menu } = useSelectionMenu(read);
 
   const lines = multiline ? Math.min(MOST_ROWS, value.split('\n').length) : 1;
   return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: chỉ để biết chuột rời đi, thẻ của biến cũng mở được bằng bàn phím trong bảng biến
+    // biome-ignore lint/a11y/noStaticElementInteractions: chỉ để biết chuột rời đi, thẻ của biến cũng mở được bằng phím tắt
     <div
       ref={field}
       className={clsx(
@@ -192,7 +211,7 @@ export function VariableField({
         dim && styles.dim,
         className,
       )}
-      onMouseLeave={() => clearTimeout(timer.current)}
+      onMouseLeave={leave}
     >
       <div ref={layer} className={styles.layer} aria-hidden>
         <Marked text={value} variables={variables} caret={caret} mark={mark} />
@@ -240,7 +259,12 @@ export function VariableField({
           layer.current.scrollTop = currentTarget.scrollTop;
         }}
         onKeyDown={keyDown}
+        onFocus={() => {
+          const text = read();
+          if (text) focusText(text);
+        }}
         onBlur={close}
+        onContextMenu={openMenu}
         onMouseMove={hover}
       />
       {open && (
@@ -254,16 +278,16 @@ export function VariableField({
           onPick={pick}
         />
       )}
-      {hovered && (
-        <VariableCard
-          name={hovered.name}
-          place={hovered.place}
-          variables={variables}
-          onClose={() => setHovered(null)}
-        />
-      )}
+      {card}
+      {menu}
     </div>
   );
+}
+
+/** Ô giá trị trong bảng: tên của dòng là tên hợp lý nhất cho biến. */
+function nameBeside(input: HTMLTextAreaElement): string {
+  const first = input.closest('[role="row"], tr')?.querySelector('textarea');
+  return first && first !== input ? first.value : '';
 }
 
 interface MarkedProps {
@@ -282,6 +306,7 @@ function Marked({ text, variables, caret, mark }: MarkedProps) {
         <span
           key={from}
           data-variable={name}
+          data-from={from}
           className={clsx(marks.variable, marks[variableState(name, variables)])}
         >
           {part}

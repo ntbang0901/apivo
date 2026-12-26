@@ -1,7 +1,12 @@
 import type { EditorView } from '@codemirror/view';
 import { Copy } from 'lucide-react';
 import type { MouseEvent } from 'react';
+import { transformItems } from '@/editor/selectionMenu';
+import { jsonPath } from '@/features/parts/jsonPath';
+import { responseRef } from '@/features/parts/responseRef';
+import { saveToVariable } from '@/features/parts/SaveValue';
 import { t } from '@/i18n';
+import { nodeOf } from '@/state/tree';
 import { copyText } from '@/ui/copy';
 import type { MenuEntry } from '@/ui/Menu';
 import { toast, toastError } from '@/ui/toast';
@@ -9,9 +14,8 @@ import { openLink } from '../openLink';
 import { changeTools, openTool } from '../state';
 import type { Body } from '../useBody';
 import { addCheck } from '../value/addCheck';
-import { jsonPath, lastName } from '../value/path';
+import { lastName } from '../value/path';
 import { readValue, type Value } from '../value/read';
-import { saveToVariable } from '../value/SaveValue';
 import type { Place } from './TextPane';
 import { linkAt } from './viewer';
 
@@ -45,6 +49,8 @@ export function pointedAt(view: EditorView, at = view.state.selection.main.head)
 /** Những việc làm được với một giá trị JSON. */
 function valueMenu(id: string, body: Body, place: Place): MenuEntry[] {
   const { hasPaths, kind } = body.info;
+  // Chỉ request đã nằm trong cây mới gọi tên được từ request khác.
+  const saved = kind === 'json' ? nodeOf(id) : undefined;
   const withValue = (run: (value: Value) => unknown) => async () => {
     try {
       const value = await readValue(body.wanted.view, place);
@@ -70,6 +76,20 @@ function valueMenu(id: string, body: Body, place: Place): MenuEntry[] {
       label: t('Chép đường dẫn'),
       onSelect: withPath((path) => copyText(jsonPath(path))),
     },
+    hasPaths &&
+      saved && {
+        label: t('Chép biến lấy giá trị này'),
+        onSelect: withPath((path) => {
+          const text = responseRef(saved, jsonPath(path));
+          if (!text)
+            return toast(t('Đường dẫn có dấu ngoặc nhọn nên không viết được trong {{ }}.'));
+          return copyText(
+            text,
+            t('Đã sao chép'),
+            t('Dán vào request khác, app sẽ lấy giá trị này từ response mới nhất.'),
+          );
+        }),
+      },
     hasPaths && {
       label: t('Lọc theo đường dẫn này'),
       onSelect: withPath((path) => {
@@ -94,6 +114,17 @@ function valueMenu(id: string, body: Body, place: Place): MenuEntry[] {
   ];
 }
 
+/** Chọn một phần của giá trị JSON thì tên của giá trị đó cũng là tên hợp lý cho biến. */
+async function saveSelection(
+  id: string,
+  body: Body,
+  isJson: boolean,
+  { place, selection }: Pointed,
+) {
+  const value = isJson ? await readValue(body.wanted.view, place).catch(() => null) : null;
+  await saveToVariable({ id, name: lastName(value?.path ?? []), value: selection });
+}
+
 export function textMenu(id: string, body: Body, isJson: boolean, pointed: Pointed): MenuEntry[] {
   const { place, link, selection } = pointed;
   return [
@@ -104,8 +135,9 @@ export function textMenu(id: string, body: Body, isJson: boolean, pointed: Point
     },
     selection !== '' && {
       label: t('Lưu đoạn đang chọn vào biến…'),
-      onSelect: () => void saveToVariable({ id, name: '', value: selection }),
+      onSelect: () => void saveSelection(id, body, isJson, pointed),
     },
+    ...(selection === '' ? [] : transformItems(selection)),
     selection !== '' && (isJson || link !== undefined) && '-',
     link !== undefined && {
       label: t('Mở link thành request mới'),

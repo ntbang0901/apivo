@@ -1,6 +1,7 @@
 //! Biến động dựng sẵn: `{{$guid}}`, `{{$timestamp}}`, `{{$randomEmail}}`…
 
 mod dice;
+pub mod expression;
 mod files;
 mod money;
 mod net;

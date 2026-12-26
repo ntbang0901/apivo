@@ -1,5 +1,14 @@
 import { create } from 'zustand';
-import type { Doc, JsonValue, Kind, LinkPart, RequestDoc, SetValue, Spot } from '@/engine/api';
+import type {
+  Doc,
+  EditedDoc,
+  JsonValue,
+  Kind,
+  LinkPart,
+  RequestDoc,
+  SetValue,
+  Spot,
+} from '@/engine/api';
 import { call, EngineError, errorMessage, whileHere } from '@/engine/client';
 import { t } from '@/i18n';
 import { toast } from '@/ui/toast';
@@ -41,6 +50,9 @@ export const useDocs = create<DocsState>(() => ({ docs: {}, problems: {} }));
 const SAVE_DELAY = 400;
 const loading = new Map<string, Promise<void>>();
 const saving = new Set<string>();
+/** Số việc đang đổi nhiều file một lúc, và những phần tử nằm chờ chúng xong. */
+let together = 0;
+const waiting = new Set<string>();
 /** Những phần tử mà chữ đang hiện là do gõ ở chính cửa sổ này. */
 const typedHere = new Set<string>();
 
@@ -366,11 +378,60 @@ async function amendFile(
   }
 }
 
+/** Mọi bản đang sửa khác với file, để phần ruột làm trên đúng thứ người dùng đang thấy. */
+export function editedDocs(): EditedDoc[] {
+  return Object.values(useDocs.getState().docs)
+    .filter(({ dirty, saved }) => dirty || !saved)
+    .map(({ id, doc, parent }) => ({ id, doc, ...(parent ? { parent } : {}) }));
+}
+
+/** Một phần tử mà phần ruột vừa đổi, ở trong file hoặc trong bản đang sửa. */
+export interface Changed {
+  id: string;
+  draft: Doc | null;
+  saved: { doc: Doc; revision: string } | null;
+}
+
+/**
+ * Để phần ruột đổi nhiều phần tử trong một việc, kể cả những bản chưa lưu, rồi đưa kết quả vào các
+ * tab đang mở. Ai gõ tiếp trong lúc đó thì chữ của họ được ghép với bản mới như khi file đổi ở ngoài.
+ */
+export async function changeTogether<T>(
+  work: (drafts: EditedDoc[]) => Promise<{ result: T; items: Changed[] }>,
+): Promise<T> {
+  const isHere = whileHere();
+  const before = useDocs.getState().docs;
+  together++;
+  try {
+    const { result, items } = await work(editedDocs());
+    if (isHere()) for (const item of items) land(item, before[item.id]);
+    return result;
+  } finally {
+    together--;
+    const late = [...waiting];
+    waiting.clear();
+    void follow(late);
+  }
+}
+
+function land({ id, draft, saved }: Changed, before: OpenDoc | undefined): void {
+  const now = docOf(id);
+  if (!now || now.doc !== before?.doc || now.saved !== before.saved) return;
+  const file = saved ?? now.saved;
+  const doc = draft ?? (now.dirty ? now.doc : (file?.doc ?? now.doc));
+  put({ ...now, doc, saved: file, dirty: file !== null && !equal(doc, file.doc) });
+  keep(id);
+}
+
 /** So những phần tử đang mở với file của chúng. */
 async function follow(ids: string[]): Promise<void> {
   const isHere = whileHere();
   for (const id of ids) {
     if (!isHere()) return;
+    if (together) {
+      waiting.add(id);
+      continue;
+    }
     const failed = Boolean(useDocs.getState().problems[id]);
     if (failed && !docOf(id)) await readDoc(id);
     if (!isHere()) return;

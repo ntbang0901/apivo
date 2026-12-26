@@ -515,3 +515,41 @@ async fn every_language_is_listed_with_its_options() {
             .contains("cobol")
     );
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn functions_are_worked_out_unless_they_would_reveal_a_secret() {
+    let bench = Bench::new().await;
+    let shop = shop(&bench, json!({})).await;
+    let headers = [
+        ("A", "{{user | base64}}"),
+        ("B", "{{token | sha256}}"),
+        ("C", "{{?Mã OTP}}"),
+        ("D", "{{$response('Đăng nhập', '$.token')}}"),
+        ("E", "{{lạ | hex}}"),
+    ];
+    let headers = headers.map(|(name, value)| json!({ "name": name, "value": value }));
+    let request = compose(&shop, json!({ "headers": headers }));
+    let view = create(&bench, "curl", &request).await;
+    for line in [
+        "'A: YW4='",
+        "'B: {{token | sha256}}'",
+        "'C: {{?Mã OTP}}'",
+        "'D: {{$response(",
+        "'E: {{lạ | hex}}'",
+    ] {
+        assert!(code(&view).contains(line), "{line}: {}", code(&view));
+    }
+    assert!(
+        has(
+            &view,
+            json!({ "kind": "missing", "names": ["?Mã OTP", "lạ | hex"] })
+        ),
+        "{}",
+        view["notes"]
+    );
+
+    let open = with(&bench, "curl", &request, true, true).await;
+    assert!(!code(&open).contains("{{token"));
+    let plain = with(&bench, "curl", &request, false, false).await;
+    assert!(code(&plain).contains("'A: {{user | base64}}'"));
+}

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { t } from '@/i18n';
-import { docOf, keepValue } from '@/state/docs';
+import { docOf } from '@/state/docs';
+import { declareVariable } from '@/state/keepVariable';
 import { nodeOf } from '@/state/tree';
 import { Dialog } from '@/ui/Dialog';
 import { openDialog } from '@/ui/dialogs';
@@ -19,7 +20,7 @@ export async function declare(id: string, name: string): Promise<void> {
   ));
   if (!given) return;
   const done = await attempt(t('Chưa khai báo được'), async () => {
-    await keepValue({ scope, name, ...given });
+    await declareVariable({ scope, name, ...given });
     return true;
   });
   if (!done) return;

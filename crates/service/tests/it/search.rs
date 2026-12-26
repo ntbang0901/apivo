@@ -553,7 +553,8 @@ async fn damage_is_announced_before_it_happens() {
     assert_eq!(problems(&plan("Danh sách", " ").await), ["emptyName"]);
     let renamed = plan("base_v1", "").await;
     assert_eq!(problems(&renamed), ["emptyVariable"]);
-    assert_eq!(renamed["renamed"], 1);
+    assert_eq!(renamed["renamed"][0]["from"], "base_v1");
+    assert_eq!(renamed["renamed"][0]["to"], "");
     assert_eq!(problems(&plan("base_v1", "cong").await), ["sameVariable"]);
     let url = plan("{{base}}/v1/books/:id", "").await;
     assert_eq!(problems(&url), ["emptyAddress"]);

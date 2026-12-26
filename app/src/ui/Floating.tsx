@@ -20,6 +20,8 @@ export function Floating({ anchor, wide = false, className, children, ...rest }:
   const box = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     box.current?.showPopover?.();
+    // `autoFocus` chạy lúc khung còn ẩn nên không có tác dụng.
+    box.current?.querySelector<HTMLElement>('[data-first-focus]')?.focus();
   }, []);
   // Chạy sau mỗi lần vẽ, vì chỗ treo và cỡ của khung đều đổi theo nội dung.
   useLayoutEffect(() => {

@@ -4,26 +4,28 @@ import {
   Decoration,
   type DecorationSet,
   type EditorView,
-  hoverTooltip,
   MatchDecorator,
   ViewPlugin,
   type ViewUpdate,
 } from '@codemirror/view';
 import type { VisibleVariable } from '@/engine/api';
-import { t } from '@/i18n';
-import { findVariable, originOf } from '@/state/variables';
-import type { DynamicVariable } from './dynamic';
-import { endOfPlace, shownValue, typingName, variableState } from './template';
+import type { DynamicVariable, VariableFunction } from './dynamic';
+import { type Suggestion, suggestionsAt } from './suggest';
+import { pieceAt, variableState } from './template';
+import { variableTools } from './tools';
 import styles from './variables.module.css';
 
-/** Tô màu và nói rõ giá trị của `{{biến}}` trong khung soạn nhiều dòng. */
+/** Tô màu `{{biến}}` trong khung soạn nhiều dòng. Thẻ của biến tìm chữ này bằng `data-variable`. */
 export function variableMarks(variables: VisibleVariable[]): Extension {
   const matcher = new MatchDecorator({
     regexp: /\{\{([^{}\n]*)\}\}/g,
     decoration: ([, name = '']) =>
-      Decoration.mark({ class: `${styles.variable} ${styles[variableState(name, variables)]}` }),
+      Decoration.mark({
+        class: `${styles.variable} ${styles[variableState(name, variables)]}`,
+        attributes: { 'data-variable': name },
+      }),
   });
-  const marks = ViewPlugin.fromClass(
+  return ViewPlugin.fromClass(
     class {
       list: DecorationSet;
       constructor(view: EditorView) {
@@ -35,59 +37,51 @@ export function variableMarks(variables: VisibleVariable[]): Extension {
     },
     { decorations: (plugin) => plugin.list },
   );
-  return [marks, hover(variables)];
 }
 
-function hover(variables: VisibleVariable[]): Extension {
-  return hoverTooltip((view, at) => {
-    const line = view.state.doc.lineAt(at);
-    for (const match of line.text.matchAll(/\{\{([^{}]*)\}\}/g)) {
-      const pos = line.from + match.index;
-      const end = pos + match[0].length;
-      if (at < pos || at > end) continue;
-      return { pos, end, above: true, create: () => ({ dom: card(match[1] ?? '', variables) }) };
-    }
-    return null;
-  });
+/** Chữ `{{biến}}` đã tô màu ở con trỏ. */
+export function variableAtCaret(view: EditorView): HTMLElement | null {
+  const { head } = view.state.selection.main;
+  const line = view.state.doc.lineAt(head);
+  const piece = pieceAt(line.text, head - line.from);
+  if (!piece) return null;
+  const { node } = view.domAtPos(line.from + piece.from + 2);
+  const element = node instanceof HTMLElement ? node : node.parentElement;
+  return element?.closest<HTMLElement>('[data-variable]') ?? null;
 }
 
-function card(name: string, variables: VisibleVariable[]): HTMLElement {
-  const dom = document.createElement('div');
-  dom.className = styles.card ?? '';
-  const variable = findVariable(variables, name);
-  const title = dom.appendChild(document.createElement('strong'));
-  title.textContent = name;
-  const detail = dom.appendChild(document.createElement('div'));
-  if (variable) detail.textContent = `${shownValue(variable)} · ${originOf(variable)}`;
-  else if (name.startsWith('$')) detail.textContent = t('Giá trị mới ở mỗi lần gửi');
-  else detail.textContent = t('Chưa có biến này');
-  return dom;
-}
-
-/** Gợi ý tên biến sau khi gõ `{{`. */
-export function variableCompletion(variables: VisibleVariable[], dynamic: DynamicVariable[]) {
+/** Gợi ý tên biến sau `{{`, và tên hàm sau dấu `|`. */
+export function variableCompletion(
+  variables: VisibleVariable[],
+  dynamic: DynamicVariable[],
+  functions: VariableFunction[],
+) {
   return ({ state, pos }: CompletionContext): CompletionResult | null => {
     const line = state.doc.lineAt(pos);
-    const typing = typingName(line.text, pos - line.from);
-    if (!typing) return null;
-    const to = line.from + endOfPlace(line.text, pos - line.from);
-    const wanted = typing.name.toLowerCase();
-    const matches = ({ name }: { name: string }) => name.toLowerCase().includes(wanted);
-    const known = variables
-      .filter((variable) => !variable.shadowed && matches(variable))
-      .map((variable) => ({
-        label: variable.name,
-        detail: shownValue(variable).slice(0, 40),
-        info: originOf(variable),
-        apply: `{{${variable.name}}}`,
-        boost: 1,
-      }));
-    const built = dynamic.filter(matches).map(({ name, about }) => ({
-      label: name,
-      detail: about,
-      apply: `{{${name}}}`,
+    const found = suggestionsAt(line.text, pos - line.from, { variables, dynamic, functions });
+    const [first] = found;
+    if (!first) return null;
+    const options = found.map((one) => ({
+      label: one.label,
+      apply: (view: EditorView) => void apply(view, line.from, one),
+      ...(one.detail === undefined ? {} : { detail: one.detail.slice(0, 60) }),
+      ...(one.origin === undefined ? {} : { info: one.origin }),
     }));
-    // Chữ đang gõ gồm cả `{{` còn nhãn thì không, nên phải tự lọc.
-    return { from: line.from + typing.from, to, options: [...known, ...built], filter: false };
+    // Chữ đang gõ gồm cả `{{` còn nhãn thì không, nên danh sách đã được lọc sẵn.
+    return { from: line.from + first.from, to: line.from + first.to, options, filter: false };
   };
+}
+
+async function apply(view: EditorView, start: number, one: Suggestion): Promise<void> {
+  const insert = one.picker ? await variableTools().pickResponse?.() : one.text;
+  if (!insert) return;
+  const from = start + one.from;
+  const [anchor, head] = one.select ?? [insert.length, insert.length];
+  view.dispatch({
+    changes: { from, to: start + one.to, insert },
+    selection: { anchor: from + anchor, head: from + head },
+    userEvent: 'input.complete',
+    scrollIntoView: true,
+  });
+  view.focus();
 }

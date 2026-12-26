@@ -1,169 +1,193 @@
-import { Eye } from 'lucide-react';
-import { type FormEvent, useEffect, useRef, useState } from 'react';
-import type { JsonValue, VisibleVariable } from '@/engine/api';
-import { call } from '@/engine/client';
+import { useRef } from 'react';
+import type { VisibleVariable } from '@/engine/api';
 import { t } from '@/i18n';
-import { GLOBALS, nameOf, nodeOf } from '@/state/tree';
-import { activeEnvironment, findVariable, originOf } from '@/state/variables';
-import { Button, IconButton } from '@/ui/Button';
+import { TRIAL } from '@/state/trials';
+import { findVariable, originOf, whereOf } from '@/state/variables';
 import { Floating } from '@/ui/Floating';
-import { toastError } from '@/ui/toast';
-import { useDynamicVariables } from './dynamic';
-import { shownValue } from './template';
+import { useDynamicVariables, useVariableFunctions } from './dynamic';
+import { type Expression, plainName, readExpression } from './expression';
+import { useLeave } from './leave';
+import { MissingForm } from './MissingForm';
+import { nameToEdit, shownValue } from './template';
+import { variableTools } from './tools';
+import { ValueForm } from './ValueForm';
 import styles from './VariableCard.module.css';
 
+/** Cất chữ đang gõ dở trong thẻ. `null` khi chưa gõ gì mới. */
+export type Keep = (() => void) | null;
+
 interface Props {
+  /** Phần nằm giữa hai cặp ngoặc nhọn. */
   name: string;
   /** Chữ `{{tên}}` mà thẻ này nói về. */
   place: HTMLElement;
   variables: VisibleVariable[];
-  /** Mở bằng một cú bấm chứ không phải rê chuột, nên cho gõ ngay. */
+  /** Mở bằng một cú bấm hay phím chứ không phải rê chuột, nên cho gõ ngay. */
   editNow?: boolean;
   onClose: () => void;
 }
 
-const LEAVE_DELAY = 220;
-
-/** Thẻ hiện khi rê chuột lên một biến: giá trị đang dùng, đến từ đâu, và sửa ngay tại chỗ. */
+/** Thẻ của một biến: giá trị đang dùng, đến từ đâu, đang che gì, và sửa ngay tại chỗ. */
 export function VariableCard({ name, place, variables, editNow = false, onClose }: Props) {
   const box = useRef<HTMLDivElement>(null);
+  const known = useVariableFunctions();
   const dynamic = useDynamicVariables().find((one) => one.name === name);
-  const variable = findVariable(variables, name);
-  useLeave([place, box], onClose);
+  const expression = findVariable(variables, name) ? null : readExpression(name, known);
+  const own = nameToEdit(name, variables);
+  const variable = own === null ? undefined : findVariable(variables, own);
+  const hidden = variables.filter((one) => one.name === own && one.shadowed);
+  const typed = useRef<Keep>(null);
+  const isClosed = useRef(false);
+  // Đóng thẻ thì con trỏ về chỗ cũ, và việc đó không được tính là người dùng vừa rời thẻ.
+  const close = () => {
+    if (isClosed.current) return;
+    isClosed.current = true;
+    onClose();
+  };
+  const keepAndClose = () => {
+    if (!isClosed.current) typed.current?.();
+    close();
+  };
+  useLeave([place, box], close, keepAndClose);
+  const anchor = useAnchor(place);
   return (
     <Floating
       role="dialog"
       aria-label={t('Biến {name}', { name })}
-      anchor={() => place.getBoundingClientRect()}
+      anchor={anchor}
       className={styles.card}
+      data-own-keys="Mod+Enter"
       onKeyDown={(event) => {
         event.stopPropagation();
-        if (event.key === 'Escape') onClose();
+        if (event.nativeEvent.isComposing) return;
+        if (event.key === 'Escape') close();
+        else if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) keepAndClose();
+        else if (event.key === 'F2' && variable && variable.scope !== TRIAL) {
+          event.preventDefault();
+          keepAndClose();
+          void variableTools().rename?.(variable.scope, variable.name);
+        }
       }}
     >
       <div ref={box} className={styles.content}>
         <div className={styles.head}>
-          <strong className="mono selectable">{name}</strong>
+          <strong className="mono selectable">{own ?? name}</strong>
           <span className={styles.origin}>
-            {variable ? originOf(variable) : dynamic ? t('Biến có sẵn') : t('Chưa có biến này')}
+            {variable
+              ? originOf(variable)
+              : dynamic
+                ? t('Biến có sẵn')
+                : own !== null && t('Chưa có biến này')}
           </span>
         </div>
-        {dynamic ? (
-          <p className={styles.about}>{dynamic.about}</p>
-        ) : (
-          <ValueForm
-            key={name}
-            name={name}
-            variable={variable}
-            editNow={editNow}
-            onDone={onClose}
-          />
+        {dynamic && <p className={styles.about}>{dynamic.about}</p>}
+        {expression && <About expression={expression} />}
+        {own !== null &&
+          (variable && variable.scope !== TRIAL ? (
+            <ValueForm
+              key={own}
+              variable={variable}
+              editNow={editNow}
+              typed={typed}
+              onDone={close}
+            />
+          ) : (
+            <MissingForm
+              key={own}
+              name={own}
+              trial={variable ? shownValue(variable) : null}
+              where={whereOf(variables)}
+              editNow={editNow}
+              typed={typed}
+              onDone={close}
+            />
+          ))}
+        {variable && variable.scope !== TRIAL && (
+          <p className={styles.about}>{t('Chỉ đổi trên máy này, file chung giữ nguyên.')}</p>
+        )}
+        {hidden.map((one) => (
+          <p key={one.scope} className={styles.about}>
+            {t('Che giá trị ở {scope}: {value}', {
+              scope: originOf(one),
+              value: shownValue(one) || t('trống'),
+            })}
+          </p>
+        ))}
+        {variable && variable.scope !== TRIAL && (
+          <Links variable={variable} onDone={keepAndClose} />
         )}
       </div>
     </Floating>
   );
 }
 
-interface FormProps {
-  name: string;
-  variable: VisibleVariable | undefined;
-  editNow: boolean;
-  onDone: () => void;
+/** Chữ được tô màu lại thì phần tử cũ biến mất, thẻ vẫn phải đứng yên ở chỗ của nó. */
+function useAnchor(place: HTMLElement): () => DOMRect {
+  const last = useRef(new DOMRect());
+  return () => {
+    if (place.isConnected) last.current = place.getBoundingClientRect();
+    return last.current;
+  };
 }
 
-function ValueForm({ name, variable, editNow, onDone }: FormProps) {
-  const initial = variable && !variable.secret ? shownValue(variable) : '';
-  const [text, setText] = useState(initial);
-  const [seen, setSeen] = useState(!variable?.secret);
-  const scope = variable?.scope ?? activeEnvironment() ?? GLOBALS;
-  const place = nodeOf(scope);
-  const reveal = async () => {
-    const value = await call('variables.reveal', { scope, name });
-    setText(value ?? '');
-    setSeen(true);
-  };
-  const submit = async (event: FormEvent) => {
-    event.preventDefault();
-    event.stopPropagation();
-    const value = likeBefore(text, variable?.value ?? null);
-    try {
-      await call('variables.set', { scope, name, value, secret: variable?.secret ?? false });
-      onDone();
-    } catch (error) {
-      toastError(t('Chưa đặt được giá trị'), error);
-    }
-  };
+function About({ expression: { source, calls, strange } }: { expression: Expression }) {
   return (
-    <form className={styles.form} onSubmit={(event) => void submit(event)}>
-      <input
-        // biome-ignore lint/a11y/noAutofocus: chỉ khi người dùng vừa bấm để sửa giá trị
-        autoFocus={editNow}
-        aria-label={t('Giá trị trên máy này')}
-        className={styles.value}
-        type={seen ? 'text' : 'password'}
-        value={text}
-        placeholder={variable?.secret && !seen ? '••••••' : t('Giá trị')}
-        autoComplete="off"
-        spellCheck={false}
-        onChange={(event) => setText(event.target.value)}
-      />
-      {!seen && <IconButton label={t('Hiện giá trị')} icon={Eye} onClick={() => void reveal()} />}
-      <Button type="submit" size="sm" disabled={text === initial && Boolean(variable)}>
-        {variable
-          ? t('Đặt')
-          : t('Thêm vào {scope}', { scope: place ? nameOf(place) : t('Biến toàn cục') })}
-      </Button>
-    </form>
+    <>
+      {source.kind === 'question' && (
+        <p className={styles.about}>
+          {source.masked
+            ? t('App hỏi giá trị mỗi lần gửi, che đi và không nhớ lại.')
+            : t('App hỏi giá trị lúc gửi, không ghi vào file nào.')}
+        </p>
+      )}
+      {source.kind === 'file' && (
+        <p className={styles.about}>
+          {t('Đọc file {path} lúc gửi.', { path: source.path || '?' })}
+        </p>
+      )}
+      {source.kind === 'response' && (
+        <p className={styles.about}>
+          {source.path
+            ? t('Lấy {path} trong response mới nhất của “{request}”.', {
+                path: source.path,
+                request: plainName(source.request),
+              })
+            : t('Lấy cả response mới nhất của “{request}”.', {
+                request: plainName(source.request),
+              })}
+        </p>
+      )}
+      {strange ? (
+        <p className={styles.problem}>{t('Không có hàm tên {name}', { name: strange })}</p>
+      ) : (
+        calls.length > 0 && (
+          <p className={styles.about}>{t('Rồi đưa qua: {calls}', { calls: calls.join(' → ') })}</p>
+        )
+      )}
+    </>
   );
 }
 
-/** Giữ kiểu cũ của giá trị: số vẫn là số, nếu chữ mới còn đọc được thành số. */
-export function likeBefore(text: string, old: JsonValue): JsonValue {
-  if (typeof old === 'string' || old === null) return text;
-  try {
-    const parsed = JSON.parse(text) as JsonValue;
-    return typeof parsed === typeof old ? parsed : text;
-  } catch {
-    return text;
-  }
-}
-
-/** Đóng khi chuột rời cả biến lẫn thẻ, trừ lúc người dùng đang gõ trong thẻ. */
-function useLeave(places: (HTMLElement | { current: HTMLElement | null })[], onLeave: () => void) {
-  const latest = useRef({ places, onLeave });
-  latest.current = { places, onLeave };
-  useEffect(() => {
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const elements = () =>
-      latest.current.places.map((place) => ('current' in place ? place.current : place));
-    const follow = ({ clientX, clientY }: PointerEvent) => {
-      const near = elements().some((element) => {
-        const box = element?.closest('[popover]') ?? element;
-        const { left, right, top, bottom } = box?.getBoundingClientRect() ?? new DOMRect();
-        return (
-          clientX >= left - 4 && clientX <= right + 4 && clientY >= top - 6 && clientY <= bottom + 6
-        );
-      });
-      const typing = elements().some((element) => element?.contains(document.activeElement));
-      if (near || typing) {
-        clearTimeout(timer);
-        timer = undefined;
-      } else {
-        timer ??= setTimeout(() => latest.current.onLeave(), LEAVE_DELAY);
-      }
-    };
-    const press = ({ target }: PointerEvent) => {
-      const inside = elements().some((element) =>
-        (element?.closest('[popover]') ?? element)?.contains(target as Node),
-      );
-      if (!inside) latest.current.onLeave();
-    };
-    document.addEventListener('pointermove', follow);
-    document.addEventListener('pointerdown', press, true);
-    return () => {
-      clearTimeout(timer);
-      document.removeEventListener('pointermove', follow);
-      document.removeEventListener('pointerdown', press, true);
-    };
-  }, []);
+function Links({ variable, onDone }: { variable: VisibleVariable; onDone: () => void }) {
+  const { open, rename, findUses } = variableTools();
+  const { scope, name } = variable;
+  const link = (label: string, run: typeof open) =>
+    run && (
+      <button
+        type="button"
+        onClick={() => {
+          onDone();
+          void run(scope, name);
+        }}
+      >
+        {label}
+      </button>
+    );
+  return (
+    <div className={styles.links}>
+      {link(t('Mở nơi khai báo'), open)}
+      {link(t('Đổi tên…'), rename)}
+      {link(t('Tìm nơi dùng'), findUses)}
+    </div>
+  );
 }

@@ -40,6 +40,13 @@
   font-weight: 500;
 }
 
+.careful {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  width: 100%;
+}
+
 .description {
   flex: 1;
   min-width: 220px;

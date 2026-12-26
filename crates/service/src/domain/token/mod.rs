@@ -2,7 +2,7 @@
 
 mod store;
 
-use std::sync::Arc;
+use std::{collections::HashMap, sync::Arc};
 
 use s1post_auth::AwsLogin;
 use s1post_core::{Auth, Scope};
@@ -16,7 +16,7 @@ use ts_rs::TS;
 
 use super::{
     login::prepare,
-    request::{Compose, defaults, plan::Plan, quiet::saved_requests, recorder::Recorder},
+    request::{Compose, defaults, plan::Plan, recorder::Recorder},
 };
 use crate::{
     ApiError, AppEvent, ErrorCode,
@@ -259,7 +259,7 @@ async fn refresh(ctx: Ctx, params: TokenOf) -> Result<TokenView, ApiError> {
             "nhà cung cấp không đưa refresh token nên không làm mới được. Hãy đăng nhập lại",
         ));
     }
-    let plan = lone_plan(&ctx, &view.facts.name);
+    let plan = lone_plan(&view.facts.name);
     let settings = ctx.app.settings();
     let options = RunOptions {
         limits: network::limits(&settings),
@@ -320,7 +320,7 @@ fn renew(
 }
 
 /// Một lần gửi không gắn với request nào, để việc lấy token vẫn hiện trong console.
-fn lone_plan(ctx: &Ctx, name: &str) -> Plan {
+fn lone_plan(name: &str) -> Plan {
     let target = new_id();
     let item = Item {
         id: Some(target.clone()),
@@ -338,7 +338,8 @@ fn lone_plan(ctx: &Ctx, name: &str) -> Plan {
         globals: Scope::default(),
         variables: Scope::default(),
         timeout: None,
-        saved_requests: saved_requests(ctx, None),
+        answers: HashMap::new(),
+        chosen: None,
     }
 }
 

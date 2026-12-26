@@ -16,10 +16,13 @@ mod node_error;
 mod options;
 mod payload;
 mod plan;
+mod questions;
 mod random;
 mod redact;
 mod reminders;
+mod responses;
 mod run;
+mod saved;
 mod session;
 mod settings;
 mod tokens;
@@ -36,10 +39,13 @@ pub use event::{
 pub use files::{FileAccess, FileError, decode_base64};
 pub use options::{AwsSource, Limits, Retry, RunOptions, RunnerConfig};
 pub use plan::{ItemInfo, PlanError, Selection, count_requests, items};
+pub use questions::questions;
 pub use redact::{MASK, Redactor};
+pub use responses::{Answer, plain_name, split_key};
 pub use run::{RunEnd, RunOutcome, Runner, RunnerError};
+pub use saved::{Errand, SavedRequests};
 pub use tokens::{
     AWS_V4, CliSession, Desk, LOGIN_NEEDED, LOGIN_REQUEST, MemoryTokens, NO_KEYS, NO_TOKEN,
-    SavedRequests, TokenError, TokenInfo, TokenOrigin, TokenStore, Tokens, Want, aws_profile_of,
+    TokenError, TokenInfo, TokenOrigin, TokenStore, Tokens, Want, aws_profile_of,
 };
 pub use view::{reason_phrase, status_text};

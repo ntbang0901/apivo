@@ -1,7 +1,7 @@
 import { formatNumber, t } from '@/i18n';
 import { Banner, EmptyState } from '@/ui/Notice';
 import { Spinner } from '@/ui/Spinner';
-import { listed } from './names';
+import { listed } from '../parts/titles';
 import styles from './SearchView.module.css';
 import { useSearch } from './state';
 

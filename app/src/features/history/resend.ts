@@ -3,10 +3,12 @@ import type { Compose, SendReport, SentRequest } from '@/engine/api';
 import { call, errorMessage, whileHere } from '@/engine/client';
 import { t } from '@/i18n';
 import { openDoc } from '@/state/docs';
+import { type Asking, newAsking, passGates } from '@/state/gates';
 import { showReport } from '@/state/send';
 import { useSession } from '@/state/session';
 import { openItem } from '@/state/tabs';
 import { nodeOf } from '@/state/tree';
+import { trials } from '@/state/trials';
 import { activeEnvironment } from '@/state/variables';
 import { toast, toastError } from '@/ui/toast';
 import { isSaved, tabFor } from './open';
@@ -38,18 +40,24 @@ function composeFor({ entry: { item }, doc, parent }: SentRequest): Compose {
     ...(isSaved(item) ? { item } : item ? { draft: item } : {}),
     ...(nodeOf(parent) && parent ? { parent } : {}),
     ...(environment ? { environment } : {}),
+    ...(Object.keys(trials()).length ? { trials: trials() } : {}),
   };
 }
 
-async function sendAgain(sent: SentRequest, done: number, total: number): Promise<SendReport> {
+async function sendAgain(
+  sent: SentRequest,
+  { done, total, asking }: { done: number; total: number; asking: Asking },
+): Promise<SendReport | null> {
   if (!sent.exact) {
     throw new Error(
       t('Mật khẩu gõ thẳng trong request không đọc lại được. Mở request ra, điền lại rồi gửi.'),
     );
   }
+  const request = await passGates(composeFor(sent), asking);
+  if (!request) return null;
   const send = crypto.randomUUID();
   useResending.setState({ now: { done, total, send } });
-  return call('request.send', { send, request: composeFor(sent) });
+  return call('request.send', { send, request });
 }
 
 /** Gửi lại đúng nội dung cũ, lần gửi trước đi trước, với môi trường đang chọn. */
@@ -61,12 +69,15 @@ export async function resend(ids: number[]): Promise<void> {
   let answered = 0;
   let sent = 0;
   let problem: string | null = null;
+  const asking = newAsking();
   try {
     for (const [index, id] of ids.toSorted((a, b) => a - b).entries()) {
       if (isStopped) break;
       try {
         const request = await call('history.request', { id });
-        const report = await sendAgain(request, index, total);
+        const report = await sendAgain(request, { done: index, total, asking });
+        // Người dùng đổi ý lúc được hỏi thì những cái còn lại cũng thôi.
+        if (!report) break;
         sent++;
         if (report.response) answered++;
         if (total === 1 && isHere()) await showResult(request, report);

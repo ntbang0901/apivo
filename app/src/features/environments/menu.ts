@@ -3,29 +3,94 @@ import {
   ArrowUp,
   Check,
   CircleOff,
+  Columns3,
   CopyPlus,
   FolderOpen,
-  Globe,
   Layers,
+  Palette,
   PanelRight,
   Pencil,
   PencilLine,
-  Plus,
+  Pin,
+  PinOff,
+  Star,
   Trash2,
 } from 'lucide-react';
-import { removeItems, revealFile } from '@/features/parts/items';
+import { attempt, removeItems, revealFile } from '@/features/parts/items';
 import { t } from '@/i18n';
 import { itemMenu } from '@/shell/registry';
-import { openItem } from '@/state/tabs';
+import { amendItem } from '@/state/docs';
+import { collectionOf, makeDefault, pin, pinsOf, unpin } from '@/state/pins';
+import { openItem, useTabs } from '@/state/tabs';
 import { GLOBALS, nodeOf, useTree } from '@/state/tree';
 import { activeEnvironment, chooseEnvironment } from '@/state/variables';
 import type { MenuEntry } from '@/ui/Menu';
 import {
-  addEnvironment,
   duplicateEnvironment,
+  openCompare,
   shiftEnvironment,
   useEnvironmentsView,
 } from './actions';
+import { COLORS } from './colors';
+
+function colorMenu(id: string): MenuEntry {
+  const current = nodeOf(id)?.color ?? '';
+  const paint = (color: string) =>
+    void attempt(t('Chưa đổi được màu'), () =>
+      amendItem<'environment'>(id, (doc) => ({ ...doc, color })),
+    );
+  return {
+    label: t('Màu'),
+    icon: Palette,
+    items: [{ value: '', name: () => t('Không màu') }, ...COLORS].map(({ value, name }) => ({
+      label: name(),
+      icon: value ? Layers : CircleOff,
+      color: value || undefined,
+      checked: value === current,
+      onSelect: () => paint(value),
+    })),
+  };
+}
+
+/** Ghim vào collection đang mở, để lần sau tới đó là có ngay môi trường nên dùng. */
+function pinMenu(id: string): MenuEntry[] {
+  const active = useTabs.getState().active;
+  const collection = active?.type === 'item' ? collectionOf(active.id) : null;
+  const name = nodeOf(collection)?.name;
+  if (!collection || name === undefined) return [];
+  const pins = pinsOf(collection);
+  const change = (work: typeof pin) => () =>
+    void attempt(t('Chưa đổi được môi trường được ghim'), () => work(collection, id));
+  if (!pins.includes(id)) {
+    return [{ label: t('Ghim vào {name}', { name }), icon: Pin, onSelect: change(pin) }];
+  }
+  return [
+    pins[0] !== id && {
+      label: t('Đặt làm mặc định của {name}', { name }),
+      icon: Star,
+      onSelect: change(makeDefault),
+    },
+    { label: t('Bỏ ghim khỏi {name}', { name }), icon: PinOff, onSelect: change(unpin) },
+  ];
+}
+
+/** Menu của một dòng trong bộ chọn ở thanh tiêu đề. */
+export const pickerMenu = (id: string): MenuEntry[] => [
+  { label: t('Mở'), icon: Pencil, onSelect: () => leavePicker(() => openItem(id)) },
+  {
+    label: t('Nhân bản'),
+    icon: CopyPlus,
+    onSelect: () => leavePicker(() => void duplicateEnvironment(id)),
+  },
+  colorMenu(id),
+  ...pinMenu(id),
+];
+
+/** Đóng bộ chọn trước, không thì con trỏ bị trả về nút của nó sau khi thứ khác đã mở. */
+export function leavePicker(work: () => void): void {
+  useEnvironmentsView.setState({ picking: false });
+  work();
+}
 
 /** Menu của một dòng trong thanh bên. */
 export function menuFor(id: string): MenuEntry[] {
@@ -61,6 +126,14 @@ export function menuFor(id: string): MenuEntry[] {
       onSelect: () => useEnvironmentsView.setState({ renaming: id }),
     },
     { label: t('Nhân bản'), icon: CopyPlus, onSelect: () => void duplicateEnvironment(id) },
+    colorMenu(id),
+    ...pinMenu(id),
+    environments.length > 1 && {
+      label: t('So sánh các môi trường'),
+      icon: Columns3,
+      onSelect: openCompare,
+    },
+    '-',
     {
       label: t('Chuyển lên'),
       icon: ArrowUp,
@@ -76,41 +149,5 @@ export function menuFor(id: string): MenuEntry[] {
     reveal,
     '-',
     { label: t('Xóa'), icon: Trash2, danger: true, onSelect: () => void removeItems([id]) },
-  ];
-}
-
-/** Menu chọn môi trường ở thanh tiêu đề. */
-export function pickerItems(): MenuEntry[] {
-  const { environments, nodes } = useTree.getState();
-  const active = activeEnvironment();
-  const node = nodeOf(active);
-  return [
-    {
-      label: t('Không dùng môi trường'),
-      icon: CircleOff,
-      checked: !active,
-      onSelect: () => chooseEnvironment(null),
-    },
-    ...environments.flatMap((id): MenuEntry[] => {
-      const one = nodes[id];
-      if (!one) return [];
-      return [
-        {
-          label: one.name,
-          icon: Layers,
-          color: one.color ?? undefined,
-          checked: id === active,
-          onSelect: () => chooseEnvironment(id),
-        },
-      ];
-    }),
-    '-',
-    node && {
-      label: t('Sửa “{name}”', { name: node.name }),
-      icon: Pencil,
-      onSelect: () => openItem(node.id),
-    },
-    { label: t('Biến toàn cục'), icon: Globe, onSelect: () => openItem(GLOBALS) },
-    { label: t('Môi trường mới'), icon: Plus, onSelect: () => void addEnvironment() },
   ];
 }

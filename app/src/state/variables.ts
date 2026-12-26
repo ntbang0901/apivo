@@ -1,10 +1,12 @@
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import { create } from 'zustand';
 import type { VisibleVariable } from '@/engine/api';
 import { call, currentWorkspace } from '@/engine/client';
+import { t } from '@/i18n';
 import { onEngine } from './events';
 import { recall, remember, useMemory } from './memory';
 import { nameOf, nodeOf, pathTo, useTree } from './tree';
+import { TRIAL, useTrials } from './trials';
 
 const KEY = 'environment';
 const NONE: VisibleVariable[] = [];
@@ -36,14 +38,29 @@ onEngine('valuesChanged', refresh);
 onEngine('itemsChanged', refresh);
 onEngine('resync', refresh);
 
+export interface Where {
+  collection: string | null;
+  environment: string | null;
+}
+
+/** Danh sách nhớ nó được tính cho chỗ nào, để thẻ của biến biết thêm biến mới được vào đâu. */
+const places = new WeakMap<VisibleVariable[], Where>();
+export const whereOf = (list: VisibleVariable[]): Where =>
+  places.get(list) ?? { collection: null, environment: activeEnvironment() };
+
 /**
- * Các biến dùng được ở một chỗ trong cây, nơi được ưu tiên hơn đứng trước. `place` là ID bất kỳ
- * nằm trong collection đang soạn. Thiếu `chosen` thì tính theo môi trường đang dùng.
+ * Các biến dùng được ở một chỗ trong cây, nơi được ưu tiên hơn đứng trước, rồi tới các giá trị thử.
+ * `place` là ID bất kỳ nằm trong collection đang soạn. Thiếu `chosen` thì tính theo môi trường đang
+ * dùng.
  */
 export function useVariables(place: string | null, chosen?: string | null): VisibleVariable[] {
   const active = useActiveEnvironment();
   const environment = chosen === undefined ? active : chosen;
   const root = useTree(({ nodes }) => (place ? (pathTo(place, nodes)[0]?.id ?? null) : null));
+  const collection = useTree(({ nodes }) =>
+    root && nodes[root]?.kind === 'collection' ? root : null,
+  );
+  const trials = useTrials();
   const key = `${currentWorkspace()} ${root ?? ''} ${environment ?? ''}`;
   const version = useCache((state) => state.version);
   // biome-ignore lint/correctness/useExhaustiveDependencies: `version` đổi nghĩa là phải đọc lại
@@ -56,12 +73,32 @@ export function useVariables(place: string | null, chosen?: string | null): Visi
       .then((list) => useCache.setState(({ lists }) => ({ lists: { ...lists, [key]: list } })))
       .catch(() => {});
   }, [key, root, environment, version]);
-  return useCache((state) => state.lists[key]) ?? NONE;
+  const found = useCache((state) => state.lists[key]) ?? NONE;
+  return useMemo(() => {
+    const list = [...found, ...tried(trials, found)];
+    places.set(list, { collection, environment });
+    return list;
+  }, [found, trials, collection, environment]);
 }
+
+/** Đã khai báo ở đâu đó thì giá trị thử không còn được dùng. */
+const tried = (trials: Record<string, string>, found: VisibleVariable[]): VisibleVariable[] =>
+  Object.entries(trials)
+    .filter(([name]) => !findVariable(found, name))
+    .map(([name, value]) => ({
+      name,
+      value,
+      secret: false,
+      origin: 'globals',
+      scope: TRIAL,
+      scopeName: '',
+      shadowed: false,
+      empty: value === '',
+    }));
 
 /** Tên nơi giữ biến, để hiện cho người dùng. */
 export const originOf = ({ scope, scopeName }: VisibleVariable): string =>
-  nameOf({ id: scope, name: scopeName });
+  scope === TRIAL ? t('Giá trị thử') : nameOf({ id: scope, name: scopeName });
 
 /** Biến sẽ thật sự được dùng khi viết `{{name}}`. */
 export function findVariable(list: VisibleVariable[], name: string): VisibleVariable | undefined {

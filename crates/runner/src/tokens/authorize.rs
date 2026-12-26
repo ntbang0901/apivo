@@ -17,6 +17,7 @@ use crate::{
     event::ItemOutcome,
     item::{Finished, Turn},
     plan::{ItemInfo, Step},
+    saved::Errand,
     session::Session,
 };
 
@@ -243,7 +244,7 @@ impl Session {
                 lease: None,
             });
         }
-        if caller.turn.logins.contains(&login.request) {
+        if caller.turn.errand.waiting.contains(&login.request) {
             return Err(TokenError::failed(format!(
                 "\"{name}\" lại cần chính nó để đăng nhập nên chạy mãi không xong. Hãy đổi xác thực của nó"
             )));
@@ -282,16 +283,10 @@ impl Session {
                 "request đăng nhập \"{name}\" không dùng được: {reason}"
             ))
         };
-        let mut chain = caller.turn.logins.to_vec();
-        chain.push(login.request.clone());
         let outcome = match step {
             Some(step) => {
-                let turn = Turn {
-                    depth: caller.turn.depth + 1,
-                    attempt: 1,
-                    logins: chain.into(),
-                    ..caller.turn.clone()
-                };
+                let mut turn = caller.turn.inside(&step.info);
+                turn.errand.for_token = true;
                 let finished = self.perform_boxed(step, turn, scopes.clone()).await;
                 // Script của request đăng nhập hay cất thêm biến, nên giữ lại như khi gửi nó bằng tay.
                 let local = std::mem::take(&mut scopes.local);
@@ -306,8 +301,12 @@ impl Session {
                 let saved = saved.ok_or_else(|| {
                     because("không có request này trong collection đang chạy".into())
                 })?;
-                let report = saved.run(&login.request, chain).await.map_err(because)?;
-                report.outcome.clone()
+                let errand = Errand {
+                    for_token: true,
+                    ..caller.turn.errand.clone()
+                };
+                let sent = saved.send(&login.request, errand).await;
+                sent.map_err(because)?.outcome.clone()
             }
         };
         match outcome {

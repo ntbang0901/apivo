@@ -107,6 +107,8 @@ export const blankEnvironment = (name: string): EnvironmentDoc => ({
   name,
   description: '',
   color: '',
+  careful: false,
+  confirmChanges: false,
   extends: null,
   variables: [],
 });

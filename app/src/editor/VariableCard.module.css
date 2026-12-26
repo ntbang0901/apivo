@@ -32,6 +32,43 @@
   color: var(--text-2);
 }
 
+.about {
+  overflow-wrap: anywhere;
+}
+
+.problem {
+  color: var(--error);
+}
+
+.places,
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+}
+
+.places button {
+  max-width: 100%;
+}
+
+.links {
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+.links button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font-size: var(--text-sm);
+}
+
+.links button:hover {
+  text-decoration: underline;
+}
+
 .form {
   display: flex;
   align-items: center;

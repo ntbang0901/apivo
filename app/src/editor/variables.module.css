@@ -17,14 +17,24 @@
   color: var(--info);
 }
 
+.trial {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+
+.empty {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
 .unknown {
   background: var(--error-soft);
   color: var(--error);
 }
 
-.card {
-  max-width: 420px;
-  padding: 6px 10px;
-  font-size: var(--text-sm);
-  overflow-wrap: anywhere;
+/* Gạch bằng nét liền: nét lượn bị cắt mất ở mép dưới của ô một dòng. */
+.empty,
+.unknown {
+  text-decoration: underline var(--error) 1.5px;
+  text-underline-offset: 3px;
 }

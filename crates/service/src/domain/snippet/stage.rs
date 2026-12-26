@@ -1,7 +1,10 @@
 use std::{collections::HashSet, sync::Arc};
 
 use s1post_core::{Auth, Scope, Scopes, value_to_text};
-use s1post_model::{Collection, Item, Listen, Node, RequestDef, Settings, substitute};
+use s1post_dynamic::expression::{Expression, Source};
+use s1post_model::{
+    Collection, Item, Listen, Node, RequestDef, Settings, substitute, variable_names,
+};
 use s1post_runner::{ItemOutcome, ItemReport, MASK, Redactor};
 use serde_json::Value;
 
@@ -90,6 +93,49 @@ impl Stage {
                 }
             }
         }
+        self.hide_expressions(&names, marks);
+    }
+
+    /// Hàm tính trên một mã tạm sẽ ra chữ vô nghĩa, và file hay response thường chính là khóa, nên để
+    /// nguyên cả biểu thức.
+    fn hide_expressions(&mut self, names: &HashSet<String>, marks: &mut Marks) {
+        let Plan {
+            environment,
+            globals,
+            variables,
+            ..
+        } = &mut self.plan;
+        let find = |name: &str| {
+            let scopes = [&*environment, &*variables, &*globals];
+            let found = scopes.iter().find_map(|scope| scope.get(name));
+            found.map(value_to_text)
+        };
+        let mut texts = variables_in(&self.def);
+        for scope in [&*environment, &*variables, &*globals] {
+            for variable in &scope.values {
+                let text = value_to_text(&variable.value);
+                texts.extend(variable_names(&text).map(str::to_owned));
+            }
+        }
+        let mut hidden = vec![];
+        for text in texts {
+            let Some(Ok(expression)) = Expression::parse(&text) else {
+                continue;
+            };
+            let reads_secret = |name: &str| {
+                let value = format!("{{{{{name}}}}}");
+                names.contains(name) || marks.is_in(&substitute(&value, &find, &mut vec![]))
+            };
+            let is_outside = matches!(expression.source, Source::File(_) | Source::Response(_));
+            if find(&text).is_none()
+                && (is_outside || names.contains(&text) || expression.variables().any(reads_secret))
+            {
+                hidden.push(text);
+            }
+        }
+        for text in hidden {
+            globals.set(&text, marks.variable(&text, Why::Secret));
+        }
     }
 
     /// Giữ nguyên mọi `{{biến}}`, kể cả biến động.
@@ -139,7 +185,7 @@ impl Stage {
     /// Dựng `def` bằng engine, không gửi đi đâu.
     pub async fn run(&mut self, ctx: &Ctx, def: RequestDef) -> Result<Arc<ItemReport>, ApiError> {
         self.plan.collection = self.collection(def);
-        rehearse(ctx, &self.plan).await
+        Ok(rehearse(ctx, &self.plan).await?.0)
     }
 
     fn collection(&self, request: RequestDef) -> Collection {

@@ -56,6 +56,10 @@ pub struct SendReport {
     pub visualizer: Option<VisualizerView>,
     /// Mili giây từ lúc gửi tới lúc nhận xong, không tính thời gian chạy script.
     pub elapsed: f64,
+    /// Environment đang chọn lúc gửi, chỉ ghi trong lịch sử.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(skip)]
+    pub environment: Option<String>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]

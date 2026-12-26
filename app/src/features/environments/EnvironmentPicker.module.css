@@ -26,9 +26,9 @@
   white-space: nowrap;
 }
 
-/* Biểu tượng mang màu của môi trường, còn tên thì nằm trong menu. */
+/* Biểu tượng mang màu của môi trường, còn tên thì nằm trong bộ chọn. */
 @container title (max-width: 560px) {
-  .name {
+  .picker .name {
     display: none;
   }
 }
@@ -36,4 +36,127 @@
 .arrow {
   flex: none;
   color: var(--text-3);
+}
+
+.choices {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.search {
+  padding: 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+.list {
+  max-height: min(380px, 50 * var(--vh));
+  padding: 4px;
+  overflow: auto;
+}
+
+.title {
+  margin: 6px 6px 2px;
+  overflow: hidden;
+  color: var(--text-2);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  border-radius: var(--radius-sm);
+}
+
+.row:hover,
+.row:focus-within,
+.none:hover {
+  background: var(--surface-3);
+}
+
+.choose,
+.none {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: var(--control);
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  text-align: left;
+}
+
+.choose > svg {
+  flex: none;
+}
+
+.none {
+  width: 100%;
+  margin-top: 4px;
+  color: var(--text-2);
+}
+
+.chosen {
+  font-weight: 600;
+}
+
+.note {
+  flex: none;
+  color: var(--text-3);
+  font-size: var(--text-xs);
+  font-weight: 400;
+}
+
+.check {
+  flex: none;
+  margin-left: auto;
+  color: var(--accent);
+}
+
+.more {
+  margin-right: 2px;
+  opacity: 0;
+}
+
+.row:hover .more,
+.row:focus-within .more,
+.more[data-popup-open] {
+  opacity: 1;
+}
+
+.nothing,
+.order {
+  margin: 0;
+  padding: 8px;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.order {
+  border-top: 1px solid var(--border);
+  overflow-wrap: anywhere;
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  border-top: 1px solid var(--border);
+}
+
+.space {
+  flex: 1;
 }

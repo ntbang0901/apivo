@@ -1,4 +1,6 @@
 use std::{
+    cell::{Cell, RefCell},
+    collections::HashMap,
     mem,
     sync::Arc,
     time::{Instant, SystemTime},
@@ -6,6 +8,7 @@ use std::{
 
 use s1post_auth::Signer;
 use s1post_core::{Auth, Request, Scopes, WireUrl};
+use s1post_dynamic::expression::ResponseRef;
 use s1post_model::RequestDef;
 use s1post_script::{
     Context, CookieView, NextRequest, Outcome, Phase, ResponseView, Script, TestStatus, Visualizer,
@@ -13,18 +16,18 @@ use s1post_script::{
 use serde_json::Value;
 
 use crate::{
-    comments::strip_json_comments,
     draft::{Draft, sends_body},
     event::{
         Delivery, ItemOutcome, ItemReport, Reveal, ScriptCount, ScriptFailure, SendFailure, Source,
         TestReport, hops,
     },
     host::ScriptHost,
-    plan::{Step, StepScript},
+    plan::{ItemInfo, Step, StepScript},
+    saved::Errand,
     session::Session,
     settings::RequestSettings,
     tokens::{Authorized, Caller, Lease},
-    variables::{Variables, missing_in_use},
+    variables::{Filled, Variables},
     view,
 };
 
@@ -35,16 +38,26 @@ pub(crate) struct Turn {
     pub iteration: u32,
     pub iteration_count: u32,
     pub attempt: u32,
-    /// Lớn hơn 0 khi request này do script của request khác gọi chạy.
+    /// Lớn hơn 0 khi request này được gửi kèm cho request khác.
     pub depth: u32,
-    /// ID các request đăng nhập đang chờ request này xong, cái ngoài cùng đứng đầu.
-    pub logins: Arc<[String]>,
+    /// Vì sao phải gửi. Chính request này đứng cuối `waiting`.
+    pub errand: Errand,
 }
 
 impl Turn {
+    /// Lượt của một request mà request đang chạy phải chờ.
+    pub fn inside(&self, item: &ItemInfo) -> Self {
+        Self {
+            depth: self.depth + 1,
+            attempt: 1,
+            errand: self.errand.clone().with(&item.id),
+            ..self.clone()
+        }
+    }
+
     fn source(&self) -> Source {
         match self.depth {
-            _ if !self.logins.is_empty() => Source::Token,
+            _ if self.errand.for_token => Source::Token,
             0 => Source::Request,
             _ => Source::Nested,
         }
@@ -64,6 +77,7 @@ impl Session {
     pub async fn perform(self: &Arc<Self>, step: &Step, turn: Turn, scopes: Scopes) -> Finished {
         let started_at = SystemTime::now();
         let clock = Instant::now();
+        let (position, iteration, attempt) = (turn.position, turn.iteration, turn.attempt);
         let mut work = Work {
             session: self,
             step,
@@ -83,9 +97,9 @@ impl Session {
             next: work.next,
             report: ItemReport {
                 item: step.info.clone(),
-                position: turn.position,
-                iteration: turn.iteration,
-                attempt: turn.attempt,
+                position,
+                iteration,
+                attempt,
                 started_at,
                 elapsed: clock.elapsed(),
                 request: work.request,
@@ -173,7 +187,7 @@ impl Work<'_> {
         if inherits_auth {
             def.auth.clone_from(&self.step.inherited_auth);
         }
-        let def = self.resolve(&def, settings)?;
+        let def = self.resolve(&def, settings).await?;
         let files = &self.session.tools.config.files;
         let mut draft = Draft::new(&def, settings, files).map_err(|error| error.to_string())?;
         mem::take(&mut draft.notes)
@@ -258,6 +272,7 @@ impl Work<'_> {
         self.request = view::request(&def, first);
         match sent {
             Ok(exchange) => {
+                self.session.remember(self.step, &exchange);
                 let cookies = self.cookies(&exchange.last().request.url);
                 self.run_scripts(Phase::Test, Some(view::response(&exchange)), cookies)
                     .await;
@@ -403,31 +418,89 @@ impl Work<'_> {
             .map_err(|error| format!("script sửa request thành dạng không đọc được: {error}"))
     }
 
-    fn resolve(
+    async fn resolve(
         &mut self,
         def: &RequestDef,
         settings: &RequestSettings,
     ) -> Result<RequestDef, String> {
+        let mut responses = HashMap::new();
+        loop {
+            let filled = self.fill(def, settings, &responses);
+            let Some(wanted) = filled.wanted.first() else {
+                self.request = view::request(&filled.def, None);
+                return self.accept(filled);
+            };
+            let value = self.respond(wanted).await;
+            responses.insert(wanted.clone(), value);
+        }
+    }
+
+    fn fill(
+        &self,
+        def: &RequestDef,
+        settings: &RequestSettings,
+        responses: &HashMap<ResponseRef, Result<String, String>>,
+    ) -> Filled {
+        let config = &self.session.tools.config;
         let variables = Variables {
             scopes: &self.scopes,
-            environment: &self.session.tools.config.environment,
+            environment: &config.environment,
+            files: &config.files,
+            answers: &self.session.questions,
+            responses,
+            defaults: !self.session.preview,
+            found: RefCell::default(),
+            depth: Cell::default(),
+            touched: Cell::default(),
         };
-        let mut missing = vec![];
-        let mut resolved = def.resolve(&variables, &mut missing);
-        let sends_body = sends_body(&resolved.method, settings);
-        if sends_body {
-            strip_json_comments(&mut resolved);
+        variables.fill(def, |method| sends_body(method, settings))
+    }
+
+    /// Phần của response một request khác, có thể phải gửi request đó trước.
+    async fn respond(&mut self, wanted: &ResponseRef) -> Result<String, String> {
+        let (value, sent) = self.session.respond(wanted, &self.turn, &self.scopes).await;
+        if let Some(Finished { report, scopes, .. }) = sent {
+            self.tests.extend(report.tests);
+            self.script_errors.extend(report.script_errors);
+            self.script_requests += report.script_requests;
+            self.send_failures.extend(report.send_failures);
+            self.scopes = Scopes {
+                local: mem::take(&mut self.scopes.local),
+                ..scopes
+            };
         }
-        self.request = view::request(&resolved, None);
-        let missing = missing_in_use(&resolved, sends_body, missing);
-        if !missing.is_empty() {
-            let text = format!("biến chưa khai báo: {}", missing.join(", "));
-            if self.session.require_variables {
+        value
+    }
+
+    fn accept(&self, filled: Filled) -> Result<RequestDef, String> {
+        for variable in &filled.derived {
+            self.session.listener.reveal(Reveal::Variable(variable));
+        }
+        if !filled.failed.is_empty() {
+            let text = filled.failed.join("\n");
+            if !self.session.preview {
                 return Err(text);
             }
             self.warn(text);
         }
-        Ok(resolved)
+        let strict = self.session.require_variables;
+        // Đăng nhập mà thiếu mã OTP thì chắc chắn hỏng, và có nơi khóa tài khoản sau vài lần như vậy.
+        let must_answer = strict || self.turn.errand.for_token;
+        let texts = [
+            ("biến chưa khai báo", &filled.missing, strict),
+            ("chưa trả lời", &filled.unanswered, must_answer),
+        ];
+        for (what, names, is_fatal) in texts {
+            if names.is_empty() {
+                continue;
+            }
+            let text = format!("{what}: {}", names.join(", "));
+            if is_fatal {
+                return Err(text);
+            }
+            self.warn(text);
+        }
+        Ok(filled.def)
     }
 
     fn cookies(&self, url: &WireUrl) -> Vec<CookieView> {

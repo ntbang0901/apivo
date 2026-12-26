@@ -53,7 +53,7 @@ pub(crate) async fn prepare(
     let recorder = Arc::new(Recorder::new(ctx.clone(), Some(send.to_owned()), &plan));
     recorder.reveal(Reveal::Login(&auth));
     let runner = ctx.space()?.runner(&ctx.app)?;
-    let options = plan.options(&ctx.app.settings());
+    let options = plan.options(ctx);
     let desk = runner.desk(&plan.collection, &plan.target, &options, recorder.clone());
     Ok(Prepared {
         auth,
@@ -81,7 +81,7 @@ async fn resolve(ctx: &Ctx, request: &Compose) -> Result<(Auth, Plan), ApiError>
     };
     let mut plan = Plan::new(ctx, &compose).await?;
     without_scripts(&mut plan.collection);
-    let item = rehearse(ctx, &plan).await?;
+    let (item, _) = rehearse(ctx, &plan).await?;
     let auth = match &item.outcome {
         ItemOutcome::Preview { unsigned, .. } => unsigned.auth.clone(),
         ItemOutcome::NotSent(reason) => return Err(ApiError::refused(reason.as_str())),

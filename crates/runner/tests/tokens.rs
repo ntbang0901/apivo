@@ -573,6 +573,42 @@ async fn a_login_that_needs_itself_is_stopped() {
 }
 
 #[tokio::test]
+async fn a_login_that_waits_for_the_request_it_serves_is_stopped() {
+    let server = Server::start();
+    let mut all = with_login(sign_in("$.t", json!({})), &[get("A", "/a")], json!([]));
+    all["item"][1]["request"]["header"] =
+        json!([{ "key": "X", "value": "{{$response('A', '$.x', 'auto')}}" }]);
+    let ran = run_with(config(), all, only(&["A"], &server)).await;
+    let why = reason(&ran);
+    assert!(
+        why.contains("A cần response của chính request đang chờ nó"),
+        "{why}"
+    );
+    assert_eq!(server.trail(), "");
+}
+
+#[tokio::test]
+async fn a_login_waits_for_its_question_to_be_answered() {
+    let server = Server::start();
+    server.reply("/vao", Reply::json(&json!({ "t": 1 })));
+    let mut all = with_login(sign_in("$.t", json!({})), &[get("A", "/a")], json!([]));
+    all["item"][1]["request"]["body"]["raw"] = "{{?Mã OTP}}".into();
+    let mut options = only(&["A"], &server);
+    let ran = run_with(config(), all.clone(), options.clone()).await;
+    let why = reason(&ran);
+    assert!(why.contains("chưa trả lời: Mã OTP"), "{why}");
+    assert_eq!(
+        server.trail(),
+        "",
+        "nhiều nơi khóa tài khoản khi mã sai vài lần"
+    );
+    options.answers = [("Mã OTP".to_owned(), "246810".to_owned())].into();
+    run_with(config(), all, options).await;
+    assert_eq!(server.trail(), "/vao /a");
+    assert_eq!(server.requests()[0].text(), "246810");
+}
+
+#[tokio::test]
 async fn a_script_can_send_with_a_config_too() {
     let server = Server::start();
     server.reply("/token", token("t1", 3600));

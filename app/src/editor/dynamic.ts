@@ -1,22 +1,49 @@
-import { useEffect, useState } from 'react';
-import type { DynamicVariable } from '@/engine/api';
+import { useEffect } from 'react';
+import { create } from 'zustand';
+import type { DynamicVariable, VariableFunction } from '@/engine/api';
 import { call } from '@/engine/client';
 
-export type { DynamicVariable };
+export type { DynamicVariable, VariableFunction };
 
-let known: DynamicVariable[] | null = null;
+interface Known {
+  dynamic: DynamicVariable[];
+  functions: VariableFunction[];
+}
 
-/** Các biến có sẵn như `{{$guid}}`. Danh sách nằm trong phần ruột nên chỉ hỏi một lần. */
-export function useDynamicVariables(): DynamicVariable[] {
-  const [list, setList] = useState(known ?? []);
+const useKnown = create<Known>(() => ({ dynamic: [], functions: [] }));
+
+/** Những gì đã biết lúc này, cho nơi không phải là một khung vẽ. */
+export const known = {
+  get functions(): VariableFunction[] {
+    return useKnown.getState().functions;
+  },
+};
+
+let asked = false;
+
+/** Hai danh sách nằm sẵn trong phần ruột nên chỉ hỏi một lần. */
+function useAsk(): void {
   useEffect(() => {
-    if (known) return;
-    call('variables.dynamic')
-      .then((found) => {
-        known = found;
-        setList(found);
-      })
-      .catch(() => {});
+    if (asked) return;
+    asked = true;
+    Promise.all([call('variables.dynamic'), call('variables.functions')])
+      .then(([dynamic, functions]) =>
+        useKnown.setState({ dynamic: dynamic ?? [], functions: functions ?? [] }),
+      )
+      .catch(() => {
+        asked = false;
+      });
   }, []);
-  return list;
+}
+
+/** Các biến có sẵn như `{{$guid}}`. */
+export function useDynamicVariables(): DynamicVariable[] {
+  useAsk();
+  return useKnown(({ dynamic }) => dynamic);
+}
+
+/** Các hàm viết sau dấu `|`, như `{{token | base64}}`. */
+export function useVariableFunctions(): VariableFunction[] {
+  useAsk();
+  return useKnown(({ functions }) => functions);
 }

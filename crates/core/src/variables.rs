@@ -47,7 +47,12 @@ pub struct Scope {
 impl Scope {
     /// Trùng khóa thì lấy biến đang bật nằm cuối cùng, giống Postman.
     pub fn get(&self, key: &str) -> Option<&Value> {
-        self.active(key).map(|at| &self.values[at].value)
+        self.find(key).map(|variable| &variable.value)
+    }
+
+    /// Như `get`, kèm cho biết biến có được giữ bí mật không.
+    pub fn find(&self, key: &str) -> Option<&Variable> {
+        self.active(key).map(|at| &self.values[at])
     }
 
     /// Sửa đúng biến mà `get` đang đọc. Không có biến nào đang bật thì thêm mới.
@@ -96,6 +101,10 @@ pub struct Scopes {
 
 impl Scopes {
     pub fn get(&self, key: &str) -> Option<&Value> {
+        self.find(key).map(|variable| &variable.value)
+    }
+
+    pub fn find(&self, key: &str) -> Option<&Variable> {
         [
             &self.local,
             &self.data,
@@ -104,7 +113,7 @@ impl Scopes {
             &self.globals,
         ]
         .into_iter()
-        .find_map(|scope| scope.get(key))
+        .find_map(|scope| scope.find(key))
     }
 }
 

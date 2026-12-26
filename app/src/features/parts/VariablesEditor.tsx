@@ -3,7 +3,8 @@ import { type ReactNode, useRef, useState } from 'react';
 import { PlacedInput } from '@/editor/place';
 import { useRows } from '@/editor/rows';
 import { Cell, Table, TableRow } from '@/editor/Table';
-import { likeBefore } from '@/editor/VariableCard';
+import { variableTools } from '@/editor/tools';
+import { likeBefore } from '@/editor/ValueForm';
 import { VariableField } from '@/editor/VariableField';
 import type { LocalValue, VariableDoc, VisibleVariable } from '@/engine/api';
 import { call } from '@/engine/client';
@@ -12,7 +13,9 @@ import { useLocalValues, valueText } from '@/state/localValues';
 import { IconButton } from '@/ui/Button';
 import { confirm } from '@/ui/dialogs';
 import { toast } from '@/ui/toast';
+import { copyValue } from './copyValue';
 import { attempt } from './items';
+import { LocalOnly } from './LocalOnly';
 import styles from './VariablesEditor.module.css';
 
 interface Props {
@@ -70,16 +73,12 @@ export function VariablesEditor({ scope, rows, onChange, variables, tools }: Pro
   };
   /** Giá trị riêng đi theo biến khi biến đổi tên. */
   const renamed = (before: string, row: VariableDoc) => {
+    if (before && row.name && before !== row.name) {
+      void variableTools().renamed?.(scope, before, row.name);
+    }
     const old = localOf(before);
     if (!before || !row.name || before === row.name || !old || localOf(row.name)) return;
-    void attempt(t('Chưa chuyển được giá trị sang tên mới'), async () => {
-      const value = old.secret
-        ? await call('variables.reveal', { scope, name: before })
-        : old.value;
-      if (value !== null) {
-        await call('variables.set', { scope, name: row.name, value, secret: old.secret });
-      }
-    });
+    void attempt(t('Chưa chuyển được giá trị sang tên mới'), () => copyValue(scope, old, row.name));
   };
 
   return (
@@ -116,6 +115,7 @@ export function VariablesEditor({ scope, rows, onChange, variables, tools }: Pro
                 variables={variables}
                 onChange={(name) => update(index, { name })}
                 onRenamed={(before) => renamed(before, row)}
+                onRename={() => void variableTools().rename?.(scope, row.name)}
               />
             </Cell>
             <Cell>
@@ -161,6 +161,7 @@ export function VariablesEditor({ scope, rows, onChange, variables, tools }: Pro
           </TableRow>
         ))}
       </Table>
+      <LocalOnly scope={scope} rows={rows} onAdd={(row) => onChange([...rows, row])} />
     </section>
   );
 }
@@ -172,9 +173,11 @@ interface NameProps {
   variables: VisibleVariable[];
   onChange: (name: string) => void;
   onRenamed: (before: string) => void;
+  /** Đổi tên ở cả những nơi đang dùng. */
+  onRename: () => void;
 }
 
-function NameCell({ row, index, extra, variables, onChange, onRenamed }: NameProps) {
+function NameCell({ row, index, extra, variables, onChange, onRenamed, onRename }: NameProps) {
   const before = useRef(row.name);
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: chỉ nghe focus của ô nhập bên trong
@@ -193,6 +196,11 @@ function NameCell({ row, index, extra, variables, onChange, onRenamed }: NamePro
         variables={variables}
         placeholder={extra ? t('Tên biến') : undefined}
         dim={!row.enabled}
+        onKeyDown={(event) => {
+          if (event.key !== 'F2' || !row.name) return;
+          event.preventDefault();
+          onRename();
+        }}
       />
     </div>
   );

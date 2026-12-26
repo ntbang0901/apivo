@@ -1,44 +1,44 @@
 import { CodeEditor } from '@/editor/CodeEditor';
 import { ItemContext } from '@/editor/place';
-import type { SearchHit, SearchItem } from '@/engine/api';
+import type { Kind, SearchHit } from '@/engine/api';
 import { call } from '@/engine/client';
 import { t } from '@/i18n';
 import { hasPlace, openPlace } from '@/shell/openPlace';
 import { contributions } from '@/shell/registry';
 import { docOf } from '@/state/docs';
-import { revealIn, textAt } from '@/state/reveal';
-import { useSettings } from '@/state/settings';
+import { revealIn, type TextSpot, textAt } from '@/state/reveal';
 import { openItem } from '@/state/tabs';
 import { Button } from '@/ui/Button';
 import { Dialog } from '@/ui/Dialog';
 import { openDialog } from '@/ui/dialogs';
 import { toastError } from '@/ui/toast';
-import { titleOf } from './names';
-import type { Row } from './rows';
-import styles from './SearchView.module.css';
+import styles from './openHit.module.css';
+import { titleOf } from './titles';
 
-export function describe(hit: SearchHit): string[] {
+type Place = Pick<SearchHit, 'place' | 'pointer' | 'names' | 'line'>;
+
+/** Nói một chỗ trong phần tử bằng lời, ví dụ `Header · Authorization`. */
+export function describePlace(hit: Place): string {
   const place = contributions('searchPlaces').find(({ id }) => id === hit.place);
-  return place?.describe(hit) ?? hit.names;
+  return (place?.describe(hit) ?? hit.names).join(' · ');
 }
 
 /** `focus` là `false` khi người dùng đang đi trong danh sách bằng phím. */
-export async function openRow(row: Row, focus: boolean): Promise<void> {
-  const { item } = row;
-  if (row.type !== 'hit') {
-    openItem(item.id, { preview: useSettings.getState().previewTabs });
-    return;
-  }
-  if (hasPlace(item.kind, row.hit.pointer)) await openPlace(item.id, row.hit, focus);
-  else await showText(item, row.hit);
+export async function openHit(
+  item: { id: string; kind: Kind; name: string },
+  hit: Place & TextSpot,
+  focus = true,
+): Promise<void> {
+  if (hasPlace(item.kind, hit.pointer)) await openPlace(item.id, hit, focus);
+  else await showText(item, hit);
 }
 
 /** Chỗ chưa có khung sửa riêng, như trong ví dụ và body đã lưu, thì xem ngay ở đây. */
-async function showText(item: SearchItem, hit: SearchHit): Promise<void> {
+async function showText(item: { id: string; name: string }, hit: Place & TextSpot): Promise<void> {
   try {
     const doc = docOf(item.id)?.doc ?? (await call('item.read', { id: item.id })).doc;
     const text = textAt(doc, hit.pointer);
-    const title = describe(hit).join(' · ');
+    const title = describePlace(hit);
     const name = titleOf(item);
     const { pointer, from, to } = hit;
     revealIn(doc, { id: item.id, pointer, from, to, focus: true });

@@ -18,6 +18,7 @@ import { snippets } from './snippets';
 import { templates } from './templates';
 import { terminal } from './terminal';
 import { trash } from './trash';
+import { variables } from './variables';
 import { workspaces } from './workspaces';
 
 /** Các thành phần nhiều tính năng dùng chung. */
@@ -31,6 +32,7 @@ export const FEATURES: Feature[] = [
   examples,
   templates,
   environments,
+  variables,
   history,
   search,
   cookies,

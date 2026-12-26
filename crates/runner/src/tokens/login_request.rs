@@ -1,26 +1,14 @@
 //! Kiểu xác thực "Lấy từ request đăng nhập": gửi một request đã lưu, lấy giá trị trong response của nó rồi
 //! gắn vào request đang gửi.
 
-use std::{fmt, sync::Arc};
-
-use async_trait::async_trait;
 use jsonpath_rust::JsonPath;
 use s1post_core::{Auth, Exchange, Scope, value_to_text};
 use s1post_oauth::{Token, fingerprint};
 use serde_json::{Value, json};
 
 use super::{TokenInfo, TokenOrigin, moment};
-use crate::event::ItemReport;
 
 pub const KIND: &str = "loginRequest";
-
-/// Request nằm ngoài collection đang chạy. Dòng lệnh chỉ có một collection nên không cần.
-#[async_trait]
-pub trait SavedRequests: Send + Sync + fmt::Debug {
-    /// Chạy request này và chờ kết quả. `chain` là ID các request đăng nhập đang dở, để chúng không chờ
-    /// lẫn nhau mãi.
-    async fn run(&self, id: &str, chain: Vec<String>) -> Result<Arc<ItemReport>, String>;
-}
 
 pub(crate) struct LoginRequest {
     pub request: String,

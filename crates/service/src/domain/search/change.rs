@@ -26,7 +26,8 @@ pub(super) struct Change {
     pub unsaved: bool,
     pub revision: Option<String>,
     pub hits: usize,
-    pub renamed: usize,
+    /// Tên cũ và tên mới của những biến bị đổi tên ở nơi khai báo.
+    pub renamed: Vec<(String, String)>,
 }
 
 /// Tài liệu trước và sau khi thay, chỉ những phần tử thật sự có chỗ được thay.
@@ -69,7 +70,7 @@ pub(super) fn changes(
             places: &params.scope.filter.places,
             skipped,
             hits: 0,
-            renamed: 0,
+            renamed: vec![],
             too_hard: false,
             texts: vec![],
         };
@@ -96,7 +97,7 @@ struct Work<'a> {
     places: &'a [Place],
     skipped: Option<&'a HashSet<&'a HitPlace>>,
     hits: usize,
-    renamed: usize,
+    renamed: Vec<(String, String)>,
     too_hard: bool,
     /// Chữ mới của từng ô.
     texts: Vec<(String, String)>,
@@ -142,34 +143,36 @@ impl Work<'_> {
         out.push_str(&text[copied..]);
         self.hits += hits;
         if piece.place == Place::Variables && pointer.ends_with("/name") && out != text {
-            self.renamed += 1;
+            self.renamed.push((text.to_owned(), out.clone()));
         }
         self.texts.push((pointer, out));
     }
 
     fn apply(&mut self, doc: &Doc) -> Result<Doc, ApiError> {
-        let broken = |error| ApiError::internal(format!("không dựng lại được phần tử: {error}"));
-        let mut value = serde_json::to_value(doc).map_err(broken)?;
-        let is_changed = |prefix: &str| {
-            let mut pointers = self.texts.iter().map(|(pointer, _)| pointer);
-            pointers.any(|pointer| pointer.starts_with(prefix))
-        };
-        let (has_new_url, has_new_tags) = (is_changed("/url"), is_changed("/tags/"));
-        for (pointer, text) in self.texts.drain(..) {
-            let Some(old) = value.pointer_mut(&pointer) else {
-                return Err(ApiError::internal(format!("không thấy ô {pointer}")));
-            };
-            *old = retyped(old, text);
-        }
-        let mut after = serde_json::from_value(value).map_err(broken)?;
-        if has_new_tags {
-            settle::tags(&mut after);
-        }
-        if let (true, Doc::Request(before), Doc::Request(after)) = (has_new_url, doc, &mut after) {
-            settle::url(&before.url, after);
-        }
-        Ok(after)
+        rewrite(doc, std::mem::take(&mut self.texts))
     }
+}
+
+/// Tài liệu với chữ mới ở từng ô, mỗi ô được chỉ bằng JSON pointer.
+pub(crate) fn rewrite(doc: &Doc, texts: Vec<(String, String)>) -> Result<Doc, ApiError> {
+    let broken = |error| ApiError::internal(format!("không dựng lại được phần tử: {error}"));
+    let mut value = serde_json::to_value(doc).map_err(broken)?;
+    let is_changed = |prefix: &str| texts.iter().any(|(pointer, _)| pointer.starts_with(prefix));
+    let (has_new_url, has_new_tags) = (is_changed("/url"), is_changed("/tags/"));
+    for (pointer, text) in texts {
+        let Some(old) = value.pointer_mut(&pointer) else {
+            return Err(ApiError::internal(format!("không thấy ô {pointer}")));
+        };
+        *old = retyped(old, text);
+    }
+    let mut after = serde_json::from_value(value).map_err(broken)?;
+    if has_new_tags {
+        settle::tags(&mut after);
+    }
+    if let (true, Doc::Request(before), Doc::Request(after)) = (has_new_url, doc, &mut after) {
+        settle::url(&before.url, after);
+    }
+    Ok(after)
 }
 
 /// Số vẫn là số nếu chữ mới còn đọc được thành số.

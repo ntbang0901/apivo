@@ -1,9 +1,9 @@
 //! Tìm và thay chữ trong cả workspace, trên bản người dùng đang sửa.
 
 mod auth;
-mod change;
+pub(crate) mod change;
 mod hit;
-mod places;
+pub(crate) mod places;
 mod problems;
 mod replace;
 mod scan;

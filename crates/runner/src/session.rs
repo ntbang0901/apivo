@@ -1,4 +1,5 @@
 use std::{
+    collections::HashMap,
     sync::{
         Arc, Mutex, PoisonError,
         atomic::{AtomicU64, Ordering},
@@ -8,7 +9,7 @@ use std::{
 
 use s1post_auth::{SignContext, Signer, Verdict};
 use s1post_cookies::Jar;
-use s1post_core::{Auth, Request};
+use s1post_core::{Auth, Exchange, Request};
 use s1post_http::{Client, ConnectionUse, SendOptions};
 use s1post_model::Settings;
 use s1post_script::{Engine, Environment};
@@ -21,8 +22,8 @@ use crate::{
     plan::{ItemInfo, Step},
     random,
     reminders::Reminders,
+    saved::SavedRequests,
     settings::RequestSettings,
-    tokens::SavedRequests,
 };
 
 /// Số lần ký rồi gửi lại nhiều nhất cho một request.
@@ -86,6 +87,9 @@ pub(crate) struct Session {
     /// Lời nhắc của request đang chạy, kể cả lời nhắc phát sinh ở request do script của nó gọi.
     pub warnings: Mutex<Vec<String>>,
     pub saved_requests: Option<Arc<dyn SavedRequests>>,
+    pub questions: HashMap<String, String>,
+    /// Response mới nhất của mỗi request trong lần chạy này, theo vị trí trong `steps`.
+    pub answers: Mutex<HashMap<usize, (SystemTime, Arc<Exchange>)>>,
 }
 
 impl Session {

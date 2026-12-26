@@ -1,4 +1,5 @@
-import { accessor, jsonPath, type Path, soundsSecret } from './path';
+import { jsonPath, type Path } from '@/features/parts/jsonPath';
+import { accessor, soundsSecret } from './path';
 
 /** Object dài hơn mức này thì so từng chữ chỉ làm script khó đọc. */
 const LONGEST = 2000;

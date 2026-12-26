@@ -42,6 +42,10 @@
   overflow-wrap: anywhere;
 }
 
+.level small {
+  color: var(--text-3);
+}
+
 .level[aria-current] {
   font-weight: 600;
 }

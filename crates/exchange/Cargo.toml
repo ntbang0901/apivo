@@ -11,6 +11,7 @@ base64.workspace = true
 percent-encoding.workspace = true
 quick-xml.workspace = true
 s1post-core.workspace = true
+s1post-dynamic.workspace = true
 s1post-model.workspace = true
 s1post-store.workspace = true
 serde.workspace = true

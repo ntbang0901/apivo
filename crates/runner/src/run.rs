@@ -16,6 +16,7 @@ use crate::{
     options::{Retry, RunOptions, RunnerConfig},
     plan::{self, ItemInfo, Plan, PlanError},
     reminders::Reminders,
+    saved::Errand,
     session::{Session, Tools},
     tokens::Desk,
 };
@@ -111,6 +112,8 @@ impl Runner {
             logins: Logins::default(),
             warnings: Mutex::default(),
             saved_requests: options.saved_requests,
+            questions: options.answers,
+            answers: Mutex::default(),
         });
         session.emit(Event::RunStarted {
             collection: collection.name.clone(),
@@ -128,7 +131,7 @@ impl Runner {
             delay: options.delay,
             retry: options.retry,
             started: false,
-            logins: options.logins.into(),
+            errand: options.errand,
             scopes: Scopes {
                 environment: options.environment,
                 globals: options.globals,
@@ -163,7 +166,7 @@ struct Run<'a> {
     delay: Duration,
     retry: Option<Retry>,
     started: bool,
-    logins: Arc<[String]>,
+    errand: Errand,
     scopes: Scopes,
 }
 
@@ -247,6 +250,7 @@ impl Run<'_> {
 
     async fn attempt_until_good(&mut self, position: usize, iteration: u32) -> Finished {
         let mut attempt = 1;
+        let step = &self.session.steps[self.order[position]];
         loop {
             let turn = Turn {
                 position,
@@ -254,9 +258,8 @@ impl Run<'_> {
                 iteration_count: self.iterations,
                 attempt,
                 depth: 0,
-                logins: self.logins.clone(),
+                errand: self.errand.clone().with(&step.info.id),
             };
-            let step = &self.session.steps[self.order[position]];
             self.session.emit(Event::ItemStarted {
                 item: step.info.clone(),
                 iteration,
