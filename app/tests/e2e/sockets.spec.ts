@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Page } from '@playwright/test';
@@ -319,4 +320,143 @@ test('giá trị trong két chỉ tới máy được phép, và không nằm �
       expect(bytes?.includes(secret) ?? false, name).toBe(false);
     }
   }
+});
+
+test('dồn 120.000 tin thì cửa sổ vẫn bấm được, giữ 100.000 tin mới nhất và tìm ra tin cần', async ({
+  openApp,
+  workspace,
+  sockets,
+  bridge,
+}) => {
+  test.setTimeout(180_000);
+  await fill(workspace, {
+    'Dồn dập': { url: `${sockets.url}/flood?n=120000&size=64&needle=115000` },
+  });
+  const page = await openApp();
+  await openSocket(page, 'Dồn dập');
+  const memory = () => {
+    const list = execFileSync('ps', ['-axo', 'rss=,command=']).toString().split('\n');
+    const own = list.find((line) => line.includes(`--data ${join(bridge.folder, 'data')}`));
+    return Math.round(Number.parseInt(own ?? '0', 10) / 1024);
+  };
+  const before = memory();
+  const start = Date.now();
+  await shown(page, 'Nối').click();
+
+  // Đang dồn tin mà đổi mục vẫn phải ăn ngay.
+  const worst: number[] = [];
+  const count = page.getByText(/^[\d.]+ tin$/);
+  while (!(await count.textContent().catch(() => ''))?.startsWith('100.000')) {
+    const asked = Date.now();
+    await page.getByRole('tab', { name: 'Bắt tay' }).click();
+    await page.getByRole('tab', { name: 'Tin nhắn' }).click();
+    worst.push(Date.now() - asked);
+    if (Date.now() - start > 120_000) break;
+  }
+  await expect(page.getByText('Đã bỏ 20.001 tin cũ nhất để nhường chỗ')).toBeVisible({
+    timeout: 60_000,
+  });
+  process.stdout.write(
+    `120.000 tin trong ${Date.now() - start} ms, lần đổi mục chậm nhất ${Math.max(0, ...worst)} ms, ` +
+      `bộ nhớ phần ruột ${before} MB rồi ${memory()} MB\n`,
+  );
+
+  const list = messages(page);
+  await list.evaluate((element) => {
+    element.scrollTop = element.scrollHeight / 2;
+  });
+  const top = list.getByRole('option').nth(12);
+  const kept = await top.textContent();
+  await composer(page).click();
+  await page.keyboard.type('thêm một tin');
+  await page.keyboard.press('Meta+Enter');
+  await expect(page.getByText('1 tin mới')).toBeVisible();
+  await expect(list.getByRole('option').filter({ hasText: kept ?? '' })).toHaveCount(1);
+
+  const searched = Date.now();
+  await page.getByRole('searchbox', { name: 'Tìm trong tin' }).fill('đà lạt');
+  await expect(page.getByText('1 tin khớp')).toBeVisible({ timeout: 20_000 });
+  process.stdout.write(`tìm trong 100.000 tin mất ${Date.now() - searched} ms\n`);
+  await expect(list.getByRole('option')).toContainText('tin 115000 Đà Lạt mùa thu');
+});
+
+test('ping, ngắt với mã và lý do, lưu tin nhị phân ra file đúng từng byte', async ({
+  openApp,
+  workspace,
+  sockets,
+  bridge,
+}) => {
+  const bytes = Buffer.from([0, 1, 2, 253, 254, 255]);
+  await fill(workspace, {
+    'Vọng lại': {
+      url: `${sockets.url}/echo`,
+      message: { type: 'base64', text: bytes.toString('base64') },
+    },
+  });
+  const page = await openApp();
+  await openSocket(page, 'Vọng lại');
+  await shown(page, 'Nối rồi gửi').click();
+  const rows = messages(page).getByRole('option');
+  await expect(rows).toHaveCount(3);
+  await rows.first().click();
+  const detail = page.getByRole('region', { name: 'Chi tiết tin' });
+  await expect(detail).toContainText('00 01 02 fd fe ff');
+  await detail.getByRole('button', { name: 'Lưu ra file…' }).click();
+  const path = join(bridge.folder, 'tin.bin');
+  const field = page.getByRole('textbox', { name: 'Đường dẫn đầy đủ' });
+  await expect(field).toBeFocused();
+  await field.fill(path);
+  await page.keyboard.press('Enter');
+  await expect.poll(() => readFile(path).catch(() => null)).toEqual(bytes);
+
+  await page.getByRole('button', { name: 'Việc khác với kết nối' }).click();
+  await page.getByRole('menuitem', { name: 'Gửi ping' }).click();
+  await expect(rows.first()).toContainText(/Ping.*server đáp sau [\d,]+ ms/);
+
+  await page.getByRole('button', { name: 'Việc khác với kết nối' }).click();
+  await page.getByRole('menuitem', { name: 'Ngắt với mã…' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.locator(':focus')).toHaveCount(1);
+  await dialog.getByRole('textbox', { name: 'Mã đóng' }).fill('3001');
+  await dialog.getByRole('textbox', { name: 'Lý do, không bắt buộc' }).fill('thử xong');
+  await page.keyboard.press('Enter');
+  await expect.poll(() => sockets.visits[0]?.closedWith).toBe(3001);
+  await expect(status(page)).toContainText('Đã ngắt');
+});
+
+test('soạn, lưu tin, đổi tên, gửi và nối đều làm được bằng bàn phím, cả ở cửa sổ hẹp', async ({
+  page,
+  openApp,
+  workspace,
+  sockets,
+}) => {
+  await page.setViewportSize({ width: 880, height: 700 });
+  await fill(workspace, { 'Vọng lại': { url: `${sockets.url}/echo` } });
+  await openApp();
+  await openSocket(page, 'Vọng lại');
+  await composer(page).focus();
+  await page.keyboard.type('một');
+  await page.keyboard.press('Meta+Enter');
+  await expect(status(page)).toContainText('Đã nối');
+  await page.keyboard.press('Meta+Enter');
+  await expect(messages(page).getByRole('option')).toHaveCount(3);
+
+  await page.keyboard.press('Meta+k');
+  await page.keyboard.type('Lưu tin đang soạn');
+  await page.keyboard.press('Enter');
+  const name = page.getByRole('textbox', { name: /^Tên/ }).and(page.locator(':focus'));
+  await expect(name).toHaveValue('một');
+  await page.keyboard.type('Chào');
+  await page.keyboard.press('Enter');
+  const saved = page.getByRole('button', { name: /^Chào/ });
+  await saved.focus();
+  await page.keyboard.press('F2');
+  await page.keyboard.type('Chào hỏi');
+  await page.keyboard.press('Enter');
+  await shown(page, 'Gửi tin Chào hỏi').focus();
+  await page.keyboard.press('Enter');
+  await expect(messages(page).getByRole('option')).toHaveCount(5);
+  await page.keyboard.press('Meta+.');
+  await expect(status(page)).toContainText('Đã ngắt');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(880);
 });
