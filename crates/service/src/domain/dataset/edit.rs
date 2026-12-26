@@ -3,7 +3,7 @@
 use std::fs;
 
 use s1post_dataset::sql;
-use s1post_store::{DatasetDoc, Kind, StoreError};
+use s1post_store::{DatasetDoc, Doc, Kind, StoreError};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -107,14 +107,15 @@ struct ReadDatasetUsage {
 struct DatasetUsage {
     /// Tên các view đang đọc nguồn này.
     views: Vec<String>,
+    /// Các cách chạy đã lưu lấy dữ liệu từ đúng phần này, dạng `collection / cách chạy`.
+    runs: Vec<String>,
 }
 
 async fn usage(ctx: Ctx, params: ReadDatasetUsage) -> Result<DatasetUsage, ApiError> {
     let doc = ctx.dataset(&params.id, params.doc).await?;
-    let source = params
-        .part
-        .as_deref()
-        .and_then(|part| doc.sources.iter().find(|source| source.id == part));
+    let part = params.part.as_deref();
+    let source = part.and_then(|part| doc.sources.iter().find(|source| source.id == part));
+    let view = part.and_then(|part| doc.views.iter().find(|view| view.id == part));
     let views = match source {
         Some(source) => doc
             .views
@@ -126,5 +127,29 @@ async fn usage(ctx: Ctx, params: ReadDatasetUsage) -> Result<DatasetUsage, ApiEr
             .collect(),
         None => vec![],
     };
-    Ok(DatasetUsage { views })
+    let names: Vec<String> = match (source, view) {
+        (Some(source), _) => vec![source.id.clone(), source.name.clone()],
+        (None, Some(view)) => vec![view.id.clone(), view.name.clone()],
+        (None, None) => vec![],
+    };
+    let dataset = params.id;
+    let runs = ctx
+        .files(move |files| {
+            let mut runs = vec![];
+            for id in files.collections() {
+                let entry = files.get(id)?;
+                let Doc::Collection(collection) = entry.doc.as_ref() else {
+                    continue;
+                };
+                let using = collection.runs.iter().filter(|run| {
+                    run.rows.as_ref().is_some_and(|rows| {
+                        rows.dataset == dataset && (names.is_empty() || names.contains(&rows.view))
+                    })
+                });
+                runs.extend(using.map(|run| format!("{} / {}", collection.name, run.name)));
+            }
+            Ok(runs)
+        })
+        .await?;
+    Ok(DatasetUsage { views, runs })
 }

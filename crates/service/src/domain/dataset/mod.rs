@@ -6,6 +6,7 @@ mod generate;
 mod look;
 mod query;
 mod results;
+mod rows;
 
 use std::{
     collections::HashMap,
@@ -22,6 +23,7 @@ use ts_rs::TS;
 use crate::{ApiError, ctx::Ctx, route::Route, space::lock};
 
 pub(crate) use look::Trusted;
+pub(crate) use rows::run_rows;
 
 /// Một câu chạy quá chừng này giây thì bị dừng.
 const TIMEOUT: std::time::Duration = std::time::Duration::from_secs(60);
@@ -32,6 +34,7 @@ pub(crate) fn routes() -> Vec<Route> {
     routes.extend(results::routes());
     routes.extend(edit::routes());
     routes.extend(generate::routes());
+    routes.extend(rows::routes());
     routes
 }
 

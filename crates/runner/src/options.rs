@@ -8,6 +8,7 @@ use s1post_model::Settings;
 use crate::{
     files::FileAccess,
     plan::Selection,
+    rows::{Beyond, Rows},
     saved::{Errand, SavedRequests},
     tokens::{MemoryTokens, Tokens},
     vault::Vault,
@@ -74,8 +75,9 @@ pub struct RunOptions {
     pub environment: Scope,
     pub globals: Scope,
     pub selection: Selection,
-    /// Mỗi vòng lặp dùng một dòng. Hết dòng thì dùng lại dòng cuối.
-    pub data: Vec<Scope>,
+    /// Mỗi vòng lặp dùng một dòng.
+    pub data: Rows,
+    pub beyond: Beyond,
     /// `None` là theo số dòng dữ liệu, không có dữ liệu thì một vòng.
     pub iterations: Option<u32>,
     /// Chỉ chạy những chỗ này, dùng để chạy lại cái hỏng. Trống là chạy hết.

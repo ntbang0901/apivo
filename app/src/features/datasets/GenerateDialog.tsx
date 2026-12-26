@@ -103,7 +103,7 @@ function GenerateDialog({ dataset, close }: { dataset: string | null; close: () 
         path: made.path ?? '',
       };
       if (!dataset) {
-        if (await createDataset(name.trim(), source)) close();
+        if (await createDataset(name.trim(), source, [], true)) close();
       } else if (await change(dataset, ({ sources }) => ({ sources: [...sources, source] }))) {
         openDataset(dataset, { kind: 'source', id: source.id });
         close();

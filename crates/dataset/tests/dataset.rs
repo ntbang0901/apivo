@@ -8,10 +8,11 @@ use std::{
 };
 
 use s1post_dataset::{
-    Cache, Cell, Files, Format, Generated, Query, ResultStore, RowReader, SAMPLE_CSV, TroubleKind,
-    ask, export, generate, page, shape, sql,
+    Cache, Cell, Files, Format, Generated, Query, ResultStore, RowReader, RowsOf, SAMPLE_CSV,
+    TroubleKind, ask, export, generate, page, shape, sql, view_rows,
 };
-use s1post_store::{ColumnKind, DatasetDoc, ReadOptions, SourceDoc};
+use s1post_runner::DataRows;
+use s1post_store::{ColumnKind, DatasetDoc, ReadOptions, SourceDoc, ViewDoc};
 use tempfile::TempDir;
 
 struct Bench {
@@ -314,6 +315,49 @@ fn the_same_seed_makes_the_same_data() {
     assert!(first.contains(r#""ma":"KH-20""#), "{first}");
     let trouble = made(&[column("a", "{{token}}")], 0).unwrap_err();
     assert!(trouble.message.contains("{{token}}"), "{trouble}");
+}
+
+#[test]
+fn a_view_gives_one_data_row_per_line_for_a_run() {
+    let mut bench = Bench::new();
+    bench.add("k", "k.csv", "ma,ghi_chu,diem\n007,,9\n008,x,10\n");
+    bench.dataset.views.push(ViewDoc {
+        id: "v".into(),
+        name: "trên".into(),
+        query: "SELECT * FROM k WHERE diem > ? ORDER BY ma".into(),
+        ..ViewDoc::default()
+    });
+    let view = |above: &str, variable: &dyn Fn(&str) -> Option<String>| {
+        let params = [above.to_owned()];
+        let files = Files {
+            root: bench.home.path(),
+            outside: &|_| false,
+        };
+        let wanted = RowsOf {
+            dataset: &bench.dataset,
+            view: "trên",
+            params: &params,
+        };
+        view_rows(
+            &bench.cache,
+            files,
+            &wanted,
+            variable,
+            bench.results.clone(),
+            &Arc::default(),
+        )
+    };
+    let variable = |name: &str| (name == "muc").then(|| "8".to_owned());
+
+    let rows = view("{{muc}}", &variable).unwrap();
+    assert_eq!(rows.len(), 2);
+    let first = rows.row(0).unwrap();
+    assert_eq!(first.get("ma"), Some(&"007".into()));
+    assert_eq!(first.get("ghi_chu"), Some(&"".into()));
+    assert_eq!(first.get("diem"), Some(&9.into()));
+
+    let none = view("100", &variable).unwrap_err();
+    assert_eq!(none.message, "view trên không trả về dòng nào");
 }
 
 #[test]

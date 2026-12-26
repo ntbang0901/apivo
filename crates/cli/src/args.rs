@@ -136,6 +136,40 @@ pub struct RunArgs {
     /// File CSV hoặc JSON, mỗi vòng lặp dùng một dòng
     #[arg(short = 'd', long, value_name = "FILE", help_heading = "Chạy gì")]
     pub iteration_data: Option<PathBuf>,
+    /// Lấy dữ liệu của các vòng từ một dataset: đường dẫn file, ID hoặc tên trong workspace
+    #[arg(
+        long,
+        value_name = "DATASET",
+        requires = "iteration_data_view",
+        conflicts_with = "iteration_data",
+        help_heading = "Chạy gì"
+    )]
+    pub iteration_data_dataset: Option<String>,
+    /// View hoặc nguồn của dataset đó, mỗi vòng một dòng
+    #[arg(
+        long,
+        value_name = "VIEW",
+        requires = "iteration_data_dataset",
+        help_heading = "Chạy gì"
+    )]
+    pub iteration_data_view: Option<String>,
+    /// Giá trị cho từng dấu ? trong view, theo thứ tự. Dùng được nhiều lần
+    #[arg(
+        long,
+        value_name = "GIÁ TRỊ",
+        requires = "iteration_data_dataset",
+        help_heading = "Chạy gì"
+    )]
+    pub iteration_data_param: Vec<String>,
+    /// Khi số vòng nhiều hơn số dòng: last (mặc định) dùng lại dòng cuối, loop quay về dòng đầu,
+    /// stop không chạy thêm
+    #[arg(
+        long,
+        value_name = "KIỂU",
+        hide_possible_values = true,
+        help_heading = "Chạy gì"
+    )]
+    pub when_rows_end: Option<RowsEnd>,
     /// Số vòng lặp
     #[arg(short = 'n', long, value_name = "SỐ", value_parser = at_least_one, help_heading = "Chạy gì")]
     pub iteration_count: Option<u32>,
@@ -504,7 +538,9 @@ impl RunArgs {
     pub fn inputs(&self) -> Vec<&Path> {
         let own = self.collections.iter().chain(&self.iteration_data);
         let own = own.map(PathBuf::as_path);
-        own.chain(self.variables.inputs())
+        let dataset = self.iteration_data_dataset.iter().map(Path::new);
+        own.chain(dataset)
+            .chain(self.variables.inputs())
             .chain(self.network.inputs())
             .collect()
     }
@@ -551,6 +587,13 @@ pub enum Color {
 pub enum Bail {
     Failure,
     Folder,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, ValueEnum)]
+pub enum RowsEnd {
+    Last,
+    Loop,
+    Stop,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, ValueEnum)]

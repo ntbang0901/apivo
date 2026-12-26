@@ -30,12 +30,19 @@ export const setupEnglish: Dictionary = {
   'Đọc lại file': 'Read the file again',
   'Bỏ file dữ liệu': 'Remove the data file',
   'Chọn file CSV hoặc JSON…': 'Choose a CSV or JSON file…',
-  'Chạy {count} vòng, mỗi vòng một dòng của file.':
-    'Runs {count} {count:iteration|iterations}, one per row of the file.',
-  'Chỉ dùng {count} dòng đầu trong {total} dòng của file.':
-    'Uses only the first {count} of {total} rows.',
-  'File có {total} dòng, các vòng sau đó dùng lại dòng cuối.':
-    'The file has {total} {total:row|rows}, later iterations reuse the last one.',
+  'Chạy {count} vòng, mỗi vòng một dòng.':
+    'Runs {count} {count:iteration|iterations}, one per row.',
+  'Chỉ dùng {count} dòng đầu trong {total} dòng.': 'Uses only the first {count} of {total} rows.',
+  'Dữ liệu có {total} dòng, hết thì quay lại dòng đầu.':
+    'The data has {total} {total:row|rows}, then starts over from the first one.',
+  'Dữ liệu có {total} dòng, các vòng sau đó dùng lại dòng cuối.':
+    'The data has {total} {total:row|rows}, later iterations reuse the last one.',
+  'Dữ liệu cho từng vòng': 'Data for each iteration',
+  'File CSV hoặc JSON': 'CSV or JSON file',
+  'Vòng nhiều hơn số dòng': 'More iterations than rows',
+  'Dùng lại dòng cuối': 'Reuse the last row',
+  'Quay lại dòng đầu': 'Start over',
+  'Dừng khi hết dòng': 'Stop when rows run out',
   '{rows} dòng, {columns} cột': '{rows} {rows:row|rows}, {columns} {columns:column|columns}',
   '{count} dòng có số ô khác số cột, đầu tiên là dòng {first}. Ô thừa bị bỏ, ô thiếu thì không có biến.':
     "{count} {count:line has|lines have} a different number of cells than the header, starting with line {first}. Extra cells are dropped, and missing cells don't become variables.",

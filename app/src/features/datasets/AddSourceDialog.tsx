@@ -15,6 +15,7 @@ import styles from './AddSourceDialog.module.css';
 import { change, createDataset, freeSourceName, openDataset } from './actions';
 import { PreviewTable } from './PreviewTable';
 import { ReadOptionFields } from './ReadOptionFields';
+import { sqlName } from './sql';
 
 /** File lớn hơn thế không tự chép vào workspace: Git giữ mọi phiên bản của nó. */
 const COPIED = 5 * 1024 * 1024;
@@ -28,15 +29,23 @@ interface Props {
   taken: string[];
   /** File thả vào không có đường dẫn để trỏ tới, nên chỉ chép được. */
   dropped: boolean;
-  close: () => void;
+  /** Ở lại chỗ đang đứng thay vì mở dataset, và kèm view lấy mọi dòng cho dataset mới. */
+  stay?: boolean;
+  close: (added?: Added) => void;
+}
+
+export interface Added {
+  dataset: string;
+  /** Nguồn hoặc view vừa thêm, dùng làm dữ liệu được ngay. */
+  part: string;
 }
 
 export const addSource = (props: Omit<Props, 'close'>) =>
-  openDialog<void>((close) => <AddSourceDialog {...props} close={close} />);
+  openDialog<Added | undefined>((close) => <AddSourceDialog {...props} close={close} />);
 
 const baseName = (path: string) => path.split(/[/\\]/).pop() ?? path;
 
-function AddSourceDialog({ path, dataset, taken, dropped, close }: Props) {
+function AddSourceDialog({ path, dataset, taken, dropped, stay = false, close }: Props) {
   const root = useSession(({ workspace }) => workspace?.path ?? '');
   const inside = path.startsWith(`${root}/`);
   const [options, setOptions] = useState<ReadOptions>({});
@@ -80,10 +89,21 @@ function AddSourceDialog({ path, dataset, taken, dropped, close }: Props) {
       };
       if (dataset) {
         if (await change(dataset, (doc) => ({ sources: [...doc.sources, source] }))) {
-          openDataset(dataset, { kind: 'source', id: source.id });
-          close();
+          if (!stay) openDataset(dataset, { kind: 'source', id: source.id });
+          close({ dataset, part: source.id });
         }
-      } else if (await createDataset(title.trim(), source)) close();
+        return;
+      }
+      const all = stay
+        ? {
+            id: crypto.randomUUID(),
+            name: t('Tất cả dòng'),
+            description: '',
+            query: `SELECT * FROM ${sqlName(source.name)}`,
+          }
+        : null;
+      const made = await createDataset(title.trim(), source, all ? [all] : [], !stay);
+      if (made) close({ dataset: made, part: all?.id ?? source.id });
     } catch (error) {
       toastError(t('Chưa thêm được nguồn'), error);
     } finally {

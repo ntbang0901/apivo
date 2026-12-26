@@ -415,6 +415,30 @@ fn relative<'a>(root: &Path, path: &'a Path) -> Cow<'a, str> {
     path.strip_prefix(root).unwrap_or(path).to_string_lossy()
 }
 
+/// Đọc một file dataset không nằm trong `datasets/` của workspace nào.
+pub fn dataset_file(path: &Path) -> Result<DatasetDoc, StoreError> {
+    let text = fs::read_to_string(path).map_err(|source| StoreError::Io {
+        path: path.to_owned(),
+        source,
+    })?;
+    let mut doc = disk::dataset_in(&text).map_err(|problem| {
+        StoreError::Refused(match problem.line {
+            Some(line) => format!("dòng {line}: {}", problem.message),
+            None => problem.message,
+        })
+    })?;
+    // Mọi file YAML có tên đều đọc được thành dataset rỗng.
+    if doc.extra.get("kind").and_then(|kind| kind.as_str()) != Some("dataset") {
+        return Err(StoreError::Refused("không phải file dataset".into()));
+    }
+    if let Some(problem) = doc.name_clash() {
+        return Err(StoreError::Refused(problem));
+    }
+    let name = path.file_name().unwrap_or_default().to_string_lossy();
+    doc.settle_ids(&name);
+    Ok(doc)
+}
+
 /// ID của những ví dụ mà chính file này giữ.
 fn example_ids(doc: &Doc) -> impl Iterator<Item = &str> {
     let own = match doc {

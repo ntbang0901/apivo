@@ -706,7 +706,11 @@ export type DatasetUsage = {
 /**
  * Tên các view đang đọc nguồn này.
  */
-views: Array<string>, };
+views: Array<string>, 
+/**
+ * Các cách chạy đã lưu lấy dữ liệu từ đúng phần này, dạng `collection / cách chạy`.
+ */
+runs: Array<string>, };
 
 export type DatasetWhat = { view: string, } | { sql: string, 
 /**
@@ -1539,6 +1543,8 @@ export type PreviewHeader = { name: string, value: string, secret: boolean,
  */
 auto: boolean, };
 
+export type PreviewRunRows = { from: RunRows, environment?: string, };
+
 /**
  * Request sẽ được gửi, chưa chạy script.
  */
@@ -2030,6 +2036,11 @@ export type RevokeGrant = { workspace: string, owner: string, };
 export type RowOutcome = "passed" | "failed" | "error" | "skipped";
 
 /**
+ * Số vòng nhiều hơn số dòng thì các vòng sau lấy gì.
+ */
+export type RunBeyond = "last" | "loop" | "stop";
+
+/**
  * Body của response nào được giữ lại để xem.
  */
 export type RunBodies = "all" | "failed" | "none";
@@ -2106,6 +2117,10 @@ iterations: number | null,
  */
 data: string, 
 /**
+ * Thay cho `data`: mỗi vòng một dòng của view.
+ */
+rows: RunRows | null, beyond: RunBeyond, 
+/**
  * Nghỉ giữa hai request.
  */
 delayMs: number, stop: RunStop, 
@@ -2174,6 +2189,8 @@ uneven: UnevenLines | null, };
 
 export type RunDatasetQuery = { id: string, doc?: DatasetDoc, what: DatasetWhat, params: Array<unknown>, environment?: string, job: string, };
 
+export type RunDatum = { name: string, value: string, };
+
 /**
  * Một lần chạy trong danh sách.
  */
@@ -2212,7 +2229,11 @@ export type RunItemView = { report: SendReport, lines: Array<RunLine>,
 /**
  * `false` khi response có body mà không được giữ, do cách chạy hoặc do quá lớn.
  */
-bodySaved: boolean, };
+bodySaved: boolean, 
+/**
+ * Dòng dữ liệu của vòng, đã che. Trống khi lần chạy không có dữ liệu.
+ */
+data: Array<RunDatum>, };
 
 /**
  * Một dòng console của một request trong lần chạy.
@@ -2262,6 +2283,25 @@ attempt: number, warnings: number,
  * Lý do hỏng đầu tiên.
  */
 problem: string | null, };
+
+/**
+ * Dòng dữ liệu lấy từ một view của dataset trong workspace.
+ */
+export type RunRows = { 
+/**
+ * ID của dataset.
+ */
+dataset: string, 
+/**
+ * ID hoặc tên view; của nguồn thì là mọi dòng của nguồn.
+ */
+view: string, 
+/**
+ * Giá trị cho các `?` trong view, được có biến.
+ */
+params: Array<string>, };
+
+export type RunRowsPreview = { columns: Array<string>, rows: Array<Array<string>>, total: number, };
 
 export type RunSettings = { 
 /**
@@ -3562,6 +3602,7 @@ export interface Api {
   'dataset.generate': { params: GenerateData; result: GeneratedData };
   'dataset.load': { params: LoadDatasetSource; result: SourceShape };
   'dataset.look': { params: LookAtFile; result: DatasetLook };
+  'dataset.preview': { params: PreviewRunRows; result: RunRowsPreview };
   'dataset.query': { params: RunDatasetQuery; result: DatasetAnswer };
   'dataset.renameSource': { params: RenameDatasetSource; result: DatasetDoc };
   'dataset.row': { params: ReadDatasetRow; result: Array<JsonValue> };

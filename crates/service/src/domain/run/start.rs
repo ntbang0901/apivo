@@ -7,12 +7,11 @@ use std::{
 };
 
 use s1post_cookies::Jar;
-use s1post_core::Scope;
 use s1post_dynamic::expression::Question;
 use s1post_local::{NewRun, now};
 use s1post_model::Collection;
-use s1post_runner::{FileAccess, Parallel, Pick, Retry, RunOptions, Selection};
-use s1post_store::{Doc, Picked, RunConfig, RunCookies, RunStop, collection_to_model};
+use s1post_runner::{Beyond, FileAccess, Parallel, Pick, Retry, Rows, RunOptions, Selection};
+use s1post_store::{Doc, Picked, RunBeyond, RunConfig, RunCookies, RunStop, collection_to_model};
 use serde::Deserialize;
 use ts_rs::TS;
 
@@ -26,6 +25,7 @@ use crate::{
     ApiError, AppEvent, ErrorCode,
     ctx::Ctx,
     domain::{
+        dataset,
         request::{self, Everywhere, questions::Asked},
         vault::{Owner, RunVault, VaultReplies},
     },
@@ -166,14 +166,26 @@ impl Ready {
                     _ => error,
                 })?
         };
-        let rows = match config.data.trim() {
-            "" => vec![],
-            path => {
+        let rows = match (&config.rows, config.data.trim()) {
+            (None, "") => Rows::default(),
+            (None, path) => {
                 let (root, path) = (ctx.space()?.root.clone(), path.to_owned());
-                tokio::task::spawn_blocking(move || data::rows(&root, &path)).await??
+                let rows = tokio::task::spawn_blocking(move || data::rows(&root, &path));
+                rows.await??.into()
+            }
+            (Some(from), "") => dataset::run_rows(ctx, from, environment.clone()).await?,
+            (Some(_), _) => {
+                return Err(ApiError::refused(
+                    "chỉ lấy dữ liệu cho các vòng từ một nơi: file hoặc dataset",
+                ));
             }
         };
-        let iterations = config.iterations.unwrap_or(rows.len() as u32).max(1);
+        let beyond = match config.beyond {
+            RunBeyond::Last => Beyond::Last,
+            RunBeyond::Loop => Beyond::Loop,
+            RunBeyond::Stop => Beyond::Stop,
+        };
+        let iterations = rows.laps(config.iterations, beyond).max(1);
         let only: Vec<RunPick> = only
             .unwrap_or_default()
             .into_iter()
@@ -189,6 +201,7 @@ impl Ready {
             ctx,
             config: &config,
             rows,
+            beyond,
             iterations,
             everywhere,
             replies,
@@ -258,7 +271,8 @@ fn laps(leg: &Leg, only: &[RunPick]) -> Vec<Pick> {
 struct Common<'a> {
     ctx: &'a Ctx,
     config: &'a RunConfig,
-    rows: Vec<Scope>,
+    rows: Rows,
+    beyond: Beyond,
     iterations: u32,
     everywhere: Everywhere,
     replies: VaultReplies,
@@ -284,6 +298,7 @@ impl Common<'_> {
             options: RunOptions {
                 selection: Selection::InOrder(ids(&|_| true)),
                 data: self.rows.clone(),
+                beyond: self.beyond,
                 iterations: Some(self.iterations),
                 picks,
                 parallel: Parallel {

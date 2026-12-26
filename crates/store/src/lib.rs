@@ -18,14 +18,14 @@ pub use convert::{
 pub use doc::{
     AuthDoc, BodyDoc, BodyKind, CollectionDoc, ColumnKind, CompareRules, CsvOptions, DatasetDoc,
     Doc, EnvironmentDoc, ExampleDoc, ExampleRequest, ExampleResponse, Field, FolderDoc, HttpChoice,
-    JsonOptions, Kind, LinkDoc, LinkPart, PartDoc, PartKind, ReadOptions, RequestDoc, RunBodies,
-    RunConfig, RunCookies, RunStop, SavedBody, Scripts, SendSettings, SourceDoc, SourceKind,
-    VariableDoc, ViewDoc, picked_by_tags,
+    JsonOptions, Kind, LinkDoc, LinkPart, PartDoc, PartKind, ReadOptions, RequestDoc, RunBeyond,
+    RunBodies, RunConfig, RunCookies, RunRows, RunStop, SavedBody, Scripts, SendSettings,
+    SourceDoc, SourceKind, VariableDoc, ViewDoc, picked_by_tags,
 };
 pub use merge::{Merged, merge};
 pub use pick::{Picked, picks};
 pub use tree::{Tree, id_from, new_id};
 pub use workspace::{
     Change, Entry, GLOBALS, Manifest, Place, Placed, Problem, Removed, Save, StoreError, Workspace,
-    as_yaml,
+    as_yaml, dataset_file,
 };

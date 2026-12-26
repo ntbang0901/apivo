@@ -123,6 +123,7 @@ export const english: Dictionary = {
   'Chi tiết dòng đang chọn': 'Details of the selected row',
   'Việc khác với dòng này': 'More actions for this row',
   'Về trang tổng kết': 'Back to the summary',
+  'Dữ liệu vòng': 'Iteration data',
   'Các mục của kết quả': 'Result sections',
   'Request này không gửi gì đi': 'This request sent nothing',
   'Body này không được giữ lại': "This body wasn't kept",

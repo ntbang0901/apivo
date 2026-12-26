@@ -33,6 +33,8 @@ pub struct Setup {
     pub vault: Arc<dyn Vault>,
     pub environment: Scope,
     pub globals: Scope,
+    /// Các giá trị dùng được qua `{{env:TÊN}}`.
+    pub named: HashMap<String, String>,
 }
 
 impl Setup {
@@ -76,7 +78,8 @@ impl Setup {
         config.client = client;
         config.jar = jar.clone();
         config.request_id_header = network.request_id_header.clone();
-        config.environment = named_values(variables, &mut redactor)?;
+        let named = named_values(variables, &mut redactor)?;
+        config.environment = named.clone();
         config.aws = aws(network)?;
         config.login_hint = Some(LOGIN_HINT);
         config.max_body = network.max_response_size.filter(|max| *max > 0);
@@ -93,6 +96,7 @@ impl Setup {
             vault: Arc::new(MachineVault::new(variables.allow_vault_scripts)),
             environment,
             globals,
+            named,
         })
     }
 }

@@ -179,7 +179,7 @@ impl Cache {
 }
 
 /// Thư mục và file trong đó chứa dữ liệu của người dùng, chỉ chủ máy đọc được.
-pub(crate) fn private_dir(dir: &Path) -> Result<(), Trouble> {
+pub fn private_dir(dir: &Path) -> Result<(), Trouble> {
     let mut builder = fs::DirBuilder::new();
     builder.recursive(true);
     #[cfg(unix)]

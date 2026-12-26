@@ -69,7 +69,7 @@ test('ba vòng từ file CSV: thấy đúng dòng hỏng, sửa test rồi chạ
   const page = await openApp();
   await openSetup(page, 'Kho sách');
   await expect(page.getByRole('cell', { name: 'Dế Mèn phiêu lưu ký' })).toBeVisible();
-  await expect(page.getByText('Chạy 3 vòng, mỗi vòng một dòng của file.')).toBeVisible();
+  await expect(page.getByText('Chạy 3 vòng, mỗi vòng một dòng.')).toBeVisible();
   await button(page, 'Chạy 2 request').click();
   await ended(page);
   await expect(page.getByText('6/6 request')).toBeVisible();

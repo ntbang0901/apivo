@@ -1,7 +1,7 @@
 use std::{
     collections::HashSet,
     sync::{
-        Arc, Mutex,
+        Arc, Mutex, OnceLock,
         atomic::{AtomicBool, AtomicU32, Ordering},
     },
     time::{Duration, Instant},
@@ -21,6 +21,7 @@ use crate::{
     options::{Retry, RunOptions, RunnerConfig},
     plan::{self, ItemInfo, Plan, PlanError},
     reminders::Reminders,
+    rows::{Beyond, Rows},
     saved::Errand,
     session::{Opened, Session, Tools},
     tokens::Desk,
@@ -47,6 +48,8 @@ pub struct RunOutcome {
     /// dở; bản mới hơn nằm ở [`Reveal::Scopes`] cuối cùng.
     pub scopes: Scopes,
     pub elapsed: Duration,
+    /// Vì sao phải bỏ dở, khi không đọc được dòng dữ liệu của một vòng.
+    pub broken: Option<String>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -161,8 +164,7 @@ impl Runner {
     ) -> Result<RunOutcome, PlanError> {
         let plan = Plan::new(collection);
         let (order, notes) = plan::select(&plan, &options.selection)?;
-        let rows = u32::try_from(options.data.len()).unwrap_or(u32::MAX);
-        let iterations = options.iterations.unwrap_or(rows.max(1));
+        let iterations = options.data.laps(options.iterations, options.beyond);
         let threads = options.parallel.threads.max(1) as usize;
         let mut together = plan::chosen(&plan, &options.parallel.together);
         if threads == 1 {
@@ -192,6 +194,8 @@ impl Runner {
             iterations,
             laps,
             data: std::mem::take(&mut options.data),
+            beyond: options.beyond,
+            broken: OnceLock::new(),
             delay: options.delay,
             retry: options.retry,
             threads,
@@ -203,6 +207,7 @@ impl Runner {
         });
         let start = start(collection, options);
         let clock = Instant::now();
+        let session_course = course.clone();
         let (end, scopes) = if threads > 1 && course.laps.len() > 1 {
             let last = lanes::Last::new(start.clone());
             let drive = Box::pin(lanes::drive(&session, &course, &start, &last));
@@ -217,6 +222,7 @@ impl Runner {
             end,
             scopes,
             elapsed: clock.elapsed(),
+            broken: session_course.broken.get().cloned(),
         })
     }
 }
@@ -273,7 +279,9 @@ pub(crate) struct Course {
     order: Vec<usize>,
     pub iterations: u32,
     pub laps: Laps,
-    data: Vec<Scope>,
+    data: Rows,
+    beyond: Beyond,
+    broken: OnceLock<String>,
     delay: Duration,
     pub retry: Option<Retry>,
     pub threads: usize,
@@ -330,11 +338,16 @@ impl Run {
         if let Some(only) = only {
             self.order.retain(|step| only.contains(step));
         }
+        match self.course.data.at(iteration, self.course.beyond) {
+            Ok(row) => self.scopes.data = row,
+            Err(problem) => {
+                let _ = self.course.broken.set(problem);
+                self.course.stopped.store(true, Ordering::Relaxed);
+                return;
+            }
+        }
         self.session.iteration.store(iteration, Ordering::Relaxed);
         self.session.emit(Event::IterationStarted { iteration });
-        let data = &self.course.data;
-        let row = data.get(iteration as usize).or(data.last());
-        self.scopes.data = row.cloned().unwrap_or_default();
         self.session.listener.reveal(Reveal::Scopes(&self.scopes));
         let mut at = 0;
         while at < self.order.len() && !self.course.stopped.load(Ordering::Relaxed) {

@@ -1,4 +1,4 @@
-import type { DatasetDoc, SourceDoc } from '@/engine/api';
+import type { DatasetDoc, SourceDoc, ViewDoc } from '@/engine/api';
 import { call } from '@/engine/client';
 import { t } from '@/i18n';
 import { platform } from '@/platform';
@@ -83,16 +83,15 @@ export async function newFromFile(): Promise<void> {
 }
 
 /** Dataset mới giữ đúng một nguồn. */
-export async function createDataset(name: string, source: SourceDoc): Promise<string | null> {
-  const doc = {
-    kind: 'dataset' as const,
-    name,
-    description: '',
-    sources: [source],
-    views: [],
-  };
+export async function createDataset(
+  name: string,
+  source: SourceDoc,
+  views: ViewDoc[],
+  open: boolean,
+): Promise<string | null> {
+  const doc = { kind: 'dataset' as const, name, description: '', sources: [source], views };
   const id = await createItem(doc, {});
-  if (id) openDataset(id, { kind: 'source', id: source.id });
+  if (id && open) openDataset(id, { kind: 'source', id: source.id });
   return id;
 }
 
@@ -133,20 +132,22 @@ export async function removePart(id: string, kind: 'source' | 'view', part: stri
   const doc = await read(id);
   const found = (kind === 'source' ? doc?.sources : doc?.views)?.find(({ id }) => id === part);
   if (!doc || !found) return;
-  if (kind === 'source') {
-    const usage = await attempt(t('Chưa xóa được'), () => call('dataset.usage', { id, doc, part }));
-    if (!usage) return;
-    if (usage.views.length) {
-      const sure = await confirm({
-        title: t('Bỏ nguồn “{name}”?', { name: found.name }),
-        message: t('Những view này đọc nó và sẽ không chạy được: {views}.', {
-          views: usage.views.join(', '),
-        }),
-        confirmLabel: t('Bỏ nguồn'),
-        danger: true,
-      });
-      if (!sure) return;
-    }
+  const usage = await attempt(t('Chưa xóa được'), () => call('dataset.usage', { id, doc, part }));
+  if (!usage) return;
+  const users = [...usage.views, ...usage.runs];
+  if (users.length) {
+    const sure = await confirm({
+      title:
+        kind === 'source'
+          ? t('Bỏ nguồn “{name}”?', { name: found.name })
+          : t('Bỏ view “{name}”?', { name: found.name }),
+      message: t('Những chỗ này đang dùng nó và sẽ không chạy được: {users}.', {
+        users: users.join(', '),
+      }),
+      confirmLabel: kind === 'source' ? t('Bỏ nguồn') : t('Bỏ view'),
+      danger: true,
+    });
+    if (!sure) return;
   }
   const list = kind === 'source' ? 'sources' : 'views';
   const before = doc[list];

@@ -58,6 +58,31 @@
   min-height: 0;
 }
 
+.row {
+  display: grid;
+  grid-template-columns: minmax(80px, max-content) 1fr;
+  gap: 4px 16px;
+  align-content: start;
+  margin: 0;
+  padding: 8px 12px;
+  overflow: auto;
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+}
+
+.row > div {
+  display: contents;
+}
+
+.row dt {
+  color: var(--text-2);
+}
+
+.row dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
 .hint {
   margin-top: 4px;
   color: var(--text-2);

@@ -4,6 +4,7 @@ import { showArea } from '@/shell/areas';
 import type { Feature } from '@/shell/registry';
 import { newFromFile, useSample } from './actions';
 import { DatasetEditor } from './DatasetEditor';
+import { DatasetRows } from './DatasetRows';
 import { DatasetsView } from './DatasetsView';
 import { dataDrop } from './drop';
 import { english } from './english';
@@ -15,6 +16,14 @@ export const datasets: Feature = {
   id: 'datasets',
   english,
   editors: { dataset: DatasetEditor },
+  runSources: [
+    {
+      id: 'dataset',
+      title: () => 'Dataset',
+      uses: (config) => Boolean(config.rows),
+      component: DatasetRows,
+    },
+  ],
   sidebar: [
     {
       id: 'datasets',

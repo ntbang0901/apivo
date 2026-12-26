@@ -6,7 +6,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use s1post_core::{Scopes, value_in_request};
+use s1post_core::Scopes;
 use s1post_dataset::{
     Cache, Cell, Column, Files, Query, ResultStore, Sink, Trouble, cell_of_json, cell_of_text,
     sql::{self, Bound, Dialect},
@@ -79,7 +79,10 @@ impl Statement {
 
 impl Ctx {
     /// Biến mà ô SQL nhìn thấy: environment đang chọn rồi tới biến toàn cục.
-    async fn sql_variables(&self, environment: Option<String>) -> Result<Scopes, ApiError> {
+    pub(super) async fn sql_variables(
+        &self,
+        environment: Option<String>,
+    ) -> Result<Scopes, ApiError> {
         let (environments, globals) = self
             .files(move |files| {
                 let environments = environment
@@ -96,30 +99,20 @@ impl Ctx {
     }
 }
 
-fn lookup(scopes: &Scopes, name: &str) -> Option<String> {
-    if let Some(found) = scopes.find(name) {
-        return Some(value_in_request(&found.value));
-    }
-    if let Some(name) = name.strip_prefix("env:") {
-        return std::env::var(name).ok();
-    }
-    if name.starts_with('$') {
-        return s1post_dynamic::generate(name);
-    }
-    None
+fn machine(name: &str) -> Option<String> {
+    std::env::var(name).ok()
 }
 
 /// Giá trị của biến, đã thay cả biến lồng trong nó.
-fn resolved(scopes: &Scopes, name: &str) -> Option<String> {
-    let known = |name: &str| lookup(scopes, name);
-    Some(substitute(&known(name)?, &known, &mut vec![]))
+pub(super) fn resolved(scopes: &Scopes, name: &str) -> Option<String> {
+    s1post_dataset::variable(scopes, &machine, name)
 }
 
 /// Ô nhập thử của `?`: chữ được thay biến rồi trông như số thì là số.
 fn param(scopes: &Scopes, value: &Value) -> Cell {
     match value {
         Value::String(text) => {
-            let known = |name: &str| lookup(scopes, name);
+            let known = |name: &str| s1post_dataset::lookup(scopes, &machine, name);
             cell_of_text(&substitute(text, &known, &mut vec![]))
         }
         other => cell_of_json(other),

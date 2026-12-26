@@ -273,6 +273,7 @@ pub fn page(
 }
 
 /// Đọc từng dòng theo số thứ tự, giữ kết nối mở giữa các lần.
+#[derive(Debug)]
 pub struct RowReader {
     connection: Connection,
     pub columns: Vec<Column>,

@@ -265,6 +265,14 @@ pub struct Detail {
     /// Response có body nhưng không giữ lại.
     pub body_dropped: bool,
     pub lost_sends: Vec<LostSend>,
+    /// Dòng dữ liệu của vòng, đã che.
+    pub data: Vec<RunDatum>,
+}
+
+#[derive(Clone, Debug, Default, Serialize, Deserialize, TS)]
+pub struct RunDatum {
+    pub name: String,
+    pub value: String,
 }
 
 /// `pm.sendRequest` không có câu trả lời.
@@ -285,4 +293,6 @@ pub struct RunItemView {
     pub lines: Vec<RunLine>,
     /// `false` khi response có body mà không được giữ, do cách chạy hoặc do quá lớn.
     pub body_saved: bool,
+    /// Dòng dữ liệu của vòng, đã che. Trống khi lần chạy không có dữ liệu.
+    pub data: Vec<RunDatum>,
 }

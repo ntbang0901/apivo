@@ -1,6 +1,19 @@
 import type { Dictionary } from '@/i18n';
 
 export const english: Dictionary = {
+  'Đã bị xóa': 'Deleted',
+  'Tất cả dòng': 'All rows',
+  'View làm dữ liệu': 'View used as data',
+  'Chọn view hoặc nguồn…': 'Choose a view or source…',
+  '{name}, mọi dòng': '{name}, all rows',
+  'View đã chọn không còn': 'The chosen view is gone',
+  'Đã thêm file vào dataset': 'Added the file to the dataset',
+  'Đã tạo dataset từ file': 'Created a dataset from the file',
+  'Mở dataset': 'Open dataset',
+  'Thêm file…': 'Add file…',
+  'Thêm file vào dataset này': 'Add a file to this dataset',
+  'Đang đọc dữ liệu…': 'Reading the data…',
+  'Vài dòng đầu của view': 'First rows of the view',
   'Chưa thêm được nguồn': "Couldn't add the source",
   'Thêm nguồn từ file': 'Add a source from a file',
   'Dataset mới từ file': 'New dataset from a file',
@@ -99,8 +112,9 @@ export const english: Dictionary = {
   'Nằm ngoài workspace: máy khác sẽ không có file này.':
     "Outside the workspace: other machines won't have this file.",
   'Bỏ nguồn “{name}”?': 'Remove source “{name}”?',
-  'Những view này đọc nó và sẽ không chạy được: {views}.':
-    'These views read it and will stop working: {views}.',
+  'Bỏ view “{name}”?': 'Remove view “{name}”?',
+  'Những chỗ này đang dùng nó và sẽ không chạy được: {users}.':
+    'These use it and will stop working: {users}.',
   'Đã bỏ nguồn “{name}”. File dữ liệu vẫn còn.':
     'Removed source “{name}”. The data file is still there.',
   'Đã bỏ view “{name}”': 'Removed view “{name}”',

@@ -30,7 +30,7 @@ pub fn questions(
         order.retain(|at| picked.contains(&plan.steps[*at].info.id));
     }
     let scopes = Scopes {
-        data: options.data.first().cloned().unwrap_or_default(),
+        data: options.data.at(0, options.beyond).unwrap_or_default(),
         environment: options.environment.clone(),
         globals: options.globals.clone(),
         collection: Scope {

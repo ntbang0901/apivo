@@ -81,6 +81,11 @@ impl Hider {
         values.iter().map(hide).collect()
     }
 
+    /// Một ô tên `name`: tên như `password` thì che cả giá trị.
+    pub fn field(&self, name: &str, value: &str) -> String {
+        self.strict.field(name, value)
+    }
+
     pub fn name(&self, name: &str) -> String {
         self.known.known(name).into_owned()
     }

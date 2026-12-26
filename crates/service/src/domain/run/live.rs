@@ -9,9 +9,11 @@ use std::{
     },
 };
 
-use s1post_core::Scopes;
+use s1post_core::{Scope, Scopes};
 use s1post_model::Collection;
-use s1post_runner::{Delivery, Event, ItemReport, Lane, Listener, Redactor, Reveal, Source};
+use s1post_runner::{
+    Beyond, Delivery, Event, ItemReport, Lane, Listener, Redactor, Reveal, Rows, Source,
+};
 use s1post_script::LogLevel;
 use serde_json::Value;
 
@@ -86,6 +88,8 @@ pub(super) struct Done {
     /// Vị trí trong danh sách request của cả lần chạy.
     pub item: u32,
     pub report: Arc<ItemReport>,
+    /// Dòng dữ liệu của vòng chạy request này.
+    pub row: Scope,
     pub trace: Trace,
 }
 
@@ -100,6 +104,8 @@ pub(super) struct Live {
     pub scene: Arc<Scene>,
     /// Từ vị trí của request trong collection sang vị trí trong danh sách của lần chạy.
     pub places: HashMap<usize, u32>,
+    pub rows: Rows,
+    pub beyond: Beyond,
     pub now: Arc<AtomicU32>,
     pub out: SyncSender<Message>,
     pub traces: Mutex<HashMap<Lane, Trace>>,
@@ -176,6 +182,10 @@ impl Listener for Live {
                     scene: self.scene.clone(),
                     item: *item,
                     report: report.clone(),
+                    row: self
+                        .rows
+                        .at(report.iteration, self.beyond)
+                        .unwrap_or_default(),
                     trace: trace.unwrap_or_default(),
                 };
                 // Hàng đợi có hạn nên chỗ này chờ khi đĩa chậm, thay vì giữ mọi response trong bộ nhớ.

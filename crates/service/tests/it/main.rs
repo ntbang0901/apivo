@@ -8,6 +8,7 @@ mod compare;
 mod cookies;
 mod curl;
 mod dataset;
+mod dataset_runs;
 mod diary;
 mod env_file;
 mod examples;

@@ -109,7 +109,7 @@ export function Detail({ tab, loaded, row }: Props) {
 }
 
 /** Các mục của khung response, chỉ giữ những mục có gì để xem, và thêm những gì script in ra. */
-function sectionsFor({ report, lines }: RunItemView): EditorSection[] {
+function sectionsFor({ report, lines, data }: RunItemView): EditorSection[] {
   const has: Record<string, boolean> = {
     body: report.response !== null,
     headers: report.hops.length > 0,
@@ -126,10 +126,33 @@ function sectionsFor({ report, lines }: RunItemView): EditorSection[] {
       useMark: () => lines.length,
     },
   ];
+  const row: EditorSection[] = [
+    {
+      id: 'row',
+      title: () => t('Dữ liệu vòng'),
+      order: 44,
+      component: () => <RowData cells={data} />,
+    },
+  ];
   return [
     ...contributions('responseSections').filter(({ id }) => has[id] ?? true),
+    ...(data.length ? row : []),
     ...(lines.length ? log : []),
   ].toSorted((a, b) => a.order - b.order);
+}
+
+/** Dòng dữ liệu vòng này đã nhận, giá trị bí mật đã được che. */
+function RowData({ cells }: { cells: RunItemView['data'] }) {
+  return (
+    <dl className={styles.row}>
+      {cells.map(({ name, value }) => (
+        <div key={name}>
+          <dt>{name}</dt>
+          <dd className="selectable">{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
 }
 
 function Sections({ name, row, view }: { name: string; row: RunRow; view: RunItemView }) {

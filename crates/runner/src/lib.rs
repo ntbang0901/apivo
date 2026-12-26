@@ -23,6 +23,7 @@ mod random;
 mod redact;
 mod reminders;
 mod responses;
+mod rows;
 mod run;
 mod saved;
 mod session;
@@ -47,6 +48,7 @@ pub use plan::{ItemInfo, PlanError, Selection, items, places};
 pub use questions::questions;
 pub use redact::{MASK, Redactor};
 pub use responses::{Answer, plain_name, split_key};
+pub use rows::{Beyond, DataRows, Rows};
 pub use run::{RunEnd, RunOutcome, Runner, RunnerError};
 pub use saved::{Errand, SavedRequests};
 pub use tokens::{
