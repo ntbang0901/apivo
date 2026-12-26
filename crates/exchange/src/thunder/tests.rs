@@ -104,6 +104,17 @@ fn the_thunder_tests_folder_joins_requests_to_their_collection() {
     assert_eq!(variables(&bundle.globals), ["who=lan"]);
 }
 
+#[test]
+fn a_collection_file_of_the_data_folder_holds_its_own_requests() {
+    let file = r#"{"_id":"c1","colName":"Tách riêng","folders":[],"requests":[
+        {"_id":"r1","colId":"c1","containerId":"","name":"Ping","method":"GET","url":"https://a.test"}
+    ]}"#
+    .as_bytes();
+    assert_eq!(format_of("tc_col_a.json", file), Some("thunder-client"));
+    let bundle = read("tc_col_a.json", file).unwrap();
+    assert_eq!(places(&bundle), ["Tách riêng", "Tách riêng / Ping"]);
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn the_imported_tests_pass_against_a_server() {
     let server = Server::start();
