@@ -486,5 +486,9 @@ test('soạn, lưu tin, đổi tên, gửi và nối đều làm được bằng
 
   await page.keyboard.press('Meta+.');
   await expect(status(page)).toContainText('Đã ngắt');
+  await composer(page).focus();
+  await page.keyboard.press('Meta+a');
+  await page.keyboard.type('{{pho');
+  await expect(page.getByRole('option', { name: /phong/ })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(880);
 });
