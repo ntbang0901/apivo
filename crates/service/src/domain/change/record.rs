@@ -93,8 +93,8 @@ impl Shadow {
                 Some(old) => {
                     let moved = old.parent != next.parent;
                     if old.written == next.written && !moved {
-                        // Chỉ đổi thứ tự trong danh sách thì không đáng một dòng lịch sử.
-                        self.0.insert(id.clone(), next);
+                        // Chỉ đổi thứ tự trong danh sách thì không đáng một dòng lịch sử. Giữ bản cũ
+                        // để lần sửa sau vẫn nhận ra nó đã nằm trong lịch sử.
                         continue;
                     }
                     found.extend(old.version(id, ChangeKind::Baseline));

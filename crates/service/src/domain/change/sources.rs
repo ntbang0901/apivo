@@ -10,7 +10,11 @@ use s1post_local::{ChangeKind, ChangeRow};
 use s1post_store::{Doc, Kind, Parsed, diff, kind_of, parse_file};
 
 use super::{HistoryAction, MOST, VersionItem, VersionView};
-use crate::{ApiError, ctx::Ctx};
+use crate::{
+    ApiError,
+    ctx::Ctx,
+    domain::git::{group_file, homes},
+};
 
 /// Số commit đọc nhiều nhất cho một danh sách.
 const COMMITS: usize = 100;
@@ -88,6 +92,19 @@ impl Repo {
         let dirs: BTreeSet<&str> = former.chain([file]).map(dir).collect();
         let dirs: Vec<&str> = dirs.into_iter().collect();
         self.git.log(&dirs, COMMITS, false)
+    }
+
+    /// ID của collection hay folder chứa file này lúc có commit, hoặc ngay trước đó khi chính commit
+    /// này xóa cả nơi chứa.
+    fn parent_of(&self, sha: &str, path: &str) -> Result<Option<String>, s1post_git::Error> {
+        let Some(home) = homes(path).pop() else {
+            return Ok(None);
+        };
+        let file = group_file(&home);
+        let specs = ["", "^"].map(|at| format!("{sha}{at}:{}{file}", self.prefix));
+        let found = self.git.blobs(&specs)?.into_iter().flatten();
+        let mut parsed = found.filter_map(|bytes| parse(&file, &bytes));
+        Ok(parsed.next().map(|parsed| item_of(&file, &parsed)))
     }
 }
 
@@ -376,7 +393,10 @@ impl<'a> History<'a> {
                     let before = blobs.next().flatten().and_then(|bytes| parse(path, &bytes));
                     let shown = after.as_ref().or(before.as_ref());
                     if shown.is_some_and(|parsed| item_of(path, parsed) == item) {
-                        let parent = self.now.get(item).and_then(|now| now.parent.clone());
+                        let parent = match self.now.get(item) {
+                            Some(now) => now.parent.clone(),
+                            None => repo.parent_of(sha, path)?,
+                        };
                         return Ok(Version {
                             before,
                             after,
@@ -406,12 +426,18 @@ impl<'a> History<'a> {
         let mut found = HashMap::new();
         for (item, rows) in &by_item {
             let last = rows.iter().rev().find(|row| row.id <= point);
-            // Chưa đổi lần nào tính tới mốc đó thì bản có sẵn là bản lúc đó.
-            let row = last.or(rows
-                .first()
-                .filter(|row| row.action == ChangeKind::Baseline));
-            let Some(row) = row.filter(|row| row.action != ChangeKind::Removed) else {
-                continue;
+            // Bản lúc đó không có, hoặc đã quá hạn giữ: bản cũ nhất còn lại là gần đúng nhất. Chỉ
+            // thứ được tạo sau mốc đó mới là lúc đó chưa có.
+            let is_later = |row: &&&ChangeRow| {
+                matches!(row.action, ChangeKind::Created | ChangeKind::Imported)
+            };
+            let row = match last {
+                Some(row) if row.action == ChangeKind::Removed => continue,
+                Some(row) => row,
+                None => match rows.first().filter(|row| !is_later(row)) {
+                    Some(row) => row,
+                    None => continue,
+                },
             };
             if let (Some(parsed), Some(kind)) = (self.stored(row)?, kind_named(&row.kind)) {
                 let node = Node {

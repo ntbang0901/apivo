@@ -325,3 +325,68 @@ async fn git_commits_are_part_of_the_history_and_follow_a_rename() {
     kit.bench.call("change.restoreTree", params).await;
     assert_eq!(kit.doc(&item).await["url"], "https://api.example.test/don");
 }
+
+#[tokio::test]
+async fn a_request_deleted_in_a_commit_comes_back_to_where_it_was() {
+    let kit = Kit::new().await;
+    let (collection, item) = kit.committed().await;
+    kit.bench
+        .call("item.remove", json!({ "ids": [item] }))
+        .await;
+    kit.commit("Xóa đơn").await;
+    let activity = kit.bench.call("change.activity", json!({})).await;
+    let deleted = activity
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|version| version["title"] == "Xóa đơn")
+        .unwrap();
+    kit.bench
+        .call(
+            "change.restore",
+            json!({ "item": item, "reference": deleted["reference"] }),
+        )
+        .await;
+    assert_eq!(kit.bench.node(&item).await["parent"], collection.as_str());
+}
+
+#[tokio::test]
+async fn reordering_between_two_edits_does_not_add_a_version() {
+    let bench = Bench::new().await;
+    let (collection, item) = shop(&bench).await;
+    bench
+        .add(Some(&collection), request("Thứ hai", "https://b.test"))
+        .await;
+    set_body(&bench, &item, "hai").await;
+    bench
+        .call(
+            "item.move",
+            json!({ "ids": [item], "place": { "parent": collection, "index": 2 } }),
+        )
+        .await;
+    set_body(&bench, &item, "ba").await;
+    assert_eq!(
+        told(&list(&bench, &item).await),
+        ["edited Tạo đơn", "created Tạo đơn"]
+    );
+}
+
+#[tokio::test]
+async fn going_back_past_the_kept_versions_does_not_throw_things_away() {
+    let bench = Bench::new().await;
+    let (collection, item) = shop(&bench).await;
+    let other = bench
+        .add(Some(&collection), request("Sửa nhiều", "https://b.test"))
+        .await;
+    let mark = list(&bench, &collection).await[0]["reference"].clone();
+    let mut settings = bench.call("settings.get", json!({})).await;
+    settings["changes"]["keep"] = 1.into();
+    bench
+        .call("settings.set", json!({ "settings": settings }))
+        .await;
+    set_body(&bench, &item, "đã đổi").await;
+    let params = json!({ "id": collection, "reference": mark });
+    let steps = bench.call("change.preview", params).await;
+    assert!(!steps.to_string().contains("remove"), "{steps:#}");
+    assert_ne!(bench.node(&other).await, Value::Null);
+}
