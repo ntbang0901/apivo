@@ -4,8 +4,8 @@ use serde_json::Value as Json;
 
 use super::{Schemas, Side, Type, own_types};
 use crate::{
-    files::reference,
     read::{Node, Value},
+    refs::reference,
 };
 
 const DEEPEST: usize = 100;

@@ -12,9 +12,10 @@ use s1post_exchange::{Beside, Bundle, Chosen, Source};
 use s1post_store::{BodyKind, Doc, RequestDoc, Tree};
 
 use crate::{
-    files::{Files, Refs},
+    files::Files,
     model::is_json,
     openapi, raml,
+    refs::Refs,
     schema::{Sampler, Schemas, Side},
 };
 

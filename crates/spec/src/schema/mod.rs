@@ -12,8 +12,9 @@ use std::{cell::RefCell, collections::HashMap, rc::Rc};
 use serde_json::Value as Json;
 
 use crate::{
-    files::{Issue, Refs, reference},
+    files::Issue,
     read::{Node, Value},
+    refs::{Refs, reference},
 };
 use pattern::Pattern;
 pub use sample::Sampler;

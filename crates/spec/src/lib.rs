@@ -11,6 +11,7 @@ mod model;
 mod openapi;
 mod raml;
 mod read;
+mod refs;
 mod schema;
 #[cfg(test)]
 mod testing;

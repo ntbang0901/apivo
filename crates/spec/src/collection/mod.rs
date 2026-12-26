@@ -9,6 +9,7 @@ mod form;
 mod notes;
 mod param;
 mod request;
+mod scheme;
 mod server;
 #[cfg(test)]
 pub(crate) mod tests;

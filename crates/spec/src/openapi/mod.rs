@@ -7,9 +7,10 @@ mod security;
 mod tests;
 
 use crate::{
-    files::{Issue, Refs},
+    files::Issue,
     model::{Api, Contact, Link, Server, ServerVariable, Tag},
     read::Node,
+    refs::Refs,
 };
 
 /// Người đọc, mang theo những gì ghi một lần cho cả file.

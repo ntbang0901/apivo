@@ -4,8 +4,9 @@ use s1post_exchange::{
 
 use crate::{
     collection::{self, Folders, Names, Settings},
-    files::{Files, Issue, Refs},
+    files::{Files, Issue},
     openapi, raml,
+    refs::Refs,
     schema::Schemas,
 };
 
