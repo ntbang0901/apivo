@@ -24,6 +24,8 @@ export interface Command {
   anywhere?: boolean;
   /** Dùng được cả khi một hộp thoại đang đợi trả lời. */
   inDialogs?: boolean;
+  /** Giữ phím thì vẫn chỉ chạy một lần. */
+  once?: boolean;
   /**
    * Chỗ trên thanh menu của macOS: tên menu rồi tới thứ tự. Hai lệnh khác nhau ở hàng trăm thì có
    * đường kẻ ở giữa.

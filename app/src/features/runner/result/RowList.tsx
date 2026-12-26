@@ -38,7 +38,7 @@ export function RowList({ tab, loaded, laps }: Props) {
   const goTo = (line: Line) =>
     line.type === 'row' ? select(run, line.row) : changeLook(run, { cursor: line.key });
 
-  const onKey = (key: string) => {
+  const onKey = (key: string, { repeat }: { repeat: boolean }) => {
     const at = lines.findIndex((line) => line.key === cursor);
     const line = lines[at];
     if (line?.type === 'lap') {
@@ -55,7 +55,8 @@ export function RowList({ tab, loaded, laps }: Props) {
       return true;
     }
     if (key.toLowerCase() === 'r' && line?.type === 'row' && canRunAgain(loaded)) {
-      void runAgain(tab, loaded, [line.row]);
+      // Giữ phím thì vẫn chỉ là một lần chạy.
+      if (!repeat) void runAgain(tab, loaded, [line.row]);
       return true;
     }
     if (key === 'Escape' && selected !== null) {

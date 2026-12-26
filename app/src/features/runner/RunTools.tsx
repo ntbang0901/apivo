@@ -13,9 +13,34 @@ import { type Loaded, readList, useRuns } from './runs';
 import { openCommand } from './setup/CommandDialog';
 import { candidatesIn, planOf } from './setup/plan';
 import { SavedRuns } from './setup/SavedRuns';
-import { canRunAgain, runAgain, runTab, stopRun } from './start';
-import { changeTab, type RunState } from './tab';
+import { canRunAgain, runAgain, runNow, runTab, stopRun } from './start';
+import { changeTab, openSetup, type RunState } from './tab';
 import { badOf, stateWords } from './words';
+
+/** Bỏ cái bấm thứ hai của bấm đúp: nó rơi vào nút vừa hiện ra ở đúng chỗ đó và chạy thêm một lần nữa. */
+const once =
+  (work: () => unknown) =>
+  ({ detail }: { detail: number }) => {
+    if (detail < 2) void work();
+  };
+
+/** Nút trong trang của collection và folder. */
+export function RunButton({ id }: { id: string }) {
+  const keys = useShortcut('run.open');
+  return (
+    <Button
+      size="sm"
+      icon={Play}
+      shortcut={keys}
+      onClick={(event) => {
+        if (event.altKey) once(() => runNow([id]))(event);
+        else openSetup([id]);
+      }}
+    >
+      {t('Chạy')}
+    </Button>
+  );
+}
 
 /** Các nút đầu trang khi đang chọn cách chạy. */
 export function SetupTools({ id, state }: { id: string; state: RunState }) {
@@ -38,7 +63,7 @@ export function SetupTools({ id, state }: { id: string; state: RunState }) {
         icon={Play}
         disabled={!count}
         shortcut={keys}
-        onClick={() => void runTab(id)}
+        onClick={once(() => runTab(id))}
       >
         {t('Chạy {count} request', { count: formatNumber(count) })}
       </Button>
@@ -71,7 +96,7 @@ export function ResultTools({ id, loaded }: { id: string; loaded: Loaded }) {
         <Button
           size="sm"
           icon={RotateCw}
-          onClick={() => void runAgain(id, loaded, badRows(loaded))}
+          onClick={once(() => runAgain(id, loaded, badRows(loaded)))}
         >
           {t('Chạy lại {count} cái hỏng', { count: formatNumber(bad) })}
         </Button>
@@ -82,7 +107,7 @@ export function ResultTools({ id, loaded }: { id: string; loaded: Loaded }) {
           size="sm"
           icon={RotateCw}
           shortcut={again}
-          onClick={() => void runAgain(id, loaded)}
+          onClick={once(() => runAgain(id, loaded))}
         >
           {t('Chạy lại')}
         </Button>

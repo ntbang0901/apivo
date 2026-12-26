@@ -26,8 +26,17 @@ let starting: Promise<unknown> = Promise.resolve();
 /** Lần chạy rất ngắn có thể báo xong trước khi tab kịp biết mình đang hiện nó. */
 export const whenStarted = (): Promise<unknown> => starting;
 
+/** Những tab vừa được bảo chạy mà phần ruột chưa trả lời. */
+const waiting = new Set<string>();
+
 /** Chạy trong tab này. Kết quả hiện ngay ở đó. */
-export async function startRun(tab: string, { targets, config, only }: Start): Promise<void> {
+export async function startRun(tab: string, start: Start): Promise<void> {
+  if (waiting.has(tab)) return;
+  waiting.add(tab);
+  await begin(tab, start).finally(() => waiting.delete(tab));
+}
+
+async function begin(tab: string, { targets, config, only }: Start): Promise<void> {
   const above = targets.flatMap((id) => pathTo(id).map((node) => node.id));
   const environment = environmentOf(config);
   const isSaved = await saveFirst(

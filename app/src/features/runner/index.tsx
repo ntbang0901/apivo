@@ -2,11 +2,9 @@ import { ChevronsDown, ChevronsUp, FileUp, History, Play, RotateCw, Square } fro
 import type { TreeNode } from '@/engine/api';
 import { t } from '@/i18n';
 import type { Feature } from '@/shell/registry';
-import { useShortcut } from '@/shell/shortcuts';
 import { isInTree, pickedItems } from '@/state/picked';
 import { openTab, useTabs } from '@/state/tabs';
 import { GLOBALS, nodeOf, outermost, useTree } from '@/state/tree';
-import { Button } from '@/ui/Button';
 import type { MenuEntry } from '@/ui/Menu';
 import { english } from './english';
 import { importRun } from './files';
@@ -15,6 +13,7 @@ import { leaveRuns } from './leaving';
 import './notify';
 import { RunStatus } from './RunStatus';
 import { RunLabel, RunTab, runName } from './RunTab';
+import { RunButton } from './RunTools';
 import { goToBad } from './result/look';
 import { type Loaded, useRuns } from './runs';
 import { Options } from './setup/Options';
@@ -57,20 +56,6 @@ function runEntries(nodes: TreeNode[]): MenuEntry[] {
     { label: t('Chạy…'), icon: Play, onSelect: () => openSetup(ids) },
     { label: t('Chạy ngay'), onSelect: () => void runNow(ids) },
   ];
-}
-
-function RunButton({ id }: { id: string }) {
-  const keys = useShortcut('run.open');
-  return (
-    <Button
-      size="sm"
-      icon={Play}
-      shortcut={keys}
-      onClick={({ altKey }) => (altKey ? void runNow([id]) : openSetup([id]))}
-    >
-      {t('Chạy')}
-    </Button>
-  );
 }
 
 const step = (by: 1 | -1) => () => {
@@ -136,6 +121,7 @@ export const runner: Feature = {
       id: 'run.open',
       title: () => t('Chạy collection'),
       shortcut: 'Mod+Shift+R',
+      once: true,
       icon: Play,
       menu: ['request', 300],
       enabled: () => activeRun() !== null || wantedTargets().length > 0,
@@ -154,6 +140,7 @@ export const runner: Feature = {
     {
       id: 'run.now',
       title: () => t('Chạy ngay theo cấu hình lần trước'),
+      once: true,
       icon: Play,
       menu: ['request', 301],
       enabled: () => wantedTargets().length > 0,
@@ -165,6 +152,7 @@ export const runner: Feature = {
     {
       id: 'run.again',
       title: () => t('Chạy lại lần đang xem'),
+      once: true,
       icon: RotateCw,
       menu: ['request', 302],
       enabled: () => {

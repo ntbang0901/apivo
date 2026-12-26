@@ -36,6 +36,22 @@ async function openList(page: Page): Promise<void> {
   await page.getByRole('option', { name: /Xem các lần chạy collection/ }).click();
 }
 
+test('bấm đúp nút chạy thì vẫn chỉ chạy một lần', async ({ openApp, workspace, server }) => {
+  const id = await shop(workspace);
+  await put(workspace, id, 'A', `${server.url}/books`);
+  const page = await openApp();
+  const count = async () => (await workspace.call('run.list')).length;
+  await openSetup(page);
+  await button(page, 'Chạy 1 request').dblclick();
+  await expect(again(page)).toBeVisible();
+  await page.waitForTimeout(500);
+  expect(await count()).toBe(1);
+  await again(page).dblclick();
+  await expect.poll(count).toBe(2);
+  await page.waitForTimeout(500);
+  expect(await count()).toBe(2);
+});
+
 test('chạy, tới chỗ hỏng, chạy lại đúng dòng đó mà không cần chuột', async ({
   openApp,
   workspace,
