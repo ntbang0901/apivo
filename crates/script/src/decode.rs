@@ -1,5 +1,7 @@
 //! Đổi qua lại giữa byte và chữ, việc mà QuickJS không có sẵn.
 
+use std::borrow::Cow;
+
 use base64::{
     Engine as _,
     alphabet::STANDARD,
@@ -16,9 +18,9 @@ const FORGIVING: GeneralPurpose = GeneralPurpose::new(
 );
 
 /// Dấu BOM ở đầu, nếu có, thắng `charset`. Tên `charset` lạ thì coi là UTF-8.
-pub(crate) fn text(bytes: &[u8], charset: &str) -> String {
+pub fn text<'a>(bytes: &'a [u8], charset: &str) -> Cow<'a, str> {
     let encoding = Encoding::for_label(charset.as_bytes()).unwrap_or(UTF_8);
-    encoding.decode(bytes).0.into_owned()
+    encoding.decode(bytes).0
 }
 
 pub(crate) fn base64(bytes: &[u8]) -> String {

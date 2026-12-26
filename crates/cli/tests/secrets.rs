@@ -3,6 +3,7 @@
 
 mod support;
 
+use s1post_testkit::Reply;
 use serde_json::{Value, json};
 use support::{PASS, Place, Ran, get};
 
@@ -299,6 +300,36 @@ fn a_token_in_a_large_answer_is_remembered() {
     place.collection(json!([get("A", "/a", test)]));
     let ran = place.s1post(&["run", "c.json"]).exits(0);
     assert!(ran.out.contains("nhắc lại ****"), "{}", ran.out);
+}
+
+#[test]
+fn a_token_is_remembered_whatever_the_charset() {
+    let place = Place::new();
+    let latin: Vec<u8> = "nom=Rémi\naccess_token=T0kenLatin99"
+        .chars()
+        .map(|c| c as u8)
+        .collect();
+    let wide: Vec<u8> =
+        r#"{"access_token":"T0kenRong99"}"#.encode_utf16().flat_map(u16::to_le_bytes).collect();
+    let answers = [
+        ("/a", "application/json; charset=iso-8859-1", latin.clone()),
+        // Server quên ghi bảng mã.
+        ("/b", "application/json", latin),
+        ("/c", "application/json; charset=utf-16le", wide),
+    ];
+    for (path, kind, body) in answers {
+        let reply = Reply::new(200).header("Content-Type", kind).body(body);
+        place.server.reply(path, reply);
+    }
+    let test = "console.log('nhắc lại', /T0ken\\w+/.exec(pm.response.text())[0]);";
+    place.collection(json!([
+        get("A", "/a", test),
+        get("B", "/b", test),
+        get("C", "/c", test)
+    ]));
+    let ran = run(&place, &[]).exits(0);
+    assert_eq!(ran.out.matches("nhắc lại ****").count(), 3, "{}", ran.out);
+    assert_hidden(&place, &ran, &["T0kenLatin99", "T0kenRong99"]);
 }
 
 #[test]

@@ -189,7 +189,7 @@ fn install_bytes<'js>(native: &Object<'js>, shared: &Rc<Shared>) -> rquickjs::Re
     })?;
     let own = Rc::clone(shared);
     set(native, "bodyText", move |id: u32, charset: String| {
-        decode::text(&own.bodies.borrow().get(id), &charset)
+        decode::text(&own.bodies.borrow().get(id), &charset).into_owned()
     })?;
     let own = Rc::clone(shared);
     set(native, "dropBody", move |id: u32| {
@@ -198,7 +198,9 @@ fn install_bytes<'js>(native: &Object<'js>, shared: &Rc<Shared>) -> rquickjs::Re
     set(
         native,
         "decode",
-        |bytes: ArrayBuffer<'js>, charset: String| decode::text(&copy(&bytes), &charset),
+        |bytes: ArrayBuffer<'js>, charset: String| {
+            decode::text(&copy(&bytes), &charset).into_owned()
+        },
     )?;
     set(native, "base64", |bytes: ArrayBuffer<'js>| {
         decode::base64(&copy(&bytes))

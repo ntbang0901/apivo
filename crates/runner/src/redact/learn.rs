@@ -6,8 +6,9 @@ use std::{
 };
 
 use base64::{Engine, prelude::BASE64_STANDARD};
-use s1post_core::{Auth, Headers, Hop, Part, Scopes, Variable, value_to_text};
+use s1post_core::{Auth, Headers, Hop, Part, Scopes, Variable, charset, value_to_text};
 use s1post_model::{Collection, FormContent, Node, RequestDef};
+use s1post_script::decode_text;
 use serde_json::Value;
 
 use super::{
@@ -188,12 +189,12 @@ impl Redactor {
         let mut all = true;
         for part in hop.request.body.parts() {
             if let Part::Bytes(bytes) = part {
-                all &= self.learn_bytes(bytes);
+                all &= self.learn_bytes(bytes, &hop.request.headers);
             }
         }
         if let Some(response) = &hop.response {
             self.learn_headers(&response.headers);
-            all &= self.learn_bytes(&response.body);
+            all &= self.learn_bytes(&response.body, &response.headers);
         }
         all
     }
@@ -229,8 +230,10 @@ impl Redactor {
         }
     }
 
-    fn learn_bytes(&mut self, body: &[u8]) -> bool {
-        std::str::from_utf8(body).map_or(true, |text| self.learn_text(text))
+    /// Đọc như script đọc: đúng bảng mã đã ghi, chỗ nào hỏng thì bỏ qua chỗ đó.
+    fn learn_bytes(&mut self, body: &[u8], headers: &Headers) -> bool {
+        let charset = headers.get("Content-Type").and_then(charset);
+        self.learn_text(&decode_text(body, charset.unwrap_or_default()))
     }
 
     /// Trả về `false` khi có quá nhiều nên không nhớ hết.

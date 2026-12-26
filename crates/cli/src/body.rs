@@ -3,19 +3,14 @@
 use std::borrow::Cow;
 
 use encoding_rs::{Encoding, UTF_8};
-use s1post_core::{Body, Part};
+use s1post_core::{Body, Part, charset};
 
 use crate::text::size;
 
 /// Body ở dạng chữ, theo bảng mã ghi trong `Content-Type`. `None` khi là dữ liệu nhị phân.
 pub fn decode<'a>(body: &'a [u8], content_type: Option<&str>) -> Option<Cow<'a, str>> {
     let kind = content_type.unwrap_or_default();
-    let charset = kind.split(';').skip(1).find_map(|param| {
-        let (name, value) = param.split_once('=')?;
-        let value = value.trim().trim_matches('"');
-        name.trim().eq_ignore_ascii_case("charset").then_some(value)
-    });
-    let named = charset.and_then(|name| Encoding::for_label(name.as_bytes()));
+    let named = charset(kind).and_then(|name| Encoding::for_label(name.as_bytes()));
     let (text, _, broken) = named.unwrap_or(UTF_8).decode(body);
     let is_text = !broken || kind.trim_start().to_ascii_lowercase().starts_with("text/");
     (is_text && !text.contains('\0')).then_some(text)
