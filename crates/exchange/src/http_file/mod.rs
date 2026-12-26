@@ -292,7 +292,7 @@ fn outside_variables(
     if names.is_empty() {
         return;
     }
-    let file = beside.read(".env").unwrap_or_default();
+    let file = beside.dotenv().unwrap_or_default();
     let values = parse_dotenv(&decode(&file)).unwrap_or_default();
     let mut missing: Vec<&str> = vec![];
     for name in names {

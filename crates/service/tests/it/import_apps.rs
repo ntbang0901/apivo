@@ -116,6 +116,27 @@ async fn what_other_apps_left_on_this_machine_is_found_and_imported() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn values_in_the_env_file_of_a_collection_folder_come_with_it() {
+    let bench = Bench::new().await;
+    for (folder, name, value) in [
+        ("bruno/kho", "API_SECRET", "bi-mat-trong-dot-env-41"),
+        ("http", "API_USER", "lan"),
+    ] {
+        let plan = read(&bench, &[fixture(folder)]).await;
+        let done = take_all(&bench, &plan).await;
+        let items = done["items"].as_array().unwrap();
+        let collection = items.iter().find(|item| item["kind"] == "collection");
+        let params = json!({ "scope": collection.unwrap()["id"], "name": name });
+        assert_eq!(
+            bench.call("variables.reveal", params).await,
+            value,
+            "{folder}: {done}"
+        );
+    }
+    assert!(!bench.files().contains("bi-mat-trong-dot-env-41"));
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn no_secret_of_an_imported_file_reaches_a_workspace_file() {
     let bench = Bench::new().await;
     let files = [
@@ -151,6 +172,8 @@ async fn no_secret_of_an_imported_file_reaches_a_workspace_file() {
         "mat-khau-hopp-thu-33",
         "bi-mat-oauth-hopp-7",
         "mat-khau-thunder-66",
+        "mat-khau-db-thunder-9",
+        "khoa-moi-truong-55x",
         "khoa-viet-thang-trong-file-23",
         "mat-khau-rieng-tu-61",
     ] {

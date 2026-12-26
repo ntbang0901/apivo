@@ -185,7 +185,7 @@ impl Build<'_> {
         if used.is_empty() {
             return;
         }
-        let file = beside.read(".env").unwrap_or_default();
+        let file = beside.dotenv().unwrap_or_default();
         let values = s1post_model::parse_dotenv(&decode(&file)).unwrap_or_default();
         let mut missing = vec![];
         for name in used {
