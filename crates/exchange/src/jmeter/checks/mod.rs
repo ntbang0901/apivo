@@ -10,7 +10,7 @@ use super::{
 };
 use crate::legacy::{
     check,
-    script::{Script, literal},
+    script::Script,
     secrets,
     variables::Variables,
 };
@@ -47,32 +47,6 @@ fn set(name: &str, value: &str) -> String {
 
 fn quoted(text: &str) -> String {
     serde_json::Value::String(text.to_owned()).to_string()
-}
-
-/// Cờ viết đầu biểu thức của Java, như `(?i)`, thành cờ của JavaScript.
-fn java_regex(pattern: &str) -> (&str, String) {
-    let Some(rest) = pattern.strip_prefix("(?") else {
-        return (pattern, String::new());
-    };
-    match rest.split_once(')') {
-        Some((flags, rest)) if !flags.is_empty() && flags.chars().all(|c| "ims".contains(c)) => {
-            (rest, flags.to_owned())
-        }
-        _ => (pattern, String::new()),
-    }
-}
-
-fn regex(pattern: &str, more: &str) -> String {
-    let (pattern, flags) = java_regex(pattern);
-    new_regexp(pattern, &format!("{more}{flags}"))
-}
-
-fn new_regexp(pattern: &str, flags: &str) -> String {
-    if flags.is_empty() {
-        format!("new RegExp({})", literal(pattern))
-    } else {
-        format!("new RegExp({}, '{flags}')", literal(pattern))
-    }
 }
 
 impl Checks<'_> {

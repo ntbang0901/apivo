@@ -14,6 +14,8 @@ mod security;
 #[cfg(test)]
 mod send_tests;
 #[cfg(test)]
+mod shape_tests;
+#[cfg(test)]
 mod tests;
 mod transfer;
 

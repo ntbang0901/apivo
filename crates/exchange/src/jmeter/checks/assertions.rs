@@ -1,12 +1,12 @@
 //! Assertion của JMeter thành `pm.test`.
 
-use super::{BODY, Checks, java_regex, new_regexp, regex};
+use super::{BODY, Checks};
 use crate::{
     jmeter::{
         functions::expand,
         plan::{Node, flag, items, prop},
     },
-    legacy::{paths, script::literal, short},
+    legacy::{paths, regex, script::literal, short},
 };
 
 /// Với một mẫu: chuỗi `to.…` của `pm.expect`, và biểu thức đúng sai trên `value`.
@@ -133,8 +133,7 @@ impl Checks<'_> {
             })
         } else if kind & 1 != 0 {
             ("khớp", |p| {
-                let (pattern, flags) = java_regex(p);
-                let whole = new_regexp(&format!("^(?:{pattern})$"), &flags);
+                let whole = regex::whole(p);
                 (
                     format!("to.{{not}}match({whole})"),
                     format!("{whole}.test(value)"),
@@ -142,7 +141,7 @@ impl Checks<'_> {
             })
         } else {
             ("chứa", |p| {
-                let pattern = regex(p, "");
+                let pattern = regex::anywhere(p, "");
                 (
                     format!("to.{{not}}match({pattern})"),
                     format!("{pattern}.test(value)"),
@@ -216,8 +215,7 @@ impl Checks<'_> {
             let check = if is_regex
                 && expected.contains(['\\', '^', '$', '.', '*', '+', '?', '(', '[', '|'])
             {
-                let (pattern, flags) = java_regex(&expected);
-                let whole = new_regexp(&format!("^(?:{pattern})$"), &flags);
+                let whole = regex::whole(&expected);
                 format!("pm.expect({value}).to.{not}match({whole});")
             } else {
                 format!("pm.expect({value}).to.{not}eql({});", literal(&expected))

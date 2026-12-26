@@ -1,12 +1,12 @@
 //! Extractor của JMeter: lấy một phần response rồi đặt thành biến.
 
-use super::{BODY, Checks, block, quoted, regex, set};
+use super::{BODY, Checks, block, quoted, set};
 use crate::{
     jmeter::{
         functions::expand,
         plan::{Node, prop},
     },
-    legacy::{paths, script::literal, variables::clean},
+    legacy::{paths, regex, script::literal, variables::clean},
 };
 
 /// Phần của response mà extractor đọc.
@@ -149,7 +149,7 @@ impl Checks<'_> {
         let code = keep(&name, number, &default, &text);
         self.after.line(block(&format!(
             "const found = [...{from}.matchAll({})];\n{code}",
-            regex(&pattern, "g")
+            regex::anywhere(&pattern, "g")
         )));
     }
 

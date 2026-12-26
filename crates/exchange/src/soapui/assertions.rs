@@ -3,6 +3,7 @@
 use crate::{
     legacy::{
         paths::{self, XPathResult},
+        regex,
         script::{Script, literal},
         short,
     },
@@ -75,10 +76,11 @@ impl Checks<'_> {
                 );
                 let ignores_case = field("ignoreCase") == "true";
                 let check = if field("useRegEx") == "true" {
-                    let flags = if ignores_case { "i" } else { "" };
+                    // Dấu chấm của SoapUI khớp cả chỗ xuống dòng.
+                    let flags = if ignores_case { "si" } else { "s" };
                     format!(
-                        "pm.expect({BODY}).to.{not}match(new RegExp({}, '{flags}'));",
-                        literal(&token)
+                        "pm.expect({BODY}).to.{not}match({});",
+                        regex::anywhere(&token, flags)
                     )
                 } else if ignores_case {
                     format!(
@@ -158,8 +160,8 @@ impl Checks<'_> {
         let check = if field("useRegEx") == "true" {
             let flags = if ignores_case { "i" } else { "" };
             format!(
-                "pm.expect({value}).to.match(new RegExp({}, '{flags}'));",
-                literal(&expected)
+                "pm.expect({value}).to.match({});",
+                regex::anywhere(&expected, flags)
             )
         } else if ignores_case {
             format!(
@@ -228,8 +230,8 @@ impl Checks<'_> {
                 (
                     format!("{path} khớp {}", short(&pattern)),
                     format!(
-                        "pm.expect({value}).to.match(new RegExp({}));",
-                        literal(&pattern)
+                        "pm.expect({value}).to.match({});",
+                        regex::anywhere(&pattern, "")
                     ),
                 )
             }
