@@ -78,6 +78,10 @@ export const english: Dictionary = {
   'Cũ hơn thì tự xóa, trừ những lần đã ghim.': 'Older ones are deleted, except the pinned ones.',
   'Chạy collection': 'Collection runs',
   'Số lần chạy collection được giữ': 'Number of collection runs to keep',
+  'Số lượt chạy gần nhất của mỗi monitor còn giữ chi tiết':
+    'Recent runs of each monitor kept in detail',
+  'Số lượt hỏng của mỗi monitor còn giữ chi tiết': 'Failed runs of each monitor kept in detail',
+  'Số ngày giữ kết quả monitor': 'Days to keep monitor results',
   'Cũ hơn thì tự xóa. Body của response theo hai mục về body ở trên.':
     'Older ones are deleted. Response bodies follow the two body settings above.',
   'Đang giữ': 'Stored now',
