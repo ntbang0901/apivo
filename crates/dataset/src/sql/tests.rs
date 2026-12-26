@@ -185,3 +185,32 @@ fn renaming_to_a_word_sql_keeps_for_itself_quotes_it() {
         "SELECT * FROM khach_2"
     );
 }
+
+#[test]
+fn renaming_a_table_leaves_an_alias_or_a_with_table_of_that_name_alone() {
+    for (sql, renamed) in [
+        (
+            "SELECT khach.ten FROM don AS khach",
+            "SELECT khach.ten FROM don AS khach",
+        ),
+        (
+            "SELECT khach.ten FROM don khach JOIN tinh ON tinh.id = khach.tinh",
+            "SELECT khach.ten FROM don khach JOIN tinh ON tinh.id = khach.tinh",
+        ),
+        (
+            "WITH khach AS (SELECT 1 AS id) SELECT khach.id FROM khach",
+            "WITH khach AS (SELECT 1 AS id) SELECT khach.id FROM khach",
+        ),
+        (
+            "SELECT khach.ten FROM khach AS khach",
+            "SELECT khach.ten FROM kh AS khach",
+        ),
+        (
+            "SELECT * FROM (khach JOIN don ON don.khach = khach.id), (SELECT id, khach FROM don)",
+            "SELECT * FROM (kh JOIN don ON don.khach = kh.id), (SELECT id, khach FROM don)",
+        ),
+        ("SELECT x AS khach FROM khach", "SELECT x AS khach FROM kh"),
+    ] {
+        assert_eq!(rename(sql, "khach", "kh"), renamed, "{sql}");
+    }
+}

@@ -203,7 +203,7 @@ const AFTER_TABLES: &[&str] = &[
 ];
 
 /// Đổi tên bảng ở những chỗ nó đứng như một bảng: sau `FROM`, `JOIN`, dấu phẩy trong danh sách
-/// bảng, hoặc trước dấu chấm. Cột trùng tên với bảng được giữ nguyên.
+/// bảng, hoặc trước dấu chấm. Cột, bí danh và bảng `WITH` trùng tên với nó được giữ nguyên.
 pub fn rename(sql: &str, old: &str, new: &str) -> String {
     let tokens = scan(sql, Dialect::Sqlite);
     let words: Vec<Token> = tokens
@@ -222,13 +222,30 @@ pub fn rename(sql: &str, old: &str, new: &str) -> String {
     } else {
         super::quote_name(new)
     };
+    let next = |at: usize| words.get(at + 1).map(&text);
+    // `tên AS (` hay `tên (cột, cột) AS (` ngay sau `WITH` hoặc dấu phẩy.
+    let defines = |at: usize| {
+        let mut rest = at + 1;
+        if next(at).as_deref() == Some("(") {
+            let end = words[rest..].iter().position(|one| text(one) == ")");
+            rest += end.map_or(words.len(), |end| end + 1);
+        }
+        words.get(rest).is_some_and(|one| text(one) == "as")
+    };
     let mut listing = vec![false];
-    let mut out = String::new();
-    let mut kept = 0;
+    let mut tables = vec![];
+    let mut qualifiers = vec![];
+    let mut is_alias = false;
     for (at, token) in words.iter().enumerate() {
         let word = text(token);
         match word.as_str() {
-            "(" => listing.push(false),
+            // `FROM (a JOIN b)` vẫn là danh sách bảng, `FROM (SELECT …)` thì không.
+            "(" => {
+                let query = matches!(next(at).as_deref(), Some("select" | "with" | "values"));
+                let opens = at.checked_sub(1).map(|at| text(&words[at]));
+                let table = matches!(opens.as_deref(), Some("from" | "join" | "," | "("));
+                listing.push(table && !query && listing.last() == Some(&true));
+            }
             ")" if listing.len() > 1 => drop(listing.pop()),
             "from" | "join" => set_top(&mut listing, true),
             word if AFTER_TABLES.contains(&word) => set_top(&mut listing, false),
@@ -237,18 +254,30 @@ pub fn rename(sql: &str, old: &str, new: &str) -> String {
         if plain(sql, *token).is_none_or(|name| name.to_lowercase() != old) {
             continue;
         }
-        let before = at.checked_sub(1).map(|at| text(&words[at]));
-        let is_table = match before.as_deref() {
-            Some("from" | "join") => true,
-            Some(",") => listing.last() == Some(&true),
-            _ => false,
-        };
-        let qualifies = words.get(at + 1).is_some_and(|next| text(next) == ".");
-        if is_table || qualifies {
-            out.push_str(&sql[kept..token.start]);
-            out.push_str(&written);
-            kept = token.end;
+        let among_tables = listing.last() == Some(&true);
+        let before = at.checked_sub(1).map(|at| &words[at]);
+        match before.map(&text).as_deref() {
+            Some("from" | "join") => tables.push(*token),
+            Some("," | "(") if among_tables => tables.push(*token),
+            Some("with" | "recursive" | ",") if defines(at) => return sql.to_owned(),
+            _ if next(at).as_deref() == Some(".") => qualifiers.push(*token),
+            Some("as" | ")") if among_tables => is_alias = true,
+            Some(word) if among_tables && !super::reserved(word) => {
+                is_alias |= before.is_some_and(|token| plain(sql, *token).is_some());
+            }
+            _ => {}
         }
+    }
+    if !is_alias {
+        tables.extend(qualifiers);
+        tables.sort_by_key(|token| token.start);
+    }
+    let mut out = String::new();
+    let mut kept = 0;
+    for token in tables {
+        out.push_str(&sql[kept..token.start]);
+        out.push_str(&written);
+        kept = token.end;
     }
     out.push_str(&sql[kept..]);
     out
