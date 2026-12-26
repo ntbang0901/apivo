@@ -1,5 +1,5 @@
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { Copy, Terminal } from 'lucide-react';
+import { Copy, Logs } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { t } from '@/i18n';
 import { useMemory } from '@/state/memory';
@@ -65,7 +65,7 @@ export function ConsoleView() {
       />
       {shown.length === 0 && (
         <EmptyState
-          icon={Terminal}
+          icon={Logs}
           title={entries.length ? t('Không có dòng nào khớp') : t('Console đang trống')}
         >
           {!entries.length &&

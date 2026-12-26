@@ -14,6 +14,8 @@ interface Extra {
 
 const manager = Toast.createToastManager<Extra>();
 
+const acting = new Set<string>();
+
 interface Options {
   description?: string | undefined;
   kind?: NoticeKind;
@@ -23,7 +25,7 @@ interface Options {
 
 /** Báo ngắn ở góc màn hình. Việc gì cần người dùng quyết định thì dùng hộp thoại. */
 export function toast(title: string, { description, kind = 'info', action }: Options = {}): void {
-  manager.add({
+  const id = manager.add({
     title,
     description,
     // Có nút bấm hoặc có lỗi thì để lâu hơn cho kịp đọc.
@@ -31,6 +33,13 @@ export function toast(title: string, { description, kind = 'info', action }: Opt
     priority: kind === 'error' ? 'high' : 'low',
     data: { kind, action },
   });
+  if (action) acting.add(id);
+}
+
+/** Đóng những thông báo có nút, khi việc sau nút đó không còn đúng chỗ. */
+export function closeActions(): void {
+  for (const id of acting) manager.close(id);
+  acting.clear();
 }
 
 export function toastError(title: string, error: unknown): void {

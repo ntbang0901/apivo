@@ -1,4 +1,4 @@
-import { ArrowUpFromLine, Plus, Square, WandSparkles } from 'lucide-react';
+import { ArrowUpFromLine, Download, Plus, Square, WandSparkles } from 'lucide-react';
 import { t } from '@/i18n';
 import type { Feature } from '@/shell/registry';
 import { blankSettings } from '@/state/blank';
@@ -28,7 +28,7 @@ import {
   ScriptsSection,
   SettingsSection,
 } from './sections/simple';
-import { cancel, send } from './UrlBar';
+import { cancel, send, sendAndSave } from './UrlBar';
 
 const activeRequest = () => {
   const id = activeItem();
@@ -68,6 +68,18 @@ export const request: Feature = {
       run: () => {
         const id = activeRequest();
         if (id) void send(id);
+      },
+    },
+    {
+      id: 'request.sendAndSave',
+      title: () => t('Gửi rồi lưu response thành file…'),
+      shortcut: 'Mod+Shift+Enter',
+      icon: Download,
+      enabled: () => activeRequest() !== null,
+      menu: ['request', 105],
+      run: () => {
+        const id = activeRequest();
+        if (id) void sendAndSave(id);
       },
     },
     {

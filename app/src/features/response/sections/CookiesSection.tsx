@@ -2,10 +2,11 @@ import clsx from 'clsx';
 import { Cookie, Copy } from 'lucide-react';
 import { formatDate, t } from '@/i18n';
 import { useSends } from '@/state/send';
-import { IconButton } from '@/ui/Button';
+import { Button, IconButton } from '@/ui/Button';
 import { copyText } from '@/ui/copy';
 import { LongText } from '@/ui/LongText';
 import { EmptyState } from '@/ui/Notice';
+import { domainOf, openCookies } from '../../parts/cookies';
 import { cookiesFrom } from '../cookies';
 import styles from './sections.module.css';
 
@@ -19,8 +20,11 @@ export const useCookieCount = (id: string) =>
 export function CookiesSection({ id }: { id: string }) {
   const report = useSends((state) => state.reports[id]);
   const cookies = report ? cookiesFrom(report.hops) : [];
+  const jar = <JarButton url={report?.hops.at(-1)?.url} />;
   if (!cookies.length) {
-    return <EmptyState icon={Cookie} title={t('Response này không đặt cookie nào')} />;
+    return (
+      <EmptyState icon={Cookie} title={t('Response này không đặt cookie nào')} actions={jar} />
+    );
   }
   const yes = (on: boolean) => (on ? t('Có') : '');
   const expiry = (at: number | null) => {
@@ -85,6 +89,17 @@ export function CookiesSection({ id }: { id: string }) {
           ))}
         </tbody>
       </table>
+      <div>{jar}</div>
     </div>
+  );
+}
+
+function JarButton({ url = '' }: { url?: string | undefined }) {
+  const host = domainOf(url);
+  if (!host) return null;
+  return (
+    <Button size="sm" icon={Cookie} onClick={() => openCookies(host)}>
+      {t('Mở kho cookie của {host}', { host })}
+    </Button>
   );
 }

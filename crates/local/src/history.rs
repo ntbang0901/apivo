@@ -1,9 +1,14 @@
-use rusqlite::{OptionalExtension, Row, params};
-use serde::{Deserialize, Serialize};
+mod search;
+
+use rusqlite::{OptionalExtension, Row, params, params_from_iter};
+use serde::Serialize;
 use serde_json::Value;
 use ts_rs::TS;
 
-use crate::{Db, DbError};
+use crate::{Db, DbError, Key, now};
+
+pub(crate) use search::fold_old_rows;
+pub use search::{HistoryFilter, HistoryOutcome};
 
 /// Một lần gửi, đủ để hiện một dòng trong lịch sử.
 #[derive(Clone, Debug, PartialEq, Serialize, TS)]
@@ -11,7 +16,7 @@ use crate::{Db, DbError};
 pub struct HistoryEntry {
     pub id: i64,
     pub at: i64,
-    /// ID của request đã lưu. `null` khi gửi từ tab chưa lưu.
+    /// ID của request đã lưu, hoặc của bản nháp khi gửi từ tab chưa lưu.
     pub item: Option<String>,
     pub name: String,
     pub method: String,
@@ -32,14 +37,28 @@ pub struct HistoryEntry {
 #[derive(Clone, Debug, PartialEq)]
 pub struct HistoryDetail {
     pub entry: HistoryEntry,
+    pub parent: Option<String>,
+    /// Có thể đã bị che bớt, xem [`Db::exact_history_request`].
     pub request: Value,
     pub report: Value,
+    /// Bản nguyên vẹn của `request` nằm ở phần mã hóa.
+    pub sealed: bool,
+}
+
+/// Lịch sử đang chiếm bao nhiêu chỗ trên đĩa.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct HistoryUsage {
+    pub count: i64,
+    pub kept: i64,
+    pub bytes: i64,
 }
 
 #[derive(Clone, Debug, Default)]
 pub struct NewHistory {
     pub at: i64,
     pub item: Option<String>,
+    pub parent: Option<String>,
     pub name: String,
     pub method: String,
     pub url: String,
@@ -53,34 +72,21 @@ pub struct NewHistory {
     pub body: Vec<u8>,
 }
 
-#[derive(Clone, Debug, Default, Deserialize, TS)]
-#[serde(rename_all = "camelCase", default)]
-#[ts(optional_fields)]
-pub struct HistoryFilter {
-    /// Tìm trong tên và URL, không phân biệt hoa thường.
-    pub text: Option<String>,
-    pub method: Option<String>,
-    pub item: Option<String>,
-    /// Chỉ lấy những dòng cũ hơn dòng này, để tải dần khi cuộn.
-    pub before: Option<i64>,
-    pub limit: Option<u32>,
-}
-
 const COLUMNS: &str = "id, at, item, name, method, url, status, elapsed, size, error, source, kept";
-const PAGE: u32 = 200;
 
 impl Db {
     pub fn add_history(&self, workspace: &str, new: &NewHistory) -> Result<i64, DbError> {
         let mut connection = self.lock();
         let change = connection.transaction()?;
         change.execute(
-            "INSERT INTO history (workspace, at, item, name, method, url, status, elapsed, size,
-                                  error, source, request, report)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)",
+            "INSERT INTO history (workspace, at, item, parent, name, method, url, status, elapsed,
+                                  size, error, source, request, report, folded)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)",
             params![
                 workspace,
                 new.at,
                 new.item,
+                new.parent,
                 new.name,
                 new.method,
                 new.url,
@@ -91,6 +97,7 @@ impl Db {
                 new.source,
                 new.request.to_string(),
                 new.report.to_string(),
+                search::searchable(&new.name, &new.url),
             ],
         )?;
         let id = change.last_insert_rowid();
@@ -104,107 +111,181 @@ impl Db {
         Ok(id)
     }
 
+    /// Cất bản nguyên vẹn của request, khi bản trong `request` đã bị che bớt.
+    pub fn seal_history_request(&self, key: &Key, id: i64, request: &Value) -> Result<(), DbError> {
+        let sealed = key.seal(&place(id), &request.to_string())?;
+        self.lock().execute(
+            "UPDATE history SET sealed = ?2 WHERE id = ?1",
+            params![id, sealed],
+        )?;
+        Ok(())
+    }
+
+    /// `None` khi bản trong `request` đã là bản nguyên vẹn.
+    pub fn exact_history_request(&self, key: &Key, id: i64) -> Result<Option<Value>, DbError> {
+        let sealed: Option<Vec<u8>> = self
+            .lock()
+            .prepare_cached("SELECT sealed FROM history WHERE id = ?1")?
+            .query_row([id], |row| row.get(0))
+            .optional()?
+            .flatten();
+        let Some(sealed) = sealed else {
+            return Ok(None);
+        };
+        Ok(Some(serde_json::from_str(&key.open(&place(id), &sealed)?)?))
+    }
+
     /// Mới gửi đứng trước.
     pub fn history(
         &self,
         workspace: &str,
         filter: &HistoryFilter,
     ) -> Result<Vec<HistoryEntry>, DbError> {
+        let (found, values) = filter.sql(workspace)?;
         let connection = self.lock();
         let mut query = connection.prepare_cached(&format!(
-            "SELECT {COLUMNS} FROM history
-             WHERE workspace = ?1
-               AND (?2 IS NULL OR instr(lower(name), lower(?2)) OR instr(lower(url), lower(?2)))
-               AND (?3 IS NULL OR method = ?3)
-               AND (?4 IS NULL OR item = ?4)
-               AND (?5 IS NULL OR id < ?5)
-             ORDER BY id DESC LIMIT ?6"
+            "SELECT {COLUMNS} FROM history WHERE id IN ({found}) ORDER BY id DESC"
         ))?;
-        let rows = query.query_map(
-            params![
-                workspace,
-                filter.text,
-                filter.method,
-                filter.item,
-                filter.before,
-                filter.limit.unwrap_or(PAGE)
-            ],
-            read,
-        )?;
+        let rows = query.query_map(params_from_iter(values), read)?;
         Ok(rows.collect::<Result<_, _>>()?)
     }
 
-    pub fn history_detail(&self, id: i64) -> Result<Option<HistoryDetail>, DbError> {
+    pub fn history_detail(
+        &self,
+        workspace: &str,
+        id: i64,
+    ) -> Result<Option<HistoryDetail>, DbError> {
         let found = self
             .lock()
             .prepare_cached(&format!(
-                "SELECT {COLUMNS}, request, report FROM history WHERE id = ?1"
+                "SELECT {COLUMNS}, parent, request, report, sealed IS NOT NULL FROM history
+                 WHERE id = ?1 AND workspace = ?2 AND removed_at IS NULL"
             ))?
-            .query_row([id], |row| {
+            .query_row(params![id, workspace], |row| {
                 Ok((
                     read(row)?,
-                    row.get::<_, String>(12)?,
+                    row.get(12)?,
                     row.get::<_, String>(13)?,
+                    row.get::<_, String>(14)?,
+                    row.get(15)?,
                 ))
             })
             .optional()?;
-        let Some((entry, request, report)) = found else {
+        let Some((entry, parent, request, report, sealed)) = found else {
             return Ok(None);
         };
         Ok(Some(HistoryDetail {
             entry,
+            parent,
             request: serde_json::from_str(&request)?,
             report: serde_json::from_str(&report)?,
+            sealed,
         }))
     }
 
-    /// Trống khi response không có body.
-    pub fn history_body(&self, id: i64) -> Result<Vec<u8>, DbError> {
+    /// `None` khi response không có body hoặc body không được lưu.
+    pub fn history_body(&self, id: i64) -> Result<Option<Vec<u8>>, DbError> {
         Ok(self
             .lock()
             .prepare_cached("SELECT body FROM history_body WHERE history = ?1")?
             .query_row([id], |row| row.get(0))
-            .optional()?
-            .unwrap_or_default())
+            .optional()?)
     }
 
-    pub fn remove_history(&self, ids: &[i64]) -> Result<(), DbError> {
-        let mut connection = self.lock();
-        let change = connection.transaction()?;
-        for id in ids {
-            change.execute("DELETE FROM history WHERE id = ?1", [id])?;
-        }
-        change.commit()?;
+    /// Bỏ khỏi danh sách nhưng còn đưa lại được bằng [`Db::restore_history`], cho tới khi
+    /// [`Db::purge_history`] xóa hẳn.
+    pub fn remove_history(&self, workspace: &str, ids: &[i64]) -> Result<(), DbError> {
+        self.mark_history(workspace, ids, "removed_at = ?3", Some(now()))?;
         Ok(())
     }
 
-    /// Xóa hết, trừ những dòng đã ghim.
-    pub fn clear_history(&self, workspace: &str) -> Result<(), DbError> {
+    /// Trả về số dòng đã đưa lại. Dòng đã bị xóa hẳn thì không tính.
+    pub fn restore_history(&self, workspace: &str, ids: &[i64]) -> Result<usize, DbError> {
+        self.mark_history(workspace, ids, "removed_at = ?3", None)
+    }
+
+    pub fn keep_history(&self, workspace: &str, ids: &[i64], kept: bool) -> Result<(), DbError> {
+        self.mark_history(workspace, ids, "kept = ?3", Some(kept.into()))?;
+        Ok(())
+    }
+
+    /// Bản nháp vừa được lưu vào cây dưới một ID mới; các lần gửi của nó đi theo.
+    pub fn adopt_history(&self, workspace: &str, from: &str, to: &str) -> Result<(), DbError> {
         self.lock().execute(
-            "DELETE FROM history WHERE workspace = ?1 AND NOT kept",
+            "UPDATE history SET item = ?3 WHERE workspace = ?1 AND item = ?2",
+            params![workspace, from, to],
+        )?;
+        Ok(())
+    }
+
+    fn mark_history(
+        &self,
+        workspace: &str,
+        ids: &[i64],
+        change: &str,
+        value: Option<i64>,
+    ) -> Result<usize, DbError> {
+        Ok(self.lock().execute(
+            &format!(
+                "UPDATE history SET {change}
+                 WHERE workspace = ?1 AND id IN (SELECT value FROM json_each(?2))"
+            ),
+            params![workspace, serde_json::to_string(ids)?, value],
+        )?)
+    }
+
+    /// Xóa hẳn những dòng người dùng đã xóa trước `before`.
+    pub fn purge_history(&self, before: i64) -> Result<(), DbError> {
+        self.lock()
+            .execute("DELETE FROM history WHERE removed_at <= ?1", [before])?;
+        Ok(())
+    }
+
+    /// Xóa hết, trừ những dòng đã ghim, và trả chỗ lại cho đĩa.
+    pub fn clear_history(&self, workspace: &str) -> Result<(), DbError> {
+        let connection = self.lock();
+        connection.execute(
+            "DELETE FROM history WHERE workspace = ?1 AND (NOT kept OR removed_at IS NOT NULL)",
             [workspace],
         )?;
+        connection.execute_batch("VACUUM; PRAGMA wal_checkpoint(TRUNCATE);")?;
         Ok(())
     }
 
     /// Chỉ giữ `keep` dòng mới nhất không ghim.
     pub fn trim_history(&self, workspace: &str, keep: u32) -> Result<(), DbError> {
         self.lock().execute(
-            "DELETE FROM history WHERE workspace = ?1 AND NOT kept AND id NOT IN (
-                 SELECT id FROM history WHERE workspace = ?1 AND NOT kept
-                 ORDER BY id DESC LIMIT ?2)",
+            "DELETE FROM history WHERE workspace = ?1 AND NOT kept AND id <= (
+                 SELECT id FROM history WHERE workspace = ?1 AND NOT kept AND removed_at IS NULL
+                 ORDER BY id DESC LIMIT 1 OFFSET ?2)",
             params![workspace, keep],
         )?;
         Ok(())
     }
 
-    pub fn keep_history(&self, id: i64, kept: bool) -> Result<(), DbError> {
-        self.lock().execute(
-            "UPDATE history SET kept = ?2 WHERE id = ?1",
-            params![id, kept],
-        )?;
-        Ok(())
+    pub fn history_usage(&self, workspace: &str) -> Result<HistoryUsage, DbError> {
+        // `octet_length` chỉ đọc phần đầu của dòng, không phải tải cả nội dung lên.
+        Ok(self.lock().query_row(
+            "SELECT count(*), coalesce(sum(kept), 0),
+                    coalesce(sum(octet_length(request) + octet_length(report)
+                        + coalesce(octet_length(sealed), 0) + coalesce(octet_length(body), 0)), 0)
+             FROM history LEFT JOIN history_body ON history_body.history = history.id
+             WHERE workspace = ?1 AND removed_at IS NULL",
+            [workspace],
+            |row| {
+                Ok(HistoryUsage {
+                    count: row.get(0)?,
+                    kept: row.get(1)?,
+                    bytes: row.get(2)?,
+                })
+            },
+        )?)
     }
+}
+
+/// Gắn bản mã với đúng dòng của nó.
+fn place(id: i64) -> String {
+    format!("history/{id}")
 }
 
 fn read(row: &Row<'_>) -> rusqlite::Result<HistoryEntry> {

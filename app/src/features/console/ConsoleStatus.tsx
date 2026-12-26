@@ -1,4 +1,4 @@
-import { Terminal } from 'lucide-react';
+import { Logs } from 'lucide-react';
 import { t } from '@/i18n';
 import { showArea, useDrawer } from '@/shell/areas';
 import { StatusButton } from '@/shell/StatusButton';
@@ -13,7 +13,7 @@ export function ConsoleStatus() {
   const open = drawer === 'console';
   return (
     <StatusButton
-      icon={Terminal}
+      icon={Logs}
       title={open ? t('Đóng console') : t('Mở console')}
       shortcut={useShortcut('view.console')}
       active={open}

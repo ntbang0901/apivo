@@ -4058,7 +4058,10 @@ dependencies = [
 name = "s1post-local"
 version = "0.1.0"
 dependencies = [
+ "icu_normalizer",
+ "icu_properties",
  "openssl",
+ "percent-encoding",
  "rusqlite",
  "serde",
  "serde_json",
@@ -4156,6 +4159,7 @@ dependencies = [
  "thiserror 2.0.24",
  "tokio",
  "ts-rs",
+ "url",
 ]
 
 [[package]]

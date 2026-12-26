@@ -62,7 +62,7 @@ export async function cancel(id: string): Promise<void> {
   }
 }
 
-async function sendAndSave(id: string): Promise<void> {
+export async function sendAndSave(id: string): Promise<void> {
   try {
     const report = await sendRequest(id);
     if (!report?.response) return;
@@ -80,6 +80,7 @@ async function sendAndSave(id: string): Promise<void> {
 
 function Send({ id }: { id: string }) {
   const keys = useShortcut('request.send');
+  const saveKeys = useShortcut('request.sendAndSave');
   return (
     <div className={styles.send}>
       <Button variant="primary" icon={SendHorizontal} shortcut={keys} onClick={() => void send(id)}>
@@ -92,6 +93,7 @@ function Send({ id }: { id: string }) {
           {
             label: t('Gửi rồi lưu response thành file…'),
             icon: Download,
+            shortcut: saveKeys,
             onSelect: () => void sendAndSave(id),
           },
         ]}

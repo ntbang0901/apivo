@@ -25,6 +25,9 @@ pub(crate) struct Space {
     pub id: String,
     pub root: PathBuf,
     pub jar: Arc<Jar>,
+    /// Giữ trong lúc chép kho cookie xuống đĩa, để hai việc xong cùng lúc không ghi bản cũ đè lên
+    /// bản mới.
+    saving_cookies: Mutex<()>,
     files: Mutex<Workspace>,
     /// Giữ lại giữa các lần gửi để dùng lại kết nối.
     runner: Mutex<Option<Runner>>,
@@ -45,6 +48,7 @@ impl Space {
             id,
             root: files.root().to_owned(),
             jar: Arc::new(jar),
+            saving_cookies: Mutex::default(),
             files: Mutex::new(files),
             runner: Mutex::default(),
             active: Mutex::default(),
@@ -149,7 +153,9 @@ impl Space {
     }
 
     pub fn save_cookies(&self, app: &App) -> Result<(), ApiError> {
+        let saving = lock(&self.saving_cookies);
         app.db().save_cookies(&self.id, &self.jar.to_json())?;
+        drop(saving);
         app.emit(Some(self.id.clone()), AppEvent::CookiesChanged);
         Ok(())
     }

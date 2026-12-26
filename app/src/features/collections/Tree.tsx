@@ -8,6 +8,7 @@ import {
   useState,
 } from 'react';
 import type { Spot } from '@/engine/api';
+import { HISTORY_DRAG, saveSends } from '@/features/parts/history';
 import { removeItems } from '@/features/parts/items';
 import { t } from '@/i18n';
 import { useSettings } from '@/state/settings';
@@ -150,7 +151,9 @@ export function Tree() {
         : null;
   };
   const dragOver = (event: DragEvent) => {
-    if (!event.dataTransfer.types.includes(DRAG)) return;
+    const { types } = event.dataTransfer;
+    const isHistory = types.includes(HISTORY_DRAG);
+    if (!isHistory && !types.includes(DRAG)) return;
     const element = (event.target as Element).closest<HTMLElement>('[data-key]');
     const row = rowOf(element?.dataset.key);
     openLater(row);
@@ -158,7 +161,7 @@ export function Tree() {
     setDrop(next);
     if (!next) return;
     event.preventDefault();
-    event.dataTransfer.dropEffect = event.altKey ? 'copy' : 'move';
+    event.dataTransfer.dropEffect = isHistory || event.altKey ? 'copy' : 'move';
   };
   const dropAt = (element: HTMLElement, row: Row, y: number): Drop | null => {
     const { top, height } = element.getBoundingClientRect();
@@ -181,7 +184,10 @@ export function Tree() {
   const finish = (event: DragEvent) => {
     event.preventDefault();
     const ids = dragged.current;
-    if (drop && ids.length) void (event.altKey ? copyInto(ids, drop.spot) : move(ids, drop.spot));
+    const sends = event.dataTransfer.getData(HISTORY_DRAG);
+    if (drop && sends) void saveSends(JSON.parse(sends), drop.spot);
+    else if (drop && ids.length)
+      void (event.altKey ? copyInto(ids, drop.spot) : move(ids, drop.spot));
     endDrag();
   };
 

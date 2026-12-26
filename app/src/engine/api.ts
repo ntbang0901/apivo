@@ -1,6 +1,25 @@
 // Sinh tự động từ crates/service. Đừng sửa tay: chạy `pnpm bindings`.
 
 /**
+ * Kết quả của một lần thêm nhiều cookie, đủ để hoàn tác.
+ */
+export type AddedCookies = { added: Array<CookieSlot>, 
+/**
+ * Bản cũ của những cookie bị ghi đè.
+ */
+replaced: Array<CookieView>, skipped: Array<SkippedLine>, };
+
+export type AdoptHistory = { 
+/**
+ * ID của bản nháp.
+ */
+from: string, 
+/**
+ * ID của request vừa lưu.
+ */
+to: string, };
+
+/**
  * Lỗi hiện thẳng cho người dùng.
  */
 export type ApiError = { code: ErrorCode, message: string, detail: JsonValue | null, };
@@ -178,7 +197,11 @@ item?: string,
 /**
  * Folder hoặc collection mà request chưa lưu nằm trong đó.
  */
-parent?: string, environment?: string, };
+parent?: string, environment?: string, 
+/**
+ * ID của bản nháp khi request chưa lưu, để lịch sử biết các lần gửi nào là của cùng một tab.
+ */
+draft?: string, };
 
 export type ConnectionView = { local: string | null, remote: string | null, reused: boolean, proxy: string | null, tls: TlsView | null, };
 
@@ -198,6 +221,56 @@ send: string, item: string | null, name: string | null, body: ConsoleBody, };
  * Cách hiện một nội dung.
  */
 export type ContentKind = "json" | "xml" | "html" | "javascript" | "css" | "yaml" | "graphql" | "csv" | "msgpack" | "events" | "text" | "image" | "audio" | "video" | "pdf" | "binary";
+
+export type CookieDraft = { name: string, value: string, 
+/**
+ * Không có dấu chấm ở đầu.
+ */
+domain: string, 
+/**
+ * Chỉ gửi cho đúng tên miền này, không gửi cho tên miền con.
+ */
+hostOnly: boolean, path: string, 
+/**
+ * Mili giây từ 1970. `null` là cookie của phiên.
+ */
+expires: number | null, secure: boolean, httpOnly: boolean, 
+/**
+ * `strict`, `lax` hoặc `none`.
+ */
+sameSite: string | null, };
+
+/**
+ * Ô mà lỗi nằm trong đó.
+ */
+export type CookieField = "name" | "value" | "domain" | "path" | "expires" | "text";
+
+export type CookieFile = { path: string, };
+
+export type CookieProblem = { field: CookieField, message: string, };
+
+/**
+ * Kho cookie phân biệt các cookie bằng đúng ba thứ này.
+ */
+export type CookieSlot = { name: string, domain: string, path: string, };
+
+export type CookieView = { created: number, name: string, value: string, 
+/**
+ * Không có dấu chấm ở đầu.
+ */
+domain: string, 
+/**
+ * Chỉ gửi cho đúng tên miền này, không gửi cho tên miền con.
+ */
+hostOnly: boolean, path: string, 
+/**
+ * Mili giây từ 1970. `null` là cookie của phiên.
+ */
+expires: number | null, secure: boolean, httpOnly: boolean, 
+/**
+ * `strict`, `lax` hoặc `none`.
+ */
+sameSite: string | null, };
 
 export type CreateItem = { doc: Doc, place: Spot, };
 
@@ -272,6 +345,12 @@ status: number, reason: string, headers: Array<Field>, body: string,
  */
 language: string, };
 
+export type ExportCookies = { path: string, 
+/**
+ * Trống là mọi tên miền.
+ */
+domain?: string, };
+
 export type Failure = { kind: FailureKind, 
 /**
  * Mã kiểu Node, ví dụ `ECONNREFUSED`.
@@ -335,7 +414,7 @@ indent: string, };
  */
 export type HistoryEntry = { id: number, at: number, 
 /**
- * ID của request đã lưu. `null` khi gửi từ tab chưa lưu.
+ * ID của request đã lưu, hoặc của bản nháp khi gửi từ tab chưa lưu.
  */
 item: string | null, name: string, method: string, url: string, status: number | null, 
 /**
@@ -357,9 +436,13 @@ kept: boolean, };
 
 export type HistoryFilter = { 
 /**
- * Tìm trong tên và URL, không phân biệt hoa thường.
+ * Các từ phải có trong tên hoặc URL, không phân biệt hoa thường và dấu tiếng Việt.
  */
-text?: string, method?: string, item?: string, 
+text?: string, method?: string, outcome?: HistoryOutcome, kept?: boolean, item?: string, 
+/**
+ * ID của collection hoặc folder: chỉ lấy request nằm trong đó.
+ */
+within?: string, 
 /**
  * Chỉ lấy những dòng cũ hơn dòng này, để tải dần khi cuộn.
  */
@@ -367,11 +450,24 @@ before?: number, limit?: number, };
 
 export type HistoryId = { id: number, };
 
+export type HistoryIds = { ids: Array<number>, };
+
+export type HistoryOutcome = "success" | "clientError" | "serverError" | "noResponse";
+
 export type HistorySettings = { enabled: boolean, saveResponses: boolean, 
+/**
+ * Response lớn hơn mức này (MB) thì chỉ lưu mã trạng thái và header. 0 là không giới hạn.
+ */
+maxResponseMb: number, 
 /**
  * Số lần gửi được giữ, chưa tính những lần đã ghim.
  */
 keep: number, };
+
+/**
+ * Lịch sử đang chiếm bao nhiêu chỗ trên đĩa.
+ */
+export type HistoryUsage = { count: number, kept: number, bytes: number, };
 
 export type HopResponse = { status: number, reason: string, version: string, headers: Array<Pair>, headerBytes: number, bodyBytes: number, body: BodyPreview, };
 
@@ -414,7 +510,7 @@ ancestors: Array<string>, };
 
 export type JsonValue = number | string | boolean | Array<JsonValue> | { [key in string]: JsonValue } | null;
 
-export type KeepHistory = { id: number, kept: boolean, };
+export type KeepHistory = { ids: Array<number>, kept: boolean, };
 
 export type Kind = "collection" | "folder" | "request" | "environment";
 
@@ -442,11 +538,11 @@ export type Nothing = Record<symbol, never>;
 
 export type OpenWorkspace = { path: string, };
 
-export type OpenedHistory = { entry: HistoryEntry, 
+export type OpenedHistory = { request: SentRequest, 
 /**
- * Request như lúc bấm gửi, còn nguyên `{{biến}}`.
+ * `false` khi body của response không được lưu, do cài đặt hoặc do quá lớn.
  */
-doc: RequestDoc, report: SendReport, };
+bodySaved: boolean, report: SendReport, };
 
 /**
  * Một lựa chọn để giao diện vẽ ra mà không cần biết nó dùng làm gì. Tên hiện cho người dùng do giao
@@ -478,6 +574,22 @@ export type PartDoc = { name: string, type: PartKind, value: string, files: Arra
 content: string, contentType: string, fileName: string, description: string, enabled: boolean, };
 
 export type PartKind = "text" | "file";
+
+export type PasteCookies = { 
+/**
+ * Nội dung header `Cookie`, hoặc một hay nhiều dòng `Set-Cookie`.
+ */
+text: string, 
+/**
+ * Dùng cho những cookie không tự ghi tên miền.
+ */
+domain: string, };
+
+export type PastedCookies = { 
+/**
+ * Có chỗ sai thì chưa thêm gì cả.
+ */
+problem: CookieProblem | null, done: AddedCookies | null, };
 
 export type PathPart = string | number;
 
@@ -517,6 +629,12 @@ bypass: Array<string>,
 tunnel: boolean, };
 
 export type PurgeItems = { ids: Array<string>, };
+
+export type PutCookie = { cookie: CookieDraft, 
+/**
+ * Cookie đang được sửa. Trống là thêm mới.
+ */
+replaces?: CookieSlot, };
 
 export type ReadBytes = { id: string, from: number, count: number, };
 
@@ -578,9 +696,9 @@ export type RecentWorkspace = { id: string, path: string, name: string, openedAt
 
 export type RefusedCookieView = { name: string, reason: string, };
 
-export type RemoveDraft = { id: string, };
+export type RemoveCookies = { slots: Array<CookieSlot>, };
 
-export type RemoveHistory = { ids: Array<number>, };
+export type RemoveDraft = { id: string, };
 
 export type RemoveItems = { ids: Array<string>, };
 
@@ -661,6 +779,12 @@ headerBytes: number, bodyBytes: number,
  * Vì sao không giải nén được. Lúc đó body là byte thô.
  */
 decodeError: string | null, };
+
+export type RestoreCookies = { 
+/**
+ * Bỏ những cookie này trước, dùng khi hoàn tác một lần thêm.
+ */
+remove: Array<CookieSlot>, cookies: Array<CookieView>, };
 
 export type RestoreItem = { id: string, 
 /**
@@ -770,6 +894,23 @@ hiddenHeaders: Array<string>, };
 
 export type SendState = "answered" | "failed" | "notSent" | "skipped" | "cancelled";
 
+/**
+ * Request của một lần gửi, đủ để gửi lại hay lưu vào collection.
+ */
+export type SentRequest = { entry: HistoryEntry, 
+/**
+ * Như lúc bấm gửi, còn nguyên `{{biến}}`.
+ */
+doc: RequestDoc, 
+/**
+ * Folder hoặc collection chứa request lúc gửi.
+ */
+parent: string | null, 
+/**
+ * `false` khi không mở được phần mã hóa, nên mật khẩu gõ thẳng trong `doc` chỉ còn là `****`.
+ */
+exact: boolean, };
+
 export type SetSecret = { name: string, 
 /**
  * `null` là xóa.
@@ -789,6 +930,11 @@ value?: JsonValue,
 app?: boolean, };
 
 export type SetValue = { scope: string, name: string, value: JsonValue, secret: boolean, };
+
+/**
+ * Một dòng không dùng được.
+ */
+export type SkippedLine = { line: number, reason: string, };
 
 /**
  * Chỗ đặt phần tử. Thiếu `index` là cuối danh sách, thiếu `parent` là cấp ngoài cùng.
@@ -1057,14 +1203,25 @@ export interface Api {
   'console.clear': { params: Nothing; result: null };
   'console.list': { params: Nothing; result: Array<ConsoleEntry> };
   'console.save': { params: SaveConsole; result: null };
+  'cookies.export': { params: ExportCookies; result: number };
+  'cookies.import': { params: CookieFile; result: AddedCookies };
+  'cookies.list': { params: Nothing; result: Array<CookieView> };
+  'cookies.paste': { params: PasteCookies; result: PastedCookies };
+  'cookies.put': { params: PutCookie; result: CookieProblem | null };
+  'cookies.remove': { params: RemoveCookies; result: Array<CookieView> };
+  'cookies.restore': { params: RestoreCookies; result: null };
   'draft.list': { params: Nothing; result: { [key in string]: JsonValue } };
   'draft.remove': { params: RemoveDraft; result: null };
   'draft.save': { params: SaveDraft; result: null };
+  'history.adopt': { params: AdoptHistory; result: null };
   'history.clear': { params: Nothing; result: null };
   'history.keep': { params: KeepHistory; result: null };
   'history.list': { params: HistoryFilter; result: Array<HistoryEntry> };
   'history.open': { params: HistoryId; result: OpenedHistory };
-  'history.remove': { params: RemoveHistory; result: null };
+  'history.remove': { params: HistoryIds; result: null };
+  'history.request': { params: HistoryId; result: SentRequest };
+  'history.restore': { params: HistoryIds; result: null };
+  'history.usage': { params: Nothing; result: HistoryUsage };
   'import.formats': { params: Nothing; result: Array<FormatInfo> };
   'item.create': { params: CreateItem; result: Created };
   'item.duplicate': { params: DuplicateItem; result: Created };

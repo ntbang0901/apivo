@@ -1,4 +1,4 @@
-import { Terminal, Trash2 } from 'lucide-react';
+import { Logs, Trash2 } from 'lucide-react';
 import { t } from '@/i18n';
 import { showArea } from '@/shell/areas';
 import type { Feature } from '@/shell/registry';
@@ -12,7 +12,7 @@ export const console: Feature = {
   id: 'console',
   english,
   drawers: [
-    { id: 'console', title: () => 'Console', icon: Terminal, order: 10, component: ConsoleView },
+    { id: 'console', title: () => 'Console', icon: Logs, order: 10, component: ConsoleView },
   ],
   status: [{ id: 'console', side: 'left', order: 10, component: ConsoleStatus }],
   commands: [
@@ -20,7 +20,7 @@ export const console: Feature = {
       id: 'view.console',
       title: () => t('Mở console'),
       shortcut: 'Mod+Alt+J',
-      icon: Terminal,
+      icon: Logs,
       menu: ['view', 230],
       run: () => showArea('drawer', recall('drawer', null) === 'console' ? null : 'console'),
     },

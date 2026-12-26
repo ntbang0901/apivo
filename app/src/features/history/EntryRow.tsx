@@ -1,0 +1,69 @@
+import clsx from 'clsx';
+import { MoreHorizontal, Pin } from 'lucide-react';
+import type { HistoryEntry } from '@/engine/api';
+import { sentence, t } from '@/i18n';
+import { IconButton } from '@/ui/Button';
+import { MethodLabel } from '@/ui/Labels';
+import { Menu } from '@/ui/Menu';
+import { timeOf } from '../parts/days';
+import styles from './HistoryList.module.css';
+import { menuFor } from './menu';
+import { keyOf, nameOfEntry, shownAddress, splitAddress } from './rows';
+import { SendStatus, statusWords } from './SendStatus';
+
+interface Props {
+  entry: HistoryEntry;
+  top: number;
+  selected: boolean;
+  /** Đang hiện trong khung response của tab hiện tại. */
+  current: boolean;
+}
+
+export function EntryRow({ entry, top, selected, current }: Props) {
+  const address = shownAddress(entry.url) || t('Chưa có địa chỉ');
+  const [head, tail] = splitAddress(address);
+  const name = nameOfEntry(entry);
+  const time = timeOf(entry.at);
+  const words = [`${entry.method} ${address}`, statusWords(entry), name, time];
+  return (
+    // biome-ignore lint/a11y/useFocusableInteractive: danh sách giữ focus và báo dòng hiện tại bằng aria-activedescendant
+    <div
+      id={keyOf(entry.id)}
+      role="option"
+      aria-label={[...words, entry.kept && t('Đã ghim')].filter(Boolean).join(', ')}
+      aria-selected={selected}
+      data-id={entry.id}
+      draggable
+      title={entry.url}
+      className={clsx(styles.row, current && styles.current)}
+      style={{ transform: `translateY(${top}px)` }}
+    >
+      <div className={styles.line}>
+        <MethodLabel method={entry.method} short column />
+        <span className={styles.address}>
+          <span className={styles.head}>{head}</span>
+          <span className={styles.tail}>{tail}</span>
+        </span>
+        <SendStatus entry={entry} />
+      </div>
+      <div className={clsx(styles.line, styles.under)}>
+        <span className={styles.name}>{name || (entry.error && sentence(entry.error))}</span>
+        <span className={styles.time}>
+          {entry.kept && <Pin size={11} aria-hidden />}
+          {time}
+        </span>
+      </div>
+      <span className={styles.more}>
+        <Menu align="end" items={() => menuFor([entry])}>
+          <IconButton
+            label={t('Việc khác với lần gửi {address}', { address })}
+            icon={MoreHorizontal}
+            size="sm"
+            tabIndex={-1}
+            onClick={(event) => event.stopPropagation()}
+          />
+        </Menu>
+      </span>
+    </div>
+  );
+}

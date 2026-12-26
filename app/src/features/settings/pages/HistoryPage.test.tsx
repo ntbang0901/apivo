@@ -1,0 +1,47 @@
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { useSettings } from '@/state/settings';
+import { fakeEngine } from '../../../../tests/engine';
+import { fillWorld } from '../../../../tests/world';
+import { HistoryPage } from './HistoryPage';
+
+const keep = () => useSettings.getState().history.keep;
+let unmount: () => void;
+
+beforeEach(() => {
+  fakeEngine({ 'history.usage': () => ({ count: 900, kept: 0, bytes: 10 }) });
+  fillWorld();
+  ({ unmount } = render(<HistoryPage />));
+});
+
+describe('số lần gửi được giữ', () => {
+  const field = () => screen.getByLabelText('Số lần gửi được giữ');
+
+  it('đang gõ dở thì chưa có tác dụng, rời ô mới có', async () => {
+    await userEvent.clear(field());
+    await userEvent.type(field(), '5');
+    expect(keep()).toBe(1000);
+    await userEvent.type(field(), '00');
+    expect(keep()).toBe(1000);
+    await userEvent.tab();
+    expect(keep()).toBe(500);
+  });
+
+  it('bấm Enter hay đóng tab cũng là gõ xong', async () => {
+    await userEvent.clear(field());
+    await userEvent.type(field(), '700{Enter}');
+    expect(keep()).toBe(700);
+    await userEvent.clear(field());
+    await userEvent.type(field(), '800');
+    unmount();
+    expect(keep()).toBe(800);
+  });
+
+  it('để trống thì giữ số cũ', async () => {
+    await userEvent.clear(field());
+    await userEvent.tab();
+    expect(keep()).toBe(1000);
+    expect(field()).toHaveValue('1000');
+  });
+});

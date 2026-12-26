@@ -129,6 +129,8 @@ interface NumberProps extends FieldProps {
   onChange: (value: number | null) => void;
   min?: number;
   max?: number;
+  /** Rời ô hoặc bấm Enter, cho nơi mà số đang gõ dở chưa được có tác dụng. */
+  onDone?: () => void;
   /** Đơn vị hiện sau ô, ví dụ `ms`. */
   unit?: string;
   placeholder?: string;
@@ -140,6 +142,7 @@ export function NumberField({
   onChange,
   min = 0,
   max,
+  onDone,
   unit,
   placeholder,
   ...field
@@ -159,6 +162,8 @@ export function NumberField({
           value={value ?? ''}
           placeholder={placeholder}
           onChange={(event) => change(event.target.value)}
+          onBlur={onDone}
+          onKeyDown={(event) => event.key === 'Enter' && onDone?.()}
           autoComplete="off"
           className={styles.input}
         />

@@ -19,7 +19,14 @@ export function ResponsePane({ id }: { id: string }) {
   const isSending = useSends((state) => id in state.sending);
   const sections = contributions('responseSections');
   const { current, choose } = useOpenSection('response', id, sections);
-  if (!report || !current) return <Nothing isSending={isSending} />;
+  if (!report || !current) {
+    return (
+      <div className={styles.pane}>
+        <Notices id={id} />
+        <Nothing isSending={isSending} />
+      </div>
+    );
+  }
   const { component: Current } = current;
   return (
     <div className={styles.pane} aria-busy={isSending}>
@@ -29,8 +36,16 @@ export function ResponsePane({ id }: { id: string }) {
         sections={sections}
         current={current.id}
         onChange={choose}
-        trailing={<Summary id={id} onNetwork={() => choose('network')} />}
+        trailing={
+          <>
+            <Summary id={id} onNetwork={() => choose('network')} />
+            {contributions('responseTools').map(({ id: tool, component: Tool }) => (
+              <Tool key={tool} id={id} />
+            ))}
+          </>
+        }
       />
+      <Notices id={id} />
       <Warnings id={id} report={report} />
       {/* Mục body đã nói đủ, còn ở mục khác thì không ai biết vì sao nó trống. */}
       {current.id !== 'body' && <Problem report={report} onFix={() => choose('body')} />}
@@ -55,6 +70,12 @@ function Problem({ report, onFix }: { report: SendReport; onFix: () => void }) {
       <LongText text={sentence(report.error.message)} limit={240} />
     </Banner>
   );
+}
+
+function Notices({ id }: { id: string }) {
+  return contributions('responseNotices').map(({ id: notice, component: Notice }) => (
+    <Notice key={notice} id={id} />
+  ));
 }
 
 function Nothing({ isSending }: { isSending: boolean }) {

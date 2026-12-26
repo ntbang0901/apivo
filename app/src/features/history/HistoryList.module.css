@@ -1,0 +1,140 @@
+.list {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  /* Vị trí cuộn do danh sách tự giữ khi có dòng mới ở trên. */
+  overflow-anchor: none;
+}
+
+.list:focus-visible {
+  outline: none;
+}
+
+.space {
+  position: relative;
+}
+
+.day,
+.row {
+  position: absolute;
+  top: 0;
+  left: 4px;
+  display: flex;
+  width: calc(100% - 8px);
+}
+
+.line {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  height: 20px;
+}
+
+.under {
+  height: 18px;
+  /* Thẳng với địa chỉ ở dòng trên, qua cột tên method. */
+  padding-left: 43px;
+  color: var(--text-3);
+  font-size: var(--text-sm);
+}
+
+.day {
+  align-items: center;
+  height: 28px;
+  padding: 0 8px;
+  color: var(--text-3);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.day::first-letter {
+  text-transform: uppercase;
+}
+
+.row {
+  flex-direction: column;
+  justify-content: center;
+  height: 44px;
+  padding: 0 6px 0 4px;
+  border-radius: var(--radius);
+}
+
+.row:hover,
+.row[aria-selected='true'] {
+  background: var(--surface-3);
+}
+
+.list:focus-visible .row[aria-selected='true'] {
+  background: var(--accent-soft);
+}
+
+.current::before {
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  left: 0;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--accent);
+  content: '';
+}
+
+.address {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  white-space: pre;
+}
+
+.head,
+.tail,
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/*
+ * Phần đầu co trước, tới mức còn nhận ra server thì phần đuôi mới co. Mức đó là số nhỏ hơn giữa
+ * `width` và bề rộng của chữ, và chỉ được tính khi `overflow` không phải là `hidden`.
+ */
+.head {
+  flex: 0 1000 max-content;
+  width: 40%;
+  min-width: auto;
+  overflow: clip;
+}
+
+.tail {
+  min-width: 0;
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.time {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.more {
+  position: absolute;
+  right: 4px;
+  bottom: 0;
+  display: none;
+}
+
+.row:hover .time,
+.row:has([data-popup-open]) .time {
+  visibility: hidden;
+}
+
+.row:hover .more,
+.more:has([data-popup-open]) {
+  display: block;
+}

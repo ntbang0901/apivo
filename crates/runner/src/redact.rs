@@ -100,6 +100,15 @@ impl Redactor {
         self.read(text, |_| vec![])
     }
 
+    /// Chỉ che những giá trị đã biết, không đoán theo tên ô. Dành cho mã nguồn, nơi
+    /// `token = layToken()` không phải là bí mật.
+    pub fn known<'a>(&self, text: &'a str) -> Cow<'a, str> {
+        if self.off {
+            return Cow::Borrowed(text);
+        }
+        fields::replace(text, self.known.spots(text))
+    }
+
     /// `more` là cách đọc riêng của loại chữ này.
     fn read<'a>(&self, text: &'a str, more: impl FnOnce(&'a str) -> fields::Spots) -> Cow<'a, str> {
         if self.off {
@@ -291,6 +300,16 @@ mod tests {
         redactor.hide("abcdef");
         assert_eq!(redactor.text("abcdef"), "abcdef");
         assert_eq!(redactor.field("Authorization", "Bearer abc"), "Bearer abc");
+    }
+
+    #[test]
+    fn source_code_only_loses_known_values() {
+        let redactor = knowing(&["s3cr3t"]);
+        assert_eq!(
+            redactor.known("const token = layToken('s3cr3t');"),
+            "const token = layToken('****');"
+        );
+        assert_eq!(Redactor::off().known("s3cr3t"), "s3cr3t");
     }
 
     #[test]

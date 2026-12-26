@@ -123,6 +123,13 @@ export interface ResponseMenu {
   entries: (id: string, report: SendReport) => MenuEntry[];
 }
 
+/** Phần chen vào khung response. Nhận ID của request; không có gì để nói thì vẽ ra `null`. */
+export interface ResponsePart {
+  id: string;
+  order: number;
+  component: ComponentType<{ id: string }>;
+}
+
 /** Phần thêm vào bên phải thanh tiêu đề. */
 export interface TitleItem {
   id: string;
@@ -149,6 +156,10 @@ export interface Feature {
   creators?: Creator[];
   itemMenus?: ItemMenu[];
   responseMenus?: ResponseMenu[];
+  /** Dải báo nằm trên nội dung response, hiện cả khi chưa có response nào. */
+  responseNotices?: ResponsePart[];
+  /** Nút nằm cạnh trạng thái của response. */
+  responseTools?: ResponsePart[];
   /** Khung sửa cho từng loại phần tử của cây. */
   editors?: Partial<Record<Kind, ComponentType<{ id: string }>>>;
 }

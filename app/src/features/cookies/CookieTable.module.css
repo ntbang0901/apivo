@@ -1,0 +1,170 @@
+.scroll {
+  flex: 1;
+  min-height: 0;
+  padding: 0 12px 14px;
+  overflow: auto;
+}
+
+.table {
+  width: 100%;
+  min-width: 838px;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.table th {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  padding: 4px 8px;
+  background: var(--surface);
+  box-shadow: inset 0 -1px var(--border);
+  color: var(--text-3);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.table td {
+  height: 32px;
+  padding: 2px 4px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+
+.table tr:hover td {
+  background: var(--surface-2);
+}
+
+/* Cột giá trị không đặt cỡ nên được phần còn lại, vì đó là chỗ dài nhất. */
+.name {
+  width: 13%;
+}
+
+.path {
+  width: 88px;
+}
+
+.until {
+  width: 144px;
+}
+
+.secure {
+  width: 64px;
+}
+
+.httpOnly {
+  width: 74px;
+}
+
+.sameSite {
+  width: 98px;
+}
+
+.subdomains {
+  width: 96px;
+}
+
+.buttons {
+  width: 64px;
+}
+
+.table td.sameSite {
+  padding-top: 4px;
+}
+
+.input,
+.expires {
+  width: 100%;
+  min-width: 70px;
+  height: 28px;
+  padding: 0 4px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  text-align: left;
+}
+
+.input {
+  overflow: hidden;
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  text-overflow: ellipsis;
+}
+
+.input:hover,
+.expires:hover {
+  border-color: var(--border-strong);
+}
+
+.input:focus {
+  border-color: var(--focus);
+  background: var(--surface);
+}
+
+/* Token dài thì ô nới ra trong lúc gõ, đè lên các ô bên cạnh. Chưa gõ thì không, để còn bấm được chúng. */
+.value .input:focus[data-typing] {
+  position: relative;
+  z-index: 1;
+  width: max(100%, 320px);
+}
+
+.input[aria-invalid] {
+  border-color: var(--error);
+}
+
+.input[type='datetime-local'] {
+  position: relative;
+  z-index: 1;
+  width: 220px;
+  background: var(--surface);
+}
+
+.expiredMark {
+  display: block;
+}
+
+.expires {
+  height: auto;
+  min-height: 28px;
+}
+
+.session {
+  color: var(--text-3);
+}
+
+.expired .input {
+  color: var(--text-3);
+  text-decoration: line-through;
+}
+
+/* Rộng hơn cột để câu dài không bị bẻ từng chữ. Bên cạnh nó, dưới hàng ô nhập, luôn trống. */
+.problem,
+.note {
+  width: 240px;
+  padding: 0 4px 4px;
+  font-size: var(--text-sm);
+}
+
+.problem {
+  color: var(--error);
+}
+
+.note {
+  color: var(--text-3);
+}
+
+.tick {
+  text-align: center;
+}
+
+.table td.tick {
+  padding-top: 8px;
+}
+
+.actions {
+  display: flex;
+  height: 28px;
+  align-items: center;
+}

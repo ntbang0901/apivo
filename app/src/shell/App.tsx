@@ -8,7 +8,7 @@ import { Button } from '@/ui/Button';
 import { DialogHost } from '@/ui/dialogs';
 import { EmptyState } from '@/ui/Notice';
 import { TooltipProvider } from '@/ui/Tooltip';
-import { ToastHost } from '@/ui/toast';
+import { closeActions, ToastHost } from '@/ui/toast';
 import styles from './App.module.css';
 import { keepDropsInside } from './drops';
 import { keepMenuBar } from './menuBar';
@@ -19,6 +19,9 @@ import { Window } from './Window';
 export function App() {
   const language = useSettings((settings) => settings.language);
   const isStarting = useSession((state) => state.phase === 'starting');
+  const workspace = useSession((state) => state.workspace?.id);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: "Hoàn tác" của workspace này mà bấm ở workspace kia là sửa nhầm chỗ
+  useEffect(() => closeActions, [workspace]);
   useEffect(listenForShortcuts, []);
   useEffect(keepMenuBar, []);
   useEffect(keepDropsInside, []);
