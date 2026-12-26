@@ -88,7 +88,7 @@ function applyChanges(scopes, changes) {
 // Thứ sẽ được ghép vào request, để script ký body hay URL ra cùng chữ ký với thứ thật sự gửi đi. Số dài và giá trị có
 // kiểu thì sang JavaScript đã khác chữ gốc, nên biến chưa đổi phải hỏi phía Rust.
 function valueInRequest(native, name, scope, variable) {
-  const kept = scope.changed.has(String(variable.key)) ? undefined : native.textOf(name, String(variable.key));
+  const kept = scope.isUntouched(variable) ? native.textOf(name, String(variable.key)) : undefined;
   return kept ?? require('#outcome').valueToSave(name, variable);
 }
 

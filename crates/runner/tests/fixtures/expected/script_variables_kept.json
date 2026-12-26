@@ -66,6 +66,54 @@
   }
  },
  {
+  "name": "sửa qua danh sách values thì replaceIn trong script đó cũng thấy bản đã sửa",
+  "environment": [{"key":"a","value":"cu"},{"key":"b","value":"cu"},{"key":"c","value":"cu"},{"key":"d","value":"cu"}],
+  "collection": {
+   "item": [
+    {
+     "name": "a",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "exec": [
+         "const { values } = pm.environment; values.upsert({ key: 'a', value: 'moi' }); values.one('b').value = 'moi'; values.one('c').set('moi');",
+         "console.log(pm.environment.replaceIn('{{a}} {{b}} {{c}} {{d}}'), pm.variables.replaceIn('{{a}} {{d}}'));"
+        ]
+       }
+      }
+     ],
+     "request": "__BASE__/a?a={{a}}&b={{b}}&c={{c}}&d={{d}}"
+    }
+   ]
+  },
+  "globals": [],
+  "expected": {
+   "requests": [
+    {
+     "line": "GET /a?a=cu&b=cu&c=cu&d=cu HTTP/1.1",
+     "headers": [
+      ["Accept","*/*"],
+      ["Cache-Control","no-cache"],
+      ["Host","127.0.0.1:4242"],
+      ["Accept-Encoding","gzip, deflate, br"],
+      ["Connection","keep-alive"]
+     ],
+     "body": ""
+    }
+   ],
+   "items": ["0 a"],
+   "tests": [],
+   "console": [["log","moi moi moi cu","moi cu"]],
+   "scriptErrors": [],
+   "networkErrors": [],
+   "visualizers": [],
+   "collection": [],
+   "environment": [{"key":"a","value":"cu"},{"key":"b","value":"cu"},{"key":"c","value":"cu"},{"key":"d","value":"cu"}],
+   "globals": []
+  }
+ },
+ {
   "name": "sửa qua danh sách values thì chỉ script đó thấy, vì chỉ set, unset và clear mới được lưu",
   "environment": [{"key":"x","value":"cu"},{"key":"y","value":"giu"}],
   "globals": [{"key":"g","value":"cu"}],

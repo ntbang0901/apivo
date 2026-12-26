@@ -16,6 +16,18 @@ class PostmanVariableScope extends PostmanProperty {
     Object.defineProperty(this, 'layers', { value: [layers ?? []].flat(), writable: true });
     // Tên các biến đã đổi. Chỉ chúng mới được lưu lại khi script xong.
     Object.defineProperty(this, 'changed', { value: new Set() });
+    // Biến nhận từ bên ngoài, kèm giá trị lúc nhận.
+    Object.defineProperty(this, 'received', { value: new Map() });
+    this.receive(this.values.members);
+  }
+
+  receive(variables) {
+    for (const variable of variables) this.received.set(variable, variable.value);
+  }
+
+  // Script chưa đặt lại biến này, cũng chưa sửa nó qua danh sách `values`.
+  isUntouched(variable) {
+    return this.received.has(variable) && Object.is(this.received.get(variable), variable.value);
   }
 
   variable(key) {
@@ -47,6 +59,7 @@ class PostmanVariableScope extends PostmanProperty {
     }
     if (type) target.type = type === 'json' ? 'any' : type;
     target.set(value);
+    this.received.delete(target);
     this.changed.add(name);
     this.onSet?.(target);
   }
@@ -66,7 +79,9 @@ class PostmanVariableScope extends PostmanProperty {
   // Nhận phần mà một request khác đã đổi và đã lưu, nên không tính là script này đổi.
   adopt(key, variables) {
     const members = this.values.members.filter((item) => item.key !== key || item.disabled);
-    this.values.members = members.concat(variables.map((variable) => new PostmanVariable(variable)));
+    const added = variables.map((variable) => new PostmanVariable(variable));
+    this.values.members = members.concat(added);
+    this.receive(added);
   }
 
   addLayer(scope) {
