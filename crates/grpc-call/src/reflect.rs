@@ -15,7 +15,7 @@ const MAX_ANSWER: u64 = 16 << 20;
 
 #[derive(Debug, thiserror::Error)]
 pub enum ReflectFailure {
-    #[error("server không bật reflection, chọn file .proto để có danh sách method")]
+    #[error("server không bật reflection. Chọn file .proto để có danh sách method")]
     Off,
     #[error("server đòi đăng nhập mới cho xem danh sách method")]
     Denied,

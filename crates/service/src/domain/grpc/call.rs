@@ -6,7 +6,9 @@ use std::{
 };
 
 use s1post_grpc::Schema;
-use s1post_grpc_call::{ClosedBy, GrpcCaller, Hint, NOT_TLS, Outcome, Schemas, descriptor_set};
+use s1post_grpc_call::{
+    ClosedBy, GrpcCaller, Hint, NEEDS_TLS, NOT_TLS, Outcome, Schemas, descriptor_set,
+};
 use s1post_inspect::payload::PayloadKind;
 use s1post_local::now;
 use s1post_runner::{
@@ -300,6 +302,8 @@ fn hinted(report: &SendReport) -> Option<Outcome> {
     let message = &report.error.as_ref()?.message;
     let hint = if message == NOT_TLS {
         Hint::UsePlain
+    } else if message == NEEDS_TLS {
+        Hint::UseTls
     } else {
         let (_, names) = message.split_once("sai tên miền: chứng chỉ cấp cho ")?;
         let name = names.split([',', ' ']).next()?;

@@ -128,7 +128,7 @@ async fn refusals_of_the_server_are_told_in_one_sentence() {
     let found = definition(&bench, &echo(&server, "{}"), json!({ "ask": true })).await;
     assert_eq!(
         found["error"],
-        "server không bật reflection, chọn file .proto để có danh sách method"
+        "server không bật reflection. Chọn file .proto để có danh sách method"
     );
     let plain = request(&format!("grpcs://{}", server.host()), "a.B/C", "{}");
     let found = definition(&bench, &plain, json!({ "ask": true })).await;
@@ -137,6 +137,22 @@ async fn refusals_of_the_server_are_told_in_one_sentence() {
     assert_eq!(
         report["grpc"]["hint"],
         json!({ "kind": "usePlain" }),
+        "{report}"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn plain_call_to_a_tls_server_offers_to_retry_with_tls() {
+    let server = GrpcServer::start_with(GrpcSetup {
+        tls: true,
+        ..GrpcSetup::default()
+    });
+    let bench = Bench::new().await;
+    let plain = format!("grpc://{}", server.host());
+    let report = call(&bench, request(&plain, "shop.v1.Orders/Echo", "{}")).await;
+    assert_eq!(
+        report["grpc"]["hint"],
+        json!({ "kind": "useTls" }),
         "{report}"
     );
 }
