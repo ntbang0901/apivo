@@ -173,6 +173,50 @@ async fn rest_client_random_ranges_and_local_dates_are_sent_like_before() {
     assert!(at.len() == 25 && at.as_bytes()[10] == b'T', "{at}");
 }
 
+#[tokio::test(flavor = "multi_thread")]
+async fn dates_with_an_offset_and_jetbrains_random_values_are_sent() {
+    let server = Server::start();
+    let text = format!(
+        "GET {}/gen?n={{{{$random.integer(7,8)}}}}&f={{{{$random.float(2,3)}}}}\
+         &a={{{{$random.alphabetic(6)}}}}&m={{{{$random.alphanumeric(9)}}}}&x={{{{$random.hexadecimal(5)}}}}\
+         &s={{{{$timestamp -1 d}}}}&y={{{{$datetime \"YYYY\" 1 y}}}}&d={{{{$datetime iso8601 2 h}}}}\n\
+         X-At: {{{{$localDatetime rfc1123}}}}\n\
+         X-Day: {{{{$datetime 'DD-MM-YYYY'}}}}\n",
+        server.url("")
+    );
+    let bundle = read("x.http", text.as_bytes()).unwrap();
+    assert_eq!(notes(&bundle), Vec::<String>::new());
+    assert_eq!(run(&bundle, &server).await, Vec::<String>::new());
+    let sent = &server.requests()[0];
+    let target = sent.target();
+    let query: std::collections::HashMap<&str, &str> = target
+        .split_once('?')
+        .unwrap()
+        .1
+        .split('&')
+        .filter_map(|pair| pair.split_once('='))
+        .collect();
+    assert_eq!(query["n"], "7");
+    let float: f64 = query["f"].parse().unwrap();
+    assert!((2.0..3.0).contains(&float), "{float}");
+    assert!(query["a"].len() == 6 && query["a"].chars().all(|c| c.is_ascii_alphabetic()));
+    assert!(query["m"].len() == 9 && query["m"].chars().all(|c| c.is_ascii_alphanumeric()));
+    assert!(query["x"].len() == 5 && query["x"].chars().all(|c| c.is_ascii_hexdigit()));
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_secs();
+    let yesterday: u64 = query["s"].parse().unwrap();
+    assert!(now - yesterday - 86_400 < 60, "{yesterday}");
+    assert!(query["y"].parse::<u32>().unwrap() >= 2027, "{target}");
+    assert!(
+        query["d"].contains('T') && query["d"].ends_with('Z'),
+        "{target}"
+    );
+    assert!(sent.header("X-At").unwrap().contains(':'));
+    assert_eq!(sent.header("X-Day").unwrap().len(), 10);
+}
+
 #[test]
 fn a_random_range_outside_a_request_is_left_for_the_user() {
     let bundle = read(

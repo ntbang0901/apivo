@@ -4,6 +4,7 @@ use std::collections::HashMap;
 
 use s1post_store::id_from;
 
+use super::generators;
 use crate::foreign;
 
 /// Những gì một đoạn `{{ }}` có thể nhắc tới trong file đang đọc.
@@ -73,7 +74,11 @@ impl Names {
     }
 
     fn system(&mut self, system: &str) -> Option<String> {
-        let (name, argument) = system.split_once(' ').unwrap_or((system, ""));
+        // `random.integer(1, 10)` có dấu cách bên trong ngoặc.
+        let (name, argument) = match system.contains('(') {
+            true => (system, ""),
+            false => system.split_once(' ').unwrap_or((system, "")),
+        };
         let argument = argument.trim();
         let outside = |name: &str, names: &mut Vec<String>| {
             let name = name.trim_start_matches('%');
@@ -94,28 +99,18 @@ impl Names {
             ("localDatetime", "iso8601") => {
                 Some("{{$isoTimestamp | date('YYYY-MM-DDTHH:mm:ssZ')}}".to_owned())
             }
-            ("randomInt", range) if !range.is_empty() => self.random(range),
-            (name, "") => {
-                let name = format!("${name}");
-                s1post_dynamic::generate(&name).map(|_| format!("{{{{{name}}}}}"))
+            (name, "") if s1post_dynamic::generate(&format!("${name}")).is_some() => {
+                Some(format!("{{{{${name}}}}}"))
             }
-            _ => None,
+            _ => self.computed(system),
         }
     }
 
-    /// `{{$randomInt 1 10}}` của REST Client lấy số từ 1 tới 9, còn biến động cùng tên không nhận khoảng.
-    fn random(&mut self, range: &str) -> Option<String> {
-        let mut bounds = range.split_whitespace().map(str::parse::<i32>);
-        let (Some(Ok(low)), Some(Ok(high)), None) = (bounds.next(), bounds.next(), bounds.next())
-        else {
-            return None;
-        };
-        let width = i64::from(high) - i64::from(low);
-        let setup = self.setup.as_mut().filter(|_| width > 0)?;
-        let name = format!("randomInt_{}", setup.len() + 1);
-        setup.push(format!(
-            "pm.variables.set('{name}', Math.floor(Math.random() * {width}) + ({low}));"
-        ));
-        Some(format!("{{{{{name}}}}}"))
+    /// Ngoài request thì không có script nào để tính.
+    fn computed(&mut self, system: &str) -> Option<String> {
+        let setup = self.setup.as_mut()?;
+        let generated = generators::generate(system, setup.len() + 1)?;
+        setup.push(generated.setup);
+        Some(generated.text)
     }
 }

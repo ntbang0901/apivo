@@ -1,6 +1,7 @@
 //! File `.http` và `.rest` của JetBrains HTTP Client và VS Code REST Client, kèm file môi trường của chúng.
 
 mod body;
+mod generators;
 mod parse;
 mod request;
 mod variables;
