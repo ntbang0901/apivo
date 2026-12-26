@@ -1,12 +1,12 @@
 import clsx from 'clsx';
 import { useEffect, useState } from 'react';
 import { formatNumber, sentence, t } from '@/i18n';
-import { showSection } from '@/state/sections';
 import { Button } from '@/ui/Button';
 import { meaningOf } from './codes';
-import { disconnect, type Live, retry } from './live';
+import { disconnect, retry } from './live';
 import { showSetting } from './SettingsSection';
 import styles from './Status.module.css';
+import type { Live } from './store';
 
 /** Kết nối đang ở đâu, và việc làm được ngay với nó. */
 export function Status({ id, live }: { id: string; live: Live }) {
@@ -40,11 +40,11 @@ function duration(ms: number): string {
   return hours ? `${hours}:${two(minutes)}:${two(seconds)}` : `${minutes}:${two(seconds)}`;
 }
 
-function Connected({ live: { view } }: { live: Live }) {
+function Connected({ live: { view, isClosing } }: { live: Live }) {
   const now = useNow();
   return (
     <>
-      <b>{t('Đã nối')}</b>
+      <b>{isClosing ? t('Đang ngắt…') : t('Đã nối')}</b>
       {/* Đồng hồ đổi từng giây thì không đọc lại cho người dùng trình đọc màn hình. */}
       <span className={styles.quiet} aria-hidden>
         {duration(now - (view.since ?? now))}
@@ -66,12 +66,16 @@ function Waiting({ id, live: { view } }: { id: string; live: Live }) {
   const seconds = formatNumber(Math.max(0, Math.ceil((next.at - now) / 1000)));
   return (
     <>
-      <span>
+      {/* Như đồng hồ ở trên: chỉ đọc một lần cho mỗi lần thử. */}
+      <span aria-hidden>
         {t('Nối lại sau {seconds} giây, lần {attempt} trong {of}', {
           seconds,
           attempt: next.attempt,
           of: next.of,
         })}
+      </span>
+      <span className="sr-only">
+        {t('Đang đợi nối lại, lần {attempt} trong {of}', { attempt: next.attempt, of: next.of })}
       </span>
       <Button size="sm" onClick={() => void retry(id)}>
         {t('Nối ngay')}
@@ -111,13 +115,7 @@ function Closed({ id, live: { view } }: { id: string; live: Live }) {
       <span className="selectable">{sentence(said())}</span>
       {meaning && <span className={styles.quiet}>{meaning}</span>}
       {by === 'tooBig' && (
-        <Button
-          size="sm"
-          onClick={() => {
-            showSection('websocket', id, 'settings');
-            showSetting('maxMessageMb');
-          }}
-        >
+        <Button size="sm" onClick={() => showSetting(id, 'maxMessageMb')}>
           {t('Tăng cỡ tin lớn nhất')}
         </Button>
       )}

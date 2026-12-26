@@ -2,11 +2,11 @@
 
 use std::time::Duration;
 
-use s1post_service::ErrorCode;
+use s1post_service::{AppEvent, ErrorCode};
 use s1post_testkit::socket::SocketServer;
 use serde_json::{Value, json};
 
-use crate::support::{Bench, leaks::assert_not_on_disk};
+use crate::support::{Bench, heard, leaks::assert_not_on_disk};
 
 fn doc(url: impl Into<String>) -> Value {
     json!({ "kind": "websocket", "name": "Chợ giá", "url": url.into() })
@@ -284,21 +284,6 @@ async fn a_dropped_connection_is_retried_as_often_as_asked() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn a_secret_in_the_address_is_not_shown() {
-    const TOKEN: &str = "gia-tri-kin-7c1e";
-    let server = SocketServer::start();
-    let bench = Bench::new().await;
-    let target = doc(server.url("/echo?token={{khoa}}&san=1"));
-    let params = json!({ "session": "a", "doc": target, "place": { "trials": { "khoa": TOKEN } } });
-    let opened = bench.call("socket.connect", params).await;
-    let url = opened["url"].as_str().unwrap();
-    assert!(url.ends_with("/echo?token=****&san=1"), "{url}");
-    let lines = lines(&bench, "a").await;
-    assert!(lines[0].ends_with("token=****&san=1"), "{lines:?}");
-    assert!(server.requests()[0].target().contains(TOKEN));
-}
-
-#[tokio::test(flavor = "multi_thread")]
 async fn a_refused_retry_is_told_as_the_reason_it_stopped() {
     let server = SocketServer::start();
     let bench = Bench::new().await;
@@ -320,6 +305,43 @@ async fn a_ping_does_not_wait_past_the_end_of_its_connection() {
     bench.call("socket.ping", json!({ "session": "a" })).await;
     state(&bench, "a", "closed").await;
     line_with(&bench, "a", "Ping [server không đáp]").await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_secret_in_the_address_is_not_shown() {
+    const TOKEN: &str = "gia-tri-kin-7c1e";
+    let server = SocketServer::start();
+    let bench = Bench::new().await;
+    let target = doc(server.url("/echo?token={{khoa}}&san=1"));
+    let params = json!({ "session": "a", "doc": target, "place": { "trials": { "khoa": TOKEN } } });
+    let opened = bench.call("socket.connect", params).await;
+    let url = opened["url"].as_str().unwrap();
+    assert!(url.ends_with("/echo?token=****&san=1"), "{url}");
+    let lines = lines(&bench, "a").await;
+    assert!(lines[0].ends_with("token=****&san=1"), "{lines:?}");
+    assert!(server.requests()[0].target().contains(TOKEN));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn what_happened_later_carries_a_larger_step() {
+    let server = SocketServer::start();
+    let bench = Bench::new().await;
+    let mut events = bench.app.events();
+    let opened = connect(&bench, "a", doc(server.url("/echo"))).await;
+    connect(&bench, "a", doc(server.url("/echo"))).await;
+    disconnect(&bench, "a").await;
+    let closed = state(&bench, "a", "closed").await;
+    let last = closed["step"].as_u64().unwrap();
+    let mut steps = vec![0];
+    while *steps.last().unwrap() < last {
+        let event = heard(&mut events, |event| {
+            matches!(event, AppEvent::SocketChanged { .. })
+        })
+        .await;
+        steps.push(json!(event)["step"].as_u64().unwrap());
+    }
+    assert!(steps.is_sorted_by(|a, b| a < b), "{steps:?}");
+    assert!(opened["step"].as_u64() < closed["step"].as_u64());
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -371,8 +393,10 @@ async fn connecting_again_keeps_the_messages() {
     })
     .await;
 
-    let forget = json!({ "session": "a", "forget": true });
+    // Bỏ phiên thì đợi lời chào đi xong, vì app có thể tắt ngay sau đó.
+    let forget = json!({ "session": "a", "forget": true, "code": 1001 });
     bench.call("socket.disconnect", forget).await;
+    assert_eq!(server.closes(), [1000, 1001]);
     assert!(rows(&bench, "a").await.is_empty());
     assert!(view(&bench, "a").await.is_null());
 }
@@ -409,6 +433,20 @@ async fn closing_the_workspace_says_goodbye() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn moving_the_workspace_leaves_no_connection_behind() {
+    let server = SocketServer::start();
+    let bench = Bench::new().await;
+    connect(&bench, "a", doc(server.url("/echo"))).await;
+    let new = bench.dir().join("chỗ mới/kho");
+    let params = json!({ "id": bench.workspace, "path": new });
+    bench.call("workspace.move", params).await;
+    until("lời chào", async || {
+        (server.closes() == [1001]).then_some(())
+    })
+    .await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn a_message_too_big_ends_the_connection() {
     let server = SocketServer::start();
     let bench = Bench::new().await;
@@ -432,20 +470,6 @@ async fn a_message_too_big_ends_the_connection() {
     .await;
     let large = "x".repeat(1024 * 1024 + 1);
     let params = json!({ "session": "b", "message": { "text": large }, "place": {} });
-#[tokio::test(flavor = "multi_thread")]
-async fn moving_the_workspace_leaves_no_connection_behind() {
-    let server = SocketServer::start();
-    let bench = Bench::new().await;
-    connect(&bench, "a", doc(server.url("/echo"))).await;
-    let new = bench.dir().join("chỗ mới/kho");
-    let params = json!({ "id": bench.workspace, "path": new });
-    bench.call("workspace.move", params).await;
-    until("lời chào", async || {
-        (server.closes() == [1001]).then_some(())
-    })
-    .await;
-}
-
     let error = bench.fails("socket.send", params).await;
     assert!(
         error.message.contains("lớn hơn mức 1 MB"),

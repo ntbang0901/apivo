@@ -62,7 +62,11 @@ pub(super) async fn connect(
 ) -> Result<SocketView, ApiError> {
     let space = ctx.space()?.clone();
     let log = space.logs.open(&ctx, &name)?;
-    let (session, old) = space.sockets.claim(&name, doc, log)?;
+    let claimed = space.sockets.claim(&name, doc, log);
+    if claimed.is_err() && space.sockets.get(&name).is_none() {
+        space.logs.remove(&name);
+    }
+    let (session, old) = claimed?;
     if let Some(old) = old {
         old.end().await;
         session.protect(old.vaulted());
@@ -140,7 +144,7 @@ async fn live(ctx: Ctx, session: Arc<Session>, place: Place, first: oneshot::Sen
         tokio::select! {
             () = tokio::time::sleep(Duration::from_millis(interval.into())) => {}
             () = session.retry.notified() => {}
-            () = session.stopped.notified() => {}
+            () = session.given_up.notified() => {}
         }
     }
     let left = was_open && session.goodbye().is_some();
@@ -195,7 +199,7 @@ async fn dial(ctx: &Ctx, session: &Session, place: &Place) -> Result<Dialed, Sen
         &handshake,
         None,
         vec![],
-        &session.stopped,
+        &session.given_up,
     )
     .await;
     session.protect(recorder.vaulted());
@@ -273,11 +277,11 @@ async fn relay(
         SocketEnd::Server => matches!(closed.code, Some(1001 | 1006 | 1011 | 1012 | 1013)),
         SocketEnd::App | SocketEnd::Fault | SocketEnd::TooBig => false,
     };
+    session.drop_pings();
     session.note(row.clone());
     say(ctx, session, &redactor, &row);
     let reason = session.vaulted().known(&closed.reason).into_owned();
     let mut state = lock(&session.state);
-    session.drop_pings();
     state.link = None;
     state.view.closed = Some(SocketClosed { reason, ..closed });
     again

@@ -1,5 +1,5 @@
 import { t } from '@/i18n';
-import { useSockets } from './live';
+import { useSockets } from './store';
 import styles from './TabDot.module.css';
 
 /** Chấm cạnh tên tab khi tab đang giữ một kết nối. */

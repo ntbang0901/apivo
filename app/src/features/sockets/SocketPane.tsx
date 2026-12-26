@@ -8,9 +8,9 @@ import { Kbd } from '@/ui/Kbd';
 import { EmptyState } from '@/ui/Notice';
 import { SectionTabs } from '@/ui/SectionTabs';
 import { Handshake } from './Handshake';
-import { useSockets } from './live';
 import styles from './SocketPane.module.css';
 import { Status } from './Status';
+import { useSockets } from './store';
 
 /** Nửa dưới của khung WebSocket: trạng thái, tin đi và đến, và lời bắt tay. */
 export function SocketPane({ id }: { id: string }) {

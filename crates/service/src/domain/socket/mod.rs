@@ -93,6 +93,9 @@ pub(crate) struct SocketView {
     pub retry: Option<SocketRetry>,
     pub closed: Option<SocketClosed>,
     pub heartbeat: SocketHeartbeat,
+    /// Tăng dần theo mỗi lần báo. Câu trả lời và sự kiện đi hai đường nên có thể tới lệch thứ tự: bản
+    /// mang số nhỏ hơn là bản cũ.
+    pub step: u64,
 }
 
 #[derive(Deserialize, TS)]
@@ -145,6 +148,8 @@ async fn disconnect(ctx: Ctx, params: DisconnectSocket) -> Result<(), ApiError> 
     if forget {
         space.sockets.forget(&session);
         space.logs.remove(&params.session);
+        // App đang tắt thì phải đợi lời chào ra tới mạng.
+        session.stopped().await;
     }
     Ok(())
 }

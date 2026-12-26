@@ -11,8 +11,9 @@ import { Button } from '@/ui/Button';
 import { MethodLabel } from '@/ui/Labels';
 import { Menu } from '@/ui/Menu';
 import { closeWithCode } from './CloseDialog';
-import { connect, disconnect, isBusy, isOpen, ping, useSockets } from './live';
+import { connect, disconnect, ping } from './live';
 import styles from './SocketBar.module.css';
+import { isBusy, isOpen, useSockets } from './store';
 
 /** Địa chỉ và nút nối. */
 export function SocketBar({ id }: { id: string }) {

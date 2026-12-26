@@ -9,10 +9,11 @@ import { useParent } from '@/state/inherited';
 import { useVariables } from '@/state/variables';
 import { Button, IconButton } from '@/ui/Button';
 import { Banner } from '@/ui/Notice';
-import { dismissHeld, isOpen, send, sendComposed, useSockets } from './live';
+import { dismissHeld, send, sendComposed } from './live';
 import styles from './MessageSection.module.css';
 import { SavedMessages } from './SavedMessages';
 import { saveComposed, updateSaved, useLoadedMessage } from './saved';
+import { isOpen, useSockets } from './store';
 
 const KINDS: readonly PayloadKind[] = ['text', 'json', 'xml', 'html', 'base64', 'hex'];
 

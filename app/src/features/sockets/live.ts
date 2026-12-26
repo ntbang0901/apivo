@@ -1,58 +1,36 @@
-import { create } from 'zustand';
-import type { BarredView, Outgoing, SocketMessage, SocketView } from '@/engine/api';
+import type { Outgoing, SocketMessage, SocketView, WebSocketDoc } from '@/engine/api';
 import { call, currentWorkspace, whileHere } from '@/engine/client';
 import { t } from '@/i18n';
-import { keepApart } from '@/state/apart';
 import { docOf } from '@/state/docs';
-import { onEngine } from '@/state/events';
-import { passGates } from '@/state/gates';
-import { readOwn, writeOwn } from '@/state/own';
+import { equal } from '@/state/equal';
+import { newAsking, passGates } from '@/state/gates';
 import { showSection } from '@/state/sections';
 import { noteSend, outgoingOf } from '@/state/send';
-import { useSession } from '@/state/session';
-import { allTabs, keepTab, type TabData, useTabs } from '@/state/tabs';
+import { allTabs, keepTab } from '@/state/tabs';
 import { toast, toastError } from '@/ui/toast';
+import { isOpen, type Live, liveOf, put, withView } from './store';
 
-/** Phiên của một tab. `view` trống khi mới đặt tên mà phần ruột chưa trả lời. */
-export interface Live {
-  session: string;
-  view: SocketView;
-  /** Tin vừa bị giữ lại vì két không cho tới máy này. */
-  held?: { barred: BarredView; message: SocketMessage };
-}
+/** Những phần chỉ có tác dụng lúc bắt tay. */
+const AT_HANDSHAKE = [
+  'url',
+  'params',
+  'pathParams',
+  'headers',
+  'auth',
+  'settings',
+  'connection',
+] as const;
 
-interface Sockets {
-  /** Workspace mà những phiên này thuộc về. */
-  workspace: string | null;
-  tabs: Record<string, Live>;
-}
+/** Đã sửa những gì dùng lúc bắt tay kể từ khi nối. */
+export const isStale = (doc: WebSocketDoc, { view }: Live): boolean =>
+  !AT_HANDSHAKE.every((part) => equal(doc[part], view.doc[part]));
 
-export const useSockets = create<Sockets>(() => ({ workspace: null, tabs: {} }));
+const socketOf = (id: string) => {
+  const doc = docOf(id)?.doc;
+  return doc?.kind === 'websocket' ? doc : null;
+};
 
-const apart = keepApart(useSockets.getState, (next) => useSockets.setState(next));
-
-export const liveOf = (id: string): Live | undefined => useSockets.getState().tabs[id];
-
-/** Đang nối, đã nối, hoặc đang đợi nối lại. */
-export const isBusy = (live: Live | undefined): boolean =>
-  live !== undefined && live.view.state !== 'closed';
-
-export const isOpen = (live: Live | undefined): boolean => live?.view.state === 'open';
-
-/** Tên phiên của từng tab được giữ riêng cho cửa sổ này, để tải lại trang vẫn thấy lại. */
-const stored = (workspace: string) => `sockets ${workspace}`;
-
-function put(id: string, live: Live | null, workspace = currentWorkspace()): void {
-  apart(workspace, (sockets) => {
-    const { [id]: _, ...tabs } = sockets.tabs;
-    const next = live ? { ...tabs, [id]: live } : tabs;
-    const names = Object.entries(next).map(([tab, { session }]) => [tab, session]);
-    if (workspace) writeOwn(stored(workspace), JSON.stringify(Object.fromEntries(names)));
-    return { ...sockets, tabs: next };
-  });
-}
-
-const blank = (session: string, doc: SocketView['doc']): SocketView => ({
+const blank = (session: string, doc: WebSocketDoc, step: number): SocketView => ({
   session,
   doc,
   state: 'connecting',
@@ -63,30 +41,54 @@ const blank = (session: string, doc: SocketView['doc']): SocketView => ({
   retry: null,
   closed: null,
   heartbeat: { pings: 0, last: null },
+  step,
 });
+
+/** Hỏi những gì phải hỏi. `null` khi người dùng đổi ý hoặc đã sang workspace khác. */
+async function ready(
+  id: string,
+  message: SocketMessage,
+  answers: Record<string, string> = {},
+): Promise<Outgoing | null> {
+  const outgoing = outgoingOf(id);
+  if (outgoing?.doc.kind !== 'websocket') return null;
+  const isHere = whileHere();
+  const asking = { ...newAsking(), answers: { ...answers } };
+  const passed = await passGates({ ...outgoing, doc: { ...outgoing.doc, message } }, asking);
+  return passed && isHere() ? passed : null;
+}
+
+/** Lần nối đang chạy của từng tab, kể cả lúc còn đang hỏi người dùng. */
+const dialing = new Map<string, Promise<void>>();
 
 /** Đang hỏi người dùng trước khi nối, nên bấm lần nữa không mở thêm hộp thoại. */
 const asking = new Set<string>();
 
-/** Hỏi những gì phải hỏi. `null` khi người dùng đổi ý hoặc đã sang workspace khác. */
-async function ready(id: string, message: SocketMessage): Promise<Outgoing | null> {
-  const outgoing = outgoingOf(id);
-  if (outgoing?.doc.kind !== 'websocket' || asking.has(id)) return null;
-  const isHere = whileHere();
-  asking.add(id);
-  try {
-    const passed = await passGates({ ...outgoing, doc: { ...outgoing.doc, message } });
-    return passed && isHere() ? passed : null;
-  } finally {
-    asking.delete(id);
-  }
+/** Nối, hoặc nối lại theo những gì đang soạn. */
+export function connect(id: string): Promise<void> {
+  const current = dialing.get(id);
+  if (current && asking.has(id)) return current;
+  const mine: Promise<void> = dial(id, () => dialing.get(id) === mine).finally(() => {
+    if (dialing.get(id) === mine) dialing.delete(id);
+  });
+  dialing.set(id, mine);
+  return mine;
 }
 
-/** Nối, hoặc nối lại theo những gì đang soạn. */
-export async function connect(id: string): Promise<void> {
-  const passed = await ready(id, { type: 'text', text: '' });
-  const doc = docOf(id)?.doc;
-  if (!passed || doc?.kind !== 'websocket') return;
+/** Như `connect`, nhưng đang nối dở theo đúng những gì đang soạn thì đợi lần đó. */
+export function connectOnce(id: string): Promise<void> {
+  const current = dialing.get(id);
+  const live = liveOf(id);
+  const doc = socketOf(id);
+  const isSame = live?.view.state === 'connecting' && doc !== null && !isStale(doc, live);
+  return current && (asking.has(id) || isSame) ? current : connect(id);
+}
+
+async function dial(id: string, isLatest: () => boolean): Promise<void> {
+  asking.add(id);
+  const passed = await ready(id, { type: 'text', text: '' }).finally(() => asking.delete(id));
+  const doc = socketOf(id);
+  if (!passed || !doc) return;
   const { doc: _, ...place } = passed;
   const before = liveOf(id);
   const session = before?.session ?? crypto.randomUUID();
@@ -94,48 +96,72 @@ export async function connect(id: string): Promise<void> {
   noteSend(session, id);
   const tab = allTabs().find((tab) => tab.type === 'item' && tab.id === id);
   if (tab?.preview) keepTab(tab);
-  put(id, { session, view: blank(session, doc) });
+  put(id, {
+    session,
+    view: blank(session, doc, before?.view.step ?? 0),
+    ...(passed.answers && { answers: passed.answers }),
+  });
   try {
     const view = await call('socket.connect', { session, doc, place });
-    if (liveOf(id)?.session !== session) return;
-    put(id, { session, view }, workspace);
+    const live = liveOf(id);
+    // Đã đóng tab, hoặc đã nối lại theo bản sửa sau.
+    if (live?.session !== session || !isLatest()) return;
+    put(id, withView(live, view), workspace);
     // Bị từ chối thì câu trả lời của server là thứ cần đọc.
     const refused = view.state === 'closed' && view.report?.state !== 'cancelled';
     showSection('socket', id, refused ? 'handshake' : 'messages');
   } catch (error) {
-    put(id, before ?? null, workspace);
+    if (liveOf(id)?.session === session && isLatest()) put(id, before ?? null, workspace);
     toastError(t('Chưa nối được'), error);
   }
 }
 
+/** Tin sau đợi tin trước, để chúng ra đúng thứ tự đã bấm. */
+const queues = new Map<string, Promise<void>>();
+
+/** Tin đang đợi nối xong. Bấm lại vì sốt ruột thì không phải là muốn gửi hai lần. */
+const early = new Set<string>();
+
 /** Gửi một tin trên phiên đang mở, chưa mở thì nối trước. */
 export async function send(id: string, message: SocketMessage): Promise<void> {
-  if (!isOpen(liveOf(id))) await connect(id);
+  const key = isOpen(liveOf(id)) ? null : JSON.stringify([id, message]);
+  if (key) {
+    if (early.has(key)) return;
+    early.add(key);
+  }
+  const before = queues.get(id) ?? Promise.resolve();
+  const mine = before
+    .then(() => deliver(id, message))
+    .catch((error) => toastError(t('Chưa gửi được tin'), error));
+  queues.set(id, mine);
+  await mine;
+  if (key) early.delete(key);
+  if (queues.get(id) === mine) queues.delete(id);
+}
+
+async function deliver(id: string, message: SocketMessage): Promise<void> {
+  if (!isOpen(liveOf(id))) await connectOnce(id);
   if (!isOpen(liveOf(id))) return;
-  const passed = await ready(id, message);
+  const passed = await ready(id, message, liveOf(id)?.answers);
   const live = liveOf(id);
   if (!passed || !live) return;
   const { doc: _, ...place } = passed;
   const workspace = currentWorkspace();
-  try {
-    const sent = await call('socket.send', { session: live.session, message, place });
-    const now = liveOf(id);
-    if (now?.session !== live.session) return;
-    const { held: __, ...rest } = now;
-    put(id, sent.barred ? { ...rest, held: { barred: sent.barred, message } } : rest, workspace);
-    if (sent.seq !== null) showSection('socket', id, 'messages');
-    if (sent.missing.length && sent.seq !== null) {
-      const names = sent.missing.map((name) => `{{${name}}}`).join(', ');
-      toast(t('Đã gửi, còn biến chưa có giá trị: {names}', { names }), { kind: 'error' });
-    }
-  } catch (error) {
-    toastError(t('Chưa gửi được tin'), error);
-  }
+  const sent = await call('socket.send', { session: live.session, message, place });
+  const now = liveOf(id);
+  if (now?.session !== live.session) return;
+  const { held: __, ...rest } = now;
+  put(id, sent.barred ? { ...rest, held: { barred: sent.barred, message } } : rest, workspace);
+  if (sent.seq === null) return;
+  showSection('socket', id, 'messages');
+  if (!sent.missing.length) return;
+  const names = sent.missing.map((name) => `{{${name}}}`).join(', ');
+  toast(t('Đã gửi, còn biến chưa có giá trị: {names}', { names }), { kind: 'error' });
 }
 
 export function sendComposed(id: string): Promise<void> {
-  const doc = docOf(id)?.doc;
-  return doc?.kind === 'websocket' ? send(id, doc.message) : Promise.resolve();
+  const doc = socketOf(id);
+  return doc ? send(id, doc.message) : Promise.resolve();
 }
 
 export function dismissHeld(id: string): void {
@@ -156,17 +182,25 @@ async function ask(id: string, what: (session: string) => Promise<unknown>, fail
 }
 
 /** Đang nối dở hay đang đợi nối lại thì thôi nối. */
-export const disconnect = (id: string, code?: number, reason?: string) =>
-  ask(
-    id,
-    (session) =>
-      call('socket.disconnect', {
-        session,
-        ...(code === undefined ? {} : { code }),
-        ...(reason ? { reason } : {}),
-      }),
-    () => t('Chưa ngắt được'),
-  );
+export async function disconnect(id: string, code?: number, reason?: string): Promise<void> {
+  const mark = (isClosing: boolean) => {
+    const live = liveOf(id);
+    if (live && isOpen(live)) put(id, { ...live, isClosing });
+  };
+  mark(true);
+  try {
+    const session = liveOf(id)?.session;
+    if (!session) return;
+    await call('socket.disconnect', {
+      session,
+      ...(code === undefined ? {} : { code }),
+      ...(reason ? { reason } : {}),
+    });
+  } catch (error) {
+    mark(false);
+    toastError(t('Chưa ngắt được'), error);
+  }
+}
 
 export const retry = (id: string) =>
   ask(
@@ -183,7 +217,7 @@ export const ping = (id: string) =>
   );
 
 /** Tab đóng thì ngắt, và bỏ luôn những tin đã giữ. */
-function release(id: string): void {
+export function release(id: string): void {
   void ask(
     id,
     (session) => call('socket.disconnect', { session, forget: true }),
@@ -191,75 +225,3 @@ function release(id: string): void {
   );
   put(id, null);
 }
-
-/** Mục vừa được lưu nên mang ID mới. */
-export function moved(from: string, to: string): void {
-  const live = liveOf(from);
-  if (!live) return;
-  put(from, null);
-  put(to, live);
-  noteSend(live.session, to);
-}
-
-/** Đọc lại mọi phiên của workspace, sau khi mở hay tải lại cửa sổ. */
-export async function restore(): Promise<void> {
-  const workspace = currentWorkspace();
-  if (!workspace) return;
-  const names = JSON.parse(readOwn(stored(workspace)) ?? '{}') as Record<string, string>;
-  if (useSockets.getState().workspace !== workspace) useSockets.setState({ workspace, tabs: {} });
-  if (!Object.keys(names).length) return;
-  const views = await call('socket.sessions').catch(() => null);
-  if (!views) return;
-  apart(workspace, (sockets) => {
-    const tabs = { ...sockets.tabs };
-    for (const [tab, session] of Object.entries(names)) {
-      const view = views.find((view) => view.session === session);
-      if (!view) continue;
-      tabs[tab] = { ...tabs[tab], session, view };
-      noteSend(session, tab);
-    }
-    return { ...sockets, tabs };
-  });
-}
-
-const tabOf = (session: string) =>
-  Object.entries(useSockets.getState().tabs).find(([, live]) => live.session === session);
-
-/** Câu trả lời của server, địa chỉ và giờ nối chỉ có khi hỏi lại. */
-async function refetch(session: string): Promise<void> {
-  const workspace = currentWorkspace();
-  const views = await call('socket.sessions').catch(() => []);
-  const view = views.find((view) => view.session === session);
-  const found = tabOf(session);
-  if (view && found) put(found[0], { ...found[1], view }, workspace);
-}
-
-onEngine('socketChanged', ({ session, state, retry, closed, heartbeat }) => {
-  const found = tabOf(session);
-  if (!found) return;
-  const [id, live] = found;
-  const isSame = live.view.state === state;
-  put(id, { ...live, view: { ...live.view, state, retry, closed, heartbeat } });
-  if (!isSame && (state === 'open' || state === 'closed')) void refetch(session);
-});
-
-onEngine('resync', () => void restore());
-
-useSession.subscribe(({ phase, workspace }, before) => {
-  if (phase === 'open' && (before.phase !== 'open' || before.workspace?.id !== workspace?.id)) {
-    void restore();
-  }
-});
-
-const itemsOf = (tabs: TabData[]) => tabs.flatMap((tab) => (tab.type === 'item' ? [tab.id] : []));
-
-useTabs.subscribe(({ model }, before) => {
-  const { workspace, tabs } = useSockets.getState();
-  // Đổi workspace cũng làm mọi tab biến đi; phần ruột tự ngắt những phiên đó.
-  if (model === before.model || workspace !== currentWorkspace()) return;
-  if (useSession.getState().phase !== 'open') return;
-  const open = new Set(itemsOf(allTabs(model)));
-  for (const id of itemsOf(allTabs(before.model))) {
-    if (!open.has(id) && tabs[id]) release(id);
-  }
-});

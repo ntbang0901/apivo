@@ -1,18 +1,23 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, expect, it } from 'vitest';
-import type { Doc, SendReport, SocketView, WebSocketDoc } from '@/engine/api';
+import { beforeAll, beforeEach, expect, it } from 'vitest';
+import { ItemContext } from '@/editor/place';
+import type { Doc, SendReport, SocketView, WebSocketDoc, WorkspaceInfo } from '@/engine/api';
+import { enterWorkspace } from '@/engine/client';
 import { contributions, editorFor, register, runCommand } from '@/shell/registry';
 import { docOf, editDoc, newRequest, useDocs } from '@/state/docs';
+import { sayGoodbye } from '@/state/farewell';
 import { showSection } from '@/state/sections';
+import { useSession } from '@/state/session';
 import { useTabs } from '@/state/tabs';
 import { ToastHost } from '@/ui/toast';
 import { type FakeEngine, fakeEngine } from '../../../tests/engine';
 import { fillWorld } from '../../../tests/world';
 import { FEATURES } from '..';
 import { blankSocket } from './doc';
-import { useSockets } from './live';
 import { SocketEditor } from './SocketEditor';
+import { restore } from './sessions';
+import { useSockets } from './store';
 
 register(...FEATURES);
 
@@ -33,6 +38,18 @@ const view = (session: string, change: Partial<SocketView> = {}): SocketView => 
   retry: null,
   closed: null,
   heartbeat: { pings: 0, last: null },
+  step: 1,
+  ...change,
+});
+
+const changed = (session: string, change: Partial<SocketView>) => ({
+  type: 'socketChanged' as const,
+  session,
+  state: 'open' as const,
+  retry: null,
+  closed: null,
+  heartbeat: { pings: 0, last: null },
+  step: 2,
   ...change,
 });
 
@@ -58,20 +75,25 @@ function engine(change: Partial<SocketView> = {}, more: Parameters<typeof fakeEn
 function open(doc: Doc = socket()) {
   fillWorld([{ id: 'chat', doc, open: true }]);
   render(
-    <>
+    <ItemContext value="chat">
       <SocketEditor id="chat" />
       <ToastHost />
-    </>,
+    </ItemContext>,
   );
 }
 
 const current = () => docOf('chat')?.doc as Doc & WebSocketDoc;
 const click = (name: string) => userEvent.click(screen.getByRole('button', { name }));
 
+beforeAll(() => {
+  enterWorkspace('w');
+  useSession.setState({ workspace: { id: 'w' } as WorkspaceInfo });
+});
+
 beforeEach(() => {
   document.documentElement.lang = 'vi';
   sessionStorage.clear();
-  useSockets.setState({ workspace: null, tabs: {} });
+  useSockets.setState({ workspace: 'w', tabs: {} });
   showSection('websocket', 'chat', 'message');
 });
 
@@ -135,14 +157,8 @@ it('đang đợi nối lại thì nói còn bao lâu, và cho nối ngay hay th�
   await screen.findByText('Đã nối');
   const session = fake.session();
   act(() => {
-    fake.emit({
-      type: 'socketChanged',
-      session,
-      state: 'waiting',
-      retry: { attempt: 2, of: 5, at: Date.now() + 3000 },
-      closed: null,
-      heartbeat: { pings: 0, last: null },
-    });
+    const retry = { attempt: 2, of: 5, at: Date.now() + 3000 };
+    fake.emit(changed(session, { state: 'waiting', retry }));
   });
   expect(screen.getByText('Nối lại sau 3 giây, lần 2 trong 5')).toBeInTheDocument();
   await click('Nối ngay');
@@ -223,6 +239,94 @@ const tabs = (...ids: string[]) => {
   });
 };
 
+it('server đóng ngay sau khi nối thì tin báo tới trước câu trả lời vẫn được tin', async () => {
+  const closed = { by: 'server' as const, code: 1011, reason: '' };
+  const fake: ReturnType<typeof engine> = engine(
+    {},
+    {
+      'socket.connect': (params) => {
+        fake.emit(changed(params.session, { state: 'closed', closed, step: 5 }));
+        return view(params.session, { step: 3 });
+      },
+    },
+  );
+  open();
+  await click('Nối');
+  expect(await screen.findByText('Server đóng kết nối: 1011')).toBeInTheDocument();
+  expect(screen.queryByText('Đã nối')).not.toBeInTheDocument();
+});
+
+it('hai tin bấm liền nhau đều được gửi, theo đúng thứ tự', async () => {
+  const fake = engine();
+  const saved = (id: string) => ({ id, name: id, type: 'text' as const, text: `tin ${id}` });
+  open(socket({ messages: [saved('một'), saved('hai')] }));
+  await click('Nối');
+  await screen.findByText('Đã nối');
+  act(() => {
+    screen.getByRole('button', { name: 'Gửi tin một' }).click();
+    screen.getByRole('button', { name: 'Gửi tin hai' }).click();
+  });
+  await waitFor(() => expect(fake.paramsOf('socket.send')).toHaveLength(2));
+  const texts = fake.paramsOf('socket.send').map(({ message }) => message.text);
+  expect(texts).toEqual(['tin một', 'tin hai']);
+});
+
+it('bấm gửi hai lần khi đang nối thì chỉ nối một lần và gửi một tin', async () => {
+  let answer = () => {};
+  const waiting = new Promise<void>((done) => {
+    answer = done;
+  });
+  const fake = engine({}, { 'socket.connect': ({ session }) => waiting.then(() => view(session)) });
+  open(socket({ message: { type: 'text', text: 'chào' } }));
+  await click('Nối rồi gửi');
+  await screen.findByText('Đang nối…');
+  await click('Nối rồi gửi');
+  answer();
+  await waitFor(() => expect(fake.paramsOf('socket.send')).toHaveLength(1));
+  await screen.findByText('Đã nối');
+  expect(fake.paramsOf('socket.connect')).toHaveLength(1);
+  expect(fake.paramsOf('socket.send')).toHaveLength(1);
+});
+
+it('xin ngắt mà server chưa chào lại thì nói đang ngắt', async () => {
+  const fake = engine();
+  open();
+  await click('Nối');
+  await screen.findByText('Đã nối');
+  await click('Ngắt');
+  expect(screen.getByText('Đang ngắt…')).toBeInTheDocument();
+  const closed = { by: 'app' as const, code: 1000, reason: '' };
+  act(() => fake.emit(changed(fake.session(), { state: 'closed', closed })));
+  expect(await screen.findByText('Đã ngắt')).toBeInTheDocument();
+});
+
+it('rời workspace hay đóng cửa sổ thì chào mọi server rồi mới đi', async () => {
+  const fake = engine();
+  open();
+  await click('Nối');
+  await screen.findByText('Đã nối');
+  await act(sayGoodbye);
+  expect(fake.paramsOf('socket.disconnect')).toEqual([
+    { session: fake.session(), forget: true, code: 1001 },
+  ]);
+  expect(useSockets.getState().tabs).toEqual({});
+});
+
+it('phần ruột khởi động lại thì tab không còn nói là đang nối', async () => {
+  let isGone = false;
+  const fake: ReturnType<typeof engine> = engine(
+    {},
+    { 'socket.sessions': () => (isGone ? [] : [view(fake.session())]) },
+  );
+  open();
+  await click('Nối');
+  await screen.findByText('Đã nối');
+  isGone = true;
+  await act(restore);
+  expect(screen.queryByText('Đã nối')).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Nối' })).toBeInTheDocument();
+});
+
 it('tên gợi ý cho tin đã lưu không cắt đôi emoji', async () => {
   engine();
   const text = `${'a'.repeat(39)}😀 còn nữa`;
@@ -258,15 +362,12 @@ it('xếp lại tin đã lưu bằng phím, và gửi ngay từ danh sách mà k
 it('tin quá lớn làm đứt kết nối thì có nút tới đúng ô cỡ tin lớn nhất', async () => {
   const closed = { by: 'tooBig' as const, code: 1009, reason: 'tin 80 MB lớn hơn mức 64 MB' };
   engine({ state: 'closed', closed });
-  // Trong app thật, khung đang làm việc mang dấu này.
-  document.body.setAttribute('data-tabset-active', '');
   open();
   await click('Nối');
   await click('Tăng cỡ tin lớn nhất');
   await waitFor(() =>
     expect(screen.getByLabelText('Cỡ tin lớn nhất', { selector: 'input' })).toHaveFocus(),
   );
-  document.body.removeAttribute('data-tabset-active');
 });
 
 it('lệnh lưu tin đang ở mục khác thì quay về mục Tin và mở ô đặt tên', async () => {

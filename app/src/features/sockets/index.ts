@@ -10,11 +10,13 @@ import { turnInto } from '../request/otherKinds';
 import { parentForNew } from '../request/start';
 import { blankSocket, isSocketAddress, socketFrom } from './doc';
 import { english } from './english';
-import { connect, disconnect, isBusy, isOpen, liveOf, moved, ping, sendComposed } from './live';
+import { connectOnce, disconnect, ping, sendComposed } from './live';
 import { MessageSection } from './MessageSection';
 import { SettingsSection } from './SettingsSection';
 import { SocketEditor } from './SocketEditor';
 import { saveComposed, useLoadedMessage } from './saved';
+import { moved } from './sessions';
+import { isBusy, isOpen, liveOf } from './store';
 import { TabDot } from './TabDot';
 
 const activeSocket = () => {
@@ -122,7 +124,7 @@ export const sockets: Feature = {
       go: {
         title: (id) => (isOpen(liveOf(id)) ? t('Gửi tin') : t('Nối')),
         enabled: () => true,
-        run: (id) => (isOpen(liveOf(id)) ? sendComposed(id) : connect(id)),
+        run: (id) => (isOpen(liveOf(id)) ? sendComposed(id) : connectOnce(id)),
       },
       stop: { enabled: (id) => isBusy(liveOf(id)), run: (id) => disconnect(id) },
       tabMark: TabDot,

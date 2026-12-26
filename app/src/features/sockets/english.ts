@@ -44,6 +44,8 @@ export const english: Dictionary = {
   'Đã thôi nối trước khi server trả lời': 'Stopped before the server replied',
   'Đã xóa tin “{name}”': 'Deleted the message “{name}”',
   'Đang chờ nối': 'Waiting to connect',
+  'Đang đợi nối lại, lần {attempt} trong {of}': 'Waiting to reconnect, attempt {attempt} of {of}',
+  'Đang ngắt…': 'Disconnecting…',
   'Đang nối': 'Connected',
   'Đang nối…': 'Connecting…',
   'Đây là địa chỉ WebSocket': 'This is a WebSocket address',

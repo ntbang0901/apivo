@@ -3,7 +3,10 @@
 use std::{
     collections::HashMap,
     mem,
-    sync::{Arc, Mutex},
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicU64, Ordering},
+    },
     time::{Duration, Instant},
 };
 
@@ -29,6 +32,8 @@ const MOST: usize = 20;
 const STOPPING: Duration = Duration::from_secs(6);
 /// Server ping dồn thì cửa sổ chỉ cần biết chừng này một lần.
 const HEARD: Duration = Duration::from_secs(1);
+/// Chung cho mọi phiên, vì phiên nối lại thay chỗ phiên cũ dưới cùng một tên.
+static STEP: AtomicU64 = AtomicU64::new(0);
 
 /// Kết nối đang mở của một phiên.
 #[derive(Clone)]
@@ -61,7 +66,7 @@ pub(crate) struct Session {
     /// Gửi từng tin một, để tin ra đúng thứ tự và bộ che không bị ghi đè.
     pub(super) sending: tokio::sync::Mutex<()>,
     /// Đánh thức lúc đang nối hay đang đợi mà người dùng thôi.
-    pub(super) stopped: Notify,
+    pub(super) given_up: Notify,
     pub(super) retry: Notify,
     runtime: runtime::Handle,
 }
@@ -79,6 +84,7 @@ impl Session {
             retry: None,
             closed: None,
             heartbeat: SocketHeartbeat::default(),
+            step: STEP.load(Ordering::Relaxed),
         };
         Self {
             name: name.to_owned(),
@@ -95,7 +101,7 @@ impl Session {
                 forgotten: false,
             }),
             sending: tokio::sync::Mutex::default(),
-            stopped: Notify::new(),
+            given_up: Notify::new(),
             retry: Notify::new(),
             runtime: runtime::Handle::current(),
         }
@@ -145,16 +151,18 @@ impl Session {
     }
 
     pub fn tell(&self, ctx: &Ctx) {
-        let state = lock(&self.state);
+        let mut state = lock(&self.state);
         if state.forgotten {
             return;
         }
+        state.view.step = STEP.fetch_add(1, Ordering::Relaxed) + 1;
         ctx.emit(AppEvent::SocketChanged {
             session: self.name.clone(),
             state: state.view.state,
             retry: state.view.retry.clone(),
             closed: state.view.closed.clone(),
             heartbeat: state.view.heartbeat,
+            step: state.view.step,
         });
     }
 
@@ -212,11 +220,6 @@ impl Session {
         true
     }
 
-    /// Ngắt kết nối đang mở, hoặc thôi nối.
-    pub async fn stop(&self, code: u16, reason: String) -> Result<(), ApiError> {
-        let link = {
-            let mut state = lock(&self.state);
-            if state.view.state == SocketState::Closed {
     /// Kết nối đã đứt thì ping còn chờ sẽ không bao giờ được đáp.
     pub fn drop_pings(&self) {
         let pings = mem::take(&mut lock(&self.state).pings);
@@ -225,13 +228,18 @@ impl Session {
         }
     }
 
+    /// Ngắt kết nối đang mở, hoặc thôi nối.
+    pub async fn stop(&self, code: u16, reason: String) -> Result<(), ApiError> {
+        let link = {
+            let mut state = lock(&self.state);
+            if state.view.state == SocketState::Closed {
                 return Ok(());
             }
             state.goodbye = Some((code, reason.clone()));
             state.link.clone()
         };
         let Some(link) = link else {
-            self.stopped.notify_one();
+            self.given_up.notify_one();
             return Ok(());
         };
         match link.handle.close(code, reason).await {
@@ -252,6 +260,11 @@ impl Session {
     /// Ngắt rồi đợi phiên dừng hẳn.
     pub async fn end(&self) {
         let _ = self.stop(1000, String::new()).await;
+        self.stopped().await;
+    }
+
+    /// Đợi phiên đã xin ngắt dừng hẳn.
+    pub async fn stopped(&self) {
         let task = lock(&self.state).task.take();
         if let Some(task) = task {
             let _ = tokio::time::timeout(STOPPING, task).await;

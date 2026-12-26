@@ -1,8 +1,12 @@
+import { type ReactNode, useRef } from 'react';
+import { useReveal } from '@/editor/place';
 import type { SendSettings, SocketConnection } from '@/engine/api';
 import { SettingsEditor } from '@/features/parts/SettingsEditor';
 import { t } from '@/i18n';
 import { editDoc, useDoc } from '@/state/docs';
 import { useLevels } from '@/state/inherited';
+import { reveal } from '@/state/reveal';
+import { showSection } from '@/state/sections';
 import { NumberField, TextField } from '@/ui/TextField';
 import styles from './SettingsSection.module.css';
 
@@ -19,10 +23,19 @@ const HANDSHAKE: readonly (keyof SendSettings)[] = [
   'useCookies',
 ];
 
-export function showSetting(key: keyof SocketConnection): void {
-  const field = `[data-tabset-active] [data-socket-setting="${key}"] input`;
-  // Mục Cài đặt có thể vừa được mở, ô chưa kịp vẽ ra.
-  setTimeout(() => document.querySelector<HTMLInputElement>(field)?.focus(), 50);
+/** Mở mục Cài đặt và đưa con trỏ vào đúng ô. */
+export function showSetting(id: string, name: keyof SocketConnection): void {
+  showSection('websocket', id, 'settings');
+  reveal({ id, pointer: `/connection/${name}`, from: 0, to: 0, focus: true });
+}
+
+function Setting({ name, children }: { name: keyof SocketConnection; children: ReactNode }) {
+  const box = useRef<HTMLDivElement>(null);
+  useReveal(`/connection/${name}`, () => {
+    box.current?.scrollIntoView({ block: 'nearest' });
+    box.current?.querySelector('input')?.focus();
+  });
+  return <div ref={box}>{children}</div>;
 }
 
 /** Dấu phẩy vừa gõ phải còn đó để gõ tiếp tên sau. */
@@ -39,7 +52,7 @@ export function SettingsSection({ id }: { id: string }) {
     <div className={styles.page}>
       <section className={styles.group}>
         <h3 className={styles.title}>WebSocket</h3>
-        <div data-socket-setting="protocols">
+        <Setting name="protocols">
           <TextField
             label="Subprotocol"
             hint={t('Cách nhau bằng dấu phẩy. Server chọn một trong số này.')}
@@ -47,17 +60,17 @@ export function SettingsSection({ id }: { id: string }) {
             value={connection.protocols.join(', ')}
             onChange={(text) => change({ protocols: split(text) })}
           />
-        </div>
+        </Setting>
         <div className={styles.numbers}>
-          <div data-socket-setting="reconnectAttempts">
+          <Setting name="reconnectAttempts">
             <NumberField
               label={t('Số lần nối lại khi đứt')}
               value={connection.reconnectAttempts}
               placeholder="0"
               onChange={(reconnectAttempts) => change({ reconnectAttempts })}
             />
-          </div>
-          <div data-socket-setting="reconnectIntervalMs">
+          </Setting>
+          <Setting name="reconnectIntervalMs">
             <NumberField
               label={t('Đợi giữa hai lần')}
               unit="ms"
@@ -65,8 +78,8 @@ export function SettingsSection({ id }: { id: string }) {
               placeholder="5000"
               onChange={(reconnectIntervalMs) => change({ reconnectIntervalMs })}
             />
-          </div>
-          <div data-socket-setting="maxMessageMb">
+          </Setting>
+          <Setting name="maxMessageMb">
             <NumberField
               label={t('Cỡ tin lớn nhất')}
               hint={t('0 là mọi cỡ.')}
@@ -75,7 +88,7 @@ export function SettingsSection({ id }: { id: string }) {
               placeholder="64"
               onChange={(maxMessageMb) => change({ maxMessageMb })}
             />
-          </div>
+          </Setting>
         </div>
       </section>
       <p className={styles.note}>

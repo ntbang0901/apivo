@@ -119,6 +119,7 @@ pub enum AppEvent {
         retry: Option<SocketRetry>,
         closed: Option<SocketClosed>,
         heartbeat: SocketHeartbeat,
+        step: u64,
     },
     /// Có sự kiện bị rơi vì nơi nghe quá chậm. Giao diện phải đọc lại mọi thứ.
     Resync,

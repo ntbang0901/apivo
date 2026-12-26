@@ -8,7 +8,8 @@ import { LongText } from '@/ui/LongText';
 import { Banner, EmptyState } from '@/ui/Notice';
 import { fixesFor } from './fixes';
 import styles from './Handshake.module.css';
-import { connect, type Live } from './live';
+import { connect } from './live';
+import type { Live } from './store';
 
 /** Server đã trả lời gì khi được xin mở kết nối. */
 export function Handshake({ id, live }: { id: string; live: Live }) {
