@@ -1,0 +1,64 @@
+import { act, render } from '@testing-library/react';
+import { Workspace } from 'react-resizable-panels';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { fakeEngine } from '../../tests/engine';
+import { fillWorld } from '../../tests/world';
+import { blankRequest } from './blank';
+import { useClosedTabs } from './closedTabs';
+import { fillMemory } from './memory';
+import {
+  allTabs,
+  attachTabs,
+  EMPTY,
+  followModel,
+  joinPanes,
+  openTab,
+  removeTab,
+  restoreModel,
+  splitTab,
+  type TabData,
+  useTabs,
+} from './tabs';
+
+const item = (id: string): TabData => ({ type: 'item', id });
+const ids = () => allTabs().map(({ id }) => id);
+
+let closed: TabData[] = [];
+function Closed() {
+  closed = useClosedTabs();
+  return null;
+}
+
+beforeEach(() => {
+  fakeEngine();
+  fillMemory({ app: {}, workspace: {} });
+  const doc = { kind: 'request' as const, ...blankRequest() };
+  fillWorld(['a', 'b', 'c'].map((id) => ({ id, doc })));
+  render(
+    <>
+      <Workspace<TabData>
+        defaultModel={EMPTY}
+        workspaceRef={attachTabs}
+        renderTab={(tab, props) => <div {...props}>{tab.data.id}</div>}
+        renderTabContent={() => null}
+        onModelChanged={(model) => followModel(model)}
+      />
+      <Closed />
+    </>,
+  );
+});
+
+const open = (...list: string[]) => act(() => list.map((id) => openTab(item(id))));
+
+describe('các tab', () => {
+  it('trả lại cách chia khung cũ mà không mất tab mở sau đó', () => {
+    open('a', 'b');
+    act(() => splitTab(item('b'), 'right'));
+    const before = useTabs.getState().model;
+    act(joinPanes);
+    open('c');
+    act(() => removeTab(item('a')));
+    act(() => restoreModel(before));
+    expect(ids().toSorted()).toEqual(['b', 'c']);
+  });
+});

@@ -255,7 +255,18 @@ export function joinPanes(): void {
 }
 
 export function restoreModel(model: TabsModel): void {
-  if (handle) followModel(handle.setModel(model));
+  if (!handle) return;
+  const open = new Map(allTabs(handle.getModel()).map((tab) => [tabKey(tab), tab]));
+  const next = normalizeWorkspaceModel<TabData>(model, {
+    mapTab: (tab) => {
+      const data = open.get(tab.id);
+      open.delete(tab.id);
+      return data ? { ...tab, data } : null;
+    },
+  });
+  handle.setModel(next ?? EMPTY);
+  for (const [id, data] of open) handle.addTab({ id, data }, { select: true });
+  followModel(handle.getModel());
 }
 
 /** Phóng to khung tab đang làm việc, che các khung khác. Gọi lần nữa thì trả lại. */
@@ -264,6 +275,10 @@ export function togglePaneSize(): void {
   if (!handle || !set) return;
   if (handle.getModel().maximizedTabsetId) handle.restoreTabset();
   else handle.maximizeTabset(set.id);
+/**
+ * Chia khung như trong `model`. Từ lúc đó tới giờ người dùng có thể đã mở và đóng thêm: tab đang mở vẫn
+ * mở, tab đã đóng vẫn đóng.
+ */
 }
 
 export function selectNeighbour(step: 1 | -1): void {
