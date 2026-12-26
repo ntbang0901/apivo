@@ -2,7 +2,7 @@ use std::{collections::HashSet, sync::Arc};
 
 use s1post_core::{Auth, Scope, Scopes, value_to_text};
 use s1post_model::{Collection, Item, Listen, Node, RequestDef, Settings, substitute};
-use s1post_runner::{ItemOutcome, ItemReport, Redactor};
+use s1post_runner::{ItemOutcome, ItemReport, MASK, Redactor};
 use serde_json::Value;
 
 use super::{
@@ -202,7 +202,8 @@ fn has_script(events: &[s1post_model::Event]) -> bool {
     })
 }
 
-/// Biến thường nhưng tên nghe như bí mật và giá trị khó đoán, theo cách nhận biết chung của app.
+/// Biến thường nhưng cả giá trị là một bí mật, theo cách nhận biết chung của app. Địa chỉ có kèm khóa thì
+/// không tính: phần khóa trong đó được che riêng, còn địa chỉ thì người dùng vẫn cần đọc được.
 fn looks_secret(name: &str, value: &Value) -> bool {
     let mut redactor = Redactor::new();
     let one = std::iter::once((name, value.clone()));
@@ -210,8 +211,7 @@ fn looks_secret(name: &str, value: &Value) -> bool {
         globals: one.collect(),
         ..Scopes::default()
     });
-    let text = value_to_text(value);
-    redactor.known(&text) != text.as_str()
+    redactor.known(&value_to_text(value)) == MASK
 }
 
 #[cfg(test)]

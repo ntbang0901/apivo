@@ -109,6 +109,25 @@ async fn basic_login_is_given_to_the_tool_or_masked() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn an_address_variable_holding_a_key_is_still_readable() {
+    let bench = Bench::new().await;
+    let link = "https://api.example.com/v1?api_token=9f3a71c2d0e1";
+    let variables = json!({ "variables": [{ "name": "link", "value": link }] });
+    let shop = shop(&bench, variables).await;
+    let request = compose(&shop, json!({ "url": "{{link}}" }));
+
+    let view = create(&bench, "curl", &request).await;
+    assert!(
+        code(&view).contains("'https://api.example.com/v1?api_token=****'"),
+        "{view}"
+    );
+    assert!(has(&view, json!({ "kind": "masked" })), "{view}");
+
+    let view = with(&bench, "curl", &request, true, true).await;
+    assert!(code(&view).contains(link), "{view}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn values_typed_straight_into_the_request_are_masked_too() {
     let bench = Bench::new().await;
     let shop = shop(&bench, json!({})).await;
