@@ -1,7 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { findAll, nearest, type Query } from './find';
 import { linksIn } from './links';
 import { outlineOf } from './outline';
+import { type Answer, createResponder, type Question, Reader, TooSlow } from './reader';
 
 const query = (text: string, change: Partial<Query> = {}): Query => ({
   text,
@@ -82,5 +83,60 @@ describe('đường link', () => {
   it('chỉ đổi &amp; trong HTML và XML', () => {
     expect(urls('<a href="http://a.vn/?b=1&amp;c=2">', true)).toEqual(['http://a.vn/?b=1&c=2']);
     expect(urls('http://a.vn/?b=1&amp;c=2')).toEqual(['http://a.vn/?b=1&amp;c=2']);
+  });
+});
+
+describe('đọc chữ ở luồng khác', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  /** Worker trả lời ngay, trừ câu hỏi có chữ `mãi` thì kẹt cho tới khi bị bỏ. */
+  function useFakeWorker() {
+    vi.useFakeTimers();
+    const started: { isStuck: boolean }[] = [];
+    class FakeWorker {
+      onmessage: ((event: { data: Answer }) => void) | null = null;
+      isStuck = false;
+      private readonly answer = createResponder();
+      constructor() {
+        started.push(this);
+      }
+      postMessage(question: Question) {
+        if (question.kind === 'find' && question.query.text === 'mãi') this.isStuck = true;
+        if (this.isStuck) return;
+        const data = this.answer(question);
+        queueMicrotask(() => this.onmessage?.({ data }));
+      }
+      terminate() {
+        this.isStuck = true;
+      }
+    }
+    vi.stubGlobal('Worker', FakeWorker);
+    return started;
+  }
+
+  it('biểu thức chạy mãi không giữ chân lần tìm sau, và gõ tiếp không gia hạn cho nó', async () => {
+    const started = useFakeWorker();
+    const reader = new Reader(['một hai', ' hai']);
+    const lost = [reader.find(query('mãi')), reader.find(query('h'))].map((one) =>
+      one.catch((error) => error),
+    );
+    await vi.advanceTimersByTimeAsync(200);
+    const last = reader.find(query('hai'));
+    await vi.advanceTimersByTimeAsync(100);
+    expect([...(await last).starts]).toEqual([4, 8]);
+    expect(started).toHaveLength(2);
+    for (const error of await Promise.all(lost)) expect(error).not.toBeInstanceOf(TooSlow);
+  });
+
+  it('không ai gõ tiếp thì báo là chạy quá lâu, rồi vẫn tìm được chữ khác', async () => {
+    useFakeWorker();
+    const reader = new Reader(['một']);
+    const stuck = reader.find(query('mãi')).catch((error) => error);
+    await vi.advanceTimersByTimeAsync(8000);
+    expect(await stuck).toBeInstanceOf(TooSlow);
+    expect((await reader.find(query('một'))).starts).toHaveLength(1);
   });
 });
