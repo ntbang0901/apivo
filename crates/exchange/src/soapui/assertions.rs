@@ -17,8 +17,8 @@ pub struct Checks<'s> {
     /// Đổi `${…}` thành biến.
     pub expand: &'s mut dyn FnMut(&str) -> String,
     pub notes: Vec<String>,
-    /// Code không chuyển được, để giữ trong mô tả của request.
-    pub kept: Vec<String>,
+    /// Code không chuyển được, để giữ trong mô tả của request: tên và code.
+    pub kept: Vec<(String, String)>,
 }
 
 const BODY: &str = "pm.response.text()";
@@ -131,7 +131,7 @@ impl Checks<'_> {
                     self.notes.push(format!(
                         "assertion Groovy \"{title}\" không chuyển được, code nằm trong mô tả"
                     ));
-                    self.kept.push(format!("{title}:\n\n```groovy\n{}\n```", code.trim()));
+                    self.kept.push((title, code));
                 }
             }
             "Schema Compliance" | "WSDL Schema Compliance" => self.notes.push(

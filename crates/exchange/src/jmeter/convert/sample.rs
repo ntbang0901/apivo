@@ -58,6 +58,7 @@ impl<'a> Converter<'a> {
             before: &mut before,
             after: &mut after,
             found: &mut self.found,
+            variables: &mut self.variables,
             notes: vec![],
             kept: vec![],
         };

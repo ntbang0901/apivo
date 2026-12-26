@@ -142,3 +142,19 @@ fn a_client_certificate_setting_is_not_dropped_in_silence() {
         notes(&bundle)
     );
 }
+
+/// Mật khẩu viết thẳng trong script được giấu, nhưng script vẫn đặt đúng giá trị thật.
+#[tokio::test]
+async fn a_token_written_in_a_script_is_hidden_and_still_sent() {
+    let first = script("javascript", "vars.put('token', 'Kín-1a2b');");
+    let inside = sampler("Đặt", "/a", "", &first) + &sampler("Dùng", "/b?t=${token}", "", "");
+    let bundle = read(&plan(1, &inside));
+    let code = &requests(&bundle.collections[0])[0].scripts.after_response;
+    assert!(!code.contains("Kín-1a2b"), "{code}");
+    let server = Server::start();
+    server.reply("/a", Reply::new(200));
+    server.reply("/b", Reply::new(200));
+    let ran = run(bundle.collections[0].clone(), &server, vec![]).await;
+    assert_eq!(ran.errors, Vec::<String>::new());
+    assert_eq!(server.requests()[1].target(), "/b?t=K%C3%ADn-1a2b");
+}

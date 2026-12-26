@@ -11,6 +11,8 @@ mod report_tests;
 #[cfg(test)]
 pub(crate) mod run_tests;
 pub mod script;
+#[cfg(test)]
+mod secret_tests;
 pub mod secrets;
 pub mod table;
 pub mod variables;

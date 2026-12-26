@@ -5,6 +5,7 @@ use std::sync::Arc;
 use s1post_store::{Doc, Tree};
 use serde_json::Value;
 
+use super::literals::literals;
 use crate::{DataFile, legacy::variables::Variables};
 
 /// Giá trị đủ riêng để thay ở chỗ khác mà không đụng nhầm chữ thường.
@@ -51,6 +52,37 @@ impl Secret<'_> {
         }
         (copied > 0).then(|| out + &text[copied..])
     }
+}
+
+/// Trong script, `{{biến}}` nằm trong chuỗi không tự thay nên chuỗi đó phải thành lời gọi.
+fn in_script(code: &str, secrets: &[Secret]) -> Option<String> {
+    if !secrets.iter().any(|secret| code.contains(secret.value)) {
+        return None;
+    }
+    let mut out = String::with_capacity(code.len());
+    let mut copied = 0;
+    for literal in literals(code) {
+        let after = code[literal.end..].trim_start();
+        let is_wrapped = code[..literal.start].ends_with("replaceIn(");
+        let raw = &code[literal.start + 1..literal.end - 1];
+        let changed = secrets.iter().fold(None, |known: Option<String>, secret| {
+            secret.replaced(known.as_deref().unwrap_or(raw)).or(known)
+        });
+        let Some(changed) = changed.filter(|_| !is_wrapped && !after.starts_with(':')) else {
+            continue;
+        };
+        let quote = &code[literal.start..=literal.start];
+        out.push_str(&code[copied..literal.start]);
+        out += &format!("pm.variables.replaceIn({quote}{changed}{quote})");
+        copied = literal.end;
+    }
+    out.push_str(&code[copied..]);
+    for secret in secrets {
+        if let Some(replaced) = secret.replaced(&out) {
+            out = replaced;
+        }
+    }
+    (out != code).then_some(out)
 }
 
 /// Bí mật còn chép nguyên ở chỗ khác, như trong script hay mô tả, cũng thành tên biến.
@@ -123,8 +155,19 @@ fn scrub<T: serde::Serialize + serde::de::DeserializeOwned>(
             }
             Value::Object(map) => {
                 for (key, value) in map {
-                    if key != "variables" {
-                        walk(value, secrets, changed);
+                    match (key.as_str(), value) {
+                        ("variables", _) => {}
+                        ("scripts", Value::Object(scripts)) => {
+                            for code in scripts.values_mut() {
+                                if let Value::String(text) = code
+                                    && let Some(replaced) = in_script(text, secrets)
+                                {
+                                    *text = replaced;
+                                    *changed = true;
+                                }
+                            }
+                        }
+                        (_, value) => walk(value, secrets, changed),
                     }
                 }
             }

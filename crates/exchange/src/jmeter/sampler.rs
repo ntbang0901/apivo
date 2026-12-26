@@ -158,6 +158,7 @@ impl Converter<'_> {
             doc.headers.push(Field::new(name, value));
         }
         self.body(element, &mut doc, arguments);
+        secrets::hide_params(&mut self.variables, &mut doc.params);
         secrets::hide_body(&mut self.variables, &mut doc);
         doc
     }
@@ -182,10 +183,6 @@ impl Converter<'_> {
             let found = self.addresses.of(address, None);
             doc.url = found.url;
             doc.params = found.params;
-        }
-        for field in &mut doc.params {
-            let value = field.value.take();
-            field.value = value.map(|value| self.variables.hide(&field.name, &value));
         }
     }
 

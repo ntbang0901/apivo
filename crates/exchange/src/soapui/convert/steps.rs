@@ -9,7 +9,7 @@ use super::{
     interfaces::{folder, leaf},
 };
 use crate::{
-    legacy::script::Script,
+    legacy::{script::Script, secrets, variables::Variables},
     soapui::{
         assertions::Checks,
         expand::{Scope, expand},
@@ -41,12 +41,14 @@ pub(super) struct Case<'a> {
     pub(super) pending: Vec<(String, String)>,
 }
 
-fn groovy(title: &str, code: &str) -> String {
-    format!("{title}:\n\n```groovy\n{}\n```", code.trim())
+/// Code không chuyển được, giữ lại để đọc nên không được mang theo mật khẩu viết thẳng trong nó.
+fn groovy(variables: &mut Variables, title: &str, code: &str) -> String {
+    let code = secrets::hide_quoted(variables, code.trim());
+    format!("{title}:\n\n```groovy\n{code}\n```")
 }
 
 /// Mô tả, rồi các script chạy trước và sau cả bộ.
-fn about(node: &Element) -> (String, bool) {
+fn about(variables: &mut Variables, node: &Element) -> (String, bool) {
     let mut parts = vec![node.child_text("description").trim().to_owned()];
     let mut has_code = false;
     for (tag, title) in [
@@ -55,7 +57,7 @@ fn about(node: &Element) -> (String, bool) {
     ] {
         let code = node.child_text(tag);
         if !code.trim().is_empty() {
-            parts.push(groovy(title, &code));
+            parts.push(groovy(variables, title, &code));
             has_code = true;
         }
     }
@@ -84,7 +86,7 @@ impl<'a> Converter<'a> {
                 children.push(self.case(&id, name, index, number, case));
             }
             self.place = name.to_owned();
-            let (description, has_code) = about(node);
+            let (description, has_code) = about(&mut self.variables, node);
             if has_code {
                 self.note_here(
                     "setup/teardown script bằng Groovy không chuyển được, code nằm trong mô tả",
@@ -113,7 +115,7 @@ impl<'a> Converter<'a> {
         let scope = self.walk(node, suite, number, &place, &mut case);
         self.place.clone_from(&place);
         self.data_file(std::mem::take(&mut case.sources), &scope, &id, name);
-        let (mut description, has_code) = about(node);
+        let (mut description, has_code) = about(&mut self.variables, node);
         if has_code {
             self.note_here(
                 "setup/teardown script bằng Groovy không chuyển được, code nằm trong mô tả",
@@ -225,7 +227,8 @@ impl<'a> Converter<'a> {
                 if code.trim().is_empty() {
                     return;
                 }
-                let block = groovy(&format!("Bước Groovy \"{name}\""), &code);
+                let title = format!("Bước Groovy \"{name}\"");
+                let block = groovy(&mut self.variables, &title, &code);
                 match case.drafts.last_mut() {
                     Some(draft) => draft.kept.push(block),
                     None => case.kept.push(block),
@@ -310,6 +313,10 @@ impl<'a> Converter<'a> {
         for note in notes {
             self.note_here(note);
         }
+        let kept = kept
+            .iter()
+            .map(|(title, code)| groovy(&mut self.variables, title, code))
+            .collect();
         // Script của WS-Security chạy trước, transfer đặt biến thì nối vào sau.
         let mut before = Script::default();
         for (variable, script) in self.expanded.computed.drain(..) {

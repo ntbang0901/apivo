@@ -112,6 +112,7 @@ impl<'a> Converter<'a> {
             params: found.params,
             ..RequestDoc::default()
         };
+        secrets::hide_params(&mut self.variables, &mut doc.params);
         for (name, value) in headers_of(call) {
             let value = self.expand(&value, scope);
             let value = secrets::hide_header(&mut self.variables, &name, &value);

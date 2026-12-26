@@ -1,13 +1,15 @@
 //! Mật khẩu và token viết thẳng trong header, body và script của file cũ.
 
-use s1post_store::{BodyKind, RequestDoc};
-use serde_json::Value;
+use s1post_store::Field;
 
 use super::variables::Variables;
-use crate::looks_secret;
 
+mod body;
+mod literals;
 mod sweep;
 
+pub use body::hide_body;
+pub use literals::{hide_quoted, hide_script};
 pub use sweep::sweep;
 
 /// Header xác thực: giữ lại cách gửi (`Bearer`, `Basic`), chỉ giấu phần bí mật.
@@ -40,91 +42,11 @@ pub fn hide_header(variables: &mut Variables, name: &str, value: &str) -> String
     variables.hide(name, value)
 }
 
-/// Body JSON, form hay XML: giá trị của những khóa như `password` thành biến.
-pub fn hide_body(variables: &mut Variables, request: &mut RequestDoc) {
-    let body = &mut request.body;
-    match body.kind {
-        BodyKind::Form => {
-            for field in &mut body.form {
-                let value = field.value.take();
-                field.value = value.map(|value| variables.hide(&field.name, &value));
-            }
-        }
-        BodyKind::Multipart => {
-            for part in &mut body.parts {
-                part.value = variables.hide(&part.name, &part.value);
-            }
-        }
-        BodyKind::Json => hide_json(variables, &mut body.text),
-        BodyKind::Xml | BodyKind::Text | BodyKind::Html => {
-            if body.text.trim_start().starts_with('<') {
-                hide_xml(variables, &mut body.text);
-            } else {
-                hide_json(variables, &mut body.text);
-            }
-        }
-        _ => {}
-    }
-}
-
-/// Sửa thẳng trong chữ để giữ nguyên cách viết của người dùng.
-fn hide_json(variables: &mut Variables, text: &mut String) {
-    fn collect(value: &Value, found: &mut Vec<(String, String)>) {
-        match value {
-            Value::Object(map) => {
-                for (key, value) in map {
-                    match value {
-                        Value::String(text) => found.push((key.clone(), text.clone())),
-                        value => collect(value, found),
-                    }
-                }
-            }
-            Value::Array(items) => items.iter().for_each(|item| collect(item, found)),
-            _ => {}
-        }
-    }
-    let Ok(value) = serde_json::from_str::<Value>(text) else {
-        return;
-    };
-    let mut found = vec![];
-    collect(&value, &mut found);
-    for (key, value) in found {
-        let hidden = variables.hide(&key, &value);
-        if hidden != value {
-            let written = Value::String(value).to_string();
-            *text = text.replace(&written, &Value::String(hidden).to_string());
-        }
-    }
-}
-
-/// Chữ nằm ngay trong những thẻ như `<wsse:Password>`.
-pub fn hide_xml(variables: &mut Variables, text: &mut String) {
-    let mut from = 0;
-    while let Some(open) = text[from..].find('<').map(|at| from + at) {
-        let Some(close) = text[open..].find('>').map(|at| open + at) else {
-            break;
-        };
-        from = close + 1;
-        let tag = &text[open + 1..close];
-        if tag.starts_with(['/', '!', '?']) || tag.ends_with('/') {
-            continue;
-        }
-        let tag = tag.split_whitespace().next().unwrap_or_default();
-        let name = tag.rsplit(':').next().unwrap_or_default();
-        let Some(end) = text[from..].find('<').map(|at| from + at) else {
-            break;
-        };
-        let value = text[from..end].to_owned();
-        let closes = text[end..].starts_with("</");
-        if !closes || value.trim().is_empty() || !looks_secret(name, "") {
-            continue;
-        }
-        let plain = quick_xml::escape::unescape(&value).map_or(value.clone(), |plain| plain.into());
-        let hidden = variables.hide(name, &plain);
-        if hidden != plain {
-            text.replace_range(from..end, &hidden);
-            from += hidden.len();
-        }
+/// Tham số viết thẳng trong địa chỉ hay khai ở request.
+pub fn hide_params(variables: &mut Variables, params: &mut [Field]) {
+    for field in params {
+        let value = field.value.take();
+        field.value = value.map(|value| variables.hide(&field.name, &value));
     }
 }
 
@@ -132,47 +54,9 @@ pub fn hide_xml(variables: &mut Variables, text: &mut String) {
 mod tests {
     use std::sync::Arc;
 
-    use s1post_store::{BodyDoc, Doc, Tree};
+    use s1post_store::{Doc, RequestDoc, Tree};
 
     use super::*;
-
-    fn hidden(kind: BodyKind, text: &str) -> (String, usize) {
-        let mut variables = Variables::default();
-        let mut request = RequestDoc {
-            body: BodyDoc {
-                kind,
-                text: text.into(),
-                ..BodyDoc::default()
-            },
-            ..RequestDoc::default()
-        };
-        hide_body(&mut variables, &mut request);
-        (request.body.text, variables.list.len())
-    }
-
-    #[test]
-    fn passwords_inside_bodies_become_variables() {
-        let (text, count) = hidden(
-            BodyKind::Json,
-            "{ \"user\": \"an\", \"a\": [{\"password\": \"Mật\\\"1\"}] }",
-        );
-        assert_eq!(
-            (text.as_str(), count),
-            (
-                "{ \"user\": \"an\", \"a\": [{\"password\": \"{{password}}\"}] }",
-                1
-            )
-        );
-        let (text, count) = hidden(
-            BodyKind::Xml,
-            "<a><wsse:Password Type=\"x\">p&amp;1</wsse:Password><Password/><token>{{t}}</token><b>p&amp;1</b></a>",
-        );
-        assert_eq!(
-            text,
-            "<a><wsse:Password Type=\"x\">{{Password}}</wsse:Password><Password/><token>{{t}}</token><b>p&amp;1</b></a>"
-        );
-        assert_eq!(count, 1);
-    }
 
     /// Bộ test hay viết tên trường vào chỗ giá trị (`<token>accessToken</token>`). Thay chữ đó ở
     /// mọi nơi là làm hỏng script, đường dẫn và khóa JSON.
@@ -205,8 +89,8 @@ mod tests {
         assert_eq!(
             doc.scripts.before_request,
             "pm.variables.set(\"accessToken\", pm.response.json()?.accessToken);\n\
-             const at = json.MậtKhẩu; const a = { \"MậtKhẩu\": 1, MậtKhẩuCũ: '{{password}}' };\n\
-             send('{{key}}', 'x{{key}}x');"
+             const at = json.MậtKhẩu; const a = { \"MậtKhẩu\": 1, MậtKhẩuCũ: pm.variables.replaceIn('{{password}}') };\n\
+             send(pm.variables.replaceIn('{{key}}'), pm.variables.replaceIn('x{{key}}x'));"
         );
         assert_eq!(doc.url, "http://a.test/MậtKhẩu/x?MậtKhẩu=1&p={{password}}");
     }

@@ -11,12 +11,15 @@ use super::{
 use crate::legacy::{
     check,
     script::{Script, literal},
+    secrets,
+    variables::Variables,
 };
 
 pub struct Checks<'s> {
     pub before: &'s mut Script,
     pub after: &'s mut Script,
     pub found: &'s mut Found,
+    pub variables: &'s mut Variables,
     pub notes: Vec<String>,
     /// Code không chuyển được, giữ trong mô tả của request.
     pub kept: Vec<String>,
@@ -105,7 +108,7 @@ impl Checks<'_> {
         let translated = is_javascript
             .then(|| jsr::translate(&code, after))
             .flatten()
-            .map(|code| wrapped(&code));
+            .map(|code| wrapped(&secrets::hide_script(self.variables, &code)));
         let broken = translated.as_deref().and_then(check::syntax_error);
         if let Some(reason) = &broken {
             self.notes.push(format!(
@@ -138,7 +141,7 @@ impl Checks<'_> {
                 self.kept.push(format!(
                     "{kind} \"{}\":\n\n```{language}\n{}\n```",
                     node.name(),
-                    code.trim()
+                    secrets::hide_quoted(self.variables, code.trim())
                 ));
             }
         }
