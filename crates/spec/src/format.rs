@@ -4,13 +4,14 @@ use s1post_exchange::{
 
 use crate::{
     collection::{self, Folders, Names, Settings},
-    files::{Files, Refs},
-    openapi,
+    files::{Files, Issue, Refs},
+    openapi, raml,
     schema::Schemas,
 };
 
 pub struct OpenApi;
 pub struct Swagger;
+pub struct Raml;
 
 /// Mọi đặc tả đều đi qua cùng một mô hình nên có chung các lựa chọn.
 const OPTIONS: &[OptionSpec] = &[
@@ -77,7 +78,7 @@ impl Format for OpenApi {
         if !version.starts_with('3') {
             return Err(unknown_version("OpenAPI", version, "3.0, 3.1 và 3.2"));
         }
-        import(&files, options)
+        import(&files, options, vec![])
     }
 }
 
@@ -113,7 +114,48 @@ impl Format for Swagger {
         if !version.starts_with('2') {
             return Err(unknown_version("Swagger", version, "2.0"));
         }
-        import(&files, options)
+        import(&files, options, vec![])
+    }
+}
+
+impl Format for Raml {
+    fn id(&self) -> &'static str {
+        "raml"
+    }
+
+    fn name(&self) -> &'static str {
+        "RAML"
+    }
+
+    fn options(&self) -> &'static [OptionSpec] {
+        OPTIONS
+    }
+
+    /// Các mảnh như `#%RAML 1.0 DataType` không tự đứng được, nên không nhận là một API.
+    fn recognizes(&self, source: &Source) -> bool {
+        let head = source.head();
+        let first = head.lines().next().unwrap_or_default().trim_end();
+        let Some(rest) = first.strip_prefix("#%RAML ") else {
+            return false;
+        };
+        let kind = rest.split_once(' ').map_or("", |(_, kind)| kind.trim());
+        matches!(kind, "" | "Overlay" | "Extension")
+    }
+
+    fn read(
+        &self,
+        source: &Source,
+        options: &Chosen,
+        beside: &dyn Beside,
+    ) -> Result<Bundle, Unreadable> {
+        let head = source.head();
+        let version = head.split_whitespace().nth(1).unwrap_or_default();
+        if !matches!(version, "0.8" | "1.0") {
+            return Err(unknown_version("RAML", version, "0.8 và 1.0"));
+        }
+        let mut files = Files::alone(source.bytes, beside)?;
+        let issues = raml::convert(&mut files, beside)?;
+        import(&files, options, issues)
     }
 }
 
@@ -124,9 +166,12 @@ fn unknown_version(name: &str, version: &str, known: &str) -> Unreadable {
     })
 }
 
-fn import(files: &Files, options: &Chosen) -> Result<Bundle, Unreadable> {
+/// `issues` là những chỗ hỏng đã gặp trước đó.
+fn import(files: &Files, options: &Chosen, mut issues: Vec<Issue>) -> Result<Bundle, Unreadable> {
     let refs = Refs::new(files);
-    let api = openapi::read(&refs);
+    let mut api = openapi::read(&refs);
+    issues.append(&mut api.issues);
+    api.issues = issues;
     if api.operations.is_empty() && api.webhooks.is_empty() {
         let reason = api.issues.first().map(|issue| {
             let place = files.describe(issue.at);

@@ -9,6 +9,7 @@ const SAMPLES: &[(&str, &str)] = &[
         "a.json",
         include_str!("../tests/fixtures/petstore-swagger.json"),
     ),
+    ("a.raml", include_str!("../tests/fixtures/raml/api.raml")),
 ];
 
 /// Dãy số giả ngẫu nhiên có hạt giống cố định, để lần nào hỏng cũng hỏng lại được.

@@ -1,0 +1,64 @@
+#%RAML 1.0
+title: Thư viện nhạc 🎵
+version: v2
+baseUri: https://{vùng}.nhac.example.com/{version}
+baseUriParameters:
+  vùng: { default: hn, enum: [hn, sg], description: Nơi đặt máy chủ }
+mediaType: application/json
+documentation:
+  - title: Bắt đầu
+    content: !include bat-dau.md
+uses:
+  kho: kho.raml
+types:
+  Bài hát:
+    type: kho.Mục
+    properties:
+      tên: { type: string, example: Nắng ấm }
+      dài?: { type: integer, minimum: 30, description: Tính bằng giây }
+      ca sĩ: kho.Người[]
+      phát hành: date-only
+      /^x-/: string
+  Cũ: !include schemas/cu.json
+securitySchemes:
+  oauth: !include oauth.raml
+  khóa:
+    type: x-khóa
+    describedBy:
+      headers:
+        X-Key: { type: string }
+securedBy: [oauth: { scopes: [đọc] }, khóa]
+/songs:
+  displayName: Bài hát
+  type: { kho.collection: { item: Bài hát } }
+  get:
+    is: [kho.pageable: { max: 50 }]
+    queryParameters:
+      q?: string
+  post:
+    displayName: Thêm bài hát
+    securedBy: [khóa]
+  /{songId}:
+    uriParameters:
+      songId: { type: integer, minimum: 100 }
+    get:
+      responses:
+        200:
+          body:
+            application/json:
+              type: Bài hát
+              examples:
+                một: { value: { mã: 1, tên: Một, ca sĩ: [], phát hành: 2026-01-02 } }
+                hai: { mã: 2, tên: Hai, ca sĩ: [], phát hành: 2026-01-02 }
+    /file.{đuôi}:
+      put:
+        (deprecated):
+        securedBy: [null]
+        body:
+          multipart/form-data:
+            properties:
+              file: { type: file, fileTypes: ['audio/mpeg'] }
+              ghi chú?: string
+/old:
+  post:
+    body: { application/json: { type: Cũ } }

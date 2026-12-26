@@ -1,0 +1,18 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "type": "object",
+  "required": [
+    "a"
+  ],
+  "properties": {
+    "a": {
+      "$ref": "#/definitions/số"
+    }
+  },
+  "definitions": {
+    "số": {
+      "type": "integer",
+      "minimum": 3
+    }
+  }
+}

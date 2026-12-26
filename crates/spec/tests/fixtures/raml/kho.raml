@@ -1,0 +1,23 @@
+#%RAML 1.0 Library
+types:
+  Mục:
+    properties:
+      mã: integer
+  Người: { properties: { tên: string, tuổi?: number | nil } }
+traits:
+  pageable:
+    queryParameters:
+      page: { type: integer, minimum: 1 }
+      size: { type: integer, maximum: <<max>>, required: false, description: 'Tối đa <<max>> cho <<resourcePathName | !singularize>>' }
+resourceTypes:
+  collection:
+    description: Danh sách <<resourcePathName>>
+    get:
+      responses:
+        200: { body: { type: '<<item>>[]' } }
+    post:
+      body: { type: <<item>> }
+      responses:
+        201: { description: Đã thêm }
+    delete?:
+      description: <<khong co>>

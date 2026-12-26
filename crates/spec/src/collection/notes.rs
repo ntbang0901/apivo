@@ -19,9 +19,12 @@ pub(super) struct Notes {
 impl Notes {
     /// `id` trống là nói về cả collection.
     pub fn add(&mut self, id: &str, text: impl Into<String>) {
-        let note = (id.to_owned(), text.into());
-        if !self.all.contains(&note) {
-            self.all.push(note);
+        let text = text.into();
+        // Điều đã nói về cả collection thì không nhắc lại ở từng request.
+        let is_known =
+            |(place, known): &(String, String)| *known == text && (place.is_empty() || place == id);
+        if !self.all.iter().any(is_known) {
+            self.all.push((id.to_owned(), text));
         }
     }
 

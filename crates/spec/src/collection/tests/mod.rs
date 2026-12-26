@@ -39,14 +39,14 @@ fn import(text: &str) -> Bundle {
     import_with(&Folder::new(&[("a.yaml", text)]), "a.yaml", json!({}))
 }
 
-fn collection(bundle: &Bundle) -> &CollectionDoc {
+pub fn collection(bundle: &Bundle) -> &CollectionDoc {
     match bundle.collections[0].doc.as_ref() {
         Doc::Collection(doc) => doc,
         _ => panic!("phải là collection"),
     }
 }
 
-fn requests(bundle: &Bundle) -> Vec<&RequestDoc> {
+pub fn requests(bundle: &Bundle) -> Vec<&RequestDoc> {
     fn walk<'t>(tree: &'t Tree, found: &mut Vec<&'t RequestDoc>) {
         if let Doc::Request(doc) = tree.doc.as_ref() {
             found.push(doc);
@@ -59,7 +59,7 @@ fn requests(bundle: &Bundle) -> Vec<&RequestDoc> {
 }
 
 /// Cây viết gọn: `Folder[Request, Request]`.
-fn outline(trees: &[Tree]) -> String {
+pub fn outline(trees: &[Tree]) -> String {
     let one = |tree: &Tree| match tree.doc.as_ref() {
         Doc::Folder(FolderDoc { name, .. }) => format!("{name}[{}]", outline(&tree.children)),
         doc => doc.name().to_owned(),
@@ -67,7 +67,7 @@ fn outline(trees: &[Tree]) -> String {
     trees.iter().map(one).collect::<Vec<_>>().join(", ")
 }
 
-fn rows(fields: &[Field]) -> Vec<String> {
+pub fn rows(fields: &[Field]) -> Vec<String> {
     let one = |field: &Field| {
         let off = if field.enabled { "" } else { " (tắt)" };
         format!(
@@ -79,7 +79,7 @@ fn rows(fields: &[Field]) -> Vec<String> {
     fields.iter().map(one).collect()
 }
 
-fn notes(bundle: &Bundle) -> Vec<String> {
+pub fn notes(bundle: &Bundle) -> Vec<String> {
     let one = |note: &s1post_exchange::Note| format!("{}: {}", note.place, note.text);
     bundle.notes.iter().map(one).collect()
 }

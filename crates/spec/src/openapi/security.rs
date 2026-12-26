@@ -58,6 +58,8 @@ fn scheme(node: &Node) -> Scheme<'_> {
         "openIdConnect" => Scheme::OpenId {
             url: node.string("openIdConnectUrl"),
         },
+        // Chỉ RAML có kiểu này.
+        "oauth1" => Scheme::OAuth1,
         "mutualTLS" => Scheme::ClientCertificate,
         other => Scheme::Unknown(other),
     }

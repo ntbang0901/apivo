@@ -14,7 +14,7 @@ use s1post_store::{BodyKind, Doc, RequestDoc, Tree};
 use crate::{
     files::{Files, Refs},
     model::is_json,
-    openapi,
+    openapi, raml,
     schema::{Sampler, Schemas, Side},
 };
 
@@ -165,8 +165,13 @@ fn operations_in(
     rules: &mut BTreeMap<String, usize>,
     path: &Path,
 ) -> usize {
-    let files = Files::load(bytes, beside).unwrap();
-    let _ = format;
+    let files = if format == "raml" {
+        let mut files = Files::alone(bytes, beside).unwrap();
+        raml::convert(&mut files, beside).unwrap();
+        files
+    } else {
+        Files::load(bytes, beside).unwrap()
+    };
     let refs = Refs::new(&files);
     let api = openapi::read(&refs);
     let methods = [

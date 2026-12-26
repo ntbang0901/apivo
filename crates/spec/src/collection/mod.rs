@@ -11,7 +11,7 @@ mod param;
 mod request;
 mod server;
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
 mod text;
 mod variables;
 mod xml;

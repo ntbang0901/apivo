@@ -276,6 +276,15 @@ impl<'a> Builder<'_, 'a> {
                 )
             }
             Scheme::OAuth(flows) => self.oauth(name, flows),
+            Scheme::OAuth1 => kind(
+                "oauth1",
+                [
+                    ("consumerKey", self.plain(name, "consumerKey")),
+                    ("consumerSecret", self.secret(name, "consumerSecret")),
+                    ("token", self.secret(name, "accessToken")),
+                    ("tokenSecret", self.secret(name, "tokenSecret")),
+                ],
+            ),
             Scheme::ClientCertificate | Scheme::Unknown(_) => kind("none", []),
         }
     }

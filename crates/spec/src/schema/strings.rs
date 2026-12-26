@@ -17,6 +17,11 @@ fn by_format(format: &str, turn: usize) -> Option<String> {
         // Hai kiểu ngày giờ riêng của RAML.
         "datetime-only" => format!("2026-01-{day:02}T09:30:00"),
         "time-only" => format!("09:30:{:02}", turn % 60),
+        // Kiểu ngày của RAML 0.8 và của header HTTP. Ngày 1 tháng 1 năm 2026 là thứ năm.
+        "http-date" => {
+            let week = ["Thu", "Fri", "Sat", "Sun", "Mon", "Tue", "Wed"];
+            format!("{}, {day:02} Jan 2026 09:30:00 GMT", week[(day - 1) % 7])
+        }
         "date" => format!("2026-01-{day:02}"),
         "time" => format!("09:30:{:02}Z", turn % 60),
         "duration" => format!("P{number}D"),

@@ -9,7 +9,7 @@ use std::{
 use percent_encoding::percent_decode_str;
 use s1post_exchange::{Beside, Unreadable, decode};
 
-use crate::read::{self, At, Node, line_and_column};
+use crate::read::{self, At, Node, Value, line_and_column};
 
 /// Đặc tả thật chia nhiều nhất vài nghìn file. Hơn thế thì có lẽ là các file nhắc lẫn nhau mãi.
 const MOST_FILES: usize = 10_000;
@@ -52,6 +52,13 @@ struct File {
 impl Files {
     /// Đọc file chính và mọi file nó nhắc tới, trực tiếp hay qua file khác.
     pub fn load(bytes: &[u8], beside: &dyn Beside) -> Result<Self, Unreadable> {
+        let mut files = Self::alone(bytes, beside)?;
+        files.open_mentioned(0, beside);
+        Ok(files)
+    }
+
+    /// Chỉ đọc file chính.
+    pub fn alone(bytes: &[u8], beside: &dyn Beside) -> Result<Self, Unreadable> {
         let mut files = Self {
             files: vec![],
             known: HashMap::new(),
@@ -60,27 +67,48 @@ impl Files {
         };
         files.add(String::new(), decode(bytes).into_owned())?;
         files.known.insert(String::new(), Ok(0));
-        let mut next = 0;
-        while next < files.files.len() {
+        Ok(files)
+    }
+
+    /// Đọc mọi file được nhắc tới bằng `$ref` trong file thứ `next` và các file sau nó.
+    pub fn open_mentioned(&mut self, mut next: usize, beside: &dyn Beside) {
+        while next < self.files.len() {
             let mut wanted = vec![];
-            outside_references(&files.files[next].root, &mut wanted);
-            let base = files.files[next].path.clone();
+            outside_references(&self.files[next].root, &mut wanted);
+            let base = self.files[next].path.clone();
             for reference in wanted {
-                files.open(&join(&base, &reference), beside);
+                // Hỏng thì chỗ cần tới file đó sẽ nói lý do.
+                let _ = self.open(&join(&base, &reference), beside);
             }
             next += 1;
         }
-        Ok(files)
     }
 
     fn add(&mut self, path: String, text: String) -> Result<u16, Unreadable> {
         let file = self.files.len() as u16;
         let root = match path.rsplit_once('.') {
-            Some((_, "md" | "txt")) => Node::text_at(At { file, offset: 0 }, &text),
-            _ => read::parse(&text, file).map_err(|broken| Unreadable {
-                at: Some(line_and_column(&text, broken.offset)),
-                message: broken.reason,
-            })?,
+            Some((_, "md" | "txt" | "xml" | "xsd" | "html")) => {
+                Node::text_at(At { file, offset: 0 }, &text)
+            }
+            end => match read::parse(&text, file) {
+                Ok(root) => root,
+                // Đuôi lạ, ví dụ file nhạc làm ví dụ, thì không đòi nó phải có cú pháp gì.
+                Err(_) if end.is_some_and(|(_, end)| !is_data(end)) => {
+                    let is_binary = text.contains(['\0', '\u{fffd}']);
+                    let at = At { file, offset: 0 };
+                    if is_binary {
+                        Node::new(at, Value::Null)
+                    } else {
+                        Node::text_at(at, &text)
+                    }
+                }
+                Err(broken) => {
+                    return Err(Unreadable {
+                        at: Some(line_and_column(&text, broken.offset)),
+                        message: broken.reason,
+                    });
+                }
+            },
         };
         self.files.push(File {
             path,
@@ -92,9 +120,9 @@ impl Files {
     }
 
     /// Đọc một file nằm cạnh file chính. Đã đọc rồi thì thôi.
-    pub fn open(&mut self, path: &str, beside: &dyn Beside) -> Option<u16> {
+    pub fn open(&mut self, path: &str, beside: &dyn Beside) -> Result<u16, String> {
         if let Some(known) = self.known.get(path) {
-            return known.as_ref().ok().copied();
+            return known.clone();
         }
         let opened = if self.files.len() >= MOST_FILES {
             Err(format!("đặc tả này nhắc tới hơn {MOST_FILES} file"))
@@ -111,7 +139,7 @@ impl Files {
                 })
         };
         self.known.insert(path.to_owned(), opened.clone());
-        opened.ok()
+        opened
     }
 
     /// Thêm một phần chữ có cú pháp riêng, ví dụ JSON Schema nằm trong một chuỗi của file khác.
@@ -133,6 +161,10 @@ impl Files {
 
     pub fn file(&self, file: u16) -> &Node {
         &self.files[usize::from(file)].root
+    }
+
+    pub fn text(&self, file: u16) -> &str {
+        &self.files[usize::from(file)].text
     }
 
     pub fn path(&self, file: u16) -> &str {
@@ -162,11 +194,14 @@ impl Files {
         }
     }
 
+    /// JSON Schema nằm trong đặc tả viết bằng ngôn ngữ khác vẫn tính `#/…` từ gốc của chính nó.
     fn is_converted(&self, file: u16) -> bool {
-        self.converted.is_some() && {
-            let file = &self.files[usize::from(file)];
-            file.within.is_none() && file.text.starts_with("#%RAML") || file.path.is_empty()
-        }
+        self.converted.is_some() && !self.is_json(file)
+    }
+
+    pub fn is_json(&self, file: u16) -> bool {
+        let text = &self.files[usize::from(file)].text;
+        text.trim_start().starts_with('{')
     }
 }
 
@@ -256,6 +291,10 @@ impl Files {
         ];
         places.into_iter().flatten().find_map(|one| one.get(name))
     }
+}
+
+fn is_data(end: &str) -> bool {
+    matches!(end, "json" | "yaml" | "yml" | "raml")
 }
 
 pub fn reference(node: &Node) -> Option<&str> {

@@ -49,6 +49,14 @@ impl Node {
         Self::new(at, Value::Map(entries.collect()))
     }
 
+    /// Bản sao thiếu một khóa.
+    pub fn without(mut self, key: &str) -> Self {
+        if let Value::Map(entries) = &mut self.value {
+            entries.retain(|(name, _)| **name != *key);
+        }
+        self
+    }
+
     /// Khóa viết hai lần thì lần sau thắng, như mọi bộ đọc JSON.
     pub fn get(&self, key: &str) -> Option<&Self> {
         let mut entries = self.entries().iter();

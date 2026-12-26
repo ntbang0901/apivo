@@ -90,6 +90,7 @@ pub enum Scheme<'a> {
         place: Place,
     },
     OAuth(Vec<Flow<'a>>),
+    OAuth1,
     OpenId {
         url: &'a str,
     },
