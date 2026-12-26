@@ -9,6 +9,11 @@ describe('mã trạng thái gõ trong một ô', () => {
     ['299', { status: 299, reason: '' }],
     ['', { status: 0, reason: '' }],
     ['OK', { status: 0, reason: 'OK' }],
+    ['404 Không có 🐸', { status: 404, reason: 'Không có 🐸' }],
+    ['2000', null],
+    ['4', null],
+    ['20 0', null],
+    ['099', null],
   ])('%s', (text, expected) => {
     expect(readStatus(text)).toEqual(expected);
   });

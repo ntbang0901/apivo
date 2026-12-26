@@ -50,6 +50,8 @@ export const english: Dictionary = {
   'Ví dụ này chỉ ghi response': 'This example only records a response',
   'Chép từ request hiện tại': 'Copy from the current request',
   'Mã trạng thái của ví dụ': 'Status of the example',
+  'Mã trạng thái là số từ 100 tới 999, như 404':
+    'The status is a number from 100 to 999, such as 404',
   'Kiểu nội dung của body': 'Body content type',
   'Tự nhận theo header': 'Detect from headers',
   'Coi như đã đủ': 'Treat as complete',

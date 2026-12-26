@@ -75,11 +75,15 @@ function StatusField({ response, onChange }: StatusProps) {
   const [text, setText] = useState<string | null>(null);
   const list = useId();
   const pick = (next: string) => {
-    onChange(readStatus(next));
+    const status = readStatus(next);
+    if (!status) return;
+    onChange(status);
     setText(null);
   };
   // Mã phải gõ xong mới đọc được: `4` hay `40` chưa phải là mã nào.
   const done = () => text !== null && pick(text);
+  const isTyping = /^\s*\d{0,2}$/.test(text ?? '');
+  const isWrong = text !== null && !isTyping && !readStatus(text);
   return (
     <>
       <span className={styles.dot} data-tone={statusTone(response.status)} />
@@ -93,7 +97,13 @@ function StatusField({ response, onChange }: StatusProps) {
         className={styles.status}
         value={text ?? showStatus(response)}
         onChange={(next) => (STATUSES.includes(next) ? pick(next) : setText(next))}
-        onBlur={done}
+        aria-invalid={isWrong || undefined}
+        title={isWrong ? t('Mã trạng thái là số từ 100 tới 999, như 404') : undefined}
+        onBlur={() => {
+          done();
+          // Chữ không đọc được thì trả lại mã cũ, để không ai tưởng nó đã vào ví dụ.
+          setText(null);
+        }}
         onKeyDown={(event) => {
           if (event.nativeEvent.isComposing) return;
           if (event.key === 'Enter') done();

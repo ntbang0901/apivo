@@ -46,9 +46,13 @@ export interface Status {
 export const showStatus = ({ status, reason }: Status): string =>
   [status || '', reason].join(' ').trim();
 
-/** Đọc `404 Not Found`, hay chỉ `404`. Tên chuẩn của mã cũ không được dính sang mã mới. */
-export function readStatus(text: string): Status {
-  const [, digits = '', rest = ''] = /^\s*(\d{0,3})\s*(.*)$/s.exec(text) ?? [];
+/**
+ * Đọc `404 Not Found`, hay chỉ `404`. Tên chuẩn của mã cũ không được dính sang mã mới. `null` khi chữ
+ * bắt đầu bằng số mà không phải một mã, như `20` hay `2000`.
+ */
+export function readStatus(text: string): Status | null {
+  const [, digits = '', rest = ''] = /^(\d*)(.*)$/s.exec(text.trim()) ?? [];
+  if (digits && !/^[1-9]\d\d$/.test(digits)) return null;
   const status = Number(digits);
   return { status, reason: rest.trim() || reasonOf(status) };
 }
