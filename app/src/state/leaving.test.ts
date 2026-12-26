@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { adoptPlatform, platform } from '@/platform';
+import { beforeLeaving } from './farewell';
 import { writeLater } from './later';
 import { saveBeforeLeaving } from './leaving';
 
@@ -42,6 +43,17 @@ test('một lần ghi bị treo không giữ app mở mãi', async () => {
   await vi.advanceTimersByTimeAsync(5000);
   expect(closed).toHaveBeenCalledOnce();
   finish();
+});
+
+test('một server không trả lời lời chào không giữ app mở mãi', async () => {
+  saveBeforeLeaving();
+  const goodbye = vi.fn(() => new Promise(() => {}));
+  beforeLeaving(goodbye);
+  const closed = vi.fn();
+  void close().then(closed);
+  await vi.advanceTimersByTimeAsync(1000);
+  expect(goodbye).toHaveBeenCalledOnce();
+  expect(closed).toHaveBeenCalledOnce();
 });
 
 test('trang bị tải lại thì gửi lại lần ghi mà trình duyệt vừa hủy', async () => {
