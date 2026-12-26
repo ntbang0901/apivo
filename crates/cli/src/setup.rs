@@ -1,6 +1,11 @@
 //! Phần chung của `run` và `send`: đọc biến và cookie rồi dựng engine.
 
-use std::{collections::HashMap, env, path::PathBuf, sync::Arc};
+use std::{
+    collections::HashMap,
+    env,
+    path::{Path, PathBuf},
+    sync::Arc,
+};
 
 use anyhow::{Context, Result, bail};
 use s1post_cookies::Jar;
@@ -113,8 +118,9 @@ fn named_values(
         values.extend(load::dotenv(path)?);
     }
     for (name, value) in &values {
-        // Hai biến này là thư mục hiện tại, dù trong tên có "pwd".
-        if !matches!(name.as_str(), "PWD" | "OLDPWD") {
+        // Shell dùng hai tên này cho thư mục hiện tại. Che nó thì mọi đường dẫn thành ****.
+        let is_folder = matches!(name.as_str(), "PWD" | "OLDPWD") && Path::new(value).is_absolute();
+        if !is_folder {
             redactor.hide_named(name, value);
         }
     }
