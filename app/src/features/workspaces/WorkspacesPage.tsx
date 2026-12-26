@@ -15,13 +15,15 @@ import styles from './WorkspacesPage.module.css';
 import { WorkspacesTable } from './WorkspacesTable';
 
 const INITIAL: TableView = { shown: 'all', by: 'openedAt', down: true };
+const NO_DETAILS = {};
 /** Mỗi workspace phải đọc cả thư mục và hỏi Git, nên không đọc tất cả cùng lúc. */
 const AT_ONCE = 3;
 
 export function WorkspacesPage() {
   const list = useKnown((state) => state.list);
-  const details = useDetails();
   const [view, setView] = useMemory('workspaces table', INITIAL, 'app');
+  // Từng dòng tự nghe số liệu của nó; cả trang chỉ cần nghe khi xếp theo dung lượng.
+  const details = useDetails((all) => (view.by === 'size' ? all : NO_DETAILS));
   const [query, setQuery] = useState('');
   useFreshNumbers(list);
   const rows = arrange(list, view, query, details);
