@@ -11,15 +11,17 @@ export const GLOBALS = 'globals';
 export const useTree = create<{
   collections: string[];
   environments: string[];
+  datasets: string[];
   nodes: Record<string, TreeNode>;
-}>(() => ({ collections: [], environments: [], nodes: {} }));
+}>(() => ({ collections: [], environments: [], datasets: [], nodes: {} }));
 
 /** Số lần cây được thay cả, để biết một câu trả lời đang chờ đã cũ. */
 let fills = 0;
 
-export function fillTree({ collections, environments, nodes }: TreeView): void {
+export function fillTree({ collections, environments, datasets = [], nodes }: TreeView): void {
   fills += 1;
-  useTree.setState({ collections, environments, nodes: nodes as Record<string, TreeNode> });
+  const found = nodes as Record<string, TreeNode>;
+  useTree.setState({ collections, environments, datasets, nodes: found });
 }
 
 let reading: Promise<void> | null = null;

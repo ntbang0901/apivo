@@ -264,8 +264,26 @@ pub(crate) struct TreeNode {
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub extends: Option<String>,
+    /// Chỉ có ở dataset: nguồn và view, để gợi ý và ô chọn khỏi phải hỏi thêm.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    #[ts(as = "Option<Vec<DatasetPart>>", optional)]
+    pub parts: Vec<DatasetPart>,
     /// Vì sao không đọc được file. Phần tử hỏng vẫn hiện để người dùng sửa.
     pub problem: Option<FileProblem>,
+}
+
+#[derive(Clone, Serialize, TS)]
+pub(crate) struct DatasetPart {
+    id: String,
+    name: String,
+    kind: PartOf,
+}
+
+#[derive(Clone, Copy, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub(crate) enum PartOf {
+    Source,
+    View,
 }
 
 #[derive(Clone, Serialize, TS)]
@@ -312,6 +330,7 @@ impl TreeNode {
             link: None,
             environments: vec![],
             extends: None,
+            parts: vec![],
             problem: entry.problem.as_ref().map(|problem| FileProblem {
                 message: problem.message.clone(),
                 line: problem.line,
@@ -350,6 +369,17 @@ impl TreeNode {
                 node.color = filled(&doc.color);
                 node.extends.clone_from(&doc.extends);
             }
+            Doc::Dataset(doc) => {
+                let sources = doc.sources.iter().map(|one| (&one.id, &one.name, PartOf::Source));
+                let views = doc.views.iter().map(|one| (&one.id, &one.name, PartOf::View));
+                node.parts = (sources.chain(views))
+                    .map(|(id, name, kind)| DatasetPart {
+                        id: id.clone(),
+                        name: name.clone(),
+                        kind,
+                    })
+                    .collect();
+            }
         }
         node
     }
@@ -360,6 +390,9 @@ pub(crate) struct TreeView {
     /// ID theo thứ tự hiện trong sidebar.
     collections: Vec<String>,
     environments: Vec<String>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    #[ts(as = "Option<Vec<String>>", optional)]
+    datasets: Vec<String>,
     nodes: BTreeMap<String, TreeNode>,
 }
 
@@ -370,6 +403,7 @@ impl TreeView {
             .collections()
             .iter()
             .chain(files.environments())
+            .chain(files.datasets())
             .cloned()
             .collect();
         waiting.push(GLOBALS.into());
@@ -381,6 +415,7 @@ impl TreeView {
         Ok(Self {
             collections: files.collections().to_vec(),
             environments: files.environments().to_vec(),
+            datasets: files.datasets().to_vec(),
             nodes,
         })
     }

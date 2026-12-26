@@ -4,7 +4,7 @@
 use std::{borrow::Cow, fmt::Write};
 
 use s1post_store::{
-    AuthDoc, BodyDoc, BodyKind, CollectionDoc, Doc, EnvironmentDoc, ExampleDoc, Field, FolderDoc,
+    AuthDoc, BodyDoc, BodyKind, CollectionDoc, DatasetDoc, Doc, EnvironmentDoc, ExampleDoc, Field, FolderDoc,
     PartKind, RequestDoc, Scripts, VariableDoc,
 };
 use serde::{Deserialize, Serialize};
@@ -112,6 +112,7 @@ pub(crate) fn parts_of(doc: &Doc) -> &dyn Searchable {
         Doc::Folder(doc) => doc,
         Doc::Request(doc) => doc.as_ref(),
         Doc::Environment(doc) => doc,
+        Doc::Dataset(doc) => doc.as_ref(),
     }
 }
 
@@ -322,6 +323,20 @@ impl Searchable for FolderDoc {
         at(Place::Headers, visit).fields(ROOT.key("headers"), &self.headers);
         at(Place::Auth, visit).auth(self.auth.as_ref());
         at(Place::Scripts, visit).scripts(&self.scripts);
+    }
+}
+
+impl Searchable for DatasetDoc {
+    fn visit(&self, visit: Visit<'_>) {
+        at(Place::Name, visit).text(ROOT.key("name"), &self.name);
+        at(Place::Docs, visit).text(ROOT.key("description"), &self.description);
+        let views = ROOT.key("views");
+        for (index, view) in self.views.iter().enumerate() {
+            let one = views.index(index);
+            at(Place::Name, visit).text(one.key("name"), &view.name);
+            at(Place::Docs, visit).text(one.key("description"), &view.description);
+            at(Place::Body, visit).text(one.key("query"), &view.query);
+        }
     }
 }
 

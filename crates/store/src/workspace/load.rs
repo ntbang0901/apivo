@@ -10,13 +10,15 @@ use std::{
 };
 
 use super::{
-    COLLECTIONS, Change, ENVIRONMENTS, Entry, FORMAT, GLOBALS, MANIFEST, Manifest, Removed,
-    StoreError, Workspace,
+    COLLECTIONS, Change, DATASETS, ENVIRONMENTS, Entry, FORMAT, GLOBALS, MANIFEST, Manifest,
+    Removed, StoreError, Workspace,
     disk::{self, Loaded},
     link,
     naming::{COLLECTION_FILE, EXTENSION, FOLDER_FILE},
 };
-use crate::{CollectionDoc, Doc, EnvironmentDoc, FolderDoc, Kind, LinkPart, RequestDoc};
+use crate::{
+    CollectionDoc, DatasetDoc, Doc, EnvironmentDoc, FolderDoc, Kind, LinkPart, RequestDoc,
+};
 
 /// File không ghi thứ tự thì đứng sau những file có ghi.
 const LAST: i64 = i64::MAX;
@@ -34,6 +36,7 @@ impl Workspace {
             entries: HashMap::new(),
             collections: vec![],
             environments: vec![],
+            datasets: vec![],
             unseen: Change::default(),
         };
         workspace.reload()?;
@@ -74,7 +77,9 @@ impl Workspace {
         };
         let id = match removed.kind {
             Kind::Collection | Kind::Folder => scan.group(removed.kind, &removed.path, None)?,
-            Kind::Request | Kind::Environment => scan.file(removed.kind, &removed.path, None)?,
+            Kind::Request | Kind::Environment | Kind::Dataset => {
+                scan.file(removed.kind, &removed.path, None)?
+            }
         };
         let mut entries = scan.entries;
         link::join(&mut entries);
@@ -84,6 +89,7 @@ impl Workspace {
             entries,
             collections: vec![id],
             environments: vec![],
+            datasets: vec![],
             unseen: Change::default(),
         };
         workspace.show_kept(link::Bonds::read(&removed.path));
@@ -104,6 +110,7 @@ impl Workspace {
         };
         let collections = scan.collections()?;
         let environments = scan.environments()?;
+        let datasets = scan.datasets()?;
         scan.globals()?;
         let mut entries = scan.entries;
         link::join(&mut entries);
@@ -127,13 +134,16 @@ impl Workspace {
             .filter(|id| !entries.contains_key(*id))
             .cloned()
             .collect();
-        change.moved |= self.collections != collections || self.environments != environments;
+        change.moved |= self.collections != collections
+            || self.environments != environments
+            || self.datasets != datasets;
         change.added.sort();
         change.changed.sort();
         change.removed.sort();
         self.entries = entries;
         self.collections = collections;
         self.environments = environments;
+        self.datasets = datasets;
         self.unseen.add(&change);
         Ok(change)
     }
@@ -158,7 +168,7 @@ impl Workspace {
             .iter()
             .map(|(kind, home)| match kind {
                 Kind::Collection | Kind::Folder => scan.group(*kind, home, parent),
-                Kind::Request | Kind::Environment => scan.file(*kind, home, parent),
+                Kind::Request | Kind::Environment | Kind::Dataset => scan.file(*kind, home, parent),
             })
             .collect::<Result<Vec<_>, _>>()?;
         let mut found = scan.entries;
@@ -240,6 +250,7 @@ impl Workspace {
                 }
             }
             None if kind == Kind::Environment => self.environments = ids,
+            None if kind == Kind::Dataset => self.datasets = ids,
             None => self.collections = ids,
         }
     }
@@ -308,6 +319,15 @@ impl Scan<'_> {
         Ok(sorted(&self.entries, found))
     }
 
+    /// Chỉ file nằm ngay trong `datasets/` là dataset; thư mục con chứa file dữ liệu.
+    fn datasets(&mut self) -> Result<Vec<String>, StoreError> {
+        let mut found = vec![];
+        for path in list(&self.root.join(DATASETS))?.files {
+            found.push(self.file(Kind::Dataset, &path, None)?);
+        }
+        Ok(sorted(&self.entries, found))
+    }
+
     fn globals(&mut self) -> Result<(), StoreError> {
         let path = self.root.join(GLOBALS).with_extension(EXTENSION);
         let id = self.file(Kind::Environment, &path, None)?;
@@ -352,6 +372,7 @@ impl Scan<'_> {
         entry.parent = parent.map(str::to_owned);
         entry.children = vec![];
         self.settle_examples(path, &mut entry.raw);
+        self.settle_parts(path, &mut entry.raw);
         entry.doc = entry.raw.clone();
         entry.revision.clone_from(&entry.file);
         entry.lost_origin = false;
@@ -375,6 +396,14 @@ impl Scan<'_> {
             request.settle_examples(&self.examples, &relative(&self.root, path));
         }
         self.examples.extend(example_ids(doc).map(str::to_owned));
+    }
+
+    fn settle_parts(&self, path: &Path, doc: &mut Arc<Doc>) {
+        if let Doc::Dataset(_) = doc.as_ref()
+            && let Doc::Dataset(dataset) = Arc::make_mut(doc)
+        {
+            dataset.settle_ids(&relative(&self.root, path));
+        }
     }
 
     fn id_from(&self, path: &Path) -> String {
@@ -408,7 +437,7 @@ fn read(kind: Kind, path: &Path, stamp: Stamp) -> Result<Entry, StoreError> {
     };
     let shown = match kind {
         Kind::Collection | Kind::Folder => path.parent().and_then(Path::file_name),
-        Kind::Request | Kind::Environment => path.file_stem(),
+        Kind::Request | Kind::Environment | Kind::Dataset => path.file_stem(),
     };
     let shown = shown.unwrap_or_default().to_string_lossy().into_owned();
     let (loaded, problem) = if bytes.is_empty() {
@@ -456,6 +485,10 @@ fn empty(kind: Kind, name: String) -> Loaded {
             name,
             ..EnvironmentDoc::default()
         }),
+        Kind::Dataset => Doc::Dataset(Box::new(DatasetDoc {
+            name,
+            ..DatasetDoc::default()
+        })),
     };
     Loaded {
         id: None,

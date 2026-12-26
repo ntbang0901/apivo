@@ -357,6 +357,8 @@ environments: Array<string>,
  */
 runs: Array<RunConfig>, };
 
+export type ColumnKind = "text" | "number" | "boolean";
+
 export type CommandLineInfo = { state: CommandState, 
 /**
  * Nơi lệnh đang nằm, hoặc sẽ được đặt vào.
@@ -589,6 +591,16 @@ export type Created = { id: string, };
 
 export type CreatedItems = { ids: Array<string>, };
 
+export type CsvOptions = { 
+/**
+ * Một ký tự, hoặc `\t`.
+ */
+delimiter?: string, encoding?: string, 
+/**
+ * `false` khi dòng đầu đã là dữ liệu.
+ */
+header?: boolean, };
+
 /**
  * Chỗ không chuyển được, hoặc người dùng phải tự làm nốt.
  */
@@ -599,6 +611,13 @@ export type CurlNote = {
 place: string, text: string, };
 
 export type CurrentPassword = { current: string, };
+
+/**
+ * Bộ dữ liệu truy vấn được bằng SQL: nguồn là bảng, view là câu hỏi đã lưu.
+ */
+export type DatasetDoc = { name: string, description: string, sources: Array<SourceDoc>, views: Array<ViewDoc>, };
+
+export type DatasetPart = { id: string, name: string, kind: PartOf, };
 
 export type DifferenceKind = "added" | "removed" | "changed" | "order";
 
@@ -611,7 +630,7 @@ address: string, };
 /**
  * Một phần tử của workspace.
  */
-export type Doc = { "kind": "collection" } & CollectionDoc | { "kind": "folder" } & FolderDoc | { "kind": "request" } & RequestDoc | { "kind": "environment" } & EnvironmentDoc;
+export type Doc = { "kind": "collection" } & CollectionDoc | { "kind": "folder" } & FolderDoc | { "kind": "request" } & RequestDoc | { "kind": "environment" } & EnvironmentDoc | { "kind": "dataset" } & DatasetDoc;
 
 export type DoneNote = { file: string, place: string, text: string, 
 /**
@@ -1074,6 +1093,12 @@ revision: string, path: string,
  */
 ancestors: Array<string>, };
 
+export type JsonOptions = { 
+/**
+ * JSONPath tới mảng chứa các dòng. Trống là mảng object đầu tiên gặp.
+ */
+rows?: string, };
+
 export type JsonValue = number | string | boolean | Array<JsonValue> | { [key in string]: JsonValue } | null;
 
 export type JwtView = { header: JsonValue, claims: JsonValue, };
@@ -1082,7 +1107,7 @@ export type KeepBody = "whole" | "head";
 
 export type KeepHistory = { ids: Array<number>, kept: boolean, };
 
-export type Kind = "collection" | "folder" | "request" | "environment";
+export type Kind = "collection" | "folder" | "request" | "environment" | "dataset";
 
 export type KnownWorkspace = { id: string, path: string, name: string, openedAt: number, starred: boolean, archivedAt: number | null, presence: Presence, 
 /**
@@ -1344,6 +1369,8 @@ export type PartDoc = { name: string, type: PartKind, value: string, files: Arra
 content: string, contentType: string, fileName: string, description: string, enabled: boolean, };
 
 export type PartKind = "text" | "file";
+
+export type PartOf = "source" | "view";
 
 export type PasteCookies = { 
 /**
@@ -2513,6 +2540,26 @@ export type SnippetView = { code: string, notes: Array<SnippetNote>,
  */
 blank: boolean, };
 
+export type SourceDoc = { id: string, 
+/**
+ * Tên bảng trong SQL.
+ */
+name: string, kind: SourceKind, 
+/**
+ * Tính từ thư mục workspace; file nằm ngoài workspace thì là đường dẫn đầy đủ.
+ */
+path: string, csv?: CsvOptions, json?: JsonOptions, sheet?: string, 
+/**
+ * Số dòng đầu sheet bỏ qua trước dòng tên cột.
+ */
+skip?: number, 
+/**
+ * Ép kiểu của cột thay cho kiểu đoán được.
+ */
+columns?: { [key in string]: ColumnKind }, };
+
+export type SourceKind = "file";
+
 /**
  * Chỗ đặt phần tử. Thiếu `index` là cuối danh sách, thiếu `parent` là cấp ngoài cùng.
  */
@@ -2886,6 +2933,10 @@ environments?: Array<string>,
  */
 extends?: string, 
 /**
+ * Chỉ có ở dataset: nguồn và view, để gợi ý và ô chọn khỏi phải hỏi thêm.
+ */
+parts?: Array<DatasetPart>, 
+/**
  * Vì sao không đọc được file. Phần tử hỏng vẫn hiện để người dùng sửa.
  */
 problem: FileProblem | null, };
@@ -2894,7 +2945,7 @@ export type TreeView = {
 /**
  * ID theo thứ tự hiện trong sidebar.
  */
-collections: Array<string>, environments: Array<string>, nodes: { [key in string]: TreeNode }, };
+collections: Array<string>, environments: Array<string>, datasets?: Array<string>, nodes: { [key in string]: TreeNode }, };
 
 export type UndoRename = { undo: string, drafts: Array<EditedDoc>, };
 
@@ -3127,6 +3178,12 @@ label: string,
  * Trường chứa nó, ví dụ `headers`.
  */
 place: string, };
+
+export type ViewDoc = { id: string, name: string, description: string, query: string, 
+/**
+ * ID của nguồn CSDL khi câu này là SQL gốc của CSDL đó.
+ */
+source?: string, };
 
 export type ViewInfo = { kind: ContentKind, 
 /**

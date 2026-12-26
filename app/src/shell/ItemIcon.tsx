@@ -1,4 +1,4 @@
-import { Folder, FolderOpen, Globe, Layers, Library, type LucideIcon } from 'lucide-react';
+import { Database, Folder, FolderOpen, Globe, Layers, Library, type LucideIcon } from 'lucide-react';
 import type { Kind, TreeNode } from '@/engine/api';
 import { GLOBALS } from '@/state/tree';
 import { MethodLabel } from '@/ui/Labels';
@@ -7,6 +7,7 @@ export const KIND_ICONS: Record<Exclude<Kind, 'request'>, LucideIcon> = {
   collection: Library,
   folder: Folder,
   environment: Layers,
+  dataset: Database,
 };
 
 interface Props {

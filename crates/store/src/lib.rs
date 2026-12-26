@@ -16,10 +16,11 @@ pub use convert::{
     settings_to_model,
 };
 pub use doc::{
-    AuthDoc, BodyDoc, BodyKind, CollectionDoc, CompareRules, Doc, EnvironmentDoc, ExampleDoc,
-    ExampleRequest, ExampleResponse, Field, FolderDoc, HttpChoice, Kind, LinkDoc, LinkPart,
-    PartDoc, PartKind, RequestDoc, RunBodies, RunConfig, RunCookies, RunStop, SavedBody, Scripts,
-    SendSettings, VariableDoc, picked_by_tags,
+    AuthDoc, BodyDoc, BodyKind, CollectionDoc, ColumnKind, CompareRules, CsvOptions, DatasetDoc,
+    Doc, EnvironmentDoc, ExampleDoc, ExampleRequest, ExampleResponse, Field, FolderDoc, HttpChoice,
+    JsonOptions, Kind, LinkDoc, LinkPart, PartDoc, PartKind, ReadOptions, RequestDoc, RunBodies,
+    RunConfig, RunCookies, RunStop, SavedBody, Scripts, SendSettings, SourceDoc, SourceKind,
+    VariableDoc, ViewDoc, picked_by_tags,
 };
 pub use merge::{Merged, merge};
 pub use pick::{Picked, picks};

@@ -1,5 +1,6 @@
 //! Hình dạng của từng phần tử, dùng chung cho file YAML và cho giao diện.
 
+mod dataset;
 mod environment;
 mod example;
 mod group;
@@ -14,6 +15,9 @@ use ts_rs::TS;
 
 use crate::compact;
 
+pub use dataset::{
+    ColumnKind, CsvOptions, DatasetDoc, JsonOptions, ReadOptions, SourceDoc, SourceKind, ViewDoc,
+};
 pub use environment::{EnvironmentDoc, VariableDoc};
 pub use example::{CompareRules, ExampleDoc, ExampleRequest, ExampleResponse};
 pub use group::{CollectionDoc, FolderDoc};
@@ -30,6 +34,7 @@ pub enum Doc {
     Folder(FolderDoc),
     Request(Box<RequestDoc>),
     Environment(EnvironmentDoc),
+    Dataset(Box<DatasetDoc>),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
@@ -39,6 +44,7 @@ pub enum Kind {
     Folder,
     Request,
     Environment,
+    Dataset,
 }
 
 impl Doc {
@@ -48,6 +54,7 @@ impl Doc {
             Self::Folder(_) => Kind::Folder,
             Self::Request(_) => Kind::Request,
             Self::Environment(_) => Kind::Environment,
+            Self::Dataset(_) => Kind::Dataset,
         }
     }
 
@@ -57,6 +64,7 @@ impl Doc {
             Self::Folder(doc) => &doc.name,
             Self::Request(doc) => &doc.name,
             Self::Environment(doc) => &doc.name,
+            Self::Dataset(doc) => &doc.name,
         }
     }
 
@@ -66,6 +74,7 @@ impl Doc {
             Self::Folder(doc) => &mut doc.name,
             Self::Request(doc) => &mut doc.name,
             Self::Environment(doc) => &mut doc.name,
+            Self::Dataset(doc) => &mut doc.name,
         } = name.into();
     }
 
@@ -75,6 +84,7 @@ impl Doc {
             Self::Folder(doc) => &mut doc.extra,
             Self::Request(doc) => &mut doc.extra,
             Self::Environment(doc) => &mut doc.extra,
+            Self::Dataset(doc) => &mut doc.extra,
         }
     }
 }

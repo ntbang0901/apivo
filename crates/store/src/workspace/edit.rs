@@ -9,7 +9,7 @@ use std::{
 };
 
 use super::{
-    COLLECTIONS, ENVIRONMENTS, Entry, GLOBALS, Place, StoreError, Workspace, disk,
+    COLLECTIONS, DATASETS, ENVIRONMENTS, Entry, GLOBALS, Place, StoreError, Workspace, disk,
     link::{Batch, Bonds},
     load,
     naming::{COLLECTION_FILE, EXTENSION, FOLDER_FILE, free_name, key, slug, taken},
@@ -65,9 +65,9 @@ impl Workspace {
         let kind = first.doc.kind();
         for tree in trees {
             self.check_place(tree.doc.kind(), place)?;
-            if (tree.doc.kind() == Kind::Environment) != (kind == Kind::Environment) {
+            if top_shelf(tree.doc.kind()) != top_shelf(kind) {
                 return Err(StoreError::Refused(
-                    "collection và environment không nằm chung một chỗ được".into(),
+                    "collection, environment và dataset không nằm chung một chỗ được".into(),
                 ));
             }
         }
@@ -293,7 +293,9 @@ impl Workspace {
         let stem = free_name(&removed.name, &taken(&dir));
         let target = match removed.kind {
             Kind::Collection | Kind::Folder => dir.join(stem),
-            Kind::Request | Kind::Environment => dir.join(stem).with_extension(EXTENSION),
+            Kind::Request | Kind::Environment | Kind::Dataset => {
+                dir.join(stem).with_extension(EXTENSION)
+            }
         };
         disk::relocate(&removed.path, &target)?;
         let mut entry = load::read_file(removed.kind, &path_in(removed.kind, &target))?;
@@ -332,7 +334,7 @@ impl Workspace {
         };
         let fits = matches!(
             (kind, parent),
-            (Kind::Collection | Kind::Environment, None)
+            (Kind::Collection | Kind::Environment | Kind::Dataset, None)
                 | (
                     Kind::Folder | Kind::Request,
                     Some(Kind::Collection | Kind::Folder)
@@ -345,6 +347,7 @@ impl Workspace {
                 match kind {
                     Kind::Collection => "collection chỉ nằm được ở cấp ngoài cùng",
                     Kind::Environment => "environment không nằm được trong collection",
+                    Kind::Dataset => "dataset không nằm được trong collection",
                     Kind::Folder | Kind::Request => {
                         "request và folder phải nằm trong một collection"
                     }
@@ -380,6 +383,7 @@ impl Workspace {
         Ok(match parent {
             Some(id) => self.get(id)?.home().to_owned(),
             None if kind == Kind::Environment => self.root.join(ENVIRONMENTS),
+            None if kind == Kind::Dataset => self.root.join(DATASETS),
             None => self.root.join(COLLECTIONS),
         })
     }
@@ -465,7 +469,9 @@ impl Workspace {
         let stem = free_name(name, &taken(dir));
         let target = match entry.kind {
             Kind::Collection | Kind::Folder => dir.join(stem),
-            Kind::Request | Kind::Environment => dir.join(stem).with_extension(EXTENSION),
+            Kind::Request | Kind::Environment | Kind::Dataset => {
+                dir.join(stem).with_extension(EXTENSION)
+            }
         };
         disk::relocate(home, &target)?;
         Ok(entry.path_in(&target))
@@ -482,7 +488,7 @@ impl Entry {
     pub(super) fn home_at<'a>(&self, path: &'a Path) -> &'a Path {
         match self.kind {
             Kind::Collection | Kind::Folder => path.parent().unwrap_or(path),
-            Kind::Request | Kind::Environment => path,
+            Kind::Request | Kind::Environment | Kind::Dataset => path,
         }
     }
 
@@ -514,7 +520,15 @@ fn path_in(kind: Kind, home: &Path) -> PathBuf {
     match kind {
         Kind::Collection => home.join(COLLECTION_FILE),
         Kind::Folder => home.join(FOLDER_FILE),
-        Kind::Request | Kind::Environment => home.to_owned(),
+        Kind::Request | Kind::Environment | Kind::Dataset => home.to_owned(),
+    }
+}
+
+/// Ba kệ ở cấp ngoài cùng, mỗi kệ một thư mục.
+fn top_shelf(kind: Kind) -> Kind {
+    match kind {
+        Kind::Environment | Kind::Dataset => kind,
+        Kind::Collection | Kind::Folder | Kind::Request => Kind::Collection,
     }
 }
 
@@ -522,7 +536,7 @@ fn file_name(name: &str, kind: Kind, taken: &HashSet<String>) -> PathBuf {
     let stem = free_name(name, taken);
     match kind {
         Kind::Collection | Kind::Folder => stem.into(),
-        Kind::Request | Kind::Environment => format!("{stem}.{EXTENSION}").into(),
+        Kind::Request | Kind::Environment | Kind::Dataset => format!("{stem}.{EXTENSION}").into(),
     }
 }
 
@@ -532,7 +546,7 @@ fn write_tree(tree: &Tree, home: &Path, order: i64) -> Result<(), StoreError> {
     match tree.doc.kind() {
         Kind::Collection => disk::write(&home.join(COLLECTION_FILE), &text)?,
         Kind::Folder => disk::write(&home.join(FOLDER_FILE), &text)?,
-        Kind::Request | Kind::Environment => return disk::write(home, &text),
+        Kind::Request | Kind::Environment | Kind::Dataset => return disk::write(home, &text),
     }
     let mut taken = taken(home);
     for (index, child) in tree.children.iter().enumerate() {

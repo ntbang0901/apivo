@@ -43,6 +43,7 @@ export const GROUPS = {
   request: () => 'Request',
   container: () => t('Collection và folder'),
   environment: () => t('Môi trường§một cái'),
+  dataset: () => t('Dữ liệu'),
   workspace: () => 'Workspace',
   command: () => t('Lệnh'),
   setting: () => t('Cài đặt'),
@@ -53,7 +54,7 @@ const entry = (draft: Draft): Entry => ({ ...draft, text: prepare(draft.title, d
 
 /** Mọi thứ tìm được khi gõ chữ thường, theo thứ tự các nhóm. */
 export function allEntries(): Entry[] {
-  const { nodes, collections } = useTree.getState();
+  const { nodes, collections, datasets } = useTree.getState();
   const inTree = collections.flatMap((id) => under(id, nodes));
   const { workspace } = useSession.getState();
   const others = inUse(useKnown.getState().list).filter(({ id }) => id !== workspace?.id);
@@ -61,6 +62,7 @@ export function allEntries(): Entry[] {
     ...inTree.filter(({ kind }) => kind === 'request'),
     ...inTree.filter(({ kind }) => kind !== 'request'),
     ...everyEnvironment(),
+    ...datasets.flatMap((id) => nodes[id] ?? []),
   ]
     .map((node) => itemEntry(node, nodes))
     .concat(others.map(workspaceEntry), commandEntries());
@@ -88,6 +90,7 @@ const KINDS = {
   collection: 'container',
   folder: 'container',
   environment: 'environment',
+  dataset: 'dataset',
 } as const;
 
 function itemEntry(node: TreeNode, nodes: Record<string, TreeNode>): Entry {

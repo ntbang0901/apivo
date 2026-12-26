@@ -35,6 +35,11 @@ impl Format for Own {
         let mut bundle = Bundle::default();
         let file = File::parse(source.bytes)?;
         match file.doc {
+            Doc::Dataset(_) => {
+                return Err(Unreadable::new(
+                    "dataset không nhập được ở đây, hãy chép file vào thư mục datasets của workspace",
+                ));
+            }
             Doc::Request(doc) => bundle.requests.push(*doc),
             Doc::Environment(mut doc) => {
                 for variable in doc.variables.iter().filter(|one| one.secret) {

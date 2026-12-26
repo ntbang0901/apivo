@@ -134,7 +134,7 @@ impl Source {
             let own = match entry.doc.as_ref() {
                 Doc::Collection(doc) => doc.settings.timeout_ms,
                 Doc::Folder(doc) => doc.settings.timeout_ms,
-                Doc::Request(_) | Doc::Environment(_) => None,
+                Doc::Request(_) | Doc::Environment(_) | Doc::Dataset(_) => None,
             };
             timeout = timeout.or(own);
         }

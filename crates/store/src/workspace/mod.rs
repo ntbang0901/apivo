@@ -29,6 +29,7 @@ pub use edit::{Placed, Removed};
 pub(crate) const MANIFEST: &str = "s1post.yaml";
 pub(crate) const COLLECTIONS: &str = "collections";
 pub(crate) const ENVIRONMENTS: &str = "environments";
+pub(crate) const DATASETS: &str = "datasets";
 /// ID cố định của biến toàn cục, vì mỗi workspace chỉ có một.
 pub const GLOBALS: &str = "globals";
 /// Đổi khi cách lưu thay đổi tới mức bản app cũ không đọc được.
@@ -162,6 +163,7 @@ pub struct Workspace {
     entries: HashMap<String, Entry>,
     collections: Vec<String>,
     environments: Vec<String>,
+    datasets: Vec<String>,
     /// Khác biệt chưa ai lấy đi.
     unseen: Change,
 }
@@ -199,6 +201,7 @@ impl Workspace {
             Path::new(MANIFEST),
             Path::new(COLLECTIONS),
             Path::new(ENVIRONMENTS),
+            Path::new(DATASETS),
             globals.as_path(),
         ]
         .iter()
@@ -245,6 +248,10 @@ impl Workspace {
         &self.environments
     }
 
+    pub fn datasets(&self) -> &[String] {
+        &self.datasets
+    }
+
     pub fn get(&self, id: &str) -> Result<&Entry, StoreError> {
         self.entries
             .get(id)
@@ -286,6 +293,7 @@ impl Workspace {
                 .map(|entry| entry.children.as_slice())
                 .unwrap_or_default(),
             None if kind == Kind::Environment => &self.environments,
+            None if kind == Kind::Dataset => &self.datasets,
             None => &self.collections,
         }
     }
