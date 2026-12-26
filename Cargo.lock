@@ -3952,8 +3952,10 @@ dependencies = [
  "s1post-core",
  "s1post-http",
  "s1post-model",
+ "s1post-report",
  "s1post-runner",
  "s1post-script",
+ "s1post-store",
  "s1post-testkit",
  "serde",
  "serde_json",
@@ -4083,6 +4085,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "s1post-report"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+ "time",
+]
+
+[[package]]
 name = "s1post-runner"
 version = "0.1.0"
 dependencies = [
@@ -4150,6 +4160,7 @@ dependencies = [
  "s1post-inspect",
  "s1post-local",
  "s1post-model",
+ "s1post-report",
  "s1post-runner",
  "s1post-script",
  "s1post-spec",

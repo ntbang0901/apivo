@@ -517,6 +517,8 @@ export type ExportCookies = { path: string,
  */
 domain?: string, };
 
+export type ExportRun = { run: number, format: RunFormat, path: string, };
+
 export type Failure = { kind: FailureKind, 
 /**
  * Mã kiểu Node, ví dụ `ECONNREFUSED`.
@@ -752,6 +754,8 @@ export type ImportPlan = { files: Array<ImportFile>,
  * File không nhận ra trong thư mục hay file nén. Chỉ gồm những tên đầu tiên.
  */
 ignored: Array<string>, ignoredCount: number, };
+
+export type ImportRun = { path: string, };
 
 export type ImportSource = { "type": "path", path: string, } | { "type": "text", text: string, } | { "type": "file", name: string, content: string, };
 
@@ -1539,6 +1543,8 @@ targets: Array<string>, environment: string | null, environmentName: string, sou
  * Mili giây.
  */
 elapsed: number, counts: RunCounts, };
+
+export type RunFormat = "json" | "junit" | "html" | "csv" | "har";
 
 export type RunId = { run: number, };
 
@@ -2567,6 +2573,8 @@ export interface Api {
   'response.view': { params: ReadView; result: ViewInfo };
   'run.compare': { params: CompareRuns; result: RunComparison | null };
   'run.data': { params: ReadData; result: RunData };
+  'run.export': { params: ExportRun; result: null };
+  'run.import': { params: ImportRun; result: RunEntry };
   'run.item': { params: RunItemId; result: RunItemView };
   'run.list': { params: Nothing; result: Array<RunEntry> };
   'run.open': { params: RunId; result: OpenedRun };

@@ -2,11 +2,11 @@
 
 use std::time::UNIX_EPOCH;
 
-use s1post_runner::{Delivery, ItemOutcome, ItemReport, Source};
+use s1post_runner::{Delivery, ItemOutcome, ItemReport, SendFailure, Source};
 
 use super::{
     live::{Done, Line},
-    result::{Detail, RowOutcome, RunLine, RunRow},
+    result::{Detail, LostSend, RowOutcome, RunLine, RunRow},
 };
 use crate::{
     domain::{
@@ -78,6 +78,11 @@ pub(super) fn record(done: &Done, seq: u32) -> Recorded {
             report: shown,
             lines,
             body_dropped: false,
+            lost_sends: report
+                .send_failures
+                .iter()
+                .map(|failure| lost(failure, hider))
+                .collect(),
         },
     }
 }
@@ -112,6 +117,15 @@ fn problem(report: &ItemReport, shown: &SendReport, hider: &Hider) -> Option<Str
     };
     let text = failure.or_else(test).or_else(script).or_else(send)?;
     Some(short(text))
+}
+
+fn lost(failure: &SendFailure, hider: &Hider) -> LostSend {
+    LostSend {
+        phase: failure.phase.into(),
+        request: hider.text(&failure.request),
+        code: failure.code.map(str::to_owned),
+        message: hider.text(&failure.reason),
+    }
 }
 
 pub(super) fn short(text: String) -> String {

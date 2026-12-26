@@ -11,7 +11,7 @@ use crate::{
     ApiError,
     domain::{
         console::{Level, TrafficSource},
-        request::report::SendReport,
+        request::report::{ScriptPhase, SendReport},
     },
 };
 
@@ -263,6 +263,18 @@ pub struct Detail {
     pub lines: Vec<RunLine>,
     /// Response có body nhưng không giữ lại.
     pub body_dropped: bool,
+    pub lost_sends: Vec<LostSend>,
+}
+
+/// `pm.sendRequest` không có câu trả lời.
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct LostSend {
+    pub phase: ScriptPhase,
+    /// Method và URL.
+    pub request: String,
+    pub code: Option<String>,
+    pub message: String,
 }
 
 #[derive(Debug, Serialize, TS)]

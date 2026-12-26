@@ -4,6 +4,8 @@ mod compare;
 mod course;
 mod data;
 mod drive;
+mod export;
+mod import;
 mod live;
 mod past;
 mod record;
@@ -29,6 +31,8 @@ pub(crate) fn routes() -> Vec<Route> {
         Route::new("run.stop", stop),
         Route::new("run.data", data::read),
         Route::new("run.compare", compare::compare),
+        Route::new("run.export", export::export),
+        Route::new("run.import", import::import),
     ];
     own.into_iter().chain(past::routes()).collect()
 }

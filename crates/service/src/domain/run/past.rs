@@ -133,6 +133,7 @@ async fn item(ctx: Ctx, params: RunItemId) -> Result<RunItemView, ApiError> {
             mut report,
             lines,
             body_dropped,
+            ..
         } = serde_json::from_slice(&part.detail)?;
         report.id = new_id();
         if let Some(response) = report.response.as_ref().filter(|_| !body_dropped) {
