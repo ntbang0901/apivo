@@ -114,13 +114,7 @@ describe('ô nhập bí mật', () => {
     function Secret() {
       const [value, setValue] = useState('');
       return (
-        <VariableField
-          label="Token"
-          value={value}
-          onChange={setValue}
-          variables={[host]}
-          masked
-        />
+        <VariableField label="Token" value={value} onChange={setValue} variables={[host]} masked />
       );
     }
     const { container } = render(<Secret />);

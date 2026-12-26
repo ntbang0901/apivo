@@ -62,7 +62,5 @@ test('đổi một mục trong lúc đang đọc thì những mục cửa sổ k
   await vi.waitFor(() => expect(useSettings.getState().theme).toBe('dark'));
   expect(useSettings.getState().zoom).toBe(120);
   await writeNow();
-  expect(late.paramsOf('settings.set')).toMatchObject([
-    { settings: { zoom: 120, theme: 'dark' } },
-  ]);
+  expect(late.paramsOf('settings.set')).toMatchObject([{ settings: { zoom: 120, theme: 'dark' } }]);
 });
