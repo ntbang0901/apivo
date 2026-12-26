@@ -20,7 +20,7 @@ pub enum HandshakeError {
     Accept,
     #[error("server chọn giao thức con {0} mà app không xin")]
     Protocol(String),
-    #[error("server bật phần mở rộng {0} mà app không xin")]
+    #[error("server bật phần mở rộng {0} mà app chưa hỗ trợ")]
     Extension(String),
 }
 

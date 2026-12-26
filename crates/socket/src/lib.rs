@@ -7,5 +7,5 @@ mod talk;
 
 pub use handshake::{Handshake, HandshakeError};
 pub use stream::stream;
-pub use talk::{ClosedBy, Gone, Handle, Notice, run};
+pub use talk::{ClosedBy, Gone, Handle, Notice, Refused, run};
 pub use tokio_tungstenite::{WebSocketStream, tungstenite};

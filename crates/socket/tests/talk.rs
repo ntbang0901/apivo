@@ -1,10 +1,10 @@
 use std::time::Duration;
 
 use bytes::Bytes;
-use s1post_socket::{ClosedBy, Handle, Handshake, Notice, run, stream};
+use s1post_socket::{ClosedBy, Gone, Handle, Handshake, Notice, Refused, run, stream};
 use s1post_testkit::socket::SocketServer;
 use tokio::{
-    io::{AsyncReadExt, AsyncWriteExt},
+    io::{AsyncReadExt, AsyncWriteExt, DuplexStream, duplex},
     net::TcpStream,
     sync::mpsc::Receiver,
 };
@@ -113,6 +113,69 @@ async fn a_slow_reader_loses_nothing() {
         }
     }
     assert_eq!(count, 5000);
+}
+
+fn closed(code: u16, reason: &str, by: ClosedBy) -> Notice {
+    Notice::Closed {
+        code: Some(code),
+        reason: reason.into(),
+        by,
+    }
+}
+
+/// Kết nối trong bộ nhớ, để đầu kia cư xử được cả những kiểu server thật ít khi làm.
+async fn wired() -> (Handle, Receiver<Notice>, DuplexStream) {
+    let (ours, theirs) = duplex(1024);
+    let (handle, notices) = run(stream(ours, 0).await);
+    (handle, notices, theirs)
+}
+
+#[tokio::test]
+async fn a_server_that_says_goodbye_but_keeps_the_connection_is_not_waited_for_forever() {
+    let (_handle, mut notices, mut server) = wired().await;
+    server
+        .write_all(&[0x88, 5, 0x03, 0xe8, b'b', b'y', b'e'])
+        .await
+        .unwrap();
+    assert_eq!(
+        next(&mut notices).await,
+        closed(1000, "bye", ClosedBy::Server)
+    );
+    let mut answer = [0; 2];
+    server.read_exact(&mut answer).await.unwrap();
+    assert_eq!(answer[0], 0x88);
+}
+
+#[tokio::test]
+async fn closing_ends_even_when_the_server_stopped_reading() {
+    let (handle, mut notices, _server) = wired().await;
+    handle.text("x".repeat(100_000)).await.unwrap();
+    handle.close(1000, "thôi".into()).await.unwrap();
+    assert!(handle.text("muộn".into()).await.is_err());
+    assert_eq!(handle.close(1000, String::new()).await, Err(Gone.into()));
+    assert_eq!(
+        next(&mut notices).await,
+        closed(1000, "thôi", ClosedBy::App)
+    );
+    assert_eq!(notices.recv().await, None);
+}
+
+#[tokio::test]
+async fn control_frames_the_standard_forbids_are_not_sent() {
+    let server = SocketServer::start();
+    let (handle, mut notices) = open(&server, "/echo", 0).await;
+    let long = Bytes::from(vec![b'x'; 126]);
+    assert_eq!(handle.ping(long).await, Err(Refused::PingTooLong(126)));
+    for code in [0, 999, 1005, 1006, 1015, 2000, 5000] {
+        let refused = handle.close(code, String::new()).await;
+        assert_eq!(refused, Err(Refused::Code(code)));
+    }
+    let long = "ộ".repeat(42);
+    let refused = handle.close(1000, long).await;
+    assert_eq!(refused, Err(Refused::ReasonTooLong(126)));
+    // Bị từ chối thì kết nối còn nguyên.
+    handle.text("vẫn nối".into()).await.unwrap();
+    assert_eq!(next(&mut notices).await, message(false, "vẫn nối"));
 }
 
 #[tokio::test]
